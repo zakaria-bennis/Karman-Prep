@@ -30,6 +30,16 @@ Measure it: `node scripts/dev/place-motion.mjs <name>` holds the camera still an
 - **No seams**: what is drawn runs for hours without a repeat; a film's end runs into its beginning (`loop.ts`).
 - **The first moment is the still**: what falls or drifts is already there at time 0.
 
+Learned on the first day of it:
+
+- **Water that already shows ripples is pushed very little** (a point or two on the screen) and the light does the moving; more turns
+  it to marble. Waves shorter than about 7 points break it into grains. A river slides over a bed that stays.
+- **Lay no pattern on the distances themselves**: they go in steps, and it comes out in blocks. Lay it on a level plane.
+- Ready to use: `ripple()` and `alive()` (`lake/water.ts`), `SNOWFALL`, `PLUME` and `CLOUD_SHADOW` (`winter.ts`), `running()`,
+  `drifting()` and `smoking()` for sand (`deserts-kit.ts`), `wander()` for beams and mist in a wood (`woods.ts`).
+- A flat photographed sky: `scripts/dev/lakes-clouds.py` bends it round the horizon for `sky.py`.
+- **Look at it close up, a second apart, at 1440 x 900.** The meter only says that something moves, not that it looks real.
+
 What fits, by family: snow falling in two or three depths, snow blown off a crest (winter); sand smoking off a dune's edge, grass on the
 wind, heat over hot ground (deserts); ripples and moving reflections, low mist, a fish's ring now and then (lakes); surf that comes and
 goes, foam that dissolves (coasts); leaves that stir, a few falling, dust and seeds in a sunbeam, fireflies on a warm night (woods, small
@@ -197,6 +207,8 @@ camera's side.
    100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, nor a view cut from a
    panorama (one was called a computer picture, 86 sure): real photographs as they came from a camera, and say
    that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
+   **At least two of the five show the same subject** (icebergs beside an iceberg): the blue iceberg was called a photograph
+   four times out of four, then a computer picture by two fresh helpers who saw it beside real ice (December 24).
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
    agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
    and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is

@@ -15,7 +15,7 @@ vec2 wind(vec2 at, float far, float reach, float size) {
 /** Shadows of clouds crossing the land: 1 in the sun. */
 float cloudShade(vec3 dir, float far, float wide) {
   vec2 p = dir.xy * far / wide;
-  float v = noise(p + vec2(uTime * .0016, uTime * .0005)) * .7 + noise(p * 2.6 + vec2(uTime * .0029, 0.)) * .3;
+  float v = noise(p + vec2(uTime * .0036, uTime * .0011)) * .7 + noise(p * 2.6 + vec2(uTime * .0104, uTime * .0031)) * .3;
   return 1. - smoothstep(.50, .66, v) * (1. - isSky(far));
 }
 /** Mist that lies in the low ground, seen along the line of sight: how much of it hides the view.
@@ -27,7 +27,7 @@ float valleyMist(vec3 dir, float far, float start, float low, float soft, float 
     if (b <= a) break;
     float mid = (a + b) * .5;
     vec2 p = dir.xy * mid / wide;
-    float v = (noise(p + vec2(uTime * .0010, 0.)) - .5) * 3.2 + (noise(p * 3.7 - vec2(uTime * .0021, uTime * .0007)) - .5) * 1.8;
+    float v = (noise(p + vec2(uTime * .0026, 0.)) - .5) * 3.2 + (noise(p * 3.7 - vec2(uTime * .0062, uTime * .0021)) - .5) * 1.8;
     float under_ = under(uEye + dir.z * a, uEye + dir.z * b, low + soft * 1.6 * v, soft);
     through *= exp(-clamp(.55 + .45 * v, .08, 1.5) * thick * under_ * (b - a));
     a = a * 1.24;

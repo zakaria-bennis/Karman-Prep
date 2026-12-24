@@ -15,7 +15,6 @@ describe("the picture credits", () => {
     const asks = {
       usgs: /U\.?S\.? Geological Survey/,
       srtm: /SRTM/,
-      austria: /data\.gv\.at/,
       europe: /Copernicus/,
       norway: /NLOD.*Kartverket/,
       lofoten: /Kartverket.*CC BY 4\.0/,

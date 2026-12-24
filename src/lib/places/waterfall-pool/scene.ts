@@ -16,7 +16,7 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = carried(light, at, 1.3);
   float beam = noise(vec2(at.x * 1.7 - at.y * .9 + uTime * .0016, uTime * .0023)) - .5;
-  light *= 1. + beam * .22 * smoothstep(7., 16., far);
+  light *= 1. + beam * mix(.52, .22, uLight) * smoothstep(5., 16., far);
   return light;
 }
 `;

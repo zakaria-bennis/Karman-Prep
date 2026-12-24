@@ -3,8 +3,8 @@
     python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees]
 
 <hdri>: the Poly Haven sky the picture was made with (its slug; 8k, fetched into the assets folder). The strip is found by
-turning and lifting that sky until its clouds lie on the picture's own; "--turn" and "--lift" give the angles instead, for clouds
-of another sky than the picture's (a photograph's sky has no more to it than one sees). Writes public/places/<name>/sky-<light>.webp, what the clouds add to
+turning and lifting that sky until its clouds lie on the picture's own; "--turn" and "--lift" give the angles instead, for a
+picture whose sky is a flat photograph (it has no more to it than one sees): its own clouds come first, then the other sky's. Writes public/places/<name>/sky-<light>.webp, what the clouds add to
 the sky's own light (a half: nothing), and sky-<light>-base.webp, that light alone; and tells plate.json where they lie.
 Then take the stills again (scripts/dev/place-stills.mjs).
 """
@@ -49,6 +49,13 @@ def sample(sky, right, up):
     u = np.mod(right / 360 + .5, 1) * w - .5
     v = (.5 - up / 180) * h - .5
     return cv2.remap(sky, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+
+
+def meet(a, wa, b, wb):
+    """Two pieces of sky into one. Where they overlap, the one with a cloud there keeps it to the last: a cloud thins out and
+    is never cut."""
+    wa, wb = (w * np.exp(9 * (c @ GREY))[..., None] for c, w in ((a, wa), (b, wb)))
+    return (a * wa + b * wb) / np.maximum(wa + wb, 1e-6)
 
 
 def features(c):
@@ -153,16 +160,34 @@ def main():
         n = int(seam * per)
         t = (np.arange(n) + .5)[None, :, None] / n
         a_, b_ = clouds[:, size[0]:], clouds[:, :n]  # past the end; the beginning
-        wa = (1 - t) ** 2 * np.exp(9 * (a_ @ GREY))[..., None]
-        wb = t ** 2 * np.exp(9 * (b_ @ GREY))[..., None]
         out = clouds[:, :size[0]].copy()
-        out[:, :n] = (a_ * wa + b_ * wb) / (wa + wb)
+        out[:, :n] = meet(a_, (1 - t) ** 2, b_, t ** 2)
         return out, float((calm < 1).mean())
 
     ahead, back = strip(left), strip(right.max() + 2 - o.span)
     way = 1 if ahead[1] <= back[1] else -1
     band = (ahead if way == 1 else back)[0]
     start = left if way == 1 else right.max() + 2 - o.span
+    base = None
+    if o.turn is not None:  # first the picture's own clouds, then the other sky's
+        base = soft(still, w * .26, h * .13, ~land)
+        az, el = np.radians(start + (np.arange(size[0]) + .5) / per), np.radians(
+            high - (np.arange(size[1]) + .5) / size[1] * (high - low))
+        az, el = np.meshgrid(az, el)
+        pitch, half = np.radians(info["pitch"]), np.tan(np.radians(info["half"]))
+        x, y, z = np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)
+        y, z = np.cos(pitch) * y + np.sin(pitch) * z, np.cos(pitch) * z - np.sin(pitch) * y
+        ahead_ = y > .1
+        u, v = (np.where(ahead_, c / np.maximum(y, .1), 9) for c in (x / half, -z / half * info["width"] / info["height"]))
+        at = [((c * .5 + .5) * n - .5).astype(np.float32) for c, n in ((u, w), (v, h))]
+        inside = cv2.GaussianBlur((~land).astype(np.float32), (0, 0), w * .022, borderType=cv2.BORDER_REPLICATE)
+        inside = np.clip((inside - .55) / .42, 0, 1) * ~land
+        across = (np.arange(w) + .5) / w
+        inside *= np.clip(np.minimum(across, 1 - across) / .10, 0, 1)
+        inside *= np.clip((np.arange(h) + .5) / h / .09, 0, 1)[:, None]
+        own = cv2.remap(np.where(land[..., None], 0, still - base).astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)
+        sure = cv2.remap(inside.astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)[..., None]
+        band = meet(own, sure ** 2, band, (1 - sure) ** 2)
     grain = np.random.default_rng(1).random(band.shape[:2] + (1,)) - .5
     out = np.clip((np.clip(band, -.49, .49) + .5) * 255 + grain + .5, 0, 255).astype(np.uint8)
     to = os.path.join(folder, f"sky-{o.light}.webp")
@@ -172,8 +197,8 @@ def main():
     u = np.mod((right - start) / o.span, 1) * size[0]
     v = (high - up) / (high - low) * size[1]
     here = cv2.remap(band, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    own = still - here if o.turn is None else still
-    base = soft(own, w * .10 if o.turn is None else w * .26, h * .05 if o.turn is None else h * .13, ~land)
+    if base is None:
+        base = soft(still - here, w * .10, h * .05, ~land)
     left_over = np.abs(base + here - still)[~land].mean() * 255
     small = np.clip(cv2.resize(base, (160, 100), interpolation=cv2.INTER_AREA) * 255 + .5, 0, 255).astype(np.uint8)
     cv2.imwrite(os.path.join(folder, f"sky-{o.light}-base.webp"), small[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 101])

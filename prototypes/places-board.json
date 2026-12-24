@@ -14,16 +14,16 @@
       72
     ],
     "dunes": [
-      85,
-      72
+      80,
+      70
     ],
     "red-buttes": [
       88,
       84
     ],
     "highlands": [
-      90,
-      77
+      85,
+      88
     ],
     "red-arches": [
       93,
@@ -74,12 +74,12 @@
       93
     ],
     "winter-valley": [
-      96,
-      95
+      95,
+      93
     ],
     "sea-stacks": [
       97,
-      96
+      95
     ],
     "zion-valley": [
       93,
@@ -108,28 +108,69 @@
     "pale-towers": [
       95,
       93
+    ],
+    "lake": [
+      88,
+      88
+    ],
+    "redwoods": [
+      95,
+      88
+    ],
+    "blue-iceberg": [
+      88,
+      72
+    ],
+    "autumn-wood": [
+      93,
+      80
+    ],
+    "reed-pond": [
+      93,
+      93
+    ],
+    "island-lake": [
+      93,
+      93
+    ],
+    "river": [
+      93,
+      88
+    ],
+    "jungle-river": [
+      93,
+      88
+    ],
+    "glow-lagoon": [
+      95,
+      80
+    ],
+    "lone-volcano": [
+      96,
+      93
+    ],
+    "autumn-brook": [
+      93,
+      93
+    ],
+    "flower-meadow": [
+      90,
+      90
     ]
   },
   "passed": [],
   "now": [
-    "river",
     "fjord",
-    "lone-volcano",
-    "glow-lagoon",
-    "redwoods",
-    "flower-meadow",
     "green-hills",
     "coast",
-    "reed-pond",
-    "autumn-brook",
-    "canyon-pool"
+    "canyon-pool",
+    "meadow-tarn"
   ],
   "new": [
     "slot canyon",
     "boulder creek",
     "green headland",
     "fern gully",
-    "autumn wood",
     "blossoming orchard",
     "mossy wood",
     "black beach",
@@ -141,7 +182,22 @@
     "moss garden",
     "white stone terraces",
     "bluebell wood",
-    "wisteria walk"
+    "wisteria walk",
+    "ice cave",
+    "clear ice on black sand",
+    "hot spring",
+    "jungle",
+    "mangrove creek",
+    "mossy maple rainforest",
+    "palm beach",
+    "stone pillars in mist",
+    "rice terraces",
+    "tulip fields",
+    "water lily lake",
+    "cypress swamp",
+    "pink salt lake",
+    "coral island",
+    "lava coast"
   ],
   "ideas": 73
 }

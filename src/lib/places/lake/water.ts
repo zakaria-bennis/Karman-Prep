@@ -2,10 +2,15 @@
  * picture of it. Pieces of GLSL for a place's `stir` and `live` (lib/places/plate.ts). */
 const n = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
 
-/** `along(x, speed)`: a slow swell from side to side. `breath(at, far)`: a breath of wind that wanders over the water, 0 to 1.
- *  `ripple(at, far, near, fades)`: how far to look aside at a point of the water; ripples shrink with distance and come
- *  slowly toward the eye. `near`: their size close by; `fades`: metres to where they die away.
- *  `lifted(light, much)`: opens the shadows, so words on glass over them stay easy to read. */
+/** The water of a lake as it moves: waves of ten lengths, each running at the speed its length gives it, all before one
+ *  breeze from the left. Where a wave tilts the mirror, another part of what it mirrors shows; that is all one sees of it.
+ *  Close by they are single ripples; far off, where the eye loses them, only the gusts that roughen the water in patches.
+ *  `span`: the longest wave in metres (2 on a pond, 30 seen from a mountain); `steep`: how much they tilt, .01 for a near
+ *  mirror and .05 in a breeze.
+ *  `ripple(at, span, steep)`: how far to look aside at a point of the water. `alive(light, at, span, steep)`: its light:
+ *  brighter where a wave faces the sky, dull in the gusts, with glints where it mirrors something bright.
+ *  `along(x, speed)`: a slow swell from side to side. `lifted(light, much)`: opens the shadows, so words on glass over them
+ *  stay easy to read. */
 export const WATER = /* glsl */ `
 vec3 lifted(vec3 light, float much) {
   return light + vec3(.94, 1., 1.06) * much * exp(-dot(light, vec3(.3, .55, .15)) * 11.);
@@ -16,23 +21,56 @@ float reach(vec2 at) {
   return uEye * length(d) / max(-d.z, .0004);
 }
 float along(float x, float speed) { return noise(vec2(x, uTime * speed)) - .5; }
-float breath(vec2 at, float far) {
-  if (mask(at) > .01) far = reach(at);
-  vec2 p = vec2((at.x - .5) * 1.1 - uTime * .0021, log(far) * .22 + uTime * .0009);
-  return smoothstep(.46, .74, noise(p * vec2(.55, 1.)));
+// a breath of wind that wanders over the water, 0 to 1
+float gusts(vec2 p, float span) {
+  p /= span * 26.;
+  float t = uTime * 1.6 / (span * 26.);
+  float wide = noise(vec2(p.x * .5 - t * .5, p.y)), small = noise(vec2(p.x * 1.4 - t * 1.4, p.y * 3.1 + 2.7 + t * .3));
+  return smoothstep(.38, .66, wide * .62 + small * .38);
 }
-vec2 ripple(vec2 at, float far, float near, float fades) {
+// the slope of the water: to the right, and away from the eye; and the gust there
+vec3 tilt(vec2 at, float span, float steep) {
+  vec3 d = look(at);
+  float down = max(-d.z, .0006);
+  vec2 p = d.xy / down * uEye;
+  float r = length(p), dot_ = 2. * uHalf / uSize.x * r * sqrt(1. + r * r / (uEye * uEye));
+  float gust = gusts(p, span);
+  // no wave is a ruled line: they bend, and come in groups
+  vec2 bend = vec2(noise(p / (span * 9.)), noise(p.yx / (span * 9.) + .37)) - .5;
+  vec2 slope = vec2(0.);
+  float size = span;
+  for (int i = 0; i < 10; i++) {
+    float n = float(i), k = 6.2832 / size;
+    float way = .35 + 1.05 * sin(n * 2.4 + .8);
+    vec2 to = vec2(cos(way), sin(way));
+    float across = 2. * uHalf / uSize.x * r;
+    // a wave of a few points on the screen would only break the picture into grains
+    float seen = smoothstep(7., 22., size / mix(across, dot_, abs(to.y)));
+    float phase = k * dot(p, to) + 6. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) - mod(sqrt(9.81 * k) * uTime, 6.2832) + n * 2.1;
+    float group = .45 + .55 * sin(phase * .137 + n * 1.3 + uTime * .11);
+    slope += to * cos(phase) * group * seen * (1. - .055 * n);
+    size *= .68;
+  }
+  return vec3(slope * steep * .55 * (.35 + 1.1 * gust), gust);
+}
+vec2 ripple(vec2 at, float span, float steep) {
   float water = mask(at);
   if (water < .01) return vec2(0.);
-  far = reach(at);
-  vec2 p = vec2((at.x - .5) * 3.1, log(far) * .9);
-  float a = noise(p + vec2(uTime * .0031, uTime * .0105)) - .5;
-  float b = noise(p * 2.3 - vec2(uTime * .0062, -uTime * .0170)) - .5;
-  float c = noise(p * vec2(4.1, 6.3) + vec2(uTime * .0090, uTime * .0290)) - .5;
-  float size = near * smoothstep(fades, fades * .03, far) + near * .15 * smoothstep(fades * 3., fades * .7, far);
-  vec2 by = vec2((b + c * .6) * .28, a * .8 + b * .8 + c * .7) * size * (.55 + 1.1 * breath(at, far));
+  vec2 slope = tilt(at, span, steep).xy;
+  // a mirror turned by an angle shows what lies twice that angle off
+  vec2 by = vec2(slope.x * .5, slope.y) * 2. / (2. * uHalf) * vec2(1., uPlate.x / uPlate.y);
+  by = clamp(by, -.03, .03);
   // never reach onto a stone or the far shore
   return by * water * mask(at + by) * mask(at + by * 2.);
+}
+vec3 alive(vec3 light, vec2 at, float span, float steep) {
+  float water = mask(at);
+  if (water < .01) return light;
+  vec3 s = tilt(at, span, steep);
+  float face = clamp(s.y / steep, -1.5, 1.5);
+  float bright = dot(light, vec3(.3, .55, .15));
+  float glint = smoothstep(.75, 1.5, abs(face) + .4 * s.z) * smoothstep(.25, 1.1, bright);
+  return light * (1. + water * (.13 * face + .15 * (s.z - .4) + .55 * glint));
 }
 `;
 

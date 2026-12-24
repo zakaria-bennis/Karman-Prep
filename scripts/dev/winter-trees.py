@@ -255,9 +255,9 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, lost=1.0, green=(0.
 FIRS = ((0.75, 0.85), (0.5, 1.15), (0.95, 0.68), (0.25, 1.0), (0.7, 1.3), (0.6, 0.6))
 
 
-def grown_firs(fine):
-    """Six that differ, by what lies on them and how wide they are; the fifth has lost its top."""
-    return [grown_fir(11 + 7 * i, 14, load, full, fine, lost=0.7 if i == 4 else 1.0) for i, (load, full) in enumerate(FIRS)]
+def grown_firs(fine, much=1.0):
+    """Six that differ, by what lies on them (`much` more or less) and how wide they are; the fifth has lost its top."""
+    return [grown_fir(11 + 7 * i, 14, load * much, full, fine, lost=0.7 if i == 4 else 1.0) for i, (load, full) in enumerate(FIRS)]
 
 
 def photographed(name, land):
@@ -293,5 +293,8 @@ def grow(name, trees, weights, land, eye, start, end, apart, low, high, thick, h
     for k in np.linspace(0.04, 0.97, 30):  # is a ridge in front?
         seen &= eye + (h + 30 - eye) * k > land(q[:, 0] * k, q[:, 1] * k) - 2
     q, h = q[seen], h[seen]
-    size = np.clip(rng.normal((low + high) / 2, (high - low) / 3, len(q)), low * 0.6, high * 1.2)
+    # trees of an age stand together: old stands, thickets of young ones, and odd ones in both
+    stand = soft((256, 256), (9, 4), 11)
+    age = map_coordinates(stand, [q[:, 1] / 9 % 256, q[:, 0] / 9 % 256], order=1, mode="grid-wrap")
+    size = np.clip((low + high) / 2 + (high - low) * (0.20 * age + 0.22 * rng.normal(size=len(q))), low * 0.6, high * 1.2)
     return kit.scatter(name, trees, np.stack([q[:, 0], q[:, 1], h - 0.4], -1), size, weights)
