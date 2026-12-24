@@ -42,9 +42,9 @@ z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
 dips = np.clip(m.hollow(land, side, ahead, 45) / 9, -1, 1) * np.clip((ahead - 6500) / 800, 0, 1) + np.clip(m.hollow(land, side, ahead, 160) / 1.6, -1, 1) * np.clip((8200 - ahead) / 1500, 0, 1)
 damp = m.over(small, side * 0.22, ahead, 900) * 0.55 + m.over(blot, side * 0.35 + 500, ahead, 1700) * 0.45
-# broken rock where it is steep, not everywhere alike
+# a little broken rock where it is steep. The survey's own shape stays in charge: more of ours reads as lumps of one size
 shattered = np.clip(0.4 + 0.55 * m.over(blot, side + z, ahead * 0.6 + z, 1500) + 0.4 * m.over(small, side + 0.5 * z, z, 520), 0, 1.6)
-z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((330, 9.0), (120, 4.2), (46, 1.7)))
+z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((330, 3.0), (120, 1.2)))
 turf = m.sheet("land", side, ahead, z, [("dips", 0.5 + 0.5 * dips), ("streak", np.clip(0.5 + 0.3 * damp, 0, 1)), ("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
@@ -56,7 +56,7 @@ both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
 holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.62)), 0.81), 0.64)), (0.285, 0.0), (0.315, 1.0))
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.62)), 0.81), 0.34)), (0.285, 0.0), (0.325, 1.0))
 bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
@@ -135,17 +135,27 @@ for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  
     print("far bushes", len(x), flush=True)
 # the cottonwoods along the creek, in the last gold of the year, some already bare
 cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
-m.freshen(cottonwood, 0.375, 0.78, 1.15)
+m.freshen(cottonwood, 0.33, 0.95, 1.5)
 x, y = m.places(600, 7600, 7.5, HALF, 30)
 red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
 ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)
 x, y = x[ok], y[ok]
 print("cottonwoods", len(x), flush=True)
 m.spread("cottonwoods", cottonwood, x, y, ground, np.clip(rng.lognormal(np.log(8.5), 0.28, len(x)), 4, 15) / 4.6, [3, 2], 0.4, 0.0, 0.08)
-# dead stalks, green herbs and low plants between: no field is one kind of grass
-stalk = m.leaves("shrub_03", dry=0.95, straw=(0.25, 0.190, 0.115), hue=0.49, sat=0.5, value=1.0)
+# other grasses and gray brush between: no plain is one kind of plant
+rust = m.leaves("grass_medium_01", dry=0.92, hue=0.485, sat=0.75, value=0.9, through=0.45, straw=(0.31, 0.165, 0.075), tips=((0.42, 0.25, 0.13), 0.7, 0.5))
+pale = m.leaves("grass_medium_02", dry=0.95, hue=0.5, sat=0.5, value=1.3, through=0.45, straw=(0.50, 0.42, 0.27), tips=((0.66, 0.58, 0.42), 0.8, 0.4))
+for name, mat, kinds, number, low_, high_, like in (("rust grass", rust, ("grass_medium_01", "01_tall_._LOD{}"), 52, 1.0, 2.2, 0.55), ("pale grass", pale, ("grass_medium_02", "02_[cde]$"), 30, 0.9, 2.3, 0.65)):
+    where = m.soft(20, len(name) * 7)
+    m.carpet(name, [(2, 9, 0.6, 3, lambda: [(m.plants(kinds[0], kinds[1].format(1)), mat, number, low_, high_, 0.8)]), (9, 50, 1.5, 3, lambda: [(m.plants(kinds[0], kinds[1].format(1)), mat, number * 0.6, low_, high_, 0.8)]), (50, 420, 4.5, 3, lambda: [(m.plants(kinds[0], kinds[1].format(2)), mat, number * 0.22, low_ * 1.2, high_ * 1.2, 0.8)])], ground, EYE, HALF, lambda x, y: m.over(where, x, y * 0.7, 150) * 0.7 + m.over(small, x + 60, y, 26) * 0.5 > like, vary=0.5)
+brush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdefg"])
+m.freshen(brush, 0.47, 0.30, 1.7)  # rabbitbrush and sage, gray with dust
+x, y = m.places(7, 420, 4.2, HALF, 8)
+ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.16 * m.over(small, x + 15, y * 0.7, 120) + 0.06 * m.over(blot, x, y, 420), 0.004, 0.4)
+m.spread("gray brush", brush, x[ok], y[ok], ground, np.clip(rng.lognormal(-0.75, 0.38, ok.sum()), 0.2, 1.2), None, 0.1, 0.0, 0.1)
+# green herbs and low plants between: no field is one kind of grass
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
-odd = [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 0.9, 0.5, 2.3, 0.95), (m.plants("nettle_plant", "(medium|small)_._LOD1"), herb, 2.0, 1.2, 2.6, 0.9)]
+odd = [(m.plants("nettle_plant", "(medium|small)_._LOD1"), herb, 2.0, 1.2, 2.6, 0.9)]
 m.carpet("odd plants", [(1.6, 30, 2.4, 4, lambda: odd)], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < 0.75)
 
 # ---- the woods along the river and up the slopes, where they truly stand

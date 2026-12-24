@@ -40,9 +40,9 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 3600, 380), np.lin
 side = across * (ahead * 0.52 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 14) - 33) / 14, 0, 1) * np.clip((ahead - 3300) / 900, 0, 1)
-# broken rock where it is steep, not everywhere alike: slabs here, shattered ribs there
+# a little broken rock where it is steep; the survey's own shape stays in charge
 shattered = np.clip(0.4 + 0.55 * m.over(blot, side + z, ahead * 0.6 + z, 1300) + 0.4 * m.over(small, side + 0.5 * z, z, 430), 0, 1.6)
-z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 7.5), (88, 3.6), (34, 1.5)))
+z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 2.6), (88, 1.1)))
 dips = np.clip(m.hollow(land, side, ahead, 36) / 8, -1, 1) * np.clip((ahead - 3300) / 900, 0, 1)
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.4 - ahead / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
 p = m.Paint("land")
@@ -54,7 +54,7 @@ true = p.grain(land)  # ledges, chutes, scree and single trees, from the air
 fleck = p.sum("SUBTRACT", p.sum("MINIMUM", p.node("ShaderNodeRGBToBW", true).outputs[0], 1.6), 1.0)
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
 holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.7)), 0.85), 0.46), p.sum("MULTIPLY", fleck, 0.22))), (0.345, 0.0), (0.375, 1.0))
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.7)), 0.85), 0.30), p.sum("MULTIPLY", fleck, 0.22))), (0.345, 0.0), (0.38, 1.0))
 stone = p.mix(0.5, p.tone(p.scan("marble_cliff_05", "diff", 110, 0.3), 0.5, 0.35, 0.50), (0.118, 0.108, 0.102, 1))
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.10, 0.25), (0.35, 0.95))), c, stone)
 bare = p.mix(1.0, p.mix(1.0, bare, true, "MULTIPLY"), p.ramp(both, (0.25, 0.66), (0.75, 1.22)), "MULTIPLY")
