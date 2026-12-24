@@ -90,7 +90,7 @@ p = s.Paint("land")
 soil = p.mix(0.5, p.scan("forest_leaves_02", "diff", 1.8, 0.5), p.scan("Moss003", "diff", 0.9))
 p.put(p.mix(p.step(p.number("bed"), 0.3, 0.7), p.mix(1.0, soil, (0.30, 0.32, 0.18, 1), "MULTIPLY"), p.tone(p.scan("ganges_river_pebbles", "diff", 1.6), 0.5, 1.0)), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.8
-s.wetted(p, level, (0.26, 0.74, 0.50), 1.3)
+s.wetted(p, level, (0.34, 0.68, 0.54), 1.3)
 land.data.materials.append(p.m)
 for m in rocks.materials:
     q = s.Paint("", m)
@@ -98,7 +98,7 @@ for m in rocks.materials:
     q.put(q.sum("MULTIPLY", q.current("Roughness"), 0.55), q.body.inputs["Roughness"])
     s.grained(q)
     s.mossy(q, 0.58, tint=(0.95, 0.95, 0.60))
-    s.wetted(q, level, (0.26, 0.74, 0.50), 1.3)
+    s.wetted(q, level, (0.34, 0.68, 0.54), 1.3)
 rocks.moss("moss", 700000, 20, level, (1.4, 3.6), 0.0)
 
 
@@ -161,6 +161,8 @@ fern_trees = j_.TreeFerns()
 for k, (x, y, tall, crown, lean) in enumerate((
     (-5.4, 7.2, 3.6, 3.6, (0.16, 0.05)), (6.4, 8.6, 4.4, 3.8, (-0.14, 0.02)), (-8.2, 11.6, 5.2, 3.8, (0.10, -0.05)), (8.6, 13.2, 5.6, 3.9, (-0.12, -0.05)), (5.4, 15.6, 3.2, 3.3, (-0.10, -0.08)), (-6.4, 16.4, 4.2, 3.5, (0.05, -0.12)),
 )):  # fmt: skip
+    while float(outside(np.array(x), np.array(y))) < 0.7:  # on the bank, never in the water
+        x *= 1.04
     fern_trees.at(x, y, float(ground(np.array(x), np.array(y))) - 0.1, tall, crown, lean, k)
 trees = s.leaves(s.tinted(kit.grab("tree_small_02", ["tree_small_02_LOD0"]) + kit.grab("island_tree_01", ["island_tree_01_LOD0"]) + kit.grab("island_tree_02", ["island_tree_02_LOD0"]), (0.75, 0.95), (0.6, 0.95), (0.47, 0.495)))
 for k in range(46):  # the forest's edge above, all round, open only where the light falls in
