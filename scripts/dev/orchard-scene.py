@@ -53,7 +53,7 @@ white, pink = flowers.shoots(r, 7, blush=0.16, leaf=spring), flowers.shoots(r, 7
 kinds = []
 for k, (tall, wide, thick) in enumerate(((6.2, 3.6, 0.19), (5.4, 3.3, 0.16), (6.8, 3.9, 0.22), (5.0, 3.0, 0.15), (5.8, 3.9, 0.21), (4.4, 2.9, 0.17), (6.4, 3.2, 0.18))):
     tips = []
-    wood = trees.tree(f"cherry {k}", 60 + k, tall, thick, [], bark, 0.8, wide, float(r.uniform(0.26, 0.34)), float(r.uniform(1.0, 1.5)), 0.8, 0.10, 0.0, int(r.integers(2, 5)), wander=float(r.uniform(1.4, 3.0)), deep=0.05, foot=2.6, rise=0.45, tips=tips, gnarl=float(r.uniform(1.5, 3.0)), bare=1.7)
+    wood = trees.tree(f"cherry {k}", 60 + k, tall, thick, [], bark, 0.8, wide, float(r.uniform(0.26, 0.34)), float(r.uniform(1.0, 1.5)), 0.8, 0.10, 0.0, int(r.integers(2, 5)), wander=float(r.uniform(1.4, 3.0)), deep=0.05, foot=1.9, rise=0.6, tips=tips, gnarl=float(r.uniform(0.35, 0.8)), bare=1.7)
     kinds.append((wood, tips))
     print("cherry", k, len(tips), "shoots", flush=True)
 

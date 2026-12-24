@@ -9,7 +9,7 @@ import numpy as np
 
 trees = flowers = None  # set by the scene
 
-GREEN = np.array([0.055, 0.135, 0.022])
+GREEN = np.array([0.062, 0.118, 0.018])
 
 
 def skin(name="great leaf", through=0.42, sheen=0.5):
@@ -19,7 +19,7 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
 def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, pleats=30, rows=54):
     """One great leaf from its stalk outward along y, its face up: `long` as a banana's, or `ear`: heart-shaped, its
     stalk fixed inside the edge. `rise` is how steeply it starts, `bend` how far it arches over, both in radians."""
-    columns = 18
+    rows, columns = (96, 30) if shape == "ear" else (rows, 18)
     t, v = np.meshgrid(np.linspace(0, 1, rows), np.linspace(-1, 1, columns), indexing="ij")
     side = np.abs(v)
     if shape == "ear":
@@ -27,20 +27,20 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
         half = np.where(s < 0, 0.80 * np.sqrt(np.clip(1 - (s / 0.285) ** 2, 0, 1)) ** 0.8, 0.80 * np.clip(1 - s, 0, 1) ** 0.62 * (1 + 0.42 * s))
         gap = np.where(s < 0, 0.62 * np.clip(-s / 0.28, 0, 1) ** 0.8, 0)
         x = np.sign(v) * (gap * half + half * (1 - gap) * side) * wide / 2
-        phase = (s - 0.42 * side) * pleats * 0.42
+        phase = (s - 0.55 * side) * 9.0 / 1.28
     else:
         s = t
         half = np.clip(t * 12, 0, 1) ** 0.6 * np.clip(1 - t**5, 0, 1) ** 0.6 * (0.90 + 0.10 * np.sin(np.pi * t))
         x = v * half * wide / 2
         phase = (t + 0.10 * side) * pleats
-    ribs = np.abs(np.sin(np.pi * phase)) ** 0.5
+    ribs = np.abs(np.sin(np.pi * phase)) ** (0.32 if shape == "ear" else 0.5)
     turn = rise - bend * np.clip(s, 0, 1) ** 1.25
     step = np.gradient(s, axis=0) * long
     y, z = np.cumsum(step * np.cos(turn), 0), np.cumsum(step * np.sin(turn), 0)
     zero = np.abs(s[:, 0]).argmin()
     y, z = y - y[zero], z - z[zero]
     fold = r.uniform(0.10, 0.45) * np.abs(x) - r.uniform(0.0, 0.9) * x**2 / wide
-    wave = wide * 0.035 * side**2 * np.sin(t * r.uniform(14, 24) + np.sign(v) * r.uniform(0, 3)) + wide * 0.010 * ribs * np.minimum(side * 6, 1)
+    wave = wide * 0.035 * side**2 * np.sin(t * r.uniform(14, 24) + np.sign(v) * r.uniform(0, 3)) + wide * (0.028 if shape == "ear" else 0.010) * ribs * np.minimum(side * 6, 1)
     up = fold + wave
     points = np.stack([x, y - up * np.sin(turn), z + up * np.cos(turn)], -1).reshape(-1, 3)
     faces = flowers.sheet_of(rows, columns)
@@ -48,11 +48,13 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
     keep = np.ones(len(faces), bool)
     if shape == "ear":
         keep &= ~((column == columns // 2 - 1) & (s[row, 0] < -0.012))
-    for _ in range(r.poisson(torn)):  # the wind tears it from the edge toward the rib, along its pleats
+    for _ in range(r.poisson(torn) if shape != "ear" else 0):  # the wind tears it from the edge toward the rib, along its pleats
         at, edge, deep = r.uniform(0.12, 0.95), r.choice([0, 1]), int(r.integers(3, 8))
         keep &= ~((np.abs(row - at * rows) < 0.5) & ((column < deep) if edge == 0 else (column > columns - 2 - deep)))
     tone = np.array(tone) * r.uniform(0.75, 1.3) * (1 + r.normal(0, 0.06, 3))
-    paint = tone * (0.78 + 0.34 * ribs)[..., None]
+    paint = tone * ((0.55 + 0.45 * ribs) * (0.9 + 0.12 * np.sin(phase * 40)) if shape == "ear" else 0.78 + 0.34 * ribs)[..., None]
+    if shape == "ear":  # pale veins running out to the edge
+        paint = paint + (np.array([0.17, 0.23, 0.07]) - paint) * (np.clip(1 - ribs * 2.6, 0, 1) * 0.6)[..., None]
     paint = paint + (np.array([0.20, 0.26, 0.08]) - paint) * (np.exp(-((side / 0.075) ** 2)) * 0.75)[..., None]
     old = np.clip((side - r.uniform(0.85, 1.25)) * 6 + np.clip(t - r.uniform(0.86, 1.2), 0, 1) * 6 + 0.5 * np.sin(t * 40 + v * 9), 0, 1)[..., None]
     paint = paint + (np.array([0.20, 0.13, 0.04]) - paint) * old * 0.8

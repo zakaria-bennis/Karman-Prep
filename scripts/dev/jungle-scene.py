@@ -79,8 +79,8 @@ woods.strew("palms", bush, land, 420, (-45, 45, 5, 85), (0.55, 1.2), None, lambd
 woods.strew("tall palms", tall_palm, land, 150, (-45, 45, 11, 95), (0.7, 1.2), None, lambda x, y: off(x, y, 2.0, 2), 0.0, 0.04)
 woods.strew("bananas", banana, land, 95, (-32, 32, 9, 60), (0.6, 1.1), None, lambda x, y: off(x, y, 2.2, 1.5), 0.0, 0.05)
 woods.strew("ears", ears, land, 520, (-26, 26, 4.2, 48), (0.45, 1.15), None, lambda x, y: off(x, y, 0.8, 1.2) * np.clip(np.sin(x * 0.8 + 1) + np.sin(y * 0.6) + 0.5, 0.1, 1), 0.0, 0.08)
-woods.strew("heliconias", red, land, 130, (-20, 20, 7, 40), (0.7, 1.2), None, lambda x, y: off(x, y, 1.0, 1.0), 0.0, 0.06)
-for what, x, y, s, turn in ((ears[0], -2.3, 3.9, 0.95, 0.4), (ears[1], 2.9, 4.2, 1.0, 2.0), (ears[2], 3.6, 5.6, 1.15, 4.0), (ears[3], -3.3, 5.4, 1.1, 1.0), (red[0], 2.4, 7.4, 1.05, 0.0), (red[1], 3.1, 8.3, 1.1, 2.0), (red[2], -2.0, 10.6, 1.0, 4.0),
+woods.strew("heliconias", red, land, 330, (-20, 20, 6, 42), (0.8, 1.3), None, lambda x, y: off(x, y, 0.8, 0.8), 0.0, 0.06)
+for what, x, y, s, turn in ((ears[0], -2.3, 3.9, 0.95, 0.4), (ears[1], 2.9, 4.2, 1.0, 2.0), (ears[2], 3.6, 5.6, 1.15, 4.0), (ears[3], -3.3, 5.4, 1.1, 1.0), (red[0], 2.2, 6.9, 1.15, 0.0), (red[1], 2.8, 7.6, 1.2, 2.0), (red[2], -1.7, 8.4, 1.1, 4.0),
                             (red[3], 1.9, 12.6, 1.0, 1.0), (banana[0], -6.9, 7.6, 1.05, 1.0), (bush[0], 4.9, 7.8, 1.0, 0.3), (bush[1], -3.0, 7.7, 0.85, 2.0)):  # fmt: skip
     woods.put(woods.again(what), x, y, float(land(x, y)), turn, s)
 
@@ -88,7 +88,7 @@ for what, x, y, s, turn in ((ears[0], -2.3, 3.9, 0.95, 0.4), (ears[1], 2.9, 4.2,
 ferns = trees.fernery(np.random.default_rng(3), 16)
 woods.strew("ferns", ferns, land, 1500, (-26, 26, 2.6, 55), (0.5, 1.6), None, lambda x, y: off(x, y, 0.4, 1.0) * 0.8, 0.0, 0.15)
 low = [o for a in ("calathea_orbifolia_01", "anthurium_botany_01") for o in woods.every(a)] + woods.every("pachira_aquatica_01", tuple(f"leaves_{k}" for k in "abc"))
-woods.strew("low", low, land, 1500, (-22, 22, 2.4, 40), (0.7, 1.8), None, lambda x, y: off(x, y, 0.35, 0.8), 0.0, 0.12)
+woods.strew("low", low, land, 1500, (-22, 22, 3.6, 40), (0.5, 1.3), None, lambda x, y: off(x, y, 0.8, 1.2), 0.0, 0.12)
 brown = [(trees.leaves("LeafSet011", 0.17), trees.sheet("LeafSet011", 0.6, 0.95, 0.2, sheen=0.25), 3), (trees.leaves("LeafSet022", 0.2, 0.03), trees.sheet("LeafSet022", 0.55, 0.8, 0.2, 0.43, sheen=0.25), 2)]
 trees.fallen("old leaves", land, brown, 26000, (-10, 10, 1.4, 18), r, (0.5, 1.2))
 trees.fallen("old leaves far", land, brown, 30000, (-30, 30, 10, 60), r, (0.9, 1.6))
