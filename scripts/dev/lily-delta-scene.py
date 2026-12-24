@@ -2,8 +2,8 @@
 breadth over the water. Lilies, papyrus and palms are grown in code (meadows-wetland.py); grass, bushes and trees are scans.
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/lily-delta/CREDITS.md>
-    python scripts/dev/places/assets.py 2k leafy_grass withered_grass palm_bark qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k drackenstein_quarry_puresky
+    python scripts/dev/places/assets.py 2k leafy_grass withered_grass palm_bark
+    python scripts/dev/places/assets.py 16k qwantani_sunset_puresky drackenstein_quarry_puresky
     python scripts/dev/lily-delta-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -106,8 +106,8 @@ for name, kinds, near, far, apart, share, low, high, tall in (("bushes", bush, 8
     print(name, ok.sum(), flush=True)
     m.spread(name, kinds, x[ok], y[ok], ground, rng.uniform(low, high, ok.sum()) / tall, None, 0.15, 0.0, 0.03)
 
-if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
+if light == "night":  # copper African dusk, the sun going down in its own dust
+    m.photographed("qwantani_sunset_puresky", 8, 5, 1.6, (1, 0.46, 0.18), 0.40, face=0.622, shown=0.9, angle=3)
 else:
     m.photographed("drackenstein_quarry_puresky", 92, 11, 8.5, (1, 0.72, 0.46), 0.62, face=0.86, shown=1.0)
-m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
+m.shoot(out, width, height, samples, EYE, PITCH, HALF)

@@ -8,6 +8,5 @@
 - **Grass and weeds:** Grass Medium 01, Grass Medium 02, Weed Plant 02. Poly Haven, CC0.
 - **Earth, stones and the hut's walls and roof:** Dry Ground Rocks, Red Laterite Soil Stones, Withered Grass, Rock Moss Set
   01, Rock Moss Set 02, Castle Wall Slates, Clay Roof Tiles. Poly Haven, CC0.
-- **Skies:** Belfast Sunset (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
-- **Stars:** the real ones over this plateau (scripts/dev/places/camera.py says from where).
+- **Skies:** Belfast Sunset (Pure Sky), Qwantani Dusk 2 (Pure Sky). Poly Haven, CC0.
 - **Made in code:** the lavender, the hut, the wind and the shadows of clouds.

@@ -4,6 +4,5 @@
 - **Trees and bushes:** Island Tree 01, Island Tree 02, Searsia Burchellii, Searsia Lucida. Poly Haven, CC0.
 - **Grass:** Grass Medium 01, Grass Medium 02. Poly Haven, CC0.
 - **Ground and palm bark:** Leafy Grass, Withered Grass, Palm Bark. Poly Haven, CC0.
-- **Skies:** Drackenstein Quarry (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
-- **Stars:** the real ones over the delta (scripts/dev/places/camera.py says from where).
+- **Skies:** Drackenstein Quarry (Pure Sky), Qwantani Sunset (Pure Sky). Poly Haven, CC0.
 - **Made in code:** the lilies, the papyrus, the palms, the ripples and the wind.

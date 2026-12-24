@@ -492,6 +492,21 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     bpy.context.scene.collection.objects.link(o)
 
 
+def moon(left, high, colour=(1.0, 0.70, 0.36), bright=2.2, wide=0.54):
+    """The moon itself, low and gold: seen by the camera and in still water, too weak to light the land (a lamp does that)."""
+    far = 55000
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=far * math.tan(math.radians(wide / 2)))
+    o = bpy.context.object
+    a, b = math.radians(left), math.radians(high)
+    o.location = (-math.sin(a) * math.cos(b) * far, math.cos(a) * math.cos(b) * far, math.sin(b) * far)
+    p = Paint("moon")
+    seas = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Normal"], None, 1.7, 4.0).outputs[0]
+    p.put(p.node("ShaderNodeEmission", p.mix(p.ramp(seas, (0.42, 0.0), (0.60, 1.0)), (*[c * 0.62 for c in colour], 1), (*colour, 1)), bright).outputs[0], p.end)
+    o.data.materials.append(p.m)
+    o.visible_diffuse = o.visible_shadow = False
+    return o
+
+
 def crags(asset="marble_cliff_05", smooth=70):
     """The cracks and ledges of a scanned cliff, to give measured rock back what a survey smooths away."""
     c = height_picture(asset)

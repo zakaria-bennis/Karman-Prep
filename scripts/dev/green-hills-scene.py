@@ -2,8 +2,8 @@
 colours; the oaks stand where a satellite saw them green in September, when all the grass is dead).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/green-hills/CREDITS.md>
-    python scripts/dev/places/assets.py 2k leafy_grass aerial_grass_rock aerial_rocks_01 rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k sunflowers_puresky
+    python scripts/dev/places/assets.py 2k leafy_grass aerial_grass_rock aerial_rocks_01 rock_moss_set_01 rock_moss_set_02
+    python scripts/dev/places/assets.py 16k qwantani_dusk_2_puresky sunflowers_puresky
     python scripts/dev/green-hills-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -172,8 +172,8 @@ x, y = m.places(9, 700, 16, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260), 0.002, 0.15)
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.sum()) ** 2, None, 0.14, 0.6, 0.1)
 
-if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
+if light == "night":  # the last rose light on the ridges, the ravines already dark
+    m.photographed("qwantani_dusk_2_puresky", 104, 3.2, 3.2, (1, 0.40, 0.30), 0.42, face=0.90, shown=1.0, angle=1.0)
 else:
     m.photographed("sunflowers_puresky", 112, 19, 10.0, (1, 0.84, 0.60), 0.58, face=0.90, shown=1.45)
-m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
+m.shoot(out, width, height, samples, EYE, PITCH, HALF)

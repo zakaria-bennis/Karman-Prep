@@ -3,8 +3,8 @@ Ventoux is only a pale line at the edge. The land's shape and the colours of its
 (meadows-lavender.py).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/lavender-rows/CREDITS.md>
-    python scripts/dev/places/assets.py 2k dry_ground_rocks red_laterite_soil_stones withered_grass rock_moss_set_01 rock_moss_set_02 castle_wall_slates clay_roof_tiles qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k belfast_sunset_puresky
+    python scripts/dev/places/assets.py 2k dry_ground_rocks red_laterite_soil_stones withered_grass rock_moss_set_01 rock_moss_set_02 castle_wall_slates clay_roof_tiles
+    python scripts/dev/places/assets.py 16k qwantani_dusk_2_puresky belfast_sunset_puresky
     python scripts/dev/lavender-rows-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -176,8 +176,8 @@ for x0, y0, size, turn, which in ((-44.5, 251.0, 1.75, 0.4, 0), (-61.0, 256.0, 1
     o.location, o.scale, o.rotation_euler = (x0, y0, float(ground(np.array([x0]), np.array([y0]))[0]) - 0.2), (size,) * 3, (0, 0, turn)
     bpy.context.scene.collection.objects.link(o)
 
-if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 106, 22, 4.4, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
+if light == "night":  # violet dusk, one lit window far off
+    m.photographed("qwantani_dusk_2_puresky", -60, 8, 0.4, (1, 0.50, 0.50), 0.62, face=0.42, shown=1.0, angle=20)
 else:
     m.photographed("belfast_sunset_puresky", -58, 8, 7.5, (1, 0.60, 0.34), 0.42, face=0.505, shown=0.95)
-m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
+m.shoot(out, width, height, samples, EYE, PITCH, HALF)

@@ -2,8 +2,8 @@
 made in code (meadows-tulip.py), the grass and trees are scans.
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/tulip-fields/CREDITS.md>
-    python scripts/dev/places/assets.py 2k dry_ground_rocks red_laterite_soil_stones leafy_grass qwantani_moonrise_puresky red_brick_03 withered_grass
-    python scripts/dev/places/assets.py 16k kloppenheim_06_puresky
+    python scripts/dev/places/assets.py 2k dry_ground_rocks red_laterite_soil_stones leafy_grass red_brick_03 withered_grass
+    python scripts/dev/places/assets.py 16k belfast_sunset_puresky kloppenheim_06_puresky
     python scripts/dev/tulip-fields-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -206,8 +206,8 @@ def mill(x0, y0, face):
 
 mill(-104.0, 352.0, 0.62)
 
-if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
+if light == "night":  # the mill black against the embers of the day
+    m.photographed("belfast_sunset_puresky", 14, 4, 0.9, (1, 0.46, 0.22), 0.36, face=0.71, shown=0.8, angle=6)
 else:
     m.photographed("kloppenheim_06_puresky", 84, 13, 11.0, (1, 0.74, 0.46), 0.52, face=0.85, shown=1.25)
-m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
+m.shoot(out, width, height, samples, EYE, PITCH, HALF)
