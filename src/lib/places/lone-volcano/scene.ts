@@ -9,7 +9,7 @@ const shader =
   SHADE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + skyDrift(at, .0050) + wind(at, far, 200., .0022);
+  return at + wind(at, far, 200., .0022);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - smoothstep(12000., 17000., far);

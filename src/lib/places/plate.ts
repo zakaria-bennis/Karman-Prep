@@ -16,8 +16,9 @@ import {
 } from "three";
 import { CAMERA_LOOK } from "@/lib/places/camera";
 import { framing, glide } from "@/lib/places/glide";
-import { WaterLoop } from "@/lib/places/loop";
 import { makeRenderer, picture, placeFile, texture, type LoadPlace } from "@/lib/places/kit";
+import { WaterLoop } from "@/lib/places/loop";
+import { SKY, strip, type Strip } from "@/lib/places/sky";
 
 interface PlateInfo {
   eye: number;
@@ -32,6 +33,8 @@ interface PlateInfo {
    *  the band (top and bottom, 0 to 1), light written like the still's (root of light over `top`). Starts at the
    *  still's own moment, repeats after `seconds`, and shows where the mask is. */
   water?: { band: [number, number]; seconds: number };
+  /** Its real clouds, for the lights that have any (sky.ts). A night without them is one of stars. */
+  clouds?: { day?: Strip; night?: Strip };
 }
 
 export interface PlateSettings {
@@ -112,6 +115,14 @@ void main() {
   }
   q = stir(q, z);
   vec3 a = texture(uDay, q).rgb, b = texture(uNight, q).rgb;
+#ifdef CLOUDS_BY_DAY
+  if (uLight > 0.) a = clouds(uCloudsDay, uSkyDay, uStripDay, a, q);
+#endif
+#ifdef CLOUDS_BY_NIGHT
+  if (uLight < 1.) b = clouds(uCloudsNight, uSkyNight, uStripNight, b, q);
+#else
+  if (uLight < 1.) b = stars(b, q);
+#endif
 #ifdef WATER
   a = water(uDayA, uDayB, q, uFlow.xy, a);
   b = water(uNightA, uNightB, q, uFlow.zw, b);
@@ -149,6 +160,12 @@ export const loadPlate =
     const maps = images.map((image, i) => texture(image, i === 3));
     maps.forEach((t) => (t.generateMipmaps = false));
     maps.forEach((t) => (t.minFilter = t.magFilter));
+    const skies = await Promise.all(
+      (["day", "night"] as const).flatMap((l) => {
+        const lies = info.clouds?.[l];
+        return lies ? [strip(name, l, lies)] : [];
+      })
+    );
     const flow = info.water;
     const loops = flow
       ? ["day", "night"].map((l) => new WaterLoop(placeFile(name, `water-${l}.mp4`), flow.seconds))
@@ -180,6 +197,7 @@ export const loadPlate =
         uBand: { value: new Vector2(...flow.band) },
       }),
       uFlow: { value: new Vector4() },
+      ...Object.assign({}, ...skies.map((s) => s.uniforms)),
     };
     const material = new RawShaderMaterial({
       glslVersion: GLSL3,
@@ -188,9 +206,11 @@ export const loadPlate =
         ...(small && { SMALL: 1 }),
         ...(flow && { WATER: 1 }),
         ...(info.camera && { CAMERA: 1 }),
+        ...(info.clouds?.day && { CLOUDS_BY_DAY: 1 }),
+        ...(info.clouds?.night && { CLOUDS_BY_NIGHT: 1 }),
       },
       vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
-      fragmentShader: HEAD + CAMERA_LOOK + shader + MAIN,
+      fragmentShader: HEAD + SKY + CAMERA_LOOK + shader + MAIN,
       depthTest: false,
     });
     const quad = new Mesh(new PlaneGeometry(2, 2), material);
@@ -225,7 +245,7 @@ export const loadPlate =
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       },
       dispose: () => {
-        maps.forEach((t) => t.dispose());
+        [...maps, ...skies.flatMap((s) => s.maps)].forEach((t) => t.dispose());
         loops.forEach((l) => l.dispose());
         quad.geometry.dispose();
         material.dispose();

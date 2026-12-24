@@ -4,9 +4,6 @@
  * a step, because each part is a picture of noise read at its own steady speed.
  */
 export const DESERT = /* glsl */ `
-float open(vec2 at) { return smoothstep(.965, .998, texture(uDepth, at).g); } // the sky, well clear of the land
-// the sky passes very slowly to and fro
-vec2 sky(vec2 at, float amount) { return at + open(at) * vec2(sin(uTime * .0062) * amount, 0.); }
 // the distance comes in 256 steps; the ones around a point, on the same slope, tell what lies between them
 float smoothFar(vec2 at) {
   float d = texture(uDepth, at).r, sum = d * 2., n = 2.;
