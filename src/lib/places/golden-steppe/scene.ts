@@ -4,7 +4,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + sway(at, far, .06) * smoothstep(110., 15., far) + skies(at, .008);
+  return at + sway(at, far, .06) * smoothstep(110., 15., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .78, uLight));

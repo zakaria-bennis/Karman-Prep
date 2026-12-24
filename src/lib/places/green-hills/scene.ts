@@ -4,7 +4,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + sway(at, far, .05) * smoothstep(45., 14., far) + skies(at, .006);
+  return at + sway(at, far, .05) * smoothstep(45., 14., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .64, uLight));
@@ -12,7 +12,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float near = behind(at, far); // or the edge of the grass turns to specks
   light *= 1. + shimmer(spot(dir, near), near, 90.) * .14;
   light *= mix(1., shadow(at, dir, 6400., .55, 60., 400.), uLight);
-  return airlight(light, dir, near, mix(70000., 60000., uLight), mix(NIGHT_AIR, vec3(.42, .51, .62), uLight));
+  light = airlight(light, dir, near, mix(70000., 60000., uLight), mix(NIGHT_AIR, vec3(.42, .51, .62), uLight));
+  return seeds(light, at, .55, .90);
 }
 `;
 

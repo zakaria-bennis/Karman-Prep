@@ -38,28 +38,38 @@ BASE = float(slope_(np.array([0.0]), np.array([0.0]))[0])
 
 def plots(x, y):
     """Where low walls part one paddy of a step from the next: at every whole number."""
-    return m.over(blot, x + 700, y, 4200) * 1.1 + m.over(small, x, y + 300, 2100) * 0.12 + x / 42
+    return m.over(blot, x + 700, y, 4200) * 1.1 + m.over(small, x, y + 300, 2100) * 0.12 + x / 30
+
+
+LEVEL = np.linspace(-1500, 1500, 60001)
+COUNT = LEVEL / STEP + 0.42 * np.sin(LEVEL / STEP * math.tau / 5.3) + 0.55 * np.sin(LEVEL / STEP * math.tau / 17.0 + 1)  # no two steps are equally high
+
+
+def steps(x, y):
+    """How many steps up a spot lies."""
+    return np.interp(slope_(x, y), LEVEL, COUNT)
 
 
 def woods(x, y):
     """How surely trees stand here and no paddies, as seen from above."""
-    return np.clip((land.leafy(x, y) - 0.55 + 0.05 * m.over(small, x, y, 90)) / 0.08, 0, 1)
+    return np.clip((land.leafy(x, y) - 0.59 - 0.03 * (np.hypot(x, y) < 700) + 0.05 * m.over(small, x, y, 90)) / 0.08, 0, 1)
 
 
 def paddies(x, y):
     """The ground with its steps cut in: (height, metres from the lower wall, metres to the upper one, to a side wall)."""
     h = slope_(x, y)
     q = 0.6
-    lean = np.maximum(np.hypot(slope_(x + q, y) - slope_(x - q, y), slope_(x, y + q) - slope_(x, y - q)) / 2 / q, 0.03)
-    t = h / STEP
+    t = steps(x, y)
+    lean = np.maximum(np.hypot(steps(x + q, y) - steps(x - q, y), steps(x, y + q) - steps(x, y - q)) / 2 / q, 0.02)
     f = t - np.floor(t)
-    low, high = f * STEP / lean, (1 - f) * STEP / lean
+    low, high = f / lean, (1 - f) / lean
     c = plots(x, y)
     turn = np.maximum(np.hypot(plots(x + q, y) - plots(x - q, y), plots(x, y + q) - plots(x, y - q)) / 2 / q, 0.004)
     part = np.abs(c - np.round(c)) / turn
     wall = np.clip(1 - high / 0.55, 0, 1)
-    rim = np.clip(1.6 - np.minimum(low, part + 0.15) / 0.36, 0, 1)
-    cut = STEP * (np.floor(t) + wall * wall * (3 - 2 * wall)) + 0.24 * rim * (1 - wall)
+    rim = np.clip(1.7 - np.minimum(low, part + 0.15) / 0.45, 0, 1)
+    here, above = np.interp(np.floor(t), COUNT, LEVEL), np.interp(np.floor(t) + 1, COUNT, LEVEL)
+    cut = here + (above - here) * wall * wall * (3 - 2 * wall) + 0.28 * rim * (1 - wall)
     return h, lean, c, turn, cut
 
 
@@ -73,17 +83,17 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(14, 1900, 1750), np.geo
 side = across * (ahead * 0.52 + 2)
 h, lean, c, turn, _ = paddies(side, ahead)
 z = ground(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("h", h / STEP + 1000), ("lean", lean), ("plots", c + 1000), ("turn", turn), ("wood", woods(side, ahead)), ("far", np.clip((np.hypot(side, ahead) - 1800) / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 700) + 0.16 * m.over(small, side, ahead, 160), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("h", steps(side, ahead) + 2000), ("lean", lean), ("plots", c + 1000), ("turn", turn), ("wood", woods(side, ahead)), ("far", np.clip((np.hypot(side, ahead) - 1800) / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 700) + 0.16 * m.over(small, side, ahead, 160), 0, 1))])
 p = m.Paint("land")
 number = p.number
 f = p.sum("FRACT", number("h"))
-low = p.sum("DIVIDE", p.sum("MULTIPLY", f, STEP), number("lean"))
-high = p.sum("DIVIDE", p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, f), STEP), number("lean"))
+low = p.sum("DIVIDE", f, number("lean"))
+high = p.sum("DIVIDE", p.sum("SUBTRACT", 1.0, f), number("lean"))
 part = p.sum("DIVIDE", p.sum("ABSOLUTE", p.sum("SUBTRACT", number("plots"), p.sum("ROUND", number("plots")))), number("turn"))
 ragged = p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("leafy_grass", 3.1, 0.4), 0.5), 0.35)
 shore = p.sum("ADD", p.sum("MINIMUM", p.sum("MINIMUM", low, p.sum("ADD", part, 0.15)), p.sum("ADD", high, 0.05)), ragged)
 dry = p.sum("MAXIMUM", number("wood"), number("far"))
-water = p.sum("MULTIPLY", p.ramp(shore, (0.50, 0.0), (0.56, 1.0)), p.sum("SUBTRACT", 1.0, p.ramp(dry, (0.35, 0.0), (0.5, 1.0))))
+water = p.sum("MULTIPLY", p.ramp(shore, (0.68, 0.0), (0.76, 1.0)), p.sum("SUBTRACT", 1.0, p.ramp(dry, (0.35, 0.0), (0.5, 1.0))))
 # each paddy is its own: most are bare water over mud, some are green or red with floating fern, some already hold seedlings
 which = p.node("ShaderNodeTexWhiteNoise", p.node("ShaderNodeCombineXYZ", p.sum("FLOOR", number("h")), p.sum("ROUND", number("plots")), 0.0).outputs[0]).outputs[0]
 fern = p.sum("MULTIPLY", p.ramp(which, (0.15, 1.0), (0.16, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
@@ -91,7 +101,7 @@ green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.085, 0.150, 0.022, 1)
 mud = p.mix(which, (0.040, 0.034, 0.024, 1), (0.075, 0.062, 0.044, 1))
 grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.505, 0.95, 0.85), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
 bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.45, 0.0), (0.62, 0.75)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
-true = p.tone(p.seen(land), 0.503, 1.1, 0.95)
+true = p.mix(0.3, p.tone(p.seen(land), 0.503, 1.35, 1.1), (0.070, 0.085, 0.030, 1))
 soil = p.mix(p.ramp(dry, (0.35, 0.0), (0.6, 1.0)), bank, true)
 p.put(p.mix(water, soil, p.mix(fern, mud, green)), p.body.inputs["Base Color"])
 mirror = p.sum("MULTIPLY", water, p.sum("SUBTRACT", 1.0, fern))
@@ -113,16 +123,16 @@ turf.data.materials.append(p.m)
 # ---- grass on the walls between, and trees where they truly stand
 def on_wall(x, y):
     h, lean, c, turn, _ = paddies(x, y)
-    t = h / STEP
+    t = steps(x, y)
     f = t - np.floor(t)
-    near = np.minimum(np.minimum(f, 1 - f) * STEP / lean, np.abs(c - np.round(c)) / turn)
-    return (near < 0.34) & (woods(x, y) < 0.4)
+    near = np.minimum(np.minimum(f, 1 - f) / lean, np.abs(c - np.round(c)) / turn)
+    return (near < 0.48) & (woods(x, y) < 0.4)
 
 
 green_ = dict(hue=0.505, sat=0.9, value=1.35, through=0.45, straw=(0.36, 0.28, 0.12))
 blade, tuft = m.leaves("grass_medium_01", dry=0.30, **green_), m.leaves("grass_medium_02", dry=0.45, **green_)
 flat = m.leaves("grass_medium_01", dry=0.30, cut="flat", **green_)
-for near, far, apart, wide, lod in ((22, 90, 0.42, 0.26, 1), (90, 330, 0.9, 0.42, 2)):
+for near, far, apart, wide, lod in ((22, 100, 0.40, 0.26, 1), (100, 420, 0.60, 0.40, 2)):
     x, y = m.places(near, far, apart, HALF, 3)
     ok = on_wall(x, y) & (rng.uniform(size=len(x)) < 0.8)
     x, y = x[ok], y[ok]
@@ -146,5 +156,5 @@ for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_06_puresky", -43, 8, 4.6, (1, 0.66, 0.40), 0.60, face=0.48, shown=1.0)
+    m.photographed("kloppenheim_06_puresky", -43, 9, 8.0, (1, 0.66, 0.40), 0.60, face=0.48, shown=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

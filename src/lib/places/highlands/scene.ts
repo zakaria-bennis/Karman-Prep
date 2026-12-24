@@ -4,7 +4,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + sway(at, far, .022) * smoothstep(60., 10., far) + skies(at, .009);
+  return at + sway(at, far, .022) * smoothstep(60., 10., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the rock is gray: what the heather lends it, the camera would make pink

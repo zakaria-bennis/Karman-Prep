@@ -4,7 +4,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + sway(at, far, .045) * smoothstep(70., 12., far) + skies(at, .007);
+  return at + sway(at, far, .045) * smoothstep(70., 12., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .86, uLight));
@@ -13,7 +13,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // sun and shadow wander over the meadow and up the mountain
   light *= mix(1., shadow(at, dir, 5200., .55, 25., 160.), uLight);
   light *= 1. + shimmer(spot(dir, near), near, 70.) * .16;
-  return airlight(light, dir, near, mix(110000., 90000., uLight), mix(NIGHT_AIR, vec3(.40, .49, .62), uLight));
+  light = airlight(light, dir, near, mix(110000., 90000., uLight), mix(NIGHT_AIR, vec3(.40, .49, .62), uLight));
+  // thistledown in the sun; on this warm night, fireflies
+  return fireflies(seeds(light, at, .50, .80), at, .67, .93);
 }
 `;
 
