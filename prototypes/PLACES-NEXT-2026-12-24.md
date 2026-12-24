@@ -40,6 +40,11 @@ mountains, 10 are red rock, 4 are by the sea, none is a rainforest.
 - The rules on assets are the same: free, real scans and measured land, credited, nothing made by an AI. Real photographs
   only as the surface of near snow, ice, water and ground, real film only as the water itself.
 
+## Alive
+
+Each scene is almost a video: calm, small, never still. The rule and the meter are in `PLACES-PHOTO-PASS-2026-12-23.md`, "Alive like a
+video". Decide what will move before you build a scene, and choose places where something does.
+
 ## The list
 
 Yours alone, so that no two sessions make the same thing. The first three are the order to go in; then any.
