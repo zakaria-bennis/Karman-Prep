@@ -157,6 +157,16 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
   "pink-lake": { name: "The pink lake", where: "A salt lake as they lie in southern Australia" },
+  "sunflower-field": {
+    name: "The sunflower field",
+    where: "The hills of the Val d'Orcia, Tuscany. The flowers are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "jade-islands": {
+    name: "The jade islands",
+    where: "Built from scanned cliffs and trees, after Ha Long Bay, Vietnam",
+  },
   "rock-islands": { name: "The rock islands", where: "Mecherchar, Palau", survey: "sentinel" },
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
