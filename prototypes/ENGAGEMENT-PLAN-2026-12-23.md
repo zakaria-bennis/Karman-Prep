@@ -44,7 +44,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 1 | Broken things that stop a student who wanted to go on | 1, 3, 4, 5, 9, 36, 37 | Built |
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
-| 4 | One clear first thing to start | 23, 38, 39, 32, 41 | 23 and 41 built. The Library (38, 39, 32) is next |
+| 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
 | 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
@@ -106,7 +106,7 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Next:** the Library half of step 4 (38, 39, 32).
+- **Next:** step 5, the Mistake Log and exams.
 
 ## The streak is a flame (his word, 2026-12-23)
 
