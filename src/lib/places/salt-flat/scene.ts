@@ -37,8 +37,12 @@ vec3 rising(vec3 dir) {
   return (1. - uLight) * vec3(.034, .040, .050) * exp(-abs(dir.z) / .085) * exp(-to * to / .055);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (dir.z < -.0004) {
-    float water = mask(at), near = uEye / -dir.z; // how much of the sky it gives back there, and how far off it lies
+  if (dir.z < .0008) {
+    // where water and air meet the picture has neither: one row of it would be a black line
+    float brim = step(-.0014, dir.z);
+    dir.z = min(dir.z, -.0014);
+    light *= 1. - brim;
+    float water = max(mask(at), brim), near = uEye / -dir.z; // how much of the sky it gives back there, and how far off it lies
     vec2 over = onPicture(vec3(dir.xy, -dir.z));
     vec2 moved = clamp(over + leaning(dir.xy * near, near), .001, .999);
     if (water < .02) return light;
