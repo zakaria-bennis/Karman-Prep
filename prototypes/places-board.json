@@ -165,11 +165,14 @@
     "meadow-tarn": [
       96,
       96
+    ],
+    "fjord": [
+      82,
+      88
     ]
   },
   "passed": [],
   "now": [
-    "fjord",
     "green-hills",
     "coast",
     "canyon-pool"
