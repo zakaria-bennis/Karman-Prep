@@ -100,7 +100,7 @@ fern = p.sum("MULTIPLY", p.ramp(which, (0.075, 1.0), (0.08, 0.0)), p.ramp(p.sum(
 green = p.mix(p.ramp(which, (0.066, 0.0), (0.07, 1.0)), (0.060, 0.080, 0.034, 1), (0.085, 0.052, 0.038, 1))
 green = p.mix(1.0, green, p.ramp(p.relief("leafy_grass", 5, 0.6), (0.3, 0.55), (0.7, 1.35)), "MULTIPLY")
 mud = p.mix(which, (0.020, 0.028, 0.024, 1), (0.042, 0.048, 0.038, 1))
-grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.565, 0.75, 0.62), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
+grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.580, 0.80, 0.40), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
 bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.50, 0.0), (0.68, 0.55)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
 true = p.mix(0.3, p.tone(p.seen(land), 0.525, 0.75, 0.95), (0.070, 0.085, 0.030, 1))
 # what a satellite blurs into cloth: grass, scrub and bare earth of a few strides
@@ -133,8 +133,8 @@ def on_wall(x, y):
     return (near < 0.48) & (woods(x, y) < 0.4)
 
 
-green_ = dict(hue=0.560, sat=0.75, value=1.55, through=0.45, straw=(0.36, 0.28, 0.12))
-blade, tuft = m.leaves("grass_medium_01", dry=0.05, **green_), m.leaves("grass_medium_02", dry=0.10, **green_)
+green_ = dict(hue=0.575, sat=0.80, value=1.10, through=0.45, straw=(0.24, 0.19, 0.09))
+blade, tuft = m.leaves("grass_medium_01", dry=0.02, **green_), m.leaves("grass_medium_02", dry=0.10, **green_)
 flat = m.leaves("grass_medium_01", dry=0.10, cut="flat", **green_)
 for near, far, apart, wide, lod in ((22, 75, 0.26, 0.15, 1), (75, 170, 0.34, 0.20, 2)):
     x, y = m.places(near, far, apart, HALF, 3)

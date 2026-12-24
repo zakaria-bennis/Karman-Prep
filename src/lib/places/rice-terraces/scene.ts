@@ -12,7 +12,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec2 p = spot(dir, far);
   float bright = smoothstep(.06, .30, dot(light, vec3(.2126, .7152, .0722)) * mix(4., 1., uLight));
   light *= 1. + shimmer(p, far, 120.) * .22 * bright;
-  return airlight(light, dir, far, mix(42000., 34000., uLight), mix(vec3(.040, .058, .088), vec3(.38, .43, .46), uLight));
+  return airlight(light, dir, far, mix(34000., 20000., uLight), mix(vec3(.040, .058, .088), vec3(.38, .43, .46), uLight));
 }
 `;
 
