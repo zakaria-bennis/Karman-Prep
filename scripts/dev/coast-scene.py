@@ -4,9 +4,9 @@ rock on it is scanned.
 
     A=scripts/dev/places/assets.py
     python $A 8k belfast_sunset_puresky kloofendal_48d_partly_cloudy_puresky
-    python $A 8k coastal_cliff_02 coastal_cliff_04
+    python $A 8k coastal_cliff_02 coastal_cliff_04    (whole sea cliffs)
     python $A 4k aerial_grass_rock coast_land_rocks_01 marble_cliff_03 marble_cliff_05 rock_face_03 cliff_side aerial_rocks_01 gravelly_sand coast_sand_rocks_02
-    python $A 2k mountainside namaqualand_cliff_02 coast_land_rocks_02 coast_land_rocks_03 grass_medium_01 grass_medium_02 searsia_lucida
+    python $A 2k grass_medium_01 grass_medium_02 searsia_lucida
     python $A 2k flower_gazania flower_ursinia flower_heliophila namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     for l in day night; do python scripts/dev/coast-scene.py $l /tmp/coast/$l.exr 2560 1600 192; done
 """
@@ -16,9 +16,7 @@ import math
 import os
 import sys
 
-import bpy  # before the two that live inside it
-import bmesh
-import mathutils
+import bpy
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, spline_filter
 
@@ -27,6 +25,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "places")]
 import coasts_land as coast  # noqa: E402
 import coasts_sea as sea  # noqa: E402
 from coasts_water import Water  # noqa: E402
+from coasts_water import wet as wet_rock  # noqa: E402
 
 h = importlib.import_module("heights-kit")
 kit, smooth, rng, patches = h.kit, h.smooth, h.rng, h.patches
@@ -80,8 +79,9 @@ step = np.maximum(np.gradient(Y, axis=0), 0.02)
 bare = smooth(0.80, 0.62, lie + 0.05 * patches(X, Y, 14, 21) + 0.03 * patches(X, Y, 4, 22))
 rock = sum(tall * h.laid(h.relief(what), points, n, wide) for tall, what, wide in ((2.6, "marble_cliff_03", 47), (1.5, "marble_cliff_05", 19), (0.7, "marble_cliff_03", 8)))
 turf = 0.35 * patches(X, Y, 9, 5) + 0.13 * patches(X, Y, 2.6, 6) + 0.05 * patches(X, Y, 0.8, 7) * (Y < 60)
-q = points + n * (rock * bare)[..., None]
-q[..., 2] += turf * (1 - bare) * smooth(2, 7, Z)
+inner = smooth(-75, -68, X) * smooth(98, 90, X) * smooth(7, 10, np.hypot(X - 1, Y)) * smooth(238, 230, Y)
+q = points + n * (rock * bare * (1 - inner) - 1.5 * inner)[..., None]  # the carved rock stands before it there
+q[..., 2] += turf * (1 - bare) * (1 - inner) * smooth(2, 7, Z)
 worn = smooth(1.0, 1.7, patches(X, Y, 16, 8) + 1.1 * smooth(0.93, 0.80, lie)) * (1 - bare)  # where the turf thins to earth
 ground = coast.sheet("land", *(q[..., a] for a in range(3)), bare=bare, worn=worn, tide=np.clip(Z / 40, 0, 1))
 p = coast.Paint("land", dots=2048)
@@ -89,7 +89,7 @@ grass = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 5.3, 0.3), p.scan("aerial
 grass = p.mix(1.0, grass, p.mix(p.ramp(p.scan("aerial_grass_rock", "disp", 61, 0.8), 0.35, 0.65), (0.36, 0.52, 0.22), (0.62, 0.62, 0.30)), "MULTIPLY")
 earth = p.tone(p.scan("gravelly_sand", "diff", 2.3), 0.9, 0.62)
 c = p.mix(p.number("worn"), grass, earth)
-crag = p.mix(0.5, p.tone(p.scan("cliff_side", "diff", 23, 0.2, True), 0.6, 0.62), p.tone(p.scan("rock_face_03", "diff", 9, 0.9, True), 0.6, 0.66))
+crag = p.mix(0.5, p.tone(p.scan("cliff_side", "diff", 23, 0.2, True), 0.32, 0.62), p.tone(p.scan("rock_face_03", "diff", 9, 0.9, True), 0.32, 0.66))
 crack = p.mix(0.5, p.scan("cliff_side", "disp", 23, 0.2, True), p.scan("rock_face_03", "disp", 9, 0.9, True))
 crag = p.mix(1.0, crag, p.mix(p.ramp(crack, 0.25, 0.62), (0.32, 0.30, 0.28), (1.20, 1.15, 1.08)), "MULTIPLY")
 wash = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", crack, 0.5), 3.0))
@@ -97,85 +97,99 @@ crag = p.mix(p.sum("SUBTRACT", 1.0, p.ramp(wash, 1.6, 4.2)), crag, p.mix(1.0, cr
 p.bump(p.sum("ADD", crack, p.scan("aerial_grass_rock", "disp", 5.3, 0.3)), 0.5, 0.8)
 ground.data.materials.append(p.finish(p.mix(p.number("bare"), c, crag), p.sum("ADD", 0.45, p.sum("MULTIPLY", p.ramp(wash, 1.0, 4.0), 0.45))))
 
-# ---- the cliffs: whole scanned walls laid over every steep place, each point on the true surface
-wall = h.facing(np.stack([X, Y, gaussian_filter(Z, 14 // k)], -1))
 sp = 6 // k
-spots = [np.asarray(a)[::sp, ::sp].reshape(-1, *np.shape(a)[2:]) for a in (points, wall, gaussian_filter(bare, 5), Y)]
-del X, Y, U, Z, n, lie, rock, turf, q, worn, bare, points, wall
+spots = [np.asarray(a)[::sp, ::sp].reshape(-1, *np.shape(a)[2:]) for a in (points, Y)]
+del X, Y, U, Z, n, lie, rock, turf, q, worn, bare, points
+gc.collect()
+place, deep = spots
+
+# ---- the cliffs close by, carved out of the measured land as solid rock: its own shape, with beds, joints and broken
+# blocks in every wall, which a surface drawn from above cannot have (sea-stacks-rock.py)
+WEST, SOUTH, WIDE, LONG_ = -75, 2, 175, 238
+mx, my = np.meshgrid(np.arange(WIDE) + WEST + 0.5, np.arange(LONG_) + SOUTH + 0.5)
+near_land = at(mx, my).astype("f4")
+near_land = np.where(np.hypot(mx - 1, my) < 8, near_land - 1.5, near_land)  # where one stands is turf
+v, faces = importlib.import_module("sea-stacks-rock").carve("coast", 0.25 if fine else 0.4, 0.8, near_land)
+v = v + np.array([WEST + WIDE / 2, SOUTH + LONG_ / 2, 0], "f4")
+edge = np.minimum.reduce([v[:, 0] - WEST, WEST + WIDE - v[:, 0], v[:, 1] - SOUTH, SOUTH + LONG_ - v[:, 1]])
+m_ = faces[(edge[faces].min(1) > 1.5) & (v[faces][:, :, 2].max(1) > -1.5) & (np.hypot(v[faces][:, :, 0].mean(1) - 1, v[faces][:, :, 1].mean(1)) > 7)]
+used = np.unique(m_)
+back = np.zeros(len(v), "i4")
+back[used] = np.arange(len(used))
+v, m_ = v[used], back[m_]
+m = bpy.data.meshes.new("cliff")
+m.vertices.add(len(v))
+m.vertices.foreach_set("co", v.astype("f4").ravel())
+m.loops.add(m_.size)
+m.loops.foreach_set("vertex_index", m_.astype("i4").ravel())
+m.polygons.add(len(m_))
+m.polygons.foreach_set("loop_start", np.arange(0, m_.size, 3, dtype="i4"))
+m.update(calc_edges=True)
+m.shade_smooth()
+p = coast.Paint("cliff")
+up_ = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[2]
+crag = p.mix(0.5, p.tone(p.scan("marble_cliff_02", "diff", 12, 0.0, True), 0.5, 0.52), p.tone(p.scan("rock_face_03", "diff", 7, 0.3, True), 0.55, 0.60))
+big, crack = p.scan("marble_cliff_05", "disp", 21, 0.9, True), p.scan("marble_cliff_02", "disp", 12, 0.0, True)
+crag = p.mix(0.7, crag, p.mix(p.ramp(big, 0.3, 0.62), (0.42, 0.39, 0.35), (1.05, 0.98, 0.86)), "MULTIPLY")
+crag = p.mix(0.85, crag, p.mix(p.ramp(crack, 0.32, 0.58), (0.36, 0.34, 0.33), (1.10, 1.07, 1.02)), "MULTIPLY")
+rough = p.sum("SUBTRACT", p.scan("aerial_grass_rock", "disp", 11, 0.4), 0.5)
+sod = p.mix(1.0, p.scan("aerial_grass_rock", "diff", 5, 0.7), (0.46, 0.56, 0.26), "MULTIPLY")
+crag = p.mix(p.sum("MULTIPLY", p.ramp(p.sum("ADD", up_, p.sum("MULTIPLY", rough, 0.5)), 0.62, 0.82), p.ramp(p.height(), 4, 9)), crag, sod)
+low_ = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", big, 0.5), 3.0))
+crag = p.mix(p.sum("SUBTRACT", 1.0, p.ramp(low_, 1.4, 3.8)), crag, p.mix(1.0, crag, (0.32, 0.31, 0.27), "MULTIPLY"))
+p.bump(p.sum("ADD", crack, p.sum("MULTIPLY", p.scan("rock_face_03", "disp", 2.6, 0.3, True), 0.4)), 0.5, 0.9)
+m.materials.append(p.finish(crag, p.sum("ADD", 0.45, p.sum("MULTIPLY", p.ramp(low_, 1.0, 4.0), 0.45))))
+o = bpy.data.objects.new("cliff", m)
+o["not_rock"] = True
+scene.collection.objects.link(o)
+print("carved", len(m_), flush=True)
+del v, faces, edge, m_
 gc.collect()
 
+# ---- the cliffs further off: a survey sees a wall from above and draws it out like dough, so whole scanned sea cliffs, about half
+# as large again as they are, stand along the measured line, each as high as the land behind it
+from skimage.measure import find_contours  # noqa: E402
 
-def cloth(asset, colour, value, tint, level):
-    """A scanned wall stood upright, its middle at the origin, one long: ready to be draped."""
-    o = kit.grab(asset, [f"{asset}_LOD{level}"])[0]
-    o.modifiers.clear()
-    co = np.empty(len(o.data.vertices) * 3, "f4")
-    o.data.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    fit = lambda c: np.linalg.lstsq(np.c_[c[:, 0], c[:, 2], np.ones(len(c))], c[:, 1], rcond=None)[0]  # noqa: E731
-    t = math.atan(fit(co)[1])
-    co = co @ np.array([[1, 0, 0], [0, math.cos(t), math.sin(t)], [0, -math.sin(t), math.cos(t)]])
-    t = math.atan(fit(co)[0])
-    co = co @ np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]])
-    for name in ("custom_normal", "sharp_edge"):
-        if name in o.data.attributes:
-            o.data.attributes.remove(o.data.attributes[name])
-    lo, hi = np.percentile(co, 0.5, 0), np.percentile(co, 99.5, 0)
-    co = (co - [(lo[0] + hi[0]) / 2, np.median(co[:, 1]), (lo[2] + hi[2]) / 2]) / max(hi[0] - lo[0], hi[2] - lo[2])
-    o.data.vertices.foreach_set("co", co.astype("f4").ravel())
-    o.data.update()
-    h.recolour([o], colour, value, tint)
-    print(asset, "faces", len(o.data.polygons), "as wide as", np.round(np.ptp(co, 0), 2), flush=True)
-    return o
-
-
-walls = [cloth("mountainside", *t, level) for t, level in (((0.55, 0.62, (1.05, 0.97, 0.86)), 1), ((0.45, 0.45, (1.0, 0.98, 0.95)), 2), ((0.6, 0.75, (1.08, 0.97, 0.80)), 2))]
-place, face, steep, deep = spots
-able = np.nonzero((steep > 0.6) & (face[:, 1] < 0.35) & (place[:, 2] > 2) & (deep > 25))[0]
-rng.shuffle(able)
-taken = []
-for i in able:
-    big = min(rng.uniform(16, 38), 10 + deep[i] * 0.16) * (1.5 if deep[i] > 500 else 1)
-    if any((abs(place[i] - a) < 0.54 * (big + b) / 2).all() for a, b in taken):
+gx, gy = np.meshgrid(np.arange(-760, 700, 2.0), np.arange(-60, 1900, 2.0))
+land_ = at(gx, gy, 1)
+calm = gaussian_filter(land_, 3.0)
+dy, dx = np.gradient(calm, 2.0)
+HIGH = {"coastal_cliff_02": 9.3, "coastal_cliff_04": 10.2}
+stood = 0
+for line in find_contours(calm, 9.0):
+    x, y = line[:, 1] * 2 - 760, line[:, 0] * 2 - 60
+    arc = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+    if arc[-1] < 50:
         continue
-    taken.append((place[i], big))
-    first = walls[0 if deep[i] < 160 else rng.choice([1, 2])]
-    o = first.copy()
-    o.data = first.data.copy()
-    co = np.empty(len(o.data.vertices) * 3, "f4")
-    o.data.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    if rng.uniform() < 0.5:
-        co = co * [-1, 1, 1]
-        o.data.flip_normals()
-    rim = np.clip((np.abs(co[:, [0, 2]] * 2).max(1) - 0.62) / 0.33, 0, 1)
-    way = face[i] / np.linalg.norm(face[i])
-    angles = (-math.asin(np.clip(way[2], 0, 0.95)), 0.22 + rng.normal(0, 0.06), math.atan2(way[0], -way[1]))
-    spin = np.array(mathutils.Euler(angles).to_matrix())
-    flat = place[i] + (co * [1, 0, 1] * big) @ spin.T
-    near, far = np.full(len(co), -big * 0.8), np.full(len(co), big * 0.8)
-    for _ in range(12):
-        mid = (near + far) / 2
-        v = flat + mid[:, None] * way
-        above = v[:, 2] > at(v[:, 0], v[:, 1], 1)
-        near, far = np.where(above, near, mid), np.where(above, mid, far)
-    v = flat + (mid + np.clip(-co[:, 1] * big, -2.5, 4.5) * (1 - rim) + 0.7 - 2.6 * rim)[:, None] * way
-    v[:, 2] = np.minimum(v[:, 2], at(v[:, 0], v[:, 1], 1) + 2.0)
-    o.data.vertices.foreach_set("co", v.astype("f4").ravel())
-    # where the wall under it turns away, or falls back behind an edge, the cloth ends: it is never pulled across a gap
-    e = 0.8
-    slope = np.stack([at(v[:, 0] - e, v[:, 1], 1) - at(v[:, 0] + e, v[:, 1], 1), at(v[:, 0], v[:, 1] - e, 1) - at(v[:, 0], v[:, 1] + e, 1), np.full(len(v), 2 * e)], -1)
-    slope /= np.linalg.norm(slope, axis=1, keepdims=True)
-    lost = (np.abs(mid) > 0.24 * big) | (slope @ way < 0.35)
-    m = bmesh.new()
-    m.from_mesh(o.data)
-    m.verts.ensure_lookup_table()
-    long_ = 0.09 * big
-    bmesh.ops.delete(m, geom=[f for f in m.faces if any(lost[w.index] for w in f.verts) or max(b.calc_length() for b in f.edges) > long_], context="FACES")
-    m.to_mesh(o.data)
-    m.free()
-    scene.collection.objects.link(o)
-print("walls draped", len(taken), flush=True)
+    here = rng.uniform(0, 10)
+    while here < arc[-1]:
+        deep_ = float(np.interp(here, arc, y))
+        size = rng.uniform(1.35, 1.65) * (1.0 if deep_ < 500 else 1.25)
+        asset = "coastal_cliff_02" if deep_ < 90 or rng.uniform() < 0.45 else "coastal_cliff_04"
+        wide = coast.LONG[asset] * size
+        a, b = max(here - wide * 0.36, 0), min(here + wide * 0.36, arc[-1])
+        some = np.linspace(a, b, 9)
+        px, py = np.interp(some, arc, x), np.interp(some, arc, y)
+        r_, c__ = np.clip(((py + 60) / 2).astype(int), 0, len(gy) - 1), np.clip(((px + 760) / 2).astype(int), 0, gx.shape[1] - 1)
+        way = -np.array([dx[r_, c__].mean(), dy[r_, c__].mean()])
+        steep = np.hypot(dx[r_, c__], dy[r_, c__]).mean()
+        way /= np.hypot(*way) + 1e-6
+        cx, cy = px.mean(), py.mean()
+        seen = 235 < cy < 1700 and abs(cx) < cy * 0.62 + 45 and way @ np.array([cx, cy]) / np.hypot(cx, cy) < 0.8
+        if seen and steep > 0.3:
+            rim = float(np.median(at(cx - way[0] * np.arange(6, 22, 3.0), cy - way[1] * np.arange(6, 22, 3.0), 1)))
+            foot = float(at(np.array([cx + way[0] * 13]), np.array([cy + way[1] * 13]), 1)[0])
+            foot = -1.2 if foot < 4 else foot - 1.5
+            tall = np.clip((rim - foot + 0.4) / (HIGH[asset] * size), 0.6, 2.0)
+            out_ = 2.2 * size + 1.5
+            coast.put(asset, cx + way[0] * out_, cy + way[1] * out_, math.degrees(math.atan2(way[0], -way[1])) + rng.normal(0, 3), size, foot, flip=rng.uniform() < 0.5, tall=tall)
+            stood += 1
+        here += wide * 0.62
+print("cliffs", stood, flush=True)
+for o in coast.SCANS.values():
+    for skin in o.data.materials:
+        wet_rock(skin, 2.6)
+h.recolour(list(coast.SCANS.values()), 0.8, 0.95, (1.0, 0.97, 0.92))
 
 # rocks that came down, thickest along the water, and a few big ones standing in it
 low = np.nonzero((place[:, 2] < 3.5) & (place[:, 2] > -2.5) & (deep > 20) & (deep < 900))[0]
@@ -209,15 +223,16 @@ bush = kit.grab("searsia_lucida", [f"searsia_lucida_{j}_LOD1" for j in "abcdef"]
 h.recolour(bush, 0.85, 0.75, (0.95, 1.0, 0.75))
 open_ = lambda metres, seed, more=0.0: lambda x, y: np.clip(0.55 + more + 0.45 * patches(x, y, metres, seed), 0, 1)  # noqa: E731
 strew("turf", blades + gold, [3] * len(blades) + [1] * len(gold), 1.2, 26, 0.075, 0.7, 1.45, open_(3.5, 41, 0.6), flat_=0.7)
+strew("turf underfoot", blades + gold, [3] * len(blades) + [1] * len(gold), 0.8, 9, 0.042, 0.55, 1.1, lambda x, y: 0 * x + 0.9, flat_=0.6)
 strew("tall grass", tall, [1] * 3, 1.4, 40, 0.32, 0.7, 1.5, open_(5, 42, -0.25))
 strew("tufts", blades + gold, [2] * len(blades) + [1] * len(gold), 26, 190, 0.42, 1.0, 2.2, open_(14, 43))
 strew("bushes", bush, [1] * 6, 14, 700, 3.4, 0.35, 1.1, open_(45, 44, -0.35), flat_=0.6)
 poppies = kit.grab("flower_gazania", [f"flower_gazania_{j}_LOD1" for j in "abcdefgh"])
 daisies = kit.grab("flower_ursinia", [f"flower_ursinia_{j}_LOD1" for j in "abcde"])
 blue = kit.grab("flower_heliophila", [f"flower_heliophila_{j}_LOD1" for j in ("small", "medium", "large")])
-strew("orange flowers", poppies, [1] * 8, 1.6, 45, 0.16, 0.45, 0.85, open_(4.5, 45, -0.45), flat_=0.9)
-strew("yellow flowers", daisies, [1] * 5, 1.6, 70, 0.22, 0.9, 1.8, open_(7, 46, -0.4), flat_=0.9)
-strew("blue flowers", blue, [1] * 3, 1.6, 40, 0.20, 0.9, 1.6, open_(5, 47, -0.4), flat_=0.9)
+strew("orange flowers", poppies, [1] * 8, 1.6, 45, 0.16, 0.45, 0.85, open_(4.5, 45, -0.25), flat_=0.8)
+strew("yellow flowers", daisies, [1] * 5, 1.6, 70, 0.22, 0.9, 1.8, open_(7, 46, -0.25), flat_=0.8)
+strew("blue flowers", blue, [1] * 3, 3, 40, 0.20, 0.4, 0.7, open_(5, 47, -0.25), flat_=0.8)
 
 # ---- the sea
 sea.region(-260, 160, 20, 620, 0.25)

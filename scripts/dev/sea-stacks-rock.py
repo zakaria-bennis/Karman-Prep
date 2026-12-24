@@ -65,17 +65,18 @@ def blocks(u, v, thick, wide, seed):
     return (stand + tilt * (v - below) / thick * 0.5).astype("f4")
 
 
-def carve(name, cell, deep=1.0):
-    """Points and faces of a stack, its middle at the origin and the sea at 0; `cell` is the finest it can show."""
+def carve(name, cell, deep=1.0, land=None):
+    """Points and faces of a stack, its middle at the origin and the sea at 0; `cell` is the finest it can show. `land`:
+    any other piece of measured heights, a metre apart and south at the bottom, to be carved the same way."""
     import hashlib
 
     from skimage.measure import marching_cubes
 
-    mark = hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:8]  # carved once, until this file changes
+    mark = hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:8] + ("" if land is None else hashlib.sha1(land.tobytes()).hexdigest()[:8])  # carved once, until this changes
     kept = f"{desert.ASSETS}/land/carved-{name}-{cell}-{deep}-{mark}.npz"
     if os.path.exists(kept):
         return (got := np.load(kept))["points"], got["faces"]
-    h = height(name)
+    h = height(name) if land is None else land
     fine = np.maximum(zoom(h, 1 / cell, order=1), 0)
     ny, nx = fine.shape
     low = -5.0
