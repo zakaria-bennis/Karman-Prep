@@ -6,6 +6,11 @@ Sentinel data 2020), with finer sand, coral and surf of our own drawn into it; t
     python scripts/dev/places/assets.py 4k kloofendal_48d_partly_cloudy_puresky qwantani_dusk_2_puresky
     for l in day night; do python scripts/dev/coral-atoll-scene.py $l /tmp/$l.exr 2560 1600 80; done
     python scripts/dev/heights_above.py /tmp/day.exr /tmp/surf.png tetiaroa 229540 8112060 338 foam
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <16k>/kloofendal_48d_partly_cloudy_puresky.hdr -13 27 200 8 0.42 1,1,1 0.6
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/n.exr <16k>/qwantani_dusk_2_puresky.hdr -13 27 180 7 0.2 0.95,0.95,1.1 0.6
+    PLACE_MASK=/tmp/surf.png PLACE_DUSK=1 python scripts/dev/places/plate.py coral-atoll /tmp/d.exr /tmp/n.exr 700 -13 27 0.95 0.9
+    python scripts/dev/places/sky.py coral-atoll kloofendal_48d_partly_cloudy_puresky
+    python scripts/dev/places/sky.py coral-atoll qwantani_dusk_2_puresky night
 """
 import importlib
 import json
@@ -58,6 +63,11 @@ _, spots, about, _ = cv2.connectedComponentsWithStats((seen[..., :3].max(-1) > 0
 seen[(about[spots, cv2.CC_STAT_AREA] < 60) & (cv2.erode((seen[..., 3] < 0.12).astype("f4"), np.ones((5, 5))) + (seen[..., 3] < 0.06) > 0)] = 0  # ships and lone crests out at sea, but no dark wood
 water = seen[..., 3] < 0.13  # hardly any infrared comes out of water
 leaf = (seen[..., 3] - seen[..., 0]) / (seen[..., 3] + seen[..., 0] + 1e-3) * (seen[..., 3] > 0.12)
+# (the satellite takes its colours one after another, and the waves move on between them: over water the colour is a calm one)
+bright = seen[..., :3].mean(-1, keepdims=True)
+calm_ = np.dstack([cv2.GaussianBlur(seen[..., k] * water, (0, 0), 5) for k in range(3)]) / np.maximum(cv2.GaussianBlur(bright[..., 0] * water, (0, 0), 5), 1e-4)[..., None]
+calm_ = np.minimum(calm_, calm_[..., 1:2] * np.array((1.02, 9, 9)))  # and no sand under water is pink
+seen[..., :3] = np.where(cv2.GaussianBlur(water.astype("f4"), (0, 0), 0.8)[..., None] > 0.6, bright * calm_, seen[..., :3])
 colour = np.stack([larger(seen[..., k]) for k in range(3)], -1)
 colour = np.maximum(colour, 0)
 colour = colour / (1 + (colour / 0.62) ** 3) ** (1 / 3)  # wet sand under a hand of water, never whiter than that
@@ -70,20 +80,22 @@ colour *= np.exp(np.clip(grain * (0.55 * rough / (light + 0.02) + 0.035 * shallo
 colour *= (1 - heads[..., None] * np.array((0.30, 0.42, 0.50), "f4"))  # coral heads, dark on the sand
 colour = np.maximum(colour, 0) + SEA * (1 - shallow[..., None])
 # the surf: where the satellite saw white at the outer edge, white water, torn as foam is
-deep = distance_transform_edt(~(cv2.GaussianBlur(((seen[..., :3].mean(-1) < 0.02) & (seen[..., 3] < 0.05)).astype("f4"), (0, 0), 1.5) > 0.5))
-rim = larger((1 - smooth(5, 11, deep)) * smooth(0.17, 0.42, seen[..., :3].min(-1)))
-# (it photographs its colours one after another, and the waves move on between them: no such rainbows here)
-tint = colour.mean(-1, keepdims=True) * np.array((0.72, 1.08, 1.16), "f4")
-colour += (tint - colour) * larger(1 - smooth(6, 13, deep))[..., None] * smooth(0.10, 0.22, light)[..., None]
-lace = 0.62 * cloudy(light.shape, 34, 3, 0.8) + 0.6 * np.abs(cloudy(light.shape, 15, 3, 0.8)) - 0.35 * np.abs(cloudy(light.shape, 9, 2, 0.8))
-crest = larger(smooth(5.5, 2.5, np.abs(deep - 3.5) * 2))  # where the swell trips over the reef's edge
-# (only what the last wave left lies here, in shreds: the waves themselves are live, in src/lib/places/coral-atoll)
-foam = smooth(0.55, 1.6, rim * (0.45 + 0.5 * crest) + 0.42 * lace * smooth(0.02, 0.30, rim)) * 0.55
-colour = colour * (1 - foam[..., None]) + foam[..., None] * np.array((0.70, 0.76, 0.78), "f4")
 ocean = cv2.GaussianBlur(((seen[..., :3].mean(-1) < 0.02) & (seen[..., 3] < 0.05)).astype("f4"), (0, 0), 1.5) > 0.5
 _, spots = cv2.connectedComponents(ocean.astype("u1"))
 ocean = spots == spots[-1, 0]  # not the lagoon, however deep
-inward = larger(cv2.GaussianBlur((distance_transform_edt(~ocean) - distance_transform_edt(ocean)).astype("f4"), (0, 0), 0.8)) * 10
+deep = distance_transform_edt(~ocean)
+rim = larger((1 - smooth(5, 11, deep)) * smooth(0.17, 0.42, seen[..., :3].min(-1)))
+tint = colour.mean(-1, keepdims=True) * np.array((0.72, 1.08, 1.16), "f4")
+colour += (tint - colour) * larger(1 - smooth(8, 15, deep))[..., None] * smooth(0.04, 0.12, light)[..., None]
+wet = larger(1 - smooth(8, 13, deep))[..., None]  # the white it saw there was waves, and those are live: the reef under them is dim
+crust = np.clip(0.125 * (1 + 0.30 * cloudy(light.shape, 45, 5, 0.75)), 0.05, 0.2)[..., None] * np.array((0.98, 1.05, 0.97), "f4")
+colour *= 1 + (np.minimum(1, crust / np.maximum(colour.mean(-1, keepdims=True), 1e-3)) - 1) * wet
+lace = 0.62 * cloudy(light.shape, 34, 3, 0.8) + 0.6 * np.abs(cloudy(light.shape, 15, 3, 0.8)) - 0.35 * np.abs(cloudy(light.shape, 9, 2, 0.8))
+crest = larger(smooth(5.5, 2.5, np.abs(deep - 3.5) * 2))  # where the swell trips over the reef's edge
+# (only what the last wave left lies here, in shreds: the waves themselves are live, in src/lib/places/coral-atoll)
+foam = smooth(0.55, 1.6, rim * (0.45 + 0.5 * crest) + 0.42 * lace * smooth(0.02, 0.30, rim)) * 0.38
+colour = colour * (1 - foam[..., None]) + foam[..., None] * np.array((0.70, 0.76, 0.78), "f4")
+inward = larger(cv2.GaussianBlur((deep - distance_transform_edt(ocean)).astype("f4"), (0, 0), 0.8)) * 10
 inward += 7 * cloudy(light.shape, 110, 3, 0.6)  # no reef's edge is a drawn line
 breaks = larger(cv2.GaussianBlur(((distance_transform_edt(~((seen[..., :3].min(-1) > 0.17) & (np.abs(cv2.resize(inward, seen.shape[1::-1]) - 40) < 90))) < 14)).astype("f4"), (0, 0), 5))
 by_trees = distance_transform_edt(cv2.GaussianBlur((leaf > 0.35).astype("f4"), (0, 0), 1.0) < 0.4) < 9  # surf throws infrared back too, but nothing grows there
@@ -166,7 +178,8 @@ if h.ONLY != "land":
         (h.canopy("bush", greens, tall=6, wide=0.60, each=9, leaves=3400, leaf=0.23, deep=2.2, flat=0.95), 22),
         (h.canopy("broad", greens, tall=14, wide=0.44, each=6, leaves=8000, leaf=0.28, deep=1.2, flat=0.8), 5),
     ]
-    star = h.palms(((0.075, 0.112, 0.026), (0.052, 0.086, 0.021), (0.110, 0.130, 0.036)), tall=17, each=14)
+    star = h.palms(((0.075, 0.112, 0.026), (0.052, 0.086, 0.021), (0.110, 0.130, 0.036)), tall=14, each=14)
+    low_ = sorts[2][0]
     sorts.append((star, 20))
     kinds = [t for some, _ in sorts for t in some]
     shares = [share / len(some) for some, share in sorts for _ in some]
@@ -188,7 +201,8 @@ if h.ONLY != "land":
         grown = h.grow(reef, name, kinds, mixed, start, end, apart, 0.5, 1.25, HALF, EYE, lambda x, y, z: wood(x, y, z) * gaps(x, y) * (1 - 0.9 * groves(x, y)), 18, 0.6, 0.12)
         if grown:
             h.slim(grown, 0.7, 1.45, size)
-        h.grow(reef, name + " palms", star, [1] * len(star), start, end, apart * 1.35, 0.6, 1.1, HALF, EYE, lambda x, y, z: wood(x, y, z) * gaps(x, y) * groves(x, y) * 0.85, 18, 0.5, 0.14)
+        h.grow(reef, name + " palms", star, [1] * len(star), start, end, apart * 1.12, 0.75, 1.2, HALF, EYE, lambda x, y, z: wood(x, y, z) * gaps(x, y) * groves(x, y) * 0.9, 18, 0.5, 0.14)
+        h.grow(reef, name + " bushes under them", low_, [1] * len(low_), start, end, apart * 1.1, 0.5, 1.0, HALF, EYE, lambda x, y, z: wood(x, y, z) * groves(x, y) * 0.9, 18, 0.6, 0.1)
         h.grow(reef, name + " palms by the shore", star, [1] * len(star), start, end, apart * 1.2, 0.45, 1.05, HALF, EYE, lambda x, y, z: shore(x, y, z) * smooth(-0.8, 0.6, h.patches(x, y, 45, 11)), 18, 0.5, 0.24)
 
 if h.light == "night":
