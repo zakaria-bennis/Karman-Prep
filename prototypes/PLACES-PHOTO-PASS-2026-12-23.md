@@ -163,7 +163,8 @@ camera's side.
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
    100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, and say
    that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
-4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. Otherwise fix what it named
+4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
+   agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
    and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is
    rebuilt once, at most three rounds each, and pushed as soon as it is clearly better than the one on the site; then go
    round again, the closest first, until each passes, by day and by night. A draft at small size before every full render.
