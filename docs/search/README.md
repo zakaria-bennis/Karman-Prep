@@ -27,8 +27,8 @@ The score and the goal go to the plan-finder in the browser's own storage, never
 - A range (the middle half of a class), a minimum, last year's cutoff and an average are four different things.
   `programs.ts` keeps them apart and the page draws each one its own way. Never average a range.
 - New each year: IBA's and BITS's cutoffs, the class profiles (from August), Mississippi's and Alabama's
-  tables, and every national exam date in `clash`. Tunisia's, Morocco's, Kenya's and Bangladesh's exam dates
-  come from newspapers quoting the ministry, so check them again first.
+  tables, and every national exam date in `clash`. The exam dates for Tunisia, Morocco, Egypt, Kenya and Bangladesh, and Punjab's Matric date,
+  come from news and exam-calendar reports, not the ministries, so check them again first.
 - Every page says the day it was checked. Check them again before each season's applications (August and
   December), and when College Board opens the 2027-28 dates.
 - A test that has been given leaves the pages by itself. The deadlines are worked out on each country's clock.
