@@ -1,7 +1,8 @@
-/* The cookie note (founder, 2026-11-12: short, friendly, one big "Allow all"). A small card in the
-   bottom right corner, away from the page's own button on the left (founder, 2026-12-22), in the site's lit
-   look: cream by day, night ink by night. It sits outside the site's
-   #ks root, so night follows the site's own switch through :has(), and the device otherwise. */
+/* The cookie note (founder, 2026-11-12: short, friendly, one big "Allow all"). On a laptop or a tablet it is a
+   slim strip along the bottom right, clear of the page's own buttons and its guarantee (2026-12-23: the tall
+   card lay on them); on a phone, a small card. Small screens are asked after the first scroll
+   (ReplayConsentBanner.tsx). In the site's lit look: cream by day, night ink by night. It sits outside the
+   site's #ks root, so night follows the site's own switch through :has(), and the device otherwise. */
 .kc {
   --kc-ink: #1d1a22;
   --kc-mute: #57505f;
@@ -58,36 +59,67 @@ body:has(#ks[data-mode="dark"]) .kc {
     left: auto;
     /* beside the light and dark switch in the corner */
     right: 80px;
-    width: 380px;
+    bottom: 14px;
+    width: min(860px, calc(100vw - 100px));
+    max-width: none;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 9px 14px 9px 16px;
+    border-radius: 20px;
+  }
+  .kc .kc-top {
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+  }
+  .kc .kc-acts {
+    flex: none;
+    margin: 0;
+  }
+  .kc .kc-go {
+    padding-inline: 22px;
+  }
+  .kc .kc-top h2 {
+    margin: 0 0 1px;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .kc .kc-top p {
+    font-size: 13px;
+    line-height: 1.35;
   }
 }
-/* a phone: shorter, so the button above it stays clear */
+/* a small screen keeps the note's first and last words */
+@media (max-width: 899px) {
+  .kc .kc-more {
+    display: none;
+  }
+}
+/* a phone: shorter, so little of the page is under it */
 @media (max-width: 699px) {
   .kc {
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    bottom: 8px;
     max-width: 460px;
     margin-inline: auto;
-    padding: 12px 14px;
+    padding: 9px 12px 8px;
     border-radius: 18px;
-  }
-  .kc .kc-more {
-    display: none;
   }
   .kc .kc-top {
     gap: 6px;
   }
   .kc .kc-acts {
-    margin-top: 8px;
+    margin-top: 6px;
   }
-  .kc h2 {
+  .kc .kc-top h2 {
     margin: 0 0 2px;
-    font-size: 16px;
+    font-size: 15px;
   }
-  .kc p {
-    font-size: 13px;
-    line-height: 1.4;
+  .kc .kc-top p {
+    font-size: 12.5px;
+    line-height: 1.35;
   }
 }
 .kc[data-leaving] {

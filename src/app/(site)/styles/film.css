@@ -252,6 +252,12 @@
     padding-bottom: 360px;
   }
 }
+/* wider, the note is a strip along the bottom: the same, for a strip */
+@media (min-width: 481px) {
+  body:has(.kc:not([data-leaving])) .ks .ft {
+    padding-bottom: 130px;
+  }
+}
 .ks.theming,
 .ks.theming * {
   transition:
