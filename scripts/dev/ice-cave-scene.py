@@ -162,7 +162,7 @@ else:
     w.deepen_sky(0.6)
 # the cave goes on behind us to another mouth: its soft daylight falls on the ice near by
 lamp = bpy.data.lights.new("behind", "AREA")
-lamp.energy, lamp.size, lamp.color = (420.0 if light == "day" else 5.0), 3.2, (0.80, 0.90, 1.0)
+lamp.energy, lamp.size, lamp.color = (2300.0 if light == "day" else 26.0), 3.2, (0.80, 0.90, 1.0)
 o = bpy.data.objects.new("behind", lamp)
 o.location, o.rotation_euler = (1.2, -3.4, 2.7), (np.radians(82), 0, np.radians(6))
 bpy.context.scene.collection.objects.link(o)
