@@ -9,7 +9,9 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(.48, .64, uLight));
   if (far > 50000.) return light;
-  float near = behind(at, far); // or the edge of the grass turns to specks
+  // or the edge of the grass turns to specks; but the sky behind a ridge lends it no mist
+  float near = behind(at, far);
+  near = near > far * 3. ? far : near;
   light *= 1. + shimmer(spot(dir, near), near, 90.) * .14;
   light *= mix(1., shadow(at, dir, 6400., .55, 60., 400.), uLight);
   light = airlight(light, dir, near, mix(70000., 60000., uLight), mix(NIGHT_AIR, vec3(.42, .51, .62), uLight));

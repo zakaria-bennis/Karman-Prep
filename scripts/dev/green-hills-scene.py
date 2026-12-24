@@ -141,7 +141,7 @@ for name, key, tones in (("poppies", 0, ((0.50, 0.150, 0.010), (0.74, 0.300, 0.0
     q.body.inputs["Roughness"].default_value = 0.9
     x, y = m.places(330, 4200, 5.2, HALF, 20)
     ragged = 0.75 + 0.5 * m.over(tiny, x, y * 0.6, 300) + 0.35 * m.over(small, x + 80, y, 130)  # no drift has an outline
-    ok = rng.uniform(size=len(x)) < np.clip((fields(x, y)[key] * 1.25 + 0.16 * fields(x, y)[1 - key]) * ragged * np.clip(0.85 - m.hollow(land, x, y, 40) / 5, 0.25, 1.5), 0, 0.92) + 0.006 * (fields(x, y)[key] > 0)
+    ok = rng.uniform(size=len(x)) < np.clip((np.clip(fields(x, y)[key] - 0.07, 0, 1) * 1.05 + 0.14 * fields(x, y)[1 - key]) * ragged * np.clip(0.85 - m.hollow(land, x, y, 40) / 5, 0.25, 1.5), 0, 0.92) + 0.006 * (fields(x, y)[key] > 0)
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 0.6, 0.6)
     print("drifts of", name, ok.sum(), flush=True)
