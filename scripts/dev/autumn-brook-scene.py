@@ -100,7 +100,7 @@ for m in rocks.materials:
 
 # ---- leaves, one by one: on the banks, on the stones, on the water
 DULL = (0.96, 0.86, 0.74)  # just fallen
-maple = s.cut_leaves("LeafSet027", 0.115, 0.45, colour=DULL) + s.cut_leaves("LeafSet028", 0.100, 0.50, colour=DULL) + s.cut_leaves("LeafSet021", 0.10, 0.45, colour=DULL)
+maple = s.cut_leaves("LeafSet027", 0.088, 0.38, colour=DULL) + s.cut_leaves("LeafSet028", 0.080, 0.42, colour=DULL) + s.cut_leaves("LeafSet021", 0.078, 0.40, colour=DULL)
 beech = s.cut_leaves("LeafSet007", 0.080, 0.45, colour=(0.90, 0.72, 0.50)) + s.cut_leaves("LeafSet008", 0.080, 0.45) + s.cut_leaves("LeafSet011", 0.085, 0.45)
 fallen = maple + beech
 weights = [4.0 / len(maple)] * len(maple) + [2.0 / len(beech)] * len(beech)
@@ -111,7 +111,7 @@ inside = (x > X0) & (x < X0 + 400 * CELL) & (y < 24)
 h = np.where(inside, tops.at(0, x, y), ground(x, y))
 wet = np.where(inside, level.at(2, x, y), 0) > 0.012
 ok = ~wet & (mid(x + 40, y) > -2.6 + rng.normal(0, 0.5, len(x)))
-s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.012 + 0.02 * rng.uniform(size=ok.sum()), 0.55, 1.35, weights, 0.6)
+s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.008 + 0.016 * rng.uniform(size=ok.sum()), 0.45, 1.3, weights, 0.32)
 x, y = s.sow(330000, 18, 170, 0.72, 1.5, -0.1)
 ok = np.abs(x - middle(y)) - half(y) > 0.1
 s.plant("fallen far", fallen, x[ok], y[ok], ground(x[ok], y[ok]) + 0.02 + 0.03 * rng.uniform(size=ok.sum()), 1.0, 2.6, weights, 0.5)
@@ -157,7 +157,13 @@ s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.1, Non
 # undergrowth between the trees: their own young, and ferns gone yellow
 x, y = s.sow(330, 12, 120, 0.75, 3, 0.1)
 ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.4) & (big(x + 33, y) > -0.5)
-trees.grove(x[ok], y[ok], 0.35, 0.95, (0.15, 0.20, 0.35, 0.30))
+saplings = m_.Maples(ground, 1, 0.085)  # a young maple's leaves are as large as an old one's
+x, y = x[ok][::3], y[ok][::3]
+saplings.grove(x, y, 0.55, 1.35, (0.10, 0.20, 0.38, 0.32))
+low = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), (0.6, 0.9), (0.5, 0.95), (0.39, 0.47)))
+x, y = s.sow(2600, 9, 110, 0.75, 3, 0.2)
+ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.0) & (mid(x + 33, y) > -0.2)
+s.plant("undergrowth", low, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.6, None, 0.15)
 x, y = s.sow(5200, 12, 90, 0.75, 3, 0.1)
 ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 0.8) & (mid(x + 70, y) > -0.1)
 s.plant("far ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.7, 1.5, None, 0.18)
