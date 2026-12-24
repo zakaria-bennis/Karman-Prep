@@ -47,7 +47,7 @@ for i, a in enumerate(names):
         # by night it is the tint that counts: a navy night, an ember, a rose one
         nights[i, j] = np.linalg.norm(night[a][..., 1:].mean((0, 1)) - night[b][..., 1:].mean((0, 1)))
         alike[i, j] = len(looks[a] & looks[b])
-late = [40.0 if n not in board["rebuilt"] else max(0, sum(board["rebuilt"][n]) / 2 - 88) for n in names]
+late = [50.0 if n not in board["rebuilt"] else max(0, sum(board["rebuilt"][n]) / 2 - 70) for n in names]
 
 
 # "I notice that there are a lot of mountains" (founder, 2026-12-24): the others first

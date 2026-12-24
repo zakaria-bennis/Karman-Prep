@@ -26,7 +26,7 @@ write = cv2.imwrite
 
 
 def finer(path, image, how=()):
-    return write(path, image, [cv2.IMWRITE_WEBP_QUALITY, 101 if path.endswith("-base.webp") else 97])
+    return write(path, image, [cv2.IMWRITE_WEBP_QUALITY, 101 if path.endswith("-base.webp") else 100])
 
 
 cv2.imwrite = finer

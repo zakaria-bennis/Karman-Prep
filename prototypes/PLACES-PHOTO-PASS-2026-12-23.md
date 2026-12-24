@@ -79,7 +79,7 @@ All 42 were laid beside real photographs. The same few things, over and over:
   5. **A black sky over lit ground.** By moonlight the sky is a deep blue, as bright as the land or brighter, and moonlight on
      rock is neutral, its shade blue, never lavender. The camera does this now.
 
-If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`, `meadows-plate.py`,
+If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`,
 `streams-plate.py`, the woods' air): take the blue tint, the drawn stars and the drawn haze out of it, and use the shared
 ones. Delete what is no longer used.
 
