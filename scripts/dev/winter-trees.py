@@ -255,9 +255,9 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, lost=1.0, green=(0.
 FIRS = ((0.75, 0.85), (0.5, 1.15), (0.95, 0.68), (0.25, 1.0), (0.7, 1.3), (0.6, 0.6))
 
 
-def grown_firs(fine):
-    """Six that differ, by what lies on them and how wide they are; the fifth has lost its top."""
-    return [grown_fir(11 + 7 * i, 14, load, full, fine, lost=0.7 if i == 4 else 1.0) for i, (load, full) in enumerate(FIRS)]
+def grown_firs(fine, much=1.0):
+    """Six that differ, by what lies on them (`much` more or less) and how wide they are; the fifth has lost its top."""
+    return [grown_fir(11 + 7 * i, 14, load * much, full, fine, lost=0.7 if i == 4 else 1.0) for i, (load, full) in enumerate(FIRS)]
 
 
 def photographed(name, land):

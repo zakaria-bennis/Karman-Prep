@@ -29,7 +29,7 @@ land = w.Land("stmary", 245, -1000, -500, level=1368.3)
 # ---- the mountains and their woods
 shore = w.under_water(2.5, 9)
 rock = w.bare_rock("range", 80, (0.90, 0.95, 1.0), 0.40, 0.60, 0.26, grain=1.0)
-w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 0.8, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
+w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 1.0, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.40, 0.6, 0.26, grain=1.0)
 w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.8, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 stands = t.photographed("stmary", land)  # where trees stand, by an aerial photograph
@@ -42,7 +42,7 @@ KINDS = {}
 def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
     if level not in KINDS:
-        KINDS[level] = t.grown_firs(0.35 if level == 1 else 0.2) + t.wild(t.firs(level, load, ("pine",)), 1) + t.snags(level)
+        KINDS[level] = t.grown_firs(0.4 if level == 1 else 0.25, 0.45) + t.wild(t.firs(level, load, ("pine",)), 1) + t.snags(level)
     trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.0] * 4 + [0.25] + [1.0] * (n - 5) + [0.02 * n] * 2, land, EYE, *a, wood, HALF)

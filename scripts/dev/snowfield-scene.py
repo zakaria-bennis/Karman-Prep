@@ -43,10 +43,11 @@ z = land(x, y, 3)
 z += np.clip(1.4 - y / 260, 0, 1) * 0.8 * w.lay(broad, x + 53, y + 71, 190, WIND, 1.8) + 0.20 * np.clip(1.15 - y / 220, 0, 1) * w.lay(broad, x + 31, y + 17, 44, WIND + 0.1, 2.4)
 calm = np.clip(1.2 - y / 100, 0.05, 1)  # far off, seen edge on, they would stand up like teeth
 # the ridges themselves are real ones, out of a photograph from the air (winter-photo.py), laid at two sizes
-ridges, old = (np.load(f"{w.ASSETS}/photo-ice/{k}.npy") for k in ("height", "blue"))
+ridges, crisp, old = (np.load(f"{w.ASSETS}/photo-ice/{k}.npy") for k in ("height", "crisp", "blue"))
 cut = np.clip(0.60 + 2.2 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5), 0.15, 1.25)  # here it is carved, there smooth
 RUN = WIND - 0.35
 z += calm * cut * (0.50 * w.lay(ridges, x + 11, y + 6, 31, RUN) + 0.085 * w.lay(ridges, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.03 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
+z += calm * np.clip(cut, 0.35, 1) * (0.035 * w.lay(crisp, x + 11, y + 6, 31, RUN) + 0.014 * w.lay(crisp, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.005 * w.lay(crisp, x + 0.3, y + 1.1, 2.1, RUN - 0.1))
 blue = np.clip(w.lay(old, x + 11, y + 6, 31, RUN), 0, 1) * np.clip(cut, 0, 1)
 # three stones, near, farther and far: the wind digs before each one and lays a long tail behind it
 STONES = ((-2.6, 21.0, 0.34), (11.5, 82.0, 1.1), (-38.0, 300.0, 3.0))
@@ -59,9 +60,9 @@ z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x + 1.1, y + 0.9, 2.6, W
 # low swells of the ice, one behind another, so that no straight line ends the plain
 swell = w.gaussian_filter(drifts, 70, mode="wrap")
 swell = swell / np.abs(swell).max()
-z += np.clip((y - 60) / 340, 0, 1) * 3.2 * w.lay(swell, x + 210, y + 330, 1900, WIND + 0.5, 1.2)
+z += np.clip((y - 60) / 340, 0, 1) * 1.7 * w.lay(swell, x + 210, y + 330, 1900, WIND + 0.5, 1.2)
 # three long drifts across the view: a slow rise on the wind's side, a short fall behind
-for at, lean, tall, a, b, rise, fall in ((96, 0.55, 2.3, -6, 34, 26, 6), (190, -0.35, 3.3, 12, -62, 44, 10), (420, 0.2, 4.6, -30, 120, 80, 22)):
+for at, lean, tall, a, b, rise, fall in ((96, 0.55, 1.2, -6, 34, 26, 6), (190, -0.35, 1.5, 12, -62, 44, 10), (420, 0.2, 2.2, -30, 120, 80, 22)):
     crest = at + lean * x + at * 0.10 * w.lay(swell, x + at, x * 0.3, 260) + at * 0.03 * w.lay(broad, x + at, x * 0.2, 240)
     along = np.clip((x - a) / (b - a), 0, 1)
     along = along * along * (3 - 2 * along) * (1 + 0.35 * w.lay(swell, x + 7 * at, x * 0.4, at * 1.7))
@@ -78,7 +79,7 @@ p = w.snow_paint(w.Paint("snow"))
 worn = p.sum("MULTIPLY", p.number("blue"), 0.55)  # where the wind has laid the old ice bare it is bluer, and shines a little
 p.set(Base_Color=p.mix(worn, p.mix(0.82, p.tone(p.scan("snow_02", "colour", 2.0), 0.2, 1.7), w.WHITE), (0.50, 0.68, 0.80)))
 p.set(Roughness=p.sum("SUBTRACT", 0.62, p.sum("MULTIPLY", worn, 0.45)))
-p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.012, 0.7))
+p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.02, 0.9))
 ground.data.materials.append(p.m)
 
 if light == "night":
