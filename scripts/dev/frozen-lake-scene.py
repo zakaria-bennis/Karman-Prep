@@ -28,10 +28,10 @@ land = w.Land("stmary", 245, -1000, -500, level=1368.3)
 
 # ---- the mountains and their woods
 shore = w.under_water(2.5, 9)
-rock = w.bare_rock("range", 110, (0.95, 0.96, 1.0), 0.55, 0.7, 0.4)
-w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 0.05, shore, bank=6, relief_=1.2).data.materials.append(rock.m)
-distant = w.bare_rock("distant", 320, (0.95, 0.96, 1.0), 0.55, 0.7, 0.4)
-w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=2).data.materials.append(distant.m)
+rock = w.bare_rock("range", 80, (0.90, 0.95, 1.0), 0.40, 0.60, 0.26, grain=1.0)
+w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 0.8, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
+distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.40, 0.6, 0.26, grain=1.0)
+w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.8, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 stands = t.photographed("stmary", land)  # where trees stand, by an aerial photograph
 wood = lambda x, y, z: np.where(z < 2.0, 0, stands(x, y))  # noqa: E731
 
@@ -42,10 +42,10 @@ KINDS = {}
 def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
     if level not in KINDS:
-        KINDS[level] = t.wild(t.firs(level, load, ("fir", "pine")), 2 if level == 1 else 1) + t.wild(t.firs(level, load * 0.8, ("young",)), 1) + t.snags(level)
+        KINDS[level] = t.grown_firs(0.35 if level == 1 else 0.2) + t.wild(t.firs(level, load, ("pine",)), 1) + t.snags(level)
     trees = KINDS[level]
     n = len(trees) - 2
-    t.grow(name, trees, [1.0] * n + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
+    t.grow(name, trees, [1.0] * 4 + [0.25] + [1.0] * (n - 5) + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
 
 
 grow("shore", 1, 1.0, 500, 1100, 7.0, 0.5, 2.2)
@@ -60,12 +60,13 @@ BOULDERS = (
 
 # ---- the ice, and the snow the wind has left on it
 drifts, ripple, ridge = w.relief("snow_field_aerial"), w.relief("Snow008A"), w.relief("snow_02", coarse=200)
+packed = w.gaussian_filter(drifts, 7, mode="wrap")  # what the wind has smoothed
 
 
 def deep(x, y):
     """How thick the snow lies on the ice, in metres; under zero the ice is bare."""
-    d = 0.42 * w.lay(drifts, x + 45.3, y + 36.0, 64, 4.72) + 0.12 * w.lay(drifts, x + 54.3, y + 36.0, 17, 4.92)
-    d = d + 0.030 * w.lay(ripple, x, y, 13.0, 0.12) + 0.010 * w.lay(ripple, x + 3, y, 4.6, 0.3) + 0.006 * w.lay(ridge, x, y, 2.0)
+    d = 0.42 * w.lay(packed, x + 45.3, y + 36.0, 64, 4.72) + 0.02 * w.lay(drifts, x, y, 41, 2.0, 2.0) + 0.12 * w.lay(packed, x + 54.3, y + 36.0, 17, 4.92)
+    d = d + 0.034 * w.lay(ripple, x, y, 19.0, 0.12, 2.6) + 0.004 * w.lay(ripple, x + 3, y, 4.6, 0.3, 2.0) + 0.005 * w.lay(ridge, x, y, 2.0)
     for bx, by, size, _ in BOULDERS:  # the wind packs it round every boulder and draws it out behind
         away, side = (x - bx) / size, (y - by) / size
         d = d + 0.16 * size * np.exp(-(np.where(away > 0, away / 2.6, away / 0.9) ** 2) - (side / 0.75) ** 2)

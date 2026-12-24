@@ -27,23 +27,28 @@ land.level = land(0.0, 0.0)
 
 rock = w.bare_rock("granite", 82, (0.93, 0.97, 1.0), 0.82, 0.6, 0.35)
 hold = (0.56, 0.70, 0.82)
-w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), -0.15, hold=hold, relief_=0.8).data.materials.append(rock.m)
+w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, hold=hold, relief_=0.8, gullies=1.0, edge=2.2, walls=int(14 * fine)).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 240, (0.93, 0.97, 1.0), 0.80, 0.6, 0.35)
-w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2).data.materials.append(distant.m)
+w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2, gullies=1.0, edge=2.2).data.materials.append(distant.m)
 
 # ---- the woods: every tree near where one stands, by an aerial photograph in infrared; between them, open snow
 stands = t.photographed("yosemite", land)
 wood = lambda x, y, z: np.where(t.slope(land, x, y, 6) > 58, 0.0, stands(x, y))  # noqa: E731
 
 
+# the trees one can tell apart are grown bough by bough
+GROWN = [t.grown_firs(k) for k in ((1.0, 0.5) if width > 1200 else (0.6, 0.4))]
 PINES, KINDS = t.wild(t.firs(1, 1.2, ("pine",)), 1), {}  # the finest scans have two to six million faces: never those
 
 
 def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
+    if level < 2:
+        trees = [*GROWN[level], *PINES, *t.snags(1)]
+        return t.grow(name, trees, [2.0] * 4 + [0.5, 2.0] + [0.9] * len(PINES) + [0.25] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:
-        pines = PINES if level < 2 else t.wild(t.firs(2, load, ("pine",)), 1)
-        KINDS[level] = t.wild(t.firs(max(level, 1), load, ("fir",)), 2) + t.wild(t.firs(level, load * 0.8, ("young",)), 2 - level // 2) + pines + t.snags(max(level, 1))
+        pines = t.wild(t.firs(2, load, ("pine",)), 1)
+        KINDS[level] = t.wild(t.firs(level, load, ("fir",)), 3) + pines + t.snags(level)
     trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.0] * n + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
