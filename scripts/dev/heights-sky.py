@@ -7,12 +7,29 @@ was: `lift` raises the view over it.
 import os
 import sys
 
+import cv2
 import numpy as np
 import OpenEXR
 from scipy.ndimage import gaussian_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import camera  # noqa: E402
+
+
+def sky(photo, width, height, pitch, half, turn, lift, level, colour):
+    """The same view into a photographed sky. `turn`: which way it faces, in degrees; `level`: how bright its middle is."""
+    p = cv2.imread(photo, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1].astype("f4")
+    t = np.tan(np.radians(half))
+    x, z = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
+    a = np.radians(pitch + lift)
+    y, z = np.cos(a) - np.sin(a) * z, np.sin(a) + np.cos(a) * z
+    lon, lat = np.arctan2(x, y) + np.radians(turn), np.arctan2(z, np.hypot(x, y))
+    high, wide = p.shape[:2]
+    across = ((lon / np.pi / 2 + 0.5) % 1 * wide - 0.5).astype("f4")
+    down = ((0.5 - lat / np.pi) * high - 0.5).astype("f4")
+    c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
+    return c * level / np.median(c @ camera.LUMA) * np.array(colour, "f4")
+
 
 source, out, photo = sys.argv[1:4]
 pitch, half, turn, lift, level = map(float, sys.argv[4:9])
@@ -26,7 +43,7 @@ if land is not None:
 light = light * np.exp(crisp)[..., None]
 h, w = light.shape[:2]
 land = np.ones((h, w), "f4") if land is None else land
-new = light + (1 - land[..., None]) * camera.night_sky(photo, w, h, pitch, half, turn, lift, level, colour)
+new = light + (1 - land[..., None]) * sky(photo, w, h, pitch, half, turn, lift, level, colour)
 channels = {"Combined": np.ascontiguousarray(new, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.ZIP_COMPRESSION}, channels).write(out)

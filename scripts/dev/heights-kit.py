@@ -67,6 +67,32 @@ class Land:
 
         return look
 
+    def aerial(self, name, soften=9.0):
+        """The ground photographed from the air (heights-land.py ... photo) with that day's sun taken out: shade is lifted
+        over `soften` metres. Gives look(x, y) -> red, green, blue and how green a spot is (above 0.15: leaves), and
+        writes the picture Paint.above() lays."""
+        from PIL import Image
+
+        root = f"{kit.ASSETS}/{name}/photo"
+        box = json.load(open(root + ".json"))
+        c = (np.asarray(Image.open(root + ".png"), "f4") / 255) ** 2.2
+        red, infra = np.asarray(Image.open(root + ".png"))[..., 0].astype("f4"), np.asarray(Image.open(root + "-ir.png"), "f4")
+        step = (box["east"] - box["west"]) / c.shape[1]
+        dim = c.mean(-1) + 0.004
+        around, wide = (np.exp(gaussian_filter(np.log(dim), s / step)) for s in (soften, 160))
+        c = c * np.clip(wide / around, 0.7, 3.0)[..., None] ** 0.75
+        Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(root + "-even.png")
+        self.box, self.even = box, root + "-even.png"
+        every = np.dstack([c, (infra - red) / (infra + red + 1)]).astype("f4")
+
+        def look(x, y):
+            b, x, y = self.b, np.asarray(x, "f8"), np.asarray(y, "f8")
+            e, n = self.east + y * math.sin(b) + x * math.cos(b), self.north + y * math.cos(b) - x * math.sin(b)
+            at = [(box["north"] - n) / step - 0.5, (e - box["west"]) / step - 0.5]
+            return np.stack([map_coordinates(every[..., k], at, order=1, mode="nearest") for k in range(4)], -1)
+
+        return look
+
     def finer(self, name, below=None):
         """Lays the laser survey (heights-land.py ... fine) over the rest, moved up or down to meet it, and puts the
         camera's feet back on the ground. `below`: what it says under this height is water, and is left alone."""
@@ -283,6 +309,18 @@ class Paint:
         return n.outputs[0]
 
 
+    def above(self, land):
+        """The ground's own colours, photographed from the air (Land.aerial), laid straight down; and 1 where there are any."""
+        b, q = land.b, land.box
+        w, t = q["east"] - q["west"], q["north"] - q["south"]
+        v = self.node("ShaderNodeNewGeometry").outputs["Position"]
+        side = lambda *k: self.node("ShaderNodeVectorMath", v, k, operation="DOT_PRODUCT").outputs["Value"]  # noqa: E731
+        x = self.sum("ADD", side(math.cos(b) / w, math.sin(b) / w, 0), (land.east - q["west"]) / w)
+        y = self.sum("ADD", side(-math.sin(b) / t, math.cos(b) / t, 0), (land.north - q["south"]) / t)
+        n = self.node("ShaderNodeTexImage", self.node("ShaderNodeCombineXYZ", x, y).outputs[0], image=bpy.data.images.load(land.even, check_existing=True), extension="CLIP")
+        return n.outputs[0], n.outputs[1]
+
+
 # ---- mountains
 def facets(p, size, tall, seed=0, beds=(0.0, 0.0, 1.6)):
     """Rock as it breaks: blocks about `size` metres across, each with one flat face tilted its own way, and a sharp
@@ -301,6 +339,24 @@ def facets(p, size, tall, seed=0, beds=(0.0, 0.0, 1.6)):
     base = gen.uniform(-0.5, 0.5, len(s)).astype("f4")
     off = np.einsum("ij,ij->i", q - p[rows, cols][near], tilt[near]) / size
     return (tall * (np.clip(off, -0.8, 0.8) * 0.9 + base[near])).reshape(p.shape[:2])
+
+
+def split(*layers, wall=(0.60, 0.82), sway=7.0):
+    """Relief for mountains(calm=...): the beds and joints a mountain is really built of. Each layer: (metres apart,
+    metres out, which way it is stacked (x, y, z), seed). Along each one the rock stands out, then steps back at a sharp
+    edge; in places a layer is missing and the face is smooth."""
+
+    def out(x, y, h, p, n):
+        lie = patches(x + 0.4 * h, y, 240, 25) * sway + 0.25 * sway * patches(x + 0.8 * h, y, 34, 26)
+        sum_ = 0
+        for apart, deep, way, seed in layers:
+            along = (x * way[0] + y * way[1] + h * way[2] + lie * min(1, apart / 20)) / apart
+            which, step = np.floor(along), along % 1
+            tall = 0.35 + 1.1 * np.random.default_rng(seed).random(4096)[(which.astype("i8") % 4096)]  # no two beds alike
+            sum_ = sum_ + deep * tall * (0.55 * step + 0.45 - smooth(0.90, 1.0, step)) * smooth(-0.5, 0.7, patches(x + 0.5 * h, y - 0.3 * h, apart * 14, seed))
+        return sum_ * (1 - smooth(*wall, n[..., 2]))
+
+    return out
 
 
 def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((15, "marble_cliff_01", 260), (7, "marble_cliff_05", 95), (2.4, "marble_cliff_01", 41)),

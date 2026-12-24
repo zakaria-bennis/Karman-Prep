@@ -12,6 +12,12 @@ is and how wide a step is. Prints which survey each came from.
 One more layer, fine.npy at 1 m, between those metres from the point, out of the US Geological Survey's own laser
 surveys (public domain; for instance CA_YosemiteNP_2019_D19/11), or `arctic/0`: 2 m, from ArcticDEM (Polar
 Geospatial Center, CC BY 4.0: it needs a credit; its heights are some metres off the others'). Needs rasterio, and reads only what it uses.
+
+    python scripts/dev/heights-land.py <name> <latitude> <longitude> photo <metres a dot> <west> <east> <south> <north>
+
+The same ground photographed from the air, photo.png (red, green, blue) and photo-ir.png, for its true colours and to
+find its trees and snow (public domain; credit "NAIP and orthoimagery, USDA and U.S. Geological Survey"). Slow: one
+piece at a time, each kept in $PLACE_ASSETS/<name>/pieces.
 """
 import http.client
 import io
@@ -94,10 +100,53 @@ def survey(name, lat, lon, project, zone, west, east, south, north):
     json.dump({"step": step, "east": west + step / 2, "north": north - step / 2}, open(f"{root}/fine.json", "w"))
 
 
+def photo(name, lat, lon, step, west, east, south, north):
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.transform import from_origin
+    from rasterio.warp import reproject, transform
+
+    here = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
+    xs, ys = transform(here, "EPSG:3857", [west, west, east, east], [south, north, south, north])
+    piece = 1500 * step / math.cos(math.radians(lat))
+    whole = np.zeros((4, round((north - south) / step), round((east - west) / step)), "u1")
+    pieces = f"{ASSETS}/{name}/pieces"
+    os.makedirs(pieces, exist_ok=True)
+    todo = [(math.floor(min(xs) / piece) + i, math.floor(min(ys) / piece) + j) for i in range(math.ceil((max(xs) - min(xs)) / piece) + 1) for j in range(math.ceil((max(ys) - min(ys)) / piece) + 1)]
+    for i, j in [(i, j) for i, j in todo if i * piece < max(xs) and j * piece < max(ys)]:
+        file = f"{pieces}/{step:g}_{i}_{j}.tif"
+        box = f"{i * piece},{j * piece},{(i + 1) * piece},{(j + 1) * piece}"
+        url = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage"
+        for _ in range(8):
+            if os.path.exists(file):
+                break
+            try:
+                with urllib.request.urlopen(f"{url}?bbox={box}&bboxSR=3857&imageSR=3857&size=1500,1500&bandIds=0,1,2,3&format=tiff&f=image", timeout=180) as r:
+                    got = r.read()
+                if got[:2] in (b"II", b"MM"):
+                    open(file, "wb").write(got)
+                else:
+                    print(got[:120])
+            except (OSError, http.client.HTTPException) as e:
+                print("again:", str(e)[:80], flush=True)
+                time.sleep(5)
+        with rasterio.open(file) as src:
+            part = np.zeros_like(whole)
+            reproject(src.read(), part, src_transform=src.transform, src_crs="EPSG:3857", dst_transform=from_origin(west, north, step, step), dst_crs=here, resampling=Resampling.average)
+        whole = np.where(whole.any(0), whole, part)
+        print(name, "photo", i, j, flush=True)
+    Image.fromarray(whole[:3].transpose(1, 2, 0)).save(f"{ASSETS}/{name}/photo.png")
+    Image.fromarray(whole[3]).save(f"{ASSETS}/{name}/photo-ir.png")
+    json.dump({"west": west, "east": east, "south": south, "north": north}, open(f"{ASSETS}/{name}/photo.json", "w"))
+
+
 if __name__ == "__main__":
     name, lat, lon = sys.argv[1], *map(float, sys.argv[2:4])
     if sys.argv[4:5] == ["fine"]:
         survey(name, lat, lon, *sys.argv[5].split("/"), *map(float, sys.argv[6:10]))
+        raise SystemExit
+    if sys.argv[4:5] == ["photo"]:
+        photo(name, lat, lon, *map(float, sys.argv[5:10]))
         raise SystemExit
     zoom, half = [*map(float, sys.argv[4:6]), 14, 8][:2] if len(sys.argv) != 5 else (float(sys.argv[4]), 8)
     fetch(name, lat, lon, "near", int(zoom), half * 1000)

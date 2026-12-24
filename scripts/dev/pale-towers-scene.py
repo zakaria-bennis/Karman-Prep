@@ -4,6 +4,7 @@ scanned grass, boulders and firs (Poly Haven, CC0).
 
     python scripts/dev/heights-land.py cirque 42.773 -109.217
     python scripts/dev/heights-land.py cirque 42.773 -109.217 fine WY_FEMA_East_2019_D19/12 -3400 2400 -2600 2200
+    python scripts/dev/heights-land.py cirque 42.773 -109.217 photo 2 -3400 2400 -2600 2200
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium wild_rooibos_bush grass_medium_01 grass_medium_02
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 aerial_grass_rock gray_rocks sunflowers_puresky qwantani_dusk_2_puresky
@@ -32,11 +33,12 @@ def taller(x, y, z):
 
 land = h.Land("cirque", 1500 * math.sin(a), 1500 * math.cos(a), 245, change=taller)
 land.finer("cirque")
+seen = land.aerial("cirque")
 
 
 def grass(x, y, z, flat):
     """Turf on whatever holds it: the valley floor, shelves, tongues between the slabs."""
-    hold = 2.0 * (flat - 0.80) + 0.10 * np.clip(land.hollow(x, y, 14), -3, 3) + 0.16 * patches(x, y, 60, 5) + 0.10 * patches(x, y, 14, 6)
+    hold = 2.6 * (seen(x, y)[..., 3] - 0.10) + 1.0 * (flat - 0.80) + 0.10 * np.clip(land.hollow(x, y, 14), -3, 3) + 0.16 * patches(x, y, 60, 5) + 0.10 * patches(x, y, 14, 6)
     return smooth(-0.06, 0.16, hold) * (1 - smooth(170, 380, z + 50 * patches(x, y, 200, 6)))
 
 
@@ -47,12 +49,18 @@ def snow(x, y, z, flat):
 
 
 p = h.true_rock("granite", (0.150, 0.140, 0.128), (0.265, 0.246, 0.222), (0.255, 0.180, 0.112), (0.34, 0.318, 0.285), stains=0.85, scale=0.55)
+photo, there = p.above(land)
 turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 24, 0.3), p.scan("aerial_grass_rock", "diff", 90, 1.3)), 0.72, 0.36, (0.92, 0.98, 0.72))
-c = p.mix(p.ramp(p.sum("ADD", p.number("grass"), p.sum("MULTIPLY", 0.9, p.sum("SUBTRACT", p.noise(4, 7, 0.68, 30), 0.5))), 0.38, 0.56), p.colour, turf)
+turf = p.mix(p.sum("MULTIPLY", 0.7, there), turf, p.tone(photo, 1.0, 1.0))
+# broken stone lies on whatever is not steep, in the colours it has from the air
+bare = p.mix(p.sum("MULTIPLY", there, p.ramp(p.number("steep"), 0.34, 0.16)), p.colour, p.mix(1.0, p.tone(photo, 0.9, 1.0), p.ramp(p.noise(2.2, 8, 0.72, 41), 0.28, 0.70, 0.60, 1.25), "MULTIPLY"))
+c = p.mix(p.ramp(p.sum("ADD", p.number("grass"), p.sum("MULTIPLY", 0.9, p.sum("SUBTRACT", p.noise(4, 7, 0.68, 30), 0.5))), 0.38, 0.56), bare, turf)
 white = p.snowed(p.number("lie"), 0.66, 2.4)
 p.finish(p.mix(white, c, (0.70, 0.725, 0.75)), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 0.8, p.noise(5, 5, 0.55, 32))).outputs[0])
-rock = ((8, "marble_cliff_05", 420), (2.0, "marble_cliff_01", 110))
-walls = dict(rock=rock, blocks=((90, 9.0), (36, 6.0), (15, 3.4), (6, 1.5), (2.8, 0.6)), raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat))])
+rock = ((3, "marble_cliff_05", 420), (1.2, "marble_cliff_01", 110))
+# this granite splits upright, into ribs and corners; ledges cross them, far apart; much of it is whole
+joints = h.split((84, 11.0, (1, 0.3, 0.06), 81), (30, 5.0, (1, -0.25, -0.04), 82), (11, 2.0, (1, 0.1, 0.08), 83), (4.2, 0.7, (1, 0.2, 0), 84), (120, 7.0, (0.15, 0, 1), 85), (37, 2.6, (-0.1, 0, 1), 86), (9, 0.7, (0.1, 0, 1), 87), sway=9)
+walls = dict(rock=rock, calm=joints, blocks=((90, 3.0), (30, 2.4), (11, 1.4), (4, 0.7)), raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat))])
 h.mountains(land, "foot", 520, 1400, HALF, p, eye=EYE, rows=1500, cols=2200, much=lambda x, y: smooth(520, 700, y), **walls)
 # the walls are seen square on: rows near enough together to climb them in even steps
 h.mountains(land, "towers", 1385, 3900, HALF, p, eye=EYE, rows=3600, cols=2500, **walls)

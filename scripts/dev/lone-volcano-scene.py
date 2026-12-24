@@ -2,12 +2,11 @@
 its forests, with scanned rock, snow, firs, heath and flowers (Poly Haven, CC0).
 
     python scripts/dev/heights-land.py hood 45.3735 -121.6959 15 6
+    python scripts/dev/heights-land.py hood 45.3735 -121.6959 photo 2.5 -7300 1500 -4500 4500
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium grass_medium_01 grass_medium_02 periwinkle_plant wild_rooibos_bush
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 aerial_grass_rock gray_rocks aerial_rocks_04 wasteland_clouds_puresky kloppenheim_02_puresky
-    for l in day night; do python scripts/dev/lone-volcano-scene.py $l /tmp/$l.exr 1920 1200 40; done
-    python scripts/dev/heights-night.py /tmp/night.exr /tmp/night2.exr 1.5 28 1.9 0.42
-    python scripts/dev/places/plate.py lone-volcano /tmp/day.exr /tmp/night2.exr 1.8 1.5 28 1.65 1.4
+    for l in day night; do python scripts/dev/lone-volcano-scene.py $l /tmp/$l.exr 2560 1600 128; done
 """
 import importlib
 import math
@@ -30,13 +29,16 @@ def rolling(x, y, z):
 
 land = h.Land("hood", 7000 * math.sin(a) + 60 * math.sin(b) + 80 * math.cos(b), 7000 * math.cos(a) + 60 * math.cos(b) - 80 * math.sin(b), 87, change=rolling)
 print("feet", land.foot, "m above the sea")
+seen = land.aerial("hood")
 
 
 def snow(x, y, z, flat):
     """Above 0 it lies: glaciers and old snow in the gullies, more the higher it is, never on the ribs between."""
     up = land.above(z) + 60 * patches(x, y, 500, 1)
     lie = np.interp(flat, [0.40, 0.58, 0.74, 0.90], [-1.8, -0.6, 0.25, 1.1]) + np.clip(land.hollow(x, y, 26) / 5, -1.6, 1.6) + np.clip(land.hollow(x, y, 80) / 18, -1.3, 1.3)
-    return lie + 0.3 * patches(x, y, 120, 2) + np.interp(up, [1750, 2100, 2500, 3200], [-4.5, -1.3, 0.1, 0.9])
+    c = seen(x, y)
+    white = smooth(0.30, 0.55, c[..., :3].min(-1)) * smooth(1700, 1900, up)  # where the photograph from the air has it
+    return lie + 1.6 * white + 0.3 * patches(x, y, 120, 2) + np.interp(up, [1750, 2100, 2500, 3200], [-4.5, -1.3, 0.1, 0.9])
 
 
 def tree_line(x, y, z):
@@ -44,21 +46,27 @@ def tree_line(x, y, z):
 
 
 def green(x, y, z, flat):
-    return smooth(0.62, 0.86, flat) * (1 - smooth(1750, 2150, land.above(z) + 80 * patches(x, y, 200, 6)))
+    """Leaves of any kind, as the infrared photograph finds them."""
+    return smooth(0.62, 0.86, flat) * smooth(0.02, 0.16, seen(x, y)[..., 3])
 
 
 p = h.true_rock("lava", (0.080, 0.070, 0.064), (0.175, 0.152, 0.134), (0.215, 0.125, 0.082), (0.23, 0.205, 0.182), stains=0.35, scale=0.7)
 # ash and scree where it is less steep; needles and moss under the trees
 ash = p.mix(p.ramp(p.noise(60, 8, 0.65, 40), 0.35, 0.65), (0.105, 0.092, 0.082), (0.195, 0.172, 0.150))
+photo, there = p.above(land)
+ash = p.mix(p.sum("MULTIPLY", 0.75, there), ash, p.tone(photo, 1.05, 1.15))
 ash = p.mix(1.0, ash, p.ramp(p.noise(2.2, 8, 0.72, 41), 0.28, 0.70, 0.55, 1.25), "MULTIPLY")
 c = p.mix(p.ramp(p.number("steep"), 0.34, 0.20), p.colour, ash)
 moss = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 26), p.scan("aerial_grass_rock", "diff", 96, 1.3)), 0.6, 0.26, (0.92, 1.0, 0.70))
+moss = p.mix(p.sum("MULTIPLY", 0.7, there), moss, p.tone(photo, 0.95, 1.05))
 c = p.mix(p.ramp(p.sum("ADD", p.number("green"), p.sum("MULTIPLY", 0.8, p.sum("SUBTRACT", p.noise(12, 7, 0.68, 42), 0.5))), 0.36, 0.60), c, moss)
 white = p.snowed(p.number("lie"), 0.60, 1.15)
 old = p.mix(p.ramp(p.noise(70, 6, 0.6, 32), 0.35, 0.65), (0.60, 0.64, 0.69), (0.78, 0.80, 0.82))
 p.finish(p.mix(white, c, old), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 1.1, p.noise((9, 9, 60), 5, 0.58, 33))).outputs[0])
-rock = ((11, "marble_cliff_05", 470), (3.5, "marble_cliff_01", 150))
-sides = dict(rock=rock, blocks=((110, 12.0), (44, 7.0), (18, 4.0), (8, 1.8)), quiet=lambda x, y, z, flat: 1 - 0.85 * smooth(0.3, 1.8, snow(x, y, z, flat)), green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
+# lava lies in flows, one upon another, dipping away from the top; upright joints cut them into ribs
+flows = h.split((62, 13.0, (0, -0.12, 1), 71), (23, 5.0, (0, -0.12, 1), 72), (8, 1.8, (0, -0.12, 1), 73), (90, 12.0, (1, 0.25, 0.05), 74), (31, 4.5, (1, -0.2, 0.05), 75), (11, 1.6, (1, 0.1, 0), 76), sway=12)
+rock = ((6, "marble_cliff_05", 470), (3.5, "marble_cliff_01", 150))
+sides = dict(rock=rock, blocks=((110, 5.0), (44, 4.5), (18, 2.6), (8, 1.3)), calm=flows, quiet=lambda x, y, z, flat: 1 - 0.85 * smooth(0.3, 1.8, snow(x, y, z, flat)), green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
 h.mountains(land, "forest", 240, 4200, HALF, p, eye=EYE, rows=2100, cols=2000, **sides)
 h.mountains(land, "volcano", 4170, 10500, HALF, p, eye=EYE, rows=3000, cols=2400, **sides)
 
@@ -95,8 +103,10 @@ if h.ONLY != "land":
 
     def wood(x, y, z):
         s = land.steep(x, y, 9)
-        keep = 1.35 - 1.5 * np.maximum(s - 0.75, 0) + 0.10 * np.clip(land.hollow(x, y, 24), -4, 4) + 0.30 * np.minimum(patches(x, y, 150, 12) + 0.9, 0)
-        return np.clip(np.minimum(clear(x, y, z), 1) * tree_line(x, y, z) ** 1.5 * keep, 0, 0.98)
+        c = seen(x, y)  # trees are dark and green from the air, meadows bright and green, slides and ash neither
+        trees = smooth(0.04, 0.14, c[..., 3]) * (1 - smooth(0.055, 0.105, c[..., :3].mean(-1)))
+        keep = 1.10 * trees + 0.03 - 0.8 * np.maximum(s - 0.9, 0)
+        return np.clip(np.minimum(clear(x, y, z), 1) * tree_line(x, y, z) ** 0.6 * keep, 0, 0.98)
 
     kinds, share = h.varied(h.wild(h.conifers(1), 2), greens), [4] * 6 + [1] * 6
     h.slim(h.grow(land, "firs", kinds, share, 130, 700, 5.2, 0.45, 1.6, HALF, EYE, wood), 0.6, 0.9)
