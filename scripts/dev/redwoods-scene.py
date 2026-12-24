@@ -42,12 +42,12 @@ close = []
 GIANTS = [(-5.2, 8.2, 1.35), (6.6, 10.4, 1.7), (-9.6, 15.5, 1.5), (-3.9, 21, 0.95), (11.5, 19, 1.3), (5.2, 26, 1.2), (-13, 27, 1.7), (-6.6, 34, 1.4), (9.6, 36, 1.5), (16.5, 31, 1.4), (-1.9, 47, 1.25), (4.3, 52, 1.5), (-10.5, 50, 1.6)]
 for k, (x, y, r) in enumerate(GIANTS):
     near = y < 23
-    t = woods.trunk(f"giant {k}", r, 48, bark, 1.2, 0.24, 1.15, 1100 if near else 240, 1500 if near else 340, k, soft=3)
-    close.append(woods.put(t, x, y, float(land(x, y)) - 0.1, rng.uniform(0, 6), 1.0, (0.012 * rng.normal(), 0.012 * rng.normal())))
-far = [woods.trunk(f"far {k}", r, 48, bark, 1.2, 0.13, 1.0, 120, 160, 40 + k, hide=True) for k, r in enumerate((0.7, 1.0, 1.4, 1.8))]
+    t = woods.trunk(f"giant {k}", r, 48, bark, 1.2, 0.24, 1.15, 1100 if near else 240, 1500 if near else 340, k, soft=3, stretch=float(rng.uniform(1.3, 1.9)), gnarl=float(rng.uniform(0.7, 1.3)))
+    close.append(woods.put(t, x, y, float(land(x, y)) - 0.1, rng.uniform(0, 6), 1.0, (0.022 * rng.normal(), 0.022 * rng.normal())))
+far = [woods.trunk(f"far {k}", r, 48, bark, 1.2, 0.13, 1.0, 160, 240, 40 + k, hide=True, gnarl=1.0) for k, r in enumerate((0.45, 0.7, 0.95, 1.15, 1.5, 1.8))]
 p = np.stack([rng.uniform(-75, 75, 210), rng.uniform(56, 150, 210)], -1)
 p = p[np.abs(p[:, 0]) > 2.4]
-kit.scatter("far giants", far, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1])], -1), rng.uniform(0.85, 1.15, len(p)), [1] * 4, 0.01)
+kit.scatter("far giants", far, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1])], -1), rng.uniform(0.85, 1.15, len(p)), [1] * 6, 0.02)
 
 # what grows below
 firs = woods.crowns(kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]))
