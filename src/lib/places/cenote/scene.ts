@@ -38,18 +38,26 @@ vec2 stir(vec2 at, float far) {
   float leaf = smoothstep(.08, .36, mask(at));
   return at + leaf * vec2(sin(uTime * .7 + at.x * 31. + at.y * 17.) * .0007 + (noise(vec2(uTime * .02) + at * .3) - .5) * .0030, 0.);
 }
-// how much of the shaft a ray goes through before it meets the rock
-float shaft(vec3 dir, float far) {
-  float sum = 0., end = min(far, 38.);
+// the net of light the sun draws on the bed through small waves; two unequal patterns, so it never repeats in sight
+float net(vec2 p) {
+  p += .22 * vec2(noise(p / 11. + uTime * .004), noise(p / 13. + vec2(.4, -uTime * .003)));
+  float a = noise(p / 3.7 + vec2(uTime * .013, uTime * .006)), b = noise(p.yx / 4.9 + vec2(-uTime * .010, uTime * .008));
+  float c = noise((p + p.yx * vec2(.4, -.4)) / 2.9 + vec2(uTime * .009, -uTime * .012));
+  return exp(-abs(a - b) * 16.) + .7 * exp(-abs(b - c) * 18.);
+}
+// how much of the shaft a ray goes through before it meets the water or the back wall
+// (not the depth picture: it goes in steps, and they would show in the light)
+float shaft(vec3 dir) {
+  float sum = 0., end = min(uEye / max(-dir.z, .001), 25.);
   for (int i = 0; i < 18; i++) {
     float t = (float(i) + .5) / 18. * end;
     vec3 p = vec3(0., 0., uEye) + dir * t;
     vec2 o = p.xy + SUN.xy * (ROOF.z - p.z) / SUN.z - ROOF.xy;
     float open = smoothstep(8.4, 5.4, length(o * vec2(1., .92)));
     // the leaves over the opening cut it into many
-    float gaps = noise(o / 26. + vec2(.31, .77)) * .6 + noise(o / 9. + vec2(uTime * .0016, .2)) * .4;
+    float gaps = noise(o / 17. + vec2(.31, .77)) * .5 + noise(o / 6. + vec2(uTime * .0013, .2)) * .5;
     float dust = .75 + .5 * noise(p.xz / 40. + vec2(uTime * .0021, -uTime * .0033));
-    sum += open * smoothstep(.47, .66, gaps) * dust * smoothstep(-.2, 1.5, p.z);
+    sum += open * smoothstep(.54, .66, gaps) * dust * smoothstep(-.2, 1.5, p.z);
   }
   return sum / 18. * end;
 }
@@ -57,8 +65,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 5000.) return light;
   light = dappled(lifted(light, .5), .3);
   float w = wet(at);
-  if (w > 0.) light *= 1. + w * ripples(at).y * .06 * rest();
-  return light + shaft(dir, far) * mix(vec3(.0011, .0014, .0021), vec3(.0170, .0158, .0125), uLight);
+  if (w > 0.) {
+    float sunny = smoothstep(mix(.05, .16, uLight), mix(.16, .42, uLight), dot(light, vec3(.3, .5, .2)));
+    light *= 1. + w * ripples(at).y * .06 * rest();
+    light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42);
+  }
+  return light + shaft(dir) * mix(vec3(.0016, .0023, .0034), vec3(.0210, .0214, .0185), uLight);
 }
 `;
 
