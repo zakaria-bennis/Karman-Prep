@@ -39,3 +39,15 @@ export function raisePowers(text: string): string {
       .replace(new RegExp(`(\\d[a-zA-Z]?|[${RAISED})]) - (?=[\\d(])`, "g"), "$1 − ")
   );
 }
+
+/** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
+ *  the numerator below. (The typesetter counts the room from the line itself, so a few points do nothing.) */
+export function roomyRows(tex: string): string {
+  if (!/^\s*\\begin\{(aligned|gathered)\}/.test(tex)) return tex;
+  return tex
+    .split(/\\\\(?:\[[^\]]*\])?/)
+    .map((row, i, all) =>
+      i === all.length - 1 ? row : row + (/\\d?frac/.test(row) ? "\\\\[0.95em]" : "\\\\")
+    )
+    .join("");
+}

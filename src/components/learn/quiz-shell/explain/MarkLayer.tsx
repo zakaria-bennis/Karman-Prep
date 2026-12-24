@@ -208,7 +208,8 @@ function blankBox(pane: HTMLElement | null): Pick<Box, "left" | "top"> | null {
   const blank = pane?.querySelector("[data-blank-fill], [data-blank]");
   if (!pane || !blank) return null;
   const o = pane.getBoundingClientRect();
-  const b = blank.getBoundingClientRect();
+  // words that run onto a second line are named where they start
+  const b = blank.getClientRects()[0] ?? blank.getBoundingClientRect();
   // an empty blank is only its line, so its name goes where the top of a word on that line would be
   const top = blank.matches("[data-blank]")
     ? b.bottom - parseFloat(getComputedStyle(blank).fontSize)

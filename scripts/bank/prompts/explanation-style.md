@@ -87,12 +87,12 @@ half. A choice takes a part's color only when the match is certain.
 - **How many solutions a quadratic has** (founder, 2026-12-23), always by the shortest way:
   - _Exactly one solution, find the constant_: one line on the calculator, the discriminant with its numbers
     and `\sim0` ("b^{2}-4\cdot2\cdot18\sim0"). Say it his way: "You can regress \(b\) on the calculator using
-    the discriminant equation", then what to type. No graph to check afterwards. The calculator shows one
+    the discriminant equation", then what to type, with `\sim` in place of the equals sign (an equals sign gives no value). No graph to check afterwards. The calculator shows one
     value, so make sure it is the one the question asks for.
   - _The least or greatest integer for two solutions, or for none_: count lines. For a system, substitute
     first ("Substitute \(rx\) for \(y\)"). Move every term to one side and type the equation with `=0` and no
     \(y\) ("24x^{2}-rx+17=0"): the calculator draws one vertical line for each real solution, so there is
-    nothing to zoom in on. Never graph a system's two curves, or \(y=\) one side, to see whether they touch.
+    nothing to zoom in on. A line can still stand outside the window, so "next" tells the student to zoom out before trusting "no lines". Never graph a system's two curves, or \(y=\) one side, to see whether they touch.
     Then a slider with a step of 1: `slider` ({ min, max, step: 1 }) on the letter's line ("k=-3"), `slide`
     to the last integer that fails, `slide` to the first that works, each with its reason. `view` keeps the
     lines a little apart. By hand is the discriminant as an inequality.

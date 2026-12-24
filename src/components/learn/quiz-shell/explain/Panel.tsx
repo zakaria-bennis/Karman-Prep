@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { useCallback, useRef, type ReactNode } from "react";
 import type { Guide, GuideStep, Part } from "@/lib/explanations/guide";
 import { holdsWords } from "@/lib/explanations/guide-text";
-import { raisePowers } from "@/lib/quiz/tidy-math";
+import { raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -162,7 +162,7 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
   const colored = !!step.math && holdsWords(step.math);
   const math = step.math && (
     <span className={styles.math}>
-      {colored ? <Said>{step.math}</Said> : <MathText text={`\\(${step.math}\\)`} />}
+      {colored ? <Said>{step.math}</Said> : <MathText text={`\\(${roomyRows(step.math)}\\)`} />}
     </span>
   );
   return (
@@ -259,7 +259,7 @@ function InWords({ steps }: { steps: Guide["keys"] }) {
             <Said>{s.say}</Said>
             {s.math && (
               <span className={styles.math}>
-                <MathText text={`\\(${s.math}\\)`} />
+                <MathText text={`\\(${roomyRows(s.math)}\\)`} />
               </span>
             )}
           </li>

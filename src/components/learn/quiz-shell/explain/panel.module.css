@@ -101,6 +101,10 @@
   gap: 8px;
   animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* a line that breaks after math starts with its first word, not with the space before it */
+.body span[style*="pre-wrap"] {
+  white-space: pre-line !important;
+}
 .body h5 {
   font-size: 17px;
   font-weight: 700;

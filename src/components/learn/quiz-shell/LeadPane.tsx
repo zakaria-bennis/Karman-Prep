@@ -4,6 +4,8 @@
 // (founder, 2026-12-17: one block, never cut into setup and question).
 import { figureLeadsText } from "@/lib/figures/figure-order";
 import type { StudentQuizQuestion } from "@/types/quiz";
+import { useExplained } from "./explain/explained";
+import { StagedFigure } from "./explain/StagedFigure";
 import { FigureSlot } from "./FigureSlot";
 import type { PanePlan } from "./pane-plan";
 import { StemText } from "./StemText";
@@ -19,7 +21,16 @@ export function LeadPane({
   calculator: boolean;
 }) {
   const math = q.subject === "math";
-  const figure = plan.figure && <FigureSlot q={q} calculator={math && calculator} />;
+  const explained = useExplained();
+  // an explanation that builds the figure builds it here, in place of the question's own: one figure, never two
+  const stages = explained?.guide.stages ?? [];
+  const figure =
+    plan.figure &&
+    (explained && stages.length ? (
+      <StagedFigure stages={stages} stop={Math.max(0, explained.stop - 1)} />
+    ) : (
+      <FigureSlot q={q} calculator={math && calculator} />
+    ));
   const words = plan.text && (
     <div data-ink-block="lead" className={styles.stemRead}>
       <StemText text={q.question_text} part="lead" />

@@ -26,7 +26,7 @@ export type QuestionContentProps = {
   bookmarkInBar?: boolean;
   /** The number is shown above the passage instead (one page, passage first). */
   headerAbove?: boolean;
-  /** Draw the figure in the question pane (math); reading questions draw it with the passage. */
+  /** Draw the figure, and the one an explanation builds, in this pane; false where another pane has it. */
   figureHere: boolean;
   /** A reading question split across two panes shows only its question here ("ask"); see
    *  pane-plan.ts. A math question's words are always whole. */
@@ -86,7 +86,7 @@ export function QuestionContent(p: QuestionContentProps) {
           <StemText text={q.question_text} part={p.stemPart ?? "all"} />
         </div>
       )}
-      {staged && explained && (
+      {p.figureHere && staged && explained && (
         <StagedFigure stages={explained.guide.stages} stop={Math.max(0, explained.stop - 1)} />
       )}
       {q.answer_format === "numeric_entry" ? (

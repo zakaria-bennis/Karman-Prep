@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { raisePowers, tidyMathText } from "./tidy-math";
+import { raisePowers, tidyMathText, roomyRows } from "./tidy-math";
 
 describe("math typed as plain text in an answer", () => {
   it("closes the gap between a number and a letter with a power", () => {
@@ -30,5 +30,17 @@ describe("powers typed with a caret", () => {
   it("leave prose and LaTeX alone", () => {
     expect(raisePowers("a well-known result - see above")).toBe("a well-known result - see above");
     expect(raisePowers("\\(x^{2}\\)")).toBe("\\(x^{2}\\)");
+  });
+});
+
+describe("roomyRows", () => {
+  it("gives room under a line with a fraction, and only there", () => {
+    expect(roomyRows("\\begin{aligned}\\frac{1}{p}&=2\\\\[4pt]q&=3\\\\r&=4\\end{aligned}")).toBe(
+      "\\begin{aligned}\\frac{1}{p}&=2\\\\[0.95em]q&=3\\\\r&=4\\end{aligned}"
+    );
+  });
+  it("leaves a single line and other tables alone", () => {
+    for (const tex of ["\\frac{1}{2}=x", "\\begin{array}{c}\\frac{1}{2}\\\\3\\end{array}"])
+      expect(roomyRows(tex)).toBe(tex);
   });
 });
