@@ -140,7 +140,7 @@ for m in list(kit.bpy.data.materials):  # old bark: pale lichen in patches all r
             if n.type == "NORMAL_MAP":
                 n.inputs["Strength"].default_value = 2.2
         woods.whiten(m, 0.16, 0.22, 1.0, (0.95, 1.0, 0.82), "mossy_rock")
-        woods.whiten(m, 0.55, 0.4, 0.6, (0.42, 0.60, 0.20), "mossy_rock", (-0.7, -0.4, 0.3), foot=1.1)
+        woods.whiten(m, 1.05, 0.5, 0.6, (0.40, 0.47, 0.22), "mossy_rock", (-0.7, -0.4, 0.3), foot=0.8)
 woods.grade("fern_02", 0.8, 0.8, (1, 0.95, 0.7))
 
 if light == "night":
