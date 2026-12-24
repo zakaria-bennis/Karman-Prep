@@ -56,7 +56,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       air = min(air, texture(uNight, by).rgb);
       open_ = min(open_, skyAt(by)); // beside the hills the darkest is a hill, not the air
     }
-    vec3 star = max(b * b * .97 - air * air - .0006, 0.) * 2.1 * uTopNight * open_ / sqrt(water);
+    vec3 star = max(b * b * .97 - air * air - .0006, 0.) * 1.4 * uTopNight * open_ / sqrt(water);
     vec3 hills = texture(uNight, moved).rgb;
     hills *= hills * uTopNight;
     star += above(hills, moved, up) - hills;

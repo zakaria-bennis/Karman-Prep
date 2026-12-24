@@ -107,7 +107,7 @@ print(len(spots), "dragon trees", flush=True)
 lush = lambda most=1.0: lambda x, y: np.clip(0.55 + 0.45 * desert.map_coordinates(slow, [y / 0.9 % 512, x / 0.9 % 512 + 70], order=1, mode="grid-wrap") - land.bare(x, y), 0.03, 1) * most
 brush = importlib.import_module("deserts-brush")
 grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
-short = desert.models("grass_bermuda_01")
+short = [o for o in desert.models("grass_bermuda_01") if o["wide"] < 0.35 and "geometry" not in o.name]
 desert.strew("short grass", short, land, 1500, 3, 26, 0.53, 0.7, 1.5, where=lush(), seed=1)
 desert.strew("grass", grass, land, 1100, 3, 45, 0.53, 0.55, 1.25, where=lush(), seed=2)
 desert.strew("grass far", grass, land, 260, 45, 260, 0.53, 0.9, 1.9, where=lush(), seed=3)

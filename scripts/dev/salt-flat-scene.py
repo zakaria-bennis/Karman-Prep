@@ -46,11 +46,11 @@ seam = np.full(x.shape, 9.0)
 seam[near] = away[..., 1] - away[..., 0]
 own = r.uniform(size=len(seeds))
 z = np.full(x.shape, -0.022) + 0.006 * noise(3.0) + 0.0025 * noise(0.35)
-tall = 0.017 + 0.017 * noise(2.4, 200) + 0.007 * noise(0.5, 90)  # a ridge breaks off, dips below the water and comes up again
-broad = np.clip(0.055 + 0.035 * noise(0.8, 300), 0.030, 0.14)
+tall = 0.014 + 0.008 * noise(2.4, 200) + 0.005 * noise(0.5, 90)  # a low crust that only just comes out of the water, and dips below it again
+broad = np.clip(0.11 + 0.06 * noise(0.8, 300), 0.045, 0.26)
 broad = np.maximum(broad, 1.5 * np.gradient(rows)[:, None])  # never thinner than the net's own meshes, or it turns into a comb
 # here a hairline, there a crust as wide as a hand
-broken = 0.62 + 0.42 * noise(0.10, 50) + 0.30 * noise(0.035, 10)  # it is all crumbs and flakes, never a smooth bead
+broken = 0.88 + 0.20 * noise(0.10, 50) + 0.16 * noise(0.035, 10)  # it is all crumbs and flakes, never a smooth bead
 z += np.maximum(tall, 0) * np.exp(-((np.abs(seam) / broad) ** 2.2)) * np.clip(broken, 0.05, 1.25)
 z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
 z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
@@ -98,14 +98,14 @@ cy = np.sqrt(r.uniform(3.2**2, 62**2, count))
 cx = r.uniform(-1, 1, count) * (cy * 0.48 + 0.6)
 gap = cKDTree(seeds).query(np.stack([cx, cy], -1), 2, workers=-1)[0]
 crowd = map_coordinates(soft, [cy / 5 * 16 % 1024 + 77, cx / 5 * 16 % 1024], order=1, mode="grid-wrap")
-ok = r.uniform(size=count) < 0.5 * np.exp(-(((gap[:, 1] - gap[:, 0]) / 0.14) ** 2)) * np.clip(0.4 + 0.5 * crowd, 0.03, 1) + 0.010
-size = 0.012 + 0.10 * r.uniform(size=count) ** 5
+ok = r.uniform(size=count) < 0.22 * np.exp(-(((gap[:, 1] - gap[:, 0]) / 0.20) ** 2)) * np.clip(0.4 + 0.5 * crowd, 0.03, 1) + 0.010
+size = 0.008 + 0.05 * r.uniform(size=count) ** 5
 kit.scatter("crumbs", crumbs, np.stack([cx, cy, 0.10 * size - 0.004], -1)[ok], size[ok], [1] * 9, 0.4)
 cy = np.sqrt(r.uniform(55**2, 1500**2, 260000))
 cx = r.uniform(-1, 1, len(cy)) * (cy * 0.48 + 1)
 crowd = map_coordinates(soft, [cy / 70 * 16 % 1024, cx / 40 * 16 % 1024], order=1, mode="grid-wrap")
 ok = r.uniform(size=len(cy)) < np.clip(0.18 + 0.28 * crowd, 0.01, 1) * np.clip(260 / cy, 0.1, 1)
-size = 0.06 + 0.34 * r.uniform(size=len(cy)) ** 4
+size = 0.05 + 0.20 * r.uniform(size=len(cy)) ** 4
 kit.scatter("crumbs far", crumbs, np.stack([cx, cy, 0 * cy], -1)[ok], size[ok], [1] * 9, 0.3)
 
 # ---- the water: what it lets through is the salt below, what it would mirror is left open for the sky itself
@@ -123,7 +123,7 @@ bed = nodes.new("ShaderNodeBsdfDiffuse")
 patchy = nodes.new("ShaderNodeTexNoise")
 patchy.inputs["Scale"].default_value, patchy.inputs["Detail"].default_value = 0.35, 7.0
 tone = nodes.new("ShaderNodeValToRGB")
-for e, (at, c) in zip(tone.color_ramp.elements, ((0.35, (0.22, 0.225, 0.225, 1)), (0.65, (0.36, 0.36, 0.355, 1)))):
+for e, (at, c) in zip(tone.color_ramp.elements, ((0.35, (0.115, 0.12, 0.12, 1)), (0.65, (0.24, 0.24, 0.235, 1)))):
     e.position, e.color = at, c
 link(nodes.new("ShaderNodeNewGeometry").outputs["Position"], patchy.inputs["Vector"])
 link(patchy.outputs[0], tone.inputs[0])
