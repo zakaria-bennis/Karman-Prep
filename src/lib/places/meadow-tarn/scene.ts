@@ -11,7 +11,7 @@ vec2 stir(vec2 at, float far) {
   float wave = noise(vec2(at.x * .55 - uTime * .021, log(far) * .3 + uTime * .006)) - .45;
   float tremble = sin(uTime * 2.1 + at.x * 90. + at.y * 40.) * .16 + sin(uTime * 1.3 + at.x * 37.) * .2;
   vec2 lean = vec2(wave * 1.6 + tremble * smoothstep(-.1, .3, wave), abs(wave) * .35) * .0026 * close;
-  return at + lean + ripple(at, 3., .005);
+  return at + lean + ripple(at, 3., .0015);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.80, .60, uLight));

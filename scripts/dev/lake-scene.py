@@ -70,7 +70,7 @@ beach.boulders((
 ), sink=0.34)  # fmt: skip
 # lupin has run wild along these shores; it keeps to the dry ground at both sides, with bleached grass between
 lupins = flowers.lupins(flowers.BLUE, flowers.VIOLET, flowers.ROSE, flowers.BLUE, flowers.CREAM, old=True)
-beach.grow("lupin", lupins, [4, 3, 2, 4, 0.6, 3, 3, 2, 1.5, 2, 0.5, 2], 2000, 1.6, 0.45, 1.3, 0.12, 0.13)
+beach.grow("lupin", lupins, [4, 3, 2, 4, 0.6, 3, 3, 2, 1.5, 2, 0.5, 2], 2300, 1.6, 0.35, 1.35, 0.25, 0.20)
 grass, often = lakes.grasses()
 lakes.tone(grass, 0.75, 1.25, (1.10, 0.96, 0.60))
 beach.grow("grass", grass, often, 15000, 0.9, 0.7, 1.5, -0.9, 0.15, 1.6)

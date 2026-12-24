@@ -77,7 +77,7 @@ class Beach:
         x = rng.uniform(-1, 1, n) * (y * 0.72 + 1)
         drifts = lakes.soft((256, 256), (13, 5), len(name))
         keep = (self.water(x) - y > back) & (np.abs(x + 0.8) > bare + rng.exponential(1.2, n))
-        keep &= map_coordinates(drifts, [y * 9 % 256, x * 9 % 256], order=1, mode="wrap") > clumps
+        keep &= map_coordinates(drifts, [y * 9 % 256, x * 9 % 256], order=1, mode="wrap") > clumps + rng.normal(0, 0.45, n)  # thick here, single there
         x, y = x[keep], y[keep]
         size = rng.uniform(low, high, len(x))
         kit.scatter(name, kinds, np.stack([x, y, self.at(x, y) - 0.02 * size], -1), size, often, lean)

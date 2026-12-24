@@ -432,8 +432,8 @@ def wetted(p, look=TURQUOISE, colour=0.45, value=0.62):
     level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
     # waves have wetted the stones a hand high, in a ragged line
     rag = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 7.0, 4.0).outputs[0]
-    dry = p.node("ShaderNodeMapRange", p.sum("SUBTRACT", level, p.sum("MULTIPLY", rag, 0.16)), 0.0, 0.05).outputs[0]
-    c = p.mix(dry, p.mix(1.0, c, (0.40, 0.41, 0.43, 1), "MULTIPLY"), c)
+    dry = p.node("ShaderNodeMapRange", p.sum("SUBTRACT", level, p.sum("MULTIPLY", rag, 0.30)), -0.02, 0.05).outputs[0]
+    c = p.mix(dry, p.mix(1.0, c, (0.30, 0.31, 0.31, 1), "MULTIPLY"), c)
     deep = p.sum("DIVIDE", p.sum("MULTIPLY", level, -1.0), 9.0)
     c = p.mix(1.0, c, p.ramp(deep, *look["left"]), "MULTIPLY")
     own = p.ramp(deep, *look["own"])
