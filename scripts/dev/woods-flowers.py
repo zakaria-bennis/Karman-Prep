@@ -288,3 +288,49 @@ def bluebells(r, kinds=6, many=1, wide=0.0, high=(0.20, 0.36), leafy=5, bells=(6
         made.append(trees.joined(f"bluebell {many} {k}", [painted(f"bells {many} {k}", parts, petal), painted(f"straps {many} {k}", green, blade)]))
     print("bluebells", kinds, "x", many, len(made[0].data.polygons), "faces each", flush=True)
     return made
+
+
+def pea(r, wide=0.021, violet=(0.30, 0.20, 0.60)):
+    """A wisteria's flower, looking along z: a broad pale standard behind, with its yellow mark, two darker wings before it."""
+    made, deep = [], np.array(violet) * r.uniform(0.85, 1.15)
+    pale = np.array([0.62, 0.54, 0.80])
+    t, v = np.meshgrid(np.linspace(0, 1, 6), np.linspace(-1, 1, 7), indexing="ij")
+    half = 0.56 * np.sin(np.pi * np.clip(t * 0.82 + 0.10, 0, 1)) ** 0.6
+    y, x = t * (1 - 0.10 * np.exp(-((v / 0.25) ** 2)) * t**4), v * half
+    z = -0.30 * t**2 - 0.35 * x**2 + 0.12 * t
+    mark = np.exp(-(((t - 0.22) / 0.13) ** 2) - (v / 0.35) ** 2)[..., None]
+    paint = pale * (0.55 + 0.45 * t[..., None]) + (deep - pale) * (0.25 * np.abs(v[..., None]) + 0.15 * t[..., None])
+    made.append((np.stack([x, y, z], -1).reshape(-1, 3) * wide, sheet_of(6, 7), (paint * (1 - mark) + np.array([0.72, 0.66, 0.24]) * mark).reshape(-1, 3)))
+    t, v = np.meshgrid(np.linspace(0, 1, 5), np.linspace(-1, 1, 4), indexing="ij")
+    for side in (-1, 1):
+        x = side * (0.05 + 0.17 * np.sin(np.pi * t * 0.9) + 0.04 * v)
+        y, z = 0.06 - 0.22 * t + 0.20 * v * np.sin(np.pi * np.clip(t * 0.85 + 0.12, 0, 1)) ** 0.7, 0.12 + 0.62 * t
+        made.append((np.stack([x, y, z], -1).reshape(-1, 3) * wide, sheet_of(5, 4), deep * (0.7 + 0.3 * t.reshape(-1, 1))))
+    return made
+
+
+def chains(r, kinds=9, long=(0.32, 0.62)):
+    """Wisteria: long hanging chains of flowers, open above, still in bud at the tip."""
+    petal, made, ready = bpy.data.materials.get("wisteria") or silk("wisteria", 0.45, 0.25), [], [pea(r) for _ in range(12)]
+    for k in range(kinds):
+        whole, sway, parts = r.uniform(*long), r.normal(0, 0.10, 2), []
+        path = lambda t: np.array([sway[0] * t * t, sway[1] * t * t, -t]) * whole  # noqa: B023, E731
+        v, f, _ = trees.tube(np.array([path(t) for t in np.linspace(0, 1, 9)]), np.linspace(0.0022, 0.0008, 9), 4, 1.0)
+        parts.append((v, f, (0.16, 0.20, 0.09)))
+        for i in range(int(whole * 165)):
+            t = 0.07 + 0.93 * (i + r.uniform()) / (whole * 165)
+            a, open_ = i * 2.4 + r.normal(0, 0.3), np.clip((1.02 - t) * 2.2, 0.16, 1)
+            out = np.array([math.cos(a), math.sin(a), 0.0])
+            stalk = 0.026 * (0.35 + 0.65 * open_) * r.uniform(0.8, 1.2)
+            at, end = path(t), path(t) + out * stalk + np.array([0, 0, 0.004 - 0.006 * open_])
+            v, f, _ = trees.tube(np.array([at, (at + end) / 2 + [0, 0, 0.003], end]), np.full(3, 0.0006), 3, 1.0)
+            parts.append((v, f, (0.26, 0.19, 0.30)))
+            z = out + r.normal(0, 0.22, 3)
+            z /= np.linalg.norm(z)
+            y = np.array([0, 0, 1.0]) - z * z[2]
+            y /= np.linalg.norm(y)
+            turn, size = np.stack([np.cross(y, z), y, z]), (0.35 + 0.65 * open_) * r.uniform(0.88, 1.12)
+            parts += [(end + p * size @ turn, f, c * (0.72 if open_ < 0.5 else 1)) for p, f, c in ready[r.integers(12)]]
+        made.append(painted(f"chain {k}", parts, petal))
+    print("chains", kinds, len(made[0].data.polygons), "faces each", flush=True)
+    return made
