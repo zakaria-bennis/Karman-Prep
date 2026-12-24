@@ -35,10 +35,10 @@ def road(y):
 
 def terrain(x, y):
     y = np.asarray(y, "f8")
-    z = bend(y, ((0, 0), (15, -2.6), (32, -7.0), (52, -10.5), (80, -12.2), (120, -11.5), (170, -7.0), (240, 4), (400, 38), (700, 96), (1100, 138), (1900, 150)))
+    z = bend(y, ((0, 0), (15, -4.2), (32, -8.6), (52, -11.0), (80, -12.2), (120, -11.5), (170, -7.0), (240, 4), (400, 38), (700, 96), (1100, 138), (1900, 150)))
     away = np.clip((y - 130) / 300, 0, 1)
     z = z + away * (26 * w.lay(smooth, x, y, 900, 0.3) + 0.05 * np.abs(x) - 16 * np.exp(-(((x + 90) / 150) ** 2)))
-    z = z + 1.5 * w.lay(smooth, x + 40, y, 85, 0.5) + 0.30 * w.lay(smooth, x, y, 19, 1.2) + 0.05 * w.lay(swell, x, y, 5.0) * np.clip(2 - y / 60, 0, 1)
+    z = z + 1.5 * w.lay(smooth, x + 40, y, 85, 0.5) + 0.13 * w.lay(smooth, x, y, 19, 1.2) + 0.05 * w.lay(swell, x, y, 5.0) * np.clip(2 - y / 60, 0, 1)
     return z + 0.004 * np.abs(x) ** 1.5 * np.exp(-(((y - 90) / 90) ** 2))
 
 
@@ -53,12 +53,13 @@ def land(x, y):
 
 # ---- the houses, set by hand: x, y, turn, kind, size
 materials = [b.wood("burnt", (0.030, 0.017, 0.010), (0.125, 0.070, 0.040)), b.plaster(), b.wood("shutters", (0.030, 0.045, 0.030), (0.070, 0.085, 0.060)), b.wood("frames", (0.42, 0.40, 0.36), (0.60, 0.58, 0.54)), b.pane(1.3 if light == "day" else 2.6), b.thick_snow()]
+red = [materials[0], materials[1], b.wood("red", (0.110, 0.020, 0.014), (0.200, 0.050, 0.035)), *materials[3:]]
 grey = [b.wood("silver", (0.050, 0.042, 0.036), (0.190, 0.165, 0.140)), *materials[1:]]
 kinds = [
     b.house("chalet", 1, materials),
-    b.house("long", 2, materials, 14.5, 8.6, 2.6, 2.4, 30),
-    b.house("small", 3, grey, 8.0, 6.4, 2.5, 1.2, 36),
-    b.house("tall", 4, grey, 9.5, 8.2, 2.7, 2.6, 38),
+    b.house("long", 2, red, 14.5, 8.6, 2.6, 2.4, 30),
+    b.house("small", 3, grey, 8.0, 6.4, 2.5, 1.2, 36, shutters=False),
+    b.house("tall", 4, grey, 9.5, 8.2, 2.7, 2.6, 38, shutters=False, snow=0.40),
     b.house("barn", 5, grey, 12.0, 8.8, 1.4, 2.9, 32, stone=False),
     b.house("inn", 6, materials, 13.0, 10.0, 2.8, 2.6, 31, snow=0.7),
 ]
@@ -112,6 +113,11 @@ def wood(x, y, z):
 
 t.grow("wood", near, [1] * 6, land, EYE, 95, 330, 4.6, 0.75, 1.7, wood, HALF)
 t.grow("beyond", far, [1] * 6, land, EYE, 330, 2300, 6.6, 0.9, 1.8, lambda x, y, z: np.clip(wood(x, y, z) * 1.1, 0, 0.95), HALF)
+larch = [t.bare_tree(k, 13, 1, 0.12, 0.55, 0.15, (0.26, 0.155, 0.075), stout=0.6, foot=0.15, limb=0.4) for k in (91, 92)]
+a = 105 * 5 ** r.uniform(size=420)  # larches among the firs, bare and golden
+c = r.uniform(-0.55, 0.55, 420) * a
+free = (r.uniform(size=420) < wood(c, a, 0)) & (w.lay(smooth, c, a, 130, 0.3) > 0.0)
+kit.scatter("larch", larch, np.stack([c, a, land(c, a) - 0.3], -1)[free], r.uniform(0.6, 1.3, free.sum()), [1, 1])
 for x, y, k, size in ((-15.5, 24.0, 0, 1.15), (-21, 31, 3, 0.95), (17.5, 29.0, 2, 1.30), (22.5, 36, 5, 1.0), (14.0, 40.0, 1, 0.55), (-12.5, 41.0, 5, 0.6), (-31, 60, 2, 1.35), (31, 72, 0, 1.25), (2.5, 82, 5, 0.8), (-15, 101, 2, 1.3), (30, 104, 3, 1.1), (4, 120, 0, 1.3), (-37, 122, 3, 1.4), (19, 128, 2, 1.0)):
     w.stand(near[k], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.3, size, r.uniform(0, 6.3))
 bare = [t.bare_tree(k, tall, 1, 0.8, 0.9, 0.3, stout=0.8) for k, tall in ((5, 9), (8, 11), (14, 7))]

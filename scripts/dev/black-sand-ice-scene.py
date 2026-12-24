@@ -98,7 +98,7 @@ def clear_ice():
     p.set(Base_Color=p.mix(milk, (0.90, 0.965, 0.98), (0.86, 0.885, 0.895)), IOR=1.31)
     p.set(Transmission_Weight=p.sum("SUBTRACT", 0.97, p.sum("MULTIPLY", milk, 0.80)))
     p.set(Roughness=p.sum("ADD", 0.035, p.sum("MULTIPLY", milk, 0.40)))
-    p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.7), Subsurface_Scale=0.22)
+    p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.35), Subsurface_Scale=0.22)
     p.body.inputs["Subsurface Radius"].default_value = (0.75, 0.92, 1.0)
     dint = p.node("ShaderNodeTexVoronoi", at, None, 8.5, feature="SMOOTH_F1").outputs[0]  # melted into small cups all over
     skin = p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.10)), 0.022, 1.0)
@@ -110,13 +110,13 @@ def clear_ice():
     left, high = np.radians(9), np.radians(3.6 if light == "day" else 14)
     toward = p.node("ShaderNodeVectorMath", way.outputs[0], (float(-np.sin(left) * np.cos(high)), float(np.cos(left) * np.cos(high)), float(np.sin(high))), operation="DOT_PRODUCT").outputs[1]
     level = p.node("ShaderNodeMath", p.node("ShaderNodeSeparateXYZ", way.outputs[0]).outputs[2], operation="ABSOLUTE").outputs[0]
-    shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 1.8), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.34, 0.0)), 0.16))
+    shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 1.8), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.34, 0.0)), 0.05))
     shine = p.sum("MULTIPLY", shine, p.ramp(cloud, (0.36, 0.95), (0.62, 0.10)))
     p.set(Emission_Color=(1.0, 0.94, 0.86, 1) if light == "day" else (0.55, 0.78, 1.0, 1), Emission_Strength=p.sum("MULTIPLY", shine, 0.75 if light == "day" else 0.05))
     # its lost air passes the sun on from one bubble to the next: against the light the whole block glows
     end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
     glowing = p.node("ShaderNodeBsdfTranslucent", p.mix(cloud, (0.80, 0.90, 0.95), (0.97, 0.95, 0.91)))
-    p.put(p.node("ShaderNodeMixShader", p.ramp(cloud, (0.48, 0.02), (0.78, 0.42)), p.body.outputs[0], glowing.outputs[0]).outputs[0], end.inputs[0])
+    p.put(p.node("ShaderNodeMixShader", p.ramp(cloud, (0.56, 0.0), (0.82, 0.22)), p.body.outputs[0], glowing.outputs[0]).outputs[0], end.inputs[0])
     inside = p.node("ShaderNodeVolumeAbsorption", (0.72, 0.92, 0.97, 1), 0.8)  # the longer the way, the bluer
     p.put(inside.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[1])
     return p.m
@@ -136,7 +136,14 @@ a = 1.5 * 14 ** r.uniform(size=9000)  # crumbs of it, from a nut to a fist, wher
 c = r.uniform(-1, 1, 9000) * (a * 0.7 + 0.6)
 some = w.lay(smooth, c + 3, a * 1.6 + 8, 6.5, 0.2, 2.0) + 0.10 * r.normal(size=9000) > 0.10
 size = np.clip(0.007 + 0.009 * r.pareto(1.3, 9000), 0, 0.12)
-kit.scatter("crumbs", [k.copy() for k in kinds], np.stack([c, a, dug(c, a) - r.uniform(0.05, 0.42, 9000) * size], -1)[some], size[some], [1] * 10, 0.5)
+chips = []  # splinters, plates and lumps: broken small, not rolled
+for k in range(12):
+    a_, t_ = r.uniform(8, 17), (r.uniform(1.5, 4), r.uniform(4, 9), r.uniform(8, 15))[k % 3]
+    lie = r.uniform(-0.7, 0.7)
+    tall = ((-a_, 0.5), (-a_ * 0.8, t_ * r.uniform(0.2, 1.0)), (a_ * lie, t_), (a_ * 0.75, t_ * r.uniform(0.1, 0.9)), (a_, 0.5))
+    broad = a_ * r.uniform(0.35, 1.3)
+    chips.append(b.berg(f"chip{k}", 170 + k, glass, 0.42 / fine**0.6, tall, ((-a_, broad * r.uniform(0.2, 0.9)), (a_ * r.uniform(-0.5, 0.5), broad), (a_, broad * r.uniform(0.1, 0.7))), under=1.5, rough=2.6, old=((-1.0, 0.0, 0.0),), shrink=22.0))
+kit.scatter("crumbs", chips, np.stack([c, a, dug(c, a) - r.uniform(0.05, 0.42, 9000) * size], -1)[some], size[some], [1] * 12, 1.2)
 for k in range(10):
     mine = near[near[:, 4] == k]
     for a, c, size, turn, _ in mine:
@@ -165,7 +172,7 @@ q = w.Paint("foam")
 where = q.node("ShaderNodeNewGeometry").outputs["Position"]
 cells = q.node("ShaderNodeTexVoronoi", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeTexNoise", where, None, 1.6, 5.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 3.4, feature="DISTANCE_TO_EDGE").outputs[0]
 lace = q.sum("SUBTRACT", q.sum("ADD", q.sum("MULTIPLY", q.number("white"), 1.25), q.sum("MULTIPLY", q.node("ShaderNodeTexNoise", where, None, 3.2, 8.0, 0.7).outputs[0], 0.7)), q.sum("MULTIPLY", cells, 1.6))
-froth = q.ramp(lace, (0.72, 0.0), (1.05, 0.95))
+froth = q.ramp(lace, (0.56, 0.0), (0.86, 0.97))
 q.set(Base_Color=q.mix(froth, (0.008, 0.022, 0.026), (0.74, 0.76, 0.78)), Roughness=q.sum("ADD", 0.06, q.sum("MULTIPLY", froth, 0.6)), IOR=1.33)
 q.set(Subsurface_Weight=q.sum("MULTIPLY", froth, 0.9), Subsurface_Scale=0.3)  # the sun behind it shines through
 q.set(Alpha=q.sum("MAXIMUM", froth, q.ramp(q.number("wave"), (0.55, 0.0), (1.0, 1.0))), Normal=q.bump(lace, 0.03, 0.6))
@@ -185,7 +192,7 @@ else:
     w.one_sun(16.0)
     for lamp in [o for o in bpy.data.objects if o.type == "LIGHT"]:
         lamp.visible_glossy = False  # the sky's own glow lies on the water, broad and soft, no white bar
-    w.deepen_sky(0.42)  # the page's camera adds the colour
+    w.deepen_sky(0.32)  # the page's camera adds the colour
     w.air(20000, (0.40, 0.37, 0.42), (0.72, 0.50, 0.40), 9, mirrored=True)
 scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.transmission_bounces = 5, 14, 12

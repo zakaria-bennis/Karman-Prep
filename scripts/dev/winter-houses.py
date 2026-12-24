@@ -79,7 +79,7 @@ class House:
             v[:, 1], v[:, 2] = y0 + y * math.cos(angle) - z * math.sin(angle), z0 + y * math.sin(angle) + z * math.cos(angle)
         self.quads(v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], material, each)
 
-    def window(self, x, y, z, wide, tall, along):
+    def window(self, x, y, z, wide, tall, along, shutters=True):
         """In a long wall (`along` 0, facing y) or a gable (1, facing x): frame, cross bars, shutters, a sill with snow on it."""
         side = np.sign(y if along == 0 else x)
         put = lambda a, d, h: (x + a, y + side * d, z + h) if along == 0 else (x + side * d, y + a, z + h)  # noqa: E731
@@ -89,7 +89,7 @@ class House:
             self.box(put(*a), put(*b), 3)
         self.box(put(-s - 0.14, 0.0, -t - 0.13), put(s + 0.14, 0.20, -t - 0.08), 0)
         self.box(put(-s - 0.10, 0.02, -t - 0.08), put(s + 0.10, 0.19, -t - 0.08 + self.r.uniform(0.03, 0.10)), 5)
-        if wide < 1.1:
+        if shutters and wide < 1.1:
             for a in (-1, 1):
                 self.box(put(a * (s + 0.10), 0.03, -t), put(a * (s + 0.10 + s * 0.95), 0.07, t), 2)
 
@@ -108,7 +108,7 @@ class House:
         return bpy.data.objects.new(name, data)
 
 
-def house(name, seed, materials, long=11.0, broad=8.0, low=2.6, high=2.3, pitch=33, stone=True, snow=0.55):
+def house(name, seed, materials, long=11.0, broad=8.0, low=2.6, high=2.3, pitch=33, stone=True, snow=0.55, shutters=True):
     """One house, its ridge along x. `low`: the plastered floor, `high`: the wooden one over it, both in metres.
     Returns it and where its chimney ends."""
     h = House(seed)
@@ -161,15 +161,16 @@ def house(name, seed, materials, long=11.0, broad=8.0, low=2.6, high=2.3, pitch=
     h.quads(np.stack([X, Y, base + 0.015 - 0.10 * np.exp(-((b + eave + 0.16 - np.abs(Y)) / 0.22))], -1).reshape(-1, 3), faces[:, ::-1], 5, 0.5)
     # windows: some lit, some not
     for side in (-1, 1):
-        for x in np.linspace(-a + 1.6, a - 1.6, int(long / 2.4)):
-            if r.uniform() < 0.88:
-                h.window(x, side * b, 0.4 + low * 0.56, r.uniform(0.85, 1.0), 1.2, 0)
-            if high > 1.6 and r.uniform() < 0.85:
-                h.window(x, side * (b + 0.03), 0.4 + low + 0.15 + high * 0.52, 0.9, 1.05, 0)
+        for x in np.linspace(-a + 1.6, a - 1.6, int(long / r.uniform(2.1, 3.3))):
+            x += r.normal(0, 0.18)
+            if r.uniform() < 0.72:
+                h.window(x, side * b, 0.4 + low * 0.56, r.uniform(0.6, 1.05), r.uniform(0.8, 1.3), 0, shutters)
+            if high > 1.6 and r.uniform() < 0.72:
+                h.window(x, side * (b + 0.03), 0.4 + low + 0.15 + high * 0.52, r.uniform(0.6, 1.0), r.uniform(0.75, 1.1), 0, shutters)
         for y in np.linspace(-b + 1.7, b - 1.7, 3):
-            h.window(side * a, y, 0.4 + low * 0.56, 0.95, 1.2, 1)
+            h.window(side * a, y, 0.4 + low * 0.56, 0.95, 1.2, 1, shutters)
             if high > 1.6:
-                h.window(side * (a + 0.03), y, 0.4 + low + 0.15 + high * 0.52, 0.9, 1.05, 1)
+                h.window(side * (a + 0.03), y, 0.4 + low + 0.15 + high * 0.52, 0.9, 1.05, 1, shutters)
         h.window(side * (a + 0.03), 0.0, top + 0.75, 0.8, 0.85, 1)
         if high > 1.6:  # a balcony across the gable
             z = 0.4 + low + 0.12
@@ -178,6 +179,13 @@ def house(name, seed, materials, long=11.0, broad=8.0, low=2.6, high=2.3, pitch=
             h.box((side * (a + 0.95), -b + 0.3, z + 0.95), (side * (a + 1.09), b - 0.3, z + 1.05), 5)
             for y in np.arange(-b + 0.32, b - 0.3, 0.17):
                 h.box((side * (a + 1.0), y, z), (side * (a + 1.035), y + 0.115, z + 0.86), 0)
+    # a door with its steps swept, wood stacked along the wall, a shed leaning on it
+    h.box((a * 0.05, -b - 0.06, 0.1), (a * 0.05 + 1.0, -b + 0.02, 2.3), 2)
+    for k in range(3):
+        h.box((a * 0.05 - 0.2, -b - 0.35 - 0.3 * k, -0.6), (a * 0.05 + 1.2, -b, 0.28 - 0.17 * k), 1)
+    for k in range(int(r.integers(60, 150))):
+        x_, z_ = -a * 0.85 + 0.17 * (k % 16) + r.normal(0, 0.02), 0.25 + 0.15 * (k // 16)
+        h.box((x_, -b - 0.62, z_), (x_ + 0.14, -b - 0.08 + r.normal(0, 0.03), z_ + 0.13), 0)
     # chimney
     x, y = r.uniform(-0.55, 0.55) * a, r.choice((-1, 1)) * b * 0.28
     end = ridge + 0.95
