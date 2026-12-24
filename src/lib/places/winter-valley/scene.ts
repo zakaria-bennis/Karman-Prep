@@ -1,15 +1,14 @@
 /* High over Yosemite Valley after snow, with cloud drifting along its walls (scripts/dev/winter-valley-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { SKYLINE, SLOW_SKY } from "@/lib/places/winter";
+import { SKYLINE } from "@/lib/places/winter";
 
 const shader =
-  SLOW_SKY +
   SKYLINE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
   float near = smoothstep(190., 40., far) * smoothstep(1., .6, at.y);
   float gust = noise(vec2(uTime * .009, uTime * .003) + at * .1) - .5;
-  return at + cloudward(at, .006) + near * vec2(gust * .0024 + sin(uTime * 1.1 + at.x * 46.) * .0002, 0.);
+  return at + near * vec2(gust * .0024 + sin(uTime * 1.1 + at.x * 46.) * .0002, 0.);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   far = solid(at, far);

@@ -8,6 +8,33 @@ reference pictures if you want. Nothing is off the table."
 This replaces the night, mist and size rules in `PLACES-BRIEF-2026-12-23.md`. The rest of that guide stands: our own
 places and never a stock photo as the place itself, real scans only, the approved speed, calm behind the cards.
 
+
+## Alive like a video
+
+The founder, 2026-12-24, 07:16 UTC: "levels of motion and detail, so they don't look like still images and are almost like
+videos ... snow falling or clouds moving, or flowing water, like a waterfall or a pool or a lake ... really subtle ... loops very
+nicely ... it's calming."
+
+Measure it: `node scripts/dev/place-motion.mjs <name>` holds the camera still and says how much of the picture has visibly changed after
+1, 4 and 8 seconds. On December 24 the sky stood still in all 27 rebuilt places (0%).
+
+- **The sky** is done once, for every place (`src/lib/places/sky.ts`). By day its real clouds sail past behind the land. Give a cloudy
+  place its strip after its last render: `python scripts/dev/places/sky.py <name> <hdri>` (add `night` for a dusk with clouds),
+  then take the stills. It finds the angle by itself ("alike" should be .9 or more). A clear sky needs no strip. A night without one is a
+  night of stars: they flicker, and thin cloud passes before them. The old to-and-fro (`skyDrift`, `cloudward`, `sky()`) is gone:
+  take it out of your scenes.
+- **The land and the water** are yours. After 8 seconds at least **20% of the picture by day and 12% by night** has changed, sky
+  included, by at least two things that really move there. If there is water in the picture, all of it lives.
+- **Only what that weather would do, and calmly**: one breeze, from one side, for clouds, grass, water and snow together. Nothing flies at
+  the student, nothing flashes, nothing crosses the middle fast.
+- **No seams**: what is drawn runs for hours without a repeat; a film's end runs into its beginning (`loop.ts`).
+- **The first moment is the still**: what falls or drifts is already there at time 0.
+
+What fits, by family: snow falling in two or three depths, snow blown off a crest (winter); sand smoking off a dune's edge, grass on the
+wind, heat over hot ground (deserts); ripples and moving reflections, low mist, a fish's ring now and then (lakes); surf that comes and
+goes, foam that dissolves (coasts); leaves that stir, a few falling, dust and seeds in a sunbeam, fireflies on a warm night (woods, small
+waters, open land); mist that rises in a valley, shadows of clouds over the land (heights, canyons).
+
 ## What gave them away
 
 All 42 were laid beside real photographs. The same few things, over and over:
