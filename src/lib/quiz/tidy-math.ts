@@ -39,3 +39,34 @@ export function raisePowers(text: string): string {
       .replace(new RegExp(`(\\d[a-zA-Z]?|[${RAISED})]) - (?=[\\d(])`, "g"), "$1 − ")
   );
 }
+
+/** Work in pieces, some of them colored, has a space between two pieces. A sign that ends or starts a piece
+ *  gets the same room on its other side: "180 − 58", not "180− 58". */
+export const evenSigns = (work: string): string =>
+  work
+    .replace(/([^\s(])\s*([+-]|\\(?:cdot|times|div))\s*\\\)/g, "$1\\;$2\\)")
+    .replace(/\\\(\s*(\+|\\(?:cdot|times|div)(?![a-z]))\s*(?=[^\s\\+])/g, "\\($1\\;");
+
+/** Two solutions joined by "or" are too wide for the column of work once they hold more than a few signs:
+ *  each then has a line of its own, instead of a break in the middle of the second. */
+export function orRows(tex: string): string {
+  if (tex.includes("\\begin")) return tex;
+  const [first, second, ...more] = tex.split(/\\text\{\s*or\s*\}/);
+  if (!second || more.length || !first.includes("=") || !second.includes("=")) return tex;
+  const signs = tex.replace(/\\text\{\s*or\s*\}|\\[,;: ]|[{}\s]/g, "").replace(/\\[a-zA-Z]+/g, "x");
+  return signs.length > 13
+    ? `\\begin{aligned}&${first.trim()}\\\\&\\text{or }${second.trim()}\\end{aligned}`
+    : tex;
+}
+
+/** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
+ *  the numerator below. (The typesetter counts the room from the line itself, so a few points do nothing.) */
+export function roomyRows(tex: string): string {
+  if (!/^\s*\\begin\{(aligned|gathered)\}/.test(tex)) return tex;
+  return tex
+    .split(/\\\\(?:\[[^\]]*\])?/)
+    .map((row, i, all) =>
+      i === all.length - 1 ? row : row + (/\\d?frac/.test(row) ? "\\\\[0.95em]" : "\\\\")
+    )
+    .join("");
+}

@@ -1,0 +1,118 @@
+{
+  "name": "Function",
+  "title": "The good coat",
+  "subject": "reading",
+  "skill": "rw-function-of-a-sentence",
+  "text": "Which choice best states the function of the underlined sentence in the text as a whole?",
+  "extra": {
+    "passage_intro": null,
+    "passage": "The following text is from Ida Marlowe's 1926 short story “The Good Coat.”\n\nMy aunt Odile owned four hundred books and had lent out, by her own count, none. She was generous in every other way. She fed the neighbors' dogs, paid the paperboy double when it rained, and once gave a stranger her good coat at a tram stop. But let a guest's hand drift toward the shelves, and she would appear beside him with a plate of cake, asking whether he had seen the garden."
+  },
+  "choices": [
+    "It makes a general statement that the sentence after it illustrates.",
+    "It gives the reason for the behavior described in the sentence before it.",
+    "It offers an example of the behavior described in the sentence before it.",
+    "It presents an opinion of Odile that the rest of the text shows to be mistaken."
+  ],
+  "correct": "A",
+  "picked": "C",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "before": {
+        "in": "text",
+        "words": "My aunt Odile owned four hundred books and had lent out, by her own count, none."
+      },
+      "this": {
+        "in": "text",
+        "words": "She was generous in every other way."
+      },
+      "after": {
+        "in": "text",
+        "words": "She fed the neighbors' dogs, paid the paperboy double when it rained, and once gave a stranger her good coat at a tram stop."
+      },
+      "a1": {
+        "in": "A",
+        "words": "a general statement"
+      },
+      "a2": {
+        "in": "A",
+        "words": "the sentence after it illustrates"
+      },
+      "b1": {
+        "in": "B",
+        "words": "the reason for the behavior"
+      },
+      "c1": {
+        "in": "C",
+        "words": "an example of the behavior"
+      },
+      "d1": {
+        "in": "D",
+        "words": "the rest of the text shows to be mistaken"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "B",
+        "say": "{3:The sentence before} says that Odile never lent a book. Being generous {1:in every other way} does not explain why she kept her books to herself, so the underlined sentence gives no reason.",
+        "tint": {
+          "before": 3,
+          "this": 1,
+          "b1": "no"
+        }
+      },
+      {
+        "answer": "C",
+        "say": "{3:The sentence before} says that Odile never lent a book. The underlined sentence says that she was generous {1:in every other way}, which is a contrast with keeping books to herself, not an example.",
+        "tint": {
+          "before": 3,
+          "this": 1,
+          "c1": "no"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "The rest of the text agrees that Odile was generous. {2:The sentence after} lists three generous acts, and “every other way” already sets her books apart.",
+        "tint": {
+          "this": 1,
+          "after": 2,
+          "d1": "no"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Say what the underlined sentence does",
+        "say": "The underlined sentence {1:makes a general statement}: Odile was generous in every way except with her books. The sentence names no particular act of generosity.",
+        "tint": {
+          "this": 1
+        }
+      },
+      {
+        "lead": "Check the sentence before",
+        "say": "{3:The sentence before} says that Odile never lent a book, and the underlined sentence contrasts with that behavior. The underlined sentence neither explains the behavior nor gives an example, so choices B and C are out.",
+        "out": ["B", "C"],
+        "tint": {
+          "before": 3,
+          "this": 1,
+          "b1": "no",
+          "c1": "no"
+        }
+      },
+      {
+        "lead": "Check the sentence after",
+        "say": "{2:The sentence after} lists three generous acts: feeding dogs, paying extra, and giving away a coat. The acts show that the statement is true, so choice D is out and choice A is correct.",
+        "out": ["B", "C", "D"],
+        "tint": {
+          "this": 1,
+          "after": 2,
+          "a1": 1,
+          "a2": 2,
+          "d1": "no"
+        }
+      }
+    ],
+    "next": "Say what the underlined sentence does in your own words. Then check what each choice claims about the sentences around the underlined sentence, or about the rest of the text."
+  }
+}

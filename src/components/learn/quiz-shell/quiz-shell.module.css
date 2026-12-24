@@ -779,17 +779,17 @@
   padding-top: 0;
   border-top: 0;
 }
-/* the explanation has this pane to itself: its name is for a screen reader, except beside a button */
-.aside section > h3,
-.aside section > :not(:has(button)) > h3 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+/* the explanation brings panes of its own (explain/panel.module.css), as tall as the question */
+.aside:has([data-explanation-panel]) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
-.aside section > :has(> h3):not(:has(button)) {
-  margin: 0;
+.aside:has([data-explanation-panel]) > section {
+  height: 100%;
 }
 @media (prefers-reduced-motion: reduce) {
   .frame {
@@ -1117,6 +1117,7 @@
   overflow: hidden;
   border-radius: 21px;
 }
+.walk :global(*),
 .frame
   :global(
     [data-calculator-window]:is([data-mode="docked"], [data-mode="fullscreen"])
@@ -1267,6 +1268,20 @@
   --kc-add-item-hover: color-mix(in srgb, var(--quiz-ink) 8%, transparent);
   --kc-menu-item-rest: 0.8;
   --kc-menu-item-hover: 1;
+}
+/* The calculator of an explanation has the same look and lies on the explanation's own glass (founder,
+   2026-12-23: "blended into the blurred background"). It is small, so its rows stand closer.
+   It stands wherever an explanation does: the quiz, the Mistake Log, a test's report.
+   !important, as the shared rule above is built with the weight of its longest selector. */
+.walk :global(*) {
+  --kc-edge: 6px !important;
+  --kc-row-gap: 5px !important;
+  --kc-row-side: 0px !important;
+  --kc-row-radius: 11px !important;
+  --kc-graph-button: 34px !important;
+  /* the line in hand is marked in ink, not in blue */
+  --kc-focus-bar: color-mix(in srgb, var(--quiz-ink) 24%, transparent) !important;
+  --kc-focus-ring: color-mix(in srgb, var(--quiz-ink) 55%, transparent) !important;
 }
 /* Docked, the graph is as tall as 55% of the calculator's width, so with x from -10 to 10 the
    default window runs from -5.5 to 5.5 on y, round numbers, with squares still square (founder,
@@ -1488,6 +1503,7 @@
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
   position: absolute;
+  z-index: 2;
   /* a fingertip's height (44 px), growing down from the sheet's edge: the sheet scrolls and
      clips, so anything above its edge could not be touched */
   top: 0;

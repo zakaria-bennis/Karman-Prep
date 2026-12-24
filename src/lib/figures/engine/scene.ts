@@ -49,6 +49,8 @@ export type SceneItem =
       anchor: "start" | "middle" | "end";
       /** Variables (x, y) print in italic, as in Bluebook. */
       italic?: boolean;
+      /** Only its letters do ("6k", "(a, 0)", "n°"); numbers and signs stay upright. */
+      variables?: boolean;
       /**
        * Degrees the text turns about (x, y), clockwise as in SVG: -90 reads bottom to
        * top (a y-axis title), -45 slopes up to the right (crowded category names).

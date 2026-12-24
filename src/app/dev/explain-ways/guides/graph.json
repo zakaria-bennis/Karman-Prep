@@ -1,0 +1,169 @@
+{
+  "name": "Graph",
+  "title": "Bar graph",
+  "subject": "reading",
+  "skill": "rw-reading-graphs",
+  "text": "Which choice best describes data from the graph that support Varga's conclusion?",
+  "extra": {
+    "passage": "The best way to study may depend on when the test is. Researcher Ilse Varga had one group of students study 40 new words by rereading them and another group study the same words by testing themselves. She then checked how many words each group could recall over the next two weeks. Varga concluded that rereading gives a quicker gain but self-testing gives a more lasting one.",
+    "figure_kind": null,
+    "figure_spec": {
+      "version": "figure-spec/1",
+      "type": "bar",
+      "parts": [
+        {
+          "kind": "series",
+          "id": "s1",
+          "seriesKind": "bar",
+          "values": [35, 20, 15, 10]
+        },
+        {
+          "kind": "series",
+          "id": "s2",
+          "seriesKind": "bar",
+          "values": [30, 25, 25, 20]
+        }
+      ],
+      "labels": [
+        {
+          "text": "Rereading",
+          "on": "s1"
+        },
+        {
+          "text": "Self-testing",
+          "on": "s2"
+        }
+      ],
+      "marks": [],
+      "frame": {
+        "x": [0, 4],
+        "y": [0, 40],
+        "step": 5,
+        "categories": ["Day 0", "Day 2", "Day 7", "Day 14"],
+        "xLabel": "Time since studying",
+        "yLabel": "Average number of words"
+      },
+      "title": "Words recalled after studying"
+    },
+    "passage_intro": null
+  },
+  "choices": [
+    "On Day 0 the rereading group recalled more words, 35 to 30, but by Day 14 the self-testing group was ahead, 20 to 10.",
+    "On Day 2 the self-testing group recalled an average of 25 words, while the rereading group recalled only 20.",
+    "On Day 0 the self-testing group recalled more words, 35 to 30, but by Day 14 the rereading group was ahead, 20 to 10.",
+    "Both groups recalled fewer words on Day 14 than they had recalled on Day 0, just after they studied."
+  ],
+  "correct": "A",
+  "picked": "B",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "quick": {
+        "in": "text",
+        "words": "rereading gives a quicker gain"
+      },
+      "lasting": {
+        "in": "text",
+        "words": "self-testing gives a more lasting one"
+      },
+      "s1b1": {
+        "row": "Day 2",
+        "column": "Rereading",
+        "value": "20"
+      },
+      "s2b1": {
+        "row": "Day 2",
+        "column": "Self-testing",
+        "value": "25"
+      },
+      "s1b0": {
+        "row": "Day 0",
+        "column": "Rereading",
+        "value": "35"
+      },
+      "s2b0": {
+        "row": "Day 0",
+        "column": "Self-testing",
+        "value": "30"
+      },
+      "s1b3": {
+        "row": "Day 14",
+        "column": "Rereading",
+        "value": "10"
+      },
+      "s2b3": {
+        "row": "Day 14",
+        "column": "Self-testing",
+        "value": "20"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "B",
+        "say": "Choice B reads the Day 2 bars correctly, and those numbers support the claim about self-testing. Varga also concludes that rereading gives a quicker gain, but choice B never shows a day when the rereading group was ahead.",
+        "tint": {
+          "quick": "bad",
+          "s1b1": "bad",
+          "s2b1": "bad"
+        }
+      },
+      {
+        "answer": "C",
+        "say": "Choice C switches the two groups. The rereading group was ahead on Day 0, 35 to 30, and the self-testing group was ahead on Day 14, 20 to 10, but choice C reverses both results.",
+        "tint": {
+          "s1b0": "bad",
+          "s2b0": "bad",
+          "s1b3": "bad",
+          "s2b3": "bad"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "Choice D is a true statement, because both groups recalled fewer words on Day 14 than on Day 0. Varga's conclusion compares the two groups, however, and choice D never says which group recalled more words.",
+        "tint": {
+          "s1b0": "bad",
+          "s2b0": "bad",
+          "s1b3": "bad",
+          "s2b3": "bad"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "say": "Varga's conclusion makes two claims, separated by the word “but.” The first claim requires an early day when the rereading group is ahead, and the second requires a later day when the self-testing group is ahead.",
+        "tint": {
+          "quick": "good",
+          "lasting": "good"
+        }
+      },
+      {
+        "say": "Day 0 is just after studying. The rereading group recalled an average of 35 words and the self-testing group recalled 30, so rereading gave the quicker gain.",
+        "tint": {
+          "quick": "good",
+          "s1b0": "good",
+          "s2b0": "good"
+        }
+      },
+      {
+        "say": "Day 14 is the last day measured. The self-testing group still recalled an average of 20 words and the rereading group recalled only 10, so self-testing gave the more lasting gain.",
+        "tint": {
+          "lasting": "good",
+          "s1b3": "good",
+          "s2b3": "good"
+        }
+      },
+      {
+        "say": "Only choice A reports both comparisons, so only choice A supports both of Varga's claims.",
+        "tint": {
+          "quick": "good",
+          "lasting": "good",
+          "s1b0": "good",
+          "s2b0": "good",
+          "s1b3": "good",
+          "s2b3": "good"
+        }
+      }
+    ],
+    "next": "When a conclusion contains the word “but,” the data must support the claim before “but” and the claim after “but.”"
+  }
+}

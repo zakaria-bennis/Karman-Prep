@@ -1,0 +1,45 @@
+// How a choice, or some words of it, is printed where an explanation brings it up again.
+import { findQuote } from "@/lib/explanations/quotes";
+
+const lettersOf = (text: string) =>
+  text
+    .replace(/<[^>]+>|\[\[\/?[a-z]\]\]/gi, "")
+    .replace(/[^\p{L}\p{N}]/gu, "")
+    .toLowerCase();
+
+/** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
+ *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
+export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
+  !choices.some((c) => /[$\\]|^[-−\d.,/\s]+$/.test(c)) &&
+  new Set(choices.map(lettersOf)).size < choices.length;
+
+/** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
+ *  a guide quotes only its letters. Null when they are not math, or too much of it to be sure. */
+export function mathOf(words: string, choice: string): string | null {
+  if (!/^\s*(?:\$[^$]+\$|\\\([^]+\\\))\s*$/.test(choice)) return null;
+  const known = words.replace(/\b(?:sin|cos|tan)\b/g, "");
+  if (!/^[\dA-Za-z\s.,=()+\-−/°^{}]+$/.test(words) || /[A-Za-z]{3}/.test(known)) return null;
+  return words
+    .replace(/−/g, "-")
+    .replace(/°/g, "^\\circ ")
+    .replace(/\b(sin|cos|tan)\b/g, "\\$1 ")
+    .replace(/^\s*([+-])\s+/, "$1");
+}
+
+/** Words quoted in pieces ("in ... 2008", since the number is typeset apart) that stand side by side in the
+ *  choice are printed side by side. */
+export function joined(words: string, choice: string): string {
+  const pieces = words.split(/\s*(?:\u2026|\.\s?\.\s?\.)\s*/);
+  const spans = pieces.length > 1 ? findQuote(choice, words) : null;
+  if (spans?.length !== pieces.length) return words;
+  return pieces.reduce((all, piece, i) => {
+    const between = choice.slice(spans[i - 1].end, spans[i].start);
+    return `${all}${/[\p{L}\p{N}]/u.test(between) ? " … " : " "}${piece}`;
+  });
+}
+
+/** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
+export const slanted = (words: string): boolean =>
+  words.length < 40 &&
+  (/\\d?frac/.test(words) || /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
+  !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, ""));

@@ -3,9 +3,12 @@
 // drops level with the question (use-lead-drop.ts), a table comes in row by row (use-figure-draw.ts).
 // A slide changes no size, so nothing announces it: after anything that could start one, the places
 // are watched each frame until they hold still and no figure is still being drawn in.
-const FRAMES = 24;
+/** Watched until nothing has moved for this long, in milliseconds: on the clock, since a slow computer draws
+ *  few frames. */
+const REST = 400;
 const WATCHED =
-  "[data-ink-block], [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
+  // math is typeset and its brackets stretched after the words are there, which moves the words beside it
+  "[data-ink-block], [data-ink-block] .katex, [data-ink-choice], [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
 
 export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: () => void) {
   const watched = () => [...pane.querySelectorAll(WATCHED)];
@@ -24,21 +27,28 @@ export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: 
   };
   let frame = 0;
   let still = 0;
+  let since = performance.now();
   let was = places();
-  let told = was;
+  /** Where the marks were last drawn; the first time, once everything has arrived. */
+  let told: string | null = null;
   const look = () => {
     const now = places();
     still = now === was && !drawing() ? still + 1 : 0;
+    if (!still) since = performance.now();
     was = now;
-    // still for a moment: the marks are drawn where things have come to rest
-    if (still === 2 && now !== told) {
+    const rested = performance.now() - since >= REST;
+    // Still for a moment: the marks are drawn where things have come to rest. The first time beside a figure
+    // the moment is longer, since a figure starts to draw itself in a little after the page is there.
+    const wait = told === null && !!pane.querySelector("[data-ink-figure]");
+    if (still >= 2 && (rested || !wait) && now !== told) {
       told = now;
       moved();
     }
-    frame = still < FRAMES ? requestAnimationFrame(look) : 0;
+    frame = still < 2 || !rested ? requestAnimationFrame(look) : 0;
   };
   const watch = () => {
     still = 0;
+    since = performance.now();
     if (!frame) frame = requestAnimationFrame(look);
   };
   watch();

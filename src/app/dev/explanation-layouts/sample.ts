@@ -19,7 +19,7 @@ export type LayoutSample = {
   /** The explanation as the bank writes it. */
   plain: string;
   /** The same explanation in parts, where the sample has one. */
-  parts?: StructuredExplanationInput;
+  parts?: StructuredExplanationInput | { v: 2 };
   figure?: unknown;
   strategy?: string;
 };

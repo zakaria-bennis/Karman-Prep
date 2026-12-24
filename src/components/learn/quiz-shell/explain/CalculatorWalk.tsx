@@ -1,35 +1,55 @@
 "use client";
-// The answer worked on Karman's own calculator (founder, 2026-12-22): the student presses Next, each
-// press types one line, and one short sentence says why; Back takes it away again. It is a calculator
-// of its own, so nothing the student typed in theirs is touched, and nothing here is kept. The
-// calculator is only used through what it already offers (CalculatorLoader).
+// The answer worked on Karman's own calculator (founder, 2026-12-23): the lines type themselves, one after
+// another, while a short sentence says why; one button plays them again. It is a calculator of its own, so
+// nothing the student typed in theirs is touched, and nothing here is kept. The calculator is only used
+// through what it already offers (CalculatorLoader).
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   CalculatorHostIdContext,
   CalculatorLoader,
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
 import { sightAt } from "@/lib/explanations/sight";
-import type { CalculatorStop } from "@/lib/explanations/view";
+import { slideFrom, slideWaits } from "@/lib/explanations/slide";
+import { uncolored, type GuideLine } from "@/lib/explanations/guide";
+import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "../../MathText";
-import { ChevronIcon } from "../icons";
 import { useShellMotion } from "../motion";
+import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
+import { pressFit, pressPoint, showRow } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
 const lineId = (i: number) => `walk-${i}`;
+/** How long a line takes to be typed or pressed, and then looked at. */
+const shownFor = (l: GuideLine, steps: number) => {
+  if (steps) return 1500 + slideWaits(steps).reduce((a, b) => a + b);
+  if (l.fit) return 5200;
+  if (l.point) return l.first ? 4200 : 2600;
+  return 1900 + keystrokes(l.line ?? "").length * 55;
+};
+/** Long enough to read its reason, at four words a second; a piece of math counts as two words. */
+const readFor = (why: string) =>
+  600 +
+  uncolored(why)
+    .replace(/\\\([\s\S]*?\\\)/g, "m m")
+    .split(/\s+/).length *
+    250;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
 export function CalculatorWalk({
   lines,
-  onStart,
+  onLine,
+  words,
 }: {
-  lines: readonly CalculatorStop[];
-  /** The first line is typed. */
-  onStart?(): void;
+  lines: readonly GuideLine[];
+  /** How many lines have been typed, so the question can show where the line comes from. */
+  onLine?(typed: number): void;
+  /** Draws a line's reason; plain text with math unless it is given. */
+  words?(why: string): ReactNode;
 }) {
   const { reduced } = useShellMotion();
   const hostId = useId();
@@ -41,11 +61,21 @@ export function CalculatorWalk({
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
   useEffect(() => {
     if (!frame || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((seen) => setNear(seen[seen.length - 1].isIntersecting), {
-      rootMargin: "400px",
-    });
+    // opening one of the calculator's menus reports it gone for a frame: only a lasting absence counts
+    let leaving = 0;
+    const io = new IntersectionObserver(
+      (seen) => {
+        window.clearTimeout(leaving);
+        if (seen[seen.length - 1].isIntersecting) setNear(true);
+        else leaving = window.setTimeout(() => setNear(false), 400);
+      },
+      { rootMargin: "400px" }
+    );
     io.observe(frame);
-    return () => io.disconnect();
+    return () => {
+      window.clearTimeout(leaving);
+      io.disconnect();
+    };
   }, [frame]);
   // how many lines have been typed
   const [at, setAt] = useState(0);
@@ -81,21 +111,59 @@ export function CalculatorWalk({
     };
     for (let i = before; i > at; i--) calculator.removeExpression({ id: lineId(i - 1) });
     const put = (i: number, latex?: string) => {
-      const { line, table } = lines[i];
+      const { line, table, slider, slide } = lines[i];
+      if (slide !== undefined) {
+        const end = slideFrom(lines, i).at(-1);
+        if (end) calculator.setExpression({ id: lineId(end.row), latex: end.latex });
+        return;
+      }
       if (table)
         calculator.setExpression({
           id: lineId(i),
           type: "table",
           columns: table.map((c) => ({ latex: c.name, values: [...c.values] })),
         });
-      else if (line) calculator.setExpression({ id: lineId(i), latex: latex ?? line });
+      else if (line && slider) {
+        const [min, max, step] = [slider.min, slider.max, slider.step].map(String);
+        calculator.setExpression({ id: lineId(i), latex: line, sliderBounds: { min, max, step } });
+      } else if (line) calculator.setExpression({ id: lineId(i), latex: latex ?? line });
     };
     // more than one line at once only when a calculator that failed is mounted again
     for (let i = before; i < at - 1; i++) put(i);
     look(at);
     if (at <= before) return;
-    const line = lines[at - 1].line;
-    if (reduced || !line || lines[at - 1].table) return put(at - 1);
+    const { line, fit, point, first } = lines[at - 1];
+    if (fit && frame) return pressFit(frame, fit, { reduced, ring: styles.press });
+    if (point && frame)
+      return pressPoint(
+        frame,
+        () => {
+          const { mathCoordinates: m, pixelCoordinates: p } = calculator.graphpaperBounds;
+          return {
+            x: ((point[0] - m.left) / (m.right - m.left)) * p.width,
+            y: ((m.top - point[1]) / (m.top - m.bottom)) * p.height,
+          };
+        },
+        { reduced, ring: styles.press, first }
+      );
+    const moves = slideFrom(lines, at - 1);
+    if (moves.length && !reduced) {
+      const waits = slideWaits(moves.length);
+      let n = 0;
+      let step = 0;
+      const move = () => {
+        const { row, latex } = moves[n++];
+        calculator.setExpression({ id: lineId(row), latex });
+        if (n < moves.length) step = window.setTimeout(move, waits[n]);
+      };
+      step = window.setTimeout(move, waits[0]);
+      return () => {
+        window.clearTimeout(step);
+        if (n < moves.length && typed.current >= at) put(at - 1);
+      };
+    }
+    if (reduced || !line || lines[at - 1].table || lines[at - 1].slider || moves.length)
+      return put(at - 1);
     const keys = keystrokes(line);
     let k = 0;
     const key = () => {
@@ -108,11 +176,35 @@ export function CalculatorWalk({
       // moved on before the line was finished: it is finished at once
       if (k < keys.length && typed.current >= at) put(at - 1);
     };
-  }, [handle, at, lines, reduced]);
+  }, [handle, at, lines, reduced, frame]);
+
+  useEffect(() => onLine?.(at), [onLine, at]);
+
+  // the line in use is whole in the list: a short screen cuts the last one at its lower edge
+  useEffect(() => {
+    if (!frame || !handle || !at) return;
+    const { line, table } = lines[at - 1];
+    const row = line || table ? at - 1 : slideFrom(lines, at - 1)[0]?.row;
+    if (row === undefined) return;
+    const typedBy = 260 + keystrokes(line ?? "").length * 55;
+    const timer = window.setTimeout(() => showRow(frame, lineId(row), reduced), typedBy);
+    return () => window.clearTimeout(timer);
+  }, [frame, handle, at, lines, reduced]);
+
+  // by itself: the next line once this one has been typed and read
+  useEffect(() => {
+    if (!handle || at === lines.length) return;
+    const last = lines[at - 1];
+    const read = last
+      ? Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why))
+      : 500;
+    const timer = window.setTimeout(() => setAt((n) => n + 1), read);
+    return () => window.clearTimeout(timer);
+  }, [handle, at, lines]);
 
   const why = at === 0 ? null : lines[at - 1].why;
   return (
-    <div className={styles.calculator}>
+    <div className={styles.calculator} data-auto="">
       <div className={styles.reason} aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
@@ -122,39 +214,40 @@ export function CalculatorWalk({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
-            {why ? <MathText text={why} /> : "Each press types one line."}
+            {why ? (words?.(why) ?? <MathText text={why} />) : ""}
           </motion.p>
         </AnimatePresence>
       </div>
-      <div className={styles.move}>
-        <button type="button" disabled={at === 0} onClick={() => setAt((n) => n - 1)}>
-          <ChevronIcon dir="left" size={18} />
-          <span>Back</span>
-        </button>
-        <button
-          type="button"
-          disabled={at === lines.length}
-          onClick={() => {
-            setAt((n) => n + 1);
-            onStart?.();
-          }}
-        >
-          <span>Next line</span>
-          <ChevronIcon size={18} />
-        </button>
-      </div>
-      <div ref={setFrame} className={styles.screen} tabIndex={-1} aria-label="Karman calculator">
+      <button
+        type="button"
+        className={kit.quiet}
+        // it plays by itself; whoever reads faster goes on, once what is being pressed has been pressed
+        disabled={at < lines.length && !!(lines[at - 1]?.fit || lines[at - 1]?.point)}
+        onClick={() => setAt(at < lines.length ? at + 1 : 0)}
+      >
+        {at < lines.length ? "Next line" : "Watch again"}
+      </button>
+      <div
+        ref={setFrame}
+        className={`${styles.screen} ${shell.walk}`}
+        data-calculator-walk=""
+        tabIndex={-1}
+        aria-label="Karman calculator"
+      >
         <div ref={setChrome} className={styles.chrome} />
         <CalculatorHostIdContext.Provider value={hostId}>
-          <CalculatorLoader
-            active={near}
-            frame={frame}
-            chromeSlot={chrome}
-            reducedMotion={reduced}
-            announceReset={false}
-            onStatus={quiet}
-            onHandle={onHandle}
-          />
+          {/* the calculator is the browser's own: the server draws only its place */}
+          {frame && (
+            <CalculatorLoader
+              active={near}
+              frame={frame}
+              chromeSlot={chrome}
+              reducedMotion={reduced}
+              announceReset={false}
+              onStatus={quiet}
+              onHandle={onHandle}
+            />
+          )}
         </CalculatorHostIdContext.Provider>
       </div>
     </div>

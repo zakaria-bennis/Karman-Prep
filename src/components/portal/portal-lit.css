@@ -203,9 +203,11 @@
   outline-offset: 4px;
   /* no corner of its own: the ring follows the focused control's shape (a round button stays round) */
 }
+/* A tint behind the words, which keep their own color: in the dark, --ink is cream too, and cream
+   words on a cream block could not be read while they were being highlighted. */
 :root:not([data-kp-look="painted"]) .kp-shell ::selection {
-  background: var(--ink);
-  color: var(--cream);
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  color: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {

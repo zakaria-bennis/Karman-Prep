@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { raisePowers, tidyMathText } from "./tidy-math";
+import { raisePowers, tidyMathText, roomyRows, orRows, evenSigns } from "./tidy-math";
 
 describe("math typed as plain text in an answer", () => {
   it("closes the gap between a number and a letter with a power", () => {
@@ -30,5 +30,39 @@ describe("powers typed with a caret", () => {
   it("leave prose and LaTeX alone", () => {
     expect(raisePowers("a well-known result - see above")).toBe("a well-known result - see above");
     expect(raisePowers("\\(x^{2}\\)")).toBe("\\(x^{2}\\)");
+  });
+});
+
+describe("roomyRows", () => {
+  it("gives room under a line with a fraction, and only there", () => {
+    expect(roomyRows("\\begin{aligned}\\frac{1}{p}&=2\\\\[4pt]q&=3\\\\r&=4\\end{aligned}")).toBe(
+      "\\begin{aligned}\\frac{1}{p}&=2\\\\[0.95em]q&=3\\\\r&=4\\end{aligned}"
+    );
+  });
+  it("leaves a single line and other tables alone", () => {
+    for (const tex of ["\\frac{1}{2}=x", "\\begin{array}{c}\\frac{1}{2}\\\\3\\end{array}"])
+      expect(roomyRows(tex)).toBe(tex);
+  });
+});
+
+describe("orRows", () => {
+  it("gives each of two long solutions a line, and leaves short ones on one", () => {
+    expect(orRows("x+1=\\sqrt{31}\\text{ or }x+1=-\\sqrt{31}")).toBe(
+      "\\begin{aligned}&x+1=\\sqrt{31}\\\\&\\text{or }x+1=-\\sqrt{31}\\end{aligned}"
+    );
+    for (const tex of ["x=22\\text{ or }x=4", "x-22=1\\text{ or }x-22=-1", "b=54\\text{ or }-54"])
+      expect(orRows(tex)).toBe(tex);
+  });
+});
+
+describe("evenSigns", () => {
+  it("gives a sign at the edge of a piece the same room on both sides", () => {
+    expect(evenSigns("\\(180-\\) {2:\\(58\\)} \\(=122\\)")).toBe(
+      "\\(180\\;-\\) {2:\\(58\\)} \\(=122\\)"
+    );
+    expect(evenSigns("{1:\\(2w\\)} \\(+w+\\) {1:\\(2w\\)}")).toBe(
+      "{1:\\(2w\\)} \\(+\\;w\\;+\\) {1:\\(2w\\)}"
+    );
+    expect(evenSigns("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}")).toBe("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}");
   });
 });

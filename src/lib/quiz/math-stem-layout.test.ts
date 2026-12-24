@@ -92,6 +92,14 @@ describe("layoutMathStem", () => {
     ]);
   });
 
+  it("keeps each named list on a line of its own", () => {
+    const lists = ["Data set P: $1$, $4$, $7$", "Data set Q: $1$, $4$, $9$, $20$"];
+    expect(layoutMathStem([...lists, "Which mean is greater?"].join("\n\n"))).toEqual([
+      { kind: "display", lines: lists },
+      { kind: "prose", paragraphs: ["Which mean is greater?"] },
+    ]);
+  });
+
   it("knows an equation line from a line of words", () => {
     expect(isEquationLine("$$2x + 3 = 11$$")).toBe(true);
     expect(isEquationLine("y = 2x + 1")).toBe(true);

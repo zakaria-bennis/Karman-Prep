@@ -122,5 +122,5 @@
 </path>
 <path d="M289.6 16 L593.6 464" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" stroke-dasharray="9 6" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="b2">
 </path>
-<text x="181.84" y="212.04" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="R">R</text>
+<text x="181.84" y="212.04" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="R">R</text>
 </svg>

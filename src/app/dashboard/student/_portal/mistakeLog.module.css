@@ -534,10 +534,21 @@
   --quiz-text-muted: color-mix(in srgb, var(--ink) 98%, transparent);
   --quiz-line: color-mix(in srgb, var(--ink) 20%, transparent);
   --quiz-lens: var(--lens);
-  --quiz-solid: var(--glass);
+  /* solid: the calculator's graph cannot be drawn on a color that is see-through */
+  --quiz-solid: #fffbf4;
+  --quiz-pick: var(--ink);
+  /* what an explanation's calculator is drawn with */
+  --quiz-ink: var(--ink);
+  --quiz-grid-major: color-mix(in srgb, var(--ink) 42%, transparent);
+  --quiz-grid-minor: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-switch: var(--quiz-correct);
   --quiz-correct: var(--log-lit, var(--up));
   --quiz-correct-soft: color-mix(in srgb, var(--up) 18%, transparent);
   --quiz-accent: var(--focus-ink, var(--ink));
+}
+
+:global([data-kp-mode="dark"]) .sheet {
+  --quiz-solid: #222034;
 }
 
 .sheet > section {
@@ -809,17 +820,33 @@
 }
 
 /* the question itself, a pane of its own so the explanation can light its words */
-.asked {
-  position: relative;
-  isolation: isolate;
-}
-
 .prompt {
   max-width: 68ch;
   white-space: pre-line;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.55;
+}
+
+/* what the explanation lights: its colors lie behind the words (MarkLayer.tsx) */
+.lit {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: inherit;
+}
+
+.choices [data-choice-words] {
+  position: relative;
+  z-index: 0;
+  display: block;
+}
+
+.choiceMarks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 .choices {
@@ -832,8 +859,9 @@
 }
 
 .choices li {
+  position: relative;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px 12px;
   min-height: 48px;
@@ -855,6 +883,12 @@
   font-size: 13px;
   font-style: normal;
   font-weight: 600;
+}
+
+.choices li > [data-choice-kind] {
+  position: static;
+  color: inherit;
+  transform: none;
 }
 
 .choices b {

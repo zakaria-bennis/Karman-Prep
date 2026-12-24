@@ -9,6 +9,7 @@ import styles from "./quiz-shell.module.css";
 export function StemText({
   text,
   prompt = true,
+  intro,
   part = "all",
   treatBlankWord = false,
 }: {
@@ -17,11 +18,13 @@ export function StemText({
   part?: StemPart;
   /** false for a passage field: it holds no question. */
   prompt?: boolean;
+  /** The line over the passage: it may say that the passage is a poem. */
+  intro?: string | null;
   treatBlankWord?: boolean;
 }) {
   const blocks = useMemo(
-    () => (prompt ? readingPart(text, part) : layoutStem(text, { prompt: false })),
-    [text, prompt, part]
+    () => (prompt ? readingPart(text, part) : layoutStem(text, { prompt: false, intro })),
+    [text, prompt, part, intro]
   );
   return (
     <>

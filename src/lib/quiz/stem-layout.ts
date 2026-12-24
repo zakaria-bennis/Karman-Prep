@@ -191,11 +191,17 @@ function joinHalves(blocks: StemBlock[]): StemBlock[] {
 }
 
 /** A reading question's stored words as blocks to set. The question is marked and placed last;
- *  a passage field (`prompt: false`) has no question to find. */
-export function layoutStem(text: string, { prompt: findPrompt = true } = {}): StemBlock[] {
+ *  a passage field (`prompt: false`) has no question to find. `intro` is the line over the passage, which is
+ *  often the only place that says "poem". */
+export function layoutStem(
+  text: string,
+  { prompt: findPrompt = true, intro = "" }: { prompt?: boolean; intro?: string | null } = {}
+): StemBlock[] {
   const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n")).trim();
   if (!clean) return [];
-  const blocks = joinHalves(clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean)));
+  const blocks = joinHalves(
+    clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, `${intro ?? ""}\n${clean}`))
+  );
   if (!findPrompt) return blocks;
   // The question is the last prose block that asks; when the source put it first, it moves last.
   const proseIdx = blocks
