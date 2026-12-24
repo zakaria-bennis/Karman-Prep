@@ -18,6 +18,7 @@ const PAGES = [
   "/sat-scores-for-colleges",
   "/sat-prep",
   "/sat-prep/kenya",
+  "/sat-prep/pakistan/us-universities",
   "/call",
   "/reserve",
   "/faq",

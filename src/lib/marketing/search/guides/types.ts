@@ -1,0 +1,30 @@
+// What an admissions guide is made of (/sat-prep/<country>/us-universities): an article for one country's
+// students, written for them and not filled in from a template. A link in a sentence is written [words](url).
+// Research, sources and what could not be confirmed: docs/search/guides/.
+
+export type Block =
+  | { p: string }
+  /** `until`: a line that is only true until a day leaves the page the day after. */
+  | { list: readonly (string | { text: string; until: string })[] }
+  /** Short answers under their own small headings. */
+  | { points: readonly (readonly [heading: string, text: string])[] }
+  | { calendar: readonly (readonly [when: string, what: string])[] }
+  /** The table of universities, and what its columns are (chances.ts). */
+  | { chances: string }
+  /** The way into the free test, where the SAT is what the reader has just read about. */
+  | { test: string };
+
+export type GuideSection = { id: string; title: string; blocks: readonly Block[] };
+
+export type Guide = {
+  /** The country's page (countries/). */
+  slug: string;
+  /** For a search result: at most 60 and 170 characters. */
+  title: string;
+  description: string;
+  headline: string;
+  lede: string;
+  /** What the country page says to bring a reader here. */
+  door: string;
+  sections: readonly GuideSection[];
+};

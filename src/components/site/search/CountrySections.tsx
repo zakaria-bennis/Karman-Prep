@@ -4,6 +4,7 @@
 // centers, paying, ID. 6: questions, and the free practice test. Facts and words:
 // lib/marketing/search/countries.
 import { pathOf } from "@/lib/marketing/search/countries";
+import { guideAt, guidePath } from "@/lib/marketing/search/guides";
 import type { Country, Lang } from "@/lib/marketing/search/countries/types";
 import { WORDS } from "@/lib/marketing/search/countries/words";
 import {
@@ -30,6 +31,8 @@ export default function CountrySections({
   const page = (lang === "fr" && country.fr) || country.en;
   const W = WORDS[lang];
   const tests = testsFrom(today);
+  // the guides are in English only
+  const guide = lang === "en" ? guideAt(country.slug) : undefined;
   const { taking, use } = page;
   const by = W.registerBy((lang === "fr" && country.cityFr) || country.city);
   const closes = (t: SatTest) => {
@@ -45,6 +48,11 @@ export default function CountrySections({
         <h1>{page.headline}</h1>
         <p className="sp-lede">{page.lede}</p>
         <Programs slug={country.slug} lang={lang} home={page.home} today={today} />
+        {guide ? (
+          <a className="sp-glass spw-other" href={guidePath(country.slug)}>
+            {guide.door}
+          </a>
+        ) : null}
         {country.fr ? (
           <a
             className="sp-glass spw-other"

@@ -33,6 +33,7 @@ export const NEXT = {
   collegeScores: ["program", "guarantee"],
   satPrep: ["research", "faq"],
   country: ["research", "faq"],
+  guide: ["about", "faq"],
   faq: ["pricing", "contact"],
   contact: ["pricing", "about"],
   schools: ["research", "faq"],

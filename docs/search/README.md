@@ -69,3 +69,19 @@ corrected is on the pages, and wins over the research files where the two differ
 - **IBA's** Round 2 forms close before March scores come out.
 - **Habib** gives 1400 in one place and 700 in each section in another.
 - **KFUPM** takes one test date, and its 2027 window closes before the March SAT.
+
+## The admissions guides (2026-12-24)
+
+The founder asked for something closer to a blog post for each country: help with the whole application, who
+gets in, and international acceptance rates, by country where a university prints one, tied back to the SAT.
+`/sat-prep/<country>/us-universities` is that. Pakistan's is written; the other seven wait for his verdict on it.
+
+- Words: `src/lib/marketing/search/guides/`. Research: `docs/search/guides/`.
+- No U.S. university that reads the SAT prints applicants and admits by country. The University of California
+  does, and it does not read the SAT, so the guide says so beside the numbers.
+- The table of universities is shared by every country. Refresh it from each new Common Data Set (spring).
+- A fresh reader checked about 160 claims. What was missing, and is in now: 71% of student visa applicants from
+  Pakistan were refused in 2025, aid forms are often due with the application, and Princeton requires the SAT or
+  ACT again from fall 2028 entry.
+- **Open by hand before publishing:** the U.S. Embassy's visa page (https://pk.usembassy.gov/visas/). It
+  refuses automated visits, so nobody has compared the visa part with it.

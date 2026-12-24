@@ -60,6 +60,9 @@ export const SAT_PREP_PAGES = [
   "/sat-prep/kenya",
 ] as const;
 
+/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). */
+export const GUIDE_PAGES = ["/sat-prep/pakistan/us-universities"] as const;
+
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [
   ROUTES.home,
@@ -76,6 +79,7 @@ export const SITE_PAGES = [
   ROUTES.collegeScores,
   ROUTES.satPrep,
   ...SAT_PREP_PAGES,
+  ...GUIDE_PAGES,
   ROUTES.faq,
   ROUTES.about,
   ROUTES.research,

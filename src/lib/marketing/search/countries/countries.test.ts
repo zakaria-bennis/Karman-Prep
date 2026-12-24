@@ -1,7 +1,7 @@
 // The country pages: every address is known to the site, no page carries another country's words, and none
 // says what we could not confirm.
 import { describe, expect, it } from "vitest";
-import { ROUTES, SITE_PAGES } from "@/components/site/routes";
+import { GUIDE_PAGES, ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { COUNTRIES, countryAt, languagesOf, pathOf } from "./index";
 import type { CountryPage, Lang } from "./types";
 import { nextGoal } from "../programs";
@@ -23,7 +23,11 @@ const text = (page: CountryPage) => JSON.stringify(page);
 
 describe("the country pages", () => {
   it("are all in the sitemap's list, and the list has no others", () => {
-    const listed = SITE_PAGES.filter((p) => p.startsWith(`${ROUTES.satPrep}/`));
+    // the admissions guides under them are checked in guides/guides.test.ts
+    const guides: readonly string[] = GUIDE_PAGES;
+    const listed = SITE_PAGES.filter(
+      (p) => p.startsWith(`${ROUTES.satPrep}/`) && !guides.includes(p)
+    );
     expect([...listed].sort()).toEqual(PAGES.map((p) => p.at).sort());
     expect(countryAt("atlantis")).toBeUndefined();
   });

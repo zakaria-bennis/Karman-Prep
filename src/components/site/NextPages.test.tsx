@@ -3,9 +3,12 @@ import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import NextPages, { NEXT, type NextFrom } from "./NextPages";
-import { ROUTES, SAT_PREP_PAGES, SITE_PAGES } from "./routes";
+import { GUIDE_PAGES, ROUTES, SAT_PREP_PAGES, SITE_PAGES } from "./routes";
 
 const ALL = Object.keys(NEXT) as NextFrom[];
+/** Pages drawn from the address by one file each: every country's page, and every country's guide. */
+type Drawn = "country" | "guide";
+const FROM_ADDRESS: readonly string[] = [...SAT_PREP_PAGES, ...GUIDE_PAGES];
 
 describe("where to go next", () => {
   it("leads every page on to two others, never to itself", () => {
@@ -14,7 +17,8 @@ describe("where to go next", () => {
       const links = screen.getAllByRole("link");
       expect(links, from).toHaveLength(2);
       for (const a of links) {
-        if (from !== "country") expect(a.getAttribute("href"), from).not.toBe(ROUTES[from]);
+        if (from !== "country" && from !== "guide")
+          expect(a.getAttribute("href"), from).not.toBe(ROUTES[from]);
         expect(SITE_PAGES as readonly string[]).toContain(a.getAttribute("href"));
         expect(a.querySelector(":scope > span")?.textContent, from).toBeTruthy();
       }
@@ -23,15 +27,15 @@ describe("where to go next", () => {
   });
 
   it("is on every marketing page but the home page and the seat form", () => {
-    // the country pages are one page drawn from the address
-    expect(readFileSync("src/components/site/search/country-route.tsx", "utf8")).toMatch(
-      /next="country"/
-    );
+    for (const from of ["country", "guide"] satisfies Drawn[])
+      expect(readFileSync(`src/components/site/search/${from}-route.tsx`, "utf8")).toContain(
+        `next="${from}"`
+      );
     for (const route of SITE_PAGES) {
-      if ((SAT_PREP_PAGES as readonly string[]).includes(route)) continue;
+      if (FROM_ADDRESS.includes(route)) continue;
       if (route === ROUTES.home || route === ROUTES.reserve) continue;
       const page = readFileSync(`src/app/(site)${route}/page.tsx`, "utf8");
-      const from = page.match(/next="(\w+)"/)?.[1] as Exclude<NextFrom, "country"> | undefined;
+      const from = page.match(/next="(\w+)"/)?.[1] as Exclude<NextFrom, Drawn> | undefined;
       expect(from && ROUTES[from], route).toBe(route);
     }
   });
