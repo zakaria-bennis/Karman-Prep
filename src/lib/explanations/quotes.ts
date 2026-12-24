@@ -136,8 +136,8 @@ function place(
     // words that begin a quotation and hold the mark that closes it take in the mark that opens it
     const opened = marks % 2 === 1 && /["“]/.test(text[from - 1] ?? "");
     const start = opened ? from - 1 : from;
-    const more = marks % 2 && !opened ? /["”]/ : /[°∘]/;
-    return { start, end: more.test(text[end] ?? "") ? end + 1 : end };
+    const more = marks % 2 && !opened ? /^[.,]?["”]/ : /^[°∘]/;
+    return { start, end: end + (more.exec(text.slice(end, end + 2))?.[0].length ?? 0) };
   });
 }
 

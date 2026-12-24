@@ -152,6 +152,12 @@ const inChoice = (p: Part | undefined, letter: string): p is Extract<Part, { wor
   !!p && "in" in p && p.in === letter;
 
 /** How far into the choice some words start. */
+/** What stands between two pieces of a choice: its own comma or space, or dots for words left out. */
+const between = (gap: string) =>
+  /[\p{L}\p{N}]/u.test(gap.replace(/<[^>]*>/g, ""))
+    ? "\u00a0… "
+    : gap.replace(/<[^>]*>/g, "") || " ";
+
 /** Where these words begin and end in a choice. */
 const placeOf = (e: Explained, letter: string, words: string) => {
   const text = e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "";
@@ -228,10 +234,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
             <Word data-slant={news.some((n) => slanted(n.words)) || undefined}>
               {news.map((n, i) => (
                 <span key={n.id}>
-                  {i > 0 &&
-                    (/\S/.test(choice_text.slice(news[i - 1].at.end, n.at.start))
-                      ? "\u00a0… "
-                      : " ")}
+                  {i > 0 && between(choice_text.slice(news[i - 1].at.end, n.at.start))}
                   <mark className={styles.tinted} data-tint={n.tone}>
                     <MathText
                       text={withItalics(asMath(joined(n.words, choice_text), choice_text), italics)}

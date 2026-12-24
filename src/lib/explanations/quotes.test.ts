@@ -66,3 +66,9 @@ it("takes in the mark that opens a quotation closed inside the words", () => {
   const at = findQuote(text, "“implicit vestiges” of an older city")!;
   expect(text.slice(at[0].start, at[0].end)).toBe("“implicit vestiges” of an older city");
 });
+
+it("takes in the period and the mark that close a quotation opened inside the words", () => {
+  const text = "The authors call the cost “non-negligible for the GSP.” Others disagree.";
+  const [at] = findQuote(text, "the cost “non-negligible for the GSP")!;
+  expect(text.slice(at.start, at.end)).toBe("the cost “non-negligible for the GSP.”");
+});
