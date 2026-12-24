@@ -15,7 +15,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   near = near > far * 3. ? far : near;
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .16;
   // the last light hangs in the air
-  light = airlight(light, dir, near, mix(70000., 48000., uLight), mix(NIGHT_AIR, vec3(.25, .19, .23), uLight));
+  light = airlight(light, dir, near, mix(70000., 48000., uLight), mix(vec3(.070, .046, .072), vec3(.25, .19, .23), uLight));
   return mix(light, sky, smoothstep(22000., 34000., far));
 }
 `;

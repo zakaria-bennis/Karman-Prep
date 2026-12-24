@@ -12,7 +12,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .72, uLight));
   vec3 sky = light;
   float near = min(behind(at, far), 2600.);
-  light = airlight(light, dir, near, mix(30000., 22000., uLight), mix(NIGHT_AIR, vec3(.62, .55, .48), uLight));
+  light = airlight(light, dir, near, mix(30000., 22000., uLight), mix(vec3(.110, .060, .022), vec3(.62, .55, .48), uLight));
   return mix(light, sky, smoothstep(6000., 16000., far));
 }
 `;

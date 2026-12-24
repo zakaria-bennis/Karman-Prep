@@ -6,13 +6,13 @@ import { loadPlate } from "@/lib/places/plate";
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) { return at + rippled(at, far, .006); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(1., .85, uLight));
+  light = calm(light, mix(.86, .85, uLight));
   if (far > 45000.) return light;
   // a breath of wind goes over the water, paddy after paddy: its light trembles and is still again
   vec2 p = spot(dir, far);
   float bright = smoothstep(.06, .30, dot(light, vec3(.2126, .7152, .0722)) * mix(4., 1., uLight));
   light *= 1. + shimmer(p, far, 120.) * .22 * bright;
-  return airlight(light, dir, far, mix(42000., 34000., uLight), mix(NIGHT_AIR, vec3(.60, .50, .46), uLight));
+  return airlight(light, dir, far, mix(42000., 34000., uLight), mix(vec3(.105, .050, .058), vec3(.60, .50, .46), uLight));
 }
 `;
 

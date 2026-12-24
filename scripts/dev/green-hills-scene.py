@@ -173,7 +173,7 @@ ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260),
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.sum()) ** 2, None, 0.14, 0.6, 0.1)
 
 if light == "night":  # the last rose light on the ridges, the ravines already dark
-    m.photographed("qwantani_dusk_2_puresky", 104, 3.2, 3.2, (1, 0.40, 0.30), 0.42, face=0.90, shown=1.0, angle=1.0)
+    m.photographed("qwantani_dusk_2_puresky", 104, 4.0, 8.0, (1, 0.36, 0.30), 0.30, face=0.90, shown=1.0, angle=1.0)
 else:
     m.photographed("sunflowers_puresky", 112, 19, 10.0, (1, 0.84, 0.60), 0.58, face=0.90, shown=1.45)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

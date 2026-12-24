@@ -61,7 +61,7 @@ class Paint:
         if isinstance(v, bpy.types.NodeSocket):
             self.t.links.new(v, socket)
         else:
-            socket.default_value = v
+            socket.default_value = (v, v, v, 1) if socket.type == "RGBA" and isinstance(v, (int, float)) else v
 
     def colours(self):
         """Where a scanned plant's own picture goes in; some keep their leaf in a group of nodes."""
@@ -489,6 +489,7 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     lamp.energy, lamp.angle, lamp.color = power, math.radians(angle), colour
     o = bpy.data.objects.new("sun", lamp)
     o.rotation_euler = (math.radians(90 - sun_high), 0, left + math.pi)
+    o.visible_glossy = angle < 3  # a wide soft lamp is only a glow: still water must not show it as a disc
     bpy.context.scene.collection.objects.link(o)
 
 
