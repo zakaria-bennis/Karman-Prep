@@ -28,7 +28,7 @@ fine = float(os.environ.get("FINE", "1"))
 EYE, PITCH, HALF = 2.3, 10.5, 40.0
 CX, CY, RX, RY = 0.0, 14.8, 17.0, 18.5  # the wall's foot
 TOP = 18.5  # how high the rim is over the water
-SUN = (62.0, 63.0)  # left of the view, and high: scene.ts has them too
+SUN = (62.0, 72.0)  # left of the view, and high: scene.ts has them too
 ROUND = 112.0
 rng = kit.rng
 scene = kit.start()
@@ -42,7 +42,7 @@ def turn(t):
 def lean(h, t):
     """How far the wall has come in over the water at a height: a bell, wider on one side than the other."""
     up = np.clip(np.asarray(h) / TOP, 0, 1.1)
-    return (8.8 + 1.3 * np.sin(np.asarray(t) / 9.0)) * up**2.1 + 0.9 * np.sin(up * 7 + np.asarray(t) / 6.0) * up
+    return (7.5 + 1.2 * np.sin(np.asarray(t) / 9.0)) * up**2.1 + 0.9 * np.sin(up * 7 + np.asarray(t) / 6.0) * up
 
 
 class Bell(walls.Gorge):
@@ -63,15 +63,15 @@ wet = lambda asset, names, tone=TONE: stream.scan(asset, names, *tone, **DEEP)
 
 def cliff(asset, near, far, *tone):
     both = wet(asset, list(dict.fromkeys([near, far])), tone)
-    cut.stained(both, (0.45, 9.0), 0.85, (0.26, 0.25, 0.24), damp=0.45)
+    cut.stained(both, (0.45, 9.0), 0.62, (0.32, 0.31, 0.29), damp=0.45)
     return walls.Scan(both[0], both[-1])
 
 
 scans = {
-    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.02, 0.98, 0.88), 0.62, 1.25), (0.9, 1.3)),
-    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.02, 0.98, 0.88), 0.62, 1.15), (1.3, 1.9)),
-    "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.15), (1.4, 2.0)),
-    "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.02, 0.98, 0.90), 0.62, 1.40), (0.9, 1.3)),
+    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.02, 0.98, 0.88), 0.62, 1.75), (0.9, 1.3)),
+    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.02, 0.98, 0.88), 0.62, 1.60), (1.3, 1.9)),
+    "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.60), (1.4, 2.0)),
+    "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.02, 0.98, 0.90), 0.62, 1.95), (0.9, 1.3)),
 }
 bell = Bell(None, None, None, rng)
 bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.6, 200, {"jointed": 0.34, "layered": 0.14, "mossy": 0.26, "slaty": 0.26})
@@ -87,7 +87,7 @@ core = kit.mesh("core", np.concatenate(rows), np.stack([q[:-1, :-1], q[:-1, 1:],
 core.data.materials.append(canyon.stone("behind", (("marble_cliff_03", 5),) * 3, (("marble_cliff_03", 5),) * 3, 0.9))
 for key, v in (("steep", 1.0), ("size", 0.0)):
     core.data.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.full(len(core.data.vertices), v, "f4"))
-core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.26, 0.245, 0.21], "f4"), len(core.data.vertices)))
+core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.36, 0.34, 0.29], "f4"), len(core.data.vertices)))
 
 
 # the pool: shallow over broken stone on the near left, deep and blue to the right and beyond
@@ -203,9 +203,9 @@ for name, objects, a, b, low, high in (("ferns", fern, 0, 0.62, 0.7, 1.8), ("lea
 print("roots", len(strands), "leaves on them", len(leafy), "on ledges", len(spots), flush=True)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", *SUN, 5.0, (0.92, 0.96, 1), 0.35)
+    kit.sky("qwantani_moonrise_puresky", *SUN, 8.0, (0.92, 0.96, 1), 0.8)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", *SUN, 30.0, (1, 0.95, 0.85), 4.0)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", *SUN, 42.0, (1, 0.95, 0.85), 11.0)
 cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

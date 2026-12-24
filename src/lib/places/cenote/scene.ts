@@ -7,7 +7,7 @@ const shader =
   SHADE +
   /* glsl */ `
 // toward the sun, and the opening it comes through: cenote-scene.py has them too
-const vec3 SUN = vec3(-.4009, .2131, .8910);
+const vec3 SUN = vec3(-.2728, .1451, .9511);
 const vec3 ROOF = vec3(0., 14.8, 18.5);
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
 float rest() { return smoothstep(0., 6., uTime); }
@@ -45,7 +45,7 @@ float shaft(vec3 dir, float far) {
     float t = (float(i) + .5) / 18. * end;
     vec3 p = vec3(0., 0., uEye) + dir * t;
     vec2 o = p.xy + SUN.xy * (ROOF.z - p.z) / SUN.z - ROOF.xy;
-    float open = smoothstep(7.4, 4.6, length(o * vec2(1., .92)));
+    float open = smoothstep(8.4, 5.4, length(o * vec2(1., .92)));
     // the leaves over the opening cut it into many
     float gaps = noise(o / 26. + vec2(.31, .77)) * .6 + noise(o / 9. + vec2(uTime * .0016, .2)) * .4;
     float dust = .75 + .5 * noise(p.xz / 40. + vec2(uTime * .0021, -uTime * .0033));

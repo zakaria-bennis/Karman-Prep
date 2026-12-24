@@ -48,13 +48,13 @@ class Rills:
         z = np.load(os.path.join(os.path.realpath(os.environ["PLACE_ASSETS"]), "land/bluemesa-near.npy"))
         r, c = np.mgrid[0 : shape[0], 0 : shape[1]].astype("f4")
         at = [(3868880 - box[3] + (r + 0.5) * cell) - 0.5, (box[0] - 611770 + (c + 0.5) * cell) - 0.5]
-        z = map_coordinates(gaussian_filter(z, 0.9), at, order=1, mode="nearest").astype("f4")
+        z = gaussian_filter(map_coordinates(gaussian_filter(z, 1.3), at, order=3, mode="nearest").astype("f4"), 2.2)  # or the survey's metres show as steps
         gy, gx = np.gradient(z, cell)
         steep = np.hypot(gx, gy)
         dy, dx = gy / np.maximum(steep, 0.02), gx / np.maximum(steep, 0.02)
         rand = np.random.default_rng(3)
         self.height = np.zeros(shape, "f4")
-        for size, high in ((0.9, 0.10), (2.6, 0.24), (6.5, 0.40)):
+        for size, high in ((0.9, 0.07), (2.6, 0.20), (6.5, 0.38)):
             seeds = gaussian_filter(rand.normal(size=shape).astype("f4"), size / cell / 2.4)
             seeds /= seeds.std()
             total, y, x = seeds.copy(), r.copy(), c.copy()
@@ -84,7 +84,7 @@ def carved(x, y):
 EYE = float(ground(np.zeros(1), np.zeros(1))[0]) + UP
 print("eye", round(EYE, 2), flush=True)
 flown = photo.Photo((612000, 3866000, 614000, 3868000), 1.0, ground, dark=0.045, even=30)
-GAIN = np.array([0.98, 0.94, 0.98]) * 0.37
+GAIN = np.array([0.98, 0.94, 0.98]) * 0.33
 
 # the footpath among the hills is painted out of the photograph: there the bands show instead
 TRAIL = np.array([(985, 740), (940, 790), (860, 785), (878, 850), (855, 950), (880, 995), (930, 985), (940, 930), (970, 905), (960, 860), (940, 830), (940, 790)]) * 2000 / 1500
@@ -115,7 +115,7 @@ def colour(x, y, z, n, steep, bed, field):
     seen = lit * flown.at(flown.skin, x, y) + (1 - lit) * band
     # the photograph is soft over a metre or two: the bands keep it crisp on every slope
     slope = np.clip((0.95 - n[..., 2]) / 0.12, 0, 1)[..., None]
-    c = seen * (1 - 0.35 * slope) + band * 0.35 * slope
+    c = seen * (1 - 0.5 * slope) + band * 0.5 * slope
     beyond = np.clip((np.hypot(x, y) - 1250) / 300, 0, 1)[..., None]
     c = c * (1 - beyond) + beyond * np.array([0.27, 0.215, 0.165]) * np.exp(0.12 * field(x, y, 300) + 0.10 * field(x, y, 90))[..., None]
     return np.clip(c * GAIN * np.exp(0.07 * field(x, y, 4) + 0.06 * field(x, y, 1.5))[..., None], 0.01, 0.75)
@@ -132,19 +132,19 @@ cut.shadow(ground, shown, 2500, 9000, 1500, lower=1.0)
 # what the hills have let go: dark pebbles in the washes, and broken trunks turned to stone
 stones = canyon.scan("namaqualand_stones_01", [f"namaqualand_stones_01_{k}_LOD3" for k in "abcde"], (1.0, 0.86, 0.78), 0.3, 0.6)
 lumps = canyon.scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD3" for k in "abcd"], (1.10, 0.80, 0.66), 0.2, 0.75)
-wood = cut.vary(kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD1"]) + kit.grab("dead_tree_trunk", ["dead_tree_trunk"]), (1.25, 0.72, 0.55), 0.35, share=0)
+wood = cut.vary(kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD1"]) + kit.grab("dead_tree_trunk", ["dead_tree_trunk"]), (0.62, 0.40, 0.33), 0.35, share=0)
 strewn = cut.Field(31)
-canyon.scrub("pebbles", stones, carved, HALF + 4, 3, 150, 0.5, 0.5, 2.2, kit.rng, lambda x, y, z, level: np.clip((level - 0.93) / 0.05, 0, 1) * np.clip(0.2 + 0.7 * strewn(x, y, 14), 0, 1))
-canyon.scrub("lumps", lumps, carved, HALF + 3, 6, 420, 2.0, 0.4, 2.0, kit.rng, lambda x, y, z, level: np.clip(level - 0.6, 0, 0.4) * np.clip(0.05 + 0.6 * strewn(y, x, 40), 0, 0.7))
-canyon.scrub("stone wood", wood, carved, HALF, 14, 260, 7.0, 0.25, 0.8, kit.rng, lambda x, y, z, level: 0.35 * np.clip(strewn(x + 90, y, 60), 0, 1))
+canyon.scrub("pebbles", stones, carved, HALF + 4, 3, 170, 0.45, 1.2, 4.5, kit.rng, lambda x, y, z, level: np.clip((level - 0.93) / 0.05, 0, 1) * np.clip(0.2 + 0.7 * strewn(x, y, 14), 0, 1))
+canyon.scrub("lumps", lumps, carved, HALF + 3, 6, 420, 1.8, 0.7, 3.4, kit.rng, lambda x, y, z, level: np.clip(level - 0.6, 0, 0.4) * np.clip(0.05 + 0.6 * strewn(y, x, 40), 0, 0.7))
+canyon.scrub("stone wood", wood, carved, HALF, 12, 260, 7.0, 0.35, 1.0, kit.rng, lambda x, y, z, level: 0.35 * np.clip(strewn(x + 90, y, 60), 0, 1))
 
 # dry grass and low scrub, on the level only: nothing grows on the clay
 patch = cut.Field(12)
 grass = cut.vary(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "large_a")]), (1.25, 0.95, 0.55), 0.4, (0.95, 0.78, 0.45), 0.8)
 scrub = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD1" for k in "abcd"]), (0.75, 0.72, 0.60), 0.5, share=0.5)
 level_ = lambda z, level: np.clip((level - 0.965) / 0.02, 0, 1)
-canyon.scrub("grass", grass, carved, HALF + 6, 3, 90, 0.5, 1.6, 3.4, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.25 + 0.6 * patch(x, y, 7), 0, 0.8))
-canyon.scrub("scrub", scrub, carved, HALF + 3, 8, 1100, 3.2, 0.25, 0.9, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.15 + 0.4 * patch(x, y, 40), 0.01, 0.6))
+canyon.scrub("grass", grass, carved, HALF + 6, 3, 110, 0.42, 2.0, 4.4, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.25 + 0.6 * patch(x, y, 7), 0, 0.8))
+canyon.scrub("scrub", scrub, carved, HALF + 3, 8, 1100, 2.8, 0.35, 1.2, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.15 + 0.4 * patch(x, y, 40), 0.01, 0.6))
 
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", -80, 9, 3.6, (1, 0.42, 0.20), 0.20)
