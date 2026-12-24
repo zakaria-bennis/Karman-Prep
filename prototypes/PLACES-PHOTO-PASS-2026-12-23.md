@@ -245,10 +245,13 @@ Measured: our days had a middle colourfulness of 12, real landscape photographs 
 - Red rock under full sun can burn out in it. Where the reds lose their layers, calm that one place in its own `scene.ts`,
   as `river-bend` does, and leave the camera alone.
 
-## Two small notes
+## Small notes
 
 - A helper in the blind test can read this repository's own notes, which speak of scenes and renders. Tell it that the set
   holds photographs from real cameras too and that nothing in the project says which; keep their scores beside ours.
+- The test is fair: with an untouched frame of a real film in our picture's place, a helper was 6 sure that it was made by a
+  computer (coasts, December 24). Once a helper has decided, it lists real foam and sand as signs too, so trust the signs that
+  come back from several helpers.
 - `thin()` in `scripts/dev/heights_trees.py` makes a far tree three to five times lighter.
 
 ## The founder's page

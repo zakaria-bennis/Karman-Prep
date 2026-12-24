@@ -118,5 +118,15 @@
     "autumn-brook",
     "canyon-pool"
   ],
-  "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, a blossoming orchard, a mossy wood and a black beach"
+  "new": [
+    "slot canyon",
+    "boulder creek",
+    "green headland",
+    "fern gully",
+    "autumn wood",
+    "blossoming orchard",
+    "mossy wood",
+    "black beach"
+  ],
+  "ideas": 84
 }

@@ -327,8 +327,10 @@
           : `None has passed the final test beside real photographs yet, so each one gets more rounds.`);
       $("now-title").textContent = `${board.now.length} being rebuilt now`;
       $("next-title").textContent = `${board.next.length} still waiting`;
-      $("fresh-title").textContent = `8 brand new places, to reach ${board.all + 8}`;
-      $("fresh").textContent = `${board.fresh}. They join once they pass the final test.`;
+      const fresh = new Intl.ListFormat("en").format(board.fresh);
+      $("fresh-title").textContent = `${board.fresh.length} new scenes being made`;
+      $("fresh").textContent =
+        `${fresh[0].toUpperCase()}${fresh.slice(1)}. ${board.ideas} more ideas are on the list, and every new scene is one more day before a student sees the same place again.`;
       $("at").textContent = `Updated ${new Date(board.at).toLocaleString([], {
         weekday: "long",
         month: "long",
