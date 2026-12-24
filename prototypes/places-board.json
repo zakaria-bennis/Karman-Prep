@@ -148,6 +148,10 @@
     "lone-volcano": [
       96,
       93
+    ],
+    "autumn-brook": [
+      93,
+      93
     ]
   },
   "passed": [],
@@ -156,7 +160,6 @@
     "flower-meadow",
     "green-hills",
     "coast",
-    "autumn-brook",
     "canyon-pool",
     "meadow-tarn"
   ],
