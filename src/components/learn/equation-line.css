@@ -44,3 +44,11 @@
 [data-short] {
   white-space: nowrap;
 }
+
+/* the period after a long formula: the last piece of the formula keeps room for it, and it stands there */
+[data-marked] .katex-html > .katex-base:last-child {
+  margin-right: 0.36em;
+}
+[data-mark] {
+  margin-left: -0.36em;
+}

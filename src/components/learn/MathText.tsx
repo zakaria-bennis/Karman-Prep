@@ -301,10 +301,11 @@ export default function MathText({
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
           />
         );
+        const drawn = s.latex.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "").length;
         // a long unit after a sum goes on under it: held together, "2 · 2 · 2 = 8 cubic centimeters" ran past
         // the edge of the panel
         const parts = /^(\s)(\p{L}.*)$/u.exec(mark);
-        if (parts && s.latex.replace(/\\[a-z]+/g, "x").length + mark.length > 24)
+        if (parts && drawn + mark.length > 24)
           return (
             <Fragment key={i}>
               {open ? (
@@ -316,6 +317,17 @@ export default function MathText({
                 math
               )}{" "}
               <span style={{ whiteSpace: "nowrap" }}>{parts[2]}</span>
+              {calculator && sourceAction(s.latex)}
+            </Fragment>
+          );
+        // a long formula may break at its signs; held whole, it pushed the panel past the edge of a phone. The mark
+        // after it stands in room that the formula keeps for it (equation-line.css), so it is never left alone
+        if (drawn > 24 && /^[.,;:?!]?$/.test(mark))
+          return (
+            <Fragment key={i}>
+              {open}
+              <span data-marked={mark ? "" : undefined}>{math}</span>
+              {mark && <span data-mark="">{mark}</span>}
               {calculator && sourceAction(s.latex)}
             </Fragment>
           );
