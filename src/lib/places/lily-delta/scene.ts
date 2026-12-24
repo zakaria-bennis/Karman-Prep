@@ -1,0 +1,22 @@
+/* Lilies and tall palms in the clear water of a great delta, early in the morning (scripts/dev/lily-delta-scene.py). */
+import { OPEN_LAND } from "@/lib/places/meadows";
+import { loadPlate } from "@/lib/places/plate";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  // the water carries small slow ripples; what stands and floats in it hardly stirs
+  return at + rippled(at, far, .010) + sway(at, far, .03) * smoothstep(60., 8., far) * (1. - mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = calm(light, mix(1., .82, uLight));
+  vec3 sky = light;
+  float near = min(behind(at, far), 2600.);
+  light = airlight(light, dir, near, mix(30000., 22000., uLight), mix(NIGHT_AIR, vec3(.62, .55, .48), uLight));
+  return mix(light, sky, smoothstep(6000., 16000., far));
+}
+`;
+
+export const load = loadPlate("lily-delta", {
+  shader: OPEN_LAND + shader,
+  drift: [0.03, 0.02, 0.01],
+});

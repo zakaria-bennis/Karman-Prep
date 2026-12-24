@@ -3,7 +3,7 @@ import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
-vec2 stir(vec2 at, float far) { return at; }
+vec2 stir(vec2 at, float far) { return at + rippled(at, far, .006); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .85, uLight));
   if (far > 45000.) return light;

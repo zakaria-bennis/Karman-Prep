@@ -60,6 +60,17 @@ float shadow(vec2 at, vec3 dir, float wide, float deep, float from, float to) {
 }
 // the air at night has the colour of the sky low down (camera.night_sky), which far mountains take on
 const vec3 NIGHT_AIR = vec3(.037, .077, .124);
+// still water that lives: long slow ripples, seen where the mask says water (scripts/dev/meadows-water.py). They go with the
+// breeze and lie flat to the eye, so they move what is mirrored mostly up and down. "much": of the picture's height
+vec2 rippled(vec2 at, float far, float much) {
+  float wet = mask(at);
+  if (wet < .01) return vec2(0.);
+  vec2 p = spot(look(at), min(far, 400.)) * vec2(.35, 1.);
+  float wide = clamp(far * .035, .25, 9.);
+  float a = noise(p / wide * .11 + vec2(-.011 * WIND, .017) * uTime) - .5, b = noise(p / wide * .043 + vec2(-.006 * WIND, -.009) * uTime + .4) - .5;
+  vec2 off = vec2((a - b) * .35, a + b) * much * wet * (.35 + .65 * smoothstep(.40, .62, noise(p * .0045 + vec2(-.0035 * WIND, .001) * uTime)));
+  return off * mask(at + off); // never into a leaf or a bank
+}
 // thistledown on the breeze by day: a few, small, far apart and slow; each fades in and out at the picture's edges
 vec3 seeds(vec3 light, vec2 at, float low, float high) {
   float shape = uPlate.y / uPlate.x, sum = 0.;
