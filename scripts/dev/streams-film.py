@@ -18,8 +18,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 photo = importlib.import_module("streams-photo")
-SECONDS, MORE, OVER = 10, 1.2, 1.6  # the loop, its beginning again, and the time in which the patches change over
-WIDE = 1920
+SECONDS, MORE, OVER = 8, 1.0, 1.6  # the loop, its beginning again, and the time in which the patches change over
+WIDE = 1280
 SHUTTER = max(1, round(photo.SHUTTER * photo.FPS))
 
 
@@ -58,13 +58,13 @@ def main(name, folder):
         top = info["top"][light]
         done = (np.asarray(Image.open(f"{out}/{light}.webp").convert("RGB"), "f4")[y0:y1] / 255) ** 2 * top
         kept = np.load(f"{folder}/{light}-under.npz")
-        under, sheet, was = (kept[key].astype("f4")[y0 - int(kept["y"]) :][: y1 - y0] for key in ("under", "sheet", "first"))
-        clear = kept["clear"].astype("f4")[y0 - int(kept["y"]) :][: y1 - y0]
+        under, sheet, was = (kept[key][y0:y1].astype("f4") for key in ("under", "sheet", "first"))
+        clear = kept["clear"][y0:y1].astype("f4")
         wide = lambda f: cv2.GaussianBlur(f, (0, 0), 10 * w / 2560)  # noqa: E731
         gain = (wide(done) + 1e-4) / (wide(was) + 1e-4)  # all that was done to the still since: light, lens, development
         put = subprocess.Popen(
             f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {WIDE}x{rows} -r {photo.FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p "
-            f"-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset slow -crf 27 -maxrate 700k -bufsize 1400k -movflags +faststart {out}/water-{light}.mp4".split(),
+            f"-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -crf 25 -maxrate 800k -bufsize 3000k -g 250 -x264-params aq-mode=3:chroma-qp-offset=-4 -movflags +faststart {out}/water-{light}.mp4".split(),
             stdin=subprocess.PIPE,
         )  # fmt: skip
         for t in range(int((SECONDS + MORE) * photo.FPS)):

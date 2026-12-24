@@ -24,7 +24,7 @@ PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: latitude, facing, hour, moonlit, moon (camera.night_sky)
     "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "behind": 7.0, "open": 0.095, "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (2.3, 1.7), "stars": (47.5, 150, 5.5, 0.045, -24)},
     "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.09, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
-    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.115, "sheet": 0.64, "balance": (1.08, 1.0, 0.89), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
+    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "open": 0.08, "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
     "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.09, "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
 }  # fmt: skip
@@ -39,9 +39,11 @@ def object_index(path):
                 return channel.pixels
 
 
-def opened(c, floor, most=6.0):
+def opened(c, floor, middle=0.0, most=8.0):
     """Words stand on these pictures, so by day no large part of one may be too dark. Light is given to whole dark areas,
     never to single dots: the blacks between leaves and under stones stay black, as when a photographer opens the shade."""
+    # a phone shows only the middle strip, close up, with words over nearly all of it
+    floor = floor * (1 + middle * np.exp(-(((np.arange(c.shape[1]) / c.shape[1] - 0.5) / 0.13) ** 2)))[None]
     around = gaussian_filter(np.minimum(np.maximum(c @ camera.LUMA, 0), 2 * floor), 55 * c.shape[1] / 1920)
     return c * np.clip(floor / around, 1, most)[..., None]
 
@@ -66,14 +68,17 @@ def finish(folder, light, s, white=None, tone=1.0, sheet=1.0, film=None):
             c[box] = np.where(white[box][..., None] > 0.05, c[box], np.minimum(c[box], 1.6 * around + 0.01))
         if film is not None:  # a film's first picture; what lies under it is kept for the rest (streams-film.py)
             a, b, clear = film
-            rows = np.flatnonzero(a.max(1) > 0)
-            cut = slice(max(rows[0] - 80, 0), rows[-1] + 80)
-            under, light_ = c[cut].copy(), (0.25 * lit + 0.75 * soft)[cut] * sheet
+            under, light_ = c.copy(), (0.25 * lit + 0.75 * soft) * sheet
             c = c * (1 - a[..., None]) + (0.25 * lit + 0.75 * soft) * (a * b * sheet)[..., None]
-            np.savez(f"{folder}/{light}-under.npz", under=under.astype("f2"), sheet=light_.astype("f2"), first=c[cut].astype("f2"), clear=clear[cut].astype("f2"), y=cut.start)
+            np.savez(f"{folder}/{light}-under.npz", under=under.astype("f2"), sheet=light_.astype("f2"), first=c.astype("f2"), clear=clear.astype("f2"))
             white = np.maximum(white, a)
+        if "wets" in s:  # rock beside a fall is dark with its spray
+            c = c * (1 - s["wets"] * np.clip(1.6 * gaussian_filter(white, 60 * w / 2560), 0, 1) * (1 - white))[..., None]
     if light == "day":  # a camera set for shade: the blue of the sky is taken out of what only the sky lights
-        c = opened(c * np.array(s.get("balance", (1, 1, 1)), "f4"), s["open"] / s["bright"][0])
+        if "moss" in s:  # moss in shade is more olive than its scan
+            extra = np.clip(c[..., 1] - np.maximum(c[..., 0], c[..., 2]), 0, None) * s["moss"]
+            c = c + np.stack([0.62 * extra, -0.22 * extra, -0.35 * extra], -1)
+        c = opened(c * np.array(s.get("balance", (1, 1, 1)), "f4"), s["open"] / s["bright"][0], s.get("middle", 0.0))
     both = np.dstack([c, np.ones((h, w), "f4") if land is None else np.maximum(land, white)]).astype("f4")
     channels = {"V.Combined": np.ascontiguousarray(both)}
     channels |= {"V.Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
@@ -113,6 +118,8 @@ def main(name, folder):
                 if photo.pieces(name, "film"):
                     film, filmed = photo.cover(name, w, h, "film"), photo.reach(name, w, h)
                     clear = gaussian_filter(((leaf < 0.3) | (far > s["behind"])).astype("f4"), 0.6)  # ferns that hang in front of it
+                    if "lip" in s:
+                        clear *= gaussian_filter((~sky & (far < 18.6)).astype("f4"), 1.5) ** 2
                     film, filmed = (film[0] * clear, film[1], clear), filmed * clear
                 sheet = s.get("sheet", 0.42)  # real white water returns well under half of what a white sheet does
             else:
@@ -123,7 +130,7 @@ def main(name, folder):
                 spray, falling = (1 - (1 - f) * (1 - drops.astype("f4")) for f in (spray, falling))
             spray = spray * (~sky & ((leaf < 0.3) | (far > 11.5)))
             if "lip" in s:  # nothing hangs in the air above the edge
-                spray = spray * ~((leaf > 0.3) & (where[..., 2] > s["lip"]))
+                spray = spray * gaussian_filter((~sky & (far < 18.6)).astype("f4"), 1.5) ** 2
             for light in ("day", "night"):
                 finish(folder, light, s, spray, tone, sheet, film)
         mask = np.where(water > 0.5, 0.5 + 0.5 * np.clip(look(d["white"]) if spray is None else spray * 1.15, 0, 1) * np.clip(water * 2 - 1, 0, 1), mask * (1 - water))
@@ -166,6 +173,10 @@ def main(name, folder):
         env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_STARS": ":".join(map(str, s["stars"]))},
         check=True,
     )  # fmt: skip
+    for light, wide, small in (("day", 86, 80), ("night", 86, 80)):  # rock and leaves hide what a sky would show
+        for sort, quality in (("", wide), ("-small", small)):
+            file = f"public/places/{name}/{light}{sort}.webp"
+            Image.open(file).convert("RGB").save(file, quality=quality, method=6, use_sharp_yuv=True)
     path = f"public/places/{name}/noise.webp"
     noise = np.asarray(Image.open(path).convert("RGB")).copy()
     top = max(float(np.percentile(np.abs([across, down]), 99.7)), 1e-3)

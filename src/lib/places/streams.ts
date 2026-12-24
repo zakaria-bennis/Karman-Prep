@@ -24,8 +24,8 @@ vec3 still(vec2 at) {
 vec3 carried(vec3 light, vec2 at, float turn) {
   float w = wet(at);
 #ifdef WATER
-  // filmed water moves by itself, once its film plays
-  w *= 1. - smoothstep(.55, .95, white(at)) * mix(uFlow.w, uFlow.y, uLight);
+  // filmed water moves by itself, and until its film plays it is the film's first picture
+  w *= 1. - smoothstep(.55, .95, white(at));
 #endif
   if (w <= 0.) return light;
   vec2 c = current(at);

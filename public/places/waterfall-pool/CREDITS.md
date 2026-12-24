@@ -13,6 +13,7 @@ white lies was taken from them, laid over our own rock and lit by our own sun an
 
 - I Am Sorin, film 10008516 (the fall).
 - Engin Akyurt, film 12374022 (its foot).
+- Erik Mclean, photo 9945618.
 - Petr Ganaj, photo 4072418.
 
 The stars are where they stand: Hipparcos (ESA), through the XHIP catalogue.
