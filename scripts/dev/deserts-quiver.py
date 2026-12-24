@@ -74,10 +74,10 @@ def tree(seed, forks=6):
     parts, tips = [], []
 
     def branch(at, way, thick, long, level, plane):
-        steps = 9 if level == 0 else 6
-        path, on, to = [at], way, r.normal(0, 0.05, 3)
+        steps = 10
+        path, on, to = [at], way, r.normal(0, 0.012 if level == 0 else 0.045, 3)
         for _ in range(steps - 1):
-            on = on + to + [0, 0, 0.045 * level]
+            on = on + to + [0, 0, 0.014 * level]
             on = on / np.linalg.norm(on)
             path.append(path[-1] + on * long / (steps - 1))
         path = np.array(path)
@@ -85,21 +85,24 @@ def tree(seed, forks=6):
         wide = thick * (1 - 0.20 * share)
         if level == 0:  # the foot spreads over the rock
             wide = wide * (1 + 0.75 * np.exp(-share * long / 0.22))
-        wide[-1] *= 1.06  # and every fork is a little swollen
-        parts.append((*limb(path, wide), np.full(steps * ROUND, max(0.0, 1 - 0.36 * level - 0.25 * (level > 0)))))
+        else:  # a limb leaves its parent as thick as that is, and slims within a hand or two
+            wide = wide * (1 + 0.30 * np.exp(-share * long / (1.1 * thick)))
+        wide[-1] *= 1.04  # and every fork is a little swollen
+        bark = np.maximum(0, 1 - 0.34 * (level - 1 + np.clip(share * 1.6, 0, 1))) if level else np.ones(steps)
+        parts.append((*limb(path, wide), np.repeat(bark, ROUND)))
         if level == forks or (level > 3 and r.uniform() < 0.10):
             tips.append((path[-1], on))
             return
         a, b = around(on)
         plane = plane + math.pi / 2 + r.normal(0, 0.45)
         side = math.cos(plane) * a + math.sin(plane) * b
-        spread = math.radians(r.uniform(24, 36) * (1.12 if level == 0 else 1))
+        spread = math.radians(r.uniform(27, 41) * (1.12 if level == 0 else 1))
         for s in (1, -1) if level or r.uniform() < 0.5 else (1, -1, 0.1):
             lean = spread * s * r.uniform(0.8, 1.2)
             turn = on * math.cos(lean) + side * math.sin(lean)
-            branch(path[-1] - on * thick * 0.35, turn / np.linalg.norm(turn), wide[-1] * r.uniform(0.70, 0.78), long * (0.40 if level == 0 else r.uniform(0.74, 0.92)), level + 1, plane)
+            branch(path[-1] - on * thick * 0.35, turn / np.linalg.norm(turn), wide[-1] * r.uniform(0.70, 0.78), long * (0.52 if level == 0 else r.uniform(0.74, 0.92)), level + 1, plane)
 
-    branch(np.array([0, 0, -0.12]), np.array([r.normal(0, 0.05), r.normal(0, 0.05), 1.0]), 0.30, 2.05, 0, r.uniform(0, 6))
+    branch(np.array([0, 0, -0.12]), np.array([r.normal(0, 0.03), r.normal(0, 0.03), 1.0]), 0.31, 1.75, 0, r.uniform(0, 6))
     return parts, tips, r
 
 

@@ -75,13 +75,24 @@ broad = lambda f: lambda x, y: f(x / (1 + y / 90), y / (1 + y / 90))
 purple_run, yellow_run, white_run, lane = map(broad, (purple_run, yellow_run, white_run, lane))
 
 
+def river(x, y, middle, wide):
+    """1 along a winding line, falling to 0 at its banks."""
+    return 1 - np.abs(x - middle(y)) / wide(y)
+
+
 def blooms(x, y):
-    """How thick each kind stands: orange, purple, yellow, white, 0 to 1."""
+    """How thick each kind stands: orange, purple, yellow, white, 0 to 1. Two rivers cross the picture, a purple one from
+    the near right to the far left and a yellow one the other way; past them the bands fall as they will."""
     rag = 0.35 * ragged(x, y)
     open_ = np.clip((np.abs(lane(x, y)) - 0.10 + 0.4 * rag) / 0.18, 0, 1)  # bare paths of sand and stones
-    purple = np.clip((purple_run(x, y) - 0.62 + rag) / 0.35, 0, 1)
-    yellow = np.clip((yellow_run(x, y) - 0.72 + rag) / 0.35, 0, 1) * (1 - purple)
-    white = np.clip((white_run(x, y) - 1.15 + rag) / 0.3, 0, 1) * (1 - purple) * (1 - yellow)
+    far = np.clip((y - 45) / 40, 0, 1)
+    purple = river(x, y, lambda v: 3.4 - 0.55 * (v - 4) + 1.6 * np.sin(v / 4.5), lambda v: 0.9 + 0.10 * v)
+    purple = np.maximum(purple - 1.2 * far, purple_run(x, y) - 1.0 - 0.3 * (1 - far))
+    yellow = river(x, y, lambda v: -4.6 + 0.62 * (v - 6) + 1.5 * np.sin(v / 5 + 1.2), lambda v: 0.7 + 0.085 * v)
+    yellow = np.maximum(yellow - 1.2 * far, yellow_run(x, y) - 1.1 - 0.3 * (1 - far))
+    purple, yellow = np.clip((purple - 0.18 + rag) / 0.35, 0, 1), np.clip((yellow - 0.18 + rag) / 0.35, 0, 1)
+    yellow = yellow * (1 - purple)
+    white = np.clip((white_run(x, y) - 1.35 + rag) / 0.3, 0, 1) * (1 - purple) * (1 - yellow)
     orange = np.clip(1.05 - purple - yellow - 0.8 * white + rag, 0, 1)
     return [open_ * k for k in (orange, purple, yellow, white)]
 
@@ -152,7 +163,28 @@ def lod(asset, level, keep=lambda n: True):
 
 
 orange, white = lod("flower_ursinia", 0), lod("flower_heliophila", 0)
-yellow, daisy = lod("flower_stinkkruid", 0), lod("flower_empodium", 0)
+daisy = lod("flower_empodium", 0)
+
+
+def recoloured(things, hue, sat, value):
+    """The same daisy in its sister's colour: the two grow side by side there."""
+    made, done = [], {}
+    for o in things:
+        o = o.copy()
+        o.data = o.data.copy()
+        for k, m in enumerate(o.data.materials):
+            if m.name not in done:
+                done[m.name] = m.copy()
+                p = desert.Paint("", done[m.name])
+                for wire in list(p.t.links):
+                    if wire.to_socket.name in ("Diffuse", "Translucency", "Base Color"):
+                        p.put(p.shade(wire.from_socket, hue, sat, value), wire.to_socket)
+            o.data.materials[k] = done[m.name]
+        made.append(o)
+    return made
+
+
+yellow = recoloured(lod("flower_ursinia", 0), 0.553, 1.0, 1.45)
 near = 1.5
 of = lambda k, least=0.0: lambda x, y: np.maximum(blooms(x, y)[k], least)
 for name, things, count, near_, far_, low, high, k, least, seed in (
@@ -162,8 +194,8 @@ for name, things, count, near_, far_, low, high, k, least, seed in (
     if light == "night" and name.startswith(("orange", "yellow")):
         high = low + 0.55 * (high - low)  # they shut at dusk
     facing(desert.strew(name, things, land, count, near_, far_, 0.56, low, high, where=of(k, least), seed=seed), 34 if light == "day" else 8)
-desert.strew("purple", lod("leipoldtia_schultzei", 0), land, 210, near, 60, 0.56, 0.6, 1.25, where=of(1, 0.01), seed=5)
-desert.strew("purple far", lod("leipoldtia_schultzei", 1), land, 120, 60, 170, 0.56, 0.9, 1.7, where=of(1), seed=15)
+desert.strew("purple", lod("leipoldtia_schultzei", 0), land, 420, near, 60, 0.56, 0.7, 1.4, where=of(1, 0.01), seed=5)
+desert.strew("purple far", lod("leipoldtia_schultzei", 1), land, 240, 60, 170, 0.56, 1.0, 1.9, where=of(1), seed=15)
 desert.strew("succulents", lod("cheiridopsis_succulent", 0), land, 8, 2.5, 40, 0.56, 0.5, 0.9, where=drift(60), seed=6)
 desert.strew("low brush", lod("wild_rooibos_bush", 0) + lod("othonna_cerarioides", 0, lambda n: n[-6] in "efgh"), land, 9, 7, 260, 0.56, 0.5, 1.0, where=drift(260), seed=7)
 desert.strew("bushes", lod("searsia_burchellii", 0, lambda n: "large" not in n), land, 1.6, 25, 1600, 0.56, 0.25, 0.7, where=drift(150, 9), seed=8)
@@ -172,7 +204,7 @@ desert.strew("stones", desert.models("namaqualand_rocks_01") + desert.models("na
 
 
 boulders = [o for k in (2, 3, 4, 5, 6) for o in desert.models(f"namaqualand_boulder_0{k}", 1.0)] + desert.models("namaqualand_cliff_01", 1.0)
-desert.strew("rubble", boulders, land, 14, 400, 2600, 0.56, 0.7, 2.6, 2.0, 0.2, where=hills, seed=14, lean=0.4)
+desert.strew("rubble", boulders, land, 60, 400, 2600, 0.56, 0.35, 2.6, 2.4, 0.2, where=hills, seed=14, lean=0.4)
 desert.strew("boulders", boulders, land, 4.2, 400, 3200, 0.56, 1.8, 14.0, 3.6, 0.15, where=hills, seed=12, lean=0.2)
 
 
@@ -186,8 +218,8 @@ def put(things, x, y, size, turn, sink=0.0):
 quiver = importlib.import_module("deserts-quiver").grow
 old = quiver(4, 5.4)
 others = [quiver(7, 4.4, 5), quiver(9, 3.6, 5), quiver(12, 2.6, 3)]
-put(old, 7.1, 17.0, 1.0, 0.6, 0.06)
-for k, tx, ty, size, turn in ((2, 11.5, 24, 1.0, 2.1), (1, -12.8, 34, 1.05, 3.3), (2, -15.5, 38, 0.9, 1.0), (0, 24, 66, 1.05, 5.0), (0, -36, 92, 1.1, 0.9), (1, 9, 88, 1.0, 2.7), (0, 47, 150, 1.15, 1.9)):
+put(old, 5.3, 17.0, 1.0, 0.6, 0.06)
+for k, tx, ty, size, turn in ((2, 15.6, 37, 1.0, 2.1), (1, -12.8, 34, 1.05, 3.3), (2, -15.5, 38, 0.9, 1.0), (0, 24, 66, 1.05, 5.0), (0, -36, 92, 1.1, 0.9), (1, 9, 88, 1.0, 2.7), (0, 47, 150, 1.15, 1.9)):
     put(others[k], tx, ty, size, turn, 0.06)
 rocks = [desert.models(f"namaqualand_boulder_0{k}")[0] for k in (2, 4, 6)]
 for k, (bx, by, size, turn) in enumerate(((-5.4, 11.5, 0.62, 0.5), (-7.4, 13.0, 0.5, 2.0), (7.4, 15.5, 0.6, 4.0), (12, 30, 1.0, 1.1), (-17, 40, 1.2, 3.0))):
