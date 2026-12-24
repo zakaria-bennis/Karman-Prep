@@ -2,7 +2,7 @@
 broad head above its reach, and all of it in level beds, the soft ones worn back, the hard ones left standing as lips.
 Overhangs cannot be drawn as a height, so each rock is a solid: a field of numbers, and its skin where they are zero.
 
-`rock(kind, seed, tall)` gives one Blender object standing at the origin: "mushroom", "hen", "stump" or "tent"."""
+`rock(kind, seed, tall)` gives one Blender object standing at the origin: "mushroom", "anvil", "stump" or "tent"."""
 import importlib
 
 import numpy as np
@@ -34,7 +34,7 @@ def rock(kind="mushroom", seed=1, tall=6.0, cell=0.06):
     from skimage.measure import marching_cubes
 
     r = np.random.default_rng(seed)
-    wide = {"mushroom": 1.10, "hen": 1.15, "stump": 1.0, "tent": 0.9}[kind] * tall
+    wide = {"mushroom": 1.10, "anvil": 1.35, "stump": 1.0, "tent": 0.9}[kind] * tall
     n = (int(wide * 1.5 / cell), int(wide * 1.5 / cell), int(tall * 1.16 / cell))
     ax = [(np.arange(k, dtype="f4") - k / 2) * cell for k in n[:2]] + [np.arange(n[2], dtype="f4") * cell - 0.06 * tall]
     x, y, z = np.meshgrid(*ax, indexing="ij", copy=False)
@@ -50,13 +50,10 @@ def rock(kind="mushroom", seed=1, tall=6.0, cell=0.06):
         neck, low = r.uniform(0.13, 0.17), r.uniform(0.42, 0.55)
         line = neck + 0.20 * np.exp(-h / 0.07) + (r.uniform(0.34, 0.44) - neck) * step(low, low + 0.20)
         line = line * np.sqrt(np.clip(1 - np.clip((h - 0.72) / 0.29, 0, 1) ** 2.4, 0, 1))
-    elif kind == "hen":  # a body on a foot, and a head at one side
-        body = 0.12 + 0.18 * np.exp(-h / 0.08) + 0.17 * step(0.22, 0.42)
-        line = body * np.sqrt(np.clip(1 - np.clip((h - 0.48) / 0.24, 0, 1) ** 2.2, 0, 1))
-        side = np.hypot((x - 0.24 * tall) * 1.05, y * 1.25)
-        up = 0.10 * np.sqrt(np.clip(1 - np.clip((h - 0.80) / 0.17, 0, 1) ** 2.2, 0, 1)) * (h > 0.40) + 0.02 * (h < 0.8)
-        d = np.minimum(d - line * tall, side + 0.18 * tall * np.clip(0.62 - h, 0, 1) - up * tall)
-        line = np.zeros_like(h)
+    elif kind == "anvil":  # one that the sand has nearly cut through: a long table on a short foot, heavier at one end
+        d = np.hypot((px - 0.10 * tall) * 0.62, py * 1.15)
+        line = 0.17 + 0.16 * np.exp(-h / 0.10) + 0.27 * step(0.34, 0.60)
+        line = line * np.sqrt(np.clip(1 - np.clip((h - 0.62) / 0.32, 0, 1) ** 2.0, 0, 1))
     elif kind == "stump":
         line = (0.40 + 0.12 * np.exp(-h / 0.12) - 0.10 * h) * np.sqrt(np.clip(1 - np.clip((h - 0.62) / 0.38, 0, 1) ** 2.6, 0, 1))
     else:
@@ -64,14 +61,21 @@ def rock(kind="mushroom", seed=1, tall=6.0, cell=0.06):
     field = d - line * tall
     hard = beds(ax[2] + 0.0, seed + 3, 0.036 * tall)[None, None]
     tilt = cloud(n, 0.5 * tall / cell, seed * 10 + 5)
-    field -= 0.030 * tall * hard * (0.6 + 0.5 * np.clip(tilt, -1, 1))  # beds
-    field += 0.022 * tall * cloud(n, 0.085 * tall / cell, seed * 10 + 6)
+    field -= 0.036 * tall * hard * (0.6 + 0.5 * np.clip(tilt, -1, 1))  # beds
+    thin = beds(ax[2] + 0.0, seed + 9, 0.010 * tall)[None, None]
+    field -= 0.0100 * tall * thin * np.clip(0.4 + tilt, 0, 1.2)
+    field += 0.015 * tall * cloud(n, 0.085 * tall / cell, seed * 10 + 6)
     pits = cloud(n, 0.030 * tall / cell, seed * 10 + 7)
-    field += 0.010 * tall * np.clip(pits, 0, 1.5) + 0.005 * tall * cloud(n, 0.014 * tall / cell, seed * 10 + 8)
+    field += 0.006 * tall * np.clip(pits, 0, 1.5) + 0.006 * tall * cloud(n, 0.014 * tall / cell, seed * 10 + 8)
     cracks = np.abs(cloud(n, 0.20 * tall / cell, seed * 10 + 9))
     field += 0.030 * tall * np.exp(-((cracks / 0.035) ** 2)) * np.clip(tilt + 0.6, 0, 1)
+    for _ in range(3):  # whole pieces have split off and left flat, sharp-edged faces
+        q, tip = r.uniform(0, 6.283), r.uniform(-0.45, 0.6)
+        away = np.array([np.cos(q) * np.cos(tip), np.sin(q) * np.cos(tip), np.sin(tip)])
+        reach = r.uniform(0.34, 0.46) * tall
+        field = np.maximum(field, x * away[0] + y * away[1] + (z - r.uniform(0.45, 0.85) * tall) * away[2] - reach)
     field = np.maximum(field, -(z + 0.05 * tall))
-    v, f, _, _ = marching_cubes(gaussian_filter(field, 0.6), 0.0)
+    v, f, _, _ = marching_cubes(gaussian_filter(field, 0.45), 0.0)
     v = v * cell + [ax[0][0], ax[1][0], ax[2][0]]
     m = bpy.data.meshes.new(f"chalk {kind} {seed}")
     m.vertices.add(len(v))
@@ -107,5 +111,5 @@ def skin():
     c = p.mix(1.0, c, p.ramp(fine.outputs[0], (0.30, 0.70), (0.50, 1.0), (0.70, 1.05)), "MULTIPLY")
     p.put(p.mix(1.0, c, p.ramp(where.outputs["Pointiness"], (0.42, (0.66, 0.58, 0.48)), (0.50, (1.0, 1.0, 1.0))), "MULTIPLY"), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.92, 0.15
-    p.put(p.bump(fine.outputs[0], 0.035, 1.0, p.bump(p.scan("rock_face_03", "disp", 2.4, 0.3, True), 0.07)), p.body.inputs["Normal"])
+    p.put(p.bump(fine.outputs[0], 0.035, 1.0, p.bump(p.scan("rock_face_03", "disp", 2.4, 0.3, True), 0.14)), p.body.inputs["Normal"])
     return p.m

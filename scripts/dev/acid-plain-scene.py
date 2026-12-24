@@ -64,8 +64,10 @@ class Crust:
         tiny = take(rough, 0.008, x, y, 90)
         top = np.maximum(level[a], level[b]) + 0.040 + 0.024 * lump + 0.010 * tiny
         inside = level[a] + np.where(wet[a], -0.16, 0.035 + 0.045 * lump + 0.014 * tiny + 0.05 * take(slow, 0.06, x, y, 50))
-        fall = np.clip((edge - wide) / (0.10 + 0.25 * wet[a]), 0, 1)
+        fall = np.clip((edge - wide) / 0.12, 0, 1)
         fall = fall * fall * (3 - 2 * fall)
+        shelf = np.clip((edge - wide - 0.10) / (0.45 + 0.35 * np.clip(take(slow, 0.10, x, y, 940) + 0.5, 0, 2)), 0, 1)  # under water the salt goes on, and slopes away
+        inside = np.where(wet[a], level[a] - 0.018 - 0.145 * shelf**1.4 + 0.020 * lump * (1 - shelf) + 0.03 * np.clip(take(slow, 0.05, x, y, 333) - 0.9, 0, 1), inside)
         z = top + (inside - top) * fall
         far = np.clip((np.hypot(x, y) - 260) / 140, 0, 1)
         z = z * (1 - far) + far * 0.05 * lump
@@ -97,13 +99,18 @@ ground.data.materials.append(p.m)
 # ---- the brine: every pool its own colour, paler over its shallow edge
 keep = y[:, 0] < 415
 wz = level[a] - 0.012
-paint = np.array([(0.035, 0.36, 0.270), (0.150, 0.46, 0.110), (0.42, 0.56, 0.030), (0.55, 0.40, 0.012), (0.40, 0.16, 0.014)])
+paint = np.array([(0.040, 0.33, 0.270), (0.170, 0.43, 0.130), (0.42, 0.50, 0.050), (0.55, 0.40, 0.012), (0.40, 0.16, 0.014)])
 own = np.stack([np.interp(np.clip(age * 1.15 - 0.05, 0, 1) * 4, np.arange(5), paint[:, k]) for k in range(3)], -1)
-shade = own[a] * (1.05 - 0.30 * deep[..., None]) + np.array((0.40, 0.42, 0.16)) * (1 - np.clip(deep * 1.25, 0, 1))[..., None] * 0.75
-water = desert.sheet("brine", x[keep], y[keep], np.where(wet[a], wz, z - 0.3)[keep], [("own", shade[keep])])
+cloudy = 1 + 0.16 * take(slow, 0.13, x, y, 111) + 0.09 * take(slow, 0.035, x, y, 222)
+shallow = (1 - np.clip(deep * 1.15, 0, 1))[..., None] ** 1.3
+shade = own[a] * ((1.10 - 0.42 * deep) * cloudy)[..., None] * (1 - 0.7 * shallow) + np.array((0.52, 0.53, 0.25)) * shallow * 0.85 * (0.8 + 0.25 * take(rough, 0.03, x, y))[..., None]
+# salt that has grown on the still surface and drifted to the edges: thin pale rafts
+raft = np.clip((take(slow, 0.040, x, y, 444) + 0.6 * take(rough, 0.012, x, y, 55) + 0.9 * (1 - np.clip(edge / 0.9, 0, 1)) - 1.55) / 0.12, 0, 1) * wet[a]
+water = desert.sheet("brine", x[keep], y[keep], np.where(wet[a], wz, z - 0.3)[keep], [("own", (shade * (1 - raft[..., None]) + np.array((0.70, 0.66, 0.46)) * raft[..., None])[keep]), ("raft", raft[keep])])
 w = desert.Paint("brine")
 w.put(w.colour("own"), w.body.inputs["Base Color"])
-w.body.inputs["Roughness"].default_value, w.body.inputs["IOR"].default_value = 0.03, 1.37
+w.put(w.ramp(w.number("raft"), (0.0, 0.03), (1.0, 0.6)), w.body.inputs["Roughness"])
+w.body.inputs["IOR"].default_value = 1.37
 ripple = w.node("TexNoise", w.node("NewGeometry").outputs["Position"])
 ripple.inputs["Scale"].default_value, ripple.inputs["Detail"].default_value = 5.0, 3.0
 w.put(w.bump(ripple.outputs[0], 0.0018), w.body.inputs["Normal"])

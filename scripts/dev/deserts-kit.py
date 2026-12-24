@@ -259,6 +259,28 @@ def strew(name, things, land, count, near, far, spread, low, high, power=2.0, si
     return kit.scatter(name, things, np.stack([x, y, land.at(x, y) - size * sink], -1), size, weights or [1] * len(things), lean)
 
 
+def feet(name, things, places, land, each, reach, low, high, clear=0.4, seed=5, lean=0.5, weights=None):
+    """What gathers at the foot of whatever stands: `each` things round every one of `places` (x, y), most of them close by,
+    out to about `reach` metres, none nearer than `clear`. Nothing in nature meets the ground in a clean line."""
+    import scene_kit as kit
+
+    r = np.random.default_rng(seed)
+    spots = np.repeat(np.asarray(places, float), each, 0)
+    q, far = r.uniform(0, math.tau, len(spots)), clear + np.abs(r.normal(0, reach, len(spots)))
+    spots = spots + np.stack([np.cos(q) * far, np.sin(q) * far], -1)
+    size = low + (high - low) * r.uniform(size=len(spots)) ** 2.2
+    return kit.scatter(name, things, np.c_[spots, land.at(*spots.T)], size, weights or [1] * len(things), lean)
+
+
+def pebble(name, tone, scan="gray_rocks"):
+    """The material of loose stones: a scanned rock, in the given colour, so that they stand out from the soil they lie on."""
+    p = Paint(name)
+    gray = p.shade(p.scan(scan, "diff", 0.7, 0.3, True), 0.5, 0.25, 1.6)
+    p.put(p.mix(1.0, gray, tone, "MULTIPLY"), p.body.inputs["Base Color"])
+    p.body.inputs["Roughness"].default_value = 0.85
+    return p.m
+
+
 def clod(k, material, flat=0.55):
     """A broken lump, a metre across and nothing but corners: a crumb of salt when small, a boulder when large."""
     import bpy

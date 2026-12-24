@@ -101,3 +101,47 @@ def grow(seed=1, tall=12.0, stems=1, full=1.0):
     wood.faces[1:] = [g + len(p) for g in wood.faces[1:]]
     wood.tones.insert(0, np.zeros((len(p), 3)))
     return importlib.import_module("deserts-saguaro").joined([wood.done(f"gum {seed}", bark()), green.done(f"gum leaves {seed}", poppy.silk())], f"ghost gum {seed}")
+
+
+def shed(seed):
+    """What a gum lets fall: curled ribbons of bark, a few leaves, a twig."""
+    r = np.random.default_rng(seed)
+    s = poppy.Shape()
+    for _ in range(int(r.integers(2, 5))):
+        q, long, half = r.uniform(0, math.tau), r.uniform(0.15, 0.70), r.uniform(0.012, 0.038)
+        t = np.linspace(0, 1, 10)[:, None]
+        way, side = np.array([math.cos(q), math.sin(q), 0]), np.array([-math.sin(q), math.cos(q), 0])
+        mid = np.array([*r.normal(0, 0.22, 2), 0.012]) + way * long * (t - 0.5) + side * long * 0.15 * np.sin(t * r.uniform(1, 4)) + np.array([0, 0, 1.0]) * (0.02 + 0.05 * r.uniform() * np.sin(t * math.pi * r.uniform(0.6, 2)) ** 2)
+        v = np.linspace(-1, 1, 5)
+        curl = r.uniform(0.6, 2.4)
+        grid = mid[:, None] + (side * half)[None, None] * np.sin(v * curl)[None, :, None] / curl + np.array([0, 0, half])[None, None] * (1 - np.cos(v * curl))[None, :, None] / curl
+        s.patch(grid, np.array(((0.50, 0.40, 0.31), (0.34, 0.22, 0.15), (0.60, 0.53, 0.45))[int(r.integers(3))]) * r.uniform(0.6, 1.1))
+    for _ in range(9):
+        q = r.uniform(0, math.tau)
+        a, b = np.array([math.cos(q), math.sin(q), 0]), np.array([-math.sin(q), math.cos(q), 0])
+        at, t = np.array([*r.normal(0, 0.3, 2), 0.008]), np.linspace(0, 1, 5)[:, None]
+        curve, edge = at + a * 0.13 * t + b * 0.03 * np.sin(t * 2.6), b * 0.011 * np.array([0.2, 1, 0.9, 0.5, 0.03])[:, None]
+        s.patch(np.stack([curve - edge, curve + edge + [0, 0, 0.004]], 1), np.array((0.36, 0.23, 0.12)) * r.uniform(0.5, 1.3))
+    return s.done(f"shed {seed}", poppy.silk())
+
+
+def fallen(seed, long=4.0):
+    """A limb the last storm broke off, gray by now, lying on its own branches."""
+    r = np.random.default_rng(seed)
+    s = poppy.Shape()
+
+    def lie(at, q, long, thick, level):
+        t = np.linspace(0, 1, 11)[:, None]
+        way, side = np.array([math.cos(q), math.sin(q), 0]), np.array([-math.sin(q), math.cos(q), 0])
+        path = at + way * long * t + side * long * 0.12 * np.sin(t * r.uniform(2, 5) + r.uniform(0, 3)) + np.array([0, 0, 1.0]) * (0.10 * long * np.sin(t * math.pi) * r.uniform(0, 1) + 0.10 * long * level * t * r.uniform(-0.3, 1))
+        path[:, 2] = np.maximum(path[:, 2], thick * 0.6)
+        p, f = quiver.limb(path, thick * np.linspace(1, 0.35, 11))
+        s.points.append(p), s.faces.append(f + s.n), s.tones.append(np.tile(np.array((0.40, 0.355, 0.31)) * r.uniform(0.75, 1.1), (len(p), 1)))
+        s.n += len(p)
+        if level < 4:
+            for _ in range(int(r.integers(2, 4))):
+                k = int(r.integers(3, 10))
+                lie(path[k], q + r.choice([-1, 1]) * r.uniform(0.35, 1.0), long * r.uniform(0.35, 0.6), thick * 0.5, level + 1)
+
+    lie(np.zeros(3), 0.0, long, 0.022 * long, 0)
+    return s.done(f"fallen limb {seed}", poppy.silk())

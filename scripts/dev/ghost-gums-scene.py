@@ -25,12 +25,17 @@ swell, slow = desert.soft((512, 512), 9, 4), desert.soft((1024, 1024), 11, 3)
 take = lambda f, m, x, y, k=0: desert.map_coordinates(f, [np.asarray(y) / m % len(f) + k, np.asarray(x) / m % len(f)], order=1, mode="grid-wrap")
 
 
+by_hand = [(-10.5, 29, 0, 0.95), (13.5, 40, 1, 1.0), (-20, 62, 2, 1.0), (4.5, 84, 4, 1.0), (30, 90, 0, 0.95), (-7, 128, 3, 1.1), (-52, 120, 1, 1.0), (21, 150, 2, 0.9), (52, 170, 4, 1.05)]
+
+
 class Sands:
     """A sand plain with long low rises; at its end, forty kilometres off, the worn down stumps of old ranges."""
 
     def at(self, x, y):
         far = np.hypot(x, y)
         low = 0.30 * take(swell, 2.6, x, y) * np.clip(far / 25, 0.08, 1) + 1.6 * take(swell, 14.0, x, y, 60) * np.clip((far - 40) / 300, 0, 1)
+        for tx, ty, *_ in by_hand[:4]:
+            low = low + 0.22 * np.exp(-np.maximum(np.hypot(np.asarray(x) - tx, np.asarray(y) - ty) - 0.35, 0) / 0.8)
         return low
 
 
@@ -73,7 +78,6 @@ hills.data.materials.append(p2.m)
 
 gum = importlib.import_module("deserts-gum").grow
 kinds = [gum(4, 13.5, 1), gum(9, 12.0, 2), gum(15, 15.0, 1, 0.8), gum(22, 9.0, 3), gum(28, 11.0, 1, 1.2), gum(33, 6.0, 1, 1.1)]
-by_hand = [(-10.5, 29, 0, 0.95), (13.5, 40, 1, 1.0), (-20, 62, 2, 1.0), (4.5, 84, 4, 1.0), (30, 90, 0, 0.95), (-7, 128, 3, 1.1), (-52, 120, 1, 1.0), (21, 150, 2, 0.9), (52, 170, 4, 1.05)]
 at = np.array([q[:2] for q in by_hand], float)
 for k in range(6):
     these = np.array([q[2] == k for q in by_hand])
@@ -86,17 +90,21 @@ kit.scatter("gums far", kinds, np.stack([tx, ty, land.at(tx, ty)], -1)[ok], r.un
 
 brush = importlib.import_module("deserts-brush")
 SPREAD = 0.56
-round_ = brush.grow("spinifex", 12, seed=5)
+round_ = brush.grow("spinifex", 12, seed=5) + brush.grow("spinifex gone gray", 5, seed=6)
 clumps = lambda x, y: np.clip(0.34 + 0.55 * middle(x, y) + 0.40 * small(x, y), 0.0, 1)
 desert.strew("spinifex", round_, land, 62, 3.4, 70, SPREAD, 0.35, 1.7, 1.6, where=clumps, seed=1)
 desert.strew("spinifex far", round_, land, 22, 70, 620, SPREAD, 0.7, 2.1, 1.3, where=clumps, seed=2)
 desert.strew("mulga", brush.grow("creosote", 6, seed=9) + brush.grow("paloverde", 2, seed=12), land, 0.30, 60, 3200, SPREAD, 0.9, 2.6, where=lambda x, y: np.clip(0.5 * wide(x, y) + 0.3 * middle(x, y), 0, 1), seed=3)
 desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 110, 2.6, 60, SPREAD, 0.2, 0.8, where=lambda x, y: np.clip(0.9 * small(x, y) - 0.25 * middle(x, y) - 0.25, 0, 1), seed=4)
 desert.strew("fallen sticks", brush.grow("skeleton", 5, seed=6) + brush.grow("litter", 5, seed=7), land, 90, 2.6, 45, SPREAD, 0.25, 1.1, where=lambda x, y: np.clip(0.4 + 0.4 * small(x, y), 0.05, 1), seed=5, lean=0.4)
-# strips of bark, sticks and leaves lie where the trees dropped them
-q = np.repeat(at[:6], 70, 0)
-q = q + r.normal(0, 1, q.shape) * 2.4
-kit.scatter("under the gums", brush.grow("litter", 6, seed=21) + brush.grow("skeleton", 4, seed=22), np.c_[q, land.at(*q.T) + 0.01], r.uniform(0.3, 1.1, len(q)), [1.6] * 6 + [0.7] * 4, 0.3)
+gums = importlib.import_module("deserts-gum")
+desert.feet("shed bark", [gums.shed(k) for k in range(8)], at[:7], land, 130, 2.3, 0.7, 1.5, 0.25, seed=21, lean=0.2)
+desert.feet("tufts at their feet", brush.grow("ricegrass", 5, seed=23) + brush.grow("skeleton", 3, seed=24), at[:7], land, 34, 1.2, 0.25, 0.9, 0.35, seed=22)
+o = gums.fallen(3, 4.4)
+o.location, o.rotation_euler = (-6.6, 21.5, float(land.at(np.array([-6.6]), np.array([21.5]))[0]) + 0.02), (0, 0, 0.35)
+kit.bpy.context.scene.collection.objects.link(o)
+gibber = desert.pebble("gibber", (0.30, 0.125, 0.080))
+desert.strew("gibber", [desert.clod(30 + k, gibber, 0.6) for k in range(6)], land, 3000, 2.4, 60, SPREAD, 0.012, 0.13, 3.2, 0.2, where=lambda x, y: np.clip(0.28 + 0.6 * middle(x + 300, y) + 0.55 * small(x, y + 90), 0.04, 1), seed=16, lean=0.4)
 stones = [desert.clod(k, p.m) for k in range(5)]
 desert.strew("stones", stones, land, 1100, 2.6, 34, SPREAD, 0.008, 0.09, 6.0, 0.25, where=lambda x, y: np.clip(0.3 + 0.6 * small(x, y), 0, 1), seed=6)
 

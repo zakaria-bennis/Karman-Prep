@@ -1,4 +1,4 @@
-"""The white desert of western Egypt: chalk that was the floor of a sea, carved by flying sand into mushrooms, hens and
+"""The white desert of western Egypt: chalk that was the floor of a sea, carved by flying sand into mushrooms, anvils and
 tents, standing on a pavement as white as they are, with ochre sand blown between. Day: a low sun. Dark: the lilac light
 before sunrise. The rocks are sculpted here (deserts-chalk.py); the sand is scanned (Poly Haven and ambientCG, CC0).
 public/places/chalk-desert/CREDITS.md names what it is made of.
@@ -24,7 +24,7 @@ r = np.random.default_rng(71)
 swell, slow = desert.soft((512, 512), 9, 4), desert.soft((1024, 1024), 11, 3)
 take = lambda f, m, x, y, k=0: desert.map_coordinates(f, [np.asarray(y) / m % len(f) + k, np.asarray(x) / m % len(f)], order=1, mode="grid-wrap")
 WIND = 0.5  # radians: where the sand goes, from the right
-by_hand = [(-10.5, 27, 0, 1.0, 0.3), (12.0, 36, 1, 1.0, 2.6), (2.5, 62, 2, 1.0, 1.0), (-24, 60, 3, 1.0, 4.0), (27, 72, 0, 1.15, 2.0), (-8, 98, 4, 1.0, 0.0), (41, 118, 2, 1.2, 3.0), (-43, 112, 0, 0.95, 5.0), (15, 140, 5, 1.0, 1.0), (-22, 165, 1, 1.1, 0.4), (64, 170, 5, 1.0, 2.0), (-75, 180, 4, 1.2, 1.0)]
+by_hand = [(-10.5, 27, 0, 1.0, 2.4), (13.0, 38, 1, 1.0, 0.5), (2.5, 62, 2, 1.0, 1.0), (-24, 60, 3, 1.0, 4.0), (27, 72, 0, 1.15, 2.0), (-8, 98, 4, 1.0, 0.0), (41, 118, 2, 1.2, 3.0), (-43, 112, 0, 0.95, 5.0), (15, 140, 5, 1.0, 1.0), (-22, 165, 1, 1.1, 0.4), (64, 170, 5, 1.0, 2.0), (-75, 180, 4, 1.2, 1.0)]
 
 
 class Floor:
@@ -37,7 +37,7 @@ class Floor:
         fill = 0.16 * lie + 0.05 * take(slow, 0.10, x, y, 300)
         for tx, ty, k, size, _ in by_hand[:8]:  # it is scoured away before a rock and lies in a tail behind it
             du, dv = (np.asarray(x) - tx) * c + (np.asarray(y) - ty) * s, (np.asarray(y) - ty) * c - (np.asarray(x) - tx) * s
-            fill = fill + 0.42 * np.exp(-((dv / 1.8) ** 2)) * np.exp(-np.maximum(du, 0) / 6) * (du > 0) - 0.18 * np.exp(-(((du + 2.2) / 1.6) ** 2) - (dv / 2.4) ** 2)
+            fill = fill + 0.42 * np.exp(-((dv / 1.8) ** 2)) * np.exp(-np.maximum(du - 1.0, 0) / 6) * np.clip(0.5 + du / 3.0, 0, 1) ** 2 - 0.18 * np.exp(-(((du + 2.2) / 1.6) ** 2) - (dv / 2.4) ** 2)
         return fill
 
     def chalk(self, x, y):
@@ -63,7 +63,7 @@ over = np.clip((sand - chalk) / 0.035, 0, 1)
 grown = importlib.import_module("deserts-ripples").height
 close = np.searchsorted(rows, 45)
 z = np.maximum(chalk, sand)
-z[:close] += over[:close] * np.clip((45 - y[:close]) / 12, 0, 1) * 0.011 * grown("fine", x[:close], y[:close], WIND)
+z[:close] += over[:close] * np.clip((45 - y[:close]) / 12, 0, 1) * 0.011 * (0.45 * grown("fine", x[:close], y[:close], WIND) + 1.15 * grown("plain", x[:close], y[:close], WIND, (3.0, 7.0)))
 z = z - (y / 1000) ** 2 * 0.067
 chalky = importlib.import_module("deserts-chalk")
 ground = desert.sheet("ground", x, y, z, [("sand", over), ("afar", np.clip((y - 35) / 60, 0, 1) * np.clip((700 - y) / 500, 0, 1))])
@@ -80,7 +80,7 @@ p.put(p.bump(p.ripples("fine", WIND), 0.011, p.sum("MULTIPLY", p.number("afar"),
 ground.data.materials.append(p.m)
 
 cell = 0.045 if width > 2000 else 0.06 if width > 1200 else 0.09
-kinds = [chalky.rock("mushroom", 3, 6.4, cell), chalky.rock("hen", 5, 5.2, cell), chalky.rock("mushroom", 8, 7.6, cell * 1.3), chalky.rock("stump", 12, 4.2, cell * 1.3), chalky.rock("tent", 14, 6.0, cell * 1.5), chalky.rock("mushroom", 21, 5.0, cell * 1.5)]
+kinds = [chalky.rock("mushroom", 3, 6.4, cell), chalky.rock("anvil", 5, 5.0, cell), chalky.rock("mushroom", 8, 7.6, cell * 1.3), chalky.rock("stump", 12, 4.2, cell * 1.3), chalky.rock("tent", 14, 6.0, cell * 1.5), chalky.rock("mushroom", 21, 5.0, cell * 1.5)]
 for tx, ty, k, size, turn in by_hand:
     o = kinds[k].copy()
     o.location, o.scale, o.rotation_euler = (tx, ty, float(land.at(np.array([tx]), np.array([ty]))[0]) - 0.35), (size,) * 3, (0, 0, turn)
@@ -88,11 +88,15 @@ for tx, ty, k, size, turn in by_hand:
 ty = np.sqrt(r.uniform(190**2, 5200**2, 5000))
 tx = r.uniform(-1, 1, len(ty)) * ty * 0.56
 ok = r.uniform(size=len(ty)) < np.clip(0.12 + 0.6 * take(slow, 26, tx, ty), 0.01, 1)
-kit.scatter("rocks far", [chalky.rock(k, 30 + i, 5.0, 0.16) for i, k in enumerate(("mushroom", "stump", "tent", "stump", "hen", "mushroom"))], np.stack([tx, ty, land.at(tx, ty) - (ty / 1000) ** 2 * 0.067 - 0.4], -1)[ok], 0.35 + 2.0 * r.uniform(size=ok.sum()) ** 2.2, [0.8, 1.5, 1.4, 1.5, 0.6, 0.8], 0.03)
+kit.scatter("rocks far", [chalky.rock(k, 30 + i, 5.0, 0.16) for i, k in enumerate(("mushroom", "stump", "tent", "stump", "anvil", "mushroom"))], np.stack([tx, ty, land.at(tx, ty) - (ty / 1000) ** 2 * 0.067 - 0.4], -1)[ok], 0.35 + 2.0 * r.uniform(size=ok.sum()) ** 2.2, [0.8, 1.5, 1.4, 1.5, 0.6, 0.8], 0.03)
 
+near_rocks = np.array([q[:2] for q in by_hand[:9]], float)
+rubble = [desert.clod(50 + k, white, 0.7) for k in range(7)]
+desert.feet("fallen from them", rubble, near_rocks, land, 210, 1.9, 0.03, 0.62, 0.7, seed=31)
+desert.feet("crumbs at their feet", rubble, near_rocks, land, 700, 2.4, 0.012, 0.10, 0.6, seed=32)
 crumbs, dark = [desert.clod(k, white, 0.6) for k in range(7)], desert.Paint("iron")
 dark.put((0.045, 0.030, 0.022, 1), dark.body.inputs["Base Color"])
-desert.strew("crumbs", crumbs, land, 1500, 2.5, 45, 0.56, 0.010, 0.22, 7.0, 0.2, where=lambda x, y: np.clip(0.35 + 0.6 * take(slow, 0.16, x, y, 500), 0.02, 1), seed=1, lean=0.4)
+desert.strew("crumbs", crumbs, land, 4200, 2.5, 45, 0.56, 0.008, 0.20, 7.0, 0.2, where=lambda x, y: np.clip(0.35 + 0.6 * take(slow, 0.16, x, y, 500), 0.02, 1), seed=1, lean=0.4)
 desert.strew("fallen blocks", crumbs, land, 1.3, 12, 500, 0.56, 0.25, 1.5, 4.0, 0.3, where=lambda x, y: np.clip(0.4 + 0.6 * take(slow, 1.2, x, y, 700), 0, 1), seed=2, lean=0.3)
 desert.strew("iron stones", [desert.clod(20 + k, dark.m, 0.8) for k in range(4)], land, 420, 2.5, 60, 0.56, 0.006, 0.045, 3.0, 0.2, where=lambda x, y: np.clip(0.7 * take(slow, 0.3, x, y, 800), 0, 1), seed=3)
 

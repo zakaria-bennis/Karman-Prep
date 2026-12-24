@@ -25,6 +25,9 @@ kit.start()
 r = np.random.default_rng(44)
 
 
+by_hand = [(-7.6, 17, 0, 1.0), (8.6, 26, 1, 1.0), (-15.5, 38, 2, 1.0), (3.2, 45, 3, 1.0), (19, 41, 4, 0.9), (-3.5, 66, 0, 0.85), (27, 63, 2, 1.05), (-27, 58, 1, 0.9), (13, 84, 0, 1.05), (-13, 97, 3, 1.1)]
+
+
 class Slope(desert.Land):
     """The survey sees nothing smaller than ten metres: here are the swells below that, and the small dry washes."""
 
@@ -41,6 +44,8 @@ class Slope(desert.Land):
         far = np.hypot(x, y)
         low, wash = self.own(x, y)
         near = np.clip(far / 12, 0.1, 1) * np.clip((2500 - far) / 1500, 0, 1)
+        for tx, ty, *_ in by_hand[:6]:
+            low = low + 0.20 * np.exp(-np.maximum(np.hypot(np.asarray(x) - tx, np.asarray(y) - ty) - 0.3, 0) / 0.7)
         return super().at(x, y) + (low - 0.55 * wash) * near
 
 
@@ -63,7 +68,7 @@ ground = desert.sheet("ground", x, y, z, [("wash", wash(x, y) * np.clip((900 - y
 p = desert.Paint("ground")
 soil = p.mix(p.number("dry"), p.shade(p.scan("sandy_gravel_02", "diff", 1.6, 0.8), 0.505, 0.62, 0.92), p.shade(p.scan("dry_ground_rocks", "diff", 2.3), 0.505, 0.62, 0.95))
 soil = p.mix(1.0, soil, (0.86, 0.86, 0.76), "MULTIPLY")
-sand = p.mix(1.0, p.shade(p.scan("sandy_gravel_02", "diff", 2.6, 0.3), 0.495, 0.7, 1.15), (0.98, 0.88, 0.77), "MULTIPLY")
+sand = p.mix(1.0, p.shade(p.scan("sandy_gravel_02", "diff", 2.6, 0.3), 0.495, 0.7, 1.15), (0.88, 0.875, 0.80), "MULTIPLY")
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 0.35, 10.0, 0.80
 broad = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
@@ -78,7 +83,6 @@ ground.data.materials.append(p.m)
 
 grow = importlib.import_module("deserts-saguaro")
 near = width > 1000
-by_hand = [(-7.6, 17, 0, 1.0), (8.6, 26, 1, 1.0), (-15.5, 38, 2, 1.0), (3.2, 45, 3, 1.0), (19, 41, 4, 0.9), (-3.5, 66, 0, 0.85), (27, 63, 2, 1.05), (-27, 58, 1, 0.9), (13, 84, 0, 1.05), (-13, 97, 3, 1.1)]
 giants = [grow.saguaro(3, 8.6, 5, near), grow.saguaro(12, 7.2, 3, near), grow.saguaro(7, 10.4, 7, near), grow.saguaro(19, 5.6, 0, near), grow.saguaro(23, 7.8, 2, near)]
 others = [grow.saguaro(40 + k, tall, arms, False, lean) for k, (tall, arms, lean) in enumerate((
     (9.5, 6, 0.02), (7.0, 2, 0.05), (3.2, 0, 0.03), (5.0, 0, 0.06), (8.2, 4, 0.02), (11.0, 9, 0.03), (1.4, 0, 0.02), (6.4, 1, 0.04), (7.6, 5, 0.07), (4.2, 1, 0.03), (10.2, 3, 0.05), (2.2, 0, 0.08), (8.8, 7, 0.02), (6.0, 3, 0.10)))] + [grow.ribs_of_wood(k) for k in (3, 4)]
@@ -106,8 +110,12 @@ desert.strew("cholla", [grow.cholla(90 + k) for k in range(4)], land, 1.5, 7, 22
 desert.strew("bursage", brush.grow("sage", 5, seed=3), land, 70, 3, 110, 0.54, 0.25, 0.8, where=scrub, seed=8)
 desert.strew("dry grass", brush.grow("ricegrass", 5, seed=8), land, 60, 3, 70, 0.54, 0.25, 0.8, where=lambda x, y: scrub(x, y) * 0.7, seed=9)
 desert.strew("dead wood", brush.grow("skeleton", 4, seed=6) + brush.grow("litter", 4, seed=7), land, 150, 3, 50, 0.54, 0.25, 1.1, where=lambda x, y: np.clip(0.5 + 0.4 * small(x, y), 0.1, 1), seed=10, lean=0.3)
-stones = [desert.clod(k, p.m, 0.6) for k in range(8)]
-desert.strew("stones", stones, land, 3600, 2.8, 40, 0.54, 0.012, 0.20, 6.0, 0.25, where=lambda x, y: np.clip(0.45 + 0.4 * small(x, y), 0.05, 1), seed=11, lean=0.3)
+desert.feet("at their feet", brush.grow("sage", 4, seed=31) + brush.grow("skeleton", 4, seed=32) + brush.grow("ricegrass", 3, seed=33) + brush.grow("litter", 4, seed=34), at, land, 46, 1.1, 0.25, 0.95, 0.28, seed=21)
+pale, dark_ = desert.pebble("granite", (0.62, 0.55, 0.47)), desert.pebble("basalt", (0.24, 0.20, 0.175))
+gravel = [desert.clod(30 + k, m, 0.65) for k, m in enumerate((pale, dark_, pale, dark_, pale, dark_))]
+desert.strew("gravel", gravel, land, 4200, 2.6, 55, 0.54, 0.014, 0.17, 3.0, 0.2, where=lambda x, y: np.clip(0.42 + 0.5 * small(x, y) + 0.3 * middle(x, y + 77), 0.03, 1), seed=22, lean=0.4)
+stones = [desert.clod(k, pale, 0.6) for k in range(4)] + [desert.clod(k, dark_, 0.6) for k in range(4)]
+desert.strew("stones", stones, land, 240, 2.8, 90, 0.54, 0.05, 0.42, 5.0, 0.25, where=lambda x, y: np.clip(0.45 + 0.4 * small(x, y), 0.05, 1), seed=11, lean=0.3)
 
 if light == "night":
     # the storm hides the last of the sun: soft violet light from the whole west
