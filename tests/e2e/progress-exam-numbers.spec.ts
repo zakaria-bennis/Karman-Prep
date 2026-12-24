@@ -259,7 +259,7 @@ test.describe("Progress after an exam and the challenge", () => {
     await expect(stat("Pacing")).toContainText("0:36");
     await expect(stat("Exams taken")).toContainText("1");
     await expect(stat("Days practiced")).toContainText("1");
-    await expect(stat("Skills Proficient")).toContainText("0");
+    await expect(stat("Gold cards")).toContainText("0");
     // today's card under the calendar
     const card = page.getByRole("region", { name: "Calendar" }).locator("[aria-live=polite]");
     await expect(card).toContainText(/5\s*questions/);

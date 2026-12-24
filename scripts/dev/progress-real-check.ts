@@ -167,7 +167,7 @@ async function main() {
   const names = [
     "Time invested",
     "Questions answered",
-    "Skills Proficient",
+    "Gold cards",
     "Pacing",
     "Days practiced",
     "Exams taken",
