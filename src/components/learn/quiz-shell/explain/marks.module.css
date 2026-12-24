@@ -56,13 +56,13 @@
 /* a name over a word: what the subject and the verb are */
 .tag {
   position: absolute;
-  color: var(--quiz-correct);
+  color: color-mix(in srgb, var(--quiz-correct) 80%, var(--quiz-text));
   font: 700 13px/1 var(--font-hanken, system-ui);
   transform: translateY(calc(-100% + 2px));
   white-space: nowrap;
 }
 .tag[data-bad] {
-  color: var(--quiz-wrong);
+  color: color-mix(in srgb, var(--quiz-wrong) 80%, var(--quiz-text));
 }
 :global([data-labeled]) :global([data-ink-block^="passage"]) {
   padding-top: 8px;

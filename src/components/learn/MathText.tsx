@@ -92,7 +92,8 @@ function Blank() {
         style={{
           padding: "0 0.15em",
           borderBottom: "2px solid currentColor",
-          color: fill.tone === "good" ? "var(--quiz-correct)" : "var(--quiz-wrong)",
+          // a little of the text's own ink, so that a word on light glass is dark enough to read
+          color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
           fontWeight: 700,
         }}
       >
