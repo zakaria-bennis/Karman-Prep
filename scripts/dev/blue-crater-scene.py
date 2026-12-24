@@ -69,7 +69,7 @@ size = 0.15 + 1.8 * rng.uniform(size=n) ** 5
 kit.scatter("lava", drop, np.stack([x, y, ground(x, y) - size * 0.25], -1), size, [1] * len(drop), 0.3)
 near = lakes_trees.clothed(lakes.trees(1, ("pine",)), 1, 8)
 lakes.tone(near, 0.95, 0.85, (0.84, 1.0, 0.80))
-for k, (x, y, size, turn) in enumerate(((-13.5, 19.0, 0.62, 0.7), (-17.5, 26.0, 0.80, 2.2), (16.8, 22.5, 0.55, 4.0), (22.0, 31.0, 0.72, 1.2))):
+for k, (x, y, size, turn) in enumerate(((-9.4, 13.5, 0.62, 0.7), (-14.5, 19.0, 0.86, 2.2), (13.6, 18.0, 0.70, 4.0), (-7.6, 17.0, 0.52, 3.1), (21.0, 25.0, 0.95, 1.2))):
     lakes.place(near[k % 3], x, y, float(ground(x, y)[0]) - 0.3, size, turn, (0.02, 0.06))
 
 water.still(EYE, HALF, 31, wind=0.0022, shortest=0.8, longest=12.0, breath=420.0, calm=0.15, far=1.55)
@@ -81,6 +81,7 @@ else:
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
 scene = bpy.context.scene
 scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
+print("pines", [[round(float(v), 1) for v in o.dimensions] for o in near], [round(float(ground(x, y)[0]), 1) for x, y in ((-9.4, 13.5), (13.6, 18.0))])
 print("ground", float(ground(0.0, 0.0)[0]), [round(float(ground(0.0, float(q))[0]), 1) for q in (5, 10, 20, 40, 80, 200)])
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
