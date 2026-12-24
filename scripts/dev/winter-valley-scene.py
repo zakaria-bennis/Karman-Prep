@@ -47,18 +47,18 @@ def grow(name, level, load, *a):
         trees = [*GROWN[level], *PINES, *t.snags(1)]
         return t.grow(name, trees, [2.0] * 4 + [0.5, 2.0] + [0.9] * len(PINES) + [0.25] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = t.grown_firs(0.22, 0.5) + t.wild(t.firs(2, load, ("pine",)), 1) + t.snags(2)
+        KINDS[level] = t.grown_firs(0.22, 0.5) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
-    t.grow(name, trees, [2.0] * 4 + [0.5, 2.0] + [0.7] * (n - 6) + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
+    t.grow(name, trees, [2.0] * 4 + [0.5, 2.0] + [1.0] * (n - 6) + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
 
 
 grow("near", 0, 1.2, 45, 130, 7.0, 0.5, 2.3)
-grow("middle", 1, 1.1, 130, 520, 7.2, 0.5, 2.6)
-grow("far", 2, 1.0, 520, 3000, 7.0, 0.5, 2.9)
+grow("middle", 1, 1.1, 130, 520, 6.4, 0.3, 2.7)
+grow("far", 2, 1.0, 520, 3000, 6.2, 0.3, 2.7)
 grow("farther", 2, 1.0, 3000, 7000, 9.0, 0.8, 3.0)
 # the old giants, a head taller than the rest, one here and one there
-grow("giants", 2, 1.0, 520, 5000, 26, 2.6, 3.7)
+grow("giants", 2, 1.0, 420, 5000, 17, 2.2, 4.0)
 
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -78, 22, 4.2, (1, 0.97, 0.92), 0.2)
@@ -67,7 +67,7 @@ if light == "night":
 else:
     kit.sky("kloofendal_38d_partly_cloudy_puresky", -84, 17, 9.0, (1, 0.84, 0.66), 0.85)
     w.deepen_sky(1.1)
-    w.air(48000, (0.32, 0.41, 0.55), (0.56, 0.58, 0.61), -60)
+    w.air(75000, (0.32, 0.41, 0.55), (0.56, 0.58, 0.61), -60)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

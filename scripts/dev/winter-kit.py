@@ -353,9 +353,11 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     if walls:
         a, up = p[..., 0] * 0.8 + p[..., 1] * 0.6, p[..., 2]  # along the wall, whichever way it runs, and up it
         crack = lay(gaussian_filter(broken, 3, mode="wrap"), a + 0.10 * up, up * 0.13, 900)
-        p -= n * (sheer * 5.0 * np.exp(-((crack / 0.05) ** 2)))[..., None]  # a few long cracks
-        run = lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.06, 520) + 0.6 * lay(broken, a, up * 0.10, 210)
-        fields.append(("streak", sheer * np.clip(run * 1.6 + 0.05, 0, 1)))
+        thin = lay(gaussian_filter(broken, 2, mode="wrap"), a - 0.16 * up, up * 0.2, 380)  # and a net of thinner ones
+        deep = 9.0 * np.exp(-((crack / 0.035) ** 2)) + 4.0 * np.exp(-((thin / 0.03) ** 2))
+        p -= n * (sheer * deep)[..., None]
+        run = 1.3 * lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.05, 640) + 0.8 * lay(broken, a, up * 0.08, 210)
+        fields.append(("streak", sheer * np.clip(np.clip(run * 2.4 + 0.1, 0, 1) + 0.09 * deep, 0, 1)))
     print(name, f"{(much > 0.5).mean():.0%} snow", flush=True)
     return sheet(name, p[..., 0], p[..., 1], p[..., 2], fields)
 

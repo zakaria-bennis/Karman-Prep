@@ -33,7 +33,12 @@ w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine
 distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.40, 0.6, 0.26, grain=1.0)
 w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.8, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 stands = t.photographed("stmary", land)  # where trees stand, by an aerial photograph
-wood = lambda x, y, z: np.where(z < 2.0, 0, stands(x, y))  # noqa: E731
+
+
+def wood(x, y, z):
+    """And on the steep dark bands low on the slopes, where the photograph has only shade: trees hold on there too."""
+    steep = np.interp(t.slope(land, x, y, 12), (30, 40, 56, 64), (0.0, 0.75, 0.6, 0.0)) * np.interp(z, (10, 40, 330, 460), (0, 1, 1, 0))
+    return np.where(z < 2.0, 0, np.maximum(stands(x, y), steep))
 
 
 KINDS = {}

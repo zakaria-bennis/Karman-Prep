@@ -64,6 +64,8 @@ for at, lean, tall, a, b, rise, fall in ((96, 0.55, 1.2, -6, 34, 26, 6), (190, -
 # we stand on a long rise: beyond it the ice falls away to a basin, and lies open as far as the foot of the mountains
 ease = lambda v: (v := np.clip(v, 0, 1)) * v * (3 - 2 * v)  # noqa: E731
 z -= 24 * ease((y - 45) / 520) * (1 - ease((y - 1300) / 1500))
+# out there the glacier is broken into long ridges: the photographed ones, at the size they really have
+z += ease((y - 380) / 420) * (1 - 0.6 * ease((y - 2300) / 800)) * (7.0 * w.lay(ridges, x + 130, y + 90, 520, RUN + 1.2) * np.clip(0.55 + 3 * w.lay(swell, x + 900, y + 400, 2600), 0.1, 1.2))
 middle = len(z[0]) // 2
 z -= z[: int(60 * fine), middle - 100 : middle + 100].max() - 0.05
 ground = w.sheet("snow", x, y, z, [("blue", blue)])
@@ -75,7 +77,7 @@ string = r.random(520) < 0.7
 side = np.where(string, 60 - 0.16 * far + 40 * np.sin(far / 330), 0.21 * far - 40 + 25 * np.sin(far / 210)) + r.normal(0, 7 + far / 160)
 row = np.clip(np.searchsorted(y[:, 0], far), 0, len(y) - 1)
 col = np.clip(((side / (far * 0.36 + 0.6)) + 1) / 2 * (x.shape[1] - 1), 0, x.shape[1] - 1).astype(int)
-size = np.clip(0.35 + 0.5 * r.pareto(1.9, 520), 0, 5.0)
+size = np.clip(0.8 + 1.1 * r.pareto(1.9, 520), 0, 8.0)
 kit.scatter("moraine", rocks, np.stack([side, far, z[row, col] - 0.3 * size], -1), size, [1] * len(rocks), 0.4)
 p = w.snow_paint(w.Paint("snow"))
 worn = p.sum("MULTIPLY", p.number("blue"), 0.55)  # where the wind has laid the old ice bare it is bluer, and shines a little
