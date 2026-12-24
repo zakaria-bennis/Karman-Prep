@@ -10,7 +10,7 @@ vec2 stir(vec2 at, float far) {
   float close = smoothstep(26., 9., far) * (1. - mask(at)) * smoothstep(.72, .80, at.y) * smoothstep(.12, .30, abs(at.x - .45));
   float gust = noise(vec2(at.x * .6 - uTime * .021, uTime * .006)) - .45;
   vec2 lean = vec2(gust * .0030 + sin(uTime * 1.9 + at.x * 80. + at.y * 35.) * .00030, 0.) * close;
-  return at + lean + ripple(at, far, .0040, 400.);
+  return at + lean + ripple(at, 2.6, .030);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the lights breathe; only what is green follows
@@ -20,7 +20,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
   float water = mask(at);
   if (water > .5) far = reach(at);
-  light *= 1. + (breath(at, far) - .35) * .14 * water;
+  light = alive(light, at, 2.6, .030);
   // the camera's full colours would turn dry grass to lime, and the lupins' night to neon
   float grey = dot(light, vec3(.2126, .7152, .0722)), land = (1. - water) * smoothstep(60., 1500., far);
   light = mix(light, mix(vec3(grey), light, .62) * mix(vec3(1.), vec3(1.07, .97, .96), uLight * smoothstep(.75, .35, grey)), land);
