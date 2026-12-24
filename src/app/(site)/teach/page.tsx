@@ -6,7 +6,7 @@ import TeachSections from "@/components/site/teach/TeachSections";
 
 export const metadata = pageMeta(
   ROUTES.teach,
-  "Karman Prep: Teach at Karman",
+  "SAT tutor jobs, online | Karman Prep",
   "Apply to teach the SAT at Karman, one-on-one or in small live classes. Send your resume and a two-minute video of you teaching one question."
 );
 

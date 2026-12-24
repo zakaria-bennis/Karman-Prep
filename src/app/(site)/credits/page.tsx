@@ -10,7 +10,7 @@ import { PLACE_NAMES } from "@/lib/places/today";
 
 export const metadata = pageMeta(
   ROUTES.credits,
-  "Karman Prep: Picture credits",
+  "Picture credits | Karman Prep",
   "Where the landscapes in Karman's portal come from, and who made the pictures on the website."
 );
 

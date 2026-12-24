@@ -36,6 +36,11 @@ describe("each public page's details", () => {
     expect(new Set(pages.map(({ meta }) => meta.description)).size).toBe(pages.length);
     for (const { route, meta } of pages) {
       expect(meta.description, route).toBeTruthy();
+      // a search result cuts off what is longer, and a title that never says who we are is a stranger's
+      const title = (meta.title as { absolute: string }).absolute;
+      expect(title.length, title).toBeLessThanOrEqual(60);
+      expect(title, route).toContain("Karman Prep");
+      expect(meta.description!.length, `${route}: ${meta.description}`).toBeLessThanOrEqual(170);
       expect(`${JSON.stringify(meta.title)} ${meta.description}`, route).not.toMatch(
         /—|undefined|NaN/
       );

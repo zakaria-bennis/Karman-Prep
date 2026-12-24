@@ -10,7 +10,7 @@ import { ROUTES } from "@/components/site/routes";
 
 export const metadata = pageMeta(
   ROUTES.privacy,
-  "Karman Prep: Privacy Policy",
+  "Privacy Policy | Karman Prep",
   "How Karman collects, uses and protects your personal information, and the rights you have over it."
 );
 

@@ -106,6 +106,7 @@ const isPublicRoute = createRouteMatcher([
   "/blog(.*)",
   "/sitemap.xml",
   "/robots.txt",
+  "/llms.txt",
   "/coming-soon",
   "/auth/sign-in(.*)",
   "/auth/sign-up(.*)",
@@ -151,6 +152,7 @@ export const CLERK_SKIP_PATHS: readonly string[] = [
   "/private-tutoring/start",
   "/robots.txt",
   "/sitemap.xml",
+  "/llms.txt",
 ].filter((page) => !PAGES_WITH_ACCOUNT.includes(page));
 
 const isMarketingPage = createRouteMatcher([...CLERK_SKIP_PATHS]);

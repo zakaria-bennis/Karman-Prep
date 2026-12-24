@@ -5,7 +5,11 @@ import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
 
-export const metadata = pageMeta(ROUTES.tutors, "Karman Prep: For tutors", TA.summary);
+export const metadata = pageMeta(
+  ROUTES.tutors,
+  "Software for SAT tutors | Karman Prep",
+  TA.summary
+);
 
 /** Signed-out tutors create an account first, then go straight to checkout for this plan. */
 const START = `${ROUTES.checkout}?plan=${TA.id}`;

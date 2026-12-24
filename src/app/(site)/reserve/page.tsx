@@ -14,7 +14,7 @@ import { openReservation } from "@/lib/reserve/service";
 
 export const metadata = pageMeta(
   ROUTES.reserve,
-  "Karman Prep: Reserve a seat",
+  "Reserve a seat in a live SAT class | Karman Prep",
   `Reserve a seat in the ${MP.weeks}-week SAT cohort: ${formatPrice(MP.price)}, or a ${formatPrice(MP.depositAmount)} deposit and ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}.`
 );
 

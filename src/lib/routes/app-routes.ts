@@ -184,6 +184,7 @@ export const APP_ROUTES: readonly string[] = [
   "/learn/test/[form]",
   "/learn/tests",
   "/learn/time-trial",
+  "/llms.txt",
   "/manifest.webmanifest",
   "/onboarding",
   "/onboarding/questionnaire",
