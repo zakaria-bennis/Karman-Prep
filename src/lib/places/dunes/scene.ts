@@ -12,9 +12,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the wind of the ripples (dunes-scene.py), from the left and toward the great dune
   float some = (1. - smoothstep(900., 2200., far)) * land;
   light = drifting(light, running(p, far) * some * .8);
-  light = desertAir(light, at, dir, 45000.);
+  light = desertAir(light, at, dir, 32000.);
   vec3 lit = mix(vec3(.060, .068, .080), vec3(.80, .56, .36), uLight);
-  return mix(light, lit, smoking(at, far, 1., 18., 700.) * .42);
+  light = mix(light, lit, smoking(at, far, 1., 18., 700.) * mix(.42, .22, uLight));
+  return grains(light, at, far, mix(.35, 1., uLight));
 }
 `;
 

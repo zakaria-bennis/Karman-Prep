@@ -13,7 +13,8 @@ vec2 stir(vec2 at, float far) {
   return at + lean + ripple(at, 6., .005);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 50000.) return light;
+  if (far > 50000.) // the morning's clouds as well: at full strength the red ones look painted
+    return mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(1., .70, uLight));
   float water = mask(at);
   if (water > .5) far = reach(at);
   vec3 calm = light;
