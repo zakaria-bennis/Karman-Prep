@@ -5,7 +5,7 @@
 
 Two places are compared as the eye does it: what colour lies where, by day and a little by night. What each one shows comes
 from LOOKS in today.test.ts. The first place stays the first, places still waiting for their new picture come late, and the
-best ones early. Only until launch: from then on a new place goes to the end (today.ts).
+best ones and those without mountains early. Only until launch: from then on a new place goes to the end (today.ts).
 """
 
 import json
@@ -50,6 +50,10 @@ for i, a in enumerate(names):
 late = [40.0 if n not in board["rebuilt"] else max(0, sum(board["rebuilt"][n]) / 2 - 88) for n in names]
 
 
+# "I notice that there are a lot of mountains" (founder, 2026-12-24): the others first
+late = [x + 5 * ("mountains" in looks[n]) for x, n in zip(late, names)]
+
+
 def cost(order):
     total = 0.0
     for i in range(N):
@@ -66,25 +70,26 @@ def closest(order):
     return sorted(pairs)[:4]
 
 
-random.seed(5)
 now = list(range(N))
-here, value = now[:], cost(now)
-best, least = here[:], value
-print(f"now {value:.0f}, closest {closest(now)}")
-STEPS = 70000
-for step in range(STEPS):
-    heat = 60 * (1 - step / STEPS) + 0.5
-    trial = here[:]
-    i, j = random.randrange(1, N), random.randrange(1, N)
-    if random.random() < 0.5:
-        trial[i], trial[j] = trial[j], trial[i]
-    else:
-        trial.insert(j, trial.pop(i))
-    c = cost(trial)
-    if c < value or random.random() < np.exp((value - c) / heat):
-        here, value = trial, c
-        if c < least:
-            best, least = trial[:], c
+best, least = now[:], cost(now)
+print(f"now {least:.0f}, closest {closest(now)}")
+STEPS = 34000
+for seed in (5, 6, 7):
+    random.seed(seed)
+    here, value = now[:], cost(now)
+    for step in range(STEPS):
+        heat = 60 * (1 - step / STEPS) + 0.5
+        trial = here[:]
+        i, j = random.randrange(1, N), random.randrange(1, N)
+        if random.random() < 0.5:
+            trial[i], trial[j] = trial[j], trial[i]
+        else:
+            trial.insert(j, trial.pop(i))
+        c = cost(trial)
+        if c < value or random.random() < np.exp((value - c) / heat):
+            here, value = trial, c
+            if c < least:
+                best, least = trial[:], c
 print(f"best {least:.0f}, closest {closest(best)}")
 print(" ".join(names[i] for i in best))
 if "--write" in sys.argv:
