@@ -30,7 +30,7 @@ land = w.Land("olkhon", 342, level=448.8)
 
 # ---- the range, straight up from the shore
 rock = w.bare_rock("range", 90, (0.93, 0.95, 1.0), 0.50, 0.60, 0.26, grain=1.0)
-w.true_mountains("range", land, 2600, 15000, HALF, 0.0011 / fine, int(2200 * fine), 1.3, w.under_water(2.5, 9), bank=5, relief_=1.0, gullies=1.0, edge=2.2, clings=0.12).data.materials.append(rock.m)
+w.true_mountains("range", land, 700, 15000, HALF, 0.0014 / fine, int(2200 * fine), 0.35, w.under_water(2.5, 9), bank=5, relief_=1.0, gullies=1.0, edge=2.2, clings=0.06).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 260, (0.93, 0.95, 1.0), 0.45, 0.6, 0.26, grain=1.0)
 w.true_mountains("behind", land, 15000, 58000, HALF, 0.003, 1400, 0.6, relief_=1.6, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 patchy = w.soft((512, 512), (13, 5, 2), 21)
@@ -43,7 +43,7 @@ def wood(x, y, z):
 
 
 trees = t.grown_firs(0.2, 0.3) + t.wild(t.firs(2, 0.0, ("pine",)), 2) + t.snags(2)
-t.grow("woods", trees, [1.0] * (len(trees) - 2) + [2.0, 2.0], land, EYE, 2700, 9000, 9.0 / math.sqrt(fine), 0.6, 1.9, wood, HALF, top=780)
+t.grow("woods", trees, [1.0] * (len(trees) - 2) + [2.0, 2.0], land, EYE, 700, 9000, 9.0 / math.sqrt(fine), 0.6, 1.9, wood, HALF, top=780)
 
 # ---- the snow the wind has left on the ice: thin tongues, more of it far out
 drifts, ripple = w.relief("snow_field_aerial"), w.relief("Snow008A")
@@ -75,7 +75,7 @@ p.put(level, gloss.inputs["Normal"])
 gloss.inputs["Color"].default_value = (1, 1, 1, 1)
 fresnel = p.node("ShaderNodeFresnel", 1.31, level).outputs[0]
 glass = p.node("ShaderNodeMixShader", fresnel, p.node("ShaderNodeBsdfTransparent", (0.97, 0.985, 0.99, 1)).outputs[0], gloss.outputs[0]).outputs[0]
-rime = p.sum("MULTIPLY", p.ramp(p.scan("snow_field_aerial", "height", 13.0, 2.0, False), (0.38, 0.0), (0.72, 1.0)), p.ramp(p.scan("Ice004", "colour", 3.1, 1.1, False), (0.25, 0.02), (0.85, 0.24)))
+rime = p.sum("MULTIPLY", p.ramp(p.scan("snow_field_aerial", "height", 13.0, 2.0, False), (0.38, 0.0), (0.72, 1.0)), p.ramp(p.scan("Ice004", "colour", 3.1, 1.1, False), (0.25, 0.004), (0.85, 0.09)))
 dusty = p.node("ShaderNodeBsdfDiffuse", (0.72, 0.80, 0.86, 1)).outputs[0]
 bare = p.node("ShaderNodeMixShader", rime, glass, dusty).outputs[0]
 end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
@@ -87,7 +87,7 @@ SQUASH = 1 / 1.31  # what lies in the ice looks less deep than it is
 bed = w.sheet("dark", *np.meshgrid(np.linspace(-1100, 1100, 60), np.geomspace(1, 7000, 60)), np.full((60, 60), -1.05 * SQUASH))
 p = w.Paint("dark water")
 cloudy = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 0.35, 6.0, 0.6).outputs[0]
-p.set(Base_Color=p.mix(p.ramp(cloudy, (0.35, 0.0), (0.75, 1.0)), (0.0015, 0.010, 0.017), (0.006, 0.040, 0.052)), Roughness=1.0, Specular_IOR_Level=0.0)
+p.set(Base_Color=p.mix(p.ramp(cloudy, (0.35, 0.0), (0.75, 1.0)), (0.0008, 0.005, 0.008), (0.003, 0.022, 0.028)), Roughness=1.0, Specular_IOR_Level=0.0)
 bed.data.materials.append(p.m)
 
 
@@ -103,7 +103,7 @@ def veiled(name, thick, dense):
     veil = p.sum("MULTIPLY", p.sum("MULTIPLY", veil, dense), p.ramp(down, (0.0, 1.0), (1.0, 0.0)))
     seam = p.sum("MULTIPLY", p.ramp(down, (0.0, 1.0), (thick, 0.0)), p.ramp(small, (0.30, 0.35), (0.60, 1.0)))
     much = p.sum("MINIMUM", p.sum("MAXIMUM", veil, seam), 0.96)
-    blue = p.mix(p.ramp(depth, (0.0, 0.0), (0.34, 1.0)), (0.80, 0.90, 0.93), (0.16, 0.56, 0.62))
+    blue = p.mix(p.ramp(depth, (0.0, 0.0), (0.34, 1.0)), (0.93, 0.96, 0.97), (0.24, 0.66, 0.70))
     blue = p.mix(p.ramp(depth, (0.30, 0.0), (1.0, 1.0)), blue, (0.015, 0.14, 0.19))
     both = p.node("ShaderNodeMixShader", 0.5, p.node("ShaderNodeBsdfDiffuse", blue).outputs[0], p.node("ShaderNodeBsdfTranslucent", blue).outputs[0]).outputs[0]
     end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
@@ -165,7 +165,7 @@ def spread(n, near, far, out_=0.75):
     return np.stack([r.uniform(-1, 1, n) * (y * out_ + 2), y], -1)
 
 
-great, thin, hair = veiled("great cracks", 0.035, 0.80), veiled("cracks", 0.05, 0.55), veiled("hairs", 0.10, 0.34)
+great, thin, hair = veiled("great cracks", 0.05, 1.0), veiled("cracks", 0.07, 0.80), veiled("hairs", 0.12, 0.5)
 cracks("great", spread(46, 4, 700), great, r.uniform(40, 260, 46), r.uniform(0.45, 0.95, 46), 0.16, 0.035, 12, 0.055)
 cracks("cracks", spread(130, 2.5, 160), thin, r.uniform(5, 34, 130), r.uniform(0.15, 0.6, 130), 0.07, 0.030, 9, 0.014)
 cracks("hairs", spread(420, 2.0, 38), hair, r.uniform(0.6, 5, 420), r.uniform(0.04, 0.26, 420), 0.035, 0.030, 6, 0.004)
@@ -206,7 +206,7 @@ if light == "night":
 else:
     kit.sky("rustig_koppie_puresky", -104, 13, 7.5, (1, 0.86, 0.70), 1.15)
     w.one_sun(1.5)
-    w.deepen_sky(0.75)
+    w.deepen_sky(0.5)
     w.air(70000, (0.33, 0.43, 0.58), (0.66, 0.60, 0.54), -70)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 bpy.context.scene.cycles.transparent_max_bounces = 24
