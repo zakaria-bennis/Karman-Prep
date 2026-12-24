@@ -78,11 +78,16 @@ flown = photo.Photo((325000, 4123200, 328000, 4127700), 1.0, measured, dark=0.03
 def colour(x, y, z, n, steep, bed, field):
     lit = flown.at(flown.lit, x, y)[..., None]
     seen = above.ground_colour(x, y, rich=1.3)
+    # nearer than the photograph is sharp: bare red soil and stones, for the bushes stand there themselves
+    here = np.clip(1.3 - np.hypot(x, y) / 700, 0, 1)[..., None]
+    soil = np.array([0.215, 0.105, 0.064]) * np.exp(0.16 * field(x, y, 5) + 0.14 * field(x, y, 1.6) + 0.20 * field(x, y, 30))[..., None]
+    seen = seen * (1 - here) + soil * here
     z = z + 16 * field(x, y, 260) + 6 * field(x, y, 40)
     rock = np.stack([np.interp(z, HIGH, ROCK[:, k]) for k in range(3)], -1)
     shade = beds.shade[bed]
     rock = rock * np.exp(0.10 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
     # slopes as a satellite sees them, woods and all; finer than it can see, as photographed from an aeroplane
+    lit = lit * (1 - here)
     loose = seen * (lit * flown.grain(x, y) + (1 - lit) * np.exp(0.14 * field(x, y, 11) + 0.12 * field(x, y, 4))[..., None])
     beyond = np.clip((np.hypot(x, y) - 9000) / 3000, 0, 1)[..., None]
     loose = loose * (1 - beyond) + beyond * np.array([0.20, 0.135, 0.085])
@@ -92,7 +97,7 @@ def colour(x, y, z, n, steep, bed, field):
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
 rock = cut.stone("rock", (("marble_cliff_03", 30), ("cliff_side", 150), ("cliff_side", 560)),
                  (("aerial_rocks_04", 19), ("aerial_ground_rock", 45), ("aerial_ground_rock", 260)), drip=(8.0, 190.0), layers=0.8, calm=0.35, stony=0.014)
-shown = cut.land(cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7)), beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
+shown = cut.land(cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7), quiet=90), beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
                  sizes=(50, 240, 1000), scale=600, ways=(12, 74, 128), apart=30.0, out=2.2, block=3.2, crack=4.0, rough=0.7, quiet=90)
 cut.shadow(measured, shown, 4000, 12000, 1500, 5)
 

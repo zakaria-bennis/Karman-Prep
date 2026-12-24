@@ -66,8 +66,8 @@ class Beds:
 class Cut:
     """A Ground whose slopes go up in steps, one to a bed, steep risers and narrow sills."""
 
-    def __init__(self, ground, beds, much=0.75, slope=(0.45, 1.1), d=2.5):
-        self.ground, self.beds, self.much, self.slope, self.d = ground, beds, much, slope, d
+    def __init__(self, ground, beds, much=0.75, slope=(0.45, 1.1), d=2.5, quiet=0):
+        self.ground, self.beds, self.much, self.slope, self.d, self.quiet = ground, beds, much, slope, d, quiet
 
     def __call__(self, x, y):
         z, d = self.ground(x, y), self.d
@@ -79,6 +79,8 @@ class Cut:
         q = np.clip((t - s * 0.55) / 0.45, 0, 1)
         q = q * q * (3 - 2 * q)
         how = self.much * np.clip((tilt - self.slope[0]) / (self.slope[1] - self.slope[0]), 0, 1)
+        if self.quiet:  # nearer than this it is the valley's floor
+            how = how * np.clip(np.hypot(x, y) / self.quiet - 1, 0, 1)
         return z + how * (q - t) * (self.beds.edge[k + 1] - self.beds.edge[k])
 
 
