@@ -95,5 +95,5 @@ m.spread("lone trees", trees, x[ok], y[ok], ground, rng.uniform(4.0, 10.0, ok.su
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("wasteland_clouds_puresky", 142, 21, 8.5, (1, 0.83, 0.62), 0.62, face=0.135, shown=1.15)
+    m.photographed("wasteland_clouds_puresky", 138, 17, 5.2, (1, 0.80, 0.56), 0.42, face=0.135, shown=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

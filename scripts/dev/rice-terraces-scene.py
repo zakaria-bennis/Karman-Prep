@@ -99,7 +99,7 @@ which = p.node("ShaderNodeTexWhiteNoise", p.node("ShaderNodeCombineXYZ", p.sum("
 fern = p.sum("MULTIPLY", p.ramp(which, (0.125, 1.0), (0.13, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
 green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.085, 0.150, 0.022, 1), (0.190, 0.060, 0.030, 1))
 mud = p.mix(which, (0.040, 0.034, 0.024, 1), (0.075, 0.062, 0.044, 1))
-grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.505, 0.95, 0.85), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
+grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.515, 1.1, 1.05), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
 bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.45, 0.0), (0.62, 0.75)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
 true = p.mix(0.3, p.tone(p.seen(land), 0.503, 1.35, 1.1), (0.070, 0.085, 0.030, 1))
 soil = p.mix(p.ramp(dry, (0.35, 0.0), (0.6, 1.0)), bank, true)
@@ -129,10 +129,10 @@ def on_wall(x, y):
     return (near < 0.48) & (woods(x, y) < 0.4)
 
 
-green_ = dict(hue=0.505, sat=0.9, value=1.35, through=0.45, straw=(0.36, 0.28, 0.12))
+green_ = dict(hue=0.515, sat=1.0, value=1.7, through=0.45, straw=(0.36, 0.28, 0.12))
 blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green_), m.leaves("grass_medium_02", dry=0.25, **green_)
 flat = m.leaves("grass_medium_01", dry=0.30, cut="flat", **green_)
-for near, far, apart, wide, lod in ((22, 100, 0.40, 0.26, 1), (100, 210, 0.42, 0.34, 2)):
+for near, far, apart, wide, lod in ((22, 75, 0.26, 0.15, 1), (75, 170, 0.34, 0.20, 2)):
     x, y = m.places(near, far, apart, HALF, 3)
     ok = on_wall(x, y) & (rng.uniform(size=len(x)) < 0.8)
     x, y = x[ok], y[ok]
@@ -140,7 +140,7 @@ for near, far, apart, wide, lod in ((22, 100, 0.40, 0.26, 1), (100, 210, 0.42, 0
     x, y = x[ok], y[ok]
     print("walls", near, len(x), flush=True)
     a = flat if lod == 2 else blade
-    kinds = [(m.plants("grass_medium_01", rf"01_(large|mid|tall)_._LOD{lod}"), a, 60 if lod == 1 else 26, 0.5, 1.5, 0.5), (m.plants("grass_medium_02", r"02_[bcd]$"), tuft, 14 if lod == 1 else 5, 0.5, 1.2, 0.5)]
+    kinds = [(m.plants("grass_medium_01", rf"01_(large|mid|tall)_._LOD{lod}"), a, 90 if lod == 1 else 60, 0.25, 0.8, 0.5), (m.plants("grass_medium_02", r"02_[bcd]$"), tuft, 14 if lod == 1 else 8, 0.25, 0.7, 0.5)]
     m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.2, k) for k in range(5)], x, y, ground, rng.uniform(0.7, 1.2, len(x)), None, 0.03, 0.2, 0.05)
 trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(trees, 0.497, 0.85, 1.05)

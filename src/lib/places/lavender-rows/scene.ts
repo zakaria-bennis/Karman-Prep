@@ -11,10 +11,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 sky = light;
   // or the edge of the rows turns to specks; but the sky behind a leaf lends it no mist
   float near = behind(at, far);
-  near = near > 30000. ? far : near;
+  near = near > far * 3. ? far : near;
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .16;
   // the last light hangs in the air
-  light = airlight(light, dir, near, mix(70000., 48000., uLight), mix(NIGHT_AIR, vec3(.62, .44, .46), uLight));
+  light = airlight(light, dir, near, mix(70000., 48000., uLight), mix(NIGHT_AIR, vec3(.25, .19, .23), uLight));
   return mix(light, sky, smoothstep(22000., 34000., far));
 }
 `;

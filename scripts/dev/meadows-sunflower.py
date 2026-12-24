@@ -70,7 +70,7 @@ def plant(r, close):
     for back in range(seg // 2):  # its green back
         a0, a1 = back * math.tau / (seg // 2), (back + 1) * math.tau / (seg // 2)
         add([[at(0, 0, -0.035), at(0, 0, -0.035), at(core * 1.12, a0, -0.004), at(core * 1.12, a1, -0.004)]], 4, 0.5, 0.5)
-    count = (21, 15, 11)[close]
+    count = (24, 16, 11)[close]
     for layer in range(2 if close < 2 else 1):
         for k in range(count):
             a = (k + layer * 0.5) * math.tau / count + r.normal(0, 0.05)
@@ -100,6 +100,8 @@ def colours(m):
     leaf = p.mix(1.0, leaf, p.ramp(veins, (0.35, 0.72), (0.65, 1.25)), "MULTIPLY")
     leaf = p.mix(p.ramp(a, (0.0, 0.5), (0.10, 0.0)), leaf, (0.150, 0.200, 0.075, 1))  # the pale rib down its middle
     petal = p.mix(p.ramp(a, (0.0, 0.75), (0.6, 0.0)), p.mix(b, (0.80, 0.50, 0.012, 1), (0.88, 0.62, 0.030, 1)), (0.70, 0.27, 0.008, 1))
+    lines = p.node("ShaderNodeTexNoise", p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", a, 1.2), p.sum("MULTIPLY", b, 90.0), p.sum("MULTIPLY", veins, 1.5)).outputs[0], None, 1.0, 3.0).outputs[0]
+    petal = p.mix(1.0, petal, p.ramp(p.sum("ADD", p.sum("MULTIPLY", lines, 0.6), p.sum("MULTIPLY", veins, 0.4)), (0.36, (0.74, 0.66, 0.60)), (0.62, (1.08, 1.08, 1.05))), "MULTIPLY")
     far = p.sum("SQRT", p.sum("ADD", p.sum("MULTIPLY", a, a), p.sum("MULTIPLY", b, b)))
     seeds = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeCombineXYZ", a, b, 0.0).outputs[0], None, 22.0).outputs["Distance"]
     disc = p.ramp(far, (0.0, (0.090, 0.075, 0.020)), (0.30, (0.060, 0.034, 0.012)), (0.60, (0.040, 0.018, 0.008)), (0.82, (0.115, 0.050, 0.010)), (0.95, (0.360, 0.180, 0.014)))
