@@ -212,19 +212,27 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     );
     return news.sort((a, b) => a.at.start - b.at.start); // as the choice says them
   };
-  const shown = choices.filter((c) => !gone?.includes(c.letter) && newsOf(c.letter).length);
+  // a short choice of math, or one that differs from the others only in its marks, is shown whole: a piece of
+  // it would read as another choice, and would leave out the mark that is tested
+  const rest = choices.filter((c) => !gone?.includes(c.letter));
+  const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
+  const whole = rest.every((c) =>
+    marks ? c.choice_text.length < 48 : shortMath(c.choice_text, 48)
+  );
+  // of whole choices, the ones this step rules out are shown even when nothing in them is lit
+  const shown = rest.some((c) => newsOf(c.letter).length)
+    ? rest.filter((c) => newsOf(c.letter).length || (whole && out.includes(c.letter)))
+    : [];
   // the same words for every choice tell nothing about any of them
-  const inPlay = choices.filter((c) => !gone?.includes(c.letter)).length;
   const said = shown.map((c) =>
     newsOf(c.letter)
       .map((n) => n.words)
       .join()
   );
-  if (said.length > 1 && said.length === inPlay && new Set(said).size === 1) return null;
+  if (!whole && said.length > 1 && said.length === rest.length && new Set(said).size === 1)
+    return null;
   const fails = (letter: string) => newsOf(letter).some((n) => n.tone === "no" || n.tone === "bad");
   // a choice crossed out whole is dim, but not beside one with its words in red: both are out
-  // beside a choice that is whole, the first equation of another would look like all of it
-  const whole = shown.every((c) => shortMath(c.choice_text, 48));
   const red = shown.some((c) => out.includes(c.letter) && fails(c.letter));
   return (
     <span className={styles.found}>

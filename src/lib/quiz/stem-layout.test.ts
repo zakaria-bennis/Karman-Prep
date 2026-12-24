@@ -273,10 +273,6 @@ describe("unwrapMathProse sentences broken mid-line", () => {
       "The function \\(R(x) = 240(1.03)^{x}\\)\nmodels the rent of a shop",
       "The function \\(R(x) = 240(1.03)^{x}\\) models the rent of a shop",
     ],
-    [
-      "The function g is defined by\ng(x) = cˣ + d\nwhere c and d are positive constants.",
-      "The function g is defined by g(x) = cˣ + d where c and d are positive constants.",
-    ],
   ])("joins %j", (src, want) => {
     expect(unwrapMathProse(src)).toBe(want);
   });
@@ -376,4 +372,9 @@ it("gives a label with a colon a line of its own", () => {
   );
   expect(blocks.map((b) => b.kind).filter((k) => k === "label")).toHaveLength(2);
   expect(blocks.map((b) => ("text" in b ? b.text : ""))).toContain("Buckley found an age.");
+});
+
+it("sets an equation whose power is a letter apart, like any other equation", () => {
+  const src = "The function g is defined by\ng(x) = cˣ + d\nwhere c and d are positive constants.";
+  expect(unwrapMathProse(src)).toBe(src);
 });

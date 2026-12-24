@@ -66,3 +66,14 @@ it("knows a short choice that is all math", () => {
   expect(shortMath("The value of c is 7.")).toBe(false);
   expect(shortMath("United States, led")).toBe(false);
 });
+
+it("knows punctuation among words that hold a number", () => {
+  expect(
+    onlyMarksDiffer([
+      "length (30 km), slip rate (0.2 mm/yr),",
+      "length, (30 km); slip rate, (0.2 mm/yr);",
+      "length",
+      "slip",
+    ])
+  ).toBe(true);
+});

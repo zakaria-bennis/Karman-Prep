@@ -78,7 +78,7 @@ describe("evenSigns", () => {
 describe("a fraction in a power", () => {
   it("gets the size of any other power, and so does a long index", () => {
     expect(readablePowers("2^{\\frac{t}{6}}")).toBe(
-      "2^{\\frac{\\scriptstyle t}{\\scriptstyle \\rule{0pt}{0.72em}6}}"
+      "2^{\\frac{\\scriptstyle \\rule[-0.14em]{0pt}{0.14em}t}{\\scriptstyle \\rule{0pt}{0.68em}6}}"
     );
     expect(withoutRoom(readablePowers("2^{\\frac{t}{6}}"))).toBe("2^{\\frac{t}{6}}");
     expect(readablePowers("\\sqrt[a]{x}")).toBe("\\sqrt[\\scriptstyle a]{x}");

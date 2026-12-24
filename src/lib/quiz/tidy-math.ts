@@ -62,8 +62,9 @@ export function orRows(tex: string): string {
 /** A power that holds a fraction: small, so its line needs no more room than any other. */
 const POWERS = /\^\{(?:[^{}]|\{[^{}]*\})*\}/g;
 
-/** Room between the bar of a small fraction and the number under it, which otherwise touch. */
-const ROOM = "\\rule{0pt}{0.72em}";
+/** Room over and under the bar of a small fraction, which otherwise touches its numbers. */
+const OVER = "\\rule[-0.14em]{0pt}{0.14em}";
+const UNDER = "\\rule{0pt}{0.68em}";
 
 /** A fraction in a power, and the index of a root, are set a third smaller than other powers, too small to
  *  read. Their numbers get the size of any other power. */
@@ -71,7 +72,7 @@ export const readablePowers = (tex: string): string =>
   tex
     .replace(
       /\^\{(-?)\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}\}/g,
-      `^{$1\\frac{\\scriptstyle $2}{\\scriptstyle ${ROOM}$3}}`
+      `^{$1\\frac{\\scriptstyle ${OVER}$2}{\\scriptstyle ${UNDER}$3}}`
     )
     .replace(/\\sqrt\[([^\]{}\\]+)\]/g, "\\sqrt[\\scriptstyle $1]");
 
@@ -91,4 +92,4 @@ export function roomyRows(tex: string): string {
 
 /** The TeX as it is stored, without what readablePowers put in for the eye. */
 export const withoutRoom = (html: string): string =>
-  html.replaceAll("\\scriptstyle ", "").replaceAll(ROOM, "");
+  html.replaceAll("\\scriptstyle ", "").replaceAll(OVER, "").replaceAll(UNDER, "");
