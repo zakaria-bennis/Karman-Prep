@@ -28,7 +28,7 @@ def snowy_tree(o, load=1.0, cell=0.16, above=0.5):
     lit = exposed(co, cell, above)
     # deeper in the crown some always lies too, patch by patch, as it falls through
     clump = soft((64, 64, 64), (3.0, 1.2), 7)
-    inner = map_coordinates(clump, (co / 0.45 % 64).T, order=1, mode="grid-wrap")
+    inner = map_coordinates(clump, (co / (2.8 * cell) % 64).T, order=1, mode="grid-wrap")  # in pads, larger seen from afar
     much = np.clip(lit * 1.25 + 0.30 * inner - 0.38 + 0.55 * (load - 1), 0, 1)
     o.data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", much.astype("f4"))
     for m in o.data.materials:
@@ -42,7 +42,7 @@ def firs(level, load=1.0, kinds=("fir",), slim=1.0):
     """Firs carrying snow; `slim` narrows their crowns, as a heavy winter does."""
     asset = {"fir": "fir_tree_01", "pine": "pine_tree_01", "young": "fir_sapling_medium"}
     names = {k: [f"{asset[k]}_{a}_LOD{level}" for a in "abc"] for k in kinds}
-    cell, above = {0: (0.16, 0.5), 1: (0.2, 0.7), 2: (0.35, 1.2)}[level]
+    cell, above = {0: (0.16, 0.5), 1: (0.35, 0.9), 2: (0.8, 1.5)}[level]
     trees = [t for k in kinds for t in kit.grab(asset[k], names[k])]
     for t in trees:
         tall = 2.3 if "sapling" in t.name else 1.0  # the young fir's crown, on a grown tree
@@ -182,7 +182,7 @@ def photographed(name, land):
         e = land.e + y * math.sin(land.b) + x * math.cos(land.b)
         n = land.n + y * math.cos(land.b) - x * math.sin(land.b)
         v = map_coordinates(green, [(at["north"] - n) / at["step"], (e - at["east"]) / at["step"]], order=1, mode="nearest")
-        return np.interp(v, [0.10, 0.24], [0.0, 1.0])
+        return np.interp(v, [0.17, 0.36], [0.0, 1.0])  # below that it is brush, buried now
 
     return stands
 

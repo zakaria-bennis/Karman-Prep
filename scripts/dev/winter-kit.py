@@ -497,6 +497,7 @@ def air(clear, glow, warm=None, left=0.0):
         if not m.node_tree or m.get("air") or not (out := next((n for n in m.node_tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)) or not out.inputs[0].links:
             continue
         m["air"] = True
+        m.cycles.emission_sampling = "NONE"  # or every needle counts as a lamp, and the memory is gone
         n, link = m.node_tree.nodes, m.node_tree.links.new
 
         def sum_(kind, a, b, c=0.0):
@@ -512,7 +513,16 @@ def air(clear, glow, warm=None, left=0.0):
         where, path = n.new("ShaderNodeCameraData"), n.new("ShaderNodeLightPath")
         at, shine, mix = n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeMixShader")
         lost = sum_("SUBTRACT", 1.0, sum_("EXPONENT", sum_("MULTIPLY", where.outputs["View Distance"], -2.9 / clear), 0))
-        link(sum_("MULTIPLY", lost, path.outputs["Is Camera Ray"]), mix.inputs[0])
+        much = sum_("MULTIPLY", lost, path.outputs["Is Camera Ray"])
+        solid = [b.inputs["Alpha"].links[0].from_socket for b in n if b.type == "BSDF_PRINCIPLED" and b.inputs["Alpha"].links]
+        for q in [q for q in n if q.type == "MIX_SHADER" and q.inputs[0].links and not solid]:
+            clear_ = [k for k in (1, 2) if q.inputs[k].links and q.inputs[k].links[0].from_node.type == "BSDF_TRANSPARENT"]
+            if clear_:
+                gap = q.inputs[0].links[0].from_socket
+                solid = [gap if clear_ == [1] else sum_("SUBTRACT", 1.0, gap)]
+        if solid:  # nothing hangs in the gaps between needles
+            much = sum_("MULTIPLY", much, solid[0])
+        link(much, mix.inputs[0])
         tone = n.new("ShaderNodeMix")
         tone.data_type = "RGBA"
         tone.inputs[6].default_value, tone.inputs[7].default_value = (*glow, 1), (*(warm or glow), 1)
