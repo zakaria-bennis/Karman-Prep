@@ -12,9 +12,29 @@ vec2 stir(vec2 at, float far) {
   return at + leaf * vec2(gust * .0050 + sin(uTime * 1.2 + at.x * 60. + at.y * 31.) * .00035,
                           sin(uTime * .9 + at.x * 73.) * .00022);
 }
+// how much of this point is sky: the rim is as soft as the picture has it, or the air laid on it would end in steps
+float opening(vec2 at) {
+  vec2 by = .7 / vec2(textureSize(uDepth, 0));
+  float sum = 0.;
+  for (int i = 0; i < 4; i++) sum += .25 * step(58000., far(at + by * vec2(float(i & 1) * 2. - 1., float(i >> 1) * 2. - 1.)));
+  return sum;
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 58000.) return light;
+  vec3 own = light;
+  float open = opening(at);
+  if (open >= 1.) return light;
+  far = min(far, 57000.);
   light = lifted(light, .4);
+  // the last sun is as red on the rim's pale stone as on all the rest, and no brighter
+  // and thin cloud before it dims it here and there, slowly
+  float evening = 1. - uLight, rim = smoothstep(900., 250., far);
+  light *= mix(vec3(1.), vec3(.66, .58, .52), evening * rim);
+  // the ridge before us was measured from the air, too coarse for its ledges and scrub: they are drawn in finely
+  float ridge = evening * smoothstep(300., 700., far) * smoothstep(5200., 2200., far);
+  float ledges = noise(vec2(at.x * 4.3, at.y * 17.)) * .5 + noise(vec2(at.x * 9., at.y * 13.) + .3) * .5 - .5;
+  light *= 1. + ridge * clamp(ledges * 2.6, -.42, .5) + ridge * .22;
+  light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), evening * .16);
+  light *= 1. - evening * .42 * smoothstep(.42, .66, noise(dir.xy * far / 21000. + vec2(uTime * .0014, uTime * .0004))) * smoothstep(2500., 6000., far);
   vec2 ground = dir.xy * far;
   // shadows of clouds, a kilometre or two across, crossing in some minutes
   float cloud = noise(ground / 26000. + vec2(.4 + uTime * .00100, uTime * .00042)) * .8
@@ -29,9 +49,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // thin mist lies in the depths and is drawn through them, thicker in the evening
   float high = uEye + dir.z * soft(at);
   vec2 m = dir.xy * (uEye - 1150.) / max(-dir.z, .045) / 9000.; // on one level sheet: the depth picture goes in steps
-  float mist = noise(m + vec2(uTime * .0054, uTime * .0017)) * .62 + noise(m * 2.7 + vec2(uTime * .0104, -uTime * .0031)) * .38;
-  mist = smoothstep(.40, .78, mist) * smoothstep(1700., 900., high) * smoothstep(1800., 5000., far);
-  return mix(light, glow * mix(1.35, 1.1, uLight), mist * mix(.50, .22, uLight));
+  float mist = noise(m + vec2(uTime * .0034, uTime * .0011)) * .62 + noise(m * 2.7 + vec2(uTime * .0072, -uTime * .0021)) * .38;
+  // by day in loose veils; in the evening no veil has an edge: the deeper a place lies, the more of it there is
+  float veils = smoothstep(.40, .78, mist), deeps = max(.55 + 3.0 * (noise(m * .7 + vec2(uTime * .0032, uTime * .0010)) - .5), .05);
+  mist = mix(deeps * smoothstep(1900., 700., high), veils * smoothstep(1700., 900., high), uLight) * smoothstep(1800., 5000., far);
+  light = mix(light, glow * mix(1.2, 1.1, uLight), clamp(mist, 0., 1.) * mix(.46, .22, uLight));
+  return mix(light, own, open);
 }
 `;
 

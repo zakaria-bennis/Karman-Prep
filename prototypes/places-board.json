@@ -15,20 +15,20 @@
       72
     ],
     "dunes": [
-      82,
+      73,
       68
     ],
     "red-buttes": [
-      88,
-      77
+      70,
+      76
     ],
     "highlands": [
       85,
       80
     ],
     "red-arches": [
-      93,
-      84
+      88,
+      78
     ],
     "granite-dome": [
       93,
@@ -51,7 +51,7 @@
       91
     ],
     "frost-meadow": [
-      93,
+      88,
       93
     ],
     "crater-lake": [
@@ -63,16 +63,16 @@
       92
     ],
     "river-bend": [
-      93,
-      92
+      90,
+      85
     ],
     "snowfield": [
-      95,
-      84
+      77,
+      85
     ],
     "waterfall-pool": [
       96,
-      93
+      95
     ],
     "winter-valley": [
       96,
@@ -84,27 +84,27 @@
     ],
     "zion-valley": [
       93,
-      85
+      80
     ],
     "arctic-bay": [
       96,
-      88
+      93
     ],
     "white-beach": [
       96,
       95
     ],
     "forest-stream": [
-      93,
+      96,
       88
     ],
     "great-canyon": [
-      93,
-      88
+      22,
+      64
     ],
     "frozen-lake": [
-      96,
-      88
+      93,
+      90
     ],
     "pale-towers": [
       95,
@@ -120,7 +120,7 @@
     ],
     "blue-iceberg": [
       88,
-      72
+      88
     ],
     "autumn-wood": [
       93,
@@ -128,15 +128,15 @@
     ],
     "reed-pond": [
       93,
-      93
+      96
     ],
     "island-lake": [
       90,
       93
     ],
     "river": [
-      93,
-      88
+      96,
+      93
     ],
     "jungle-river": [
       93,
@@ -151,7 +151,7 @@
       88
     ],
     "autumn-brook": [
-      93,
+      96,
       93
     ],
     "flower-meadow": [
@@ -163,19 +163,19 @@
       85
     ],
     "meadow-tarn": [
-      96,
-      96
+      95,
+      93
     ],
     "fjord": [
-      93,
-      89
+      95,
+      90
     ],
     "rock-islands": [
       93,
-      82
+      38
     ],
     "cenote": [
-      96,
+      88,
       88
     ],
     "green-hills": [
@@ -183,7 +183,7 @@
       90
     ],
     "pink-lake": [
-      84,
+      85,
       85
     ],
     "sunflower-field": [
@@ -192,13 +192,21 @@
     ],
     "jade-islands": [
       93,
-      88
+      90
     ],
     "coral-atoll": [
       93,
       82
     ],
     "ocean-swell": [
+      77,
+      88
+    ],
+    "jungle": [
+      93,
+      85
+    ],
+    "lavender-rows": [
       77,
       88
     ]
