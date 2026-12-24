@@ -1,10 +1,10 @@
-"""The snowfield: low on the Juneau Icefield in Alaska (measured land), wind-carved snow running out to one lone
-peak, with the sun nearly down. Scanned snow and rock; public/places/snowfield/CREDITS.md names them all.
+"""The snowfield: low on the ice of Queen Maud Land in Antarctica, wind-carved snow running out to the granite towers
+of the Fenris range, measured at 2 m, with the sun low. Scanned snow and rock; public/places/snowfield/CREDITS.md names them all.
 
-    python scripts/dev/winter-land.py taku 58.70 -134.25 12,24000 10,60000
-    python scripts/dev/places/assets.py 2k snow_field_aerial
-    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_01 snow_02 mpumalanga_veld_puresky syferfontein_0d_clear_puresky
-    python scripts/dev/winter-kit.py ambient 2K Snow008A Snow006
+    python scripts/dev/winter-land.py ulve -71.85 8.33 rema,2,9500,3 rema,10,24000,10 rema,32,60000,40
+    python scripts/dev/places/assets.py 2k snow_field_aerial boulder_01 namaqualand_boulder_0{3,4}
+    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 mpumalanga_veld_puresky qwantani_moonrise_puresky
+    python scripts/dev/winter-kit.py ambient 2K Snow008A Snow006; python scripts/dev/winter-kit.py ambient 4K Rock026 Rock048
     for l in day night; do python scripts/dev/snowfield-scene.py $l /tmp/sf/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -20,41 +20,79 @@ import scene_kit as kit  # noqa: E402
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 kit.start()
 w = importlib.import_module("winter-kit")
-EYE, PITCH, HALF = 1.3, 1.8, 26.0
+EYE, PITCH, HALF = 2.1, 4.6, 17.0
 fine = 1.0 if width > 1200 else 0.5
-land = w.Land("taku", 1, -1900, -3300, smooth=1.2)
+land = w.Land("ulve", 262, 8800, -1500)
 land.level = land(0.0, 0.0)
 
-meet = lambda x, y, z: z - 8 * np.clip((3000 - y) / 1000, 0, 1)  # noqa: E731    under the near snow, where they meet
-rock = w.stone_and_snow("peaks", 150, dark=0.34)
-w.mountains("peaks", land, 1500, 16000, HALF, 0.0014 / fine, int(2000 * fine), 1.3, 0.1, meet)[0].data.materials.append(rock.m)
-distant = w.stone_and_snow("distant", 320, dark=0.4)
-w.mountains("behind", land, 16000, 50000, HALF, 0.003, 1400, 2.4, 1.0)[0].data.materials.append(distant.m)
+meet = lambda x, y, z: z - 8 * np.clip((3300 - y) / 900, 0, 1)  # noqa: E731    under the near snow, where they meet
+rock = w.bare_rock("peaks", 74, (1.0, 0.95, 0.90), 0.5, 0.7, 0.35)
+w.true_mountains("peaks", land, 2300, 14000, HALF, 0.0006 / fine, int(2900 * fine), 0.0, meet, relief_=0.4).data.materials.append(rock.m)
+distant = w.bare_rock("distant", 210, (1.0, 0.95, 0.90), 0.5, 0.7, 0.35)
+w.true_mountains("behind", land, 14000, 50000, HALF, 0.0015, 1800, 0.0, relief_=2).data.materials.append(distant.m)
 
 # ---- the snow at our feet: what the wind cuts, at every size, all along one direction
 drifts, ripple, pits, grain = w.relief("snow_field_aerial"), w.relief("Snow008A"), w.relief("Snow006"), w.relief("snow_02", coarse=120)
 WIND = 0.42
 broad = w.gaussian_filter(drifts, 16, mode="wrap")  # only its wide shapes: the small ones have scans of their own
-y = np.concatenate([1 / np.linspace(1 / 2.6, 1 / 700, int(2000 * fine)), np.geomspace(712, 3200, int(200 * fine))])
+y = np.concatenate([1 / np.linspace(1 / 7.0, 1 / 700, int(2000 * fine)), np.geomspace(712, 3200, int(500 * fine))])
 y, across = np.meshgrid(y, np.linspace(-1, 1, int(2300 * fine)), indexing="ij")
-x = across * (y * 0.56 + 1.2)
+x = across * (y * 0.36 + 0.6)
 z = land(x, y, 3)
-z += 0.8 * w.lay(broad, x, y, 190, WIND, 1.8) + 0.20 * np.clip(1.15 - y / 260, 0.1, 1) * w.lay(broad, x + 31, y, 44, WIND + 0.1, 2.4)
+z += np.clip(1.4 - y / 260, 0, 1) * 0.8 * w.lay(broad, x + 53, y + 71, 190, WIND, 1.8) + 0.20 * np.clip(1.15 - y / 220, 0, 1) * w.lay(broad, x + 31, y + 17, 44, WIND + 0.1, 2.4)
 calm = np.clip(1.2 - y / 100, 0.05, 1)  # far off, seen edge on, they would stand up like teeth
-z += calm * (0.13 * w.lay(ripple, x, y, 13, WIND, 2.6) + 0.045 * w.lay(ripple, x + 4, y, 5.1, WIND + 0.08, 2.2))
-z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x, y, 2.6, WIND) + 0.002 * w.lay(grain, x, y, 2.0))
+cut = np.clip(0.55 + 2.2 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5), 0.12, 1.25)  # here it is carved, there smooth
+z += calm * cut * (0.10 * w.lay(ripple, x + 5.1, y + 3.7, 13, WIND, 2.2) + 0.05 * w.lay(drifts, x + 9, y + 2.9, 8.0, WIND - 0.25, 1.8) + 0.030 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
+
+
+def layers(scan, wide, count, thick, k):
+    """Snow the wind has packed and then cut back, sheet by sheet: level on top, a hard edge with a small lip, and a
+    hollow at its foot."""
+    h = count * w.lay(scan, x + 3.1 * k, y + 7.7 * k, wide, WIND + 0.13 * k, 2.6)
+    level, into = np.floor(h), h - np.floor(h)
+    edge = np.clip((into - 0.90) / 0.10, 0, 1)
+    return thick * (level + edge * edge * (3 - 2 * edge) + 0.16 * np.exp(-(((into - 0.02) / 0.05) ** 2)) - 0.20 * np.exp(-(((into - 0.86) / 0.05) ** 2)))
+
+
+packed = w.gaussian_filter(drifts, 7, mode="wrap")
+sheets = np.clip(3.4 * w.lay(broad, x + 13, y + 57, 58, WIND + 0.4, 1.6) + 0.55, 0, 1)  # between them it is polished bare
+z += np.clip(1.5 - y / 170, 0, 1) * sheets * (layers(packed, 15, 5, 0.085, 1) + layers(packed, 6.1, 4, 0.034, 2))
+# three stones, near, farther and far: the wind digs before each one and lays a long tail behind it
+STONES = ((-2.6, 21.0, 0.34), (11.5, 82.0, 1.1), (-38.0, 300.0, 3.0))
+for a, b, d in STONES:
+    u, v = x - a, y - b
+    down, side = (u * np.cos(WIND) + v * np.sin(WIND)) / d, (v * np.cos(WIND) - u * np.sin(WIND)) / d
+    z += d * 0.42 * np.exp(-((side / (0.55 + 0.05 * np.maximum(down, 0))) ** 2)) * np.clip(down + 0.3, 0, 1) * np.exp(-np.maximum(down, 0) / 3.6)
+    z -= d * 0.22 * np.exp(-(((np.hypot(down + 0.25, side) - 0.72) / 0.26) ** 2)) * (down < 0.2)
+z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x + 1.1, y + 0.9, 2.6, WIND) + 0.002 * w.lay(grain, x + 0.7, y + 1.3, 2.0))
+# low swells of the ice, one behind another, so that no straight line ends the plain
+swell = w.gaussian_filter(drifts, 70, mode="wrap")
+swell = swell / np.abs(swell).max()
+z += np.clip((y - 60) / 340, 0, 1) * 3.2 * w.lay(swell, x + 210, y + 330, 1900, WIND + 0.5, 1.2)
+# three long drifts across the view: a slow rise on the wind's side, a short fall behind
+for at, lean, tall, a, b, rise, fall in ((96, 0.55, 2.3, -6, 34, 26, 6), (190, -0.35, 3.3, 12, -62, 44, 10), (420, 0.2, 4.6, -30, 120, 80, 22)):
+    crest = at + lean * x + at * 0.10 * w.lay(swell, x + at, x * 0.3, 260) + at * 0.03 * w.lay(broad, x + at, x * 0.2, 240)
+    along = np.clip((x - a) / (b - a), 0, 1)
+    along = along * along * (3 - 2 * along) * (1 + 0.35 * w.lay(swell, x + 7 * at, x * 0.4, at * 1.7))
+    from_ = y - crest
+    z += tall * along * np.where(from_ < 0, np.exp(-((from_ / rise) ** 2)), np.exp(-np.abs(from_ / fall) ** 1.4))
 middle = len(z[0]) // 2
 z -= z[: int(60 * fine), middle - 100 : middle + 100].max() - 0.05
 ground = w.sheet("snow", x, y, z)
+rocks = [o for a in ("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.3)]
+for k, (a, b, d) in enumerate(STONES):
+    i = np.searchsorted(y[:, 0], b)
+    w.stand(rocks[k % len(rocks)], a, b, z[i, np.searchsorted(x[i], a)] - 0.3 * d, d, 1.3 + 2.1 * k, (0.15, -0.1))
 p = w.snow_paint(w.Paint("snow"))
-p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1), 0.012, 0.7))
+p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.012, 0.7))
 ground.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("syferfontein_0d_clear_puresky", 34, 1.5, 0.0, (1, 0.6, 0.5), 0.13)
-    w.deepen_sky(1.1, 1.0, (0.70, 0.85, 1.12))
+    kit.sky("qwantani_moonrise_puresky", 78, 9.5, 4.2, (0.97, 0.98, 1), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
-    kit.sky("mpumalanga_veld_puresky", 58, 5.5, 5.0, (1, 0.72, 0.46), 0.9)
+    kit.sky("mpumalanga_veld_puresky", 64, 8.5, 6.0, (1, 0.80, 0.60), 0.8)
+    w.deepen_sky(0.9)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

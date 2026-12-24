@@ -356,6 +356,13 @@
   position: relative;
 }
 
+/* drawn 42px wide on a narrow phone, pressed on 44 */
+.day::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+}
+
 .day[data-today]::after {
   content: "";
   position: absolute;
@@ -379,10 +386,12 @@
   --metal: #c98a0a, #ffe9a3 38%, #f2b632 55%, #a66f00;
   content: "";
   position: absolute;
-  inset: 0;
+  /* the ring keeps to the square; its clear edge is the finger's 44 */
+  inset: -1px;
+  border: 1px solid transparent;
   padding: 3px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--metal));
+  border-radius: calc(var(--r-lens) + 1px);
+  background: linear-gradient(135deg, var(--metal)) padding-box;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -391,7 +400,6 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  pointer-events: none;
 }
 
 .day[data-mark="sat"]::before {

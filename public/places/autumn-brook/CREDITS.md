@@ -1,6 +1,6 @@
 Everything in the picture is a real scan or photograph, all CC0 (free, no credit needed). From Poly Haven (polyhaven.com):
 
-- Trees and plants: Tree Small 02, Jacaranda Tree, Fern 02, Grass Medium 01 (their leaves turned to autumn colours).
+- Trees and plants: Tree Small 02, Jacaranda Tree, Shrub 02, Fern 02, Grass Medium 01 (their leaves turned to autumn colours).
 - Rocks: Rock Moss Set 01 and 02.
 - Ground (textures): Leaves Forest Ground, Dry Decay Leaves, Ganges River Pebbles.
 - Skies: Kloofendal 43d Clear (Pure Sky), Qwantani Moonrise (Pure Sky).

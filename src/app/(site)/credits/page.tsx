@@ -23,7 +23,7 @@ const CONTENTS: LegalPart[] = [
 
 const places = PLACE_NAMES.map((n) => PLACE_CREDITS[n]);
 const surveys: [string, Survey][] = Object.entries(SURVEYS).filter(([k]) =>
-  places.some((p) => p.survey === k)
+  places.some((p) => p.survey === k || p.also?.some((other) => other === k))
 );
 
 export default function CreditsPage() {
@@ -70,7 +70,10 @@ export default function CreditsPage() {
           <h2>Rocks, plants and skies</h2>
           <p>
             These are scans and photographs from <a href="https://polyhaven.com">Poly Haven</a> and{" "}
-            <a href="https://ambientcg.com">ambientCG</a>, who give them to everyone for free.
+            <a href="https://ambientcg.com">ambientCG</a>, who give them to everyone for free. The
+            stars stand where they really do, from the{" "}
+            <a href="https://www.cosmos.esa.int/web/hipparcos">Hipparcos Catalogue</a> of the
+            European Space Agency.
           </p>
         </section>
 

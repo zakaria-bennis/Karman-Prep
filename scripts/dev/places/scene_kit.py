@@ -101,6 +101,7 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength=0.9):
     world = bpy.data.worlds.new("sky")
     scene.world = world
     world.use_nodes = True
+    world.cycles.sampling_method, world.cycles.sample_map_resolution = "MANUAL", 1024  # or a 16k sky eats all memory
     nodes, link = world.node_tree.nodes, world.node_tree.links.new
     photo, place, where = nodes.new("ShaderNodeTexEnvironment"), nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
     photo.image = img
@@ -116,8 +117,9 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength=0.9):
     scene.collection.objects.link(o)
 
 
-def render(out, width, height, samples, eye, pitch, half):
-    """`pitch` in degrees (below level is negative), `half` the half-width of the view in degrees."""
+def render(out, width, height, samples, eye, pitch, half, clear=False):
+    """`pitch` in degrees (below level is negative), `half` the half-width of the view in degrees. `clear`: leave the
+    sky out of the picture (it still lights the land and shows in the water), for plate.py to lay real stars there."""
     scene = bpy.context.scene
     lens = bpy.data.cameras.new("camera")
     cam = bpy.data.objects.new("camera", lens)
@@ -130,7 +132,11 @@ def render(out, width, height, samples, eye, pitch, half):
     lens.clip_end = 60000
     scene.render.engine = "CYCLES"
     c = scene.cycles
-    c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.use_denoising = samples, True, 0.02, True
+    c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.use_denoising = samples, True, 0.008, True
+    # camera.py gives the grain of rock and grass back; the denoiser alone leaves them looking painted
+    scene.view_layers[0].cycles.denoising_store_passes = True
+    c.filter_width = 1.3
+    scene.render.film_transparent = clear
     c.max_bounces, c.diffuse_bounces, c.transmission_bounces, c.transparent_max_bounces = 6, 3, 4, 16
     c.caustics_reflective = c.caustics_refractive = False
     scene.render.resolution_x, scene.render.resolution_y = width, height

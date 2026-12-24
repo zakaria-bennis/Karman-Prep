@@ -15,10 +15,14 @@ describe("the app-wide 404 page", () => {
     }
   });
 
-  it("keeps the painting out of what every route loads", () => {
-    const loader = readFileSync(join(process.cwd(), "src/components/lost/LostMist.tsx"), "utf8");
-    expect(imports(loader)).toEqual(["react"]);
-    expect(loader).toContain('import("./paint-mist")');
+  it("its screen imports no stylesheet and nothing heavy", () => {
+    const screen = readFileSync(join(process.cwd(), "src/components/lost/SkyNote.tsx"), "utf8");
+    expect(imports(screen)).toEqual([
+      "react",
+      "@/components/shared/KarmanLogo",
+      "@/lib/brand/logo",
+      "./KeptLight",
+    ]);
   });
 
   it("leaves the marketing styles to the (site) layout alone", () => {
