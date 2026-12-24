@@ -31,7 +31,7 @@ r = np.random.default_rng(4)
 
 # ---- the salt: plates a metre or two across, and at their seams the ridges that drying salt pushes up
 fine = 1.3 if width > 2000 else 1.0 if width > 1200 else 0.6
-rows = np.r_[np.geomspace(3.5, 60, int(1500 * fine)), np.geomspace(60.5, 3000, int(300 * fine))]
+rows = np.r_[np.geomspace(3.5, 60, int(2300 * fine)), np.geomspace(60.5, 3000, int(300 * fine))]
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(2000 * fine)), indexing="ij")
 x = across * (y * 0.48 + 1)
 soft = desert.soft((1024, 1024), 5, 7)
@@ -47,9 +47,11 @@ seam[near] = away[..., 1] - away[..., 0]
 own = r.uniform(size=len(seeds))
 z = np.full(x.shape, -0.022) + 0.006 * noise(3.0) + 0.0025 * noise(0.35)
 tall = 0.017 + 0.017 * noise(2.4, 200) + 0.007 * noise(0.5, 90)  # a ridge breaks off, dips below the water and comes up again
-broad = np.clip(0.055 + 0.035 * noise(0.8, 300), 0.018, 0.14)  # here a hairline, there a crust as wide as a hand
+broad = np.clip(0.055 + 0.035 * noise(0.8, 300), 0.030, 0.14)
+broad = np.maximum(broad, 1.5 * np.gradient(rows)[:, None])  # never thinner than the net's own meshes, or it turns into a comb
+# here a hairline, there a crust as wide as a hand
 broken = 0.62 + 0.42 * noise(0.10, 50) + 0.30 * noise(0.035, 10)  # it is all crumbs and flakes, never a smooth bead
-z += np.maximum(tall, 0) * np.exp(-((np.abs(seam) / broad) ** 1.3)) * np.clip(broken, 0.05, 1.25)
+z += np.maximum(tall, 0) * np.exp(-((np.abs(seam) / broad) ** 2.2)) * np.clip(broken, 0.05, 1.25)
 z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
 z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
 shoal = np.clip((z + 0.028) / 0.026, 0, 1)  # how near the salt comes to the top of the water
