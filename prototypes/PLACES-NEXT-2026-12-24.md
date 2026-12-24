@@ -68,6 +68,10 @@ metres a second, divided by the distance, against the width of the view.
 **Water**
 - Still water is level: every shore of it at one height. What it mirrors stands straight under the thing itself, seen from
   the water's side (more of the underside), a little darker, stretched downwards by ripples, never sideways.
+- No mirror far off is made of glass. Where one looks along the water its edge breaks into fine level rows and goes soft,
+  and the foot of the far land is lost in the light behind it, so there is no line and no strip of haze. `salt-flat/scene.ts`
+  has all three (`leaning`, `dusk`, the three looks in `live`); by day the judges went from 90 to 87, by night
+  they stayed at 90, because of the salt at our feet.
 - Looking down you see into it; far off it is all mirror. The bed fades with depth, red first, then green.
 - Waves on deep water: a wave 1 m long goes 1.2 m/s, 10 m long 4 m/s, 100 m long 12 m/s. Long ones overtake short ones. A
   pattern that slides along as one stiff sheet is wrong.
