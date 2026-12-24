@@ -50,7 +50,7 @@ BLUE = dict(
 )
 lakes.wetted(lakes.Paint("", paint), look=BLUE)
 lakes.hills(land, 2, 11400, 0.76, fine, 0.12, 2500, 2700, blocks=((52, 5.5), (21, 3.0))).data.materials.append(paint)
-lakes.deep(paint, 24000)
+lakes.deep(paint, 10500)
 
 trees = lakes_trees.clothed(lakes.trees(2), 2, 1)
 lakes.tone(trees, 0.85, 0.80, (0.84, 1.0, 0.84))
@@ -72,7 +72,7 @@ lakes.tone(near, 0.95, 0.85, (0.84, 1.0, 0.80))
 for k, (x, y, size, turn) in enumerate(((-13.5, 19.0, 0.62, 0.7), (-17.5, 26.0, 0.80, 2.2), (16.8, 22.5, 0.55, 4.0), (22.0, 31.0, 0.72, 1.2))):
     lakes.place(near[k % 3], x, y, float(ground(x, y)[0]) - 0.3, size, turn, (0.02, 0.06))
 
-water.still(EYE, HALF, 31, wind=0.0022, shortest=0.8, longest=12.0, breath=420.0, calm=0.15)
+water.still(EYE, HALF, 31, wind=0.0022, shortest=0.8, longest=12.0, breath=420.0, calm=0.15, far=1.55)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 120, 36, 2.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(-120)
