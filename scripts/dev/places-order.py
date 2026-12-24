@@ -70,17 +70,21 @@ def closest(order):
     return sorted(pairs)[:4]
 
 
-now = list(range(N))
+# the first days are chosen by hand, from December 31 on; all that comes after them is sorted
+OPENING = ["winter-valley", "rock-islands", "red-arches", "pink-lake", "blue-iceberg", "sunflower-field",
+           "jade-islands", "desert-bloom", "ocean-swell"]
+K = len(OPENING)
+now = [names.index(n) for n in OPENING] + [i for i, n in enumerate(names) if n not in OPENING]
 best, least = now[:], cost(now)
 print(f"now {least:.0f}, closest {closest(now)}")
-STEPS = 34000
+STEPS = 17000
 for seed in (5, 6, 7):
     random.seed(seed)
     here, value = now[:], cost(now)
     for step in range(STEPS):
         heat = 60 * (1 - step / STEPS) + 0.5
         trial = here[:]
-        i, j = random.randrange(1, N), random.randrange(1, N)
+        i, j = random.randrange(K, N), random.randrange(K, N)
         if random.random() < 0.5:
             trial[i], trial[j] = trial[j], trial[i]
         else:

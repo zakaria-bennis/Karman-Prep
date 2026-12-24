@@ -74,7 +74,7 @@ vec3 evening(vec3 light, vec2 at, vec3 dir) {
   float open = 0.;
   float wet = EVENING_WATER;
   vec2 grain = fract(sin(gl_FragCoord.xy * mat2(12.9898, 78.233, 39.346, 11.135)) * 43758.5453); // so its edge is soft
-${e.spread ? "  float rows = wet > 0. ? (noise(vec2(side * 9., up * 210. + uTime * .16)) + noise(vec2(side * 23. + uTime * .05, up * 560. - uTime * .23)) - 1.) * .30 * (1. - .6 * smoothstep(.02, .15, up)) : 0.; // its edge breaks into level streaks" : ""}
+${e.spread ? "  float rows = wet > 0. ? (noise(vec2(side * 31. + up * 610., up * 190. + uTime * .16)) * .55 + noise(vec2(side * 83. - up * 1370. + uTime * .05, up * 430. - uTime * .23)) * .45 - .5) * .62 * (.35 + 1.3 * noise(vec2(side * 3.1 + uTime * .01, up * 24.))) * (1. - .6 * smoothstep(.02, .15, up)) : 0.; // its edge breaks into level streaks" : ""}
   if (wet > 0.) for (int i = 0; i < 5; i++) {
     float over = ${e.spread ? `max(up + ((.020 * (float(i) + grain.x) - .05) + rows) * ${f(e.spread)}, .004)` : "up + .012 + .028 * (float(i) + grain.x)"};
     float aside = (fract(grain.y + float(i) * .618) - .5) * ${f(0.11 * (e.spread ?? 1))}; // and to its sides, or a cliff would end it like a ruler

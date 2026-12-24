@@ -32,8 +32,8 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
   look. The light must be true for the place and the hour. In a second pass, a navy night may become one of these too: its
   land is there already, only the light is drawn again.
   Or it is laid over the moonlit night live, without a new drawing: `evening.ts`, a sky with a band of colour, the real clouds
-  of the place's own day lit from where the sun went, dark land, the glow in the water. Thirteen places have it. It suits
-  open land that looks toward its sky; it does not suit pale ground close up, turquoise water or reeds, which turn muddy.
+  of the place's own day lit from where the sun went, dark land, the glow in the water. Fifteen places have it. It suits
+  open land that looks toward its sky; it does not suit pale ground close up, turquoise water or reeds, which turn muddy. Seen from high above, leave the water out: it keeps its own mirror (`fjord`).
   With `lastSun` the sun still lies on what stands high, while the valley is in blue shade (`winter-valley`, `granite-dome`,
   `flower-meadow`, `red-buttes`). `spread` is for a lake that is nearly a mirror, `lit` for lamps. Not one more violet one:
   look at the others first and choose a colour that none of them has.
@@ -71,6 +71,10 @@ A mirror lake under blowing trees is wrong, and so is grass in waves beside glas
 **Speed on the screen falls with distance.** The same wave, flake or gust is fast and large near, slow and small far. Work it out:
 metres a second, divided by the distance, against the width of the view.
 
+**Only plants sway.** Bare earth, sand and rocks between them lie still: `stir` moves a point only where a plant stands. Tell it by
+what fits the place: `standing` (its height over a flat plain) or `leafy` (green), both in `deserts-kit.ts`, or its color (`red-buttes`,
+`white-sands`). Look at the rule as a black and white picture before you trust it.
+
 **Water**
 - Still water is level: every shore of it at one height. What it mirrors stands straight under the thing itself, seen from
   the water's side (more of the underside), a little darker, stretched downwards by ripples, never sideways.
@@ -79,6 +83,9 @@ metres a second, divided by the distance, against the width of the view.
   has all three (`leaning`, `dusk`, the three looks in `live`); by day the judges went from 90 to 87, by night
   they stayed at 90, because of the salt at our feet.
 - Looking down you see into it; far off it is all mirror. The bed fades with depth, red first, then green.
+- A lake's breeze makes waves of a few metres at most, seen from a mountain too: `ripple` and `alive` with a span of 3 to 9 m,
+  never 30. The picture already holds waves of its own, so bend it by hardly anything (`ripple` steep .0012 to .0065): more
+  twists them into rings, like marble. The short crests of `alive` do the moving.
 - Waves on deep water: a wave 1 m long goes 1.2 m/s, 10 m long 4 m/s, 100 m long 12 m/s. Long ones overtake short ones. A
   pattern that slides along as one stiff sheet is wrong.
 - Surf: a wave every 8 to 14 s on an open coast, 3 to 5 s in a bay. It turns toward the beach, rises, breaks where the water is

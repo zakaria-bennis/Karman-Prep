@@ -256,6 +256,8 @@ export const loadPlate =
         quad.geometry.dispose();
         material.dispose();
         renderer.dispose();
+        // the graphics memory goes back now: the canvas is never used again, and a phone may not collect it for a while
+        renderer.forceContextLoss();
       },
     };
   };
