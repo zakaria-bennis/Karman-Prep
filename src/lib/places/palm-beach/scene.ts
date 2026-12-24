@@ -23,7 +23,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. - mix(.16, .30, uLight) * smoothstep(.48, .70, shade);
   float water = mask(at), grey = dot(light, vec3(.2126, .7152, .0722));
   // the camera is fond of turquoise, and of green leaves
-  return mix(light, vec3(grey), mix(mix(.10, .30, uLight), mix(.24, .26, uLight), water));
+  return mix(light, vec3(grey), mix(mix(.34, .30, uLight), mix(.30, .32, uLight), water));
 }
 `;
 

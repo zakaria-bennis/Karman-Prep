@@ -105,6 +105,11 @@ def lay(folder, given, out, mask, bright, night=False):
     # our sand in the light and the colour of the sand it runs out on
     edge = (on > 0.5) & (wet > 0.35) & (wet < 0.65) & (shade > 0.95)
     band = (on > 0.5) & (wet < 0.02) & (shade > 0.95) & (np.arange(h)[:, None] < 0.86 * h)
+    lamp = np.ones(3, "f4")
+    if night:  # the film was taken at noon: it gets the light of our evening, most of it, before the two sands meet
+        warm = np.median(ours[band], 0) / np.median(film[edge], 0)
+        lamp = ((warm / (warm @ camera.LUMA)) ** 0.75).astype("f4")
+        film = film * lamp
     tone = np.median(film[edge], 0) / np.median(ours[band], 0)
     print("tone", np.round(tone, 2), "film ends", round(float(np.argwhere(wet > 0.5)[:, 0].max() / h), 3))
     level = float(tone.mean())
@@ -124,15 +129,13 @@ def lay(folder, given, out, mask, bright, night=False):
     edge_ = np.array([np.argwhere(wet[:, x] > 0.5).max() for x in range(w)], "f4")
     x = np.arange(w) / k
     bows = 1 + 0.55 * np.abs(np.sin(x / 210 + 1.3 * np.sin(x / 530))) + 0.25 * np.sin(x / 91 + 2)
-    up = (np.arange(h)[:, None] - gaussian_filter1d(edge_, 14 * k)[None]) / (40 * k * bows[None])
+    up = (np.arange(h)[:, None] - gaussian_filter1d(edge_, 14 * k)[None]) / (62 * k * bows[None])
     damp = np.clip(1.25 - up, 0, 1) ** 0.8 * (up > -3) * on
     damp = blur(damp.astype("f4"), 2.2 * k)[..., None]
-    ours = ours * (1 - damp * np.array((0.30, 0.33, 0.35), "f4"))
+    ours = ours * (1 - damp * np.array((0.07, 0.13, 0.19), "f4"))
     done = ours * (1 - share[..., None]) + laid * share[..., None]
     done = done * bright
-    gain = soft * bright
-    if night:
-        done = camera.by_moon(done)
+    gain = soft * lamp * bright
     for key, channel in every:
         if "Combined" in key or "Noisy Image" in key:
             pix = channel.pixels.astype("f4").copy()
@@ -157,21 +160,18 @@ def play(folder, light, given):
     shown = camera.develop(still, 0.0 if light == "night" else 0.22)
     ratio = [blur(np.where(share > 0.3, a, 0).astype("f4"), w / 160) for a in (shown @ camera.LUMA, still @ camera.LUMA)]
     ratio = (ratio[0] / np.maximum(ratio[1], 1e-6))[:tall, :, None]
-    if light == "night":  # what by_moon did to the still, it does to every picture: the same middle for all
-        first = picture_of(folder, 0, w)[:tall] * gain[:tall]
-        middle = 2.2 * float(np.median(first @ camera.LUMA))
     count = len(np.load(f"{folder}/loop.npy", mmap_mode="r"))
-    high = round(tall * 1920 / w / 2) * 2
+    wide = 1600
+    high = round(tall * wide / w / 2) * 2
     pictures = []
     for k in range(count):
         c = picture_of(folder, k, w)[:tall] * gain[:tall]
-        if light == "night":
-            gray = (c @ camera.LUMA)[..., None]
-            lit = np.clip(gray / middle, 0, 1) ** 0.7
-            c = np.maximum(gray + (c - gray) * 0.55, 0) * (np.array(camera.SHADE, "f4") * (1 - lit) + np.array(camera.MOON, "f4") * lit)
         q = np.sqrt(np.clip(c * ratio / top_, 0, 1))
-        pictures.append((cv2.resize(q, (1920, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
-    loops.write("palm-beach", light, folder, FPS, pictures, 0, tall, h, rate=int(os.environ.get("RATE", 780)))
+        pictures.append((cv2.resize(q, (wide, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
+    for name, quality in (("day", 82), ("day-small", 74), ("night", 86), ("night-small", 80)):  # the film lies over half of it
+        if name.startswith(light):
+            cv2.imwrite(f"{OUT}/{name}.webp", cv2.imread(f"{OUT}/{name}.webp"), [cv2.IMWRITE_WEBP_QUALITY, quality])
+    loops.write("palm-beach", light, folder, FPS, pictures, 0, tall, h, rate=int(os.environ.get("RATE", 700)), chroma=-6)
 
 
 if sys.argv[1] == "cut":
