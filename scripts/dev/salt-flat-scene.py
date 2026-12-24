@@ -82,27 +82,6 @@ twin.data.materials.append(p.m)
 twin.pass_index = 1  # what the still water shows of the ridges: the same ones upside down, seen through it
 
 
-def crumb(k):
-    """A clod of salt crystals, half a metre of nothing but corners before it is made small."""
-    import bmesh
-
-    b = bmesh.new()
-    bmesh.ops.create_icosphere(b, subdivisions=4, radius=0.5)
-    own = np.random.default_rng(k)
-    cuts = own.normal(size=(26, 3))
-    cuts /= np.linalg.norm(cuts, axis=1, keepdims=True)
-    deep = own.uniform(0.26, 0.46, 26)
-    for v in b.verts:
-        q = np.array(v.co)
-        over = cuts @ q - deep
-        q = q - (np.maximum(over, 0)[:, None] * cuts).sum(0) * 0.8
-        v.co = q * [1, own.uniform(0.98, 1.02), 0.55] * (1 + 0.05 * own.normal())
-    m = bpy.data.meshes.new(f"crumb {k}")
-    b.to_mesh(m)
-    m.materials.append(clod.m)
-    return bpy.data.objects.new(f"crumb {k}", m)
-
-
 clod = desert.Paint("clod")
 speck = clod.node("TexNoise", clod.node("NewGeometry").outputs["Position"])
 speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value = 60.0, 6.0
@@ -112,7 +91,7 @@ clod.body.inputs["Subsurface Weight"].default_value = 0.2
 clod.body.inputs["Subsurface Radius"].default_value = (1.0, 0.92, 0.82)
 clod.body.inputs["Subsurface Scale"].default_value = 0.015
 clod.put(clod.bump(speck.outputs[0], 0.008), clod.body.inputs["Normal"])
-crumbs = [crumb(k) for k in range(9)]
+crumbs = [desert.clod(k, clod.m) for k in range(9)]
 # they lie thickest along the ridges, in loose crowds, and here and there one far from any other
 count = 90000
 cy = np.sqrt(r.uniform(3.2**2, 62**2, count))

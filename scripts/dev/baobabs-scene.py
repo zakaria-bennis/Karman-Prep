@@ -77,7 +77,7 @@ desert.strew("grass", grass, land, 2600, 2.2, 45, SPREAD, 0.6, 1.5, where=lush, 
 desert.strew("grass far", grass, land, 600, 45, 260, SPREAD, 1.0, 2.2, where=lush, seed=3)
 desert.strew("dry grass", brush.grow("ricegrass", 8, seed=8), land, 260, 2.4, 60, SPREAD, 0.6, 1.7, where=lush, seed=4)
 desert.strew("dry grass far", brush.grow("ricegrass", 8, seed=8), land, 26, 60, 420, SPREAD, 1.0, 2.2, where=lush, seed=5)
-leafy = brush.grow("sage", 5, seed=3) + brush.grow("rabbitbrush", 4, seed=5)
+leafy = brush.grow("sage", 5, seed=3) + brush.grow("skeleton", 4, seed=5)
 crowds = lambda x, y: np.clip(0.35 * wide(x, y) + 0.4 * middle(x, y) - 0.15, 0, 1) * (1 - worn(x, y))
 desert.strew("bushes", leafy, land, 1.8, 14, 700, SPREAD, 0.7, 2.6, 1.8, where=crowds, seed=6)
 desert.strew("scrub", brush.grow("juniper", 6, seed=9), land, 0.9, 260, 4500, SPREAD, 0.8, 1.9, where=lambda x, y: np.clip(crowds(x, y) + (y > 900), 0, 1), seed=7)

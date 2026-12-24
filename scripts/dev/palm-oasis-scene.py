@@ -131,7 +131,7 @@ ok = (np.abs(h - 0.6) < 0.7) & (r.uniform(size=count) < np.clip(0.35 + 0.6 * cro
 kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.6 + 0.8 * r.uniform(size=ok.sum()), [1] * len(grass), 0.08)
 brush = importlib.import_module("deserts-brush")
 ok = (h > 1.2) & (h < 9) & (r.uniform(size=count) < 0.012 * np.exp(-h / 4))
-kit.scatter("brush", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)
+kit.scatter("brush", brush.grow("skeleton", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", -60, 32, 3.2, (0.70, 0.86, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))

@@ -114,7 +114,7 @@ desert.strew("grass", grass, land, 2200, 1.6, 40, SPREAD, 0.35, 0.95, where=lush
 desert.strew("grass far", grass, land, 420, 40, 220, SPREAD, 0.6, 1.4, where=lush, seed=7)
 brush = importlib.import_module("deserts-brush")
 desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 60, 2, 90, SPREAD, 0.35, 0.8, where=lush, seed=8)
-desert.strew("shrubs", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
+desert.strew("shrubs", brush.grow("skeleton", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", 66, 32, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
