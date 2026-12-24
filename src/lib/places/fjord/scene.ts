@@ -15,7 +15,7 @@ vec2 sway(vec2 at, float far) {
   return vec2(gust * .0018 + bough + twig, (bough - twig) * .4) * close;
 }
 vec2 stir(vec2 at, float far) {
-  return at + ripple(at, 40., .010) + sway(at, far);
+  return at + ripple(at, 40., .005) + sway(at, far);
 }
 // the shadows of the clouds go over the land as fast as the clouds do: 1 in the sun, 0 under the thickest of them
 float open(vec3 dir, float far) {

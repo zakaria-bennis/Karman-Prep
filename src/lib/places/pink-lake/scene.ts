@@ -3,6 +3,8 @@ import { WATER } from "@/lib/places/lake/water";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
+  // its crests are laid on below, with the rose of the brine in every trough
+  "#define STILL\n" +
   WATER +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
