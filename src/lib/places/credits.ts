@@ -127,7 +127,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
   },
   lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
-  dunes: { name: "The dunes", where: "Great Sand Dunes, Colorado", survey: "usgs" },
+  dunes: {
+    name: "The dunes",
+    where: "Great Sand Dunes, Colorado",
+    survey: "usgs",
+    also: ["sentinel", "naip"],
+  },
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
     name: "The flower meadow",
