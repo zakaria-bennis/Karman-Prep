@@ -25,6 +25,12 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 - **No scene with mountains or red rock as its subject.** We have eighteen and ten. A low hill or a far ridge is fine.
 - Vary the hour too: noon, mist at dawn, rain just gone, storm light, last sun, dusk with one lit window, full moon. Not
   everything at golden hour, not every night the same blue.
+- **The dark picture has a colour of its own.** Of the 45 nights we have, 25 are the same moonlit navy sky. So from here on
+  at most one night in four is blue under a moon. The others, whichever the place really knows: the last ember of a sunset,
+  violet dusk, rose light on the clouds, green dusk after a storm, a gold moon just up, silver fog with hardly a colour,
+  warm lamps in a village, first light in a gray sea, rain. Dark enough that white words stand on it, and never the space
+  look. The light must be true for the place and the hour. In a second pass, a navy night may become one of these too: its
+  land is there already, only the light is drawn again.
 - Vary the camera: from above, from the water's surface, under leaves, close to one plant, looking out of a cave.
 - At a glance it is nowhere we have been.
 
@@ -33,7 +39,7 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 - **One clear subject**, seen from a spot a photographer would walk to. Colour in the subject and in the light.
 - A trace of people is welcome where it is old and small: a lighthouse, a jetty, a stone lantern, a rowing boat, a village
   far off. Built from free scans. No people, no signs, no brands, no machines.
-- Night is a real night there. No milky way and no space look.
+- The dark picture is a real evening, night or dawn there. No milky way and no space look.
 - The middle stays calm: the portal's glass stands there.
 - The rules on assets are the same: free, real scans and measured land, credited, nothing made by an AI. Real photographs
   only as the surface of near snow, ice, water and ground, real film only as the water itself.
