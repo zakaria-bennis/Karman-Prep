@@ -165,14 +165,15 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75, bole=None, tips=None):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75, bole=None, tips=None, gnarl=0.0, bare=0.0):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
     its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself; `twigs`
     (scanned sprays of needles, grown along y) take the place of leaves; `wander`: how crooked it grows,
     `deep` its bark, `foot` and `rise` as in woods.trunk.
     `bole`: a real trunk (see boles) in place of one made here; the branches grow from where it stands. `sheets` as in fallen.
-    `tips`: a list, filled with where every shoot is and which way it points, for what grows there (woods-flowers.py)."""
+    `tips`: a list, filled with where every shoot is and which way it points, for what grows there (woods-flowers.py).
+    `gnarl`: lumps, as woods.trunk has them; `bare`: no side shoots below this height, as where a tree has been pruned."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * wander * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -189,7 +190,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
     if bole:
         bole, path, taper, high = standing(bole, radius, high)
     else:
-        bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4 if foot is None else foot, int(300 * detail), int(1100 * detail), seed, True, 3, path, taper, 1.15, rise)
+        bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4 if foot is None else foot, int(300 * detail), int(1100 * detail), seed, True, 3, path, taper, 1.15, rise, gnarl)
     tubes, ends = [], []
     last = 2 if len(twigs) else 3
 
@@ -204,7 +205,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             at = at + d * step
             line.append(at)
             share = (i + 1) / n
-            if level < last and share > (0.22 if level == 1 else 0.12):
+            if level < last and at[2] > bare and share > (0.22 if level == 1 else 0.12):
                 chance = step * full * (3.4 if level == 1 else 4.6)
                 for _ in range(int(chance + r.uniform())):
                     side = np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.3, 3)
