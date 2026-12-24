@@ -85,7 +85,7 @@ def cup(s, r, at, way, size, open_):
     a, b, up = frame(way)
     u, v = np.linspace(0, 1, 6)[:, None], np.linspace(-1, 1, 6)[None]
     start = r.uniform(0, math.tau)
-    hue = np.array((0.84, 0.165, 0.002)) * r.uniform(0.86, 1.08) + [0, r.uniform(-0.04, 0.07), 0]
+    hue = np.array((0.88, 0.205, 0.002)) * r.uniform(0.86, 1.08) + [0, r.uniform(-0.04, 0.07), 0]
     for k in range(4):
         q = start + k * math.tau / 4 + r.normal(0, 0.07)
         out = math.radians(r.normal(8 + 62 * open_, 6))  # how far it leans away from the middle

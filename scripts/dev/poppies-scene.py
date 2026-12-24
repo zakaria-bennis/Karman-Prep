@@ -80,7 +80,7 @@ blue, gold = np.clip(blue + hill * (0.6 * torn - 0.45), 0, 1), np.clip(gold + hi
 kinds = np.stack([poppy, blue * (1 - 0.7 * hill), gold], -1)
 carpet = np.clip(kinds.sum(-1), 0, 1)
 tint = (kinds @ colours) / (kinds.sum(-1, keepdims=True) + 1e-4)
-ground = desert.sheet("ground", x, y, z, [("carpet", carpet * (0.15 + 0.85 * afar)), ("tint", tint), ("lush", np.clip(0.55 + 0.35 * middle(x, y) + 0.3 * small(x, y), 0, 1)), ("far", afar)])
+ground = desert.sheet("ground", x, y, z, [("carpet", carpet * (0.15 + 0.85 * afar)), ("tint", tint), ("lush", np.clip(0.55 + 0.35 * middle(x, y) + 0.3 * small(x, y), 0, 1)), ("far", afar), ("hill", hill)])
 p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.0), 0.495, 0.85, 0.78), p.shade(p.scan("sandy_gravel_02", "diff", 1.5, 0.8), 0.5, 0.85, 0.75))
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
@@ -88,7 +88,11 @@ speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck
 blades = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 13, 0.4), 0.5, 0.0, 1.0), (0.05, 0.5), (0.40, 1.4))
 turf = p.mix(1.0, p.mix(p.ramp(speck.outputs[0], (0.38, 0.0), (0.62, 1.0)), (0.075, 0.120, 0.028), (0.19, 0.205, 0.060)), blades, "MULTIPLY")
 base = p.mix(p.sum("MULTIPLY", p.number("lush"), p.ramp(p.number("far"), (0.0, 0.7), (1.0, 1.0))), soil, turf)
-some = p.sum("MULTIPLY", p.number("carpet"), p.ramp(speck.outputs[0], (0.40, 0.10), (0.56, 0.90)))
+tufts = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])  # on the hills whole patches stand thick or thin
+tufts.inputs["Scale"].default_value, tufts.inputs["Detail"].default_value, tufts.inputs["Roughness"].default_value = 0.07, 10.0, 0.85
+thick = p.mix(p.number("hill"), p.ramp(speck.outputs[0], (0.40, 0.10), (0.56, 0.90)), p.ramp(tufts.outputs[0], (0.40, 0.05), (0.60, 1.0)))
+base = p.mix(1.0, base, p.mix(p.number("hill"), (1.0, 1.0, 1.0), p.ramp(tufts.outputs[0], (0.34, 0.50), (0.62, 1.35))), "MULTIPLY")
+some = p.sum("MULTIPLY", p.number("carpet"), thick)
 p.put(p.mix(some, base, p.colour("tint")), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
 p.body.inputs["Specular IOR Level"].default_value = 0.2
