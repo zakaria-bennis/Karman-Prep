@@ -162,3 +162,64 @@ def alive(name, objects, x, y, z, size, often, lean, turn_to=None):
         at.data.attributes["turn"].data.foreach_set("vector", turn)
     return at
 
+
+
+def papyrus(name, seed, stems=9, tall=3.0, green=(0.085, 0.130, 0.034)):
+    """A clump of papyrus: bare three-sided stems with a mop of a hundred hanging threads on each, and small brown flowers at
+    their tips; young heads still closed like brushes."""
+    h = Heap(seed)
+    r = h.r
+    for k in range(stems):
+        a, foot = r.uniform(0, 6.3), way(r.uniform(0, 6.3), 0) * r.uniform(0, 0.55)
+        high, lean = tall * r.uniform(0.55, 1.12), way(a, 0) * r.uniform(0.02, 0.24) * tall
+        spot = lambda t, foot=foot, lean=lean, high=high: foot + lean * t**2 + UP * high * t  # noqa: E731
+        tone = np.array(green) * r.uniform(0.8, 1.25)
+        h.stalk([spot(t) for t in np.linspace(-0.06, 1, 9)], 0.026, tone * (1, 1, 1), 4)
+        top, age = spot(1.0), r.uniform(0.15, 1.0)
+        old = r.random() < 0.12
+        ray = np.array((0.25, 0.17, 0.065)) if old else tone * (1.35, 1.25, 1.0)
+        n, reach = int(75 + 55 * age), (0.16 + 0.17 * age) * r.uniform(0.85, 1.15)
+        for j in range(n):
+            turn, up = j * 2.39996, np.arccos(1 - (j + 0.5) / n * (0.35 + 1.05 * age))
+            out = way(turn, np.pi / 2 - up)
+            t = np.linspace(0, 1, 6)[:, None]
+            p = top + out * reach * r.uniform(0.75, 1.1) * t - UP * (0.10 + 0.30 * age * r.uniform(0.6, 1.2)) * reach * t**2.4
+            side = np.cross(out, UP + 0.01) * 0.0021
+            h.add(np.stack([p - side, p + side], 1), ray * r.uniform(0.8, 1.3))
+            if age > 0.45 and j % 2 == 0:
+                h.blade(p[-2], p[-1] - p[-2], UP, 0.030, 0.009, (0.22, 0.13, 0.05), (0.30, 0.20, 0.08), rows=3)
+        for j in range(5):  # the leaves that held the bud
+            out = way(j * 1.257 + a, 0.3 - 0.7 * age)
+            h.blade(top, out, UP, 0.11, 0.013, tone * 0.9, (0.20, 0.14, 0.06), droop=0.35, rows=5)
+    return h.plant(name)
+
+
+def small_pad(name, seed, skin, tone=(0.11, 0.155, 0.045)):
+    """The leaf of a common water lily, a metre in radius before it is sized: flat, wavy, with one deep cut."""
+    r = np.random.default_rng(seed)
+    a, out = np.meshgrid(np.linspace(0.07, 2 * np.pi - 0.07, 70), np.linspace(0, 1, 14))
+    wave = 0.03 * np.cos(3 * a + r.uniform(0, 6)) + 0.012 * np.cos(17 * a)
+    rad = out * (1 + wave * out)
+    z = 0.02 + 0.03 * out**3 * np.sin(4 * a + r.uniform(0, 6)) + 0.05 * out**4 * np.clip(np.cos(a - r.uniform(0, 6)), 0, 1) ** 3
+    h = Heap(seed)
+    c = np.array(tone) * r.uniform(0.8, 1.2) + np.array((0.12, 0.02, 0.0)) * (out**3)[..., None] * r.uniform(0, 0.9)
+    h.add(np.stack([rad * np.cos(a), rad * np.sin(a), z], -1), np.clip(c, 0, 1))
+    o = h.plant(name)
+    o.data.materials.clear()
+    o.data.materials.append(skin)
+    return o
+
+
+def blue_lily(name, seed):
+    """The blue lily of the Nile: a star of narrow petals on its own stem, a hand above the water."""
+    h = Heap(seed)
+    r = h.r
+    high = 0.16
+    h.stalk([(0, 0, -0.2), (0.01, 0, high * 0.5), (0, 0, high)], 0.009, (0.14, 0.12, 0.05), 5)
+    for ring, (n, lift, long) in enumerate(((8, 0.25, 0.075), (9, 0.62, 0.070), (8, 1.0, 0.060))):
+        for k in range(n):
+            a = 2 * np.pi * (k + 0.5 * ring) / n + r.normal(0, 0.05)
+            h.blade(UP * high, way(a, lift), way(a, lift + 1.4), long, 0.017, (0.62, 0.62, 0.72), (0.24, 0.25, 0.66), droop=-0.1, fold=-0.25, blunt=0.8, rows=5)
+    for k in range(26):
+        h.blade(UP * (high + 0.004), way(k * 2.4, 1.1 + 0.4 * r.random()), way(k * 2.4, 0), 0.026, 0.004, (0.70, 0.46, 0.06), rows=3)
+    return h.plant(name)
