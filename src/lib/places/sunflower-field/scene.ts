@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .05) * smoothstep(70., 6., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(.72, .66, uLight));
+  light = calm(starless(light, at), mix(.72, .66, uLight));
   vec3 sky = light;
   // or the edge of the flowers turns to specks; but the sky behind a petal lends it no mist
   float near = behind(at, far);
@@ -22,5 +22,5 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 
 export const load = loadPlate("sunflower-field", {
   shader: OPEN_LAND + shader,
-  drift: [0.03, 0.02, 0.01],
+  drift: [0.008, 0.008, 0.004],
 });
