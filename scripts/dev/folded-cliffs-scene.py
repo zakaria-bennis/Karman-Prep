@@ -23,8 +23,8 @@ from heights_above import fan, level, smooth  # noqa: E402
 
 kit, patches = h.kit, h.patches
 get = lambda k, v: float(os.environ.get(k, v))  # noqa: E731
-EYE, PITCH, HALF = get("EYE", 260), get("PITCH", -3.0), 27.0
-EAST, NORTH, FACE = get("EAST", -1900), get("NORTH", 1500), get("FACE", 80)
+EYE, PITCH, HALF = get("EYE", 300), get("PITCH", 0.0), 27.0
+EAST, NORTH, FACE = get("EAST", -1700), get("NORTH", 1300), get("FACE", 84)
 START, END = 330, 9500
 kit.start()
 root = f"{kit.ASSETS}/kauai"
@@ -44,14 +44,21 @@ def about(name):
     return json.load(open(f"{root}/{name}.json"))
 
 
-near = Layer(np.load(f"{root}/near.npy").astype("f4"), about("near"))
+near = Layer(np.load(f"{root}/near.npy").astype("f4"), about("near"))  # nine metres a step
 fine = np.load(f"{root}/fine.npy")
 a = about("fine")
-E, N = np.meshgrid(a["east"] + np.arange(fine.shape[1]) * a["step"], a["north"] - np.arange(fine.shape[0]) * a["step"])
-rough = near.look(E, N)
+# the fine survey is a strip along the shore. Out to sea it has nothing, and what the wider one has there, a green shelf, is
+# made up; inland the wider one is good, and goes on from the edge of the strip without a step
 hole = np.isnan(fine)
-fine[hole] = np.where(rough[hole] > 25, rough[hole], -4.0)  # no survey over the sea: what the wider one has there is made up
-del E, N, rough, hole
+parts = cv2.connectedComponents(cv2.erode(hole.astype("u1"), np.ones((5, 5), "u1")))[1]
+sea = cv2.dilate((parts == parts[8, 8]).astype("u1"), np.ones((5, 5), "u1")) > 0
+E, N = np.meshgrid(a["east"] + np.arange(fine.shape[1]) * a["step"], a["north"] - np.arange(fine.shape[0]) * a["step"])
+rough = near.look(E, N, 3)
+del E, N
+known = (~hole).astype("f4")
+apart = cv2.GaussianBlur(np.where(hole, 0, fine - rough), (0, 0), 25) / np.maximum(cv2.GaussianBlur(known, (0, 0), 25), 1e-3)
+fine = np.where(hole, np.where(sea, -4.0, rough + apart * smooth(0.0, 0.3, cv2.GaussianBlur(known, (0, 0), 25))), fine).astype("f4")
+del rough, apart, known, hole, parts, sea
 fine = Layer(fine, a)
 land = (fine.v > 0.6).astype("u1")
 land = cv2.morphologyEx(land, cv2.MORPH_OPEN, np.ones((9, 9), "u1"))
@@ -70,7 +77,7 @@ class Coast:
         far = np.isnan(z)
         if far.any():
             w = near.look(e[far], n[far], outside=-5.0)
-            z[far] = np.where(w > 25, w, -4.0)
+            z[far] = np.where((w > 25) & (n[far] < 3900), w, -4.0)
         return z + level(x, y)
 
     def bumps(self, x, y):
@@ -82,11 +89,16 @@ coast = Coast()
 # ---- what the photograph from the air knows: where it is green, where red earth lies bare. Its shadows are not ours
 photo = cv2.imread(f"{root}/photo.png")[..., ::-1].astype("f4") / 255
 p_about = about("photo")
-photo = cv2.GaussianBlur(photo, (0, 0), 1.3) ** 2.2
-total = photo.sum(-1) + 0.02
-red = Layer(np.clip((photo[..., 0] / total - 0.33) / 0.12, 0, 1), p_about)
-lush = Layer(np.clip((photo[..., 1] / total - 0.36) / 0.12, 0, 1), p_about)
-del photo, total
+photo = photo**2.2
+surf = Layer(cv2.GaussianBlur(np.clip((photo[..., 0] - 0.10) / 0.25, 0, 1), (0, 0), 0.8), p_about)  # and where the sea is white
+photo = cv2.GaussianBlur(photo, (0, 0), 1.3)
+photo = np.maximum(photo - np.percentile(photo[::7, ::7][photo[::7, ::7].any(-1)], 2, axis=0) * 0.95, 0)  # less the blue air it was taken through
+total = photo.sum(-1) + 0.012
+share = photo / total[..., None]
+print("shares of red and green", np.percentile(share[1500::9, 1500::9, 0], (10, 50, 90)).round(2), np.percentile(share[1500::9, 1500::9, 1], (10, 50, 90)).round(2))
+red = Layer(np.clip((share[..., 0] - 0.36) / 0.14, 0, 1), p_about)
+lush = Layer(np.clip((share[..., 1] - 0.34) / 0.12, 0, 1), p_about)
+del photo, total, share
 
 
 def steep(x, y, d=5.0):
@@ -101,14 +113,15 @@ bare = np.nan_to_num(red.look(e, n), nan=0.15)
 green = np.nan_to_num(lush.look(e, n), nan=0.4)
 wall = steep(X, Y)
 hollow = coast.at(X, Y) - (coast.at(X + 22, Y) + coast.at(X - 22, Y) + coast.at(X, Y + 22) + coast.at(X, Y - 22)) / 4  # below 0 in a fold's bottom
-rock = np.clip(smooth(1.7, 3.2, wall + 0.35 * patches(X, Y, 26, 3)) * 0.75 + smooth(0.35, 0.85, bare + 0.12 * patches(X, Y, 14, 4)) * 0.8 + (1 - smooth(4, 17, rise + 3 * patches(X, Y, 20, 5))), 0, 1)
+rib = smooth(1.5, 7, hollow)  # the crests of the folds are thin of soil
+rock = np.clip(smooth(1.25, 2.7, wall + 0.35 * patches(X, Y, 26, 3)) * 0.72 + rib * smooth(0.7, 1.5, wall + 0.3 * patches(X, Y, 40, 16)) * 0.34 + smooth(0.25, 0.80, bare + 0.12 * patches(X, Y, 14, 4)) * 0.8 + (1 - smooth(4, 17, rise + 3 * patches(X, Y, 20, 5))), 0, 1)
 # low bush gives every slope a nap, like velvet: lumps of one to three metres, less where rock looks out
 nap = (0.95 * patches(X, Y, 9, 6) + 0.75 * patches(X, Y, 4.2, 7)) * (1 - rock) + (0.7 * patches(X, Y, 7, 8) + 0.5 * patches(X, Y, 3, 9)) * rock
 Z = Z + nap * smooth(1, 8, rise) * smooth(END, 5000, Y)
 
 p = h.Paint("pali")
-sward = p.mix(p.ramp(p.noise((90, 90, 60), 5, 0.6, 51), 0.35, 0.65), (0.050, 0.098, 0.016), (0.088, 0.128, 0.022))
-sward = p.mix(p.ramp(p.noise((7, 7, 6), 5, 0.7, 52), 0.36, 0.66), p.mix(0.55, sward, (0.018, 0.044, 0.010)), sward)
+sward = p.mix(p.ramp(p.noise((90, 90, 60), 5, 0.6, 51), 0.35, 0.65), (0.052, 0.080, 0.019), (0.104, 0.112, 0.036))
+sward = p.mix(p.ramp(p.noise((7, 7, 6), 5, 0.7, 52), 0.36, 0.66), p.mix(0.55, sward, (0.022, 0.040, 0.012)), sward)
 bush = p.mix(p.ramp(p.noise((11, 11, 9), 5, 0.7, 53), 0.35, 0.65), (0.017, 0.042, 0.010), (0.044, 0.080, 0.018))
 c = p.mix(p.number("hollow"), sward, bush)
 stone = p.mix(p.ramp(p.noise((26, 26, 5), 6, 0.68, 54), 0.33, 0.67), (0.058, 0.040, 0.030), (0.150, 0.098, 0.066))
@@ -118,7 +131,7 @@ c = p.mix(p.number("wet"), c, (0.022, 0.020, 0.019))
 p.finish(c, p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise(3.2, 6, 0.7, 57)), p.sum("MULTIPLY", 0.7, p.noise(1.1, 4, 0.7, 58))), 0.94, 1.0, 1.0)
 o = h.sheet("pali", np.stack([X, Y, Z], -1), [("rock", rock), ("red", smooth(0.25, 0.8, bare)), ("hollow", smooth(1.5, -4.5, hollow + 1.5 * patches(X, Y, 30, 10) - 2.2 * (green - 0.4))), ("wet", 1 - smooth(1.5, 5, rise + 1.2 * patches(X, Y, 9, 11)))], keep=rise > -1.5)
 o.data.materials.append(p.m)
-del X, Y, Z, rise, e, n, bare, green, wall, hollow, rock, nap
+del X, Y, Z, rise, e, n, bare, green, wall, hollow, rock, nap, rib
 
 # ---- the sea: a long swell from the north-west, wind ripples in patches, and white water at the foot of the cliffs
 X, Y = fan(300, 60000, 1700, 1700, HALF, h.fine)
@@ -134,8 +147,9 @@ blue = w.mix(w.number("shoal"), (0.0035, 0.019, 0.042), (0.012, 0.085, 0.098))
 w.finish(w.mix(white, blue, (0.74, 0.78, 0.79)), w.sum("MULTIPLY", swell, w.number("wave")), w.blend(white, w.blend(wind, 0.07, 0.15), 0.8), 0.85, 1.0)
 w.set(IOR=1.33)
 sets = 0.5 + 0.5 * np.sin(d / 13 + 2.2 * patches(X, Y, 130, 12))  # lines of surf, one behind another
-foam = np.clip(np.exp(-d / 20) * 1.25 + 0.55 * np.exp(-d / 55) * sets + 0.10 * patches(X, Y, 60, 13), 0, 1.1)
-o = h.sheet("sea", np.stack([X, Y, level(X, Y)], -1), [("wave", smooth(9000, 1500, Y)), ("foam", foam), ("near", smooth(130, 45, d)), ("shoal", 0.75 * np.exp(-d / 60) + 0.25 * np.exp(-d / 170))])
+real = np.nan_to_num(surf.look(e, n), nan=0.0) * smooth(420, 300, d)
+foam = np.clip(1.15 * real + np.exp(-d / 20) * 1.25 + 0.55 * np.exp(-d / 55) * sets + 0.10 * patches(X, Y, 60, 13), 0, 1.1)
+o = h.sheet("sea", np.stack([X, Y, level(X, Y)], -1), [("wave", smooth(9000, 1500, Y)), ("foam", foam), ("near", np.maximum(smooth(130, 45, d), real)), ("shoal", 0.75 * np.exp(-d / 60) + 0.25 * np.exp(-d / 170))])
 o.data.materials.append(w.m)
 del X, Y, e, n, d, foam, sets
 
@@ -164,7 +178,7 @@ if h.ONLY != "land":
         h.grow(coast, name, kinds, shares, start, end, apart, 0.5 * big, 1.35 * big, HALF, EYE, wood, 9, 0.7, 0.12)
 
 if h.light == "night":
-    kit.sky("belfast_sunset_puresky", get("SUN", 150), 4, 0.9, (1, 0.52, 0.42), 0.30)  # the sun has just gone, behind us: the last rose on the folds
+    kit.sky("belfast_sunset_puresky", get("SUN", 149), 5, 0.9, (1, 0.52, 0.42), 0.30)  # the sun has just gone, behind us: the last rose on the folds
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", get("SUN", 120), get("HIGH", 34), 4.4, (1, 0.93, 0.82), 0.80)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", get("SUN", 149), get("HIGH", 28), 4.6, (1, 0.93, 0.82), 0.80)
 h.shoot(EYE, PITCH, HALF, clear=True)
