@@ -5,6 +5,7 @@ import {
   underlineNamedPortion,
   unwrapMathProse,
   unwrapProse,
+  verseLines,
 } from "./stem-layout";
 
 describe("unwrapProse", () => {
@@ -329,5 +330,28 @@ describe("faults the live check found (2026-12-20)", () => {
     const intro = "The following text is from a 1925 poem.";
     expect(layoutStem(lines, { prompt: false, intro })).toEqual([{ kind: "verse", text: lines }]);
     expect(layoutStem(lines, { prompt: false })[0].kind).toBe("prose");
+  });
+});
+
+describe("lines of a poem", () => {
+  it("closes words that run on over a line, and opens them again", () => {
+    expect(verseLines("a <u>long\nroad</u> home\n[[i]]and\nback[[/i]]")).toEqual([
+      "a <u>long</u>",
+      "<u>road</u> home",
+      "[[i]]and[[/i]]",
+      "[[i]]back[[/i]]",
+    ]);
+  });
+  it("knows verse in a play, and leaves a play's prose alone", () => {
+    const kinds = (lines: string) =>
+      layoutStem(`The following text is from a 1601 play.\n\n${lines}\n\nWhat is it?`).map(
+        (b) => b.kind
+      );
+    expect(kinds("There is a <u>fair</u> day,\nAnd though it ends\nI will be glad")).toContain(
+      "verse"
+    );
+    expect(kinds("He came in and sat\ndown beside the fire\nand said nothing.")).not.toContain(
+      "verse"
+    );
   });
 });

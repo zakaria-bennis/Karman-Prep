@@ -1,8 +1,8 @@
 "use client";
 // A reading question's words set like the real test: flowing paragraphs, a notes list, verse line by
 // line, "Text 1" and "Text 2" labels, and the question last and apart (src/lib/quiz/stem-layout.ts).
-import { useMemo } from "react";
-import { layoutStem, readingPart, type StemPart } from "@/lib/quiz/stem-layout";
+import { Fragment, useMemo } from "react";
+import { layoutStem, readingPart, verseLines, type StemPart } from "@/lib/quiz/stem-layout";
 import MathText from "../MathText";
 import styles from "./quiz-shell.module.css";
 
@@ -49,7 +49,14 @@ export function StemText({
           case "verse":
             return (
               <p key={i} className={styles.verse}>
-                <MathText text={b.text} treatBlankWord={treatBlankWord} />
+                {verseLines(b.text).map((line, n) => (
+                  <Fragment key={n}>
+                    {n > 0 && "\n"}
+                    <span className={styles.verseLine}>
+                      <MathText text={line} treatBlankWord={treatBlankWord} />
+                    </span>
+                  </Fragment>
+                ))}
               </p>
             );
           case "prompt":

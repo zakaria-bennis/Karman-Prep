@@ -76,3 +76,20 @@ it("knows a stressed word of a choice from the names", () => {
   expect(italicWords(texts)).toEqual(["Blue Beard", "secret"]);
   expect(italicsOf(texts)).toEqual(["Blue Beard"]);
 });
+
+it("leaves a name upright that the question also sets upright", () => {
+  expect(italicsOf(["In <i>Molloy</i>, Molloy rides on. <i>Emma</i> came first."])).toEqual([
+    "Emma",
+  ]);
+});
+
+it("keeps an element's number and an ending with their letters", () => {
+  expect(keptPieces("of U-238 and -ly adverbs")).toEqual([
+    "of ",
+    "U-238",
+    " and ",
+    "-ly",
+    " adverbs",
+  ]);
+  expect(printedMarks("in LH 4 cells")).toBe("in LH\u00a04 cells");
+});

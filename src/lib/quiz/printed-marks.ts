@@ -27,13 +27,15 @@ const wholeNames = (text: string): string =>
       /\b(Line|Player|Text|Figure|Table|Group|Team|Step|Phase|Type|Ecosphere|No\.) (?=\d)/g,
       "$1\u00a0"
     )
+    // "LH 4"
+    .replace(/\b(\p{Lu}{2,3}) (?=\d{1,3}(?![\d,]))/gu, "$1\u00a0")
     .replace(/\bet al\b/g, "et\u00a0al")
     .replace(/\b([Cc]hoice) (?=[A-D]\b)/g, "$1\u00a0");
 
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
- *  word before it, and "x-intercept", "u-type", "24-ton" and "925–1125" are whole. */
+ *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole. */
 const KEPT =
-  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])[a-zA-Z]-\p{Ll}+|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
+  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}-\d+|(?<=\s)-\p{Ll}+|(?<![\p{L}\p{N}-])[a-zA-Z]-\p{Ll}+|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {
@@ -42,7 +44,13 @@ export function printedMarks(text: string): string {
 
 /** An explanation sets in italics what its question does: the titles and the names of species. */
 export function italicsOf(question: readonly (string | null | undefined)[]): string[] {
-  return italicWords(question).filter((t) => /^\p{Lu}/u.test(t) && t.length > 2);
+  // "Molloy" is a novel and the man in it: a word that also stands upright is left upright
+  const upright = question.map((t) =>
+    (t ?? "").replace(/<i>.*?<\/i>|\[\[i\]\].*?\[\[\/i\]\]/g, "|")
+  );
+  const both = (name: string) =>
+    /^\p{L}+$/u.test(name) && upright.some((t) => t.split(/[^\p{L}\p{N}]+/u).includes(name));
+  return italicWords(question).filter((t) => /^\p{Lu}/u.test(t) && t.length > 2 && !both(t));
 }
 
 /** Everything these texts set in italics, a stressed word ("a <i>secret</i>") too; the longest first. */

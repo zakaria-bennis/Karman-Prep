@@ -52,10 +52,19 @@ export function unwrapProse(text: string): string {
 function isVerse(lines: string[], wholeText: string): boolean {
   if (lines.length < 2) return false;
   const saysVerse = /\b(poem|poetry|verse|song|lyrics|sonnet|ode|ballad|stanza)\b/i.test(wholeText);
-  if (!saysVerse) return false;
   // Hard-wrapped prose fills its lines; verse lines are short or start with a capital.
   const short = lines.filter((l) => l.trim().length < 60).length;
-  const capital = lines.filter((l) => /^[“"'(]?[A-Z]/.test(l.trim())).length;
+  const capital = lines.filter((l) =>
+    /^(?:<\/?[ui]>|\[\[\/?[ui]\]\])*[“"'(]?[A-Z]/.test(l.trim())
+  ).length;
+  // a play may be in verse: every line begins with a capital and none fills the width
+  if (!saysVerse)
+    return (
+      /\b(play|tragedy|comedy|Shakespeare)\b/.test(wholeText) &&
+      lines.length > 2 &&
+      capital === lines.length &&
+      short === lines.length
+    );
   return short / lines.length >= 0.5 || capital / lines.length >= 0.75;
 }
 
@@ -150,6 +159,19 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
   }
   out.push({ kind: "prose", text: unwrapProse(lines.join("\n")) });
   return out;
+}
+
+/** The lines of a poem one by one; underlined or slanted words that run on are closed and opened again. */
+export function verseLines(text: string): string[] {
+  const open: string[] = [];
+  return text.split("\n").map((line) => {
+    const before = open.join("");
+    for (const [tag, slash] of line.matchAll(/<(\/?)[uib]>|\[\[(?:\/?)[uib]\]\]/g))
+      if (slash || tag.startsWith("[[/")) open.pop();
+      else open.push(tag);
+    const after = [...open].reverse().map((t) => t.replace(/^(<|\[\[)/, "$1/"));
+    return before + line + after.join("");
+  });
 }
 
 /** A line naming the underlined words instead of underlining them: Underlined portion: “...”,
