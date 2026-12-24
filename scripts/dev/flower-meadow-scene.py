@@ -76,8 +76,8 @@ turf.data.materials.append(p.m)
 # ---- the woods, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
-m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.44, apart=5.0, most=90000)
-m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 11, 1250, dark=0.50, apart=4.6, most=330000)
+m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.44, apart=5.0, most=75000)
+m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 11, 1250, dark=0.50, apart=4.6, most=270000)
 
 
 def wood(x, y):
@@ -161,7 +161,7 @@ for kind, number, low, high, like, close in (
     ("balsamroot", 13, 1.4, 2.8, 0.75, 1.0), ("lupine", 14, 0.55, 1.35, 0.80, 1.1), ("paintbrush", 11, 0.38, 0.75, 0.45, 1.0), ("geranium", 22, 2.4, 4.4, 0.55, 0.9), ("daisy", 10, 1.3, 2.3, 0.50, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
     ("dandelion", 5, 1.6, 2.3, 0.3, 0.6), ("celandine", 5, 1.6, 2.4, 0.25, 0.7), ("spike", 6, 0.8, 1.5, 0.3, 1.3),
 ):  # fmt: skip
-    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.18), (420, 1100, 10.0, 2, 0.13)):
+    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16), (420, 1100, 10.0, 2, 0.10)):
         x, y = m.places(start, end, wide * (1.2 if start < 9 else 0.8), HALF, wide)
         much = np.clip(0.34 + 0.42 * (m.over(drift[kind], x, y, 75) + 0.5 * m.over(drift[kind], x + 31, y, 260) + like - 0.5), 0.02, 1)
         keep = (rng.uniform(size=len(x)) < much) & m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)

@@ -136,7 +136,7 @@ for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  
     print("far bushes", len(x), flush=True)
 # the cottonwoods along the creek, in the last gold of the year, some already bare
 cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
-m.gild(cottonwood, (0.64, 0.38, 0.035), (0.48, 0.23, 0.03))
+m.gild(cottonwood, (0.60, 0.42, 0.05), (0.52, 0.31, 0.04))
 x, y = m.places(600, 7600, 7.5, HALF, 30)
 red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
 ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)
@@ -188,5 +188,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -104, 21, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("kloofendal_48d_partly_cloudy_puresky", -112, 17, 8.6, (1, 0.83, 0.60), 0.62, face=0.20, shown=1.35)
+    m.photographed("kloofendal_48d_partly_cloudy_puresky", -112, 17, 8.6, (1, 0.83, 0.60), 0.62, face=0.32, shown=1.35)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

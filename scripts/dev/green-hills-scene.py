@@ -77,8 +77,8 @@ grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
 # in a good spring whole folds of these hills turn orange with poppies and yellow with wild mustard
 speck = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 13, 0.9), 0.55), p.sum("MULTIPLY", p.relief("leafy_grass", 47, 2.2), 0.45))
-for key, colour in (("poppies", (0.66, 0.235, 0.012)), ("mustard", (0.60, 0.46, 0.022))):
-    where = p.ramp(p.sum("ADD", p.number(key), p.sum("MULTIPLY", p.sum("SUBTRACT", speck, 0.5), 1.1)), (0.46, 0.0), (0.72, 0.82))
+for key, colour in (("poppies", (0.54, 0.205, 0.016)), ("mustard", (0.47, 0.375, 0.030))):
+    where = p.ramp(p.sum("ADD", p.number(key), p.sum("MULTIPLY", p.sum("SUBTRACT", speck, 0.5), 1.1)), (0.44, 0.0), (0.90, 0.80))
     grass = p.mix(where, grass, p.mix(1.0, (*colour, 1), p.ramp(speck, (0.3, 0.62), (0.7, 1.15)), "MULTIPLY"))
 slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.92, 0.0), (1.12, 0.85))
 c = p.mix(slip, grass, earth)
@@ -97,7 +97,7 @@ turf.data.materials.append(p.m)
 green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
 STRAW = dict(straw=(0.34, 0.27, 0.13))
 blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.05, **STRAW, **green), m.leaves("grass_medium_02", dry=0.15, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **{**green, "value": 5.5, "hue": 0.52}), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **{**green, "value": 1.7, "hue": 0.53, "sat": 1.2})
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **{**green, "value": 6.5, "hue": 0.53}), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **{**green, "value": 1.7, "hue": 0.53, "sat": 1.2})
 
 
 def grass_of(lod, thin, big):
@@ -111,7 +111,7 @@ def grass_of(lod, thin, big):
     return lambda: kinds + ([(g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.2 * big)] if lod < 2 else [])
 
 
-m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 700, 6, 3, grass_of(2, 0.11, 1.5))], ground, EYE, HALF, vary=0.45)
+m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 380, 6, 3, grass_of(2, 0.09, 1.35))], ground, EYE, HALF, vary=0.45)
 herb = dict(value=1.2, through=0.35, patches=False)
 BLOOM = [m.plants("flower_ursinia", "_[abcd]_LOD1"), m.leaves("flower_ursinia", hue=0.492, vary=0.4, patches=False, value=1.25, through=0.35)]
 RAPE = [m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.4, patches=False, value=1.35, through=0.35)]
