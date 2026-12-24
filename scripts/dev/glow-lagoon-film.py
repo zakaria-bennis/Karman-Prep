@@ -1,0 +1,251 @@
+"""Real filmed water for the glow lagoon (the founder, December 23: "Yes, use real film."): small glassy waves running up a
+beach at sunrise, laid into our own bay. By night the same waves carry the living light: it wakes where the film's water
+breaks into foam, is brightest in the curl, and fades behind it.
+
+    curl -L -o clip.mp4 https://www.pexels.com/download/video/2335977/
+    F="python scripts/dev/glow-lagoon-film.py"
+    $F cut clip.mp4 /tmp/lagoon/cut                             steady, level, and closed into a loop
+    $F lay /tmp/lagoon/cut day.exr day-sea.exr mask.png <day>
+    $F lay /tmp/lagoon/cut night.exr night-sea.exr mask.png <night> night
+    PLACE_DUSK=1 PLACE_MASK=mask.png PLACE_STARS=... python scripts/dev/places/plate.py glow-lagoon day-sea.exr night-sea.exr 2.3 -3.5 27 1 1
+    $F film /tmp/lagoon/cut day day-sea.exr                     (and the night)
+"""
+import json
+import os
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+import OpenEXR
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+import camera  # noqa: E402
+
+PITCH, HALF, EYE = -3.5, 27.0, 2.3
+WIDE, TALL = 2560, 960  # the film as it is kept: from the horizon down to the picture's foot
+FPS, MORE = 24, 1.2
+BEGIN = 126  # the still is the loop's first picture: a wave just breaking
+OUT = "public/places/glow-lagoon"
+blur = lambda c, s: cv2.GaussianBlur(c, (0, 0), s)  # noqa: E731
+
+
+def horizon_of(h, w):
+    return h / 2 + np.tan(np.radians(PITCH)) * w / 2 / np.tan(np.radians(HALF))
+
+
+def cut(clip, folder):
+    """A hand held this camera: the stones on the sand say how it moved. Then the loop, patch by patch, as in coasts-surf.py."""
+    os.makedirs(folder, exist_ok=True)
+    film = cv2.VideoCapture(clip)
+    total = int(film.get(cv2.CAP_PROP_FRAME_COUNT))
+    kept = np.lib.format.open_memmap(f"{folder}/all.npy", "w+", "u1", (total, TALL, WIDE, 3))
+    first = None
+    move = np.zeros((total, 2))
+    left, right = 269 / 720, 255 / 720  # its horizon, at 50 and 1150 of 1280
+    n = 0
+    while True:
+        ok, picture = film.read()
+        if not ok:
+            break
+        h, w = picture.shape[:2]
+        gray = cv2.cvtColor(cv2.resize(picture, (1280, 720), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+        gray = gray.astype("f4") - blur(gray.astype("f4"), 6)
+        if first is None:
+            first, at = gray[655:712, 930:1240], (0, 0)
+        # the shells near the foot, looked for only close to where they were a moment ago
+        x0, y0 = 930 + at[0] - 6, min(655 + at[1] - 6, 720 - 69)
+        found = cv2.matchTemplate(gray[y0 : y0 + 69, x0 : x0 + 322], first, cv2.TM_CCOEFF_NORMED)
+        by, bx = np.unravel_index(found.argmax(), found.shape)
+        sub = lambda a, b, c: 0.5 * (a - c) / (a - 2 * b + c - 1e-9)  # noqa: E731
+        dx = sub(*found[by, bx - 1 : bx + 2]) if 0 < bx < found.shape[1] - 1 else 0
+        dy = sub(*found[by - 1 : by + 2, bx]) if 0 < by < found.shape[0] - 1 else 0
+        at = (x0 + bx - 930, y0 + by - 655)
+        move[n] = (at[0] + dx, at[1] + dy)
+        move[n] *= w / 1280
+        slope = (right - left) * h / (1100 / 1280 * w)
+        level = left * h - slope * 50 / 1280 * w
+        size = WIDE * 1.045 / w
+        # from a place in the kept picture to its place in the film: level, and still at the foot as at the horizon
+        X, Y = np.meshgrid(np.arange(WIDE, dtype="f4"), np.arange(TALL, dtype="f4"))
+        x = (X - WIDE / 2) / size + w / 2
+        deep = Y / size
+        down = deep / (h - level)
+        kept[n] = cv2.remap(picture, (x + move[n, 0] * down).astype("f4"), (level + slope * x + deep + move[n, 1] * down).astype("f4"), cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+        n += 1
+    print("the hand moved", np.round(np.ptp(move[:n], 0), 1), "dots of", w)
+    small = np.stack([blur(cv2.resize(c, (320, 120), interpolation=cv2.INTER_AREA).astype("f4").mean(-1), 1.0) for c in kept[:n]])
+    best = (1e9,)
+    over = int(2.0 * FPS)
+    for long in range(int(6.4 * FPS), n - over):
+        for start in range(0, n - long - over, 2):
+            apart = np.abs(small[start : start + over : 3] - small[start + long : start + long + over : 3])
+            best = min(best, (float(np.percentile(apart.min(0), 90) + apart.min(0).mean()), start, long))
+    score, start, long = best
+    apart = np.stack([gaussian_filter((small[start + k] - small[start + long + k]) ** 2, (2, 6)) for k in range(over)])
+    apart = gaussian_filter1d(apart, 2, axis=0)
+    when = gaussian_filter(apart[5:-5].argmin(0).astype("f4") + 5, (2, 5))
+    when = cv2.resize(when, (WIDE, TALL), interpolation=cv2.INTER_CUBIC)[..., None]
+    loop = np.lib.format.open_memmap(f"{folder}/loop.npy", "w+", "u1", (long, TALL, WIDE, 3))
+    for k in range(long):
+        c = kept[start + k].astype("f4")
+        if k < over:
+            share = np.clip((k - when) / 6 + 0.5, 0, 1)
+            c = c * share + kept[start + long + k] * (1 - share)
+        loop[(k - BEGIN) % long] = (c + 0.5).clip(0, 255)
+    del kept
+    os.remove(f"{folder}/all.npy")
+    print(f"{long / FPS:.2f} s from {start / FPS:.2f} s, unlike by {score:.1f}")
+    living(loop, folder)
+
+
+def living(loop, folder):
+    """Where the water glows, for every picture: fresh foam, not the glitter of the sand, and it dies away slowly."""
+    small = lambda c: cv2.resize(c, (WIDE // 2, TALL // 2), interpolation=cv2.INTER_AREA).astype("f4").mean(-1) / 255  # noqa: E731
+    count = len(loop)
+    rows = np.arange(TALL // 2)[:, None] / (TALL // 2)
+
+    def torn(k):
+        c = small(loop[k])
+        fine = c - blur(c, 3.5 + 0)
+        return np.sqrt(blur(fine * fine, 3.0))
+
+    common = np.median(np.stack([torn(k) for k in range(0, count, 6)]), 0)
+    glow = np.lib.format.open_memmap(f"{folder}/glow.npy", "w+", "f2", (count, TALL // 2, WIDE // 2))
+    held = np.zeros_like(common)
+    fade = np.exp(-1 / (0.55 * FPS))
+    for k in range(2 * count):  # twice round, so that its beginning remembers its end
+        c = small(loop[k % count])
+        gone = c - small(loop[(k - 3) % count])
+        fresh = np.clip((torn(k % count) - 1.15 * common - 0.004) / 0.030, 0, 1) * (0.45 + 0.55 * np.clip(blur(np.abs(gone), 2.0) / 0.06, 0, 1))
+        fresh = fresh * np.clip((c - blur(c, 9)) / 0.05 + 0.55, 0.15, 1.6) * np.clip(rows / 0.10, 0, 1)
+        held = np.maximum(held * fade, 0.55 * fresh + 0.45 * held)
+        if k >= count:
+            glow[k - count] = held
+    print("glow", float(np.percentile(glow[0], 99)))
+
+
+def night_glow(g, h, w):
+    """The light itself: electric blue, nearly white where it is strongest, and a soft shine through the water round it."""
+    g = cv2.resize(g.astype("f4"), (w, round(TALL * w / WIDE)), interpolation=cv2.INTER_LINEAR)
+    k = w / 2560
+    wide = 0.30 * blur(g, 14 * k) + 0.16 * blur(g, 50 * k)
+    core = g**1.6
+    c = core[..., None] * np.array((0.02, 0.42, 1.0), "f4") * 0.95 + (g**4)[..., None] * np.array((0.30, 0.75, 0.55), "f4") * 0.4
+    return c + wide[..., None] * np.array((0.004, 0.14, 0.46), "f4")
+
+
+def picture_of(folder, k, w, night=False):
+    c = np.load(f"{folder}/loop.npy", mmap_mode="r")[k][..., ::-1].astype("f4") / 255
+    c = cv2.resize(c, (w, round(TALL * w / WIDE)), interpolation=cv2.INTER_AREA)
+    c = c**2.2
+    return (c @ camera.LUMA)[..., None] * 0.8 + c * 0.2 if night else c  # nobody sees the sunrise's pink by night
+
+
+def lay(folder, given, out, mask, bright, night=False):
+    whole = OpenEXR.File(given)
+    every = [(k, c) for p in whole.parts for k, c in p.channels.items()]
+    get = lambda word: next(c.pixels for k, c in every if word in k and "Noisy" not in k)  # noqa: E731
+    ours, where, _ = camera.read(given)
+    ours = ours * bright
+    if night:
+        ours = camera.by_moon(ours)
+    h, w = ours.shape[:2]
+    sea = get("Object Index").reshape(h, w) > 0.5
+    top = int(round(horizon_of(h, w)))
+    film = np.zeros((h, w, 3), "f4")
+    strip = picture_of(folder, 0, w, night)
+    tall = min(len(strip), h - top)
+    film[top : top + tall] = strip[:tall]
+    film[top + tall :] = strip[tall - 1]
+    x, y = where[..., 0], where[..., 1]
+    beach = (np.abs(where[..., 2]) < 3) & ~sea & (y > 0.5) & (y < 60) & (np.arange(h)[:, None] > top)
+    # the bank of the bay is ours; the beach at our feet runs into it
+    bank = np.clip((y - 27) / 9, 0, 1) * beach
+    share = ((sea | beach) & (np.arange(h)[:, None] > top)).astype("f4") * (1 - bank)
+    share = blur(share.astype("f4"), 1.0 * w / 2560) * (np.arange(h)[:, None] > top)
+    # the light of our sky on it, and the dark mirrors of our trees
+    gray = np.where(sea, ours @ camera.LUMA, np.nan)
+    with np.errstate(all="ignore"):
+        clear = np.nanpercentile(gray, 75, axis=1)
+    known = np.flatnonzero(np.isfinite(clear))
+    clear = gaussian_filter1d(np.interp(np.arange(h), known, clear[known]), h / 100)[:, None]
+    weight = sea.astype("f4")
+    shade = blur(np.nan_to_num(gray).astype("f4"), w / 500) / np.maximum(blur(weight, w / 500), 1e-3) / clear
+    shade = np.where(blur(weight, w / 500) > 0.02, np.clip(shade, 0.12, 1.05), 1) ** 0.8
+    rows = np.arange(h)[:, None]
+    far = np.clip((rows - top) / (0.16 * h), 0, 1)
+    theirs = np.median(film[top + 4 : top + int(0.12 * h)].reshape(-1, 3), 0)
+    water = np.zeros((h, w), bool)
+    water[top + 4 : top + int(0.12 * h)] = True
+    mine = np.median(ours[water & sea & (np.abs(gray / clear - 1) < 0.2)].reshape(-1, 3), 0)
+    gain = mine / theirs
+    print("gain", np.round(gain, 3), "clear", clear[top + 10], clear[-1])
+    if night:
+        colour = gain / gain.mean() * 0.8 + 0.2
+        gain = np.broadcast_to(colour * gain.mean(), (h, w, 3)) * (1 - 0.35 * far[..., None])
+    else:
+        gain = np.broadcast_to(gain * 0.55 + gain.mean() * 0.45, (h, w, 3))
+    gain = (gain * shade[..., None]).astype("f4")
+    share = share[..., None].astype("f4")
+    laid = film * gain
+    if night:
+        shine = night_glow(np.load(f"{folder}/glow.npy", mmap_mode="r")[0], h, w)
+        laid[top : top + tall] += shine[:tall]
+    done = ours * (1 - share) + laid * share
+    for key, channel in every:
+        if "Combined" in key or "Noisy Image" in key:  # camera.read has already given its grain back
+            pix = channel.pixels.astype("f4").copy()
+            pix[..., :3] = done
+            if pix.shape[-1] == 4:
+                pix[..., 3] = np.maximum(pix[..., 3], share[..., 0])
+            channel.pixels = pix.astype(channel.pixels.dtype)
+    whole.write(out)
+    np.savez(out[:-4] + "-lay.npz", gain=gain.astype("f2"), share=share.astype("f2"), top=top, tall=tall)
+    cv2.imwrite(mask, (share[..., 0] * 255).astype("u1"))
+
+
+def play(folder, light, given):
+    kept = np.load(given[:-4] + "-lay.npz")
+    top, tall = int(kept["top"]), int(kept["tall"])
+    gain, share = kept["gain"].astype("f4")[top : top + tall], kept["share"].astype("f4")[..., 0]
+    info = json.load(open(f"{OUT}/plate.json"))
+    still = camera.read(given, 0)[0]
+    h, w = still.shape[:2]
+    tall = tall // 2 * 2
+    shown = camera.develop(still, 0.0 if light == "night" else 0.22)
+    size = w / 160
+    ratio = [blur(np.where(share > 0.3, a, 0).astype("f4"), size) for a in (shown @ camera.LUMA, still @ camera.LUMA)]
+    ratio = (ratio[0] / np.maximum(ratio[1], 1e-6))[top : top + tall, :, None]
+    glow = np.load(f"{folder}/glow.npy", mmap_mode="r")
+    count = len(glow)
+    high = round(tall * 1920 / w / 2) * 2
+    cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s 1920x{high} -r {FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p".split()
+    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset slow".split() + f"-b:v {os.environ.get('RATE', '1000')}k -maxrate 2200k -bufsize 4000k".split()
+    pictures = []
+    for k in range(count):
+        c = picture_of(folder, k, w, light == "night")[:tall] * gain[:tall]
+        if light == "night":
+            c = c + night_glow(glow[k], h, w)[:tall]
+        q = np.sqrt(np.clip(c * ratio / info["top"][light], 0, 1))
+        pictures.append((cv2.resize(q, (1920, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
+    for turn in (1, 2):
+        last = ["-f", "null", "/dev/null"] if turn == 1 else ["-movflags", "+faststart", f"{OUT}/water-{light}.mp4"]
+        pipe = subprocess.Popen(cmd + ["-pass", str(turn), "-passlogfile", f"{folder}/pass-{light}", *last], stdin=subprocess.PIPE)
+        for k in range(count + int(MORE * FPS)):
+            pipe.stdin.write(pictures[k % count].tobytes())
+        pipe.stdin.close()
+        if pipe.wait():
+            raise SystemExit("ffmpeg failed")
+    info["water"] = {"band": [top / h, (top + tall) / h], "seconds": count / FPS}
+    json.dump(info, open(f"{OUT}/plate.json", "w"))
+    print(light, w, tall, os.path.getsize(f"{OUT}/water-{light}.mp4") // 1000, "KB")
+
+
+if sys.argv[1] == "cut":
+    cut(*sys.argv[2:4])
+elif sys.argv[1] == "lay":
+    lay(*sys.argv[2:6], float(sys.argv[6]), "night" in sys.argv[7:])
+else:
+    play(*sys.argv[2:5])

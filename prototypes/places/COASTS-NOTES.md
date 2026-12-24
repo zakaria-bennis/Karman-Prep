@@ -9,6 +9,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | black-sand | 3 | 93 | 88 | soft scree between the crags, water with one size of ripple, a hard waterline without shallows |
 | sea-stacks | 1 | 97 | 96 | the firs (leafy columns without trunks), rock lumpy at one size, thin surf in the still, flat dry sand |
 | coast | 1 | 98 | 88 | plank-like stretched rock where the hill meets the cliffs, a hollow scan at the waterline, flat foam, a light path with no glow above it |
+| glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 
 In rounds 1 to 3 by day one of the five was a photograph of the same mountain; two helpers said that it made them surer.
 
@@ -34,3 +35,9 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
 - The hollow brown scan at the water's edge: sink it, or put boulders before it.
 - Foam: real footage of water at a cliff's foot, or thinner lace with wet rock behind it.
 - Dusk: a brighter place in the sky above the light path, and one kind of water from the horizon to the foot.
+
+## Glow lagoon, second pass
+
+- The hill and the far shore: closed forest of several kinds and heights with bushes between, no bare ground, dead trees and
+  gaps; a rough bank with rocks and a dark waterline.
+- By night a little of the wave's blue on the wet sand and the nearest rocks. More contrast by day.
