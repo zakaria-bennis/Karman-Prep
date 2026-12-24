@@ -9,6 +9,11 @@ import { Guide } from "../_steps/Guide";
 
 const W = FREE_TEST.choice;
 type Choice = "full" | "short";
+/** Two scenes built and lit in 3D for these cards (scripts/site/test-cards). */
+const PICTURE = {
+  full: "/site/free-test/desk.webp",
+  short: "/site/free-test/stopwatch.webp",
+} as const;
 
 export function FirstTest() {
   const router = useRouter();
@@ -39,8 +44,13 @@ export function FirstTest() {
                 aria-busy={picked === choice || undefined}
                 onClick={() => pick(choice)}
               >
-                <b>{W[choice][0]}</b>
-                <span>{picked === choice ? W.busy : W[choice][1]}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={PICTURE[choice]} alt="" width={1080} height={675} />
+                <span className="ob-test">
+                  <b>{W[choice][0]}</b>
+                  <strong>{picked === choice ? W.busy : W[choice][1]}</strong>
+                  <span>{W[choice][2]}</span>
+                </span>
               </button>
             ))}
           </div>

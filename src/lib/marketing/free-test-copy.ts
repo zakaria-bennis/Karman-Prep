@@ -64,8 +64,8 @@ export const FREE_TEST = {
   /** Right after the account: which one first (founder, 2026-12-24). */
   choice: {
     say: "You're in. How much time do you have right now?",
-    full: ["The full test", `${hours(TEST_MINUTES)}. More accurate than the level check.`],
-    short: ["The level check", "About 30 minutes. A quick estimate and your study plan."],
+    full: ["The full test", hours(TEST_MINUTES), "More accurate than the level check"],
+    short: ["The level check", "About 30 minutes", "A quick estimate and your study plan"],
     busy: "One moment",
   },
 } as const;

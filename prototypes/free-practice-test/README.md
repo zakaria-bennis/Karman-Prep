@@ -15,12 +15,13 @@ styles, with no dev server (`source/`). The question and the score report are ma
 - It cannot be paused: the clock runs on. It is built from harder questions, so never "the same difficulty as the SAT".
 - After it: total, two section scores, eight domains, the skills that cost the most points, colleges beside the score.
 - Not there today: going back over each question, and booking a results call from the report. Do not claim them.
-- The button makes a free account, then offers the full test or the 22-question level check (`/onboarding/first-test`).
+- The button leads to sign-up, then offers the full test or the 22-question level check (`/onboarding/first-test`).
 - The question is invented for this page. A question from the bank is never shown in public.
 
 ## Built (2026-12-24)
 
 Pictures of the finished page, in `built/`: the page, the explanation, the choice after sign-up, and a phone.
 
-Pictures for the two cards after sign-up (`two-cards/`), for the founder to pick from: two sand clocks (the approved
-`SandClock`), a pencil sketch beside the finished valley, or the two real result screens with made-up scores.
+The two cards after sign-up each have a picture of their own, built in 3D (`scripts/site/test-cards`). He turned
+down three earlier ideas: two sand clocks (one was only the other made smaller), a sketch beside the finished
+valley, and the two real result screens.
