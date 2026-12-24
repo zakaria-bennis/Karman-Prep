@@ -24,7 +24,7 @@ def flesh():
     stain = p.node("TexNoise", p.node("Mapping", spot).outputs[0])
     stain.inputs["Vector"].links[0].from_node.inputs["Scale"].default_value = (3, 3, 1)
     stain.inputs["Scale"].default_value, stain.inputs["Detail"].default_value = 1.6, 8.0
-    tone = p.mix(1.0, p.colour("tone"), p.ramp(stain.outputs[0], (0.30, (0.62, 0.60, 0.58)), (0.52, (1.0, 1.0, 1.0)), (0.72, (1.22, 1.18, 1.05))), "MULTIPLY")
+    tone = p.mix(1.0, p.colour("tone"), p.ramp(stain.outputs[0], (0.30, (0.45, 0.42, 0.40)), (0.47, (0.92, 0.92, 0.92)), (0.60, (1.06, 1.05, 1.0)), (0.74, (1.55, 1.38, 1.10))), "MULTIPLY")
         # woodpeckers' holes with a gray callus round them, and scars of frost
     x, y, z = p.node("SeparateXYZ", spot).outputs
     holes = p.node("TexVoronoi", spot)
@@ -92,7 +92,7 @@ def bloom(s, r, at, up, wide):
             s.patch(foot + long * go + 0.014 * go + np.array([0.0, 0.35])[:, None, None] * 0.040 * (np.cos(ring)[:, None] * u + np.sin(ring)[:, None] * v), np.array((0.70, 0.50, 0.10)))
 
 
-def saguaro(seed, tall=8.0, arms=4, near=False):
+def saguaro(seed, tall=8.0, arms=4, near=False, lean_=0.02):
     r = np.random.default_rng(seed)
     s, spines, white = poppy.Shape(), poppy.Shape(), poppy.Shape()
     step = 0.05 if near else 0.14
@@ -101,12 +101,12 @@ def saguaro(seed, tall=8.0, arms=4, near=False):
     h = np.linspace(0, 1, n)
     end = lambda left, wide: np.sqrt(np.clip(1 - np.clip(1 - left / wide, 0, 1) ** 2, 0.0, 1))  # a round top
     wide = r.uniform(0.20, 0.27) * (tall / 8) ** 0.35
-    lean = r.normal(0, 0.02, 2) * tall
+    lean = r.normal(0, lean_, 2) * tall
     path = np.stack([h**1.6 * lean[0] + 0.05 * np.sin(h * 5 + seed), h**1.6 * lean[1] + 0.05 * np.cos(h * 4), h * (tall + 0.2) - 0.2], -1)
     body = wide * (0.80 + 0.30 * np.sin(np.clip(h * 1.15, 0, 1) * math.pi) ** 0.7)
     for _ in range(int(r.integers(1, 4))):  # dry years left it narrower
         body *= 1 - r.uniform(0.04, 0.12) * np.exp(-(((h - r.uniform(0.2, 0.9)) * tall / 0.22) ** 2))
-    column(s, spines, r, path, np.maximum(body * end((1 - h) * tall, wide * 1.1), 0.004), ribs, r.uniform(0.5, 1.8), 2 if near else 0)
+    column(s, spines, r, path, np.maximum(body * end((1 - h) * tall, wide * 1.1), 0.004), ribs, r.uniform(0.18, 0.36) * tall, 2 if near else 0)
     bloom(white, r, path[-1], np.array([0, 0, 1.0]), wide * 0.7)
     for k in range(arms):
         q, low = r.uniform(0, math.tau) if k else r.uniform(-0.6, 0.6), r.uniform(0.32, 0.62)
@@ -116,7 +116,10 @@ def saguaro(seed, tall=8.0, arms=4, near=False):
         droop = r.uniform(-0.10, 0.18)
         t = np.linspace(0, 1, 9)[:, None] * math.pi / 2
         bend = foot + out * reach * np.sin(t) + np.array([0, 0, 1.0]) * (reach * 0.8 * (1 - np.cos(t)) - droop * np.sin(2 * t))
-        wander = out * r.normal(0, 0.10) + np.array([-out[1], out[0], 0]) * r.normal(0, 0.12)
+        wander = out * r.normal(0, 0.10) + np.array([-out[1], out[0], 0]) * r.normal(0, 0.16)
+        if r.uniform() < 0.22:  # a hard frost once bent this one down, and it has turned up again since
+            droop, rise = r.uniform(0.35, 0.75), rise * 0.6
+            bend = foot + out * reach * 1.25 * np.sin(t) + np.array([0, 0, 1.0]) * (reach * 0.8 * (1 - np.cos(t)) - droop * np.sin(2 * t))
         up = bend[-1] + np.linspace(0, 1, 9)[1:, None] * (np.array([0, 0, 1.0]) + wander) * rise
         rough = np.concatenate([bend, up])
         long = np.r_[0, np.cumsum(np.linalg.norm(np.diff(rough, axis=0), axis=1))]
@@ -126,7 +129,7 @@ def saguaro(seed, tall=8.0, arms=4, near=False):
         for _ in range(3):
             arm[1:-1] = (arm[:-2] + arm[1:-1] * 2 + arm[2:]) / 4
         thin = wide * r.uniform(0.62, 0.85)
-        swell = thin * (0.62 + 0.38 * np.clip(at / 0.55, 0, 1) ** 0.7) * (1 + 0.08 * np.sin(at * 1.7 + k))
+        swell = thin * (0.48 + 0.52 * np.clip(at / 0.6, 0, 1) ** 0.7) * (1 + 0.08 * np.sin(at * 1.7 + k))
         column(s, spines, r, arm, np.maximum(swell * end(long[-1] - at, thin * 1.1), 0.004), int(ribs * 0.72), 0, 2 if near else 0)
         bloom(white, r, arm[-1], arm[-1] - arm[-3], thin * 0.7)
         if r.uniform() < 0.25 and rise > 0.8:  # an arm of the arm
@@ -140,6 +143,21 @@ def saguaro(seed, tall=8.0, arms=4, near=False):
         parts.append(spines.done(f"spines {seed}", poppy.silk()))
     parts.append(white.done(f"flowers {seed}", poppy.silk()))
     return joined(parts, f"saguaro {seed}")
+
+
+def ribs_of_wood(seed):
+    """One that died standing: the green is gone, and a cage of gray wooden rods is left, splayed and broken."""
+    r = np.random.default_rng(seed)
+    s, tall = poppy.Shape(), r.uniform(3.0, 5.5)
+    for k in range(17):
+        q, high = k / 17 * math.tau + r.normal(0, 0.05), tall * r.uniform(0.35, 1.0)
+        t = np.linspace(0, 1, 12)[:, None]
+        out = np.array([math.cos(q), math.sin(q), 0])
+        path = out * (0.17 + 0.25 * t**3 * r.uniform(0, 2.2)) + np.array([0, 0, 1.0]) * high * t + r.normal(0, 0.03, 3) * np.sin(t * 5)
+        p, f = quiver.limb(path, np.linspace(0.030, 0.014, 12))
+        s.points.append(p), s.faces.append(f + s.n), s.tones.append(np.tile(np.array((0.30, 0.25, 0.20)) * r.uniform(0.6, 1.2), (len(p), 1)))
+        s.n += len(p)
+    return s.done(f"dead saguaro {seed}", poppy.silk())
 
 
 def joined(parts, name):

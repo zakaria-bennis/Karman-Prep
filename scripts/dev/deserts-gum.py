@@ -28,11 +28,11 @@ def bark():
     clouds.inputs["Scale"].default_value, clouds.inputs["Detail"].default_value = 1.1, 7.0
     fine = p.node("TexNoise", p.node("CombineXYZ", x, y, p.sum("MULTIPLY", z, 3.5)).outputs[0])  # wrinkles run round it
     fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value, fine.inputs["Roughness"].default_value = 5.0, 9.0, 0.7
-    skin = p.ramp(clouds.outputs[0], (0.30, (0.56, 0.52, 0.47)), (0.45, (0.76, 0.735, 0.69)), (0.62, (0.80, 0.775, 0.73)), (0.74, (0.74, 0.64, 0.56)))
+    skin = p.ramp(clouds.outputs[0], (0.32, (0.42, 0.37, 0.32)), (0.46, (0.74, 0.71, 0.66)), (0.62, (0.80, 0.775, 0.73)), (0.74, (0.74, 0.64, 0.56)))
     skin = p.mix(1.0, skin, p.ramp(fine.outputs[0], (0.28, 0.62), (0.46, 1.0), (0.7, 1.05)), "MULTIPLY")
     eyes = p.node("TexVoronoi", p.node("CombineXYZ", x, y, p.sum("MULTIPLY", z, 1.5)).outputs[0])
     eyes.inputs["Scale"].default_value = 0.85
-    skin = p.mix(1.0, skin, p.ramp(eyes.outputs[0], (0.045, 0.16), (0.085, 0.72), (0.12, 1.0)), "MULTIPLY")
+    skin = p.mix(1.0, skin, p.ramp(eyes.outputs[0], (0.060, 0.10), (0.105, 0.55), (0.16, 1.0)), "MULTIPLY")
     skin = p.mix(1.0, skin, p.ramp(p.sum("DIVIDE", z, 0.9), (0.0, (0.62, 0.36, 0.24)), (1.0, (1.0, 1.0, 1.0))), "MULTIPLY")  # red dust, thrown up by the rain
     p.put(skin, p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.55, 0.3
@@ -45,16 +45,23 @@ def grow(seed=1, tall=12.0, stems=1, full=1.0):
     first, wood, green = [], poppy.Shape(), poppy.Shape()
 
     def leaves(at, way):
-        for _ in range(int(r.integers(14, 30) * full)):
-            foot = at + r.normal(0, 0.20, 3)
-            fall = np.array([*r.normal(0, 0.45, 2), -1.0]) + way * 0.3
-            fall /= np.linalg.norm(fall)
-            a, b, down = poppy.frame(fall)
-            long, half = r.uniform(0.09, 0.16), r.uniform(0.009, 0.014)
-            t = np.linspace(0, 1, 5)[:, None]
-            curve = foot + down * long * t + a * long * 0.22 * np.sin(t * 2.6)
-            edge = b * half * np.array([0.3, 1.0, 0.9, 0.55, 0.03])[:, None]
-            green.patch(np.stack([curve - edge, curve + edge], 1), np.array((0.165, 0.200, 0.095)) * r.uniform(0.6, 1.4) + r.choice([0, 1], p=[0.9, 0.1]) * np.array((0.10, 0.04, 0.0)))
+        """A spray: thin hanging twigs, and on each of them its leaves, two by two."""
+        for _ in range(int(r.integers(3, 7) * full)):
+            go = way * 0.6 + r.normal(0, 0.55, 3)
+            go /= np.linalg.norm(go)
+            t = np.linspace(0, 1, 6)[:, None]
+            long = r.uniform(0.28, 0.62)
+            twig = at + go * long * t - np.array([0, 0, 1.0]) * long * 0.55 * t**2
+            green.strip(twig, np.linspace(0.008, 0.003, 6), np.array((0.34, 0.22, 0.13)) * r.uniform(0.7, 1.2))
+            for u in np.linspace(0.18, 1.0, int(r.integers(6, 13))):
+                foot = np.array([np.interp(u, t[:, 0], twig[:, j]) for j in range(3)])
+                fall = np.array([*r.normal(0, 0.50, 2), -1.0]) + go * 0.35
+                a, b, down = poppy.frame(fall / np.linalg.norm(fall))
+                size, half = r.uniform(0.09, 0.17), r.uniform(0.009, 0.015)
+                v = np.linspace(0, 1, 5)[:, None]
+                curve = foot + down * size * v + a * size * 0.22 * np.sin(v * 2.6)
+                edge = b * half * np.array([0.25, 1.0, 0.9, 0.55, 0.03])[:, None]
+                green.patch(np.stack([curve - edge, curve + edge], 1), np.array((0.165, 0.200, 0.095)) * r.uniform(0.6, 1.4) + r.choice([0, 1], p=[0.92, 0.08]) * np.array((0.10, 0.04, 0.0)))
 
     def branch(at, way, thick, long, level):
         steps = 9
@@ -65,9 +72,9 @@ def grow(seed=1, tall=12.0, stems=1, full=1.0):
             on /= np.linalg.norm(on)
             path.append(path[-1] + on * long / (steps - 1))
         path = np.array(path)
-        slim = thick * np.linspace(1, 0.70, steps) * (1 + 0.05 * np.sin(np.arange(steps) * 1.9 + seed))
+        slim = thick * np.linspace(1, 0.70, steps) * (1 + 0.025 * np.sin(np.arange(steps) * 1.3 + seed))
         if level <= 2:
-            swell = 1 + (0.55 if level else 0.45) * np.exp(-np.arange(steps) / (1.2 if level else 0.7))
+            swell = 1 + (0.45 if level else 0.85) * np.exp(-np.arange(steps) / (1.2 if level else 0.55))
             first.append(baobab.closed(*quiver.limb(path, slim * swell), quiver.ROUND))
         elif level <= 4:
             p, f = quiver.limb(path[::2], slim[::2])

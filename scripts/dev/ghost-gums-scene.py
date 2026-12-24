@@ -47,6 +47,9 @@ ground = desert.sheet("ground", x, y, z + ripple, [("far", np.clip((y - 90) / 50
 p = desert.Paint("ground")
 soil = p.mix(p.number("kind"), p.shade(p.scan("sandy_gravel_02", "diff", 1.7, 0.8), 0.5, 0.8, 0.95), p.shade(p.scan("dry_ground_rocks", "diff", 2.4), 0.5, 0.8, 0.95))
 soil = p.mix(1.0, soil, (0.92, 0.51, 0.335), "MULTIPLY")
+crusted = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
+crusted.inputs["Scale"].default_value, crusted.inputs["Detail"].default_value, crusted.inputs["Roughness"].default_value = 0.8, 9.0, 0.7
+soil = p.mix(1.0, soil, p.ramp(crusted.outputs[0], (0.34, (0.66, 0.60, 0.56)), (0.50, (1.0, 1.0, 1.0)), (0.66, (1.12, 1.22, 1.30))), "MULTIPLY")
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 0.30, 10.0, 0.80
 plain = p.ramp(speck.outputs[0], (0.42, (0.40, 0.17, 0.085)), (0.50, (0.34, 0.24, 0.115)), (0.60, (0.20, 0.185, 0.085)))
@@ -83,20 +86,24 @@ kit.scatter("gums far", kinds, np.stack([tx, ty, land.at(tx, ty)], -1)[ok], r.un
 
 brush = importlib.import_module("deserts-brush")
 SPREAD = 0.56
-round_ = brush.grow("spinifex", 7, seed=5)
+round_ = brush.grow("spinifex", 12, seed=5)
 clumps = lambda x, y: np.clip(0.34 + 0.55 * middle(x, y) + 0.40 * small(x, y), 0.0, 1)
 desert.strew("spinifex", round_, land, 62, 3.4, 70, SPREAD, 0.35, 1.7, 1.6, where=clumps, seed=1)
 desert.strew("spinifex far", round_, land, 22, 70, 620, SPREAD, 0.7, 2.1, 1.3, where=clumps, seed=2)
-desert.strew("mulga", brush.grow("creosote", 5, seed=9) + brush.grow("juniper", 3, seed=12), land, 0.30, 60, 3200, SPREAD, 0.9, 2.6, where=lambda x, y: np.clip(0.5 * wide(x, y) + 0.3 * middle(x, y), 0, 1), seed=3)
-desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 110, 2.6, 60, SPREAD, 0.2, 0.8, where=lambda x, y: np.clip(0.4 - 0.3 * middle(x, y), 0.05, 1), seed=4)
+desert.strew("mulga", brush.grow("creosote", 6, seed=9) + brush.grow("paloverde", 2, seed=12), land, 0.30, 60, 3200, SPREAD, 0.9, 2.6, where=lambda x, y: np.clip(0.5 * wide(x, y) + 0.3 * middle(x, y), 0, 1), seed=3)
+desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 110, 2.6, 60, SPREAD, 0.2, 0.8, where=lambda x, y: np.clip(0.9 * small(x, y) - 0.25 * middle(x, y) - 0.25, 0, 1), seed=4)
 desert.strew("fallen sticks", brush.grow("skeleton", 5, seed=6) + brush.grow("litter", 5, seed=7), land, 90, 2.6, 45, SPREAD, 0.25, 1.1, where=lambda x, y: np.clip(0.4 + 0.4 * small(x, y), 0.05, 1), seed=5, lean=0.4)
+# strips of bark, sticks and leaves lie where the trees dropped them
+q = np.repeat(at[:6], 70, 0)
+q = q + r.normal(0, 1, q.shape) * 2.4
+kit.scatter("under the gums", brush.grow("litter", 6, seed=21) + brush.grow("skeleton", 4, seed=22), np.c_[q, land.at(*q.T) + 0.01], r.uniform(0.3, 1.1, len(q)), [1.6] * 6 + [0.7] * 4, 0.3)
 stones = [desert.clod(k, p.m) for k in range(5)]
-desert.strew("stones", stones, land, 500, 2.6, 30, SPREAD, 0.008, 0.07, 6.0, 0.25, where=lambda x, y: np.clip(0.3 + 0.6 * small(x, y), 0, 1), seed=6)
+desert.strew("stones", stones, land, 1100, 2.6, 34, SPREAD, 0.008, 0.09, 6.0, 0.25, where=lambda x, y: np.clip(0.3 + 0.6 * small(x, y), 0, 1), seed=6)
 
 if light == "night":
     # the sun is gone behind us; what is left of it is a rose light, soft and level, and blue from above
     desert.sky("rosendal_park_sunset_puresky", 172, 5, 0.75, (1, 0.50, 0.46), 0.20, soft=0.55, turn=172, tint=(1.05, 0.95, 1.10))
 else:
-    desert.sky("kloppenheim_05_puresky", 150, 32, 8.5, (1, 0.87, 0.72), 0.78, soft=0.0093, turn=156, tint=(0.90, 1.0, 1.12))
+    desert.sky("kloppenheim_05_puresky", 112, 27, 9.0, (1, 0.85, 0.68), 0.66, soft=0.0093, turn=156, tint=(0.90, 1.0, 1.12))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
