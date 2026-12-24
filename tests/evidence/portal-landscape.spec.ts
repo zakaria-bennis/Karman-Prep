@@ -249,7 +249,8 @@ test.afterAll(() => {
 
 for (const look of LOOKS) {
   test(`home and a quiz question, ${look}`, async ({ page }) => {
-    test.setTimeout(600_000);
+    // six pictures drawn in software, each twice: 9 minutes on a slow runner (2026-12-24)
+    test.setTimeout(900_000);
     await signIn(page, look);
     // the home (Today): the plan's own first page
     await page.setViewportSize({ width: 1440, height: 900 });
