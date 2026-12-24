@@ -136,6 +136,6 @@ kit.scatter("brush", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("ricegras
 if light == "night":
     desert.sky("rogland_moonlit_night", -60, 32, 3.2, (0.70, 0.86, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("table_mountain_2_puresky", -64, 24, 9.0, (1, 0.80, 0.56), 0.95, soft=0.0093, tint=(0.62, 0.92, 1.45))
+    desert.sky("table_mountain_2_puresky", -64, 24, 9.0, (1, 0.80, 0.56), 0.95, soft=0.0093, tint=(0.75, 0.96, 1.22))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
