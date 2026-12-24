@@ -24,6 +24,22 @@ sys.path.insert(0, f"{HERE}/places")
 import camera  # noqa: E402
 
 
+MIRROR = bool(os.environ.get("PLACE_MIRROR"))  # still water lies in front, and is see-through as far as it reflects
+
+
+def reflected(sky, pitch, half):
+    """A sky drawn as the camera sees it, with everything above the horizon also hanging below it."""
+    height, width = sky.shape[:2]
+    t, a = np.tan(np.radians(half)), np.radians(pitch)
+    x, v = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
+    y, z = np.cos(a) - np.sin(a) * v, np.sin(a) + np.cos(a) * v
+    up = np.abs(z)
+    ahead, high = y * np.cos(a) + up * np.sin(a), up * np.cos(a) - y * np.sin(a)
+    col, row = (x / ahead / t + 1) / 2 * (width - 1), (1 - high / ahead / t * width / height) / 2 * (height - 1)
+    out = cv2.remap(sky.astype("f4"), col.astype("f4"), row.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    return np.where((z < 0)[..., None], out, sky)
+
+
 def photographed(photo, width, height, pitch, half, turn, lift, level):
     """The same view into a photographed sky. `turn`: which way it faces, in degrees; `lift`: how far above its own
     horizon the view's stands; `level`: how bright its middle is."""
@@ -33,6 +49,8 @@ def photographed(photo, width, height, pitch, half, turn, lift, level):
     a = np.radians(pitch + lift)
     y, z = np.cos(a) - np.sin(a) * z, np.sin(a) + np.cos(a) * z
     lon, lat = np.arctan2(x, y) + np.radians(turn), np.arctan2(z, np.hypot(x, y))
+    if MIRROR:  # below the horizon lies the same sky, upside down
+        lat = np.abs(lat - np.radians(lift)) + np.radians(lift)
     h, w = p.shape[:2]
     across, down = ((lon / np.pi / 2 + 0.5) % 1 * w - 0.5).astype("f4"), ((0.5 - lat / np.pi) * h - 0.5).astype("f4")
     c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
@@ -100,7 +118,8 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     true_sky = camera.night_sky
     stars = camera.stars
     camera.stars = lambda *view, **more: calm(stars(*view, **more), 1 / night_air)  # only the air is calmed
-    camera.night_sky = lambda *view: calm(true_sky(*view), night_air)
+    drawn = lambda *view: calm(true_sky(*view), night_air)
+    camera.night_sky = (lambda *view: reflected(drawn(*view), *view[2:4])) if MIRROR else drawn
     night = f"{folder}/calm-night.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
 sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]
