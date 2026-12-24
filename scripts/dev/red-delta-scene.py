@@ -18,8 +18,8 @@ h = importlib.import_module("heights-kit")
 from heights_above import Above, cloudy, fan, level, smooth  # noqa: E402
 
 kit, patches = h.kit, h.patches
-EYE, PITCH, HALF = float(os.environ.get("EYE", 1500)), float(os.environ.get("PITCH", -15)), 27.0
-EAST, NORTH, FACE = float(os.environ.get("EAST", 657600)), float(os.environ.get("NORTH", 8232000)), float(os.environ.get("FACE", 318))
+EYE, PITCH, HALF = float(os.environ.get("EYE", 720)), float(os.environ.get("PITCH", -12)), 27.0
+EAST, NORTH, FACE = float(os.environ.get("EAST", 656500)), float(os.environ.get("NORTH", 8233300)), float(os.environ.get("FACE", 318))
 kit.start()
 root = f"{kit.ASSETS}/betsiboka"
 near = Above(root, EAST, NORTH, FACE, (640500, 660000, 8230500, 8250500), 3)
@@ -49,17 +49,30 @@ c, w = p.mix(inside, broad, fine_), p.blend(inside, wet2, wet_)
 c = p.mix(p.number("known"), (0.030, 0.050, 0.045), c)
 w = p.blend(p.number("known"), 1.0, w)
 mud = p.tone(c, 1.10, 1.0)
-bump = p.sum("ADD", p.sum("MULTIPLY", 0.10, p.noise((40, 40, 40), 4, 0.55, 3)), p.sum("MULTIPLY", 0.5, p.noise((7, 16, 9), 4, 0.6, 4, 0.5)))
+# what the river carries hangs in long veils, drawn out by the current
+along = lambda wide, long_, k: p.noise((wide, long_, 200), 6, 0.62, k, 1.1)  # noqa: E731
+veil = p.sum("ADD", p.sum("MULTIPLY", 0.6, along(85, 620, 11)), p.sum("MULTIPLY", 0.4, along(26, 210, 12)))
+mud = p.mix(w, mud, p.mix(1.0, mud, p.ramp(veil, 0.36, 0.64, 0.66, 1.24), "MULTIPLY"))
+wind = p.ramp(p.noise((900, 260, 300), 4, 0.6, 13, 0.8), 0.40, 0.60)  # ruffled here, smooth there
+bump = p.sum("ADD", p.sum("MULTIPLY", 0.22, p.noise((40, 40, 40), 4, 0.55, 3)), p.sum("MULTIPLY", 0.5, p.noise((7, 16, 9), 4, 0.6, 4, 0.5)))
 rough = p.sum("ADD", p.sum("MULTIPLY", 2.5, p.noise(30, 6, 0.65, 5)), p.sum("MULTIPLY", 0.8, p.noise(6, 4, 0.6, 6)))
-p.finish(mud, p.blend(w, rough, bump), p.blend(w, 0.92, 0.17), 0.5, 1.0)
+p.finish(mud, p.blend(w, rough, bump), p.blend(w, 0.92, p.blend(wind, 0.09, 0.27)), 0.5, 1.0)
 p.set(IOR=1.33)
-X, Y = fan(1400, 70000, 1500, 1500, HALF, h.fine)
-o = h.sheet("ground", np.stack([X, Y, level(X, Y)], -1), [("inside", smooth(50, 900, near.rim(X, Y))), ("known", smooth(0, 1500, wide.rim(X, Y)))])
+X, Y = fan(700, 70000, 1500, 1500, HALF, h.fine)
+shore = near.edge(near.water)
+
+
+def ground(x, y, order=1):
+    """Mud banks a few metres high, cut steep by the water, and the land behind them not quite level."""
+    dry_ = np.where(near.rim(x, y) > 0, -near.look(shore, x, y, 3), 0)
+    return level(x, y) + 2.6 * smooth(-1, 9, dry_) + 1.4 * smooth(10, 90, dry_) * (1 + patches(x, y, 160, 14) + 0.5 * patches(x, y, 45, 15))
+
+
+o = h.sheet("ground", np.stack([X, Y, ground(X, Y)], -1), [("inside", smooth(50, 900, near.rim(X, Y))), ("known", smooth(0, 1500, wide.rim(X, Y)))])
 o.data.materials.append(p.m)
 
-near.at = lambda x, y, order=1: level(x, y)
+near.at = ground
 if h.ONLY != "land":
-    shore = near.edge(near.water)
 
     def wood(x, y, z):
         return smooth(0.50, 0.66, near.look(near.leaf, x, y) + 0.05 * patches(x, y, 60, 5)) * smooth(4, -6, near.look(shore, x, y))
@@ -68,8 +81,8 @@ if h.ONLY != "land":
         return 0.30 * smooth(0.30, 0.5, near.look(near.leaf, x, y) + 0.12 * patches(x, y, 45, 7)) * smooth(0, -12, near.look(shore, x, y))
 
     greens = ((0.036, 0.074, 0.016), (0.066, 0.110, 0.021), (0.028, 0.060, 0.018), (0.094, 0.130, 0.028))
-    mangrove = h.canopy("mangrove", greens, tall=11, wide=0.46, each=12, leaves=3800, leaf=0.50)
-    for name, start, end, apart in (("near", 1500, 4200, 7.0), ("mid", 4200, 11000, 10.5)):
+    mangrove = h.canopy("mangrove", greens, tall=13, wide=0.44, each=12, leaves=3800, leaf=0.50)
+    for name, start, end, apart in (("near", 720, 4200, 6.0), ("mid", 4200, 11000, 10.5)):
         big = (apart / 7) ** 0.8
         h.slim(h.grow(near, name, mangrove, [1] * len(mangrove), start, end, apart, 0.6 * big, 1.2 * big, HALF, EYE, wood, 12, 0.8, 0.05), 0.85, 1.3, lambda x, y: np.clip(1 + 0.2 * patches(x, y, 70, 8), 0.5, 1.5))
         h.grow(near, name + " bushes", mangrove, [1] * len(mangrove), start, end, apart, 0.25 * big, 0.6 * big, HALF, EYE, bush, 12, 0.5, 0.05)
@@ -77,5 +90,5 @@ if h.ONLY != "land":
 if h.light == "night":
     kit.sky("qwantani_dusk_2_puresky", 24, 4, 0.03, (1, 0.50, 0.28), 0.8)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", 74, 34, 5.0, (1, 0.90, 0.76), 0.7)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", 40, 25, 5.5, (1, 0.86, 0.68), 0.65)
 h.shoot(EYE, PITCH, HALF, clear=True)

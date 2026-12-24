@@ -18,8 +18,8 @@ h = importlib.import_module("heights-kit")
 from heights_above import Above, cloudy, fan, level, smooth  # noqa: E402
 
 kit, patches = h.kit, h.patches
-EYE, PITCH, HALF = float(os.environ.get("EYE", 1900)), float(os.environ.get("PITCH", -16.5)), 27.0
-EAST, NORTH, FACE = float(os.environ.get("EAST", 521900)), float(os.environ.get("NORTH", 7755200)), float(os.environ.get("FACE", 43))
+EYE, PITCH, HALF = float(os.environ.get("EYE", 850)), float(os.environ.get("PITCH", -12.5)), 27.0
+EAST, NORTH, FACE = float(os.environ.get("EAST", 523500)), float(os.environ.get("NORTH", 7756700)), float(os.environ.get("FACE", 43))
 kit.start()
 root = f"{kit.ASSETS}/canning"
 near = Above(root, EAST, NORTH, FACE, (520500, 541000, 7754500, 7773500), 3)
@@ -41,6 +41,7 @@ wide.lay(coloured(wide.seen, wide_wet), wide_wet, "wide")
 wet = near.larger(smooth(-7, 5, near.edge(near.water, 0.8)))
 ground = np.stack([near.larger(near.seen[..., k]) for k in range(3)], -1)
 stony = smooth(1.75, 1.25, ground[..., 0] / (ground[..., 1] + 0.004)) * (1 - wet)  # gravel is gray, everything that grows is red
+stony_ = cv2.resize(stony.astype("f4"), None, fx=1 / near.finer, fy=1 / near.finer, interpolation=cv2.INTER_AREA)
 # the river's braid is finer than the satellite saw: threads of water and tongues of gravel, along the way it runs
 thread = np.abs(cloudy(wet.shape, 30, 3, 0.6))
 wet = np.maximum(wet, 0.85 * stony * smooth(0.10, 0.03, thread) * smooth(0.3, 1.0, cloudy(wet.shape, 150, 2)))
@@ -72,14 +73,39 @@ bars = p.ramp(p.noise((60, 60, 60), 5, 0.6, 39, 1.6), 0.40, 0.60, 0.72, 1.30)
 c = p.mix(p.sum("MULTIPLY", p.number("stony"), p.sum("SUBTRACT", 1.0, w)), c, p.mix(1.0, c, bars, "MULTIPLY"))
 p.finish(c, p.blend(w, p.sum("SUBTRACT", rough, p.sum("MULTIPLY", 1.2, seam)), ripple), p.blend(w, 0.93, 0.14), 0.7, 1.0)
 p.set(IOR=1.33)
-X, Y = fan(2100, 70000, 1700, 1500, HALF, h.fine)
-roll = 5 * patches(X, Y, 1400, 3) + 2.0 * patches(X, Y, 380, 4)
-drop = smooth(-4, 40, -near.look(near.edge(near.water), X, Y)) * smooth(0, 500, near.rim(X, Y))
-o = h.sheet("ground", np.stack([X, Y, level(X, Y) + drop * np.maximum(roll + 3, 0)], -1), [("inside", smooth(50, 900, near.rim(X, Y))), ("known", smooth(0, 1500, wide.rim(X, Y))), ("stony", near.look(stony, X, Y))])
+X, Y = fan(850, 70000, 1700, 1500, HALF, h.fine)
+shore = near.edge(near.water)
+gravel = near.edge(stony_ > 0.5)
+
+
+def ground(x, y, order=1):
+    """Gravel hardly higher than the water, and the tundra on its bank above it, rolling away in low swells."""
+    inner = smooth(0, 500, near.rim(x, y))
+    dry, grown = -near.look(shore, x, y, 3), -near.look(gravel, x, y, 3)
+    bank = smooth(-4, 14, np.minimum(dry, grown))
+    swells = 1.6 + 1.0 * patches(x, y, 900, 3) + 0.55 * patches(x, y, 260, 4) + 0.22 * patches(x, y, 80, 5)
+    return level(x, y) + inner * (0.9 * smooth(-2, 12, dry) * (1 + 0.5 * patches(x, y, 45, 6)) + bank * (4.0 + 6.0 * np.maximum(swells, 0) * smooth(0, 300, np.minimum(dry, grown))))
+
+
+o = h.sheet("ground", np.stack([X, Y, ground(X, Y)], -1), [("inside", smooth(50, 900, near.rim(X, Y))), ("known", smooth(0, 1500, wide.rim(X, Y))), ("stony", near.look(stony, X, Y))])
 o.data.materials.append(p.m)
+
+if h.ONLY != "land":
+    near.at = ground
+
+    def scrub(x, y, z):
+        """Willow and dwarf birch in thickets along the banks and the seeps, and here and there on the open tundra."""
+        by = np.minimum(-near.look(shore, x, y), -near.look(gravel, x, y))
+        return smooth(4, 16, by) * np.clip(0.75 * smooth(260, 30, by) + 0.5 * smooth(0.3, 1.2, patches(x, y, 130, 21)), 0, 0.9) * smooth(-0.6, 0.7, patches(x, y, 34, 22))
+
+    fall = ((0.26, 0.060, 0.018), (0.34, 0.180, 0.026), (0.20, 0.030, 0.016), (0.38, 0.235, 0.040), (0.13, 0.115, 0.026), (0.30, 0.110, 0.020))
+    bushes = h.canopy("willow", fall, tall=2.6, wide=0.75, each=14, leaves=900, leaf=0.30)
+    for name, start, end, apart in (("near", 850, 2400, 4.6), ("far", 2400, 6000, 9.0)):
+        big = (apart / 4.6) ** 0.75
+        h.grow(near, name, bushes, [1] * len(bushes), start, end, apart, 0.7 * big, 1.7 * big, HALF, EYE, scrub, 4, 0.3, 0.05)
 
 if h.light == "night":
     kit.sky("qwantani_dusk_2_puresky", -30, 4, 0.35, (1, 0.50, 0.28), 0.8)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", 80, 24, 5.0, (1, 0.86, 0.68), 0.6)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", 62, 15, 5.5, (1, 0.80, 0.58), 0.6)
 h.shoot(EYE, PITCH, HALF, clear=True)

@@ -56,8 +56,10 @@ o.data.materials.append(w.m)
 # ---- the islands: old reef, lifted out of the sea and rounded by rain, steep to the very edge
 def dome(x, y, order=1):
     inland = near.look(shore, x, y, 3)
-    up_ = 9 * smooth(-1, 7, inland) + 62 * (1 - np.exp(-np.maximum(inland - 4, 0) / 62.0))
-    up_ = up_ * (1 + 0.28 * patches(x, y, 210, 3) + 0.16 * patches(x, y, 75, 4)) + 3.0 * patches(x, y, 28, 5) * smooth(10, 40, inland)
+    # here a wall, there a ledge the bush climbs down to the water over; no two islets alike
+    wall = 9 * np.exp(0.55 * patches(x, y, 95, 8) + 0.35 * patches(x, y, 34, 9))
+    up_ = wall * smooth(-1, 6 + 5 * smooth(-0.3, 0.9, patches(x, y, 60, 10)), inland) + 58 * np.exp(0.40 * patches(x, y, 420, 11)) * (1 - np.exp(-np.maximum(inland - 4, 0) / 62.0))
+    up_ = up_ * (1 + 0.34 * patches(x, y, 210, 3) + 0.16 * patches(x, y, 75, 4)) + 3.0 * patches(x, y, 28, 5) * smooth(10, 40, inland)
     return np.where(inland > -4, up_ - 3.0 * smooth(1, -4, inland), -8.0) + level(x, y)
 
 
@@ -71,13 +73,13 @@ p.finish(p.mix(p.number("wet"), c, (0.020, 0.020, 0.018)), p.sum("MULTIPLY", 2.2
 X, Y = fan(380, 9500, 2600, 2100, HALF, h.fine)
 Z = dome(X, Y)
 rise = Z - level(X, Y)
-isle = h.sheet("islands", np.stack([X, Y, Z], -1), [("green", smooth(7, 13, rise + 4 * patches(X, Y, 14, 6))), ("wet", 1 - smooth(0.6, 2.4, rise))], keep=rise > -5)
+isle = h.sheet("islands", np.stack([X, Y, Z], -1), [("green", smooth(4, 13, rise + 5 * patches(X, Y, 14, 6))), ("wet", 1 - smooth(0.6, 2.4, rise))], keep=rise > -5)
 isle.data.materials.append(p.m)
 
 if h.ONLY != "land":
 
     def wood(x, y, z):
-        return smooth(3.5, 9, near.look(shore, x, y, 3) + 3 * patches(x, y, 13, 6))
+        return smooth(1.5, 7, near.look(shore, x, y, 3) + 3.5 * patches(x, y, 16, 6) + 2.5 * patches(x, y, 60, 10))
 
     greens = ((0.036, 0.076, 0.015), (0.078, 0.128, 0.023), (0.022, 0.050, 0.014), (0.100, 0.145, 0.030), (0.045, 0.085, 0.026), (0.080, 0.100, 0.022))
     trees = h.canopy("wood", greens, tall=13, wide=0.40, each=16, leaves=4600, leaf=0.42)
