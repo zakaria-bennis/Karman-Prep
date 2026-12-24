@@ -71,7 +71,7 @@ export default function CreditsPage() {
           <p>
             These are scans and photographs from <a href="https://polyhaven.com">Poly Haven</a> and{" "}
             <a href="https://ambientcg.com">ambientCG</a>, who give them to everyone for free. Some
-            of the ice and some of the waves are real photographs and films from{" "}
+            of the ice and the moving water are real photographs and films from{" "}
             <a href="https://www.pexels.com">Pexels</a>, laid over shapes of our own. The stars
             stand where they really do, from the{" "}
             <a href="https://www.cosmos.esa.int/web/hipparcos">Hipparcos Catalogue</a> of the
