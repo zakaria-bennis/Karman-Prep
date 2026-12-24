@@ -1,0 +1,174 @@
+"""The birch wood in hoarfrost: white trunks on a still, cold morning, every twig grown thick with frost, and the low sun
+coming through from behind. Trees, bark, frost and snow are made in code; public/places/birch-frost/CREDITS.md names the
+scans and the skies.
+
+    python scripts/dev/places/assets.py 2k snow_field_aerial snow_03 grass_medium_01
+    python scripts/dev/places/assets.py 4k snow_02 syferfontein_18d_clear_puresky qwantani_moonrise_puresky
+    for l in day night; do python scripts/dev/birch-frost-scene.py $l /tmp/bf/$l.exr 1920 1200 64; done
+"""
+import importlib
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "places")]
+import scene_kit as kit  # noqa: E402
+
+light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
+kit.start()
+w, t = importlib.import_module("winter-kit"), importlib.import_module("winter-trees")
+bpy = kit.bpy
+EYE, PITCH, HALF = 1.55, 5.5, 31.0
+fine = 1.0 if width > 1200 else 0.5
+r = np.random.default_rng(12)
+swell = w.relief("snow_field_aerial")
+smooth = w.gaussian_filter(swell, 9, mode="wrap")
+
+
+# ---- the ground: a wood's floor under snow, humped over roots and old stumps, and the way people walk, half snowed in
+def path(y):
+    return 0.35 + 1.5 * np.sin(y / 9.0 + 0.5) + 0.020 * y
+
+
+def ground(x, y):
+    z = 0.50 * w.lay(smooth, x, y, 46, 0.4, 1.0) + 0.16 * w.lay(smooth, x + 5, y + 2, 11, 1.1) + 0.045 * w.lay(swell, x, y, 3.7, 0.2) + 0.010 * y
+    d = (x - path(y)) / 0.62
+    return z - 0.13 * np.exp(-(d**4)) + 0.035 * np.exp(-(((np.abs(d) - 1.35) / 0.4) ** 2))
+
+
+zero = float(ground(np.array([0.0]), np.array([0.0]))[0])
+
+
+def on(x, y):
+    return ground(np.asarray(x, "f8"), np.asarray(y, "f8")) - zero
+
+
+# ---- where the trees stand: as they seeded themselves, two and three from one root, never on the path
+spots = [(-1.75, 4.3), (-3.6, 6.6), (3.15, 5.4), (4.7, 8.2), (-2.3, 9.4), (2.4, 11.5), (-5.9, 9.8), (7.4, 11.0)]
+for _ in range(26000):
+    y = 7.5 + 130 * math.sqrt(r.uniform())
+    x = r.uniform(-1, 1) * (y * 0.72 + 4)
+    if abs(x - path(y)) < 1.25 + 0.012 * y:
+        continue
+    near = np.hypot(*(np.array(spots) - (x, y)).T).min()
+    if near < (0.45 if r.uniform() < 0.05 else 2.1 + 0.9 * math.sin(x / 7) * math.sin(y / 9)):
+        continue
+    spots.append((x, y))
+    if len(spots) > 900:
+        break
+spots = np.array(spots)
+humps = spots[spots[:, 1] < 30]
+
+
+def floor(x, y):
+    z = on(x, y)
+    for a, b in humps:  # the snow is hollow close round a trunk, and heaped a little further out
+        d = np.hypot(x - a, y - b)
+        z = z - 0.10 * np.exp(-((d / 0.24) ** 2)) + 0.07 * np.exp(-(((d - 0.55) / 0.35) ** 2))
+    return z
+
+
+y, across = np.meshgrid(np.geomspace(0.6, 260, int(1200 * fine)), np.linspace(-1, 1, int(1200 * fine)), indexing="ij")
+x = across * (y * 0.74 + 1.2)
+snow = w.sheet("floor", x, y, floor(x, y))
+p = w.Paint("floor")
+w.snow_paint(p)
+where = p.node("ShaderNodeNewGeometry").outputs["Position"]
+crumb = p.node("ShaderNodeTexNoise", where, None, 34.0, 7.0, 0.68).outputs[0]
+p.set(Normal=p.bump(crumb, 0.010, 0.8, p.bump(p.scan("snow_03", "height", 0.9, 0.7), 0.016, 0.9)))
+snow.data.materials.append(p.m)
+
+
+# ---- birch bark: chalk white, drawn round with fine dark lines, split into black diamonds at the foot, frosted on one side
+def bark():
+    p = w.Paint("birch")
+    around, up, thick = p.number("around"), p.number("up"), p.number("wide")
+    at = p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="SINE").outputs[0], thick), p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="COSINE").outputs[0], thick), up).outputs[0]
+    wide = lambda a, b, scale, detail, rough=0.6: p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (a, a, b)).outputs[0], None, scale, detail, rough).outputs[0]  # noqa: E731
+    lines = p.ramp(wide(5.0, 95.0, 1.0, 3.0), (0.60, 0.0), (0.66, 1.0))  # the pores, long and thin, lying across
+    band = p.ramp(wide(1.0, 7.0, 1.0, 4.0), (0.45, 0.0), (0.62, 1.0))  # many of them here, hardly one there
+    lines = p.sum("MULTIPLY", lines, p.sum("ADD", 0.25, p.sum("MULTIPLY", band, 0.75)))
+    torn = wide(4.5, 2.2, 1.6, 7.0, 0.7)  # black where the bark has split
+    split = p.ramp(p.sum("ADD", torn, p.ramp(up, (0.0, 0.26), (2.2, 0.0))), (0.64, 0.0), (0.70, 1.0))
+    peel = wide(2.2, 16.0, 1.0, 6.0)
+    c = p.mix(p.ramp(peel, (0.35, 0.0), (0.70, 1.0)), (0.66, 0.63, 0.59), (0.47, 0.40, 0.34))
+    c = p.mix(p.sum("MULTIPLY", lines, 0.85), c, (0.055, 0.042, 0.036))
+    c = p.mix(p.sum("MULTIPLY", split, 0.95), c, p.mix(torn, (0.012, 0.011, 0.011), (0.060, 0.054, 0.050)))
+    side = p.node("ShaderNodeMath", p.sum("SUBTRACT", around, 2.4), operation="COSINE").outputs[0]
+    rime = p.ramp(p.sum("ADD", p.sum("MULTIPLY", side, 0.34), wide(9.0, 7.0, 3.0, 8.0, 0.75)), (0.66, 0.0), (0.86, 0.9))
+    p.set(Base_Color=p.mix(rime, c, (0.84, 0.87, 0.91)), Roughness=0.72, Specular_IOR_Level=0.3)
+    deep = p.sum("SUBTRACT", p.sum("ADD", p.sum("MULTIPLY", peel, 0.35), p.sum("MULTIPLY", rime, 0.6)), p.sum("ADD", p.sum("MULTIPLY", lines, 0.25), p.sum("MULTIPLY", split, 0.9)))
+    p.set(Normal=p.bump(deep, 0.011, 1.0))
+    return p.m
+
+
+BARK = bark()
+
+
+def trunk(tree):
+    """A real body round the trunk of a grown tree: never quite straight or round, wider where it stands."""
+    data = tree.data
+    n = data.curves[0].points_length
+    co = np.array([data.points[k].position for k in range(n)], "f4")
+    rad = np.array([data.points[k].radius for k in range(n)], "f4")
+    step = np.linspace(0, n - 1, 900)
+    line = np.stack([w.gaussian_filter(np.interp(step, np.arange(n), co[:, k]), 16, mode="nearest") for k in range(3)], -1)
+    wide = np.interp(step, np.arange(n), rad) * 1.06
+    up = line[:, 2] - line[0, 2] - 0.2
+    turn = np.linspace(0, math.tau, 56)
+    knots = w.soft((256, 64), (7, 2.5), 5)
+    lump = 1 + 0.045 * knots[(up[:, None] * 13 % 256).astype(int), (turn / math.tau * 63).astype(int) % 63][:, :]
+    lump = w.gaussian_filter(lump, (3, 1), mode=("nearest", "wrap"))
+    foot = 1 + (0.55 + 0.35 * np.sin(turn * 4 + 1)) * np.exp(-np.clip(up, 0, None) / 0.16)[:, None]
+    ring = wide[:, None] * lump * foot
+    ring[:, -1] = ring[:, 0]
+    o = w.sheet("trunk", line[:, :1] + ring * np.cos(turn), line[:, 1:2] + ring * np.sin(turn), np.repeat(line[:, 2:3], 56, 1),
+                [("around", np.broadcast_to(turn, ring.shape)), ("up", np.repeat(up[:, None], 56, 1)), ("wide", np.repeat(wide[:, None], 56, 1))])  # fmt: skip
+    o.data.materials.append(BARK)
+    bpy.context.scene.collection.objects.unlink(o)
+    return o
+
+
+kinds = []
+for k in range(9):
+    tall = r.uniform(13, 18)
+    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.30, 0.27, 0.25) if k > 6 else (0.13, 0.10, 0.09), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.24, 0.42))
+    kinds.append((tree, trunk(tree)))
+for k, (x, y) in enumerate(spots):
+    size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.035, 2)
+    for o in kinds[k % 9 if k < 9 else int(r.integers(0, 9))]:
+        w.stand(o, x, y, float(on(x, y)) - 0.05, size, turn, lean)
+
+# ---- what grows under them: young birches and bushes, all twig, and dry grass that still looks out of the snow
+under = [t.bare_tree(k, tall, n, 1.0, 0.6, hang) for k, tall, n, hang in ((81, 2.6, 5, 0.2), (82, 1.5, 9, 0.0), (83, 3.6, 2, 0.35), (84, 1.0, 12, 0.1), (85, 2.0, 4, 0.1))]
+a = 5.5 * 16 ** r.uniform(size=520)
+c = r.uniform(-1, 1, 520) * (a * 0.66 + 1)
+free = (np.abs(c - path(a)) > 1.1) & (w.lay(smooth, c + 3, a, 17, 0.6) + 0.12 * r.normal(size=520) > 0.03)
+kit.scatter("under", under, np.stack([c, a, on(c, a) - 0.05], -1)[free], r.uniform(0.45, 1.15, free.sum()), [1] * 5, 0.06)
+blades = kit.grab("grass_medium_01", [f"grass_medium_01_{n}_LOD1" for n in ("tall_a", "tall_b", "tall_c")])
+for o in blades:
+    for m in o.data.materials:
+        if m and not m.get("white"):
+            m["white"] = True
+            w.whiten(w.Paint("", m), 0.72, dark=0.7)
+a = 2.6 * 12 ** r.uniform(size=5200)
+c = r.uniform(-1, 1, 5200) * (a * 0.66 + 0.6)
+free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) > 0.10)
+kit.scatter("blades", blades, np.stack([c, a, on(c, a) - 0.02], -1)[free], r.uniform(0.7, 1.7, free.sum()), [1] * 3, 0.35)
+
+if light == "night":
+    kit.sky("qwantani_moonrise_puresky", 28, 24, 4.4, (1, 0.97, 0.92), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
+    w.air(900, (0.017, 0.038, 0.068))
+else:
+    kit.sky("syferfontein_18d_clear_puresky", 28, 11, 6.5, (1, 0.80, 0.60), 0.15)
+    w.one_sun(7.0)
+    w.deepen_sky(0.6)  # the page's camera adds the colour
+    w.air(700, (0.50, 0.53, 0.60), (0.80, 0.62, 0.46), 28)
+bpy.context.scene.cycles.sample_clamp_indirect = 6
+w.focus(7.0, 0.003)
+w.strip()
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

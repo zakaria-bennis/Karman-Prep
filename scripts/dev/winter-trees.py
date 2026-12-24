@@ -101,10 +101,11 @@ def wild(things, each):
     return out
 
 
-def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.115, 0.098, 0.082)):
+def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.115, 0.098, 0.082), stout=1.0, foot=0.28):
     """A leafless tree or bush, grown twig by twig: every branch thins, bends toward the light, forks where it likes and
     ends in fine shoots that hang a little (`droop`). `stems`: over 1 for a willow bush that comes out of the ground in
-    a sheaf. `frost`: how white its twigs are; the trunk keeps its bark."""
+    a sheaf. `frost`: how white its twigs are; the trunk keeps its bark.
+    `stout`: how thick it is for its height; `foot`: the share of its trunk below the first branch."""
     r = np.random.default_rng(seed)
     lines, widths = [], []
 
@@ -124,7 +125,7 @@ def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.11
             return
         many = int(r.integers(*((9, 14), (7, 11), (6, 9), (4, 8), (3, 6))[level]))
         turn = r.uniform(0, 6.3)
-        for t in np.sort(np.append(r.uniform(0.28 if level == 0 and stems == 1 else 0.12, 1.0, many), 1.0)):
+        for t in np.sort(np.append(r.uniform(foot if level == 0 and stems == 1 else 0.12, 1.0, many), 1.0)):
             k = min(int(t * steps), steps - 1)
             f = t * steps - k
             start, own = line[k] * (1 - f) + line[k + 1] * f, wide[k] * (1 - f) + wide[k + 1] * f
@@ -139,7 +140,7 @@ def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.11
         lean = r.normal(0, 0.08 if stems == 1 else 0.38, 2)
         d = np.array([*lean, 1.0])
         first = 0 if stems == 1 else 1
-        branch(np.array([*(r.normal(0, 0.12, 2) if stems > 1 else (0, 0)), -0.2]), d / np.linalg.norm(d), tall * (0.74 if stems == 1 else r.uniform(0.6, 0.95)), tall * (0.021 if stems == 1 else 0.007), first)
+        branch(np.array([*(r.normal(0, 0.12, 2) if stems > 1 else (0, 0)), -0.2]), d / np.linalg.norm(d), tall * (0.74 if stems == 1 else r.uniform(0.6, 0.95)), stout * tall * (0.021 if stems == 1 else 0.007), first)
     data = bpy.data.hair_curves.new("bare")
     data.add_curves([len(a) for a in lines])
     co, wide = np.concatenate(lines), np.maximum(np.concatenate(widths), 0.0008)
