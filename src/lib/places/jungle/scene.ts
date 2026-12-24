@@ -17,10 +17,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // shade is opened where words stand, and stays deep toward the edges
   vec2 aside = (at - vec2(.5, .56)) * vec2(1.7, 1.9);
   float middle = exp(-dot(aside, aside) * dot(aside, aside) * 1.4);
-  light = calm(opened(wander(light, at, dir, .55, .4 * uLight) * mix(1., mix(1.22, 1.5, middle), uLight), mix(.15, 1., middle)), mix(.55, .68, uLight), .74);
+  light = calm(opened(wander(light, at, dir, .55, .4 * uLight) * mix(1., mix(1.22, 1.85, middle), uLight), mix(.15, 1., middle)), mix(.55, .68, uLight), .74);
+  // red flowers in shade are duller than the camera would have them
+  float red = smoothstep(.45, .85, 1. - max(light.g, light.b) / max(light.r, .0001));
+  light = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))), red * mix(.42, .22, uLight));
   // the wet air of the clearing gives light of its own. It begins some metres back: what is near stays dark in its gaps
   vec2 off = (at - vec2(.52, .50)) * vec2(1.9, 1.7);
-  light += uLight * vec3(.0288, .0345, .0238) * exp(-dot(off, off) * 1.6) * mix(.25, 1., smoothstep(4., 11., min(far, 130.)));
+  light += uLight * vec3(.0170, .0205, .0140) * exp(-dot(off, off) * 1.6) * mix(.25, 1., smoothstep(4., 11., min(far, 130.)));
   light += motes(at, far) * smoothstep(.05, .45, shaft) * vec3(.55, .50, .30) * uLight;
   light = mix(veil(light, min(far, 130.), 85., vec3(.030, .042, .034)), light, uLight);
   // at dusk it rains: the crowns above hold some of it back

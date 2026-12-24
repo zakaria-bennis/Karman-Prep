@@ -110,7 +110,8 @@ woods.grade("fern_02", 1.05, 0.95, (0.95, 1.0, 0.7), 0.4)
 
 AIR = (0.0014, (-80, 80, -20, 130, -3, 45), (1, 1, 1), 0.62)
 if light == "night":
-    woods.evening((0.30, 0.44, 0.36), (0.20, 0.30, 0.22), (10, 50, 60, (0.35, 0.42, 0.24)))  # rain at dusk, the last light from above
+    tropics.wet()
+    woods.evening((0.30, 0.44, 0.36), (0.20, 0.30, 0.22), (10, 46, 60, (0.95, 1.10, 0.85)))  # rain at dusk, the last light from above
 else:
     kit.sky("kloofendal_misty_morning_puresky", 38, 46, 0.0, (1, 1, 1), 1.2)
     woods.lamp(38, 46, 105, (1, 0.86, 0.62), 0.5)

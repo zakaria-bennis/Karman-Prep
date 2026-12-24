@@ -47,8 +47,10 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
     on = maths("GREATER_THAN", place.outputs[0], -5.0)
     wobble = maths("MULTIPLY", cloud(9, 2, where.outputs["Object"], 0.3, 0.7), 0.35)
     across = maths("ADD", place.outputs[0], wobble)
-    fine = maths("ABSOLUTE", maths("SINE", maths("MULTIPLY", across, math.pi * 4)))
-    vein = maths("MULTIPLY", maths("POWER", maths("SUBTRACT", 1.0, fine), 3.0), on)
+    def ribs(often, sharp):
+        return maths("MULTIPLY", maths("POWER", maths("SUBTRACT", 1.0, maths("ABSOLUTE", maths("SINE", maths("MULTIPLY", across, math.pi * often)))), sharp), on)
+
+    vein = maths("MAXIMUM", ribs(2, 5.0), maths("MULTIPLY", ribs(8, 2.0), 0.45))
     patch, spot, dust = cloud(14, 5, where.outputs["Object"], 0.42, 0.72), cloud(75, 3, where.outputs["Object"], 0.66, 0.72), cloud(210, 4, where.outputs["Object"], 0.4, 0.75)
 
     def mixed(first, colour, much, way="MIX"):
@@ -60,7 +62,7 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
         link(much, n.inputs[0]) if hasattr(much, "links") else setattr(n.inputs[0], "default_value", much)
         return next(o for o in n.outputs if o.type == "RGBA")
 
-    c = mixed(paint.outputs["Color"], (0.13, 0.20, 0.055), maths("MULTIPLY", vein, 0.42))
+    c = mixed(paint.outputs["Color"], (0.13, 0.20, 0.055), maths("MULTIPLY", vein, 0.62))
     c = mixed(c, (0.62, 0.70, 0.55), maths("MULTIPLY", patch, 0.55), "MULTIPLY")
     c = mixed(c, (0.17, 0.17, 0.10), maths("MULTIPLY", dust, maths("MULTIPLY", patch, 0.20)))
     c = mixed(c, (0.10, 0.055, 0.02), maths("MULTIPLY", spot, maths("MULTIPLY", patch, 0.85)))
@@ -85,9 +87,26 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
     for l in list(lift.inputs["Height"].links):
         t.links.remove(l)
     link(maths("ADD", maths("MULTIPLY", vein, -1.0), maths("MULTIPLY", dust, 0.35)), lift.inputs["Height"])
-    lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = 0.6, 0.0012
+    lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = 0.9, 0.0030
     link(maths("ADD", maths("MULTIPLY", patch, 0.28), maths("ADD", maths("MULTIPLY", dust, 0.15), 0.34)), skin_.inputs["Roughness"])
     return m
+
+
+def wet(share=1.0):
+    """Rain on everything green: a film of water that mirrors the sky, broken where it has run off in beads."""
+    for m in list(bpy.data.materials):
+        if not m.use_nodes or "bark" in m.name or "ground" in m.name:
+            continue
+        t = m.node_tree
+        for skin in [n for n in t.nodes if n.type == "BSDF_PRINCIPLED"]:
+            where, beads, film = (t.nodes.new("ShaderNode" + n) for n in ("TexCoord", "TexNoise", "MapRange"))
+            beads.inputs["Scale"].default_value, beads.inputs["Detail"].default_value = 26, 5
+            film.inputs[1].default_value, film.inputs[2].default_value = 0.40, 0.62
+            film.inputs[3].default_value, film.inputs[4].default_value = share * 0.15, share
+            t.links.new(where.outputs["Object"], beads.inputs["Vector"])
+            t.links.new(beads.outputs[0], film.inputs[0])
+            t.links.new(film.outputs[0], skin.inputs["Coat Weight"])
+            skin.inputs["Coat Roughness"].default_value, skin.inputs["Coat IOR"].default_value = 0.12, 1.5
 
 
 def worn(r, points, torn):
@@ -268,17 +287,23 @@ def bananas(r, kinds=4, stem=(1.2, 2.6), long=(1.7, 2.7), red=False):
 def spike(r, foot, tall):
     """A heliconia's flower: scarlet boats to left and right of a zigzag stem, edged with yellow."""
     parts, way, at = [], r.uniform(0, 6), np.array(foot, float)
-    n = int(r.integers(6, 10))
+    n, age, big = int(r.integers(4, 12)), r.uniform(), r.uniform(0.7, 1.25)  # one just opening, one nearly over
+    own = np.array([0.34, 0.026, 0.026]) * r.uniform(0.55, 1.15) + np.array([0.05, 0.035, 0.0]) * r.uniform()
     for i in range(n):
         side = 1 if i % 2 else -1
-        size = 0.17 * (1 - 0.60 * i / n) * r.uniform(0.9, 1.1)
+        size = 0.17 * big * (1 - 0.60 * i / n) * r.uniform(0.75, 1.15)
+        way += r.normal(0, 0.14)
         out = np.array([math.cos(way) * side, math.sin(way) * side, 0.75 + 0.05 * i])
         t, v = np.meshgrid(np.linspace(0, 1, 12), np.linspace(-1, 1, 9), indexing="ij")
         half = 0.17 * np.sin(np.pi * np.clip(t * 0.93 + 0.05, 0, 1)) ** 0.6
         p = np.stack([v * half, t + 0 * v, 0.24 * np.abs(v) ** 1.3 * np.sin(np.pi * np.clip(t + 0.05, 0, 1)) + 0.12 * t**2], -1).reshape(-1, 3) * size
         edge = np.clip((np.abs(v) - 0.72) * 4, 0, 1)[..., None]
-        deep = np.array([0.42, 0.030, 0.028]) * r.uniform(0.8, 1.2) * (0.65 + 0.55 * t + 0.10 * np.sin(v * 21))[..., None]
-        paint = deep * (1 - edge) + np.array([0.58, 0.30, 0.05]) * edge
+        deep = own * r.uniform(0.75, 1.2) * (0.35 + 0.80 * t + 0.13 * np.sin(v * 21) + 0.10 * np.sin(t * 9 + i))[..., None]
+        paint = deep * (1 - edge) + np.array([0.46, 0.27, 0.05]) * edge * r.uniform(0.6, 1.1)
+        foot_ = np.clip(1 - t * 3.2, 0, 1)[..., None] * 0.55
+        paint = paint * (1 - foot_) + np.array([0.24, 0.21, 0.04]) * foot_  # greenish yellow where it leaves the stem
+        gone = np.clip((age - 0.55) * 2.6 - i / n + 0.35 * np.sin(t * 8 + v * 4 + i), 0, 1)[..., None]
+        paint = paint * (1 - gone) + np.array([0.075, 0.042, 0.022]) * gone
         tip = np.clip((t - 0.80) * 5, 0, 1)[..., None]
         paint = paint * (1 - tip * 0.7) + np.array([0.16, 0.20, 0.04]) * tip * 0.7
         out /= np.linalg.norm(out)
