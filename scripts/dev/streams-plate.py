@@ -26,6 +26,7 @@ PLACES = {
     "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.07, "bright": (1.7, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
     "moss-garden": {"view": (1.35, -3.5, 29.0), "still": True, "open": 0.08, "middle": 0.5, "bright": (1.7, 1.5), "stars": (35.0, 95, 20, 0.045, -40)},
     "stone-terraces": {"view": (4.2, -14.0, 31.0), "still": 9, "open": 0.07, "bright": (1.1, 1.4), "stars": (32.7, 0, 21, 0.045, -50)},
+    "jungle-fall": {"view": (1.35, 8.0, 32.0), "still": 9, "open": 0.08, "middle": 0.8, "bright": (1.8, 1.6), "stars": (10.0, 90, 22, 0.045, 50)},
     "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "behind": 5.5, "open": 0.07, "sheet": 0.34, "dim": 0.6, "balance": (1.05, 1.0, 0.88), "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
     "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.065, "bright": (1.5, 1.3), "stars": (44.0, 95, 2.5, 0.045, 27)},
