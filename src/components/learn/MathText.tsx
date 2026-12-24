@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
 import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
-import { printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
+import { keptPieces, printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
@@ -53,6 +53,21 @@ interface Props {
   wholeWords?: boolean;
 }
 
+/** Words as they are printed, with what must stay together kept on one line. */
+function printed(text: string): ReactNode {
+  const pieces = keptPieces(printedMarks(text));
+  if (pieces.length === 1) return pieces[0];
+  return pieces.map((piece, i) =>
+    i % 2 ? (
+      <span key={i} style={{ whiteSpace: "nowrap" }}>
+        {piece}
+      </span>
+    ) : (
+      piece
+    )
+  );
+}
+
 /** Fill-in-the-blank markers (patterns in dash-blank-display.ts):
  *    Underscores:       `__`, `_____`, `_ _ _`   (universal — always replaced)
  *    Composite marker:  `_____blank`, `______ blank` (one blank, not visible prose)
@@ -69,7 +84,7 @@ interface Props {
  *  dash display (hyphen runs as "—"). */
 function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: boolean): ReactNode {
   const segments = blankSegments(text, treatBlankWord);
-  if (segments.length === 1 && !segments[0].isBlank) return printedMarks(segments[0].value); // hot path
+  if (segments.length === 1 && !segments[0].isBlank) return printed(segments[0].value); // hot path
   return (
     <>
       {segments.map((s, i) => {
@@ -78,7 +93,7 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
           // right after a word, with no space of its own
           return <Blank key={key} close={/\S$/.test(segments[i - 1]?.value ?? " ")} />;
         }
-        return s.value ? <Fragment key={key}>{printedMarks(s.value)}</Fragment> : null;
+        return s.value ? <Fragment key={key}>{printed(s.value)}</Fragment> : null;
       })}
     </>
   );

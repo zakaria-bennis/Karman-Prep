@@ -25,7 +25,10 @@
   gap: 12px;
   height: 100%;
   color: var(--ink);
-  font: 500 16px/1.4 var(--font-hanken, system-ui);
+  font:
+    500 16px/1.4 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
 }
 :global(html[data-kp-mode="dark"]) .stack {
   --ink: #f6f1e7;
@@ -210,8 +213,8 @@
     text-decoration-thickness: 2px;
   }
   /* the space a line ends on is not crossed out with it */
-  :is(.left, .found) s span {
-    white-space: pre-line;
+  :is(.left, .found) s span[style*="pre-wrap"] {
+    white-space: pre-line !important;
   }
   /* typeset math does not take the line through the words, so it is given one */
   :is(.left, .found) s :global(.katex) {
