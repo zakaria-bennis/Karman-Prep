@@ -36,7 +36,7 @@ def shore(x, y):
 
 def ground(x, y):
     d = shore(x, y)
-    return np.where(d > 0, 0.85 * (1 - np.exp(-np.clip(d, 0, None) / 9)) + 0.10 * m.over(small, x, y, 60) * np.clip(d / 6, 0, 1), np.clip(d * 0.12, -1.2, 0) - 0.02)
+    return np.where(d > 0, 0.85 * (1 - np.exp(-np.clip(d, 0, None) / 22)) + 0.10 * m.over(small, x, y, 60) * np.clip(d / 6, 0, 1), np.clip(d * 0.12, -1.2, 0) - 0.02)
 
 
 still = lambda x, y: np.zeros(len(x))  # noqa: E731  the water's own level
@@ -75,7 +75,7 @@ for close, near, far, apart in ((0, 1.0, 8, 0.16), (1, 8, 32, 0.21), (2, 32, 150
     x, y, r = x[ok], y[ok], r[ok]
     size = np.clip(rng.lognormal(np.log(0.115), 0.32, len(x)), 0.05, 0.21) * (1.0 if close < 2 else 1.7)
     print("pads", near, len(x), flush=True)
-    m.spread(f"pads {near}", wet.pads(m, close), x, y, lambda x, y: 0.004 * rng.uniform(size=len(x)), size, None, 0.0, 0.0, 0.012, 0.01)
+    m.spread(f"pads {near}", wet.pads(m, close), x, y, lambda x, y: 0.003 * rng.uniform(size=len(x)), size, None, 0.0, 0.0, 0.012, 0.01)
     ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.07 * r + 0.05 * m.over(tiny, x + 40, y, 60), 0.004, 0.2) * (1.0 if close < 2 else 1.5)
     m.spread(f"lilies {near}", wet.lilies(m, close), x[ok], y[ok], still, rng.uniform(0.8, 1.25, ok.sum()) * (1.0 if close < 2 else 1.3), None, 0.0, 0.0, 0.05, 0.01)
     print("lilies", ok.sum(), flush=True)
@@ -84,7 +84,7 @@ for close, near, far, apart in ((0, 1.0, 8, 0.16), (1, 8, 32, 0.21), (2, 32, 150
 fresh = dict(hue=0.505, sat=1.0, value=1.5, through=0.5, straw=(0.42, 0.33, 0.13))
 blade, flat = m.leaves("grass_medium_01", dry=0.30, **fresh), m.leaves("grass_medium_01", dry=0.35, cut="flat", **fresh)
 reeds = lambda lod, big: lambda: [(m.plants("grass_medium_01", rf"01_(tall|large)_._LOD{lod}"), blade if lod < 2 else flat, 34 if lod < 2 else 20, 1.6 * big, 3.6 * big, 0.7)]  # noqa: E731
-stands = lambda x, y: (shore(x, y) < 0) & (m.over(small, x + 210, y * 0.5, 230) * 0.8 + m.over(blot, x, y, 700) * 0.4 + np.clip(shore(x, y) / 9 + 1, 0, 1) * 1.2 + np.clip(np.abs(x) / (y * 0.47) - 0.62, 0, 1) * 1.6 > 1.15)  # noqa: E731
+stands = lambda x, y: (shore(x, y) < 0) & (m.over(small, x + 210, y * 0.5, 230) * 0.8 + m.over(blot, x, y, 700) * 0.4 + np.clip(shore(x, y) / 9 + 1, 0, 1) * 2.4 + np.clip(np.abs(x) / (y * 0.47) - 0.62, 0, 1) * 1.6 > 1.15)  # noqa: E731
 m.carpet("reeds", [(5, 40, 0.8, 5, reeds(1, 1.0)), (40, 420, 2.2, 5, reeds(2, 1.25))], still, EYE, HALF, stands, vary=0.5)
 m.carpet("island grass", [(60, 460, 2.4, 5, lambda: [(m.plants("grass_medium_01", r"01_(tall|large)_._LOD2"), flat, 18, 1.6, 3.8, 0.7), (m.plants("grass_medium_02", r"02_[cde]$"), m.leaves("grass_medium_02", dry=0.6, **fresh), 5, 1.4, 2.8, 0.7)]), (460, 1500, 7, 4, lambda: [(m.plants("grass_medium_01", r"01_(tall|large)_._LOD2"), flat, 7, 2.4, 4.6, 0.6)])], ground, EYE, HALF, lambda x, y: shore(x, y) > 0, vary=0.5)
 x, y = m.places(14, 420, 3.2, HALF, 6)
@@ -99,9 +99,9 @@ for k, (x0, y0, size) in enumerate(((-4.9, 9.6, 0.92), (6.6, 13.0, 1.05), (-9.5,
 trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"])
 bush = kit.grab("searsia_burchellii", [f"searsia_burchellii_{k}_LOD1" for k in ("large", "medium", "small")]) + kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcd"])
 m.freshen(trees, 0.50, 0.85, 1.0), m.freshen(bush, 0.50, 0.85, 1.1)
-for name, kinds, near, far, apart, share, low, high, tall in (("bushes", bush, 80, 1500, 6, 0.32, 0.6, 1.5, 1.0), ("trees", trees, 90, 2500, 11, 0.20, 5.0, 12.0, 4.6), ("palms", wet.palms(m), 100, 2600, 12, 0.12, 0.72, 1.2, 1.0)):
+for name, kinds, near, far, apart, share, low, high, tall in (("bushes", bush, 80, 1500, 6, 0.32, 0.6, 1.5, 1.0), ("trees", trees, 90, 2500, 11, 0.20, 5.0, 12.0, 4.6), ("palms", wet.palms(m), 100, 2600, 9, 0.11, 0.6, 1.2, 1.0)):
     x, y = m.places(near, far, apart, HALF, 10)
-    ok = (shore(x, y) > 2.5) & (rng.uniform(size=len(x)) < share * np.clip(0.9 + 1.0 * m.over(small, x + 300 * len(name), y, 520), 0.05, 2.5))
+    ok = (shore(x, y) > 2.5) & (rng.uniform(size=len(x)) < share * np.clip((0.9, 0.25)[name == "palms"] + (1.0, 1.7)[name == "palms"] * m.over(small, x + 300 * len(name), y, 520), 0.03, 2.5))
     ok &= (np.abs(x) > y * 0.10) | (y > 380)  # the middle stays open
     print(name, ok.sum(), flush=True)
     m.spread(name, kinds, x[ok], y[ok], ground, rng.uniform(low, high, ok.sum()) / tall, None, 0.15, 0.0, 0.03)

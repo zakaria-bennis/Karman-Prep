@@ -7,6 +7,7 @@ tall fan palms of its islands.
 import importlib
 import math
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -14,8 +15,8 @@ blade = importlib.import_module("meadows-lupine").blade
 UP = np.array([0.0, 0.0, 1.0])
 
 
-def mesh(m, name, quads, material, **fields):
-    """An object out of loose quads; `fields`: a number for every quad, or for each of its corners."""
+def mesh(m, name, quads, material, sew=False, **fields):
+    """An object out of loose quads; `fields`: a number for every quad, or for each of its corners. `sew`: join them into one smooth skin."""
     points = np.array(quads, "f8").reshape(-1, 3)
     o = bpy.data.meshes.new(name)
     m.fill(o, points, np.arange(len(points)), np.arange(0, len(points), 4))
@@ -23,6 +24,13 @@ def mesh(m, name, quads, material, **fields):
         values = np.asarray(values, "f4")
         o.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", (np.repeat(values, 4) if values.ndim == 1 else values.ravel()))
     o.update(calc_edges=True)
+    if sew:
+        b = bmesh.new()
+        b.from_mesh(o)
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-6)
+        b.to_mesh(o)
+        b.free()
+        o.polygons.foreach_set("use_smooth", np.ones(len(o.polygons), bool))
     o.materials.append(material)
     return bpy.data.objects.new(name, o)
 
@@ -55,21 +63,25 @@ def pads(m, close, count=8):
     made = []
     for seed in range(count):
         r = np.random.default_rng(seed)
-        n, rings = ((40, 5), (20, 3), (10, 1))[close]
+        n, rings = ((120, 12), (40, 5), (16, 2))[close]
         a = np.linspace(0.10, math.tau - 0.10, n + 1)
-        edge = 1 + 0.03 * np.sin(a * 3 + seed) + 0.02 * np.sin(a * 7 + 2 * seed) + r.normal(0, 0.008, n + 1)
+        edge = 1 + 0.03 * np.sin(a * 3 + seed) + 0.02 * np.sin(a * 7 + 2 * seed) + r.normal(0, 0.004, n + 1)
+        for _ in range(r.integers(1, 6)):  # nibbled by snails and beetles
+            edge -= r.uniform(0.03, 0.13) * np.exp(-(((a - r.uniform(0.3, 6)) / r.uniform(0.025, 0.09)) ** 4))
+        ribs = r.integers(13, 18)
         lift, where = (r.uniform(0.10, 0.34) if seed % 4 == 0 else 0.0), r.uniform(0, math.tau)
         t = np.linspace(0, 1, rings + 1)
         q, vein_, out_ = [], [], []
         def at(i, j):  # noqa: E306
-            z = 0.012 + 0.016 * t[j] ** 6 * (1 + math.sin(a[i] * 5 + seed)) * 0.5 + lift * max(math.cos(a[i] - where), 0) ** 3 * t[j] ** 2.5 * 0.6
+            rib = abs(math.sin(a[i] * ribs / 2))  # the skin swells between its ribs
+            z = 0.004 + 0.012 * rib * math.sin(math.pi * min(t[j] * 1.02, 1)) ** 0.7 + 0.014 * t[j] ** 9 * (1 + math.sin(a[i] * 5 + seed) + 0.6 * math.sin(a[i] * 13 + seed * 2)) * 0.5 + lift * max(math.cos(a[i] - where), 0) ** 3 * t[j] ** 2.5 * 0.6
             return [math.cos(a[i]) * edge[i] * t[j], math.sin(a[i]) * edge[i] * t[j], z]
         for i in range(n):
             for j in range(rings):
                 q.append([at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)])
-                vein_.append(1.0 if i % 3 == 0 else 0.35)
+                vein_.append([1 - min(abs(math.sin(a[k] * ribs / 2)) * 2.2, 1) for k in (i, i, i + 1, i + 1)])
                 out_.append([t[j], t[j + 1], t[j + 1], t[j]])
-        made.append(mesh(m, f"pad {close}", q, p.m, vein=vein_, out=np.array(out_)))
+        made.append(mesh(m, f"pad {close}", q, p.m, sew=True, vein=np.array(vein_), out=np.array(out_)))
     return made
 
 
@@ -78,7 +90,7 @@ def lilies(m, close, count=8):
     p = m.Paint(f"lilies {close}")
     own, up, kind = p.node("ShaderNodeObjectInfo").outputs["Random"], p.number("up"), p.sum("MULTIPLY", p.number("kind"), 0.5)
     tone = p.ramp(own, (0.0, (0.300, 0.260, 0.760)), (0.35, (0.460, 0.360, 0.820)), (0.60, (0.640, 0.420, 0.760)), (0.72, (0.820, 0.800, 0.840)), (1.0, (0.880, 0.860, 0.860)))
-    petal = p.mix(p.ramp(up, (0.0, 1.0), (0.55, 0.0)), tone, (0.86, 0.84, 0.80, 1))
+    petal = p.mix(1.0, p.mix(p.ramp(up, (0.0, 1.0), (0.45, 0.0)), tone, (0.86, 0.84, 0.76, 1)), p.ramp(up, (0.5, 1.0), (1.0, 0.72)), "MULTIPLY")
     c = p.mix(p.ramp(kind, (0.2, 0.0), (0.3, 1.0)), petal, (0.86, 0.52, 0.03, 1))  # stamens
     c = p.mix(p.ramp(kind, (0.7, 0.0), (0.8, 1.0)), c, (0.085, 0.080, 0.034, 1))
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.6, 0.25
@@ -102,10 +114,11 @@ def lilies(m, close, count=8):
         side /= np.linalg.norm(side)
         other = np.cross(lean, side)
         open_ = 0.12 if seed % 7 == 6 else r.uniform(0.75, 1.0)
-        for ring, (n, tilt, long) in enumerate(((8, 0.35, 0.075), (8, 0.72, 0.068), (7, 1.05, 0.054))):
+        for ring, (n, tilt, long) in enumerate(((7, 0.22, 0.070), (8, 0.48, 0.074), (8, 0.80, 0.066), (7, 1.10, 0.052))):
             for k in range(n if close < 2 else 5):
+                long_ = long * r.uniform(0.88, 1.08)
                 a = (k + ring * 0.5) * math.tau / (n if close < 2 else 5) + r.normal(0, 0.08)
-                rise = math.pi / 2 - (math.pi / 2 - tilt) * open_
+                rise = math.pi / 2 - (math.pi / 2 - tilt - r.normal(0, 0.07)) * open_
                 out = side * math.cos(a) + other * math.sin(a)
                 d = out * math.cos(rise) + lean * math.sin(rise)
                 wide = np.cross(d, lean)
@@ -113,6 +126,18 @@ def lilies(m, close, count=8):
                 f = np.cross(wide, d)
                 f *= 1 if f @ lean > 0 else -1
                 f /= np.linalg.norm(f)
+                if close < 2:  # a boat of a petal: hollow along, its tip turned out a little, never quite flat
+                    ts, ss = np.linspace(0.04, 1, 9 if close == 0 else 5), np.linspace(-1, 1, 5 if close == 0 else 3)
+                    twist = r.normal(0, 0.10)
+
+                    def on(t, s):  # noqa: B023
+                        girth = (math.sin(math.pi * min(t, 1) ** 0.85) ** 0.75 if t < 1 else 0) * 0.92 + 0.10 * (1 - t)
+                        return top + d * long_ * t + wide * s * girth + f * long_ * (0.26 * t * t - 0.12 * t**5 + 0.085 * s * s * girth + twist * s * t * girth)
+
+                    for i in range(len(ts) - 1):
+                        for j in range(len(ss) - 1):
+                            add([[on(ts[i], ss[j]), on(ts[i], ss[j + 1]), on(ts[i + 1], ss[j + 1]), on(ts[i + 1], ss[j])]], [ts[i], ts[i], ts[i + 1], ts[i + 1]], 0)
+                    continue
                 a0, a1, a2, a3 = (top + d * long * t + f * long * 0.20 * t * t for t in (0.05, 0.35, 0.72, 1.0))
                 cup = f * long * 0.05
                 add([[a0, a1 + wide * 0.8 + cup, a1, a0], [a0, a1, a1 - wide * 0.8 + cup, a0]], [0, 0.35, 0.35, 0], 0)
@@ -123,7 +148,7 @@ def lilies(m, close, count=8):
                 a, tilt = r.uniform(0, math.tau), r.uniform(0.75, 1.5)
                 d = (side * math.cos(a) + other * math.sin(a)) * math.cos(tilt) + lean * math.sin(tilt)
                 add(blade(top, d * r.uniform(0.020, 0.032), 0.0018 * (1, 1.6, 3)[close], lean, 0.2), [0.5] * 4, 1)
-        made.append(mesh(m, f"lily {close}", q, p.m, up=np.array(up_), kind=kind_))
+        made.append(mesh(m, f"lily {close}", q, p.m, sew=close < 2, up=np.array(up_), kind=kind_))
     return made
 
 
@@ -170,7 +195,7 @@ def palms(m, count=7):
     made = []
     for seed in range(count):
         r = np.random.default_rng(seed + 130)
-        tall, lean, turn = r.uniform(10, 17), r.uniform(0.02, 0.13), r.uniform(0, math.tau)
+        tall, lean, turn = r.uniform(7, 17), r.uniform(0.02, 0.20), r.uniform(0, math.tau)
         way = np.array([math.cos(turn), math.sin(turn), 0])
         spine = lambda t: way * lean * tall * (t**2 * 1.4 - 0.4 * t) + UP * tall * t  # noqa: E731, B023
         t = np.linspace(0, 1, 15)
@@ -183,15 +208,16 @@ def palms(m, count=7):
         stem = mesh(m, "palm", q, bark.m)
         q = []
         head = spine(1.0)
-        for k in range(58):
-            gone = k >= 46
-            tilt = r.uniform(-0.75, 1.35) if not gone else r.uniform(-1.35, -0.55)
+        old, full = r.integers(3, 15), r.uniform(0.8, 1.2)
+        for k in range(66):
+            gone = k >= 66 - old
+            tilt = math.asin(r.uniform(-0.62, 0.99)) if not gone else r.uniform(-1.35, -0.55)
             b = k * 2.39996 + r.normal(0, 0.15)
             d = np.array([math.cos(b) * math.cos(tilt), math.sin(b) * math.cos(tilt), math.sin(tilt)])
             side = np.cross(d, UP)
             side /= np.linalg.norm(side)
             up = np.cross(side, d)
-            reach, one = r.uniform(1.0, 1.55) * (0.55 if gone else 1), r.uniform()
+            reach, one = r.uniform(0.7, 1.5) * full * (0.55 if gone else 1), r.uniform()
             heart = head + d * reach + np.array([0, 0, -0.10 * reach])
             q += [[head - side * 0.02, head + side * 0.02, heart + side * 0.015, heart - side * 0.015]]
             own_.append(one), dead_.append(float(gone))
