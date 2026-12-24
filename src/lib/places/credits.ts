@@ -142,6 +142,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
     survey: "usgs",
+    also: ["sentinel", "naip"],
   },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {

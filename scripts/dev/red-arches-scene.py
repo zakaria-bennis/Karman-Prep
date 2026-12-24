@@ -71,7 +71,7 @@ fields = [("steep", steep / 90), ("patch", 0.3 + 0.0 * z), ("close", 0 * z), ("b
 desert.sheet("canyon", x, y, z, fields).data.materials.append(skin)
 
 # ---- the arch
-points, faces = importlib.import_module("red-arches-rock").build(0.03 if width > 1200 else 0.045)
+points, faces = importlib.import_module("red-arches-rock").build()
 m = bpy.data.meshes.new("arch")
 m.vertices.add(len(points))
 m.vertices.foreach_set("co", (points + [0, 0, EYE]).astype("f4").ravel())
