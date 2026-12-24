@@ -24,7 +24,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 air = mix(mix(vec3(.052, .054, .088), vec3(.250, .122, .080), sun), mix(vec3(.40, .47, .52), vec3(.80, .64, .45), sun), uLight);
   // the air is damp up to a few hundred metres: a pale band along the horizon, and no edge to the world
   float haze = exp(-max(dir.z, 0.) * 17.);
-  if (isSky(far) > .5) return mix(light, air * 1.12, haze * .92);
+  if (isSky(far) > .5) return mix(light, air * 1.12, haze * .985);
   // the water is flat, and its distance known better than the picture's own depth has it
   float flat_ = uEye / max(-dir.z, .004);
   far = mix(far, flat_, smoothstep(.07, .035, abs(far / flat_ - 1.)));
@@ -33,9 +33,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec2 p = dir.xy * far;
   light *= 1. + mask(at) * .42 * (noise(p / vec2(260., 520.) + vec2(uTime * .0170, -uTime * .0110)) * .6 + noise(p / vec2(90., 170.) + vec2(uTime * .0310, -uTime * .0190)) * .4 - .5);
   light = airlight(light, dir, far, mix(26000., 21000., uLight), air);
-  light = mix(light, air * 1.12, smoothstep(9000., 24000., far) * 0.97);
+  light = mix(light, air * 1.12, smoothstep(9000., 24000., far) * .985);
   float mist = valleyMist(dir, far, 500., 42., 14., .00085, 1300.);
-  light = mix(light, air * mix(1.3, 1.25, uLight), mist * 0.45);
+  light = mix(light, air * mix(1.3, 1.25, uLight), mist * .45 * smoothstep(20000., 8000., far)); // none at the horizon: the sky has none
   float torn = 1. - (1. - .55 * rags(dir, far, 20., 3.7)) * (1. - .45 * rags(dir, far, 36., 8.2));
   return mix(light, mix(vec3(.110, .098, .125), air * 1.35, uLight), torn);
 }

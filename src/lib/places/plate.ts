@@ -143,6 +143,9 @@ void main() {
 }
 `;
 
+/** A place's whole shader: its own part may use all that stands before it. */
+export const shaderOf = (own: string) => HEAD + SKY + CAMERA_LOOK + own + MAIN;
+
 /** How much of the picture is seen furthest back: the rest is room to move in. */
 const ROOM = 0.965;
 /** How many times `drift` it walks, to the side and ahead. */
@@ -210,7 +213,7 @@ export const loadPlate =
         ...(info.clouds?.night && { CLOUDS_BY_NIGHT: 1 }),
       },
       vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
-      fragmentShader: HEAD + SKY + CAMERA_LOOK + shader + MAIN,
+      fragmentShader: shaderOf(shader),
       depthTest: false,
     });
     const quad = new Mesh(new PlaneGeometry(2, 2), material);

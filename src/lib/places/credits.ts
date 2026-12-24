@@ -99,7 +99,7 @@ export const SURVEYS = {
     changed: "With our own snow, ground and plants added",
   },
   sentinel: {
-    land: "The colors of the land",
+    land: "The colors of the land, and the course of the jungle river",
     by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -165,6 +165,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     also: ["sentinel", "naip"],
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
