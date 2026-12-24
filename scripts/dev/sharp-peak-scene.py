@@ -61,7 +61,7 @@ cover = p.snowed(p.number("lie"))
 white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.74, 0.77, 0.80), (0.86, 0.87, 0.88))
 # runnels where loose snow has slid, and the wind's own small waves
 runs = p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise((5.5, 5.5, 130), 5, 0.6, 33)), p.sum("MULTIPLY", 0.22, p.noise((2.6, 2.6, 14), 5, 0.55, 34)))
-height = p.node("ShaderNodeMix", cover, p.height, p.sum("ADD", 0.5, runs)).outputs[0]
+height = p.blend(cover, p.height, p.sum("ADD", 0.5, runs))
 p.finish(p.mix(cover, p.colour, white), height, 0.7, 0.7)
 more = lambda x, y, z, flat: [("lie", deep(x, y, z, flat))]  # noqa: E731
 sides = dict(raw=0.35, face=0.0, more=more, fill=0.01, quiet=lambda x, y, z, flat: 1 - 0.86 * smooth(0.2, 1.7, deep(x, y, z, flat)))
