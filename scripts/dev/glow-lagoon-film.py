@@ -155,7 +155,7 @@ def lay(folder, given, out, mask, bright, night=False):
         ours = camera.by_moon(ours)
     else:  # the shade under the trees is deep, as it is at sunrise
         gray = (ours @ camera.LUMA)[..., None]
-        ours = ours * np.clip(gray / 0.22, 0.05, 1) ** 0.22
+        ours = ours * np.clip(gray / 0.22, 0.05, 1) ** 0.15
     h, w = ours.shape[:2]
     sea = get("Object Index").reshape(h, w) > 0.5
     top = int(round(horizon_of(h, w)))

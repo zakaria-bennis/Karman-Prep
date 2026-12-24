@@ -1,7 +1,7 @@
 """Lays real filmed surf into the sea stacks' own sea (the founder, December 23: "Yes, use real film."). The rendered sea
 gives the light and the dark mirrors of the rocks; the breaking waves, their foam and their motion are the film's.
 
-    python scripts/dev/coasts-surf.py clip.mp4 /tmp/surf 660 960 673 695 15
+    python scripts/dev/coasts-surf.py clip.mp4 /tmp/surf 660 960 673 695 15 3
     python scripts/dev/sea-stacks-film.py lay /tmp/surf day.exr day-sea.exr mask.png            (and the night)
     PLACE_MASK=mask.png PLACE_STARS=... python scripts/dev/places/plate.py sea-stacks day-sea.exr night-sea.exr 1.9 3.2 27 <day> <night>
     python scripts/dev/sea-stacks-film.py film /tmp/surf day day-sea.exr <day>                  (and the night)
@@ -55,6 +55,10 @@ def lay(folder, given, out, mask):
     sea = (get("Object Index").reshape(h, w) > 0.5).astype("f4")
     where = np.stack([get("Position." + a) for a in "XYZ"], -1)
     film, horizon, edge = light_of(f"{folder}/0000.png", (h, w))
+    if float(np.median(ours)) > 0.1:  # by day: the shade in the rocks' cracks and under the trees is deep
+        dark = np.where(((sea < 0.5) & (where[..., 1] > 60))[..., None], np.clip((ours @ camera.LUMA)[..., None] / 0.25, 0.05, 1) ** 0.25, 1)
+    else:
+        dark = 1.0
     # the mirrors of the rocks: how much darker our sea is there than in the open, row by row
     rows = np.arange(h)[:, None]
     sand = (np.abs(where[..., 2]) < 0.4) & (where[..., 1] > 1) & (sea < 0.5)
@@ -108,7 +112,7 @@ def lay(folder, given, out, mask):
     for key, channel in every:
         if "Combined" in key or "Noisy Image" in key:
             pix = channel.pixels.astype("f4").copy()
-            own = pix[..., :3] * wet * (1 - spray) + white * spray
+            own = pix[..., :3] * dark * wet * (1 - spray) + white * spray
             pix[..., :3] = own * (1 - share) + (film * gain) * share
             channel.pixels = pix.astype(channel.pixels.dtype)
     whole.write(out)

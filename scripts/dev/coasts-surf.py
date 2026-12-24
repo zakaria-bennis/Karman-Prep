@@ -2,9 +2,10 @@
 from a camera that stood still, levels its horizon, and closes it into a loop with no jump and no dissolve.
 
     curl -L -o clip.mp4 https://www.pexels.com/download/video/855987/
-    python scripts/dev/coasts-surf.py clip.mp4 <out folder> <top> <bottom> <horizon left> <horizon right> [seconds]
+    python scripts/dev/coasts-surf.py clip.mp4 <out folder> <top> <bottom> <horizon left> <horizon right> [seconds] [begin]
     python scripts/dev/coasts-surf.py clip.mp4 /tmp/surf 660 960 673 695
 
+`begin`: the second that becomes the first picture, which is also the still.
 `top`, `bottom`: the rows of the clip to keep; `horizon left`, `right`: its row at both edges. Waves never repeat, so the
 end is joined to the beginning patch by patch: for a few seconds both takes run, and every patch of water changes over
 at its own moment, when the two look most alike there, mostly in the quiet between two waves.
@@ -29,6 +30,7 @@ level = lambda n: cv2.warpAffine(film[n], turn, (w, h), flags=cv2.INTER_CUBIC, b
 small = np.stack([cv2.resize(level(n), (w // 8, int(bottom - top) // 3), interpolation=cv2.INTER_AREA).astype("f4").mean(-1) for n in range(len(film))])
 over = int(OVER * FPS)
 lengths = [float(sys.argv[7])] if len(sys.argv) > 7 else np.arange(15, 25.1, 0.4)
+begin = int(float(sys.argv[8]) * FPS) if len(sys.argv) > 8 else 0
 best = (1e9,)
 for seconds in lengths:
     long = int(seconds * FPS)
@@ -49,5 +51,5 @@ for n in range(long):
     if n < over:
         share = np.clip((n - when) / 5 + 0.5, 0, 1)  # a fifth of a second, for each patch at its own time
         c = (c * share + level(start + long + n) * (1 - share) + 0.5).clip(0, 255).astype("u1")
-    cv2.imwrite(f"{out}/{n:04d}.png", c[..., ::-1])
+    cv2.imwrite(f"{out}/{(n - begin) % long:04d}.png", c[..., ::-1])
 print(f"{long / FPS} s from {start / FPS} s, unlike by {score:.1f}; {long} pictures, {w} x {int(bottom - top)}")
