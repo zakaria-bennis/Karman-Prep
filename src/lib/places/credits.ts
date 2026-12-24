@@ -163,6 +163,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "glo30",
     also: ["sentinel"],
   },
+  "jade-islands": {
+    name: "The jade islands",
+    where: "Built from scanned cliffs and trees, after Ha Long Bay, Vietnam",
+  },
   "rock-islands": { name: "The rock islands", where: "Mecherchar, Palau", survey: "sentinel" },
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
