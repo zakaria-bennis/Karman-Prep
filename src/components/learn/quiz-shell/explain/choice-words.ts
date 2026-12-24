@@ -63,7 +63,7 @@ export const printedLength = (choice: string): number =>
     .replace(/\\[a-zA-Z]+/g, "x")
     .replace(/[{}$^_]/g, "").length;
 
-/** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
+/** A minus or an equals sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (stored: string): boolean => {
   const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");
   return (
@@ -71,7 +71,7 @@ export const slanted = (stored: string): boolean => {
     /^(?:[-−]\s?\d.{0,12}|\d|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
     (words.length < 40 &&
       (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
-        /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
+        /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
       !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")))
   );
 };

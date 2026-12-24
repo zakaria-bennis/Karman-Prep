@@ -262,16 +262,13 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         const news = newsOf(letter);
         if (whole || shortMath(choice_text)) {
           const pieces = litIn(letter);
-          // ruled out with nothing lit in it: crossed out, as in a step that lights nothing. Not where the marks
-          // are tested, and not "II only", which a line makes another number of
-          const crossed =
-            out.includes(letter) && !pieces.length && !marks && !/^[IVX]+\b/.test(choice_text);
-          // the choice itself is the cell of the row: inside another element its size is not watched
-          const choice = <WholeChoice text={choice_text} pieces={pieces} />;
+          // ruled out: crossed out, also with the words that fail in red. Not where the marks are tested, and not
+          // "II only", which a line makes another number of
+          const crossed = out.includes(letter) && !marks && !/^[IVX]+\b/.test(choice_text);
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
-              {crossed ? <s data-slant={slanted(choice_text) || undefined}>{choice}</s> : choice}
+              <WholeChoice text={choice_text} pieces={pieces} crossed={crossed} />
             </span>
           );
         }

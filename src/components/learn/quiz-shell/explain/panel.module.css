@@ -298,6 +298,21 @@
   z-index: 0;
   justify-self: start;
 }
+/* over the lights, which stand over the choice's own background */
+.found .whole[data-slant] {
+  background: none;
+}
+.whole[data-slant]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
+}
 .wholeLit {
   position: absolute;
   z-index: -1;

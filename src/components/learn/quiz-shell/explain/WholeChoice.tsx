@@ -4,13 +4,25 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Tone } from "@/lib/explanations/guide";
 import MathText from "../../MathText";
+import { slanted } from "./choice-words";
 import { linesOf, rangesIn, type Box } from "./lit-places";
 import styles from "./panel.module.css";
 
 export type Piece = { id: string; words: string; tone: Tone };
 
-export function WholeChoice({ text, pieces }: { text: string; pieces: readonly Piece[] }) {
-  const holder = useRef<HTMLSpanElement>(null);
+export function WholeChoice({
+  text,
+  pieces,
+  crossed = false,
+}: {
+  text: string;
+  pieces: readonly Piece[];
+  /** Ruled out: a line runs through it, over the lights. */
+  crossed?: boolean;
+}) {
+  const holder = useRef<HTMLElement>(null);
+  // the choice itself is the cell of the row: inside another element its size would not be watched
+  const Holder = crossed ? "s" : "span";
   const [lit, setLit] = useState<(Box & { id: string; tone: Tone })[]>([]);
   const key = pieces.map((p) => `${p.id} ${p.tone} ${p.words}`).join("|");
   useLayoutEffect(() => {
@@ -35,9 +47,13 @@ export function WholeChoice({ text, pieces }: { text: string; pieces: readonly P
       watch?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds all of the pieces
-  }, [text, key]);
+  }, [text, key, crossed]);
   return (
-    <span ref={holder} className={styles.whole}>
+    <Holder
+      ref={holder}
+      className={styles.whole}
+      data-slant={(crossed && slanted(text)) || undefined}
+    >
       {lit.map(({ id, tone, left, top, width, height }, i) => (
         <span
           key={`${id}-${i}`}
@@ -50,6 +66,6 @@ export function WholeChoice({ text, pieces }: { text: string; pieces: readonly P
       <span data-words="">
         <MathText text={text} />
       </span>
-    </span>
+    </Holder>
   );
 }

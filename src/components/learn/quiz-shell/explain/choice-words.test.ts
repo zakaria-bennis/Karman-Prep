@@ -65,6 +65,11 @@ it("knows a short choice that is all math", () => {
   expect(shortMath("−12 and 3")).toBe(true);
   expect(shortMath("I, II, and III")).toBe(true);
   expect(slanted("a = 2b²/7")).toBe(true);
+  // a level line would run along the equals sign, or cover the minus sign after a single letter
+  expect(slanted("t = 11")).toBe(true);
+  expect(slanted("n ≤ 150")).toBe(true);
+  expect(slanted("y(x-20)")).toBe(true);
+  expect(slanted("semi-6 writers")).toBe(false);
   expect(slanted("\\(a = 2b^{2}/7\\)")).toBe(true);
   expect(shortMath("The value of c is 7.")).toBe(false);
   expect(shortMath("United States, led")).toBe(false);

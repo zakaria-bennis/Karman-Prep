@@ -17,6 +17,10 @@ describe("finding a quote where it stands", () => {
     ]);
     expect(found("the value of 8x2?", "the value of \u2026 8x^2")).toEqual(["the value of", "8x2"]);
   });
+  it("takes a prime with its letter: V\u2032 is another point than V", () => {
+    expect(found("of angle V\u2032?", "V")).toEqual(["V\u2032"]);
+    expect(found("length of S\u2032T\u2032?", "S\u2032T")).toEqual(["S\u2032T\u2032"]);
+  });
   it("starts on a minus sign, also right after a word", () => {
     expect(found("the value of \u22123x is", "-3x")).toEqual(["\u22123x"]);
     expect(found("y \u2265 \u22123x + 6", "-3x")).toEqual(["\u22123x"]);

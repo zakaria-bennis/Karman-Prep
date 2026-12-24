@@ -127,7 +127,7 @@ function place(
   }
   return pieces.map((piece, k) => {
     const i = found[k];
-    // "sin x" takes its degree sign with it, "A" the angle sign before it, and a quotation that opens in the
+    // "sin x" takes its degree sign with it, "V" its prime ("V′" is another point than V), "A" the angle sign before it, and a quotation that opens in the
     // words the mark that closes it
     const from = text[at[i] - 1] === "∠" ? at[i] - 1 : at[i];
     const end = at[i + piece.length - 1] + 1;
@@ -136,8 +136,8 @@ function place(
     // words that begin a quotation and hold the mark that closes it take in the mark that opens it
     const opened = marks % 2 === 1 && /["“]/.test(text[from - 1] ?? "");
     const start = opened ? from - 1 : from;
-    const more = marks % 2 && !opened ? /^[.,]?["”]/ : /^[°∘]/;
-    return { start, end: end + (more.exec(text.slice(end, end + 2))?.[0].length ?? 0) };
+    const more = marks % 2 && !opened ? /^[.,]?["”]/ : /^(?:[°∘]|[\s\u200b\u2060]{0,2}′+)/;
+    return { start, end: end + (more.exec(text.slice(end, end + 5))?.[0].length ?? 0) };
   });
 }
 
