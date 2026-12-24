@@ -31,7 +31,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 48000.) return light;
   vec2 ground = dir.xy * far;
   float w = wet(at);
-  light = dappled(lifted(light, 1.), .7 + 1.1 * w);
+  light = dappled(lifted(light, 1.2), 1.4);
   if (w > 0.) light *= 1. + w * .05 * gleam(ground).x;
   // the shadows of clouds cross the plateau and the tower
   float cloud = noise(ground / 14000. + vec2(.55 + uTime * .00095, uTime * .0004)) * .8
