@@ -3,7 +3,7 @@ the moon. Measured land (US Geological Survey, 1 m, public domain); scanned ston
 public/places/blue-crater/CREDITS.md
 
     for l in day night; do python scripts/dev/blue-crater-scene.py $l /tmp/crater/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py blue-crater /tmp/crater eye=345 pitch=-8.5 half=33 day=1.6 night=2.0 swell=0.3 sky=479511:0:1:0.7 stars=42.93:62:21:0.045:-120
+    python scripts/dev/lakes-plate.py blue-crater /tmp/crater eye=278 pitch=-8 half=33 day=1.6 night=2.0 swell=0.3 sky=479511:0:1:0.7 stars=42.93:62:21:0.045:-120
 """
 import importlib
 import os
@@ -23,7 +23,7 @@ import lakes_water as water  # noqa: E402
 
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
-EYE, PITCH, HALF, LEVEL = 345.0, -8.5, 33.0, 1880.5
+EYE, PITCH, HALF, LEVEL = 278.0, -8.0, 33.0, 1880.5
 DAY = 1.6, "479511:0:1:0.7"  # as for lakes-plate.py: the water shows it
 
 
@@ -35,7 +35,7 @@ def crater(z, x, y):
 
 source = lakes.lidar("OR_SouthEast_D22", "+".join(f"10_x{x}y{y}" for x in (56, 57, 58) for y in (475, 476, 477)), -122.20, 42.89, -122.03, 43.00)
 source = np.where(np.isnan(source[0]), LEVEL, source[0]), *source[1:]
-land = lakes.Land(source, 42.9307, -122.16903, 62, LEVEL, 7600, 11500, near=-60, cell=5, shape=crater)
+land = lakes.Land(source, 42.93073, -122.16783, 62, LEVEL, 7600, 11500, near=-60, cell=5, shape=crater)
 land.snows(620, spread=900, steep=44, more=-0.22)
 land.woods(560, steep=41, clumps=0.42, fade=520)
 groups = lakes.soft(land.z.shape, (15, 6, 3), 21)
@@ -49,7 +49,7 @@ BLUE = dict(
     own=((0.0, 0.0), (0.06, (0.004, 0.050, 0.055)), (0.2, (0.003, 0.060, 0.110)), (0.6, (0.003, 0.022, 0.085)), (1.0, (0.003, 0.014, 0.070))),
 )
 lakes.wetted(lakes.Paint("", paint), look=BLUE)
-lakes.hills(land, 6, 11400, 0.76, fine, 0.12, 2500, 2700, blocks=((52, 5.5), (21, 3.0))).data.materials.append(paint)
+lakes.hills(land, 2, 11400, 0.76, fine, 0.12, 2500, 2700, blocks=((52, 5.5), (21, 3.0))).data.materials.append(paint)
 lakes.deep(paint, 24000)
 
 trees = lakes_trees.clothed(lakes.trees(2), 2, 1)
