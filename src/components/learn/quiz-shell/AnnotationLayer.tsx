@@ -93,16 +93,24 @@ export function AnnotationLayer() {
   useLayoutEffect(() => {
     const el = pane();
     if (!el || !ctx) return;
-    setPainted(
-      ctx.highlights.flatMap((h) => {
-        const r = domRange(el, h.range);
-        const boxes = r ? rectsOf(el, r) : [];
-        if (!r || !boxes.length) return [];
-        return [
-          { id: h.id, color: h.color, note: !!h.note?.trim(), boxes, blockEnd: blockEnd(el, r) },
-        ];
-      })
-    );
+    const next = ctx.highlights.flatMap((h): Painted[] => {
+      const r = domRange(el, h.range);
+      const boxes = r ? rectsOf(el, r) : [];
+      if (!r || !boxes.length) return [];
+      return [
+        { id: h.id, color: h.color, note: !!h.note?.trim(), boxes, blockEnd: blockEnd(el, r) },
+      ];
+    });
+    setPainted(next);
+    // An open pane goes along with its highlight when the page shifts under it (a figure arriving, a
+    // window made narrower), and closes only when the highlight is no longer there. It used to close on
+    // any change of size, however small, so it could vanish as a student reached for it.
+    setMenu((open) => {
+      const own = open && next.find((p) => p.id === open.id);
+      if (!open || !own) return null;
+      const at = union(own.boxes);
+      return { ...open, at, ...placeMenu(el, at, own.blockEnd) };
+    });
   }, [ctx?.highlights, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // With the highlighter on, a finished selection inside this pane is highlighted at once.
@@ -232,8 +240,7 @@ export function AnnotationLayer() {
     };
   }, []);
 
-  // Escape closes the menu first (the shell's own Escape then puts the tool away); a page that
-  // changes size closes it too, so it never floats away from its highlight.
+  // Escape closes the menu first (the shell's own Escape then puts the tool away).
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => {
@@ -244,7 +251,6 @@ export function AnnotationLayer() {
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [menu]);
-  useEffect(() => setMenu(null), [tick]);
 
   // Putting the pane away hands the focus back to the highlight it was opened from.
   const close = () => {
