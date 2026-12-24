@@ -88,6 +88,6 @@ s.focus(9.0, 6.3)
 s.light_up(
     light,
     ("kloofendal_overcast_puresky", 40, 55, 0.12, (1, 0.98, 0.95), 1.6),
-    ("kloofendal_overcast_puresky", -30, 55, 0.05, (0.94, 0.97, 1), 0.5),
+    ("kloofendal_overcast_puresky", -30, 55, 0.02, (1, 1, 1), 0.5, (0.92, 1.0, 1.04)),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

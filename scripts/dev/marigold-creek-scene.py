@@ -16,7 +16,7 @@ s = importlib.import_module("streams-kit")
 kit, rng, smooth = s.kit, s.rng, s.smooth
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF, SUN, MOON = 0.95, -4.0, 31.0, 62, -20
+EYE, PITCH, HALF, SUN, LOW = 0.95, -4.0, 31.0, 62, 58
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
 big, mid, small = s.Wander(9, 1), s.Wander(2.4, 2), s.Wander(0.7, 3)
@@ -114,6 +114,6 @@ s.focus(5.0, 6.3)
 s.light_up(
     light,
     ("kloofendal_48d_partly_cloudy_puresky", SUN, 38, 12.0, (1, 0.90, 0.74), 1.7),
-    ("qwantani_moonrise_puresky", MOON, 26, 7.0, (0.94, 0.97, 1), 0.7),
+    ("kloppenheim_06_puresky", LOW, 8, 3.2, (1, 0.62, 0.26), 0.30, (0.72, 0.95, 1.12)),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

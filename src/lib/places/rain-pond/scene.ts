@@ -68,7 +68,7 @@ float rain(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   if (w > 0.) {
-    vec3 sky = mix(vec3(.030, .042, .064), vec3(.62, .68, .70), uLight);
+    vec3 sky = mix(vec3(.046, .051, .055), vec3(.62, .68, .70), uLight);
     // far off the single rings run together into a dull, trembling gray
     float dull = smoothstep(6., 22., far) * (.75 + .5 * noise(vec2(at.x * 9., log(far) * 5. + uTime * .13)));
     light = mix(light, sky * .55, w * dull * .16);
@@ -76,7 +76,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   // the air itself is full of water, more in some gusts than in others
   float gust = .75 + .5 * noise(vec2(at.x * .8 - uTime * .010, .3 + uTime * .004));
-  vec3 air = mix(vec3(.024, .034, .052), vec3(.66, .71, .72), uLight);
+  vec3 air = mix(vec3(.038, .043, .046), vec3(.66, .71, .72), uLight);
   light = mix(light, air, 1. - exp(-min(far, 160.) / mix(190., 185., uLight) * gust));
   return light + air * min(rain(at, far), 1.) * .30;
 }

@@ -18,7 +18,7 @@ s, still, j_ = (importlib.import_module(f"streams-{k}") for k in ("kit", "still"
 kit, rng, smooth = s.kit, s.rng, s.smooth
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF, SUN, MOON = 1.45, -2.0, 30.0, 68, -5
+EYE, PITCH, HALF, SUN = 1.45, -2.0, 30.0, 68
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
 big, mid, small = s.Wander(11, 1), s.Wander(3.2, 2), s.Wander(0.9, 3)
@@ -130,6 +130,20 @@ for side_ in (-0.62, 0.62):
             timber("rail", (a - 0.02, BY + side_ * 1.06, bow(a) + up_), (b + 0.02, BY + side_ * 1.06, bow(b) + up_), thick * 0.8, thick, FRAME, int(a * 37 + up_ * 90 + 2000))
     for k, x in enumerate(posts):
         timber("post", (x, BY + side_ * 1.06, bow(x) - 0.16), (x + rng.normal(0, 0.006), BY + side_ * 1.06 + rng.normal(0, 0.006), bow(x) + 1.03), 0.092, 0.092, FRAME, 3000 + k)
+# paper lanterns under the near rail, one in most of its bays; at dusk they burn
+q = s.Paint("paper")
+q.put(q.node("ShaderNodeMixShader", 0.55, q.node("ShaderNodeBsdfDiffuse", (0.80, 0.74, 0.60, 1)).outputs[0], q.node("ShaderNodeBsdfTranslucent", (0.86, 0.74, 0.52, 1)).outputs[0]).outputs[0], q.out.inputs[0])
+if light == "night":  # brightest round the flame, low in the lantern
+    glow = q.node("ShaderNodeEmission", (1.0, 0.37, 0.075, 1), q.sum("MULTIPLY", q.number("flame"), 6.5))
+    q.put(glow.outputs[0], q.out.inputs[0])
+for k, bay in enumerate((0, 1, 2, 4, 5, 6)):
+    x, r = float(posts[bay : bay + 2].mean()) + rng.normal(0, 0.05), 0.105 * (1 + 0.12 * math.sin(k * 5))
+    a, t = np.meshgrid(np.linspace(0, math.tau, 41), np.linspace(0, 1, 61), indexing="ij")
+    wide_ = r * (0.42 + 0.58 * np.sin(np.pi * t) ** 0.55) * (1 + 0.022 * np.cos(t * math.tau * 11))
+    middle_ = bow(x) + 0.94 - 0.085 - 0.03 - r * 1.15
+    o = s.sheet("lantern", x + wide_ * np.cos(a), BY - 0.657 + wide_ * np.sin(a), middle_ + r * 1.15 * (2 * t - 1), [("flame", 0.45 + 0.75 * np.exp(-(((t - 0.40) / 0.30) ** 2)))])
+    o.data.materials.append(q.m)
+    timber("cord", (x, BY - 0.657, middle_ + r * 1.1), (x, BY - 0.657, bow(x) + 0.94), 0.006, 0.006, FRAME, 5000 + k)
 for x in (X0 + 2.4, X1 - 2.4):  # and the piles it stands on
     for side_ in (-0.55, 0.55):
         timber("pile", (x, BY + side_, -1.0), (x, BY + side_, bow(x) - 0.2), 0.15, 0.15, FRAME, int(x * 11) + 4000)
@@ -239,6 +253,6 @@ s.focus(11.0, 8.0)
 s.light_up(
     light,
     ("kloofendal_48d_large", SUN, 36, 12.0, (1, 0.88, 0.70), 1.7),
-    ("qwantani_moonrise_puresky", MOON, 20, 7.0, (0.94, 0.97, 1), 0.7),
+    ("qwantani_dawn_puresky", 170, 5, 0.0, (1, 1, 1), 0.10, (0.72, 0.98, 1.12)),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)
