@@ -47,6 +47,9 @@ paint = {n: trees.sheet(f"LeafSet{n}", *how) for n, how in {
 of = lambda **share: [(high_up[k[1:]], paint[k[1:]], v) for k, v in share.items()]  # noqa: E731
 maple, amber, hornbeam = of(_027=3, _028=1), of(_028=3, _021=1), of(_007=4, _008=1)
 
+# red maples, as they stand among the gold ones: the same leaves a few days on
+crimson = [(high_up[k], trees.sheet(f"LeafSet{k}", v, 1.05, 0.6, hue, 0.012), n) for k, v, hue, n in (("027", 0.85, 0.455, 3), ("028", 0.9, 0.46, 2))]
+
 green = [(trees.leaves("LeafSet010", 0.15, 0.045), trees.sheet("LeafSet010", 0.75, 0.9, 0.55, 0.485), 1)]
 bark = woods.surface("bark_brown_02", 1.1, 0.55, 0.6, (1, 0.94, 0.86), bump=0.05, uv=True, own=0.4)
 woods.whiten(bark, 0.62, 0.4, 0.45, (0.50, 0.66, 0.28), "mossy_rock", (-0.7, -0.4, 0.5))
@@ -60,6 +63,7 @@ high = [
     trees.tree("bare", 4, 20, 0.24, maple, bark, 1.0, 4.4, 0.36, 1.2, 1.0, leafy=0.3, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
 ]
 high += [
+    trees.tree("red maple", 21, 18, 0.21, crimson, bark, 1.0, 5.2, 0.30, 1.5, 1.0, 0.05, 0.85, 1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
     trees.tree("old maple", 8, 23, 0.34, maple, bark, 1.0, 6.4, 0.30, 1.4, 1.0, 0.05, 0.75, 2, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
     trees.tree("crooked", 11, 15, 0.17, hornbeam, grey, 1.0, 4.8, 0.2, 1.1, 1.0, 0.2, 0.7, 3, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[2]),
     trees.tree("dead", 12, 13, 0.16, maple, bark, 1.0, 2.6, 0.3, 0.6, 1.0, 0.08, 0.0, 1, bole=real[0]),
@@ -69,18 +73,18 @@ high += [
     trees.tree("leaning", 10, 19, 0.20, amber, bark, 1.0, 5.2, 0.32, 1.1, 1.0, 0.13, 0.7, 1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
 ]
 young = []
-for k, (what, bole, tall, wide, few) in enumerate(((hornbeam, grey, 5.5, 1.9, 6), (maple, bark, 6.5, 2.0, 3), (maple, bark, 4.2, 1.5, 3), (amber, bark, 5.0, 1.9, 3), (hornbeam, grey, 3.6, 1.5, 5),
-                                                   (amber, bark, 2.6, 1.0, 3), (hornbeam, grey, 1.9, 0.9, 5), (maple, bark, 1.5, 0.7, 3), (maple, bark, 3.4, 0.7, 2), (amber, grey, 1.7, 0.6, 1))):  # fmt: skip
+for k, (what, bole, tall, wide, few) in enumerate(((hornbeam, grey, 5.5, 1.9, 6), (maple, bark, 6.5, 2.0, 3), (crimson, bark, 4.2, 1.5, 3), (amber, bark, 5.0, 1.9, 3), (hornbeam, grey, 3.6, 1.5, 5),
+                                                   (amber, bark, 2.6, 1.0, 3), (hornbeam, grey, 1.9, 0.9, 5), (crimson, bark, 1.5, 0.7, 3), (maple, bark, 3.4, 0.7, 2), (amber, grey, 1.7, 0.6, 1))):  # fmt: skip
     young.append(trees.tree(f"young {k}", 20 + k, tall, 0.008 * tall, what, bole, 1.0, wide, rng.uniform(0.12, 0.3), rng.uniform(0.9, 1.5), 0.3, 0.09, rng.uniform(0.6, 0.95), k % 3 == 1, few))
-near = ((-5.0, 9.6, 1.05, 0.6, 2), (5.6, 10.8, 1.0, 4.3, 0), (-7.2, 14.5, 1.0, 4.1, 1), (7.9, 17.0, 1.1, 1.4, 0), (-2.9, 22, 0.95, 5.2, 3), (3.4, 27, 1.0, 3.3, 1), (-9.5, 26, 1.1, 0.2, 2), (-1.2, 13.5, 0.9, 1.0, 5), (2.6, 17.5, 1.0, 2.0, 7), (12.5, 12.5, 1.1, 2.2, 3))
+near = ((-5.0, 9.6, 1.05, 3.6, 2), (5.6, 10.8, 1.0, 4.3, 0), (-7.2, 14.5, 1.0, 4.1, 1), (7.9, 17.0, 1.1, 1.4, 0), (-2.9, 22, 0.95, 5.2, 3), (3.4, 27, 1.0, 3.3, 1), (-9.5, 26, 1.1, 0.2, 2), (-1.2, 13.5, 0.9, 1.0, 6), (2.6, 17.5, 1.0, 2.0, 8), (12.5, 12.5, 1.1, 2.2, 3), (5.6, 21.5, 1.05, 0.9, 4), (-5.9, 19.5, 0.95, 2.6, 4))
 for x, y, s, turn, k in near:
     woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.06, turn, s, (0.03 * rng.normal(), 0.03 * rng.normal()))
 
-p = trees.apart(near, (-120, 120, 24, 210), 5200, 5.0, lambda x, y: abs(x) < y * 0.7 + 12 and (abs(x - middle(y)) > 2.6 or y > 60))
-kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 2, 3, 2, 2, 2, 1, 3, 2, 2, 2], 0.05)
+p = trees.apart(near, (-120, 120, 24, 210), 5200, 5.6, lambda x, y: abs(x) < y * 0.7 + 12 and (abs(x - middle(y)) > 2.6 or y > 60))
+kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 2, 3, 1, 3, 2, 2, 1, 3, 2, 2, 2], 0.05)
 # behind and beside the camera: they are not seen, but their shade is
 p = trees.apart(near, (-26, 26, -24, 6), 60, 5.5, lambda x, y: abs(x) > 5 or y < -5)
-kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 2, 3, 2, 2, 2, 1, 3, 2, 2, 2], 0.05)
+kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 2, 3, 1, 3, 2, 2, 1, 3, 2, 2, 2], 0.05)
 beside = lambda x, y: np.clip((np.abs(x - middle(y)) - 2.4) / 3, 0, 1) * ~((np.asarray(x) < 0) & (np.asarray(y) < 9.5))  # noqa: E731
 woods.strew("young", young, land, 620, (-90, 90, 6, 190), (0.5, 1.25), [2, 2, 3, 2, 3, 4, 5, 5, 5, 5], beside, 0.02, 0.06)
 
@@ -97,11 +101,12 @@ def drifts(x, y):
 flat = {n: trees.sheet(f"LeafSet{n}", *how, sheen=0.08) for n, how in {
     "027": (0.75, 1.0, 0.3), "028": (0.8, 1.05, 0.3), "007": (0.7, 1.0, 0.3), "021": (0.7, 1.1, 0.3), "011": (0.42, 0.95, 0.15), "012": (0.42, 1.0, 0.15), "008": (0.5, 0.95, 0.15), "030": (0.45, 0.9, 0.15)}.items()}  # fmt: skip
 litter = [(cut[k], flat[k], v) for k, v in (("011", 8), ("012", 5), ("030", 4), ("008", 2), ("028", 1))]  # brown and matted
-bright = [(cut[k], flat[k], v) for k, v in (("027", 1), ("028", 4), ("007", 2), ("021", 1))]  # and the last to fall
+red = trees.sheet("LeafSet028", 0.75, 1.05, 0.3, 0.46, sheen=0.08)
+bright = [(cut[k], flat[k], v) for k, v in (("027", 2), ("028", 4), ("007", 3), ("021", 1))] + [(cut["028"], red, 3)]  # and the last to fall
 r = np.random.default_rng(31)
 trees.fallen("leaves near", land, litter, 130000, (-9, 9, 1.2, 14), r, (0.45, 1.3), drifts)
 trees.fallen("leaves far", land, litter, 300000, (-46, 46, 7, 62), r, (0.8, 1.6), lambda x, y: 0.35 + 0.65 * drifts(x, y))
-trees.fallen("last leaves", land, bright, 16000, (-22, 22, 1.2, 40), r, (0.8, 1.2), drifts)
+trees.fallen("last leaves", land, bright, 62000, (-26, 26, 1.2, 46), r, (0.8, 1.2), drifts)
 trees.banked("banked", land, litter + bright, near, 1500, r)
 ferns = trees.fernery(np.random.default_rng(3), 16)
 dry = woods.turned(ferns, "fern", 1.2, 0.8, (1, 0.72, 0.42), 0.3, 0.40)

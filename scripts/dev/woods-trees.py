@@ -165,13 +165,14 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75, bole=None):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75, bole=None, tips=None):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
     its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself; `twigs`
     (scanned sprays of needles, grown along y) take the place of leaves; `wander`: how crooked it grows,
     `deep` its bark, `foot` and `rise` as in woods.trunk.
-    `bole`: a real trunk (see boles) in place of one made here; the branches grow from where it stands. `sheets` as in fallen."""
+    `bole`: a real trunk (see boles) in place of one made here; the branches grow from where it stands. `sheets` as in fallen.
+    `tips`: a list, filled with where every shoot is and which way it points, for what grows there (woods-flowers.py)."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * wander * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -243,6 +244,8 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
     wood.data.materials.append(bark)
     bpy.context.scene.collection.objects.unlink(wood)
 
+    if tips is not None:
+        tips += ends
     made, share = [bole, wood], np.array([s[2] for s in sheets], float)
     hung = [[] for _ in sheets]
     share = share if len(share) else np.ones(1)
