@@ -18,7 +18,7 @@ folder = f"public/places/{name}/"
 def pack(pictures, most, label):
     """Saves them all at the best quality that fits `most` KB together."""
     pictures = {f: Image.open(folder + f + ".webp").convert("RGB") for f in pictures}
-    for quality in (90, 87, 84, 81, 78, 75, 72, 68, 64, 60, 55, 50):
+    for quality in (96, 93, 90, 87, 84, 81, 78, 75, 72, 68, 64, 60, 55, 50):
         packed = {}
         for f, img in pictures.items():
             file = io.BytesIO()

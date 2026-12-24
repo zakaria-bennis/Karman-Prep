@@ -18,6 +18,33 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
    wrong at a glance and nothing wrong in "Physics" below. Send two lines when it is there. Someone else joins it.
 5. Two tries that do not get there: drop it and take the next. The list is longer than 75 for that.
 
+## Far and open first
+
+What the judges took for a photograph, or nearly, after 52 places (December 24): the great canyon by day (22), the rock
+islands in the evening (38), the dunes, the red buttes, the golden steppe, the glacier lagoon, the snowfield, the open sea, the
+highlands, the lavender. What they never believed (93 to 96): the white beach, the waterfall, the brooks, the reed pond, the
+redwoods. The first are **wide views over measured land, or real film; nothing near the camera but ground.** The others have
+leaves, trunks or grass close by, and every leaf is judged. The cloud forest was dropped for it after three full renders
+(96 to 98): a single large plant standing free against fog is looked at leaf by leaf, and neither soft light nor packing helps.
+
+So, until January 2, each session takes these from its list first, in this order, seen from far enough that no plant is
+taller than a twentieth of the picture:
+
+| Session | First |
+| --- | --- |
+| Canyons | blue-mesa, chalk-arch, stone-cones |
+| Lakes | blue-crater, dawn-jetty (mist, no reeds in front), larch-lake from above |
+| Heights | lava-coast, red-delta, braided-river, red-tundra |
+| Coasts | folded-cliffs, black-beach with filmed surf, lighthouse |
+| Deserts | acid-plain, chalk-desert, salt-flat, ghost-gums from far |
+| Open land | tulip-fields, wheat-waves, vineyards from the other bank, tea-hills |
+| Winter | snow-village from the hillside, clear-ice, black-sand-ice with filmed surf |
+| Small waters | stone-terraces from below the hill, stepping-stones with filmed water |
+| Woods | misty-palms over open green hills, olive-grove from a rise |
+
+What is rendering now is finished first. In a second pass the same holds: before mending a near plant, ask whether the picture
+is better without it. The woods and gardens on the lists stay; they come after, because diversity needs them.
+
 ## Diversity is king
 
 - **Every scene is another part of the world, another biome and another colour than your last one.** The list says all
@@ -32,8 +59,8 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
   look. The light must be true for the place and the hour. In a second pass, a navy night may become one of these too: its
   land is there already, only the light is drawn again.
   Or it is laid over the moonlit night live, without a new drawing: `evening.ts`, a sky with a band of colour, the real clouds
-  of the place's own day lit from where the sun went, dark land, the glow in the water. Thirteen places have it. It suits
-  open land that looks toward its sky; it does not suit pale ground close up, turquoise water or reeds, which turn muddy.
+  of the place's own day lit from where the sun went, dark land, the glow in the water. Fifteen places have it. It suits
+  open land that looks toward its sky; it does not suit pale ground close up, turquoise water or reeds, which turn muddy. Seen from high above, leave the water out: it keeps its own mirror (`fjord`).
   With `lastSun` the sun still lies on what stands high, while the valley is in blue shade (`winter-valley`, `granite-dome`,
   `flower-meadow`, `red-buttes`). `spread` is for a lake that is nearly a mirror, `lit` for lamps. Not one more violet one:
   look at the others first and choose a colour that none of them has.
@@ -49,6 +76,17 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 - The middle stays calm: the portal's glass stands there.
 - The rules on assets are the same: free, real scans and measured land, credited, nothing made by an AI. Real photographs
   only as the surface of near snow, ice, water and ground, real film only as the water itself.
+
+- **Pack it again before you draw it again.** The rock islands' evening went from 82 to 22, 22 and 38, a photograph to all
+  five who saw it, without a new render: one bright spot had taken the whole range of the file (`top` 10.7), and everything
+  dark had 20 steps of 255. `plate.py` now holds white at 3 and keeps room for stars only where there are stars. So the
+  first step of every second pass is the old EXR through the new `plate.py`, webp quality as high as the limits allow, and
+  two judges. Look at `top` and at the middle byte of the picture: under about 40 of 255 there is something to win.
+- **Big leaves want rain or cloud, not sunbeams.** The same jungle scored 96 in sunbeams and 90 and 91 with its wet, grey
+  dusk developed as a day: soft light hides smooth leaves, and wet ones shine. So before a failing day is drawn again,
+  develop the evening's full-precision picture at daylight exposure and have it judged; it costs a minute. It gained five
+  points in the redwoods, three at the waterfall and none at the autumn brook, and it takes colour away: use it where the
+  place keeps a strong colour of its own.
 
 ## Physics
 
@@ -71,6 +109,10 @@ A mirror lake under blowing trees is wrong, and so is grass in waves beside glas
 **Speed on the screen falls with distance.** The same wave, flake or gust is fast and large near, slow and small far. Work it out:
 metres a second, divided by the distance, against the width of the view.
 
+**Only plants sway.** Bare earth, sand and rocks between them lie still: `stir` moves a point only where a plant stands. Tell it by
+what fits the place: `standing` (its height over a flat plain) or `leafy` (green), both in `deserts-kit.ts`, or its color (`red-buttes`,
+`white-sands`). Look at the rule as a black and white picture before you trust it.
+
 **Water**
 - Still water is level: every shore of it at one height. What it mirrors stands straight under the thing itself, seen from
   the water's side (more of the underside), a little darker, stretched downwards by ripples, never sideways.
@@ -79,6 +121,9 @@ metres a second, divided by the distance, against the width of the view.
   has all three (`leaning`, `dusk`, the three looks in `live`); by day the judges went from 90 to 87, by night
   they stayed at 90, because of the salt at our feet.
 - Looking down you see into it; far off it is all mirror. The bed fades with depth, red first, then green.
+- A lake's breeze makes waves of a few metres at most, seen from a mountain too: `ripple` and `alive` with a span of 3 to 9 m,
+  never 30. The picture already holds waves of its own, so bend it by hardly anything (`ripple` steep .0012 to .0065): more
+  twists them into rings, like marble. The short crests of `alive` do the moving.
 - Waves on deep water: a wave 1 m long goes 1.2 m/s, 10 m long 4 m/s, 100 m long 12 m/s. Long ones overtake short ones. A
   pattern that slides along as one stiff sheet is wrong.
 - Surf: a wave every 8 to 14 s on an open coast, 3 to 5 s in a bay. It turns toward the beach, rises, breaks where the water is
@@ -159,7 +204,6 @@ Yours alone, in this order. **Bold**: begun already. Add an idea of yours only w
 | --- | --- | --- | --- |
 | **rock-islands** | round green islands from above, Palau | emerald, turquoise | swell, cloud shadows |
 | **coral-atoll** | rings of reef from the air, French Polynesia | blues, white | surf on the reef |
-| cloud-forest | tree ferns and orchids in fog, Ecuador | silver green | fog |
 | **lava-coast** | lava into the sea at dusk, Hawaii | black, ember | steam, surf |
 | **red-tundra** | autumn tundra and a braided river, Yukon | crimson, ochre | river, cloud shadows |
 | red-delta | an estuary from above, its arms like a tree, Madagascar | terracotta, sea green | tide |

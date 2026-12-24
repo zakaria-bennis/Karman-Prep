@@ -59,7 +59,7 @@ vec3 lamps(vec2 at, vec3 dir, float far, float lake) {
     // three small groups close together, long dark shore between them
     float cx = cell * wide;
     float town = exp(-pow((cx + .335) / .034, 2.)) + .9 * exp(-pow((cx - .118) / .020, 2.)) + exp(-pow((cx - .395) / .046, 2.));
-    if (r.x > (k == 2 ? .34 : .0) + .80 * town) continue;
+    if (r.x > (k == 2 ? .16 : .0) + (k == 0 ? .42 : .30) * town) continue;
     float off = x - (cell + .3 + .4 * r.y) * wide, high = (2.5 + (k == 1 ? 30. * r.y * r.z : 5. * r.z)) / 1150.; // a few stand up the slope
     float power = (.05 + 1.0 * pow(r.z, 4.)) * (k == 2 ? 1.5 : 1.);
     float whole = smoothstep(0., .22, .5 - abs(x / wide - cell - .5)); // its glow ends before the next one's room
@@ -107,15 +107,15 @@ vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 const EVENING = eveningOf({
-  band: [0.2, 0.092, 0.07],
-  above: [0.036, 0.034, 0.066],
+  band: [0.235, 0.118, 0.048],
+  above: [0.02, 0.04, 0.074],
   at: 0.03,
   thick: 0.1,
   high: 0.5,
   side: 0.25,
-  land: [0.56, 0.5, 0.6],
+  land: [0.54, 0.54, 0.6],
   own: 0.5,
-  snow: [0.07, 0.034, 0.036],
+  snow: [0.062, 0.036, 0.026],
   water: 0.9,
   spread: 0.16,
 });

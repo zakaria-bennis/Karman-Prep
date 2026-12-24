@@ -6,7 +6,7 @@ const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
   vec2 to = at;
   vec3 dir = look(at);
-  float d = min(far, uEye / max(-dir.z / dir.y, 1e-4));
+  float d = min(uEye / max(-dir.z / dir.y, 1e-4), 3000.);
   // only the water stirs, and very little: the ice lies still, great and small
   float water = mask(at);
   if (water > .01) {
