@@ -32,9 +32,9 @@ def creek(y):
     return 2.6 * np.sin(y / 15 + 0.3) - 0.8, np.interp(y, [0, 12, 30, 60, 90], [5.2, 4.6, 4.0, 4.2, 7.0])
 
 
-skin = swamp.bark("mangrove bark", (0.98, 0.95, 0.92), 1.15, 0.8)
+skin = swamp.bark("mangrove bark", (1.0, 0.86, 0.74), 1.0, 0.8)
 # trees that reach to the right, for the left bank, and to the left for the right one
-kinds = [[swamp.mangrove(f"mangrove_{side}_{k}", 100 + 10 * side + k, tall, skin, roots, (way * reach, 0.0)) for k, (tall, roots, reach) in enumerate(((6.8, 30, 1.9), (5.4, 24, 1.3), (7.6, 28, 2.6), (4.4, 30, 0.8)))] for side, way in ((0, 1), (1, -1))]
+kinds = [[swamp.mangrove(f"mangrove_{side}_{k}", 100 + 10 * side + k, tall, skin, roots, (way * reach, 0.0)) for k, (tall, roots, reach) in enumerate(((6.8, 14, 2.6), (5.4, 11, 1.7), (7.6, 13, 3.4), (4.6, 12, 1.0)))] for side, way in ((0, 1), (1, -1))]
 trees = 0
 for side, sign in ((0, -1), (1, 1)):
     for row, (back, apart, start) in enumerate(((0.5, 2.3, 4.6), (2.9, 2.6, 5.2), (5.6, 3.2, 6.0))):
@@ -58,7 +58,7 @@ woods.broad("behind", (x, y, 0 * x, rng.uniform(5, 9.5, n)), GREENS[rng.integers
 # beyond its mouth the far shore of the lagoon
 x = rng.uniform(-260, 260, 900)
 y = 330 + rng.uniform(0, 30, 900)
-woods.broad("far shore", (x, y, 0 * x, rng.uniform(6, 12, 900)), GREENS[rng.integers(0, 3, 900)] * rng.uniform(0.7, 1.3, (900, 1)))
+woods.broad("far shore", (x, y, 0 * x - 2.2, rng.uniform(6, 12, 900)), GREENS[rng.integers(0, 3, 900)] * rng.uniform(0.7, 1.3, (900, 1)))
 
 # ---- the bed: pale mud and sand, seen through a foot or two of green water
 y, across = np.meshgrid(np.geomspace(1.2, 900, int(420 * fine)), np.linspace(-1, 1, int(420 * fine)), indexing="ij")
@@ -68,11 +68,11 @@ off = np.abs(x - middle) / half
 rough = lakes.soft((400, 400), (8, 3), 5)[(y * 5 % 400).astype(int), (x * 5 % 400).astype(int)]
 floor = np.where(y < 95, -0.95 * np.clip(1.35 - off, 0, 1) ** 0.6 - 0.06 + 0.03 * rough, -1.6)
 mud = lakes.Paint("mud")
-mud.put(mud.node("ShaderNodeHueSaturation", None, 0.45, 0.42, 1.0, mud.scan("dry_river_pebbles", "diff", 2.4)).outputs[0], mud.body.inputs["Base Color"])
-GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.60, 0.70, 0.42)), (0.08, (0.16, 0.26, 0.13)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.003, 0.006, 0.004)), (0.08, (0.004, 0.012, 0.009)), (0.2, (0.004, 0.030, 0.034)), (1.0, (0.006, 0.045, 0.055))))
+mud.put(mud.node("ShaderNodeHueSaturation", None, 0.45, 0.20, 1.0, mud.scan("dry_river_pebbles", "diff", 2.4)).outputs[0], mud.body.inputs["Base Color"])
+GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.60, 0.70, 0.42)), (0.08, (0.16, 0.26, 0.13)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.003, 0.006, 0.004)), (0.08, (0.004, 0.012, 0.009)), (0.2, (0.004, 0.016, 0.013)), (1.0, (0.005, 0.020, 0.017))))
 lakes.wetted(mud, look=GREEN)
 lakes.sheet("bed", x, y, floor).data.materials.append(mud.m)
-water.still(EYE, HALF, 17, wind=0.00020, shortest=0.10, longest=1.8, breath=6.0, calm=0.05)
+water.still(EYE, HALF, 19, wind=0.00030, shortest=0.12, longest=3.2, breath=6.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -48, 52, 3.0, (0.90, 0.95, 1.0), 0.32)
     survey.night_air(48)

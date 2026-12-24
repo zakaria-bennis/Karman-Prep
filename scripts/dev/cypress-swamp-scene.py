@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
 import lakes_flowers as flowers  # noqa: E402
+import lakes_jungle as jungle  # noqa: E402
 import lakes_sky  # noqa: E402
 import lakes_survey as survey  # noqa: E402
 import lakes_swamp as swamp  # noqa: E402
@@ -27,7 +28,7 @@ EYE, PITCH, HALF = 1.7, 4.0, 31.0
 DAY = 2.1, "12141494:1:1:0.6:0.7"  # as for lakes-plate.py: the water shows it
 
 skin = swamp.bark()
-RUST, RUBY, GOLD = (0.33, 0.115, 0.036), (0.30, 0.075, 0.036), (0.36, 0.185, 0.050)
+RUST, RUBY, GOLD = (0.27, 0.115, 0.048), (0.25, 0.085, 0.045), (0.28, 0.165, 0.062)
 kinds = [swamp.cypress(f"cypress_{k}", 10 + k, tall, foot, skin, moss, leaf, full) for k, (tall, foot, moss, leaf, full) in enumerate(((21, 1.15, 1.0, RUST, 1.0), (17, 0.85, 1.1, RUBY, 0.9), (24, 1.30, 0.8, RUST, 1.1), (14, 0.70, 1.0, GOLD, 0.8), (19, 0.95, 0.9, GOLD, 1.0)))]
 feet = [swamp.knees(f"knees_{k}", 30 + k, skin) for k in range(4)]
 
@@ -45,15 +46,16 @@ for _ in range(9000):
     y = 1 / rng.uniform(1 / 230, 1 / 24)
     x = rng.uniform(-1, 1) * (y * 0.72 + 6)
     middle, half = channel(y)
-    if abs(x - middle) > half and min(np.hypot(x - a, y - b) for a, b in done) > 4.8 + rng.exponential(1.6):
+    if abs(x - middle) > half and min(np.hypot(x - a, y - b) for a, b in done) > 2.4 + rng.exponential(3.2):
         done.append((x, y))
-        trees.append((x, y, rng.integers(5), rng.uniform(0.72, 1.18), rng.uniform(0, 6.3)))
+        trees.append((x, y, rng.integers(5), np.clip(np.exp(rng.normal(-0.08, 0.30)), 0.42, 1.5), rng.uniform(0, 6.3)))
     if len(trees) > 420:
         break
 print("trees", len(trees), flush=True)
 for x, y, k, size, turn in trees:
+    lean = rng.normal(0, 0.05, 2) if y > 24 else (0, 0)
     for part in kinds[int(k)]:
-        swamp.stand(part, x, y, size, turn)
+        swamp.stand(part, x, y, size, turn, lean)
     if y < 90 and rng.random() < 0.8:
         swamp.stand(feet[rng.integers(4)], x + rng.normal(0, 1.5), y + rng.normal(0, 1.2), rng.uniform(0.7, 1.2), rng.uniform(0, 6.3))
 
@@ -70,10 +72,10 @@ for k in range(5):
 leaf = []
 for k in range(4):
     h = flowers.Heap(70 + k)
-    c = np.array((RUST, RUBY, GOLD, (0.20, 0.10, 0.045))[k])
+    c = np.array((RUST, RUBY, GOLD, (0.20, 0.10, 0.045))[k]) * 0.62
     for u in np.linspace(0.05, 1, 15):
         for w in (-1, 1):
-            h.blade(np.array([0.09 * u, 0, 0.003]), np.array([0.6, w, 0.0]), flowers.UP, 0.034 * (1.1 - 0.5 * u), 0.005, c, droop=-0.05, rows=3)
+            h.blade(np.array([0.09 * u, 0, 0.003]), np.array([0.6, w, 0.0]), flowers.UP, 0.030 * (1.1 - 0.5 * u), 0.004, c, droop=-0.05, rows=3)
     leaf.append(h.plant(f"fallen_{k}"))
 n = 60000
 y = 1 / rng.uniform(1 / 70, 1 / 3.2, n)
@@ -82,11 +84,29 @@ middle, half = channel(y)
 drift = lakes.soft((256, 256), (12, 4), 41)[(y * 6 % 256).astype(int), (x * 2.2 % 256).astype(int)]
 keep = drift + np.clip((np.abs(x - middle) - half * 0.55) / 3, -1.2, 1.5) > rng.normal(0.9, 0.45, n)
 x, y = x[keep], y[keep]
-kit.scatter("fallen", leaf, np.stack([x, y, 0 * x + 0.004], -1), rng.uniform(0.7, 1.5, len(x)), [4, 2, 2, 2], 0.02)
+kit.scatter("fallen", leaf, np.stack([x, y, 0 * x + 0.004], -1), rng.uniform(0.45, 1.05, len(x)), [4, 2, 2, 2], 0.02)
+
+# ---- and rafts of small lily leaves, some gone yellow
+skin = jungle.pad_skin()
+leaf = [jungle.small_pad(f"leaf_{k}", 60 + k, skin, tone) for k, tone in enumerate(((0.10, 0.145, 0.045), (0.085, 0.125, 0.040), (0.16, 0.15, 0.045), (0.20, 0.15, 0.05)))]
+raft = lakes.soft((256, 256), (11, 5), 52)
+
+
+def afloat():
+    while True:
+        y = 1 / rng.uniform(1 / 60, 1 / 4.0)
+        x = rng.uniform(-1, 1) * (y * 0.70 + 1)
+        middle, half = channel(y)
+        if raft[int(y * 7) % 256, int(x * 5) % 256] + 0.9 * min(abs(x - middle) / half, 1.6) > 1.65:
+            return x, y
+
+
+x, y, size = jungle.without_overlap(1100, np.clip(rng.normal(0.085, 0.030, 1100), 0.03, 0.17), afloat, rng, gap=0.85, tries=20).T
+jungle.alive("lily leaves", leaf, x, y, 0 * x + 0.001, size, [4, 4, 2, 1], 0.01)
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0030, 0.0030, 0.0018)), (1.0, (0.0030, 0.0030, 0.0018))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.5)
-water.still(EYE, HALF, 17, wind=0.00018, shortest=0.10, longest=2.4, breath=8.0, calm=0.05)
+water.still(EYE, HALF, 19, wind=0.00018, shortest=0.10, longest=2.4, breath=8.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 132, 38, 2.6, (0.90, 0.95, 1.0), 0.28)
     survey.night_air(-132)

@@ -44,9 +44,7 @@ for _ in range(400):
     if group > 0.25 and abs(x) < 0.62 * y and min(np.hypot(x - a, y - b) for a, b, *_ in spots) > 2.6:
         spots.append((x, y, int(rng.integers(6)), rng.uniform(0.7, 1.15)))
 for x, y, k, size in spots[:52]:
-    swamp.stand(dead[k], x, y, size, rng.uniform(0, 6.3))
-    o = bpy.context.scene.collection.objects[-1]
-    o.rotation_euler = (*rng.normal(0, 0.045, 2), o.rotation_euler[2])
+    swamp.stand(dead[k], x, y, size, rng.uniform(0, 6.3), rng.normal(0, 0.045, 2))
 
 # ---- the shores: gold sedge at the water, red blueberry behind it, then birches and spruces
 trees = lakes_trees.clothed(lakes.trees(2), 2, 1)

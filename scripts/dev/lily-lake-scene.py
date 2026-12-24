@@ -99,17 +99,17 @@ def afloat():
             return x, y
 
 
-leaves = jungle.without_overlap(330, np.clip(rng.normal(0.86, 0.24, 330), 0.26, 1.28), afloat, rng)
+leaves = jungle.without_overlap(330, np.clip(rng.normal(0.86, 0.24, 330), 0.26, 1.28), afloat, rng, 0.99)
 x, y, size = leaves.T
-jungle.alive("lilies", jungle.pads(), x, y, np.zeros(len(x)) + 0.002, size, [4, 4, 3, 3, 4, 1], 0.006)
+jungle.alive("lilies", jungle.pads(), x, y, rng.uniform(0.0, 0.02, len(x)), size, [4, 4, 3, 3, 4, 2, 4, 2], 0.012)
 buds = [jungle.bloom("bloom_0", 1), jungle.bloom("bloom_1", 2, 0.85), jungle.bloom("bloom_2", 3, 0.35)]
-which = rng.permutation(len(x))[:34]
-a, away = rng.uniform(0, 6.3, len(which)), size[which] + 0.12
+which = rng.permutation(len(x))[:9]
+a, away = rng.uniform(0, 6.3, len(which)), size[which] + 0.24
 jungle.alive("blooms", buds, x[which] + np.cos(a) * away, y[which] + np.sin(a) * away, np.zeros(len(which)) - 0.02, rng.uniform(0.85, 1.25, len(which)), [3, 2, 2], 0.12)
 # three where one looks first
 jungle.alive("first blooms", buds, np.array([-1.35, 2.75, -3.4]), np.array([4.9, 6.6, 8.2]), np.zeros(3) - 0.02, np.array([1.15, 1.1, 1.2]), [3, 2, 2], 0.1)
 
-water.still(EYE, HALF, 22, wind=0.00022, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
+water.still(EYE, HALF, 24, wind=0.00022, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 70, 40, 2.6, (0.90, 0.95, 1.0), 0.28)
     survey.night_air(-70)

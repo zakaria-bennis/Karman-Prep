@@ -37,7 +37,7 @@ n = 60000
 y = 3.2 + 210 * rng.uniform(size=n) ** 1.5
 x = rng.uniform(-1, 1, n) * (y * 0.70 + 7)
 d = edge(x, y)
-keep = (d > 0) & (d < 26) & (rng.uniform(size=n) < np.clip(1.25 - y / 260, 0.35, 1)) & (rng.uniform(size=n) < 0.62)
+keep = (d > 0) & (d < 26) & (rng.uniform(size=n) < np.clip(1.25 - y / 260, 0.35, 1)) & (rng.uniform(size=n) < 0.42)
 x, y, d = x[keep], y[keep], d[keep]
 # islands of it stand out in the bay
 kit.scatter("papyrus", clumps, np.stack([x, y, -0.05 + 0 * x], -1), rng.uniform(0.72, 1.15, len(x)) * (0.75 + 0.25 * np.clip(d / 2, 0, 1)), [3, 3, 3, 2, 3, 1], 0.05)
@@ -69,9 +69,12 @@ def afloat():
 spots = jungle.without_overlap(1100, np.clip(rng.normal(0.125, 0.035, 1100), 0.05, 0.22), afloat, rng, gap=0.9, tries=25)
 x, y, size = spots.T
 jungle.alive("leaves", leaf, x, y, 0 * x + 0.001, size, [1] * 5, 0.01)
-stars = [jungle.blue_lily(f"star_{k}", 70 + k) for k in range(3)]
-pick = rng.permutation(len(x))[:120]
-jungle.alive("stars", stars, x[pick] + 0.12, y[pick], 0 * pick, rng.uniform(0.8, 1.25, len(pick)), [1, 1, 1], 0.10)
+stars = [jungle.blue_lily(f"star_{k}", 70 + k) for k in range(2)] + [jungle.blue_lily("star_2", 72, 0.45), jungle.blue_lily("bud", 73, 1.0)]
+# they open in little companies
+first = rng.permutation(len(x))[:13]
+pick = np.unique(np.argsort(np.hypot(x[first, None] - x, y[first, None] - y), 1)[:, :4])
+pick = pick[rng.uniform(size=len(pick)) < 0.85]
+jungle.alive("stars", stars, x[pick] + 0.12, y[pick], 0 * pick, rng.uniform(0.8, 1.25, len(pick)), [2, 2, 2, 2], 0.10)
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0045, 0.0055, 0.0030)), (1.0, (0.0045, 0.0055, 0.0030))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.0)
