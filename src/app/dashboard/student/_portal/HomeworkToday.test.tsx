@@ -13,11 +13,13 @@ const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
   opened: vi.fn(async () => ({ ok: true })),
 }));
 let data: unknown = null;
+let skills: unknown = { Math: [], "Reading and Writing": [] };
 const warm = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
+  useSkills: () => skills,
   useStreak: () => (data as { streak: number }).streak,
   useToday: () => new Date(2026, 11, 22),
 }));
@@ -390,7 +392,7 @@ describe("Today", () => {
     first.today = false;
   });
 
-  it("offers Endless mode only once the day is done", () => {
+  it("offers Endless mode only once the day is done, with one Start, where there is more to learn", () => {
     data = student();
     show();
     expect(screen.queryByRole("region", { name: "Want more?" })).toBeNull();
@@ -398,12 +400,20 @@ describe("Today", () => {
     data = student({ dailyDone: true });
     const { homework } = data as ReturnType<typeof student>;
     homework.work = [];
-    show();
-    fireEvent.click(screen.getByRole("button", { name: "Math" }));
-    expect(play).toHaveBeenCalledWith({
-      kind: "endless",
-      scope: { kind: "section", section: "Math" },
-    });
+    const at = (level: number) => [{ skills: [{ name: "a skill", level }] }];
+    for (const [math, reading, section] of [
+      [1, 3, "Math"],
+      [3, 1, "Reading and Writing"],
+    ] as const) {
+      skills = { Math: at(math), "Reading and Writing": at(reading) };
+      show();
+      fireEvent.click(screen.getByRole("button", { name: `Start Endless ${section}` }));
+      expect(play).toHaveBeenLastCalledWith({
+        kind: "endless",
+        scope: { kind: "section", section },
+      });
+      cleanup();
+    }
   });
 
   it("puts Free's later days behind the trial", () => {

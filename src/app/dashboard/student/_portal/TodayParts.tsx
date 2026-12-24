@@ -8,7 +8,10 @@ import styles from "./todayParts.module.css";
 import type { Begun } from "@/lib/portal/begun";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
+import { LeadStart } from "./LeadStart";
+import { useSkills } from "./portalData";
 import { Say } from "./settingsControls";
+import type { Section } from "./skills72";
 import { useSpot, useWorkshops } from "./Workshops";
 
 /** The next workshop: its name, its day and time, and the way in. Drawn twice, once for each screen
@@ -76,22 +79,22 @@ export function LevelCheckLeft({ answered, total }: Begun) {
   );
 }
 
-/** The day is done: Endless mode for a student who wants more. Never counted as work left. */
-export function MoreEndless({
-  onPlay,
-}: {
-  onPlay: (section: "Reading and Writing" | "Math") => void;
-}) {
+/** The day is done: Endless mode for a student who wants more, in the subject with more left to learn (founder,
+ *  2026-12-23: one Start, not a choice of two). Never counted as work left. */
+export function MoreEndless({ onPlay }: { onPlay: (section: Section) => void }) {
+  const skills = useSkills();
+  const known = (section: Section) => {
+    const all = skills[section].flatMap((d) => d.skills);
+    return all.filter((s) => s.level === 3).length / Math.max(1, all.length);
+  };
+  const section = known("Math") <= known("Reading and Writing") ? "Math" : "Reading and Writing";
   return (
     <section className={`${lib.glass} ${styles.more}`} aria-label="Want more?">
       <p>
-        <b>Want more?</b> Play Endless mode until three misses.
+        <b>Want more?</b>
+        <span>Endless {section}, until three misses</span>
       </p>
-      {(["Reading and Writing", "Math"] as const).map((section) => (
-        <button key={section} type="button" className={kit.quiet} onClick={() => onPlay(section)}>
-          {section}
-        </button>
-      ))}
+      <LeadStart label={`Start Endless ${section}`} onStart={() => onPlay(section)} />
     </section>
   );
 }

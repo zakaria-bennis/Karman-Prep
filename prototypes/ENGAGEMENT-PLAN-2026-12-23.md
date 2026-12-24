@@ -172,10 +172,12 @@ disregarded the organization that was already created"). What he asked for, and 
 - **The scene.** Reading and Writing keeps the sunset meadow, with a book that looks real. Math is an old stone
   observatory on a rock in the lake, its copper dome open, under the constellations. (A brass orrery stood there for
   a few hours: that was a misreading. He wanted a better observatory, not something else.) Both are modelled and lit in
-  code, in Blender: `scripts/art/library/`.
+  code, in Blender: `scripts/art/library/`. Approved the same evening.
 
 The light and dark switch (`components/shared/SunMoonSwitch.tsx`) is a one-to-one copy of a film he sent, measured frame
 by frame: 3.9 seconds to dark, 4.2 back, and the page follows when the sun is covered, not at the press
 (`skyTime.ts`). It is in the website's corner and in the student, parent and tutor settings.
 
-Still to do here: "Want more?" as one button (39), marking the same skill in the domain lists, and a real phone.
+The same skill is marked "Start here" in its domain's list. "Want more?" on Today has one Start, in the subject with
+fewer skills Proficient (39). No card lies over the Library on the old Practice plan either: the Challenge opens once a
+day, then waits under Today on a subject's page. Still to do here: a real phone.

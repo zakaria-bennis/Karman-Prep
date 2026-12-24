@@ -105,10 +105,11 @@ export function LibrarySkills({
             <div className={styles.body} inert={!shown}>
               <ul>
                 {d.skills.map((s) => (
-                  <li key={s.name}>
+                  <li key={s.name} data-next={s.name === next.name || undefined}>
                     <LevelGem level={s.level} size={30} label />
                     <button type="button" className={styles.row} onClick={() => onSkill(s, d.name)}>
                       {s.name}
+                      {s.name === next.name && <small>Start here</small>}
                     </button>
                     <button
                       type="button"

@@ -70,6 +70,8 @@ it("opens a subject's skills from its sign, each with its own Start, and comes b
     "Math",
     expect.objectContaining({ domain: "Geometry and Trigonometry" })
   );
+  // the skill offered at the top is the one marked in its domain
+  expect(list.getAllByText("Start here")).toHaveLength(1);
   // Library in the menu goes back to the two halves
   act(() => libraryHome());
   expect(screen.queryByRole("heading", { name: "Math" })).toBeNull();

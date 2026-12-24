@@ -190,6 +190,18 @@
   text-align: left;
 }
 
+/* the one to start with: the same skill as at the top of the page */
+.body .row small {
+  display: block;
+  margin-top: 2px;
+  font: 600 14px/1.2 var(--font-sans);
+  opacity: 0.85;
+}
+
+.body li[data-next] {
+  background: rgb(255 255 255 / 0.1);
+}
+
 .body li > :last-child {
   --ink: #fff;
   --lens-edge: rgb(255 255 255 / 0.42);

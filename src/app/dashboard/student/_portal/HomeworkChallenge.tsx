@@ -321,12 +321,12 @@ export function firstToday() {
   return seen !== today;
 }
 
-/** The challenge for students whose home is the Library (founder, 2026-11-20: every plan gets it). Its
- *  opening comes up once a day as on Today; sent away with Later, the small card waits in the corner until
- *  it is started, there or from the Daily 10's ending. */
+/** The challenge for students whose home is the Library (founder, 2026-11-20: every plan gets it). Its opening
+ *  comes up once a day as on Today. Sent away with Later, it waits under Today on a subject's page (practice.tsx)
+ *  and at the Daily 10's ending: nothing lies over the Library (founder, 2026-12-23). */
 export function LibraryChallenge() {
   const done = usePortalData()?.today.challengeDone ?? false;
-  const [state, setState] = useState<"asks" | "card" | "go" | "done">(done ? "done" : "card");
+  const [state, setState] = useState<"asks" | "go" | null>(null);
   const asked = useAskedTask();
   useEffect(() => {
     if (!asked && firstToday() && !done) setState("asks");
@@ -337,18 +337,6 @@ export function LibraryChallenge() {
     tookTask();
     setState("go");
   }, [asked]);
-  if (state === "done") return null;
-  if (state === "asks" || state === "go")
-    return (
-      <ChallengeFlight
-        key={state}
-        asks={state === "asks"}
-        onClosed={(finished) => setState(finished ? "done" : "card")}
-      />
-    );
-  return (
-    <div className={styles.corner}>
-      <ChallengeCard onStart={() => setState("go")} />
-    </div>
-  );
+  if (!state) return null;
+  return <ChallengeFlight key={state} asks={state === "asks"} onClosed={() => setState(null)} />;
 }
