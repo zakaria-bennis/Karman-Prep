@@ -20,11 +20,11 @@
     ],
     "red-buttes": [
       88,
-      84
+      77
     ],
     "highlands": [
       85,
-      88
+      80
     ],
     "red-arches": [
       93,
@@ -68,7 +68,7 @@
     ],
     "snowfield": [
       95,
-      89
+      84
     ],
     "waterfall-pool": [
       95,
@@ -80,7 +80,7 @@
     ],
     "sea-stacks": [
       97,
-      89
+      88
     ],
     "zion-valley": [
       93,
@@ -156,7 +156,7 @@
     ],
     "flower-meadow": [
       90,
-      90
+      88
     ],
     "blue-ridges": [
       93,
@@ -169,12 +169,19 @@
     "fjord": [
       82,
       88
+    ],
+    "rock-islands": [
+      93,
+      82
+    ],
+    "cenote": [
+      96,
+      88
     ]
   },
   "passed": [],
   "now": [
     "green-hills",
-    "coast",
-    "canyon-pool"
+    "coast"
   ]
 }

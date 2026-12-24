@@ -30,9 +30,8 @@ uniform vec4 uStripDay, uStripNight; // left edge, width (below 0: goes to the r
 #define DOWNWIND (uStripDay.y > 0. ? -1. : 1.)
 // 1 in the sky, 0 on the land: up to its very edge, or a rim of the still sky would stay there and cut the clouds
 float skyAt(vec2 at) { return smoothstep(.988, .998, texture(uDepth, at).r); }
-vec3 clouds(sampler2D strip, sampler2D own, vec4 lies, vec3 still, vec2 at) {
-  float much = skyAt(at);
-  if (much <= 0.) return still;
+// what stands at this point of a strip just now: what its clouds add to the sky's own light, .5 where there are none
+vec3 passing(sampler2D strip, vec4 lies, vec2 at) {
   // they swell and thin a little as they go
   vec2 p = at * vec2(1.1, 1.9);
   vec2 grow = vec2(noise(p + uTime * vec2(.0021, .0009)) - noise(p), noise(p + .4 - uTime * vec2(.0012, .0017)) - noise(p + .4));
@@ -48,8 +47,14 @@ vec3 clouds(sampler2D strip, sampler2D own, vec4 lies, vec3 still, vec2 at) {
     float now = mod(uTime + 90., 180.) - 90., next = now - 90. * sign(now + 1e-4), late = smoothstep(.25, .8, abs(now) / 90.);
     cloud = mix(texture(strip, q + vec2(slow * now, 0.)).rgb, texture(strip, q + vec2(slow * next, 0.)).rgb, late);
   }
-  return mix(still, max(texture(own, at).rgb + cloud - .5, 0.), much);
+  return cloud;
 }
+vec3 clouds(sampler2D strip, sampler2D own, vec4 lies, vec3 still, vec2 at) {
+  float much = skyAt(at);
+  if (much <= 0.) return still;
+  return mix(still, max(texture(own, at).rgb + passing(strip, lies, at) - .5, 0.), much);
+}
+float bare = 1.; // what is left of this point's light without its star
 vec3 stars(vec3 still, vec2 at) {
   float much = skyAt(at);
   if (much <= 0.) return still;
@@ -60,6 +65,7 @@ vec3 stars(vec3 still, vec2 at) {
     if (skyAt(by) > .99) own = min(own, texture(uNight, by).rgb); // never the land's, or its edge flickers too
   }
   vec3 star = max(still - own - .03, 0.);
+  bare = min(dot(pow(own + .012, vec3(2.)), vec3(.2126, .7152, .0722)) / max(dot(still * still, vec3(.2126, .7152, .0722)), 1e-5), 1.);
   float low = smoothstep(.42, -.02, normalize(look(at)).z); // more air to look through: they flicker more
   float beat = noise(at * 2.7) * 60.;
   float flicker = (sin(uTime * 1.9 + beat) * .6 + sin(uTime * 3.1 + beat * 1.7) * .4) * mix(.3, .55, low);

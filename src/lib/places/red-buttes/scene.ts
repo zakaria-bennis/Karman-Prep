@@ -1,5 +1,6 @@
 /* Eagle Mesa and its spire over open desert, with cloud shadows crossing it (scripts/dev/red-buttes-scene.py). */
 import { DESERT } from "@/lib/places/deserts-kit";
+import { eveningOf, lastSun } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -14,4 +15,22 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("red-buttes", { shader, drift: [0.16, 0.12, 0.05] });
+// the desert lies in shade already, the buttes still burn
+const EVENING =
+  lastSun(20, 170, [3.2, 0.8, 0.12], 0.012) +
+  eveningOf({
+    band: [0.2, 0.1, 0.055],
+    above: [0.026, 0.046, 0.07],
+    at: 0.05,
+    thick: 0.08,
+    high: 0.6,
+    side: 0.5,
+    land: [0.52, 0.5, 0.66],
+    own: 0.8,
+    snow: [0.006, 0.005, 0.01],
+  });
+
+export const load = loadPlate("red-buttes", {
+  shader: shader + EVENING,
+  drift: [0.16, 0.12, 0.05],
+});
