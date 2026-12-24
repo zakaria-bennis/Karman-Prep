@@ -219,13 +219,13 @@ async function shoot(page: Page, name: string, measure: boolean) {
 async function startEndless(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/student?page=library");
-  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
-  // the "before" pictures are of main, whose Library may open the subject's whole page at once
-  const whole = page.getByRole("button", { name: "All practice" });
-  const practice = page.getByRole("button", { name: "Practice", exact: true });
-  await expect(whole.or(practice).first()).toBeVisible();
+  // the "before" pictures are of main, whose sign may open the subject's whole page at once
+  const ready = page.locator("[data-ready]");
+  await expect(ready).toBeVisible();
+  const whole = ready.getByRole("button", { name: "Full library, Math" });
   if (await whole.isVisible()) await whole.click();
-  await practice.click();
+  else await ready.getByRole("button", { name: /^Math/ }).first().click();
+  await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })
     .first()

@@ -4,13 +4,14 @@
 // on the other (founder, 2026-11-15; its land redrawn 2026-12-23). There are three ways in, by how much the student
 // wants to choose (founder, 2026-12-23):
 //   Start            begins the set their study plan asks for in that subject, or one on a weak skill
-//   the sign above   opens the subject's skills, over that half of the scene (LibrarySkills.tsx)
-//   the scene itself opens the subject's whole library
+//   Skills           opens the subject's skills by domain, over that half of the scene (LibrarySkills.tsx)
+//   Full library     opens the subject's whole library, and so does the scene itself
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
 // Reduced motion holds the scene still and skips the exit.
 import { useEffect, useRef, useState } from "react";
 import type { Hero, Side, Stage } from "./heroes/stage";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { usePortalData, useSkills } from "./portalData";
@@ -20,7 +21,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { knowOf } from "./knowOf";
 import { useLibraryHome } from "./libraryHome";
 import { LibrarySkills } from "./LibrarySkills";
-import { Chevron, NextUp } from "./LibrarySign";
+import { NextUp } from "./LibrarySign";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import type { OpenSkill } from "./SkillPage";
@@ -237,40 +238,50 @@ export default function LibraryHero({
                 <button
                   type="button"
                   className={styles.pick}
-                  aria-label={`Open the ${section} library`}
+                  tabIndex={-1}
+                  aria-hidden="true"
                   onClick={(e) => {
                     // a drag, or a two-finger touch, that ended on the button is not a press
                     if (e.detail > 0 && seam.spentPress()) return;
                     choose(side);
                   }}
-                  onFocus={() => hover(side)}
-                  onBlur={() => hover(null)}
                 />
                 <div className={styles.plaque}>
-                  <button
-                    ref={(el) => {
-                      signs.current[i] = el;
-                    }}
-                    type="button"
-                    className={styles.words}
-                    onClick={() => enter(side)}
-                  >
-                    <span className={styles.name}>
-                      {section}
-                      <Chevron />
-                    </span>
-                    <span className={styles.meta}>
-                      <b>{counts[3]}</b> of {total} skills Proficient
-                    </span>
+                  <div className={styles.words}>
+                    <h2 className={styles.name}>{section}</h2>
+                    <p className={styles.meta}>
+                      <b>{counts[3]}</b> of {total} <span>Proficient</span>
+                    </p>
                     <span className={styles.band}>
                       <i style={{ width: `${(counts[3] / total) * 100}%` }} />
                     </span>
-                  </button>
+                  </div>
                   <NextUp
                     next={next[i]}
                     onStart={(from) => start(next[i], from)}
                     onOpen={() => openNext(side, next[i])}
                   />
+                  <div className={styles.ways}>
+                    <button
+                      ref={(el) => {
+                        signs.current[i] = el;
+                      }}
+                      type="button"
+                      className={kit.quiet}
+                      aria-label={`${section} skills`}
+                      onClick={() => enter(side)}
+                    >
+                      Skills
+                    </button>
+                    <button
+                      type="button"
+                      className={kit.quiet}
+                      aria-label={`Full library, ${section}`}
+                      onClick={() => choose(side)}
+                    >
+                      Full library
+                    </button>
+                  </div>
                 </div>
               </div>
             );

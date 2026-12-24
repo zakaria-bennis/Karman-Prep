@@ -180,4 +180,9 @@ by frame: 3.9 seconds to dark, 4.2 back, and the page follows when the sun is co
 
 The same skill is marked "Start here" in its domain's list. "Want more?" on Today has one Start, in the subject with
 fewer skills Proficient (39). No card lies over the Library on the old Practice plan either: the Challenge opens once a
-day, then waits under Today on a subject's page. Still to do here: a real phone.
+day, then waits under Today on a subject's page.
+
+His word on Dec 23, late: each half has three ways in, all on its sign: Start, Skills (by domain) and Full library (the
+pages he made before). "Want more?" runs the page's full width. Still to do here: a fuller skills page on a computer
+(three layouts shown, waiting for his pick), a Challenge card with something of its own as the Daily 10 has, and a real
+phone.

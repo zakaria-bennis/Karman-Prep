@@ -157,7 +157,7 @@
 .more.more {
   display: flex;
   flex-wrap: wrap;
-  grid-column: -2 / -1;
+  grid-column: 1 / -1;
   gap: 10px;
   align-items: center;
   padding: 14px 18px;

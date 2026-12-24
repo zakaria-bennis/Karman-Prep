@@ -73,7 +73,7 @@ export function LibrarySkills({
           Library
         </button>
         <button type="button" className={styles.whole} onClick={onWhole}>
-          All practice
+          Full library
           <Chevron />
         </button>
       </div>
