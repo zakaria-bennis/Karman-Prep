@@ -38,11 +38,16 @@ vec2 stir(vec2 at, float far) {
   float leaf = smoothstep(.08, .36, m);
   float gust = noise(vec2(uTime * .012, uTime * .005) + at * .2) - .5;
   float reach = leaf / (1. + far * .035);
-  return at + reach * vec2(gust * .010 + sin(uTime * 1.2 + at.x * 50. + at.y * 31.) * .0005,
+  return at + reach * vec2(gust * .013 + sin(uTime * 1.2 + at.x * 50. + at.y * 31.) * .0005,
                            sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = lifted(light, .9);
+  light = dappled(lifted(light, 1.8), 1.5);
+  // the sunlit wall across the river throws its light into the shade
+  light += uLight * vec3(.0230, .0165, .0110) * exp(-dot(light, vec3(.3, .55, .15)) / .07);
+  // rock, leaves and water are strong enough already for the camera's full colours
+  float grey = dot(light, vec3(.2126, .7152, .0722));
+  light = mix(vec3(grey), light, mix(1., .74, uLight));
   float w = wet(at);
   if (w > 0.) {
     // the bed stays where it is; light travels down over it: tongues of current, and the glitter within them
@@ -51,7 +56,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float tongue = noise(p / vec2(9., 41.)) * noise(p / vec2(14.3, 67.) + vec2(.37, uTime * .0021)) * 4.;
     float glitter = noise(p / vec2(3.1, 7.3)) * noise(p / vec2(4.7, 5.2) + vec2(uTime * .013, .4)) * 4.;
     float fades = 1. / (1. + far * .010);
-    light *= 1. + w * rest() * fades * (ripples(at).y * .055 + (tongue - 1.) * .13 + max(glitter - 1.25, 0.) * .30 * smoothstep(.6, 1.5, tongue));
+    light *= 1. + w * rest() * fades * (ripples(at).y * .055 + (tongue - 1.) * mix(.24, .15, uLight) + max(glitter - 1.25, 0.) * mix(.45, .32, uLight) * smoothstep(.6, 1.5, tongue));
   }
   return light; // a hundred metres of clean air: there is nothing to see in it
 }
