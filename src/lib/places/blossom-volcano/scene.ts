@@ -1,5 +1,5 @@
 /* Mount Fuji over Lake Kawaguchi in April, under a cherry tree in flower (scripts/dev/blossom-volcano-scene.py).
- * The mask is where the lake is. */
+ * The mask is where the lake is. Wind: light, a metre a second, from the right: clouds, petals and mist go left with it. */
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -23,28 +23,35 @@ vec2 stir(vec2 at, float far) {
   }
   return to;
 }
-// a few loose petals, each on its own slow, swaying way down; how: how large, how fast, how soft
-vec2 petals(vec2 at, vec3 how, float seed) { // how much of one covers this point, and how pink it is
-  vec2 p = vec2(at.x * uPlate.x / uPlate.y, at.y) * how.x + vec2(-uTime * .021, -uTime * .046) * how.y;
-  vec2 cell = floor(p);
-  vec3 r = fract(sin(vec3(dot(cell, vec2(12.99, 78.23)), dot(cell, vec2(39.35, 11.14)), dot(cell, vec2(73.16, 52.24))) + seed) * 43758.55);
-  vec2 q = fract(p) - .5 - (r.xy - .5) * .55 - vec2(sin(uTime * (.35 + r.x * .3) + r.z * 40.) * .12, 0.);
-  float turn = uTime * (.3 + r.y * .5) + r.z * 40.;
+// Loose petals at one distance from us, in metres: they sink about a metre a second, swing, turn, and go left with the
+// wind. How much of one covers this point, and how pink it is.
+vec2 petals(vec2 at, vec3 dir, float far, float d, float seed) {
+  if (far < d) return vec2(0.);
+  float cell = .11 * d + .5;
+  vec2 p = dir.xz / dir.y * d + uTime * vec2(.85, 0.);
+  float lane = floor(p.x / cell);
+  float own = fract(sin(lane * 91.7 + seed) * 4375.85);
+  p.y += uTime * (1. + .35 * own) + own * 57.;
+  vec2 which = vec2(lane, floor(p.y / cell));
+  vec3 r = fract(sin(vec3(dot(which, vec2(12.99, 78.23)), dot(which, vec2(39.35, 11.14)), dot(which, vec2(73.16, 52.24))) + seed) * 43758.55);
+  vec2 q = (fract(p / cell) - .5 - (r.xy - .5) * .5) * cell;
+  q.x -= .10 * sin(uTime * (1.6 + r.x) + r.z * 40.);
+  float turn = uTime * (1.2 + r.y * 1.4) + r.z * 40.;
   q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
-  float face = abs(sin(turn * .7 + r.x * 6.)); // it shows its edge, then its face
-  q.x *= 1. + .9 * q.y * 12. * r.y; // one end narrower, where it held on
-  q.y /= .10 + .62 * face;
-  float size = .022 + .026 * fract(r.z * 37.);
-  float open = mix(1., .25, smoothstep(.34, .10, abs(at.x - .5))); // few of them where the words stand
-  return vec2(step(1. - .17 * open, r.z) * smoothstep(size + .002, size - how.z * size * 24., length(q)), fract(r.x * 17.) * (1.2 - .5 * face));
+  float face = abs(sin(turn * .8 + r.x * 6.)); // it shows its edge, then its face
+  q.y /= .14 + .60 * face;
+  float size = .0085 + .0045 * r.x;
+  float open = mix(1., .3, smoothstep(.34, .10, abs(at.x - .5))); // few of them where the words stand
+  float soft = max(.35 * size, d * .0011);
+  return vec2(step(1. - .10 * open, fract(r.z * 37.)) * smoothstep(size + soft, size - soft, length(q)), fract(r.x * 17.) * (1.2 - .5 * face));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 petal = mix(vec3(.150, .150, .185), vec3(.86, .76, .78), uLight);
-  vec2 near = petals(at, vec3(5.5, 1., .026), 1.), next = petals(at, vec3(9., 1.25, .014), 7.), last = petals(at, vec3(15., 1.5, .012), 13.);
-  float some = near.x * .75 + next.x * .9 + last.x * .8;
+  vec2 near = petals(at, dir, far, 5., 1.), next = petals(at, dir, far, 8.5, 7.), last = petals(at, dir, far, 14., 13.);
+  float some = near.x * .8 + next.x * .85 + last.x * .8;
   petal *= mix(vec3(1.), vec3(1., .72, .80), clamp(near.x * near.y + next.x * next.y + last.x * last.y, 0., 1.));
   // a last thread of morning mist along the foot of the far shore
-  float roll = noise(vec2(at.x * 2.2 - uTime * .0035, uTime * .0016)) * .6 + noise(vec2(at.x * 6.1 + uTime * .0050, 3.)) * .4;
+  float roll = noise(vec2(at.x * 2.2 + uTime * .0035, uTime * .0016)) * .6 + noise(vec2(at.x * 6.1 + uTime * .0050, 3.)) * .4;
   float mist = smoothstep(700., 1300., far) * (1. - step(50000., far)) * smoothstep(.35, .8, roll) * exp(-abs(uEye + dir.z * 1150. - 6.) / 9.);
   light = mix(light, mix(vec3(.030, .044, .060), vec3(.66, .69, .74), uLight), mist * .45);
   return mix(light, petal, clamp(some, 0., 1.) * .85);

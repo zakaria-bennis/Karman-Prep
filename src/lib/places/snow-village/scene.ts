@@ -1,19 +1,17 @@
-/* A village of old timber houses in deep snow, windows lit (scripts/dev/snow-village-scene.py, which prints where the
- * chimneys end). */
+/* Thatched farmhouses in the snow country of Honshu, windows lit, while it snows (scripts/dev/snow-village-scene.py, which
+ * prints where the smoke leaves the ridges). Wind: hardly any, a third of a metre a second to the right: flakes nearly fall
+ * straight, smoke stands, mist creeps the same way. */
 import { loadPlate } from "@/lib/places/plate";
 import { SNOWFALL } from "@/lib/places/winter";
 
-/** Chimneys with a fire under them: metres to the right, ahead and above the eye. */
+/** Ridges with a hearth under them: metres to the right, ahead and above the eye. */
 const CHIMNEYS = [
-  [-15.0, 60.6, -5.4],
-  [8.3, 69.8, -4.4],
-  [-7.8, 90.9, -4.9],
-  [19.2, 89.8, -2.8],
-  [14.6, 111.0, -3.6],
-  [-40.0, 104.6, -5.1],
-  [29.1, 143.1, -2.8],
-  [-33.8, 138.9, -2.1],
-  [8.7, 161.0, -1.3],
+  [-16.4, 61.3, -2.5],
+  [-5.6, 91.6, -2.7],
+  [12.9, 112.0, -3.2],
+  [-42.1, 104.0, -5.0],
+  [28.3, 141.5, 0.2],
+  [-29.4, 140.0, -0.0],
 ];
 
 const shader = /* glsl */ `

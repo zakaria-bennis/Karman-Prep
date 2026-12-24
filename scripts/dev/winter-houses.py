@@ -1,4 +1,4 @@
-"""Old timber houses under deep snow, built board by board for a camera some 40 m away and more (for snow-village-scene.py)."""
+"""Old farmhouses under deep snow, built post by post for a camera some 40 m away and more (for snow-village-scene.py)."""
 import importlib
 import math
 
@@ -108,92 +108,86 @@ class House:
         return bpy.data.objects.new(name, data)
 
 
-def house(name, seed, materials, long=11.0, broad=8.0, low=2.6, high=2.3, pitch=33, stone=True, snow=0.55, shutters=True):
-    """One house, its ridge along x. `low`: the plastered floor, `high`: the wooden one over it, both in metres.
-    Returns it and where its chimney ends."""
+def straw():
+    """A thatch of reeds a man's arm thick, cut off square at the eaves, grey and mossed on its face."""
+    p = w.Paint("thatch")
+    at = p.node("ShaderNodeTexCoord").outputs["Object"]
+    stalks = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (40, 40, 5)).outputs[0], None, 1.0, 6.0, 0.75).outputs[0]
+    stain = p.node("ShaderNodeTexNoise", at, None, 0.7, 6.0, 0.65).outputs[0]
+    c = p.mix(p.ramp(stalks, (0.30, 0.0), (0.72, 1.0)), (0.035, 0.028, 0.020), (0.230, 0.185, 0.125))
+    p.set(Base_Color=p.mix(p.ramp(stain, (0.45, 0.0), (0.75, 0.6)), c, (0.085, 0.090, 0.050)), Roughness=0.95, Normal=p.bump(stalks, 0.05, 1.0))
+    return p.m
+
+
+def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, snow=0.45, floors=3):
+    """A farmhouse as in the snow country of Honshu: low dark walls with white panels, and over them a roof of thatch as steep as
+    hands in prayer, whose gables hold two or three storeys of paper windows. Its ridge runs along x. Slot 6: the thatch."""
     h = House(seed)
     r = h.r
-    a, b, top = long / 2, broad / 2, 0.4 + low + high
+    a, b, start = long / 2, broad / 2, 0.55
     t = math.tan(math.radians(pitch))
-    h.box((-a, -b, -2.5), (a, b, 0.4 + low if stone else 0.4), 1)
-    if stone:
-        h.box((-a - 0.12, -b - 0.12, 0.4 + low - 0.12), (a + 0.12, b + 0.12, 0.4 + low + 0.10), 0)
-    start = 0.4 + low + 0.1 if stone else 0.4
-    for side in (-1, 1):  # boards, standing, a shade apart
-        x = -a
-        while x < a:
-            wide = min(r.uniform(0.15, 0.27), a - x)
-            h.box((x + 0.008, side * (b - 0.02), start), (x + wide - 0.008, side * (b + 0.03 + r.uniform(0, 0.012)), top + 0.2), 0)
-            x += wide + 1e-6
+    top = start + low
+    h.box((-a, -b, -2.5), (a, b, start), 1)
+    h.box((-a, -b, start), (a, b, top), 1)
+    for side in (-1, 1):  # posts, rails, and boards between some of them
+        for x in np.linspace(-a, a, int(long / 1.5) + 1):
+            h.box((x - 0.09, side * b, start - 0.2), (x + 0.09, side * (b + 0.05), top), 0)
+            if r.uniform() < 0.55 and x < a - 1:
+                for k in range(6):
+                    h.box((x + 0.10 + 0.22 * k, side * (b + 0.01), start), (x + 0.30 + 0.22 * k, side * (b + 0.035 + r.uniform(0, 0.01)), start + low * 0.98), 0)
+            elif x < a - 1:
+                h.window(x + 0.75, side * b, start + low * 0.52, 1.15, 1.45, 0, False)
+        for y in np.linspace(-b, b, int(broad / 1.5) + 1):
+            h.box((side * a, y - 0.09, start - 0.2), (side * (a + 0.05), y + 0.09, top), 0)
+        for y in np.linspace(-b + 1.3, b - 1.3, 4):
+            h.window(side * a, y, start + low * 0.52, 1.1, 1.45, 1, False)
+        for z in (start + 0.03, start + low * 0.93):
+            h.box((-a, side * b, z), (a, side * (b + 0.06), z + 0.14), 0)
+            h.box((side * a, -b, z), (side * (a + 0.06), b, z + 0.14), 0)
+    ridge = top + b * t
+    for side in (-1, 1):  # the gable, set back under the thatch: boards, and paper windows storey over storey
         y = -b
         while y < b:
-            wide = min(r.uniform(0.15, 0.27), b - y)
-            m = y + wide / 2
-            h.box((side * (a - 0.02), y + 0.008, start), (side * (a + 0.03 + r.uniform(0, 0.012)), y + wide - 0.008, top + (b - abs(m)) * t), 0)
+            wide = min(r.uniform(0.18, 0.30), b - y)
+            h.box((side * (a - 0.3), y + 0.006, top), (side * (a - 0.26 + r.uniform(0, 0.012)), y + wide - 0.006, top + (b - abs(y + wide / 2)) * t), 0)
             y += wide + 1e-6
-    h.box((-a + 0.05, -b + 0.05, start), (a - 0.05, b - 0.05, top), 2)
-    over, eave, ridge = 0.95, 0.90, top + b * t
-    for side in (-1, 1):  # rafters under wide eaves, and the roof on them
-        for x in np.arange(-a - over + 0.2, a + over, 0.85):
-            reach = (b + eave) / math.cos(math.radians(pitch))
-            h.box((x, 0, -0.22), (x + 0.12, side * reach, -0.04), 0, None)
-            v = h.v[-1]
-            down = np.abs(v[:, 1]) * math.sin(math.radians(pitch))
-            v[:, 1] *= math.cos(math.radians(pitch))
-            v[:, 2] += ridge - down
-        e = b + eave
-        h.quads([(-a - over, 0, ridge), (a + over, 0, ridge), (a + over, side * e, ridge - e * t), (-a - over, side * e, ridge - e * t)], [(0, 1, 2, 3)], 0)
-        for x in (-a - over, a + over):  # barge boards
-            h.quads([(x, 0, ridge + 0.04), (x, 0, ridge - 0.26), (x, side * e, ridge - e * t - 0.26), (x, side * e, ridge - e * t + 0.04)], [(0, 1, 2, 3)], 0)
-    # the snow on it, as thick as it has fallen, round at every edge and curling a little over the eaves
-    n, m = 90, 70
-    x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij")
-    X, Y = x * (a + over + 0.12), y * (b + eave + 0.16)
-    edge = np.minimum((a + over + 0.12) - np.abs(X), (b + eave + 0.16) - np.abs(Y))
-    lump = w.lay(swell, X + 31 * seed, Y + 17 * seed, 13, 0.0) * 0.8 + 0.75 * w.lay(swell, X + 5 * seed, Y, 4.1, 0.0)
-    deep = snow * (1 + 0.45 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.75), 0, 1)) ** 2, 0, 1))
-    base = ridge - np.sqrt(Y**2 + 0.10) * t
-    z = base + deep + 0.03
-    z -= 0.13 * np.exp(-((b + eave + 0.16 - np.abs(Y)) / 0.22))
-    i = np.arange(n * m).reshape(n, m)
-    faces = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
-    h.quads(np.stack([X, Y, z], -1).reshape(-1, 3), faces, 5, 0.5)
-    h.quads(np.stack([X, Y, base + 0.015 - 0.10 * np.exp(-((b + eave + 0.16 - np.abs(Y)) / 0.22))], -1).reshape(-1, 3), faces[:, ::-1], 5, 0.5)
-    # windows: some lit, some not
+        for k in range(floors):
+            z = top + 1.05 + k * (b * t - 1.6) / floors
+            half = (b - (z + 0.6 - top) / t) - 0.5
+            for y in np.arange(-half + 0.55, half, 1.25):
+                h.window(side * (a - 0.26), y, z, 1.0, 1.0, 1, False)
+            h.box((side * (a - 0.3), -half - 0.5, z - 0.72), (side * (a + 0.1), half + 0.5, z - 0.62), 0)
+    # the thatch: two thick slabs that lean on each other, a little hollow in their faces, frayed at the edge
+    over, eave, thick = 0.75, 0.85, 0.72
+    n, m = 60, 40
     for side in (-1, 1):
-        for x in np.linspace(-a + 1.6, a - 1.6, int(long / r.uniform(2.1, 3.3))):
-            x += r.normal(0, 0.18)
-            if r.uniform() < 0.72:
-                h.window(x, side * b, 0.4 + low * 0.56, r.uniform(0.6, 1.05), r.uniform(0.8, 1.3), 0, shutters)
-            if high > 1.6 and r.uniform() < 0.72:
-                h.window(x, side * (b + 0.03), 0.4 + low + 0.15 + high * 0.52, r.uniform(0.6, 1.0), r.uniform(0.75, 1.1), 0, shutters)
-        for y in np.linspace(-b + 1.7, b - 1.7, 3):
-            h.window(side * a, y, 0.4 + low * 0.56, 0.95, 1.2, 1, shutters)
-            if high > 1.6:
-                h.window(side * (a + 0.03), y, 0.4 + low + 0.15 + high * 0.52, 0.9, 1.05, 1, shutters)
-        h.window(side * (a + 0.03), 0.0, top + 0.75, 0.8, 0.85, 1)
-        if high > 1.6:  # a balcony across the gable
-            z = 0.4 + low + 0.12
-            h.box((side * a, -b + 0.3, z - 0.1), (side * (a + 1.05), b - 0.3, z), 0)
-            h.box((side * (a + 0.98), -b + 0.3, z + 0.85), (side * (a + 1.06), b - 0.3, z + 0.95), 0)
-            h.box((side * (a + 0.95), -b + 0.3, z + 0.95), (side * (a + 1.09), b - 0.3, z + 1.05), 5)
-            for y in np.arange(-b + 0.32, b - 0.3, 0.17):
-                h.box((side * (a + 1.0), y, z), (side * (a + 1.035), y + 0.115, z + 0.86), 0)
-    # a door with its steps swept, wood stacked along the wall, a shed leaning on it
-    h.box((a * 0.05, -b - 0.06, 0.1), (a * 0.05 + 1.0, -b + 0.02, 2.3), 2)
-    for k in range(3):
-        h.box((a * 0.05 - 0.2, -b - 0.35 - 0.3 * k, -0.6), (a * 0.05 + 1.2, -b, 0.28 - 0.17 * k), 1)
-    for k in range(int(r.integers(60, 150))):
-        x_, z_ = -a * 0.85 + 0.17 * (k % 16) + r.normal(0, 0.02), 0.25 + 0.15 * (k // 16)
-        h.box((x_, -b - 0.62, z_), (x_ + 0.14, -b - 0.08 + r.normal(0, 0.03), z_ + 0.13), 0)
-    # chimney
-    x, y = r.uniform(-0.55, 0.55) * a, r.choice((-1, 1)) * b * 0.28
-    end = ridge + 0.95
-    h.box((x - 0.36, y - 0.36, top), (x + 0.36, y + 0.36, end), 1)
-    h.box((x - 0.46, y - 0.46, end), (x + 0.46, y + 0.46, end + 0.09), 1)
-    k, j = np.meshgrid(np.linspace(-1, 1, 14), np.linspace(-1, 1, 14), indexing="ij")
-    cap = 0.24 * np.clip(1 - k**4, 0, 1) ** 0.5 * np.clip(1 - j**4, 0, 1) ** 0.5
-    i = np.arange(196).reshape(14, 14)
-    h.quads(np.stack([x + 0.44 * k, y + 0.44 * j, end + 0.095 + cap], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), 5)
+        x, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, m), indexing="ij")
+        out = v * (b + eave)
+        X = x * (a + over + 0.25 * (1 - v))
+        sag = 0.16 * np.sin(np.pi * v) + 0.05 * w.lay(swell, X + seed, out * 2, 5.0)
+        up = ridge + thick / math.cos(math.radians(pitch)) - out * t - sag
+        down = ridge - out * t
+        i = np.arange(n * m).reshape(n, m)
+        f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+        f = f if side < 0 else f[:, ::-1]
+        h.quads(np.stack([X, side * out, up], -1).reshape(-1, 3), f, 6, 0.5)
+        h.quads(np.stack([X, side * out, down], -1).reshape(-1, 3), f[:, ::-1], 6, 0.5)
+        for e in (0, n - 1):  # the square cut at the gables
+            q = np.concatenate([np.stack([X[e], side * out[e], up[e]], -1), np.stack([X[e], side * out[e], down[e]], -1)])
+            h.quads(q, [(k, k + 1, m + k + 1, m + k) for k in range(m - 1)], 6, 0.5)
+        q = np.concatenate([np.stack([X[:, -1], side * out[:, -1], up[:, -1]], -1), np.stack([X[:, -1], side * out[:, -1], down[:, -1]], -1)])
+        h.quads(q, [(k, k + 1, n + k + 1, n + k) for k in range(n - 1)], 6, 0.5)
+    # and the snow on it: deep over the ridge, thinner down the steep, gone in patches where it has slid
+    n, m = 120, 110
+    x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij")
+    X, Y = x * (a + over + 0.22), y * (b + eave + 0.10)
+    v = np.abs(Y) / (b + eave)
+    base = ridge + thick / math.cos(math.radians(pitch)) - np.sqrt(Y**2 + 0.12) * t - 0.16 * np.sin(np.pi * np.clip(v, 0, 1)) - 0.05 * w.lay(swell, X + seed, np.abs(Y) * 2, 5.0)
+    edge = np.minimum((a + over + 0.22) - np.abs(X), (b + eave + 0.10) - np.abs(Y))
+    lump = w.lay(swell, X + 31 * seed, Y * 2 + 17 * seed, 11, 0.0) * 0.6 + 0.5 * w.lay(swell, X + 5 * seed, Y * 2, 3.7, 0.0)
+    slid = np.clip((w.lay(swell, X + 13 * seed, Y * 0.4 + 7 * seed, 19, 0.0) + r.uniform(-0.10, 0.10)) * 6 + 0.9, 0, 1) if r.uniform() < 0.7 else 1.0
+    deep = snow / math.cos(math.radians(pitch)) * (0.75 + 0.45 * np.exp(-((v / 0.12) ** 2)) + 0.35 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.8), 0, 1)) ** 2, 0, 1)) * np.where(v > 0.35, slid, 1.0)
+    i = np.arange(n * m).reshape(n, m)
+    h.quads(np.stack([X, Y, base + deep - 0.12], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), 5, 0.5)
     print(name, h.n, "points", flush=True)
-    return h.object(name, materials), (x, y, end + 0.3)
+    return h.object(name, materials), (r.uniform(-0.3, 0.3) * a, 0.0, ridge + 0.9)

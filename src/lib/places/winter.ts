@@ -62,6 +62,9 @@ float solid(vec2 at, float far) {
  *  covers that point: `light = mix(light, SNOW_LIGHT, snowfall(dir, far, 1.));` It is falling already at time 0, never
  *  comes round again, and costs seven small steps. */
 export const SNOWFALL = /* glsl */ `
+#ifndef SNOW_WIND
+#define SNOW_WIND .35
+#endif
 #define SNOW_LIGHT mix(vec3(.17, .20, .25), vec3(.93, .94, .96), uLight)
 float snowfall(vec3 dir, float far, float much) {
   float all = 0.;
@@ -70,10 +73,12 @@ float snowfall(vec3 dir, float far, float much) {
     if (far < d) break;
     vec2 p = dir.xz / dir.y * d; // where we look through that sheet of air, in metres
     float wide = d * .066 + .10; // one flake to a cell of this size
-    p.x += uTime * (.10 + .012 * d) + (noise(vec2(uTime * .006, float(k) * .37)) - .5) * .5 * wide; // the breeze
+    // the wind carries every flake as fast as it blows, near and far alike: that is why the near ones cross the view
+    // quickly and the far ones hardly move (metres a second to the right; a place may define its own SNOW_WIND, below 0 for the left)
+    p.x -= uTime * SNOW_WIND + (noise(vec2(uTime * .02, float(k) * .37)) - .5) * .6;
     float lane = floor(p.x / wide);
     float own = fract(sin(lane * 91.7 + float(k) * 37.3) * 4375.85);
-    p.y += uTime * (.20 + .034 * d) * (.75 + .5 * own) + own * 77.; // slower near the eye than in truth: calm
+    p.y += uTime * (.55 + .45 * own) + own * 77.; // small dry ones sink at half a metre a second, large ones at one
     vec2 cell = vec2(lane, floor(p.y / wide));
     vec3 r = fract(sin(vec3(dot(cell, vec2(12.99, 78.23)), dot(cell, vec2(39.35, 11.14)), dot(cell, vec2(73.16, 52.24))) + float(k) * 7.7) * 43758.55);
     vec2 at = (r.xy - .5) * .5;
@@ -107,7 +112,7 @@ float plume(vec2 at, vec2 wind) {
     float s = float(i) / 9.;
     // is there a crest upwind, just below this point? Asked of the softened distances, and never at the rim itself: the
     // sharp ones go in steps, and a streamer would copy every step and every tree into the sky
-    vec2 from = at - wind * s;
+    vec2 from = at - wind * s - vec2(0., .020 * s * s); // it blows out level and then settles
     float here = 0., over = 0.;
     for (int j = -1; j <= 1; j++) {
       here += texture(uDepth, from + vec2(float(j) * .006, .006)).g / 3.;

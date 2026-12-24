@@ -1,8 +1,7 @@
-"""The village in deep snow: a handful of old timber houses in a hollow between woods, their windows lit, smoke going
-straight up. Houses, firs, fences and land are made in code; public/places/snow-village/CREDITS.md names the scans and skies.
+"""The village in deep snow: thatched farmhouses in a hollow of the snow country of Honshu, their windows lit, while it snows. Houses, firs, fences and land are made in code; public/places/snow-village/CREDITS.md names the scans and skies.
 
     python scripts/dev/places/assets.py 1k fir_tree_01; python scripts/dev/places/assets.py 2k snow_field_aerial snow_03
-    python scripts/dev/places/assets.py 4k snow_02 kloppenheim_05_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k snow_02 kloofendal_overcast_puresky
     for l in day night; do python scripts/dev/snow-village-scene.py $l /tmp/sv/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -52,18 +51,14 @@ def land(x, y):
 
 
 # ---- the houses, set by hand: x, y, turn, kind, size
-materials = [b.wood("burnt", (0.030, 0.017, 0.010), (0.125, 0.070, 0.040)), b.plaster(), b.wood("shutters", (0.030, 0.045, 0.030), (0.070, 0.085, 0.060)), b.wood("frames", (0.42, 0.40, 0.36), (0.60, 0.58, 0.54)), b.pane(1.3 if light == "day" else 2.6), b.thick_snow()]
-red = [materials[0], materials[1], b.wood("red", (0.110, 0.020, 0.014), (0.200, 0.050, 0.035)), *materials[3:]]
+materials = [b.wood("burnt", (0.020, 0.014, 0.011), (0.105, 0.075, 0.055)), b.plaster(), b.wood("shutters", (0.030, 0.026, 0.022), (0.090, 0.075, 0.060)), b.wood("frames", (0.045, 0.035, 0.028), (0.110, 0.085, 0.065)), b.pane(1.3 if light == "day" else 2.6), b.thick_snow(), b.straw()]
 grey = [b.wood("silver", (0.050, 0.042, 0.036), (0.190, 0.165, 0.140)), *materials[1:]]
-# no two built alike: another length, another pitch, other shutters or none, some all of wood
-SORTS = ((10, 13, 7.6, 9.0, 2.3), (13, 16, 8.0, 9.2, 2.3), (6.5, 9, 5.6, 6.8, 1.1), (8.5, 11, 7.6, 9.0, 2.7), (9, 14, 7.0, 9.5, 2.6), (12, 15, 9.5, 11, 2.7))
+SORTS = ((11, 14), (14, 18), (8, 10), (10, 13), (7, 9), (15, 19))  # how long; no two are built alike
 
 
 def built(k, sort):
-    low_, high_, thin, thick, up = SORTS[sort]
-    barn = sort == 4
-    skins = (materials, red, grey, materials, grey)[int(r.integers(0, 5))] if not barn else grey
-    return b.house(f"house{k}", 100 + k, skins, r.uniform(low_, high_), r.uniform(thin, thick), r.uniform(1.3, 1.6) if barn else r.uniform(2.3, 2.9), up * r.uniform(0.85, 1.15), r.uniform(26, 41), stone=not barn and r.uniform() < 0.8, snow=r.uniform(0.32, 0.75), shutters=r.uniform() < 0.5)
+    long = r.uniform(*SORTS[sort])
+    return b.thatched(f"house{k}", 100 + k, materials if r.uniform() < 0.6 else grey, long, np.clip(long * r.uniform(0.58, 0.72), 6.0, 11), r.uniform(2.5, 3.2), r.uniform(54, 60), r.uniform(0.30, 0.55), 2 if long < 10.5 else 3)
 
 
 houses = [(-14.5, 62, 0.35, 0, 1.0), (10.5, 70, -0.5, 3, 1.0), (-25, 84, 1.25, 2, 1.0), (-7.5, 92, -0.2, 1, 1.0), (22, 91, 0.9, 5, 1.0), (13, 112, 0.15, 0, 1.0), (-22, 112, 0.6, 3, 1.0), (36, 118, -0.35, 4, 1.0), (-42, 104, -0.3, 4, 0.95),
@@ -169,15 +164,17 @@ data.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", np.ful
 data.materials.append(grey[0])
 bpy.context.scene.collection.objects.link(bpy.data.objects.new("wires", data))
 
+# it snows, so the sky is closed, by day and by night; at night the clouds still hold a little of the moon
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 42, 30, 3.2, (1, 0.97, 0.92), 0.18)
-    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
-    w.air(9000, (0.017, 0.038, 0.068))
+    kit.sky("kloofendal_overcast_puresky", 40, 40, 0.10, (0.75, 0.88, 1.0), 0.055)
+    w.one_sun(1.5)
+    w.deepen_sky(1.0, 1.0, (0.50, 0.74, 1.12))
+    w.air(2600, (0.018, 0.030, 0.050))
 else:
-    kit.sky("kloppenheim_05_puresky", 58, 13, 6.5, (1, 0.84, 0.68), 0.75)
-    w.one_sun(7.0)
-    w.deepen_sky(0.62)  # the page's camera adds the colour
-    w.air(7000, (0.44, 0.45, 0.52), (0.62, 0.50, 0.44), 58)
+    kit.sky("kloofendal_overcast_puresky", 40, 35, 0.5, (1, 0.96, 0.92), 0.85)
+    w.one_sun(2.5)
+    w.deepen_sky(1.0, 1.0, (0.90, 0.97, 1.10))
+    w.air(2600, (0.52, 0.56, 0.64))
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)
