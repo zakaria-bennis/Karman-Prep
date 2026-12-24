@@ -31,10 +31,10 @@ seen = land.aerial("clouds")
 
 def snow(x, y, z, flat):
     """How sure the snow is here: above 0 it lies. Glaciers where the photograph shows them; gullies and shelves hold it."""
-    lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-2.9, -1.9, -0.7, 0.5, 2.2])
+    lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-3.4, -2.9, -2.2, -0.9, 1.6])
     lie = lie + np.clip(land.hollow(x, y, 14) / 2.5, -2.0, 2.4) + np.clip(land.hollow(x, y, 45) / 10, -1.8, 2.2)
     inside = smooth(400, 900, y) * (1 - smooth(8200, 9000, y))
-    return lie + 1.3 * smooth(0.30, 0.55, seen(x, y)[..., :3].min(-1)) * inside + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2)
+    return lie + 1.0 * smooth(0.34, 0.60, seen(x, y)[..., :3].min(-1)) * inside + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2)
 
 
 p = h.true_rock("schist", (0.062, 0.060, 0.058), (0.142, 0.134, 0.124), (0.190, 0.138, 0.094), (0.22, 0.208, 0.192), stains=0.5, scale=0.8)

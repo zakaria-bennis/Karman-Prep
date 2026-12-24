@@ -46,7 +46,7 @@ land.change = rolling
 
 def green(x, y, z, flat):
     """Grass wherever it can hold: to the very edge, and in tongues down the cliffs."""
-    hold = flat + 1.1 * np.clip(seen(x, y)[..., 3] - 0.02, -0.08, 0.10) + 0.07 * patches(x, y, 70, 5) + 0.05 * patches(x, y, 18, 6)
+    hold = flat + 0.06 + 0.8 * np.clip(seen(x, y)[..., 3] - 0.02, -0.08, 0.10) + 0.07 * patches(x, y, 70, 5) + 0.05 * patches(x, y, 18, 6)
     ours = smooth(0.42, 0.58, hold) * (1 - smooth(230, 420, y))  # the slope we stand on is all turf
     return np.maximum(ours, smooth(0.66, 0.78, hold)) * smooth(9, 26, land.above(z) + 7 * patches(x, y, 40, 7))
 
@@ -69,13 +69,13 @@ def ledges(x, y, z, p, n):
     return out * wall
 
 
-p = h.true_rock("cliff", (0.165, 0.136, 0.106), (0.310, 0.262, 0.205), (0.330, 0.215, 0.125), (0.40, 0.350, 0.285), stains=0.8, scale=0.22)
+p = h.true_rock("cliff", (0.130, 0.108, 0.086), (0.255, 0.215, 0.170), (0.285, 0.185, 0.108), (0.34, 0.298, 0.243), stains=0.8, scale=0.22)
 turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 22, 0.3), p.scan("aerial_grass_rock", "diff", 85, 1.3)), 0.78, 0.27, (0.88, 1.0, 0.60))
 turf = p.mix(p.ramp(p.noise(38, 7, 0.65, 40), 0.42, 0.66, 0.0, 0.55), turf, p.tone(turf, 0.7, 1.25, (1.0, 0.90, 0.66)))
 photo, there = p.above(land)
-turf = p.mix(p.sum("MULTIPLY", 0.72, there), turf, p.tone(photo, 1.15, 0.92, (0.94, 1.0, 0.86)))
+turf = p.mix(p.sum("MULTIPLY", 0.40, there), turf, p.tone(photo, 1.3, 0.62, (0.80, 1.0, 0.56)))
 # where the cliff eases there is bare crumbling earth, in the colours it has from the air
-worn = p.mix(1.0, p.tone(photo, 0.95, 0.85), p.ramp(p.noise(1.8, 8, 0.72, 42), 0.28, 0.70, 0.60, 1.25), "MULTIPLY")
+worn = p.mix(1.0, p.tone(photo, 1.05, 0.58), p.ramp(p.noise(1.8, 8, 0.72, 42), 0.28, 0.70, 0.60, 1.25), "MULTIPLY")
 earth = p.mix(p.sum("MULTIPLY", there, p.ramp(p.number("steep"), 0.42, 0.24)), p.colour, worn)
 held = p.ramp(p.sum("ADD", p.number("green"), p.sum("MULTIPLY", 1.0, p.sum("SUBTRACT", p.noise(3.4, 5, 0.68, 41), 0.5))), 0.36, 0.56)
 c = p.mix(held, earth, turf)
@@ -97,7 +97,7 @@ Z = land.above(land.at(X, Y)) + (X * X + Y * Y) / 14.9e6
 rocks = np.stack([X, Y, Z], -1).reshape(-1, 3)
 waves = sea.waves(((105, 0.32), (74, 0.20), (48, 0.10)), (-0.55, 0.62), wind=0.027, longest=22)
 high = EYE + land.foot
-water = Water([rocks[rocks[:, 2] > -2].astype("f4")], high, HALF, [2.0], waves, (-120, 230, 160, 800), kit.ASSETS, down=36, foam=dict(strong=3.2, reach=6.5, fade=0.07, churn=1.7), fine=(0.16, 0.45),
+water = Water([rocks[rocks[:, 2] > -2].astype("f4")], high, HALF, [2.0], waves, (-120, 230, 160, 800), kit.ASSETS, down=36, foam=dict(strong=3.2, reach=6.5, fade=0.07, churn=1.7), fine=(0.16 * h.fine, 0.45 * h.fine),
               look=dict(shallow=(0.020, 0.105, 0.110), deep=(0.008, 0.042, 0.078)))
 
 
