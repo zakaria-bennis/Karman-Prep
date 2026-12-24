@@ -80,12 +80,16 @@
     "sea-stacks": [
       97,
       96
+    ],
+    "zion-valley": [
+      93,
+      85
     ]
   },
   "passed": [],
   "now": [
-    "zion-valley",
     "great-canyon",
+    "river",
     "fjord",
     "pale-towers",
     "lone-volcano",

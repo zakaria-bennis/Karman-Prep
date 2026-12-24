@@ -361,6 +361,17 @@
       $("now").append(...board.now.map((p) => tile(p)));
       $("next").append(...board.next.map((p) => tile(p)));
 
+      // a new version of the page opens where the last one was
+      const kept = (what) => {
+        try {
+          return localStorage.getItem(`places-board-${what}`);
+        } catch {}
+      };
+      const keep = (what, value) => {
+        try {
+          localStorage.setItem(`places-board-${what}`, value);
+        } catch {}
+      };
       const stage = $("stage");
       let canvas = stage.querySelector("canvas");
       let place,
@@ -391,9 +402,7 @@
         $("first").style.backgroundPosition = cell(info.cell);
         for (const b of document.querySelectorAll("[data-place]"))
           b.setAttribute("aria-current", String(b.dataset.place === id));
-        try {
-          history.replaceState(null, "", `#${id}`);
-        } catch {}
+        keep("place", id);
         // the next place comes on once it is ready; until then the one before it plays on
         const fresh = canvas.cloneNode();
         canvas.before(fresh);
@@ -442,7 +451,10 @@
       };
       $("back").onclick = () => step(-1);
       $("on").onclick = () => step(1);
-      $("hour").onclick = () => setHour(hour === "night" ? "day" : "night");
+      $("hour").onclick = () => {
+        setHour(hour === "night" ? "day" : "night");
+        keep("hour", hour);
+      };
       $("tour").onclick = () => touring(!tour);
       $("full").onclick = () =>
         document.fullscreenElement
@@ -469,8 +481,12 @@
         if (still) draw(20);
       });
       measure.observe(stage);
+      if (["day", "night"].includes(kept("hour"))) {
+        hour = kept("hour");
+        day = hour === "day" ? 1 : 0;
+      }
       setHour(hour);
-      const asked = location.hash.slice(1);
+      const asked = kept("place");
       show(board.done.some((p) => p.id === asked) ? asked : board.done[0].id);
       if (!still)
         requestAnimationFrame(function frame(now) {
