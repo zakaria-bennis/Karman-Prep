@@ -62,10 +62,13 @@ _PETALS = []
 
 
 def petals():
-    """Thin living tissue: half of the light goes through it."""
+    """Thin living tissue: half of the light goes through it. No two plants have quite one colour."""
     if not _PETALS:
         p = lakes.Paint("petals")
         own = p.node("ShaderNodeAttribute", attribute_name="own").outputs["Color"]
+        one = p.node("ShaderNodeObjectInfo").outputs["Random"]
+        other = p.sum("FRACT", p.sum("MULTIPLY", one, 7.31))
+        own = p.node("ShaderNodeHueSaturation", p.ramp(one, (0.0, 0.484), (1.0, 0.518)), p.ramp(other, (0.0, 0.66), (1.0, 1.0)), p.sum("ADD", 0.76, p.sum("MULTIPLY", p.sum("FRACT", p.sum("MULTIPLY", one, 13.7)), 0.50)), 1.0, own).outputs[0]
         p.put(own, p.body.inputs["Base Color"])
         p.body.inputs["Roughness"].default_value = 0.62
         p.body.inputs["Specular IOR Level"].default_value = 0.25
@@ -103,15 +106,18 @@ def lupin(name, hues, seed, high=0.75, spikes=3, age=0.0):
             h.blade(top, out, lean, r.uniform(0.050, 0.075), 0.015, GREEN, DUSTY, droop=0.12, fold=0.5, blunt=0.75, rows=4)
     for spike in range(spikes):
         turn, reach = r.uniform(0, 2 * np.pi) if spike else 0.3, 0.02 + 0.09 * spike / max(spikes - 1, 1)
-        tall, lean = high * r.uniform(0.62, 1.12), r.uniform(0.02, 0.22)
+        tall, lean = high * r.uniform(0.62, 1.12), r.uniform(0.02, 0.36)
         over, crook = np.clip(age + r.normal(0, 0.12), 0, 0.75) * (age > 0), r.normal(0, 0.05, 2)
         bend = lambda t, turn=turn, reach=reach, lean=lean, tall=tall, crook=crook: np.array([np.cos(turn) * (reach + lean * t**1.8) + crook[0] * np.sin(4 * t), np.sin(turn) * (reach + lean * t**1.8) + crook[1] * np.sin(4 * t), tall * (t - 0.25 * lean * t**3)])  # noqa: E731
         h.stalk([bend(t) for t in np.linspace(0, 0.985, 9)], 0.0065, GREEN, 6)
-        flag, eye, wing = hues[spike % len(hues)]
+        flag, eye, wing = (np.array(c) for c in hues[spike % len(hues)])
+        # every spike has its own strength of colour, and its older whorls turn paler and rosier
+        faint, rosy = r.uniform(0.0, 0.42), np.array((0.62, 0.40, 0.66))
         start, count = r.uniform(0.46, 0.66), int(r.integers(13, 23))
         for k in range(count):
             t = k / (count - 1)
             open_, at = np.clip((0.92 - t) * 2.6, 0, 1), bend(start + (1 - start) * t**0.92)
+            worn = np.clip(faint + 0.40 * (1 - t) ** 2, 0, 0.7)
             size = 0.0155 * (0.30 + 0.70 * open_) * r.uniform(0.86, 1.12)
             if t < over:  # gone over: a few brown rags, and pods standing off the stem
                 for _ in range(int(r.integers(2, 6))):
@@ -127,7 +133,7 @@ def lupin(name, hues, seed, high=0.75, spikes=3, age=0.0):
                 out = way(a, 0.25 + 0.9 * (1 - open_) + r.normal(0, 0.1))
                 foot = at + out * (0.004 + 0.006 * open_)
                 young = (1 - open_) * 0.55
-                shade = lambda c, young=young: np.array(c) * (1 - young) + np.array((0.12, 0.17, 0.09)) * young  # noqa: E731
+                shade = lambda c, young=young, worn=worn: (c + (rosy - c) * worn) * (1 - young) + np.array((0.12, 0.17, 0.09)) * young  # noqa: E731
                 # wings: a closed pouch, held forward; the flag stands up behind it, folded back at its sides
                 side = np.cross(out, UP)
                 for s in (-1, 1):
