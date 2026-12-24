@@ -41,12 +41,16 @@ def sheet_of(rows, columns, closed=False):
 
 
 def painted(name, parts, material):
-    """One mesh from many (points, faces, paint)."""
+    """One mesh from many (points, faces, paint[, where each point lies on its leaf: along its veins, and out from the middle])."""
     start = np.cumsum([0] + [len(p[0]) for p in parts[:-1]])
     o = trees.woods.quads(name, np.concatenate([p[0] for p in parts]), np.concatenate([p[1] + s for p, s in zip(parts, start)]))
     paint = np.concatenate([np.broadcast_to(p[2], (len(p[0]), 3)) for p in parts])
     o.data.attributes.new("paint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[paint, np.ones(len(paint))].astype("f4").ravel())
-    o.data.uv_layers.new(name="UVMap")
+    layer = o.data.uv_layers.new(name="UVMap")
+    if any(len(p) > 3 for p in parts):
+        lies = np.concatenate([p[3] if len(p) > 3 else np.full((len(p[0]), 2), -9.0) for p in parts])
+        faces = np.concatenate([p[1] + s for p, s in zip(parts, start)])
+        layer.data.foreach_set("uv", lies[faces.ravel()].astype("f4").ravel())
     o.data.materials.append(material)
     bpy.context.scene.collection.objects.unlink(o)
     return o
@@ -253,18 +257,52 @@ def bell(r, long=0.017, blue=(0.17, 0.16, 0.52)):
     return [(points, sheet_of(rows, columns, True), np.clip(paint.reshape(-1, 3), 0, 0.9))]
 
 
+def panicles(r, kinds=8, mauve=(0.30, 0.19, 0.55), long=0.24):
+    """Jacaranda in flower, grown along z: a loose cone of thirty nodding trumpets, five lobes each, no two of one tone; buds at the tip."""
+    petal, made = bpy.data.materials.get("jacaranda") or silk("jacaranda", 0.5, 0.25), []
+    for k in range(kinds):
+        parts, tall = [], long * r.uniform(0.8, 1.25)
+        bow = r.normal(0, 0.10, 2)
+        stem = np.array([[bow[0] * t * t * tall, bow[1] * t * t * tall, t * tall] for t in np.linspace(-0.15, 1, 7)])
+        v, f, _ = trees.tube(stem, np.linspace(0.0034, 0.0012, 7), 5, 1.0)
+        parts.append((v, f, (0.16, 0.13, 0.08)))
+        n = int(r.integers(26, 40))
+        for i in range(n):
+            t = (i + 0.5) / n
+            at = np.array([bow[0] * t * t * tall, bow[1] * t * t * tall, t * tall])
+            a, reach = i * 2.4 + r.normal(0, 0.4), (0.095 * (1 - t) ** 0.8 + 0.018) * r.uniform(0.6, 1.2)
+            end = at + np.array([math.cos(a), math.sin(a), 0.35]) * reach
+            v, f, _ = trees.tube(np.array([at, (at + end) / 2 + [0, 0, 0.004], end]), np.array([0.0013, 0.0010, 0.0008]), 3, 1.0)
+            parts.append((v, f, (0.20, 0.15, 0.12)))
+            size = 0.041 * r.uniform(0.8, 1.12) * (1 if t < 0.8 else 0.45)
+            u, b = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, math.tau, 15, endpoint=False), indexing="ij")
+            lobe = 0.5 + 0.5 * np.cos(b * 5)
+            wide = size * (0.055 + 0.17 * np.clip((u - 0.12) * 2.2, 0, 1) ** 0.8 + (0.30 * np.maximum(u - 0.68, 0) / 0.32 * (0.35 + 0.65 * lobe) if t < 0.8 else 0))
+            p = np.stack([wide * np.cos(b), wide * np.sin(b) * 0.85, size * (u - 0.10 * np.maximum(u - 0.8, 0) / 0.2 * (1 - lobe))], -1).reshape(-1, 3)
+            p[:, 1] += size * 0.16 * u.ravel() ** 2
+            tone = np.array(mauve) * r.uniform(0.75, 1.3) * (1 + r.normal(0, 0.05, 3))
+            shade = (0.72 + 0.42 * u + 0.10 * np.cos(b * 5))[..., None]
+            d = np.array([math.cos(a), math.sin(a), r.uniform(-0.75, 0.25)])
+            parts.append((end + p @ frame(d, r), sheet_of(7, 15, True), np.clip(tone * shade, 0, 0.9).reshape(-1, 3)))
+        made.append(painted(f"panicle {k}", parts, petal))
+    print("panicles", kinds, len(made[0].data.polygons), "faces each", flush=True)
+    return made
+
+
 def bluebells(r, kinds=6, many=1, wide=0.0, high=(0.20, 0.36), leafy=5, bells=(6, 12), blue=(0.17, 0.16, 0.52)):
     """Bluebells as they grow: arching green stems, all their bells to one side and nodding, over long flat leaves.
     `many` of them within `wide` metres make one object, for further off."""
     petal, blade, made = bpy.data.materials.get("bluebell") or silk("bluebell", 0.4, 0.2), bpy.data.materials.get("bluebell leaf") or silk("bluebell leaf", 0.45, 0.45), []
-    ready = [bell(r, blue=blue) for _ in range(10)]
+    # no two alike: most are deep, some lean to pink, some have begun to fade
+    ready = [bell(r, blue=np.array(blue) * r.uniform(0.7, 1.25) + pale) for pale in ([0, 0, 0], [0, 0, 0], [0.05, 0, 0], [0.10, 0.02, 0.02], [0.13, 0.12, 0.10]) for _ in range(4)]
     for k in range(kinds):
         parts, green = [], []
         for _ in range(many):
             foot = np.array([*(r.normal(0, 0.45, 2) * wide), 0.0]) if many > 1 else np.zeros(3)
-            tall, way = r.uniform(*high), r.uniform(0, math.tau)
+            tall, way = r.uniform(*high) * (r.uniform(0.6, 1) if r.uniform() < 0.3 else 1), r.normal(0.5, 0.9)  # they lean to the light
+            hue = int(r.integers(5)) * 4
             over = np.array([math.cos(way), math.sin(way), 0])
-            path = lambda t: foot + over * tall * 0.42 * t**3 + np.array([0, 0, tall * (t - 0.16 * t**4)])  # noqa: B023, E731
+            path = lambda t: foot + over * tall * (0.06 * t + 0.20 * t**5) + np.array([0, 0, tall * (t - 0.10 * t**5)])  # noqa: B023, E731
             v, f, _ = trees.tube(np.array([path(t) for t in np.linspace(-0.05, 1, 9)]), np.linspace(0.0024, 0.0010, 9), 5, 1.0)
             parts.append((v, f, (0.12, 0.19, 0.07)))
             count = int(r.integers(*bells))
@@ -276,7 +314,7 @@ def bluebells(r, kinds=6, many=1, wide=0.0, high=(0.20, 0.36), leafy=5, bells=(6
                 v, f, _ = trees.tube(np.array([at, (at + hang) / 2 + [0, 0, 0.003], hang]), np.full(3, 0.0006), 3, 1.0)
                 parts.append((v, f, (0.12, 0.12, 0.30)))
                 nod = -(out * r.uniform(0.2, 0.7) + [0, 0, -1])
-                parts += placed(ready[r.integers(10)], hang, nod, r, 1.0 - 0.45 * (i / count) ** 2)
+                parts += placed(ready[hue + r.integers(4)], hang, nod, r, 1.0 - 0.45 * (i / count) ** 2)
             for j in range(leafy):
                 a, long, broad = way + j * 1.3 + r.normal(0, 0.4), tall * r.uniform(0.7, 1.15), r.uniform(0.005, 0.009)
                 t, side = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 3), indexing="ij")
@@ -288,6 +326,30 @@ def bluebells(r, kinds=6, many=1, wide=0.0, high=(0.20, 0.36), leafy=5, bells=(6
                 green.append((p, sheet_of(9, 3), tone))
         made.append(trees.joined(f"bluebell {many} {k}", [painted(f"bells {many} {k}", parts, petal), painted(f"straps {many} {k}", green, blade)]))
     print("bluebells", kinds, "x", many, len(made[0].data.polygons), "faces each", flush=True)
+    return made
+
+
+def garlic(r, kinds=6):
+    """Wild garlic: a ball of white stars on a bare stem over a few broad leaves."""
+    petal, blade, made = silk("garlic", 0.35, 0.2), bpy.data.materials.get("bluebell leaf") or silk("bluebell leaf", 0.45, 0.45), []
+    stars = [saucer(r, 0.017, 0.0, 6) for _ in range(4)]
+    for k in range(kinds):
+        parts, green, tall = [], [], r.uniform(0.18, 0.30)
+        top = np.array([*r.normal(0, 0.02, 2), tall])
+        v, f, _ = trees.tube(np.array([[0, 0, -0.02], top * [0.4, 0.4, 0.5], top]), np.array([0.002, 0.0017, 0.0014]), 5, 1.0)
+        parts.append((v, f, (0.16, 0.26, 0.08)))
+        for _ in range(int(r.integers(9, 18))):
+            d = r.normal(size=3) + [0, 0, 0.7]
+            d /= np.linalg.norm(d)
+            parts += placed(stars[r.integers(4)], top + d * 0.021, d, r, r.uniform(0.7, 1.1))
+        for j in range(int(r.integers(3, 6))):
+            a, long, broad = r.uniform(0, math.tau), r.uniform(0.16, 0.26), r.uniform(0.018, 0.030)
+            t, side = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 5), indexing="ij")
+            reach, rise = long * (0.30 * t + 0.6 * t**2), long * (0.9 * t - 0.75 * t**2.2)
+            half = broad * np.sin(np.pi * np.clip(t * 0.88 + 0.05, 0, 1)) * side
+            x, y = reach * math.cos(a) - half * math.sin(a), reach * math.sin(a) + half * math.cos(a)
+            green.append((np.stack([x, y, rise + np.abs(side) * broad * 0.4 - 0.005], -1).reshape(-1, 3), sheet_of(9, 5), np.array([0.07, 0.17, 0.03]) * r.uniform(0.75, 1.2)))
+        made.append(trees.joined(f"garlic {k}", [painted(f"stars {k}", parts, petal), painted(f"garlic leaves {k}", green, blade)]))
     return made
 
 

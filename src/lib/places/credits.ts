@@ -214,6 +214,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The palm beach",
     where: "Real film of the water; the sand and the shadows are built",
   },
+  "bluebell-wood": {
+    name: "The bluebell wood",
+    where: "A beech wood in May, grown flower by flower",
+  },
   baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
     name: "The river bend",

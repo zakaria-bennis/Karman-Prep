@@ -362,27 +362,26 @@ def turned(objects, word, *how, **more):
     return made
 
 
-def regrade(m, value=1.0, saturation=1.0, tint=(1, 1, 1), own=0.25, hue=0.5):
+def regrade(m, value=1.0, saturation=1.0, tint=(1, 1, 1), own=0.25, hue=0.5, whole=False):
     """Another brightness, saturation, hue (0.5 leaves it; less turns green toward gold and red) and tint for a
-    scanned plant; every one of them gets a shade of its own."""
+    scanned plant; every one of them gets a shade of its own. `whole`: all its photos, where a trunk wears one below and another above."""
     t = m.node_tree
-    photo = next((n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name), None)
-    if not photo:
-        return
-    ends = [link.to_socket for link in photo.outputs[0].links]
-    each, change, dye, ramp = (t.nodes.new("ShaderNode" + n) for n in ("ObjectInfo", "HueSaturation", "Mix", "MapRange"))
-    ramp.inputs[3].default_value, ramp.inputs[4].default_value = value * (1 - own), value * (1 + own)
-    t.links.new(each.outputs["Random"], ramp.inputs[0])
-    t.links.new(ramp.outputs[0], change.inputs["Value"])
-    change.inputs["Saturation"].default_value, change.inputs["Hue"].default_value = saturation, hue
-    dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
-    dye.inputs[0].default_value = 1
-    a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
-    b.default_value = (*tint, 1)
-    t.links.new(photo.outputs[0], change.inputs["Color"])
-    t.links.new(change.outputs[0], a)
-    for end in ends:
-        t.links.new(next(o for o in dye.outputs if o.type == "RGBA"), end)
+    photos = [n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name]
+    for photo in photos if whole else photos[:1]:
+        ends = [link.to_socket for link in photo.outputs[0].links]
+        each, change, dye, ramp = (t.nodes.new("ShaderNode" + n) for n in ("ObjectInfo", "HueSaturation", "Mix", "MapRange"))
+        ramp.inputs[3].default_value, ramp.inputs[4].default_value = value * (1 - own), value * (1 + own)
+        t.links.new(each.outputs["Random"], ramp.inputs[0])
+        t.links.new(ramp.outputs[0], change.inputs["Value"])
+        change.inputs["Saturation"].default_value, change.inputs["Hue"].default_value = saturation, hue
+        dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
+        dye.inputs[0].default_value = 1
+        a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
+        b.default_value = (*tint, 1)
+        t.links.new(photo.outputs[0], change.inputs["Color"])
+        t.links.new(change.outputs[0], a)
+        for end in ends:
+            t.links.new(next(o for o in dye.outputs if o.type == "RGBA"), end)
 
 
 def lamp(left, high, power, colour, wide=0.6):
