@@ -29,7 +29,9 @@ for (const [width, height] of [
     await expect(bar).toHaveCSS("opacity", "1");
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
 
-    /* nothing lies over a link that is on the screen */
+    /* nothing lies over a link that is on the screen; the dev server's own badge, which no visitor has, sits over
+       the social links */
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
     const covered = await page.locator(".ft a").evaluateAll((links) =>
       links
         .map((a) => {
