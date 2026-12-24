@@ -150,7 +150,7 @@ export default function Guide({
               </section>
             ))}
             <p className="gd-checked">
-              Written by Karman Prep. We checked every link on December 24, 2026.{" "}
+              Written by Karman Prep. Last updated December 24, 2026.{" "}
               <a href={`${ROUTES.satPrep}/${country.slug}`}>SAT prep in {country.name}</a>
             </p>
           </article>
