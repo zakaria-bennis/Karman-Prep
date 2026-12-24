@@ -293,5 +293,8 @@ def grow(name, trees, weights, land, eye, start, end, apart, low, high, thick, h
     for k in np.linspace(0.04, 0.97, 30):  # is a ridge in front?
         seen &= eye + (h + 30 - eye) * k > land(q[:, 0] * k, q[:, 1] * k) - 2
     q, h = q[seen], h[seen]
-    size = np.clip(rng.normal((low + high) / 2, (high - low) / 3, len(q)), low * 0.6, high * 1.2)
+    # trees of an age stand together: old stands, thickets of young ones, and odd ones in both
+    stand = soft((256, 256), (9, 4), 11)
+    age = map_coordinates(stand, [q[:, 1] / 9 % 256, q[:, 0] / 9 % 256], order=1, mode="grid-wrap")
+    size = np.clip((low + high) / 2 + (high - low) * (0.20 * age + 0.22 * rng.normal(size=len(q))), low * 0.6, high * 1.2)
     return kit.scatter(name, trees, np.stack([q[:, 0], q[:, 1], h - 0.4], -1), size, weights)
