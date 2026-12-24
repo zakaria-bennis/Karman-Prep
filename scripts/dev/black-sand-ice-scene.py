@@ -60,7 +60,7 @@ where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 grit = p.node("ShaderNodeTexNoise", where, None, 420.0, 2.0, 0.6).outputs[0]
 patch = p.scan("snow_field_aerial", "height", 6.0, 0.4)
 wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.16)), (0.10, 1.0), (0.30, 0.0))
-p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0045, 0.0045, 0.0052), (0.024, 0.023, 0.023)))
+p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.017, 0.020, 0.025)))
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
@@ -87,8 +87,8 @@ def clear_ice():
     cloud = p.node("ShaderNodeTexNoise", at, None, 2.6, 7.0, 0.65).outputs[0]
     fine_ = p.node("ShaderNodeTexNoise", at, None, 21.0, 6.0, 0.7).outputs[0]
     cell = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeVectorMath", at, p.node("ShaderNodeTexNoise", at, None, 2.0, 4.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 3.1, feature="DISTANCE_TO_EDGE").outputs[0]
-    flaw = p.sum("MULTIPLY", p.ramp(cell, (0.0, 1.0), (0.030, 0.0)), p.ramp(cloud, (0.40, 0.0), (0.60, 1.0)))
-    milk = p.sum("MAXIMUM", p.ramp(cloud, (0.52, 0.0), (0.76, 0.85)), p.sum("MULTIPLY", flaw, 0.8))
+    flaw = p.sum("MULTIPLY", p.ramp(cell, (0.0, 1.0), (0.022, 0.0)), p.ramp(cloud, (0.46, 0.0), (0.60, 1.0)))
+    milk = p.sum("MAXIMUM", p.ramp(cloud, (0.60, 0.0), (0.80, 0.75)), p.sum("MULTIPLY", flaw, 0.8))
     p.set(Base_Color=p.mix(milk, (0.90, 0.965, 0.98), (0.86, 0.885, 0.895)), IOR=1.31)
     p.set(Transmission_Weight=p.sum("SUBTRACT", 0.97, p.sum("MULTIPLY", milk, 0.80)))
     p.set(Roughness=p.sum("ADD", 0.035, p.sum("MULTIPLY", milk, 0.40)))
@@ -129,9 +129,9 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(20000, (0.017, 0.038, 0.068), mirrored=True)
 else:
-    kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.72, 0.46), 0.12)
-    w.one_sun(6.0)
-    w.deepen_sky(0.60)  # the page's camera adds the colour
+    kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.84, 0.66), 0.13)
+    w.one_sun(16.0)
+    w.deepen_sky(0.55)  # the page's camera adds the colour
     w.air(20000, (0.40, 0.37, 0.42), (0.72, 0.50, 0.40), 9, mirrored=True)
 scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.transmission_bounces = 5, 14, 12

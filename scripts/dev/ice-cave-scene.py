@@ -46,7 +46,7 @@ p = np.stack(np.broadcast_arrays(x, y * 0.42, z), -1).astype("f4") + 0.16 * slow
 large, small = lakes_ice.cups(r, p, 0.82), lakes_ice.cups(r, p, 0.36)
 del p
 some = np.clip(0.55 + 0.6 * slow[1], 0.15, 1)
-air += 0.30 * (0.42 - large) + 0.085 * some * (0.45 - small)
+air += 0.40 * (0.42 - large) + 0.105 * some * (0.45 - small)
 from skimage.measure import marching_cubes  # noqa: E402
 
 co, f, _, _ = marching_cubes(air, 0.0, spacing=(step,) * 3)
@@ -56,7 +56,7 @@ cup = on(large)
 co = co + [a[0] for a in axes]
 # how much daylight comes through: most where the roof is thin and in the middle of a cup
 roof = np.clip((co[:, 2] - 0.2) / 3.4, 0, 1)
-through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.22 - 0.62 * np.clip(cup, 0, 1) ** 1.6) * (1.10 - 0.30 * np.clip(on(small), 0, 1) ** 1.5) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
+through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.42 - 0.98 * np.clip(cup, 0, 1) ** 1.3) * (1.10 - 0.30 * np.clip(on(small), 0, 1) ** 1.5) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
 layers = co[:, 2] + 0.16 * co[:, 0] - 0.07 * co[:, 1] + 0.35 * on(slow[2]) + 0.4 * on(slow[1])
 del large, small, air, slow
 m = bpy.data.meshes.new("ice")
@@ -94,7 +94,7 @@ glow = q.sum("MULTIPLY", q.number("through"), q.sum("SUBTRACT", 1.0, q.sum("MULT
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", veins, 0.9)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
 deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.010, 0.115, 0.215), (0.150, 0.400, 0.480))  # the thicker, the bluer
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 1.35 if light == "day" else 0.060))
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 1.9 if light == "day" else 0.085))
 ripple = q.node("ShaderNodeTexNoise", where, None, 7.0, 5.0, 0.6).outputs[0]
 q.set(Normal=q.bump(ripple, 0.012, 0.8))
 q.m.cycles.emission_sampling = "NONE"
@@ -160,6 +160,12 @@ else:
     kit.sky("syferfontein_0d_clear_puresky", 14, 11, 9.0, (1, 0.80, 0.60), 0.20)
     w.one_sun(4.0)
     w.deepen_sky(0.6)
+# the cave goes on behind us to another mouth: its soft daylight falls on the ice near by
+lamp = bpy.data.lights.new("behind", "AREA")
+lamp.energy, lamp.size, lamp.color = (420.0 if light == "day" else 5.0), 3.2, (0.80, 0.90, 1.0)
+o = bpy.data.objects.new("behind", lamp)
+o.location, o.rotation_euler = (1.2, -3.4, 2.7), (np.radians(82), 0, np.radians(6))
+bpy.context.scene.collection.objects.link(o)
 scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.glossy_bounces = 5, 10, 6
 w.strip()
