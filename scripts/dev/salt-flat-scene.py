@@ -1,5 +1,6 @@
 """The salt flat after rain: a finger's depth of water over an endless plain of salt, and the whole evening sky in it twice.
-The hills on the horizon are measured (Salar de Uyuni, Bolivia); the salt with its six-sided ridges is made here. The
+The hills on the horizon are measured (Salar de Uyuni, Bolivia); the salt at one's feet is a photograph of that
+very plain, taken when it was dry (Leonardo Rossatti, Pexels 2613110; kept out of the repository). The
 water is see-through as far as it reflects, so that the very sky of the picture can be laid behind it upside down
 (PLACE_MIRROR in deserts-plate.py). public/places/salt-flat/CREDITS.md names what it is made of.
 
@@ -15,8 +16,8 @@ import sys
 
 import bpy
 import numpy as np
-from scipy.ndimage import map_coordinates
-from scipy.spatial import cKDTree
+from PIL import Image
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "places")]
@@ -27,54 +28,54 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 EYE, PITCH, HALF = 1.5, 2.0, 24.0
 kit.start()
 land = desert.Land("salt-flat", 610000, 7770000, 276)
-r = np.random.default_rng(4)
 
-# ---- the salt: plates a metre or two across, and at their seams the ridges that drying salt pushes up
+# ---- the salt: its own ground, from a photograph taken there in the dry season at the height of a man's eye. Every point of
+# our ground is looked up where that camera saw it, the other way round, so that its low sun stands on our sun's side
 fine = 1.3 if width > 2000 else 1.0 if width > 1200 else 0.6
-rows = np.r_[np.geomspace(3.5, 60, int(2300 * fine)), np.geomspace(60.5, 3000, int(300 * fine))]
+rows = np.r_[np.geomspace(4.6, 60, int(2300 * fine)), np.geomspace(60.5, 3000, int(300 * fine))]
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(2000 * fine)), indexing="ij")
 x = across * (y * 0.48 + 1)
 soft = desert.soft((1024, 1024), 5, 7)
 noise = lambda metres, shift=0: map_coordinates(soft, [(y / metres * 16 + shift) % 1024, x / metres * 16 % 1024], order=1, mode="grid-wrap")
-seeds = np.stack(np.meshgrid(np.arange(-34, 34, 1.45), np.arange(2, 66, 1.28)), -1)
-seeds[1::2, :, 0] += 0.72
-seeds = seeds.reshape(-1, 2) + r.normal(0, 0.24, (seeds.size // 2, 2))
-bent = np.stack([x + 0.10 * noise(0.9), y + 0.10 * noise(0.9, 400)], -1)
-near = rows < 64
-away, who = cKDTree(seeds).query(bent[near], 2, workers=-1)
-seam = np.full(x.shape, 9.0)
-seam[near] = away[..., 1] - away[..., 0]
-own = r.uniform(size=len(seeds))
-z = np.full(x.shape, -0.022) + 0.006 * noise(3.0) + 0.0025 * noise(0.35)
-tall = 0.014 + 0.008 * noise(2.4, 200) + 0.005 * noise(0.5, 90)  # a low crust that only just comes out of the water, and dips below it again
-broad = np.clip(0.11 + 0.06 * noise(0.8, 300), 0.045, 0.26)
-broad = np.maximum(broad, 1.5 * np.gradient(rows)[:, None])  # never thinner than the net's own meshes, or it turns into a comb
-# here a hairline, there a crust as wide as a hand
-broken = 0.88 + 0.20 * noise(0.10, 50) + 0.16 * noise(0.035, 10)  # it is all crumbs and flakes, never a smooth bead
-z += np.maximum(tall, 0) * np.exp(-((np.abs(seam) / broad) ** 2.2)) * np.clip(broken, 0.05, 1.25)
-z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
-z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
-shoal = np.clip((z + 0.028) / 0.026, 0, 1)  # how near the salt comes to the top of the water
-z = z - 0.030 * np.clip((y - 9) / 30, 0, 1) ** 0.8  # farther out it all lies under
-z = z - (0.003 if light == "night" else 0)  # moonlight makes every grain a dot: by night a little more is drowned
-salt = desert.sheet("salt", x, y, z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
-twin = desert.sheet("salt in the mirror", x, y, -z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
+photo = np.asarray(Image.open(f"{desert.ASSETS}/near/uyuni-2613110.jpg").convert("RGB").reduce(2), "f4")[:, ::-1] / 255
+photo = np.where(photo > 0.04045, ((photo + 0.055) / 1.055) ** 2.4, photo / 12.92)
+SKYLINE, WIDE = 1433 / 2, 0.51  # its horizon, in rows, and half its width at a distance of one
+h, w_ = photo.shape[:2]
+ground_ = photo[int(SKYLINE) + 3 :] @ np.array((0.3, 0.6, 0.1), "f4")
+even = gaussian_filter(ground_, (60, 160))
+crust = np.clip(ground_ / even, 0.1, 1.6)
+# a ridge is a bright rim with its shadow beside it; far off they lie closer together, so the measure shrinks too
+rise = np.maximum(np.clip((crust - 1.05) / 0.14, 0, 1), np.clip((0.80 - crust) / 0.25, 0, 1))
+near_rise, far_rise = gaussian_filter(rise, (7, 9)), gaussian_filter(rise, (1.2, 4))
+deep = np.clip(np.arange(len(rise)) / 500, 0, 1)[:, None]
+rise = np.clip((far_rise * (1 - deep) + near_rise * deep) * 2.0 - 0.15, 0, 1)
+where_ = [np.clip(w_ / (2 * WIDE) * EYE / y - 3, 0, len(crust) - 1), np.clip((0.5 + x / (2 * WIDE * y)) * (w_ - 1), 0, w_ - 1)]
+seen = map_coordinates(crust, where_, order=1)
+ridge = map_coordinates(rise, where_, order=1)
+# the water stands over most of it: a ridge comes up here, and there it is only a pale line below the surface
+z = -0.017 + 0.0035 * noise(5.0) + 0.0025 * noise(1.1, 300) + ridge * (0.0205 + 0.0085 * noise(2.6, 200) + 0.004 * noise(0.6, 90))
+z = z - 0.012 * np.clip((y - 14) / 40, 0, 1) - (0.0015 if light == "night" else 0)
+up = np.clip(z / 0.006, 0, 1)
+tone = np.clip(seen, 0.18, 1.5)
+salt = desert.sheet("salt", x, y, z, [("up", up), ("tone", tone)])
+twin = desert.sheet("salt in the mirror", x, y, -z, [("up", up), ("tone", tone)])
 p = desert.Paint("salt")
 grain = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
-grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain.inputs["Roughness"].default_value = 45.0, 6.0, 0.7
-dry = p.ramp(grain.outputs[0], (0.30, (0.42, 0.385, 0.34)), (0.46, (0.70, 0.68, 0.64)), (0.66, (0.87, 0.86, 0.84)))  # grit and dust lie on it
-wet = p.ramp(grain.outputs[0], (0.35, (0.30, 0.30, 0.295)), (0.62, (0.43, 0.43, 0.42)))
-p.put(p.mix(p.number("up"), wet, dry), p.body.inputs["Base Color"])
-p.body.inputs["Roughness"].default_value = 0.55
-p.body.inputs["Specular IOR Level"].default_value = 0.4
-p.put(p.bump(grain.outputs[0], 0.009), p.body.inputs["Normal"])
-p.body.inputs["Subsurface Weight"].default_value = 0.22  # low sun shines through its thin edges
+grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain.inputs["Roughness"].default_value = 60.0, 8.0, 0.8
+dry = p.ramp(grain.outputs[0], (0.30, (0.52, 0.50, 0.47)), (0.50, (0.76, 0.75, 0.73)), (0.68, (0.90, 0.89, 0.87)))
+wet = p.mix(1.0, dry, (0.55, 0.55, 0.55), "MULTIPLY")
+shown = p.node("CombineColor", p.number("tone"), p.number("tone"), p.number("tone")).outputs[0]
+p.put(p.mix(1.0, p.mix(p.number("up"), wet, dry), shown, "MULTIPLY"), p.body.inputs["Base Color"])
+p.body.inputs["Roughness"].default_value = 0.6
+p.body.inputs["Specular IOR Level"].default_value = 0.35
+p.body.inputs["Subsurface Weight"].default_value = 0.2  # low sun shines through its thin edges
 p.body.inputs["Subsurface Radius"].default_value = (1.0, 0.92, 0.82)
-p.body.inputs["Subsurface Scale"].default_value = 0.02
+p.body.inputs["Subsurface Scale"].default_value = 0.015
+p.put(p.bump(grain.outputs[0], 0.006), p.body.inputs["Normal"])
 # what lies under the water is painted on the water itself (below); here it must not stand in the way of the sky
 gone, own_ = p.node("BsdfTransparent"), p.node("MixShader")
 lies = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Position"]).outputs[2]
-p.put(p.sum("GREATER_THAN", p.sum("MULTIPLY", lies, p.sum("SUBTRACT", p.sum("MULTIPLY", p.node("ObjectInfo").outputs["Object Index"], -2.0), -1.0)), 0.0005), own_.inputs[0])
+p.put(p.sum("GREATER_THAN", p.sum("MULTIPLY", lies, p.sum("SUBTRACT", p.sum("MULTIPLY", p.node("ObjectInfo").outputs["Object Index"], -2.0), -1.0)), 0.0003), own_.inputs[0])
 p.put(gone.outputs[0], own_.inputs[1])
 p.put(p.body.outputs[0], own_.inputs[2])
 p.put(own_.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
@@ -82,32 +83,11 @@ salt.data.materials.append(p.m)
 twin.data.materials.append(p.m)
 twin.pass_index = 1  # what the still water shows of the ridges: the same ones upside down, seen through it
 
-
-clod = desert.Paint("clod")
-speck = clod.node("TexNoise", clod.node("NewGeometry").outputs["Position"])
-speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value = 60.0, 6.0
-clod.put(clod.ramp(speck.outputs[0], (0.32, (0.36, 0.325, 0.285)), (0.48, (0.66, 0.635, 0.595)), (0.66, (0.85, 0.84, 0.82))), clod.body.inputs["Base Color"])
-clod.body.inputs["Roughness"].default_value = 0.6
-clod.body.inputs["Subsurface Weight"].default_value = 0.2
-clod.body.inputs["Subsurface Radius"].default_value = (1.0, 0.92, 0.82)
-clod.body.inputs["Subsurface Scale"].default_value = 0.015
-clod.put(clod.bump(speck.outputs[0], 0.008), clod.body.inputs["Normal"])
-crumbs = [desert.clod(k, clod.m) for k in range(9)]
-# they lie thickest along the ridges, in loose crowds, and here and there one far from any other
-count = 90000
-cy = np.sqrt(r.uniform(3.2**2, 62**2, count))
-cx = r.uniform(-1, 1, count) * (cy * 0.48 + 0.6)
-gap = cKDTree(seeds).query(np.stack([cx, cy], -1), 2, workers=-1)[0]
-crowd = map_coordinates(soft, [cy / 5 * 16 % 1024 + 77, cx / 5 * 16 % 1024], order=1, mode="grid-wrap")
-ok = r.uniform(size=count) < 0.10 * np.exp(-(((gap[:, 1] - gap[:, 0]) / 0.20) ** 2)) * np.clip(0.4 + 0.5 * crowd, 0.03, 1) + 0.0015
-size = 0.008 + 0.05 * r.uniform(size=count) ** 5
-kit.scatter("crumbs", crumbs, np.stack([cx, cy, 0.10 * size - 0.004], -1)[ok], size[ok], [1] * 9, 0.4)
-
 # ---- the water: what it lets through is the salt below, what it would mirror is left open for the sky itself
 # one sheet from the feet to the horizon: where two met there was a black line
 out_ = np.r_[rows, 60000.0]
 wy, across_ = np.meshgrid(out_, np.linspace(-1, 1, x.shape[1]), indexing="ij")
-near_ = desert.sheet("water", across_ * (wy * 0.48 + 1), wy, 0 * wy, [("shoal", np.r_[np.where(y < 64, shoal, shoal * np.clip((90 - y) / 26, 0, 1)), np.zeros((1, x.shape[1]))])])
+near_ = desert.sheet("water", across_ * (wy * 0.48 + 1), wy, 0 * wy, [("shoal", np.r_[np.clip((z + 0.019) / 0.020, 0, 1), np.zeros((1, x.shape[1]))]), ("tone", np.r_[tone, np.ones((1, x.shape[1]))])])
 w = bpy.data.materials.new("water")
 w.use_nodes = True
 nodes, link = w.node_tree.nodes, w.node_tree.links.new
@@ -128,17 +108,15 @@ shallow.attribute_name, pale.data_type = "shoal", "RGBA"
 link(shallow.outputs["Fac"], pale.inputs[0])
 link(tone.outputs[0], pale.inputs[6])
 pale.inputs[7].default_value = (0.62, 0.605, 0.575, 1)  # the crust just below the surface
-# its floor is grit and crystals, not paint
-grit_, rough_, over = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeValToRGB"), nodes.new("ShaderNodeMix")
-grit_.inputs["Scale"].default_value, grit_.inputs["Detail"].default_value, grit_.inputs["Roughness"].default_value = 26.0, 9.0, 0.85
-for e, (at, c) in zip(rough_.color_ramp.elements, ((0.38, (0.55, 0.55, 0.55, 1)), (0.60, (1.30, 1.29, 1.27, 1)))):
-    e.position, e.color = at, c
+# the photograph's own floor, wet: every grain and dent of it, darker for the water over it
+print_, over, lift = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeMix"), nodes.new("ShaderNodeCombineColor")
+print_.attribute_name = "tone"
 over.data_type, over.blend_type = "RGBA", "MULTIPLY"
 over.inputs[0].default_value = 1.0
-link(nodes.new("ShaderNodeNewGeometry").outputs["Position"], grit_.inputs["Vector"])
-link(grit_.outputs[0], rough_.inputs[0])
+for k in range(3):
+    link(print_.outputs["Fac"], lift.inputs[k])
 link(pale.outputs[2], over.inputs[6])
-link(rough_.outputs[0], over.inputs[7])
+link(lift.outputs[0], over.inputs[7])
 link(over.outputs[2], bed.inputs[0])
 link(sees.outputs[0], both.inputs[0])
 link(bed.outputs[0], both.inputs[1])
