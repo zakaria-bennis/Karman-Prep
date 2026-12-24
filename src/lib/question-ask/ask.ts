@@ -44,7 +44,10 @@ type Given = {
 };
 
 /** The question, its key and this student's answer to it; null while they may not read about it. */
-async function answeredBy(studentId: string, input: AskInput): Promise<Given | null> {
+export async function answeredBy(
+  studentId: string,
+  input: Pick<AskInput, "runId" | "remixId" | "questionId">
+): Promise<Given | null> {
   if (input.remixId) {
     const store = remixStore();
     const [mine, remix] = await Promise.all([

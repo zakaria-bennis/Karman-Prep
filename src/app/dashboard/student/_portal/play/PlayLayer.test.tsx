@@ -21,6 +21,7 @@ vi.mock("@/app/learn/play-actions", () => ({
 const resume = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/question-ask-actions", () => ({ actionAskAboutQuestion: vi.fn() }));
+vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("gsap", () => ({

@@ -295,6 +295,7 @@ export function Panel({
   flow,
   figure,
   action,
+  work,
   again,
   ask,
   footer,
@@ -306,6 +307,8 @@ export function Panel({
   figure?: ReactNode;
   /** The second chance, after a miss. */
   action?: ReactNode;
+  /** What the student did (work/YourWork.tsx). */
+  work?: ReactNode;
   /** "Try one like it". */
   again?: ReactNode;
   ask?: ReactNode;
@@ -350,6 +353,7 @@ export function Panel({
         </header>
         <div className={styles.body}>
           {ways && action}
+          {work}
           {children}
           {e && (
             <>

@@ -29,7 +29,7 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
-import { askFrom } from "@/components/learn/quiz-shell/explain/send-ask";
+import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
@@ -191,6 +191,7 @@ function InstantPlay({
       generated={generated}
       onHint={(id) => hinted.current.add(id)}
       onAsk={askFrom({ runId: shown.id, seed })}
+      onCheckWork={checkWorkFrom({ runId: shown.id })}
       explanationAfter={
         onScreen && reviews[onScreen]?.isCorrect === false ? remix.under(onScreen) : undefined
       }

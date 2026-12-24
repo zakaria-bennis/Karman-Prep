@@ -7,7 +7,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { actionAnswerRemix, actionReportRemix } from "@/app/learn/remix-actions";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import { askFrom } from "../quiz-shell/explain/send-ask";
+import { askFrom, checkWorkFrom } from "../quiz-shell/explain/send-ask";
 import { remixDone } from "./remix-ask";
 import styles from "./remix.module.css";
 
@@ -56,6 +56,7 @@ export function RemixPlay({
         ) : undefined
       }
       onAsk={askFrom({ remixId: question.id, seed })}
+      onCheckWork={checkWorkFrom({ remixId: question.id })}
       // it only comes after a miss, so a miss here is the second one on the same idea
       missedBefore
       onReportProblem={(_, problem) => actionReportRemix({ remixId: question.id, problem })}

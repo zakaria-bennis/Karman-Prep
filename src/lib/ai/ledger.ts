@@ -10,12 +10,13 @@ import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
 import { claudeTokens, costOf, dailyCap, type Tokens } from "./spend";
 
-/** Each part that is counted. The first five stop at the cap. The rest are only counted: a chat that went
+/** Each part that is counted. The first six stop at the cap. The rest are only counted: a chat that went
  *  quiet could miss a student in danger, and they have limits of their own or are a person's own click. */
 export type SpendJob =
   | "tutor"
   | "session"
   | "remix"
+  | "work"
   | "status"
   | "homework"
   | "after-hours"

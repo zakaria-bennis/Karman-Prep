@@ -14,21 +14,25 @@ import {
 import type { AskResult } from "@/lib/question-ask/ask";
 import type { TalkResult } from "@/lib/voice/talk";
 
-const On = createContext({ on: false, voice: false });
+/** What the server has switched on for the explanation: the tutor, talking to it, and Check my work. */
+export const QuizSwitches = createContext({ on: false, voice: false, work: false });
 
-/** The server's switches (questionAskOn, voiceOn), read once by the layout every quiz sits in. */
+/** The server's switches (questionAskOn, voiceOn, checkWorkOn), read once by the layout every quiz sits in. */
 export function AskBarOn({
   on,
   voice = false,
+  work = false,
   children,
 }: {
   on: boolean;
   /** This student may also talk. */
   voice?: boolean;
+  /** "Check my work" (work/work-state.ts). */
+  work?: boolean;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ on, voice }), [on, voice]);
-  return <On.Provider value={value}>{children}</On.Provider>;
+  const value = useMemo(() => ({ on, voice, work }), [on, voice, work]);
+  return <QuizSwitches.Provider value={value}>{children}</QuizSwitches.Provider>;
 }
 
 export type AskTurn = { from: "student" | "karman"; text: string };
@@ -82,7 +86,7 @@ const EARLIER = 6;
 
 /** The ask bar for one question; undefined when it is off or the host has nowhere to send it. */
 export function useAskAbout(questionId: string | undefined, host: AskHost | undefined) {
-  const { on, voice } = useContext(On);
+  const { on, voice } = useContext(QuizSwitches);
   const [talks, setTalks] = useState<Record<string, Talk>>({});
   const [left, setLeft] = useState<number | null>(null);
   const [talkedOut, setTalkedOut] = useState(false);

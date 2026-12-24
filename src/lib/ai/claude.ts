@@ -11,13 +11,21 @@ import type { AiAsk, AiMessage, Tried } from "./ask-json";
 import type { AiHost } from "./host";
 import { claudeTokens } from "./spend";
 
+/** A picture by its address, or one sent along with the words. */
+const sourceOf = (url: string) => {
+  const sent = /^data:(image\/png);base64,(.+)$/.exec(url);
+  return sent
+    ? { type: "base64" as const, media_type: sent[1] as "image/png", data: sent[2] }
+    : { type: "url" as const, url };
+};
+
 const partsOf = (content: AiMessage["content"]): string | Anthropic.Beta.BetaContentBlockParam[] =>
   typeof content === "string"
     ? content
     : content.map((p) =>
         p.type === "text"
           ? { type: "text" as const, text: p.text }
-          : { type: "image" as const, source: { type: "url" as const, url: p.image_url.url } }
+          : { type: "image" as const, source: sourceOf(p.image_url.url) }
       );
 
 /** The rules and the question are kept for the next call; what follows them is this student's alone. */

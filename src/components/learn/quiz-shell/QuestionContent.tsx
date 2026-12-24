@@ -9,6 +9,7 @@ import { Explanation } from "./Explanation";
 import { useExplained } from "./explain/explained";
 import { StagedFigure } from "./explain/StagedFigure";
 import type { AskAbout } from "./explain/ask-state";
+import type { WorkCheck } from "./work/work-state";
 import { FigureSlot } from "./FigureSlot";
 import { NumericEntry } from "./NumericEntry";
 import { QuestionHeader } from "./QuestionHeader";
@@ -38,6 +39,7 @@ export type QuestionContentProps = {
   /** Closes the explanation (Send to tutor, for a tutored student). */
   explanationFooter?: ReactNode;
   explanationAsk?: AskAbout;
+  explanationWork?: WorkCheck;
   /** The student has missed a question like this one already. */
   missedBefore?: boolean;
   explanationAfter?: ReactNode;
@@ -110,6 +112,7 @@ export function QuestionContent(p: QuestionContentProps) {
           q={q}
           review={review}
           ask={p.explanationAsk}
+          work={p.explanationWork}
           twice={p.missedBefore}
           after={p.explanationAfter}
           footer={p.explanationFooter}

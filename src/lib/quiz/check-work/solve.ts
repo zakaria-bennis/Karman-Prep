@@ -23,7 +23,7 @@ function bisect(f: (x: number) => number, a: number, b: number): number {
 }
 
 /** Every x with f(x) = 0, or null when that cannot be told for sure. */
-function zeros(f: (x: number) => number): Roots | null {
+export function zeros(f: (x: number) => number): Roots | null {
   const v = [0, 1, 2, 3, -1.5, 7.3, 41.7, -157.3].map((x) => [x, f(x)] as const);
   if (v.every(([, y]) => Number.isFinite(y))) {
     const [c, f1, f2] = [v[0][1], v[1][1], v[2][1]];

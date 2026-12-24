@@ -157,13 +157,15 @@ function judge(line: Line, known: Known[]): Judged {
   if (!known.some((k) => k.links.some((l) => !rowOf(l, k.letters))))
     return known.length ? byRows(line, known) : UNSURE;
   if (line.letters.length < 2) return UNSURE;
-  const tried = known.map((k) => trueAlong(line, k));
-  if (tried.includes("always")) return { verdict: "follows" };
-  // with two equations about, a third may come from both
-  return tried.length === 1 &&
-    tried[0] === "never" &&
-    line.letters.join() === known[0].letters.join()
-    ? { verdict: "wrong", should: null, from: known[0] }
+  if (known.some((k) => trueAlong(line, k) === "always")) return { verdict: "follows" };
+  // two different equations about, and a third may come from both; one, however it is written, cannot give another
+  const same = known.filter((k) => k.letters.join() === line.letters.join());
+  // (and nothing else is known of these letters: with a = 4 and b = 10, ab = 40 comes from both)
+  const one =
+    same.every((k) => trueAlong(k, same[0]) === "always") &&
+    !known.some((k) => !same.includes(k) && k.letters.some((l) => line.letters.includes(l)));
+  return same.length && one && trueAlong(line, same[0]) === "never"
+    ? { verdict: "wrong", should: null, from: same[0] }
     : UNSURE;
 }
 

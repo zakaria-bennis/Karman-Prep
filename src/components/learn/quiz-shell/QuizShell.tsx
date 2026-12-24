@@ -38,6 +38,7 @@ import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
 import { useAskAbout } from "./explain/ask-state";
+import { useWorkCheck } from "./work/work-state";
 import { ExplainedProvider, useExplainedQuestion } from "./explain/explained";
 import { SendToTutor } from "./SendToTutor";
 import { RunProgress } from "./RunProgress";
@@ -79,6 +80,17 @@ export function QuizShell(props: QuizShellProps) {
   const ask = useAskAbout(q?.id, props.onAsk);
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
+  const work = useWorkCheck({
+    questionId: q?.id,
+    attemptKey,
+    ws: q ? s.workspaces[q.id] : undefined,
+    missed: q?.subject === "math" && review?.isCorrect === false,
+    host: props.onCheckWork,
+  });
+  const submit = (id: string, picked: string) => {
+    work.remember();
+    props.onSubmit?.(id, picked);
+  };
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [checking, setChecking] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
@@ -270,7 +282,7 @@ export function QuizShell(props: QuizShellProps) {
     submit: () => {
       if (!q || checking) return;
       const picked = s.workspaces[q.id]?.answer;
-      if (mode.grading === "instant" && !review) return picked && props.onSubmit?.(q.id, picked);
+      if (mode.grading === "instant" && !review) return picked && submit(q.id, picked);
       if (canNext) goNext();
     },
     textSize: (step) => {
@@ -357,7 +369,7 @@ export function QuizShell(props: QuizShellProps) {
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
       onSubmitSection={() => props.onFinish?.()}
-      onSubmit={(picked) => props.onSubmit?.(q.id, picked)}
+      onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
     />
   );
@@ -468,6 +480,7 @@ export function QuizShell(props: QuizShellProps) {
                               review={review}
                               beside
                               ask={ask}
+                              work={work.check}
                               twice={props.missedBefore}
                               after={props.explanationAfter}
                               footer={tutorAsk}
@@ -547,6 +560,7 @@ export function QuizShell(props: QuizShellProps) {
                             explanationAside={explained}
                             explanationFooter={tutorAsk}
                             explanationAsk={ask}
+                            explanationWork={work.check}
                             missedBefore={props.missedBefore}
                             explanationAfter={props.explanationAfter}
                             onAnswer={answerWith}

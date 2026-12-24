@@ -1,4 +1,5 @@
 // What a host hands the one question screen (QuizShell.tsx). Kept apart so the shell stays small.
+import type { WorkHost } from "./work/work-state";
 import type { ReactNode } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { TimingAccommodation } from "@/lib/quiz/timer";
@@ -46,6 +47,8 @@ export type QuizShellProps = {
   /** Asks about the question on screen (the bar at the foot of its explanation). The bar shows only
    *  while the server has it on (explain/ask-state.tsx), whatever is passed here. */
   onAsk?: AskHost;
+  /** "Check my work" in a math explanation, after a miss (explain/send-ask.ts checkWorkFrom). */
+  onCheckWork?: WorkHost;
   /** The student has missed a question like this one already, so after a miss the tutor speaks first. */
   missedBefore?: boolean;
   /** Put under the ask bar, at the foot of the explanation of the question on screen. */

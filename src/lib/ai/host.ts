@@ -5,12 +5,13 @@
  *   AI_MODEL_TUTOR     the tutor under a question        }
  *   AI_MODEL_SESSION   the reader of session transcripts } one part alone
  *   AI_MODEL_REMIX     "Try one like it", when Karman's own AI writes it }
+ *   AI_MODEL_WORK      the reader of a student's handwriting }
  * A name that begins with "claude-" is asked of Claude, with ANTHROPIC_API_KEY. Any other name is asked of
  * DeepSeek with DEEPSEEK_API_KEY, or of another host that speaks the OpenAI chat format with AI_API_URL and
  * AI_API_KEY. With no key for its model, a part is off. The after-hours chat, the FAQ and moderation stay on
  * Claude Haiku, in their own files. Pure.
  */
-export type AiJob = "tutor" | "session" | "remix";
+export type AiJob = "tutor" | "session" | "remix" | "work";
 export type AiHost =
   | { kind: "claude"; key: string; model: string }
   | { kind: "openai"; url: string; key: string; model: string };

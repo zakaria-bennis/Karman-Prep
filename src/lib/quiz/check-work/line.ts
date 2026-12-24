@@ -54,6 +54,18 @@ function numeric(tree: Node): Num {
   };
 }
 
+/** A side or an angle by its points is one thing, not a product: AB, and the same as BA. */
+const named = (latex: string) =>
+  latex
+    .replace(/\\overline\s*\{([^}]*)\}/g, "$1")
+    .replace(/m?\s*\\angle\s*\{?([A-Z]{1,3})\}?(?![A-Za-z])/g, (_, p: string) => {
+      const same = p.length === 3 && p[0] > p[2] ? p[2] + p[1] + p[0] : p;
+      return `q_{${same}}`;
+    })
+    .replace(/(?<![A-Za-z\\{])([A-Z])([A-Z])(?![A-Za-z}])/g, (_, a: string, b: string) =>
+      a < b ? `s_{${a}${b}}` : `s_{${b}${a}}`
+    );
+
 /** As a student writes it: 1,980 for 1980, and degree signs left out of the sums. */
 const plain = (latex: string) =>
   latex
@@ -66,12 +78,11 @@ const plain = (latex: string) =>
 
 /** Null when the line is words, a function's name, or anything else that cannot be tried. */
 export function readLine(written: string): Line | null {
-  const latex = plain(written);
+  const latex = named(plain(written));
   // an angle in radians, or a line that only carries on the one above
   if (/^\s*[+*]|^\s*\\cdot/.test(latex)) return null;
   if (/\\pi/.test(latex) && /\\(sin|cos|tan)|\\circ|°/.test(written)) return null;
-  if (/\b[fgh]\s*(\\left)?\(|\\text|\\approx|\\pm|\\Rightarrow|\\angle|\\triangle/.test(latex))
-    return null;
+  if (/\b[fgh]\s*(\\left)?\(|\\text|\\approx|\\pm|\\Rightarrow|\\triangle/.test(latex)) return null;
   const read = parseLatex(latex);
   if (!read.ok) return null;
   const decimals = Math.max(0, ...[...latex.matchAll(/\.(\d+)/g)].map((m) => m[1].length));
