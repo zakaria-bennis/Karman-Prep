@@ -51,7 +51,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float v = (noise(ground - vec2(uTime * .00026, uTime * .00009)) - .5) * 3.4
             + (noise(ground * 3.7 - vec2(uTime * .00100, uTime * .00033)) - .5) * 2.;
     float low = under(uEye + dir.z * a, uEye + dir.z * b, -205. + 78. * v, 34.);
-    float air = .000017 * exp(-max(uEye + dir.z * mid + 300., 0.) / 1500.);
+    float air = .000024 * exp(-max(uEye + dir.z * mid + 300., 0.) / 1500.);
     float hidden = 1. - exp(-(clamp(-.02 + .75 * v, .0, 1.8) * .0038 * smoothstep(1500., 3400., mid) * low + air * .5) * (b - a));
     mist += through * hidden;
     through *= 1. - hidden;
