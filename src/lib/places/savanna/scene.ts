@@ -1,4 +1,5 @@
-/* Umbrella thorns in dry grass before Kilimanjaro, late in the day (scripts/dev/savanna-scene.py). */
+/* Umbrella thorns in dry grass before Kilimanjaro, late in the day (scripts/dev/savanna-scene.py).
+ * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
