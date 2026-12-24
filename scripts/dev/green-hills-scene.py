@@ -90,7 +90,7 @@ grass = p.mix(p.sum("MULTIPLY", dry, 0.45), grass, (0.250, 0.205, 0.070, 1))
 for key, colour, much in (("poppies", (0.46, 0.190, 0.022), 0.34), ("mustard", (0.42, 0.340, 0.040), 0.48)):
     # they stand where the damp stays, in patches with a torn edge that follow the slope, never in clouds
     torn = p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", tread, 0.5), 1.7), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 1.4), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.1)))
-    where = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number(key), torn), (0.34, 0.0), (0.42, 1.0)), p.sum("MULTIPLY", p.ramp(p.number(key), (0.02, 0.0), (0.12, 1.0)), p.ramp(tufts, (0.38, 0.45), (0.60, 1.0))))
+    where = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number(key), torn), (0.32, 0.0), (0.52, 1.0)), p.sum("MULTIPLY", p.ramp(p.number(key), (0.02, 0.0), (0.12, 1.0)), p.ramp(tufts, (0.42, 0.12), (0.60, 1.0))))
     grass = p.mix(p.sum("MULTIPLY", where, much), grass, (*colour, 1))
 bare = p.sum("ADD", p.number("steep"), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 0.7), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 1.5), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.8))))
 slip = p.ramp(bare, (0.75, 0.0), (1.75, 0.80))  # grass thins out into it, tuft by tuft
