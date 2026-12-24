@@ -26,13 +26,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))), red * mix(.42, .30, uLight));
   vec2 aside = (at - vec2(.5, .56)) * vec2(1.7, 1.9);
   float middle = exp(-dot(aside, aside) * dot(aside, aside) * 1.4);
-  light = calm(opened(light, .45 * middle), .66, .80);
+  light = calm(opened(light, .32 * middle), .66, .80);
   // the breath of the wood after rain: thin sheets that slide between the trunks, and white air behind them
   float deep = smoothstep(9., 45., off);
   light += mix(vec3(.0085, .0120, .0140), vec3(.15, .163, .158), uLight) * deep * wandering(dir, off) * .8;
   light = mix(veil(light, off, 85., vec3(.024, .038, .044)), mix(veil(light, off, 135., vec3(.54, .58, .56)), light, .7 * smoothstep(300., 900., far)), uLight);
   light = rain(light, at, off, mix(vec3(.026, .037, .041), vec3(.12, .13, .126), uLight), .05, mix(1.7, 1.3, uLight));
-  return damp(light, dir, far, vec3(.005, .009, .010), vec3(.27, .30, .285));
+  return damp(light, dir, far, vec3(.005, .009, .010), vec3(.13, .145, .137));
 }
 `;
 
