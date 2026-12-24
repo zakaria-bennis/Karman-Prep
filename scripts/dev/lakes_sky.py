@@ -63,7 +63,8 @@ def mirrored(half, pitch, spec, gain, night=False):
         v = np.abs(v) % (2 * n - 2)
         return np.where(v > n - 1, 2 * n - 2 - v, v).astype(int)
 
-    c = sky[fold((0.5 - up / ahead / t * 0.8) * 800, 800), fold((x / ahead / t + 1) / 2 * 1280, 1280)]
+    level = int(np.clip((0.5 + np.tan(a) / t * 0.8) * 800, 100, 799))  # the photograph ends at the horizon
+    c = sky[fold(np.minimum((0.5 - up / ahead / t * 0.8) * 800, level), level + 1), fold((x / ahead / t + 1) / 2 * 1280, 1280)]
     image = bpy.data.images.new("mirrored sky", 4096, 2048, float_buffer=True)
     image.pixels.foreach_set(np.concatenate([c, np.ones_like(c[..., :1])], -1).astype("f4").ravel())
     tree = bpy.context.scene.world.node_tree

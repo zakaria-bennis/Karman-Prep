@@ -10,7 +10,7 @@ import os
 import sys
 
 import numpy as np
-from scipy.ndimage import minimum_filter
+from scipy.ndimage import gaussian_filter, minimum_filter
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,10 +45,13 @@ print("eye", round(EYE, 2), flush=True)
 close = np.where(ground > 0, ground + 0.5 * minimum_filter(np.clip(top - ground, 0, 40), 9), ground)
 far = np.where(base > 0, base + 0.5 * minimum_filter(np.clip(wide - base, 0, 40), 3), base)
 land = survey.Relief((close, MID[0], MID[2], 1), (far, FAR[0], FAR[2], 3))
+# in the sun the beeches are a fresh green; the moon takes the colour out of them
+LEAVES = (0.62, 0.50, (0.84, 1.0, 0.84)) if light == "night" else (0.80, 0.66, (0.88, 1.0, 0.66))
 # the woods beyond, tree by tree, as far as one can tell trees apart
 far_ones = survey.crowns(wide, base, 3, FAR[0], FAR[2], apart=4.5, least=3.0)
 del top, ground, wide, base
-survey.carpet(lakes, land, pictures, 40, 14800, 0.74, int(2450 * fine), int(2350 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5)
+LAKE = (0.003, 0.010, 0.012) if light == "night" else (0.003, 0.034, 0.047)
+survey.carpet(lakes, land, pictures, 40, 14800, 0.74, int(2450 * fine), int(2350 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5, drowned=LAKE)
 keep = (y > 48) & (np.abs(x) < y * 0.70 + 15) & (h > 0.5) & (y < 3900)
 keep &= (h + tall < EYE - 4 - 0.13 * y + 12.0 * (np.abs(x) > 0.42 * y + 8)) | (y > 260)  # leave the view open
 x, y, h, tall = x[keep], y[keep], h[keep], np.clip(tall[keep], 2.5, 34)
@@ -56,18 +59,18 @@ near = y < 420
 # a model blown up to twice its size has leaves like plates: close by, small trees are small ones and tall ones tall
 small = near & (tall < 9)
 for name, some, kinds in (("near", near & ~small, (survey.BUSH[3],)), ("young", small, survey.BUSH[:3]), ("wood", ~near, survey.MIXED)):
-    survey.wood(lakes, name, kinds, (x[some], y[some], h[some], tall[some]), pictures[0], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
+    survey.wood(lakes, name, kinds, (x[some], y[some], h[some], tall[some]), pictures[0], tone=LEAVES)
 
 x, y, h, tall = far_ones
 keep = (y > 1000) & (y < 11000) & (np.abs(x) < y * 0.70) & (h > 0.3) & (tall < 45) & ((np.abs(x) > MID[1] - 60) | (y > 3890))
 x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
 keep = survey.seen(land, EYE, x, y, h + tall, 0.72) & (lakes.rng.uniform(size=len(x)) < (5200 / y) ** 2)
 print("far trees", keep.sum(), flush=True)
-survey.wood(lakes, "far wood", survey.MIXED, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
+survey.wood(lakes, "far wood", survey.MIXED, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=LEAVES)
 
-FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.1, 0.22, 0.2)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.2, (0.004, 0.012, 0.012)), (1.0, (0.003, 0.010, 0.012))))
+FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.1, 0.22, 0.2)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.2, (0.004, 0.012, 0.012)), (1.0, LAKE)))
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=FJORD), 24000)
-water.still(EYE, HALF, 31, wind=0.0016, shortest=0.6, longest=26.0, breath=160.0)
+water.still(EYE, HALF, 31, wind=0.0016 if light == "night" else 0.0028, shortest=0.6, longest=9.0, breath=160.0)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -70, 38, 2.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(70)
@@ -75,6 +78,8 @@ else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 78, 36, 4.6, (1, 0.94, 0.86), 0.75)
     survey.air_tint((0.84, 1.0, 1.0))
 if light == "day":
-    lakes_sky.mirrored(HALF, PITCH, "31667974:0:1.1:0.6", 2.0)  # the clouds that lakes-plate.py lays behind the land
+    # the clouds that lakes-plate.py lays behind the land, as moving water shows them: run together from side to side
+    clouds = lakes_sky.laid((800, 1280), HALF, PITCH, "31667974:0:1.1:0.6", False)
+    lakes_sky.mirrored(HALF, PITCH, gaussian_filter(clouds, (12, 60, 0), mode="nearest"), 2.0)
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
