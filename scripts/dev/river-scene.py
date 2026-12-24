@@ -142,7 +142,7 @@ scans = {
     "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.0, 0.94, 0.86), 0.25), (1.4, 2.2)),
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.0, 0.92, 0.84), 0.45, 0.9), (1.5, 2.2)),
     "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.05, 0.98, 0.90), 0.2, 1.25), (1.0, 1.5)),
-    "long": (cliff("coastal_cliff_02", "coastal_cliff_02_LOD2", "coastal_cliff_02_LOD3", (1.12, 0.98, 0.84), 0.1, 1.1), (0.75, 1.0)),
+    "long": (cliff("coastal_cliff_02", "coastal_cliff_02_LOD3", "coastal_cliff_02_LOD3", (1.12, 0.98, 0.84), 0.1, 1.1), (0.75, 1.0)),
 }
 chance = {"jointed": 0.40, "layered": 0.05, "mossy": 0.13, "slaty": 0.20, "long": 0.22}
 gorge = walls.Gorge(middle, half, back, rng)
@@ -233,9 +233,9 @@ wash(stones_mat, (1.03, 0.96, 0.88), 0.25, 1.15)
 floor.data.materials.append(stones_mat)
 
 # ---- loose stones and boulders, thickest along the water's edge
-boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD0"], (1.03, 0.97, 0.88), 0.50, 0.95)[0] for k in (2, 3, 4, 5, 6)]
-boulders += scan("boulder_01", ["boulder_01_LOD0"], (1, 0.95, 0.88), 0.2)
-small = scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD0" for k in "abcd"], (1, 0.95, 0.88), 0.2)
+boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (1.03, 0.97, 0.88), 0.50, 0.95)[0] for k in (2, 3, 4, 5, 6)]
+boulders += scan("boulder_01", ["boulder_01_LOD1"], (1, 0.95, 0.88), 0.2)
+small = scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD3" for k in "abcd"], (1, 0.95, 0.88), 0.2)
 small += scan("namaqualand_boulders_01", [f"namaqualand_boulders_01_{k}_LOD0" for k in "ab"], (1, 0.95, 0.88), 0.2)
 tiny = scan("namaqualand_stones_01", [f"namaqualand_stones_01_{k}_LOD3" for k in "abcde"], (1, 0.95, 0.88), 0.2)
 
@@ -317,8 +317,8 @@ if "bare" not in sys.argv:
     spots = spots[keep]
     r = rng.random(len(spots))
     deals = (
-        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdef"], (0.86, 0.80, 0.66), 0.3, 0.8)], (0.0, 0.06), 0.35, 1.9),
-        ("scrub", cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]), (0.80, 0.72, 0.58), 0.45, share=0.6), (0.06, 0.24), 0.6, 1.9),
+        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"], (0.86, 0.80, 0.66), 0.3, 0.8)], (0.0, 0.06), 0.35, 1.9),
+        ("scrub", cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD1" for k in "abcd"]), (0.80, 0.72, 0.58), 0.45, share=0.6), (0.06, 0.24), 0.6, 1.9),
         ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.24, 1.0), 1.6, 3.6),
     )
     # green along the banks, out of the water's reach
@@ -332,7 +332,7 @@ if "bare" not in sys.argv:
     for name, objects, (a, z), low, high in (
         ("sedge", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "tall_a", "tall_b", "tall_c")]), (0.0, 0.72), 1.8, 3.8),
         ("ferns", kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.72, 0.90), 1.0, 1.9),
-        ("thicket", kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "cdefg"]), (0.90, 1.0), 0.7, 1.3),
+        ("thicket", kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "cdefg"]), (0.90, 1.0), 0.7, 1.3),
     ):
         p = banks[(luck >= a) & (luck < z)]
         kit.scatter(name, objects, p, rng.uniform(low, high, len(p)), [1] * len(objects), 0.14)
@@ -342,8 +342,8 @@ if "bare" not in sys.argv:
     tree.location = (float(middle(24)) - 10.4, 24, float(bed(np.array([-10.4]), np.array([24.0]))[0]) - 0.1)
     tree.rotation_euler, tree.scale = (0.05, 0.30, 2.2), (1.55, 1.55, 1.6)
     # and others of other kinds on the banks further up, fresh green in the sun
-    for asset, side, y, off, turn, size in (("island_tree_01", 1, 44, 7.6, 1.0, 0.62), ("jacaranda_tree", -1, 42, 8.4, 4.0, 0.42), ("island_tree_03", -1, 60, 8.0, 2.6, 0.70),
-                                            ("tree_small_02", 1, 66, 7.4, 5.1, 1.35), ("jacaranda_tree", 1, 88, 7.5, 0.4, 0.40), ("island_tree_01", -1, 84, 8.2, 3.3, 0.60)):
+    for asset, side, y, off, turn, size in (("island_tree_01", 1, 44, 7.6, 1.0, 0.62), ("tree_small_02", -1, 42, 8.4, 4.0, 1.45), ("island_tree_03", -1, 60, 8.0, 2.6, 0.70),
+                                            ("tree_small_02", 1, 66, 7.4, 5.1, 1.35), ("tree_small_02", 1, 88, 7.5, 0.4, 1.30), ("island_tree_01", -1, 84, 8.2, 3.3, 0.60)):
         one = cut.vary(scan(asset, [f"{asset}_LOD1"], (1.02, 1.0, 0.80), 0.12, 0.95), (0.95, 0.95, 0.85), 0.2, share=0)[0]
         o = bpy.data.objects.new(asset, one.data)
         link_in(o)
