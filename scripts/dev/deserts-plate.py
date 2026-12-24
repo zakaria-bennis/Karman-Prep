@@ -1,92 +1,71 @@
-"""Readies a desert's two renders for places/plate.py, and runs it.
+"""Hands a desert's two renders to places/plate.py, which develops them as a camera would.
 
-    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [stars] [lift]
+    PLACE_SKY="<day sky.hdr>:<turn>:<lift>:<level>" PLACE_STARS="<latitude>:<facing>:<hour>[:<moonlit>[:<moon>]]" \\
+    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [open]
 
-The last ones are how bright each picture is, how many stars there are, and how far to open the day's deep shade (0 to 1,
-as one does with a photograph taken against the light). The denoiser rubs out the finest sand, so
-a share of the render's own grain is laid back; a moonlit night turns blue and nearly grey, as an eye sees it, and
-gets fine stars in place of the photograph's blurred ones.
+Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
+are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0 to
+1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
 import os
 import subprocess
 import sys
 
+import cv2
 import numpy as np
 import OpenEXR
 from PIL import Image
-from scipy.ndimage import binary_dilation, gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, f"{HERE}/places")
+import camera  # noqa: E402
+
+
+def photographed(photo, width, height, pitch, half, turn, lift, level):
+    """The same view into a photographed sky. `turn`: which way it faces, in degrees; `lift`: how far above its own
+    horizon the view's stands; `level`: how bright its middle is."""
+    p = cv2.imread(photo, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1].astype("f4")
+    t = np.tan(np.radians(half))
+    x, z = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
+    a = np.radians(pitch + lift)
+    y, z = np.cos(a) - np.sin(a) * z, np.sin(a) + np.cos(a) * z
+    lon, lat = np.arctan2(x, y) + np.radians(turn), np.arctan2(z, np.hypot(x, y))
+    h, w = p.shape[:2]
+    across, down = ((lon / np.pi / 2 + 0.5) % 1 * w - 0.5).astype("f4"), ((0.5 - lat / np.pi) * h - 0.5).astype("f4")
+    c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
+    return c * level / np.median(c @ camera.LUMA)
+
+
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
-count = int(sys.argv[8]) if len(sys.argv) > 8 else 700
-lift = float(sys.argv[9]) if len(sys.argv) > 9 else 0
+shade = float(sys.argv[8]) if len(sys.argv) > 8 else 0
 
-
-def read(light):
-    parts = OpenEXR.File(f"{folder}/{name}-{light}.exr").parts
-    every = {f"{p.name() or ''}.{k}": c.pixels for p in parts for k, c in p.channels.items()}
-
-    def get(word, noisy=False):
-        return next((v for k, v in every.items() if word in k and ("Noisy" in k) == noisy), None)
-
-    c = get("Combined")[..., :3].astype("f4")
-    where = np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4")
-    far = np.linalg.norm(where, axis=-1, keepdims=True)
-    where = where * np.minimum(1, 50000 / np.maximum(far, 1))  # farther land would count as sky
-    raw = get("Noisy Image", True)
-    if raw is not None:
-        raw = raw[..., :3].astype("f4")
-        grey = lambda v: v.mean(-1, keepdims=True)
-        grain = (grey(raw) + 1e-4) / (grey(c) + 1e-4)
-        c = c * (1 + 0.28 * np.clip(grain - 1, -0.35, 0.35))
-    return c, where
-
-
-def write(light, c, where):
-    channels = {"Combined": np.ascontiguousarray(c, "f4")}
-    channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
-    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/{light}.exr")
-
-
-day, where = read("day")
-if lift:
-    grey = day.mean(-1, keepdims=True)
-    day = day * np.clip(0.16 / by_day / (grey + 0.004), 1, 8) ** lift
-write("both-day", day, where)
-night, where = read("night")
-h, w = night.shape[:2]
-sky = np.abs(where).sum(-1) < 1e-3
-if count:
-    grey = (night * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
-    night = (grey * 0.72 + night * 0.28) * np.array([0.5, 0.72, 1.18])
-    deep = 0.55 + 0.35 * np.clip(np.arange(h)[:, None, None] / h * 2.2, 0, 1)
-    # and the eye loses what lies in shadow: a steeper curve on the land
-    level = np.median(grey[~sky]) * 1.25
-    night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.12, 1.5) ** 0.22)
-    share = gaussian_filter(sky.astype("f4"), 9 * w / 1920) + 1e-4  # only sky counts, or the land would leave a rim on it
-    smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], 0), 9 * w / 1920) / share for k in range(3)], -1)
-    # a night sky is never bright: where little of it shows it is the part near the ground, the palest
-    pale = float(np.percentile((smooth * deep).mean(-1)[sky], 70)) * by_night
-    deep = deep * min(1, 0.088 / pale)
-    night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
-    rim = binary_dilation(sky, iterations=2) & ~sky  # part land, part the sky as it was
-    night = np.where(rim[..., None], np.minimum(night, smooth * deep), night)
-    r = np.random.default_rng(list(name.encode()))  # every place under its own stars
-    y, x = r.uniform(0, h * 0.7, count), r.uniform(0, w, count)
-    power = 0.0075 * r.uniform(0.0015, 1, count) ** -0.80
-    tint = np.stack([r.uniform(0.75, 1.1, count), np.ones(count), r.uniform(0.85, 1.25, count)], -1)
-    stars, size = np.zeros((h, w, 3), "f4"), 0.58 * w / 1920
-    np.add.at(stars, (y.astype(int), x.astype(int)), np.minimum(power, 0.7)[:, None] * tint)
-    stars = np.stack([gaussian_filter(stars[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
-    night = night + np.where(sky[..., None], stars * np.clip(1.3 - 2.0 * np.arange(h)[:, None, None] / h, 0, 1), 0) / by_night
-write("both-night", night, where)
-subprocess.run(
-    [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/both-day.exr", f"{folder}/both-night.exr", *map(str, (eye, pitch, half, by_day, by_night))],
-    env={**os.environ, "PLACE_DUSK": "1"},
-    check=True,
-)
-# a place may weigh 2.5 MB, its four still pictures included: a field of flowers needs its night stored more tightly
-kept = f"public/places/{name}/night.webp"
-if os.path.getsize(kept) > 600_000:
-    Image.open(kept).convert("RGB").save(kept, quality=88, method=6)
+c, where, land = camera.read(f"{folder}/{name}-day.exr")
+far = np.linalg.norm(where, axis=-1, keepdims=True)
+where = where * np.minimum(1, 50000 / np.maximum(far, 1))  # farther land would count as sky
+if shade:
+    gray = (c @ camera.LUMA)[..., None]
+    level = 0.16 / by_day / (gray + 0.004)
+    c = c * (np.clip(level, 1, 8) ** shade if shade > 0 else np.clip(level, 0.6, 5) ** shade)
+if land is not None:
+    photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
+    h, w = land.shape
+    sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
+    c = c + (1 - land[..., None]) * sky
+channels = {"Combined": np.ascontiguousarray(c, "f4")}
+channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
+OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
+day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
+subprocess.run([sys.executable, f"{HERE}/places/plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))], check=True)
+# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
+# tightly, from the picture as it was, never from one already squeezed
+for light, best, room in (("day", 88, 780_000), ("night", 91, 780_000), ("day-small", 86, 440_000), ("night-small", 88, 440_000)):
+    kept = f"public/places/{name}/{light}.webp"
+    room *= float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
+    if os.path.getsize(kept) > room:
+        whole = Image.open(kept).convert("RGB")
+        for quality in range(best, 60, -4):
+            whole.save(kept, quality=quality, method=6)
+            if os.path.getsize(kept) <= room:
+                break
+        print(light, "at quality", quality, os.path.getsize(kept) // 1000, "KB")
