@@ -124,15 +124,15 @@ if h.ONLY != "land":
     greens = ((0.042, 0.090, 0.018), (0.062, 0.115, 0.022), (0.095, 0.140, 0.026), (0.075, 0.100, 0.018), (0.050, 0.100, 0.036))
     pale = ((0.135, 0.175, 0.050), (0.165, 0.180, 0.062), (0.110, 0.160, 0.060))
     sorts = [  # what grows, and how much of it: a forest is a hundred kinds, and a few of them stand over all the rest
-        (h.canopy("dome", greens, each=15, leaves=17000, leaf=0.36), 32),
-        (h.canopy("dark dome", dark, wide=0.40, each=11, deep=1.35, leaves=16000, leaf=0.33), 28),
+        (h.canopy("dome", greens, each=15, leaves=17000, leaf=0.36, deep=1.6, flat=0.85), 32),
+        (h.canopy("dark dome", dark, wide=0.40, each=11, deep=1.8, flat=0.95, leaves=16000, leaf=0.33), 28),
         (h.canopy("narrow", dark, tall=33, wide=0.19, each=7, deep=1.7, leaves=11000, leaf=0.34), 13),
-        (h.canopy("small", greens, tall=19, wide=0.42, each=13, leaves=9500, leaf=0.29), 36),
+        (h.canopy("small", greens, tall=19, wide=0.42, each=13, leaves=9500, leaf=0.29, deep=1.8, flat=0.95), 36),
         (h.canopy("umbrella", greens, tall=35, wide=0.48, each=7, leaves=20000, leaf=0.36, deep=0.62, flat=0.55), 4.5),
         (h.canopy("pale", pale, tall=28, wide=0.36, each=6, leaves=11000, leaf=0.36, deep=0.8), 6),
         (h.canopy("giant", greens, tall=46, wide=0.40, each=6, leaves=28000, leaf=0.38, deep=0.75, flat=0.62), 2.0),
         (h.canopy("young leaves", ((0.17, 0.17, 0.030), (0.20, 0.11, 0.035)), each=4, leaves=14000, leaf=0.36), 1.2),
-        (h.canopy("bare", ((0.20, 0.18, 0.13),), tall=36, wide=0.30, each=3, leaves=900, leaf=0.3), 0.15),
+        (h.canopy("bare", ((0.20, 0.18, 0.13),), tall=36, wide=0.30, each=3, leaves=900, leaf=0.3), 0.07),
         (h.palms(((0.070, 0.115, 0.022), (0.045, 0.085, 0.020), (0.100, 0.135, 0.030)), each=10), 9),
     ]
     kinds = [t for some, _ in sorts for t in some]

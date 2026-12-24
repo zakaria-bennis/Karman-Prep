@@ -148,13 +148,22 @@ if h.ONLY != "land":
         g = reef.look(green, x, y)
         return smooth(0.20, 0.36, g) * (1 - smooth(0.5, 0.7, g)) * 0.7 * (reef.look(dry, x, y) > 0.55)
 
-    greens = ((0.036, 0.074, 0.016), (0.080, 0.125, 0.022), (0.024, 0.052, 0.016), (0.125, 0.160, 0.034), (0.055, 0.080, 0.022))
-    leaves = h.canopy("wood", greens, tall=13, wide=0.42, each=10, leaves=4500, leaf=0.42)
-    star = h.palms(((0.110, 0.150, 0.030), (0.070, 0.115, 0.024), (0.150, 0.165, 0.045)), tall=17, each=8)
-    for k, one in enumerate(kinds := [*leaves, *star]):
+    greens = ((0.040, 0.082, 0.017), (0.078, 0.125, 0.023), (0.105, 0.145, 0.030), (0.052, 0.092, 0.028))
+    dark = ((0.022, 0.050, 0.014), (0.034, 0.070, 0.018), (0.028, 0.058, 0.022))
+    sorts = [  # what grows on coral sand: thick low wood within, and coconut palms that lean out over the beach
+        (h.canopy("round", greens, tall=11, wide=0.42, each=14, leaves=6000, leaf=0.27, deep=2.0, flat=1.0), 24),
+        (h.canopy("dark round", dark, tall=12, wide=0.38, each=11, leaves=6000, leaf=0.26, deep=2.3, flat=1.05), 22),
+        (h.canopy("bush", greens, tall=6, wide=0.60, each=9, leaves=3400, leaf=0.23, deep=2.2, flat=0.95), 22),
+        (h.canopy("broad", greens, tall=14, wide=0.44, each=6, leaves=8000, leaf=0.28, deep=1.2, flat=0.8), 5),
+    ]
+    star = h.palms(((0.075, 0.112, 0.026), (0.052, 0.086, 0.021), (0.110, 0.130, 0.036)), tall=17, each=14)
+    sorts.append((star, 20))
+    kinds = [t for some, _ in sorts for t in some]
+    shares = [share / len(some) for some, share in sorts for _ in some]
+    for k, one in enumerate(kinds):
         one.name = f"{k:03d} {one.name}"  # Blender hands them out by name, so the names keep our order
-    for name, start, end, apart in (("near", 900, 3200, 5.2), ("far", 3200, 9500, 7.5)):
-        grown = h.grow(reef, name, kinds, [9] * len(leaves) + [7] * len(star), start, end, apart, 0.62, 1.2, HALF, EYE, wood, 18, 0.6, 0.07)
+    for name, start, end, apart in (("near", 900, 3200, 4.2), ("far", 3200, 9500, 7.0)):
+        grown = h.grow(reef, name, kinds, shares, start, end, apart, 0.62, 1.2, HALF, EYE, wood, 18, 0.6, 0.12)
         if grown:
             h.slim(grown, 0.8, 1.35, lambda x, y: np.clip(1 + 0.22 * h.patches(x, y, 60, 6) + 0.12 * h.patches(x, y, 17, 7), 0.55, 1.6))
         h.grow(reef, name + " palms by the shore", star, [1] * len(star), start, end, apart * 1.3, 0.55, 1.0, HALF, EYE, shore, 18, 0.5, 0.16)

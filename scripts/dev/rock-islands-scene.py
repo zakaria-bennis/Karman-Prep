@@ -73,8 +73,8 @@ def dome(x, y, order=1):
 
 near.at = dome
 p = h.Paint("limestone")
-stone = p.mix(p.ramp(p.noise((9, 9, 22), 6, 0.68, 41), 0.32, 0.68), (0.050, 0.048, 0.042), (0.27, 0.258, 0.225))
-stone = p.mix(p.ramp(p.noise((1.6, 1.6, 14), 5, 0.72, 42), 0.46, 0.58), stone, (0.045, 0.045, 0.042))
+stone = p.mix(p.ramp(p.noise((14, 14, 11), 7, 0.70, 41), 0.32, 0.68), (0.050, 0.048, 0.042), (0.27, 0.258, 0.225))
+stone = p.mix(p.ramp(p.noise((2.6, 2.6, 6), 6, 0.72, 42), 0.47, 0.66), stone, (0.045, 0.045, 0.042))
 under = p.mix(p.ramp(p.noise(8, 5, 0.7, 43), 0.35, 0.65), (0.010, 0.021, 0.006), (0.030, 0.052, 0.013))
 c = p.mix(p.number("green"), stone, under)
 p.finish(p.mix(p.number("wet"), c, (0.020, 0.020, 0.018)), p.sum("ADD", p.sum("MULTIPLY", 2.6, p.noise(4.5, 7, 0.70, 44)), p.sum("MULTIPLY", 1.5, p.ramp(p.noise((2.4, 2.4, 4), 4, 0.6, 45), 0.40, 0.56))), 0.92, 1.0, 1.0)
@@ -92,12 +92,12 @@ if h.ONLY != "land":
     greens = ((0.040, 0.086, 0.017), (0.078, 0.128, 0.023), (0.105, 0.150, 0.030), (0.052, 0.096, 0.028), (0.090, 0.112, 0.024))
     dark = ((0.020, 0.048, 0.013), (0.032, 0.070, 0.017), (0.026, 0.056, 0.022))
     sorts = [  # low, wind-cut wood, many kinds pressed close together, with a few that stand out
-        (h.canopy("round", greens, tall=8, wide=0.44, each=10, leaves=3600, leaf=0.27), 30),
-        (h.canopy("dark round", dark, tall=8.5, wide=0.40, each=8, leaves=3600, leaf=0.25, deep=1.3), 26),
-        (h.canopy("bush", greens, tall=4.5, wide=0.62, each=8, leaves=2200, leaf=0.22), 30),
-        (h.canopy("narrow", dark, tall=10, wide=0.24, each=5, leaves=2800, leaf=0.25, deep=1.7), 10),
-        (h.canopy("umbrella", greens, tall=11, wide=0.50, each=5, leaves=4200, leaf=0.28, deep=0.4, flat=0.45), 6),
-        (h.canopy("bare", ((0.24, 0.22, 0.17),), tall=9, wide=0.32, each=3, leaves=160, leaf=0.2), 1.6),
+        (h.canopy("round", greens, tall=8, wide=0.42, each=18, leaves=5200, leaf=0.22, deep=2.1, flat=1.0), 30),
+        (h.canopy("dark round", dark, tall=8.5, wide=0.38, each=14, leaves=5200, leaf=0.21, deep=2.4, flat=1.05), 28),
+        (h.canopy("bush", greens, tall=4.5, wide=0.60, each=12, leaves=3000, leaf=0.18, deep=2.3, flat=0.95), 34),
+        (h.canopy("narrow", dark, tall=10, wide=0.22, each=8, leaves=3800, leaf=0.21, deep=2.2, flat=1.2), 12),
+        (h.canopy("broad", greens, tall=11, wide=0.46, each=7, leaves=6500, leaf=0.23, deep=1.2, flat=0.8), 4),
+        (h.canopy("bare", ((0.24, 0.22, 0.17),), tall=9, wide=0.32, each=3, leaves=300, leaf=0.16), 0.5),
         (h.palms(((0.060, 0.092, 0.022), (0.042, 0.072, 0.018)), tall=11, each=8), 2.5),
     ]
     kinds = [t for some, _ in sorts for t in some]
@@ -106,7 +106,7 @@ if h.ONLY != "land":
         one.name = f"{k:03d} {one.name}"  # Blender hands them out by name, so the names keep our order
     for name, start, end, apart in (("near", 380, 2300, 2.9), ("far", 2300, 9000, 5.6)):
         big = (apart / 2.9) ** 0.75
-        grown = h.grow(near, name, kinds, shares, start, end, apart, 0.45 * big, 1.15 * big, HALF, EYE, wood, 14, 0.8, 0.10)
+        grown = h.grow(near, name, kinds, shares, start, end, apart, 0.38 * big, 1.25 * big, HALF, EYE, wood, 14, 0.8, 0.13)
         h.slim(grown, 0.8, 1.35, lambda x, y: np.clip(1 + 0.22 * patches(x, y, 50, 6) + 0.16 * patches(x, y, 14, 7), 0.45, 1.8))
 
 if h.light == "night":
