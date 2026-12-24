@@ -15,13 +15,13 @@ vec2 stir(vec2 at, float far) {
   float a = noise(on / vec2(21., 8.) + vec2(uTime * .0074, uTime * .0112)), b = noise(on / vec2(11., 4.6) - vec2(uTime * .0102, uTime * .0093));
   // gusts lean the firs on top of the rocks
   float high = smoothstep(.50, .46, at.y) * smoothstep(900., 120., far);
-  float gust = noise(vec2(uTime * .017 - at.x * .3, uTime * .005)) - .5;
+  float gust = noise(vec2(uTime * .017 + at.x * .3, uTime * .005)) - .5;
   return at + wet * vec2((a - b) * .0009, (a + b - 1.) * .0034) + high * vec2(gust * .0007 + sin(uTime * 1.3 + at.x * 80.) * .00012, 0.);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
   // sea air: it thickens and thins as it passes between the rocks
-  float roll = noise(vec2(at.x * .42 - uTime * .0016, .3 + log(far) * .21 + uTime * .0005));
+  float roll = noise(vec2(at.x * .42 + uTime * .0016, .3 + log(far) * .21 + uTime * .0005));
   float clear = mix(26000., 15000., smoothstep(.25, .75, roll));
   return airlight(light, dir, min(far, 9000.), clear, mix(vec3(.020, .032, .050), vec3(.56, .62, .66), uLight));
 }

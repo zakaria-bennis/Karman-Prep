@@ -49,7 +49,8 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 Everything that moves obeys what is written here, by day and by night, and in the places that are in already. Calm comes from
 **choosing** a calm hour, a low fall, a light wind. It never comes from slow motion: slowed water looks like syrup.
 
-**One wind.** Decide its side and strength before you build, and write both at the top of `scene.ts`. Clouds, grass, waves,
+**One wind.** Decide its side and strength before you build, and write both at the top of `scene.ts`. In code the side is `DOWNWIND` (`sky.ts`): 1 to the right, -1 to the left, read off the clouds of
+the day; `"way": -1` in `plate.json` sails them to the right. Clouds, grass, waves,
 snow, petals, mist and smoke all go with it. They also agree in strength:
 
 | Wind | Water | Plants | In the air |
