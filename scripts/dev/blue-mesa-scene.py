@@ -1,5 +1,5 @@
 """The blue mesa: clay hills in bands of blue, violet, white and rose, in Arizona's Petrified Forest, as measured (US
-Geological Survey, 1 m) and coloured as photographed from the air, seen from the mesa's edge.
+Geological Survey, 1 m) and coloured as photographed from the air, from a mound beside the wash that winds to the highest of them.
 
     python scripts/dev/blue-mesa-scene.py day /tmp/day.exr 1920 1200 160
 """
@@ -18,7 +18,7 @@ import scene_kit as kit  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
-VIEW = os.environ.get("VIEW", "613395 3866905 287 7 -9 33").split()  # east, north, bearing, metres above the ground, pitch, half
+VIEW = os.environ.get("VIEW", "612770 3866740 65 8 -2 33").split()  # east, north, bearing, metres above the ground, pitch, half
 E, N, BEARING, UP, PITCH, HALF = map(float, VIEW)
 SURVEYS, TILES = ["AZ_NorthEast_D23"], ["n35w110"]
 
@@ -38,7 +38,7 @@ ground = canyon.Ground(E, N, BEARING, [
 EYE = float(ground(np.zeros(1), np.zeros(1))[0]) + UP
 print("eye", round(EYE, 2), flush=True)
 flown = photo.Photo((612000, 3866000, 614000, 3868000), 1.0, ground, dark=0.045, even=30)
-GAIN = np.array([0.98, 0.94, 0.98]) * 0.80
+GAIN = np.array([0.98, 0.94, 0.98]) * 0.52
 
 # the footpath among the hills is painted out of the photograph: there the bands show instead
 TRAIL = np.array([(985, 740), (940, 790), (860, 785), (878, 850), (855, 950), (880, 995), (930, 985), (940, 930), (970, 905), (960, 860), (940, 830), (940, 790)]) * 2000 / 1500
@@ -75,12 +75,12 @@ def colour(x, y, z, n, steep, bed, field):
     return np.clip(c * GAIN * np.exp(0.07 * field(x, y, 4) + 0.06 * field(x, y, 1.5))[..., None], 0.01, 0.75)
 
 
-SCANS = [canyon.relief(k, 1024) for k in ("rock_face_03", "marble_cliff_03")]
-clay = cut.stone("clay", (("rock_face_03", 5), ("rock_face_03", 11), ("rock_face_03", 40)), (("sandy_gravel_02", 2.4), ("aerial_ground_rock", 14), ("aerial_ground_rock", 60)),
+SCANS = [canyon.relief(k, 1024) for k in ("sandy_gravel_02", "aerial_ground_rock")]
+clay = cut.stone("clay", (("sandy_gravel_02", 3.1), ("aerial_ground_rock", 11), ("aerial_ground_rock", 40)), (("sandy_gravel_02", 2.4), ("aerial_ground_rock", 14), ("aerial_ground_rock", 60)),
                  layers=0.10, stain=0.0, calm=0.45, rich=0.12, stony=0.012, bump=0.8)
 beds = cut.Beds(5, 1500, 1900, thick=(1.0, 2.5, 6.0))
 shown = cut.land(ground, beds, EYE, HALF, 3.0, 45000, (2800 / fine, 2500 / fine), clay, colour, SCANS, -1.2,
-                 sizes=(4, 12, 60), scale=60, out=0.0, block=0.0, crack=0.0, rough=0.22, even=120)
+                 sizes=(4, 12, 60), scale=60, out=0.0, block=0.0, crack=0.0, rough=0.14, even=120)
 cut.shadow(ground, shown, 2500, 9000, 1500, lower=1.0)
 
 # dry grass and low scrub, on the level only: nothing grows on the clay
@@ -92,9 +92,9 @@ canyon.scrub("grass", grass, ground, HALF + 6, 2.5, 60, 0.45, 0.9, 2.4, kit.rng,
 canyon.scrub("scrub", scrub, ground, HALF + 3, 8, 1100, 3.2, 0.25, 0.9, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.15 + 0.4 * patch(x, y, 40), 0.01, 0.6))
 
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", 70, 9, 3.6, (1, 0.42, 0.20), 0.20)
+    kit.sky("qwantani_dusk_2_puresky", -80, 9, 3.6, (1, 0.42, 0.20), 0.20)
     canyon.tinted_sky((0.84, 0.90, 1.12))
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", 96, 24, 7.0, (1, 0.87, 0.70), 0.95)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -98, 24, 7.0, (1, 0.87, 0.70), 0.95)
 cut.only(os.environ.get("CROP"))
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
