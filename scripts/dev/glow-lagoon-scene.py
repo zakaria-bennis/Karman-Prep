@@ -1,8 +1,9 @@
-"""The glow lagoon: a bay with a curved sand shore, shore trees and a low headland, at sunrise and at night. The water
+"""The glow lagoon: a bay with a curved sand shore, shore trees and a low headland, on a clear late morning and at night. The water
 in it is real, filmed (glow-lagoon-film.py lays it in); this is the land around it and the light on both.
 
     A=scripts/dev/places/assets.py
-    python $A 8k qwantani_sunrise_puresky
+    python $A 8k kloofendal_48d_partly_cloudy_puresky
+    python $A 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python $A 4k coast_sand_02 damp_beach_sand aerial_grass_rock coast_land_rocks_01
     python $A 2k island_tree_01 island_tree_02 island_tree_03 tree_small_02 jacaranda_tree searsia_lucida coast_land_rocks_02 coast_land_rocks_03 grass_medium_01 grass_medium_02
     for l in day night; do python scripts/dev/glow-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
@@ -52,7 +53,7 @@ X = np.linspace(-1, 1, 1100)[None] * (ahead[:, None] * 0.72 + 6)
 beach = land.sheet("sand", X, Y, ground(X, Y))
 p = land.Paint("sand")
 wide, close = p.scan("coast_sand_02", "diff", 15, 0.4), p.scan("damp_beach_sand", "diff", 2.0, 1.0)
-sand = p.mix(0.5, p.tone(wide, 0.7, 1.25), p.tone(close, 0.7, 1.5))
+sand = p.mix(0.86, p.tone(wide, 0.7, 1.25), p.mix(0.5, p.tone(close, 0.7, 1.5), p.tone(p.scan("damp_beach_sand", "diff", 0.83, 2.2), 0.7, 1.5)))
 sand = p.mix(1.0, sand, (1.25, 1.17, 1.02), "MULTIPLY")
 level = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("coast_sand_02", "disp", 9, 0.9), 0.5), 0.05))
 dry = p.ramp(level, 0.035, 0.15)
@@ -60,7 +61,7 @@ dry = p.ramp(level, 0.035, 0.15)
 dull = p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, dry), p.ramp(p.height(), -0.16, -0.02))
 sand = p.mix(dull, sand, p.mix(1.0, sand, (0.56, 0.53, 0.50), "MULTIPLY"))
 sand = p.mix(p.ramp(p.height(), -0.30, -0.05), p.mix(1.0, sand, (1.12, 1.20, 1.18), "MULTIPLY"), sand)
-p.bump(p.sum("ADD", p.scan("damp_beach_sand", "disp", 2.0, 1.0), p.sum("MULTIPLY", p.scan("coast_sand_02", "disp", 15, 0.4), 1.2)), 0.022, 0.6)
+p.bump(p.sum("ADD", p.scan("damp_beach_sand", "disp", 2.0, 1.0), p.sum("MULTIPLY", p.scan("coast_sand_02", "disp", 15, 0.4), 0.35)), 0.022, 0.6)
 beach.data.materials.append(p.finish(sand, p.ramp(level, 0.03, 0.12, 0.28, 0.95)))
 
 # a few rocks at the edge of the water, on the bank
@@ -128,6 +129,16 @@ floor = kit.mesh("floor", [(-9000, 300, -3.4), (9000, 300, -3.4), (9000, 60000, 
 floor["not_rock"] = True
 floor.data.materials.append(beach.data.materials[0])
 
+# what the tide has left on our own sand, beyond the waves' reach: bits of shell and stone, most of them tiny
+n = 9000
+q = np.stack([rng.uniform(-1, 1, n), rng.uniform(1.8, 26, n)], -1)
+q[:, 0] = q[:, 0] * (q[:, 1] * 0.62 + 1)
+d = out_to(q[:, 0], q[:, 1])
+line = np.exp(-(((d + 6.6 + 0.5 * land.roll(q[:, 0], q[:, 1], 7)) / 0.45) ** 2))
+q = q[(d < -4.5) & (rng.uniform(size=n) < 0.05 + 0.8 * line)]
+size = 0.004 + 0.006 * rng.pareto(2.4, len(q)).clip(0, 7)
+kit.scatter("shells", more.boulders(0.35, 1.5, (1.0, 0.94, 0.86)), np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) - size * 0.05], -1), size, [1] * 5, 0.6)["not_rock"] = True
+
 # still water: only its light and its mirrors are used, under the filmed waves
 m = bpy.data.materials.new("mirror")
 m.use_nodes = True
@@ -140,7 +151,7 @@ water.pass_index = 1
 if light == "night":
     land.stars(-24.6, 60, 9.0, 0.020, left=125, high=24, power=0.7)
 else:
-    land.sky("qwantani_sunrise_puresky", -128, 5, 2.4, (1, 0.62, 0.36), 0.62, 12.0)
-    land.sun(-128, 7)
+    land.sky("kloofendal_48d_partly_cloudy_puresky", 118, 48, 5.0, (1, 0.95, 0.86), 0.62, 14.0)
+    land.sun(118, 46)
 scene.view_layers[0].use_pass_object_index = True
 land.photograph(out, width, height, samples, EYE, PITCH, HALF, light == "night")

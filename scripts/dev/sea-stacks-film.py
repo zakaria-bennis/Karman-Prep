@@ -141,7 +141,7 @@ def play(folder, light, given, bright):
     seconds = count / FPS
     tall = bottom - top
     cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {w}x{tall} -r {FPS} -i - -an -vf scale=1920:{round(tall * 1920 / w / 2) * 2}:out_color_matrix=bt709:out_range=tv,format=yuv420p".split()
-    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset slow".split() + f"-b:v {os.environ.get('RATE', '560')}k -maxrate 1200k -bufsize 2400k".split()
+    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset slow -x264-params keyint=infinite:scenecut=0".split() + f"-b:v {os.environ.get('RATE', '560')}k -maxrate 1200k -bufsize 2400k".split()
     pictures = []
     for n in range(count):
         c = light_of(f"{folder}/{n:04d}.png", (h, w))[0][top:bottom]

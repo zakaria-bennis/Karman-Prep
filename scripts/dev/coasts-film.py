@@ -107,7 +107,7 @@ else:
             for row in range(h):
                 run[:, row] = gaussian_filter1d(run[:, row].astype("f4"), long, axis=0, mode="wrap")
     cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r {FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p".split()
-    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow".split() + f"-b:v {160 if still else 690}k -maxrate 1100k -bufsize 2000k".split()
+    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -x264-params keyint=infinite:scenecut=0".split() + f"-b:v {160 if still else 690}k -maxrate 1100k -bufsize 2000k".split()
     for turn in (1, 2):
         last = ["-f", "null", "/dev/null"] if turn == 1 else ["-movflags", "+faststart", f"{OUT}/water-{light}.mp4"]
         notes = f"{os.path.dirname(given)}/pass-{light}"
