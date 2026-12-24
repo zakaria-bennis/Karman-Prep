@@ -225,7 +225,7 @@ Someone else joins it to the site. No pull request, no merge, no deploy.
 **Canyons** (`claude/place-river`)
 - `river-bend`: the worst of all. Melted clay. Real Horseshoe Bend: hard ledges, dark varnish streaks, thin beds, a dark
   green to navy river. The water is far too turquoise. Rebuild the rock.
-- `canyon-pool`: rock like plastic, a swimming-pool colour, a gray veil over the right half, two stones poking in.
+- `canyon-pool`: rock like plastic, a swimming-pool colour, a gray veil over the right half, two stones poking in. (Replaced by `cenote`.)
 - `zion-valley`: the cliff is melted; real Navajo sandstone has straight joints, streaks and sharp corners. Veil on the
   right bank.
 - `river`: the water is one even sparkle; the bush repeats. `great-canyon`: near; the red rock in front is soft.

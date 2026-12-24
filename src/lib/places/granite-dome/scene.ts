@@ -2,6 +2,7 @@
  * moon (scripts/dev/granite-dome-scene.py). */
 import { SHADE } from "@/lib/places/canyons";
 import { HEIGHTS } from "@/lib/places/heights";
+import { eveningOf, lastSun } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
@@ -29,4 +30,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("granite-dome", { shader, drift: [1.6, 1.4, 0.5] });
+// the last sun on the dome, the earth's blue shadow behind it
+const EVENING =
+  lastSun(-60, 420, [3.6, 1.35, 0.35], 0.009) +
+  eveningOf({
+    band: [0.16, 0.1, 0.095],
+    above: [0.036, 0.052, 0.088],
+    at: 0.13,
+    thick: 0.09,
+    high: 0.7,
+    side: 0.2,
+    land: [0.56, 0.62, 0.84],
+    own: 0.6,
+    snow: [0.014, 0.012, 0.018],
+  });
+
+export const load = loadPlate("granite-dome", { shader: shader + EVENING, drift: [1.6, 1.4, 0.5] });
