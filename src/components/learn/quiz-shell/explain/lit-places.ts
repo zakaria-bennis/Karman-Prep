@@ -43,7 +43,7 @@ function lineOf(text: Text): Element | null {
 }
 
 /** The quote's letters in one block of text, or null when they are not there. */
-function rangesIn(block: Element, quote: string): Range[] | null {
+export function rangesIn(block: Element, quote: string): Range[] | null {
   // an equation or a paragraph is apart from the words after it: "= 169" and "Which", not "169Which"
   let text = "";
   let line: Element | null | undefined;
@@ -170,10 +170,12 @@ type Value = Extract<Part, { row: string }>;
  *  Mistake Log) has only the first. */
 const blocksOf = (where: Words["in"]): string[] => {
   if (/^[A-D]$/.test(where)) return [`[data-ink-choice="${where}"] [data-choice-words]`];
+  // on a phone the notes and the question are one block, and the goal's words may stand in both
+  const asked = where === "question" ? ['[data-ink-block="stem"] h2'] : [];
   const first = { text: BLOCKS, text1: ["passage-a"], text2: ["passage-b"], question: ["stem"] }[
     where as "text"
   ];
-  return [...first, "passage"].map((b) => `[data-ink-block="${b}"]`);
+  return [...asked, ...[...first, "passage"].map((b) => `[data-ink-block="${b}"]`)];
 };
 
 /** The letters a part covers in this pane; none when it is in the other one. */

@@ -18,7 +18,7 @@
   padding-right: 9.5em;
 }
 :global([data-ink-choice]):has(> .kind[data-brief]:not([data-under])) > button:not(.tapper) {
-  padding-right: 6.4em;
+  padding-right: 6.8em;
 }
 @container choice (max-width: 330px) {
   .kind {
@@ -29,7 +29,7 @@
     padding-right: 6.8em;
   }
   :global([data-ink-choice]):has(> .kind[data-brief]:not([data-under])) > button:not(.tapper) {
-    padding-right: 5.2em;
+    padding-right: 5.7em;
   }
 }
 .kind[data-under] {

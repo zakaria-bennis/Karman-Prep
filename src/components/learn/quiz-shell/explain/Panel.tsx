@@ -12,6 +12,7 @@ import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math"
 import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
 import { joined, mathOf, onlyMarksDiffer, shortMath, slanted } from "./choice-words";
+import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
 import { useExplained, type Explained } from "./explained";
@@ -187,7 +188,8 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         {choices.map((c) => {
           const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
           const gone = out.includes(c.letter);
-          const Word = !gone ? "b" : marks ? "span" : "s";
+          // a line through a "1" or a "0" makes another sign of it
+          const Word = !gone ? "b" : marks || c.choice_text.trim().length < 2 ? "span" : "s";
           return (
             <span key={c.letter} data-out={gone || undefined}>
               {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
@@ -223,12 +225,14 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     <span className={styles.found}>
       {shown.map(({ letter, choice_text }) => {
         const failing = fails(letter);
-        const all = newsOf(letter);
-        // of a short expression the row has all, unless its pieces differ in color: "5x" is not choice A
-        const news =
-          !failing && new Set(all.map((n) => n.tone)).size === 1 && shortMath(choice_text)
-            ? [{ ...all[0], words: choice_text, at: { start: 0, end: choice_text.length } }]
-            : all;
+        const news = newsOf(letter);
+        if (shortMath(choice_text))
+          return (
+            <span key={letter} data-out={(out.includes(letter) && !failing && !red) || undefined}>
+              <b>{letter}</b>
+              <WholeChoice text={choice_text} pieces={news} />
+            </span>
+          );
         // "a secret." is quoted without its period
         const italics = italicWords([choice_text]).map((w) => w.replace(/[.,;:]$/, ""));
         // ruled out: crossed out whole, unless the step marks which of the words fail

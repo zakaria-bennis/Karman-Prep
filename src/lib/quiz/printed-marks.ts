@@ -49,7 +49,7 @@ const wholeNames = (text: string): string =>
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
  *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole. */
 const KEPT =
-  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}-\d+|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
+  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}-\d+|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {

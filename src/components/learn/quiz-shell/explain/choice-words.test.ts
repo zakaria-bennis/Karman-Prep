@@ -62,6 +62,7 @@ it("sees a minus sign wherever it stands", () => {
 it("knows a short choice that is all math", () => {
   expect(shortMath("y = 5x + 2")).toBe(true);
   expect(shortMath("\\(\\frac{3x-21}{(x-8)^{2}}\\)")).toBe(true);
+  expect(shortMath("−12 and 3")).toBe(true);
   expect(shortMath("The value of c is 7.")).toBe(false);
   expect(shortMath("United States, led")).toBe(false);
 });
