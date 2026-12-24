@@ -1,5 +1,5 @@
 """An olive grove a thousand years old on the red earth of Puglia, Italy: trunks like twisted rope, silver leaves in a light wind
-under a clear blue noon, a dry stone wall and a small stone hut; by night under a high moon.
+under a clear blue noon, a dry stone wall and a small stone hut; by night a gold moon just up.
 
     python scripts/dev/places/assets.py 2k bark_willow_02 red_laterite_soil_stones namaqualand_stones_01 namaqualand_boulders_01 \\
         grass_medium_02 grass_bermuda_01 flower_ursinia qwantani_afternoon_puresky
@@ -113,11 +113,11 @@ woods.strew("pebbles", blocks, land, 2600, (-26, 26, 1.6, 40), (0.012, 0.07), No
 woods.strew("prunings", fallen, land, 420, (-14, 14, 2.0, 24), (0.7, 1.1), None, lambda x, y: np.exp(-(gap(x, y) / 3.0) ** 2), -0.01, 1.5)
 
 if light == "night":
-    woods.moonlit(48, 46)
+    woods.evening((0.018, 0.022, 0.052), (0.105, 0.060, 0.078), (3, 0, 42, (0.075, 0.036, 0.018)), (3.2, 7.2, 0.5, (1.9, 1.05, 0.33), 0.32, (1, 0.72, 0.42)))  # a gold moon, just up
 else:
     kit.sky("qwantani_afternoon_puresky", 72, 44, 0.0, (1, 1, 1), 1.0)
     woods.lamp(72, 44, 60, (1, 0.93, 0.82), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 9, 2.8)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

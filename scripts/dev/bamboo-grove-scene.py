@@ -1,5 +1,5 @@
 """A bamboo grove in the morning: a path of trodden earth between walls of tall canes, green and gold, their tops meeting
-overhead and the sun coming through from one side; by night the moon.
+overhead and the sun coming through from one side; at dawn in fog.
 
     python scripts/dev/places/assets.py 2k forest_floor mossy_rock moss_01 fern_02 rock_moss_set_01 syferfontein_1d_clear_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet013)
@@ -88,11 +88,11 @@ woods.grade("moss_01", 1.7, 0.95, (0.98, 1.0, 0.62))
 woods.grade("fern_02", 1.0, 0.95, (0.95, 1.0, 0.7), 0.4)
 
 if light == "night":
-    woods.moonlit(62, 48)
+    woods.evening((0.40, 0.52, 0.42), (0.34, 0.46, 0.34))  # a morning in fog, before the sun is through
 else:
     kit.sky("syferfontein_1d_clear_puresky", 62, 34, 0.0, (1, 1, 1), 2.2)
     woods.lamp(62, 42, 75, (1, 0.89, 0.70), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 7, 2.2)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

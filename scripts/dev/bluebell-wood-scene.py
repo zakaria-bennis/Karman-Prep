@@ -1,5 +1,5 @@
 """A beech wood in the first week of May: young leaves with the sun in them, and the whole floor blue with bluebells either
-side of a narrow path; by night the moon through the same crowns.
+side of a narrow path; before sunrise in violet mist.
 
     python scripts/dev/places/assets.py 2k forest_floor pine_tree_01 mossy_rock fern_02 dry_branches_medium_01 syferfontein_1d_clear_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet011 012 014)
@@ -95,11 +95,11 @@ for m in list(bpy.data.materials):
         woods.whiten(m, 1.0, 0.5, 0.6, (0.40, 0.50, 0.20), "mossy_rock", (-0.7, -0.4, 0.3), foot=0.7)
 
 if light == "night":
-    woods.moonlit(48, 36)
+    woods.evening((0.30, 0.26, 0.42), (0.56, 0.36, 0.50), (40, 4, 60, (0.60, 0.30, 0.32)))  # violet, before the sun is up
 else:
     kit.sky("syferfontein_1d_clear_puresky", 48, 24, 0.0, (1, 1, 1), 1.7)
     woods.lamp(48, 30, 60, (1, 0.86, 0.66), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 7, 2.0)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

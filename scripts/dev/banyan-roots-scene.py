@@ -1,5 +1,5 @@
 """A temple pond in Cambodia: a banyan older than the walls lets its roots down over the water in curtains, holds the fallen
-stones in its fingers, and the sun comes gold and green through its leaves; by night the moon.
+stones in its fingers, and the sun comes gold and green through its leaves; at dusk copper light on the water.
 
     python scripts/dev/places/assets.py 2k forest_floor mossy_rock trident_maple_bark fern_02 moss_01 \\
         kloofendal_misty_morning_puresky
@@ -162,11 +162,11 @@ trees.fallen("leaves on the water", afloat, brown, 420, (POND[0] + 1.2, POND[1] 
 woods.grade("fern_02", 1.2, 0.95, (0.95, 1.0, 0.7), 0.4)
 
 if light == "night":
-    woods.moonlit(-34, 44)
+    woods.evening((0.20, 0.19, 0.25), (0.52, 0.27, 0.17), (-8, 6, 50, (1.7, 0.72, 0.26)))  # copper, the sun just under
 else:
     kit.sky("kloofendal_misty_morning_puresky", -34, 40, 0.0, (1, 1, 1), 1.0)
     woods.lamp(-34, 40, 90, (1, 0.88, 0.64), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 12, 2.8)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

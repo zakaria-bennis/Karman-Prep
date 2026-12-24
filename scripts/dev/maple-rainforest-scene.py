@@ -1,5 +1,5 @@
 """A temperate rainforest on Vancouver Island in October: old maples whose arms are thick with moss, curtains of it hanging
-among the last amber leaves, ferns along the branches; sword ferns, sorrel and a fallen trunk below. By night the moon stands behind the curtains.
+among the last amber leaves, ferns along the branches; sword ferns, sorrel and a fallen trunk below. At dusk the sky behind them is amber.
 
     python scripts/dev/places/assets.py 2k forest_floor bark_brown_02 mossy_rock moss_01 fern_02 fir_tree_01 shrub_sorrel_01 dead_tree_trunk_02 \\
         dry_branches_medium_01 kloofendal_misty_morning_puresky
@@ -99,9 +99,9 @@ woods.grade("twig", 0.75, 0.8, (0.9, 1.0, 0.85))
 
 AIR = (0.0011, (-90, 90, -20, 150, -3, 50), (1, 1, 1), 0.62)
 if light == "night":
-    woods.moonlit(28, 40)
+    woods.evening((0.20, 0.16, 0.20), (0.70, 0.34, 0.12), (28, 8, 55, (2.4, 0.95, 0.22)))  # the sun has just gone behind the hills
 else:
     kit.sky("kloofendal_misty_morning_puresky", 28, 40, 0.0, (1, 1, 1), 1.2)
     woods.lamp(28, 36, 95, (1, 0.86, 0.62), 0.5)
 woods.lens(HALF, 7.5, 2.8)
-woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR, clear=light == "night")
+woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)

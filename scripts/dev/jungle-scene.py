@@ -1,5 +1,5 @@
 """A lowland rainforest an hour after sunrise: giants on buttress roots, lianas, palms and leaves as long as a man, scarlet
-heliconias, and the sun falling through warm air in beams; by night the moon does the same.
+heliconias, and the sun falling through warm air in beams; at dusk rain does the same.
 
     python scripts/dev/places/assets.py 2k forest_floor bark_willow_02 trident_maple_bark mossy_rock moss_01 fern_02 pachira_aquatica_01 \\
         calathea_orbifolia_01 anthurium_botany_01 dead_tree_trunk_02 kloofendal_misty_morning_puresky
@@ -110,9 +110,9 @@ woods.grade("fern_02", 1.05, 0.95, (0.95, 1.0, 0.7), 0.4)
 
 AIR = (0.0014, (-80, 80, -20, 130, -3, 45), (1, 1, 1), 0.62)
 if light == "night":
-    woods.moonlit(38, 46)
+    woods.evening((0.30, 0.44, 0.36), (0.20, 0.30, 0.22), (10, 50, 60, (0.35, 0.42, 0.24)))  # rain at dusk, the last light from above
 else:
     kit.sky("kloofendal_misty_morning_puresky", 38, 46, 0.0, (1, 1, 1), 1.2)
     woods.lamp(38, 46, 105, (1, 0.86, 0.62), 0.5)
 woods.lens(HALF, 7, 2.8)
-woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR, clear=light == "night")
+woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)

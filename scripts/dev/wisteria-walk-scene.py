@@ -1,5 +1,5 @@
 """A walk under old wisteria in May: a long arbour of rough poles, twisted stems climbing it, and thousands of violet
-chains hanging in the sun, with a green garden at the far end; by night the moon comes through them.
+chains hanging in the sun, with a green garden at the far end; at dusk paper lanterns are lit under them.
 
     python scripts/dev/places/assets.py 2k forest_floor leafy_grass bark_willow_02 bark_brown_02 mossy_rock grass_medium_01 grass_medium_02 \\
         grass_bermuda_01 tree_small_02 shrub_03 kloppenheim_06_puresky
@@ -124,6 +124,31 @@ n = 900
 y, side = r.uniform(1.5, LONG, n), r.choice([-1, 1], n)
 kit.scatter("leaves beside", sprigs, np.stack([bend(y) + side * (WIDE + r.uniform(0, 0.3, n)), y, r.uniform(1.2, HIGH, n)], -1), r.uniform(0.5, 1.0, n), [1] * len(sprigs), 0.9)
 
+# paper lanterns, hung along both sides between the chains; by night they are lit
+paper = bpy.data.materials.new("paper")
+paper.use_nodes = True
+skin = paper.node_tree.nodes["Principled BSDF"]
+skin.inputs["Base Color"].default_value, skin.inputs["Roughness"].default_value = (0.74, 0.70, 0.60, 1), 0.8
+black = bpy.data.materials.new("lacquer")
+black.use_nodes = True
+black.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.012, 0.010, 0.010, 1)
+if light == "night":
+    skin.inputs["Emission Color"].default_value, skin.inputs["Emission Strength"].default_value = (1.0, 0.46, 0.13, 1), 0.55
+for k, y in enumerate(np.arange(5.4, LONG - 2, 4.9)):
+    x, z, s = float(bend(y)) + (1 if k % 2 else -1) * r.uniform(1.18, 1.32), r.uniform(1.98, 2.12), np.linspace(-1, 1, 61)
+    round_ = 0.125 * np.sqrt(np.clip(1 - (s * 0.88) ** 2, 0, 1)) * (1 - 0.035 * np.abs(np.sin(s * np.pi * 7.5)))
+    for name, line, wide, what in (("lantern", s * 0.145, round_, paper), ("lantern cap", 0.145 + 0.012 * s, np.full(61, 0.066), black), ("lantern foot", -0.145 + 0.010 * s, np.full(61, 0.062), black), ("lantern cord", 0.15 + (s + 1) / 2 * (HIGH - z), np.full(61, 0.0025), black)):
+        v, f, _ = trees.tube(np.stack([0 * s + x, 0 * s + y, line + z], -1), wide, 28, 1.0)
+        o = woods.quads(name, v, f)
+        o.data.materials.append(what)
+        o.visible_shadow = what is not paper  # its own flame shines through it
+    if light == "night":
+        lamp = bpy.data.lights.new("flame", "POINT")
+        lamp.energy, lamp.color, lamp.shadow_soft_size = 5.0, (1.0, 0.50, 0.18), 0.13
+        o = bpy.data.objects.new("flame", lamp)
+        o.location = (x, y, z)
+        bpy.context.scene.collection.objects.link(o)
+
 # fallen flowers on the path, grass at its edges, a garden round it
 petals = [flowers.painted(f"fallen {k}", [flowers.pea(r)[k % 3]], bpy.data.materials["wisteria"]) for k in range(9)]
 woods.strew("fallen", petals, land, 90000, (-3, 3, 1.2, 40), (0.8, 1.2), None, lambda x, y: np.clip(0.35 + 0.5 * np.sin(x * 2.2 + 1.5 * np.sin(y * 0.8)) * np.sin(y * 1.1 + x) + 0.5 * np.clip((np.abs(x - bend(y)) - 0.4) / 0.6, 0, 1), 0.06, 1), -0.012, 1.2)
@@ -146,11 +171,11 @@ top = max(o.dimensions.z for o in tall)
 kit.scatter("garden trees", tall, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(5, 13, len(p)) / top, [1] * len(tall), 0.04)
 
 if light == "night":
-    woods.moonlit(60, 46)
+    woods.evening((0.026, 0.034, 0.060), (0.060, 0.056, 0.082))  # the end of dusk: the lanterns are lit
 else:
     kit.sky("kloppenheim_06_puresky", 58, 40, 0.0, (1, 1, 1), 1.0)
     woods.lamp(58, 40, 42, (1, 0.90, 0.76), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 6, 2.2)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

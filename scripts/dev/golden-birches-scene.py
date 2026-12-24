@@ -1,5 +1,5 @@
 """A birch wood in Karelia in the last week of September: slim white stems, lemon leaves that come down one by one onto
-bilberry and moss, a pale lake between the trees, the sun behind thin high cloud; by night the moon over the water.
+bilberry and moss, a pale lake between the trees, the sun behind thin high cloud; at dusk the last ember over the water.
 
     python scripts/dev/places/assets.py 2k forest_floor bark_brown_02 mossy_rock moss_01 fern_02 grass_medium_02 grass_bermuda_01 shrub_sorrel_01 \\
         rock_moss_set_01 fir_tree_01 kloofendal_misty_morning_puresky
@@ -133,11 +133,11 @@ trees.fallen("leaves far", lambda x, y: land(x, y) + rng.uniform(0, 0.12, np.sha
 woods.strew("stones", [o for o in woods.every("rock_moss_set_01", "") if o.type == "MESH"], land, 26, (-22, 22, 6, 38), (0.10, 0.28), None, None, 0.12, 0.1)
 
 if light == "night":
-    woods.moonlit(-20, 36)
+    woods.evening((0.040, 0.052, 0.105), (0.17, 0.085, 0.075), (-5, -3, 24, (1.05, 0.34, 0.075)))  # the last ember over the lake
 else:
     kit.sky("kloofendal_misty_morning_puresky", -36, 34, 0.0, (1, 1, 1), 0.8)
     woods.lamp(-36, 34, 26, (1, 0.95, 0.86), 2.2)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 8, 2.8)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

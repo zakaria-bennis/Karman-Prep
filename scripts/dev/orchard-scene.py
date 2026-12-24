@@ -1,5 +1,5 @@
 """An old cherry orchard in full blossom: rows of low spreading trees, white and pink, over fresh grass with daisies in it,
-on a clear April morning; by night under the moon. Every flower has its petals, every blade of grass is a scanned one.
+on a clear April morning; at dusk in rose light. Every flower has its petals, every blade of grass is a scanned one.
 
     python scripts/dev/places/assets.py 2k japanese_zelkova_bark mossy_rock leafy_grass grass_medium_01 grass_medium_02 grass_bermuda_01 \\
         flower_ursinia dandelion_01 tree_small_02 kloppenheim_06_puresky
@@ -134,11 +134,11 @@ tall = max(o.dimensions.z for o in hill)
 kit.scatter("hill wood", hill, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.3], -1), rng.uniform(6, 19, len(p)) / tall, [1] * len(hill), 0.04)
 
 if light == "night":
-    woods.moonlit(58, 40)
+    woods.evening((0.12, 0.12, 0.23), (0.42, 0.20, 0.25), (18, 3, 60, (0.55, 0.20, 0.15)))  # the rose afterglow
 else:
     kit.sky("kloppenheim_06_puresky", 62, 34, 0.0, (1, 1, 1), 1.0)
     woods.lamp(62, 34, 55, (1, 0.90, 0.76), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 9, 2.4)
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)
