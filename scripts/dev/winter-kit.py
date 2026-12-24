@@ -282,11 +282,12 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
     than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
     (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
-    down in flutes: for steep faces, where the smallest bumps must not decide it."""
+    down in flutes: for steep faces, where the smallest bumps must not decide it. `edge`: how sharp the
+    snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
     u = (np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))).astype("f4")
     rows = int(math.log(end / start) / step)
@@ -330,8 +331,8 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         flute = lay(thin, U * 9000, base * 0.22, 210) + 0.8 * lay(thin, U * 26000, base * 0.42, 210, 0.05) + 0.5 * around(cracked, p, n, 60)
         lie = np.interp(broad, (0.50, 0.62, 0.74, 0.86), (-4.5, -2.4, 0.2, 2.6)) + 1.3 * np.clip(close / 2.2, -0.7, 1.6) + 2.6 * np.clip(wide / 8, -0.7, 1.4) + 1.9 * flute + 0.25 * wind + snow
         # and narrow ledges, one below the other, hold a line of it each
-        lie += 1.5 * np.interp(fine, (0.60, 0.88), (-0.35, 1.0)) + 0.9 * np.clip(base / 900, 0, 1)
-        much = much + gullies * (1 / (1 + np.exp(np.clip(-lie * 5, -30, 30))) - much)
+        lie += (1.5 if edge > 3 else 2.6) * np.interp(fine, (0.60, 0.88), (-0.35, 1.0)) + 0.9 * np.clip(base / 900, 0, 1)
+        much = much + gullies * (1 / (1 + np.exp(np.clip(-lie * edge, -30, 30))) - much)
         del e, w_, a, b, close, wide, flute
     if bank:
         much = np.maximum(much, np.clip((bank * 1.5 - z) / (bank * 0.5), 0, 1))

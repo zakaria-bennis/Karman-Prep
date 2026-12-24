@@ -28,10 +28,10 @@ land = w.Land("stmary", 245, -1000, -500, level=1368.3)
 
 # ---- the mountains and their woods
 shore = w.under_water(2.5, 9)
-rock = w.bare_rock("range", 80, (0.90, 0.95, 1.0), 0.50, 0.35, 0.28, grain=0.5)
-w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 0.8, shore, bank=6, relief_=0.6, gullies=1.0).data.materials.append(rock.m)
-distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.50, 0.4, 0.28, grain=0.5)
-w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.5, gullies=1.0).data.materials.append(distant.m)
+rock = w.bare_rock("range", 80, (0.90, 0.95, 1.0), 0.40, 0.60, 0.26, grain=1.0)
+w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 0.8, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
+distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.40, 0.6, 0.26, grain=1.0)
+w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.8, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 stands = t.photographed("stmary", land)  # where trees stand, by an aerial photograph
 wood = lambda x, y, z: np.where(z < 2.0, 0, stands(x, y))  # noqa: E731
 
