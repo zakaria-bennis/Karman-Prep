@@ -129,7 +129,7 @@ deep = q.mix(q.ramp(glow, (0.12, 0.0), (1.2, 1.0)), (0.012, 0.125, 0.185), (0.26
 old = noise(c, 0.33, 4.0, 0.55)  # young ice is grey and full of air, old ice deep blue, and where water stood it is green
 deep = q.mix(q.ramp(old, (0.36, 0.75), (0.50, 0.0)), deep, q.mix(1.0, deep, (0.62, 0.74, 1.25), "MULTIPLY"))
 deep = q.mix(q.ramp(old, (0.54, 0.0), (0.68, 0.80)), deep, q.mix(0.45, q.mix(1.0, deep, (1.5, 1.02, 0.80), "MULTIPLY"), (0.30, 0.40, 0.42)))
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.092))
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.62))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
@@ -193,7 +193,7 @@ snow.data.materials.append(s.m)
 
 if light == "night":
     # the last light stands in the mouth, ember over rose; in here the ice keeps a deep turquoise of its own
-    kit.sky("belfast_sunset_puresky", 14, 4, 0.25, (1, 0.62, 0.40), 0.075)
+    kit.sky("belfast_sunset_puresky", 14, 4, 1.4, (1, 0.62, 0.40), 0.34)
     w.one_sun(2.0)
     w.deepen_sky(1.1, 1.0, (1.06, 0.88, 0.94))
 else:
@@ -202,7 +202,7 @@ else:
     w.deepen_sky(0.6)
 # the cave goes on behind us to another mouth: its soft daylight falls on the ice near by
 lamp = bpy.data.lights.new("behind", "AREA")
-lamp.energy, lamp.size, lamp.color = (1100.0 if light == "day" else 13.0), 4.2, (0.80, 0.90, 1.0)
+lamp.energy, lamp.size, lamp.color = (1100.0 if light == "day" else 90.0), 4.2, (0.80, 0.90, 1.0)
 o = bpy.data.objects.new("behind", lamp)
 o.location, o.rotation_euler = (-0.5, -2.2, 1.7), (np.radians(98), 0, 0)
 bpy.context.scene.collection.objects.link(o)

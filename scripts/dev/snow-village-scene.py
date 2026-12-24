@@ -206,7 +206,7 @@ bpy.context.scene.collection.objects.link(bpy.data.objects.new("wires", data))
 
 # it snows, so the sky is closed, by day and by night; at night the clouds still hold a little of the moon
 if light == "night":
-    kit.sky("kloofendal_overcast_puresky", 40, 40, 0.10, (0.75, 0.88, 1.0), 0.055)
+    kit.sky("kloofendal_overcast_puresky", 40, 40, 0.10, (0.75, 0.88, 1.0), 0.070)
     w.one_sun(1.5)
     w.deepen_sky(1.0, 1.0, (0.50, 0.74, 1.12))
     w.air(2600, (0.018, 0.030, 0.050))
