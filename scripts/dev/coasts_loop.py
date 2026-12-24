@@ -59,12 +59,13 @@ def reach(loop, folder, least=13, solid=6):
     cv2.imwrite(f"{folder}/reach.png", (np.clip(wet, 0, 1) * 255).astype("u1"))
 
 
-def write(place, light, folder, fps, pictures, top, tall, height, rate=1000, more=1.2):
-    """Writes water-<light>.mp4 (one key frame: a second one would twitch) and tells plate.json where it lies."""
+def write(place, light, folder, fps, pictures, top, tall, height, rate=1000, more=1.2, chroma=0):
+    """Writes water-<light>.mp4 (one key frame: a second one would twitch) and tells plate.json where it lies.
+    `chroma` below 0: more care for the colours, or a dark film breaks into red and green specks."""
     count, (high, wide) = len(pictures), pictures[0].shape[:2]
     out = f"public/places/{place}/water-{light}.mp4"
     cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {wide}x{high} -r {fps} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p".split()
-    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset slow -x264-params keyint=infinite:scenecut=0".split()
+    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset slow -x264-params".split() + [f"keyint=infinite:scenecut=0:chroma-qp-offset={chroma}"]
     cmd += f"-b:v {rate}k -maxrate {rate * 2}k -bufsize {rate * 4}k".split()
     for turn in (1, 2):
         last = ["-f", "null", "/dev/null"] if turn == 1 else ["-movflags", "+faststart", out]

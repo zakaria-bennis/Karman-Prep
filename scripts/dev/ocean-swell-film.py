@@ -1,13 +1,13 @@
-"""The open Pacific under a photographed sky: by day toward the sun over bottle green water, in the evening a copper sun
-behind storm cloud. The sea is a real film from edge to edge, up to its horizon (coasts_loop.py closes it into a loop);
-nothing here is drawn, so there is no scene script.
+"""The long swell of an open sea, bottle green under a day of clouds, slate and copper in the evening. All of the water is a real
+film up to its horizon, taken by a camera that stood still, so the waves travel as they did (coasts_loop.py closes it
+into a loop). The sky is a photographed one. Nothing here is drawn, so there is no scene script.
 
-    curl -L -o clip.mp4 https://www.pexels.com/download/video/856204/
+    curl -L -o clip.mp4 https://www.pexels.com/download/video/6599475/
     python scripts/dev/places/assets.py 8k kloofendal_48d_partly_cloudy_puresky scythian_tombs_puresky
     F="python scripts/dev/ocean-swell-film.py"; O=/tmp/swell
     $F cut clip.mp4 $O
     $F lay $O day $O/day.exr $O/mask.png; $F lay $O night $O/night.exr $O/mask.png
-    PLACE_DUSK=1 PLACE_MASK=$O/mask.png python scripts/dev/places/plate.py ocean-swell $O/day.exr $O/night.exr 9 -3.2 27 1 1
+    PLACE_DUSK=1 PLACE_MASK=$O/mask.png python scripts/dev/places/plate.py ocean-swell $O/day.exr $O/night.exr 9 1.4 27 1 1
     $F film $O day $O/day.exr; $F film $O night $O/night.exr
     python scripts/dev/places/sky.py ocean-swell kloofendal_48d_partly_cloudy_puresky day
     python scripts/dev/places/sky.py ocean-swell scythian_tombs_puresky night --turn 0 && $F strip $O/night.exr
@@ -28,8 +28,9 @@ import camera  # noqa: E402
 import coasts_loop as loops  # noqa: E402
 
 blur = loops.blur
-W, H, FPS, EYE, PITCH, HALF = 2560, 1600, 25, 9.0, -3.2, 27.0
-SCALE = 0.8  # of the 4K film: the outer sixth of it is left out
+W, H, FPS, EYE, PITCH, HALF = 2560, 1600, 15, 9.0, 1.4, 27.0
+WIDE, HIGH = 1920, 1080  # the clip
+SCALE = 1.55  # its outer seventh is left out, and a rock in its corner
 LENS = W / 2 / np.tan(np.radians(HALF))
 LINE = round(H / 2 + np.tan(np.radians(PITCH)) * LENS)  # the row of the horizon
 TALL = H - LINE
@@ -37,15 +38,15 @@ ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
 
 
 def horizon(film):
-    """The film's horizon, column by column: its lens bends it by a few dots. The mean of the first two seconds."""
-    mean = np.zeros((2160, 3840), "f4")
-    for _ in range(50):
-        mean += cv2.cvtColor(film.read()[1], cv2.COLOR_BGR2GRAY) / 50
-    part = cv2.GaussianBlur(mean, (0, 0), 40, sigmaY=1.5)[900:1060]
-    row = 900 + np.argmax(np.abs(np.diff(part, axis=0)), 0)
-    x = np.linspace(-1, 1, 3840)
-    good = np.abs(row - np.median(row)) < 12
-    fit = np.polyfit(x[good], row[good], 2)
+    """The film's horizon, column by column: it leans by half a degree. The mean of two seconds."""
+    mean = np.zeros((HIGH, WIDE), "f4")
+    for _ in range(60):
+        mean += cv2.cvtColor(film.read()[1], cv2.COLOR_BGR2GRAY) / 60
+    part = cv2.GaussianBlur(mean, (0, 0), 20, sigmaY=1.2)[540:640]
+    row = 540 + np.argmax(np.abs(np.diff(part, axis=0)), 0)
+    x = np.linspace(-1, 1, WIDE)
+    good = np.abs(row - np.polyval(np.polyfit(x, row, 1), x)) < 5
+    fit = np.polyfit(x[good], row[good], 1)
     print("horizon", np.round(np.polyval(fit, [-1, 0, 1]), 1), "sure at", round(float(good.mean()), 2))
     return np.polyval(fit, x)
 
@@ -55,48 +56,50 @@ def cut(clip, folder):
     line = horizon(cv2.VideoCapture(clip))
     film = cv2.VideoCapture(clip)
     total = int(film.get(cv2.CAP_PROP_FRAME_COUNT))
-    left = (3840 - W / SCALE) / 2
+    left = WIDE - 10 - W / SCALE
     x, y = np.meshgrid(np.arange(W) / SCALE + left, np.arange(TALL) / SCALE)
-    x, y = x.astype("f4"), (y + line[np.clip(x.astype(int), 0, 3839)] + 2.0).astype("f4")
-    kept = np.lib.format.open_memmap(f"{folder}/all.npy", "w+", "u1", (total, TALL, W, 3))
+    x, y = x.astype("f4"), (y + line[np.clip(x.astype(int), 0, WIDE - 1)] + 1.5).astype("f4")
+    kept = np.lib.format.open_memmap(f"{folder}/all.npy", "w+", "u1", (total // 2 + 1, TALL, W, 3))
     count = 0
     while True:
         ok, picture = film.read()
         if not ok:
             break
-        kept[count] = cv2.remap(cv2.GaussianBlur(picture, (0, 0), 0.45), x, y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        # two pictures of the clip make one of ours, as a slower shutter would: half as many to send, and no stutter
+        two = film.read()[1]
+        picture = picture if two is None else cv2.addWeighted(picture, 0.5, two, 0.5, 0)
+        kept[count] = cv2.remap(picture, x, y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         count += 1
-    loops.close(kept[:count], folder, FPS, 9.0, 3.0, longest=11.0)
+    loops.close(kept[:count], folder, FPS, 9.0, 3.0, longest=12.0)
     del kept
     os.remove(f"{folder}/all.npy")
 
 
+# the water of each light: what one sees down into, what it mirrors, and how bright that is
+WATER = {
+    "day": ((0.007, 0.040, 0.034), (0.36, 0.46, 0.50)),
+    "night": ((0.0045, 0.0100, 0.0095), (0.150, 0.094, 0.056)),
+}
+
+
 def sea(c, light):
-    """One picture of the film (0 to 1, as filmed) in the light of our sky. The day only moves its purple blue to the
-    green of deep water. The evening: the sun stands lower, so its path is narrower, and it is copper."""
+    """One picture of the film (0 to 1, as filmed) in the light of our sky. What the film knows is how each slope of water
+    leans: the steep ones let us look into the sea, the flat ones mirror the sky. Both get our colours."""
     h, w = c.shape[:2]
-    c = np.maximum(c, 0) ** 2.2
-    gray = (c @ camera.LUMA)[..., None]
-    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(0, 1, h))
-    far = np.exp(-y / 0.06)[..., None].astype("f4")  # seen flat, the sea is all mirror
-    if light == "day":
-        spark = np.clip((gray - 0.20) / 0.50, 0, 1) ** 0.8
-        deep = np.array((0.50, 1.02, 0.80), "f4") * (1 - far * 0.7) + np.array((0.86, 1.0, 1.02), "f4") * far * 0.7
-        water = np.maximum(gray + (c - gray) * 0.45, 0) * deep * (0.72 + 0.28 * far)
-        return water * (1 - spark) + gray * np.array((1.04, 1.0, 0.94), "f4") * spark * 1.25
-    wide = 0.17 + 0.30 * y
-    path = np.exp(-(((x + 0.03) / wide) ** 2))[..., None].astype("f4")
-    calm = 0.22 * (1 - np.exp(-gray / 0.22))  # out of the sun's path a crest is only as bright as the sky it mirrors
-    water = np.array((0.74, 0.98, 0.86), "f4") * (1 - far) + np.array((1.25, 0.95, 0.66), "f4") * far
-    glow = path * gray**1.5 * np.array((1.60, 0.86, 0.38), "f4")
-    return calm * water * (0.26 + 0.10 * path) + glow * 0.42
+    gray = (np.maximum(c, 0) ** 2.2 @ camera.LUMA)[..., None]
+    mirror = np.clip((gray - 0.055) / 0.40, 0, 1.4) ** 1.3
+    deep, bright = (np.array(v, "f4") for v in WATER[light])
+    if light == "night":  # the bright side of the evening is on the right
+        x = np.linspace(-1, 1, w, dtype="f4")[None, :, None]
+        bright = bright * (1.0 + 0.45 * x)
+    return deep * (0.6 + 2.2 * np.minimum(gray, 0.2) / 0.1 * 0.4) * (1 - np.minimum(mirror, 1)) + bright * mirror
 
 
 SKIES = {
     # the sky, where its sun goes (degrees to the right), the brightest it may be, its colour, how strong its colours
-    # are, and how much taller it is drawn: the evening's sun stands just above the picture
-    "day": ("kloofendal_48d_partly_cloudy_puresky", -1.0, 9.0, (0.98, 1.0, 1.0), 1.0, 1.0),
-    "night": ("scythian_tombs_puresky", -1.0, 5.0, (1.08, 0.94, 0.80), 1.15, 1.32),
+    # are, and how much taller it is drawn
+    "day": ("kloofendal_48d_partly_cloudy_puresky", 118.0, 9.0, (0.98, 1.0, 1.0), 1.0, 1.0),
+    "night": ("scythian_tombs_puresky", 34.0, 5.0, (1.08, 0.94, 0.80), 1.15, 1.15),
 }
 DIM = {"day": 0.52, "night": 0.066}
 
@@ -185,8 +188,10 @@ def picture_of(folder, k):
 def lay(folder, light, out, mask):
     c = seen(light, *panorama(light), *directions()).astype("f4") * DIM[light]
     c[LINE:] = sea(picture_of(folder, 0), light)
-    # the horizon of a real sea is never a knife's edge: air and far wave tops blend a dot or two
-    c[LINE - 2 : LINE + 3] = cv2.GaussianBlur(c, (1, 5), 0.01, sigmaY=1.1)[LINE - 2 : LINE + 3]
+    # the horizon of a real sea is never a knife's edge: the farthest wave tops are half air. Never above it, where the
+    # page counts all as sky
+    for k, share in enumerate((0.75, 0.5, 0.3, 0.15)):
+        c[LINE + k] = c[LINE + k] * (1 - share) + c[LINE - 1] * share
     x, z = np.meshgrid((np.arange(W) + 0.5 - W / 2) / LENS, (H / 2 - np.arange(H) - 0.5) / LENS)
     t = np.radians(PITCH)
     ahead, up = np.cos(t) - np.sin(t) * z, np.sin(t) + np.cos(t) * z
@@ -208,11 +213,12 @@ def play(folder, light, given):
     ratio = [blur((a @ camera.LUMA).astype("f4"), 16) for a in (shown, still)]
     ratio = (ratio[0] / np.maximum(ratio[1], 1e-6))[LINE:, :, None]
     pictures = []
-    high = round(TALL * 1920 / W / 2) * 2
+    wide = 1600  # as fine as the clip itself was
+    high = round(TALL * wide / W / 2) * 2
     for k in range(len(np.load(f"{folder}/loop.npy", mmap_mode="r"))):
         q = np.sqrt(np.clip(sea(picture_of(folder, k), light) * ratio / top_, 0, 1))
-        pictures.append((cv2.resize(q, (1920, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
-    loops.write("ocean-swell", light, folder, FPS, pictures, LINE, TALL, H, rate=int(os.environ.get("RATE", 1000)))
+        pictures.append((cv2.resize(q, (wide, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
+    loops.write("ocean-swell", light, folder, FPS, pictures, LINE, TALL, H, rate=int(os.environ.get("RATE", 1100)), chroma=-10)
 
 
 if sys.argv[1] == "cut":
