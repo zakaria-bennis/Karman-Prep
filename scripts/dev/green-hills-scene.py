@@ -73,7 +73,7 @@ far_turf = p.mix(p.ramp(p.number("blot"), (0.40, 0.0), (0.62, 1.0)), turf_there,
 grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.25, 0.0), (0.8, 1.0)), 0.18), grass, far_turf)
 for metres, turn, low, high in ((9, 1.3, 0.74, 1.16),):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
-grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.mix(0.62, p.grain(land), (1, 1, 1, 1)), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
+grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.mix(p.sum("ADD", 0.62, p.sum("MULTIPLY", p.number("steep"), 0.38)), p.grain(land), (1, 1, 1, 1)), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
 # in a good spring whole folds of these hills turn orange with poppies and yellow with wild mustard
 speck = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 13, 0.9), 0.55), p.sum("MULTIPLY", p.relief("leafy_grass", 47, 2.2), 0.45))
@@ -94,9 +94,9 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
 # ---- grass at the eye's feet and across the valley
-green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
+green = dict(hue=0.525, sat=0.95, value=1.75, through=0.5)
 STRAW = dict(straw=(0.34, 0.27, 0.13))
-blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.05, **STRAW, **green), m.leaves("grass_medium_02", dry=0.15, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
+blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.01, **STRAW, **green), m.leaves("grass_medium_02", dry=0.05, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
 far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **{**green, "value": 6.5, "hue": 0.53}), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **{**green, "value": 1.7, "hue": 0.53, "sat": 1.2})
 
 
@@ -141,7 +141,7 @@ for name, key, tones in (("poppies", 0, ((0.50, 0.150, 0.010), (0.74, 0.300, 0.0
     q.body.inputs["Roughness"].default_value = 0.9
     x, y = m.places(330, 4200, 5.2, HALF, 20)
     ragged = 0.75 + 0.5 * m.over(tiny, x, y * 0.6, 300) + 0.35 * m.over(small, x + 80, y, 130)  # no drift has an outline
-    ok = rng.uniform(size=len(x)) < np.clip(fields(x, y)[key] * 1.25 * ragged, 0, 0.92) + 0.006 * (fields(x, y)[key] > 0)
+    ok = rng.uniform(size=len(x)) < np.clip((fields(x, y)[key] * 1.25 + 0.16 * fields(x, y)[1 - key]) * ragged * np.clip(0.85 - m.hollow(land, x, y, 40) / 5, 0.25, 1.5), 0, 0.92) + 0.006 * (fields(x, y)[key] > 0)
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 0.6, 0.6)
     print("drifts of", name, ok.sum(), flush=True)
@@ -173,6 +173,17 @@ under = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]) 
 m.freshen(under, 0.50, 0.8, 1.2)
 pick = rng.uniform(size=len(x)) < 0.6
 m.spread("under the oaks", under, x[pick] + rng.normal(0, 4, pick.sum()), y[pick] + rng.normal(0, 4, pick.sum()), ground, rng.uniform(0.7, 1.7, pick.sum()), None, 0.2, 0.0, 0.1)
+# scrub holds the steep ground, where neither cattle nor flowers go
+x, y = m.places(330, 4200, 6.0, HALF, 20)
+ok = rng.uniform(size=len(x)) < np.clip((m.slope(land, x, y, 12) - 27) / 16, 0, 1) * np.clip(0.30 + 0.35 * m.over(tiny, x, y, 340), 0.03, 0.8)
+x, y = x[ok], y[ok]
+ok = m.seen(x, y, ground, EYE, 1.5, 1)
+print("scrub", ok.sum(), flush=True)
+m.spread("scrub", under, x[ok], y[ok], ground, rng.uniform(0.6, 1.7, ok.sum()), None, 0.2, 0.0, 0.1)
+# one old oak near by, to the right
+old = oaks[0].copy()
+old.location, old.scale, old.rotation_euler = (19.5, 52.0, float(ground(np.array([19.5]), np.array([52.0]))[0]) - 0.3), (2.3,) * 3, (0, 0, 2.2)
+bpy.context.scene.collection.objects.link(old)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(9, 700, 16, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260), 0.002, 0.15)
