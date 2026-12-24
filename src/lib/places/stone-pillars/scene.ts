@@ -11,7 +11,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float toward = pow(clamp(.62 - dir.x * .75, 0., 1.), 2.); // the sun stands to the left
-  vec3 white = mix(mix(vec3(.030, .040, .066), vec3(.058, .068, .092), toward), mix(vec3(.50, .58, .66), vec3(.95, .82, .62), toward), uLight);
+  vec3 white = mix(mix(vec3(.074, .062, .112), vec3(.215, .125, .160), toward), mix(vec3(.50, .58, .66), vec3(.95, .82, .62), toward), uLight);
   bool sky = far > 50000.;
   // from the farthest sheet to the nearest: each lies in front of what stands behind it
   for (int i = 8; i >= 0; i--) {

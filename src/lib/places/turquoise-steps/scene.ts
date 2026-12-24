@@ -57,7 +57,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float body = noise(vec2(q.x / 34. - uTime * .055, q.z / 20. - uTime * .012 + .3 * float(i))) * .65 + noise(vec2(q.x / 15. - uTime * .11, q.z / 11.)) * .35;
     mist += smoothstep(.36, .74, body) * exp(-abs(q.z - level - .6) / 1.5) * .34;
   }
-  vec3 air = mix(vec3(.034, .046, .064), vec3(.78, .84, .82), uLight);
+  vec3 air = mix(vec3(.050, .066, .058), vec3(.78, .84, .82), uLight);
   light = mix(light, air, clamp(mist, 0., .6));
   return mix(light, air * .8, (1. - exp(-far / 2600.)) * .8);
 }

@@ -158,8 +158,10 @@ canyon.put(old, (-13.5, 17.5, -13.0), (4, 13, 60), 13.0 / grown)
 print("plants", len(ledge), len(tops), flush=True)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -58, 38, 2.2, (0.92, 0.96, 1), 0.16)
+    # violet dusk: the sun just gone on the left, a last rose light on the pillars
+    kit.sky("qwantani_dusk_2_puresky", -62, 4, 0.7, (1, 0.45, 0.42), 0.40)
+    canyon.tinted_sky((1.02, 0.84, 1.16))
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -62, 24, 7.0, (1, 0.84, 0.62), 1.0)
 cut.only(os.environ.get("CROP"))
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

@@ -178,7 +178,9 @@ kit.scatter("hills", trees, np.stack([x, y, ground(x, y) - 1], -1), rng.uniform(
 print("needles", len(STAND), "plants", len(ledge), flush=True)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 62, 36, 2.4, (0.92, 0.96, 1), 0.18)
+    # a gold moon just up, on the right: warm light lies flat over the needles, the rest is deep dusk
+    kit.sky("qwantani_moonrise_puresky", -48, 11, 2.6, (1, 0.66, 0.30), 0.12)
+    canyon.tinted_sky((1.05, 0.95, 0.86))
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -70, 33, 7.0, (1, 0.90, 0.74), 1.0)
 cut.only(os.environ.get("CROP"))

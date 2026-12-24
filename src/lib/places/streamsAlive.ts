@@ -2,6 +2,9 @@
  * Small things that move by themselves in the small waters, now and then and slowly: a gust that crosses the leaves, a
  * ring that opens on still water, a leaf that comes down, fireflies on a warm night. Drawn, not filmed, so none of it
  * ever repeats. Put it after STREAM (streams.ts), and call what the place has.
+ *
+ * Speeds are the real ones (prototypes/PLACES-NEXT-2026-12-24.md, "Physics"), in metres and seconds, turned into
+ * pictures by the distance: a light wind of about 1.5 metres a second, a leaf that sinks 1.2, a ring that opens .3.
  */
 export const ALIVE = /* glsl */ `
 float chance(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
@@ -11,10 +14,12 @@ vec2 lean(vec2 at, float far, float reach) {
   if (leaf <= 0.) return vec2(0.);
   float near = 1. / (1. + far * .045);
   // the gust itself, then each stalk's own answer to it, a little late
-  float gust = noise(vec2(at.x * .32 - uTime * .021, .37 + uTime * .0034)) - .42;
+  float gust = noise(vec2(at.x * .32 - uTime * .32 * 1.5 / (2. * uHalf * max(far, 4.)), .37 + uTime * .0034)) - .42;
   float own = noise(at * vec2(2.3, .5)) * 21. + at.x * 23.;
-  vec2 sway = vec2(gust * 5.5 + sin(uTime * .85 + own) * .55 + sin(uTime * 1.43 + own * 1.7) * .25,
-                   sin(uTime * .67 + own * 1.3) * .22 + abs(gust) * .5);
+  // a stalk springs back about once in a second and a half, and more so while the gust is on it
+  float spring = .20 + abs(gust) * 1.1;
+  vec2 sway = vec2(gust * 5. + (sin(uTime * 4.1 + own) + .5 * sin(uTime * 6.3 + own * 1.7)) * spring,
+                   sin(uTime * 3.3 + own * 1.3) * spring * .35 + abs(gust) * .5);
   return leaf * reach * near * sway;
 }
 /** Where on the level water at height "level" the view meets it, in metres. */
@@ -27,31 +32,51 @@ vec2 rings(vec2 p, vec4 box, float often, float size) {
     float turn = uTime / (often * 3.) + float(i) / 3. + .21, n = floor(turn) * 3. + float(i);
     float age = fract(turn) * often * 3.;
     vec2 off = p - mix(box.xy, box.zw, vec2(chance(n), chance(n + 41.)));
+    // the crests, a quarter of a metre apart, run .6 a second and die out at the front, which opens half as fast
     float r = length(off), front = .30 * age, back = (r - front + .22) / .24;
-    float wave = sin((r - front) * 26.) * exp(-back * back) * exp(-age * .20) * smoothstep(0., .6, age);
+    float wave = sin((r - .61 * age) * 26.) * exp(-back * back) * exp(-age * .20) * smoothstep(0., .6, age);
     bend += off / max(r, .05) * wave;
   }
   return bend * vec2(1., .6) * size;
 }
-/** A leaf now and then that comes down turning, at least "apart" metres in front; its colour lies between two. */
+/** Rings that run out without end from where a fall meets its pool ("foot", in metres), as bends of the mirror. */
+vec2 fallen(vec2 p, vec2 foot, float size) {
+  vec2 off = p - foot;
+  float r = length(off) + .3 * noise(p * .11);
+  // waves .35, .6 and 1 metre long, each at its own speed: 1.25 metres a second times the root of the length
+  float wave = sin(17.95 * r - 13.3 * uTime) * .5 + sin(10.47 * r - 10.1 * uTime + 1.) + sin(6.28 * r - 7.85 * uTime + 2.) * .8;
+  return off / max(r, .3) * vec2(1., .6) * wave * exp(-r / 4.5) * smoothstep(.2, 1.2, r) * size;
+}
+/** Fine spray that rises from the foot of a fall and leaves with the wind. "foot": on the picture; "tall": its height. */
+vec3 spray(vec3 light, vec2 at, vec2 foot, float tall, vec3 white) {
+  vec2 q = (at - foot) / tall * vec2(uPlate.x / uPlate.y, 1.);
+  float up = max(-q.y, 0.);
+  q.x -= up * up * .55; // the wind takes it, more the higher it is
+  vec2 p = q * vec2(.16, .22) + vec2(-uTime * .020, uTime * .034);
+  float puff = noise(p) * .6 + noise(p * 2.3 + .4) * .4;
+  float body = exp(-q.x * q.x * 1.7 / (1. + up)) * exp(-up * 2.1) * smoothstep(-.16, .02, -q.y);
+  return mix(light, white, clamp(body * smoothstep(.25, .8, puff) * .62, 0., .6));
+}
+/** A leaf now and then that comes down turning, "apart" metres away or up to twice as far; its colour lies between two. It
+ *  sinks 1.2 metres a second and swings; then for some seconds there is none. */
 vec3 leaves(vec3 light, vec2 at, vec3 one, vec3 two, float apart, float bright) {
   float wide = uPlate.x / uPlate.y;
-  for (int i = 0; i < 5; i++) {
-    float f = float(i), lasts = 17. + 6. * chance(f + 9.);
-    float turn = uTime / lasts + f * .2 + .13, n = floor(turn) * 7. + f, t = fract(turn);
-    float away = apart * (1. + 1.4 * chance(n + 2.));
-    if (far(at) < away) continue;
-    vec2 q = vec2(mix(.04, .96, chance(n)), mix(-.06, .92, t));
-    q.x += .030 * sin(uTime * .9 + n) + .05 * (t - .5) * (chance(n + 5.) - .3);
-    q.y += .012 * sin(uTime * 1.8 + n * 1.7);
-    vec2 d = (at - q) * vec2(wide, 1.) * away / apart / .0085;
+  for (int i = 0; i < 4; i++) {
+    float f = float(i), away = apart * (1. + .33 * f), across = 2. * uHalf * away; // metres from side to side there
+    float falls = across / wide * 1.15 / 1.2, lasts = falls + 7. + 5. * f;
+    float turn = uTime / lasts + f * .27 + .13, n = floor(turn) * 7. + f, t = fract(turn) * lasts / falls;
+    if (t > 1. || far(at) < away) continue;
+    float s = t * falls;
+    vec2 q = vec2(mix(.04, .96, chance(n)), mix(-.08, 1.07, t));
+    q += vec2(s * .35 + .16 * sin(s * 2.6 + n), .05 * sin(s * 5.2 + n * 1.7) * wide) / across;
+    vec2 d = (at - q) * vec2(across, across / wide) / .075;
     if (dot(d, d) > 2.) continue;
-    float a = uTime * (.5 + .4 * chance(n + 3.)) + n, tip = .30 + .70 * abs(sin(uTime * 1.1 + n * 2.3));
+    float a = s * (1.1 + chance(n + 3.)) + n, tip = .30 + .70 * abs(sin(s * 3.1 + n * 2.3));
     d = vec2(cos(a) * d.x - sin(a) * d.y, (sin(a) * d.x + cos(a) * d.y) / tip);
     float round_ = atan(d.y, d.x + 1e-5), edge = .52 + .30 * abs(cos(round_ * 2.5)) + .06 * cos(round_ * 11.);
-    float in_ = 1. - smoothstep(edge - .12, edge + .12, length(d));
+    float in_ = 1. - smoothstep(edge - .2, edge + .2, length(d));
     vec3 own = mix(one, two, chance(n + 7.)) * bright * (.55 + .75 * tip);
-    light = mix(light, own, in_ * smoothstep(0., .05, t) * (1. - smoothstep(.93, 1., t)));
+    light = mix(light, own, in_);
   }
   return light;
 }

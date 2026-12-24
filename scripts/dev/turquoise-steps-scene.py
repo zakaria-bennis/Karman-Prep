@@ -270,9 +270,11 @@ kit.scatter("firs", firs, p[some] - [0, 0, 0.3], rng.uniform(12, 22, some.sum())
 print("falls", len(falls), "threads", len(threads.splines), "plants", len(spots), len(p), flush=True)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -40, 40, 2.4, (0.92, 0.96, 1), 0.20)
+    # first light, before any sun: gray-green, shadowless
+    kit.sky("qwantani_dawn_puresky", 150, 8, 0.0, (1, 1, 1), 0.55)
+    canyon.tinted_sky((0.86, 1.04, 0.92))
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", *SUN, 7.0, (1, 0.93, 0.80), 1.1)
 cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

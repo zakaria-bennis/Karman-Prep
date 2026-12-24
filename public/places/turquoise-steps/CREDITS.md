@@ -1,4 +1,3 @@
 - Scans from Poly Haven (polyhaven.com), all CC0: Rock Face 01 and 02, Namaqualand Cliff 02, Namaqualand Boulder 02 to 06, Ganges River Pebbles, Dead Tree Trunk, Dead Tree Trunk 02; Searsia Lucida, Fern 02, Grass Medium 01, Jacaranda Tree, Island Tree 01 and 03, Tree Small 02, Fir Tree 01.
-- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Moonrise (Pure Sky).
-- Stars: the Hipparcos catalogue (ESA), through XHIP.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Dawn (Pure Sky).
 - Made in code: the falling water, the spray.
