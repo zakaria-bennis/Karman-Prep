@@ -4,7 +4,7 @@ gravel and stones (Poly Haven, CC0); the ice is photographed ice over our own sh
 its crumbs carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=0.95 sky=767991:0:1.05:0.5 nightsky=2406397:0:1:1.1:0.42
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=1.05 sky=767991:0:1.05:0.5 stars=-43.7:14:6.4:0.045:58
 """
 import importlib
 import os
