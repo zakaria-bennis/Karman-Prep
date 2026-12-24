@@ -27,6 +27,7 @@ import {
   NEED_LISTS,
   NEXT_TEST,
   NO_GPA,
+  NORTH_AFRICA_REFUSALS,
   NOT_YOUR_WORK,
   PATTERN,
   SAME_MONEY,
@@ -259,7 +260,7 @@ export const TUNISIA_GUIDE: Guide = {
       title: "The visa",
       blocks: [
         {
-          p: `An offer isn't a visa. We found no refusal rate for Tunisia alone. Across North Africa, [about 6 in 10](https://shorelight.com/news-and-insights/a-decade-of-student-visa-denials) student visa applications were refused in 2025. Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
+          p: `An offer isn't a visa. We found no refusal rate for Tunisia alone. ${NORTH_AFRICA_REFUSALS} Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
         },
         VISA_FEES,
         {

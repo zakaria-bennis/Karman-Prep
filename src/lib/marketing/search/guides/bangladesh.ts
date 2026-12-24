@@ -73,7 +73,7 @@ export const BANGLADESH_GUIDE: Guide = {
           p: "After HSC, almost everyone you know goes straight into coaching for BUET, medical or Dhaka University. If you say you're applying to the United States, someone will tell you it's only for English-medium students from Dhaka, or only for a master's.",
         },
         {
-          p: "It isn't. [4,773 undergraduates from Bangladesh](https://opendoorsdata.org/wp-content/uploads/2026/12/OD_Bangladesh_Fact-Sheet-2026.pdf) were in the United States in 2025-26, 18% more than the year before. In 2023 a student from Notre Dame College in Dhaka [won a full scholarship to Northwestern](https://today.thefinancialexpress.com.bd/print/a-students-journey-to-top-us-university-from-nctb-curriculum-1692806245) after HSC. It takes planning, though, because the U.S. calendar and the HSC calendar don't fit together well.",
+          p: "It isn't. [4,773 undergraduates from Bangladesh](https://opendoorsdata.org/wp-content/uploads/2026/12/OD_Bangladesh_Fact-Sheet-2026.pdf) were in the United States in 2025-26, 18% more than the year before. In 2023 a student from Notre Dame College in Dhaka [won a full scholarship to Northwestern](https://today.thefinancialexpress.com.bd/print/a-students-journey-to-top-us-university-from-nctb-curriculum-1692806245) after HSC, with a 99th percentile SAT score. It takes planning, though, because the U.S. calendar and the HSC calendar don't fit together well.",
         },
       ],
     },
@@ -96,7 +96,7 @@ export const BANGLADESH_GUIDE: Guide = {
             ],
             [
               "You're in class 11",
-              "There's no date for HSC 2028 yet, and the government has talked about moving it to December. Plan for both, and look again in the middle of 2027.",
+              "There's no date for HSC 2028 yet, and the government has talked about moving HSC to December. That could mean December 2027, just before your deadlines. Plan for both, and look again in the middle of 2027.",
             ],
             [
               "You're doing A Levels",
@@ -125,7 +125,7 @@ export const BANGLADESH_GUIDE: Guide = {
       blocks: [
         SAT_REQUIRED,
         {
-          p: "GPA-5 used to be common. In 2024, [145,911 students got it](https://en.prothomalo.com/youth/education/hdjdl19opa) in HSC. In 2026 only 40,084 did. A reader in the United States is unlikely to know that yours was a hard year. Your SAT score doesn't change like that from one year to the next, so it's easy for them to read.",
+          p: "GPA-5 has become much rarer. In 2025, [69,097 students got it](https://en.prothomalo.com/youth/education/hdjdl19opa) when HSC results came out. In 2026 only 40,084 did. A reader in the United States is unlikely to know that. Your SAT score doesn't change like that from one year to the next, so it's easy for them to read.",
         },
         {
           p: `${WASHINGTON_AND_LEE} If you're in HSC or Alim, that means you. ${HARVARD_GRADES}`,
@@ -154,7 +154,7 @@ export const BANGLADESH_GUIDE: Guide = {
             ...NEED_LISTS,
             [
               "The Karsh scholarship at Duke",
-              "[It covers](https://ousf.duke.edu/merit-scholarships/karsh-international-scholars-program/) tuition, housing, food and three summers for international students. There's no separate form. You apply to Duke and ask for financial aid.",
+              "[It covers](https://ousf.duke.edu/merit-scholarships/karsh-international-scholars-program/) tuition, housing, food and three summers, for about ten international students a year who need the money. There's no separate form, but you must ask for financial aid when you apply to Duke. You can't ask later.",
             ],
             scoreAwards("bangladesh"),
           ],
@@ -174,13 +174,15 @@ export const BANGLADESH_GUIDE: Guide = {
           list: [
             "You don't need Bangladesh Bank's approval, and it sets no fixed dollar limit. The limit is the cost printed on your I-20.",
             "The bank can send up to one academic year at a time. After the first, it asks for your progress report, so poor grades can stop the money.",
-            "Tuition goes straight to the university. If someone wants it in their own account, walk away.",
-            "The file stays at one branch for your whole course, so choose one that's easy to reach.",
-            "Take your admission letter, I-20, certificates and passport. Ask your branch if it wants the visa first, because banks differ.",
+            "Tuition goes straight to the university, or to a payment company named on your I-20 or admission letter. If an agent wants it in their own account, walk away.",
+            "The file stays at one branch. You can move it with a written request, but choose one that's easy to reach.",
+            "Take your admission letter, I-20, passport and certificates, with attested copies of the certificates. Ask your branch if it wants the visa first, because banks differ.",
+            "Your bank can send a deposit early if the university's letter clearly asks for one.",
+            "The SEVIS fee is more than the $300 many cards allow online, so ask your bank before the day you need to pay it.",
           ],
         },
         {
-          p: "Some people will offer to show money your family doesn't have. In 2026 [reporters described](https://en.bonikbarta.com/bangladesh/Jvz2e3aLg5wvHKDF) bank staff selling false balances for Tk 2 lakh to 5 lakh. Don't do it. The U.S. Embassy says false documents can mean [a permanent ban](https://bdnews24.com/bangladesh/a4ab535e238c). Show what you really have, apply where aid covers the rest, and ask your bank for a statement with a QR code that works.",
+          p: "Some people will offer to show money your family doesn't have. In 2026 [reporters said](https://en.bonikbarta.com/bangladesh/Jvz2e3aLg5wvHKDF) bank staff were charging Tk 2 lakh to 5 lakh for false balances, which the central bank calls a crime. Don't do it. The U.S. Embassy says false documents can mean [a permanent ban](https://bdnews24.com/bangladesh/a4ab535e238c). Show what you really have, apply where aid covers the rest, and ask if your bank can give you a statement with a QR code.",
         },
       ],
     },
@@ -208,7 +210,7 @@ export const BANGLADESH_GUIDE: Guide = {
             ],
             [
               "Evaluations and attestation",
-              "Don't pay for either until a university on your list asks. A few do. The [University of Southern Indiana](https://www.usi.edu/international/admissions/how-to-apply/equivalent-credentials) wants an outside evaluation of all records from Bangladesh, and says it's because of fraud.",
+              "For your applications, don't pay for either until a university on your list asks. A few do. Your bank will want attested copies later. The [University of Southern Indiana](https://www.usi.edu/international/admissions/how-to-apply/equivalent-credentials) wants an outside evaluation of all records from Bangladesh, and says it's because of fraud.",
             ],
             [
               "If your college has no counselor",
@@ -232,7 +234,7 @@ export const BANGLADESH_GUIDE: Guide = {
       title: "Writing your essay",
       blocks: [
         {
-          p: "There's no suggestion paper for this one, and nothing to memorize. The reader wants to hear from you: the bus ride you know by heart, what you argue about at the tea stall, the thing you taught yourself because nobody could teach you.",
+          p: "There's no suggestion for this one, and nothing to memorize. The reader wants to hear from you: the bus ride you know by heart, what you argue about at the tea stall, the thing you taught yourself because nobody could teach you.",
         },
         {
           p: `Simple English is fine. Short sentences are better than borrowed ones. Read it aloud, and if it sounds like someone else, start that line again. Let a friend check the spelling, but don't let a consultancy write it. ${NOT_YOUR_WORK}`,
@@ -258,12 +260,12 @@ export const BANGLADESH_GUIDE: Guide = {
             ],
             [
               "Summer 2027",
-              "Choose 8 to 10 universities. Draft your main essay. Ask two teachers. Look again for the HSC 2028 date.",
+              "Choose 8 to 10 universities. Draft your main essay. Ask two teachers. Look again for the HSC 2028 date. If your result will come after August 2028, ask each university in writing if you can start without it.",
             ],
             ...APPLYING,
             [
               "May 1, 2028",
-              "The day to accept one offer. If you're in HSC, first ask in writing if you can start without your final result.",
+              "The day to accept one offer. If you're in HSC, have the university's written yes about your result first.",
             ],
             AFTER_YES,
             ["The same week", "Ask your bank what it needs to open a student file."],
@@ -280,7 +282,7 @@ export const BANGLADESH_GUIDE: Guide = {
         STILL_OPEN,
         { list: LATE },
         {
-          p: "If you passed HSC in October, send that result now. Get your letters and bank papers done before Ramadan ends, because offices close for Eid around March 10.",
+          p: "If you passed HSC in October, send that result now. Get your letters and bank papers done by March 4, because offices are due to close for Eid from about March 5 to 12.",
         },
         {
           p: "If you'll sit HSC in June, your exams will fall in the same weeks as the I-20, the interview and the student file. Starting in January 2028 or fall 2028, with a final result in your hand, may be the calmer plan. Most large scholarships are for fall, so ask before you choose January.",
@@ -295,7 +297,7 @@ export const BANGLADESH_GUIDE: Guide = {
           p: `An offer isn't a visa. In 2025, [about 7 in 10](${REFUSALS}) student visa applicants from Bangladesh were refused. Your family should know that before it spends money. Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
         },
         {
-          p: `You may also have heard about a visa bond of up to $20,000. [It isn't for students](https://en.prothomalo.com/youth/education/3cysek2u8z). It's for people on visitor visas, so a parent who wants to travel with you could be asked for one. On the day we checked, Bangladesh wasn't on the [U.S. travel ban list](${TRAVEL_BAN}).`,
+          p: `You may also have heard about a visa bond of [up to $20,000](https://en.prothomalo.com/international/p5jzu3e6vp). [It isn't for students](https://en.prothomalo.com/youth/education/3cysek2u8z). It's for people on visitor visas, so a parent who wants to travel with you could be asked for one. Nobody should pay a bond before the interview. On the day we checked, Bangladesh wasn't on the [U.S. travel ban list](${TRAVEL_BAN}).`,
         },
         VISA_FEES,
         {
@@ -319,7 +321,7 @@ export const BANGLADESH_GUIDE: Guide = {
         },
         ...AGENTS,
         {
-          p: "In July 2026, police in Dhaka arrested the owner of a consultancy [accused of taking about Tk 15.5 crore](https://www.tbsnews.net/bangladesh/crime/education-consultancy-owner-2-others-arrested-over-tk155cr-overseas-study-scam) from some 350 students. An office in Dhanmondi and a wall of photos prove nothing. The university's own email address does, so write to it and ask.",
+          p: "In July 2026, police in Dhaka arrested the owner of a consultancy [accused of taking about Tk 15.5 crore](https://www.tbsnews.net/bangladesh/crime/education-consultancy-owner-2-others-arrested-over-tk155cr-overseas-study-scam) from some 350 students. A smart office and a wall of photos prove nothing. Write to the university at the address on its own website, and ask if it works with that agent.",
         },
         CHECK_THE_COLLEGE,
       ],

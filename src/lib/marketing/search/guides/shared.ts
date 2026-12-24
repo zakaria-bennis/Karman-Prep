@@ -85,7 +85,7 @@ export const ASK_FOR_AID =
 export const FREE_TO_APPLY = `**Applying can be free.** [More than 650 colleges](${COMMON_APP}) on the Common App charge international students nothing. Bates, Grinnell, Macalester, Oberlin and Wooster are five of them.`;
 export const FEE_WAIVER = `**If there's a fee, ask for a waiver,** which means you don't pay it. Each college decides whether to accept one from international students, and [this table](${GRID}) shows which do. Harvard says asking won't count against you.`;
 export const AID_PAPERS =
-  "**Get the papers ready.** Families are usually asked for tax returns or a statement that they don't file, a letter from an employer, and bank statements.";
+  "**Get the papers ready.** Families are usually asked for tax returns or a statement that they don't file, a letter from an employer, and bank statements. If your parents farm or run a small business, ask what the university accepts instead.";
 export const CSS_PROFILE: List = {
   text: "**The CSS Profile is free this season.** Many universities use this College Board form for aid. It's offline and [expected back on January 15](https://newsroom.collegeboard.org/securityupdate), with fees waived for this year's applications. If you started one before November 22 and didn't submit it, you'll have to start again. Bates, Grinnell, Macalester and Wooster have free forms of their own.",
   until: "2027-03-01",
@@ -171,6 +171,9 @@ export const LATE: readonly List[] = [
 
 export const REFUSALS =
   "https://monitor.icef.com/2026/04/visa-rejections-climb-in-the-us-for-international-students-from-key-markets-including-india/";
+/** No rate is printed for one country there; 64% is the region's, an average of its countries. */
+export const NORTH_AFRICA_REFUSALS =
+  "Across North Africa, [more than 6 in 10](https://shorelight.widen.net/s/gggtjq8lwp/sl_white-paper_beyond-the-interview_26_lr) student visa applications were refused in 2025.";
 export const DEPOSIT =
   "Before you pay a deposit to hold your place, ask if you get it back when a visa is refused.";
 export const VISA_FEES: Block = {

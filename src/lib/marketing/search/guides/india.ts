@@ -80,7 +80,7 @@ export const INDIA_GUIDE: Guide = {
       title: "What are your chances?",
       blocks: [
         {
-          p: `We read the yearly reports of 40 U.S. universities, and none says how many students it admits from India. The ${UC} does. For fall 2025, at least 3,198 students at schools in India applied, and at least 1,915 got into one or more of its campuses. The two most famous are far harder: Berkeley took at least 38 of 2,407, and UCLA at least 86 of 2,324. To apply, you need [average marks above 60](https://admission.universityofcalifornia.edu/admission-requirements/international-applicants/applying-for-admission/freshman-requirements-country.html) in your Class 10 and Class 12 boards. ${UC_COST} ${UC_NO_SAT}`,
+          p: `We read the yearly reports of 40 U.S. universities, and none says how many students it admits from India. The ${UC} does. For fall 2025, at least 3,198 students at schools in India applied, and at least 1,915 got into one or more of its campuses. The two most famous are far harder: Berkeley and UCLA each admitted [about 6% of all their international applicants](https://www.ucop.edu/institutional-research-academic-planning/_files/factsheets/2025/admissions-table-1a.pdf). To apply, you need [average marks above 60](https://admission.universityofcalifornia.edu/admission-requirements/international-applicants/applying-for-admission/freshman-requirements-country.html) in your Class 10 and Class 12 boards. ${UC_COST} ${UC_NO_SAT}`,
         },
         {
           p: `If you're also thinking about the United Kingdom, [11,260 students in India](${UCAS}) applied there by the usual route in 2025. Universities made offers on 60% of their applications, and 3,755 students were placed. At Cambridge, [370 applied and 38 got an offer](${CAMBRIDGE}).`,
@@ -94,13 +94,13 @@ export const INDIA_GUIDE: Guide = {
       blocks: [
         SAT_REQUIRED,
         {
-          p: "India has CBSE, ISC and a board for almost every state, and 92% doesn't mean the same thing in each. An admissions officer in Indiana may not know which one is stricter. Your SAT score is read the same way whichever board you're in.",
+          p: "India has CBSE, ISC and a board for almost every state, and 92% doesn't mean the same thing in each. Not every admissions officer knows which one is stricter. Your SAT score is read the same way whichever board you're in.",
         },
         {
           p: `It matters even more if you took commerce or humanities. [Purdue](${PURDUE}) asks for four years of math and three of lab science, and it knows that's hard to show from those streams. It strongly encourages those students to take the SAT or ACT, to show their math ability.`,
         },
         {
-          p: `${WASHINGTON_AND_LEE} CBSE, ISC and state boards are national systems. ${HARVARD_GRADES}`,
+          p: `${WASHINGTON_AND_LEE} That includes you if you're on CBSE, ISC or a state board. ${HARVARD_GRADES}`,
         },
         CORNELL_STUDY,
         {
@@ -108,7 +108,7 @@ export const INDIA_GUIDE: Guide = {
         },
         NEXT_TEST,
         {
-          p: `This is the part we do. ${KARMAN_TEST} [See the scores each program looks for](/sat-prep/india), including BITS Pilani and others at home.`,
+          p: `This is the part we do. ${KARMAN_TEST} [See the scores each program looks for](/sat-prep/india), including some universities at home.`,
         },
         { test: "Take the free practice test" },
       ],
@@ -140,13 +140,13 @@ export const INDIA_GUIDE: Guide = {
       title: "Loans, and sending money abroad",
       blocks: [
         {
-          p: "Parents ask about this more than anything else, and a lot of what's online is out of date. These are the rules for the financial year that ends on March 31, 2027.",
+          p: "A lot of what's online about this is out of date. These are the rules for the financial year that ends on March 31, 2027.",
         },
         {
           points: [
             [
               "How much you can send",
-              "Each person can send up to $250,000 in a financial year. For studies, a bank can [send more than that](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=10192) if the university's estimate is higher. You'll need a PAN card.",
+              "Each person can send up to $250,000 in a financial year. For studies, a bank can [send more than that](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=10192) if the university's estimate is higher. Whoever sends the money needs a PAN card.",
             ],
             [
               "The tax your bank collects",
@@ -158,7 +158,7 @@ export const INDIA_GUIDE: Guide = {
             ],
             [
               "Education loans",
-              "As one example, [State Bank of India](https://sbi.bank.in/web/personal-banking/loans/education-loans/global-ed-vantage-scheme) lends up to ₹3 crore for study abroad, and can approve it before you have a visa. It usually wants property or savings as security. Interest builds up while you study, and you start paying six months after the course ends. Compare a few banks.",
+              "As one example, [State Bank of India](https://sbi.bank.in/web/personal-banking/loans/education-loans/global-ed-vantage-scheme) lends up to ₹3 crore for study abroad, and can approve it before you have a visa. It usually wants property or savings as security, but for a list of selected universities it lends up to ₹50 lakh without any. Interest builds up while you study and is added to the loan, and you start paying six months after the course ends. Compare a few banks.",
             ],
             [
               "What won't pay for the U.S.",
@@ -207,7 +207,7 @@ export const INDIA_GUIDE: Guide = {
             ],
             [
               "English",
-              `An English-medium school helps, but it doesn't settle this everywhere. ${ENGLISH_YEARS} [UT Austin](https://admissions.utexas.edu/info-for/international-students/) doesn't ask students from India for one. [USC](https://admission.usc.edu/prospective-students/how-to-apply/international-students/) wants a test from everyone whose first language isn't English, with no exceptions.`,
+              `An English-medium school helps, but it doesn't settle this everywhere. ${ENGLISH_YEARS} [UT Austin](https://admissions.utexas.edu/info-for/international-students/) doesn't ask students from India for one. [USC](https://admission.usc.edu/prospective-students/how-to-apply/international-students/) wants proof from everyone whose first language isn't English, but 650 in SAT Reading and Writing counts.`,
             ],
           ],
         },
@@ -252,12 +252,16 @@ export const INDIA_GUIDE: Guide = {
             ],
             ...APPLYING,
             [
+              "April 2028",
+              "If you need a loan, get the bank's sanction letter now. The university will want proof of money before it sends your I-20.",
+            ],
+            [
               "Around April 30, 2028",
               "ISC results, if they come when they did in [2026](https://www.onmanorama.com/news/india/2026/04/30/icse-isc-results-exams-2026.html).",
             ],
             [
               "May 1, 2028",
-              "The day to accept one offer. CBSE results may come after it: in 2026 they came on May 13.",
+              "The day to accept one offer. CBSE results may come after it: in 2026 they came on [May 13](https://www.cbse.gov.in/cbsenew/documents/Press_Release_revl_21062026.pdf).",
             ],
             AFTER_YES,
             [
@@ -295,15 +299,15 @@ export const INDIA_GUIDE: Guide = {
       title: "The visa",
       blocks: [
         {
-          p: `An offer isn't a visa. In 2025, [about 6 in 10](${REFUSALS}) student visa applicants from India were refused, up from about 4 in 10 in 2023. That counts master's students too, and we found no number for undergraduates alone. Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
+          p: `An offer isn't a visa. In 2025, [about 6 in 10](${REFUSALS}) student visa applicants from India were refused, up from [just over a third](https://www.deccanherald.com/education/indian-student-arrivals-in-us-fall-39-in-august-amid-tighter-visa-checks-4192288) in 2023. That counts master's students too, and we found no number for undergraduates alone. Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
         },
         VISA_FEES,
         {
           list: [
             APPLY_SOON,
-            "**The wait depends on the city.** In late November 2026 it was [under 15 days in New Delhi](https://www.business-standard.com/immigration/us-visa-wait-15-days-for-students-9-months-for-tourists-in-delhi-126120200555_1.html), about a month in Chennai and Hyderabad, and three months or more in Kolkata and Mumbai. Summer is busier. Don't wait for your Class 12 results to book.",
+            "**The wait depends on the city.** In late November 2026 it was [under 15 days in New Delhi](https://www.business-standard.com/immigration/us-visa-wait-15-days-for-students-9-months-for-tourists-in-delhi-126120200555_1.html), about a month in Chennai and Hyderabad, and three months or more in Kolkata and Mumbai. Those are winter numbers. In October New Delhi's wait was three months, and in July 2026 students [reported trouble getting appointments](https://news.webindia123.com/news/articles/World/20260709/4472655.html) at all. Don't wait for your Class 12 results to book.",
             "**You'll have two appointments:** one for fingerprints and a photo, then the interview. [This fact sheet](https://educationusa.in/wp-content/uploads/2026/04/Visa-Fact-Sheet.pdf) lists what to bring.",
-            "**Bring proof of money.** If it's a loan, bring the approval letter.",
+            "**Bring proof of money.** If it's a loan, bring the bank's sanction letter.",
             SOCIAL_MEDIA,
             FOUR_YEARS,
             `**Rules change quickly.** On the day we checked, India wasn't on the [U.S. travel ban list](${TRAVEL_BAN}). Read the [U.S. Embassy's page](https://in.usembassy.gov/visas/) before you pay for anything.`,
@@ -316,15 +320,15 @@ export const INDIA_GUIDE: Guide = {
       title: "Free help, and who to walk away from",
       blocks: [
         {
-          p: "[EducationUSA India](https://educationusa.in/about-us/) is the U.S. government's advising service. It has centers in New Delhi, Mumbai, Chennai, Kolkata and Hyderabad, and its sessions on choosing a university, funding and visas are free, online and in person. A private appointment may have a fee, so ask first.",
+          p: "[EducationUSA India](https://educationusa.in/about-us/) is the U.S. government's advising service. It has centers in New Delhi, Chennai, Kolkata and Hyderabad, and an adviser in Mumbai. Its [sessions on choosing a university, funding and visas](https://educationusa.in/about-us/meet-the-team/) are free, online and in person. A private appointment may have a fee, so ask first.",
         },
         ...AGENTS,
         {
-          p: "It has gone wrong for students here. In 2025 the U.S. Embassy [filed a police complaint](https://www.tribuneindia.com/news/world/us-embassy-files-fir-against-man-and-agent-for-visa-fraud-using-fake-documents) against an applicant and his agent over false documents. The student is the one who loses the visa.",
+          p: "It has gone wrong for students here. In 2025 a student from Telangana was [sent back from the United States and arrested](https://www.tribuneindia.com/news/diaspora/us-visa-fraud-telangana-student-deported-consultancy-firm-head-held). Police also arrested the head of the consultancy accused of giving him forged certificates.",
         },
         CHECK_THE_COLLEGE,
         {
-          p: "Then do a third. India's embassy in Washington [warned students](https://indianembassyusa.gov.in/ArchivesDetails?id=24855) after some enrolled in a fake university that was on the official list. Look for a real campus, real teachers and real classes.",
+          p: "Then do a third: look for a real campus, real teachers and real classes. In 2019 India's embassy in Washington [warned students](https://indianembassyusa.gov.in/ArchivesDetails?id=24855) after some enrolled in fake universities that U.S. investigators had set up.",
         },
       ],
     },

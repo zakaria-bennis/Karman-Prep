@@ -28,6 +28,7 @@ import {
   NEED_LISTS,
   NEXT_TEST,
   NO_GPA,
+  NORTH_AFRICA_REFUSALS,
   NOT_YOUR_WORK,
   PATTERN,
   SAME_MONEY,
@@ -48,7 +49,8 @@ import {
 import type { Guide } from "./types";
 
 const EMBASSY = "https://egyptembassy.net/consular-services/military-service/";
-const COUNCIL = "https://scu.eg/";
+const COUNCIL =
+  "https://scu.eg/faq_categories/%d8%a7%d9%84%d8%a7%d8%b9%d8%aa%d9%85%d8%a7%d8%af-%d8%a3%d9%88-%d8%a7%d9%84%d8%a7%d8%b9%d8%aa%d8%b1%d8%a7%d9%81-%d8%a8%d8%ac%d8%a7%d9%85%d8%b9%d8%a9-%d8%a3%d8%ac%d9%86%d8%a8%d9%8a%d8%a9/";
 
 export const EGYPT_GUIDE: Guide = {
   slug: "egypt",
@@ -57,7 +59,7 @@ export const EGYPT_GUIDE: Guide = {
   description:
     "For Thanaweya Amma, Baccalaureate, IGCSE and American Diploma students: chances, aid, the army travel permit, a degree Egypt will recognize, and the visa.",
   headline: "How to get into a U.S. university from Egypt",
-  lede: "Your chances, who pays, what to send, and the two things to settle before you leave: the army and the mo'adala. It's for students in any system, and for their parents.",
+  lede: "Your chances, who pays, what to send, and two things to plan before you leave: the army, and the mo'adala, which is getting your U.S. degree recognized in Egypt. It's for students in any system, and for their parents.",
   holds:
     "acceptance rates, aid, what to send from the Thanaweya Amma or an international school, the army travel permit, getting the degree recognized in Egypt, a calendar and the visa",
   door: "Applying to the United States? Read our guide for students in Egypt",
@@ -67,7 +69,7 @@ export const EGYPT_GUIDE: Guide = {
       title: "More than one exam in July",
       blocks: [
         {
-          p: "In Egypt, one exam can decide your faculty, and the whole house lives around it. U.S. universities don't work that way. They read three or four years of school marks, your essays, what your teachers say, and often a test score. A bad day in June doesn't end the story, and a good one doesn't finish it.",
+          p: "In Egypt, one set of exams can decide your faculty, and the whole house lives around it. U.S. universities don't work that way. They read three or four years of school marks, your essays, what your teachers say, and often a test score. A bad day in July doesn't end the story, and a good one doesn't finish it.",
         },
         {
           p: "This guide is for you whether you're in Thanaweya Amma, the new Baccalaureate, IGCSE or the American Diploma. It also covers two things that guides from other countries leave out: what a young man has to do before he can travel, and how to make sure your degree counts when you come home.",
@@ -79,7 +81,7 @@ export const EGYPT_GUIDE: Guide = {
       title: "What are your chances?",
       blocks: [
         {
-          p: `We read the yearly reports of 40 U.S. universities, and none says how many students it admits from Egypt. The ${UC} does. For fall 2025, at least 69 students at schools in Egypt applied, and at least 32 got into one or more of its campuses. Some of them were U.S. citizens living in Egypt. At San Diego it was at least 16 of 44, and at Irvine at least 14 of 33. Berkeley and UCLA admitted so few that the numbers are hidden. ${UC_COST} ${UC_NO_SAT}`,
+          p: `We read the yearly reports of 40 U.S. universities, and none says how many students it admits from Egypt. The ${UC} does. For fall 2025, at least 69 students at schools in Egypt applied, and at least 32 got into one or more of its campuses. Fewer than half of them were counted as international students: at least 31 applied, and at least 12 got in. The rest were mostly U.S. citizens or residents. Berkeley and UCLA admitted so few that the numbers are hidden. ${UC_COST} ${UC_NO_SAT}`,
         },
         {
           p: `If you're also thinking about the United Kingdom, [715 students in Egypt](${UCAS}) applied there by the usual route in 2025. Universities made offers on 59% of their applications, and 215 students were placed.`,
@@ -122,7 +124,7 @@ export const EGYPT_GUIDE: Guide = {
             ...NEED_LISTS,
             [
               "The Onsi Sawiris Scholarship",
-              "[It pays](https://sawirisfoundation.org/scholarships/the-onsi-sawiris-scholarship-program-undergraduate/) university fees, living costs and travel at Harvard, Stanford, Chicago, Penn or MIT. You need a 1450 on the SAT, strong English and 90% or a 3.5 GPA, and you still have to be admitted. You also agree to come back to Egypt for two years. The round for August 2028 is open until July 31, 2027.",
+              "[It pays](https://sawirisfoundation.org/scholarships/the-onsi-sawiris-scholarship-program-undergraduate/) university fees, living costs and travel at Harvard, Stanford, Chicago, Penn or MIT. It's for Egyptians who live in Egypt, and it covers engineering, economics, finance and management, but not computer science. You need a 1450 on the SAT, strong English and 90% or a 3.5 GPA, and you still have to be admitted. You also agree to come back to Egypt for two years. The round for August 2028 is open until July 31, 2027. If one paper or score is missing, the application isn't read.",
             ],
             scoreAwards("egypt"),
           ],
@@ -139,7 +141,7 @@ export const EGYPT_GUIDE: Guide = {
           points: [
             [
               "Use a bank, always",
-              "[The banking law](https://eg.andersen.com/wp-content/uploads/2025/07/banking-law-no-194-of-2020.pdf) lets you send money abroad only through a bank or a licensed company. Dealing in currency outside them can mean 3 to 10 years in prison. That covers the dealer on the street, and also the friend who says “I'll pay there, and you pay me here.”",
+              "[The banking law](https://eg.andersen.com/wp-content/uploads/2025/07/banking-law-no-194-of-2020.pdf) lets you send money abroad only through a bank or a licensed company. Dealing in currency outside them can mean 3 to 10 years in prison. Stay away from the dealer on the street, and also from the friend who says “I'll pay there, and you pay me here.” That can count as moving money without a license.",
             ],
             [
               "Study costs",
@@ -158,25 +160,33 @@ export const EGYPT_GUIDE: Guide = {
       title: "Before you leave: the army and the mo'adala",
       blocks: [
         {
-          p: "Settle these two while you're still in Egypt. Both are much harder to fix from another country.",
+          p: "Start both of these while you're still in Egypt. They're much harder to fix from another country.",
         },
         {
           points: [
             [
               "If you're a man",
-              `You can't travel to study until your military service is settled or put off. [The Egyptian Embassy in Washington](${EMBASSY}) explains the steps. You register for “scientific supervision” with the Ministry of Higher Education, get your service put off until age 25 for a bachelor's degree, and then get a travel permit. The permit lasts one year.`,
+              `You can't travel to study until your military service is settled or put off. [The Egyptian Embassy in Washington](${EMBASSY}) explains the steps. You register for “scientific supervision” with the Ministry of Higher Education, get your service put off until age 25 for a bachelor's degree, and then get a travel permit. The permit lasts one year. If you're exempt, for example as an only son, you still need the certificate that says so. A second nationality doesn't excuse you by itself.`,
             ],
             [
               "Every year after that",
-              "You renew it. The [Egyptian cultural office](https://eecous.org/services/other/military-deferment-for-students) needs a letter from your university each year, and at least half of your teaching has to be in person. If you miss it, you could come home for the summer and not be able to go back.",
+              "You renew it. Before you fly home, have your enrollment letter and grades certified by the [Egyptian cultural office](https://eecous.org/services/other/military-deferment-for-students) in the United States, and then by an Egyptian consulate. The renewal itself is done in Egypt. If you skip this, you could come home for the summer and not be able to go back. At least half of your teaching has to be in person too.",
             ],
             [
               "If you want your degree to count in Egypt",
-              `Only the [Supreme Council of Universities](${COUNCIL}) can recognize it, and it looks at each case after you graduate. The university has to be accredited in the United States, and practical subjects have to be studied full time.`,
+              `Only the Supreme Council of Universities can recognize it, and it looks at each case after you graduate. [It says](${COUNCIL}) the university has to be accredited in the United States and listed by the American Council on Education. Study full time and in person, not online.`,
             ],
             [
-              "Your Thanaweya Amma mark can matter later",
-              "The Egyptian press [reports a rule](https://www.youm7.com/7381587): your total can't be more than 5% below that year's minimum for the same faculty at private universities in Egypt. It also says students who want recognition, women as well as men, have to register for supervision. We couldn't read the council's own text, so ask it about your case in writing. This matters most for medicine, engineering and any job that needs a licence.",
+              "Your Thanaweya Amma mark matters now",
+              "The council [has told the press](https://www.youm7.com/7381587) that your total can't be more than 5% below that year's minimum for the same faculty at private universities in Egypt. The missions office checks your certificate before it gives a travel permit. Ask both offices about your case, in writing, before you pay a deposit.",
+            ],
+            [
+              "Your section, and supervision",
+              "[Masrawy reports](https://www.masrawy.com/news/education-universityeducation/details/2026/6/5/2997987/) that everyone who wants recognition, women as well as men, has to register for supervision. It also says engineering and computing need the mathematics section, and medicine needs the science section.",
+            ],
+            [
+              "If you want to be a doctor",
+              "In the United States, medical school comes after a bachelor's degree, and [few international students get in](https://students-residents.aamc.org/applying-medical-school/applying-medical-school-international-applicant). Think hard before you leave a place in medicine at home.",
             ],
           ],
         },
@@ -201,7 +211,7 @@ export const EGYPT_GUIDE: Guide = {
             ],
             [
               "Stamps",
-              "None of the five U.S. pages about Egypt that we read asks for a Foreign Ministry stamp. Don't pay for one until a university asks. Keep certified copies, though, because Egypt's own offices do want them.",
+              "None of the U.S. pages about Egypt that we read asks for a Foreign Ministry stamp. Don't pay for one until a university asks. Egypt's missions office does want a certified copy, though, so you'll need one if you're a man or if you want your degree recognized.",
             ],
             [
               "If you're in the Baccalaureate",
@@ -218,7 +228,7 @@ export const EGYPT_GUIDE: Guide = {
             ["Your teachers", TWO_TEACHERS],
             [
               "Your activities",
-              `${ACTIVITIES} If private lessons take most of your evenings, that's real, and you can say so. Helping in your father's shop, teaching at the mosque or church, or looking after your grandmother all belong there.`,
+              `${ACTIVITIES} If private lessons take most of your evenings, that's real, and you can say so. Helping in your family's shop, teaching at the mosque or church, or looking after your grandmother all belong there.`,
             ],
             [
               "English",
@@ -251,15 +261,15 @@ export const EGYPT_GUIDE: Guide = {
           calendar: [
             [
               "This winter",
-              "Take a practice SAT to find your starting score. Ask your school for your Grade 9 and 10 marks in English.",
+              "Take a practice SAT to find your starting score. Ask for your Grade 9 and 10 marks in English. Grade 9 is third preparatory, so you may have to go back to your old school.",
             ],
             [
               "May 1, 2027",
-              "Take the SAT for the first time. June 5 is only a week before the Grade 11 Baccalaureate exams.",
+              "Take the SAT for the first time. June 5 is only a week before the Grade 11 Baccalaureate exams. If you're doing IGCSE or A Levels, March 6 is better.",
             ],
             [
               "By July 31, 2027",
-              "If you're trying for the Onsi Sawiris Scholarship, send your application, with your SAT and English scores ready.",
+              "If you're trying for the Onsi Sawiris Scholarship, send your application, with your SAT and English scores ready. June 5 is the last SAT before that date.",
             ],
             [
               "Summer 2027",
@@ -289,10 +299,10 @@ export const EGYPT_GUIDE: Guide = {
         STILL_OPEN,
         { list: LATE },
         {
-          p: "Look at August before you decide. Thanaweya Amma exams are due to end on [July 21, 2027](https://www.masrawy.com/news/education-schooleducation/details/2026/9/9/3045420/). In 2026 schools gave out the certificate from August 3, and many U.S. universities begin in the second half of August. That leaves two or three weeks for the certificate, the translation and, for a man, the travel permit.",
+          p: "Look at August before you decide. Thanaweya Amma exams are due to end on [July 21, 2027](https://www.masrawy.com/news/education-schooleducation/details/2026/9/9/3045420/). In 2026 schools gave out the certificate [from August 3](https://www.egypttelegraph.com/article/267130/), and many U.S. universities begin in the second half of August. That leaves two or three weeks for the certificate and the translation. For a man it may not be enough, because the travel permit needs several approvals. If that's you, ask about a January start from the beginning.",
         },
         {
-          p: "So ask each university three things before you pay a deposit: will it take your final results in August, can you arrive late, and could you start in January instead? If you're at an international school you'll finish earlier, but a man still needs the permit.",
+          p: "Ask each university three things before you pay a deposit: will it take your final results in August, can you arrive late, and could you start in January instead? If you're at an international school you'll finish earlier, but a man still needs the permit.",
         },
         {
           p: "Waiting a year is also a real choice. It gives you time for a better score, a better list and the Onsi Sawiris round. If you're a man, ask first what a year without a university does to your army papers.",
@@ -304,10 +314,10 @@ export const EGYPT_GUIDE: Guide = {
       title: "The visa",
       blocks: [
         {
-          p: `You may have heard that America stopped visas for Egyptians. That isn't true for students. The [pause announced in January 2026](https://english.aawsat.com/node/5230345) names Egypt, but it's for people moving to the United States for good. On the day we checked, Egypt wasn't on the [U.S. travel ban list](${TRAVEL_BAN}) either.`,
+          p: `You may have heard that America stopped visas for Egyptians. That was never true for students. A pause announced in January 2026 did name Egypt, but it was only for people moving to the United States for good, and [a court struck it down in August](https://www.ellis.com/resources/75-country-visa-ban-struck-down). On the day we checked, Egypt wasn't on the [U.S. travel ban list](${TRAVEL_BAN}) either.`,
         },
         {
-          p: `Even so, an offer isn't a visa. We found no refusal rate for Egypt alone. Across North Africa, [about 6 in 10](https://shorelight.com/student-stories/a-decade-of-student-visa-denials) student visa applications were refused in 2025. Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
+          p: `Even so, an offer isn't a visa. We found no refusal rate for Egypt alone. ${NORTH_AFRICA_REFUSALS} Be ready to explain, in your own words, why you chose this university, how you'll pay, and what you'll do afterwards. ${DEPOSIT}`,
         },
         VISA_FEES,
         {

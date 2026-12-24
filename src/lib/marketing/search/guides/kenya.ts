@@ -70,7 +70,7 @@ export const KENYA_GUIDE: Guide = {
           p: "KCSE ends in November. Your results come in January. Then there's a long quiet stretch at home while everyone asks what you're going to do next.",
         },
         {
-          p: "If you want to study in the United States, that stretch is worth more than it looks. Classes there start in August, so your results never come too late, and those free months are the best time you'll ever have for the SAT and your essays. [5,560 students from Kenya](https://opendoorsdata.org/wp-content/uploads/2026/12/OD_Kenya_Fact-Sheet-2026.pdf) were in the United States in 2025-26, more than in any year since 2018-19. Undergraduates are the largest group.",
+          p: "If you want to study in the United States, that stretch is worth more than it looks. Classes there start in August, so your KCSE results never come too late, and those free months are the best time you'll ever have for the SAT and your essays. [5,560 students from Kenya](https://opendoorsdata.org/wp-content/uploads/2026/12/OD_Kenya_Fact-Sheet-2026.pdf) were in the United States in 2025-26, more than in any year since 2018-19. Undergraduates are the largest group.",
         },
       ],
     },
@@ -83,7 +83,7 @@ export const KENYA_GUIDE: Guide = {
           points: [
             [
               "In Form Four",
-              "You apply with your school reports from Form 1 to Form 4, and send your KCSE result in January. You'd start university about nine months after your exams. The hard part is writing applications in Term 3, just before KCSE.",
+              "You apply with your school reports from Form One to Form Four, and send your KCSE result in January. You'd start university about nine months after your exams. The hard part is writing applications in Term 3, just before KCSE.",
             ],
             [
               "The year after KCSE",
@@ -92,10 +92,16 @@ export const KENYA_GUIDE: Guide = {
           ],
         },
         {
-          p: "Before you leave school for good, ask two teachers and your principal if they'd write for you, and get your report forms stamped. It's much harder from home in March.",
+          p: "Before you leave school for good, ask two teachers and your principal if they'd write for you, and get your report forms stamped. It's much harder from home in March. Collect your school leaving certificate too.",
         },
         {
-          p: "If you're in Grade 10 or 11, you'll have a different certificate. The [last KCSE is in 2027](https://www.standardmedia.co.ke/education/article/2001551672/knec-call-for-kcse-candidates-as-curtain-falls-on-8-4-4-education-system), and the new senior school exam starts in 2028. We found no U.S. university that says how it will read it yet. Keep every report from Grade 10 on, because those marks count toward it.",
+          p: "Whichever you choose, apply through [KUCCPS](https://kuccps.freshdesk.com/support/solutions/articles/47001288383-are-students-who-sat-kcse-examinations-in-previous-years-eligible-to-apply-) in the year you get your result. That gives you a place in Kenya to fall back on, and it can be harder to get one a year later.",
+        },
+        {
+          p: "If you're in Grade 10 or 11, you'll have a different certificate. The [last KCSE is in 2027](https://www.standardmedia.co.ke/education/article/2001551672/knec-call-for-kcse-candidates-as-curtain-falls-on-8-4-4-education-system), so there's no resit after that, and the [new exam, KCBE](https://www.the-star.co.ke/news/2025-11-04-explainer-kcse-to-kcbe-new-era-of-national-exams), starts in 2028. We found no U.S. university that says how it will read it yet. Keep every report from Grade 10 on, because those marks count toward it.",
+        },
+        {
+          p: "If you're taking A Levels, your results come in August. Apply with your IGCSE results and predicted grades.",
         },
       ],
     },
@@ -146,9 +152,9 @@ export const KENYA_GUIDE: Guide = {
           list: [
             "[KenSAP](https://kensap.org/apply/) takes 15 to 20 students a year who've finished KCSE with an A- or better and a B in English. It opens in mid-January, and you have 72 hours to return the form.",
             "[Zawadi Africa](https://www.zawadiafrica.org/apply-now/) is for girls with an A or A- who need financial help. Its 2026 round closed in March. The 2027 dates aren't out, so look in February.",
-            "**Equity Leaders Program** chooses top KCSE students itself. It says [121 of its scholars](https://citizen.digital/article/121-scholars-under-the-equity-leaders-program-join-top-global-universities-n387907) went abroad on full funding in 2025-26.",
+            "**Equity Leaders Program** chooses top KCSE students itself. It says [121 of its scholars](https://citizen.digital/article/121-scholars-under-the-equity-leaders-program-join-top-global-universities-n387907), 86 of them Kenyan, won full funding at universities in 16 countries in the 2025-26 round.",
             {
-              text: "[UWC Kenya](https://ke.uwc.org/how-to-apply/eligibility-criteria) offers two years of school abroad before university, for students aged 16 to 19. It closes on December 31, and aid depends on need.",
+              text: "[UWC Kenya](https://ke.uwc.org/how-to-apply/eligibility-criteria) offers two years of school abroad before university, for students who've just finished Form Four or Grade 10 and won't turn 19 before September 2027. It closes on December 31. A place doesn't come with aid, which depends on need.",
               until: "2026-12-31",
             },
             {
@@ -156,7 +162,7 @@ export const KENYA_GUIDE: Guide = {
               until: "2027-01-15",
             },
             {
-              text: "[Yale Young African Scholars](https://africanscholars.yale.edu/admissions/application-timeline-deadlines) is a short program with no tuition, for students in Form 3 now. It closes on January 20.",
+              text: "[Yale Young African Scholars](https://africanscholars.yale.edu/admissions/application-timeline-deadlines) is a short program with no tuition, for students who finish school in late 2027 or late 2028. If you start Form Four in January, email Yale first to check that you can still apply. It closes on January 20.",
               until: "2027-01-20",
             },
           ],
@@ -179,7 +185,7 @@ export const KENYA_GUIDE: Guide = {
         },
         CORNELL_STUDY,
         {
-          p: "[KenSAP](https://kensap.org/about/) is honest about the hard part. Kenya dropped A Levels, so students here meet the SAT with fewer years of school than many others, and they feel it most in Reading and Writing. Start there, and start early.",
+          p: "[KenSAP](https://kensap.org/about/) is honest about the hard part. Kenya dropped A Levels, so KCSE students meet the SAT with fewer years of secondary school than A Level students in other countries, and the hardest part is often Reading and Writing. Start there, and start early.",
         },
         NEXT_TEST,
         {
@@ -196,11 +202,11 @@ export const KENYA_GUIDE: Guide = {
           points: [
             [
               "Your results",
-              `Send your report forms from Form 1 to Form 4, and your KCSE result once you have it. ${NO_GPA}`,
+              `Send your report forms from Form One to Form Four, and your KCSE result once you have it. ${NO_GPA}`,
             ],
             [
               "Proof of your KCSE",
-              `Your printed certificate comes [about eight months after the results](${CHARTER}), which can be after classes begin. Ask the university if it will take your result slip with a confirmation from KNEC. KNEC sends one abroad by email for KSh 1,392.`,
+              `Your printed certificate [may not come until December](https://kenyans.co.ke/news/130136-knec-directs-2025-kcse-candidates-collect-certificates-sub-county-offices), after classes begin. KNEC also sells an [e-certificate](https://www.kenyans.co.ke/news/125897-knec-rolls-out-2025-kcse-e-certificates-how-download) for KSh 1,500. Last year's class could download it from early August, and you need a national ID. Before that, ask the university if it will take your result slip with a [confirmation from KNEC](${CHARTER}), which KNEC emails abroad for KSh 1,392.`,
             ],
             [
               "If your school has no counselor",
@@ -227,7 +233,7 @@ export const KENYA_GUIDE: Guide = {
       title: "Writing your essay",
       blocks: [
         {
-          p: "Many students think a U.S. essay has to be about hardship. It doesn't. If something hard shaped you, you can write about it, and if it didn't, nobody is waiting for it. Write about something you know from the inside: the matatu route you could drive in your sleep, the rule you broke at school and why, the thing your grandmother says that you now believe.",
+          p: "Many students think a U.S. essay has to be about hardship. It doesn't. If something hard shaped you, you can write about it, and if it didn't, nobody is waiting for it. Write about something you know from the inside: the matatu route whose every stage you know by heart, the school rule you'd change and why, the thing your grandmother says that you now believe.",
         },
         {
           p: `Write it the way you'd tell it to a friend, then read it aloud. Ask someone to check the spelling, but don't let anyone write it for you. ${NOT_YOUR_WORK}`,
@@ -254,8 +260,8 @@ export const KENYA_GUIDE: Guide = {
             ],
             ...APPLYING.slice(0, 2),
             [
-              "By the end of October 2027",
-              "If you're in Form Four, finish everything you can. KCSE is due to run from [November 8 to 26](https://www.kenyans.co.ke/news/129119-schools-open-january-4-education-ministry-releases-2027-school-calendar).",
+              "By August 29, 2027",
+              "If you're in Form Four, finish your essays and forms in the August holiday, above all if you board. Term 3 has no half-term, and KCSE is due from [November 8 to 26](https://www.kenyans.co.ke/news/129119-schools-open-january-4-education-ministry-releases-2027-school-calendar), with some orals and practicals probably in October. You can submit after your last paper.",
             ],
             ...APPLYING.slice(2, 5),
             [
@@ -316,10 +322,10 @@ export const KENYA_GUIDE: Guide = {
         },
         ...AGENTS,
         {
-          p: "Kenya gives you a way to check. Every agency that recruits students here needs a licence from the Commission for University Education, and [the commission publishes the list](https://www.cue.or.ke/index.php?option=com_phocadownload&view=category&id=93:student-recruitment-agencies&Itemid=512). Look for the exact name, the branch and the date it runs out. In August 2026, 37 licences on it had expired. Then email the university and ask if it works with that agency.",
+          p: "Kenya gives you a way to check. Every agency that recruits students here needs a licence from the Commission for University Education, and [the commission publishes the list](https://www.cue.or.ke/index.php?option=com_phocadownload&view=category&id=93:student-recruitment-agencies&Itemid=512). Look for the exact name, the branch and the date it runs out. In August 2026, 48 licences on it had expired. Then email the university and ask if it works with that agency.",
         },
         {
-          p: "A familiar name isn't enough either. In Uasin Gishu, families paid up to KSh 1 million each into a county-linked program for Finland and Canada. In July 2026, [parents were still asking for their money](https://www.kenyans.co.ke/news/125655-protests-erupt-eldoret-finland-scholarship-victims-demand-refunds).",
+          p: "Even a program with a familiar name can go wrong. In Uasin Gishu, families paid up to KSh 1 million each into a county-linked program for Finland and Canada. In July 2026 a court acquitted the three people charged over it, and [parents were still asking for their money](https://www.kenyans.co.ke/news/125655-protests-erupt-eldoret-finland-scholarship-victims-demand-refunds). Pay the university itself.",
         },
         CHECK_THE_COLLEGE,
       ],
