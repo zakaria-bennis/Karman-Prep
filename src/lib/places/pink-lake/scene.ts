@@ -3,8 +3,6 @@ import { WATER } from "@/lib/places/lake/water";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
-  // its crests are laid on below, with the rose of the brine in every trough
-  "#define STILL\n" +
   WATER +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
@@ -19,6 +17,33 @@ float soaked(vec2 at, float far) {
     sum += mask(at + vec2(cos(a), sin(a) * wide * .45) * r);
   }
   return sum / 14.;
+}
+// the ripples themselves, about -1 to 1: fifteen trains of short waves before one wind (from the left, a little from behind),
+// each as fast as its length lets it run, bent and in groups, so that no crest is long; at every distance only those show
+// that the eye can still tell apart, thin bright crests over broad troughs
+float rippled(vec2 p, float far) {
+  float dots = uSize.x / (2. * uHalf) * uEye / (far * far), sum = 0., all = .0001, size = .13; // points on the screen to a metre ahead
+  vec2 bend = vec2(noise(p / 23.), noise(p / 23. + .37)) - .5, fine = vec2(noise(p / 7.3 + .2), noise(p / 7.3 + .61)) - .5;
+  // here a breath roughens it, there it lies almost smooth
+  float breath = smoothstep(.34, .66, noise(p / vec2(47., 19.) + .11) * .6 + noise(p / vec2(13., 6.) + .47) * .4);
+  for (int i = 0; i < 15; i++) {
+    float n = float(i), way = .95 + .44 * sin(n * 2.4 + .7), k = 6.2832 / size;
+    vec2 to = vec2(cos(way), sin(way));
+    float points = size * dots / max(abs(to.y), .25), seen = smoothstep(2.6, 5., points) * smoothstep(19., 9., points);
+    if (seen > 0.) {
+      float place = k * dot(p, to) + 11. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) + 13. * dot(fine, vec2(cos(n * 2.3), sin(n * 1.3)));
+      float run = sqrt(9.81 * k) * uTime;
+      float wave = sin(place - mod(run, 6.2832) + n * 2.1);
+      float group = smoothstep(-.35, 1., sin(place * .113 + dot(p, vec2(-to.y, to.x)) * k * .16 - mod(run * .0565, 6.2832) + n * 1.3 + 9. * fine.x));
+      sum += seen * group * (pow(.5 + .5 * wave, 2.6) - .31) * 2.2;
+      all += seen;
+    }
+    size *= 1.32;
+  }
+  // farther off they are only a shimmer of short dashes
+  vec2 q = p / vec2(far * .034, far * far * .00115) - vec2(uTime * .05, 0.);
+  float shimmer = (noise(q * .21) - .5) * 2.4 + (noise(q * .53 + .3) - .5) * 1.6;
+  return clamp(mix(sum / sqrt(all) * mix(.45, 1.25, breath), shimmer, smoothstep(45., 95., far)), -1., 1.);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float grey = dot(light, vec3(.2126, .7152, .0722));

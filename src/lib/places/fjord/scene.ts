@@ -1,6 +1,7 @@
 /* The South Fiord of Lake Te Anau from the forest on its southern wall, by day and under the moon (scripts/dev/fjord-scene.py).
  * One wind for all of it: from the left, 4 metres a second at the water and 9 up where the clouds are. */
 import { WATER } from "@/lib/places/lake/water";
+import { eveningOf, lastSun } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
@@ -47,4 +48,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("fjord", { shader, drift: [0.12, 0.08, 0.05] });
+// the sun has gone behind the hills, a pale gold gap in the west, its last light on the snow of the far peaks
+const EVENING =
+  lastSun(700, 1500, [2.6, 1.1, 0.35], 0.012) +
+  eveningOf({
+    band: [0.21, 0.15, 0.07],
+    above: [0.03, 0.056, 0.074],
+    at: 0.09,
+    thick: 0.08,
+    high: 0.6,
+    side: -0.12,
+    land: [0.6, 0.68, 0.72],
+    own: 0.6,
+    snow: [0.01, 0.01, 0.012],
+  });
+
+export const load = loadPlate("fjord", { shader: shader + EVENING, drift: [0.12, 0.08, 0.05] });

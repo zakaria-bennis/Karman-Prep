@@ -32,8 +32,8 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
   look. The light must be true for the place and the hour. In a second pass, a navy night may become one of these too: its
   land is there already, only the light is drawn again.
   Or it is laid over the moonlit night live, without a new drawing: `evening.ts`, a sky with a band of colour, the real clouds
-  of the place's own day lit from where the sun went, dark land, the glow in the water. Thirteen places have it. It suits
-  open land that looks toward its sky; it does not suit pale ground close up, turquoise water or reeds, which turn muddy.
+  of the place's own day lit from where the sun went, dark land, the glow in the water. Fifteen places have it. It suits
+  open land that looks toward its sky; it does not suit pale ground close up, turquoise water or reeds, which turn muddy. Seen from high above, leave the water out: it keeps its own mirror (`fjord`).
   With `lastSun` the sun still lies on what stands high, while the valley is in blue shade (`winter-valley`, `granite-dome`,
   `flower-meadow`, `red-buttes`). `spread` is for a lake that is nearly a mirror, `lit` for lamps. Not one more violet one:
   look at the others first and choose a colour that none of them has.
