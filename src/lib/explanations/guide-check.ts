@@ -18,7 +18,8 @@ const PRONOUN_START =
 const QUOTED = /“[^”]*”/g;
 const outsideMath = (t: string) => t.replace(/\\\([\s\S]*?\\\)/g, " ");
 /** "Choice A" as the writer names it. A lone "(B)" or "B is wrong" is not how a guide speaks. */
-const LOOSE_LETTER = /(?<![Cc]hoices? |, |and |or )\b[B-D]\b(?! ?[=(])/;
+const LOOSE_LETTER =
+  /(?<![Cc]hoices? |, |and |or |[Vv]itamin |[\p{L}\p{N}_])[B-D](?![\p{L}\p{N}_]| ?[=(])/u;
 
 /** The first vague word of ours; what is quoted, and math, may hold one. */
 export const vagueWord = (text: string): string | undefined =>
