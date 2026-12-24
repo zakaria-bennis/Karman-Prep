@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter, uniform_filter
+from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter, uniform_filter
 
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
 #: The light of the moon in a camera set for a blue night sky: neutral. What is blue at night is the air, and so the shade.
@@ -47,7 +47,7 @@ def by_moon(c, keep=0.55, colour=MOON):
     return np.maximum(gray + (c - gray) * keep, 0) * (np.array(SHADE, "f4") * (1 - lit) + np.array(colour, "f4") * lit)
 
 
-def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, faintest=9.3):
+def stars(width, height, pitch, half, latitude, facing, hour, seconds=8, faintest=9.3):
     """The real sky over a real place: 83,000 stars where they stand, as bright and as warm as they are (Hipparcos,
     ESA, through the XHIP catalogue). `latitude` of the place, `facing` in degrees from north by east, `hour`: the
     sidereal time from 0 to 24, which is to say the season and the time of night. In a shutter of `seconds` they
@@ -58,9 +58,9 @@ def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, fainte
     ra, dec = np.radians(kept["place"][seen].T / 100)
     mag, bv, lat = mag[seen], bv[seen], np.radians(latitude)
     # What a developed picture shows: the bright ones are full and stop growing, the faint thousands come up.
-    mag = np.where(mag < 4, 4 - (4 - mag) * 0.55, 4 + (mag - 4) * 0.82)
+    mag = np.where(mag < 4, 4 - (4 - mag) * 0.55, 4 + (mag - 4) * 0.72)
     warm = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62))
-    colour = np.stack([(6500 / warm) ** 0.55, np.ones_like(warm), (warm / 6500) ** 0.75], -1)
+    colour = np.stack([0.9 * (6500 / warm) ** 0.35, np.ones_like(warm), 1.14 * (warm / 6500) ** 0.45], -1)
     out, t, tilt = np.zeros((height + 2, width + 2, 3), "f4"), np.tan(np.radians(half)), np.radians(pitch)
     steps = 7
     for step in range(steps):
@@ -84,7 +84,14 @@ def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, fainte
                 np.add.at(out, (iy + dy, ix + dx), (light * share[:, None]).astype("f4"))
     out, sharp = out[:height, :width], width / 2560
     # A sharp middle, and the faint skirt every lens has.
-    return sum(gaussian_filter(out, (s, s, 0)) * k for s, k in ((0.55 * sharp + 0.12, 0.95), (1.7 * sharp, 0.046), (8 * sharp, 0.004)))
+    return sum(gaussian_filter(out, (s, s, 0)) * k for s, k in ((0.42 * sharp, 0.955), (1.6 * sharp, 0.042), (8 * sharp, 0.003)))
+
+
+def _drifts(x, y, seed):
+    """Smooth, slow unevenness, about -1 to 1."""
+    rng = np.random.default_rng(int(seed * 1000) + 11)
+    field = rng.normal(size=(24, 24))
+    return map_coordinates(spline_filter(field, 3, mode="grid-wrap"), np.stack([y + 12, x + 12]), order=3, mode="grid-wrap", prefilter=False) * 0.8
 
 
 def night_sky(width, height, pitch, half, latitude, facing, hour, moonlit=0.045, moon=100):
@@ -104,10 +111,17 @@ def night_sky(width, height, pitch, half, latitude, facing, hour, moonlit=0.045,
     near_moon = np.arccos(np.clip(to_moon / size, -1, 1))[..., None]
     side_light = 0.62 * (1 + np.cos(near_moon) ** 2) + 0.9 * np.exp(-((near_moon / 0.6) ** 2))
     high, near = np.array((0.30, 1.0, 2.2), "f4"), np.array((0.46, 1.08, 1.75), "f4")
-    air = moonlit * side_light * (high * (1 - low) + near * 2.9 * low)
+    # No real sky is even: thin haze lies in long bands across it, and one side always glows more than the other.
+    across, over = np.degrees(np.arctan2(x, y)), np.degrees(np.arcsin(z / size))
+    bands = _drifts(across / 34, over / 9, hour) + 0.5 * _drifts(across / 13 + 7, over / 4 + 3, hour + 1)
+    tilt = 1 + 0.30 * np.sin(np.radians(moon)) * across / half
+    uneven = np.clip(tilt * (1 + 0.13 * bands), 0.5, 2)[..., None]
+    veil = np.clip(bands - 0.35, 0, 2)[..., None] * 0.22
+    air = moonlit * side_light * uneven * (high * (1 - low) + near * 3.4 * low)
+    air = air * (1 - veil) + moonlit * veil * np.array((0.85, 1.15, 1.45), "f4") * 1.5
     dark = 0.010 * np.array((0.80, 1.0, 1.25), "f4") * (1 + 1.5 * low)
     shine = stars(width, height, pitch, half, latitude, facing, hour)
-    return (air + dark + shine * 0.13).astype("f4")
+    return (air + dark + shine * 0.13 * (1 - np.minimum(veil * 1.6, 0.8))).astype("f4")
 
 
 def _areas(v, radius, step=0.05):

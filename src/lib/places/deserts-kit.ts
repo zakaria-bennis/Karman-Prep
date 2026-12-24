@@ -1,7 +1,7 @@
 /*
- * What moves in all five deserts, for a place's `stir` and `live` (GLSL, see lib/places/plate.ts): sand carried low
- * over the ground by the wind, smoking off the crests, and the slow shadows of clouds. All of it slides for ever and
- * never repeats a step, because each part is a picture of noise read at its own steady speed.
+ * What moves in all five deserts, for a place's `stir` and `live` (GLSL, see lib/places/plate.ts): a breeze in the
+ * plants near the eye and the slow shadows of clouds, under clear dry air. All of it slides for ever and never repeats
+ * a step, because each part is a picture of noise read at its own steady speed.
  */
 export const DESERT = /* glsl */ `
 float open(vec2 at) { return smoothstep(.965, .998, texture(uDepth, at).g); } // the sky, well clear of the land
@@ -30,7 +30,7 @@ vec2 breeze(vec2 at, float far, float reach) {
 // the distance of one single point, unmixed: halfway between a leaf and the sky is not a hill far off. A point on the
 // skyline is part land, part sky, and takes the land's; share is then a half
 float exact(vec2 at, out float share) {
-  ivec2 p = ivec2(clamp(at, 0., .9999) * uPlate), x = ivec2(1, 0), y = ivec2(0, 1);
+  ivec2 p = ivec2(clamp(at, 0., .9999) * vec2(textureSize(uDepth, 0))), x = ivec2(1, 0), y = ivec2(0, 1);
   float d = texelFetch(uDepth, p, 0).r;
   share = 1.;
   if (d > .996) {
@@ -41,37 +41,17 @@ float exact(vec2 at, out float share) {
   share *= step(d, .996); // nothing but sky
   return NEAR * exp(d * log(FAR / NEAR));
 }
-// air between the eye and a thing, thinner higher up
-vec3 air(vec3 light, vec2 at, vec3 dir, vec3 haze, float thick) {
+// the clear air of a dry country (airlight, in plate.ts), clean at every leaf against the sky
+vec3 desertAir(vec3 light, vec2 at, vec3 dir, float clear) {
   float share, far = exact(at, share);
-  return mix(light, haze, (1. - exp(-far * thick)) * share * exp(-max(dir.z, 0.) * 6.));
+  vec3 glow = mix(vec3(.016, .020, .027), vec3(.42, .50, .62), uLight);
+  return mix(light, airlight(light, dir, far, clear, glow), share);
 }
 // where a point of the ground is, in metres, turned so that x runs along the wind (an angle from the right)
 vec2 ground(vec3 dir, float far, float wind) {
   vec2 p = dir.xy * far;
   float c = cos(wind), s = sin(wind);
   return vec2(c * p.x + s * p.y, c * p.y - s * p.x);
-}
-// threads of sand running along the ground: long, thin, broken into gusts. 0 to 1
-float threads(vec2 p, float speed) {
-  float gust = smoothstep(.50, .78, noise(vec2(p.x * .0021 - uTime * speed * .0021, p.y * .0034 + uTime * .0011)));
-  vec2 q = vec2(p.x * .0042 - uTime * speed * .0042, p.y * .036);
-  q.y += (noise(p * .0032 - vec2(uTime * speed * .0032, 0.)) - .5) * .5;
-  float a = noise(q), b = noise(q * vec2(2.3, 2.9) - vec2(uTime * speed * .0037, .3));
-  return gust * smoothstep(.50, .80, a * .6 + b * .4);
-}
-// sand smoking off a crest into the air beyond it: looks back against the wind for an edge. 0 to 1
-float smoke(vec2 at, float far, vec2 back, float speed) {
-  float sum = 0.;
-  for (int i = 1; i <= 7; i++) {
-    float k = float(i) / 7.;
-    vec2 from = at + back * k * k;
-    float near = exp(texture(uDepth, from).r * log(FAR / NEAR)) * NEAR;
-    float edge = smoothstep(1.25, 1.8, far / near);
-    float puff = noise(vec2(from.x * 1.9 + from.y * .7, k * .21 - uTime * speed));
-    sum += edge * smoothstep(.45, .85, puff) * (1. - k) * exp(-near / 900.);
-  }
-  return sum / 3.;
 }
 // soft shadows of clouds crossing the land: 0 in the open, 1 below a cloud
 float shadows(vec2 p, float speed) {

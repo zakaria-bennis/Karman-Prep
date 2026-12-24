@@ -109,18 +109,23 @@ def linear(c):
     return np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
-def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82):
+def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82, grade=(1, 1, 1), quiet=1.0):
     """The ground's own colours out of a photograph from the air: the sun that shone that day is found from how brightness
     follows the lie of the land `z` (same grid), and taken out again, since our own sun will light it. Snow, which films
-    burn out and shade turns blue, gets its white back above the height `snow_from`."""
+    burn out and shade turns blue, gets its white back above the height `snow_from`. `grade` turns the green of the
+    woods, which films get wrong, colour by colour; `quiet` below 1 calms all colours."""
     from scipy.ndimage import gaussian_filter
 
     c = linear(photo)
+    blue = smooth(60.0, 220.0, z - snow_from) * smooth(1.05, 1.35, (c[..., 2] + 0.004) / (c[..., 0] + 0.004)) * smooth(0.01, 0.03, c.mean(-1))
+    leafy = smooth(1.02, 1.25, (c[..., 1] + 0.002) / (c[..., 0] + 0.002))[..., None]
+    c = c * (1 + (np.array(grade, "f4") - 1) * leafy)
     lum = c @ np.array([0.2126, 0.7152, 0.0722], "f4")
     gy, gx = np.gradient(gaussian_filter(z, 1.2), metres)
     long = np.sqrt(1 + gx * gx + gy * gy)
     n = np.stack([-gx / long, -gy / long, 1 / long], -1)
     white = smooth(0.0, 60.0, z - snow_from) * smooth(0.16, 0.34, lum) * smooth(0.30, 0.16, (c.max(-1) - c.min(-1)) / (c.max(-1) + 0.02))
+    white = np.maximum(white, blue)
     dry = (white < 0.05) & (lum > 0.01) & (lum < 0.35)
     pick = np.flatnonzero(dry)[:: max(1, dry.sum() // 200000)]
     a = np.concatenate([n.reshape(-1, 3)[pick], np.ones((len(pick), 1))], 1)
@@ -130,7 +135,12 @@ def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82):
     # shadows the hills threw: open them toward the ground around
     lum = c @ np.array([0.2126, 0.7152, 0.0722], "f4") + 1e-4
     wide = gaussian_filter(np.log(lum), 60 / metres)
-    c = c * np.exp(np.clip(np.median(np.log(lum[dry])) - wide, 0, 2) * (1 - white) * (1 - open_shade))[..., None]
+    opened = np.clip(np.median(np.log(lum[dry])) - wide, 0, 2) * (1 - white) * (1 - open_shade)
+    # what a shadow hides comes back without the film's false colours
+    c = (lum[..., None] + (c - lum[..., None]) * (quiet * np.exp(-1.5 * opened))[..., None]) * np.exp(opened)[..., None]
+    if grade != (1, 1, 1):  # woods in shade come back gray: give them their olive again
+        now = (c @ np.array([0.2126, 0.7152, 0.0722], "f4"))[..., None]
+        c = (c + (now * np.array([0.88, 1.06, 0.50], "f4") - c) * leafy * 0.65) * (1 - 0.25 * leafy)
     snowy = np.clip(lum / 0.5, 0.86, 1.05)[..., None] * np.array([0.985, 1.0, 1.02]) * snow
     return np.clip(c * (1 - white[..., None]) + snowy * white[..., None], 0, 0.95), white
 
@@ -190,7 +200,7 @@ def saved(name, colour):
     return file
 
 
-def paint(name, view, files, box, metres, z, cell, snow_from):
+def paint(name, view, files, box, metres, z, cell, snow_from, **look):
     """The true colours of the ground in `box`, kept as a picture: (file, x0, x1, y0, y1). `z` lies on the same box, a dot
     every `cell` metres. `files`: called only if the picture is not there yet."""
     from scipy.ndimage import distance_transform_edt, zoom
@@ -204,7 +214,7 @@ def paint(name, view, files, box, metres, z, cell, snow_from):
             photo = photo[near[0], near[1]]
         lie = zoom(z, cell / metres, order=1)
         lie = np.pad(lie, [(0, max(0, a - b)) for a, b in zip(photo.shape, lie.shape)], mode="edge")[: photo.shape[0], : photo.shape[1]]
-        saved(name, true_colours(photo, lie, metres, snow_from)[0])
+        saved(name, true_colours(photo, lie, metres, snow_from, **look)[0])
     return (file, *box)
 
 
@@ -268,10 +278,13 @@ def own_tint(Paint, objects, share=0.8):
     """Lets every scattered tree take the colour given to its point as `tint` (1, 1, 1 leaves it alone)."""
     for m in {m for o in objects for m in o.data.materials if m}:
         p = Paint("", m)
-        base = p.body.inputs["Base Color"]
-        if base.links:
-            tint = p.node("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name="tint").outputs["Color"]
-            p.put(p.mix(share, base.links[0].from_socket, p.mix(1.0, base.links[0].from_socket, tint, "MULTIPLY")), base)
+        for n in [n for n in p.t.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB"]:
+            to = [k.to_socket for k in n.outputs[0].links]
+            if to:
+                tint = p.node("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name="tint").outputs["Color"]
+                c = p.mix(share, n.outputs[0], p.mix(1.0, n.outputs[0], tint, "MULTIPLY"))
+                for socket in to:
+                    p.put(c, socket)
 
 
 def linz(kind, sheets):
@@ -307,3 +320,34 @@ def wood(lakes, name, models, spots, ground, sink=0.3, sway=0.05, tone=(0.75, 0.
 
 #: A southern forest: broad crowns of four kinds.
 BUSH = (("island_tree_01", "island_tree_01_LOD1", 5.0, 5), ("island_tree_02", "island_tree_02_LOD1", 3.4, 3), ("tree_small_02", "tree_small_02_LOD1", 4.6, 4), ("jacaranda_tree", "jacaranda_tree_LOD1", 19.5, 3))
+
+
+def ashore(top, ground, metres, least=1500):
+    """The treetops without the boats: what stands on less than `least` square metres of ground, or on none, is not land."""
+    from scipy.ndimage import label
+
+    parts, _ = label(ground > 0)
+    big = np.bincount(parts.ravel()) * metres**2 >= least
+    big[0] = False
+    return np.where(big[parts], top, -4.0)
+
+
+def night_air(moon, moonlit=0.045):
+    """The night's own light for the land and the water: air lit blue by a moon `moon` degrees to the right of the view, the
+    same as camera.night_sky lays behind the land, so that still water mirrors the sky one sees."""
+    import bpy
+
+    lon, lat = np.meshgrid((np.arange(512) + 0.5) / 512 * 2 * np.pi - np.pi, (np.arange(256) + 0.5) / 256 * np.pi - np.pi / 2)
+    x, y, z = -np.cos(lon) * np.cos(lat), np.sin(lon) * np.cos(lat), np.sin(lat)
+    low = np.exp(-np.maximum(np.degrees(lat), 0) / 11)[..., None]
+    side, up = np.radians(moon), np.radians(35)
+    near = np.arccos(np.clip((x * np.sin(side) + y * np.cos(side)) * np.cos(up) + z * np.sin(up), -1, 1))[..., None]
+    light = 0.62 * (1 + np.cos(near) ** 2) + 0.9 * np.exp(-((near / 0.6) ** 2))
+    air = moonlit * light * (np.array((0.30, 1.0, 2.2)) * (1 - low) + np.array((0.46, 1.08, 1.75)) * 2.9 * low)
+    image = bpy.data.images.new("night air", 512, 256, float_buffer=True)
+    image.pixels.foreach_set(np.concatenate([air, np.ones_like(low)], -1).astype("f4").ravel())
+    nodes = bpy.context.scene.world.node_tree.nodes
+    photo = next(n for n in nodes if n.type == "TEX_ENVIRONMENT")
+    photo.image = image
+    next(n for n in nodes if n.type == "MAPPING").inputs["Rotation"].default_value = (0, 0, 0)
+    nodes["Background"].inputs[1].default_value = 1.0

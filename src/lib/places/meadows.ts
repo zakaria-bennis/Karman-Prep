@@ -78,6 +78,8 @@ float moon(vec2 at, float low, float high) {
   float c = two(at * vec2(.7, .4) + CLOUDS, vec2(.0021, .0008));
   return mix(mix(high, low, smoothstep(.20, .85, c)), 1., uLight);
 }
+// the air at night has the colour of the sky low down (camera.night_sky), which far mountains take on
+const vec3 NIGHT_AIR = vec3(.037, .077, .124);
 // the sky slides a little and comes back, over minutes
 vec2 skies(vec2 at, float wide) {
   float open = smoothstep(.965, .998, texture(uDepth, at).g);
