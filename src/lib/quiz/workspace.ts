@@ -26,6 +26,8 @@ export type WorkspaceAction =
   | { type: "toggleCross"; letter: string }
   | { type: "inkOp"; op: InkOp }
   | { type: "undo" }
+  /** Shows these strokes as the student drew them, in place of their clean-up. */
+  | { type: "keepInk"; ids: number[] }
   | { type: "redo" }
   | { type: "addHighlight"; highlight: Highlight }
   | { type: "updateNote"; id: number; note: string }
@@ -61,6 +63,11 @@ function reduceOne(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWork
     case "undo":
     case "redo":
       return reduceInk(ws, action);
+    case "keepInk": {
+      const ids = new Set(action.ids);
+      const strokes = ws.ink.strokes.map((s) => (ids.has(s.id) ? { ...s, keep: true } : s));
+      return { ...ws, ink: { strokes } };
+    }
     case "addHighlight":
       return { ...ws, highlights: addHighlight(ws.highlights, action.highlight) };
     case "updateNote":

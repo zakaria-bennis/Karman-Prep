@@ -2,6 +2,7 @@
 // Everything the shell remembers during one section: workspaces, pencil, highlights, markers.
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { RoutingState } from "@/lib/quiz/ink/routing";
+import { useInkLook } from "./ink-look";
 import type { PenIndex } from "@/lib/quiz/ink/types";
 import type { QuizMode } from "@/lib/quiz/mode";
 import {
@@ -78,6 +79,8 @@ export function useShellState({
   });
   routing.current = { ...routing.current, pencilOn, highlighting: highlighterOn && !pencilOn };
   const highlightSerial = useRef(0);
+  const look = useInkLook();
+  const replaced = useRef<Record<string, ReadonlyMap<number, number[]>>>({});
 
   useEffect(() => dispatch({ load: loadWorkspaces(attemptKey), key: attemptKey }), [attemptKey]);
   // Saved markers can arrive after the first render (loaded by the host).
@@ -99,6 +102,18 @@ export function useShellState({
     return () => clearTimeout(t);
   }, [pickOffer, ws?.ink]);
 
+  const undoInk = () => {
+    const last = ws?.undo.at(-1);
+    const id = last?.kind === "add" ? last.stroke.id : null;
+    const ids =
+      id === null
+        ? undefined
+        : Object.values(replaced.current)
+            .map((m) => m.get(id))
+            .find(Boolean);
+    act(ids ? { type: "keepInk", ids } : { type: "undo" });
+  };
+
   const pencil = useMemo<PencilContextValue>(
     () => ({
       pencilOn,
@@ -107,7 +122,9 @@ export function useShellState({
       routing,
       ink: ws?.ink ?? { strokes: [] },
       apply: (op) => q && dispatch({ questionId: q.id, action: { type: "inkOp", op } }),
-      undo: () => q && dispatch({ questionId: q.id, action: { type: "undo" } }),
+      look,
+      replaced,
+      undo: undoInk,
       offerPick: setPickOffer,
       allowPick: !locked && q?.answer_format === "multiple_choice",
       setDrawing: (d) => {
@@ -115,7 +132,7 @@ export function useShellState({
         setPenSeen(routing.current.penSeen);
       },
     }),
-    [pencilOn, tool, pen, ws?.ink, q, locked]
+    [pencilOn, tool, pen, ws?.ink, ws?.undo, look, q, locked] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const annotations = useMemo<AnnotationContextValue>(

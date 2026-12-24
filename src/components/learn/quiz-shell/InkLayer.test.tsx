@@ -29,6 +29,8 @@ function Pane({ apply }: { apply: (op: InkOp) => void }) {
     pen: 1,
     routing,
     ink: { strokes: [] },
+    look: "tidied",
+    replaced: { current: {} },
     apply,
     undo: () => {},
     offerPick: () => {},
@@ -159,5 +161,38 @@ describe("a finger on a phone", () => {
   it("a pen with no pressure reading draws", () => {
     stroke(stem, across(10, 90, 10), { pointerType: "pen", pressure: 0, width: 1 });
     expect(strokes()).toHaveLength(1);
+  });
+});
+
+describe("cleaning up what was drawn", () => {
+  const corners = [
+    [100, 300],
+    [280, 296],
+    [284, 90],
+    [104, 294],
+  ];
+  const triangle = corners.slice(1).flatMap(([x, y], i) => {
+    const [a, b] = corners[i];
+    return Array.from({ length: 20 }, (_, k): [number, number] => [
+      a + ((x - a) * k) / 19,
+      b + ((y - b) * k) / 19 + 2 * Math.sin(k),
+    ]);
+  });
+
+  it("a rough triangle is kept as drawn, with its true shape beside it", () => {
+    stroke(stem, triangle, { pointerType: "mouse", width: 1 });
+    const op = strokes()[0];
+    expect(op.kind === "add" && op.stroke.shape).toMatchObject({ type: "poly", closed: true });
+    expect(op.kind === "add" && op.stroke.points.length).toBeGreaterThan(5);
+  });
+
+  it("the mouse is held once it draws, never for a click on an answer", () => {
+    const held = vi.fn();
+    const pane = stem.closest("[data-quiz-pane]") as HTMLElement;
+    pane.setPointerCapture = held;
+    stroke(stem, [[10, 20]], { pointerType: "mouse", width: 1 });
+    expect(held).not.toHaveBeenCalled();
+    stroke(stem, across(10, 90, 10), { pointerType: "mouse", width: 1 });
+    expect(held).toHaveBeenCalled();
   });
 });

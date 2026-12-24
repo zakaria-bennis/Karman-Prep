@@ -16,7 +16,8 @@ export type AnchorHit = InkAnchor;
 
 type Frame = { left: number; top: number; sx: number; sy: number };
 
-function frameFor(anchor: InkAnchor, layout: AnchorLayout): Frame | null {
+/** Where an anchor is on screen now, and how large its units are. */
+export function frameFor(anchor: InkAnchor, layout: AnchorLayout): Frame | null {
   switch (anchor.kind) {
     case "figure": {
       const f = layout.figure(anchor.figureId);

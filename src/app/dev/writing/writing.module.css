@@ -1,0 +1,61 @@
+.page {
+  position: fixed;
+  inset: 0;
+}
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 12px;
+  background: #fbfaf7;
+  color: #1d1a22;
+}
+.page[data-night="true"] .bar {
+  background: #1c1d30;
+  color: #f6f1e7;
+}
+.looks {
+  display: flex;
+  gap: 2px;
+}
+.bar button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bar button[aria-pressed="true"] {
+  background: rgb(128 128 160 / 0.28);
+}
+.bar button:focus-visible {
+  outline: 2.5px solid currentColor;
+  outline-offset: -2px;
+}
+/* the quiz fills the screen it is given: this box, not the window */
+.quiz {
+  position: absolute;
+  inset: 56px 0 0;
+  transform: translateZ(0);
+  background: center / cover;
+}
+@media (max-width: 480px) {
+  .bar {
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .bar button {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
