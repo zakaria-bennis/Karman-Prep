@@ -111,7 +111,7 @@ vec3 alive(vec3 light, vec2 at, float span, float steep) {
 #ifndef STILL
   // and over it the short crests of the breeze: each shows the sky above, a trough the dark of the water
   vec3 d = look(at);
-  float far = uEye / max(-d.z / length(d), .0004), crest = rippled(d.xy / length(d) * far, far) * (.25 + s.z);
+  float far = uEye / max(-d.z / length(d), .0004), crest = rippled(d.xy / length(d) * far, far) * (.25 + s.z) * mix(.30, 1., uLight);
   light *= 1. + water * steep * (max(crest, 0.) * vec3(8.5, 9., 9.5) + min(crest, 0.) * 6.5);
 #endif
   return light;
