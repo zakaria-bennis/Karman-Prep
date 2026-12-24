@@ -6,6 +6,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { noteClaude } from "@/lib/ai/ledger";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { DANGER_REPLY, soundsInDanger } from "@/lib/moderation/danger";
 import { karmanFacts } from "./facts";
 import {
   CHAT_ASSISTANT_MODEL,
@@ -43,7 +44,7 @@ const askClaude: AskAssistant = async (system, user) => {
 };
 
 /** Answers one student message. It never throws: when no answer can be had, the student is told
- *  the tutor will answer, and the tutor is asked to. */
+ *  the tutor will answer, and the tutor is asked to. Words that may mean danger are never left at that. */
 export async function answerAfterHours(
   input: ChatAssistantInput,
   ask: AskAssistant = askClaude
@@ -63,5 +64,7 @@ export async function answerAfterHours(
         error instanceof Error ? error.message : error
       );
   }
-  return { reply: FALLBACK_REPLY, needs_tutor: true, urgent: false };
+  return soundsInDanger(input.message)
+    ? { reply: DANGER_REPLY, needs_tutor: true, urgent: true }
+    : { reply: FALLBACK_REPLY, needs_tutor: true, urgent: false };
 }

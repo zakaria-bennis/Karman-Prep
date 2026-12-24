@@ -71,6 +71,51 @@ describe("moderateMessage — Layer 1 (keyword blocklist)", () => {
   });
 });
 
+describe("moderateMessage — a sender who may be in danger", () => {
+  it("is never told they broke the terms, and the caller is told, though the filter stops it", async () => {
+    const r = await moderateMessage(baseInput({ content: "honestly i want to die" }));
+    expect(r).toMatchObject({ decision: "rejected", layer: "keyword", danger: true });
+    if (r.decision === "rejected") {
+      expect(r.rejection_message).toContain("988");
+      expect(r.rejection_message).not.toContain("breaches");
+    }
+  });
+
+  it("is known by OpenAI's check too, held or stopped, and when a check is down", async () => {
+    const said = (worstScore: number) => ({
+      flagged: true,
+      worstCategory: "self-harm",
+      worstScore,
+      isHighSeverity: false,
+    });
+    callOpenAIModerationMock.mockResolvedValueOnce(said(0.8));
+    expect(await moderateMessage(baseInput({ content: "nobody would miss me" }))).toMatchObject({
+      decision: "rejected",
+      danger: true,
+    });
+    callOpenAIModerationMock.mockResolvedValueOnce(said(0.3));
+    expect(await moderateMessage(baseInput({ content: "nobody would miss me" }))).toMatchObject({
+      decision: "approved_with_flag",
+      danger: true,
+    });
+    callOpenAIModerationMock.mockRejectedValueOnce(new Error("down"));
+    expect(await moderateMessage(baseInput({ content: "my uncle is abusing me" }))).toMatchObject({
+      decision: "rejected",
+      danger: true,
+    });
+  });
+
+  it("is not every stopped message, nor an ordinary one", async () => {
+    expect(await moderateMessage(baseInput({ content: "you are a bitch" }))).not.toHaveProperty(
+      "danger"
+    );
+    callOpenAIModerationMock.mockResolvedValueOnce({ flagged: false });
+    expect(await moderateMessage(baseInput({ content: "this passage is killing me" }))).toEqual({
+      decision: "approved",
+    });
+  });
+});
+
 describe("moderateMessage — empty input guard", () => {
   it("approves a message with no text AND no images without calling OpenAI", async () => {
     const r = await moderateMessage(baseInput());

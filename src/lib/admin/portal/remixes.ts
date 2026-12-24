@@ -35,6 +35,8 @@ export interface RemixPair {
   remix: Shown | null;
   source: Shown | null;
   record: { tries: number; solved: BlindSolve; judged: SideBySide } | null;
+  /** A step simpler (-1), the same (0) or a step harder (1) than the question it came from. */
+  level: number;
   key: string | null;
 }
 export interface RemixList {
@@ -166,7 +168,7 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
 export async function loadRemixPair(id: string): Promise<RemixPair | null> {
   const { data, error } = await adb()
     .from("question_remixes")
-    .select("id, source_question_id, question, answer, explanation, record")
+    .select("id, source_question_id, question, answer, explanation, record, level")
     .eq("id", id)
     .maybeSingle();
   if (error || !data) return null;
@@ -177,12 +179,14 @@ export async function loadRemixPair(id: string): Promise<RemixPair | null> {
     answer: { answer: string; alsoRight: string[] } | null;
     explanation: Remix["explanation"] | null;
     record: RemixPair["record"];
+    level: number;
   };
   return {
     id: row.id,
     sourceId: row.source_question_id,
     key: row.answer?.answer ?? null,
     record: row.record,
+    level: row.level,
     remix:
       row.question && row.answer && row.explanation
         ? {

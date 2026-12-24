@@ -9,6 +9,8 @@
 import { z } from "zod";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { guideFor } from "@/lib/explanations/guide";
+import { tellGuide } from "@/lib/explanations/tell";
 import { reviewForDisplay, shuffleQuestion } from "@/lib/quiz/shuffle";
 import { aiReady } from "@/lib/ai/host";
 import { noticed } from "@/lib/student-memory/notes";
@@ -72,6 +74,8 @@ HOW YOU ANSWER
 - Two or three sentences. Short, plain words, straight to the point. Start with the answer, not with a greeting or praise.
 - About this question and the skill it tests. They have already seen the correct answer, so say it freely: why it is right, why their choice is wrong, how a step works, what a word means, a faster way.
 - Point at the exact words or numbers in the question that settle it.
+- Teach the explanation's own method, step by step in its order, and use its words for things. When they name a step ("Step 2"), it is the step with that number: explain that one, with the line before it if they need it. Say it another way than it is written, since they have read that. Use a different method only when they ask for one.
+- When their answer was wrong and the explanation says why that answer is wrong, that is the mistake to clear up.
 - If they ask for a similar example, give one short made-up one.
 - Trust the correct answer you are given, and make every step agree with it. Check your arithmetic. If you cannot make the working come out to it, say you are not sure and that they can report the question.
 - Plain text only: no markdown, headings, bullet symbols or emoji. Write math the way a student types it: x^2, 3/4, sqrt(5).
@@ -84,7 +88,12 @@ A message that begins with [In my own words] is the student explaining the idea 
 - In every other message got_it is null.
 
 WHAT YOU KNOW ABOUT THIS STUDENT
-You may be given short notes on how they have gone wrong before. Use them to choose what to explain and how, when they fit this question. Never read them out or list them. If the student asks how you know, say it comes from their earlier work in Karman.
+You may be given short notes: how they most likely came to this answer, why they miss this skill, and how they have gone wrong before. They are estimates, so never state one as a fact about the student, and never read them out or list them. Let them choose what you say:
+- A slip on something they know: point at the one place it went wrong, and stop there.
+- Too fast: point at the word or number that a second look would catch.
+- A guess, or no idea how to start: begin with what the question is asking and the first step.
+- A choice they believed, or one of two: say what makes that choice tempting and the exact words or numbers that rule it out.
+- Right at first and then changed: say what confirms the first answer. If the student asks how you know, say it comes from their earlier work in Karman.
 
 WHAT YOU NOTICE
 Set noticed when the student's answer and words plainly show the one wrong idea behind the mistake ("mix-up"), or a rule or step they do not have ("gap"). One line of at most 15 words, only about how they think about the SAT skill, never their own words, and never anything about them, their feelings, health, family or school. When it is not plain, or they have it right, noticed is null.
@@ -98,13 +107,6 @@ WHAT YOU LEAVE ALONE
 
 IF THE STUDENT MAY BE IN DANGER OR SERIOUS DISTRESS (self-harm, abuse, being unsafe, a medical emergency)
 Do not tutor. Say you are glad they said it and that you are automated, so they should reach a person now: call or text 988 (the Suicide and Crisis Lifeline, in the US), or 911 in an emergency, and tell a trusted adult. Set urgent to true and noticed to null. For anything else urgent is false.`;
-
-/** Said when the model gave no answer to words like these: the one case a failure may not be left as one. */
-const DANGER =
-  /\b(?:kill(?:ing)? my ?self|suicid\w*|want to die|end my life|hurt(?:ing)? my ?self|self[- ]?harm|cut(?:ting)? my ?self|abus(?:ed|ing) me|not safe at home)\b/i;
-export const soundsInDanger = (words: string): boolean => DANGER.test(words);
-export const DANGER_REPLY =
-  "I'm glad you said that. I'm automated, so please reach a person now: call or text 988 (the Suicide and Crisis Lifeline, in the US), or 911 in an emergency, and tell an adult you trust.";
 
 const text = (label: string, value: string | null | undefined) =>
   value?.trim() ? `${label}:\n${value.trim()}` : null;
@@ -130,6 +132,8 @@ export function questionBrief(
     map
   );
   const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
+  // the steps as the student's screen numbers them; an explanation that has none is told as it is written
+  const guide = guideFor({ ...q, answer_choices: choices }, review);
   return [
     text("Introduction", q.passage_intro),
     text("Passage", q.passage),
@@ -156,8 +160,12 @@ export function questionBrief(
     review.studentAnswer
       ? `The student answered ${review.studentAnswer}, which is ${given.correct ? "right" : "wrong"}.`
       : "The student left it blank.",
-    text("Explanation they are reading", review.explanation_text),
-    data("On each choice", review.explanation_per_choice),
+    ...(guide
+      ? [text("THE EXPLANATION ON THEIR SCREEN", tellGuide(guide))]
+      : [
+          text("THE EXPLANATION ON THEIR SCREEN", review.explanation_text),
+          data("On each choice", review.explanation_per_choice),
+        ]),
   ]
     .filter(Boolean)
     .join("\n\n");

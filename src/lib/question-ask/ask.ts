@@ -12,21 +12,15 @@ import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import { skill72IdOfName } from "@/lib/bank/skills72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { alertUrgent } from "@/lib/chat-assistant/alert";
-import { cleanNote, tellTutor } from "@/lib/student-memory/notes";
-import { keepNotes, readNotes, userIdOf } from "@/lib/student-memory/store";
+import { DANGER_REPLY, soundsInDanger } from "@/lib/moderation/danger";
+import { knownOf } from "@/lib/student-memory/known";
+import { cleanNote } from "@/lib/student-memory/notes";
+import { keepNotes, userIdOf } from "@/lib/student-memory/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { remixReview } from "@/lib/remix/review";
 import { remixStore } from "@/lib/remix/store";
 import { takeAsk } from "./limit";
-import {
-  askMessages,
-  dailyAsks,
-  DANGER_REPLY,
-  questionAskOn,
-  questionBrief,
-  soundsInDanger,
-  type AskInput,
-} from "./model";
+import { askMessages, dailyAsks, questionAskOn, questionBrief, type AskInput } from "./model";
 import { answerAsk, type AskTutor } from "./tutor";
 
 export type AskResult =
@@ -84,8 +78,9 @@ async function answeredBy(studentId: string, input: AskInput): Promise<Given | n
   };
 }
 
-/** The skill the question is on and the student's notes. Neither is ever a reason not to answer. */
-async function memoryOf(studentId: string, { sourceId: questionId, skill }: Given) {
+/** The skill the question is on and what is known of the student. Neither is ever a reason not to answer. */
+async function memoryOf(studentId: string, input: AskInput, given: Given) {
+  const { sourceId: questionId, skill } = given;
   const [skillId, userId] = await Promise.all([
     skill ??
       loadSkill72OfQuestions(createAdminClient(), [questionId])
@@ -93,8 +88,23 @@ async function memoryOf(studentId: string, { sourceId: questionId, skill }: Give
         .catch(() => null),
     userIdOf(studentId).catch(() => null),
   ]);
-  return { skillId, userId, notes: userId ? await readNotes(userId) : [] };
+  const known = await knownOf({
+    clerkId: studentId,
+    userId,
+    skillId,
+    questionId: input.remixId ? null : questionId,
+    runId: input.runId,
+  }).catch(() => null);
+  return { skillId, userId, known };
 }
+
+const tellTeam = (studentId: string) =>
+  alertUrgent([
+    "A student wrote something in the ask bar under a practice question that may mean they are in danger.",
+    "",
+    `Student account: ${studentId}`,
+    "What they wrote is not stored or copied here. They were told to call or text 988, or 911 in an emergency, and to tell a trusted adult.",
+  ]);
 
 export async function askAboutQuestion(
   studentId: string,
@@ -105,22 +115,24 @@ export async function askAboutQuestion(
   const given = await answeredBy(studentId, input);
   if (!given) return { ok: false, why: "closed" };
 
-  const memory = memoryOf(studentId, given);
+  const memory = memoryOf(studentId, input, given);
   // a plan that could not be read counts as Free: the lower limit, never none
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
     .catch(() => "free" as const);
   const taken = await takeAsk(studentId, dailyAsks(plan));
-  if (!taken.ok) return { ok: false, why: taken.why };
+  if (!taken.ok) {
+    // out of questions for the day, or a count that could not be read, is no answer to words like these
+    if (!soundsInDanger(input.question)) return { ok: false, why: taken.why };
+    await tellTeam(studentId);
+    return { ok: true, reply: DANGER_REPLY, left: 0 };
+  }
 
-  const { skillId, userId, notes } = await memory;
+  const { skillId, userId, known } = await memory;
   const said = await answerAsk(
     questionBrief(given.snap, { answer: given.answer, correct: given.correct }, input.seed),
     askMessages(input),
-    tellTutor(
-      notes.filter((n) => n.kind !== "taught"),
-      skillId
-    ),
+    known,
     ask
   );
   const answer =
@@ -130,13 +142,7 @@ export async function askAboutQuestion(
     await taken.giveBack();
     return { ok: false, why: "error" };
   }
-  if (answer.urgent)
-    await alertUrgent([
-      "A student wrote something in the ask bar under a practice question, and the assistant judged that a person should be told at once.",
-      "",
-      `Student account: ${studentId}`,
-      "What they wrote is not stored or copied here. The assistant told them to call or text 988, or 911 in an emergency, and to tell a trusted adult.",
-    ]);
+  if (answer.urgent) await tellTeam(studentId);
   const note = answer.noticed && !answer.urgent ? cleanNote(answer.noticed.note) : null;
   if (note && skillId && userId)
     await keepNotes(userId, input.how === "back" ? "say-back" : "ask", given.sourceId, [

@@ -4,6 +4,8 @@
 import { tableDataToSpecs } from "@/lib/figures/engine/from-table-data";
 import { chartDataToSpec } from "@/lib/figures/engine/from-chart-data";
 import { parseFigureSpecs, type FigureSpec } from "@/lib/figures/engine/spec";
+import { guideFor, type Guide } from "@/lib/explanations/guide";
+import { tellGuide } from "@/lib/explanations/tell";
 import { skill72 } from "@/lib/skills/ids72";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
@@ -37,6 +39,8 @@ export type RemixSource = Pick<
     "letter" | "choice_text" | "choice_table_data" | "choice_figure_spec"
   >[];
   skill72: string;
+  /** The explanation in parts, where it was written so. */
+  explanation_parts?: unknown;
 };
 
 export type SourceFigure =
@@ -151,10 +155,17 @@ export function questionText(q: {
     .join("\n");
 }
 
+/** The original's explanation as a student sees it, in the question's own letters. */
+export function explained(q: RemixSource): Guide | null {
+  const choices = q.answer_choices.map((c) => ({ ...c, choice_text: c.choice_text ?? "" }));
+  return guideFor({ ...q, answer_choices: choices }, q);
+}
+
 /** The original, whole: what it asks, its answer, and how it is explained. */
 export function sourceText(q: RemixSource): string {
   const skill = skill72(q.skill72);
   const perChoice = q.explanation_per_choice;
+  const guide = explained(q);
   return [
     `<skill>${skill ? `${skill.name} (${skill.section}, ${skill.domain}). Tests: ${skill.tests}` : q.skill72}</skill>`,
     `<difficulty>${q.difficulty_level} on a scale of 1 (easiest) to 7 (hardest)</difficulty>`,
@@ -177,8 +188,8 @@ export function sourceText(q: RemixSource): string {
           : [],
     }),
     field("answer", q.correct_answer),
-    field("explanation", q.explanation_text),
-    perChoice ? field("explanation_of_choices", JSON.stringify(perChoice)) : null,
+    field("explanation", guide ? tellGuide(guide) : q.explanation_text),
+    perChoice && !guide ? field("explanation_of_choices", JSON.stringify(perChoice)) : null,
     field("calculator_strategy", q.desmos_strategy),
     field("hint", q.hint),
   ]

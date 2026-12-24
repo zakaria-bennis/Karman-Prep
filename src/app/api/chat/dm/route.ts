@@ -23,6 +23,7 @@ import {
   type DirectMessageRow,
   type InsertDirectMessageInput,
 } from "@/lib/supabase/queries/chat";
+import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { moderateMessage } from "@/lib/moderation/pipeline";
 import {
   applyConsequence,
@@ -36,6 +37,7 @@ import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
 import { pairOf, questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
 import { questionText, type SharedQuestion } from "@/lib/chat/shared";
+import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
 import { withinLimit } from "@/lib/security/rate-limit";
 
@@ -145,10 +147,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "You can only DM students in your cohort" }, { status: 403 });
   }
   const sharedCohortId = pair.cohortId;
+  // told whatever becomes of the message, and to a paused student's words too
+  const danger = outcome.danger === true && pair.tutorUuid !== senderUuid;
+  if (danger)
+    after(() =>
+      alertChatDanger(
+        userId,
+        standing.paused ? "not kept" : outcome.decision === "rejected" ? "stopped" : "sent"
+      )
+    );
   // A paused sender cannot send until a tutor or admin has reviewed their chats.
   // (a tutor is never paused)
   if (standing.paused && pair.tutorUuid !== senderUuid) {
-    return NextResponse.json({ paused: true, message: PAUSED_MESSAGE }, { status: 403 });
+    return NextResponse.json(
+      { paused: true, message: danger ? DANGER_STOPPED : PAUSED_MESSAGE },
+      { status: 403 }
+    );
   }
 
   // Deterministic dedupe key — collapses double-clicks within a
@@ -184,7 +198,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         rejected: true,
-        message: cost?.paused ? PAUSED_MESSAGE : outcome.rejection_message,
+        message: cost?.paused && !outcome.danger ? PAUSED_MESSAGE : outcome.rejection_message,
         ...(cost?.warned ? { warning: WARNING_MESSAGE } : {}),
         ...(cost?.paused ? { paused: true } : {}),
       },
@@ -240,6 +254,7 @@ export async function POST(req: NextRequest) {
         messageId: row.id,
         message: body.content ?? "",
         question: body.question ?? null,
+        told: danger,
       }).catch((error: unknown) =>
         console.error("[api/chat/dm] the after-hours answer failed:", error)
       )

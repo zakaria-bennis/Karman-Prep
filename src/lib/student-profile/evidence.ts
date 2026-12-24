@@ -14,6 +14,8 @@ export interface Path {
 /** One question, answered or left blank, from a quiz or a full-length exam. */
 export interface PlanAnswer {
   skillId: string;
+  /** The bank's question; none for "Try one like it". */
+  questionId?: string;
   /** YYYY-MM-DD. */
   day: string;
   /** 1 to 7. */
