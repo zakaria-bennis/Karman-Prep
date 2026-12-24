@@ -55,7 +55,7 @@ def back(h, t, side):
 
 
 TONE = ((1.00, 0.88, 0.76), 0.35, 0.78)
-DEEP = dict(clear=(1.10, 0.42, 0.62), body=(0.010, 0.062, 0.042))
+DEEP = dict(clear=(1.15, 0.30, 0.36), body=(0.012, 0.115, 0.108))
 wet = lambda asset, names, tone=TONE: stream.scan(asset, names, *tone, **DEEP)
 
 

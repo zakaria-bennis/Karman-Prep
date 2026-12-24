@@ -93,7 +93,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     link(down.outputs[0], pos.inputs[0])
     pos.inputs[1].default_value = 0
     each = new("ShaderNodeCombineXYZ")
-    for i, k in enumerate((1.30, 0.46, 0.68)):
+    for i, k in enumerate((1.20, 0.33, 0.40)):
         e = new("ShaderNodeMath")
         e.operation = "MULTIPLY"
         link(pos.outputs[0], e.inputs[0])
@@ -113,7 +113,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     body = new("ShaderNodeVectorMath")
     body.operation = "MULTIPLY"
     link(inv.outputs[0], body.inputs[0])
-    body.inputs[1].default_value = (0.012, 0.064, 0.042)
+    body.inputs[1].default_value = (0.013, 0.105, 0.096)
     total = new("ShaderNodeVectorMath")
     link(through.outputs[0], total.inputs[0])
     link(body.outputs[0], total.inputs[1])
