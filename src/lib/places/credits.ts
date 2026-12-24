@@ -294,9 +294,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "arctic",
     also: ["usgs"],
   },
-  "canyon-pool": {
-    name: "The canyon pool",
-    where: "Built from scanned cliffs, stones and ferns",
+  cenote: {
+    name: "The cenote",
+    where: "Built from scanned cliffs, sand, ferns and trees",
   },
   "waterfall-pool": {
     name: "The waterfall",

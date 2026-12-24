@@ -46,7 +46,7 @@ export const PLACE_NAMES = [
   "frost-meadow",
   "lone-volcano",
   "coast",
-  "canyon-pool",
+  "cenote",
   "autumn-brook",
   "frozen-lake",
   "green-hills",

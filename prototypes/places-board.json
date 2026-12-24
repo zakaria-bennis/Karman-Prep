@@ -173,12 +173,15 @@
     "rock-islands": [
       93,
       82
+    ],
+    "cenote": [
+      96,
+      88
     ]
   },
   "passed": [],
   "now": [
     "green-hills",
-    "coast",
-    "canyon-pool"
+    "coast"
   ]
 }

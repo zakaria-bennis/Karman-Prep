@@ -11,7 +11,7 @@ const LOOKS: Record<Name, string[]> = {
   "autumn-wood": ["wood"],
   "blue-iceberg": ["sea", "snow"],
   "blue-ridges": ["mountains"],
-  "canyon-pool": ["canyon", "water"],
+  cenote: ["pool", "cave"],
   clouds: ["mountains", "snow"],
   coast: ["sea"],
   "crater-lake": ["water"],
