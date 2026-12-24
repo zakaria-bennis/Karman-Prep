@@ -54,7 +54,7 @@ def walked(x, y):
         t_ = np.clip(((x - p0[0]) * d[0] + (y - p0[1]) * d[1]) / (d @ d), 0, 1)
         sway = 0.7 * np.sin(t_ * 5 + a)
         away = np.hypot(x - p0[0] - t_ * d[0] - sway * d[1] / np.linalg.norm(d), y - p0[1] - t_ * d[1] + sway * d[0] / np.linalg.norm(d))
-        much = np.maximum(much, np.exp(-((away / 0.75) ** 4)))
+        much = np.maximum(much, np.exp(-((away / 0.95) ** 4)))
     return much
 
 
@@ -77,6 +77,7 @@ goods = [grey[0], b.wood("split", (0.16, 0.10, 0.055), (0.42, 0.29, 0.17)), lamp
 
 
 barn = [grey[0], grey[0], *grey[2:]]
+woods = [[b.wood(f"wall{k}", dark, pale), *materials[1:]] for k, (dark, pale) in enumerate((((0.045, 0.020, 0.012), (0.170, 0.085, 0.050)), ((0.060, 0.045, 0.030), (0.260, 0.190, 0.120)), ((0.035, 0.034, 0.033), (0.130, 0.125, 0.120))))] + [materials, grey]
 store = [b.wood("tarred", (0.030, 0.029, 0.028), (0.085, 0.082, 0.078)), *materials[1:]]
 SORT = {1: "barn", 2: "store", 5: "barn", 7: "store", 8: "barn", 12: "barn", 13: "store", 16: "barn"}
 
@@ -87,10 +88,10 @@ def built(k, sort):
     if what:
         long = r.uniform(7, 12) if what == "barn" else r.uniform(5.5, 7.5)
         broad, low = long * r.uniform(0.55, 0.75), r.uniform(2.4, 3.2) if what == "barn" else r.uniform(4.2, 5.2)
-        house, flue = b.thatched(f"house{k}", 100 + k, barn if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.6, 0.85), 1 if what == "barn" and broad > 6.5 else 0, 3.0)
+        house, flue = b.thatched(f"house{k}", 100 + k, (barn if r.uniform() < 0.5 else [woods[int(r.integers(0, 3))][0]] * 2 + grey[2:]) if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.6, 0.85), 1 if what == "barn" and broad > 6.5 else 0, 3.0)
     else:
         broad, low = np.clip(long * r.uniform(0.55, 0.75), 6.0, 11), r.uniform(2.4, 3.4)
-        house, flue = b.thatched(f"house{k}", 100 + k, materials if r.uniform() < 0.6 else grey, long, broad, low, r.uniform(50, 61), r.uniform(0.30, 0.60), 2 if long < 10.5 else 3, r.choice((0.6, 1.0, 1.6, 3.0)))
+        house, flue = b.thatched(f"house{k}", 100 + k, woods[int(r.integers(0, 5))], long, broad, low, r.uniform(50, 61), r.uniform(0.30, 0.60), 2 if long < 10.5 else 3, r.choice((1.0, 1.8, 2.4, 3.0)))
     return house, flue, b.yard(f"yard{k}", 300 + k, goods, long, broad, low, not what)
 
 
@@ -127,7 +128,7 @@ ring = np.zeros_like(x)
 for a, c, _, k, size in houses:  # snow slid from the roofs lies along the walls, and it is trodden before the doors
     ring = np.maximum(ring, np.exp(-(((np.hypot(x - a, y - c) - 7.4) / 1.3) ** 2)))
 ways = walked(x, y)
-z = z + 0.40 * ring * (0.6 + 0.8 * w.lay(smooth, x, y, 9, 0.0)) * (1 - ways) - 0.38 * ways
+z = z + 0.40 * ring * (0.6 + 0.8 * w.lay(smooth, x, y, 9, 0.0)) * (1 - ways) - 0.62 * ways + 0.22 * np.exp(-(((ways - 0.35) / 0.22) ** 2)) * (ways > 0.02)
 floor = w.sheet("floor", x, y, z, [("trodden", np.exp(-(((x - road(y)) / 1.5) ** 4)) * (y < 460) + ways)])
 p = w.Paint("floor")
 w.snow_paint(p)
@@ -153,7 +154,7 @@ def wood(x, y, z):
 t.grow("wood", near, [1] * 9, land, EYE, 150, 460, 4.6, 0.75, 1.7, wood, HALF)
 t.grow("beyond", far, [1] * 6, land, EYE, 460, 2300, 6.6, 0.9, 1.8, lambda x, y, z: np.clip(wood(x, y, z) * 1.1, 0, 0.95), HALF)
 # down the slope before us: thickets at both sides, young firs here and there between
-t.grow("slope", near, [1] * 9, land, EYE, 26, 150, 3.6, 0.35, 1.6, lambda x, y, z: np.where(np.abs(x) > 0.17 * y + 2, np.clip(0.35 + w.map_coordinates(patchy, [y / 5 % 512, x / 5 % 512], order=1, mode="grid-wrap"), 0, 0.8), 0.0), HALF)
+t.grow("slope", near, [1] * 9, land, EYE, 62, 165, 4.2, 0.35, 1.5, lambda x, y, z: np.where(np.abs(x) > 0.17 * y + 2, np.clip(0.35 + w.map_coordinates(patchy, [y / 5 % 512, x / 5 % 512], order=1, mode="grid-wrap"), 0, 0.8), 0.0), HALF)
 t.grow("young", near, [1] * 9, land, EYE, 55, 165, 5.0, 0.12, 0.45, lambda x, y, z: np.clip(0.9 * w.map_coordinates(patchy, [y / 4 % 512 + 90, x / 4 % 512], order=1, mode="grid-wrap") - 0.25, 0, 0.5), HALF)
 larch = [t.bare_tree(k, 13, 1, 0.12, 0.55, 0.15, (0.26, 0.155, 0.075), stout=0.6, foot=0.15, limb=0.4) for k in (91, 92)]
 a = 150 * 5 ** r.uniform(size=420)  # larches among the firs, bare and golden
@@ -246,12 +247,12 @@ if light == "night":
     kit.sky("kloofendal_overcast_puresky", 40, 40, 0.10, (0.75, 0.88, 1.0), 0.070)
     w.one_sun(1.5)
     w.deepen_sky(1.0, 1.0, (0.50, 0.74, 1.12))
-    w.air(2600, (0.018, 0.030, 0.050))
+    w.air(5200, (0.018, 0.030, 0.050))
 else:
     kit.sky("kloofendal_overcast_puresky", 40, 35, 0.5, (1, 0.96, 0.92), 0.42)
     w.one_sun(2.5)
     w.deepen_sky(1.0, 1.0, (1.03, 1.0, 0.97))
-    w.air(2600, (0.575, 0.585, 0.61))
+    w.air(5200, (0.575, 0.585, 0.61))
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

@@ -39,8 +39,8 @@ def pane(bright, dark=0.40):
     glow = p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.sum("ADD", p.sum("MULTIPLY", u, u), p.sum("MULTIPLY", v, v)), 0.42))
     curtain = p.ramp(p.sum("SUBTRACT", p.node("ShaderNodeMath", u, operation="ABSOLUTE").outputs[0], p.sum("MULTIPLY", each, 0.9)), (0.0, 1.0), (0.06, 0.45))
     on = p.ramp(each, (dark, 0.0), (dark + 0.01, 1.0))
-    power = p.sum("MULTIPLY", p.sum("MULTIPLY", p.sum("MULTIPLY", glow, curtain), on), p.sum("MULTIPLY", p.sum("ADD", 0.12, p.sum("MULTIPLY", each, each)), bright))
-    p.set(Base_Color=(0.012, 0.014, 0.018, 1), Roughness=0.06, Emission_Color=p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", each, 7.3)), (0.2, 0.0), (0.9, 1.0)), (1.0, 0.40, 0.10), (1.0, 0.62, 0.30)), Emission_Strength=power)
+    power = p.sum("MULTIPLY", p.sum("MULTIPLY", p.sum("MULTIPLY", glow, curtain), on), p.sum("MULTIPLY", p.sum("ADD", 0.05, p.sum("MULTIPLY", 1.5, p.sum("POWER", p.sum("FRACT", p.sum("MULTIPLY", each, 23.7)), 2.6))), bright))
+    p.set(Base_Color=(0.012, 0.014, 0.018, 1), Roughness=0.06, Emission_Color=p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", each, 7.3)), (0.35, 0.0), (1.0, 1.0)), (1.0, 0.43, 0.13), (1.0, 0.80, 0.56)), Emission_Strength=power)
     return p.m
 
 
@@ -264,6 +264,28 @@ def yard(name, seed, materials, long, broad, low=2.9, lives=True):
             h.box((lean(z) - 0.02, y0 - 0.21, z - 0.02), (lean(z) + 0.02, y0 + 0.21, z + 0.02), 0)
     h.box((f - 0.22, -1.33, 0.1), (f - 0.19, -1.30, 1.65), 1)
     h.box((f - 0.24, -1.48, -0.1), (f - 0.17, -1.15, 0.38), 0)
+    # what was built on later: a lean-to along one side, a stovepipe through the roof
+    if r.uniform() < 0.75:
+        side, deep, tall = r.choice((-1, 1)), r.uniform(1.8, 3.4), r.uniform(1.9, 2.5)
+        x0 = r.uniform(-a + 0.4, 0.1 * a)
+        x1 = min(x0 + r.uniform(0.35, 0.9) * long, a - 0.2)
+        h.box((x0, side * (b - 0.1), -1.5), (x1, side * (b + deep), tall - 0.35), 0)
+        for x in np.arange(x0, x1, r.uniform(0.5, 1.1)):
+            h.box((x, side * (b + deep), -1.0), (x + 0.09, side * (b + deep + 0.05), tall - 0.35), 1)
+        if r.uniform() < 0.7:
+            h.window((x0 + x1) / 2, side * (b + deep), 1.15, 0.9, 0.8, 0, False, False)
+        x, y = np.meshgrid(np.linspace(x0 - 0.35, x1 + 0.35, 24), np.linspace(-0.2, deep + 0.5, 16), indexing="ij")
+        i = np.arange(24 * 16).reshape(24, 16)
+        q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+        roof = tall + 0.65 - 0.42 * y
+        rim = np.clip(np.minimum(np.minimum(x - x.min(), x.max() - x), y.max() - y) / 0.35, 0, 1)
+        h.quads(np.stack([x, side * (b + y), roof], -1).reshape(-1, 3), q, 0, 0.3)
+        h.quads(np.stack([x, side * (b + y), roof + 0.04 + (0.42 + 0.14 * w.lay(swell, x + seed, y, 5.0)) * np.sqrt(1 - (1 - rim) ** 2)], -1).reshape(-1, 3), q, 5, 0.5)
+    if lives:
+        x, y, up = r.uniform(-0.5, 0.5) * a, r.choice((-1, 1)) * r.uniform(0.25, 0.5) * b, start + low + b * 1.25 + r.uniform(0.9, 1.7)
+        h.box((x - 0.13, y - 0.13, start + low), (x + 0.13, y + 0.13, up), 0)
+        h.box((x - 0.24, y - 0.24, up + 0.12), (x + 0.24, y + 0.24, up + 0.16), 0)
+        h.box((x - 0.22, y - 0.22, up + 0.16), (x + 0.22, y + 0.22, up + 0.34), 5)
     # persimmons, peeled and strung in autumn, still hang under the first floor's beam
     if lives and r.uniform() < 0.45:
         z0 = start + low + 0.10
