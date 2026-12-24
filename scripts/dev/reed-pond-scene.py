@@ -2,7 +2,7 @@
 
     python scripts/dev/reed-pond-scene.py <day|night> <out.exr> <width> <height> <samples>
 
-The reeds are put together from scanned blades and seed heads (ambientCG Foliage001 and Foliage002).
+The reeds are put together from scanned blades (ambientCG Foliage001) and plumes built hair by hair.
 The sun stands low behind us, so it lights the reeds from the front and the sky in the water is the blue one across from it.
 """
 import importlib
@@ -61,8 +61,7 @@ def parts(asset, least):
 
 
 blade_boxes, _ = parts("Foliage001", 0.5)
-plume_boxes, _ = parts("Foliage002", 0.6)
-print("blades", len(blade_boxes), "plumes", len(plume_boxes), flush=True)
+print("blades", len(blade_boxes), flush=True)
 
 
 def leaf_paint(asset, tint, thin):
@@ -86,7 +85,31 @@ def leaf_paint(asset, tint, thin):
     return p.m
 
 
-BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.60, 0.55, 0.47), 0.4)
+def plume_paint():
+    """Silky, brown at the root of each hair and pale at its tip; some heads are older and paler than others."""
+    p = s.Paint("plume")
+    vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    along = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeUVMap", uv_map="uv").outputs[0]).outputs[1]
+    dark, pale = p.mix(vary, (0.20, 0.105, 0.070, 1), (0.34, 0.235, 0.15, 1)), p.mix(vary, (0.42, 0.29, 0.20, 1), (0.62, 0.52, 0.38, 1))
+    colour = p.mix(along, dark, pale)
+    front = p.node("ShaderNodeBsdfPrincipled", colour)
+    front.inputs["Roughness"].default_value = 0.4
+    p.put(p.node("ShaderNodeMixShader", 0.55, front.outputs[0], p.node("ShaderNodeBsdfTranslucent", colour).outputs[0]).outputs[0], p.out.inputs[0])
+    return p.m
+
+
+def stem_paint():
+    """Dark and wet at the foot, green to straw above, as its leaves are."""
+    p = s.Paint("stem")
+    vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    along = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeUVMap", uv_map="uv").outputs[0]).outputs[1]
+    colour = p.mix(p.step(vary, 0.16, 0.52), (0.13, 0.16, 0.045, 1), (0.46, 0.33, 0.13, 1))
+    p.put(p.mix(p.step(along, 0.10, 0.34), p.mix(1.0, colour, (0.22, 0.17, 0.12, 1), "MULTIPLY"), colour), p.body.inputs["Base Color"])
+    p.body.inputs["Roughness"].default_value = 0.4
+    return p.m
+
+
+BLADE, PLUME, STEM = leaf_paint("Foliage001", (1, 1, 1), 0.5), plume_paint(), stem_paint()
 
 
 def reed(name, r, tall, bare=False):
@@ -113,17 +136,21 @@ def reed(name, r, tall, bare=False):
     lean, way = r.uniform(0.01, 0.10), r.uniform(0, math.tau)
     t = np.linspace(0, 1, 14)
     stalk = np.stack([np.cos(way) * lean * tall * t**2, np.sin(way) * lean * tall * t**2, tall * t], -1)
-    c0, c1, r0, r1 = blade_boxes[r.integers(len(blade_boxes))]
-    core = (c0 + (c1 - c0) * 0.35, c0 + (c1 - c0) * 0.65, r0 + (r1 - r0) * 0.2, r0 + (r1 - r0) * 0.6)
-    thick = (0.0050 * (1 - 0.65 * t))[:, None]
-    for turn in (0, math.pi / 3, 2 * math.pi / 3):
-        strip(stalk, np.array([[math.cos(turn), math.sin(turn), 0]]) * thick, core, 0)
+    thick = 0.0046 * (1 - 0.6 * t) * r.uniform(0.85, 1.15)
+    around = np.linspace(0, math.tau, 7, endpoint=False)
+    base = len(verts)
+    verts.extend((stalk[:, None] + thick[:, None, None] * np.stack([np.cos(around), np.sin(around), 0 * around], -1)[None]).reshape(-1, 3))
+    uvs.extend(np.stack([np.zeros(14 * 7), np.repeat(t, 7)], -1))
+    for i in range(13):
+        for j in range(7):
+            faces.append((base + i * 7 + j, base + i * 7 + (j + 1) % 7, base + i * 7 + 7 + (j + 1) % 7, base + i * 7 + 7 + j))
+            which.append(2)
     face = r.uniform(0, math.tau)
     for k, at in enumerate(np.arange(0.22 if not bare else 0.5, 0.97, 0.052 if not bare else 0.16)):
         at = at + r.uniform(-0.015, 0.015)
         start = np.array([np.interp(at, t, stalk[:, j]) for j in range(3)])
         turn = face + (k % 2) * math.pi + r.normal(0, 0.45)
-        long = r.uniform(0.34, 0.56) * (0.65 + 0.7 * math.sin(math.pi * min(at, 0.9)))
+        long = r.uniform(0.38, 0.66) * (0.65 + 0.7 * math.sin(math.pi * min(at, 0.9)))
         begin, droop = r.uniform(0.25, 0.5), r.uniform(0.5, 1.9) * (1.2 - 0.5 * at)
         q = np.linspace(0, 1, 9)
         bend = begin + droop * q**1.5
@@ -132,17 +159,37 @@ def reed(name, r, tall, bare=False):
         line = start + np.stack([math.cos(turn) * (out_ - out_[0]), math.sin(turn) * (out_ - out_[0]), up - up[0]], -1)
         twist = r.normal(0, 0.5) * q
         across = np.stack([-math.sin(turn) * np.cos(twist), math.cos(turn) * np.cos(twist), np.sin(twist)], -1)
-        strip(line, across * r.uniform(0.012, 0.018), blade_boxes[r.integers(len(blade_boxes))], 0, 0.35)
+        strip(line, across * r.uniform(0.009, 0.015), blade_boxes[r.integers(len(blade_boxes))], 0, 0.35)
     if r.uniform() < 0.75:
         q = np.linspace(0, 1, 8)
         long, lie = r.uniform(0.30, 0.46), way + r.normal(0, 0.3)
         bend = 0.12 + r.uniform(0.2, 0.9) * q
         o_, up = np.cumsum(np.sin(bend)) * long / 7, np.cumsum(np.cos(bend)) * long / 7
         line = stalk[-1] + np.stack([math.cos(lie) * o_, math.sin(lie) * o_, up], -1) - [0, 0, 0.03]
-        c0, c1, r0, r1 = plume_boxes[r.integers(len(plume_boxes))]
-        for turn in (0.0, 1.05, 2.1):
-            wide = np.array([[math.cos(turn), math.sin(turn), 0]]) * np.full((8, 1), 0.055)
-            strip(line, wide, (c0, c1, r0 + (r1 - r0) * 0.35, r1), 1)
+        # the plume: fine branches that droop to one side, each hung with hair-thin seeds
+        side_way = np.array([math.cos(lie), math.sin(lie), 0.0])
+        hairs = [(line[:-1], line[1:], 0.0017), (stalk[-2:-1], line[:1], 0.0019)]
+        for at in np.linspace(0.03, 0.99, 46):
+            root = np.array([np.interp(at, q, line[:, j]) for j in range(3)])
+            span = 0.18 * (1 - at) ** 0.55 * min(1.0, 0.45 + 2.2 * at) * r.uniform(0.7, 1.15) + 0.018
+            turn = lie + r.normal(0, 1.0)
+            out_way = np.array([math.cos(turn), math.sin(turn), 0.0])
+            v = np.linspace(0, 1, 7)[:, None]
+            branch = root + span * (v * (0.42 * out_way + 0.22 * side_way) + (0.75 * v - 0.62 * v**2.2) * [0, 0, 1])
+            n = int(130 * span / 0.18) + 6
+            u = r.uniform(0.12, 1.0, n)
+            foot = np.stack([np.interp(u, v[:, 0], branch[:, j]) for j in range(3)], -1)
+            point = out_way * 0.35 + side_way * 0.35 + np.array([0, 0, -0.10]) + r.normal(0, 0.55, (n, 3))
+            hairs.append((foot, foot + point / np.linalg.norm(point, axis=1, keepdims=True) * r.uniform(0.008, 0.019, n)[:, None], 0.0008))
+            hairs.append((branch[:-1], branch[1:], 0.00035))
+        for start_, end_, thin_ in hairs:
+            flat = np.cross(end_ - start_, r.normal(size=(len(start_), 3)))
+            flat *= thin_ / (np.linalg.norm(flat, axis=1, keepdims=True) + 1e-12)
+            base = len(verts)
+            verts.extend(np.stack([start_ - flat, start_ + flat, end_ + flat * 0.4, end_ - flat * 0.4], 1).reshape(-1, 3))
+            uvs.extend(np.tile([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], (len(start_), 1)))
+            faces.extend((np.arange(len(start_))[:, None] * 4 + np.arange(4) + base).tolist())
+            which.extend([1] * len(start_))
     o = kit.mesh(name, np.array(verts), np.array(faces))
     bpy.context.scene.collection.objects.unlink(o)
     m = o.data
@@ -152,6 +199,7 @@ def reed(name, r, tall, bare=False):
     m.uv_layers["uv"].data.foreach_set("uv", np.array(uvs)[index].astype("f4").ravel())
     m.materials.append(BLADE)
     m.materials.append(PLUME)
+    m.materials.append(STEM)
     m.polygons.foreach_set("material_index", np.array(which, "i4"))
     m.polygons.foreach_set("use_smooth", np.ones(len(which), bool))
     m.update()
@@ -254,7 +302,7 @@ def pad_paint():
     spots = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 11.0, 5.0, 0.6).outputs[0]
     green = p.mix(1.0, green, p.ramp(blotch, (0.3, (0.50, 0.50, 0.48)), (0.7, (1.45, 1.35, 1.1))), "MULTIPLY")
     green = p.mix(p.sum("MULTIPLY", p.step(spots, 0.60, 0.70), 0.8), green, (0.060, 0.030, 0.012, 1))  # brown specks
-    green = p.mix(p.step(p.number("rib"), 0.12, 0.0, 0, 0.22), green, (0.17, 0.24, 0.06, 1))
+    green = p.mix(p.step(p.number("rib"), 0.12, 0.0, 0, 0.12), green, (0.17, 0.24, 0.06, 1))
     green = p.mix(p.step(p.number("out"), 0.95, 1.0), green, (0.16, 0.06, 0.02, 1))
     p.put(green, p.body.inputs["Base Color"])
     p.put(p.ramp(blotch, (0.3, 0.16), (0.7, 0.42)), p.body.inputs["Roughness"])
@@ -293,9 +341,10 @@ def lily_flower(r, name):
                 faces.append((k, k + 1, k + 6, k + 5))
                 which.append(mat)
 
+    shut = 0.75 if light == "night" else r.choice([0.0, 0.1, 0.25, 0.8], p=[0.4, 0.3, 0.2, 0.1])  # at night they close; some are still buds
     for ring, (n, open_, long) in enumerate(((7, 0.25, 0.072), (8, 0.62, 0.068), (8, 0.95, 0.058), (7, 1.2, 0.046))):
         for k in range(n):
-            strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), open_ + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)
+            strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), min(open_ + shut, 1.5) + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)
     for k in range(46):
         strip(r.uniform(0, math.tau), r.uniform(0.75, 1.45), r.uniform(0.018, 0.030), 0.0013, -0.3, 1)
     o = kit.mesh(name, np.array(verts), np.array(faces))
@@ -313,23 +362,23 @@ heart = s.Paint("heart")
 heart.body.inputs["Base Color"].default_value, heart.body.inputs["Roughness"].default_value = (0.85, 0.42, 0.02, 1), 0.6
 HEART = heart.m
 lily = np.random.default_rng(14)
-pads, flowers = [lily_leaf(lily, f"pad-{k}") for k in range(24)], [lily_flower(lily, f"flower-{k}") for k in range(5)]
+pads, flowers = [lily_leaf(lily, f"pad-{k}") for k in range(24)], [lily_flower(lily, f"flower-{k}") for k in range(12)]
 at, wide = [], []
 # rafts of them, thick in the middle and thinning outward: each leaf finds its own room
 for cx, cy, rx, ry, n in ((1.35, 5.6, 1.5, 0.9, 420), (-1.7, 8.2, 1.7, 1.3, 520), (2.9, 11.0, 2.2, 1.6, 560), (-0.9, 16.5, 2.6, 2.0, 520), (3.6, 21.0, 3.2, 2.6, 520), (-5.0, 26.0, 3.0, 3.0, 420), (-0.3, 4.1, 0.6, 0.35, 40)):
     for _ in range(n):
         px, py = cx + lily.normal(0, 0.5) * rx, cy + lily.normal(0, 0.5) * ry
-        size = 0.045 + 0.115 * lily.uniform() ** 1.3
-        if outside(np.array(px), np.array(py)) < -0.25 and all((px - q[0]) ** 2 + (py - q[1]) ** 2 > (0.74 * (size + w)) ** 2 for q, w in zip(at, wide)):
+        size = 0.030 + 0.145 * lily.uniform() ** 1.5
+        if outside(np.array(px), np.array(py)) < -0.25 and all((px - q[0]) ** 2 + (py - q[1]) ** 2 > (0.60 * (size + w)) ** 2 for q, w in zip(at, wide)):
             at.append((px, py))
             wide.append(size)
 at, wide = np.array(at), np.array(wide)
 print("lily leaves", len(at), flush=True)
 for k, ((px, py), size) in enumerate(zip(at, wide)):
     o = s.link(pads[k % 24].copy())
-    o.location, o.scale, o.rotation_euler = (px, py, 0.007 + 0.012 * lily.uniform()), (size, size, size), (*lily.normal(0, 0.035, 2), lily.uniform(0, math.tau))
+    o.location, o.scale, o.rotation_euler = (px, py, 0.006 + 0.020 * lily.uniform()), (size, size, size), (*lily.normal(0, 0.035, 2), lily.uniform(0, math.tau))
     if lily.uniform() < 0.085:  # its flower stands beside it
-        f, way = s.link(flowers[k % 5].copy()), lily.uniform(0, math.tau)
+        f, way = s.link(flowers[k % 12].copy()), lily.uniform(0, math.tau)
         f.location = (px + math.cos(way) * size, py + math.sin(way) * size, lily.uniform(0.0, 0.05))
         f.scale, f.rotation_euler = (lily.uniform(0.85, 1.25),) * 3, (*lily.normal(0, 0.16, 2), lily.uniform(0, math.tau))
 
@@ -338,6 +387,6 @@ s.focus(9.0, 9.0)
 s.light_up(
     light,
     ("kloofendal_48d_large", SUN, 13, 9.0, (1, 0.74, 0.46), 1.5),
-    ("qwantani_moonrise_puresky", MOON, 26, 6.0, (1, 1, 1), 0.3),
+    ("qwantani_moonrise_puresky", MOON, 26, 4.6, (1, 1, 1), 0.5),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
