@@ -77,33 +77,47 @@
   color: var(--bad);
 }
 
-/* how the second sentence follows from the first */
-.link {
-  display: flex;
-  min-height: 60px;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0;
-  font: 600 16px/1.35 var(--font-hanken, system-ui);
+/* a sentence to hold against the passage's own */
+.beside {
+  margin-top: 18px;
+  padding: 12px 16px 13px;
+  scroll-margin: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--quiz-text) 7%, transparent);
 }
-.link svg {
-  width: 44px;
-  height: 40px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.35;
-  transition: opacity 0.3s ease;
-}
-.link[data-on] svg {
+.beside b {
+  display: block;
+  margin-bottom: 4px;
   color: var(--good);
-  opacity: 1;
+  font: 700 14px/1.35 var(--font-hanken, system-ui);
 }
-.link b {
-  font-weight: 650;
+.beside[data-tone="bad"] b {
+  color: var(--bad);
+}
+.beside p {
+  margin: 0;
+}
+
+/* what a choice is for, at the end of its row */
+.job {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  font: 600 15px/1.2 var(--font-hanken, system-ui);
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.job[data-state="good"] {
+  color: var(--good);
+  font-weight: 700;
+}
+.job[data-state="bad"] {
+  color: var(--bad);
+  font-weight: 700;
+}
+.job[data-state="gray"] {
+  opacity: 0.62;
 }
 
 /* the graph and the table: what is not being read steps back */
@@ -342,7 +356,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .piece,
-  .link svg,
+  .job,
   .way [data-way-light] {
     transition: none;
   }

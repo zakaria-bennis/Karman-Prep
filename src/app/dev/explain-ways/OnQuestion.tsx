@@ -1,6 +1,6 @@
 "use client";
 // What the part of the explanation in hand does to the question itself: words light or gray out, the
-// blank fills, two sentences are joined, and the figure is built.
+// blank fills, a sentence is set beside the passage's own, and the figure is built.
 import { motion } from "framer-motion";
 import MathText from "@/components/learn/MathText";
 import { useShellMotion } from "@/components/learn/quiz-shell/motion";
@@ -46,52 +46,35 @@ function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
   });
 }
 
-/** The arrow from one sentence to the next: straight on, or turned back when it goes against it. */
-function Link({ way }: { way: Way }) {
-  const { reduced } = useShellMotion();
-  const link = way.now.link;
-  const turn = !!link?.turn;
-  const glide = { duration: reduced ? 0 : 0.6, ease: EASE };
-  return (
-    <span className={styles.link} data-on={!!link || undefined} aria-live="polite">
-      <svg viewBox="0 0 48 44" aria-hidden="true">
-        <motion.path
-          initial={false}
-          animate={{ d: turn ? "M10 4C10 46 38 46 38 12" : "M24 4C24 14 24 26 24 38" }}
-          transition={glide}
-        />
-        <motion.path
-          initial={false}
-          animate={{ d: turn ? "M31 19L38 12L45 19" : "M17 31L24 38L31 31" }}
-          transition={glide}
-        />
-      </svg>
-      {link && (
-        <motion.b
-          key={link.says}
-          initial={{ opacity: 0, y: reduced ? 0 : 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: reduced ? 0 : 0.15, ease: EASE }}
-        >
-          {link.says}
-        </motion.b>
-      )}
-    </span>
-  );
-}
-
 export function Passage({ way, className }: { way: Way; className: string }) {
-  const { passage = [], linked, stops } = way.lesson;
+  const { passage = [], stops } = way.lesson;
   // room for the labels is kept from the start, so no line moves when one appears
   const labeled = stops.some((s) => s.labels);
-  return passage.map((pieces, i) => (
-    <div key={i}>
-      {linked && i === passage.length - 1 && <Link way={way} />}
-      <p className={className} data-labeled={labeled || undefined}>
-        <Pieces way={way} pieces={pieces} />
-      </p>
-    </div>
-  ));
+  const { beside } = way.now;
+  return (
+    <>
+      {passage.map((pieces, i) => (
+        <p key={i} className={className} data-labeled={labeled || undefined}>
+          <Pieces way={way} pieces={pieces} />
+        </p>
+      ))}
+      {beside && (
+        <motion.div
+          key={beside.says}
+          className={styles.beside}
+          data-beside
+          data-tone={way.bad ? "bad" : "good"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, ease: EASE }}
+          aria-live="polite"
+        >
+          <b>{beside.head}</b>
+          <p className={className}>{beside.says}</p>
+        </motion.div>
+      )}
+    </>
+  );
 }
 
 // The board, 15 to an inch: the height is 9, so half the base is 5.2; the student's own slip makes it 15.6.

@@ -2,6 +2,63 @@
 // opens the menu and picks the model from it (founder, 2026-12-23: linear, quadratic and exponential are
 // in the menu, so nobody types a fit by hand). Only the calculator's own buttons are pressed.
 
+/** The calculator draws itself in a shadow root of its own. */
+const rootOf = (frame: HTMLElement) =>
+  [...frame.querySelectorAll("*")].find((el) => el.shadowRoot)?.shadowRoot ?? frame;
+
+const ringAt = (left: number, top: number, ring: string) => {
+  const mark = document.createElement("span");
+  mark.className = ring;
+  mark.style.left = `${left}px`;
+  mark.style.top = `${top}px`;
+  document.body.append(mark);
+  return mark;
+};
+
+/** Presses a point of the graph, as a student does to read its coordinates; returns a stop. `place` turns
+ *  the point into pixels of the graph once the view has settled. */
+export function pressPoint(
+  frame: HTMLElement,
+  place: () => { x: number; y: number } | null,
+  { reduced, ring }: { reduced: boolean; ring: string }
+): () => void {
+  let mark: HTMLElement | null = null;
+  let timer = window.setTimeout(
+    () => {
+      const graph = rootOf(frame).querySelector<HTMLElement>(".kc-graph-surface");
+      const at = place();
+      if (!graph || !at) return;
+      const box = graph.getBoundingClientRect();
+      const clientX = box.left + at.x;
+      const clientY = box.top + at.y;
+      if (!reduced) mark = ringAt(clientX, clientY, ring);
+      timer = window.setTimeout(
+        () => {
+          for (const type of ["pointerdown", "pointerup"])
+            graph.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                composed: true,
+                button: 0,
+                pointerId: 1,
+                pointerType: "touch",
+                clientX,
+                clientY,
+              })
+            );
+          mark?.remove();
+        },
+        reduced ? 0 : 900
+      );
+    },
+    reduced ? 60 : 700
+  );
+  return () => {
+    window.clearTimeout(timer);
+    mark?.remove();
+  };
+}
+
 /** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */
 export function pressFit(
   frame: HTMLElement,
@@ -9,20 +66,13 @@ export function pressFit(
   { reduced, ring }: { reduced: boolean; ring: string }
 ): () => void {
   let timer = 0;
-  // the calculator draws itself in a shadow root of its own
-  const inside = () =>
-    [...frame.querySelectorAll("*")].find((el) => el.shadowRoot)?.shadowRoot ?? frame;
+  const inside = () => rootOf(frame);
   const rings: HTMLElement[] = [];
   const pace = reduced ? 0 : 1;
   const press = (el: HTMLElement) => {
     if (!reduced) {
       const at = el.getBoundingClientRect();
-      const mark = document.createElement("span");
-      mark.className = ring;
-      mark.style.left = `${at.left + Math.min(at.width / 2, 60)}px`;
-      mark.style.top = `${at.top + at.height / 2}px`;
-      document.body.append(mark);
-      rings.push(mark);
+      rings.push(ringAt(at.left + Math.min(at.width / 2, 60), at.top + at.height / 2, ring));
     }
     timer = window.setTimeout(() => {
       el.click();

@@ -18,6 +18,7 @@ import { lightFigure } from "./light-figure";
 import { MeaningProvider, Words } from "./Meaning";
 import { Board, Passage } from "./OnQuestion";
 import { Panel } from "./Panel";
+import { TRANSITIONS, TRANSITION_WAYS, type TransitionWay } from "./transition-ways";
 import { useWay } from "./use-way";
 import styles from "./ways.module.css";
 
@@ -98,14 +99,17 @@ function Explained({
   }, [hosts, lesson, now, bad]);
   // what was tapped comes into view: on a phone the panel covers half of the question
   useEffect(() => {
-    if (!hosts || (!touched && !now.figure && now.figure !== 0)) return;
+    if (!hosts || (!touched && !now.beside && !now.figure && now.figure !== 0)) return;
     const frame = requestAnimationFrame(() => {
+      const beside = hosts.shell.querySelector("[data-beside]");
       const part =
+        beside ??
         hosts.shell.querySelector("[data-way-light]:not([data-way-light='off'])") ??
         hosts.shell.querySelector("[data-state='good'], [data-state='bad']") ??
         (now.figure === undefined ? null : hosts.figure.firstElementChild);
       part?.scrollIntoView({
-        block: "center",
+        // the two sentences are read together, so the second only just comes in under the first
+        block: beside ? "nearest" : "center",
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     });
@@ -119,6 +123,22 @@ function Explained({
       {hosts.rows.map(({ letter: l, row, text }, i) => (
         <span key={l} hidden>
           {lesson.meanings && createPortal(<Words>{lesson.sample.choices[i]}</Words>, text)}
+          {lesson.jobs &&
+            createPortal(
+              <span
+                className={styles.job}
+                data-state={
+                  bad && l === letter
+                    ? "bad"
+                    : stop === lesson.stops.length && l === lesson.sample.correct
+                      ? "good"
+                      : "gray"
+                }
+              >
+                {lesson.jobs[l]}
+              </span>,
+              row
+            )}
           {createPortal(
             <button
               type="button"
@@ -139,14 +159,16 @@ export default function ExplainWays({
   of,
   night,
   right,
+  transition,
 }: {
   of: Sample;
   night: boolean;
   right: boolean;
+  transition: TransitionWay;
 }) {
   useMode(night);
   const mounted = useMounted();
-  const first = LESSONS[of];
+  const first = of === "transition" ? TRANSITIONS[transition] : LESSONS[of];
   const lessons = useMemo(() => (first.twin ? [first, first.twin] : [first]), [first]);
   const [index, setIndex] = useState(0);
   // the first one is already answered; the one after it is the student's to answer
@@ -174,7 +196,7 @@ export default function ExplainWays({
     [answers, lessons, questions]
   );
   const query = (q: Sample, r = right, n = night) =>
-    `?q=${q}${r ? "&right=1" : ""}${n ? "" : "&night=0"}`;
+    `?q=${q}&t=${transition}${r ? "&right=1" : ""}${n ? "" : "&night=0"}`;
   return (
     <div className={styles.way} data-explained={picked ? "" : undefined} data-of={of}>
       {mounted && (
@@ -210,6 +232,16 @@ export default function ExplainWays({
           </Link>
         ))}
         <i />
+        {of === "transition" &&
+          TRANSITION_WAYS.map((t) => (
+            <Link
+              key={t}
+              href={query(of).replace(/t=./, `t=${t}`)}
+              aria-current={t === transition || undefined}
+            >
+              Version {t}
+            </Link>
+          ))}
         <Link href={query(of, !right)}>{right ? "Show wrong" : "Show right"}</Link>
         <Link href={query(of, right, !night)}>{night ? "Light" : "Dark"}</Link>
       </nav>

@@ -1,6 +1,6 @@
 // The made-up questions and every word their explanations say. A stop is one thing said in the panel and
 // the piece of the question it lights: stop 0 is why their choice is wrong, the rest solve it.
-import type { CalculatorStop } from "@/lib/explanations/view";
+import type { WalkLine } from "@/components/learn/quiz-shell/explain/CalculatorWalk";
 import type { LayoutSample } from "../explanation-layouts/sample";
 import cello from "../explanation-layouts/skills/rw-transitions-contrast.json";
 import ferry from "../explanation-layouts/skills/rw-main-idea.json";
@@ -43,8 +43,8 @@ export type Stop = {
   rows?: number[];
   /** The figure as it stands at this stop. */
   figure?: number;
-  /** How the second sentence follows from the first. */
-  link?: { turn: boolean; says: string };
+  /** A sentence set under the passage to hold against it: one the transition in hand would suit. */
+  beside?: { head: string; says: string };
 };
 
 export type Lesson = {
@@ -52,16 +52,17 @@ export type Lesson = {
   twin?: Lesson;
   name: string;
   sample: LayoutSample;
-  /** The passage a paragraph at a time; with `linked`, the last two are joined by an arrow. */
+  /** The passage a paragraph at a time. */
   passage?: Piece[][];
-  linked?: boolean;
+  /** What each choice is for, said at the end of its row. */
+  jobs?: Record<string, string>;
   /** Why each wrong choice is wrong, by its letter; `at` is what it lights. */
   wrong: Record<string, { say: string; at?: Omit<Stop, "say"> }>;
   stops: Stop[];
   next: string;
   /** Words that can be tapped for their meaning, in the choices and the passage. */
   meanings?: Record<string, string>;
-  calculator?: (CalculatorStop & { fit?: string })[];
+  calculator?: WalkLine[];
 };
 
 const bare = (s: unknown, more?: Partial<LayoutSample>): LayoutSample => ({
@@ -205,18 +206,16 @@ export const LESSONS: Record<Sample, Lesson> = {
   transition: {
     name: "Transition",
     sample: bare(cello),
-    linked: true,
     passage: [
       [
         {
           t: "When the cellist Odile Marchetti bought her instrument in 2009, a crack ran the length of its back. ",
         },
         { id: "past", t: "Two repair shops told her that it was past saving." },
-      ],
-      [
+        { t: " " },
         { blank: true },
-        { t: " she has played " },
-        { id: "same", t: "that same cello" },
+        { t: " she has played that " },
+        { id: "same", t: "same cello" },
         { t: " in " },
         { id: "played", t: "more than four hundred concerts" },
         { t: " since then." },
@@ -240,18 +239,15 @@ export const LESSONS: Record<Sample, Lesson> = {
       {
         say: "Start with the sentence before the blank, which says that two repair shops called the cello “past saving.” After a judgment like that, a reader would expect Marchetti to stop playing the cello.",
         lit: ["past"],
-        link: { turn: false, says: "Expected: Marchetti stops playing the cello" },
       },
       {
         say: "The sentence after the blank says that Marchetti has played the same cello in more than four hundred concerts. Those concerts are the opposite of what the reader expected.",
         lit: ["played"],
-        link: { turn: true, says: "What happened: more than four hundred concerts" },
       },
       {
         say: "The blank needs a transition that introduces an unexpected outcome. “Even so” means “despite what was just said,” which is exactly how the concerts relate to the repair shops' judgment.",
         lit: ["past", "played"],
         fill: "Even so,",
-        link: { turn: true, says: "Even so = despite the judgment" },
       },
     ],
     next: "Before reading the choices, decide whether the sentence after the blank adds to, results from, or goes against the sentence before the blank.",
@@ -530,10 +526,9 @@ export const LESSONS: Record<Sample, Lesson> = {
       {
         math: "\\begin{aligned}2-3+c&=6\\\\c&=7\\end{aligned}",
         say: "Substitute \\(a\\) and \\(b\\) into the first equation, \\(a+b+c=6\\), to find \\(c\\), which is \\(f(0)\\).",
-        rows: [0],
       },
     ],
-    next: "When a table gives at least three points of a quadratic function, use the calculator's regression menu to find the equation.",
+    next: "When a table gives at least three points of a quadratic function, use the calculator's regression menu to graph the function, and then read the answer from the curve.",
     calculator: [
       {
         table: [
@@ -548,8 +543,9 @@ export const LESSONS: Record<Sample, Lesson> = {
         why: "The question says that \\(f\\) is quadratic, so choose Quadratic Regression from the menu.",
       },
       {
-        fit: "",
-        why: "The calculator reports \\(c = 7\\). Substituting \\(x = 0\\) leaves only \\(c\\), so \\(f(0) = 7\\).",
+        point: [0, 7],
+        why: "\\(f(0)\\) is the \\(y\\)-intercept, the point where the curve crosses the vertical axis. Tap that point to read \\((0, 7)\\), so \\(f(0) = 7\\).",
+        view: { left: -3, right: 5, bottom: -4, top: 18 },
       },
     ],
   },

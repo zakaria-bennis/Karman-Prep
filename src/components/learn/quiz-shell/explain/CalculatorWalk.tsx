@@ -18,10 +18,11 @@ import { ChevronIcon } from "../icons";
 import { useShellMotion } from "../motion";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
-import { pressFit } from "./press-fit";
+import { pressFit, pressPoint } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
+export type WalkLine = CalculatorStop & { fit?: string; point?: [number, number] };
 const lineId = (i: number) => `walk-${i}`;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
@@ -30,8 +31,9 @@ export function CalculatorWalk({
   onStart,
   auto = false,
 }: {
-  /** `fit`: the model picked from the regression menu of the table before it, as the menu names it. */
-  lines: readonly (CalculatorStop & { fit?: string })[];
+  /** `fit`: the model picked from the regression menu of the table before it, as the menu names it.
+   *  `point`: a point of the graph that is pressed to read its coordinates. */
+  lines: readonly WalkLine[];
   /** The first line is typed. */
   onStart?(): void;
   /** The lines type themselves, one after another, while the student watches (founder, 2026-12-23); then
@@ -111,8 +113,20 @@ export function CalculatorWalk({
     for (let i = before; i < at - 1; i++) put(i);
     look(at);
     if (at <= before) return;
-    const { line, fit } = lines[at - 1];
+    const { line, fit, point } = lines[at - 1];
     if (fit && frame) return pressFit(frame, fit, { reduced, ring: styles.press });
+    if (point && frame)
+      return pressPoint(
+        frame,
+        () => {
+          const { mathCoordinates: m, pixelCoordinates: p } = calculator.graphpaperBounds;
+          return {
+            x: ((point[0] - m.left) / (m.right - m.left)) * p.width,
+            y: ((m.top - point[1]) / (m.top - m.bottom)) * p.height,
+          };
+        },
+        { reduced, ring: styles.press }
+      );
     if (reduced || !line || lines[at - 1].table) return put(at - 1);
     const keys = keystrokes(line);
     let k = 0;
