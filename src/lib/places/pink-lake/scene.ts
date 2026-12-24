@@ -18,17 +18,30 @@ float soaked(vec2 at, float far) {
   }
   return sum / 14.;
 }
-// the ripples themselves, -1 to 1: crests across the wind of every length that the eye can still tell apart at that distance
+// the ripples themselves, about -1 to 1: fifteen trains of short waves before one wind (from the left, a little from behind),
+// each as fast as its length lets it run, bent and in groups, so that no crest is long; at every distance only those show
+// that the eye can still tell apart, thin bright crests over broad troughs
 float rippled(vec2 p, float far) {
-  float dots = uSize.x / (2. * uHalf) * uEye / (far * far), sum = 0., size = .22; // points on the screen to a metre ahead
-  for (int i = 0; i < 6; i++) {
-    float n = float(i), seen = smoothstep(1.6, 4., size * dots) * smoothstep(34., 12., size * dots);
-    vec2 q = p - vec2(sqrt(1.56 * size) * uTime * .8, 0.);
-    q += (vec2(noise(p / (size * 40.) + n * .17), noise(p / (size * 40.) + .5 + n * .23)) - .5) * size * 9.;
-    sum += seen * (noise(q / vec2(size * 26., size * 7.) + n * .37) - .5) * 2.;
-    size *= 2.1;
+  float dots = uSize.x / (2. * uHalf) * uEye / (far * far), sum = 0., all = .0001, size = .13; // points on the screen to a metre ahead
+  vec2 bend = vec2(noise(p / 23.), noise(p / 23. + .37)) - .5, fine = vec2(noise(p / 5.1 + .2), noise(p / 5.1 + .61)) - .5;
+  for (int i = 0; i < 15; i++) {
+    float n = float(i), way = .86 + .62 * sin(n * 2.4 + .7), k = 6.2832 / size;
+    vec2 to = vec2(cos(way), sin(way));
+    float points = size * dots / max(abs(to.y), .25), seen = smoothstep(2.6, 5., points) * smoothstep(19., 9., points);
+    if (seen > 0.) {
+      float place = k * dot(p, to) + 5. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) + 4. * dot(fine, vec2(cos(n * 2.3), sin(n * 1.3)));
+      float run = sqrt(9.81 * k) * uTime;
+      float wave = sin(place - mod(run, 6.2832) + n * 2.1);
+      float group = .5 + .5 * sin(place * .113 + dot(p, vec2(-to.y, to.x)) * k * .16 - mod(run * .0565, 6.2832) + n * 1.3);
+      sum += seen * group * (pow(.5 + .5 * wave, 2.6) - .31) * 2.2;
+      all += seen;
+    }
+    size *= 1.32;
   }
-  return clamp(sum, -1., 1.);
+  // farther off they are only a shimmer of short dashes
+  vec2 q = p / vec2(far * .034, far * far * .00115) - vec2(uTime * .05, 0.);
+  float shimmer = (noise(q * .21) - .5) * 2.4 + (noise(q * .53 + .3) - .5) * 1.6;
+  return clamp(mix(sum / sqrt(all), shimmer, smoothstep(45., 95., far)), -1., 1.);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float grey = dot(light, vec3(.2126, .7152, .0722));
@@ -66,13 +79,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // close by the lanes are short and faint
   float close = noise(p / vec2(66., 7.5) + .13) * .6 + noise(p / vec2(19., 2.6) + .52) * .4 + crest * .10;
   float open = mask(at) * smoothstep(30., 90., far), middle = mask(at) * smoothstep(12., 22., far) * (1. - open);
-  light *= 1. + middle * mix(.30, .55, uLight) * (close - .5);
+  light *= 1. + middle * mix(.12, .20, uLight) * (close - .5);
   vec3 sky = mix(vec3(.20, .11, .15), vec3(.40, .52, .66), uLight);
-  light = mix(light, sky, middle * mix(.08, .18, uLight) * smoothstep(.40, .74, close));
-  light = mix(light, sky, open * mix(.14, .30, uLight) * smoothstep(.46, .70, lane)) * (1. + open * .20 * (lane - .5) * 2.);
-  light *= 1. + mask(at) * smoothstep(7., 12., far) * crest * mix(.10, .13, uLight);
+  light = mix(light, sky, middle * mix(.05, .08, uLight) * smoothstep(.40, .74, close));
+  light = mix(light, sky, open * mix(.08, .15, uLight) * smoothstep(.46, .70, lane)) * (1. + open * .10 * (lane - .5) * 2.);
+  // a crest shows the sky, a trough the rose of the brine
+  float stirred = mask(at) * mix(.35, 1., smoothstep(7., 15., far)) * mix(1., .55, smoothstep(60., 300., far));
+  light = mix(light, sky, stirred * mix(.30, .25, uLight) * max(crest, 0.));
+  light *= 1. + stirred * mix(.22, .20, uLight) * min(crest, 0.);
   // the far shore darkens the water under it, in broken level streaks
   light *= 1. - mask(at) * mix(.42, .22, uLight) * smoothstep(330., 610., far) * (.75 + .25 * crest);
+  // so far off the bushes are one soft line, and before the glow a dark one
+  float line = (1. - mask(at)) * smoothstep(400., 560., far);
+  light = mix(light, mix(vec3(.013, .010, .012), vec3(.060, .072, .052), uLight), line * mix(.80, .45, uLight) * step(grey, mix(.05, .16, uLight)));
   return airlight(light, dir, far, 60000., mix(vec3(.010, .013, .019), vec3(.36, .42, .50), uLight));
 }
 `;
