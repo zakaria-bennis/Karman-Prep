@@ -114,8 +114,8 @@ grow("far", 2, 1.0, 520, 3000, 4.3, 0.5, 2.8)
 grow("farther", 2, 1.0, 3000, 7000, 6.4, 0.9, 2.7)
 # the old giants, a head taller than the rest, one here and one there
 grow("giants", 2, 1.0, 420, 3200, 24, 1.9, 2.9)
-wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.5, 0, 0.95) * (z >= HIGH)  # noqa: E731
-grow("rim", 2, 1.0, 420, 7000, 4.6, 0.25, 0.95)
+wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.2 - 0.12, 0, 0.8) * (z >= HIGH)  # noqa: E731
+grow("rim", 2, 1.0, 420, 7000, 4.6, 0.2, 0.7)
 wood = forest
 
 # ---- the thrown ones: grey trunks lying in the openings, half snowed in
@@ -132,8 +132,9 @@ for x, y, k, size in ((-31, 50, 1, 2.9), (-23, 58, 3, 2.55), (-37, 66, 7, 3.0), 
     w.stand(GROWN[0][k], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.5, size, r.uniform(0, 6.3))
 
 # ---- and close by, to the right, two old pines and a dead one, so near that one sees every bough: (x, y, degrees under the horizon of its top)
+OLD = t.firs(1, 0.12, ("pine",))  # the wind has shaken them clean
 for k, x, y, under in ((0, 17.5, 40, 5.0), (1, 25.5, 47, 8.5), (-1, 13.0, 45, 10.5)):
-    tree = PINES[k % len(PINES)] if k >= 0 else fallen[0]
+    tree = OLD[k % len(OLD)] if k >= 0 else fallen[0]
     foot = float(land(np.array([x]), np.array([y]))[0]) - 0.4
     top = max(v.co.z for v in tree.data.vertices)
     w.stand(tree, x, y, foot, (EYE - y * np.tan(np.radians(under)) - foot) / top, r.uniform(0, 6.3))

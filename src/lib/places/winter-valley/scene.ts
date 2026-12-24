@@ -30,7 +30,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) light = snowsky(light, dir, mix(.25, .34, uLight));
   far = solid(at, far);
   light *= 1. - mix(.22, .34, uLight) * shaded(dir, far, vec2(9., 3.));
+<<<<<<< HEAD
   // (it moves three metres a second, as slow clouds do.) Far down the valley, cloud on its floor and in long rags along the walls; the woods before us are clear
+=======
+  // far down the valley, cloud on its floor and in long rags along the walls, going three metres a second as slow
+  // clouds do; the woods before us are clear
+>>>>>>> 313e0e9fcd2d6503ac433474490906fe736785f8
   // by the distances around a point, or it would end at every twig in specks
   float to = far;
   if (far < 50000.) {
