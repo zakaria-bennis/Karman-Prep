@@ -41,6 +41,8 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("research", "Research", "/research", "/research"),
   site("schools", "For schools", "/schools", "/schools"),
   site("tutors", "For tutors", "/for-tutors", "/for-tutors"),
+  site("teach", "Teach at Karman", "/teach", "/teach"),
+  site("contact", "Contact", "/contact", "/contact"),
   site("call", "Book a free call", "/call", "/call"),
   site("reserve", "Reserve a cohort seat", "/reserve", "/reserve"),
   site(

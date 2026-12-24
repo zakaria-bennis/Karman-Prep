@@ -23,7 +23,7 @@ export default async function Pricing() {
   // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
   await liveWords();
   return (
-    <SitePage kind="lit" className={`${litFonts} ${fraunces.variable}`}>
+    <SitePage kind="lit" next="pricing" className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage {...pricingData(new Date())} />
     </SitePage>
   );

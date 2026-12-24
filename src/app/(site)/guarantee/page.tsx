@@ -14,7 +14,7 @@ export const metadata = pageMeta(
 /* In the home page's world, on the SAT Program page's frame (founder, 2026-11-12). */
 export default function GuaranteePage() {
   return (
-    <SitePage kind="lit" className={litFonts}>
+    <SitePage kind="lit" next="guarantee" className={litFonts}>
       <GuaranteeSections />
     </SitePage>
   );

@@ -90,6 +90,8 @@ const isPublicRoute = createRouteMatcher([
   "/guarantee",
   "/faq",
   "/about",
+  "/teach", // apply to teach at Karman; its uploads are checked by the page's own actions
+  "/contact",
   "/research",
   "/privacy",
   "/terms",

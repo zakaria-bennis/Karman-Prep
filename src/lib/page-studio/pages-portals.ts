@@ -215,6 +215,8 @@ export const PORTAL_PAGES: readonly StudioPage[] = [
   admin("home", "Today", ""),
   admin("people", "People", "/people"),
   admin("person", "A person", "/people/[id]", { from: "/admin/people" }),
+  admin("applications", "Applications to teach", "/applications"),
+  admin("application", "An application", "/applications/[id]", { from: "/admin/applications" }),
   admin("money", "Money", "/money"),
   admin("private", "Private", "/private"),
   admin("claims", "Claims", "/claims"),

@@ -54,6 +54,10 @@ export const KEPT: Record<string, string> = {
   "student_invites.accepted_by_user_id": "an id, on the parent's own invite",
   "family_messages.author_user_id": "an id; the messages go with the family",
   "scholarship_claim_events.actor_user_id": "an id, on a money decision",
+  "tutor_applications.email":
+    "an adult's application to teach, deleted with its files in /admin/applications",
+  "tutor_applications.phone":
+    "an adult's application to teach, deleted with its files in /admin/applications",
   "student_email_settings.daily_email": "a switch, not an address",
 };
 

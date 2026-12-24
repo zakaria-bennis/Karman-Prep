@@ -10,6 +10,7 @@ import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
+import NextPages, { type NextFrom } from "./NextPages";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
@@ -174,7 +175,9 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.guarantee, "guarantee link"],
       [ROUTES.about, "about link"],
       [ROUTES.research, "research link"],
+      [ROUTES.teach, "teach link"],
       [ROUTES.faq, "faq link"],
+      [ROUTES.contact, "contact link"],
       [ROUTES.signIn, "sign in link"],
     ],
   ],
@@ -203,7 +206,10 @@ export default function SitePage({
   drive = "scroll",
   className = "",
   opening,
+  next,
 }: {
+  /** Which page this is, for the two pages it leads on to (NextPages.tsx), so none ends in a dead end. */
+  next?: NextFrom;
   /** The home page's intro (home/intro/HomeIntro.tsx): drawn first, so it covers the page from the first
    *  paint and its buttons come first for a keyboard. */
   opening?: ReactNode;
@@ -284,7 +290,7 @@ export default function SitePage({
               </a>
             ))}
           </nav>
-          <Btn label={SITE["start free"]} href={ROUTES.signUp} />
+          <Btn label={SITE["start free"]} href={ROUTES.start} />
         </div>
       )}
       {lit && valley ? (
@@ -294,7 +300,10 @@ export default function SitePage({
         </>
       ) : null}
       {lit ? <SiteTouches /> : null}
-      <main id="main">{children}</main>
+      <main id="main">
+        {children}
+        {next ? <NextPages from={next} /> : null}
+      </main>
       {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">

@@ -16,7 +16,7 @@ import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
 import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
-import { broken, chats, newPeople, payments, tutors } from "./needs-work";
+import { applications, broken, chats, newPeople, payments, tutors } from "./needs-work";
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
 import { leadWords } from "./today";
@@ -344,6 +344,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Reported questions", questions()],
     ["Reported remixes", remixes()],
     ["Tutors", tutors(now)],
+    ["Applications", applications()],
     ["Chat", chats()],
     ["Sign-ups", newPeople(now, settled.get("people:new"))],
   ];

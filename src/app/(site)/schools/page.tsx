@@ -15,7 +15,7 @@ export const metadata = pageMeta(
    This page flies the stretch from the snowy peaks down into the valley. */
 export default function SchoolsPage() {
   return (
-    <SitePage kind="lit" className={litFonts}>
+    <SitePage kind="lit" next="schools" className={litFonts}>
       <SchoolsSections />
     </SitePage>
   );

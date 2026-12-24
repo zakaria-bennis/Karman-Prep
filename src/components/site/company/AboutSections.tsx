@@ -114,13 +114,7 @@ export default function AboutSections() {
         </div>
       </section>
 
-      <Close
-        id="start"
-        headline={close.headline}
-        text={close.text}
-        button={close.button}
-        href={ROUTES.start}
-      />
+      <Close id="start" headline={close.headline} text={close.text} button={close.button} />
     </>
   );
 }

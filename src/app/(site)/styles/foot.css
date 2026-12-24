@@ -164,3 +164,96 @@
     text-decoration: none;
   }
 }
+
+/* where to go next (NextPages.tsx): the last thing on a page before the footer, two quiet links side by side,
+   straight on the mist with one hairline between them. No yellow: that is the page's own button. */
+.ks .nx {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(1240px, 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(20px, 4vh, 44px) 0 clamp(64px, 12vh, 130px);
+}
+.ks .nx::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: color-mix(in srgb, var(--mist) 60%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 40%, transparent);
+  mask-image: linear-gradient(transparent, #000 40%, transparent);
+  pointer-events: none;
+}
+/* at night a section keeps its veil to its very foot (a tall one fades first), so after one this starts at
+   full strength: the two meet without a line */
+.ks.lit[data-mode="dark"] .pg-sect:not(.co-tall) + .nx::before {
+  -webkit-mask-image: linear-gradient(#000 50%, transparent);
+  mask-image: linear-gradient(#000 50%, transparent);
+}
+.ks .nx a {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px clamp(18px, 4vw, 56px);
+  color: var(--ink);
+  text-decoration: none;
+}
+.ks .nx a:first-child {
+  padding-left: 0;
+}
+.ks .nx a + a {
+  border-left: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+}
+.ks .nx b {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(25px, 2.7vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+}
+.ks .nx b svg {
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  transition: transform var(--t-ui) var(--out);
+}
+.ks .nx span:not(.k-arrow-wrap) {
+  max-width: 34ch;
+  font-size: clamp(16px, 1.3vw, 18.5px);
+  font-weight: 600;
+  line-height: 1.42;
+}
+.ks.lit[data-mode="dark"] .nx a {
+  color: var(--cream);
+}
+.ks.lit[data-mode="dark"] .nx a + a {
+  border-left-color: rgba(255, 250, 243, 0.3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .nx a:hover b svg {
+    transform: translateX(6px);
+  }
+}
+.ks .nx a:active b {
+  opacity: 0.7;
+}
+@media (max-width: 640px) {
+  .ks .nx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .nx a {
+    padding: 20px 0;
+  }
+  .ks .nx a + a {
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  }
+  .ks.lit[data-mode="dark"] .nx a + a {
+    border-top-color: rgba(255, 250, 243, 0.3);
+  }
+}

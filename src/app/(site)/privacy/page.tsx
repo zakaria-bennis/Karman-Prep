@@ -58,6 +58,7 @@ const SECTIONS = [
           "Email address for marketing communications (only with your explicit consent)",
           "Support messages sent to Karman",
           "A parent's email address typed in by a student's own tutor, used only to send that parent the tutor's updates after a session",
+          "If you apply to teach at Karman: your name, email, phone if you give it, your answers, your resume and your video. They are kept in private storage that only Karman's admins can open, and used only to decide on your application.",
           "When tutoring sessions are held and, if the tutor has connected Zoom, the transcript of the session, used to write the update to the parents",
         ],
       },
@@ -158,6 +159,7 @@ const SECTIONS = [
       "Payment records are retained for 7 years as required by financial regulations.",
       "Raw usage records (pages, time and buttons) are deleted after 13 months.",
       "Our records of families and schools are kept while you are a customer or in touch with us.",
+      "An application to teach, with its resume and video, is kept until we delete it. Ask us at any time and we delete it.",
       "You may request earlier deletion at any time. See Your Rights below.",
     ],
   },
@@ -198,7 +200,7 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="privacy" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Privacy Policy"
         intro={

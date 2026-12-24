@@ -39,6 +39,10 @@ const STORAGE: [string, string][] = [
     "karman-place",
     "Which place your last visit to the portal opened on, so the next opens on another.",
   ],
+  [
+    "karman-apply",
+    "Your answers while you fill in an application to teach, so a refresh doesn't lose them. Gone when you send it or close the tab.",
+  ],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
@@ -70,7 +74,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function CookiesPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="cookies" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Cookie Policy"
         intro={

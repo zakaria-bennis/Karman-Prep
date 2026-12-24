@@ -24,7 +24,7 @@ export default async function PrivatePage() {
   // tomorrow from 6 pm Central
   const today = centralDay();
   return (
-    <SitePage kind="lit" className={litFonts}>
+    <SitePage kind="lit" next="private" className={litFonts}>
       <PrivateSections today={today} />
     </SitePage>
   );

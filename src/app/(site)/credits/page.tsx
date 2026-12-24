@@ -28,7 +28,7 @@ const surveys: [string, Survey][] = Object.entries(SURVEYS).filter(([k]) =>
 
 export default function CreditsPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="credits" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Picture credits"
         intro={

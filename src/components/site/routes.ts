@@ -14,6 +14,9 @@ export const ROUTES = {
   portal: "/portal",
   schools: "/schools",
   tutors: "/for-tutors",
+  /** Teach at Karman: what it is, and the application with its video. */
+  teach: "/teach",
+  contact: "/contact",
   pricing: "/pricing",
   guarantee: "/guarantee",
   faq: "/faq",
@@ -43,6 +46,8 @@ export const SITE_PAGES = [
   ROUTES.reserve,
   ROUTES.schools,
   ROUTES.tutors,
+  ROUTES.teach,
+  ROUTES.contact,
   ROUTES.pricing,
   ROUTES.guarantee,
   ROUTES.faq,
