@@ -95,15 +95,20 @@ swell = w.relief("snow_field_aerial")
 
 def bank(x, y):
     edge = 8.7 + 1.5 * w.lay(swell, x + 3, 0.0 * x + 7, 17) + 0.5 * w.lay(swell, x + 9, 0.0 * x + 2, 3.7) + 0.10 * np.abs(x)
-    rise = np.interp(edge - y, [-7.0, -4.0, -1.2, 0.0, 0.25, 1.6, 5.0], [-3.4, -2.3, -1.1, -0.06, 0.12, 0.27, 0.36])  # it slopes away under the lake: no edge down there
-    return rise + 0.05 * w.lay(swell, x, y, 6.1) + 0.02 * w.lay(swell, x, y, 1.3)
+    rise = np.interp(edge - y, [-1.2, 0.0, 0.25, 1.6, 5.0], [-1.1, -0.06, 0.12, 0.27, 0.36])
+    # and it slopes away under the lake, smooth down there: no edge, and nothing of the shore's own bays
+    rise = np.minimum(rise, np.interp(9.0 + 0.10 * np.sqrt(x * x + 9) - y, [-9.0, -5.0, -1.8, -0.8], [-2.99, -2.3, -1.12, 1.0]))
+    lumps_ = 0.05 * w.lay(swell, x, y, 6.1) + 0.02 * w.lay(swell, x, y, 1.3)
+    return rise + lumps_ * np.clip((rise + 2.6) / 1.5, 0, 1)
 
 
-y, across = np.meshgrid(np.geomspace(0.5, 20, int(500 * fine)), np.linspace(-1, 1, int(700 * fine)), indexing="ij")
+y, across = np.meshgrid(np.geomspace(0.5, 24, int(520 * fine)), np.linspace(-1, 1, int(700 * fine)), indexing="ij")
 x = across * (y * 0.80 + 1.2)
 earth = w.sheet("bank", x, y, bank(x, y))
 p = w.Paint("bank")
-p.set(Base_Color=p.mix(p.scan("snow_field_aerial", "height", 0.9), (0.050, 0.040, 0.026), (0.085, 0.085, 0.040)), Roughness=0.95)
+deep = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+deep = p.ramp(p.sum("ADD", 1.0, p.sum("DIVIDE", deep, 3.0)), (0.12, 1.0), (0.80, 0.0))  # down there it is as dark as the lake's own bed
+p.set(Base_Color=p.mix(deep, p.mix(p.scan("snow_field_aerial", "height", 0.9), (0.050, 0.040, 0.026), (0.085, 0.085, 0.040)), (0.012, 0.022, 0.020)), Roughness=0.95)
 p.set(Normal=p.bump(p.scan("snow_02", "height", 0.6), 0.02, 1.0))
 earth.data.materials.append(p.m)
 r = np.random.default_rng(12)

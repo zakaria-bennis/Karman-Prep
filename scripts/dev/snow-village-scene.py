@@ -44,6 +44,20 @@ def terrain(x, y):
 zero = float(terrain(np.array([0.0]), np.array([0.0]))[0])
 
 
+def walked(x, y):
+    """The ways people have dug and trodden, from every door to the road: 1 in the middle of one."""
+    much = np.zeros(np.broadcast(x, y).shape)
+    for a, c, turn, *_ in houses[:12]:
+        hit = min(np.arange(c - 26, c + 1, 2.0), key=lambda s: abs(road(s) - a) + 0.9 * abs(s - (c - 8)))
+        p0, p1 = np.array([a, c - 4.0]), np.array([float(road(hit)), hit])
+        d = p1 - p0
+        t_ = np.clip(((x - p0[0]) * d[0] + (y - p0[1]) * d[1]) / (d @ d), 0, 1)
+        sway = 0.7 * np.sin(t_ * 5 + a)
+        away = np.hypot(x - p0[0] - t_ * d[0] - sway * d[1] / np.linalg.norm(d), y - p0[1] - t_ * d[1] + sway * d[0] / np.linalg.norm(d))
+        much = np.maximum(much, np.exp(-((away / 0.75) ** 4)))
+    return much
+
+
 def land(x, y):
     d = (x - road(y)) / 1.55
     cut = np.where(np.asarray(y) < 330, 1.0, 0.0)
@@ -86,18 +100,19 @@ z = land(x, y)
 ring = np.zeros_like(x)
 for a, c, _, k, size in houses:  # snow slid from the roofs lies along the walls, and it is trodden before the doors
     ring = np.maximum(ring, np.exp(-(((np.hypot(x - a, y - c) - 7.4) / 1.3) ** 2)))
-z = z + 0.40 * ring * (0.6 + 0.8 * w.lay(smooth, x, y, 9, 0.0))
-floor = w.sheet("floor", x, y, z, [("trodden", np.exp(-(((x - road(y)) / 1.5) ** 4)) * (y < 330))])
+ways = walked(x, y)
+z = z + 0.40 * ring * (0.6 + 0.8 * w.lay(smooth, x, y, 9, 0.0)) * (1 - ways) - 0.38 * ways
+floor = w.sheet("floor", x, y, z, [("trodden", np.exp(-(((x - road(y)) / 1.5) ** 4)) * (y < 330) + ways)])
 p = w.Paint("floor")
 w.snow_paint(p)
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 steps = p.node("ShaderNodeTexVoronoi", where, None, 2.6, feature="SMOOTH_F1").outputs[0]
 crumb = p.node("ShaderNodeTexNoise", where, None, 26.0, 7.0, 0.68).outputs[0]
-p.set(Normal=p.bump(p.sum("MULTIPLY", steps, p.number("trodden")), 0.16, 0.9, p.bump(crumb, 0.012, 0.8, p.bump(p.scan("snow_03", "height", 1.3, 0.7), 0.02, 0.9))))
+p.set(Normal=p.bump(p.sum("MULTIPLY", steps, p.number("trodden")), 0.34, 1.0, p.bump(crumb, 0.012, 0.8, p.bump(p.scan("snow_03", "height", 1.3, 0.7), 0.02, 0.9))))
 floor.data.materials.append(p.m)
 
 # ---- the woods: dense behind, a few old firs among the houses, two close to us
-near = [t.grown_fir(211 + 7 * i, 14, load, full, 1.0 if fine == 1 else 0.6, lost=0.8 if i == 4 else 1.0) for i, (load, full) in enumerate(((0.9, 1.25), (0.6, 1.5), (1.1, 1.1), (0.5, 1.35), (0.85, 1.6), (0.75, 1.0)))]
+near = [t.grown_fir(211 + 7 * i, 14, load, full, 1.0 if fine == 1 else 0.6, lost=0.78 if i in (4, 8) else 1.0) for i, (load, full) in enumerate(((0.9, 1.25), (0.6, 1.5), (1.1, 1.1), (0.5, 1.35), (0.85, 1.6), (0.75, 1.0), (1.2, 0.8), (0.35, 0.7), (0.95, 1.4)))]
 far = t.grown_firs(0.22, 0.9)
 patchy = w.soft((512, 512), (16, 6, 2), 4)
 
@@ -109,7 +124,7 @@ def wood(x, y, z):
     return np.clip(np.where((y > edge) | (np.abs(x) > 74 + 0.1 * y), 0.95 + 0.25 * clump - 1.3 * clearing, 0), 0, 0.97) * (1 - village(x, y, 3.0))
 
 
-t.grow("wood", near, [1] * 6, land, EYE, 95, 330, 4.6, 0.75, 1.7, wood, HALF)
+t.grow("wood", near, [1] * 9, land, EYE, 95, 330, 4.6, 0.75, 1.7, wood, HALF)
 t.grow("beyond", far, [1] * 6, land, EYE, 330, 2300, 6.6, 0.9, 1.8, lambda x, y, z: np.clip(wood(x, y, z) * 1.1, 0, 0.95), HALF)
 larch = [t.bare_tree(k, 13, 1, 0.12, 0.55, 0.15, (0.26, 0.155, 0.075), stout=0.6, foot=0.15, limb=0.4) for k in (91, 92)]
 a = 105 * 5 ** r.uniform(size=420)  # larches among the firs, bare and golden
@@ -141,6 +156,31 @@ while y < 58:
     y += 2.5
 bpy.context.scene.collection.objects.link(h.object("fence", grey))
 
+# ---- what lies about a farm, under the snow: carts, barrels, bushes, a heap of straw, and racks where rice hung in autumn
+u, v = np.meshgrid(np.linspace(0, math.tau, 26), np.linspace(0, 1, 12), indexing="ij")
+lumps = []
+for k in range(6):
+    a = r.uniform(0.6, 1.7, 2)
+    wave = 1 + 0.16 * np.sin(u * 2 + k) + 0.10 * np.sin(u * 3 + 2 * k)
+    o = w.sheet(f"lump{k}", a[0] * v * wave * np.cos(u), a[1] * v * wave * np.sin(u), r.uniform(0.5, 1.1) * (1 - v**2.6) ** 0.8 - 0.1)
+    o.data.materials.append(materials[5])
+    bpy.context.scene.collection.objects.unlink(o)
+    lumps.append(o)
+for a, c, turn, k, _ in houses:
+    for _ in range(int(r.integers(2, 6))):
+        q, far_ = r.uniform(0, 6.3), r.uniform(6.8, 11)
+        x, y = a + far_ * math.cos(q), c + 0.8 * far_ * math.sin(q)
+        if abs(x - road(y)) > 2.6 and walked(np.array([x]), np.array([y]))[0] < 0.05:
+            w.stand(lumps[int(r.integers(0, 6))], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.05, r.uniform(0.5, 1.25), q)
+for x0, y0, turn in ((-4.5, 47, 0.5), (19, 53, -0.4), (-32, 70, 0.9)):
+    rack = b.House(int(y0))
+    for k in range(5):
+        rack.box((k * 1.8 - 0.05, -0.05, -0.6), (k * 1.8 + 0.05, 0.05, 2.3), 0)
+    for z_ in (0.7, 1.4, 2.1):
+        rack.box((-0.3, -0.045, z_), (7.6, 0.045, z_ + 0.08), 0)
+        rack.box((-0.3, -0.05, z_ + 0.08), (7.6, 0.05, z_ + 0.08 + r.uniform(0.04, 0.12)), 5)
+    w.stand(rack.object("rack", grey), x0, y0, float(land(np.array([x0]), np.array([y0]))[0]), 1.0, turn)
+
 # ---- the wire that brings the light: crooked poles along the road, and what hangs between them
 tops = []
 for y in (47.0, 73.0, 99.0, 126.0, 152.0):
@@ -160,7 +200,7 @@ for p0, p1 in zip(tops, tops[1:]):
 data = bpy.data.hair_curves.new("wires")
 data.add_curves([24] * len(wires))
 data.attributes["position"].data.foreach_set("vector", np.concatenate(wires).astype("f4").ravel())
-data.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", np.full(24 * len(wires), 0.012, "f4"))
+data.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", np.full(24 * len(wires), 0.022, "f4"))
 data.materials.append(grey[0])
 bpy.context.scene.collection.objects.link(bpy.data.objects.new("wires", data))
 

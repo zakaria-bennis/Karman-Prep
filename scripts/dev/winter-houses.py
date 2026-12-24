@@ -79,7 +79,7 @@ class House:
             v[:, 1], v[:, 2] = y0 + y * math.cos(angle) - z * math.sin(angle), z0 + y * math.sin(angle) + z * math.cos(angle)
         self.quads(v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], material, each)
 
-    def window(self, x, y, z, wide, tall, along, shutters=True):
+    def window(self, x, y, z, wide, tall, along, shutters=True, paper=False):
         """In a long wall (`along` 0, facing y) or a gable (1, facing x): frame, cross bars, shutters, a sill with snow on it."""
         side = np.sign(y if along == 0 else x)
         put = lambda a, d, h: (x + a, y + side * d, z + h) if along == 0 else (x + side * d, y + a, z + h)  # noqa: E731
@@ -87,6 +87,11 @@ class House:
         self.quads([put(-s, 0.035, -t), put(s, 0.035, -t), put(s, 0.035, t), put(-s, 0.035, t)], [(0, 1, 2, 3)], 4, None, np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]))
         for a, b in (((-s - 0.08, 0.0, -t - 0.08), (-s, 0.09, t + 0.08)), ((s, 0.0, -t - 0.08), (s + 0.08, 0.09, t + 0.08)), ((-s, 0.0, t), (s, 0.09, t + 0.08)), ((-s, 0.0, -t - 0.08), (s, 0.09, -t)), ((-0.025, 0.03, -t), (0.025, 0.07, t)), ((-s, 0.03, t * 0.25), (s, 0.07, t * 0.25 + 0.045))):
             self.box(put(*a), put(*b), 3)
+        if paper:  # a lattice of thin laths before the paper
+            for k in range(1, 5):
+                self.box(put(-s + wide * k / 5 - 0.012, 0.03, -t), put(-s + wide * k / 5 + 0.012, 0.055, t), 3)
+            for k in range(1, 6):
+                self.box(put(-s, 0.03, -t + tall * k / 6 - 0.012), put(s, 0.055, -t + tall * k / 6 + 0.012), 3)
         self.box(put(-s - 0.14, 0.0, -t - 0.13), put(s + 0.14, 0.20, -t - 0.08), 0)
         self.box(put(-s - 0.10, 0.02, -t - 0.08), put(s + 0.10, 0.19, -t - 0.08 + self.r.uniform(0.03, 0.10)), 5)
         if shutters and wide < 1.1:
@@ -112,10 +117,13 @@ def straw():
     """A thatch of reeds a man's arm thick, cut off square at the eaves, grey and mossed on its face."""
     p = w.Paint("thatch")
     at = p.node("ShaderNodeTexCoord").outputs["Object"]
-    stalks = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (40, 40, 5)).outputs[0], None, 1.0, 6.0, 0.75).outputs[0]
+    stalks = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (16, 16, 3)).outputs[0], None, 1.0, 6.0, 0.75).outputs[0]
     stain = p.node("ShaderNodeTexNoise", at, None, 0.7, 6.0, 0.65).outputs[0]
-    c = p.mix(p.ramp(stalks, (0.30, 0.0), (0.72, 1.0)), (0.035, 0.028, 0.020), (0.230, 0.185, 0.125))
-    p.set(Base_Color=p.mix(p.ramp(stain, (0.45, 0.0), (0.75, 0.6)), c, (0.085, 0.090, 0.050)), Roughness=0.95, Normal=p.bump(stalks, 0.05, 1.0))
+    c = p.mix(p.ramp(stalks, (0.30, 0.0), (0.72, 1.0)), (0.040, 0.031, 0.021), (0.360, 0.285, 0.185))
+    # laid course upon course: cut across, it shows them all
+    course = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (0.25, 1.6, 9.0)).outputs[0], None, 1.0, 4.0, 0.7).outputs[0]
+    c = p.mix(p.ramp(course, (0.40, 0.75), (0.56, 0.0)), c, (0.050, 0.038, 0.027))
+    p.set(Base_Color=p.mix(p.ramp(stain, (0.45, 0.0), (0.75, 0.5)), c, (0.085, 0.090, 0.050)), Roughness=0.95, Normal=p.bump(p.sum("ADD", stalks, course), 0.09, 1.0))
     return p.m
 
 
@@ -136,11 +144,11 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
                 for k in range(6):
                     h.box((x + 0.10 + 0.22 * k, side * (b + 0.01), start), (x + 0.30 + 0.22 * k, side * (b + 0.035 + r.uniform(0, 0.01)), start + low * 0.98), 0)
             elif x < a - 1:
-                h.window(x + 0.75, side * b, start + low * 0.52, 1.15, 1.45, 0, False)
+                h.window(x + 0.75, side * b, start + low * 0.52, r.uniform(0.9, 1.25), 1.45, 0, False, True)
         for y in np.linspace(-b, b, int(broad / 1.5) + 1):
             h.box((side * a, y - 0.09, start - 0.2), (side * (a + 0.05), y + 0.09, top), 0)
         for y in np.linspace(-b + 1.3, b - 1.3, 4):
-            h.window(side * a, y, start + low * 0.52, 1.1, 1.45, 1, False)
+            h.window(side * a, y, start + low * 0.52, 1.1, r.uniform(1.2, 1.5), 1, False, True)
         for z in (start + 0.03, start + low * 0.93):
             h.box((-a, side * b, z), (a, side * (b + 0.06), z + 0.14), 0)
             h.box((side * a, -b, z), (side * (a + 0.06), b, z + 0.14), 0)
@@ -155,7 +163,8 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
             z = top + 1.05 + k * (b * t - 1.6) / floors
             half = (b - (z + 0.6 - top) / t) - 0.5
             for y in np.arange(-half + 0.55, half, 1.25):
-                h.window(side * (a - 0.26), y, z, 1.0, 1.0, 1, False)
+                if r.uniform() < 0.8:
+                    h.window(side * (a - 0.26), y + r.normal(0, 0.1), z, r.uniform(0.7, 1.05), r.uniform(0.75, 1.05), 1, False, True)
             h.box((side * (a - 0.3), -half - 0.5, z - 0.72), (side * (a + 0.1), half + 0.5, z - 0.62), 0)
     # the thatch: two thick slabs that lean on each other, a little hollow in their faces, frayed at the edge
     over, eave, thick = 0.75, 0.85, 0.72
@@ -166,7 +175,7 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
         X = x * (a + over + 0.25 * (1 - v))
         sag = 0.16 * np.sin(np.pi * v) + 0.05 * w.lay(swell, X + seed, out * 2, 5.0)
         up = ridge + thick / math.cos(math.radians(pitch)) - out * t - sag
-        down = ridge - out * t
+        down = ridge - out * t - 0.10 * w.lay(swell, X * 3 + seed, out * 3 + 50 * side, 4.0)  # frayed
         i = np.arange(n * m).reshape(n, m)
         f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
         f = f if side < 0 else f[:, ::-1]
@@ -184,8 +193,8 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
     v = np.abs(Y) / (b + eave)
     base = ridge + thick / math.cos(math.radians(pitch)) - np.sqrt(Y**2 + 0.12) * t - 0.16 * np.sin(np.pi * np.clip(v, 0, 1)) - 0.05 * w.lay(swell, X + seed, np.abs(Y) * 2, 5.0)
     edge = np.minimum((a + over + 0.22) - np.abs(X), (b + eave + 0.10) - np.abs(Y))
-    lump = w.lay(swell, X + 31 * seed, Y * 2 + 17 * seed, 11, 0.0) * 0.6 + 0.5 * w.lay(swell, X + 5 * seed, Y * 2, 3.7, 0.0)
-    slid = np.clip((w.lay(swell, X + 13 * seed, Y * 0.4 + 7 * seed, 19, 0.0) + r.uniform(-0.10, 0.10)) * 6 + 0.9, 0, 1) if r.uniform() < 0.7 else 1.0
+    lump = w.lay(swell, X + 31 * seed, Y * 2 + 17 * seed, 11, 0.0) * 1.0 + 0.9 * w.lay(swell, X + 5 * seed, Y * 2, 3.7, 0.0) + 0.35 * w.lay(swell, X, Y * 2 + 9 * seed, 1.4, 0.0)
+    slid = np.clip((w.lay(swell, X + 13 * seed, Y * 0.4 + 7 * seed, 19, 0.0) + r.uniform(-0.10, 0.10)) * 6 + 1.0 + 1.6 * w.lay(swell, X + seed, Y + 3, 4.2, 0.0) + 1.0 * w.lay(swell, X * 2, Y * 2, 2.6, 0.0), 0, 1)
     deep = snow / math.cos(math.radians(pitch)) * (0.75 + 0.45 * np.exp(-((v / 0.12) ** 2)) + 0.35 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.8), 0, 1)) ** 2, 0, 1)) * np.where(v > 0.35, slid, 1.0)
     i = np.arange(n * m).reshape(n, m)
     h.quads(np.stack([X, Y, base + deep - 0.12], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), 5, 0.5)
