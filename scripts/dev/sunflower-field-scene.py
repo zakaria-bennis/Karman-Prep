@@ -67,17 +67,17 @@ for close, near, far, along in ((0, 1.25, 9, 1), (1, 9, 45, 1), (2, 45, 130, 1),
     a, b = np.meshgrid(np.arange(-far * 0.4, far * 1.2, step), np.arange(-math.ceil((reach + far * 0.4) / ROW), math.ceil((reach + far * 0.4) / ROW) + 1) * ROW + 0.31, indexing="ij")
     a, b = a.ravel() + rng.normal(0, 0.05, a.size), b.ravel() + rng.normal(0, 0.05, b.size)
     x, y = b * math.cos(TURN) + a * math.sin(TURN), a * math.cos(TURN) - b * math.sin(TURN)
-    ok = (y > near) & (y <= far) & (np.abs(x) < y * WIDE + 1.5) & (inside(x, y) > 0) & (rng.uniform(size=len(x)) > (0.05 if along == 1 else 0.0))
+    ok = (y > near) & (y <= far) & (np.abs(x) < y * WIDE + 1.5) & (inside(x, y) > 0) & (rng.uniform(size=len(x)) > (0.10 if along == 1 else 0.0))
     ok &= np.hypot(x, y) > 2.1
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 1.8, 0.4)
     x, y = x[ok], y[ok]
     size = np.clip(1 + 0.07 * m.over(blot, x, y, 70) + 0.05 * m.over(small, x, y, 17) + rng.normal(0, 0.075, len(x)), 0.70, 1.25)
     print("rows", near, len(x), flush=True)
-    at = m.spread(f"sunflowers {near}", sunflower.plants(m, close, colour, 10 if close == 0 else 7, along, STEP), x, y, ground, size, None, 0.02, 0.0, 0.03)
+    at = m.spread(f"sunflowers {near}", sunflower.plants(m, close, colour, 26 if close == 0 else 16, along, STEP), x, y, ground, size, None, 0.02, 0.0, 0.03)
     turn = np.zeros((len(x), 3), "f4")
     turn[:, :2] = rng.normal(0, 0.035, (len(x), 2))
-    turn[:, 2] = -FACE + (rng.normal(0, 0.30, len(x)) if along == 1 else 0)
+    turn[:, 2] = -FACE + (rng.normal(0, 0.12, len(x)) if along == 1 else 0)
     at.data.attributes["turn"].data.foreach_set("vector", turn.ravel())
 
 # ---- weeds underneath, dry grass at the field's end, the woods and lone trees of the true hills
@@ -95,5 +95,5 @@ m.spread("lone trees", trees, x[ok], y[ok], ground, rng.uniform(4.0, 10.0, ok.su
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("wasteland_clouds_puresky", 138, 17, 5.2, (1, 0.80, 0.56), 0.42, face=0.135, shown=1.0)
+    m.photographed("wasteland_clouds_puresky", 138, 17, 5.2, (1, 0.80, 0.56), 0.42, face=0.135, shown=1.0, angle=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
