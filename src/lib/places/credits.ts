@@ -158,7 +158,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "White Sands and the San Andres Mountains, New Mexico",
     survey: "usgs",
   },
-  "crater-lake": { name: "Crater Lake", where: "Klamath County, Oregon", survey: "usgs" },
+  "crater-lake": {
+    name: "The crater lake",
+    where: "Lake Rotomahana and Mount Tarawera, New Zealand",
+    survey: "newZealand",
+  },
   "pale-towers": {
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
