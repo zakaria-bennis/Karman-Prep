@@ -75,7 +75,8 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
       {segments.map((s, i) => {
         const key = `${segKey}-${i}`;
         if (s.isBlank) {
-          return <Blank key={key} />;
+          // right after a word, with no space of its own
+          return <Blank key={key} close={/\S$/.test(segments[i - 1]?.value ?? " ")} />;
         }
         return s.value ? <Fragment key={key}>{printedMarks(s.value)}</Fragment> : null;
       })}
@@ -84,15 +85,14 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
 }
 
 /** One blank: a clean line, or the words an explanation puts there. */
-function Blank() {
+function Blank({ close }: { close: boolean }) {
   const fill = useContext(BlankFillContext);
   if (fill)
     return (
       <span
         data-blank-fill={fill.tone}
         style={{
-          // none at the end: the mark after the blank stands close to the word
-          padding: "0 0 0 0.15em",
+          marginLeft: close ? "0.25em" : undefined,
           borderBottom: "2px solid currentColor",
           // a little of the text's own ink, so that a word on light glass is dark enough to read
           color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
@@ -118,13 +118,30 @@ function Blank() {
   );
 }
 
-/** A bracket or quotation mark that opens right before math goes to the next line with it. */
-const OPENING = /[([“‘]+$/;
-
 /** Punctuation that closes a sentence or clause right after a piece of math, or the hyphen that joins a word
  *  to it ("x-coordinate"): it stays with it. */
 function trailingMark(text: string): string {
   return /^(?:[?.,;:!)\]%”’'"]+|-[a-z]+)/.exec(text)?.[0] ?? "";
+}
+
+/** The words between two pieces of math, shared out: what stays with the math before (`mark`), what goes with
+ *  the math after (`lead`), and the rest. Each character goes to one of them only. With the math after goes a
+ *  bracket or quotation mark that opens, and, before a single letter that ends its sentence, the word it
+ *  belongs to, so that the last line never holds only "x?". */
+function sharedWords(segs: MathSegment[], i: number): { mark: string; body: string; lead: string } {
+  const s = segs[i];
+  if (s?.kind !== "text") return { mark: "", body: "", lead: "" };
+  const afterMath = segs[i - 1]?.kind === "inline";
+  const text = afterMath ? joinAfterMath(s.value) : s.value;
+  const mark = afterMath ? trailingMark(text) : "";
+  const rest = text.slice(mark.length);
+  const [math, end] = [segs[i + 1], segs[i + 2]];
+  if (math?.kind !== "inline") return { mark, body: rest, lead: "" };
+  const last = /^[a-z]$/i.test(math.latex) && (end?.kind !== "text" || /^\s*[?.!]/.test(end.value));
+  const lead =
+    (last && /(?<![^\s])[^\s_]{1,14} [([“‘]*$/.exec(rest)?.[0]) ||
+    (/[([“‘]*$/.exec(rest)?.[0] ?? "");
+  return { mark, body: rest.slice(0, rest.length - lead.length), lead };
 }
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
@@ -206,25 +223,17 @@ export default function MathText({
   function renderSegments(segs: MathSegment[]) {
     return segs.map((s, i) => {
       if (s.kind === "text") {
-        let value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
-        // its leading punctuation went with the math before it (below)
-        if (segs[i - 1]?.kind === "inline") value = value.slice(trailingMark(value).length);
-        if (segs[i + 1]?.kind === "inline") value = value.replace(OPENING, "");
-        // "the value of x?": one letter never starts a line, or stands alone on the last
-        const after = segs[i + 1];
-        if (after?.kind === "inline" && /^[a-z]$/i.test(after.latex))
-          value = value.replace(/ $/, "\u00a0");
-        return <span key={i}>{renderTextWithBlanks(value, i, treatBlankWord)}</span>;
+        return (
+          <span key={i}>{renderTextWithBlanks(sharedWords(segs, i).body, i, treatBlankWord)}</span>
+        );
       }
       if (s.kind === "inline") {
         // Baseline alignment + inheriting color/size keeps the
         // math inline with prose. The CSS override on .katex in
         // globals.css does the heavy lifting here. The punctuation right after the math
         // ("... of x?") is kept on its line, never left alone on the next (founder, 2026-12-20).
-        const next = segs[i + 1];
-        const before = segs[i - 1];
-        const open = before?.kind === "text" ? (OPENING.exec(before.value)?.[0] ?? "") : "";
-        const mark = next?.kind === "text" ? trailingMark(joinAfterMath(next.value)) : "";
+        const open = printedMarks(sharedWords(segs, i - 1).lead);
+        const { mark } = sharedWords(segs, i + 1);
         const math = (
           <span
             className={cn(

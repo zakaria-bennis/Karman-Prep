@@ -8,6 +8,32 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+/** The words around the math, without the math itself. */
+const wordsOf = (text: string) => {
+  const { container } = render(<MathText text={text} />);
+  container.querySelectorAll(".katex").forEach((e) => e.replaceWith("#"));
+  return container.textContent?.replace(/\u00a0/g, " ");
+};
+
+describe("the words between two pieces of math", () => {
+  it.each([
+    [
+      "At $\\frac{5}{6}$, $x$ is negative and $y$ is positive.",
+      "At #, # is negative and # is positive.",
+    ],
+    ["Points $A$, $B$ and $C$.", "Points #, # and #."],
+    ["In ($a$, $b$), $a$ is 2.", "In (#, #), # is 2."],
+    ["What is the value of $x$?", "What is the value of #?"],
+    ["$x$ $y$", "# #"],
+  ])("are each printed once: %s", (text, words) => {
+    expect(wordsOf(text)).toBe(words);
+  });
+  it("keep the last letter with the word before it", () => {
+    const { container } = render(<MathText text="What is the value of $x$?" />);
+    expect(container.querySelector('[style*="nowrap"]')?.textContent).toMatch(/^of x.*\?$/);
+  });
+});
+
 describe("reviewed Next22 math display", () => {
   it("renders a radical over x squared only, with the right side outside the root", () => {
     const text = "√(x²) = 24 − 5x\nWhat is the solution to the given equation?";

@@ -205,8 +205,12 @@ export function MarkLayer() {
   const fill = labeled && now?.labels?.blank ? blankBox(pane()) : null;
   const names: Name[] = lit.flatMap((m) => {
     const text = now?.labels?.[m.id];
-    const { left, top } = m.boxes[0];
-    return text ? [{ key: m.id, text, left, top, bad: now?.tint?.[m.id] === "bad" }] : [];
+    const { left, top, width } = m.boxes[0];
+    // over a short word the name stands in the middle; over a phrase, where the phrase starts
+    const over = text ? Math.min(0, (width - text.length * 7) / 2) : 0;
+    return text
+      ? [{ key: m.id, text, left: Math.max(0, left + over), top, bad: now?.tint?.[m.id] === "bad" }]
+      : [];
   });
   if (fill)
     names.push({ ...fill, key: "blank", text: now!.labels!.blank, bad: explained?.stop === 0 });

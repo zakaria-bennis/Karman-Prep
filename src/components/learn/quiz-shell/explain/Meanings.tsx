@@ -11,7 +11,7 @@ import styles from "./marks.module.css";
 const WIDEST = 250;
 const PLACES = ["text", "A", "B", "C", "D"] as const;
 
-type Spot = { key: string; word: string; means: string; box: Box };
+type Spot = { key: string; word: string; means: string; box: Box; line: number };
 
 export function MeaningButtons({
   pane,
@@ -31,8 +31,9 @@ export function MeaningButtons({
     setSpots(
       meanings.flatMap(({ word, means }) =>
         PLACES.flatMap((where) => {
-          const [box] = linesOf(el, rangesOf(el, { in: where, words: word }));
-          return box ? [{ key: `${where}-${word}`, word, means, box }] : [];
+          // a phrase that runs onto a second line is underlined on both
+          const boxes = linesOf(el, rangesOf(el, { in: where, words: word }));
+          return boxes.map((box, line) => ({ key: `${where}-${word}`, word, means, box, line }));
         })
       )
     );
@@ -53,8 +54,11 @@ export function MeaningButtons({
     <>
       {spots.map((s) => (
         <button
-          key={s.key}
+          key={`${s.key}-${s.line}`}
           type="button"
+          // one button for a screen reader and for the Tab key, however many lines
+          tabIndex={s.line ? -1 : undefined}
+          aria-hidden={s.line ? true : undefined}
           data-meaning=""
           className={styles.word}
           style={{ left: s.box.left, top: s.box.top, width: s.box.width, height: s.box.height }}

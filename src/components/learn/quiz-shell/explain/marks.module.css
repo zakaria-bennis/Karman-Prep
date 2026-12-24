@@ -59,7 +59,7 @@
   color: color-mix(in srgb, var(--quiz-correct) 80%, var(--quiz-text));
   font: 700 13px/1 var(--font-hanken, system-ui);
   /* close to its own word, clear of the line under the words above */
-  transform: translateY(calc(-100% + 4px));
+  transform: translateY(calc(-100% + 2px));
   white-space: nowrap;
 }
 .tag[data-foot] {

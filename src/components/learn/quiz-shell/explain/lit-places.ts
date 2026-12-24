@@ -137,6 +137,9 @@ export function rangesOf(pane: HTMLElement, part: Words): Range[] {
     const block = pane.querySelector(selector);
     const ranges = block && rangesIn(block, part.words);
     if (ranges?.length) return ranges;
+    // the passage stands in the other pane and has the words: the same words here are not the ones meant
+    const other = block ? null : pane.closest("[data-quiz-shell]")?.querySelector(selector);
+    if (other && rangesIn(other, part.words)) return [];
   }
   return [];
 }

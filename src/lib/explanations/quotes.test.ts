@@ -29,4 +29,9 @@ describe("finding a quote where it stands", () => {
     expect(found("The light house stood.", "lighthouse")).toBeNull();
     expect(found("He can not go.", "cannot")).toBeNull();
   });
+  it("reads a degree sign as math writes it", () => {
+    expect(found(String.raw`$(\cos 66^\circ)^2$`, "cos 66°")).not.toBeNull();
+    expect(found(String.raw`$(\sin 24^{\circ})$`, "sin 24°")).not.toBeNull();
+    expect(found(String.raw`$(\cos 66^\circ)^2$`, "cos 6°")).toBeNull();
+  });
 });

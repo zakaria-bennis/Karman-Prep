@@ -38,3 +38,8 @@
 .math-lead-tail > .katex {
   padding-left: 0.14em;
 }
+
+/* a short piece of math is never broken in two: "y = g(x)" goes to the next line whole */
+[data-short] {
+  white-space: nowrap;
+}

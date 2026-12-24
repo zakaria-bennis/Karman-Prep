@@ -167,7 +167,9 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
             : []
         );
         news.sort((a, b) => a.at - b.at); // as the choice says them
-        const Word = out.includes(letter) ? "s" : "span";
+        // ruled out: crossed out whole, unless the step marks which of the words fail
+        const failing = news.some((n) => n.tone === "no" || n.tone === "bad");
+        const Word = out.includes(letter) && !failing ? "s" : "span";
         return gone?.includes(letter) || !news.length ? null : (
           <span key={letter} data-out={Word === "s" || undefined}>
             <b>{letter}</b>
