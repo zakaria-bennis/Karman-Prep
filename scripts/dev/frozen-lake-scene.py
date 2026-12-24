@@ -48,9 +48,9 @@ def grow(name, level, load, *a):
     t.grow(name, trees, [1.0] * n + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
 
 
-grow("shore", 1, 0.9, 500, 1100, 5.0, 0.35, 1.5)
-grow("woods", 2, 0.8, 1100, 3200, 5.4, 0.4, 1.6)
-grow("slopes", 2, 0.8, 3200, 7500, 7.0, 0.6, 1.9)
+grow("shore", 1, 1.0, 500, 1100, 7.0, 0.5, 2.2)
+grow("woods", 2, 1.0, 1100, 3200, 7.6, 0.6, 2.3)
+grow("slopes", 2, 1.0, 3200, 7500, 9.0, 0.8, 2.5)
 
 # boulders held in the ice are placed by hand: how far right, how far ahead, how large, how turned
 BOULDERS = (
