@@ -18,7 +18,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float beam = noise(vec2(at.x * 1.6 - at.y * .8 + uTime * .0015, uTime * .0021)) - .5;
   light *= 1. + beam * .26 * smoothstep(6., 40., far);
   // maples against the sun are strong already: the camera's full colours would burn them out
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .60, uLight));
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .55, uLight));
   return airlight(light, dir, min(far, 400.), 20000., mix(vec3(.008, .010, .012), vec3(.50, .54, .58), uLight));
 }
 `;

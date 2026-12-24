@@ -13,7 +13,7 @@ from scipy.sparse.csgraph import connected_components
 s = importlib.import_module("streams-kit")
 kit, rng = s.kit, s.rng
 RED, ORANGE, GOLD, YELLOW = range(4)
-COLOURS = ((0.0, 0.35, (1.35, 0.75, 0.8)), (0.2, 0.6, (1.35, 0.95, 0.8)), (0.45, 0.85, (1.25, 1.0, 0.8)), (0.6, 0.95, (1.2, 1.08, 0.8)))
+COLOURS = ((0.0, 0.35, (1.18, 0.70, 0.55)), (0.2, 0.6, (1.35, 0.95, 0.8)), (0.45, 0.85, (1.25, 1.0, 0.8)), (0.6, 0.95, (1.2, 1.08, 0.8)))
 
 
 def maples(tree, kinds, each=2, size=0.036, seed=9):

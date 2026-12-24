@@ -80,7 +80,7 @@ water.data.materials.append(s.water_material(level, ridge=0.0009, ripple=0.0007,
 heap, dirt = s.height_picture("leaves_forest_ground"), s.height_picture("ganges_river_pebbles")
 x, y = s.view_grid(1.2, 260, int(1300 * fine), int(1500 * fine), 0.8, 2)
 bed = 1 - smooth(-0.5, -0.08, np.abs(x - middle(y)) - half(y) + 0.2 * small(x, y))
-z = ground(x, y) + smooth(40, 12, y) * ((1 - bed) * (s.lay(heap, x, y, 1.5) - 0.5) * 0.05 + bed * (s.lay(dirt, x, y, 1.4) - 0.5) * 0.06)
+z = ground(x, y) + smooth(40, 12, y) * ((1 - bed) * (s.lay(heap, x, y, 1.5) - 0.5) * 0.05 + bed * (s.lay(dirt, x, y, 1.4) - 0.5) * 0.025)
 land = s.sheet("land", x, y, z, [("bed", bed), ("wild", 0.6 * mid(x + 9, y) + 0.5 * big(x, y + 5))])
 p = s.Paint("land")
 gold = p.mix(p.step(p.number("wild"), -0.7, 0.5), p.scan("leaves_forest_ground", "diff", 1.5), p.mix(1.0, p.scan("dry_decay_leaves", "diff", 1.3, 0.6), (1.0, 0.72, 0.42, 1), "MULTIPLY"))
@@ -131,7 +131,7 @@ m_ = importlib.import_module("streams-maples")
 RED, ORANGE, GOLD, YELLOW = range(4)
 trees = m_.Maples(ground)
 for x, y, size, k, turn in (
-    (-5.6, 7.6, 2.9, ORANGE, 0.4), (4.9, 8.6, 2.7, RED, 2.2), (-8.6, 14.5, 2.8, RED, 4.0), (-3.6, 17.0, 2.9, YELLOW, 1.2), (10.8, 3.6, 3.1, GOLD, 5.2), (3.4, 30.0, 2.8, RED, 3.0),
+    (-5.6, 7.6, 2.9, ORANGE, 0.4), (4.9, 8.6, 2.7, RED, 2.2), (-8.6, 14.5, 2.8, GOLD, 4.0), (-3.6, 17.0, 2.9, YELLOW, 1.2), (10.8, 3.6, 3.1, GOLD, 5.2), (3.4, 30.0, 2.8, YELLOW, 3.0),
     (-9.5, 24.0, 3.0, GOLD, 5.0), (9.0, 21.0, 2.9, ORANGE, 1.0),
 ):  # fmt: skip
     trees.at(x, y, size, k, turn)
@@ -141,13 +141,13 @@ ok = (np.abs(x - middle(np.clip(y, 0, 26))) > 4.6) & (np.hypot(x, y) > 9) & ((y 
 # the sun comes in low from the right: keep its way open
 aside, along = x * math.cos(SUN) + (y - 6) * math.sin(SUN), -x * math.sin(SUN) + (y - 6) * math.cos(SUN)
 ok &= ~((np.abs(aside) < 6) & (along > 0) & (along < 40))
-trees.grove(x[ok], y[ok], 2.0, 3.3, (0.24, 0.30, 0.26, 0.20))
+trees.grove(x[ok], y[ok], 2.0, 3.3, (0.14, 0.26, 0.33, 0.27))
 n = 900
 x, y = rng.uniform(-190, 190, n), rng.uniform(95, 215, n)
-trees.grove(x, y, 2.2, 3.8, (0.22, 0.32, 0.26, 0.20))
+trees.grove(x, y, 2.2, 3.8, (0.14, 0.28, 0.32, 0.26))
 # dark firs among them, which make the red ones redder
 firs = kit.grab("fir_tree_01", ["fir_tree_01_c_LOD1"])
-x, y = rng.uniform(-120, 120, 130), rng.uniform(34, 190, 130)
+x, y = rng.uniform(-120, 120, 420), rng.uniform(26, 190, 420)
 ok = (np.abs(x - middle(np.clip(y, 0, 26))) > 7) & (big(x * 0.4, y * 0.4 + 60) > -0.2)
 s.plant("firs", firs, x[ok], y[ok], ground(x[ok], y[ok]) - 0.3, 0.75, 1.25, None, 0.03)
 ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), 0.95, 1.1, 0.42))
@@ -155,9 +155,9 @@ x, y = s.sow(1800, 2.2, 50, 0.72, 1.5)
 ok = (np.abs(x - middle(y)) - half(y) > 0.4) & (mid(x + 70, y) > 0.35)
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.1, None, 0.18)
 # undergrowth between the trees: their own young, and ferns gone yellow
-x, y = s.sow(520, 12, 120, 0.75, 3, 0.1)
+x, y = s.sow(330, 12, 120, 0.75, 3, 0.1)
 ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.4) & (big(x + 33, y) > -0.5)
-trees.grove(x[ok], y[ok], 0.35, 0.95, (0.25, 0.25, 0.25, 0.25))
+trees.grove(x[ok], y[ok], 0.35, 0.95, (0.15, 0.20, 0.35, 0.30))
 x, y = s.sow(5200, 12, 90, 0.75, 3, 0.1)
 ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 0.8) & (mid(x + 70, y) > -0.1)
 s.plant("far ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.7, 1.5, None, 0.18)
