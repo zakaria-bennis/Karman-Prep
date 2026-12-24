@@ -245,15 +245,12 @@ if len(edge):
     s.plant("edge ferns", ferns, *edge[half_].T, 0.5, 1.1, None, 0.8)
     s.plant("edge herbs", herbs, *edge[~half_].T, 1.0, 2.2, None, 0.8)
 x, y = s.sow(7000, 2.2, 18, 0.75, 1.5, 0.3)
-ok = (outside(x, y) > 0.35) & (mid(x + 20, y) > -0.7)
+ok = (outside(x, y) > 0.35) & (mid(x + 20, y) > -0.7) & (y > 6)  # nothing stands close before the camera
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.55, 1.2, None, 0.16)
 grass = s.leaves(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c", "small_a")]))
 x, y = s.sow(16000, 1.9, 18, 0.75, 1.5, 0.4)
-ok = outside(x, y) > 0.1
+ok = (outside(x, y) > 0.1) & (y > 5)
 s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]), 0.6, 1.3, None, 0.2)
-for x, y, size, turn, k in ((-2.3, 2.7, 1.2, 0.3, 1), (-3.3, 3.3, 1.4, 2.0, 2), (2.7, 2.6, 1.2, 4.0, 1), (3.7, 3.2, 1.4, 1.0, 2)):
-    o = s.link(ferns[k].copy())
-    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.02), (size,) * 3, (0.1, 0.05, turn)
 # trees over the edge, the light coming down between them
 tree = s.leaves(s.tinted(kit.grab("tree_small_02", ["tree_small_02_LOD0"]) + kit.grab("island_tree_02", ["island_tree_02_LOD0"]), 0.95, 0.9))
 for x, y, z, size, k, turn in (
