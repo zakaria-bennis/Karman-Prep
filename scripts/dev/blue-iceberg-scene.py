@@ -27,7 +27,7 @@ r = np.random.default_rng(4)
 # ---- the arch: a tall broken tower, a bridge, and a long washed back that slopes into the sea
 old = b.ice()
 arch = b.berg(
-    "arch", 7, old, 0.15 / fine**0.8,
+    "arch", 7, old, 0.13 / fine**0.8,
     high=((-46, 0.5), (-41, 11), (-33, 25), (-25, 31), (-17, 27), (-8, 23.5), (4, 21.5), (14, 19), (22, 14), (31, 10), (39, 5.5), (47, 0.4)),
     deep=((-46, 6), (-38, 20), (-26, 30), (-14, 21), (0, 15), (12, 18), (26, 24), (38, 17), (47, 5)),
     holes=((-1.5, 11.5, 15.5, 0.10),),
@@ -50,15 +50,15 @@ for k, x, y, turn, size in ((1, -640, 1500, 0.4, 1.3), (0, 900, 2600, -0.2, 1.8)
 small = b.ice(0.25)
 bits = []
 for k in range(9):
-    a, t = r.uniform(17, 34), r.uniform(6, 16)
+    a, t = r.uniform(14, 30), r.uniform(4, 13)
     tall = ((-a, 0.5), (-a * 0.6, t * r.uniform(0.4, 1)), (0, t), (a * 0.5, t * r.uniform(0.3, 1)), (a, 0.5))
-    bits.append(b.berg(f"bit{k}", 40 + k, small, 0.7, tall, ((-a, 8), (0, a * r.uniform(0.7, 1.3)), (a, 7)), under=9, old=((0.4, 0.05, 0.02),), shrink=11.0))
+    bits.append(b.berg(f"bit{k}", 40 + k, small, 0.7, tall, ((-a, 8), (0, a * r.uniform(0.7, 1.3)), (a, 7)), under=9, old=((0.22, 0.12 * r.normal(), 0.1 * r.normal()),), shrink=11.0))
 spots, sizes = [], []
-for _ in range(700):  # a loose trail, drawn out along the current
+for _ in range(900):  # a loose trail, drawn out along the current
     along = r.beta(1.2, 1.6)
     y = 13 + 330 * along**1.6
     spots.append((-26 + 0.42 * y + r.normal(0, 5 + 0.10 * y) + 14 * np.sin(y / 19), y, 0))
-    sizes.append(np.clip(0.10 + 0.16 * r.pareto(1.7), 0, 1.5))
+    sizes.append(np.clip(0.05 + 0.075 * r.pareto(1.5), 0, 1.1))
 spots = np.array(spots)
 keep = ~((np.abs(spots[:, 0] - 9) < 50) & (np.abs(spots[:, 1] - 138) < 20))
 kit.scatter("crumbs", bits, spots[keep], np.array(sizes)[keep], [1] * 9, 0.15)
@@ -71,14 +71,14 @@ p.set(Base_Color=(0.003, 0.030, 0.038, 1), Roughness=1.0)
 bed.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 58, 26, 4.2, (1, 0.97, 0.92), 0.2)
+    kit.sky("qwantani_moonrise_puresky", 80, 26, 4.2, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(26000, (0.017, 0.038, 0.068), mirrored=True)
 else:
-    kit.sky("rosendal_park_sunset_puresky", 58, 9, 5.5, (1, 0.76, 0.56), 0.17)
+    kit.sky("rosendal_park_sunset_puresky", 80, 9, 6.0, (1, 0.76, 0.56), 0.115)
     w.one_sun(7.0)
-    w.deepen_sky(0.80)
-    w.air(26000, (0.50, 0.46, 0.53), (0.66, 0.55, 0.52), 58, mirrored=True)
+    w.deepen_sky(0.62)  # the page's camera adds the colour
+    w.air(26000, (0.44, 0.43, 0.49), (0.58, 0.50, 0.49), 80, mirrored=True)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

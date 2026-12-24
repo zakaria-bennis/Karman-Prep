@@ -57,12 +57,15 @@ def berg(name, seed, material, step, high, deep, holes=(), under=9.0, tilt=(0.10
     washed = 1 / (1 + np.exp(np.clip((z - lines[-1] - 1.2 * slow[2]) / 0.7, -20, 20)))
     p = np.stack(np.broadcast_arrays(x, y, z), -1).astype("f4")
     bowls = lakes_ice.cups(r, p + 0.5 * slow[2][..., None], 3.4)
-    solid += washed * (0.32 * (0.5 - bowls))
+    solid += washed * (0.50 * (0.45 - bowls))
     del bowls
-    solid += washed * 0.13 * (0.5 - lakes_ice.cups(r, p * np.array([1, 1, 0.55], "f4"), 1.1))
-    broken = 1.05 * lakes_ice.splinters(r, p, 7.5) + 0.42 * lakes_ice.splinters(r, p, 2.6) + 0.15 * lakes_ice.splinters(r, p, 0.95)
+    solid += washed * 0.20 * (0.45 - lakes_ice.cups(r, p * np.array([1, 1, 0.42], "f4"), 1.2))
+    broken = 1.35 * lakes_ice.splinters(r, p, 7.5) + 0.62 * lakes_ice.splinters(r, p, 2.6) + 0.26 * lakes_ice.splinters(r, p, 0.95)
     solid += (1 - washed) * broken * 0.95
-    del broken, p
+    # long cracks, where the next piece will go
+    crack = np.minimum(np.abs(lakes_ice.noise(r, shape, m(13)) + 0.10 * slow[2]), np.abs(lakes_ice.noise(r, shape, m(19)) + 0.10 * slow[2]))
+    solid += 0.55 * np.exp(-((crack / 0.035) ** 2)) * np.clip(1.3 - washed, 0.25, 1)
+    del broken, p, crack
     for k in lines:  # the notch each waterline has cut
         solid += 0.75 * np.exp(-(((z - k + 0.3 * slow[2]) / 0.55) ** 2)) * (1 if k is lines[0] else 0.7)
     solid += 1.5 * np.exp(-((np.maximum(z - 0.1, 0) / 1.0) ** 1.5) - (np.minimum(z, 0) / 1.6) ** 2)  # and the one of today
@@ -105,16 +108,16 @@ def ice(scale=1.0):
     bands = p.sum("MAXIMUM", p.ramp(wide, (0.57, 0.0), (0.64, 1.0)), p.sum("MULTIPLY", p.ramp(thin, (0.62, 0.0), (0.67, 1.0)), 0.7))
     bare = p.sum("ADD", p.sum("MULTIPLY", p.number("washed"), 0.55), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 1.4))
     bare = p.sum("ADD", bare, p.sum("MULTIPLY", p.number("hollow"), 0.35))
-    blue = p.ramp(bare, (0.15, 0.0), (0.95, 0.72))
+    blue = p.ramp(bare, (0.25, 0.0), (1.05, 0.60))
     blue = p.sum("MAXIMUM", blue, p.sum("MULTIPLY", bands, 0.9))
     snow = p.ramp(p.sum("ADD", up, p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.6)), (0.50, 0.0), (0.72, 1.0))  # new snow on its shoulders
     blue = p.sum("MULTIPLY", blue, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", snow, p.ramp(level, (2.0, 0.0), (5.0, 0.9)))))
-    c = p.mix(blue, (0.83, 0.865, 0.88), (0.22, 0.47, 0.60))
-    c = p.mix(p.ramp(level, (-0.3, 1.0), (0.9, 0.0)), c, (0.20, 0.44, 0.50))  # wet at the water
+    c = p.mix(blue, (0.82, 0.838, 0.845), (0.40, 0.535, 0.60))
+    c = p.mix(p.ramp(level, (-0.3, 1.0), (0.7, 0.0)), c, (0.34, 0.47, 0.50))  # wet at the water
     p.set(Base_Color=c, IOR=1.31, Specular_IOR_Level=0.5)
     p.set(Roughness=p.sum("SUBTRACT", 0.62, p.sum("MULTIPLY", blue, 0.42)))
-    p.set(Subsurface_Weight=0.85, Subsurface_Scale=0.8 * scale)
-    p.body.inputs["Subsurface Radius"].default_value = (0.25, 0.75, 1.0)
+    p.set(Subsurface_Weight=0.40, Subsurface_Scale=0.35 * scale)
+    p.body.inputs["Subsurface Radius"].default_value = (0.45, 0.8, 1.0)
     crystals = p.node("ShaderNodeTexVoronoi", where, None, 7.0 / scale).outputs[0]
-    p.set(Normal=p.bump(p.sum("ADD", fine, p.sum("MULTIPLY", crystals, 0.25)), 0.10 * scale, 0.8))
+    p.set(Normal=p.bump(p.sum("ADD", fine, p.sum("MULTIPLY", crystals, 0.35)), 0.22 * scale, 1.0))
     return p.m

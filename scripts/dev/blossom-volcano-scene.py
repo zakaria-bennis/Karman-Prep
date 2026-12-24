@@ -110,6 +110,13 @@ strew("grass", grass, int(60000 * (1 if fine == 1 else 0.6)), 0.35, 0.95, 0.25, 
 seeds = kit.grab("grass_bermuda_01", [f"grass_bermuda_01_seedling_{k}" for k in "abcd"])
 strew("stalks", seeds, 2600, 0.8, 1.9, 0.25, (0.08, 9), grows=True)
 stones = [o for a in ("boulder_01", "namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.0)]
+for o in stones:  # old lava, gray
+    for m in o.data.materials:
+        if m and not m.get("gray"):
+            m["gray"] = True
+            k = w.Paint("", m)
+            if k.body.inputs["Base Color"].links:
+                k.set(Base_Color=k.mix(1.0, k.tone(k.body.inputs["Base Color"].links[0].from_socket, 0.18, 0.62), (0.86, 0.88, 0.92), "MULTIPLY"))
 strew("pebbles", stones, 60000, 0.02, 0.085, 1.0, (-0.45, 0.13))
 strew("stones", stones, 2600, 0.10, 0.34, 0.6, (-0.40, 0.10))
 petals = b.fallen()

@@ -140,7 +140,7 @@ def old_bark(o):
     c = p.mix(p.ramp(rings, (0.60, 0.0), (0.68, 0.75)), c, (0.24, 0.20, 0.17))
     c = p.mix(p.ramp(moss, (0.56, 0.0), (0.70, 0.7)), c, (0.105, 0.120, 0.070))  # lichen
     p.set(Base_Color=c, Roughness=0.9)
-    p.set(Normal=p.bump(plates, 0.035, 1.0, p.bump(rings, 0.014, 0.8)))
+    p.set(Normal=p.bump(plates, 0.07, 1.0, p.bump(rings, 0.03, 1.0)))
 
 
 def old_wood(co, starts, wide, r, thick=0.022):
