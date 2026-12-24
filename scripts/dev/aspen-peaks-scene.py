@@ -1,4 +1,4 @@
-"""Gold aspens: Mount Sneffels in Colorado at the end of September, its gray teeth over hills of golden aspen and dark
+"""Aspen peaks: Mount Sneffels in Colorado at the end of September, its gray teeth over hills of golden aspen and dark
 spruce, first snow on its ledges (US Geological Survey, 1 m laser survey and aerial photographs, public domain). Every
 wood stands where the photograph from the air has one: aspen where it is light green, spruce where it is dark. Crowns,
 grass and stones are scans (Poly Haven, CC0).
@@ -9,7 +9,7 @@ grass and stones are scans (Poly Haven, CC0).
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 shrub_02 grass_medium_01 grass_medium_02 wild_rooibos_bush
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_05 aerial_rocks_02 aerial_grass_rock kloofendal_48d_partly_cloudy_puresky kloppenheim_02_puresky
-    for l in day night; do python scripts/dev/gold-aspens-scene.py $l /tmp/$l.exr 2560 1600 80; done
+    for l in day night; do python scripts/dev/aspen-peaks-scene.py $l /tmp/$l.exr 2560 1600 80; done
 """
 import importlib
 import os
