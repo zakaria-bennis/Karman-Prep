@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whiteboard writing test</title>
+<meta name="claude:search" content="A practice whiteboard for math. Write numbers and letters or draw shapes with a mouse, finger or pen, and it steadies the handwriting, lines it up and squares up triangles, circles and lines. A switch compares the writing as drawn, tidied, or turned into neat letters. A handwriting clean-up sketchpad beside two sample math questions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#dfe6f3,#171a2e);--sheet:light-dark(#fbfaf7,#262736);--ink:light-dark(#1d1a22,#f6f1e7);--soft:light-dark(#56505f,#cfc9d8);
+--line:light-dark(rgb(29 26 34/.16),rgb(255 255 255/.18));--edge:light-dark(rgb(29 26 34/.55),rgb(246 241 231/.42));--well:light-dark(rgb(29 26 34/.07),rgb(255 255 255/.08));
+--lens:light-dark(#fff,#454557);--pick:light-dark(#0a64f0,#2e8bff);--focus:light-dark(#2a4fc4,#a9c1ff);
+--p1:light-dark(#1d1a22,#f6f1e7);--p2:light-dark(#a86a00,#ffd27a);--p3:light-dark(#a5372c,#ff9d8c);--p4:light-dark(#1f5fd0,#8fbcff);--p5:light-dark(#1f6b45,#9be0c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--pick);color:#fff}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:8px 16px;background:var(--sheet);border-bottom:1px solid var(--line);position:relative;z-index:2}
+.seg{display:flex;padding:3px;border-radius:14px;background:var(--well)}
+button{font:inherit;font-size:15px;font-weight:500;color:var(--soft);background:none;border:0;border-radius:11px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer;transition:color .12s,background .12s,transform .12s;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.38;cursor:default;transform:none}
+button[aria-pressed=true]{color:var(--ink);background:var(--lens);box-shadow:0 1px 4px -1px rgb(0 0 0/.35)}
+@media(hover:hover){button:not(:disabled):hover{color:var(--ink)}}
+:focus-visible{outline:2.5px solid var(--focus);outline-offset:2px}
+.tools{display:flex;align-items:center;gap:6px}
+.tools>*,.seg>*{flex:none}
+.icon{padding:0;display:grid;place-items:center}
+.inks{display:flex}
+.inks button{min-width:34px;padding:0;display:grid;place-items:center;background:none;box-shadow:none}
+.inks i{width:20px;height:20px;border-radius:50%;transition:transform .13s cubic-bezier(.22,1,.36,1)}
+.inks [aria-pressed=true] i{transform:scale(1.12);box-shadow:0 0 0 2.5px var(--sheet),0 0 0 4.5px var(--ink)}
+main{position:relative;overflow:hidden}
+article{position:absolute;left:50%;top:20px;translate:-50% 0;width:min(560px,calc(100% - 32px));padding:20px 24px;border-radius:20px;background:var(--sheet);box-shadow:0 10px 26px -18px rgb(0 0 0/.55)}
+h1{font-size:19px;line-height:1.45;font-weight:500;margin:0 0 14px;text-wrap:pretty}
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.choices button{border:1.5px solid var(--edge);color:var(--ink);font-size:17px;border-radius:14px}
+.choices [aria-checked=true]{background:var(--pick);border-color:var(--pick);color:#fff}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+canvas.erase{cursor:none}
+#say{position:absolute;left:16px;right:16px;bottom:14px;margin:0;text-align:center;font-size:15px;color:var(--soft);pointer-events:none}
+@media(max-width:640px){header{gap:6px;padding:6px 8px}button{padding:0 9px;font-size:14px}.tools{gap:0}.icon{min-width:38px;padding:0}article{top:12px;padding:14px 16px}h1{font-size:17px}.inks button{min-width:29px}.inks i{width:17px;height:17px}#clear{padding:0 6px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="seg" id="modes" role="group" aria-label="How your writing looks">
+    <button data-m="off">As written</button><button data-m="own">Tidied</button><button data-m="neat">Neat letters</button>
+  </div>
+  <div class="tools" role="toolbar" aria-label="Pencil tools">
+    <div class="seg"><button id="pen" aria-pressed="true">Pen</button><button id="eraser" aria-pressed="false">Eraser</button></div>
+    <div class="inks" id="inks"></div>
+    <button id="undo" class="icon" aria-label="Undo" title="Undo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button><button id="redo" class="icon" aria-label="Redo" title="Redo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button><button id="clear">Clear</button>
+  </div>
+  <div class="seg" id="kinds" role="group" aria-label="Question"><button data-k="algebra">Algebra</button><button data-k="geometry">Geometry</button></div>
+</header>
+<main>
+  <article><h1 id="ask"></h1><div class="choices" id="choices" role="radiogroup" aria-label="Answers"></div></article>
+  <canvas id="board" aria-label="Whiteboard"></canvas>
+  <p id="say" role="status"></p>
+</main>
+<script>/*ENGINE*/</script>
+<script>{/*BOARD*/}</script>
+</body>
+</html>
