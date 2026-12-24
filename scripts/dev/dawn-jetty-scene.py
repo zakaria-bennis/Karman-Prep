@@ -3,7 +3,7 @@ first light and in a lilac dusk, one window lit far off. Boat and jetty are buil
 public/places/dawn-jetty/CREDITS.md
 
     for l in day night; do python scripts/dev/dawn-jetty-scene.py $l /tmp/jetty/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py dawn-jetty /tmp/jetty eye=2.0 pitch=-1 half=31 day=1.7 night=1.0 swell=0.012 sky=18501117:0:0.95:0.75:0.9 dusk=1 nightsky=34923674:1:0.55:0.95
+    python scripts/dev/lakes-plate.py dawn-jetty /tmp/jetty eye=2.0 pitch=-1 half=31 day=1.7 night=1.0 swell=0.0006 sky=18501117:0:0.95:0.75:0.9 dusk=1 nightsky=34923674:1:0.55:0.95
 """
 import importlib
 import os
@@ -96,7 +96,7 @@ kit.scatter("reeds", reeds, np.stack([x, y, 0 * x - 0.05], -1), rng.uniform(0.7,
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0035, 0.0050, 0.0050)), (1.0, (0.0035, 0.0050, 0.0050))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 4000, -1.4)
-surface = water.still(EYE, HALF, 23, wind=0.00012, shortest=0.10, longest=2.6, breath=14.0, calm=0.05)
+surface = water.still(EYE, HALF, 23, wind=0, shortest=0.10, longest=2.6, breath=14.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", 100, 6, 0.3, (0.9, 0.75, 1.0), 0.9)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")

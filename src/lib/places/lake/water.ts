@@ -11,9 +11,14 @@
  *  the short crests of `rippled` over it (not where a place says `#define STILL` before WATER and lays on its own).
  *  `rippled(p, far)`: -1 to 1, the ripples of a light wind as one sees them on the open water at the place `p` (metres to the
  *  right and ahead): to lighten a crest with the sky and darken a trough.
+ *  `broken(at, steep)`: for a picture whose water was drawn as a perfect mirror, in place of `ripple`: how far those crests throw the
+ *  mirror up and down; `steep`: .02 in a breath of wind, .06 in a breeze.
  *  `along(x, speed)`: a slow swell from side to side. `lifted(light, much)`: opens the shadows, so words on glass over them
  *  stay easy to read. */
 export const WATER = /* glsl */ `
+// what broken() found at this point: its crest, and where the point lay before the mirror was thrown aside (below 0: not run)
+float crestHere = 0.;
+vec2 unbroken = vec2(-1.);
 vec3 lifted(vec3 light, float much) {
   return light + vec3(.94, 1., 1.06) * much * exp(-dot(light, vec3(.3, .55, .15)) * 11.);
 }
@@ -100,6 +105,17 @@ float rippled(vec2 p, float far) {
   float shimmer = (noise(q * .21) - .5) * 2.4 + (noise(q * .53 + .3) - .5) * 1.6;
   return clamp(mix(sum / sqrt(all) * mix(.45, 1.25, breath), shimmer, distant), -1., 1.);
 }
+// how far to look aside where a perfect mirror is broken by those ripples: up and down only, a crest tilts it by "steep"
+vec2 broken(vec2 at, float steep) {
+  float water = mask(at);
+  if (water < .01) return vec2(0.);
+  vec3 d = look(at);
+  float far = uEye * length(d) / max(-d.z, .0004), crest = rippled(d.xy / length(d) * far, far);
+  crestHere = crest;
+  unbroken = at;
+  vec2 by = vec2(0., clamp(crest * steep / uHalf * uPlate.x / uPlate.y, -.05, .05));
+  return by * water * mask(at + by) * mask(at + by * 2.);
+}
 vec3 alive(vec3 light, vec2 at, float span, float steep) {
   float water = mask(at);
   if (water < .01) return light;
@@ -111,7 +127,8 @@ vec3 alive(vec3 light, vec2 at, float span, float steep) {
 #ifndef STILL
   // and over it the short crests of the breeze: each shows the sky above, a trough the dark of the water
   vec3 d = look(at);
-  float far = uEye / max(-d.z / length(d), .0004), crest = rippled(d.xy / length(d) * far, far) * (.25 + s.z) * mix(.30, 1., uLight);
+  float far = uEye / max(-d.z / length(d), .0004),
+    crest = (unbroken.x < 0. ? rippled(d.xy / length(d) * far, far) : crestHere) * (.25 + s.z) * mix(.30, 1., uLight);
   light *= 1. + water * steep * (max(crest, 0.) * vec3(8.5, 9., 9.5) + min(crest, 0.) * 6.5);
 #endif
   return light;

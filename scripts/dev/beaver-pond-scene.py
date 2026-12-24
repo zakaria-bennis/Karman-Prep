@@ -3,7 +3,7 @@ the morning sun and in silver fog at dusk. Lodge, dam and dead trees are built i
 public/places/beaver-pond/CREDITS.md
 
     for l in day night; do python scripts/dev/beaver-pond-scene.py $l /tmp/beaver/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py beaver-pond /tmp/beaver eye=1.9 pitch=-2 half=31 day=1.7 night=1.0 swell=0.012 sky=767991:1:1:0.65 dusk=1 nightsky=29450760:0:0.32:0.06
+    python scripts/dev/lakes-plate.py beaver-pond /tmp/beaver eye=1.9 pitch=-2 half=31 day=1.7 night=1.0 swell=0.0006 sky=767991:1:1:0.65 dusk=1 nightsky=29450760:0:0.32:0.06
 """
 import importlib
 import os
@@ -101,7 +101,7 @@ kit.scatter("fallen", leaf, np.stack([x, y, 0 * x + 0.004], -1), rng.uniform(0.7
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0050, 0.0042, 0.0022)), (1.0, (0.0050, 0.0042, 0.0022))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 4000, -1.4)
-water.still(EYE, HALF, 23, wind=0.00012, shortest=0.10, longest=2.6, breath=14.0, calm=0.05)
+water.still(EYE, HALF, 23, wind=0, shortest=0.10, longest=2.6, breath=14.0, calm=0.05)
 if light == "night":
     kit.sky("kloofendal_overcast_puresky", 110, 40, 0.15, (0.95, 0.98, 1.0), 0.45)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")

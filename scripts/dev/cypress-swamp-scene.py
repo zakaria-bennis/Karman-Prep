@@ -3,7 +3,7 @@ and in the last amber light. The trees are grown in lakes_swamp.py; bark and sho
 public/places/cypress-swamp/CREDITS.md
 
     for l in day night; do python scripts/dev/cypress-swamp-scene.py $l /tmp/swamp/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py cypress-swamp /tmp/swamp eye=1.7 pitch=4 half=31 day=2.1 night=1.0 swell=0.02 sky=12141494:1:1:0.6:0.7 dusk=1 nightsky=18501117:1:0.75:0.95:0.95
+    python scripts/dev/lakes-plate.py cypress-swamp /tmp/swamp eye=1.7 pitch=4 half=31 day=2.1 night=1.0 swell=0.0006 sky=12141494:1:1:0.6:0.7 dusk=1 nightsky=18501117:1:0.75:0.95:0.95
 """
 import importlib
 import os
@@ -106,7 +106,7 @@ jungle.alive("lily leaves", leaf, x, y, 0 * x + 0.001, size, [4, 4, 2, 1], 0.01)
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0030, 0.0030, 0.0018)), (1.0, (0.0030, 0.0030, 0.0018))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.5)
-water.still(EYE, HALF, 19, wind=0.00018, shortest=0.10, longest=2.4, breath=8.0, calm=0.05)
+water.still(EYE, HALF, 19, wind=0, shortest=0.10, longest=2.4, breath=8.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_sunset_puresky", 4, 3.5, 3.2, (1, 0.46, 0.16), 0.55)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")

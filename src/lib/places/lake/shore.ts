@@ -50,6 +50,7 @@ vec3 fireflies(vec3 light, vec2 at) {
   return light;
 }
 vec3 falling(vec3 light, vec2 at, vec3 colour) {
+  if (unbroken.x >= 0.) at = unbroken; // the leaf falls before the water, not in its mirror
   float wide = uPlate.x / uPlate.y, tall = 2. * uHalf / wide, there = soft(at);
   for (int i = 0; i < 9; i++) {
     float n = float(i), every = 27. + 9. * fract(n * .618);

@@ -3,7 +3,7 @@ shore of willows in thin mist; and the same before it, in the first pink. The lo
 public/places/lotus-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lotus-lake-scene.py $l /tmp/lotus/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lotus-lake /tmp/lotus eye=1.85 pitch=-4 half=31 day=1.7 night=1.0 swell=0.012 sky=12773115:1:1.05:0.8 dusk=1 nightsky=2847648:0:0.32:0.60
+    python scripts/dev/lakes-plate.py lotus-lake /tmp/lotus eye=1.85 pitch=-4 half=31 day=1.7 night=1.0 swell=0.0006 sky=12773115:1:1.05:0.8 dusk=1 nightsky=2847648:0:0.32:0.60
 """
 import importlib
 import os
@@ -91,7 +91,7 @@ for name, start, reach, x0, x1, high, seed, n, low, tall, bushes in (
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0045, 0.0060, 0.0040)), (1.0, (0.0045, 0.0060, 0.0040))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 6000, -1.2)
-water.still(EYE, HALF, 26, wind=0.00016, shortest=0.10, longest=2.6, breath=16.0, calm=0.04)
+water.still(EYE, HALF, 26, wind=0, shortest=0.10, longest=2.6, breath=16.0, calm=0.04)
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", -30, 5, 0.04, (1, 0.62, 0.60), 0.9)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")

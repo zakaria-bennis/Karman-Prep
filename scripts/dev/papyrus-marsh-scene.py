@@ -2,7 +2,7 @@
 them, and with a gold moon just up. The plants are modelled in lakes_jungle.py. public/places/papyrus-marsh/CREDITS.md
 
     for l in day night; do python scripts/dev/papyrus-marsh-scene.py $l /tmp/marsh/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py papyrus-marsh /tmp/marsh eye=1.5 pitch=3 half=31 day=1.6 night=1.0 swell=0.012 sky=479517:0:0.95:0.75:0.85 dusk=1 nightsky=12141494:0:0.26:0.45:0.66:7,5.5
+    python scripts/dev/lakes-plate.py papyrus-marsh /tmp/marsh eye=1.5 pitch=3 half=31 day=1.6 night=1.0 swell=0.0006 sky=479517:0:0.95:0.75:0.85 dusk=1 nightsky=12141494:0:0.26:0.45:0.66:7,5.5
 """
 import importlib
 import os
@@ -78,7 +78,7 @@ jungle.alive("stars", stars, x[pick] + 0.12, y[pick], 0 * pick, rng.uniform(0.8,
 
 DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0045, 0.0055, 0.0030)), (1.0, (0.0045, 0.0055, 0.0030))))
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.0)
-water.still(EYE, HALF, 18, wind=0.00020, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
+water.still(EYE, HALF, 18, wind=0, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -7, 6, 0.6, (1, 0.72, 0.40), 0.22)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")

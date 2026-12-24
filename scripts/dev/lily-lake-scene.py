@@ -2,7 +2,7 @@
 Haven, CC0; the lilies, palms and shore plants are modelled in lakes_jungle.py. public/places/lily-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lily-lake-scene.py $l /tmp/lily/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lily-lake /tmp/lily eye=2.1 pitch=-1.5 half=31 day=1.7 night=1.0 swell=0.02 sky=531756:1:1:0.6 dusk=1 nightsky=4978430:0:0.60:0.90:0.9
+    python scripts/dev/lakes-plate.py lily-lake /tmp/lily eye=2.1 pitch=-1.5 half=31 day=1.7 night=1.0 swell=0.0006 sky=531756:1:1:0.6 dusk=1 nightsky=4978430:0:0.60:0.90:0.9
 """
 import importlib
 import os
@@ -109,7 +109,7 @@ jungle.alive("blooms", buds, x[which] + np.cos(a) * away, y[which] + np.sin(a) *
 # three where one looks first
 jungle.alive("first blooms", buds, np.array([-1.35, 2.75, -3.4]), np.array([4.9, 6.6, 8.2]), np.zeros(3) - 0.02, np.array([1.15, 1.1, 1.2]), [3, 2, 2], 0.1)
 
-water.still(EYE, HALF, 24, wind=0.00022, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
+water.still(EYE, HALF, 24, wind=0, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", 24, 6, 0.3, (0.9, 0.95, 0.75), 1.0)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")

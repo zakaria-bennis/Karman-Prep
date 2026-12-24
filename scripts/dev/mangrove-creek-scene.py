@@ -3,7 +3,7 @@ noon and in the gray of a storm. The trees are grown in lakes_swamp.py; bark and
 public/places/mangrove-creek/CREDITS.md
 
     for l in day night; do python scripts/dev/mangrove-creek-scene.py $l /tmp/creek/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=1.9 swell=0.02 sky=29450760:1:0.95:0.7 dusk=1 nightsky=31362791:0:0.42:0.75
+    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=1.9 swell=0.0006 sky=29450760:1:0.95:0.7 dusk=1 nightsky=31362791:0:0.42:0.75
 """
 import importlib
 import os
@@ -72,7 +72,7 @@ mud.put(mud.node("ShaderNodeHueSaturation", None, 0.45, 0.13, 1.0, mud.scan("dry
 GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.38, 0.40, 0.22)), (0.08, (0.05, 0.07, 0.03)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.003, 0.005, 0.0025)), (0.08, (0.0045, 0.0080, 0.0038)), (0.2, (0.0045, 0.0085, 0.0045)), (1.0, (0.0055, 0.0100, 0.0050))))
 lakes.wetted(mud, look=GREEN)
 lakes.sheet("bed", x, y, floor).data.materials.append(mud.m)
-water.still(EYE, HALF, 19, wind=0.00030, shortest=0.12, longest=3.2, breath=6.0, calm=0.05)
+water.still(EYE, HALF, 19, wind=0, shortest=0.12, longest=3.2, breath=6.0, calm=0.05)
 if light == "night":
     kit.sky("kloofendal_overcast_puresky", -40, 40, 0.2, (0.92, 1.0, 0.95), 0.50)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
