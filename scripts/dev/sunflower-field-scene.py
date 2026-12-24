@@ -68,7 +68,7 @@ for close, near, far, along in ((0, 1.25, 9, 1), (1, 9, 45, 1), (2, 45, 130, 1),
     a, b = a.ravel() + rng.normal(0, 0.05, a.size), b.ravel() + rng.normal(0, 0.05, b.size)
     x, y = b * math.cos(TURN) + a * math.sin(TURN), a * math.cos(TURN) - b * math.sin(TURN)
     ok = (y > near) & (y <= far) & (np.abs(x) < y * WIDE + 1.5) & (inside(x, y) > 0) & (rng.uniform(size=len(x)) > (0.05 if along == 1 else 0.0))
-    ok &= np.hypot(x, y) > 1.45
+    ok &= np.hypot(x, y) > 2.1
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 1.8, 0.4)
     x, y = x[ok], y[ok]

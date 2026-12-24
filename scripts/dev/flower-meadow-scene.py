@@ -36,7 +36,7 @@ BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 
 # ---- the land: turf near by, sagebrush and woods, then rock and June's snow
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 3600, 380), np.linspace(3608, 11500, 1500), np.geomspace(11530, 15500, 90)]), np.linspace(-1, 1, 1700), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 3600, 320), np.linspace(3610, 11500, 1080), np.geomspace(11540, 15500, 60)]), np.linspace(-1, 1, 1380), indexing="ij")
 side = across * (ahead * 0.52 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 14) - 33) / 14, 0, 1) * np.clip((ahead - 3300) / 900, 0, 1)
@@ -76,8 +76,8 @@ turf.data.materials.append(p.m)
 # ---- the woods, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
-m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.44, apart=5.0, most=75000)
-m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 11, 1250, dark=0.50, apart=4.6, most=270000)
+m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.44, apart=5.0, most=65000)
+m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 11, 1250, dark=0.50, apart=4.6, most=220000)
 
 
 def wood(x, y):
