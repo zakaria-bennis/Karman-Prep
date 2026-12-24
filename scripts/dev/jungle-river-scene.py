@@ -43,6 +43,11 @@ river = far_from(wet > 0.0, 1.1)
 bank = far_from((wet > 0.0) | (leafy < 0.42), 1.3)  # water and the sand beside it: everything without trees
 
 
+def GNAW(x, y):
+    """Metres by which the banks stray from the smooth line the satellite saw: bites, spits and small bays."""
+    return 5.0 * patches(x, y, 46, 51) + 2.6 * patches(x, y, 15, 52)
+
+
 class Plain:
     """The flat land by the river, as h.Land is for mountains: x right, y ahead, metres from the water's level."""
 
@@ -55,7 +60,7 @@ class Plain:
 
     def look(self, field, x, y, order=1):
         r, c = self.spot(np.asarray(x, "f8"), np.asarray(y, "f8"))
-        return map_coordinates(field, [r, c], order=order, mode="nearest")
+        return map_coordinates(field, [r, c], order=order, mode="nearest") + (GNAW(x, y) if field is bank else 0.35 * GNAW(x, y))
 
     def at(self, x, y, order=1):
         x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
@@ -119,16 +124,16 @@ if h.ONLY != "land":
     greens = ((0.042, 0.090, 0.018), (0.062, 0.115, 0.022), (0.095, 0.140, 0.026), (0.075, 0.100, 0.018), (0.050, 0.100, 0.036))
     pale = ((0.135, 0.175, 0.050), (0.165, 0.180, 0.062), (0.110, 0.160, 0.060))
     sorts = [  # what grows, and how much of it: a forest is a hundred kinds, and a few of them stand over all the rest
-        (h.canopy("dome", greens, each=9), 30),
-        (h.canopy("dark dome", dark, wide=0.40, each=7, deep=1.35, leaf=0.45), 26),
-        (h.canopy("narrow", dark, tall=33, wide=0.19, each=5, deep=1.7), 12),
-        (h.canopy("small", greens, tall=19, wide=0.42, each=7, leaves=5200, leaf=0.42), 34),
-        (h.canopy("umbrella", greens, tall=36, wide=0.52, each=6, leaves=12000, deep=0.35, flat=0.40), 9),
-        (h.canopy("pale", pale, tall=28, wide=0.36, each=4, leaves=6500, deep=0.8), 7),
-        (h.canopy("giant", greens, tall=47, wide=0.44, each=4, leaves=17000, deep=0.5, flat=0.55), 2.2),
-        (h.canopy("young leaves", ((0.17, 0.17, 0.030), (0.20, 0.11, 0.035)), each=3), 1.6),
-        (h.canopy("bare", ((0.20, 0.18, 0.13),), tall=38, wide=0.30, each=3, leaves=420, leaf=0.35), 0.8),
-        (h.palms(((0.070, 0.115, 0.022), (0.045, 0.085, 0.020), (0.100, 0.135, 0.030))), 12),
+        (h.canopy("dome", greens, each=15, leaves=17000, leaf=0.36), 32),
+        (h.canopy("dark dome", dark, wide=0.40, each=11, deep=1.35, leaves=16000, leaf=0.33), 28),
+        (h.canopy("narrow", dark, tall=33, wide=0.19, each=7, deep=1.7, leaves=11000, leaf=0.34), 13),
+        (h.canopy("small", greens, tall=19, wide=0.42, each=13, leaves=9500, leaf=0.29), 36),
+        (h.canopy("umbrella", greens, tall=35, wide=0.48, each=7, leaves=20000, leaf=0.36, deep=0.62, flat=0.55), 4.5),
+        (h.canopy("pale", pale, tall=28, wide=0.36, each=6, leaves=11000, leaf=0.36, deep=0.8), 6),
+        (h.canopy("giant", greens, tall=46, wide=0.40, each=6, leaves=28000, leaf=0.38, deep=0.75, flat=0.62), 2.0),
+        (h.canopy("young leaves", ((0.17, 0.17, 0.030), (0.20, 0.11, 0.035)), each=4, leaves=14000, leaf=0.36), 1.2),
+        (h.canopy("bare", ((0.20, 0.18, 0.13),), tall=36, wide=0.30, each=3, leaves=900, leaf=0.3), 0.15),
+        (h.palms(((0.070, 0.115, 0.022), (0.045, 0.085, 0.020), (0.100, 0.135, 0.030)), each=10), 9),
     ]
     kinds = [t for some, _ in sorts for t in some]
     shares = [share / len(some) for some, share in sorts for _ in some]
@@ -142,12 +147,12 @@ if h.ONLY != "land":
 
     for name, start, end, apart in (("near", 420, 2600, 8.2), ("mid", 2600, 7000, 13.0), ("far", 7000, 14000, 22.0)):
         big = (apart / 8.2) ** 0.75
-        h.slim(h.grow(land, name, kinds, shares, start, end, apart, 0.50 * big, 1.10 * big, HALF, EYE, forest, 30, 1.5, 0.05), 0.80, 1.25, age)
+        h.slim(h.grow(land, name, kinds, shares, start, end, apart, 0.45 * big, 1.15 * big, HALF, EYE, forest, 30, 1.5, 0.08), 0.70, 1.35, age)
     # a few trees have dropped their leaves and flower, each kind in its own two or three places
     for k, (c, seed) in enumerate((((0.62, 0.40, 0.030), 41), ((0.44, 0.17, 0.25), 42), ((0.55, 0.20, 0.06), 43))):
-        bloom = h.canopy(f"in flower {k}", (c, tuple(0.8 * v for v in c)), tall=36, wide=0.28, each=3, bare=0.3)
+        bloom = h.canopy(f"in flower {k}", (c, tuple(0.8 * v for v in c)), tall=36, wide=0.28, each=5, bare=0.3, leaves=15000, leaf=0.36)
         place = lambda x, y, z, seed=seed: 0.16 * wood(x, y, z) * smooth(1.55, 2.0, patches(x, y, 420, seed))  # noqa: E731
-        h.grow(land, f"flowers {k}", bloom, [1] * 3, 420, 9000, 17, 0.7, 1.15, HALF, EYE, place, 30, 1.5, 0.05)
+        h.grow(land, f"flowers {k}", bloom, [1] * 5, 420, 9000, 17, 0.7, 1.15, HALF, EYE, place, 30, 1.5, 0.05)
     # what grows first on the new sand: willows and cane, bright and low, in rows along the water
     young = h.canopy("cane", ((0.105, 0.165, 0.030), (0.080, 0.140, 0.026), (0.150, 0.190, 0.045)), tall=7.0, wide=0.45, each=6, leaves=1500, leaf=0.42)
     edge = lambda x, y, z: smooth(-4, 3, -land.look(bank, x, y)) * smooth(34, 12, -land.look(bank, x, y)) * 0.9 * smooth(-0.5, 0.8, patches(x, y, 55, 34))  # noqa: E731
