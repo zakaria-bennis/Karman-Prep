@@ -7,7 +7,8 @@ export interface TutorPhoto {
   /** First name and last initial. */
   name: string;
   /** What this tutor is, once the founder has said: one of the names in the "Tutors" section of
-   *  site-copy.ts ("PhD students", "Professors", ...). Its line then shows under the name. Never guessed. */
+   *  site-copy.ts ("PhD students", "Professors", ...). It then shows under the name, for one person, with
+   *  its line: "Professor. Teaching is already the day job." Never guessed. */
   kind?: string;
   /** A line of this tutor's own under the name, in place of the kind's. */
   line?: string;
@@ -17,18 +18,17 @@ const photo = (file: string) => `/site/tutors/people/${file}.webp`;
 
 /** In the order they stand on the arc: the third is the first to reach the top. */
 export const TUTOR_PHOTOS: TutorPhoto[] = [
-  { src: photo("yeamin-a"), name: "Yeamin A." },
-  { src: photo("sarah-d"), name: "Sarah D." },
+  { src: photo("yeamin-a"), name: "Yeamin A.", kind: "Published writers" },
+  { src: photo("sarah-d"), name: "Sarah D.", kind: "Peer-reviewed researchers" },
   { src: photo("zakaria-b"), name: "Zakaria B.", line: "Founder" },
-  { src: photo("mohammed-a"), name: "Mohammed A." },
+  { src: photo("mohammed-a"), name: "Mohammed A.", kind: "Professors" },
   { src: photo("zaynab-b"), name: "Zaynab B." },
-  { src: photo("zeeshawn-w"), name: "Zeeshawn W." },
+  { src: photo("zeeshawn-w"), name: "Zeeshawn W.", kind: "Medical students" },
 ];
 
 /** The tutors as the arc shows them. `kinds` are the pairs [name, line] of the "Tutors" section's words. */
 export const tutorsShown = (kinds: [string, string][]) =>
-  TUTOR_PHOTOS.map(({ src, name, kind, line }) => ({
-    src,
-    name,
-    line: line ?? kinds.find(([k]) => k === kind)?.[1],
-  }));
+  TUTOR_PHOTOS.map(({ src, name, kind, line }) => {
+    const words = kinds.find(([k]) => k === kind);
+    return { src, name, line: line ?? (words && `${words[0].replace(/s$/, "")}. ${words[1]}`) };
+  });

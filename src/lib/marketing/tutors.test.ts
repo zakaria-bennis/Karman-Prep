@@ -19,3 +19,9 @@ it("a tutor's kind is one the site's words name, and a tutor without one shows o
     if (!t.kind && !t.line) expect(shown[i].line).toBeUndefined();
   });
 });
+
+it("a tutor's kind reads as one person, with the site's line for it", () => {
+  const shown = tutorsShown([["Professors", "A made-up line."]]);
+  const at = TUTOR_PHOTOS.findIndex((t) => t.kind === "Professors");
+  expect(shown[at].line).toBe("Professor. A made-up line.");
+});
