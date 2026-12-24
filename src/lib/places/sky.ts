@@ -61,11 +61,11 @@ vec3 stars(vec3 still, vec2 at) {
   float low = smoothstep(.42, -.02, normalize(look(at)).z); // more air to look through: they flicker more
   float beat = noise(at * 2.7) * 60.;
   float flicker = (sin(uTime * 1.9 + beat) * .6 + sin(uTime * 3.1 + beat * 1.7) * .4) * mix(.3, .55, low);
-  vec2 p = at * vec2(.62, 1.7) + vec2(uTime * .0010 + uEye * .37, uHalf * 5. + uPitch * 3.); // each place its own
+  // a veil of thin cloud, each place its own, there from the first moment; it goes the way the clouds go by day
+  vec2 p = at * vec2(.62, 1.7) + vec2(uTime * (uStripDay.y > 0. ? .0010 : -.0010) + uEye * .37, uHalf * 5. + uPitch * 3.);
   float thin = noise(p) * .55 + noise(p * 2.3 + vec2(uTime * .0004, .31)) * .28 + noise(p * 5.9 + .7) * .17;
   thin = smoothstep(.45, .85, thin);
-  float starts = 1. - exp(-uTime / 4.); // the first moment is the still
-  return still + (star * (flicker - .8 * thin) + own * vec3(.34, .31, .28) * thin) * much * starts;
+  return still + (star * (flicker - .8 * thin) + own * vec3(.34, .31, .28) * thin) * much;
 }
 `;
 
