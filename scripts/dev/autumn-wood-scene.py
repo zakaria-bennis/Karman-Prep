@@ -122,7 +122,7 @@ woods.strew("grass", grass, land, 1500, (-20, 20, 2.0, 30), (0.4, 1.0), None, la
 woods.strew("debris", woods.every("bark_debris_01", "LOD1"), land, 300, (-12, 12, 1.6, 22), (0.2, 0.7), None, None, 0.0, 0.15)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 420, (-24, 24, 4.0, 35), (0.2, 0.9), None, None, -0.01, 0.15)
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7)))
-for x, y, s, turn, k in ((6.6, 10.6, 0.5, 2.0, 4), (5.4, 24, 0.6, 0.3, 2)):
+for x, y, s, turn, k in ((5.4, 24, 0.6, 0.3, 2),):
     woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.12, turn, s)
 for m in list(kit.bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss",)):
