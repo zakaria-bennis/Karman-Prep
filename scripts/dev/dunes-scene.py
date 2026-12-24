@@ -6,8 +6,8 @@ Colorado, one metre survey); the ripples and the sand are scanned (ambientCG, CC
     python scripts/dev/places/assets.py 4k aerial_rocks_02 aerial_grass_rock; python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k table_mountain_2_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/dunes-scene.py $l /tmp/dunes/dunes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k table_mountain_2_puresky.hdr>:110:0:0.5 PLACE_STARS=37.8:350:15:0.045:-74 \\
-        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.1 1.0
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:115:0:0.45 PLACE_STARS=37.8:350:15:0.045:-74 \\
+        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.25 1.0 -0.12
 """
 import importlib
 import os
@@ -23,7 +23,7 @@ desert = importlib.import_module("deserts-kit")
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 5.0, -4.0, 30.0
 kit.start()
-land = desert.Land("dunes", 450457, 4182750, 350, 0.85)
+land = desert.Land("dunes", 450457, 4182750, 350, 1.35, combed=0.07)
 
 fine = 1.35 if width > 2000 else 1.0 if width > 1200 else 0.6
 x, y = desert.fan(4, 9000, int(2600 * fine), int(1900 * fine), 0.62, 6)
@@ -47,7 +47,7 @@ ripple = np.clip((33 - steep) / 6, 0, 1) * np.clip(0.72 + 0.3 * patch, 0.45, 1.1
 e, n = land.spot(x, y)
 mountain = np.clip((n - 4186200 + 0.9 * (e - 451400)) / 350, 0, 1) * np.clip((e - 451000) / 300, 0, 1)
 seen = importlib.import_module("deserts-truth").Seen("dunes")
-sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 45) / 90, 0, 1) * np.clip((420 - np.hypot(x, y)) / 260, 0, 1) * ripple), ("ripple", ripple * (1 - mountain)), ("mountain", mountain), ("true", seen.colour(land, x, y)), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
+sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 45) / 90, 0, 1) * np.clip((900 - np.hypot(x, y)) / 600, 0, 1) * ripple), ("ripple", ripple * (1 - mountain)), ("mountain", mountain), ("true", seen.colour(land, x, y)), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
 
 p = desert.Paint("sand")
 WIND = 0.62  # the ripples lie across the wind
@@ -68,9 +68,18 @@ p.body.inputs["Roughness"].default_value = 0.9
 p.body.inputs["Specular IOR Level"].default_value = 0.15
 wide = p.bump(p.scan("Ground093A", "disp", 23, 1.1), 0.012)
 # broader ripples of coarser sand among the fine ones: what is left to see of them from far off
-coarse = p.mix(other, p.scan("Ground098", "disp", 7.4, WIND + 0.1, long=1.6), p.scan("Ground097", "disp", 11.3, WIND - 0.12, long=1.9))
-wide = p.bump(coarse, 0.034, p.number("afar"), wide)
-p.put(p.bump(waves, 0.024, p.number("ripple"), wide), p.body.inputs["Normal"])
+def crests(across, along, turn, seed):
+    """Ripples that never repeat: long ridges of noise lying across the wind."""
+    place = p.node("Mapping", p.node("NewGeometry").outputs["Position"], vector_type="TEXTURE")
+    place.inputs["Rotation"].default_value, place.inputs["Scale"].default_value = (0, 0, turn), (along, across, across * 3)
+    place.inputs["Location"].default_value = (seed, seed * 1.7, 0)
+    n = p.node("TexNoise", place.outputs[0])
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 1.0, 3.0, 0.35
+    return p.ramp(n.outputs[0], (0.34, 0.0), (0.66, 1.0))
+
+
+wide = p.bump(p.mix(0.4, crests(0.42, 3.6, WIND + 0.05, 11.0), crests(1.3, 9.0, WIND - 0.08, 47.0)), 0.075, p.number("afar"), wide)
+p.put(p.bump(waves, 0.034, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])
