@@ -10,11 +10,11 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(starless(light, at), mix(1., .74, uLight));
   // a dimmer afterglow, for words stand on it: by how bright it is, so that no leaf keeps a rim
-  light /= 1. + dot(light, vec3(.2126, .7152, .0722)) * mix(1.9, 0., uLight);
+  light /= 1. + dot(light, vec3(.2126, .7152, .0722)) * mix(1.15, 0., uLight);
   vec3 sky = light;
   // or the edge of the flowers turns to specks; and against the sky, no farther than the last trees
   float near = min(behind(at, far), 1600.);
-  light *= 1. + shimmer(spot(dir, near), near, 50.) * .12;
+  light *= 1. + shimmer(spot(dir, near), near, 50.) * mix(.30, .12, uLight);
   light *= mix(1., shadow(at, dir, 1500., .45, 30., 200.), uLight);
   light = airlight(light, dir, near, mix(34000., 30000., uLight), mix(vec3(.062, .036, .020), vec3(.60, .54, .50), uLight));
   return mix(light, sky, smoothstep(4000., 12000., far));
