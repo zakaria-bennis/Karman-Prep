@@ -99,9 +99,15 @@ def lay(folder, given, out, mask, bright, night=False):
     open_ = float(np.percentile(light[on > 0.5], 80))
     shade = np.clip(blur((light * on).astype("f4"), 2.5 * k) / np.maximum(blur(on, 2.5 * k), 1e-3) / open_, 0.05, 1)
     shade = np.where(blur(on, 2.5 * k) > 0.02, np.clip((shade - 0.12) / 0.66, 0, 1), 1)
-    dry = np.clip((film[..., 0] / np.maximum(film[..., 2], 1e-3) - 0.9) / 0.5, 0, 1)
-    dark = np.stack([np.interp(shade, (0, 1), (v, 1)) for v in (0.30, 0.36, 0.44)], -1) if not night else np.stack([np.interp(shade, (0, 1), (v, 1)) for v in (0.22, 0.25, 0.30)], -1)
-    soft = 1 - (1 - dark) * (0.62 + 0.38 * blur(dry.astype("f4"), 9 * k))[..., None]
+    dry = np.clip((film[..., 0] / np.maximum(film[..., 2], 1e-3) - 0.95) / 0.22, 0, 1)
+    # on wet sand a shadow is as deep as on ours beside it; over water light from the bed fills it
+    deep = np.array([np.percentile((ours[..., c] * 1.0)[(on > 0.5) & (shade < 0.05)], 50) if ((on > 0.5) & (shade < 0.05)).sum() > 500 else 0.16 * open_ for c in range(3)], "f4")
+    lit = np.array([np.median(ours[..., c][(on > 0.5) & (shade > 0.95)]) for c in range(3)], "f4")
+    least = np.clip(deep / lit, 0.08, 0.6)
+    print("a shadow keeps", np.round(least, 2))
+    dry = blur(dry.astype("f4"), 9 * k)[..., None]
+    floor = np.array((0.42, 0.48, 0.55) if not night else (0.34, 0.38, 0.44), "f4") * (1 - dry) + least * dry
+    soft = floor + (1 - floor) * shade[..., None]
     # our sand in the light and the colour of the sand it runs out on
     edge = (on > 0.5) & (wet > 0.35) & (wet < 0.65) & (shade > 0.95)
     band = (on > 0.5) & (wet < 0.02) & (shade > 0.95) & (np.arange(h)[:, None] < 0.86 * h)

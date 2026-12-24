@@ -56,7 +56,49 @@ def ground(x, y):
 
 
 X, Y = np.meshgrid(np.linspace(-WIDE * 1.5, WIDE * 1.5, 1600), np.linspace(-HIGH * 1.8, HIGH * 1.6, 1200))
-beach = land.sheet("sand", X, Y, ground(X, Y), back=np.clip((SHORE - Y) / 20, 0, 1))
+beach = land.sheet("sand", X, Y, ground(X, Y) - 0.12 * np.clip((SHORE - 0.2 - Y) / 0.8, 0, 1) * ((Y > -HIGH - 1.2) & (np.abs(X) < WIDE + 1.2)), back=np.clip((SHORE - Y) / 20, 0, 1))
+
+
+def trodden(x, y):
+    """The dry sand as people leave it: thousands of old prints, softened by wind and thickest where one walks, and the
+    trails of a few who came by this morning. In metres; the grid is 2.5 cm."""
+    r = np.random.default_rng(3)
+    step = x[0, 1] - x[0, 0]
+    z = np.zeros(x.shape, "f4")
+
+    def press(px, py, way, deep, soft, long=0.27):
+        c, d = (px - x[0, 0]) / step, (py - y[0, 0]) / step
+        n = int(0.42 / step)
+        i, j = int(round(c)), int(round(d))
+        if not (n < i < x.shape[1] - n and n < j < x.shape[0] - n):
+            return
+        v, u = np.mgrid[-n : n + 1, -n : n + 1] * step
+        a, b = u * math.cos(way) + v * math.sin(way), -u * math.sin(way) + v * math.cos(way)
+        q = np.sqrt((a / (long / 2)) ** 2 + (b / (0.052 + 0.012 * np.clip(a / long, -0.5, 0.5))) ** 2)
+        pit = -1 / (1 + np.exp((q - 1) * 7 / soft)) + 0.38 * np.exp(-(((q - 1.55) / (0.35 * soft)) ** 2)) * (1 + 0.6 * np.sign(-a) * np.minimum(np.abs(a) / 0.1, 1))
+        z[j - n : j + n + 1, i - n : i + n + 1] += (deep * pit).astype("f4")
+
+    low_ = -HIGH
+    for _ in range(9000):
+        px, py = r.uniform(-WIDE - 1, WIDE + 1), low_ - 1 + (SHORE - low_ - 0.6) * r.beta(1.5, 1.9)
+        busy = 0.45 + 0.9 * float(land.roll(np.array([px]), np.array([py * 2.5]), 14)[0])
+        if r.uniform() < busy:
+            press(px, py, r.normal(0, 0.55) + math.pi * (r.uniform() < 0.5), r.uniform(0.010, 0.034), r.uniform(1.4, 2.8), r.uniform(0.22, 0.34))
+    for px, py, way, turn, small in ((-33, SHORE - 2.4, 0.02, 0.05, 1.0), (33, SHORE - 3.3, 3.1, 0.06, 1.0), (-33, SHORE - 3.0, 0.0, 0.05, 0.72), (9, low_ - 1, 1.9, 0.10, 0.95), (-33, SHORE - 6.8, -0.03, 0.07, 1.05)):
+        side = 1
+        for _ in range(120):
+            way += r.normal(0, turn)
+            px, py = px + math.cos(way) * 0.68 * small, py + math.sin(way) * 0.68 * small
+            press(px - math.sin(way) * 0.09 * side, py + math.cos(way) * 0.09 * side, way + 0.12 * side, r.uniform(0.022, 0.036), 1.0, 0.27 * small)
+            side = -side
+    reach = 1.3 + 1.0 * np.abs(np.sin(x / 6.1 + 1.5 * land.roll(x, 0 * x, 19))) + 0.5 * land.roll(x, 0 * x + 4, 5)
+    away = np.clip((SHORE - reach - y) / 1.8, 0, 1) ** 1.5  # the last high wash has smoothed what lay lower
+    return z * away + 0.006 * land.roll(x, y, 0.55) * away
+
+
+FX, FY = np.meshgrid(np.arange(-WIDE - 1.4, WIDE + 1.4, 0.025), np.arange(-HIGH - 1.4, SHORE + 0.45, 0.025))
+trod = land.sheet("trodden sand", FX, FY, ground(FX, FY) + trodden(FX, FY) - 0.03 * np.clip((FY - SHORE) / 0.45, 0, 1), back=np.clip((SHORE - FY) / 20, 0, 1))
+trod.pass_index = 1
 beach.pass_index = 1
 p = land.Paint("sand")
 sand = p.mix(0.5, p.tone(p.scan("damp_beach_sand", "diff", 3.1, 1.0), 0.8, 1.55), p.tone(p.scan("coast_sand_02", "diff", 11, 0.4), 0.8, 1.45))
@@ -64,7 +106,8 @@ sand = p.mix(0.35, sand, (0.72, 0.60, 0.44))
 marks = p.mix(0.5, p.scan("coast_sand_02", "disp", 11, 0.4), p.scan("aerial_beach_01", "disp", 23, 1.3))
 sand = p.mix(1.0, sand, p.mix(p.ramp(marks, 0.25, 0.75), (0.86, 0.84, 0.81), (1.06, 1.05, 1.03)), "MULTIPLY")
 p.bump(p.sum("ADD", p.scan("damp_beach_sand", "disp", 3.1, 1.0), marks), 0.05, 0.7)
-beach.data.materials.append(p.finish(sand, 0.9))
+done = p.finish(sand, 0.9)
+beach.data.materials.append(done), trod.data.materials.append(done)
 
 
 # ---- coconut palms: a ringed stem that leans to the light, and feathers of a hundred narrow leaflets
@@ -86,6 +129,9 @@ bark.finish(bark.tone(bark.scan("palm_bark", "diff", 1.1, 0, True), 0.5, 1.0), 0
 nut.finish((0.16, 0.13, 0.045, 1), 0.6)
 
 
+WIND = np.array([1.0, 0.25, 0.0])
+
+
 def feather(root, way, long, rise, droop, one, old, r):
     """One leaf: its rib bends over under its own weight, its leaflets hang from both sides, shorter at both ends."""
     q, own_, age_ = [], [], []
@@ -93,12 +139,13 @@ def feather(root, way, long, rise, droop, one, old, r):
     side = np.cross(way, UP)
     side /= np.linalg.norm(side)
     twist = r.normal(0, 0.22)
-    rib = root + np.outer(long * (t - 0.10 * droop * t**3), way) + np.outer(long * (rise * t - droop * t**2.2), UP) + np.outer(long * twist * t**2 * 0.35, side)
+    rib = root + np.outer(long * (t - 0.10 * droop * t**3), way) + np.outer(long * (rise * t - droop * t**2.2), UP) + np.outer(long * twist * t**2 * 0.35, side) + np.outer(long * 0.20 * t**1.8, WIND)
     for i in range(24):
         w = 0.035 * (1 - t[i]) + 0.006
         q.append([rib[i] - side * w, rib[i] + side * w, rib[i + 1] + side * w * 0.95, rib[i + 1] - side * w * 0.95])
         own_.append(min(one + 0.35, 1)), age_.append(max(old, 0.62))
-    count = 62
+    count = 74
+    gap = r.uniform(0.2, 1.1)  # where a storm has torn it
     for j in range(count):
         s = 0.13 + 0.87 * (j + r.uniform(0, 0.6)) / count
         at = np.array([np.interp(s, t, rib[:, k]) for k in range(3)])
@@ -106,7 +153,7 @@ def feather(root, way, long, rise, droop, one, old, r):
         ahead /= np.linalg.norm(ahead)
         size = long * 0.235 * math.sin(math.pi * (0.16 + 0.80 * s)) ** 0.75
         for sign in (-1, 1):
-            if r.uniform() < 0.035 + 0.25 * (old > 0.85):
+            if r.uniform() < 0.05 + 0.25 * (old > 0.85) + 0.5 * (abs(s - gap) < 0.035):
                 continue  # the wind has taken some
             out_ = side * sign * math.cos(0.75 * s) + ahead * (0.42 + 0.75 * s) + UP * r.normal(0.10, 0.13)
             out_ /= np.linalg.norm(out_)
@@ -145,7 +192,7 @@ def palm(x, y, tall, lean, way, seed, crown=1.0, count=30, dead=0.2):
         side = np.array([math.cos(b), math.sin(b), 0.0])
         old = 0.0 if young > dead else r.choice([0.3, 0.7, 0.95])
         one = np.clip(0.30 + 0.45 * young + r.normal(0, 0.10), 0, 1)
-        parts = feather(head + UP * 0.1 + side * 0.10, side, crown * r.uniform(3.9, 5.0) * (1 - 0.35 * max(young - 0.75, 0) / 0.25), 0.05 + 0.85 * young**1.4, 0.30 + 0.25 * r.uniform() + 0.25 * (young < 0.2), one, old, r)
+        parts = feather(head + UP * 0.1 + side * 0.10, side, crown * r.uniform(4.3, 6.0) * (1 - 0.35 * max(young - 0.75, 0) / 0.25), 0.05 + 0.85 * young**1.4, 0.42 + 0.38 * r.uniform() + 0.25 * (young < 0.2), one, old, r)
         for a_, b_ in zip((q, own_, age_), parts):
             a_ += b_
     o = mesh("palm crown", q, leaf.m, own=own_, age=age_)
@@ -156,70 +203,40 @@ def palm(x, y, tall, lean, way, seed, crown=1.0, count=30, dead=0.2):
         bpy.context.object.data.materials.append(nut.m)
 
 
-# four palms on one side, no two of an age: an old one that has leaned over the beach for eighty years, a tall one behind it, one in
-# its prime, and a young one that has hardly a stem. The middle, where the cards lie, stays open sand and water
+# the palms stand outside the picture, no two of an age: those on the left throw their shadows in by day, those far on the
+# right in the evening, when the sun has gone round. (Seen themselves, from above, four of four judges called them models.)
 low = -HIGH
 for k, (x, y, tall, lean, way, crown, count, dead) in enumerate((
-    (-29.0, low + 3.0, 10.5, 10.5, 0.62, 1.02, 25, 0.30),
-    (-33.5, low + 11.5, 15.0, 5.0, 0.25, 0.94, 21, 0.24),
-    (-19.5, low - 3.0, 9.0, 3.6, 1.25, 1.12, 32, 0.12),
-    (-12.0, low + 0.6, 2.2, 0.5, 2.1, 0.62, 11, 0.0),
+    (-41.0, low - 3.0, 14.0, 5.0, 0.55, 1.0, 24, 0.28),
+    (-36.0, low - 9.5, 17.0, 6.0, 0.80, 0.95, 20, 0.22),
+    (-27.0, low - 11.0, 12.5, 3.5, 1.20, 1.08, 29, 0.14),
+    (20.0, low - 13.5, 12.0, 4.0, 1.7, 1.0, 25, 0.2),
+    (56.0, low - 17.0, 14.0, 4.5, 2.6, 1.0, 25, 0.24),
+    (84.0, low - 17.0, 16.5, 6.0, 2.9, 0.95, 21, 0.26),
 )):  # fmt: skip
     palm(x, y, tall, lean, way, 100 + k, crown, count, dead)
 
-# fallen leaves, dry and brown, coconuts, a bleached trunk, beach grass and low bushes under the palms
-q, own_, age_ = [], [], []
-for k in range(13):
-    x, y = (rng.normal(-19, 6), rng.uniform(low - 1, low + 9)) if k < 10 else (rng.uniform(-5, WIDE), rng.uniform(low - 1, low + 4))
-    b = rng.uniform(0, math.tau)
-    parts = feather(np.array([x, y, float(ground(np.array([x]), np.array([y]))[0]) + 0.12]), np.array([math.cos(b), math.sin(b), 0]), rng.uniform(2.6, 4.2), 0.05, 0.075, rng.uniform(), rng.uniform(0.88, 1), rng)
-    for a_, b_ in zip((q, own_, age_), parts):
-        a_ += b_
-fallen = mesh("fallen leaves", q, leaf.m, own=own_, age=age_)
-scene.collection.objects.link(fallen)
-n = 26
-v = np.stack([rng.normal(-20, 5, n), rng.uniform(low - 1, low + 9, n)], -1)
-kit.scatter("husks", more.boulders(0.5, 0.35, (1.0, 0.8, 0.55)), np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1]) + 0.05], -1), rng.uniform(0.18, 0.3, n), [1] * 5, 0.6)
-
-# what the sea has left: a high line of dry bits from the last storm, and nearer the water the lines of the last tides, weed and
-# shells in bows as each wash laid them, thick here and gone there
+# what the sea has left: the lines of the last tides, weed and shells in bows as each wash laid them, thick here, gone there
 
 
 def line(y, n, bow, thin, seed):
     r = np.random.default_rng(seed)
     x = r.uniform(-WIDE * 1.1, WIDE * 1.1, n)
-    x = x[r.uniform(size=n) < np.clip(0.5 + 1.1 * land.roll(x + seed * 31, 0 * x, 9), 0.03, 1)]
+    x = x[r.uniform(size=n) < np.clip(0.25 + 1.5 * land.roll(x + seed * 31, 0 * x, 9) + 0.7 * land.roll(x, 0 * x + seed, 1.6), 0.01, 1)]
     at_ = y + bow * np.abs(np.sin(x / 5.3 + 1.7 * land.roll(x, 0 * x + seed, 17))) + 0.4 * bow * land.roll(x, 0 * x + seed, 6) + r.normal(0, thin, len(x))
     return np.stack([x, at_, ground(x, at_)], -1), r
 
 
-v, r_ = line(low + 8.4, 1500, 1.0, 0.24, 1)
-kit.scatter("wrack", more.boulders(0.4, 0.5, (0.8, 0.62, 0.42)), v, 0.02 + 0.03 * r_.pareto(2.2, len(v)).clip(0, 5), [1] * 5, 0.6)
 for k, (y, n) in enumerate(((SHORE - 1.9, 2600), (SHORE - 3.4, 1500))):
     v, r_ = line(y, n, 0.9, 0.13, 5 + k)
-    kit.scatter(f"weed {k}", more.boulders(0.35, 0.6, (0.62, 0.50, 0.24)), v, 0.018 + 0.022 * r_.pareto(2.4, len(v)).clip(0, 4), [1] * 5, 0.8)
+    kit.scatter(f"weed {k}", more.boulders(0.35, 0.6, (0.62, 0.50, 0.24)), v, 0.010 + 0.014 * r_.pareto(2.4, len(v)).clip(0, 5), [1] * 5, 0.8)
     v, r_ = line(y - 0.2, 260, 0.9, 0.5, 9 + k)
     kit.scatter(f"shells {k}", more.boulders(0.2, 2.2, (1.0, 0.93, 0.84)), v, 0.02 + 0.016 * r_.pareto(3, len(v)).clip(0, 3), [1] * 5, 0.8)
-bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
-more.recolour(bush, 0.95, 0.9, (0.9, 1.0, 0.6))
-n = 900
-v = np.stack([rng.uniform(-WIDE * 1.2, WIDE * 1.2, n), rng.uniform(low - 9, low + 5, n)], -1)
-thick = np.clip(0.9 * land.roll(v[:, 0], v[:, 1], 12) + 0.10 - (v[:, 1] - low) / 6 + 0.55 * (np.abs(v[:, 0]) / WIDE) ** 2, 0, 1)
-v = v[rng.uniform(size=n) < thick]
-kit.scatter("bushes", bush, np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1]) - 0.05], -1), 0.45 + 0.45 * rng.pareto(1.8, len(v)).clip(0, 4.5), [1] * 6, 0.1)
-blades = more.grasses()
-n = 26000
-v = np.stack([rng.uniform(-WIDE * 1.2, WIDE * 1.2, n), rng.uniform(low - 6, low + 7, n)], -1)
-thick = np.clip(1.1 * land.roll(v[:, 0], v[:, 1], 6) - 0.10 - (v[:, 1] - low) / 9 + 0.5 * (np.abs(v[:, 0]) / WIDE) ** 2, 0, 1)
-v = v[rng.uniform(size=n) < thick]
-kit.scatter("beach grass", blades, np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1])], -1), rng.uniform(1.2, 2.6, len(v)), [1] * len(blades), 0.2)
-trunk = kit.grab("dead_tree_trunk", [o for o in ["dead_tree_trunk"]])[0]
-trunk.location, trunk.rotation_euler, trunk.scale = (6.5, low + 5.6, float(ground(np.array([6.5]), np.array([low + 5.6]))[0]) + 0.1), (0, 0, 0.5), (1.6,) * 3
-scene.collection.objects.link(trunk)
 
 if light == "night":
-    land.sky("belfast_sunset_puresky", 118, 4, 0.10, (1, 0.46, 0.20), 0.080, 40.0, (1.0, 0.80, 1.16), 1.12)
-    land.sun(118, 9, 2.6)  # the last of it, along the beach: every ripple of the sand has a shadow, and the palms long ones
+    land.sky("belfast_sunset_puresky", -118, 4, 0.10, (1, 0.46, 0.20), 0.080, 40.0, (1.0, 0.80, 1.16), 1.12)
+    land.sun(-118, 16, 1.8)  # the last of it, along the beach: every ripple of the sand has a shadow, and the palms long ones
+    bpy.data.objects["sun"].data.angle = math.radians(0.7)  # clear air: a crown's shadow is a crown's still, fifty metres on
 else:
     land.sky("kloofendal_48d_partly_cloudy_puresky", 150, 50, 6.0, (1, 0.94, 0.84), 0.75, 14.0)
     land.sun(148, 44)  # from the lower left: the shadows reach up the beach towards the water

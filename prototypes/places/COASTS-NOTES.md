@@ -14,6 +14,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | ocean swell, second film | 2 | 88, 88 | 88, 93 | painted anew by brightness alone the real water looked rendered; a strip of haze at the horizon |
 | ocean swell, second film | 3 | 70, 40 | 90, 88 | its own colours again; the far water did not take the colour of the sky low over it |
 | ocean swell, second film | 4 | 72, 82 | 88, 88 | in the bar. Still named: smooth wave faces and wiry light lines (the clip is 1080p, sharpened by its camera), a ruler-straight horizon |
+| palm beach | 1 | 96, 96 | 93, 93 | the palm seen from above is a model; dark plants like blobs; dry sand without a footprint; the sun on one side morning and evening. The light, the palm shadows and the layout were believed |
 | glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 | white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
 | glow-lagoon | 2 | 93 | 88 | the same pine again and again along the skyline |
