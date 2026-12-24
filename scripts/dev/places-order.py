@@ -47,7 +47,7 @@ for i, a in enumerate(names):
         # by night it is the tint that counts: a navy night, an ember, a rose one
         nights[i, j] = np.linalg.norm(night[a][..., 1:].mean((0, 1)) - night[b][..., 1:].mean((0, 1)))
         alike[i, j] = len(looks[a] & looks[b])
-late = [40.0 if n not in board["rebuilt"] else max(0, sum(board["rebuilt"][n]) / 2 - 88) for n in names]
+late = [50.0 if n not in board["rebuilt"] else max(0, sum(board["rebuilt"][n]) / 2 - 70) for n in names]
 
 
 # "I notice that there are a lot of mountains" (founder, 2026-12-24): the others first
@@ -72,7 +72,9 @@ def closest(order):
 
 # the first days are chosen by hand, from December 31 on; all that comes after them is sorted
 OPENING = ["winter-valley", "rock-islands", "red-arches", "pink-lake", "blue-iceberg", "sunflower-field",
-           "jade-islands", "desert-bloom", "ocean-swell", "jungle"]
+           "jade-islands", "desert-bloom", "ocean-swell", "jungle", "lavender-rows",
+           "dunes", "palm-beach", "red-buttes", "lake", "autumn-wood", "golden-steppe", "great-canyon", "glacier-lagoon",
+           "baobabs"]
 K = len(OPENING)
 now = [names.index(n) for n in OPENING] + [i for i, n in enumerate(names) if n not in OPENING]
 best, least = now[:], cost(now)

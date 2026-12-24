@@ -8,7 +8,7 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 
 ## How to work
 
-1. First the last old pictures: `cenote`, `fjord`, `coast`, `green-hills`.
+1. The old pictures are all replaced (December 24).
 2. Then take turns: **one new scene from your list, in its order, then one second pass** on your place with the highest number
    on the founder's page. The bar has not moved: a place is finished only when two different helpers take it for a photograph,
    by day and by night (`PLACES-PHOTO-PASS-2026-12-23.md`).
@@ -17,6 +17,33 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 4. It joins at 93 by day and 88 by night or better (two real photographs of the same subject in each set), with nothing
    wrong at a glance and nothing wrong in "Physics" below. Send two lines when it is there. Someone else joins it.
 5. Two tries that do not get there: drop it and take the next. The list is longer than 75 for that.
+
+## Far and open first
+
+What the judges took for a photograph, or nearly, after 52 places (December 24): the great canyon by day (22), the rock
+islands in the evening (38), the dunes, the red buttes, the golden steppe, the glacier lagoon, the snowfield, the open sea, the
+highlands, the lavender. What they never believed (93 to 96): the white beach, the waterfall, the brooks, the reed pond, the
+redwoods. The first are **wide views over measured land, or real film; nothing near the camera but ground.** The others have
+leaves, trunks or grass close by, and every leaf is judged. The cloud forest was dropped for it after three full renders
+(96 to 98): a single large plant standing free against fog is looked at leaf by leaf, and neither soft light nor packing helps.
+
+So, until January 2, each session takes these from its list first, in this order, seen from far enough that no plant is
+taller than a twentieth of the picture:
+
+| Session | First |
+| --- | --- |
+| Canyons | blue-mesa, chalk-arch, stone-cones |
+| Lakes | blue-crater, dawn-jetty (mist, no reeds in front), larch-lake from above |
+| Heights | lava-coast, red-delta, braided-river, red-tundra |
+| Coasts | folded-cliffs, black-beach with filmed surf, lighthouse |
+| Deserts | acid-plain, chalk-desert, salt-flat, ghost-gums from far |
+| Open land | tulip-fields, wheat-waves, vineyards from the other bank, tea-hills |
+| Winter | snow-village from the hillside, clear-ice, black-sand-ice with filmed surf |
+| Small waters | stone-terraces from below the hill, stepping-stones with filmed water |
+| Woods | misty-palms over open green hills, olive-grove from a rise |
+
+What is rendering now is finished first. In a second pass the same holds: before mending a near plant, ask whether the picture
+is better without it. The woods and gardens on the lists stay; they come after, because diversity needs them.
 
 ## Diversity is king
 
@@ -145,7 +172,6 @@ Yours alone, in this order. **Bold**: begun already. Add an idea of yours only w
 | Place | Where | Colours | Moves |
 | --- | --- | --- | --- |
 | **jade-islands** | limestone islands, northern Vietnam | jade, pearl gray | swell, mist |
-| turquoise-steps | lakes that fall into each other, Croatia | turquoise, spring green | many small falls |
 | **stone-pillars** | pillars in cloud, Hunan, China | ink, moss green | cloud between them |
 | basalt-gorge | river between black columns, Iceland | black, glacier blue | fast river |
 | river-cave | out of a cave into the light, the Philippines | black, emerald, gold | slow water, a beam |
@@ -175,7 +201,6 @@ Yours alone, in this order. **Bold**: begun already. Add an idea of yours only w
 | --- | --- | --- | --- |
 | **rock-islands** | round green islands from above, Palau | emerald, turquoise | swell, cloud shadows |
 | **coral-atoll** | rings of reef from the air, French Polynesia | blues, white | surf on the reef |
-| cloud-forest | tree ferns and orchids in fog, Ecuador | silver green | fog |
 | **lava-coast** | lava into the sea at dusk, Hawaii | black, ember | steam, surf |
 | **red-tundra** | autumn tundra and a braided river, Yukon | crimson, ochre | river, cloud shadows |
 | red-delta | an estuary from above, its arms like a tree, Madagascar | terracotta, sea green | tide |

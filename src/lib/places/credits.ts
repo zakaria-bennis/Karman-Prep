@@ -161,6 +161,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "A real sea, filmed, under a photographed sky",
   },
   "pink-lake": { name: "The pink lake", where: "A salt lake as they lie in southern Australia" },
+  "lavender-rows": {
+    name: "The lavender rows",
+    where: "The plateau of Ferrassières, Provence. The lavender is grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
   "sunflower-field": {
     name: "The sunflower field",
     where: "The hills of the Val d'Orcia, Tuscany. The flowers are grown in code",
@@ -204,7 +210,15 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
+  "palm-beach": {
+    name: "The palm beach",
+    where: "Real film of the water; the sand and the shadows are built",
+  },
+  "bluebell-wood": {
+    name: "The bluebell wood",
+    where: "A beech wood in May, grown flower by flower",
+  },
+  baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
     name: "The river bend",
     where: "Horseshoe Bend, Arizona",

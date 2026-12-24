@@ -27,8 +27,6 @@ OUT = f"public/places/{sys.argv[2]}"
 # how each place is developed, as a photographer would: the brightest light it may keep (and where it starts to be
 # held back), and how much its deepest shadows are lifted. The still and the film go through the same.
 DEVELOP = {
-    ("coast", "night"): dict(hold=0.10, most=0.62, lift=0.006),
-    ("coast", "day"): dict(hold=9.0, most=9.9, lift=0.022),
     ("white-beach", "night"): dict(hold=0.20, most=0.55, lift=0.004),
     ("white-beach", "day"): dict(hold=9.0, most=9.9, lift=0.018),
     # moon: how far its colours fade to the blue-grey an eye sees by moonlight

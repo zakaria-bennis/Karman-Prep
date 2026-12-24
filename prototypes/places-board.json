@@ -167,8 +167,8 @@
       93
     ],
     "fjord": [
-      93,
-      89
+      95,
+      90
     ],
     "rock-islands": [
       93,
@@ -183,11 +183,11 @@
       90
     ],
     "pink-lake": [
-      84,
+      85,
       85
     ],
     "sunflower-field": [
-      93,
+      95,
       85
     ],
     "jade-islands": [
@@ -205,10 +205,24 @@
     "jungle": [
       93,
       85
+    ],
+    "lavender-rows": [
+      88,
+      90
+    ],
+    "palm-beach": [
+      93,
+      70
+    ],
+    "baobabs": [
+      93,
+      90
+    ],
+    "bluebell-wood": [
+      88,
+      77
     ]
   },
   "passed": [],
-  "now": [
-    "coast"
-  ]
+  "now": []
 }
