@@ -484,7 +484,7 @@
    the answer (founder, 2026-11-17). Before that the box says what may be typed. */
 .numericLabel {
   position: absolute;
-  top: 6px;
+  top: 5px;
   left: 18px;
   font-size: 0.7rem;
   font-weight: 700;
@@ -505,7 +505,7 @@
   display: block;
   width: 100%;
   height: 54px; /* a fifth shorter (founder, 2026-11-19) */
-  padding: 12px 18px 0;
+  padding: 18px 18px 0;
   border: 0;
   border-radius: inherit;
   background: transparent;
@@ -529,14 +529,14 @@
 /* A fraction is shown as one, over the typed text: the top over the bottom, a bar between. */
 .numeric[data-fraction] .numericInput {
   /* a stacked fraction is taller than a line: the box grows so it sits under "Your answer" */
-  height: 76px;
+  height: 82px;
   color: transparent;
   caret-color: transparent;
 }
 .fraction {
   position: absolute;
   left: 18px;
-  bottom: 3px;
+  bottom: 7px;
   display: inline-flex;
   align-items: center;
   gap: 6px;

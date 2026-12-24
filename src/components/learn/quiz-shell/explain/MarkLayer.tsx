@@ -16,7 +16,36 @@ import { whenMoved } from "./when-moved";
 
 type Lit = { id: string; host: Element | null; cell: boolean; ranges: Range[]; boxes: Box[] };
 
+type Name = {
+  key: string;
+  text: string;
+  left: number;
+  top: number;
+  bad: boolean;
+  /** Under its word, where the room over it is taken. */
+  foot?: boolean;
+};
+
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** Two names on one line never run into each other: the second moves right a little, and where that is not
+ *  enough it goes under its word. */
+export function apart(names: readonly Name[], room: number): Name[] {
+  const wide = (n: Name) => n.text.length * 7 + 6;
+  const out: Name[] = [];
+  for (const n of [...names].sort((a, b) => a.top - b.top || a.left - b.left)) {
+    // where the name stands once it is kept inside the pane
+    const left = Math.min(n.left, room - wide(n));
+    const hit = out.find(
+      (o) =>
+        !o.foot && Math.abs(o.top - n.top) < 8 && left < o.left + wide(o) && o.left < left + wide(n)
+    );
+    const moved = hit ? hit.left + wide(hit) : n.left;
+    const fits = moved - n.left < 30 && moved + wide(n) < room;
+    out.push(hit && !fits ? { ...n, foot: true } : { ...n, left: moved });
+  }
+  return out;
+}
 
 /** Words that step back: drawn by the browser itself, on the letters, where it can. The color is worked out
  *  here, since inside a highlight "the text's own color" is not the text's. */
@@ -161,18 +190,26 @@ export function MarkLayer() {
     const tone = now?.tint?.[m.id];
     return tone ? [{ m, tone }] : [];
   });
-  const tag = (key: string, text: string, b: Pick<Box, "left" | "top">, bad: boolean) => (
+  const tag = ({ key, text, left, top, foot, bad }: Name) => (
     <span
       key={key}
       className={styles.tag}
       data-bad={bad || undefined}
+      data-foot={foot || undefined}
       // near the right edge the name moves left, so that it stays inside the pane
-      style={{ ...b, left: `min(${b.left}px, 100% - ${text.length + 2}ch)` }}
+      style={{ top, left: `min(${left}px, 100% - ${text.length + 2}ch)` }}
     >
       {text}
     </span>
   );
   const fill = labeled && now?.labels?.blank ? blankBox(pane()) : null;
+  const names: Name[] = lit.flatMap((m) => {
+    const text = now?.labels?.[m.id];
+    const { left, top } = m.boxes[0];
+    return text ? [{ key: m.id, text, left, top, bad: now?.tint?.[m.id] === "bad" }] : [];
+  });
+  if (fill)
+    names.push({ ...fill, key: "blank", text: now!.labels!.blank, bad: explained?.stop === 0 });
   return (
     <div
       ref={holder}
@@ -189,12 +226,7 @@ export function MarkLayer() {
         .map(({ m, tone }) => createPortal(stroke(m, tone, false), m.host!, `${m.id}-${tone}`))}
       <div className={`${styles.layer} ${styles.over}`}>
         {on.map(({ m, tone }) => stroke(m, tone, true))}
-        {on.length + (fill ? 1 : 0) > 0 &&
-          lit.flatMap((m) => {
-            const text = now?.labels?.[m.id];
-            return text ? [tag(m.id, text, m.boxes[0], now?.tint?.[m.id] === "bad")] : [];
-          })}
-        {fill && tag("blank", now!.labels!.blank, fill, explained?.stop === 0)}
+        {(on.length > 0 || fill) && apart(names, pane()?.clientWidth ?? 0).map(tag)}
         {!!guide?.meanings.length && (
           <MeaningButtons pane={pane} meanings={guide.meanings} at={`${tick} ${now?.fill}`} />
         )}

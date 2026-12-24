@@ -210,6 +210,10 @@ export default function MathText({
         // its leading punctuation went with the math before it (below)
         if (segs[i - 1]?.kind === "inline") value = value.slice(trailingMark(value).length);
         if (segs[i + 1]?.kind === "inline") value = value.replace(OPENING, "");
+        // "the value of x?": one letter never starts a line, or stands alone on the last
+        const after = segs[i + 1];
+        if (after?.kind === "inline" && /^[a-z]$/i.test(after.latex))
+          value = value.replace(/ $/, "\u00a0");
         return <span key={i}>{renderTextWithBlanks(value, i, treatBlankWord)}</span>;
       }
       if (s.kind === "inline") {

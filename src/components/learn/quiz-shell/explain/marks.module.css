@@ -62,6 +62,9 @@
   transform: translateY(calc(-100% + 4px));
   white-space: nowrap;
 }
+.tag[data-foot] {
+  transform: translateY(27px);
+}
 .tag[data-bad] {
   color: color-mix(in srgb, var(--quiz-wrong) 80%, var(--quiz-text));
 }

@@ -98,7 +98,9 @@ function place(
     let i = plain.indexOf(piece, from);
     while (i >= 0 && cuts(i)) i = plain.indexOf(piece, i + 1);
     if (i < 0) return null;
-    out.push({ start: at[i], end: at[i + piece.length - 1] + 1 });
+    const end = at[i + piece.length - 1] + 1;
+    // "sin x" takes its degree sign with it
+    out.push({ start: at[i], end: /[°∘]/.test(text[end] ?? "") ? end + 1 : end });
     from = i + piece.length;
   }
   return out;
