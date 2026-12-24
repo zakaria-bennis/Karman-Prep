@@ -192,7 +192,7 @@ class Clouds implements Place {
       warp: paint(WARP_FRAG),
       map: paint(MAP_FRAG),
       reach: paint(REACH_FRAG),
-      march: paint(marchFrag(small ? 74 : 100)),
+      march: paint(marchFrag(small ? 80 : 110)),
       final: paint(FINAL_FRAG),
     };
     this.sheet = new Mesh(new PlaneGeometry(2, 2), this.paints.warp);
