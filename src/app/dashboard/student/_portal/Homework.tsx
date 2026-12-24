@@ -28,6 +28,7 @@ import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
 import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
 import { StreakLine } from "./flame/StreakFlame";
+import { useFreeDay } from "./flame/useFreeDay";
 import { DAILY, startOf } from "./homeworkStart";
 import {
   CHALLENGE,
@@ -250,8 +251,14 @@ export default function Homework({
   // asked for by an ending somewhere else in the portal (nextTask.ts)
   const asked = useAskedTask();
   // the challenge comes up by itself the first time Today is opened each day (remembered in this browser)
+  // (the day a missed one was free for the first time, that is shown instead, and the challenge waits on its card)
+  const free = useFreeDay({
+    asked: !!asked,
+    busy: !!playing || !!cards || challenge === "go",
+    onStart: tasks.some((t) => t.id === DAILY) ? () => start(DAILY) : undefined,
+  });
   useEffect(() => {
-    if (!asked && firstToday() && !real?.challengeDone) setChallenge("asks");
+    if (!asked && firstToday() && !real?.challengeDone && !free.isDue()) setChallenge("asks");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
@@ -411,16 +418,18 @@ export default function Homework({
     <div
       className={`${lib.library} ${styles.homework}`}
       data-whole={whole || undefined}
+      data-away={free.away || undefined}
       data-check={(planned && !!check) || undefined}
       data-exam-last={(examLast && !!exam) || undefined}
     >
       {layer}
       {lesson.layer}
+      {free.layer}
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
       {planned && check && <LevelCheckLeft {...check} />}
       {kept !== null && (
-        <p className={`${lib.glass} ${styles.streak}`}>
-          <StreakLine days={streak} kept={kept} leaps>
+        <p className={`${lib.glass} ${styles.streak}`} data-streak>
+          <StreakLine days={free.ember ? 0 : streak} kept={kept} leaps>
             {streak > 0 ? (
               <>
                 <b>{streak}</b> day streak

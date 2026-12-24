@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, keepsStreak, streaks } from "./streak";
+import { dayKey, freeDayOf, keepsStreak, streaks } from "./streak";
 
 const days = (...keys: string[]) => keys;
 
@@ -47,5 +47,28 @@ describe("what keeps the streak", () => {
     // three misses close an endless run, so none counts
     expect(keepsStreak("endless", 40)).toBe(false);
     expect(keepsStreak("strategy", 5)).toBe(false);
+  });
+});
+
+describe("the week's free day", () => {
+  it("is yesterday, when it was missed and the streak went on", () => {
+    expect(freeDayOf(days("2026-11-05", "2026-11-06"), "2026-11-08")).toBe("2026-11-07");
+    // still said if today's first task is already done
+    expect(freeDayOf(days("2026-11-05", "2026-11-06", "2026-11-08"), "2026-11-08")).toBe(
+      "2026-11-07"
+    );
+  });
+
+  it("is nothing when yesterday was kept, or there was no streak to keep", () => {
+    expect(freeDayOf(days("2026-11-06", "2026-11-07"), "2026-11-08")).toBeNull();
+    expect(freeDayOf([], "2026-11-08")).toBeNull();
+    expect(freeDayOf(days("2026-11-01", "2026-11-08"), "2026-11-08")).toBeNull();
+  });
+
+  it("is never the second missed day in a week: that one ends the streak, or takes a saver", () => {
+    expect(freeDayOf(days("2026-11-05"), "2026-11-08")).toBeNull();
+    // the 4th was the free one, so missing the 7th loses the days before it
+    const second = days("2026-11-02", "2026-11-03", "2026-11-05", "2026-11-06");
+    expect(freeDayOf(second, "2026-11-08")).toBeNull();
   });
 });

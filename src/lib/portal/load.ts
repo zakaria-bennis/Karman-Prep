@@ -36,7 +36,7 @@ import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { keptDaysRead } from "@/lib/student/kept-days";
-import { dayKey } from "@/lib/student/streak";
+import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { loadHomework, workshopOf } from "./homework";
 import { loadStudyPlan } from "@/lib/study-plan/store";
 import { loadLessonProgress } from "@/lib/lessons/progress";
@@ -638,6 +638,7 @@ export async function loadPortalData(
     school: ctx.inSchool,
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
+    freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
     schedule,
     rewards,
     generatedAdmin,

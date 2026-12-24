@@ -68,6 +68,9 @@ export interface PortalData {
   /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;
+  /** The missed day (YYYY-MM-DD) the week's free one kept the streak through, the first time it ever does: Today
+   *  introduces it (flame/FreeDay.tsx). Null at any other time. */
+  freeDay?: string | null;
   /** Schedule, for Private students. */
   schedule: RealSchedule | null;
   rewards: RealRewards;

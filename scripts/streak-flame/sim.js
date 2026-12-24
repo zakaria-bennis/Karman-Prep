@@ -4,14 +4,14 @@
 const N = [112, 208, 112],
   WG = `@compute @workgroup_size(8, 8, 4)`;
 const COMMON = `
-struct U { dt: f32, t: f32, r: f32, decay: f32, buoy: f32, vort: f32, stir: f32, push: f32, seed: f32, y0: f32, wide: f32, st: f32, coal: f32, turn: f32, glow: f32, gas: f32 };
+struct U { dt: f32, t: f32, r: f32, decay: f32, buoy: f32, vort: f32, stir: f32, push: f32, seed: f32, y0: f32, wide: f32, st: f32, coal: f32, turn: f32, glow: f32, gas: f32, fuel: f32, breath: f32, p1: f32, p2: f32 };
 @group(0) @binding(0) var<uniform> u: U; @group(0) @binding(1) var lin: sampler;
 const N = vec3f(${N.join(".0,")}.0); const NI = vec3i(${N.join(",")});
 fn h3(p: vec3f) -> vec3f { var q = fract(p * vec3f(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yxx) * q.zyx) * 2.0 - 1.0; }
 fn n3(p: vec3f) -> vec3f { let i = floor(p); let f = p - i; let w = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3f(1,0,0)), w.x), mix(h3(i + vec3f(0,1,0)), h3(i + vec3f(1,1,0)), w.x), w.y), mix(mix(h3(i + vec3f(0,0,1)), h3(i + vec3f(1,0,1)), w.x), mix(h3(i + vec3f(0,1,1)), h3(i + vec3f(1,1,1)), w.x), w.y), w.z); }
 fn curlNoise(p: vec3f) -> vec3f { let e = 0.35; let dx = n3(p + vec3f(e,0,0)) - n3(p - vec3f(e,0,0)); let dy = n3(p + vec3f(0,e,0)) - n3(p - vec3f(0,e,0)); let dz = n3(p + vec3f(0,0,e)) - n3(p - vec3f(0,0,e)); return vec3f(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x) / (2.0 * e); }
-/** Fuel: a lumpy shell round the coal, breathing unevenly. */
-fn feed(p: vec3f) -> f32 { let c = vec3f(N.x * 0.5, u.y0, N.z * 0.5); let q = (p - c) * vec3f(1.0 / u.wide, 1.35, 1.0 / u.wide); let lump = n3(vec3f(p.xz * 0.11, u.t * 2.1 + u.seed)).x * 0.20 + n3(vec3f(p.xz * 0.23 + 9.0, u.t * 4.3 + u.seed)).y * 0.10; return smoothstep(1.0, 0.72, length(q) / (u.r * (1.0 + lump))); }
+/** Fuel: a lumpy shell round the coal, breathing unevenly; thinner while the coal is only catching (u.fuel under 1). */
+fn feed(p: vec3f) -> f32 { let c = vec3f(N.x * 0.5, u.y0, N.z * 0.5); let q = (p - c) * vec3f(1.0 / u.wide, 1.35, 1.0 / u.wide); let lump = n3(vec3f(p.xz * 0.11, u.t * 2.1 + u.seed)).x * 0.20 + n3(vec3f(p.xz * 0.23 + 9.0, u.t * 4.3 + u.seed)).y * 0.10; return smoothstep(1.0, 0.72, length(q) / (u.r * (0.45 + 0.55 * u.fuel) * (1.0 + lump))) * smoothstep(0.0, 0.25, u.fuel); }
 `;
 const tex = (b, n) => `@group(0) @binding(${b}) var ${n}: texture_3d<f32>;`,
   out = (b, n, f) => `@group(0) @binding(${b}) var ${n}: texture_storage_3d<${f}, write>;`;
@@ -21,6 +21,8 @@ ${WG} fn main(@builtin(global_invocation_id) g: vec3u) { let i = vec3i(g); if (a
   let v0 = textureLoad(V, i, 0).xyz; let mid = textureSampleLevel(V, lin, (p - v0 * u.dt * 0.5) / N, 0.0).xyz; var v = textureSampleLevel(V, lin, (p - mid * u.dt) / N, 0.0).xyz;
   let c = textureLoad(C, i, 0); v.y += u.buoy * c.y * u.dt; v += curlNoise(vec3f(p * 0.055 - vec3f(0.0, u.t * 5.0, u.seed * 3.0))) * u.stir * (0.25 + c.y) * u.dt; v += curlNoise(vec3f(p * 0.13 - vec3f(0.0, u.t * 9.0, u.seed * 5.0))) * u.stir * 0.5 * c.y * u.dt;
   let f = feed(p); v = mix(v, vec3f(n3(vec3f(p.xz * 0.12, u.t * 3.0 + u.seed)).xz * u.push * 0.35, u.push).xzy, f * 0.5).xyz;
+  // a breath (u.breath): a narrow stream from above and behind, down on the coal and toward us
+  let ax = p - vec3f(N.x * 0.5 + 2.0 * sin(u.t * 17.0), u.y0, N.z * 0.5 - 6.0); let way = normalize(vec3f(0.0, 0.92, -0.40)); let along = dot(ax, way); let off = length(ax - way * along); let wide = 7.0 + max(along, 0.0) * 0.10; let jet = smoothstep(wide, wide * 0.35, off) * smoothstep(-6.0, 6.0, along) * smoothstep(95.0, 70.0, along) * u.breath; v = mix(v, -way * 260.0, jet * 0.55);
   // the air at the edge of the box is still
   let e = min(min(p.x, N.x - p.x), min(p.z, N.z - p.z)); v *= mix(0.90, 1.0, smoothstep(0.0, 9.0, e)); textureStore(O, i, vec4f(v, 0.0)); }`,
   curl: `${COMMON}${tex(2, "V")}${out(4, "O", "rgba16float")}
@@ -95,7 +97,7 @@ window.flame = async (o) => {
     [pa, pb] = [make("r32float"), make("r32float")],
     d = make("r32float");
   const box = dev.createBuffer({
-      size: 64,
+      size: 80,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     }),
     lin = dev.createSampler({
@@ -148,7 +150,10 @@ window.flame = async (o) => {
   let t = 0,
     turn = 0;
   const dt = 1 / o.rate;
+  // what changes as it burns (relight.mjs); a plain loop burns the same throughout
+  let at = 0;
   const step = () => {
+    const now = o.story?.[Math.min(at++, o.story.length - 1)] ?? { glow: 1, fuel: 1, breath: 0 };
     t += dt;
     dev.queue.writeBuffer(
       box,
@@ -168,8 +173,12 @@ window.flame = async (o) => {
         o.st,
         o.coal,
         turn,
-        o.glow,
+        o.glow * now.glow,
         o.gas,
+        now.fuel,
+        now.breath,
+        0,
+        0,
       ])
     );
     const enc = dev.createCommandEncoder();

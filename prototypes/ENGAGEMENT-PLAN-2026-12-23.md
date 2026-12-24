@@ -43,7 +43,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | --- | --- | --- | --- |
 | 1 | Broken things that stop a student who wanted to go on | 1, 3, 4, 5, 9, 36, 37 | Built |
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
-| 3 | One streak | 8, 26 | Built. Its look, and the free day's introduction, need his pick |
+| 3 | One streak | 8, 26 | Built |
 | 4 | One big Start on the phone | 23, 38, 39, 32, 41 | Needs his pick from pictures |
 | 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
@@ -106,7 +106,7 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Next:** the free day's introduction with the streak's flame (below).
+- **Next:** step 4, one big Start on the phone. It needs his pick from pictures.
 
 ## The streak is a flame (his word, 2026-12-23)
 
@@ -123,8 +123,21 @@ an ember on a short streak, a roaring flame on a long one, and full, never "like
 - With motion turned off it is a still picture.
 - It is the only flame of the streak now: Today, the quiz endings, the Library, Progress, the Streak saver's question
   (an ember, which flares back up when the day is kept) and the saver's picture on Rewards. It leaps on Today only.
-- **Still to build:** the free day (burned down to the ember, and the fox blows it back to life; only the approved
-  fox face).
+
+## The free day, by firelight (his pick of three, 2026-12-23)
+
+The first time the week's free day keeps a streak, Today goes dark. The streak has burned down to its ember, and the
+student's own character leaves its circle and blows it back into a flame. "You missed Tuesday" turns to "Your streak
+is safe. One missed day a week is free." Then Start the Daily 10, or Later.
+
+- His words: as it gets brighter "he can see a little bit more in the background", and "I never want it to be so that
+  you can see two Karmans". So the page behind is lit by the fire, the circle stands empty and the exam card's
+  character is hidden until it goes back.
+- Shown once an account (`freeDayShown` in `student_settings.prefs`, no database change), and only when the free day
+  kept the whole streak. A second missed day in a week is the Streak saver's.
+- That day the Challenge does not open by itself. It waits on its card.
+- The code is `flame/FreeDay.tsx`; the fire is recorded by `scripts/streak-flame/relight.mjs`. To see it:
+  `/dev/shell?real=0&plan=pro&today=1&page=homework&demo=0&freeday=1`.
 
 ## Items to weigh against SAT prep before building
 

@@ -91,3 +91,16 @@ export function streaks(
   }
   return { current, longest: Math.max(longest, current) };
 }
+
+/** Yesterday, when it was missed and the week's free day kept the whole streak through it; else null (a second
+ *  missed day in a week shortens it or ends it, and a Streak saver is offered instead: src/lib/play/saver.ts). */
+export function freeDayOf(practiceDays: Iterable<string>, today: string): string | null {
+  const before = [...practiceDays].filter((day) => day < today);
+  const yesterday = shift(today, -1);
+  if (before.includes(yesterday)) return null;
+  const kept = streaks(before, today).current;
+  return kept > 0 && kept === streaks(before, yesterday).current ? yesterday : null;
+}
+
+/** The key in student_settings.prefs that says the free day has been introduced (FreeDay.tsx). */
+export const FREE_DAY_SHOWN = "freeDayShown";

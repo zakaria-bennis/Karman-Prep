@@ -239,6 +239,20 @@
   margin-left: auto;
 }
 
+/* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty, and the exam's own is out of sight:
+   there is only ever one of it */
+.homework[data-away] .buddy {
+  visibility: hidden;
+}
+
+.examFox {
+  transition: opacity 0.4s;
+}
+
+.homework[data-away] .examFox {
+  opacity: 0;
+}
+
 /* ---- the left: the ring, the week, the next class ---- */
 .side {
   display: grid;
