@@ -501,7 +501,7 @@ def carpet(name, tiers, ground, eye, half, keep=None, low=0.3, vary=0.0):
         ok = seen(x, y, ground, eye, 0.8, low) if end > 60 else np.ones(len(x), bool)
         if keep is not None:
             ok &= keep(x, y)
-        patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(kinds)]
+        patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(min(kinds, 3))]  # turned and resized, three are many; more only cost memory
         if ok.any():
             spread(f"{name} {start}", patches, x[ok], y[ok], ground, rng.uniform(1 - vary, 1 + vary, ok.sum()) if vary and start >= 40 else 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
 
