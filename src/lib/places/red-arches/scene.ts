@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) { return at; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .5);
-  light *= 1. - land * shadows(p, 9.) * mix(.14, .30, uLight) * smoothstep(60., 400., far);
+  light *= 1. - land * shadows(p, 34.) * mix(.28, .46, uLight) * smoothstep(60., 400., far);
   return desertAir(light, at, dir, 110000.);
 }
 `;

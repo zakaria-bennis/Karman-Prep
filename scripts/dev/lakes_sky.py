@@ -10,6 +10,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pla
 import camera  # noqa: E402
 
 
+def smooth(low, high, x):
+    t = np.clip((x - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def laid(shape, half, pitch, spec, night=False):
     """The sky as light, filling a picture of this shape from its top down to the horizon. `spec`: photograph:flip:light:colour
     kept[:share of its height used]. What plate.ts does to light at the very end is undone here first, so that the sky
@@ -33,13 +38,17 @@ def laid(shape, half, pitch, spec, night=False):
 
 def by_night(shape, half, pitch, stars, glow=None):
     """The true stars (`stars`: see camera.night_sky) and, where a place has them, polar lights over them: `glow` is a `spec` of
-    a photograph, of which only the light above its own dark sky is taken, pale and soft."""
+    a photograph, of which only the light above its own dark sky is taken, pale and soft, and laid low: they stand far off,
+    in the lower half of the sky."""
     sky = camera.night_sky(shape[1], shape[0], pitch, half, *map(float, stars.split(":")))
     if glow:
         from scipy.ndimage import gaussian_filter
 
         c = laid(shape, half, pitch, glow, night=True)
         c = np.maximum(c - np.percentile(c.reshape(-1, 3), 45, axis=0) * 1.15, 0)
+        foot = int(np.clip(shape[0] / 2 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * shape[1] / 2, 1, shape[0]))
+        rows = foot - (foot - np.arange(shape[0])) / 0.68
+        c = np.where((rows >= 0)[:, None, None], c[np.clip(rows, 0, shape[0] - 1).astype(int)], 0) * smooth(0, 0.25 * foot, rows)[:, None, None]
         soft = shape[1] / 2560
         sky = sky + gaussian_filter(c, (7 * soft, 7 * soft, 0))
     return sky
@@ -63,9 +72,15 @@ def mirrored(half, pitch, spec, gain, night=False):
         v = np.abs(v) % (2 * n - 2)
         return np.where(v > n - 1, 2 * n - 2 - v, v).astype(int)
 
-    c = sky[fold((0.5 - up / ahead / t * 0.8) * 800, 800), fold((x / ahead / t + 1) / 2 * 1280, 1280)]
+    level = int(np.clip((0.5 + np.tan(a) / t * 0.8) * 800, 100, 799))  # the photograph ends at the horizon
+    row = np.minimum((0.5 - up / ahead / t * 0.8) * 800, level)
+    c = sky[fold(row, level + 1), fold((x / ahead / t + 1) / 2 * 1280, 1280)]
+    # above the picture the sky only goes on, without a second set of clouds
+    c = c + (np.median(sky[:60], (0, 1)) - c) * smooth(0, -140, row)[..., None]
     image = bpy.data.images.new("mirrored sky", 4096, 2048, float_buffer=True)
     image.pixels.foreach_set(np.concatenate([c, np.ones_like(c[..., :1])], -1).astype("f4").ravel())
+    # sampled as a lamp, the sky would send the water the light that is meant for the land
+    bpy.context.scene.world.cycles.sampling_method = "NONE"
     tree = bpy.context.scene.world.node_tree
     behind = tree.nodes["Background"]
     out = next(n for n in tree.nodes if n.type == "OUTPUT_WORLD")

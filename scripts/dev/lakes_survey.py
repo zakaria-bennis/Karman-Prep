@@ -242,10 +242,10 @@ def paint(name, view, files, box, metres, z, cell, snow_from, also=None, dust=No
     return (file, *box)
 
 
-def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), from_=250, sharp=2400.0, grain=0.75, bump=1.4):
+def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), from_=250, sharp=2400.0, grain=0.75, bump=1.4, drowned=(0.003, 0.010, 0.012)):
     """The measured land as a surface in its own colours. The scan rounds off every edge a metre wide, so `joints` split the
     cliffs again: (how wide the faces are, how far they stand out). Up to `sharp` metres off, where the photograph is coarser
-    than ours, scanned rock and rubble give it grain."""
+    than ours, scanned rock and rubble give it grain. `drowned`: the colour of the lake, which is all one sees under water."""
     ahead, side = np.meshgrid(lakes.rows(land, start, end, half, rows), np.linspace(-1, 1, across), indexing="ij")
     side = side * ahead * half
     z = land.at(None, side, ahead)
@@ -269,7 +269,7 @@ def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), fro
     level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
     wet = p.ramp(p.sum("DIVIDE", p.sum("ADD", level, p.sum("MULTIPLY", rough, 1.2)), 6.0), (0.15, 1.0), (0.85, 0.0))
     c = p.mix(p.sum("MULTIPLY", wet, 0.88), c, p.mix(rough, (0.030, 0.029, 0.024, 1), (0.085, 0.080, 0.066, 1)))
-    p.put(p.mix(p.ramp(p.sum("ADD", p.sum("DIVIDE", level, 4.0), 0.5), (0.36, 1.0), (0.46, 0.0)), c, (0.003, 0.010, 0.012, 1)), p.body.inputs["Base Color"])  # the drowned part is only dark
+    p.put(p.mix(p.ramp(p.sum("ADD", p.sum("DIVIDE", level, 4.0), 0.5), (0.36, 1.0), (0.46, 0.0)), c, (*drowned, 1)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.12
     b = p.node("ShaderNodeBump")

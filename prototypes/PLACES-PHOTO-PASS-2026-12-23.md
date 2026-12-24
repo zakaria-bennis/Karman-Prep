@@ -30,6 +30,16 @@ Measure it: `node scripts/dev/place-motion.mjs <name>` holds the camera still an
 - **No seams**: what is drawn runs for hours without a repeat; a film's end runs into its beginning (`loop.ts`).
 - **The first moment is the still**: what falls or drifts is already there at time 0.
 
+Learned on the first day of it:
+
+- **Water that already shows ripples is pushed very little** (a point or two on the screen) and the light does the moving; more turns
+  it to marble. Waves shorter than about 7 points break it into grains. A river slides over a bed that stays.
+- **Lay no pattern on the distances themselves**: they go in steps, and it comes out in blocks. Lay it on a level plane.
+- Ready to use: `ripple()` and `alive()` (`lake/water.ts`), `SNOWFALL`, `PLUME` and `CLOUD_SHADOW` (`winter.ts`), `running()`,
+  `drifting()` and `smoking()` for sand (`deserts-kit.ts`), `wander()` for beams and mist in a wood (`woods.ts`).
+- A flat photographed sky: `scripts/dev/lakes-clouds.py` bends it round the horizon for `sky.py`.
+- **Look at it close up, a second apart, at 1440 x 900.** The meter only says that something moves, not that it looks real.
+
 What fits, by family: snow falling in two or three depths, snow blown off a crest (winter); sand smoking off a dune's edge, grass on the
 wind, heat over hot ground (deserts); ripples and moving reflections, low mist, a fish's ring now and then (lakes); surf that comes and
 goes, foam that dissolves (coasts); leaves that stir, a few falling, dust and seeds in a sunbeam, fireflies on a warm night (woods, small

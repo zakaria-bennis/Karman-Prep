@@ -5,7 +5,7 @@ import { loadPlate } from "@/lib/places/plate";
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
   float near = smoothstep(70., 12., far);
-  return at + sway(at, far, .045) * near + skies(at, .007);
+  return at + sway(at, far, .045) * near;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
