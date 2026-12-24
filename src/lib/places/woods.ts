@@ -6,10 +6,10 @@ export const WOODS = /* glsl */ `
 vec2 breeze(vec2 at, float much) {
   float gust = noise(vec2(uTime * .012, uTime * .004) + at * .3) - .5;
   float breath = smoothstep(.30, .70, noise(vec2(at.x * .5 - uTime * .011, at.y * .3 + uTime * .002)));
-  vec2 own = vec2(noise(at * 4.3) - .5, noise(at * 4.3 + .37) - .5) * 40.;
+  // long slow waves: a whole spray goes together, and nothing in it is bent out of shape
   return at + much * (vec2(gust * .0034, 0.) + (.35 + breath) * vec2(
-    sin(uTime * .95 + at.x * 31. + own.x) * .00085 + sin(uTime * .57 + own.y) * .00075,
-    sin(uTime * .80 + at.x * 43. + own.y) * .00070));
+    sin(uTime * .95 + at.x * 23. + at.y * 14.) * .00080 + sin(uTime * .57 - at.x * 11. + at.y * 19.) * .00090,
+    sin(uTime * .80 + at.x * 27. - at.y * 9.) * .00075));
 }
 // the crowns move in the sun, so its patches on the ground wander, slowly; most where it is bright
 vec3 wander(vec3 light, vec2 at, vec3 dir, float top, float much) {
@@ -76,7 +76,7 @@ float motes(vec2 at, float far) {
 // metres; "often": how many of the places for one are taken; "pace": metres in a second
 vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big, float often, float pace) {
   for (int i = 0; i < 4; i++) {
-    float n = float(i), away = 3. * pow(1.75, n);
+    float n = float(i), away = 7.5 * pow(1.5, n); // none close by: a leaf that fills twenty points looks drawn
     if (far < away) continue;
     float tall = 2. * away * uHalf * uPlate.y / uPlate.x, many = 2.6 + 1.9 * n;
     vec2 q = at * vec2(uPlate.x / uPlate.y, 1.) * many + n * 3.7;
@@ -92,8 +92,11 @@ vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big,
     c = mat2(cos(a), sin(a), -sin(a), cos(a)) * c * tall / many / big;
     c.x /= flat_;
     float edge = clamp(2. * tall / uSize.y / big, .08, .9);
-    float cover = 1. - smoothstep(1. - edge, 1. + edge, length(c * vec2(2.7, 2.) + vec2(0., .35 * abs(c.x))));
-    light = mix(light, mix(colour, other, chance(k * 9.7)) * (.55 + .6 * flat_), cover * .95);
+    // pointed at both ends, folded along the middle: one half in the light, one turned from it
+    vec2 u = c * vec2(2.9 + 1.6 * chance(k * 3.1), 2.);
+    float cover = 1. - smoothstep(1. - edge, 1. + edge, abs(u.x) / max(1. - u.y * u.y, .04) + max(abs(u.y) - .9, 0.) * 4.);
+    float fold = 1. + .26 * smoothstep(-.12, .12, u.x) - .20 * smoothstep(.12, .0, abs(u.x));
+    light = mix(light, mix(colour, other, chance(k * 9.7)) * (.5 + .55 * flat_) * fold, cover * .95);
   }
   return light;
 }

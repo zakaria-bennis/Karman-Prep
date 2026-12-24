@@ -1,6 +1,7 @@
-/* A bay with a curved sand shore, on a clear late morning and by night (scripts/dev/glow-lagoon-scene.py). The waves are real,
- * filmed, up to where they run out on our own sand, and by night the living light wakes where that same water breaks (scripts/dev/glow-lagoon-film.py; lib/places/loop.ts
- * plays it). Here are the breeze in the shore trees, the shadows of clouds and the sea air. */
+/* A bay with a curved sand shore, on a clear late morning and by night (scripts/dev/glow-lagoon-scene.py). The waves are
+ * real, filmed, up to where they run out on our own sand, and by night the living light wakes where that same water
+ * breaks (scripts/dev/glow-lagoon-film.py; lib/places/loop.ts plays it). Here are the breeze in the shore trees, the
+ * shadows of clouds and the sea air. */
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `

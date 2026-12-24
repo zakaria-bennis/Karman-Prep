@@ -15,7 +15,7 @@
     ],
     "dunes": [
       85,
-      72
+      60
     ],
     "red-buttes": [
       88,
@@ -79,7 +79,7 @@
     ],
     "sea-stacks": [
       97,
-      96
+      95
     ],
     "zion-valley": [
       93,
@@ -116,27 +116,52 @@
     "redwoods": [
       95,
       88
+    ],
+    "blue-iceberg": [
+      88,
+      72
+    ],
+    "autumn-wood": [
+      93,
+      80
+    ],
+    "reed-pond": [
+      93,
+      93
+    ],
+    "island-lake": [
+      93,
+      93
+    ],
+    "river": [
+      93,
+      88
+    ],
+    "jungle-river": [
+      93,
+      88
+    ],
+    "glow-lagoon": [
+      95,
+      80
     ]
   },
   "passed": [],
   "now": [
-    "river",
     "fjord",
     "lone-volcano",
-    "glow-lagoon",
     "flower-meadow",
     "green-hills",
     "coast",
-    "reed-pond",
     "autumn-brook",
-    "canyon-pool"
+    "canyon-pool",
+    "meadow-tarn"
   ],
   "new": [
     "slot canyon",
     "boulder creek",
     "green headland",
     "fern gully",
-    "autumn wood",
     "blossoming orchard",
     "mossy wood",
     "black beach",
@@ -148,7 +173,22 @@
     "moss garden",
     "white stone terraces",
     "bluebell wood",
-    "wisteria walk"
+    "wisteria walk",
+    "ice cave",
+    "clear ice on black sand",
+    "hot spring",
+    "jungle",
+    "mangrove creek",
+    "mossy maple rainforest",
+    "palm beach",
+    "stone pillars in mist",
+    "rice terraces",
+    "tulip fields",
+    "water lily lake",
+    "cypress swamp",
+    "pink salt lake",
+    "coral island",
+    "lava coast"
   ],
   "ideas": 73
 }
