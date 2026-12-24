@@ -95,7 +95,7 @@ kit.scatter("bluebells far", some, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:
 ferns = trees.fernery(np.random.default_rng(3), 14)
 woods.strew("ferns", ferns, land, 150, (-24, 24, 5, 40), (0.6, 1.1), None, lambda x, y: np.abs(x - path(y)) > 1.4, 0.0, 0.15)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 420, (-14, 14, 2.0, 25), (0.15, 0.9), None, None, -0.01, 0.15)
-woods.grade("trunk", 1.5, 0.03, (0.93, 1.0, 0.95), own=0.3)
+woods.grade("trunk", 1.45, 0.22, (0.94, 1.0, 0.94), own=0.25, whole=True)
 for m in list(bpy.data.materials):  # moss only where the damp climbs from the ground, thinning as it goes
     if m.use_nodes and "trunk" in m.name:
         woods.whiten(m, 1.05, 0.95, 0.45, (0.36, 0.50, 0.20), "mossy_rock", (-0.7, -0.4, 0.3), foot=0.9)
