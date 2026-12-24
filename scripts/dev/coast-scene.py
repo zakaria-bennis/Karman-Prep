@@ -32,7 +32,8 @@ kit, smooth, rng, patches = h.kit, h.smooth, h.rng, h.patches
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = width > 1500
 PITCH, HALF = -5.0, 27.0
-WHERE, LOOKS = (492607.0, 4249035.0), 318.0  # where the camera stands (UTM 10 north) and which way it looks
+WHERE = (490600 + float(os.environ.get("PLACE_EAST", 1160)), 4246600 + float(os.environ.get("PLACE_NORTH", 2950)))  # where the camera stands (UTM 10 north)
+LOOKS = float(os.environ.get("PLACE_LOOKS", 70))  # and which way it looks
 scene = kit.start()
 
 
@@ -79,9 +80,8 @@ step = np.maximum(np.gradient(Y, axis=0), 0.02)
 bare = smooth(0.80, 0.62, lie + 0.05 * patches(X, Y, 14, 21) + 0.03 * patches(X, Y, 4, 22))
 rock = sum(tall * h.laid(h.relief(what), points, n, wide) for tall, what, wide in ((2.6, "marble_cliff_03", 47), (1.5, "marble_cliff_05", 19), (0.7, "marble_cliff_03", 8)))
 turf = 0.35 * patches(X, Y, 9, 5) + 0.13 * patches(X, Y, 2.6, 6) + 0.05 * patches(X, Y, 0.8, 7) * (Y < 60)
-inner = smooth(-75, -68, X) * smooth(98, 90, X) * smooth(7, 10, np.hypot(X - 1, Y)) * smooth(238, 230, Y)
-q = points + n * (rock * bare * (1 - inner) - 1.5 * inner)[..., None]  # the carved rock stands before it there
-q[..., 2] += turf * (1 - bare) * (1 - inner) * smooth(2, 7, Z)
+q = points + n * (rock * bare)[..., None]
+q[..., 2] += turf * (1 - bare) * smooth(2, 7, Z)
 worn = smooth(1.0, 1.7, patches(X, Y, 16, 8) + 1.1 * smooth(0.93, 0.80, lie)) * (1 - bare)  # where the turf thins to earth
 ground = coast.sheet("land", *(q[..., a] for a in range(3)), bare=bare, worn=worn, tide=np.clip(Z / 40, 0, 1))
 p = coast.Paint("land", dots=1024)
@@ -102,49 +102,6 @@ spots = [np.asarray(a)[::sp, ::sp].reshape(-1, *np.shape(a)[2:]) for a in (point
 del X, Y, U, Z, n, lie, rock, turf, q, worn, bare, points
 gc.collect()
 place, deep = spots
-
-# ---- the cliffs close by, carved out of the measured land as solid rock: its own shape, with beds, joints and broken
-# blocks in every wall, which a surface drawn from above cannot have (sea-stacks-rock.py)
-WEST, SOUTH, WIDE, LONG_ = -75, 2, 175, 238
-mx, my = np.meshgrid(np.arange(WIDE) + WEST + 0.5, np.arange(LONG_) + SOUTH + 0.5)
-near_land = at(mx, my).astype("f4")
-near_land = np.where(np.hypot(mx - 1, my) < 8, near_land - 1.5, near_land)  # where one stands is turf
-v, faces = importlib.import_module("sea-stacks-rock").carve("coast", 0.3 if fine else 0.4, 0.8, near_land)
-v = v + np.array([WEST + WIDE / 2, SOUTH + LONG_ / 2, 0], "f4")
-edge = np.minimum.reduce([v[:, 0] - WEST, WEST + WIDE - v[:, 0], v[:, 1] - SOUTH, SOUTH + LONG_ - v[:, 1]])
-m_ = faces[(edge[faces].min(1) > 1.5) & (v[faces][:, :, 2].max(1) > -1.5) & (np.hypot(v[faces][:, :, 0].mean(1) - 1, v[faces][:, :, 1].mean(1)) > 7)]
-used = np.unique(m_)
-back = np.zeros(len(v), "i4")
-back[used] = np.arange(len(used))
-v, m_ = v[used], back[m_]
-m = bpy.data.meshes.new("cliff")
-m.vertices.add(len(v))
-m.vertices.foreach_set("co", v.astype("f4").ravel())
-m.loops.add(m_.size)
-m.loops.foreach_set("vertex_index", m_.astype("i4").ravel())
-m.polygons.add(len(m_))
-m.polygons.foreach_set("loop_start", np.arange(0, m_.size, 3, dtype="i4"))
-m.update(calc_edges=True)
-m.shade_smooth()
-p = coast.Paint("cliff")
-up_ = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[2]
-crag = p.mix(0.5, p.tone(p.scan("marble_cliff_02", "diff", 12, 0.0, True), 0.5, 0.52), p.tone(p.scan("rock_face_03", "diff", 7, 0.3, True), 0.55, 0.60))
-big, crack = p.scan("marble_cliff_05", "disp", 21, 0.9, True), p.scan("marble_cliff_02", "disp", 12, 0.0, True)
-crag = p.mix(0.7, crag, p.mix(p.ramp(big, 0.3, 0.62), (0.42, 0.39, 0.35), (1.05, 0.98, 0.86)), "MULTIPLY")
-crag = p.mix(0.85, crag, p.mix(p.ramp(crack, 0.32, 0.58), (0.36, 0.34, 0.33), (1.10, 1.07, 1.02)), "MULTIPLY")
-rough = p.sum("SUBTRACT", p.scan("aerial_grass_rock", "disp", 11, 0.4), 0.5)
-sod = p.mix(1.0, p.scan("aerial_grass_rock", "diff", 5, 0.7), (0.46, 0.56, 0.26), "MULTIPLY")
-crag = p.mix(p.sum("MULTIPLY", p.ramp(p.sum("ADD", up_, p.sum("MULTIPLY", rough, 0.5)), 0.62, 0.82), p.ramp(p.height(), 4, 9)), crag, sod)
-low_ = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", big, 0.5), 3.0))
-crag = p.mix(p.sum("SUBTRACT", 1.0, p.ramp(low_, 1.4, 3.8)), crag, p.mix(1.0, crag, (0.32, 0.31, 0.27), "MULTIPLY"))
-p.bump(p.sum("ADD", crack, p.sum("MULTIPLY", p.scan("rock_face_03", "disp", 2.6, 0.3, True), 0.4)), 0.5, 0.9)
-m.materials.append(p.finish(crag, p.sum("ADD", 0.45, p.sum("MULTIPLY", p.ramp(low_, 1.0, 4.0), 0.45))))
-o = bpy.data.objects.new("cliff", m)
-o["not_rock"] = True
-scene.collection.objects.link(o)
-print("carved", len(m_), flush=True)
-del v, faces, edge, m_
-gc.collect()
 
 # ---- the cliffs further off: a survey sees a wall from above and draws it out like dough, so whole scanned sea cliffs, about half
 # as large again as they are, stand along the measured line, each as high as the land behind it
@@ -175,7 +132,7 @@ for line in find_contours(calm, 9.0):
         steep = np.hypot(dx[r_, c__], dy[r_, c__]).mean()
         way /= np.hypot(*way) + 1e-6
         cx, cy = px.mean(), py.mean()
-        seen = 235 < cy < 1700 and abs(cx) < cy * 0.62 + 45 and way @ np.array([cx, cy]) / np.hypot(cx, cy) < 0.8
+        seen = 30 < cy < 1700 and abs(cx) < cy * 0.62 + 45 and way @ np.array([cx, cy]) / np.hypot(cx, cy) < 0.8
         if seen and steep > 0.3:
             rim = float(np.median(at(cx - way[0] * np.arange(6, 22, 3.0), cy - way[1] * np.arange(6, 22, 3.0), 1)))
             foot = float(at(np.array([cx + way[0] * 13]), np.array([cy + way[1] * 13]), 1)[0])
