@@ -110,7 +110,7 @@ for m in rocks.materials:
     s.wetted(q, level)
 
 # ---- plants
-rocks.moss("moss", 900000, 10.5, level, (0.9, 2.2), 0.15)
+rocks.moss("moss", 1000000, 10.5, level, (0.45, 1.8), 0.05)
 
 
 def beside(x, y, by=0.25):
@@ -124,17 +124,19 @@ def spread(name, objects, n, near, far, low, high, clump, by=0.3, sink=0.02, lea
     return s.plant(name, objects, x, y, ground(x, y) - sink, low, high, None, lean)
 
 
-ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.68, 0.95), (0.5, 0.95), (0.455, 0.495)))
+ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.60, 0.88), (0.45, 0.95), (0.445, 0.495)))
+old_ferns = s.leaves(s.tinted(kit.grab("fern_02", ["fern_02_a", "fern_02_c"]), (0.55, 0.9), (0.45, 0.85), (0.385, 0.425)))  # last summer's, gone brown
 spread("ferns", ferns, 5200, 3.2, 75, 0.35, 1.5, s.Wander(3.5, 11), 0.35, 0.03, 0.3, -0.1)
 for x, y, size, turn, k in ((-2.05, 3.7, 1.25, 0.3, 1), (-2.6, 4.5, 1.4, 2.0, 2), (2.15, 3.45, 1.2, 4.0, 1), (2.75, 4.3, 1.35, 1.0, 2), (-1.75, 5.9, 1.1, 5.0, 1), (-1.5, 2.9, 0.9, 1.4, 2), (-3.1, 5.6, 1.4, 4.0, 1), (1.95, 6.9, 1.2, 3.0, 2),
     (-1.75, 5.45, 0.9, 1.2, 1), (-1.45, 5.75, 0.75, 3.3, 0), (-1.3, 5.45, 0.8, 5.1, 3), (-2.1, 4.75, 0.7, 2.2, 3), (-1.05, 6.6, 0.8, 0.2, 1), (-1.6, 5.1, 0.6, 4.4, 3)):
     o = s.link(ferns[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.02), (size,) * 3, (0.1, 0.05, turn)
+spread("old ferns", old_ferns, 1500, 2.8, 40, 0.35, 1.1, s.Wander(2.4, 18), 0.3, 0.05, 0.45, 0.15)
 spread("far ferns", ferns, 22000, 9, 95, 0.6, 1.6, s.Wander(5, 16), 0.5, 0.03, 0.16, -0.6, 0.15)
 # the floor between them is grown over: moss in cushions, then a dozen small things, each in its own corner
 x, y = s.sow(130000, 2.4, 13, 0.62, 0.8, 1.2)
-cushion, tuft = s.Wander(0.9, 31), s.Wander(0.16, 32)
-ok = beside(x, y, 0.12) & (cushion(x, y) + 0.5 * tuft(x, y) > -0.35)
+cushion, tuft, hollow = s.Wander(0.9, 31), s.Wander(0.16, 32), s.Wander(2.1, 33)  # bare earth and needles lie between the cushions
+ok = beside(x, y, 0.12) & (cushion(x, y) + 0.5 * tuft(x, y) + 0.5 * hollow(x, y) > 0.05)
 x, y = x[ok], y[ok]
 strands = s.tinted(kit.grab("moss_01", [f"moss_strand_{k}_LOD1" for k in ("tall_a", "tall_b", *"abcdefghij")]), 0.8, 0.72, 0.493)
 s.plant("floor moss", s.tufts(strands, 24, 0.055, 8, 6), x, y, ground(x, y) + 0.012 * tuft(x, y) - 0.002, 0.9, 2.3, None, 0.15)
@@ -179,6 +181,7 @@ ok = (np.abs(x - middle(np.clip(y, 0, 30))) > np.where(y > 32, 0.0, 3.4)) & ((y 
 aside = (x - 0.3) * math.cos(math.radians(SUN)) + (y - 7) * math.sin(math.radians(SUN))
 along = -(x - 0.3) * math.sin(math.radians(SUN)) + (y - 7) * math.cos(math.radians(SUN))
 ok &= ~((aside > -8.0) & (aside < 4.6) & (along > 0) & (along < 27))
+ok &= ~((aside > -16.0) & (aside < -8.0) & (along > 0) & (along < 34) & (thin(x * 1.7, y * 1.7) > -0.35))  # flecks of sun on the left bank
 ok &= ~((y > 0) & (y < 60) & (thin(x, y) > 0.05))  # and other gaps, for shafts
 x, y = x[ok][:n], y[ok][:n]
 far = y > 24
@@ -203,10 +206,20 @@ for k, x, y, size, turn, tip in ((0, 5.0, 11.4, 1.3, 0.35, 0.10), (1, 3.6, 19.0,
     o.parent = None
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) + 0.05), (size,) * 3, (0.0, tip, turn)
 
+# roots come up through the banks, and a mossy stump
+roots = kit.grab("pine_roots", ["pine_roots_a", "pine_roots_b"]) + kit.grab("single_root", ["single_root_LOD1"]) + kit.grab("tree_stump_01", ["tree_stump_01"])
+for m in {m for o in roots for m in o.data.materials}:
+    s.mossy(s.Paint("", m), 0.30, tint=(0.62, 0.60, 0.42), worn=0.5)
+for k, x, y, size, turn, up in ((0, -2.35, 4.25, 1.0, 0.7, 0.02), (1, -3.3, 5.2, 1.2, 2.4, 0.03), (2, -1.75, 5.05, 0.8, 1.1, 0.02), (0, -4.7, 8.2, 1.5, 1.9, 0.02), (1, 4.6, 7.4, 1.4, 5.0, 0.02), (2, 2.75, 5.1, 0.9, 4.2, 0.02), (3, -3.7, 6.7, 0.75, 1.0, -0.06)):
+    o = s.link(roots[k].copy())
+    o.parent = None
+    dx, dy = (float(ground(np.array(x + a), np.array(y + b)) - ground(np.array(x - a), np.array(y - b))) / 0.8 for a, b in ((0.4, 0), (0, 0.4)))
+    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) + up), (size,) * 3, (math.atan(dy), -math.atan(dx), turn)
+
 s.focus(7.5, 7.0)
 s.light_up(
     light,
     ("kloofendal_28d_misty_puresky", SUN, 50, 15.0, (1, 0.86, 0.68), 4.4),
-    ("qwantani_moonrise_puresky", SUN, 46, 11.0, (1, 1, 1), 0.75),
+    ("qwantani_moonrise_puresky", SUN, 46, 11.0, (1, 1, 1), 1.35),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
