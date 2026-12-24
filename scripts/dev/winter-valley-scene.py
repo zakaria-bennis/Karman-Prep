@@ -97,7 +97,7 @@ def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
     if level < 2:
         trees = [*GROWN[level], *PINES, *t.snags(1)]
-        return t.grow(name, trees, [1.4] * 10 + [0.2] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
+        return t.grow(name, trees, [1.4] * 10 + [0.0] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
         KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.10, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, -0.05, ("pine",)), 3) + t.snags(2)
     trees = KINDS[level]
@@ -112,7 +112,7 @@ forest = wood
 # wood between them, thickets of young ones where the two meet, places where all have died, gaps that hold snow. Dark firs on the
 # valley floor, lighter pines on the dry slope; and where the sun has not been, whole crowns still lie under snow.
 shoots = 0.5 if fine == 1 else 0.3
-FIR, WHITE_ = mixed(shoots, 900, 0.0, 1.5), mixed(shoots, 1300, 1.5, 1.35)[:7]
+FIR, WHITE_ = mixed(shoots, 900, 0.0, 1.5), mixed(shoots, 1300, 0.75, 1.5)[:7]
 PINE, DEAD = t.wild(t.firs(2, -0.3, ("pine",)), 3), t.snags(2) + browned(shoots * 0.9, 77)
 fields = [w.soft((512, 512), sizes, seed) for sizes, seed in (((11, 4), 31), ((9, 5, 2), 32), ((7, 3), 33), ((5, 2), 34))]
 field = lambda k, x, y, wide: w.map_coordinates(fields[k], [(y / wide + 77 * k) % 512, (x / wide + 31 * k) % 512], order=1, mode="grid-wrap")  # noqa: E731
@@ -126,12 +126,12 @@ old = lambda x, y: np.clip((field(0, x, y, 11.0) - 0.30) / 0.10, 0, 1)  # noqa: 
 rim_ = lambda x, y: np.exp(-(((field(0, x, y, 11.0) - 0.20) / 0.16) ** 2))  # noqa: E731
 died = lambda x, y: np.clip((field(2, x, y, 9.0) - 1.05) / 0.2, 0, 1)  # noqa: E731
 floor_ = lambda x, y: np.clip((22 - t.slope(land, x, y, 40)) / 8, 0, 1)  # noqa: E731
-shade = lambda x, y: np.clip((x / y + 0.02) / 0.08, 0, 1) * np.clip(0.55 + 0.5 * field(1, x, y, 13.0), 0, 1)  # noqa: E731
+shade = lambda x, y: np.clip((x / y - 0.05) / 0.10, 0, 1) * np.clip(0.34 + 0.40 * field(1, x, y, 13.0), 0, 0.8)  # noqa: E731
 FIRS, PINES_ = [1.0] * len(FIR), [1.0] * len(PINE)
 for part, start, end, k in (("middle", 130, 900, 1.0), ("far", 900, 3000, 1.15), ("farther", 3000, 7000, 1.6)):
     for kind, trees, weights, share in (
-        ("fir", FIR, FIRS, lambda x, y: (0.30 + 0.70 * floor_(x, y)) * (1 - shade(x, y))),
-        ("pine", PINE, PINES_, lambda x, y: 0.72 * (1 - floor_(x, y)) + 0.10),
+        ("fir", FIR, FIRS, lambda x, y: np.maximum(0.30 + 0.70 * floor_(x, y), np.clip((490 - y) / 160, 0, 1)) * (1 - shade(x, y))),
+        ("pine", PINE, PINES_, lambda x, y: (0.72 * (1 - floor_(x, y)) + 0.10) * np.clip((y - 330) / 160, 0, 1)),
         ("white", WHITE_, [1.0] * len(WHITE_), shade),
     ):
         stands_of(f"{part} old {kind}", trees, weights, start, end, 7.0 * k, 2.0, 3.3, lambda x, y, z, share=share: old(x, y) * share(x, y) * (1 - died(x, y)))
