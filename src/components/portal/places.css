@@ -6,8 +6,8 @@
  * (lib/themes/portal-mode.ts, `--still-*`); with none, the first place's.
  */
 .kp-place {
-  --place-day: var(--still-day, url("/places/clouds/still-day.webp"));
-  --place-night: var(--still-night, url("/places/clouds/still-night.webp"));
+  --place-day: var(--still-day, url("/places/winter-valley/still-day.webp"));
+  --place-night: var(--still-night, url("/places/winter-valley/still-night.webp"));
   background: var(--place-day) center / cover no-repeat;
   background-color: var(--bg, #f2efe8);
 }
@@ -16,8 +16,8 @@
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .kp-place {
-    --place-day: var(--still-day-phone, url("/places/clouds/still-day-phone.webp"));
-    --place-night: var(--still-night-phone, url("/places/clouds/still-night-phone.webp"));
+    --place-day: var(--still-day-phone, url("/places/winter-valley/still-day-phone.webp"));
+    --place-night: var(--still-night-phone, url("/places/winter-valley/still-night-phone.webp"));
   }
 }
 .kp-place-stage {

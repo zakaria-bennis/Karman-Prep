@@ -2,7 +2,7 @@
 
     python scripts/dev/winter-photo.py glacier.jpg   (Pexels 34612544; it stays out of the repository)
 
-Writes PLACE_ASSETS/photo-ice/height.npy (-0.5 to 0.5) and blue.npy (0 to 1: where the old ice shows), both
+Writes PLACE_ASSETS/photo-ice/height.npy (-0.5 to 0.5), crisp.npy (its finest edges, -1 to 1) and blue.npy (0 to 1: where the old ice shows), both
 without a seam."""
 import math
 import os
@@ -56,6 +56,8 @@ def main(name):
     height -= gaussian_filter(height, 260, mode="wrap")
     lo, hi = np.percentile(height, [1, 99])
     height = np.clip((height - lo) / (hi - lo), -0.2, 1.2) - 0.5
+    # adding up rounds every edge; what is finest is taken from the light itself: thin lips, cracks, crusts
+    crisp = np.clip((light - gaussian_filter(light, 7, mode="wrap")) / 1.2, -1, 1)
     # what is left when the light is gone: the old blue ice in the hollows
     tint = np.log(np.maximum(ice[..., 2], 0.01) / np.maximum(ice[..., 0], 0.01))
     lo, hi = np.percentile(tint, [10, 97])
@@ -63,6 +65,7 @@ def main(name):
     out = os.path.join(os.environ.get("PLACE_ASSETS", "/tmp/assets"), "photo-ice")
     os.makedirs(out, exist_ok=True)
     np.save(f"{out}/height.npy", height.astype("f4"))
+    np.save(f"{out}/crisp.npy", crisp.astype("f4"))
     np.save(f"{out}/blue.npy", blue.astype("f4"))
     return ice, height, blue
 

@@ -6,13 +6,13 @@ const shader =
   WATER +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + ripple(at, far, .0020, 2600.);
+  return at + ripple(at, 26., .026);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
   float water = mask(at);
   if (water > .5) far = reach(at);
-  light *= 1. + (breath(at, far) - .35) * .14 * water;
+  light = alive(light, at, 26., .026);
   return airlight(light, dir, far, 110000., mix(vec3(.010, .013, .019), vec3(.30, .38, .50), uLight));
 }
 `;
