@@ -25,13 +25,13 @@ big, mid, small = s.Wander(9, 1), s.Wander(2.6, 2), s.Wander(0.8, 3)
 
 def outside(x, y):
     """How far beyond the pool's edge (below 0: in the water)."""
-    return np.hypot((x + 0.6) / 1.12, y - 11.0) - 7.6 + 0.6 * mid(x, y) + 0.2 * small(x, y)
+    return np.hypot((x + 0.6) / 1.12 * (1 + 0.95 * smooth(9, 3, y)), y - 10.8) - 8.0 + 0.6 * mid(x, y) + 0.2 * small(x, y)
 
 
 def ground(x, y):
     d = outside(x, y)
-    bank = 0.45 * smooth(-0.3, 1.4, d) + 0.24 * np.maximum(0, d - 0.6) + 0.9 * np.maximum(0, d - 5)
-    return -2.2 * smooth(0.5, -4.4, d) - 0.05 + np.minimum(bank, 16) + 0.06 * small(x, y) + 0.22 * mid(x, y) * smooth(0.5, 3, d)
+    bank = 0.45 * smooth(-0.3, 1.4, d) * (0.35 + 0.65 * smooth(3, 6, y)) + 0.24 * np.maximum(0, d - 0.6) + 0.9 * np.maximum(0, d - 5)
+    return -2.2 * smooth(0.5, -4.4, d) - 0.05 + np.minimum(bank, 16) + 0.06 * small(x, y) + 0.22 * mid(x, y) * smooth(0.5, 3, d) * smooth(2, 7, y)
 
 
 rocks = s.Rocks()
@@ -49,8 +49,8 @@ for x, y, size, turn, k in (
     a, n = MOSSY[k]
     rocks.put(a, x, y, max(float(ground(np.array(x), np.array(y))), -0.5) - size * 0.16, size, turn, n, tuple(rng.normal(0, 0.12, 2)))
 for _ in range(240):
-    a_, r_ = rng.uniform(0, math.tau), 7.6 + rng.normal(0.2, 0.6)
-    x, y, size = -0.6 + 1.12 * r_ * math.cos(a_), 11 + r_ * math.sin(a_), 0.2 + 1.0 * rng.uniform() ** 2.4
+    a_, r_ = rng.uniform(0, math.tau), 8.0 + rng.normal(0.2, 0.6)
+    x, y, size = -0.6 + 1.12 * r_ * math.cos(a_), 10.6 + r_ * math.sin(a_), 0.2 + 1.0 * rng.uniform() ** 2.4
     if y > 2.6:
         a, n = MOSSY[rng.integers(13)]
         rocks.put(a, x, y, float(ground(np.array(x), np.array(y))) - size * 0.2, size, rng.uniform(0, 6.3), n, tuple(rng.normal(0, 0.2, 2)))
@@ -67,7 +67,10 @@ level = s.Map("water", (top, np.clip(foam, 0, 1.2), np.maximum(0, -ground(gx, gy
 y, x = np.meshgrid(np.linspace(1.1, 19.5, 620), np.linspace(-10.4, 9.4, 660), indexing="ij")
 water = s.sheet("water", x, y, level.at(0, x, y))
 water.data.materials.append(s.water_material(level, painted=0.35, ridge=0.0014, ripple=0.0010, tint=(0.88, 0.97, 0.92), roughness=0.015))
-water.pass_index = 9
+os.makedirs(s.KEPT, exist_ok=True)
+turn_ = np.arctan2(gy - FOOT[1], gx - FOOT[0])
+speed = 0.7 * np.exp(-away / 3.0)
+np.savez(f"{s.KEPT}/jungle-fall-made-made.npz", top=top, white=np.clip(foam, 0, 1), u=speed * np.cos(turn_), v=speed * np.sin(turn_), wet=np.ones_like(top))
 
 cliff = f_.Cliff(wall)
 cliff.face(-5.0, 2.0, -0.2, 17.0, 24.0)
@@ -75,12 +78,12 @@ SILK = f_.silk()
 edge = float(np.interp(FOOT[0], cliff.fx, cliff.tops))
 print("edge", cliff.tops[::12].round(1), flush=True)
 for k in range(4):
-    cliff.veil(f"fall-{k}", FOOT[0] + (k - 1.5) * 0.14, 0.50 - 0.05 * k, 0.0, 1.0 - 0.15 * k, 40 + k, 0.36, 0.7, SILK)
-cliff.veil("thread", FOOT[0] + 1.35, 0.20, 1.5, 0.5, 51, 0.12, 0.8, SILK)
+    o = cliff.veil(f"fall-{k}", FOOT[0] + (k - 1.5) * 0.14, 0.50 - 0.05 * k, 0.0, 1.0 - 0.15 * k, 40 + k, 0.36, 0.7, SILK)
+    o.visible_camera = s.WHITE  # what the pool mirrors; the fall itself is filmed (streams-photo.py)
 
 # ---- ground and rock: black, wet, and green wherever anything can hold
 x, y = s.view_grid(1.4, 60, int(900 * fine), int(1300 * fine), 0.85, 2.5)
-under = smooth(0.4, -0.2, outside(x, y))
+under = smooth(0.12, -0.15, outside(x, y))
 dirt = s.height_picture("ganges_river_pebbles")
 land = s.sheet("land", x, y, ground(x, y) + smooth(20, 10, y) * (s.lay(dirt, x, y, 1.6) - 0.5) * 0.06, [("bed", under)])
 p = s.Paint("land")
@@ -117,31 +120,46 @@ hands = shiny(s.leaves(s.tinted(kit.grab("pachira_aquatica_01", [f"pachira_aquat
 ferns = s.leaves(s.tinted(kit.grab("fern_02", j_.FERNS), (0.70, 0.90), (0.6, 0.95), (0.465, 0.492)))
 
 
-def bankside(name, objects, n, near, far, low, high, clump, cut, by=0.5, lean=0.2, bend=0.7):
+def bankside(name, objects, n, near, far, low, high, clump, cut, by=0.5, lean=0.2, bend=0.7, open_=1.0):
     x, y = s.sow(n, near, far, 0.8, 2.0, bend)
     ok = (outside(x, y) > by) & (clump(x, y) > cut + rng.normal(0, 0.3, n)) & (np.hypot(x, y) > 1.9)
+    ok &= (np.abs(x + 0.02 * y) > open_ * (0.55 + 0.44 * y)) | (y > 13)  # a window through them to the water
     s.plant(name, objects, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, low, high, None, lean)
 
 
 bankside("broad", broad, 2600, 2.2, 26, 0.7, 1.9, s.Wander(2.0, 5), -0.1)
 bankside("striped", striped, 1500, 2.2, 16, 0.8, 1.7, s.Wander(1.4, 6), 0.3)
-bankside("hands", hands, 2600, 3.5, 30, 1.0, 2.6, s.Wander(2.6, 7), -0.2, 1.0)
+bankside("hands", hands, 2600, 3.5, 30, 1.0, 2.6, s.Wander(2.6, 7), -0.2, 1.0, open_=1.25)
 bankside("ferns", ferns, 5200, 2.2, 28, 0.6, 1.7, s.Wander(1.8, 8), -0.2, 0.3)
-at = cliff.ledges(5200, -17, 17, 8, 24, 0.30)
+at = cliff.ledges(11000, -17, 17, 8, 24, 0.12)
 at = at[(np.abs(at[:, 0] - FOOT[0]) > 1.25) | (at[:, 1] > 22)]
 kind = rng.integers(0, 10, len(at))
 for name, objects, some, low, high in (("ledge ferns", ferns, kind < 5, 0.7, 1.9), ("ledge broad", broad, (kind >= 5) & (kind < 7), 0.6, 1.5), ("ledge hands", hands, kind >= 7, 0.9, 2.2)):
     q = at[some]
     s.plant(name, objects, q[:, 0], q[:, 1], q[:, 2] - 0.05, low, high, None, 0.45)
+# the bank at our feet: moss, small ferns, seedlings, all low enough to look over
+x, y = s.sow(60000, 1.6, 9, 0.8, 1.5)
+ok = outside(x, y) > 0.02
+strands = s.tinted(kit.grab("moss_01", [f"moss_strand_{k}_LOD1" for k in ("tall_a", "tall_b", *"abcdefghij")]), (0.70, 0.90), (0.55, 0.85), (0.478, 0.497))
+s.plant("floor moss", s.tufts(strands, 26, 0.05, 8, 6), x[ok], y[ok], ground(x[ok], y[ok]) - 0.003, 0.9, 2.2, None, 0.15)
+for name, objects, n, low, high in (("low ferns", ferns, 900, 0.18, 0.42), ("low striped", striped, 420, 0.35, 0.75), ("low broad", broad, 260, 0.16, 0.38)):
+    x, y = s.sow(n, 1.9, 8, 0.8, 1.5)
+    ok = (outside(x, y) > 0.05) & (mid(x * 1.7 + 9, y * 1.7) > -0.5)
+    s.plant(name, objects, x[ok], y[ok], ground(x[ok], y[ok]) - 0.02, low, high, None, 0.25)
 # the big leaves we look out from under
 for x, y, z, size, turn, tip, k in (
-    (-1.55, 1.75, 0.10, 1.35, 0.4, 0.25, 0), (-2.25, 2.4, 0.35, 1.7, 2.1, 0.2, 1), (1.75, 1.9, 0.05, 1.3, 3.6, -0.25, 0), (2.5, 2.7, 0.30, 1.8, 5.0, -0.2, 2), (-3.2, 3.6, 0.5, 2.0, 1.0, 0.1, 0), (3.6, 3.9, 0.5, 2.1, 4.1, -0.1, 1),
+    (-1.75, 2.0, 0.05, 1.05, 0.4, 0.25, 0), (-2.5, 2.7, 0.30, 1.35, 2.1, 0.2, 1), (2.05, 2.1, 0.0, 1.0, 3.6, -0.25, 0), (2.9, 3.0, 0.25, 1.45, 5.0, -0.2, 2), (-3.6, 4.0, 0.5, 1.6, 1.0, 0.1, 0), (4.1, 4.3, 0.5, 1.7, 4.1, -0.1, 1),
 ):  # fmt: skip
     o = s.link(broad[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, z), (size,) * 3, (0.15, tip, turn)
+for x, y, size, turn, k, lean in (  # and the young trees beside us that frame it
+    (-2.75, 4.0, 1.9, 0.4, 3, 0.10), (-3.3, 5.0, 2.3, 2.6, 2, 0.05), (-4.3, 6.0, 2.6, 1.2, 3, 0.05), (2.75, 4.1, 1.8, 3.9, 3, -0.10), (3.5, 4.9, 2.4, 5.2, 2, -0.05), (4.5, 6.2, 2.7, 0.9, 3, -0.05), (3.0, 3.1, 1.5, 1.9, 1, -0.05), (-2.7, 3.0, 1.4, 4.4, 1, 0.05),
+):  # fmt: skip
+    o = s.link(hands[k].copy())
+    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.05), (size,) * 3, (0.0, lean, turn)
 fern_trees = j_.TreeFerns()
 for k, (x, y, tall, crown, lean) in enumerate((
-    (-5.4, 7.2, 3.6, 2.3, (0.16, 0.05)), (6.4, 8.6, 4.4, 2.4, (-0.14, 0.02)), (-8.2, 11.6, 5.2, 2.5, (0.10, -0.05)), (8.6, 13.2, 5.6, 2.6, (-0.12, -0.05)), (5.4, 15.6, 3.2, 2.2, (-0.10, -0.08)), (-6.4, 16.4, 4.2, 2.3, (0.05, -0.12)),
+    (-5.4, 7.2, 3.6, 3.6, (0.16, 0.05)), (6.4, 8.6, 4.4, 3.8, (-0.14, 0.02)), (-8.2, 11.6, 5.2, 3.8, (0.10, -0.05)), (8.6, 13.2, 5.6, 3.9, (-0.12, -0.05)), (5.4, 15.6, 3.2, 3.3, (-0.10, -0.08)), (-6.4, 16.4, 4.2, 3.5, (0.05, -0.12)),
 )):  # fmt: skip
     fern_trees.at(x, y, float(ground(np.array(x), np.array(y))) - 0.1, tall, crown, lean, k)
 trees = s.leaves(s.tinted(kit.grab("tree_small_02", ["tree_small_02_LOD0"]) + kit.grab("island_tree_01", ["island_tree_01_LOD0"]) + kit.grab("island_tree_02", ["island_tree_02_LOD0"]), (0.75, 0.95), (0.6, 0.95), (0.47, 0.495)))
