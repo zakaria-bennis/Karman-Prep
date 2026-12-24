@@ -24,6 +24,9 @@ export const PHONE_STEPS = [
   { text: 0.875, pad: 5 },
 ] as const;
 
+/** Less than one line of a table's text (px). */
+const LINE = 12;
+
 /** Tailwind's `md`: where the cells' text grows to 18px, so there is room to give back. */
 const ROOMY = "(min-width: 768px)";
 
@@ -45,18 +48,58 @@ export function fitTable(frame: HTMLElement, table: HTMLElement) {
   });
   const [was, is] = [fitted.get(frame), now()];
   if (was && was.frame === is.frame && Math.abs(was.table - is.table) <= 1) return;
-  chooseStep(frame, table);
+  // the last heading gives up the room beside the calculator's button where it stands below the button
+  // anyway: that room left the names of the rows one word to a line
+  const heading = table.querySelector<HTMLElement>("[data-table-corner-heading]");
+  table.style.removeProperty("--table-corner-top");
+  if (heading) table.style.setProperty("--table-corner", "var(--table-pad,1rem)");
+  chooseStep(frame, table, () => !heading || belowButton(heading));
+  if (heading && !belowButton(heading)) {
+    table.style.removeProperty("--table-corner");
+    chooseStep(frame, table);
+    if (frame.scrollWidth > frame.clientWidth + 1) {
+      // too wide with that room: the button gets its room above the headings instead, which often lets
+      // every column show, and in a table that still swipes no heading passes under the button
+      table.style.setProperty("--table-corner", "var(--table-pad,1rem)");
+      table.style.setProperty("--table-corner-top", `${BUTTON_CORNER}px`);
+      chooseStep(frame, table);
+    }
+  }
   fitted.set(frame, now());
 }
 
-function chooseStep(frame: HTMLElement, table: HTMLElement) {
+/** The height (px) of the corner that the calculator's table button takes. */
+const BUTTON_CORNER = 40;
+
+/** Whether the words of the last heading stand below the calculator's table button. */
+function belowButton(heading: HTMLElement) {
+  const words = heading.firstElementChild?.getBoundingClientRect();
+  return !!words && words.top - heading.getBoundingClientRect().top >= BUTTON_CORNER;
+}
+
+function chooseStep(frame: HTMLElement, table: HTMLElement, clear = () => true) {
   const fits = () => frame.scrollWidth <= frame.clientWidth + 1;
-  setStep(table, TABLE_STEPS[0]);
-  if (fits() || !window.matchMedia) return;
-  const roomy = window.matchMedia(ROOMY).matches;
-  for (const step of roomy ? TABLE_STEPS.slice(1) : PHONE_STEPS) {
+  const roomy = !!window.matchMedia?.(ROOMY).matches;
+  const steps = roomy || !window.matchMedia ? TABLE_STEPS : [TABLE_STEPS[0], ...PHONE_STEPS];
+  for (const [i, step] of steps.entries()) {
     setStep(table, step);
-    if (fits()) return;
+    if (fits()) return trimSides(table, steps.slice(i), clear);
+    if (!window.matchMedia) return;
   }
   setStep(table, TABLE_STEPS[0]);
+}
+
+/** Narrower sides at the same size of text, where they spare the table a line of words. */
+function trimSides(
+  table: HTMLElement,
+  [first, ...rest]: readonly { text: number; pad: number }[],
+  clear: () => boolean
+) {
+  let [best, height] = [first, table.offsetHeight];
+  for (const step of rest) {
+    if (step.text !== first.text) break;
+    setStep(table, step);
+    if (table.offsetHeight < height - LINE && clear()) [best, height] = [step, table.offsetHeight];
+  }
+  setStep(table, best);
 }

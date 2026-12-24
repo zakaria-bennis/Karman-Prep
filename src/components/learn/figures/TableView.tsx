@@ -264,7 +264,11 @@ export default function TableView({
   // A heading keeps the room on both sides, so it stays centered over its column (founder,
   // 2026-12-20: "y" and "Frequency" sat left of center).
   const room = (row: typeof roomRow, ci: number, count: number) =>
-    roomRow === row && ci === count - 1 && (row === "body" ? "pr-10" : "px-10");
+    roomRow === row &&
+    ci === count - 1 &&
+    (row === "body"
+      ? "pr-10"
+      : "px-[var(--table-corner,2.5rem)] pt-[var(--table-corner-top,0.625rem)]");
 
   const bodyCell = (cell: TableCell, ri: number, ci: number, row: readonly TableCell[]) => {
     const layout = decimal[ci];
@@ -349,7 +353,12 @@ export default function TableView({
                         const end = room("groups", i, groups.length);
                         if (!group.label)
                           return (
-                            <td key={i} colSpan={group.span} className={cn(CELL, rule, end)} />
+                            // nothing to center here: only the button's own room
+                            <td
+                              key={i}
+                              colSpan={group.span}
+                              className={cn(CELL, rule, end && "pl-0 pr-10")}
+                            />
                           );
                         return (
                           <th
@@ -374,6 +383,9 @@ export default function TableView({
                           <th
                             key={i}
                             scope="col"
+                            data-table-corner-heading={
+                              roomRow === "header" && i === header.length - 1 ? "" : undefined
+                            }
                             className={cn(HEAD, columnRule(i), room("header", i, header.length))}
                           >
                             {renderText(h.text, renderMath)}
