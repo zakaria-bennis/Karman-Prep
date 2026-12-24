@@ -173,10 +173,11 @@ def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.11
     return o
 
 
-def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, green=(0.020, 0.034, 0.020)):
+def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, lost=1.0, green=(0.020, 0.034, 0.020)):
     """A mountain fir after a snowfall, grown bough by bough for a camera some 40 m away and more: whorls of boughs that
     rise at the top and hang lower down, bent by what lies on them, combs of shoots along each, and pads of snow on
-    their backs, with the green showing underneath. `full`: how wide its crown is; `fine`: how many shoots."""
+    their backs, with the green showing underneath. `full`: how wide its crown is; `fine`: how many shoots; `lost`: where its top
+    broke off (1: it did not)."""
     r = np.random.default_rng(seed)
     lines, widths, white = [], [], []
 
@@ -185,14 +186,14 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, green=(0.020, 0.034
         widths.append(wide)
         white.append(np.broadcast_to(snow, wide.shape))
 
-    h = np.linspace(0, 1, 24)
+    h = np.linspace(0, lost, 24)
     lean = r.normal(0, 0.02 * tall, 2)
     add(np.stack([lean[0] * h**2, lean[1] * h**2, h * tall], -1), 0.013 * tall * (1.02 - h) + 0.01, 0.0)
     z, turn = r.uniform(0.02, 0.08) * tall, 0.0
     gap = r.uniform(0.2, 0.8), r.uniform(0, 6.3), r.uniform(0.1, 0.4)  # one side thinner over a part of its height
-    while z < 0.985 * tall:
+    while z < 0.985 * lost * tall:
         t = z / tall
-        reach = full * tall * 0.19 * ((1 - t) ** 0.8 * min(1.0, 0.55 + 3 * t) + 0.012)
+        reach = full * tall * 0.19 * ((1 - t) ** 0.85 * min(1.0, 0.55 + 3 * t) + 0.007)
         for _ in range(int(r.integers(4, 7))):
             turn += 2.4 + r.normal(0, 0.35)
             long = reach * r.uniform(0.62, 1.15)
@@ -200,7 +201,7 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, green=(0.020, 0.034
                 long *= r.uniform(0.25, 0.7)
             if r.random() < 0.05:
                 continue
-            held = max(0.0, r.normal(0.75, 0.35)) * load  # what lies on this one
+            held = max(0.0, r.normal(0.75, 0.35)) * load * min(1.0, 0.35 + 3 * (1 - t))  # what lies on this one
             rise = math.radians(np.interp(t, [0, 0.35, 0.8, 1], [-14, -4, 22, 55]) + r.normal(0, 7) - 13 * held)
             out = np.array([math.cos(turn), math.sin(turn), 0])
             side = np.array([-out[1], out[0], 0])
@@ -248,6 +249,14 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, green=(0.020, 0.034
     bpy.context.scene.cycles_curves.shape = "THICK"
     print("fir", len(lines), "shoots", sum(map(len, lines)), "points", flush=True)
     return o
+
+
+FIRS = ((0.75, 0.85), (0.5, 1.15), (0.95, 0.68), (0.25, 1.0), (0.7, 1.3), (0.6, 0.6))
+
+
+def grown_firs(fine):
+    """Six that differ, by what lies on them and how wide they are; the fifth has lost its top."""
+    return [grown_fir(11 + 7 * i, 14, load, full, fine, lost=0.7 if i == 4 else 1.0) for i, (load, full) in enumerate(FIRS)]
 
 
 def photographed(name, land):

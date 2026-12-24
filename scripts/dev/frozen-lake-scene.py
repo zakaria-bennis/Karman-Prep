@@ -42,10 +42,10 @@ KINDS = {}
 def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
     if level not in KINDS:
-        KINDS[level] = t.wild(t.firs(level, load, ("fir", "pine")), 2 if level == 1 else 1) + t.wild(t.firs(level, load * 0.8, ("young",)), 1) + t.snags(level)
+        KINDS[level] = t.grown_firs(0.35 if level == 1 else 0.2) + t.wild(t.firs(level, load, ("pine",)), 1) + t.snags(level)
     trees = KINDS[level]
     n = len(trees) - 2
-    t.grow(name, trees, [1.0] * n + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
+    t.grow(name, trees, [1.0] * 4 + [0.25] + [1.0] * (n - 5) + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
 
 
 grow("shore", 1, 1.0, 500, 1100, 7.0, 0.5, 2.2)

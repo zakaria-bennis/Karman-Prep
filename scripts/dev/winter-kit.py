@@ -282,12 +282,14 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
     than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
     (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
     down in flutes: for steep faces, where the smallest bumps must not decide it. `edge`: how sharp the
-    snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another."""
+    snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another.
+    `walls`: over how many columns a sheer face is smoothed, where a survey from above leaves only grooves; it gets its
+    long cracks and the dark streaks of water (`streak`) instead."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
     u = (np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))).astype("f4")
     rows = int(math.log(end / start) / step)
@@ -312,6 +314,11 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         z = shape(x, Y, z).astype("f4")
     p = np.stack([x, Y, z], -1)
     n = facing(p)
+    sheer = None
+    if walls:
+        sheer = np.interp(gaussian_filter(n[..., 2], (12, walls)), [0.30, 0.50], [1.0, 0.0]).astype("f4")
+        p += (np.stack([gaussian_filter(p[..., k], (2, walls)) for k in range(3)], -1) - p) * sheer[..., None]
+        n = facing(p)
     fine = gaussian_filter(n[..., 2], 0.8)
     hollow = np.clip((gaussian_filter(z, 9) - z) / 9, -1, 1) + 0.7 * np.clip((gaussian_filter(z, 3) - z) / 3, -1, 1)
     rock = 13.0 * around(broken, p, n, 210) + 6.0 * around(broken, p, n, 71) + 2.6 * around(cracked, p, n, 43) + 1.4 * around(broken, p, n, 19)
@@ -340,8 +347,15 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
             much = np.where(z < 1.1 + 0.9 * wind, 0, much)
     steep = np.clip((0.97 - fine) / 0.3, 0.05, 1)
     p += n * (relief_ * rock * steep * (1 - 0.85 * much) + 0.5 * much)[..., None]
+    fields = [("snow", much)]
+    if walls:
+        a, up = p[..., 0] * 0.8 + p[..., 1] * 0.6, p[..., 2]  # along the wall, whichever way it runs, and up it
+        crack = lay(gaussian_filter(broken, 3, mode="wrap"), a + 0.10 * up, up * 0.13, 900)
+        p -= n * (sheer * 5.0 * np.exp(-((crack / 0.05) ** 2)))[..., None]  # a few long cracks
+        run = lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.06, 520) + 0.6 * lay(broken, a, up * 0.10, 210)
+        fields.append(("streak", sheer * np.clip(run * 1.6 + 0.05, 0, 1)))
     print(name, f"{(much > 0.5).mean():.0%} snow", flush=True)
-    return sheet(name, p[..., 0], p[..., 1], p[..., 2], [("snow", much)])
+    return sheet(name, p[..., 0], p[..., 1], p[..., 2], fields)
 
 
 def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
@@ -356,6 +370,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
     stone = p.node("ShaderNodeBrightContrast", stone, -0.02, 0.25).outputs[0]
     stain = p.ramp(p.scan("Rock048", "height", wide * 7.3, 2.1), (0.3, (0.55, 0.55, 0.57)), (0.7, (1.12, 1.08, 1.02)))
     stone = p.mix(1.0, p.mix(1.0, stone, stain, "MULTIPLY"), tint, "MULTIPLY")
+    stone = p.mix(p.sum("MULTIPLY", p.number("streak"), 0.75), stone, (0.045, 0.045, 0.05))  # where water runs down it
     big = p.sum("ADD", p.scan("Rock026", "height", wide * 1.3, 0.4), p.scan("marble_cliff_02", "height", wide, 0.2))
     small = p.sum("ADD", p.scan("Rock026", "height", wide * 0.27, 2.0), p.scan("marble_cliff_02", "height", wide * 0.17, 0.9))
     lines = p.bump(small, wide * 0.025 * grain, 1.0, p.bump(big, wide * 0.07 * grain, 1.0))
