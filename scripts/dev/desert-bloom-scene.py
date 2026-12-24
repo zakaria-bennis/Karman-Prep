@@ -55,7 +55,7 @@ slow = desert.soft((512, 512), 11, 3)
 patch = desert.map_coordinates(slow, [y / 9 % 512, x / 9 % 512], order=1, mode="wrap")
 rocky = np.clip((steep - 5.5 + 2.5 * patch) / 5, 0, 1) * np.clip((np.hypot(x, y) - 380) / 260, 0, 1)
 # the hills are bare granite: the survey has their shape, scanned rock their ledges and hollows
-for asset, metres, tall in (("marble_cliff_05", 420, 17), ("rock_face_03", 150, 8), ("marble_cliff_03", 46, 3.2), ("rock_face_03", 15, 1.1)):
+for asset, metres, tall in (("marble_cliff_05", 420, 9), ("rock_face_03", 150, 3.0), ("marble_cliff_03", 46, 1.0), ("rock_face_03", 15, 0.35)):
     relief = desert.relief(asset)
     n = len(relief)
     z += rocky * tall * desert.map_coordinates(relief, [(y + z) / metres * n % n, x / metres * n % n], order=1, mode="grid-wrap")
@@ -64,7 +64,7 @@ p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.2), 0.49, 0.95, 0.75), p.shade(p.scan("sandy_gravel_02", "diff", 1.6, 0.8), 0.5, 0.9, 0.75))
 granite = p.mix(0.5, p.scan("rock_face_03", "diff", 130, 0.3, True), p.scan("gray_rocks", "diff", 60, 0.9, True))
 granite = p.mix(0.6, p.shade(granite, 0.5, 0.7, 0.8), p.ramp(p.scan("rock_face_03", "disp", 150, 0.5, True), (0.3, 0.45), (0.65, 1.1)), "MULTIPLY")
-granite = p.mix(1.0, granite, (1.08, 0.94, 0.78), "MULTIPLY")
+granite = p.mix(1.0, granite, (1.30, 0.98, 0.72), "MULTIPLY")
 granite = p.mix(p.ramp(p.scan("rock_face_03", "disp", 240, 1.0, True), (0.5, 0.0), (0.72, 0.45)), granite, (0.070, 0.072, 0.035))
 p.put(p.mix(p.number("rocky"), soil, granite), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95

@@ -10,7 +10,7 @@ survey sees the underside of one. public/places/red-arches/CREDITS.md names it a
     python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/red-arches-scene.py $l /tmp/arches/red-arches-$l.exr 2560 1600 192; done
     PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_STARS=38.37:60:21:0.045:68 \
-        python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.4 1.0 0.3
+        python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.62 1.0 0.6
 """
 import importlib
 import os
