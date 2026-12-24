@@ -79,7 +79,7 @@ geo = q.node("ShaderNodeNewGeometry")
 noise = lambda at, scale, detail=5.0, rough=0.6: q.node("ShaderNodeTexNoise", at, None, scale, detail, rough).outputs[0]  # noqa: E731
 vec = lambda a, b, how="ADD": q.node("ShaderNodeVectorMath", a, b, operation=how).outputs[0]  # noqa: E731
 # its wet skin is all small cups with sharp rims, drawn out along the tunnel, and each of them throws a glint
-drawn = q.node("ShaderNodeMapping", vec(where, vec(q.node("ShaderNodeTexNoise", where, None, 1.3, 3.0, 0.5).outputs[1], (0.45, 0.45, 0.45), "MULTIPLY")), None, None, (1.0, 0.5, 1.0)).outputs[0]
+drawn = q.node("ShaderNodeMapping", vec(where, vec(q.node("ShaderNodeTexNoise", where, None, 2.1, 5.0, 0.62).outputs[1], (0.62, 0.62, 0.62), "MULTIPLY")), None, None, (1.0, 0.5, 1.0)).outputs[0]
 dint = q.node("ShaderNodeTexVoronoi", drawn, None, 4.2).outputs[0]
 dint = q.sum("ADD", q.sum("MULTIPLY", dint, dint), q.sum("MULTIPLY", q.node("ShaderNodeTexVoronoi", drawn, None, 10.5).outputs[0], 0.10))
 skin = q.bump(q.sum("ADD", dint, q.sum("MULTIPLY", noise(where, 6.0, 2.0, 0.4), 0.16)), 0.080, 1.0)
@@ -109,19 +109,19 @@ def dirt(at, scale, much):
     apart = q.node("ShaderNodeSeparateXYZ", at)
     level = q.sum("ADD", q.sum("ADD", apart.outputs[2], q.sum("MULTIPLY", apart.outputs[0], 0.22)), q.sum("MULTIPLY", noise(at, 0.55, 3.0), 1.1))
     year = q.ramp(noise(q.node("ShaderNodeCombineXYZ", 0.0, 0.0, level).outputs[0], 2.6, 5.0, 0.75), (0.53, 0.0), (0.66, 1.0))
-    speck = q.ramp(noise(at, scale, 3.0, 0.65), (0.50, 0.0), (0.66, 1.0))
+    speck = q.ramp(noise(at, scale, 3.0, 0.65), (0.47, 0.0), (0.60, 1.0))
     return q.sum("MULTIPLY", q.sum("MULTIPLY", year, q.sum("ADD", 0.25, speck)), much)
 
 
-white = q.sum("MAXIMUM", q.sum("MAXIMUM", fissure(b, 0.75, 0.030, 0.35), fissure(c, 0.50, 0.075, 0.28)), q.ramp(noise(b, 0.9, 7.0, 0.65), (0.55, 0.0), (0.80, 0.40)))
+white = q.sum("MAXIMUM", q.sum("MAXIMUM", fissure(b, 0.75, 0.022, 0.55), fissure(c, 0.50, 0.050, 0.45)), q.ramp(noise(b, 0.9, 7.0, 0.65), (0.55, 0.0), (0.80, 0.40)))
 dark = q.sum("MAXIMUM", dirt(a, 26.0, 0.75), dirt(c, 7.0, 0.62))
 low = q.ramp(q.node("ShaderNodeSeparateXYZ", where).outputs[2], (0.0, 1.0), (0.5, 0.0))  # the melt has splashed the foot of the walls
 dark = q.sum("MAXIMUM", dark, q.sum("MULTIPLY", low, q.ramp(noise(where, 5.0, 7.0, 0.7), (0.42, 0.0), (0.60, 0.8))))
-day = q.sum("ADD", q.sum("MULTIPLY", q.ramp(noise(c, 0.42, 5.0, 0.6), (0.34, 0.10), (0.66, 1.0)), 0.85), q.sum("MULTIPLY", q.ramp(noise(b, 1.9, 5.0, 0.6), (0.36, 0.0), (0.66, 1.0)), 0.45))
+day = q.sum("ADD", q.sum("MULTIPLY", q.ramp(noise(c, 0.42, 5.0, 0.6), (0.38, 0.0), (0.62, 1.0)), 1.15), q.sum("MULTIPLY", q.ramp(noise(b, 1.9, 5.0, 0.6), (0.40, 0.0), (0.62, 1.0)), 0.60))
 # clear ice shows the day behind it bent: every facet looks somewhere else, one into the light, the next into the dark
 bent = q.node("ShaderNodeVectorMath", way.outputs[0], (0.35, 0.62, 0.70), operation="DOT_PRODUCT").outputs[1]
 bent = q.ramp(q.sum("ADD", q.sum("MULTIPLY", bent, 0.5), 0.5), (0.15, 0.50), (0.90, 1.30))
-glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("through"), 1.4, operation="POWER").outputs[0], bent), q.sum("ADD", 0.35, day))
+glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("through"), 1.4, operation="POWER").outputs[0], bent), q.sum("ADD", 0.22, day))
 glow = q.sum("MULTIPLY", q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, white)), q.sum("SUBTRACT", 1.0, dark))
 q.set(Base_Color=q.mix(dark, q.mix(white, (0.020, 0.075, 0.095), (0.30, 0.40, 0.43)), (0.012, 0.013, 0.014)), Roughness=0.10, IOR=1.31, Specular_IOR_Level=0.3)
 deep = q.mix(q.ramp(glow, (0.12, 0.0), (1.2, 1.0)), (0.012, 0.125, 0.185), (0.265, 0.520, 0.560))  # the thicker, the bluer

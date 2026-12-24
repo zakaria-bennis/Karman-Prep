@@ -3,7 +3,7 @@
 names the scans.
 
     python scripts/dev/winter-land.py fuji 35.5165 138.7520 14,9000 13,24000 11,60000
-    python scripts/dev/places/assets.py 1k pine_tree_01 fir_tree_01; python scripts/dev/places/assets.py 2k grass_medium_01 snow_field_aerial
+    python scripts/dev/places/assets.py 1k pine_tree_01 fir_tree_01; python scripts/dev/places/assets.py 2k grass_medium_0{1,2} snow_field_aerial
     python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 autumn_field_puresky qwantani_moonrise_puresky
     python scripts/dev/winter-kit.py ambient 4K Rock026 Rock048; python scripts/dev/winter-kit.py ambient 2K Snow008A
     for l in day night; do python scripts/dev/blossom-volcano-scene.py $l /tmp/bv/$l.exr 1920 1200 64; done
@@ -142,8 +142,20 @@ for o in stones:  # old lava, gray
                 k.set(Base_Color=k.mix(1.0, k.tone(k.body.inputs["Base Color"].links[0].from_socket, 0.18, 0.62), (0.86, 0.88, 0.92), "MULTIPLY"))
 strew("pebbles", stones, 60000, 0.02, 0.085, 1.0, (-0.45, 0.13))
 strew("stones", stones, 1500, 0.06, 0.42, 0.6, (-0.40, 0.10), drifts=True)
+# last year's reeds and rank grass, bleached and bent, along the water and in odd tufts on the bank
+dry = kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "bcde"]) + kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c")])
+for o in dry:
+    o.data = o.data.copy()
+    for k, m in enumerate(o.data.materials):
+        m = m.copy()
+        o.data.materials[k] = m
+        q = w.Paint("", m)
+        if q.body.inputs["Base Color"].links:
+            q.set(Base_Color=q.mix(0.62, q.tone(q.body.inputs["Base Color"].links[0].from_socket, 0.45, 1.25), (0.34, 0.27, 0.15)))
+strew("reeds", dry, 5200, 0.9, 2.3, 0.5, (-0.16, 0.13), 6.0, 14.0, [2, 3, 2, 3, 2, 2, 2], drifts=True)
+strew("rank", dry[4:], 2600, 0.8, 1.5, 0.6, (0.13, 9), 2.8, 12.0, drifts=True)
 petals = b.fallen()
-strew("fallen", petals, 90000, 0.7, 1.4, 0.8, (0.05, 9), lift=0.035, drifts=True)
+strew("fallen", petals, 60000, 0.7, 1.4, 0.8, (0.05, 9), lift=0.035, drifts=True)
 strew("afloat", petals, 26000, 0.9, 1.4, 0.03, (-0.9, 0.0), 6.0, 22.0, drifts=True)
 
 # ---- the cherry trees: one we stand under, its boughs across the top of the view, and one farther along the shore

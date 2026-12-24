@@ -206,14 +206,14 @@ def cherry(name, bunches, seed, tall, at, turn, every=0.030, finest=0.0075, **ho
     long = np.linalg.norm(co[a + 1] - co[a], axis=1)
     # no two twigs flower alike: some are bare still, some hold a few, some are wrapped in white
     twig = np.searchsorted(starts, a, side="right")
-    much = np.clip(r.gamma(1.6, 0.62, len(starts) + 1), 0, 2.6) * (r.random(len(starts) + 1) > 0.16)
+    much = np.clip(r.gamma(1.2, 0.72, len(starts) + 1), 0, 2.6) * (r.random(len(starts) + 1) > 0.24)
     count = r.poisson(long / every * much[twig])
     i = np.repeat(a, count)
     f = r.random(len(i))[:, None]
     p = co[i] * (1 - f) + co[i + 1] * f + r.normal(0, 0.006, (len(i), 3))
     c, s = math.cos(turn), math.sin(turn)
     p = p @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + at
-    kit.scatter(name, bunches, p, r.uniform(0.8, 1.25, len(p)), [4] * (len(bunches) - 2) + [3, 5], 1.1)
+    kit.scatter(name, bunches, p, r.uniform(0.55, 1.2, len(p)), [4] * (len(bunches) - 2) + [3, 5], 1.1)
     old_bark(o)
     body = old_wood(co, starts, wide, r)
     old_bark(body)
