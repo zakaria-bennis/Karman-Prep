@@ -1,5 +1,6 @@
-"""The great canyon: the Grand Canyon as measured, from Hopi Point on the south rim, looking down the river to the
-west. Rock is scanned and lies in the canyon's own beds: white Kaibab at the rim, red Supai and Redwall, the grey-green
+"""The great canyon: the Grand Canyon as measured, from the south rim west of Hopi Point, where the edge drops
+away so steeply that nothing one sees is nearer than a kilometre and a half: only the land itself, layer behind layer down
+to the river. Rock is scanned and lies in the canyon's own beds: white Kaibab at the rim, red Supai and Redwall, the grey-green
 shelf of the Tonto, dark Vishnu schist by the river.
 
     python scripts/dev/great-canyon-scene.py day /tmp/day.exr 1920 1200 40
@@ -12,9 +13,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
-import canyons_near as near_by  # noqa: E402
 import canyons_photo as photo  # noqa: E402
-import canyons_ridge as ridge  # noqa: E402
 import canyons_rock as cut  # noqa: E402
 import canyons_truth as truth  # noqa: E402
 import scene_kit as kit  # noqa: E402
@@ -22,7 +21,10 @@ import scene_kit as kit  # noqa: E402
 began = time.time()
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
-E, N, BEARING, UP, PITCH, HALF = 395990.0, 3992830.0, 300.0, 5.0, -8.0, 31.0
+SPOTS = {"west": (391931.5, 3992568.5, 330.0), "hopi": (394841.5, 3992238.5, 300.0)}  # found on the survey itself
+SPOT = os.environ.get("SPOT", "west")
+E, N, BEARING = SPOTS[SPOT]
+UP, PITCH, HALF, NEAREST = 5.0, -6.3, 28.0, 1100
 FINE_SURVEYS = ["AZ_GrandCanyonNP_2019_B19", "AZ_CentralCoconino_B22"]
 TILES = ["n37w113", "n37w112", "n37w114", "n36w113"]
 
@@ -35,10 +37,9 @@ def sheet(name, west, south, east, north, step, far):
 
 
 ground = canyon.Ground(E, N, BEARING, [
-    sheet("near", 1700, 500, 700, 1800, 1, 1500),
-    sheet("middle", 7000, 3000, 2500, 7000, 3, 6000),
-    sheet("far", 24000, 9000, 9000, 22000, 9, 20000),
-    sheet("wide", 62000, 30000, 20000, 60000, 40, 1e9),
+    sheet(f"{SPOT}-middle", 6500, 600, 3500, 7500, 3, 6000),
+    sheet(f"{SPOT}-far", 21000, 3000, 9000, 22000, 9, 20000),
+    sheet(f"{SPOT}-wide", 62000, 30000, 20000, 60000, 40, 1e9),
 ])
 kit.start()
 EYE = float(ground(np.zeros(1), np.zeros(1))[0]) + UP
@@ -92,7 +93,7 @@ def colour(x, y, z, n, steep, bed, field):
 rockface = cut.stone("rock", (("marble_cliff_03", 26), ("cliff_side", 130), ("cliff_side", 620)),
                      (("aerial_rocks_04", 21), ("aerial_ground_rock", 60), ("aerial_ground_rock", 420)), drip=(5.0, 80.0), stain=0.7, calm=0.5, stony=0.016)
 hewn = cut.Cut(ground, beds, much=0.6, slope=(0.55, 1.3))  # what stands on the land stands on this
-shown = cut.land(hewn, beds, EYE, HALF, 3.0, 60000, (3000 / fine, 2600 / fine), rockface, colour, SCANS, -0.75,
+shown = cut.land(hewn, beds, EYE, HALF, NEAREST, 60000, (3000 / fine, 2600 / fine), rockface, colour, SCANS, -0.75,
                  sizes=(45, 210, 900), scale=700, ways=(15, 80, 136), apart=26.0, out=2.0, block=2.4, crack=2.4, rough=0.6)
 # the whole of the land, plain and a little lower, for the shadows of what the picture does not show
 cut.shadow(ground, shown, 9000, 40000, lower=6)
@@ -100,35 +101,23 @@ print("land", round(time.time() - began), "s", flush=True)
 
 # junipers and scrub on every slope that holds soil, as far as one can be made out
 bushes = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]), (0.38, 0.35, 0.30), 0.5, share=0.15)
-small = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.66, 0.58, 0.46), 0.5, share=0.6)
 
 
 def soil(x, y, z, level):
     clump = 0.5 + 0.5 * np.sin(x / 41 + 2 * np.sin(y / 67)) * np.sin(y / 53 + 2 * np.sin(x / 71))
-    lit = flown.at(flown.lit, x, y) * (np.hypot(x, y) > 60)
+    lit = flown.at(flown.lit, x, y) * 1.0
     # the photograph is too coarse here for a single small shrub: where it shows none, they are speckled by chance
     there = np.maximum(lit * flown.at(flown.bush, x, y), 0.25 + 0.45 * clump) * np.clip((z - 1150) / 500, 0.25, 1)
     return np.clip((level - 0.56) / 0.16, 0, 1) * there
 
 
-canyon.scrub("junipers", bushes, hewn, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, soil)
-canyon.scrub("scrub", small, hewn, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
-
-# the ridge before us fills a third of the picture, and the survey shows only its large shape
-ridge.relief(hewn, beds, HALF, 560, 2700, lambda x, y, z: 0.70 * canyon.beds(z, BEDS), kit.rng)
-
-# the rim underfoot: a limestone ledge from a photograph taken on it (canyons_near.py)
-CAMERA = (EYE, PITCH, HALF, height / width)
-RIGHT = [(1600, 525), (1535, 523), (1530, 540), (1500, 550), (1495, 570), (1440, 567), (1425, 575), (1420, 590), (1405, 630), (1380, 655), (1350, 695), (1345, 705), (1303, 730), (1300, 760),
-         (1295, 800), (1272, 820), (1270, 835), (1228, 862), (1236, 890), (1242, 940), (1263, 955), (1265, 1000), (1270, 1057), (1600, 1057)]
-near_by.rock("right rim", 17087015, RIGHT, lambda x, y: ((0.8 * x + 320) / 1600, (0.8 * y + 154) / 1000), lambda x, y: 16 + 0.022 * (1057 - y), CAMERA,
-             (0.32, 0.265, 0.20), hue=0.45, soft=0.85)
+canyon.scrub("junipers", bushes, hewn, HALF, NEAREST, 4200, 4.0, 1.2, 3.0, kit.rng, soil)
 
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", 62, 10.5, 4.2, (1, 0.38, 0.14), 0.15)
+    kit.sky("qwantani_dusk_2_puresky", BEARING - 238, 10.5, 4.2, (1, 0.38, 0.14), 0.15)
     canyon.tinted_sky((0.80, 0.88, 1.15))
 else:
-    kit.sky("kloofendal_43d_clear_puresky", 112, 18, 9.0, (1, 0.70, 0.41), 1.25)  # the last hour: red bands, violet shade
+    kit.sky("kloofendal_43d_clear_puresky", BEARING - 188, 18, 9.0, (1, 0.70, 0.41), 1.25)  # the last hour: red bands, violet shade
     canyon.tinted_sky((0.92, 0.97, 1.08))
 cut.only(os.environ.get("CROP"))
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
