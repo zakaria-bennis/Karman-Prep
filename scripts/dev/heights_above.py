@@ -103,7 +103,7 @@ def fan(start, end, rows, cols, half, fine):
 def main():
     """Where a finished picture shows water, for places/plate.py's $PLACE_MASK:
 
-    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0]
+    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0, or foam: the surf, from <name>/foam.npz]
     """
     import os
     import sys
@@ -111,13 +111,24 @@ def main():
     from scipy.ndimage import gaussian_filter, median_filter, minimum_filter
 
     source, out, name = sys.argv[1:4]
-    east, north, face, least = (float(v) for v in [*sys.argv[4:7], *(sys.argv[7:8] or ["0"])])
+    east, north, face = (float(v) for v in sys.argv[4:7])
+    least = (sys.argv[7:8] or ["0"])[0]
     at = {}
     for part in OpenEXR.File(source).parts:
         for key, channel in part.channels.items():
             if "Position" in f"{part.name() or ''}.{key}":
                 at[key[-1]] = channel.pixels.astype("f8")
     x, y, z = (at[k] for k in "XYZ")
+    if least == "foam":
+        surf = np.load(f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/{name}/foam.npz")
+        b, dot = math.radians(face), float(surf["dot"])
+        e, n = east + y * math.sin(b) + x * math.cos(b), north + y * math.cos(b) - x * math.sin(b)
+        white = map_coordinates(surf["foam"].astype("f4"), [(float(surf["north"]) - n) / dot, (e - float(surf["west"])) / dot], order=1)
+        white = gaussian_filter(white * (y > 1) * (np.abs(z - level(x, y)) < 1.2), 1.0)
+        cv2.imwrite(out, (np.clip(white * 1.3, 0, 1) * 255).astype("u1"))
+        print("surf", round(float((white > 0.1).mean()), 4))
+        return
+    least = float(least)
     land = Above(f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/{name}", east, north, face)
     green, infra = land.seen[..., 1], land.seen[..., 3]
     wet = land.look(land.edge(land.water if least == 0 else (green - infra) / (green + infra + 1e-3) > least), x, y) > 0

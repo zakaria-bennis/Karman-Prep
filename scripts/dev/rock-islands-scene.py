@@ -3,7 +3,7 @@ aeroplane. The islands' outlines, the reefs and every blue are the real ones, ou
 modified Copernicus Sentinel data 2023); how the domes rise is ours, and the trees are grown in heights_trees.py.
 
     python scripts/dev/heights-space.py palau 53/N/MH/2023/5/S2A_53NMH_20230514_0_L2A 431000 794000 9
-    python scripts/dev/places/assets.py 4k marble_cliff_05 kloofendal_48d_partly_cloudy_puresky kloppenheim_02_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_05 kloofendal_48d_partly_cloudy_puresky scythian_tombs_puresky
     for l in day night; do python scripts/dev/rock-islands-scene.py $l /tmp/$l.exr 2560 1600 80; done
 """
 import importlib
@@ -50,7 +50,7 @@ up = w.mix(inside, tuple(float(v) for v in SEA), up)
 wind = w.ramp(w.noise((260, 110, 200), 5, 0.6, 23, 0.8), 0.36, 0.64)  # a breeze ruffles it here, and there it lies smooth
 swell = w.sum("ADD", w.sum("MULTIPLY", 0.50, w.noise((46, 19, 30), 3, 0.5, 21)), w.sum("MULTIPLY", 0.42, w.noise((11, 5, 8), 4, 0.62, 22, 0.6)))
 swell = w.sum("ADD", swell, w.sum("MULTIPLY", w.blend(wind, 0.16, 0.46), w.noise((3.4, 1.7, 2.4), 4, 0.68, 24, 0.5)))
-w.finish(up, w.sum("MULTIPLY", w.sum("MULTIPLY", swell, w.number("wave")), w.blend(w.number("open"), 0.45, 1.0)), w.blend(w.number("wave"), 0.24, w.blend(wind, 0.05, 0.12)) if h.light == "day" else 0.33, 0.85, 1.0)
+w.finish(up, w.sum("MULTIPLY", w.sum("MULTIPLY", swell, w.number("wave")), w.blend(w.number("open"), 0.45, 1.0)), w.blend(w.number("wave"), 0.24, w.blend(wind, 0.05, 0.12)), 0.85, 1.0)
 w.set(IOR=1.33)
 X, Y = fan(380, 60000, 1500, 1500, HALF, h.fine)
 o = h.sheet("sea", np.stack([X, Y, level(X, Y)], -1), [("wave", smooth(6000, 1500, Y)), ("inside", smooth(20, 500, near.rim(X, Y))), ("open", 1 - smooth(0.02, 0.10, near.look(light, X, Y) * (near.rim(X, Y) > 0)))])
@@ -110,7 +110,7 @@ if h.ONLY != "land":
         h.slim(grown, 0.8, 1.35, lambda x, y: np.clip(1 + 0.22 * patches(x, y, 50, 6) + 0.16 * patches(x, y, 14, 7), 0.45, 1.8))
 
 if h.light == "night":
-    kit.sky("kloppenheim_02_puresky", -14, 36, 2.6, (0.98, 1.0, 0.98), 0.12)  # the moon ahead, well over the picture: a soft path of it lies on the water
+    kit.sky("scythian_tombs_puresky", 26, 7, 0.25, (1, 0.80, 0.60), 0.32)  # the last light under a warm shower that is passing
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 100, 46, 4.4, (1, 0.94, 0.84), 0.85)
 h.shoot(EYE, PITCH, HALF, clear=True)

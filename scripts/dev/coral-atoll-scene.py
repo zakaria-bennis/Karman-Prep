@@ -3,8 +3,9 @@ the islands and every blue are the real ones, out of a Sentinel-2 picture from s
 Sentinel data 2020), with finer sand, coral and surf of our own drawn into it; the trees are grown in heights_trees.py.
 
     python scripts/dev/heights-space.py tetiaroa 6/K/TG/2020/6/S2B_6KTG_20200606_0_L2A 228600 8118000 7
-    python scripts/dev/places/assets.py 4k kloofendal_48d_partly_cloudy_puresky kloppenheim_02_puresky
+    python scripts/dev/places/assets.py 4k kloofendal_48d_partly_cloudy_puresky qwantani_dusk_2_puresky
     for l in day night; do python scripts/dev/coral-atoll-scene.py $l /tmp/$l.exr 2560 1600 80; done
+    python scripts/dev/heights_above.py /tmp/day.exr /tmp/surf.png tetiaroa 229540 8112060 338 foam
 """
 import importlib
 import json
@@ -54,7 +55,7 @@ def cloudy(shape, metres, octaves=5, fall=0.6, stretch=None):
 # ---- the satellite's colours, four times as fine: what is lost between two of its dots is put back as noise of our own,
 # as strong as the change it does see there
 _, spots, about, _ = cv2.connectedComponentsWithStats((seen[..., :3].max(-1) > 0.03).astype("u1"))
-seen[about[spots, cv2.CC_STAT_AREA] < 60] = 0  # ships and lone crests out at sea
+seen[(about[spots, cv2.CC_STAT_AREA] < 60) & (cv2.erode((seen[..., 3] < 0.12).astype("f4"), np.ones((5, 5))) + (seen[..., 3] < 0.06) > 0)] = 0  # ships and lone crests out at sea, but no dark wood
 water = seen[..., 3] < 0.13  # hardly any infrared comes out of water
 leaf = (seen[..., 3] - seen[..., 0]) / (seen[..., 3] + seen[..., 0] + 1e-3) * (seen[..., 3] > 0.12)
 colour = np.stack([larger(seen[..., k]) for k in range(3)], -1)
@@ -81,6 +82,7 @@ colour = colour * (1 - foam[..., None]) + foam[..., None] * np.array((0.70, 0.76
 by_trees = distance_transform_edt(cv2.GaussianBlur((leaf > 0.35).astype("f4"), (0, 0), 1.0) < 0.4) < 9  # surf throws infrared back too, but nothing grows there
 green, dry = larger(leaf), larger(cv2.GaussianBlur((~water & by_trees & (deep > 6)).astype("f4"), (0, 0), 0.7))
 ground = np.stack([larger(cv2.GaussianBlur(seen[..., k], (0, 0), 1.0)) for k in range(3)], -1)
+np.savez(f"{kit.ASSETS}/tetiaroa/foam.npz", foam=foam.astype("f2"), west=box["west"], north=box["north"], dot=10 / FINER)  # for heights_above.py
 print("map", colour.shape, "foam", round(float(foam.mean()), 4), flush=True)
 
 
@@ -158,7 +160,7 @@ if h.ONLY != "land":
         h.grow(reef, name + " palms by the shore", star, [1] * len(star), start, end, apart * 1.3, 0.55, 1.0, HALF, EYE, shore, 18, 0.5, 0.16)
 
 if h.light == "night":
-    kit.sky("kloppenheim_02_puresky", 40, 38, 2.0, (0.98, 1.0, 0.98), 0.12)
+    kit.sky("qwantani_dusk_2_puresky", 70, 3, 0.02, (1, 0.6, 0.6), 0.42)  # violet, a while after sunset
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 105, 48, 4.2, (1, 0.94, 0.84), 0.9)
 h.shoot(EYE, PITCH, HALF, clear=True)
