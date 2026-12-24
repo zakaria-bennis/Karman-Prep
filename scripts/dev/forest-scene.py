@@ -3,13 +3,12 @@ elevation data). The worked example for scripts/dev/places/.
 
     curl -s https://elevation-tiles-prod.s3.amazonaws.com/skadi/N47/N47W122.hgt.gz | gunzip > $PLACE_ASSETS/N47W122.hgt
     python scripts/dev/places/assets.py 2k fir_tree_01 pine_tree_01 fir_sapling_medium fern_02 forest_floor
-    python scripts/dev/places/assets.py 2k kloppenheim_06_puresky qwantani_moonrise_puresky
-    python scripts/dev/forest-scene.py day /tmp/day.exr 2200 1375 128
-    python scripts/dev/forest-scene.py night /tmp/night.exr 2200 1375 128
-    python scripts/dev/forest-scene.py edges /tmp/edges.exr 2200 1375 64     (how much of each dot is a near tree)
-    PLACE_MASK=/tmp/edges.png python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25 1.3 1.15
+    (and kloppenheim_06_puresky at 8k from Poly Haven, as kloppenheim_06_puresky_8k)
+    python scripts/dev/forest-scene.py day /tmp/day.exr 2560 1600 192        (then night)
+    python scripts/dev/forest-scene.py edges /tmp/edges.exr 2560 1600 64     (how much of each dot is a near tree)
+    PLACE_STARS=47.5:272:9:0.045:-74 PLACE_MASK=/tmp/edges.png python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25
     python scripts/dev/woods-pack.py forest 89 148
-Each of the two lights takes about half an hour on four cores. Look at 960 x 600 with 32 samples first. Nothing is smoothed afterwards: that turned the needles to feathers.
+Look at 960 x 600 with 32 samples first.
 """
 import math
 import os
@@ -20,14 +19,13 @@ import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 33.0, -3.5, 25.0
-CLOUD = 0.9  # how much cloud the night has
 kit.start()
 
 # the land: where the camera stands in the tile (row, column) and its bearing
@@ -98,6 +96,15 @@ def grow(name, trees, weights, start, end, apart, low, high, bald=0.5, roof=None
 
 def trees(level):
     return [t for kind in ("fir", "pine") for t in kit.grab(f"{kind}_tree_01", [f"{kind}_tree_01_{k}_LOD{level}" for k in "abc"])]
+
+
+def slim(objects, share):
+    """The same trees narrower, as they stand where they crowd: a slope is all spires."""
+    for o in objects:
+        v = np.empty(len(o.data.vertices) * 3, "f4")
+        o.data.vertices.foreach_get("co", v)
+        o.data.vertices.foreach_set("co", (v.reshape(-1, 3) * [share, share, 1]).astype("f4").ravel())
+    return objects
 
 
 def bare(objects):
@@ -185,60 +192,33 @@ def roof(right):
 grow("near", close[:3] + young + dead[:1], [3, 3, 3, 1, 1, 1, 0.5], 34, 150, 5.4, 0.8, 1.35, roof=roof)
 grow("floor", young, [1, 1, 1], 55, 190, 3.4, 0.35, 0.85, 0.8, roof, 8)
 grow("ferns", kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), [1] * 4, 45, 150, 1.0, 0.8, 1.6, 0.8, roof, 0.5)
-mix = [3, 3, 3, 1, 1, 1]
+mix = [4, 4, 4, 0.5, 0.5, 0.5]
 if light == "edges":
     grow = lambda *_, **__: None  # only the near trees matter  # noqa: E731
-second = trees(1) + dead[:1]
+second = slim(trees(1), 0.78) + dead[:1]
 grow("second", second, mix + [0.25], 150, 250, 6.0, 0.8, 1.9, roof=lambda right: roof(right) + 2)
 grow("middle", second, mix + [0.25], 250, 520, 6.0, 0.8, 1.9)
-far = trees(2)
-grow("far", far, mix, 520, 2600, 6.6, 0.9, 2.0)
-grow("farther", far, mix, 2600, 5200, 9.5, 1.3, 2.3, 0.45)
-grow("farthest", far, mix, 5200, 9500, 13, 1.7, 2.7, 0.8)
+far = slim(trees(2), 0.62)
+mix = [6, 6, 6, 0.3, 0.3, 0.3]
+grow("far", far, mix, 520, 2600, 5.4, 0.8, 2.1)
+grow("farther", far, mix, 2600, 5200, 7.4, 1.0, 2.2, 0.6)
+grow("farthest", far, mix, 5200, 9500, 10, 1.4, 2.5, 0.8)
 grow("horizon", far, mix, 9500, 23000, 24, 2.6, 4.0, 1)
-deepen(0.74, (0.80, 0.82, 0.80))
-
-
-def moonlit_sky():
-    """A clear moonlit sky without its blurred stars (sharp ones are drawn live), and in it the day picture's own
-    clouds, thin and grey: day turns to night and back without a cloud changing its shape."""
-    def photo(name):
-        img = bpy.data.images.load(f"{kit.ASSETS}/{name}/{name}.hdr")
-        w, h = img.size
-        a = np.array(img.pixels[:], "f4").reshape(h, w, 4)[..., :3]
-        return np.roll(a, w // 2 - np.unravel_index(a.sum(-1).argmax(), (h, w))[1], 1)
-
-    clear, day = photo("qwantani_moonrise_puresky"), photo("kloppenheim_06_puresky")
-    h, w = clear.shape[:2]
-    blocks = np.percentile(clear.reshape(h // 16, 16, w // 16, 16, 3), 30, axis=(1, 3))
-    blocks = np.stack([median_filter(blocks[..., k], 3, mode="wrap") for k in range(3)], -1)
-    clear = gaussian_filter(blocks.repeat(16, 0).repeat(16, 1), (12, 12, 0), mode="wrap")
-    red = np.clip((day[..., 0] / day[..., 2] - 0.55) / 0.55, 0, 1)  # blue sky is 0, cloud is 1
-    bright = day.mean(-1) / gaussian_filter(day.mean(-1), 60)
-    cloud = red**1.5 * np.clip(bright - 0.45, 0, 1.6)
-    right = (np.arange(w) - w / 2) / w * 360  # degrees right of the moon; the picture is 59 to 109
-    cloud *= np.interp(right, [0, 59, 84, 109, 180], [CLOUD, CLOUD, 0.75 * CLOUD, 0.5 * CLOUD, 0.3 * CLOUD])
-    sky = clear + cloud[..., None] * np.median(clear[int(h * 0.52) : int(h * 0.6)]) * np.array([0.84, 0.96, 1.0])
-    os.makedirs(f"{kit.ASSETS}/forest_night", exist_ok=True)
-    img = bpy.data.images.new("forest_night", w, h, float_buffer=True)
-    img.pixels.foreach_set(np.concatenate([sky, np.ones((h, w, 1))], -1).astype("f4").ravel())
-    img.file_format, img.filepath_raw = "HDR", f"{kit.ASSETS}/forest_night/forest_night.hdr"
-    img.save()
-    return "forest_night"
+deepen(0.70, (0.58, 0.60, 0.56))
 
 
 def render(samples):
-    """As kit.render, but sharper, and with nothing smoothed: grain is truer than feathers."""
+    """As kit.render, but sharper."""
     scene = bpy.context.scene
 
     def settings(*_):
         c = scene.cycles
         if light == "edges":
-            c.max_bounces = 0
-        c.use_denoising, c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = False, 0.008, 1.15, 24
+            c.max_bounces, c.use_denoising = 0, False
+        c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = 0.015, 1.15, 24
 
     bpy.app.handlers.render_init.append(settings)
-    kit.render(out, width, height, samples, EYE, PITCH, HALF)
+    kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
 
 
 def aim(left, high):
@@ -248,10 +228,16 @@ def aim(left, high):
 
 
 if light == "night":
-    kit.sky(moonlit_sky(), 84, 24, 10, (0.66, 0.80, 1), 0.13)
-    aim(74, 30)
+    world = bpy.data.worlds.new("night")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.05, 0.15, 0.32, 1)  # the blue of the air
+    moon = bpy.data.lights.new("sun", "SUN")
+    moon.energy, moon.angle = 16, 0.009
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("sun", moon))
+    aim(74, 34)
 else:
-    kit.sky("kloppenheim_06_puresky", 84, 24, 13, (1, 0.78, 0.52))
+    kit.sky("kloppenheim_06_puresky_8k", 84, 24, 13, (1, 0.78, 0.52))
     aim(102, 21)
 if light == "edges":
     scene = bpy.context.scene
