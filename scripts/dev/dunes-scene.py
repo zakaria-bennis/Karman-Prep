@@ -69,13 +69,7 @@ bushes = keep[i] + r.normal(0, 3.2, (len(i), 2))
 girth = 0.35 + 2.1 * r.uniform(size=len(bushes)) ** 2.6
 bushes = np.concatenate([bushes, [[25.5, 47.5], [27.8, 49.5], [-31, 62], [-36, 70], [22, 78]]])
 girth = np.concatenate([girth, [1.5, 0.8, 1.6, 0.9, 1.9]])
-heap = np.zeros_like(z)
-for (bx, by), w in zip(bushes, girth):
-    rows = slice(*np.searchsorted(ahead, [by - 6 * w, by + 6 * w]))
-    u, v = x[rows] - bx, y[rows] - by
-    u, v = u * np.cos(WIND) + v * np.sin(WIND), v * np.cos(WIND) - u * np.sin(WIND)
-    tail = np.where(u > 0, 2.1, 0.8) * w
-    heap[rows] = np.maximum(heap[rows], 0.34 * w * np.exp(-((u / tail) ** 2) - (v / (0.75 * w)) ** 2))
+heap = importlib.import_module("deserts-crests").heaps(x, y, ahead, bushes, girth, WIND)
 z = z + heap
 ripple = ripple * np.clip(1 - 4 * heap, 0.25, 1)
 seen = importlib.import_module("deserts-truth").Seen("dunes")
@@ -106,7 +100,7 @@ share = lambda a, b, f: p.sum("ADD", p.sum("MULTIPLY", a, p.sum("SUBTRACT", 1.0,
 waves = share(share(*(p.sum("MULTIPLY", k, m) for k, m in zip(kinds[:2], (0.0085, 0.0125))), which), p.sum("MULTIPLY", kinds[2], 0.0240), other)
 grains = share(share(*kinds[:2], which), kinds[2], other)
 colour = p.mix(0.80, p.scan("Ground097", "diff", 1.55, 1.1, long=1.5), (0.55, 0.358, 0.187))  # its own ripples would lie across ours
-colour = p.mix(1.0, colour, (0.665, 0.685, 0.93), "MULTIPLY")  # the scan is yellow; this sand is a pinkish gray
+colour = p.mix(1.0, colour, (0.74, 0.68, 0.78), "MULTIPLY")  # the scan is yellow; this sand is a reddish gold
 colour = p.mix(1.0, colour, p.ramp(p.number("hollow"), (0.15, (1.06, 1.04, 1.02)), (0.5, (1.0, 0.98, 0.95)), (0.85, (0.90, 0.83, 0.77))), "MULTIPLY")
 # the slides on the lee side are a little paler than what they cover
 colour = p.mix(p.number("lee"), colour, p.mix(1.0, colour, p.ramp(p.number("streak"), (0.2, (0.90, 0.89, 0.88)), (0.8, (1.10, 1.10, 1.10))), "MULTIPLY"))
@@ -156,6 +150,6 @@ kit.scatter("mountain firs", firs, np.stack([tx, ty, high - 0.4], -1)[ok], size[
 if light == "night":
     desert.sky("rogland_moonlit_night", 74, 20, 3.1, (0.66, 0.84, 1.0), 0.36, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("table_mountain_2_puresky", 74, 12.5, 8.8, (1, 0.75, 0.50), 1.05, soft=0.0093, tint=(0.72, 0.96, 1.32))
+    desert.sky("table_mountain_2_puresky", 74, 9, 11.5, (1, 0.63, 0.33), 1.05, soft=0.0093, tint=(0.46, 0.86, 1.70))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

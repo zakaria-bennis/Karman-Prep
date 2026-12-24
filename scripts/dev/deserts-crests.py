@@ -105,3 +105,16 @@ class Crests:
 
     def lift(self, x, y):
         return map_coordinates(self.delta, [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP], order=3, prefilter=False, mode="constant")
+
+
+def heaps(x, y, rows, spots, girth, wind, tall=0.34, tail=2.1):
+    """Sand piles up at the foot of whatever grows in it and trails off behind: how much higher it lies at each point.
+    `rows` are the distances of the sheet's rows, `girth` how wide each plant is, `wind` the way it blows."""
+    out = np.zeros_like(x)
+    c, s = np.cos(wind), np.sin(wind)
+    for (bx, by), w in zip(spots, girth):
+        part = slice(*np.searchsorted(rows, [by - 6 * w, by + 6 * w]))
+        u, v = x[part] - bx, y[part] - by
+        u, v = u * c + v * s, v * c - u * s
+        out[part] = np.maximum(out[part], tall * w * np.exp(-((u / (np.where(u > 0, tail, 0.8) * w)) ** 2) - (v / (0.75 * w)) ** 2))
+    return out

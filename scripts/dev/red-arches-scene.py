@@ -151,9 +151,9 @@ kit.scatter("chips", chips, spots, 0.006 + 0.085 * r.uniform(size=len(spots)) **
 print(len(spots), "chips on the ledge", flush=True)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", -68, 26, 3.2, (1, 1, 1), 0.34, soft=0.008)
+    desert.sky("rogland_moonlit_night", -68, 22, 3.3, (0.70, 0.86, 1.0), 0.34, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("kloppenheim_05_puresky", -62, 15, 7.5, (1, 0.76, 0.51), 0.62, soft=0.0093)
+    desert.sky("kloppenheim_05_puresky", -62, 9, 11.0, (1, 0.62, 0.33), 0.62, soft=0.0093, tint=(0.80, 0.96, 1.22))
 
 
 @bpy.app.handlers.persistent

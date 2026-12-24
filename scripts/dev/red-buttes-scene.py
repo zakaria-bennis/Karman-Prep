@@ -180,6 +180,6 @@ desert.strew("great blocks", blocks, land, 0.42, 1300, 3050, 0.52, 1.6, 9.0, 5, 
 if light == "night":
     desert.sky("rogland_moonlit_night", 124, 22, 3.0, (0.68, 0.85, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("rustig_koppie_puresky", 124, 24, 9.0, (1, 0.87, 0.71), 0.34, soft=0.0093)
+    desert.sky("rosendal_park_sunset_puresky", 124, 8, 11.0, (1, 0.60, 0.32), 0.9, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

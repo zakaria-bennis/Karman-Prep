@@ -59,27 +59,87 @@ for asset, metres, tall in (("marble_cliff_05", 420, 9), ("rock_face_03", 150, 3
     relief = desert.relief(asset)
     n = len(relief)
     z += rocky * tall * desert.map_coordinates(relief, [(y + z) / metres * n % n, x / metres * n % n], order=1, mode="grid-wrap")
-ground = desert.sheet("ground", x, y, z, [("rocky", rocky), ("green", np.clip((y - 60) / 200, 0, 1))])
+
+
+# ---- where which flower grows. After good rain each kind floods its own ground, in rivers that run between the others
+def flow(seed, across, along, turn=0.0):
+    """Long winding bands, about -1 to 1: `across` metres wide and `along` metres long."""
+    field = desert.soft((512, 512), 10, seed)
+    c, s = np.cos(turn), np.sin(turn)
+    return lambda x, y: desert.map_coordinates(field, [((x * -s + y * c) / across * 16) % 512, ((x * c + y * s) / along * 16) % 512], order=1, mode="grid-wrap")
+
+
+purple_run, yellow_run, white_run, lane, ragged = flow(41, 9, 38, 0.35), flow(42, 7, 26, -0.25), flow(43, 5, 13, 0.2), flow(44, 4.5, 34, 0.5), flow(45, 1.3, 1.5)
+# far off a band covers more ground, or it would be a line
+broad = lambda f: lambda x, y: f(x / (1 + y / 90), y / (1 + y / 90))
+purple_run, yellow_run, white_run, lane = map(broad, (purple_run, yellow_run, white_run, lane))
+
+
+def blooms(x, y):
+    """How thick each kind stands: orange, purple, yellow, white, 0 to 1."""
+    rag = 0.35 * ragged(x, y)
+    open_ = np.clip((np.abs(lane(x, y)) - 0.10 + 0.4 * rag) / 0.18, 0, 1)  # bare paths of sand and stones
+    purple = np.clip((purple_run(x, y) - 0.62 + rag) / 0.35, 0, 1)
+    yellow = np.clip((yellow_run(x, y) - 0.72 + rag) / 0.35, 0, 1) * (1 - purple)
+    white = np.clip((white_run(x, y) - 1.15 + rag) / 0.3, 0, 1) * (1 - purple) * (1 - yellow)
+    orange = np.clip(1.05 - purple - yellow - 0.8 * white + rag, 0, 1)
+    return [open_ * k for k in (orange, purple, yellow, white)]
+
+
+# too far for single flowers the ground itself wears their colour, and it climbs the foot of the hill, thinning out
+foot = np.clip((13 - steep) / 9, 0, 1) * np.clip((y - 90) / 80, 0, 1) * np.clip((2600 - y) / 900, 0, 1)
+climb = desert.map_coordinates(slow, [y / 26 % 512, x / 14 % 512], order=1, mode="grid-wrap")
+foot = foot * np.clip(0.62 + 0.55 * climb - np.clip((y - 500) / 1500, 0, 0.5), 0, 1)
+tints = np.array([(0.80, 0.235, 0.018), (0.46, 0.055, 0.34), (0.82, 0.56, 0.035), (0.72, 0.70, 0.60)])
+kinds_ = np.stack(blooms(x, y), -1)
+carpet = np.clip(kinds_.sum(-1), 0, 1) * foot
+tint = (kinds_ @ tints) / (kinds_.sum(-1, keepdims=True) + 1e-4)
+ground = desert.sheet("ground", x, y, z, [("rocky", rocky), ("carpet", carpet), ("tint", tint)])
 p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.2), 0.49, 0.95, 0.75), p.shade(p.scan("sandy_gravel_02", "diff", 1.6, 0.8), 0.5, 0.9, 0.75))
 granite = p.mix(0.5, p.scan("rock_face_03", "diff", 130, 0.3, True), p.scan("gray_rocks", "diff", 60, 0.9, True))
 granite = p.mix(0.6, p.shade(granite, 0.5, 0.7, 0.8), p.ramp(p.scan("rock_face_03", "disp", 150, 0.5, True), (0.3, 0.45), (0.65, 1.1)), "MULTIPLY")
 granite = p.mix(1.0, granite, (1.30, 0.98, 0.72), "MULTIPLY")
 granite = p.mix(p.ramp(p.scan("rock_face_03", "disp", 240, 1.0, True), (0.5, 0.0), (0.72, 0.45)), granite, (0.070, 0.072, 0.035))
-p.put(p.mix(p.number("rocky"), soil, granite), p.body.inputs["Base Color"])
+speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
+speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 1.6, 6.0, 0.8
+ground_colour = p.mix(p.number("rocky"), soil, granite)
+green = p.mix(speck.outputs[0], (0.075, 0.085, 0.030), (0.20, 0.19, 0.075))
+flowery = p.mix(p.ramp(speck.outputs[0], (0.40, 0.25), (0.56, 0.92)), green, p.colour("tint"))
+much = p.sum("MULTIPLY", p.number("carpet"), p.ramp(speck.outputs[0], (0.34, 0.3), (0.50, 1.0)))
+p.put(p.mix(much, ground_colour, flowery), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
 small = p.bump(p.scan("dry_ground_rocks", "disp", 2.2), 0.05)
 p.put(p.bump(p.scan("gray_rocks", "disp", 46, 0.5, True), 2.2, p.number("rocky"), small), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
 
 
-# ---- the flowers: each kind in its own drifts
+# ---- the flowers
 def drift(shift, size=1.6, edge=0.0):
     def where(x, y):
         v = desert.map_coordinates(slow, [y / size % 512, (x / size + shift) % 512], order=1, mode="wrap")
         return np.clip(0.5 + (v - edge) * 0.9, 0.03, 1)
 
     return where
+
+
+SUN_LEFT, SUN_HIGH = (-78, 17) if light == "day" else (-84, 24)
+
+
+def facing(at, lean=34, loose=11):
+    """Daisies turn their faces to the sun: every plant leans that way, whichever way round it grew."""
+    n = len(at.data.vertices)
+    r = np.random.default_rng(n)
+    spin = r.uniform(0, 2 * np.pi, n)
+    much = np.radians(r.normal(lean, loose, n))
+    way = np.radians(SUN_LEFT + r.normal(0, 14, n))
+    ax, ay = -np.cos(way), -np.sin(way)  # tipping about this level axis brings the head over toward the sun
+    c, s, k = np.cos(much), np.sin(much), 1 - np.cos(much)
+    tip = np.stack([c + ax * ax * k, ax * ay * k, ay * s, ax * ay * k, c + ay * ay * k, -ax * s, -ay * s, ax * s, c], -1).reshape(-1, 3, 3)
+    own = np.stack([np.cos(spin), -np.sin(spin), 0 * spin, np.sin(spin), np.cos(spin), 0 * spin, 0 * spin, 0 * spin, 0 * spin + 1], -1).reshape(-1, 3, 3)
+    m = tip @ own
+    turn = np.stack([np.arctan2(m[:, 2, 1], m[:, 2, 2]), -np.arcsin(np.clip(m[:, 2, 0], -1, 1)), np.arctan2(m[:, 1, 0], m[:, 0, 0])], -1)
+    at.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
 
 
 def hills(x, y):
@@ -94,12 +154,16 @@ def lod(asset, level, keep=lambda n: True):
 orange, white = lod("flower_ursinia", 0), lod("flower_heliophila", 0)
 yellow, daisy = lod("flower_stinkkruid", 0), lod("flower_empodium", 0)
 near = 1.5
-desert.strew("orange", orange, land, 2600, near, 26, 0.56, 0.8, 1.35, where=drift(0), seed=1)
-desert.strew("orange far", orange, land, 1300, 26, 150, 0.56, 1.0, 1.7, where=drift(0), seed=11)
-desert.strew("white", white, land, 220, near, 40, 0.56, 0.6, 1.05, where=drift(200, 1.1, 0.3), seed=2)
-desert.strew("yellow", yellow, land, 900, near, 40, 0.56, 0.8, 1.3, where=drift(330, 1.3, 0.2), seed=3)
-desert.strew("daisy", daisy, land, 260, near, 30, 0.56, 0.7, 1.15, where=drift(110, 0.9, 0.3), seed=4)
-desert.strew("purple", lod("leipoldtia_schultzei", 0), land, 16, 2.5, 90, 0.56, 0.7, 1.3, where=drift(400, 1.5, 0.3), seed=5)
+of = lambda k, least=0.0: lambda x, y: np.maximum(blooms(x, y)[k], least)
+for name, things, count, near_, far_, low, high, k, least, seed in (
+    ("orange", orange, 5200, near, 24, 0.75, 1.35, 0, 0.02, 1), ("orange further", orange, 3000, 24, 75, 0.95, 1.6, 0, 0.0, 11), ("orange far", orange, 900, 75, 170, 1.4, 2.4, 0, 0.0, 12),
+    ("yellow", yellow, 4200, near, 30, 0.8, 1.35, 2, 0.01, 3), ("yellow far", yellow, 1500, 30, 110, 1.1, 2.0, 2, 0.0, 13),
+    ("white", white, 1100, near, 34, 0.6, 1.0, 3, 0.0, 2), ("daisy", daisy, 500, near, 30, 0.7, 1.1, 3, 0.03, 4)):  # fmt: skip
+    if light == "night" and name.startswith(("orange", "yellow")):
+        high = low + 0.55 * (high - low)  # they shut at dusk
+    facing(desert.strew(name, things, land, count, near_, far_, 0.56, low, high, where=of(k, least), seed=seed), 34 if light == "day" else 8)
+desert.strew("purple", lod("leipoldtia_schultzei", 0), land, 210, near, 60, 0.56, 0.6, 1.25, where=of(1, 0.01), seed=5)
+desert.strew("purple far", lod("leipoldtia_schultzei", 1), land, 120, 60, 170, 0.56, 0.9, 1.7, where=of(1), seed=15)
 desert.strew("succulents", lod("cheiridopsis_succulent", 0), land, 8, 2.5, 40, 0.56, 0.5, 0.9, where=drift(60), seed=6)
 desert.strew("low brush", lod("wild_rooibos_bush", 0) + lod("othonna_cerarioides", 0, lambda n: n[-6] in "efgh"), land, 9, 7, 260, 0.56, 0.5, 1.0, where=drift(260), seed=7)
 desert.strew("bushes", lod("searsia_burchellii", 0, lambda n: "large" not in n), land, 1.6, 25, 1600, 0.56, 0.25, 0.7, where=drift(150, 9), seed=8)
@@ -118,18 +182,20 @@ def put(things, x, y, size, turn, sink=0.0):
     bpy.context.scene.collection.objects.link(o)
 
 
-# quiver trees grow far apart; placed by hand, for they make the picture
-tall, short = desert.models("quiver_tree_01")[0], desert.models("quiver_tree_02")[0]
-for thing, tx, ty, size, turn in ((tall, 5.6, 14.5, 1.45, 0.4), (short, 8.9, 21, 1.5, 2.1), (tall, -9.5, 27, 1.35, 3.3), (short, -13.5, 33, 1.35, 1.0),
-                                  (tall, 17, 48, 1.4, 5.0), (tall, -30, 78, 1.5, 0.9), (short, 6, 74, 1.4, 2.7), (tall, 40, 120, 1.5, 1.9)):  # fmt: skip
-    put(thing, tx, ty, size, turn, 0.03)
+# quiver trees grow far apart; placed by hand, for they make the picture: one old one near, the others further off
+quiver = importlib.import_module("deserts-quiver").grow
+old = quiver(4, 5.4)
+others = [quiver(7, 4.4, 5), quiver(9, 3.6, 5), quiver(12, 2.6, 3)]
+put(old, 7.1, 17.0, 1.0, 0.6, 0.06)
+for k, tx, ty, size, turn in ((2, 11.5, 24, 1.0, 2.1), (1, -12.8, 34, 1.05, 3.3), (2, -15.5, 38, 0.9, 1.0), (0, 24, 66, 1.05, 5.0), (0, -36, 92, 1.1, 0.9), (1, 9, 88, 1.0, 2.7), (0, 47, 150, 1.15, 1.9)):
+    put(others[k], tx, ty, size, turn, 0.06)
 rocks = [desert.models(f"namaqualand_boulder_0{k}")[0] for k in (2, 4, 6)]
 for k, (bx, by, size, turn) in enumerate(((-5.4, 11.5, 0.62, 0.5), (-7.4, 13.0, 0.5, 2.0), (7.4, 15.5, 0.6, 4.0), (12, 30, 1.0, 1.1), (-17, 40, 1.2, 3.0))):
     put(rocks[k % 3], bx, by, size, turn, 0.12)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", -84, 30, 3.4, (1, 1, 1), 0.28, soft=0.008)
+    desert.sky("rogland_moonlit_night", SUN_LEFT, SUN_HIGH, 3.4, (0.68, 0.85, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("rustig_koppie_puresky", -78, 27, 7.6, (1, 0.90, 0.77), 0.55, soft=0.0093)
+    desert.sky("rustig_koppie_puresky", SUN_LEFT, SUN_HIGH, 10.0, (1, 0.80, 0.56), 0.62, soft=0.0093, tint=(0.75, 0.96, 1.28))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
