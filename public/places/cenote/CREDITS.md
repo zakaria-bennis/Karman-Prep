@@ -1,4 +1,4 @@
-- Scans from Poly Haven (polyhaven.com), all CC0: Namaqualand Cliff 02, Rock Face 01 and 02, Marble Cliff 03, Coast Sand 05, Namaqualand Stones 01; Namaqualand Boulder 02 to 06, Boulder 01; Fern 02, Anthurium Botany 01, Pachira Aquatica 01, Searsia Lucida; Jacaranda Tree, Island Tree 01 and 03, Tree Small 02.
+- Scans from Poly Haven (polyhaven.com), all CC0: Namaqualand Cliff 02, Rock Face 01, 02 and 03, Coast Sand 05, Namaqualand Stones 01; Namaqualand Boulder 02 to 06, Boulder 01; Fern 02, Anthurium Botany 01, Pachira Aquatica 01, Searsia Lucida; Jacaranda Tree, Island Tree 01 and 03, Tree Small 02.
 - Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Moonrise (Pure Sky).
 - Stars: the Hipparcos catalogue (ESA), through XHIP.
 - Made in code: the hanging roots, the shafts of light, the drops and their rings.

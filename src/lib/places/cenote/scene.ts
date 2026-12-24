@@ -27,7 +27,8 @@ vec2 ripples(vec2 at) {
   vec3 dir = look(at);
   vec2 p = dir.xy * uEye / max(-dir.z, .03);
   float a = noise(p / 6. + vec2(uTime * .021, uTime * .013)) - noise(p / 6. + vec2(.37 - uTime * .017, uTime * .024));
-  return rings(p) + vec2(a, a * .6) * .5;
+  float b = noise(p / 1.7 + vec2(uTime * .09, -uTime * .05)) - noise(p / 1.9 + vec2(-uTime * .07, .6 + uTime * .08));
+  return rings(p) + vec2(a, a * .6) * 1.1 + vec2(b, b * .7) * .7;
 }
 vec2 stir(vec2 at, float far) {
   float w = wet(at);
@@ -45,6 +46,16 @@ float net(vec2 p) {
   float c = noise((p + p.yx * vec2(.4, -.4)) / 5.0 + vec2(uTime * .011, -uTime * .015));
   float some = smoothstep(.30, .72, noise(p / 21. + vec2(uTime * .005, .6)));  // strong here, gone there
   return .56 + (exp(-abs(a - b) * 13.) + .7 * exp(-abs(b - c) * 15.) - .56) * mix(.15, .8, some);
+}
+// the same light thrown up by the moving water onto the wall: long soft threads that run upward and across, strongest over
+// the sunlit side of the pool, gone a few metres up and where the wall is in the sun itself
+float thrown(vec3 dir, float far) {
+  vec3 p = vec3(0., 0., uEye) + dir * far;
+  vec2 q = vec2(p.x - p.y * .35, p.z * .62);
+  q += .5 * vec2(noise(q / 23. + uTime * .008), noise(q / 21. + vec2(.7, -uTime * .007)));
+  float a = noise(q / 15. + vec2(uTime * .019, -uTime * .027)), b = noise(q.yx / 18. + vec2(-uTime * .023, uTime * .015));
+  float some = smoothstep(.28, .66, noise(q / 60. + vec2(-uTime * .008, uTime * .011)));
+  return (exp(-abs(a - b) * 15.) - .3) * some * smoothstep(-9., 6., p.x) * smoothstep(13., 1., p.z);
 }
 // how much of the shaft a ray goes through before it meets the water or the back wall
 // (not the depth picture: it goes in steps, and they would show in the light)
@@ -64,14 +75,22 @@ float shaft(vec3 dir) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 5000.) return light;
-  light = dappled(lifted(light, .5), .3);
+  light = dappled(lifted(light, mix(.5, .12, uLight)), .3);
   float w = wet(at);
   if (w > 0.) {
     float sunny = smoothstep(mix(.05, .16, uLight), mix(.16, .42, uLight), dot(light, vec3(.3, .5, .2)));
     light *= 1. + w * ripples(at).y * .06 * rest();
+    light *= 1. - w * sunny * (1. - uLight) * .3;
     light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42) * smoothstep(26., 6., length(dir.xy) * uEye / max(-dir.z, .03));
   }
-  return light + shaft(dir) * mix(vec3(.0016, .0023, .0034), vec3(.0140, .0142, .0124), uLight);
+  else {
+    float bright = dot(light, vec3(.3, .5, .2));
+    light *= 1. + thrown(dir, far) * mix(.75, .6, uLight) * smoothstep(mix(.12, .7, uLight), mix(.03, .2, uLight), bright) * rest();
+  }
+  // the moon shows no greens: leaves under it are gray
+  float green = smoothstep(.15, .6, 1. - light.b / max(light.g, 1e-4)) * (1. - w) * (1. - uLight);
+  light = mix(light, dot(light, vec3(.21, .72, .07)) * vec3(.50, .66, .72), green * .85);
+  return light + shaft(dir) * mix(vec3(.0016, .0023, .0034), vec3(.0085, .0086, .0074), uLight);
 }
 `;
 
