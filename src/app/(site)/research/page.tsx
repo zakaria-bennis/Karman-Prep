@@ -7,11 +7,10 @@ import { ROUTES } from "@/components/site/routes";
 export const metadata = pageMeta(
   ROUTES.research,
   "Karman Prep: The research behind our design",
-  "The seven ways Karman helps a student remember an SAT skill, and a link to the study behind each one."
+  "Eight studies on how students learn, what each one found, and how Karman teaches because of it."
 );
 
-/* In the home page's world (founder, 2026-11-11). Research flies the start of the route, from above the
-   clouds at dawn down towards the first peaks. */
+/* A gallery the visitor walks through, with windows onto the site's valley (founder, 2026-12-24). */
 export default function ResearchPage() {
   return (
     <SitePage kind="lit" next="research" className={litFonts}>

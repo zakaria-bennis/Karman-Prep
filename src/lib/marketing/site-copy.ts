@@ -12,8 +12,8 @@
 //
 // Sections: 1 to 14 the home page (2 and 3 are Feature.tsx's rows, which no page
 // shows today), 21 to 29 the SAT Program, 31 to 36 private tutoring, 51 to 56 the
-// guarantee, 58 the pricing page, 61 to 65 About, 71 the FAQ, 81 to 83 the
-// research, 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
+// guarantee, 58 the pricing page, 61 to 65 About, 71 the FAQ, 81 to 84 the
+// research (site-copy-research.ts), 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
 // tutors' page, 90 the photos' alt text. "## Site" holds the header, menu,
 // footer and the loading and form messages ("form ...").
 //
@@ -58,36 +58,10 @@ import {
 import { BOOKING } from "@/lib/bookings/rules";
 import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
+import { W, w } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
+import { RESEARCH } from "./site-copy-research";
 
-const WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-const WORDS_TEENS = [
-  "eleven",
-  "twelve",
-  "thirteen",
-  "fourteen",
-  "fifteen",
-  "sixteen",
-  "seventeen",
-  "eighteen",
-];
-/** 5 -> "five"; numbers past eighteen stay as digits. */
-const w = (n: number) => WORDS[n] ?? WORDS_TEENS[n - 11] ?? String(n);
-const W = (n: number) => w(n).charAt(0).toUpperCase() + w(n).slice(1);
-/** 5 -> "five" (or "Five" at the start of a sentence). */
-export const numberWord = (n: number, capital = false) => (capital ? W(n) : w(n));
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 /** The days a missed skill is asked again, when each answer is right: "Day 2", "Day 5", "Day 12". */
@@ -436,47 +410,6 @@ close headline: Still deciding? Try Karman for free.
 close text: ${FREE.questionLimit} practice questions and a full-length practice test. No card, so there is nothing to cancel.
 button: Get your study plan
 
-## 81 Research: opening
-headline: The research behind how we teach.
-text: The seven ways we help a student develop proficiency in a skill, and the study behind each one.
-button: Get your study plan
-second button: See the seven ways
-shelf: The reading list
-shelf note: Seven studies. {Click} on one to read it.
-
-## 82 Research: the studies
-headline: The study behind each method.
-text: Each way we teach, the study behind it and what that study found. Read the originals. They're better than a sales page.
-why: Answering questions beats rereading, so every skill has an adaptive practice set. | A mistake only helps if your student knows why it was wrong. Our explanations show it with graphics and step-by-step Desmos walkthroughs, and a built-in AI tutor answers the questions that are left. | A missed question comes back days later, then again after a longer gap, mixed in with other skills. | Two hard questions a day keep your student practicing every day, instead of cramming once. It's a small ask, so it's easy to start, and people who work in small steps put in more time. | A timed set is a small practice test, and practice testing is one of the two methods the research rates highest. | Practice tests carry the program. Highlighting and rereading don't appear anywhere. | Your student gets attention and quick corrections, in classes of ${w(CLASS)} or one-on-one.
-studies label: The research
-retrieval name: Recall beats rereading
-retrieval found: Students who practiced recalling a passage remembered more of it a week later than students who spent the same time rereading it.
-retrieval source: Roediger and Karpicke, Psychological Science, 2006
-spacing name: Spaced practice beats cramming
-spacing found: Reviews spread over days and weeks held up far better than the same reviews crammed together, and the best gap grew with how long the memory had to last.
-spacing source: Cepeda and colleagues, Psychological Science, 2008
-steps name: Small steps add up to more time
-steps found: In an experiment with 9,108 volunteers, people given a small goal to meet every week or two put in 7 to 8 percent more hours than people told to do a little each week toward one big goal.
-steps source: Rai and colleagues, Journal of Applied Psychology, 2023
-review name: Practice tests rate highest
-review found: A review of ten common study techniques rated only two as highly useful: practice testing and practice spread out over time. Highlighting and rereading rated low.
-review source: Dunlosky and colleagues, Psychological Science in the Public Interest, 2013
-mixed name: Mixed practice beats one type at a time
-mixed found: In 54 seventh-grade math classes, students whose practice mixed the problem types scored 61% on a surprise test a month later. Classes that practiced one type at a time scored 38%.
-mixed source: Rohrer and colleagues, Journal of Educational Psychology, 2020
-feedback name: Useful feedback beats praise
-feedback found: Feedback that says what went wrong and what to do next is among the strongest influences on learning. Praise on its own does very little.
-feedback source: Hattie and Timperley, Review of Educational Research, 2007
-tutoring name: Tutoring raises results
-tutoring found: Across 96 randomized trials, students tutored one-on-one or in small groups learned more than similar students who were not tutored.
-tutoring source: Nickow, Oreopoulos and Quan, National Bureau of Economic Research working paper, 2020
-read link: Read the study
-
-## 83 Research: close
-headline: Try it before you pay.
-text: The free plan has ${FREE.questionLimit} practice questions and a full-length practice test.
-button: Get your study plan
-
 ## 101 Schools: opening
 headline: SAT prep for every student in your school. The first year is free.
 text: Every student gets ${GP.name} on an account of their own: ${QB.verifiedCount} questions across all ${QB.skills} SAT skills, written explanations, the Daily 10 and ${QB.proTests} full-length practice tests. After the first year, ${$(SCHOOL.pricePerStudentPerYear)} per student a year.
@@ -674,14 +607,14 @@ pricing pro button: Start ${PRO.name}
 `;
 
 /** Every word on the marketing pages, as written here. */
-export const SITE_COPY = COPY.text;
+export const SITE_COPY = `${COPY.text}\n${RESEARCH.text}`;
 
 /* ---------- reading the copy ---------- */
 
 const PARSED = parseCopy(SITE_COPY);
 
 /** The written words with every ${...} value marked, for the live-words locks (src/lib/live-words). */
-export const MARKED_COPY: ParsedCopy = parseCopy(COPY.marked);
+export const MARKED_COPY: ParsedCopy = parseCopy(`${COPY.marked}\n${RESEARCH.marked}`);
 
 /** The written words, before any live change: the live-words checks compare against these. */
 export const WRITTEN_COPY: ParsedCopy = PARSED;
