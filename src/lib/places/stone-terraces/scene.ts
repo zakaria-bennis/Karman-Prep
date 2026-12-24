@@ -25,7 +25,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .04);
   // this blue is strong already: the camera's full colours would make them a postcard
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .62, uLight));
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .55, uLight));
   return airlight(light, dir, min(far, 400.), 40000., mix(vec3(.008, .010, .014), vec3(.50, .54, .58), uLight));
 }
 `;

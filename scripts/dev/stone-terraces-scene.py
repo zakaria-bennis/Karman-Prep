@@ -18,13 +18,13 @@ s, still = importlib.import_module("streams-kit"), importlib.import_module("stre
 kit, rng, smooth = s.kit, s.rng, s.smooth
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF, SUN, MOON = 2.3, -9.0, 31.0, 105, 50
+EYE, PITCH, HALF, SUN, MOON = 4.2, -14.0, 31.0, 112, 50
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
 big, mid, small = s.Wander(12, 1), s.Wander(2.6, 2), s.Wander(0.7, 3)
 
 # ---- the terraces
-DOWN, WIDE, STEP = math.radians(32), 2.9, 0.36  # which way they fall (left of ahead), how wide a pool is, how high a rim
+DOWN, WIDE, STEP = math.radians(32), 3.7, 0.42  # which way they fall (left of ahead), how wide a pool is, how high a rim
 r_ = np.random.default_rng(12)
 SEEDS = [(cKDTree(r_.uniform((-45, -12), (45, 95), (int(107 * 90 / a**2), 2))), a) for a in (3.4, 1.5, 0.6)]
 
@@ -32,7 +32,7 @@ SEEDS = [(cKDTree(r_.uniform((-45, -12), (45, 95), (int(107 * 90 / a**2), 2))), 
 def lobes(x, y):
     """How far the round lobes push an edge downhill."""
     at, total = np.stack([np.ravel(x), np.ravel(y)], -1), 0
-    for (tree, a), push in zip(SEEDS, (1.9, 0.62, 0.16)):
+    for (tree, a), push in zip(SEEDS, (2.9, 1.25, 0.38)):
         total = total + push * np.sqrt(np.clip(1 - (tree.query(at)[0] / (0.95 * a)) ** 2, 0, 1))
     return total.reshape(np.shape(x))
 
@@ -40,7 +40,7 @@ def lobes(x, y):
 def steps(x, y):
     """Which terrace a point is on, and how far across it: 0 under the wall behind, 1 on its own rim."""
     p = y * math.cos(DOWN) - x * math.sin(DOWN) - lobes(x, y) + 1.3 * big(x, y) + 6.0
-    q = p / WIDE + 0.22 * np.sin(p * 0.55)
+    q = p / WIDE + 0.24 * np.sin(p * 0.55) + 0.10 * np.sin(p * 1.31 + 1)
     return np.floor(q), q - np.floor(q)
 
 
@@ -55,14 +55,14 @@ TOP = -float(top(steps(np.zeros(1), np.zeros(1))[0])[0]) - 0.0
 
 def beside(x, y):
     """How far beyond the edge of the white stone, in metres (below 0: on it)."""
-    return np.abs(x + 0.10 * y + 1.5 * np.sin(y / 11)) - (6.5 + 0.27 * np.minimum(y, 45) - 0.8 * np.maximum(0, y - 45)) + 1.2 * mid(x, y) + 0.4 * small(x, y)
+    return np.abs(x + 0.10 * y + 1.5 * np.sin(y / 11)) - (6.5 + 0.27 * np.minimum(y, 45) - 3.2 * np.maximum(0, y - 36)) + 1.2 * mid(x, y) + 0.4 * small(x, y)
 
 
 def stone(x, y):
     k, t = steps(x, y)
     wall = smooth(0.13, 0.0, t)
-    rim = smooth(0.84, 0.95, t)
-    basin = -(0.16 + 0.30 * smooth(0.05, 0.45, t) * (1 + 0.5 * np.sin(k * 1.7))) * smooth(0.0, 0.13, t) * (1 - rim)
+    rim = smooth(0.90, 0.965, t)
+    basin = -(0.07 + 0.42 * smooth(0.02, 0.6, t) * (0.62 + 0.38 * np.sin(k * 1.7))) * smooth(0.0, 0.13, t) * (1 - rim)
     basin = basin + 0.05 * mid(x * 1.3, y * 1.3) * (1 - rim) * (1 - wall)
     return top(k) + basin + (top(k - 1) + 0.022 - top(k) - basin) * wall**1.4 + 0.022 * rim
 
@@ -79,10 +79,11 @@ crust = s.height_picture("Rock058")
 x, y = s.view_grid(1.6, 420, int(1700 * fine), int(1700 * fine), 0.72, 2.5)
 d, (k, t) = beside(x, y), steps(x, y)
 white = 1 - smooth(-0.15, 0.35, d)
-wall = np.maximum(smooth(0.16, 0.02, t), smooth(0.85, 0.94, t))
+wall = np.maximum(smooth(0.16, 0.02, t), smooth(0.90, 0.96, t))
 z = ground(x, y) + smooth(35, 10, y) * white * (s.lay(crust, x, y, 1.3) - 0.5) * (0.012 + 0.030 * wall)
 # on the walls the stone hangs in folds
-z += white * smooth(30, 8, y) * 0.020 * wall * np.sin(38 * x * math.cos(DOWN) + 38 * y * math.sin(DOWN) + 5 * small(x, y))
+along = x * math.cos(DOWN) + y * math.sin(DOWN)
+z += white * smooth(34, 10, y) * wall * (0.030 * s.Wander(0.17, 90)(along, 0.12 * y) + 0.012 * s.Wander(0.06, 91)(along, 0.2 * y))
 land = s.sheet("land", x, y, z, [("white", white), ("wall", wall), ("wild", 0.6 * mid(x + 9, y) + 0.5 * big(x, y + 5))])
 
 CELL, X0, Y0 = 0.055, -19.0, 0.8
@@ -95,19 +96,19 @@ level = s.Map("water", (surface, np.zeros_like(gx), deep, np.zeros_like(gx)), X0
 
 p = s.Paint("land")
 pale = p.mix(0.5, p.scan("Rock058", "diff", 1.3, 0.2), p.scan("marble_cliff_05", "diff", 2.4, 0.7))
-pale = p.tone(pale, 0.22, 2.5)
-warm = p.mix(p.step(p.number("wild"), -0.4, 0.9), (0.90, 0.87, 0.80, 1), (0.92, 0.78, 0.58, 1))  # iron colours some of it
-pale = p.mix(0.72, pale, warm)
+pale = p.tone(pale, 0.30, 1.5)
+warm = p.mix(p.step(p.number("wild"), -0.4, 0.9), (0.66, 0.63, 0.56, 1), (0.60, 0.42, 0.25, 1))  # iron colours some of it
+pale = p.mix(0.5, pale, warm)
 pale = p.mix(1.0, pale, p.ramp(p.scan("Rock058", "disp", 1.3, 0.2), (0.2, 0.62), (0.7, 1.05)), "MULTIPLY")
-soil = p.mix(1.0, p.mix(0.5, p.scan("forest_floor", "diff", 1.5, 0.5), p.scan("Ground037", "diff", 1.7)), (0.55, 0.55, 0.42, 1), "MULTIPLY")
+soil = p.mix(1.0, p.mix(0.5, p.scan("forest_floor", "diff", 1.5, 0.5), p.scan("Ground037", "diff", 1.7)), (0.24, 0.28, 0.13, 1), "MULTIPLY")
 p.put(p.mix(p.number("white"), soil, pale), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.75
 p.put(p.bump(p.scan("Rock058", "disp", 0.7), 0.012, 0.7), p.body.inputs["Normal"])
-s.wetted(p, level, (0.13, 0.70, 0.80), 0.62, 0.02)
+s.wetted(p, level, (0.17, 0.62, 0.68), 0.80, 0.05)
 land.data.materials.append(p.m)
 
 # ---- the water: one level sheet in every pool
-row = EYE / np.tan(np.linspace(math.atan(EYE / 1.4), math.atan(EYE / 52), int(1500 * fine)))
+row = EYE / np.tan(np.linspace(math.atan(EYE / 2.6), math.atan(EYE / 50), int(1500 * fine)))
 y, x = np.meshgrid(row, np.linspace(-1, 1, int(1500 * fine)), indexing="ij")
 x = x * (y * 0.72 + 1.5)
 k, t = steps(x, y)
@@ -145,10 +146,10 @@ x, y = rng.uniform(-190, 190, n), rng.uniform(9, 330, n)
 ok = clear(x, y, 4.5) & (np.abs(x) < y * 0.8 + 14) & (big(x * 0.6, y * 0.6) > -1.1)
 s.plant("firs", firs, x[ok], y[ok], ground(x[ok], y[ok]) - 0.4, 0.55, 1.35, None, 0.04)
 
-s.focus(9.0, 8.0)
+s.focus(12.0, 8.0)
 s.light_up(
     light,
-    ("kloofendal_48d_partly_cloudy_puresky", SUN, 44, 12.0, (1, 0.92, 0.82), 1.6),
+    ("kloofendal_48d_partly_cloudy_puresky", SUN, 40, 11.0, (1, 0.92, 0.82), 1.6),
     ("qwantani_moonrise_puresky", MOON, 40, 6.0, (1, 1, 1), 0.45),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
