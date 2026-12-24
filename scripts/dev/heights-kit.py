@@ -15,7 +15,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
-from heights_trees import aspens, recolour, thin, varied, wild  # noqa: E402, F401  (for the places)
+from heights_trees import aspens, canopy, palms, recolour, thin, varied, wild  # noqa: E402, F401  (for the places)
 
 rng = kit.rng
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
@@ -330,7 +330,9 @@ class Paint:
         side = lambda *k: self.node("ShaderNodeVectorMath", v, k, operation="DOT_PRODUCT").outputs["Value"]  # noqa: E731
         x = self.sum("ADD", side(math.cos(b) / w, math.sin(b) / w, 0), (land.east - q["west"]) / w)
         y = self.sum("ADD", side(-math.sin(b) / t, math.cos(b) / t, 0), (land.north - q["south"]) / t)
-        n = self.node("ShaderNodeTexImage", self.node("ShaderNodeCombineXYZ", x, y).outputs[0], image=bpy.data.images.load(land.even, check_existing=True), extension="CLIP")
+        photo = bpy.data.images.load(land.even, check_existing=True)
+        photo.alpha_mode = "CHANNEL_PACKED"  # its fourth number is a number, and no glass
+        n = self.node("ShaderNodeTexImage", self.node("ShaderNodeCombineXYZ", x, y).outputs[0], image=photo, extension="CLIP")
         return n.outputs[0], n.outputs[1]
 
 
