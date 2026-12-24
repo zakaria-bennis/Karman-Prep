@@ -68,10 +68,10 @@ for name, start, reach, x0, x1, high, seed, pines, birches, bushes, sedge in (
     land = Bank(name, start, reach, x0, x1, high, seed, (0.030, 0.022, 0.010))
     land.trees(trees, pines, 0.85, 1.0)
     x, y, z = land.spots(birches, 1.15, 0.5)
-    autumn.broad(name + " birches", (x, y, z, rng.uniform(6.5, 13.0, len(x))), leaves(len(x), (0.62, 0.20, 0.06, 0.12), rng), level=1 if start < 200 else 2)
+    autumn.broad(name + " birches", (x, y, z, rng.uniform(6.5, 13.0, len(x))), leaves(len(x), (0.62, 0.20, 0.06, 0.12), rng))
     if bushes:
         x, y, z = land.spots(bushes, 1.6, 0.02, 26)
-        autumn.broad(name + " blueberry", (x, y, z + 0.1, rng.uniform(0.7, 2.0, len(x))), leaves(len(x), (0.10, 0.25, 0.55, 0.10), rng), level=2)
+        autumn.broad(name + " blueberry", (x, y, z + 0.1, rng.uniform(0.7, 2.0, len(x))), leaves(len(x), (0.10, 0.25, 0.55, 0.10), rng))
         x, y, z = land.spots(sedge, 1.6, -0.25, 14)
         kit.scatter(name + " sedge", grass[6:9], np.stack([x, y, np.maximum(z, -0.1) - 0.05], -1), rng.uniform(1.8, 3.6, len(x)), [1, 1, 1], 0.10)
 

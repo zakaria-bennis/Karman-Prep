@@ -227,8 +227,8 @@ def papyrus(name, seed, stems=9, tall=3.0, green=(0.082, 0.116, 0.044)):
         spot = lambda t, foot=foot, lean=lean, high=high: foot + lean * t**2 + UP * high * (t - 0.10 * t**4)  # noqa: E731
         tone = np.array(green) * r.uniform(0.75, 1.25)
         for j in range(4):  # the sheaths at its foot, dry and split
-            h.blade(foot - UP * 0.05 + way(a + j * 1.6, 0) * 0.012, UP + way(a + j * 1.6, 0) * r.uniform(0.05, 0.35), way(a + j * 1.6, 0), r.uniform(0.18, 0.42), 0.040, (0.105, 0.052, 0.026), (0.19, 0.12, 0.055), fold=0.6, rows=5)
-        old, broken = r.random() < 0.13, r.random() < 0.09
+            h.blade(foot - UP * 0.05 + way(a + j * 1.6, 0) * 0.012, UP + way(a + j * 1.6, 0) * r.uniform(0.05, 0.35), way(a + j * 1.6, 0), r.uniform(0.18, 0.42), 0.040, (0.080, 0.050, 0.030), (0.155, 0.110, 0.062), fold=0.6, rows=5)
+        old, broken = r.random() < 0.05, r.random() < 0.09
         if broken:
             knee = spot(r.uniform(0.35, 0.7))
             tip = knee + (way(a + r.normal(0, 0.8), 0) * r.uniform(0.3, 0.8) - UP * r.uniform(0.5, 0.95)) * (knee[2] * 0.95)
@@ -238,14 +238,14 @@ def papyrus(name, seed, stems=9, tall=3.0, green=(0.082, 0.116, 0.044)):
         h.stalk([spot(t) for t in np.linspace(-0.06, 1, 11)], 0.034, tone * (0.95, 0.95, 0.9), 6)
         top, age = spot(1.0), 1.0 if old else np.clip(r.normal(0.72, 0.28), 0.12, 1.0)
         ray = STRAW if old else tone * (1.40, 1.30, 1.15)
-        n, reach = int(110 + 120 * age), (0.20 + 0.28 * age) * r.uniform(0.85, 1.15)
+        n, reach = 90 if old else int(110 + 120 * age), (0.20 + 0.28 * age) * r.uniform(0.85, 1.15)
         over = way(a + r.normal(0, 0.5), 0) * (0.25 + 0.35 * age)  # the side it hangs to
         t = np.linspace(0, 1, 9)[:, None]
         for j in range(n):
             up = np.arccos(1 - (j + 0.5) / n * (0.30 + 0.95 * age))
-            out = way(j * 2.39996 + r.normal(0, 0.12), np.pi / 2 - up) * (0.35 if old else 1.0) + over * 0.5
+            out = way(j * 2.39996 + r.normal(0, 0.12), np.pi / 2 - up) * (0.62 if old else 1.0) + over * 0.5
             long = reach * r.uniform(0.70, 1.15)
-            hang = (0.12 + 1.05 * age**1.4) * r.uniform(0.7, 1.25) * (1.5 if old else 1.0)
+            hang = (0.12 + 1.05 * age**1.4) * r.uniform(0.7, 1.25) * (1.2 if old else 1.0)
             curl = r.normal(0, 0.05, 3)
             p = top + long * (out * (t - 0.30 * age * t**2.6) - UP * hang * t**2.1 + curl * np.sin(3 * t))
             side = np.cross(out, UP + 0.01)

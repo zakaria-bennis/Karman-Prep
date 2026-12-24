@@ -3,7 +3,7 @@ noon and under the moon. The trees are grown in lakes_swamp.py; bark and the tre
 public/places/mangrove-creek/CREDITS.md
 
     for l in day night; do python scripts/dev/mangrove-creek-scene.py $l /tmp/creek/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=2.6 swell=0.02 sky=531756:0:1:0.6 stars=25.2:20:3:0.045:50
+    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=2.6 swell=0.02 sky=29450760:1:0.95:0.7 stars=25.2:20:3:0.045:50
 """
 import importlib
 import os
@@ -24,7 +24,7 @@ import lakes_water as water  # noqa: E402
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.25, 5.0, 33.0
-DAY = 2.2, "531756:0:1:0.6"  # as for lakes-plate.py: the water shows it
+DAY = 2.2, "29450760:1:0.95:0.7"  # as for lakes-plate.py: the water shows it
 
 
 def creek(y):
@@ -68,8 +68,8 @@ off = np.abs(x - middle) / half
 rough = lakes.soft((400, 400), (8, 3), 5)[(y * 5 % 400).astype(int), (x * 5 % 400).astype(int)]
 floor = np.where(y < 95, -0.95 * np.clip(1.35 - off, 0, 1) ** 0.6 - 0.06 + 0.03 * rough, -1.6)
 mud = lakes.Paint("mud")
-mud.put(mud.node("ShaderNodeHueSaturation", None, 0.45, 0.20, 1.0, mud.scan("dry_river_pebbles", "diff", 2.4)).outputs[0], mud.body.inputs["Base Color"])
-GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.60, 0.70, 0.42)), (0.08, (0.16, 0.26, 0.13)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.003, 0.006, 0.004)), (0.08, (0.004, 0.012, 0.009)), (0.2, (0.004, 0.016, 0.013)), (1.0, (0.005, 0.020, 0.017))))
+mud.put(mud.node("ShaderNodeHueSaturation", None, 0.45, 0.13, 1.0, mud.scan("dry_river_pebbles", "diff", 2.4)).outputs[0], mud.body.inputs["Base Color"])
+GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.60, 0.70, 0.42)), (0.08, (0.16, 0.26, 0.13)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.003, 0.006, 0.004)), (0.08, (0.004, 0.012, 0.009)), (0.2, (0.0045, 0.0085, 0.0045)), (1.0, (0.0055, 0.0100, 0.0050))))
 lakes.wetted(mud, look=GREEN)
 lakes.sheet("bed", x, y, floor).data.materials.append(mud.m)
 water.still(EYE, HALF, 19, wind=0.00030, shortest=0.12, longest=3.2, breath=6.0, calm=0.05)

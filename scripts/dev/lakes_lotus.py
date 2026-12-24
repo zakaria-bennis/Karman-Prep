@@ -26,7 +26,7 @@ def skin():
     b.inputs["Distance"].default_value, b.inputs["Strength"].default_value = 0.004, 0.5
     p.put(p.node("ShaderNodeTexNoise", at, None, 38.0, 5.0, 0.6).outputs[0], b.inputs["Height"])
     p.put(b.outputs[0], p.body.inputs["Normal"])
-    through = p.node("ShaderNodeBsdfTranslucent", p.mix(1.0, c, (1.35, 1.25, 0.55, 1), "MULTIPLY"))
+    through = p.node("ShaderNodeBsdfTranslucent", p.mix(1.0, c, (1.30, 1.15, 0.62, 1), "MULTIPLY"))
     p.put(p.node("ShaderNodeMixShader", 0.42, p.body.outputs[0], through.outputs[0]).outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
     return p.m
 
@@ -48,12 +48,12 @@ def leaf(name, seed, material, high=0.8, wide=0.30, cup=0.22, torn=1, age=0.0):
         z = cup * out**1.7 + out**2.2 * waves(a, (2, 3, 4), 0.11) + out**5 * waves(a, (6, 8, 11), 0.045)
     else:
         z = 0.02 + out**4 * waves(a, (3, 5, 7), 0.018)
-    z = z - 0.012 * line * np.clip(out * 3, 0, 1)
+    z = z - 0.0065 * line * np.clip(out * 3, 0, 1)
     tilt, lean = r.uniform(0.05, 0.55) if high else 0.0, r.uniform(0, 6.3)
     x, y = out * rim * np.cos(a), out * rim * np.sin(a)
     along = x * np.cos(lean) + y * np.sin(lean)
     x, y, z = x + (np.cos(tilt) - 1) * along * np.cos(lean) + z * np.sin(tilt) * np.cos(lean), y + (np.cos(tilt) - 1) * along * np.sin(lean) + z * np.sin(tilt) * np.sin(lean), z * np.cos(tilt) - along * np.sin(tilt)
-    green, pale, dry = np.array((0.062, 0.128, 0.060)), np.array((0.150, 0.215, 0.095)), np.array((0.235, 0.165, 0.060))
+    green, pale, dry = np.array((0.070, 0.122, 0.070)), np.array((0.150, 0.215, 0.095)), np.array((0.235, 0.165, 0.060))
     c = green + (pale - green) * np.clip(0.55 * line + 0.8 * np.exp(-out / 0.05), 0, 1)[..., None]
     c = c + (dry - c) * np.clip((out - 1.02 + 0.5 * age + waves(a, (2, 3, 5), 0.06) * (age > 0)) * 6, 0, 0.9)[..., None]
     foot = np.array([*r.normal(0, 0.10, 2), 0.0]) * bool(high)

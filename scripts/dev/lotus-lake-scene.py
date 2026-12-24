@@ -65,7 +65,7 @@ leaves = jungle.without_overlap(1500, np.clip(rng.normal(0.21, 0.06, 1500), 0.08
 jungle.alive("floating", floating, leaves[:, 0], leaves[:, 1], 0 * leaves[:, 0] + 0.001, leaves[:, 2] / 0.21, [3, 2, 3, 2], 0.004)
 kinds, often = lotus.blooms()
 x, y, c = spots(2600, 3.4, 110)
-keep = rng.uniform(size=len(x)) < np.clip(c, 0, 1) * np.interp(y, [3, 10, 50], [0.13, 0.20, 0.35])
+keep = rng.uniform(size=len(x)) < np.clip(c, 0, 1) * np.interp(y, [3, 10, 50], [0.20, 0.32, 0.45])
 x, y = x[keep], y[keep]
 jungle.alive("flowers", kinds, x, y, 0 * x, rng.uniform(0.82, 1.18, len(x)), often, 0.07)
 # three where one looks first
@@ -80,7 +80,12 @@ for name, start, reach, x0, x1, high, seed, n, low, tall, bushes in (
 ):
     land = Bank(name, start, reach, x0, x1, high, seed, (0.030, 0.034, 0.014))
     x, y, z = land.spots(n, 0.9)
-    woods.broad(name + " trees", (x, y, z - 0.4, rng.uniform(low, tall, len(x))), GREENS[rng.integers(0, 4, len(x))] * rng.uniform(0.7, 1.25, (len(x), 1)), level=2 if start > 400 else 1)
+    # they stand in groves, old ones over young ones, with gaps where the sky comes down to the reeds
+    grove = drift[(y / start * 210).astype(int) % 400, (x / start * 190 + 200).astype(int) % 400] + 0.5 * rng.normal(size=len(x))
+    keep = grove > -0.75
+    x, y, z, grove = x[keep], y[keep], z[keep], grove[keep]
+    size = np.clip(low * 0.5 + (tall * 1.15 - low * 0.5) * np.clip(0.30 + 0.30 * grove, 0, 1.2), 2.5, None)
+    woods.broad(name + " trees", (x, y, z - 0.4, size), GREENS[rng.integers(0, 4, len(x))] * rng.uniform(0.7, 1.25, (len(x), 1)))
     if bushes:
         land.brush(bushes)
 
