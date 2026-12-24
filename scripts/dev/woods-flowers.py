@@ -189,9 +189,10 @@ def rhododendrons(r, leaf, kinds=3, high=(2.0, 3.2), bloom=0.5, bark=(0.13, 0.08
 def shoots(r, kinds=8, long=0.26, blush=0.35, wide=0.030, leaf=None):
     """Twigs of cherry or plum in full flower, grown along z: a bunch of four to seven at every spur, buds at the end, and
     here and there a first small leaf (`leaf` as a sheet for trees.fallen)."""
-    petal, made = silk("blossom", 0.5, 0.25), []
+    petal, made = bpy.data.materials.get("blossom") or silk("blossom", 0.5, 0.25), []
     for k in range(kinds):
         parts, blades = [], []
+        tone, full = blush * r.uniform(0.55, 1.35), r.uniform(0.45, 1.0)  # one twig is days ahead of the next
         bow = r.normal(0, 0.16, 2)
         path = lambda t: np.array([bow[0] * t * t, bow[1] * t * t, t]) * long  # noqa: B023, E731
         v, f, _ = trees.tube(np.array([path(t) for t in np.linspace(-0.1, 1, 6)]), np.linspace(0.0032, 0.0014, 6), 5, 1.0)
@@ -200,15 +201,15 @@ def shoots(r, kinds=8, long=0.26, blush=0.35, wide=0.030, leaf=None):
             t = (i + r.uniform(0.2, 0.8)) / 8.5
             at, a = path(t), i * 2.4 + r.normal(0, 0.3)
             out = np.array([math.cos(a), math.sin(a), 0.35])
-            for _ in range(int(r.integers(4, 8))):
+            for _ in range(max(1, int(r.integers(4, 8) * full))):
                 d = out + r.normal(0, 0.55, 3)
                 d /= np.linalg.norm(d)
                 stalk = r.uniform(0.012, 0.030)
                 v, f, _ = trees.tube(np.array([at, at + d * stalk * 0.5, at + d * stalk]), np.full(3, 0.0008), 3, 1.0)
                 parts.append((v, f, (0.20, 0.24, 0.07)))
                 face = d + r.normal(0, 0.35, 3)
-                parts += placed(saucer(r, wide * r.uniform(0.85, 1.1), blush), at + d * (stalk + 0.004), face, r, 0.5 if r.uniform() < 0.1 else 1)
-            if leaf and r.uniform() < 0.35:
+                parts += placed(saucer(r, wide * r.uniform(0.75, 1.1), tone * r.uniform(0.7, 1.4)), at + d * (stalk + 0.004), face, r, 0.45 if r.uniform() < 0.35 - 0.3 * full else 1)
+            for _ in range(int(r.integers(0, 4)) if leaf else 0):
                 flat, uv, tris = leaf[0][r.integers(len(leaf[0]))]
                 blades.append((at + trees.bent(flat, r, 1.2) * r.uniform(0.5, 1) @ frame(out + [0, 0, 0.8], r)[[0, 2, 1]], uv, tris, r.uniform(size=3)))
         whole = [painted(f"shoot {k}", parts, petal)] + ([trees.surface_of(f"shoot leaves {k}", blades, leaf[1])] if blades else [])

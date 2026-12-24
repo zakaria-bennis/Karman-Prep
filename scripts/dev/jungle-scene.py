@@ -69,8 +69,8 @@ storey = [trees.tree(f"under {k}", 50 + k, tall, 0.011 * tall, what, pale, 1.2, 
           for k, (tall, what, wide, first, forks) in enumerate(((15, broad, 4.6, 0.42, 1), (11, small, 3.6, 0.35, 1), (8, broad, 2.8, 0.28, 0), (5, broad, 1.9, 0.2, 0), (3, small, 1.2, 0.12, 1)))]  # fmt: skip
 p = trees.apart(near, (-70, 70, 12, 130), 1500, 3.4, lambda x, y: float(abs(x) < y * 0.8 + 6 and abs(x - way(y)) > 1.9))
 kit.scatter("understorey", storey, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.7, 1.25, len(p)), [2, 3, 3, 4, 4], 0.05)
-q = np.stack([rng.uniform(-50, 50, 230), rng.uniform(-30, 100, 230)], -1)
-kit.scatter("roof", storey[:2], np.stack([q[:, 0], q[:, 1], rng.uniform(7, 24, 230)], -1), rng.uniform(1.0, 1.6, 230), [1, 1], 0.1)
+q = np.stack([rng.uniform(-50, 50, 170), rng.uniform(-30, 100, 170)], -1)
+kit.scatter("roof", storey[:2], np.stack([q[:, 0], q[:, 1], rng.uniform(7, 24, 170)], -1), rng.uniform(1.0, 1.6, 170), [1, 1], 0.1)
 
 # palms, bananas, elephant ears, scarlet heliconias
 bush, tall_palm = tropics.palms(r, 4), tropics.palms(r, 3, (3.0, 7.5), (1.8, 2.8), (12, 18))

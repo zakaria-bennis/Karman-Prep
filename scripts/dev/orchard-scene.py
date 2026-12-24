@@ -48,12 +48,12 @@ woods.ground(land, woods.surface("leafy_grass", 2.0, 0.42, 1.0, (0.72, 1, 0.42),
 r = np.random.default_rng(12)
 bark = woods.surface("japanese_zelkova_bark", 0.8, 0.5, 0.75, (1, 0.90, 0.84), bump=0.03, uv=True, own=0.3)
 woods.whiten(bark, 0.7, 0.35, 0.5, (0.42, 0.50, 0.24), "mossy_rock", (-0.6, -0.4, 0.6))
-spring = (trees.leaves("LeafSet014", 0.045, 0.05), trees.sheet("LeafSet014", 0.75, 1.0, 0.5, 0.47), 1)
-white, pink = flowers.shoots(r, 7, blush=0.16, leaf=spring), flowers.shoots(r, 7, blush=0.72)
+spring = (trees.leaves("LeafSet014", 0.045, 0.05), trees.sheet("LeafSet014", 0.62, 0.95, 0.5, 0.42, 0.03), 1)  # still bronze
+white, pink = flowers.shoots(r, 12, blush=0.16, leaf=spring), flowers.shoots(r, 12, blush=0.58, leaf=spring)
 kinds = []
 for k, (tall, wide, thick) in enumerate(((6.2, 3.6, 0.19), (5.4, 3.3, 0.16), (6.8, 3.9, 0.22), (5.0, 3.0, 0.15), (5.8, 3.9, 0.21), (4.4, 2.9, 0.17), (6.4, 3.2, 0.18))):
     tips = []
-    wood = trees.tree(f"cherry {k}", 60 + k, tall, thick, [], bark, 0.8, wide, float(r.uniform(0.26, 0.34)), float(r.uniform(1.0, 1.5)), 0.8, 0.10, 0.0, int(r.integers(2, 5)), wander=float(r.uniform(1.4, 3.0)), deep=0.05, foot=1.9, rise=0.6, tips=tips, gnarl=float(r.uniform(0.35, 0.8)), bare=1.7)
+    wood = trees.tree(f"cherry {k}", 60 + k, tall, thick, [], bark, 0.8, wide, float(r.uniform(0.26, 0.34)), float(r.uniform(1.0, 1.5)), 0.8, 0.10, 0.0, int(r.integers(2, 5)), wander=float(r.uniform(1.4, 3.0)), deep=0.05, foot=2.3, rise=0.7, tips=tips, gnarl=float(r.uniform(0.35, 0.8)), bare=1.7)
     kinds.append((wood, tips))
     print("cherry", k, len(tips), "shoots", flush=True)
 
@@ -116,14 +116,14 @@ for start, end, wide, lod, thin, big, many in ((1.2, 9, 0.6, 0, 1.0, 1.0, 4), (9
     mixes = grass(lod, thin, big)()
     m.spread(f"grass {lod}", [m.patch("grass", mixes, wide, seed=k) for k in range(many)], x, y, land, trodden(x, y) if end < 100 else 1.0, None, 0.01, wide=wide * 0.7)
 drift = m.soft(26, 41)
-for name, asset, pattern, paint, number, low, high, like in (("daisy", "flower_ursinia", "_[abcd]_LOD", daisy, 7, 0.7, 1.25, 0.45), ("dandelion", "dandelion_01", "_[abc]_LOD", gold, 7, 1.0, 1.7, 0.5)):
+for name, asset, pattern, paint, number, low, high, like in (("daisy", "flower_ursinia", "_[abcd]_LOD", daisy, 16, 0.32, 0.6, 0.45), ("dandelion", "dandelion_01", "_[abc]_LOD", gold, 7, 1.0, 1.7, 0.5)):
     for start, end, wide, lod, thin in ((1.6, 9, 0.55, 0, 0.8), (9, 40, 1.6, 1, 0.5)):
         x, y = m.places(start, end, wide, HALF, wide)
         ok = rng.uniform(size=len(x)) < np.clip(0.12 + 0.5 * (m.over(drift, x + 7 * like, y, 22) + like - 0.5), 0.02, 1) * (trodden(x, y) > 0.55)
         m.spread(f"{name} {lod}", [m.patch(name, [(m.plants(asset, pattern + str(lod)), paint, number * thin, low, high, 0.5)], wide, 0.14, k, True) for k in range(2)], x[ok], y[ok], land, 1.0, wide=wide * 0.7)
 fallen = flowers.shed(r, 0.25)
 for deep in (-0.02, -0.05, -0.09):  # some on the ground, most caught in the grass
-    woods.strew("petals", fallen, land, 130000, (-20, 20, 1.5, 30), (0.9, 1.5), None, under, deep, 0.9)
+    woods.strew("petals", fallen, land, 130000, (-20, 20, 1.5, 30), (0.7, 1.1), None, under, deep, 0.9)
 
 # a wood in new leaf on the hill behind
 hill = [o for o in woods.every("tree_small_02", "LOD1")] or woods.every("tree_small_02", "")
