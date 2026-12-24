@@ -90,6 +90,9 @@ tint = (kinds @ colours) / (kinds.sum(-1, keepdims=True) + 1e-4)
 # bushes, tracks and gullies; where it was brightest there our flowers stand thickest
 true_ = importlib.import_module("deserts-truth").Seen("poppies").colour(land, x, y)
 grey = true_ @ np.array((0.3, 0.6, 0.1))
+around_ = desert.gaussian_filter(grey, (14, 30))
+true_ = true_ * np.minimum(1, 1.18 * around_ / np.maximum(grey, 1e-3))[..., None]  # the canal's concrete is left out
+grey = true_ @ np.array((0.3, 0.6, 0.1))
 vivid = np.clip((true_[..., 0] - true_[..., 2]) / (true_[..., 0] + true_[..., 2] + 0.02), 0, 1)
 part = hill > 0.5
 low_, high_ = np.percentile(vivid[part], (25, 92))
@@ -110,7 +113,7 @@ tufts = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])  # on the 
 tufts.inputs["Scale"].default_value, tufts.inputs["Detail"].default_value, tufts.inputs["Roughness"].default_value = 0.07, 10.0, 0.85
 thick = p.mix(p.number("hill"), p.ramp(speck.outputs[0], (0.40, 0.10), (0.56, 0.90)), p.ramp(tufts.outputs[0], (0.40, 0.05), (0.60, 1.0)))
 base = p.mix(1.0, base, p.mix(p.number("hill"), (1.0, 1.0, 1.0), p.ramp(tufts.outputs[0], (0.34, 0.50), (0.62, 1.35))), "MULTIPLY")
-base = p.mix(p.number("hill"), base, p.mix(1.0, p.colour("true"), p.ramp(tufts.outputs[0], (0.34, 0.80), (0.62, 1.18)), "MULTIPLY"))
+base = p.mix(p.number("hill"), base, p.mix(1.0, p.colour("true"), p.mix(1.0, p.ramp(tufts.outputs[0], (0.34, 0.62), (0.62, 1.28)), p.ramp(speck.outputs[0], (0.38, 0.55), (0.60, 1.35)), "MULTIPLY"), "MULTIPLY"))
 some = p.sum("MULTIPLY", p.number("carpet"), thick)
 p.put(p.mix(some, base, p.colour("tint")), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
@@ -134,9 +137,18 @@ lush = lambda x, y: np.clip(0.45 + 0.35 * middle(x, y) + 0.4 * small(x, y), 0.05
 desert.strew("grass", grass, land, 2200, 1.6, 40, SPREAD, 0.35, 0.95, where=lush, seed=6)
 desert.strew("grass far", grass, land, 420, 40, 220, SPREAD, 0.6, 1.4, where=lush, seed=7)
 brush = importlib.import_module("deserts-brush")
-desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 60, 2, 90, SPREAD, 0.35, 0.8, where=lush, seed=8)
+desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 260, 2, 60, SPREAD, 0.15, 0.75, where=lush, seed=8)
 desert.strew("shrubs", brush.grow("skeleton", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
-desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 0.10, 380, 5500, SPREAD, 0.6, 2.4, 3.0, where=lambda x, y: np.clip(0.8 * middle(x, y) + 0.5 * small(x, y) - 0.25, 0, 1), seed=10)
+
+
+def hollow(x, y):
+    """Bushes stand where the water runs together."""
+    d = 14.0
+    bowl = land.at(x + d, y) + land.at(x - d, y) + land.at(x, y + d) + land.at(x, y - d) - 4 * land.at(x, y)
+    return np.clip(bowl / 6.0 - 0.10, 0, 1) + 0.03
+
+
+desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 1.6, 420, 4200, SPREAD, 0.35, 1.5, 3.0, where=hollow, seed=10)
 stones = [desert.clod(k, p.m) for k in range(5)]
 desert.strew("stones", stones, land, 1500, 1.6, 26, SPREAD, 0.006, 0.07, 6.0, 0.25, where=lambda x, y: np.clip(0.4 + 0.5 * small(x, y), 0, 1), seed=11)
 desert.strew("fallen petals", flower.fallen(5), land, 700, 1.6, 16, SPREAD, 0.7, 1.3, where=where(0, 0.05), seed=12)
@@ -145,6 +157,6 @@ desert.strew("small weeds", brush.grow("sage", 5, seed=16), land, 900, 1.6, 26, 
 if light == "night":
     desert.sky("qwantani_dusk_2_puresky", -66, 6, 0.5, (0.95, 0.62, 0.85), 1.0, soft=0.5, tint=(0.95, 0.88, 1.12))  # violet dusk: the sun is long down
 else:
-    desert.sky("wasteland_clouds_puresky", 70, 24, 9.0, (1, 0.88, 0.70), 0.75, soft=0.0093, tint=(0.80, 0.97, 1.22))
+    desert.sky("wasteland_clouds_puresky", 74, 19, 10.5, (1, 0.84, 0.64), 0.58, soft=0.0093, tint=(0.80, 0.97, 1.22))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
