@@ -11,14 +11,14 @@ async function typeScore(page: import("@playwright/test").Page, score: string, t
   await expect(async () => {
     await page.getByLabel("Your SAT score").first().fill("");
     await page.getByLabel("Your SAT score").first().fill(score);
-    await expect(page.getByRole("button", { name: then })).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByText(then)).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
 }
 
 test("a country page measures a score and sets a goal", async ({ page }) => {
   await page.goto("/sat-prep/pakistan");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("SAT prep in Pakistan");
-  await typeScore(page, "1250", /Habib/);
+  await typeScore(page, "1250", /The next one is 150 points away/);
   await page.getByRole("button", { name: /Habib/ }).click();
   await expect(page.getByText("Habib: 150 points to go.")).toBeVisible();
 });
