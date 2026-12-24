@@ -236,7 +236,9 @@ export function DailyTen({
         </span>
       </p>
       {big ? (
-        <LeadStart label={begin} onStart={onStart} />
+        <LeadStart label={begin} onStart={onStart}>
+          {begun ? "Keep going" : "Start"}
+        </LeadStart>
       ) : (
         <button type="button" className={kit.quiet} aria-label={begin} onClick={onStart}>
           {begun ? "Keep going" : "Start"}

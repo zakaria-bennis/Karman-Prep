@@ -126,8 +126,8 @@ an ember on a short streak, a roaring flame on a long one, and full, never "like
 
 ## The first thing on Today (his word, 2026-12-23)
 
-The Challenge is one big solid purple card in the page, with its time and a round arrow; pressing anywhere on it starts
-it. Done, the Daily 10 takes its place, as big. Everything after has the plain Start, for Cohort and Private too (41);
+The Challenge is one big solid purple card in the page, with its time and the same Start pill as
+every other task, in yellow (a round arrow came first; he wants the Starts consistent). Pressing anywhere on it starts it. Done, the Daily 10 takes its place, as big. Everything after has the plain Start, for Cohort and Private too (41);
 the first of those turns bright once both are done. Karman's card is shorter on a phone, so the card sits higher.
 
 - For SAT prep: the Challenge alone keeps the streak, so its ending leads straight to the Daily 10. The Pro guarantee

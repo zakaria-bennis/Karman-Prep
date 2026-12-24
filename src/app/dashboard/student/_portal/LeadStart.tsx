@@ -1,6 +1,6 @@
 "use client";
-// The round Start of the day's first card (HomeworkList.tsx). It carries an arrow, and pressing anywhere on the card
-// presses it; its name says what it starts.
+// The bright Start of the day's first card (HomeworkList.tsx): the same pill as every other Start (founder, 2026-12-23:
+// "keep it consistent"), and pressing anywhere on the card presses it. Its name says what it starts.
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./leadStart.module.css";
 
@@ -9,7 +9,15 @@ export const BIG = styles.big;
 /** Beside its name: about how long, or how far they got. */
 export const TIME = styles.time;
 
-export function LeadStart({ label, onStart }: { label: string; onStart: () => void }) {
+export function LeadStart({
+  label,
+  onStart,
+  children = "Start",
+}: {
+  label: string;
+  onStart: () => void;
+  children?: string;
+}) {
   return (
     <button
       type="button"
@@ -17,17 +25,7 @@ export function LeadStart({ label, onStart }: { label: string; onStart: () => vo
       aria-label={label}
       onClick={onStart}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M5 12h14M12.500 5.500L19 12l-6.500 6.500" />
-      </svg>
+      {children}
     </button>
   );
 }
