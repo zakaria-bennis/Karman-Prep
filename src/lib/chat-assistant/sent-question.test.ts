@@ -47,12 +47,8 @@ describe("the checked answer", () => {
       expect(brief).toContain("The student answered A, which is wrong.");
       expect(brief).toContain("Take 20 percent off.");
     }
-    expect(asked).toHaveBeenCalledWith("quiz_run_responses", "quiz_runs.student_id", "clerk-maya");
-    expect(asked).toHaveBeenCalledWith(
-      "catalog_practice_responses",
-      "catalog_practice_sessions.student_id",
-      "clerk-maya"
-    );
+    expect(asked).toHaveBeenCalledWith("quiz_run_responses", "student_id", "clerk-maya");
+    expect(asked).toHaveBeenCalledWith("catalog_practice_responses", "student_id", "clerk-maya");
   });
   it("is never told while a test with it is open, even if they met it before", async () => {
     expect(await briefOfSent("s", Q, db([run("end", null)]))).toBeNull();

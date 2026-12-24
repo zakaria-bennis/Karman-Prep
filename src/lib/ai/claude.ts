@@ -11,7 +11,7 @@ import type { AiAsk, AiMessage, Tried } from "./ask-json";
 import type { AiHost } from "./host";
 import { claudeTokens } from "./spend";
 
-const partsOf = (content: AiMessage["content"]): Anthropic.Beta.BetaMessageParam["content"] =>
+const partsOf = (content: AiMessage["content"]): string | Anthropic.Beta.BetaContentBlockParam[] =>
   typeof content === "string"
     ? content
     : content.map((p) =>

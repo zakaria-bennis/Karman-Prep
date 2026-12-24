@@ -36,20 +36,16 @@ export async function briefOfSent(
     const [runs, sets] = await Promise.all([
       db
         .from("quiz_run_responses")
-        .select(
-          `${ANSWER}, quiz_runs!inner(student_id, completed_at, form, snapshots:answered_snapshots)`
-        )
+        .select(`${ANSWER}, quiz_runs!inner(completed_at, form, snapshots:answered_snapshots)`)
         .eq("question_id", questionId)
-        .eq("quiz_runs.student_id", studentClerkId)
+        .eq("student_id", studentClerkId)
         .order("answered_at", { ascending: false })
         .limit(LOOK),
       db
         .from("catalog_practice_responses")
-        .select(
-          `${ANSWER}, catalog_practice_sessions!inner(student_id, snapshots:answered_snapshots)`
-        )
+        .select(`${ANSWER}, catalog_practice_sessions!inner(snapshots:answered_snapshots)`)
         .eq("question_id", questionId)
-        .eq("catalog_practice_sessions.student_id", studentClerkId)
+        .eq("student_id", studentClerkId)
         .order("answered_at", { ascending: false })
         .limit(LOOK),
     ]);
