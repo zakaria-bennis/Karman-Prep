@@ -7,8 +7,8 @@ grown (deserts-ripples.py, deserts-brush.py), the sand's colour scanned (ambient
     python scripts/dev/places/assets.py 4k aerial_rocks_02 aerial_grass_rock; python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k table_mountain_2_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/dunes-scene.py $l /tmp/dunes/dunes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:152:6:0.30 PLACE_STARS=37.8:350:22:0.018:-74 PLACE_CALM=0.72:0.45:0.4:0.68 \\
-        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.5 1.4 0.2
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:152:6:0.30 PLACE_STARS=37.8:350:22:0.018:-74 PLACE_CALM=0.72:0.45:0.36:0.62 PLACE_GRAIN=1.1 PLACE_HARD=0.42 \\
+        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.5 1.75 0.2
 """
 import importlib
 import math

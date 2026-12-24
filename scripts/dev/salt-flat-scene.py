@@ -62,6 +62,13 @@ p.put(p.mix(p.number("up"), wet, dry), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.55
 p.body.inputs["Specular IOR Level"].default_value = 0.4
 p.put(p.bump(grain.outputs[0], 0.004), p.body.inputs["Normal"])
+# what lies under the water is painted on the water itself (below); here it must not stand in the way of the sky
+gone, own_ = p.node("BsdfTransparent"), p.node("MixShader")
+lies = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Position"]).outputs[2]
+p.put(p.sum("GREATER_THAN", lies, -0.0015), own_.inputs[0])
+p.put(gone.outputs[0], own_.inputs[1])
+p.put(p.body.outputs[0], own_.inputs[2])
+p.put(own_.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 salt.data.materials.append(p.m)
 
 # ---- the water: what it lets through is the salt below, what it would mirror is left open for the sky itself
@@ -92,14 +99,15 @@ far.data.materials.append(w)
 hy, across = np.meshgrid(np.geomspace(9000, 95000, 1100), np.linspace(-1, 1, 1500), indexing="ij")
 hx = across * hy * 0.48
 hz = land.at(hx, hy)
-hz = np.where(hz > 12, hz, -400) - (hy / 1000) ** 2 * 0.067
-seen = p2 = desert.Paint("hills")
+hz = hz - (hy / 1000) ** 2 * 0.067
+some = np.clip((hz + 40) / 60, 0, 1)  # the plain between them sinks out of sight
+p2 = desert.Paint("hills")
 rough = p2.node("TexNoise", p2.node("NewGeometry").outputs["Position"])
 rough.inputs["Scale"].default_value, rough.inputs["Detail"].default_value = 0.0012, 8.0
 p2.put(p2.ramp(rough.outputs[0], (0.35, (0.10, 0.075, 0.055)), (0.65, (0.24, 0.18, 0.13))), p2.body.inputs["Base Color"])
 p2.body.inputs["Roughness"].default_value = 0.95
 for name, way in (("hills", 1), ("hills below", -1)):
-    desert.sheet(name, hx, hy, way * np.maximum(hz, -600)).data.materials.append(p2.m)
+    desert.sheet(name, hx, hy, np.where(some > 0, way * np.maximum(hz, 0) - (1 - some) * 700, -700)).data.materials.append(p2.m)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", -60, 28, 2.6, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))

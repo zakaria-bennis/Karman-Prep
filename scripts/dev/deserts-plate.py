@@ -9,6 +9,7 @@ Both are rendered with a clear film. By day a photographed sky is laid behind th
 are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
 to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
+import functools
 import os
 import runpy
 import sys
@@ -62,15 +63,15 @@ every_star = camera.stars
 
 def stars_by_moon(*view, **more):
     """A desert's moon is bright, and its stars are few: the faint ones sink into the lit air, those anyone knows by
-    name stand out and spread a little in the lens, and between them lies every size there is."""
+    name stand out, drawn out a little while the shutter was open, and between them lies every size there is."""
     steps = (2.2, 3.0, 3.8, 4.8, 6.0, 7.2, 9.3)
-    upto = [every_star(*view, **more | {"faintest": f}) for f in steps]
+    upto = [every_star(*view, **more | {"faintest": f, "seconds": 25}) for f in steps]
     wide, whole = view[0] / 2560, 0
-    for k, (spread, strength) in enumerate(((1.25, 2.1), (1.0, 1.7), (0.75, 1.4), (0.55, 1.05), (0.4, 0.75), (0.3, 0.55), (0, 0.42))):
+    for k, (spread, strength) in enumerate(((0.8, 2.3), (0.7, 2.0), (0.6, 1.7), (0.5, 1.4), (0.45, 1.1), (0.35, 0.8), (0, 0.55))):
         these = upto[k] - (upto[k - 1] if k else 0)
         whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
         if k < 3:  # and the brightest have a faint skirt
-            whole = whole + 0.22 * gaussian_filter(these, (3.0 * wide, 3.0 * wide, 0))
+            whole = whole + 0.22 * gaussian_filter(these, (2.6 * wide, 3.4 * wide, 0))
     return calm(whole, 1.7)  # their own warm and cold colours, which the lit air would drown
 
 
@@ -83,6 +84,10 @@ def calm(c, much):
     return gray + (c - gray) * much
 
 
+# more of the render's own grain than elsewhere: smooth sand has nothing else to show that a sensor saw it
+camera.read = functools.partial(camera.read, grain=float(os.environ.get("PLACE_GRAIN", 0.35)))
+# moonlight on pale ground has one colour from end to end; the shared one turns yellow where it falls full on sand
+camera.by_moon = functools.partial(camera.by_moon, colour=(0.97, 1.0, 1.05))
 on_land, on_sky, by_moon, night_air = map(float, os.environ.get("PLACE_CALM", "1:1:1:1").split(":"))
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
@@ -113,7 +118,7 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     gray = (c[..., :3] @ camera.LUMA)[..., None]
     away = np.linalg.norm(camera.read(f"{folder}/{name}-night.exr")[1], axis=-1, keepdims=True)
     c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
-    c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** 0.25
+    c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** float(os.environ.get("PLACE_HARD", 0.25))
     channels[key] = c
     true_sky = camera.night_sky
     stars = camera.stars
