@@ -139,10 +139,11 @@ def banked(name, height, sheets, near, count, r, wide=1.1, high=0.16):
     """Leaves the wind has heaped against the feet of the trees `near` (x, y, ...): most on the side it blew from."""
     kinds = [surface_of(f"banked {m.name} {k}", [(bent(flat, r, 0.9), uv, tris, r.uniform(size=3) * [0.6, 1, 1])], m) for found, m, _ in sheets for k, (flat, uv, tris) in enumerate(found)]
     spots = []
-    for x, y, *_ in near:
-        far, way = 0.25 + r.exponential(wide / 3, count), r.normal(-1.9, 1.3, count)
+    for x, y, *more in near:
+        foot = more[0] * 1.35 if len(more) == 1 else 0.25  # (x, y, radius) or (x, y, size, ...)
+        far, way = foot + r.exponential(wide / 3, count), r.normal(-1.9, 1.3, count)
         a, b = x + far * np.cos(way), y + far * np.sin(way)
-        spots.append(np.stack([a, b, height(a, b) + high * np.exp(-((far / (wide * 0.6)) ** 2)) * r.uniform(0.2, 1, count)], -1))
+        spots.append(np.stack([a, b, height(a, b) + high * np.exp(-(((far - foot) / (wide * 0.5)) ** 2)) * r.uniform(0.2, 1, count)], -1))
     spots = np.concatenate(spots)
     return kit.scatter(name, kinds, spots, r.uniform(0.6, 1.2, len(spots)), [1] * len(kinds), 0.45)
 

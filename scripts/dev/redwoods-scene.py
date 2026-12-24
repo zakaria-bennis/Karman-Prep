@@ -3,8 +3,8 @@ it in shafts; by night the moon does the same. Trunks wear scanned dawn redwood 
 
     python scripts/dev/places/assets.py 2k metasequoia_bark forest_floor fern_02 fir_tree_01 fir_sapling_medium moss_01 mossy_rock \\
         fir_sapling dead_tree_trunk_02 celandine_01 bark_debris_01 dry_branches_medium_01 shrub_04 kloofendal_misty_morning_puresky
-    python scripts/dev/redwoods-scene.py day /tmp/day.exr 2560 1600 192      (then night, edges and where)
-    python scripts/dev/woods-kit.py /tmp/day.exr 1.7 0.0035 160 /tmp/edges.exr      (and the night: the air again, clean at every edge)
+    python scripts/dev/redwoods-scene.py day /tmp/day.exr 2560 1600 192      (then night, edges and where; LeafSet019 and 023 are ambientCG's)
+    python scripts/dev/woods-kit.py /tmp/day.exr 1.7 0.0026 160 /tmp/edges.exr      (and the night: the air again, clean at every edge)
     PLACE_STARS=41:0:16:0.045:-56 python scripts/dev/places/plate.py redwoods /tmp/day.exr /tmp/night.exr 1.7 7 33
 """
 import importlib.util
@@ -66,6 +66,15 @@ short, plump = trees.cushions(r, 3, 0.15, 1300), trees.cushions(r, 3, 0.13, 1700
 moss = short + plump + woods.turned(short + plump, "moss", 0.6, 0.65, (1.0, 0.95, 0.7), 0.4, 0.49)
 woods.strew("moss", moss, land, 14000, (-16, 16, 1.6, 30), (0.5, 1.6), None, lambda x, y: np.clip(np.sin(x * 1.3 + np.sin(y)) + np.sin(y * 1.1) - 0.6, 0, 1), 0.012, 0.2)
 trees.clothe("moss on trunks", close[:5], short, 24000, r, (-0.45, -0.55, 0.4), 0.15, (0.4, 1.1), 2.6)
+# the floor: brown sprays shed by the thousand, sorrel in the damp places
+spray = trees.leaves("LeafSet019", 0.16, 0.02)
+shed = [(spray, trees.sheet("LeafSet019", v, sat, 0.15, hue, 0.02, 0.1), n) for v, sat, hue, n in ((1.3, 1.1, 0.33, 6), (0.7, 0.9, 0.35, 4), (0.8, 0.9, 0.5, 1))]
+trees.fallen("sprays near", land, shed, 46000, (-12, 12, 1.6, 16), r, (0.5, 1.4))
+trees.fallen("sprays far", land, shed, 110000, (-34, 34, 7, 70), r, (0.9, 2.0))
+heart = [(trees.leaves("LeafSet023", 0.05, 0.02), trees.sheet("LeafSet023", 0.5, 0.9, 0.5, 0.49, 0.02, 0.35), 1)]
+damp = lambda x, y: off_path(x, y) * np.clip(np.sin(x * 0.8 + 1 + np.sin(y * 0.7)) + np.sin(y * 0.9 + 2) + 0.1, 0, 1)  # noqa: E731
+woods.strew("sorrel", trees.herbs("sorrel", r, heart, 8, (8, 30), (0.04, 0.13), 0.18), land, 5200, (-22, 22, 1.7, 40), (0.6, 1.4), None, damp, 0.0, 0.12)
+trees.banked("banked", land, shed, GIANTS[:9], 900, r, 2.4, 0.2)
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
 woods.strew("low green", small, land, 5200, (-16, 16, 1.7, 26), (0.5, 1.2), None, lambda x, y: off_path(x, y) * np.clip(np.sin(x * 0.9 + 3) + np.sin(y * 0.8 + x * 0.3), 0, 1), 0.0, 0.2)
 woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 1800, (-14, 14, 1.7, 26), (0.2, 1.1), None, None, -0.008, 0.25)
@@ -95,7 +104,7 @@ for m in list(bpy.data.materials):
         woods.whiten(m, 0.05, 0.5, 0.4, (0.26, 0.36, 0.13), "mossy_rock")
 woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 
-AIR = (0.0035, (-90, 90, -20, 160, -3, 60), (1, 1, 1), 0.62)
+AIR = (0.0026, (-90, 90, -20, 160, -3, 60), (1, 1, 1), 0.62)
 if light == "night":
     woods.moonlit(56, 38)
 else:
