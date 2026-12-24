@@ -9,8 +9,8 @@ made in that same country (Poly Haven's Namaqualand collection, CC0). public/pla
     python scripts/dev/places/assets.py 4k dry_ground_rocks sandy_gravel_02 rock_face_03 gray_rocks marble_cliff_03 marble_cliff_05
     python scripts/dev/places/assets.py 2k rustig_koppie_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/desert-bloom-scene.py $l /tmp/bloom/desert-bloom-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:-60:2:0.45 PLACE_STARS=-29.6:233:14:0.045:84 \\
-        python scripts/dev/deserts-plate.py desert-bloom /tmp/bloom 1.15 2 27 1.15 1.0
+    PLACE_ROOM=0.84 PLACE_SKY=<16k rustig_koppie_puresky.hdr>:-60:2:0.45 PLACE_STARS=-29.6:233:14:0.045:84 \\
+        python scripts/dev/deserts-plate.py desert-bloom /tmp/bloom 1.15 2 27 1.2 1.0
 """
 import importlib
 import os

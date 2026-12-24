@@ -163,6 +163,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The white sands",
     where: "White Sands and the San Andres Mountains, New Mexico",
     survey: "usgs",
+    also: ["sentinel"],
   },
   "crater-lake": {
     name: "The crater lake",
