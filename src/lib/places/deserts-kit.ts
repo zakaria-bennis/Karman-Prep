@@ -50,6 +50,16 @@ vec2 ground(vec3 dir, float far, float wind) {
   float c = cos(wind), s = sin(wind);
   return vec2(c * p.x + s * p.y, c * p.y - s * p.x);
 }
+// what no stored picture keeps: single grains that catch the light or hide from it, thickest close by, and the faint
+// noise of a sensor in everything else. It belongs to the picture, so it stays where it is when the view drifts
+vec3 grains(vec3 light, vec2 at, float far, float much) {
+  vec2 p = floor(at * uPlate * .8);
+  vec3 h = fract(sin(vec3(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)), dot(p, vec2(419.2, 371.9)))) * 43758.5453);
+  float own = h.x + h.y - 1., close = exp(-far / 34.);
+  float dark = clamp(1. - dot(light, vec3(.3, .5, .2)) * 6., 0., 1.);
+  light *= 1. + much * own * (.055 + .16 * close + .05 * dark);
+  return light * (1. + (h - .5) * .035 * much * (.5 + dark));
+}
 // soft shadows of clouds crossing the land: 0 in the open, 1 below a cloud
 float shadows(vec2 p, float speed) {
   return smoothstep(.48, .72, noise(vec2(p.x - uTime * speed, p.y) * .00042) * .7

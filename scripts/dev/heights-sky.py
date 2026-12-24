@@ -35,6 +35,10 @@ def sky(photo, width, height, pitch, half, turn, lift, level, colour):
     columns = np.arange(start, start + int(across.max()) + 4) % wide
     c = np.asarray(p[first : int(down.max()) + 4][:, columns], "f4")
     c = np.maximum(cv2.remap(c, across, down - first, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
+    if level < 0.25:  # a dusk was photographed with little light: its noise would come out in blotches of colour
+        bright = c @ camera.LUMA
+        c = cv2.GaussianBlur(c, (0, 0), 14 * width / 2560) / np.maximum(cv2.GaussianBlur(bright, (0, 0), 14 * width / 2560), 1e-6)[..., None]
+        c = c * cv2.GaussianBlur(bright, (0, 0), 2.5 * width / 2560)[..., None]
     return c * level / np.median(c @ camera.LUMA) * np.array(colour, "f4")
 
 
