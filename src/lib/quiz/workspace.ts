@@ -1,6 +1,6 @@
 import { addHighlight } from "./annotations/ranges";
 import { applyInkOp, invertInkOp } from "./ink/document";
-import type { InkDocument, InkOp } from "./ink/types";
+import type { InkDocument, InkOp, InkStroke } from "./ink/types";
 
 export type HighlightColor = 1 | 2 | 3;
 export type AnnotationRange = { blockId: string; start: number; end: number };
@@ -18,6 +18,8 @@ export type QuestionWorkspace = {
   ink: InkDocument;
   undo: InkOp[];
   redo: InkOp[];
+  /** Undone and then written over: gone from redo, and still work the student did (Check my work). */
+  undone?: InkStroke[];
   highlights: Highlight[];
 };
 
@@ -88,9 +90,20 @@ function reduceOne(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWork
   }
 }
 
+/** Undone strokes kept for a question. */
+const UNDONE = 200;
+
 function reduceInk(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWorkspace {
-  if (action.type === "inkOp")
-    return { ...ws, ink: applyInkOp(ws.ink, action.op), undo: [...ws.undo, action.op], redo: [] };
+  if (action.type === "inkOp") {
+    const lost = ws.redo.flatMap((op) => (op.kind === "add" ? [op.stroke] : []));
+    return {
+      ...ws,
+      ink: applyInkOp(ws.ink, action.op),
+      undo: [...ws.undo, action.op],
+      redo: [],
+      ...(lost.length ? { undone: [...(ws.undone ?? []), ...lost].slice(-UNDONE) } : {}),
+    };
+  }
   if (action.type === "undo") {
     const op = ws.undo.at(-1);
     if (!op) return ws;

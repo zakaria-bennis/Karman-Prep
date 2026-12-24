@@ -25,7 +25,9 @@ describe("the picture", () => {
       { kind: "clear", removed: [stroke(3)] },
     ];
     const redo: InkOp[] = [{ kind: "add", stroke: stroke(4) }];
-    expect(erasedOf([stroke(2)], undo, redo).map((s) => s.id)).toEqual([1, 3, 4]);
+    expect(
+      erasedOf({ ink: { strokes: [stroke(2)] }, undo, redo, undone: [stroke(5)] }).map((s) => s.id)
+    ).toEqual([1, 3, 4, 5]);
   });
 
   it("is nothing when nothing is written, and never larger than the reader needs", () => {

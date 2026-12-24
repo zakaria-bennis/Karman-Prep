@@ -24,6 +24,26 @@ describe("workspaceReducer", () => {
     ws = workspaceReducer(ws, "q1", { type: "toggleCross", letter: "B" });
     expect(ws.q1.crossedOut).toEqual([]);
   });
+  it("writing that is undone and then written over is still known, once, and not on the page", () => {
+    const add = (id: number) => ({
+      type: "inkOp" as const,
+      op: {
+        kind: "add" as const,
+        stroke: {
+          id,
+          pen: 1 as const,
+          anchor: { kind: "block" as const, blockId: "stem" },
+          points: [{ x: 0, y: 0 }],
+        },
+      },
+    });
+    let ws = workspaceReducer({}, "q1", add(1));
+    ws = workspaceReducer(ws, "q1", { type: "undo" });
+    ws = workspaceReducer(ws, "q1", add(2));
+    ws = workspaceReducer(ws, "q1", add(3));
+    expect(ws.q1.ink.strokes.map((s) => s.id)).toEqual([2, 3]);
+    expect(ws.q1.undone?.map((s) => s.id)).toEqual([1]);
+  });
   it("leaves other questions untouched", () => {
     const before = { q2: emptyWorkspace() };
     const after = workspaceReducer(before, "q1", { type: "answer", value: "A" });

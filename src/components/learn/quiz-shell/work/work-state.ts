@@ -26,6 +26,9 @@ export type WorkCheck = {
 };
 type Kept = { state: WorkCheck["state"]; done: WorkDone | null };
 
+const wroteOn = (ws: QuestionWorkspace | undefined) =>
+  !!ws && (ws.ink.strokes.length > 0 || erasedOf(ws).length > 0);
+
 const panesOf = () => document.querySelectorAll<HTMLElement>("[data-quiz-shell] [data-quiz-pane]");
 
 export function useWorkCheck({
@@ -53,11 +56,11 @@ export function useWorkCheck({
 
   const look = useCallback((): Drawn | null => {
     const w = wsRef.current;
-    return w ? drawnOn(panesOf(), { now: w.ink.strokes, undo: w.undo, redo: w.redo }) : null;
+    return w ? drawnOn(panesOf(), w) : null;
   }, []);
   /** Just before the answer goes in: the explanation moves the page about, and the writing with it. */
   const remember = useCallback(() => {
-    if (!on || !questionId || !wsRef.current?.undo.length) return;
+    if (!on || !questionId || !wroteOn(wsRef.current)) return;
     const now = look();
     if (now) drawn.current.set(questionId, now);
   }, [on, questionId, look]);
@@ -88,7 +91,7 @@ export function useWorkCheck({
     [attemptKey, look]
   );
 
-  const wrote = !!ws && (ws.ink.strokes.length > 0 || erasedOf([], ws.undo, ws.redo).length > 0);
+  const wrote = wroteOn(ws);
   const here = on && !!host && missed && !!questionId;
   // the calculator's lines are in the tab's storage: looked at once, when the explanation opens
   const typed = useMemo(

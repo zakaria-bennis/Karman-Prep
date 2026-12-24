@@ -2,18 +2,22 @@
 // in gray when they wrote on it, and what they erased under a line of its own. Lines are drawn again from
 // their points, so nothing else on the screen is in it. Browser only.
 import { frameFor } from "@/lib/quiz/ink/anchor";
-import type { InkOp, InkStroke } from "@/lib/quiz/ink/types";
+import type { InkStroke } from "@/lib/quiz/ink/types";
+import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import { createDomLayout } from "../dom-anchors";
 
 type Pt = { x: number; y: number };
 type Label = Pt & { text: string; size: number };
 export type Drawn = { now: Pt[][]; erased: Pt[][]; figure: Pt[][]; labels: Label[] };
 
+type Ink = Pick<QuestionWorkspace, "ink" | "undo" | "redo" | "undone">;
+
 /** Every stroke that was taken away again: erased, cleared or undone. */
-export function erasedOf(now: InkStroke[], undo: InkOp[], redo: InkOp[]): InkStroke[] {
-  const here = new Set(now.map((s) => s.id));
+export function erasedOf({ ink, undo, redo, undone = [] }: Ink): InkStroke[] {
+  const here = new Set(ink.strokes.map((s) => s.id));
   const gone = new Map<number, InkStroke>();
   const note = (s: InkStroke) => !here.has(s.id) && gone.set(s.id, s);
+  undone.forEach(note);
   for (const op of undo) if (op.kind === "erase" || op.kind === "clear") op.removed.forEach(note);
   for (const op of redo) if (op.kind === "add") note(op.stroke);
   return [...gone.values()].sort((a, b) => a.id - b.id);
@@ -21,12 +25,10 @@ export function erasedOf(now: InkStroke[], undo: InkOp[], redo: InkOp[]): InkStr
 
 /** Where everything is on the screen now. A figure may have a pane of its own beside the question, and a mark
  *  is found only in the pane it was made in. */
-export function drawnOn(
-  panes: Iterable<HTMLElement>,
-  ink: { now: InkStroke[]; undo: InkOp[]; redo: InkOp[] }
-): Drawn {
-  const erased = erasedOf(ink.now, ink.undo, ink.redo);
-  const onFigure = [...ink.now, ...erased].some((s) => s.anchor.kind === "figure");
+export function drawnOn(panes: Iterable<HTMLElement>, ws: Ink): Drawn {
+  const now = ws.ink.strokes;
+  const erased = erasedOf(ws);
+  const onFigure = [...now, ...erased].some((s) => s.anchor.kind === "figure");
   const all: Drawn = { now: [], erased: [], figure: [], labels: [] };
   for (const pane of panes) {
     const layout = createDomLayout(pane);
@@ -40,7 +42,7 @@ export function drawnOn(
         });
         return f ? [s.points.map(at)] : [];
       });
-    all.now.push(...place(ink.now));
+    all.now.push(...place(now));
     all.erased.push(...place(erased));
     if (!onFigure) continue;
     const { figure, labels } = figureIn(pane);
