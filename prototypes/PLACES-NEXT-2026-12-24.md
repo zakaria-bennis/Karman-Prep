@@ -79,6 +79,9 @@ metres a second, divided by the distance, against the width of the view.
   has all three (`leaning`, `dusk`, the three looks in `live`); by day the judges went from 90 to 87, by night
   they stayed at 90, because of the salt at our feet.
 - Looking down you see into it; far off it is all mirror. The bed fades with depth, red first, then green.
+- A lake's breeze makes waves of a few metres at most, seen from a mountain too: `ripple` and `alive` with a span of 3 to 9 m,
+  never 30. The picture already holds waves of its own, so bend it by hardly anything (`ripple` steep .0012 to .0065): more
+  twists them into rings, like marble. The short crests of `alive` do the moving.
 - Waves on deep water: a wave 1 m long goes 1.2 m/s, 10 m long 4 m/s, 100 m long 12 m/s. Long ones overtake short ones. A
   pattern that slides along as one stiff sheet is wrong.
 - Surf: a wave every 8 to 14 s on an open coast, 3 to 5 s in a bay. It turns toward the beach, rises, breaks where the water is
