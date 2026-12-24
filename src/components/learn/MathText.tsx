@@ -119,7 +119,7 @@ function Blank() {
 /** Punctuation that closes a sentence or clause right after a piece of math, or the hyphen that joins a word
  *  to it ("x-coordinate"): it stays with it. */
 function trailingMark(text: string): string {
-  return /^(?:[?.,;:!)\]%”’'"]+|-(?=[a-z]))/.exec(text)?.[0] ?? "";
+  return /^(?:[?.,;:!)\]%”’'"]+|-[a-z]+)/.exec(text)?.[0] ?? "";
 }
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
@@ -220,6 +220,8 @@ export default function MathText({
               // An italic f or j leans its tail back into the word before it (equation-line.css).
               /^\s*[fj](?![a-z])/.test(s.latex) && "math-lead-tail"
             )}
+            // an explanation never breaks a short piece of math in two (panel.module.css)
+            data-short={s.latex.length <= 20 || undefined}
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
           />
         );

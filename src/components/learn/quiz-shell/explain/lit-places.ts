@@ -20,29 +20,47 @@ export type Box = {
 /** Read in this order, so words the question repeats are lit in the passage. */
 const BLOCKS = ["passage", "passage-a", "passage-b", "lead", "stem"];
 
-/** Text a reader sees: not a screen reader's, and not typeset math's hidden copy. */
+/** What is among the words without being seen: a screen reader's notes, typeset math's second copy, and
+ *  the button that sends an equation to the calculator. */
+const UNSEEN = ".katex-mathml, .sr-only, [class*='srOnly'], [data-transfer-control]";
+
+/** Text a reader sees. */
 function textNodes(block: Element): Text[] {
   const walker = block.ownerDocument.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) =>
-      node.parentElement?.closest(".katex-mathml, .sr-only, [class*='srOnly']")
-        ? NodeFilter.FILTER_REJECT
-        : NodeFilter.FILTER_ACCEPT,
+      node.parentElement?.closest(UNSEEN) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   const out: Text[] = [];
   for (let n = walker.nextNode(); n; n = walker.nextNode()) out.push(n as Text);
   return out;
 }
 
+/** What holds the line a piece of text stands on: the first thing around it that is not inline. */
+function lineOf(text: Text): Element | null {
+  let el = text.parentElement?.closest(".katex") ?? text.parentElement;
+  while (el && getComputedStyle(el).display.startsWith("inline")) el = el.parentElement;
+  return el;
+}
+
 /** The quote's letters in one block of text, or null when they are not there. */
 function rangesIn(block: Element, quote: string): Range[] | null {
-  const nodes = textNodes(block);
-  const spans = findQuote(nodes.map((n) => n.data).join(""), quote);
+  // an equation or a paragraph is apart from the words after it: "= 169" and "Which", not "169Which"
+  let text = "";
+  let line: Element | null | undefined;
+  const nodes = textNodes(block).map((n) => {
+    const own = lineOf(n);
+    if (line !== undefined && own !== line) text += "\n";
+    line = own;
+    const from = text.length;
+    text += n.data;
+    return { n, from };
+  });
+  const spans = findQuote(text, quote);
   if (!spans) return null;
   const at = (offset: number, end: boolean): [Text, number] | null => {
-    let left = offset;
-    for (const n of nodes) {
-      if (left < n.length || (end && left === n.length)) return [n, left];
-      left -= n.length;
+    for (const { n, from } of nodes) {
+      const left = offset - from;
+      if (left >= 0 && (left < n.length || (end && left === n.length))) return [n, left];
     }
     return null;
   };
@@ -63,14 +81,41 @@ function boxesOf(pane: Element, rects: Iterable<DOMRect>): Box[] {
   for (const r of rects) {
     if (r.width < 1) continue;
     const box = { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
-    // the pieces of one line (a word set apart, a piece of math) are lit as one stroke
-    const line = lines.find(
-      (l) => Math.abs(l.top - box.top) < 4 && box.left - l.left - l.width < 6
-    );
-    if (line) line.width = Math.max(line.left + line.width, box.left + box.width) - line.left;
-    else lines.push(box);
+    // the pieces of one line (a word set apart, a piece of math, which is lower) are lit as one stroke
+    const line = lines.find((l) => sameLine(l, box) && box.left - l.left - l.width < 6);
+    if (line) {
+      const right = Math.max(line.left + line.width, box.left + box.width);
+      const foot = Math.max(line.top + line.height, box.top + box.height);
+      line.left = Math.min(line.left, box.left);
+      line.top = Math.min(line.top, box.top);
+      line.width = right - line.left;
+      line.height = foot - line.top;
+    } else lines.push(box);
   }
   return lines;
+}
+
+/** Two boxes that share more than half of the lower one's height. */
+const sameLine = (a: Box, b: Box) =>
+  Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) >
+  Math.min(a.height, b.height) / 2;
+
+/** The range in pieces, without what stands in it unseen: a hidden note has a size of its own, which
+ *  would stretch the light far past the words. */
+function seenIn(range: Range): Range[] {
+  const root = range.commonAncestorContainer;
+  if (!(root instanceof Element)) return [range];
+  const out: Range[] = [];
+  let rest = range.cloneRange();
+  for (const el of root.querySelectorAll(UNSEEN)) {
+    if (el.parentElement?.closest(UNSEEN) || !rest.intersectsNode(el)) continue;
+    const before = rest.cloneRange();
+    before.setEndBefore(el);
+    out.push(before);
+    rest = rest.cloneRange();
+    rest.setStartAfter(el);
+  }
+  return [...out, rest];
 }
 
 type Words = Extract<Part, { words: string }>;
@@ -100,7 +145,7 @@ export function rangesOf(pane: HTMLElement, part: Words): Range[] {
 export const linesOf = (from: Element, ranges: readonly Range[]): Box[] =>
   boxesOf(
     from,
-    ranges.flatMap((r) => [...r.getClientRects()])
+    ranges.flatMap(seenIn).flatMap((r) => [...r.getClientRects()])
   );
 
 /** The cell or the bar a number stands in. */

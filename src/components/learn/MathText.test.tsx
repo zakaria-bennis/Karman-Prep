@@ -359,7 +359,7 @@ describe("what stays on the line of the math before it", () => {
       const kept = [...container.querySelectorAll("span")].find(
         (el) => el.style.whiteSpace === "nowrap"
       );
-      expect(kept?.textContent?.endsWith(text.includes("-c") ? "-" : "?")).toBe(true);
+      expect(kept?.textContent?.endsWith(text.includes("-c") ? "-coordinate" : "?")).toBe(true);
       expect(container.textContent).toContain(text.includes("-c") ? "-coordinate of" : "?");
     }
   );

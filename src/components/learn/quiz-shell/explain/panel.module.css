@@ -101,6 +101,7 @@
   gap: 8px;
   animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
+.body [data-short],
 .body .kept,
 .body .kept span[style*="pre-wrap"] {
   white-space: nowrap !important;

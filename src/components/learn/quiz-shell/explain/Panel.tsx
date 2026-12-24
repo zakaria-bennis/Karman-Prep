@@ -85,7 +85,12 @@ function Why({ e }: { e: Explained }) {
     <section>
       <div className={styles.row}>
         <h5>
-          Why {picks ? about : <MathText text={/[\\^{]/.test(about) ? `\\(${about}\\)` : about} />}{" "}
+          Why{" "}
+          {picks ? (
+            about
+          ) : (
+            <MathText text={/[\\^{]/.test(about) ? `\\(${about}\\)` : about.replace(/^-/, "−")} />
+          )}{" "}
           is wrong
         </h5>
         {picks && letters.length > 1 && (

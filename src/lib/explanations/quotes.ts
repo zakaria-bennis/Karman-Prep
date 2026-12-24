@@ -25,7 +25,8 @@ export function comparable(text: string): { plain: string; at: number[] } {
       i += hidden[0].length;
       continue;
     }
-    if (text[i] === "\u2060" || text[i] === "\u200b") {
+    // nor the marks that raise a power: "8x^2" is on the page as "8x2"
+    if ("\u2060\u200b^{}".includes(text[i])) {
       i++;
       continue;
     }
