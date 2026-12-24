@@ -160,6 +160,10 @@
     "blue-ridges": [
       93,
       85
+    ],
+    "meadow-tarn": [
+      96,
+      96
     ]
   },
   "passed": [],
@@ -167,8 +171,7 @@
     "fjord",
     "green-hills",
     "coast",
-    "canyon-pool",
-    "meadow-tarn"
+    "canyon-pool"
   ],
   "new": [
     "slot canyon",
