@@ -64,7 +64,7 @@ def ground(x, y):
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 LEVELS[:] = [float(ground(np.array([q[0]]), np.array([q[1] - q[3]]))[0]) - 0.30 for q in POOLS]
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 900, 760), np.linspace(902, 3100, 1850), np.geomspace(3103, 8700, 460)]), np.linspace(-1, 1, 2100), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 900, 620), np.linspace(902, 3100, 1500), np.geomspace(3103, 8700, 240)]), np.linspace(-1, 1, 1600), indexing="ij")
 side = across * (ahead * 0.56 + 2)
 z = ground(side, ahead)
 lean = m.slope(land, side, ahead, 5)
@@ -188,7 +188,7 @@ ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.035 * m.over(small, x, y, 330) 
 x, y = x[ok], y[ok]
 m.spread("rocks", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(x)) ** 4, None, 0.16, 0.6, 0.1)
 boulders = [o for k in "2345" for o in kit.grab(f"namaqualand_boulder_0{k}", m.names(f"namaqualand_boulder_0{k}", "LOD1|^(?!.*LOD)")[:1])]
-spots = np.array([(-9.5, 27, 1.0), (-7.6, 28.6, 0.5), (15.5, 37, 0.8), (-17, 55, 1.5), (27, 78, 1.8), (24.6, 80, 0.7), (-44, 118, 1.7), (8, 128, 1.3), (52, 190, 2.4), (-80, 240, 2.6), (-20, 260, 1.9), (90, 330, 3.0)])
+spots = np.array([(-6.4, 13, 0.6), (9.0, 16, 0.9), (-9.5, 27, 1.0), (-7.6, 28.6, 0.5), (15.5, 37, 0.8), (-17, 55, 1.5), (27, 78, 1.8), (24.6, 80, 0.7), (-44, 118, 1.7), (8, 128, 1.3), (52, 190, 2.4), (-80, 240, 2.6), (-20, 260, 1.9), (90, 330, 3.0)])
 for k, (x0, y0, size) in enumerate(spots):  # left by the ice, some split in two
     o = boulders[k * 3 % len(boulders)].copy()
     scale = size * 1.5 / max(o.dimensions)
@@ -203,10 +203,6 @@ ok &= rng.uniform(size=len(x)) < np.clip(0.35 + fans * 0.9, 0.03, 1)
 x, y = x[ok], y[ok]
 print("broken stone", len(x), flush=True)
 m.spread("broken stone", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(x)) ** 5, None, 0.2, 0.7, 0.3)
-for k, (x, y, size, turn) in enumerate(((-3.6, 6.6, 1.9, 0.4), (-5.6, 9.4, 2.6, 2.0), (4.7, 7.4, 1.7, 1.2), (7.9, 13.0, 3.0, 4.0), (-1.4, 12.5, 0.9, 3.0))):
-    o = rocks[k * 3 % len(rocks)].copy()
-    o.location, o.scale, o.rotation_euler = (x, y, float(ground([x], [y])[0]) - size * 0.12), (size,) * 3, (0.05, 0.06, turn)
-    bpy.context.scene.collection.objects.link(o)
 
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.92, 0.97, 1.0), 0.09, stars=False, angle=0.5)
