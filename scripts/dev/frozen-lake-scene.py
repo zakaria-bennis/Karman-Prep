@@ -29,7 +29,7 @@ land = w.Land("stmary", 245, -1000, -500, level=1368.3)
 # ---- the mountains and their woods
 shore = w.under_water(2.5, 9)
 rock = w.bare_rock("range", 80, (0.90, 0.95, 1.0), 0.40, 0.60, 0.26, grain=1.0)
-w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 1.9, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
+w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 1.9, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9, clings=0.10).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.40, 0.6, 0.26, grain=1.0)
 w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.8, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 stands = t.photographed("stmary", land)  # where trees stand, by an aerial photograph
@@ -97,7 +97,7 @@ clear = p.mix(cracks, (0.002, 0.016, 0.026), (0.27, 0.47, 0.54))
 clear = p.mix(p.sum("MULTIPLY", large, 0.8), clear, (0.46, 0.62, 0.68))
 white = p.mix(0.8, p.tone(p.scan("snow_02", "colour", 2.0), 0.2, 1.7), w.WHITE)
 p.set(Base_Color=p.mix(snow, clear, white), Specular_IOR_Level=0.35, IOR=1.31)
-worn = p.sum("ADD", 0.05, p.sum("MULTIPLY", p.scan("Ice004", "rough", 4.3, 0.5, False), 0.22))
+worn = p.sum("ADD", 0.025, p.sum("MULTIPLY", p.scan("Ice004", "rough", 4.3, 0.5, False), 0.13))
 p.set(Roughness=p.sum("ADD", p.sum("MULTIPLY", snow, 0.6), p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, snow), worn)))
 p.set(Subsurface_Weight=p.sum("MULTIPLY", snow, 0.3), Subsurface_Scale=0.05)
 p.body.inputs["Subsurface Radius"].default_value = (0.35, 0.65, 1.0)
@@ -116,7 +116,7 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(48000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("kloppenheim_06_puresky", -80, 11, 7.0, (1, 0.71, 0.42), 0.36)
+    kit.sky("kloppenheim_06_puresky", -80, 11, 8.0, (1, 0.71, 0.42), 0.36)
     w.one_sun(2.2)
     w.air(60000, (0.27, 0.41, 0.64), (0.78, 0.62, 0.48), -62)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6

@@ -282,12 +282,13 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0, clings=0.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
     than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
     (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
     down in flutes: for steep faces, where the smallest bumps must not decide it. `edge`: how sharp the
     snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another.
+    `clings`: how much steeper it may be and still hold snow (0.1: some eight degrees).
     `walls`: over how many columns a sheer face is smoothed, where a survey from above leaves only grooves; it gets its
     long cracks and the dark streaks of water (`streak`) instead."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
@@ -329,6 +330,7 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         d = 12.0
         e, w_, a, b = land(x + d, Y, 1), land(x - d, Y, 1), land(x, Y + d, 1), land(x, Y - d, 1)
         broad = 1 / np.sqrt(1 + ((e - w_) / 2 / d) ** 2 + ((a - b) / 2 / d) ** 2)
+        broad = np.minimum(broad + clings, 1)
         base = land(x, Y, 1)
         close = (e + w_ + a + b) / 4 - base
         d = 34.0

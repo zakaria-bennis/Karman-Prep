@@ -137,7 +137,7 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", -74, 24, 3.6, (0.97, 0.98, 1), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
-    kit.sky("syferfontein_0d_clear_puresky", -74, 9.5, 6.5, (1, 0.66, 0.38), 0.34)
+    kit.sky("syferfontein_0d_clear_puresky", -74, 9.5, 8.0, (1, 0.66, 0.38), 0.34)
     w.one_sun(5.0)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
