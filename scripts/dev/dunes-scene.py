@@ -6,8 +6,8 @@ Colorado, one metre survey); the ripples and the sand are scanned (ambientCG, CC
     python scripts/dev/places/assets.py 4k aerial_rocks_02 aerial_grass_rock; python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k table_mountain_2_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/dunes-scene.py $l /tmp/dunes/dunes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:115:0:0.45 PLACE_STARS=37.8:350:15:0.045:-74 \\
-        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.25 1.0 -0.12
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:142:2.5:0.45 PLACE_STARS=37.8:350:15:0.045:-74 \\
+        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.42 1.0 0.18
 """
 import importlib
 import os
