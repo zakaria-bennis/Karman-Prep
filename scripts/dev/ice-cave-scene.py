@@ -3,7 +3,7 @@ the far end. The ice is made in code; public/places/ice-cave/CREDITS.md names th
 
     pip install scikit-image
     python scripts/dev/places/assets.py 2k boulder_01 namaqualand_boulder_0{2,3,4} snow_field_aerial
-    python scripts/dev/places/assets.py 4k snow_02 syferfontein_0d_clear_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k snow_02 syferfontein_0d_clear_puresky belfast_sunset_puresky
     for l in day night; do python scripts/dev/ice-cave-scene.py $l /tmp/ic/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -192,8 +192,10 @@ kit.scatter("erratics", stones, np.stack([c, a, 0.025 * (a - END) ** 0.8 + 1.8 *
 snow.data.materials.append(s.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 14, 20, 4.2, (1, 0.97, 0.92), 0.2)
-    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))
+    # the last light stands in the mouth, ember over rose; in here the ice keeps a deep turquoise of its own
+    kit.sky("belfast_sunset_puresky", 14, 4, 0.25, (1, 0.62, 0.40), 0.075)
+    w.one_sun(2.0)
+    w.deepen_sky(1.1, 1.0, (1.06, 0.88, 0.94))
 else:
     kit.sky("syferfontein_0d_clear_puresky", 14, 11, 3.0, (1, 0.86, 0.72), 0.20)
     w.one_sun(4.0)
@@ -207,4 +209,4 @@ bpy.context.scene.collection.objects.link(o)
 scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.glossy_bounces = 5, 10, 6
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

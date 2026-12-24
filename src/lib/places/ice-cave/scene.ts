@@ -24,7 +24,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // cold air sinks in from the mouth, and the sun shows it
   float air = noise(vec2(at.x * 1.7 + uTime * .0042, at.y * 2.3 - uTime * .0065)) * .6 + noise(at * 4.7 + uTime * vec2(.0080, -.0030)) * .4;
   float mouth = smoothstep(6., 26., far) * smoothstep(.38, .72, air);
-  return light + mix(vec3(.010, .015, .022), vec3(.22, .17, .12), uLight) * mouth * .55;
+  return light + mix(vec3(.030, .016, .012), vec3(.22, .17, .12), uLight) * mouth * .55;
 }
 `;
 

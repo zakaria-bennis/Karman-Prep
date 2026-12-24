@@ -35,7 +35,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the breath of the surf hangs over the sea and drifts along the shore
   float roll = noise(vec2(at.x * 1.1 - uTime * .0042, uTime * .0013)) * .6 + noise(vec2(at.x * 3.6 - uTime * .0085, .3)) * .4;
   float spray = smoothstep(60., 1200., far) * smoothstep(.28, .74, roll) * exp(-pow(max(dir.z / dir.y, 0.) / .030, 1.3));
-  return mix(light, mix(vec3(.034, .047, .064), vec3(.88, .62, .48), uLight), spray * .34);
+  return mix(light, mix(vec3(.080, .050, .060), vec3(.88, .62, .48), uLight), spray * .34);
 }
 `;
 

@@ -3,7 +3,7 @@ Ice, sand and sea are made in code (winter-berg.py); public/places/black-sand-ic
 
     pip install scikit-image
     python scripts/dev/places/assets.py 2k snow_field_aerial boulder_01 namaqualand_boulder_0{2,3,4}
-    python scripts/dev/places/assets.py 8k belfast_sunset_puresky; python scripts/dev/places/assets.py 4k snow_02 qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 8k belfast_sunset_puresky; python scripts/dev/places/assets.py 4k snow_02 qwantani_dusk_2_puresky
     for l in day night; do python scripts/dev/black-sand-ice-scene.py $l /tmp/bs/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -112,7 +112,7 @@ def clear_ice():
     level = p.node("ShaderNodeMath", p.node("ShaderNodeSeparateXYZ", way.outputs[0]).outputs[2], operation="ABSOLUTE").outputs[0]
     shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 1.8), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.34, 0.0)), 0.05))
     shine = p.sum("MULTIPLY", shine, p.ramp(cloud, (0.36, 0.95), (0.62, 0.10)))
-    p.set(Emission_Color=(1.0, 0.94, 0.86, 1) if light == "day" else (0.55, 0.78, 1.0, 1), Emission_Strength=p.sum("MULTIPLY", shine, 0.75 if light == "day" else 0.05))
+    p.set(Emission_Color=(1.0, 0.94, 0.86, 1) if light == "day" else (1.0, 0.66, 0.70, 1), Emission_Strength=p.sum("MULTIPLY", shine, 0.75 if light == "day" else 0.05))
     # its lost air passes the sun on from one bubble to the next: against the light the whole block glows
     end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
     glowing = p.node("ShaderNodeBsdfTranslucent", p.mix(cloud, (0.80, 0.90, 0.95), (0.97, 0.95, 0.91)))
@@ -184,9 +184,11 @@ q.set(Base_Color=(0.004, 0.008, 0.010, 1), Roughness=1.0)
 bed.data.materials.append(q.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 9, 14, 4.2, (1, 0.97, 0.92), 0.2)
-    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
-    w.air(20000, (0.017, 0.038, 0.068), mirrored=True)
+    # rose dawn, an hour before the sun: the clear pieces hold what little light there is
+    kit.sky("qwantani_dusk_2_puresky", 9, 2, 0.02, (1, 0.62, 0.60), 0.080)
+    w.one_sun(1.5)
+    w.deepen_sky(1.25, 1.0, (1.08, 0.86, 1.04))
+    w.air(20000, (0.060, 0.042, 0.058), (0.130, 0.066, 0.070), 9, mirrored=True)
 else:
     kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.88, 0.74), 0.13)
     w.one_sun(16.0)
@@ -198,4 +200,4 @@ scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.transmission_bounces = 5, 14, 12
 w.focus(5.2, 0.011)
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

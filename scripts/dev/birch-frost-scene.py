@@ -3,7 +3,7 @@ coming in from the side. Trees, bark, frost and snow are made in code; public/pl
 scans and the skies.
 
     python scripts/dev/places/assets.py 2k snow_field_aerial snow_03 grass_medium_01
-    python scripts/dev/places/assets.py 4k snow_02 qwantani_dawn_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k snow_02 qwantani_dawn_puresky qwantani_dusk_2_puresky
     for l in day night; do python scripts/dev/birch-frost-scene.py $l /tmp/bf/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -179,9 +179,11 @@ free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) + 0.10 *
 kit.scatter("blades", blades, np.stack([c, a, on(c, a) - 0.02], -1)[free], r.uniform(0.4, 1.9, free.sum()), [1] * 3, 0.35)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 78, 28, 4.4, (1, 0.97, 0.92), 0.2)
-    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
-    w.air(3000, (0.017, 0.038, 0.068))
+    # lilac dusk: the sun has been gone for half an hour, and the frost takes the colour of the sky
+    kit.sky("qwantani_dusk_2_puresky", 78, 5, 0.05, (1, 0.72, 0.70), 0.085)
+    w.one_sun(1.5)
+    w.deepen_sky(1.15, 1.0, (1.02, 0.90, 1.16))
+    w.air(1500, (0.052, 0.046, 0.074), (0.110, 0.066, 0.078), 78)
 else:
     kit.sky("qwantani_dawn_puresky", 78, 13, 5.0, (1, 0.88, 0.76), 0.42)
     w.one_sun(7.0)
@@ -190,4 +192,4 @@ else:
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(7.0, 0.003)
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
+kit.render(out, width, height, samples, EYE, PITCH, HALF)

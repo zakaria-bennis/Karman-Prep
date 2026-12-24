@@ -18,7 +18,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float mist = noise(p / vec2(70., 110.) + uTime * vec2(.0052, .0031)) * .62 + noise(p / vec2(24., 46.) - uTime * vec2(.0090, -.0048)) * .38;
   float low = exp(-pow(max(dir.z / dir.y, 0.) / .34, 2.));
   float much = smoothstep(9., 90., far) * smoothstep(.34, .72, mist) * low;
-  vec3 breath = mix(vec3(.034, .050, .072), mix(vec3(.62, .66, .74), vec3(1.05, .84, .62), smoothstep(.75, .15, at.x)), uLight);
+  vec3 breath = mix(vec3(.080, .062, .086), mix(vec3(.62, .66, .74), vec3(1.05, .84, .62), smoothstep(.75, .15, at.x)), uLight);
   light = mix(light, breath, much * .40);
   // shade and light on the snow change places, as slowly as the sun moves behind branches
   float dapple = noise(p / vec2(3.4, 6.5) + uTime * vec2(.0085, .0040)) - .5;
