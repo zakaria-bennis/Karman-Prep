@@ -72,12 +72,12 @@ def closest(order):
 
 # the first days are chosen by hand, from December 31 on; all that comes after them is sorted
 OPENING = ["winter-valley", "rock-islands", "red-arches", "pink-lake", "blue-iceberg", "sunflower-field",
-           "jade-islands"]
+           "jade-islands", "desert-bloom", "ocean-swell", "jungle"]
 K = len(OPENING)
 now = [names.index(n) for n in OPENING] + [i for i, n in enumerate(names) if n not in OPENING]
 best, least = now[:], cost(now)
 print(f"now {least:.0f}, closest {closest(now)}")
-STEPS = 34000
+STEPS = 17000
 for seed in (5, 6, 7):
     random.seed(seed)
     here, value = now[:], cost(now)
