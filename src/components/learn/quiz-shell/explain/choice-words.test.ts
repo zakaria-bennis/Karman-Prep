@@ -63,6 +63,9 @@ it("knows a short choice that is all math", () => {
   expect(shortMath("y = 5x + 2")).toBe(true);
   expect(shortMath("\\(\\frac{3x-21}{(x-8)^{2}}\\)")).toBe(true);
   expect(shortMath("−12 and 3")).toBe(true);
+  expect(shortMath("I, II, and III")).toBe(true);
+  expect(slanted("a = 2b²/7")).toBe(true);
+  expect(slanted("\\(a = 2b^{2}/7\\)")).toBe(true);
   expect(shortMath("The value of c is 7.")).toBe(false);
   expect(shortMath("United States, led")).toBe(false);
 });
@@ -76,4 +79,9 @@ it("knows punctuation among words that hold a number", () => {
       "slip",
     ])
   ).toBe(true);
+});
+
+it("slants the line through a lone digit and through Roman numerals", () => {
+  for (const words of ["1", "II", "I only", "I and II"]) expect(slanted(words)).toBe(true);
+  for (const words of ["12", "Incas", "If only"]) expect(slanted(words)).toBe(false);
 });

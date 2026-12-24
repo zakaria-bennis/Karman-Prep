@@ -181,27 +181,6 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   if (choices.some((c) => /^(?:Table|Graph|Figure|Diagram) [A-D]\.?$/.test(c.choice_text.trim())))
     return null;
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
-  if (!cut) {
-    if (!Object.keys(kinds).length && choices.some((c) => c.choice_text.length > 28)) return null;
-    // a comma that every choice ends with says nothing here; one that only some have is the point
-    const same = choices.every((c) => c.choice_text.endsWith(","));
-    const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
-    return (
-      <span className={styles.left}>
-        {choices.map((c) => {
-          const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
-          const gone = out.includes(c.letter);
-          // a line through a "1" or a "0" makes another sign of it
-          const Word = !gone ? "b" : marks || c.choice_text.trim().length < 2 ? "span" : "s";
-          return (
-            <span key={c.letter} data-out={gone || undefined}>
-              {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
-            </span>
-          );
-        })}
-      </span>
-    );
-  }
   const gone = steps[stop - 1]?.out;
   const was = steps[stop - 1]?.tint;
   const newsOf = (letter: string) => {
@@ -212,6 +191,30 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     );
     return news.sort((a, b) => a.at.start - b.at.start); // as the choice says them
   };
+  // nothing in a choice is new, but some leave: then too, what is left
+  const leaves =
+    out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
+  if (!cut || leaves) {
+    if ((leaves || !Object.keys(kinds).length) && choices.some((c) => c.choice_text.length > 28))
+      return null;
+    // a comma that every choice ends with says nothing here; one that only some have is the point
+    const same = choices.every((c) => c.choice_text.endsWith(","));
+    const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
+    return (
+      <span className={styles.left}>
+        {choices.map((c) => {
+          const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
+          const left = !out.includes(c.letter);
+          const Word = left ? "b" : marks ? "span" : "s";
+          return (
+            <span key={c.letter} data-out={!left || undefined}>
+              {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
   // a short choice of math, or one that differs from the others only in its marks, is shown whole: a piece of
   // it would read as another choice, and would leave out the mark that is tested
   const rest = choices.filter((c) => !gone?.includes(c.letter));
@@ -284,7 +287,7 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
       {colored ? (
         <Said>{step.math}</Said>
       ) : (
-        <MathText text={`\\(${roomyRows(orRows(step.math))}\\)`} />
+        <MathText text={`\\(${roomyRows(orRows(step.math.replaceAll("\\tfrac", "\\frac")))}\\)`} />
       )}
     </span>
   );

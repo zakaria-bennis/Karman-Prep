@@ -229,6 +229,8 @@
   }
   :is(.left, .found) s[data-slant] {
     display: inline-block;
+    min-width: 1.3em;
+    text-align: center;
     background: linear-gradient(
       to top right,
       transparent calc(50% - 1px),

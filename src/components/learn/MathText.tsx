@@ -283,14 +283,18 @@ export default function MathText({
         );
         return (
           <Fragment key={i}>
-            {mark || open ? (
+            {(mark || open) && s.latex.length <= 60 ? (
               <span style={{ whiteSpace: "nowrap" }}>
                 {open}
                 {math}
                 {mark}
               </span>
             ) : (
-              math
+              <>
+                {open}
+                {math}
+                {mark}
+              </>
             )}
             {calculator && sourceAction(s.latex)}
           </Fragment>

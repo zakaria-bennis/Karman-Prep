@@ -51,14 +51,17 @@ export function joined(words: string, choice: string): string {
 
 /** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (words: string): boolean =>
-  /^[-−]\s?\d.{0,12}$/.test(words) ||
+  // "1", "II only": a level line makes another sign of them
+  /^(?:[-−]\s?\d.{0,12}|\d|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
   (words.length < 40 &&
-    (/\\d?frac|[\p{L}\d)]\s?\/\s?[\p{L}\d(]/u.test(words) ||
+    (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
       /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
     !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")));
 
 /** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
 export function shortMath(choice: string, most = 30): boolean {
+  // "I and II only"
+  if (/^(?:[IVX]+|and|only|[\s,])+$/.test(choice)) return true;
   const seen = choice.replace(/\\[a-z]+|\b(?:and|or|only)\b|[${}\\^_()\s]/g, "");
   return seen.length < most && /\d|[=$\\]/.test(choice) && !/\p{L}{3}/u.test(seen);
 }
