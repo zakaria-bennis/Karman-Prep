@@ -67,7 +67,7 @@ p.finish(p.mix(white, c, old), p.node("ShaderNodeMix", white, p.height, p.sum("M
 # lava lies in flows, one upon another, dipping away from the top; upright joints cut them into ribs
 flows = h.split((62, 13.0, (0, -0.12, 1), 71), (23, 5.0, (0, -0.12, 1), 72), (8, 1.8, (0, -0.12, 1), 73), (90, 12.0, (1, 0.25, 0.05), 74), (31, 4.5, (1, -0.2, 0.05), 75), (11, 1.6, (1, 0.1, 0), 76), sway=12)
 rock = ((6, "marble_cliff_05", 470), (3.5, "marble_cliff_01", 150))
-sides = dict(rock=rock, blocks=((110, 5.0), (44, 4.5), (18, 2.6), (8, 1.3)), calm=flows, quiet=lambda x, y, z, flat: 1 - 0.85 * smooth(0.3, 1.8, snow(x, y, z, flat)), green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
+sides = dict(rock=rock, blocks=((110, 5.0), (44, 4.5), (18, 2.6), (8, 1.3)), calm=flows, quiet=lambda x, y, z, flat: (1 - 0.85 * smooth(0.3, 1.8, snow(x, y, z, flat))) * (1 - 0.88 * smooth(0.06, 0.20, seen(x, y)[..., 3])), green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
 h.mountains(land, "forest", 240, 4200, HALF, p, eye=EYE, rows=2100, cols=2000, **sides)
 h.mountains(land, "volcano", 4170, 10500, HALF, p, eye=EYE, rows=3000, cols=2400, **sides)
 

@@ -3,6 +3,7 @@ the path along their edge, with real waves and foam below (coasts_sea.py), scann
 The surveys of Moher and Skye are too coarse to use: 25 m and more.
 
     python scripts/dev/heights-land.py pointreyes 37.9960 -122.9900 15 5
+    python scripts/dev/heights-land.py pointreyes 37.9960 -122.9900 photo 1.5 -2400 1800 -1700 1500
     python scripts/dev/places/assets.py 1k grass_medium_01 grass_medium_02 dandelion_01 wild_rooibos_bush
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 aerial_grass_rock gray_rocks kloofendal_48d_partly_cloudy_puresky rosendal_park_sunset_puresky
@@ -32,6 +33,7 @@ land.layers = [(np.where(z < 0.8, -14.0, z).astype("f4"), at) for z, at in land.
 land.foot = 0.0
 land.foot = land.at(0.0, 0.0)
 print("feet", land.foot, "m above the sea")
+seen = land.aerial("pointreyes")
 
 
 def rolling(x, y, z):
@@ -44,7 +46,7 @@ land.change = rolling
 
 def green(x, y, z, flat):
     """Grass wherever it can hold: to the very edge, and in tongues down the cliffs."""
-    hold = flat + 0.07 * patches(x, y, 70, 5) + 0.05 * patches(x, y, 18, 6)
+    hold = flat + 1.1 * np.clip(seen(x, y)[..., 3] - 0.02, -0.08, 0.10) + 0.07 * patches(x, y, 70, 5) + 0.05 * patches(x, y, 18, 6)
     ours = smooth(0.42, 0.58, hold) * (1 - smooth(230, 420, y))  # the slope we stand on is all turf
     return np.maximum(ours, smooth(0.66, 0.78, hold)) * smooth(9, 26, land.above(z) + 7 * patches(x, y, 40, 7))
 
@@ -67,11 +69,16 @@ def ledges(x, y, z, p, n):
     return out * wall
 
 
-p = h.true_rock("cliff", (0.120, 0.104, 0.088), (0.225, 0.196, 0.166), (0.250, 0.165, 0.096), (0.30, 0.268, 0.228), stains=0.8, scale=0.22)
+p = h.true_rock("cliff", (0.165, 0.136, 0.106), (0.310, 0.262, 0.205), (0.330, 0.215, 0.125), (0.40, 0.350, 0.285), stains=0.8, scale=0.22)
 turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 22, 0.3), p.scan("aerial_grass_rock", "diff", 85, 1.3)), 0.78, 0.27, (0.88, 1.0, 0.60))
 turf = p.mix(p.ramp(p.noise(38, 7, 0.65, 40), 0.42, 0.66, 0.0, 0.55), turf, p.tone(turf, 0.7, 1.25, (1.0, 0.90, 0.66)))
+photo, there = p.above(land)
+turf = p.mix(p.sum("MULTIPLY", 0.72, there), turf, p.tone(photo, 1.15, 0.92, (0.94, 1.0, 0.86)))
+# where the cliff eases there is bare crumbling earth, in the colours it has from the air
+worn = p.mix(1.0, p.tone(photo, 0.95, 0.85), p.ramp(p.noise(1.8, 8, 0.72, 42), 0.28, 0.70, 0.60, 1.25), "MULTIPLY")
+earth = p.mix(p.sum("MULTIPLY", there, p.ramp(p.number("steep"), 0.42, 0.24)), p.colour, worn)
 held = p.ramp(p.sum("ADD", p.number("green"), p.sum("MULTIPLY", 1.0, p.sum("SUBTRACT", p.noise(3.4, 5, 0.68, 41), 0.5))), 0.36, 0.56)
-c = p.mix(held, p.colour, turf)
+c = p.mix(held, earth, turf)
 c = p.mix(p.number("wet"), c, p.tone(p.colour, 0.9, 0.34))
 p.finish(c, p.height)
 paint = p

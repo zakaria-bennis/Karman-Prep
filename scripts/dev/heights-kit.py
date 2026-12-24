@@ -138,7 +138,9 @@ def relief(asset, flat=0):
     if (asset, flat) not in _reliefs:
         img = bpy.data.images.load(file_of(asset, "height" if asset == "snow_field_aerial" else "disp"))  # Pillow would drop half of its sixteen bits
         n = img.size[0]
-        h = np.array(img.pixels[:], "f4").reshape(n, n, -1)[::-1, :, 0]
+        every = np.empty(len(img.pixels), "f4")  # read this way: as a plain list it takes gigabytes
+        img.pixels.foreach_get(every)
+        h = every.reshape(n, n, -1)[::-1, :, 0]
         bpy.data.images.remove(img)
         h = h.reshape(2048, n // 2048, 2048, -1).mean((1, 3)) if n >= 2048 else np.kron(h, np.ones((2048 // n,) * 2))
         if flat:
@@ -678,4 +680,10 @@ def shoot(eye, pitch, half, clear=False):
         r = bpy.context.scene.render
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
+    import gc
+
+    bpy.context.scene.cycles.debug_use_compact_bvh = True  # slower by a little, and a third less memory
+    for held in (_reliefs, _patches):
+        held.clear()
+    gc.collect()
     kit.render(out, width, height, samples, eye, pitch, half, clear)
