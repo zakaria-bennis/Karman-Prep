@@ -56,7 +56,7 @@ real = trees.boles()
 high = [
     trees.tree("maple", 1, 21, 0.27, maple, bark, 1.0, 5.6, 0.36, 1.9, 1.0, leafy=0.8, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
     trees.tree("amber", 2, 19, 0.22, amber, bark, 1.0, 5.0, 0.34, 1.8, 1.0, leafy=0.65, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
-    trees.tree("hornbeam", 3, 18, 0.19, hornbeam, grey, 1.0, 5.0, 0.28, 1.8, 1.0, leafy=0.85, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[2]),
+    trees.tree("hornbeam", 3, 18, 0.19, hornbeam, grey, 1.0, 5.0, 0.36, 1.8, 1.0, leafy=0.85, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[2]),
     trees.tree("bare", 4, 20, 0.24, maple, bark, 1.0, 4.4, 0.36, 1.2, 1.0, leafy=0.3, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
 ]
 high += [
@@ -72,7 +72,7 @@ young = []
 for k, (what, bole, tall, wide, few) in enumerate(((hornbeam, grey, 5.5, 1.9, 6), (maple, bark, 6.5, 2.0, 3), (maple, bark, 4.2, 1.5, 3), (amber, bark, 5.0, 1.9, 3), (hornbeam, grey, 3.6, 1.5, 5),
                                                    (amber, bark, 2.6, 1.0, 3), (hornbeam, grey, 1.9, 0.9, 5), (maple, bark, 1.5, 0.7, 3), (maple, bark, 3.4, 0.7, 2), (amber, grey, 1.7, 0.6, 1))):  # fmt: skip
     young.append(trees.tree(f"young {k}", 20 + k, tall, 0.008 * tall, what, bole, 1.0, wide, rng.uniform(0.12, 0.3), rng.uniform(0.9, 1.5), 0.3, 0.09, rng.uniform(0.6, 0.95), k % 3 == 1, few))
-near = ((-3.9, 7.4, 1.05, 0.6, 0), (4.7, 9.4, 1.0, 4.3, 2), (-7.2, 14.5, 1.0, 4.1, 1), (7.9, 17.0, 1.1, 1.4, 0), (-2.9, 22, 0.95, 5.2, 3), (3.4, 27, 1.0, 3.3, 1), (-9.5, 26, 1.1, 0.2, 2), (-1.2, 13.5, 0.9, 1.0, 5), (2.6, 17.5, 1.0, 2.0, 7), (12.5, 12.5, 1.1, 2.2, 3))
+near = ((-5.0, 9.6, 1.05, 0.6, 2), (5.6, 10.8, 1.0, 4.3, 0), (-7.2, 14.5, 1.0, 4.1, 1), (7.9, 17.0, 1.1, 1.4, 0), (-2.9, 22, 0.95, 5.2, 3), (3.4, 27, 1.0, 3.3, 1), (-9.5, 26, 1.1, 0.2, 2), (-1.2, 13.5, 0.9, 1.0, 5), (2.6, 17.5, 1.0, 2.0, 7), (12.5, 12.5, 1.1, 2.2, 3))
 for x, y, s, turn, k in near:
     woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.06, turn, s, (0.03 * rng.normal(), 0.03 * rng.normal()))
 
@@ -90,7 +90,7 @@ def drifts(x, y):
     """Leaves gather in hollows and against roots; between them the ground shows."""
     n = np.sin(x * 1.3 + 1.7 * np.sin(y * 0.8)) + np.sin(y * 1.7 + 1.3 * np.sin(x * 0.9 + 2)) + 0.7 * np.sin(x * 3.1 - y * 2.7)
     root = sum(np.exp(-(((x - a) ** 2 + (y - b) ** 2) / 0.9)) for a, b, *_ in near)
-    return np.clip(0.5 + 0.45 * n + root, 0.10, 1)
+    return np.clip(0.72 + 0.35 * n + root, 0.35, 1)
 
 
 # what has fallen lies damp and dull: no shine toward the low sun

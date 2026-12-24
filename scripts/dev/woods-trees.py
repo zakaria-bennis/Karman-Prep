@@ -215,7 +215,10 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             ends.append((at, d))
         line = np.array(line)
         thin = np.maximum(wide * (1 - np.linspace(0, 0.9, n + 1)), 0.0016)
-        tubes.append(tube(line, thin, {1: 12, 2: 5, 3: 3}[level], across))
+        if level == 1:  # a collar where it leaves the trunk, and knots along it
+            way = np.arange(n + 1) * length / n
+            thin = thin * (1 + 0.55 * np.exp(-way / (wide * 2.2)) + 0.10 * np.sin(way * 7 + r.uniform(0, 6)) * np.exp(-way / 3))
+        tubes.append(tube(line, thin, {1: 18, 2: 6, 3: 3}[level], across))
 
     h, turn = high * first, r.uniform(0, 6)
     while h < high * 0.9:
