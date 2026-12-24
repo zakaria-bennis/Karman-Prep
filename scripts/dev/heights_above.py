@@ -103,7 +103,7 @@ def fan(start, end, rows, cols, half, fine):
 def main():
     """Where a finished picture shows water, for places/plate.py's $PLACE_MASK:
 
-    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0; or leaf: all that is no wood; or foam: the surf, from <name>/foam.npz]
+    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0; or leaf: all that is no wood; or foam: how far in from the reef's edge, from <name>/foam.npz]
     """
     import os
     import sys
@@ -124,8 +124,8 @@ def main():
         b, dot = math.radians(face), float(surf["dot"])
         e, n = east + y * math.sin(b) + x * math.cos(b), north + y * math.cos(b) - x * math.sin(b)
         white = map_coordinates(surf["foam"].astype("f4"), [(float(surf["north"]) - n) / dot, (e - float(surf["west"])) / dot], order=1)
-        white = gaussian_filter(white * (y > 1) * (np.abs(z - level(x, y)) < 1.2), 1.0)
-        cv2.imwrite(out, (np.clip(white * 1.3, 0, 1) * 255).astype("u1"))
+        white[(y > 1) & (np.abs(z - level(x, y)) > 1.2)] = 1  # no wave breaks over a tree or a beach
+        cv2.imwrite(out, (np.clip(white, 0, 1) * 255).astype("u1"))
         print("surf", round(float((white > 0.1).mean()), 4))
         return
     land = Above(f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/{name}", east, north, face)

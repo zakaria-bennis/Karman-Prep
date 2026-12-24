@@ -77,12 +77,22 @@ tint = colour.mean(-1, keepdims=True) * np.array((0.72, 1.08, 1.16), "f4")
 colour += (tint - colour) * larger(1 - smooth(6, 13, deep))[..., None] * smooth(0.10, 0.22, light)[..., None]
 lace = 0.62 * cloudy(light.shape, 34, 3, 0.8) + 0.6 * np.abs(cloudy(light.shape, 15, 3, 0.8)) - 0.35 * np.abs(cloudy(light.shape, 9, 2, 0.8))
 crest = larger(smooth(5.5, 2.5, np.abs(deep - 3.5) * 2))  # where the swell trips over the reef's edge
-foam = smooth(0.36, 1.15, rim * (0.55 + 0.5 * crest) + 0.24 * lace * smooth(0.02, 0.30, rim)) * 0.92
+# (only what the last wave left lies here, in shreds: the waves themselves are live, in src/lib/places/coral-atoll)
+foam = smooth(0.55, 1.6, rim * (0.45 + 0.5 * crest) + 0.42 * lace * smooth(0.02, 0.30, rim)) * 0.55
 colour = colour * (1 - foam[..., None]) + foam[..., None] * np.array((0.70, 0.76, 0.78), "f4")
+ocean = cv2.GaussianBlur(((seen[..., :3].mean(-1) < 0.02) & (seen[..., 3] < 0.05)).astype("f4"), (0, 0), 1.5) > 0.5
+_, spots = cv2.connectedComponents(ocean.astype("u1"))
+ocean = spots == spots[-1, 0]  # not the lagoon, however deep
+inward = larger(cv2.GaussianBlur((distance_transform_edt(~ocean) - distance_transform_edt(ocean)).astype("f4"), (0, 0), 0.8)) * 10
+inward += 7 * cloudy(light.shape, 110, 3, 0.6)  # no reef's edge is a drawn line
+breaks = larger(cv2.GaussianBlur(((distance_transform_edt(~((seen[..., :3].min(-1) > 0.17) & (np.abs(cv2.resize(inward, seen.shape[1::-1]) - 40) < 90))) < 14)).astype("f4"), (0, 0), 5))
 by_trees = distance_transform_edt(cv2.GaussianBlur((leaf > 0.35).astype("f4"), (0, 0), 1.0) < 0.4) < 9  # surf throws infrared back too, but nothing grows there
-green, dry = larger(leaf), larger(cv2.GaussianBlur((~water & by_trees & (deep > 6)).astype("f4"), (0, 0), 0.7))
+dry = larger(cv2.GaussianBlur((~water & by_trees & (deep > 6)).astype("f4"), (0, 0), 0.7))
+dry = np.clip(dry + 0.16 * cloudy(light.shape, 34, 4, 0.7) * smooth(0.02, 0.4, dry) * (1 - smooth(0.75, 1.0, dry)), 0, 1)  # beaches with spits and bays
+green = larger(leaf) + 0.07 * cloudy(light.shape, 40, 4, 0.75)
 ground = np.stack([larger(cv2.GaussianBlur(seen[..., k], (0, 0), 1.0)) for k in range(3)], -1)
-np.savez(f"{kit.ASSETS}/tetiaroa/foam.npz", foam=foam.astype("f2"), west=box["west"], north=box["north"], dot=10 / FINER)  # for heights_above.py
+in_ = np.clip((inward + 60) / 220, 0, 1)
+np.savez(f"{kit.ASSETS}/tetiaroa/foam.npz", foam=(in_ * np.maximum(smooth(0.1, 0.6, breaks), smooth(0.6, 1.0, in_))).astype("f2"), west=box["west"], north=box["north"], dot=10 / FINER)  # for heights_above.py
 print("map", colour.shape, "foam", round(float(foam.mean()), 4), flush=True)
 
 
@@ -162,11 +172,24 @@ if h.ONLY != "land":
     shares = [share / len(some) for some, share in sorts for _ in some]
     for k, one in enumerate(kinds):
         one.name = f"{k:03d} {one.name}"  # Blender hands them out by name, so the names keep our order
+
+    def groves(x, y):
+        """Where coconuts were planted once, or stand by themselves: 0 to 1."""
+        return smooth(0.35, 0.95, h.patches(x, y, 260, 8) + 0.35 * h.patches(x, y, 60, 9))
+
+    def gaps(x, y):
+        return 1 - 0.85 * smooth(1.25, 1.7, h.patches(x, y, 75, 10))
+
+    def size(x, y):
+        return np.clip(1 + 0.30 * h.patches(x, y, 110, 6) + 0.16 * h.patches(x, y, 24, 7), 0.42, 1.8) * (0.55 + 0.45 * smooth(0.40, 0.75, reef.look(green, x, y)))
+
+    mixed = [share * (0.25 if one in star else 1) for one, share in zip(kinds, shares)]
     for name, start, end, apart in (("near", 900, 3200, 4.2), ("far", 3200, 9500, 7.0)):
-        grown = h.grow(reef, name, kinds, shares, start, end, apart, 0.62, 1.2, HALF, EYE, wood, 18, 0.6, 0.12)
+        grown = h.grow(reef, name, kinds, mixed, start, end, apart, 0.5, 1.25, HALF, EYE, lambda x, y, z: wood(x, y, z) * gaps(x, y) * (1 - 0.9 * groves(x, y)), 18, 0.6, 0.12)
         if grown:
-            h.slim(grown, 0.8, 1.35, lambda x, y: np.clip(1 + 0.22 * h.patches(x, y, 60, 6) + 0.12 * h.patches(x, y, 17, 7), 0.55, 1.6))
-        h.grow(reef, name + " palms by the shore", star, [1] * len(star), start, end, apart * 1.3, 0.55, 1.0, HALF, EYE, shore, 18, 0.5, 0.16)
+            h.slim(grown, 0.7, 1.45, size)
+        h.grow(reef, name + " palms", star, [1] * len(star), start, end, apart * 1.35, 0.6, 1.1, HALF, EYE, lambda x, y, z: wood(x, y, z) * gaps(x, y) * groves(x, y) * 0.85, 18, 0.5, 0.14)
+        h.grow(reef, name + " palms by the shore", star, [1] * len(star), start, end, apart * 1.2, 0.45, 1.05, HALF, EYE, lambda x, y, z: shore(x, y, z) * smooth(-0.8, 0.6, h.patches(x, y, 45, 11)), 18, 0.5, 0.24)
 
 if h.light == "night":
     kit.sky("qwantani_dusk_2_puresky", 70, 3, 0.02, (1, 0.6, 0.6), 0.42)  # violet, a while after sunset
