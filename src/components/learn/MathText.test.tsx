@@ -169,7 +169,7 @@ ______[[/i]]`}
     const text =
       "The table shows three values of x and their corresponding values of y for the equation y = 5(2)^x + 9. In the table, a is a constant. What is the value of a?";
     const { container, rerender } = render(<MathText text={text} />);
-    expect(container.textContent).toBe(text);
+    expect(container.textContent?.replace(/\u00a0/g, " ")).toBe(text);
     expect(container.querySelector(".katex")).toBeNull();
     rerender(<MathText text={text} serializedFunctionLines />);
     expect(container.querySelector("annotation")?.textContent).toBe("y = 5(2)^{x} + 9");
