@@ -4,11 +4,19 @@ import CabinStage from "@/components/auth/CabinStage";
 import { cabinFont } from "@/components/auth/cabin-font";
 import { greetingsFor } from "@/components/auth/greetings";
 import SitePage from "@/components/site/SitePage";
+import { pageMeta } from "@/components/site/meta";
+import { ROUTES } from "@/components/site/routes";
 import { devBypassClerkId, safeAuth } from "@/lib/auth/dev-auth";
 import { safeNext } from "@/lib/auth/portal-home";
 import { NEW_TEST_STUDENT, switchHref } from "@/lib/auth/test-accounts";
 import { redirect } from "next/navigation";
 import { litFonts } from "@/components/site/home/fonts";
+
+export const metadata = pageMeta(
+  ROUTES.signUp,
+  "Karman Prep: Create your account",
+  "Make a free Karman account, take the free level check, and get a study plan for your SAT."
+);
 
 export default async function Page({
   searchParams,

@@ -125,10 +125,9 @@ const OPEN_GAIN = guaranteedGain(OPEN_START, G.trackOf["private-10"]);
 
 const COPY = copyWithFills`
 ## 1 Opening
-headline: Our average student gains ${TR.averageGain} points. You don't have to be average.
-text: Take a free 30-minute level check. Get a study plan built from what you got wrong.
+headline: The SAT prep machine that raises scores by ${TR.averageGain} points on average.
 button: Get your study plan
-button note: ${FREE.questionLimit} practice questions and a full-length practice exam. No payment required.
+button note: Average from Karman 1:1 tutoring. Free to start, no payment required.
 
 ## 2 Live classes
 headline: Live classes with only ${w(CLASS)} students.
@@ -366,7 +365,7 @@ cohort unit: ${w(MP.weeks)} weeks
 cohort note: or ${SPLIT}
 cohort button: Reserve a seat
 sat: Select your SAT date
-starts: Classes start
+starts: Classes start the week of
 closes: Enrollment closes
 small line: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 small bullets: Everything in ${PRO.name} | ${P10.hours} hours one-on-one, once a week | Book and reschedule your own sessions | A full practice test every week | A note to you after every session
@@ -485,7 +484,7 @@ second button: See the school view
 
 ## 102 Schools: what each student gets
 headline: What each student gets.
-rows: Their own plan = Their own account, practice history and Daily 10. No shared logins and no shared question pool | Every question in ${GP.name} = ${QB.verifiedCount} questions across all ${QB.skills} SAT skills, each with a written explanation | The Daily 10 = Ten questions a day, picked from the skills each student misses | ${QB.proTests} full-length practice tests = Timed, on the platform, with a breakdown by domain
+rows: Our flagship plan, on their own account = Their own scores, their own mistakes, their own practice. No shared logins. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
 note: ${GP.without}
 
 ## 103 Schools: how it starts
@@ -509,24 +508,25 @@ many: districts
 none: Not on the map yet. Book a call and yours can be next.
 
 ## 111 Tutors: opening
-headline: Give up to ${TA.maxStudents} of your students SAT practice with one code.
-text: For independent tutors. ${$(TA.monthly)} a month. Your students redeem your code and get ${GP.name} free while you subscribe. You see what each student practices.
+headline: Walk into every session knowing what to teach.
+text: Karman shows you what each student missed and why, lines up the questions to go over together, and writes the status email to their parents.
 button: Start as a tutor affiliate
-button note: ${$(TA.monthly)} a month. ${PLAN_RENEWAL}
-second button: See your dashboard
+button note: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL}
+second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get.
-rows: ${GP.name} = ${QB.verifiedCount} questions across all ${QB.skills} SAT skills, with written explanations | The Daily 10 = Ten questions a day, picked from the skills they miss | ${QB.proTests} full-length practice tests = Timed, on the platform | Free = For as long as your subscription is active
+rows: Our flagship plan, for free = ${PRO.name} is ${$(PRO.monthly)} a month on its own. Your students pay nothing while your plan is active. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
 note: ${GP.without}
 
 ## 113 Tutors: what you get
-headline: What you can do for your students.
-rows: See their progress = Math and Reading at a glance, then every skill | Assign work = Practice for one student at a time | Manage your roster = Up to ${TA.maxStudents} students on your code | Remove a student = The seat opens for someone else
+headline: You teach. We take the notes.
+rows: Prepare in minutes = See what to teach next, which homework is done, and what cost them points on their last practice test. | Go over mistakes together = Every question they missed, on the same screen they practice on. Then set the homework, and see when they finish it. | Keep parents updated = We write the status email for you, based on the session. Edit it, then send it to the parents in one click. | All your students, one screen = Scores, homework, practice and test dates. Anyone falling behind is at the top. | Practice that works = Daily questions, timed sets and full-length tests, each backed by a published study.
+research link: See the research behind it
 
 ## 114 Tutors: close
 headline: Put your students on Karman.
-text: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. When you stop, your students keep their accounts and move to the Free plan.
+text: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL} If you stop, your students keep their accounts and move to the Free plan.
 button: Start as a tutor affiliate
 
 ## 140 Schools: the sum
@@ -543,20 +543,13 @@ groups: Period 2 | Period 4 | Period 6
 show all: Show all {n}
 sample: A sample school. Every name and number here is made up.
 
-## 142 Tutors: the sum
-ask: Students on your code
-unit: students
-per: Your cost per student, a month
-note: One price, ${$(TA.monthly)} a month, for up to ${TA.maxStudents} students at a time.
-
-## 143 Tutors: the dashboard
-headline: See all of your students on one screen.
-groups: Class | Private | Class
-show all: Show all {n}
-sample: A sample roster. Every name and number here is made up.
+## 142 Tutors: the portal's screens
+opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
+screens: A student's page: a predicted 1430, four hours of practice this week, the next session with a button to join it, the three skills of the next lesson, the last practice exam with the skills that lost the most points, and the homework. | A session: the student's mistakes grouped by domain and skill, each with where it was made, a graph, the question with the student's answer and the right one, and the explanation. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Seven students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. | A student's progress: a predicted 1430, up from 1290 in two months, with a calendar of the days practiced.
+sample: The students are made up. The portal is real.
 
 ## 144 Tutors: teach for us
-text: Want to teach for Karman instead? Send us your resume and your portfolio.
+text: Want to teach for Karman instead? Send us your resume.
 link: Apply to tutor
 
 ## 90 Photos
@@ -588,6 +581,7 @@ sign in link: Sign in
 terms link: Terms of Service
 privacy link: Privacy Policy
 cookies link: Cookie Policy
+credits link: Picture credits
 refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs

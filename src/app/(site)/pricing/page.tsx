@@ -10,7 +10,7 @@ import { liveWords } from "@/lib/live-words/load";
 
 export const metadata = pageMeta(
   ROUTES.pricing,
-  "Karman Prep: pricing",
+  "Karman Prep: Pricing",
   `Every Karman price on one page: ${PRO_PLAN.name} self-study from ${formatPrice(Math.round(PRO_PLAN.year / 12))} a month, the live cohort at ${formatPrice(MARCH_PROGRAM.price)} and private tutoring, with the guarantee in full: up to +${guaranteeMax("private")} points, set by the starting score, or your money back.`
 );
 

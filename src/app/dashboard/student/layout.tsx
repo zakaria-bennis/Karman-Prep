@@ -23,7 +23,8 @@ import { StudentModeScript } from "./_portal/StudentModeScript";
 import { quizGuardOff } from "@/lib/integrity/guard-off";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
 import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
-import { questionAskOn } from "@/lib/question-ask/model";
+import { hasFullTutor, questionAskOn } from "@/lib/question-ask/model";
+import { voiceOn } from "@/lib/voice/settings";
 import { RemixOn } from "@/components/learn/remix/remix-on";
 import { remixOn } from "@/lib/remix/settings";
 
@@ -36,13 +37,21 @@ export const viewport: Viewport = {
 };
 
 /** What every quiz inside is told: the account's guard, and what the server has switched on. */
-const quizzesTold = (guardOff: boolean, page: React.ReactNode) => (
+const quizzesTold = (guardOff: boolean, voice: boolean, page: React.ReactNode) => (
   <QuizGuardOff off={guardOff}>
-    <AskBarOn on={questionAskOn(process.env)}>
+    <AskBarOn on={questionAskOn(process.env)} voice={voice}>
       <RemixOn on={remixOn(process.env)}>{page}</RemixOn>
     </AskBarOn>
   </QuizGuardOff>
 );
+
+/** Whether this student may talk to the tutor. Their plan is read only while talking is switched on. */
+const mayTalk = async (clerkId: string): Promise<boolean> =>
+  voiceOn(process.env) &&
+  (await getPlan(clerkId).then(
+    (p) => hasFullTutor(p.planId),
+    () => false
+  ));
 
 const TAUGHT_PLANS = ["cohort", "private-10", "private-20"] as const;
 
@@ -56,6 +65,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
   const settings = studentSettings(userId);
   // an account the quiz lets off its screenshot guard (guard-off.ts), read beside the account
   const guardOff = quizGuardOff(userId);
+  const voice = mayTalk(userId);
   const row = await accountRow(userId);
   const mode = async () => <StudentModeScript dark={startsDark(null, (await settings)?.prefs)} />;
   const user = row
@@ -79,7 +89,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
       <>
         {await mode()}
         <ViewAsBanner />
-        {quizzesTold(await guardOff, children)}
+        {quizzesTold(await guardOff, await voice, children)}
       </>
     );
   }
@@ -101,7 +111,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
     <>
       {await mode()}
       <ViewAsBanner />
-      {quizzesTold(await guardOff, children)}
+      {quizzesTold(await guardOff, await voice, children)}
     </>
   );
 }

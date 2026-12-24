@@ -87,8 +87,7 @@ describe("sendMessageAction", () => {
       (await actions.sendMessageAction({ studentId: LINKED, kind: "message", body: " " })).ok
     ).toBe(false);
     expect(
-      (await actions.sendMessageAction({ studentId: LINKED, kind: "move_session", body: "Later" }))
-        .ok
+      (await actions.sendMessageAction({ studentId: LINKED, kind: "miss_class", body: "Later" })).ok
     ).toBe(false);
     expect(postFamilyMessage).not.toHaveBeenCalled();
   });
@@ -96,11 +95,26 @@ describe("sendMessageAction", () => {
   it("refuses a session that is not coming up for this student", async () => {
     const r = await actions.sendMessageAction({
       studentId: LINKED,
-      kind: "move_session",
+      kind: "miss_class",
       sessionId: OTHER,
       body: "Later",
     });
     expect(r).toEqual({ ok: false, text: "That session isn't coming up anymore. Pick another." });
+    expect(postFamilyMessage).not.toHaveBeenCalled();
+  });
+
+  it("no longer takes a request to book or move: a parent does both in the calendar", async () => {
+    for (const kind of ["book_session", "move_session"])
+      expect(
+        (
+          await actions.sendMessageAction({
+            studentId: LINKED,
+            kind,
+            sessionId: OTHER,
+            body: "Mon",
+          })
+        ).ok
+      ).toBe(false);
     expect(postFamilyMessage).not.toHaveBeenCalled();
   });
 

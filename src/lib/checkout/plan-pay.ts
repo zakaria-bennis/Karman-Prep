@@ -12,7 +12,7 @@ import {
   subscriptionMetadataSchema,
 } from "@/lib/integrations/stripe/schemas";
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
-import { bankFailed } from "@/lib/billing/rules";
+import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import {
@@ -77,6 +77,8 @@ export type PlanPayment =
   | { state: "gone" | "failed"; spec: StripePriceSpec }
   /** A package this student may not have: not opened. The buyer goes back to `back`, told why. */
   | { state: "closed"; spec: StripePriceSpec; said: CheckoutNotice | null; back: string }
+  /** Stripe could not be asked. The buyer may have just paid, so they are never sent to buy again. */
+  | { state: "trouble" }
   /** Paid, then refused (a Cohort seat, only a race can do it): no hours, a refund is coming. */
   | { state: "refused"; spec: StripePriceSpec };
 
@@ -356,6 +358,7 @@ export async function planPayment(
     };
   } catch (e) {
     console.error("[plan-pay] could not open the payment", e);
-    return null;
+    // a checkout Stripe does not know is nobody's; anything else is a hiccup
+    return notAtStripe(e) ? null : { state: "trouble" };
   }
 }

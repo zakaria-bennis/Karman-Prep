@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { PLACE_COUNT, PLACE_NAMES } from "@/lib/places/visit";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { themeBootstrapScript } from "./palettes";
 import { deviceThemeBootstrapScript } from "./device-mode";
@@ -181,20 +182,23 @@ it("a switch made in this tab is kept, so the next screen's head script already 
   expect(root.getAttribute("data-kp-mode")).toBe("light");
 });
 
-it("numbers each visit to a signed-in screen, and keeps it through a reload", () => {
+it("puts each visit to a signed-in screen in the next place, and keeps it through a reload", () => {
   lightDevice();
   const at = () => root.getAttribute("data-kp-visit");
   boot("/pricing");
   expect(at()).toBeNull();
   boot("/dashboard/student");
-  expect(at()).toBe("1");
+  expect(at()).toBe(String(1 % PLACE_COUNT));
+  expect(root.style.getPropertyValue("--still-night-phone")).toContain(
+    `/places/${PLACE_NAMES[1 % PLACE_COUNT]}/still-night-phone.webp`
+  );
   boot("/learn/exam");
-  expect(at()).toBe("1");
+  expect(at()).toBe(String(1 % PLACE_COUNT));
   // a new tab, or the next day
   sessionStorage.clear();
   boot("/dashboard/student");
-  expect(at()).toBe("2");
-  localStorage.setItem("karman-place", "29");
+  expect(at()).toBe(String(2 % PLACE_COUNT));
+  localStorage.setItem("karman-place", String(PLACE_COUNT - 1));
   sessionStorage.clear();
   boot("/dashboard/student");
   expect(at()).toBe("0");

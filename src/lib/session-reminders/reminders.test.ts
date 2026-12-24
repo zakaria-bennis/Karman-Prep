@@ -1,8 +1,9 @@
 // The email the day before a session: who gets it, when, once each, and only when switched on. Invented
 // people.
 import { describe, expect, it, vi } from "vitest";
+import { drawMail } from "@/lib/mail/mail";
 import {
-  reminderHtml,
+  reminderMail,
   reminderSubject,
   remindersDue,
   remindersOn,
@@ -71,7 +72,7 @@ describe("what it says", () => {
 
   it("the session and its time where they are", () => {
     expect(reminderSubject(mine)).toBe("Tomorrow at 4:00 PM PST: 1:1 session with Sam");
-    const html = reminderHtml(mine, links);
+    const html = drawMail(reminderMail(mine, links.open), links).html;
     expect(html).toContain("Wednesday, January 13");
     expect(html).toContain("4:00 PM PST");
     expect(html).toContain('href="https://x.test/s?a=1&amp;b=2"');
@@ -90,7 +91,7 @@ describe("what it says", () => {
       child: { id: "x", firstName: "<b>" },
       coming: [{ ...session, what: "<i>" }],
     };
-    expect(reminderHtml(odd, links)).not.toMatch(/<b>|<i>/);
+    expect(drawMail(reminderMail(odd, links.open), links).html).not.toMatch(/<b>|<i>/);
   });
 });
 

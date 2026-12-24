@@ -33,10 +33,10 @@ const server = await createServer({
         find: "@/app/learn/saved-question-actions",
         replacement: path.join(root, "tests/quiz-shell/fixture/actions.ts"),
       },
-      // The quiz's filmed world: the plain backdrop here (no-film.tsx says why).
+      // The live place behind the quiz: the plain backdrop here (no-place.tsx says why).
       {
-        find: "@/components/portal/PortalFilm",
-        replacement: path.join(fixture, "no-film.tsx"),
+        find: "@/components/portal/PortalPlace",
+        replacement: path.join(fixture, "no-place.tsx"),
       },
       { find: "@sentry/nextjs", replacement: path.join(fixture, "platform.tsx") },
       { find: "next/navigation", replacement: path.join(fixture, "platform.tsx") },

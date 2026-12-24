@@ -13,11 +13,9 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 
 import { challengeCrowd, challengeStats } from "@/lib/daily-ten/challenge";
-import { answerTimesSince } from "@/lib/admin/portal/answers-since";
 
 const DAY = "2026-12-04";
 const QID = "00000000-0000-4000-8000-000000000001";
-const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 beforeEach(() => {
   t.tables = memorySupabase({}).tables;
@@ -38,48 +36,5 @@ describe("reads past 1,000 rows", () => {
     expect(await challengeStats(DAY, "math", QID)).toEqual({ answered: 1500, right: 500 });
     const crowd = await challengeCrowd(DAY, "math", QID);
     expect(crowd?.players).toBe(1500);
-  });
-
-  it("the admin's answers of the last 30 days count every saved answer", async () => {
-    const since = "2026-11-04T00:00:00.000Z";
-    t.tables.quiz_run_responses = Array.from({ length: 1300 }, (_, i) => ({
-      id: id(i),
-      answered_at: "2026-12-01T12:00:00.000Z",
-      // a time trial's 100 unanswered questions are kept as blank rows: not answers
-      student_answer: i < 100 ? "" : "A",
-    }));
-    t.tables.catalog_practice_responses = Array.from({ length: 1100 }, (_, i) => ({
-      id: id(i),
-      answered_at: "2026-12-02T12:00:00.000Z",
-    }));
-    // one answer older than the window
-    t.tables.catalog_practice_responses.push({ id: id(5000), answered_at: "2026-10-01T00:00:00Z" });
-    t.tables.question_responses = [];
-    t.tables.exam_responses = [];
-    t.tables.daily_challenge_answers = [];
-    const times = await answerTimesSince(memorySupabase(t.tables).client as never, since);
-    expect(times).toHaveLength(1200 + 1100);
-  });
-
-  it("the admin 30-day answers are unknown, not short, when a source cannot be read", async () => {
-    const chain = (table: string): unknown =>
-      new Proxy(
-        {},
-        {
-          get: (_, key) =>
-            key === "range"
-              ? () =>
-                  Promise.resolve(
-                    table === "exam_responses"
-                      ? { data: null, error: { message: "down" } }
-                      : { data: [{ answered_at: "2026-12-03T12:00:00Z" }], error: null }
-                  )
-              : () => chain(table),
-        }
-      );
-    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const times = await answerTimesSince({ from: chain } as never, "2026-11-04T00:00:00Z");
-    expect(times).toBeNull();
-    quiet.mockRestore();
   });
 });

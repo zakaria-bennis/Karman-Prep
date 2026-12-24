@@ -35,6 +35,7 @@ vi.mock("@/lib/parent/daily-email-cron", () => ({ runDailyParentEmailsNow: async
 vi.mock("@/lib/student-email/cron", () => ({ runStudentEmailsNow: async () => null }));
 vi.mock("@/lib/parent/alerts-cron", () => ({ runParentAlertsNow: async () => null }));
 vi.mock("@/lib/message-assistant/sweep-cron", () => ({ runAssistantSweepNow: async () => null }));
+vi.mock("@/lib/mail/runs/run", () => ({ runMails: async () => ({ sent: 0, failed: 0 }) }));
 vi.mock("@/lib/integrity/job", () => ({ runIntegrityJobNow: async () => null }));
 vi.mock("@/lib/observability/cron", () => ({
   withCronInstrumentation: (_: string, handler: unknown) => handler,
@@ -48,6 +49,7 @@ const request = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", "synthetic-secret");
+  vi.stubEnv("RESEND_API_KEY", "made-up");
   m.success.mockResolvedValue(undefined);
   m.retry.mockResolvedValue(undefined);
   m.booking.mockResolvedValue(undefined);

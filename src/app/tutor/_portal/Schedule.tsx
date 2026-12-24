@@ -3,8 +3,9 @@
 // Schedule: the tutor's week, Sunday to Saturday, laid out as the week on the student's Homework is:
 // one column a day, today lifted, each session tinted by its sort. Arrows step from week to week.
 // Pressing a session opens what can be done about it: its brief or its class, Zoom, a message, its
-// status or its attendance once held, and canceling. Students book the times open on the tutor's own
-// calendar. On a phone the days stack, and an empty day is left out.
+// status or its attendance once held, and canceling. A Karman tutor's students book the times open on
+// their calendar; an outside tutor adds their own here (OwnSession.tsx). On a phone the days stack, and an
+// empty day is left out.
 import { useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -18,6 +19,8 @@ import { Empty, Head, Sheet } from "./Bits";
 import { actionCancelSession } from "./booking-actions";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { AddSession, JoinNext } from "./OwnSession";
+import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
 import { DOOR_MS, clock, dateLong, useStudentById, useTutor } from "./tutorData";
 import s from "./schedule.module.css";
@@ -46,6 +49,9 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const [gone, setGone] = useState<string[]>([]);
   const [taken, setTaken] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
+  const own = data.kind === "affiliate";
+  const mayAdd = own && !data.readOnly && data.students.length > 0;
+  const [adding, setAdding] = useState(false);
   if (!mounted)
     return (
       <div className={t.page}>
@@ -88,7 +94,13 @@ export default function Schedule({ onGo }: { onGo: Go }) {
 
   return (
     <div className={t.page}>
-      <Head title="Schedule" />
+      <Head title="Schedule">
+        {mayAdd && (
+          <button type="button" className={kit.go} onClick={() => setAdding(true)}>
+            Add a session
+          </button>
+        )}
+      </Head>
       <section className={`${glass} ${s.board}`} aria-label="Week">
         <header>
           <button
@@ -180,7 +192,11 @@ export default function Schedule({ onGo }: { onGo: Go }) {
         {all.length === 0 && (
           <Empty
             title={week === 0 ? "Nothing booked this week" : "Nothing booked"}
-            line="Students book the times open on your calendar, and they show here."
+            line={
+              own
+                ? "Sessions you add show here, and in your student's portal."
+                : "Students book the times open on your calendar, and they show here."
+            }
           />
         )}
       </section>
@@ -210,6 +226,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           />
         )}
       </Sheet>
+      <AddSession open={adding} students={data.students} onClose={() => setAdding(false)} />
       <AttendSheet
         of={attend}
         readOnly={data.readOnly}
@@ -251,7 +268,11 @@ function Session({
   const cancel = async () => {
     setBusy(true);
     setError(null);
-    const r = await actionCancelSession({ bookingId: of.id }).catch(() => null);
+    const r = await (
+      of.kind === "own"
+        ? actionCancelOwnSession({ sessionId: of.id })
+        : actionCancelSession({ bookingId: of.id })
+    ).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't cancel. Check the connection.");
     onCanceled();
@@ -261,8 +282,9 @@ function Session({
     return (
       <>
         <p className={s.when}>
-          {student?.first ?? of.who} and their parents get an email, and the hours go back to them.
-          They book a new time on your calendar.
+          {of.kind === "own"
+            ? `It leaves your Schedule and ${student?.first ?? of.who}'s. Tell them yourself.`
+            : `${student?.first ?? of.who} and their parents get an email, and the hours go back to them. They book a new time on your calendar.`}
         </p>
         {error && <Say tone="problem">{error}</Say>}
         <div className={s.ends}>
@@ -288,6 +310,8 @@ function Session({
 
   const zoom: ReactNode = over ? null : of.kind === "private" ? (
     <StartZoom key="zoom" bookingId={of.id} quiet={!door} />
+  ) : of.kind === "own" ? (
+    <JoinNext key="zoom" url={of.joinUrl} onGo={onGo} quiet={!door} />
   ) : of.joinUrl ? (
     <a
       key="zoom"
@@ -310,7 +334,13 @@ function Session({
           <button
             type="button"
             className={kit.go}
-            onClick={() => onGo({ page: "chat", view: "statuses", status: of.id })}
+            onClick={() =>
+              onGo(
+                of.kind === "own"
+                  ? { page: "statuses", status: of.id }
+                  : { page: "chat", view: "statuses", status: of.id }
+              )
+            }
           >
             Write status
           </button>
@@ -340,11 +370,15 @@ function Session({
             Message
           </button>
         )}
-        {of.kind === "private" && ahead && of.status === "scheduled" && !readOnly && (
-          <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
-            Cancel session
-          </button>
-        )}
+        {of.kind !== "class" &&
+          (ahead || of.kind === "own") &&
+          of.status === "scheduled" &&
+          !of.noteSent &&
+          !readOnly && (
+            <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
+              Cancel session
+            </button>
+          )}
       </div>
     </>
   );

@@ -14,6 +14,7 @@ import { scoreSection, toResponses, type AnsweredItem } from "@/lib/sat-engine/s
 import type { EngineItem } from "@/lib/sat-engine/params";
 import { buildPacing, type PaceNorms, type Pacing } from "./pacing";
 import { MODULE_ORDER, type ExamSection, type ModuleKey } from "./plan";
+import type { HeldSkill } from "./held";
 import { reinforceSkills, type ReinforceSkill } from "./reinforce";
 
 export type GradedAnswer = {
@@ -81,6 +82,9 @@ export type ExamResult = {
   predicted: { before: number | null; after: number | null };
   /** Every skill with a scored miss, the costliest first (the ending shows three, then See all). */
   reinforce: ReinforceSkill[];
+  /** Skills the student had been getting wrong in a way Karman noticed, all right this time (held.ts).
+   *  Missing on exams finished before 2026-12-23. */
+  held?: HeldSkill[];
   pacing: Pacing;
   /** Minutes used in each module. */
   minutes: Record<ModuleKey, number>;

@@ -4,6 +4,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { ExamResult } from "@/lib/exams/result";
+import { readNotes, userIdOf } from "@/lib/student-memory/store";
+import { dayKey } from "@/lib/student/streak";
 import { loadPlanAnswers } from "@/lib/study-plan/answers";
 import { classFindings, findingsOf, type ClassFinding, type Findings } from "./findings";
 
@@ -13,29 +15,28 @@ const LOOK_BACK = 45 * 86_400_000;
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 /** Null when the answers could not be read: the page opens and says so. */
-export async function loadFindings(
-  who: { clerkId: string; first: string },
-  nowMs = Date.now()
-): Promise<Findings | null> {
+export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise<Findings | null> {
   const d = db();
   const since = new Date(nowMs - LOOK_BACK).toISOString();
   try {
-    const [read, levels, exam] = await Promise.all([
-      loadPlanAnswers(d, who.clerkId, since),
-      d.from("student_skill72_levels").select("skill_id, level").eq("student_id", who.clerkId),
+    const [read, levels, exam, notes] = await Promise.all([
+      loadPlanAnswers(d, clerkId, since),
+      d.from("student_skill72_levels").select("skill_id, level").eq("student_id", clerkId),
       d
         .from("exam_sittings")
         .select("result")
-        .eq("student_id", who.clerkId)
+        .eq("student_id", clerkId)
         .not("completed_at", "is", null)
         .gte("completed_at", since)
         .order("completed_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      userIdOf(clerkId, d)
+        .then((id) => (id ? readNotes(id, d, nowMs) : []))
+        .catch(() => []),
     ]);
     const cost = (exam.data as { result: ExamResult | null } | null)?.result?.reinforce;
     return findingsOf({
-      first: who.first,
       answers: read.answers,
       levels: Object.fromEntries(
         ((levels.data ?? []) as { skill_id: string; level: number }[]).map((l) => [
@@ -44,6 +45,8 @@ export async function loadFindings(
         ])
       ),
       cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, r.points])) : undefined,
+      notes,
+      today: dayKey(nowMs),
     });
   } catch (e) {
     console.error("[tutor] findings could not be read:", (e as Error)?.message ?? e);
@@ -70,7 +73,7 @@ export async function classMembersFindings(
   ).flatMap((m) =>
     m.user ? [{ clerkId: m.user.clerk_id, first: m.user.first_name?.trim() || "Student" }] : []
   );
-  return Promise.all(who.map(async (w) => ({ ...w, findings: await loadFindings(w) })));
+  return Promise.all(who.map(async (w) => ({ ...w, findings: await loadFindings(w.clerkId) })));
 }
 
 /** The skills most of a class still misses. Null when they could not be read. */

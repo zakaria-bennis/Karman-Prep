@@ -1,6 +1,6 @@
 "use client";
 
-// Today, a Karman tutor's home, laid out as the student's Homework is.
+// Today, a tutor's home, laid out as the student's Homework is.
 //   The banner   the next session, on the painted place its student sees for it, with a clock
 //                counting down, the skills to teach, and one button (NextBanner.tsx).
 //   The left     a ring that fills as the day's work is done, with what is left inside it, and the
@@ -29,6 +29,7 @@ import { Chev, Empty, Head } from "./Bits";
 import { markDone, useDoneToday, type DoneTask } from "./doneToday";
 import type { Go } from "./go";
 import { NextBanner, type Lesson } from "./NextBanner";
+import { JoinNext } from "./OwnSession";
 import { StartZoom } from "./StartZoom";
 import { TaskIcon } from "./TaskIcon";
 import { DOOR_MS, Face, ago, clock, dayIn, dayWord, useStudentById, useTutor } from "./tutorData";
@@ -99,6 +100,8 @@ function Row({
   hold: (el: HTMLDivElement | null) => void;
 }) {
   const { name, line } = wordsOf(task, now);
+  // an outside tutor's status is already written
+  const word = task.kind === "status" && task.session.kind === "own" ? "Review" : DO[task.kind];
   return (
     <li data-in>
       <div
@@ -112,7 +115,7 @@ function Row({
           <b>{name}</b>
           <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
         </span>
-        {task.kind === "status" && (
+        {task.kind === "status" && task.session.kind !== "own" && (
           <em className={s.left} data-late={task.left < 0 || undefined}>
             {task.left < 0 ? "Late" : `${Math.max(1, Math.round(task.left / 3_600_000))}h left`}
           </em>
@@ -130,10 +133,10 @@ function Row({
             type="button"
             className={first ? kit.go : kit.quiet}
             disabled={busy}
-            aria-label={`${DO[task.kind]}: ${name}`}
+            aria-label={`${word}: ${name}`}
             onClick={onDo}
           >
-            {DO[task.kind]}
+            {word}
           </button>
         </div>
       </div>
@@ -262,6 +265,7 @@ export default function Today({ onGo }: { onGo: Go }) {
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const rows = useRef(new Map<string, HTMLDivElement>());
 
+  const own = data.kind === "affiliate";
   const minute = Math.floor(now / 60_000) * 60_000;
   const next = useMemo(
     () => data.sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
@@ -351,7 +355,11 @@ export default function Today({ onGo }: { onGo: Go }) {
         });
       }
       case "status":
-        return onGo({ page: "chat", view: "statuses", status: task.session.id });
+        return onGo(
+          task.session.kind === "own"
+            ? { page: "statuses", status: task.session.id }
+            : { page: "chat", view: "statuses", status: task.session.id }
+        );
       case "chat":
         // opening the chat reads it
         markDone({ id: task.id, kind: "chat", name: wordsOf(task, minute).name });
@@ -419,6 +427,8 @@ export default function Today({ onGo }: { onGo: Go }) {
     zoom =
       next.kind === "private" ? (
         <StartZoom bookingId={next.id} />
+      ) : next.kind === "own" ? (
+        <JoinNext url={next.joinUrl} onGo={onGo} />
       ) : next.joinUrl ? (
         <a className={kit.go} href={next.joinUrl} target="_blank" rel="noreferrer">
           Start on Zoom
@@ -502,15 +512,27 @@ export default function Today({ onGo }: { onGo: Go }) {
             ) : data.students.length === 0 ? (
               <Empty
                 title="No students yet"
-                line="Your students and classes appear here once you are matched."
-              />
+                line={
+                  own
+                    ? "Send your code to a student, and what they need shows here."
+                    : "Your students and classes appear here once you are matched."
+                }
+              >
+                {own && (
+                  <button type="button" className={kit.go} onClick={() => onGo({ page: "code" })}>
+                    Share your code
+                  </button>
+                )}
+              </Empty>
             ) : (
               <Empty
                 title="Nothing waiting"
                 line={
                   next
                     ? `Next is ${next.who}, ${dayIn(next.start, minute)} at ${clock(next.start)}.`
-                    : "Attendance, statuses, messages and homework to set show up here."
+                    : own
+                      ? "Statuses to send, flagged questions and homework to set show up here."
+                      : "Attendance, statuses, messages and homework to set show up here."
                 }
               />
             )}

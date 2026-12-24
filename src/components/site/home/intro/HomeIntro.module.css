@@ -1,36 +1,11 @@
-/* The home page's intro (HomeIntro.tsx), from the approved draft (Karman-Prep-ops/finish-1217/logo-motion,
-   build.py: its keyframes, timings and colours). Everything moves by transform and opacity, plus the
-   flying logo's two colours as it lands. The classes on <html> come from boot.ts: intro-on (cover up and
-   playing), intro-hold (waiting for the valley), intro-out (the hand-off), intro-landed, intro-skip.
-   Without them, and without scripts, the cover is never shown.
-   The clock, in seconds: the letters fall from 0.08, one every 0.085; the fox from 0.925; he lands at 1.42
-   and the word feels it; ears at 1.48, a blink at 2.04; the flight leaves at 2.37 (INTRO_FLY_AT). */
+/* The home page's intro (HomeIntro.tsx): the logo falls over the valley and flies to the menu. Everything
+   moves by transform. The classes on <html> come from boot.ts: intro-on (playing), intro-out (the hand-off),
+   intro-landed, intro-skip. Without them, and without scripts, it is never shown.
+   The clock, in seconds: the letters fall from 0, one every 0.045; the fox from 0.23; he lands at 0.62 and
+   the word feels it; ears at 0.68; the flight leaves at 1.15 (INTRO_FLY_AT). */
 .veil {
   display: none;
-  --swing: cubic-bezier(0.45, 0, 0.25, 1);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
-  /* the clouds, far to near, lit edge and body; the dawn; the sun; the stars that stay */
-  --c4a: #ffdcae;
-  --c4b: #c79aa6;
-  --c9a: #ffe6c4;
-  --c9b: #dcb9b0;
-  --c12a: #fff1dc;
-  --c12b: #efe0d4;
-  --dawn: #33407a, #6d6aa6 34%, #c98f9a 58%, #f3b48a 76%, #fbe0b8;
-  --sun: rgb(255 244 214), rgb(255 206 140 / 0.75) 20%, rgb(255 170 110 / 0.2) 46%, transparent 66%;
-  --stars-late: 0.12;
-}
-/* dark mode: the sky stays night and the light is the moon's */
-:global(.ks[data-mode="dark"]) .veil {
-  --c4a: #8f9fd6;
-  --c4b: #3b4778;
-  --c9a: #6d7db8;
-  --c9b: #2c3761;
-  --c12a: #4d5b92;
-  --c12b: #232d52;
-  --dawn: #070c1c, #14204a 36%, #2c3c6d 60%, #4a5a92 78%, #6f7fb4;
-  --sun: rgb(206 218 255 / 0.85), rgb(150 172 240 / 0.35) 22%, transparent 62%;
-  --stars-late: 0.7;
 }
 :global(html.intro-on) .veil {
   display: block;
@@ -50,196 +25,7 @@
   pointer-events: none;
 }
 
-/* ---------- the sky ---------- */
-.sky {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background: linear-gradient(#060a18, #121a36 58%, #262b50);
-}
-.sky > * {
-  position: absolute;
-}
-/* the hand-off: the sky gives way to the valley's own opening, which starts in the same mist */
-:global(html.intro-out) .sky {
-  opacity: 0;
-  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.4, 1) 0.12s;
-}
-/* the valley is not drawn yet: the sky waits where it is while the letters hop (boot.ts) */
-:global(html.intro-hold) .sky * {
-  animation-play-state: paused;
-}
-.stars {
-  left: 0;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  border-radius: 50%;
-  box-shadow:
-    37.7vw 28.3vh 0 0.6px rgb(255 255 255 / 0.8),
-    75.4vw 56.6vh 0 1px rgb(255 255 255 / 1),
-    13.1vw 26.9vh 0 0.2px rgb(255 255 255 / 0.5),
-    50.8vw 55.2vh 0 0.6px rgb(255 255 255 / 0.8),
-    88.5vw 25.5vh 0 1px rgb(255 255 255 / 1),
-    26.2vw 53.8vh 0 0.2px rgb(255 255 255 / 0.5),
-    63.9vw 47.1vh 0 0.6px rgb(255 255 255 / 0.8),
-    1.6vw 17.4vh 0 1px rgb(255 255 255 / 1),
-    39.3vw 45.7vh 0 0.2px rgb(255 255 255 / 0.5),
-    77vw 16vh 0 0.6px rgb(255 255 255 / 0.8),
-    14.7vw 44.3vh 0 1px rgb(255 255 255 / 1),
-    52.4vw 14.6vh 0 0.2px rgb(255 255 255 / 0.5),
-    90.1vw 42.9vh 0 0.6px rgb(255 255 255 / 0.8),
-    27.8vw 36.2vh 0 1px rgb(255 255 255 / 1),
-    65.5vw 6.5vh 0 0.2px rgb(255 255 255 / 0.5),
-    3.2vw 34.8vh 0 0.6px rgb(255 255 255 / 0.8),
-    40.9vw 5.1vh 0 1px rgb(255 255 255 / 1),
-    78.6vw 33.4vh 0 0.2px rgb(255 255 255 / 0.5),
-    16.3vw 3.7vh 0 0.6px rgb(255 255 255 / 0.8),
-    54vw 32vh 0 1px rgb(255 255 255 / 1),
-    91.7vw 25.3vh 0 0.2px rgb(255 255 255 / 0.5),
-    29.4vw 53.6vh 0 0.6px rgb(255 255 255 / 0.8),
-    67.1vw 23.9vh 0 1px rgb(255 255 255 / 1),
-    4.8vw 52.2vh 0 0.2px rgb(255 255 255 / 0.5),
-    42.5vw 22.5vh 0 0.6px rgb(255 255 255 / 0.8),
-    80.2vw 50.8vh 0 1px rgb(255 255 255 / 1),
-    17.9vw 21.1vh 0 0.2px rgb(255 255 255 / 0.5),
-    55.6vw 14.4vh 0 0.6px rgb(255 255 255 / 0.8),
-    93.3vw 42.7vh 0 1px rgb(255 255 255 / 1),
-    31vw 13vh 0 0.2px rgb(255 255 255 / 0.5),
-    68.7vw 41.3vh 0 0.6px rgb(255 255 255 / 0.8),
-    6.4vw 11.6vh 0 1px rgb(255 255 255 / 1),
-    44.1vw 39.9vh 0 0.2px rgb(255 255 255 / 0.5),
-    81.8vw 10.2vh 0 0.6px rgb(255 255 255 / 0.8),
-    19.5vw 3.5vh 0 1px rgb(255 255 255 / 1),
-    57.2vw 31.8vh 0 0.2px rgb(255 255 255 / 0.5),
-    94.9vw 2.1vh 0 0.6px rgb(255 255 255 / 0.8),
-    32.6vw 30.4vh 0 1px rgb(255 255 255 / 1),
-    70.3vw 0.7vh 0 0.2px rgb(255 255 255 / 0.5),
-    8vw 29vh 0 0.6px rgb(255 255 255 / 0.8),
-    45.7vw 57.3vh 0 1px rgb(255 255 255 / 1),
-    83.4vw 50.6vh 0 0.2px rgb(255 255 255 / 0.5),
-    21.1vw 20.9vh 0 0.6px rgb(255 255 255 / 0.8),
-    58.8vw 49.2vh 0 1px rgb(255 255 255 / 1),
-    96.5vw 19.5vh 0 0.2px rgb(255 255 255 / 0.5),
-    34.2vw 47.8vh 0 0.6px rgb(255 255 255 / 0.8),
-    71.9vw 18.1vh 0 1px rgb(255 255 255 / 1),
-    9.6vw 46.4vh 0 0.2px rgb(255 255 255 / 0.5),
-    47.3vw 39.7vh 0 0.6px rgb(255 255 255 / 0.8),
-    85vw 10vh 0 1px rgb(255 255 255 / 1),
-    22.7vw 38.3vh 0 0.2px rgb(255 255 255 / 0.5),
-    60.4vw 8.6vh 0 0.6px rgb(255 255 255 / 0.8),
-    98.1vw 36.9vh 0 1px rgb(255 255 255 / 1),
-    35.8vw 7.2vh 0 0.2px rgb(255 255 255 / 0.5),
-    73.5vw 35.5vh 0 0.6px rgb(255 255 255 / 0.8),
-    11.2vw 28.8vh 0 1px rgb(255 255 255 / 1),
-    48.9vw 57.1vh 0 0.2px rgb(255 255 255 / 0.5),
-    86.6vw 27.4vh 0 0.6px rgb(255 255 255 / 0.8),
-    24.3vw 55.7vh 0 1px rgb(255 255 255 / 1),
-    62vw 26vh 0 0.2px rgb(255 255 255 / 0.5),
-    99.7vw 54.3vh 0 0.6px rgb(255 255 255 / 0.8),
-    37.4vw 24.6vh 0 1px rgb(255 255 255 / 1),
-    75.1vw 17.9vh 0 0.2px rgb(255 255 255 / 0.5);
-}
-.dawn {
-  inset: 0;
-  background: linear-gradient(var(--dawn));
-}
-.sun {
-  left: 50%;
-  bottom: -62vmax;
-  width: 150vmax;
-  height: 124vmax;
-  margin-left: -75vmax;
-  background: radial-gradient(closest-side, var(--sun));
-}
-.fog {
-  left: -8%;
-  bottom: 0;
-  width: 116%;
-  height: 75%;
-}
-.f4 {
-  --from: 78%;
-  --to: 30%;
-}
-.f9 {
-  --from: 96%;
-  --to: 47%;
-}
-.f12 {
-  --from: 116%;
-  --to: 66%;
-}
-.night {
-  inset: 0;
-  opacity: 0;
-  background: #0b1226;
-}
-:global(html.intro-on) .stars {
-  animation: stars 2.2s both;
-}
-:global(html.intro-on) .dawn {
-  animation: show 1.75s var(--swing) 0.45s both;
-}
-:global(html.intro-on) .sun {
-  animation: sunrise 2.1s var(--out) 0.5s both;
-}
-:global(html.intro-on) .fog {
-  animation: rise 2.9s var(--swing) 0.2s both;
-}
-:global(html.intro-on) .f9 {
-  animation-delay: 0.4s;
-}
-:global(html.intro-on) .f12 {
-  animation-delay: 0.6s;
-}
-:global(html.intro-on) .night {
-  animation: night 1.5s var(--swing) 0.1s both;
-}
-@keyframes stars {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  55% {
-    opacity: 0.8;
-  }
-  100% {
-    opacity: var(--stars-late);
-  }
-}
-@keyframes show {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes sunrise {
-  from {
-    opacity: 0;
-    transform: translateY(22vh) scale(0.8);
-  }
-}
-@keyframes rise {
-  from {
-    transform: translate(-2%, var(--from));
-  }
-  to {
-    transform: translate(2%, var(--to));
-  }
-}
-@keyframes night {
-  from {
-    opacity: 0.62;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* ---------- the logo: the site's own, big, above the clouds; boot.ts places it (--ki-top) and flies it to
+/* ---------- the logo: the site's own, big; boot.ts places it (--ki-top) and flies it to
    the header's logo, measured as it leaves ---------- */
 .fly {
   position: absolute;
@@ -253,14 +39,6 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  /* the night's colours ease into the page's own while it flies (the header's logo is the page's) */
-  transition:
-    --kl-ink 0.5s ease 0.2s,
-    --kl-shade 0.5s ease 0.2s;
-}
-:global(html:not(.intro-out)) .fly :global(.k-logo) {
-  --kl-ink: #f9b548;
-  --kl-shade: #b4690f;
 }
 /* landed: the header's own logo is in its place, in the same frame (INTRO_PAGE_STYLE in boot.ts) */
 :global(html.intro-landed) .fly {
@@ -276,53 +54,50 @@
 :global(html.intro-on) .fly :global([data-part="k"]) {
   --k: -8px;
   animation:
-    drop 0.95s 0.08s both,
-    knock 0.52s 1.45s forwards;
+    drop 0.7s both,
+    knock 0.42s 0.64s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="a1"]),
 :global(html.intro-on) .fly :global([data-part="bowl"]) {
   animation:
-    drop 0.95s 0.165s both,
-    squash 0.42s 1.42s forwards;
+    drop 0.7s 0.045s both,
+    squash 0.38s 0.62s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="r"]) {
   --k: -8px;
   animation:
-    drop 0.95s 0.25s both,
-    knock 0.52s 1.45s forwards;
+    drop 0.7s 0.09s both,
+    knock 0.42s 0.64s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="m"]) {
   --k: -6px;
   animation:
-    drop 0.95s 0.335s both,
-    knock 0.52s 1.5s forwards;
+    drop 0.7s 0.135s both,
+    knock 0.42s 0.67s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="a2"]) {
   --k: -5px;
   animation:
-    drop 0.95s 0.42s both,
-    knock 0.52s 1.55s forwards;
+    drop 0.7s 0.18s both,
+    knock 0.42s 0.7s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="n"]) {
   --k: -4px;
   animation:
-    drop 0.95s 0.505s both,
-    knock 0.52s 1.6s forwards;
+    drop 0.7s 0.225s both,
+    knock 0.42s 0.73s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="bowl"] > g) {
-  animation: pop 0.12s 1.37s both;
+  animation: pop 0.1s 0.56s both;
 }
 :global(html.intro-on) .fly :global([data-part="fox"]) {
-  animation: foxdrop 0.9s 0.925s both;
+  animation: foxdrop 0.75s 0.23s both;
 }
 :global(html.intro-on) .fly :global([data-part="ear1"]) {
-  animation: flick1 0.5s 1.48s both;
+  animation: flick1 0.42s 0.68s both;
 }
 :global(html.intro-on) .fly :global([data-part="ear2"]) {
-  animation: flick2 0.5s 1.52s both;
-}
-:global(html.intro-on) .fly :global([data-part="lid"]) {
-  animation: blink 0.2s 2.04s both;
+  animation: flick2 0.42s 0.71s both;
 }
 @keyframes drop {
   0% {
@@ -432,16 +207,6 @@
   }
   70% {
     transform: rotate(-6deg);
-  }
-}
-@keyframes blink {
-  0%,
-  100% {
-    transform: none;
-  }
-  45%,
-  55% {
-    transform: scaleY(0.08);
   }
 }
 

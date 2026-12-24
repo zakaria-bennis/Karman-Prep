@@ -39,6 +39,8 @@ async function toGapLine(page: Page, look: "dark" | "light") {
   await page.addInitScript((m) => {
     try {
       sessionStorage.setItem("karman:intro-seen", "1");
+      // the real valley, even with no graphics card: a still picture shows only its first place
+      sessionStorage.setItem("karman:valley-soft", "1");
       localStorage.setItem("karman-site-theme", m);
     } catch {
       // storage blocked: the page falls back to the colour scheme set below

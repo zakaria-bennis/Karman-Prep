@@ -2,10 +2,11 @@
 
 // One student, as a tutor plans and teaches them. The facts a tutor asks first run across the top
 // (StudentFacts.tsx), then three views:
-//   Plan      what to teach next, picked from what the student most needs (TeachList.tsx), beside
+//   Plan      the next lesson, picked from what the student most needs (TeachList.tsx), beside
 //             how they work, their homework, their last exam and the tutor's own notes
 //   Skills    every one of the 72, at its level
-//   Statuses  what their parents were told after each session, and any still owed
+//   Statuses  what their parents were told after each session, and any still owed; an outside tutor
+//             writes the next one there (CodeStatus.tsx)
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LevelBand } from "@/components/portal-kit/levels";
@@ -13,14 +14,17 @@ import { glass } from "@/components/portal-kit/kit";
 import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { toTeach } from "@/lib/tutor-portal/brief";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import Assign from "./Assign";
+import { CodeStatus } from "./CodeStatus";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
+import { AddSession } from "./OwnSession";
 import { StudentFacts } from "./StudentFacts";
-import { Habits, LastExam, MyNotes } from "./StudentPanels";
+import { LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
@@ -122,7 +126,7 @@ function Statuses({ v, onGo }: { v: StudentView; onGo: Go }) {
   );
 }
 
-/** What to teach, as Teach next lists it. */
+/** What to teach, as Next lesson lists it. */
 export const teachItems = (v: Pick<StudentView, "findings">): TeachItem[] =>
   (v.findings?.teach ?? []).map((f) => ({
     name: f.name,
@@ -136,16 +140,19 @@ function PlanView({
   v,
   onGo,
   onAssign,
+  onStatus,
   onChanged,
 }: {
   v: StudentView;
   onGo: Go;
   onAssign: (skillIds: string[]) => void;
+  /** Opens the status to the parents: an outside tutor's only. */
+  onStatus: () => void;
   onChanged: () => void;
 }) {
   const data = useTutor();
   const [plan, save, error] = usePlan(v.plan, { studentClerkId: v.clerkId });
-  const planned = ids(plan.map((p) => p.skill));
+  const planned = ids(toTeach(plan).map((p) => p.skill));
   // session mode is for a Private booking; a class student's next session is the class's, which has
   // no booking, so their questions are gone through without one
   const booking = v.track === "private" ? v.next : null;
@@ -154,16 +161,17 @@ function PlanView({
     <div className={s.columns}>
       <div>
         <TeachList
-          title="Teach next"
+          title="Next lesson"
           items={teachItems(v)}
           plan={plan}
           save={save}
           readOnly={data.readOnly}
           error={error}
           promised={v.promised}
+          asked={v.next?.asked ? { who: v.first, ...v.next.asked } : null}
           empty={{
             title: "Nothing to teach from yet",
-            line: `What ${v.first} misses in practice shows here, the most points first.`,
+            line: `What ${v.first} misses in practice shows here.`,
           }}
         >
           {(booking || questions) && (
@@ -172,7 +180,7 @@ function PlanView({
               className={kit.go}
               onClick={() => onGo({ student: v.clerkId, session: booking?.id ?? "review" })}
             >
-              {booking ? "Start session" : "Go through questions"}
+              {booking ? "Start session" : "Go through mistakes"}
             </button>
           )}
           {!data.readOnly && planned.length > 0 && (
@@ -180,11 +188,16 @@ function PlanView({
               Set as homework
             </button>
           )}
+          {!data.readOnly && v.track === "code" && (
+            <button type="button" className={kit.quiet} onClick={onStatus}>
+              Write to parents
+            </button>
+          )}
         </TeachList>
         <MyNotes v={v} />
       </div>
       <div>
-        <Habits findings={v.findings} first={v.first} />
+        <LastExam exam={v.exam} />
         <section className={`${glass} ${s.panel}`} aria-labelledby="hw">
           <header>
             <h2 id="hw">Homework</h2>
@@ -197,7 +210,7 @@ function PlanView({
           {v.homework.length === 0 ? (
             <Empty
               title="None set"
-              line={`It lands in ${v.first}'s Homework and ticks itself off when done.`}
+              line={`${v.first} sees it in their portal, and you see here when it's done.`}
             >
               {!data.readOnly && (
                 <button type="button" className={kit.quiet} onClick={() => onAssign(planned)}>
@@ -209,17 +222,26 @@ function PlanView({
             <HomeworkList rows={v.homework} readOnly={data.readOnly} onChanged={onChanged} />
           )}
         </section>
-        <LastExam exam={v.exam} />
       </div>
     </div>
   );
 }
 
-export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: Go }) {
+export default function StudentPage({
+  clerkId,
+  onGo,
+  statuses = false,
+}: {
+  clerkId: string;
+  onGo: Go;
+  /** Open on Statuses, from the address. */
+  statuses?: boolean;
+}) {
   const data = useTutor();
   const [got, again] = useStudentView(clerkId);
   const [assign, setAssign] = useState<string[] | null>(null);
-  const [view, setView] = useState<View>("plan");
+  const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
+  const [add, setAdd] = useState(false);
   const known = data.students.find((x) => x.clerkId === clerkId);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
 
@@ -285,14 +307,26 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
         )}
       </Head>
       <Dishonesty clerkId={v.clerkId} cohortId={v.cohortId} />
-      <StudentFacts v={v} />
+      <StudentFacts v={v} onGo={onGo} onAdd={() => setAdd(true)} />
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (
-        <PlanView v={v} onGo={onGo} onAssign={setAssign} onChanged={again} />
+        <PlanView
+          v={v}
+          onGo={onGo}
+          onAssign={setAssign}
+          onStatus={() => setView("statuses")}
+          onChanged={again}
+        />
       ) : view === "skills" ? (
         <Skills v={v} />
       ) : (
-        <Statuses v={v} onGo={onGo} />
+        <>
+          {v.track === "code" && !data.readOnly && <CodeStatus v={v} onKept={again} />}
+          <Statuses v={v} onGo={onGo} />
+        </>
+      )}
+      {known && v.track === "code" && (
+        <AddSession open={add} students={[known]} onClose={() => setAdd(false)} onAdded={again} />
       )}
     </div>
   );

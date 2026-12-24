@@ -34,7 +34,7 @@ import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { exactly } from "@/lib/db/exact-email";
-import { bankFailed } from "@/lib/billing/rules";
+import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { cohortEnded, programEnded } from "./cohort-ended";
 import { centralDay } from "@/lib/dates/test-day";
@@ -84,8 +84,7 @@ async function refunded(sourceRef: string): Promise<boolean> {
       (charge.refunded || charge.amount_refunded >= charge.amount)
     );
   } catch (e) {
-    const err = e as { code?: string; statusCode?: number };
-    if (err?.code === "resource_missing" || err?.statusCode === 404) return true;
+    if (notAtStripe(e)) return true;
     throw e;
   }
 }
@@ -249,8 +248,7 @@ async function paidAtStripe(
     const session = await stripe.checkout.sessions
       .retrieve(sessionId, { expand: ["payment_intent"] })
       .catch((e: unknown) => {
-        const err = e as { code?: string; statusCode?: number };
-        if (err?.code === "resource_missing" || err?.statusCode === 404) return null;
+        if (notAtStripe(e)) return null;
         throw e;
       });
     if (!session || session.metadata?.reservationId !== seatId) continue;

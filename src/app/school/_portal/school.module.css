@@ -144,6 +144,12 @@
   min-width: 0;
 }
 
+/* a class is named by its teacher, up to 80 letters: the name takes more lines, inside its own glass */
+.frame .head h1 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .head .actions {
   display: flex;
   flex-wrap: wrap;

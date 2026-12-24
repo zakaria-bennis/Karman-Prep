@@ -3,7 +3,8 @@ import "server-only";
  * How many questions a student may ask in a day, counted on the server. A question is written down before
  * it is counted, so a burst sent at the same moment cannot slip under the limit; one that is refused, or
  * that got no answer, is taken off again. When the count cannot be read the question is refused: an ask
- * bar with no limit could run up the bill.
+ * bar with no limit could run up the bill. An outside tutor's statuses are counted the same way, under a
+ * name of their own ("status-written:<tutor>", src/app/tutor/_portal/code-status-actions.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedAdmin } from "@/lib/school/db";

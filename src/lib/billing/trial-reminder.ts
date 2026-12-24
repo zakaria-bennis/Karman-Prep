@@ -7,17 +7,13 @@
 // (checkout/parent-pay.ts) gets it, not the student. Never throws for one student's sake. Server only.
 // ============================================================
 
-import { appUrl, captured } from "@/lib/reserve/notify";
-import { PRO_PLAN, PRO_TERMS, PRO_TRIAL, formatPrice } from "@/lib/marketing/offer";
+import { trialEnding as forParent } from "@/lib/mail/parent";
+import { sendMail } from "@/lib/mail/send";
+import { trialEnding as forStudent } from "@/lib/mail/student";
+import { appUrl } from "@/lib/reserve/notify";
+import { PRO_PLAN, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
-import {
-  TRIAL_ENDING_FOOT,
-  trialEndingButton,
-  trialEndingLines,
-  trialEndingSubject,
-  type TrialEndingProps,
-} from "@/emails/TrialEnding";
 import { claimOnce } from "./alerts";
 
 const HOUR = 60 * 60 * 1000;
@@ -35,29 +31,33 @@ export interface TrialRow {
   cancel_at_period_end: boolean | null;
 }
 
+export interface TrialFacts {
+  first: string | null;
+  plan: string;
+  /** "December 24". */
+  day: string;
+  amount: string;
+  url: string;
+}
+
 /** The email's facts for one plan, or null when it is not due one: its free days end later than a
  *  day from `now`, have already ended, or it is set to end with them. */
-export function reminderFor(
-  row: TrialRow,
-  now: Date,
-  firstName: string | null
-): TrialEndingProps | null {
+export function reminderFor(row: TrialRow, now: Date, firstName: string | null): TrialFacts | null {
   if (!row.current_period_end || row.cancel_at_period_end) return null;
   const ends = new Date(row.current_period_end).getTime();
   if (!(ends > now.getTime() && ends <= now.getTime() + REMIND_BEFORE_HOURS * HOUR)) return null;
   const term = PRO_TERMS.find((t) => t.term === row.billing_term);
   if (!term) return null;
   return {
-    firstName,
+    first: firstName,
     plan: PRO_PLAN.name,
-    days: PRO_TRIAL.days,
     day: new Date(ends).toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",
       timeZone: ZONE,
     }),
     amount: formatPrice(term.price),
-    planUrl: `${appUrl()}${settingsHref("plan")}`,
+    url: `${appUrl()}${settingsHref("plan")}`,
   };
 }
 
@@ -94,29 +94,12 @@ export async function sendTrialReminders(now: Date = new Date()): Promise<number
       );
       const to = payer?.email ?? user.email;
       if (!to) continue;
-      const props: TrialEndingProps = payer
-        ? {
-            ...due,
-            firstName: null,
-            forName: user.first_name || "Your student",
-            planUrl: payer.manageUrl,
-          }
-        : due;
+      const mail = payer
+        ? forParent({ ...due, student: user.first_name || "Your student", url: payer.manageUrl })
+        : forStudent(due);
       const key = `trial-reminder:${row.stripe_subscription_id}`;
       if (!(await claimOnce(key, "trial-reminder", undefined, "trial-reminder"))) continue;
-      const subject = trialEndingSubject(props);
-      const lines = [
-        ...trialEndingLines(props),
-        `${trialEndingButton(props)}: ${props.planUrl}`,
-        TRIAL_ENDING_FOOT,
-      ];
-      if (!(await captured(subject, lines, to).catch(() => false))) {
-        if (!process.env.RESEND_API_KEY) continue;
-        const { sendTrialEndingEmail } =
-          await import("@/lib/integrations/resend/trial-ending-email");
-        await sendTrialEndingEmail(to, props);
-      }
-      sent += 1;
+      if (await sendMail(to, mail)) sent += 1;
     } catch (e) {
       console.error("[billing] a trial reminder was not sent", e);
     }

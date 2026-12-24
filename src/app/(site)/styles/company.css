@@ -332,7 +332,7 @@
     background-color 0.18s,
     transform 0.16s var(--out);
 }
-.ks .fa-list button:disabled {
+.ks .fa-list button[aria-disabled] {
   cursor: default;
 }
 .ks .fa-list svg {
@@ -365,10 +365,10 @@
   stroke: #6db3ff;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ks .fa-list button:hover:not(:disabled) {
+  .ks .fa-list button:hover:not([aria-disabled]) {
     background: var(--cream);
   }
-  .ks.lit[data-mode="dark"] .fa-list button:hover:not(:disabled) {
+  .ks.lit[data-mode="dark"] .fa-list button:hover:not([aria-disabled]) {
     background: rgb(46 50 84 / 0.86);
   }
 }
@@ -570,6 +570,7 @@
 }
 .ks .rs-study {
   display: grid;
+  align-content: start;
   gap: 6px;
   padding: 14px 16px 10px;
   border-radius: 18px;

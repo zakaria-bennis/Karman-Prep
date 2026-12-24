@@ -153,3 +153,69 @@ perfects before it goes live.
 - **Texts.** No texts. Email is enough.
 - **The remix and the AI tutor.** Both on at launch (`QUESTION_REMIX=on`, `QUESTION_ASK=on`), with the daily limits
   already built in. Set them when the site is deployed.
+
+## The For tutors page and the numbers (2026-12-22, night)
+
+- **Numbers sit on one line.** No old-style digits anywhere. The headline font stays; its level digits are now
+  the default in our copy of the font file.
+- **What a tutor cares about**, in his words: streamlining the tutoring process; parent communication and
+  statuses; tools proven to raise scores; monitoring progress; preparing for sessions faster. Not a lower cost
+  per student, so the price dial is gone.
+- **Applying to teach** asks for a resume only, no portfolio.
+- **What students get** is a list of the product as it is now, on Schools too.
+- **Open:** whether students of tutors and schools have Pro's daily amount of the AI tutor and of new questions,
+  or Free's (3 and 1 a day, as now).
+
+## The real portal, and statuses like his (2026-12-22, late)
+
+- **No simulations of what already exists.** The For tutors page shows the tutor portal itself, in dark mode, over
+  made-up students (`scripts/dev/tutor-page-shots.mjs` retakes the pictures; `/dev/tutor-tour?sample=1` is the
+  portal they come from). The five points turn by themselves beside it, with a symbol each, never 1 to 5.
+- **A session looks like the quiz.** Session mode is drawn by the quiz's own parts, with the student's mistakes
+  listed down the side to jump between.
+- **Statuses** follow his own past emails in layout, length and detail: the last exam and its halves, where the
+  points went, how each skill was taught, what is improving, what is weak, and the homework being set.
+  Nothing from those emails is kept in the repository.
+- **Clear words.** Not "ticks itself off", "the most points first" or "tick what you taught".
+- **Our flagship plan, for free**, not just "Pro". The Daily 10 and the Challenge are not headline features.
+- **Made-up students are on the way up**: 1300 to 1470, so a picture has something to show.
+
+## A laptop, a phone, and a fuller tutor portal (2026-12-22, near midnight)
+
+- **The opening of For tutors** is a real MacBook with the portal, and a phone at its bottom right with the status.
+  The MacBook is a licensed 3D model, credited (`public/site/tutors/CREDITS.md`), never drawn from memory.
+- **Next, not last.** "Next lesson" lists what is still to be taught, never what is done. The next session and its
+  "Click to join" button replace "Last on" everywhere.
+- **More tabs** for outside tutors: Today, Students, Schedule, Homework, Statuses, Code.
+- **Mistakes are grouped by domain**, then by skill, then where each was made with its icon ("Daily 10, question 4",
+  "Full-length exam 5, module 2, question 22"). Nothing on the screen says what the picture already shows.
+- **A status is written once**, from Zoom's transcript. No notes box and no second try; the tutor edits it.
+- **Made-up people look real**: a short name, a normal Gmail. The one used is too short for anyone to own.
+- **Icons are reused** from the menus he worked on, each with a color of its own.
+- **The notes and transcript box is gone from Karman's own tutors' status page too** (founder, 2026-12-23: tutors
+  only assign homework and teach). With no transcript the status is written from the student's record.
+
+## The laptop picture, fitted (2026-12-22, midnight)
+
+- **The laptop has no keyboard** and is seen straight on. The screen runs under the bezel, which cuts its corners;
+  no corner is rounded twice. Nothing on a pictured screen is cut off, least of all a button.
+- **The phone is big enough to read** and stands at the laptop's bottom right.
+- **Menu icons stand alone**: no circle or color behind them.
+- **"Today at 5 PM"**, one line and large. The join button is a white outline in the corner of its card.
+- **A line on a tutor's screen must be something to act on.** "How Maya works" and "After that" were neither, so
+  both are gone. The last exam and the skills that lost the most points stand there instead.
+- **Bars are the main button's yellow**, growing stronger toward their end, in every portal.
+- **Where a mistake was made** uses the plain Homework pictures, not the big practice ones.
+
+## The home opening and the background (2026-12-23)
+
+- **For tutors is approved.**
+- **The headline:** "The SAT prep machine that raises scores by 280 points on average." Button: "Get your study
+  plan". Small line: "Average from Karman 1:1 tutoring. Free to start, no payment required." No second sentence.
+- **Left-aligned**, like the rest of the site. A centered button "was never really part of the plan".
+- **Rejected:** a clockwork mountain, a cable car, a walking machine, a pop-up book. "It feels forced." The
+  opening is a product's, not a designer's portfolio: simple, tasteful, never distracting.
+- **Kept:** the logo dropping in and flying to the menu, and the words arriving. The glass stays clean.
+- **The background** is a snowy valley in three dimensions, drawn live ("Build it into the site").
+- **Next:** our own places in place of the stock clips behind the portals and quizzes, each shown before it is
+  built. Suggested first: an alpine lake under the northern lights.

@@ -1,0 +1,3 @@
+- Land: the Grand Canyon from Hopi Point, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain.
+- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03 and 06, Aerial Ground Rock, Coast Land Rocks 01; Namaqualand Cliff 02, Rock Face 02, Namaqualand Boulder 02 to 04; Island Tree 02, Searsia Lucida.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloppenheim 06 (Pure Sky), Qwantani Dusk 2 (Pure Sky).

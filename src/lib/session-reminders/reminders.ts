@@ -7,7 +7,7 @@
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { localMinutes } from "@/lib/parent/daily-email-schedule";
-import { esc } from "@/lib/parent/esc";
+import type { Mail } from "@/lib/mail/mail";
 
 export interface Coming {
   /** "booking:<id>", "class:<id>" or "event:<id>": what the log knows it by. */
@@ -68,27 +68,21 @@ export function reminderSubject(r: Reminder): string {
     : `${whose} at ${time(first.startsAt, r.timeZone)}: ${first.what}`;
 }
 
-/** The same paper, type and button as the daily emails (src/lib/student-email/html.ts). */
-export function reminderHtml(r: Reminder, { open, stop }: { open: string; stop: string }): string {
-  const day = say(r.coming[0].startsAt, r.timeZone, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-  const rows = r.coming
-    .map(
-      (c) =>
-        `<tr><td style="padding:12px 0;border-top:1px solid #e7e5e4;font-size:16px;font-weight:600">${esc(c.what)}</td><td align="right" style="padding:12px 0 12px 16px;border-top:1px solid #e7e5e4;font-size:16px;color:#57534e;white-space:nowrap">${esc(time(c.startsAt, r.timeZone))}</td></tr>`
-    )
-    .join("");
-  return `<!doctype html><html><body style="margin:0;background:#f5f5f4;font-family:'Hanken Grotesk',Arial,sans-serif;color:#1c1917">
-<div style="max-width:480px;margin:0 auto;padding:40px 24px;background:#ffffff">
-<h1 style="margin:0 0 24px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">${r.child?.firstName ? `${esc(r.child.firstName)}, tomorrow` : "Tomorrow"}</h1>
-<p style="margin:0 0 16px;font-size:16px;line-height:24px">${esc(day)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 24px">${rows}</table>
-<p style="margin:0"><a href="${esc(open)}" style="display:inline-block;padding:12px 24px;background:#1c1917;color:#ffffff;text-decoration:none;border-radius:24px;font-size:16px;line-height:20px;font-weight:600">Open Karman</a></p>
-<p style="margin:32px 0 0;font-size:13px;line-height:20px;color:#57534e"><a href="${esc(stop)}" style="color:#57534e">Stop these emails</a></p>
-</div></body></html>`;
+export function reminderMail(r: Reminder, open: string): Mail {
+  const [first] = r.coming;
+  const day = say(first.startsAt, r.timeZone, { weekday: "long", month: "long", day: "numeric" });
+  return {
+    subject: reminderSubject(r),
+    peek: r.child ? day : "Bring one question you got wrong and still don't understand.",
+    picture: "lake-night",
+    title: r.child?.firstName ? `${r.child.firstName}, tomorrow` : "Tomorrow",
+    body: [
+      ...r.coming.map((c) => ({
+        session: { day: time(c.startsAt, r.timeZone), time: c.what, who: day },
+      })),
+      { button: "Open Karman", href: open },
+    ],
+  };
 }
 
 export interface ReminderDeps {

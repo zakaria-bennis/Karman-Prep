@@ -1,16 +1,25 @@
 // The tutor portal's menu icons, drawn in the student portal's family (stickers.tsx): a 24 grid, one
 // line weight (1.6) with round ends, a faint wash inside each main shape and one color of its own.
-// Chat and Schedule are the student portal's own pictures, so the two portals share them.
+// Chat, Schedule and Homework are the student portal's own pictures, so the two portals share them.
 import type { ReactNode } from "react";
 import { Sticker } from "@/app/dashboard/student/_portal/stickers";
 
-export type TutorPage = "today" | "students" | "schedule" | "chat" | "pay" | "code" | "account";
+export type TutorPage =
+  | "today"
+  | "students"
+  | "schedule"
+  | "homework"
+  | "statuses"
+  | "chat"
+  | "pay"
+  | "code"
+  | "account";
 
 const WASH = { fill: "currentColor", fillOpacity: 0.13 } as const;
 const SUN = "#f2a93b";
-const GREEN = "#2f9e6f";
 const VIOLET = "#7d6bd8";
 const GOLD = "#e3a21a";
+const ROSE = "#e8588a";
 
 const ART: Partial<Record<TutorPage, ReactNode>> = {
   // the sun coming up over the day's first line: Today. Hovered, it rises a little.
@@ -24,16 +33,24 @@ const ART: Partial<Record<TutorPage, ReactNode>> = {
       <path d="M6 20.500h12" strokeOpacity="0.6" />
     </>
   ),
-  // two people, one in front: the students
+  // two people: the one in front whole, the one behind only where they show, so no line crosses another.
+  // The For tutors page gives them a color of their own (--mark)
   students: (
     <>
-      <circle cx="15.800" cy="8" r="2.700" {...WASH} />
-      <path d="M11.600 19.500c.4-3.300 2-5 4.200-5s3.800 1.700 4.200 5" {...WASH} />
-      <circle data-move="pop" cx="8.600" cy="9.300" r="3.100" fill={GREEN} fillOpacity="0.3" />
+      <path d="M15.300 4.900a3.300 3.300 0 0 1 0 6.400" />
+      <path d="M17.200 14.300c2.400.7 3.900 2.700 4.200 5.700" />
+      <circle
+        data-move="pop"
+        cx="9"
+        cy="8.100"
+        r="3.600"
+        fill="var(--mark, #2f9e6f)"
+        fillOpacity="0.45"
+      />
       <path
-        d="M3.600 20.500c.5-3.800 2.400-5.900 5-5.900s4.500 2.100 5 5.900Z"
-        fill={GREEN}
-        fillOpacity="0.3"
+        d="M2.600 20c.5-3.900 2.900-6 6.400-6s5.900 2.100 6.400 6Z"
+        fill="var(--mark, #2f9e6f)"
+        fillOpacity="0.45"
       />
     </>
   ),
@@ -47,6 +64,24 @@ const ART: Partial<Record<TutorPage, ReactNode>> = {
         <circle cx="16.500" cy="9" r="4.500" fill={GOLD} fillOpacity="0.35" />
         <path d="M16.500 6.800v4.400M15 8.200h2.400" />
       </g>
+    </>
+  ),
+  // a letter half out of its envelope: the statuses to the parents. Hovered, it rises a little.
+  statuses: (
+    <>
+      <path
+        d="M3.500 10.500v8A1.500 1.500 0 0 0 5 20h14a1.500 1.500 0 0 0 1.500-1.500v-8"
+        {...WASH}
+      />
+      <g data-move="pop">
+        <path
+          d="M6.500 13V5A1.500 1.500 0 0 1 8 3.500h8A1.500 1.500 0 0 1 17.500 5v8"
+          fill={ROSE}
+          fillOpacity="0.4"
+        />
+        <path d="M9.500 7h5M9.500 10h3" />
+      </g>
+      <path d="M3.500 10.500l8.500 5.500 8.500-5.500" />
     </>
   ),
   // a ticket with its notch: the code students type
@@ -64,7 +99,8 @@ const ART: Partial<Record<TutorPage, ReactNode>> = {
 };
 
 export function Mark({ name, size = 26 }: { name: TutorPage; size?: number }) {
-  if (name === "chat" || name === "schedule") return <Sticker name={name} size={size} />;
+  if (name === "chat" || name === "schedule" || name === "homework")
+    return <Sticker name={name} size={size} />;
   return (
     <svg
       viewBox="0 0 24 24"

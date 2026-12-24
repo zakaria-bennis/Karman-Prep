@@ -8,6 +8,7 @@
 // are tested in students.test.ts.
 // ============================================================
 
+import { NOT_ERASED } from "@/lib/account/erased";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -175,7 +176,8 @@ export async function listStudentsForAdmin(q: string): Promise<StudentRoster> {
   let query = supabase
     .from("users")
     .select("id, clerk_id, email, first_name, last_name, created_at", { count: "exact" })
-    .eq("role", "student");
+    .eq("role", "student")
+    .not(...NOT_ERASED);
   for (const token of searchTokens(q)) query = query.or(tokenFilter(token));
   const { data, error, count } = await query
     .order("created_at", { ascending: false })

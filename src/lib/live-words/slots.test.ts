@@ -150,8 +150,8 @@ describe("matching a clicked text to its slot", () => {
       ok: false,
       reason: REASONS.claims,
     });
-    // the opening's text promises "our money on the line"
-    expect(find("/", WRITTEN_COPY.sections[1].text)).toEqual({
+    // the opening's small line says where the average comes from
+    expect(find("/", WRITTEN_COPY.sections[1]["button note"])).toEqual({
       ok: false,
       reason: REASONS.claimWords,
     });

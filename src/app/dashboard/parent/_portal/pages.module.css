@@ -154,6 +154,17 @@
   min-width: 0;
 }
 
+/* Move and Cancel: beside each other at the row's end, and loose among the photograph's own buttons */
+.changes {
+  display: contents;
+}
+
+.rows li > .changes {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
 .rows small {
   color: var(--soft);
   font-size: 13px;

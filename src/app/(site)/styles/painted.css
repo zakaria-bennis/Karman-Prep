@@ -14,7 +14,7 @@
 @property --mist {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgb(255, 246, 236);
+  initial-value: rgb(238, 245, 252);
 }
 /* --ink, --cream, --solid, --on-solid, --go and --glow: plan-cards.css (components/site/deal), shared with
    the plan cards outside the site */
@@ -30,7 +30,7 @@
   --marigold-hi: #37313f;
   --marigold-ink: #1d1a22;
   --on-mari: #fffaf3;
-  --mist: rgb(255, 246, 236);
+  --mist: rgb(238, 245, 252);
   color: var(--ink);
   color-scheme: light;
 }
@@ -99,10 +99,19 @@
     animation-timeline: scroll(root block);
     animation-range: 0 80px;
   }
+  /* a page too short to scroll has no timeline, and nothing to hide */
+  @media (prefers-reduced-motion: no-preference) {
+    .ks.lit:not(.still-motion) .hd::before {
+      opacity: 0;
+    }
+  }
 }
 @keyframes hd-wash {
   from {
     opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 .ks.lit .hd .mark {
@@ -483,10 +492,7 @@
 }
 /* on the hero pages the button rises in 2.3 s to 3.2 s after the page starts (hero.css .hx-go), so the
    ring waits for it to land */
-.ks.lit .hx:not([data-go]) .btn::before {
-  animation: none;
-}
-.ks.lit .hx[data-go] .btn::before {
+.ks.lit .hx .btn::before {
   animation-delay: 3.2s;
 }
 /* no sweep of light on this button, so nothing needs clipping: the ring sits outside its edge
@@ -555,10 +561,10 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 62% 64% at 26% 50%,
-    color-mix(in srgb, var(--mist) 62%, transparent),
-    color-mix(in srgb, var(--mist) 40%, transparent) 52%,
-    transparent 78%
+    ellipse 60% 50% at 24% 54%,
+    color-mix(in srgb, var(--mist) 52%, transparent),
+    color-mix(in srgb, var(--mist) 30%, transparent) 48%,
+    transparent 76%
   );
   animation: mist-in 1.4s var(--out) both;
 }
@@ -588,6 +594,7 @@
   }
 }
 .ks .claim .keep {
+  display: inline-block;
   white-space: nowrap;
 }
 .ks .claim .go-row {
@@ -644,11 +651,10 @@
     0 0 26px rgb(8 10 30 / 0.75),
     0 0 48px rgb(8 10 30 / 0.55);
 }
-/* the order of arrival, once per visit: the headline is there in the morning haze and comes into focus word
-   by word, the number's shape slams down, then the sentence, the button and the small print. The intro's
-   script (components/site/home/intro/boot.ts) puts claim-wait on <html> before the words are drawn and
-   swaps it for claim-go as the intro hands the page over. Without scripts, on a later visit, when the intro
-   is skipped, or under reduced motion, everything is simply there. */
+/* the order of arrival, once per visit: as the logo leaves for the menu the headline rises word by word, the
+   number with it, then the button and the small print. The intro's script (components/site/home/intro/boot.ts)
+   puts claim-wait on <html> before the words are drawn and swaps it for claim-go as the logo flies. Without
+   scripts, on a later visit, when the intro is skipped, or under reduced motion, everything is simply there. */
 .ks .claim .w {
   overflow: visible;
 }
@@ -661,40 +667,29 @@
   transition: none;
   animation: none;
 }
-html.claim-wait .ks .claim :is(.w > span, .claim-pill, .lede, .go-row, .fine) {
+html.claim-wait .ks .claim :is(.mist, .w > span, .keep, .go-row, .fine) {
   opacity: 0;
 }
-html.claim-wait .ks .claim .keep {
-  color: transparent;
+/* the calm patch behind the words comes with them: while the logo falls the sky is clear */
+html.claim-wait .ks .claim .mist {
+  animation: none;
 }
-html.claim-go .ks .claim .w > span {
-  animation: claim-focus 1.3s var(--out) calc(0.1s + var(--i) * 85ms) both;
+html.claim-go .ks .claim .mist {
+  animation: mist-in 0.9s var(--out) both;
 }
-@keyframes claim-focus {
-  from {
-    opacity: 0;
-    filter: blur(18px);
-    transform: translateY(10px) scale(1.07);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
-  }
-}
-html.claim-go .ks .claim .lede {
-  animation: claim-up 0.8s var(--out) 1.75s both;
+html.claim-go .ks .claim :is(.w > span, .keep) {
+  animation: claim-up 0.7s var(--out) calc(var(--i) * 26ms) both;
 }
 html.claim-go .ks .claim .go-row {
-  animation: claim-up 0.8s var(--out) 1.89s both;
+  animation: claim-up 0.7s var(--out) 0.42s both;
 }
 html.claim-go .ks .claim .fine {
-  animation: claim-up 0.8s var(--out) 2.03s both;
+  animation: claim-up 0.7s var(--out) 0.5s both;
 }
 @keyframes claim-up {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -715,62 +710,6 @@ html.claim-go .ks .claim .fine {
   white-space: nowrap;
   mix-blend-mode: multiply;
   transform: rotate(-1.4deg);
-}
-html.claim-go .ks .claim-pill {
-  animation: pill-slam 0.62s cubic-bezier(0.2, 1.3, 0.4, 1) 1.45s both;
-}
-@keyframes pill-slam {
-  0% {
-    opacity: 0;
-    transform: scale(2.7) rotate(-11deg);
-  }
-  38% {
-    opacity: 1;
-    transform: scale(0.9, 0.84) rotate(-1.4deg);
-  }
-  62% {
-    transform: scale(1.05, 1.07) rotate(-1.4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(-1.4deg);
-  }
-}
-/* where it lands, a ring of dust goes out */
-.ks .claim .keep {
-  position: relative;
-  display: inline-block;
-}
-.ks .claim .keep::before {
-  content: "";
-  position: absolute;
-  inset: -6% -2%;
-  border-radius: 999px;
-  border: 2px solid var(--ink);
-  opacity: 0;
-  pointer-events: none;
-}
-html.claim-go .ks .claim .keep::before {
-  animation: pill-ring 0.8s var(--out) 1.67s forwards;
-}
-/* the full stop after the number arrives with it */
-html.claim-go .ks .claim .keep {
-  animation: keep-ink 0.01s linear 1.65s both;
-}
-@keyframes keep-ink {
-  from {
-    color: transparent;
-  }
-}
-@keyframes pill-ring {
-  from {
-    opacity: 0.5;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.5, 1.9);
-  }
 }
 @media (max-width: 1100px) {
   .ks .claim {
@@ -817,7 +756,7 @@ html.claim-go .ks .claim .keep {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: color-mix(in srgb, var(--mist) 66%, transparent);
+  background: color-mix(in srgb, var(--mist) 52%, transparent);
   -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
   mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }
@@ -3692,7 +3631,7 @@ html.claim-go .ks .claim .keep {
    lit windows. Flipping the switch fades the page
    over the same second and a half the sun takes to set (the "theming" class, ShellBehaviour.tsx). ---------- */
 .ks.lit[data-mode="dark"] {
-  --mist: rgb(13, 16, 36);
+  --mist: rgb(26, 17, 42);
   --line: rgba(255, 250, 243, 0.2);
   color: var(--cream);
   color-scheme: dark;
@@ -3708,6 +3647,21 @@ html.claim-go .ks .claim .keep {
 }
 .ks.lit.theming * {
   transition-duration: 1.3s !important;
+}
+/* at dusk the sunset is brightest just behind the headline's first line, so its patch reaches higher */
+@media (min-width: 1101px) {
+  .ks.lit[data-mode="dark"] .claim .mist {
+    background: radial-gradient(
+      ellipse 64% 66% at 26% 48%,
+      color-mix(in srgb, var(--mist) 50%, transparent),
+      color-mix(in srgb, var(--mist) 30%, transparent) 52%,
+      transparent 78%
+    );
+  }
+}
+/* the snow and the mist are the light part of the dusk: the band behind words is a little fuller there */
+.ks.lit[data-mode="dark"] .sect > .mist {
+  background: color-mix(in srgb, var(--mist) 60%, transparent);
 }
 .ks.lit[data-mode="dark"] .hd {
   color: var(--cream);

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
-import { waitingToday, workOf } from "./homework";
+import { sessionsOf, waitingToday, workOf } from "./homework";
 
 const item = (over: Partial<StudentHomeworkItem>): StudentHomeworkItem => ({
   key: "k",
@@ -72,5 +72,22 @@ describe("waitingToday: a teacher's work shows before its day", () => {
         today
       )
     ).toEqual([]);
+  });
+});
+
+describe("sessionsOf: an outside tutor's own sessions", () => {
+  it("keeps the start, how long it is and the way in", () => {
+    const [s] = sessionsOf(
+      [
+        {
+          start: "2026-12-23T23:00:00.000Z",
+          end: "2026-12-24T00:30:00.000Z",
+          join: "https://zoom.us/j/1",
+        },
+      ],
+      "2026-12-22"
+    );
+    expect(s).toMatchObject({ from: 1, minutes: 90, joinUrl: "https://zoom.us/j/1" });
+    expect(s.at).toBe(Date.parse("2026-12-23T23:00:00.000Z"));
   });
 });

@@ -14,8 +14,8 @@ import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { finishedAt } from "./homework-done";
 import { groupOf, weakSpots, type AssignStudent, type AssignView } from "./assign-view";
 
-/** Most students read one by one, as the class brief (class.ts). */
-export const ASSIGN_MAX = 30;
+/** Most students read one by one: a full class, or every seat of a tutor plan (offer.ts maxStudents). */
+export const ASSIGN_MAX = 40;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 

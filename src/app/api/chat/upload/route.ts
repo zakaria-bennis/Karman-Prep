@@ -56,11 +56,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Empty file" }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: `File exceeds ${MAX_BYTES} bytes` }, { status: 400 });
+    return NextResponse.json(
+      { error: `That photo is too big. Send one under ${Math.floor(MAX_BYTES / 1024 / 1024)} MB.` },
+      { status: 400 }
+    );
   }
   if (!ALLOWED_MIME.has(file.type)) {
     return NextResponse.json(
-      { error: `Unsupported file type ${file.type}. Images only.` },
+      { error: "Only photos can be sent here. Try a JPEG or PNG." },
       { status: 400 }
     );
   }
@@ -82,7 +85,10 @@ export async function POST(req: NextRequest) {
   });
   if (upErr) {
     console.error("[api/chat/upload] upload failed:", upErr);
-    return NextResponse.json({ error: "Failed to store file" }, { status: 500 });
+    return NextResponse.json(
+      { error: "The photo didn't send. Try again in a minute." },
+      { status: 500 }
+    );
   }
 
   const { data: signed, error: sigErr } = await supa.storage
@@ -90,7 +96,10 @@ export async function POST(req: NextRequest) {
     .createSignedUrl(objectPath, SIGNED_URL_TTL_SECONDS);
   if (sigErr || !signed) {
     console.error("[api/chat/upload] sign failed:", sigErr);
-    return NextResponse.json({ error: "Failed to sign URL" }, { status: 500 });
+    return NextResponse.json(
+      { error: "The photo didn't send. Try again in a minute." },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ url: signed.signedUrl, path: objectPath });

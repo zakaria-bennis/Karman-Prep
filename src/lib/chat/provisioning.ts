@@ -6,12 +6,12 @@
 // chat_channels. No-op if channels already exist for that cohort.
 //
 // Called from:
-//   1. /api/stripe/webhook — after restoreLastCohort assigns a
-//      student to a cohort, ensure its channels exist so the
-//      student lands in chat-ready state.
-//   2. /api/cohorts/provision — admin-triggered manual trigger
-//      for cohorts that exist but lack channels (e.g. created
-//      before this feature shipped).
+//   1. /api/chat/me: the first time anyone in the class opens Chat
+//      (ensureClassChats). Paying does not place a student in a
+//      class; the founder does (admin, To place), and the chat is
+//      there from the student's next visit on.
+//   2. /api/cohorts/provision: the admin's button, for a class that
+//      still has none.
 //
 // Single-bot model: students never get added to channels
 // individually — the bot is the only Slack-side member, and
@@ -22,9 +22,13 @@ import { createAdminClient } from "@/lib/supabase/server";
 import {
   createCohortChannel,
   SlackAdapterError,
-  type CreateChannelResult,
+  type SlackChannelType,
 } from "@/lib/integrations/slack";
-import { findChannelsByCohort, insertChatChannel } from "@/lib/supabase/queries/chat";
+import {
+  findChannelsByCohort,
+  insertChatChannel,
+  type ChatChannelRow,
+} from "@/lib/supabase/queries/chat";
 
 export interface EnsureChannelsResult {
   cohortChatChannelId: string;
@@ -33,114 +37,76 @@ export interface EnsureChannelsResult {
   createdNow: number;
 }
 
+/** One channel of a class: the one it has, or one made now. Null when it could not be made. */
+async function ensureChannel(
+  cohort: { id: string; name: string },
+  type: SlackChannelType
+): Promise<{ row: ChatChannelRow; made: boolean } | null> {
+  const kept = async () =>
+    (await findChannelsByCohort(cohort.id)).find((c) => c.channel_type === type) ?? null;
+  const there = await kept();
+  if (there) return { row: there, made: false };
+
+  // The name comes from the class's; anything odd in it is cleaned up in the adapter.
+  const cohortSlug = cohort.name.replace(/\s+/g, "-").toLowerCase();
+  try {
+    const { channelId } = await createCohortChannel({ cohortSlug, type }).catch(async (err) => {
+      if (!(err instanceof SlackAdapterError) || !err.slackError?.includes("name_taken")) throw err;
+      // A past class had the same name, or an earlier try got this far and was never saved: Slack
+      // never frees a name, so this class takes one with its own id in it.
+      return createCohortChannel({ cohortSlug: `${cohortSlug}-${cohort.id.slice(0, 8)}`, type });
+    });
+    const row = await insertChatChannel({
+      slack_channel_id: channelId,
+      cohort_id: cohort.id,
+      channel_type: type,
+      display_name: type === "qa" ? `${cohort.name} — Q&A` : cohort.name,
+    });
+    return { row, made: true };
+  } catch (err) {
+    // two people opening Chat at once: the other one's channel is this class's
+    const theirs = await kept().catch(() => null);
+    if (theirs) return { row: theirs, made: false };
+    console.error(
+      `[chat-provisioning] ${type} not made (cohort=${cohort.id}):`,
+      err instanceof SlackAdapterError ? err.toString() : err
+    );
+    return null;
+  }
+}
+
 /** Create the two Slack channels for a cohort if they don't exist
  *  yet. Returns both channel ids regardless of whether they were
  *  created now or already existed. */
 export async function ensureCohortChannels(cohortId: string): Promise<EnsureChannelsResult | null> {
-  const supabase = createAdminClient();
-
-  const { data: cohort, error: cErr } = await supabase
+  const { data: cohort, error } = await createAdminClient()
     .from("cohorts")
     .select("id, name, tier")
     .eq("id", cohortId)
     .maybeSingle();
-  if (cErr) {
-    console.error("[chat-provisioning] cohort lookup failed:", cErr);
+  if (error) {
+    console.error("[chat-provisioning] cohort lookup failed:", error);
     return null;
   }
   if (!cohort) {
     console.warn(`[chat-provisioning] cohort ${cohortId} not found`);
     return null;
   }
-
-  // Slack channel SLUG basis = sanitized cohort name. We sanitize
-  // again inside the adapter, so any weirdness in the cohort name
-  // is normalized at insert time.
-  const cohortSlug = (cohort.name as string).replace(/\s+/g, "-").toLowerCase();
-  const cohortDisplay = cohort.name as string;
-
-  const existing = await findChannelsByCohort(cohortId);
-  const existingByType = new Map(existing.map((c) => [c.channel_type, c]));
-
-  let chatChannel = existingByType.get("cohort_chat") ?? null;
-  let qaChannel = existingByType.get("qa") ?? null;
-  let createdNow = 0;
-
-  // Create chat channel if missing
-  if (!chatChannel) {
-    let slackResp: CreateChannelResult | null = null;
-    try {
-      slackResp = await createCohortChannel({ cohortSlug, type: "cohort_chat" });
-    } catch (err) {
-      const isAdapter = err instanceof SlackAdapterError;
-      console.error(
-        `[chat-provisioning] cohort_chat slack create failed (cohort=${cohortId}):`,
-        isAdapter ? err.toString() : err
-      );
-    }
-    if (slackResp) {
-      try {
-        chatChannel = await insertChatChannel({
-          slack_channel_id: slackResp.channelId,
-          cohort_id: cohortId,
-          channel_type: "cohort_chat",
-          display_name: cohortDisplay,
-        });
-        createdNow += 1;
-      } catch (err) {
-        console.error(
-          `[chat-provisioning] cohort_chat row insert failed (cohort=${cohortId}):`,
-          err
-        );
-      }
-    }
-  }
-
-  // Create Q&A channel if missing
-  if (!qaChannel) {
-    let slackResp: CreateChannelResult | null = null;
-    try {
-      slackResp = await createCohortChannel({ cohortSlug, type: "qa" });
-    } catch (err) {
-      const isAdapter = err instanceof SlackAdapterError;
-      console.error(
-        `[chat-provisioning] qa slack create failed (cohort=${cohortId}):`,
-        isAdapter ? err.toString() : err
-      );
-    }
-    if (slackResp) {
-      try {
-        qaChannel = await insertChatChannel({
-          slack_channel_id: slackResp.channelId,
-          cohort_id: cohortId,
-          channel_type: "qa",
-          display_name: `${cohortDisplay} — Q&A`,
-        });
-        createdNow += 1;
-      } catch (err) {
-        console.error(`[chat-provisioning] qa row insert failed (cohort=${cohortId}):`, err);
-      }
-    }
-  }
-
-  if (!chatChannel || !qaChannel) {
-    console.warn(
-      `[chat-provisioning] partial provisioning for cohort ${cohortId} (chat=${!!chatChannel} qa=${!!qaChannel})`
-    );
-    return null;
-  }
-
+  const chat = await ensureChannel(cohort, "cohort_chat");
+  const qa = await ensureChannel(cohort, "qa");
+  if (!chat || !qa) return null;
   return {
-    cohortChatChannelId: chatChannel.id,
-    qaChannelId: qaChannel.id,
-    createdNow,
+    cohortChatChannelId: chat.row.id,
+    qaChannelId: qa.row.id,
+    createdNow: Number(chat.made) + Number(qa.made),
   };
 }
 
 /** Makes sure each class has its chat (founder, 2026-11-22: a Cohort student must see their class
  *  chat and Announcements). Joining a class never created them, only the admin's button did, so the
  *  chat page asks here: any class without a chat channel gets its two Slack channels now. Quietly does
- *  nothing without a Slack token (local development). Returns whether anything was created. */
+ *  nothing without a Slack token (local development). Returns whether to read the channels again: the
+ *  class chat can be there even when the Q&A one could not be made. */
 export async function ensureClassChats(
   cohortIds: readonly string[],
   have: readonly string[]
@@ -148,8 +114,6 @@ export async function ensureClassChats(
   if (!process.env.SLACK_BOT_TOKEN) return false;
   const missing = cohortIds.filter((id) => !have.includes(id));
   if (missing.length === 0) return false;
-  const made = await Promise.all(
-    missing.slice(0, 5).map((id) => ensureCohortChannels(id).catch(() => null))
-  );
-  return made.some(Boolean);
+  await Promise.all(missing.slice(0, 5).map((id) => ensureCohortChannels(id).catch(() => null)));
+  return true;
 }

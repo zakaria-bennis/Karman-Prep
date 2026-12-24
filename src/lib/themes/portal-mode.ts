@@ -10,7 +10,7 @@
 // must never turn a dark portal or quiz light (founder, 2026-12-05: opening a practice flipped him to
 // light). The portal's choice is copied to the website's key too, so the website follows the student.
 
-import { VISIT_ATTR, VISIT_ROUND } from "@/lib/film/clips";
+import { PLACE_COUNT, PLACE_NAMES, STILLS, VISIT_ATTR } from "@/lib/places/visit";
 
 /** This browser's copy of the portal's light or dark choice ("dark" or "light"). */
 export const MODE_KEY = "karman-portal-mode";
@@ -94,8 +94,8 @@ export function savedModeScript(dark: boolean): string {
  * dark) from the portal's kept choice, and marks Settings' Reduce motion (`data-kp-still`) so a quiz
  * or an exam holds still from its first frame; on any page with a kept choice it gives the palette
  * (`data-theme`, `.dark`) the same darkness, so the quiz colors (quiz-roles.ts) match. On a signed-in
- * screen it also numbers the visit, which is the place the film starts on (lib/film/clips.ts).
+ * screen it also says which place this visit is in (lib/places/places.ts).
  */
 export function portalModeBootScript(): string {
-  return `(()=>{try{var app=new RegExp(${JSON.stringify(APP_PATHS)}).test(location.pathname),k=null,s=null;try{k=localStorage.getItem(app?${JSON.stringify(MODE_KEY)}:${JSON.stringify(SITE_KEY)});s=localStorage.getItem(${JSON.stringify(STILL_KEY)})}catch(e){}var r=document.documentElement;if(app&&s==="still")r.setAttribute("data-kp-still","");if(app)try{var v=sessionStorage.getItem(${JSON.stringify(VISIT_KEY)});if(v===null){v=String((Number(localStorage.getItem(${JSON.stringify(VISIT_KEY)})||0)+1)%${VISIT_ROUND});localStorage.setItem(${JSON.stringify(VISIT_KEY)},v);sessionStorage.setItem(${JSON.stringify(VISIT_KEY)},v)}r.setAttribute(${JSON.stringify(VISIT_ATTR)},v)}catch(e){}var m=k==="dark"||k==="light"?k:app?"dark":null;if(!m)return;if(app)r.setAttribute("data-kp-mode",m);var d=m==="dark";if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
+  return `(()=>{try{var app=new RegExp(${JSON.stringify(APP_PATHS)}).test(location.pathname),k=null,s=null;try{k=localStorage.getItem(app?${JSON.stringify(MODE_KEY)}:${JSON.stringify(SITE_KEY)});s=localStorage.getItem(${JSON.stringify(STILL_KEY)})}catch(e){}var r=document.documentElement;if(app&&s==="still")r.setAttribute("data-kp-still","");if(app)try{var v=sessionStorage.getItem(${JSON.stringify(VISIT_KEY)});if(v===null){v=String((Number(localStorage.getItem(${JSON.stringify(VISIT_KEY)})||0)+1)%${PLACE_COUNT});localStorage.setItem(${JSON.stringify(VISIT_KEY)},v);sessionStorage.setItem(${JSON.stringify(VISIT_KEY)},v)}r.setAttribute(${JSON.stringify(VISIT_ATTR)},v);var n=${JSON.stringify(PLACE_NAMES)}[v];if(n)${JSON.stringify(STILLS)}.forEach(function(k){r.style.setProperty("--still-"+k,"url(/places/"+n+"/still-"+k+".webp)")})}catch(e){}var m=k==="dark"||k==="light"?k:app?"dark":null;if(!m)return;if(app)r.setAttribute("data-kp-mode",m);var d=m==="dark";if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
 }

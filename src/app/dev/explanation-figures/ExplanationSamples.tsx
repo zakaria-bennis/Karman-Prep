@@ -7,7 +7,7 @@
 import Link from "next/link";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
@@ -126,7 +126,7 @@ export default function ExplanationSamples(props: Props) {
           className={`kp-shell ${portalFontVars} ${shell.shell}`}
           data-mode={night ? "dark" : "light"}
         >
-          <PortalFilm />
+          <PortalPlace />
           <main className={`${lib.library} ${mlog.mistakes} ${styles.log}`}>
             <section
               className={`figure-glass ${lib.glass} ${mlog.reading}`}

@@ -1,11 +1,11 @@
 "use client";
 
-// A Karman tutor's own links, set once (founder, 2026-11-30):
+// A tutor's own links, set once (founder, 2026-11-30). An outside tutor has Zoom's alone:
 //   Zoom       a personal meeting link pasted once (works today: Start for the tutor, Join for the
 //              student and parent, in all three portals), and, for transcripts, the tutor's own Zoom
 //              set up and connected, a step at a time (SetupGuide.tsx)
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
-//   Notetaker  a Fireflies key; any other notetaker's notes are pasted on a session's status
+//   Notetaker  a Fireflies key
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
@@ -28,11 +28,14 @@ const UNSENT: Said = { tone: "problem", text: "That didn't save. Try again." };
 export function AccountLinks({
   notice,
   here,
+  zoomOnly = false,
 }: {
   /** Why a Zoom or email link failed, back from connecting it. */
   notice: string | null;
   /** Back from connecting one: open on these. */
   here: boolean;
+  /** An outside tutor: no email of their own to link, and no notetaker. */
+  zoomOnly?: boolean;
 }) {
   const { readOnly } = useTutor();
   const [links, setLinks] = useState<TutorLinks | null>(null);
@@ -83,7 +86,7 @@ export function AccountLinks({
 
   if (error)
     return (
-      <Group title="Zoom, email and notes">
+      <Group title="Zoom, email and notetaker">
         <Row name="Not loaded" note={error}>
           <button type="button" className={kit.quiet} onClick={load}>
             Try again
@@ -109,7 +112,11 @@ export function AccountLinks({
                 void change(
                   "zoom",
                   () => actionSaveZoomLink({ link: zoom.trim() || null }),
-                  zoom.trim() ? "Saved. Students and parents join here." : "Removed."
+                  !zoom.trim()
+                    ? "Removed."
+                    : zoomOnly
+                      ? "Saved. Your students join here."
+                      : "Saved. Students and parents join here."
                 );
             }}
           >
@@ -130,124 +137,130 @@ export function AccountLinks({
             </button>
           </form>
           {say("zoom")}
-          <Row name="Session transcripts" note={`${ready} of ${steps.length} steps done`}>
-            {links.zoom.connected && (
-              <button
-                type="button"
-                className={kit.quiet}
-                disabled={readOnly || busy}
-                onClick={() =>
-                  void change("steps", () => actionUnlink({ service: "zoom" }), "Disconnected.")
-                }
-              >
-                Disconnect
+          {/* offered to an outside tutor once Zoom lets them connect (links.ts zoomOpenTo) */}
+          {(!zoomOnly || links.zoom.ready) && (
+            <Row name="Session transcripts" note={`${ready} of ${steps.length} steps done`}>
+              {links.zoom.connected && (
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  disabled={readOnly || busy}
+                  onClick={() =>
+                    void change("steps", () => actionUnlink({ service: "zoom" }), "Disconnected.")
+                  }
+                >
+                  Disconnect
+                </button>
+              )}
+              <button type="button" className={kit.quiet} onClick={() => setGuide(true)}>
+                {ready === steps.length ? "See steps" : "Set up"}
               </button>
-            )}
-            <button type="button" className={kit.quiet} onClick={() => setGuide(true)}>
-              {ready === steps.length ? "See steps" : "Set up"}
-            </button>
-          </Row>
+            </Row>
+          )}
           {say("steps")}
           {notice && <Say tone="problem">{notice}</Say>}
         </Group>
       </div>
 
-      <Group title="Send statuses from">
-        {links.mail.linked ? (
-          <Row
-            name={links.mail.linked === "google" ? "Gmail" : "Outlook"}
-            note={links.mail.address ?? "Linked"}
-          >
-            <button
-              type="button"
-              className={kit.quiet}
-              disabled={readOnly || busy}
-              onClick={() =>
-                void change("mail", () => actionUnlink({ service: "mail" }), "Unlinked.")
-              }
-            >
-              Unlink
-            </button>
-          </Row>
-        ) : (
-          <>
-            <Row name="Karman" note="Replies come to you">
-              <b>In use</b>
-            </Row>
-            {(["google", "microsoft"] as const).map((p) => (
-              <Row key={p} name={p === "google" ? "Gmail" : "Outlook"}>
-                {links.mail[p] ? (
-                  <a
-                    className={kit.quiet}
-                    href={readOnly ? undefined : `/api/tutor/link/${p}/start`}
-                    role={readOnly ? "link" : undefined}
-                    aria-disabled={readOnly || undefined}
-                  >
-                    Link
-                  </a>
-                ) : (
-                  <small>Coming soon</small>
-                )}
+      {!zoomOnly && (
+        <>
+          <Group title="Send statuses from">
+            {links.mail.linked ? (
+              <Row
+                name={links.mail.linked === "google" ? "Gmail" : "Outlook"}
+                note={links.mail.address ?? "Linked"}
+              >
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  disabled={readOnly || busy}
+                  onClick={() =>
+                    void change("mail", () => actionUnlink({ service: "mail" }), "Unlinked.")
+                  }
+                >
+                  Unlink
+                </button>
               </Row>
-            ))}
-          </>
-        )}
-        {say("mail")}
-      </Group>
-
-      <Group title="Notetaker">
-        {links.fireflies.canStore ? (
-          <form
-            className={settings.inline}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void change(
-                "ff",
-                () => actionSaveFirefliesKey({ key: key.trim() }),
-                "Saved, encrypted."
-              ).then((ok) => ok && setKey(""));
-            }}
-          >
-            <label className={settings.field}>
-              <span>{links.fireflies.saved ? "Fireflies key, saved" : "Fireflies key"}</span>
-              <input
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                type="password"
-                autoComplete="off"
-                placeholder={links.fireflies.saved ? "Paste a new one to replace it" : ""}
-                readOnly={readOnly}
-              />
-            </label>
-            {links.fireflies.saved && key.trim() === "" ? (
-              <button
-                type="button"
-                className={kit.quiet}
-                disabled={readOnly || busy}
-                onClick={() =>
-                  void change("ff", () => actionSaveFirefliesKey({ key: null }), "Removed.")
-                }
-              >
-                Remove
-              </button>
             ) : (
-              <button
-                type="submit"
-                className={kit.quiet}
-                disabled={readOnly || busy || key.trim().length < 10}
-              >
-                Save
-              </button>
+              <>
+                <Row name="Karman" note="Replies come to you">
+                  <b>In use</b>
+                </Row>
+                {(["google", "microsoft"] as const).map((p) => (
+                  <Row key={p} name={p === "google" ? "Gmail" : "Outlook"}>
+                    {links.mail[p] ? (
+                      <a
+                        className={kit.quiet}
+                        href={readOnly ? undefined : `/api/tutor/link/${p}/start`}
+                        role={readOnly ? "link" : undefined}
+                        aria-disabled={readOnly || undefined}
+                      >
+                        Link
+                      </a>
+                    ) : (
+                      <small>Coming soon</small>
+                    )}
+                  </Row>
+                ))}
+              </>
             )}
-          </form>
-        ) : (
-          <Row name="Fireflies">
-            <small>Coming soon</small>
-          </Row>
-        )}
-        {say("ff")}
-        <Row name="Any other" note="Drop its transcript on a session's status" />
-      </Group>
+            {say("mail")}
+          </Group>
+
+          <Group title="Notetaker">
+            {links.fireflies.canStore ? (
+              <form
+                className={settings.inline}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void change(
+                    "ff",
+                    () => actionSaveFirefliesKey({ key: key.trim() }),
+                    "Saved, encrypted."
+                  ).then((ok) => ok && setKey(""));
+                }}
+              >
+                <label className={settings.field}>
+                  <span>{links.fireflies.saved ? "Fireflies key, saved" : "Fireflies key"}</span>
+                  <input
+                    value={key}
+                    onChange={(e) => setKey(e.target.value)}
+                    type="password"
+                    autoComplete="off"
+                    placeholder={links.fireflies.saved ? "Paste a new one to replace it" : ""}
+                    readOnly={readOnly}
+                  />
+                </label>
+                {links.fireflies.saved && key.trim() === "" ? (
+                  <button
+                    type="button"
+                    className={kit.quiet}
+                    disabled={readOnly || busy}
+                    onClick={() =>
+                      void change("ff", () => actionSaveFirefliesKey({ key: null }), "Removed.")
+                    }
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className={kit.quiet}
+                    disabled={readOnly || busy || key.trim().length < 10}
+                  >
+                    Save
+                  </button>
+                )}
+              </form>
+            ) : (
+              <Row name="Fireflies">
+                <small>Coming soon</small>
+              </Row>
+            )}
+            {say("ff")}
+          </Group>
+        </>
+      )}
 
       <Sheet
         open={guide}

@@ -29,10 +29,10 @@ const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = 
     ["calendar", "Schedule", "Your sessions and your open hours."],
   ],
   affiliate: [
-    ["students", "Students", "Each class and student."],
-    ["homework", "Assign", "Pick a student, see their weak spots, assign."],
+    ["students", "Students", "What each one needs next."],
+    ["calendar", "Schedule", "Your sessions, with the link to join."],
+    ["homework", "Homework", "Pick a student, see their weak spots, assign."],
     ["code", "Code", "The link that brings your students in."],
-    ["settings", "Account", "Your plan and your details."],
   ],
 };
 
@@ -49,9 +49,16 @@ export function Welcome({
   onSkip: () => void;
 }) {
   const start = useRef<HTMLButtonElement>(null);
+  const skip = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     start.current?.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onSkip();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onSkip();
+      if (e.key !== "Tab") return;
+      // Tab stays on the card, between its two answers: the page behind is not to be used yet
+      e.preventDefault();
+      (document.activeElement === start.current ? skip : start).current?.focus();
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onSkip]);
@@ -85,7 +92,7 @@ export function Welcome({
         <button ref={start} type="button" className={kit.go} onClick={onStart}>
           Show me around
         </button>
-        <button type="button" className={kit.quiet} onClick={onSkip}>
+        <button ref={skip} type="button" className={kit.quiet} onClick={onSkip}>
           I&apos;ll look around myself
         </button>
       </div>

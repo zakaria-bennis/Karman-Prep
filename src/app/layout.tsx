@@ -19,6 +19,7 @@ import { ConnectionNotice } from "@/components/shared/ConnectionNotice";
 import { OfflineReady } from "@/components/shared/OfflineReady";
 import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
 import ConsentGate from "@/components/consent/ConsentGate";
+import { SHARE_PICTURE } from "@/components/site/meta";
 import "./globals.css";
 import "./tokens.css";
 import "./no-select.css";
@@ -26,14 +27,19 @@ import "./touch.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
 
+// None of the faces in this file is preloaded: a preload here goes to every page, and the public pages and the
+// portals each preload the two they are set in (site/hanken-font.ts, site/home/fonts.ts, portal/fonts.ts). All of
+// them together were 560 KB before the first word on a phone (found 2026-12-23).
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
+  preload: false,
   weight: "100 900",
 });
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
   variable: "--font-geist-mono",
+  preload: false,
   weight: "100 900",
 });
 
@@ -74,6 +80,7 @@ const plexSerif = localFont({
   ],
   variable: "--font-plex-serif",
   display: "swap",
+  preload: false,
 });
 const plexSans = localFont({
   src: [
@@ -84,6 +91,7 @@ const plexSans = localFont({
   ],
   variable: "--font-plex-sans",
   display: "swap",
+  preload: false,
 });
 const plexMono = localFont({
   src: [
@@ -92,6 +100,7 @@ const plexMono = localFont({
   ],
   variable: "--font-plex-mono",
   display: "swap",
+  preload: false,
 });
 const atkinson = localFont({
   src: [
@@ -108,38 +117,35 @@ const atkinson = localFont({
   ],
   variable: "--font-atkinson",
   display: "swap",
+  preload: false,
 });
+
+/* What a page with no details of its own shows in a tab and a shared link. The marketing pages, sign-in and
+   the sign-up questions each have their own (components/site/meta.ts). It names no address: each page's own
+   would be wrong as this one's. */
+const TITLE = "Karman Prep: SAT prep with a score guarantee";
+const DESCRIPTION =
+  "SAT prep with a free level check, a study plan built from what you got wrong, and a score guarantee.";
 
 export const metadata: Metadata = {
   // Resolves relative OG image paths and canonical URLs to the production
   // domain so social-share previews work in dev and prod.
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://karmanprep.com"),
-  title: {
-    default: "Karman Prep — SAT Practice and Tutoring",
-    template: "%s | Karman",
-  },
-  description:
-    "SAT practice, a starting-point diagnostic, and tutoring support. Find a useful next step for your Math and Reading & Writing preparation.",
-  keywords: [
-    "SAT tutoring",
-    "SAT prep",
-    "SAT math",
-    "college admissions",
-    "score improvement",
-    "online SAT tutor",
-  ],
+  title: { default: TITLE, template: "%s | Karman" },
+  description: DESCRIPTION,
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: process.env.NEXT_PUBLIC_APP_URL,
-    siteName: "Karman",
-    title: "Karman Prep — SAT Practice and Tutoring",
-    description: "SAT practice, a starting-point diagnostic, and tutoring support.",
+    siteName: "Karman Prep",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [SHARE_PICTURE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Karman Prep — SAT Practice and Tutoring",
-    description: "A clearer next step for your SAT preparation.",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [SHARE_PICTURE.url],
   },
   robots: { index: true, follow: true },
 };

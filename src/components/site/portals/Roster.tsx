@@ -1,22 +1,19 @@
 "use client";
 
-// Every student at a glance (founder, 2026-12-17, mockup 1): the website's picture of the school and
-// tutor portals, built as part of the page. A row of figures that also filter, then a wall of small
+// Every student at a glance (founder, 2026-12-17, mockup 1): the website's picture of the school
+// portal, built as part of the page. A row of figures that also filter, then a wall of small
 // pieces of glass, one a student: the name, a two-week practice line in the parent line's language
 // (the ground is a day with no practice), and what the portal itself says about them. The small line
 // takes the color of that word, so a tile never says one thing in words and another in color: green
-// on track, red stuck, grey quiet (coordinator, 2026-12-17). The words are the portals' own: the
-// school's groups (On track, Stuck, Quiet: needOf, bits.tsx STATUS) and the tutor's roster
-// (Predicted, On track or Quiet: rules.ts SLIP_WORDS). The tutor's roster lists the last day in a
-// column headed "Last on"; a tile has no columns, so it says it as the school does ("Practiced
-// today"). Every student is made up (sample.ts).
+// on track, red stuck, grey quiet (coordinator, 2026-12-17). The words are the school portal's own
+// (On track, Stuck, Quiet: needOf, bits.tsx STATUS). Every student is made up (sample.ts).
 // While the wall is in view, now and then a student who has not practiced today starts, and the wall
 // takes it in; under reduced motion, or with the painting held still, it stays as it is.
 //   A figure is also a filter that moves nothing (coordinator, 2026-12-17: nothing jumps or changes
 // size): every tile keeps its place, the ones it names stay as they are and the rest fade back, and a
 // screen reader is told the same by hiding the faded ones. Pressing it again, or All, brings everyone
 // back. On a phone the wall shows twelve until asked for all, and those twelve always hold every
-// student a figure singles out (stuck, quiet, slipping), so a press always has someone to show.
+// student a figure singles out (stuck, quiet), so a press always has someone to show.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { practice, rosterOf, type RosterStudent } from "./sample";
 
@@ -24,13 +21,12 @@ const still = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ||
   !!document.getElementById("ks")?.classList.contains("still-motion");
 
-type Kind = "school" | "tutor";
 /** Tiles a phone shows before "Show all". */
 const PHONE = 12;
 type Filter = { key: string; label: string; keep: (s: RosterStudent) => boolean };
 
-/** Days since the last practice, as both portals write them (tutorData.tsx ago; the school writes
- *  "Practiced today", in lower case, agoIn in school/_portal/dates.ts). */
+/** Days since the last practice, as the school portal writes them ("Practiced today", in lower case,
+ *  agoIn in school/_portal/dates.ts). */
 const ago = (days: number) =>
   days <= 0
     ? "Today"
@@ -44,31 +40,16 @@ const agoIn = (days: number) => (days <= 1 ? ago(days).toLowerCase() : ago(days)
 /** A student's place in the school's groups (lib/school/insights.ts needOf): stuck first, then no
  *  practice for seven days, then on track. */
 const need = (s: RosterStudent) => (s.stuck ? "Stuck" : s.since > 7 ? "Quiet" : "On track");
-/** The tutor's slip (rules.ts slipOf): only quiet can be read from practice alone. The word is the
- *  tutor portal's own (SLIP_WORDS.quiet, held equal in sample.test.ts), written here so the page does
- *  not load the portal's rules and prices. */
-export const TUTOR_QUIET = "Quiet";
-const slip = (s: RosterStudent) => (s.since > 5 ? TUTOR_QUIET : "On track");
-
-/** The small line's color, from the tile's word: green on track, grey quiet, red for the rest (stuck,
- *  or a tutor's slipping). */
+/** The small line's color, from the tile's word: green on track, grey quiet, red stuck. */
 export const toneOf = (word: string) =>
   word === "On track" ? "up" : word === "Quiet" ? "rest" : "down";
 
-const FILTERS: Record<Kind, Filter[]> = {
-  school: [
-    { key: "all", label: "All", keep: () => true },
-    { key: "on", label: "On track", keep: (s) => need(s) === "On track" },
-    { key: "stuck", label: "Stuck", keep: (s) => need(s) === "Stuck" },
-    { key: "quiet", label: "Quiet", keep: (s) => need(s) === "Quiet" },
-  ],
-  tutor: [
-    { key: "all", label: "All", keep: () => true },
-    { key: "slipping", label: "Slipping", keep: (s) => slip(s) !== "On track" },
-    { key: "private", label: "Private", keep: (s) => s.group === "Private" },
-    { key: "class", label: "Class", keep: (s) => s.group === "Class" },
-  ],
-};
+const FILTERS: Filter[] = [
+  { key: "all", label: "All", keep: () => true },
+  { key: "on", label: "On track", keep: (s) => need(s) === "On track" },
+  { key: "stuck", label: "Stuck", keep: (s) => need(s) === "Stuck" },
+  { key: "quiet", label: "Quiet", keep: (s) => need(s) === "Quiet" },
+];
 
 /** The two weeks as a small line: one scale for the whole wall, so a long day looks long anywhere. */
 function Mini({ s }: { s: RosterStudent }) {
@@ -111,7 +92,6 @@ function Mini({ s }: { s: RosterStudent }) {
 }
 
 export default function Roster({
-  kind,
   count,
   groups,
   seed,
@@ -120,7 +100,6 @@ export default function Roster({
   sample,
   children,
 }: {
-  kind: Kind;
   count: number;
   groups: readonly string[];
   seed: number;
@@ -144,7 +123,6 @@ export default function Roster({
   const [cut, setCut] = useState(true);
   const [lit, setLit] = useState<number | null>(null);
   const host = useRef<HTMLDivElement>(null);
-  const filters = FILTERS[kind];
 
   // the afternoon goes on: a student who has not practiced yet starts, or one who has adds a little
   const now = useRef(list);
@@ -155,48 +133,44 @@ export default function Roster({
     const watch = new IntersectionObserver(([e]) => (seen = e.isIntersecting), { threshold: 0.15 });
     watch.observe(host.current);
     let n = 0;
-    const t = setInterval(
-      () => {
-        if (!seen || document.hidden) return;
-        n++;
-        const all = now.current;
-        const waiting = all.filter((s) => s.since > 0 && s.since <= 2);
-        const going = all.filter((s) => s.since === 0);
-        const pool = waiting.length && n % 3 ? waiting : going;
-        if (!pool.length) return;
-        const one = pool[(n * 7) % pool.length];
-        const minutes = one.since ? 9 + (n % 12) : 4 + (n % 8);
-        setList(all.map((s) => (s.id === one.id ? practice(s, minutes) : s)));
-        setLit(one.id);
-      },
-      kind === "school" ? 1600 : 2000
-    );
+    const t = setInterval(() => {
+      if (!seen || document.hidden) return;
+      n++;
+      const all = now.current;
+      const waiting = all.filter((s) => s.since > 0 && s.since <= 2);
+      const going = all.filter((s) => s.since === 0);
+      const pool = waiting.length && n % 3 ? waiting : going;
+      if (!pool.length) return;
+      const one = pool[(n * 7) % pool.length];
+      const minutes = one.since ? 9 + (n % 12) : 4 + (n % 8);
+      setList(all.map((s) => (s.id === one.id ? practice(s, minutes) : s)));
+      setLit(one.id);
+    }, 1600);
     return () => {
       clearInterval(t);
       watch.disconnect();
     };
-  }, [kind]);
+  }, []);
 
-  const keep = filters.find((f) => f.key === filter)!.keep;
-  const wordOf = (s: RosterStudent) => (kind === "school" ? need(s) : slip(s));
+  const keep = FILTERS.find((f) => f.key === filter)!.keep;
   // the phone's twelve: everyone singled out, then the rest in the wall's order
-  const flagged = list.filter((s) => wordOf(s) !== "On track");
+  const flagged = list.filter((s) => need(s) !== "On track");
   const phone = new Set([
     ...flagged.map((s) => s.id),
     ...list
-      .filter((s) => wordOf(s) === "On track")
+      .filter((s) => need(s) === "On track")
       .slice(0, Math.max(0, PHONE - flagged.length))
       .map((s) => s.id),
   ]);
   return (
-    <div className="kpw kpw-roster" ref={host} data-kind={kind}>
+    <div className="kpw kpw-roster" ref={host}>
       <div className="kpw-top">
         {children}
         <div className="kpw-side">
           <h3 className="pg-h3">{heading}</h3>
           <div className="kpw-glass kpw-figbox">
             <div className="kpw-figs" role="group" aria-label={heading}>
-              {filters.map((f) => (
+              {FILTERS.map((f) => (
                 <button
                   key={f.key}
                   type="button"
@@ -214,7 +188,7 @@ export default function Roster({
       </div>
       <ul className="kpw-wall" data-cut={cut || undefined}>
         {list.map((s) => {
-          const word = wordOf(s);
+          const word = need(s);
           const out = !keep(s);
           return (
             <li
@@ -229,40 +203,26 @@ export default function Roster({
             >
               <p className="kpw-t1">
                 <b>{s.name}</b>
-                {kind === "tutor" ? (
-                  <span className="kpw-pred num" title="Predicted">
-                    {s.predicted}
-                  </span>
-                ) : (
-                  <span className="kpw-pill" data-tone={word}>
-                    {word}
-                  </span>
-                )}
+                <span className="kpw-pill" data-tone={word}>
+                  {word}
+                </span>
               </p>
               <Mini s={s} />
               <p className="kpw-t3">
                 <span>
-                  {(kind === "school" && s.stuck) || (
+                  {s.stuck || (
                     <>
-                      {/* a phone's tile has room for the day alone, as the tutor's roster writes it */}
+                      {/* a phone's tile has room for the day alone */}
                       <span className="kpw-long">Practiced {agoIn(s.since)}</span>
                       <span className="kpw-short">{ago(s.since)}</span>
                     </>
                   )}
                 </span>
-                {kind === "tutor" ? (
-                  <span className="kpw-pill" data-tone={word}>
-                    {word}
-                  </span>
-                ) : (
-                  <>
-                    <span className="kpw-group">{s.group}</span>
-                    {/* on a phone the word moves down here, so the name has the top line */}
-                    <span className="kpw-pill kpw-low" data-tone={word}>
-                      {word}
-                    </span>
-                  </>
-                )}
+                <span className="kpw-group">{s.group}</span>
+                {/* on a phone the word moves down here, so the name has the top line */}
+                <span className="kpw-pill kpw-low" data-tone={word}>
+                  {word}
+                </span>
               </p>
             </li>
           );

@@ -1,0 +1,106 @@
+"use server";
+
+// An outside tutor's status (CodeStatus.tsx): sent to the parents, or kept once they have sent it from
+// their own email, so the student's page shows what the parents were told. Every action reads the tutor
+// again, checks the student is on their code and their plan is active (code-student.ts), and validates its
+// input. Its words are written elsewhere: from Zoom's transcript once (own-status.ts), else the draft. An
+// email goes only to the one address the tutor saved for this student, from Karman's sender with the
+// tutor's name on it and their address to reply to.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
+import { takeAsk } from "@/lib/question-ask/limit";
+import { createAdminClient } from "@/lib/supabase/server";
+import { codeStudent } from "@/lib/tutor-portal/code-student";
+import { markOwnStatusSent } from "@/lib/tutor-portal/own-sessions";
+import type { Done } from "./actions";
+
+/** Statuses a tutor may send in a day. */
+const SENT_A_DAY = 40;
+
+const studentClerkId = z.string().min(1).max(64);
+const text = z.string().trim().min(1).max(3800);
+/** The session it is about, when it is one on their Schedule. */
+const sessionId = z.string().uuid().optional();
+const keepInput = z.object({ studentClerkId, text, sessionId });
+const sendInput = z.object({
+  studentClerkId,
+  text,
+  sessionId,
+  subject: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().email().max(254),
+});
+const db = () => createAdminClient() as unknown as SupabaseClient;
+
+/** Kept once, however many ways it went out. */
+async function keep(tutorUserId: string, studentUserId: string, body: string): Promise<boolean> {
+  const { data: last } = await db()
+    .from("parent_session_notes")
+    .select("body")
+    .eq("tutor_user_id", tutorUserId)
+    .eq("student_user_id", studentUserId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if ((last as { body: string } | null)?.body === body) return true;
+  const { error } = await db()
+    .from("parent_session_notes")
+    .insert({ student_user_id: studentUserId, tutor_user_id: tutorUserId, body });
+  if (error) return false;
+  // the plan was for this session: the next one starts from what is worth teaching then
+  await db()
+    .from("tutor_session_plans")
+    .delete()
+    .eq("tutor_user_id", tutorUserId)
+    .eq("student_user_id", studentUserId);
+  return true;
+}
+
+export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Promise<Done> {
+  const parsed = keepInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "That status is empty, or too long to keep." };
+  const who = await codeStudent(parsed.data.studentClerkId);
+  if (typeof who === "string") return { ok: false, error: who };
+  if (!(await keep(who.caller.userId, who.studentUserId, parsed.data.text)))
+    return { ok: false, error: "It wasn't kept here. The copy you have is fine." };
+  if (parsed.data.sessionId) await markOwnStatusSent(who.caller.userId, parsed.data.sessionId);
+  return { ok: true, value: undefined };
+}
+
+export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Promise<Done> {
+  const parsed = sendInput.safeParse(raw);
+  if (!parsed.success)
+    return {
+      ok: false,
+      error: "Check the parents' email address, and that the status isn't empty.",
+    };
+  if (!EMAIL_ON) return { ok: false, error: "Email is off here. Open it in your own email." };
+  const { studentClerkId: student, email, subject, text: body } = parsed.data;
+  const who = await codeStudent(student);
+  if (typeof who === "string") return { ok: false, error: who };
+  const { caller, studentUserId } = who;
+  const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
+  if (!taken.ok)
+    return { ok: false, error: "It couldn't be sent just now. Open it in your own email instead." };
+  await db()
+    .from("tutor_affiliate_redemptions")
+    .update({ parent_email: email })
+    .eq("student_user_id", studentUserId)
+    .is("removed_at", null);
+  const sent = await resend.emails
+    .send({
+      from: `${caller.name.replace(/[<>",\r\n]/g, "")} via Karman <${FROM}>`,
+      to: [email],
+      subject: subject.replace(/[\r\n]+/g, " "),
+      text: body,
+      ...(caller.email ? { replyTo: caller.email } : {}),
+    })
+    .catch((e: unknown) => ({ data: null, error: { message: String(e) } }));
+  if (!sent.data?.id) {
+    await taken.giveBack();
+    return { ok: false, error: "It didn't send. Try again, or open it in your own email." };
+  }
+  await keep(caller.userId, studentUserId, body);
+  if (parsed.data.sessionId) await markOwnStatusSent(caller.userId, parsed.data.sessionId);
+  return { ok: true, value: undefined };
+}

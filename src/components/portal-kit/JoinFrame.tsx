@@ -7,7 +7,7 @@
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import type { ReactNode } from "react";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -25,7 +25,7 @@ export function LinkFrame({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <KeptModeScript />
-      <PortalFilm />
+      <PortalPlace />
       {children}
     </div>
   );

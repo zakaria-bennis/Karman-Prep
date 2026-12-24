@@ -33,7 +33,7 @@ export function Ask({
   const does = useAct();
   return (
     <>
-      {trigger(() => setOpen(true))}
+      {trigger(() => (does.clear(), setOpen(true)))}
       <Sheet open={open} onClose={() => !does.pending && setOpen(false)} title={title} small>
         <p className={s.says}>{children}</p>
         <Problem of={does} />

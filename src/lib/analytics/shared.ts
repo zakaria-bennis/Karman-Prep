@@ -50,6 +50,7 @@ const SITE_PREFIXES = [
   "/privacy",
   "/refunds",
   "/cookies",
+  "/credits",
   "/coming-soon",
   "/auth",
 ];

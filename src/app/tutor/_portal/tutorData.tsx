@@ -44,6 +44,11 @@ export function dayWord(iso: string, now = Date.now()): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/** "Today at 5 PM", "Thursday at 2:30 PM". */
+export const dayAt = (iso: string, now = Date.now()) =>
+  // the hour and its PM never part at the end of a line
+  `${dayWord(iso, now)} at ${clock(iso).replace(":00", "").replace(/\s/, "\u00a0")}`;
+
 /** The day word inside a sentence: "due today", "due Saturday", "due Dec 5". */
 export function dayIn(iso: string, now = Date.now()): string {
   const w = dayWord(iso, now);

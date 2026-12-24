@@ -319,12 +319,14 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "$199 a month gives up to 40 concurrent students Pro for free, with their progress and assignments in one place for you to view at any time.",
+    "Know what to teach each student next, go over what they missed, and send their parents an update. $199 a month for up to 40 students.",
   includes: [
     "One code for up to 40 students at a time",
     "Pro for each student, free while your subscription is active",
-    "See each student's progress",
-    "Assign work",
+    "What to teach each student next, and why they miss it",
+    "Their missed questions, ready to go over together",
+    "Homework and full-length tests, set in one press",
+    "The update to their parents, drafted for you to send",
     "Manage your roster and remove a student",
   ],
 } as const;
@@ -345,11 +347,6 @@ export const FREE_PRACTICE_TEST = {
     "A domain-by-domain breakdown",
     "An optional 20-minute results call with a Karman tutor",
   ],
-} as const;
-
-export const DIAGNOSTIC = {
-  questionCount: 35,
-  durationLabel: "About 35 minutes",
 } as const;
 
 /**
@@ -605,6 +602,10 @@ export const ENROLL_LINKS = {
   /** Cal.com (or similar) link for a free private-tutoring strategy call. */
   strategyCallUrl: process.env.NEXT_PUBLIC_STRATEGY_CALL_URL || null,
 } as const;
+
+/** The day the Terms of Service in force took effect: said on the page, and kept on every payment
+ *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
+export const TERMS_EFFECTIVE = "November 8, 2026";
 
 /** Every value the public lead form may send as `source`. */
 export const LEAD_SOURCES = [

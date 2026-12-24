@@ -1,12 +1,12 @@
 "use client";
 
-// Teach next: every skill worth a session, the most points first, each with why it is missed and what
-// to do about it. Pressing one puts it in the plan, and its ring shows the order it will be taught in;
-// pressing it again takes it out. A skill that is not listed is found by typing.
+// Next lesson: the skills still to be taught, each with why it is missed and what to do about it, at most
+// five. A row's cross takes it out. Another is added from the field under them, which offers what else the
+// student misses most before anything is typed.
 import { useId, useState, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { PLAN_MAX, addToPlan, type PlanItem } from "@/lib/tutor-portal/brief";
+import { PLAN_MAX, addToPlan, toTeach, type PlanItem } from "@/lib/tutor-portal/brief";
 import { Empty } from "./Bits";
 import s from "./student.module.css";
 
@@ -15,7 +15,7 @@ export interface TeachItem {
   section: string;
   /** Why it is missed, or who misses it. */
   says: string;
-  /** What to do in the session. */
+  /** What to do in the lesson. */
   todo?: string;
   /** At the row's end: "6 of 9 missed". */
   end?: string;
@@ -35,8 +35,6 @@ export const Blank = () => (
 
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
 const FOUND_MAX = 5;
-/** Rows shown before "Show more". */
-const SHOW = 6;
 
 export function TeachList({
   title,
@@ -46,6 +44,7 @@ export function TeachList({
   readOnly,
   error,
   promised,
+  asked,
   empty,
   children,
 }: {
@@ -57,126 +56,107 @@ export function TeachList({
   error: string | null;
   /** What the tutor told the parents they would cover. */
   promised?: string | null;
+  /** What the family asked for when they booked: who asked, the skills and their own line. */
+  asked?: { who: string; skills: string[]; note: string | null } | null;
   empty: { title: string; line: string };
   children?: ReactNode;
 }) {
   const id = useId();
   const [find, setFind] = useState("");
-  const [all, setAll] = useState(false);
-  // the plan as the page opened, first and in its order; pressing a row never moves it
-  const [opened] = useState(() => plan.map((p) => p.skill));
-  const place = (name: string) => {
-    const at = opened.indexOf(name);
-    return at < 0 ? opened.length : at;
-  };
-  // what is planned but not in the findings (the tutor's own pick, a promise) is listed too
-  const every: TeachItem[] = [
-    ...items,
-    ...plan
-      .filter((p) => !items.some((i) => i.name === p.skill))
-      .map((p) => ({ name: p.skill, section: SECTION.get(p.skill) ?? "", says: p.why })),
-  ].sort((a, b) => place(a.name) - place(b.name));
-  const rows = all
-    ? every
-    : every.filter((r, i) => i < SHOW || plan.some((p) => p.skill === r.name));
-  const full = plan.length >= PLAN_MAX;
+  const [looking, setLooking] = useState(false);
+  const next = toTeach(plan);
+  const known = new Map(items.map((i) => [i.name, i]));
+  // the lesson in the tutor's order; a skill of their own pick has only its reason
+  const lesson: TeachItem[] = next.map(
+    (p) => known.get(p.skill) ?? { name: p.skill, section: SECTION.get(p.skill) ?? "", says: p.why }
+  );
+  const adding = lesson.length > 0 ? "Add another skill" : "Add a skill";
+  const full = next.length >= PLAN_MAX;
   const words = find.trim().toLowerCase();
-  const hits = words
-    ? SKILLS72.filter(
-        (k) =>
-          !every.some((r) => r.name === k.name) &&
-          `${k.name} ${k.domain}`.toLowerCase().includes(words)
-      ).slice(0, FOUND_MAX)
-    : [];
-  const flip = (row: TeachItem) =>
-    save(
-      plan.some((p) => p.skill === row.name)
-        ? plan.filter((p) => p.skill !== row.name)
-        : addToPlan(plan, row.name, row.says)
-    );
+  const offered: { name: string; line: string; why: string }[] = (
+    words
+      ? SKILLS72.filter((k) => `${k.name} ${k.domain}`.toLowerCase().includes(words)).map((k) => ({
+          name: k.name,
+          line: k.domain,
+          why: "Your pick",
+        }))
+      : items.map((i) => ({ name: i.name, line: i.end ?? i.says, why: i.says }))
+  )
+    .filter((k) => !plan.some((p) => p.skill === k.name && !(p.covered && words)))
+    .slice(0, FOUND_MAX);
+  const add = (skill: string, why: string) => {
+    save(addToPlan(plan, skill, why));
+    setFind("");
+    setLooking(false);
+  };
   return (
     <section className={`${glass} ${s.panel} ${s.teach}`} aria-labelledby={id}>
       <header>
         <h2 id={id}>{title}</h2>
-        {plan.length > 0 && (
-          <small>
-            {plan.length} of {PLAN_MAX}
-          </small>
-        )}
       </header>
-      {promised && !every.some((r) => promised.toLowerCase().includes(r.name.toLowerCase())) && (
+      {asked && (
+        <p className={s.promised}>
+          <b>{asked.who} asked for</b>{" "}
+          {asked.skills.length > 0
+            ? new Intl.ListFormat("en-US").format(asked.skills)
+            : `\u201c${asked.note}\u201d`}
+          {asked.skills.length > 0 && asked.note && `. \u201c${asked.note}\u201d`}
+        </p>
+      )}
+      {promised && !lesson.some((r) => promised.toLowerCase().includes(r.name.toLowerCase())) && (
         <p className={s.promised}>
           <b>You said you&apos;d cover</b> {promised}
         </p>
       )}
-      {rows.length === 0 ? (
-        <Empty title={empty.title} line={empty.line} />
-      ) : (
+      {lesson.length > 0 ? (
         <ul className={s.picks}>
-          {rows.map((row) => {
-            const at = plan.findIndex((p) => p.skill === row.name);
-            const covered = at >= 0 && plan[at].covered;
-            return (
-              <li key={row.name}>
+          {lesson.map((item) => (
+            <li key={item.name} data-kind={item.section === "Math" ? "math" : "rw"}>
+              <span>
+                <b>{item.name}</b>
+                <small>{item.todo ? `${item.says}. ${item.todo}.` : item.says}</small>
+              </span>
+              {item.end && <em>{item.end}</em>}
+              {!readOnly && (
                 <button
                   type="button"
-                  aria-pressed={at >= 0}
-                  data-kind={row.section === "Math" ? "math" : "rw"}
-                  disabled={readOnly || (at < 0 && full)}
-                  onClick={() => flip(row)}
+                  aria-label={`Take ${item.name} out of the lesson`}
+                  onClick={() => save(plan.filter((p) => p.skill !== item.name))}
                 >
-                  <i aria-hidden="true">
-                    {covered ? (
-                      <svg viewBox="0 0 24 24" width="18" height="18">
-                        <path d="M5.500 12.500l4.500 4.500 8.500-10" />
-                      </svg>
-                    ) : at >= 0 ? (
-                      <span key={at}>{at + 1}</span>
-                    ) : null}
-                  </i>
-                  <span>
-                    <b>{row.name}</b>
-                    <small>
-                      {covered ? "Covered" : row.todo ? `${row.says}. ${row.todo}.` : row.says}
-                    </small>
-                  </span>
-                  {row.end && <em>{row.end}</em>}
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M7 7l10 10M17 7L7 17" />
+                  </svg>
                 </button>
-              </li>
-            );
-          })}
+              )}
+            </li>
+          ))}
         </ul>
-      )}
-      {rows.length < every.length && (
-        <button type="button" className={s.more} onClick={() => setAll(true)}>
-          Show {every.length - rows.length} more
-        </button>
+      ) : (
+        <Empty title={empty.title} line={empty.line} />
       )}
       {!readOnly && !full && (
-        <div className={s.find}>
+        <div
+          className={s.find}
+          onFocus={() => setLooking(true)}
+          onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setLooking(false)}
+        >
           <input
             type="search"
             value={find}
-            placeholder="Add another skill"
-            aria-label="Add another skill"
+            placeholder={adding}
+            aria-label={adding}
             onChange={(e) => setFind(e.target.value)}
           />
-          {words && (
+          {looking && (words || offered.length > 0) && (
             <ul className={s.hits}>
-              {hits.length === 0 ? (
+              {offered.length === 0 ? (
                 <li className={s.none}>No skill by that name.</li>
               ) : (
-                hits.map((k) => (
-                  <li key={k.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        save(addToPlan(plan, k.name, "Your pick"));
-                        setFind("");
-                      }}
-                    >
+                offered.map((k) => (
+                  <li key={k.name}>
+                    <button type="button" onClick={() => add(k.name, k.why)}>
                       <b>{k.name}</b>
-                      <small>{k.domain}</small>
+                      <small>{k.line}</small>
                     </button>
                   </li>
                 ))
@@ -185,13 +165,12 @@ export function TeachList({
           )}
         </div>
       )}
-      {full && !readOnly && <p className={s.quiet}>Five is the most for one session.</p>}
+      {children && <div className={s.go}>{children}</div>}
       {error && (
         <p className={s.problem} role="alert">
           {error}
         </p>
       )}
-      {children && <div className={s.go}>{children}</div>}
     </section>
   );
 }

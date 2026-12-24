@@ -22,6 +22,10 @@ vi.mock("./actions", () => ({
 }));
 vi.mock("./teach-actions", () => ({ actionSaveAttendance: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
+vi.mock("./own-session-actions", () => ({
+  actionAddOwnSession: vi.fn(),
+  actionCancelOwnSession: vi.fn(),
+}));
 vi.mock("./NextBanner", () => ({ NextBanner: () => null }));
 vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({

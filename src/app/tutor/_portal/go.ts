@@ -9,7 +9,7 @@ export type Where = {
   class?: string;
   /** On Chat: the student (clerk id) whose chat opens. */
   chatWith?: string;
-  /** On Chat: the Statuses view, and the session (bookings.id) whose status is open. */
+  /** On Chat, or on a student: the Statuses view. On Chat and Statuses, the session whose status is open. */
   view?: "statuses";
   status?: string;
   /** Missed questions gone through in the session just ended, for its status's draft. */

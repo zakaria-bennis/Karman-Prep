@@ -215,7 +215,8 @@ export default function CallForm({
       <div className="cf cf-done" id="call" tabIndex={-1} ref={doneBox} role="status">
         <Confetti />
         <FoxCheer />
-        <h3>
+        {/* right under the page's title on /call, so it is a second-level heading to a screen reader */}
+        <h3 aria-level={2}>
           {hour === null
             ? ""
             : w.done.replace("{time}", timeLabel(day, hour)).replace("{day}", dayLabel(day, hour))}

@@ -48,6 +48,8 @@ function course(next: OpenProgram | undefined) {
       hasCourseInstance: {
         "@type": "CourseInstance",
         courseMode: "Online",
+        // hours of live class in all, which a search engine asks for beside the dates
+        courseWorkload: `PT${(MP.totalClasses * MP.classMinutes) / 60}H`,
         startDate: next.startDate,
         endDate: endOf(next.startDate),
       },
