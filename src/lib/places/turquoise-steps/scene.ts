@@ -36,7 +36,7 @@ float streaks(float x, float left, float since) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 5000.) return light;
-  light = mix(vec3(dot(light, vec3(.25, .6, .15))), dappled(lifted(light, .55), .55), mix(.80, .60, uLight));
+  light = mix(vec3(dot(light, vec3(.25, .6, .15))), dappled(lifted(light, .60), .95), mix(.80, .60, uLight));
   vec2 maps = texture(uNoise, clamp(at, .002, .998)).gb;
   float fall = smoothstep(.06, .5, maps.y), since = maps.x * 2.;
   if (fall > 0.) light *= 1. + fall * clamp(streaks(at.x * (far < 75. ? 13. : 24.), uTime - since, min(since, 1.)), -.62, .85);
@@ -59,7 +59,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float mist = smoothstep(.30, .80, body) * exp(-abs(q.z - 7. * upper - .4) / 1.4) * away * (1. - smoothstep(112., 125., far)) * .15;
   vec3 air = mix(vec3(.105, .130, .118), vec3(.78, .84, .82), uLight);
   light = mix(light, air, clamp(mist, 0., .6));
-  return mix(light, air * .8, (1. - exp(-min(far, 700.) / 2600.)) * .8 + .022 * uLight * (1. - w));
+  return mix(light, air * .8, (1. - exp(-min(far, 700.) / 2600.)) * .8 + .027 * uLight * (1. - w));
 }
 `;
 
