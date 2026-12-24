@@ -24,6 +24,8 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
+  // gold reeds in low sun are strong already: the camera's full colours would make them a postcard
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .62, uLight));
   light = airlight(light, dir, min(far, 400.), 9000., mix(vec3(.010, .013, .018), vec3(.62, .58, .52), uLight));
   // a little evening mist lying low on the water, at one distance so that nothing behind it shows in its shape
   // the smoothed distance, so it wraps the thin stalks instead of breaking them into specks

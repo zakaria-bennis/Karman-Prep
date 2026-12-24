@@ -86,7 +86,7 @@ def leaf_paint(asset, tint, thin):
     return p.m
 
 
-BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.72, 0.58, 0.47), 0.4)
+BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.60, 0.55, 0.47), 0.4)
 
 
 def reed(name, r, tall, bare=False):
