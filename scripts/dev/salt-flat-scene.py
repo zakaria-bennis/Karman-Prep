@@ -104,9 +104,10 @@ size = 0.008 + 0.05 * r.uniform(size=count) ** 5
 kit.scatter("crumbs", crumbs, np.stack([cx, cy, 0.10 * size - 0.004], -1)[ok], size[ok], [1] * 9, 0.4)
 
 # ---- the water: what it lets through is the salt below, what it would mirror is left open for the sky itself
-close = rows < 62
-near_ = desert.sheet("water", x[close], y[close], 0 * x[close], [("shoal", shoal[close])])
-far = desert.sheet("water far", *np.meshgrid(np.array([-70000.0, 70000.0]), np.array([rows[close][-1], 60000.0])), np.zeros((2, 2)))
+# one sheet from the feet to the horizon: where two met there was a black line
+out_ = np.r_[rows, 60000.0]
+wy, across_ = np.meshgrid(out_, np.linspace(-1, 1, x.shape[1]), indexing="ij")
+near_ = desert.sheet("water", across_ * (wy * 0.48 + 1), wy, 0 * wy, [("shoal", np.r_[np.where(y < 64, shoal, shoal * np.clip((90 - y) / 26, 0, 1)), np.zeros((1, x.shape[1]))])])
 w = bpy.data.materials.new("water")
 w.use_nodes = True
 nodes, link = w.node_tree.nodes, w.node_tree.links.new
@@ -143,7 +144,6 @@ link(sees.outputs[0], both.inputs[0])
 link(bed.outputs[0], both.inputs[1])
 link(clear.outputs[0], both.inputs[2])
 link(both.outputs[0], end.inputs[0])
-far.data.materials.append(w)
 near_.data.materials.append(w)
 near_.visible_shadow = False
 
