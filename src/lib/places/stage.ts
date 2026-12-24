@@ -11,7 +11,7 @@ import { Sharpness } from "@/lib/flight/sharpness";
 import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
 import type { Place } from "./kit";
 import { PLACES } from "./places";
-import { VISIT_ATTR } from "./visit";
+import { PLACE_ATTR, placeOf, setPlace } from "./today";
 
 /** How long the place waits, off the page, for the next screen before it is put away. */
 const PARK_MS = 4000;
@@ -75,7 +75,7 @@ class Stage {
     signal.addEventListener("abort", () => modes.disconnect());
     addEventListener(MOTION_EVENT, wake, { signal });
     matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", wake, { signal });
-    document.addEventListener("visibilitychange", wake, { signal });
+    document.addEventListener("visibilitychange", returned, { signal });
     onZoom(wake, signal);
     for (const type of ["pointerdown", "keydown", "scroll", "resize"] as const)
       addEventListener(type, wake, { passive: true, signal });
@@ -110,7 +110,7 @@ class Stage {
   }
 
   private async start() {
-    const at = Number(root().getAttribute(VISIT_ATTR)) || 0;
+    const at = Number(root().getAttribute(PLACE_ATTR)) || 0;
     try {
       const { load } = await PLACES[at % PLACES.length].load();
       if (this.gone.signal.aborted) return;
@@ -180,6 +180,26 @@ class Stage {
 }
 
 let stage: Stage | null = null;
+/** The place of the day the page was opened on. */
+let today = placeOf(new Date());
+
+/** Moves the page on to today's place, if its day is over. */
+function newDay(): boolean {
+  const now = placeOf(new Date());
+  if (now === today) return false;
+  today = now;
+  setPlace(now);
+  return true;
+}
+
+/** Back in a tab left open overnight: the new day's place, there before the student has looked. */
+function returned() {
+  if (!document.hidden && newDay()) {
+    stage?.dispose();
+    stage = null;
+    adopt();
+  } else stage?.wake();
+}
 const hosts: HTMLElement[] = [];
 let parkTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -189,7 +209,10 @@ function adopt() {
   if (!host) return;
   if (parkTimer) clearTimeout(parkTimer);
   parkTimer = null;
-  stage ??= new Stage();
+  if (!stage) {
+    newDay();
+    stage = new Stage();
+  }
   if (stage.el.parentElement !== host) {
     const painted = stage.el.parentElement?.hasAttribute("data-painted") ?? false;
     host.append(stage.el);
@@ -199,7 +222,7 @@ function adopt() {
 }
 
 /**
- * Shows this visit's place in this backdrop until the returned function is called. With several backdrops on the
+ * Shows today's place in this backdrop until the returned function is called. With several backdrops on the
  * page (a quiz over the portal) the one mounted last shows it.
  */
 export function showPlace(host: HTMLElement): () => void {

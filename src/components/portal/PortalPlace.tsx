@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * The world behind every portal and every quiz: one real place a visit, alive, by day and by night (founder,
+ * The world behind every portal and every quiz: one real place a day, alive, by day and by night (founder,
  * 2026-12-23; lib/places). Day or night follows the portal's mode (`data-kp-mode` on the root). The backdrop's
  * own still picture (places.css) is there before any script runs and stays under Reduce motion; the live place
  * is laid over it once it draws, and is carried from screen to screen so it never starts again in front of the

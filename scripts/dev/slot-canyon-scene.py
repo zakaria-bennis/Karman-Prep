@@ -13,6 +13,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
+import canyons_rock as cut  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
@@ -138,7 +139,8 @@ kit.scatter("pebbles", tiny, np.stack([sx, sy, sand(sx, sy) - 0.004], -1), 0.25 
 
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", -128, 66, 3.6, (1, 0.60, 0.36), 1.0)
-    canyon.tinted_sky((0.50, 0.70, 1.25))
+    canyon.tinted_sky((0.72, 0.84, 1.12))
 else:
     kit.sky("kloofendal_43d_clear_puresky", -128, 72, 34.0, (1, 0.93, 0.82), 3.4)
+cut.only(os.environ.get("CROP"))
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

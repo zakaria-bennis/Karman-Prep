@@ -18,7 +18,10 @@ import camera  # noqa: E402
 
 def sky(photo, width, height, pitch, half, turn, lift, level, colour):
     """The same view into a photographed sky. `turn`: which way it faces, in degrees; `level`: how bright its middle is."""
-    p = cv2.imread(photo, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1].astype("f4")
+    kept = photo + ".npy"  # read once, then only the part in view: whole, it takes four gigabytes
+    if not os.path.exists(kept):
+        np.save(kept, np.minimum(cv2.imread(photo, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR), 6e4)[..., ::-1].astype("f2"))
+    p = np.load(kept, mmap_mode="r")
     t = np.tan(np.radians(half))
     x, z = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
     a = np.radians(pitch + lift)
@@ -27,7 +30,11 @@ def sky(photo, width, height, pitch, half, turn, lift, level, colour):
     high, wide = p.shape[:2]
     across = ((lon / np.pi / 2 + 0.5) % 1 * wide - 0.5).astype("f4")
     down = ((0.5 - lat / np.pi) * high - 0.5).astype("f4")
-    c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
+    first, start = max(int(down.min()) - 3, 0), int(across.reshape(-1)[0]) - 3
+    across = (across - start) % wide
+    columns = np.arange(start, start + int(across.max()) + 4) % wide
+    c = np.asarray(p[first : int(down.max()) + 4][:, columns], "f4")
+    c = np.maximum(cv2.remap(c, across, down - first, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
     return c * level / np.median(c @ camera.LUMA) * np.array(colour, "f4")
 
 

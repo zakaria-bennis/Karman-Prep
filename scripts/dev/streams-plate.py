@@ -1,132 +1,107 @@
-"""Puts one small water's renders together and hands them to places/plate.py.
+"""Puts one small water's two renders together and hands them to places/plate.py, the camera every place shares.
 
-    python scripts/dev/streams-plate.py <place> <folder with day.exr night.exr [day-air.exr night-air.exr]>
+    python scripts/dev/streams-plate.py <place> <folder with day.exr night.exr>
 
-What each place needs (its camera, its haze, its brightness) is in the table below. It adds the shafts of light and the
-haze over the sharp picture, marks what is water, foam and leaves, and writes the current into noise.webp for
-src/lib/places/streams.ts. The night is turned blue and nearly grey, as an eye sees it.
+It marks what is water, foam and leaves, and writes the current into noise.webp for src/lib/places/streams.ts. The
+night's stars are the real ones over each place (places/camera.py).
 """
+import importlib
 import os
 import subprocess
 import sys
 
 import numpy as np
-import OpenEXR
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KEPT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "_kept")
-DARK = 0.016  # night light: below about this much, it falls away to black
-SHOULDER, LIMIT = 0.12, 0.30  # where it starts to lean over, and what it never passes
+sys.path[:0] = [HERE, f"{HERE}/places"]
+import camera  # noqa: E402
+
+ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
+KEPT = f"{ASSETS}/_kept"
 PLACES = {
-    # eye, pitch, half; the water's map (x, y, cell); brightness, share of haze a metre, its colour, power of the shafts
-    "forest-stream": {
-        "night sky": 0.12,
-        "view": (1.55, -4.5, 29.0), "map": (-4.6, 1.6, 0.0175),
-        "day": (1.75, 0.0075, (0.34, 0.42, 0.38), 0.60), "night": (1.9, 0.012, (0.030, 0.036, 0.040), 0.8),
-    },
-    "reed-pond": {
-        "view": (1.55, 0.5, 31.0), "still": True, "stars": True, "day sky": 0.72, "night sky": 0.50,
-        "day": (1.5, 0.0016, (0.60, 0.54, 0.48), 0), "night": (0.85, 0.004, (0.026, 0.036, 0.052), 0),
-    },
-    "waterfall-pool": {
-        "view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "night sky": 0.3,
-        "day": (1.75, 0.0015, (0.42, 0.50, 0.50), 0.09), "night": (2.5, 0.002, (0.030, 0.036, 0.040), 0.10),
-    },
-    "boulder-creek": {
-        "view": (2.5, 0.5, 32.0), "stars": True, "night sky": 0.45, "map": (-7.0, 2.0, 0.055 / 2),
-        "day": (1.5, 0.00005, (0.45, 0.60, 0.85), 0), "night": (1.15, 0.00006, (0.030, 0.036, 0.046), 0),
-    },
-    "autumn-brook": {
-        "view": (0.95, 3.0, 31.0), "stars": True, "night sky": 0.35, "map": (-5.5, 1.0, 0.0175),
-        "quality": 84,
-        "day": (1.45, 0.0035, (0.62, 0.52, 0.34), 0.38), "night": (1.35, 0.004, (0.024, 0.034, 0.048), 0.36),
-    },
+    # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: latitude, facing, hour, moonlit, moon (camera.night_sky)
+    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "behind": 7.0, "open": 0.084, "middle": 1.45, "dim": 0.5, "balance": (1.05, 1.0, 0.87), "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (3.3, 1.9), "stars": (47.5, 150, 5.5, 0.045, -24)},
+    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.09, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
+    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
+    "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "open": 0.08, "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
+    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.09, "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
 }  # fmt: skip
 
 
-def read(path):
-    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
-    get = lambda word: next(v for k, v in every.items() if word in k and "Noisy" not in k)  # noqa: E731
-    index = next((v for k, v in every.items() if "Index" in k), None)
-    return get("Combined")[..., :3].astype("f4"), np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4"), index
+def object_index(path):
+    import OpenEXR
+
+    for part in OpenEXR.File(path).parts:
+        for key, channel in part.channels.items():
+            if "Index" in f"{part.name() or ''}.{key}":
+                return channel.pixels
 
 
-def stars(h, w):
-    """Very many faint, a few brighter, fewer toward the ground."""
-    r = np.random.default_rng(12)
-    n, out = 1100, np.zeros((h, w, 3), "f4")
-    y, x = h * 0.55 * r.uniform(0, 1, n) ** 1.3, r.uniform(0, w, n)
-    power = np.minimum(0.016 * r.uniform(0.02, 1, n) ** -0.75, 0.4)
-    tint = np.stack([r.uniform(0.75, 1.1, n), np.ones(n), r.uniform(0.85, 1.25, n)], -1)
-    np.add.at(out, (y.astype(int), x.astype(int)), power[:, None] * tint)
-    size = 0.62 * w / 1920
-    return np.stack([gaussian_filter(out[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
+def opened(c, floor, middle=0.0, most=8.0):
+    """Words stand on these pictures, so by day no large part of one may be too dark. Light is given to whole dark areas,
+    never to single dots: the blacks between leaves and under stones stay black, as when a photographer opens the shade."""
+    # a phone shows only the middle strip, close up, with words over nearly all of it
+    floor = floor * (1 + middle * np.exp(-(((np.arange(c.shape[1]) / c.shape[1] - 0.5) / 0.13) ** 2)))[None]
+    around = gaussian_filter(np.minimum(np.maximum(c @ camera.LUMA, 0), 2 * floor), 55 * c.shape[1] / 1920)
+    return c * np.clip(floor / around, 1, most)[..., None]
 
 
-def laid_over(small, near_small, near, h, w):
-    """A soft small picture made as large as the sharp one, keeping to the sharp one's edges."""
-    sh, sw = small.shape[:2]
-    y, x = np.meshgrid((np.arange(h) + 0.5) * sh / h - 0.5, (np.arange(w) + 0.5) * sw / w - 0.5, indexing="ij")
-    total, weight = np.zeros((h, w, 3), "f4"), np.zeros((h, w, 1), "f4")
-    y0, x0 = np.floor(y).astype(int), np.floor(x).astype(int)
-    for dy in (-1, 0, 1, 2):
-        for dx in (-1, 0, 1, 2):
-            a, b = np.clip(y0 + dy, 0, sh - 1), np.clip(x0 + dx, 0, sw - 1)
-            k = np.exp(-((y - y0 - dy) ** 2 + (x - x0 - dx) ** 2) / 1.3)
-            k = k * (0.004 + np.exp(-((np.log(near_small[a, b] / near) / 0.16) ** 2)))
-            total += small[a, b] * k[..., None]
-            weight += k[..., None]
-    return total / weight
+def finish(folder, light, s, white=None, tone=1.0, sheet=1.0, film=None):
+    """Lays the white water over a render, lit as a white sheet is lit there, sets the camera for the day's shade, and
+    writes it all as <light>-wet.exr."""
+    import OpenEXR
+
+    c, where, land = camera.read(f"{folder}/{light}.exr")
+    if light == "night":  # by the moon, foam is gray: only what faces it is white
+        sheet = sheet * s.get("dim", 1.0)
+    if white is None:
+        white = np.zeros(c.shape[:2], "f4")
+    else:
+        lit, _, _ = camera.read(f"{folder}/{light}-white.exr", 0)
+        h, w = white.shape
+        lit = np.stack([np.asarray(Image.fromarray(lit[..., k]).resize((w, h), Image.BILINEAR)) for k in range(3)], -1)
+        soft = np.stack([gaussian_filter(lit[..., k], 5 * w / 1920) for k in range(3)], -1)
+        c = c * (1 - white[..., None]) + (0.25 * lit + 0.75 * soft) * (white * tone * sheet)[..., None]
+        for x0, y0, x1, y1 in s.get("calm", ()):  # bits of bright sky in a pool, true but hard to believe
+            box = (slice(round(y0 * h), round(y1 * h)), slice(round(x0 * w), round(x1 * w)))
+            around = np.stack([gaussian_filter(np.minimum(c[box][..., k], 0.3 * lit.mean()), 12 * w / 1920) for k in range(3)], -1)
+            c[box] = np.where(white[box][..., None] > 0.05, c[box], np.minimum(c[box], 1.6 * around + 0.01))
+        if film is not None:  # a film's first picture; what lies under it is kept for the rest (streams-film.py)
+            a, b, clear = film
+            under, light_ = c.copy(), (0.25 * lit + 0.75 * soft) * sheet
+            c = c * (1 - a[..., None]) + (0.25 * lit + 0.75 * soft) * (a * b * sheet)[..., None]
+            np.savez(f"{folder}/{light}-under.npz", under=under.astype("f2"), sheet=light_.astype("f2"), first=c.astype("f2"), clear=clear.astype("f2"))
+            white = np.maximum(white, a)
+        if "wets" in s:  # rock beside a fall is dark with its spray
+            c = c * (1 - s["wets"] * np.clip(1.6 * gaussian_filter(white, 60 * w / 2560), 0, 1) * (1 - white))[..., None]
+    if light == "day":  # a camera set for shade: the blue of the sky is taken out of what only the sky lights
+        if "moss" in s:  # moss in shade is more olive than its scan
+            extra = np.clip(c[..., 1] - np.maximum(c[..., 0], c[..., 2]), 0, None) * s["moss"]
+            c = c + np.stack([0.62 * extra, -0.22 * extra, -0.35 * extra], -1)
+        c = opened(c * np.array(s.get("balance", (1, 1, 1)), "f4"), s["open"] / s["bright"][0], s.get("middle", 0.0))
+    both = np.dstack([c, np.ones((h, w), "f4") if land is None else np.maximum(land, white)]).astype("f4")
+    channels = {"V.Combined": np.ascontiguousarray(both)}
+    channels |= {"V.Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/{light}-wet.exr")
 
 
 def main(name, folder):
     s = PLACES[name]
     eye, pitch, half = s["view"]
-    day, where, index = read(f"{folder}/day.exr")
-    h, w = day.shape[:2]
+    _, where, _ = camera.read(f"{folder}/day.exr", 0)
+    index = object_index(f"{folder}/day.exr")
+    h, w = where.shape[:2]
     sky = np.abs(where).sum(-1) < 1e-3
     far = np.where(sky, 400.0, np.linalg.norm(where - [0, 0, eye], axis=-1))
-    for light in ("day", "night"):
-        bright, thick, colour, shafts = s[light]
-        c = day if light == "day" else read(f"{folder}/night.exr")[0]
-        c = np.maximum(c, 0) * bright
-        # what shows between trees at night is night sky, not a window
-        # (and so are the leaf edges it shines through, or they would sparkle)
-        edge = np.maximum(sky, np.clip(gaussian_filter(sky.astype("f4"), 1.6 * w / 1920) * 1.7, 0, 1) if light == "night" else 0)
-        c = c * (1 + edge * (s.get(f"{light} sky", 1.0) - 1))[..., None]
-        lost = np.exp(-thick * np.where(sky, 0 if thick < 0.005 else 140, np.minimum(far, 140 if thick > 0.001 else 9000)))[..., None]
-        c = c * np.where(sky[..., None], np.maximum(lost, 0.35), lost) + np.array(colour) * (1 - lost)
-        if os.path.exists(f"{folder}/{light}-air.exr"):
-            air, spot, _ = read(f"{folder}/{light}-air.exr")
-            none = np.abs(spot).sum(-1) < 1e-3
-            deep = np.where(none, 400.0, np.linalg.norm(spot - [0, 0, eye], axis=-1))
-            air = np.stack([gaussian_filter(np.maximum(air[..., k], 0), 0.8) for k in range(3)], -1)
-            c = c + laid_over(air, deep, far, h, w) * shafts * bright
-        if light == "night":
-            grey = (c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
-            c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
-            # true darks: what the moon does not reach is nearly black, and the sky deepens overhead
-            level = c.max(-1, keepdims=True)
-            c = c * np.where(sky[..., None], 0.62 + 0.75 * np.clip(np.arange(h)[:, None, None] / h, 0, 0.5), level / (level + DARK))
-            # the brightest places lean over softly, or the blue in them would clip first and leave yellow
-            peak = c.max(-1, keepdims=True)
-            c = c * np.where(peak > SHOULDER, (SHOULDER + (LIMIT - SHOULDER) * (1 - np.exp(-(peak - SHOULDER) / (LIMIT - SHOULDER)))) / np.maximum(peak, 1e-6), 1)
-            if s.get("stars"):
-                c = c + np.where(sky[..., None], stars(h, w), 0)
-        channels = {"Combined": np.ascontiguousarray(c, "f4")}
-        channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
-        OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/{light}-both.exr")
-
-    # what is water, and how much of it is foam; what is leaf
     leaf = np.zeros((h, w), "f4") if index is None else (np.abs(index - 7) < 0.5).astype("f4")
     # a margin round the leaves moves with them, or their edges would tear against the sky
     sway = gaussian_filter(maximum_filter(leaf, 2 * round(9 * w / 1920) + 1), 7 * w / 1920)
     mask = np.clip(sway, 0, 1) * 0.4 * np.clip((40 - far) / 25, 0, 1)
     across = down = np.zeros((h, w), "f4")
     if s.get("still"):  # a pond: a mirror, with no current
-        pool = gaussian_filter(((np.abs(where[..., 2]) < 0.002) & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
+        pool = gaussian_filter(((np.abs(where[..., 2]) < 0.006) & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
         mask = np.where(pool > 0.5, 0.5, mask * (1 - pool))
     if "map" in s:
         files = [f"{KEPT}/{f}" for f in os.listdir(KEPT) if f.startswith(name + "-") and f.count("-") == name.count("-") + 2]
@@ -136,7 +111,33 @@ def main(name, folder):
         look = lambda f: map_coordinates(np.asarray(f, "f4"), at, order=1, mode="constant", cval=0)  # noqa: E731
         water = (look(d["wet"]) > 0.35) & (np.abs(where[..., 2] - look(d["top"])) < 0.02) & ~sky & (leaf < 0.3)
         water = gaussian_filter(water.astype("f4"), 1.0)
-        mask = np.where(water > 0.5, 0.5 + 0.5 * np.clip(look(d["white"]), 0, 1) * np.clip(water * 2 - 1, 0, 1), mask * (1 - water))
+        spray = None
+        if "spray" in s:
+            tone, sheet, film, filmed = 1.0, 1.0, None, 0.0
+            if s["spray"] == "photo":
+                photo = importlib.import_module("streams-photo")
+                spray, tone, falling = photo.cover(name, w, h)
+                if photo.pieces(name, "film"):
+                    film, filmed = photo.cover(name, w, h, "film"), photo.reach(name, w, h)
+                    clear = gaussian_filter(((leaf < 0.3) | (far > s["behind"])).astype("f4"), 0.6)  # ferns that hang in front of it
+                    if "lip" in s:
+                        clear *= gaussian_filter((~sky & (far < 18.6)).astype("f4"), 1.5) ** 2
+                    film, filmed = (film[0] * clear, film[1], clear), filmed * clear
+                sheet = s.get("sheet", 0.42)  # real white water returns well under half of what a white sheet does
+            else:
+                spray = importlib.import_module("streams-spray").cover(d, x0, y0, cell, far, eye, pitch, half, **s["spray"]).astype("f4")
+            if "fall" in s:
+                rock = np.load(f"{KEPT}/waterfall-rock.npz")
+                drops = importlib.import_module("streams-spray").fall(rock, **s["fall"], far=np.where(sky, 1e5, far), eye=eye, pitch=pitch, half=half)
+                spray, falling = (1 - (1 - f) * (1 - drops.astype("f4")) for f in (spray, falling))
+            spray = spray * (~sky & ((leaf < 0.3) | (far > 11.5)))
+            if "lip" in s:  # nothing hangs in the air above the edge
+                spray = spray * gaussian_filter((~sky & (far < 18.6)).astype("f4"), 1.5) ** 2
+            for light in ("day", "night"):
+                finish(folder, light, s, spray, tone, sheet, film)
+        mask = np.where(water > 0.5, 0.5 + 0.5 * np.clip(look(d["white"]) if spray is None else spray * 1.15, 0, 1) * np.clip(water * 2 - 1, 0, 1), mask * (1 - water))
+        if np.ndim(filmed := filmed if "spray" in s else 0.0):
+            mask = np.maximum(mask, np.where(filmed > 0.02, 0.5 + 0.5 * filmed, 0))
         # the current as it falls on the picture: where each point of water would be a moment later
         u, v = look(d["u"]), look(d["v"])
         slope = np.gradient(d["top"], cell)
@@ -157,28 +158,32 @@ def main(name, folder):
         on_water = water > 0.5
         across, down = np.where(on_water, across, 0), np.where(on_water, down, 0)
         if "lip" in s:  # the fall itself: marked 8 in the scene, and faster the lower it is
-            falls = (index > 7.5) & (index < 8.5)
-            down_ = np.stack([where[..., 0], where[..., 1], where[..., 2] - np.sqrt(1.5 + 19.6 * np.maximum(s["lip"] - where[..., 2], 0)) * dt], -1)
-            across, down = (np.where(falls, (q - p) / dt, f) for p, q, f in zip(one, on(down_), (across, down)))
+            falls = falling > 0.12 if spray is not None else (index > 7.5) & (index < 8.5)
+            later = np.stack([where[..., 0], where[..., 1], where[..., 2] - np.sqrt(1.5 + 19.6 * np.maximum(s["lip"] - where[..., 2], 0)) * dt], -1)
+            across, down = (np.where(falls, (q - p) / dt, f) for p, q, f in zip(one, on(later), (across, down)))
             grown = gaussian_filter(falls.astype("f4"), 1.2)
             mask = np.where(grown > 0.4, 0.5 + 0.5 * np.clip(grown * 1.6 - 0.6, 0, 1), mask)
             on_water |= falls
         near = distance_transform_edt(~on_water, return_distances=False, return_indices=True)
         across, down = across[tuple(near)], down[tuple(near)]
     Image.fromarray((np.clip(mask, 0, 1) * 255).astype("u1")).save(f"{folder}/mask.png")
+    if "spray" not in s:
+        for light in ("day", "night"):
+            finish(folder, light, s)
     subprocess.run(
-        [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day-both.exr", f"{folder}/night-both.exr", str(eye), str(pitch), str(half), "1", "1"],
-        env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_DUSK": "1"}, check=True,
+        [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day-wet.exr", f"{folder}/night-wet.exr", *map(str, (eye, pitch, half, *s["bright"]))],
+        env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_STARS": ":".join(map(str, s["stars"]))},
+        check=True,
     )  # fmt: skip
-    if "quality" in s:  # thousands of leaves weigh more than the page may carry
-        for f in ("day", "night"):
-            whole = Image.open(f"public/places/{name}/{f}.webp").convert("RGB")
-            whole.save(f"public/places/{name}/{f}.webp", quality=s["quality"], method=6)
+    for light, wide, small in (("day", 86, 80), ("night", 86, 80)):  # rock and leaves hide what a sky would show
+        for sort, quality in (("", wide), ("-small", small)):
+            file = f"public/places/{name}/{light}{sort}.webp"
+            Image.open(file).convert("RGB").save(file, quality=quality, method=6, use_sharp_yuv=True)
     path = f"public/places/{name}/noise.webp"
     noise = np.asarray(Image.open(path).convert("RGB")).copy()
     top = max(float(np.percentile(np.abs([across, down]), 99.7)), 1e-3)
     for k, f in ((1, across), (2, down)):
-        small = np.asarray(Image.fromarray(gaussian_filter(f, 3).astype("f4")).resize((512, 512), Image.BILINEAR))
+        small = np.asarray(Image.fromarray(gaussian_filter(f, 3 * w / 1920).astype("f4")).resize((512, 512), Image.BILINEAR))
         q = np.sign(small) * np.sqrt(np.clip(np.abs(small) / top, 0, 1))
         noise[..., k] = np.clip(128 + 127 * q, 0, 255).round()
     Image.fromarray(noise).save(path, lossless=True)

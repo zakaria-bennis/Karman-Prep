@@ -6,6 +6,9 @@ are not in this picture: they move, so the site draws them (src/lib/places/cloud
     python scripts/dev/heights-land.py clouds 48.8309 -121.6030 photo 3 -3500 5500 -3500 5500
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 syferfontein_6d_clear_puresky
     for l in day night; do python scripts/dev/clouds-scene.py $l /tmp/$l.exr 2560 1600 128; done
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/day2.exr <16k syferfontein_18d_clear_puresky.hdr> -1 25 80 5 0.30 1,0.97,1.0
+    PLACE_STARS="48.8:230:20.4:0.045:-96" python scripts/dev/places/plate.py clouds /tmp/day2.exr /tmp/night.exr 2450 -1 25 1.4 1.3
+    python scripts/dev/clouds-bake.py depth /tmp/day.exr
 """
 import importlib
 import math
@@ -31,17 +34,17 @@ seen = land.aerial("clouds")
 
 def snow(x, y, z, flat):
     """How sure the snow is here: above 0 it lies. Glaciers where the photograph shows them; gullies and shelves hold it."""
-    lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-2.9, -1.9, -0.7, 0.5, 2.2])
+    lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-3.4, -2.9, -2.2, -0.9, 1.6])
     lie = lie + np.clip(land.hollow(x, y, 14) / 2.5, -2.0, 2.4) + np.clip(land.hollow(x, y, 45) / 10, -1.8, 2.2)
     inside = smooth(400, 900, y) * (1 - smooth(8200, 9000, y))
-    return lie + 1.3 * smooth(0.30, 0.55, seen(x, y)[..., :3].min(-1)) * inside + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2)
+    return lie + 1.0 * smooth(0.34, 0.60, seen(x, y)[..., :3].min(-1)) * inside + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2)
 
 
 p = h.true_rock("schist", (0.062, 0.060, 0.058), (0.142, 0.134, 0.124), (0.190, 0.138, 0.094), (0.22, 0.208, 0.192), stains=0.5, scale=0.8)
 cover = p.snowed(p.number("lie"))
 white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.74, 0.77, 0.80), (0.86, 0.87, 0.88))
 runs = p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise((5.5, 5.5, 130), 5, 0.6, 33)), p.sum("MULTIPLY", 0.22, p.noise((2.6, 2.6, 14), 5, 0.55, 34)))
-p.finish(p.mix(cover, p.colour, white), p.node("ShaderNodeMix", cover, p.height, p.sum("ADD", 0.5, runs)).outputs[0], 0.7, 0.7)
+p.finish(p.mix(cover, p.colour, white), p.blend(cover, p.height, p.sum("ADD", 0.5, runs)), 0.7, 0.7)
 beds = h.split((70, 12.0, (0.34, 0.1, 1), 61), (26, 5.0, (0.34, 0.1, 1), 62), (9, 1.8, (0.34, 0.1, 1), 63), (95, 12.0, (1, 0.3, 0.1), 64), (34, 4.5, (1, -0.2, 0.1), 65), (12, 1.6, (1, 0.1, 0), 66), sway=14, wall=(0.66, 0.88))
 sides = dict(raw=0.3, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))], quiet=lambda x, y, z, flat: 1 - 0.86 * smooth(0.2, 1.7, snow(x, y, z, flat)))
 walls = dict(sides, calm=beds, face=-0.06, rock=((6, "marble_cliff_05", 610), (3, "marble_cliff_01", 190)), blocks=((100, 5.0), (40, 4.5), (17, 3.0), (7, 1.5)))
