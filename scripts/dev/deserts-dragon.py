@@ -12,7 +12,7 @@ quiver = importlib.import_module("deserts-quiver")
 desert = importlib.import_module("deserts-kit")
 
 
-def bark():
+def skin():
     """Smooth gray skin, darker where the rain runs down it, ringed where old leaves fell."""
     import bpy
 
@@ -124,7 +124,7 @@ def grow(seed=1, tall=5.5, tips=300, spread=1.0):
     m.update(calc_edges=True)
     m.attributes.new("bark", "FLOAT", "POINT").data.foreach_set("value", np.concatenate(bark).astype("f4"))
     m.attributes.new("tone", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[np.concatenate(tones), np.ones(len(points))].astype("f4").ravel())
-    m.materials.append(bark())
+    m.materials.append(skin())
     m.materials.append(quiver.leaf())
     print("dragon tree", seed, len(points), "points", flush=True)
     return bpy.data.objects.new(f"dragon {seed}", m)

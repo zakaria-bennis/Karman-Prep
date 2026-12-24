@@ -49,7 +49,7 @@ z = np.full(x.shape, -0.022) + 0.006 * noise(3.0) + 0.0025 * noise(0.35)
 tall = 0.017 + 0.017 * noise(2.4, 200) + 0.007 * noise(0.5, 90)  # a ridge breaks off, dips below the water and comes up again
 broad = np.clip(0.055 + 0.035 * noise(0.8, 300), 0.018, 0.14)  # here a hairline, there a crust as wide as a hand
 broken = 0.62 + 0.42 * noise(0.10, 50) + 0.30 * noise(0.035, 10)  # it is all crumbs and flakes, never a smooth bead
-z += np.maximum(tall, 0) * np.exp(-((np.abs(seam) / broad) ** 1.3)) * np.clip(broken, 0.05, 1.7)
+z += np.maximum(tall, 0) * np.exp(-((np.abs(seam) / broad) ** 1.3)) * np.clip(broken, 0.05, 1.25)
 z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
 z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
 shoal = np.clip((z + 0.028) / 0.026, 0, 1)  # how near the salt comes to the top of the water
@@ -65,8 +65,8 @@ p.put(p.mix(p.number("up"), wet, dry), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.55
 p.body.inputs["Specular IOR Level"].default_value = 0.4
 p.put(p.bump(grain.outputs[0], 0.009), p.body.inputs["Normal"])
-p.body.inputs["Subsurface Weight"].default_value = 0.35  # low sun shines through its thin edges
-p.body.inputs["Subsurface Radius"].default_value = (1.0, 0.75, 0.5)
+p.body.inputs["Subsurface Weight"].default_value = 0.22  # low sun shines through its thin edges
+p.body.inputs["Subsurface Radius"].default_value = (1.0, 0.92, 0.82)
 p.body.inputs["Subsurface Scale"].default_value = 0.02
 # what lies under the water is painted on the water itself (below); here it must not stand in the way of the sky
 gone, own_ = p.node("BsdfTransparent"), p.node("MixShader")
@@ -106,7 +106,8 @@ speck = clod.node("TexNoise", clod.node("NewGeometry").outputs["Position"])
 speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value = 60.0, 6.0
 clod.put(clod.ramp(speck.outputs[0], (0.32, (0.36, 0.325, 0.285)), (0.48, (0.66, 0.635, 0.595)), (0.66, (0.85, 0.84, 0.82))), clod.body.inputs["Base Color"])
 clod.body.inputs["Roughness"].default_value = 0.6
-clod.body.inputs["Subsurface Weight"].default_value = 0.3
+clod.body.inputs["Subsurface Weight"].default_value = 0.2
+clod.body.inputs["Subsurface Radius"].default_value = (1.0, 0.92, 0.82)
 clod.body.inputs["Subsurface Scale"].default_value = 0.015
 clod.put(clod.bump(speck.outputs[0], 0.008), clod.body.inputs["Normal"])
 crumbs = [crumb(k) for k in range(9)]
@@ -165,7 +166,7 @@ hx = across * hy * 0.48
 hz = land.at(hx, hy)
 hz = hz - (hy / 1000) ** 2 * 0.067
 gully = desert.relief("marble_cliff_02", 1024)  # finer than the survey: the runnels of rain
-for metres, tall_m in ((3800, 60), (1100, 20)):
+for metres, tall_m in ((3800, 34), (1100, 12)):
     hz = hz + np.clip(hz / 250, 0, 1) * tall_m * map_coordinates(gully, [(hy * 0.5 + hz * 3) / metres * 1024 % 1024, hx / metres * 1024 % 1024], order=1, mode="grid-wrap")
 p2 = desert.Paint("hills")
 rough = p2.node("TexNoise", p2.node("NewGeometry").outputs["Position"])
