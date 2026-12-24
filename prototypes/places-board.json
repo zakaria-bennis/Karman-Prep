@@ -14,8 +14,8 @@
       72
     ],
     "dunes": [
-      85,
-      72
+      80,
+      70
     ],
     "red-buttes": [
       88,
@@ -79,7 +79,7 @@
     ],
     "sea-stacks": [
       97,
-      96
+      95
     ],
     "zion-valley": [
       93,
@@ -136,13 +136,23 @@
     "river": [
       93,
       88
+    ],
+    "jungle-river": [
+      93,
+      88
+    ],
+    "glow-lagoon": [
+      95,
+      80
+    ],
+    "lone-volcano": [
+      96,
+      93
     ]
   },
   "passed": [],
   "now": [
     "fjord",
-    "lone-volcano",
-    "glow-lagoon",
     "flower-meadow",
     "green-hills",
     "coast",
@@ -180,7 +190,6 @@
     "water lily lake",
     "cypress swamp",
     "pink salt lake",
-    "jungle river from above",
     "coral island",
     "lava coast"
   ],
