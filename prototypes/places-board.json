@@ -79,7 +79,7 @@
     ],
     "sea-stacks": [
       97,
-      96
+      95
     ],
     "zion-valley": [
       93,
@@ -140,13 +140,16 @@
     "jungle-river": [
       93,
       88
+    ],
+    "glow-lagoon": [
+      95,
+      80
     ]
   },
   "passed": [],
   "now": [
     "fjord",
     "lone-volcano",
-    "glow-lagoon",
     "flower-meadow",
     "green-hills",
     "coast",
