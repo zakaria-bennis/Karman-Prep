@@ -404,6 +404,65 @@ def moonlit(left, high, power=16):
     lamp(left, high, power, (1, 1, 1), 0.5)
 
 
+def evening(above, low, glow=None, disc=None, strength=1.0):
+    """The light of an hour that has no sun: the sky's colour straight `above` and `low` round the horizon, a `glow` in one
+    place (degrees left, degrees high, how wide in degrees, colour), and a `disc` for a moon just up (left, high, half its
+    width in degrees, colour, and the power and colour of the light it throws). Give PLACE_DUSK=1 to plate.py: it keeps these colours."""
+    world = bpy.data.worlds.new("evening")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    t = world.node_tree
+    new, link = t.nodes.new, t.links.new
+    back = t.nodes["Background"]
+    back.inputs[1].default_value = strength
+    way, parts = new("ShaderNodeTexCoord"), new("ShaderNodeSeparateXYZ")
+    link(way.outputs["Generated"], parts.inputs[0])
+    rise = new("ShaderNodeMapRange")
+    rise.interpolation_type = "SMOOTHERSTEP"
+    rise.inputs[1].default_value, rise.inputs[2].default_value = -0.12, 0.75
+    link(parts.outputs[2], rise.inputs[0])
+
+    def mixed(how, much, a, b):
+        n = new("ShaderNodeMix")
+        n.data_type, n.blend_type, n.clamp_factor = "RGBA", how, True
+        first, second = [i for i in n.inputs if i.type == "RGBA"][:2]
+        for v, to in ((much, n.inputs[0]), (a, first), (b, second)):
+            if hasattr(v, "links"):
+                link(v, to)
+            else:
+                to.default_value = (*v, 1) if isinstance(v, tuple) else v
+        return next(o for o in n.outputs if o.type == "RGBA")
+
+    def off(left, high):
+        """How far from there every way is, in radians."""
+        a, b = math.radians(left), math.radians(high)
+        dot, angle = new("ShaderNodeVectorMath"), new("ShaderNodeMath")
+        dot.operation, angle.operation = "DOT_PRODUCT", "ARCCOSINE"
+        dot.inputs[1].default_value = (-math.sin(a) * math.cos(b), math.cos(a) * math.cos(b), math.sin(b))
+        link(way.outputs["Generated"], dot.inputs[0])
+        link(dot.outputs["Value"], angle.inputs[0])
+        return angle.outputs[0]
+
+    colour = mixed("MIX", rise.outputs[0], tuple(low), tuple(above))
+    if glow:
+        left, high, wide, tone = glow
+        near = new("ShaderNodeMapRange")
+        near.interpolation_type = "SMOOTHERSTEP"
+        near.inputs[1].default_value, near.inputs[2].default_value = 0, math.radians(wide)
+        near.inputs[3].default_value, near.inputs[4].default_value = 1, 0
+        link(off(left, high), near.inputs[0])
+        colour = mixed("ADD", near.outputs[0], colour, tuple(tone))
+    if disc:
+        left, high, half, tone, power, thrown = disc
+        inside = new("ShaderNodeMapRange")
+        inside.inputs[1].default_value, inside.inputs[2].default_value = math.radians(half * 0.97), math.radians(half * 1.03)
+        inside.inputs[3].default_value, inside.inputs[4].default_value = 1, 0
+        link(off(left, high), inside.inputs[0])
+        colour = mixed("MIX", inside.outputs[0], colour, tuple(tone))
+        lamp(left, high, power, thrown, half * 2)
+    link(colour, back.inputs[0])
+
+
 def fog(thickness, box, colour=(1, 1, 1), forward=0.55):
     """Even mist in a box (x0, x1, y0, y1, z0, z1), that light and shadow fall through."""
     x0, x1, y0, y1, z0, z1 = box
@@ -420,6 +479,26 @@ def fog(thickness, box, colour=(1, 1, 1), forward=0.55):
     air.inputs["Anisotropy"].default_value = forward
     t.links.new(air.outputs[0], out.inputs["Volume"])
     o.data.materials.append(m)
+    return o
+
+
+def milk(clear, box, colour):
+    """Fog that is only seen, not lit: what stands `clear` metres off in it is two thirds gone, into `colour`. It costs next to
+    nothing, keeps every edge, and lies level on top, as fog does. Boxes may lie in one another: thick in the valley, thin above."""
+    o = fog(1.0, box)
+    o.name = "milk"
+    m = o.data.materials[0].copy()
+    o.data.materials[0] = m
+    t = m.node_tree
+    air, ray, much, own = t.nodes["Principled Volume"], t.nodes.new("ShaderNodeLightPath"), t.nodes.new("ShaderNodeMath"), t.nodes.new("ShaderNodeMath")
+    for n, by in ((much, 1 / clear), (own, 1 / clear)):
+        n.operation, n.inputs[1].default_value = "MULTIPLY", by
+        t.links.new(ray.outputs["Is Camera Ray"], n.inputs[0])
+    air.inputs["Color"].default_value = (0, 0, 0, 1)
+    air.inputs["Absorption Color"].default_value = (0, 0, 0, 1)
+    air.inputs["Emission Color"].default_value = (*colour, 1)
+    t.links.new(much.outputs[0], air.inputs["Density"])
+    t.links.new(own.outputs[0], air.inputs["Emission Strength"])
     return o
 
 

@@ -29,8 +29,19 @@ NEAR, FAR = 2.0, 60000.0  # metres; plate.ts has the same two
 SMALL = 1920  # a phone's picture, and the depth: distance needs no more
 
 
+KNEE, WHITE = 1.4, 3.0  # light below the first is left alone; none goes over the second, which the page shows as white
+
+
+def held(c):
+    """The files hold light as shares of the brightest: a gap of sky a hundred times brighter than the wood round it left
+    the leaves 20 steps of 255, and packing rubbed their veins away. So white is held to what the page can show."""
+    most = np.maximum(c.max(-1, keepdims=True), 1e-6)
+    over = 1 - np.exp(-np.maximum(most - KNEE, 0) / (WHITE - KNEE))
+    return c * np.where(most > KNEE, KNEE + (WHITE - KNEE) * over, most) / most
+
+
 def light_file(c, name):
-    c = camera.develop(c, 0.22 if name == "day" else 0)
+    c = held(camera.develop(c, 0.22 if name == "day" else 0))
     top = float(max(np.percentile(c, 99.9), 1.0 if name == "night" else 0))  # room for the bright stars
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))

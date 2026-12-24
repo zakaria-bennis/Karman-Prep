@@ -50,6 +50,12 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 - The rules on assets are the same: free, real scans and measured land, credited, nothing made by an AI. Real photographs
   only as the surface of near snow, ice, water and ground, real film only as the water itself.
 
+- **Big leaves want rain or cloud, not sunbeams.** The same jungle scored 96 in sunbeams and 90 and 91 with its wet, grey
+  dusk developed as a day: soft light hides smooth leaves, and wet ones shine. So before a failing day is drawn again,
+  develop the evening's full-precision picture at daylight exposure and have it judged; it costs a minute. It gained five
+  points in the redwoods, three at the waterfall and none at the autumn brook, and it takes colour away: use it where the
+  place keeps a strong colour of its own.
+
 ## Physics
 
 Everything that moves obeys what is written here, by day and by night, and in the places that are in already. Calm comes from

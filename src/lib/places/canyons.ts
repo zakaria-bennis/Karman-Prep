@@ -93,14 +93,14 @@ vec3 mirrored(vec3 dir, vec3 deep, vec4 breath) {
   }
   return mix(deep, light / sum * .96, shine);
 }
-// near us looked at three times within a dot, or the edges of what is mirrored would be steps; far off it is a blur anyway
+// near us looked at twice within a dot, or the edges of what is mirrored would be steps; far off it is a blur anyway
 vec3 mirror(vec3 dir, vec3 deep) {
   float t = uEye / max(-dir.z, .0012);
   vec4 breath = breeze(dir.xy * t);
 #ifndef SMALL
   vec3 x = dFdx(dir) * .33, y = dFdy(dir) * .33;
   if (t * t / uEye * uHalf * 1.6 / uPlate.x < 1.6)
-    return (mirrored(dir + x * .5 + y, deep, breath) + mirrored(dir - x - y * .1, deep, breath) + mirrored(dir + x * .6 - y, deep, breath)) / 3.;
+    return .5 * (mirrored(dir + x * .5 + y * .75, deep, breath) + mirrored(dir - x * .5 - y * .75, deep, breath));
 #endif
   return mirrored(dir, deep, breath);
 }
