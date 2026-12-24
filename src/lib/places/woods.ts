@@ -72,6 +72,30 @@ float motes(vec2 at, float far) {
   }
   return sum;
 }
+// rain: thin streaks, too fast to follow (7 to 9 m a second), long near the eye and a fine haze far off. "lit": what the sky
+// gives them; "slant": metres sideways for each metre down; "many": 1 is steady rain
+vec3 rain(vec3 light, vec2 at, float far, vec3 lit, float slant, float many) {
+  float wide = uPlate.x / uPlate.y;
+  for (int i = 0; i < 4; i++) {
+    float n = float(i), away = 2.6 * pow(1.9, n);
+    if (far < away) continue;
+    float tall = 2. * away * uHalf / wide; // metres from top to bottom, at that distance
+    vec2 q = vec2((at.x - .5) * wide + (at.y - .5) * slant, at.y) * tall;
+    float lane = .085 * (1. + .35 * n), column = floor(q.x / lane), h = chance(column + n * 71.);
+    float apart = 2.4 / many, y = q.y / apart - uTime * (7. + 2. * h) / apart + h * 31.;
+    float k = chance(column * 1.3 + floor(y) * 7.7 + n * 17.);
+    float along = fract(y) * apart, trail = .13 + .06 * k; // what a drop covers while the shutter is open
+    float across = (fract(q.x / lane) - .5 - (k - .5) * .7) * lane;
+    float thin = max(.0011, .55 * tall / uSize.y); // never thinner than a dot of the screen: fainter instead
+    float streak = exp(-across * across / (thin * thin)) * smoothstep(0., .03, along) * (1. - smoothstep(trail - .03, trail, along));
+    light += lit * streak * .0011 / thin * step(.35, k) * (.25 + 1.5 * chance(k * 23.)); // no two drops catch the sky alike
+  }
+  return light;
+}
+// fog that thickens with distance: "clear" is how many metres away two thirds of a thing are gone in it
+vec3 veil(vec3 light, float far, float clear, vec3 colour) {
+  return mix(colour, light, exp(-far / clear));
+}
 // what comes down from the trees, a few at a time: petals or leaves, turning over and swaying as they fall. "big": in
 // metres; "often": how many of the places for one are taken; "pace": metres in a second
 vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big, float often, float pace) {
