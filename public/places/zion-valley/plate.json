@@ -1,1 +1,1 @@
-{"eye": 1300.2, "pitch": 7.0, "half": 33.0, "width": 1920, "height": 1200, "top": {"day": 1.2645845968266827, "night": 1.220173445832682}, "camera": 2}
+{"eye": 1300.2, "pitch": 7.0, "half": 33.0, "width": 1920, "height": 1200, "top": {"day": 1.2645845968266827, "night": 1.220173445832682}, "camera": 2, "clouds": {"day": {"start": -143.46, "span": 180, "low": 6.9, "high": 30.07, "way": -1, "sky": "kloofendal_48d_partly_cloudy_puresky"}}}

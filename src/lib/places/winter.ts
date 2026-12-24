@@ -35,14 +35,6 @@ float glitter(vec2 at, float far, float light) {
 }
 `;
 
-/** `vec2 cloudward(at, far)`: the photographed sky drifts, very slowly, back and forth; what stands before it does not. */
-export const SLOW_SKY = /* glsl */ `
-vec2 cloudward(vec2 at, float amount) {
-  float open = smoothstep(.965, .998, texture(uDepth, at).g);
-  return vec2(sin(uTime * .0058) * amount, sin(uTime * .0041 + 1.) * amount * .2) * open;
-}
-`;
-
 /** `float solid(at, far)`: the distance, but on a skyline the mountain's own. Between it and the sky the picture's
  *  distances run together, and haze laid by those would draw a bright line round every peak. Where one thing stands
  *  before another the two are blended, or the haze would stop round every tree in small square steps. */

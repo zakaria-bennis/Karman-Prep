@@ -9,7 +9,7 @@ const shader =
   SHADE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + skyDrift(at, .0055) * uLight;
+  return at;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (isSky(far) > .5) return light;
