@@ -147,11 +147,11 @@ def picture_of(folder, k, w, night=False):
     edge = round(12 * w / WIDE)
     c[:edge] = c[edge : 2 * edge][::-1]  # not the pale line where its sea met its sky
     c = c**2.2
-    keep = 0.2 if night else 0.6
+    keep = 0.2 if night else 0.75
     c = (c @ camera.LUMA)[..., None] * (1 - keep) + c * keep
     if not night:  # its pink came from a side of the sky that ours does not have: what is warmer than the rest loses that
         warm = np.clip(c[..., 0] / np.maximum(c[..., 2], 1e-4) - 1.0, 0, 1)[..., None]
-        c = c * (1 - warm * np.array((0.42, 0.10, -0.55), "f4") * 0.9)
+        c = c * (1 - warm * np.array((0.42, 0.10, -0.55), "f4") * 0.4)
     return c  # and by night nobody sees any of it
 
 

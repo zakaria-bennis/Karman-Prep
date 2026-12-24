@@ -11,6 +11,12 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | coast | 1 | 98 | 88 | plank-like stretched rock where the hill meets the cliffs, a hollow scan at the waterline, flat foam, a light path with no glow above it |
 | glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 | white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
+| glow-lagoon | 2 | 93 | 88 | the same pine again and again along the skyline |
+| glow-lagoon | 3 | 93 | 88 | the same, now in mist by day and dark by night |
+| glow-lagoon | 4 | 93 | 62 | far mirror that did not match the trees; by night sand without detail, loose blue dashes |
+| glow-lagoon | 5 | 95 | 80 | pink light on the wave that nothing else shares; one small-leaved bush at every distance |
+| sea-stacks | 2 | 97 | 95 | wet and dry sand with mask-like edges, rock with one size of lump, thin trees |
+| control | - | 6 | not run | an untouched frame of the film we use in the lagoon, in our picture's place: called a photograph |
 
 In rounds 1 to 3 by day one of the five was a photograph of the same mountain; two helpers said that it made them surer.
 
@@ -49,3 +55,12 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
 - Sandbanks that slope into the water with a wet band, tide lines and runnels; no comb-like teeth at their edges.
 - Water with patches of wind and calm, weed and deeper holes on the bed; a boat or its wake for scale only if the founder likes it.
 - After the test the day was made brighter and clearer, and pale bands on the night water were taken out: not tested since.
+
+## What the second pass has taught so far
+
+- The test is fair: a real frame scores 6. One helper's number moves by about 20 on nearly the same picture (62, then 80), so a
+  pass should be asked for twice.
+- Once a helper has decided, it also lists real filmed foam and real sand as signs. Trust only what several of them name.
+- The "trees" of our library are bushes 3 to 5 m tall. Drawn larger they have leaves as big as hands. `jacaranda_tree` is a real
+  20 m tree with fine leaves (`coasts_land.wood`).
+- What moved a number most was darkness and real film filling the picture. More render detail on large things close by did not.
