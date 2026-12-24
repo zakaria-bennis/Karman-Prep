@@ -26,7 +26,7 @@ BED, PATH, TURN = 1.25, 0.45, math.radians(24.0)  # a bed, the path beside it, a
 END = 420.0
 RED, YELLOW, PINK, WHITE, PLUM, ORANGE, GREEN = (0.56, 0.018, 0.012), (0.74, 0.46, 0.018), (0.66, 0.150, 0.215), (0.74, 0.70, 0.60), (0.150, 0.020, 0.095), (0.70, 0.165, 0.014), (0.075, 0.120, 0.036)
 # what was planted, from left to right: how many beds of each
-PLAN = [(PINK, 7), (WHITE, 4), (RED, 8), (YELLOW, 6), (PLUM, 5), (PINK, 5), (ORANGE, 7), (RED, 5), (WHITE, 5), (PLUM, 6), (YELLOW, 8), (GREEN, 3), (RED, 9), (PINK, 6), (YELLOW, 5), (ORANGE, 6), (PLUM, 7), (WHITE, 6), (RED, 7), (PINK, 8)]
+PLAN = [(PINK, 3), (WHITE, 3), (RED, 6), (YELLOW, 8), (WHITE, 5), (RED, 5), (YELLOW, 6), (WHITE, 6), (RED, 5), (PLUM, 11), (YELLOW, 8), (GREEN, 3), (RED, 9), (PINK, 6), (YELLOW, 5), (ORANGE, 6), (PLUM, 7), (WHITE, 6), (RED, 7), (PINK, 8)]
 TOTAL = sum(n for _, n in PLAN) * (BED + PATH)
 SHIFT = 27.4 * (BED + PATH) + (BED + PATH) / 2  # where in the plan the camera stands: on a path
 
