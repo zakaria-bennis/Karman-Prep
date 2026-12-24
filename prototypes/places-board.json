@@ -92,6 +92,10 @@
     "white-beach": [
       96,
       95
+    ],
+    "forest-stream": [
+      93,
+      88
     ]
   },
   "passed": [],
@@ -104,10 +108,11 @@
     "glow-lagoon",
     "frozen-lake",
     "redwoods",
-    "forest-stream",
     "flower-meadow",
     "green-hills",
-    "coast"
+    "coast",
+    "reed-pond",
+    "autumn-brook"
   ],
   "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, a blossoming orchard, a mossy wood and a black beach"
 }

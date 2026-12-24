@@ -2,7 +2,7 @@
 //   node scripts/dev/places-board.mjs <out folder>
 // Publish the folder as a private artifact. How far each place is stands in prototypes/places-board.json: change it
 // when a place is joined, make the folder again and publish only what is new.
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 import sharp from "sharp";
 
@@ -24,12 +24,19 @@ for (const name of [...done, ...board.now, ...board.passed])
 if (board.now.some((name) => done.includes(name)))
   throw new Error("a place is both rebuilt and being rebuilt");
 
-// what a place needs to play. All read one noise picture, and a phone gets the large pictures too: fewer files to publish
+// what a place needs to play. Nearly all read the same noise picture, and a phone gets the large pictures too: fewer
+// files to publish
 mkdirSync(`${out}/places`, { recursive: true });
 const plates = {};
+const common = readFileSync("public/places/savanna/noise.webp");
+const ownNoise = [];
 for (const name of done) {
   const folder = `public/places/${name}`;
   plates[name] = JSON.parse(readFileSync(`${folder}/plate.json`, "utf8"));
+  if (existsSync(`${folder}/noise.webp`) && !readFileSync(`${folder}/noise.webp`).equals(common)) {
+    cpSync(`${folder}/noise.webp`, `${out}/places/${name}-noise.webp`);
+    ownNoise.push(name);
+  }
   for (const file of readdirSync(folder))
     if (!/^(still-|noise|plate|CREDITS)|-small/.test(file))
       cpSync(`${folder}/${file}`, `${out}/places/${name}-${file}`);
@@ -111,6 +118,7 @@ const entry = (name) => ({
 const data = {
   at: new Date().toISOString(),
   plates,
+  ownNoise,
   scenes: done.slice(),
   all: PLACE_NAMES.length,
   done: done.sort((a, b) => near(board.rebuilt[a]) - near(board.rebuilt[b])).map(entry),
