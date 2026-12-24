@@ -75,7 +75,7 @@ if h.ONLY != "land":
         h.grow(near, name + " bushes", mangrove, [1] * len(mangrove), start, end, apart, 0.25 * big, 0.6 * big, HALF, EYE, bush, 12, 0.5, 0.05)
 
 if h.light == "night":
-    kit.sky("qwantani_dusk_2_puresky", 24, 4, 0.35, (1, 0.50, 0.28), 0.8)
+    kit.sky("qwantani_dusk_2_puresky", 24, 4, 0.03, (1, 0.50, 0.28), 0.8)
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 74, 34, 5.0, (1, 0.90, 0.76), 0.7)
 h.shoot(EYE, PITCH, HALF, clear=True)

@@ -98,3 +98,34 @@ def fan(start, end, rows, cols, half, fine):
     y = np.geomspace(start, end, int(rows / fine))
     Y, U = np.meshgrid(y, np.linspace(-1, 1, int(cols / fine)) * 1.12 * math.tan(math.radians(half)), indexing="ij")
     return U * Y, Y
+
+
+def main():
+    """Where a finished picture shows water, for places/plate.py's $PLACE_MASK:
+
+    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0]
+    """
+    import os
+    import sys
+
+    from scipy.ndimage import gaussian_filter, median_filter, minimum_filter
+
+    source, out, name = sys.argv[1:4]
+    east, north, face, least = (float(v) for v in [*sys.argv[4:7], *(sys.argv[7:8] or ["0"])])
+    at = {}
+    for part in OpenEXR.File(source).parts:
+        for key, channel in part.channels.items():
+            if "Position" in f"{part.name() or ''}.{key}":
+                at[key[-1]] = channel.pixels.astype("f8")
+    x, y, z = (at[k] for k in "XYZ")
+    land = Above(f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/{name}", east, north, face)
+    green, infra = land.seen[..., 1], land.seen[..., 3]
+    wet = land.look(land.edge(land.water if least == 0 else (green - infra) / (green + infra + 1e-3) > least), x, y) > 0
+    wet &= (np.abs(z - level(x, y)) < 1.2) & (y > 1)  # and no tree over it
+    soft = gaussian_filter(minimum_filter(median_filter(wet.astype("f4"), 5), 3), 1.2)  # a little inside: no bank may move
+    cv2.imwrite(out, (np.clip(soft, 0, 1) * 255).astype("u1"))
+    print("water", round(float(wet.mean()), 3))
+
+
+if __name__ == "__main__":
+    main()
