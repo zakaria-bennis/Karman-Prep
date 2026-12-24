@@ -13,8 +13,8 @@ kit, rng, smooth = s.kit, s.rng, s.smooth
 FERNS = [f"fern_02_{k}" for k in "abcd"]
 
 
-def tube(name, line, thick, sides=9, rough=0.0, seed=0):
-    """A round stem along `line` (n x 3), `thick` at each point."""
+def tube(name, line, thick, sides=9, rough=0.0, seed=0, lobes=1.0):
+    """A round stem along `line` (n x 3), `thick` at each point; `lobes` (n x sides): how far from round it is."""
     line, thick = np.asarray(line, float), np.asarray(thick, float)
     way = np.gradient(line, axis=0)
     way /= np.linalg.norm(way, axis=1, keepdims=True) + 1e-9
@@ -22,7 +22,7 @@ def tube(name, line, thick, sides=9, rough=0.0, seed=0):
     side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
     other = np.cross(way, side)
     a = np.linspace(0, math.tau, sides, endpoint=False)
-    r = thick[:, None] * (1 + rough * np.random.default_rng(seed).normal(size=(len(line), sides)))
+    r = thick[:, None] * (1 + rough * np.random.default_rng(seed).normal(size=(len(line), sides))) * lobes
     verts = line[:, None] + r[..., None] * (np.cos(a)[None, :, None] * side[:, None] + np.sin(a)[None, :, None] * other[:, None])
     i, j = np.meshgrid(np.arange(len(line) - 1), np.arange(sides), indexing="ij")
     k = lambda i, j: i * sides + j % sides  # noqa: E731

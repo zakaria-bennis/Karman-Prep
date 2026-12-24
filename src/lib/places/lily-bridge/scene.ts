@@ -1,5 +1,5 @@
 /* A small old bridge over a pond full of water lilies, between weeping willows (scripts/dev/lily-bridge-scene.py).
- * Wind: light, 1.5 metres a second, from the left: clouds, willows and ripples go with it. */
+ * Wind: light, 1.5 metres a second, from the right: clouds, willows and ripples go with it. */
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 import { ALIVE } from "@/lib/places/streamsAlive";
@@ -38,16 +38,19 @@ vec2 stir(vec2 at, float far) {
   vec2 to = at + lean(at, far, .0020);
   float w = wet(at);
   if (w > 0.) {
-    vec2 by = waves(at, far, .0062) * smoothstep(90., 6., far) * (.35 + 1.1 * breath(at, far));
-    by += rings(onWater(look(at), 0.), vec4(-2., 5., 3., 11.), 9., .0060);
+    vec2 p = onWater(look(at), 0.);
+    vec2 by = mirrored(at, ripples(p, far) * .0045 * (.35 + 1.1 * breath(at, far)));
+    by += rings(p, vec4(-2., 5., 3., 11.), 9., .0060);
     // never reach onto a stalk or the far bank
-    to += by * w * wet(at + by) * wet(at + by * 2.);
+    to += by * w * wet(at + by);
   }
   return to;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
+  // a wave that leans toward us shows more of the pond, one that leans away more of the sky
+  if (w > 0.) light *= 1. + clamp(ripples(onWater(dir, 0.), far).y * .07, -.25, .25) * w;
   // so much green is strong already: the camera's full colours would make them a postcard
   light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.80, .62, uLight));
   light = lanterns(light, at);

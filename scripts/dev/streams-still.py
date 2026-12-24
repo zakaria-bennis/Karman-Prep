@@ -51,7 +51,7 @@ def pad_paint():
     p = s.Paint("pad")
     vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
     green = p.mix(p.step(vary, 0.0, 0.8), (0.030, 0.070, 0.016, 1), (0.095, 0.130, 0.026, 1))
-    green = p.mix(p.step(vary, 0.80, 0.97), green, (0.26, 0.13, 0.030, 1))  # a few have yellowed
+    green = p.mix(p.step(vary, 0.88, 1.0), green, (0.26, 0.13, 0.030, 1))  # a few have yellowed
     blotch = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 2.2, 8.0, 0.68).outputs[0]
     spots = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 11.0, 5.0, 0.6).outputs[0]
     green = p.mix(1.0, green, p.ramp(blotch, (0.3, (0.50, 0.50, 0.48)), (0.7, (1.45, 1.35, 1.1))), "MULTIPLY")
@@ -129,7 +129,7 @@ class Lilies:
             for _ in range(n):
                 x, y = cx + r.normal(0, 0.5) * rx, cy + r.normal(0, 0.5) * ry
                 size = 0.030 + 0.145 * r.uniform() ** 1.5
-                if self.outside(np.array(x), np.array(y)) >= -0.25 or any((x - q[0]) ** 2 + (y - q[1]) ** 2 <= (0.60 * (size + w)) ** 2 for q, w in zip(self.at, self.wide)):
+                if self.outside(np.array(x), np.array(y)) >= -0.25 or any((x - q[0]) ** 2 + (y - q[1]) ** 2 <= (0.47 * (size + w)) ** 2 for q, w in zip(self.at, self.wide)):
                     continue
                 self.at.append((x, y))
                 self.wide.append(size)

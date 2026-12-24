@@ -109,6 +109,8 @@ def main(name, folder):
     # a margin round the leaves moves with them, or their edges would tear against the sky
     sway = gaussian_filter(maximum_filter(leaf, 2 * round(9 * w / 1920) + 1), 7 * w / 1920)
     mask = np.clip(sway, 0, 1) * 0.4 * np.clip((40 - far) / 25, 0, 1)
+    if index is not None:  # what is built stands still, whatever hangs before it
+        mask = mask * (1 - gaussian_filter((np.abs(index - 6) < 0.5).astype("f4"), 1.5))
     across = down = np.zeros((h, w), "f4")
     if s.get("still"):  # a pond: a mirror, with no current
         flat = np.abs(where[..., 2]) < 0.006 if s["still"] is True else np.abs(index - s["still"]) < 0.5

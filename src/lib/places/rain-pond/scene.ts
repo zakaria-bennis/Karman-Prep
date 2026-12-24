@@ -36,9 +36,10 @@ vec2 stir(vec2 at, float far) {
   vec2 to = at + lean(at, far, .0022);
   float w = wet(at);
   if (w > 0.) {
-    vec2 by = waves(at, far, .0050) * smoothstep(90., 6., far);
-    by += struck(onWater(look(at), 0.)).xy * vec2(.010, .016) * smoothstep(16., 5., far);
-    to += by * w * wet(at + by) * wet(at + by * 2.);
+    vec2 p = onWater(look(at), 0.);
+    vec2 by = mirrored(at, ripples(p, far) * .0040);
+    by += struck(p).xy * vec2(.010, .016) * smoothstep(16., 5., far);
+    to += by * w * wet(at + by);
   }
   return to;
 }
@@ -68,6 +69,7 @@ float rain(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   if (w > 0.) {
+    light *= 1. + clamp(ripples(onWater(dir, 0.), far).y * .07, -.25, .25) * w;
     vec3 sky = mix(vec3(.046, .051, .055), vec3(.62, .68, .70), uLight);
     // far off the single rings run together into a dull, trembling gray
     float dull = smoothstep(6., 22., far) * (.75 + .5 * noise(vec2(at.x * 9., log(far) * 5. + uTime * .13)));

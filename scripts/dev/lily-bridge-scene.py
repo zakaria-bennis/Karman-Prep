@@ -59,7 +59,7 @@ gy, gx = np.meshgrid(np.arange(0, 45, 0.25), np.arange(-20, 20, 0.25), indexing=
 level = s.Map("water", (np.zeros_like(gx), np.zeros_like(gx), np.maximum(0, -ground(gx, gy)), np.zeros_like(gx)), -20, 0, 0.25)
 s.wetted(p, level, (0.36, 0.42, 0.16), 0.35)
 land.data.materials.append(p.m)
-still.pond(EYE, 0.70, level, far=48, n=int(1500 * fine), steep=0.0032, calm=0.14)
+still.pond(EYE, 0.70, level, far=48, n=int(1500 * fine), steep=0.0008, calm=0.3)
 lilies = still.Lilies(light == "night", outside)
 lilies.rafts(((-1.9, 4.6, 1.5, 0.9, 420), (1.9, 6.2, 1.7, 1.2, 560), (-2.2, 8.6, 1.8, 1.4, 560), (2.4, 10.6, 1.4, 1.4, 460), (-0.7, 11.8, 1.3, 1.0, 260), (0.9, 17.5, 2.6, 1.8, 480), (-1.6, 23.0, 3.0, 2.4, 480), (0.4, 3.4, 0.7, 0.3, 40)), 0.12)
 
@@ -115,6 +115,7 @@ def timber(name, a, b, wide, tall, material, seed):
     for o, g in ((base, lie), (caps, np.array(verts)[ends] / 0.9)):
         o.data.attributes.new("grain", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(g, "f4").ravel())
         o.data.materials.append(material)
+        o.pass_index = 6
 
 
 for k, x in enumerate(np.arange(X0, X1, 0.152)):  # the boards, each a little longer or shorter than the next
@@ -134,15 +135,21 @@ for side_ in (-0.62, 0.62):
 q = s.Paint("paper")
 q.put(q.node("ShaderNodeMixShader", 0.55, q.node("ShaderNodeBsdfDiffuse", (0.80, 0.74, 0.60, 1)).outputs[0], q.node("ShaderNodeBsdfTranslucent", (0.86, 0.74, 0.52, 1)).outputs[0]).outputs[0], q.out.inputs[0])
 if light == "night":  # brightest round the flame, low in the lantern
-    glow = q.node("ShaderNodeEmission", (1.0, 0.37, 0.075, 1), q.sum("MULTIPLY", q.number("flame"), 6.5))
+    glow = q.node("ShaderNodeEmission", (1.0, 0.37, 0.075, 1), q.sum("MULTIPLY", q.number("flame"), 3.2))
     q.put(glow.outputs[0], q.out.inputs[0])
 for k, bay in enumerate((0, 1, 2, 4, 5, 6)):
     x, r = float(posts[bay : bay + 2].mean()) + rng.normal(0, 0.05), 0.105 * (1 + 0.12 * math.sin(k * 5))
     a, t = np.meshgrid(np.linspace(0, math.tau, 41), np.linspace(0, 1, 61), indexing="ij")
     wide_ = r * (0.42 + 0.58 * np.sin(np.pi * t) ** 0.55) * (1 + 0.022 * np.cos(t * math.tau * 11))
     middle_ = bow(x) + 0.94 - 0.085 - 0.03 - r * 1.15
-    o = s.sheet("lantern", x + wide_ * np.cos(a), BY - 0.657 + wide_ * np.sin(a), middle_ + r * 1.15 * (2 * t - 1), [("flame", 0.45 + 0.75 * np.exp(-(((t - 0.40) / 0.30) ** 2)))])
+    o = s.sheet("lantern", x + wide_ * np.cos(a), BY - 0.657 + wide_ * np.sin(a), middle_ + r * 1.15 * (2 * t - 1), [("flame", 0.35 + 0.95 * np.exp(-(((t - 0.40) / 0.30) ** 2)))])
     o.data.materials.append(q.m)
+    o.pass_index = 6
+    if light == "night":  # the candle itself, which lights the wood, the leaves and the lilies
+        o.visible_shadow = False
+        flame = bpy.data.lights.new("candle", "POINT")
+        flame.energy, flame.color, flame.shadow_soft_size = 7.0, (1.0, 0.42, 0.12), 0.07
+        s.link(bpy.data.objects.new("candle", flame)).location = (x, BY - 0.657, middle_)
     timber("cord", (x, BY - 0.657, middle_ + r * 1.1), (x, BY - 0.657, bow(x) + 0.94), 0.006, 0.006, FRAME, 5000 + k)
 for x in (X0 + 2.4, X1 - 2.4):  # and the piles it stands on
     for side_ in (-0.55, 0.55):
@@ -155,6 +162,7 @@ def willow_leaves():
     q = s.Paint("willow leaf")
     vary = q.node("ShaderNodeAttribute", attribute_name="own").outputs["Fac"]
     green = q.mix(vary, (0.075, 0.150, 0.026, 1), (0.185, 0.255, 0.050, 1))
+    green = q.mix(q.step(vary, 0.90, 0.97, 0, 0.8), green, (0.36, 0.27, 0.05, 1))  # a few have turned already
     front = q.node("ShaderNodeBsdfPrincipled", green)
     front.inputs["Roughness"].default_value = 0.42
     q.put(q.node("ShaderNodeMixShader", 0.45, front.outputs[0], q.node("ShaderNodeBsdfTranslucent", q.tone(green, 1.1, 1.5)).outputs[0]).outputs[0], q.out.inputs[0])
@@ -165,7 +173,7 @@ LEAF, TWIG = willow_leaves(), j_.bark("twig", (0.16, 0.13, 0.04))
 q = s.Paint("willow bark")
 q.put(q.tone(q.scan("bark_willow", "diff", 1.7, 0.0, True), 0.7, 0.6), q.body.inputs["Base Color"])
 q.put(q.bump(q.scan("bark_willow", "disp", 1.7, 0.0, True), 0.09, 1.0), q.body.inputs["Normal"])
-s.mossy(q, 0.28, tint=(0.8, 0.8, 0.5))
+s.mossy(q, 0.36, tint=(0.8, 0.8, 0.5))
 BARK = q.m
 
 
@@ -175,7 +183,16 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
     t = np.linspace(0, 1, 30)
     lean = r.normal(0, 0.10, 2)
     trunk = np.stack([x + lean[0] * tall * t**1.5, y + lean[1] * tall * t**1.5, foot - 0.2 + tall * 0.62 * t], -1)
-    j_.tube("willow", trunk, reach * 0.085 * (1 + 0.8 * np.exp(-t * 9)) * (1 - 0.35 * t), 26, 0.03, seed).data.materials.append(BARK)
+    t, trunk = np.linspace(0, 1, 90), np.stack([np.interp(np.linspace(0, 1, 90), t, trunk[:, j]) for j in range(3)], -1)
+    round_ = np.linspace(0, math.tau, 64, endpoint=False)
+    # old wood is never round: ridges that wander up it, burrs, and roots that spread at its foot
+    lobes = 1 + 0.07 * np.sin(4 * round_ + 5 * t[:, None] + seed) + 0.045 * np.sin(9 * round_ - 9 * t[:, None]) + 0.03 * np.sin(17 * round_ + 14 * t[:, None])
+    lobes += 0.30 * np.exp(-t * 16)[:, None] * np.maximum(0, np.sin(3 * round_ + seed)) ** 1.5
+    for _ in range(7):
+        at, side, big_ = r.uniform(0.1, 0.9), r.uniform(0, math.tau), r.uniform(0.05, 0.14)
+        lobes += big_ * np.exp(-(((t[:, None] - at) / 0.05) ** 2) - (np.angle(np.exp(1j * (round_ - side))) / 0.4) ** 2)
+    j_.tube("willow", trunk, reach * 0.080 * (1 + 0.8 * np.exp(-t * 9)) * (1 - 0.35 * t), 64, 0.012, seed, lobes).data.materials.append(BARK)
+    trunk = trunk[::3]
     limbs = []
     for k in range(9):  # limbs that rise, spread and bend over
         a, u = math.tau * (k + r.uniform(-0.3, 0.3)) / 9, np.linspace(0, 1, 24)
@@ -184,30 +201,47 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
         line = start + np.stack([np.cos(a) * far_ * u, np.sin(a) * far_ * u, high * np.sin(u * 2.1)], -1) + np.cumsum(r.normal(0, 0.012 * reach / 4, (24, 3)), 0)
         j_.tube("limb", line, reach * 0.030 * (1 - 0.88 * u) + 0.006, 10, 0.03, seed + k).data.materials.append(BARK)
         limbs.append(line)
-    cards, own, twigs = [], [], 0
+    cards, own, rods = [], [], []
     for k in range(strands):
-        line = limbs[r.integers(9)]
-        root = line[int(23 * r.uniform(0.25, 1.0) ** 0.7)] + r.normal(0, 0.16 * reach / 4, 3)
-        long = max(0.6, min(root[2] - low - r.exponential(0.5), tall * 0.8) * r.uniform(0.55, 1.0))
+        # one hanging branch in five comes from a limb; the others part from it on the way down, and hang about it
+        if k % 5 == 0:
+            line = limbs[r.integers(9)]
+            root = line[int(23 * r.uniform(0.25, 1.0) ** 0.7)] + r.normal(0, 0.05 * reach / 4, 3)
+            long = max(0.6, min(root[2] - low - r.exponential(0.7), tall * 0.8) * r.uniform(0.45, 1.0))
+            mother, spread_ = None, 0.35
+        else:
+            q = int(25 * r.uniform(0.05, 0.75))
+            mother = main[q]
+            root, long, spread_ = mother, max(0.35, (mother[2] - max(low, main[-1][2])) * r.uniform(0.45, 1.1)), r.uniform(0.08, 0.30)
         v = np.linspace(0, 1, 26)
         out_ = root[:2] - [x, y]
         out_ = out_ / (np.linalg.norm(out_) + 1e-6)
-        curve = np.column_stack([root[0] + out_[0] * 0.35 * np.sin(v * 1.5), root[1] + out_[1] * 0.35 * np.sin(v * 1.5), root[2] + 0.10 * np.sin(v * 3) - long * v**1.15])
+        if mother is not None:
+            turn = r.uniform(0, math.tau)
+            out_ = np.array([math.cos(turn), math.sin(turn)])
+        curve = np.column_stack([root[0] + out_[0] * spread_ * np.sin(v * 1.5), root[1] + out_[1] * spread_ * np.sin(v * 1.5), root[2] + 0.10 * np.sin(v * 3) * (mother is None) - long * v**1.15])
         curve[:, :2] += np.cumsum(r.normal(0, 0.007, (26, 2)), 0)
-        if k % 2 == 0:
-            j_.tube("twig", curve, 0.0032 * (1 - 0.6 * v), 4).data.materials.append(TWIG)
-            twigs += 1
-        n = int(long * 34)
-        w = r.uniform(0, 1, n) * 25
+        if mother is None:
+            main = curve
+        if k % 5 < 2:  # its stem: a thin three-sided rod, all of them one mesh
+            thin = (0.0045 if mother is None else 0.0026) * (1 - 0.6 * v)
+            rods.append(np.stack([curve + thin[:, None] * [math.cos(w), math.sin(w), 0] for w in (0.3, 2.4, 4.5)], 1))
+        n = int(long * r.uniform(18, 52))
+        w = r.beta(1.5, 0.9, n) * 25  # bare above, thick toward the tips
         base = np.stack([np.interp(w, np.arange(26), curve[:, i]) for i in range(3)], -1)
         a = r.uniform(0, math.tau, n)
         tip = np.stack([np.cos(a) * 0.45, np.sin(a) * 0.45, np.full(n, -0.85)], -1) + r.normal(0, 0.18, (n, 3))
-        tip *= (r.uniform(0.055, 0.105, n) / np.linalg.norm(tip, axis=1))[:, None]
+        tip *= (r.uniform(0.040, 0.125, n) / np.linalg.norm(tip, axis=1))[:, None]
         flat = np.cross(tip, r.normal(size=(n, 3)))
-        flat *= 0.0062 / (np.linalg.norm(flat, axis=1, keepdims=True) + 1e-9)
+        flat *= r.uniform(0.0045, 0.0085, (n, 1)) / (np.linalg.norm(flat, axis=1, keepdims=True) + 1e-9)
         cards.append(np.stack([base, base + tip * 0.4 + flat, base + tip, base + tip * 0.4 - flat], 1))
-        own.append(r.uniform(0, 1, n) * 0.6 + r.uniform(0, 0.4))
+        own.append(r.uniform(0, 1, n) * 0.55 + r.uniform(0, 0.45))
     cards, own = np.concatenate(cards), np.concatenate(own)
+    a, b, c = np.meshgrid(np.arange(len(rods)), np.arange(25), np.arange(3), indexing="ij")
+    at = lambda i, j, k: (i * 26 + j) * 3 + k % 3  # noqa: E731
+    stems = kit.mesh("willow twigs", np.array(rods).reshape(-1, 3), np.stack([at(a, b, c), at(a, b, c + 1), at(a, b + 1, c + 1), at(a, b + 1, c)], -1).reshape(-1, 4))
+    stems.data.materials.append(TWIG)
+    s.leaves([stems])
     o = kit.mesh("willow crown", cards.reshape(-1, 3), np.arange(len(cards) * 4).reshape(-1, 4))
     o.data.attributes.new("own", "FLOAT", "POINT").data.foreach_set("value", np.repeat(own, 4).astype("f4"))
     o.data.materials.append(LEAF)
@@ -215,10 +249,29 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
     print("willow leaves", len(cards), flush=True)
 
 
-willow(-6.6, 9.6, 8.6, 4.6, 900, 3)
-willow(7.6, 17.0, 9.6, 5.0, 900, 5)
-willow(-7.8, 21.5, 9.0, 4.8, 700, 8)
-willow(5.6, 39.0, 9.5, 5.2, 600, 11)
+willow(-6.6, 9.6, 8.6, 4.6, 1500, 3)
+willow(7.6, 17.0, 9.6, 5.0, 1500, 5)
+willow(-7.8, 21.5, 9.0, 4.8, 1100, 8)
+willow(5.6, 39.0, 9.5, 5.2, 900, 11)
+
+# ---- duckweed: thousands of green specks that gather along the banks and between the lilies
+specks = s.Paint("duckweed")
+vary = specks.node("ShaderNodeObjectInfo").outputs["Random"]
+specks.put(specks.mix(vary, (0.10, 0.17, 0.02, 1), (0.21, 0.27, 0.05, 1)), specks.body.inputs["Base Color"])
+specks.body.inputs["Roughness"].default_value = 0.4
+mats, six = [], np.linspace(0, math.tau, 6, endpoint=False)
+for k in range(8):
+    at, wide_ = rng.normal(0, 0.055, (55, 2)), rng.uniform(0.0014, 0.0034, 55)
+    verts = np.concatenate([np.column_stack([a[0] + b * np.cos(six), a[1] + b * np.sin(six), np.full(6, 0.0075 + 0.001 * (j % 3))]) for j, (a, b) in enumerate(zip(at, wide_))])
+    o = kit.mesh(f"duckweed {k}", verts, np.arange(55 * 6).reshape(-1, 6))
+    o.data.materials.append(specks.m)
+    bpy.context.scene.collection.objects.unlink(o)
+    mats.append(o)
+x, y = s.sow(60000, 2.0, 26, 0.75, 1.0, 0.7)
+d = outside(x, y)
+near_ = np.min([np.hypot(x - a, y - b) for a, b in np.array(lilies.at)[::6]], 0)
+ok = (d < -0.02) & (rng.uniform(size=len(x)) < 0.55 * np.exp(d / 0.30) + 0.30 * np.exp(-((near_ / 0.16) ** 2)) * smooth(-0.2, 0.9, small(x + 5, y)))
+s.plant("duckweed", mats, x[ok], y[ok], np.zeros(ok.sum()), 0.8, 1.5, None, 0.0)
 
 # ---- the banks: tall grass, ferns, broad leaves, and a round green wood behind
 grass = s.leaves(s.tinted(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c")]), (0.95, 1.25), (0.55, 0.95), (0.482, 0.515)))
@@ -249,7 +302,7 @@ x, y = rng.uniform(-75, 75, n), rng.uniform(17, 120, n)
 ok = (outside(x, y) > 5.5) & (np.abs(x) < y * 0.85 + 8)
 s.plant("wood", wood, x[ok], y[ok], ground(x[ok], y[ok]) - 0.2, 1.7, 3.6, None, 0.04)
 
-s.focus(11.0, 8.0)
+s.focus(12.6, 1.6)
 s.light_up(
     light,
     ("kloofendal_48d_large", SUN, 36, 12.0, (1, 0.88, 0.70), 1.7),

@@ -45,7 +45,7 @@ gy, gx = np.meshgrid(np.arange(0, 45, 0.25), np.arange(-22, 22, 0.25), indexing=
 level = s.Map("water", (np.zeros_like(gx), np.zeros_like(gx), np.maximum(0, -ground(gx, gy)), np.zeros_like(gx)), -22, 0, 0.25)
 s.wetted(p, level, (0.40, 0.44, 0.24), 0.3)
 land.data.materials.append(p.m)
-still.pond(EYE, 0.70, level, far=48, n=int(1500 * fine), steep=0.0042, calm=0.5)
+still.pond(EYE, 0.70, level, far=48, n=int(1500 * fine), steep=0.0010, calm=0.5)
 lilies = still.Lilies(False, outside, 23)
 lilies.rafts(((-3.4, 6.0, 1.3, 0.8, 300), (3.8, 8.4, 1.6, 1.1, 380), (-4.6, 11.5, 1.9, 1.4, 340), (5.4, 14.0, 2.0, 1.3, 260)), 0.035)
 
