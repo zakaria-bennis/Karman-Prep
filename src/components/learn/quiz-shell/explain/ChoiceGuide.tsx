@@ -26,7 +26,8 @@ export function ChoiceGuide({ letter }: { letter: string }) {
   // beside long words the class would squeeze them into a narrow column, so in the whole question it stands under them
   const under = e.q.answer_choices.some((c) => {
     const length = c.choice_text.length;
-    return length > 26 || (length > 14 && (e.guide.kinds[String(c.letter)]?.length ?? 0) > 14);
+    const kind = e.guide.kinds[String(c.letter)]?.length ?? 0;
+    return length > 26 || (length > 14 && kind > 14) || length + kind > 32;
   });
   const says = letter === e.correct ? e.guide.steps.length > 0 : !!e.guide.wrong[letter];
   return (

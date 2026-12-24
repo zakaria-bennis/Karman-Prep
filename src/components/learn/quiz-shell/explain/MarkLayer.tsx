@@ -20,6 +20,7 @@ import {
   type Box,
 } from "./lit-places";
 import styles from "./marks.module.css";
+import { onlyMarksDiffer } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
 import { whenMoved } from "./when-moved";
 
@@ -111,6 +112,7 @@ export function MarkLayer() {
 
   // where every part is: only the ones in this pane come back with a place
   const q = explained?.q;
+  const marksOnly = !!q && onlyMarksDiffer(q.answer_choices.map((c) => c.choice_text));
   useLayoutEffect(() => {
     const el = pane();
     // nothing is lit until the page has come to rest: a table still drawing itself in moves the words
@@ -210,7 +212,7 @@ export function MarkLayer() {
           key={`${m.id}-${tone}-${i}`}
           data-lit={m.id}
           data-tone={tone}
-          data-struck={(tone === "no" && !!m.host) || undefined}
+          data-struck={(tone === "no" && !!m.host && !marksOnly) || undefined}
           className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
           style={
             m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }

@@ -397,10 +397,12 @@ export function Panel({
   const typed = !!e?.guide.calculator.length;
   const ways = typed || !!e?.guide.keys.length;
   const keys = !!e?.keys && ways;
+  const marksOnly = !!e && onlyMarksDiffer(e.q.answer_choices.map((c) => c.choice_text));
   return (
     <div
       className={styles.stack}
       data-explanation-panel=""
+      data-marks-only={marksOnly || undefined}
       data-flow={flow || undefined}
       data-keys={(keys && typed) || undefined}
     >

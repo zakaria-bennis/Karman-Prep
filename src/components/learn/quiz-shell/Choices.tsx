@@ -25,9 +25,11 @@ import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
 import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
 
-/** One expression with a fraction in it: the letter stands level with the middle of the expression. */
+/** One line with a fraction in it: the letter stands level with the middle of the line. */
 const tallMath = (text: string) =>
-  /^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(text) && /\\[dt]?frac/.test(text);
+  /\\[dt]?frac/.test(text) &&
+  (/^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(text) ||
+    text.replace(/\\[a-z]+|[{}$\\()]/g, "").length < 36);
 
 export type ChoiceState = {
   answer: string | null;

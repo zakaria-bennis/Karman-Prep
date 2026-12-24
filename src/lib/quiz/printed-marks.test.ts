@@ -106,3 +106,11 @@ it("knows words that a passage speaks of as words, and leaves one stressed word 
   expect(italicsOf(["there is no <i>name</i>"])).toEqual([]);
   expect(italicsOf(["the ending <i>-ly</i>"])).toEqual(["-ly"]);
 });
+
+it("keeps a name with its initial, a day with its month, and a short hyphen whole", () => {
+  expect(printedMarks("chef J. Kenji López-Alt")).toContain("J.\u00a0Kenji");
+  expect(printedMarks("on January 17, 1893")).toContain("January\u00a017");
+  expect(printedMarks("in May 1893")).toContain("May 1893");
+  expect(keptPieces("the co-op opened")).toContain("co-op");
+  expect(keptPieces("ends in “-s,”")).toContain("-s");
+});

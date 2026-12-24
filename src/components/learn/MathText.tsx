@@ -92,7 +92,13 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
         const key = `${segKey}-${i}`;
         if (s.isBlank) {
           // right after a word, with no space of its own
-          return <Blank key={key} close={/\S$/.test(segments[i - 1]?.value ?? " ")} />;
+          return (
+            <Blank
+              key={key}
+              close={/\S$/.test(segments[i - 1]?.value ?? " ")}
+              next={/^[\p{L}\p{N}]/u.test(segments[i + 1]?.value ?? "")}
+            />
+          );
         }
         return s.value ? <Fragment key={key}>{printed(s.value)}</Fragment> : null;
       })}
@@ -101,7 +107,7 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
 }
 
 /** One blank: a clean line, or the words an explanation puts there. */
-function Blank({ close }: { close: boolean }) {
+function Blank({ close, next }: { close: boolean; next: boolean }) {
   const fill = useContext(BlankFillContext);
   if (fill)
     return (
@@ -109,6 +115,7 @@ function Blank({ close }: { close: boolean }) {
         data-blank-fill={fill.tone}
         style={{
           marginLeft: close ? "0.25em" : undefined,
+          marginRight: next ? "0.25em" : undefined,
           borderBottom: "2px solid currentColor",
           // a little of the text's own ink, so that a word on light glass is dark enough to read
           color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
