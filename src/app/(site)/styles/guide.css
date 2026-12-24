@@ -6,10 +6,11 @@
 }
 /* a shorter opening than the others: its second line would stand on the brightest strip of the dusk */
 .ks[data-mode="dark"] .gd-hero .mist {
+  bottom: -160px; /* it fades out behind the panes, never in a line above them */
   background: radial-gradient(
-    58% 90% at 50% 62%,
-    rgb(26 16 40 / 0.62),
-    rgb(26 16 40 / 0.5) 60%,
+    56% 50% at 50% 50%,
+    rgb(26 16 40 / 0.64),
+    rgb(26 16 40 / 0.56) 55%,
     transparent
   );
 }
