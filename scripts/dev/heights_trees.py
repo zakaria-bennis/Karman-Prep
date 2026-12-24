@@ -215,19 +215,20 @@ def aspens(colours, tall=12.0, each=14, leaves=5200, leaf=0.21):
     return out
 
 
-def canopy(name, colours, tall=30.0, wide=0.34, each=10, leaves=9000, leaf=0.55, bare=0.0):
+def canopy(name, colours, tall=30.0, wide=0.34, each=10, leaves=9000, leaf=0.55, bare=0.0, flat=0.72, deep=1.0):
     """Rainforest trees seen from above: broad crowns like cauliflowers, many lumps of leaves on a dome, no two alike.
-    `wide`: half the crown's width beside its height; `bare`: how thin the leaves are (a tree in flower has few)."""
+    `wide`: half the crown's width beside its height; `bare`: how thin the leaves are (a tree in
+    flower has few); `flat` its lumps, and `deep` how far the crown hangs down at its rim: an umbrella little, a dome much."""
     paints, out = _leafed(name, colours, 0.22), []
     for t in range(each):
         spread, boughs = wide * rng.uniform(0.7, 1.25), rng.integers(16, 34)
         out_ = np.sqrt((np.arange(boughs) + 0.5) / boughs)
         turn = 2.4 * np.arange(boughs) + rng.uniform(-0.4, 0.4, boughs)
         oval = 1 + rng.uniform(0, 0.3) * np.cos(2 * turn + rng.uniform(0, math.tau))
-        high = 0.94 - rng.uniform(0.16, 0.34) * out_**2 + rng.uniform(-0.035, 0.035, boughs)
+        high = 0.94 - deep * rng.uniform(0.16, 0.34) * out_**2 + rng.uniform(-0.035, 0.035, boughs)
         middle = np.stack([spread * out_ * oval * np.cos(turn), spread * out_ * oval * np.sin(turn), high], -1) * tall
         size = tall * spread * rng.uniform(0.17, 0.33, boughs)
-        out.append(_tree(f"{name} {t}", paints, tall, middle, size, int(leaves * rng.uniform(0.75, 1.1) * (1 - bare)), leaf, 0.016, 0.72))
+        out.append(_tree(f"{name} {t}", paints, tall, middle, size, int(leaves * rng.uniform(0.75, 1.1) * (1 - bare)), leaf, 0.016, flat))
     return out
 
 
