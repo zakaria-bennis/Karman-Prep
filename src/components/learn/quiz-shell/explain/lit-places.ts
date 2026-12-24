@@ -212,13 +212,54 @@ export function valueBoxes(pane: HTMLElement, q: ExplainedQuestion, value: Value
       ? boxesOf(pane, [bar.getBoundingClientRect()]).map((b) => ({ ...b, over: true }))
       : [];
   }
-  if (!at.cell) return [];
-  const table = figure.querySelectorAll("table")[at.cell.table];
-  const rows = table?.querySelectorAll("tbody tr");
-  const cell = rows?.[at.cell.row]?.children[at.cell.column];
+  const cell = cellOf(pane, q, value);
   if (!cell) return [];
-  const [box] = boxesOf(pane, [cell.getBoundingClientRect()]);
-  return box ? [{ ...box, borderRadius: cornerOf(cell, table) }] : [];
+  const c = cell.getBoundingClientRect();
+  const view = viewOf(cell);
+  const left = Math.max(c.left, view?.left ?? c.left);
+  const right = Math.min(c.right, view?.right ?? c.right);
+  if (right - left < 1) return [];
+  const [box] = boxesOf(pane, [new DOMRect(left, c.top, right - left, c.height)]);
+  return box ? [{ ...box, borderRadius: cornerOf(cell, cell.closest("table")!) }] : [];
+}
+
+/** The cell of the question's table a number stands in. */
+export function cellOf(pane: HTMLElement, q: ExplainedQuestion, value: Value): Element | null {
+  const figure = pane.querySelector("[data-ink-figure]");
+  const at = figure && findValue(figureValues(q), value)?.cell;
+  if (!figure || !at) return null;
+  const rows = figure.querySelectorAll("table")[at.table]?.querySelectorAll("tbody tr");
+  return rows?.[at.row]?.children[at.column] ?? null;
+}
+
+/** What is in sight of a table too wide for the page, which is swiped in a frame of its own: from its pinned
+ *  first column to the frame's edge. Null for a table that shows whole, and for the pinned column. */
+export function viewOf(cell: Element): { frame: HTMLElement; left: number; right: number } | null {
+  const frame = cell.closest<HTMLElement>('[role="region"]');
+  const pinned = cell.parentElement?.firstElementChild;
+  if (!frame || !pinned || pinned === cell || frame.scrollWidth <= frame.clientWidth + 1)
+    return null;
+  return {
+    frame,
+    left: pinned.getBoundingClientRect().right,
+    right: frame.getBoundingClientRect().right,
+  };
+}
+
+/** Slides a wide table sideways until the cells a step talks about are in sight: the first of them always,
+ *  the others as far as there is room. */
+export function slideTo(cells: readonly Element[], smooth: boolean) {
+  const view = cells.map(viewOf).find(Boolean);
+  if (!view) return;
+  let [from, to] = [Infinity, -Infinity];
+  for (const cell of cells) {
+    if (viewOf(cell)?.frame !== view.frame) continue;
+    const c = cell.getBoundingClientRect();
+    const [left, right] = [Math.min(from, c.left), Math.max(to, c.right)];
+    if (from === Infinity || right - left <= view.right - view.left) [from, to] = [left, right];
+  }
+  const by = to > view.right ? to - view.right : from < view.left ? from - view.left : 0;
+  if (Math.abs(by) > 1) view.frame.scrollBy?.({ left: by, behavior: smooth ? "smooth" : "auto" });
 }
 
 /** The curve of the table's corner this cell sits in, so its light never pokes past the frame. */
