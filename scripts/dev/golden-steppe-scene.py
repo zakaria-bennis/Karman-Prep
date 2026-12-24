@@ -169,5 +169,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -104, 21, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_03_puresky", -114, 16, 8.0, (1, 0.84, 0.63), 0.56, clouds=-72)
+    m.photographed("kloppenheim_03_puresky", -114, 16, 8.0, (1, 0.84, 0.63), 0.56, clouds=-72, shown=1.75)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

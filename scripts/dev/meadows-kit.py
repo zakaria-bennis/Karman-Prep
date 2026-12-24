@@ -107,8 +107,10 @@ class Paint:
         place.inputs["Scale"].default_value = (1 / (b - a), -1 / (d - c), 0)
         place.inputs["Location"].default_value = (-a / (b - a), 1 + c / (d - c), 0)
         n = self.picture(file, place.outputs[0])
-        n.extension = "CLIP"
-        colour = self.mix(n.outputs[1], (0.2122, 0.2122, 0.2122, 1), n.outputs[0])  # outside it: no change
+        n.extension = "EXTEND"
+        x, y, _ = self.node("ShaderNodeSeparateXYZ", place.outputs[0]).outputs  # by hand: a gray picture does not say where it ends
+        inside = self.sum("MULTIPLY", self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", x, 0.5)), 0.5), self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", y, 0.5)), 0.5))
+        colour = self.mix(inside, (0.2122, 0.2122, 0.2122, 1), n.outputs[0])  # outside it: no change
         return self.mix(much, (1, 1, 1, 1), self.mix(1.0, colour, (4.71, 4.71, 4.71, 1), "MULTIPLY"))
 
     def tone(self, c, hue=0.5, sat=1.0, value=1.0):
@@ -416,12 +418,13 @@ def framed(kept, ahead):
     return small, sharp
 
 
-def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None, face=None):
+def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None, face=None, shown=1.0):
     """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
     out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
     (places/plate.py lays the real ones behind the land). `clouds`: how far left the bright part of the sky stands,
     when that is not where the sun comes from: under broken cloud it need not be. `face`: or which part of the photograph
-    stands straight ahead, 0 its left edge, 1 its right."""
+    stands straight ahead, 0 its left edge, 1 its right. `shown`: how much brighter the camera sees the sky than it lights the
+    land; above 1 for deep shade under a bright sky."""
     kept = f"{kit.ASSETS}/{asset}/{asset}-{'plain' if not stars else 'still'}.exr"
     if not os.path.exists(kept):  # as a file, Cycles reads it small; pixels set by hand it holds twice, at full size
         prepare(asset, kept, stars)
@@ -452,6 +455,9 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     window = p.node("ShaderNodeTexImage", p.node("ShaderNodeCombineXYZ", across, p.sum("DIVIDE", p.sum("SUBTRACT", up, low), high - low)).outputs[0], image=near, extension="CLIP")
     link(p.mix(window.outputs[1], photo.outputs[0], window.outputs[0]), nodes["Background"].inputs[0])
     nodes["Background"].inputs[1].default_value = strength
+    if shown != 1:
+        p = Paint("", world)
+        p.put(p.sum("MULTIPLY", strength, p.sum("ADD", 1.0, p.sum("MULTIPLY", p.node("ShaderNodeLightPath").outputs[0], shown - 1))), nodes["Background"].inputs[1])
     bearing = (column + 0.5) / w * math.tau - math.pi
     place.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + (left if clouds is None else math.radians(clouds))))
     lamp = bpy.data.lights.new("sun", "SUN")

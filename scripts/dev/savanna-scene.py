@@ -180,5 +180,5 @@ scatter("gray bushes", gray, 24, 2600, 8, lambda x, y: 0.03 + 0.16 * thicket(x +
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("evening_road_01_puresky", -104, 15, 10.4, (1, 0.82, 0.60), 0.36, clouds=64)
+    m.photographed("evening_road_01_puresky", -104, 15, 10.4, (1, 0.82, 0.60), 0.36, clouds=64, shown=1.6)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

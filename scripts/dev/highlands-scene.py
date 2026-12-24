@@ -207,5 +207,5 @@ m.spread("broken stone", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.92, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("farm_field_puresky", 112, 27, 7.6, (1, 0.90, 0.75), 0.72, face=0.80)
+    m.photographed("farm_field_puresky", 112, 27, 7.6, (1, 0.90, 0.75), 0.62, face=0.80, shown=1.5)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
