@@ -43,7 +43,7 @@ def ground(x, y):
     d = np.abs(x - middle(y)) - half(y) - 0.4 * mid(x, y) * smooth(1, 4, y)
     channel = -0.42 * smooth(0.25, -1.5, d)
     bank = 0.34 * smooth(-0.05, 0.6, d) + 0.10 * np.clip(d - 0.3, 0, 4) + 0.022 * np.maximum(0, d - 4)
-    return floor(y + 0.4 * mid(x, y)) + channel + bank + 0.035 * small(x, y) + 0.24 * big(x, y) * smooth(0.5, 5, d)
+    return floor(y + 0.4 * mid(x, y)) + channel + bank + 0.035 * small(x, y) + 0.24 * big(x, y) * smooth(0.5, 5, d) + 15 * smooth(38, 190, y)  # a low wooded hill behind
 
 
 rocks = s.Rocks()
@@ -89,8 +89,8 @@ land = s.sheet("land", x, y, z, [("bed", bed), ("wild", 0.6 * mid(x + 9, y) + 0.
 p = s.Paint("land")
 gold = p.mix(p.step(p.number("wild"), -0.7, 0.5), p.scan("leaves_forest_ground", "diff", 1.5), p.mix(1.0, p.scan("dry_decay_leaves", "diff", 1.3, 0.6), (1.0, 0.72, 0.42, 1), "MULTIPLY"))
 moss = p.mix(1.0, p.scan("Ground037", "diff", 1.7), (0.55, 0.58, 0.40, 1), "MULTIPLY")
-top = p.mix(p.step(p.number("wild"), 0.8, 1.2), p.mix(1.0, gold, (0.86, 0.74, 0.60, 1), "MULTIPLY"), moss)
-p.put(p.mix(p.step(p.number("bed"), 0.4, 0.8), top, p.tone(p.scan("ganges_river_pebbles", "diff", 1.4), 0.7, 0.24)), p.body.inputs["Base Color"])
+top = p.mix(p.step(p.number("wild"), 0.8, 1.2), p.mix(1.0, gold, (0.95, 0.62, 0.30, 1), "MULTIPLY"), moss)
+p.put(p.mix(p.step(p.number("bed"), 0.4, 0.8), top, p.tone(p.scan("ganges_river_pebbles", "diff", 1.4), 0.8, 0.10)), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.85
 p.put(p.bump(p.scan("leaves_forest_ground", "disp", 1.5), 0.02, 0.7), p.body.inputs["Normal"])
 s.wetted(p, level, (0.70, 0.46, 0.20), 0.5)
@@ -131,17 +131,6 @@ afloat = s.plant("afloat", fallen, x[ok], y[ok], level.at(0, x[ok], y[ok]) + 0.0
 
 
 # ---- plants and trees in their autumn colours
-def autumn(objects, words, low, high, saturation=1.1, value=1.15):
-    """Turns only the leaves: each tree a little further along than the next."""
-    for m in {m for o in objects for m in o.data.materials if m and any(w in m.name for w in words)}:
-        p = s.Paint("", m)
-        vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
-        for n in [n for n in p.t.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB" and "alpha" not in n.image.name]:
-            for wire in list(n.outputs[0].links):
-                p.t.links.new(p.tone(n.outputs[0], saturation, value, p.sum("ADD", low, p.sum("MULTIPLY", vary, high - low))), wire.to_socket)
-    return objects
-
-
 def maples(tree, kinds, each=2, size=0.036, seed=9):
     """The scanned tree with every leaf taken off and scanned maple leaves hung in their places, one tree for each of
     `kinds`: the part of the scans' colours it wears (0 the reddest leaves, 1 the yellowest)."""
@@ -267,15 +256,15 @@ for x, y, size, k, turn in (
     (-9.5, 24.0, 3.0, GOLD, 5.0), (9.0, 21.0, 2.9, ORANGE, 1.0),
 ):  # fmt: skip
     maple_at(x, y, size, k, turn)
-n = 420
+n = 620
 x, y = rng.uniform(-70, 75, n), rng.uniform(-8, 105, n)
 ok = (np.abs(x - middle(np.clip(y, 0, 26))) > 4.6) & (np.hypot(x, y) > 9) & ((y > 20) | (np.abs(x) > 8)) & (rng.uniform(size=n) < 0.22 + 0.55 * smooth(24, 50, y))
 # the sun comes in low from the right: keep its way open
 aside, along = x * math.cos(SUN) + (y - 6) * math.sin(SUN), -x * math.sin(SUN) + (y - 6) * math.cos(SUN)
 ok &= ~((np.abs(aside) < 6) & (along > 0) & (along < 40))
 grove("wood", x[ok], y[ok], 2.0, 3.3, (0.24, 0.30, 0.26, 0.20))
-n = 700
-x, y = rng.uniform(-190, 190, n), rng.uniform(100, 240, n)
+n = 900
+x, y = rng.uniform(-190, 190, n), rng.uniform(95, 215, n)
 grove("back wood", x, y, 2.2, 3.8, (0.22, 0.32, 0.26, 0.20))
 # dark firs among them, which make the red ones redder
 firs = kit.grab("fir_tree_01", ["fir_tree_01_c_LOD1"])
@@ -286,13 +275,11 @@ ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]),
 x, y = s.sow(1800, 2.2, 50, 0.72, 1.5)
 ok = (np.abs(x - middle(y)) - half(y) > 0.4) & (mid(x + 70, y) > 0.35)
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.1, None, 0.18)
-# undergrowth between the trees, thicker further back
-low = autumn(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]), ("shrub",), 0.33, 0.47, 1.25, 0.7)
-low = s.leaves(low)
-x, y = s.sow(1500, 13, 150, 0.75, 3, 0.1)
-ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.2) & (big(x + 33, y) > -0.5)
-s.plant("undergrowth", low, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 1.9, None, 0.1)
-x, y = s.sow(3000, 12, 90, 0.75, 3, 0.1)
+# undergrowth between the trees: their own young, and ferns gone yellow
+x, y = s.sow(520, 12, 120, 0.75, 3, 0.1)
+ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.4) & (big(x + 33, y) > -0.5)
+grove("young", x[ok], y[ok], 0.35, 0.95, (0.25, 0.25, 0.25, 0.25))
+x, y = s.sow(5200, 12, 90, 0.75, 3, 0.1)
 ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 0.8) & (mid(x + 70, y) > -0.1)
 s.plant("far ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.7, 1.5, None, 0.18)
 grass = s.leaves(s.tinted(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c")]), 0.9, 1.1, 0.46))
