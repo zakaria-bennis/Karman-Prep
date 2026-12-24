@@ -28,7 +28,7 @@ spec.loader.exec_module(walls)
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
 EYE, PITCH, HALF = 10.5, -4.0, 32.0
-SUN = (98.0, 46.0)
+SUN = (120.0, 46.0)
 rng = kit.rng
 scene = kit.start()
 swell = cut.Field(4)
@@ -61,8 +61,8 @@ TONE, DEEP = ((1.0, 0.97, 0.86), 0.45, 1.05), dict(clear=(0.60, 0.125, 0.105), b
 
 
 def cliff(asset, near, far):
-    both = canyon.scan(asset, list(dict.fromkeys([near, far])), (0.92, 0.92, 0.70), 0.35, 0.72)  # tufa under moss
-    cut.stained(both, (0.5, 5.0), 0.8, (0.34, 0.36, 0.24))
+    both = canyon.scan(asset, list(dict.fromkeys([near, far])), (1.0, 1.0, 0.66), 0.45, 0.85)  # tufa under moss
+    cut.stained(both, (0.5, 5.0), 0.8, (0.34, 0.44, 0.15))
     return walls.Scan(both[0], both[-1])
 
 
@@ -81,7 +81,7 @@ def plain(name, colour, rough=0.95):
     return mat
 
 
-soil, ledge, falls = plain("soil", (0.030, 0.036, 0.014)), [], []
+soil, ledge, falls = plain("soil", (0.050, 0.066, 0.020)), [], []
 for dam in DAMS:
     d = Dam(dam)
     w = dam["wide"]
@@ -98,9 +98,9 @@ for dam in DAMS:
     r = np.random.default_rng(dam["seed"] + 40)
     x = -w * 0.72
     while x < w * 0.72:
-        broad = 0.25 * 18.0 ** (r.random() ** 1.7)
+        broad = 0.22 * 15.0 ** (r.random() ** 2.2)
         falls.append(dict(dam=dam, x=x + broad / 2, broad=broad, throw=r.uniform(0.5, 1.1), full=r.uniform(0.25, 1.0), late=r.uniform(0.0, 1.5)))
-        x += broad + 0.6 * 14.0 ** r.random()
+        x += broad + 0.7 * 11.0 ** r.random()
 
 one = lambda x, y, size: abs(float(swell(np.array([x]), np.array([y]), size)[0]))
 # ---- the falling water: threads and torn sheets, each on its own parabola
@@ -162,7 +162,11 @@ threads.materials.append(mat)
 pool = stream.Stream(lambda y: 0 * np.asarray(y, float), lambda y: 44.0 + 0 * np.asarray(y, float),
                      lambda y: 0.5 + 5.0 * np.clip((np.asarray(y, float) - 12) / 26, 0, 1) ** 1.3, 0.0, 60, (4.0, 62.0), (TONE, DEEP))
 pool.floor("ganges_river_pebbles", 3.6, 28, (int(1100 / fine), int(400 / fine), int(1500 / fine)), 0.10)
-pool.water(rng, 60, 28, (int(900 / fine), int(400 / fine), int(1200 / fine)), strong=0.35, spread=1.6)
+face = pool.water(rng, 60, 28, (int(900 / fine), int(400 / fine), int(1200 / fine)), strong=0.35, spread=1.6)
+t = face.data.materials[0].node_tree  # no shine: the page itself mirrors the valley in it, with waves that move
+bent = t.nodes.new("ShaderNodeBsdfRefraction")
+bent.inputs["Roughness"].default_value, bent.inputs["IOR"].default_value = 0.0, 1.33
+t.links.new(bent.outputs[0], next(k for k in t.nodes if k.type == "MIX_SHADER").inputs[1])
 rocks = [stream.scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], *TONE, **DEEP)[0] for k in (2, 3, 4, 5, 6)]
 n = 420
 x, y = rng.uniform(-34, 34, n), 11 + 34 * rng.random(n) ** 0.8
@@ -207,16 +211,20 @@ z = land(x, v)
 z = np.where((np.abs(x) < 34) & (v < front(DAMS[0], x) + 3), -9, z)  # the lowest lake has its own bed
 kit.mesh("valley", np.stack([x, v, z], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4)).data.materials.append(soil)
 
-SPRING = (0.80, 0.92, 0.46)
-near = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"]), (0.66, 0.78, 0.46), 0.5, share=0.04)
+SPRING = (0.70, 0.94, 0.44)
+near = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"]), (0.56, 0.78, 0.38), 0.5, share=0.02)
+bush = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.66, 0.90, 0.42), 0.5, share=0.02)
+broad_ = cut.vary(kit.grab("searsia_burchellii", ["searsia_burchellii_small_LOD2"]), (0.56, 0.80, 0.40), 0.4, share=0.0)
+herbs = cut.vary(kit.grab("nettle_plant", [f"nettle_plant_{k}_LOD1" for k in ("tall_a", "tall_b")]), (0.70, 0.95, 0.45), 0.5, share=0.0)
 fern = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.86, 0.95, 0.52), 0.4, share=0.05)
 grass = cut.vary(kit.grab("grass_medium_01", [k for k in ("grass_medium_01_tall_a_LOD0", "grass_medium_01_tall_b_LOD0")]), (0.85, 0.95, 0.50), 0.4, share=0.1)
-trees = [cut.vary(canyon.scan(k, [f"{k}_LOD1"], SPRING, 0.05, 1.0), (0.88, 0.96, 0.55), 0.5, share=0.0)[0] for k in ("jacaranda_tree", "island_tree_01", "island_tree_03", "tree_small_02")]
+trees = [cut.vary(canyon.scan(k, [f"{k}_LOD1"], SPRING, 0.05, 1.0), (0.76, 0.97, 0.52), 0.42, share=0.0)[0] for k in ("jacaranda_tree", "island_tree_01", "island_tree_03", "tree_small_02")]
 firs = cut.vary(kit.grab("fir_tree_01", ["fir_tree_01_a_LOD1", "fir_tree_01_b_LOD1"]), (0.62, 0.72, 0.52), 0.3, share=0.0)
 high = [max(p.co.z for p in o.data.vertices) for o in trees]
 firhigh = max(p.co.z for p in firs[0].data.vertices)
 
-mossy = [canyon.scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (0.60, 0.66, 0.42), 0.6, 0.55)[0] for k in (2, 3, 4, 5, 6)]
+mossy = [canyon.scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (0.46, 0.56, 0.26), 0.7, 0.42)[0] for k in (2, 3, 4, 5, 6)]
+mossy += [canyon.scan("rock_moss_set_01", [f"rock_moss_set_01_rock0{k}"], (0.72, 0.86, 0.50), 0.4, 0.75)[0] for k in (1, 3, 4, 6)]
 spots = np.concatenate(ledge)[:, :3]
 at = np.array([[f["x"], f["broad"], f["dam"]["y"]] for f in falls])
 wet = np.zeros(len(spots), bool)
@@ -225,8 +233,9 @@ for fx, broad, fy in at:
 spots = spots[~wet]
 spots = spots[rng.random(len(spots)) < min(1, 9000 / len(spots))]
 luck = rng.random(len(spots))
-kit.scatter("dam bushes", near, spots[luck < 0.45], rng.uniform(0.35, 1.3, (luck < 0.45).sum()), [1] * 5, 0.4)
-kit.scatter("dam ferns", fern, spots[(luck >= 0.45) & (luck < 0.8)], rng.uniform(0.5, 1.2, ((luck >= 0.45) & (luck < 0.8)).sum()), [1] * 4, 0.4)
+for name, kind, low, high_, small, big in (("dam bushes", near, 0, 0.14, 0.5, 1.9), ("dam shrubs", bush, 0.14, 0.28, 0.6, 1.9), ("dam ferns", fern, 0.28, 0.60, 0.7, 1.9), ("dam herbs", herbs, 0.60, 0.72, 1.6, 3.2), ("dam grass", grass, 0.72, 1, 0.8, 1.9)):
+    some = (luck >= low) & (luck < high_)
+    kit.scatter(name, kind, spots[some], rng.uniform(small, big, some.sum()), [1] * len(kind), 0.5)
 for dam in DAMS:  # the lip itself is a hedge, open only where the water goes over
     n = 1500
     x = rng.uniform(-dam["wide"], dam["wide"], n)
@@ -238,18 +247,30 @@ for dam in DAMS:  # the lip itself is a hedge, open only where the water goes ov
     p = np.stack([x, y, 0 * x + dam["high"] - 0.1], -1)
     luck = rng.random(len(x))
     kit.scatter("lip grass", grass, p[luck < 0.5], rng.uniform(0.7, 1.6, (luck < 0.5).sum()), [1, 1], 0.2)
-    kit.scatter("lip bushes", near, p[luck >= 0.5], rng.uniform(0.5, 1.8, (luck >= 0.5).sum()), [1] * 5, 0.25)
+    for name, kind, low, high_, small, big in (("lip bushes", near, 0.5, 0.60, 0.5, 1.7), ("lip shrubs", bush, 0.60, 0.74, 0.6, 2.0), ("lip ferns", fern, 0.74, 0.94, 0.8, 1.8), ("lip broad", broad_, 0.94, 1.0, 0.5, 1.2)):
+        some = (luck >= low) & (luck < high_)
+        kit.scatter(name, kind, p[some], rng.uniform(small, big, some.sum()), [1] * len(kind), 0.3)
+    # and it hangs over the edge, before the water too, so that no fall begins with a clean line
+    n = 1100
+    x = rng.uniform(-dam["wide"], dam["wide"], n)
+    q = np.stack([x, front(dam, x) + rng.uniform(-0.3, 0.8, n), np.full(n, dam["high"] - 0.25)], -1)
+    open_ = np.ones(n, bool)
+    for fx, broad, fy in at[at[:, 2] == dam["y"]]:
+        open_ &= (np.abs(x - fx) > broad * 0.4) | (rng.random(n) < 0.12)
+    q = q[open_]
+    kit.scatter("hanging grass", grass + herbs, q, rng.uniform(1.0, 2.8, len(q)), [1] * (len(grass) + len(herbs)), 1.0)
     # mossy stones and stumps stand on the lip and before its foot: no two metres of it are level
-    n = 170
+    n = 190
     x = rng.uniform(-dam["wide"], dam["wide"], n)
     foot = rng.random(n) < 0.45
     y = front(dam, x) + np.where(foot, rng.uniform(-3.2, -0.6, n), rng.uniform(0.4, 1.8, n))
     q = np.stack([x, y, np.where(foot, dam["low"] - 0.35, dam["high"] - 0.35)], -1)
     big = 0.35 * 4.5 ** (rng.random(n) ** 1.4)
-    kit.scatter("lip stones", mossy, q, big, [1] * 5, 0.5)
+    for kind, some in ((mossy[:5], np.arange(n) % 2 == 0), (mossy[5:], np.arange(n) % 2 == 1)):
+        kit.scatter("lip stones", kind, q[some], big[some] * (1 if kind[0] is mossy[0] else 0.6), [1] * len(kind), 0.5)
     some = rng.random(n) < 0.6
     kit.scatter("stone ferns", fern, q[some] + np.stack([0 * x, 0 * x, 0.55 * big], -1)[some], rng.uniform(0.5, 1.1, some.sum()), [1] * 4, 0.4)
-    p = p[(luck > 0.94) & (np.abs(p[:, 0]) > 6)]
+    p = p[(luck > 0.90) & (np.abs(p[:, 0]) > 5)]
     kit.scatter("lip trees", trees, p, 2.2 * 4.0 ** rng.random(len(p)) / np.mean(high), [1] * 4, 0.2)
 
 n = 34000
@@ -261,7 +282,9 @@ ok = z > level + 0.7
 p, far = np.stack([x, y, z], -1)[ok], np.hypot(x, y)[ok]
 luck = rng.random(len(p))
 some = luck < 0.42
-kit.scatter("undergrowth", near, p[some] - [0, 0, 0.2], rng.uniform(1.0, 2.8, some.sum()), [1] * 5, 0.25)
+half = rng.random(len(p)) < 0.5
+for kind, which in ((near, some & half), (bush, some & ~half)):
+    kit.scatter("undergrowth", kind, p[which] - [0, 0, 0.2], rng.uniform(1.0, 2.8, which.sum()), [1] * len(kind), 0.25)
 for k, tree in enumerate(trees):
     some = (luck >= 0.42 + 0.12 * k) & (luck < 0.54 + 0.12 * k) & (far > 24)
     kit.scatter(f"beeches {k}", [tree], p[some] - [0, 0, 0.3], 5.0 * 3.8 ** rng.random(some.sum()) / high[k], [1], 0.06)

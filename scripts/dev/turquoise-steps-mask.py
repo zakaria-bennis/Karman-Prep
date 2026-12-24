@@ -45,5 +45,7 @@ else:
     small = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize(size, Image.BOX))
     much = np.clip(gaussian_filter(fall.astype("f4"), 0.8) * 1.3, 0, 1)
     maps = np.stack([red / 255, np.clip(small(since) / 2, 0, 1), np.clip(small(much), 0, 1)], -1)
+    maps[..., 1] *= maps[..., 2] > 0.01
+    maps[..., 2] = np.round(maps[..., 2] * 32) / 32
     Image.fromarray((maps * 255 + 0.5).astype("u1")).save(path, lossless=True, method=6)
     print("noise.webp", os.path.getsize(path) // 1000, "KB")
