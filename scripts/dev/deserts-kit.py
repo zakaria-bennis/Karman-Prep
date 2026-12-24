@@ -95,9 +95,10 @@ def survey(name):
 
 class Land:
     """Measured land seen from one spot: `at(x, y)` is the height above that spot, x to the right, y ahead. `sharpen`
-    gives crests back the edge the survey rounds off."""
+    gives crests back the edge the survey rounds off; `combed` (metres) takes out waves lower than that, which are the
+    laser's stripes and not the sand's."""
 
-    def __init__(self, name, east, north, bearing, sharpen=0.0):
+    def __init__(self, name, east, north, bearing, sharpen=0.0, combed=0.0):
         self.layers = []
         for key in (name + "-wide", name, name + "-near"):
             if key not in LANDS:
@@ -105,6 +106,14 @@ class Land:
             z, west, top, step = survey(key)
             hole = np.isnan(z)
             z = np.where(hole, np.nanmin(z), z)
+            if combed and step <= 4:  # the scanner's own stripes, north to south and a few centimetres high
+                wave = gaussian_filter(z, (0, 0.7 / step)) - gaussian_filter(z, (0, 5.0 / step))
+                loud = gaussian_filter(np.minimum(np.abs(wave), 4 * combed), 3 / step)  # crests and hollows, not stripes
+                quiet = np.exp(-((loud / combed) ** 2))
+                stripe = gaussian_filter(wave * quiet, (12 / step, 0)) / (gaussian_filter(quiet, (12 / step, 0)) + 0.05)
+                z = z - stripe * quiet
+                even = gaussian_filter(z, (1.5 / step, 3.4 / step))  # and open sand lies smooth
+                z = z + (even - z) * np.exp(-((gaussian_filter(np.abs(z - even), 2.5 / step) / (0.8 * combed)) ** 2))
             if sharpen:
                 z = z + sharpen * (z - gaussian_filter(z, 1.6))
             # how much of this layer to use: all of it, fading out at its edge

@@ -75,6 +75,14 @@ export const SURVEYS = {
     licence: CC_BY,
     changed: "With snow, cracks and ledges added",
   },
+  arctic: {
+    land: "Alaska, and the mountains of Lofoten",
+    by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
+    href: "https://www.pgc.umn.edu/data/arcticdem/",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own snow, cracks and ledges added",
+  },
   newZealand: {
     land: "New Zealand",
     by: "Sourced from the LINZ Data Service",
@@ -84,14 +92,15 @@ export const SURVEYS = {
     changed: "With our own water, ice and mist added",
   },
   glo30: {
-    land: "The land farther off",
+    land: "Kilimanjaro, and the land farther off in other places",
     by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
+    changed: "With our own snow, ground and plants added",
   },
   sentinel: {
     land: "The colors of the land",
-    by: "Contains modified Copernicus Sentinel data 2024 and 2025",
+    by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
   },
@@ -117,16 +126,26 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "Above the clouds",
     where: "Mount Shuksan and Mount Baker, Washington",
     survey: "usgs",
+    also: ["naip"],
   },
   lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
-  dunes: { name: "The dunes", where: "Great Sand Dunes, Colorado", survey: "usgs" },
+  dunes: {
+    name: "The dunes",
+    where: "Great Sand Dunes, Colorado",
+    survey: "usgs",
+    also: ["sentinel", "naip"],
+  },
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
     name: "The flower meadow",
     where: "The Wilder Kaiser, Tyrol, Austria",
     survey: "austria",
   },
-  "lone-volcano": { name: "The lone volcano", where: "Mount Hood, Oregon", survey: "usgs" },
+  "lone-volcano": {
+    name: "The lone volcano",
+    where: "Mount Hood, Oregon",
+    survey: "usgs",
+  },
   "frozen-lake": {
     name: "The frozen lake",
     where: "Saint Mary Lake, Glacier National Park, Montana",
@@ -137,6 +156,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
     survey: "usgs",
+    also: ["sentinel", "naip"],
   },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
@@ -149,15 +169,25 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The white sands",
     where: "White Sands and the San Andres Mountains, New Mexico",
     survey: "usgs",
+    also: ["sentinel"],
   },
-  "crater-lake": { name: "Crater Lake", where: "Klamath County, Oregon", survey: "usgs" },
+  "crater-lake": {
+    name: "The crater lake",
+    where: "Lake Rotomahana and Mount Tarawera, New Zealand",
+    survey: "newZealand",
+  },
   "pale-towers": {
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
   },
   coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
-  "river-bend": { name: "The river bend", where: "Horseshoe Bend, Arizona", survey: "usgs" },
+  "river-bend": {
+    name: "The river bend",
+    where: "Horseshoe Bend, Arizona",
+    survey: "usgs",
+    also: ["naip", "sentinel"],
+  },
   fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
   "desert-bloom": {
     name: "The desert in bloom",
@@ -202,7 +232,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Narrows of Lake George, New York",
     survey: "usgs",
   },
-  "zion-valley": { name: "The Zion valley", where: "Zion Canyon, Utah", survey: "usgs" },
+  "zion-valley": {
+    name: "The Zion valley",
+    where: "Zion Canyon, Utah",
+    survey: "usgs",
+    also: ["naip", "sentinel"],
+  },
   "blue-ridges": {
     name: "The blue ridges",
     where: "The Great Smoky Mountains, Tennessee and North Carolina",
@@ -217,6 +252,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The winter valley",
     where: "Yosemite Valley, California",
     survey: "usgs",
+    also: ["naip"],
   },
   "sea-stacks": {
     name: "The sea stacks",
@@ -241,7 +277,8 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   savanna: {
     name: "The savanna",
     where: "Kilimanjaro, Tanzania, from Amboseli, Kenya",
-    survey: "srtm",
+    survey: "glo30",
+    also: ["sentinel"],
   },
   "golden-steppe": {
     name: "The golden steppe",
@@ -252,7 +289,8 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "sharp-peak": {
     name: "The sharp peak",
     where: "Mount Huntington, the Alaska Range",
-    survey: "usgs",
+    survey: "arctic",
+    also: ["usgs"],
   },
   "canyon-pool": {
     name: "The canyon pool",
@@ -262,5 +300,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The waterfall",
     where: "Built from scanned cliffs, moss and ferns",
   },
-  "arctic-bay": { name: "The arctic bay", where: "Reine, Lofoten, Norway", survey: "lofoten" },
+  "arctic-bay": {
+    name: "The arctic bay",
+    where: "Reine, Lofoten, Norway",
+    survey: "lofoten",
+    also: ["arctic"],
+  },
 };

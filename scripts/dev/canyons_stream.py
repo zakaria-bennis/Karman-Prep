@@ -118,7 +118,8 @@ class Stream:
         """The water's face: small waves carried toward the eye, as glass. surface(part) gives its height at any part
         of a loop of `seconds`, for a film of it."""
         Y, U = np.meshgrid(self.lines(close, grid[0], grid[1]), np.linspace(-wide, wide, grid[2]), indexing="ij")
-        calm = 0.55 + 0.45 * np.clip(self.rough(U * 0.7, Y * 0.5, 14), -1, 1.4)
+        # smooth slicks beside rough tongues of current, drawn out along the flow
+        calm = np.clip(0.62 * np.exp(0.85 * self.rough(U * 1.2, Y * 0.22, 5) + 0.45 * self.rough(U * 0.7, Y * 0.5, 14)), 0.10, 2.3)
         bent = self.rough(U, Y, 7)
         waves = []
         for _ in range(60):

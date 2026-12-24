@@ -1,0 +1,51 @@
+# Coasts: the blind tests, and what to do next
+
+How sure a fresh helper was that ours is the computer picture, among five real photographs. It passes below 60.
+
+| Place | Round | Day | Night | What gave it away |
+| --- | --- | --- | --- | --- |
+| black-sand | 1 | 96 | not run | pale scalloped shore, scree without stones, repeating sand |
+| black-sand | 2 | 93 | 90 | crags in lumps of one size, soft scree, flat light by night |
+| black-sand | 3 | 93 | 88 | soft scree between the crags, water with one size of ripple, a hard waterline without shallows |
+| sea-stacks | 1 | 97 | 96 | the firs (leafy columns without trunks), rock lumpy at one size, thin surf in the still, flat dry sand |
+| coast | 1 | 98 | 88 | plank-like stretched rock where the hill meets the cliffs, a hollow scan at the waterline, flat foam, a light path with no glow above it |
+| glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
+| white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
+
+In rounds 1 to 3 by day one of the five was a photograph of the same mountain; two helpers said that it made them surer.
+
+## Black sand, second pass
+
+- Scree: real stones all the way, coarse in the chutes and fine beside them, so many that the slope is made of them; a skirt of
+  blocks below every crag, so that no crag ends in a line.
+- Water: a second, finer set of ripples on the near half; the bed showing through the first half metre; the stars' reflections
+  smaller and fainter.
+- Shore: a band of wet sand and a thin film of water beyond the waterline; grass with dead stalks at its feet.
+- The dark scrap on the far shore is retouched in the finished files. Find what it is before the next render.
+
+## Sea stacks, second pass
+
+- Firs with trunks and layered branches, none of them alike; none standing as a column on the very tip.
+- Rock with beds, breaks and fallen blocks: scanned faces laid over the survey, as on the black sand.
+- Begin the film on a breaking wave (its third second), so that the still shows one.
+- Dry sand with ripples and drainage lines; stones in hollows of their own.
+
+## Coast, second pass
+
+- Where the hill meets the cliffs: no steep sheet at all; fill the joins with scanned blocks, bushes and grass.
+- The hollow brown scan at the water's edge: sink it, or put boulders before it.
+- Foam: real footage of water at a cliff's foot, or thinner lace with wet rock behind it.
+- Dusk: a brighter place in the sky above the light path, and one kind of water from the horizon to the foot.
+
+## Glow lagoon, second pass
+
+- The hill and the far shore: closed forest of several kinds and heights with bushes between, no bare ground, dead trees and
+  gaps; a rough bank with rocks and a dark waterline.
+- By night a little of the wave's blue on the wet sand and the nearest rocks. More contrast by day.
+
+## White beach, second pass
+
+- Forest of several kinds, greens and heights, with gaps, rock and dead trees (the lagoon's `wood`).
+- Sandbanks that slope into the water with a wet band, tide lines and runnels; no comb-like teeth at their edges.
+- Water with patches of wind and calm, weed and deeper holes on the bed; a boat or its wake for scale only if the founder likes it.
+- After the test the day was made brighter and clearer, and pale bands on the night water were taken out: not tested since.

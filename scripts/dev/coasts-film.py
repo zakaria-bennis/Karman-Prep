@@ -28,7 +28,11 @@ OUT = f"public/places/{sys.argv[2]}"
 # held back), and how much its deepest shadows are lifted. The still and the film go through the same.
 DEVELOP = {
     ("coast", "night"): dict(hold=0.10, most=0.62, lift=0.006),
-    ("coast", "day"): dict(hold=9.0, most=9.9, lift=0.032),
+    ("coast", "day"): dict(hold=9.0, most=9.9, lift=0.022),
+    ("white-beach", "night"): dict(hold=0.20, most=0.55, lift=0.004),
+    ("white-beach", "day"): dict(hold=9.0, most=9.9, lift=0.018),
+    # moon: how far its colours fade to the blue-grey an eye sees by moonlight
+    ("black-sand", "night"): dict(hold=0.12, most=0.34, lift=0.002, moon=0.62),
 }
 
 # a longer exposure, in frames: living light swells and sinks, it never switches on
@@ -43,7 +47,10 @@ def developed(c, place, light):
     k, room = way["hold"], way["most"] - way["hold"]
     held = np.where(bright > k, k + room * (1 - np.exp(-(bright - k) / room)), bright)
     held = held + way["lift"] * np.exp(-held / (way["lift"] * 3))
-    return c * (held / bright)
+    c = c * (held / bright)
+    if moon := way.get("moon"):
+        c = c * (1 - moon) + moon * (c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True) * np.array([0.62, 0.86, 1.32], "f4")
+    return c
 
 
 def layer(path, word):
@@ -57,8 +64,21 @@ def layer(path, word):
 if sys.argv[1] == "develop":  # develop <place> <day|night> <in.exr> <out.exr>, before plate.py
     parts = OpenEXR.File(sys.argv[4]).parts
     light_ = layer(sys.argv[4], "Combined").astype("f4")
+    raw = next((np.asarray(v.pixels).astype("f4") for p in parts for k, v in p.channels.items() if "Noisy Image" in f"{p.name() or ''}.{k}"), None)
+    was = light_[..., :3].max(-1, keepdims=True) + 1e-6
     light_[..., :3] = developed(light_[..., :3], sys.argv[2], sys.argv[3])
-    keep = {k: v.pixels for p in parts for k, v in p.channels.items() if "Position" in k}
+    where = np.stack([v.pixels for p in parts for k, v in sorted(p.channels.items()) if "Position" in k], -1)
+    if sys.argv[2:4] == ["black-sand", "night"]:  # the photograph's stars are soft at this size: the site draws sharp ones
+        sky = np.abs(where).reshape(*light_.shape[:2], -1).sum(-1) < 1e-3
+        share = gaussian_filter(sky.astype("f4"), 14) + 1e-6
+        dim = np.minimum(light_[..., :3], np.percentile(light_[sky][:, :3], 60, axis=0))
+        smooth = np.dstack([gaussian_filter(dim[..., k] * sky, 14) / share for k in range(3)])
+        smooth *= (0.34 + 0.58 * np.clip(np.arange(len(sky)) / (0.27 * len(sky)), 0, 1) ** 1.3)[:, None, None]  # darker overhead
+        light_[..., :3] = np.where(sky[..., None], smooth, light_[..., :3])
+    keep = {k: v.pixels for p in parts for k, v in p.channels.items() if "Position" in k or "Object Index" in k}
+    if raw is not None:  # the grain goes the same way, so that camera.read can give it back
+        raw[..., :3] *= (light_[..., :3].max(-1, keepdims=True) + 1e-6) / was
+        keep["Noisy Image"] = raw
     OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {"Combined": light_, **keep}).write(sys.argv[5])
 elif sys.argv[1] == "mask":
     seen = 0
