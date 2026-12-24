@@ -22,7 +22,7 @@ export interface SkillFinding {
   id: string;
   name: string;
   section: Section72;
-  /** 0 Not started to 3 Proficient. */
+  /** 0 Not started to 3 Gold. */
   level: number;
   reading: Reading;
   /** Why it is missed: "Doesn't know it yet". */

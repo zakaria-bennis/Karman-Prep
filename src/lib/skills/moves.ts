@@ -1,7 +1,7 @@
 /*
  * When a skill's level moved, from the finished runs that moved it (src/lib/play/server/plan-play.ts saves
  * the move with the run: `level` for a skill set, `moves` for a Daily 10). A student's levels are kept as
- * they stand now, with no history, so this is the only record of when a skill became Proficient. Pure.
+ * they stand now, with no history, so this is the only record of when a skill became Gold. Pure.
  */
 import { addDayKey, dayStart, daysBetween } from "@/lib/dates/calendar-days";
 import { dayKey } from "@/lib/student/streak";
@@ -17,7 +17,7 @@ export interface MoveRun {
   moves: Move[] | null;
 }
 
-/** A skill that reached Proficient, and the Central day it did. */
+/** A skill that reached Gold, and the Central day it did. */
 export interface Raised {
   name: string;
   day: string;
@@ -32,7 +32,7 @@ const flat = (runs: readonly MoveRun[]) =>
     )
   );
 
-/** The skills that are Proficient now, by when each last became so, newest first. One with no recorded move
+/** The skills that are Gold now, by when each last became so, newest first. One with no recorded move
  *  (a level from before moves were kept) is left out rather than given a made-up day. */
 export function raised(
   runs: readonly MoveRun[],
@@ -49,7 +49,7 @@ export function raised(
     });
 }
 
-/** How many skills were Proficient at the end of each of the last `days` days, today last: today's true
+/** How many skills were Gold at the end of each of the last `days` days, today last: today's true
  *  count, walked back through the moves. */
 export function proficientEachDay(
   runs: readonly MoveRun[],

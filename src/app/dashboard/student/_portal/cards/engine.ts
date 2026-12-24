@@ -1,0 +1,45 @@
+// The 3D cards' engine, fetched from public/skill-cards only when cards are first shown in 3D. It is built from
+// scripts/art/skill-cards (`npm run cards:build`), outside the app's own bundle: with its worker it draws every card.
+import { CARD_FILES } from "./card";
+
+/** Where a card is on the canvas, in its pixels: its middle from the top left, and its height. */
+export interface Pose {
+  x: number;
+  y: number;
+  h: number;
+  yaw: number;
+  pitch: number;
+  /** 1 is fully lit. */
+  dim?: number;
+}
+
+export interface CardEngine {
+  pourSeconds: { up: number; down: number };
+  begin(width: number, height: number): void;
+  want(id: string, level: number, full?: boolean, front?: boolean): Promise<boolean>;
+  forget(): void;
+  card(id: string, level: number, pose: Pose, time: number): void;
+  preparePour(id: string, from: number, to: number): Promise<boolean>;
+  pour(id: string, from: number, to: number, t: number, width: number, height: number): boolean;
+  dispose(): void;
+}
+
+type Options = { base: string; keep?: number; onReady?: () => void };
+type Module = { createCards(canvas: HTMLCanvasElement, options: Options): CardEngine };
+
+let loading: Promise<Module> | null = null;
+
+/** A new engine on this canvas. Throws where the browser has no WebGL 2 (the 2D cards show instead). */
+export async function createCards(
+  canvas: HTMLCanvasElement,
+  options: Omit<Options, "base"> = {}
+): Promise<CardEngine> {
+  const url = `${CARD_FILES}engine.js`;
+  loading ??= import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url) as Promise<Module>;
+  try {
+    return (await loading).createCards(canvas, { base: CARD_FILES, ...options });
+  } catch (e) {
+    loading = null;
+    throw e;
+  }
+}

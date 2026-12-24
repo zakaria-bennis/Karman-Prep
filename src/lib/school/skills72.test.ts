@@ -57,7 +57,7 @@ describe("the school portal on the 72 skills", () => {
 
   it("reads a skill's saved level first, as the student's portal does (data audit, 2026-12-04)", () => {
     const bridged = new Map([["ma-skill-percentages--change", 4 as const]]);
-    // the set rule saved Learning for Percentages; the old answers alone would read Proficient
+    // the set rule saved Bronze for Percentages; the old answers alone would read Gold
     const levels = levels72(bridged, new Map([["m-percentages", 1]]));
     const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");
     expect(pct?.level).toBe(1);

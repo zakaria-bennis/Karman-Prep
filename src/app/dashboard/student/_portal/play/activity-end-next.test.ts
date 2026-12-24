@@ -64,10 +64,10 @@ it("after a tough set the lesson comes first, then what is next", () => {
   expect(labels(end("set", 5, 8), { ...can, next })[0]).toBe("Next: Challenge");
 });
 
-it("after a perfect set with nothing left today, moves on once the skill is Proficient", () => {
+it("after a perfect set with nothing left today, moves on once the skill is Gold", () => {
   const perfect = (to: number) => end("set", 8, 8, { level: { skill: "Lines", from: to, to } });
   expect(labels(perfect(3), can)).toEqual(["Next: Circles", "Another set"]);
-  // below Proficient another set still raises it
+  // below Gold another set still raises it
   expect(labels(perfect(2), can)).toEqual(["Another set", "Next: Circles"]);
   // never two buttons that say Next
   expect(labels(perfect(3), { ...can, next })).toEqual(["Next: Challenge", "Another set"]);

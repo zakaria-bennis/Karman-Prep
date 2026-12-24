@@ -50,9 +50,9 @@ export interface ProgressInput {
   bursts: readonly string[];
   /** The test date the student entered (YYYY-MM-DD), if any. */
   testDate: string | null;
-  /** Proficient skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
+  /** Gold skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
   proficientAt: (answers: readonly ProgressAnswer[], atMs: number) => number;
-  /** Proficient skills today, as the Library counts them. */
+  /** Gold skills today, as the Library counts them. */
   proficientNow: number;
 }
 
@@ -140,7 +140,7 @@ export function buildStudent(input: ProgressInput): Student {
     log[day].correct += e.right ?? 0;
   }
 
-  // Proficient skills at the end of each day, worked out again only on days with answers
+  // Gold skills at the end of each day, worked out again only on days with answers
   let upTo = 0;
   let count = 0;
   for (const l of log) {

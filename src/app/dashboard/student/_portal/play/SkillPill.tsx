@@ -1,14 +1,14 @@
 "use client";
 // Each skill an activity moved, played one after another inside one pill (founder, 2026-12-23): the skill's
-// name, its gem changing (LevelGem.tsx), a sweep of light for which way it went (WaySweep.tsx), and the level's
+// name, its card changing metal (CardPic.tsx), a sweep of light for which way it went (WaySweep.tsx), and the level's
 // word turning over from the old one to the new, up or down. A thin line at the foot has one part a skill,
 // filling as each plays. Played through once; after that a press shows the next one again.
 // With less motion asked for, each is simply shown as it ended.
 import { AnimatePresence, motion } from "framer-motion";
 import gsap from "gsap";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { LevelGem } from "../LevelGem";
+import { CardPic } from "../cards/CardPic";
 import { LEVELS } from "../skills72";
 import type { Level } from "./end-view";
 import { Rank, Sweep } from "./WaySweep";
@@ -24,20 +24,17 @@ export function SkillPill({
   moves,
   begin,
   before = BEFORE,
-  pill,
 }: {
   moves: Move[];
   /** The pill is on screen and may play. */
   begin: boolean;
   before?: number;
-  /** Where the level-up moment flies to (LevelUp.tsx). */
-  pill?: RefObject<HTMLDivElement>;
 }) {
   const [at, setAt] = useState(0);
   /** The skill on show has changed. */
   const [turned, setTurned] = useState(false);
   const pressed = useRef(false);
-  const gem = useRef<HTMLSpanElement>(null);
+  const card = useRef<HTMLSpanElement>(null);
   const move = moves[Math.min(at, moves.length - 1)];
   const way = move.to > move.from ? "up" : move.to < move.from ? "down" : undefined;
 
@@ -58,9 +55,9 @@ export function SkillPill({
     };
   }, [begin, at, before, moves.length]);
 
-  // up, the gem leaps, turns once and lands; down, it sinks and rocks
+  // up, the card leaps, turns once and lands; down, it sinks and rocks
   useEffect(() => {
-    const el = gem.current;
+    const el = card.current;
     if (!turned || !way || !el || prefersStill()) return;
     const line = gsap.timeline();
     if (way === "up")
@@ -102,8 +99,8 @@ export function SkillPill({
         exit={prefersStill() ? undefined : { x: -26, opacity: 0 }}
         transition={{ duration: prefersStill() ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
       >
-        <span className={s.gem} ref={gem}>
-          <LevelGem level={turned ? move.to : move.from} size={42} />
+        <span className={s.card} ref={card}>
+          <CardPic skill={move.skill} level={turned ? move.to : move.from} eager />
         </span>
         <span className={s.words}>
           <span className={s.skill}>{move.skill}</span>
@@ -119,7 +116,7 @@ export function SkillPill({
     </AnimatePresence>
   );
   return (
-    <div className={s.holder} ref={pill} data-about>
+    <div className={s.holder} data-about>
       <ul className="sr-only" aria-label="Skills">
         {moves.map((m) => (
           <li key={m.skill}>

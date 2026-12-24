@@ -70,7 +70,7 @@ const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) 
 /** Each of the 72 by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
-/** Proficient skills on a past day, from the answers up to then (no saved level says when it was
+/** Gold skills on a past day, from the answers up to then (no saved level says when it was
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
   NAMES.filter((name) => bridgedLevel(name, levels) === 3).length;

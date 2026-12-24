@@ -1,7 +1,7 @@
 "use client";
 
 // Progress, step 2 (founder, 2026-11-15 and 2026-11-16): the numbers and the calendar.
-//   Stats      the span is the predicted score's own: one setting for the whole page. Six numbers in his order: time invested, questions answered, skills Proficient,
+//   Stats      the span is the predicted score's own: one setting for the whole page. Six numbers in his order: time invested, questions answered, skills Gold,
 //              pacing, days practiced, exams taken last. Accuracy is inside Questions answered. Exams taken has
 //              no small line. Each is a button that opens the number's own
 //              page. Each reads like a stock: what it stands at, a ticker of how far it moved over

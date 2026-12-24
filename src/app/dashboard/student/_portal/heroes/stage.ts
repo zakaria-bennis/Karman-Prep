@@ -40,6 +40,8 @@ export interface Stage {
   onFrame(fn: (time: number, dt: number) => void): void;
   toWorld(clientX: number, clientY: number): { x: number; y: number };
   start(): void;
+  /** Holds the last picture, or moves on again. */
+  rest(on: boolean): void;
   /** Held still, a change asks for its picture. */
   redraw(): void;
   dispose(): void;
@@ -162,6 +164,12 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
       size();
       if (still) tick();
       else gsap.ticker.add(tick);
+    },
+    rest: (on) => {
+      if (still) return;
+      gsap.ticker.remove(tick);
+      last = 0;
+      if (!on) gsap.ticker.add(tick);
     },
     redraw: () => tick(),
     dispose: () => {

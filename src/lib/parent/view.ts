@@ -81,9 +81,9 @@ export interface ChildView {
   day: DayView;
   /** Skills at each level (0 not started to 3 proficient), by section. */
   skills: { section: "Reading and Writing" | "Math"; levels: [number, number, number, number] }[];
-  /** The skills that became Proficient and still are, newest first, with the day each did. */
+  /** The skills that became Gold and still are, newest first, with the day each did. */
   raised: Raised[];
-  /** How many skills were Proficient at the end of each day of the student's log, today last. */
+  /** How many skills were Gold at the end of each day of the student's log, today last. */
   proficient: number[];
   /** What they are working on now: the study plan's skills for the week, or the three that cost the most
    *  on the last exam. Each with what it asks, in plain words. */

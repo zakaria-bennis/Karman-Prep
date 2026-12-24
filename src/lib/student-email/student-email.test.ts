@@ -98,7 +98,7 @@ describe("what the student's email says", () => {
     expect(win([first, { day: 4, score: 1260 }])).toBeNull();
     expect(win([{ day: 9, score: 1260 }])).toBeNull();
     const lines = moved("m-linear-functions", 11);
-    expect(win([], [lines])).toBe("You brought Linear functions up to Proficient.");
+    expect(win([], [lines])).toBe("You brought Linear functions up to Gold.");
     expect(win([], [lines, moved("m-circles", 12)])).toContain("2 skills");
     // too long ago, on the way up, or lost again since
     expect(win([], [moved("m-linear-functions", 8)])).toBeNull();

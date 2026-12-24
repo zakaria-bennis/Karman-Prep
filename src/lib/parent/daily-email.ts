@@ -53,8 +53,8 @@ function winOf(
   if (exam && exam.before === null) return `${exam.score} on the first full-length exam.`;
   if (exam?.best) return `${exam.score} on today's exam, the best score yet.`;
   const up = raised(runs, (name) => data.skills[name]?.level).filter((r) => r.day === report.day);
-  if (up.length === 1) return `${up[0].name} is now Proficient.`;
-  if (up.length > 1) return `${up.length} skills are now Proficient.`;
+  if (up.length === 1) return `${up[0].name} reached Gold, the top level.`;
+  if (up.length > 1) return `${up.length} skills reached Gold, the top level.`;
   const best = report.skills
     .filter((s) => s.answered >= GOOD_SKILL.questions && s.correct / s.answered >= GOOD_SKILL.right)
     .sort((a, b) => b.correct / b.answered - a.correct / a.answered || b.answered - a.answered)[0];

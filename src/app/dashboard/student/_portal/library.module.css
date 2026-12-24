@@ -3,7 +3,7 @@
  * inside. One inset (--pad, 12) on every side of every piece; rows one --cell (48) tall.
  * Text: 13, 16 and 20, in weights 500 and 600.
  *
- * A skill's level is one of three shades of blue, deeper as it rises (src/app/level-colors.css), the same
+ * A skill's level is the metal of its card: bronze, silver or gold (src/app/level-colors.css), the same
  * in both modes. The one green in three steps (--p1 to --p3) stays for everything that is not a level: going up, a day's work, a bar.
  * Every mark carries a thin edge (--sq-edge) so it stands clear of the glass by day and by night.
  */
@@ -78,7 +78,7 @@
   }
 }
 
-/* ---- marks: a square for a level, and the band and ring cut from the same four colours, the gem's ---- */
+/* ---- marks: a square for a level, and the band and ring cut from the same four metals ---- */
 .band i {
   box-shadow: 0 0 0 1px var(--sq-edge);
 }
@@ -88,15 +88,15 @@
 }
 
 .library i[data-level="1"] {
-  background: var(--level-learning);
+  background: var(--level-bronze);
 }
 
 .library i[data-level="2"] {
-  background: var(--level-understanding);
+  background: var(--level-silver);
 }
 
 .library i[data-level="3"] {
-  background: var(--level-proficient);
+  background: var(--level-gold);
 }
 
 .band {

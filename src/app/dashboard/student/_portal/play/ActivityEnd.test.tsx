@@ -68,8 +68,8 @@ it("plays every skill that moved in the pill, up or down, one press at a time on
   show(daily);
   const said = within(screen.getByRole("list", { name: "Skills" })).getAllByRole("listitem");
   expect(said.map((s) => s.textContent)).toEqual([
-    "Triangles: Learning to Understanding",
-    "Percentages: Proficient to Understanding",
+    "Triangles: Bronze to Silver",
+    "Percentages: Gold to Silver",
   ]);
   const pill = screen.getByRole("button", { name: "Next skill" });
   expect(pill.getAttribute("data-way")).toBe("up");
@@ -97,7 +97,7 @@ it("shows a set's circles alone, its skill and level in the pill", () => {
   };
   const rows = show(set).getAllByRole("listitem");
   expect(rows.map((r) => r.textContent)).toEqual(["1Correct", "2Put right"]);
-  expect(screen.getByRole("list", { name: "Skills" }).textContent).toBe("Triangles: Learning");
+  expect(screen.getByRole("list", { name: "Skills" }).textContent).toBe("Triangles: Bronze");
   expect(screen.queryByRole("button", { name: "Next skill" })).toBeNull();
 });
 

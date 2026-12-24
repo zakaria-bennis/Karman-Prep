@@ -4,7 +4,7 @@
 // on the other (founder, 2026-11-15; its land redrawn 2026-12-23). There are three ways in, by how much the student
 // wants to choose (founder, 2026-12-23):
 //   Start            begins the set their study plan asks for in that subject, or one on a weak skill
-//   Skills           opens the subject's skills by domain, over that half of the scene (LibrarySkills.tsx)
+//   Skill cards      opens the subject's skill cards by domain, over that half of the scene (cards/SkillCards.tsx)
 //   Full library     opens the subject's whole library, and so does the scene itself
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
@@ -20,7 +20,7 @@ import { nextSet, type NextSet } from "@/lib/skills/next-set";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { knowOf } from "./knowOf";
 import { useLibraryHome } from "./libraryHome";
-import { LibrarySkills } from "./LibrarySkills";
+import { SkillCards } from "./cards/SkillCards";
 import { NextUp } from "./LibrarySign";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
@@ -66,9 +66,10 @@ export default function LibraryHero({
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
-  /* the subject whose skills are open over its half */
+  /* the subject whose skill cards are open over its half */
   const [inside, setInside] = useState<Side | null>(null);
   const signs = useRef<(HTMLButtonElement | null)[]>([]);
+  const resting = useRef(0);
   const readyCall = useRef(onReady);
   useEffect(() => {
     readyCall.current = onReady;
@@ -99,7 +100,7 @@ export default function LibraryHero({
       try {
         stage = createStage(box, still);
         ctx = gsap.context(() => {
-          // how much of Math is Proficient decides how many constellations are joined up
+          // how much of Math is Gold decides how many constellations are joined up
           const math = tally(mathAtStart.current.flatMap((d) => d.skills));
           hero = scene.build(stage, {
             box,
@@ -127,6 +128,7 @@ export default function LibraryHero({
     })();
     return () => {
       gone = true;
+      window.clearTimeout(resting.current);
       undo();
       setReady(false);
     };
@@ -143,6 +145,8 @@ export default function LibraryHero({
     if (leaving.current) return;
     if (!now || still) return onPick(SECTIONS[side]);
     leaving.current = true;
+    window.clearTimeout(resting.current);
+    now.stage.rest(false);
     setLeavingNow(true);
     // the sky is about to open onto the Library's own landscape: it draws again
     uncover.current();
@@ -150,14 +154,19 @@ export default function LibraryHero({
     now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
   };
 
-  /** The subject's skills, over its half; null goes back to the two halves. */
+  /** The subject's skill cards, over its half; null goes back to the two halves. */
   const enter = (side: Side | null) => {
     if (leaving.current) return;
     if (side !== null) buzz(10);
     else signs.current[inside ?? 0]?.focus({ preventScroll: true });
     setInside(side);
     const now = live.current;
-    now?.run(() => now.hero.fill(side));
+    if (!now) return;
+    window.clearTimeout(resting.current);
+    now.stage.rest(false);
+    now.run(() => now.hero.fill(side));
+    // once that half has filled the screen it holds still, so the cards have the whole of the graphics to themselves
+    if (side !== null) resting.current = window.setTimeout(() => now.stage.rest(true), 1100);
   };
 
   useLibraryHome(() => inside !== null && enter(null));
@@ -250,7 +259,7 @@ export default function LibraryHero({
                   <div className={styles.words}>
                     <h2 className={styles.name}>{section}</h2>
                     <p className={styles.meta}>
-                      <b>{counts[3]}</b> of {total} <span>Proficient</span>
+                      <b>{counts[3]}</b> of {total} <span>Gold</span>
                     </p>
                     <span className={styles.band}>
                       <i style={{ width: `${(counts[3] / total) * 100}%` }} />
@@ -268,10 +277,10 @@ export default function LibraryHero({
                       }}
                       type="button"
                       className={kit.quiet}
-                      aria-label={`${section} skills`}
+                      aria-label={`${section} skill cards`}
                       onClick={() => enter(side)}
                     >
-                      Skills
+                      Skill cards
                     </button>
                     <button
                       type="button"
@@ -288,13 +297,15 @@ export default function LibraryHero({
           })}
         </div>
         {inside !== null && (
-          <LibrarySkills
+          <SkillCards
+            key={inside}
             section={SECTIONS[inside]}
             domains={DOMAINS[SECTIONS[inside]]}
             next={next[inside]}
             still={still}
             onStart={start}
             onSkill={(skill, domain) => open(SECTIONS[inside], skill, domain)}
+            onSection={(to) => enter(SECTIONS.indexOf(to) as Side)}
             onWhole={() => choose(inside)}
             onBack={() => enter(null)}
           />

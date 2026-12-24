@@ -26,6 +26,7 @@ import "./touch.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
 import "./level-colors.css";
+import "./sky-switch.css";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

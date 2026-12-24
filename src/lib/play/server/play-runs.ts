@@ -221,7 +221,7 @@ export async function startEndless(
     }
   }
   if (!pool.items.length) throw new Error("No distinct approved questions are available");
-  // a domain run leans on the skills the student knows least (Not started 4 to Proficient 1)
+  // a domain run leans on the skills the student knows least (Not started 4 to Gold 1)
   const weights: Record<string, number> = {};
   for (const s of skills) weights[s.id] = scope.kind === "domain" ? 4 - (levels.get(s.id) ?? 0) : 1;
   // the run's questions: spread over the skills, never-answered first

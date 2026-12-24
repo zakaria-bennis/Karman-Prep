@@ -74,7 +74,7 @@ export interface Domain72Levels extends Domain72 {
 
 /**
  * A student's level on each of the 72, by Domain, in its four levels (Not started, Learning,
- * Understanding, Proficient): the one rule the quiz and the student's own portal read
+ * Understanding, Gold): the one rule the quiz and the student's own portal read
  * (src/lib/skills/level72.ts), the saved level first, else the bridge from the sub-skill levels.
  */
 export function levels72(
@@ -88,7 +88,7 @@ export function levels72(
   }));
 }
 
-/** Share of the way to Proficient across all 72, 0 to 100. */
+/** Share of the way to Gold across all 72, 0 to 100. */
 export function percent72(domains: readonly Domain72Levels[]): number {
   const all = domains.flatMap((d) => d.skills.map((k) => k.level));
   if (!all.length) return 0;
@@ -96,7 +96,7 @@ export function percent72(domains: readonly Domain72Levels[]): number {
 }
 
 /** The roster's squares draw the five stored levels; the portal's four map onto them as the
- *  student sees them (Learning, Understanding, Proficient as the top square). */
+ *  student sees them (Bronze, Silver, Gold as the top square). */
 export const squareLevel = (level: PortalLevel): SkillLevel => ([0, 2, 3, 4] as const)[level];
 
 /** Skills at Understanding or above in one Domain, for its spoken label. */

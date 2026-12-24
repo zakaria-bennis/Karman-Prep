@@ -87,7 +87,7 @@ const atLevel = (level: number, many: number, only?: Section): Found[] => {
 export type Change = Found & { from: number; to: number };
 /** The latest changes in level, newest first: skills that moved up one level, and skills that
  *  slipped down one. Together they are the eight to ten most recent changes (founder, 2026-11-16);
- *  every change of level counts, not only reaching Proficient. */
+ *  every change of level counts, not only reaching Gold. */
 export const recentGains = (): Change[] =>
   [...atLevel(3, 3), ...atLevel(2, 2), ...atLevel(1, 2)].map((f) => ({
     ...f,

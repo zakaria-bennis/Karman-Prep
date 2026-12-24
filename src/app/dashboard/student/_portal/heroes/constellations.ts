@@ -195,7 +195,7 @@ const SHAPES: Shape[] = BASE.map((shape) => {
   return { name: shape.name, pts, segs };
 });
 /* Where they sit: in the open sky round the observatory, as fractions of the stage from its centre on a desktop (wide)
-   and on a phone (tall). They are joined up in this order as more skills become Proficient; those on the far side of the
+   and on a phone (tall). They are joined up in this order as more skills become Gold; those on the far side of the
    seam wait there until Math fills the stage. */
 const SLOTS: { wide: P; tall: P }[] = [
   { wide: [0.22, 0.7], tall: [0.6, -0.01] },
@@ -298,9 +298,9 @@ export interface SkyUniforms {
   uFade: { value: number };
 }
 
-/** `share` is how much of Math is Proficient. */
+/** `share` is how much of Math is Gold. */
 export function buildConstellations(stage: Stage, shared: SkyUniforms, share: number) {
-  // the more skills are Proficient, the more of them are joined up; the rest wait as loose stars
+  // the more skills are Gold, the more of them are joined up; the rest wait as loose stars
   const joined = Math.max(1, Math.round(Math.max(0, Math.min(1, share)) * SLOTS.length));
   const glow = {
     transparent: true,

@@ -7,7 +7,7 @@
 //   - The hours a week they gave say how many new skills a study day takes (one to three); they choose the
 //     days. How long a day is comes from its work (minutes.ts), never from the hours.
 //   - Skills come in this order: the ones just missed (the most missed first), then the ones never
-//     tested, then the ones answered right. A skill already Proficient is left out. When every skill
+//     tested, then the ones answered right. A skill already Gold is left out. When every skill
 //     has had its turn, the missed ones come round again.
 //   - A study day holds what the portal gives on it (engine.ts): the Daily 10, the Challenge, and up to
 //     three more: a lesson for each new skill, a set for one they already know, and the sets that
@@ -103,7 +103,7 @@ export const dateOf = (day: string) => {
 const plus = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 const five = (n: number) => Math.round(n / 5) * 5;
 
-/** The 72 skills in the order the plan takes them, without the ones already Proficient. */
+/** The 72 skills in the order the plan takes them, without the ones already Gold. */
 export function skillOrder(known: readonly KnownSkill[]): { list: PlanSkill[]; missed: number } {
   const by = new Map(known.map((k) => [k.id, k]));
   const rank = (id: string) => {

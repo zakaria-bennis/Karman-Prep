@@ -1,9 +1,11 @@
-// The level a student sees (founder, 2026-11-15): Not started, Learning, Understanding, Proficient.
+import { LEVEL_NAMES } from "@/lib/play/mastery";
+
+// The level a student sees: Not started, Bronze, Silver, Gold.
 // The engine still keeps five (src/components/portal/skill-levels.ts): its first, "New", means the
 // skill has been met but nothing is earned yet, which a student sees as Not started; its top one is
-// Proficient. When the level rule is rewired to his (3, 4 and 5 right within a set of 8) the engine
+// Gold. When the level rule is rewired to his (3, 4 and 5 right within a set of 8) the engine
 // will hold these four itself and this file goes.
-export const SHOWN_LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
+export const SHOWN_LEVELS = LEVEL_NAMES;
 
 /** How many of the three bars are lit for an engine level (0 to 4). */
 export const shownLevel = (engine: number) => Math.max(0, Math.min(3, Math.round(engine) - 1));

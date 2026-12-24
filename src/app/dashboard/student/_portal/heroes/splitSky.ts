@@ -2,7 +2,7 @@
 //   Reading and Writing: a flower meadow as the sun goes down between the peaks, and the open book (book.ts).
 //   Math: the same country at night, under the northern lights: an observatory on a rock in the lake
 //   (observatory.ts), and the constellations that form over it
-//   (constellations.ts). How many of them are joined up follows how many skills are Proficient.
+//   (constellations.ts). How many of them are joined up follows how many skills are Gold.
 // The seam glows. Hovering a half leans it a little; dragging moves it. Opening a subject's skills slides it all the
 // way over, and that half stays as their background (fill); choosing the half itself goes on, and the land opens
 // like an iris onto the Library's own page (choose).

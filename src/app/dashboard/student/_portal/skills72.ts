@@ -5,7 +5,10 @@
 // src/data/curriculum/approved-skill-taxonomy.json (39 skills); it is not changed here, and no question
 // has been retagged. Each skill says what it tests, so the founder can check the cut.
 
-export const LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
+import { LEVEL_NAMES } from "@/lib/play/mastery";
+
+/** A skill's level is the metal of its card: Not started, Bronze, Silver, Gold. */
+export const LEVELS = LEVEL_NAMES;
 export const SECTIONS = ["Reading and Writing", "Math"] as const;
 export type Section = (typeof SECTIONS)[number];
 

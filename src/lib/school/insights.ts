@@ -143,7 +143,7 @@ export function needOf(
 export interface SkillCell {
   id: string;
   name: string;
-  /** Students at Not started, Learning, Understanding and Proficient. */
+  /** Students at Not started, Bronze, Silver and Gold. */
   counts: [number, number, number, number];
   /** 0 to 3: the class's mean level. */
   mean: number;

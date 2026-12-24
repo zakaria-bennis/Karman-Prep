@@ -135,12 +135,12 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
   Radians: [CIR("measure")],
 };
 
-/** The portal's four levels: Not started, Learning, Understanding, Proficient. */
+/** The portal's four levels: Not started, Bronze, Silver, Gold. */
 export type PortalLevel = 0 | 1 | 2 | 3;
 
 /**
  * The stored five (Not started, New, Learning, Understanding, Conquered) said in the portal's four.
- * New and Learning are both Learning; Conquered is Proficient. The rule that moves a skill up is
+ * New and Learning are both Learning; Conquered is Gold. The rule that moves a skill up is
  * unchanged (src/lib/levels/rules.ts).
  */
 export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 1, 1, 2, 3] as const)[level];
@@ -148,7 +148,7 @@ export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 1, 1, 2, 3
 /**
  * One of the 72's level from the levels of its sub-skills: the average of the ones the student has
  * practiced, rounded down, so practicing one corner of a skill does not make the whole of it
- * Proficient. Not started while none is practiced.
+ * Gold. Not started while none is practiced.
  */
 export function bridgedLevel(
   name: string,

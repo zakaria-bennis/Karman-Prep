@@ -7,13 +7,13 @@
 //   DomainPage   one domain: a filter, then its skills (and, for grammar, the ten grammar lessons). Choosing a skill opens the skill's page.
 // On a phone the first page is itself split into three, with buttons to move between them, so nobody
 // scrolls a long way: Skills, Today, Practice.
-// A level takes its gem's colour (blue, green, gold) in both modes, and every mark has a
+// A level takes its card's metal in both modes, and every mark has a
 // thin edge so it stands clear of the glass. Bands are cut clean where two levels meet: no blending.
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
-import { LevelGem } from "./LevelGem";
+import { CardMark } from "./cards/CardMark";
 import styles from "./library.module.css";
 import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
 import { GrammarLessons } from "./GrammarLessons";
@@ -33,7 +33,7 @@ export { ringOf };
 export { SECTIONS, type Section };
 const TOP = LEVELS.length - 1;
 
-/** How many skills sit at each level, from Not started to Proficient. */
+/** How many skills sit at each level, from Not started to Gold. */
 export const tally = (skills: Skill[]) =>
   LEVELS.map((_, level) => skills.filter((s) => s.level === level).length);
 const share = (skills: Skill[]) => ((tally(skills)[TOP] / skills.length) * 100).toFixed(1);
@@ -41,9 +41,9 @@ const share = (skills: Skill[]) => ((tally(skills)[TOP] / skills.length) * 100).
 const FILTERS = {
   all: { label: "All", keep: () => true },
   todo: { label: "Not started", keep: (s: Skill) => s.level === 0 },
-  learning: { label: "Learning", keep: (s: Skill) => s.level === 1 },
-  understanding: { label: "Understanding", keep: (s: Skill) => s.level === 2 },
-  done: { label: "Proficient", keep: (s: Skill) => s.level === TOP },
+  bronze: { label: LEVELS[1], keep: (s: Skill) => s.level === 1 },
+  silver: { label: LEVELS[2], keep: (s: Skill) => s.level === 2 },
+  gold: { label: LEVELS[3], keep: (s: Skill) => s.level === TOP },
 } as const;
 type Filter = keyof typeof FILTERS;
 
@@ -85,8 +85,8 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) =
       {[3, 2, 1, 0].map((level) => {
         const inner = (
           <>
-            {/* the level's own gem, as drawn everywhere else (founder, 2026-12-20) */}
-            <LevelGem level={level} size={22} />
+            {/* the level's own card, as drawn everywhere else */}
+            <CardMark level={level} size={22} />
             {LEVELS[level]}
             <b>{counts[level]}</b>
           </>
@@ -133,9 +133,9 @@ export default function Library({
   const bank = all.reduce((n, s) => n + s.questions, 0);
   const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
   const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
-  // the domain with the smallest share Proficient is the one to work on first
-  // The weakest domain: every skill counts for how far it has climbed (none 0, Learning 1, Understanding
-  // 2, Proficient 3), and a domain's score is its average climb out of 3. Averaging makes a domain of
+  // the domain with the smallest share Gold is the one to work on first
+  // The weakest domain: every skill counts for how far it has climbed (none 0, Bronze 1, Silver 2,
+  // Gold 3), and a domain's score is its average climb out of 3. Averaging makes a domain of
   // twelve skills comparable with one of six. A tie goes to the domain with more skills not started.
   const climb = (d: Domain) =>
     d.skills.reduce((n, sk) => n + sk.level, 0) / (d.skills.length * TOP);
@@ -205,15 +205,11 @@ export default function Library({
             aria-label="Where your skills stand"
             {...on("Skills")}
           >
-            <div
-              className={styles.ring}
-              role="img"
-              aria-label={`${share(all)}% of skills Proficient`}
-            >
+            <div className={styles.ring} role="img" aria-label={`${share(all)}% of skills Gold`}>
               <i data-ring style={{ background: ringOf(tally(all)) }} />
               <p>
                 <b>{share(all)}%</b>
-                Proficient
+                Gold
               </p>
             </div>
             <div className={styles.standingWords}>
@@ -313,7 +309,7 @@ export function DomainPage({
     <div className={styles.library}>
       <section className={`${styles.glass} ${styles.summary}`}>
         <p className={styles.count}>
-          <b>{share(domain.skills)}%</b> Proficient
+          <b>{share(domain.skills)}%</b> Gold
           <span className={styles.bank}>{questions.toLocaleString("en-US")} questions</span>
         </p>
         <Band skills={domain.skills} />
@@ -366,7 +362,7 @@ export function DomainPage({
               >
                 <span className={styles.label}>{skill.name}</span>
                 <Qty name={skill.name} questions={skill.questions} />
-                <LevelGem level={skill.level} size={26} label />
+                <CardMark level={skill.level} size={26} label />
                 <svg
                   className={styles.go}
                   viewBox="0 0 24 24"
@@ -429,7 +425,7 @@ export function LevelPage({
                 >
                   <span className={styles.label}>{skill.name}</span>
                   <Qty name={skill.name} questions={skill.questions} />
-                  <LevelGem level={skill.level} size={26} label />
+                  <CardMark level={skill.level} size={26} label />
                   <svg
                     className={styles.go}
                     viewBox="0 0 24 24"

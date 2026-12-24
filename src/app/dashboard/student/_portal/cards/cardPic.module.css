@@ -1,0 +1,33 @@
+/* A card's picture (CardPic.tsx). Until it is there, a dark card with a hint of the same metal
+   stands in its place. */
+.card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: 6.4% / 4.6%;
+  background: var(--level-none);
+}
+
+.card[data-level="1"] {
+  background: color-mix(in srgb, var(--level-bronze) 24%, var(--level-none));
+}
+
+.card[data-level="2"] {
+  background: color-mix(in srgb, var(--level-silver) 24%, var(--level-none));
+}
+
+.card[data-level="3"] {
+  background: color-mix(in srgb, var(--level-gold) 24%, var(--level-none));
+}
+
+/* the picture has a sliver of air round the card, for its soft edge */
+.card img {
+  position: absolute;
+  inset: -1.67%;
+  display: block;
+  width: 103.34%;
+  max-width: none;
+  height: 103.34%;
+}

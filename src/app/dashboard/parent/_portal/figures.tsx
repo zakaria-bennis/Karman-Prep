@@ -41,14 +41,14 @@ export function levelsOf(child: ChildView): number[] {
   return levels;
 }
 
-/** The 72 skills as the Library's ring, Proficient in the middle, with its key. */
+/** The 72 skills as the Library's ring, Gold in the middle, with its key. */
 export function SkillRing({ child }: { child: ChildView }) {
   const levels = levelsOf(child);
   return (
     <div className={styles.skillRing}>
       <LevelRing counts={levels}>
         <b>{levels[3]}</b>
-        Proficient
+        Gold
       </LevelRing>
       <LevelKey counts={levels} />
     </div>

@@ -39,6 +39,8 @@
     "test:quiz": "playwright test --config=playwright.quiz.config.ts",
     "quiz:fixture": "node tests/quiz-shell/fixture/server.mjs",
     "dev:calculator": "node tests/calculator/fixture/server.mjs",
+    "cards:build": "node scripts/art/skill-cards/build.mjs",
+    "cards:bake": "node scripts/art/skill-cards/bake.mjs",
     "calculator:build": "node scripts/build/calculator.mjs && tsx scripts/calculator/generate-skin-colors.ts",
     "calculator:check": "node scripts/build/calculator.mjs --check && tsx scripts/calculator/generate-skin-colors.ts --check"
   },

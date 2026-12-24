@@ -4,12 +4,12 @@
 // (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
 // (SkillLesson.tsx, done in its own player), and everything else at the right, made livelier:
 //   the student's own character, dressed as they have it, looking round
-//   where they stand, as the level's gem: no sides lit, two, four, six (LevelGem.tsx)
+//   where they stand: the skill's card in each metal, theirs lit, and what earns the next one
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
 //   Start; then, small, Endless mode, Time trial and Review mistakes
 // One button on the page is the main one: the lesson's until it is done or the skill has moved, then Start.
-// What moves a skill up is never said here: the level-up is a surprise. No timer, difficulty or
+// What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
 // eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
@@ -20,8 +20,10 @@ import { useLayoutEffect, useRef } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { LevelGem } from "./LevelGem";
+import { nextMetal } from "./cards/card";
+import { CardPic } from "./cards/CardPic";
 import { CIRCLES } from "./play/demo-questions";
+import { LEVELS } from "./skills72";
 import { usePlay } from "./play/usePlay";
 import { requestOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
@@ -35,8 +37,6 @@ import { usePortalData, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import { stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
-
-const LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
 
 export interface OpenSkill {
   name: string;
@@ -56,7 +56,7 @@ const COINS = 120;
 const DUE = "Thursday";
 const TO_REVIEW = 3;
 
-function Trail({ level }: { level: number }) {
+function Trail({ name: skill, level }: { name: string; level: number }) {
   return (
     <ol className={styles.trail} aria-label={`Your level: ${LEVELS[level]}`}>
       {LEVELS.map((name, i) => (
@@ -68,7 +68,7 @@ function Trail({ level }: { level: number }) {
           data-ahead={i > level || undefined}
         >
           <span className={styles.stop}>
-            <LevelGem level={i} size={i === level ? 76 : 48} />
+            <CardPic skill={skill} level={i} eager />
           </span>
           <small>{name}</small>
         </li>
@@ -210,7 +210,10 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
           </div>
         </div>
 
-        <Trail level={level} />
+        <div className={styles.stand}>
+          <Trail name={skill.name} level={level} />
+          <p>{nextMetal(level)}</p>
+        </div>
 
         <div className={styles.facts} data-rise>
           <div className={styles.last}>

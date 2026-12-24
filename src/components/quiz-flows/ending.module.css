@@ -231,7 +231,7 @@
   font-weight: 700;
 }
 
-/* ---- the level: its gem beside its name ---- */
+/* ---- the level: its card beside its name ---- */
 .level {
   display: flex;
   align-items: center;

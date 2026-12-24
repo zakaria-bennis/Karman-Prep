@@ -29,7 +29,7 @@ export const COIN_STAND_INS = {
   /** A right answer; a hard one (difficulty 5 to 7) pays more. */
   right: 5,
   rightHard: 7,
-  /** By the skill's level when it was answered: Not started, Learning, Understanding, Proficient. */
+  /** By the skill's level when it was answered: Not started, Bronze, Silver, Gold. */
   weak: [1.5, 1.5, 1.25, 1] as readonly number[],
   /** The same question answered again: the first time pays in full, then a half, a quarter, a tenth. */
   repeat: [1, 0.5, 0.25, 0.1] as readonly number[],

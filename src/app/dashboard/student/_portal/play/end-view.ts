@@ -14,7 +14,7 @@ export type Activity =
   | "strategy" // a strategy quiz (the compass), at most five questions
   | "review"; // reviewing mistakes
 
-/** The portal's four levels: 0 Not started, 1 Learning, 2 Understanding, 3 Proficient. */
+/** The portal's four levels: 0 Not started, 1 Bronze, 2 Silver, 3 Gold. */
 export type Level = 0 | 1 | 2 | 3;
 
 export type EndAnswer = {
@@ -51,7 +51,7 @@ export type EndView = {
    *  stays (play/server/unpaid-coins.ts banks them later). */
   unpaid?: boolean;
 
-  /** Skill set: the skill's level before and after (the level-up plays when to > from). */
+  /** Skill set: the skill's level before and after (its card changes metal when they differ). */
   level?: { skill: string; from: Level; to: Level };
   /** Daily 10: each skill that moved, up or down. */
   moves?: { skill: string; from: Level; to: Level }[];

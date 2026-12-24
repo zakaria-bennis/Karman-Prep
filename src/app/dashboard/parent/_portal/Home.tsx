@@ -89,7 +89,7 @@ function Figures() {
         {CHEVRON}
       </button>
       <button type="button" className={cells.stat} onClick={() => go("progress")}>
-        <span className={cells.name}>Skills Proficient</span>
+        <span className={cells.name}>Skills at Gold</span>
         <span className={cells.value}>
           {proficient}
           <small>of 72</small>

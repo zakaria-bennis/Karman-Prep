@@ -7,7 +7,7 @@
  */
 import { AnimatePresence, motion } from "framer-motion";
 import { Fragment, useState, type CSSProperties } from "react";
-import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { LEVELS } from "@/components/portal-kit/levels";
 import type { DomainRow } from "@/lib/school/insights";
@@ -85,7 +85,7 @@ export default function Skills({
                               const below = k.counts[0] + k.counts[1];
                               return (
                                 <li key={k.id}>
-                                  <LevelGem level={classLevel(k.counts)} size={28} label />
+                                  <CardMark level={classLevel(k.counts)} size={28} label />
                                   <span>
                                     <b>{k.name}</b>
                                     <small>

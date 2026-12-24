@@ -50,7 +50,7 @@ describe("the study plan's easier and harder sets", () => {
     expect(aimed(6, 6, "harder")).toEqual({ startDifficulty: 6, maxDifficulty: 6 });
     expect(aimed(3, 7)).toEqual({ startDifficulty: 3, maxDifficulty: 7 });
   });
-  it("move a level as any set does, but an easier one never to Proficient", () => {
+  it("move a level as any set does, but an easier one never to Gold", () => {
     const right = Array.from({ length: 8 }, () => ({ ok: true }));
     expect(setMove(1, right, true, "easier").to).toBe(2);
     expect(setMove(2, right, true, "easier").to).toBe(2);

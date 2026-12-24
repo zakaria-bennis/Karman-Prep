@@ -13,7 +13,7 @@
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
 import { motion } from "framer-motion";
 import { useMemo, type ReactNode } from "react";
-import { LevelGem } from "./LevelGem";
+import { CardMark } from "./cards/CardMark";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
@@ -294,7 +294,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <LevelGem level={one.skill.level} size={26} label />
+            <CardMark level={one.skill.level} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -307,7 +307,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <LevelGem level={found.skill.level} size={26} label />
+                    <CardMark level={found.skill.level} size={26} label />
                     <Chevron />
                   </button>
                 </li>

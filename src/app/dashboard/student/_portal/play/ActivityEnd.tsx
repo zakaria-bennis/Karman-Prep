@@ -30,7 +30,7 @@ import type { EndActions, EndView } from "./end-view";
 import { Frame, Go, Mood, Others, ringColor, toneOf, useCoins } from "./endParts";
 import { Intro, type IntroKind } from "./intro/Intro";
 import { unfold } from "./intro/unfold";
-import { LevelUp } from "./LevelUp";
+import { CardChange } from "./CardChange";
 import { ResultWord } from "./ResultWord";
 import { SkillPill, type Move } from "./SkillPill";
 import "./moods.css";
@@ -102,7 +102,7 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
         if (tone === "tough") return [lesson, again, review];
         if (tone === "middle") return [review, again, lesson];
         if (tone === "strong") return [again, review];
-        // Proficient: there is no level left to climb here, so the way on is another skill
+        // Gold: there is no level left to climb here, so the way on is another skill
         return view.level?.to === 3 ? [skill, again] : [again, skill];
       }
       case "daily":
@@ -221,20 +221,20 @@ export function ActivityEnd({
   const corner = useRef<HTMLDivElement>(null);
   const ring = useRef<SVGCircleElement>(null);
   const big = useRef<HTMLElement>(null);
-  const levelRow = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLElement>(null);
   const transition = intro?.card && !prefersStill() ? intro : null;
   const [begun, setBegun] = useState(!transition);
-  const [leveled, setLeveled] = useState(false);
+  const [shown, setShown] = useState(false);
   const [home, setHome] = useState(false);
   /** The answers light up one after another; `replayed` once the last one has. */
   const [light, setLight] = useState(false);
   const [replayed, setReplayed] = useState(false);
   const { share, big: bigText } = measure(view);
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
-  const up = view.activity === "set" && !!view.level && view.level.to > view.level.from;
   const moves = movesOf(view);
+  /** The cards that changed metal: their scene plays over the ending, and then the pill has the new levels. */
+  const changed = moves.filter((m) => m.to !== m.from);
   const fact = factOf(view);
   const { burst, coins } = useCoins(
     { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },
@@ -322,7 +322,7 @@ export function ActivityEnd({
         [el.querySelector("[data-others]"), foot.current].filter(Boolean),
         { y: 16, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "back.out(1.5)" },
-        up ? plan.home + 4.4 : plan.next
+        changed.length ? plan.home + 0.6 : plan.next
       )
       .call(() => foot.current?.setAttribute("data-in", ""));
     return () => void line.kill();
@@ -363,14 +363,12 @@ export function ActivityEnd({
           onGone={() => onGone?.()}
         />
       )}
-      {begun && up && view.level && (
-        <LevelUp
-          skill={view.level.skill}
-          from={view.level.from}
-          to={view.level.to}
+      {begun && changed.length > 0 && !shown && (
+        <CardChange
+          moves={changed}
+          activity={view.activity}
           after={2.9}
-          target={levelRow}
-          onDone={() => setLeveled(true)}
+          onDone={() => setShown(true)}
         />
       )}
       <div
@@ -422,12 +420,11 @@ export function ActivityEnd({
               </div>
             )
           ) : moves.length > 0 ? (
-            // a set's level-up plays big first, and the pill takes the new level as it lands
+            // the cards' own scene plays first, and the pill takes the new levels as it goes
             <SkillPill
               moves={moves}
-              begin={up ? leveled : replayed}
-              before={up ? 0 : undefined}
-              pill={levelRow}
+              begin={changed.length ? shown : replayed}
+              before={changed.length ? 0 : undefined}
             />
           ) : (
             fact && (

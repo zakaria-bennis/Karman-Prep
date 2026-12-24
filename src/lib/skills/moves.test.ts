@@ -24,7 +24,7 @@ const runs: MoveRun[] = [
   { completed_at: "2026-12-20T18:00:00Z", level: null, moves: null },
 ];
 
-describe("when a skill became Proficient", () => {
+describe("when a skill became Gold", () => {
   it("takes the last time it did, and only while it still is", () => {
     const circles = raised(runs, () => 3);
     expect(circles).toEqual([{ name: "Circle theorems", day: "2026-12-21" }]);

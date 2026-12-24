@@ -19,7 +19,7 @@ export interface PlanSet {
 }
 
 export interface SkillNow {
-  /** 0 Not started to 3 Proficient. */
+  /** 0 Not started to 3 Gold. */
   level: number;
   reading: Reading;
   answered: number;

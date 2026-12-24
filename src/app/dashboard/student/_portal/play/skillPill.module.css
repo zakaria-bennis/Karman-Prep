@@ -43,10 +43,11 @@
   padding: 0 15px;
 }
 
-.gem {
+.card {
   position: relative;
   display: grid;
   flex: none;
+  width: 36px;
   transform-style: preserve-3d;
 }
 
@@ -92,6 +93,7 @@
 }
 
 .reel > span {
+  white-space: nowrap;
   grid-area: 1 / 1;
 }
 

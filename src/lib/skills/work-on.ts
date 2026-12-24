@@ -10,7 +10,7 @@ export function workOn(
     costly?: readonly string[];
     /** The study plan's focus this week, by name. */
     focus?: readonly string[];
-    /** Each skill's level, by name: 0 not started to 3 Proficient. */
+    /** Each skill's level, by name: 0 not started to 3 Gold. */
     levels: Readonly<Record<string, number>>;
     /** The skill they are coming from, by id. */
     not?: string;
