@@ -3,7 +3,7 @@
     python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0] [swell=0.004]
            [stars=<latitude>:<facing>:<sidereal hour>:<moonlit>:<moon degrees right>] [dusk=1]
            [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same] [glow=the same]
-           [heal=<left>,<right>,<top>,<bottom>[;...]] [sparks=<top>,<bottom>] [bright=1] [day_q=90] [night_q=94]
+           [heal=<left>,<right>,<top>,<bottom>[;...]] [sparks=<top>,<bottom>] [bright=1] [dip=<degrees>: lakes_sky.DIP] [day_q=90] [night_q=94]
 
 The folder holds day.exr and night.exr. `stars`: see camera.night_sky; `dusk=1` keeps a sunset's own colours. `level`: how
 high the water stands, `swell`: how far its waves lift it. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the
@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, f"{HERE}/places")
 sys.path.insert(0, HERE)
 import camera  # noqa: E402
+import lakes_sky  # noqa: E402
 from lakes_sky import by_night, laid  # noqa: E402
 
 name, folder = sys.argv[1:3]
@@ -36,6 +37,7 @@ Image.fromarray((gaussian_filter(water.astype("f4"), 0.8) * 255).astype("u1")).s
 
 
 half, pitch = float(s["half"]), float(s["pitch"])
+lakes_sky.DIP = float(s.get("dip", 0))
 if s.get("sky") or s.get("heal") or s.get("sparks"):
     plain = camera.read
 

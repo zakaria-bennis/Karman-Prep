@@ -130,7 +130,7 @@ def height_picture(asset, size=2048):
 
 def lay(picture, x, y, metres):
     n = len(picture)
-    return map_coordinates(picture, [y / metres * n % n, x / metres * n % n], order=1, mode="wrap")
+    return map_coordinates(picture, [y / metres * n % n, x / metres * n % n], order=1, mode="grid-wrap")
 
 
 # ---- measured land

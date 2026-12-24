@@ -10,6 +10,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pla
 import camera  # noqa: E402
 
 
+DIP = 0.0  # degrees by which the horizon lies under the level of the eye: from a mountain over a lowland or the sea, 1 or 2
+
+
 def smooth(low, high, x):
     t = np.clip((x - low) / (high - low), 0, 1)
     return t * t * (3 - 2 * t)
@@ -21,7 +24,7 @@ def laid(shape, half, pitch, spec, night=False):
     comes out as it was photographed."""
     photo, flip, light, keep, used, moon = [*spec.split(":"), "1", ""][:6] if spec.count(":") == 3 else [*spec.split(":"), ""][:6]
     h, w = shape
-    foot = int(np.clip(h / 2 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * w / 2, h * 0.2, h)) + 8
+    foot = int(np.clip(h / 2 + np.tan(np.radians(pitch + DIP)) / np.tan(np.radians(half)) * w / 2, h * 0.2, h)) + 8
     im = Image.open(f"{os.environ['PLACE_ASSETS']}/skies/{photo}.jpg").convert("RGB")
     im = im.crop((0, 0, im.width, int(im.height * float(used))))
     k = max(w / im.width, foot / im.height)
