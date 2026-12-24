@@ -252,6 +252,10 @@ Measured: our days had a middle colourfulness of 12, real landscape photographs 
 - The test is fair: with an untouched frame of a real film in our picture's place, a helper was 6 sure that it was made by a
   computer (coasts, December 24). Once a helper has decided, it lists real foam and sand as signs too, so trust the signs that
   come back from several helpers.
+- Tools to borrow: `calmed()` in `src/lib/places/heights.ts` (takes the heat out of red light by day); `deserts-crests.py`
+  (mends dune crests), `deserts-ripples.py` (ripples grown on the sand's own shape) and `PLACE_CALM` in `deserts-plate.py`
+  (takes colour back in the picture before the strong camera), all in `scripts/dev/`.
+- What brought the dunes' night to 62 and 72 (December 24): one large plain shape, hard moonlight, few things to get wrong.
 - `thin()` in `scripts/dev/heights_trees.py` makes a far tree three to five times lighter.
 
 ## The founder's page

@@ -9,7 +9,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .95);
   light *= 1. - land * shadows(p, 7.) * mix(.12, .22, uLight);
-  return desertAir(light, at, dir, 150000.);
+  return desertAir(light, at, dir, 45000.);
 }
 `;
 
