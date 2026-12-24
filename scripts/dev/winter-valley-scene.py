@@ -26,7 +26,24 @@ fine = 1.0 if width > 1200 else 0.5
 land = w.Land("yosemite", 70, -300, -200)
 land.level = land(0.0, 0.0)
 
-rock = w.bare_rock("granite", 38, (0.95, 0.97, 1.0), 0.86, 0.35, 0.16, grain=1.5)  # grey granite: only the sun is gold
+
+def wall(p, stone):
+    """What one knows these walls by: black water streaks hundreds of metres long, cracks that run with them, pale scars where
+    slabs have come off, and great dark stains of diorite in the granite."""
+    part = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"])
+    along = p.sum("ADD", p.sum("MULTIPLY", part.outputs[0], 0.8), p.sum("MULTIPLY", part.outputs[1], 0.6))
+    at = lambda wide, tall, turn=0.0: p.node("ShaderNodeCombineXYZ", p.sum("ADD", p.sum("DIVIDE", along, wide), p.sum("DIVIDE", part.outputs[2], turn) if turn else 0.0), p.sum("DIVIDE", part.outputs[2], tall), 0.0).outputs[0]  # noqa: E731
+    noise = lambda where, detail, rough: p.node("ShaderNodeTexNoise", where, None, 1.0, detail, rough).outputs[0]  # noqa: E731
+    broad, slim = noise(at(30, 620), 5.0, 0.6), noise(at(7.5, 210, 400), 5.0, 0.65)
+    scars, stain = noise(at(95, 130), 7.0, 0.6), noise(at(300, 260, 900), 7.0, 0.62)
+    split = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeVectorMath", at(46, 260, 800), p.node("ShaderNodeTexNoise", at(40, 60), None, 1.0, 4.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 1.0, feature="DISTANCE_TO_EDGE").outputs[0]
+    stone = p.mix(p.ramp(scars, (0.52, 0.0), (0.62, 0.55)), stone, (0.50, 0.475, 0.44))
+    stone = p.mix(p.ramp(stain, (0.575, 0.0), (0.625, 0.72)), stone, (0.105, 0.103, 0.105))
+    stone = p.mix(p.sum("MAXIMUM", p.ramp(broad, (0.55, 0.0), (0.68, 0.70)), p.ramp(slim, (0.60, 0.0), (0.72, 0.50))), stone, (0.075, 0.075, 0.080))
+    return p.mix(p.ramp(split, (0.0, 0.85), (0.035, 0.0)), stone, (0.040, 0.040, 0.044))
+
+
+rock = w.bare_rock("granite", 82, (0.95, 0.97, 1.0), 0.92, 0.45, 0.16, grain=1.3, forms=wall)  # grey granite: only the sun is gold
 hold = (0.56, 0.70, 0.82)
 swell = w.relief("snow_field_aerial")
 smooth = w.gaussian_filter(swell, 7, mode="wrap")
@@ -80,10 +97,16 @@ def grow(name, level, load, *a):
 
 grow("near", 0, 1.2, 45, 130, 7.0, 0.5, 2.3)
 grow("middle", 1, 1.1, 130, 520, 6.4, 0.3, 2.7)
-grow("far", 2, 1.0, 520, 3000, 6.2, 0.3, 2.7)
-grow("farther", 2, 1.0, 3000, 7000, 9.0, 0.8, 3.0)
+HIGH = 90  # above this it is the rim: wind-cut, slow trees, close together, none much over twelve metres
+forest = wood
+wood = lambda x, y, z: forest(x, y, z) * (z < HIGH)  # noqa: E731
+grow("far", 2, 1.0, 520, 3000, 6.2, 0.3, 2.3)
+grow("farther", 2, 1.0, 3000, 7000, 9.0, 0.6, 2.4)
 # the old giants, a head taller than the rest, one here and one there
-grow("giants", 2, 1.0, 420, 5000, 17, 2.2, 4.0)
+grow("giants", 2, 1.0, 420, 3200, 24, 1.9, 2.9)
+wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.5, 0, 0.95) * (z >= HIGH)  # noqa: E731
+grow("rim", 2, 1.0, 420, 7000, 5.4, 0.22, 0.85)
+wood = forest
 
 # ---- the thrown ones: grey trunks lying in the openings, half snowed in
 r = np.random.default_rng(3)
@@ -112,7 +135,7 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(42000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("rustig_koppie_puresky", -84, 14, 9.0, (1, 0.85, 0.68), 1.1)
+    kit.sky("rustig_koppie_puresky", -84, 14, 9.0, (1, 0.85, 0.68), 1.45)
     w.one_sun(1.5)
     w.deepen_sky(0.60)  # the page's camera adds the colour
     w.air(75000, (0.33, 0.41, 0.53), (0.72, 0.64, 0.55), -62)

@@ -231,7 +231,7 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, lost=1.0, green=(0.
                     q = at + (shoot[-1] - at) * b + [0, 0, 0.1 * w_ * b * (1 - b)]
                     d = off * r.uniform(0.3, 1) + (1 if m % 2 else -1) * np.cross(off, [0, 0, 1]) + [0, 0, r.uniform(-0.75, -0.1)]
                     d = d / np.linalg.norm(d) * r.uniform(0.09, 0.2)
-                    add(np.stack([q, q + d * 0.55, q + d + [0, 0, -0.02]]), np.array([0.016, 0.014, 0.004]), 0.25 * held * r.random())
+                    add(np.stack([q, q + d * 0.55, q + d + [0, 0, -0.02]]), np.array([0.016, 0.014, 0.004]), 0.10 * held * r.random())  # white above, dark below: hardly any on the hanging tips
                 if r.random() < 0.94 * min(held, 1.0) ** 0.6:  # snow on its back
                     pad = shoot * [1, 1, 1] + [0, 0, 0.035 + 0.02 * held]
                     pad = pad[0] + (pad - pad[0]) * r.uniform(0.7, 0.98)

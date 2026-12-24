@@ -364,10 +364,11 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     return sheet(name, p[..., 0], p[..., 1], p[..., 2], fields)
 
 
-def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
+def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0, forms=None):
     """Weathered rock for `true_mountains`: three scans, none the same size, so that no pattern is met twice; stained
     in large patches; with snow caught on every small ledge the sky can reach (`dust`), and lying snow with the wind's
-    own texture in it. `wide`: metres to a repeat of the largest cracks. `grain`: how strong the small bumps are."""
+    own texture in it. `wide`: metres to a repeat of the largest cracks. `grain`: how strong the small bumps are;
+    `forms`: paints a wall's own large marks on the stone, before the snow: (paint, colour) to colour."""
     p = Paint(name)
     patch = p.ramp(p.scan("snow_field_aerial", "height", wide * 6.1, 0.9), (0.38, 0.0), (0.58, 1.0))
     one = p.mix(patch, p.scan("marble_cliff_02", "colour", wide, 0.2), p.scan("marble_cliff_05", "colour", wide * 1.9, 0.7))
@@ -377,6 +378,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
     stain = p.ramp(p.scan("Rock048", "height", wide * 7.3, 2.1), (0.3, (0.55, 0.55, 0.57)), (0.7, (1.12, 1.08, 1.02)))
     stone = p.mix(1.0, p.mix(1.0, stone, stain, "MULTIPLY"), tint, "MULTIPLY")
     stone = p.mix(p.sum("MULTIPLY", p.number("streak"), 0.75), stone, (0.045, 0.045, 0.05))  # where water runs down it
+    stone = forms(p, stone) if forms else stone
     big = p.sum("ADD", p.scan("Rock026", "height", wide * 1.3, 0.4), p.scan("marble_cliff_02", "height", wide, 0.2))
     small = p.sum("ADD", p.scan("Rock026", "height", wide * 0.27, 2.0), p.scan("marble_cliff_02", "height", wide * 0.17, 0.9))
     lines = p.bump(small, wide * 0.025 * grain, 1.0, p.bump(big, wide * 0.07 * grain, 1.0))
