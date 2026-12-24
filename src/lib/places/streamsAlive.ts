@@ -93,7 +93,8 @@ vec3 leaves(vec3 light, vec2 at, vec3 one, vec3 two, float apart, float bright) 
   for (int i = 0; i < 4; i++) {
     float f = float(i), away = apart * (1. + .33 * f), across = 2. * uHalf * away; // metres from side to side there
     float falls = across / wide * 1.15 / 1.2, lasts = falls + 7. + 5. * f;
-    float turn = uTime / lasts + f * .27 + .13, n = floor(turn) * 7. + f, t = fract(turn) * lasts / falls;
+    float turn = uTime / lasts + .62 + f * .09, // none is in the air at the first moment
+       n = floor(turn) * 7. + f, t = fract(turn) * lasts / falls;
     if (t > 1. || far(at) < away) continue;
     float s = t * falls;
     vec2 q = vec2(mix(.04, .96, chance(n)), mix(-.08, 1.07, t));
