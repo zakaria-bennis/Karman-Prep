@@ -7,15 +7,15 @@ float isSky(float far) { return step(55000., far); }
 /** Wind in what grows close by: slow gusts that cross the picture, and a small quick shiver inside them. */
 vec2 wind(vec2 at, float far, float reach, float size) {
   float near = smoothstep(reach, reach * .2, far) * smoothstep(.5, .75, at.y);
-  float gust = noise(vec2(at.x * .35 - uTime * .021, .3 + uTime * .0035)) - .42;
-  float lean = noise(at * vec2(1.1, 2.3) + vec2(-uTime * .043, uTime * .009)) - .5;
+  float gust = noise(vec2(at.x * .35 - DOWNWIND * uTime * .021, .3 + uTime * .0035)) - .42;
+  float lean = noise(at * vec2(1.1, 2.3) + vec2(-DOWNWIND * uTime * .043, uTime * .009)) - .5;
   float shiver = sin(uTime * 2.1 + at.x * 230. + at.y * 90.) * .10;
   return near * size * vec2(gust * .8 + lean * .6 + shiver * max(gust, 0.), lean * .22);
 }
 /** Shadows of clouds crossing the land: 1 in the sun. */
 float cloudShade(vec3 dir, float far, float wide) {
   vec2 p = dir.xy * far / wide;
-  float v = noise(p + vec2(uTime * .0036, uTime * .0011)) * .7 + noise(p * 2.6 + vec2(uTime * .0104, uTime * .0031)) * .3;
+  float v = noise(p - vec2(DOWNWIND * uTime * .0036, uTime * .0011)) * .7 + noise(p * 2.6 - vec2(DOWNWIND * uTime * .0094, uTime * .0029)) * .3;
   return 1. - smoothstep(.50, .66, v) * (1. - isSky(far));
 }
 /** Mist that lies in the low ground, seen along the line of sight: how much of it hides the view.
@@ -27,7 +27,7 @@ float valleyMist(vec3 dir, float far, float start, float low, float soft, float 
     if (b <= a) break;
     float mid = (a + b) * .5;
     vec2 p = dir.xy * mid / wide;
-    float v = (noise(p + vec2(uTime * .0026, 0.)) - .5) * 3.2 + (noise(p * 3.7 - vec2(uTime * .0062, uTime * .0021)) - .5) * 1.8;
+    float v = (noise(p - vec2(DOWNWIND * uTime * .0026, 0.)) - .5) * 3.2 + (noise(p * 3.7 - vec2(DOWNWIND * uTime * .0062, uTime * .0021)) - .5) * 1.8;
     float under_ = under(uEye + dir.z * a, uEye + dir.z * b, low + soft * 1.6 * v, soft);
     through *= exp(-clamp(.55 + .45 * v, .08, 1.5) * thick * under_ * (b - a));
     a = a * 1.24;

@@ -44,13 +44,6 @@ export const SURVEYS = {
     terms: "Open Government Licence v3.0",
     licence: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
   },
-  norway: {
-    land: "Geiranger, Norway",
-    by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
-    href: "https://www.kartverket.no",
-    terms: "NLOD",
-    licence: "https://data.norge.no/nlod/en",
-  },
   lofoten: {
     land: "Lofoten, Norway",
     by: "Digital terrain model, © Kartverket, the Norwegian Mapping Authority",
@@ -191,7 +184,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip", "sentinel"],
   },
-  fjord: { name: "The fjord", where: "The South Fiord of Lake Te Anau, New Zealand", survey: "newZealand" },
+  fjord: {
+    name: "The fjord",
+    where: "The South Fiord of Lake Te Anau, New Zealand",
+    survey: "newZealand",
+  },
   "desert-bloom": {
     name: "The desert in bloom",
     where: "Springbok, Namaqualand, South Africa",
