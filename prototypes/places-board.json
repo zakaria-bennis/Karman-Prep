@@ -11,7 +11,7 @@
       70
     ],
     "glacier-lagoon": [
-      88,
+      83,
       72
     ],
     "dunes": [
@@ -20,11 +20,11 @@
     ],
     "red-buttes": [
       88,
-      84
+      77
     ],
     "highlands": [
       85,
-      88
+      80
     ],
     "red-arches": [
       93,
@@ -52,10 +52,10 @@
     ],
     "frost-meadow": [
       93,
-      90
+      93
     ],
     "crater-lake": [
-      90,
+      94,
       91
     ],
     "clouds": [
@@ -68,19 +68,19 @@
     ],
     "snowfield": [
       95,
-      89
+      84
     ],
     "waterfall-pool": [
-      95,
+      96,
       93
     ],
     "winter-valley": [
-      95,
-      93
+      96,
+      88
     ],
     "sea-stacks": [
       97,
-      89
+      88
     ],
     "zion-valley": [
       93,
@@ -111,7 +111,7 @@
       93
     ],
     "lake": [
-      88,
+      91,
       88
     ],
     "redwoods": [
@@ -131,7 +131,7 @@
       93
     ],
     "island-lake": [
-      93,
+      90,
       93
     ],
     "river": [
@@ -156,7 +156,7 @@
     ],
     "flower-meadow": [
       90,
-      90
+      88
     ],
     "blue-ridges": [
       93,
@@ -167,14 +167,44 @@
       96
     ],
     "fjord": [
-      82,
+      93,
+      89
+    ],
+    "rock-islands": [
+      93,
+      82
+    ],
+    "cenote": [
+      96,
+      88
+    ],
+    "green-hills": [
+      95,
+      90
+    ],
+    "pink-lake": [
+      84,
+      85
+    ],
+    "sunflower-field": [
+      93,
+      85
+    ],
+    "jade-islands": [
+      93,
+      88
+    ],
+    "coral-atoll": [
+      93,
+      82
+    ],
+    "ocean-swell": [
+      77,
       88
     ]
   },
   "passed": [],
   "now": [
-    "green-hills",
-    "coast",
-    "canyon-pool"
+    "coast"
   ]
 }

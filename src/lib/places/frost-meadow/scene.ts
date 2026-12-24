@@ -1,4 +1,5 @@
 /* Low in the white grass of the Murnau moor at sunrise, mist between the trees (scripts/dev/frost-meadow-scene.py). */
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 import { GLITTER, SKYLINE, SNOWFALL } from "@/lib/places/winter";
 
@@ -35,4 +36,20 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("frost-meadow", { shader, drift: [0.035, 0.03, 0.012] });
+// before sunrise: a cold clear sky, lemon low down, and the frost as blue as it is
+const EVENING = eveningOf({
+  band: [0.2, 0.155, 0.095],
+  above: [0.036, 0.062, 0.088],
+  at: 0.05,
+  thick: 0.08,
+  high: 0.6,
+  side: -0.35,
+  land: [0.6, 0.68, 0.8],
+  own: 0.45,
+  snow: [0.016, 0.018, 0.026],
+});
+
+export const load = loadPlate("frost-meadow", {
+  shader: shader + EVENING,
+  drift: [0.035, 0.03, 0.012],
+});
