@@ -127,7 +127,7 @@ solid = rocks.over(ground(gx, gy), X0, Y0, CELL)
 full = ground(gx, gy) + 0.30 - 9 * (np.abs(gx - middle(gy)) > half(gy) - 0.5)
 level = s.run("boulder-creek", solid, X0, Y0, CELL, 1.7, 18, full, fine=3, foam=1.2, thread=0.45, life=0.8, rough=0.05, rush=(1.5, 0.75, 1.0))
 water = s.water_sheet(level, 1, 0.1)
-water.data.materials.append(s.water_material(level, ridge=0.0035, ripple=0.0028, tint=(0.90, 0.96, 0.92), broken=1.2, threads=0.6, painted=0.22))
+water.data.materials.append(s.water_material(level, ridge=0.0035, ripple=0.0028, tint=(0.84, 0.97, 0.95), broken=1.2, threads=0.6, painted=0.22))
 
 # ---- its ground
 dirt = s.height_picture("ganges_river_pebbles")
@@ -137,19 +137,19 @@ z = ground(x, y) + smooth(60, 15, y) * (s.lay(dirt, x, y, 2.4) - 0.5) * 0.065 * 
 land = s.sheet("land", x, y, z, [("bed", under), ("wild", 0.6 * mid(x + 9, y) + 0.4 * big(x, y + 5))])
 p = s.Paint("land")
 turf = p.mix(p.step(p.number("wild"), -0.7, 0.7), p.tone(p.scan("forest_floor", "diff", 1.6), 0.7, 0.42), p.tone(p.scan("rocks_ground_09", "diff", 2.2), 0.9, 0.34))
-gravel = p.tone(p.scan("ganges_river_pebbles", "diff", 2.4), 0.5, 0.72)
+gravel = p.tone(p.scan("ganges_river_pebbles", "diff", 2.4), 0.3, 1.35)
 p.put(p.mix(p.step(p.number("bed"), 0.25, 0.75), turf, gravel), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 p.put(p.bump(p.scan("rocks_ground_09", "disp", 2.2), 0.03, 0.7), p.body.inputs["Normal"])
-s.wetted(p, level, (0.48, 0.70, 0.52), 0.9)
+s.wetted(p, level, (0.26, 0.80, 0.72), 0.75)
 land.data.materials.append(p.m)
 for m in rocks.materials:
     q = s.Paint("", m)
-    # granite and what else the ice brought: mostly gray, some brown, none alike
-    s.of_many(q, ["Rock030", "Rock051", "dark_rock", "Rock063", "rocks_ground_09"], 1.1, 0.6)
-    s.varied(q, (0.35, 1.0), (0.45, 0.95))
-    s.mossy(q, 0.22, tint=(0.55, 0.50, 0.32), worn=0.6)
-    s.wetted(q, level, (0.48, 0.70, 0.52), 0.9, 0.30)
+    # pale granite, washed clean by the snow water, none quite alike
+    s.of_many(q, ["Rock030", "Rock051", "Rock063", "rocks_ground_09"], 1.1, 0.6)
+    s.varied(q, (0.12, 0.42), (0.95, 1.65))
+    s.mossy(q, 0.16, tint=(0.62, 0.62, 0.36), worn=0.6)
+    s.wetted(q, level, (0.26, 0.80, 0.72), 0.75, 0.30)
 
 
 # ---- plants
@@ -177,15 +177,15 @@ ok = beside(x, y, 2.0)
 s.plant("young", young, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 2.4, None, 0.04)
 # their second-closest versions: the closest would not leave the machine room to breathe
 middle_ = kit.grab("pine_tree_01", ["pine_tree_01_b_LOD1", "pine_tree_01_a_LOD2"]) + kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
-s.tinted(middle_[:2], 0.8, 0.95, 0.52)  # the pine's scan is of a dry one
+s.tinted(middle_[:2], 1.0, 0.95, 0.56)  # the pine's scan is of a dry one
 near = [middle_[k] for k in (0, 1, 2, 3, 4)]
-for x, y, size, k, turn in ((-9.5, 15.5, 1.05, 0, 0.4), (-12.5, 20.0, 1.25, 0, 2.0), (12.5, 19.0, 1.15, 2, 1.0), (-8.8, 27.0, 1.0, 3, 1.0), (14.0, 27.0, 1.3, 0, 4.0), (16.5, 23.0, 1.0, 4, 0.0), (-15.5, 29.0, 1.4, 2, 5.0)):
+for x, y, size, k, turn in ((-9.5, 15.5, 1.05, 3, 0.4), (-12.5, 20.0, 1.25, 0, 2.0), (12.5, 19.0, 1.15, 2, 1.0), (-8.8, 27.0, 1.0, 3, 1.0), (14.0, 27.0, 1.3, 0, 4.0), (16.5, 23.0, 1.0, 4, 0.0), (-15.5, 29.0, 1.4, 2, 5.0)):
     o = s.link(near[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.3), (size,) * 3, (0.02, 0.02, turn)
 x, y = s.sow(1500, 32, 240, 0.75, 4)
 open_ = np.abs(x - middle(np.minimum(y, 60))) > 7 + 0.10 * y
 ok = open_ & (big(x, y) > -0.5)
-s.plant("wood", middle_, x[ok], y[ok], ground(x[ok], y[ok]) - 0.5, 0.45, 1.45, [2, 2, 2, 2, 2], 0.05)
+s.plant("wood", middle_, x[ok], y[ok], ground(x[ok], y[ok]) - 0.5, 0.45, 1.45, [1, 1, 3, 3, 3], 0.05)
 # half-grown trees at the wood's edge and in the open, so that it does not end like a wall
 half_grown = s.tinted(kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"]) + kit.grab("pine_sapling_medium", [f"pine_sapling_medium_{k}_LOD2" for k in "abc"]), 0.85, 0.95)
 x, y = s.sow(1500, 17, 190, 0.75, 4, 0.4)
@@ -210,7 +210,7 @@ rocks.moss("moss", 500000, 16, level, (0.9, 2.0), 0.75)
 s.focus(11.0, 7.0)
 s.light_up(
     light,
-    ("kloofendal_48d_partly_cloudy_puresky", -68, 38, 10.0, (1, 0.90, 0.76), 3.4),
+    ("kloofendal_48d_partly_cloudy_puresky", -52, 56, 14.0, (1, 0.92, 0.80), 2.6),
     ("qwantani_moonrise_puresky", -75, 34, 5.5, (1, 1, 1), 0.35),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

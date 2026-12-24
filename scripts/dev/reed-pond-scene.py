@@ -1,8 +1,9 @@
-"""The reed pond: still water between walls of tall reeds, the evening sky lying in it.
+"""The reed pond just after sunrise: gold reeds round blue water, with water lilies open on it.
 
     python scripts/dev/reed-pond-scene.py <day|night> <out.exr> <width> <height> <samples>
 
 The reeds are put together from scanned blades and seed heads (ambientCG Foliage001 and Foliage002).
+The sun stands low behind us, so it lights the reeds from the front and the sky in the water is the blue one across from it.
 """
 import importlib
 import math
@@ -18,7 +19,7 @@ s = importlib.import_module("streams-kit")
 kit, rng, smooth = s.kit, s.rng, s.smooth
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF, SUN = 1.55, 0.5, 31.0, 38
+EYE, PITCH, HALF, SUN, MOON = 1.55, 0.5, 31.0, 142, 38
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
 big, mid, small = s.Wander(14, 1), s.Wander(4, 2), s.Wander(1.1, 3)
@@ -69,10 +70,10 @@ def leaf_paint(asset, tint, thin):
     at = p.node("ShaderNodeUVMap", uv_map="uv").outputs[0]
     diff = p.node("ShaderNodeTexImage", at, image=bpy.data.images.load(s.scan_file(asset, "diff"))).outputs[0]
     vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
-    # green reeds, and among them last year's, the colour of straw
+    # reeds in autumn: most have turned gold, some are still green low down
     diff = p.tone(diff, 0.72, p.sum("ADD", 1.05, p.sum("MULTIPLY", vary, 0.55)), p.sum("ADD", 0.425, p.sum("MULTIPLY", vary, 0.045)))
-    old = p.step(p.node("ShaderNodeObjectInfo").outputs["Random"], 0.70, 0.86)
-    straw = p.mix(1.0, p.tone(diff, 0.25, 1.9), (0.92, 0.72, 0.42, 1), "MULTIPLY")
+    old = p.step(p.node("ShaderNodeObjectInfo").outputs["Random"], 0.16, 0.52)
+    straw = p.mix(1.0, p.tone(diff, 0.35, 2.1), (1.0, 0.70, 0.30, 1), "MULTIPLY")
     diff = p.mix(1.0, p.mix(old, diff, straw), (*tint, 1), "MULTIPLY")
     front = p.node("ShaderNodeBsdfPrincipled", diff)
     front.inputs["Roughness"].default_value = 0.45
@@ -85,7 +86,7 @@ def leaf_paint(asset, tint, thin):
     return p.m
 
 
-BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.60, 0.52, 0.47), 0.4)
+BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.72, 0.58, 0.47), 0.4)
 
 
 def reed(name, r, tall, bare=False):
@@ -186,7 +187,7 @@ s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]), 1.0, 2.2, None, 0.2)
 
 # ---- the far bank: broad trees and bushes in the evening air
 alder = s.leaves(kit.grab("tree_small_02", ["tree_small_02_LOD0"]) + kit.grab("island_tree_02", ["island_tree_02_LOD0"]) + kit.grab("island_tree_01", ["island_tree_01_LOD0"]))
-s.tinted(alder, 0.8, 0.8)
+s.tinted(alder, (0.9, 1.1), (0.8, 1.05), (0.42, 0.485))  # turning, each a little further than the next
 n = 260
 x, y = rng.uniform(-75, 75, n), 64 + 70 * rng.uniform(size=n) ** 1.6
 ok = big(x, y * 0.5) + 0.02 * np.abs(x) > -0.35
@@ -202,14 +203,135 @@ for x, y, size, k, turn in ((-15.5, 33.0, 2.1, 0, 0.4), (19.5, 40.0, 2.5, 0, 2.0
 gy, gx = np.meshgrid(np.arange(0, 80, 0.5), np.arange(-45, 45, 0.5), indexing="ij")
 level = s.Map("water", (np.zeros_like(gx), np.zeros_like(gx), np.maximum(0, -ground(gx, gy)), np.zeros_like(gx)), -45, 0, 0.5)
 s.wetted(s.Paint("land", land.data.materials[0]), level, (0.42, 0.34, 0.16), 0.3)
-y, x = np.meshgrid(np.geomspace(0.8, 90, 60), np.linspace(-1, 1, 40), indexing="ij")
-water = s.sheet("water", x * (y * 0.9 + 4), y, np.zeros_like(y))
-water.data.materials.append(s.water_material(level, ridge=0, ripple=0.00055, roughness=0.012))
 
-s.focus(12.0, 9.0)
+
+def waves(x, y, cell):
+    """The skin of the pond: some hundred ripples of every length, those of a light breeze, gone in the lanes where the
+    air is still. `cell`: how fine the net is there; what is too short for it is left to the mirror's roughness."""
+    r, z = np.random.default_rng(3), np.zeros_like(x)
+    breeze = smooth(-0.7, 0.9, s.Wander(9, 51)(x, y * 0.45) + 0.4 * s.Wander(3, 52)(x, y * 0.6))
+    for k, long in enumerate(np.geomspace(0.07, 2.6, 130)):
+        way = 0.9 + r.normal(0, 0.75)
+        steep = 0.0052 * (0.5 if long > 0.8 else 1.0)
+        near = smooth(2.0, 5.0, long / cell)
+        z += near * steep * long / math.tau * np.sin((x * math.cos(way) + y * math.sin(way)) * math.tau / long + r.uniform(0, math.tau))
+    return z * (0.22 + 0.78 * breeze)
+
+
+# rows evenly spaced by the angle one looks down at them
+down = np.linspace(math.atan(EYE / 0.9), math.atan(EYE / 95), int(1500 * fine))
+row, side = EYE / np.tan(down), np.linspace(-1, 1, int(1500 * fine))
+y, x = np.meshgrid(row, side, indexing="ij")
+x = x * (y * 0.72 + 1.2)
+cell = np.maximum(np.gradient(y, axis=0), np.gradient(x, axis=1))
+lie = waves(x, y, cell)
+water = s.sheet("water", x, y, lie)
+water.data.materials.append(s.water_material(level, ridge=0, ripple=0.00012, tint=(0.80, 0.93, 0.88), roughness=0.012))
+
+
+# ---- water lilies: round leaves lying on the water, and their flowers open to the sun
+def lily_leaf(r, name):
+    """A round leaf with its slit, a rim that lifts here and there, and ribs running out from the stalk."""
+    a, q = np.meshgrid(np.linspace(0.10, math.tau - 0.10, 73), np.linspace(0, 1, 15) ** 0.8, indexing="ij")
+    edge = 1 + 0.03 * np.sin(3 * a + r.uniform(0, 6)) + 0.012 * np.sin(11 * a + r.uniform(0, 6))
+    x_, y_ = np.cos(a) * q * edge, np.sin(a) * q * edge
+    lift = 0.035 * smooth(0.82, 1.0, q) * (0.35 + smooth(0.2, 1, np.sin(2 * a + r.uniform(0, 6)))) + 0.006 * np.abs(np.sin(a * 10)) * q
+    o = s.sheet(name, x_, y_, lift + 0.012, [("out", q), ("rib", np.abs(np.sin(a * 10)))])
+    o.data.materials.append(PAD)
+    bpy.context.scene.collection.objects.unlink(o)
+    return o
+
+
+def pad_paint():
+    p = s.Paint("pad")
+    vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    green = p.mix(p.step(vary, 0.0, 0.8), (0.040, 0.115, 0.020, 1), (0.085, 0.165, 0.028, 1))
+    green = p.mix(p.step(vary, 0.86, 0.95), green, (0.30, 0.17, 0.025, 1))  # a few have yellowed
+    blotch = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 5.0, 6.0, 0.6).outputs[0]
+    green = p.mix(1.0, green, p.ramp(blotch, (0.3, (0.62, 0.60, 0.55)), (0.7, (1.25, 1.22, 1.1))), "MULTIPLY")
+    green = p.mix(p.step(p.number("rib"), 0.16, 0.0, 0, 0.45), green, (0.17, 0.24, 0.06, 1))
+    green = p.mix(p.step(p.number("out"), 0.95, 1.0), green, (0.16, 0.06, 0.02, 1))
+    p.put(green, p.body.inputs["Base Color"])
+    p.body.inputs["Roughness"].default_value = 0.30
+    p.put(p.bump(p.sum("ADD", blotch, p.number("rib")), 0.05, 0.25), p.body.inputs["Normal"])
+    return p.m
+
+
+def petal_paint():
+    p = s.Paint("petal")
+    vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    pale, deep = p.mix(p.step(vary, 0.45, 0.55), (0.86, 0.84, 0.80, 1), (0.83, 0.42, 0.55, 1)), p.mix(p.step(vary, 0.45, 0.55), (0.82, 0.72, 0.62, 1), (0.70, 0.12, 0.28, 1))
+    white = p.mix(p.step(p.number("out"), 0.75, 0.0), pale, deep)
+    front = p.node("ShaderNodeBsdfPrincipled", white)
+    front.inputs["Roughness"].default_value = 0.5
+    p.put(p.node("ShaderNodeMixShader", 0.4, front.outputs[0], p.node("ShaderNodeBsdfTranslucent", white).outputs[0]).outputs[0], p.out.inputs[0])
+    return p.m
+
+
+def lily_flower(r, name):
+    """Four rings of pointed petals round a heart of yellow threads."""
+    verts, faces, tone, which = [], [], [], []
+
+    def strip(turn, open_, long, broad, cup, mat):
+        q, u = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 5), indexing="ij")
+        half_ = broad * np.sin(np.pi * np.clip(q * 0.86 + 0.12, 0, 1)) ** 0.8 * (1 - q**6)
+        bend = open_ - cup * q
+        out_ = long * np.cumsum(np.cos(bend), 0) / 9
+        up = long * np.cumsum(np.sin(bend), 0) / 9 + 0.22 * half_ * u**2
+        across = half_ * u
+        base = len(verts)
+        verts.extend(np.stack([np.cos(turn) * out_ - np.sin(turn) * across, np.sin(turn) * out_ + np.cos(turn) * across, up + 0.02], -1).reshape(-1, 3))
+        tone.extend(q.ravel())
+        for i in range(8):
+            for j in range(4):
+                k = base + i * 5 + j
+                faces.append((k, k + 1, k + 6, k + 5))
+                which.append(mat)
+
+    for ring, (n, open_, long) in enumerate(((7, 0.25, 0.072), (8, 0.62, 0.068), (8, 0.95, 0.058), (7, 1.2, 0.046))):
+        for k in range(n):
+            strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), open_ + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)
+    for k in range(46):
+        strip(r.uniform(0, math.tau), r.uniform(0.75, 1.45), r.uniform(0.018, 0.030), 0.0013, -0.3, 1)
+    o = kit.mesh(name, np.array(verts), np.array(faces))
+    bpy.context.scene.collection.objects.unlink(o)
+    o.data.attributes.new("out", "FLOAT", "POINT").data.foreach_set("value", np.array(tone, "f4"))
+    o.data.materials.append(PETAL)
+    o.data.materials.append(HEART)
+    o.data.polygons.foreach_set("material_index", np.array(which, "i4"))
+    o.data.polygons.foreach_set("use_smooth", np.ones(len(which), bool))
+    return o
+
+
+PAD, PETAL = pad_paint(), petal_paint()
+heart = s.Paint("heart")
+heart.body.inputs["Base Color"].default_value, heart.body.inputs["Roughness"].default_value = (0.85, 0.42, 0.02, 1), 0.6
+HEART = heart.m
+lily = np.random.default_rng(14)
+pads, flowers = [lily_leaf(lily, f"pad-{k}") for k in range(9)], [lily_flower(lily, f"flower-{k}") for k in range(5)]
+at, wide = [], []
+# rafts of them, thick in the middle and thinning outward: each leaf finds its own room
+for cx, cy, rx, ry, n in ((1.35, 5.6, 1.5, 0.9, 420), (-1.7, 8.2, 1.7, 1.3, 520), (2.9, 11.0, 2.2, 1.6, 560), (-0.9, 16.5, 2.6, 2.0, 520), (3.6, 21.0, 3.2, 2.6, 520), (-5.0, 26.0, 3.0, 3.0, 420), (-0.3, 4.1, 0.6, 0.35, 40)):
+    for _ in range(n):
+        px, py = cx + lily.normal(0, 0.5) * rx, cy + lily.normal(0, 0.5) * ry
+        size = lily.uniform(0.055, 0.135)
+        if outside(np.array(px), np.array(py)) < -0.25 and all((px - q[0]) ** 2 + (py - q[1]) ** 2 > (0.86 * (size + w)) ** 2 for q, w in zip(at, wide)):
+            at.append((px, py))
+            wide.append(size)
+at, wide = np.array(at), np.array(wide)
+print("lily leaves", len(at), flush=True)
+for k, ((px, py), size) in enumerate(zip(at, wide)):
+    o = s.link(pads[k % 9].copy())
+    o.location, o.scale, o.rotation_euler = (px, py, 0.009), (size, size, size), (*lily.normal(0, 0.012, 2), lily.uniform(0, math.tau))
+    if lily.uniform() < 0.13:  # its flower stands beside it
+        f, way = s.link(flowers[k % 5].copy()), lily.uniform(0, math.tau)
+        f.location = (px + math.cos(way) * size, py + math.sin(way) * size, lily.uniform(0.0, 0.05))
+        f.scale, f.rotation_euler = (lily.uniform(0.85, 1.25),) * 3, (*lily.normal(0, 0.16, 2), lily.uniform(0, math.tau))
+
+s.focus(9.0, 9.0)
 s.light_up(
     light,
-    ("evening_road_01_puresky", SUN, 15, 15.0, (1, 0.70, 0.40), 0.5),
-    ("qwantani_moonrise_puresky", SUN, 26, 6.0, (1, 1, 1), 0.3),
+    ("kloofendal_43d_clear_puresky", SUN, 13, 9.0, (1, 0.72, 0.42), 1.1),
+    ("qwantani_moonrise_puresky", MOON, 26, 6.0, (1, 1, 1), 0.3),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

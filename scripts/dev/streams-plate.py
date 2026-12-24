@@ -99,7 +99,7 @@ def main(name, folder):
     mask = np.clip(sway, 0, 1) * 0.4 * np.clip((40 - far) / 25, 0, 1)
     across = down = np.zeros((h, w), "f4")
     if s.get("still"):  # a pond: a mirror, with no current
-        pool = gaussian_filter(((np.abs(where[..., 2]) < 0.002) & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
+        pool = gaussian_filter(((np.abs(where[..., 2]) < 0.006) & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
         mask = np.where(pool > 0.5, 0.5, mask * (1 - pool))
     if "map" in s:
         files = [f"{KEPT}/{f}" for f in os.listdir(KEPT) if f.startswith(name + "-") and f.count("-") == name.count("-") + 2]
