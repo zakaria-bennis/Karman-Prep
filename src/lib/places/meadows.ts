@@ -32,6 +32,17 @@ vec2 spot(vec3 dir, float far) { return dir.xy * far; }
 float gust(vec2 ground, float wide) {
   return smoothstep(.40, .70, two(ground / wide, vec2(-WIND, .22) * BREEZE / wide));
 }
+// A dusk with bright clouds and no stars yet: sky.ts takes a cloud's lit edge for a star and makes it flicker. This gives
+// the sky back as it was photographed, with only the breath of thin cloud passing before it
+vec3 starless(vec3 light, vec2 at) {
+  float much = skyAt(at) * (1. - uLight);
+  if (much <= 0.) return light;
+  vec3 still = texture(uNight, at).rgb, seen = stars(still, at);
+  vec2 p = at * vec2(.62, 1.7) + vec2(uEye * .37 - uTime * .0010 * WIND, uHalf * 5. + uPitch * 3.);
+  float thin = noise(p) * .6 + noise(p * 2.3 + vec2(uTime * .0004, .31)) * .4;
+  still *= 1. + vec3(.30, .28, .25) * smoothstep(.40, .85, thin);
+  return max(light + (still * still - seen * seen) * uTopNight * (1. - uLight), 0.);
+}
 // how grass and flowers move: a gust lays them over, and they spring back a little more than once a second, each in its
 // own time. "tall": how far a stem's head moves in a gust, in metres; less with distance
 vec2 sway(vec2 at, float far, float tall) {
