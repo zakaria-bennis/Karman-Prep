@@ -177,11 +177,14 @@
     "cenote": [
       96,
       88
+    ],
+    "green-hills": [
+      95,
+      90
     ]
   },
   "passed": [],
   "now": [
-    "green-hills",
     "coast"
   ]
 }

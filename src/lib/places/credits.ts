@@ -143,7 +143,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  "green-hills": { name: "The green hills", where: "Šumadija, Serbia", survey: "srtm" },
+  "green-hills": {
+    name: "The green hills",
+    where: "The hills above the Santa Clara Valley, California",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
+  },
   "red-arches": {
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
