@@ -36,12 +36,14 @@ vec3 leaning(vec2 p, float fine) {
   // the wind touches it in patches that travel with it; between them it lies almost flat
   vec2 g = p - WIND * uTime * .6;
   float gust = .30 + 1.5 * smoothstep(.40, .68, noise(g / vec2(210., 150.)) * .65 + noise(g / vec2(83., 61.)) * .35);
-  vec2 warp = vec2(noise(p / 47. + .2), noise(p / 53. + .7)) * 2.4;
+  // no crest runs far: they come in groups, bend, and break off
+  vec2 warp = vec2(noise(p / 47. + .2), noise(p / 53. + .7)) * 2.4 + vec2(noise(g / 17. + .5), noise(g / 19. + .1)) * 1.5;
+  float group = .35 + 1.3 * noise(g / 29. + .33);
   for (int i = 0; i < 12; i++) {
     float n = float(i), l = .42 * pow(1.29, n) * (1. + .13 * sin(n * 7.1)); // metres from crest to crest: .4 to 7
     float turn = sin(n * 12.9898 + 1.7) * 1.05;
     vec2 way = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * wind;
-    float k = 6.2832 / l, much = .030 * force * .5 * (l < 1.2 ? gust : .5 + .5 * gust) * pow(l, -.22);
+    float k = 6.2832 / l, much = .030 * force * .5 * (l < 1.2 ? gust : .5 + .5 * gust) * pow(l, -.22) * (l < 2. ? 1. : group * 1.7 / l * 1.18);
     float seenOf = smoothstep(.9, .28, fine / l);
     s += way * much * seenOf * cos(k * dot(p + warp * l * .5, way) - sqrt(9.81 * k) * uTime + n * 2.4);
     lost += much * much * .5 * (1. - seenOf);
@@ -72,9 +74,12 @@ vec3 mirrored(vec3 dir, vec3 deep) {
     float o = float(i) * 1.4;
     vec3 v = normalize(vec3(r.xy, abs(r.z + o * l.z * 1.1) + .001));
     vec2 at = clamp(onPicture(vec3(p, -uEye) + v * d), .003, .997);
-    for (int j = 0; j < 3; j++) if (mask(at) > .5) at.y -= .010; // never the water itself
+    // never the water itself: a ray that comes back to it met the underside of something, dark; not its bright rim
+    float under = 1.;
+    for (int j = 0; j < 5; j++) if (mask(at) > .45) { at.y -= .011; under = .45; }
+    if (under < 1.) at.y -= .016;
     float w = exp(-o * o * .35);
-    light += seen(at) * w;
+    light += seen(at) * w * under;
     sum += w;
   }
   return mix(deep, light / sum * .96, shine);

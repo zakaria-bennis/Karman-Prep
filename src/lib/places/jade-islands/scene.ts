@@ -9,7 +9,7 @@ const shader =
   SHADE +
   MIRROR +
   /* glsl */ `
-float wet(vec2 at) { return smoothstep(.45, .85, mask(at)); }
+float wet(vec2 at) { return smoothstep(.42, .58, mask(at)); }
 vec2 stir(vec2 at, float far) {
   float leaf = smoothstep(.08, .36, mask(at)) * (1. - step(.42, mask(at)));
   float gust = noise(vec2(uTime * .021 + at.x * .4, uTime * .006 + at.y * .3)) - .42;
@@ -34,6 +34,16 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float milk = .8 + .5 * noise(p / 260. + .3) - .1 * noise(p / 71.);
     vec3 deep = mix(vec3(.0040, .0165, .0150), vec3(.022, .106, .086), uLight) * milk * mix(.75, 1., shade);
     land = mix(land, mirror(dir, deep), w);
+  }
+  else if (dir.z < 0. && far < 2500.) {
+    // the tide's mark: rock dark and wet a man high, above it a pale ragged line of old shells; small waves lap at it
+    float high = uEye + dir.z * far, along = dir.x * far;
+    float rag = noise(vec2(along / 23., .3)) + .5 * noise(vec2(along / 5., .7)) - .75;
+    float wetTo = 1.7 + rag * 1.1, lap = .28 + .16 * sin(uTime * 1.7 + along * .31) + .14 * sin(uTime * 1.1 - along * .17);
+    float shells = smoothstep(wetTo, wetTo + .4, high) * smoothstep(wetTo + 2., wetTo + .7, high) * noise(vec2(along / 9., high / 4.));
+    land *= 1. - .62 * smoothstep(wetTo + .5, wetTo - .3, high);
+    land *= 1. - .5 * smoothstep(lap + .15, lap - .1, high);
+    land *= 1. + .9 * shells;
   }
   return air(land, dir, far);
 }
