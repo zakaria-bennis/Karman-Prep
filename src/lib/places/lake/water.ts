@@ -44,7 +44,8 @@ vec3 tilt(vec2 at, float span, float steep) {
     float way = .35 + 1.05 * sin(n * 2.4 + .8);
     vec2 to = vec2(cos(way), sin(way));
     float across = 2. * uHalf / uSize.x * r;
-    float seen = smoothstep(1.6, 5., size / mix(across, dot_, abs(to.y)));
+    // a wave of a few points on the screen would only break the picture into grains
+    float seen = smoothstep(7., 22., size / mix(across, dot_, abs(to.y)));
     float phase = k * dot(p, to) + 6. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) - mod(sqrt(9.81 * k) * uTime, 6.2832) + n * 2.1;
     float group = .45 + .55 * sin(phase * .137 + n * 1.3 + uTime * .11);
     slope += to * cos(phase) * group * seen * (1. - .055 * n);
