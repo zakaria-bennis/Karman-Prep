@@ -95,7 +95,7 @@ def planted(near, far, step):
     return x[ok], y[ok]
 
 
-for close, near, far, along in ((0, 1.6, 11, 1), (1, 11, 60, 1), (2, 60, 260, 3), (2, 260, 900, 6)):
+for close, near, far, along in ((0, 1.6, 28, 1), (1, 28, 130, 1), (2, 130, 300, 3), (2, 300, 900, 6)):
     x, y = planted(near, far, 0.42 * along)
     vigour = 1.1 * np.clip(1 + 0.10 * m.over(blot, x, y, 70) + 0.07 * m.over(small, x, y, 19) + rng.normal(0, 0.07, len(x)), 0.62, 1.25)
     ok = (rng.uniform(size=len(x)) > 0.018) & m.seen(x, y, ground, EYE, 0.7, 0.3)  # here and there one has died
@@ -125,15 +125,15 @@ m.spread("pebbles", pebbles, x[ok], y[ok], ground, 0.012 + 0.10 * rng.uniform(si
 trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(trees, 0.497, 0.8, 1.0)
 m.woods("woods", trees, land, ground, EYE, HALF, 900, 9000, 9, (6, 13), least=0.60, dark=0.10, most=90000)
-x, y = m.places(330, 1500, 9, HALF, 10)
+x, y = m.places(330, 1500, 5, HALF, 10)
 f = field(x, y)
-ok = (f < -3) & (f > -14) & (rng.uniform(size=len(x)) < np.clip(0.10 + 0.4 * m.over(small, x, y, 260), 0.02, 0.6))
-m.spread("hedge", trees, x[ok], y[ok], ground, rng.uniform(2.5, 7.5, ok.sum()) / 4.6, None, 0.3, 0.0, 0.06)
+ok = (f < -3) & (f > -14) & (rng.uniform(size=len(x)) < np.clip(-0.35 + 1.1 * m.over(small, x, y, 260), 0, 0.95))
+m.spread("hedge", trees, x[ok], y[ok], ground, rng.uniform(1.8, 7.5, ok.sum()) / 4.6, None, 0.3, 0.0, 0.06)
 
 
 house = importlib.import_module("meadows-house")
-house.cabin(m, ground, light, -52.0, 246.0, 0.5)
-for x0, y0, size, turn, which in ((-44.5, 251.0, 1.75, 0.4, 0), (-61.0, 256.0, 1.1, 2.2, 2)):
+house.cabin(m, ground, light, -52.0, 246.0, 0.5, glow=3.0)
+for x0, y0, size, turn, which in ((-45.2, 247.0, 1.9, 0.4, 0), (-58.5, 251.0, 1.35, 2.2, 2), (-41.5, 254.0, 1.3, 3.1, 1), (-62.0, 256.0, 1.6, 1.2, 0), (-55.0, 256.0, 1.75, 5.0, 1), (-38.0, 251.0, 0.7, 2.0, 2), (-50.6, 243.2, 0.42, 4.0, 2)):
     o = trees[which].copy()
     o.location, o.scale, o.rotation_euler = (x0, y0, float(ground(np.array([x0]), np.array([y0]))[0]) - 0.2), (size,) * 3, (0, 0, turn)
     bpy.context.scene.collection.objects.link(o)

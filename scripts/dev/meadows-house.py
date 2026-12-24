@@ -40,4 +40,18 @@ def cabin(m, ground, light, x0, y0, turn, long=6.2, deep=4.6, wall=2.9, roof=1.3
     body("walls", walls, "castle_wall_slates", 3.0, *tint)
     body("tiles", slopes, "clay_roof_tiles", 2.6, *tiles)
     body("door", [[(0.7, -b - 0.02, 0), (1.7, -b - 0.02, 0), (1.7, -b - 0.02, 2.0), (0.7, -b - 0.02, 2.0)]], None, 1, 1, 0)
-    body("window", [[(-1.7, -b - 0.02, 1.1), (-0.95, -b - 0.02, 1.1), (-0.95, -b - 0.02, 1.95), (-1.7, -b - 0.02, 1.95)]], None, 1, 1, glow)
+    w = -b - 0.02
+    body("window", [[(-1.7, w, 1.1), (-0.95, w, 1.1), (-0.95, w, 1.95), (-1.7, w, 1.95)]], None, 1, 1, glow)
+    bars = [[(-1.35, w - 0.03, 1.1), (-1.29, w - 0.03, 1.1), (-1.29, w - 0.03, 1.95), (-1.35, w - 0.03, 1.95)], [(-1.7, w - 0.03, 1.60), (-0.95, w - 0.03, 1.60), (-0.95, w - 0.03, 1.66), (-1.7, w - 0.03, 1.66)]]
+    shut = [[(x, w - 0.03, 1.05), (x + 0.42, w - 0.03, 1.05), (x + 0.42, w - 0.03, 2.0), (x, w - 0.03, 2.0)] for x in (-2.14, -0.93)]
+    body("frame", bars + shut, None, 1, 1, 0)
+    c = min(a - 0.7, 1.9)  # a chimney
+    body("chimney", [[(c + p, q, t - 0.5), (c + r, s_, t - 0.5), (c + r, s_, t + 0.75), (c + p, q, t + 0.75)] for p, q, r, s_ in ((-0.3, -0.3, 0.3, -0.3), (0.3, -0.3, 0.3, 0.3), (0.3, 0.3, -0.3, 0.3), (-0.3, 0.3, -0.3, -0.3))], "castle_wall_slates", 3.0, *tint)
+    if light == "night" and glow:  # what falls out of the window onto the ground before it
+        lamp = bpy.data.lights.new("window", "AREA")
+        lamp.size, lamp.energy, lamp.color = 0.8, glow * 14, (1, 0.52, 0.18)
+        o = bpy.data.objects.new("window", lamp)
+        c, s_ = np.cos(turn), np.sin(turn)
+        o.location = (x0 - 1.32 * c - (w - 0.2) * s_, y0 - 1.32 * s_ + (w - 0.2) * c, lift + 1.5)
+        o.rotation_euler = (np.radians(55), 0, turn)
+        bpy.context.scene.collection.objects.link(o)
