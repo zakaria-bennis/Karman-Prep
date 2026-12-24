@@ -67,6 +67,7 @@ export const PLACE_NAMES = [
   "frost-meadow",
   "pale-towers",
   "cenote",
+  "tulip-fields",
 ] as const;
 /** Where the page's root says each still picture is, for components/portal/places.css. */
 export const STILLS = ["day", "night", "day-phone", "night-phone"] as const;
