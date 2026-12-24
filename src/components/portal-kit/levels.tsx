@@ -2,6 +2,7 @@
 // five names and four shades of blue. The classes are the Library's (library.module.css), so there is one
 // definition of each mark. They need the Library's `library` class on an ancestor (kitRoot in kit.tsx).
 import type { ReactNode } from "react";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { LEVELS, TOP, TOP_DOWN } from "@/app/dashboard/student/_portal/skills72";
 import kit from "./kit.module.css";
@@ -61,7 +62,7 @@ export function LevelKey({ counts, only = TOP_DOWN }: { counts: number[]; only?:
       {only.map((level) => (
         <li key={level}>
           <span>
-            <i data-level={level} className={lib.swatch} />
+            <CardMark level={level} size={20} />
             {LEVELS[level]}
             <b>{counts[level] ?? 0}</b>
           </span>

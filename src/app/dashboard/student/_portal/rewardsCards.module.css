@@ -1,5 +1,5 @@
 /* The skill cards' piece of Rewards (RewardsCards.tsx): on a computer one low line across the page, so the box, the
-   coins and the characters keep their place; on a phone a page of its own. */
+   coins and the characters keep their place; on a phone a page of its own. Its cards turn past as a carousel. */
 .cards {
   display: grid;
   gap: 20px;
@@ -29,13 +29,53 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* every card earned, Platinum first, turning past from right to left without end (founder, 2026-12-24) */
+.carousel {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel[data-turns] {
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+
 .best {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex: none;
+  gap: 12px;
   margin: 0;
-  padding: 0;
+  padding: 6px 12px 10px 0;
   list-style: none;
+}
+
+.best li {
+  flex: none;
+  width: 78px;
+}
+
+.carousel[data-turns] .best {
+  animation: turn var(--turn, 60s) linear infinite;
+}
+
+/* a pointer or a finger on the line holds it still, so a card can be read and pressed */
+.carousel[data-turns]:hover .best,
+.carousel[data-turns]:focus-within .best,
+.carousel[data-turns]:active .best {
+  animation-play-state: paused;
+}
+
+@keyframes turn {
+  to {
+    translate: -100% 0;
+  }
 }
 
 .best button {
@@ -74,16 +114,10 @@
     padding-left: 14px;
   }
 
-  .best,
+  .carousel,
   .none {
     grid-row: 1 / 3;
     grid-column: 2;
-  }
-
-  .best {
-    grid-template-columns: repeat(10, minmax(0, 78px));
-    justify-content: center;
-    gap: 12px;
   }
 
   .see {
@@ -101,5 +135,9 @@
 @media (prefers-reduced-motion: reduce) {
   .best button {
     transition: none;
+  }
+
+  .carousel[data-turns] .best {
+    animation: none;
   }
 }

@@ -13,6 +13,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
+import { CardMark } from "./cards/CardMark";
 import { CardPic } from "./cards/CardPic";
 import styles from "./library.module.css";
 import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
@@ -85,8 +86,8 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) =
       {TOP_DOWN.map((level) => {
         const inner = (
           <>
-            {/* the ring's own blue, so a part of the ring is found by its name */}
-            <i data-level={level} className={styles.swatch} />
+            {/* the level's own small card: a blue square beside the word Gold "looks weird" (founder, 2026-12-24) */}
+            <CardMark level={level} size={20} />
             {LEVELS[level]}
             <b>{counts[level]}</b>
           </>
@@ -207,12 +208,12 @@ export default function Library({
             <div
               className={styles.ring}
               role="img"
-              aria-label={`${share(all)}% of skills Platinum`}
+              aria-label={`${share(all)}% of skills mastered`}
             >
               <i data-ring style={{ background: ringOf(tally(all)) }} />
               <p>
                 <b>{share(all)}%</b>
-                Platinum
+                skills mastered
               </p>
             </div>
             <div className={styles.standingWords}>
