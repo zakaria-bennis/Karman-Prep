@@ -99,7 +99,7 @@ woods.grade("twig", 0.75, 0.8, (0.9, 1.0, 0.85))
 
 AIR = (0.0011, (-90, 90, -20, 150, -3, 50), (1, 1, 1), 0.62)
 if light == "night":
-    woods.evening((0.20, 0.16, 0.20), (0.70, 0.34, 0.12), (28, 8, 55, (2.4, 0.95, 0.22)))  # the sun has just gone behind the hills
+    woods.evening((0.27, 0.25, 0.34), (0.70, 0.34, 0.12), (28, 8, 55, (2.4, 0.95, 0.22)))  # the sun has just gone behind the hills
 else:
     kit.sky("kloofendal_misty_morning_puresky", 28, 40, 0.0, (1, 1, 1), 1.2)
     woods.lamp(28, 36, 95, (1, 0.86, 0.62), 0.5)
