@@ -72,13 +72,13 @@ def colour(x, y, z, n, steep, bed, field):
     shade = beds.shade[bed]
     rock = canyon.beds(z + 7 * field(x, y, 300), BEDS)
     rock = rock * np.exp(0.13 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
-    seen = above.ground_colour(x, y, 0.70, 1.3)
+    seen = above.ground_colour(x, y, 0.70, 1.55)
     near, wide = (f.at(f.lit, x, y)[..., None] for f in (flown, far_off))
     other = wide * far_off.grain(x, y) + (1 - wide) * np.exp(0.10 * field(x, y, 14) + 0.10 * field(x, y, 5))[..., None]
     seen = seen * (near * flown.grain(x, y) + (1 - near) * other)
     beyond = np.clip((np.hypot(x, y) - 19000) / 3000, 0, 1)[..., None]
     seen = seen * (1 - beyond) + beyond * np.array([0.215, 0.150, 0.100])
-    face = 0.55 * steep[..., None]
+    face = 0.72 * steep[..., None]
     return seen * (1 - face) + rock * face
 
 
@@ -122,6 +122,7 @@ if light == "night":
     kit.sky("qwantani_dusk_2_puresky", 62, 10.5, 4.2, (1, 0.38, 0.14), 0.15)
     canyon.tinted_sky((0.80, 0.88, 1.15))
 else:
-    kit.sky("kloppenheim_06_puresky", 112, 27, 6.5, (1, 0.83, 0.62), 0.6)
+    kit.sky("kloofendal_43d_clear_puresky", 112, 18, 9.0, (1, 0.70, 0.41), 1.25)  # the last hour: red bands, violet shade
+    canyon.tinted_sky((0.92, 0.97, 1.08))
 cut.only(os.environ.get("CROP"))
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
