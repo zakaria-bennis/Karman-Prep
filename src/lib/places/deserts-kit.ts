@@ -15,11 +15,20 @@ float smoothFar(vec2 at) {
   }
   return NEAR * exp(sum / n * log(FAR / NEAR));
 }
+// one wind for everything: 1 where it blows to the right, -1 to the left. The clouds decide, for their strip can only
+// come from one side (sky.ts); without any it blows to the right
+float windward() {
+#ifdef CLOUDS_BY_DAY
+  return uStripDay.y < 0. ? 1. : -1.;
+#else
+  return 1.;
+#endif
+}
 // a breeze in the plants near the eye: each leans a little on its own, all of them when a gust comes by
 vec2 breeze(vec2 at, float far, float reach) {
   float near = smoothstep(reach, reach * .25, far);
   if (near <= 0.) return at;
-  float gust = noise(vec2(at.x * .35 - uTime * .021, uTime * .0045)) - .5;
+  float gust = noise(vec2(at.x * .35 - windward() * uTime * .021, uTime * .0045)) - .5;
   float small = noise(at * vec2(2.2, 3.1) + vec2(uTime * .031, uTime * .017)) - .5;
   float beat = sin(uTime * 1.7 + at.x * 70. + at.y * 40.) * (.5 + gust);
   return at + near * vec2(gust * .0040 + small * .0032 + beat * .00045, small * .0011);
@@ -62,8 +71,8 @@ vec3 grains(vec3 light, vec2 at, float far, float much) {
 }
 // soft shadows of clouds crossing the land: 0 in the open, 1 below a cloud
 float shadows(vec2 p, float speed) {
-  return smoothstep(.48, .72, noise(vec2(p.x - uTime * speed, p.y) * .00042) * .7
-                            + noise(vec2(p.x - uTime * speed, p.y + 900.) * .0011) * .3);
+  return smoothstep(.48, .72, noise(vec2(p.x - windward() * uTime * speed, p.y) * .00042) * .7
+                            + noise(vec2(p.x - windward() * uTime * speed, p.y + 900.) * .0011) * .3);
 }
 // fine sand that runs low over the ground in long threads, in gusts: how much of it lies over a point. p: the ground
 // there in metres, x along the wind (from ground()); far: how far off it is

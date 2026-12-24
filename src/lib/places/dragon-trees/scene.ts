@@ -1,4 +1,4 @@
-/* Dragon trees on a green high plain, shadows of clouds sailing over it (scripts/dev/dragon-trees-scene.py). */
+/* Wind: light, 2 m/s, to where the clouds go. Dragon trees on a green high plain, shadows of clouds sailing over it (scripts/dev/dragon-trees-scene.py). */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 

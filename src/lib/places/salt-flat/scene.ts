@@ -1,4 +1,4 @@
-/* A salt flat under a finger's depth of water: the evening sky twice, its clouds sailing in both (salt-flat-scene.py). */
+/* Wind: none but a breath now and then, to the left, where the high clouds go. A salt flat under a finger's depth of water: the evening sky twice, its clouds sailing in both (salt-flat-scene.py). */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 

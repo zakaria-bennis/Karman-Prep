@@ -1,4 +1,4 @@
-/* Old baobabs on a grassy plain at the end of the day, wind in the grass (scripts/dev/baobabs-scene.py). */
+/* Wind: light, 2 m/s, to where the clouds go. Old baobabs on a grassy plain at the end of the day, wind in the grass (scripts/dev/baobabs-scene.py). */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 

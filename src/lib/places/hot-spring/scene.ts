@@ -1,4 +1,4 @@
-/* A hot spring in rings of colour, its steam drifting off with the morning wind (scripts/dev/hot-spring-scene.py). */
+/* Wind: light, 1.5 m/s, to where the clouds go. A hot spring in rings of colour, its steam drifting off with the morning wind (scripts/dev/hot-spring-scene.py). */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -10,10 +10,10 @@ float steam(vec3 p) {
   vec3 q = p - POOL;
   float up = q.z;
   if (up < 0. || up > 42.) return 0.;
-  q.x -= up * .9;
+  q.x -= windward() * up * .9;
   float over = 1. - smoothstep(30., 62. + up * .5, length(q.xy * vec2(1., .95)));
   if (over <= 0.) return 0.;
-  vec2 way = vec2(q.x - uTime * 1.5, q.y + up * .7 - uTime * .35);
+  vec2 way = vec2(q.x - windward() * uTime * 1.5, q.y + up * .7 - uTime * .35);
   float big = noise(way * .0095 + vec2(0., up * .007 - uTime * .005));
   float fine = noise(way * .031 + vec2(uTime * .008, -up * .03));
   float thick = smoothstep(.40, .82, big * .68 + fine * .36);

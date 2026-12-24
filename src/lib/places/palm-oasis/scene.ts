@@ -1,4 +1,4 @@
-/* Palms round a pool between two dunes: wind in their leaves and on the water (scripts/dev/palm-oasis-scene.py). */
+/* Wind: light, 2 m/s, to where the clouds go. Palms round a pool between two dunes: wind in their leaves and on the water (scripts/dev/palm-oasis-scene.py). */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -19,9 +19,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * mix(.14, .24, uLight) * smoothstep(40., 160., far);
-  light = desertAir(light, at, dir, 60000.);
-  vec3 lit = mix(vec3(.060, .068, .080), vec3(.80, .56, .36), uLight);
-  return mix(light, lit, smoking(at, far, 1., 60., 500.) * mix(.34, .20, uLight));
+  return desertAir(light, at, dir, 60000.);
 }
 `;
 
