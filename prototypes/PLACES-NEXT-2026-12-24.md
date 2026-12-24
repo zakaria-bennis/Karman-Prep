@@ -84,6 +84,8 @@ metres a second, divided by the distance, against the width of the view.
 - Surf: a wave every 8 to 14 s on an open coast, 3 to 5 s in a bay. It turns toward the beach, rises, breaks where the water is
   about as deep as it is high, runs up, slows, and the wash pulls back under the next one. Foam stays behind, thins and
   drifts. Wet sand is dark and mirrors, and dries slowly.
+- Before a film is used, and before anyone calls its waves wrong: lay one column of the clip out over time. On an open sea seen
+  from the shore the big swells come down the picture toward us, while small ripples slide back up their faces. Both are right.
 - A stream runs downhill, fast in the narrows and over stones, slow at its banks, turning behind each stone. Standing
   waves stay in place while the water goes through them. White begins where it breaks and fades downstream.
 - **A fall accelerates**: 4 m/s after 1 m, 10 m/s after 5 m, 14 m/s after 10 m. From top to bottom takes 0.45 s for 1 m, 1 s for 5 m,
