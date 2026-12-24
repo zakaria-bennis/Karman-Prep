@@ -32,15 +32,19 @@ def scan(kind, box, metres, name):
 
 
 flown = survey.linz_photos(SHEETS, "southland/southland_2005-2011_0.75m")
-wide, top, ground = scan("dsm", FAR, 5, "island_far"), scan("dsm", MID, 1, "island_top"), scan("dem", MID, 1, "island_ground")
-wide = survey.ashore(wide, scan("dem", FAR, 5, "island_base"), 5, 8000)
+wide, top, ground = scan("dsm", FAR, 3, "island_far"), scan("dsm", MID, 1, "island_top"), scan("dem", MID, 1, "island_ground")
+base = scan("dem", FAR, 3, "island_base")
+wide, base = survey.ashore(wide, base, 3, 8000), survey.ashore(base, base, 3, 8000)
 top, ground = survey.ashore(top, ground, 1, 300), survey.ashore(ground, ground, 1, 300)
 FILM = dict(grade=(0.90, 0.72, 0.46), quiet=0.92)  # the film was blue, and the forest is a dark olive
-pictures = survey.paint("island_mid", view, flown, MID, 0.75, top, 1, 1200 - LEVEL, **FILM), survey.paint("island_far", view, flown, FAR, 3, wide, 5, 1200 - LEVEL, **FILM)
+pictures = survey.paint("island_mid", view, flown, MID, 0.75, top, 1, 1200 - LEVEL, **FILM), survey.paint("island_far", view, flown, FAR, 3, wide, 3, 1200 - LEVEL, **FILM)
 x, y, h, tall = survey.crowns(top, ground, 1, MID[0], MID[2])
 close = np.where(ground > 0, ground + 0.4 * minimum_filter(np.clip(top - ground, 0, 40), 9), ground)
-land = survey.Relief((close, MID[0], MID[2], 1), (wide, FAR[0], FAR[2], 5))
-del top, ground
+far = np.where(base > 0, base + 0.5 * minimum_filter(np.clip(wide - base, 0, 40), 3), base)
+land = survey.Relief((close, MID[0], MID[2], 1), (far, FAR[0], FAR[2], 3))
+# the woods beyond, tree by tree, as far as one can tell trees apart
+far_ones = survey.crowns(wide, base, 3, FAR[0], FAR[2], apart=4.5, least=3.0)
+del top, ground, wide, base
 survey.carpet(lakes, land, pictures, 60, 15800, 0.60, int(2600 * fine), int(2600 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5)
 keep = (y > 70) & (np.abs(x) < y * 0.58 + 15) & (h > 0.3) & (y < 2950)
 x, y, h, tall = x[keep], y[keep], h[keep], np.clip(tall[keep], 2.5, 32)
@@ -49,6 +53,13 @@ small = near & (tall < 9)
 for name, some, kinds in (("near", near & ~small, (survey.BUSH[3],)), ("young", small, survey.BUSH[:3]), ("wood", ~near, survey.BUSH)):
     if some.any():
         survey.wood(lakes, name, kinds, (x[some], y[some], h[some], tall[some]), pictures[0], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
+
+x, y, h, tall = far_ones
+keep = (y > 1000) & (y < 11000) & (np.abs(x) < y * 0.58) & (h > 0.3) & (tall < 45) & ((np.abs(x) > MID[1] - 60) | (y > 2940))
+x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
+keep = survey.seen(land, EYE, x, y, h + tall, 0.60) & (lakes.rng.uniform(size=len(x)) < (5800 / y) ** 2)
+print("far trees", keep.sum(), flush=True)
+survey.wood(lakes, "far wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
 
 # a tree on the bluff leans into the picture
 bough = kit.grab("island_tree_01", ["island_tree_01_LOD0"])[0]
