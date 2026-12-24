@@ -7,7 +7,7 @@
 /** Light is kept as the square root of itself over this (scripts/dev/gallery/pack.py). */
 export const LIGHT = { day: 6, dusk: 2.4 };
 
-const SHARED = /* glsl */ `
+export const SHARED = /* glsl */ `
 precision highp float;
 uniform vec3 uEye;
 uniform float uDay, uTime, uHere, uRaw;
@@ -101,24 +101,8 @@ void main() {
 }
 `;
 
-export const FRAG = /* glsl */ `
-${SHARED}
-varying vec3 vAt, vNormal, vPaint;
-varying vec2 vGrain, vLight, vLocal;
-#ifdef CORNERS
-varying vec3 vDayLit, vDuskLit;
-#else
-uniform sampler2D uLitDay, uLitDusk;
-#endif
-#ifdef SCAN
-uniform sampler2D uScan;
-#endif
-uniform sampler2D uAroundDay, uAroundDusk;
-uniform float uDim;
-#ifdef MOVES
-varying float vOpen;
-#endif
-#if defined(MOVES) || defined(SHADED)
+/** The hall's light on something that moves: from all round, and from the lamp with what stands in its way. */
+export const LIVE_LIGHT = /* glsl */ `
 uniform vec3 uSkyDay[9], uSkyDusk[9];
 /* the light from all round on a surface facing n */
 vec3 sky(vec3 s[9], vec3 n) {
@@ -126,16 +110,8 @@ vec3 sky(vec3 s[9], vec3 n) {
     + 1.092548 * (n.x * n.y * s[4] + n.y * n.z * s[5] + n.x * n.z * s[7])
     + 0.315392 * (3.0 * n.z * n.z - 1.0) * s[6] + 0.546274 * (n.x * n.x - n.y * n.y) * s[8]);
 }
-#endif
-#ifdef SKIN
-uniform sampler2D uSkin;
-uniform float uBlur;
-#endif
-#ifdef CLIP
-uniform float uDrum;
-#endif
-#if defined(MOVES) || defined(SHADED)
-uniform vec3 uLamp, uLampTo, uTops[3], uLeans[3], uWheel;
+uniform vec3 uLamp, uLampTo, uTops[3], uLeans[3], uBehind;
+uniform float uWide[3];
 uniform sampler2D uCast;
 uniform mat4 uCastFrom;
 /* the lamp over the work: what it throws on a point, before anything is in its way (kit.py, hour()) */
@@ -168,6 +144,34 @@ float unshaded(vec3 p, vec3 n) {
   }
   return open_ / 20.0;
 }
+`;
+
+export const FRAG = /* glsl */ `
+${SHARED}
+varying vec3 vAt, vNormal, vPaint;
+varying vec2 vGrain, vLight, vLocal;
+#ifdef CORNERS
+varying vec3 vDayLit, vDuskLit;
+#else
+uniform sampler2D uLitDay, uLitDusk;
+#endif
+#ifdef SCAN
+uniform sampler2D uScan;
+#endif
+uniform sampler2D uAroundDay, uAroundDusk;
+uniform float uDim;
+#ifdef MOVES
+varying float vOpen;
+#endif
+#if defined(MOVES) || defined(SHADED)
+${LIVE_LIGHT}
+#endif
+#ifdef SKIN
+uniform sampler2D uSkin;
+uniform float uBlur;
+#endif
+#ifdef CLIP
+uniform float uDrum;
 #endif
 #ifdef FLOOR
 uniform sampler2D uMirror;
@@ -221,18 +225,19 @@ void main() {
   if (uDay < 0.996) lit += (1.0 - uDay) * EVENING(open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)}));
 #endif
 #ifdef SHADED
-  /* the tops, and the stone, keep the sky off what lies under them */
+  /* what moves keeps the sky off what lies under it */
   float shut = 0.0;
   for (int i = 0; i < 3; i++) {
-    float wide = i < 2 ? 0.19 : 0.06;
+    float wide = uWide[i];
+    if (wide <= 0.0) continue;
     vec3 to = uTops[i] + (i < 2 ? uLeans[i] * 0.1 : vec3(0.0)) - real;
     float d2 = dot(to, to);
     to /= sqrt(d2);
     float flat_ = i < 2 ? 0.3 + 0.7 * abs(dot(uLeans[i], to)) : 1.0;
     shut += wide * wide * flat_ * clamp(dot(way, to) * 1.1 + 0.1, 0.0, 1.0) / (d2 + wide * wide);
   }
-  /* and by day the wheel leaves the faintest shade on the wall behind it */
-  float behind = uDay * 0.13 * smoothstep(0.5, 0.08, length(real.xy - vec2(uWheel.x, uWheel.y - 0.03)))
+  /* and by day a wide thing leaves the faintest shade on the wall behind it */
+  float behind = uDay * uBehind.z * smoothstep(0.5, 0.08, length(real.xy - vec2(uBehind.x, uBehind.y - 0.03)))
                * smoothstep(0.05, 0.0, real.z);
   lit *= (1.0 - 0.88 * min(shut, 1.0)) * (1.0 - behind);
 #endif

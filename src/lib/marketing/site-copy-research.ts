@@ -27,7 +27,7 @@ retrieval name: Recall beats rereading
 retrieval found: A week after studying a passage, students who had practiced recalling it remembered 56%. Students who spent the same time rereading it remembered 42%.
 retrieval source: Roediger and Karpicke, Psychological Science, 2006
 retrieval karman: Your student learns by answering. Every skill has its own practice set, and it adapts to how they do.
-retrieval picture: Two wool cords pinned to linen. After five minutes, rereading leads 81% to 75%. After a week, answering leads 56% to 42%.
+retrieval picture: Two trays of sand under a carved leaf. A rake drew perfect rings in one, and the leaf's wind has blurred them. A ball wore a deep path into the other, and the path is still there.
 spacing short: Spacing
 spacing name: Spaced practice beats cramming
 spacing found: People who went over the same facts again three weeks later remembered 77% more, almost a year on, than people who did it all in one sitting. The longer the memory had to last, the longer the best gap.
@@ -45,7 +45,7 @@ mixed name: Mixed practice beats one type at a time
 mixed found: In 54 seventh-grade math classes, students whose practice mixed the problem types scored 61% on a surprise test a month later. Classes that practiced one type at a time scored 38%.
 mixed source: Rohrer and colleagues, Journal of Educational Psychology, 2020
 mixed karman: The Daily 10 mixes ten questions from the skills your student misses most.
-mixed picture: Two panels of a hundred tiles. In the first, 38 are glazed. In the second, where the kinds are mixed, 61 are.
+mixed picture: Two carved crows with the same three keys and the same row of eight locks. The one that practiced mixed problems chose a key for each lock, opened all eight and flew off. The other used one key for everything, opened two and gave up.
 feedback short: Feedback
 feedback name: Useful feedback beats praise
 feedback found: Feedback is among the strongest influences on learning, about twice the average. Showing a student how to do better helped most. Praise did very little.
@@ -63,13 +63,13 @@ steps name: Small steps add up to more time
 steps found: In an experiment with 9,108 volunteers, people given a small goal to meet every week or two put in 7 to 8 percent more hours than people told to do a little each week toward one big goal.
 steps source: Rai and colleagues, Journal of Applied Psychology, 2023
 steps karman: The Challenge is two hard questions a day. It's a small ask, so it's easy to start.
-steps picture: One tall block of walnut, and beside it fifty narrow oak steps that climb to the same height.
+steps picture: Two carved tortoises on the same long road, with a lettuce at the end of each. Bronze reeds bow to one with a leaf every few steps, and it has arrived. The other could see only the lettuce, and has stopped not far from the start.
 ai short: AI
 ai name: AI that hands over the answer backfires
 ai found: Nearly 1,000 high school students practiced math with AI. With a plain chatbot, practice scores were 48% higher, but exam scores were 17% lower than with no AI at all. With hints instead of answers, practice was 127% higher and exam scores held.
 ai source: Bastani and colleagues, PNAS, 2025
 ai karman: Your student answers first, and our tutors do the teaching. AI works in the background: it follows progress and plans what to practice next.
-ai picture: Stacks of paper on two shelves. In practice, both stacks made with AI are taller than the one without. On the exam, the plain AI stack is the shortest.
+ai picture: Three carved hands that practiced drawing circles on slates. One worked alone, one was held by a machine, and one was shown dots to join. Then each drew one last circle alone. The first and the third are round. The one the machine had held is crooked and does not close.
 read link: Read the study
 
 ## 84 Research: a week

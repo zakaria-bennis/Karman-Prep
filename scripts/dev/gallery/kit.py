@@ -217,6 +217,18 @@ class Shape:
                 faces.append([(j + 1) * sides + i, (j + 1) * sides + n, j * sides + n, j * sides + i])
         self.add(verts, faces, mat, smooth=True, **kw)
 
+    def put(self, other, matrix):
+        """Adds another shape's parts, moved: `matrix` is a 4 by 4 (a stretch would spoil the normals)."""
+        base, m = len(self.v), np.asarray(matrix, float)
+        co = np.asarray(other.v, float)
+        self.v.extend(map(tuple, co @ m[:3, :3].T + m[:3, 3]))
+        slots = [self.slot(s) for s in other.slots]
+        self.f.extend([base + i for i in face] for face in other.f)
+        self.uv.extend(other.uv)
+        self.mat.extend(slots[i] for i in other.mat)
+        self.paint.extend(other.paint)
+        self.smooth.extend(other.smooth)
+
     def build(self):
         me = bpy.data.meshes.new(self.name)
         me.from_pydata(self.v, [], self.f)

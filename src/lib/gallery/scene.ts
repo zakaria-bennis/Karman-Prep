@@ -25,7 +25,10 @@ import {
 import { makeRenderer } from "@/lib/places/kit";
 import { round, sheet, solid, type Solid } from "./files";
 import { lettering } from "./lettering";
-import { Sculpture } from "./sculpture";
+import { automaton, type Machine, type Site } from "./machine";
+import { Sand } from "./sand";
+import { Slates } from "./slates";
+import { Tops } from "./tops";
 import { DUST_FRAG, DUST_VERT, FRAG, VERT, WORD_FRAG, WORD_VERT } from "./paint";
 import { DOOR_IN, END_BAY, PITCH, WORKS, standing, type Pose, type WorkKey } from "./plan";
 
@@ -41,6 +44,15 @@ const TRAITS: Record<string, Record<string, string>> = {
   pale: { GLOSS: "4.0" },
   walnut: { GLOSS: "3.6" },
   oak: { GLOSS: "4.4" },
+};
+
+/** The works that move, and what plays them. */
+const MACHINES: Partial<Record<WorkKey, { load(site: Site): Promise<Machine> }>> = {
+  retrieval: Sand,
+  spacing: Tops,
+  mixed: automaton("mixed"),
+  steps: automaton("steps"),
+  ai: Slates,
 };
 
 /** One moment of the walk. */
@@ -66,7 +78,7 @@ export class GalleryScene {
   private shared: Uniforms;
   private scans: Partial<Record<(typeof SCANS)[number], Texture>> = {};
   private works = new Map<WorkKey, Group>();
-  private machine: Sculpture | null = null;
+  private machines = new Map<WorkKey, Machine>();
   private asked = new Set<WorkKey>();
   /** Every sheet of light on show, by file name, so a change of hour can fetch the other. */
   private lights: { name: string; into: Uniforms }[] = [];
@@ -250,18 +262,17 @@ export class GalleryScene {
     const { signal } = this.gone;
     const x = (WORKS.indexOf(key) + 1) * PITCH;
     try {
-      const names = key === "steps" ? ["flat"] : ["flat", "round"];
+      const names = ["flat", "round"];
       const parts = await Promise.all(names.map((n) => solid(`${key}-${n}`, signal)));
-      const wall = key === "spacing" ? await solid("spacing-shade", signal) : this.shade;
-      const machine =
-        key === "spacing"
-          ? await Sculpture.load(
-              x,
-              this.small,
-              (n, s, defines, uniforms) => this.dress(n, s, hour, false, defines, uniforms),
-              signal
-            )
-          : null;
+      const kind = MACHINES[key];
+      const wall = kind ? await solid(`${key}-shade`, signal) : this.shade;
+      const machine = await kind?.load({
+        x,
+        small: this.small,
+        dress: (n, s, defines, uniforms) => this.dress(n, s, hour, false, defines, uniforms),
+        hall: this.shared,
+        signal,
+      });
       const by: [Record<string, string>?, Uniforms?] = machine
         ? [{ SHADED: "" }, machine.shared]
         : [];
@@ -298,7 +309,7 @@ export class GalleryScene {
       this.works.set(key, group);
       this.hall.add(group);
       if (machine) {
-        this.machine = machine;
+        this.machines.set(key, machine);
         this.hall.add(machine.group);
         await this.renderer.compileAsync(machine.group, this.camera, this.scene);
       }
@@ -324,7 +335,7 @@ export class GalleryScene {
 
   /** True while something on the walls is moving by itself. */
   get busy() {
-    return !!this.machine?.busy;
+    return [...this.machines.values()].some((m) => m.busy);
   }
 
   size(w: number, h: number) {
@@ -359,10 +370,10 @@ export class GalleryScene {
       g.visible = x > pose.x - 7 && x < pose.x + (pose.yaw > 0.1 ? 60 : 11);
     }
 
-    const away = Math.abs(p - WORKS.indexOf("spacing") - 1);
-    if (this.machine) {
-      this.machine.group.visible = !!this.works.get("spacing")?.visible;
-      if (this.machine.group.visible) this.machine.update(renderer, time, away, day, hold);
+    for (const [key, machine] of this.machines) {
+      machine.group.visible = !!this.works.get(key)?.visible;
+      const away = Math.abs(p - WORKS.indexOf(key) - 1);
+      if (machine.group.visible) machine.update(renderer, time, away, day, hold);
     }
 
     /* the floor's picture of the hall, only when the visitor has moved, the light has turned or a work is moving */
@@ -415,7 +426,7 @@ export class GalleryScene {
         m.dispose();
       }
     });
-    this.machine?.dispose();
+    for (const m of this.machines.values()) m.dispose();
     this.mirror.dispose();
     this.renderer.dispose();
   }

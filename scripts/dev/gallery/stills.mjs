@@ -11,6 +11,9 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const out = new URL("../../../public/gallery/", import.meta.url);
 const WORKS = ["retrieval", "spacing", "review", "mixed", "feedback", "tutoring", "steps", "ai"];
 
+/* the second at which a work that moves has told its story */
+const TOLD = { retrieval: 21, spacing: 13, mixed: 13.9, steps: 15.8, ai: 18 };
+
 const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu"] });
 
 async function open(width, height, hour) {
@@ -41,8 +44,7 @@ for (const hour of ["day", "dusk"]) {
   const day = hour === "day" ? 1 : 0;
   const works = await open(960, 866, hour);
   for (const [i, key] of WORKS.entries()) {
-    /* the tops, once one has fallen */
-    await photograph(works, [i + 1, day, 20, [0.05, 0.95], 13], `still-${key}-${hour}`, 74);
+    await photograph(works, [i + 1, day, 20, [0.05, 0.95], TOLD[key]], `still-${key}-${hour}`, 74);
   }
   await works.close();
   for (const [name, w, h] of [

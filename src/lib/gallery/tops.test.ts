@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { lasts, topAt, unpackRun } from "./sculpture";
+import { lasts, unpackRun } from "./machine";
+import { topAt, type TopsRun } from "./tops";
 
 const raw = inflateSync(readFileSync("public/gallery/spacing-run.bin"));
-const run = unpackRun(new Uint8Array(raw).buffer);
+const run = unpackRun<TopsRun>(new Uint8Array(raw).buffer);
 const end = lasts(run);
 /** How far a top leans from straight up, in degrees. */
 const lean = (side: "left" | "right", sec: number) => {

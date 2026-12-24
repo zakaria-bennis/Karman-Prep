@@ -121,12 +121,12 @@ def mesh(name, to=None):
     print(name, len(rows), "corners", len(index) // 3, "triangles", len(out) // 1024, "KB")
 
 
-def probe(name, which):
+def probe(key, name, which):
     """The light that comes from all round, as nine smooth shapes (Ramamoorthi and Hanrahan), ready to be looked up by
     the direction a surface faces: what a white wall facing there would give back."""
     import OpenEXR
 
-    with OpenEXR.File(os.path.join(SRC, f"spacing-probe-{name}-{which}.exr")) as f:
+    with OpenEXR.File(os.path.join(SRC, f"{key}-probe-{name}-{which}.exr")) as f:
         ch = f.channels()
         a = next(iter(ch.values())).pixels[..., :3] if len(ch) == 1 else np.stack([ch[k].pixels for k in "RGB"], -1)
     h, w = a.shape[:2]
@@ -142,33 +142,87 @@ def probe(name, which):
     return [[round(float((a[..., c] * s * part).sum() * k), 4) for c in range(3)] for s, k in zip(shapes, soft)]
 
 
-def moving():
-    """The parts of the spacing sculpture that turn, how they turn (tops.py), and the light they turn in."""
-    for part in ("wheel", "arm-left", "arm-right", "tassel", "top", "stone", "cord"):
-        mesh("spacing-" + part)
-    t = np.load(os.path.join(SRC, "tops.npz"))
-    cols = [t["wheel"]]
-    for side in ("left", "right"):
-        cols += [t[f"{side}_{k}"] for k in ("arm", "tassel")]
-        cols += [t[f"{side}_axis"][:, 0], t[f"{side}_axis"][:, 1], t[f"{side}_spin"], t[f"{side}_rate"]]
-    a = np.stack(cols).astype(np.float64)
+def played(key, cols, head):
+    """What changes in a sculpture, frame by frame: `cols` by name, and what the page must know besides."""
+    a = np.stack(list(cols.values())).astype(np.float64)
     reach = np.maximum(np.abs(a).max(1), 1e-3)
     q = np.round(a / reach[:, None] * 32767).astype(np.int32)
     # what is left after each number is guessed from the one before packs far smaller
     step = np.diff(q, axis=1, prepend=0)
     step = ((step + 32768) % 65536 - 32768).astype("<i2")
+    head = {"fps": 60, "frames": a.shape[1], "names": list(cols), "reach": [float(f"{r:.6g}") for r in reach], **head}
+    keep(key + "-run", head, step.tobytes())
+
+
+def keep(name, head, body):
+    h = json.dumps(head, separators=(",", ":")).encode()
+    h += b" " * (-len(h) % 4)
+    out = zlib.compress(len(h).to_bytes(4, "little") + h + body, 9)
+    with open(os.path.join(TO, name + ".bin"), "wb") as f:
+        f.write(out)
+    print(name, len(out) // 1024, "KB")
+
+
+def tops():
+    """The parts of the spacing sculpture that turn, how they turn (tops.py), and the light they turn in."""
+    for part in ("wheel", "arm-left", "arm-right", "tassel", "top", "stone", "cord"):
+        mesh("spacing-" + part)
+    t = np.load(os.path.join(SRC, "tops.npz"))
+    cols = {"wheel": t["wheel"]}
+    for side in ("left", "right"):
+        cols |= {f"{side}-{k}": t[f"{side}_{k}"] for k in ("arm", "tassel")}
+        cols |= {f"{side}-x": t[f"{side}_axis"][:, 0], f"{side}-y": t[f"{side}_axis"][:, 1]}
+        cols |= {f"{side}-{k}": t[f"{side}_{k}"] for k in ("spin", "rate")}
     where = json.load(open(os.path.join(SRC, "spacing-where.json")))
     # Blender's z is up; the page's y is, and its z comes toward the eye
     turned = {k: [round(v[0], 5), round(v[2], 5), round(-v[1], 5)] if isinstance(v, list) else round(v, 5)
               for k, v in where.items()}
-    head = {"fps": 60, "frames": a.shape[1], "reach": [float(f"{r:.6g}") for r in reach], "where": turned,
-            "light": {n: {w: probe(n, w) for w in LIGHT} for n in ("wheel", "left", "right")}}
-    h = json.dumps(head, separators=(",", ":")).encode()
-    h += b" " * (-len(h) % 4)
-    out = zlib.compress(len(h).to_bytes(4, "little") + h + step.tobytes(), 9)
-    with open(os.path.join(TO, "spacing-run.bin"), "wb") as f:
-        f.write(out)
-    print("spacing-run", len(out) // 1024, "KB")
+    played("spacing", cols, {"where": turned, "light": {n: {w: probe("spacing", n, w) for w in LIGHT} for n in ("wheel", "left", "right")}})
+
+
+def machine(key):
+    """Any other sculpture that moves: machines.py has written where its parts are."""
+    told = json.load(open(os.path.join(SRC, key + "-run.json")))
+    d = np.load(os.path.join(SRC, key + "-run.npz"))
+    for part in dict.fromkeys(told["mesh"].values()):
+        mesh(f"{key}-{part}")
+    cols, parts = {}, {}
+    for part, name in told["mesh"].items():
+        a = d["at:" + part][:, [0, 2, 1, 3, 5, 4, 6]] * [1, 1, -1, 1, 1, -1, 1]
+        vary = [i for i in range(7) if np.ptp(a[:, i]) > 1e-5]
+        parts[part] = {"mesh": name, "lit": told["lit"][part], "at": [round(float(v), 5) for v in a[0]], "vary": vary}
+        cols |= {f"{part}.{i}": a[:, i] for i in vary}
+    cols |= {k[3:]: d[k] for k in d.files if k.startswith("is:")}
+    light = {n: {w: probe(key, n, w) for w in LIGHT} for n in told["spots"]}
+    played(key, cols, {"parts": parts, "light": light, "notes": told["notes"]})
+
+
+def numbers(name, maps):
+    """Pictures whose points are plain numbers: each map with the step its numbers are rounded to."""
+    body = b""
+    for a, step in maps.values():
+        q = np.round(a / step).astype(np.int32)
+        # each number as what is left after a guess from the two before it
+        raw = np.diff(np.diff(q, axis=1, prepend=0), axis=1, prepend=0).astype("<i2").tobytes()
+        # the small halves of the numbers together, then the large ones
+        body += raw[::2] + raw[1::2]
+    size = int(next(iter(maps.values()))[0].shape[0])
+    keep(name, {"size": size, "steps": [s for _, s in maps.values()], "maps": list(maps)}, body)
+
+
+def sand():
+    """The shapes the rake, the ball and the wind leave (sand.py)."""
+    d = np.load(os.path.join(SRC, "sand.npz"))
+    numbers("retrieval-heights", {n: (d[n], 4e-5) for n in ("raked", "blown_rings", "first", "deep", "blown_path")})
+
+
+def slates():
+    """What the three hands draw, and when (hands.py)."""
+    d = np.load(os.path.join(SRC, "hands.npz"))
+    maps = {}
+    for n in ("none", "answers", "hints"):
+        maps |= {n + "-line": (d["cover_" + n], 1 / 128), n + "-when": (d["when_" + n], 1 / 64)}
+    numbers("ai-lines", maps)
 
 
 def around(which):
@@ -232,9 +286,13 @@ if __name__ == "__main__":
             mesh(key + "-flat")
             if os.path.exists(os.path.join(SRC, key + "-round.npz")):
                 mesh(key + "-round")
-            if key == "spacing":
-                mesh("spacing-shade")
-                moving()
+            if key in ("retrieval", "spacing", "mixed", "steps", "ai"):
+                mesh(key + "-shade")
+                tops() if key == "spacing" else machine(key)
+            if key == "retrieval":
+                sand()
+            if key == "ai":
+                slates()
     words = {k: json.load(open(os.path.join(SRC, k + ".json"))) for k in WORKS}
     with open(os.path.join(TO, "../../src/lib/gallery/words.json"), "w") as f:
         json.dump(words, f, indent=1)

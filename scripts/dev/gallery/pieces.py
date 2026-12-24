@@ -1,6 +1,6 @@
 """The eight works of the research gallery, each made from its study's own numbers (read in the papers, 2026-12-24).
-The two tops of the second one also move: tops.py is how, tops_parts.py their shapes, tops_skin.py their paint, and
-sculpture.py lights the parts that turn.
+Some of them move. The first: sand.py is how, sand_parts.py its shapes, and machines.py lights the parts that turn. The
+second: tops.py, tops_parts.py, tops_skin.py for the paint, and sculpture.py.
 
 A work hangs with its middle at (-1.35, 0, 1.85) of its bay; the words stand to its right.
 
@@ -14,8 +14,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import crows_parts
+import hands_parts
 import numpy as np
+import sand_parts
 import tops_parts
+import tortoises_parts
 from hall import bay, copies
 from kit import *
 
@@ -40,51 +44,9 @@ class Work:
 # ---------------------------------------------------------------- 1. recall beats rereading
 
 def recall(w):
-    """Roediger and Karpicke 2006, experiment 1: reread 81, 54, 42 percent; tested 75, 68, 56 percent, after five
-    minutes, two days and a week. Two wool cords on linen; the days are to scale."""
-    f, r = w.flat, w.round
-    f.box((X - 0.98, -0.055, Z - 0.72), (X + 0.98, 0, Z + 0.72), "linen", bevel=0.01, skip="+y")
-    for lo, hi, g in (
-        ((-1.0, -0.07, -0.74), (1.0, 0, -0.72), "x"), ((-1.0, -0.07, 0.72), (1.0, 0, 0.74), "x"),
-        ((-1.0, -0.07, -0.72), (-0.98, 0, 0.72), "z"), ((0.98, -0.07, -0.72), (1.0, 0, 0.72), "z")):
-        f.box((X + lo[0], lo[1], Z + lo[2]), (X + hi[0], hi[1], Z + hi[2]), "walnut", bevel=0.003, skip="+y", grain=g)
-    px = lambda day: X - 0.72 + day * 0.165
-    pz = lambda pct: Z + (pct - 60) * 0.0215 + 0.05
-    lines = (("Reread", (81, 54, 42), (0.36, 0.05, 0.035), 0), ("Answered", (75, 68, 56), (0.02, 0.13, 0.2), 1))
-    for name, got, ink, k in lines:
-        pins = [(px(d), pz(p)) for d, p in zip((0, 2, 7), got)]
-        path = []
-        for (x0, z0), (x1, z1) in zip(pins, pins[1:]):
-            n = 90
-            for i in range(n):
-                t = i / n
-                path.append((x0 + (x1 - x0) * t, -0.083 - 0.004 * k, z0 + (z1 - z0) * t - 0.012 * math.sin(math.pi * t)))
-        path.append((pins[-1][0], -0.083 - 0.004 * k, pins[-1][1]))
-        # a hand's length hangs loose past the last pin
-        x, z = pins[-1]
-        path += [(x + 0.014 + 0.012 * math.sin(t * 3), -0.08, z - 0.13 * t) for t in np.linspace(0.06, 1, 22)]
-        path = np.array(path)
-        d = np.gradient(path, axis=0)
-        step = np.linalg.norm(d, axis=1)
-        d /= step[:, None]
-        run = np.cumsum(step)
-        side = np.cross(d, [0, 1, 0.0])
-        side /= np.linalg.norm(side, axis=1)[:, None]
-        for ply in range(3):
-            a = run / 0.046 * 2 * math.pi + ply * 2 * math.pi / 3
-            strand = path + 0.0068 * (np.cos(a)[:, None] * side + np.sin(a)[:, None] * np.array([0, 1, 0]))
-            r.tube(strand, 0.0072, "wool", sides=7, tint=np.array(ink) * (0.9 + 0.1 * ply))
-        for (x, z), p, first in zip(pins, got, (1, 0, 0)):
-            head = [(0.007, 0.0), (0.007, -0.056), (0.017, -0.059), (0.0185, -0.064), (0.013, -0.07), (0.0005, -0.072)]
-            r.lathe(head, (x, -0.05, z), "y", "brass", turns=18)
-            up = (name == "Reread") == bool(first)
-            if p != got[-1]:
-                w.word(f"{p}%", x - X - (0.05 if first and k else 0), -0.058, z + (0.092 if up else -0.092), size=0.085)
-        x, z = pins[-1]
-        w.word(f"{got[-1]}%", x - X + 0.09, -0.058, z + 0.02, size=0.12, align="left", weight=700)
-        w.word(name, x - X + 0.09, -0.058, z - 0.085, size=0.08, align="left")
-    for d, t in ((0, "5 min"), (2, "2 days"), (7, "1 week")):
-        w.word(t, px(d) - X, -0.058, Z - 0.63, size=0.075, weight=500)
+    """Roediger and Karpicke 2006: after five minutes the students who reread were ahead, 81 to 75 percent; after a
+    week the ones who had practiced recalling were, 56 to 42. Two trays of sand: sand_parts.py."""
+    sand_parts.fixed(w)
 
 
 # ---------------------------------------------------------------- 2. spacing
@@ -153,36 +115,11 @@ def tests(w):
 
 # ---------------------------------------------------------------- 4. mixed practice
 
-GLAZE = ((0.03, 0.09, 0.3), (0.16, 0.36, 0.27), (0.3, 0.035, 0.03), (0.72, 0.68, 0.58))
-
-
 def mixed(w):
-    """Rohrer and others 2020: 38 percent on the surprise test after one type at a time, 61 percent after mixed.
-    A glazed tile is a right answer; a bare one is not."""
-    for x0, got, blocked, name in ((-0.5, 38, True, "One type at a time"), (0.5, 61, False, "Mixed")):
-        cx, cz, half = X + x0, Z + 0.1, 0.455
-        w.flat.box((cx - half, -0.03, cz - half), (cx + half, 0, cz + half), "walnut", bevel=0.004, skip="+y", grain="x")
-        for lo, hi, g in (((-half, -half), (half, -half + 0.014), "x"), ((-half, half - 0.014), (half, half), "x"),
-                          ((-half, -half + 0.014), (-half + 0.014, half - 0.014), "z"), ((half - 0.014, -half + 0.014), (half, half - 0.014), "z")):
-            w.flat.box((cx + lo[0], -0.052, cz + lo[1]), (cx + hi[0], -0.03, cz + hi[1]), "walnut", bevel=0.002, skip="+y", grain=g)
-        kinds = np.repeat(np.arange(4), 25)
-        if not blocked:
-            w.rng.shuffle(kinds)
-        right = np.zeros(100, bool)
-        right[w.rng.permutation(100)[:got]] = True
-        for i in range(100):
-            x, z = cx + (i % 10 - 4.5) * 0.0872, cz + (4.5 - i // 10) * 0.0872
-            j = w.rng.normal(0, 0.0009, 2)
-            s = 0.0398
-            if right[i]:
-                ink = np.array(GLAZE[kinds[i]]) * (0.85 + 0.3 * w.rng.random())
-                w.round.box((x - s + j[0], -0.049, z - s + j[1]), (x + s + j[0], -0.029, z + s + j[1]), "glaze", bevel=0.0065, skip="+y", tint=ink)
-            else:
-                t = 0.9 + 0.2 * w.rng.random()
-                w.round.box((x - s + j[0], -0.044, z - s + j[1]), (x + s + j[0], -0.029, z + s + j[1]), "plain", bevel=0.003, skip="+y",
-                            tint=(0.5 * t, 0.33 * t, 0.235 * t))
-        w.word(f"{got}%", x0, -0.004, cz - half - 0.12, size=0.15, weight=700)
-        w.word(name, x0, -0.004, cz - half - 0.245, size=0.078)
+    """Rohrer and others 2020: on the surprise test the classes whose practice was mixed scored 61 percent, the others
+    38. Two crows with the same three keys before the same eight locks: crows_parts.py. How many each opens is the
+    founder's choice, to be seen at a glance, and not the study's scores."""
+    crows_parts.fixed(w)
 
 
 # ---------------------------------------------------------------- 5. feedback
@@ -234,47 +171,27 @@ def tutoring(w):
 # ---------------------------------------------------------------- 7. small steps
 
 def steps(w):
-    """Rai and others 2023: 200 hours in a year, or 4 hours every week. Fifty small steps, and the same height at
-    once."""
-    base, high = Z - 0.58, 1.15
-    shelf(w, base, deep=0.3, thick=0.05)
-    w.flat.box((X - 0.94, -0.27, base), (X - 0.6, -0.03, base + high), "walnut", bevel=0.006, skip="-z", grain="z")
-    run, rise = 1.36 / 50, high / 50
-    for k in range(50):
-        x, t = X - 0.42 + k * run, 0.86 + 0.24 * w.rng.random()
-        w.flat.box((x + 0.0009, -0.27, base), (x + run - 0.0009, -0.03, base + (k + 1) * rise), "pale", bevel=0.0022,
-                   skip="-z+y", grain="z", tint=(t, t * 0.98, t * 0.95), shift=(k * 0.37, k * 0.61))
-    w.word("200 hours a year", -0.94, -0.004, base - 0.14, size=0.085, align="left")
-    w.word("4 hours a week", 0.94, -0.004, base - 0.14, size=0.085, align="right")
+    """Rai and others 2023: everyone was asked for the same 200 hours; the people given a small goal every week or two
+    gave 7 to 8 percent more time. Two tortoises on the same road: tortoises_parts.py. How far apart they end is the
+    founder's choice, to be seen at a glance; the words beside it carry the number."""
+    tortoises_parts.fixed(w)
 
 
 # ---------------------------------------------------------------- 8. learning with AI
 
 def ai(w):
     """Bastani and others 2025: in practice, plain AI 48 percent better and the version that only gave hints 127
-    percent better than no AI; on the exam alone, 17 percent worse and no different. One thin booklet for every
-    two points."""
-    rows = ((Z - 0.02, (100, 148, 227), "Practice, with help"), (Z - 0.76, (100, 83, 100), "Exam, on their own"))
-    for z, piles, name in rows:
-        shelf(w, z, deep=0.33, thick=0.045)
-        for x0, count in zip((-0.66, 0.0, 0.66), piles):
-            books = round(count / 2)
-            a = count * 0.0024 / books
-            lean = np.cumsum(w.rng.normal(0, 0.0009, (books, 2)), axis=0)
-            for k in range(books):
-                dx, dy = lean[k] + w.rng.normal(0, 0.0014, 2)
-                if w.rng.random() < 0.02:
-                    dx += w.rng.choice((-1, 1)) * 0.006
-                t = 0.74 + 0.16 * w.rng.random()
-                w.round.box((X + x0 - 0.19 + dx, -0.3 + dy, z + k * a), (X + x0 + 0.19 + dx, -0.03 + dy, z + (k + 1) * a),
-                            "plain", bevel=0.0, skip="+y" + ("-z" if k else ""), tint=(t, t * 0.965, t * 0.89))
-        w.word(name, -0.95, -0.004, z + 0.52, size=0.085, align="left")
-    for x0, t in ((-0.66, "No AI"), (0.0, "Plain AI"), (0.66, "AI that gives hints")):
-        w.word(t, x0, -0.004, Z - 0.9, size=0.078)
+    percent better than no AI; on the exam alone, 17 percent worse and no different. Three hands that learn to draw a
+    circle: hands_parts.py."""
+    hands_parts.fixed(w)
 
 
 WORKS = dict(retrieval=recall, spacing=spacing, review=tests, mixed=mixed, feedback=feedback, tutoring=tutoring,
              steps=steps, ai=ai)
+
+
+# these stand far enough off the wall to throw their shadow down to the floor
+MOVING = ("retrieval", "spacing", "mixed", "steps", "ai")
 
 
 def make(key):
@@ -324,7 +241,7 @@ if __name__ == "__main__":
         _, n, *keys = args
         for key in keys or WORKS:
             # a shelf throws its shadow far down the wall
-            shade = hang(0.24 if key == "spacing" else 0.6)
+            shade = hang(0.24 if key in MOVING else 0.6)
             unwrap(shade, 0.01)
             w, parts = make(key)
             lights = []
@@ -345,5 +262,5 @@ if __name__ == "__main__":
                 json.dump(w.words, f)
             for o in parts:
                 bpy.data.objects.remove(o)
-            save_mesh(shade, "spacing-shade" if key == "spacing" else "shade")
+            save_mesh(shade, key + "-shade" if key in MOVING else "shade")
             bpy.data.objects.remove(shade)

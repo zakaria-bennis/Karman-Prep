@@ -61,14 +61,14 @@ export type Room = [number, number];
 
 /** Each work's lowest and highest point, lettering included. */
 const SPAN: Record<WorkKey, [number, number]> = {
-  retrieval: [1.11, 2.59],
+  retrieval: [0.93, 2.5],
   spacing: [0.94, 2.43],
   review: [1.05, 2.59],
-  mixed: [1.18, 2.4],
+  mixed: [1.0, 2.5],
   feedback: [1.07, 2.65],
   tutoring: [1.2, 2.49],
-  steps: [1.05, 2.42],
-  ai: [0.9, 2.41],
+  steps: [1.2, 2.25],
+  ai: [1.12, 2.2],
 };
 
 /** Standing in front of work `k` (1 to 8). */

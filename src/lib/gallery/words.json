@@ -1,103 +1,22 @@
 {
   "retrieval": [
     {
-      "text": "81%",
-      "at": [-2.07, -0.058, 2.4435],
-      "size": 0.085,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
-      "text": "54%",
-      "at": [-1.74, -0.058, 1.679],
-      "size": 0.085,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
-      "text": "42%",
-      "at": [-0.825, -0.058, 1.533],
-      "size": 0.12,
-      "align": "left",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 700
-    },
-    {
-      "text": "Reread",
-      "at": [-0.825, -0.058, 1.428],
+      "text": "Read again",
+      "at": [-1.85, -0.004, 1.0],
       "size": 0.08,
-      "align": "left",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
-      "text": "75%",
-      "at": [-2.12, -0.058, 2.1305],
-      "size": 0.085,
       "align": "center",
       "ink": "dark",
       "turn": 0,
       "weight": 600
     },
     {
-      "text": "68%",
-      "at": [-1.74, -0.058, 2.164],
-      "size": 0.085,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
-      "text": "56%",
-      "at": [-0.825, -0.058, 1.834],
-      "size": 0.12,
-      "align": "left",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 700
-    },
-    {
-      "text": "Answered",
-      "at": [-0.825, -0.058, 1.729],
+      "text": "Recalled",
+      "at": [-0.85, -0.004, 1.0],
       "size": 0.08,
-      "align": "left",
+      "align": "center",
       "ink": "dark",
       "turn": 0,
       "weight": 600
-    },
-    {
-      "text": "5 min",
-      "at": [-2.07, -0.058, 1.22],
-      "size": 0.075,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 500
-    },
-    {
-      "text": "2 days",
-      "at": [-1.74, -0.058, 1.22],
-      "size": 0.075,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 500
-    },
-    {
-      "text": "1 week",
-      "at": [-0.915, -0.058, 1.22],
-      "size": 0.075,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 500
     }
   ],
   "spacing": [
@@ -241,37 +160,19 @@
   ],
   "mixed": [
     {
-      "text": "38%",
-      "at": [-1.85, -0.004, 1.375],
-      "size": 0.15,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 700
-    },
-    {
-      "text": "One type at a time",
-      "at": [-1.85, -0.004, 1.25],
+      "text": "Mixed practice",
+      "at": [-0.42, -0.004, 1.811],
       "size": 0.078,
-      "align": "center",
+      "align": "right",
       "ink": "dark",
       "turn": 0,
       "weight": 600
     },
     {
-      "text": "61%",
-      "at": [-0.85, -0.004, 1.375],
-      "size": 0.15,
-      "align": "center",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 700
-    },
-    {
-      "text": "Mixed",
-      "at": [-0.85, -0.004, 1.25],
+      "text": "One type at a time",
+      "at": [-0.42, -0.004, 1.101],
       "size": 0.078,
-      "align": "center",
+      "align": "right",
       "ink": "dark",
       "turn": 0,
       "weight": 600
@@ -337,65 +238,47 @@
   ],
   "steps": [
     {
-      "text": "200 hours a year",
-      "at": [-2.29, -0.004, 1.13],
-      "size": 0.085,
-      "align": "left",
+      "text": "Small goals",
+      "at": [-0.45, -0.333, 1.7649],
+      "size": 0.076,
+      "align": "right",
       "ink": "dark",
-      "turn": 0,
+      "turn": 4.2,
       "weight": 600
     },
     {
-      "text": "4 hours a week",
-      "at": [-0.41, -0.004, 1.13],
-      "size": 0.085,
+      "text": "One big goal",
+      "at": [-0.45, -0.663, 1.4479],
+      "size": 0.076,
       "align": "right",
       "ink": "dark",
-      "turn": 0,
+      "turn": 4.2,
       "weight": 600
     }
   ],
   "ai": [
     {
-      "text": "Practice, with help",
-      "at": [-2.3, -0.004, 2.35],
-      "size": 0.085,
-      "align": "left",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
-      "text": "Exam, on their own",
-      "at": [-2.3, -0.004, 1.61],
-      "size": 0.085,
-      "align": "left",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
       "text": "No AI",
-      "at": [-2.01, -0.004, 0.95],
-      "size": 0.078,
+      "at": [-1.998, -0.004, 1.2],
+      "size": 0.07,
       "align": "center",
       "ink": "dark",
       "turn": 0,
       "weight": 600
     },
     {
-      "text": "Plain AI",
-      "at": [-1.35, -0.004, 0.95],
-      "size": 0.078,
+      "text": "AI that answers",
+      "at": [-1.35, -0.004, 1.2],
+      "size": 0.07,
       "align": "center",
       "ink": "dark",
       "turn": 0,
       "weight": 600
     },
     {
-      "text": "AI that gives hints",
-      "at": [-0.69, -0.004, 0.95],
-      "size": 0.078,
+      "text": "AI that hints",
+      "at": [-0.702, -0.004, 1.2],
+      "size": 0.07,
       "align": "center",
       "ink": "dark",
       "turn": 0,

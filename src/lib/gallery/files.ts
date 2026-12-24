@@ -77,6 +77,36 @@ export async function unzip(name: string, signal: AbortSignal): Promise<ArrayBuf
   return new Response(res.body.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
 }
 
+/**
+ * Pictures whose points are plain numbers: how high the sand is, or when a line was drawn. Whole steps, each kept as
+ * what is left after a guess from the two before it.
+ */
+export function numbers(raw: ArrayBuffer) {
+  const long = new DataView(raw).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as {
+    size: number;
+    steps: number[];
+    maps: string[];
+  };
+  const area = head.size * head.size;
+  const bytes = new Uint8Array(raw, 4 + long);
+  const maps: Record<string, Float32Array> = {};
+  head.maps.forEach((name, k) => {
+    const from = k * area * 2;
+    const map = new Float32Array(area);
+    let sum = 0;
+    let step = 0;
+    for (let i = 0; i < area; i++) {
+      if (i % head.size === 0) sum = step = 0;
+      step += ((bytes[from + i] | (bytes[from + area + i] << 8)) << 16) >> 16;
+      sum += step;
+      map[i] = sum * head.steps[k];
+    }
+    maps[name] = map;
+  });
+  return { size: head.size, maps };
+}
+
 export const solid = async (name: string, signal: AbortSignal): Promise<Solid> =>
   unpack(await unzip(name, signal));
 
