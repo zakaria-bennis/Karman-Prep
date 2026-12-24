@@ -9,7 +9,7 @@ const shader =
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
 // slow gleams far below: long, soft, carried round the bend about the foot of the tower
 vec2 gleam(vec2 p) {
-  vec2 q = p - vec2(-60., 640.);
+  vec2 q = p - vec2(-55., 841.);
   float turn = atan(q.x, q.y), r = length(q);
   vec2 s = vec2(0.);
   float bent = noise(p / 420.) * 22. + noise(p / 130.) * 8.;
@@ -24,26 +24,47 @@ vec2 stir(vec2 at, float far) {
   float w = wet(at);
   if (w <= 0.) return at;
   vec3 dir = look(at);
-  vec2 off = gleam(dir.xy * (uEye - 954.) / max(-dir.z, .02)) * vec2(.00030, .00055) * w;
+  vec2 off = gleam(dir.xy * (uEye - 954.) / max(-dir.z, .02)) * vec2(.00008, .00014) * w;
   return at + off * wet(at + off);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = lifted(light, 1.45);
-  if (far > 48000.) {
-    vec3 low = mix(vec3(.170, .125, .190), vec3(.74, .77, .80), uLight);
-    return mix(light, low, .5 * smoothstep(.05, .0, dir.z));
-  }
+  if (far > 48000.) return light;
   vec2 ground = dir.xy * far;
   float w = wet(at);
-  if (w > 0.) light *= 1. + w * .035 * gleam(ground).x;
-  float cloud = noise(ground / 14000. + vec2(.55 + uTime * .00095, uTime * .0004)) * .8
-    + noise(ground / 5200. + vec2(uTime * .0017, .3)) * .35 - .575;
+  light = dappled(lifted(light, 1.6), 1.4);
+  // the sunlit rock across the river throws its warm light into the shade
+  light += uLight * (1. - w) * vec3(.0340, .0187, .0130) * exp(-dot(light, vec3(.3, .55, .15)) / .07);
+  if (w > 0.) {
+    // the river goes by: long gleams, patches the wind has ruffled drifting down it, and small glints within them
+    // (laid on the water's own level: the depth picture goes in steps)
+    vec2 river = dir.xy * (uEye - 954.) / max(-dir.z, .02), q = river - vec2(-55., 841.);
+    vec2 along = vec2(atan(q.x, -q.y) * -330. + uTime * 1.7, length(q));
+    float ruffled = smoothstep(.42, .66, noise(along / vec2(610., 150.)) * .6 + noise(along / vec2(190., 64.) + .3) * .4);
+    vec2 g = gleam(river);
+    // (only light travels: the bed, its weed and its stones stay where they are)
+    light *= (1. + .32 * w * uLight) * (1. + w * .022 * g.x);
+    light = mix(light, light * vec3(1.16, 1.22, 1.20) + vec3(.004, .010, .010) * mix(.5, 1., uLight), w * ruffled * mix(.7, .9, uLight));
+    // small waves catch the light where the water is lit: no two alike (a small pattern would repeat as a grid),
+    // and none smaller than a few points of the screen
+    float step_ = length(fwidth(river)), seen = smoothstep(2.6, 1., step_);
+    float fine = noise(along / vec2(233., 71.)) * noise(along / vec2(149., 53.) + vec2(.37, uTime * .0021));
+    light *= 1. + w * seen * smoothstep(.27, .52, fine) * mix(.10, .30, ruffled) * mix(.8, 1., uLight);
+  }
+  // the shadows of clouds cross the plateau and the tower
+  float cloud = noise(ground / 14000. + vec2(.55 + uTime * .0020, uTime * .0008)) * .8
+    + noise(ground / 5200. + vec2(uTime * .0038, .3)) * .35 - .575;
   float shade = smoothstep(-.02, .17, cloud) * smoothstep(120., 600., far);
-  light *= mix(vec3(1.), vec3(.52, .58, .68), shade * uLight * (1. - .6 * w));
-  float air = min(far, 20000.) * mix(.000050, .000020, uLight) + under(uEye, uEye + dir.z * far, 1010., 60.) * min(far, 3000.) * mix(.000085, .000006, uLight);
-  vec3 veil = mix(vec3(.105, .095, .155), vec3(.62, .70, .80), uLight);
-  return mix(veil, light, exp(-air));
+  light *= mix(vec3(1.), vec3(.70, .75, .83), shade * uLight * (1. - .6 * w));
+  // this red rock is so strong already that the camera's full colours would burn it out
+  float grey = dot(light, vec3(.2126, .7152, .0722));
+  light = mix(vec3(grey), light, mix(.8, .62, uLight)) * (1. - .16 * uLight * smoothstep(.08, .4, grey));
+  light = airlight(light, dir, far, mix(110000., 140000., uLight), mix(vec3(.085, .062, .090), vec3(.42, .52, .66), uLight));
+  // in the evening a little mist comes off the water and is drawn round the bend
+  vec2 m = dir.xy * (uEye - 965.) / max(-dir.z, .03) / 900.;
+  float mist = noise(m + vec2(uTime * .0052, uTime * .0021)) * .62 + noise(m * 2.6 + vec2(uTime * .0100, -uTime * .0036)) * .38;
+  mist = smoothstep(.40, .76, mist) * smoothstep(1120., 950., uEye + dir.z * soft(at)) * smoothstep(220., 420., far);
+  return mix(light, vec3(.115, .088, .118), mist * (1. - uLight) * .30);
 }
 `;
 
-export const load = loadPlate("river-bend", { shader, drift: [0.28, 0.28, 0.13] });
+export const load = loadPlate("river-bend", { shader, drift: [0.24, 0.24, 0.1] });

@@ -240,7 +240,14 @@ for (const tint of tints) {
       if (place)
         await ctx.addInitScript((n) => {
           window.kpPlaceInTests = true;
-          sessionStorage.setItem("karman-place", n);
+          const set = () => document.documentElement?.setAttribute("data-kp-place", n);
+          new MutationObserver((_, o) => (set(), document.body && o.disconnect())).observe(
+            document,
+            {
+              childList: true,
+              subtree: true,
+            }
+          );
           sessionStorage.setItem("karman:valley-soft", "1");
         }, place);
       const page = await ctx.newPage();

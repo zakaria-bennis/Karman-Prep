@@ -1,6 +1,9 @@
-- Land: Mount Shuksan and Mount Baker, Washington. US Geological Survey 3D Elevation Program, through AWS Terrain
-  Tiles, public domain.
-- Rock: Marble Cliff 01 and Marble Cliff 05, Poly Haven, CC0. Snow: Snow 02, Poly Haven, CC0.
-- Day sky: Syferfontein 6d Clear (Pure Sky), Poly Haven, CC0.
-- Stars and Milky Way: Rogland Clear Night, a photograph, Poly Haven, CC0.
-- Clouds: drawn live by our own code (src/lib/places/clouds/).
+# Above the clouds: what it is made of
+
+- **Land:** Mount Shuksan and Mount Baker, Washington. U.S. Geological Survey, 3D Elevation Program, through AWS
+  Terrain Tiles. Public domain.
+- **Where its snow lies:** NAIP and orthoimagery, USDA and U.S. Geological Survey. Public domain.
+- **Rock:** Marble Cliff 01, 03 and 05, laid as relief. Poly Haven, CC0.
+- **Day sky:** Syferfontein 18d Clear (Pure Sky). Poly Haven, CC0.
+- **Stars:** the real ones over these mountains (scripts/dev/places/camera.py says from where).
+- **Clouds:** drawn live by our own code (src/lib/places/clouds/).

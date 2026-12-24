@@ -4,11 +4,6 @@
  */
 export const HEIGHTS = /* glsl */ `
 float isSky(float far) { return step(55000., far); }
-/** The photographed sky breathes sideways, too slowly to catch; the land's own edge stays put. */
-vec2 skyDrift(vec2 at, float size) {
-  float open = smoothstep(.975, .999, texture(uDepth, at).g);
-  return vec2(sin(uTime * .0071) + .5 * sin(uTime * .0173 + 1.), .25 * sin(uTime * .0113)) * open * size;
-}
 /** Wind in what grows close by: slow gusts that cross the picture, and a small quick shiver inside them. */
 vec2 wind(vec2 at, float far, float reach, float size) {
   float near = smoothstep(reach, reach * .2, far) * smoothstep(.5, .75, at.y);
@@ -43,5 +38,10 @@ float valleyMist(vec3 dir, float far, float start, float low, float soft, float 
  *  which must not be taken for something far away. */
 float airOver(float far, float thick, float last) {
   return (1. - exp(-min(far, last) * thick)) * (1. - smoothstep(last * 1.05, last * 1.6, far));
+}
+/** A low sun on red rock or red leaves is strong already: the camera's full colours (camera.ts) would burn it out. By day. */
+vec3 calmed(vec3 light, float much) {
+  float grey = dot(light, vec3(.2126, .7152, .0722)), hot = clamp((light.r - light.b) / max(light.r, .001), 0., 1.);
+  return mix(vec3(grey), light, 1. - much * hot * hot * uLight);
 }
 `;

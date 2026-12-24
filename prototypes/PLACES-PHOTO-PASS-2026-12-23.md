@@ -8,6 +8,43 @@ reference pictures if you want. Nothing is off the table."
 This replaces the night, mist and size rules in `PLACES-BRIEF-2026-12-23.md`. The rest of that guide stands: our own
 places and never a stock photo as the place itself, real scans only, the approved speed, calm behind the cards.
 
+
+## Alive like a video
+
+The founder, 2026-12-24, 07:16 UTC: "levels of motion and detail, so they don't look like still images and are almost like
+videos ... snow falling or clouds moving, or flowing water, like a waterfall or a pool or a lake ... really subtle ... loops very
+nicely ... it's calming."
+
+Measure it: `node scripts/dev/place-motion.mjs <name>` holds the camera still and says how much of the picture has visibly changed after
+1, 4 and 8 seconds. On December 24 the sky stood still in all 27 rebuilt places (0%).
+
+- **The sky** is done once, for every place (`src/lib/places/sky.ts`). By day its real clouds sail past behind the land. Give a cloudy
+  place its strip after its last render: `python scripts/dev/places/sky.py <name> <hdri>` (add `night` for a dusk with clouds),
+  then take the stills. It finds the angle by itself ("alike" should be .9 or more). A clear sky needs no strip. A night without one is a
+  night of stars: they flicker, and thin cloud passes before them. The old to-and-fro (`skyDrift`, `cloudward`, `sky()`) is gone:
+  take it out of your scenes.
+- **The land and the water** are yours. After 8 seconds at least **20% of the picture by day and 12% by night** has changed, sky
+  included, by at least two things that really move there. If there is water in the picture, all of it lives.
+- **Only what that weather would do, and calmly**: one breeze, from one side, for clouds, grass, water and snow together. Nothing flies at
+  the student, nothing flashes, nothing crosses the middle fast.
+- **No seams**: what is drawn runs for hours without a repeat; a film's end runs into its beginning (`loop.ts`).
+- **The first moment is the still**: what falls or drifts is already there at time 0.
+
+Learned on the first day of it:
+
+- **Water that already shows ripples is pushed very little** (a point or two on the screen) and the light does the moving; more turns
+  it to marble. Waves shorter than about 7 points break it into grains. A river slides over a bed that stays.
+- **Lay no pattern on the distances themselves**: they go in steps, and it comes out in blocks. Lay it on a level plane.
+- Ready to use: `ripple()` and `alive()` (`lake/water.ts`), `SNOWFALL`, `PLUME` and `CLOUD_SHADOW` (`winter.ts`), `running()`,
+  `drifting()` and `smoking()` for sand (`deserts-kit.ts`), `wander()` for beams and mist in a wood (`woods.ts`).
+- A flat photographed sky: `scripts/dev/lakes-clouds.py` bends it round the horizon for `sky.py`.
+- **Look at it close up, a second apart, at 1440 x 900.** The meter only says that something moves, not that it looks real.
+
+What fits, by family: snow falling in two or three depths, snow blown off a crest (winter); sand smoking off a dune's edge, grass on the
+wind, heat over hot ground (deserts); ripples and moving reflections, low mist, a fish's ring now and then (lakes); surf that comes and
+goes, foam that dissolves (coasts); leaves that stir, a few falling, dust and seeds in a sunbeam, fireflies on a warm night (woods, small
+waters, open land); mist that rises in a valley, shadows of clouds over the land (heights, canyons).
+
 ## What gave them away
 
 All 42 were laid beside real photographs. The same few things, over and over:
@@ -120,6 +157,8 @@ The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the 
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
 - `depth.webp` is 1920 wide: `texelFetch` on `uDepth` needs `textureSize(uDepth, 0)`, never `uPlate`.
+- Take the same scanned tree once and share that one copy between all woods: fetching it again for every wood loads it anew
+  each time (the fjord fell from 11.7 to 7.5 GB).
 - Copies of a scan that carries a modifier ("Auto Smooth") are each built anew and eat all the memory. Clear the modifiers first.
 - A survey file that covers part of its tile gets stretched if you read past its edge: clip the window to the file's bounds, then
   check the shape against the satellite picture.
@@ -151,6 +190,10 @@ camera's side.
 - Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
 - The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
 - By night the same surface goes through `by_moon`.
+- Haze made inside Blender with an emission shader: set `material.cycles.emission_sampling = "NONE"`, or every triangle
+  counts as a lamp (the winter valley fell from over 13 GB to 6.7 GB).
+  A film has **one key frame, at its start** (x264: `keyint=infinite:scenecut=0`): a second one makes the whole water
+  twitch once in every round. The end and the beginning must be the same picture, moving the same way.
 
 ## How to iterate, for every place
 
@@ -161,10 +204,15 @@ camera's side.
 2. Put yours beside them at the same size. Write down the three things that differ most. Fix those. Look again.
 3. **The blind test.** Mix your still with five real photographs, numbered, no names. Give a fresh helper only the pictures
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
-   100, and the one thing that decided it." By day and by night.
-4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. Otherwise fix what it named
-   and go again. **There is no last round.** After four, push the best so far and say what still gives it away; go on to
-   the next place, and come back to this one. A place is done when it passes, by day and by night.
+   100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, nor a view cut from a
+   panorama (one was called a computer picture, 86 sure): real photographs as they came from a camera, and say
+   that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
+4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
+   agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
+   and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is
+   rebuilt once, at most three rounds each, and pushed as soon as it is clearly better than the one on the site; then go
+   round again, the closest first, until each passes, by day and by night. A draft at small size before every full render.
+   `CREDITS.md` and `scene.ts` go in the same push as the picture they belong to, never before it.
 5. Say every result as it was, the failed rounds too.
 
 Go **worst first**. Push each place as it passes and say so in two lines: rounds, the last verdict, what is weakest.
@@ -219,3 +267,37 @@ Someone else joins it to the site. No pull request, no merge, no deploy.
 **Woods** (`claude/place-forest`)
 - `redwoods`: bark too even, fog like a curtain. `forest`: near. `fern-gully`, `moss-wood`, `autumn-wood`, `snow-pines`: finish them straight
   to this standard, not the old one.
+
+## Colour (founder, 2026-12-24)
+
+"I just feel like it will be a lot better if there were a lot more vibrant ones. Right now, it's a lot of muted colors."
+Measured: our days had a middle colourfulness of 12, real landscape photographs 16.5, their upper quarter 23.
+
+- Give each place its most colourful real hour, season and sky: last sun, a storm that has just cleared, peak bloom, peak
+  autumn, turquoise water. No gray sky, and no gray veil over the land.
+- Never push the colour in the picture itself: the shared camera does that for all of them, and it would double.
+- He was shown two strengths and picked the stronger ("Boldest", 2026-12-24). It lives in one file now,
+  `src/lib/places/camera.ts`: pale colours come out about two and a half times as strong, strong ones less. Merge
+  `claude/sleepy-knuth-s5t3cm`, then judge and test only the page's own stills (`place-stills.mjs`), never a raw render.
+- Red rock under full sun can burn out in it. Where the reds lose their layers, calm that one place in its own `scene.ts`,
+  as `river-bend` does, and leave the camera alone.
+
+## Small notes
+
+- A helper in the blind test can read this repository's own notes, which speak of scenes and renders. Tell it that the set
+  holds photographs from real cameras too and that nothing in the project says which; keep their scores beside ours.
+- The test is fair: with an untouched frame of a real film in our picture's place, a helper was 6 sure that it was made by a
+  computer (coasts, December 24). Once a helper has decided, it lists real foam and sand as signs too, so trust the signs that
+  come back from several helpers.
+- Tools to borrow: `calmed()` in `src/lib/places/heights.ts` (takes the heat out of red light by day); `deserts-crests.py`
+  (mends dune crests), `deserts-ripples.py` (ripples grown on the sand's own shape) and `PLACE_CALM` in `deserts-plate.py`
+  (takes colour back in the picture before the strong camera), all in `scripts/dev/`.
+- What brought the dunes' night to 62 and 72 (December 24): one large plain shape, hard moonlight, few things to get wrong.
+- `thin()` in `scripts/dev/heights_trees.py` makes a far tree three to five times lighter.
+
+## The founder's page
+
+The founder watches the rebuilt places on one private page, playing live, with how many are done and left. After each
+place that is joined: change `prototypes/places-board.json` (its two scores; what is being rebuilt now), run
+`node scripts/dev/places-board.mjs <folder>`, and publish `index.html`, `scenes.js`, both `tiles-*.webp` and the new
+place's own files over the page that is there.

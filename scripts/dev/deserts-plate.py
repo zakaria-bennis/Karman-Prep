@@ -1,20 +1,23 @@
 """Hands a desert's two renders to places/plate.py, which develops them as a camera would.
 
-    PLACE_SKY="<day sky.hdr>:<turn>:<lift>:<level>" PLACE_STARS="<latitude>:<facing>:<hour>[:<moonlit>[:<moon>]]" \\
-    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [open]
+    PLACE_SKY="<day sky.hdr>:<turn>:<lift>:<level>" [PLACE_CALM="<land>:<day sky>:<land by night>:<night sky>"] \\
+    PLACE_STARS="<latitude>:<facing>:<hour>[:<moonlit>[:<moon>]]" \\
+    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> \\
+        <eye> <pitch> <half> <day> <night> [open]
 
 Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
-are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0 to
-1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
+are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
+to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
 import os
-import subprocess
+import runpy
 import sys
 
 import cv2
 import numpy as np
 import OpenEXR
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, f"{HERE}/places")
@@ -36,6 +39,33 @@ def photographed(photo, width, height, pitch, half, turn, lift, level):
     return c * level / np.median(c @ camera.LUMA)
 
 
+every_star = camera.stars
+
+
+def stars_by_moon(*view, **more):
+    """A desert's moon is bright, and its stars are few: the faint ones sink into the lit air, those anyone knows by
+    name stand out and spread a little in the lens, and between them lies every size there is."""
+    steps = (2.2, 3.0, 3.8, 4.8, 6.0, 8.2)
+    upto = [every_star(*view, **more | {"faintest": f}) for f in steps]
+    wide, whole = view[0] / 2560, 0
+    for k, (spread, strength) in enumerate(((1.0, 1.5), (0.8, 1.35), (0.62, 1.15), (0.45, 0.9), (0.3, 0.55), (0, 0.24))):
+        these = upto[k] - (upto[k - 1] if k else 0)
+        whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
+        if k < 2:  # and the brightest have a faint skirt
+            whole = whole + 0.16 * gaussian_filter(these, (2.6 * wide, 2.6 * wide, 0))
+    return whole
+
+
+camera.stars = stars_by_moon
+
+def calm(c, much):
+    """The camera all places share makes colours stronger (src/lib/places/camera.ts). Low light on red ground is strong
+    already: `much` below 1 takes that much back beforehand, or it would come out as no eye has seen it."""
+    gray = (c @ camera.LUMA)[..., None]
+    return gray + (c - gray) * much
+
+
+on_land, on_sky, by_moon, night_air = map(float, os.environ.get("PLACE_CALM", "1:1:1:1").split(":"))
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
 shade = float(sys.argv[8]) if len(sys.argv) > 8 else 0
@@ -47,18 +77,40 @@ if shade:
     gray = (c @ camera.LUMA)[..., None]
     level = 0.16 / by_day / (gray + 0.004)
     c = c * (np.clip(level, 1, 8) ** shade if shade > 0 else np.clip(level, 0.6, 5) ** shade)
+c = calm(c, on_land)
 if land is not None:
     photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
     h, w = land.shape
     sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
-    c = c + (1 - land[..., None]) * sky
+    c = c + (1 - land[..., None]) * calm(sky, on_sky)
 channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
-subprocess.run([sys.executable, f"{HERE}/places/plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))], check=True)
-# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush needs storing more tightly
-for light, quality in (("day", 87), ("night", 90)):
+if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
+    with OpenEXR.File(night) as whole:
+        header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
+    key = next(k for k in channels if "Combined" in k)
+    c = channels[key].astype("f4")
+    gray = (c[..., :3] @ camera.LUMA)[..., None]
+    c[..., :3] = calm(c[..., :3], by_moon) * np.array((0.93, 1.0, 1.10), "f4")
+    c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** 0.25
+    channels[key] = c
+    true_sky = camera.night_sky
+    camera.night_sky = lambda *view: calm(true_sky(*view), night_air)
+    night = f"{folder}/calm-night.exr"
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
+sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]
+runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")  # in this process, for the stars above
+# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
+# tightly, from the picture as it was, never from one already squeezed
+for light, best, room in (("day", 88, 780_000), ("night", 91, 780_000), ("day-small", 86, 440_000), ("night-small", 88, 440_000)):
     kept = f"public/places/{name}/{light}.webp"
-    if os.path.getsize(kept) > 830_000:
-        Image.open(kept).convert("RGB").save(kept, quality=quality, method=6)
+    room *= float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
+    if os.path.getsize(kept) > room:
+        whole = Image.open(kept).convert("RGB")
+        for quality in range(best, 60, -4):
+            whole.save(kept, quality=quality, method=6)
+            if os.path.getsize(kept) <= room:
+                break
+        print(light, "at quality", quality, os.path.getsize(kept) // 1000, "KB")

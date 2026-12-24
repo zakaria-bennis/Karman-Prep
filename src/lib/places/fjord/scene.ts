@@ -15,14 +15,14 @@ vec2 stir(vec2 at, float far) {
   float close = smoothstep(26., 5., far) * smoothstep(.98, .8, at.y);
   float gust = noise(vec2(uTime * .017 - at.x * .3, uTime * .006)) - .5;
   vec2 lean = vec2(gust * .0022 + sin(uTime * 1.7 + at.x * 70.) * .0003, 0.) * close;
-  return at + lean + ripple(at, far, .0022, 2600.);
+  return at + lean + ripple(at, 32., .03);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float sky = step(50000., far), water = mask(at);
   vec3 haze = mix(vec3(.060, .062, .085), vec3(.60, .66, .72), uLight);
   vec3 white = mix(vec3(.105, .098, .125), vec3(.82, .85, .88), uLight);
   light = lifted(light, .035 * uLight * (1. - sky));
-  light *= 1. + (breath(at, far) - .35) * .16 * water;
+  light = alive(light, at, 32., .03);
   if (water > .5) far = reach(at); // smooth, where the picture's distances go in steps
   // by day the air is clear to the first bend, and only what lies beyond it is veiled
   float air = mix(far * .000030, max(far - 2700., 0.) * .000085, uLight);

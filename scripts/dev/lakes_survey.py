@@ -83,17 +83,25 @@ class View:
                     return None
                 smaller = [k for k, f in enumerate(d.overviews(1)) if f * d.res[0] <= metres * 1.01]
             with rasterio.open(file, **({"overview_level": smaller[-1]} if smaller else {})) as d:
-                look = dict(crs=self.crs, transform=put, width=wide, height=high, resampling=Resampling.average, add_alpha=bands > 1 and d.count == 3)
+                # only the part of ours that this file covers
+                at = [~put * p for p in ((b.left, b.top), (b.right, b.top), (b.left, b.bottom), (b.right, b.bottom))]
+                c0, c1 = max(0, int(min(p[0] for p in at)) - 2), min(wide, int(max(p[0] for p in at)) + 3)
+                r0, r1 = max(0, int(min(p[1] for p in at)) - 2), min(high, int(max(p[1] for p in at)) + 3)
+                if c1 <= c0 or r1 <= r0:
+                    return None
+                look = dict(crs=self.crs, transform=put * Affine.translation(c0, r0), width=c1 - c0, height=r1 - r0, resampling=Resampling.average, add_alpha=bands > 1 and d.count == 3)
                 with WarpedVRT(d, **look) as v:
                     part = v.read(list(range(1, bands + 1)))
                     there = v.dataset_mask() > 0
-            return part, there
+            return part, there, slice(r0, r1), slice(c0, c1)
 
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             for got in pool.map(read, files):
                 if got:
-                    empty = np.isnan(out[0]) if bands == 1 else out.sum(0) == 0
-                    out = np.where(empty & got[1], got[0], out)
+                    part, there, r, c = got
+                    here = out[:, r, c]
+                    empty = np.isnan(here[0]) if bands == 1 else here.sum(0) == 0
+                    out[:, r, c] = np.where(empty & there, part, here)
         out = out[0] if bands == 1 else out.transpose(1, 2, 0)
         np.save(kept, out)
         return out
@@ -200,28 +208,44 @@ def saved(name, colour):
     return file
 
 
-def paint(name, view, files, box, metres, z, cell, snow_from, **look):
+def paint(name, view, files, box, metres, z, cell, snow_from, also=None, dust=None, **look):
     """The true colours of the ground in `box`, kept as a picture: (file, x0, x1, y0, y1). `z` lies on the same box, a dot
-    every `cell` metres. `files`: called only if the picture is not there yet."""
+    every `cell` metres. `files`: called only if the picture is not there yet. `also`: another flight for where the first has
+    nothing, brought to the tone of the first. `dust`: fresh snow, from the first height, whole at the second."""
     from scipy.ndimage import distance_transform_edt, zoom
 
     file = f"{ASSETS}/survey_{name}.png"
     if not os.path.exists(file):
         photo = view.cut(files(), *box, metres, 3, name=name)
         gap = photo.sum(-1) == 0
+        if also:
+            other = view.cut(also(), *box, metres, 3, name=name + "_also")
+            there = gap & (other.sum(-1) > 0)
+            woods = [np.median(a[m][a[m].mean(-1) < 110], 0) for a, m in ((photo, ~gap), (other, there))]
+            photo[there] = np.clip(other[there] * (woods[0] / np.maximum(woods[1], 1)), 0, 255).astype(photo.dtype)
+            gap = photo.sum(-1) == 0
         if 0 < gap.mean() < 0.02:  # thin seams between the tiles take what lies beside them
             near = distance_transform_edt(gap, return_distances=False, return_indices=True)
             photo = photo[near[0], near[1]]
         lie = zoom(z, cell / metres, order=1)
         lie = np.pad(lie, [(0, max(0, a - b)) for a, b in zip(photo.shape, lie.shape)], mode="edge")[: photo.shape[0], : photo.shape[1]]
-        saved(name, true_colours(photo, lie, metres, snow_from, **look)[0])
+        colour = true_colours(photo, lie, metres, snow_from, **look)[0]
+        if dust:
+            from scipy.ndimage import gaussian_filter
+
+            r = np.random.default_rng(4)
+            drift = sum(gaussian_filter(r.normal(size=lie.shape).astype("f4"), k / metres) * k * share for k, share in ((60, 90), (15, 45), (6, 25)))
+            gy, gx = np.gradient(gaussian_filter(lie, 1.0), metres)
+            fresh = smooth(dust[0], dust[1], lie + drift / metres) * smooth(1.35, 0.75, np.hypot(gx, gy))
+            colour = colour + (np.array([0.80, 0.82, 0.84], "f4") - colour) * (0.95 * fresh)[..., None]
+        saved(name, colour)
     return (file, *box)
 
 
-def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), from_=250, sharp=2400.0, grain=0.75, bump=1.4):
+def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), from_=250, sharp=2400.0, grain=0.75, bump=1.4, drowned=(0.003, 0.010, 0.012)):
     """The measured land as a surface in its own colours. The scan rounds off every edge a metre wide, so `joints` split the
     cliffs again: (how wide the faces are, how far they stand out). Up to `sharp` metres off, where the photograph is coarser
-    than ours, scanned rock and rubble give it grain."""
+    than ours, scanned rock and rubble give it grain. `drowned`: the colour of the lake, which is all one sees under water."""
     ahead, side = np.meshgrid(lakes.rows(land, start, end, half, rows), np.linspace(-1, 1, across), indexing="ij")
     side = side * ahead * half
     z = land.at(None, side, ahead)
@@ -240,7 +264,12 @@ def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), fro
     fine = p.mix(p.ramp(p.number("steep"), (0.2, 0.0), (0.7, 1.0)), p.scan("gray_rocks", "disp", 7.0), p.scan("marble_cliff_04", "disp", 26.0))
     rough = p.scan("aerial_rocks_04", "disp", 31.0, 0.7)
     both = p.ramp(p.sum("MULTIPLY", p.sum("ADD", fine, rough), 0.5), (0.36, 0.35), (0.60, 1.35))
-    p.put(p.mix(p.sum("MULTIPLY", near, grain), c, p.mix(1.0, c, both, "MULTIPLY")), p.body.inputs["Base Color"])
+    c = p.mix(p.sum("MULTIPLY", near, grain), c, p.mix(1.0, c, both, "MULTIPLY"))
+    # the first metres above the water are wet stones, driftwood and shade; from the air they are a burnt-out white line
+    level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+    wet = p.ramp(p.sum("DIVIDE", p.sum("ADD", level, p.sum("MULTIPLY", rough, 1.2)), 6.0), (0.15, 1.0), (0.85, 0.0))
+    c = p.mix(p.sum("MULTIPLY", wet, 0.88), c, p.mix(rough, (0.030, 0.029, 0.024, 1), (0.085, 0.080, 0.066, 1)))
+    p.put(p.mix(p.ramp(p.sum("ADD", p.sum("DIVIDE", level, 4.0), 0.5), (0.36, 1.0), (0.46, 0.0)), c, (*drowned, 1)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.12
     b = p.node("ShaderNodeBump")
@@ -260,6 +289,18 @@ def crowns(top, ground, metres, x0, y0, apart=2.6, least=2.5):
     even = gaussian_filter(tall, 0.7 / metres)
     r, c = np.nonzero((even == maximum_filter(even, size=int(2 * apart / metres) | 1)) & (tall > least))
     return x0 + (c + 0.5) * metres, y0 + (r + 0.5) * metres, ground[r, c], tall[r, c]
+
+
+def seen(land, eye, x, y, z, half, far=14000, spare=1.5):
+    """Which points (heights `z`) a camera at height `eye` can see over the land before them, so that no tree is grown for nothing."""
+    from scipy.ndimage import map_coordinates
+
+    ahead, side = np.geomspace(40, far, 1500), np.linspace(-half, half, 700)
+    a, b = np.meshgrid(ahead, side, indexing="ij")
+    top = np.maximum.accumulate((land.at(None, a * b, a) - eye) / a, 0)
+    row = np.log(y / 40) / np.log(far / 40) * 1499 - 2
+    before = map_coordinates(top, [row, (x / y + half) / (2 * half) * 699], order=1, mode="nearest")
+    return (z + spare - eye) / y > before
 
 
 def colour_at(picture, x, y):
@@ -297,22 +338,36 @@ def linz_photos(sheets, *flights):
     return lambda: [f for d in flights for q in sheets for f in listed("nz-imagery.s3-ap-southeast-2", f"{d}/rgb/2193/{q}")]
 
 
+_GROWN = {}
+
+
+def grown(lakes, asset, thing, high, tone):
+    """A scanned tree made one metre tall, so that a tree's size is its height, ready to take the colour of the place it stands
+    in. All the woods share one of each: every copy would cost the renderer its leaves and pictures again."""
+    key = asset, thing, tone
+    if key not in _GROWN:
+        tree = lakes.kit.grab(asset, [thing])[0]
+        lakes.tone([tree], *tone)
+        own_tint(lakes.Paint, [tree])
+        co = np.empty(len(tree.data.vertices) * 3, "f4")
+        tree.data.vertices.foreach_get("co", co)
+        tree.data.vertices.foreach_set("co", co / (high or co[2::3].max()))
+        _GROWN[key] = tree.data
+    import bpy
+
+    return bpy.data.objects.new(thing, _GROWN[key])
+
+
 def wood(lakes, name, models, spots, ground, sink=0.3, sway=0.05, tone=(0.75, 0.62, (0.86, 1.0, 0.74))):
     """Real trees where the scan found them (`spots`: x, y, height of the ground, height of the tree), each in the colour its
     crown has from the air (`ground`: a picture from `paint`). `models`: (asset, object, its height in metres, how often)."""
     x, y, h, tall = spots
     rng = np.random.default_rng(len(x))
     own = colour_at(ground, x, y)
-    tint = np.clip(own / np.median(own, 0), 0.45, 2.2) ** 0.8 * rng.uniform(0.8, 1.2, (len(x), 1)) * rng.uniform(0.93, 1.07, (len(x), 3))
-    trees = [lakes.kit.grab(asset, [thing])[0] for asset, thing, _, _ in models]
-    lakes.tone(trees, *tone)
-    own_tint(lakes.Paint, trees)
-    for (_, _, high, _), tree in zip(models, trees):  # one metre tall each, so a tree's size is its height
-        co = np.empty(len(tree.data.vertices) * 3, "f4")
-        tree.data.vertices.foreach_get("co", co)
-        tree.data.vertices.foreach_set("co", co / high)
-        tree.scale, tree.rotation_euler = (1, 1, 1), (0, 0, 0)
-    at = lakes.kit.scatter(name, trees, np.stack([x, y, h - sink], -1), tall * rng.uniform(1.0, 1.15, len(x)), [m[3] for m in models], sway)
+    tint = np.clip(own / np.median(own, 0), 0.45, 2.2) ** 0.8 * rng.uniform(0.72, 1.3, (len(x), 1)) * rng.uniform(0.88, 1.12, (len(x), 3))
+    models = sorted(models, key=lambda m: m[1])  # scatter counts them by name
+    trees = [grown(lakes, asset, thing, high, tone) for asset, thing, high, _ in models]
+    at = lakes.kit.scatter(name, trees, np.stack([x, y, h - sink], -1), tall * rng.uniform(0.85, 1.3, len(x)), [m[3] for m in models], sway)
     colour = np.concatenate([tint, np.ones((len(x), 1))], 1).astype("f4")
     at.data.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", colour.ravel())
     return at
@@ -320,6 +375,8 @@ def wood(lakes, name, models, spots, ground, sink=0.3, sway=0.05, tone=(0.75, 0.
 
 #: A southern forest: broad crowns of four kinds.
 BUSH = (("island_tree_01", "island_tree_01_LOD1", 5.0, 5), ("island_tree_02", "island_tree_02_LOD1", 3.4, 3), ("tree_small_02", "tree_small_02_LOD1", 4.6, 4), ("jacaranda_tree", "jacaranda_tree_LOD1", 19.5, 3))
+#: The same with the dark conifers that stand in it, for all that is far enough off.
+MIXED = (*BUSH, ("pine_tree_01", "pine_tree_01_a_LOD1", None, 1), ("pine_tree_01", "pine_tree_01_c_LOD1", None, 1), ("fir_tree_01", "fir_tree_01_b_LOD1", None, 0.6))
 
 
 def ashore(top, ground, metres, least=1500):
@@ -330,6 +387,19 @@ def ashore(top, ground, metres, least=1500):
     big = np.bincount(parts.ravel()) * metres**2 >= least
     big[0] = False
     return np.where(big[parts], top, -4.0)
+
+
+def air_tint(colour):
+    """The sky's light a little less violet, as `colour`: the water shows it and nothing hides it there."""
+    import bpy
+
+    tree = bpy.context.scene.world.node_tree
+    behind = tree.nodes["Background"].inputs[0]
+    mix = tree.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value, mix.inputs[7].default_value = 1.0, (*colour, 1)
+    tree.links.new(behind.links[0].from_socket, mix.inputs[6])
+    tree.links.new(mix.outputs[2], behind)
 
 
 def night_air(moon, moonlit=0.045):

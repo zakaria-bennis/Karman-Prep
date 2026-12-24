@@ -1,1 +1,1 @@
-{"eye": 33.0, "pitch": -3.5, "half": 25.0, "width": 2200, "height": 1375, "top": {"day": 2.2369139194488525, "night": 0.1576976984792472}}
+{"eye": 33.0, "pitch": -3.5, "half": 25.0, "width": 2560, "height": 1600, "top": {"day": 2.4244206380942814, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -27.43, "span": 180, "low": -0.14, "high": 13.74, "way": 1, "sky": "kloppenheim_06_puresky"}}}
