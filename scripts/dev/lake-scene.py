@@ -4,7 +4,7 @@ Information New Zealand, CC BY 4.0). Stones, trees: Poly Haven, CC0. By night th
 south-west. public/places/lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lake-scene.py $l /tmp/lake/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lake /tmp/lake eye=4 pitch=3 half=32 day=1.05 night=1.7 swell=0.04 sky=29450760:1:1:0.75 stars=-43.92:246:1:0.045:125 glow=5474505:0:0.22:0.45:0.8
+    python scripts/dev/lakes-plate.py lake /tmp/lake eye=4 pitch=3 half=32 day=1.05 night=1.7 swell=0.0006 sky=29450760:1:1:0.75 stars=-43.92:246:1:0.045:125 glow=5474505:0:0.22:0.45:0.8
 """
 import importlib
 import os
@@ -75,7 +75,7 @@ grass, often = lakes.grasses()
 lakes.tone(grass, 0.75, 1.25, (1.10, 0.96, 0.60))
 beach.grow("grass", grass, often, 15000, 0.9, 0.7, 1.5, -0.9, 0.15, 1.6)
 
-water.still(EYE, HALF, 19, wind=0.0045, shortest=0.10, longest=2.6, breath=45.0, calm=0.25)
+water.still(EYE, HALF, 19, wind=0)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -125, 34, 1.9, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(125)
