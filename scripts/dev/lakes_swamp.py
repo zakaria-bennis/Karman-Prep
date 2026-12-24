@@ -126,3 +126,64 @@ def stand(o, x, y, size, turn):
     o = bpy.data.objects.new(o.name, o.data)
     o.location, o.scale, o.rotation_euler = (x, y, 0), (size,) * 3, (0, 0, turn)
     bpy.context.scene.collection.objects.link(o)
+
+
+def mangrove(name, seed, tall=6.5, skin=None, roots=26, lean=(0.0, 0.0), leaf=(0.070, 0.135, 0.026), full=1.0):
+    """A red mangrove: a crooked stem held out of the water by its own arched roots, that fork and arch again, and a low
+    spreading crown of leathery leaves in rosettes. (its wood, its leaves). `lean`: where its crown reaches, in metres."""
+    wood, green = Heap(seed), Heap(seed + 500)
+    r = wood.r
+    gray = (0.2, 0.2, 0.2)
+    knee = r.uniform(1.1, 1.8)  # where the stem begins, above the roots
+    lean = np.array([*lean, 0.0])
+    stem = lambda t: lean * t**1.4 + np.array([0.18 * np.sin(4 * t + seed), 0.16 * np.sin(5 * t + 1.7 * seed), knee + (tall - knee) * t])  # noqa: E731
+    wood.stalk([stem(t) for t in np.linspace(-0.04, 0.8, 14)], 0.21, gray, 10)
+
+    def arch(start, turn, reach, rise, thick, depth):
+        end = start + way(turn, 0) * reach
+        end[2] = -0.7
+        bend = r.normal(0, 0.10, 2) * reach
+
+        def at(t):
+            p = start + (end - start) * np.array([t**0.8, t**0.8, 0.0])
+            p[2] = start[2] + rise * 4 * t * (1 - t) * (1 - t) + (end[2] - start[2]) * t**2.1
+            p[:2] += bend * np.sin(np.pi * t)
+            return p
+
+        wood.stalk([at(t) for t in np.linspace(0, 1, 15)], thick, gray, 7)
+        if depth:
+            for _ in range(r.integers(1, 4)):
+                t = r.uniform(0.25, 0.72)
+                arch(at(t), turn + r.normal(0, 0.9), reach * r.uniform(0.25, 0.65), 0.10, thick * 0.72, depth - 1)
+
+    for k in range(roots):
+        q = knee + r.uniform(-0.35, 0.9) ** 1.0
+        t = (q - knee) / (tall - knee)
+        arch(stem(max(t, 0.0)) * np.array([1, 1, 0]) + UP * q, k * 2.4 + r.normal(0, 0.3), r.uniform(0.6, 2.7), r.uniform(0.05, 0.4), r.uniform(0.035, 0.075), 2 if r.random() < 0.6 else 1)
+    n = int(26 * full)
+    for k in range(n):
+        q = 0.22 + 0.76 * (k + 0.5) / n
+        turn, spread = k * 2.4 + r.normal(0, 0.4), tall * 0.42 * np.interp(q, [0.2, 0.55, 1.0], [0.75, 1.0, 0.45]) * r.uniform(0.6, 1.15)
+        b0, go = stem(q), way(turn, r.uniform(0.0, 0.65))
+        kink = r.normal(0, 0.12, 3) * spread
+        bough = lambda t, b0=b0, go=go, spread=spread, kink=kink: b0 + go * spread * t + kink * np.sin(np.pi * 1.4 * t)  # noqa: E731
+        wood.stalk([bough(t) for t in np.linspace(0, 1, 8)], 0.075, gray, 6)
+        if r.random() < 0.35:  # a root let down from the bough, not yet at the water
+            b = bough(r.uniform(0.4, 0.9))
+            wood.stalk([b - UP * v for v in np.linspace(0, r.uniform(0.4, 1.0) * (b[2] - 0.2), 6)], 0.022, gray, 5)
+        for t in np.concatenate([r.uniform(0.3, 1, int(6 + 3 * spread)), [1.0]]):
+            side = way(turn + r.normal(0, 1.1), r.uniform(-0.1, 0.9))
+            tip = bough(t) + side * r.uniform(0.25, 0.9)
+            wood.stalk([bough(t), (bough(t) + tip) / 2 + UP * 0.03, tip], 0.018, gray, 4)
+            for _ in range(2):
+                heart, up = tip + r.normal(0, 0.10, 3), way(r.uniform(0, 6.3), r.uniform(0.7, 1.4))
+                tone = np.array(leaf) * r.uniform(0.6, 1.5) * (1, r.uniform(0.9, 1.1), 1)
+                if r.random() < 0.06:
+                    tone = np.array((0.36, 0.26, 0.035))  # an old leaf, gone yellow
+                for j in range(r.integers(6, 10)):
+                    out = way(j * 2.4 + r.normal(0, 0.2), r.uniform(-0.2, 0.7)) + up * 0.35
+                    green.blade(heart + up * 0.012 * j, out, up, r.uniform(0.085, 0.135), 0.052, tone, tone * 1.15, droop=0.12, fold=0.18, blunt=0.9, rows=4)
+    trunk, crown = wood.plant(name), green.plant(name + " leaves")
+    trunk.data.materials.clear()
+    trunk.data.materials.append(skin)
+    return trunk, crown
