@@ -1,13 +1,14 @@
 """The dunes: a long crest winding toward a great dune, late in the day. The shapes are measured (Great Sand Dunes,
-Colorado, one metre survey); the ripples and the sand are scanned (ambientCG, CC0). public/places/dunes/CREDITS.md.
+Colorado, one metre survey); its crests mended (deserts-crests.py), the ripples and the brush
+grown (deserts-ripples.py, deserts-brush.py), the sand's colour scanned (ambientCG, CC0). public/places/dunes/CREDITS.md.
 
     python scripts/dev/deserts-kit.py land dunes dunes-near
     python scripts/dev/deserts-kit.py scans 4K Ground093A Ground097 Ground098
     python scripts/dev/places/assets.py 4k aerial_rocks_02 aerial_grass_rock; python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k table_mountain_2_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/dunes-scene.py $l /tmp/dunes/dunes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:142:2.5:0.45 PLACE_STARS=37.8:350:15:0.045:-74 \\
-        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.42 1.0 0.18
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:152:6:0.30 PLACE_STARS=37.8:350:22:0.018:-74 PLACE_CALM=0.72:0.45:0.4:0.55 \\
+        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.5 1.4 0.2
 """
 import importlib
 import math

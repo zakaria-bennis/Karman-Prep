@@ -1,11 +1,13 @@
 """Hands a desert's two renders to places/plate.py, which develops them as a camera would.
 
-    PLACE_SKY="<day sky.hdr>:<turn>:<lift>:<level>" PLACE_STARS="<latitude>:<facing>:<hour>[:<moonlit>[:<moon>]]" \\
-    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [open]
+    PLACE_SKY="<day sky.hdr>:<turn>:<lift>:<level>" [PLACE_CALM="<land>:<day sky>:<land by night>:<night sky>"] \\
+    PLACE_STARS="<latitude>:<facing>:<hour>[:<moonlit>[:<moon>]]" \\
+    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> \\
+        <eye> <pitch> <half> <day> <night> [open]
 
 Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
-are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0 to
-1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
+are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
+to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
 import os
 import runpy
@@ -56,6 +58,14 @@ def stars_by_moon(*view, **more):
 
 camera.stars = stars_by_moon
 
+def calm(c, much):
+    """The camera all places share makes colours stronger (src/lib/places/camera.ts). Low light on red ground is strong
+    already: `much` below 1 takes that much back beforehand, or it would come out as no eye has seen it."""
+    gray = (c @ camera.LUMA)[..., None]
+    return gray + (c - gray) * much
+
+
+on_land, on_sky, by_moon, night_air = map(float, os.environ.get("PLACE_CALM", "1:1:1:1").split(":"))
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
 shade = float(sys.argv[8]) if len(sys.argv) > 8 else 0
@@ -67,15 +77,29 @@ if shade:
     gray = (c @ camera.LUMA)[..., None]
     level = 0.16 / by_day / (gray + 0.004)
     c = c * (np.clip(level, 1, 8) ** shade if shade > 0 else np.clip(level, 0.6, 5) ** shade)
+c = calm(c, on_land)
 if land is not None:
     photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
     h, w = land.shape
     sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
-    c = c + (1 - land[..., None]) * sky
+    c = c + (1 - land[..., None]) * calm(sky, on_sky)
 channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
+if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
+    with OpenEXR.File(night) as whole:
+        header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
+    key = next(k for k in channels if "Combined" in k)
+    c = channels[key].astype("f4")
+    gray = (c[..., :3] @ camera.LUMA)[..., None]
+    c[..., :3] = calm(c[..., :3], by_moon) * np.array((0.93, 1.0, 1.10), "f4")
+    c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** 0.25
+    channels[key] = c
+    true_sky = camera.night_sky
+    camera.night_sky = lambda *view: calm(true_sky(*view), night_air)
+    night = f"{folder}/calm-night.exr"
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
 sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]
 runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")  # in this process, for the stars above
 # a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
