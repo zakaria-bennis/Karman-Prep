@@ -88,6 +88,34 @@ shared `night_sky` now has thin haze in long bands, more glow on the moon's side
 strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
 needed. A photograph of a real night sky is still welcome where it fits the place.
 
+**The stars changed once more at 23:52 UTC (December 23).** Measured against real night photographs: the bright ones now
+reach white (the night picture keeps more room for them, `top` 1.0), they are as sharp as a lens draws them, less gray, and
+the faint ones are more. Same step: merge, `plate.py` for the night, stills.
+
+**Merge again if you took it before 23:50 UTC:** the haze had a short straight edge where its pattern began again (found by
+the coasts' session). If you already made a night with it, run `plate.py` for that night once more.
+
+## Credits: name every source
+
+`src/lib/places/credits.ts` lets a place name several (`survey` for its land, `also` for the rest): laser survey, `glo30`,
+`sentinel`, `naip`, `scotland`. The test reads your `CREDITS.md` and fails when one is missing. Keep the wording of the
+sources exactly as in golden-steppe's and highlands' files.
+
+## Still water that mirrors: the coasts' recipe
+
+The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the skin of water", with `coasts_sea.py` and
+`coasts_land.py`, on `claude/place-coast`):
+
+1. One mesh from the camera's side: rows evenly spaced by angle, down to 0.004 degrees below the horizon.
+2. Move it with `coasts_sea.surface`, never a bump map: hundreds of real wave lengths, `wind=0.00055` and swells of 1 to 2 mm
+   for a near mirror.
+3. A "gust" field from 0.05 to 2.2 scales the ripples in patches: calm lanes beside breaths of wind.
+4. Waves too small for the mesh become roughness (`coasts_sea.unseen`), times 0.75, at least 0.012.
+5. Principled: transmission 1, IOR 1.333, over a dark bed.
+6. At night `coasts_land.stars()` lights the scene with the same `night_sky` that `plate.py` lays in, so the stars mirror
+   themselves.
+7. The wet shore is dark and nearly matte (roughness 0.38, specular 0.16), not shiny.
+
 ## Traps the families have found
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
@@ -133,10 +161,13 @@ camera's side.
 2. Put yours beside them at the same size. Write down the three things that differ most. Fix those. Look again.
 3. **The blind test.** Mix your still with five real photographs, numbered, no names. Give a fresh helper only the pictures
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
-   100, and the one thing that decided it." By day and by night.
+   100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, and say
+   that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. Otherwise fix what it named
-   and go again. **There is no last round.** After four, push the best so far and say what still gives it away; go on to
-   the next place, and come back to this one. A place is done when it passes, by day and by night.
+   and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is
+   rebuilt once, at most three rounds each, and pushed as soon as it is clearly better than the one on the site; then go
+   round again, the closest first, until each passes, by day and by night. A draft at small size before every full render.
+   `CREDITS.md` and `scene.ts` go in the same push as the picture they belong to, never before it.
 5. Say every result as it was, the failed rounds too.
 
 Go **worst first**. Push each place as it passes and say so in two lines: rounds, the last verdict, what is weakest.
