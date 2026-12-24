@@ -20,7 +20,8 @@ float ruffled(vec2 p, float far) {
 // dusky air before the hills, the same above the water as in it
 vec3 dusk(vec3 light, vec3 dir, float far) {
   vec3 glow = mix(vec3(.022, .030, .045), vec3(.25, .185, .185), uLight);
-  return airlight(light, dir, far, 260000., glow);
+  light = airlight(light, dir, far, 260000., glow);
+  return mix(light, glow * 1.5, .5 * exp(-abs(dir.z) / .0045)); // thickest where the plain ends, so no line is drawn there
 }
 // a point above the horizon by day, as it is before anything moves; the hills with their air
 vec3 above(vec3 light, vec2 at, vec3 dir) {
@@ -41,11 +42,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 #endif
     vec3 day = above(c * c * uTopDay, moved, up) - a * a * uTopDay;
     vec3 air = b; // the stars are left out of the still water, and drawn here where it leans
+    float open_ = skyAt(moved);
     for (int i = 0; i < 5; i++) {
       float t = float(i) * 1.2566;
-      air = min(air, texture(uNight, moved + vec2(cos(t), sin(t) * 1.6) * .0024).rgb);
+      vec2 by = moved + vec2(cos(t), sin(t) * 1.6) * .0024;
+      air = min(air, texture(uNight, by).rgb);
+      open_ = min(open_, skyAt(by)); // beside the hills the darkest is a hill, not the air
     }
-    vec3 star = max(b * b - air * air, 0.) * uTopNight * skyAt(moved);
+    vec3 star = max(b * b - air * air, 0.) * uTopNight * open_;
     vec3 hills = b * b * uTopNight;
     star += above(hills, moved, up) - hills;
     light = max(light + water * mix(star, day, uLight), 0.);

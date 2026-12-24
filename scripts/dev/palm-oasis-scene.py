@@ -1,0 +1,141 @@
+"""A palm oasis: a long pool in the trough between two great dunes, date palms and rushes round it, late in the day. The
+dunes are measured (Great Sand Dunes, Colorado, one metre survey; the trough is there, its water is not) and their crests
+mended (deserts-crests.py); palms and rushes are grown (deserts-palm.py), the ripples too (deserts-ripples.py).
+public/places/palm-oasis/CREDITS.md names what it is made of.
+
+    python scripts/dev/deserts-kit.py land dunes dunes-near
+    python scripts/dev/deserts-kit.py scans 4K Ground093A Ground097
+    for l in day night; do python scripts/dev/palm-oasis-scene.py $l /tmp/oasis/palm-oasis-$l.exr 2560 1600 192; done
+"""
+import importlib
+import os
+import sys
+
+import bpy
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "places")]
+import scene_kit as kit  # noqa: E402
+
+desert = importlib.import_module("deserts-kit")
+light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
+EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "2.6:3:26").split(":"))
+kit.start()
+r = np.random.default_rng(33)
+SPOT = tuple(map(float, os.environ.get("SPOT", "450447:4180866:4").split(":")))
+land = desert.Land("dunes", *SPOT, 1.35, combed=0.07)
+WIND, LEVEL = 0.35, float(os.environ.get("LEVEL", -1.2))  # the pool's top, below where one stands
+
+fine = 1.3 if width > 2000 else 1.0 if width > 1200 else 0.6
+rows = np.r_[np.geomspace(3, 9, 80)[:-1], np.arange(9, 60, 0.05 / fine), np.geomspace(60, 3000, int(1100 * fine))]
+y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1900 * fine)), indexing="ij")
+x = across * (y * 0.54 + 4)
+crests = importlib.import_module("deserts-crests").Crests(land, left=-260, right=260, far=640, edge=0.95)
+measured = lambda x, y: land.at(x, y) + crests.lift(x, y)
+slow, quick = desert.soft((512, 512), 14, 3), desert.soft((512, 512), 6, 8)
+uneven = lambda f, m, x, y: desert.map_coordinates(f, [np.asarray(y) / m % 512, np.asarray(x) / m % 512], order=1, mode="grid-wrap")
+
+
+def lie(x, y):
+    """The sand, which runs out flat and damp where it comes to the water."""
+    z = measured(x, y) + 0.10 * uneven(slow, 0.55, x, y) * np.clip((90 - np.asarray(y)) / 50, 0, 1)
+    over = z - LEVEL
+    return np.where(over > 0, LEVEL + over * (0.30 + 0.70 * np.clip(over / 2.6, 0, 1)), z)
+
+
+z = lie(x, y) + crests.keen(x, y)
+over = z - LEVEL
+e = 1.0
+sx, sy = (measured(x + e, y) - measured(x - e, y)) / 2, (measured(x, y + e) - measured(x, y - e)) / 2
+steep = np.degrees(np.arctan(np.hypot(sx, sy)))
+dry = np.clip((over - 0.35) / 0.9, 0, 1)
+ripple = np.clip((34 - steep) / 5, 0, 1) * dry * np.clip(0.8 + 0.3 * uneven(slow, 0.45, x, y), 0.4, 1.1)
+grown = importlib.import_module("deserts-ripples").height
+close = np.searchsorted(rows, 60)
+kind = np.clip(0.5 + 0.7 * uneven(slow, 0.45, x[:close], y[:close]), 0, 1)
+solid = np.clip((60 - y[:close]) / 12, 0, 1)
+z[:close] += ripple[:close] * solid * ((1 - kind) * 0.010 * grown("fine", x[:close], y[:close], WIND) + kind * 0.016 * grown("plain", x[:close], y[:close], WIND, (3.0, 7.0)))
+flat = ripple.copy()
+flat[:close] *= 1 - 0.8 * solid
+wet = np.clip(1 - over / 0.22 + 0.3 * uneven(quick, 0.12, x, y), 0, 1)
+green = np.clip(1.15 - np.abs(over - 0.55) / 0.75 + 0.5 * uneven(quick, 0.35, x, y), 0, 1) * np.clip(over * 6, 0, 1)
+sand = desert.sheet("sand", x, y, z, [("ripple", flat), ("which", np.clip(0.5 + 0.7 * uneven(slow, 0.45, x, y), 0, 1)), ("wet", wet), ("green", green), ("afar", np.clip((np.hypot(x, y) - 50) / 90, 0, 1) * np.clip((900 - np.hypot(x, y)) / 600, 0, 1) * ripple)])
+p = desert.Paint("sand")
+which = p.ramp(p.number("which"), (0.30, 0.0), (0.70, 1.0))
+share = lambda a, b, f: p.sum("ADD", p.sum("MULTIPLY", a, p.sum("SUBTRACT", 1.0, f)), p.sum("MULTIPLY", b, f))
+kinds = p.ripples("fine", WIND), p.ripples("plain", WIND, (3.0, 7.0, 0))
+waves = share(p.sum("MULTIPLY", kinds[0], 0.0085), p.sum("MULTIPLY", kinds[1], 0.0125), which)
+colour = p.mix(0.80, p.scan("Ground097", "diff", 1.55, 1.1, long=1.5), (0.55, 0.358, 0.187))
+colour = p.mix(1.0, colour, (0.80, 0.71, 0.70), "MULTIPLY")
+colour = p.mix(0.5, colour, p.ramp(share(*kinds, which), (0.12, (0.74, 0.70, 0.67)), (0.55, (1.06, 1.05, 1.04))), "MULTIPLY")
+grain = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
+grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain.inputs["Roughness"].default_value = 90.0, 3.0, 0.8
+colour = p.mix(0.8, colour, p.ramp(grain.outputs[0], (0.36, (0.72, 0.69, 0.67)), (0.50, (1.0, 1.0, 1.0)), (0.64, (1.18, 1.17, 1.15))), "MULTIPLY")
+turf = p.mix(p.ramp(grain.outputs[0], (0.4, 0.0), (0.6, 1.0)), (0.075, 0.105, 0.030), (0.20, 0.20, 0.075))
+colour = p.mix(p.sum("MULTIPLY", p.number("green"), 0.72), colour, turf)
+colour = p.mix(p.number("wet"), colour, p.mix(1.0, colour, (0.42, 0.40, 0.40), "MULTIPLY"))
+p.put(colour, p.body.inputs["Base Color"])
+p.put(p.ramp(p.number("wet"), (0.3, 0.92), (1.0, 0.28)), p.body.inputs["Roughness"])
+p.body.inputs["Specular IOR Level"].default_value = 0.2
+far = p.bump(p.sum("MULTIPLY", p.ripples("plain", WIND + 0.05, (5.0, 9.0, 0), 3.4), 0.06), 1.0, p.number("afar"), p.bump(p.scan("Ground093A", "disp", 23, 1.1), 0.012))
+p.put(p.bump(waves, 1.0, p.number("ripple"), far), p.body.inputs["Normal"])
+sand.data.materials.append(p.m)
+
+# ---- the water: clear over the sand at its edge, green and then dark where it is deep
+wy, across = np.meshgrid(np.geomspace(3, 420, int(700 * fine)), np.linspace(-1, 1, int(500 * fine)), indexing="ij")
+wx = across * (wy * 0.54 + 4)
+pool = desert.sheet("water", wx, wy, np.full(wx.shape, LEVEL), [("deep", np.clip((LEVEL - lie(wx, wy)) / 2.2, 0, 1))])
+w = desert.Paint("water")
+deep = w.ramp(w.number("deep"), (0.0, (0.42, 0.33, 0.20)), (0.10, (0.20, 0.25, 0.17)), (0.35, (0.035, 0.115, 0.105)), (1.0, (0.010, 0.050, 0.060)))
+w.put(deep, w.body.inputs["Base Color"])
+w.body.inputs["Roughness"].default_value, w.body.inputs["IOR"].default_value = 0.02, 1.33
+small, wide_ = (w.node("TexNoise", w.node("NewGeometry").outputs["Position"]) for _ in range(2))
+small.inputs["Scale"].default_value, small.inputs["Detail"].default_value = 3.2, 4.0
+wide_.inputs["Scale"].default_value, wide_.inputs["Detail"].default_value = 0.09, 2.0
+w.put(w.bump(small.outputs[0], 0.02, w.ramp(wide_.outputs[0], (0.42, 0.04), (0.60, 0.55))), w.body.inputs["Normal"])
+pool.data.materials.append(w.m)
+
+# ---- what drinks from it
+grow = importlib.import_module("deserts-palm")
+old = [grow.palm(k + 1, tall, long, n) for k, (tall, long, n) in enumerate(((8.5, 4.1, 66), (11.0, 3.8, 60), (6.0, 4.0, 62), (13.0, 3.6, 56), (9.5, 3.9, 64)))]
+young = [grow.palm(k + 11, tall, long, n) for k, (tall, long, n) in enumerate(((0.5, 2.6, 30), (1.6, 3.2, 40), (0.3, 1.8, 24)))]
+count = 24000
+py = np.sqrt(r.uniform(14**2, 330**2, count))
+px = r.uniform(-1, 1, count) * (py * 0.54 + 4)
+h = lie(px, py) - LEVEL
+crowd = uneven(quick, 1.3, px, py)
+ok = (h > 0.25) & (h < 3.6) & (r.uniform(size=count) < np.clip(0.35 + 0.45 * crowd, 0.02, 1) * np.exp(-h / 1.6))
+kept = []
+for q in np.stack([px, py], -1)[ok]:  # they stand in groups, but not in one another
+    if abs(q[0] + 1.5) < 5 + 0.10 * q[1] and q[1] < 70:
+        continue  # the way to the water stays open
+    if all(np.hypot(*(q - o)) > 2.3 for o in kept):
+        kept.append(q)
+kept = np.array(kept)[:230]
+kit.scatter("palms", old, np.c_[kept, lie(*kept.T) - 0.05], r.uniform(0.72, 1.12, len(kept)), [1.2, 1, 1.3, 0.6, 1.1], 0.05)
+i = np.repeat(np.arange(len(kept)), r.integers(0, 4, len(kept)))
+by = kept[i] + r.normal(0, 1.5, (len(i), 2))
+ok = lie(*by.T) - LEVEL > 0.2
+kit.scatter("young palms", young, np.c_[by, lie(*by.T) - 0.05][ok], r.uniform(0.6, 1.1, ok.sum()), [1, 0.8, 1], 0.08)
+print(len(kept), "palms", flush=True)
+count = 200000
+py = np.sqrt(r.uniform(4**2, 330**2, count))
+px = r.uniform(-1, 1, count) * (py * 0.54 + 4)
+h = lie(px, py) - LEVEL
+crowd = uneven(quick, 0.7, px, py)
+ok = (np.abs(h - 0.02) < 0.22) & (r.uniform(size=count) < np.clip(0.30 + 0.75 * crowd, 0.0, 1)) & ~((np.abs(px + 1.0) < 3.2) & (py < 40))
+kit.scatter("reeds", grow.reeds(7), np.stack([px, py, lie(px, py)], -1)[ok], 0.55 + 0.7 * r.uniform(size=ok.sum()), [1] * 7, 0.05)
+grass = desert.models("grass_medium_01") + desert.models("grass_medium_02")
+ok = (np.abs(h - 0.6) < 0.7) & (r.uniform(size=count) < np.clip(0.35 + 0.6 * crowd, 0.02, 1))
+kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.35 + 0.6 * r.uniform(size=ok.sum()), [1] * len(grass), 0.08)
+brush = importlib.import_module("deserts-brush")
+ok = (h > 1.2) & (h < 9) & (r.uniform(size=count) < 0.012 * np.exp(-h / 4))
+kit.scatter("brush", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)
+
+if light == "night":
+    desert.sky("rogland_moonlit_night", 72, 28, 3.2, (0.70, 0.86, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))
+else:
+    desert.sky("table_mountain_2_puresky", 74, 17, 9.5, (1, 0.74, 0.47), 0.95, soft=0.0093, tint=(0.62, 0.92, 1.45))
+desert.forget(globals())
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

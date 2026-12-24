@@ -8,7 +8,7 @@ survey sees the underside of one. public/places/red-arches/CREDITS.md names it a
     python scripts/dev/places/assets.py 4k marble_cliff_02 marble_cliff_03 marble_cliff_04 rock_face rock_face_03 cliff_side \
         red_sand red_laterite_soil_stones
     python scripts/dev/places/assets.py 2k namaqualand_stones_01 sand_rocks_small_01
-    python scripts/dev/deserts-photo.py <Pexels 19371344> photo-sandstone
+    python scripts/dev/deserts-photo.py <Pexels 19371344, "Stone Wall on a Desert" by Alfo Medeiros> photo-sandstone
     python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/red-arches-scene.py $l /tmp/arches/red-arches-$l.exr 2560 1600 192; done
     PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_STARS=38.37:60:21:0.045:68 \
