@@ -5,15 +5,7 @@
 // it again; it draws when something it shows changes (launch checklist, "Unnecessary React re-renders
 // removed", 2026-12-10; shellRenders.test.tsx). Every function Shell gives it is kept the same between
 // draws for that reason.
-import {
-  useCallback,
-  Suspense,
-  memo,
-  startTransition,
-  useEffect,
-  useState,
-  type ComponentProps,
-} from "react";
+import { Suspense, memo, startTransition, useEffect, useState, type ComponentProps } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
@@ -24,8 +16,6 @@ import DidntLoad from "./DidntLoad";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
-import { LibraryWay } from "./libraryWays/LibraryWay";
-import { useLibraryWay } from "./libraryWays/useLibraryWay";
 import { StudyPage } from "./StudyPage";
 import type { Study } from "./study";
 import { Heading } from "./Heading";
@@ -33,7 +23,6 @@ import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
 import { STATS, type StatKey } from "./progressStats";
 import SkillPage, { type OpenSkill } from "./SkillPage";
-import { SKILLS } from "./skills72";
 import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
@@ -146,15 +135,6 @@ export const ShellPage = memo(function ShellPage({
     const t = window.setTimeout(() => setHeld(null), HOLD_MS);
     return () => window.clearTimeout(t);
   }, [held]);
-  const unhold = useCallback(() => setHeld(null), []);
-  /* the design page's test Libraries (libraryWays/LibraryWay.tsx) */
-  const way = useLibraryWay();
-  const onWaySkill = (next: OpenSkill) => {
-    dir.current = 1;
-    setSection(SKILLS.Math.some((d) => d.name === next.domain) ? "Math" : "Reading and Writing");
-    setDomain(next.domain);
-    setSkill(next);
-  };
   /* the page on screen: the one held, else the one chosen */
   const view = held ?? page;
   const inSkill = view === "library" && skill !== null;
@@ -227,13 +207,18 @@ export const ShellPage = memo(function ShellPage({
         )}
       </div>
       {!welcome && !entering && <StreakSaverAsk />}
-      {page === "library" &&
-        !section &&
-        (way && !real ? (
-          <LibraryWay way={way} onSkill={onWaySkill} onReady={unhold} />
-        ) : (
-          <LibraryHero onPick={setSection} onReady={unhold} />
-        ))}
+      {page === "library" && !section && (
+        <LibraryHero
+          onPick={setSection}
+          onSkill={(from, next) => {
+            dir.current = 1;
+            setSection(from);
+            setDomain(next.domain);
+            setSkill(next);
+          }}
+          onReady={() => setHeld(null)}
+        />
+      )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
         <LibraryChallenge />
       )}

@@ -64,6 +64,7 @@ test("a reload reopens the quiz on its question with the picked answer; after Ex
   await page.goto("/dashboard/student?page=library");
   // a tap before React takes the Library over is lost (run 48227086722): wait for the hero's mark
   await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
+  await page.getByRole("button", { name: "All practice" }).click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })

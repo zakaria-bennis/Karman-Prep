@@ -220,6 +220,7 @@ async function startEndless(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/student?page=library");
   await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
+  await page.getByRole("button", { name: "All practice" }).click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })

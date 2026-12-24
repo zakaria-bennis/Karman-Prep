@@ -56,6 +56,7 @@ async function toStartPage(page: Page) {
   // each press waits at most 30 s (a cold dev server may still be building the next screen)
   const WAY = { timeout: 30_000 };
   await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click(WAY);
+  await page.getByRole("button", { name: "All practice" }).click(WAY);
   await page.getByRole("button", { name: "Practice", exact: true }).click(WAY);
   await page
     .getByRole("button", { name: /^Endless/ })

@@ -1,22 +1,23 @@
-// The Library's hero: one sky cut in two on a slight slant, an even half each.
-//   Reading and Writing: golden hour, drifting cloud, wooded hills, and the open book (book.ts).
-//   Math: a real night. A Milky Way with its dust lanes, thousands of stars in three depths that twinkle
-//   and wheel slowly about a pole, a breathing nebula, the odd shooting star, a glass-domed observatory
-//   and its dishes set into the hills, and a few constellations.
+// The Library's hero: one country cut in two on a slight slant, an even half each (its land is valleyLand.ts).
+//   Reading and Writing: a flower meadow as the sun goes down between the peaks, and the open book (book.ts).
+//   Math: the same country at night, under the northern lights: an observatory on its point in the lake, its
+//   telescope at work, and a few constellations.
 // The constellations are quiet on purpose (founder, 2026-11-15: "very subtle and low-key, but also
 // breathing and flowing ... just slightly more prominent than the background stars"). They are small,
 // made only of straight vectors from star to star, and they keep changing: each one is drawn, held,
 // drawn back, and comes again as another figure (an isosceles triangle, a parallelogram, a sideways M,
 // the sum sign). How many of them are joined up follows how many skills are Proficient: the rest wait
 // as loose stars.
-// The seam glows. Hovering a half leans it a little; dragging moves it; choosing a half sweeps that sky
-// across the whole stage, then the sky itself opens like an iris onto the Library's own background.
+// The seam glows. Hovering a half leans it a little; dragging moves it. Opening a subject's skills slides it all the
+// way over, and that half stays as their background (fill); choosing the half itself goes on, and the land opens
+// like an iris onto the Library's own page (choose).
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { buildBook } from "./book";
 import type { Hero, Side, Stage } from "./stage";
 
-import { SKY, STAR_FRAG, STAR_VERT, VECTOR_FRAG, VECTOR_VERT } from "./splitSkyShaders";
+import { valleyScene } from "./valleyScene";
+import { SEAM, STAR_FRAG, STAR_VERT, VECTOR_FRAG, VECTOR_VERT } from "./splitSkyShaders";
 
 type P = [number, number];
 interface Shape {
@@ -238,19 +239,18 @@ const SHAPES: Shape[] = BASE.map((shape) => {
 /* Where the constellations sit: all over the night, high and low, as fractions of the stage from its
    centre on a desktop (wide) and on a phone (tall). They are joined up in this order as more skills
    become Proficient. */
+/* each figure's place, in halves of the stage: all in the sky, never on the land. Those on the far side of the seam
+   wait there until Math fills the stage. */
 const SLOTS: { wide: P; tall: P }[] = [
-  { wide: [0.5, 0.4], tall: [0.0, -0.3] },
-  { wide: [0.22, 0.7], tall: [-0.6, -0.14] },
-  { wide: [0.84, 0.72], tall: [0.62, -0.12] },
-  { wide: [0.3, 0.1], tall: [-0.42, -0.46] },
-  { wide: [0.78, 0.2], tall: [0.5, -0.4] },
-  { wide: [0.56, 0.8], tall: [0.2, -0.56] },
-  { wide: [0.12, 0.38], tall: [-0.75, -0.6] },
-  { wide: [0.92, 0.44], tall: [0.78, -0.62] },
-  { wide: [0.4, -0.2], tall: [-0.1, -0.7] },
-  { wide: [0.66, -0.06], tall: [-0.8, -0.34] },
-  { wide: [0.36, 0.56], tall: [0.34, -0.2] },
-  { wide: [0.7, 0.52], tall: [-0.28, -0.2] },
+  { wide: [0.62, 0.72], tall: [0.62, -0.01] },
+  { wide: [0.24, 0.56], tall: [0.18, 0.62] },
+  { wide: [0.88, 0.84], tall: [-0.6, 0.84] },
+  { wide: [0.84, 0.56], tall: [0.66, 0.4] },
+  { wide: [0.1, 0.84], tall: [-0.5, 0.3] },
+  { wide: [0.68, 0.42], tall: [0.7, 0.86] },
+  { wide: [-0.24, 0.62], tall: [-0.2, 0.1] },
+  { wide: [-0.62, 0.8], tall: [0.05, 0.9] },
+  { wide: [-0.56, 0.36], tall: [-0.75, 0.56] },
 ];
 const WIDTH = 0.11;
 
@@ -331,8 +331,9 @@ function starsOf(shape: Shape, seed: number): THREE.BufferGeometry {
   return geo;
 }
 
-export function build(stage: Stage, options: { mathShare: number }): Hero {
+export function build(stage: Stage, options: { mathShare: number; box: HTMLElement }): Hero {
   const { scene, renderer } = stage;
+  const land = valleyScene(options.box);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // the stage's own lights are turned down: the book brings its own warm key
@@ -358,7 +359,6 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     uOpen: { value: 0 },
     uHalf: { value: new THREE.Vector2(1, 1) },
     uFocus: { value: new THREE.Vector2() },
-    uObs: { value: new THREE.Vector3(0, 0.5, 0) },
     uShoot: { value: new THREE.Vector4(0, 0, 0, 0) },
     uLine: { value: stage.still ? 1 : 0 },
     uReveal: { value: stage.still ? 1 : 0 },
@@ -371,9 +371,9 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
       blending: THREE.NoBlending,
       depthWrite: false,
       depthTest: false,
-      vertexShader: `uniform vec2 uHalf; varying vec2 vP; varying vec2 vUv;
-        void main() { vUv = uv; vP = position.xy * uHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }`,
-      fragmentShader: SKY,
+      vertexShader: `uniform vec2 uHalf; varying vec2 vP;
+        void main() { vP = position.xy * uHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 0.0, 1.0); }`,
+      fragmentShader: SEAM,
     })
   );
   sky.frustumCulled = false;
@@ -490,48 +490,15 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     gsap.delayedCall(4, again);
   }
 
-  /* the book's room on a tall stage, from the page (room()); until it is known, its old place */
-  let room: [number, number] | null = null;
-  // how far the book reaches above and below its own centre, in world units at the phone's station
-  // scale: the letters rise above it, the ribbon hangs below (measured on a 390 by 844 stage)
-  const REACH_UP = 1.0;
-  const REACH_DOWN = 0.75;
-  const placeBook = (l: typeof stage.layout) => {
-    if (!l.portrait || !room) {
-      book.root.position.y = l.portrait ? -l.halfH * 0.1 : 0;
-      book.root.scale.setScalar(1);
-      book.root.visible = true;
-      return;
-    }
-    const perWorld = l.height / (2 * l.halfH);
-    const station = stage.stations[0];
-    const [top, bottom] = room;
-    const tall = (REACH_UP + REACH_DOWN) * perWorld;
-    const k = Math.max(0.45, Math.min(1, (bottom - top) / tall));
-    // no room at all (the signs stacked under the heading on a very short screen): no book, never one
-    // squeezed behind a sign
-    book.root.visible = bottom - top > 0.25 * tall;
-    // the book's whole reach, centred in the room
-    const middle = (top + bottom) / 2 + ((REACH_UP - REACH_DOWN) / 2) * k * perWorld;
-    const worldY = l.halfH - middle / perWorld;
-    book.root.position.y = (worldY - station.position.y) / station.scale.y;
-    book.root.scale.setScalar(k);
-  };
-
   stage.onLayout((l) => {
     // wide: the seam stands nearly upright with a slight lean; tall: it runs nearly level with a slight
     // slope and Reading and Writing on top. Either way it passes through the centre: an even half each.
     if (l.portrait) normal.set(0.26, -0.966);
     else normal.set(0.987, 0.159);
-    // on a phone the book stands in the room above its sign (placeBook)
-    placeBook(l);
+    // on a phone the book is as large as its half; its sign's glass lies over the foot of it
+    book.root.scale.setScalar(l.portrait ? 1.3 : 1);
     state.range = Math.abs(normal.x) * l.halfW + Math.abs(normal.y) * l.halfH;
     uniforms.uHalf.value.set(l.halfW, l.halfH);
-    uniforms.uObs.value.set(
-      l.portrait ? l.halfW * 0.3 : l.halfW * 0.62,
-      l.halfH * (l.portrait ? 0.17 : 0.34),
-      0
-    );
     const px = (renderer.domElement.height / (2 * l.halfH)) * (l.portrait ? 0.26 : 0.34);
     slots.forEach((s) => {
       const at = l.portrait ? s.slot.tall : s.slot.wide;
@@ -541,7 +508,50 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     });
   });
 
+  /* where each half's own view is centred: the middle of its half, then, as it fills the stage, the place that
+     leaves the lists room (heights of half the stage) */
+  const views = () => {
+    const { portrait, halfW, halfH } = stage.layout;
+    const wide = halfW / halfH;
+    const over = Math.min(1, Math.abs(state.s) / state.range);
+    const part = over * over * (3 - 2 * over);
+    const to = (home: number, full: number, here: boolean) =>
+      here ? home + (full - home) * part : home;
+    const rw = state.s > 0;
+    const at: [number, number, number, number] = portrait
+      ? [0, to(0.42, 0.1, rw), 0, to(-0.2, -0.52, !rw)]
+      : [to(-wide / 2, 0, rw), 0.06, to(wide / 2 - 0.06, wide * 0.77, !rw), 0.02];
+    return { at, lens: (portrait ? [0.7, 0.86] : [1.35, 1.6]) as [number, number], part };
+  };
+  let count = 0;
+  let last = Number.NaN;
+  let leaving = false;
+
   stage.onFrame((t) => {
+    // the land needs half as many pictures as the book does, unless the seam is moving
+    const { halfH, portrait, halfW } = stage.layout;
+    const moving = state.s !== last || uniforms.uReveal.value < 1 || uniforms.uOpen.value > 0;
+    last = state.s;
+    if (moving || stage.still || count++ % 2 === 0) {
+      const { at, lens } = views();
+      land.draw(stage.still ? 4 : t, {
+        seam: [normal.x, normal.y],
+        slid: state.s / halfH,
+        at,
+        lens,
+        lively: shared.uSurge.value,
+        reveal: uniforms.uReveal.value,
+        open: uniforms.uOpen.value,
+        focus: [uniforms.uFocus.value.x / halfH, uniforms.uFocus.value.y / halfH],
+      });
+    }
+    // inside Reading and Writing the book stands aside for the lists
+    const aside = state.s > 0 && !leaving ? views().part : 0;
+    const station = stage.stations[0];
+    if (!leaving) {
+      station.position.x = portrait ? 0 : -halfW * 0.5 + halfW * 1.18 * aside;
+      station.position.y = portrait ? halfH * (0.56 - 1.12 * aside) : halfH * (0.1 - 0.1 * aside);
+    }
     shared.uTime.value = t;
     shared.uS.value = state.s;
     reading.normal.set(-normal.x, -normal.y, 0);
@@ -560,6 +570,7 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
   });
 
   let dragging = false;
+  let filled = false;
   const lean = (side: Side | null) =>
     gsap.to(state, {
       s: side === null ? 0 : (side === 0 ? 0.05 : -0.05) * state.range,
@@ -569,11 +580,18 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     });
 
   return {
-    room(top, bottom) {
-      room = [top, bottom];
-      placeBook(stage.layout);
-      if (stage.still) stage.renderer.render(stage.scene, stage.camera);
+    fill(side) {
+      filled = side !== null;
+      gsap.to(state, {
+        s: side === null ? 0 : (side === 0 ? 1 : -1) * state.range,
+        duration: stage.still ? 0 : 0.85,
+        ease: "power3.inOut",
+        overwrite: true,
+        // held still, nothing else asks for the new picture
+        onComplete: () => void (stage.still && stage.redraw()),
+      });
     },
+    dispose: () => land.dispose(),
     hover(side) {
       book.lively(side === 0);
       gsap.to(shared.uSurge, {
@@ -583,9 +601,10 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
         overwrite: true,
       });
       if (side === 1 && !stage.still) shoot();
-      if (!dragging) lean(side);
+      if (!dragging && !filled) lean(side);
     },
     drag(at, back) {
+      if (filled) return null;
       if (at) {
         dragging = true;
         gsap.killTweensOf(state);
@@ -600,6 +619,7 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
       return null;
     },
     choose(side, done) {
+      leaving = true;
       const { halfW, halfH, portrait } = stage.layout;
       const tl = gsap.timeline({ onComplete: done }).to(
         state,

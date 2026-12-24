@@ -35,6 +35,7 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
 import { closeStudy, useStudyTrail } from "./study";
+import { libraryHome } from "./libraryHome";
 import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
 import { hasCohort, hasGuarantee } from "./settingsFolders";
@@ -217,6 +218,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
       // a press on the page already shown clears an aim still left from a tap a moment before
       setAim(item === page ? null : item);
+      if (item === "library") libraryHome();
       startTransition(() => {
         setAim(null);
         setPage(item);

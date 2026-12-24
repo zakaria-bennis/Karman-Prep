@@ -157,17 +157,20 @@ is safe. One missed day a week is okay." Then Start the Daily 10, or Later.
 - **72, "too easy" and "too hard".** It may nudge the plan. It must not let a student skip a weak skill.
 - **28, coins for right answers.** Not for a set left on purpose, so finishing still pays more.
 
-## The Library, three test versions (Dec 23)
+## The Library (Dec 23)
 
-He asked for three working mockups that lower the taps, stay organized and pave the way to starting, filmed on a
-phone and a computer. They are in `_portal/libraryWays/` and show only on the design page:
-`/dev/shell?real=0&demo=0&plan=pro&today=1&page=library&library=1` (or 2, 3). The next set is one tap in all three;
-it was four.
+Of three filmed versions he picked the two halves and turned down the trail and the constellations ("completely
+disregarded the organization that was already created"). What he asked for, and what is built:
 
-- **1, Two halves:** the split sky with the next set and Start on each half; a subject's domains fold open in place.
-- **2, The trail:** each skill is a stop on a paved path through the drawn valley, each domain its own country, and
-  Karman stands at the next one.
-- **3, The night sky:** each skill is a star, each domain a constellation shaped like what it teaches.
+- **Three ways in, by how much the student wants to choose.** Start begins right away. The subject's sign above it
+  opens its skills, domain by domain, each with its own Start (`LibrarySkills.tsx`). The picture itself opens the whole
+  library as it was.
+- **Start follows the study plan** (`src/lib/skills/next-set.ts`): the plan's set for that subject, today's first;
+  with none, the skill `workOn` picks (the last exam's costliest, the week's focus, the lowest begun).
+- **Both Starts are the same color.** Their shape is his to pick: the pill, a squarer one with an arrow, or a bar as wide
+  as the sign.
+- **The scene is redrawn** (`heroes/valleyLand.ts`, `valleyScene.ts`): the home page's valley, at sunset with the open
+  book on one half and at night on the other, with an observatory on its point in a lake under the northern lights. On a
+  phone the book is large and stands behind the sign's glass.
 
-When he picks, that one replaces `LibraryHero.tsx`, is given the student's real next set (`workOn`), and the other two
-are deleted.
+Still to do here: "Want more?" as one button (39), marking the same skill in the domain lists, and a real phone.
