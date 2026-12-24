@@ -202,11 +202,15 @@
     margin-top: 6px;
     font-size: 15px;
   }
-  .left [data-out] {
+  :is(.left, .found) [data-out] {
     opacity: 0.62;
   }
-  .left s {
+  :is(.left, .found) s {
     text-decoration-thickness: 2px;
+  }
+  /* typeset math does not take the line through the words, so it is given one */
+  :is(.left, .found) s :global(.katex) {
+    background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
   }
 }
 /* words about a part of the goal or the text, in that part's color */

@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
 import { stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
+import { printedMarks } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
@@ -68,7 +69,7 @@ interface Props {
  *  dash display (hyphen runs as "—"). */
 function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: boolean): ReactNode {
   const segments = blankSegments(text, treatBlankWord);
-  if (segments.length === 1 && !segments[0].isBlank) return segments[0].value; // hot path
+  if (segments.length === 1 && !segments[0].isBlank) return printedMarks(segments[0].value); // hot path
   return (
     <>
       {segments.map((s, i) => {
@@ -76,7 +77,7 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
         if (s.isBlank) {
           return <Blank key={key} />;
         }
-        return s.value ? <Fragment key={key}>{s.value}</Fragment> : null;
+        return s.value ? <Fragment key={key}>{printedMarks(s.value)}</Fragment> : null;
       })}
     </>
   );
@@ -90,7 +91,8 @@ function Blank() {
       <span
         data-blank-fill={fill.tone}
         style={{
-          padding: "0 0.15em",
+          // none at the end: the mark after the blank stands close to the word
+          padding: "0 0 0 0.15em",
           borderBottom: "2px solid currentColor",
           // a little of the text's own ink, so that a word on light glass is dark enough to read
           color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,

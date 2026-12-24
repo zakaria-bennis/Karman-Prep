@@ -21,9 +21,11 @@ export function ChoiceGuide({ letter }: { letter: string }) {
   const e = useExplained();
   if (!e) return null;
   const kind = e.now.kinds?.[letter] ?? e.guide.kinds[letter];
-  // beside long words the class would squeeze them into a narrow column, so it stands under them
-  const words = e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "";
-  const under = words.length > 40 || (words.length > 14 && (kind?.length ?? 0) > 14);
+  // beside long words the class would squeeze them into a narrow column, so in the whole question it stands under them
+  const under = e.q.answer_choices.some((c) => {
+    const length = c.choice_text.length;
+    return length > 26 || (length > 14 && (e.guide.kinds[String(c.letter)]?.length ?? 0) > 14);
+  });
   const says = letter === e.correct ? e.guide.steps.length > 0 : !!e.guide.wrong[letter];
   return (
     <>

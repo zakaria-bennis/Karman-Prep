@@ -58,7 +58,8 @@
   position: absolute;
   color: color-mix(in srgb, var(--quiz-correct) 80%, var(--quiz-text));
   font: 700 13px/1 var(--font-hanken, system-ui);
-  transform: translateY(calc(-100% + 2px));
+  /* close to its own word, clear of the line under the words above */
+  transform: translateY(calc(-100% + 4px));
   white-space: nowrap;
 }
 .tag[data-bad] {
@@ -69,7 +70,7 @@
 }
 :global([data-labeled]) :global([data-ink-block^="passage"]),
 :global([data-labeled]) :global([data-ink-block^="passage"]) p {
-  line-height: 2.25;
+  line-height: 2.6;
 }
 
 /* a word that can be tapped for what it means */

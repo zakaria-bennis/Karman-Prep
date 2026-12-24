@@ -4,10 +4,12 @@
 // talks about lights up (MarkLayer). Math opens on the calculator, which types by itself; the work by hand
 // is a tap away. "Try one like it" and the tutor stay in reach under it.
 import { motion } from "framer-motion";
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explanations/guide";
+import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
+import { italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -49,7 +51,12 @@ function Tray<T extends string>({
 
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
-  const bits = coloredBits(evenSigns(text));
+  const q = useExplained()?.q;
+  const italics = useMemo(
+    () => italicsOf([q?.passage, q?.passage_a, q?.passage_b, q?.passage_intro, q?.question_text]),
+    [q]
+  );
+  const bits = coloredBits(evenSigns(withItalics(text, italics)));
   // a period or comma right after a short colored piece of math stays on its line
   const closing = (i: number) => {
     const { tint, words } = bits[i] ?? {};
@@ -119,6 +126,11 @@ function Why({ e }: { e: Explained }) {
 const inChoice = (p: Part | undefined, letter: string): p is Extract<Part, { words: string }> =>
   !!p && "in" in p && p.in === letter;
 
+/** How far into the choice some words start. */
+const placeOf = (e: Explained, letter: string, words: string): number =>
+  findQuote(e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "", words)?.[0]
+    .start ?? 0;
+
 /** On a phone the choices are out of sight while this is read, so a step brings them: what is left of short
  *  ones in a line, or the words of the long ones that this step is about. */
 function Left({ e, stop }: { e: Explained; stop: number }) {
@@ -151,22 +163,24 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
       {choices.map(({ letter }) => {
         const news = Object.entries(parts).flatMap(([id, p]) =>
           inChoice(p, letter) && tint?.[id] && tint[id] !== was?.[id]
-            ? [{ id, words: p.words, tone: tint[id] }]
+            ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
             : []
         );
+        news.sort((a, b) => a.at - b.at); // as the choice says them
+        const Word = out.includes(letter) ? "s" : "span";
         return gone?.includes(letter) || !news.length ? null : (
-          <span key={letter}>
+          <span key={letter} data-out={Word === "s" || undefined}>
             <b>{letter}</b>
-            <span>
+            <Word>
               {news.map((n, i) => (
                 <span key={n.id}>
-                  {i > 0 && " … "}
+                  {i > 0 && "\u00a0… "}
                   <mark className={styles.tinted} data-tint={n.tone}>
                     <MathText text={n.words} />
                   </mark>
                 </span>
               ))}
-            </span>
+            </Word>
           </span>
         );
       })}
@@ -277,7 +291,11 @@ function InWords({ steps }: { steps: Guide["keys"] }) {
       <ol className={styles.parts}>
         {steps.map((s, i) => (
           <li key={i} className={styles.plain}>
-            {s.lead && <b className={styles.lead}>{s.lead}</b>}
+            {s.lead && (
+              <b className={styles.lead}>
+                <Said>{s.lead}</Said>
+              </b>
+            )}
             <Said>{s.say}</Said>
             {s.math && (
               <span className={styles.math}>

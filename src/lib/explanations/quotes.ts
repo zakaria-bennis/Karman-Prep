@@ -64,7 +64,10 @@ const tight = ({ plain, at }: { plain: string; at: number[] }) => {
 export function findQuote(text: string, quote: string): Span[] | null {
   const pieces = quote
     .split(/\s*(?:\u2026|\.\s?\.\s?\.)\s*/)
-    .map((p) => comparable(p).plain.replace(/^[\s"'.,;:]+|[\s"',;:.]+$/g, ""))
+    // the period that ends "a.m." is part of the word
+    .map((p) =>
+      comparable(p).plain.replace(/^[\s"'.,;:]+|(?:[\s"',;:]|(?<!\b[a-z]\.[a-z])\.)+$/g, "")
+    )
     .filter((p) => /[\p{L}\p{N}]/u.test(p));
   if (!pieces.length) return null;
   const spaced = comparable(text);
