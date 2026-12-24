@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
 import canyons_near as near_by  # noqa: E402
 import canyons_photo as photo  # noqa: E402
+import canyons_ridge as ridge  # noqa: E402
 import canyons_rock as cut  # noqa: E402
 import canyons_truth as truth  # noqa: E402
 import scene_kit as kit  # noqa: E402
@@ -109,6 +110,9 @@ def soil(x, y, z, level):
 
 canyon.scrub("junipers", bushes, hewn, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, soil)
 canyon.scrub("scrub", small, hewn, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
+
+# the ridge before us fills a third of the picture, and the survey shows only its large shape
+ridge.relief(hewn, beds, HALF, 560, 2700, lambda x, y, z: 0.92 * canyon.beds(z, BEDS), kit.rng)
 
 # the rim underfoot: a limestone ledge from a photograph taken on it (canyons_near.py)
 CAMERA = (EYE, PITCH, HALF, height / width)
