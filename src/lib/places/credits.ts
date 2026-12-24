@@ -143,7 +143,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  "green-hills": { name: "The green hills", where: "Šumadija, Serbia", survey: "srtm" },
+  "green-hills": {
+    name: "The green hills",
+    where: "The hills above the Santa Clara Valley, California",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
+  },
   "red-arches": {
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
@@ -151,7 +156,28 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     also: ["sentinel", "naip"],
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "ocean-swell": {
+    name: "The open sea",
+    where: "A real sea, filmed, under a photographed sky",
+  },
+  "pink-lake": { name: "The pink lake", where: "A salt lake as they lie in southern Australia" },
+  "sunflower-field": {
+    name: "The sunflower field",
+    where: "The hills of the Val d'Orcia, Tuscany. The flowers are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "jade-islands": {
+    name: "The jade islands",
+    where: "Built from scanned cliffs and trees, after Ha Long Bay, Vietnam",
+  },
+  "coral-atoll": {
+    name: "The coral atoll",
+    where: "Tetiaroa, French Polynesia",
+    survey: "sentinel",
+  },
   "rock-islands": { name: "The rock islands", where: "Mecherchar, Palau", survey: "sentinel" },
+  jungle: { name: "The rainforest", where: "A Borneo rainforest, built leaf by leaf" },
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
@@ -294,9 +320,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "arctic",
     also: ["usgs"],
   },
-  "canyon-pool": {
-    name: "The canyon pool",
-    where: "Built from scanned cliffs, stones and ferns",
+  cenote: {
+    name: "The cenote",
+    where: "Built from scanned cliffs, sand, ferns and trees",
   },
   "waterfall-pool": {
     name: "The waterfall",

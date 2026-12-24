@@ -5,7 +5,8 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
-vec2 stir(vec2 at, float far) { return breeze(at, far, 26.); }
+// the flowers sway, a hand high; the earth between them lies still
+vec2 stir(vec2 at, float far) { return mix(at, breeze(at, far, 26.), standing(at, .02, .15)); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);
@@ -15,15 +16,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 const EVENING = eveningOf({
-  band: [0.17, 0.066, 0.042],
-  above: [0.028, 0.024, 0.048],
-  at: 0.02,
-  thick: 0.1,
+  band: [0.24, 0.135, 0.045],
+  above: [0.028, 0.056, 0.062],
+  at: 0.03,
+  thick: 0.09,
   high: 0.4,
   side: 0.3,
-  land: [0.54, 0.45, 0.48],
+  land: [0.66, 0.6, 0.56],
   own: 0.6,
-  snow: [0, 0, 0],
+  snow: [0.02, 0.012, 0.006],
 });
 
 export const load = loadPlate("desert-bloom", {
