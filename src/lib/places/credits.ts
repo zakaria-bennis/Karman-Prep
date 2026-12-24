@@ -125,6 +125,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "Above the clouds",
     where: "Mount Shuksan and Mount Baker, Washington",
     survey: "usgs",
+    also: ["naip"],
   },
   lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
   dunes: {
@@ -139,7 +140,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Wilder Kaiser, Tyrol, Austria",
     survey: "austria",
   },
-  "lone-volcano": { name: "The lone volcano", where: "Mount Hood, Oregon", survey: "usgs" },
+  "lone-volcano": {
+    name: "The lone volcano",
+    where: "Mount Hood, Oregon",
+    survey: "usgs",
+  },
   "frozen-lake": {
     name: "The frozen lake",
     where: "Saint Mary Lake, Glacier National Park, Montana",

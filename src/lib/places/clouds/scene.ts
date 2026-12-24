@@ -64,8 +64,6 @@ const STRAY = [
 ] as const;
 /** How fast the small billows rise and roll, in repeats a second, large to small. */
 const BOIL = [0.0016, 0.0052, 0.0135] as const;
-/** The stars' shimmer repeats after this many seconds, on a whole number of beats. */
-const SHIMMER = 40;
 /** How far the view drifts, in kilometres: right, ahead, up. */
 const DRIFT = [0.03, 0.03, 0.01] as const;
 /** How many times that the slow travel goes ahead (glide.ts): to the side the thin spires would smear. */
@@ -140,7 +138,7 @@ class Clouds implements Place {
     pictures: HTMLImageElement[],
     private small: boolean
   ) {
-    const [day, night, depth, near, stars, land, dome, soft, puff] = pictures;
+    const [day, night, depth, near, land, dome, soft, puff] = pictures;
     const exact = () => {
       const t = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
       t.texture.minFilter = t.texture.magFilter = NearestFilter;
@@ -164,7 +162,6 @@ class Clouds implements Place {
       uPart: { value: new Vector2() },
       uPlate: { value: new Vector2(info.width, info.height) },
       uTop: { value: new Vector2(info.top.day, info.top.night) },
-      uTwinkle: { value: 0 },
       uSlide: { value: STRAY.map(() => new Vector2()) },
       uMove: { value: new Vector2() },
       uBoil: { value: new Vector3() },
@@ -172,7 +169,6 @@ class Clouds implements Place {
       uPlateNight: { value: plain(night) },
       uDepth: { value: plain(depth, true) },
       uNear: { value: plain(near) },
-      uStars: { value: plain(stars) },
       uLand: { value: plain(land) },
       uDome: { value: texture(dome, true) },
       uSoft: { value: texture(soft, true) },
@@ -240,7 +236,6 @@ class Clouds implements Place {
     );
     u.uMove.value.set(wrap(time * wx, TILE), wrap(time * wy, TILE));
     u.uBoil.value.set(...BOIL.map((b) => wrap(-b * time, 1)));
-    u.uTwinkle.value = (wrap(time, SHIMMER) / SHIMMER) * Math.PI * 2;
     for (const step of STEPS) {
       this.sheet.material = this.paints[step];
       this.renderer.setRenderTarget(step === "final" ? null : this.targets[step]);
@@ -269,7 +264,8 @@ export const load: LoadPlace = async (canvas, small, soft) => {
     renderer.dispose();
     throw new Error("clouds: this graphics card cannot keep the light");
   }
-  const names = ["day", "night", "depth", "near", "stars", "land", "dome", "soft", "puff"];
+  const end = small ? "-small" : "";
+  const names = [`day${end}`, `night${end}`, "depth", "near", "land", "dome", "soft", "puff"];
   const [info, ...pictures] = await Promise.all([
     fetch(file("plate.json")).then((r) => r.json() as Promise<PlateInfo>),
     ...names.map((name) => picture(file(`${name}.webp`))),

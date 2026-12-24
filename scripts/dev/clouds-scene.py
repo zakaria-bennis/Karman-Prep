@@ -6,6 +6,9 @@ are not in this picture: they move, so the site draws them (src/lib/places/cloud
     python scripts/dev/heights-land.py clouds 48.8309 -121.6030 photo 3 -3500 5500 -3500 5500
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 syferfontein_6d_clear_puresky
     for l in day night; do python scripts/dev/clouds-scene.py $l /tmp/$l.exr 2560 1600 128; done
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/day2.exr <16k syferfontein_18d_clear_puresky.hdr> -1 25 80 5 0.30 1,0.97,1.0
+    PLACE_STARS="48.8:230:20.4:0.045:-96" python scripts/dev/places/plate.py clouds /tmp/day2.exr /tmp/night.exr 2450 -1 25 1.4 1.3
+    python scripts/dev/clouds-bake.py depth /tmp/day.exr
 """
 import importlib
 import math
