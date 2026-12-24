@@ -1,5 +1,6 @@
 {
-  "about": "How far the fifty live places are. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. new: not on the site before they pass.",
+  "about": "How far the live places are. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. What is still to come is read from PLACES-NEXT-2026-12-24.md.",
+  "goal": 120,
   "rebuilt": {
     "savanna": [
       88,
@@ -160,6 +161,10 @@
     "blue-ridges": [
       93,
       85
+    ],
+    "meadow-tarn": [
+      96,
+      96
     ]
   },
   "passed": [],
@@ -167,41 +172,6 @@
     "fjord",
     "green-hills",
     "coast",
-    "canyon-pool",
-    "meadow-tarn"
-  ],
-  "new": [
-    "slot canyon",
-    "boulder creek",
-    "green headland",
-    "fern gully",
-    "blossoming orchard",
-    "mossy wood",
-    "black beach",
-    "clay hills in bands",
-    "golden aspens",
-    "blue crater lake",
-    "lavender rows",
-    "cherry blossom before a white volcano",
-    "moss garden",
-    "white stone terraces",
-    "bluebell wood",
-    "wisteria walk",
-    "ice cave",
-    "clear ice on black sand",
-    "hot spring",
-    "jungle",
-    "mangrove creek",
-    "mossy maple rainforest",
-    "palm beach",
-    "stone pillars in mist",
-    "rice terraces",
-    "tulip fields",
-    "water lily lake",
-    "cypress swamp",
-    "pink salt lake",
-    "coral island",
-    "lava coast"
-  ],
-  "ideas": 73
+    "canyon-pool"
+  ]
 }

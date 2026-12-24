@@ -40,7 +40,7 @@ def still(eye, half, steepest, wind=0.0012, shortest=0.25, longest=14.0, toward=
     w = waves(wind, shortest, longest, toward)
     z, lost = np.zeros(x.shape), np.zeros(x.shape)
     for kx, ky, high, phase, length in w:
-        keep = np.clip((length / fine - 1.0) * 0.5, 0, 1)
+        keep = np.clip((length / fine - 2.2) * 0.45, 0, 1)  # a wave the mesh can only draw in corners is roughness
         lost += (high * 2 * np.pi / length) ** 2 / 2 * (1 - keep**2)
         some = np.flatnonzero(keep.max(1) > 0)
         if len(some):
