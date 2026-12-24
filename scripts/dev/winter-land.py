@@ -2,6 +2,7 @@
 (United States: USGS; north of 60 degrees: ArcticDEM; Norway: Kartverket; Europe and Canada: their own surveys).
 
     python scripts/dev/winter-land.py <name> <latitude> <longitude> [<zoom>,<half width in metres> ...]
+    python scripts/dev/winter-land.py <name> <latitude> <longitude> trees,<UTM zone>,<half width>,<step>
     python scripts/dev/winter-land.py <name> <latitude> <longitude> <survey>,<its metres>,<half width>,<step>[,<sea>] ...
 
 Writes $PLACE_ASSETS/land/<name>-<zoom>.npy (rows run south, columns east) and a .json with its corner and step.
@@ -126,11 +127,64 @@ def survey(name, lat, lon, kind, res, half, step, sea=0.0):
     print(name, step, "m", f"{np.isnan(out).mean():.1%} empty", round(float(np.nanmin(out))), round(float(np.nanmax(out))), flush=True)
 
 
+NAIP = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={},{},{},{}&bboxSR={}&imageSR={}&size={},{}&format=tiff&bandIds=0,1,2,3&f=image"
+
+
+def trees(name, lat, lon, zone, half, step):
+    """Where trees stand in the United States, seen from the air (NAIP and orthoimagery, USDA and U.S. Geological Survey,
+    public domain): leaves throw back infrared, rock and dry grass do not. <name>-trees.npy, on the survey's own grid:
+    how green each spot is, and how bright, both 0 to 255."""
+    import rasterio
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+    from rasterio.warp import Resampling, reproject, transform
+
+    to, epsg, side = f"{ROOT}/{name}-trees", 26900 + zone, 1500
+    if os.path.exists(to + ".npy"):
+        return
+    os.makedirs(ROOT + "/photo", exist_ok=True)
+    n = int(2 * half / step)
+    flat = CRS.from_proj4(f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m")
+    (e,), (m,) = transform(flat, CRS.from_epsg(epsg), [0.0], [0.0])
+    wide, out = side * step, np.zeros((2, n, n), "f4")
+    first = lambda v: math.floor((v - half * 1.04) / wide)  # noqa: E731
+    for i in range(first(e), math.floor((e + half * 1.04) / wide) + 1):
+        for j in range(first(m), math.floor((m + half * 1.04) / wide) + 1):
+            kept = f"{ROOT}/photo/{zone}-{step}-{i}-{j}.tif"
+            for left in range(5, -1, -1):  # slow, and it gives up now and then
+                if os.path.exists(kept):
+                    break
+                try:
+                    with urllib.request.urlopen(NAIP.format(i * wide, j * wide, (i + 1) * wide, (j + 1) * wide, epsg, epsg, side, side), timeout=120) as r:
+                        got = r.read()
+                    if got[:2] in (b"II", b"MM"):
+                        open(kept, "wb").write(got)
+                except OSError as wrong:
+                    print("  again", i, j, wrong, flush=True)
+                    time.sleep(3)
+            if not os.path.exists(kept):
+                print("  no picture of", i, j, flush=True)
+                continue
+            with rasterio.open(kept) as d:
+                c = d.read().astype("f4")
+            both = np.stack([np.clip((c[3] - c[0]) / np.maximum(c[3] + c[0], 1), 0, 1) * 255, c[:3].mean(0)]) + 0.5
+            for k in (0, 1):
+                part = np.zeros((n, n), "f4")
+                reproject(both[k], part, src_transform=from_origin(i * wide, (j + 1) * wide, step, step), src_crs=CRS.from_epsg(epsg), dst_transform=from_origin(-half, half, step, step), dst_crs=flat, dst_nodata=0, resampling=Resampling.bilinear)
+                out[k] = np.where(part > 0, part, out[k])
+            print("  +", i, j, both.mean((1, 2)).round(), flush=True)
+    np.save(to + ".npy", np.clip(out, 0, 255).astype("u1"))
+    json.dump({"step": step, "east": -half + step / 2, "north": half - step / 2, "lat": lat, "lon": lon}, open(f"{ROOT}/photo/{name}-trees.json", "w"))
+
+
 if __name__ == "__main__":
     where, lat, lon = sys.argv[1], *map(float, sys.argv[2:4])
     for level in sys.argv[4:] or ["14,9000", "12,45000"]:
         if level.replace(",", "").isdigit():
             fetch(where, lat, lon, *map(int, level.split(",")))
+        elif level.startswith("trees"):
+            zone, half, step = level.split(",")[1:]
+            trees(where, lat, lon, int(zone), float(half), float(step))
         else:  # rema,2,6000,2   arctic,2,5000,2   11:CA_YosemiteNP_2019_D19,1,5000,2
             kind, *numbers = level.split(",")
             survey(where, lat, lon, kind, *map(int, numbers[:3]), *map(float, numbers[3:]))

@@ -97,7 +97,8 @@ p.set(Base_Color=(0.004, 0.022, 0.028, 1), Roughness=1.0)
 bed.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -74, 24, 3.4, (0.80, 0.88, 1), 0.16)
+    kit.sky("qwantani_moonrise_puresky", -74, 24, 3.6, (0.97, 0.98, 1), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
     kit.sky("table_mountain_2_puresky", -74, 11, 5.0, (1, 0.72, 0.48), 0.9)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
