@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slideFrom, sliderAt } from "./slide";
+import { slideFrom, sliderAt, slideWaits } from "./slide";
 
 const slider = { min: -20, max: 0, step: 1 };
 const lines = [{ line: "y=kx" }, { line: "k=-5", slider }, { slide: -8 }, { slide: -7 }];
@@ -13,6 +13,12 @@ describe("a slider in the walk", () => {
   it("goes through every integer on the way", () => {
     expect(slideFrom(lines, 2).map((s) => s.latex)).toEqual(["k=-6", "k=-7", "k=-8"]);
     expect(slideFrom(lines, 3)).toEqual([{ row: 1, latex: "k=-7" }]);
+  });
+  it("is dragged over a long way and slows down at the end", () => {
+    expect(slideWaits(2)).toEqual([650, 650]);
+    const waits = slideWaits(39);
+    expect(waits.slice(-3)).toEqual([650, 650, 650]);
+    expect(waits.reduce((a, b) => a + b)).toBeLessThan(6000);
   });
   it("moves nothing to a place its steps never reach", () => {
     expect(slideFrom([lines[1], { slide: -6.5 }], 1)).toEqual([]);

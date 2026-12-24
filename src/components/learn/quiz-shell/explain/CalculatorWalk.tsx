@@ -11,7 +11,7 @@ import {
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
 import { sightAt } from "@/lib/explanations/sight";
-import { slideFrom } from "@/lib/explanations/slide";
+import { slideFrom, slideWaits } from "@/lib/explanations/slide";
 import { uncolored, type GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "../../MathText";
@@ -24,11 +24,9 @@ import { pressFit, pressPoint, showRow } from "./press-fit";
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
 const lineId = (i: number) => `walk-${i}`;
-/** How long a slider rests on each value. */
-const SLIDE = 650;
 /** How long a line takes to be typed or pressed, and then looked at. */
 const shownFor = (l: GuideLine, steps: number) => {
-  if (steps) return 1500 + steps * SLIDE;
+  if (steps) return 1500 + slideWaits(steps).reduce((a, b) => a + b);
   if (l.fit) return 5200;
   if (l.point) return l.first ? 4200 : 2600;
   return 1900 + keystrokes(l.line ?? "").length * 55;
@@ -150,14 +148,15 @@ export function CalculatorWalk({
       );
     const moves = slideFrom(lines, at - 1);
     if (moves.length && !reduced) {
+      const waits = slideWaits(moves.length);
       let n = 0;
       let step = 0;
       const move = () => {
         const { row, latex } = moves[n++];
         calculator.setExpression({ id: lineId(row), latex });
-        if (n < moves.length) step = window.setTimeout(move, SLIDE);
+        if (n < moves.length) step = window.setTimeout(move, waits[n]);
       };
-      step = window.setTimeout(move, SLIDE);
+      step = window.setTimeout(move, waits[0]);
       return () => {
         window.clearTimeout(step);
         if (n < moves.length && typed.current >= at) put(at - 1);

@@ -22,7 +22,17 @@ export function sliderAt(
     : null;
 }
 
-const MOST = 40;
+const MOST = 100;
+
+/** How long the slider rests before each of its steps: like a hand, it is dragged most of the way and then
+ *  goes one step at a time to where it stops. */
+export function slideWaits(count: number): number[] {
+  const slow = 650;
+  const dragged = Math.max(0, count - 3);
+  return Array.from({ length: count }, (_, k) =>
+    k < dragged ? Math.min(slow, Math.round(3500 / dragged)) : slow
+  );
+}
 
 /** Every value line `i` moves the last slider through, ending where it is sent; empty when it moves none,
  *  or when its steps never land there. `row` is the line that holds the slider. */

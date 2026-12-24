@@ -93,12 +93,17 @@ half. A choice takes a part's color only when the match is certain.
     first ("Substitute \(rx\) for \(y\)"). Move every term to one side and type the equation with `=0` and no
     \(y\) ("24x^{2}-rx+17=0"): the calculator draws one vertical line for each real solution, so there is
     nothing to zoom in on. A line can still stand outside the window, so "next" tells the student to zoom out before trusting "no lines". Never graph a system's two curves, or \(y=\) one side, to see whether they touch.
-    Then a slider with a step of 1: `slider` ({ min, max, step: 1 }) on the letter's line ("k=-3"), `slide`
-    to the last integer that fails, `slide` to the first that works, each with its reason. `view` keeps the
-    lines a little apart. By hand is the discriminant as an inequality.
-  - A typed slider runs only from about -10 to 10, so say which end value to set. Move down to find the
-    greatest integer and up to find the least. The letter `r` gets no "add slider" button (the calculator
-    reads it as polar), so its line is typed.
+    Then a slider with a step of 1, started at **any** integer the question allows, and the text says "any"
+    ("type \(r=\) and any negative integer, such as \(-1\)"). Never start near the answer: a student cannot
+    know that number (founder: "-36 is just a random number"). The bounds come from the question: 0 is the
+    upper bound for a negative integer, and the lower bound is "any number far below 0, such as \(-100\)". The number of lines can change more than once, so "next" sends the slider through every integer the question allows. `slider` ({ min, max, step: 1 }) on
+    the letter's line, `slide` to the last integer before the number of lines changes, `slide` to the first
+    after it, each with its reason. Starting next to 0, the slider passes every greater integer on its way,
+    which is the proof. `view` keeps the lines a little apart. By hand is the discriminant as an inequality.
+  - A constant named `r`: type another letter, such as `k`, in its place, and say why. The calculator draws a
+    circle for `r=` a number and gives `r` no "add slider" button. The answer goes back to `r`.
+- **No number out of nowhere** (founder, 2026-12-23): every number a student is told to type, test or start
+  from is in the question, was worked out in a line above, or is said to be any number of its kind.
 - **Geometry, and any question a drawing explains**: `stages`, a whole figure for each step where something
   new is drawn, in one frame. If the question has a figure, every stage holds it.
 
