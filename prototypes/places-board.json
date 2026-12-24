@@ -148,15 +148,25 @@
     "lone-volcano": [
       96,
       93
+    ],
+    "autumn-brook": [
+      93,
+      93
+    ],
+    "flower-meadow": [
+      90,
+      90
+    ],
+    "blue-ridges": [
+      93,
+      85
     ]
   },
   "passed": [],
   "now": [
     "fjord",
-    "flower-meadow",
     "green-hills",
     "coast",
-    "autumn-brook",
     "canyon-pool",
     "meadow-tarn"
   ],

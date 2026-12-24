@@ -31,14 +31,6 @@ export const SURVEYS = {
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
   },
-  austria: {
-    land: "Austria",
-    by: "Digitales Geländemodell Österreich, data.gv.at",
-    href: "https://www.data.gv.at",
-    terms: "CC BY 4.0",
-    licence: CC_BY,
-    changed: "Stretched a little taller, with cracks and ledges added",
-  },
   europe: {
     land: "Bavaria, Germany",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
@@ -142,8 +134,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
     name: "The flower meadow",
-    where: "The Wilder Kaiser, Tyrol, Austria",
-    survey: "austria",
+    where: "The Teton Range, Wyoming",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
   },
   "lone-volcano": {
     name: "The lone volcano",
