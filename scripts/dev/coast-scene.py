@@ -132,7 +132,7 @@ for line in find_contours(calm, 9.0):
         steep = np.hypot(dx[r_, c__], dy[r_, c__]).mean()
         way /= np.hypot(*way) + 1e-6
         cx, cy = px.mean(), py.mean()
-        seen = 30 < cy < 1700 and abs(cx) < cy * 0.62 + 45 and way @ np.array([cx, cy]) / np.hypot(cx, cy) < 0.8
+        seen = 60 < cy < 1700 and abs(cx) < cy * 0.62 + 45 and way @ np.array([cx, cy]) / np.hypot(cx, cy) < 0.8
         if seen and steep > 0.3:
             rim = float(np.median(at(cx - way[0] * np.arange(6, 22, 3.0), cy - way[1] * np.arange(6, 22, 3.0), 1)))
             foot = float(at(np.array([cx + way[0] * 13]), np.array([cy + way[1] * 13]), 1)[0])
@@ -181,15 +181,15 @@ h.recolour(bush, 0.85, 0.75, (0.95, 1.0, 0.75))
 open_ = lambda metres, seed, more=0.0: lambda x, y: np.clip(0.55 + more + 0.45 * patches(x, y, metres, seed), 0, 1)  # noqa: E731
 strew("turf", blades + gold, [3] * len(blades) + [1] * len(gold), 1.2, 26, 0.075, 0.7, 1.45, open_(3.5, 41, 0.6), flat_=0.7)
 strew("turf underfoot", blades + gold, [3] * len(blades) + [1] * len(gold), 0.8, 9, 0.042, 0.55, 1.1, lambda x, y: 0 * x + 0.95, flat_=0.25)
-strew("tall grass", tall, [1] * 3, 1.4, 40, 0.32, 0.7, 1.5, open_(5, 42, -0.25))
+strew("tall grass", tall, [1] * 3, 2.4, 40, 0.32, 0.7, 1.5, open_(5, 42, -0.25))
 strew("tufts", blades + gold, [2] * len(blades) + [1] * len(gold), 26, 190, 0.42, 1.0, 2.2, open_(14, 43))
-strew("bushes", bush, [1] * 6, 14, 700, 3.4, 0.35, 1.1, open_(45, 44, -0.35), flat_=0.6)
+strew("bushes", bush, [1] * 6, 14, 1500, 3.4, 0.35, 1.3, open_(70, 44, -0.35), flat_=0.6)
 poppies = kit.grab("flower_gazania", [f"flower_gazania_{j}_LOD1" for j in "abcdefgh"])
 daisies = kit.grab("flower_ursinia", [f"flower_ursinia_{j}_LOD1" for j in "abcde"])
 blue = kit.grab("flower_heliophila", [f"flower_heliophila_{j}_LOD1" for j in ("small", "medium", "large")])
-strew("orange flowers", poppies, [1] * 8, 3.2, 45, 0.10, 0.4, 0.85, open_(4.5, 45, -0.25), flat_=0.8)
-strew("yellow flowers", daisies, [1] * 5, 2.6, 70, 0.14, 0.7, 1.5, open_(7, 46, -0.25), flat_=0.8)
-strew("blue flowers", blue, [1] * 3, 3, 40, 0.20, 0.4, 0.7, open_(5, 47, -0.25), flat_=0.8)
+strew("orange flowers", poppies, [1] * 8, 3.2, 60, 0.13, 0.35, 0.8, open_(2.6, 45, -0.42), flat_=0.8)
+strew("yellow flowers", daisies, [1] * 5, 2.6, 80, 0.13, 0.7, 1.4, open_(3.4, 46, -0.3), flat_=0.8)
+strew("blue flowers", blue, [1] * 3, 2.6, 50, 0.12, 0.45, 0.85, open_(2.2, 47, -0.25), flat_=0.8)
 
 # ---- the sea
 sea.region(-260, 160, 20, 620, 0.25)
@@ -200,13 +200,13 @@ look = dict(shallow=(0.020, 0.13, 0.12), deep=(0.008, 0.060, 0.090), body=0.20, 
 water = Water([shore[shore[:, 2] > -0.6]], EYE, HALF, [0.0], swell, (-90, 40, 40, 260), kit.ASSETS, not fine, down=30, foam=dict(strong=3.4, reach=5.5, fade=0.20, churn=1.6), fine=(0.08, 0.20), look=look)
 
 if light == "night":
-    coast.sky("belfast_sunset_puresky", 22, 4, 0.10, (1, 0.50, 0.24), 0.075, 40.0, (1.0, 0.80, 1.16), 1.12)
-    coast.sun(21, 3.5)
-    coast.graze(52, 9, 1.1, (1, 0.55, 0.42))
+    coast.sky("belfast_sunset_puresky", -19, 4, 0.10, (1, 0.50, 0.24), 0.075, 40.0, (1.0, 0.80, 1.16), 1.12)
+    coast.sun(-20, 3.5)  # it comes up in the east, over the far side of the bay
+    coast.graze(-52, 9, 1.1, (1, 0.55, 0.42))
     bpy.data.objects["sun"].visible_transmission = False
 else:
-    coast.sky("kloofendal_48d_partly_cloudy_puresky", 96, 30, 7.5, (1, 0.87, 0.68), 0.62, 14.0)
-    coast.sun(92, 27)
+    coast.sky("kloofendal_48d_partly_cloudy_puresky", -112, 34, 7.5, (1, 0.87, 0.68), 0.62, 14.0)
+    coast.sun(-112, 34)  # south, where it is at noon late in the year
 for img in bpy.data.images:  # the great scans stand far off: they need no more than this
     if img.size[0] > 4096 and "puresky" not in img.name:
         img.scale(2048, 2048)
