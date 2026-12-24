@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { checkWork } from "./check";
+
+vi.mock("server-only", () => ({}));
 
 const wrongAt = (lines: string[], givens: string[] = []) => checkWork(lines, { givens }).first;
 
