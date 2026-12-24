@@ -59,7 +59,8 @@ describe("a table too wide for the page", () => {
   it("slides to the first of the cells, and to no other that would push it out", () => {
     const { frame, cells } = wide();
     slideTo([cells[3], cells[1]], false);
-    expect(frame.scrollBy).toHaveBeenCalledWith({ left: 150, behavior: "auto" });
+    // to the edge of its column, so that no half column stands beside the names (the table's end stops it)
+    expect(frame.scrollBy).toHaveBeenCalledWith({ left: 200, behavior: "auto" });
     const back = wide(150);
     slideTo([back.cells[1]], false);
     expect(back.frame.scrollBy).toHaveBeenCalledWith({ left: -150, behavior: "auto" });

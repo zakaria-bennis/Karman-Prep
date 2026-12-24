@@ -233,12 +233,17 @@ export function MarkLayer() {
     el.dataset.barsLit = "";
     return () => void delete el.dataset.barsLit;
   }, [bars]);
-  // the legend's square takes the color of its bars, unless they are lit in two
+  // the legend's square takes the color of its bars
   const squares = on.flatMap(({ m, tone }) => {
     const { swatch } = m;
     if (!swatch) return [];
     const same = on.filter((o) => o.m.swatch?.series === swatch.series);
-    return same[0].m === m && same.every((o) => o.tone === tone) ? [{ ...swatch, tone }] : [];
+    const tones = [...new Set(same.map((o) => o.tone))];
+    if (same.find((o) => o.tone === tone)?.m !== m) return [];
+    // lit in two colors, the square is shared by the two
+    const width = swatch.box.width / tones.length;
+    const left = swatch.box.left + width * tones.indexOf(tone);
+    return [{ series: `${swatch.series} ${tone}`, tone, box: { ...swatch.box, left, width } }];
   });
   const tag = ({ key, text, left, top, foot, bad }: Name) => (
     <span

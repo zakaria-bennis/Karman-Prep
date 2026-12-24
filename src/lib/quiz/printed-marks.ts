@@ -42,14 +42,17 @@ export function printedMarks(text: string): string {
 
 /** An explanation sets in italics what its question does: the titles and the names of species. */
 export function italicsOf(question: readonly (string | null | undefined)[]): string[] {
-  const found = question.flatMap((t) =>
+  return italicWords(question).filter((t) => /^\p{Lu}/u.test(t) && t.length > 2);
+}
+
+/** Everything these texts set in italics, a stressed word ("a <i>secret</i>") too; the longest first. */
+export function italicWords(texts: readonly (string | null | undefined)[]): string[] {
+  const found = texts.flatMap((t) =>
     [...(t ?? "").matchAll(/(?:<i>|\[\[i\]\])([^<[]+)(?:<\/i>|\[\[\/i\]\])/g)].map((m) =>
       m[1].trim()
     )
   );
-  return [...new Set(found)]
-    .filter((t) => /^\p{Lu}/u.test(t) && t.length > 2)
-    .sort((a, b) => b.length - a.length);
+  return [...new Set(found)].filter(Boolean).sort((a, b) => b.length - a.length);
 }
 
 export function withItalics(text: string, names: readonly string[]): string {

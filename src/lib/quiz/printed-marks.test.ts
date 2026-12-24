@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { italicsOf, keptPieces, printedMarks, withItalics } from "./printed-marks";
+import { italicWords, italicsOf, keptPieces, printedMarks, withItalics } from "./printed-marks";
 
 describe("printedMarks", () => {
   it("prints straight marks curly, one character for one", () => {
@@ -69,4 +69,10 @@ it("keeps a number and the unit joined to it whole", () => {
     "4-year",
     " plan",
   ]);
+});
+
+it("knows a stressed word of a choice from the names", () => {
+  const texts = ["to tell thee a <i>secret</i> from <i>Blue Beard</i>"];
+  expect(italicWords(texts)).toEqual(["Blue Beard", "secret"]);
+  expect(italicsOf(texts)).toEqual(["Blue Beard"]);
 });

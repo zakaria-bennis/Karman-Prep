@@ -329,7 +329,14 @@ export default function MathText({
         run.underlined ? (
           <Fragment key={index}>
             <span className="sr-only">Start of underlined text. </span>
-            <u style={{ textUnderlineOffset: "0.16em", textDecorationThickness: "0.075em" }}>
+            <u
+              // the space that a line ends on is not underlined
+              style={{
+                textUnderlineOffset: "0.16em",
+                textDecorationThickness: "0.075em",
+                whiteSpace: "pre-line",
+              }}
+            >
               {renderSourceRun(run)}
             </u>
             <span className="sr-only"> End of underlined text.</span>

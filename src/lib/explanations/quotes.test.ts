@@ -60,3 +60,9 @@ it("takes the apostrophe that ends a plural owner, and no closing mark", () => {
   expect(lit("by the grains’ physical properties", "grains'")).toEqual(["grains’"]);
   expect(lit("the word ‘grains’ here", "grains")).toEqual(["grains"]);
 });
+
+it("takes in the mark that opens a quotation closed inside the words", () => {
+  const text = "She calls them “implicit vestiges” of an older city.";
+  const at = findQuote(text, "“implicit vestiges” of an older city")!;
+  expect(text.slice(at[0].start, at[0].end)).toBe("“implicit vestiges” of an older city");
+});

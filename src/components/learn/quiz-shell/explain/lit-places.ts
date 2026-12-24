@@ -269,16 +269,23 @@ export function viewOf(cell: Element): { frame: HTMLElement; left: number; right
 /** Slides a wide table sideways until the cells a step talks about are in sight: the first of them always,
  *  the others as far as there is room. */
 export function slideTo(cells: readonly Element[], smooth: boolean) {
-  const view = cells.map(viewOf).find(Boolean);
+  const cell = cells.find(viewOf);
+  const view = cell && viewOf(cell);
   if (!view) return;
   let [from, to] = [Infinity, -Infinity];
-  for (const cell of cells) {
-    if (viewOf(cell)?.frame !== view.frame) continue;
-    const c = cell.getBoundingClientRect();
+  for (const other of cells) {
+    if (viewOf(other)?.frame !== view.frame) continue;
+    const c = other.getBoundingClientRect();
     const [left, right] = [Math.min(from, c.left), Math.max(to, c.right)];
     if (from === Infinity || right - left <= view.right - view.left) [from, to] = [left, right];
   }
-  const by = to > view.right ? to - view.right : from < view.left ? from - view.left : 0;
+  let by = to > view.right ? to - view.right : from < view.left ? from - view.left : 0;
+  // it stops at the edge of a column, never with half of one beside the names of the rows
+  if (by > 0) {
+    const row = [...(cell.parentElement?.children ?? [])].map((c) => c.getBoundingClientRect());
+    const edge = row.map((c) => c.left - view.left).find((left) => left >= by - 1);
+    if (edge !== undefined && edge <= from - view.left + 1) by = edge;
+  }
   if (Math.abs(by) > 1) view.frame.scrollBy?.({ left: by, behavior: smooth ? "smooth" : "auto" });
 }
 
