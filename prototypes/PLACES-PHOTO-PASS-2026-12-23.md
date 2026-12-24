@@ -80,6 +80,42 @@ ones. Delete what is no longer used.
   Foam is torn lace, never white paint.
 - **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
 
+## The camera changed on December 23, 23:20 UTC
+
+A blind test let the lagoon's ice, rock and water pass by night and failed it on the sky alone: too even, with even dots. The
+shared `night_sky` now has thin haze in long bands, more glow on the moon's side and a brighter foot; and the noise in
+`plate.ts` has no pattern in it (the old one wove a faint diagonal cloth over every dark sky) and matches a real photograph's
+strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
+needed. A photograph of a real night sky is still welcome where it fits the place.
+
+**The stars changed once more at 23:52 UTC (December 23).** Measured against real night photographs: the bright ones now
+reach white (the night picture keeps more room for them, `top` 1.0), they are as sharp as a lens draws them, less gray, and
+the faint ones are more. Same step: merge, `plate.py` for the night, stills.
+
+**Merge again if you took it before 23:50 UTC:** the haze had a short straight edge where its pattern began again (found by
+the coasts' session). If you already made a night with it, run `plate.py` for that night once more.
+
+## Credits: name every source
+
+`src/lib/places/credits.ts` lets a place name several (`survey` for its land, `also` for the rest): laser survey, `glo30`,
+`sentinel`, `naip`, `scotland`. The test reads your `CREDITS.md` and fails when one is missing. Keep the wording of the
+sources exactly as in golden-steppe's and highlands' files.
+
+## Still water that mirrors: the coasts' recipe
+
+The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the skin of water", with `coasts_sea.py` and
+`coasts_land.py`, on `claude/place-coast`):
+
+1. One mesh from the camera's side: rows evenly spaced by angle, down to 0.004 degrees below the horizon.
+2. Move it with `coasts_sea.surface`, never a bump map: hundreds of real wave lengths, `wind=0.00055` and swells of 1 to 2 mm
+   for a near mirror.
+3. A "gust" field from 0.05 to 2.2 scales the ripples in patches: calm lanes beside breaths of wind.
+4. Waves too small for the mesh become roughness (`coasts_sea.unseen`), times 0.75, at least 0.012.
+5. Principled: transmission 1, IOR 1.333, over a dark bed.
+6. At night `coasts_land.stars()` lights the scene with the same `night_sky` that `plate.py` lays in, so the stars mirror
+   themselves.
+7. The wet shore is dark and nearly matte (roughness 0.38, specular 0.16), not shiny.
+
 ## Traps the families have found
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
