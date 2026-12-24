@@ -25,6 +25,11 @@ def skin():
     stains.inputs["Scale"].default_value, stains.inputs["Detail"].default_value = 1.0, 6.0
     gray = p.ramp(stains.outputs[0], (0.32, (0.150, 0.120, 0.098)), (0.50, (0.33, 0.275, 0.235)), (0.70, (0.50, 0.44, 0.39)))
     grain = p.ramp(p.shade(p.scan("rock_face_03", "diff", 0.9, 0.2, True), 0.5, 0.0, 1.0), (0.05, 0.6), (0.5, 1.25))
+    # where the bark was cut the blood-red resin has run down and dried
+    runs = p.node("TexNoise", p.node("Mapping", spot).outputs[0])
+    runs.inputs["Vector"].links[0].from_node.inputs["Scale"].default_value = (9, 9, 0.8)
+    runs.inputs["Scale"].default_value, runs.inputs["Detail"].default_value = 1.0, 5.0
+    gray = p.mix(p.ramp(runs.outputs[0], (0.60, 0.0), (0.72, 0.75)), gray, (0.105, 0.048, 0.034))
     p.put(p.mix(1.0, gray, grain, "MULTIPLY"), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.8
     p.body.inputs["Specular IOR Level"].default_value = 0.25
@@ -37,30 +42,31 @@ def skin():
 def tuft(r, at, way, size):
     """Stiff swords standing up and out, so thick that nothing shows between them."""
     a, b = quiver.around(way)
-    n = int(r.integers(38, 50))
-    q, e = r.uniform(0, math.tau, n), np.radians(12 + 76 * r.uniform(0, 1, n) ** 0.65)
+    n = int(r.integers(44, 58))
+    q, e = r.uniform(0, math.tau, n), np.radians(24 + 64 * r.uniform(0, 1, n) ** 0.7)
     out = (np.cos(q) * np.cos(e))[:, None] * a + (np.sin(q) * np.cos(e))[:, None] * b + np.sin(e)[:, None] * way
     side = np.cross(out, way)
     side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
     long = size * r.uniform(0.75, 1.1, n)[:, None, None]
     steps, broad = np.array([0, 0.35, 0.72, 1.0])[:, None], np.array([0.8, 1.0, 0.75, 0.05])[:, None]
-    path = at + out[:, None] * steps * long - np.array([0, 0, 0.10]) * steps**2 * long
-    half = 0.030 * size * broad
+    path = at + out[:, None] * steps * long - np.array([0, 0, 0.04]) * steps**2 * long
+    half = 0.027 * size * broad
     fold = np.cross(side, out)[:, None] * half * 0.5
     ring = np.stack([path - side[:, None] * half + fold, path - fold, path + side[:, None] * half + fold], 2)
     i = np.arange(n * 12).reshape(n, 4, 3)
     faces = np.concatenate([np.stack([i[:, :-1, k], i[:, :-1, k + 1], i[:, 1:, k + 1], i[:, 1:, k]], -1).reshape(-1, 4) for k in (0, 1)])
-    tone = np.array((0.150, 0.190, 0.085)) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.45 + 0.75 * steps)[None, :, None]
+    tone = np.array((0.135, 0.165, 0.098)) * r.uniform(0.8, 1.2) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.45 + 0.75 * steps)[None, :, None]
     return ring.reshape(-1, 3), faces, (tone * np.ones((n, 4, 3, 3))).reshape(-1, 3)
 
 
-def grow(seed=1, tall=5.5, tips=420, spread=1.0):
+def grow(seed=1, tall=5.5, tips=420, spread=1.0, leaning=0.06, alive=1.0):
+    """`leaning`: how far its trunk may stand from upright; `alive`: the share of its tips that still bear leaves."""
     import bpy
 
     r = np.random.default_rng(seed)
     trunk = r.uniform(0.40, 0.50) * tall
     wide = 0.60 * tall * spread
-    lean = np.array([r.normal(0, 0.06), r.normal(0, 0.06), 1.0]) * trunk
+    lean = np.array([r.normal(0, leaning), r.normal(0, leaning), 1.0]) * trunk
     # the tips lie on a shallow dome, evenly but not in rows; one side of it is always a little fuller
     k = np.arange(tips) + 0.5
     far, turn = np.sqrt(k / tips), k * 2.39996
@@ -68,6 +74,10 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0):
     dome = np.stack([wide * far * np.cos(turn), wide * far * np.sin(turn), (tall - trunk) * (0.84 - 0.34 * far**2.6)], -1)
     dome += r.normal(0, [0.018 * wide, 0.018 * wide, 0.008 * tall], dome.shape)
     dome[:, 2] += 0.022 * tall * np.sin(dome[:, 0] / wide * 5 + seed) * np.cos(dome[:, 1] / wide * 4 + 2 * seed)
+    # leaves are lost a whole bough at a time, on one side
+    side = r.uniform(0, math.tau)
+    lost = dome[:, 0] / wide * math.cos(side) + dome[:, 1] / wide * math.sin(side) + r.normal(0, 0.12, tips)
+    bare = lost > np.quantile(lost, alive) if alive < 1 else np.zeros(tips, bool)
     parts = []
 
     first = []
@@ -92,7 +102,7 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0):
         if n == 1:
             end = dome[own[0]]
         else:
-            share = 1 - 0.60 * (n / tips) ** 0.22 if n < tips else 0.12
+            share = 1 - 0.70 * (n / tips) ** 0.20 if n < tips else 0.06
             end = foot + (goal - foot) * np.clip(share, 0.16, 0.6)
         way = end - foot
         long = np.linalg.norm(way)
@@ -102,9 +112,11 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0):
         limb(path, np.linspace(thick, slim, 5), 0.30 if n > 0.035 * tips else 0.10)
         on = path[-1] - path[-2]
         on /= np.linalg.norm(on)
+        if n == 1 and bare[own[0]]:
+            return
         if n == 1:
             up = on * 0.3 + [0, 0, 1.0]
-            p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), 0.090 * tall * r.uniform(0.85, 1.15))
+            p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), (0.074 if tips > 600 else 0.088) * tall * r.uniform(0.8, 1.15))
             parts.append((p, f, np.zeros(len(p)), tone, 1))
             return
         # in two, across the way the group is widest

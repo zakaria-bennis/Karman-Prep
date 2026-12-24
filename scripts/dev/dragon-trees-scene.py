@@ -83,7 +83,8 @@ ground.data.materials.append(p.m)
 
 # ---- the trees. Old ones stand well apart, so that no crown touches the next
 dragon = importlib.import_module("deserts-dragon").grow
-kinds = [dragon(k + 1, tall, tips, wide) for k, (tall, tips, wide) in enumerate(((6.2, 900, 1.0), (5.2, 700, 1.12), (6.8, 850, 0.90), (4.4, 480, 0.98), (3.0, 170, 0.72), (5.7, 560, 0.80)))]
+FORMS = ((6.2, 1250, 1.0, 0.06, 1), (5.2, 1000, 1.12, 0.12, 1), (6.8, 1150, 0.90, 0.05, 0.93), (4.4, 560, 0.98, 0.16, 1), (3.0, 170, 0.72, 0.10, 1), (5.7, 620, 0.80, 0.08, 0.80), (5.0, 420, 0.95, 0.20, 0.55), (4.6, 160, 0.85, 0.14, 0.0), (6.0, 800, 0.72, 0.10, 1))
+kinds = [dragon(k + 1, *form) for k, form in enumerate(FORMS)]
 by_hand = np.array([(-8.6, 24), (11.5, 33), (-21, 47), (3.5, 58), (25, 62), (-6, 83), (-38, 78), (15, 97)], float)
 ty = np.sqrt(r.uniform(70**2, 2600**2, 60000))
 tx = r.uniform(-1, 1, len(ty)) * (ty * 0.53 + 5)
@@ -100,7 +101,7 @@ spots = np.array([q for some in kept.values() for q in some])
 near = np.hypot(*(spots[:, None] - by_hand[None]).transpose(2, 0, 1)).min(1) < 0.01
 spots = np.concatenate([by_hand, spots[~near]])
 size = np.r_[[1.0, 0.92, 1.05, 0.9, 1.0, 1.0, 1.1, 0.95], r.uniform(0.72, 1.18, len(spots) - len(by_hand))]
-kit.scatter("dragon trees", kinds, np.c_[spots, land.at(*spots.T) - 0.08], size, [1.2, 1.2, 1.1, 0.8, 0.35, 0.9], 0.05)
+kit.scatter("dragon trees", kinds, np.c_[spots, land.at(*spots.T) - 0.08], size, [1.2, 1.2, 1.1, 0.9, 0.45, 0.9, 0.35, 0.16, 0.9], 0.06)
 print(len(spots), "dragon trees", flush=True)
 
 # ---- what grows and lies at their feet
@@ -119,6 +120,10 @@ lime.put(lime.mix(1.0, lime.shade(gray, 0.5, 0.35, 1.5), (1.0, 0.97, 0.92), "MUL
 lime.body.inputs["Roughness"].default_value = 0.95
 lime.put(lime.bump(lime.scan("rock_face_03", "disp", 1.6, 0.9, True), 0.05), lime.body.inputs["Normal"])
 stones = [desert.clod(k + 20, lime.m, 0.62) for k in range(9)]
+# rain and goats leave stones and dead leaves round every trunk
+desert.feet("stones at their feet", stones, by_hand, land, 170, 0.9, 0.025, 0.34, 0.25, seed=61)
+desert.feet("dead leaves", brush.grow("litter", 6, seed=62), by_hand, land, 60, 1.7, 0.3, 0.9, 0.2, seed=63, lean=0.15)
+desert.strew("loose on the rock", stones, land, 900, 3, 48, 0.53, 0.03, 0.42, 3.4, 0.12, where=lambda x, y: land.bare(x, y), seed=64, lean=0.4)
 on_ledge = lambda x, y: np.clip(0.06 + land.bare(x, y), 0, 1)
 desert.strew("stones", stones, land, 700, 3, 60, 0.53, 0.02, 0.34, 5.0, 0.15, where=lambda x, y: np.clip(0.35 + land.bare(x, y), 0, 1), seed=6, lean=0.3)
 desert.strew("rocks", stones, land, 6.0, 8, 700, 0.53, 0.25, 1.5, 3.0, 0.25, where=on_ledge, seed=7, lean=0.25)
