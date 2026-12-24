@@ -2,7 +2,7 @@
 chains hanging in the sun, with a green garden at the far end; by night the moon comes through them.
 
     python scripts/dev/places/assets.py 2k forest_floor leafy_grass bark_willow_02 bark_brown_02 mossy_rock grass_medium_01 grass_medium_02 \\
-        grass_bermuda_01 tree_small_02 shrub_02 shrub_03 shrub_04 kloppenheim_06_puresky
+        grass_bermuda_01 tree_small_02 shrub_03 kloppenheim_06_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet013 014)
     python scripts/dev/wisteria-walk-scene.py day /tmp/day.exr 2560 1600 192      (then night)
 """
@@ -135,7 +135,7 @@ for start, end, wide, lod, thin, big in ((1.2, 9, 0.35, 0, 1.0, 0.9), (9, 50, 0.
     mixes = [(m.plants("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 40 * thin, 0.7 * big, 1.3 * big), (m.plants("grass_medium_01", rf"01_tall_._LOD{lod}"), blade, 40 * thin, 0.6 * big, 1.2 * big),
              (m.plants("grass_medium_02", r"02_[cde]$"), tuft, 6 * thin, 0.6 * big, 1.1 * big, 0.5), (m.plants("grass_bermuda_01", r"01_medium"), broad, 70 * thin, 1.3 * big, 2.5 * big)]  # fmt: skip
     m.spread(f"grass {lod}", [m.patch("grass", mixes, wide, seed=k) for k in range(3)], x[ok], y[ok], land, 1.0, None, 0.01, wide=wide * 0.7)
-bush = [o for k in ("02", "03", "04") for o in woods.every(f"shrub_{k}", "LOD1")]
+bush = [o for k in ("03",) for o in woods.every(f"shrub_{k}", "LOD1")]
 m.freshen(bush, 0.495, 0.95, 1.3)
 woods.strew("shrubs", bush, land, 5200, (-70, 70, 5, 120), (0.9, 2.8), None, lambda x, y: np.clip((np.abs(x - bend(y)) - 4.5) / 4, 0, 1) + (np.asarray(y) > LONG + 22), 0.03, 0.1)
 tall = [o for o in woods.every("tree_small_02", "LOD1")]

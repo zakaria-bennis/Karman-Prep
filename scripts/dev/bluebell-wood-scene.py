@@ -88,7 +88,7 @@ kit.scatter("bluebells far", some, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:
 ferns = trees.fernery(np.random.default_rng(3), 14)
 woods.strew("ferns", ferns, land, 150, (-24, 24, 5, 40), (0.6, 1.1), None, lambda x, y: np.abs(x - path(y)) > 1.4, 0.0, 0.15)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 160, (-14, 14, 2.4, 25), (0.2, 0.9), None, None, -0.01, 0.15)
-woods.grade("trunk", 1.5, 0.16, (0.92, 1.0, 0.94), own=0.3)
+woods.grade("trunk", 1.5, 0.03, (0.93, 1.0, 0.95), own=0.3)
 for m in list(bpy.data.materials):
     if m.use_nodes and "trunk" in m.name:
         woods.whiten(m, 0.20, 0.3, 1.0, (0.80, 0.90, 0.72), "mossy_rock")
