@@ -27,4 +27,9 @@ describe("the italics of a question, in its explanation", () => {
       "{1:<i>S. rosetta</i>} is in <i>Nox</i>, by name; Noxious \\(Nox\\)"
     );
   });
+  it("keeps short pairs on one line", () => {
+    expect(printedMarks("Lee et al. agree, so choice B is out, choices C and D too")).toBe(
+      "Lee et\u00a0al. agree, so choice\u00a0B is out, choices C and D too"
+    );
+  });
 });

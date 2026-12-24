@@ -11,9 +11,12 @@ function curlyMarks(text: string): string {
     .replace(/(?<=[\p{L}.,;:!?…)\]’])"/gu, "”");
 }
 
-/** "P. ohioensis": the short first name stays on the line of the second. */
+/** What never breaks over two lines: "P. ohioensis", "et al.", "choice B". */
 const wholeNames = (text: string): string =>
-  text.replace(/(?<![\p{L}\p{N}.])(\p{Lu}\.) (?=\p{Ll}{3})/gu, "$1\u00a0");
+  text
+    .replace(/(?<![\p{L}\p{N}.])(\p{Lu}\.) (?=\p{Ll}{3})/gu, "$1\u00a0")
+    .replace(/\bet al\b/g, "et\u00a0al")
+    .replace(/\b([Cc]hoice) (?=[A-D]\b)/g, "$1\u00a0");
 
 export function printedMarks(text: string): string {
   return wholeNames(/['"]/.test(text) && !/<\/?[a-z]/i.test(text) ? curlyMarks(text) : text);

@@ -1,12 +1,13 @@
 "use client";
 // What an explanation adds to a choice, and nothing that makes it grow (founder, 2026-12-23): the class it
 // belongs to at the end of its row, a step back once it is ruled out, and a tap for why it is wrong.
+import { onlyMarksDiffer } from "./choice-words";
 import { useExplained } from "./explained";
 import styles from "./choice-guide.module.css";
 
-/** "now" in the step that rules it out, "before" once it is gone. A step that crosses out words of its own
- *  leaves them readable. */
-export function useRuledOut(letter: string): "now" | "before" | undefined {
+/** "now" in the step that rules it out, "before" once it is gone, "marks" when the choices test punctuation. A
+ *  step that crosses out words of its own leaves them readable. */
+export function useRuledOut(letter: string): "now" | "before" | "marks" | undefined {
   const e = useExplained();
   if (!e?.now.out?.includes(letter)) return undefined;
   const gone = e.stop > 1 && e.guide.steps[e.stop - 2]?.out?.includes(letter);
@@ -14,7 +15,8 @@ export function useRuledOut(letter: string): "now" | "before" | undefined {
     const part = e.guide.parts[id];
     return tone === "no" && part && "in" in part && part.in === letter;
   });
-  return !gone && struck ? "now" : "before";
+  if (!gone && struck) return "now";
+  return onlyMarksDiffer(e.q.answer_choices.map((c) => c.choice_text)) ? "marks" : "before";
 }
 
 export function ChoiceGuide({ letter }: { letter: string }) {

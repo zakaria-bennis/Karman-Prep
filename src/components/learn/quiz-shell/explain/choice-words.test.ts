@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+
+describe("a choice brought up again", () => {
+  it("knows when only the marks differ", () => {
+    expect(onlyMarksDiffer(["fall: when", "fall, when", "fall when", "fall. When"])).toBe(true);
+    expect(onlyMarksDiffer(["century yet,", "century,", "century", "century, yet"])).toBe(true);
+    expect(onlyMarksDiffer(["was", "were", "are", "have been"])).toBe(false);
+    // a minus sign is no punctuation
+    expect(onlyMarksDiffer(["$-4$", "$4$", "$7$", "$8$"])).toBe(false);
+  });
+  it("prints words of a math choice as math", () => {
+    expect(mathOf("- 2p", "$1.90 - 2p = 9.60$")).toBe("-2p");
+    expect(mathOf("cos 66°", "$(\\cos 66^\\circ)^2$")).toBe("\\cos  66^\\circ ");
+    expect(mathOf("I", "I and II only")).toBeNull();
+    expect(mathOf("the sum", "$x$")).toBeNull();
+  });
+  it("draws the line from corner to corner through a minus sign or a fraction", () => {
+    expect(slanted("$-204$")).toBe(true);
+    expect(slanted("$\\frac{1}{2}$")).toBe(true);
+    expect(slanted("$17\\pi$")).toBe(false);
+    expect(slanted("well-known writers")).toBe(false);
+  });
+});

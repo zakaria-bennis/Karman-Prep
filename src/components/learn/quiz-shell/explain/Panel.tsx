@@ -11,6 +11,7 @@ import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import { italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
+import { mathOf, onlyMarksDiffer, slanted } from "./choice-words";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
 import { useExplained, type Explained } from "./explained";
@@ -131,6 +132,11 @@ const placeOf = (e: Explained, letter: string, words: string): number =>
   findQuote(e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "", words)?.[0]
     .start ?? 0;
 
+const asMath = (words: string, choice: string): string => {
+  const math = mathOf(words, choice);
+  return math ? `\\(${math}\\)` : words;
+};
+
 /** On a phone the choices are out of sight while this is read, so a step brings them: what is left of short
  *  ones in a line, or the words of the long ones that this step is about. */
 function Left({ e, stop }: { e: Explained; stop: number }) {
@@ -142,14 +148,16 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     if (!Object.keys(kinds).length && choices.some((c) => c.choice_text.length > 28)) return null;
     // a comma that every choice ends with says nothing here; one that only some have is the point
     const same = choices.every((c) => c.choice_text.endsWith(","));
+    const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
     return (
       <span className={styles.left}>
         {choices.map((c) => {
           const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
-          const Word = out.includes(c.letter) ? "s" : "b";
+          const gone = out.includes(c.letter);
+          const Word = !gone ? "b" : marks ? "span" : "s";
           return (
-            <span key={c.letter} data-out={Word === "s" || undefined}>
-              {c.letter} <Word>{words}</Word>
+            <span key={c.letter} data-out={gone || undefined}>
+              {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
             </span>
           );
         })}
@@ -158,27 +166,38 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   }
   const gone = steps[stop - 1]?.out;
   const was = steps[stop - 1]?.tint;
+  const newsOf = (letter: string) => {
+    const news = Object.entries(parts).flatMap(([id, p]) =>
+      inChoice(p, letter) && tint?.[id] && tint[id] !== was?.[id]
+        ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
+        : []
+    );
+    return news.sort((a, b) => a.at - b.at); // as the choice says them
+  };
+  const shown = choices.filter((c) => !gone?.includes(c.letter) && newsOf(c.letter).length);
+  // the same words for every choice tell nothing about any of them
+  const said = shown.map((c) =>
+    newsOf(c.letter)
+      .map((n) => n.words)
+      .join()
+  );
+  if (said.length > 1 && new Set(said).size === 1) return null;
   return (
     <span className={styles.found}>
-      {choices.map(({ letter }) => {
-        const news = Object.entries(parts).flatMap(([id, p]) =>
-          inChoice(p, letter) && tint?.[id] && tint[id] !== was?.[id]
-            ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
-            : []
-        );
-        news.sort((a, b) => a.at - b.at); // as the choice says them
+      {shown.map(({ letter, choice_text }) => {
+        const news = newsOf(letter);
         // ruled out: crossed out whole, unless the step marks which of the words fail
         const failing = news.some((n) => n.tone === "no" || n.tone === "bad");
         const Word = out.includes(letter) && !failing ? "s" : "span";
-        return gone?.includes(letter) || !news.length ? null : (
+        return (
           <span key={letter} data-out={Word === "s" || undefined}>
             <b>{letter}</b>
-            <Word>
+            <Word data-slant={news.some((n) => slanted(n.words)) || undefined}>
               {news.map((n, i) => (
                 <span key={n.id}>
                   {i > 0 && "\u00a0… "}
                   <mark className={styles.tinted} data-tint={n.tone}>
-                    <MathText text={n.words} />
+                    <MathText text={asMath(n.words, choice_text)} />
                   </mark>
                 </span>
               ))}

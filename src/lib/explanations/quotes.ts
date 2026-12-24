@@ -106,9 +106,13 @@ function place(
     let i = plain.indexOf(piece, from);
     while (i >= 0 && cuts(i)) i = plain.indexOf(piece, i + 1);
     if (i < 0) return null;
+    // "sin x" takes its degree sign with it, "A" the angle sign before it, and a quotation that opens in the
+    // words the mark that closes it
+    const start = text[at[i] - 1] === "∠" ? at[i] - 1 : at[i];
     const end = at[i + piece.length - 1] + 1;
-    // "sin x" takes its degree sign with it
-    out.push({ start: at[i], end: /[°∘]/.test(text[end] ?? "") ? end + 1 : end });
+    const marks = (text.slice(start, end).match(/["“”]/g) ?? []).length;
+    const more = marks % 2 ? /["”]/ : /[°∘]/;
+    out.push({ start, end: more.test(text[end] ?? "") ? end + 1 : end });
     from = i + piece.length;
   }
   return out;

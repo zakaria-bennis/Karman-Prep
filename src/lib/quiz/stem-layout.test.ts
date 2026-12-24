@@ -324,4 +324,10 @@ describe("faults the live check found (2026-12-20)", () => {
     expect(word[0]).toMatchObject({ text: "She <u>placed</u> him near forty." });
     expect(word).toHaveLength(2);
   });
+  it("keeps a poem's lines when only the line over it says that it is a poem", () => {
+    const lines = "The gate stands open wide\nAnd past the wall\nThe orchard sleeps";
+    const intro = "The following text is from a 1925 poem.";
+    expect(layoutStem(lines, { prompt: false, intro })).toEqual([{ kind: "verse", text: lines }]);
+    expect(layoutStem(lines, { prompt: false })[0].kind).toBe("prose");
+  });
 });

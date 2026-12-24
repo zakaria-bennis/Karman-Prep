@@ -31,6 +31,14 @@ export type PendingLabel = {
   rather?: (box: [number, number, number, number]) => boolean;
 };
 
+/** A label of math that has letters in it, and no words ("hypotenuse") or units ("5 cm", "3 m"). */
+const hasVariables = (text: string) =>
+  /[A-Za-z]/.test(text) && !/[A-Za-z]{3}|\d ?(?:in|ft|cm|mm|km|yd|mi)\b|\d [a-z]$/.test(text);
+
+/** What of a label is in italic, as in Bluebook: a point's or a line's name whole, else its variables. */
+export const letterStyle = (text: string): Pick<TextItem, "italic" | "variables"> =>
+  /^[A-Za-zℓ]$/.test(text) ? { italic: true } : hasVariables(text) ? { variables: true } : {};
+
 type Box = { width: number; height: number };
 /** [left, right, top, bottom] */
 type Rect = [number, number, number, number];
@@ -352,7 +360,7 @@ export function placeLabels(
         anchor: "middle",
         partId: label.partId,
       };
-      if (label.italic) item.italic = true;
+      Object.assign(item, label.italic ? { italic: true } : letterStyle(label.text));
       if (label.size) item.size = label.size;
       const r = textBox(item);
       if (r[0] < 0 || r[1] > box.width || r[2] < 0 || r[3] > box.height) return null;

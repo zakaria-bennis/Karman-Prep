@@ -135,8 +135,8 @@
 </path>
 <path d="M167.67 264.89 A3 3 0 1 0 173.67 264.89 A3 3 0 1 0 167.67 264.89 Z" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="S">
 </path>
-<text x="320" y="255.14" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="O">O</text>
-<text x="479.83" y="270.51" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="P">P</text>
-<text x="320" y="105.81" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="Q">Q</text>
-<text x="160.17" y="270.51" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="S">S</text>
+<text x="320" y="255.14" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="O">O</text>
+<text x="479.83" y="270.51" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="P">P</text>
+<text x="320" y="105.81" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="Q">Q</text>
+<text x="160.17" y="270.51" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="S">S</text>
 </svg>

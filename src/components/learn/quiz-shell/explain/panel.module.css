@@ -213,8 +213,14 @@
   :is(.left, .found) s :global(.katex) {
     background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
   }
-  /* through a fraction the line runs from corner to corner: level, it would only cover the bar */
-  :is(.left, .found) s :global(.katex:has(.mfrac)) {
+  /* through a fraction or a minus sign the line runs from corner to corner: level, it would only cover them */
+  :is(.left, .found) s[data-slant] {
+    text-decoration: none;
+  }
+  :is(.left, .found) s[data-slant] :global(.katex) {
+    background: none;
+  }
+  :is(.left, .found) s[data-slant] {
     display: inline-block;
     background: linear-gradient(
       to top right,

@@ -34,4 +34,13 @@ describe("finding a quote where it stands", () => {
     expect(found(String.raw`$(\sin 24^{\circ})$`, "sin 24°")).not.toBeNull();
     expect(found(String.raw`$(\cos 66^\circ)^2$`, "cos 6°")).toBeNull();
   });
+  it("takes the angle sign, and the mark that closes a quotation", () => {
+    const words = (text: string, quote: string) =>
+      findQuote(text, quote)?.map((s) => text.slice(s.start, s.end));
+    expect(words("measure of ∠S is 140", "S")).toEqual(["∠S"]);
+    expect(words("by “changing their minds” often", "by “changing their minds”")).toEqual([
+      "by “changing their minds”",
+    ]);
+    expect(words("said “yes” often", "yes")).toEqual(["yes"]);
+  });
 });
