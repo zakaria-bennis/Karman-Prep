@@ -85,7 +85,7 @@ def leaf_paint(asset, tint, thin):
     return p.m
 
 
-BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.80, 0.66, 0.52), 0.4)
+BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.60, 0.52, 0.47), 0.4)
 
 
 def reed(name, r, tall, bare=False):
@@ -158,7 +158,7 @@ def reed(name, r, tall, bare=False):
 
 
 r = np.random.default_rng(8)
-reeds = s.leaves([reed(f"reed-{k}", r, r.uniform(2.0, 2.7), k % 6 == 5) for k in range(18)])
+reeds = s.leaves([reed(f"reed-{k}", r, r.uniform(2.0, 2.7), k % 6 == 5) for k in range(30)])
 
 
 def bed(name, n, near, far, spread, low, high, inner, outer, clump, cut):
@@ -206,6 +206,7 @@ y, x = np.meshgrid(np.geomspace(0.8, 90, 60), np.linspace(-1, 1, 40), indexing="
 water = s.sheet("water", x * (y * 0.9 + 4), y, np.zeros_like(y))
 water.data.materials.append(s.water_material(level, ridge=0, ripple=0.00055, roughness=0.012))
 
+s.focus(12.0, 9.0)
 s.light_up(
     light,
     ("evening_road_01_puresky", SUN, 15, 15.0, (1, 0.70, 0.40), 0.5),

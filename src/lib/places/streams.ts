@@ -23,6 +23,10 @@ vec3 still(vec2 at) {
 /** The water itself, carried along: two copies that fade in and out in turn, out of step from place to place. */
 vec3 carried(vec3 light, vec2 at, float turn) {
   float w = wet(at);
+#ifdef WATER
+  // filmed water moves by itself, once its film plays
+  w *= 1. - smoothstep(.55, .95, white(at)) * mix(uFlow.w, uFlow.y, uLight);
+#endif
   if (w <= 0.) return light;
   vec2 c = current(at);
   float speed = length(c * vec2(1., uPlate.y / uPlate.x));

@@ -22,11 +22,11 @@ ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
 KEPT = f"{ASSETS}/_kept"
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: latitude, facing, hour, moonlit, moon (camera.night_sky)
-    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "open": 0.095, "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (2.3, 1.7), "stars": (47.5, 150, 5.5, 0.045, -24)},
-    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
-    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "open": 0.10, "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
+    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "behind": 7.0, "open": 0.095, "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (2.3, 1.7), "stars": (47.5, 150, 5.5, 0.045, -24)},
+    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.09, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
+    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.115, "sheet": 0.64, "balance": (1.08, 1.0, 0.89), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "open": 0.08, "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
-    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
+    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.09, "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
 }  # fmt: skip
 
 
@@ -46,22 +46,34 @@ def opened(c, floor, most=6.0):
     return c * np.clip(floor / around, 1, most)[..., None]
 
 
-def with_spray(folder, light, white, tone=1.0, sheet=1.0, floor=0.0, calm=()):
-    """Lays the white water over a render, lit as a white sheet is lit there, and writes it as <light>-wet.exr."""
+def finish(folder, light, s, white=None, tone=1.0, sheet=1.0, film=None):
+    """Lays the white water over a render, lit as a white sheet is lit there, sets the camera for the day's shade, and
+    writes it all as <light>-wet.exr."""
     import OpenEXR
 
     c, where, land = camera.read(f"{folder}/{light}.exr")
-    lit, _, _ = camera.read(f"{folder}/{light}-white.exr", 0)
-    h, w = white.shape
-    lit = np.stack([np.asarray(Image.fromarray(lit[..., k]).resize((w, h), Image.BILINEAR)) for k in range(3)], -1)
-    soft = np.stack([gaussian_filter(lit[..., k], 5 * w / 1920) for k in range(3)], -1)
-    c = c * (1 - white[..., None]) + (0.25 * lit + 0.75 * soft) * (white * tone * sheet)[..., None]
-    for x0, y0, x1, y1 in calm:  # bits of bright sky in a pool, true but hard to believe
-        box = (slice(round(y0 * h), round(y1 * h)), slice(round(x0 * w), round(x1 * w)))
-        around = np.stack([gaussian_filter(np.minimum(c[box][..., k], 0.3 * lit.mean()), 12 * w / 1920) for k in range(3)], -1)
-        c[box] = np.where(white[box][..., None] > 0.05, c[box], np.minimum(c[box], 1.6 * around + 0.01))
-    if floor and light == "day":
-        c = opened(c, floor)
+    if white is None:
+        white = np.zeros(c.shape[:2], "f4")
+    else:
+        lit, _, _ = camera.read(f"{folder}/{light}-white.exr", 0)
+        h, w = white.shape
+        lit = np.stack([np.asarray(Image.fromarray(lit[..., k]).resize((w, h), Image.BILINEAR)) for k in range(3)], -1)
+        soft = np.stack([gaussian_filter(lit[..., k], 5 * w / 1920) for k in range(3)], -1)
+        c = c * (1 - white[..., None]) + (0.25 * lit + 0.75 * soft) * (white * tone * sheet)[..., None]
+        for x0, y0, x1, y1 in s.get("calm", ()):  # bits of bright sky in a pool, true but hard to believe
+            box = (slice(round(y0 * h), round(y1 * h)), slice(round(x0 * w), round(x1 * w)))
+            around = np.stack([gaussian_filter(np.minimum(c[box][..., k], 0.3 * lit.mean()), 12 * w / 1920) for k in range(3)], -1)
+            c[box] = np.where(white[box][..., None] > 0.05, c[box], np.minimum(c[box], 1.6 * around + 0.01))
+        if film is not None:  # a film's first picture; what lies under it is kept for the rest (streams-film.py)
+            a, b, clear = film
+            rows = np.flatnonzero(a.max(1) > 0)
+            cut = slice(max(rows[0] - 80, 0), rows[-1] + 80)
+            under, light_ = c[cut].copy(), (0.25 * lit + 0.75 * soft)[cut] * sheet
+            c = c * (1 - a[..., None]) + (0.25 * lit + 0.75 * soft) * (a * b * sheet)[..., None]
+            np.savez(f"{folder}/{light}-under.npz", under=under.astype("f2"), sheet=light_.astype("f2"), first=c[cut].astype("f2"), clear=clear[cut].astype("f2"), y=cut.start)
+            white = np.maximum(white, a)
+    if light == "day":  # a camera set for shade: the blue of the sky is taken out of what only the sky lights
+        c = opened(c * np.array(s.get("balance", (1, 1, 1)), "f4"), s["open"] / s["bright"][0])
     both = np.dstack([c, np.ones((h, w), "f4") if land is None else np.maximum(land, white)]).astype("f4")
     channels = {"V.Combined": np.ascontiguousarray(both)}
     channels |= {"V.Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
@@ -94,10 +106,15 @@ def main(name, folder):
         water = gaussian_filter(water.astype("f4"), 1.0)
         spray = None
         if "spray" in s:
-            tone, sheet = 1.0, 1.0
+            tone, sheet, film, filmed = 1.0, 1.0, None, 0.0
             if s["spray"] == "photo":
-                spray, tone, falling = importlib.import_module("streams-photo").cover(name, w, h)
-                sheet = 0.42  # real white water returns well under half of what a white sheet does
+                photo = importlib.import_module("streams-photo")
+                spray, tone, falling = photo.cover(name, w, h)
+                if photo.pieces(name, "film"):
+                    film, filmed = photo.cover(name, w, h, "film"), photo.reach(name, w, h)
+                    clear = gaussian_filter(((leaf < 0.3) | (far > s["behind"])).astype("f4"), 0.6)  # ferns that hang in front of it
+                    film, filmed = (film[0] * clear, film[1], clear), filmed * clear
+                sheet = s.get("sheet", 0.42)  # real white water returns well under half of what a white sheet does
             else:
                 spray = importlib.import_module("streams-spray").cover(d, x0, y0, cell, far, eye, pitch, half, **s["spray"]).astype("f4")
             if "fall" in s:
@@ -105,9 +122,13 @@ def main(name, folder):
                 drops = importlib.import_module("streams-spray").fall(rock, **s["fall"], far=np.where(sky, 1e5, far), eye=eye, pitch=pitch, half=half)
                 spray, falling = (1 - (1 - f) * (1 - drops.astype("f4")) for f in (spray, falling))
             spray = spray * (~sky & ((leaf < 0.3) | (far > 11.5)))
+            if "lip" in s:  # nothing hangs in the air above the edge
+                spray = spray * ~((leaf > 0.3) & (where[..., 2] > s["lip"]))
             for light in ("day", "night"):
-                with_spray(folder, light, spray, tone, sheet, s.get("open", 0) / s["bright"][0], s.get("calm", ()))
+                finish(folder, light, s, spray, tone, sheet, film)
         mask = np.where(water > 0.5, 0.5 + 0.5 * np.clip(look(d["white"]) if spray is None else spray * 1.15, 0, 1) * np.clip(water * 2 - 1, 0, 1), mask * (1 - water))
+        if np.ndim(filmed := filmed if "spray" in s else 0.0):
+            mask = np.maximum(mask, np.where(filmed > 0.02, 0.5 + 0.5 * filmed, 0))
         # the current as it falls on the picture: where each point of water would be a moment later
         u, v = look(d["u"]), look(d["v"])
         slope = np.gradient(d["top"], cell)
@@ -137,9 +158,11 @@ def main(name, folder):
         near = distance_transform_edt(~on_water, return_distances=False, return_indices=True)
         across, down = across[tuple(near)], down[tuple(near)]
     Image.fromarray((np.clip(mask, 0, 1) * 255).astype("u1")).save(f"{folder}/mask.png")
-    wet = "-wet" if "spray" in s else ""
+    if "spray" not in s:
+        for light in ("day", "night"):
+            finish(folder, light, s)
     subprocess.run(
-        [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day{wet}.exr", f"{folder}/night{wet}.exr", *map(str, (eye, pitch, half, *s["bright"]))],
+        [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day-wet.exr", f"{folder}/night-wet.exr", *map(str, (eye, pitch, half, *s["bright"]))],
         env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_STARS": ":".join(map(str, s["stars"]))},
         check=True,
     )  # fmt: skip

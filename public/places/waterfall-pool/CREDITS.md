@@ -8,10 +8,11 @@ Everything solid in the picture is a real scan, all CC0 (free, no credit needed)
 
 From ambientCG (ambientcg.com): Ground037, Moss003, Rock030 (textures).
 
-The white water comes from photographs on Pexels (pexels.com, free to use and to change). Only how thick the white
-lies was taken from them, laid over our own rock and lit by our own sun and moon:
+The white water comes from films and photographs on Pexels (pexels.com, free to use and to change). Only how thick the
+white lies was taken from them, laid over our own rock and lit by our own sun and moon:
 
+- I Am Sorin, film 10008516 (the fall).
+- Engin Akyurt, film 12374022 (its foot).
 - Petr Ganaj, photo 4072418.
-- Diego Madrigal, photo 3836292.
 
 The stars are where they stand: Hipparcos (ESA), through the XHIP catalogue.

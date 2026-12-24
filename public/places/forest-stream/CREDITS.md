@@ -10,10 +10,10 @@ From ambientCG (ambientcg.com): Ground037, Moss003 (textures).
 
 The stream's course and foam are worked out with the shallow-water equations over that ground (scripts/dev/streams-water.py).
 
-The white water comes from photographs on Pexels (pexels.com, free to use and to change). Only how thick the white
-lies was taken from them, laid over our own rock and lit by our own sun and moon:
+The white water comes from films and photographs on Pexels (pexels.com, free to use and to change). Only how thick the
+white lies was taken from them, laid over our own rock and lit by our own sun and moon:
 
-- Aditya (@trekkingtoe), photo 24305095.
+- Victor Rogov, film 6754982 (the last fall and its foam).
 - Teterin Oleg, photo 8900372.
 - Karlheinz Strohmaier, photo 35298287.
 - Chad Stevens, photo 20535449.

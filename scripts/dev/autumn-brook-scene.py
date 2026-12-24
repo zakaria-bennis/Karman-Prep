@@ -179,6 +179,7 @@ d = np.abs(x - middle(y)) - half(y)
 ok = (d > 0.02) & (mid(x + 30, y) > 0.35 + rng.normal(0, 0.4, len(x)) - 0.9 * smooth(0.8, 0.0, d))
 s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 0.8, 1.5, None, 0.22)
 
+s.focus(9.0, 8.0)
 s.light_up(
     light,
     ("kloofendal_43d_clear_puresky", math.degrees(SUN), 33, 10.0, (1, 0.80, 0.62), 1.5),
