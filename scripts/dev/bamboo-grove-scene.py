@@ -78,11 +78,13 @@ trees.fallen("fallen near", land, straw, 90000, (-8, 8, 1.2, 13), r, (0.5, 1.1),
 trees.fallen("fallen far", land, straw, 110000, (-26, 26, 8, 60), r, (0.8, 1.5), lambda x, y: np.clip(0.3 + np.abs(x - way(y)) / 1.1, 0, 1))
 moss = trees.cushions(r, 4, 0.14, 1800, 0.9, 0.04)
 edge = lambda x, y: np.exp(-(((np.abs(x - way(y)) - 1.15) / 0.38) ** 2))  # noqa: E731
-woods.strew("moss", moss, land, 16000, (-9, 9, 1.3, 40), (0.6, 1.6), None, lambda x, y: edge(x, y) * np.clip(0.5 + np.sin(y * 0.9 + np.sign(x)) * 0.7, 0, 1), 0.012, 0.15)
+woods.strew("moss", moss, land, 9000, (-9, 9, 1.3, 40), (0.6, 1.6), None, lambda x, y: edge(x, y) * np.clip(0.5 + np.sin(y * 0.9 + np.sign(x)) * 0.7, 0, 1), 0.012, 0.15)
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7)))
 woods.strew("stones", rocks, land, 260, (-6, 6, 2.2, 45), (0.06, 0.26), None, edge, 0.04, 0.3)
 ferns = trees.fernery(np.random.default_rng(3), 14)
 woods.strew("ferns", ferns, land, 420, (-14, 14, 3, 45), (0.35, 0.9), None, lambda x, y: np.clip((np.abs(x - way(y)) - 1.1) / 0.6, 0, 1) * 0.7, 0.0, 0.15)
+woods.grade("rock_moss", 0.75, 0.45, (0.95, 1.0, 0.92))
+woods.grade("moss_01", 1.7, 0.95, (0.98, 1.0, 0.62))
 woods.grade("fern_02", 1.0, 0.95, (0.95, 1.0, 0.7), 0.4)
 
 if light == "night":

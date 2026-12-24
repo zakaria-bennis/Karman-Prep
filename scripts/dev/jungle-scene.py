@@ -5,7 +5,7 @@ heliconias, and the sun falling through warm air in beams; by night the moon doe
         calathea_orbifolia_01 anthurium_botany_01 dead_tree_trunk_02 kloofendal_misty_morning_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet011 018 022 024)
     python scripts/dev/jungle-scene.py day /tmp/day.exr 2560 1600 192      (then night, edges and where)
-    python scripts/dev/woods-kit.py /tmp/day.exr 1.7 0.0022 130 /tmp/edges.exr      (and the night: the air again, clean at every edge)
+    python scripts/dev/woods-kit.py /tmp/day.exr 1.7 0.0014 130 /tmp/edges.exr      (and the night: the air again, clean at every edge)
 """
 import importlib.util
 import os
@@ -69,8 +69,8 @@ storey = [trees.tree(f"under {k}", 50 + k, tall, 0.011 * tall, what, pale, 1.2, 
           for k, (tall, what, wide, first, forks) in enumerate(((15, broad, 4.6, 0.42, 1), (11, small, 3.6, 0.35, 1), (8, broad, 2.8, 0.28, 0), (5, broad, 1.9, 0.2, 0), (3, small, 1.2, 0.12, 1)))]  # fmt: skip
 p = trees.apart(near, (-70, 70, 12, 130), 1500, 3.4, lambda x, y: float(abs(x) < y * 0.8 + 6 and abs(x - way(y)) > 1.9))
 kit.scatter("understorey", storey, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.7, 1.25, len(p)), [2, 3, 3, 4, 4], 0.05)
-q = np.stack([rng.uniform(-50, 50, 170), rng.uniform(-30, 100, 170)], -1)
-kit.scatter("roof", storey[:2], np.stack([q[:, 0], q[:, 1], rng.uniform(7, 24, 170)], -1), rng.uniform(1.0, 1.6, 170), [1, 1], 0.1)
+q = np.stack([rng.uniform(-50, 50, 205), rng.uniform(-30, 100, 205)], -1)
+kit.scatter("roof", storey[:2], np.stack([q[:, 0], q[:, 1], rng.uniform(7, 24, 205)], -1), rng.uniform(1.0, 1.6, 205), [1, 1], 0.1)
 
 # palms, bananas, elephant ears, scarlet heliconias
 bush, tall_palm = tropics.palms(r, 4), tropics.palms(r, 3, (3.0, 7.5), (1.8, 2.8), (12, 18))
@@ -108,11 +108,11 @@ for a, b, h1, h2, sag in ((0, 7, 5.5, 7.5, 2.4), (7, 1, 6.5, 6.0, 2.0), (8, 2, 7
 tropics.lianas(r, lines, climber)
 woods.grade("fern_02", 1.05, 0.95, (0.95, 1.0, 0.7), 0.4)
 
-AIR = (0.0022, (-80, 80, -20, 130, -3, 45), (1, 1, 1), 0.62)
+AIR = (0.0014, (-80, 80, -20, 130, -3, 45), (1, 1, 1), 0.62)
 if light == "night":
     woods.moonlit(38, 46)
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 38, 46, 0.0, (1, 1, 1), 1.7)
+    kit.sky("kloofendal_misty_morning_puresky", 38, 46, 0.0, (1, 1, 1), 1.2)
     woods.lamp(38, 46, 105, (1, 0.86, 0.62), 0.5)
 woods.lens(HALF, 7, 2.8)
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR, clear=light == "night")
