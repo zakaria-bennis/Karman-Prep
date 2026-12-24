@@ -106,6 +106,11 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
+- **Skill cards (his pick, 2026-12-24).** A skill's level is a metal card: bronze, silver, gold, and a fourth he
+  is still choosing (his word on the first try: "all purpley"). Every skill has its own picture, listed in
+  `SKILL-CARDS-2026-12-24.md`. A change of level is a scene, with feeling both ways. The cards make a collection
+  a student can share. All of it is a mockup so far; the source is in `prototypes/skill-cards/`. Two rules wait for
+  his word: what earns the fourth card, and whether a Daily 10 miss keeps lowering one.
 - **Next:** step 5, the Mistake Log and exams.
 
 ## The streak is a flame (his word, 2026-12-23)
