@@ -87,7 +87,7 @@ wy, across = np.meshgrid(np.geomspace(3, 420, int(700 * fine)), np.linspace(-1, 
 wx = across * (wy * 0.54 + 4)
 pool = desert.sheet("water", wx, wy, np.full(wx.shape, LEVEL), [("deep", np.clip((LEVEL - lie(wx, wy)) / 2.2, 0, 1))])
 w = desert.Paint("water")
-deep = w.ramp(w.number("deep"), (0.0, (0.42, 0.33, 0.20)), (0.10, (0.20, 0.25, 0.17)), (0.35, (0.035, 0.115, 0.105)), (1.0, (0.010, 0.050, 0.060)))
+deep = w.ramp(w.number("deep"), (0.0, (0.42, 0.33, 0.20)), (0.10, (0.20, 0.25, 0.17)), (0.35, (0.035, 0.115, 0.105)), (1.0, (0.012, 0.045, 0.048)))
 w.put(deep, w.body.inputs["Base Color"])
 w.body.inputs["Roughness"].default_value, w.body.inputs["IOR"].default_value = 0.02, 1.33
 small, wide_ = (w.node("TexNoise", w.node("NewGeometry").outputs["Position"]) for _ in range(2))
@@ -98,21 +98,21 @@ pool.data.materials.append(w.m)
 
 # ---- what drinks from it
 grow = importlib.import_module("deserts-palm")
-old = [grow.palm(k + 1, tall, long, n) for k, (tall, long, n) in enumerate(((8.5, 4.1, 66), (11.0, 3.8, 60), (6.0, 4.0, 62), (13.0, 3.6, 56), (9.5, 3.9, 64)))]
+old = [grow.palm(k + 1, tall, long, n) for k, (tall, long, n) in enumerate(((8.5, 4.4, 92), (11.0, 4.1, 86), (6.0, 4.3, 90), (13.0, 3.9, 80), (9.5, 4.2, 90)))]
 young = [grow.palm(k + 11, tall, long, n) for k, (tall, long, n) in enumerate(((0.5, 2.6, 30), (1.6, 3.2, 40), (0.3, 1.8, 24)))]
 count = 24000
 py = np.sqrt(r.uniform(14**2, 330**2, count))
 px = r.uniform(-1, 1, count) * (py * 0.54 + 4)
 h = lie(px, py) - LEVEL
 crowd = uneven(quick, 1.3, px, py)
-ok = (h > 0.25) & (h < 3.6) & (r.uniform(size=count) < np.clip(0.35 + 0.45 * crowd, 0.02, 1) * np.exp(-h / 1.6))
+ok = (h > 0.25) & (h < 3.6) & (r.uniform(size=count) < np.clip(0.55 + 0.45 * crowd, 0.03, 1) * np.exp(-h / 1.8))
 kept = []
 for q in np.stack([px, py], -1)[ok]:  # they stand in groups, but not in one another
     if abs(q[0] + 1.5) < 5 + 0.10 * q[1] and q[1] < 70:
         continue  # the way to the water stays open
     if all(np.hypot(*(q - o)) > 2.3 for o in kept):
         kept.append(q)
-kept = np.array(kept)[:230]
+kept = np.array(kept)[:330]
 kit.scatter("palms", old, np.c_[kept, lie(*kept.T) - 0.05], r.uniform(0.72, 1.12, len(kept)), [1.2, 1, 1.3, 0.6, 1.1], 0.05)
 i = np.repeat(np.arange(len(kept)), r.integers(0, 4, len(kept)))
 by = kept[i] + r.normal(0, 1.5, (len(i), 2))
@@ -134,8 +134,8 @@ ok = (h > 1.2) & (h < 9) & (r.uniform(size=count) < 0.012 * np.exp(-h / 4))
 kit.scatter("brush", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", 72, 28, 3.2, (0.70, 0.86, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))
+    desert.sky("rogland_moonlit_night", -60, 32, 3.2, (0.70, 0.86, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("table_mountain_2_puresky", 74, 17, 9.5, (1, 0.74, 0.47), 0.95, soft=0.0093, tint=(0.62, 0.92, 1.45))
+    desert.sky("table_mountain_2_puresky", -64, 24, 9.0, (1, 0.80, 0.56), 0.95, soft=0.0093, tint=(0.62, 0.92, 1.45))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

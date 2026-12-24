@@ -51,10 +51,10 @@ z = land.at(x, y) - (y / 1000) ** 2 * 0.067
 ground = desert.sheet("ground", x, y, z, [("lush", lush(x, y)), ("worn", worn(x, y)), ("far", np.clip((y - 40) / 160, 0, 1)), ("dry", np.clip(0.5 + 0.4 * wide(x, y) + 0.2 * middle(x, y), 0, 1))])
 p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.6), 0.48, 1.0, 0.8), p.shade(p.scan("sandy_gravel_02", "diff", 1.7, 0.8), 0.485, 1.0, 0.8))
-soil = p.mix(1.0, soil, (1.12, 0.84, 0.64), "MULTIPLY")
+soil = p.mix(1.0, soil, (0.98, 0.84, 0.70), "MULTIPLY")
 blades = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 12, 0.4), 0.5, 0.0, 1.0), (0.05, 0.45), (0.40, 1.45))
 turf = p.mix(1.0, p.mix(p.number("dry"), (0.115, 0.140, 0.036), (0.30, 0.225, 0.090)), blades, "MULTIPLY")
-p.put(p.mix(p.sum("MULTIPLY", p.number("lush"), p.ramp(p.number("far"), (0.0, 0.5), (1.0, 1.0))), soil, turf), p.body.inputs["Base Color"])
+p.put(p.mix(p.sum("MULTIPLY", p.number("lush"), p.ramp(p.number("far"), (0.0, 0.72), (1.0, 1.0))), soil, turf), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
 p.put(p.bump(p.scan("dry_ground_rocks", "disp", 2.6), 0.05), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
@@ -73,9 +73,9 @@ kit.scatter("baobabs far", kinds, np.stack([tx, ty, land.at(tx, ty)], -1), r.uni
 brush = importlib.import_module("deserts-brush")
 grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 SPREAD = 0.56
-desert.strew("grass", grass, land, 1100, 2.2, 45, SPREAD, 0.6, 1.5, where=lush, seed=2)
-desert.strew("grass far", grass, land, 260, 45, 260, SPREAD, 1.0, 2.2, where=lush, seed=3)
-desert.strew("dry grass", brush.grow("ricegrass", 8, seed=8), land, 150, 2.4, 60, SPREAD, 0.6, 1.7, where=lush, seed=4)
+desert.strew("grass", grass, land, 2600, 2.2, 45, SPREAD, 0.6, 1.5, where=lush, seed=2)
+desert.strew("grass far", grass, land, 600, 45, 260, SPREAD, 1.0, 2.2, where=lush, seed=3)
+desert.strew("dry grass", brush.grow("ricegrass", 8, seed=8), land, 260, 2.4, 60, SPREAD, 0.6, 1.7, where=lush, seed=4)
 desert.strew("dry grass far", brush.grow("ricegrass", 8, seed=8), land, 26, 60, 420, SPREAD, 1.0, 2.2, where=lush, seed=5)
 leafy = brush.grow("sage", 5, seed=3) + brush.grow("rabbitbrush", 4, seed=5)
 crowds = lambda x, y: np.clip(0.35 * wide(x, y) + 0.4 * middle(x, y) - 0.15, 0, 1) * (1 - worn(x, y))
