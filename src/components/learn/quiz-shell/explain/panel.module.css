@@ -243,10 +243,18 @@
 /* math: the line of work, and its reason beside it */
 .parts[data-math] {
   gap: 0;
+  /* as wide as the widest line of work, up to its share: the reasons have the rest */
+  grid-template-columns: fit-content(44%) minmax(0, 1fr);
+}
+.parts[data-math] li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 .parts[data-math] .part {
   display: grid;
-  grid-template-columns: minmax(0, 9.5fr) minmax(0, 13fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   gap: 16px;
   font-size: 15px;
@@ -312,10 +320,12 @@
   position: relative;
 }
 .keys {
-  /* the table and its fit are what is read here, so the graph takes less than its usual share */
-  --kc-graph-share: 27%;
   min-width: 0;
   align-self: stretch;
+}
+/* arithmetic only: the lines and their values have the room, not an empty graph */
+.keys[data-sums] :global([data-calculator-walk] *) {
+  --kc-graph-share: 0px;
 }
 /* the calculator takes all the room left, so both of its lines show */
 .stack[data-keys] .glass {

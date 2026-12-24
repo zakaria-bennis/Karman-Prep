@@ -210,6 +210,12 @@ function Solve({ e }: { e: Explained }) {
   );
 }
 
+/** Nothing of it is a graph: the lines are arithmetic, and only their values are read. */
+const onlySums = (lines: Guide["calculator"]) =>
+  lines.every(
+    (l) => !l.table && !l.point && !/[xy]/.test((l.line ?? "").replace(/\\[a-z]+/gi, ""))
+  );
+
 /** The calculator typing the answer by itself, and lighting the phrase of the question each line is from. */
 function Keys({ e }: { e: Explained }) {
   const { reduced } = useShellMotion();
@@ -225,7 +231,7 @@ function Keys({ e }: { e: Explained }) {
     [setLine, reduced]
   );
   return (
-    <div ref={box} className={styles.keys}>
+    <div ref={box} className={styles.keys} data-sums={onlySums(e.guide.calculator) || undefined}>
       <CalculatorWalk
         lines={e.guide.calculator}
         onLine={onLine}

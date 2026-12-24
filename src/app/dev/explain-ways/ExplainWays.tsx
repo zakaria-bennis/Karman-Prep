@@ -29,6 +29,7 @@ export default function ExplainWays({
   of,
   samples,
   answered,
+  first,
   batches,
   night,
   right,
@@ -38,6 +39,7 @@ export default function ExplainWays({
   samples: GuideSample[];
   /** Every one is answered already (a batch to read); else only the first, and the next is to be tried. */
   answered: boolean;
+  first: number;
   batches: string[];
   night: boolean;
   right: boolean;
@@ -45,7 +47,7 @@ export default function ExplainWays({
 }) {
   useMode(night);
   const mounted = useMounted();
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(first);
   // the first one is already answered; the one after it is the student's to answer
   const [answers, setAnswers] = useState<Record<number, string>>(() =>
     Object.fromEntries(

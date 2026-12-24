@@ -67,7 +67,8 @@
 :global([data-labeled]) :global([data-ink-block^="passage"]) {
   padding-top: 8px;
 }
-:global([data-labeled]) :global([data-ink-block^="passage"]):is(:not(:has(p)), :has(p) p) {
+:global([data-labeled]) :global([data-ink-block^="passage"]),
+:global([data-labeled]) :global([data-ink-block^="passage"]) p {
   line-height: 2.25;
 }
 

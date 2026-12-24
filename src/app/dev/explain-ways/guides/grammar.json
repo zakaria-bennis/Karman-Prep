@@ -94,6 +94,6 @@
         "fill": "attracts"
       }
     ],
-    "next": "When the choices are different forms of the same verb, find the subject first and ignore every noun between the subject and the blank."
+    "next": "When the choices are different forms of the same verb, find the subject first. A noun inside a prepositional phrase, such as “of the maps,” is never the subject."
   }
 }
