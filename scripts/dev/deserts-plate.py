@@ -28,32 +28,13 @@ import camera  # noqa: E402
 MIRROR = bool(os.environ.get("PLACE_MIRROR"))  # still water lies in front, and is see-through as far as it reflects
 
 
-def upside_down(sky, pitch, half):
-    """A picture as the camera sees it, turned over at the horizon; and which part of it lies below that."""
+def dry(sky, pitch, half):
+    """A sky with nothing of it below the horizon: what still water mirrors is drawn by the scene's own shader, for it
+    moves with the clouds and trembles; kept in the picture too, it would stay behind as a ghost."""
     height, width = sky.shape[:2]
     t, a = np.tan(np.radians(half)), np.radians(pitch)
-    x, v = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
-    y, z = np.cos(a) - np.sin(a) * v, np.sin(a) + np.cos(a) * v
-    up = np.abs(z)
-    ahead, high = y * np.cos(a) + up * np.sin(a), up * np.cos(a) - y * np.sin(a)
-    col, row = (x / ahead / t + 1) / 2 * (width - 1), (1 - high / ahead / t * width / height) / 2 * (height - 1)
-    out = cv2.remap(sky.astype("f4"), col.astype("f4"), row.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    return (out if out.ndim == 3 else out[..., None]), z < 0
-
-
-def with_hills(c, land, pitch, half):
-    """What stands on the horizon, given back by the water in front of it: a little drawn out, for no water is a glass."""
-    over, below = upside_down(np.dstack([c, land]), pitch, half)
-    over = cv2.GaussianBlur(over, (0, 0), sigmaX=0.6, sigmaY=1.6) * (below * (1 - land))[..., None]
-    return c + over[..., :3] * 0.88, land + over[..., 3]
-
-
-def reflected(sky, pitch, half):
-    """A sky drawn as the camera sees it, with everything above the horizon also hanging below it."""
-    out, below = upside_down(sky, pitch, half)
-    # no stars down there: the scene's shader draws them, for they tremble with the water
-    out = np.stack([cv2.medianBlur(np.ascontiguousarray(out[..., k]).astype("f4"), 5) for k in range(3)], -1)
-    return np.where(below[..., None], cv2.GaussianBlur(out, (0, 0), 6), sky)
+    v = np.linspace(t * height / width, -t * height / width, height)
+    return sky * (np.sin(a) + np.cos(a) * v >= 0)[:, None, None]
 
 
 def photographed(photo, width, height, pitch, half, turn, lift, level):
@@ -65,8 +46,6 @@ def photographed(photo, width, height, pitch, half, turn, lift, level):
     a = np.radians(pitch + lift)
     y, z = np.cos(a) - np.sin(a) * z, np.sin(a) + np.cos(a) * z
     lon, lat = np.arctan2(x, y) + np.radians(turn), np.arctan2(z, np.hypot(x, y))
-    if MIRROR:  # below the horizon lies the same sky, upside down
-        lat = np.abs(lat - np.radians(lift)) + np.radians(lift)
     h, w = p.shape[:2]
     across, down = ((lon / np.pi / 2 + 0.5) % 1 * w - 0.5).astype("f4"), ((0.5 - lat / np.pi) * h - 0.5).astype("f4")
     c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
@@ -123,11 +102,12 @@ if MIRROR:  # how much every point of the water reflects, for the scene's shader
     level = 0.5 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * land.shape[1] / land.shape[0] / 2
     os.environ["PLACE_MASK"] = f"{folder}/mirror.png"
     Image.fromarray((np.clip((1 - land) * (row > level), 0, 1) * 255).astype("u1")).save(os.environ["PLACE_MASK"])
-    c, land = with_hills(np.ascontiguousarray(c[..., :3]), land, pitch, half)
+    c = np.ascontiguousarray(c[..., :3])
 if land is not None:
     photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
     h, w = land.shape
     sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
+    sky = dry(sky, pitch, half) if MIRROR else sky
     c = c + (1 - land[..., None]) * calm(sky, on_sky)
 channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
@@ -142,14 +122,12 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     away = np.linalg.norm(camera.read(f"{folder}/{name}-night.exr")[1], axis=-1, keepdims=True)
     c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
     c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** float(os.environ.get("PLACE_HARD", 0.25))
-    if MIRROR:
-        c = np.dstack(with_hills(c[..., :3], c[..., 3], pitch, half))
     channels[key] = c
     true_sky = camera.night_sky
     stars = camera.stars
     camera.stars = lambda *view, **more: calm(stars(*view, **more), 1 / night_air)  # only the air is calmed
     drawn = lambda *view: calm(true_sky(*view), night_air)
-    camera.night_sky = (lambda *view: reflected(drawn(*view), *view[2:4])) if MIRROR else drawn
+    camera.night_sky = (lambda *view: dry(drawn(*view), *view[2:4])) if MIRROR else drawn
     night = f"{folder}/calm-night.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
 sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]

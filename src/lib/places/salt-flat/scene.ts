@@ -41,17 +41,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float water = mask(at), near = uEye / -dir.z; // how much of the sky it gives back there, and how far off it lies
     vec2 over = onPicture(vec3(dir.xy, -dir.z));
     vec2 moved = clamp(over + leaning(dir.xy * near, near), .001, .999);
-    over = clamp(over, .001, .999);
     if (water < .02) return light;
     vec3 up = vec3(dir.xy, -dir.z);
-    vec3 a = texture(uDay, over).rgb, c = texture(uDay, moved).rgb, b = texture(uNight, moved).rgb;
-    // the thinnest ripple spreads each star a very little
-    for (int i = -1; i <= 1; i++) b = max(b, texture(uNight, moved + vec2(0., float(i) * .0004)).rgb * (1. - .3 * abs(float(i))));
+    vec3 c = texture(uDay, moved).rgb, b = texture(uNight, moved).rgb;
 #ifdef CLOUDS_BY_DAY
     c = clouds(uCloudsDay, uSkyDay, uStripDay, c, moved);
 #endif
-    vec3 day = above(c * c * uTopDay, moved, up) - a * a * uTopDay;
-    vec3 air = b; // the stars are left out of the still water, and drawn here where it leans
+    vec3 air = b;
     float open_ = skyAt(moved);
     for (int i = 0; i < 5; i++) {
       float t = float(i) * 1.2566;
@@ -59,11 +55,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       air = min(air, texture(uNight, by).rgb);
       open_ = min(open_, skyAt(by)); // beside the hills the darkest is a hill, not the air
     }
-    vec3 star = max(b * b * .97 - air * air - .0006, 0.) * 1.2 * uTopNight * open_ / sqrt(water);
-    vec3 hills = texture(uNight, moved).rgb;
-    hills *= hills * uTopNight;
-    star += above(hills, moved, up) - hills;
-    light = max(light + water * mix(star, day, uLight), 0.);
+    // a star is a point, and shows in shallow water where the wide sky no longer does
+    vec3 star = max(b * b * .97 - air * air - .0006, 0.) * uTopNight * open_ * (1. / sqrt(water) - 1.);
+    b = stars(b, moved);
+    light += water * mix(above(b * b * uTopNight, moved, up) + star, above(c * c * uTopDay, moved, up), uLight);
     return light * mix(1., ruffled(dir.xy * near, near), water) + water * rising(dir);
   }
   return above(light, at, dir) + rising(dir);
