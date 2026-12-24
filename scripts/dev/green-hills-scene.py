@@ -21,6 +21,7 @@ kit.start()
 SPOT = (37.3868, -121.75848, 32.0)
 land = m.Truth(*SPOT, ["10/S/FG/2024/3/S2B_10SFG_20240319_0_L2A"], 9000, tall=1.08)
 land.sharpen(["CA_SantaClaraCounty_2020_A20", "CA_AlamedaCounty_2021_B21"], 10, (-4000, 4000, -300, 8000), 4.0).unlit(153.2, 49.2)
+land.aerial((-4000, 4000, 60, 7900), 1.5, 30)
 autumn = m.Truth(*SPOT, ["10/S/FG/2026/9/S2C_10SFG_20260930_0_L2A"], 9000)
 lump, blot, small, tiny = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
 
@@ -51,6 +52,7 @@ near = p.mix(0.5, p.scan("leafy_grass", "diff", 7), p.scan("leafy_grass", "diff"
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
 for metres, turn, low, high in ((9, 1.3, 0.62, 1.22), (37, 0.3, 0.72, 1.18), (140, 2.0, 0.80, 1.12)):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
+grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.grain(land), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
 slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.92, 0.0), (1.12, 0.85))
 c = p.mix(slip, grass, earth)
@@ -81,7 +83,7 @@ def grass_of(lod, thin, big):
     return lambda: kinds + ([(g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.2 * big)] if lod < 2 else [])
 
 
-m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 10, 2, grass_of(2, 0.13, 1.7))], ground, EYE, HALF)
+m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 6, 3, grass_of(2, 0.13, 1.6))], ground, EYE, HALF, vary=0.45)
 herb = dict(value=1.2, through=0.35, patches=False)
 odd = [
     (m.plants("flower_ursinia", "_[abc]_LOD1"), m.leaves("flower_ursinia", hue=0.505, vary=0.5, **herb), 1.6, 1.2, 1.9, 0.9),
@@ -96,7 +98,9 @@ m.carpet("odd plants", [(1.5, 34, 2.4, 4, lambda: odd)], ground, EYE, HALF, lamb
 oaks = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(oaks, 0.50, 0.85, 1.5)
 x, y = m.places(90, 7600, 6.6, HALF, 30)
-want = np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1) * 0.92 + 0.0008
+red, green_, blue = np.moveaxis(land.from_air(x, y), -1, 0)  # an oak is dark on summer's dead grass
+lum = red * 0.3 + green_ * 0.6 + blue * 0.1
+want = np.where(red < 0, np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1), np.clip((0.43 - lum) / 0.12, 0, 1) * (green_ > red * 0.93)) * 0.92
 ok = rng.uniform(size=len(x)) < want
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, ground, EYE, 13, 2) & (rng.uniform(size=len(x)) < np.clip(1.3 - y / 9000, 0, 1))
