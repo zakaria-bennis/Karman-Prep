@@ -31,8 +31,8 @@ def snow(x, y, z, flat):
     """How sure the snow is here: above 0 it lies. Gullies and shelves hold it; ribs and the steepest walls shed it."""
     up = land.above(z)
     lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-2.9, -1.9, -0.8, 0.35, 2.2])
-    lie = lie + np.clip(land.hollow(x, y, 11) / 2.0, -2.0, 2.4) + np.clip(land.hollow(x, y, 36) / 9, -1.8, 2.2)
-    return lie + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2) + np.interp(up, [500, 1100, 2000, 3600], [-2.4, -0.7, 0.05, 0.25])
+    lie = lie + np.clip(land.hollow(x, y, 14) / 2.2, -2.2, 2.4) + np.clip(land.hollow(x, y, 45) / 8, -2.2, 2.6)
+    return lie + 0.55 * patches(x, y, 420, 1) + 0.12 * patches(x, y, 60, 2) + np.interp(up, [500, 1100, 2000, 3600], [-2.4, -0.7, 0.05, 0.25])
 
 
 last = {}
@@ -45,19 +45,18 @@ def deep(x, y, z, flat):
     return last["lie"]
 
 
-def ledges(x, y, z, p, n):
-    """The beds this face is built of: they dip to one side, stand out as ledges, and hold the snow in long lines."""
-    wall = 1 - smooth(0.66, 0.88, n[..., 2])
-    tilt = z - 0.38 * x + 0.12 * y + 30 * patches(x, y, 420, 25) + 5 * patches(x, y, 70, 26)
-    out = 0
-    for apart, deep, seed in ((64, 9.0, 27), (24, 4.2, 28), (9, 1.8, 29)):
-        step = (tilt / apart) % 1
-        out = out + deep * (step - smooth(0.80, 1.0, step)) * smooth(-0.5, 0.7, patches(x, y, 330, seed))
-    return out * wall
+# the survey has the great ribs and gullies; what it rounds off is added: long ribs run down the face with gullies between them, and the beds it is built of dip across them
+DIP, RIB = (-0.38, 0.12, 1), (1, 0.25, 0.10)
+ribs = h.split((52, 4.6, RIB, 31), (19, 2.2, (1, -0.2, 0.12), 32), (7, 0.9, (1, 0.1, 0.05), 33), (30, 2.4, DIP, 27), (11, 1.2, DIP, 28), (4.5, 0.5, DIP, 29), sway=12, wall=(0.66, 0.88))
 
 
-p = h.true_rock("granite", (0.055, 0.052, 0.050), (0.130, 0.121, 0.112), (0.185, 0.130, 0.088), (0.21, 0.198, 0.182), stains=0.5, scale=0.8)
-cover = p.snowed(p.number("lie"))
+p = h.true_rock("granite", (0.055, 0.052, 0.050), (0.130, 0.121, 0.112), (0.185, 0.130, 0.088), (0.21, 0.198, 0.182), stains=0.5, seams=1.1, scale=0.45)
+fields = p.snowed(p.number("lie"), small=0.42)
+# round the great fields lies a dusting: on every ledge no wider than a stride, in every seam, so that no edge is a line
+grains = p.sum("MULTIPLY", 6.5, p.sum("SUBTRACT", p.noise((11, 11, 2.6), 8, 0.74, 51), 0.5))
+threads = p.sum("MULTIPLY", 4.0, p.sum("SUBTRACT", p.noise((5.5, 5.5, 34), 7, 0.72, 52), 0.5))
+dust = p.ramp(p.sum("ADD", p.sum("ADD", grains, threads), p.sum("MULTIPLY", 0.40, p.number("lie"))), -0.15, 0.45)
+cover = p.sum("MAXIMUM", fields, p.sum("MULTIPLY", 0.85, dust))
 white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.74, 0.77, 0.80), (0.86, 0.87, 0.88))
 # runnels where loose snow has slid, and the wind's own small waves
 runs = p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise((5.5, 5.5, 130), 5, 0.6, 33)), p.sum("MULTIPLY", 0.22, p.noise((2.6, 2.6, 14), 5, 0.55, 34)))
@@ -65,7 +64,7 @@ height = p.blend(cover, p.height, p.sum("ADD", 0.5, runs))
 p.finish(p.mix(cover, p.colour, white), height, 0.7, 0.7)
 more = lambda x, y, z, flat: [("lie", deep(x, y, z, flat))]  # noqa: E731
 sides = dict(raw=0.35, face=0.0, more=more, fill=0.01, quiet=lambda x, y, z, flat: 1 - 0.86 * smooth(0.2, 1.7, deep(x, y, z, flat)))
-walls = dict(sides, calm=ledges, face=-0.06, rock=((8, "marble_cliff_05", 610), (4, "marble_cliff_01", 190)), blocks=((120, 13.0), (46, 8.0), (20, 5.0), (9, 2.6), (4.2, 1.2)))
+walls = dict(sides, calm=ribs, face=-0.06, rock=((1.2, "marble_cliff_05", 610), (1.8, "aerial_rocks_02", 92)), blocks=((46, 1.4), (17, 1.5), (8, 1.1), (4.2, 0.7)))
 h.mountains(land, "near", 260, 3900, HALF, p, eye=EYE, rows=1500, cols=1700, **walls)
 # its face is seen nearly square on: rows close enough together to climb it in even steps
 h.mountains(land, "peak", 3860, 6500, HALF, p, eye=EYE, rows=3400, cols=2500, **walls)
