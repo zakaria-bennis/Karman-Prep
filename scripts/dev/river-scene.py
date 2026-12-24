@@ -128,8 +128,11 @@ def scan(asset, names, tint=(1, 1, 1), grey=0.0, bright=1.0):
     return objects
 
 
-def cliff(asset, near, far, *more):
-    both = scan(asset, list(dict.fromkeys([near, far])), *more)
+WARM = np.array([1.30, 0.90, 0.64])  # red sandstone: these scans are of grayer rock
+
+
+def cliff(asset, near, far, tint, grey, bright=1.0):
+    both = scan(asset, list(dict.fromkeys([near, far])), tuple(np.array(tint) * WARM), grey + 0.15, bright)
     cut.stained(both, damp=0.30, much=0.6)
     return walls.Scan(both[0], both[-1])
 
@@ -157,7 +160,7 @@ behind = here.materials[0]
 for node in behind.node_tree.nodes:
     if node.type == "MAPPING":
         node.inputs["Scale"].default_value = (1, 1, 1)
-wash(behind, (1.0, 0.98, 0.88), 0.55, 0.9)
+wash(behind, (1.25, 0.88, 0.60), 0.55, 0.9)
 
 # solid ground behind it all, so no light comes through, and the land above the rim
 for side, end in ((-1, 175), (1, 130)):
@@ -226,11 +229,11 @@ for n in stones_mat.node_tree.nodes:
             stones_mat.node_tree.links.remove(l)
     if n.type == "MAPPING":
         n.inputs["Scale"].default_value = (1, 1, 1)
-wash(stones_mat, (1.0, 0.95, 0.86), 0.2, 1.15)
+wash(stones_mat, (1.10, 0.93, 0.78), 0.2, 1.15)
 floor.data.materials.append(stones_mat)
 
 # ---- loose stones and boulders, thickest along the water's edge
-boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD0"], (0.96, 0.98, 0.92), 0.5, 0.95)[0] for k in (2, 3, 4, 5, 6)]
+boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD0"], (1.16, 0.93, 0.74), 0.45, 0.95)[0] for k in (2, 3, 4, 5, 6)]
 boulders += scan("boulder_01", ["boulder_01_LOD0"], (1, 0.95, 0.88), 0.2)
 small = scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD0" for k in "abcd"], (1, 0.95, 0.88), 0.2)
 small += scan("namaqualand_boulders_01", [f"namaqualand_boulders_01_{k}_LOD0" for k in "ab"], (1, 0.95, 0.88), 0.2)
@@ -319,11 +322,11 @@ if "bare" not in sys.argv:
         ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.24, 1.0), 1.6, 3.6),
     )
     # green along the banks, out of the water's reach
-    by = 5 + 85 * rng.random(5200) ** 1.4
+    by = 5 + 85 * rng.random(9500) ** 1.4
     bs = rng.choice([-1, 1], len(by))
     bu = bs * (half(by, bs) - 3.4 * rng.random(len(by)) ** 1.6 + 0.4)
     bz = bed(bu, by)
-    fine = (bz > 0.16) & (rng.random(len(by)) < np.clip(0.42 + 0.5 * rough(bu, by, 6), 0.02, 1))
+    fine = (bz > 0.16) & (rng.random(len(by)) < np.clip(0.55 + 0.5 * rough(bu, by, 6), 0.02, 1))
     banks = np.stack([middle(by) + bu, by, bz - 0.02], -1)[fine]
     luck = rng.random(len(banks))
     for name, objects, (a, z), low, high in (
@@ -338,6 +341,14 @@ if "bare" not in sys.argv:
     link_in(tree)
     tree.location = (float(middle(24)) - 10.4, 24, float(bed(np.array([-10.4]), np.array([24.0]))[0]) - 0.1)
     tree.rotation_euler, tree.scale = (0.05, 0.30, 2.2), (1.55, 1.55, 1.6)
+    # and others of other kinds on the banks further up, fresh green in the sun
+    for asset, side, y, off, turn, size in (("island_tree_01", 1, 44, 7.6, 1.0, 0.62), ("jacaranda_tree", -1, 42, 8.4, 4.0, 0.42), ("island_tree_03", -1, 60, 8.0, 2.6, 0.70),
+                                            ("tree_small_02", 1, 66, 7.4, 5.1, 1.35), ("jacaranda_tree", 1, 88, 7.5, 0.4, 0.40), ("island_tree_01", -1, 84, 8.2, 3.3, 0.60)):
+        one = cut.vary(scan(asset, [f"{asset}_LOD1"], (1.02, 1.0, 0.80), 0.12, 0.95), (0.95, 0.95, 0.85), 0.2, share=0)[0]
+        o = bpy.data.objects.new(asset, one.data)
+        link_in(o)
+        o.location = (float(middle(y)) + side * off, y, float(bed(np.array([side * off]), np.array([float(y)]))[0]) - 0.1)
+        o.rotation_euler, o.scale = (0.05 * side, -0.08 * side, turn), (size,) * 3
     # the rim: woods standing back from the edge
     ty = np.concatenate([-2 + 170 * rng.random(300), rng.uniform(60, 170, 160)])
     ts = rng.choice([-1, 1], len(ty), p=[0.62, 0.38])
@@ -363,7 +374,7 @@ if light == "night":
     link(nodes["Background"].inputs[0].links[0].from_socket, cool.inputs["A"])
     link(cool.outputs["Result"], nodes["Background"].inputs[0])
 else:
-    kit.sky("kloppenheim_06_puresky", -148, 45, 7.0, (1, 0.83, 0.62), 0.95)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 45, 8.0, (1, 0.86, 0.66), 1.15)
 import gc  # noqa: E402
 
 del X, faces, raised, corner, i, wf, wi, D, spots
