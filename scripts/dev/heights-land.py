@@ -117,7 +117,7 @@ def photo(name, lat, lon, step, west, east, south, north):
         file = f"{pieces}/{step:g}_{i}_{j}.tif"
         box = f"{i * piece},{j * piece},{(i + 1) * piece},{(j + 1) * piece}"
         url = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage"
-        for _ in range(8):
+        for k in range(40):
             if os.path.exists(file):
                 break
             try:
@@ -129,7 +129,7 @@ def photo(name, lat, lon, step, west, east, south, north):
                     print(got[:120])
             except (OSError, http.client.HTTPException) as e:
                 print("again:", str(e)[:80], flush=True)
-                time.sleep(5)
+                time.sleep(min(60, 5 + 5 * k))
         with rasterio.open(file) as src:
             part = np.zeros_like(whole)
             reproject(src.read(), part, src_transform=src.transform, src_crs="EPSG:3857", dst_transform=from_origin(west, north, step, step), dst_crs=here, resampling=Resampling.average)
