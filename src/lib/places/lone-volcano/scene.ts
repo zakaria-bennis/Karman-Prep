@@ -1,4 +1,4 @@
-/* A lone volcano over its forests, from a slope in flower: early sun by day, a clear moonlit night
+/* A lone volcano over its forests, from an open slope: early sun by day, a clear moonlit night
  * (scripts/dev/lone-volcano-scene.py). */
 import { SHADE } from "@/lib/places/canyons";
 import { HEIGHTS } from "@/lib/places/heights";
@@ -9,19 +9,26 @@ const shader =
   SHADE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + wind(at, far, 200., .0022);
+  return at + wind(at, far, 200., .0020);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  float land = 1. - smoothstep(12000., 17000., far);
-  light = lifted(light, .65); // the forest in shade, so words on the glass over it stay readable by day
-  light *= mix(1., mix(.60, 1.04, cloudShade(dir, far, 6400.)), smoothstep(150., 900., far) * mix(.55, 1., uLight));
-  float air = airOver(far, mix(.000040, .000038, uLight), 11000.);
-  float sun = exp(-pow(at.x * 1.5, 2.));
-  light = mix(light, mix(vec3(.030, .044, .068), mix(vec3(.40, .50, .64), vec3(.82, .68, .52), sun), uLight), air);
-  // mist wakes in the valley and climbs between the trees
-  float mist = valleyMist(dir, far, 330., -330., 46., .0011, 5200.) * land;
-  vec3 white = mix(vec3(.060, .080, .112), mix(vec3(.60, .67, .76), vec3(1.02, .85, .66), sun), uLight);
-  return mix(light, white, mist * .85);
+  if (isSky(far) > .5) return light;
+  // clouds go over, and their shade with them
+  light *= mix(1., mix(.50, 1.05, cloudShade(dir, far, 3400.)), smoothstep(150., 900., far) * mix(.55, 1., uLight));
+  // the wood's shade opened a little, so that words on the glass over it stay readable; a phone shows mostly wood
+#ifdef SMALL
+  light = calmed(dappled(lifted(light, 1.6), 2.4), .45);
+#else
+  light = calmed(dappled(lifted(light, 1.3), 1.0), .45);
+#endif
+  // stone in the shade has the sky's blue in it, but is still stone
+  float cold = clamp((light.b - light.r) / max(light.b, .001), 0., 1.) * uLight;
+  light = mix(light, vec3(dot(light, vec3(.3, .5, .2))) * vec3(.90, .99, 1.16), cold * .75);
+  vec3 air = mix(vec3(.013, .018, .028), vec3(.29, .40, .56), uLight);
+  light = airlight(light, dir, far, mix(100000., 80000., uLight), air);
+  // thin mist, that wanders over the woods in the valley
+  float mist = valleyMist(dir, far, 700., -40., 80., mix(.0016, .0006, uLight), 2200.);
+  return mix(light, air * mix(2., 1.35, uLight), mist * .6);
 }
 `;
 

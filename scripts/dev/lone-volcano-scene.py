@@ -6,7 +6,10 @@ its forests, with scanned rock, snow, firs, heath and flowers (Poly Haven, CC0).
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium grass_medium_01 grass_medium_02 periwinkle_plant wild_rooibos_bush
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 aerial_grass_rock gray_rocks aerial_rocks_04 wasteland_clouds_puresky kloppenheim_02_puresky
-    for l in day night; do python scripts/dev/lone-volcano-scene.py $l /tmp/$l.exr 2560 1600 128; done
+    for l in day night; do python scripts/dev/lone-volcano-scene.py $l /tmp/$l.exr 2560 1600 80; done
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <16k>/wasteland_clouds_puresky.hdr 1.5 28 -110 6 0.30 1.02,0.95,1.02 0.7
+    PLACE_STARS="45.4:87:18:0.045:-82" python scripts/dev/places/plate.py lone-volcano /tmp/d.exr /tmp/night.exr 1.8 1.5 28 1.7 1.9
+    python scripts/dev/places/sky.py lone-volcano wasteland_clouds_puresky
 """
 import importlib
 import math

@@ -149,6 +149,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The lone volcano",
     where: "Mount Hood, Oregon",
     survey: "usgs",
+    also: ["naip"],
   },
   "frozen-lake": {
     name: "The frozen lake",
