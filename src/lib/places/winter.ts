@@ -105,10 +105,15 @@ float plume(vec2 at, vec2 wind) {
   float all = 0.;
   for (int i = 1; i <= 9; i++) {
     float s = float(i) / 9.;
-    vec2 from = at - wind * s; // is there a crest upwind, just below this point?
-    float here = texture(uDepth, from).r, over = texture(uDepth, from - vec2(0., .010)).r;
-    float crest = step(here, .985) * step(.985, over) + step(here, .985) * step(.18, over - here) * .7;
-    all += crest * exp(-2.6 * s);
+    // is there a crest upwind, just below this point? Asked of the softened distances, and never at the rim itself: the
+    // sharp ones go in steps, and a streamer would copy every step and every tree into the sky
+    vec2 from = at - wind * s;
+    float here = 0., over = 0.;
+    for (int j = -1; j <= 1; j++) {
+      here += texture(uDepth, from + vec2(float(j) * .006, .006)).g / 3.;
+      over += texture(uDepth, from + vec2(float(j) * .006, -.016)).g / 3.;
+    }
+    all += smoothstep(.985, .90, here) * smoothstep(.90, .985, over) * smoothstep(.0, .30, s) * exp(-2.4 * s);
   }
   vec2 q = vec2(dot(at, normalize(wind)), dot(at, vec2(-normalize(wind).y, normalize(wind).x)) * uPlate.y / uPlate.x);
   float torn = noise(q * vec2(5., 26.) - vec2(uTime * .024, 0.)) * .62 + noise(q * vec2(13., 61.) - vec2(uTime * .041, .3)) * .38;

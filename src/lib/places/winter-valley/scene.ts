@@ -1,11 +1,10 @@
 /* High over Yosemite Valley after snow, with cloud drifting along its walls (scripts/dev/winter-valley-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { CLOUD_SHADOW, PLUME, SKYLINE, SNOWFALL } from "@/lib/places/winter";
+import { CLOUD_SHADOW, SKYLINE, SNOWFALL } from "@/lib/places/winter";
 
 const shader =
   SKYLINE +
   SNOWFALL +
-  PLUME +
   CLOUD_SHADOW +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
@@ -49,9 +48,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 day = mix(vec3(.64, .69, .77), vec3(.96, .92, .86), sun);
   vec3 night = mix(vec3(.040, .054, .076), vec3(.072, .092, .120), sun * .5);
   light = light * through + mix(night, day, uLight) * mist;
-  // in the sun the wind takes snow off the rims; by night a little of it falls
-  light = mix(light, mix(vec3(.10, .115, .14), vec3(.95, .93, .90), uLight), plume(at, vec2(.040, -.012)) * .75);
-  return mix(light, SNOW_LIGHT, snowfall(dir, far, .75) * (1. - uLight));
+  // a little snow comes down, by day only the lightest
+  return mix(light, SNOW_LIGHT, snowfall(dir, far, mix(.75, .62, uLight)) * mix(1., .85, uLight));
 }
 `;
 
