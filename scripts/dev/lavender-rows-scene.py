@@ -20,7 +20,7 @@ m = importlib.import_module("meadows-kit")
 lavender = importlib.import_module("meadows-lavender")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 2.0, 1.6, 25.0
+EYE, PITCH, HALF = 8.0, -1.6, 25.0  # from a rise beside the field: no bush is taller than a twentieth of the picture
 kit.start()
 land = m.Truth(44.135, 5.475, 262.0, ["31/T/FJ/2025/7/S2A_31TFJ_20250709_0_L2A", "31/T/GJ/2025/7/S2B_31TGJ_20250709_0_L2A"], 24000).unlit(142.1, 64.5)
 lump, swell, blot, small = m.soft(12, 3), m.soft(28, 4), m.soft(9, 6), m.soft(5, 7)
@@ -95,7 +95,7 @@ def planted(near, far, step):
     return x[ok], y[ok]
 
 
-for close, near, far, along in ((0, 1.6, 28, 1), (1, 28, 130, 1), (2, 130, 300, 3), (2, 300, 900, 6)):
+for close, near, far, along in ((0, 14, 40, 1), (1, 40, 130, 1), (2, 130, 300, 3), (2, 300, 900, 6)):
     x, y = planted(near, far, 0.42 * along)
     vigour = 1.1 * np.clip(1 + 0.10 * m.over(blot, x, y, 70) + 0.07 * m.over(small, x, y, 19) + rng.normal(0, 0.07, len(x)), 0.62, 1.25)
     ok = (rng.uniform(size=len(x)) > 0.018) & m.seen(x, y, ground, EYE, 0.7, 0.3)  # here and there one has died

@@ -19,7 +19,7 @@ m = importlib.import_module("meadows-kit")
 tulip = importlib.import_module("meadows-tulip")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.45, 0.4, 25.0
+EYE, PITCH, HALF = 5.2, -1.2, 25.0  # from the dike: no flower is taller than a twentieth of the picture
 kit.start()
 lump, blot, small = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7)
 BED, PATH, TURN = 1.25, 0.45, math.radians(24.0)  # a bed, the path beside it, and how far right of the view they run
@@ -63,7 +63,7 @@ side = across * (ahead * 0.52 + 2)
 u, v = rows(side, ahead)
 place = ((v + SHIFT) / (BED + PATH)) % 1 * (BED + PATH)
 bed = np.clip(np.minimum(place, BED - place) / 0.10, -1, 1)
-z = ground(side, ahead) + np.where((ahead < 60) & (u < END), np.clip(bed, 0, 1) * 0.09, 0)
+z = ground(side, ahead) + np.where((ahead < 160) & (u < END), np.clip(bed, 0, 1) * 0.09, 0)
 turf = m.sheet("land", side, ahead, z, [("field", np.clip((END - u) / 2, 0, 1)), ("far", np.clip((ahead - 60) / 200, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 900) + 0.16 * m.over(small, side, ahead, 210), 0, 1))])
 p = m.Paint("land")
 sand = p.mix(p.relief("dry_ground_rocks", 4.1, 1.0), p.tone(p.scan("red_laterite_soil_stones", "diff", 1.6), 0.505, 0.45, 0.62), p.tone(p.scan("dry_ground_rocks", "diff", 2.2, 0.8), 0.5, 0.6, 0.72))
@@ -81,7 +81,7 @@ turf.data.materials.append(p.m)
 # ---- the tulips, a length of bed at a time
 flowers = tulip.colours(m, planted_there)
 WIDE = math.tan(math.radians(HALF)) * 1.12
-for close, near, far, long, thick in ((0, 0.9, 9, 0.8, 52), (1, 9, 60, 1.6, 48), (2, 60, 190, 4.0, 34), (2, 190, 700, 9.0, 20)):
+for close, near, far, long, thick in ((0, 9, 32, 0.8, 52), (1, 32, 110, 1.6, 48), (2, 110, 300, 4.0, 34), (2, 300, 700, 9.0, 20)):
     reach = far * WIDE + 6
     k = np.arange(-math.ceil((reach + far * 0.5) / (BED + PATH)), math.ceil(reach / (BED + PATH)) + 2)
     a, b = np.meshgrid(np.arange(-far * 0.5, min(far * 1.4, END), long) + long / 2, k * (BED + PATH) + BED / 2 - (SHIFT % (BED + PATH)), indexing="ij")
@@ -104,7 +104,7 @@ green = dict(hue=0.508, sat=1.0, value=1.5, through=0.5)
 blade, far_blade = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_01", dry=0.10, cut="flat", **green)
 on_path = lambda x, y: ((rows(x, y)[1] + SHIFT) / (BED + PATH)) % 1 * (BED + PATH) > BED - 0.02  # noqa: E731
 weeds = lambda lod: lambda: [(m.plants("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 26, 0.25, 0.8, 0.95), (m.plants("weed_plant_02", "_LOD1"), m.leaves("weed_plant_02", hue=0.49, value=1.2), 1.6, 0.6, 1.5, 0.9)]  # noqa: E731
-m.carpet("weeds", [(0.8, 9, 0.22, 5, weeds(0)), (9, 40, 0.3, 5, weeds(1))], ground, EYE, HALF, lambda x, y: on_path(x, y) & (rng.uniform(size=len(x)) < 0.35 + 0.25 * m.over(small, x, y, 17)), vary=0.4)
+m.carpet("weeds", [(9, 60, 0.3, 5, weeds(1))], ground, EYE, HALF, lambda x, y: on_path(x, y) & (rng.uniform(size=len(x)) < 0.35 + 0.25 * m.over(small, x, y, 17)), vary=0.4)
 m.carpet("pasture", [(300, 1300, 6, 4, lambda: [(m.plants("grass_medium_01", r"01_(large|tall)_._LOD2"), far_blade, 16, 1.0, 2.2, 0.5)])], ground, EYE, HALF, lambda x, y: rows(x, y)[0] > END + 3, vary=0.5)
 trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(trees, 0.507, 0.95, 1.25)

@@ -20,7 +20,7 @@ m = importlib.import_module("meadows-kit")
 tea = importlib.import_module("meadows-tea")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 7.0, -7.0, 25.0
+EYE, PITCH, HALF = 20.0, -8.0, 25.0  # high enough that no bush is taller than a twentieth of the picture
 kit.start()
 land = m.Truth(10.083, 77.045, 300.0, ["43/P/GM/2018/2/S2B_43PGM_20180223_0_L2A"], 6000, soft=1.4).unlit(135.0, 62.0)
 blot, small, tiny = m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
