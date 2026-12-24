@@ -23,6 +23,11 @@ const statement = (line: string) => /^(?:I|II|III|IV)\.\s+\S/.test(line);
 /** A list of numbers ("3,710; 3,710; 3,230"). */
 const numberList = (line: string) =>
   /^[-−–\d\s,;.%$()]+$/.test(line) && (line.match(/[;,]\s/g) ?? []).length >= 2;
+/** A list with its name in front ("Data set A: $2$, $3$, $5$"): the names and numbers stay together. */
+const namedList = (line: string) => {
+  const named = /^([A-Z][\w ]{0,30}):\s+(\S.*)$/.exec(line);
+  return !!named && numberList(named[2].replace(/\\\(|\\\)|\$/g, "").trim());
+};
 /** A line the quiz draws as one centered equation: the same test the quiz's own math drawing uses
  *  (an equation stored in pieces, "\(h(t)\) = −4.9\(t^2\) + 2", is one equation too). */
 const drawnAsEquation = (line: string) => {
@@ -31,7 +36,8 @@ const drawnAsEquation = (line: string) => {
   );
   return segs.length === 1 && segs[0].kind === "block";
 };
-const isDisplay = (line: string) => mathOnly(line) || drawnAsEquation(line) || numberList(line);
+const isDisplay = (line: string) =>
+  mathOnly(line) || drawnAsEquation(line) || numberList(line) || namedList(line);
 /** The setup before a long question is kept apart past this length. */
 const SHORT_SETUP = 160;
 

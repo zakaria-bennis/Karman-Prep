@@ -6,6 +6,7 @@
 import { motion } from "framer-motion";
 import { useCallback, useRef, type ReactNode } from "react";
 import type { Guide, GuideStep, Part } from "@/lib/explanations/guide";
+import { holdsWords } from "@/lib/explanations/guide-text";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
@@ -158,7 +159,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
 
 function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
   const { reduced } = useShellMotion();
-  const colored = step.math?.includes("\\(");
+  const colored = !!step.math && holdsWords(step.math);
   const math = step.math && (
     <span className={styles.math}>
       {colored ? <Said>{step.math}</Said> : <MathText text={`\\(${step.math}\\)`} />}
@@ -211,11 +212,14 @@ function Solve({ e }: { e: Explained }) {
   );
 }
 
-/** Nothing of it is a graph: the lines are arithmetic, and only their values are read. */
+/** Nothing of it is a graph: the lines are arithmetic, or a function and then its value at a number
+ *  ("f(x) = ...", "f(2)"), and only those values are read. */
 const onlySums = (lines: Guide["calculator"]) =>
-  lines.every(
-    (l) => !l.table && !l.point && !/[xy]/.test((l.line ?? "").replace(/\\[a-z]+/gi, ""))
-  );
+  lines.every((l) => {
+    if (l.table || l.point || /\b(?:graph|curve|parabola|line)\b/i.test(l.why)) return false;
+    const named = (l.line ?? "").replace(/^[a-z]\(x\)=.*$/, "");
+    return !/[xy]/.test(named.replace(/\\[a-z]+/gi, ""));
+  });
 
 /** The calculator typing the answer by itself, and lighting the phrase of the question each line is from. */
 function Keys({ e }: { e: Explained }) {

@@ -11,6 +11,7 @@ function plainChar(c: string): string {
   if (/[“”„«»]/.test(c)) return '"';
   if (/[‘’‛`]/.test(c)) return "'";
   if (/[‐‑–—−]/.test(c)) return "-";
+  if (c === "∘") return "°"; // how typeset math draws a degree sign
   return c.toLowerCase();
 }
 
@@ -49,6 +50,14 @@ export type Span = { start: number; end: number };
 
 const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
 
+/** Typeset math is drawn with its spaces as gaps, not letters ("sin 24°" is stored on the page as
+ *  "sin24°"), so a quote with math in it may differ by its spaces. */
+const MATH_LIKE = /[\d=+<>≤≥^°()]/;
+const tight = ({ plain, at }: { plain: string; at: number[] }) => {
+  const kept = at.filter((_, i) => plain[i] !== " ");
+  return { plain: plain.replace(/ /g, ""), at: kept };
+};
+
 /** Where the words stand in the text, whole words only, or null. A quote with its middle left out
  *  ("the walls ... were thick") is found as the pieces on each side. */
 export function findQuote(text: string, quote: string): Span[] | null {
@@ -57,13 +66,33 @@ export function findQuote(text: string, quote: string): Span[] | null {
     .map((p) => comparable(p).plain.replace(/^[\s"'.,;:]+|[\s"',;:.]+$/g, ""))
     .filter((p) => /[\p{L}\p{N}]/u.test(p));
   if (!pieces.length) return null;
-  const { plain, at } = comparable(text);
+  const spaced = comparable(text);
+  return (
+    place(text, spaced, pieces) ??
+    (MATH_LIKE.test(quote)
+      ? place(
+          text,
+          tight(spaced),
+          pieces.map((p) => p.replace(/ /g, ""))
+        )
+      : null)
+  );
+}
+
+function place(
+  text: string,
+  { plain, at }: { plain: string; at: number[] },
+  pieces: readonly string[]
+): Span[] | null {
   const out: Span[] = [];
   let from = 0;
   for (const piece of pieces) {
+    // read in the text itself: a quote may start on a minus sign right after a word
+    const cuts = (i: number) =>
+      (isWord(piece[0]) && isWord(text[at[i] - 1])) ||
+      (isWord(piece[piece.length - 1]) && isWord(text[at[i + piece.length - 1] + 1]));
     let i = plain.indexOf(piece, from);
-    while (i >= 0 && (isWord(plain[i - 1]) || isWord(plain[i + piece.length])))
-      i = plain.indexOf(piece, i + 1);
+    while (i >= 0 && cuts(i)) i = plain.indexOf(piece, i + 1);
     if (i < 0) return null;
     out.push({ start: at[i], end: at[i + piece.length - 1] + 1 });
     from = i + piece.length;

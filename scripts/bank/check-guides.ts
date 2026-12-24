@@ -12,8 +12,9 @@ import { join } from "node:path";
 import katex from "katex";
 import { splitMathText } from "../../src/components/learn/math-segments";
 import { guideProblems } from "../../src/lib/explanations/guide-check";
-import { guideSchema } from "../../src/lib/explanations/guide-schema";
-import { guideText } from "../../src/lib/explanations/guide-text";
+import { guideSchema, type WrittenGuide } from "../../src/lib/explanations/guide-schema";
+import { guideText, holdsWords } from "../../src/lib/explanations/guide-text";
+import { findQuote, quotableTexts } from "../../src/lib/explanations/quotes";
 import { evaluateQuizAnswer } from "../../src/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "../../src/types/quiz";
 
@@ -46,6 +47,34 @@ function badMath(text: string, bare: boolean): string[] {
   });
 }
 
+/** The letters a student's page holds: typeset math is drawn in its own order ("5/2" as 2 over 5), so
+ *  words that are in the stored text may still have nothing to light. */
+function drawn(text: string, math: boolean): string {
+  return splitMathText(text, math, true, true, math)
+    .map((s) => {
+      if (!("latex" in s)) return s.value;
+      const html = katex.renderToString(s.latex, { throwOnError: false, strict: false });
+      return html
+        .replace(/<span class="katex-mathml">[\s\S]*?<\/math><\/span>/g, "")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&");
+    })
+    .join("");
+}
+
+function unlit(q: StudentQuizQuestion, g: WrittenGuide): string[] {
+  return Object.entries(g.parts).flatMap(([id, p]) => {
+    if ("row" in p) return [];
+    const choice = q.answer_choices.find((c) => c.letter === p.in);
+    const texts = choice ? [choice.choice_text] : quotableTexts(q);
+    return texts.some((t) => findQuote(drawn(t, q.subject === "math"), p.words))
+      ? []
+      : [`parts.${id}: "${p.words.slice(0, 60)}" is not one run of letters as the screen draws it`];
+  });
+}
+
 function problemsOf(id: string): string[] {
   const path = join(folder, "guides", `${id}.json`);
   if (!existsSync(path)) return ["not written yet"];
@@ -63,6 +92,7 @@ function problemsOf(id: string): string[] {
     out.push(`solved: ${written.solved}, but the key is ${key}`);
   const g = guideSchema.safeParse(written.guide);
   if (!g.success) return out;
+  out.push(...unlit(q, g.data));
   if (q.answer_format !== "multiple_choice")
     for (const w of g.data.wrong)
       if (right(q, w.answer, key)) out.push(`wrong.${w.answer}: this would be marked right`);
@@ -75,7 +105,7 @@ function problemsOf(id: string): string[] {
   ];
   for (const t of say) out.push(...badMath(t.replace(/\{[123]:([^}]+)\}/g, "$1"), false));
   for (const { math } of g.data.steps)
-    if (math && !math.includes("\\(")) out.push(...badMath(math, true));
+    if (math && !holdsWords(math)) out.push(...badMath(math, true));
   for (const c of g.data.calculator ?? []) if (c.line) out.push(...badMath(c.line, true));
   const hint = written.hint?.trim();
   if (!hint) out.push("hint: missing");

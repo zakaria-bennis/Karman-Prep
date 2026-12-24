@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { findQuote } from "./quotes";
+
+const found = (text: string, quote: string) =>
+  findQuote(text, quote)?.map((s) => text.slice(s.start, s.end)) ?? null;
+
+describe("finding a quote where it stands", () => {
+  it("takes whole words only", () => {
+    expect(found("The mapmaker drew a map.", "map")).toEqual(["map"]);
+    expect(found("The mapmaker left.", "map")).toBeNull();
+    expect(found("The value is 24.", "4")).toBeNull();
+  });
+  it("starts on a minus sign, also right after a word", () => {
+    expect(found("the value of \u22123x is", "-3x")).toEqual(["\u22123x"]);
+    expect(found("y \u2265 \u22123x + 6", "-3x")).toEqual(["\u22123x"]);
+  });
+  it("finds typeset math, whose spaces are not letters", () => {
+    expect(found("(sin24\u2218)(cos66\u2218)", "sin 24°")).toEqual(["sin24\u2218"]);
+    expect(found("where 2a+b=9 holds", "2a + b = 9")).toEqual(["2a+b=9"]);
+  });
+  it("never joins words of prose that a space keeps apart", () => {
+    expect(found("The light house stood.", "lighthouse")).toBeNull();
+    expect(found("He can not go.", "cannot")).toBeNull();
+  });
+});

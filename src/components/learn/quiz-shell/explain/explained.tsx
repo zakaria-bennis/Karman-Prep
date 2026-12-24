@@ -5,6 +5,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { guideFor, type Guide, type GuideStep, type Tone } from "@/lib/explanations/guide";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
+import { isSatShortenedDecimal, parseNumericAnswer } from "@/lib/numeric-answer";
 import type { StudentQuizReview } from "@/types/quiz";
 import { BlankFillContext } from "../../blank-fill";
 
@@ -88,6 +89,21 @@ const start = (id: string): Place => ({
   touched: false,
 });
 
+/** The student's answer as the guide names it: 7.75 is the slip written for 31/4. */
+function slipOf(guide: Guide, q: ExplainedQuestion, answer: string | null): string | null {
+  if (!answer || guide.wrong[answer] || q.answer_format === "multiple_choice")
+    return answer || null;
+  const typed = parseNumericAnswer(answer);
+  if (typed === null) return answer;
+  const same = (slip: string) => {
+    const value = parseNumericAnswer(slip);
+    return (
+      value !== null && (Math.abs(value - typed) < 1e-9 || isSatShortenedDecimal(answer, slip))
+    );
+  };
+  return Object.keys(guide.wrong).find(same) ?? answer;
+}
+
 /** What ExplainedProvider is given: null when there is nothing to explain yet, or the explanation is one no
  *  guide can be made of (it is then shown as plain text). It opens with its first part already lit, so the
  *  tie between the words and the question is seen before anything is tapped. */
@@ -111,7 +127,7 @@ export function useExplainedQuestion(
     if (!q || !review || !guide) return null;
     const here = place.id === id ? place : start(id);
     const correct = review.correct_answer;
-    const mine = review.isCorrect ? null : review.studentAnswer || null;
+    const mine = review.isCorrect ? null : slipOf(guide, q, review.studentAnswer);
     const told = mine !== null && guide.wrong[mine] ? mine : null;
     const about = here.about ?? told;
     const stop = here.stop ?? (told ? 0 : 1);

@@ -7,7 +7,8 @@
  *  few frames. */
 const REST = 400;
 const WATCHED =
-  "[data-ink-block], [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
+  // math is typeset and its brackets stretched after the words are there, which moves the words beside it
+  "[data-ink-block], [data-ink-block] .katex, [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
 
 export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: () => void) {
   const watched = () => [...pane.querySelectorAll(WATCHED)];

@@ -11,7 +11,7 @@ import {
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
 import { sightAt } from "@/lib/explanations/sight";
-import type { GuideLine } from "@/lib/explanations/guide";
+import { uncolored, type GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
@@ -23,6 +23,16 @@ import { pressFit, pressPoint } from "./press-fit";
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
 const lineId = (i: number) => `walk-${i}`;
+/** How long a line takes to be typed or pressed, and then looked at. */
+const shownFor = (l: GuideLine) =>
+  l.fit ? 5200 : l.point ? (l.first ? 4200 : 2600) : 1900 + keystrokes(l.line ?? "").length * 55;
+/** Long enough to read its reason, at four words a second; a piece of math counts as two words. */
+const readFor = (why: string) =>
+  600 +
+  uncolored(why)
+    .replace(/\\\([\s\S]*?\\\)/g, "m m")
+    .split(/\s+/).length *
+    250;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
 export function CalculatorWalk({
@@ -144,7 +154,7 @@ export function CalculatorWalk({
   useEffect(() => {
     if (!handle || at === lines.length) return;
     const last = lines[at - 1];
-    const read = !last ? 500 : last.fit ? 5200 : 1900 + keystrokes(last.line ?? "").length * 55;
+    const read = last ? Math.max(shownFor(last), readFor(last.why)) : 500;
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
   }, [handle, at, lines]);
@@ -168,10 +178,11 @@ export function CalculatorWalk({
       <button
         type="button"
         className={kit.quiet}
-        disabled={at < lines.length}
-        onClick={() => setAt(0)}
+        // it plays by itself; whoever reads faster goes on, once what is being pressed has been pressed
+        disabled={at < lines.length && !!(lines[at - 1]?.fit || lines[at - 1]?.point)}
+        onClick={() => setAt(at < lines.length ? at + 1 : 0)}
       >
-        Watch again
+        {at < lines.length ? "Next line" : "Watch again"}
       </button>
       <div
         ref={setFrame}
