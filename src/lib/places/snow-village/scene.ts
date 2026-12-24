@@ -25,7 +25,7 @@ float smoke(vec3 dir, float far, vec3 from, float own) {
   float wind = p.z * p.z * .012 * (.6 + .8 * noise(vec2(uTime * .0040, own)));
   float bend = (noise(vec2(p.z * .024 - uTime * .0190, own)) - .5) * (.35 * p.z);
   float wide = .24 + .115 * p.z;
-  float x = (p.x * BREEZE - wind - bend) / wide; // it leans to the side the snow goes
+  float x = (p.x * DOWNWIND - wind - bend) / wide; // it leans to the side the snow goes
   float curl = noise(vec2(x * .10 + own, p.z * .050 - uTime * .0270)) * .6 + noise(vec2(x * .24 - own, p.z * .13 - uTime * .0520)) * .4;
   return exp(-x * x * 1.3) * smoothstep(.22, .66, curl) * exp(-p.z / 9.) * smoothstep(0., .5, p.z) * smoothstep(26., 16., p.z);
 }

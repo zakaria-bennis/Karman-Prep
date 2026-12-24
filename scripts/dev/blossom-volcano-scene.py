@@ -49,11 +49,32 @@ def ribbed(x, y):
     return (0.62 * each[0] + 0.34 * each[1] + 0.16 * each[2] + 0.9 * w.lay(rough, x, y, 2600, 0.7)) * np.clip(away / 1100, 0, 1)
 
 
+def tongues(x, y):
+    """How much farther down the snow reaches here than there: long tongues and short ones, of every width."""
+    turn = np.arctan2(x - top[0], y - top[1]) / math.tau + 0.5
+    away = np.hypot(x - top[0], y - top[1])
+    turn = turn + 0.010 * w.lay(rough, x, y, 5200)
+    wide = w.map_coordinates(ribs[0], [turn * 0.42 * ribs[0].shape[0], away / 2600 % 48], order=1, mode="grid-wrap")
+    slim = w.map_coordinates(ribs[1], [turn * 0.8 * ribs[1].shape[0], away / 1500 % 48], order=1, mode="grid-wrap")
+    return 0.62 * wide + 0.34 * slim * np.clip(0.6 + 0.6 * wide, 0, 1.4) + 1.1 * w.lay(rough, x, y, 3100, 0.7)
+
+
 def cut(x, y, z):
-    return z + 34 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
+    """The gullies in the ground; and the rim of the crater, which is no ruler: a high point to the left, a dip, some teeth."""
+    turn = np.arctan2(x - top[0], y - top[1])
+    away = np.hypot(x - top[0], y - top[1])
+    z = z + 15 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
+    rim = np.exp(-(((away - 120) / 420) ** 2))
+    side = (x - top[0]) / 330
+    teeth = 46 * np.exp(-(((side + 0.75) / 0.42) ** 2)) - 34 * np.exp(-(((side - 0.10) / 0.36) ** 2)) + 20 * np.exp(-(((side - 0.85) / 0.22) ** 2))
+    return z + rim * (teeth + 9 * np.sin(turn * 9 + 1) + 16 * w.lay(rough, x, y, 420))
 
 
-line = lambda x, y, z: np.clip((z - 1230 - 430 * ribbed(x, y)) / 150, -14, 5.0) - 2.2  # noqa: E731    snow stays longest in them
+def line(x, y, z):
+    """Late April: closed over the whole upper cone, and only its lower edge frays; a few crooked ribs of rock come through."""
+    lie = np.clip((z - 1520 - 300 * tongues(x, y)) / 80, -14, 6.0) + 1.2
+    rock = np.clip((ribbed(x * 1.0, y) - 1.45 + 1.6 * w.lay(rough, x, y, 1700)) / 0.35, 0, 1) * np.clip((2650 - z) / 500, 0, 1)
+    return lie - 7.0 * rock
 
 
 def volcano(name, wide):
@@ -66,7 +87,7 @@ def volcano(name, wide):
     return p.m
 
 
-w.true_mountains("foot", land, 1000, 9000, HALF, 0.0012 / fine, int(1900 * fine), line, shore, relief_=0.5, gullies=1.0, edge=3.4).data.materials.append(volcano("foot", 90))
+w.true_mountains("foot", land, 620, 9000, HALF, 0.0012 / fine, int(1900 * fine), line, shore, relief_=0.5, gullies=1.0, edge=3.4).data.materials.append(volcano("foot", 90))
 w.true_mountains("volcano", land, 9000, 30000, HALF, 0.0010 / fine, int(2300 * fine), line, cut, relief_=0.28, gullies=0.6, edge=2.6).data.materials.append(volcano("volcano", 230))
 
 # ---- the far shore: dark conifers, and here and there a cherry there too

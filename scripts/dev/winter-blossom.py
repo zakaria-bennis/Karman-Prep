@@ -83,7 +83,7 @@ def rod(a, b, wide):
     return co, np.array([[0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]]), np.ones(6)
 
 
-def clusters(seed=3, many=5, size=0.0165):
+def clusters(seed=3, many=9, size=0.0165):
     """Bunches of three to six open flowers and a bud or two on their stalks, as the Yoshino cherry carries them before its
     leaves come; the last two kinds are what comes next: buds alone, and the first bronze leaves among a few flowers."""
     r = np.random.default_rng(seed)
@@ -95,18 +95,20 @@ def clusters(seed=3, many=5, size=0.0165):
             for _ in range(int(r.integers(3, 5))):  # young leaves, folded still, standing up
                 co, f, foot = petal(r, size * 0.42, size * r.uniform(1.3, 2.3), r.uniform(0.3, 0.9))
                 b.add(turned(co * [1, 1, 1] + [0, 0, 0], r.uniform(0, 6.3), -r.uniform(0.3, 1.2)), f, foot, 3)
-        for _ in range(int(r.integers(4, 7)) if k < many else 2):
+        # full ones, loose ones the sky shows through, pairs, and some half open
+        flowers, loose, shut = (int(r.integers(2, 9)), r.uniform(0.8, 2.3), r.choice((0.08, 0.18, 0.55))) if k < many else (2, 1.0, 0.85 if k == many else 0.3)
+        for _ in range(flowers):
             way = r.normal(size=3) + [0, 0, 0.35]
             way /= np.linalg.norm(way)
-            head = way * r.uniform(0.018, 0.034)
+            head = way * r.uniform(0.014, 0.034) * loose
             b.add(*rod(np.zeros(3), head, 0.0006), 2)
             up, round_ = math.acos(np.clip(way[2], -1, 1)), math.atan2(way[1], way[0])
-            if r.random() < (0.18 if k < many else 0.85 if k == many else 0.3):  # still a bud
+            if r.random() < shut:  # still a bud
                 for j in range(3):
                     co, f, foot = petal(r, size * 0.32, size * 0.75, 0.9)
                     b.add(turned(turned(co, j * 2.09, -1.0), round_, -up) + head, f, foot, 1)
                 continue
-            cup, spin = r.uniform(0.15, 0.6), r.uniform(0, 6)
+            cup, spin = r.uniform(0.10, 0.6) if r.random() > 0.25 else r.uniform(0.9, 1.6), r.uniform(0, 6)
             for j in range(5):
                 co, f, foot = petal(r, size * r.uniform(0.44, 0.54), size * r.uniform(0.92, 1.08), cup)
                 b.add(turned(turned(co, spin + j * math.tau / 5, 0.0), round_, -up) + head, f, foot, 0)
@@ -208,12 +210,14 @@ def cherry(name, bunches, seed, tall, at, turn, every=0.030, finest=0.0075, **ho
     twig = np.searchsorted(starts, a, side="right")
     much = np.clip(r.gamma(1.2, 0.72, len(starts) + 1), 0, 2.6) * (r.random(len(starts) + 1) > 0.24)
     count = r.poisson(long / every * much[twig])
+    tip = last[np.minimum(a + 1, n - 1)]
+    count = np.where(tip, r.binomial(count, 0.45), count)  # the very ends are bare or in bud
     i = np.repeat(a, count)
     f = r.random(len(i))[:, None]
     p = co[i] * (1 - f) + co[i + 1] * f + r.normal(0, 0.006, (len(i), 3))
     c, s = math.cos(turn), math.sin(turn)
     p = p @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + at
-    kit.scatter(name, bunches, p, r.uniform(0.55, 1.2, len(p)), [4] * (len(bunches) - 2) + [3, 5], 1.1)
+    kit.scatter(name, bunches, p, np.clip(r.lognormal(-0.22, 0.30, len(p)), 0.4, 1.5), [3] * (len(bunches) - 2) + [4, 6], 3.0)
     old_bark(o)
     body = old_wood(co, starts, wide, r)
     old_bark(body)
