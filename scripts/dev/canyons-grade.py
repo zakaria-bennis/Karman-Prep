@@ -2,11 +2,13 @@
 the leaves calmer and no two plants the same green, the shade a little cooler, and the rock's own fine grain given back
 where the denoiser smoothed it away.
 
-    python scripts/dev/canyons-grade.py <render.exr> <graded.exr> [calm .2] [cool .05] [grain .5] [lift 1] [own 0]
+    python scripts/dev/canyons-grade.py <render.exr> <graded.exr> [calm .2] [cool .05] [grain .5] [lift 1] [own 0] [plain 0] [most 0]
 
 It uses the surface colours the renderer stores beside the picture (the denoiser's albedo), so light stays as it fell.
 `lift` under 1 opens the shade as a long exposure would: the light that fell, smoothed, to that power.
 `own` gives shaded rock that much of its own colour back, where light off leaves and water has dyed it.
+`plain` takes that much of the colour out of shaded rock. `most` is where the brightest light is rolled off to, as film
+does: without it a few sunlit stones use up the steps of tone the shade needs in the saved picture.
 """
 import sys
 
@@ -15,7 +17,7 @@ import OpenEXR
 from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter
 
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
-calm, cool, grain, lift, own = [float(v) for v in sys.argv[3:]] + [0.2, 0.05, 0.5, 1.0, 0.0][len(sys.argv) - 3 :]
+calm, cool, grain, lift, own, plain, most = [float(v) for v in sys.argv[3:]] + [0.2, 0.05, 0.5, 1.0, 0.0, 0.0, 0.0][len(sys.argv) - 3 :]
 file = OpenEXR.File(sys.argv[1])
 every = {k: c for p in file.parts for k, c in p.channels.items()}
 get = lambda word: next((c for k, c in every.items() if word in k), None)
@@ -61,11 +63,16 @@ c = c * (1 + (shade * (1 - leaf))[..., None] * cool * np.array([-1.0, 0.0, 1.8],
 
 rock = np.maximum(c @ LUMA, 0)[..., None] * skin / np.maximum(skin @ LUMA, 0.02)[..., None]
 c = c + (rock - c) * (own * shade * (1 - leaf))[..., None]
+c = c + ((c @ LUMA)[..., None] - c) * (plain * shade * (1 - leaf))[..., None]
 if lift < 1:
     here = np.log(np.maximum(lit, 1e-4))
     wide = guided(here, 40, 0.35)  # smooth, yet true to the edge between sun and shade, so no bright rims
     bright = np.log(np.percentile(lit, 96))
     c = c * np.exp((1 - lift) * np.clip(bright - wide, 0, 5))[..., None]
+if most > 0:
+    knee, light = most * 0.4, np.maximum(c.max(-1), 1e-5)
+    held = knee + (most - knee) * (1 - np.exp(-np.maximum(light - knee, 0) / (most - knee)))
+    c = c * np.where(light > knee, held / light, 1)[..., None]
 
 picture.pixels[..., :3] = c.astype(picture.pixels.dtype)
 file.write(sys.argv[2])

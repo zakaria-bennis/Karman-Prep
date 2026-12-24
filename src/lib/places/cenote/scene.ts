@@ -70,7 +70,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + w * ripples(at).y * .06 * rest();
     light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42);
   }
-  return light + shaft(dir) * mix(vec3(.0016, .0023, .0034), vec3(.0210, .0214, .0185), uLight);
+  return light + shaft(dir) * mix(vec3(.0016, .0023, .0034), vec3(.0140, .0142, .0124), uLight);
 }
 `;
 
