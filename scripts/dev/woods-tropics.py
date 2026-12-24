@@ -74,7 +74,7 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
     link(maths("SUBTRACT", 1.05, maths("MULTIPLY", much, 0.25)), own.inputs["Saturation"])
     link(c, own.inputs["Color"])
     c = own.outputs[0]
-    sunny = mixed(c, (2.9, 2.1, 0.75), 1.0, "MULTIPLY")
+    sunny = mixed(c, (2.3, 1.95, 0.80), 1.0, "MULTIPLY")
     sunny = mixed(sunny, (0.22, 0.30, 0.25), maths("MULTIPLY", vein, 0.75), "MULTIPLY")
     sunny = mixed(sunny, (0.45, 0.40, 0.30), maths("MULTIPLY", patch, 0.6), "MULTIPLY")
     for n, colour in ((skin_, c), (glow, sunny)):
@@ -170,7 +170,7 @@ def ears(r, kinds=5, high=(0.7, 1.5)):
             parts.append(stalk(arch((0.05 * math.cos(way), 0.05 * math.sin(way), -0.05), top, 0.10), np.linspace(0.022, 0.009, 9)))
             long = tall * r.uniform(0.40, 0.66)
             dead = i > 4 and r.uniform() < 0.4
-            p, f, c, on = leaf(r, long, long * r.uniform(0.82, 1.0), "ear", r.uniform(0.3, 1.1) + 0.9 * dead, r.uniform(-1.0, -0.1) - 0.5 * dead, np.array([0.13, 0.085, 0.03]) if dead else GREEN * r.uniform(0.7, 1.35), torn=0.8)
+            p, f, c, on = leaf(r, long, long * r.uniform(0.82, 1.0), "ear", r.uniform(0.3, 1.1) + 0.9 * dead, r.uniform(-1.0, -0.1) - 0.5 * dead, np.array([0.095, 0.070, 0.038]) if dead else GREEN * r.uniform(0.7, 1.35), torn=0.8)
             parts.append((top + p @ toward(way + r.normal(0, 0.3)), f, c, on))
         made.append(flowers.painted(f"ears {k}", parts, skin()))
     return made
@@ -192,7 +192,7 @@ def bananas(r, kinds=4, stem=(1.2, 2.6), long=(1.7, 2.7), red=False):
                 lift = 1.25 - 0.13 * i + 0.2 * young + r.normal(0, 0.12) - (0.7 if i > 5 else 0)
                 end = start + np.array([math.cos(way) * math.cos(lift), math.sin(way) * math.cos(lift), math.sin(lift)]) * size * 0.22
                 parts.append(stalk(arch(start, end, 0.02, 5), np.linspace(thick * 0.42, thick * 0.22, 5)))
-                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, np.array([0.15, 0.095, 0.035]) if i > 5 and r.uniform() < 0.5 else GREEN * [1.15, 1.1, 1] * r.uniform(0.7, 1.35), torn=5 if red else 16, pleats=46, rows=80)
+                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, np.array([0.105, 0.078, 0.042]) if i > 5 and r.uniform() < 0.5 else GREEN * [1.15, 1.1, 1] * r.uniform(0.7, 1.35), torn=5 if red else 16, pleats=46, rows=80)
                 parts.append((end + p @ toward(way), f, c, on))
             if red and one < 3:
                 parts += spike(r, top, tall)
@@ -247,7 +247,7 @@ def palms(r, kinds=4, trunk=(0.0, 0.0), long=(1.6, 2.8), fronds=(9, 16)):
             line = crown + np.stack([math.cos(way) * y, math.sin(way) * y, z], -1)
             parts.append(stalk(line, np.linspace(0.014, 0.002, 40) * size / 2, (0.12, 0.17, 0.05), 5))
             tone = GREEN * r.uniform(0.8, 1.35) * (1 + r.normal(0, 0.06, 3))
-            dry = r.uniform() < 0.05
+            dry = i > n - 4 and r.uniform() < 0.35  # only the lowest hang dead
             for j in range(int(24 * size)):
                 at = 0.17 + 0.83 * (j + 0.5) / int(24 * size)
                 here = np.array([np.interp(at, t, line[:, c]) for c in range(3)])
@@ -265,9 +265,9 @@ def palms(r, kinds=4, trunk=(0.0, 0.0), long=(1.6, 2.8), fronds=(9, 16)):
                     out /= np.linalg.norm(out)
                     width = span * 0.040 * np.sin(np.pi * np.clip(q * 0.93 + 0.07, 0, 1)) ** 0.5
                     p = here + (q * span)[..., None] * out + (v * width)[..., None] * ahead + (np.abs(v) * width * 0.7 - 0.42 * span * q**2)[..., None] * np.array([0, 0, 1.0])
-                    c = np.array([0.24, 0.16, 0.07]) if dry else tone * r.uniform(0.85, 1.15)
+                    c = np.array([0.115, 0.090, 0.055]) if dry else tone * r.uniform(0.85, 1.15)
                     end = np.clip((q - r.uniform(0.70, 1.15)) * 5, 0, 1).reshape(-1, 1)
-                    parts.append((p.reshape(-1, 3), flowers.sheet_of(6, 3), c * (1 - end) + np.array([0.23, 0.17, 0.05]) * end))
+                    parts.append((p.reshape(-1, 3), flowers.sheet_of(6, 3), c * (1 - end) + np.array([0.135, 0.120, 0.045]) * end))
         made.append(flowers.painted(f"palm {k}", parts, skin()))
         print("palm", k, len(made[-1].data.polygons), "faces", flush=True)
     return made

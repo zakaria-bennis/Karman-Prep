@@ -30,6 +30,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the wet air of the clearing gives light of its own. It begins some metres back: what is near stays dark in its gaps
   vec2 off = (at - vec2(.52, .50)) * vec2(1.9, 1.7);
   light += uLight * vec3(.0288, .0345, .0238) * exp(-dot(off, off) * 1.6) * mix(.25, 1., smoothstep(4., 11., min(far, 130.)));
+  // by night a little moonlight finds the wet leaves low on the left
+  vec2 low = (at - vec2(.17, .72)) * vec2(2.6, 2.9);
+  light *= 1. + (1. - uLight) * 1.1 * exp(-dot(low, low));
   light += motes(at, far) * smoothstep(.05, .45, shaft) * mix(vec3(.030, .040, .038), vec3(.55, .50, .30), uLight);
   light += glowing(at, far) * (1. - uLight);
   return damp(light, dir, far, vec3(.004, .008, .009), vec3(.42, .46, .34));
