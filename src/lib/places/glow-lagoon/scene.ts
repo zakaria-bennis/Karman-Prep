@@ -17,7 +17,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = airlight(light, dir, min(far, 9000.), mix(34000., 26000., drift), mix(vec3(.012, .020, .032), vec3(.42, .56, .72), uLight));
   // the shadows of small clouds pass over the wood
   float shade = smoothstep(.46, .68, noise(dir.xy * far / 900. + vec2(uTime * .0042, uTime * .0015)));
-  return light * (1. - .30 * shade * uLight * (1. - mask(at)) * smoothstep(40., 160., far));
+  light *= (1. - .30 * shade * uLight * (1. - mask(at)) * smoothstep(40., 160., far));
+  // the camera's full colours would make this pale sand orange and this water neon
+  float grey = dot(light, vec3(.2126, .7152, .0722)), warm = smoothstep(-.1, .35, (light.r - light.b) / (light.r + light.b + .001));
+  float low = smoothstep(.40, .42, at.y);
+  return mix(vec3(grey), light, mix(1., mix(mix(1., .74, uLight), mix(.45, .42, uLight), warm), low));
 }
 `;
 
