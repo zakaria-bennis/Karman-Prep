@@ -39,7 +39,9 @@ shallow = smooth(0.03, 0.15, light)
 colour = near.grained(colour, 16, 0.55, 0.03)
 heads = smooth(1.2, 2.2, cloudy(light.shape, 11, 3, 0.7) + 0.7 * cloudy(light.shape, 110, 2)) * smooth(0.02, 0.09, light) * (1 - smooth(0.30, 0.42, light))
 colour *= 1 - heads[..., None] * np.array((0.30, 0.44, 0.52), "f4")
-near.lay(colour + SEA * (1 - shallow[..., None]))
+# where it is deep the satellite saw only ripples and thin cloud, in smears: there the sea has one clean colour
+bottom = smooth(0.022, 0.075, cv2.GaussianBlur(light, (0, 0), 6))[..., None]
+near.lay(colour * bottom + SEA * (1 - shallow[..., None] * bottom))
 
 w = h.Paint("sea")
 up, _ = w.above(near)
@@ -47,7 +49,7 @@ inside = w.number("inside")
 up = w.mix(inside, tuple(float(v) for v in SEA), up)
 wind = w.ramp(w.noise((260, 110, 200), 5, 0.6, 23, 0.8), 0.36, 0.64)  # a breeze ruffles it here, and there it lies smooth
 swell = w.sum("ADD", w.sum("MULTIPLY", 0.50, w.noise((46, 19, 30), 3, 0.5, 21)), w.sum("MULTIPLY", 0.42, w.noise((11, 5, 8), 4, 0.62, 22, 0.6)))
-swell = w.sum("ADD", swell, w.sum("MULTIPLY", w.blend(wind, 0.10, 0.34), w.noise((2.8, 1.5, 2), 4, 0.68, 24, 0.5)))
+swell = w.sum("ADD", swell, w.sum("MULTIPLY", w.blend(wind, 0.16, 0.46), w.noise((3.4, 1.7, 2.4), 4, 0.68, 24, 0.5)))
 w.finish(up, w.sum("MULTIPLY", w.sum("MULTIPLY", swell, w.number("wave")), w.blend(w.number("open"), 0.45, 1.0)), w.blend(w.number("wave"), 0.24, w.blend(wind, 0.05, 0.12)) if h.light == "day" else 0.33, 0.85, 1.0)
 w.set(IOR=1.33)
 X, Y = fan(380, 60000, 1500, 1500, HALF, h.fine)
