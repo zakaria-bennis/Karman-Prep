@@ -3,7 +3,7 @@ into crystals; on a clear morning and under the moon. Salt, water and dunes are 
 public/places/pink-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/pink-lake-scene.py $l /tmp/pink/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py pink-lake /tmp/pink eye=1.7 pitch=-3 half=33 day=1.25 night=1.7 swell=0.012 sky=767991:1:1:0.65 stars=-33.9:160:18:0.045:-60
+    python scripts/dev/lakes-plate.py pink-lake /tmp/pink eye=4.2 pitch=-6.5 half=33 day=0.95 night=1.7 swell=0.012 sky=767991:1:1:0.65 stars=-33.9:160:18:0.045:-60
 """
 import importlib
 import os
@@ -24,8 +24,8 @@ import lakes_water as water  # noqa: E402
 
 kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
 light, picture, fine = lakes.begin()
-EYE, PITCH, HALF = 1.7, -3.0, 33.0
-DAY = 1.25, "767991:1:1:0.65"  # as for lakes-plate.py: the water shows it
+EYE, PITCH, HALF = 4.2, -6.5, 33.0
+DAY = 0.95, "767991:1:1:0.65"  # as for lakes-plate.py: the water shows it
 
 # ---- the shore: it runs out in tongues, and the brine stands in every hollow
 def endless(n, sizes, seed):
@@ -42,7 +42,7 @@ soft_one, soft_two, grainy = endless(900, (46, 18), 4), endless(900, (9, 3.5), 5
 
 def noise(field, x, y, per):
     n = field.shape[0]
-    return map_coordinates(field, [y * per % n, x * per % n], order=1, mode="wrap").astype("f4")
+    return map_coordinates(field, [y * per % n, x * per % n], order=1, mode="grid-wrap").astype("f4")
 
 
 def salt(x, y):
@@ -51,7 +51,7 @@ def salt(x, y):
     wx, wy = x + 0.10 * noise(soft_two, x, y, 60), y + 0.10 * noise(soft_two, x + 31, y + 7, 60)
     near = cKDTree(SEEDS).query(np.stack([wx, wy], -1).reshape(-1, 2), k=2, workers=-1)[0].reshape(*x.shape, 2)
     rim = np.exp(-(((near[..., 1] - near[..., 0]) / 0.050) ** 2))
-    shore = 9.5 + 2.6 * noise(soft_one, x, 0 * y, 22) + 0.05 * x
+    shore = 12.5 + 3.4 * noise(soft_one, x, 0 * y, 22) + 0.05 * x
     slope = (shore - y) * 0.016
     lie = np.where(slope > 0, slope, slope * 0.7) + 0.030 * noise(soft_one, x, y, 60) + 0.010 * noise(soft_two, x, y, 90)
     crust = np.clip((lie + 0.030) / 0.05, 0, 1)
@@ -59,9 +59,9 @@ def salt(x, y):
     return np.maximum(z, -0.35), rim * crust
 
 
-SEEDS = np.stack(np.meshgrid(np.arange(-34, 34, 0.62), np.arange(0, 40, 0.62)), -1).reshape(-1, 2)
+SEEDS = np.stack(np.meshgrid(np.arange(-60, 60, 0.62), np.arange(3, 73, 0.62)), -1).reshape(-1, 2)
 SEEDS = SEEDS + rng.uniform(-0.29, 0.29, SEEDS.shape)
-y, across = np.meshgrid(1 / np.linspace(1 / 1.7, 1 / 38, int(1700 * fine)), np.linspace(-1, 1, int(2000 * fine)), indexing="ij")
+y, across = np.meshgrid(1 / np.linspace(1 / 6.0, 1 / 70, int(1700 * fine)), np.linspace(-1, 1, int(2000 * fine)), indexing="ij")
 x = across * (y * 0.80 + 0.8)
 z, rim = salt(x, y)
 crystals = lakes.sheet("salt", x, y, z, [("rim", rim)])
@@ -88,7 +88,7 @@ p.put(fine_, b.inputs["Height"])
 p.put(b.outputs[0], p.body.inputs["Normal"])
 crystals.data.materials.append(p.m)
 # the bottom farther out
-y, across = np.meshgrid(np.geomspace(37.5, 1500, 60), np.linspace(-1, 1, 40), indexing="ij")
+y, across = np.meshgrid(np.geomspace(69.5, 1500, 60), np.linspace(-1, 1, 40), indexing="ij")
 lakes.sheet("bottom", across * y * 0.85, y, np.full(y.shape, -0.35)).data.materials.append(p.m)
 
 # ---- loose crystals and broken plates along the edge
@@ -104,7 +104,7 @@ for k in range(4):
     bpy.context.scene.collection.objects.unlink(o)
     cube.append(o)
 n = 26000
-y = 1 / rng.uniform(1 / 22, 1 / 1.8, n)
+y = 1 / rng.uniform(1 / 30, 1 / 6.0, n)
 x = rng.uniform(-1, 1, n) * (y * 0.75 + 0.6)
 z, rim = salt(x[None], y[None])
 z, rim = z[0], rim[0]
@@ -129,7 +129,7 @@ i, j = i[keep], j[keep]
 OLIVE = np.array(((0.075, 0.095, 0.042), (0.105, 0.115, 0.055), (0.060, 0.075, 0.040)))
 woods.broad("bushes", (x[i, j] + rng.uniform(-2, 2, len(i)), y[i, j], z[i, j] - 0.3, rng.uniform(1.6, 5.5, len(i))), OLIVE[rng.integers(0, 3, len(i))] * rng.uniform(0.7, 1.3, (len(i), 1)))
 
-water.still(EYE, HALF, 25, wind=0.00035, shortest=0.08, longest=2.6, breath=22.0, calm=0.04)
+water.still(EYE, HALF, 29, wind=0.00035, shortest=0.08, longest=2.6, breath=22.0, calm=0.04)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 60, 36, 1.9, (0.90, 0.95, 1.0), 0.28)
     survey.night_air(-60)
