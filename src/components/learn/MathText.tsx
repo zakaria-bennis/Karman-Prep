@@ -227,7 +227,10 @@ export default function MathText({
   // A math stem first has the sentences its source broke mid-line joined (stem-layout.ts), on
   // every screen that draws one: the quiz, the review, the Mistake Log.
   const shown = useMemo(
-    () => displayLineHyphens(equationLines ? unwrapMathProse(text) : text),
+    () =>
+      displayLineHyphens(equationLines ? unwrapMathProse(text) : text)
+        // a dash stays with the underlined word before it (printed-marks.ts cannot see past the tag)
+        .replace(/(?<=\S(?:<\/u>|\[\[\/u\]\]))(?=[—–])/g, "\u2060"),
     [text, equationLines]
   );
   const fractions = useContext(MathFractions) || serializedFunctionLines;
@@ -407,7 +410,13 @@ export default function MathText({
             <span className="sr-only"> End of underlined text.</span>
           </Fragment>
         ) : (
-          <Fragment key={index}>{renderSourceRun(run)}</Fragment>
+          // the space after underlined words ends its line: kept, it pushed the next line to the right
+          <span
+            key={index}
+            style={runs[index - 1]?.underlined ? { whiteSpace: "pre-line" } : undefined}
+          >
+            {renderSourceRun(run)}
+          </span>
         )
       )}
     </span>

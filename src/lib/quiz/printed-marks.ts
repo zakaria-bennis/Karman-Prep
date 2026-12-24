@@ -41,6 +41,9 @@ const wholeNames = (text: string): string =>
     // "12 p.m.", "K = 82v²"
     .replace(/(?<=\d) (?=[ap]\.m\.)/g, "\u00a0")
     .replace(/(?<![\p{L}\p{N}])(\p{L}) = (?=[\p{L}\p{N}])/gu, "$1\u00a0=\u00a0")
+    // "Mr. French", "Philip II"
+    .replace(/\b(Mr|Mrs|Ms|Dr|St|Prof)\. (?=\p{Lu})/gu, "$1.\u00a0")
+    .replace(/(?<=\p{Lu}\p{Ll}{2,}) (?=(?:II|III|IV|VI{0,3}|IX|X[IVX]{0,4})(?!\p{L}))/gu, "\u00a0")
     // "LH 4"
     .replace(/\b(\p{Lu}{2,3}) (?=\d{1,3}(?![\d,]))/gu, "$1\u00a0")
     .replace(/\bet al\b/g, "et\u00a0al")
@@ -56,7 +59,7 @@ const wholeNames = (text: string): string =>
  *  So is a word of another language that has a hyphen of its own, in italics or in quotation marks ("misip-lin"):
  *  divided, it would look like an English word at the end of a line. */
 const KEPT =
-  /(^\p{Ll}{1,9}-[\p{Ll}’']{1,9}$|(?<=[“‘])\p{Ll}{1,9}-[\p{Ll}’']{1,9}(?=[.,]?[”’])|[^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
+  /(^\p{Ll}{1,9}-[\p{Ll}’']{1,9}$|(?<=[“‘])\p{Ll}{1,9}-[\p{Ll}’']{1,9}(?=[.,]?[”’])|[^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<![\p{L}\p{N}-])\p{L}{2,9}-\d{1,3}(?![\p{L}\p{N}-])|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {
