@@ -40,7 +40,11 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 3600, 380), np.lin
 side = across * (ahead * 0.52 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 14) - 33) / 14, 0, 1) * np.clip((ahead - 3300) / 900, 0, 1)
-turf = m.sheet("land", side, ahead, z, [("steep", steep), ("near", np.clip(1.4 - ahead / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
+# broken rock where it is steep, not everywhere alike: slabs here, shattered ribs there
+shattered = np.clip(0.4 + 0.55 * m.over(blot, side + z, ahead * 0.6 + z, 1300) + 0.4 * m.over(small, side + 0.5 * z, z, 430), 0, 1.6)
+z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 7.5), (88, 3.6), (34, 1.5)))
+dips = np.clip(m.hollow(land, side, ahead, 36) / 8, -1, 1) * np.clip((ahead - 3300) / 900, 0, 1)
+turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.4 - ahead / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
 p = m.Paint("land")
 c = p.tone(p.seen(land), 0.505, 0.95, 0.80)
 crack, coarse, fine = p.relief("marble_cliff_05", 62, 0.4), p.relief("marble_cliff_05", 210, 1.1), p.relief("marble_cliff_05", 23, 1.9)
@@ -50,12 +54,15 @@ true = p.grain(land)  # ledges, chutes, scree and single trees, from the air
 fleck = p.sum("SUBTRACT", p.sum("MINIMUM", p.node("ShaderNodeRGBToBW", true).outputs[0], 1.6), 1.0)
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
 holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.28), p.sum("MULTIPLY", fleck, 0.16))), (0.34, 0.0), (0.40, 1.0))
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.7)), 0.85), 0.46), p.sum("MULTIPLY", fleck, 0.22))), (0.345, 0.0), (0.375, 1.0))
 stone = p.mix(0.5, p.tone(p.scan("marble_cliff_05", "diff", 110, 0.3), 0.5, 0.35, 0.50), (0.118, 0.108, 0.102, 1))
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.10, 0.25), (0.35, 0.95))), c, stone)
 bare = p.mix(1.0, p.mix(1.0, bare, true, "MULTIPLY"), p.ramp(both, (0.25, 0.66), (0.75, 1.22)), "MULTIPLY")
 c = p.mix(snow, bare, p.mix(0.35, c, (0.84, 0.87, 0.91, 1)))
 grass = p.mix(p.relief("leafy_grass", 47), p.tone(p.scan("leafy_grass", "diff", 5), 0.5, 0.85, 0.9), p.tone(p.scan("leafy_grass", "diff", 23, 0.8), 0.49, 0.9, 1.0))
+# the valley in June is green, with gray sagebrush over it
+valley = p.ramp(p.number("blot"), (0.25, (0.066, 0.076, 0.034)), (0.5, (0.098, 0.106, 0.044)), (0.75, (0.128, 0.122, 0.062)))
+c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.6), c, p.mix(1.0, valley, true, "MULTIPLY"))
 grass = p.mix(1.0, grass, p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.12)), "MULTIPLY")
 p.put(p.mix(p.number("near"), c, grass), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
@@ -68,8 +75,8 @@ turf.data.materials.append(p.m)
 # ---- the woods, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
-m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.42, apart=5.2, most=70000)
-m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 12, 1050, dark=0.42, most=230000)
+m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.44, apart=5.0, most=90000)
+m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 11, 1250, dark=0.50, apart=4.6, most=330000)
 
 
 def wood(x, y):
@@ -132,6 +139,13 @@ ok = rng.uniform(size=len(x)) < np.clip((gather - 1.0) * 0.5, 0.003, 0.5)
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, ground, EYE, 2, 0.5)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.15, ok.sum()), None, 0.1, 0.0, 0.05)
+for start, end, apart in ((260, 1200, 4.6), (1200, 3400, 8)):  # sagebrush over the whole valley floor, thicker where the photograph is darker
+    x, y = m.places(start, end, apart, HALF, 20)
+    red, green_, _ = np.moveaxis(land.from_air(x, y), -1, 0)
+    ok = (rng.uniform(size=len(x)) < np.where(red < 0, 0.12, np.clip(0.06 + (0.68 - red) * 1.6, 0.05, 0.7)) * np.clip((y - 200) / 500, 0, 1)) & (wood(x, y) < 0.6)
+    x, y = x[ok], y[ok]
+    print("sagebrush", len(x), flush=True)
+    m.spread(f"sagebrush {start}", bush, x, y, ground, np.clip(rng.lognormal(-0.1, 0.35, len(x)), 0.4, 1.8), None, 0.1, 0.0, 0.08)
 rank = [(m.plants("grass_medium_02", "02_[de]$"), far_tuft, 7, 1.6, 2.6), (m.plants("grass_medium_01", "01_tall_._LOD2"), far_blade, 28, 1.9, 2.9), (m.plants("nettle_plant", "tall_._LOD2"), m.leaves("nettle_plant", patches=False, hue=0.49, value=1.5), 7, 2.2, 3.6), (m.plants("shrub_03", "_[abcd]_LOD2"), M["spike"], 4, 1.2, 2.2)]
 x, y = m.places(40, 700, 6, HALF, 10)
 gather = m.over(m.soft(12, 23), x, y, 260)
@@ -144,7 +158,7 @@ for kind, number, low, high, like, close in (
     ("balsamroot", 9, 1.3, 2.6, 0.60, 1.0), ("lupine", 9, 0.55, 1.35, 0.60, 1.1), ("daisy", 6, 1.3, 2.2, 0.35, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
     ("dandelion", 5, 1.6, 2.3, 0.3, 0.6), ("celandine", 5, 1.6, 2.4, 0.25, 0.7), ("spike", 6, 0.8, 1.5, 0.3, 1.3),
 ):  # fmt: skip
-    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16)):
+    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16), (420, 1100, 10.0, 2, 0.05)):
         x, y = m.places(start, end, wide * (1.2 if start < 9 else 0.8), HALF, wide)
         much = np.clip(0.34 + 0.42 * (m.over(drift[kind], x, y, 75) + 0.5 * m.over(drift[kind], x + 31, y, 260) + like - 0.5), 0.02, 1)
         keep = (rng.uniform(size=len(x)) < much) & m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
@@ -152,7 +166,7 @@ for kind, number, low, high, like, close in (
             m.spread(f"{kind} {lod}", [bloom(kind, lod, number * thin, wide, low, high, k) for k in range(2)], x[keep], y[keep], ground, 1.0, wide=wide * 0.7)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 108, 34, 3.0, (0.98, 0.99, 1.0), 0.16, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", 106, 24, 4.6, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("sunflowers_puresky", 112, 27, 5.8, (1, 0.89, 0.74), 0.8)
+    m.photographed("sunflowers_puresky", 116, 24, 8.6, (1, 0.88, 0.71), 0.52, shown=1.7)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
