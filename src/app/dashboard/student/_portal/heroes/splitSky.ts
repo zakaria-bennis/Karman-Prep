@@ -133,23 +133,27 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
   let leaving = false;
 
   stage.onFrame((t) => {
-    // the land needs half as many pictures as the book does, unless the seam is moving
     const { halfH, portrait, halfW } = stage.layout;
     const moving = state.s !== last || uniforms.uReveal.value < 1 || uniforms.uOpen.value > 0;
     last = state.s;
-    if (moving || stage.still || count++ % 2 === 0) {
-      const { at, lens } = views();
-      land.draw(stage.still ? 4 : t, {
-        seam: [normal.x, normal.y],
-        slid: state.s / halfH,
-        at,
-        lens,
-        lively: shared.uSurge.value,
-        reveal: uniforms.uReveal.value,
-        open: uniforms.uOpen.value,
-        focus: [uniforms.uFocus.value.x / halfH, uniforms.uFocus.value.y / halfH],
-      });
-    }
+    // the land and the sky behind it take turns, unless the seam is moving and both must keep up with it
+    const all = moving || stage.still;
+    const turn = count++ % 2 === 0;
+    const { at, lens } = views();
+    const view = {
+      seam: [normal.x, normal.y] as [number, number],
+      slid: state.s / halfH,
+      at,
+      lens,
+      lively: shared.uSurge.value,
+      reveal: uniforms.uReveal.value,
+      open: uniforms.uOpen.value,
+      focus: [uniforms.uFocus.value.x / halfH, uniforms.uFocus.value.y / halfH] as [number, number],
+      half: halfH,
+    };
+    const now = stage.still ? 4 : t;
+    if (all || turn) land.land(now, view);
+    if (all || !turn) land.sky(now, view);
     // inside a subject its marvel stands aside for the lists
     const part = leaving ? 0 : views().part;
     const aside = state.s > 0 ? part : 0;

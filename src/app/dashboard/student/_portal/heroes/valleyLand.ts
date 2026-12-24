@@ -4,7 +4,7 @@
 // the observatory stands (observatory.ts). Each point of the picture is only ever one of the two, so it costs what one
 // valley costs.
 import { FRAG } from "@/lib/valley/shader";
-import { NIGHT_SKY } from "./nightSky";
+import { NIGHT_IN_WATER } from "./nightSky";
 
 const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`Not in the valley's shader: ${from.slice(0, 60)}`);
@@ -152,11 +152,17 @@ export const HALVES_FRAG = (() => {
     "float cover(float z) { return",
     "float cover(float z) { if (MATH > .5) return .2; return"
   );
-  // the night has its own sky
+  // the night's own sky is drawn behind this picture (nightSky.ts), and seen where there is no land; the lake gives
+  // back its colors
   s = swap(
     s,
     "vec3 sky(vec3 rd, float sharp) {",
-    `${NIGHT_SKY}vec3 sky(vec3 rd, float sharp) {\n  if (MATH > .5) return nightSky(rd, sharp);`
+    `${NIGHT_IN_WATER}vec3 sky(vec3 rd, float sharp) {\n  if (MATH > .5) return nightInWater(rd);`
+  );
+  s = swap(
+    s,
+    "col = sky(rd, 1.);",
+    "if (MATH > .5) { gl_FragColor = vec4(0.); return; }\n    col = sky(rd, 1.);"
   );
   // the way in, out from the seam, and the way out, an iris with a soft edge
   s = swap(

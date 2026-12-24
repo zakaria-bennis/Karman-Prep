@@ -26,14 +26,12 @@ export const SEAM = /* glsl */ `
   }
 `;
 
-/* a vector between two stars: a fine line that stops just short of each, and a slow light that travels along it. Where
-   it is, how far it is drawn and how much of it is left are worked out in constellations.ts. */
+/* a vector between two stars: a fine line with a faint halo, and a slow light that travels along it */
 export const VECTOR_VERT = /* glsl */ `
-  attribute vec3 aLine;   // how far along (in the figure's units), across (-1 to 1), and its whole length
-  attribute vec2 aShow;   // how much of it is left, and 1 while its end is still being drawn
-  varying vec3 vLine; varying vec2 vShow; varying vec2 vWorld;
+  attribute float aAlong; attribute float aAcross; attribute float aOrder; attribute float aLen;
+  varying float vAlong; varying float vAcross; varying float vOrder; varying float vLen; varying vec2 vWorld;
   void main() {
-    vLine = aLine; vShow = aShow;
+    vAlong = aAlong; vAcross = aAcross; vOrder = aOrder; vLen = aLen;
     vec4 w = modelMatrix * vec4(position, 1.0);
     vWorld = w.xy;
     gl_Position = projectionMatrix * viewMatrix * w;
@@ -41,49 +39,52 @@ export const VECTOR_VERT = /* glsl */ `
 `;
 export const VECTOR_FRAG = /* glsl */ `
   precision highp float;
-  uniform float uTime, uSurge, uFade, uS, uSeed; uniform vec2 uN;
-  varying vec3 vLine; varying vec2 vShow; varying vec2 vWorld;
+  uniform float uDraw, uCount, uTime, uSurge, uFade, uS, uSeed; uniform vec2 uN;
+  varying float vAlong; varying float vAcross; varying float vOrder; varying float vLen; varying vec2 vWorld;
   void main() {
-    if (vShow.x <= 0.0 || dot(uN, vWorld) - uS < 0.0) discard;  // the seam cuts it
-    float at = vLine.x, off = abs(vLine.y), left = vLine.z - at;
-    float core = exp(-off * off * 60.0);
-    float air = exp(-off * 4.4) * smoothstep(1.0, 0.6, off);
-    float run = pow(0.5 + 0.5 * sin(at * 5.0 - uTime * (0.9 + uSurge * 2.0) + uSeed * 9.0), 4.0);
-    float tip = exp(-left * 13.0) * vShow.y;                    // the end, while it is drawn
-    float gap = smoothstep(0.025, 0.07, at) * mix(smoothstep(0.025, 0.07, left), 1.0, vShow.y);
-    vec3 col = mix(vec3(0.55, 0.72, 1.0), vec3(0.92, 0.96, 1.0), core * 0.6 + tip * 0.4);
-    float a = (core * (0.58 + 0.3 * run) + air * 0.1) * gap * (1.0 + uSurge * 0.5) + tip * (core + air * 0.4) * 0.8;
-    gl_FragColor = vec4(col, a * uFade * vShow.x);
+    if (dot(uN, vWorld) - uS < 0.0) discard;                 // the seam cuts it
+    float t = clamp(uDraw * uCount - vOrder, 0.0, 1.0);        // how much of this vector is drawn
+    if (vAlong > t) discard;
+    float core = exp(-vAcross * vAcross * 70.0);
+    float halo = exp(-abs(vAcross) * 4.5);
+    float breath = 0.75 + 0.25 * sin(uTime * 0.8 + uSeed * 6.0);                        // it breathes
+    float run = 0.5 + 0.5 * sin(vAlong * vLen * 9.0 - uTime * (1.1 + uSurge * 2.5) + vOrder);   // and flows
+    float tip = exp(-abs(vAlong - t) * vLen * 22.0) * step(t, 0.999) * core;           // the end, while it is drawn
+    float ends = smoothstep(0.0, 0.08, vAlong) * smoothstep(1.0, 0.92, vAlong);
+    vec3 col = mix(vec3(0.60, 0.76, 1.0), vec3(0.95, 0.95, 1.0), core);
+    float a = (core * (0.30 + 0.16 * run) + halo * 0.055) * breath * ends * (1.0 + uSurge * 0.7) + tip * 0.5;
+    gl_FragColor = vec4(col, a * uFade);
   }
 `;
 export const STAR_VERT = /* glsl */ `
-  attribute vec2 aStar;   // how bright it is now, and its own chance (its color, when it twinkles)
+  attribute float aMag; attribute float aPhase; attribute float aLit;
   uniform float uPx;
-  varying vec2 vStar; varying vec2 vWorld;
+  varying float vPhase; varying float vLit; varying vec2 vWorld;
   void main() {
-    vStar = aStar;
+    vPhase = aPhase; vLit = aLit;
     vec4 w = modelMatrix * vec4(position, 1.0);
     vWorld = w.xy;
     gl_Position = projectionMatrix * viewMatrix * w;
-    gl_PointSize = uPx;
+    gl_PointSize = uPx * (0.6 + aMag * 0.4);
   }
 `;
-/* a star as a lens gives it: a hard bright point, and a little light spilled round the brighter ones */
 export const STAR_FRAG = /* glsl */ `
   precision highp float;
-  uniform float uTime, uSurge, uFade, uS; uniform vec2 uN;
-  varying vec2 vStar; varying vec2 vWorld;
+  uniform float uDraw, uCount, uTime, uSurge, uFade, uS, uJoined; uniform vec2 uN;
+  varying float vPhase; varying float vLit; varying vec2 vWorld;
   void main() {
     if (dot(uN, vWorld) - uS < 0.0) discard;
-    float mag = vStar.x, own = vStar.y;
-    float r = length(gl_PointCoord - 0.5);
-    float tw = 0.88 + 0.12 * sin(uTime * (1.4 + own * 1.6) + own * 30.0);
-    float size = 0.024 + 0.024 * mag;
-    float core = exp(-r * r / (2.0 * size * size));
-    float spill = 0.2 * mag * mag / (1.0 + pow(r / 0.07, 2.0));
-    vec3 tint = own < 0.55 ? vec3(0.72, 0.84, 1.0) : own < 0.8 ? vec3(1.0, 0.97, 0.92) : vec3(1.0, 0.82, 0.62);
-    vec3 col = mix(tint, vec3(1.0), core * 0.7);
-    float a = (core * (0.15 + 1.05 * mag) + spill * (1.0 + uSurge * 0.5)) * tw * smoothstep(0.5, 0.25, r);
+    vec2 c = gl_PointCoord - 0.5;
+    float r = length(c);
+    float reach = uDraw * uCount - vLit;                       // has the drawing reached this star yet
+    float lit = smoothstep(-0.15, 0.25, reach) * uJoined;
+    float flare = exp(-abs(reach) * 3.0) * uJoined;            // a small flare as the vector arrives
+    float tw = 0.72 + 0.28 * sin(uTime * (1.4 + vPhase * 1.6) + vPhase * 30.0);
+    float core = exp(-r * r * 260.0);
+    float halo = exp(-r * 12.0) * 0.22;
+    vec3 col = mix(vec3(0.70, 0.84, 1.0), vec3(1.0, 0.97, 0.90), core);
+    float a = (core * 1.1 + halo * tw) * (0.5 + 0.5 * lit) * (1.0 + uSurge * 0.6) + flare * (core + halo * 0.8);
+    a *= smoothstep(0.5, 0.3, r);                              // nothing reaches the corners of the point's square
     gl_FragColor = vec4(col, a * uFade);
   }
 `;

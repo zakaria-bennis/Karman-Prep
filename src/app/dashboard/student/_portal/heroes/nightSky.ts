@@ -1,48 +1,87 @@
-// The night over the Library's observatory (founder, 2026-12-23: "a little bit more realistic"): what a camera left open
-// under a truly dark sky brings back. Very many faint stars and only a few bright ones, each a point of its own warmth;
-// the Milky Way standing over the dome, with its dust and its star clouds; a little aurora low behind the mountains.
-// It is GLSL for the valley's shader (valleyLand.ts), which calls it wherever Math's half looks at the sky.
-export const NIGHT_SKY = /* glsl */ `
-/* one depth of stars: K cells to a unit, few of them filled, lit as real stars are (for each bright one, many faint) */
-vec3 starsAt(vec2 q, float K, float seed, float fill, float faint, float most, float glare) {
-  vec2 g = q * K + seed, id = floor(g), f = fract(g) - .5;
-  if (tx(id + 59.) > fill) return vec3(0.);
-  float a = tx(id), b = tx(id + 91.), c = tx(id + 37.);
-  float px = K * 2. / (uRes.y * uLens.y);                       /* one point of the picture, in cells */
-  float d = length(f - (vec2(b, c) - .5) * .7), s = px * .62;
-  float flux = min(faint * pow(max(a, .001), -.95), most);
-  float tw = 1. - (.12 + .3 * smoothstep(.3, 0., q.y)) * (.5 + .5 * sin(uTime * (1.3 + b * 3.) + c * 60.));
-  float shine = exp(-d * d / (2. * s * s)) + glare * flux * .1 / (1. + pow(d / (s * 2.2), 2.)) * smoothstep(.45, .1, d);
-  vec3 tint = c < .5 ? mix(vec3(.66, .79, 1.), vec3(1.), c * 2.) : mix(vec3(1.), vec3(1., .74, .5), (c - .5) * 2.);
-  return mix(vec3(1.), tint, .45 + .4 * glare) * flux * shine * tw;
+// The night over the Library's observatory: the live site's own sky (founder, 2026-12-23: "I'd prefer that sky ... just a
+// little bit more high quality in terms of detail"). Its colors, its Milky Way with the dust lanes, its breathing nebula
+// and its stars are the same, each in the same place, wheeling slowly about a pole above the stage. What is finer: the
+// dust and the nebula have two more sizes of wisp, two more depths of very faint stars lie behind the three, the Milky
+// Way has its grain of stars too small to tell apart, and it is drawn as sharp as the screen, on a canvas of its own
+// behind the land (valleyScene.ts).
+const COLORS = /* glsl */ `
+vec3 nightBase(float y) {
+  vec3 c = mix(vec3(0.09, 0.12, 0.31), vec3(0.015, 0.02, 0.09), smoothstep(0.0, 1.0, y));
+  return c + vec3(0.10, 0.26, 0.34) * exp(-y * 5.5) * 0.7;        // the last light on the horizon
 }
-vec3 nightSky(vec3 rd, float sharp) {
-  float y = max(rd.y, 0.);
-  vec2 q = rd.xy / (1. + rd.z) * 2.;
-  vec3 c = mix(vec3(.011, .024, .042), vec3(.0024, .0044, .0125), pow(y, .4));
-  c += vec3(.012, .03, .032) * exp(-y * 13.);                    /* airglow along the mountains */
-  /* the Milky Way: a broad glow, star clouds along its spine that warm toward its heart, and dust torn across them */
-  vec2 along = normalize(vec2(.42, .9)), off = vec2(-along.y, along.x), p = q - vec2(.2, .24);
-  vec2 w = vec2(fbm(q * 3.1 + 5.), fbm(q * 3.1 + 19.)) - .48;
-  float far = dot(p, off) + w.x * .2, near = dot(p, along) + w.y * .2;
-  float wide = exp(-far * far * 15.), spine = exp(-far * far * 85.);
-  float puffs = smoothstep(.22, .78, fbm(q * 7. + w * 2. + 11.)), fine = fbm(q * 26. + w * 5. + 3.);
-  float dust = fbm(vec2(near * 6., far * 13.) + w * 4.5 + 23.) + .3 * (fine - .48);
-  float lane = smoothstep(.34, .66, dust) * exp(-pow((far - .012) * 8.5, 2.));
-  float heart = smoothstep(.6, -.3, near);
-  float light = wide * (.16 + .42 * puffs) + spine * (.22 + 1.05 * puffs * (.55 + .9 * fine)) * (.6 + .7 * heart);
-  light *= 1. - .8 * lane;
-  float grain = pow(n2(q * 330.), 3.) * 2.1 + .55;                /* the stars too faint and too many to tell apart */
-  vec3 hue = mix(vec3(.5, .62, 1.), vec3(1., .84, .7), clamp(spine * (.35 + .5 * heart) * (.6 + .6 * puffs), 0., 1.));
-  c += hue * light * .03 * mix(1., grain, .6) * (1. + .3 * uLively);
-  c += vec3(.9, .2, .36) * smoothstep(.56, .74, fbm(q * 9. + 41.)) * spine * .012;
-  c += aurora(rd) * .3 * smoothstep(.34, .1, y);
-  if (sharp > .5) {
-    float clear = smoothstep(.0, .14, y);                        /* the air swallows the ones at the horizon */
-    c += clear * (starsAt(q, 118., 3.3, .34 + .6 * light, .0075, .1, 0.)
-      + starsAt(q * mat2(.8, .6, -.6, .8), 40., 17.1, .42 + .3 * light, .015, .5, .35)
-      + starsAt(q, 8.5, 41.7, .5, .13, 1.6, 1.));
-  } else c += hue * light * .012;
+`;
+
+export const NIGHT_FRAG = /* glsl */ `
+precision highp float;
+uniform vec2 uRes, uN, uFocus;
+uniform float uTime, uS, uSurge, uReveal, uOpen, uHalfH;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+// four sizes of wisp make the live sky; the two finer ones only add detail, and leave its brightness alone
+float fbm(vec2 p) {
+  float a = 0.5, s = 0.0;
+  for (int i = 0; i < 6; i++) { s += a * (noise(p) - (i > 3 ? 0.5 : 0.0)); p = p * 2.03 + 17.1; a *= i > 2 ? 0.7 : 0.5; }
+  return s;
+}
+${COLORS}
+vec3 night(vec2 p, float y, vec2 half_, float px) {
+  vec3 c = nightBase(y);
+  // the whole sky wheels slowly about a pole above the stage
+  float a = uTime * 0.006;
+  vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * (p - vec2(half_.x * 0.3, half_.y * 1.5));
+  // the Milky Way: a band of light with dust lanes through it
+  float along = dot(q, vec2(0.8, 0.6));
+  float across = dot(q, vec2(-0.6, 0.8)) + 2.1 + 0.4 * sin(along * 0.5);
+  float dust = fbm(q * 0.9 + vec2(0.0, uTime * 0.004));
+  float lane = fbm(q * 2.3 + 9.0);
+  float band = exp(-across * across * 0.9) * (0.4 + dust);
+  band *= 1.0 - 0.65 * smoothstep(0.45, 0.75, lane) * exp(-across * across * 2.6);
+  float grain = noise(q * 44.0) * noise(q * 97.0 + 5.0) - 0.25;
+  c += band * (1.0 + 0.55 * grain) * mix(vec3(0.30, 0.30, 0.66), vec3(0.80, 0.56, 0.62), dust) * (0.6 + 0.12 * uSurge);
+  c += vec3(0.14, 0.36, 0.44) * fbm(q * 0.33 + vec2(uTime * 0.012, 4.0)) * 0.2;   // a nebula that breathes
+  c += vec3(0.34, 0.16, 0.42) * fbm(q * 0.5 - vec2(uTime * 0.008, 1.0)) * 0.16;
+  // stars in five depths: a few bright, very many faint, more of them inside the band
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i), back = i > 2 ? 0.5 : 1.0;
+    float sc = 6.0 + fi * 7.0;
+    vec2 g = q * sc + fi * 17.3; vec2 id = floor(g); vec2 f = fract(g) - 0.5;
+    float h = hash(id);
+    float there = step(0.64 - band * 0.34 - min(fi, 2.0) * 0.05, h);
+    vec2 off = (vec2(hash(id + 3.1), hash(id + 5.7)) - 0.5) * 0.72;
+    float d = length(f - off) / sc * 6.0;
+    float bright = pow(hash(id + 9.2), 3.0 + fi * 1.5);
+    float wide = max(mix(0.03, 0.11, bright) * (i > 2 ? 0.7 : 1.0), px * 7.5);   // never finer than the screen can hold
+    float core = smoothstep(wide, 0.0, d);
+    float glow = exp(-d * 30.0) * bright * 0.7;
+    float tw = 0.7 + 0.3 * sin(uTime * (1.2 + h * 3.5) + h * 80.0);
+    vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.84, 0.66), hash(id + 7.7));
+    c += tint * (core * (0.35 + bright * 1.7) + glow) * tw * there * back;
+  }
   return c;
+}
+void main() {
+  vec2 full = (gl_FragCoord.xy * 2.0 - uRes) / uRes.y;
+  float d = dot(uN, full) - uS;
+  if (d < -0.02) { gl_FragColor = vec4(0.0); return; }          // Reading and Writing's half, but for a hair under the seam
+  float px = 2.0 * uHalfH / uRes.y;
+  vec3 c = night(full * uHalfH, full.y * 0.5 + 0.5, vec2(uHalfH * uRes.x / uRes.y, uHalfH), px);
+  c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+  // the way in and the way out, as the land has them (valleyLand.ts)
+  float shut = uOpen * 4.4 - 0.45;
+  float seen = (1.0 - smoothstep(uReveal * 5.0, uReveal * 5.0 + 0.06, abs(d))) * (uOpen <= 0.0 ? 1.0 : smoothstep(shut - 0.45, shut, length(full - uFocus)));
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0) * seen, seen);
+}`;
+
+/** The same sky as the land's own water gives it back: only its colors. The land is worked out in light and toned at
+ *  the end, so they are taken back through that tone. */
+export const NIGHT_IN_WATER = /* glsl */ `
+${COLORS}
+vec3 nightInWater(vec3 rd) {
+  vec3 y = pow(nightBase(clamp(.35 + rd.y * 1.1, 0., 1.)), vec3(2.2));
+  vec3 a = 2.43 * y - 2.51, b = .59 * y - .03;
+  return (-b - sqrt(b * b - .56 * a * y)) / (2. * a) / 2.6;
 }
 `;

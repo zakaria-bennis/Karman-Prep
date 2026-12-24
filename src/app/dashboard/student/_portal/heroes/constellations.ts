@@ -1,66 +1,293 @@
-// The constellations over the Library's observatory: mathematical signs written in stars (constellationFigures.ts). They
-// keep changing, and the same stars make them all (founder, 2026-12-23: "I do like when stars move and the lines between
-// them slowly stretch, but then vanish as the star moves to make a different constellation"). One by one the stars of a
-// figure set off for their places in the next; the lines that held them stretch after them, thin out and are gone; and as
-// two that belong together arrive, a new line runs from one to the other.
+// The constellations over the Library's observatory, as the live site has them: quiet on purpose (founder, 2026-11-15:
+// "very subtle and low-key, but also breathing and flowing ... just slightly more prominent than the background stars").
+// They are small, made only of straight vectors from star to star, and they keep changing: each one is drawn, held, drawn
+// back, and comes again as another figure (an isosceles triangle, a parallelogram, a sideways M, the sum sign). Larger
+// mathematical signs were tried in their place and turned down (founder, 2026-12-23). The hexagon, the graph and the plus
+// (which, tilted, is an x of two straight lines) are out at his word the same day.
+import { gsap } from "gsap";
 import * as THREE from "three";
-import { FIGURES, type P } from "./constellationFigures";
 import type { Stage } from "./stage";
 import { STAR_FRAG, STAR_VERT, VECTOR_FRAG, VECTOR_VERT } from "./splitSkyShaders";
 
-/* Where they stand: in the open sky round the observatory, never behind it, as fractions of the stage from its centre
-   on a desktop (wide) and on a phone (tall). They are joined up in this order as more skills become Proficient. Those on
-   the far side of the seam wait there until Math fills the stage. On a phone the first has only the gap between the seam
-   and the mountain. */
-const SLOTS: { wide: P; tall: P; small?: number }[] = [
-  { wide: [0.14, 0.72], tall: [0.6, -0.005], small: 0.36 },
-  { wide: [0.82, 0.66], tall: [-0.12, 0.62] },
-  { wide: [0.56, 0.74], tall: [0.6, 0.42] },
-  { wide: [-0.2, 0.62], tall: [-0.55, 0.36] },
-  { wide: [-0.52, 0.8], tall: [0.62, 0.8] },
-  { wide: [-0.84, 0.6], tall: [-0.62, 0.85] },
-  { wide: [-0.52, 0.36], tall: [0.1, 0.24] },
-  { wide: [-0.12, 0.24], tall: [-0.7, 0.1] },
+type P = [number, number];
+interface Shape {
+  name: string;
+  pts: P[];
+  segs: P[];
+}
+/** A figure from its corners, joined in order (and back to the start when `closed`). */
+const path = (name: string, pts: P[], closed = false): Shape => ({
+  name,
+  pts,
+  segs: pts
+    .map((_, i) => [i, (i + 1) % pts.length] as P)
+    .slice(0, closed ? pts.length : pts.length - 1),
+});
+const ring = (n: number, r = 0.62, turn = 0): P[] =>
+  Array.from({ length: n }, (_, i) => {
+    const a = turn + (i / n) * Math.PI * 2;
+    return [Math.sin(a) * r, Math.cos(a) * r] as P;
+  });
+const BASE: Shape[] = [
+  path(
+    "isosceles triangle",
+    [
+      [-0.5, -0.45],
+      [0.5, -0.45],
+      [0, 0.65],
+    ],
+    true
+  ),
+  path(
+    "parallelogram",
+    [
+      [-0.7, -0.36],
+      [0.3, -0.36],
+      [0.7, 0.36],
+      [-0.3, 0.36],
+    ],
+    true
+  ),
+  path("sideways M", [
+    [-0.4, 0.62],
+    [0.42, 0.62],
+    [-0.34, 0],
+    [0.42, -0.62],
+    [-0.4, -0.62],
+  ]),
+  path("sum sign", [
+    [0.46, 0.42],
+    [0.46, 0.62],
+    [-0.46, 0.62],
+    [0.08, 0],
+    [-0.46, -0.62],
+    [0.46, -0.62],
+    [0.46, -0.42],
+  ]),
+  path("square root", [
+    [-0.75, 0.05],
+    [-0.5, 0.05],
+    [-0.28, -0.6],
+    [0.02, 0.6],
+    [0.78, 0.6],
+  ]),
+  path("pentagon", ring(5), true),
+  {
+    name: "five-pointed star",
+    pts: ring(5, 0.68),
+    segs: [
+      [0, 2],
+      [2, 4],
+      [4, 1],
+      [1, 3],
+      [3, 0],
+    ],
+  },
+  {
+    name: "pi",
+    pts: [
+      [-0.6, 0.5],
+      [0.6, 0.5],
+      [-0.25, 0.5],
+      [-0.3, -0.6],
+      [0.25, 0.5],
+      [0.32, -0.6],
+    ],
+    segs: [
+      [0, 1],
+      [2, 3],
+      [4, 5],
+    ],
+  },
+  {
+    name: "cube",
+    pts: [
+      [-0.5, -0.5],
+      [0.3, -0.5],
+      [0.3, 0.3],
+      [-0.5, 0.3],
+      [-0.15, -0.2],
+      [0.65, -0.2],
+      [0.65, 0.6],
+      [-0.15, 0.6],
+    ],
+    segs: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0],
+      [0, 4],
+      [4, 5],
+      [5, 1],
+      [5, 6],
+      [6, 2],
+      [6, 7],
+      [7, 3],
+      [7, 4],
+    ],
+  },
+  {
+    name: "pyramid",
+    pts: [
+      [0, 0.7],
+      [-0.6, -0.4],
+      [0.2, -0.6],
+      [0.65, -0.25],
+    ],
+    segs: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 2],
+      [2, 3],
+    ],
+  },
+  {
+    name: "right angle",
+    pts: [
+      [-0.6, -0.5],
+      [0.6, -0.5],
+      [-0.6, 0.6],
+      [-0.6, -0.28],
+      [-0.38, -0.28],
+      [-0.38, -0.5],
+    ],
+    segs: [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [3, 4],
+      [4, 5],
+    ],
+  },
+  path("less than", [
+    [0.5, 0.55],
+    [-0.5, 0],
+    [0.5, -0.55],
+  ]),
+  path(
+    "rhombus",
+    [
+      [0, 0.7],
+      [0.45, 0],
+      [0, -0.7],
+      [-0.45, 0],
+    ],
+    true
+  ),
 ];
+/** More stars: every long vector is broken into shorter ones, each joint a star of its own. */
+const SHAPES: Shape[] = BASE.map((shape) => {
+  const pts = [...shape.pts];
+  const segs: P[] = [];
+  shape.segs.forEach(([a, b]) => {
+    const [ax, ay] = shape.pts[a];
+    const [bx, by] = shape.pts[b];
+    const parts = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 0.42));
+    let from = a;
+    for (let k = 1; k < parts; k++) {
+      pts.push([ax + ((bx - ax) * k) / parts, ay + ((by - ay) * k) / parts]);
+      segs.push([from, pts.length - 1]);
+      from = pts.length - 1;
+    }
+    segs.push([from, b]);
+  });
+  return { name: shape.name, pts, segs };
+});
+/* Where they sit: in the open sky round the observatory, as fractions of the stage from its centre on a desktop (wide)
+   and on a phone (tall). They are joined up in this order as more skills become Proficient; those on the far side of the
+   seam wait there until Math fills the stage. */
+const SLOTS: { wide: P; tall: P }[] = [
+  { wide: [0.22, 0.7], tall: [0.6, -0.01] },
+  { wide: [0.84, 0.72], tall: [-0.12, 0.62] },
+  { wide: [0.56, 0.82], tall: [0.6, 0.42] },
+  { wide: [0.92, 0.48], tall: [-0.55, 0.36] },
+  { wide: [0.34, 0.92], tall: [0.62, 0.8] },
+  { wide: [0.7, 0.56], tall: [-0.62, 0.85] },
+  { wide: [-0.2, 0.62], tall: [0.1, 0.24] },
+  { wide: [-0.52, 0.8], tall: [-0.7, 0.1] },
+  { wide: [-0.84, 0.6], tall: [0.3, 0.94] },
+  { wide: [-0.52, 0.36], tall: [-0.3, 0.2] },
+  { wide: [-0.12, 0.3], tall: [0.76, 0.2] },
+  { wide: [-0.34, 0.92], tall: [-0.8, 0.6] },
+];
+const WIDTH = 0.11;
 
-/** Every constellation is the same number of stars; those a figure has no place for wait loose around it. */
-export const STARS = Math.max(...FIGURES.map((f) => f.stars.length)) + 3;
-const LINES = Math.max(...FIGURES.map((f) => f.lines.length));
-/** Half a line's ribbon: room for it and the faint light round it. */
-const WIDTH = 0.075;
-/** Seconds: the longest a star waits before it sets off, and its journey. */
-const WAIT = 2.2;
-const GO = 3.8;
+function vectorsOf(shape: Shape): THREE.BufferGeometry {
+  // each vector is a thin ribbon: four corners, wide enough to hold its halo
+  const pos: number[] = [];
+  const along: number[] = [];
+  const across: number[] = [];
+  const order: number[] = [];
+  const len: number[] = [];
+  const index: number[] = [];
+  shape.segs.forEach(([i, j], k) => {
+    const a = new THREE.Vector2(...shape.pts[i]);
+    const b = new THREE.Vector2(...shape.pts[j]);
+    const dir = b.clone().sub(a);
+    const length = dir.length();
+    dir.normalize();
+    const n = new THREE.Vector2(-dir.y, dir.x).multiplyScalar(WIDTH);
+    const corners: [THREE.Vector2, number, number][] = [
+      [a, 0, 1],
+      [a, 0, -1],
+      [b, 1, 1],
+      [b, 1, -1],
+    ];
+    corners.forEach(([p, al, ac]) => {
+      const at = p.clone().addScaledVector(n, ac);
+      pos.push(at.x, at.y, 0);
+      along.push(al);
+      across.push(ac);
+      order.push(k);
+      len.push(length);
+    });
+    index.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 2, k * 4 + 1, k * 4 + 3);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("aAlong", new THREE.Float32BufferAttribute(along, 1));
+  geo.setAttribute("aAcross", new THREE.Float32BufferAttribute(across, 1));
+  geo.setAttribute("aOrder", new THREE.Float32BufferAttribute(order, 1));
+  geo.setAttribute("aLen", new THREE.Float32BufferAttribute(len, 1));
+  geo.setIndex(index);
+  return geo;
+}
 
-const ease = (k: number) => {
-  const v = Math.max(0, Math.min(1, k));
-  return v * v * v * (v * (v * 6 - 15) + 10);
-};
-const between = (a: number, b: number, v: number) => {
-  const k = Math.max(0, Math.min(1, (v - a) / (b - a)));
-  return k * k * (3 - 2 * k);
-};
-/** The same number every time, 0 to 1. */
-const chance = (a: number, b: number) => {
-  const v = Math.sin((a + 1) * 12.9898 + (b + 1) * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-};
-
-/** Which star takes which place in the next figure: each place gets the nearest star still free, so few cross. */
-export function places(from: readonly P[], next: readonly P[]): number[] {
-  const far: [number, number, number][] = [];
-  next.forEach(([x, y], n) =>
-    from.forEach(([a, b], s) => far.push([Math.hypot(a - x, b - y), n, s]))
+function starsOf(shape: Shape, seed: number): THREE.BufferGeometry {
+  // a star lights when the first vector to touch it gets there
+  const lit = shape.pts.map((_, i) => {
+    let at = Infinity;
+    shape.segs.forEach(([a, b], k) => {
+      if (a === i) at = Math.min(at, k);
+      if (b === i) at = Math.min(at, k + 1);
+    });
+    return at;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+      shape.pts.flatMap(([x, y]) => [x, y, 0]),
+      3
+    )
   );
-  far.sort((a, b) => a[0] - b[0]);
-  const star = Array<number>(next.length).fill(-1);
-  const taken = new Set<number>();
-  for (const [, n, s] of far) {
-    if (star[n] >= 0 || taken.has(s)) continue;
-    star[n] = s;
-    taken.add(s);
-  }
-  return star;
+  geo.setAttribute(
+    "aMag",
+    new THREE.Float32BufferAttribute(
+      shape.pts.map((_, i) => ((i * 7 + seed * 3) % 5) / 5),
+      1
+    )
+  );
+  geo.setAttribute(
+    "aPhase",
+    new THREE.Float32BufferAttribute(
+      shape.pts.map((_, i) => (i * 0.37 + seed * 0.21) % 1),
+      1
+    )
+  );
+  geo.setAttribute("aLit", new THREE.Float32BufferAttribute(lit, 1));
+  return geo;
 }
 
 export interface SkyUniforms {
@@ -70,15 +297,11 @@ export interface SkyUniforms {
   uSurge: { value: number };
   uFade: { value: number };
 }
-interface Line {
-  a: number;
-  b: number;
-  /** Its length at rest. */
-  rest: number;
-}
 
-/** One constellation: its stars, the lines that hold them, and the ones it is letting go of. */
-function constellation(stage: Stage, shared: SkyUniforms, seed: number, joined: boolean) {
+/** `share` is how much of Math is Proficient. */
+export function buildConstellations(stage: Stage, shared: SkyUniforms, share: number) {
+  // the more skills are Proficient, the more of them are joined up; the rest wait as loose stars
+  const joined = Math.max(1, Math.round(Math.max(0, Math.min(1, share)) * SLOTS.length));
   const glow = {
     transparent: true,
     depthWrite: false,
@@ -86,194 +309,90 @@ function constellation(stage: Stage, shared: SkyUniforms, seed: number, joined: 
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   };
-  const px = { value: 30 };
-  const uniforms = { ...shared, uPx: px, uSeed: { value: seed } };
-  const live = (geo: THREE.BufferGeometry, name: string, count: number, size: number) => {
-    const a = new THREE.BufferAttribute(new Float32Array(count * size), size);
-    a.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute(name, a);
-    return a;
-  };
-  const dots = new THREE.BufferGeometry();
-  const dotAt = live(dots, "position", STARS, 3);
-  const dotStar = live(dots, "aStar", STARS, 2);
-  const ribbons = new THREE.BufferGeometry();
-  const most = LINES * 2;
-  const lineAt = live(ribbons, "position", most * 4, 3);
-  const lineIs = live(ribbons, "aLine", most * 4, 3);
-  const lineShow = live(ribbons, "aShow", most * 4, 2);
-  ribbons.setIndex(
-    Array.from({ length: most }, (_, k) => [0, 1, 2, 2, 1, 3].map((c) => k * 4 + c)).flat()
-  );
-  const layer = (vertexShader: string, fragmentShader: string) =>
-    new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, ...glow });
-  const lines = new THREE.Mesh(ribbons, layer(VECTOR_VERT, VECTOR_FRAG));
-  const stars = new THREE.Points(dots, layer(STAR_VERT, STAR_FRAG));
-  lines.frustumCulled = stars.frustumCulled = false;
-  lines.renderOrder = -5;
-  stars.renderOrder = -4;
-  const group = new THREE.Group();
-  group.add(lines, stars);
-
-  /** A place in the open sky about the figure. */
-  const loose = (s: number, turn: number): P => {
-    const a = chance(s, seed + turn * 7) * Math.PI * 2;
-    const r = 0.75 + chance(s, seed + turn * 7 + 3) * 0.65;
-    return [Math.cos(a) * r, Math.sin(a) * r];
-  };
-  let turn = 0;
-  let figure = seed % FIGURES.length;
-  const now: P[] = Array.from({ length: STARS }, (_, s) => loose(s, 0));
-  let from: P[] = now.map((p) => [...p]);
-  let to: P[] = now.map((p) => [...p]);
-  /** How bright each star was and will be, and when it sets off. */
-  const dim = (s: number) => 0.16 + 0.2 * chance(s, seed + 40);
-  let was = now.map((_, s) => dim(s));
-  let will = [...was];
-  let sets = now.map(() => 0);
-  let held: Line[] = [];
-  let letting: Line[] = [];
-  let clock = 0;
-  /** A small figure on a phone keeps its lines as wide as a large one's. */
-  let broad = 1;
-  let hold = 0;
-
-  /** Sets every star off toward the next figure. */
-  const next = () => {
-    const f = FIGURES[figure % FIGURES.length];
-    from = now.map((p) => [...p]);
-    was = [...will];
-    const star = places(from, f.stars);
-    to = from.map((_, s) => loose(s, turn));
-    will = from.map((_, s) => dim(s));
-    star.forEach((s, n) => {
-      // no star stands exactly on the ruler's line
-      const [x, y] = f.stars[n];
-      to[s] = [x + (chance(n, turn) - 0.5) * 0.035, y + (chance(n, turn + 9) - 0.5) * 0.035];
-      const ends = f.lines.filter(([a, b]) => a === n || b === n).length;
-      will[s] = (ends === 2 ? 0.5 : 0.85) + 0.15 * chance(n, seed + 5);
-    });
-    sets = from.map((_, s) => chance(s, turn + seed) * WAIT);
-    letting = held;
-    held = f.lines.map(([a, b]) => ({
-      a: star[a],
-      b: star[b],
-      rest: Math.hypot(f.stars[a][0] - f.stars[b][0], f.stars[a][1] - f.stars[b][1]),
-    }));
-    // the first figure forms sooner, so there is something to see at once
-    clock = turn === 0 ? WAIT : 0;
-    hold = 6.5 + chance(turn, seed) * 4;
-    turn += 1;
-    figure += 5;
-  };
-
-  /** One ribbon, from one star toward another as far as it is drawn. */
-  const put = (k: number, line: Line, drawn: number, left: number) => {
-    const [ax, ay] = now[line.a];
-    const [bx, by] = now[line.b];
-    const long = Math.hypot(bx - ax, by - ay) || 1e-4;
-    const dx = (bx - ax) / long;
-    const dy = (by - ay) / long;
-    // a line that is stretched is drawn out thinner
-    const wide = WIDTH * broad * Math.min(1, 0.55 + (0.45 * line.rest) / long);
-    for (let c = 0; c < 4; c++) {
-      const end = c > 1 ? long * drawn : 0;
-      const side = c % 2 ? -1 : 1;
-      const v = k * 4 + c;
-      lineAt.setXYZ(v, ax + dx * end - dy * side * wide, ay + dy * end + dx * side * wide, 0);
-      lineIs.setXYZ(v, end, side, long * drawn);
-      lineShow.setXY(v, drawn > 0 ? left : 0, drawn < 1 ? 1 : 0);
+  const slots = SLOTS.map((slot, i) => {
+    const group = new THREE.Group();
+    const own = {
+      uDraw: { value: 0 },
+      uCount: { value: 1 },
+      uSeed: { value: i * 0.37 },
+      uJoined: { value: i < joined ? 1 : 0 },
+    };
+    const px = { value: 30 };
+    const vectors = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.ShaderMaterial({
+        uniforms: { ...shared, ...own },
+        vertexShader: VECTOR_VERT,
+        fragmentShader: VECTOR_FRAG,
+        ...glow,
+      })
+    );
+    const stars = new THREE.Points(
+      new THREE.BufferGeometry(),
+      new THREE.ShaderMaterial({
+        uniforms: { ...shared, ...own, uPx: px },
+        vertexShader: STAR_VERT,
+        fragmentShader: STAR_FRAG,
+        ...glow,
+      })
+    );
+    vectors.frustumCulled = stars.frustumCulled = false;
+    vectors.renderOrder = -5;
+    stars.renderOrder = -4;
+    vectors.visible = i < joined;
+    group.add(vectors, stars);
+    stage.scene.add(group);
+    let at = (i * 5 + 2) % SHAPES.length;
+    const take = (n: number) => {
+      const shape = SHAPES[n % SHAPES.length];
+      vectors.geometry.dispose();
+      stars.geometry.dispose();
+      vectors.geometry = vectorsOf(shape);
+      stars.geometry = starsOf(shape, i);
+      own.uCount.value = shape.segs.length;
+    };
+    take(at);
+    if (stage.still) own.uDraw.value = 1;
+    else if (i < joined) {
+      // drawn star by star, held, drawn back, and begun again as the next figure
+      const cycle = () => {
+        const count = own.uCount.value;
+        gsap
+          .timeline({ onComplete: cycle })
+          .to(own.uDraw, { value: 1, duration: 0.7 * count, ease: "sine.inOut" })
+          .to(
+            own.uDraw,
+            { value: 0, duration: 0.5 * count, ease: "sine.inOut" },
+            `+=${6 + i * 1.3}`
+          )
+          .call(() => take((at += 3 + (i % 4))))
+          .to({}, { duration: 0.6 });
+      };
+      gsap.delayedCall(0.6 + i * 0.7, cycle);
     }
-  };
-
-  const draw = (dt: number) => {
-    clock += dt;
-    const arrived = (s: number) => (clock - sets[s]) / GO;
-    for (let s = 0; s < STARS; s++) {
-      const k = ease(arrived(s));
-      const [ax, ay] = from[s];
-      const [bx, by] = to[s];
-      // none goes in a straight line
-      const bow = (chance(s, turn) - 0.5) * 0.7 * k * (1 - k);
-      now[s] = [ax + (bx - ax) * k - (by - ay) * bow, ay + (by - ay) * k + (bx - ax) * bow];
-      dotAt.setXYZ(s, now[s][0], now[s][1], 0);
-      dotStar.setXY(s, was[s] + (will[s] - was[s]) * k, chance(s, seed + 20));
-    }
-    let k = 0;
-    // the old lines stretch after their stars, and are gone by the time they are three times as long
-    for (const line of letting) {
-      const [ax, ay] = now[line.a];
-      const [bx, by] = now[line.b];
-      const long = Math.hypot(bx - ax, by - ay);
-      const pull = long / Math.max(0.12, line.rest);
-      const late = Math.max(arrived(line.a), arrived(line.b));
-      put(k++, line, 1, between(3.4, 1.3, pull) * between(0.85, 0.5, late));
-    }
-    // a new one runs across once both its stars are nearly there, each a little after the one before
-    held.forEach((line, i) => {
-      const both = Math.max(sets[line.a], sets[line.b]) + GO * 0.86;
-      const begins = Math.max(both, GO * 0.9 + i * 0.13);
-      put(k++, line, between(0, 0.55, clock - begins), 1);
-    });
-    for (; k < most; k++) for (let c = 0; c < 4; c++) lineShow.setXY(k * 4 + c, 0, 0);
-    [dotAt, dotStar, lineAt, lineIs, lineShow].forEach((a) => (a.needsUpdate = true));
-    if (joined && clock > WAIT + GO + LINES * 0.13 + hold) next();
-  };
-  if (joined) {
-    next();
-    if (stage.still) clock = 60;
-  }
-  draw(0);
-  // a figure that stands still is not worked out again every frame
-  const still = () => clock > WAIT + GO + LINES * 0.13 + 0.8;
-  return {
-    group,
-    /** `size` is the figure's own, `dots` the screen's points to a CSS pixel. */
-    fit(size: number, dots: number) {
-      group.scale.setScalar(size);
-      broad = Math.min(2.1, 0.96 / size);
-      px.value = dots * (size < 0.5 ? 22 : 36);
-      draw(0);
-    },
-    step(dt: number) {
-      if (stage.still || !joined) return;
-      if (!still()) return draw(dt);
-      clock += dt;
-      if (clock > WAIT + GO + LINES * 0.13 + hold) {
-        next();
-        draw(0);
-      }
-    },
-  };
-}
-
-/** `share` is how much of Math is Proficient: three figures are always there, and more of them with every skill; the
- *  rest wait as loose stars. */
-export function buildConstellations(stage: Stage, shared: SkyUniforms, share: number) {
-  const joined = Math.round(3 + share * (SLOTS.length - 3));
-  const all = SLOTS.map((slot, i) => {
-    const made = constellation(stage, shared, i, i < joined);
-    stage.scene.add(made.group);
-    return { ...made, slot, home: [0, 0] as P, seed: i * 1.7 };
+    return { group, slot, px, seed: i * 1.7 };
   });
+
   stage.onLayout((l) => {
-    const dots = stage.renderer.domElement.height / l.height;
-    all.forEach((c) => {
-      const at = l.portrait ? c.slot.tall : c.slot.wide;
-      c.home = [at[0] * l.halfW, at[1] * l.halfH];
-      c.fit(l.portrait ? (c.slot.small ?? 0.6) : 0.96, dots);
+    const px = (stage.renderer.domElement.height / (2 * l.halfH)) * (l.portrait ? 0.26 : 0.34);
+    slots.forEach((s) => {
+      const at = l.portrait ? s.slot.tall : s.slot.wide;
+      s.group.userData.home = [at[0] * l.halfW, at[1] * l.halfH];
+      s.group.scale.setScalar(l.portrait ? 0.3 : 0.4);
+      s.px.value = px;
     });
   });
-  // each drifts a little about its place, as the sky turns
-  stage.onFrame((t, dt) =>
-    all.forEach((c) => {
-      c.step(dt);
-      c.group.position.set(
-        c.home[0] + Math.sin(t * 0.07 + c.seed) * 0.06,
-        c.home[1] + Math.cos(t * 0.06 + c.seed * 2) * 0.05,
+  // each drifts a little about its place and turns very slowly
+  stage.onFrame((t) =>
+    slots.forEach((s) => {
+      const home = s.group.userData.home as P | undefined;
+      if (!home) return;
+      s.group.position.set(
+        home[0] + Math.sin(t * 0.11 + s.seed) * 0.12,
+        home[1] + Math.cos(t * 0.09 + s.seed * 2) * 0.08,
         0.1
       );
-      c.group.rotation.z = Math.sin(t * 0.05 + c.seed) * 0.06;
+      s.group.rotation.z = Math.sin(t * 0.07 + s.seed) * 0.14;
     })
   );
 }

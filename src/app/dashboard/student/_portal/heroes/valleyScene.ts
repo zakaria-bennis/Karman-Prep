@@ -1,8 +1,8 @@
-// Draws the land behind the Library's two halves (valleyLand.ts) on its own canvas, under the book, the
-// constellations and the seam. Like the home page's valley it finds for itself how many points the device can
-// draw in time, and draws fewer pictures a second while nothing but the water and the sky is moving.
-import { keepCanvas, letCanvasGo, makeProgram } from "@/lib/flight/gl";
-import { VERT } from "@/lib/valley/shader";
+// Draws what lies behind the Library's two halves, on two canvases under the book, the constellations and the seam: the
+// land (valleyLand.ts), and behind it the night sky over Math (nightSky.ts), which shows through wherever the land has
+// none of its own.
+import { glPicture } from "./glPicture";
+import { NIGHT_FRAG } from "./nightSky";
 import { HALVES_FRAG } from "./valleyLand";
 
 /** Everything is in heights of half the stage, from its middle. */
@@ -18,100 +18,53 @@ export interface LandView {
   /** The land opens like an iris onto the page behind, 0 to 1, from this point. */
   open: number;
   focus: [number, number];
+  /** Half the stage's height, in its own units. */
+  half: number;
 }
 
-const NAMES = [
-  "uNoise",
-  "uRes",
-  "uTime",
-  "uP",
-  "uNight",
-  "uIntro",
-  "uWx",
-  "uN",
-  "uS",
-  "uAt",
-  "uLens",
-  "uLively",
-  "uReveal",
-  "uOpen",
-  "uFocus",
-] as const;
-
 export function valleyScene(box: HTMLElement) {
-  const canvas = document.createElement("canvas");
-  Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
-  box.prepend(canvas);
-  keepCanvas(canvas);
-  const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "high-performance" });
-  const made = gl && makeProgram(gl, VERT, HALVES_FRAG);
-  if (!gl || !made) {
-    canvas.remove();
-    throw new Error("The Library's land could not be drawn");
+  const land = glPicture(box, HALVES_FRAG, {
+    phone: { from: 330_000, most: 640_000, least: 120_000, slow: 8, fast: 3.5 },
+    wide: { from: 700_000, most: 1_500_000, least: 150_000, slow: 16, fast: 7 },
+  });
+  // the sky is all fine points: it is drawn as sharp as the screen, wherever the device can
+  let sky: ReturnType<typeof glPicture>;
+  try {
+    sky = glPicture(box, NIGHT_FRAG, {
+      phone: { from: 900_000, most: 2_600_000, least: 300_000, slow: 7, fast: 3 },
+      wide: { from: 2_600_000, most: 6_000_000, least: 500_000, slow: 10, fast: 5 },
+    });
+  } catch (e) {
+    land.dispose();
+    throw e;
   }
-  const u = Object.fromEntries(
-    NAMES.map((n) => [n, gl.getUniformLocation(made.prog, n)])
-  ) as Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
-  const phone = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
-  const pace = phone
-    ? { from: 330_000, most: 640_000, least: 120_000, slow: 8, fast: 3.5 }
-    : { from: 700_000, most: 1_500_000, least: 150_000, slow: 16, fast: 7 };
-  let points = pace.from;
-  let frames = 0;
-  let slow = 0;
-  let fast = 0;
-
-  const draw = (time: number, v: LandView) => {
-    if (gl.isContextLost()) return;
-    const w = box.clientWidth || 1;
-    const h = box.clientHeight || 1;
-    const k = Math.min(Math.sqrt(points / (w * h)), Math.min(devicePixelRatio || 1, 2));
-    const cw = Math.max(2, Math.round(w * k));
-    const ch = Math.max(2, Math.round(h * k));
-    if (canvas.width !== cw || canvas.height !== ch) {
-      canvas.width = cw;
-      canvas.height = ch;
-      gl.viewport(0, 0, cw, ch);
-    }
-    gl.uniform1i(u.uNoise, 0);
-    gl.uniform2f(u.uRes, cw, ch);
-    gl.uniform1f(u.uTime, time + 40);
-    gl.uniform1f(u.uP, 0.45);
-    gl.uniform1f(u.uNight, 0);
-    gl.uniform1f(u.uIntro, 1);
-    gl.uniform4f(u.uWx, 0, 0, 0, 0);
-    gl.uniform2f(u.uN, ...v.seam);
-    gl.uniform1f(u.uS, v.slid);
-    gl.uniform4f(u.uAt, ...v.at);
-    gl.uniform2f(u.uLens, ...v.lens);
-    gl.uniform1f(u.uLively, v.lively);
-    gl.uniform1f(u.uReveal, v.reveal);
-    gl.uniform1f(u.uOpen, v.open);
-    gl.uniform2f(u.uFocus, ...v.focus);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-
+  const shared = (v: LandView) => ({
+    uN: v.seam,
+    uS: v.slid,
+    uReveal: v.reveal,
+    uOpen: v.open,
+    uFocus: v.focus,
+  });
   return {
-    /** One picture; every so often it is timed, and drawn softer or sharper to suit the device. */
-    draw(time: number, v: LandView) {
-      if (++frames % 24 !== 12) return draw(time, v);
-      const t0 = performance.now();
-      draw(time, v);
-      gl.finish();
-      const ms = performance.now() - t0;
-      slow = ms > pace.slow ? slow + 1 : 0;
-      fast = ms < pace.fast ? fast + 1 : 0;
-      if (slow >= 2) {
-        points = Math.max(pace.least, points * 0.7);
-        slow = 0;
-      } else if (fast >= 4) {
-        points = Math.min(pace.most, points * 1.25);
-        fast = 0;
-      }
+    land(time: number, v: LandView) {
+      land.draw({
+        ...shared(v),
+        uTime: time + 40,
+        uP: 0.45,
+        uNight: 0,
+        uIntro: 1,
+        uWx: [0, 0, 0, 0],
+        uAt: v.at,
+        uLens: v.lens,
+        uLively: v.lively,
+      });
+    },
+    sky(time: number, v: LandView) {
+      sky.draw({ ...shared(v), uTime: time, uSurge: v.lively, uHalfH: v.half });
     },
     dispose() {
-      letCanvasGo(canvas);
-      canvas.remove();
+      land.dispose();
+      sky.dispose();
     },
   };
 }
