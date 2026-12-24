@@ -187,10 +187,14 @@ rubble = wave(24, 61)
 desert.strew("gravel", stones, Drawn, 1500, 5, 60, 0.52, 0.03, 0.16, 2.5, 0.2, lambda x, y: np.clip(0.18 + 0.8 * rubble(x, y), 0.03, 1), 0.4, seed=4)
 desert.strew("stones", stones, Drawn, 300, 5, 130, 0.52, 0.10, 0.9, 5, 0.15, lambda x, y: np.clip(0.25 + 0.6 * rubble(x, y), 0.05, 1), 0.3, seed=5)
 # desert pavement: chips of the mesa's own beds, dark ones with varnish on them, pale ones freshly broken
-chip = [desert.clod(70 + k, desert.pebble(f"chip {k}", tone, "rock_face_03"), flat) for k, (tone, flat) in enumerate((((0.50, 0.20, 0.12), 0.5), ((0.30, 0.14, 0.10), 0.62), ((0.78, 0.42, 0.27), 0.42), ((0.58, 0.25, 0.15), 0.7), ((0.36, 0.18, 0.13), 0.36), ((0.86, 0.60, 0.44), 0.55), ((0.46, 0.19, 0.12), 0.45), ((0.62, 0.30, 0.19), 0.6)))]
+chip = [desert.clod(70 + k, desert.pebble(f"chip {k}", tone, "rock_face_03"), flat) for k, (tone, flat) in enumerate((((0.34, 0.15, 0.10), 0.5), ((0.17, 0.095, 0.08), 0.62), ((0.74, 0.46, 0.32), 0.42), ((0.42, 0.19, 0.12), 0.7), ((0.22, 0.13, 0.11), 0.36), ((0.80, 0.62, 0.48), 0.55), ((0.28, 0.13, 0.095), 0.45), ((0.50, 0.27, 0.19), 0.6)))]
 paved = wave(5.5, 62)
-desert.strew("pavement", chip, Drawn, 5200, 5, 34, 0.52, 0.012, 0.085, 3.0, 0.15, lambda x, y: np.clip(0.10 + 1.3 * paved(x, y) + 0.4 * rubble(x, y), 0.03, 1), 0.4, seed=64)
+desert.strew("pavement", chip, Drawn, 5200, 5, 34, 0.52, 0.014, 0.15, 3.2, 0.15, lambda x, y: np.clip(0.10 + 1.3 * paved(x, y) + 0.4 * rubble(x, y), 0.03, 1), 0.4, seed=64)
 desert.strew("slabs", chip, Drawn, 13, 7, 60, 0.52, 0.16, 0.95, 3.4, 0.22, lambda x, y: np.clip(0.2 + 0.9 * paved(x, y), 0.05, 1), 0.22, seed=65)
+# two ledges of bedrock come through the sand and break up where they do
+ledges = np.array([[2.4, 11.6], [3.0, 12.1], [3.7, 12.3], [-4.4, 14.6], [-5.3, 15.2], [-3.6, 14.9]])
+desert.feet("broken ledges", chip, ledges, Drawn, 6, 0.55, 0.35, 1.35, 0.0, seed=66, lean=0.10)
+desert.feet("off the ledges", chip, ledges, Drawn, 130, 1.3, 0.025, 0.30, 0.1, seed=67)
 fallen = lambda x, y: np.clip((land.slope(x, y, 5) - 9) / 14, 0, 1) * np.clip((58 - land.slope(x, y, 5)) / 10, 0, 1) * np.clip(0.35 + 0.6 * rubble(x, y), 0, 1)
 desert.strew("broken rock", stones + blocks, Drawn, 26, 45, 420, 0.52, 0.12, 1.1, 4, 0.2, fallen, 0.6, seed=14)
 desert.strew("fallen blocks", blocks, land, 2.6, 60, 1300, 0.52, 0.4, 4.0, 5, 0.25, fallen, 0.5, seed=15)
