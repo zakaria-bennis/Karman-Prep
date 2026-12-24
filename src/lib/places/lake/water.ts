@@ -46,8 +46,10 @@ vec3 tilt(vec2 at, float span, float steep) {
     float across = 2. * uHalf / uSize.x * r;
     // a wave of a few points on the screen would only break the picture into grains
     float seen = smoothstep(7., 22., size / mix(across, dot_, abs(to.y)));
-    float phase = k * dot(p, to) + 6. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) - mod(sqrt(9.81 * k) * uTime, 6.2832) + n * 2.1;
-    float group = .45 + .55 * sin(phase * .137 + n * 1.3 + uTime * .11);
+    // each at the speed of its own length, so long ones overtake short ones; their groups come on at half that speed
+    float place = k * dot(p, to) + 6. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) + n * 2.1, run = sqrt(9.81 * k) * uTime;
+    float phase = place - mod(run, 6.2832);
+    float group = .45 + .55 * sin(place * .137 - mod(run * .0685, 6.2832) + n * 1.3);
     slope += to * cos(phase) * group * seen * (1. - .055 * n);
     size *= .68;
   }
@@ -57,8 +59,10 @@ vec2 ripple(vec2 at, float span, float steep) {
   float water = mask(at);
   if (water < .01) return vec2(0.);
   vec2 slope = tilt(at, span, steep).xy;
-  // a mirror turned by an angle shows what lies twice that angle off
-  vec2 by = vec2(slope.x * .5, slope.y) * 2. / (2. * uHalf) * vec2(1., uPlate.x / uPlate.y);
+  // a mirror turned by an angle shows what lies twice that angle off, up and down; to the side hardly anything, the less the
+  // flatter one looks along the water: so what it shows is drawn out downwards and never sideways
+  vec3 d = look(at);
+  vec2 by = vec2(slope.x * max(-d.z, 0.) / length(d), slope.y) * 2. / (2. * uHalf) * vec2(1., uPlate.x / uPlate.y);
   by = clamp(by, -.03, .03);
   // never reach onto a stone or the far shore
   return by * water * mask(at + by) * mask(at + by * 2.);
