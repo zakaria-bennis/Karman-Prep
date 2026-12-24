@@ -1,0 +1,84 @@
+"""The blue iceberg: an arch the sea has worn through an old iceberg, on a calm sea under a rose evening sky. Every piece of
+ice is made in code (winter-berg.py); public/places/blue-iceberg/CREDITS.md names the skies.
+
+    pip install scikit-image
+    python scripts/dev/places/assets.py 4k rosendal_park_sunset_puresky qwantani_moonrise_puresky
+    for l in day night; do python scripts/dev/blue-iceberg-scene.py $l /tmp/bi/$l.exr 1920 1200 64; done
+"""
+import importlib
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "places")]
+import scene_kit as kit  # noqa: E402
+
+light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
+kit.start()
+w, b = importlib.import_module("winter-kit"), importlib.import_module("winter-berg")
+bpy = kit.bpy
+EYE, PITCH, HALF = 5.0, 4.0, 29.0
+fine = 1.0 if width > 1200 else 0.5
+link = bpy.context.scene.collection.objects.link
+r = np.random.default_rng(4)
+
+# ---- the arch: a tall broken tower, a bridge, and a long washed back that slopes into the sea
+old = b.ice()
+arch = b.berg(
+    "arch", 7, old, 0.15 / fine**0.8,
+    high=((-46, 0.5), (-41, 11), (-33, 25), (-25, 31), (-17, 27), (-8, 23.5), (4, 21.5), (14, 19), (22, 14), (31, 10), (39, 5.5), (47, 0.4)),
+    deep=((-46, 6), (-38, 20), (-26, 30), (-14, 21), (0, 15), (12, 18), (26, 24), (38, 17), (47, 5)),
+    holes=((-1.5, 11.5, 15.5, 0.10),),
+)  # fmt: skip
+link(arch)
+arch.location, arch.rotation_euler = (9.0, 138.0, 0.0), (0, 0, 0.22)
+
+# ---- others far out, the sea's own fleet
+fleet = [
+    b.berg("table", 11, old, 0.9, ((-60, 1), (-55, 17), (-20, 20), (30, 19), (56, 16), (61, 1)), ((-60, 22), (0, 46), (61, 20)), under=6),
+    b.berg("horn", 13, old, 0.6, ((-30, 1), (-20, 9), (-8, 26), (0, 33), (6, 20), (18, 9), (30, 1)), ((-30, 9), (0, 26), (30, 8)), under=6),
+    b.berg("ship", 17, old, 0.6, ((-36, 1), (-28, 14), (-10, 9), (10, 6), (24, 12), (36, 1)), ((-36, 9), (0, 22), (36, 8)), under=6),
+]
+for k, x, y, turn, size in ((1, -640, 1500, 0.4, 1.3), (0, 900, 2600, -0.2, 1.8), (2, 330, 940, 0.9, 0.8), (0, -2300, 4600, 0.5, 2.2), (1, 1900, 4100, 2.0, 1.7), (2, -210, 2300, 2.6, 1.3)):
+    o = fleet[k].copy()
+    link(o)
+    o.location, o.rotation_euler, o.scale = (x, y, 0), (0, 0, turn), (size,) * 3
+
+# ---- what has fallen off it: growlers, and crumbs of ice round it and near us
+small = b.ice(0.25)
+bits = []
+for k in range(9):
+    a, t = r.uniform(17, 34), r.uniform(6, 16)
+    tall = ((-a, 0.5), (-a * 0.6, t * r.uniform(0.4, 1)), (0, t), (a * 0.5, t * r.uniform(0.3, 1)), (a, 0.5))
+    bits.append(b.berg(f"bit{k}", 40 + k, small, 0.7, tall, ((-a, 8), (0, a * r.uniform(0.7, 1.3)), (a, 7)), under=9, old=((0.4, 0.05, 0.02),), shrink=11.0))
+spots, sizes = [], []
+for _ in range(700):  # a loose trail, drawn out along the current
+    along = r.beta(1.2, 1.6)
+    y = 13 + 330 * along**1.6
+    spots.append((-26 + 0.42 * y + r.normal(0, 5 + 0.10 * y) + 14 * np.sin(y / 19), y, 0))
+    sizes.append(np.clip(0.10 + 0.16 * r.pareto(1.7), 0, 1.5))
+spots = np.array(spots)
+keep = ~((np.abs(spots[:, 0] - 9) < 50) & (np.abs(spots[:, 1] - 138) < 20))
+kit.scatter("crumbs", bits, spots[keep], np.array(sizes)[keep], [1] * 9, 0.15)
+
+# ---- the sea: long and slow, a mirror far out; deep green under the ice
+w.still_water(EYE, 9000, (0.0, 0.022, 0.030), 1.25)
+bed = w.sheet("bed", *np.meshgrid([-9000.0, 9000.0], [1.0, 9000.0]), np.full((2, 2), -14.0))
+p = w.Paint("bed")
+p.set(Base_Color=(0.003, 0.030, 0.038, 1), Roughness=1.0)
+bed.data.materials.append(p.m)
+
+if light == "night":
+    kit.sky("qwantani_moonrise_puresky", 58, 26, 4.2, (1, 0.97, 0.92), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
+    w.air(26000, (0.017, 0.038, 0.068), mirrored=True)
+else:
+    kit.sky("rosendal_park_sunset_puresky", 58, 9, 5.5, (1, 0.76, 0.56), 0.17)
+    w.one_sun(7.0)
+    w.deepen_sky(0.80)
+    w.air(26000, (0.50, 0.46, 0.53), (0.66, 0.55, 0.52), 58, mirrored=True)
+bpy.context.scene.cycles.sample_clamp_indirect = 6
+w.strip()
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

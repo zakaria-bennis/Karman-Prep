@@ -22,7 +22,7 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 kit.start()
 w, t, b = (importlib.import_module(f"winter-{k}") for k in ("kit", "trees", "blossom"))
 bpy = kit.bpy
-EYE, PITCH, HALF = 1.75, 4.2, 27.0
+EYE, PITCH, HALF = 1.75, 6.5, 35.0
 fine = 1.0 if width > 1200 else 0.5
 land = w.Land("fuji", 187.0, -40, 640, level=833.0)
 
@@ -75,7 +75,7 @@ def bank(x, y):
 
 
 y, across = np.meshgrid(np.geomspace(0.5, 20, int(500 * fine)), np.linspace(-1, 1, int(700 * fine)), indexing="ij")
-x = across * (y * 0.62 + 1.2)
+x = across * (y * 0.80 + 1.2)
 earth = w.sheet("bank", x, y, bank(x, y))
 p = w.Paint("bank")
 p.set(Base_Color=p.mix(p.scan("snow_field_aerial", "height", 0.9), (0.050, 0.040, 0.026), (0.085, 0.085, 0.040)), Roughness=0.95)
@@ -86,7 +86,7 @@ r = np.random.default_rng(12)
 
 def strew(name, things, many, low, high, lean, on, near=2.5, far_=13.0, weights=None, lift=0.0, grows=False):
     y = near * (far_ / near) ** r.uniform(size=many)
-    x = r.uniform(-1, 1, many) * (y * 0.60 + 0.5)
+    x = r.uniform(-1, 1, many) * (y * 0.76 + 0.5)
     h = bank(x, y)
     keep = (h > on[0]) & (h < on[1])
     if grows:
@@ -118,8 +118,9 @@ strew("afloat", petals, 26000, 0.9, 1.4, 0.03, (-0.9, 0.0), 6.0, 22.0)
 
 # ---- the cherry trees: one we stand under, its boughs across the top of the view, and one farther along the shore
 bunches = b.clusters()
-b.cherry("near", bunches, 31, 9.0, (-3.3, 6.6, 0.15), 0.6, spread=1.25, droop=0.5)
-b.cherry("along", bunches, 34, 6.6, (7.6, 13.0, 0.0), 2.0, every=0.036, spread=1.15, droop=0.3)
+b.cherry("near", bunches, 31, 9.0, (-4.3, 6.4, 0.15), 0.6, spread=1.25, droop=0.5)
+b.cherry("over", bunches, 36, 9.5, (5.6, 7.2, 0.15), 3.6, spread=1.3, droop=0.55)
+b.cherry("along", bunches, 34, 6.6, (14.5, 17.5, 0.0), 2.0, every=0.036, spread=1.15, droop=0.3)
 
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 62, 30, 4.2, (1, 0.97, 0.92), 0.2)
@@ -129,7 +130,7 @@ else:
     kit.sky("autumn_field_puresky", 62, 24, 5.0, (1, 0.90, 0.78), 0.7)
     w.one_sun(2.0)
     w.deepen_sky(0.62)  # the page's camera adds the colour
-    w.air(56000, (0.40, 0.48, 0.58), (0.62, 0.60, 0.58), 60, mirrored=True)
+    w.air(30000, (0.44, 0.49, 0.57), (0.62, 0.60, 0.58), 60, mirrored=True)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(30.0, 0.0022)
 w.strip()
