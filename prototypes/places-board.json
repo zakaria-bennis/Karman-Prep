@@ -88,6 +88,10 @@
     "arctic-bay": [
       96,
       88
+    ],
+    "white-beach": [
+      96,
+      95
     ]
   },
   "passed": [],
@@ -103,7 +107,7 @@
     "forest-stream",
     "flower-meadow",
     "green-hills",
-    "white-beach"
+    "coast"
   ],
-  "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, snowy pines, a mossy wood and a black beach"
+  "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, a blossoming orchard, a mossy wood and a black beach"
 }
