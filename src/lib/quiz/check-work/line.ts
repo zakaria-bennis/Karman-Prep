@@ -1,5 +1,7 @@
 // One line of a student's math, as something that can be tried with numbers. The reading is the
 // calculator's own (parseLatex and compileExpression), so what the calculator understands is understood here.
+// Server only: the calculator's code is heavy, and a student's page must not load it for this.
+import "server-only";
 import { NO_DEADLINE } from "@/lib/calculator/core/deadline";
 import { compileExpression, type CompileScope } from "@/lib/calculator/core/eval/compile";
 import { numberValue } from "@/lib/calculator/core/eval/values";
