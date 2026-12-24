@@ -5,7 +5,7 @@ import math
 
 import bpy
 import numpy as np
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, label, map_coordinates
 
 import lakes_ice
 
@@ -72,6 +72,9 @@ def berg(name, seed, material, step, high, deep, holes=(), under=9.0, tilt=(0.10
     layers = z + tilt[0] * x + tilt[1] * y + 0.55 * slow[0]  # in metres, across the old snow's years
     for k in range(3):
         np.moveaxis(solid, k, 0)[[0, -1]] = 1
+    whole, _ = label(solid < 0)  # nothing floats loose in the air
+    solid = np.where((whole > 0) & (whole != np.bincount(whole.ravel())[1:].argmax() + 1), np.abs(solid) + 0.01, solid)
+    del whole
     co, f, _, _ = marching_cubes(solid, 0.0, spacing=(step,) * 3)
     at = (co / step).T
     on = lambda field: map_coordinates(np.broadcast_to(field, shape), at, order=1, mode="nearest").astype("f4")  # noqa: E731
@@ -105,15 +108,15 @@ def ice(scale=1.0):
     thin = p.node("ShaderNodeTexNoise", seam, None, 2.1, 4.0, 0.7).outputs[0]
     patch = p.node("ShaderNodeTexNoise", where, None, 0.16 / scale, 6.0, 0.6).outputs[0]
     fine = p.node("ShaderNodeTexNoise", where, None, 2.3 / scale, 8.0, 0.7).outputs[0]
-    bands = p.sum("MAXIMUM", p.ramp(wide, (0.57, 0.0), (0.64, 1.0)), p.sum("MULTIPLY", p.ramp(thin, (0.62, 0.0), (0.67, 1.0)), 0.7))
+    bands = p.sum("MAXIMUM", p.ramp(wide, (0.54, 0.0), (0.60, 1.0)), p.sum("MULTIPLY", p.ramp(thin, (0.62, 0.0), (0.67, 1.0)), 0.7))
     bare = p.sum("ADD", p.sum("MULTIPLY", p.number("washed"), 0.55), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 1.4))
     bare = p.sum("ADD", bare, p.sum("MULTIPLY", p.number("hollow"), 0.35))
-    blue = p.ramp(bare, (0.25, 0.0), (1.05, 0.60))
+    blue = p.ramp(bare, (0.20, 0.0), (0.95, 0.75))
     blue = p.sum("MAXIMUM", blue, p.sum("MULTIPLY", bands, 0.9))
     snow = p.ramp(p.sum("ADD", up, p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.6)), (0.50, 0.0), (0.72, 1.0))  # new snow on its shoulders
     blue = p.sum("MULTIPLY", blue, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", snow, p.ramp(level, (2.0, 0.0), (5.0, 0.9)))))
-    c = p.mix(blue, (0.82, 0.838, 0.845), (0.40, 0.535, 0.60))
-    c = p.mix(p.ramp(level, (-0.3, 1.0), (0.7, 0.0)), c, (0.34, 0.47, 0.50))  # wet at the water
+    c = p.mix(blue, (0.82, 0.838, 0.845), (0.30, 0.50, 0.60))
+    c = p.mix(p.ramp(level, (-0.3 * scale, 1.0), (0.6 * scale, 0.0)), c, (0.42, 0.50, 0.52))  # wet at the water
     p.set(Base_Color=c, IOR=1.31, Specular_IOR_Level=0.5)
     p.set(Roughness=p.sum("SUBTRACT", 0.62, p.sum("MULTIPLY", blue, 0.42)))
     p.set(Subsurface_Weight=0.40, Subsurface_Scale=0.35 * scale)

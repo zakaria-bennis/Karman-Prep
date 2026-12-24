@@ -22,14 +22,14 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 kit.start()
 w = importlib.import_module("winter-kit")
 bpy = kit.bpy
-EYE, PITCH, HALF = 1.45, 7.0, 37.0
+EYE, PITCH, HALF = 1.75, 8.0, 37.0
 fine = 1.0 if width > 1200 else 0.5
 r = np.random.default_rng(6)
-END = 33.0  # metres to the mouth
+END = 25.0  # metres to the mouth
 
 middle = lambda y: 1.7 * np.sin(y / 10.5 + 0.2) - 0.35 + 0.02 * y  # noqa: E731
-wide = lambda y: (4.9 - 0.050 * y + 0.55 * np.sin(y / 5.3 + 1.0)) * (1 + 1.6 * np.exp((y - END) / 1.6))  # noqa: E731
-tall = lambda y: (4.3 - 0.040 * y + 0.45 * np.sin(y / 4.1)) * (1 + 1.6 * np.exp((y - END) / 1.6))  # noqa: E731
+wide = lambda y: (5.3 - 0.030 * y + 0.55 * np.sin(y / 5.3 + 1.0)) * (1 + 1.6 * np.exp((y - END) / 1.6))  # noqa: E731
+tall = lambda y: (4.5 - 0.020 * y + 0.45 * np.sin(y / 4.1)) * (1 + 1.6 * np.exp((y - END) / 1.6))  # noqa: E731
 
 # ---- the ice: a tunnel, and in its skin cup beside cup, each with a sharp rim, drawn out along the way the air flows
 step = 0.052 / fine**0.9
@@ -37,16 +37,16 @@ axes = [np.arange(-9.5, 9.5, step), np.arange(-7.0, END + 1.2, step), np.arange(
 x, y, z = (a.astype("f4") for a in np.meshgrid(*axes, indexing="ij", sparse=True))
 shape = tuple(len(a) for a in axes)
 slow = [lakes_ice.noise(r, shape, s / step) for s in (4.5, 4.5, 1.7)]
-u, v = x + 0.42 * slow[0], z + 0.36 * slow[1]
+u, v = x + 0.30 * slow[0], z + 0.24 * slow[1]
 back = np.clip((y + 6.5) / 4.0, 0.05, 1)  # closed behind us
 e = np.sqrt(((u - middle(y)) / (wide(y) * back)) ** 2 + ((v + 0.5) / (tall(y) * back)) ** 2 + 1e-6)
 air = (1 - e) * 3.6
 del e, u, v
 p = np.stack(np.broadcast_arrays(x, y * 0.62, z), -1).astype("f4") + 0.16 * slow[2][..., None]
-large, small = lakes_ice.cups(r, p, 1.45), lakes_ice.cups(r, p, 0.50)
+large, small = lakes_ice.cups(r, p, 1.05), lakes_ice.cups(r, p, 0.40)
 del p
 some = np.clip(0.55 + 0.6 * slow[1], 0.15, 1)
-air += 0.62 * (0.42 - large) + 0.10 * some * (0.45 - small)
+air += 0.58 * (0.42 - large) + 0.13 * some * (0.45 - small)
 from skimage.measure import marching_cubes  # noqa: E402
 
 co, f, _, _ = marching_cubes(air, 0.0, spacing=(step,) * 3)
@@ -56,7 +56,7 @@ cup = on(large)
 co = co + [a[0] for a in axes]
 # how much daylight comes through: most where the roof is thin and in the middle of a cup
 roof = np.clip((co[:, 2] - 0.2) / 3.4, 0, 1)
-through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.25 - 0.75 * np.clip(cup, 0, 1)) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
+through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.55 - 1.30 * np.clip(cup, 0, 1) ** 0.8) * (1.15 - 0.45 * np.clip(on(small), 0, 1)) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
 layers = co[:, 2] + 0.16 * co[:, 0] - 0.07 * co[:, 1] + 0.35 * on(slow[2]) + 0.4 * on(slow[1])
 del large, small, air, slow
 m = bpy.data.meshes.new("ice")
@@ -84,15 +84,15 @@ veins = q.sum("MULTIPLY", q.ramp(veins, (0.0, 1.0), (0.018, 0.0)), q.ramp(cloud,
 milk = q.sum("MAXIMUM", veins, q.ramp(cloud, (0.56, 0.0), (0.78, 0.45)))
 colour = q.mix(milk, (0.060, 0.165, 0.215), (0.52, 0.64, 0.68))
 colour = q.mix(q.sum("MULTIPLY", ash, 0.88), colour, (0.012, 0.014, 0.016))
-q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.07, q.sum("MULTIPLY", milk, 0.25)), IOR=1.31, Specular_IOR_Level=0.6)
+q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.05, q.sum("MULTIPLY", milk, 0.25)), IOR=1.31, Specular_IOR_Level=0.6)
 q.set(Subsurface_Weight=0.5, Subsurface_Scale=0.12)
 q.body.inputs["Subsurface Radius"].default_value = (0.2, 0.7, 1.0)
 glow = q.sum("MULTIPLY", q.number("through"), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
 deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.010, 0.115, 0.215), (0.150, 0.400, 0.480))  # the thicker, the bluer
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 0.62 if light == "day" else 0.030))
-ripple = q.node("ShaderNodeTexNoise", where, None, 5.5, 5.0, 0.6).outputs[0]
-q.set(Normal=q.bump(ripple, 0.022, 0.7))
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 1.0 if light == "day" else 0.045))
+ripple = q.node("ShaderNodeTexNoise", where, None, 7.0, 5.0, 0.6).outputs[0]
+q.set(Normal=q.bump(ripple, 0.03, 0.9))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
@@ -101,7 +101,7 @@ swell = w.relief("snow_field_aerial")
 
 
 def floor(x, y):
-    bed = 0.10 * w.lay(swell, x + 3, y + 5, 9.0) + 0.05 * w.lay(swell, x, y, 2.3) + 0.045 * (x - middle(y)) ** 2
+    bed = 0.10 * w.lay(swell, x + 3, y + 5, 9.0) + 0.05 * w.lay(swell, x, y, 2.3) + 0.014 * (x - middle(y)) ** 2
     way = middle(y) + 0.9 * np.sin(y / 3.4) + 0.3
     return bed - 0.17 * np.exp(-(((x - way) / (0.75 + 0.25 * np.sin(y / 2.1))) ** 2)) - 0.02
 
