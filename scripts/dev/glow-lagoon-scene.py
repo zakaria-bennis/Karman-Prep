@@ -4,7 +4,7 @@ in it is real, filmed (glow-lagoon-film.py lays it in); this is the land around 
     A=scripts/dev/places/assets.py
     python $A 8k qwantani_sunrise_puresky
     python $A 4k coast_sand_02 damp_beach_sand aerial_grass_rock coast_land_rocks_01
-    python $A 2k island_tree_01 island_tree_02 island_tree_03 searsia_lucida coast_land_rocks_02 coast_land_rocks_03 grass_medium_01 grass_medium_02
+    python $A 2k island_tree_01 island_tree_02 island_tree_03 tree_small_02 pine_tree_01 searsia_lucida coast_land_rocks_02 coast_land_rocks_03 grass_medium_01 grass_medium_02
     for l in day night; do python scripts/dev/glow-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
 """
 import importlib
@@ -81,13 +81,32 @@ def plant(name, kinds, n, x0, x1, y0, y1, low, high, back0, back1, weights):
     o["not_rock"] = True
 
 
-# the lighter models: a million leaves each are lost at this distance
+# the lighter models: a million leaves each are lost at this distance. Several kinds, each in greens of its own, and here
+# and there a dead one: no real wood is one tree many times over
+def dyed(things, *tint):
+    some = [t.copy() for t in things]
+    for t in some:
+        t.data = t.data.copy()
+        for k, m in enumerate(t.data.materials):
+            t.data.materials[k] = m.copy()
+    more.recolour(some, *tint)
+    return some
+
+
 small = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD1"])[0] for k in (1, 2, 3)]
+broad = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+pines = kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD2" for k in "abc"])
+wood = small + broad + dyed(small, 0.75, 0.62, (0.92, 1.0, 0.95)) + dyed(small + broad, 0.8, 1.25, (1.08, 1.0, 0.70))
+WOOD = [3, 2, 2, 3, 4, 3, 3, 1.2, 1, 1, 1]
+grey = dyed(small[:1], 0.25, 0.9, (1.0, 0.93, 0.85))
 bushes = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "cdef"])
+under = dyed(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"]), 0.8, 0.6, (0.95, 1.0, 0.85))
 blades = kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "cde"]) + kit.grab("grass_medium_01", [f"grass_medium_01_tall_{k}_LOD0" for k in "abc"])
-plant("near trees", small, 90, 14, 60, 36, 80, 0.95, 1.5, 6, 26, [3, 2, 1])
-plant("bank trees", small, 1500, 14, 110, 70, 330, 1.0, 1.7, 5, 60, [3, 2, 1])
-plant("bushes", bushes, 420, 10, 60, 34, 140, 0.8, 1.5, 4.5, 20, [2, 2, 1, 1])
+plant("near trees", wood, 130, 14, 60, 36, 80, 0.7, 1.7, 6, 26, WOOD)
+plant("bank trees", wood, 2600, 14, 120, 70, 330, 0.8, 2.1, 5, 70, WOOD)
+plant("bank pines", pines, 60, 24, 130, 90, 330, 0.55, 0.95, 14, 70, [1, 1, 1])
+plant("bushes", bushes, 700, 10, 60, 34, 140, 0.6, 1.6, 4.5, 24, [2, 2, 1, 1])
+plant("undergrowth", under, 5000, 12, 120, 60, 330, 0.8, 1.9, 4.5, 60, [1] * 6)
 plant("dune grass", blades, 12000, 8, 50, 30, 90, 0.9, 1.9, 3.6, 16, [2, 2, 2, 1, 1, 1])
 
 # the far shore: a low headland under trees
@@ -95,15 +114,32 @@ fx, fy = np.meshgrid(np.linspace(-420, 330, 420), np.linspace(395, 900, 220))
 far_edge = 430 + 26 * land.roll(fx, 0 * fx, 420) + 60 * np.clip((-fx - 120) / 200, 0, 1) ** 2
 rise = np.clip((fy - far_edge) / 130, -0.2, 1)
 fz = np.where(rise > 0, 1.0 * np.minimum(rise * 14, 1) + 26 * np.clip(rise, 0, 1) ** 1.2 * np.clip(0.75 + 0.5 * land.roll(fx, 0 * fy, 900) + fx / 700, 0.12, 2), -2.0)
-land.sheet("far shore", fx, fy, fz).data.materials.append(land.turf("far", green=(0.36, 0.50, 0.30)))
-q = np.stack([rng.uniform(-400, 320, 9000), rng.uniform(400, 760, 9000)], -1)
+far = land.sheet("far shore", fx, fy, fz)
+p = land.Paint("far floor")  # leaves, roots and shade; at the water's edge a rough dark bank
+litter = p.mix(1.0, p.scan("aerial_grass_rock", "diff", 23, 0.3), (0.16, 0.17, 0.10), "MULTIPLY")
+edge = p.tone(p.scan("coast_land_rocks_01", "diff", 9, 0.4), 0.7, 0.55)
+far.data.materials.append(p.finish(p.mix(p.ramp(p.height(), 1.2, 2.6), edge, litter), 0.95))
 from scipy.ndimage import map_coordinates  # noqa: E402
 
-at = lambda grid: map_coordinates(grid, [(q[:, 1] - 395) / 505 * 219, (q[:, 0] + 420) / 750 * 419], order=1)
-keep = (at(rise) > 0.05) & (at(fz) > 0.8)
-q, z = q[keep], at(fz)[keep]
-o = kit.scatter("far trees", small, np.stack([q[:, 0], q[:, 1], z - 0.2], -1), rng.uniform(1.0, 2.1, len(q)), [3, 2, 1])
-o["not_rock"] = True
+
+def far_wood(name, kinds, n, low, high, weights, thick, back=0.05):
+    q = np.stack([rng.uniform(-400, 320, n), rng.uniform(400, 780, n)], -1)
+    at = lambda grid: map_coordinates(grid, [(q[:, 1] - 395) / 505 * 219, (q[:, 0] + 420) / 750 * 419], order=1)  # noqa: E731
+    keep = (at(rise) > back) & (at(fz) > 0.7) & (rng.uniform(size=n) < thick(q[:, 0], q[:, 1]))
+    q, z = q[keep], at(fz)[keep]
+    tall = np.exp(rng.uniform(np.log(low), np.log(high), len(q))) * np.clip(1 + 0.22 * land.roll(q[:, 0], q[:, 1], 90), 0.6, 1.6)
+    kit.scatter(name, kinds, np.stack([q[:, 0], q[:, 1], z - 0.25], -1), tall, weights, 0.10)["not_rock"] = True
+
+
+full = lambda x, y: np.clip(0.92 + 0.25 * land.roll(x, y, 70), 0.35, 1)  # noqa: E731
+far_wood("far trees", wood, 26000, 0.8, 2.3, WOOD, full)
+far_wood("far pines", pines, 900, 0.5, 1.05, [1, 1, 1], lambda x, y: np.clip(0.5 * land.roll(x + 200, y, 160) + 0.1, 0, 0.8), 0.15)
+far_wood("far dead", grey, 260, 0.9, 1.7, [1], full)
+far_wood("far bushes", under, 30000, 0.9, 2.2, [1] * 6, full, 0.0)
+for k in range(26):  # stones and ledges along the water over there
+    x = rng.uniform(-300, 260)
+    y = 430 + 26 * float(land.roll(np.array([x]), np.zeros(1), 420)[0]) + 60 * np.clip((-x - 120) / 200, 0, 1) ** 2
+    land.put(rng.choice(["coast_land_rocks_02", "coast_land_rocks_03"]), x, y + 1, rng.uniform(0, 360), rng.uniform(1.0, 2.6), -0.9)
 floor = kit.mesh("floor", [(-9000, 300, -3.4), (9000, 300, -3.4), (9000, 60000, -8), (-9000, 60000, -8)], [(0, 1, 2, 3)])
 floor["not_rock"] = True
 floor.data.materials.append(beach.data.materials[0])

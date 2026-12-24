@@ -133,7 +133,9 @@ def night_glow(g, h, w):
     wide = 0.30 * blur(g, 14 * k) + 0.16 * blur(g, 50 * k)
     core = g**1.6
     c = core[..., None] * np.array((0.02, 0.42, 1.0), "f4") * 0.95 + (g**4)[..., None] * np.array((0.30, 0.75, 0.55), "f4") * 0.4
-    return c + wide[..., None] * np.array((0.004, 0.14, 0.46), "f4")
+    # the wet sand below it gives some of it back, drawn out downwards
+    down = cv2.GaussianBlur(np.roll(g, int(70 * k), 0) * np.clip(np.arange(len(g)) / (90 * k) - 1, 0, 1)[:, None].astype("f4"), (0, 0), 34 * k, sigmaY=60 * k)
+    return c + (wide + 0.13 * down)[..., None] * np.array((0.004, 0.14, 0.46), "f4")
 
 
 def picture_of(folder, k, w, night=False):
@@ -151,6 +153,9 @@ def lay(folder, given, out, mask, bright, night=False):
     ours = ours * bright
     if night:
         ours = camera.by_moon(ours)
+    else:  # the shade under the trees is deep, as it is at sunrise
+        gray = (ours @ camera.LUMA)[..., None]
+        ours = ours * np.clip(gray / 0.22, 0.05, 1) ** 0.22
     h, w = ours.shape[:2]
     sea = get("Object Index").reshape(h, w) > 0.5
     top = int(round(horizon_of(h, w)))
@@ -175,6 +180,8 @@ def lay(folder, given, out, mask, bright, night=False):
     shade = blur(np.nan_to_num(gray).astype("f4"), w / 500) / np.maximum(blur(weight, w / 500), 1e-3) / clear
     shade = np.where(blur(weight, w / 500) > 0.02, np.clip(shade, 0.12, 1.05), 1) ** 0.8
     rows = np.arange(h)[:, None]
+    calm = np.clip(1.15 - (rows - top) / (0.13 * h), 0.12, 1)  # waves break the mirror up as they come near
+    shade = 1 - (1 - shade) * calm
     far = np.clip((rows - top) / (0.16 * h), 0, 1)
     theirs = np.median(film[top + 4 : top + int(0.12 * h)].reshape(-1, 3), 0)
     water = np.zeros((h, w), bool)
