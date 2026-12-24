@@ -8,11 +8,12 @@ import numpy as np
 lakes = importlib.import_module("lakes-kit")
 
 
-def wood(name, scan="rough_wood", tint=(1, 1, 1), value=1.0, saturation=0.8, along="v", shine=0.75, wet=0.0):
+def wood(name, scan="rough_wood", tint=(1, 1, 1), value=1.0, saturation=0.8, along="v", shine=0.75, wet=0.0, plain=None, finer=1.0):
     """Scanned wood laid along each board by its own measures (`u` along it and `v` across, in metres). `along`: which way the
     grain runs in the scan. `wet`: dark and shining up to this height above the water."""
     p = lakes.Paint(name)
     u, v = p.number("u"), p.number("v")
+    u, v = p.sum("MULTIPLY", u, finer), p.sum("MULTIPLY", v, finer)
     at = p.node("ShaderNodeCombineXYZ", *((v, u) if along == "v" else (u, v)))
     colour = p.scan(scan, "diff", 1.0, box=False)
     high = p.scan(scan, "disp", 1.0, box=False)
@@ -22,6 +23,8 @@ def wood(name, scan="rough_wood", tint=(1, 1, 1), value=1.0, saturation=0.8, alo
         p.put(at.outputs[0], socket.node.inputs[0])
     c = p.node("ShaderNodeHueSaturation", None, saturation, value, 1.0, colour).outputs[0]
     c = p.mix(1.0, c, (*tint, 1), "MULTIPLY")
+    if plain:  # sound paint over most of it: (colour, how much of it is left)
+        c = p.mix(plain[1], c, (*plain[0], 1))
     rough = shine
     if wet:
         level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
@@ -114,7 +117,7 @@ def rowing_boat(x, y, turn, deep=0.09, long=4.3, beam=1.42):
         z = 0.02 + 0.30 * np.clip(u - 0.45, 0, 1) ** 1.8 * (1 - v) + hull["high"] * v + 0.20 * v * np.abs(u) ** 2.2
         return np.stack([u * hull["half"] + 0.16 * v * np.clip(u, 0, 1) ** 3, out, z], -1)
 
-    paint = wood("boat paint", "wood_peeling_paint_weathered", (0.62, 1.05, 1.18), 1.5, 0.75, "u", 0.6, wet=0.07)
+    paint = wood("boat paint", "wood_peeling_paint_weathered", (0.62, 1.05, 1.18), 1.5, 0.75, "u", 0.6, wet=0.07, plain=((0.060, 0.105, 0.125), 0.52), finer=2.3)
     inside = wood("boat inside", tint=(1.12, 0.92, 0.72), value=0.95, shine=0.6)
     rail = wood("boat rail", tint=(1.10, 0.90, 0.70), value=1.2, shine=0.5)
     outer, inner, trim = Timber("hull", paint, 3), Timber("lining", inside, 4), Timber("trim", rail, 5)

@@ -3,7 +3,7 @@ peach light and in a pearl gray dusk. Boat and jetty are built in lakes_boat.py;
 public/places/dawn-jetty/CREDITS.md
 
     for l in day night; do python scripts/dev/dawn-jetty-scene.py $l /tmp/jetty/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py dawn-jetty /tmp/jetty eye=2.0 pitch=-1 half=31 day=1.7 night=1.0 swell=0.0006 sky=2847648:0:1.0:0.75 dusk=1 nightsky=34923674:1:0.62:0.40
+    python scripts/dev/lakes-plate.py dawn-jetty /tmp/jetty eye=2.0 pitch=-1 half=31 day=1.7 night=1.0 swell=0.0006 sky=2847648:0:1.0:0.55 dusk=1 nightsky=34923674:1:0.62:0.20
 """
 import importlib
 import os
@@ -24,8 +24,8 @@ from lakes_bank import Bank  # noqa: E402
 kit = lakes.kit
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 2.0, -1.0, 31.0
-DAY = 1.7, "2847648:0:1.0:0.75"  # as for lakes-plate.py: the water shows it
-DUSK = 1.0, "34923674:1:0.62:0.40"
+DAY = 1.7, "2847648:0:1.0:0.55"  # as for lakes-plate.py: the water shows it
+DUSK = 1.0, "34923674:1:0.62:0.20"
 
 # ---- the jetty goes out on the right, the boat lies on its left
 boats.jetty((4.3, 2.6), (1.9, 13.4))
