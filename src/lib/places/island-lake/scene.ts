@@ -21,7 +21,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light += (light - calm) * (1. - uLight) * 1.6; // by night one sees the waves by their gleam alone
   light = lifted(light * mix(1., 1.10, uLight), .011 * uLight);
   // October and a sunrise are colour enough: the camera's full colours a little calmer here
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.72, .80, uLight));
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.42, .80, uLight));
   return airlight(light, dir, far, 190000., mix(vec3(.010, .013, .019), vec3(.30, .38, .50), uLight));
 }
 `;

@@ -53,9 +53,9 @@ del wide, close
 LAKE = (0.003, 0.012, 0.016) if light == "night" else (0.003, 0.020, 0.034)
 survey.carpet(lakes, land, pictures, 14, 10900, 0.66, int(2400 * fine), int(2400 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.4, drowned=LAKE)
 heath = lakes.soft((256, 256), (8, 3), 77)
-for name, start, end, apart in (("islands", 70, 1500, 5.6), ("shores", 1500, 3600, 6.6), ("hills", 3600, 9500, 10.5)):
+for name, start, end, apart in (("islands", 70, 1500, 5.0), ("shores", 1500, 3600, 5.4), ("hills", 3600, 9500, 8.0)):
     x, y, h = autumn.planted(land, start, end, 0.62, apart, len(name))
-    tall = np.clip(rng.normal(15, 3.2, len(x)), 6, 25) * np.clip(1.08 - h / 1500, 0.6, 1) * (apart / 6.2) ** 0.5
+    tall = np.clip(14 * np.exp(rng.normal(0, 0.34, len(x))), 5, 30) * np.clip(1.08 - h / 1500, 0.6, 1) * (apart / 6.2) ** 0.5
     ok = survey.seen(land, EYE, x, y, h + tall, 0.64, spare=3)
     x, y, h, tall = x[ok], y[ok], h[ok], tall[ok]
     # the pines keep to the thin soil of the shores and islands, and to stands of their own on the slopes
@@ -63,7 +63,7 @@ for name, start, end, apart in (("islands", 70, 1500, 5.6), ("shores", 1500, 360
     pine = rng.uniform(size=len(x)) < np.clip(0.27 + 0.30 * np.exp(-h / 9) + 0.22 * heath[r, c], 0.04, 0.72)
     b = ~pine
     autumn.broad(name, (x[b], y[b], h[b], tall[b]), autumn.stands(x[b], y[b]))
-    white = tall[pine] * rng.uniform(0.95, 1.5, pine.sum())
+    white = tall[pine] * rng.uniform(0.9, 1.75, pine.sum())
     kinds = survey.MIXED[4:]
     trees = [survey.grown(lakes, a, thing, high, (0.80, 0.62, (0.86, 1.0, 0.82))) for a, thing, high, _ in sorted(kinds, key=lambda m: m[1])]
     at = kit.scatter(name + " pines", trees, np.stack([x[pine], y[pine], h[pine] - 0.3], -1), white, [1, 2, 2], 0.03)
@@ -79,7 +79,7 @@ autumn.broad("edge", (x, y, h, rng.uniform(1.6, 5.5, len(x))), autumn.stands(x, 
 autumn.broad("maple", [np.array([v]) for v in (8.9, 11.5, EYE - 4.0, 7.6)], np.array([[0.46, 0.055, 0.016]]), level=0, sway=0.12, only="island_tree_01")
 
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.09), look=dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, LAKE), (1.0, LAKE)))), 24000)
-water.still(EYE, HALF, 20, wind=0.0010, shortest=0.12, longest=5.0, breath=30.0)
+water.still(EYE, HALF, 20, wind=0.0010, shortest=0.12, longest=5.0, breath=30.0, calm=0.30)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -66, 34, 2.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(66)
