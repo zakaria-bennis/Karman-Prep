@@ -264,7 +264,12 @@ def carpet(lakes, land, pictures, start, end, half, rows, across, joints=(), fro
     fine = p.mix(p.ramp(p.number("steep"), (0.2, 0.0), (0.7, 1.0)), p.scan("gray_rocks", "disp", 7.0), p.scan("marble_cliff_04", "disp", 26.0))
     rough = p.scan("aerial_rocks_04", "disp", 31.0, 0.7)
     both = p.ramp(p.sum("MULTIPLY", p.sum("ADD", fine, rough), 0.5), (0.36, 0.35), (0.60, 1.35))
-    p.put(p.mix(p.sum("MULTIPLY", near, grain), c, p.mix(1.0, c, both, "MULTIPLY")), p.body.inputs["Base Color"])
+    c = p.mix(p.sum("MULTIPLY", near, grain), c, p.mix(1.0, c, both, "MULTIPLY"))
+    # the first metres above the water are wet stones, driftwood and shade; from the air they are a burnt-out white line
+    level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+    wet = p.ramp(p.sum("DIVIDE", p.sum("ADD", level, p.sum("MULTIPLY", rough, 1.2)), 6.0), (0.15, 1.0), (0.85, 0.0))
+    c = p.mix(p.sum("MULTIPLY", wet, 0.88), c, p.mix(rough, (0.030, 0.029, 0.024, 1), (0.085, 0.080, 0.066, 1)))
+    p.put(p.mix(p.ramp(p.sum("ADD", p.sum("DIVIDE", level, 4.0), 0.5), (0.36, 1.0), (0.46, 0.0)), c, (0.003, 0.010, 0.012, 1)), p.body.inputs["Base Color"])  # the drowned part is only dark
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.12
     b = p.node("ShaderNodeBump")
@@ -333,22 +338,36 @@ def linz_photos(sheets, *flights):
     return lambda: [f for d in flights for q in sheets for f in listed("nz-imagery.s3-ap-southeast-2", f"{d}/rgb/2193/{q}")]
 
 
+_GROWN = {}
+
+
+def grown(lakes, asset, thing, high, tone):
+    """A scanned tree made one metre tall, so that a tree's size is its height, ready to take the colour of the place it stands
+    in. All the woods share one of each: every copy would cost the renderer its leaves and pictures again."""
+    key = asset, thing, tone
+    if key not in _GROWN:
+        tree = lakes.kit.grab(asset, [thing])[0]
+        lakes.tone([tree], *tone)
+        own_tint(lakes.Paint, [tree])
+        co = np.empty(len(tree.data.vertices) * 3, "f4")
+        tree.data.vertices.foreach_get("co", co)
+        tree.data.vertices.foreach_set("co", co / (high or co[2::3].max()))
+        _GROWN[key] = tree.data
+    import bpy
+
+    return bpy.data.objects.new(thing, _GROWN[key])
+
+
 def wood(lakes, name, models, spots, ground, sink=0.3, sway=0.05, tone=(0.75, 0.62, (0.86, 1.0, 0.74))):
     """Real trees where the scan found them (`spots`: x, y, height of the ground, height of the tree), each in the colour its
     crown has from the air (`ground`: a picture from `paint`). `models`: (asset, object, its height in metres, how often)."""
     x, y, h, tall = spots
     rng = np.random.default_rng(len(x))
     own = colour_at(ground, x, y)
-    tint = np.clip(own / np.median(own, 0), 0.45, 2.2) ** 0.8 * rng.uniform(0.8, 1.2, (len(x), 1)) * rng.uniform(0.93, 1.07, (len(x), 3))
-    trees = [lakes.kit.grab(asset, [thing])[0] for asset, thing, _, _ in models]
-    lakes.tone(trees, *tone)
-    own_tint(lakes.Paint, trees)
-    for (_, _, high, _), tree in zip(models, trees):  # one metre tall each, so a tree's size is its height
-        co = np.empty(len(tree.data.vertices) * 3, "f4")
-        tree.data.vertices.foreach_get("co", co)
-        tree.data.vertices.foreach_set("co", co / high)
-        tree.scale, tree.rotation_euler = (1, 1, 1), (0, 0, 0)
-    at = lakes.kit.scatter(name, trees, np.stack([x, y, h - sink], -1), tall * rng.uniform(1.0, 1.15, len(x)), [m[3] for m in models], sway)
+    tint = np.clip(own / np.median(own, 0), 0.45, 2.2) ** 0.8 * rng.uniform(0.72, 1.3, (len(x), 1)) * rng.uniform(0.88, 1.12, (len(x), 3))
+    models = sorted(models, key=lambda m: m[1])  # scatter counts them by name
+    trees = [grown(lakes, asset, thing, high, tone) for asset, thing, high, _ in models]
+    at = lakes.kit.scatter(name, trees, np.stack([x, y, h - sink], -1), tall * rng.uniform(0.85, 1.3, len(x)), [m[3] for m in models], sway)
     colour = np.concatenate([tint, np.ones((len(x), 1))], 1).astype("f4")
     at.data.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", colour.ravel())
     return at
@@ -356,6 +375,8 @@ def wood(lakes, name, models, spots, ground, sink=0.3, sway=0.05, tone=(0.75, 0.
 
 #: A southern forest: broad crowns of four kinds.
 BUSH = (("island_tree_01", "island_tree_01_LOD1", 5.0, 5), ("island_tree_02", "island_tree_02_LOD1", 3.4, 3), ("tree_small_02", "tree_small_02_LOD1", 4.6, 4), ("jacaranda_tree", "jacaranda_tree_LOD1", 19.5, 3))
+#: The same with the dark conifers that stand in it, for all that is far enough off.
+MIXED = (*BUSH, ("pine_tree_01", "pine_tree_01_a_LOD1", None, 1), ("pine_tree_01", "pine_tree_01_c_LOD1", None, 1), ("fir_tree_01", "fir_tree_01_b_LOD1", None, 0.6))
 
 
 def ashore(top, ground, metres, least=1500):

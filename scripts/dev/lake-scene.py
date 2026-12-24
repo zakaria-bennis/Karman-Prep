@@ -54,13 +54,13 @@ WOODS = dict(tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
 x, y, h, tall = near_ones
 keep = (y > 160) & (np.abs(x) < y * 0.68 + 15) & (h > 0.3) & (y < 3250) & (tall < 45)
 keep &= survey.seen(land, EYE, x, np.maximum(y, 41), h + tall, 0.72, spare=4)
-survey.wood(lakes, "wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 3)), pictures[0], **WOODS)
+survey.wood(lakes, "wood", survey.MIXED, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 3)), pictures[0], **WOODS)
 x, y, h, tall = far_ones
 keep = (y > 1500) & (y < 11000) & (np.abs(x) < y * 0.68) & (h > 0.3) & (tall < 45) & ((np.abs(x) > MID[1] - 60) | (y > 3240))
 x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
 keep = survey.seen(land, EYE, x, y, h + tall, 0.70) & (rng.uniform(size=len(x)) < (6000 / y) ** 2)
 print("far trees", keep.sum(), flush=True)
-survey.wood(lakes, "far wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], **WOODS)
+survey.wood(lakes, "far wood", survey.MIXED, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], **WOODS)
 
 #: water as clear as glass, brown-green where it deepens
 CLEAR = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.06, (0.62, 0.78, 0.66)), (0.22, (0.10, 0.22, 0.17)), (0.5, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.22, (0.006, 0.016, 0.014)), (1.0, (0.004, 0.014, 0.016))))
