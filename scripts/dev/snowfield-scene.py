@@ -101,8 +101,9 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", 78, 9.5, 4.2, (0.97, 0.98, 1), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
-    kit.sky("rosendal_park_sunset_puresky", 64, 7.5, 6.5, (1, 0.62, 0.36), 0.16)
+    kit.sky("rosendal_park_sunset_puresky", 64, 7.5, 6.5, (1, 0.74, 0.53), 0.16)
     w.one_sun(7.0)
+    w.deepen_sky(0.55)  # the page's camera adds the colour
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

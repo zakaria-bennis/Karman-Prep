@@ -210,9 +210,10 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(14000, (0.017, 0.040, 0.072))
 else:
-    kit.sky("qwantani_sunset_puresky", 33, 4.8, 9.0, (1, 0.55, 0.28), 0.27)
+    kit.sky("qwantani_sunset_puresky", 33, 4.8, 9.0, (1, 0.70, 0.48), 0.27)
     w.one_sun(8.0)
-    w.air(11000, (0.25, 0.33, 0.48), (0.84, 0.55, 0.31), 36)
+    w.deepen_sky(0.75)  # the page's camera adds the colour
+    w.air(11000, (0.31, 0.35, 0.43), (0.74, 0.57, 0.42), 36)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(24.0, 0.0028)
 w.strip()

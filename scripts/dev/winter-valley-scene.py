@@ -65,9 +65,10 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(42000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("rustig_koppie_puresky", -84, 14, 9.0, (1, 0.74, 0.46), 1.1)
+    kit.sky("rustig_koppie_puresky", -84, 14, 9.0, (1, 0.80, 0.58), 1.1)
     w.one_sun(1.5)
-    w.air(75000, (0.25, 0.41, 0.68), (0.78, 0.64, 0.50), -62)
+    w.deepen_sky(0.60)  # the page's camera adds the colour
+    w.air(75000, (0.33, 0.41, 0.53), (0.72, 0.64, 0.55), -62)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
