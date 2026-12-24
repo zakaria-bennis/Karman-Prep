@@ -95,7 +95,7 @@ def plant(r, close, stage=None):
     v = np.cross(u, look)
     size = r.uniform(0.74, 1.14) * (0.62, 0.86, 1.0, 1.05, 1.05)[stage]
     core, heart = 0.070 * size, spine[-1] + look * 0.040
-    ripe = np.clip((0.0, 0.15, 0.50, 0.80, 1.0)[stage] + r.normal(0, 0.10), 0, 1)
+    ripe = np.clip((0.0, 0.15, 0.50, 0.80, 1.0)[stage] + r.normal(0, 0.20), 0, 1)
     around = lambda a: u * np.cos(a)[..., None] + v * np.sin(a)[..., None]  # noqa: E731
     n, seg = ((12, 40), (5, 18), (2, 9))[close]
     x, a = np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(0, math.tau, seg + 1), indexing="ij")
@@ -133,7 +133,7 @@ def plant(r, close, stage=None):
             limp = (0.0, 0.05, 0.10, 0.75, 1.5)[stage]
             strap(a, long, r.uniform(0.010, 0.0155) * size * (1, 1.15, 1.7)[close], open_ + 0.10 * layer + r.normal(0, 0.10), PETAL, -limp * r.uniform(0.3, 1.3) + r.normal(0.05, 0.22), r.normal(0, 0.35 + 0.5 * limp), np.clip(r.uniform(0, 0.5) + 0.5 * (stage > 2), 0, 1))
     for k in range((18, 11, 6)[close]):
-        strap((k + r.normal(0, 0.2)) * math.tau / (18, 11, 6)[close], r.uniform(0.034, 0.056) * size * (1.35 if stage == 0 else 1), 0.0125 * size * (1, 1.2, 1.8)[close], (0.12, 0.7, 1.12, 1.2, 1.1)[stage] + r.normal(0, 0.1), GREEN, 0.0, r.normal(0, 0.3), 0.0)
+        strap((k + r.normal(0, 0.2)) * math.tau / (18, 11, 6)[close], r.uniform(0.034, 0.056) * size * (1.35 if stage == 0 else 1), 0.0125 * size * (1, 1.2, 1.8)[close], (0.12, 0.9, 1.42, 1.5, 1.4)[stage] + r.normal(0, 0.1), GREEN, 0.0, r.normal(0, 0.3), 0.0)
     return np.concatenate(g.points), np.concatenate(g.corners), np.concatenate(g.marks)
 
 

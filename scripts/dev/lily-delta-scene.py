@@ -108,7 +108,7 @@ for name, kinds, near, far, apart, share, low, high, tall in (("bushes", bush, 8
 
 if light == "night":  # copper African dusk, the sun going down in its own dust
     m.photographed("qwantani_sunset_puresky", 8, 5.7, 1.6, (1, 0.46, 0.18), 0.40, face=0.622, shown=0.9, angle=3)
-    m.moon(8, 5.7, (1.0, 0.50, 0.15), 7.0)  # the sun, red and dim enough to look at
+    m.moon(8, 5.7, (1.0, 0.30, 0.04), 8.0)  # the sun, red and dim enough to look at
 else:
     m.photographed("drackenstein_quarry_puresky", 92, 11, 8.5, (1, 0.72, 0.46), 0.62, face=0.86, shown=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

@@ -148,26 +148,12 @@ class Truth:
         self.sure = None if known.mean() > 0.995 else np.clip(distance_transform_edt(small)[1:-1, 1:-1] * step * 8 / 150 - 0.1, 0, 1).astype("f4")
         return self
 
-    def soothe(self, x, y, wide, metres=14.0):
-        """Fills small gullies round one spot (`wide`: its half width and half depth), where from afar they would read as strokes
-        of a brush; call before `facing`. The land's larger shape stays."""
-        a, _, c, _ = self.box
-        rows, cols = self.fine.shape
-        v = np.arange(cols)[None] * self.fine_step + a, np.arange(rows)[:, None] * self.fine_step + c
-        much = np.clip(1.6 - np.hypot((v[0] - x) / wide[0], (v[1] - y) / wide[1]) * 1.3, 0, 1)
-        known = np.isfinite(self.fine)
-        k = metres / self.fine_step
-        even = gaussian_filter(np.where(known, self.fine, 0), k) / np.maximum(gaussian_filter(known.astype("f4"), k), 1e-3)
-        self.fine = np.where(known, self.fine + (even - self.fine) * much, np.nan).astype("f4")
-        self.soothed = f"-soothed{x:.0f}_{y:.0f}"
-        return self
-
     def facing(self):
         """Which way every spot of the laser survey faces, as a picture (for the kit's Paint.facing): a mesh keeps a point every
         five metres, the survey one every metre or two. So light and snow still find each true ledge."""
         from PIL import Image
 
-        self.face_file = f"{self.kept[:-4]}{getattr(self, 'soothed', '')}-facing-{math.degrees(self.turn):.0f}-{'_'.join(map(str, self.box))}-{self.fine_step}-{self.tall}.png"
+        self.face_file = f"{self.kept[:-4]}-facing-{math.degrees(self.turn):.0f}-{'_'.join(map(str, self.box))}-{self.fine_step}-{self.tall}.png"
         if not os.path.exists(self.face_file):
             z = self.fine * self.tall
             out = np.empty((*z.shape, 3), "u1")

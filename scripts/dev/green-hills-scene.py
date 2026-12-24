@@ -21,7 +21,7 @@ EYE, PITCH, HALF = 1.7, -1.5, 25.0
 kit.start()
 SPOT = (37.3868, -121.75848, 32.0)
 land = m.Truth(*SPOT, ["10/S/FG/2024/3/S2B_10SFG_20240319_0_L2A"], 9000, tall=1.08)
-land.sharpen(["CA_SantaClaraCounty_2020_A20", "CA_AlamedaCounty_2021_B21"], 10, (-4000, 4000, -300, 8000), 2.0).soothe(-20, 730, (190, 420)).facing().unlit(153.2, 49.2)
+land.sharpen(["CA_SantaClaraCounty_2020_A20", "CA_AlamedaCounty_2021_B21"], 10, (-4000, 4000, -300, 8000), 2.0).facing().unlit(153.2, 49.2)
 land.aerial((-4000, 4000, 60, 7900), 1.5, 30)
 autumn = m.Truth(*SPOT, ["10/S/FG/2026/9/S2C_10SFG_20260930_0_L2A"], 9000)
 lump, blot, small, tiny = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
@@ -33,7 +33,7 @@ def ground(x, y):
     # our own shoulder falls away a little faster than the true one, to open the view into the ravine
     z = land(x, y) - 17 * np.clip((r - 14) / 170, 0, 1) * np.exp(-((r / 520) ** 2))
     far = np.clip((r - 60) / 300, 0, 1)
-    return z + m.over(lump, x, y, 40) * 0.09 + far * (m.over(small, x, y, 330) * 0.5 + m.over(blot, x, y, 900) * 0.7) - BASE
+    return z + m.over(lump, x, y, 40) * 0.09 + far * (m.over(small, x, y, 3600) * 0.35 + m.over(blot, x, y, 5200) * 0.6) - BASE
 
 
 BASE = 0.0
