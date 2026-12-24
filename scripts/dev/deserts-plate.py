@@ -28,8 +28,8 @@ import camera  # noqa: E402
 MIRROR = bool(os.environ.get("PLACE_MIRROR"))  # still water lies in front, and is see-through as far as it reflects
 
 
-def reflected(sky, pitch, half):
-    """A sky drawn as the camera sees it, with everything above the horizon also hanging below it."""
+def upside_down(sky, pitch, half):
+    """A picture as the camera sees it, turned over at the horizon; and which part of it lies below that."""
     height, width = sky.shape[:2]
     t, a = np.tan(np.radians(half)), np.radians(pitch)
     x, v = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
@@ -38,7 +38,22 @@ def reflected(sky, pitch, half):
     ahead, high = y * np.cos(a) + up * np.sin(a), up * np.cos(a) - y * np.sin(a)
     col, row = (x / ahead / t + 1) / 2 * (width - 1), (1 - high / ahead / t * width / height) / 2 * (height - 1)
     out = cv2.remap(sky.astype("f4"), col.astype("f4"), row.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    return np.where((z < 0)[..., None], out, sky)
+    return (out if out.ndim == 3 else out[..., None]), z < 0
+
+
+def with_hills(c, land, pitch, half):
+    """What stands on the horizon, given back by the water in front of it: a little drawn out, for no water is a glass."""
+    over, below = upside_down(np.dstack([c, land]), pitch, half)
+    over = cv2.GaussianBlur(over, (0, 0), sigmaX=0.6, sigmaY=1.6) * (below * (1 - land))[..., None]
+    return c + over[..., :3] * 0.88, land + over[..., 3]
+
+
+def reflected(sky, pitch, half):
+    """A sky drawn as the camera sees it, with everything above the horizon also hanging below it."""
+    out, below = upside_down(sky, pitch, half)
+    # no stars down there: the scene's shader draws them, for they tremble with the water
+    out = np.stack([cv2.medianBlur(np.ascontiguousarray(out[..., k]).astype("f4"), 5) for k in range(3)], -1)
+    return np.where(below[..., None], cv2.GaussianBlur(out, (0, 0), 6), sky)
 
 
 def photographed(photo, width, height, pitch, half, turn, lift, level):
@@ -69,6 +84,8 @@ def stars_by_moon(*view, **more):
     wide, whole = view[0] / 2560, 0
     for k, (spread, strength) in enumerate(((0.8, 2.3), (0.7, 2.0), (0.6, 1.7), (0.5, 1.4), (0.45, 1.1), (0.35, 0.8), (0, 0.55))):
         these = upto[k] - (upto[k - 1] if k else 0)
+        if k > 2:  # a place far from any lamp shows more of the small ones
+            strength *= float(os.environ.get("PLACE_SMALL", 1))
         whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
         if k < 3:  # and the brightest have a faint skirt
             whole = whole + 0.22 * gaussian_filter(these, (2.6 * wide, 3.4 * wide, 0))
@@ -101,6 +118,12 @@ if shade:
     level = 0.16 / by_day / (gray + 0.004)
     c = c * (np.clip(level, 1, 8) ** shade if shade > 0 else np.clip(level, 0.6, 5) ** shade)
 c = calm(c, on_land)
+if MIRROR:  # how much every point of the water reflects, for the scene's shader (the depth picture's blue)
+    row = np.arange(land.shape[0])[:, None] / land.shape[0]
+    level = 0.5 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * land.shape[1] / land.shape[0] / 2
+    os.environ["PLACE_MASK"] = f"{folder}/mirror.png"
+    Image.fromarray((np.clip((1 - land) * (row > level), 0, 1) * 255).astype("u1")).save(os.environ["PLACE_MASK"])
+    c, land = with_hills(np.ascontiguousarray(c[..., :3]), land, pitch, half)
 if land is not None:
     photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
     h, w = land.shape
@@ -119,6 +142,8 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     away = np.linalg.norm(camera.read(f"{folder}/{name}-night.exr")[1], axis=-1, keepdims=True)
     c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
     c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** float(os.environ.get("PLACE_HARD", 0.25))
+    if MIRROR:
+        c = np.dstack(with_hills(c[..., :3], c[..., 3], pitch, half))
     channels[key] = c
     true_sky = camera.night_sky
     stars = camera.stars

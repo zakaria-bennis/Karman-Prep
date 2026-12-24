@@ -8,6 +8,12 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_co
 STEP = 0.2
 
 
+def eased(v):
+    """From 0 to 1 without a kink, which low light would show as a line running beside the crest."""
+    v = np.clip(v, 0, 1)
+    return v * v * (3 - 2 * v)
+
+
 class Crests:
     """`crests.lift(x, y)` is what to add to the height; `crests.tufts` is where grass stood."""
 
@@ -47,7 +53,7 @@ class Crests:
         crest = np.clip((-least - 0.012) / 0.03, 0, 1) * np.clip((np.abs(least) - np.abs(most)) / (np.abs(least) + 1e-6), 0, 1)
         c, s = (gaussian_filter(crest * f(2 * turn), 4 / STEP) for f in (np.cos, np.sin))
         turn = 0.5 * np.arctan2(s, c)
-        crest = np.clip(gaussian_filter(crest, 2 / STEP) * 1.6, 0, 1)
+        crest = eased(gaussian_filter(crest, 2 / STEP) * 1.6)
         rows, cols = np.indices(z.shape, "f4")
         total, weight = np.zeros_like(z), 0.0
         for way in (-1, 1):
@@ -64,7 +70,7 @@ class Crests:
         """Open sand is smooth between its ripples: what is left there of a metre or five is the laser's."""
         least, most, _ = self.bends(z, 3.0)
         sharp = gaussian_filter(np.clip((np.maximum(-least, np.abs(most)) - 0.025) / 0.03, 0, 1), 3.0 / STEP)
-        return z + np.clip(1 - 1.5 * sharp, 0, 1) * (gaussian_filter(z, 5 / STEP) - z)
+        return z + eased(1 - 1.5 * sharp) * (gaussian_filter(z, 5 / STEP) - z)
 
     def whet(self, z, edge, away=8.0):
         """Give the crest back its edge. The crest is traced; the slope on either side of it is carried on from `away`
@@ -100,13 +106,36 @@ class Crests:
             flank.append(foot + (foot - below) / 1.5 * (away - way * side))
         change, sure = np.zeros_like(z), np.zeros_like(z)
         change[near] = np.minimum(*flank) - z[near]
-        sure[near] = strong * np.clip((away - far[near]) / 5.0, 0, 1)
+        sure[near] = strong * eased((away - far[near]) / 7.0)
         change = np.where(sure > 0, gaussian_filter(change, 0.9), 0)
-        return z + edge * 2.4 * np.tanh(change / 2.4) * gaussian_filter(sure, 1.5 / STEP)
+        sure = edge * gaussian_filter(sure, 1.5 / STEP)
+        # each slope by itself has no edge, so it can be kept smooth and the two brought together wherever one looks
+        turned = np.where(over < 0, -1, 1)
+        slopes = [np.where(turned > 0, *flank), np.where(turned > 0, *flank[::-1])]
+        full = np.zeros_like(z)
+        full[near] = 1
+        share = gaussian_filter(full, 1.6) + 1e-6
+        self.slopes = []
+        for slope in slopes:
+            one = np.zeros_like(z)
+            one[near] = slope - z[near]
+            self.slopes.append((gaussian_filter(one, 1.6) / share).astype("f4"))
+        self.met = (2.4 * np.tanh(change / 2.4)).astype("f4")
+        self.sure = sure.astype("f4")
+        return z + sure * self.met
 
     def off(self, x, y):
         """How many metres a spot lies from the nearest crest (30 and more count as 30)."""
         return map_coordinates(self.edge, [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP], order=1, mode="constant", cval=30.0)
+
+    def keen(self, x, y, upto=70.0):
+        """Close by, a crest comes to a finer edge than the steps `lift` is kept in: what to add for that."""
+        at = [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP]
+        look = lambda v: map_coordinates(v, at, order=1, mode="constant")
+        left, right = map(look, self.slopes)
+        meet = (left + right - np.sqrt((left - right) ** 2 + 0.012**2)) / 2  # sand rounds it by a finger's breadth
+        close = np.clip((upto - np.hypot(x, y)) / 20, 0, 1) * np.clip((6 - look(self.edge)) / 3, 0, 1)
+        return np.clip(meet - look(self.met), -0.6, 0.6) * look(self.sure) * close
 
     def lift(self, x, y):
         return map_coordinates(self.delta, [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP], order=3, prefilter=False, mode="constant")
