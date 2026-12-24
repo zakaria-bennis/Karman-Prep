@@ -11,7 +11,7 @@ const lettersOf = (text: string) =>
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
   // "3" and "−3", "1.5" and "15" are numbers; "2004," and "2004;" are a year and a mark
-  !choices.some((c) => /[$\\]|^\s*[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/.test(c)) &&
+  !choices.some((c) => /[$\\]|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)) &&
   new Set(choices.map(lettersOf)).size < choices.length;
 
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
@@ -47,7 +47,14 @@ export function joined(words: string, choice: string): string {
 
 /** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (words: string): boolean =>
-  words.length < 40 &&
-  (/\\d?frac|[\p{L}\d)]\s?\/\s?[\p{L}\d(]/u.test(words) ||
-    /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
-  !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, ""));
+  /^[-−]\s?\d.{0,12}$/.test(words) ||
+  (words.length < 40 &&
+    (/\\d?frac|[\p{L}\d)]\s?\/\s?[\p{L}\d(]/u.test(words) ||
+      /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
+    !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")));
+
+/** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
+export const shortMath = (choice: string): boolean =>
+  /^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(choice)
+    ? choice.length < 60
+    : choice.length < 30 && /[\d=]/.test(choice) && !/\p{L}{3}/u.test(choice);

@@ -45,6 +45,18 @@
   background: var(--quiz-text);
   content: "";
 }
+/* a level line would only cover a minus sign */
+.words[data-struck="slant"]::after {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--quiz-text) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
+}
 .bar {
   background: color-mix(in srgb, var(--tint) 62%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-text) 80%, transparent);

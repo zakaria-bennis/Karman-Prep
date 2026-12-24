@@ -11,7 +11,7 @@ import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
-import { joined, mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, shortMath, slanted } from "./choice-words";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
 import { useExplained, type Explained } from "./explained";
@@ -222,11 +222,16 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   return (
     <span className={styles.found}>
       {shown.map(({ letter, choice_text }) => {
-        const news = newsOf(letter);
+        const failing = fails(letter);
+        const all = newsOf(letter);
+        // of a short expression the row has all, in the first piece's color: "5x" is not choice A
+        const news =
+          !failing && all.length && shortMath(choice_text)
+            ? [{ ...all[0], words: choice_text, at: { start: 0, end: choice_text.length } }]
+            : all;
         // "a secret." is quoted without its period
         const italics = italicWords([choice_text]).map((w) => w.replace(/[.,;:]$/, ""));
         // ruled out: crossed out whole, unless the step marks which of the words fail
-        const failing = fails(letter);
         const Word = out.includes(letter) && !failing ? "s" : "span";
         return (
           <span key={letter} data-out={(Word === "s" && !red) || undefined}>
@@ -235,7 +240,11 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
               {news.map((n, i) => (
                 <span key={n.id}>
                   {i > 0 && between(choice_text.slice(news[i - 1].at.end, n.at.start))}
-                  <mark className={styles.tinted} data-tint={n.tone}>
+                  <mark
+                    className={styles.tinted}
+                    data-tint={n.tone}
+                    data-slant={slanted(n.words) || undefined}
+                  >
                     <MathText
                       text={withItalics(asMath(joined(n.words, choice_text), choice_text), italics)}
                     />

@@ -27,7 +27,7 @@ import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
 
 /** One line with a fraction in it: the letter stands level with the middle of the line. */
 const tallMath = (text: string) =>
-  /\\[dt]?frac/.test(text) &&
+  /\\[dt]?frac|[$(].*\//.test(text) &&
   (/^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(text) ||
     text.replace(/\\[a-z]+|[{}$\\()]/g, "").length < 36);
 

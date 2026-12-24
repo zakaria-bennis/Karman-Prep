@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joined, mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, shortMath, slanted } from "./choice-words";
 
 describe("a choice brought up again", () => {
   it("knows when only the marks differ", () => {
@@ -50,4 +50,18 @@ it("knows a year with a mark after it from a number", () => {
   expect(onlyMarksDiffer(["1714,", "1714", "1714;", "1714:"])).toBe(true);
   expect(onlyMarksDiffer(["3", "-3", "1", "2"])).toBe(false);
   expect(onlyMarksDiffer(["1.5", "15", "2", "3"])).toBe(false);
+});
+
+it("sees a minus sign wherever it stands", () => {
+  expect(onlyMarksDiffer(["(6)(4)", "(7)(3)", "(-7)(3)", "(-3)(13)"])).toBe(false);
+  expect(onlyMarksDiffer(["mid-1914,", "mid-1914", "mid-1914;", "mid-1914:"])).toBe(true);
+  expect(slanted("−5 only")).toBe(true);
+  expect(slanted("-12")).toBe(true);
+});
+
+it("knows a short choice that is all math", () => {
+  expect(shortMath("y = 5x + 2")).toBe(true);
+  expect(shortMath("\\(\\frac{3x-21}{(x-8)^{2}}\\)")).toBe(true);
+  expect(shortMath("The value of c is 7.")).toBe(false);
+  expect(shortMath("United States, led")).toBe(false);
 });

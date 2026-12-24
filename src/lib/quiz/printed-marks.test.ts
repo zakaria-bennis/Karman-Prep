@@ -114,3 +114,7 @@ it("keeps a name with its initial, a day with its month, and a short hyphen whol
   expect(keptPieces("the co-op opened")).toContain("co-op");
   expect(keptPieces("ends in “-s,”")).toContain("-s");
 });
+
+it("keeps a square unit with its number", () => {
+  expect(printedMarks("an area of 30 cm² or 81 mm²")).toBe("an area of 30\u00a0cm² or 81\u00a0mm²");
+});

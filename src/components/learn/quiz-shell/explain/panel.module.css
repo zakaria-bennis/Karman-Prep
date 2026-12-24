@@ -264,6 +264,19 @@
   --tint: #ff5a52;
   text-decoration: line-through;
 }
+/* a level line would only cover a minus sign */
+.tinted[data-slant]:is([data-tint="no"], [data-tint="bad"]) {
+  display: inline-block;
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 1px)
+    ),
+    color-mix(in srgb, var(--tint) 30%, transparent);
+  text-decoration: none;
+}
 /* where only an apostrophe or a comma is wrong, a line would run through the one thing to look at */
 :global([data-marks-only]) .tinted:is([data-tint="no"], [data-tint="bad"]) {
   text-decoration: none;
