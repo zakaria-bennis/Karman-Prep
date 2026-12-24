@@ -56,9 +56,6 @@ z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
 z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
 shoal = np.clip((z + 0.028) / 0.026, 0, 1)  # how near the salt comes to the top of the water
 z = z - 0.030 * np.clip((y - 9) / 30, 0, 1) ** 0.8  # farther out it all lies under
-# far out only whole banks of crust still show, as thin pale streaks
-bank = noise(7.0, 600) + 0.6 * noise(1.9, 700)
-z = np.maximum(z, np.where(y > 38, -0.03 + 0.034 * np.clip((bank - 0.9) / 0.6, 0, 1) * np.clip((y - 38) / 30, 0, 1), -1))
 z = z - (0.003 if light == "night" else 0)  # moonlight makes every grain a dot: by night a little more is drowned
 salt = desert.sheet("salt", x, y, z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
 twin = desert.sheet("salt in the mirror", x, y, -z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
@@ -77,7 +74,7 @@ p.body.inputs["Subsurface Scale"].default_value = 0.02
 # what lies under the water is painted on the water itself (below); here it must not stand in the way of the sky
 gone, own_ = p.node("BsdfTransparent"), p.node("MixShader")
 lies = p.node("SeparateXYZ", p.node("NewGeometry").outputs["Position"]).outputs[2]
-p.put(p.sum("GREATER_THAN", p.sum("MULTIPLY", lies, p.sum("SUBTRACT", p.sum("MULTIPLY", p.node("ObjectInfo").outputs["Object Index"], -2.0), -1.0)), -0.0015), own_.inputs[0])
+p.put(p.sum("GREATER_THAN", p.sum("MULTIPLY", lies, p.sum("SUBTRACT", p.sum("MULTIPLY", p.node("ObjectInfo").outputs["Object Index"], -2.0), -1.0)), 0.0005), own_.inputs[0])
 p.put(gone.outputs[0], own_.inputs[1])
 p.put(p.body.outputs[0], own_.inputs[2])
 p.put(own_.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
@@ -130,7 +127,18 @@ shallow.attribute_name, pale.data_type = "shoal", "RGBA"
 link(shallow.outputs["Fac"], pale.inputs[0])
 link(tone.outputs[0], pale.inputs[6])
 pale.inputs[7].default_value = (0.62, 0.605, 0.575, 1)  # the crust just below the surface
-link(pale.outputs[2], bed.inputs[0])
+# its floor is grit and crystals, not paint
+grit_, rough_, over = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeValToRGB"), nodes.new("ShaderNodeMix")
+grit_.inputs["Scale"].default_value, grit_.inputs["Detail"].default_value, grit_.inputs["Roughness"].default_value = 26.0, 9.0, 0.85
+for e, (at, c) in zip(rough_.color_ramp.elements, ((0.38, (0.55, 0.55, 0.55, 1)), (0.60, (1.30, 1.29, 1.27, 1)))):
+    e.position, e.color = at, c
+over.data_type, over.blend_type = "RGBA", "MULTIPLY"
+over.inputs[0].default_value = 1.0
+link(nodes.new("ShaderNodeNewGeometry").outputs["Position"], grit_.inputs["Vector"])
+link(grit_.outputs[0], rough_.inputs[0])
+link(pale.outputs[2], over.inputs[6])
+link(rough_.outputs[0], over.inputs[7])
+link(over.outputs[2], bed.inputs[0])
 link(sees.outputs[0], both.inputs[0])
 link(bed.outputs[0], both.inputs[1])
 link(clear.outputs[0], both.inputs[2])

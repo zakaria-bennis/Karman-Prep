@@ -25,7 +25,10 @@ vec3 dusk(vec3 light, vec3 dir, float far) {
 }
 // a point above the horizon by day, as it is before anything moves; the hills with their air
 vec3 above(vec3 light, vec2 at, vec3 dir) {
-  float share, d = exact(at, share);
+  float share, d = exact(at, share), hill = share * step(3000., d) * (1. - step(97000., d));
+  // the sun stands behind them, so by day they are nearly shapes; by night they have the moon's own cold light
+  float level = dot(light, vec3(.3, .6, .1));
+  light = mix(light, mix(level * vec3(.70, .84, 1.02), mix(vec3(level), light, .7) * .55, uLight), hill);
   return mix(light, dusk(light, dir, d), share * step(3000., d) * (1. - step(97000., d)));
 }
 // the moon is about to rise there: a little light low over the plain, and as much in the water
