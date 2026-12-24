@@ -10,7 +10,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the rock is gray: what the heather lends it, the camera would make pink
   light = calm(light, mix(1., mix(.70, .46, smoothstep(700., 1800., far) * step(far, 50000.)), uLight));
   if (far > 50000.) return light;
-  float near = behind(at, far); // or the edge of the grass turns to specks
+  float near = min(behind(at, far), 9000.); // or the edge of the grass turns to specks
   // breaks in the cloud: sunlight walks over the moor and up the mountain
   light *= mix(1., shadow(at, dir, 3600., .34, 20., 200.), uLight);
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .10;

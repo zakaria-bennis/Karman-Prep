@@ -9,7 +9,7 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .78, uLight));
   if (far > 50000.) return light;
-  float near = behind(at, far); // or the edge of the grass turns to specks
+  float near = min(behind(at, far), 26000.); // or the edge of the grass turns to specks
   // the wind itself can be seen here: pale waves run over the grass
   light *= 1. + shimmer(spot(dir, near), near, 48.) * .20;
   light *= mix(1., shadow(at, dir, 5200., .42, 60., 500.), uLight);
