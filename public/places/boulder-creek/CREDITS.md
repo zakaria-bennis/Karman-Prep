@@ -11,11 +11,10 @@ The creek's course and foam are worked out with the shallow-water equations over
 
 From ambientCG (ambientcg.com), CC0: Rock030, Rock051, Rock063, Moss003 (textures).
 
-The white water comes from photographs on Pexels (pexels.com, free to use and to change). Only how thick the white
+The white water comes from films on Pexels (pexels.com, free to use and to change). Only how thick the white
 lies was taken from them, laid over our own rock and lit by our own sun and moon:
 
-- Uzer Othman, photo 19918236.
-- tran duy anh, photo 22279703.
-- Darya Grey_Owl, photo 18703061.
+- Dmitry Demidov, film 5301229 (the cascade above).
+- Victor Rogov, film 6754982 (the near fall and its foam).
 
 The stars are where they stand: Hipparcos (ESA), through the XHIP catalogue.

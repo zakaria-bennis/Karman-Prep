@@ -141,7 +141,7 @@ gravel = p.tone(p.scan("ganges_river_pebbles", "diff", 2.4), 0.3, 1.35)
 p.put(p.mix(p.step(p.number("bed"), 0.25, 0.75), turf, gravel), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 p.put(p.bump(p.scan("rocks_ground_09", "disp", 2.2), 0.03, 0.7), p.body.inputs["Normal"])
-s.wetted(p, level, (0.26, 0.80, 0.72), 0.75)
+s.wetted(p, level, (0.34, 0.76, 0.74), 0.75)
 land.data.materials.append(p.m)
 for m in rocks.materials:
     q = s.Paint("", m)
@@ -149,7 +149,7 @@ for m in rocks.materials:
     s.of_many(q, ["Rock030", "Rock051", "Rock063", "rocks_ground_09"], 1.1, 0.6)
     s.varied(q, (0.12, 0.42), (0.95, 1.65))
     s.mossy(q, 0.16, tint=(0.62, 0.62, 0.36), worn=0.6)
-    s.wetted(q, level, (0.26, 0.80, 0.72), 0.75, 0.30)
+    s.wetted(q, level, (0.34, 0.76, 0.74), 0.75, 0.30)
 
 
 # ---- plants
@@ -210,7 +210,7 @@ rocks.moss("moss", 500000, 16, level, (0.9, 2.0), 0.75)
 s.focus(11.0, 7.0)
 s.light_up(
     light,
-    ("kloofendal_48d_partly_cloudy_puresky", -52, 56, 14.0, (1, 0.92, 0.80), 2.6),
+    ("kloofendal_48d_partly_cloudy_puresky", -9, 57, 14.0, (1, 0.92, 0.80), 2.6),
     ("qwantani_moonrise_puresky", -75, 34, 5.5, (1, 1, 1), 0.35),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
