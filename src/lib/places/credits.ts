@@ -156,6 +156,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     also: ["sentinel", "naip"],
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "ocean-swell": {
+    name: "The open sea",
+    where: "A real sea, filmed, under a photographed sky",
+  },
   "pink-lake": { name: "The pink lake", where: "A salt lake as they lie in southern Australia" },
   "sunflower-field": {
     name: "The sunflower field",
