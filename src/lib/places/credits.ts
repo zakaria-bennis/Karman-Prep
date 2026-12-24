@@ -232,7 +232,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Narrows of Lake George, New York",
     survey: "usgs",
   },
-  "zion-valley": { name: "The Zion valley", where: "Zion Canyon, Utah", survey: "usgs" },
+  "zion-valley": {
+    name: "The Zion valley",
+    where: "Zion Canyon, Utah",
+    survey: "usgs",
+    also: ["naip", "sentinel"],
+  },
   "blue-ridges": {
     name: "The blue ridges",
     where: "The Great Smoky Mountains, Tennessee and North Carolina",
