@@ -35,6 +35,7 @@ export const PLACE_NAMES = [
   "glacier-lagoon",
   "dunes",
   "highlands",
+  "river",
   "frost-meadow",
   "island-lake",
   "pale-towers",
@@ -45,17 +46,16 @@ export const PLACE_NAMES = [
   "crater-lake",
   "snowfield",
   "zion-valley",
-  "glow-lagoon",
   "blue-ridges",
-  "river",
+  "glow-lagoon",
   "flower-meadow",
   "canyon-pool",
   "lone-volcano",
   "coast",
   "meadow-tarn",
-  "green-hills",
-  "fjord",
   "autumn-brook",
+  "fjord",
+  "green-hills",
 ] as const;
 /** Where the page's root says each still picture is, for components/portal/places.css. */
 export const STILLS = ["day", "night", "day-phone", "night-phone"] as const;

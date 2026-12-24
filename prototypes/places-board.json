@@ -132,11 +132,14 @@
     "island-lake": [
       93,
       93
+    ],
+    "river": [
+      93,
+      88
     ]
   },
   "passed": [],
   "now": [
-    "river",
     "fjord",
     "lone-volcano",
     "glow-lagoon",
