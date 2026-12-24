@@ -65,7 +65,7 @@ def land(x, y):
 
 
 # ---- the houses, set by hand: x, y, turn, kind, size
-materials = [b.wood("burnt", (0.020, 0.014, 0.011), (0.105, 0.075, 0.055)), b.plaster(), b.wood("shutters", (0.030, 0.026, 0.022), (0.090, 0.075, 0.060)), b.wood("frames", (0.045, 0.035, 0.028), (0.110, 0.085, 0.065)), b.pane(1.3 if light == "day" else 2.6), b.thick_snow(), b.straw()]
+materials = [b.wood("burnt", (0.020, 0.014, 0.011), (0.105, 0.075, 0.055)), b.plaster(), b.wood("shutters", (0.030, 0.026, 0.022), (0.090, 0.075, 0.060)), b.wood("frames", (0.045, 0.035, 0.028), (0.110, 0.085, 0.065)), b.pane(*((1.0, 0.72) if light == "day" else (2.6, 0.45))), b.thick_snow(), b.straw()]
 grey = [b.wood("silver", (0.050, 0.042, 0.036), (0.190, 0.165, 0.140)), *materials[1:]]
 SORTS = ((11, 14), (14, 18), (8, 10), (10, 13), (7, 9), (15, 19))  # how long; no two are built alike
 
@@ -76,11 +76,22 @@ lamp.set(**{"Base Color": (0.75, 0.60, 0.42, 1), "Emission Color": (1.0, 0.52, 0
 goods = [grey[0], b.wood("split", (0.16, 0.10, 0.055), (0.42, 0.29, 0.17)), lamp.m, fruit.m, materials[4], materials[5]]
 
 
+barn = [grey[0], grey[0], *grey[2:]]
+store = [b.wood("tarred", (0.030, 0.029, 0.028), (0.085, 0.082, 0.078)), *materials[1:]]
+SORT = {1: "barn", 2: "store", 5: "barn", 7: "store", 8: "barn", 12: "barn", 13: "store", 16: "barn"}
+
+
 def built(k, sort):
-    long = r.uniform(*SORTS[sort])
-    broad, low = np.clip(long * r.uniform(0.58, 0.72), 6.0, 11), r.uniform(2.5, 3.2)
-    house, flue = b.thatched(f"house{k}", 100 + k, materials if r.uniform() < 0.6 else grey, long, broad, low, r.uniform(54, 60), r.uniform(0.30, 0.55), 2 if long < 10.5 else 3)
-    return house, flue, b.yard(f"yard{k}", 300 + k, goods, long, broad, low)
+    """A farmhouse, or what stands beside one: a board barn, lower and flatter, or a tall white storehouse. Snow stays on those."""
+    long, what = r.uniform(*SORTS[sort]), SORT.get(k)
+    if what:
+        long = r.uniform(7, 12) if what == "barn" else r.uniform(5.5, 7.5)
+        broad, low = long * r.uniform(0.55, 0.75), r.uniform(2.4, 3.2) if what == "barn" else r.uniform(4.2, 5.2)
+        house, flue = b.thatched(f"house{k}", 100 + k, barn if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.6, 0.85), 1 if what == "barn" and broad > 6.5 else 0, 3.0)
+    else:
+        broad, low = np.clip(long * r.uniform(0.55, 0.75), 6.0, 11), r.uniform(2.4, 3.4)
+        house, flue = b.thatched(f"house{k}", 100 + k, materials if r.uniform() < 0.6 else grey, long, broad, low, r.uniform(50, 61), r.uniform(0.30, 0.60), 2 if long < 10.5 else 3, r.choice((0.6, 1.0, 1.6, 3.0)))
+    return house, flue, b.yard(f"yard{k}", 300 + k, goods, long, broad, low, not what)
 
 
 houses = [(-15.0, 60, 1.25, 0, 1.0), (12.5, 66, 1.95, 3, 1.0), (-27, 80, 1.05, 2, 1.0), (-5.5, 88, 1.40, 1, 1.0), (26, 86, 2.05, 5, 1.0), (13, 106, 1.55, 0, 1.0), (-22, 108, 1.80, 3, 1.0), (40, 114, 1.75, 4, 1.0), (-43, 100, 0.55, 4, 1.0),
@@ -222,8 +233,8 @@ if light == "night":
 else:
     kit.sky("kloofendal_overcast_puresky", 40, 35, 0.5, (1, 0.96, 0.92), 0.42)
     w.one_sun(2.5)
-    w.deepen_sky(1.0, 1.0, (0.90, 0.97, 1.10))
-    w.air(2600, (0.52, 0.56, 0.64))
+    w.deepen_sky(1.0, 1.0, (1.03, 1.0, 0.97))
+    w.air(2600, (0.575, 0.585, 0.61))
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

@@ -99,7 +99,7 @@ def grow(name, level, load, *a):
         trees = [*GROWN[level], *PINES, *t.snags(1)]
         return t.grow(name, trees, [1.4] * 10 + [0.2] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.10, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, 0.12, ("pine",)), 3) + t.snags(2)
+        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.10, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, -0.05, ("pine",)), 3) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.3] * 10 + [0.75, 0.6] + [0.30] * (n - 12) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
@@ -132,7 +132,7 @@ for x, y, k, size in ((-31, 50, 1, 2.9), (-23, 58, 3, 2.55), (-37, 66, 7, 3.0), 
     w.stand(GROWN[0][k], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.5, size, r.uniform(0, 6.3))
 
 # ---- and close by, to the right, two old pines and a dead one, so near that one sees every bough: (x, y, degrees under the horizon of its top)
-OLD = t.firs(1, 0.12, ("pine",))  # the wind has shaken them clean
+OLD = t.firs(1, -0.15, ("pine",))  # the wind has shaken them clean
 for k, x, y, under in ((0, 17.5, 40, 5.0), (1, 25.5, 47, 8.5), (-1, 13.0, 45, 10.5)):
     tree = OLD[k % len(OLD)] if k >= 0 else fallen[0]
     foot = float(land(np.array([x]), np.array([y]))[0]) - 0.4

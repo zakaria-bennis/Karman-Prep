@@ -32,13 +32,13 @@ def plaster():
     return p.m
 
 
-def pane(bright):
-    """A window with a lamp behind it, brighter low in the middle, its curtain drawn half way or not at all; some are dark."""
+def pane(bright, dark=0.40):
+    """A window with a lamp behind it, brighter low in the middle, its curtain drawn half way or not at all; the share `dark` of them is."""
     p = w.Paint("pane")
     u, v, each = p.number("u"), p.number("v"), p.number("board")
     glow = p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.sum("ADD", p.sum("MULTIPLY", u, u), p.sum("MULTIPLY", v, v)), 0.42))
     curtain = p.ramp(p.sum("SUBTRACT", p.node("ShaderNodeMath", u, operation="ABSOLUTE").outputs[0], p.sum("MULTIPLY", each, 0.9)), (0.0, 1.0), (0.06, 0.45))
-    on = p.ramp(each, (0.40, 0.0), (0.41, 1.0))
+    on = p.ramp(each, (dark, 0.0), (dark + 0.01, 1.0))
     power = p.sum("MULTIPLY", p.sum("MULTIPLY", p.sum("MULTIPLY", glow, curtain), on), p.sum("MULTIPLY", p.sum("ADD", 0.12, p.sum("MULTIPLY", each, each)), bright))
     p.set(Base_Color=(0.012, 0.014, 0.018, 1), Roughness=0.06, Emission_Color=p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", each, 7.3)), (0.2, 0.0), (0.9, 1.0)), (1.0, 0.40, 0.10), (1.0, 0.62, 0.30)), Emission_Strength=power)
     return p.m
@@ -122,14 +122,18 @@ def straw():
     c = p.mix(p.ramp(stalks, (0.30, 0.0), (0.72, 1.0)), (0.040, 0.031, 0.021), (0.360, 0.285, 0.185))
     # laid course upon course: cut across, it shows them all
     course = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (0.25, 1.6, 9.0)).outputs[0], None, 1.0, 4.0, 0.7).outputs[0]
-    c = p.mix(p.ramp(course, (0.40, 0.75), (0.56, 0.0)), c, (0.050, 0.038, 0.027))
-    p.set(Base_Color=p.mix(p.ramp(stain, (0.45, 0.0), (0.75, 0.5)), c, (0.085, 0.090, 0.050)), Roughness=0.95, Normal=p.bump(p.sum("ADD", stalks, course), 0.09, 1.0))
+    lies = p.sum("ABSOLUTE", p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2])
+    cut = p.ramp(lies, (0.18, 1.0), (0.36, 0.0))  # on the face only the reeds themselves, running down it, bleached and mossed
+    c = p.mix(p.sum("MULTIPLY", cut, p.ramp(course, (0.40, 0.75), (0.56, 0.0))), c, (0.050, 0.038, 0.027))
+    c = p.mix(p.sum("MULTIPLY", 0.6, p.sum("SUBTRACT", 1.0, cut)), c, (0.125, 0.108, 0.088))
+    p.set(Base_Color=p.mix(p.ramp(stain, (0.45, 0.0), (0.75, 0.5)), c, (0.085, 0.090, 0.050)), Roughness=0.95, Normal=p.bump(p.sum("ADD", stalks, p.sum("MULTIPLY", cut, course)), 0.09, 1.0))
     return p.m
 
 
-def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, snow=0.45, floors=3):
+def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, snow=0.45, floors=3, holds=1.0):
     """A farmhouse as in the snow country of Honshu: low dark walls with white panels, and over them a roof of thatch as steep as
-    hands in prayer, whose gables hold two or three storeys of paper windows. Its ridge runs along x. Slot 6: the thatch."""
+    hands in prayer, whose gables hold two or three storeys of paper windows. Its ridge runs along x. Slot 6: the thatch.
+    `holds`: how well snow stays on the roof; at 3 none has slid. A flatter pitch and no floors make a barn or a storehouse."""
     h = House(seed)
     r = h.r
     a, b, start = long / 2, broad / 2, 0.55
@@ -194,7 +198,7 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
     base = ridge + thick / math.cos(math.radians(pitch)) - np.sqrt(Y**2 + 0.12) * t - 0.16 * np.sin(np.pi * np.clip(v, 0, 1)) - 0.05 * w.lay(swell, X + seed, np.abs(Y) * 2, 5.0)
     edge = np.minimum((a + over + 0.22) - np.abs(X), (b + eave + 0.10) - np.abs(Y))
     lump = w.lay(swell, X + 31 * seed, Y * 2 + 17 * seed, 11, 0.0) * 1.0 + 0.9 * w.lay(swell, X + 5 * seed, Y * 2, 3.7, 0.0) + 0.35 * w.lay(swell, X, Y * 2 + 9 * seed, 1.4, 0.0)
-    slid = np.clip((w.lay(swell, X + 13 * seed, Y * 0.4 + 7 * seed, 19, 0.0) + r.uniform(-0.10, 0.10)) * 6 + 1.0 + 1.6 * w.lay(swell, X + seed, Y + 3, 4.2, 0.0) + 1.0 * w.lay(swell, X * 2, Y * 2, 2.6, 0.0), 0, 1)
+    slid = np.clip((w.lay(swell, X + 13 * seed, Y * 0.4 + 7 * seed, 19, 0.0) + r.uniform(-0.10, 0.10)) * 6 + holds + 1.6 * w.lay(swell, X + seed, Y + 3, 4.2, 0.0) + 1.0 * w.lay(swell, X * 2, Y * 2, 2.6, 0.0), 0, 1)
     deep = snow / math.cos(math.radians(pitch)) * (0.75 + 0.45 * np.exp(-((v / 0.12) ** 2)) + 0.35 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.8), 0, 1)) ** 2, 0, 1)) * (1 - (1 - slid) * np.clip((v - 0.34 - 0.34 * w.lay(swell, X * 1.3 + 3 * seed, Y * 0.5, 6.0, 0.0)) / 0.10, 0, 1))
     i = np.arange(n * m).reshape(n, m)
     h.quads(np.stack([X, Y, base + deep - 0.12], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), 5, 0.5)
@@ -202,13 +206,14 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
     return h.object(name, materials), (r.uniform(-0.3, 0.3) * a, 0.0, ridge + 0.9)
 
 
-def yard(name, seed, materials, long, broad, low=2.9):
+def yard(name, seed, materials, long, broad, low=2.9, lives=True):
     """What a hand put there, which tells how large a farmhouse is: a door with a little roof and steps, split wood stacked
     along the wall, a ladder, a snow shovel, persimmons drying on strings. In the house's own frame; the gable at -x is its front.
-    Slots: 0 grey wood, 1 split wood, 2 paper lantern, 3 persimmons, 4 the pane, 5 snow."""
+    Slots: 0 grey wood, 1 split wood, 2 paper lantern, 3 persimmons, 4 the pane, 5 snow. `lives`: someone does (not in a barn)."""
     h = House(seed)
     r = h.r
     a, b, start = long / 2, broad / 2, 0.55
+    roofed, out_, half = lives and r.uniform() < 0.6, r.uniform(1.1, 1.9), r.uniform(0.95, 1.7)  # the little roof
     f = -a - 0.05
     # the door, half paper, its small roof on two posts, and three steps down into the snow
     h.box((f - 0.05, -0.62, start), (f, 0.62, start + 1.95), 0)
@@ -217,26 +222,27 @@ def yard(name, seed, materials, long, broad, low=2.9):
         h.box((f - 0.08, -0.5 + 0.2 * k - 0.012, start + 0.85), (f - 0.055, -0.5 + 0.2 * k + 0.012, start + 1.8), 0)
     for k in range(4):
         h.box((f - 0.08, -0.5, start + 0.85 + 0.31 * k), (f - 0.055, 0.5, start + 0.875 + 0.31 * k), 0)
-    for side in (-1, 1):
-        h.box((f - 1.15, side * 0.95 - 0.05, -1.0), (f - 1.05, side * 0.95 + 0.05, start + 2.0), 0)
+    for side in (-1, 1) if roofed else ():
+        h.box((f - out_ + 0.3, side * (half - 0.4) - 0.05, -1.0), (f - out_ + 0.4, side * (half - 0.4) + 0.05, start + 2.0), 0)
     n = 14
-    x, y = np.meshgrid(np.linspace(-1.45, 0.05, n), np.linspace(-1.35, 1.35, n), indexing="ij")
-    fall = start + 2.0 + 0.42 * (x + 1.45)
+    x, y = np.meshgrid(np.linspace(-out_, 0.05, n), np.linspace(-half, half, n), indexing="ij")
+    fall = start + 2.0 + 0.42 * (x + out_)
     i = np.arange(n * n).reshape(n, n)
     q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
-    rim = np.minimum(np.minimum(x + 1.45, 1.35 - np.abs(y)) / 0.28, 1)
-    h.quads(np.stack([f + x, y, fall], -1).reshape(-1, 3), q, 0, 0.4)
-    h.quads(np.stack([f + x, y, fall + 0.03 + (0.30 + 0.07 * w.lay(swell, x + seed, y, 3.0)) * np.sqrt(1 - (1 - np.clip(rim, 0, 1)) ** 2)], -1).reshape(-1, 3), q, 5, 0.5)
-    h.box((f - 1.45, -1.35, start + 1.92), (f - 1.40, 1.35, start + 2.03), 0)
+    rim = np.minimum(np.minimum(x + out_, half - np.abs(y)) / 0.28, 1)
+    if roofed:
+        h.quads(np.stack([f + x, y, fall], -1).reshape(-1, 3), q, 0, 0.4)
+        h.quads(np.stack([f + x, y, fall + 0.03 + (0.30 + 0.07 * w.lay(swell, x + seed, y, 3.0)) * np.sqrt(1 - (1 - np.clip(rim, 0, 1)) ** 2)], -1).reshape(-1, 3), q, 5, 0.5)
+        h.box((f - out_, -half, start + 1.92), (f - out_ + 0.05, half, start + 2.03), 0)
     for k in range(4):
         h.box((f - 0.30 * (k + 1), -0.7, -1.0), (f - 0.30 * k, 0.7, start - 0.02 - 0.17 * k), 0)
         h.box((f - 0.30 * (k + 1), -0.68, start - 0.02 - 0.17 * k), (f - 0.30 * k - 0.02, -0.68 + r.uniform(0.3, 0.5), start + 0.05 - 0.17 * k), 5)
-    if r.uniform() < 0.6:  # a paper lantern under it
+    if roofed and r.uniform() < 0.6:  # a paper lantern under it
         h.box((f - 1.0, 0.58, start + 1.45), (f - 0.76, 0.82, start + 1.82), 2)
     # split wood, dry under the eaves, its pale ends to us, on both long sides toward the front
     turn = np.linspace(0, math.tau, 7)[:-1]
-    for side in (-1, 1):
-        wide, high, x0 = r.uniform(2.2, 4.6), r.uniform(1.0, 1.5), -a + r.uniform(0.3, 1.2)
+    for side in ((-1, 1), (-1,), (1,), ())[int(r.integers(0, 4))]:
+        wide, high, x0 = r.uniform(1.6, 5.5), r.uniform(0.7, 1.6), -a + r.uniform(0.2, 0.35 * long)
         for k, z in enumerate(np.arange(0.35, 0.35 + high, 0.135)):
             for x in np.arange(x0 + 0.075 * (k % 2), x0 + wide - 0.05 * k * r.uniform(), 0.155):
                 size, out = r.uniform(0.060, 0.082) * r.uniform(0.85, 1.12, 6), b + r.uniform(0.44, 0.52)
@@ -259,7 +265,7 @@ def yard(name, seed, materials, long, broad, low=2.9):
     h.box((f - 0.22, -1.33, 0.1), (f - 0.19, -1.30, 1.65), 1)
     h.box((f - 0.24, -1.48, -0.1), (f - 0.17, -1.15, 0.38), 0)
     # persimmons, peeled and strung in autumn, still hang under the first floor's beam
-    if r.uniform() < 0.55:
+    if lives and r.uniform() < 0.45:
         z0 = start + low + 0.10
         y1, y2 = sorted(r.uniform(-0.85, 0.85, 2) * b)
         y2 = max(y2, y1 + 1.4)
