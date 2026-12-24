@@ -44,7 +44,14 @@ flown = photo.Photo((452100, 4079975, 454650, 4083350), 0.75, survey)
 around = photo.Photo((442000, 4076000, 454600, 4088000), 4.0, survey, even=60)
 px, py = flown.places()
 flown.water = flown.river(survey(px, py) < WATER + 5.0)
+# the bushes that hang over the outer bank are as dark and green as the river: that strip belongs to the land
+inner = distance_transform_edt(flown.water > 0.5).astype("f4") * 0.75
+ax, ay = px + 20, py - np.maximum(py, 880)
+away = np.maximum(np.hypot(ax, ay), 1)
+flown.water *= ~((inner < 8) & (flown.at(inner, px + 14 * ax / away, py + 14 * ay / away) < inner))
+del ax, ay, away, inner
 flown.shore = distance_transform_edt(flown.water < 0.5).astype("f4") * 0.75  # metres from the river
+flown.calm = np.stack([gaussian_filter(flown.calm[..., i], 4) for i in range(3)], -1)
 GAIN = np.array([0.215, 0.098, 0.057]) / np.median(flown.skin[flown.lit > 0.95][::97], 0)
 del px, py
 
@@ -89,7 +96,7 @@ def colour(x, y, z, n, steep, bed, field):
     off = np.clip((np.hypot(x, y) - 1500) / 300, 0, 1)[..., None]
     even = even * (1 - off) + off * above.ground_colour(x, y, rich=1.35)
     flat = lit * np.clip(flown.at(flown.skin, x, y) * GAIN, 0.004, 0.6) + (1 - lit) * even
-    rock = rock * (1 + 0.75 * lit * (np.clip(flown.grain(x, y), 0.45, 1.5) - 1))
+    rock = rock * (1 + 0.45 * lit * (np.clip(flown.grain(x, y), 0.45, 1.5) - 1))
     far = around.at(around.lit, x, y)[..., None]
     flat = np.where((lit < 0.05) & (np.hypot(x, y) > 1500)[..., None], flat * (far * around.grain(x, y) ** 1.2 + 1 - far), flat)
     beyond = np.clip((np.hypot(x, y) - 5200) / 900, 0, 1)[..., None]
@@ -143,15 +150,18 @@ belt = lambda x, y, z: np.clip((WATER + 11 + 5 * patch(x, y, 150) - z) / 4, 0, 1
 def line(x, y, z):
     """The dark strip of willow and tamarisk all along the outer banks."""
     off = flown.at(flown.shore, x, y)
-    outer = np.clip((np.hypot((x + 55) / 335, (y - 841) / 530) - 1.02) / 0.05, 0, 1)
-    wide = 9 + 5 * patch(x, y, 130)
-    return outer * (off > 0.5) * np.clip((wide - off) / 4, 0, 1) * np.clip((WATER + 9 - z) / 3, 0, 1) * np.clip(0.75 + 0.5 * patch(x, y, 40), 0.1, 1)
+    # there, going away from the tower goes away from the water too
+    ax, ay = x + 20, y - np.maximum(y, 880)
+    far = np.maximum(np.hypot(ax, ay), 1)
+    outer = flown.at(flown.shore, x + 9 * ax / far, y + 9 * ay / far) > off + 3
+    wide = 13 + 5 * patch(x, y, 130)
+    return outer * (off > 0.5) * np.clip((wide - off) / 4, 0, 1) * np.clip((WATER + 16 - z) / 4, 0, 1) * np.clip(0.9 + 0.5 * patch(x, y, 40), 0.15, 1)
 
 
 canyon.scrub("scrub", grey, measured, SIDE, 130, 1900, 1.7, 0.35, 2.2, kit.rng,
-             lambda x, y, z, level: np.clip((level - 0.68) / 0.15, 0, 1) * np.maximum(0.5 * line(x, y, z), 1.0) * sum(stands(x, y, z, 0.5 * belt(x, y, z) + 0.12 * np.clip(0.3 + 0.8 * patch(y, x, 45), 0, 1))))
+             lambda x, y, z, level: np.clip((level - 0.68) / 0.15, 0, 1) * np.maximum(0.45 * line(x, y, z), sum(stands(x, y, z, 0.5 * belt(x, y, z) + 0.12 * np.clip(0.3 + 0.8 * patch(y, x, 45), 0, 1)))))
 canyon.scrub("shrubs", low, measured, SIDE, 130, 1900, 2.6, 0.7, 3.4, kit.rng,
-             lambda x, y, z, level: np.clip((level - 0.70) / 0.12, 0, 1) * np.maximum(sum(stands(x, y, z, 0.5 * belt(x, y, z))), line(x, y, z)))
+             lambda x, y, z, level: np.maximum(np.clip((level - 0.70) / 0.12, 0, 1) * sum(stands(x, y, z, 0.5 * belt(x, y, z))), line(x, y, z)))
 canyon.scrub("willows", green, measured, SIDE, 200, 1900, 2.2, 0.5, 3.6, kit.rng,
              lambda x, y, z, level: (z > WATER + 1.1) * np.maximum(flown.at(flown.lush, x, y) * flown.at(flown.lit, x, y), (1 - flown.at(flown.lit, x, y)) * 0.6 * belt(x, y, z) * (z < WATER + 3)) * (z < WATER + 14))
 
