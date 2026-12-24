@@ -18,7 +18,7 @@ vec2 stir(vec2 at, float far) {
 float rags(vec3 dir, float far, float d, float seed) {
   float there = smoothstep(d * .84, d * 1.03, far);
   if (there <= 0.) return 0.;
-  vec2 p = vec2(dir.x / dir.y * d - DOWNWIND * 5. * uTime, uEye + dir.z / dir.y * d); // five metres a second
+  vec2 p = vec2(dir.x / dir.y * d - DOWNWIND * 4. * uTime, uEye + dir.z / dir.y * d); // four metres a second
   float bend = noise(vec2(p.x / 9000. + seed, uTime * .0006)) - .5;
   float high = exp(-pow((p.y + 120. - 420. * bend) / 90., 2.)) + .6 * exp(-pow((p.y - 170. + 520. * bend) / 55., 2.));
   float torn = noise(vec2(p.x / 4300. + seed, p.y / 1500. + bend + uTime * .0008)) * .52
@@ -30,7 +30,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) light = snowsky(light, dir, mix(.25, .34, uLight));
   far = solid(at, far);
   light *= 1. - mix(.22, .34, uLight) * shaded(dir, far, vec2(9., 3.));
-  // far down the valley, cloud on its floor and in long rags along the walls; the woods before us are clear
+  // (it moves three metres a second, as slow clouds do.) Far down the valley, cloud on its floor and in long rags along the walls; the woods before us are clear
   // by the distances around a point, or it would end at every twig in specks
   float to = far;
   if (far < 50000.) {
@@ -47,8 +47,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     if (b <= a) break;
     float mid = (a + b) * .5;
     vec2 ground = dir.xy * mid / 12500.;
-    float v = (noise(ground - vec2(uTime * .0021, uTime * .0007)) - .5) * 3.4
-            + (noise(ground * 3.7 - vec2(uTime * .0046, uTime * .0015)) - .5) * 2.;
+    float v = (noise(ground - vec2(uTime * .00026, uTime * .00009)) - .5) * 3.4
+            + (noise(ground * 3.7 - vec2(uTime * .00100, uTime * .00033)) - .5) * 2.;
     float low = under(uEye + dir.z * a, uEye + dir.z * b, -205. + 78. * v, 34.);
     float air = .000017 * exp(-max(uEye + dir.z * mid + 300., 0.) / 1500.);
     float hidden = 1. - exp(-(clamp(-.02 + .75 * v, .0, 1.8) * .0038 * smoothstep(1500., 3400., mid) * low + air * .5) * (b - a));

@@ -153,7 +153,8 @@ kit.scatter("boulders", stones, np.stack([x, y, land(x, y) - 0.25 * size], -1), 
 
 if light == "night":
     # drawn under the moon; the page lays the evening over it (evening.ts)
-    kit.sky("qwantani_moonrise_puresky", -78, 22, 4.2, (1, 0.97, 0.92), 0.2)
+    kit.sky("qwantani_moonrise_puresky", -78, 22, 3.0, (1, 0.97, 0.92), 0.34)
+    kit.bpy.data.objects["sun"].data.angle = 0.42  # the sun is down: the whole bright side of the sky throws soft shadows
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(42000, (0.017, 0.038, 0.068))
 else:
