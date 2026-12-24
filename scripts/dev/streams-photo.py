@@ -63,13 +63,10 @@ PIECES = {
         dict(film="10008516-jungle", start=0.2, dark=0.012, light=0.60, much=1.0, edge=4, falls=True, quick=True,
              ring=[(0, 0), (640, 0), (640, 1400), (0, 1400)],
              pairs=[((0, 0), (916, -31)), ((320, 0), (1085, -31)), ((640, 0), (1254, -31)), ((0, 467), (916, 372)), ((320, 467), (1085, 372)), ((640, 467), (1254, 372)), ((0, 933), (916, 801)), ((320, 933), (1085, 801)), ((640, 933), (1254, 801)), ((0, 1400), (916, 1256)), ((320, 1400), (1085, 1256)), ((640, 1400), (1254, 1256))]),
-        # where it strikes: the heap of foam under the filmed fall itself, then what spreads from it
-        dict(film=10008516, start=2.0, dark=0.42, light=1.02, much=0.88, edge=210, fray=0.30,
-             ring=[(30, 1600), (160, 1400), (330, 1270), (500, 1215), (700, 1215), (850, 1290), (980, 1430), (1075, 1590), (1075, 1740), (820, 1800), (300, 1810), (20, 1740)],
-             pairs=[((30, 1600), (800, 1262)), ((330, 1270), (950, 1206)), ((600, 1200), (1085, 1186)), ((850, 1290), (1215, 1206)), ((1070, 1600), (1380, 1262)), ((300, 1800), (900, 1322)), ((820, 1800), (1270, 1322)), ((550, 1500), (1085, 1262)), ((550, 1800), (1085, 1330))]),
-        dict(film=12374022, start=3.0, dark=0.13, light=0.70, much=0.9, edge=60, fray=0.05,
-             ring=[(2, 440), (150, 435), (420, 425), (800, 425), (1000, 435), (1078, 440), (1078, 590), (800, 620), (400, 620), (2, 590)],
-             pairs=[((0, 475), (640, 1262)), ((400, 465), (930, 1250)), ((800, 470), (1240, 1250)), ((1078, 465), (1540, 1264)), ((0, 600), (560, 1330)), ((400, 620), (920, 1362)), ((800, 620), (1260, 1362)), ((1078, 600), (1620, 1332))]),
+        # where it strikes (streams-plunge.py), already seen from this place's camera
+        dict(film="plunge-jungle", start=0.2, dark=0.012, light=0.60, solid=0.62, least=0.42, much=1.0, edge=30, quick=True,
+             ring=[(0, 0), (1376, 0), (1376, 400), (0, 400)],
+             pairs=[((x, y), (400 + x, 1000 + y)) for x in (0, 688, 1376) for y in (0, 200, 400)]),
     ],
     "boulder-creek": [
         # the cascade above, filmed from the front (steadied: scripts keep only the water's own movement)
@@ -150,12 +147,12 @@ class Laid:
     def at(self, picture):
         p = self.p
         level = (linear(picture[self.cut].astype("f4") / 255) / self.cast).min(-1)
-        a = np.clip((level - p["dark"] - self.fray) / (p["light"] - p["dark"]), 0, 1) ** 0.85 * self.near
+        a = np.clip((level - p["dark"] - self.fray) / (p["light"] * p.get("solid", 1) - p["dark"]), 0, 1) ** 0.85 * self.near
         a, t = (cv2.GaussianBlur(f, (0, 0), self.soft) for f in (a, np.clip(level / p["light"], 0, 1.15)))
         a, t = (cv2.remap(f, self.way[..., 0], self.way[..., 1], cv2.INTER_LINEAR, borderValue=0) for f in (a, t))
         if self.shape is not None:  # it runs inside another's shape: thicker and thinner, never beyond it
             a, t = self.shape[0] * np.clip(0.30 + 0.95 * a, 0, 1), 0.55 * self.shape[1] + 0.45 * t
-        return a, np.maximum(t, 0.62)  # thick white water is never dark in itself; thin water lets the rock show instead
+        return a, np.maximum(t, p.get("least", 0.62))  # thick white water is never dark in itself; thin water lets the rock show instead
 
 
 def pieces(name, kind):
