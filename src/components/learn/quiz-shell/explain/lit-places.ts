@@ -4,7 +4,7 @@
 import { figureValues, findValue } from "@/lib/explanations/figure-values";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
 import { findQuote } from "@/lib/explanations/quotes";
-import type { LitValue, LitWords } from "@/lib/explanations/view";
+import type { Part } from "@/lib/explanations/guide";
 
 export type Box = {
   left: number;
@@ -57,7 +57,7 @@ function rangesIn(block: Element, quote: string): Range[] | null {
   });
 }
 
-function boxesOf(pane: HTMLElement, rects: Iterable<DOMRect>): Box[] {
+function boxesOf(pane: Element, rects: Iterable<DOMRect>): Box[] {
   const o = pane.getBoundingClientRect();
   const lines: Box[] = [];
   for (const r of rects) {
@@ -73,24 +73,38 @@ function boxesOf(pane: HTMLElement, rects: Iterable<DOMRect>): Box[] {
   return lines;
 }
 
-/** The lines a quote covers in this pane; none when it is in the other one. */
-export function wordBoxes(pane: HTMLElement, { quote, answer }: LitWords, correct: string): Box[] {
-  const blocks = answer
-    ? [pane.querySelector(`[data-ink-choice="${CSS.escape(correct)}"] [data-choice-words]`)]
-    : BLOCKS.map((b) => pane.querySelector(`[data-ink-block="${b}"]`));
-  for (const block of blocks) {
-    const ranges = block && rangesIn(block, quote);
-    if (ranges?.length)
-      return boxesOf(
-        pane,
-        ranges.flatMap((r) => [...r.getClientRects()])
-      );
+type Words = Extract<Part, { words: string }>;
+type Value = Extract<Part, { row: string }>;
+
+/** Where a part's words are looked for, first to last. A page that prints a question as one text (the
+ *  Mistake Log) has only the first. */
+const blocksOf = (where: Words["in"]): string[] => {
+  if (/^[A-D]$/.test(where)) return [`[data-ink-choice="${where}"] [data-choice-words]`];
+  const first = { text: BLOCKS, text1: ["passage-a"], text2: ["passage-b"], question: ["stem"] }[
+    where as "text"
+  ];
+  return [...first, "passage"].map((b) => `[data-ink-block="${b}"]`);
+};
+
+/** The letters a part covers in this pane; none when it is in the other one. */
+export function rangesOf(pane: HTMLElement, part: Words): Range[] {
+  for (const selector of blocksOf(part.in)) {
+    const block = pane.querySelector(selector);
+    const ranges = block && rangesIn(block, part.words);
+    if (ranges?.length) return ranges;
   }
   return [];
 }
 
+/** The lines those letters take up, measured from `from`. */
+export const linesOf = (from: Element, ranges: readonly Range[]): Box[] =>
+  boxesOf(
+    from,
+    ranges.flatMap((r) => [...r.getClientRects()])
+  );
+
 /** The cell or the bar a number stands in. */
-export function valueBoxes(pane: HTMLElement, q: ExplainedQuestion, value: LitValue): Box[] {
+export function valueBoxes(pane: HTMLElement, q: ExplainedQuestion, value: Value): Box[] {
   const figure = pane.querySelector("[data-ink-figure]");
   const at = figure && findValue(figureValues(q), value);
   if (!figure || !at) return [];

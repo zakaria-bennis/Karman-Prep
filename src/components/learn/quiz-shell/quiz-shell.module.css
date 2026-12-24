@@ -779,17 +779,17 @@
   padding-top: 0;
   border-top: 0;
 }
-/* the explanation has this pane to itself: its name is for a screen reader, except beside a button */
-.aside section > h3,
-.aside section > :not(:has(button)) > h3 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+/* the explanation brings panes of its own (explain/panel.module.css), as tall as the question */
+.aside:has([data-explanation-panel]) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
-.aside section > :has(> h3):not(:has(button)) {
-  margin: 0;
+.aside:has([data-explanation-panel]) > section {
+  height: 100%;
 }
 @media (prefers-reduced-motion: reduce) {
   .frame {
@@ -1502,6 +1502,7 @@
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
   position: absolute;
+  z-index: 2;
   /* a fingertip's height (44 px), growing down from the sheet's edge: the sheet scrolls and
      clips, so anything above its edge could not be touched */
   top: 0;

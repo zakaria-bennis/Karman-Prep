@@ -1,0 +1,141 @@
+{
+  "name": "Two texts",
+  "title": "City finches",
+  "subject": "reading",
+  "skill": "rw-responding-across-texts",
+  "text": "Based on the texts, how would the author of Text 2 most likely respond to the explanation of the finches' songs in Text 1?",
+  "extra": {
+    "passage_a": "Finches in the city of Port Sella sing at a higher pitch than finches of the same kind in the countryside. The reason is traffic. Engines rumble low, and a low song would be lost beneath them, so the city birds have shifted to notes that carry over the noise.",
+    "passage_b": "No cars are allowed in the old quarter of Port Sella, yet the finches there also sing higher than country finches, though not as high as those beside the main roads. The old quarter is all stone. Low notes bounce off its walls and blur together, while high notes stay clear. Traffic clearly matters, but the walls seem to matter too."
+  },
+  "choices": [
+    "By agreeing that engine noise fully explains why the city's finches sing as they do",
+    "By accepting that noise plays a part but adding that hard surfaces also favor higher songs",
+    "By questioning whether the city's finches really do sing higher than country finches",
+    "By rejecting the explanation, since finches sing high even where there are no cars"
+  ],
+  "correct": "B",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "cause": {
+        "in": "text1",
+        "words": "The reason is traffic."
+      },
+      "higher": {
+        "in": "text2",
+        "words": "the finches there also sing higher than country finches"
+      },
+      "walls": {
+        "in": "text2",
+        "words": "Low notes bounce off its walls and blur together, while high notes stay clear."
+      },
+      "agrees": {
+        "in": "text2",
+        "words": "Traffic clearly matters"
+      },
+      "adds": {
+        "in": "text2",
+        "words": "the walls seem to matter too"
+      },
+      "a1": {
+        "in": "A",
+        "words": "fully explains"
+      },
+      "b1": {
+        "in": "B",
+        "words": "accepting that noise plays a part"
+      },
+      "b2": {
+        "in": "B",
+        "words": "hard surfaces also favor higher songs"
+      },
+      "c1": {
+        "in": "C",
+        "words": "questioning whether the city's finches really do sing higher"
+      },
+      "d1": {
+        "in": "D",
+        "words": "rejecting the explanation"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The author of Text 2 accepts {1:traffic} as one cause, but not as the only cause. “Fully explains” leaves no room for {2:the walls}.",
+        "tint": {
+          "cause": 1,
+          "agrees": 1,
+          "adds": 2,
+          "a1": "no"
+        }
+      },
+      {
+        "answer": "C",
+        "say": "The author of Text 2 says that finches sing higher even in the old quarter. The two authors differ about what causes the higher songs, not about whether the songs are higher.",
+        "tint": {
+          "c1": "no",
+          "higher": "good"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "The old quarter has no cars, but the author of Text 2 still says that {1:traffic clearly matters}. The author adds {2:a second cause} and does not reject the first cause.",
+        "tint": {
+          "cause": 1,
+          "agrees": 1,
+          "adds": 2,
+          "d1": "no"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Find the explanation in Text 1",
+        "say": "The author of Text 1 names one cause for the higher songs, which is {1:traffic}.",
+        "tint": {
+          "cause": 1
+        }
+      },
+      {
+        "lead": "Find the response in Text 2",
+        "say": "The author of Text 2 agrees that {1:traffic matters}, and then adds {2:a second cause}. Stone walls blur low notes, while high notes stay clear.",
+        "tint": {
+          "cause": 1,
+          "agrees": 1,
+          "walls": 2,
+          "adds": 2
+        }
+      },
+      {
+        "lead": "Rule out choices that miss the agreement",
+        "say": "Text 2 says that the city's finches do sing higher, so choice C is out. Text 2 also says that {1:traffic matters}, so the author does not reject the explanation, and choice D is out.",
+        "out": ["C", "D"],
+        "tint": {
+          "cause": 1,
+          "agrees": 1,
+          "walls": 2,
+          "adds": 2,
+          "c1": "no",
+          "d1": "no"
+        }
+      },
+      {
+        "lead": "Rule out the choice that misses the second cause",
+        "say": "“Fully explains” leaves no room for {2:the walls}, so choice A is out. Choice B has both parts of the response: noise {1:plays a part}, and hard surfaces {2:matter too}.",
+        "out": ["A", "C", "D"],
+        "tint": {
+          "cause": 1,
+          "agrees": 1,
+          "walls": 2,
+          "adds": 2,
+          "a1": "no",
+          "b1": 1,
+          "b2": 2
+        }
+      }
+    ],
+    "next": "Before you read the choices, decide whether the author accepts, rejects, or partly accepts the other author's idea. If the author partly accepts the idea, rule out choices that show complete agreement or complete rejection."
+  }
+}

@@ -1,0 +1,49 @@
+/* /dev/explain-ways: only the switch between the samples; everything else is the quiz's own. */
+.page {
+  display: contents;
+}
+:global(body):has(.page) :global(:is(.consent-choice, .kc)) {
+  display: none !important;
+}
+.switch {
+  position: fixed;
+  z-index: 2147483000;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 12px;
+  background: rgb(18 20 30 / 0.94);
+  font:
+    600 13px/1 system-ui,
+    sans-serif;
+  transform: translateX(-50%);
+}
+.switch a {
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: #f4f1ea;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.switch a[aria-current] {
+  background: rgb(255 255 255 / 0.2);
+}
+.switch i {
+  width: 1px;
+  margin: 4px 3px;
+  background: rgb(255 255 255 / 0.25);
+}
+@media (max-width: 700px) {
+  .switch {
+    top: 64px;
+    bottom: auto;
+    font-size: 11px;
+  }
+  .switch a {
+    padding: 7px 6px;
+  }
+}

@@ -7,6 +7,7 @@ import shell from "./quiz-shell.module.css";
 import { Choices } from "./Choices";
 import { Explanation } from "./Explanation";
 import { useExplained } from "./explain/explained";
+import { StagedFigure } from "./explain/StagedFigure";
 import type { AskAbout } from "./explain/ask-state";
 import { FigureSlot } from "./FigureSlot";
 import { NumericEntry } from "./NumericEntry";
@@ -49,6 +50,7 @@ export function QuestionContent(p: QuestionContentProps) {
   const { q, mode, ws, review } = p;
   const graded = mode.grading !== "end" && !!review;
   const explained = useExplained();
+  const staged = graded && !!explained?.guide.stages.length;
   const locked = mode.grading === "locked" || graded;
   const choiceState = {
     // Once graded (or in review), the answer the server saved is the one shown.
@@ -72,7 +74,7 @@ export function QuestionContent(p: QuestionContentProps) {
           onToggleBookmark={p.onToggleBookmark}
         />
       )}
-      {p.figureHere && <FigureSlot q={q} calculator={p.hasCalculator} />}
+      {p.figureHere && !staged && <FigureSlot q={q} calculator={p.hasCalculator} />}
       {q.subject === "math" ? (
         <h2 data-ink-block="stem" className={shell.stem}>
           <MathStem text={q.question_text} calculator={p.hasCalculator} />
@@ -81,6 +83,9 @@ export function QuestionContent(p: QuestionContentProps) {
         <div data-ink-block="stem" className={shell.stemRead}>
           <StemText text={q.question_text} part={p.stemPart ?? "all"} />
         </div>
+      )}
+      {staged && explained && (
+        <StagedFigure stages={explained.guide.stages} stop={Math.max(0, explained.stop - 1)} />
       )}
       {q.answer_format === "numeric_entry" ? (
         <NumericEntry
@@ -96,7 +101,6 @@ export function QuestionContent(p: QuestionContentProps) {
           onPick={(letter) => p.onAnswer(letter)}
           onCross={p.onCross}
           pickOffer={p.pickOffer}
-          slips={graded ? explained?.view.slips : undefined}
         />
       )}
       {graded && review && !p.explanationAside && (

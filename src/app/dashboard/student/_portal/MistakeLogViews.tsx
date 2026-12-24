@@ -33,7 +33,7 @@ import {
   useExplainedQuestion,
 } from "@/components/learn/quiz-shell/explain/explained";
 import { MarkLayer } from "@/components/learn/quiz-shell/explain/MarkLayer";
-import { SlipNote } from "@/components/learn/quiz-shell/explain/SlipNote";
+import { ChoiceGuide, useRuledOut } from "@/components/learn/quiz-shell/explain/ChoiceGuide";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import { questionOf } from "./mistakeExplained";
@@ -412,6 +412,25 @@ export function SessionQuestions({
   );
 }
 
+/** One choice of a past question. Its explanation can rule it out, and it says why when it is tapped. */
+function PastChoice({
+  letter,
+  is,
+  children,
+}: {
+  letter: string;
+  is: "right" | "missed" | undefined;
+  children: ReactNode;
+}) {
+  const out = useRuledOut(letter);
+  return (
+    <li data-is={is} data-ink-choice={letter} data-ruled-out={out}>
+      {children}
+      <ChoiceGuide letter={letter} />
+    </li>
+  );
+}
+
 export function QuestionView({
   student,
   q,
@@ -451,7 +470,6 @@ export function QuestionView({
   // the explanation is the quiz's own, and lights the question's words as it does there
   const { asked, review } = useMemo(() => questionOf(q), [q]);
   const explained = useExplainedQuestion(q.id, asked, review);
-  const slips = explained?.view.slips;
   return (
     <MathFractions.Provider value={math}>
       <ExplainedProvider value={explained}>
@@ -563,15 +581,6 @@ export function QuestionView({
             submitted
             correctLetter={drawn.choices[sample.answer]?.letter}
             serializedFunctionLines={sample.figure?.subject === "math"}
-            notes={
-              slips &&
-              Object.fromEntries(
-                drawn.choices.map((c) => [
-                  c.letter,
-                  <SlipNote key={c.letter} letter={c.letter} slip={slips[c.letter]} />,
-                ])
-              )
-            }
             className={styles.figureChoices}
           />
         ) : (
@@ -581,7 +590,11 @@ export function QuestionView({
               const answer = i === sample.answer;
               const table = drawn.choices[i]?.choice_table_data;
               return (
-                <li key={i} data-is={answer ? "right" : mine ? "missed" : undefined}>
+                <PastChoice
+                  key={i}
+                  letter={"ABCD"[i]}
+                  is={answer ? "right" : mine ? "missed" : undefined}
+                >
                   <i>{"ABCD"[i]}</i>
                   <span>
                     {table ? (
@@ -591,12 +604,13 @@ export function QuestionView({
                         className="my-1 w-auto max-w-full shadow-none"
                       />
                     ) : (
-                      <MathText text={choice} serializedFunctionLines={math} />
+                      <span data-choice-words="">
+                        <MathText text={choice} serializedFunctionLines={math} />
+                      </span>
                     )}
-                    <SlipNote letter={"ABCD"[i]} slip={slips?.["ABCD"[i]]} />
                   </span>
                   {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
-                </li>
+                </PastChoice>
               );
             })}
           </ol>

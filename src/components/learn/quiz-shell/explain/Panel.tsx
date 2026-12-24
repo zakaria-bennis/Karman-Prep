@@ -1,0 +1,353 @@
+"use client";
+// The explanation beside the question (founder, 2026-12-23): why their answer is wrong, then the solution a
+// part at a time, then what to do next time. Every part can be tapped, and the piece of the question it
+// talks about lights up (MarkLayer). Math opens on the calculator, which types by itself; the work by hand
+// is a tap away. "Try one like it" and the tutor stay in reach under it.
+import { motion } from "framer-motion";
+import { useCallback, useRef, type ReactNode } from "react";
+import type { Guide, GuideStep, Part } from "@/lib/explanations/guide";
+import { raisePowers } from "@/lib/quiz/tidy-math";
+import MathText from "../../MathText";
+import { useShellMotion } from "../motion";
+import { CalculatorWalk } from "./CalculatorWalk";
+import { useExplained, type Explained } from "./explained";
+import styles from "./panel.module.css";
+
+const LENS = { type: "spring", stiffness: 520, damping: 42 } as const;
+
+function Tray<T extends string>({
+  id,
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  id: string;
+  label: string;
+  options: readonly { value: T; label: string; says?: string }[];
+  value: T | null;
+  onPick(value: T): void;
+}) {
+  return (
+    <div className={styles.tray} role="group" aria-label={label} data-tray={id}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-label={o.says}
+          aria-pressed={o.value === value}
+          onClick={() => onPick(o.value)}
+        >
+          {o.value === value && <motion.i layoutId={`lens-${id}`} transition={LENS} />}
+          <span>{o.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** What a step says; {1:these words} take the color of the part they are about. */
+function Said({ children: text }: { children: string }) {
+  return text.split(/(\{[123]:[^}]+\})/).map((bit, i) => {
+    const [, tint, words] = bit.match(/^\{([123]):([^}]+)\}$/) ?? [];
+    return words ? (
+      <mark key={i} className={styles.tinted} data-tint={tint}>
+        <MathText text={words} />
+      </mark>
+    ) : (
+      <MathText key={i} text={raisePowers(bit)} />
+    );
+  });
+}
+
+function Why({ e }: { e: Explained }) {
+  const { guide, about } = e;
+  if (!about || !guide.wrong[about]) return null;
+  const letters = e.q.answer_choices
+    .map((c) => String(c.letter))
+    .filter((l) => guide.wrong[l])
+    .sort();
+  const picks = letters.includes(about);
+  return (
+    <section>
+      <div className={styles.row}>
+        <h5>
+          Why {picks ? about : <MathText text={/[\\^{]/.test(about) ? `\\(${about}\\)` : about} />}{" "}
+          is wrong
+        </h5>
+        {picks && letters.length > 1 && (
+          <Tray
+            id="letters"
+            label="Wrong choices"
+            value={about}
+            options={letters.map((l) => ({ value: l, label: l, says: `Why ${l} is wrong` }))}
+            onPick={e.explain}
+          />
+        )}
+      </div>
+      <button
+        type="button"
+        className={styles.part}
+        data-tone="bad"
+        aria-pressed={e.stop === 0}
+        onClick={() => e.go(0)}
+      >
+        <Said>{guide.wrong[about].say}</Said>
+      </button>
+    </section>
+  );
+}
+
+const inChoice = (p: Part | undefined, letter: string): p is Extract<Part, { words: string }> =>
+  !!p && "in" in p && p.in === letter;
+
+/** On a phone the choices are out of sight while this is read, so a step brings them: what is left of short
+ *  ones in a line, or the words of the long ones that this step is about. */
+function Left({ e, stop }: { e: Explained; stop: number }) {
+  const { steps, parts, kinds } = e.guide;
+  const { out = [], tint } = steps[stop];
+  const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
+  const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
+  if (!cut) {
+    if (!Object.keys(kinds).length && choices.some((c) => c.choice_text.length > 28)) return null;
+    // a comma that every choice ends with says nothing here; one that only some have is the point
+    const same = choices.every((c) => c.choice_text.endsWith(","));
+    return (
+      <span className={styles.left}>
+        {choices.map((c) => {
+          const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
+          return out.includes(c.letter) ? (
+            <s key={c.letter}>{words}</s>
+          ) : (
+            <b key={c.letter}>{words}</b>
+          );
+        })}
+      </span>
+    );
+  }
+  const gone = steps[stop - 1]?.out;
+  const was = steps[stop - 1]?.tint;
+  return (
+    <span className={styles.found}>
+      {choices.map(({ letter }) => {
+        const news = Object.entries(parts).flatMap(([id, p]) =>
+          inChoice(p, letter) && tint?.[id] && tint[id] !== was?.[id]
+            ? [{ id, words: p.words, tone: tint[id] }]
+            : []
+        );
+        return gone?.includes(letter) || !news.length ? null : (
+          <span key={letter}>
+            <b>{letter}</b>
+            <span>
+              {news.map((n, i) => (
+                <span key={n.id}>
+                  {i > 0 && " … "}
+                  <mark className={styles.tinted} data-tint={n.tone}>
+                    <MathText text={n.words} />
+                  </mark>
+                </span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
+  const { reduced } = useShellMotion();
+  const colored = step.math?.includes("\\(");
+  const math = step.math && (
+    <span className={styles.math}>
+      {colored ? <Said>{step.math}</Said> : <MathText text={`\\(${step.math}\\)`} />}
+    </span>
+  );
+  return (
+    <button
+      type="button"
+      className={styles.part}
+      data-tone="good"
+      aria-pressed={e.stop === at + 1}
+      onClick={(event) => {
+        e.go(at + 1);
+        // the whole step is read, so it comes clear of the fade at the foot
+        event.currentTarget.scrollIntoView?.({
+          block: "nearest",
+          behavior: reduced ? "auto" : "smooth",
+        });
+      }}
+    >
+      {e.guide.sideBySide && math}
+      <span>
+        {step.lead && (
+          <b className={styles.lead}>
+            <MathText text={raisePowers(step.lead)} />
+          </b>
+        )}
+        <Said>{step.say}</Said>
+      </span>
+      {!e.guide.sideBySide && math}
+      {step.out && <Left e={e} stop={at} />}
+    </button>
+  );
+}
+
+function Solve({ e }: { e: Explained }) {
+  return (
+    <section>
+      <div className={styles.row}>
+        <h5>Solution</h5>
+      </div>
+      <ol className={styles.parts} data-math={e.guide.sideBySide || undefined}>
+        {e.guide.steps.map((s, i) => (
+          <li key={i}>
+            <Step e={e} step={s} at={i} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** The calculator typing the answer by itself, and lighting the phrase of the question each line is from. */
+function Keys({ e }: { e: Explained }) {
+  const { reduced } = useShellMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const { setLine } = e;
+  const onLine = useCallback(
+    (typed: number) => {
+      setLine(typed);
+      // on a phone the second line is typed below the panel's edge, so the panel follows it
+      if (typed === 2 && window.matchMedia?.("(max-width: 700px)").matches)
+        box.current?.scrollIntoView?.({ block: "end", behavior: reduced ? "auto" : "smooth" });
+    },
+    [setLine, reduced]
+  );
+  return (
+    <div ref={box} className={styles.keys}>
+      <CalculatorWalk
+        lines={e.guide.calculator}
+        onLine={onLine}
+        words={(text) => <Said>{text}</Said>}
+      />
+    </div>
+  );
+}
+
+function InWords({ steps }: { steps: Guide["keys"] }) {
+  return (
+    <section>
+      <div className={styles.row}>
+        <h5>Solution</h5>
+      </div>
+      <ol className={styles.parts}>
+        {steps.map((s, i) => (
+          <li key={i} className={styles.plain}>
+            {s.lead && <b className={styles.lead}>{s.lead}</b>}
+            <Said>{s.say}</Said>
+            {s.math && (
+              <span className={styles.math}>
+                <MathText text={`\\(${s.math}\\)`} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function Panel({
+  flow,
+  figure,
+  action,
+  again,
+  ask,
+  footer,
+  children,
+}: {
+  /** On a page of its own making (the Mistake Log, a report) it runs on; beside a question it is panes. */
+  flow: boolean;
+  /** The explanation's own figure, where it has one that does not build on the question. */
+  figure?: ReactNode;
+  /** The second chance, after a miss. */
+  action?: ReactNode;
+  /** "Try one like it". */
+  again?: ReactNode;
+  ask?: ReactNode;
+  footer?: ReactNode;
+  /** The bank's plain text, for an explanation no guide can be made of. */
+  children?: ReactNode;
+}) {
+  const e = useExplained();
+  const typed = !!e?.guide.calculator.length;
+  const ways = typed || !!e?.guide.keys.length;
+  const keys = !!e?.keys && ways;
+  return (
+    <div
+      className={styles.stack}
+      data-explanation-panel=""
+      data-flow={flow || undefined}
+      data-keys={(keys && typed) || undefined}
+    >
+      <div className={styles.glass}>
+        <header className={styles.head}>
+          <h4>Explanation</h4>
+          {e && ways ? (
+            <Tray
+              id="ways"
+              label="Ways to solve it"
+              value={keys ? "keys" : "hand"}
+              options={[
+                { value: "keys", label: "Calculator" },
+                { value: "hand", label: "By hand" },
+              ]}
+              onPick={(v) => e.setKeys(v === "keys")}
+            />
+          ) : (
+            (action ??
+            (e && (
+              // said until the first tap; its place stays, so nothing under it moves
+              <p className={styles.hint} data-said={e.touched || undefined}>
+                Tap a step to highlight that part of the question
+              </p>
+            )))
+          )}
+        </header>
+        <div className={styles.body}>
+          {ways && action}
+          {children}
+          {e && (
+            <>
+              <Why e={e} />
+              {figure}
+              {keys && typed ? (
+                <Keys e={e} />
+              ) : keys ? (
+                <InWords steps={e.guide.keys} />
+              ) : (
+                <>
+                  <Solve e={e} />
+                  {e.guide.next && (
+                    <section>
+                      <div className={styles.row}>
+                        <h5>Next time</h5>
+                      </div>
+                      <p>
+                        <MathText text={raisePowers(e.guide.next)} />
+                      </p>
+                    </section>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {footer}
+        </div>
+      </div>
+      {again}
+      {ask && <div className={styles.tutor}>{ask}</div>}
+    </div>
+  );
+}

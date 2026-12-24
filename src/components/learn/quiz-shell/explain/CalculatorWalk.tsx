@@ -1,8 +1,8 @@
 "use client";
-// The answer worked on Karman's own calculator (founder, 2026-12-22): the student presses Next, each
-// press types one line, and one short sentence says why; Back takes it away again. It is a calculator
-// of its own, so nothing the student typed in theirs is touched, and nothing here is kept. The
-// calculator is only used through what it already offers (CalculatorLoader).
+// The answer worked on Karman's own calculator (founder, 2026-12-23): the lines type themselves, one after
+// another, while a short sentence says why; one button plays them again. It is a calculator of its own, so
+// nothing the student typed in theirs is touched, and nothing here is kept. The calculator is only used
+// through what it already offers (CalculatorLoader).
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
@@ -11,10 +11,9 @@ import {
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
 import { sightAt } from "@/lib/explanations/sight";
-import type { CalculatorStop } from "@/lib/explanations/view";
+import type { GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "../../MathText";
-import { ChevronIcon } from "../icons";
 import { useShellMotion } from "../motion";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
@@ -22,26 +21,15 @@ import { pressFit, pressPoint } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
-export type WalkLine = CalculatorStop & { fit?: string; point?: [number, number]; first?: boolean };
 const lineId = (i: number) => `walk-${i}`;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
 export function CalculatorWalk({
   lines,
-  onStart,
-  auto = false,
   onLine,
   words,
 }: {
-  /** `fit`: the model picked from the regression menu of the table before it, as the menu names it.
-   *  `point`: a point of the graph that is pressed to read its coordinates; `first` when its
-   *  line has to be chosen before the point can be read. */
-  lines: readonly WalkLine[];
-  /** The first line is typed. */
-  onStart?(): void;
-  /** The lines type themselves, one after another, while the student watches (founder, 2026-12-23); then
-   *  one button plays them again. */
-  auto?: boolean;
+  lines: readonly GuideLine[];
   /** How many lines have been typed, so the question can show where the line comes from. */
   onLine?(typed: number): void;
   /** Draws a line's reason; plain text with math unless it is given. */
@@ -153,16 +141,16 @@ export function CalculatorWalk({
 
   // by itself: the next line once this one has been typed and read
   useEffect(() => {
-    if (!auto || !handle || at === lines.length) return;
+    if (!handle || at === lines.length) return;
     const last = lines[at - 1];
     const read = !last ? 500 : last.fit ? 5200 : 1900 + keystrokes(last.line ?? "").length * 55;
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
-  }, [auto, handle, at, lines]);
+  }, [handle, at, lines]);
 
   const why = at === 0 ? null : lines[at - 1].why;
   return (
-    <div className={styles.calculator} data-auto={auto || undefined}>
+    <div className={styles.calculator} data-auto="">
       <div className={styles.reason} aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
@@ -172,42 +160,18 @@ export function CalculatorWalk({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
-            {why
-              ? (words?.(why) ?? <MathText text={why} />)
-              : auto
-                ? ""
-                : "Each press types one line."}
+            {why ? (words?.(why) ?? <MathText text={why} />) : ""}
           </motion.p>
         </AnimatePresence>
       </div>
-      {auto ? (
-        <button
-          type="button"
-          className={kit.quiet}
-          disabled={at < lines.length}
-          onClick={() => setAt(0)}
-        >
-          Watch again
-        </button>
-      ) : (
-        <div className={styles.move}>
-          <button type="button" disabled={at === 0} onClick={() => setAt((n) => n - 1)}>
-            <ChevronIcon dir="left" size={18} />
-            <span>Back</span>
-          </button>
-          <button
-            type="button"
-            disabled={at === lines.length}
-            onClick={() => {
-              setAt((n) => n + 1);
-              onStart?.();
-            }}
-          >
-            <span>Next line</span>
-            <ChevronIcon size={18} />
-          </button>
-        </div>
-      )}
+      <button
+        type="button"
+        className={kit.quiet}
+        disabled={at < lines.length}
+        onClick={() => setAt(0)}
+      >
+        Watch again
+      </button>
       <div
         ref={setFrame}
         className={styles.screen}

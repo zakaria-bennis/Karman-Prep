@@ -7,7 +7,7 @@ import {
   CalculatorTableAction,
 } from "@/components/calculator/CalculatorSourceAction";
 import { useCalculator } from "@/components/calculator/CalculatorScope";
-import { useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { describeChoiceTable, uprightChoiceTable } from "@/lib/question-bank/choice-table";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
 import type { StudentQuizQuestion } from "@/types/quiz";
@@ -23,8 +23,7 @@ import { CrossOutIcon } from "./icons";
 import { BOUNCE, useShellMotion } from "./motion";
 import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
-import { SlipNote } from "./explain/SlipNote";
-import type { ExplanationView } from "@/lib/explanations/view";
+import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
 
 export type ChoiceState = {
   answer: string | null;
@@ -47,6 +46,15 @@ function suffix(letter: string, s: ChoiceState): string {
   return "";
 }
 
+function ChoiceRow({ letter, children }: { letter: string; children: ReactNode }) {
+  const out = useRuledOut(letter);
+  return (
+    <div className={styles.choiceRow} data-ink-choice={letter} data-ruled-out={out}>
+      {children}
+    </div>
+  );
+}
+
 /** Answer choices as one radio group, with a cross-out button and the calculator Transfer inside
  *  each choice. */
 export function Choices({
@@ -55,7 +63,6 @@ export function Choices({
   onPick,
   onCross,
   pickOffer = null,
-  slips,
 }: {
   q: StudentQuizQuestion;
   state: ChoiceState;
@@ -63,8 +70,6 @@ export function Choices({
   onCross(letter: string): void;
   /** A letter the student circled with the pencil: offer it, never pick it (spec: "Pick C?"). */
   pickOffer?: string | null;
-  /** Once graded: where each wrong choice goes wrong, in a few words. */
-  slips?: ExplanationView["slips"];
 }) {
   const hasCalculator = useCalculator() !== null;
   // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out, and a tap
@@ -109,15 +114,6 @@ export function Choices({
           crossed={(letter) => state.crossedOut.includes(letter)}
           crossedPressable={crossing}
           onToggleCrossed={state.locked ? undefined : onCross}
-          notes={
-            slips &&
-            Object.fromEntries(
-              choices.map((c) => [
-                c.letter,
-                <SlipNote key={c.letter} letter={c.letter} slip={slips[c.letter]} />,
-              ])
-            )
-          }
           serializedFunctionLines={q.subject === "math"}
         />
       </div>
@@ -221,13 +217,13 @@ export function Choices({
                   className="mx-auto my-2 block w-fit max-w-full shadow-none"
                 />
               </div>
-              <SlipNote letter={letter} slip={slips?.[letter]} />
+              <ChoiceGuide letter={letter} />
             </div>
           );
         }
 
         return (
-          <div key={letter} className={styles.choiceRow} data-ink-choice={letter}>
+          <ChoiceRow key={letter} letter={letter}>
             <motion.button
               type="button"
               role="radio"
@@ -280,6 +276,8 @@ export function Choices({
                 <span className={styles.badgeLetter}>{letter}</span>
               </span>
               <span className={styles.choiceText}>
+                {/* the explanation's light on these words, behind them (MarkLayer) */}
+                <span data-choice-marks="" className={styles.choiceMarks} />
                 {/* The tools take room on the first line only, so the words use the full width
                     below them, with even margins (founder, 2026-12-20: never one or two words a
                     line; the same air on both sides on a computer) */}
@@ -302,9 +300,9 @@ export function Choices({
                   />
                 </span>
                 <span className={styles.srOnly}>{suffix(letter, state)}</span>
-                <SlipNote letter={letter} slip={slips?.[letter]} />
               </span>
             </motion.button>
+            <ChoiceGuide letter={letter} />
             <AnimatePresence>
               {pickOffer === letter && !state.locked && !crossed && (
                 <motion.button
@@ -333,7 +331,7 @@ export function Choices({
                 )}
               </div>
             )}
-          </div>
+          </ChoiceRow>
         );
       })}
     </div>

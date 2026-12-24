@@ -832,8 +832,9 @@
 }
 
 .choices li {
+  position: relative;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px 12px;
   min-height: 48px;
@@ -855,6 +856,12 @@
   font-size: 13px;
   font-style: normal;
   font-weight: 600;
+}
+
+.choices li > [data-choice-kind] {
+  position: static;
+  color: inherit;
+  transform: none;
 }
 
 .choices b {

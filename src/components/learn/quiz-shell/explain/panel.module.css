@@ -1,5 +1,5 @@
-/* The explanation's panes. Glass, lens and sizes are the student portal's own
-   (_portal/shell.module.css, homework.module.css); DESIGN.md has the scale. */
+/* The explanation (Panel.tsx). Beside a question it is panes of the quiz's own glass, with the next question
+   and the tutor under it; on a page of its own making (data-flow) it runs on. */
 .stack {
   --ink: #1d1a22;
   --under: #f3ece2;
@@ -16,6 +16,9 @@
   --go: var(--brand-go-light);
   --on-go: var(--brand-on-go);
   --good: #12834a;
+  --hue-1: var(--part-1, #2f8bff);
+  --hue-2: var(--part-2, #9b5cff);
+  --hue-3: var(--part-3, #00a7b5);
   --font-serif: var(--font-young-serif), Georgia, serif;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -50,8 +53,8 @@
   padding: 14px 24px;
   border-radius: var(--pane-radius, 22px);
   background: var(--glass);
-  -webkit-backdrop-filter: var(--quiz-frost);
-  backdrop-filter: var(--quiz-frost);
+  -webkit-backdrop-filter: var(--quiz-frost, blur(14px));
+  backdrop-filter: var(--quiz-frost, blur(14px));
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--glass-edge),
@@ -170,7 +173,6 @@
   }
 }
 .part:focus-visible,
-.again:focus-visible,
 .tray button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -203,15 +205,18 @@
   color: inherit;
 }
 .tinted[data-tint="1"] {
-  --tint: var(--part-1);
+  --tint: var(--hue-1);
 }
 .tinted[data-tint="2"] {
-  --tint: var(--part-2);
+  --tint: var(--hue-2);
 }
 .tinted[data-tint="3"] {
-  --tint: var(--part-3);
+  --tint: var(--hue-3);
 }
-.tinted[data-tint="no"] {
+.tinted[data-tint="good"] {
+  --tint: var(--quiz-correct, #22c36b);
+}
+.tinted:is([data-tint="no"], [data-tint="bad"]) {
   --tint: #ff5a52;
   text-decoration: line-through;
 }
@@ -332,8 +337,8 @@
   inset: 0;
   border-radius: inherit;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--quiz-frost);
-  backdrop-filter: var(--quiz-frost);
+  -webkit-backdrop-filter: var(--quiz-frost, blur(14px));
+  backdrop-filter: var(--quiz-frost, blur(14px));
   content: "";
 }
 .stack[data-keys] .body {
@@ -342,112 +347,59 @@
 .keys button {
   font-family: inherit;
 }
-.words {
+/* the calculator in words, from an older explanation: read, not pressed */
+.plain {
+  padding: 6px 0;
+  line-height: 1.4;
+}
+
+/* ---- the tutor: the bar stays in reach, and what was said sits over it ---- */
+.tutor {
   display: grid;
+  gap: 10px;
   min-width: 0;
-  flex: 1 1 auto;
-  gap: 2px;
 }
-.words b {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.words small {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.35;
-  opacity: 0.9;
-}
-
-/* ---- the next question, on the other side of the card ---- */
-.again {
-  --card: #22c36b;
-  --card-line: rgb(255 255 255 / 0.85);
-  --card-ink: #fff;
-  display: flex;
-  width: 100%;
-  min-height: 60px;
-  align-items: center;
-  gap: 18px;
-  padding: 8px 20px;
-  border: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--mixed) 34%, var(--glass));
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--lens-edge);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  perspective: 500px;
-}
-.card {
-  display: grid;
-  flex: none;
-  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
-}
-@media (hover: hover) and (pointer: fine) {
-  .again:hover {
-    background: color-mix(in srgb, var(--mixed) 46%, var(--glass));
-  }
-}
-
-/* ---- the tutor ---- */
-.ask {
-  display: flex;
-  height: 52px;
-  align-items: center;
-  padding: 0 4px 0 20px;
-  border-radius: 26px;
+.stack:not([data-flow]) .tutor > [role="log"] {
+  max-height: min(34vh, 300px);
+  padding: 14px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 18px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--quiz-frost);
-  backdrop-filter: var(--quiz-frost);
+  -webkit-backdrop-filter: var(--quiz-frost, blur(14px));
+  backdrop-filter: var(--quiz-frost, blur(14px));
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--lens-edge);
 }
-.ask input {
-  min-width: 0;
-  height: 100%;
-  flex: 1;
-  border: 0;
+.stack:not([data-flow]) .tutor form {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--quiz-frost, blur(14px));
+  backdrop-filter: var(--quiz-frost, blur(14px));
+}
+
+/* ---- on a page of its own making: no panes, and nothing scrolls inside it ---- */
+.stack[data-flow] {
+  height: auto;
+  grid-template-rows: none;
+}
+.stack[data-flow] .glass {
+  padding: 0;
+  overflow: visible;
   background: none;
-  outline: none;
-  color: inherit;
-  font: inherit;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
-.ask:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+.stack[data-flow] .glass::before {
+  display: none;
 }
-.ask input::placeholder {
-  color: inherit;
-  opacity: 0.8;
-}
-.ask button {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--hover);
-  color: inherit;
-  cursor: pointer;
-}
-.ask button:disabled {
-  opacity: 0.6;
-}
-.ask svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.stack[data-flow] .body {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 @media (max-width: 700px) {
@@ -475,10 +427,6 @@
     padding: 0 10px;
     font-size: 14px;
   }
-  .again {
-    min-height: 64px;
-    padding-block: 8px;
-  }
   .parts[data-math] .part {
     gap: 12px;
   }
@@ -487,7 +435,7 @@
   }
 }
 @media (max-width: 700px) {
-  .keys > div[data-auto] {
+  .keys > div {
     min-height: 476px;
   }
 }

@@ -27,6 +27,7 @@ import { parseSourceUnderlining } from "./source-underlining";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
+import { BlankFillContext } from "./blank-fill";
 import { blankSegments } from "./dash-blank-display";
 import { displayLineHyphens, joinAfterMath } from "./hyphen-spacing-display";
 import { unwrapMathProse } from "@/lib/quiz/stem-layout";
@@ -73,24 +74,44 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
       {segments.map((s, i) => {
         const key = `${segKey}-${i}`;
         if (s.isBlank) {
-          return (
-            <span
-              key={key}
-              aria-label="blank"
-              role="img"
-              style={{
-                display: "inline-block",
-                width: "4em",
-                borderBottom: "0.12em solid currentColor",
-                verticalAlign: "baseline",
-                margin: "0 0.2em",
-              }}
-            />
-          );
+          return <Blank key={key} />;
         }
         return s.value ? <Fragment key={key}>{s.value}</Fragment> : null;
       })}
     </>
+  );
+}
+
+/** One blank: a clean line, or the words an explanation puts there. */
+function Blank() {
+  const fill = useContext(BlankFillContext);
+  if (fill)
+    return (
+      <span
+        data-blank-fill={fill.tone}
+        style={{
+          padding: "0 0.15em",
+          borderBottom: "2px solid currentColor",
+          color: fill.tone === "good" ? "var(--quiz-correct)" : "var(--quiz-wrong)",
+          fontWeight: 700,
+        }}
+      >
+        {fill.text}
+      </span>
+    );
+  return (
+    <span
+      aria-label="blank"
+      role="img"
+      data-blank=""
+      style={{
+        display: "inline-block",
+        width: "4em",
+        borderBottom: "0.12em solid currentColor",
+        verticalAlign: "baseline",
+        margin: "0 0.2em",
+      }}
+    />
   );
 }
 

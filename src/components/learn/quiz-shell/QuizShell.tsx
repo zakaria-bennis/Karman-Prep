@@ -466,6 +466,7 @@ export function QuizShell(props: QuizShellProps) {
                             <Explanation
                               q={q}
                               review={review}
+                              beside
                               ask={ask}
                               after={props.explanationAfter}
                               footer={tutorAsk}
