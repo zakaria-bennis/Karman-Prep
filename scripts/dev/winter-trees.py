@@ -180,10 +180,11 @@ def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, lost=1.0, green=(0.
     broke off (1: it did not)."""
     r = np.random.default_rng(seed)
     lines, widths, white = [], [], []
+    broad = fine**-0.75  # fewer shoots are thicker ones: from afar the crown is as closed
 
     def add(line, wide, snow):
         lines.append(line)
-        widths.append(wide)
+        widths.append(wide if len(wide) == 24 else wide * broad)
         white.append(np.broadcast_to(snow, wide.shape))
 
     h = np.linspace(0, lost, 24)
