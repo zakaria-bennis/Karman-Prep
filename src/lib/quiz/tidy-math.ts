@@ -40,6 +40,13 @@ export function raisePowers(text: string): string {
   );
 }
 
+/** Work in pieces, some of them colored, has a space between two pieces. A sign that ends or starts a piece
+ *  gets the same room on its other side: "180 − 58", not "180− 58". */
+export const evenSigns = (work: string): string =>
+  work
+    .replace(/([^\s(])\s*([+-]|\\(?:cdot|times|div))\s*\\\)/g, "$1\\;$2\\)")
+    .replace(/\\\(\s*(\+|\\(?:cdot|times|div)(?![a-z]))\s*(?=[^\s\\+])/g, "\\($1\\;");
+
 /** Two solutions joined by "or" are too wide for the column of work once they hold more than a few signs:
  *  each then has a line of its own, instead of a break in the middle of the second. */
 export function orRows(tex: string): string {

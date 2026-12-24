@@ -216,6 +216,10 @@
   box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--tint) 30%, transparent);
   color: inherit;
 }
+/* a light on a fraction is as tall as the fraction */
+.tinted:has(:global(.mfrac)) {
+  display: inline-block;
+}
 .tinted[data-tint="1"] {
   --tint: var(--hue-1);
 }
