@@ -47,7 +47,7 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
     on = maths("GREATER_THAN", place.outputs[0], -5.0)
     wobble = maths("MULTIPLY", cloud(9, 2, where.outputs["Object"], 0.3, 0.7), 0.35)
     across = maths("ADD", place.outputs[0], wobble)
-    fine = maths("ABSOLUTE", maths("SINE", maths("MULTIPLY", across, math.pi * 11)))
+    fine = maths("ABSOLUTE", maths("SINE", maths("MULTIPLY", across, math.pi * 4)))
     vein = maths("MULTIPLY", maths("POWER", maths("SUBTRACT", 1.0, fine), 3.0), on)
     patch, spot, dust = cloud(14, 5, where.outputs["Object"], 0.42, 0.72), cloud(75, 3, where.outputs["Object"], 0.66, 0.72), cloud(210, 4, where.outputs["Object"], 0.4, 0.75)
 
@@ -62,7 +62,7 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
 
     c = mixed(paint.outputs["Color"], (0.13, 0.20, 0.055), maths("MULTIPLY", vein, 0.42))
     c = mixed(c, (0.62, 0.70, 0.55), maths("MULTIPLY", patch, 0.55), "MULTIPLY")
-    c = mixed(c, (0.17, 0.17, 0.10), maths("MULTIPLY", dust, maths("MULTIPLY", patch, 0.30)))
+    c = mixed(c, (0.17, 0.17, 0.10), maths("MULTIPLY", dust, maths("MULTIPLY", patch, 0.20)))
     c = mixed(c, (0.10, 0.055, 0.02), maths("MULTIPLY", spot, maths("MULTIPLY", patch, 0.85)))
     each, own = new("ShaderNodeObjectInfo"), new("ShaderNodeHueSaturation")
     tone = new("ShaderNodeMapRange")
@@ -75,7 +75,7 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
     link(c, own.inputs["Color"])
     c = own.outputs[0]
     sunny = mixed(c, (2.3, 1.95, 0.80), 1.0, "MULTIPLY")
-    sunny = mixed(sunny, (0.22, 0.30, 0.25), maths("MULTIPLY", vein, 0.75), "MULTIPLY")
+    sunny = mixed(sunny, (0.22, 0.30, 0.25), maths("MULTIPLY", vein, 0.9), "MULTIPLY")
     sunny = mixed(sunny, (0.45, 0.40, 0.30), maths("MULTIPLY", patch, 0.6), "MULTIPLY")
     for n, colour in ((skin_, c), (glow, sunny)):
         for l in list(n.inputs[0].links):
@@ -90,10 +90,53 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
     return m
 
 
+def worn(r, points, torn):
+    """What wind and insects do to a leaf, a grid of points from its foot to its tip: slits that open toward the edge, the
+    strips between them hanging each its own way, and small round holes. Gives the points and which of its faces are left."""
+    rows, columns = points.shape[:2]
+    down, over = np.meshgrid(np.arange(rows, dtype=float), np.arange(columns, dtype=float), indexing="ij")
+    gone = np.zeros((rows, columns), bool)  # points inside a hole
+    long, wide = (np.linalg.norm(points[1:] - points[:-1], axis=-1).sum(0).max(), np.linalg.norm(points[:, 1:] - points[:, :-1], axis=-1).sum(1).max())
+    for _ in range(r.poisson(2.2)):
+        at, out, size = r.uniform(0.12, 0.92) * rows, r.uniform(0.04, 0.96) * columns, r.uniform(0.010, 0.028) * (1.8 if r.uniform() < 0.2 else 1)
+        a, b = (down - at) * long / rows, (over - out) * wide / columns
+        round_, a0, b0 = np.arctan2(b, a), *r.uniform(0, 6, 2)
+        ring = size * (1 + 0.28 * np.sin(2 * round_ + a0) + 0.16 * np.sin(5 * round_ + b0))
+        far = np.hypot(a, b) / ring
+        inside = far < 1
+        gone |= inside
+        push = np.where(inside, 1 / np.maximum(far, 0.05), 1.0)
+        down, over = at + (down - at) * push, out + (over - out) * push
+    down, over = np.clip(down, 0, rows - 1), np.clip(over, 0, columns - 1)
+    i, j = np.minimum(down.astype(int), rows - 2), np.minimum(over.astype(int), columns - 2)
+    f, g = (down - i)[..., None], (over - j)[..., None]
+    points = (points[i, j] * (1 - f) + points[i + 1, j] * f) * (1 - g) + (points[i, j + 1] * (1 - f) + points[i + 1, j + 1] * f) * g
+    keep = ~(gone[:-1, :-1] & gone[1:, :-1] & gone[:-1, 1:] & gone[1:, 1:])
+    half = (columns - 1) / 2
+    for edge in (0, 1):
+        slits = np.sort(r.choice(np.arange(rows // 8, int(rows * 0.93)), min(r.poisson(torn / 2), rows // 6), replace=False))
+        slits = [k for n, k in enumerate(slits) if n == 0 or k - slits[n - 1] > 2]
+        hang = np.zeros(rows)
+        for a, b in zip([0, *slits], [*slits, rows - 1], strict=True):
+            hang[a + (a > 0) : b + 1] = r.normal(0, 0.05) if a and b < rows - 1 else 0
+        reach = np.abs(np.arange(columns) - half) / half * ((np.arange(columns) > half) == bool(edge))
+        points[..., 2] += (hang[:, None] - np.abs(hang[:, None]) * 0.8) * np.clip(reach - 0.25, 0, 1) ** 1.5 * wide
+        for k in slits:
+            deep = r.uniform(0.15, 0.85) ** 0.8  # how far in from the edge it goes
+            open_ = np.clip((reach - (1 - deep)) / deep, 0, 1)
+            cut = reach[:-1] + reach[1:] > 2 * (1 - deep)
+            keep[k] &= ~cut
+            middle = (points[k] + points[k + 1]) / 2
+            apart = np.clip(0.03 + r.uniform(0.3, 2.4) * open_, 0, 1.9)[:, None]
+            inside = (reach > 1 - deep - 1.5 / half)[:, None]
+            points[k], points[k + 1] = (np.where(inside, middle + (p - middle) * apart, p) for p in (points[k].copy(), points[k + 1].copy()))
+    return points.reshape(-1, 3), keep.reshape(-1)
+
+
 def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, pleats=30, rows=54):
     """One great leaf from its stalk outward along y, its face up: `long` as a banana's, or `ear`: heart-shaped, its
     stalk fixed inside the edge. `rise` is how steeply it starts, `bend` how far it arches over, both in radians."""
-    rows, columns = (96, 30) if shape == "ear" else (rows, 18)
+    rows, columns = (96, 40) if shape == "ear" else (rows, 34)
     t, v = np.meshgrid(np.linspace(0, 1, rows), np.linspace(-1, 1, columns), indexing="ij")
     side = np.abs(v)
     if shape == "ear":
@@ -122,12 +165,8 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
     keep = np.ones(len(faces), bool)
     if shape == "ear":
         keep &= ~((column == columns // 2 - 1) & (s[row, 0] < -0.012))
-    for _ in range(r.poisson(1.6)):  # eaten: small ragged holes, and bites from the edge
-        at, out, size = r.uniform(0.15, 0.95) * rows, r.uniform(0.05, 1.0) * columns, r.uniform(0.6, 2.4)
-        keep &= ((row - at) / (size * rows / 60)) ** 2 + ((column - out) / (size * columns / 26)) ** 2 > r.uniform(0.6, 1.3, len(faces))
-    for _ in range(r.poisson(torn) if shape != "ear" else r.poisson(0.5)):  # the wind tears it from the edge toward the rib, along its pleats
-        at, edge, deep = r.uniform(0.12, 0.95), r.choice([0, 1]), int(r.integers(3, 8))
-        keep &= ~((np.abs(row - at * rows) < 0.5) & ((column < deep) if edge == 0 else (column > columns - 2 - deep)))
+    points, more = worn(r, points.reshape(rows, columns, 3), torn if shape != "ear" else 0.5)
+    keep &= more
     tone = np.array(tone) * r.uniform(0.75, 1.3) * (1 + r.normal(0, 0.06, 3))
     paint = tone * ((0.55 + 0.45 * ribs) * (0.9 + 0.12 * np.sin(phase * 40)) if shape == "ear" else 0.78 + 0.34 * ribs)[..., None]
     if shape == "ear":  # pale veins running out to the edge
@@ -151,6 +190,32 @@ def stalk(points, wide, tone=(0.09, 0.15, 0.035), sides=7):
     points = np.asarray(points, float)
     v, f, _ = trees.tube(points, np.asarray(wide, float), sides, 1.0)
     return v, f, tone
+
+
+def sheathed(r, foot, top, thick):
+    """A banana's stem: leaf sheaths wrapped over one another, each paler at its foot and brown and dry where it ends, with a rag hanging here and there."""
+    n, sides, tall = 90, 14, np.linalg.norm(top - foot)
+    line = arch(foot, top, 0, n)
+    line[:, :2] += np.cumsum(r.normal(0, thick * 0.012, (n, 2)), 0)
+    ends = np.sort(r.uniform(0, 1, max(3, int(tall * r.uniform(3, 5)))))
+    parts, tone = [], np.array([0.075, 0.105, 0.026]) * r.uniform(0.7, 1.2)
+    t = np.linspace(0, 1, n)
+    last = np.array([ends[ends <= x].max(initial=-0.1) for x in t])
+    into = np.clip((t - last) * tall / 0.35, 0, 1)
+    wide = thick * (1.25 - 0.55 * t) * (0.93 + 0.12 * np.clip(1 - into, 0, 1) * (last < 0) + 0.10 * into)
+    v, f, _ = trees.tube(line, wide, sides, 1.0)
+    ring = len(v) // n
+    around, along = np.tile(np.linspace(0, 2 * np.pi, ring), n), np.repeat(np.arange(n), ring)
+    dry = np.clip((into[along] - 0.72 + 0.16 * np.sin(around * 2 + last[along] * 50)) * 5, 0, 1)[:, None]
+    paint = tone * (0.55 + 0.6 * into[along] + 0.10 * np.sin(around * 5 + last[along] * 90))[:, None]
+    paint = paint + (np.array([0.085, 0.050, 0.024]) * r.uniform(0.7, 1.3) - paint) * dry
+    parts.append((v, f, np.clip(paint, 0.004, 0.9)))
+    for x in ends[r.uniform(size=len(ends)) < 0.6]:  # rags of old sheath
+        way, long = r.uniform(0, 6.28), r.uniform(0.10, 0.35) * min(1, tall)
+        p, g, _, on = leaf(r, long, long * 0.22, "long", r.uniform(1.4, 2.4), 0.6, torn=2, pleats=9, rows=26)
+        start = foot + (top - foot) * x + np.array([math.cos(way), math.sin(way), 0]) * thick * 0.9
+        parts.append((start + p @ toward(way), g, np.array([0.085, 0.052, 0.027]) * r.uniform(0.6, 1.3), on))
+    return parts
 
 
 def arch(a, b, up=0.3, n=9):
@@ -185,14 +250,14 @@ def bananas(r, kinds=4, stem=(1.2, 2.6), long=(1.7, 2.7), red=False):
             foot = np.array([*(r.normal(0, 0.22, 2) if red else (0, 0)), 0.0])
             tall, turn, thick = r.uniform(*stem), r.uniform(0, 6), 0.028 if red else 0.085
             top = foot + [r.normal(0, 0.05) * tall, r.normal(0, 0.05) * tall, tall]
-            parts.append(stalk(arch(foot - [0, 0, 0.1], top, 0, 8), np.linspace(thick * 1.25, thick * 0.7, 8), (0.13, 0.12, 0.045), 10))
+            parts += sheathed(r, foot - [0, 0, 0.1], top, thick)
             for i in range(int(r.integers(4, 6)) if red else int(r.integers(6, 10))):
                 way, young, size = turn + i * 2.4 + r.normal(0, 0.2), r.uniform(), r.uniform(*long)
                 start = top - [0, 0, 0.12 * i * (0.6 if red else 1)]
                 lift = 1.25 - 0.13 * i + 0.2 * young + r.normal(0, 0.12) - (0.7 if i > 5 else 0)
                 end = start + np.array([math.cos(way) * math.cos(lift), math.sin(way) * math.cos(lift), math.sin(lift)]) * size * 0.22
                 parts.append(stalk(arch(start, end, 0.02, 5), np.linspace(thick * 0.42, thick * 0.22, 5)))
-                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, np.array([0.105, 0.078, 0.042]) if i > 5 and r.uniform() < 0.5 else GREEN * [1.15, 1.1, 1] * r.uniform(0.7, 1.35), torn=5 if red else 16, pleats=46, rows=80)
+                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, np.array([0.105, 0.078, 0.042]) if i > 5 and r.uniform() < 0.5 else GREEN * [1.15, 1.1, 1] * r.uniform(0.7, 1.35), torn=6 if red else 18, pleats=46, rows=110)
                 parts.append((end + p @ toward(way), f, c, on))
             if red and one < 3:
                 parts += spike(r, top, tall)
