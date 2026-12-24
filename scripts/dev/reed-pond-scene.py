@@ -235,14 +235,20 @@ s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]), 1.0, 2.2, None, 0.2)
 
 # ---- the far bank: broad trees and bushes in the evening air
 alder = s.leaves(kit.grab("tree_small_02", ["tree_small_02_LOD0"]) + kit.grab("island_tree_02", ["island_tree_02_LOD0"]) + kit.grab("island_tree_01", ["island_tree_01_LOD0"]))
+alder += s.leaves(kit.grab("jacaranda_tree", ["jacaranda_tree_LOD0"]))
+fir = kit.grab("fir_tree_01", ["fir_tree_01_b_LOD1", "fir_tree_01_c_LOD1"])
 s.tinted(alder, (0.9, 1.1), (0.8, 1.05), (0.42, 0.485))  # turning, each a little further than the next
 n = 260
 x, y = rng.uniform(-75, 75, n), 64 + 70 * rng.uniform(size=n) ** 1.6
 ok = big(x, y * 0.5) + 0.02 * np.abs(x) > -0.35
-s.plant("trees", alder, x[ok], y[ok], ground(x[ok], y[ok]) - 0.1, 1.7, 3.4, [3, 1, 1], 0.03)
+s.plant("trees", alder, x[ok], y[ok], ground(x[ok], y[ok]) - 0.1, 1.7, 3.4, [3, 1.5, 1.5, 0.01], 0.03)
+x, y = rng.uniform(-80, 80, 34), rng.uniform(72, 120, 34)
+s.plant("dark firs", fir, x, y, ground(x, y) - 0.3, 0.45, 0.95, None, 0.03)
+x, y = rng.uniform(-70, 70, 12), rng.uniform(70, 110, 12)
+s.plant("tall ones", alder[3:], x, y, ground(x, y) - 0.2, 0.7, 1.05, None, 0.03)
 n = 700
 x, y = rng.uniform(-240, 240, n), rng.uniform(140, 330, n)
-s.plant("wood", alder, x, y, ground(x, y) - 0.1, 2.6, 4.6, [3, 1, 1], 0.03)
+s.plant("wood", alder, x, y, ground(x, y) - 0.1, 2.6, 4.6, [3, 1, 1, 0.01], 0.03)
 for x, y, size, k, turn in ((-15.5, 33.0, 2.1, 0, 0.4), (19.5, 40.0, 2.5, 0, 2.0), (23.5, 44.0, 2.4, 2, 1.0)):
     o = s.link(alder[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, 0.1), (size,) * 3, (0, 0, turn)
@@ -387,6 +393,6 @@ s.focus(9.0, 9.0)
 s.light_up(
     light,
     ("kloofendal_48d_large", SUN, 13, 9.0, (1, 0.74, 0.46), 1.5),
-    ("qwantani_moonrise_puresky", MOON, 26, 4.6, (1, 1, 1), 0.5),
+    ("qwantani_moonrise_puresky", MOON, 26, 3.6, (0.82, 0.92, 1), 0.6),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
