@@ -15,6 +15,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | glow-lagoon | 3 | 93 | 88 | the same, now in mist by day and dark by night |
 | glow-lagoon | 4 | 93 | 62 | far mirror that did not match the trees; by night sand without detail, loose blue dashes |
 | glow-lagoon | 5 | 95 | 80 | pink light on the wave that nothing else shares; one small-leaved bush at every distance |
+| glow-lagoon | 6 | 93, 95 | 80, 74 | first with our own beach, full sun and the shared camera's full colour. By day the far waterline, pale mirrors by the rocks, a seam in the sand on the right; by night sand in flat patches |
 | sea-stacks | 2 | 97 | 95 | wet and dry sand with mask-like edges, rock with one size of lump, thin trees |
 | control | - | 6 | not run | an untouched frame of the film we use in the lagoon, in our picture's place: called a photograph |
 
