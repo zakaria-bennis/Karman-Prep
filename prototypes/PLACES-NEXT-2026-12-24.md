@@ -25,6 +25,12 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 - **No scene with mountains or red rock as its subject.** We have eighteen and ten. A low hill or a far ridge is fine.
 - Vary the hour too: noon, mist at dawn, rain just gone, storm light, last sun, dusk with one lit window, full moon. Not
   everything at golden hour, not every night the same blue.
+- **The dark picture has a colour of its own.** Of the 45 nights we have, 25 are the same moonlit navy sky. So from here on
+  at most one night in four is blue under a moon. The others, whichever the place really knows: the last ember of a sunset,
+  violet dusk, rose light on the clouds, green dusk after a storm, a gold moon just up, silver fog with hardly a colour,
+  warm lamps in a village, first light in a gray sea, rain. Dark enough that white words stand on it, and never the space
+  look. The light must be true for the place and the hour. In a second pass, a navy night may become one of these too: its
+  land is there already, only the light is drawn again.
 - Vary the camera: from above, from the water's surface, under leaves, close to one plant, looking out of a cave.
 - At a glance it is nowhere we have been.
 
@@ -33,7 +39,7 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 - **One clear subject**, seen from a spot a photographer would walk to. Colour in the subject and in the light.
 - A trace of people is welcome where it is old and small: a lighthouse, a jetty, a stone lantern, a rowing boat, a village
   far off. Built from free scans. No people, no signs, no brands, no machines.
-- Night is a real night there. No milky way and no space look.
+- The dark picture is a real evening, night or dawn there. No milky way and no space look.
 - The middle stays calm: the portal's glass stands there.
 - The rules on assets are the same: free, real scans and measured land, credited, nothing made by an AI. Real photographs
   only as the surface of near snow, ice, water and ground, real film only as the water itself.
@@ -88,7 +94,9 @@ bough every two seconds, a large tree every four or five. Trunks do not wave. A 
 reaches near and far things one after the other.
 
 **Air.** Mist lies in hollows and on cold water, flat on top, and moves with the wind. Smoke rises, leans and spreads. Steam
-rises from hot water only. Shadows of clouds go as fast as the clouds, over the land, not over the sky.
+rises from hot water only. Shadows of clouds go as fast as the clouds, over the land, not over the sky. All clouds blow equally
+fast up there, so the low ones over the horizon, which are the farthest, seem half as fast as those above: `sky.ts` does
+that for every place with a strip.
 
 **The physics test**, beside the two judges: a fresh helper gets eight frames of the live page over 8 seconds (0, 0.5, 1, 2, 3, 4, 6, 8;
 `place-look.mjs`), day and night, with this chapter and the question "what here could not happen?". Anything it names and you can
@@ -183,14 +191,14 @@ Yours alone, in this order. **Bold**: begun already. Add an idea of yours only w
 | Place | Where | Colours | Moves |
 | --- | --- | --- | --- |
 | **rice-terraces** | terraces full of sky, Yunnan, China | mirrors, spring green | mist, ripples |
-| **sunflower-field** | sunflowers facing the sun, Andalusia | yellow, deep blue | heads nodding |
+| **sunflower-field** | sunflowers facing the sun, Tuscany | yellow, deep blue | heads nodding |
 | **lavender-rows** | lavender at last sun, Provence | purple, honey | rows in light wind |
 | **tulip-fields** | tulips and a windmill far off, the Netherlands | red, yellow, pink stripes | tulips, big clouds |
 | **lily-delta** | a flooded grassland with lilies, Botswana | blue water, papyrus green | slow flow, palms |
 | tea-hills | tea hills in morning mist, Kerala, India | dark green, milk | mist |
 | wheat-waves | rolling wheat, eastern Washington | green to gold | gusts over wheat |
 | bluebonnets | bluebonnets under an oak, Texas | blue, fresh green | flowers, leaves |
-| vineyards | vineyards in autumn, Piedmont, Italy | burgundy, amber | mist, leaves |
+| vineyards | steep vineyards over the Mosel in October, Germany | gold, burgundy | mist on the river, leaves |
 | pampas | pampas grass in silver plumes, Argentina | silver, rose sky | plumes in fresh wind |
 
 **Winter** (`places-winter`)
