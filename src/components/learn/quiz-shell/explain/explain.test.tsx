@@ -261,6 +261,11 @@ describe("the ask bar", () => {
     show("word");
     expect(bar()).toBeNull();
   });
+  it("says under the bar that its answers are automated", () => {
+    show("word", { onAsk: vi.fn() });
+    expect(bar()).not.toBeNull();
+    expect(screen.getByText("Answers here are automated, not from a person.")).toBeInTheDocument();
+  });
 
   it("sends the question with what was said before, and puts the answer above the bar", async () => {
     const onAsk = vi.fn<AskHost>(async () => ({ ok: true, reply: "Read it again.", left: 2 }));
