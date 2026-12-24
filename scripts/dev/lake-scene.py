@@ -1,13 +1,10 @@
-"""The lake: a still alpine lake under the Teton range. Measured land; scanned rock, snow, trees, boulders and
-pebbles (Poly Haven, CC0). public/places/lake/CREDITS.md names them all.
+"""The lake: Lake Rotoiti, New Zealand, from the pebbles of its northern bay, looking south between forest walls to bare tops
+with new snow. The land is a laser scan of the treetops and the ground (1 m) under photographs from the air (Land
+Information New Zealand, CC BY 4.0); every tree stands where the scan found one. Shore, trees: Poly Haven, CC0. By night
+the southern lights stand where they do stand, in the south. public/places/lake/CREDITS.md
 
-    python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01
-    python scripts/dev/places/assets.py 2k boulder_01 namaqualand_boulder_0{2,3,4,5,6} rock_07 rock_09 stone_01 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 4k ganges_river_pebbles marble_cliff_05 gray_rocks kloofendal_48d_partly_cloudy_puresky
-    for l in day night lights; do python scripts/dev/lake-scene.py $l /tmp/lake/$l.exr 1920 1200 64; done
-    python scripts/dev/lakes-plate.py lake /tmp/lake eye=2.7 pitch=4.6 half=33
-
-`lights` is the same view lit by the northern lights alone: light adds up, so lakes-plate.py lays it over the night.
+    for l in day night; do python scripts/dev/lake-scene.py $l /tmp/lake/$l.exr 2560 1600 192; done
+    python scripts/dev/lakes-plate.py lake /tmp/lake eye=2.7 pitch=5.5 half=32 day=1.7 night=1.6 sky=531756:0:1:0.6 nightsky=360912:0:1:0.9:0.62
 """
 import importlib
 import math
@@ -16,26 +13,57 @@ import sys
 
 import bpy
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates, minimum_filter
 
 sys.dont_write_bytecode = True
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
-kit, rng, Paint, sheet = lakes.kit, lakes.rng, lakes.Paint, lakes.sheet
-light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF = 2.7, 4.6, 33.0
-kit.start()
-land = importlib.import_module("lake-land").LAND
-fine = 1.0 if width > 1200 else 0.6
+import lakes_sky  # noqa: E402
+import lakes_survey as survey  # noqa: E402
 
-# ---- the range and its trees
-lakes.hills(land, 420, 11000, 0.74, fine).data.materials.append(lakes.range_paint())
-mix = [4, 4, 4, 1, 1, 1]
-lakes.grow("point", land, lakes.trees(1), mix, 640, 1080, 5.2, 0.9, 1.9, EYE, 0.7)
-far = lakes.trees(2)
-lakes.grow("shore", land, far, mix, 1080, 3000, 7.0, 1.0, 1.9, EYE, 0.7)
-lakes.grow("slopes", land, far, mix, 3000, 6500, 10.5, 1.2, 2.1, EYE, 0.7)
+kit, rng, Paint, sheet = lakes.kit, lakes.rng, lakes.Paint, lakes.sheet
+light, picture, fine = lakes.begin()
+EYE, PITCH, HALF, LEVEL = 2.7, 5.5, 32.0, 617.4
+DAY, NIGHT = (1.7, "531756:0:1:0.6"), (1.6, "360912:0:1:0.9:0.62")  # as for lakes-plate.py: the water shows them
+
+# ---- the land and its forest
+SHEETS = "BS24", "BR24", "BS25", "BR25"
+view = survey.View(-41.8078, 172.8419, 186, "EPSG:2193")
+FAR, MID = (-9000, 9000, 0, 15000), (-1900, 1900, 0, 3300)
+
+
+def scan(kind, box, metres, name):
+    z = view.cut(survey.linz(kind, SHEETS), *box, metres, name=name) - LEVEL
+    return np.where(np.isnan(z) | (z < 0.8), -4.0, z)
+
+
+south, north = survey.linz_photos(SHEETS[::2], "marlborough/marlborough_2021-2022_0.25m", "tasman/tasman_2020_0.3m"), survey.linz_photos(SHEETS[1::2], "tasman/tasman_2016-2017_0.3m")
+wide, base, top, ground = scan("dsm", FAR, 3, "lake_far"), scan("dem", FAR, 3, "lake_base"), scan("dsm", MID, 1, "lake_top"), scan("dem", MID, 1, "lake_ground")
+wide, base = survey.ashore(wide, base, 3, 8000), survey.ashore(base, base, 3, 8000)
+top, ground = survey.ashore(top, ground, 1, 3000), survey.ashore(ground, ground, 1, 3000)
+FILM = dict(grade=(0.95, 0.84, 0.66), quiet=0.95, also=north)
+pictures = survey.paint("lake_mid", view, south, MID, 0.75, top, 1, 9000, **FILM), survey.paint("lake_far", view, south, FAR, 2.5, wide, 3, 9000, dust=(760, 1080), **FILM)
+close = np.where(ground > 0, ground + 0.4 * minimum_filter(np.clip(top - ground, 0, 40), 9), ground)
+far = np.where(base > 0, base + 0.5 * minimum_filter(np.clip(wide - base, 0, 40), 3), base)
+land = survey.Relief((close, MID[0], MID[2], 1), (far, FAR[0], FAR[2], 3))
+near_ones = survey.crowns(top, ground, 1, MID[0], MID[2])
+far_ones = survey.crowns(wide, base, 3, FAR[0], FAR[2], apart=4.5, least=3.0)
+del top, ground, wide, base
+survey.carpet(lakes, land, pictures, 150, 14800, 0.70, int(2500 * fine), int(2500 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1800.0, grain=0.5)
+WOODS = dict(tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
+x, y, h, tall = near_ones
+keep = (y > 160) & (np.abs(x) < y * 0.68 + 15) & (h > 0.3) & (y < 3250) & (tall < 45)
+keep &= survey.seen(land, EYE, x, np.maximum(y, 41), h + tall, 0.72, spare=4)
+survey.wood(lakes, "wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 3)), pictures[0], **WOODS)
+x, y, h, tall = far_ones
+keep = (y > 1500) & (y < 11000) & (np.abs(x) < y * 0.68) & (h > 0.3) & (tall < 45) & ((np.abs(x) > MID[1] - 60) | (y > 3240))
+x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
+keep = survey.seen(land, EYE, x, y, h + tall, 0.70) & (rng.uniform(size=len(x)) < (6000 / y) ** 2)
+print("far trees", keep.sum(), flush=True)
+survey.wood(lakes, "far wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], **WOODS)
+
+#: water as clear as glass, brown-green where it deepens
+CLEAR = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.06, (0.62, 0.78, 0.66)), (0.22, (0.10, 0.22, 0.17)), (0.5, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.22, (0.006, 0.016, 0.014)), (1.0, (0.004, 0.014, 0.016))))
 
 # ---- the near shore: a bed of scanned pebbles going down into the water
 wander = gaussian_filter(rng.normal(size=4096), 60, mode="wrap")
@@ -70,7 +98,7 @@ turned = p.scan("ganges_river_pebbles", "diff", 2.16 * 1.35, 0.9, False)
 turned.node.inputs[0].links[0].from_node.inputs["Location"].default_value = (0.7 / 2.916, 0, 0)
 p.put(p.mix(p.number("which"), turned, p.scan("ganges_river_pebbles", "diff", 2.16, 0, False)), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.8
-lakes.wetted(p)
+lakes.wetted(p, look=CLEAR)
 bottom.data.materials.append(p.m)
 y, across = np.meshgrid(np.geomspace(94, 9000, 40), np.linspace(-1, 1, 30), indexing="ij")
 sheet("deep", across * y, y, np.full(y.shape, -9.0)).data.materials.append(p.m)
@@ -102,64 +130,19 @@ for k, (x, y, size, turn) in enumerate((
     o.location, o.scale, o.rotation_euler = (x, y, float(bed(np.array(x), np.array(y))) - size * 0.13), (size,) * 3, (0.05, 0.08, turn)
     bpy.context.scene.collection.objects.link(o)
 
-# a few trees at the sides, close enough to see their needles
-for name, x, y, size, turn in (("fir_tree_01_b", -11.6, 17.5, 0.62, 0.5), ("fir_tree_01_c", -9.9, 14.6, 0.36, 2.5), ("fir_tree_01_a", 12.6, 19.0, 0.50, 1.0)):
-    o = kit.grab("fir_tree_01", [name + "_LOD0"])[0]
-    o.location, o.scale, o.rotation_euler = (x, y, float(bed(np.array(x), np.array(y))) - 0.1), (size,) * 3, (0, 0, turn)
-    bpy.context.scene.collection.objects.link(o)
+# two trees at the sides, close enough to see their leaves
+for asset, px, py, size, turn in (("island_tree_02", -12.4, 17.5, 2.0, 0.5), ("island_tree_01", 14.6, 21.0, 1.7, 1.0)):
+    o = kit.grab(asset, [f"{asset}_LOD0"])[0]
+    lakes.tone([o], 0.65, 0.6, (0.86, 1.0, 0.84))
+    lakes.place(o, px, py, float(bed(np.array(px), np.array(py))) - 0.2, size, turn)
 
-lakes.lake()
-
-# ---- the northern lights: glowing curtains far behind the range
-def curtain(points, foot, tall, power, seed):
-    """`points`: where it hangs on the map, in kilometres. It glows from a soft lower edge upward, in rays."""
-    points = np.array(points, float) * 1000
-    t = np.linspace(0, len(points) - 1, 1600)
-    from scipy.interpolate import CubicSpline
-
-    path = CubicSpline(np.arange(len(points)), points)(t)
-    r = np.random.default_rng(seed)
-
-    def along(size):
-        n = gaussian_filter(r.normal(size=1600), size)
-        return n / n.std()
-
-    path[:, 1] += 500 * along(40) + 170 * along(14)
-    v = np.linspace(0, 1, 140) ** 1.5
-    lower = foot * 1000 + 500 * along(120) + 90 * along(30)
-    rise = v[:, None] * tall * 1000
-    reach = 0.20 * np.exp(0.30 * along(70) + 0.22 * along(16) + 0.10 * along(5))
-    glow = np.exp(0.95 * along(110) + 0.36 * along(26) + 0.20 * along(9) + 0.10 * along(3))
-    ends = np.clip(np.minimum(t, t[-1] - t) / 0.7, 0, 1) ** 2
-    h = v[:, None]
-    body = np.clip(h / 0.045, 0, 1) ** 1.6 * (np.exp(-h / reach * 1.5) + 0.16 * np.exp(-h / reach / 1.7)) * (1 - h) ** 1.5
-    high = np.clip((h - 0.10) / 0.45, 0, 1)
-    glow = body * glow * ends * power / 9
-    p = Paint("curtain")
-    c = p.ramp(p.number("high"), (0.0, (0.40, 1.0, 0.50)), (0.35, (0.42, 0.95, 0.64)), (0.75, (0.58, 0.50, 0.62)), (1.0, (0.62, 0.34, 0.55)))
-    add = p.node("ShaderNodeAddShader", p.node("ShaderNodeEmission", c, p.number("glow")).outputs[0], p.node("ShaderNodeBsdfTransparent").outputs[0])
-    p.put(add.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
-    p.m.cycles.emission_sampling = "NONE"  # else every triangle is a lamp to remember: too much memory
-    # it is a few kilometres deep, so its folds have no hard edge
-    for k in range(9):
-        x, y = path[:, 0] + 190 * (k - 4), path[:, 1] + 260 * (k * 4 % 9 - 4)
-        fields = [("glow", glow), ("high", np.broadcast_to(high, glow.shape))]
-        thin = lambda a: np.array(a)[::2, ::2]  # noqa: E731
-        o = sheet("curtain", thin(np.tile(x, (140, 1))), thin(np.tile(y, (140, 1))), thin(lower + rise), [(k, thin(a)) for k, a in fields])
-        o.data.materials.append(p.m)
-
-
-if light == "lights":
-    curtain([(-34, 26), (-20, 33), (-9, 38), (-1, 33), (5, 37), (3, 44), (12, 46), (24, 38), (40, 40)], 5.2, 26, 1.0, 3)
-    curtain([(-46, 50), (-28, 52), (-12, 56), (6, 54), (26, 56), (50, 50)], 6.4, 24, 0.35, 8)
-    world = bpy.data.worlds.new("dark")
-    bpy.context.scene.world = world
-    world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0
-elif light == "night":
-    kit.sky("qwantani_moonrise_puresky", 97, 24, 1.3, (0.62, 0.76, 1), 0.32)
+lakes.lake(waves=((2.1, 0.3, 0.0030), (7.0, -0.4, 0.0026), (31.0, 0.15, 0.0016)), rough=(0.006, 0.040), calm=0.50, gust=2.2, streak=(300, 90), far=15000)
+if light == "night":
+    kit.sky("qwantani_moonrise_puresky", 118, 24, 1.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(-118)
+    lakes_sky.mirrored(HALF, PITCH, NIGHT[1], NIGHT[0], night=True)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", 97, 19, 7.0, (1, 0.79, 0.56), 0.5)
-bpy.context.scene.cycles.sample_clamp_indirect = 6
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", 112, 30, 5.2, (1, 0.93, 0.84), 0.7)
+    lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

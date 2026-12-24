@@ -83,17 +83,25 @@ class View:
                     return None
                 smaller = [k for k, f in enumerate(d.overviews(1)) if f * d.res[0] <= metres * 1.01]
             with rasterio.open(file, **({"overview_level": smaller[-1]} if smaller else {})) as d:
-                look = dict(crs=self.crs, transform=put, width=wide, height=high, resampling=Resampling.average, add_alpha=bands > 1 and d.count == 3)
+                # only the part of ours that this file covers
+                at = [~put * p for p in ((b.left, b.top), (b.right, b.top), (b.left, b.bottom), (b.right, b.bottom))]
+                c0, c1 = max(0, int(min(p[0] for p in at)) - 2), min(wide, int(max(p[0] for p in at)) + 3)
+                r0, r1 = max(0, int(min(p[1] for p in at)) - 2), min(high, int(max(p[1] for p in at)) + 3)
+                if c1 <= c0 or r1 <= r0:
+                    return None
+                look = dict(crs=self.crs, transform=put * Affine.translation(c0, r0), width=c1 - c0, height=r1 - r0, resampling=Resampling.average, add_alpha=bands > 1 and d.count == 3)
                 with WarpedVRT(d, **look) as v:
                     part = v.read(list(range(1, bands + 1)))
                     there = v.dataset_mask() > 0
-            return part, there
+            return part, there, slice(r0, r1), slice(c0, c1)
 
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             for got in pool.map(read, files):
                 if got:
-                    empty = np.isnan(out[0]) if bands == 1 else out.sum(0) == 0
-                    out = np.where(empty & got[1], got[0], out)
+                    part, there, r, c = got
+                    here = out[:, r, c]
+                    empty = np.isnan(here[0]) if bands == 1 else here.sum(0) == 0
+                    out[:, r, c] = np.where(empty & there, part, here)
         out = out[0] if bands == 1 else out.transpose(1, 2, 0)
         np.save(kept, out)
         return out
@@ -200,21 +208,37 @@ def saved(name, colour):
     return file
 
 
-def paint(name, view, files, box, metres, z, cell, snow_from, **look):
+def paint(name, view, files, box, metres, z, cell, snow_from, also=None, dust=None, **look):
     """The true colours of the ground in `box`, kept as a picture: (file, x0, x1, y0, y1). `z` lies on the same box, a dot
-    every `cell` metres. `files`: called only if the picture is not there yet."""
+    every `cell` metres. `files`: called only if the picture is not there yet. `also`: another flight for where the first has
+    nothing, brought to the tone of the first. `dust`: fresh snow, from the first height, whole at the second."""
     from scipy.ndimage import distance_transform_edt, zoom
 
     file = f"{ASSETS}/survey_{name}.png"
     if not os.path.exists(file):
         photo = view.cut(files(), *box, metres, 3, name=name)
         gap = photo.sum(-1) == 0
+        if also:
+            other = view.cut(also(), *box, metres, 3, name=name + "_also")
+            there = gap & (other.sum(-1) > 0)
+            woods = [np.median(a[m][a[m].mean(-1) < 110], 0) for a, m in ((photo, ~gap), (other, there))]
+            photo[there] = np.clip(other[there] * (woods[0] / np.maximum(woods[1], 1)), 0, 255).astype(photo.dtype)
+            gap = photo.sum(-1) == 0
         if 0 < gap.mean() < 0.02:  # thin seams between the tiles take what lies beside them
             near = distance_transform_edt(gap, return_distances=False, return_indices=True)
             photo = photo[near[0], near[1]]
         lie = zoom(z, cell / metres, order=1)
         lie = np.pad(lie, [(0, max(0, a - b)) for a, b in zip(photo.shape, lie.shape)], mode="edge")[: photo.shape[0], : photo.shape[1]]
-        saved(name, true_colours(photo, lie, metres, snow_from, **look)[0])
+        colour = true_colours(photo, lie, metres, snow_from, **look)[0]
+        if dust:
+            from scipy.ndimage import gaussian_filter
+
+            r = np.random.default_rng(4)
+            drift = sum(gaussian_filter(r.normal(size=lie.shape).astype("f4"), k / metres) * k * share for k, share in ((60, 90), (15, 45), (6, 25)))
+            gy, gx = np.gradient(gaussian_filter(lie, 1.0), metres)
+            fresh = smooth(dust[0], dust[1], lie + drift / metres) * smooth(1.35, 0.75, np.hypot(gx, gy))
+            colour = colour + (np.array([0.80, 0.82, 0.84], "f4") - colour) * (0.95 * fresh)[..., None]
+        saved(name, colour)
     return (file, *box)
 
 
