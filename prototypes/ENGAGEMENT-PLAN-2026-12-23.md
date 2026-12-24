@@ -156,3 +156,18 @@ is safe. One missed day a week is okay." Then Start the Daily 10, or Later.
 - **69, a heart back in Endless.** Only by getting a missed question right.
 - **72, "too easy" and "too hard".** It may nudge the plan. It must not let a student skip a weak skill.
 - **28, coins for right answers.** Not for a set left on purpose, so finishing still pays more.
+
+## The Library, three test versions (Dec 23)
+
+He asked for three working mockups that lower the taps, stay organized and pave the way to starting, filmed on a
+phone and a computer. They are in `_portal/libraryWays/` and show only on the design page:
+`/dev/shell?real=0&demo=0&plan=pro&today=1&page=library&library=1` (or 2, 3). The next set is one tap in all three;
+it was four.
+
+- **1, Two halves:** the split sky with the next set and Start on each half; a subject's domains fold open in place.
+- **2, The trail:** each skill is a stop on a paved path through the drawn valley, each domain its own country, and
+  Karman stands at the next one.
+- **3, The night sky:** each skill is a star, each domain a constellation shaped like what it teaches.
+
+When he picks, that one replaces `LibraryHero.tsx`, is given the student's real next set (`workOn`), and the other two
+are deleted.
