@@ -12,14 +12,18 @@ vec2 stir(vec2 at, float far) {
   return at + leaf * vec2(gust * .0050 + sin(uTime * 1.2 + at.x * 60. + at.y * 31.) * .00035,
                           sin(uTime * .9 + at.x * 73.) * .00022);
 }
-// how much of the place round a dot is sky: the skyline would go in steps if its haze began from one dot to the next
-float open(vec2 at) {
-  float sky = 0.;
-  for (int i = -2; i <= 2; i++)
-    sky += step(58000., far(at + vec2(float(i) * .9, 0.) / uPlate)) + step(58000., far(at + vec2(0., float(i) * .7) / uPlate));
-  return sky / 10.;
+// how much of this point is sky: the rim is as soft as the picture has it, or the air laid on it would end in steps
+float opening(vec2 at) {
+  vec2 by = .7 / vec2(textureSize(uDepth, 0));
+  float sum = 0.;
+  for (int i = 0; i < 4; i++) sum += .25 * step(58000., far(at + by * vec2(float(i & 1) * 2. - 1., float(i >> 1) * 2. - 1.)));
+  return sum;
 }
-vec3 canyon(vec3 light, vec2 at, vec3 dir, float far) {
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  vec3 own = light;
+  float open = opening(at);
+  if (open >= 1.) return light;
+  far = min(far, 57000.);
   light = lifted(light, .4);
   // the last sun is as red on the rim's pale stone as on all the rest, and no brighter
   // and thin cloud before it dims it here and there, slowly
@@ -49,11 +53,8 @@ vec3 canyon(vec3 light, vec2 at, vec3 dir, float far) {
   // by day in loose veils; in the evening no veil has an edge: the deeper a place lies, the more of it there is
   float veils = smoothstep(.40, .78, mist), deeps = max(.55 + 3.0 * (noise(m * .7 + vec2(uTime * .0032, uTime * .0010)) - .5), .05);
   mist = mix(deeps * smoothstep(1900., 700., high), veils * smoothstep(1700., 900., high), uLight) * smoothstep(1800., 5000., far);
-  return mix(light, glow * mix(1.2, 1.1, uLight), clamp(mist, 0., 1.) * mix(.46, .22, uLight));
-}
-vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  float sky = abs(dir.z) < .06 ? open(at) : step(58000., far);
-  return sky > .99 ? light : mix(canyon(light, at, dir, far > 58000. ? 30000. : far), light, sky);
+  light = mix(light, glow * mix(1.2, 1.1, uLight), clamp(mist, 0., 1.) * mix(.46, .22, uLight));
+  return mix(light, own, open);
 }
 `;
 

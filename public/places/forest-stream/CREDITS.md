@@ -1,6 +1,6 @@
 Everything solid in the picture is a real scan, all CC0 (free, no credit needed). From Poly Haven (polyhaven.com):
 
-- Trees and wood: Fir Tree 01, Pine Tree 01, Fir Sapling, Fir Sapling Medium, Dead Tree Trunk, Dead Tree Trunk 02, Dry Branches Medium 01, Bark Debris 01, Pine Sapling Medium (its dry needles).
+- Trees and wood: Fir Tree 01, Pine Tree 01, Fir Sapling, Fir Sapling Medium, Dead Tree Trunk, Dead Tree Trunk 02, Pine Roots, Single Root, Tree Stump 01, Dry Branches Medium 01, Bark Debris 01, Pine Sapling Medium (its dry needles).
 - Plants: Fern 02, Shrub 04, Periwinkle Plant, Celandine 01, Nettle Plant, Moss 01, Grass Medium 01.
 - Rocks: Boulder 01, Namaqualand Boulder 02 to 06, Rock 07, Stone 01.
 - Ground (textures): Ganges River Pebbles, Forest Floor, Forest Leaves 02.

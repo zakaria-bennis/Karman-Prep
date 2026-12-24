@@ -37,6 +37,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float gust = smoothstep(.40, .68, noise(p) * .62 + noise(p * 2.9 + .4) * .38);
   light *= 1. + water * mix(.34, .20, uLight) * (gust - .45);
   light.r = mix(light.r, min(light.r, light.g * .92), water);
+  // in one place the picture's mirror caught a rosy cloud that does not stand in its sky
+  float rosy = water * uLight * smoothstep(.10, .03, length((at - vec2(.385, .615)) * vec2(1.5, 1.)));
+  light = mix(light, dot(light, vec3(.2126, .7152, .0722)) * vec3(.42, 1.02, 1.55), .85 * rosy);
   light *= mix(vec3(mix(.50, .56, uLight)) + vec3(-.02, .0, .05), vec3(1.10), open(dir, far) * (1. - .5 * water) + .5 * water);
   // moonlight takes the yellow out of a forest: the camera's full colours would leave the far slopes as green as by day
   float gray = dot(light, vec3(.2126, .7152, .0722)), yellow = smoothstep(0., .5, (light.g - light.b) / (gray + .002));
@@ -49,7 +52,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 // the sun has gone behind the hills, a pale gold gap in the west, its last light on the snow of the far peaks
+// the clouds of the day, dark and light turned about, would stand in that sky like cut paper: thin ones of its own instead
 const EVENING =
+  "#undef CLOUDS_BY_DAY\n" +
   lastSun(700, 1500, [2.6, 1.1, 0.35], 0.012) +
   eveningOf({
     band: [0.21, 0.15, 0.07],
@@ -61,6 +66,7 @@ const EVENING =
     land: [0.6, 0.68, 0.72],
     own: 0.6,
     snow: [0.01, 0.01, 0.012],
-  });
+  }) +
+  "#define CLOUDS_BY_DAY\n";
 
 export const load = loadPlate("fjord", { shader: shader + EVENING, drift: [0.12, 0.08, 0.05] });
