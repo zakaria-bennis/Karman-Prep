@@ -156,6 +156,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     also: ["sentinel", "naip"],
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "pink-lake": { name: "The pink lake", where: "A salt lake as they lie in southern Australia" },
   "rock-islands": { name: "The rock islands", where: "Mecherchar, Palau", survey: "sentinel" },
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
