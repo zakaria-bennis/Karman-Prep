@@ -49,7 +49,7 @@ r = np.random.default_rng(12)
 bark = woods.surface("japanese_zelkova_bark", 0.8, 0.5, 0.75, (1, 0.90, 0.84), bump=0.03, uv=True, own=0.3)
 woods.whiten(bark, 0.7, 0.35, 0.5, (0.42, 0.50, 0.24), "mossy_rock", (-0.6, -0.4, 0.6))
 spring = (trees.leaves("LeafSet014", 0.045, 0.05), trees.sheet("LeafSet014", 0.62, 0.95, 0.5, 0.42, 0.03), 1)  # still bronze
-white, pink = flowers.shoots(r, 12, blush=0.16, leaf=spring), flowers.shoots(r, 12, blush=0.58, leaf=spring)
+white, pink = flowers.shoots(r, 12, blush=0.16, leaf=spring), flowers.shoots(r, 12, blush=0.68, leaf=spring)
 kinds = []
 for k, (tall, wide, thick) in enumerate(((6.2, 3.6, 0.19), (5.4, 3.3, 0.16), (6.8, 3.9, 0.22), (5.0, 3.0, 0.15), (5.8, 3.9, 0.21), (4.4, 2.9, 0.17), (6.4, 3.2, 0.18))):
     tips = []
