@@ -110,6 +110,8 @@ class Stage {
   }
 
   private async start() {
+    // a browser without 3D keeps the still, and need not fetch what it cannot draw
+    if (typeof WebGL2RenderingContext === "undefined") return;
     const at = Number(root().getAttribute(PLACE_ATTR)) || 0;
     try {
       const { load } = await PLACES[at % PLACES.length].load();

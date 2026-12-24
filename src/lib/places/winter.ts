@@ -64,8 +64,6 @@ float solid(vec2 at, float far) {
  *  `vec3 snowsky(light, dir, open)`: the cloud it falls from, over the sky that is in the picture: no snow comes from a clear
  *  one. `open`: how much of the sky still shows, 0 to 1. */
 export const SNOWFALL = /* glsl */ `
-// the wind's side is the clouds' (sky.ts): 1 to the right, -1 to the left
-#define BREEZE (uStripDay.y > 0. ? -1. : 1.)
 #define SNOW_LIGHT mix(vec3(.17, .20, .25), vec3(.93, .94, .96), uLight)
 float snowfall(vec3 dir, float far, float much) {
   float all = 0.;
@@ -74,7 +72,7 @@ float snowfall(vec3 dir, float far, float much) {
     if (far < d) break;
     vec2 p = dir.xz / dir.y * d; // where we look through that sheet of air, in metres
     float wide = d * .066 + .10; // one flake to a cell of this size
-    p.x += (noise(vec2(uTime * .006, float(k) * .37)) - .5) * min(.5 * wide, 1.2) - uTime * .40 * BREEZE;
+    p.x += (noise(vec2(uTime * .006, float(k) * .37)) - .5) * min(.5 * wide, 1.2) - uTime * .40 * DOWNWIND;
     float lane = floor(p.x / wide);
     float own = fract(sin(lane * 91.7 + float(k) * 37.3) * 4375.85);
     p.y += uTime * mix(.50, .95, own) + own * 77.;
@@ -83,24 +81,25 @@ float snowfall(vec3 dir, float far, float much) {
     vec2 at = (r.xy - .5) * .5;
     at.x += min(.13, .11 / wide) * sin(uTime * (.9 + .9 * r.z) + r.x * 40.);
     vec2 off = (fract(p / wide) - .5 - at) * wide / d; // now as an angle: a flake is as large as the camera sees it
-    float size = (k == 0 ? .0088 : k == 1 ? .0048 : k == 2 ? .0029 : k == 3 ? .0021 : k == 4 ? .0017 : .0014) * (.7 + .6 * r.y);
+    // two or three centimetres across, as large as flakes get; the far ones are held at what a camera can still draw
+    float size = (k == 0 ? .0046 : k == 1 ? .0021 : k == 2 ? .0013 : k == 3 ? .0010 : .0009) * (.7 + .6 * r.y);
     float soft = k == 0 ? 1. : k == 1 ? .95 : .8; // out of focus close by
     // no disc: two or three soft lumps that hang together, turning slowly, drawn out a little along the fall
     float turn = r.x * 40. + uTime * (r.y - .5) * .8;
     vec2 arm = vec2(cos(turn), sin(turn)) * size * (.30 + .35 * r.z / .6);
-    off.y *= .80;
+    off.y *= .62; // the shutter is open for a moment: it is drawn out along its fall
     float near = min(length(off - arm), min(length(off + arm * .9) * 1.18, length(off - arm.yx * vec2(-1., 1.) * .8) * (1.1 + r.y)));
     float flake = 1. - smoothstep(size * .82 * (1. - soft), size * .82, near);
-    float there = step(r.z, much * (k == 0 ? .07 : k == 1 ? .17 : k < 5 ? .55 : .80));
+    float there = step(r.z, much * (k == 0 ? .045 : k == 1 ? .20 : k < 5 ? .72 : .90));
     float glint = 1. + .45 * step(.86, fract(r.x * 7.3 + r.y * 3.1)); // one in seven catches the light
-    all += (1. - all) * flake * there * min(glint * (k == 0 ? .30 : k == 1 ? .52 : k < 4 ? .70 : k == 4 ? .55 : .34), 1.);
+    all += (1. - all) * flake * there * min(glint * (k == 0 ? .17 : k == 1 ? .42 : k < 4 ? .70 : k == 4 ? .55 : .34), 1.);
   }
   return all;
 }
 vec3 snowsky(vec3 light, vec3 dir, float open) {
   // a level ceiling seen from below: its folds draw together toward the horizon
   vec2 p = dir.xy / (max(dir.z, 0.) + .13) * .16;
-  p.x -= uTime * .00055 * BREEZE;
+  p.x -= uTime * .00055 * DOWNWIND;
   vec2 bend = vec2(noise(p * .45 + .2), noise(p * .45 + .7)) - .5;
   p += bend * .26;
   float fold = noise(p) * .50 + noise(p * 2.1 + .3) * .27 + noise(p * 4.7 + vec2(uTime * .0004, .6)) * .15 + noise(p * 10.3) * .08;
@@ -124,7 +123,7 @@ float plume(vec2 at, vec2 wind) {
     float s = float(i) / 9.;
     // is there a crest upwind, just below this point? Asked of the softened distances, and never at the rim itself: the
     // sharp ones go in steps, and a streamer would copy every step and every tree into the sky
-    vec2 from = at - wind * s;
+    vec2 from = at - wind * s - vec2(0., .020 * s * s); // it blows out level and then settles
     float here = 0., over = 0.;
     for (int j = -1; j <= 1; j++) {
       here += texture(uDepth, from + vec2(float(j) * .006, .006)).g / 3.;

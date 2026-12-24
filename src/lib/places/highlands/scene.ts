@@ -1,6 +1,7 @@
 /* The moor in August, its heather in flower, under Buachaille Etive Mor (scripts/dev/highlands-scene.py).
  * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -19,7 +20,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
+const EVENING = eveningOf({
+  band: [0.26, 0.105, 0.03],
+  above: [0.03, 0.04, 0.056],
+  at: 0.02,
+  thick: 0.15,
+  high: 0.6,
+  side: 0.5,
+  land: [0.72, 0.63, 0.66],
+  own: 0.85,
+  snow: [0, 0, 0],
+});
+
 export const load = loadPlate("highlands", {
-  shader: OPEN_LAND + shader,
+  shader: OPEN_LAND + shader + EVENING,
   drift: [0.05, 0.03, 0.018],
 });

@@ -90,7 +90,7 @@ vec3 fireflies(vec3 light, vec2 at, vec4 box) {
     vec2 d = (at - q) * vec2(wide, 1.);
     float glow = smoothstep(0., .18, beat) * (1. - smoothstep(.25, .62, beat)) * step(5., far(at));
     float r2 = dot(d, d);
-    light += (exp(-r2 / 1.6e-6) * .9 + exp(-r2 / 6e-5) * .035) * glow * vec3(.85, .95, .22) * (1. - uLight);
+    light += (exp(-r2 / 1.6e-6) * .9 + exp(-r2 / 2.4e-5) * .022) * glow * vec3(.85, .95, .22) * (1. - uLight);
   }
   return light;
 }

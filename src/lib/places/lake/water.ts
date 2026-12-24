@@ -1,6 +1,5 @@
 /* What the lakes share (lake, fjord, crater-lake, meadow-tarn, glacier-lagoon, island-lake): how still water moves in a
  * picture of it. Pieces of GLSL for a place's `stir` and `live` (lib/places/plate.ts). */
-const n = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
 
 /** The water of a lake as it moves: waves of ten lengths, each running at the speed its length gives it, all before one
  *  breeze from the left. Where a wave tilts the mirror, another part of what it mirrors shows; that is all one sees of it.
@@ -8,7 +7,10 @@ const n = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
  *  `span`: the longest wave in metres (2 on a pond, 30 seen from a mountain); `steep`: how much they tilt, .01 for a near
  *  mirror and .05 in a breeze.
  *  `ripple(at, span, steep)`: how far to look aside at a point of the water. `alive(light, at, span, steep)`: its light:
- *  brighter where a wave faces the sky, dull in the gusts, with glints where it mirrors something bright.
+ *  brighter where a wave faces the sky, dull in the gusts, with glints where it mirrors something bright, and
+ *  the short crests of `rippled` over it (not where a place says `#define STILL` before WATER and lays on its own).
+ *  `rippled(p, far)`: -1 to 1, the ripples of a light wind as one sees them on the open water at the place `p` (metres to the
+ *  right and ahead): to lighten a crest with the sky and darken a trough.
  *  `along(x, speed)`: a slow swell from side to side. `lifted(light, much)`: opens the shadows, so words on glass over them
  *  stay easy to read. */
 export const WATER = /* glsl */ `
@@ -67,6 +69,37 @@ vec2 ripple(vec2 at, float span, float steep) {
   // never reach onto a stone or the far shore
   return by * water * mask(at + by) * mask(at + by * 2.);
 }
+// the ripples themselves, about -1 to 1: fifteen trains of short waves before one wind (from the left, a little from behind),
+// each as fast as its length lets it run, bent and in groups, so that no crest is long; at every distance only those show
+// that the eye can still tell apart, thin bright crests over broad troughs
+float rippled(vec2 p, float far) {
+  float dots = uSize.x / (2. * uHalf) * uEye / (far * far), distant = smoothstep(3.1, .7, dots), sum = 0., all = .0001; // points on the screen to a metre ahead
+  vec2 bend = vec2(noise(p / 23.), noise(p / 23. + .37)) - .5, fine = vec2(noise(p / 7.3 + .2), noise(p / 7.3 + .61)) - .5;
+  // here a breath roughens it, there it lies almost smooth
+  float breath = smoothstep(.34, .66, noise(p / vec2(47., 19.) + .11) * .6 + noise(p / vec2(13., 6.) + .47) * .4);
+  // only the trains whose length can be seen there: the twelve from the first that is
+  float first = max(0., ceil(log(.65 / (dots * .13)) / log(1.32)));
+  if (distant < 1.) for (int i = 0; i < 12; i++) {
+    float n = first + float(i), size = .13 * pow(1.32, n);
+    if (n > 14. || size * dots > 19.) break;
+    float way = .95 + .44 * sin(n * 2.4 + .7), k = 6.2832 / size;
+    vec2 to = vec2(cos(way), sin(way));
+    float points = size * dots / max(abs(to.y), .25), seen = smoothstep(2.6, 5., points) * smoothstep(19., 9., points);
+    if (seen > 0.) {
+      float place = k * dot(p, to) + 11. * dot(bend, vec2(sin(n * 1.7), cos(n * 2.9))) + 13. * dot(fine, vec2(cos(n * 2.3), sin(n * 1.3)));
+      float run = sqrt(9.81 * k) * uTime;
+      float wave = sin(place - mod(run, 6.2832) + n * 2.1);
+      float group = smoothstep(-.35, 1., sin(place * .113 + dot(p, vec2(-to.y, to.x)) * k * .16 - mod(run * .0565, 6.2832) + n * 1.3 + 9. * fine.x));
+      sum += seen * group * (pow(.5 + .5 * wave, 2.6) - .31) * 2.2;
+      all += seen;
+    }
+  }
+  if (distant <= 0.) return clamp(sum / sqrt(all) * mix(.45, 1.25, breath), -1., 1.);
+  // farther off they are only a shimmer of short dashes
+  vec2 q = p / vec2(far * .034, far * far * .0048 / uEye) - vec2(uTime * .05, 0.);
+  float shimmer = (noise(q * .21) - .5) * 2.4 + (noise(q * .53 + .3) - .5) * 1.6;
+  return clamp(mix(sum / sqrt(all) * mix(.45, 1.25, breath), shimmer, distant), -1., 1.);
+}
 vec3 alive(vec3 light, vec2 at, float span, float steep) {
   float water = mask(at);
   if (water < .01) return light;
@@ -74,35 +107,14 @@ vec3 alive(vec3 light, vec2 at, float span, float steep) {
   float face = clamp(s.y / steep, -1.5, 1.5);
   float bright = dot(light, vec3(.3, .55, .15));
   float glint = smoothstep(.75, 1.5, abs(face) + .4 * s.z) * smoothstep(.25, 1.1, bright);
-  return light * (1. + water * (.13 * face + .15 * (s.z - .4) + .55 * glint));
-}
-`;
-
-export interface Bank {
-  /** How far off it hangs, in metres: only what is farther away is veiled. */
-  far: number;
-  /** The height of its middle, and how thick it is up and down. */
-  high: number;
-  thick: number;
-  /** How wide its drifts are, and how much of it there is, 0 to 1. */
-  wide: number;
-  much: number;
-}
-
-/** `banks(at, dir, far)`: how much of the view thin mist or low cloud takes, 0 to 1. */
-export const mist = (banks: Bank[]) => /* glsl */ `
-float bank(vec2 at, vec3 dir, float far, float d, float high, float thick, float wide, float much) {
-  float swell = noise(vec2(dir.x / dir.y * d / wide * 1.7 - uTime * .0007, d * .0071)) - .5;
-  float z = (uEye + dir.z / dir.y * d - high) / thick - swell * 2.6;
-  if (abs(z) > 3.) return 0.;
-  vec2 p = vec2(dir.x / dir.y * d / wide - uTime * .0009, z * .05 + d * .0137);
-  float n = noise(p) * .58 + noise(p * vec2(2.7, 2.) + vec2(-uTime * .0014, uTime * .0011)) * .28
-          + noise(p * vec2(7.1, 4.6) + vec2(-uTime * .0021, -uTime * .0016)) * .14;
-  return smoothstep(d * .72, d * 1.15, far) * smoothstep(.74 - much * .5, 1.02 - much * .5, n + .12 * (1. - z * z)) * exp(-z * z);
-}
-float banks(vec2 at, vec3 dir, float far) {
-  float through = 1.;
-${banks.map((b) => `  through *= 1. - .8 * bank(at, dir, far, ${[b.far, b.high, b.thick, b.wide, b.much].map(n).join(", ")});`).join("\n")}
-  return 1. - through;
+  light *= 1. + water * (.13 * face + .15 * (s.z - .4) + .55 * glint);
+#ifndef STILL
+  // and over it the short crests of the breeze: each shows the sky above, a trough the dark of the water;
+  // fainter after sunset, whose own light brings out every wave
+  vec3 d = look(at);
+  float far = uEye / max(-d.z / length(d), .0004), crest = rippled(d.xy / length(d) * far, far) * (.25 + s.z) * mix(.30, 1., uLight);
+  light *= 1. + water * steep * (max(crest, 0.) * vec3(8.5, 9., 9.5) + min(crest, 0.) * 6.5);
+#endif
+  return light;
 }
 `;

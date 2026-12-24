@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) {
   float water = mask(at);
   // near treetops, low on the right, nod in the breeze
   float trees = smoothstep(150., 90., far) * smoothstep(.70, .78, at.x) * smoothstep(1.0, .90, at.y);
-  float gust = noise(vec2(uTime * .015 - at.x * .3, uTime * .005)) - .5;
+  float gust = noise(vec2(uTime * .015 + at.x * .3, uTime * .005)) - .5;
   vec2 sway = trees * vec2(gust * .0034 + sin(uTime * 1.1 + at.x * 70.) * .00035, 0.);
   // what lies under the water wavers as the ripples pass over it, smaller the further off it is
   vec2 on = look(at).xy / max(-look(at).z, .02) * uEye;

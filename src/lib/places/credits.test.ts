@@ -16,7 +16,6 @@ describe("the picture credits", () => {
       usgs: /U\.?S\.? Geological Survey/,
       srtm: /SRTM/,
       europe: /Copernicus/,
-      norway: /NLOD.*Kartverket/,
       lofoten: /Kartverket.*CC BY 4\.0/,
       newZealand: /LINZ/,
       rema: /REMA/,

@@ -280,7 +280,7 @@ def layered(objects, slant=(22, 8), much=1.0):
     """The thin slanting layers of the canyon's own sandstone, laid through a scanned rock."""
     import bpy
 
-    for m in {m for o in objects for m in o.data.materials}:
+    for m in {m for o in objects for m in o.data.materials if m}:
         tree = m.node_tree
         body = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if not body or "layered" in m:
@@ -314,7 +314,7 @@ def stained(objects, drip=(0.5, 7.0), much=0.7, tone=(0.34, 0.30, 0.29), damp=No
     """Dark curtains run down a scanned rock, and, below `damp` metres, the wet foot of it."""
     import bpy
 
-    for m in {m for o in objects for m in o.data.materials}:
+    for m in {m for o in objects for m in o.data.materials if m}:
         tree = m.node_tree
         body = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if not body or not body.inputs["Base Color"].links or "stained" in m:
@@ -406,7 +406,7 @@ def vary(objects, tone=(1, 1, 1), spread=0.5, dry=(0.75, 0.62, 0.42), share=0.4)
     """Plants of one model, no two the same: lighter, darker, and some of them dry."""
     import bpy
 
-    for m in {m for o in objects for m in o.data.materials}:
+    for m in {m for o in objects for m in o.data.materials if m}:
         tree = m.node_tree
         body = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if not body or not body.inputs["Base Color"].links or "varied" in m:
