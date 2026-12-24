@@ -56,7 +56,7 @@ def ground(x, y):
 
 
 X, Y = np.meshgrid(np.linspace(-WIDE * 1.5, WIDE * 1.5, 1600), np.linspace(-HIGH * 1.8, HIGH * 1.6, 1200))
-beach = land.sheet("sand", X, Y, ground(X, Y) - 0.12 * np.clip((SHORE - 0.2 - Y) / 0.8, 0, 1) * ((Y > -HIGH - 1.2) & (np.abs(X) < WIDE + 1.2)), back=np.clip((SHORE - Y) / 20, 0, 1))
+beach = land.sheet("sand", X, Y, ground(X, Y) - 0.12 * np.clip((SHORE + 3.6 - Y) / 0.8, 0, 1) * ((Y > -HIGH - 1.2) & (np.abs(X) < WIDE + 1.2)), back=np.clip((SHORE - Y) / 20, 0, 1))
 
 
 def trodden(x, y):
@@ -74,30 +74,32 @@ def trodden(x, y):
             return
         v, u = np.mgrid[-n : n + 1, -n : n + 1] * step
         a, b = u * math.cos(way) + v * math.sin(way), -u * math.sin(way) + v * math.cos(way)
-        q = np.sqrt((a / (long / 2)) ** 2 + (b / (0.052 + 0.012 * np.clip(a / long, -0.5, 0.5))) ** 2)
-        pit = -1 / (1 + np.exp((q - 1) * 7 / soft)) + 0.38 * np.exp(-(((q - 1.55) / (0.35 * soft)) ** 2)) * (1 + 0.6 * np.sign(-a) * np.minimum(np.abs(a) / 0.1, 1))
+        q = np.sqrt((a / (long / 2)) ** 2 + (b / (0.062 + 0.022 * soft)) ** 2)  # dry sand falls in: an old print is a round hollow
+        pit = -1 / (1 + np.exp((q - 1) * 5.5 / soft)) + 0.30 * np.exp(-(((q - 1.5) / (0.35 * soft)) ** 2)) * (1 - 0.6 * np.clip(a / 0.1, -1, 1))
         z[j - n : j + n + 1, i - n : i + n + 1] += (deep * pit).astype("f4")
 
     low_ = -HIGH
-    for _ in range(9000):
+    for _ in range(5200):
         px, py = r.uniform(-WIDE - 1, WIDE + 1), low_ - 1 + (SHORE - low_ - 0.6) * r.beta(1.5, 1.9)
         busy = 0.45 + 0.9 * float(land.roll(np.array([px]), np.array([py * 2.5]), 14)[0])
         if r.uniform() < busy:
-            press(px, py, r.normal(0, 0.55) + math.pi * (r.uniform() < 0.5), r.uniform(0.010, 0.034), r.uniform(1.4, 2.8), r.uniform(0.22, 0.34))
-    for px, py, way, turn, small in ((-33, SHORE - 2.4, 0.02, 0.05, 1.0), (33, SHORE - 3.3, 3.1, 0.06, 1.0), (-33, SHORE - 3.0, 0.0, 0.05, 0.72), (9, low_ - 1, 1.9, 0.10, 0.95), (-33, SHORE - 6.8, -0.03, 0.07, 1.05)):
+            press(px, py, r.normal(0, 0.55) + math.pi * (r.uniform() < 0.5), r.uniform(0.012, 0.050) * r.uniform(0.4, 1), r.uniform(1.1, 2.0), r.uniform(0.24, 0.34))
+    walks = ((-33, SHORE - 2.4, 0.02, 0.04, 1.0), (33, SHORE - 3.3, 3.1, 0.05, 1.0), (-33, SHORE - 3.0, 0.0, 0.04, 0.72), (9, low_ - 1, 1.9, 0.07, 0.95), (-33, SHORE - 6.8, -0.03, 0.05, 1.05),
+             (-12, low_ - 1, 1.1, 0.06, 1.0), (33, SHORE - 7.9, 3.25, 0.05, 1.0), (24, low_ - 1, 2.4, 0.05, 0.8), (33, SHORE - 5.2, 3.0, 0.04, 1.05))  # fmt: skip
+    for px, py, way, turn, small in walks:
         side = 1
         for _ in range(120):
             way += r.normal(0, turn)
             px, py = px + math.cos(way) * 0.68 * small, py + math.sin(way) * 0.68 * small
-            press(px - math.sin(way) * 0.09 * side, py + math.cos(way) * 0.09 * side, way + 0.12 * side, r.uniform(0.022, 0.036), 1.0, 0.27 * small)
+            press(px - math.sin(way) * 0.09 * side, py + math.cos(way) * 0.09 * side, way + 0.12 * side, r.uniform(0.032, 0.052), 1.0, 0.28 * small)
             side = -side
     reach = 1.3 + 1.0 * np.abs(np.sin(x / 6.1 + 1.5 * land.roll(x, 0 * x, 19))) + 0.5 * land.roll(x, 0 * x + 4, 5)
     away = np.clip((SHORE - reach - y) / 1.8, 0, 1) ** 1.5  # the last high wash has smoothed what lay lower
     return z * away + 0.006 * land.roll(x, y, 0.55) * away
 
 
-FX, FY = np.meshgrid(np.arange(-WIDE - 1.4, WIDE + 1.4, 0.025), np.arange(-HIGH - 1.4, SHORE + 0.45, 0.025))
-trod = land.sheet("trodden sand", FX, FY, ground(FX, FY) + trodden(FX, FY) - 0.03 * np.clip((FY - SHORE) / 0.45, 0, 1), back=np.clip((SHORE - FY) / 20, 0, 1))
+FX, FY = np.meshgrid(np.arange(-WIDE - 1.4, WIDE + 1.4, 0.025), np.arange(-HIGH - 1.4, SHORE + 4.0, 0.025))
+trod = land.sheet("trodden sand", FX, FY, ground(FX, FY) + trodden(FX, FY) + 0.002, back=np.clip((SHORE - FY) / 20, 0, 1))
 trod.pass_index = 1
 beach.pass_index = 1
 p = land.Paint("sand")
@@ -144,7 +146,7 @@ def feather(root, way, long, rise, droop, one, old, r):
         w = 0.035 * (1 - t[i]) + 0.006
         q.append([rib[i] - side * w, rib[i] + side * w, rib[i + 1] + side * w * 0.95, rib[i + 1] - side * w * 0.95])
         own_.append(min(one + 0.35, 1)), age_.append(max(old, 0.62))
-    count = 74
+    count = 52
     gap = r.uniform(0.2, 1.1)  # where a storm has torn it
     for j in range(count):
         s = 0.13 + 0.87 * (j + r.uniform(0, 0.6)) / count
@@ -186,9 +188,10 @@ def palm(x, y, tall, lean, way, seed, crown=1.0, count=30, dead=0.2):
     scene.collection.objects.link(stem)
     head = spine(1.0)
     q, own_, age_ = [], [], []
+    turn = r.uniform(0, math.tau)
     for k in range(count):
         young = k / count  # the youngest stand up in the middle, the oldest hang
-        b = k * 2.39996 + r.normal(0, 0.12)
+        b = turn + k * 2.39996 + r.normal(0, 0.34)
         side = np.array([math.cos(b), math.sin(b), 0.0])
         old = 0.0 if young > dead else r.choice([0.3, 0.7, 0.95])
         one = np.clip(0.30 + 0.45 * young + r.normal(0, 0.10), 0, 1)
@@ -211,8 +214,8 @@ for k, (x, y, tall, lean, way, crown, count, dead) in enumerate((
     (-36.0, low - 9.5, 17.0, 6.0, 0.80, 0.95, 20, 0.22),
     (-27.0, low - 11.0, 12.5, 3.5, 1.20, 1.08, 29, 0.14),
     (20.0, low - 13.5, 12.0, 4.0, 1.7, 1.0, 25, 0.2),
-    (56.0, low - 17.0, 14.0, 4.5, 2.6, 1.0, 25, 0.24),
-    (84.0, low - 17.0, 16.5, 6.0, 2.9, 0.95, 21, 0.26),
+    (51.0, low - 15.5, 15.0, 8.5, 2.2, 0.88, 16, 0.38),
+    (86.0, low - 20.0, 16.5, 5.0, 2.9, 1.1, 27, 0.18),
 )):  # fmt: skip
     palm(x, y, tall, lean, way, 100 + k, crown, count, dead)
 
@@ -236,9 +239,9 @@ for k, (y, n) in enumerate(((SHORE - 1.9, 2600), (SHORE - 3.4, 1500))):
 if light == "night":
     land.sky("belfast_sunset_puresky", -118, 4, 0.10, (1, 0.46, 0.20), 0.080, 40.0, (1.0, 0.80, 1.16), 1.12)
     land.sun(-118, 16, 1.8)  # the last of it, along the beach: every ripple of the sand has a shadow, and the palms long ones
-    bpy.data.objects["sun"].data.angle = math.radians(0.7)  # clear air: a crown's shadow is a crown's still, fifty metres on
 else:
     land.sky("kloofendal_48d_partly_cloudy_puresky", 150, 50, 6.0, (1, 0.94, 0.84), 0.75, 14.0)
     land.sun(148, 44)  # from the lower left: the shadows reach up the beach towards the water
+bpy.data.objects["sun"].data.angle = 0.0093  # the real one: a shadow is as sharp as the crown is near
 scene.view_layers[0].use_pass_object_index = True
 land.photograph(out, width, height, samples, EYE, PITCH, HALF, light == "night")
