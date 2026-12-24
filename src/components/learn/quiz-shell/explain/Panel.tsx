@@ -78,11 +78,17 @@ const plainMoney = (text: string) =>
     amount.replaceAll("{,}", ",")
   );
 
+/** The last two words stay together: a last line that holds only "same." looks like a slip. */
+const lastTogether = (text: string) =>
+  text.replace(/(?<=\s\p{L}[\p{L}’'-]{0,11}) (?=[\p{L}\d’'-]{1,12}[.?!]$)/u, "\u00a0");
+
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
   const italics = useItalics();
   const reading = useExplained()?.q.subject !== "math";
-  const bits = coloredBits(evenSigns(withItalics(reading ? plainMoney(text) : text, italics)));
+  const bits = coloredBits(
+    evenSigns(withItalics(lastTogether(reading ? plainMoney(text) : text), italics))
+  );
   // a period or comma right after a short colored piece of math stays on its line
   const closing = (i: number) => {
     const { tint, words } = bits[i] ?? {};

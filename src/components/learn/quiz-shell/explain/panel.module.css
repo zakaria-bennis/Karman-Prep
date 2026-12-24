@@ -577,3 +577,11 @@
     transition: none;
   }
 }
+/* "pretty" lets a piece that is held together ("25 + 35 = 60 grams,") run past the edge at some widths: 9 of 240
+   measured, none with plain wrapping */
+.body p:has(:global(.katex)),
+.body p:has([style*="nowrap"]),
+.part:has(:global(.katex)),
+.part:has([style*="nowrap"]) {
+  text-wrap: wrap;
+}

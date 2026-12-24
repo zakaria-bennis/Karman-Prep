@@ -895,7 +895,8 @@
    questions in Endless. With math drawn as plain text, or wrapping set to wrap, it did not freeze. */
 .passageText:has(:global(.katex)),
 .stemRead:has(:global(.katex)),
-.prompt:has(:global(.katex)) {
+.prompt:has(:global(.katex)),
+.prompt:has([style*="nowrap"]) {
   text-wrap: wrap;
 }
 /* with the passage above the question on one page, the two start at the same left edge */
