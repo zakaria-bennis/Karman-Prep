@@ -17,3 +17,7 @@ styles, with no dev server (`source/`). The question and the score report are ma
 - Not there today: going back over each question, and booking a results call from the report. Do not claim them.
 - The button makes a free account, then offers the full test or the 22-question level check (`/onboarding/first-test`).
 - The question is invented for this page. A question from the bank is never shown in public.
+
+## Built (2026-12-24)
+
+Pictures of the finished page, in `built/`: the page, the explanation, the choice after sign-up, and a phone.
