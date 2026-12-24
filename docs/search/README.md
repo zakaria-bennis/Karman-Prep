@@ -74,14 +74,20 @@ corrected is on the pages, and wins over the research files where the two differ
 
 The founder asked for something closer to a blog post for each country: help with the whole application, who
 gets in, and international acceptance rates, by country where a university prints one, tied back to the SAT.
-`/sat-prep/<country>/us-universities` is that. Pakistan's is written; the other seven wait for his verdict on it.
+`/sat-prep/<country>/us-universities` is that, for all eight. He approved Pakistan's voice and depth first.
 
-- Words: `src/lib/marketing/search/guides/`. Research: `docs/search/guides/`.
+- **Words:** `src/lib/marketing/search/guides/`. What is true everywhere (fees, deadlines, need-blind lists, the
+  visa) is in `shared.ts`; what is true in one country stays in its file. **Research:** `docs/search/guides/`.
 - No U.S. university that reads the SAT prints applicants and admits by country. The University of California
-  does, and it does not read the SAT, so the guide says so beside the numbers.
-- The table of universities is shared by every country. Refresh it from each new Common Data Set (spring).
-- A fresh reader checked about 160 claims. What was missing, and is in now: 71% of student visa applicants from
-  Pakistan were refused in 2025, aid forms are often due with the application, and Princeton requires the SAT or
-  ACT again from fall 2028 entry.
-- **Open by hand before publishing:** the U.S. Embassy's visa page (https://pk.usembassy.gov/visas/). It
-  refuses automated visits, so nobody has compared the visa part with it.
+  does, and it does not read the SAT, so the guides say so beside the numbers.
+- UK numbers are UCAS main-scheme applicants only. The all-route totals look like a 54% to 64% chance and are not.
+- Each guide was checked by a fresh reader at the sources, about 290 claims in all, and corrected.
+- **A line that expires says so:** `until` on a paragraph, a list item or a whole part. The part for this
+  year's applicants leaves by itself after May 3, 2027.
+- **Open by hand before publishing:** each U.S. embassy's visa page (Pakistan, India, Bangladesh, Egypt,
+  Morocco, Algeria, Tunisia, Kenya). They refuse automated visits, so nobody has compared the visa parts.
+- **Read again in January 2027:** Morocco's Office des Changes page (its rules are for 2026). **In April 2027:**
+  India's TCS rate and the RBI rules. **Before each update:** the four-year stay rule (struck down on November 16,
+  2026; the government could still appeal) and the Ebola entry order in Kenya's guide.
+- The calendars are written for students starting in fall 2028. Rewrite them in August 2027.
+- English only. Morocco, Algeria and Tunisia have French country pages, and a French guide is not written.

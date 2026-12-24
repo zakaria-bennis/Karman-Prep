@@ -74,7 +74,7 @@ export const MOROCCO_GUIDE: Guide = {
           p: "In most lycées, the talk is about prépa, medicine, or Campus France. If you say the United States, people ask how you'll pay and who you know there. Both are fair questions, and this guide tries to answer them.",
         },
         {
-          p: "You also start with something useful. Your regional exam gives you an official mark a year before you finish, and it counts for a quarter of your bac. When you apply in the fall, you already have a real result to show. Students in many countries don't.",
+          p: "You also start with something useful. If you're in the Moroccan bac, your regional exam gives you an official mark a year before you finish, and it counts for a quarter of your bac. If you're in the French bac, your Première exams do the same job. When you apply in the fall, you already have a real result to show. Students in many countries don't.",
         },
       ],
     },
@@ -104,7 +104,7 @@ export const MOROCCO_GUIDE: Guide = {
         },
         CORNELL_STUDY,
         {
-          p: "A score won't replace your marks, your essays or your teachers' words. But your regional mark is already fixed, and your SAT score isn't. You can study for it, and you can take it again.",
+          p: "A score won't replace your marks, your essays or your teachers' words. But once your regional mark is in, it's fixed, and your SAT score isn't. You can study for it, and you can take it again.",
         },
         NEXT_TEST,
         {
@@ -141,11 +141,11 @@ export const MOROCCO_GUIDE: Guide = {
             ],
             [
               "Living costs",
-              "Up to 15,000 DH a month, and more if the university puts a higher amount in writing. Older pages say less.",
+              "Up to 15,000 DH a month, and more if the university puts a higher amount in writing. Your bank can send up to 12 months ahead, or 4 months if you only have a letter of pre-enrollment. Older pages say less.",
             ],
             [
               "Rent",
-              "The amount on the lease. If you'll live on campus, ask the university for a separate page showing housing and meals.",
+              "The amount on the lease. If you'll live on campus, ask the university for a page that lists housing and meals as two separate amounts.",
             ],
             [
               "One bank",
@@ -275,6 +275,7 @@ export const MOROCCO_GUIDE: Guide = {
             SAME_MONEY,
             SOCIAL_MEDIA,
             FOUR_YEARS,
+            "**If you're a man, answer the military service census** when you're called. Studying is [a ground for exemption](https://maroc.ma/fr/actualites/loperation-de-recensement-relative-au-service-militaire-du-2-mars-au-30-avril-2026), and you'll need proof of enrollment.",
             `**Your passport is what counts.** On the day we checked, Morocco wasn't on the [U.S. travel ban list](${TRAVEL_BAN}), but several West African countries were. If you study here on another passport, look for that country. Then read the [U.S. Embassy's page](https://ma.usembassy.gov/visas/) before you pay for anything.`,
           ],
         },

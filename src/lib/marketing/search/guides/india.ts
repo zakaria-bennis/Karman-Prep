@@ -198,7 +198,7 @@ export const INDIA_GUIDE: Guide = {
             ],
             [
               "If you're in a “dummy school”",
-              "You'll need letters from teachers who know you, and a school that will send your records. If you only go there on paper, nobody can write that letter. [CBSE](https://www.cbse.gov.in/cbsenew/documents/Strict_Compliance_attendance_Eligibility_05082025.pdf) also wants 75% attendance before you sit the boards.",
+              "You'll need letters from teachers who know you, and a school that will send your records. If you only go there on paper, nobody can write that letter. [CBSE](https://www.cbse.gov.in/cbsenew/documents/Strict_Compliance_attendance_Eligibility_05082025.pdf) also wants 75% attendance before you take the boards.",
             ],
             ["Your teachers", TWO_TEACHERS],
             [

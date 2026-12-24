@@ -1,5 +1,5 @@
 // Getting into a U.S. university from Kenya. Sources and confidence: docs/search/guides/kenya.md and
-// acceptance.md. Agencies and people are never named: a licence can lapse, and a court can clear someone.
+// acceptance.md. Agencies and people are never named: a license can lapse, and a court can clear someone.
 import {
   ACTIVITIES,
   AFTER_YES,
@@ -59,7 +59,7 @@ export const KENYA_GUIDE: Guide = {
   headline: "How to get into a U.S. university from Kenya",
   lede: "When to apply around KCSE, what your chances are, who pays, and who to trust. It's for students in Form Four, for those who've just finished, and for their parents.",
   holds:
-    "applying before or after KCSE, acceptance rates, full aid, free programs, how to check an agent's licence, a calendar and the visa",
+    "applying before or after KCSE, acceptance rates, full aid, free programs, how to check an agent's license, a calendar and the visa",
   door: "Applying to the United States? Read our guide for students in Kenya",
   sections: [
     {
@@ -266,7 +266,7 @@ export const KENYA_GUIDE: Guide = {
             ...APPLYING.slice(2, 5),
             [
               "January 2028",
-              "If you sat KCSE in 2027, send your result to every university the week you get it.",
+              "If you took KCSE in 2027, send your result to every university the week you get it.",
             ],
             ...APPLYING.slice(5),
             ["May 1, 2028", "The day to accept one offer."],
@@ -284,7 +284,7 @@ export const KENYA_GUIDE: Guide = {
         STILL_OPEN,
         { list: LATE },
         {
-          p: "If you sat KCSE in November, the first dates come within days of your results, so don't build your plan on them. The ones from February on are more realistic. Most large scholarships close by February, though, so ask each university what aid is left.",
+          p: "If you took KCSE in November, the first dates come within days of your results, so don't build your plan on them. The ones from February on are more realistic. Most large scholarships close by February, though, so ask each university what aid is left.",
         },
         {
           p: "Taking the year is often the better choice here. You'd have three SAT dates that clash with nothing, time to write, and every scholarship deadline still ahead of you.",
@@ -322,7 +322,7 @@ export const KENYA_GUIDE: Guide = {
         },
         ...AGENTS,
         {
-          p: "Kenya gives you a way to check. Every agency that recruits students here needs a licence from the Commission for University Education, and [the commission publishes the list](https://www.cue.or.ke/index.php?option=com_phocadownload&view=category&id=93:student-recruitment-agencies&Itemid=512). Look for the exact name, the branch and the date it runs out. In August 2026, 48 licences on it had expired. Then email the university and ask if it works with that agency.",
+          p: "Kenya gives you a way to check. Every agency that recruits students here needs a license from the Commission for University Education, and [the commission publishes the list](https://www.cue.or.ke/index.php?option=com_phocadownload&view=category&id=93:student-recruitment-agencies&Itemid=512). Look for the exact name, the branch and the date it runs out. In August 2026, 48 licenses on it had expired. Then email the university and ask if it works with that agency.",
         },
         {
           p: "Even a program with a familiar name can go wrong. In Uasin Gishu, families paid up to KSh 1 million each into a county-linked program for Finland and Canada. In July 2026 a court acquitted the three people charged over it, and [parents were still asking for their money](https://www.kenyans.co.ke/news/125655-protests-erupt-eldoret-finland-scholarship-victims-demand-refunds). Pay the university itself.",

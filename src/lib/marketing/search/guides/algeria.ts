@@ -81,7 +81,7 @@ export const ALGERIA_GUIDE: Guide = {
           points: [
             [
               "The study allowance",
-              "The Bank of Algeria's limit is [9,000 dinars a month](https://www.bank-of-algeria.dz/stoodroa/2023/01/instruction072000.pdf), for ten months a year. That's about $65 a month. The rule dates from 2000, and we found nothing newer. Anything above it needs [the Bank of Algeria's agreement first](https://www.bank-of-algeria.dz/stoodroa/2023/01/instruction0996.pdf). Ask your bank, in writing, if it still pays the allowance and how to ask for more.",
+              "The Bank of Algeria's limit is [9,000 dinars a month](https://www.bank-of-algeria.dz/stoodroa/2023/01/instruction072000.pdf), for ten months a year. That's about $65 a month. The rule dates from 2000, and we found nothing newer. Anything above it needs [the Bank of Algeria's agreement first](https://www.bank-of-algeria.dz/stoodroa/2023/01/instruction0996.pdf). It's for students who are already enrolled and have no scholarship, so ask if aid from your university counts as one. Ask your bank, in writing, if it still pays the allowance and how to ask for more.",
             ],
             [
               "A foreign-currency account",
@@ -93,7 +93,7 @@ export const ALGERIA_GUIDE: Guide = {
             ],
             [
               "The travel allowance isn't for this",
-              "The 750 euros a year are [for trips](https://www.bank-of-algeria.dz/stoodroa/2026/07/Instruction-N%C2%B007-2026-droit-de-change-du-13-07-2026.pdf). Using them for something else can get you into legal trouble.",
+              "It won't pay tuition. It's 750 euros a year, or 300 if you're under 19, for [your own spending on a trip](https://www.bank-of-algeria.dz/stoodroa/2026/07/Instruction-N%C2%B007-2026-droit-de-change-du-13-07-2026.pdf). Passing it to someone else can get you prosecuted.",
             ],
           ],
         },
@@ -142,7 +142,7 @@ export const ALGERIA_GUIDE: Guide = {
         { p: `${WASHINGTON_AND_LEE} That means you. ${HARVARD_GRADES}` },
         CORNELL_STUDY,
         {
-          p: "It also comes at the right time. Your bac results come out in July, after every decision has been made. An SAT score is a national-level result you can send in the fall. It won't replace your marks, your essays or your teachers' words, but you can study for it, and you can take it again.",
+          p: "It also comes at the right time. Your bac results come out in July, after every decision has been made. An SAT score is a result from outside your school that you can send in the fall. It won't replace your marks, your essays or your teachers' words, but you can study for it, and you can take it again.",
         },
         NEXT_TEST,
         {
@@ -159,7 +159,7 @@ export const ALGERIA_GUIDE: Guide = {
           points: [
             [
               "Your marks",
-              `Send your relevés for the last three years, and your BEM result. [Houston](https://www.uh.edu/undergraduate-admissions/apply/international/international-freshman/required-secondary-academic-records/) asks for years 9, 10 and 11 while you're still in school. ${NO_GPA}`,
+              `Send your bulletins for the last three years, and your BEM result. [Houston](https://www.uh.edu/undergraduate-admissions/apply/international/international-freshman/required-secondary-academic-records/) asks for years 9, 10 and 11 while you're still in school. ${NO_GPA}`,
             ],
             [
               "Everything in English",
@@ -267,7 +267,8 @@ export const ALGERIA_GUIDE: Guide = {
             APPLY_SOON,
             "**Prepare in English.** You need [enough English for your course](https://www.ecfr.gov/current/title-22/chapter-I/subchapter-E/part-41/subpart-G/section-41.61), and the officer may want to hear it.",
             "**The visa bond isn't for students.** It's for [people on visitor visas](https://www.govinfo.gov/content/pkg/FR-2026-08-03/html/2026-15726.htm). A parent from Algeria who wants to travel with you could be asked for $10,000 to $20,000.",
-            "**If you're a man, settle your military service papers first.** Students can [ask to put it off](https://zoomalgerie.com/service-national-algerien-diaspora-binational-obligations/), and renew that with proof of enrollment. Without it you could be stopped when you leave.",
+            "**If you'll be under 19 when you fly, you're still a minor at the border.** If you travel alone, you need [an authorization from your father or legal guardian](https://www.algerie360.com/voyage-des-mineurs-en-algerie-la-paf-rappelle-les-conditions/). Ask at your town hall how to get it legalized.",
+            "**If you're a man, keep your military service papers in order.** You [register at your commune](https://www.mdn.dz/site_principal/sommaire/service/recensement29_fr.php) in the year you turn 17. From 19, students can ask to put service off, and renew that each year with proof of enrollment.",
             SOCIAL_MEDIA,
             FOUR_YEARS,
             `**Rules change quickly.** On the day we checked, Algeria wasn't on the [U.S. travel ban list](${TRAVEL_BAN}). Read the [U.S. Embassy's page](https://dz.usembassy.gov/visas/) before you pay for anything.`,
@@ -284,7 +285,7 @@ export const ALGERIA_GUIDE: Guide = {
         },
         ...AGENTS,
         {
-          p: "Fake agencies are a known problem in Algiers. In 2026 the German embassy there [warned about agencies](https://observalgerie.com/2026/03/12/immigration/arnaques-aux-visas-lambassade-dallemagne-en-algerie-met-en-garde/) that offer quick results, then keep people's money and personal papers.",
+          p: "Fake agencies are a known problem in Algiers. In 2026 the German embassy there [warned people applying for its visas](https://observalgerie.com/2026/03/12/immigration/arnaques-aux-visas-lambassade-dallemagne-en-algerie-met-en-garde/) about fake agencies that offer quick results, then take their money and personal data.",
         },
         CHECK_THE_COLLEGE,
       ],

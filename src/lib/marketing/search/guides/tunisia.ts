@@ -63,10 +63,10 @@ export const TUNISIA_GUIDE: Guide = {
   sections: [
     {
       id: "start",
-      title: "Your bac is only one week in June",
+      title: "Your bac is only a few days in June",
       blocks: [
         {
-          p: "In Tunisia, your bac average comes from the exam alone. A university in the United States reads it the other way round. It looks at your four years of lycée, your essays and what your teachers say, and it decides months before you sit the bac.",
+          p: "In Tunisia, your bac average comes almost entirely from the exam. A university in the United States reads it the other way around. It looks at your four years of lycée, your essays and what your teachers say, and it decides months before you take the bac.",
         },
         {
           p: "That can be good news. If you work steadily but exams make you nervous, four years of marks tell a fuller story than one week. It also means that this year's ordinary tests count more than people around you think.",
@@ -89,7 +89,7 @@ export const TUNISIA_GUIDE: Guide = {
       blocks: [
         SAT_REQUIRED,
         {
-          p: `When you apply, you won't have a single national result yet, because your bac is still months away. An SAT score can fill that gap. It's also easier to read than a mark out of 20: [Texas State](${TEXAS_STATE}) counts a 14 as a B, and another university may see it differently.`,
+          p: `If you're in the Tunisian bac, you won't have a national result yet when you apply, because the exam is still months away. An SAT score can fill that gap. It's also easier to read than a mark out of 20: [Texas State](${TEXAS_STATE}) counts a 14 as a B, and another university may see it differently.`,
         },
         {
           p: `${WASHINGTON_AND_LEE} If you're in the Tunisian or the French bac, that means you. ${HARVARD_GRADES}`,
@@ -133,15 +133,19 @@ export const TUNISIA_GUIDE: Guide = {
             ],
             [
               "Living costs",
-              "Up to 4,000 dinars a month for ten months, and 6,000 dinars a year for settling in. Together that's about $14,650 a year. A room and meals at many U.S. universities cost more.",
+              "Up to 4,000 dinars a month for ten months, and 6,000 dinars a year for settling in. Together that's about $14,650 a year. A room and meals at many U.S. universities cost more. If you win a scholarship, the bank takes it off this amount, so ask how it will treat aid from your university.",
+            ],
+            [
+              "It goes month by month",
+              "The bank can't send living costs ahead. Before classes start, only the 6,000 dinars for settling in can go. U.S. universities often bill housing and meals by the semester, so ask yours for a monthly payment plan before you accept.",
             ],
             [
               "You can't mix them",
-              "Housing and meals can't travel inside the tuition payment, and U.S. bills often put them on one page. Ask the university for an invoice with tuition only, and look at the price of housing before you choose. For more than the limit, your bank has to ask the central bank first.",
+              "Housing and meals can't travel inside the tuition payment, and U.S. bills often put them on one page. Ask the university for an invoice with tuition and required fees only, and look at the price of housing before you choose. For more than the limit, your bank has to ask the central bank first.",
             ],
             [
               "One bank, one file",
-              "Open a study file at one bank and renew it every year. You don't need your bac to open it, so you can pay a deposit in the spring.",
+              "Open a study file at one bank and renew it every year. The rules also cover students who don't have the bac yet. Take your admission or pre-enrollment letter to the bank and ask to open the file in the spring, so you can pay a deposit.",
             ],
             [
               "Three months",
@@ -149,7 +153,7 @@ export const TUNISIA_GUIDE: Guide = {
             ],
             [
               "If the visa is refused",
-              "The family has to start getting the money back within 15 working days, then bring it home within 60 days of receiving it. So ask about refunds before you pay anything.",
+              "The family has to start getting the money back within 15 working days, then bring it home within 60 days of receiving it. The same rule applies if you drop out. So ask about refunds before you pay anything.",
             ],
           ],
         },
@@ -163,7 +167,7 @@ export const TUNISIA_GUIDE: Guide = {
           points: [
             [
               "Your marks",
-              `Your four years of lycée match the four years on the U.S. form. [Houston](https://www.uh.edu/undergraduate-admissions/apply/international/international-freshman/required-secondary-academic-records/) asks for your relevés from years 9, 10 and 11 while you're still in school. ${NO_GPA}`,
+              `Tunisia has 13 school years and the U.S. form has 12, so ask each university how to enter yours. [Houston](https://www.uh.edu/undergraduate-admissions/apply/international/international-freshman/required-secondary-academic-records/) asks for years 9, 10 and 11 while you're still in school. By number, that starts with your 9ème de base. ${NO_GPA}`,
             ],
             [
               "French papers need translating",
@@ -188,7 +192,7 @@ export const TUNISIA_GUIDE: Guide = {
             ["Your teachers", TWO_TEACHERS],
             [
               "Your activities",
-              `${ACTIVITIES} The robotics club counts, and so does helping with the olive harvest, minding a cousin or fixing the family's computers.`,
+              `${ACTIVITIES} The robotics club counts, and so does helping with the olive harvest, looking after a cousin or fixing the family's computers.`,
             ],
             [
               "English",
@@ -226,7 +230,7 @@ export const TUNISIA_GUIDE: Guide = {
             ],
             [
               "Summer 2027",
-              "Get your relevés translated. Choose 8 to 10 universities. Draft your main essay. Ask two teachers.",
+              "Get your school marks translated. Choose 8 to 10 universities. Draft your main essay. Ask two teachers.",
             ],
             ...APPLYING,
             ["May 1, 2028", "The day to accept one offer."],
@@ -282,7 +286,7 @@ export const TUNISIA_GUIDE: Guide = {
       title: "Free help, and who to walk away from",
       blocks: [
         {
-          p: "EducationUSA is the U.S. government's advising service. In Tunisia it works from [AMIDEAST](https://www.amideast.org/tunisia), in Tunis and in Sousse. AMIDEAST also sells courses and tests, so ask for EducationUSA by name. Write to tunisia@educationusa.org, and ask if you can speak French or Arabic.",
+          p: "EducationUSA is the U.S. government's advising service. In Tunisia it works from AMIDEAST in Tunis, and [its own list](https://sites.google.com/educationusa.org/educationusamiddleeast/home) gives the address to write to. AMIDEAST in Sousse may be able to help too. AMIDEAST also sells courses and tests, so ask for EducationUSA by name. Write to tunisia@educationusa.org, and ask if you can speak French or Arabic.",
         },
         ...AGENTS,
         {

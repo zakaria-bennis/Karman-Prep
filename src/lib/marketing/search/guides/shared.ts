@@ -171,9 +171,9 @@ export const LATE: readonly List[] = [
 
 export const REFUSALS =
   "https://monitor.icef.com/2026/04/visa-rejections-climb-in-the-us-for-international-students-from-key-markets-including-india/";
-/** No rate is printed for one country there; 64% is the region's, an average of its countries. */
+/** No rate is printed for one country there; 64% is the plain average of the region's countries. */
 export const NORTH_AFRICA_REFUSALS =
-  "Across North Africa, [more than 6 in 10](https://shorelight.widen.net/s/gggtjq8lwp/sl_white-paper_beyond-the-interview_26_lr) student visa applications were refused in 2025.";
+  "One report puts the average for student visas across North African countries at [64% refused in 2025](https://shorelight.widen.net/s/gggtjq8lwp/sl_white-paper_beyond-the-interview_26_lr). Your own country's could be quite different.";
 export const DEPOSIT =
   "Before you pay a deposit to hold your place, ask if you get it back when a visa is refused.";
 export const VISA_FEES: Block = {

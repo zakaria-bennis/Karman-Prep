@@ -204,7 +204,7 @@ export const PAKISTAN_GUIDE: Guide = {
         STILL_OPEN,
         { list: LATE },
         {
-          p: "Two warnings. Most large scholarships close by February, and a visa can take months. And if you sit FSc Part II in 2027, your result may come after classes begin: in 2026 [the Federal Board](https://www.fbise.edu.pk/notifications/Result_hssc_first_annual_2026.pdf) set its results for September 9. Ask each university, before you pay a deposit, if it will let you start on your Part I marks.",
+          p: "Two warnings. Most large scholarships close by February, and a visa can take months. And if you take FSc Part II in 2027, your result may come after classes begin: in 2026 [the Federal Board](https://www.fbise.edu.pk/notifications/Result_hssc_first_annual_2026.pdf) set its results for September 9. Ask each university, before you pay a deposit, if it will let you start on your Part I marks.",
         },
         {
           p: "Waiting a year is also a real choice. It gives you time for a better score, a better list and every scholarship deadline.",

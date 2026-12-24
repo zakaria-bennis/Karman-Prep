@@ -82,7 +82,7 @@ export const BANGLADESH_GUIDE: Guide = {
       title: "The October problem",
       blocks: [
         {
-          p: "U.S. classes start in August. HSC results came on October 16 in 2025, and on [October 31 in 2026](https://en.prothomalo.com/youth/education/hdjdl19opa). So if you sit HSC in 2027, you'll be asked to start university before you have your result. What that means depends on where you are now.",
+          p: "U.S. classes start in August. HSC results came on October 16 in 2025, and on [October 31 in 2026](https://en.prothomalo.com/youth/education/hdjdl19opa). So if you take HSC in 2027, you'll be asked to start university before you have your result. What that means depends on where you are now.",
         },
         {
           points: [
@@ -91,7 +91,7 @@ export const BANGLADESH_GUIDE: Guide = {
               "You're in the best position of anyone. You have a final result to send, and you can still apply for fall 2027. A gap of a few months after HSC is normal here, so just explain it in a sentence.",
             ],
             [
-              "You'll sit HSC in 2027",
+              "You'll take HSC in 2027",
               `Ask each university this, in writing, before you pay any fee: “My HSC result comes out in October. Can I start in August without it?” [Texas State](${TEXAS_STATE}) lets you finish your application without it. [Houston](${HOUSTON}) wants final results before you enroll. If the answer is no, ask to start in January, and ask if your scholarship would still be there.`,
             ],
             [
@@ -194,7 +194,7 @@ export const BANGLADESH_GUIDE: Guide = {
           points: [
             [
               "Your marks",
-              `If you're still studying, most want your SSC result and your college marks from class 11. If you've finished, send SSC and HSC. [Penn State](https://www.psu.edu/resources/international-students/credentials/bangladesh) wants your results from every attempt, so don't hide a subject you sat again.`,
+              `If you're still studying, most want your SSC result and your college marks from class 11. If you've finished, send SSC and HSC. [Penn State](https://www.psu.edu/resources/international-students/credentials/bangladesh) wants your results from every attempt, so don't hide a subject you took again.`,
             ],
             [
               "GPA-5 isn't a 4.0",
@@ -285,7 +285,7 @@ export const BANGLADESH_GUIDE: Guide = {
           p: "If you passed HSC in October, send that result now. Get your letters and bank papers done by March 4, because offices are due to close for Eid from about March 5 to 12.",
         },
         {
-          p: "If you'll sit HSC in June, your exams will fall in the same weeks as the I-20, the interview and the student file. Starting in January 2028 or fall 2028, with a final result in your hand, may be the calmer plan. Most large scholarships are for fall, so ask before you choose January.",
+          p: "If you'll take HSC in June, your exams will fall in the same weeks as the I-20, the interview and the student file. Starting in January 2028 or fall 2028, with a final result in your hand, may be the calmer plan. Most large scholarships are for fall, so ask before you choose January.",
         },
       ],
     },
