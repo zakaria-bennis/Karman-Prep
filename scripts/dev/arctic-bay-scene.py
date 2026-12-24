@@ -94,11 +94,12 @@ rise = rise * np.clip(0.75 + 1.5 * w.lay(drifts, x, y, 14.0, 2.0), 0.15, 1.7)  #
 row = y * y * (1 / 5.5 - 1 / 400) / int(2100 * fine)  # metres between two rows of points: an edge needs several, or it shows them as a comb
 up = np.clip(inside / (0.035 + np.maximum(0.010 * y, 4 * row)), 0, 1)
 up = np.where(row > 0.05, up * up * (3 - 2 * up), up**0.6)
-snowy = np.clip((inside - 0.03) / (0.10 + 0.003 * y), 0, 1) * np.clip(0.75 + 1.6 * w.lay(packed, x, y, 5.5, 0.4), 0, 1)
+snowy = np.clip((inside - 0.03) / (0.10 + np.maximum(0.003 * y, 4 * row)), 0, 1) * np.clip(0.75 + 1.6 * w.lay(packed, x, y, 5.5, 0.4), 0, 1)
 steps = 4 * w.lay(packed, x + 9, y + 3, 11, 0.5, 2.2)
 cut = np.floor(steps) + np.clip((steps - np.floor(steps) - 0.8) / 0.2, 0, 1)
 rim = 0.05 * np.exp(-(((inside - 0.10) / 0.07) ** 2)) * (which > 0.5)  # where plates have ground together
-top = rise * up + tip * thick + snowy * thick * (0.05 + 0.035 * cut + 0.10 * w.lay(drifts, x, y, 17, 0.4) + 0.05 * w.lay(ripple, x, y, 5.0, 0.3) + 0.010 * w.lay(grain, x, y, 2.0)) + rim * (1 + 2 * w.lay(grain, x, y, 1.4))
+gentle = np.clip(0.55 + 2.6 * w.lay(packed, x + 60, y + 25, 41, 0.9), 0.12, 1.15)  # heaped here, blown smooth there
+top = rise * up + tip * up * thick + snowy * thick * gentle * (0.05 + 0.035 * cut + 0.10 * w.lay(drifts, x, y, 17, 0.4) + 0.05 * w.lay(ripple, x, y, 5.0, 0.3) + 0.010 * w.lay(grain, x, y, 2.0)) + rim * (1 + 2 * w.lay(grain, x, y, 1.4))
 z = np.where(inside > 0, np.maximum(top - 0.02, -0.1), np.maximum(-0.55, inside * 9.0 - 0.02))
 ice = w.sheet("floes", x, y, z, [("snowy", snowy)], z > -0.5)
 p = w.Paint("floes")
@@ -125,6 +126,17 @@ for a in np.linspace(-0.62, 0.62, 900):
         spots.append((a * b, b, -0.3, 0.9 * r.pareto(1.5) + 0.7))
 spots = np.array(spots)
 kit.scatter("shore", rocks, spots[:, :3], np.minimum(spots[:, 3], 8.0), [1] * len(rocks), 0.3)
+blocks = []  # and ice the tide has pushed up against them and left there, in heaps
+for o in rocks:
+    b = o.copy()
+    b.data = o.data.copy()
+    b.data.materials.clear()
+    b.data.materials.append(p.m)
+    blocks.append(b)
+heap = np.repeat(spots[r.random(len(spots)) < 0.30 + 0.45 * np.sin(np.arange(len(spots)) / 23.0)], 4, axis=0)
+heap[:, 0] += r.normal(0, 7, len(heap))
+heap[:, 1] -= r.uniform(2, 30, len(heap))
+kit.scatter("stranded", blocks, heap[:, :3] - [0, 0, 0.2], np.clip(0.8 + 0.8 * r.pareto(2.0, len(heap)), 0, 5.0), [1] * len(blocks), 0.5)
 
 # ---- the sea: nearly still, dark, a mirror at a low angle, with a long low swell
 w.still_water(EYE, 9000, (0.0, 0.020, 0.030), 0.9)
