@@ -2,7 +2,7 @@
 under white mountains. Scanned snow and rock; public/places/arctic-bay/CREDITS.md names them all.
 
     python scripts/dev/winter-land.py reine 67.945 13.10 13,16000 11,50000 arctic,2,9000,3,39.5
-    python scripts/dev/places/assets.py 2k snow_field_aerial
+    python scripts/dev/places/assets.py 2k snow_field_aerial boulder_01 namaqualand_boulder_0{3,4}
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 table_mountain_2_puresky qwantani_moonrise_puresky
     python scripts/dev/winter-kit.py ambient 2K Snow008A
     for l in day night; do python scripts/dev/arctic-bay-scene.py $l /tmp/ab/$l.exr 1920 1200 64; done
@@ -27,67 +27,100 @@ fine = 1.0 if width > 1200 else 0.5
 land = w.Land("reine", 338, 250, -150)
 
 shore = w.under_water(3.0, 18)
-rock = w.bare_rock("range", 64, (0.86, 0.93, 1.0), 0.40, 0.75)
-w.true_mountains("range", land, 420, 8800, HALF, 0.00085 / fine, int(2700 * fine), 0.25, shore, bank=5).data.materials.append(rock.m)
-distant = w.bare_rock("distant", 210, (0.86, 0.93, 1.0), 0.42, 0.75)
-w.true_mountains("behind", land, 8800, 36000, HALF, 0.0025, 1600, 0.3, shore, relief_=3).data.materials.append(distant.m)
+rock = w.bare_rock("range", 64, (0.86, 0.93, 1.0), 0.40, 0.22, grain=0.45)
+w.true_mountains("range", land, 420, 8800, HALF, 0.00085 / fine, int(2700 * fine), 0.1, shore, bank=5, relief_=0.35, gullies=1.0).data.materials.append(rock.m)
+distant = w.bare_rock("distant", 210, (0.86, 0.93, 1.0), 0.42, 0.22, grain=0.45)
+w.true_mountains("behind", land, 8800, 36000, HALF, 0.0025, 1600, 0.2, shore, relief_=1.2, gullies=1.0).data.materials.append(distant.m)
 
-# ---- the drifting ice: plates broken by the swell, worn round where they rub, each with its snow
+# ---- the drifting ice: a sheet the swell has broken, angular where it is freshly cracked, worn where it rubs; every size
+# from a room to a hand, some plates tipped, and crumbs of ice between them
 drifts, ripple, grain = w.relief("snow_field_aerial"), w.relief("Snow008A"), w.relief("snow_02", coarse=200)
+packed = w.gaussian_filter(drifts, 6, mode="wrap")
 warp = w.soft((1024, 1024), (22, 9, 4, 1.6), 5), w.soft((1024, 1024), (22, 9, 4, 1.6), 6)
 
 
-def floes(x, y, cell, seed, cover):
-    """How far each point is inside its plate, in metres (under zero is water), and a number for the plate."""
+def floes(x, y, cell, seed, cover, wide=420.0):
+    """How far each point is inside its plate, in metres (under zero is water), numbers for the plate, and where on it
+    the point lies."""
     q = np.random.default_rng(seed)
-    n = int((420 / cell) * (760 / cell))
-    at = np.stack([q.uniform(-380, 380, n), q.uniform(0, 420, n)], -1)
-    size = q.uniform(0.55, 1.0, n) ** 1.3
+    n = int((wide / cell) * (wide * 1.8 / cell))
+    at = np.stack([q.uniform(-0.9 * wide, 0.9 * wide, n), q.uniform(0, wide, n)], -1)
+    pull = q.lognormal(0, 0.75, n).clip(0, 4) * cell * 0.34  # large plates beside small ones
     here = q.uniform(size=n) < cover(at[:, 0], at[:, 1])
     look = lambda f, k: w.map_coordinates(f, [y / 0.055 / k % 1024, x / 0.055 / k % 1024], order=1, mode="grid-wrap")  # noqa: E731
-    p = np.stack([x + 0.16 * cell * look(warp[0], cell / 3), y + 0.16 * cell * look(warp[1], cell / 3)], -1)
-    p += np.stack([look(warp[1], cell / 14), look(warp[0], cell / 14)], -1) * 0.022 * cell  # and small bites
-    d, i = cKDTree(at).query(p.reshape(-1, 2), 3, workers=4)
-    a, b = at[i[:, 0]], at[i[:, 1]]
-    edge = ((b - a) * ((a + b) / 2 - p.reshape(-1, 2))).sum(-1) / np.linalg.norm(b - a, axis=1)
-    c = at[i[:, 2]]
-    third = ((c - a) * ((a + c) / 2 - p.reshape(-1, 2))).sum(-1) / np.linalg.norm(c - a, axis=1)
-    k = 0.14 * cell  # corners rub off
-    edge = -k * np.log(np.exp(-edge / k) + np.exp(-third / k))
-    inside = np.minimum(edge - 0.05 * cell, size[i[:, 0]] * cell * 0.62 - d[:, 0])
-    return np.where(here[i[:, 0]], inside, -1).reshape(x.shape), q.uniform(size=n)[i[:, 0]].reshape(x.shape)
+    p = np.stack([x + 0.045 * cell * look(warp[0], cell / 3), y + 0.045 * cell * look(warp[1], cell / 3)], -1)
+    p += np.stack([look(warp[1], cell / 16), look(warp[0], cell / 16)], -1) * 0.0045 * cell
+    d, i = cKDTree(at).query(p.reshape(-1, 2), 9, workers=4)
+    a, flat = at[i[:, 0]], p.reshape(-1, 2)
+    own = np.argmin(d - pull[i], 1)
+    me = i[np.arange(len(i)), own]
+    a = at[me]
+    inside = np.full(len(flat), 1e9)
+    for k in range(9):
+        b = at[i[:, k]]
+        gap = np.linalg.norm(b - a, axis=1)
+        edge = ((b - a) * ((a + b) / 2 - flat)).sum(-1) / np.maximum(gap, 1e-6) + (pull[me] - pull[i[:, k]]) / 2
+        inside = np.where(i[:, k] == me, inside, np.minimum(inside, edge))
+    ends = q.uniform(0.02, 0.11, n)[me] * cell
+    away = flat - a
+    corner = 0.80 * cell + 0.9 * pull[me] - np.linalg.norm(away * q.uniform(0.8, 1.3, (n, 2))[me], axis=1)
+    inside = np.minimum(inside - ends, corner)
+    tip = (away * q.normal(0, 0.018, (n, 2))[me]).sum(-1) * (q.uniform(size=n) < 0.3)[me]
+    shape = lambda v: v.reshape(x.shape)  # noqa: E731
+    return shape(np.where(here[me], inside, -1)), shape(q.uniform(size=n)[me]), shape(tip)
 
 
 def cover(x, y):
     """Open water ahead; more ice at the sides and far out."""
     lane = np.abs(x + 1 - 0.02 * y) / (3.0 + 0.24 * y)
     near = np.maximum(np.clip((y - 9) / 4, 0, 1), 1.5 * np.clip((np.abs(x + 0.5) - 3.6) / 1.5, 0, 1))  # and close by only in the corners
-    return near * np.clip(0.10 + 0.62 * np.clip(lane - 0.45, 0, 1) + 0.5 * np.clip((y - 120) / 220, 0, 1), 0, 0.9)
+    open_ = np.clip(1.15 + 0.75 * w.map_coordinates(warp[0], [np.log(np.maximum(y, 5)) * 90 % 1024, x / np.maximum(y, 5) * 160 % 1024], order=1, mode="grid-wrap"), 0.1, 1.25)
+    return open_ * near * np.clip(0.12 + 0.75 * np.clip(lane - 0.42, 0, 1) + 0.5 * np.clip((y - 120) / 220, 0, 1), 0, 0.93)
 
 
-y = 1 / np.linspace(1 / 5.5, 1 / 400, int(1900 * fine))
-y, across = np.meshgrid(y, np.linspace(-1, 1, int(2100 * fine)), indexing="ij")
+y = 1 / np.linspace(1 / 5.5, 1 / 400, int(2100 * fine))
+y, across = np.meshgrid(y, np.linspace(-1, 1, int(2300 * fine)), indexing="ij")
 x = across * (y * 0.70 + 1.5)
-big, which = floes(x, y, 7.5, 3, cover)
-small, other = floes(x, y, 1.9, 4, lambda a, b: 0.34 * cover(a, b))
-small = np.where((big > -0.25) | (y < 24), -1, small)
-inside, which = np.where(big > small, big, small), np.where(big > small, which, other)
-rise = 0.035 + 0.085 * which**2
-up = np.clip(inside / 0.05, 0, 1) ** 0.5
-snowy = np.clip((inside - 0.02) / 0.22, 0, 1)
-top = rise * up + snowy * (0.04 + 0.07 * w.lay(drifts, x, y, 21, 0.4) + 0.025 * w.lay(ripple, x, y, 6.0, 0.3) + 0.008 * w.lay(grain, x, y, 2.0))
-z = np.where(inside > 0, top - 0.02, np.maximum(-0.55, inside * 2.2 - 0.02))
-ice = w.sheet("floes", x, y, z, [("snowy", snowy), ("which", which)], z > -0.5)
+inside, which, tip = floes(x, y, 9.0, 3, cover)
+thick = np.ones_like(x)  # small pieces are thin ones
+for cell, seed, much, reach in ((3.1, 4, 0.62, 260), (1.05, 5, 0.5, 90), (0.38, 6, 0.42, 34)):
+    more, other, lean = floes(x, y, cell, seed, lambda a, b: much * cover(a, b), reach + 5.0)  # noqa: B023
+    use = (inside < -0.02 * cell) & (more > inside) & (y < reach)
+    inside, which, tip = np.where(use, more, inside), np.where(use, other, which), np.where(use, lean, tip)
+    thick = np.where(use, (cell / 9.0) ** 0.62, thick)
+rise = (0.05 + 0.17 * which**3) * thick
+up = np.clip(inside / (0.035 + 0.013 * y), 0, 1) ** 0.6  # far off a sheer edge falls between the points
+snowy = np.clip((inside - 0.03) / (0.10 + 0.003 * y), 0, 1) * np.clip(0.75 + 1.6 * w.lay(packed, x, y, 5.5, 0.4), 0, 1)
+steps = 4 * w.lay(packed, x + 9, y + 3, 11, 0.5, 2.2)
+cut = np.floor(steps) + np.clip((steps - np.floor(steps) - 0.8) / 0.2, 0, 1)
+rim = 0.05 * np.exp(-(((inside - 0.10) / 0.07) ** 2)) * (which > 0.5)  # where plates have ground together
+top = rise * up + tip * thick + snowy * thick * (0.05 + 0.035 * cut + 0.10 * w.lay(drifts, x, y, 17, 0.4) + 0.05 * w.lay(ripple, x, y, 5.0, 0.3) + 0.010 * w.lay(grain, x, y, 2.0)) + rim * (1 + 2 * w.lay(grain, x, y, 1.4))
+z = np.where(inside > 0, np.maximum(top - 0.02, -0.1), np.maximum(-0.55, inside * 9.0 - 0.02))
+ice = w.sheet("floes", x, y, z, [("snowy", snowy)], z > -0.5)
 p = w.Paint("floes")
 white = p.mix(0.8, p.tone(p.scan("snow_02", "colour", 2.0), 0.2, 1.7), w.WHITE)
 level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
-side = p.ramp(p.sum("ADD", 0.5, level), (0.10, (0.004, 0.045, 0.055)), (0.46, (0.03, 0.14, 0.18)), (0.52, (0.30, 0.45, 0.53)), (0.60, (0.62, 0.74, 0.80)))
+side = p.ramp(p.sum("ADD", 0.5, level), (0.10, (0.003, 0.022, 0.030)), (0.46, (0.02, 0.09, 0.12)), (0.52, (0.30, 0.45, 0.53)), (0.60, (0.62, 0.74, 0.80)))
 much = p.ramp(p.sum("ADD", p.number("snowy"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("snow_02", "height", 0.9), 0.5), 0.5)), (0.25, 0.0), (0.5, 1.0))
 p.set(Base_Color=p.mix(much, side, white), Roughness=p.sum("ADD", 0.22, p.sum("MULTIPLY", much, 0.42)))
 p.set(Subsurface_Weight=0.15, Subsurface_Scale=0.04)
 p.body.inputs["Subsurface Radius"].default_value = (0.25, 0.6, 1.0)
 p.set(Normal=p.bump(p.scan("snow_02", "height", 1.3), 0.02, 0.7))
 ice.data.materials.append(p.m)
+
+# ---- boulders along the far shore, where the ice ends and the mountain begins
+r = np.random.default_rng(5)
+rocks = [o for a in ("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.4)]
+spots = []
+for a in np.linspace(-0.62, 0.62, 900):
+    a += r.normal(0, 0.002)
+    ahead = np.arange(300.0, 5200.0, 6.0)
+    dry = np.flatnonzero(shore(a * ahead, ahead, land(a * ahead, ahead)) > 0.2)
+    if len(dry):
+        b = ahead[dry[0]] + r.uniform(-7, 14)
+        spots.append((a * b, b, -0.3, 0.9 * r.pareto(1.5) + 0.7))
+spots = np.array(spots)
+kit.scatter("shore", rocks, spots[:, :3], np.minimum(spots[:, 3], 8.0), [1] * len(rocks), 0.3)
 
 # ---- the sea: nearly still, dark, a mirror at a low angle, with a long low swell
 w.still_water(EYE, 9000, (0.0, 0.020, 0.030), 0.9)
@@ -97,7 +130,8 @@ p.set(Base_Color=(0.004, 0.022, 0.028, 1), Roughness=1.0)
 bed.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -74, 24, 3.4, (0.80, 0.88, 1), 0.16)
+    kit.sky("qwantani_moonrise_puresky", -74, 24, 3.6, (0.97, 0.98, 1), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
     kit.sky("table_mountain_2_puresky", -74, 11, 5.0, (1, 0.72, 0.48), 0.9)
 bpy.context.scene.cycles.sample_clamp_indirect = 6

@@ -10,6 +10,7 @@ import sys
 import numpy as np
 import OpenEXR
 from PIL import Image
+from scipy.ndimage import maximum_filter, median_filter
 
 name, day, night = sys.argv[1:4]
 bright = float(sys.argv[4]), float(sys.argv[5])
@@ -33,13 +34,20 @@ def moonlit(c, sky):  # plate.py's own: hardly any colour, and blue
 info = json.load(open(f"{folder}/plate.json"))
 for light, path, much in (("day", day, bright[0]), ("night", night, bright[1])):
     c, sky = layers(path)
-    c = c * much
+    # a dot far brighter than all of its neighbours is the renderer's noise, not light
+    level = c.mean(-1)
+    ring = np.ones((3, 3), bool)
+    ring[1, 1] = False
+    odd = level > 1.6 * np.maximum(maximum_filter(level, footprint=ring), 1e-4)
+    odd |= level > 5 * np.maximum(median_filter(level, 5), 2e-3)
+    calm = np.stack([median_filter(c[..., k], 3) for k in range(3)], -1)
+    c = np.where(odd[..., None], calm, c) * much
     if light == "night":
         c = moonlit(c, sky)
     top = info["top"][light] = float(np.percentile(c, 99.7))
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     img = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
-    for quality in (100, 99, 98, 97, 96, 95, 93, 91, 88):
+    for quality in (100, 99, 98, 97, 96, 95, 93, 91, 88, 85, 82, 79, 76):
         file = io.BytesIO()
         img.save(file, "WEBP", quality=quality, method=6, use_sharp_yuv=True)
         if file.tell() <= most:

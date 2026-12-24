@@ -279,42 +279,14 @@ class Land:
         return float(out[0]) if one else out
 
 
-ROCKS, LEDGES = {}, {}
+LEDGES = {}
 
 
-def mountains(name, land, start, end, half, step, cols, detail=1.0, snow=0.0, shape=None, keep=None, bend=(0.45, 0.62, 0.74, 0.86), bank=0):
-    """Measured mountains from `start` to `end` metres ahead. Scanned rock breaks up the steep ground, and scanned
-    snow fills the hollows and lies on the ledges: the steeper the ground, the less stays. `snow` lies more or less
-    of it; `detail` is how large the rock's own shapes are; `shape(x, y, z)` may change the land first; below `bank`
-    metres all is white: a low shore keeps its snow."""
-    if not ROCKS:
-        ROCKS.update(coarse=relief("marble_cliff_01"), faces=relief("marble_cliff_05"), snow=relief("snow_02"))
-    y = start * np.exp(np.arange(0, math.log(end / start), step))
-    u = np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))
-    Y, U = np.meshgrid(y, u, indexing="ij")
-    z = land(U * Y, Y, 3)
-    if shape:
-        z = shape(U * Y, Y, z)
-    p = np.stack([U * Y, Y, z], -1).astype("f4")
-    n = facing(p)
-    broad = facing(np.stack([p[..., 0], p[..., 1], gaussian_filter(p[..., 2], 5)], -1))[..., 2]
-    d = detail
-    rock = 15 * around(ROCKS["coarse"], p, n, 260 * d) + 7 * around(ROCKS["faces"], p, n, 95 * d) + 3.6 * around(ROCKS["coarse"], p, n, 47 * d) + 1.6 * around(ROCKS["faces"], p, n, 23 * d)
-    rock *= np.clip((1.02 - broad) / 0.3, 0.12, 1) * d
-    drift = d * (1.1 * around(ROCKS["snow"], p, n, 170 * d) + 0.5 * around(ROCKS["snow"], p, n, 60 * d))
-    lie = np.interp(broad, bend, [-9, -2.8, 0.6, 3]) * d + (1.1 * soft(rock.shape, (26, 9)) + snow) * d
-    top = gaussian_filter(rock, 4) + lie + drift
-    much = 1 / (1 + np.exp(np.clip((rock - top) / (0.5 * d) * 2, -30, 30)))
-    p = p + n * np.maximum(rock, top)[..., None]
-    if bank:
-        much = np.maximum(much, np.clip((bank * 1.5 - p[..., 2]) / (bank * 0.5), 0, 1))
-    fields = [("snow", much), ("steep", 1 - broad)]
-    return sheet(name, p[..., 0], p[..., 1], p[..., 2], fields, None if keep is None else keep(p)), p
-
-
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
-    than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs."""
+    than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
+    (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
+    down in flutes: for steep faces, where the smallest bumps must not decide it."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
     u = (np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))).astype("f4")
     rows = int(math.log(end / start) / step)
@@ -345,18 +317,32 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     wind = 0.5 * soft(z.shape, (30, 11), 2)
     lie = np.interp(fine, hold, [-1.6, 0.0, 1.4]) + 0.75 * hollow + 0.35 * wind + snow
     much = 1 / (1 + np.exp(np.clip(-(lie - 0.08 * rock) * 2.6, -30, 30)))
+    if gullies:
+        d = 12.0
+        e, w_, a, b = land(x + d, Y, 1), land(x - d, Y, 1), land(x, Y + d, 1), land(x, Y - d, 1)
+        broad = 1 / np.sqrt(1 + ((e - w_) / 2 / d) ** 2 + ((a - b) / 2 / d) ** 2)
+        base = land(x, Y, 1)
+        close = (e + w_ + a + b) / 4 - base
+        d = 34.0
+        wide = (land(x + d, Y, 1) + land(x - d, Y, 1) + land(x, Y + d, 1) + land(x, Y - d, 1)) / 4 - base
+        flute = lay(gaussian_filter(broken, 2, mode="wrap"), U * 3000, base * 0.11, 210) + 0.75 * lay(broken, U * 9500, base * 0.30, 210)  # drawn out down the slope
+        lie = np.interp(broad, hold, [-1.7, 0.0, 1.7]) + 1.3 * np.clip(close / 2.5, -0.6, 1) + 1.5 * np.clip(wide / 9, -0.6, 1) + 1.25 * flute + 0.15 * wind + snow
+        much = much + gullies * (1 / (1 + np.exp(np.clip(-lie * 7, -30, 30))) - much)
+        del e, w_, a, b, close, wide, flute
     if bank:
         much = np.maximum(much, np.clip((bank * 1.5 - z) / (bank * 0.5), 0, 1))
+        if gullies:  # the tide keeps the lowest rock wet and bare
+            much = np.where(z < 1.1 + 0.9 * wind, 0, much)
     steep = np.clip((0.97 - fine) / 0.3, 0.05, 1)
     p += n * (relief_ * rock * steep * (1 - 0.85 * much) + 0.5 * much)[..., None]
     print(name, f"{(much > 0.5).mean():.0%} snow", flush=True)
     return sheet(name, p[..., 0], p[..., 1], p[..., 2], [("snow", much)])
 
 
-def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
+def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
     """Weathered rock for `true_mountains`: three scans, none the same size, so that no pattern is met twice; stained
     in large patches; with snow caught on every small ledge the sky can reach (`dust`), and lying snow with the wind's
-    own texture in it. `wide`: metres to a repeat of the largest cracks."""
+    own texture in it. `wide`: metres to a repeat of the largest cracks. `grain`: how strong the small bumps are."""
     p = Paint(name)
     patch = p.ramp(p.scan("snow_field_aerial", "height", wide * 6.1, 0.9), (0.38, 0.0), (0.58, 1.0))
     one = p.mix(patch, p.scan("marble_cliff_02", "colour", wide, 0.2), p.scan("marble_cliff_05", "colour", wide * 1.9, 0.7))
@@ -367,7 +353,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
     stone = p.mix(1.0, p.mix(1.0, stone, stain, "MULTIPLY"), tint, "MULTIPLY")
     big = p.sum("ADD", p.scan("Rock026", "height", wide * 1.3, 0.4), p.scan("marble_cliff_02", "height", wide, 0.2))
     small = p.sum("ADD", p.scan("Rock026", "height", wide * 0.27, 2.0), p.scan("marble_cliff_02", "height", wide * 0.17, 0.9))
-    lines = p.bump(small, wide * 0.025, 1.0, p.bump(big, wide * 0.07, 1.0))
+    lines = p.bump(small, wide * 0.025 * grain, 1.0, p.bump(big, wide * 0.07 * grain, 1.0))
     up = p.node("ShaderNodeSeparateXYZ", lines).outputs[2]
     ledge = p.sum("ADD", up, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("snow_02", "height", 37), 0.5), 0.5))
     ledge = p.sum("ADD", ledge, p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("snow"), 0.35), 0.9))
@@ -375,7 +361,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
     # between bare rock and deep snow there is every stage: first cracks fill, then only the edges of ledges show
     tiny = p.sum("ADD", p.scan("Rock048", "height", wide * 0.11, 0.3), p.scan("marble_cliff_02", "height", wide * 0.05, 1.7))
     rough = p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", big, 1.0), 0.45), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", small, 1.0), 0.6), p.sum("MULTIPLY", p.sum("SUBTRACT", tiny, 1.0), 0.7)))
-    edge = p.sum("SUBTRACT", p.number("snow"), rough)
+    edge = p.sum("SUBTRACT", p.number("snow"), p.sum("MULTIPLY", rough, grain))
     lying = p.sum("MAXIMUM", p.ramp(edge, (0.40, 0.0), (0.66, 1.0)), dusted)
     old = p.mix(p.scan("snow_field_aerial", "height", 260, 0.4), (0.80, 0.815, 0.84), WHITE)
     p.set(Base_Color=p.mix(lying, stone, old), Roughness=p.sum("SUBTRACT", 0.9, p.sum("MULTIPLY", lying, 0.25)), Specular_IOR_Level=0.2)
@@ -390,23 +376,6 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
 def under_water(edge, deep):
     """For `mountains`: sinks a measured lake or sea, which is flat, well below its own ice or water."""
     return lambda x, y, z: z - deep * np.clip((edge - z) / edge, 0, 1)
-
-
-def stone_and_snow(name, wide, tint=(0.86, 0.95, 1.0), dark=0.46):
-    """Scanned rock and snow, mixed by where the snow lies. The rock is laid `wide` metres to a repeat."""
-    p = Paint(name)
-    stone = p.mix(0.45, p.scan("marble_cliff_05", "colour", wide), p.scan("marble_cliff_01", "colour", wide * 2.7))
-    stone = p.node("ShaderNodeBrightContrast", p.tone(stone, 0.42, dark), -0.012, 0.16).outputs[0]  # its cracks, darker
-    stone = p.mix(1.0, stone, tint, "MULTIPLY")
-    white = p.mix(0.75, p.tone(p.scan("snow_02", "colour", 60), 0.3, 1.6), WHITE)
-    crack = p.sum("ADD", p.scan("marble_cliff_05", "height", wide * 0.7, 0.4), p.scan("marble_cliff_01", "height", wide * 2.1, 1.1))
-    small = p.sum("ADD", p.scan("marble_cliff_05", "height", wide * 0.23, 0.9), p.scan("marble_cliff_01", "height", wide * 0.31, 2.0))
-    stone = p.mix(0.8, stone, p.ramp(p.sum("MULTIPLY", small, 0.5), (0.30, 0.35), (0.62, 1.25)), "MULTIPLY")
-    snow = p.number("snow")
-    p.set(Base_Color=p.mix(snow, stone, white), Roughness=0.75, Specular_IOR_Level=0.2)
-    bare = p.sum("SUBTRACT", 0.9, p.sum("MULTIPLY", snow, 0.8))
-    p.set(Normal=p.bump(small, wide * 0.018, bare, p.bump(crack, wide * 0.045, bare)))
-    return p
 
 
 def snow_paint(p, colour=WHITE, near=True):
@@ -424,50 +393,29 @@ def points_of(o):
     return co.reshape(-1, 3)
 
 
-def exposed(co, cell, above):
-    """For every point, how open the sky is over it: 1 on top, 0 under more than `above` metres of tree."""
-    key = np.floor(co[:, :2] / cell).astype("i8")
-    key -= key.min(0)
-    k = key[:, 0] * (key[:, 1].max() + 1) + key[:, 1]
-    top = np.full(k.max() + 1, -1e9, "f4")
-    np.maximum.at(top, k, co[:, 2])
-    return np.clip(1 - (top[k] - co[:, 2]) / above, 0, 1)
-
-
-def snowy_tree(o, load=1.0, cell=0.16, above=0.5):
-    """Whitens what the sky can see of a scanned tree: every needle keeps its own shape under the snow."""
-    co = points_of(o)
-    lit = exposed(co, cell, above)
-    # deeper in the crown some always lies too, patch by patch, as it falls through
-    clump = soft((64, 64, 64), (3.0, 1.2), 7)
-    inner = map_coordinates(clump, (co / 0.45 % 64).T, order=1, mode="grid-wrap")
-    much = np.clip(lit * 1.25 + 0.30 * inner - 0.38 + 0.55 * (load - 1), 0, 1)
-    o.data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", much.astype("f4"))
-    for m in o.data.materials:
-        if m and not m.get("white"):
-            m["white"] = True
-            whiten(Paint("", m), dark=0.6)
-    return o
-
-
-def whiten(p, by=None, colour=WHITE, rough=0.7, dark=None, hue=0.55, stops=((0.18, 0.0), (0.62, 1.0)), grit=None):
+def whiten(p, by=None, colour=WHITE, rough=0.7, dark=None, hue=0.55, stops=((0.18, 0.0), (0.62, 1.0)), grit=None, vary=0.0):
     """Lays white over a scanned material: where the number "snow" on its points says so (between `stops`), or where
-    the socket `by` does, broken up into crystals `grit` metres wide. Many scans keep their colours inside a group of nodes, so it goes in there too."""
+    the socket `by` does, broken up into crystals `grit` metres wide; `vary`: how much it
+    differs from plant to plant and from one patch of ground to the next. Many scans keep their colours inside a group of nodes, so it goes in there too."""
     for g in [n for n in p.t.nodes if n.type == "GROUP" and n.node_tree and by is None]:
         if not g.node_tree.get("white"):
             g.node_tree["white"] = True
             inner = Paint.__new__(Paint)
             inner.m, inner.t = p.m, g.node_tree
-            whiten(inner, None, colour, rough, dark, hue, stops, grit)
+            whiten(inner, None, colour, rough, dark, hue, stops, grit, vary)
     for body in [n for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT", "BSDF_DIFFUSE")]:
         base = body.inputs["Base Color" if body.type == "BSDF_PRINCIPLED" else "Color"]
         lies = p.number("snow")
         if grit:
             lies = p.sum("ADD", lies, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("Rock048", "height", grit * 90), 0.5), 1.1))
+        if vary:
+            own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+            patch_ = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 0.7, 3.0).outputs[0]
+            lies = p.sum("ADD", lies, p.sum("MULTIPLY", p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", patch_, 0.5), 2.6), p.sum("SUBTRACT", own, 0.55)), vary))
         much = by or p.ramp(lies, *stops)
         old = base.links[0].from_socket if base.links else tuple(base.default_value)
         if dark:  # a conifer in winter is nearly black, and wet rock is grey
-            old = p.tone(old, hue, dark)
+            old = p.tone(old, hue, p.sum("MULTIPLY_ADD", own, 0.9 * dark, 0.55 * dark) if vary else dark)
         p.put(p.mix(much, old, colour), base)
         if body.type == "BSDF_PRINCIPLED" and body.inputs["Roughness"].links:
             p.put(p.mix(much, body.inputs["Roughness"].links[0].from_socket, (rough,) * 3), body.inputs["Roughness"])
@@ -543,59 +491,6 @@ def stand(o, x, y, z, size=1.0, turn=0.0, lean=(0.0, 0.0)):
     return c
 
 
-def firs(level, load=1.0, kinds=("fir",), slim=1.0):
-    """Firs carrying snow; `slim` narrows their crowns, as a heavy winter does."""
-    asset = {"fir": "fir_tree_01", "pine": "pine_tree_01", "young": "fir_sapling_medium"}
-    names = {k: [f"{asset[k]}_{a}_LOD{level}" for a in "abc"] for k in kinds}
-    cell, above = {0: (0.16, 0.5), 1: (0.2, 0.7), 2: (0.35, 1.2)}[level]
-    trees = [t for k in kinds for t in kit.grab(asset[k], names[k])]
-    for t in trees:
-        tall = 2.3 if "sapling" in t.name else 1.0  # the young fir's crown, on a grown tree
-        t.data.vertices.foreach_set("co", (points_of(t) * [slim * tall * 0.8 if tall > 1 else slim, slim * tall * 0.8 if tall > 1 else slim, tall]).astype("f4").ravel())
-        t.data.update()
-    return [snowy_tree(t, load, cell, above) for t in trees]
-
-
-def snags(level, load=0.6):
-    """Dead firs: the same scanned trunks and boughs with every needle gone, grey, a line of snow on what is left."""
-    import bmesh
-
-    out = []
-    for t in kit.grab("fir_tree_01", [f"fir_tree_01_{a}_LOD{level}" for a in "ab"]):
-        t.data = t.data.copy()
-        needles = [i for i, m in enumerate(t.data.materials) if m and ("twig" in m.name or "needle" in m.name or "leaves" in m.name)]
-        b = bmesh.new()
-        b.from_mesh(t.data)
-        bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index in needles], context="FACES")
-        b.to_mesh(t.data)
-        b.free()
-        out.append(snowy_tree(t, load, 0.3, 0.6))
-    return out
-
-
-def grow(name, trees, weights, land, eye, start, end, apart, low, high, thick, half=33, top=1e9):
-    """Trees from `start` to `end` metres away, where the camera can see them; `thick(x, y, z)` from 0 to 1 says how
-    close they stand."""
-    side = math.tan(math.radians(half + 3))
-    rows = [np.stack([x := np.arange(-(y * side + 40), y * side + 40, apart), np.full(len(x), y)], -1) for y in np.arange(start, end, apart)]
-    q = np.concatenate(rows)
-    q += rng.uniform(-0.5, 0.5, q.shape) * apart
-    h = land(q[:, 0], q[:, 1])
-    keep = rng.uniform(size=len(q)) < thick(q[:, 0], q[:, 1], h)
-    q, h = q[keep], h[keep]
-    seen = h < top
-    for k in np.linspace(0.04, 0.97, 30):  # is a ridge in front?
-        seen &= eye + (h + 30 - eye) * k > land(q[:, 0] * k, q[:, 1] * k) - 2
-    q, h = q[seen], h[seen]
-    size = np.clip(rng.normal((low + high) / 2, (high - low) / 3, len(q)), low * 0.6, high * 1.2)
-    return kit.scatter(name, trees, np.stack([q[:, 0], q[:, 1], h - 0.4], -1), size, weights)
-
-
-def slope(land, x, y, d=12.0):
-    """How steep the land is, in degrees."""
-    return np.degrees(np.arctan(np.hypot(land(x + d, y) - land(x - d, y), land(x, y + d) - land(x, y - d)) / 2 / d))
-
-
 def deepen_sky(colour, value=1.0, tint=(1, 1, 1)):
     """More or less colour in the photographed sky: the winter air is drier than where most of them were taken."""
     t = bpy.context.scene.world.node_tree
@@ -608,6 +503,63 @@ def deepen_sky(colour, value=1.0, tint=(1, 1, 1)):
     m.inputs[0].default_value, m.inputs[7].default_value = 1.0, (*tint, 1)
     t.links.new(n.outputs[0], m.inputs[6])
     t.links.new(m.outputs[2], back)
+
+
+def air(clear, glow, warm=None, left=0.0):
+    """Clear air between the eye and everything made so far, drawn by the renderer itself: twigs that cover half a dot
+    before a far hill need it there (the page's `airlight` only knows one distance a dot). `clear`: how far one can
+    see, in metres; `glow`: the sky's colour near the ground; `warm`: the same toward the sun, `left` degrees away."""
+    for m in bpy.data.materials:
+        if not m.node_tree or m.get("air") or not (out := next((n for n in m.node_tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)) or not out.inputs[0].links:
+            continue
+        m["air"] = True
+        m.cycles.emission_sampling = "NONE"  # or every needle counts as a lamp, and the memory is gone
+        n, link = m.node_tree.nodes, m.node_tree.links.new
+
+        def sum_(kind, a, b, c=0.0):
+            q = n.new("ShaderNodeMath")
+            q.operation = kind
+            for k, v in enumerate((a, b, c)):
+                if isinstance(v, (int, float)):
+                    q.inputs[k].default_value = v
+                else:
+                    link(v, q.inputs[k])
+            return q.outputs[0]
+
+        where, path = n.new("ShaderNodeCameraData"), n.new("ShaderNodeLightPath")
+        at, shine, mix = n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeMixShader")
+        lost = sum_("SUBTRACT", 1.0, sum_("EXPONENT", sum_("MULTIPLY", where.outputs["View Distance"], -2.9 / clear), 0))
+        much = sum_("MULTIPLY", lost, path.outputs["Is Camera Ray"])
+        solid = [b.inputs["Alpha"].links[0].from_socket for b in n if b.type == "BSDF_PRINCIPLED" and b.inputs["Alpha"].links]
+        for q in [q for q in n if q.type == "MIX_SHADER" and q.inputs[0].links and not solid]:
+            clear_ = [k for k in (1, 2) if q.inputs[k].links and q.inputs[k].links[0].from_node.type == "BSDF_TRANSPARENT"]
+            if clear_:
+                gap = q.inputs[0].links[0].from_socket
+                solid = [gap if clear_ == [1] else sum_("SUBTRACT", 1.0, gap)]
+        if solid:  # nothing hangs in the gaps between needles
+            much = sum_("MULTIPLY", much, solid[0])
+        link(much, mix.inputs[0])
+        tone = n.new("ShaderNodeMix")
+        tone.data_type = "RGBA"
+        tone.inputs[6].default_value, tone.inputs[7].default_value = (*glow, 1), (*(warm or glow), 1)
+        link(where.outputs["View Vector"], at.inputs[0])
+        aside = sum_("SUBTRACT", sum_("DIVIDE", at.outputs[0], at.outputs[2]), -math.tan(math.radians(left)))
+        link(sum_("EXPONENT", sum_("MULTIPLY", sum_("MULTIPLY", aside, aside), -3.5), 0), tone.inputs[0])
+        link(tone.outputs[2], shine.inputs[0])
+        link(out.inputs[0].links[0].from_socket, mix.inputs[1])
+        link(shine.outputs[0], mix.inputs[2])
+        link(mix.outputs[0], out.inputs[0])
+
+
+def focus(distance, hole=0.006):
+    """What every lens does: sharp at one distance, a little soft before it. `hole`: the lens's opening, in metres."""
+
+    def on(scene, *_):
+        lens = scene.camera.data
+        lens.dof.use_dof, lens.dof.focus_distance = True, distance
+        lens.dof.aperture_fstop = lens.lens / 1000 / (2 * hole)
+
+    bpy.app.handlers.render_pre.append(on)
 
 
 def still_water(eye, end, tint=(0, 0, 0), rough=1.0):

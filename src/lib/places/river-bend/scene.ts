@@ -31,13 +31,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 48000.) return light;
   vec2 ground = dir.xy * far;
   float w = wet(at);
-  light = dappled(lifted(light, 1.2), 1.4);
-  if (w > 0.) light *= 1. + w * .05 * gleam(ground).x;
+  light = dappled(lifted(light, 1.6), 1.4);
+  // the sunlit rock across the river throws its warm light into the shade
+  light += uLight * (1. - w) * vec3(.0340, .0187, .0130) * exp(-dot(light, vec3(.3, .55, .15)) / .07);
+  if (w > 0.) light *= (1. + w * .05 * gleam(ground).x) * (1. + .32 * w * uLight);
   // the shadows of clouds cross the plateau and the tower
   float cloud = noise(ground / 14000. + vec2(.55 + uTime * .00095, uTime * .0004)) * .8
     + noise(ground / 5200. + vec2(uTime * .0017, .3)) * .35 - .575;
   float shade = smoothstep(-.02, .17, cloud) * smoothstep(120., 600., far);
-  light *= mix(vec3(1.), vec3(.52, .58, .68), shade * uLight * (1. - .6 * w));
+  light *= mix(vec3(1.), vec3(.76, .80, .86), shade * uLight * (1. - .6 * w));
   return airlight(light, dir, far, mix(110000., 140000., uLight), mix(vec3(.085, .062, .090), vec3(.42, .52, .66), uLight));
 }
 `;

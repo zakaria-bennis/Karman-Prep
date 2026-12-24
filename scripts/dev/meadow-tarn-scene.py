@@ -1,8 +1,8 @@
 """The meadow tarn: one of the Nydiver Lakes under the Ritter Range, California, low in the summer grass. Measured land (US
 Geological Survey, public domain); scanned grass, flowers, rock and trees (Poly Haven, CC0). public/places/meadow-tarn/CREDITS.md
 
-    for l in day night; do python scripts/dev/meadow-tarn-scene.py $l /tmp/tarn/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 stars=0.3 day=1.9 night=0.6 soften=1.2
+    for l in day night; do python scripts/dev/meadow-tarn-scene.py $l /tmp/tarn/$l.exr 2560 1600 192; done
+    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 day=1.7 night=1.0 sky=4978430:0:1:0.6:0.75 nightsky=34923674:0:0.9:0.8
 """
 import importlib
 import os
@@ -14,9 +14,13 @@ from scipy.ndimage import map_coordinates
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import lakes_sky  # noqa: E402
+import lakes_trees  # noqa: E402
+
 kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.95, 3.6, 33.0
+DAY, DUSK = (1.7, "4978430:0:1:0.6:0.75"), (1.0, "34923674:0:0.9:0.8")  # as for lakes-plate.py: the water shows them
 
 
 def tarn(z, x, y):
@@ -39,10 +43,10 @@ land.scree = np.clip(0.2 + (land.z - 190) / 260 + (land.lie - 27) / 24 + 0.22 * 
 GRASS = (0.80, 0.50, (0.74, 0.84, 0.46), (0.42, 0.58, 0.40))
 paint = lakes.range_paint(0.36, (0.90, 0.99, 1.00), grass=GRASS, scale=0.30, shore=False, wet=0.5, under=True, bare=(0.62, 0.95), rock="marble_cliff_04", low=((0.012, 0.014, 0.006), (0.050, 0.048, 0.022)))
 lakes.hills(land, 16, 7500, 0.76, fine, 0.12, 2400, 2700, blocks=((52, 5.5), (21, 3.0), (9, 1.4))).data.materials.append(paint)
-trees = [lakes.trees(1), lakes.trees(2)]
+trees = [lakes_trees.clothed(lakes.trees(k), 3, k) for k in (1, 2)]
 for near in trees:
-    lakes.tone(near[3:], 0.9, 0.9, (0.74, 1.05, 0.80))
-pick = [4, 4, 4, 2, 2, 2]
+    lakes.tone(near[9:], 0.9, 0.9, (0.74, 1.05, 0.80))
+pick = [4] * 9 + [2] * 9
 lakes.grow("shore", land, trees[0], pick, 60, 420, 4.2, 0.2, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
 lakes.grow("slopes", land, trees[1], pick, 420, 2200, 4.8, 0.25, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
 
@@ -134,7 +138,9 @@ if light == "night":
     # the ridge behind the camera: its shadow already fills the valley, and only the crest still has the sun
     a, b = np.meshgrid(np.linspace(-6000, 6000, 40), np.linspace(-20, 1, 2))
     lakes.sheet("ridge", a + 220, np.full(a.shape, -300.0), np.where(b < 0, -20, 345 + 40 * lakes.soft(40, (3, 1), 4)))
+    lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -72, 44, 5.6, (1, 0.94, 0.84), 0.6)
-kit.render(*picture, EYE, PITCH, HALF)
+    lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

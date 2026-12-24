@@ -120,6 +120,8 @@ The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the 
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
 - `depth.webp` is 1920 wide: `texelFetch` on `uDepth` needs `textureSize(uDepth, 0)`, never `uPlate`.
+- Take the same scanned tree once and share that one copy between all woods: fetching it again for every wood loads it anew
+  each time (the fjord fell from 11.7 to 7.5 GB).
 - Copies of a scan that carries a modifier ("Auto Smooth") are each built anew and eat all the memory. Clear the modifiers first.
 - A survey file that covers part of its tile gets stretched if you read past its edge: clip the window to the file's bounds, then
   check the shape against the satellite picture.
@@ -151,6 +153,10 @@ camera's side.
 - Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
 - The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
 - By night the same surface goes through `by_moon`.
+- Haze made inside Blender with an emission shader: set `material.cycles.emission_sampling = "NONE"`, or every triangle
+  counts as a lamp (the winter valley fell from over 13 GB to 6.7 GB).
+  A film has **one key frame, at its start** (x264: `keyint=infinite:scenecut=0`): a second one makes the whole water
+  twitch once in every round. The end and the beginning must be the same picture, moving the same way.
 
 ## How to iterate, for every place
 
@@ -161,10 +167,15 @@ camera's side.
 2. Put yours beside them at the same size. Write down the three things that differ most. Fix those. Look again.
 3. **The blind test.** Mix your still with five real photographs, numbered, no names. Give a fresh helper only the pictures
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
-   100, and the one thing that decided it." By day and by night.
-4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. Otherwise fix what it named
-   and go again. **There is no last round.** After four, push the best so far and say what still gives it away; go on to
-   the next place, and come back to this one. A place is done when it passes, by day and by night.
+   100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, nor a view cut from a
+   panorama (one was called a computer picture, 86 sure): real photographs as they came from a camera, and say
+   that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
+4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
+   agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
+   and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is
+   rebuilt once, at most three rounds each, and pushed as soon as it is clearly better than the one on the site; then go
+   round again, the closest first, until each passes, by day and by night. A draft at small size before every full render.
+   `CREDITS.md` and `scene.ts` go in the same push as the picture they belong to, never before it.
 5. Say every result as it was, the failed rounds too.
 
 Go **worst first**. Push each place as it passes and say so in two lines: rounds, the last verdict, what is weakest.
