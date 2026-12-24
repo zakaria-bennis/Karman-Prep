@@ -206,7 +206,8 @@ void main() {
       if (i > ${steps >> 1}) hurry *= 1.05;
       gap = (.005 + .0032 * t) * hurry;
       if (g <= 0.) {
-        last = min(max(gap, -g * .75), max(gap, most));
+        // no longer strides: they step over thin billows, which then sparkle as the clouds move
+        last = min(max(gap, -g * .55), max(gap, most));
         most *= 1.3;
         before = g;
         t += last;
