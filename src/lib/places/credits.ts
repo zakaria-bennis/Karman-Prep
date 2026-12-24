@@ -163,6 +163,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["sentinel", "naip"],
   },
+  "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
     name: "The snowfield",
