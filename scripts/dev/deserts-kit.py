@@ -258,6 +258,28 @@ def strew(name, things, land, count, near, far, spread, low, high, power=2.0, si
     return kit.scatter(name, things, np.stack([x, y, land.at(x, y) - size * sink], -1), size, weights or [1] * len(things), lean)
 
 
+def clod(k, material, flat=0.55):
+    """A broken lump, a metre across and nothing but corners: a crumb of salt when small, a boulder when large."""
+    import bpy
+    import bmesh
+
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=4, radius=0.5)
+    own = np.random.default_rng(k)
+    cuts = own.normal(size=(26, 3))
+    cuts /= np.linalg.norm(cuts, axis=1, keepdims=True)
+    deep = own.uniform(0.26, 0.46, 26)
+    for v in b.verts:
+        q = np.array(v.co)
+        over = cuts @ q - deep
+        q = q - (np.maximum(over, 0)[:, None] * cuts).sum(0) * 0.8
+        v.co = q * [1, own.uniform(0.98, 1.02), flat] * (1 + 0.05 * own.normal())
+    m = bpy.data.meshes.new(f"clod {k}")
+    b.to_mesh(m)
+    m.materials.append(material)
+    return bpy.data.objects.new(f"clod {k}", m)
+
+
 class Paint:
     def __init__(self, name, material=None):
         import bpy
