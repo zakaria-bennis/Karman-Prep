@@ -57,17 +57,31 @@ def skin(name="great leaf", through=0.42, sheen=0.5):
         a, b = [i for i in n.inputs if i.type == "RGBA"][:2]
         link(first, a)
         b.default_value = (*colour, 1)
-        link(much, n.inputs[0])
+        link(much, n.inputs[0]) if hasattr(much, "links") else setattr(n.inputs[0], "default_value", much)
         return next(o for o in n.outputs if o.type == "RGBA")
 
     c = mixed(paint.outputs["Color"], (0.13, 0.20, 0.055), maths("MULTIPLY", vein, 0.42))
     c = mixed(c, (0.62, 0.70, 0.55), maths("MULTIPLY", patch, 0.55), "MULTIPLY")
     c = mixed(c, (0.17, 0.17, 0.10), maths("MULTIPLY", dust, maths("MULTIPLY", patch, 0.30)))
     c = mixed(c, (0.10, 0.055, 0.02), maths("MULTIPLY", spot, maths("MULTIPLY", patch, 0.85)))
-    for n in (skin_, glow):
+    each, own = new("ShaderNodeObjectInfo"), new("ShaderNodeHueSaturation")
+    tone = new("ShaderNodeMapRange")
+    tone.inputs[3].default_value, tone.inputs[4].default_value = 0.472, 0.525
+    link(each.outputs["Random"], tone.inputs[0])
+    link(tone.outputs[0], own.inputs["Hue"])
+    much = maths("FRACT", maths("MULTIPLY", each.outputs["Random"], 7.31))
+    link(maths("ADD", maths("MULTIPLY", much, 0.75), 0.55), own.inputs["Value"])
+    link(maths("SUBTRACT", 1.05, maths("MULTIPLY", much, 0.25)), own.inputs["Saturation"])
+    link(c, own.inputs["Color"])
+    c = own.outputs[0]
+    sunny = mixed(c, (2.9, 2.1, 0.75), 1.0, "MULTIPLY")
+    sunny = mixed(sunny, (0.22, 0.30, 0.25), maths("MULTIPLY", vein, 0.75), "MULTIPLY")
+    sunny = mixed(sunny, (0.45, 0.40, 0.30), maths("MULTIPLY", patch, 0.6), "MULTIPLY")
+    for n, colour in ((skin_, c), (glow, sunny)):
         for l in list(n.inputs[0].links):
             t.links.remove(l)
-        link(c, n.inputs[0])
+        link(colour, n.inputs[0])
+    skin_.inputs["Specular IOR Level"].default_value = 0.38
     for l in list(lift.inputs["Height"].links):
         t.links.remove(l)
     link(maths("ADD", maths("MULTIPLY", vein, -1.0), maths("MULTIPLY", dust, 0.35)), lift.inputs["Height"])
@@ -108,7 +122,10 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
     keep = np.ones(len(faces), bool)
     if shape == "ear":
         keep &= ~((column == columns // 2 - 1) & (s[row, 0] < -0.012))
-    for _ in range(r.poisson(torn) if shape != "ear" else 0):  # the wind tears it from the edge toward the rib, along its pleats
+    for _ in range(r.poisson(1.6)):  # eaten: small ragged holes, and bites from the edge
+        at, out, size = r.uniform(0.15, 0.95) * rows, r.uniform(0.05, 1.0) * columns, r.uniform(0.6, 2.4)
+        keep &= ((row - at) / (size * rows / 60)) ** 2 + ((column - out) / (size * columns / 26)) ** 2 > r.uniform(0.6, 1.3, len(faces))
+    for _ in range(r.poisson(torn) if shape != "ear" else r.poisson(0.5)):  # the wind tears it from the edge toward the rib, along its pleats
         at, edge, deep = r.uniform(0.12, 0.95), r.choice([0, 1]), int(r.integers(3, 8))
         keep &= ~((np.abs(row - at * rows) < 0.5) & ((column < deep) if edge == 0 else (column > columns - 2 - deep)))
     tone = np.array(tone) * r.uniform(0.75, 1.3) * (1 + r.normal(0, 0.06, 3))
@@ -151,8 +168,9 @@ def ears(r, kinds=5, high=(0.7, 1.5)):
             way, tall = turn + i * 2.4, r.uniform(*high) * (0.55 + 0.45 * r.uniform())
             top = np.array([math.cos(way) * tall * 0.42, math.sin(way) * tall * 0.42, tall])
             parts.append(stalk(arch((0.05 * math.cos(way), 0.05 * math.sin(way), -0.05), top, 0.10), np.linspace(0.022, 0.009, 9)))
-            long = tall * r.uniform(0.48, 0.66)
-            p, f, c, on = leaf(r, long, long * r.uniform(0.82, 1.0), "ear", r.uniform(0.3, 0.9), r.uniform(-0.9, -0.2), torn=0.8)
+            long = tall * r.uniform(0.40, 0.66)
+            dead = i > 4 and r.uniform() < 0.4
+            p, f, c, on = leaf(r, long, long * r.uniform(0.82, 1.0), "ear", r.uniform(0.3, 1.1) + 0.9 * dead, r.uniform(-1.0, -0.1) - 0.5 * dead, np.array([0.13, 0.085, 0.03]) if dead else GREEN * r.uniform(0.7, 1.35), torn=0.8)
             parts.append((top + p @ toward(way + r.normal(0, 0.3)), f, c, on))
         made.append(flowers.painted(f"ears {k}", parts, skin()))
     return made
@@ -171,10 +189,10 @@ def bananas(r, kinds=4, stem=(1.2, 2.6), long=(1.7, 2.7), red=False):
             for i in range(int(r.integers(4, 6)) if red else int(r.integers(6, 10))):
                 way, young, size = turn + i * 2.4 + r.normal(0, 0.2), r.uniform(), r.uniform(*long)
                 start = top - [0, 0, 0.12 * i * (0.6 if red else 1)]
-                lift = 1.25 - 0.13 * i + 0.2 * young
+                lift = 1.25 - 0.13 * i + 0.2 * young + r.normal(0, 0.12) - (0.7 if i > 5 else 0)
                 end = start + np.array([math.cos(way) * math.cos(lift), math.sin(way) * math.cos(lift), math.sin(lift)]) * size * 0.22
                 parts.append(stalk(arch(start, end, 0.02, 5), np.linspace(thick * 0.42, thick * 0.22, 5)))
-                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, GREEN * [1.15, 1.1, 1], torn=2 if red else 11, pleats=46, rows=80)
+                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, np.array([0.15, 0.095, 0.035]) if i > 5 and r.uniform() < 0.5 else GREEN * [1.15, 1.1, 1] * r.uniform(0.7, 1.35), torn=5 if red else 16, pleats=46, rows=80)
                 parts.append((end + p @ toward(way), f, c, on))
             if red and one < 3:
                 parts += spike(r, top, tall)

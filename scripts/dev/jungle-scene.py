@@ -73,8 +73,8 @@ q = np.stack([rng.uniform(-50, 50, 205), rng.uniform(-30, 100, 205)], -1)
 kit.scatter("roof", storey[:2], np.stack([q[:, 0], q[:, 1], rng.uniform(7, 24, 205)], -1), rng.uniform(1.0, 1.6, 205), [1, 1], 0.1)
 
 # palms, bananas, elephant ears, scarlet heliconias
-bush, tall_palm = tropics.palms(r, 4), tropics.palms(r, 3, (3.0, 7.5), (1.8, 2.8), (12, 18))
-ears, banana, red = tropics.ears(r, 6), tropics.bananas(r, 4), tropics.bananas(r, 5, (0.8, 1.5), (0.8, 1.3), True)
+bush, tall_palm = tropics.palms(r, 6), tropics.palms(r, 3, (3.0, 7.5), (1.8, 2.8), (12, 18))
+ears, banana, red = tropics.ears(r, 11), tropics.bananas(r, 6), tropics.bananas(r, 10, (0.7, 1.6), (0.7, 1.35), True)
 woods.strew("palms", bush, land, 420, (-45, 45, 5, 85), (0.55, 1.2), None, lambda x, y: off(x, y, 1.3, 1.5), 0.0, 0.08)
 woods.strew("tall palms", tall_palm, land, 150, (-45, 45, 11, 95), (0.7, 1.2), None, lambda x, y: off(x, y, 2.0, 2), 0.0, 0.04)
 woods.strew("bananas", banana, land, 95, (-32, 32, 9, 60), (0.6, 1.1), None, lambda x, y: off(x, y, 2.2, 1.5), 0.0, 0.05)
