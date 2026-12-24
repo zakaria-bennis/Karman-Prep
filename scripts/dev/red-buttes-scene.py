@@ -92,15 +92,23 @@ drained *= np.clip((16 - steep) / 8, 0, 1)
 low_brush = wave(17, 11)
 
 
+lane, side_lane = wave(46, 12), wave(19, 13)
+
+
+def bare(x, y):
+    """Winding lanes and pans of open sand between the brush, where water runs and cattle walk: 0 there, 1 in the brush."""
+    return np.clip((np.abs(lane(x, y)) - 0.16) / 0.30, 0, 1) * np.clip((np.abs(side_lane(x, y)) - 0.05) / 0.22, 0.12, 1)
+
+
 def flats(much, seed):
     own = wave(6.5, seed)
-    return lambda x, y: np.clip((21 - land.slope(x, y)) / 9, 0, 1) * np.clip(much + 0.55 * low_brush(x, y) + 0.42 * own(x, y), 0.015, 1)
+    return lambda x, y: bare(x, y) * np.clip((21 - land.slope(x, y)) / 9, 0, 1) * np.clip(much - 0.12 + 0.62 * low_brush(x, y) + 0.45 * own(x, y), 0.01, 1)
 
 
 r = np.random.default_rng(21)
 mounds = np.stack([r.uniform(-1, 1, 9500) * 37, 10.5 + 57 * r.uniform(0, 1, 9500)], -1)
 mounds = mounds[r.uniform(size=9500) < flats(0.80, 31)(*mounds.T)]
-wide = 0.40 + 1.15 * r.uniform(size=len(mounds)) ** 1.8
+wide = 0.22 + 1.45 * r.uniform(size=len(mounds)) ** 2.8
 # a clump right at one's feet, and small ones before it
 feet = np.array([[3.35, 9.3, 1.25], [4.1, 8.9, 1.05], [4.75, 10.0, 1.45], [2.6, 10.1, 0.6], [1.7, 9.2, 0.42], [-1.1, 10.4, 0.5], [-4.6, 11.0, 1.1], [-3.8, 10.2, 0.55], [0.4, 11.6, 0.8]])
 mounds, wide = np.concatenate([mounds, feet[:, :2]]), np.concatenate([wide, feet[:, 2]])
@@ -122,7 +130,7 @@ big = kinds["blackbrush"] + kinds["rabbitbrush"] + kinds["sage"][:4] + kinds["sk
 base = land.at(*mounds.T) + 0.035 * close_patch(*mounds.T) + 0.12 * wide
 kit.scatter("mounded brush", big, np.c_[mounds, base], wide, [2.0] * 9 + [1.6] * 9 + [1.5] * 4 + [1.2] * 4 + [0.9] * 3, 0.16)
 for name, count, near_, far_, low, high, power, much in (
-    ("blackbrush", 26, 66, 900, 0.40, 1.6, 1.9, 0.68), ("rabbitbrush", 22, 64, 900, 0.4, 1.4, 1.6, 0.62), ("sage", 15, 50, 700, 0.4, 1.3, 1.6, 0.56),
+    ("blackbrush", 24, 66, 900, 0.22, 1.7, 2.8, 0.66), ("rabbitbrush", 15, 64, 900, 0.25, 1.4, 2.4, 0.55), ("sage", 22, 50, 700, 0.18, 1.1, 2.2, 0.60),
     ("snakeweed", 230, 8, 300, 0.35, 1.6, 1.7, 0.56), ("ricegrass", 420, 8, 260, 0.3, 1.3, 1.5, 0.56)):  # fmt: skip
     desert.strew(name, kinds[name], land, count, near_, far_, 0.52, low, high, power, 0.02, flats(much, 40 + int(count)), 0.12, seed=int(count * 7))
 # stubble, seedlings and tufts, thickest round the feet of the bushes
@@ -135,7 +143,7 @@ desert.strew("stubble", stubble, land, 520, 6, 60, 0.52, 0.08, 0.34, 1.6, 0.0, f
 # a few junipers stand by themselves
 alone = np.array([[13.5, 58, 1.15], [17.2, 66, 0.85], [-21, 92, 1.2], [44, 150, 1.3], [-4, 128, 0.95]])
 kit.scatter("junipers alone", kinds["juniper"], np.c_[alone[:, :2], land.at(*alone[:, :2].T) - 0.05], alone[:, 2], [1] * 9, 0.05)
-desert.strew("far brush", [v[0] for v in kinds.values()][:3], land, 30, 880, 3000, 0.52, 0.7, 2.1, 1.7, 0.05, flats(0.5, 51), seed=3)
+desert.strew("far brush", [v[0] for v in kinds.values()][:3], land, 24, 880, 3000, 0.52, 0.7, 2.1, 1.7, 0.05, flats(0.5, 51), seed=3)
 # dead twigs and straw blown about on the sand
 litter = brush.grow("litter", 8, seed=9)
 i = np.repeat(np.arange(len(mounds)), 11)
@@ -170,8 +178,8 @@ desert.strew("fallen blocks", blocks, land, 1.6, 60, 1300, 0.52, 0.4, 4.0, 5, 0.
 desert.strew("great blocks", blocks, land, 0.42, 1300, 3050, 0.52, 1.6, 9.0, 5, 0.25, fallen, 0.5, seed=16)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", 124, 34, 3.3, (1, 1, 1), 0.26, soft=0.008)
+    desert.sky("rogland_moonlit_night", 124, 22, 3.0, (0.68, 0.85, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("rustig_koppie_puresky", 124, 29, 8.8, (1, 0.90, 0.77), 0.31, soft=0.0093)
+    desert.sky("rustig_koppie_puresky", 124, 24, 9.0, (1, 0.87, 0.71), 0.34, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

@@ -7,6 +7,8 @@ survey sees the underside of one. public/places/red-arches/CREDITS.md names it a
     python scripts/dev/deserts-kit.py scans 4K Rock056 Rock026
     python scripts/dev/places/assets.py 4k marble_cliff_02 marble_cliff_03 marble_cliff_04 rock_face rock_face_03 cliff_side \
         red_sand red_laterite_soil_stones
+    python scripts/dev/places/assets.py 2k namaqualand_stones_01 sand_rocks_small_01
+    python scripts/dev/deserts-photo.py <Pexels 19371344> photo-sandstone
     python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/red-arches-scene.py $l /tmp/arches/red-arches-$l.exr 2560 1600 192; done
     PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_STARS=38.37:60:21:0.045:68 \
@@ -85,17 +87,68 @@ arch = bpy.data.objects.new("arch", m)
 bpy.context.scene.collection.objects.link(arch)
 
 p = desert.Paint("arch")
-stone = p.mix(0.5, p.scan("rock_face", "diff", 2.9, 0.2, True), p.shade(p.scan("rock_face_03", "diff", 2.1, 0.7, True), 0.485, 1.35, 1.3))
-stone = p.mix(0.45, stone, p.shade(p.scan("Rock056", "diff", 6.4, 0.0, True), 0.485, 0.85, 1.0))
-stone = p.mix(0.5, stone, (0.42, 0.17, 0.08))
-stain = p.scan("cliff_side", "disp", 4.6, 0.0, True)
-stone = p.mix(0.7, stone, p.ramp(stain, (0.2, 0.55), (0.6, 1.05)), "MULTIPLY")
+spot = p.node("NewGeometry").outputs["Position"]
+
+
+def noise(size, seed=0.0, detail=5.0, wander=0.0, tilt=(0, 0, 0)):
+    """Unevenness of its own size (metres) every way."""
+    place = p.node("Mapping", spot, vector_type="TEXTURE")
+    place.inputs["Scale"].default_value, place.inputs["Location"].default_value, place.inputs["Rotation"].default_value = size, (seed,) * 3, tilt
+    n = p.node("TexNoise", place.outputs[0])
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 1.0, detail, wander
+    return n.outputs[0]
+
+
+# one photograph of a sandstone wall, laid on twice at different sizes and places, so that no crack comes back
+here = p.ramp(noise((2.6, 2.6, 2.0), 5.0, 4), (0.46, 0.0), (0.54, 1.0))
+first, second = dict(metres=5.1, box=True, long=0.665, shift=(0.4, 0.9, 0.2)), dict(metres=3.3, turn=0.0, box=True, long=0.665, shift=(1.9, 0.3, 1.1))
+stone = p.mix(here, p.scan("photo-sandstone", "diff", **first), p.scan("photo-sandstone", "diff", **second))
+stone = p.mix(1.0, stone, (1.62, 1.42, 1.38), "MULTIPLY")
+# the old dunes this rock was: thin slanting layers in every bed, each bed leaning its own way, through roof and pillars alike
+layers = p.mix(p.ramp(noise((60, 60, 0.75), 3.0, 1), (0.47, 0.0), (0.50, 1.0)), noise((30, 30, 0.085), 1.0, 3, 0.2, (0.16, 0.10, 0)), noise((30, 30, 0.12), 8.0, 3, 0.2, (-0.05, -0.19, 0)))
+stone = p.mix(0.85, stone, p.ramp(layers, (0.34, (0.70, 0.60, 0.55)), (0.50, (1.0, 1.0, 1.0)), (0.68, (1.20, 1.24, 1.26))), "MULTIPLY")
+stone = p.mix(0.8, stone, p.ramp(noise((50, 50, 0.9), 14.0, 2), (0.36, (0.86, 0.68, 0.60)), (0.54, (1.0, 1.0, 1.0)), (0.66, (1.14, 1.20, 1.26))), "MULTIPLY")
+# desert varnish where water runs down, and gray lichen in spots
+varnish = p.sum("MULTIPLY", p.ramp(noise((0.55, 0.55, 5.0), 21.0, 6), (0.52, 0.0), (0.66, 1.0)), p.ramp(noise((3.5, 3.5, 3.5), 33.0, 3), (0.46, 0.0), (0.60, 0.75)))
+stone = p.mix(varnish, stone, p.mix(1.0, stone, (0.36, 0.32, 0.33), "MULTIPLY"))
+lichen = p.sum("MULTIPLY", p.ramp(noise((0.06, 0.06, 0.06), 2.0, 4), (0.60, 0.0), (0.64, 0.6)), p.ramp(noise((0.9, 0.9, 0.9), 40.0, 3), (0.54, 0.0), (0.62, 1.0)))
+stone = p.mix(lichen, stone, (0.23, 0.22, 0.17))
+# blown sand lies where the ledge is level
+level = p.ramp(p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[2], (0.80, 0.0), (0.97, 1.0))
+sandy = p.sum("MULTIPLY", level, p.ramp(noise((1.1, 1.1, 1.1), 50.0, 5), (0.44, 0.0), (0.56, 0.9)))
+stone = p.mix(sandy, stone, p.shade(p.scan("red_sand", "diff", 1.7), 0.505, 1.25, 1.35))
 p.put(stone, p.body.inputs["Base Color"])
-p.body.inputs["Roughness"].default_value = 0.9
-p.body.inputs["Specular IOR Level"].default_value = 0.25
-grain = p.bump(p.scan("rock_face_03", "disp", 0.9, 0.5, True), 0.032)
-p.put(p.bump(p.scan("rock_face", "disp", 1.3, 1.0, True), 0.03, 1.0, grain), p.body.inputs["Normal"])
+p.body.inputs["Roughness"].default_value = 0.92
+p.body.inputs["Specular IOR Level"].default_value = 0.2
+rocky = p.sum("SUBTRACT", 1.0, sandy)
+grain = p.mix(here, p.scan("photo-sandstone", "disp", **first), p.scan("photo-sandstone", "disp", **second))
+seams = p.bump(layers, 0.030, rocky)
+grain = p.bump(grain, 0.016, rocky, p.bump(p.scan("rock_face", "disp", 1.3, 1.0, True), 0.022, rocky, seams))
+p.put(p.bump(p.scan("red_sand", "disp", 1.7), 0.012, sandy, grain), p.body.inputs["Normal"])
 m.materials.append(p.m)
+
+# what fell from the roof lies on the ledge: grit, chips and a few stones, gathered in its hollows
+a, b, c = ((points + [0, 0, EYE])[faces[:, k]] for k in range(3))
+way = np.cross(b - a, c - a)
+area = np.linalg.norm(way, axis=1)
+floor = np.nonzero((way[:, 2] > 0.86 * area) & (a[:, 2] < EYE - 1.2) & (a[:, 1] < 11))[0]
+r = np.random.default_rng(31)
+pick = r.choice(floor, 60000, p=area[floor] / area[floor].sum())
+u = r.uniform(size=(len(pick), 2))
+u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u)
+spots = a[pick] + (b - a)[pick] * u[:, :1] + (c - a)[pick] * u[:, 1:]
+drift = desert.soft((256, 256), 5, 9)
+thick = desert.map_coordinates(drift, [spots[:, 1] * 12 % 256, spots[:, 0] * 12 % 256], order=1, mode="grid-wrap")
+spots = spots[r.uniform(size=len(spots)) < np.clip(0.28 + 0.4 * thick, 0.03, 1)]
+chips = desert.models("namaqualand_stones_01", 1.0) + desert.models("sand_rocks_small_01", 1.0)
+own = desert.Paint("chips")
+own.put(own.mix(0.55, own.shade(own.scan("rock_face", "diff", 0.5, 0.3, True), 0.5, 1.2, 1.1), (0.36, 0.15, 0.075)), own.body.inputs["Base Color"])
+own.body.inputs["Roughness"].default_value = 0.95
+for o in chips:
+    o.data.materials.clear()
+    o.data.materials.append(own.m)
+kit.scatter("chips", chips, spots, 0.006 + 0.085 * r.uniform(size=len(spots)) ** 7, [1] * len(chips), 0.4)
+print(len(spots), "chips on the ledge", flush=True)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", -68, 26, 3.2, (1, 1, 1), 0.34, soft=0.008)

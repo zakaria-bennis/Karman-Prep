@@ -41,13 +41,13 @@ def shape(cell):
     bend, top, under = wave(xs, 2.4, 0.3)[:, None, None], wave(xs, 1.5, 0.20)[:, None, None], wave(xs, 1.0, 0.09)[:, None, None]
     middle = 8.3 + bend + 0.012 * x * x
     away = y - middle
-    thick = 1.05 + 0.16 * np.abs(x) - 0.05 * z
+    thick = 1.40 + 0.16 * np.abs(x) - 0.05 * z
     fin = np.maximum(np.abs(away) - thick, z - (3.75 + top - 0.012 * x * x - 0.10 * away * away))
     flare = 1 + 0.10 * away * away
     wide, tall = 4.35 * flare, 2.6 * flare
     across, up = (x - 0.15) / wide, (z + 0.55 + 0.05 * x + under) / tall
     hole = ((np.abs(across) ** 2.5 + np.abs(up) ** 2.5 + 1e-9) ** (1 / 2.5) - 1) * 2.6
-    rock = smooth_max(fin, -hole, 0.45)
+    rock = smooth_max(fin, -hole, 0.95)
     ledge = np.maximum(z - (-2.0 - 0.05 * (y - 6) + 0.05 * np.abs(x) + 0.6 * top), away - 1.5 - 0.3 * bend)
     rock = -smooth_max(-rock, -ledge, 0.5)
     rock = np.asarray(rock, "f4")
@@ -61,17 +61,17 @@ def shape(cell):
     from scipy.spatial import cKDTree
 
     corner, room = np.array([-9.5, 1.6, -4.2]), np.array([19.0, 11.0, 9.6])
-    scans = [(desert.relief(asset, 2048), *rest) for asset, *rest in (("Rock056", 7.4, 0.40, 1.3), ("marble_cliff_03", 5.2, 0.15, 0.4), ("rock_face_03", 2.3, 0.075, 2.2), ("rock_face", 1.3, 0.02, 0.0))]
+    scans = [(desert.relief(asset, 2048), *rest) for asset, *rest in (("Rock056", 7.4, 0.17, 1.3), ("marble_cliff_03", 5.2, 0.13, 0.4), ("rock_face_03", 2.3, 0.045, 2.2), ("rock_face", 1.3, 0.02, 0.0))]
     # the roof has shed plates: flat broken faces at different depths, with sharp steps between them
     plates = []
-    for size, deep, crack in ((1.5, 0.10, 0.04), (0.5, 0.026, 0.012)):
+    for size, deep, crack in ((1.9, 0.085, 0.035), (0.6, 0.016, 0.008)):
         n = int(np.prod(room) / size**3 * 0.5) + 8
         seeds = corner + r.uniform(size=(n, 3)) * room
         # they lie along the beds: wide and thin
         plates.append((seeds, cKDTree(seeds * [1, 1, 2.6]), r.normal(0, 0.07, (n, 3)), r.normal(0, deep, n), crack * (r.uniform(size=n) < 0.5)))
     # beds a hand to a metre thick, the soft ones worn back, dipping a little
-    tops = np.cumsum(0.10 + 0.75 * r.uniform(size=60) ** 2.2) - 6
-    back, seam = r.normal(0, 0.026, 61), 0.045 * (r.uniform(size=61) < 0.45)
+    tops = np.cumsum(0.12 + 0.95 * r.uniform(size=60) ** 1.8) - 6
+    back, seam = r.normal(0, 0.034, 61), 0.055 * (r.uniform(size=61) < 0.45)
 
     def pushed(near):
         spot = np.stack([xs[near[:, 0]], ys[near[:, 1]], zs[near[:, 2]]], -1).astype("f4")

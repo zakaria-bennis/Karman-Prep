@@ -66,7 +66,7 @@ class Crests:
         sharp = gaussian_filter(np.clip((np.maximum(-least, np.abs(most)) - 0.025) / 0.03, 0, 1), 3.0 / STEP)
         return z + np.clip(1 - 1.5 * sharp, 0, 1) * (gaussian_filter(z, 5 / STEP) - z)
 
-    def whet(self, z, edge, away=6.0):
+    def whet(self, z, edge, away=8.0):
         """Give the crest back its edge. The crest is traced; the slope on either side of it is carried on from `away`
         metres off to where the two meet, like a roof. The round lip a survey shows there goes."""
         least, _, turn = self.bends(z, 2.0)
@@ -99,9 +99,9 @@ class Crests:
             flank.append(foot + (foot - below) / 1.5 * (away - way * side))
         change, sure = np.zeros_like(z), np.zeros_like(z)
         change[near] = np.minimum(*flank) - z[near]
-        sure[near] = strong * np.clip((away - far[near]) / 1.5, 0, 1)
-        change = np.where(sure > 0, gaussian_filter(change, 0.22 / STEP), 0)
-        return z + edge * np.clip(change, -1.5, 1.2) * gaussian_filter(sure, 1.0 / STEP)
+        sure[near] = strong * np.clip((away - far[near]) / 5.0, 0, 1)
+        change = np.where(sure > 0, gaussian_filter(change, 0.15 / STEP), 0)
+        return z + edge * 2.4 * np.tanh(change / 2.4) * gaussian_filter(sure, 1.5 / STEP)
 
     def lift(self, x, y):
         return map_coordinates(self.delta, [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP], order=3, prefilter=False, mode="constant")

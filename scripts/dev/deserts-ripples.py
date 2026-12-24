@@ -54,6 +54,17 @@ def file(name):
     return kept, KINDS[name][3]
 
 
+def height(name, x, y, turn, shift=(0, 0), times=1.0):
+    """The same ripples as `Paint.ripples` lays on, as numbers from 0 to 1: to raise the sand itself close by."""
+    import cv2
+
+    kept, wide = file(name)
+    img = cv2.imread(kept, cv2.IMREAD_UNCHANGED).astype("f4") / 65535
+    u, v, wide = x - shift[0], y - shift[1], wide * times
+    u, v = (u * np.cos(turn) + v * np.sin(turn)) / wide, (v * np.cos(turn) - u * np.sin(turn)) / wide
+    return map_coordinates(img, [(1 - v % 1) * SIZE - 0.5, u % 1 * SIZE - 0.5], order=1, mode="grid-wrap")
+
+
 if __name__ == "__main__":
     for key in KINDS:
         print(file(key))
