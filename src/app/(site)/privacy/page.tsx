@@ -39,6 +39,7 @@ const SECTIONS = [
         items: [
           "Diagnostic assessment answers and scores",
           "Practice quiz responses and concept progress",
+          "Check my work: what you write with the pencil in a quiz, and what you type in its calculator, stays in your browser tab. If you press Check my work, we receive a picture of your writing and the lines you typed, use them for that one check, and do not keep them. If your writing suggests that you may be in danger, our team gets an alert with your account, not what you wrote.",
           "Session attendance and scheduling history",
           "Login timestamps and session duration",
           "How you use your account: pages opened, time spent, buttons pressed, questions viewed and the calculator opened. This is product-essential: it paces your practice and shows you, your parent and your tutor how practice is going.",
@@ -132,7 +133,7 @@ const SECTIONS = [
       {
         service: "Anthropic",
         purpose:
-          "AI: answers questions typed into the question bar on our home page and questions sent to the after-hours assistant in a tutor's chat. It also checks chat messages before they are delivered, reads uploaded SAT score reports, drafts replies our staff review before sending, and writes the summaries, the homework picks and, from a session's transcript, the update to the parents in a tutor's portal. We do not store the text of questions typed into the question bar.",
+          "AI: answers questions typed into the question bar on our home page and questions sent to the after-hours assistant in a tutor's chat. It also checks chat messages before they are delivered, reads uploaded SAT score reports, drafts replies our staff review before sending, and writes the summaries, the homework picks and, from a session's transcript, the update to the parents in a tutor's portal. When a student presses Check my work after missing a math question, it reads the picture of their handwriting, which we send with the question and without the student's name or account. We do not store the text of questions typed into the question bar.",
         link: "https://www.anthropic.com/legal/privacy",
       },
     ],
@@ -157,6 +158,7 @@ const SECTIONS = [
       "After cancellation, your data is retained for 90 days to allow reactivation, then deleted.",
       "Payment records are retained for 7 years as required by financial regulations.",
       "Raw usage records (pages, time and buttons) are deleted after 13 months.",
+      "We do not keep the pictures of handwriting sent for Check my work. Anthropic states that it deletes what we send within 30 days, except where the law or its safety rules require longer, and that it does not use it to train its AI by default.",
       "Our records of families and schools are kept while you are a customer or in touch with us.",
       "You may request earlier deletion at any time. See Your Rights below.",
     ],
