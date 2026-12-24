@@ -35,10 +35,13 @@ def grow(name):
     # and the wind is never quite steady: crests meander
     slow = np.fft.fft2(r.normal(size=(2, *band.shape))) * np.exp(-((reach * length * 11) ** 2))
     sway = np.fft.ifft2(slow).real
-    sway = sway / sway.std() * 0.36 * length / wide * SIZE
+    sway = sway / sway.std() * 0.15 * length / wide * SIZE
     wave = map_coordinates(wave.astype("f4"), [rows + 0.5 * sway[0], cols + sway[1]], order=1, mode="grid-wrap")
     wave = map_coordinates(wave, [rows, cols - lean * np.clip(wave, -1.2, 1.2)], order=1, mode="grid-wrap")
     wave = np.clip((wave + 1.25) / 2.7, 0, 1) ** 1.35
+    # sand moves in patches: here the ripples are tall, there a gust has half wiped them out
+    calm = np.fft.ifft2(np.fft.fft2(r.normal(size=band.shape)) * np.exp(-((reach * length * 7) ** 2))).real
+    wave = 0.42 + (wave - 0.42) * np.clip(0.68 + 0.34 * calm / calm.std(), 0.12, 1.15)
     small = np.fft.ifft2(np.fft.fft2(r.normal(size=band.shape)) * np.exp(-((reach * 0.03) ** 2)) * (reach > 1.2)).real
     return np.clip(wave * 0.93 + 0.025 * small / small.std() + 0.03, 0, 1)
 
