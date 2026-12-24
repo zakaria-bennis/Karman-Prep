@@ -73,10 +73,9 @@ describe("the cookie card", () => {
   });
 });
 
-describe("the cookie card on a phone", () => {
-  /** A phone's screen, `scrolled` down a page this tall. */
-  const phone = (scrolled: number, pageHeight = 4000) => {
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("max-width: 1099px") }));
+describe("the cookie card and the page's opening", () => {
+  /** A screen 800 tall, `scrolled` down a page this tall. */
+  const at = (scrolled: number, pageHeight = 4000) => {
     vi.stubGlobal("innerHeight", 800);
     vi.stubGlobal("scrollY", scrolled);
     vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(pageHeight);
@@ -84,22 +83,22 @@ describe("the cookie card on a phone", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("waits until the opening has been scrolled past, then stays", () => {
-    phone(0);
+    at(0);
     render(<ReplayConsentBanner show />);
     expect(card()).toBeNull();
-    phone(200);
+    at(200);
     fireEvent.scroll(window);
     expect(card()).toBeNull();
-    phone(400);
+    at(400);
     fireEvent.scroll(window);
     expect(card()).toHaveTextContent("Essentials only");
-    phone(0);
+    at(0);
     fireEvent.scroll(window);
     expect(card()).not.toBeNull();
   });
 
   it("asks at once on a page too short to scroll", () => {
-    phone(0, 900);
+    at(0, 900);
     render(<ReplayConsentBanner show />);
     expect(card()).not.toBeNull();
   });

@@ -58,44 +58,39 @@ test("/reserve/welcome asks nothing either, and its button is free", async ({ pa
   expect(await centreIsFree(go)).toBe(true);
 });
 
-test("a marketing page asks once its opening has been scrolled past", async ({ page }) => {
+/** Opens a marketing page that asks: not over its opening, but once that has been scrolled past. */
+async function askedAfterTheOpening(page: Page, path: string) {
   await readOnly(page);
   const asked = page.waitForResponse((r) => r.url().endsWith("/api/consent") && r.ok());
-  await page.goto("/program");
+  await page.goto(path);
   await asked;
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(cardOf(page)).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight / 2, behavior: "instant" }));
   await expect(cardOf(page)).toBeVisible();
   await expect(cardOf(page).getByRole("button", { name: "Essentials only" })).toBeVisible();
+}
+
+test("a marketing page asks once its opening has been scrolled past", async ({ page }) => {
+  await askedAfterTheOpening(page, "/program");
 });
 
-// The tall card lay on "or your money back" and on Buy Private 20 at a laptop's size (2026-12-23).
-test.describe("on a laptop", () => {
-  test.use({ viewport: { width: 1280, height: 720 } });
+// The tall card lay on "or your money back" and on Buy Private 20 at a laptop's size (2026-12-23). The strip
+// is on the left, and the light and dark switch keeps the right corner to itself.
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 768, height: 1024 },
+]) {
+  test.describe(`at ${viewport.width} wide`, () => {
+    test.use({ viewport });
 
-  /** How far the card's top edge is below the bottom of `target`. */
-  const clearance = async (page: Page, target: Locator) => {
-    // the strip springs in: wait until it has stopped
-    await expect(cardOf(page)).toBeVisible();
-    await cardOf(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    const [t, c] = [await target.boundingBox(), await cardOf(page).boundingBox()];
-    return c!.y - (t!.y + t!.height);
-  };
-
-  test("the program's guarantee is clear of the card", async ({ page }) => {
-    await readOnly(page);
-    await page.goto("/program");
-    const words = page.getByText("or your money back").first();
-    await expect(words).toBeVisible();
-    expect(await clearance(page, words)).toBeGreaterThan(0);
+    test("the opening is clear, and the note and the switch stand apart", async ({ page }) => {
+      await askedAfterTheOpening(page, "/pricing");
+      const themes = page.locator(".ks .theme");
+      await expect(themes).toBeVisible();
+      const [note, sw] = [await cardOf(page).boundingBox(), await themes.boundingBox()];
+      expect(note!.x).toBeLessThan(40);
+      expect(sw!.x - (note!.x + note!.width)).toBeGreaterThanOrEqual(12);
+    });
   });
-
-  test("Buy Private 20 is clear of the card", async ({ page }) => {
-    await readOnly(page);
-    await page.goto("/pricing");
-    const buy = page.getByRole("link", { name: "Buy Private 20" }).first();
-    await expect(buy).toBeVisible();
-    expect(await clearance(page, buy)).toBeGreaterThan(0);
-  });
-});
+}

@@ -10,9 +10,10 @@
 //   - Opt-in by default in EU/EEA/UK + US-CA only.
 //   - Binary consent (no granular categories).
 //   - Small and friendly, one big "Allow all", with "Essentials only" beside it as the real
-//     way to decline (founder, 2026-11-12). A slim strip along the bottom, and on a
-//     phone a small card. A phone, a tablet or a short window waits until the page's
-//     opening has been scrolled past. As a tall card it lay on the guarantee and on a Buy button (2026-12-23).
+//     way to decline (founder, 2026-11-12). A slim strip in the bottom left, with the light
+//     and dark switch across from it on the right (founder, 2026-12-23); on a phone, a small
+//     card. It waits until the page's opening has been scrolled past: that corner is where
+//     the pages keep their own buttons, and the tall card before it lay on the guarantee.
 //   - Choice persists "forever" (cookie max-age 100y) — see
 //     /api/consent/route.ts.
 //
@@ -79,15 +80,12 @@ export function cardHiddenOn(pathname: string | null): boolean {
   return NO_CARD.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** Screens where no note fits beside a page's opening: phones, tablets and a short browser window. */
-const SMALL = "(max-width: 1099px), (max-height: 719px)";
-/** There it is asked once the visitor has scrolled this share of the screen. */
+/** The note is asked once the visitor has scrolled this share of the screen. */
 const SCROLL_WAIT = 0.4;
 
-/** True once the note may show: at once on a full-size laptop, and on a page too short to scroll that far. */
+/** True once the page's opening has been scrolled past, and on a page too short to scroll that far. */
 function openingSeen(): boolean {
   if (typeof window === "undefined") return false;
-  if (!window.matchMedia?.(SMALL).matches) return true;
   const far = window.innerHeight * SCROLL_WAIT;
   const room = document.documentElement.scrollHeight - window.innerHeight;
   return window.scrollY >= far || room < far;

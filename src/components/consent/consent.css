@@ -1,8 +1,9 @@
 /* The cookie note (founder, 2026-11-12: short, friendly, one big "Allow all"). On a laptop or a tablet it is a
-   slim strip along the bottom right, clear of the page's own buttons and its guarantee (2026-12-23: the tall
-   card lay on them); on a phone, a small card. Small screens are asked after the first scroll
-   (ReplayConsentBanner.tsx). In the site's lit look: cream by day, night ink by night. It sits outside the
-   site's #ks root, so night follows the site's own switch through :has(), and the device otherwise. */
+   slim strip in the bottom left, across from the light and dark switch (founder, 2026-12-23) and clear of the
+   page's own buttons and its guarantee, which the tall card lay on. On a phone it is a small card. It is
+   asked after the first scroll (ReplayConsentBanner.tsx). In the site's lit look: cream by day,
+   night ink by night. It sits outside the site's #ks root, so night follows the site's own switch through
+   :has(), and the device otherwise. */
 .kc {
   --kc-ink: #1d1a22;
   --kc-mute: #57505f;
@@ -56,11 +57,9 @@ body:has(#ks[data-mode="dark"]) .kc {
 }
 @media (min-width: 700px) {
   .kc {
-    left: auto;
-    /* beside the light and dark switch in the corner */
-    right: 80px;
-    bottom: 14px;
-    width: min(860px, calc(100vw - 100px));
+    right: auto;
+    /* the light and dark switch keeps the right corner (up to 103px wide), with a clear gap between them */
+    width: min(860px, calc(100vw - 151px));
     max-width: none;
     display: flex;
     align-items: center;
