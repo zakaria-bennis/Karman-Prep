@@ -135,9 +135,10 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     "It feels forced"): keep it simple, clean and glassy. Behind the portals, the quizzes
     and the exams are our own places (founder, 2026-12-23: "hyperrealistic", in place of the stock
     clips of 2026-12-18; `src/lib/places/`, `PortalPlace`, `public/places/`): real scanned trees, rock
-    and snow on measured land, rendered with true light and alive on the device. A visit stays in one
-    place from start to end, by day or by night, so a long exam never sees a change; the next visit
-    is in the next. How they are made: `prototypes/PLACES-BRIEF-2026-12-23.md`. He rejected shapes
+    and snow on measured land, rendered with true light and alive on the device. Every day has
+    its own place, in day mode and in night mode, and the next day the next one (founder, 2026-12-24:
+    "the image changes every day", about four months of them before one comes again); it changes at
+    four in the morning, so a long exam never sees it (`src/lib/places/today.ts`). How they are made: `prototypes/PLACES-BRIEF-2026-12-23.md`. He rejected shapes
     invented in code there ("Play-Doh or plastic", 2026-12-23), the space film on 2026-12-09 ("I don't
     like the space theme at all") and the code-drawn landscape on 2026-12-18. Free assets only,
     credited in each place's `CREDITS.md`. Nothing man-made in view. No video-game or AI look.

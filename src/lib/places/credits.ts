@@ -1,7 +1,7 @@
 // Where each place behind the portal comes from, for the Picture credits page (/credits). A place cannot join
-// the rotation (visit.ts) without a line here. The full list of what each is made of is beside its pictures,
+// the rotation (today.ts) without a line here. The full list of what each is made of is beside its pictures,
 // in public/places/<name>/CREDITS.md; the names each survey asks for are in SURVEYS.
-import type { PLACE_NAMES } from "./visit";
+import type { PLACE_NAMES } from "./today";
 
 export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 
@@ -150,6 +150,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The frozen lake",
     where: "Saint Mary Lake, Glacier National Park, Montana",
     survey: "usgs",
+    also: ["naip"],
   },
   "green-hills": { name: "The green hills", where: "Šumadija, Serbia", survey: "srtm" },
   "red-arches": {
@@ -180,6 +181,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
+    also: ["naip"],
   },
   coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
   "river-bend": {
@@ -207,6 +209,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The great canyon",
     where: "The Grand Canyon from Hopi Point, Arizona",
     survey: "usgs",
+    also: ["naip", "sentinel"],
   },
   redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
   "red-buttes": {
