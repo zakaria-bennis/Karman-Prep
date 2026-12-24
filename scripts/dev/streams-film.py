@@ -74,7 +74,8 @@ def main(name, folder):
                 s = (slice(rows_.start - y0, rows_.stop - y0), cols)
                 a, b = (hidden[t % n] * clear[s])[..., None], tone[t % n][..., None]
                 c[s] = c[s] * (1 - a) + sheet[s] * a * b
-            now = np.sqrt(np.clip((done + (c - was) * gain) / top, 0, 1))
+            now = np.maximum(done + (c - was) * gain, c * gain * 0.8)  # where foam has left, what lay under it: never a black dot
+            now = np.sqrt(np.clip(now / top, 0, 1))
             put.stdin.write((cv2.resize(now, (WIDE, rows), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1").tobytes())
         put.stdin.close()
         if put.wait():
