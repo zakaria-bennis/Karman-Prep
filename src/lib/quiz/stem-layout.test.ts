@@ -355,3 +355,8 @@ describe("lines of a poem", () => {
     );
   });
 });
+
+it("begins the second text at its label, with no empty line before it too", () => {
+  const blocks = layoutStem("Text 1\nOne is here.\nText 2\nTwo is here.\n\nWhat is it?");
+  expect(blocks.map((b) => b.kind)).toEqual(["label", "prose", "label", "prose", "prompt"]);
+});

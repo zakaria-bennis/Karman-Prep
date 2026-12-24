@@ -93,3 +93,16 @@ it("keeps an element's number and an ending with their letters", () => {
   ]);
   expect(printedMarks("in LH 4 cells")).toBe("in LH\u00a04 cells");
 });
+
+it("keeps a short formula and a time on their line", () => {
+  expect(printedMarks("where K = 82v² at 12 p.m.")).toBe(
+    "where K\u00a0=\u00a082v² at 12\u00a0p.m."
+  );
+  expect(printedMarks("the area = 5")).toBe("the area = 5");
+});
+
+it("knows words that a passage speaks of as words, and leaves one stressed word alone", () => {
+  expect(italicsOf(["from <i>cacao</i> and <i>puma</i>, not here"])).toEqual(["cacao", "puma"]);
+  expect(italicsOf(["there is no <i>name</i>"])).toEqual([]);
+  expect(italicsOf(["the ending <i>-ly</i>"])).toEqual(["-ly"]);
+});

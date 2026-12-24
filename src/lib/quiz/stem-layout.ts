@@ -219,7 +219,10 @@ export function layoutStem(
   text: string,
   { prompt: findPrompt = true, intro = "" }: { prompt?: boolean; intro?: string | null } = {}
 ): StemBlock[] {
-  const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n")).trim();
+  const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n"))
+    .trim()
+    // "Text 2" on a line of its own begins the second text, with an empty line before it or not
+    .replace(/\n(?=Text[ \t]*2[ \t]*\n)/gi, "\n\n");
   if (!clean) return [];
   const blocks = joinHalves(
     clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, `${intro ?? ""}\n${clean}`))

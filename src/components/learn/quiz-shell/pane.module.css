@@ -185,6 +185,9 @@
   font-weight: 750;
   font-size: 0.9rem;
 }
+.choice[data-tall] {
+  align-items: center;
+}
 .badgeFill {
   position: absolute;
   inset: 0;

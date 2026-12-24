@@ -25,6 +25,10 @@ import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
 import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
 
+/** One expression with a fraction in it: the letter stands level with the middle of the expression. */
+const tallMath = (text: string) =>
+  /^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(text) && /\\[dt]?frac/.test(text);
+
 export type ChoiceState = {
   answer: string | null;
   crossedOut: string[];
@@ -254,6 +258,7 @@ export function Choices({
               className={`${styles.choice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
+              data-tall={tallMath(c.choice_text) || undefined}
               onClick={pick}
               whileTap={disabled || reduced || pencilOn ? undefined : { scale: 0.985 }}
               animate={

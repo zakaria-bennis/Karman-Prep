@@ -27,6 +27,9 @@ const wholeNames = (text: string): string =>
       /\b(Line|Player|Text|Figure|Table|Group|Team|Step|Phase|Type|Ecosphere|No\.) (?=\d)/g,
       "$1\u00a0"
     )
+    // "12 p.m.", "K = 82v²"
+    .replace(/(?<=\d) (?=[ap]\.m\.)/g, "\u00a0")
+    .replace(/(?<![\p{L}\p{N}])(\p{L}) = (?=[\p{L}\p{N}])/gu, "$1\u00a0=\u00a0")
     // "LH 4"
     .replace(/\b(\p{Lu}{2,3}) (?=\d{1,3}(?![\d,]))/gu, "$1\u00a0")
     .replace(/\bet al\b/g, "et\u00a0al")
@@ -35,7 +38,7 @@ const wholeNames = (text: string): string =>
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
  *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole. */
 const KEPT =
-  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}-\d+|(?<=\s)-\p{Ll}+|(?<![\p{L}\p{N}-])[a-zA-Z]-\p{Ll}+|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
+  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}-\d+|(?<=^|\s)-\p{Ll}+|(?<![\p{L}\p{N}-])[a-zA-Z]-\p{Ll}+|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {
@@ -50,7 +53,13 @@ export function italicsOf(question: readonly (string | null | undefined)[]): str
   );
   const both = (name: string) =>
     /^\p{L}+$/u.test(name) && upright.some((t) => t.split(/[^\p{L}\p{N}]+/u).includes(name));
-  return italicWords(question).filter((t) => /^\p{Lu}/u.test(t) && t.length > 2 && !both(t));
+  const all = italicWords(question);
+  // words that a passage speaks of as words (cacao, puma, "-ly"), not one word that it stresses
+  const terms = all.filter((t) => /^-?\p{Ll}{2,}$/u.test(t) && !both(t));
+  const spokenOf = terms.length > 1 ? terms : terms.filter((t) => t.startsWith("-"));
+  return all.filter(
+    (t) => (/^\p{Lu}/u.test(t) && t.length > 2 && !both(t)) || spokenOf.includes(t)
+  );
 }
 
 /** Everything these texts set in italics, a stressed word ("a <i>secret</i>") too; the longest first. */
