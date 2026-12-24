@@ -82,6 +82,9 @@ scans = {
 }
 bell = Bell(None, None, None, rng)
 bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"fluted": 0.46, "jointed": 0.17, "layered": 0.09, "mossy": 0.28})
+# and a second, plainer layer, larger and lighter to draw, so that no gap between them shows what is behind
+scans["jointed"] = (scans["jointed"][0], (1.5, 2.1))
+bell.build(scans, 1, 14, ROUND - 14, -4.0, lambda t: TOP - 2.0, 0, {"jointed": 1.0})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46
@@ -91,10 +94,10 @@ for t in ts:
     rows.append(bell.bend(1, np.full(m, t), h, -np.concatenate([np.full(30, 1.5), np.linspace(1.7, 46, 16)])))
 q = np.arange(len(ts) * m).reshape(len(ts), m)
 core = kit.mesh("core", np.concatenate(rows), np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4))
-core.data.materials.append(canyon.stone("behind", (("marble_cliff_03", 5),) * 3, (("marble_cliff_03", 5),) * 3, 0.9))
+core.data.materials.append(canyon.stone("behind", (("rock_face_03", 4),) * 3, (("rock_face_03", 4),) * 3, 1.4))
 for key, v in (("steep", 1.0), ("size", 0.0)):
     core.data.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.full(len(core.data.vertices), v, "f4"))
-core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.36, 0.34, 0.29], "f4"), len(core.data.vertices)))
+core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.20, 0.19, 0.165], "f4"), len(core.data.vertices)))
 
 
 # the pool: shallow over broken stone on the near left, deep and blue to the right and beyond

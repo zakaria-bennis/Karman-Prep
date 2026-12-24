@@ -102,6 +102,7 @@ for dam in DAMS:
         falls.append(dict(dam=dam, x=x + broad / 2, broad=broad, throw=r.uniform(0.5, 1.1), full=r.uniform(0.45, 1.0)))
         x += broad + 0.5 * 9.0 ** r.random()
 
+one = lambda x, y, size: abs(float(swell(np.array([x]), np.array([y]), size)[0]))
 # ---- the falling water: threads and torn sheets, each on its own parabola
 G = 9.81
 threads = bpy.data.curves.new("falls", "CURVE")
@@ -112,11 +113,11 @@ for f in falls:
     for _ in range(int(230 * f["full"] * (f["broad"] + 0.25))):
         # thick in its middle, a few stray threads beside it; each leaves the lip where the stone lets it
         x = f["x"] + f["broad"] * 0.40 * rng.normal()
-        z = dam["high"] - 0.08 - 0.7 * abs(float(swell(x, 0.0, 3.0))) * rng.random()
+        z = dam["high"] - 0.08 - 0.7 * one(x, 0.0, 3.0) * rng.random()
         out_, thick = 0.15 + 0.10 * rng.random(), 0.021 * 0.32 ** rng.random()
         while z > dam["low"] + 0.05:
             # down to the next nose of moss, whose height changes along the dam, or into the lake
-            drop = np.clip(1.2 + 2.6 * abs(float(swell(x * 1.5, z * 9.0 + 40, 9.0))) + rng.exponential(1.2), 0.5, 9.0)
+            drop = np.clip(1.2 + 2.6 * one(x * 1.5, z * 9.0 + 40, 9.0) + rng.exponential(1.2), 0.5, 9.0)
             low = max(dam["low"], z - drop)
             if z - low > 0.35:
                 start, stop = (0.0, 1.0) if rng.random() < 0.4 else np.sort(rng.random(2))
