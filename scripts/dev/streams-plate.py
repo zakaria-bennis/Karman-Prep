@@ -23,7 +23,7 @@ KEPT = f"{ASSETS}/_kept"
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: latitude, facing, hour, moonlit, moon (camera.night_sky)
     "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "behind": 7.0, "open": 0.084, "middle": 1.45, "dim": 0.5, "balance": (1.05, 1.0, 0.87), "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (3.3, 1.9), "stars": (47.5, 150, 5.5, 0.045, -24)},
-    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.09, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
+    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.07, "bright": (1.7, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
     "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "open": 0.08, "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
     "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.09, "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
@@ -54,6 +54,7 @@ def finish(folder, light, s, white=None, tone=1.0, sheet=1.0, film=None):
     import OpenEXR
 
     c, where, land = camera.read(f"{folder}/{light}.exr")
+    h, w = c.shape[:2]
     if light == "night":  # by the moon, foam is gray: only what faces it is white
         sheet = sheet * s.get("dim", 1.0)
     if white is None:
