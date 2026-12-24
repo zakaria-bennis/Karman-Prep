@@ -16,7 +16,7 @@ vec3 dusk(vec3 light, vec2 at) {
   return lum * mix(tint, vec3(.045, .085, .20), smoothstep(.15, 1.1, up));
 }
 vec2 stir(vec2 at, float far) {
-  return at + skyDrift(at, .0045) + wind(at, far, 130., .0020) * 1.2;
+  return at + wind(at, far, 130., .0020) * 1.2;
 }
 // the photographed sky low over the horizon: what everything fades into
 vec3 behind(float x) {

@@ -15,4 +15,5 @@
 - **Skies:** by day the clouds of Pexels 767991, R Khalil (Pexels licence); by night the stars where they stand over New
   Zealand: Hipparcos (ESA), through the XHIP catalogue. What lights the land: Table Mountain 2 (Pure Sky) and Qwantani
   Moonrise (Pure Sky), Poly Haven, CC0.
+- **The clouds that follow by day:** Kloofendal 48d Partly Cloudy (Pure Sky). Poly Haven, CC0.
 - **Made in code:** the small waves.

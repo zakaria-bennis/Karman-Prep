@@ -1,18 +1,18 @@
 /* Low in the white grass of the Murnau moor at sunrise, mist between the trees (scripts/dev/frost-meadow-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { GLITTER, SKYLINE, SLOW_SKY } from "@/lib/places/winter";
+import { GLITTER, SKYLINE, SNOWFALL } from "@/lib/places/winter";
 
 const shader =
   GLITTER +
-  SLOW_SKY +
   SKYLINE +
+  SNOWFALL +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
   // the nearest blades nod; what stands farther is stiff with frost
   float near = smoothstep(9., 1.5, far) * smoothstep(.45, .8, at.y);
   float gust = noise(vec2(uTime * .011 + at.x * .22, uTime * .004)) - .5;
   float nod = gust * .0060 + sin(uTime * 1.2 + at.x * 38. + at.y * 9.) * .0005;
-  return at + cloudward(at, .004) + near * smoothstep(1., .8, at.y) * vec2(nod, abs(nod) * .15);
+  return at + near * smoothstep(1., .8, at.y) * vec2(nod, abs(nod) * .15);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   far = solid(at, far);
@@ -29,7 +29,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     a *= 1.5;
   }
   vec3 mist = mix(vec3(.060, .078, .100), mix(vec3(.50, .52, .60), vec3(.92, .72, .54), sun), uLight);
-  return mix(mist, light, through);
+  light = mix(mist, light, through);
+  return mix(light, SNOW_LIGHT, snowfall(dir, far, .8) * (1. - uLight)); // by night it snows, very quietly
 }
 `;
 

@@ -1,15 +1,14 @@
 /* Standing on the clear ice of Saint Mary Lake while the wind draws snow over it (scripts/dev/frozen-lake-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { BLOWN_SNOW, GLITTER, SKYLINE, SLOW_SKY } from "@/lib/places/winter";
+import { BLOWN_SNOW, GLITTER, SKYLINE } from "@/lib/places/winter";
 
 const shader =
   BLOWN_SNOW +
   GLITTER +
-  SLOW_SKY +
   SKYLINE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + cloudward(at, .007 * uLight);
+  return at;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   far = solid(at, far);

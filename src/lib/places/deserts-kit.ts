@@ -4,9 +4,6 @@
  * a step, because each part is a picture of noise read at its own steady speed.
  */
 export const DESERT = /* glsl */ `
-float open(vec2 at) { return smoothstep(.965, .998, texture(uDepth, at).g); } // the sky, well clear of the land
-// the sky passes very slowly to and fro
-vec2 sky(vec2 at, float amount) { return at + open(at) * vec2(sin(uTime * .0062) * amount, 0.); }
 // the distance comes in 256 steps; the ones around a point, on the same slope, tell what lies between them
 float smoothFar(vec2 at) {
   float d = texture(uDepth, at).r, sum = d * 2., n = 2.;
@@ -57,5 +54,43 @@ vec2 ground(vec3 dir, float far, float wind) {
 float shadows(vec2 p, float speed) {
   return smoothstep(.48, .72, noise(vec2(p.x - uTime * speed, p.y) * .00042) * .7
                             + noise(vec2(p.x - uTime * speed, p.y + 900.) * .0011) * .3);
+}
+// fine sand that runs low over the ground in long threads, in gusts: how much of it lies over a point. p: the ground
+// there in metres, x along the wind (from ground()); far: how far off it is
+float running(vec2 p, float far) {
+  float veil = 0.;
+  for (int k = 0; k < 2; k++) { // two layers: the higher one is faster and thinner
+    vec2 q = vec2(p.x - uTime * (2.3 + 1.1 * float(k)) + 60. * float(k), p.y);
+    q.y += (noise(q / 340.) - .5) * 16. + (noise(q / 95. + .4) - .5) * 3.5;
+    float gust = smoothstep(.40, .74, noise(q / vec2(430., 230.) + vec2(uTime * .0016, .2 * float(k))));
+    float thread = smoothstep(.38, .78, noise(q / vec2(120., 7.5)));
+    float wide = smoothstep(.36, .76, noise(q / vec2(300., 46.) + .3)); // far off only whole sheets of it show
+    float fine = .5 + noise(q / vec2(34., 2.1));
+    veil += gust * mix(thread * fine, wide, smoothstep(50., 190., far)) * (.62 - .2 * float(k));
+  }
+  return clamp(veil, 0., 1.);
+}
+// that sand in the light it flies through: a little brighter and paler than the ground below it, in sun as in shade
+vec3 drifting(vec3 light, float veil) {
+  float level = dot(light, vec3(.3, .5, .2));
+  return light + veil * (light * .17 + vec3(level) * .10 + .002);
+}
+// sand smoking off the crests: behind an edge that stands in front of something farther, on its lee side, a thin plume
+// streams away with the wind. wind: which way it blows across the picture (right is above 0); near, reach: which
+// crests smoke, in metres
+float smoking(vec2 at, float far, float wind, float near, float reach) {
+  float plume = 0.;
+  for (int i = 1; i <= 9; i++) {
+    float t = float(i) / 9.;
+    vec2 from = at + vec2(-wind * .055 * t, .020 * t * t + .003); // back along the wind and down to the edge
+    float edge = NEAR * exp(texture(uDepth, from).r * log(FAR / NEAR));
+    float is = smoothstep(1.35, 1.9, far / edge) * smoothstep(near, near * 1.6, edge) * smoothstep(reach, reach * .6, edge);
+    plume = max(plume, is * (1. - t) * (1. - t));
+  }
+  if (plume <= 0.) return 0.;
+  vec2 q = vec2(at.x - wind * uTime * .012, at.y + (at.x * wind) * .16);
+  float gust = smoothstep(.36, .72, noise(vec2(at.x * .55 - wind * uTime * .009, at.y * .8 + uTime * .003)));
+  float wisps = noise(q * vec2(1.3, 6.5)) * .6 + noise(q * vec2(3.7, 17.) + .3) * .4;
+  return plume * gust * smoothstep(.34, .74, wisps);
 }
 `;
