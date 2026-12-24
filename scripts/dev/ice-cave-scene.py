@@ -37,16 +37,16 @@ axes = [np.arange(-9.5, 9.5, step), np.arange(-7.0, END + 1.2, step), np.arange(
 x, y, z = (a.astype("f4") for a in np.meshgrid(*axes, indexing="ij", sparse=True))
 shape = tuple(len(a) for a in axes)
 slow = [lakes_ice.noise(r, shape, s / step) for s in (4.5, 4.5, 1.7)]
-u, v = x + 0.30 * slow[0], z + 0.24 * slow[1]
+u, v = x + 0.55 * slow[0], z + 0.45 * slow[1]
 back = np.clip((y + 6.5) / 4.0, 0.05, 1)  # closed behind us
 e = np.sqrt(((u - middle(y)) / (wide(y) * back)) ** 2 + ((v + 0.5) / (tall(y) * back)) ** 2 + 1e-6)
 air = (1 - e) * 3.6
 del e, u, v
-p = np.stack(np.broadcast_arrays(x, y * 0.62, z), -1).astype("f4") + 0.16 * slow[2][..., None]
-large, small = lakes_ice.cups(r, p, 1.05), lakes_ice.cups(r, p, 0.40)
+p = np.stack(np.broadcast_arrays(x, y * 0.42, z), -1).astype("f4") + 0.16 * slow[2][..., None]
+large, small = lakes_ice.cups(r, p, 0.82), lakes_ice.cups(r, p, 0.36)
 del p
 some = np.clip(0.55 + 0.6 * slow[1], 0.15, 1)
-air += 0.58 * (0.42 - large) + 0.13 * some * (0.45 - small)
+air += 0.30 * (0.42 - large) + 0.085 * some * (0.45 - small)
 from skimage.measure import marching_cubes  # noqa: E402
 
 co, f, _, _ = marching_cubes(air, 0.0, spacing=(step,) * 3)
@@ -56,7 +56,7 @@ cup = on(large)
 co = co + [a[0] for a in axes]
 # how much daylight comes through: most where the roof is thin and in the middle of a cup
 roof = np.clip((co[:, 2] - 0.2) / 3.4, 0, 1)
-through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.55 - 1.30 * np.clip(cup, 0, 1) ** 0.8) * (1.15 - 0.45 * np.clip(on(small), 0, 1)) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
+through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.22 - 0.62 * np.clip(cup, 0, 1) ** 1.6) * (1.10 - 0.30 * np.clip(on(small), 0, 1) ** 1.5) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
 layers = co[:, 2] + 0.16 * co[:, 0] - 0.07 * co[:, 1] + 0.35 * on(slow[2]) + 0.4 * on(slow[1])
 del large, small, air, slow
 m = bpy.data.meshes.new("ice")
@@ -76,11 +76,14 @@ print("ice", len(co), "points", flush=True)
 q = w.Paint("ice")
 where = q.node("ShaderNodeNewGeometry").outputs["Position"]
 line = q.node("ShaderNodeCombineXYZ", 0.0, 0.0, q.number("layers")).outputs[0]
-ash = q.ramp(q.node("ShaderNodeTexNoise", line, None, 3.3, 5.0, 0.75).outputs[0], (0.60, 0.0), (0.68, 1.0))  # the ash of old eruptions
+ash = q.ramp(q.node("ShaderNodeTexNoise", line, None, 3.3, 5.0, 0.75).outputs[0], (0.555, 0.0), (0.64, 1.0))  # the ash of old eruptions
 ash = q.sum("MULTIPLY", ash, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.1, 6.0, 0.7).outputs[0], (0.38, 0.0), (0.60, 1.0)))
 cloud = q.node("ShaderNodeTexNoise", where, None, 0.55, 7.0, 0.65).outputs[0]
 veins = q.node("ShaderNodeTexVoronoi", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeTexNoise", where, None, 0.9, 5.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 0.85, feature="DISTANCE_TO_EDGE").outputs[0]
-veins = q.sum("MULTIPLY", q.ramp(veins, (0.0, 1.0), (0.018, 0.0)), q.ramp(cloud, (0.45, 0.0), (0.62, 0.7)))  # healed cracks, white with air
+veins = q.sum("MULTIPLY", q.ramp(veins, (0.0, 1.0), (0.022, 0.0)), q.ramp(cloud, (0.40, 0.0), (0.58, 0.9)))  # healed cracks, white with air
+bubbles = q.ramp(q.node("ShaderNodeTexVoronoi", where, None, 34.0).outputs[0], (0.10, 1.0), (0.20, 0.0))  # air, in strings of small pearls
+bubbles = q.sum("MULTIPLY", bubbles, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.9, 5.0, 0.7).outputs[0], (0.54, 0.0), (0.66, 0.8)))
+veins = q.sum("MAXIMUM", veins, bubbles)
 milk = q.sum("MAXIMUM", veins, q.ramp(cloud, (0.56, 0.0), (0.78, 0.45)))
 colour = q.mix(milk, (0.060, 0.165, 0.215), (0.52, 0.64, 0.68))
 colour = q.mix(q.sum("MULTIPLY", ash, 0.88), colour, (0.012, 0.014, 0.016))
@@ -88,11 +91,12 @@ q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.05, q.sum("MULTIPLY", milk, 0.
 q.set(Subsurface_Weight=0.5, Subsurface_Scale=0.12)
 q.body.inputs["Subsurface Radius"].default_value = (0.2, 0.7, 1.0)
 glow = q.sum("MULTIPLY", q.number("through"), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
+glow = q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", veins, 0.9)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
 deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.010, 0.115, 0.215), (0.150, 0.400, 0.480))  # the thicker, the bluer
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 1.0 if light == "day" else 0.045))
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 1.35 if light == "day" else 0.060))
 ripple = q.node("ShaderNodeTexNoise", where, None, 7.0, 5.0, 0.6).outputs[0]
-q.set(Normal=q.bump(ripple, 0.03, 0.9))
+q.set(Normal=q.bump(ripple, 0.012, 0.8))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
@@ -153,7 +157,7 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", 14, 20, 4.2, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))
 else:
-    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 9.0, (1, 0.74, 0.48), 0.34)
+    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 9.0, (1, 0.80, 0.60), 0.20)
     w.one_sun(4.0)
     w.deepen_sky(0.6)
 scene = bpy.context.scene
