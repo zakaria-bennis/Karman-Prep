@@ -85,19 +85,23 @@ def rod(a, b, wide):
 
 def clusters(seed=3, many=5, size=0.0165):
     """Bunches of three to six open flowers and a bud or two on their stalks, as the Yoshino cherry carries them before its
-    leaves come."""
+    leaves come; the last two kinds are what comes next: buds alone, and the first bronze leaves among a few flowers."""
     r = np.random.default_rng(seed)
-    mats = [petal_paint("petals", (0.94, 0.905, 0.915), (0.88, 0.68, 0.735)), petal_paint("buds", (0.84, 0.56, 0.63), (0.52, 0.24, 0.26)), petal_paint("stalks", (0.20, 0.19, 0.07), (0.20, 0.11, 0.05))]
+    mats = [petal_paint("petals", (0.94, 0.905, 0.915), (0.88, 0.68, 0.735)), petal_paint("buds", (0.84, 0.56, 0.63), (0.52, 0.24, 0.26)), petal_paint("stalks", (0.20, 0.19, 0.07), (0.20, 0.11, 0.05)), petal_paint("leaves", (0.23, 0.20, 0.055), (0.21, 0.10, 0.05))]
     out = []
-    for k in range(many):
+    for k in range(many + 2):
         b = Build()
-        for _ in range(int(r.integers(4, 7))):
+        if k == many + 1:
+            for _ in range(int(r.integers(3, 5))):  # young leaves, folded still, standing up
+                co, f, foot = petal(r, size * 0.42, size * r.uniform(1.3, 2.3), r.uniform(0.3, 0.9))
+                b.add(turned(co * [1, 1, 1] + [0, 0, 0], r.uniform(0, 6.3), -r.uniform(0.3, 1.2)), f, foot, 3)
+        for _ in range(int(r.integers(4, 7)) if k < many else 2):
             way = r.normal(size=3) + [0, 0, 0.35]
             way /= np.linalg.norm(way)
             head = way * r.uniform(0.018, 0.034)
             b.add(*rod(np.zeros(3), head, 0.0006), 2)
             up, round_ = math.acos(np.clip(way[2], -1, 1)), math.atan2(way[1], way[0])
-            if r.random() < 0.18:  # still a bud
+            if r.random() < (0.18 if k < many else 0.85 if k == many else 0.3):  # still a bud
                 for j in range(3):
                     co, f, foot = petal(r, size * 0.32, size * 0.75, 0.9)
                     b.add(turned(turned(co, j * 2.09, -1.0), round_, -up) + head, f, foot, 1)
@@ -200,13 +204,16 @@ def cherry(name, bunches, seed, tall, at, turn, every=0.030, finest=0.0075, **ho
     a = a[wide[a] < finest]
     r = np.random.default_rng(seed)
     long = np.linalg.norm(co[a + 1] - co[a], axis=1)
-    count = r.poisson(long / every)
+    # no two twigs flower alike: some are bare still, some hold a few, some are wrapped in white
+    twig = np.searchsorted(starts, a, side="right")
+    much = np.clip(r.gamma(1.6, 0.62, len(starts) + 1), 0, 2.6) * (r.random(len(starts) + 1) > 0.16)
+    count = r.poisson(long / every * much[twig])
     i = np.repeat(a, count)
     f = r.random(len(i))[:, None]
     p = co[i] * (1 - f) + co[i + 1] * f + r.normal(0, 0.006, (len(i), 3))
     c, s = math.cos(turn), math.sin(turn)
     p = p @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + at
-    kit.scatter(name, bunches, p, r.uniform(0.8, 1.25, len(p)), [1] * len(bunches), 1.1)
+    kit.scatter(name, bunches, p, r.uniform(0.8, 1.25, len(p)), [4] * (len(bunches) - 2) + [3, 5], 1.1)
     old_bark(o)
     body = old_wood(co, starts, wide, r)
     old_bark(body)

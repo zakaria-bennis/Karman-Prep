@@ -75,40 +75,57 @@ bpy.context.scene.collection.objects.link(ice)
 print("ice", len(co), "points", flush=True)
 q = w.Paint("ice")
 where = q.node("ShaderNodeNewGeometry").outputs["Position"]
-line = q.node("ShaderNodeCombineXYZ", 0.0, 0.0, q.number("layers")).outputs[0]
-ash = q.ramp(q.node("ShaderNodeTexNoise", line, None, 3.3, 5.0, 0.75).outputs[0], (0.555, 0.0), (0.64, 1.0))  # the ash of old eruptions
-ash = q.sum("MULTIPLY", ash, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.1, 6.0, 0.7).outputs[0], (0.38, 0.0), (0.60, 1.0)))
-cloud = q.node("ShaderNodeTexNoise", where, None, 0.55, 7.0, 0.65).outputs[0]
-veins = q.node("ShaderNodeTexVoronoi", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeTexNoise", where, None, 0.9, 5.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 0.85, feature="DISTANCE_TO_EDGE").outputs[0]
-veins = q.sum("MULTIPLY", q.ramp(veins, (0.0, 1.0), (0.022, 0.0)), q.ramp(cloud, (0.40, 0.0), (0.58, 0.9)))  # healed cracks, white with air
-bubbles = q.ramp(q.node("ShaderNodeTexVoronoi", where, None, 34.0).outputs[0], (0.10, 1.0), (0.20, 0.0))  # air, in strings of small pearls
-bubbles = q.sum("MULTIPLY", bubbles, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.9, 5.0, 0.7).outputs[0], (0.54, 0.0), (0.66, 0.8)))
-veins = q.sum("MAXIMUM", veins, bubbles)
-milk = q.sum("MAXIMUM", veins, q.ramp(cloud, (0.56, 0.0), (0.78, 0.45)))
-colour = q.mix(milk, (0.040, 0.120, 0.150), (0.56, 0.66, 0.69))
-colour = q.mix(q.sum("MULTIPLY", ash, 0.88), colour, (0.012, 0.014, 0.016))
-q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.05, q.sum("MULTIPLY", milk, 0.25)), IOR=1.31, Specular_IOR_Level=0.6)
-q.set(Subsurface_Weight=0.5, Subsurface_Scale=0.12)
-q.body.inputs["Subsurface Radius"].default_value = (0.2, 0.7, 1.0)
+geo = q.node("ShaderNodeNewGeometry")
+noise = lambda at, scale, detail=5.0, rough=0.6: q.node("ShaderNodeTexNoise", at, None, scale, detail, rough).outputs[0]  # noqa: E731
+vec = lambda a, b, how="ADD": q.node("ShaderNodeVectorMath", a, b, operation=how).outputs[0]  # noqa: E731
 # its wet skin is all small cups with sharp rims, drawn out along the tunnel, and each of them throws a glint
-drawn = q.node("ShaderNodeMapping", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeVectorMath", q.node("ShaderNodeTexNoise", where, None, 1.3, 3.0, 0.5).outputs[1], (0.45, 0.45, 0.45), operation="MULTIPLY").outputs[0], operation="ADD").outputs[0], None, None, (1.0, 0.5, 1.0)).outputs[0]
-ripple = q.node("ShaderNodeTexNoise", where, None, 9.0, 4.0, 0.55).outputs[0]
+drawn = q.node("ShaderNodeMapping", vec(where, vec(q.node("ShaderNodeTexNoise", where, None, 1.3, 3.0, 0.5).outputs[1], (0.45, 0.45, 0.45), "MULTIPLY")), None, None, (1.0, 0.5, 1.0)).outputs[0]
 dint = q.node("ShaderNodeTexVoronoi", drawn, None, 4.2).outputs[0]
-dint = q.sum("ADD", q.sum("MULTIPLY", dint, dint), q.sum("MULTIPLY", q.node("ShaderNodeTexVoronoi", drawn, None, 10.5).outputs[0], 0.12))
-skin = q.bump(q.sum("ADD", dint, q.sum("MULTIPLY", ripple, 0.22)), 0.085, 1.0)
-q.set(Normal=skin, Coat_Weight=1.0, Coat_Roughness=0.015, Coat_IOR=1.45)
+dint = q.sum("ADD", q.sum("MULTIPLY", dint, dint), q.sum("MULTIPLY", q.node("ShaderNodeTexVoronoi", drawn, None, 10.5).outputs[0], 0.10))
+skin = q.bump(q.sum("ADD", dint, q.sum("MULTIPLY", noise(where, 6.0, 2.0, 0.4), 0.16)), 0.080, 1.0)
+q.set(Normal=skin, Coat_Weight=1.0, Coat_Roughness=0.015, Coat_IOR=1.36)
 q.put(skin, q.body.inputs["Coat Normal"])
+# and through that skin one sees into the ice, bent by every cup: what lies a hand deep, an arm deep, and a man's height deep
+way = q.node("ShaderNodeVectorMath", vec(geo.outputs["Incoming"], (-1, -1, -1), "MULTIPLY"), skin, operation="REFRACT")
+way.inputs["Scale"].default_value = 0.763
+
+
+def inside(deep):
+    return vec(where, vec(way.outputs[0], (deep,) * 3, "MULTIPLY"))
+
+
+a, b, c = inside(0.10), inside(0.42), inside(1.30)
+
+
+def fissure(at, scale, thin, much):
+    """Planes along which it once broke and healed: seen edge on they are lines, and every one fades out somewhere."""
+    bend = vec(q.node("ShaderNodeTexNoise", at, None, 0.6, 2.0, 0.5).outputs[1], (0.9, 0.9, 0.9), "MULTIPLY")
+    edge = q.node("ShaderNodeTexVoronoi", vec(at, bend), None, scale, feature="DISTANCE_TO_EDGE").outputs[0]
+    return q.sum("MULTIPLY", q.sum("MULTIPLY", q.ramp(edge, (0.0, 1.0), (thin, 0.0)), q.ramp(noise(at, 0.8), (0.46, 0.0), (0.64, 1.0))), much)
+
+
+def dirt(at, scale, much):
+    """Sand and ash, blown onto the snow each summer and frozen in: in layers, in clouds of specks."""
+    apart = q.node("ShaderNodeSeparateXYZ", at)
+    level = q.sum("ADD", q.sum("ADD", apart.outputs[2], q.sum("MULTIPLY", apart.outputs[0], 0.22)), q.sum("MULTIPLY", noise(at, 0.55, 3.0), 1.1))
+    year = q.ramp(noise(q.node("ShaderNodeCombineXYZ", 0.0, 0.0, level).outputs[0], 2.6, 5.0, 0.75), (0.53, 0.0), (0.66, 1.0))
+    speck = q.ramp(noise(at, scale, 3.0, 0.65), (0.50, 0.0), (0.66, 1.0))
+    return q.sum("MULTIPLY", q.sum("MULTIPLY", year, q.sum("ADD", 0.25, speck)), much)
+
+
+white = q.sum("MAXIMUM", q.sum("MAXIMUM", fissure(b, 0.75, 0.030, 0.35), fissure(c, 0.50, 0.075, 0.28)), q.ramp(noise(b, 0.9, 7.0, 0.65), (0.55, 0.0), (0.80, 0.40)))
+dark = q.sum("MAXIMUM", dirt(a, 26.0, 0.75), dirt(c, 7.0, 0.62))
+low = q.ramp(q.node("ShaderNodeSeparateXYZ", where).outputs[2], (0.0, 1.0), (0.5, 0.0))  # the melt has splashed the foot of the walls
+dark = q.sum("MAXIMUM", dark, q.sum("MULTIPLY", low, q.ramp(noise(where, 5.0, 7.0, 0.7), (0.42, 0.0), (0.60, 0.8))))
+day = q.sum("ADD", q.sum("MULTIPLY", q.ramp(noise(c, 0.42, 5.0, 0.6), (0.34, 0.10), (0.66, 1.0)), 0.85), q.sum("MULTIPLY", q.ramp(noise(b, 1.9, 5.0, 0.6), (0.36, 0.0), (0.66, 1.0)), 0.45))
 # clear ice shows the day behind it bent: every facet looks somewhere else, one into the light, the next into the dark
-bent = q.node("ShaderNodeVectorMath", skin, (0.35, 0.62, 0.70), operation="DOT_PRODUCT").outputs[1]
-bent = q.ramp(q.sum("ADD", q.sum("MULTIPLY", bent, 0.5), 0.5), (0.10, 0.42), (0.90, 1.45))
-specks = q.ramp(q.node("ShaderNodeTexNoise", where, None, 26.0, 4.0, 0.7).outputs[0], (0.655, 0.0), (0.69, 1.0))  # sand and ash, frozen in
-specks = q.sum("MULTIPLY", specks, q.ramp(q.node("ShaderNodeTexNoise", where, None, 0.8, 5.0, 0.65).outputs[0], (0.44, 0.0), (0.60, 1.0)))
-ash = q.sum("MAXIMUM", ash, specks)
-glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("through"), 1.5, operation="POWER").outputs[0], bent), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
-glow = q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", veins, 0.9)))
-glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
-deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.012, 0.135, 0.190), (0.235, 0.500, 0.545))  # the thicker, the bluer
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.4 if light == "day" else 0.090))
+bent = q.node("ShaderNodeVectorMath", way.outputs[0], (0.35, 0.62, 0.70), operation="DOT_PRODUCT").outputs[1]
+bent = q.ramp(q.sum("ADD", q.sum("MULTIPLY", bent, 0.5), 0.5), (0.15, 0.50), (0.90, 1.30))
+glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("through"), 1.4, operation="POWER").outputs[0], bent), q.sum("ADD", 0.35, day))
+glow = q.sum("MULTIPLY", q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, white)), q.sum("SUBTRACT", 1.0, dark))
+q.set(Base_Color=q.mix(dark, q.mix(white, (0.020, 0.075, 0.095), (0.30, 0.40, 0.43)), (0.012, 0.013, 0.014)), Roughness=0.10, IOR=1.31, Specular_IOR_Level=0.3)
+deep = q.mix(q.ramp(glow, (0.12, 0.0), (1.2, 1.0)), (0.012, 0.125, 0.185), (0.265, 0.520, 0.560))  # the thicker, the bluer
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.092))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
@@ -149,8 +166,9 @@ def strew(name, many, low, high, near=1.2, far=END + 4):
     kit.scatter(name, stones, np.stack([b, a, floor(b, a) - 0.25 * size], -1), size, [1] * len(stones), 0.9)
 
 
-strew("gravel", int(52000 * (1 if fine == 1 else 0.6)), 0.018, 0.10)
-strew("cobbles", 2600, 0.07, 0.42)
+strew("grit", int(90000 * (1 if fine == 1 else 0.6)), 0.007, 0.03)
+strew("gravel", int(26000 * (1 if fine == 1 else 0.6)), 0.018, 0.14)
+strew("cobbles", 900, 0.07, 0.62)
 pool = w.sheet("pool", *np.meshgrid([-9.0, 9.0], [0.5, END + 6]), np.full((2, 2), -0.115))
 k = w.Paint("pool")
 k.set(Base_Color=(0.006, 0.010, 0.012, 1), Roughness=0.02, IOR=1.33, Transmission_Weight=0.85)
@@ -163,6 +181,10 @@ X = across * (Y * 0.9)
 rise = 0.25 * (Y - END) ** 0.8 * 0.10 + 1.8 * w.lay(swell, X, Y, 160) * np.clip((Y - END) / 40, 0, 1) - 0.05
 snow = w.sheet("outside", X, Y, rise)
 s = w.snow_paint(w.Paint("outside"))
+s.set(Normal=s.bump(s.scan("snow_field_aerial", "height", 7.0, 0.5), 0.25, 1.0))
+a = END * 14 ** r.uniform(size=900)
+c = r.uniform(-0.8, 0.8, 900) * a
+kit.scatter("erratics", stones, np.stack([c, a, 0.025 * (a - END) ** 0.8 + 1.8 * w.lay(swell, c, a, 160) * np.clip((a - END) / 40, 0, 1) - 0.1], -1), np.clip(0.12 * (1 + r.pareto(1.5, 900)), 0, 1.6), [1] * len(stones), 0.6)
 snow.data.materials.append(s.m)
 
 if light == "night":

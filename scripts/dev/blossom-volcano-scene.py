@@ -9,6 +9,7 @@ names the scans.
     for l in day night; do python scripts/dev/blossom-volcano-scene.py $l /tmp/bv/$l.exr 1920 1200 64; done
 """
 import importlib
+import math
 import os
 import sys
 
@@ -28,7 +29,27 @@ land = w.Land("fuji", 187.0, -40, 640, level=833.0)
 
 # ---- the mountain: old snow down to some 2000 metres, tongues of it farther in the gullies, cinders and woods below
 shore = w.under_water(3.0, 14)
-line = lambda x, y, z: np.clip((z - 1060) / 120, -14, 5.0) - 2.2  # noqa: E731
+Y, across = np.meshgrid(np.arange(9000, 30000, 60.0), np.linspace(-0.5, 0.5, 400), indexing="ij")
+H = land(across * Y, Y)
+k = np.unravel_index(H.argmax(), H.shape)
+top = float((across * Y)[k]), float(Y[k])  # the summit
+ribs = [w.gaussian_filter(np.random.default_rng(40 + n).normal(size=(n * 3, 48)), (1.2, 5), mode="wrap") for n in (70, 170, 420)]
+ribs = [a / a.std() for a in ribs]
+
+
+def ribbed(x, y):
+    """Its gullies all run down from the top, side by side, and no two are alike: from about -1 to 1, low in a gully."""
+    turn = np.arctan2(x - top[0], y - top[1]) / math.tau + 0.5
+    away = np.hypot(x - top[0], y - top[1])
+    each = [w.map_coordinates(a, [turn * a.shape[0], away / 900 % 48], order=1, mode="grid-wrap") for a in ribs]
+    return (0.60 * each[0] + 0.42 * each[1] + 0.30 * each[2]) * np.clip(away / 1100, 0, 1)
+
+
+def cut(x, y, z):
+    return z + 17 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
+
+
+line = lambda x, y, z: np.clip((z - 1290 - 390 * ribbed(x, y)) / 95, -14, 5.0) - 2.2  # noqa: E731    snow stays longest in them
 
 
 def volcano(name, wide):
@@ -42,7 +63,7 @@ def volcano(name, wide):
 
 
 w.true_mountains("foot", land, 1000, 9000, HALF, 0.0012 / fine, int(1900 * fine), line, shore, relief_=0.5, gullies=1.0, edge=3.4).data.materials.append(volcano("foot", 90))
-w.true_mountains("volcano", land, 9000, 30000, HALF, 0.0010 / fine, int(2300 * fine), line, relief_=0.9, gullies=1.0, edge=2.6).data.materials.append(volcano("volcano", 230))
+w.true_mountains("volcano", land, 9000, 30000, HALF, 0.0010 / fine, int(2300 * fine), line, cut, relief_=0.28, gullies=0.6, edge=2.6).data.materials.append(volcano("volcano", 230))
 
 # ---- the far shore: dark conifers, and here and there a cherry there too
 patchy = w.soft((512, 512), (16, 6, 2), 4)
@@ -84,13 +105,15 @@ earth.data.materials.append(p.m)
 r = np.random.default_rng(12)
 
 
-def strew(name, things, many, low, high, lean, on, near=2.5, far_=13.0, weights=None, lift=0.0, grows=False):
+def strew(name, things, many, low, high, lean, on, near=2.5, far_=13.0, weights=None, lift=0.0, grows=False, drifts=False):
     y = near * (far_ / near) ** r.uniform(size=many)
     x = r.uniform(-1, 1, many) * (y * 0.76 + 0.5)
     h = bank(x, y)
     keep = (h > on[0]) & (h < on[1])
     if grows:
         keep &= r.uniform(size=many) < tufted(x, y) * 1.3
+    if drifts:  # thick here and hardly any there, with no edge between
+        keep &= r.uniform(size=many) < np.clip(0.30 + 0.55 * w.map_coordinates(lumps, [(y / 0.05 + 40) % 512, x / 0.05 % 512], order=1, mode="grid-wrap"), 0.02, 1) ** 1.6
     x, y, h = x[keep], y[keep], np.maximum(h[keep], 0.0)
     size = r.uniform(low, high, len(x)) * (np.clip(0.45 + 0.7 * tufted(x, y), 0.35, 1.5) if grows else 1)
     kit.scatter(name, things, np.stack([x, y, h + (0.002 if on[1] < 0.02 else lift * r.random(len(x)))], -1), size, weights or [1] * len(things), lean)
@@ -102,7 +125,7 @@ lumps = w.soft((512, 512), (14, 5, 2), 9)
 def tufted(x, y):
     """Where the grass grows well; between, it is trodden and thin."""
     at = lambda k, o: w.map_coordinates(lumps, [(y / k + o) % 512, (x / k + 2 * o) % 512], order=1, mode="grid-wrap")  # noqa: E731
-    return np.clip(0.55 + 0.45 * at(0.035, 7) + 0.35 * at(0.011, 90), 0.0, 1.5) * np.clip((bank(x, y) - 0.04) / 0.16, 0, 1)
+    return np.clip(0.72 + 0.40 * at(0.035, 7) + 0.35 * at(0.011, 90), 0.0, 1.5) * np.clip((bank(x, y) - 0.04) / 0.16, 0, 1)
 
 
 grass = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("mid_a", "mid_b", "large_a", "large_b")])
@@ -118,10 +141,10 @@ for o in stones:  # old lava, gray
             if k.body.inputs["Base Color"].links:
                 k.set(Base_Color=k.mix(1.0, k.tone(k.body.inputs["Base Color"].links[0].from_socket, 0.18, 0.62), (0.86, 0.88, 0.92), "MULTIPLY"))
 strew("pebbles", stones, 60000, 0.02, 0.085, 1.0, (-0.45, 0.13))
-strew("stones", stones, 2600, 0.10, 0.34, 0.6, (-0.40, 0.10))
+strew("stones", stones, 1500, 0.06, 0.42, 0.6, (-0.40, 0.10), drifts=True)
 petals = b.fallen()
-strew("fallen", petals, 90000, 0.9, 1.4, 0.5, (0.05, 9), lift=0.035)
-strew("afloat", petals, 26000, 0.9, 1.4, 0.03, (-0.9, 0.0), 6.0, 22.0)
+strew("fallen", petals, 90000, 0.7, 1.4, 0.8, (0.05, 9), lift=0.035, drifts=True)
+strew("afloat", petals, 26000, 0.9, 1.4, 0.03, (-0.9, 0.0), 6.0, 22.0, drifts=True)
 
 # ---- the cherry trees: one we stand under, its boughs across the top of the view, and one farther along the shore
 bunches = b.clusters()
@@ -139,6 +162,6 @@ else:
     w.deepen_sky(0.62)  # the page's camera adds the colour
     w.air(30000, (0.44, 0.49, 0.57), (0.62, 0.60, 0.58), 60, mirrored=True)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
-w.focus(30.0, 0.0022)
+w.focus(30.0, 0.0065)
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
