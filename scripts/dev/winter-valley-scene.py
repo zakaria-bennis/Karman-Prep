@@ -4,7 +4,7 @@ public/places/winter-valley/CREDITS.md names them all.
 
     python scripts/dev/winter-land.py yosemite 37.7156 -119.6770 14,9000 12,40000 trees,11,7500,2.5 11:CA_YosemiteNP_2019_D19,1,8000,2
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 kloofendal_38d_partly_cloudy_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 qwantani_moonrise_puresky; ... 8k rustig_koppie_puresky
     for l in day night; do python scripts/dev/winter-valley-scene.py $l /tmp/wv/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -65,9 +65,9 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(42000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("kloofendal_38d_partly_cloudy_puresky", -84, 17, 9.0, (1, 0.84, 0.66), 0.85)
-    w.deepen_sky(1.1)
-    w.air(75000, (0.32, 0.41, 0.55), (0.56, 0.58, 0.61), -60)
+    kit.sky("rustig_koppie_puresky", -84, 14, 9.0, (1, 0.74, 0.46), 1.1)
+    w.one_sun(1.5)
+    w.air(75000, (0.25, 0.41, 0.68), (0.78, 0.64, 0.50), -62)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

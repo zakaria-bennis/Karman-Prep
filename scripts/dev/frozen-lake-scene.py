@@ -5,7 +5,7 @@ names them all.
     python scripts/dev/winter-land.py stmary 48.690 -113.520 14,9000 13,16000 11,60000 trees,12,7500,2.5
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium
     python scripts/dev/places/assets.py 2k boulder_01 namaqualand_boulder_0{2,3,4} snow_field_aerial
-    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 qwantani_moonrise_puresky rocky_ridge_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 qwantani_moonrise_puresky; ... 8k kloppenheim_06_puresky
     python scripts/dev/winter-kit.py ambient 4K Ice004 Ice003 Rock026 Rock048; python scripts/dev/winter-kit.py ambient 2K Snow008A
     for l in day night; do python scripts/dev/frozen-lake-scene.py $l /tmp/fl/$l.exr 1920 1200 64; done
 """
@@ -116,9 +116,9 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(48000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("rocky_ridge_puresky", -80, 14, 4.6, (1, 0.80, 0.58), 0.55)
-    w.deepen_sky(1.2, 0.95, (0.94, 0.98, 1.06))
-    w.air(48000, (0.32, 0.40, 0.52), (0.56, 0.55, 0.55), -60)
+    kit.sky("kloppenheim_06_puresky", -80, 11, 7.0, (1, 0.71, 0.42), 0.36)
+    w.one_sun(2.2)
+    w.air(60000, (0.27, 0.41, 0.64), (0.78, 0.62, 0.48), -62)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

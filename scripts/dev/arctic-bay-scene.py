@@ -3,7 +3,7 @@ under white mountains. Scanned snow and rock; public/places/arctic-bay/CREDITS.m
 
     python scripts/dev/winter-land.py reine 67.945 13.10 13,16000 11,50000 arctic,2,9000,3,39.5
     python scripts/dev/places/assets.py 2k snow_field_aerial boulder_01 namaqualand_boulder_0{3,4}
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 table_mountain_2_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 syferfontein_0d_clear_puresky qwantani_moonrise_puresky
     python scripts/dev/winter-kit.py ambient 2K Snow008A
     for l in day night; do python scripts/dev/arctic-bay-scene.py $l /tmp/ab/$l.exr 1920 1200 64; done
 """
@@ -137,7 +137,8 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", -74, 24, 3.6, (0.97, 0.98, 1), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
-    kit.sky("table_mountain_2_puresky", -74, 11, 5.0, (1, 0.72, 0.48), 0.9)
+    kit.sky("syferfontein_0d_clear_puresky", -74, 9.5, 6.5, (1, 0.66, 0.38), 0.34)
+    w.one_sun(5.0)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

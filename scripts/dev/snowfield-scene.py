@@ -3,7 +3,7 @@ of the Fenris range, measured at 2 m, with the sun low. Scanned snow and rock; p
 
     python scripts/dev/winter-land.py ulve -71.85 8.33 rema,2,9500,3 rema,10,24000,10 rema,32,60000,40
     python scripts/dev/places/assets.py 2k snow_field_aerial boulder_01 namaqualand_boulder_0{3,4}
-    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 mpumalanga_veld_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 rosendal_park_sunset_puresky qwantani_moonrise_puresky
     python scripts/dev/winter-kit.py ambient 2K Snow008A Snow006; python scripts/dev/winter-kit.py ambient 4K Rock026 Rock048
     python scripts/dev/winter-photo.py glacier.jpg    (Pexels 34612544, w=5000)
     for l in day night; do python scripts/dev/snowfield-scene.py $l /tmp/sf/$l.exr 1920 1200 64; done
@@ -101,8 +101,8 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", 78, 9.5, 4.2, (0.97, 0.98, 1), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
-    kit.sky("mpumalanga_veld_puresky", 64, 8.5, 6.0, (1, 0.80, 0.60), 0.8)
-    w.deepen_sky(0.9)
+    kit.sky("rosendal_park_sunset_puresky", 64, 7.5, 6.5, (1, 0.62, 0.36), 0.16)
+    w.one_sun(7.0)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

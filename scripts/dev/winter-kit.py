@@ -529,6 +529,16 @@ def deepen_sky(colour, value=1.0, tint=(1, 1, 1)):
     t.links.new(m.outputs[2], back)
 
 
+def one_sun(most):
+    """Takes the photographed sky's own sun away (nothing in it is brighter than `most`): the lamp stands lower, and gold."""
+    t = bpy.context.scene.world.node_tree
+    back = t.nodes["Background"].inputs[0]
+    n = t.nodes.new("ShaderNodeVectorMath")
+    n.operation, n.inputs[1].default_value = "MINIMUM", (most, most, most)
+    t.links.new(back.links[0].from_socket, n.inputs[0])
+    t.links.new(n.outputs[0], back)
+
+
 def air(clear, glow, warm=None, left=0.0):
     """Clear air between the eye and everything made so far, drawn by the renderer itself: twigs that cover half a dot
     before a far hill need it there (the page's `airlight` only knows one distance a dot). `clear`: how far one can
