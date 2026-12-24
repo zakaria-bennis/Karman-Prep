@@ -29,7 +29,9 @@ export const MAX_ASK = 400;
 export const MAX_EARLIER = 6;
 export const askInput = z
   .object({
-    runId: z.string().uuid(),
+    /** The run it was answered in, or the remix it is (then questionId is the remix's own id). */
+    runId: z.string().uuid().optional(),
+    remixId: z.string().uuid().optional(),
     questionId: z.string().uuid(),
     question: z.string().trim().min(1).max(MAX_ASK),
     /** "back": the student says the idea in their own words. */

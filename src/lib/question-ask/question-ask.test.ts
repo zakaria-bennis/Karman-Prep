@@ -69,6 +69,29 @@ const db = {
   }),
 } as unknown as SupabaseClient;
 
+const kept = vi.hoisted(() => ({
+  mine: null as null | { answer: string | null; correct: boolean | null },
+}));
+vi.mock("@/lib/remix/store", () => ({
+  remixStore: () => ({
+    tryOf: async () => kept.mine && { remixId: REMIX, ...kept.mine },
+    read: async () => ({
+      id: REMIX,
+      sourceId: Q,
+      skill72: "boundaries",
+      question: { ...snap.student, id: REMIX },
+      answer: "B",
+      alsoRight: [],
+      explanation: {
+        v: 1,
+        short: "Both sides are sentences.",
+        steps: [{ title: "Read each side", text: "Each side can stand alone." }],
+        wrong: { A: "A comma cannot join them.", C: "Nothing joins them.", D: "Too much." },
+      },
+    }),
+  }),
+}));
+
 import { askAboutQuestion } from "./ask";
 import { answerAsk } from "./tutor";
 import { takeAsk } from "./limit";
@@ -85,6 +108,7 @@ import { shuffleQuestion } from "@/lib/quiz/shuffle";
 
 const Q = "3f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
 const RUN = "9f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
+const REMIX = "7a2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
 const snap = {
   student: {
     id: Q,
@@ -197,6 +221,30 @@ describe("only a question the student can already read the answer to", () => {
     m.run = null;
     expect(await askAboutQuestion("s", input, ask)).toEqual(closed);
     expect(ask).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a new question they were given", () => {
+  const about = { ...input, runId: undefined, remixId: REMIX, questionId: REMIX };
+  it("can be asked about once it is answered, and only by the student who has it", async () => {
+    const ask = vi.fn(good);
+    kept.mine = null;
+    expect(await askAboutQuestion("s", about, ask)).toEqual({ ok: false, why: "closed" });
+    kept.mine = { answer: null, correct: null };
+    expect(await askAboutQuestion("s", about, ask)).toEqual({ ok: false, why: "closed" });
+    expect(ask).not.toHaveBeenCalled();
+    kept.mine = { answer: "A", correct: false };
+    expect((await askAboutQuestion("s", about, ask)).ok).toBe(true);
+    const brief = String((ask.mock.calls as unknown as [string][])[0][0]);
+    expect(brief).toContain("The student answered A, which is wrong.");
+    expect(brief).toContain("Each side can stand alone.");
+  });
+  it("needs a run or a new question to ask about", async () => {
+    const ask = vi.fn(good);
+    expect(await askAboutQuestion("s", { ...input, runId: undefined }, ask)).toEqual({
+      ok: false,
+      why: "closed",
+    });
   });
 });
 

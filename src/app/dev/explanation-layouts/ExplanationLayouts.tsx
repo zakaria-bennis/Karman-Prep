@@ -35,6 +35,7 @@ type Props = {
   view: "quiz" | "log" | "report";
   parts: boolean;
   right: boolean;
+  twice: boolean;
   ask: "0" | "1" | "limit" | "error";
   night: boolean;
   bar: boolean;
@@ -183,6 +184,7 @@ export default function ExplanationLayouts(props: Props) {
             onSubmit={() => {}}
             onFinish={() => {}}
             onAsk={onAsk}
+            missedBefore={props.twice}
           />
         </div>
       ) : view === "report" ? (

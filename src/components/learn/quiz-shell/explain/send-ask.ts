@@ -5,9 +5,9 @@ import type { TalkResult } from "@/lib/voice/talk";
 import type { AskHost } from "./ask-state";
 
 export const askFrom =
-  (from: { runId: string | null; seed?: string }): AskHost =>
+  (from: { runId?: string | null; remixId?: string; seed?: string }): AskHost =>
   async (questionId, said, earlier) => {
-    const about = { ...from, questionId, how: said.how, earlier };
+    const about = { ...from, runId: from.runId ?? undefined, questionId, how: said.how, earlier };
     if ("text" in said) return actionAskAboutQuestion({ ...about, question: said.text });
     const form = new FormData();
     form.set("about", JSON.stringify(about));

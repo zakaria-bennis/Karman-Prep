@@ -6,6 +6,7 @@
 //   ?view=quiz|log|report           the quiz, the Mistake Log, or an exam's report
 //   ?parts=0                        the same explanation as plain text, as the bank holds it today
 //   ?right=1                        answered right (missed is the default)
+//   ?twice=1                        the second miss on the same idea: the tutor speaks first
 //   ?ask=1|limit|error|0            the ask bar, answered by this page itself, or not there
 //   ?night=0                        light mode (dark is the default, as in the portal)
 //   ?bar=0                          hide the switches (for pictures)
@@ -32,6 +33,7 @@ const Params = z.object({
   view: z.enum(["quiz", "log", "report"]).default("quiz"),
   parts: flag("1"),
   right: flag("0"),
+  twice: flag("0"),
   ask: z.enum(["0", "1", "limit", "error"]).default("1"),
   night: flag("1"),
   bar: flag("1"),
@@ -51,7 +53,7 @@ export default async function ExplanationLayoutsDevPage({
   if (process.env.NODE_ENV === "production") notFound();
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
-  const { sample, skill, guide, view, parts, right, ask, night, bar } = p.data;
+  const { sample, skill, guide, view, parts, right, twice, ask, night, bar } = p.data;
   const given = skill
     ? ((await import(`./skills/${skill}.json`)).default as unknown as LayoutSample)
     : guide
@@ -64,6 +66,7 @@ export default async function ExplanationLayoutsDevPage({
       view={view}
       parts={parts === "1"}
       right={right === "1"}
+      twice={twice === "1"}
       ask={ask}
       night={night === "1"}
       bar={bar === "1"}

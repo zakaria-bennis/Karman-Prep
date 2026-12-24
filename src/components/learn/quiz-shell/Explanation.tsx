@@ -24,6 +24,7 @@ export function Explanation({
   beside = false,
   action,
   ask,
+  twice = false,
   after,
   footer,
 }: {
@@ -32,6 +33,8 @@ export function Explanation({
   beside?: boolean;
   action?: ReactNode;
   ask?: AskAbout;
+  /** This is their second miss on the same idea: the tutor speaks first. */
+  twice?: boolean;
   after?: ReactNode;
   footer?: ReactNode;
 }) {
@@ -52,7 +55,20 @@ export function Explanation({
           }
           action={action}
           again={after}
-          ask={ask && <AskBar key={`ask-${q.id}`} about={ask} missed={!review.isCorrect} />}
+          ask={
+            ask && (
+              <AskBar
+                key={`ask-${q.id}`}
+                about={ask}
+                missed={!review.isCorrect}
+                stuck={
+                  twice && !review.isCorrect
+                    ? (explained?.guide.steps ?? []).map((s) => s.lead ?? null)
+                    : undefined
+                }
+              />
+            )
+          }
           footer={footer}
         >
           {!explained && <Plain q={q} review={review} />}

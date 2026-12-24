@@ -87,7 +87,17 @@ function Round({
 }
 const UP = <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />;
 
-export function AskBar({ about, missed = false }: { about: AskAbout; missed?: boolean }) {
+export function AskBar({
+  about,
+  missed = false,
+  stuck,
+}: {
+  about: AskAbout;
+  missed?: boolean;
+  /** After a second miss on the same idea the tutor speaks first (founder, 2026-12-23) and offers the
+   *  explanation's steps, by name where they have one. */
+  stuck?: readonly (string | null)[];
+}) {
   const [words, setWords] = useState("");
   const [how, setHow] = useState<AskHow>("ask");
   const { reduced } = useShellMotion();
@@ -164,6 +174,27 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
           : about.trouble && TROUBLE[about.trouble];
   return (
     <>
+      {!!stuck?.length && count === 0 && !about.asking && !spent && (
+        <div className={styles.stuck} role="group" aria-labelledby={`${id}-stuck`}>
+          <p id={`${id}-stuck`}>You missed the same idea twice. Which step is not clear?</p>
+          <div>
+            {stuck.map((name, i) => (
+              <button
+                key={i}
+                type="button"
+                className={styles.back}
+                onClick={() =>
+                  about.ask(
+                    `Step ${i + 1} is not clear to me${name ? `: ${name}` : ""}. Can you explain it another way?`
+                  )
+                }
+              >
+                {name ?? `Step ${i + 1}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {(count > 0 || about.asking) && (
         <div className={styles.talk} role="log" aria-label="Questions about this question">
           {about.turns.map((t, i) => (

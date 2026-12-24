@@ -315,6 +315,17 @@ describe("the ask bar", () => {
     expect(screen.queryByRole("button", { name: "Ask out loud" })).toBeNull();
   });
 
+  it("speaks first after a second miss on the same idea, and asks about the step that is pressed", async () => {
+    const onAsk = vi.fn<AskHost>(async () => ({ ok: true, reply: "Read it again.", left: 2 }));
+    const pane = show("word", { onAsk, missedBefore: true });
+    const group = within(pane).getByRole("group", { name: /missed the same idea twice/ });
+    const [first] = within(group).getAllByRole("button");
+    await act(async () => void fireEvent.click(first));
+    expect(onAsk.mock.lastCall?.[1]).toMatchObject({ how: "ask" });
+    expect(JSON.stringify(onAsk.mock.lastCall?.[1])).toContain(first.textContent!);
+    expect(within(pane).queryByRole("group", { name: /missed the same idea twice/ })).toBeNull();
+  });
+
   it("keeps the next question over it", () => {
     const pane = show("word", { onAsk: vi.fn(), explanationAfter: <button>One like it</button> });
     const after = within(pane).getByRole("button", { name: "One like it" });

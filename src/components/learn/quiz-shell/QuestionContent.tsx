@@ -38,6 +38,8 @@ export type QuestionContentProps = {
   /** Closes the explanation (Send to tutor, for a tutored student). */
   explanationFooter?: ReactNode;
   explanationAsk?: AskAbout;
+  /** The student has missed a question like this one already. */
+  missedBefore?: boolean;
   explanationAfter?: ReactNode;
   /** The admin-only "Generated" mark (the host checked the viewer is an admin). */
   generated?: boolean;
@@ -108,6 +110,7 @@ export function QuestionContent(p: QuestionContentProps) {
           q={q}
           review={review}
           ask={p.explanationAsk}
+          twice={p.missedBefore}
           after={p.explanationAfter}
           footer={p.explanationFooter}
         />
