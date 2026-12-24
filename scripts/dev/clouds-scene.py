@@ -41,7 +41,7 @@ p = h.true_rock("schist", (0.062, 0.060, 0.058), (0.142, 0.134, 0.124), (0.190, 
 cover = p.snowed(p.number("lie"))
 white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.74, 0.77, 0.80), (0.86, 0.87, 0.88))
 runs = p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise((5.5, 5.5, 130), 5, 0.6, 33)), p.sum("MULTIPLY", 0.22, p.noise((2.6, 2.6, 14), 5, 0.55, 34)))
-p.finish(p.mix(cover, p.colour, white), p.node("ShaderNodeMix", cover, p.height, p.sum("ADD", 0.5, runs)).outputs[0], 0.7, 0.7)
+p.finish(p.mix(cover, p.colour, white), p.blend(cover, p.height, p.sum("ADD", 0.5, runs)), 0.7, 0.7)
 beds = h.split((70, 12.0, (0.34, 0.1, 1), 61), (26, 5.0, (0.34, 0.1, 1), 62), (9, 1.8, (0.34, 0.1, 1), 63), (95, 12.0, (1, 0.3, 0.1), 64), (34, 4.5, (1, -0.2, 0.1), 65), (12, 1.6, (1, 0.1, 0), 66), sway=14, wall=(0.66, 0.88))
 sides = dict(raw=0.3, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))], quiet=lambda x, y, z, flat: 1 - 0.86 * smooth(0.2, 1.7, snow(x, y, z, flat)))
 walls = dict(sides, calm=beds, face=-0.06, rock=((6, "marble_cliff_05", 610), (3, "marble_cliff_01", 190)), blocks=((100, 5.0), (40, 4.5), (17, 3.0), (7, 1.5)))

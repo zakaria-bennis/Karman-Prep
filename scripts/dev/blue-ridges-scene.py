@@ -31,9 +31,9 @@ wood = lambda x, y, z: np.clip(0.97 + 0.16 * np.minimum(patches(x, y, 120, 2) + 
 if h.ONLY != "land":
     # spruce, fir, pine and the grayer dead among them; crown against crown to the edge of sight
     greens = ((0.75, 0.60, (0.80, 0.98, 0.80)), (0.60, 0.46, (0.86, 1.0, 0.90)), (0.85, 0.78, (0.94, 1.0, 0.68)), (0.66, 0.66, (0.98, 0.98, 0.76)))
-    h.slim(h.grow(land, "near firs", h.varied(h.wild(h.conifers(1, ("fir",)), 2), greens), [1] * 6, 130, 420, 4.8, 0.6, 1.5, HALF, EYE, wood), 0.65, 0.95)
-    h.slim(h.grow(land, "firs", h.varied(h.wild(h.conifers(1), 2), greens), [4] * 6 + [1] * 6, 420, 1500, 5.0, 0.6, 1.5, HALF, EYE, wood), 0.65, 0.95)
-    far = h.varied(h.wild(h.conifers(2), 4, 1), greens)
+    h.slim(h.grow(land, "near firs", h.varied(h.wild(h.thin(h.conifers(1, ("fir",)), 0.6), 2), greens), [1] * 6, 130, 420, 4.8, 0.6, 1.5, HALF, EYE, wood), 0.65, 0.95)
+    h.slim(h.grow(land, "firs", h.varied(h.wild(h.thin(h.conifers(1), 0.6), 2), greens), [4] * 6 + [1] * 6, 420, 1500, 5.0, 0.6, 1.5, HALF, EYE, wood), 0.65, 0.95)
+    far = h.varied(h.wild(h.thin(h.conifers(2), 0.3), 4, 1), greens)
     mix = [12, 12, 12, 12, 1] * 3 + [3, 3, 3, 3, 1] * 3
     h.slim(h.grow(land, "far firs", far, mix, 1500, 6000, 6.0, 0.7, 1.6, HALF, EYE, wood), 0.7, 1.0)
     h.grow(land, "farther firs", far, mix, 6000, 12000, 9.0, 0.9, 1.9, HALF, EYE, wood)
