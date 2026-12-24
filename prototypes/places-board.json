@@ -4,7 +4,7 @@
   "rebuilt": {
     "savanna": [
       88,
-      85
+      86
     ],
     "golden-steppe": [
       78,
@@ -40,7 +40,7 @@
     ],
     "desert-bloom": [
       88,
-      90
+      88
     ],
     "sharp-peak": [
       93,
@@ -56,7 +56,7 @@
     ],
     "crater-lake": [
       90,
-      93
+      91
     ],
     "clouds": [
       93,
@@ -68,7 +68,7 @@
     ],
     "snowfield": [
       95,
-      90
+      89
     ],
     "waterfall-pool": [
       95,
@@ -80,7 +80,7 @@
     ],
     "sea-stacks": [
       97,
-      95
+      89
     ],
     "zion-valley": [
       93,
@@ -148,7 +148,7 @@
     ],
     "lone-volcano": [
       96,
-      93
+      88
     ],
     "autumn-brook": [
       93,
@@ -165,11 +165,14 @@
     "meadow-tarn": [
       96,
       96
+    ],
+    "fjord": [
+      82,
+      88
     ]
   },
   "passed": [],
   "now": [
-    "fjord",
     "green-hills",
     "coast",
     "canyon-pool"

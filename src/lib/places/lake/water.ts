@@ -1,6 +1,5 @@
 /* What the lakes share (lake, fjord, crater-lake, meadow-tarn, glacier-lagoon, island-lake): how still water moves in a
  * picture of it. Pieces of GLSL for a place's `stir` and `live` (lib/places/plate.ts). */
-const n = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
 
 /** The water of a lake as it moves: waves of ten lengths, each running at the speed its length gives it, all before one
  *  breeze from the left. Where a wave tilts the mirror, another part of what it mirrors shows; that is all one sees of it.
@@ -75,34 +74,5 @@ vec3 alive(vec3 light, vec2 at, float span, float steep) {
   float bright = dot(light, vec3(.3, .55, .15));
   float glint = smoothstep(.75, 1.5, abs(face) + .4 * s.z) * smoothstep(.25, 1.1, bright);
   return light * (1. + water * (.13 * face + .15 * (s.z - .4) + .55 * glint));
-}
-`;
-
-export interface Bank {
-  /** How far off it hangs, in metres: only what is farther away is veiled. */
-  far: number;
-  /** The height of its middle, and how thick it is up and down. */
-  high: number;
-  thick: number;
-  /** How wide its drifts are, and how much of it there is, 0 to 1. */
-  wide: number;
-  much: number;
-}
-
-/** `banks(at, dir, far)`: how much of the view thin mist or low cloud takes, 0 to 1. */
-export const mist = (banks: Bank[]) => /* glsl */ `
-float bank(vec2 at, vec3 dir, float far, float d, float high, float thick, float wide, float much) {
-  float swell = noise(vec2(dir.x / dir.y * d / wide * 1.7 - uTime * .0007, d * .0071)) - .5;
-  float z = (uEye + dir.z / dir.y * d - high) / thick - swell * 2.6;
-  if (abs(z) > 3.) return 0.;
-  vec2 p = vec2(dir.x / dir.y * d / wide - uTime * .0009, z * .05 + d * .0137);
-  float n = noise(p) * .58 + noise(p * vec2(2.7, 2.) + vec2(-uTime * .0014, uTime * .0011)) * .28
-          + noise(p * vec2(7.1, 4.6) + vec2(-uTime * .0021, -uTime * .0016)) * .14;
-  return smoothstep(d * .72, d * 1.15, far) * smoothstep(.74 - much * .5, 1.02 - much * .5, n + .12 * (1. - z * z)) * exp(-z * z);
-}
-float banks(vec2 at, vec3 dir, float far) {
-  float through = 1.;
-${banks.map((b) => `  through *= 1. - .8 * bank(at, dir, far, ${[b.far, b.high, b.thick, b.wide, b.much].map(n).join(", ")});`).join("\n")}
-  return 1. - through;
 }
 `;
