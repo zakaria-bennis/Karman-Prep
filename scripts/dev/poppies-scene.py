@@ -1,0 +1,117 @@
+"""Orange poppies over whole hills: the Antelope Valley in California in a wet spring, early in the morning. The land is
+measured (US Geological Survey, one metre survey); the poppies and lupines are grown (deserts-poppy.py), the grass and the
+soil are scans (Poly Haven, CC0). public/places/poppies/CREDITS.md names what it is made of.
+
+    python scripts/dev/deserts-kit.py land poppies
+    python scripts/dev/places/assets.py 2k grass_medium_01 grass_medium_02 grass_bermuda_01
+    python scripts/dev/places/assets.py 4k dry_ground_rocks sandy_gravel_02 aerial_grass_rock
+    for l in day night; do python scripts/dev/poppies-scene.py $l /tmp/poppies/poppies-$l.exr 2560 1600 192; done
+"""
+import importlib
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "places")]
+import scene_kit as kit  # noqa: E402
+
+desert = importlib.import_module("deserts-kit")
+light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
+EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "1.3:1.5:25").split(":"))
+kit.start()
+SPOT = (373000, 3841500, 200)
+
+
+class Hills(desert.Land):
+    """The survey, and on it the small unevenness of a field that no survey keeps."""
+
+    def __init__(self, *spot):
+        self.swell = desert.soft((512, 512), 9, 4)
+        super().__init__(*spot)
+
+    def at(self, x, y):
+        near = np.clip((400 - np.hypot(x, y)) / 300, 0, 1)
+        low = desert.map_coordinates(self.swell, [np.asarray(y) / 0.7 % 512, np.asarray(x) / 0.7 % 512], order=3, mode="grid-wrap")
+        return super().at(x, y) + 0.06 * low * near
+
+
+land = Hills("poppies", *SPOT)
+fine = 1.2 if width > 2000 else 1.0 if width > 1200 else 0.6
+rows = np.concatenate([np.geomspace(1.6, 500, int(1200 * fine)), np.geomspace(502, 12000, int(1400 * fine))])
+y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1900 * fine)), indexing="ij")
+x = across * (y * 0.52 + 2)
+z = land.at(x, y) - (y / 1000) ** 2 * 0.067
+slow = desert.soft((1024, 1024), 11, 3)
+
+
+def flow(seed, metres, stretch=1.0, turn=0.0):
+    """Slow unevenness over the land, about -1 to 1, in patches about `metres` across."""
+    c, s = np.cos(turn), np.sin(turn)
+    return lambda x, y: desert.map_coordinates(slow, [((y * c + x * s) / metres * 22 + seed * 137) % 1024, ((x * c - y * s) / metres / stretch * 22 + seed * 71) % 1024], order=1, mode="grid-wrap")
+
+
+wide, middle, small, tiny = flow(1, 420, 2.2, 0.3), flow(2, 60, 2.0, -0.2), flow(3, 9, 1.6, 0.4), flow(4, 1.4)
+
+
+def blooms(x, y):
+    """How thick each stands, 0 to 1: poppies in sheets that break up at their edges, lupines in drifts of their own,
+    yellow goldfields between them."""
+    afar = np.clip((np.hypot(x, y) - 40) / 200, 0, 1)
+    v = 0.55 + 0.75 * afar * wide(x, y) + 0.40 * middle(x, y) + 0.42 * (1 - 0.5 * afar) * small(x, y) + 0.22 * (1 - afar) * tiny(x, y)
+    poppy = np.clip(v / 0.8, 0, 1)
+    blue = np.clip((flow(5, 34, 2.4, 0.5)(x, y) + 0.3 * small(x, y) - 1.05) / 0.35, 0, 1)
+    gold = np.clip((flow(6, 90, 2.6, -0.4)(x, y) + 0.3 * small(x, y) - 1.0) / 0.4, 0, 1) * (1 - blue)
+    return poppy * (1 - 0.85 * blue) * (1 - 0.6 * gold), blue, gold
+
+
+steep = land.slope(x, y, 10)
+e, n = land.spot(x, y)
+turned = (land.at(x + 8, y) - land.at(x - 8, y)) / 16  # one side of a hill has more of them than the other
+poppy, blue, gold = blooms(x, y)
+hill = np.clip((y - 350) / 400, 0, 1)
+poppy = np.clip(poppy * (1 - hill) + hill * poppy * np.clip(0.85 + 2.4 * turned, 0.12, 1.2), 0, 1)
+afar = np.clip((np.hypot(x, y) - 25) / 120, 0, 1)
+colours = np.array([(0.80, 0.215, 0.012), (0.20, 0.12, 0.42), (0.80, 0.52, 0.03)])
+kinds = np.stack([poppy, blue * (1 - 0.7 * hill), gold], -1)
+carpet = np.clip(kinds.sum(-1), 0, 1)
+tint = (kinds @ colours) / (kinds.sum(-1, keepdims=True) + 1e-4)
+ground = desert.sheet("ground", x, y, z, [("carpet", carpet * (0.15 + 0.85 * afar)), ("tint", tint), ("lush", np.clip(0.55 + 0.35 * middle(x, y) + 0.3 * small(x, y), 0, 1)), ("far", afar)])
+p = desert.Paint("ground")
+soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.0), 0.495, 0.85, 0.78), p.shade(p.scan("sandy_gravel_02", "diff", 1.5, 0.8), 0.5, 0.85, 0.75))
+speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
+speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 0.9, 9.0, 0.82
+blades = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 13, 0.4), 0.5, 0.0, 1.0), (0.05, 0.5), (0.40, 1.4))
+turf = p.mix(1.0, p.mix(p.ramp(speck.outputs[0], (0.38, 0.0), (0.62, 1.0)), (0.075, 0.120, 0.028), (0.19, 0.205, 0.060)), blades, "MULTIPLY")
+base = p.mix(p.sum("MULTIPLY", p.number("lush"), p.ramp(p.number("far"), (0.0, 0.7), (1.0, 1.0))), soil, turf)
+some = p.sum("MULTIPLY", p.number("carpet"), p.ramp(speck.outputs[0], (0.36, 0.15), (0.54, 0.95)))
+p.put(p.mix(some, base, p.colour("tint")), p.body.inputs["Base Color"])
+p.body.inputs["Roughness"].default_value = 0.95
+p.body.inputs["Specular IOR Level"].default_value = 0.2
+p.put(p.bump(speck.outputs[0], 0.25, p.number("far"), p.bump(p.scan("dry_ground_rocks", "disp", 2.0), 0.04)), p.body.inputs["Normal"])
+ground.data.materials.append(p.m)
+
+flower = importlib.import_module("deserts-poppy")
+poppies, lupines = flower.poppies(12, 1, light == "night"), flower.lupines(6, 1)
+SPREAD = 0.52
+where = lambda k, least=0.0: lambda x, y: np.maximum(blooms(x, y)[k], least)
+desert.strew("poppies", poppies, land, 1100, 1.6, 22, SPREAD, 0.75, 1.25, 1.0, 0.01, where=where(0, 0.03), seed=1, lean=0.12)
+desert.strew("poppies further", poppies, land, 520, 22, 90, SPREAD, 0.95, 1.55, 1.0, 0.01, where=where(0), seed=2, lean=0.12)
+desert.strew("poppies far", poppies, land, 130, 90, 330, SPREAD, 1.4, 2.4, 1.0, 0.01, where=where(0), seed=3, lean=0.12)
+desert.strew("lupines", lupines, land, 700, 1.6, 60, SPREAD, 0.7, 1.25, 1.0, 0.01, where=where(1, 0.008), seed=4, lean=0.1)
+desert.strew("lupines far", lupines, land, 150, 60, 240, SPREAD, 1.1, 1.9, 1.0, 0.01, where=where(1), seed=5, lean=0.1)
+grass = desert.models("grass_medium_01") + desert.models("grass_medium_02")
+lush = lambda x, y: np.clip(0.45 + 0.35 * middle(x, y) + 0.4 * small(x, y), 0.05, 1)
+desert.strew("grass", grass, land, 700, 1.6, 40, SPREAD, 0.22, 0.6, where=lush, seed=6)
+desert.strew("grass far", grass, land, 120, 40, 220, SPREAD, 0.4, 0.9, where=lush, seed=7)
+brush = importlib.import_module("deserts-brush")
+desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 60, 2, 90, SPREAD, 0.35, 0.8, where=lush, seed=8)
+desert.strew("shrubs", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
+
+if light == "night":
+    desert.sky("rogland_moonlit_night", 66, 32, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
+else:
+    desert.sky("rustig_koppie_puresky", 70, 24, 9.0, (1, 0.88, 0.70), 0.75, soft=0.0093, tint=(0.80, 0.97, 1.22))
+desert.forget(globals())
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

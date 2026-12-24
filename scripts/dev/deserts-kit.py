@@ -38,6 +38,8 @@ LANDS = {
     "hot-spring": ([f"12_x{e}y{n}_WY_YellowstoneNP_2020_D20" for e in (50, 51, 52) for n in (493, 494)], 506000, 4924000, 522000, 4936000, 4),
     "hot-spring-near": (["12_x51y494_WY_YellowstoneNP_2020_D20", "12_x51y493_WY_YellowstoneNP_2020_D20"], 512000, 4929600, 514000, 4931600, 1),
     "salt-flat": (["S20W068", "S20W069", "S21W068", "S21W069"], 560000, 7700000, 700000, 7800000, 60),
+    "dragon-trees": (["N12E054", "N12E053"], 166000, 1368000, 192000, 1392000, 30),
+    "poppies": ([f"11_x{e}y{n}_CA_LosAngeles_B23" for e in (36, 37) for n in (384, 385)], 366000, 3838000, 379000, 3850000, 5),
     "red-arches": ([f"12_x{e}y{n}_UT_WestEast_B22" for e in (59, 60) for n in (425, 426)], 596000, 4242000, 609000, 4256000, 5),
     "red-arches-near": ([f"12_x{e}y425_UT_WestEast_B22" for e in (59, 60)], 599300, 4247300, 602700, 4249990, 2),
     "red-arches-wide": (["n39w110"], 590000, 4215000, 650000, 4290000, 30),
@@ -49,11 +51,11 @@ def split(tile):
     return f"{zone}_{square}", project
 
 
-def opened(tile):
+def opened(tile, first):
     import rasterio
     from rasterio.vrt import WarpedVRT
 
-    if tile[0] == "S":  # the worldwide thirty metre survey (NASA SRTM, by way of AWS Terrain Tiles)
+    if tile[0] in "NS":  # the worldwide thirty metre survey (NASA SRTM, by way of AWS Terrain Tiles)
         import gzip
 
         kept = f"{ASSETS}/land/{tile}.hgt"
@@ -62,7 +64,7 @@ def opened(tile):
             got = urllib.request.urlopen(f"https://elevation-tiles-prod.s3.amazonaws.com/skadi/{tile[:3]}/{tile}.hgt.gz", timeout=120).read()
             with open(kept, "wb") as f:
                 f.write(gzip.decompress(got))
-        return WarpedVRT(rasterio.open(kept), crs=f"EPSG:{32700 + int((int(tile[4:]) * (-1 if tile[3] == 'W' else 1) + 180) // 6) + 1}", resampling=rasterio.enums.Resampling.cubic, nodata=-9999)
+        return WarpedVRT(rasterio.open(kept), crs=f"EPSG:{(32700 if tile[0] == 'S' else 32600) + (int(first[4:]) * (-1 if first[3] == 'W' else 1) + 180) // 6 + 1}", resampling=rasterio.enums.Resampling.cubic, nodata=-9999)
     if tile[0] == "n":
         zone = int((-int(tile[4:]) + 180) // 6) + 1
         return WarpedVRT(rasterio.open(WIDE.format(tile)), crs=f"EPSG:{26900 + zone}", resampling=rasterio.enums.Resampling.bilinear, nodata=-999999)
@@ -79,7 +81,7 @@ def survey(name):
 
         z = np.full(((north - south) // step, (east - west) // step), np.nan, "f4")
         for tile in tiles:
-            with opened(tile) as d:
+            with opened(tile, tiles[0]) as d:
                 b = d.bounds
                 w, e = (max(west, math.ceil(b.left / step) * step), min(east, math.floor(b.right / step) * step))
                 s, n = (max(south, math.ceil(b.bottom / step) * step), min(north, math.floor(b.top / step) * step))

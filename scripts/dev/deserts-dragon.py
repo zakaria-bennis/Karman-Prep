@@ -12,6 +12,26 @@ quiver = importlib.import_module("deserts-quiver")
 desert = importlib.import_module("deserts-kit")
 
 
+def bark():
+    """Smooth gray skin, darker where the rain runs down it, ringed where old leaves fell."""
+    import bpy
+
+    if bpy.data.materials.get("dragon bark"):
+        return bpy.data.materials["dragon bark"]
+    p = desert.Paint("dragon bark")
+    spot = p.node("TexCoord").outputs["Object"]
+    stains = p.node("TexNoise", p.node("Mapping", spot).outputs[0])
+    stains.inputs["Vector"].links[0].from_node.inputs["Scale"].default_value = (5, 5, 1.2)
+    stains.inputs["Scale"].default_value, stains.inputs["Detail"].default_value = 1.0, 6.0
+    gray = p.ramp(stains.outputs[0], (0.32, (0.165, 0.150, 0.130)), (0.52, (0.33, 0.305, 0.27)), (0.72, (0.46, 0.43, 0.385)))
+    grain = p.ramp(p.shade(p.scan("rock_face_03", "diff", 0.9, 0.2, True), 0.5, 0.0, 1.0), (0.05, 0.6), (0.5, 1.25))
+    p.put(p.mix(1.0, gray, grain, "MULTIPLY"), p.body.inputs["Base Color"])
+    p.body.inputs["Roughness"].default_value = 0.8
+    p.body.inputs["Specular IOR Level"].default_value = 0.25
+    p.put(p.bump(p.scan("rock_face_03", "disp", 0.6, 0.4, True), 0.02), p.body.inputs["Normal"])
+    return p.m
+
+
 def tuft(r, at, way, size):
     """Stiff swords standing up and out, so thick that nothing shows between them."""
     a, b = quiver.around(way)
@@ -104,7 +124,7 @@ def grow(seed=1, tall=5.5, tips=300, spread=1.0):
     m.update(calc_edges=True)
     m.attributes.new("bark", "FLOAT", "POINT").data.foreach_set("value", np.concatenate(bark).astype("f4"))
     m.attributes.new("tone", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[np.concatenate(tones), np.ones(len(points))].astype("f4").ravel())
-    m.materials.append(quiver.wood())
+    m.materials.append(bark())
     m.materials.append(quiver.leaf())
     print("dragon tree", seed, len(points), "points", flush=True)
     return bpy.data.objects.new(f"dragon {seed}", m)
