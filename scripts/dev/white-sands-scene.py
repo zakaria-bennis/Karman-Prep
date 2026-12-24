@@ -43,7 +43,7 @@ p = desert.Paint("sand")
 WIND = 1.02
 which = p.ramp(p.number("which"), (0.35, 0.0), (0.65, 1.0))
 waves = p.mix(which, p.scan("Ground092A", "disp", 2.5, WIND, long=1.3), p.scan("Ground061", "disp", 2.9, WIND - 0.15, long=1.2))
-colour = p.shade(p.scan("Ground092A", "diff", 2.5, WIND, long=1.3), 0.5, 0.30, 1.0)
+colour = p.shade(p.scan("Ground092A", "diff", 2.5, WIND, long=1.3), 0.5, 0.10, 1.0)
 colour = p.mix(1.0, colour, p.ramp(waves, (0.1, 0.90), (0.6, 1.0)), "MULTIPLY")
 broad = p.scan("Ground093A", "disp", 47, 0.3)
 colour = p.mix(0.5, colour, p.ramp(broad, (0.2, (0.86, 0.87, 0.89)), (0.8, (1.03, 1.02, 1.0))), "MULTIPLY")
@@ -70,6 +70,6 @@ desert.strew("brush", brush.grow("rabbitbrush", 6, seed=4) + brush.grow("ricegra
 if light == "night":
     desert.sky("rogland_moonlit_night", 60, 27, 1.9, (1, 1, 1), 0.24, soft=0.008)
 else:
-    desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.87, 0.72), 0.50, soft=0.0093)
+    desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.92, 0.82), 0.50, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
