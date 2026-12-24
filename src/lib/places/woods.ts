@@ -88,7 +88,7 @@ vec3 rain(vec3 light, vec2 at, float far, vec3 lit, float slant, float many) {
     float across = (fract(q.x / lane) - .5 - (k - .5) * .7) * lane;
     float thin = max(.0011, .55 * tall / uSize.y); // never thinner than a dot of the screen: fainter instead
     float streak = exp(-across * across / (thin * thin)) * smoothstep(0., .03, along) * (1. - smoothstep(trail - .03, trail, along));
-    light += lit * streak * .0011 / thin * step(.35, k);
+    light += lit * streak * .0011 / thin * step(.35, k) * (.25 + 1.5 * chance(k * 23.)); // no two drops catch the sky alike
   }
   return light;
 }
