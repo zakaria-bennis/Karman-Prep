@@ -44,11 +44,7 @@ for (const f of want.length
       out.push("a long dash in the explanation");
     if (/disprove|do the work/i.test(JSON.stringify(s.parts))) out.push("banned words");
     if (
-      !explanationView(
-        q as never,
-        sampleReview({ ...s, plain: "" }, { parts: true, right: false }),
-        s.skill
-      )
+      !explanationView(q as never, sampleReview({ ...s, plain: "" }, { parts: true, right: false }))
     )
       out.push("no view");
   } catch (e) {

@@ -11,7 +11,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { AgainButton } from "@/components/learn/remix/AgainButton";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizReview } from "@/types/quiz";
-import { AGAIN, GUIDES, questionOf, SAMPLES, type GuideSample } from "./samples";
+import { GUIDES, questionOf, SAMPLES, type GuideSample } from "./samples";
 import styles from "./dev.module.css";
 
 const reviewOf = (s: GuideSample, answer: string): StudentQuizReview => ({
@@ -27,23 +27,31 @@ const reviewOf = (s: GuideSample, answer: string): StudentQuizReview => ({
 
 export default function ExplainWays({
   of,
+  samples,
+  answered,
+  batches,
   night,
   right,
   shuffled,
 }: {
   of: string;
+  samples: GuideSample[];
+  /** Every one is answered already (a batch to read); else only the first, and the next is to be tried. */
+  answered: boolean;
+  batches: string[];
   night: boolean;
   right: boolean;
   shuffled: boolean;
 }) {
   useMode(night);
   const mounted = useMounted();
-  const samples = useMemo(() => [GUIDES[of], AGAIN[of]].filter(Boolean), [of]);
   const [index, setIndex] = useState(0);
   // the first one is already answered; the one after it is the student's to answer
-  const [answers, setAnswers] = useState<Record<number, string>>({
-    0: right ? samples[0].correct : samples[0].picked,
-  });
+  const [answers, setAnswers] = useState<Record<number, string>>(() =>
+    Object.fromEntries(
+      (answered ? samples : samples.slice(0, 1)).map((s, i) => [i, right ? s.correct : s.picked])
+    )
+  );
   const questions = useMemo(
     () => samples.map((s, i) => questionOf(`way-${of}-${i}`, s)),
     [samples, of]
@@ -56,7 +64,7 @@ export default function ExplainWays({
     [answers, questions, samples]
   );
   const query = (q: string, r = right, n = night) =>
-    `?q=${q}${r ? "&right=1" : ""}${n ? "" : "&night=0"}${shuffled ? "&shuffled=1" : ""}`;
+    `?${q in GUIDES ? "q" : "batch"}=${q}${r ? "&right=1" : ""}${n ? "" : "&night=0"}${shuffled ? "&shuffled=1" : ""}`;
   return (
     <div className={styles.page} data-of={of}>
       {mounted && (
@@ -88,6 +96,11 @@ export default function ExplainWays({
         {SAMPLES.map((k) => (
           <Link key={k} href={query(k)} aria-current={k === of || undefined}>
             {GUIDES[k].name}
+          </Link>
+        ))}
+        {batches.map((k) => (
+          <Link key={k} href={query(k)} aria-current={k === of || undefined}>
+            {k}
           </Link>
         ))}
         <i />

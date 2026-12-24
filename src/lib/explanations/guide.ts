@@ -132,9 +132,9 @@ export function guideOfView(v: ExplanationView, right: string): Guide | null {
     };
   });
   const said = steps.filter((s) => s.say || s.math);
-  if (!said.length && v.short.say) said.push({ say: v.short.say });
+  if (!said.length && v.say) said.push({ say: v.say });
   const wrong = {
-    ...Object.fromEntries(Object.entries(v.slips).map(([l, s]) => [l, { say: s?.full ?? "" }])),
+    ...Object.fromEntries(Object.entries(v.slips).map(([l, say]) => [l, { say: say ?? "" }])),
     ...Object.fromEntries(Object.entries(v.missed).map(([a, say]) => [a, { say }])),
   };
   if (!said.length && !Object.keys(wrong).length) return null;
