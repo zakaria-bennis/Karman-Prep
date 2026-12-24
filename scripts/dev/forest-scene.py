@@ -242,7 +242,7 @@ if light == "night":
     bpy.context.scene.collection.objects.link(bpy.data.objects.new("sun", moon))
     aim(74, 34)
 else:
-    kit.sky("kloppenheim_06_puresky_8k", 84, 24, 13, (1, 0.78, 0.52))
+    kit.sky("kloppenheim_06_puresky_8k", 84, 24, 24, (1, 0.78, 0.54))
     aim(102, 21)
 if light == "edges":
     scene = bpy.context.scene
