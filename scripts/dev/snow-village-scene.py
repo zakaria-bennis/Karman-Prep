@@ -55,19 +55,22 @@ def land(x, y):
 materials = [b.wood("burnt", (0.030, 0.017, 0.010), (0.125, 0.070, 0.040)), b.plaster(), b.wood("shutters", (0.030, 0.045, 0.030), (0.070, 0.085, 0.060)), b.wood("frames", (0.42, 0.40, 0.36), (0.60, 0.58, 0.54)), b.pane(1.3 if light == "day" else 2.6), b.thick_snow()]
 red = [materials[0], materials[1], b.wood("red", (0.110, 0.020, 0.014), (0.200, 0.050, 0.035)), *materials[3:]]
 grey = [b.wood("silver", (0.050, 0.042, 0.036), (0.190, 0.165, 0.140)), *materials[1:]]
-kinds = [
-    b.house("chalet", 1, materials),
-    b.house("long", 2, red, 14.5, 8.6, 2.6, 2.4, 30),
-    b.house("small", 3, grey, 8.0, 6.4, 2.5, 1.2, 36, shutters=False),
-    b.house("tall", 4, grey, 9.5, 8.2, 2.7, 2.6, 38, shutters=False, snow=0.40),
-    b.house("barn", 5, grey, 12.0, 8.8, 1.4, 2.9, 32, stone=False),
-    b.house("inn", 6, materials, 13.0, 10.0, 2.8, 2.6, 31, snow=0.7),
-]
+# no two built alike: another length, another pitch, other shutters or none, some all of wood
+SORTS = ((10, 13, 7.6, 9.0, 2.3), (13, 16, 8.0, 9.2, 2.3), (6.5, 9, 5.6, 6.8, 1.1), (8.5, 11, 7.6, 9.0, 2.7), (9, 14, 7.0, 9.5, 2.6), (12, 15, 9.5, 11, 2.7))
+
+
+def built(k, sort):
+    low_, high_, thin, thick, up = SORTS[sort]
+    barn = sort == 4
+    skins = (materials, red, grey, materials, grey)[int(r.integers(0, 5))] if not barn else grey
+    return b.house(f"house{k}", 100 + k, skins, r.uniform(low_, high_), r.uniform(thin, thick), r.uniform(1.3, 1.6) if barn else r.uniform(2.3, 2.9), up * r.uniform(0.85, 1.15), r.uniform(26, 41), stone=not barn and r.uniform() < 0.8, snow=r.uniform(0.32, 0.75), shutters=r.uniform() < 0.5)
+
+
 houses = [(-14.5, 62, 0.35, 0, 1.0), (10.5, 70, -0.5, 3, 1.0), (-25, 84, 1.25, 2, 1.0), (-7.5, 92, -0.2, 1, 1.0), (22, 91, 0.9, 5, 1.0), (13, 112, 0.15, 0, 1.0), (-22, 112, 0.6, 3, 1.0), (36, 118, -0.35, 4, 1.0), (-42, 104, -0.3, 4, 0.95),
           (-4, 133, 1.4, 2, 1.0), (27, 141, 0.4, 1, 0.95), (-31, 140, 0.0, 0, 1.0), (-50, 134, 1.0, 2, 1.0), (8, 160, -0.6, 3, 1.0), (49, 150, 1.2, 0, 1.0), (-16, 171, 0.3, 5, 0.9), (-60, 172, 0.5, 4, 1.0)]  # fmt: skip
 smoke = []
-for x, y, turn, k, size in houses:
-    o, flue = kinds[k]
+for n, (x, y, turn, k, size) in enumerate(houses):
+    o, flue = built(n, k)
     z = float(land(np.array([x]), np.array([y]))[0]) - 0.25
     w.stand(o, x, y, z, size, turn)
     smoke.append((x + size * (flue[0] * math.cos(turn) - flue[1] * math.sin(turn)), y + size * (flue[0] * math.sin(turn) + flue[1] * math.cos(turn)), z + size * flue[2]))
@@ -142,6 +145,29 @@ while y < 58:
                 h.quads(v, [(0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (6, 7, 1, 0)], m)
     y += 2.5
 bpy.context.scene.collection.objects.link(h.object("fence", grey))
+
+# ---- the wire that brings the light: crooked poles along the road, and what hangs between them
+tops = []
+for y in (24.0, 47.0, 73.0, 99.0, 126.0, 152.0):
+    x = road(y) + 3.4
+    z = float(land(np.array([x]), np.array([y]))[0])
+    pole = b.House(int(y))
+    pole.box((-0.11, -0.11, -1), (0.11, 0.11, 7.6), 0)
+    pole.box((-0.75, -0.06, 6.9), (0.75, 0.06, 7.02), 0)
+    pole.box((-0.75, -0.07, 7.02), (0.75, 0.07, 7.09), 5)
+    w.stand(pole.object("pole", grey), x, y, z, 1.0, r.normal(0.1, 0.1), tuple(r.normal(0, 0.03, 2)))
+    tops.append(np.array([x, y, z + 7.05]))
+wires = []
+for p0, p1 in zip(tops, tops[1:]):
+    for side in (-0.68, 0.0, 0.68):
+        q = np.linspace(0, 1, 24)[:, None]
+        wires.append(p0 * (1 - q) + p1 * q + [side, 0, 0] - np.array([0, 0, 1]) * 2.6 * q * (1 - q))
+data = bpy.data.hair_curves.new("wires")
+data.add_curves([24] * len(wires))
+data.attributes["position"].data.foreach_set("vector", np.concatenate(wires).astype("f4").ravel())
+data.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", np.full(24 * len(wires), 0.012, "f4"))
+data.materials.append(grey[0])
+bpy.context.scene.collection.objects.link(bpy.data.objects.new("wires", data))
 
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 42, 30, 3.2, (1, 0.97, 0.92), 0.18)

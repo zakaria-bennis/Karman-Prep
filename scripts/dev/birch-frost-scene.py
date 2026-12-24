@@ -67,7 +67,7 @@ def floor(x, y):
     z = on(x, y)
     for a, b in humps:  # the snow is hollow close round a trunk, and heaped a little further out
         d = np.hypot(x - a, y - b)
-        z = z - 0.10 * np.exp(-((d / 0.24) ** 2)) + 0.07 * np.exp(-(((d - 0.55) / 0.35) ** 2))
+        z = z + 0.13 * np.exp(-((d / 0.42) ** 2)) * (0.6 + 0.6 * np.sin(7 * a + np.arctan2(y - b, x - a)))
     return z
 
 
@@ -95,16 +95,16 @@ def bark(old=False):
     lines = p.ramp(wide(5.0, 95.0, 1.0, 3.0), (0.55, 0.0), (0.62, 1.0))  # the pores, long and thin, lying across
     band = p.ramp(wide(1.0, 3.0, 1.0, 5.0), (0.47, 0.0), (0.60, 1.0))  # many of them here, hardly one there
     lines = p.sum("MULTIPLY", lines, p.sum("ADD", 0.25, p.sum("MULTIPLY", band, p.sum("ADD", 0.15, own))))
-    torn = wide(4.5, 2.2, 1.6, 7.0, 0.7)  # black where the bark has split
-    split = p.ramp(p.sum("ADD", torn, p.sum("ADD", p.ramp(foot, (0.0, 0.26), (1.0, 0.0)), p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.12))), (0.59, 0.0), (0.65, 1.0))
+    torn = wide(3.2, 1.5, 1.3, 9.0, 0.72)  # black where the bark has split
+    split = p.ramp(p.sum("ADD", torn, p.sum("ADD", p.ramp(foot, (0.0, 0.26), (1.0, 0.0)), p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.12))), (0.56, 0.0), (0.61, 1.0))
     peel = wide(2.2, 16.0, 1.0, 6.0)
     c = p.mix(p.ramp(peel, (0.35, 0.0), (0.70, 1.0)), (0.66, 0.645, 0.62), (0.42, 0.37, 0.33))
-    c = p.mix(p.sum("MULTIPLY", lines, 0.85), c, (0.055, 0.042, 0.036))
+    c = p.mix(p.sum("MULTIPLY", lines, 0.55), c, (0.055, 0.042, 0.036))
     c = p.mix(p.sum("MULTIPLY", split, 0.95), c, p.mix(torn, (0.012, 0.011, 0.011), (0.060, 0.054, 0.050)))
     c = p.tone(c, 1.0, p.sum("ADD", 0.72, p.sum("MULTIPLY", p.sum("FRACT", p.sum("MULTIPLY", own, 9.7)), 0.38)))
     if old:
         plates = wide(9.0, 2.6, 1.0, 8.0, 0.7)
-        c = p.mix(p.ramp(plates, (0.36, 0.0), (0.66, 1.0)), (0.030, 0.024, 0.021), (0.170, 0.140, 0.118))
+        c = p.mix(p.ramp(plates, (0.36, 0.0), (0.66, 1.0)), (0.030, 0.024, 0.021), (0.135, 0.124, 0.115))
         lines, split = 0.0, p.ramp(plates, (0.30, 0.9), (0.55, 0.0))
     side = p.node("ShaderNodeMath", p.sum("SUBTRACT", p.number("around"), 2.4), operation="COSINE").outputs[0]
     rime = p.ramp(p.sum("ADD", p.sum("MULTIPLY", side, 0.34), wide(9.0, 7.0, 3.0, 8.0, 0.75)), (0.66, 0.0), (0.86, 0.9))
@@ -128,7 +128,7 @@ def trunk(tree, skin):
     wide = np.interp(step, np.arange(n), rad) * 1.22
     up = line[:, 2] - line[0, 2] - 0.2
     turn = np.linspace(0, math.tau, 56)
-    knots = w.soft((256, 64), (7, 2.5), 5)
+    knots = w.soft((256, 64), (7, 2.5), int(len(data.points) % 97))
     lump = 1 + 0.095 * knots[(up[:, None] * 13 % 256).astype(int), (turn / math.tau * 63).astype(int) % 63][:, :]
     lump = w.gaussian_filter(lump, (3, 1), mode=("nearest", "wrap"))
     foot = 1 + (0.55 + 0.35 * np.sin(turn * 4 + 1)) * np.exp(-np.clip(up, 0, None) / 0.16)[:, None]
@@ -144,8 +144,8 @@ def trunk(tree, skin):
 kinds = []
 for k in range(9):
     tall = r.uniform(13, 18)
-    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.12, 0.10, 0.09) if k in (3, 7) else (0.40, 0.375, 0.355), stout=r.uniform(0.27, 0.46), foot=r.uniform(0.26, 0.42), limb=0.5)
-    kinds.append((tree, trunk(tree, OTHER if k in (3, 7) else BARK)))
+    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.12, 0.10, 0.09) if k in (7, 8) else (0.40, 0.375, 0.355), stout=r.uniform(0.27, 0.46), foot=r.uniform(0.26, 0.42), limb=0.5)
+    kinds.append((tree, trunk(tree, OTHER if k in (7, 8) else BARK)))
 for k, (x, y) in enumerate(spots):
     size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.022, 2)
     for o in kinds[k % 9 if k < 9 else int(r.integers(0, 9))]:
