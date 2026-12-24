@@ -31,7 +31,7 @@ FROST = (0.86, 0.885, 0.92)
 # ---- the mountains behind, under dark woods white with frost
 meet = lambda x, y, z: z - 45 * np.clip((1400 - y) / 600, 0, 1)  # noqa: E731    under the meadow, where they meet
 hills = w.bare_rock("hills", 190, (0.95, 0.97, 1.0), 0.5)
-w.true_mountains("hills", land, 700, 30000, HALF, 0.0018 / fine, int(1500 * fine), 0.1, meet, relief_=0.6).data.materials.append(hills.m)
+w.true_mountains("hills", land, 700, 30000, HALF, 0.0014 / fine, int(1900 * fine), 0.1, meet, relief_=0.6).data.materials.append(hills.m)
 patchy = w.soft((512, 512), (16, 6, 2), 4)
 
 
@@ -42,7 +42,7 @@ def wood(x, y, z):
 
 far = t.grown_firs(0.2, 0.3)  # white only at their tips: from here the woods are dark
 t.grow("copses", far, [1] * 6, land, EYE, 900, 3000, 9, 0.7, 1.3, wood, HALF)
-t.grow("slopes", far, [1] * 6, land, EYE, 3000, 11000, 11.5, 0.8, 2.1, wood, HALF, top=1000)
+t.grow("slopes", far, [1] * 6, land, EYE, 3000, 11000, 9.5, 0.9, 2.4, wood, HALF, top=1000)
 
 # ---- the ground: a meadow that swells and dips a little
 swell = w.relief("snow_field_aerial")
@@ -58,6 +58,7 @@ x = across * (y * 0.62 + 1.0)
 floor = w.sheet("floor", x, y, ground(x, y) * np.clip(1.4 - y / 700, 0, 1))
 p = w.Paint("floor")
 p.set(Base_Color=p.mix(0.65, p.tone(p.scan("snow_03", "colour", 1.7), 0.7, 0.75), (0.47, 0.45, 0.45)), Roughness=0.9)
+p.set(Normal=p.bump(p.scan("snow_03", "height", 0.55, 0.7), 0.012, 1.0, p.bump(p.scan("snow_field_aerial", "height", 3.1, 1.3), 0.05, 1.0)))  # crusted, trodden, blown
 floor.data.materials.append(p.m)
 
 
@@ -117,6 +118,7 @@ sow("yonder", thin[3:], [1, 1], 16, 190, int(210000 * many), 0.9, 2.1, 1.2, of=3
 sow("reeds", reeds, [2, 3, 2, 3], 2.2, 70, 12000, 0.7, 1.35, 1.6, of=4)
 sow("seeds", seeds, [3, 3, 3, 3], 1.2, 30, 9000, 1.4, 2.4, 0.7, of=5)
 sow("heather", heather, [2, 2, 3, 3, 3], 9, 90, 520, 0.45, 1.3, 1.0, lean=0.3, of=6)
+sow("stubble", thin, [1, 1, 3, 2, 2], 2.2, 45, int(70000 * many), 0.35, 0.85, 0.0, lean=0.5, of=7)  # what still looks out of the snow
 sow("matted", tufts, [1, 1, 1, 3, 3, 3, 3, 3], 2.6, 26, int(30000 * many), 0.8, 1.6, 0.9, -0.03, 0.95, of=2)  # what the first snow pressed down
 
 
@@ -206,11 +208,11 @@ for side in (-1, 1):
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 70, 15, 5.0, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
-    w.air(7000, (0.017, 0.040, 0.072))
+    w.air(14000, (0.017, 0.040, 0.072))
 else:
     kit.sky("qwantani_sunset_puresky", 33, 4.8, 9.0, (1, 0.55, 0.28), 0.27)
     w.one_sun(8.0)
-    w.air(4600, (0.25, 0.32, 0.45), (0.84, 0.55, 0.31), 36)
+    w.air(11000, (0.25, 0.33, 0.48), (0.84, 0.55, 0.31), 36)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(24.0, 0.0028)
 w.strip()
