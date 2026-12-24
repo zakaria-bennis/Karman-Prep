@@ -1,7 +1,7 @@
 // Where each place behind the portal comes from, for the Picture credits page (/credits). A place cannot join
-// the rotation (visit.ts) without a line here. The full list of what each is made of is beside its pictures,
+// the rotation (today.ts) without a line here. The full list of what each is made of is beside its pictures,
 // in public/places/<name>/CREDITS.md; the names each survey asks for are in SURVEYS.
-import type { PLACE_NAMES } from "./visit";
+import type { PLACE_NAMES } from "./today";
 
 export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 
