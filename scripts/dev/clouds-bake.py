@@ -1,11 +1,10 @@
 """Everything the sea of clouds needs on the device: the two renders, and the shapes its moving clouds are made of.
 
-    python scripts/dev/clouds-bake.py plates /tmp/day.exr /tmp/night.exr     (from clouds-scene.py)
-    python scripts/dev/clouds-bake.py stars        the Milky Way, out of a photographed night
+    python scripts/dev/clouds-bake.py depth /tmp/day.exr    (from clouds-scene.py), after places/plate.py
     python scripts/dev/clouds-bake.py land         where the mountains stand in the clouds, and their shadows
     python scripts/dev/clouds-bake.py clouds       soft noise, heaps and billows
 
-Needs $PLACE_ASSETS with clouds-land.py's files; for the stars, assets.py 16k rogland_clear_night (450 MB). Writes public/places/clouds/. The numbers match clouds-scene.py and src/lib/places/clouds/.
+Needs $PLACE_ASSETS with clouds-land.py's files. Writes public/places/clouds/. The numbers match clouds-scene.py and src/lib/places/clouds/.
 """
 import json
 import math
@@ -14,8 +13,11 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, maximum_filter, map_coordinates, median_filter, minimum_filter
+from scipy.ndimage import gaussian_filter, map_coordinates, minimum_filter
 from scipy.spatial import cKDTree
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+import camera  # noqa: E402
 
 OUT = "public/places/clouds"
 ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
@@ -25,7 +27,6 @@ AWAY, FROM, TURN = 6000.0, 38.0, 12.0
 SUN_LEFT, SUN_HIGH, MOON_HIGH = 96.0, 9.0, 22.0
 BASE = 1860.0  # where the clouds' tops lie, metres above the sea: zero for the clouds
 NEAR, FAR = 2500.0, 62000.0  # the distances depth.webp runs between
-AZIMUTH, LIFT, ROLL = 172.0, 34.0, 0.0  # where in the photographed night the camera looks
 WIDE = 32000.0  # land.webp: this square, half of it left of the camera and half right
 
 
@@ -38,34 +39,16 @@ def unit(a):
     return (a - a.min()) / (a.max() - a.min())
 
 
-def layers(path):
-    import OpenEXR
-
-    light = where = None
-    for part in OpenEXR.File(path).parts:
-        for key, channel in part.channels.items():
-            name = f"{part.name() or ''}.{key}"
-            if "Combined" in name:
-                light = channel.pixels[..., :3].astype("f4")
-            elif "Position" in name:
-                where = where or {}
-                where[key[-1]] = channel.pixels.astype("f4")
-    if set(where) != set("XYZ"):
-        raise SystemExit(f"no positions in {path}: {list(where)}")
-    return light, np.stack([where[a] for a in "XYZ"], -1)
-
-
-def bake_plates(day, night):
-    """day.webp and night.webp: the square root of the light, over its brightest. depth.webp: red and green, how far
-    each point is, in twelve bits (all 255 for the sky); near.webp, the same, soft, for the drifting view."""
-    c, where = layers(day)
-    h, w = c.shape[:2]
+def bake_depth(day):
+    """depth.webp: red and green, how far each point is, in twelve bits, since clouds must meet the rock without a
+    step (all 255 for the sky); near.webp, the same, soft, for the drifting view. In place of the ones plate.py makes."""
+    where = camera.read(day)[1]
+    h, w = where.shape[:2]
+    y, x = (np.arange(round(1920 * h / w)) * w / 1920).astype(int), (np.arange(1920) * w / 1920).astype(int)
+    where = where[y][:, x]
+    h, w = where.shape[:2]
     far = np.linalg.norm(where - [0, 0, EYE], axis=-1)
     sky = np.abs(where).sum(-1) < 1e-3
-    top = {}
-    for name, light in (("day", c), ("night", layers(night)[0])):
-        top[name] = float(np.percentile(light[~sky] if name == "night" else light, 99.8))
-        save(f"{name}.webp", np.sqrt(np.clip(light / top[name], 0, 1)), 92)
     d = np.clip(np.log(np.where(sky, FAR, far).clip(NEAR, FAR) / NEAR) / np.log(FAR / NEAR), 0, 1)
     n = np.minimum((d * 4096).astype(int), 4095)
     code = np.stack([n >> 4, (n & 15) * 17, np.zeros_like(n)], -1)
@@ -73,72 +56,7 @@ def bake_plates(day, night):
     Image.fromarray(code.astype("u1")).save(f"{OUT}/depth.webp", lossless=True, method=6)
     small = d[: h // 4 * 4, : w // 4 * 4].reshape(h // 4, 4, w // 4, 4).min((1, 3))
     save("near.webp", gaussian_filter(minimum_filter(small, 7), 4), 90)
-    json.dump({"width": w, "height": h, "top": top}, open(f"{OUT}/plate.json", "w"))
-
-
-def photographed_night(path):
-    """The upper half of a 16k .hdr, unpacked by hand: whole, it would not fit in memory."""
-    from numba import njit
-
-    @njit
-    def unpack(d, at, h, w):
-        out = np.empty((h, w, 4), np.uint8)
-        for y in range(h):
-            at += 4
-            for c in range(4):
-                x = 0
-                while x < w:
-                    n = int(d[at])
-                    if n > 128:  # the same value, n - 128 times
-                        out[y, x : x + n - 128, c] = d[at + 1]
-                        x, at = x + n - 128, at + 2
-                    else:
-                        out[y, x : x + n, c] = d[at + 1 : at + 1 + n]
-                        x, at = x + n, at + 1 + n
-        return out
-
-    raw = np.fromfile(path, "u1")
-    head = raw[:2000].tobytes()
-    size = head.index(b"\n\n") + 2
-    start = head.index(b"\n", size) + 1
-    _, h, _, w = head[size:start].split()
-    p = unpack(raw, start, int(h) // 2 + 400, int(w))
-    return p[..., :3] * np.ldexp(np.float32(1), p[..., 3].astype("i4") - 136)[..., None]
-
-
-def bake_stars():
-    """A real night, turned so that its Milky Way climbs from behind the mountains. The photograph's own brown glow is
-    taken away and only stars and band are kept, for the site to lay on its own dark sky."""
-    e = photographed_night(f"{ASSETS}/rogland_clear_night/rogland_clear_night.hdr")
-    w, h, over = 1920, 600, 2
-    half = math.tan(math.radians(HALF))
-    X, Y = np.meshgrid((np.arange(w * over) + 0.5) / (w * over) * 2 - 1, (np.arange(h * over) + 0.5) / (1200 * over))
-    d = np.stack([X * half, np.ones_like(X), (1 - Y * 2) * half * 1200 / w], -1)
-    d /= np.linalg.norm(d, axis=-1, keepdims=True)
-    roll, up, az = math.radians(ROLL), math.radians(LIFT), math.radians(AZIMUTH)
-    x, y, z = d[..., 0], d[..., 1], d[..., 2]
-    x, z = x * math.cos(roll) - z * math.sin(roll), x * math.sin(roll) + z * math.cos(roll)
-    y, z = y * math.cos(up) - z * math.sin(up), y * math.sin(up) + z * math.cos(up)
-    u = ((np.arctan2(x, y) + az) / math.tau % 1) * 16384 - 0.5
-    v = (0.5 - np.arcsin(z) / math.pi) * 8192 - 0.5
-    c = np.stack([map_coordinates(np.asarray(e[..., k]), [v, u], order=1) for k in range(3)], -1)
-    c = c.reshape(h, over, w, over, 3).mean((1, 3))
-    glow = np.stack([gaussian_filter(median_filter(c[..., k], 13), 3) for k in range(3)], -1)  # the sky without its stars
-    points = np.clip(c - glow, 0, None)
-    points = np.clip(points - 1.6 * np.median(points[points > 0]), 0, None)
-    grey = glow.mean(-1)
-    floor = gaussian_filter(np.percentile(grey, 8, axis=1), 40)[:, None]
-    band = np.clip(grey - floor, 0, None)[..., None] * (0.35 * glow / grey[..., None] + 0.65)
-    print("stars", np.percentile(points, [90, 99, 99.9]), "band", np.percentile(band, [50, 90, 99]))
-    bright = 0.8 * np.clip(points - 0.42 * points.max(-1, keepdims=True).clip(0, 1), 0, None) ** 1.6 * (points.max(-1, keepdims=True) > 0.35)
-    # each star again as one small round dot: the photograph's own are smeared by its lens
-    peak = bright.max(-1)
-    v, u = np.nonzero((peak == maximum_filter(peak, 7)) & (peak > 0.02))
-    dots = np.zeros_like(bright)
-    dots[v, u] = np.minimum(bright[v, u], 3)
-    bright = np.stack([gaussian_filter(dots[..., k], 0.62) for k in range(3)], -1) * 2.4
-    print(len(v), "stars")
-    save("stars.webp", np.sqrt(np.clip(0.55 * bright / (1 + bright) + 0.6 * band, 0, 1)), 88)
+    os.remove(f"{OUT}/noise.webp")  # these clouds have their own
 
 
 def bake_land():
@@ -225,5 +143,5 @@ def bake_clouds():
     save("puff.webp", np.concatenate([np.concatenate(list(cube[r * 12 : r * 12 + 12]), 1) for r in range(8)]), 90)
 
 
-{"plates": bake_plates, "stars": bake_stars, "land": bake_land, "clouds": bake_clouds}[sys.argv[1]](*sys.argv[2:])
+{"depth": bake_depth, "land": bake_land, "clouds": bake_clouds}[sys.argv[1]](*sys.argv[2:])
 print({f: os.path.getsize(f"{OUT}/{f}") // 1000 for f in sorted(os.listdir(OUT))}, "KB")

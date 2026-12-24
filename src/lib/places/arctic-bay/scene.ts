@@ -1,15 +1,14 @@
 /* The shore at Reine in Lofoten, with broken sea ice riding a slow swell (scripts/dev/arctic-bay-scene.py).
  * The mask is where the water is open. */
 import { loadPlate } from "@/lib/places/plate";
-import { GLITTER, SKYLINE, SLOW_SKY } from "@/lib/places/winter";
+import { GLITTER, SKYLINE } from "@/lib/places/winter";
 
 const shader =
   GLITTER +
-  SLOW_SKY +
   SKYLINE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  vec2 to = at + cloudward(at, .007);
+  vec2 to = at;
   vec3 dir = look(at);
   float sea = smoothstep(-.004, -.03, dir.z / dir.y);
   // the swell: ice and water rise and sink together, wave after wave toward the shore
@@ -34,19 +33,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light += uLight * vec3(.022, .028, .036) * exp(-dot(light, vec3(.33)) * 7.);
   float water = mask(at), sky = step(50000., far);
   light *= 1. + 3. * (1. - water) * glitter(at, far, dot(light, vec3(.33)) * mix(9., 1., uLight));
-  light = mix(light, mix(vec3(.028, .042, .062), vec3(.56, .62, .74), uLight), (1. - exp(-far * .00002)) * (1. - sky));
-  // sea smoke: cold air on warmer water, in low torn wisps
+  light = airlight(light, dir, far, 60000., mix(vec3(.022, .038, .056), vec3(.46, .56, .70), uLight));
+  // sea smoke: very cold air on warmer water, in low torn wisps along the far shore, no higher than a house
   float height = uEye + dir.z * 420.;
-  float roll = noise(vec2(at.x * 1.1 - uTime * .0021, height * .008 - uTime * .0022)) * .6
-             + noise(vec2(at.x * 3.4 - uTime * .0048, height * .021 - uTime * .0058)) * .4;
-  float smoke = smoothstep(90., 420., far) * (1. - sky) * smoothstep(.38, .76, roll) * exp(-abs(height) / 7.);
-  // and cloud across the peaks
-  float up = uEye + dir.z * 3600.;
-  float rag = noise(vec2(at.x * .55 - uTime * .0010, .2 + up * .0004)) * .6
-            + noise(vec2(at.x * 1.7 - uTime * .0022, .7 + up * .0013 - uTime * .0007)) * .4;
-  float cloud = smoothstep(1500., 3600., far) * (1. - sky) * smoothstep(.44, .80, rag) * exp(-pow((up - 430.) / 190., 2.));
-  vec3 white = mix(vec3(.036, .058, .102), vec3(.88, .88, .93), uLight);
-  return mix(light, white, clamp(smoke * mix(.95, .6, uLight) + cloud * .42, 0., .8));
+  float roll = noise(vec2(at.x * 1.1 - uTime * .0021, height * .012 - uTime * .0022)) * .6
+             + noise(vec2(at.x * 3.4 - uTime * .0048, height * .034 - uTime * .0058)) * .4;
+  float smoke = smoothstep(120., 520., far) * (1. - sky) * smoothstep(.44, .80, roll) * exp(-abs(height) / 3.);
+  return mix(light, mix(vec3(.050, .066, .086), vec3(.62, .66, .73), uLight), smoke * .4);
 }
 `;
 

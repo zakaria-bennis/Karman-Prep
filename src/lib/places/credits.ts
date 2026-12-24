@@ -75,6 +75,14 @@ export const SURVEYS = {
     licence: CC_BY,
     changed: "With snow, cracks and ledges added",
   },
+  arctic: {
+    land: "Alaska",
+    by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
+    href: "https://www.pgc.umn.edu/data/arcticdem/",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own snow, cracks and ledges added",
+  },
   newZealand: {
     land: "New Zealand",
     by: "Sourced from the LINZ Data Service",
@@ -91,7 +99,7 @@ export const SURVEYS = {
   },
   sentinel: {
     land: "The colors of the land",
-    by: "Contains modified Copernicus Sentinel data 2024 and 2025",
+    by: "Contains modified Copernicus Sentinel data 2022 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
   },
@@ -119,7 +127,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
   },
   lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
-  dunes: { name: "The dunes", where: "Great Sand Dunes, Colorado", survey: "usgs" },
+  dunes: {
+    name: "The dunes",
+    where: "Great Sand Dunes, Colorado",
+    survey: "usgs",
+    also: ["sentinel", "naip"],
+  },
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
     name: "The flower meadow",
@@ -137,6 +150,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
     survey: "usgs",
+    also: ["sentinel", "naip"],
   },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
@@ -150,14 +164,23 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "White Sands and the San Andres Mountains, New Mexico",
     survey: "usgs",
   },
-  "crater-lake": { name: "Crater Lake", where: "Klamath County, Oregon", survey: "usgs" },
+  "crater-lake": {
+    name: "The crater lake",
+    where: "Lake Rotomahana and Mount Tarawera, New Zealand",
+    survey: "newZealand",
+  },
   "pale-towers": {
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
   },
   coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
-  "river-bend": { name: "The river bend", where: "Horseshoe Bend, Arizona", survey: "usgs" },
+  "river-bend": {
+    name: "The river bend",
+    where: "Horseshoe Bend, Arizona",
+    survey: "usgs",
+    also: ["naip", "sentinel"],
+  },
   fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
   "desert-bloom": {
     name: "The desert in bloom",
@@ -183,6 +206,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red buttes",
     where: "Eagle Mesa, Monument Valley, Utah",
     survey: "usgs",
+    also: ["sentinel"],
   },
   "frost-meadow": {
     name: "The frost meadow",
@@ -251,7 +275,8 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "sharp-peak": {
     name: "The sharp peak",
     where: "Mount Huntington, the Alaska Range",
-    survey: "usgs",
+    survey: "arctic",
+    also: ["usgs"],
   },
   "canyon-pool": {
     name: "The canyon pool",

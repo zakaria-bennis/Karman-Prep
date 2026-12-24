@@ -1,13 +1,14 @@
 """The white sands: a crest of white gypsum leading out toward the San Andres Mountains. The land is measured (White
-Sands, New Mexico, one metre survey); the ripples and the sand are scanned (ambientCG, CC0).
+Sands, New Mexico, one metre survey); the ripples and the sand are scanned (ambientCG, CC0), the yuccas grown.
 public/places/white-sands/CREDITS.md names them all.
 
     python scripts/dev/deserts-kit.py land white-sands white-sands-near white-sands-wide
     python scripts/dev/deserts-kit.py scans 4K Ground061 Ground092A Ground093A
     python scripts/dev/places/assets.py 4k aerial_ground_rock
-    python scripts/dev/places/assets.py 8k mpumalanga_veld_puresky qwantani_moonrise_puresky
-    for l in day night; do python scripts/dev/white-sands-scene.py $l /tmp/white/white-sands-$l.exr 1920 1200 72; done
-    python scripts/dev/deserts-plate.py white-sands /tmp/white 4.6 -3 30 1.35 0.42
+    python scripts/dev/places/assets.py 2k mpumalanga_veld_puresky rogland_moonlit_night
+    for l in day night; do python scripts/dev/white-sands-scene.py $l /tmp/white/white-sands-$l.exr 2560 1600 192; done
+    PLACE_SKY=<8k mpumalanga_veld_puresky.hdr>:60:1:0.5 PLACE_STARS=32.8:270:9:0.045:-60 \\
+        python scripts/dev/deserts-plate.py white-sands /tmp/white 4.6 -3 30 1.1 0.6
 """
 import importlib
 import os
@@ -25,17 +26,18 @@ EYE, PITCH, HALF = 4.6, -3.0, 30.0
 kit.start()
 land = desert.Land("white-sands", 380336, 3631503, 269.6, 0.6)
 
-fine = 1.0 if width > 1200 else 0.5
+fine = 1.2 if width > 2000 else 1.0 if width > 1200 else 0.6
 rows = np.concatenate([np.geomspace(5, 5000, int(2400 * fine)), np.geomspace(5010, 60000, int(900 * fine))])
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1900 * fine)), indexing="ij")
 x = across * (y * 0.62 + 6)
 z = land.at(x, y)
 z = z - (y / 1000) ** 2 * 0.067  # the Earth is round
 steep = land.slope(x, y)
-patch = desert.map_coordinates(desert.soft((512, 512), 14, 3), [y * 2.4 % 512, x * 2.4 % 512], order=1, mode="wrap")
+patch = desert.map_coordinates(desert.soft((512, 512), 14, 3), [y * 2.4 % 512, x * 2.4 % 512], order=1, mode="grid-wrap")
 ripple = np.clip((31 - steep) / 8, 0, 1) * np.clip(0.75 + 0.3 * patch, 0.3, 1.15)
 rock = np.clip((y - 9000) / 9000, 0, 1) * np.clip((z + (y / 1000) ** 2 * 0.067 - 12) / 60 + 0.4, 0, 1)
-sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 30) / 70, 0, 1) * ripple), ("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("rock", rock)])
+seen = importlib.import_module("deserts-truth").Seen("white-sands")
+sand = desert.sheet("sand", x, y, z, [("true", seen.colour(land, x, y)), ("afar", np.clip((np.hypot(x, y) - 30) / 70, 0, 1) * ripple), ("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("rock", rock)])
 
 p = desert.Paint("sand")
 WIND = 1.02
@@ -45,7 +47,7 @@ colour = p.shade(p.scan("Ground092A", "diff", 2.5, WIND, long=1.3), 0.5, 0.30, 1
 colour = p.mix(1.0, colour, p.ramp(waves, (0.1, 0.90), (0.6, 1.0)), "MULTIPLY")
 broad = p.scan("Ground093A", "disp", 47, 0.3)
 colour = p.mix(0.5, colour, p.ramp(broad, (0.2, (0.86, 0.87, 0.89)), (0.8, (1.03, 1.02, 1.0))), "MULTIPLY")
-stone = p.mix(0.6, p.scan("aerial_ground_rock", "diff", 900, 0.4), (0.150, 0.120, 0.105))
+stone = p.mix(0.8, p.colour("true"), p.ramp(p.shade(p.scan("aerial_ground_rock", "diff", 900, 0.4), 0.5, 0.0, 1.0), (0.05, 0.5), (0.4, 1.4)), "MULTIPLY")
 p.put(p.mix(p.number("rock"), colour, stone), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.85
 p.body.inputs["Specular IOR Level"].default_value = 0.2
@@ -55,8 +57,16 @@ wide = p.bump(p.scan("Ground092A", "disp", 7.8, WIND + 0.1, long=1.6), 0.026, p.
 p.put(p.bump(waves, 0.021, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
+# soaptree yucca and a little dry brush: they stand where the sand has let them, mostly in the hollows
+brush = importlib.import_module("deserts-brush")
+field = desert.soft((512, 512), 10, 9)
+grows = lambda x, y: np.clip((16 - land.slope(x, y)) / 8, 0, 1) * np.clip(desert.map_coordinates(field, [y / 1.8 % 512, x / 1.8 % 512], order=1, mode="grid-wrap") * 1.3 - 0.9, 0, 1)
+desert.strew("yucca", brush.grow("yucca", 9, seed=3), land, 0.9, 14, 420, 0.60, 0.7, 1.7, 1.4, 0.05, grows, 0.10, seed=31)
+desert.strew("brush", brush.grow("rabbitbrush", 6, seed=4) + brush.grow("ricegrass", 6, seed=5), land, 1.8, 16, 520, 0.60, 0.5, 1.2, 1.5, 0.05, grows, 0.10, seed=32)
+
 if light == "night":
-    desert.sky("qwantani_moonrise_puresky", 60, 27, 1.9, (0.66, 0.78, 1), 0.32)
+    desert.sky("rogland_moonlit_night", 60, 27, 1.9, (1, 1, 1), 0.24, soft=0.008)
 else:
-    desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.86, 0.70), 0.55)
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+    desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.87, 0.72), 0.50, soft=0.0093)
+desert.forget(globals())
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

@@ -27,7 +27,7 @@ WIDE = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TI
 # is laid over `<name>`, and that over `<name>-wide`, the ten metre survey, for mountains far off
 LANDS = {
     "dunes": ([f"13_x{e}y{n}_{CO}" for e in (44, 45) for n in (418, 419)], 444000, 4177000, 456000, 4190000, 4),
-    "dunes-near": ([f"13_x45y419_{CO}"], 450900, 4182100, 452700, 4184300, 1),
+    "dunes-near": ([f"13_x{e}y419_{CO}" for e in (44, 45)], 449700, 4180600, 451500, 4184200, 1),
     "red-buttes": ([f"12_x{e}y{n}_UT_WestEast_B22" for e in (57, 58, 59) for n in (410, 411)], 574000, 4095000, 594000, 4110000, 5),
     "red-buttes-near": ([f"12_x{e}y410_UT_WestEast_B22" for e in (57, 58)], 578000, 4095000, 582800, 4099600, 1),
     "red-buttes-wide": (["n37w111", "n38w111"], 545000, 4062000, 592000, 4112000, 25),
@@ -95,9 +95,10 @@ def survey(name):
 
 class Land:
     """Measured land seen from one spot: `at(x, y)` is the height above that spot, x to the right, y ahead. `sharpen`
-    gives crests back the edge the survey rounds off."""
+    gives crests back the edge the survey rounds off; `combed` (metres) takes out waves lower than that, which are the
+    laser's stripes and not the sand's."""
 
-    def __init__(self, name, east, north, bearing, sharpen=0.0):
+    def __init__(self, name, east, north, bearing, sharpen=0.0, combed=0.0):
         self.layers = []
         for key in (name + "-wide", name, name + "-near"):
             if key not in LANDS:
@@ -105,6 +106,14 @@ class Land:
             z, west, top, step = survey(key)
             hole = np.isnan(z)
             z = np.where(hole, np.nanmin(z), z)
+            if combed and step <= 4:  # the scanner's own stripes, north to south and a few centimetres high
+                wave = gaussian_filter(z, (0, 0.7 / step)) - gaussian_filter(z, (0, 5.0 / step))
+                loud = gaussian_filter(np.minimum(np.abs(wave), 4 * combed), 3 / step)  # crests and hollows, not stripes
+                quiet = np.exp(-((loud / combed) ** 2))
+                stripe = gaussian_filter(wave * quiet, (12 / step, 0)) / (gaussian_filter(quiet, (12 / step, 0)) + 0.05)
+                z = z - stripe * quiet
+                even = gaussian_filter(z, (1.5 / step, 3.4 / step))  # and open sand lies smooth
+                z = z + (even - z) * np.exp(-((gaussian_filter(np.abs(z - even), 2.5 / step) / (0.8 * combed)) ** 2))
             if sharpen:
                 z = z + sharpen * (z - gaussian_filter(z, 1.6))
             # how much of this layer to use: all of it, fading out at its edge
@@ -186,7 +195,11 @@ def sheet(name, x, y, z, fields=()):
     m.polygons.foreach_set("loop_start", np.arange(0, faces.size, 4, dtype="i4"))
     m.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
     for key, values in fields:
-        m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", values.astype("f4").ravel())
+        if values.ndim > x.ndim:  # a colour
+            values = np.concatenate([values, np.ones((*x.shape, 1))], -1)
+            m.attributes.new(key, "FLOAT_COLOR", "POINT").data.foreach_set("color", values.astype("f4").ravel())
+        else:
+            m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", values.astype("f4").ravel())
     m.update(calc_edges=True)
     o = bpy.data.objects.new(name, m)
     bpy.context.scene.collection.objects.link(o)
@@ -284,6 +297,9 @@ class Paint:
     def number(self, key):
         return self.node("Attribute", attribute_name=key).outputs["Fac"]
 
+    def colour(self, key):
+        return self.node("Attribute", attribute_name=key).outputs["Color"]
+
     def shade(self, colour, hue=0.5, sat=1.0, value=1.0):
         return self.node("HueSaturation", hue, sat, value, 1.0, colour).outputs[0]
 
@@ -352,39 +368,89 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, s
     o = bpy.data.objects.new("sun", lamp)
     o.rotation_euler = (math.radians(90 - sun_high), 0, math.radians(sun_left) + math.pi)
     scene.collection.objects.link(o)
-    scene.view_layers[0].cycles.denoising_store_passes = True  # deserts-plate.py gives a little of the grain back
+    # these scenes are large: memory before speed. Scans at 2048 points are still finer than the camera sees
+    scene.cycles.debug_use_compact_bvh = True
+    scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
+    scene.view_layers[0].cycles.denoising_store_passes = True  # camera.py gives a little of the grain back
+
+
+def forget(names):
+    """Lets go of everything large a scene's script still holds (`globals()`): Blender has its own copy by now."""
+    import gc
+
+    for key, v in list(names.items()):
+        if isinstance(v, np.ndarray) and v.nbytes > 1e6 or type(v).__name__ in ("Land", "Seen", "Plain"):
+            del names[key]
+    gc.collect()
 
 
 def red_rock(name):
-    """The rock country of Utah: red walls broken by upright cracks, skirts of shale and rubble below them, red sand on
-    the flats. The sheet says how steep it is (`steep`, 1 is upright), where the sand gives way to stones (`patch`) and
-    how close it is (`close`, 1 at the eye): rock at one's feet must not wear the cracks of a cliff."""
+    """The rock country of Utah: red walls with upright cracks and the dark varnish that water leaves on them, skirts of
+    thin red beds and rubble below, red sand on the flats. The sheet says how steep it is (`steep`, 1 is upright), where
+    the sand gives way to stones (`patch`) and how close it is (`close`, 1 at the eye): rock at one's feet must not wear
+    the cracks of a cliff."""
     p = Paint(name)
     close = p.number("close")
     wall = p.ramp(p.number("steep"), (0.50, 0.0), (0.66, 1.0))
-    slant = p.ramp(p.number("steep"), (0.11, 0.0), (0.27, 1.0))
+    slant = p.ramp(p.number("steep"), (0.13, 0.0), (0.30, 1.0))
     joint = p.scan("marble_cliff_04", "disp", 95, 0.4, True)
     crack = p.scan("marble_cliff_02", "disp", 38, 1.1, True)
-    rock = p.mix(0.5, p.scan("rock_face", "diff", 60, 0.2, True), p.scan("marble_cliff_02", "diff", 46, 0.8, True))
-    rock = p.mix(0.8, rock, p.ramp(joint, (0.25, 0.40), (0.6, 1.10)), "MULTIPLY")
-    rock = p.mix(0.5, p.shade(rock, 0.5, 1.0, 1.15), (0.36, 0.125, 0.060))
+    spot = p.node("NewGeometry").outputs["Position"]
+
+    def streaks(wide, tall, detail=5.0, seed=0.0):
+        place = p.node("Mapping", spot, vector_type="TEXTURE")
+        place.inputs["Scale"].default_value, place.inputs["Location"].default_value = (wide, wide, tall), (seed, seed, seed)
+        n = p.node("TexNoise", place.outputs[0])
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = 1.0, detail, 0.62
+        return n.outputs[0]
+
+    rock = p.mix(0.5, p.scan("rock_face", "diff", 41, 0.2, True), p.scan("marble_cliff_02", "diff", 33, 0.8, True))
+    rock = p.mix(0.45, p.shade(rock, 0.5, 1.0, 1.10), (0.47, 0.172, 0.078))
+    # beds seen on the wall as faint level lines, a little paler or redder than each other
+    rock = p.mix(0.45, rock, p.ramp(streaks(400, 5.5, 6), (0.34, (0.62, 0.52, 0.48)), (0.52, (1.0, 1.0, 1.0)), (0.68, (1.32, 1.22, 1.14))), "MULTIPLY")
+    # varnish: nearly black, down from the ledges in curtains, each with thinner threads inside
+    curtain = p.sum("MULTIPLY", p.ramp(streaks(44, 260, 4, 11), (0.45, 0.0), (0.56, 1.0)), p.ramp(streaks(4.5, 95, 5, 3), (0.36, 0.25), (0.56, 1.0)))
+    rock = p.mix(p.sum("MULTIPLY", curtain, 0.80), rock, p.mix(1.0, rock, (0.30, 0.27, 0.29), "MULTIPLY"))
+    rock = p.mix(p.sum("MULTIPLY", p.ramp(streaks(3.2, 60, 4, 29), (0.60, 0.0), (0.72, 1.0)), 0.35), rock, (0.47, 0.25, 0.16))
+    rock = p.mix(0.75, rock, p.ramp(joint, (0.22, 0.32), (0.55, 1.10)), "MULTIPLY")
     # thin beds of shale and rubble, lying level: dark red, brown and now and then pale
     beds = p.scan("cliff_side", "diff", 44, 0.5, True)
-    skirt = p.mix(0.45, p.shade(beds, 0.49, 0.95, 0.85), (0.24, 0.092, 0.052))
-    skirt = p.mix(0.4, skirt, p.shade(p.scan("red_laterite_soil_stones", "diff", 9, 0.9, True), 0.5, 1.0, 1.2))
-    near_rock = p.mix(0.5, p.shade(p.scan("rock_face_03", "diff", 2.6, 0.5, True), 0.485, 1.2, 0.95), (0.27, 0.098, 0.050))
+    skirt = p.mix(0.45, p.shade(beds, 0.49, 0.95, 0.80), (0.185, 0.062, 0.040))
+    skirt = p.mix(0.6, skirt, p.ramp(streaks(300, 7.5, 7, 5), (0.36, (0.52, 0.46, 0.44)), (0.50, (1.0, 1.0, 1.0)), (0.66, (1.45, 1.36, 1.26))), "MULTIPLY")
+    skirt = p.mix(0.45, skirt, p.shade(p.scan("red_laterite_soil_stones", "diff", 9, 0.9, True), 0.5, 1.0, 1.05))
+    near_rock = p.mix(0.5, p.shade(p.scan("rock_face_03", "diff", 2.6, 0.5, True), 0.485, 1.2, 0.85), (0.24, 0.085, 0.045))
+    # the bed each point of the land lies in, dark or pale (deserts-rock.beds); 0 where the scene gives none
+    bed = p.node("Attribute", attribute_name="bed").outputs["Fac"]
+    banded = p.sum("GREATER_THAN", bed, 0.01)
+    tone = p.ramp(p.sum("MULTIPLY", bed, 0.5), (0.27, (0.50, 0.44, 0.43)), (0.5, (1.0, 1.0, 1.0)), (0.74, (1.75, 1.72, 1.62)))
+    near_rock = p.mix(p.sum("MULTIPLY", banded, 0.9), near_rock, tone, "MULTIPLY")
+    skirt = p.mix(p.sum("MULTIPLY", banded, 0.7), skirt, tone, "MULTIPLY")
+    near_rock = p.mix(0.55, near_rock, p.ramp(streaks(60, 0.9, 7, 5), (0.36, (0.55, 0.50, 0.48)), (0.50, (1.0, 1.0, 1.0)), (0.66, (1.35, 1.25, 1.15))), "MULTIPLY")
     skirt = p.mix(close, skirt, near_rock)
-    sandy = p.shade(p.scan("red_sand", "diff", 3.1), 0.497, 1.35, 0.98)
-    stony = p.shade(p.scan("red_laterite_soil_stones", "diff", 2.7, 0.7), 0.505, 1.1, 1.6)
-    flat = p.mix(p.ramp(p.number("patch"), (0.35, 0.0), (0.65, 1.0)), sandy, stony)
+    sandy = p.shade(p.scan("red_sand", "diff", 3.1), 0.505, 1.12, 1.30)
+    stony = p.shade(p.scan("red_laterite_soil_stones", "diff", 2.7, 0.7), 0.506, 1.05, 1.75)
+    flat = p.mix(p.ramp(p.sum("ADD", p.sum("MULTIPLY", p.number("patch"), 0.7), p.sum("MULTIPLY", streaks(2.6, 2.6, 5, 53), 0.5)), (0.60, 0.0), (0.76, 0.85)), sandy, stony)
+    flat = p.mix(0.5, flat, p.ramp(streaks(3.4, 3.4, 6, 17), (0.36, (0.60, 0.57, 0.56)), (0.64, (1.24, 1.18, 1.12))), "MULTIPLY")
+    # pale washed sand where water runs after rain, and dark crumbs of dead wood below the brush
+    wash, crumbs = p.number("wash"), p.number("crumbs")
+    flat = p.mix(p.sum("MULTIPLY", wash, 0.8), flat, p.mix(0.5, p.shade(p.scan("red_sand", "diff", 2.3, 1.2), 0.51, 0.75, 1.75), (0.50, 0.27, 0.165)))
+    speck = p.ramp(p.sum("ADD", p.sum("MULTIPLY", crumbs, 0.42), streaks(0.05, 0.05, 4, 41)), (0.76, 0.0), (0.92, 1.0))
+    flat = p.mix(p.sum("MULTIPLY", crumbs, 0.30), flat, (0.17, 0.080, 0.048))
+    flat = p.mix(p.sum("MULTIPLY", speck, 0.75), flat, p.ramp(streaks(0.02, 0.02, 2, 47), (0.4, (0.055, 0.036, 0.027)), (0.66, (0.27, 0.19, 0.125))))
+    # the ground's true colour, where the scene gives it (deserts-truth.py), with the scans' own light and dark
+    true = p.colour("true")
+    known = p.sum("GREATER_THAN", p.shade(true, 0.5, 0.0, 1.0), 0.001)
+    grain = lambda c, middle: p.mix(1.0, p.shade(c, 0.5, 0.0, 1.0), (1 / middle,) * 3, "MULTIPLY")
+    flat = p.mix(p.sum("MULTIPLY", known, 0.62), flat, p.mix(1.0, true, grain(flat, 0.19), "MULTIPLY"))
+    skirt = p.mix(p.sum("MULTIPLY", known, 0.22), skirt, p.mix(1.0, true, grain(skirt, 0.115), "MULTIPLY"))
     p.put(p.mix(wall, p.mix(slant, flat, skirt), p.mix(close, rock, near_rock)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.2
-    small = p.bump(p.mix(0.5, p.scan("red_sand", "disp", 3.1), p.scan("red_laterite_soil_stones", "disp", 2.7, 0.7)), 0.05)
+    small = p.bump(p.mix(0.28, p.scan("red_sand", "disp", 3.1), p.scan("red_laterite_soil_stones", "disp", 2.7, 0.7)), 0.040, p.ramp(streaks(2.2, 2.2, 5, 67), (0.40, 0.10), (0.64, 1.0)))
     small = p.bump(p.scan("rock_face_03", "disp", 2.6, 0.5, True), 0.16, p.sum("MULTIPLY", slant, close), small)
     distant = p.sum("MULTIPLY", slant, p.sum("SUBTRACT", 1.0, close))
     height = p.sum("ADD", joint, p.sum("MULTIPLY", crack, 0.5))
-    p.put(p.bump(height, 6.0, p.sum("MULTIPLY", distant, 0.9), small), p.body.inputs["Normal"])
+    p.put(p.bump(height, 3.5, p.sum("MULTIPLY", distant, 0.9), small), p.body.inputs["Normal"])
     return p.m
 
 

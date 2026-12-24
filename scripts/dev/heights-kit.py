@@ -67,6 +67,58 @@ class Land:
 
         return look
 
+    def aerial(self, name, soften=9.0):
+        """The ground photographed from the air (heights-land.py ... photo) with that day's sun taken out: shade is lifted
+        over `soften` metres. Gives look(x, y) -> red, green, blue and how green a spot is (above 0.15: leaves), and
+        writes the picture Paint.above() lays."""
+        from PIL import Image
+
+        root = f"{kit.ASSETS}/{name}/photo"
+        box = json.load(open(root + ".json"))
+        c = (np.asarray(Image.open(root + ".png"), "f4") / 255) ** 2.2
+        red, infra = np.asarray(Image.open(root + ".png"))[..., 0].astype("f4"), np.asarray(Image.open(root + "-ir.png"), "f4")
+        step = (box["east"] - box["west"]) / c.shape[1]
+        dim = c.mean(-1) + 0.004
+        around, wide = (np.exp(gaussian_filter(np.log(dim), s / step)) for s in (soften, 160))
+        c = c * np.clip(wide / around, 0.7, 3.0)[..., None] ** 0.75
+        Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(root + "-even.png")
+        self.box, self.even = box, root + "-even.png"
+        every = np.dstack([c, (infra - red) / (infra + red + 1)]).astype("f4")
+
+        def look(x, y):
+            b, x, y = self.b, np.asarray(x, "f8"), np.asarray(y, "f8")
+            e, n = self.east + y * math.sin(b) + x * math.cos(b), self.north + y * math.cos(b) - x * math.sin(b)
+            at = [(box["north"] - n) / step - 0.5, (e - box["west"]) / step - 0.5]
+            return np.stack([map_coordinates(every[..., k], at, order=1, mode="nearest") for k in range(4)], -1)
+
+        return look
+
+    def finer(self, name, below=None):
+        """Lays the laser survey (heights-land.py ... fine) over the rest, moved up or down to meet it, and puts the
+        camera's feet back on the ground. `below`: what it says under this height is water, and is left alone."""
+        z, at = np.load(f"{kit.ASSETS}/{name}/fine.npy"), json.load(open(f"{kit.ASSETS}/{name}/fine.json"))
+        rough, coarse = self.layers[-1]
+        n, e = at["north"] - np.arange(z.shape[0]) * at["step"], at["east"] + np.arange(z.shape[1]) * at["step"]
+        old = np.empty_like(z)
+        for k in range(0, len(n), 400):
+            r, c = np.meshgrid((coarse["north"] - n[k : k + 400]) / coarse["step"], (e - coarse["east"]) / coarse["step"], indexing="ij")
+            old[k : k + 400] = map_coordinates(rough, [r, c], order=1, mode="nearest")
+        bad = np.isnan(z) | (z < below if below is not None else False)
+        z = np.where(bad, old, z - np.median((z - old)[~bad][::97]))
+        self.layers.append((z.astype("f4"), at))
+        change, self.change, self.foot = self.change, None, 0.0
+        self.foot, self.change = self.at(0.0, 0.0), change
+        print("feet", self.foot, "m above the sea", flush=True)
+
+    def steep(self, x, y, d=5.0):
+        """How steep it is over `d` metres: 1 is 45 degrees."""
+        return np.hypot(self.at(x + d, y) - self.at(x - d, y), self.at(x, y + d) - self.at(x, y - d)) / 2 / d
+
+    def hollow(self, x, y, d):
+        """How far a spot lies below the ground `d` metres around it: where soil, snow and trees gather."""
+        turns = ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))
+        return sum(self.at(x + d * a, y + d * b) for a, b in turns) / 8 - self.at(x, y)
+
     def above(self, h):
         """Metres above the sea."""
         return h + self.foot
@@ -86,7 +138,9 @@ def relief(asset, flat=0):
     if (asset, flat) not in _reliefs:
         img = bpy.data.images.load(file_of(asset, "height" if asset == "snow_field_aerial" else "disp"))  # Pillow would drop half of its sixteen bits
         n = img.size[0]
-        h = np.array(img.pixels[:], "f4").reshape(n, n, -1)[::-1, :, 0]
+        every = np.empty(len(img.pixels), "f4")  # read this way: as a plain list it takes gigabytes
+        img.pixels.foreach_get(every)
+        h = every.reshape(n, n, -1)[::-1, :, 0]
         bpy.data.images.remove(img)
         h = h.reshape(2048, n // 2048, 2048, -1).mean((1, 3)) if n >= 2048 else np.kron(h, np.ones((2048 // n,) * 2))
         if flat:
@@ -191,6 +245,55 @@ class Paint:
     def number(self, key):
         return self.node("ShaderNodeAttribute", attribute_name=key).outputs["Fac"]
 
+    def finish(self, colour, height, rough=0.82, strength=0.75, deep=0.85):
+        """The last step: a colour, and how high every point stands, in about metres."""
+        bump = self.node("ShaderNodeBump", strength, deep)
+        self.put(height, bump.inputs["Height"])
+        self.set(Base_Color=colour, Roughness=rough, Normal=bump.outputs[0])
+
+    def place(self, metres, shift=0.0, warp=None):
+        """Where a point is in the world, counted in `metres` (one number, or one for each of x, y and z)."""
+        v = self.node("ShaderNodeNewGeometry").outputs["Position"]
+        if warp is not None:
+            v = self.node("ShaderNodeVectorMath", v, warp, operation="ADD").outputs[0]
+        m = metres if isinstance(metres, tuple) else (metres,) * 3
+        return self.node("ShaderNodeVectorMath", v, tuple(1 / k for k in m), (shift, shift * 1.7, shift * 0.6), operation="MULTIPLY_ADD").outputs[0]
+
+    def noise(self, metres, detail=6.0, rough=0.55, shift=0.0, bend=0.0):
+        """Cloudy numbers from 0 to 1 at their true size, as fine as the picture asks for."""
+        n = self.node("ShaderNodeTexNoise")
+        self.put(self.place(metres, shift), n.inputs["Vector"])
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value, n.inputs["Distortion"].default_value = 1.0, detail, rough, bend
+        return n.outputs[0]
+
+    def cracks(self, metres, wide, shift=0.0, sway=6.0):
+        """1 in a crack, 0 between: the seams of blocks about `metres` across, each `wide` metres, swaying as rock's do."""
+        w = self.node("ShaderNodeTexNoise")
+        self.put(self.place(max(metres) if isinstance(metres, tuple) else metres, shift + 3), w.inputs["Vector"])
+        w.inputs["Scale"].default_value, w.inputs["Detail"].default_value = 1.6, 3.0
+        off = self.node("ShaderNodeVectorMath", w.outputs[1], (sway * 2,) * 3, (-sway,) * 3, operation="MULTIPLY_ADD").outputs[0]
+        v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+        self.put(self.place(metres, shift, off), v.inputs["Vector"])
+        v.inputs["Scale"].default_value = 1.0
+        size = min(metres) if isinstance(metres, tuple) else metres
+        return self.ramp(v.outputs[0], wide / size, 0.25 * wide / size)
+
+    def snowed(self, lie, level=0.47, share=1.25, small=0.55):
+        """Where snow covers the rock, 0 to 1. It answers to the broken surface itself, from gullies down to ledges no
+        wider than a boot; `lie`: how well the land at large would hold it (0: hardly), `level`: how flat a ledge must be,
+        `small`: how much the smallest shapes count. Too much of that is a sprinkle; the great gullies must stay clean."""
+        up = self.node("ShaderNodeSeparateXYZ", self.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
+        beds = self.sum("SUBTRACT", self.noise((7, 7, 1.7), 5, 0.70, 30), 0.5)
+        ragged = self.sum("SUBTRACT", self.noise((3.2, 3.2, 8), 5, 0.70, 31), 0.5)
+        lie = self.sum("ADD", self.sum("MULTIPLY", share, lie), self.sum("MULTIPLY", 3.6, self.sum("SUBTRACT", up, level)))
+        lie = self.sum("ADD", lie, self.sum("ADD", self.sum("MULTIPLY", 2.6 * small, beds), self.sum("MULTIPLY", 2.0 * small, ragged)))
+        return self.ramp(lie, -0.12, 0.16)
+
+    def ramp(self, v, low, high, to_low=0.0, to_high=1.0):
+        n = self.node("ShaderNodeMapRange", v, low, high, to_low, to_high)
+        n.interpolation_type = "SMOOTHSTEP"
+        return n.outputs[0]
+
     def tone(self, c, colour, value, tint=(1, 1, 1)):
         c = self.node("ShaderNodeHueSaturation", None, colour, value, 1.0, c).outputs[0]
         return self.mix(1.0, c, tint, "MULTIPLY") if tint != (1, 1, 1) else c
@@ -208,9 +311,58 @@ class Paint:
         return n.outputs[0]
 
 
+    def above(self, land):
+        """The ground's own colours, photographed from the air (Land.aerial), laid straight down; and 1 where there are any."""
+        b, q = land.b, land.box
+        w, t = q["east"] - q["west"], q["north"] - q["south"]
+        v = self.node("ShaderNodeNewGeometry").outputs["Position"]
+        side = lambda *k: self.node("ShaderNodeVectorMath", v, k, operation="DOT_PRODUCT").outputs["Value"]  # noqa: E731
+        x = self.sum("ADD", side(math.cos(b) / w, math.sin(b) / w, 0), (land.east - q["west"]) / w)
+        y = self.sum("ADD", side(-math.sin(b) / t, math.cos(b) / t, 0), (land.north - q["south"]) / t)
+        n = self.node("ShaderNodeTexImage", self.node("ShaderNodeCombineXYZ", x, y).outputs[0], image=bpy.data.images.load(land.even, check_existing=True), extension="CLIP")
+        return n.outputs[0], n.outputs[1]
+
+
 # ---- mountains
+def facets(p, size, tall, seed=0, beds=(0.0, 0.0, 1.6)):
+    """Rock as it breaks: blocks about `size` metres across, each with one flat face tilted its own way, and a sharp
+    step to the next. `tall`: how far they stand in and out, in metres. `beds`: which way it splits most easily."""
+    from scipy.spatial import cKDTree
+
+    gen = np.random.default_rng(700 + seed + int(size * 10))
+    q = p.reshape(-1, 3).astype("f4")
+    a = np.linalg.norm(np.cross(p[1:, :-1] - p[:-1, :-1], p[:-1, 1:] - p[:-1, :-1]), axis=-1).ravel()  # how much ground each dot stands for
+    where = np.flatnonzero(gen.random(len(a)) < a / size**2)
+    rows, cols = np.unravel_index(where, (p.shape[0] - 1, p.shape[1] - 1))
+    s = p[rows, cols] * (1, 1, beds[2])
+    _, near = cKDTree(s).query(q * np.array((1, 1, beds[2]), "f4"), workers=-1)
+    tilt = gen.normal(size=(len(s), 3)).astype("f4")
+    tilt /= np.linalg.norm(tilt, axis=1, keepdims=True)
+    base = gen.uniform(-0.5, 0.5, len(s)).astype("f4")
+    off = np.einsum("ij,ij->i", q - p[rows, cols][near], tilt[near]) / size
+    return (tall * (np.clip(off, -0.8, 0.8) * 0.9 + base[near])).reshape(p.shape[:2])
+
+
+def split(*layers, wall=(0.60, 0.82), sway=7.0):
+    """Relief for mountains(calm=...): the beds and joints a mountain is really built of. Each layer: (metres apart,
+    metres out, which way it is stacked (x, y, z), seed). Along each one the rock stands out, then steps back at a sharp
+    edge; in places a layer is missing and the face is smooth."""
+
+    def out(x, y, h, p, n):
+        lie = patches(x + 0.4 * h, y, 240, 25) * sway + 0.25 * sway * patches(x + 0.8 * h, y, 34, 26)
+        sum_ = 0
+        for apart, deep, way, seed in layers:
+            along = (x * way[0] + y * way[1] + h * way[2] + lie * min(1, apart / 20)) / apart
+            which, step = np.floor(along), along % 1
+            tall = 0.35 + 1.1 * np.random.default_rng(seed).random(4096)[(which.astype("i8") % 4096)]  # no two beds alike
+            sum_ = sum_ + deep * tall * (0.55 * step + 0.45 - smooth(0.90, 1.0, step)) * smooth(-0.5, 0.7, patches(x + 0.5 * h, y - 0.3 * h, apart * 14, seed))
+        return sum_ * (1 - smooth(*wall, n[..., 2]))
+
+    return out
+
+
 def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((15, "marble_cliff_01", 260), (7, "marble_cliff_05", 95), (2.4, "marble_cliff_01", 41)),
-              snow=lambda x, y, h, flat: np.full(h.shape, -99.0), green=lambda x, y, h, flat: np.zeros(h.shape), raw=0.15, wide=None, keep=None, shape=None, order=3, face=0.0, more=lambda x, y, h, flat: [], calm=None, fill=4.5):  # fmt: skip
+              snow=lambda x, y, h, flat: np.full(h.shape, -99.0), green=lambda x, y, h, flat: np.zeros(h.shape), raw=0.15, wide=None, keep=None, shape=None, order=3, face=0.0, more=lambda x, y, h, flat: [], calm=None, fill=4.5, much=None, blocks=(), quiet=None, eye=None):  # fmt: skip
     """The land from `start` to `end` metres ahead, as fine as the picture shows it.
 
     rock: (metres tall, scan, metres to a repeat): the scans laid larger than life, one inside another, since rock
@@ -218,7 +370,13 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     many metres of snow would lie there (flat: 1 is level, 0 a wall); it fills hollows first and buries what is
     lower than itself. green(...) from 0 to 1: grass or forest floor. Both are numbers on the surface for `paint`, as are those of more(...).
     fill: how far, in places, snow evens out the rock under it.
+    much(x, y): how much of all that relief there is, from 0 to 1, to ease one sheet into another.
+    eye: the camera's height: leaves out what is hidden from it, often half of everything.
+    blocks: (metres across, metres in and out), see facets(). quiet(x, y, height, flat): how much of the relief shows,
+    from 0 to 1: deep snow buries it.
     calm(x, y, height, points, facing): relief of its own to add, for a glacier's ice."""
+    if os.environ.get("SHOW") and name not in os.environ["SHOW"]:  # one sheet alone, for a quick look
+        return None
     ratio = 1.15 * math.tan(math.radians(half)) * 2 / cols * fine  # a step ahead is as long as a step across
     y = np.geomspace(start, end, int((rows or math.log(end / start) / ratio / 1.7) / (fine if rows else 1)))
     u = np.linspace(-1, 1, int(cols / fine)) * (wide or 1.12 * math.tan(math.radians(half)))
@@ -237,13 +395,28 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     stone = stone * np.clip((1.02 - flat) / 0.3, raw, 1)
     if calm:
         stone = stone + calm(X, Y, h, p, n)
+    if blocks:
+        # one wall is broken small, the next is a clean slab with a few great cracks
+        some = lambda i, size: 0.12 + 1.15 * smooth(-0.5, 1.1, patches(X, Y, size * 11, 60 + i)) if i else 1  # noqa: E731
+        stone = stone + sum(facets(p, size, tall, i) * some(i, size) for i, (size, tall) in enumerate(blocks)) * np.clip((1.02 - flat) / 0.3, raw, 1)
+    if quiet:
+        stone = stone * quiet(X, Y, h, flat)
+    if much:
+        stone = stone * much(X, Y)
     lie = snow(X, Y, h, flat)
     cover = gaussian_filter(stone, fill * px) + lie
     soft = 0.08 * rock[0][0] * 0.4
-    much = 1 / (1 + np.exp(np.clip((stone - cover) / soft * 2, -30, 30)))
+    white = 1 / (1 + np.exp(np.clip((stone - cover) / soft * 2, -30, 30)))
     q = p + n * np.maximum(stone, cover)[..., None]
-    fields = [("snow", much), ("green", green(X, Y, h, flat)), ("steep", 1 - flat), ("high", h / 1000), *more(X, Y, h, flat)]
-    o = sheet(name, q, fields, keep(X, Y, q[..., 2]) if keep else None)
+    fields = [("snow", white), ("green", green(X, Y, h, flat)), ("steep", 1 - flat), ("high", h / 1000), *more(X, Y, h, flat)]
+    if keep:
+        kept = keep(X, Y, q[..., 2])
+    elif eye:  # each column is one line of sight: what lies well below its highest so far, nobody sees
+        rise = (q[..., 2] - eye) / Y
+        kept = rise >= np.maximum.accumulate(rise, 0) - np.maximum(30, 0.02 * Y) / Y
+    else:
+        kept = None
+    o = sheet(name, q, fields, kept)
     o.data.materials.append(paint.m)
     return o
 
@@ -273,6 +446,40 @@ def stone_paint(name, wide, tone=(0.42, 0.46), tint=(0.86, 0.95, 1.0), scans=("m
     return p
 
 
+def true_rock(name, dark=(0.132, 0.128, 0.124), light=(0.238, 0.230, 0.219), warm=(0.27, 0.215, 0.155), fresh=(0.36, 0.348, 0.332), stains=1.0, seams=1.0, scale=1.0):
+    """Rock at its true size, as a long lens sees it: crystals, lichen, water stains a metre or two wide, seams between
+    peeling shells and upright joints. `scale`: how large its blocks are beside Yosemite's. The caller lays soil, grass
+    or snow over `colour`, then calls finish()."""
+    p = Paint(name)
+    up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
+    wall = p.ramp(up, 0.90, 0.62)
+    # the rock: gray crystals, paler where a sheet has lately gone, warmer where iron has run
+    c = p.mix(p.ramp(p.noise(26, 6, 0.6, 1), 0.36, 0.64), dark, light)
+    c = p.mix(p.sum("MULTIPLY", 0.55, p.ramp(p.noise(70, 6, 0.6, 2), 0.50, 0.68)), c, warm)
+    c = p.mix(p.sum("MULTIPLY", 0.6, p.ramp(p.noise((34, 34, 90), 6, 0.62, 3), 0.56, 0.68)), c, fresh)
+    # lichen and shade in every small pit
+    c = p.mix(1.0, c, p.ramp(p.noise(2.6, 3, 0.72, 4), 0.30, 0.66, 0.52, 1.28), "MULTIPLY")
+    c = p.mix(1.0, c, p.ramp(p.noise(0.7, 1, 0.7, 5), 0.25, 0.75, 0.72, 1.25), "MULTIPLY")
+    # water: thin black threads and broad gray ones, straight down, from where a seam lets it out
+    from_seam = p.ramp(p.noise((48, 48, 70), 3, 0.6, 6), 0.36, 0.54, 0.25, 1.0)
+    thin = p.ramp(p.noise((5.5, 5.5, 260), 4, 0.70, 7), 0.45, 0.53)
+    broad = p.ramp(p.noise((24, 24, 520), 5, 0.62, 8), 0.44, 0.58)
+    wet = p.sum("MULTIPLY", p.sum("MULTIPLY", stains, wall), p.sum("MULTIPLY", from_seam, p.sum("MAXIMUM", p.sum("MULTIPLY", 0.92, thin), p.sum("MULTIPLY", 0.80, broad))))
+    c = p.mix(wet, c, (0.040, 0.042, 0.046))
+    pale = p.sum("MULTIPLY", wall, p.sum("MULTIPLY", 0.4, p.ramp(p.noise((5.5, 5.5, 190), 3, 0.6, 9), 0.56, 0.66)))
+    c = p.mix(pale, c, (0.40, 0.385, 0.36))
+    # seams between the shells, and the upright joints that cut them
+    seam = p.sum("MULTIPLY", p.ramp(p.noise(80, 2, 0.5, 10), 0.50, 0.62), p.cracks((120 * scale, 120 * scale, 40 * scale), 0.6, 11, 26.0 * scale))
+    joint = p.sum("MULTIPLY", p.ramp(p.noise(55, 2, 0.5, 12), 0.54, 0.64), p.cracks((26 * scale, 26 * scale, 150 * scale), 0.35, 13, 7.0 * scale))
+    small = p.sum("MULTIPLY", p.ramp(p.noise(22, 2, 0.5, 14), 0.54, 0.66), p.cracks(9.0 * scale, 0.16, 15, 4.0 * scale))
+    split = p.sum("MAXIMUM", p.sum("MAXIMUM", seam, joint), p.sum("MULTIPLY", 0.8, small))
+    c = p.mix(p.sum("MULTIPLY", 0.86 * seams, split), c, (0.030, 0.029, 0.027))
+    height = p.sum("ADD", p.sum("MULTIPLY", 0.9, p.noise(3.2, 4, 0.68, 16)), p.sum("MULTIPLY", 0.35, p.noise(0.8, 1, 0.65, 17)))
+    height = p.sum("SUBTRACT", height, p.sum("MULTIPLY", 0.9, split))
+    p.colour, p.height, p.split = c, height, split
+    return p
+
+
 # ---- plants and stones
 def seen(land, x, y, tall, eye, start=0.03):
     """Is anything of a thing this tall in sight, or is a ridge in front?"""
@@ -296,7 +503,91 @@ def grow(land, name, kinds, weights, start, end, apart, low, high, half, eye, th
     h = land.at(p[:, 0], p[:, 1], 3)  # read just as the ground's own surface is
     if len(p):
         size = np.clip(rng.normal((low + high) / 2, (high - low) / 3.2, len(p)), low * 0.6, high * 1.2)
-        kit.scatter(name, kinds, np.stack([p[:, 0], p[:, 1], h + land.bumps(p[:, 0], p[:, 1]) - sink], -1), size, weights, lean)
+        return kit.scatter(name, kinds, np.stack([p[:, 0], p[:, 1], h + land.bumps(p[:, 0], p[:, 1]) - sink], -1), size, weights, lean)
+
+
+def varied(things, colours):
+    """The same plants in many greens: every one that is planted takes its own shade between these (how much colour, how
+    bright, tint). Copies would each cost the renderer a whole tree."""
+    done = set()
+    for m in {m for o in things for m in o.data.materials if m}:
+        for t in {m.node_tree, *(n.node_tree for n in m.node_tree.nodes if n.type == "GROUP" and n.node_tree)} - done:
+            done.add(t)
+            for n in [n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and ("diff" in n.image.name or "_col" in n.image.name)]:
+                to = [k.to_socket for k in n.outputs[0].links]
+                one, shade, hue, dye = (t.nodes.new("ShaderNode" + k) for k in ("ObjectInfo", "ValToRGB", "HueSaturation", "Mix"))
+                dye.data_type, dye.blend_type, dye.inputs[0].default_value = "RGBA", "MULTIPLY", 1
+                stops = shade.color_ramp.elements
+                while len(stops) < len(colours):
+                    stops.new(0.5)
+                for k, (_, bright, tint) in enumerate(colours):
+                    stops[k].position, stops[k].color = k / max(1, len(colours) - 1), (*(bright * c for c in tint), 1)
+                hue.inputs["Saturation"].default_value = sum(c[0] for c in colours) / len(colours)
+                t.links.new(one.outputs["Random"], shade.inputs[0])
+                t.links.new(n.outputs[0], hue.inputs["Color"])
+                t.links.new(hue.outputs[0], dye.inputs[6])
+                t.links.new(shade.outputs[0], dye.inputs[7])
+                for socket in to:
+                    t.links.new(dye.outputs[2], socket)
+    return things
+
+
+def wild(things, each, dead=0):
+    """Mountain trees out of a few scanned forest ones, which are bare for half their trunk: `each` new ones from every
+    scan, in their skirts to the ground, the firs true cones, thinned on one side, bitten into, bent or broken off
+    short; and `dead` ones with the needles gone. Each keeps its bark and twigs as scanned."""
+    out = []
+    for o in things:
+        n = len(o.data.vertices)
+        co = np.empty(n * 3, "f4")
+        o.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        tall, angle, wide = co[:, 2].max(), np.arctan2(co[:, 1], co[:, 0]), np.hypot(co[:, 0], co[:, 1])
+        for k in range(each + dead):
+            c = o.copy()
+            c.data = o.data.copy()
+            p, up = co.copy(), np.clip(co[:, 2] / tall, 0, 1)
+            a, b, s = rng.uniform(0, math.tau, 3), rng.uniform(4, 11, 3), rng.uniform(0.10, 0.26, 3)
+            shape = 1 + s[0] * np.cos(angle - a[0]) + s[1] * np.sin(up * b[0] + 2 * angle + a[1]) + s[2] * np.sin(up * b[1] * 2.3 - angle + a[2])
+            fir = "fir" in o.name
+            bare = rng.uniform(0.26, 0.42) if fir else rng.uniform(0.08, 0.30)
+            p[:, 2] = (p[:, 2] - bare * tall) / (1 - bare)
+            up = np.clip(p[:, 2] / tall, 0, 1)
+            shape = shape * (np.interp(up, [0, 0.12, 0.6, 1], [1.25, 1.42, 0.86, 0.42]) if fir else np.interp(up, [0, 0.3, 0.75, 1], [0.9, 1.25, 1.05, 0.6]))
+            p[:, :2] *= np.clip(shape * rng.uniform(0.72, 1.02), 0.25, 1.7)[:, None] ** np.clip(wide / 0.35, 0, 1)[:, None]
+            lean = rng.normal(0, 0.05 * tall, 2)
+            p[:, :2] += lean * up[:, None] ** 2
+            cut = rng.uniform(0.72, 0.9) if rng.random() < 0.3 else 2.0
+            p[:, 2] = np.where(up > cut, cut * tall + (p[:, 2] - cut * tall) * 0.12, p[:, 2])
+            c.data.vertices.foreach_set("co", p.ravel())
+            c.data.update()
+            if k >= each:  # the needles go: what is left is trunk and boughs
+                bark = [q for q, m in enumerate(c.data.materials) if m and any(w in m.name.lower() for w in ("bark", "trunk", "branch"))] or [0]
+                which = np.empty(len(c.data.polygons), "i4")
+                c.data.polygons.foreach_get("material_index", which)
+                import bmesh
+
+                b_ = bmesh.new()
+                b_.from_mesh(c.data)
+                b_.faces.ensure_lookup_table()
+                bmesh.ops.delete(b_, geom=[b_.faces[q] for q in np.flatnonzero(~np.isin(which, bark))], context="FACES")
+                b_.to_mesh(c.data)
+                b_.free()
+            out.append(c)
+    return out
+
+
+def slim(at, low, high, size=None):
+    """Narrows what grow() has planted, for mountain firs are spires; and `size(x, y)` makes the old stand with the old."""
+    n = len(at.data.vertices)
+    grown, where = np.empty(n * 3, "f4"), np.empty(n * 3, "f4")
+    at.data.attributes["size"].data.foreach_get("vector", grown)
+    at.data.vertices.foreach_get("co", where)
+    grown, where = grown.reshape(-1, 3), where.reshape(-1, 3)
+    grown[:, :2] *= rng.uniform(low, high, n)[:, None]
+    if size:
+        grown *= size(where[:, 0], where[:, 1])[:, None]
+    at.data.attributes["size"].data.foreach_set("vector", grown.ravel())
 
 
 def conifers(level, kinds=("fir", "pine")):
@@ -372,7 +663,7 @@ def ground(land, name, reach, half, scan, metres, tone, tint, tall=0.5, near=2.0
 def grasses():
     """The fuller clumps of the two grass scans."""
     one = [o for o in whole("grass_medium_01") if "large" in o.name or "mid" in o.name]
-    return one + [o for o in whole("grass_medium_02") if o.name[-1] in "cde"]
+    return one + [o for o in whole("grass_medium_02") if o.name.split(".")[0][-1] in "cde"]
 
 
 def boulders(colour, value, tint):
@@ -383,10 +674,16 @@ def boulders(colour, value, tint):
     return found
 
 
-def shoot(eye, pitch, half):
-    """Renders. CROP="left,right,bottom,top" (0 to 1) draws only that part, at the full picture's own fineness."""
+def shoot(eye, pitch, half, clear=False):
+    """Renders (`clear`: without the sky, for heights-sky.py and plate.py to lay one in). CROP="left,right,bottom,top" (0 to 1) draws only that part, at the full picture's own fineness."""
     if os.environ.get("CROP"):
         r = bpy.context.scene.render
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
-    kit.render(out, width, height, samples, eye, pitch, half)
+    import gc
+
+    bpy.context.scene.cycles.debug_use_compact_bvh = True  # slower by a little, and a third less memory
+    for held in (_reliefs, _patches):
+        held.clear()
+    gc.collect()
+    kit.render(out, width, height, samples, eye, pitch, half, clear)

@@ -2,7 +2,7 @@
 of the Fenris range, measured at 2 m, with the sun low. Scanned snow and rock; public/places/snowfield/CREDITS.md names them all.
 
     python scripts/dev/winter-land.py ulve -71.85 8.33 rema,2,9500,3 rema,10,24000,10 rema,32,60000,40
-    python scripts/dev/places/assets.py 2k snow_field_aerial
+    python scripts/dev/places/assets.py 2k snow_field_aerial boulder_01 namaqualand_boulder_0{3,4}
     python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_02 snow_02 mpumalanga_veld_puresky qwantani_moonrise_puresky
     python scripts/dev/winter-kit.py ambient 2K Snow008A Snow006; python scripts/dev/winter-kit.py ambient 4K Rock026 Rock048
     for l in day night; do python scripts/dev/snowfield-scene.py $l /tmp/sf/$l.exr 1920 1200 64; done
@@ -43,6 +43,27 @@ z += np.clip(1.4 - y / 260, 0, 1) * 0.8 * w.lay(broad, x + 53, y + 71, 190, WIND
 calm = np.clip(1.2 - y / 100, 0.05, 1)  # far off, seen edge on, they would stand up like teeth
 cut = np.clip(0.55 + 2.2 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5), 0.12, 1.25)  # here it is carved, there smooth
 z += calm * cut * (0.10 * w.lay(ripple, x + 5.1, y + 3.7, 13, WIND, 2.2) + 0.05 * w.lay(drifts, x + 9, y + 2.9, 8.0, WIND - 0.25, 1.8) + 0.030 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
+
+
+def layers(scan, wide, count, thick, k):
+    """Snow the wind has packed and then cut back, sheet by sheet: level on top, a hard edge with a small lip, and a
+    hollow at its foot."""
+    h = count * w.lay(scan, x + 3.1 * k, y + 7.7 * k, wide, WIND + 0.13 * k, 2.6)
+    level, into = np.floor(h), h - np.floor(h)
+    edge = np.clip((into - 0.90) / 0.10, 0, 1)
+    return thick * (level + edge * edge * (3 - 2 * edge) + 0.16 * np.exp(-(((into - 0.02) / 0.05) ** 2)) - 0.20 * np.exp(-(((into - 0.86) / 0.05) ** 2)))
+
+
+packed = w.gaussian_filter(drifts, 7, mode="wrap")
+sheets = np.clip(3.4 * w.lay(broad, x + 13, y + 57, 58, WIND + 0.4, 1.6) + 0.55, 0, 1)  # between them it is polished bare
+z += np.clip(1.5 - y / 170, 0, 1) * sheets * (layers(packed, 15, 5, 0.085, 1) + layers(packed, 6.1, 4, 0.034, 2))
+# three stones, near, farther and far: the wind digs before each one and lays a long tail behind it
+STONES = ((-2.6, 21.0, 0.34), (11.5, 82.0, 1.1), (-38.0, 300.0, 3.0))
+for a, b, d in STONES:
+    u, v = x - a, y - b
+    down, side = (u * np.cos(WIND) + v * np.sin(WIND)) / d, (v * np.cos(WIND) - u * np.sin(WIND)) / d
+    z += d * 0.42 * np.exp(-((side / (0.55 + 0.05 * np.maximum(down, 0))) ** 2)) * np.clip(down + 0.3, 0, 1) * np.exp(-np.maximum(down, 0) / 3.6)
+    z -= d * 0.22 * np.exp(-(((np.hypot(down + 0.25, side) - 0.72) / 0.26) ** 2)) * (down < 0.2)
 z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x + 1.1, y + 0.9, 2.6, WIND) + 0.002 * w.lay(grain, x + 0.7, y + 1.3, 2.0))
 # low swells of the ice, one behind another, so that no straight line ends the plain
 swell = w.gaussian_filter(drifts, 70, mode="wrap")
@@ -58,6 +79,10 @@ for at, lean, tall, a, b, rise, fall in ((96, 0.55, 2.3, -6, 34, 26, 6), (190, -
 middle = len(z[0]) // 2
 z -= z[: int(60 * fine), middle - 100 : middle + 100].max() - 0.05
 ground = w.sheet("snow", x, y, z)
+rocks = [o for a in ("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.3)]
+for k, (a, b, d) in enumerate(STONES):
+    i = np.searchsorted(y[:, 0], b)
+    w.stand(rocks[k % len(rocks)], a, b, z[i, np.searchsorted(x[i], a)] - 0.3 * d, d, 1.3 + 2.1 * k, (0.15, -0.1))
 p = w.snow_paint(w.Paint("snow"))
 p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.012, 0.7))
 ground.data.materials.append(p.m)
