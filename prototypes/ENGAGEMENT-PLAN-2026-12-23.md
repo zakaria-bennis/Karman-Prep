@@ -182,13 +182,16 @@ The same skill is marked "Start here" in its domain's list. "Want more?" on Toda
 fewer skills Proficient (39). No card lies over the Library on the old Practice plan either: the Challenge opens once a
 day, then waits under Today on a subject's page.
 
-The night sky is a real one now (few bright stars, very many faint, the Milky Way), its constellations form from loose
-stars, the signs from the dome turn to stars, and the book's pages only turn forward while its letters fold into paper
+The night sky is a real one now (few bright stars, very many faint, the Milky Way). Its constellations are mathematical
+signs (`heroes/constellationFigures.ts`: π, both special right triangles, the sum sign, a curly x; he does not want a
+hexagon, a graph or an x of two crossed lines), and the same stars make each next one, their lines stretching until they
+are gone. The stair to the observatory is real masonry. The signs' glass is clearer. Also the signs from the dome turn to stars, and the book's pages only turn forward while its letters fold into paper
 cranes. Its files: `heroes/nightSky.ts`, `heroes/constellations.ts`, `heroes/bookLetters.ts`.
 
 His word on Dec 23, late: each half has three ways in, all on its sign: Start, Skills (by domain) and Full library (the
 pages he made before). "Want more?" runs the page's full width. Still to do here: the skills page. He liked none of the three
 layouts: organization beats fewer clicks; progress on each of the four domains, each expanding into its skills, a few
 skills to start at once, how a skill progresses shown before entering it, and never a solid white for "selected". The
-skills get ranks like weapon skins (bronze, silver, gold, platinum), and Karman must become essential to the app. Also a Challenge card with something of its own as the Daily 10 has, and a real
+skills get ranks like weapon skins (bronze, silver, gold, platinum; not armor, it must suit girls and guys alike; eight
+ideas shown, waiting for his pick), and Karman must become essential to the app. Also a Challenge card with something of its own as the Daily 10 has, and a real
 phone.

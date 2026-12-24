@@ -129,13 +129,61 @@ def house(w, dp, h, rise, loc, nwin):
     return H
 H = house(6.6, 4.6, 2.75, 2.0, (0, 0, 0), 3); house(3.6, 2.6, 2.3, .95, (-4.3, .3, 0), 0)
 ch = box((0, 0, 0), (.85, .75, 2.6), stone.m); ch.matrix_world = H @ Matrix.Translation((1.9, .5, 4.6)); ch = box((0, 0, 0), (1.05, .95, .18), trim.m); ch.matrix_world = H @ Matrix.Translation((1.9, .5, 5.9))
-# ---- steps down to the water, a low wall, and a jetty
-worn = Mat("worn", rough=.85); w = worn.node("TexNoise", Vector=worn.pos(kind="Generated"), Scale=5., Detail=9., Roughness=.7); w2 = worn.node("TexNoise", Vector=worn.pos(), Scale=9., Detail=9., Roughness=.72); worn.set("color", worn.ramp(w2, [(.3, (.07, .068, .06)), (.6, (.19, .18, .155)), (.75, (.3, .28, .24))])); worn.bump(w2, .8, .04)
-for k in range(26):
-    s_ = k / 25; a = -1.75 - .5 * s_ - .12 * sin(s_ * 5); r = 7.9 + 8.4 * s_; x, y = r * cos(a) + 1.2, r * sin(a); z = -.05 + (WATER + .25) * s_ ** 1.15; rt = a + pi / 2 + rs.uniform(-.06, .06)
-    box((x, y, z - .55 + rs.uniform(-.03, .03)), (1.75 + rs.uniform(-.15, .15), .52, 1.2), worn.m, rot=rt, bevel=.07)
-    for e_ in (-1, 1):
-        if rs.rand() < .8: box((x + e_ * cos(rt) * 1.05, y + e_ * sin(rt) * 1.05, z - .3), (rs.uniform(.3, .5), .56, rs.uniform(.9, 1.3)), worn.m, rot=rt + rs.uniform(-.2, .2), bevel=.1)
+# ---- the stair down to the water, at a person's own scale (founder, 2026-12-23: "more detail in the steps"): worn stone
+# treads over set-back risers, a landing half way, a low wall of coursed stone with a coping down each side, piers, and a quay
+def masonry(name, dark, mid, pale, scale):
+    m = Mat(name, rough=.86); g = m.t.nodes.new("ShaderNodeNewGeometry"); p = g.outputs["Position"]; n1 = m.node("TexNoise", Vector=p, Scale=scale, Detail=10., Roughness=.68); n2 = m.node("TexNoise", Vector=p, Scale=scale * 6, Detail=10., Roughness=.75); own = m.t.nodes.new("ShaderNodeObjectInfo").outputs["Random"]
+    c = m.mix(.5, m.ramp(n1, [(.3, dark), (.55, mid), (.75, pale)]), m.ramp(n2, [(.3, dark), (.62, mid), (.8, pale)])); c = m.mix(1., c, m.ramp(own, [(0., (.68, .68, .7)), (.5, (1., .98, .94)), (1., (1.3, 1.22, 1.1))]), "MULTIPLY")
+    # moss where it is flat and the noise lets it, and the dark that gathers in the joints
+    sp = m.t.nodes.new("ShaderNodeSeparateXYZ"); m.t.links.new(g.outputs["Normal"], sp.inputs[0]); n3 = m.node("TexNoise", Vector=p, Scale=1.3, Detail=9., Roughness=.7); mo = m.math("MULTIPLY", m.ramp(sp.outputs[2], [(.2, .25), (.9, 1.)]), m.ramp(n3, [(.52, 0.), (.66, .85)])); c = m.mix(mo, c, m.ramp(n2, [(.3, (.03, .05, .015)), (.7, (.12, .14, .045))]))
+    ao = m.t.nodes.new("ShaderNodeAmbientOcclusion"); ao.inputs["Distance"].default_value = .32; ao.samples = 8; c = m.mix(1., c, m.ramp(ao.outputs["AO"], [(.15, (.16, .15, .15)), (.8, (1., 1., 1.))]), "MULTIPLY"); m.set("color", c); m.bump(m.math("ADD", n1, m.math("MULTIPLY", n2, .6)), .75, .035); return m
+tread_m = masonry("tread", (.17, .16, .145), (.36, .34, .3), (.56, .53, .47), 2.2); wall_m = masonry("dry", (.1, .097, .09), (.23, .22, .195), (.4, .375, .33), 1.8)
+def slab(M, w, d, h, mat, wear=0., seed=0):
+    """a cut stone: its corners rounded, its edges a little chipped, its top worn in the middle by feet"""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.); bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(.028, h * .3), segments=2, affect="EDGES")
+    if w > .5: bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs((e.verts[0].co - e.verts[1].co).x) > w * .5], cuts=9)
+    r = np.random.RandomState(seed)
+    ph = r.uniform(0, 9)
+    for v in bm.verts:
+        x, y, z = v.co; k = noise(np.array([x * 4 + ph, y * 5, z * 5 + seed])); v.co.y += .012 * k; v.co.z += .008 * noise(np.array([x * 3, y * 3 + ph, z + 5.])) - (wear * math.exp(-(x / (w * .27)) ** 2) * (1.4 if y < 0 else .8) if z > 0 else 0)
+    me = bpy.data.meshes.new("slab"); bm.to_mesh(me); bm.free(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.materials.append(mat); o = link(bpy.data.objects.new("slab", me)); o.matrix_world = M; e = o.modifiers.new("e", "EDGE_SPLIT"); e.split_angle = math.radians(38); return o
+RISE = .162; TOP = -.62; DOWN = int(round((TOP - WATER - .16) / RISE)); HALF = DOWN // 2; WIDE = 2.05
+# the way it takes: out from the porch, bending to the left as it goes down
+way = []; px, py, turn_ = 1.42, -8.05, -1.62; nose = []
+for k in range(DOWN + 1):
+    run = 1.15 if k == HALF else .272; turn_ -= .0085 + (.016 if k > HALF else 0) + (.08 if k == HALF else 0); d_ = Vector((cos(turn_), sin(turn_), 0)); c_ = Vector((px, py, 0)) + d_ * run / 2; nose.append((c_, d_, run, TOP - k * RISE)); px += d_.x * run; py += d_.y * run
+def face(c_, d_, z): return Matrix.Translation((c_.x, c_.y, z)) @ Matrix.Rotation(math.atan2(d_.y, d_.x) + pi / 2, 4, "Z")  # its own front looks down the stair
+for k, (c_, d_, run, z) in enumerate(nose):
+    F = face(c_, d_, z); cutx = rs.uniform(-.45, .45) if k % 3 else 0
+    if k == HALF:
+        for ix in range(3):
+            for iy in range(2): slab(F @ Matrix.Translation(((ix - 1) * WIDE / 3, (iy - .5) * run / 2, -.045)), WIDE / 3 - .016, run / 2 - .016, .09, tread_m.m, .012, 900 + ix * 3 + iy)
+    else:
+        for a_, b_ in ((-WIDE / 2, cutx), (cutx, WIDE / 2)): slab(F @ Matrix.Translation(((a_ + b_) / 2, -.03, -.04)), b_ - a_ - .012, run + .1, .08, tread_m.m, .016, k * 2 + (a_ > -1))
+    for q_ in range(4): slab(F @ Matrix.Translation(((q_ - 1.5) * WIDE / 4 + rs.uniform(-.03, .03), run / 2 - run / 2 + .02, -.08 - .19)), WIDE / 4 - .014, run - .02, .24, wall_m.m, 0, 300 + k * 4 + q_)
+    box(tuple(F @ Vector((0, .02, -1.25))), (WIDE, run + .06, 2.), wall_m.m, rot=math.atan2(d_.y, d_.x) + pi / 2, bevel=0)
+# down each side: a wall in courses, as high as a knee, that follows the slope; its coping; and a pier now and then
+for sd in (-1, 1):
+    line = [face(c_, d_, z) @ Vector((sd * (WIDE / 2 + .17), 0, 0)) for c_, d_, run, z in nose]; k = 0
+    while k < len(line) - 1:
+        e = min(k + 2, len(line) - 1) if k != HALF - 1 else k + 1; A, B = line[k], line[e]; seg = B - A; flat_ = Vector((seg.x, seg.y, 0)).normalized(); xa = seg.normalized(); ya = Vector((-flat_.y, flat_.x, 0)); za = xa.cross(ya); R_ = Matrix((xa, ya, za)).transposed().to_4x4(); mid = Matrix.Translation((A + B) / 2) @ R_; ln = seg.length
+        for c in range(6):
+            zc = .36 - c * .2; cuts = 1 if (c + k // 2) % 2 else 2
+            for q_ in range(cuts): slab(mid @ Matrix.Translation(((q_ - (cuts - 1) / 2) * ln / cuts, rs.uniform(-.018, .018), zc)), ln / cuts - .02, .29 + rs.uniform(-.02, .03), .188, wall_m.m, 0, 2000 + k * 40 + c * 4 + q_ + (sd > 0) * 9000)
+        slab(mid @ Matrix.Translation((0, 0, .52)), ln + .012, .42, .1, tread_m.m, 0, 5000 + k + (sd > 0) * 777); k = e
+    for k in [0, HALF // 2, HALF - 1, HALF + 1, HALF + (DOWN - HALF) // 2, DOWN]:
+        p_ = line[k]; c_, d_, run, z = nose[k]; F = face(c_, d_, 0); o_ = Matrix.Translation((p_.x, p_.y, p_.z)) @ F.to_3x3().to_4x4()
+        for c in range(7): slab(o_ @ Matrix.Translation((0, 0, .66 - c * .24)), .5 + rs.uniform(-.015, .015), .5, .232, wall_m.m, 0, 7000 + k * 10 + c + (sd > 0) * 333)
+        slab(o_ @ Matrix.Translation((0, 0, .83)), .64, .64, .11, tread_m.m, 0, 7700 + k); slab(o_ @ Matrix.Translation((0, 0, .915)), .48, .48, .08, tread_m.m, 0, 7800 + k)
+        b_ = lathe([(0, 0), (.09, 0), (.1, .05)] + [(.17 * cos(a), .2 + .17 * sin(a)) for a in np.linspace(-1.1, pi / 2, 14)], tread_m.m, 28, "ball"); b_.matrix_world = o_ @ Matrix.Translation((0, 0, .95))
+# the quay at its foot, and a small jetty out over the water
+c_, d_, run, z = nose[-1]; F = face(c_, d_, z) @ Matrix.Translation((0, -.95, 0))
+for ix in range(4):
+    for iy in range(2): slab(F @ Matrix.Translation(((ix - 1.5) * .92, (iy - .5) * .8, -.06)), .9, .785, .14, tread_m.m, .008, 8000 + ix * 2 + iy)
+for ix in range(5): slab(F @ Matrix.Translation(((ix - 2) * .74, -.05, -.4)), .72, 1.5, .5, wall_m.m, 0, 8100 + ix)
+for k in range(15): b_ = box((0, 0, 0), (1.15 + rs.uniform(-.05, .05), .17, .05), wood.m, bevel=.008); b_.matrix_world = F @ Matrix.Translation((.5, -.95 - k * .195, .02 + rs.uniform(-.006, .006))) @ Matrix.Rotation(rs.uniform(-.02, .02), 4, "Z")
+for x_ in (-.02, 1.02):
+    for k in range(3): r_ = rod((0, 0, -1.3), (0, 0, .5 if k else .12), .065, wood.m, 12); r_.matrix_world = F @ Matrix.Translation((x_, -1.0 - k * 1.35, 0)) @ r_.matrix_world
 # ---- pines
 bark = Mat("bark", color=(.05, .032, .02), rough=.9); needle = Mat("needle", rough=.55, sss=0.); w = needle.node("TexNoise", Vector=needle.pos(), Scale=3.); needle.set("color", needle.ramp(w, [(.3, (.012, .032, .014)), (.7, (.038, .075, .028))]))
 def pine(h, seed):

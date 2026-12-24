@@ -17,7 +17,7 @@ const LENS = [0.357, 0.088] as const;
 const place = ([x, y]: readonly [number, number]) =>
   new THREE.Vector2((x - 0.5) * WIDE, (0.5 - y) * TALL);
 
-const SIGNS = ["π", "√", "x²", "θ", "∑", "÷", "∞", "%", "f(x)"];
+const SIGNS = ["π", "√", "x", "θ", "∑", "∫", "∞", "φ", "Δ"];
 
 function picture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement("canvas");
@@ -37,7 +37,17 @@ const sign = (text: string) =>
     g.shadowColor = "rgba(255, 186, 84, 1)";
     g.shadowBlur = 20;
     g.fillStyle = "#ffeec4";
-    for (let i = 0; i < 3; i++) g.fillText(text, 96, 66);
+    // x as it is written by hand: two curves, back to back (founder, 2026-12-23)
+    const x = new Path2D(
+      "M70 50q12-16 22 2q8 14 0 28q-10 18-22 2M122 50q-12-16-22 2q-8 14 0 28q10 18 22 2"
+    );
+    g.strokeStyle = g.fillStyle;
+    g.lineWidth = 6.5;
+    g.lineCap = "round";
+    for (let i = 0; i < 3; i++) {
+      if (text === "x") g.stroke(x);
+      else g.fillText(text, 96, 66);
+    }
   });
 /** What a sign becomes. */
 const star = () =>
