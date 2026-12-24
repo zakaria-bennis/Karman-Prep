@@ -10,7 +10,7 @@ lakes = importlib.import_module("lakes-kit")
 import lakes_survey as survey  # noqa: E402
 
 #: (leaf colour, how common): red maple, sugar maple, birch and beech, oak, what is still green
-KINDS = (((0.40, 0.035, 0.014), 3.0), ((0.50, 0.135, 0.018), 3.4), ((0.52, 0.29, 0.034), 3.0), ((0.22, 0.085, 0.026), 1.6), ((0.15, 0.17, 0.030), 3.4))
+KINDS = (((0.33, 0.055, 0.034), 2.8), ((0.40, 0.165, 0.050), 2.6), ((0.44, 0.31, 0.080), 3.4), ((0.20, 0.105, 0.052), 1.8), ((0.13, 0.165, 0.048), 5.0))
 LEAF = 0.137  # how bright a leaf of the scans is
 _LEAVED = {}
 

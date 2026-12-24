@@ -46,11 +46,11 @@ close = np.where(ground > 0, ground + 0.5 * minimum_filter(np.clip(top - ground,
 far = np.where(base > 0, base + 0.5 * minimum_filter(np.clip(wide - base, 0, 40), 3), base)
 land = survey.Relief((close, MID[0], MID[2], 1), (far, FAR[0], FAR[2], 3))
 # in the sun the beeches are a fresh green; the moon takes the colour out of them
-LEAVES = (0.62, 0.50, (0.84, 1.0, 0.84)) if light == "night" else (0.80, 0.66, (0.88, 1.0, 0.66))
+LEAVES = (0.62, 0.50, (0.84, 1.0, 0.84)) if light == "night" else (0.64, 0.64, (0.90, 1.0, 0.76))
 # the woods beyond, tree by tree, as far as one can tell trees apart
 far_ones = survey.crowns(wide, base, 3, FAR[0], FAR[2], apart=4.5, least=3.0)
 del top, ground, wide, base
-LAKE = (0.003, 0.010, 0.012) if light == "night" else (0.003, 0.034, 0.047)
+LAKE = (0.003, 0.010, 0.012) if light == "night" else (0.004, 0.028, 0.040)
 survey.carpet(lakes, land, pictures, 40, 14800, 0.74, int(2450 * fine), int(2350 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5, drowned=LAKE)
 keep = (y > 48) & (np.abs(x) < y * 0.70 + 15) & (h > 0.5) & (y < 3900)
 keep &= (h + tall < EYE - 4 - 0.13 * y + 12.0 * (np.abs(x) > 0.42 * y + 8)) | (y > 260)  # leave the view open

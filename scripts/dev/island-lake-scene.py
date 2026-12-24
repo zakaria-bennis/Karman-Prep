@@ -84,7 +84,7 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", -66, 34, 2.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(66)
 else:
-    kit.sky("qwantani_morning_puresky", -72, 13, 7.0, (1, 0.74, 0.50), 0.75)
+    kit.sky("qwantani_morning_puresky", -72, 13, 7.0, (1, 0.84, 0.68), 0.75)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
