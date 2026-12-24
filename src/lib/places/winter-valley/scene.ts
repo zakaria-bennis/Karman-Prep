@@ -13,6 +13,7 @@ vec2 stir(vec2 at, float far) {
   return at + near * vec2(gust * .0024 + sin(uTime * 1.1 + at.x * 46.) * .0002, 0.);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  if (far > 50000.) light = snowsky(light, dir, mix(.25, .34, uLight));
   far = solid(at, far);
   light *= 1. - mix(.22, .34, uLight) * shaded(dir, far, vec2(9., 3.));
   // far down the valley, cloud on its floor and in long rags along the walls; the woods before us are clear
