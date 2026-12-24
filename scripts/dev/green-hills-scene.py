@@ -78,7 +78,7 @@ earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205
 # in a good spring whole folds of these hills turn orange with poppies and yellow with wild mustard
 speck = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 13, 0.9), 0.55), p.sum("MULTIPLY", p.relief("leafy_grass", 47, 2.2), 0.45))
 for key, colour in (("poppies", (0.54, 0.205, 0.016)), ("mustard", (0.47, 0.375, 0.030))):
-    where = p.ramp(p.sum("ADD", p.number(key), p.sum("MULTIPLY", p.sum("SUBTRACT", speck, 0.5), 1.1)), (0.50, 0.0), (1.05, 0.34))
+    where = p.ramp(p.sum("ADD", p.number(key), p.sum("MULTIPLY", p.sum("SUBTRACT", speck, 0.5), 1.1)), (0.40, 0.0), (1.10, 0.52))
     grass = p.mix(where, grass, p.mix(1.0, (*colour, 1), p.ramp(speck, (0.3, 0.62), (0.7, 1.15)), "MULTIPLY"))
 slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.90, 0.0), (1.35, 0.70))
 c = p.mix(slip, grass, earth)
@@ -120,12 +120,12 @@ for name, (kinds, mat), key in (("poppies", BLOOM, 0), ("mustard", RAPE, 1)):
 
 
 def drift(colour, seed):
-    """A few strides of hillside in flower, seen from far off: some hundreds of small bright heads, thinner toward the edge."""
+    """A few strides of hillside in flower, seen from far off: some thousands of small bright heads, thinner toward the edge."""
     r = np.random.default_rng(seed)
-    n, wide = 420, 5.5
-    out, turn = wide * r.uniform(0, 1, n) ** 0.75, r.uniform(0, 2 * np.pi, n)
+    n, wide = 3200, 7.0
+    out, turn = wide * r.uniform(0, 1, n) ** 1.15, r.uniform(0, 2 * np.pi, n)
     middle = np.stack([out * np.cos(turn), out * np.sin(turn), r.uniform(0.16, 0.42, n)], -1)
-    size, a = r.uniform(0.07, 0.20, n)[:, None], r.uniform(0, np.pi, n)
+    size, a = r.uniform(0.018, 0.045, n)[:, None]  # a head is four to nine centimetres, near or far, r.uniform(0, np.pi, n)
     flat, up = np.stack([np.cos(a), np.sin(a), r.normal(0, 0.3, n)], -1) * size, np.stack([-np.sin(a) * 0.7, np.cos(a) * 0.7, np.full(n, 0.7)], -1) * size * 0.8
     mesh = bpy.data.meshes.new("drift")
     m.fill(mesh, np.stack([middle - flat - up, middle + flat - up, middle + flat + up, middle - flat + up], 1).reshape(-1, 3), np.arange(n * 4), np.arange(0, n * 4, 4))
