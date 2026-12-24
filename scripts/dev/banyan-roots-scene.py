@@ -1,7 +1,7 @@
 """A temple pond in Cambodia: a banyan older than the walls lets its roots down over the water in curtains, holds the fallen
 stones in its fingers, and the sun comes gold and green through its leaves; by night the moon.
 
-    python scripts/dev/places/assets.py 2k forest_floor mossy_rock trident_maple_bark bark_willow_02 castle_brick_broken_06 fern_02 moss_01 \\
+    python scripts/dev/places/assets.py 2k forest_floor mossy_rock trident_maple_bark fern_02 moss_01 \\
         kloofendal_misty_morning_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet018 022 024)
     python scripts/dev/banyan-roots-scene.py day /tmp/day.exr 2560 1600 192      (then night)
