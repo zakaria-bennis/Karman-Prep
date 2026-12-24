@@ -1,5 +1,5 @@
 """The birch wood in hoarfrost: white trunks on a still, cold morning, every twig grown thick with frost, and the low sun
-coming through from behind. Trees, bark, frost and snow are made in code; public/places/birch-frost/CREDITS.md names the
+coming in from the side. Trees, bark, frost and snow are made in code; public/places/birch-frost/CREDITS.md names the
 scans and the skies.
 
     python scripts/dev/places/assets.py 2k snow_field_aerial snow_03 grass_medium_01
@@ -51,13 +51,13 @@ spots = [(-1.75, 4.3), (-3.6, 6.6), (3.15, 5.4), (4.7, 8.2), (-2.3, 9.4), (2.4, 
 for _ in range(26000):
     y = 7.5 + 130 * math.sqrt(r.uniform())
     x = r.uniform(-1, 1) * (y * 0.72 + 4)
-    if abs(x - path(y)) < 1.25 + 0.012 * y:
+    if abs(x - path(y)) < 1.4 + 0.05 * y or r.uniform() < 0.55 * math.exp(-(((y - 34) / 14) ** 2) - ((x - 4) / 16) ** 2):
         continue
     near = np.hypot(*(np.array(spots) - (x, y)).T).min()
     if near < (0.45 if r.uniform() < 0.05 else 2.1 + 0.9 * math.sin(x / 7) * math.sin(y / 9)):
         continue
     spots.append((x, y))
-    if len(spots) > 900:
+    if len(spots) > 420:
         break
 spots = np.array(spots)
 humps = spots[spots[:, 1] < 30]
@@ -135,7 +135,7 @@ def trunk(tree):
 kinds = []
 for k in range(9):
     tall = r.uniform(13, 18)
-    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.30, 0.27, 0.25) if k > 6 else (0.13, 0.10, 0.09), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.24, 0.42))
+    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.30, 0.27, 0.25) if k > 6 else (0.13, 0.10, 0.09), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.26, 0.42), limb=0.5)
     kinds.append((tree, trunk(tree)))
 for k, (x, y) in enumerate(spots):
     size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.035, 2)
@@ -144,10 +144,10 @@ for k, (x, y) in enumerate(spots):
 
 # ---- what grows under them: young birches and bushes, all twig, and dry grass that still looks out of the snow
 under = [t.bare_tree(k, tall, n, 1.0, 0.6, hang) for k, tall, n, hang in ((81, 2.6, 5, 0.2), (82, 1.5, 9, 0.0), (83, 3.6, 2, 0.35), (84, 1.0, 12, 0.1), (85, 2.0, 4, 0.1))]
-a = 5.5 * 16 ** r.uniform(size=520)
-c = r.uniform(-1, 1, 520) * (a * 0.66 + 1)
-free = (np.abs(c - path(a)) > 1.1) & (w.lay(smooth, c + 3, a, 17, 0.6) + 0.12 * r.normal(size=520) > 0.03)
-kit.scatter("under", under, np.stack([c, a, on(c, a) - 0.05], -1)[free], r.uniform(0.45, 1.15, free.sum()), [1] * 5, 0.06)
+a = 9.0 * 12 ** r.uniform(size=170)
+c = r.uniform(-1, 1, 170) * (a * 0.66 + 1)
+free = (np.abs(c - path(a)) > 1.6 + 0.06 * a) & (w.lay(smooth, c + 3, a, 17, 0.6) + 0.12 * r.normal(size=170) > 0.03)
+kit.scatter("under", under, np.stack([c, a, on(c, a) - 0.05], -1)[free], r.uniform(0.3, 0.8, free.sum()), [1] * 5, 0.06)
 blades = kit.grab("grass_medium_01", [f"grass_medium_01_{n}_LOD1" for n in ("tall_a", "tall_b", "tall_c")])
 for o in blades:
     for m in o.data.materials:
@@ -160,14 +160,14 @@ free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) > 0.10)
 kit.scatter("blades", blades, np.stack([c, a, on(c, a) - 0.02], -1)[free], r.uniform(0.7, 1.7, free.sum()), [1] * 3, 0.35)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 28, 24, 4.4, (1, 0.97, 0.92), 0.2)
+    kit.sky("qwantani_moonrise_puresky", 78, 28, 4.4, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
-    w.air(900, (0.017, 0.038, 0.068))
+    w.air(3000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("syferfontein_18d_clear_puresky", 28, 11, 6.5, (1, 0.80, 0.60), 0.15)
+    kit.sky("syferfontein_18d_clear_puresky", 78, 14, 6.5, (1, 0.83, 0.66), 0.22)
     w.one_sun(7.0)
     w.deepen_sky(0.6)  # the page's camera adds the colour
-    w.air(700, (0.50, 0.53, 0.60), (0.80, 0.62, 0.46), 28)
+    w.air(2600, (0.50, 0.55, 0.64), (0.74, 0.64, 0.56), 78)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(7.0, 0.003)
 w.strip()

@@ -101,11 +101,12 @@ def wild(things, each):
     return out
 
 
-def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.115, 0.098, 0.082), stout=1.0, foot=0.28):
+def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.115, 0.098, 0.082), stout=1.0, foot=0.28, limb=1.0):
     """A leafless tree or bush, grown twig by twig: every branch thins, bends toward the light, forks where it likes and
     ends in fine shoots that hang a little (`droop`). `stems`: over 1 for a willow bush that comes out of the ground in
     a sheaf. `frost`: how white its twigs are; the trunk keeps its bark.
-    `stout`: how thick it is for its height; `foot`: the share of its trunk below the first branch."""
+    `stout`: how thick it is for its height; `foot`: the share of its trunk below the first branch;
+    `limb`: how thick its boughs are for their trunk."""
     r = np.random.default_rng(seed)
     lines, widths = [], []
 
@@ -134,7 +135,7 @@ def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.11
             side = np.cross(ahead, [math.cos(turn), math.sin(turn), 0.3])
             side /= np.linalg.norm(side) + 1e-6
             open_ = (r.normal(0.95, 0.18) if level == 0 else r.normal(0.75, 0.2)) * spread * (0.45 if t == 1 else 1 - 0.3 * t)
-            branch(start, ahead * math.cos(open_) + side * math.sin(open_), length * r.uniform(0.38, 0.68) * (1.12 - 0.55 * t), own * (0.85 if t == 1 else r.uniform(0.42, 0.7)), level + 1)
+            branch(start, ahead * math.cos(open_) + side * math.sin(open_), length * r.uniform(0.38, 0.68) * (1.12 - 0.55 * t), own * (0.85 if t == 1 else r.uniform(0.42, 0.7) * (limb if level == 0 else 1)), level + 1)
 
     for _ in range(stems):
         lean = r.normal(0, 0.08 if stems == 1 else 0.38, 2)
