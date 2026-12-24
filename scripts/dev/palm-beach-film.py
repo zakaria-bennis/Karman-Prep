@@ -79,6 +79,15 @@ def picture_of(folder, k, w):
     return cv2.resize(c, (w, round(TALL * w / WIDE)), interpolation=cv2.INTER_AREA) ** 2.2
 
 
+WET = np.array((0.17, 0.21, 0.24), "f4")  # how much of each colour wet sand keeps back
+
+
+def foam(raw):
+    """Where a picture of the film shows foam: as opaque as sand, but it has no colour."""
+    bright = np.clip((raw.min(-1) - 0.20) / 0.16, 0, 1)
+    return bright * np.clip((1.40 - raw[..., 0] / np.maximum(raw[..., 2], 1e-3)) / 0.22, 0, 1)
+
+
 def lay(folder, given, out, mask, bright, night=False):
     whole = OpenEXR.File(given)
     every = [(k, c) for p in whole.parts for k, c in p.channels.items()]
@@ -103,6 +112,7 @@ def lay(folder, given, out, mask, bright, night=False):
     # our sand in the light and the colour of the sand it runs out on
     edge = (on > 0.5) & (wet > 0.35) & (wet < 0.65) & (shade > 0.95)
     band = (on > 0.5) & (wet < 0.02) & (shade > 0.95) & (np.arange(h)[:, None] < 0.86 * h)
+    raw = film
     lamp = np.ones(3, "f4")
     if night:  # the film was taken at noon: it gets the light of our evening, most of it, before the two sands meet
         warm = np.median(ours[band], 0) / np.median(film[edge], 0)
@@ -115,9 +125,15 @@ def lay(folder, given, out, mask, bright, night=False):
     smooth = np.stack([blur((ours[..., c] * on).astype("f4"), 2.5 * k) / np.maximum(blur(on, 2.5 * k), 1e-3) for c in range(3)], -1)
     bare = np.median(smooth[(on > 0.5) & (shade > 0.95) & (wet > 0.2)], 0)
     sandy = np.where((blur(on, 2.5 * k) > 0.02)[..., None], np.clip(smooth / bare / 0.94, 0.05, 1), 1)
+    white = foam(raw)
     dry = blur(dry.astype("f4"), 9 * k)[..., None]
+    white = blur(white.astype("f4"), 3 * k)[..., None]
     floor = np.array((0.42, 0.48, 0.55) if not night else (0.34, 0.38, 0.46), "f4")
-    soft = (floor + (1 - floor) * shade[..., None]) * (1 - dry) + sandy * dry
+    # on the white of the foam the camera would make cobalt of the sky's blue: there a shade is only a little cooler
+    cool = np.minimum((sandy @ camera.LUMA)[..., None] * np.array((0.96, 1.0, 1.06), "f4"), 1)
+    # and what a wave has just left is dark with water
+    under = (floor + (1 - floor) * shade[..., None]) * (1 - dry) + sandy * (1 - WET) * dry
+    soft = under * (1 - white) + cool * white
     level = float(tone.mean())
     sand = on[..., None] * (1 - share[..., None])
     ours = ours * level * (1 + sand * (tone / level - 1))
@@ -138,10 +154,10 @@ def lay(folder, given, out, mask, bright, night=False):
     up = (np.arange(h)[:, None] - gaussian_filter1d(edge_, 14 * k)[None]) / (62 * k * bows[None])
     damp = np.clip(1.25 - up, 0, 1) ** 0.8 * (up > -3) * on
     damp = blur(damp.astype("f4"), 2.2 * k)[..., None]
-    ours = ours * (1 - damp * np.array((0.07, 0.13, 0.19), "f4"))
+    ours = ours * (1 - damp * WET)
     done = ours * (1 - share[..., None]) + laid * share[..., None]
     done = done * bright
-    gain = soft * lamp * bright
+    gain, crest = under * lamp * bright, cool * lamp * bright
     for key, channel in every:
         if "Combined" in key or "Noisy Image" in key:
             pix = channel.pixels.astype("f4").copy()
@@ -150,7 +166,7 @@ def lay(folder, given, out, mask, bright, night=False):
                 pix[..., 3] = 1
             channel.pixels = pix.astype(channel.pixels.dtype)
     whole.write(out)
-    np.savez(out[:-4] + "-lay.npz", gain=gain.astype("f2"), share=share.astype("f2"), bright=bright)
+    np.savez(out[:-4] + "-lay.npz", gain=gain.astype("f2"), crest=crest.astype("f2"), share=share.astype("f2"), bright=bright)
     cv2.imwrite(mask, (share * 255).astype("u1"))
 
 
@@ -158,7 +174,7 @@ def play(folder, light, given):
     import json
 
     kept = np.load(given[:-4] + "-lay.npz")
-    gain, share = kept["gain"].astype("f4"), kept["share"].astype("f4")
+    gain, crest, share = (kept[n].astype("f4") for n in ("gain", "crest", "share"))
     top_ = json.load(open(f"{OUT}/plate.json"))["top"][light]
     still = camera.read(given, 0)[0]
     h, w = still.shape[:2]
@@ -171,7 +187,9 @@ def play(folder, light, given):
     high = round(tall * wide / w / 2) * 2
     pictures = []
     for k in range(count):
-        c = picture_of(folder, k, w)[:tall] * gain[:tall]
+        c = picture_of(folder, k, w)[:tall]
+        white = blur(foam(c).astype("f4"), 3 * w / 2560)[..., None]  # the wave carries its foam over sand that was bare before
+        c = c * (gain[:tall] * (1 - white) + crest[:tall] * white)
         q = np.sqrt(np.clip(c * ratio / top_, 0, 1))
         pictures.append((cv2.resize(q, (wide, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
     for name, quality in (("day", 82), ("day-small", 74), ("night", 86), ("night-small", 80)):  # the film lies over half of it
