@@ -69,13 +69,7 @@ sky = np.abs(where).sum(-1) < 1e-3
 far = np.where(sky, FAR, np.linalg.norm(where - [0, 0, eye], axis=-1))
 if w > SMALL:  # the nearest dot, never a mix of near and far
     y, x = (np.arange(round(SMALL * h / w)) * w / SMALL).astype(int), (np.arange(SMALL) * w / SMALL).astype(int)
-    if os.environ.get("LACE"):  # leaves in fog: heights-sky.py has given every dot the mean way of all it shows, and that may be mixed on
-        import cv2
-
-        far = cv2.resize(np.log(far).astype("f4"), (SMALL, round(SMALL * h / w)), interpolation=cv2.INTER_AREA)
-        far = np.exp(far.astype("f8"))
-    else:
-        far = far[y][:, x]
+    far = far[y][:, x]
 d = np.clip(np.log(np.maximum(far, NEAR) / NEAR) / np.log(FAR / NEAR), 0, 1)
 soft = gaussian_filter(minimum_filter(d[::2, ::2], 13), 5).repeat(2, 0).repeat(2, 1)[: d.shape[0], : d.shape[1]]
 mask = np.zeros_like(d)
