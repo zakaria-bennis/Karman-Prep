@@ -71,10 +71,9 @@ scans = {
     "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.02, 0.98, 0.88), 0.62, 1.75), (0.9, 1.3)),
     "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.02, 0.98, 0.88), 0.62, 1.60), (1.3, 1.9)),
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.60), (1.4, 2.0)),
-    "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.02, 0.98, 0.90), 0.62, 1.95), (0.9, 1.3)),
 }
 bell = Bell(None, None, None, rng)
-bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.6, 200, {"jointed": 0.34, "layered": 0.14, "mossy": 0.26, "slaty": 0.26})
+bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.6, 200, {"jointed": 0.50, "layered": 0.16, "mossy": 0.34})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46
@@ -96,7 +95,7 @@ def half(y):
 
 
 pool = stream.Stream(lambda y: CX + 0 * np.asarray(y, float), half, lambda y: 1.4 + 5.0 * np.exp(-(((np.asarray(y) - 18) / 9.5) ** 2)), 0.0, 19, (-4.5, 35.3), (TONE, DEEP))
-pool.floor("ganges_river_pebbles", 3.4, 20, (int(1200 / fine), int(300 / fine), int(1000 / fine)))
+pool.floor("coast_sand_05", 5.2, 20, (int(1200 / fine), int(300 / fine), int(1000 / fine)), 0.07)
 pool.water(rng, 19, 20, (int(1100 / fine), int(300 / fine), int(1000 / fine)), strong=0.055, spread=1.6)
 big = [wet(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (TONE[0], 0.7, 1.1))[0] for k in (2, 3, 4, 5, 6)] + wet("boulder_01", ["boulder_01_LOD1"], (TONE[0], 0.7, 1.1))
 # what fell from the roof lies in a heap under the opening, most of it drowned
@@ -140,8 +139,8 @@ def cords(name, strands, colour, rough=0.85):
 
 
 strands, leafy = [], []
-for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 46), rng.uniform(38, 74, 26)]):
-    many = int(4 + 26 * rng.random() ** 2)
+for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 34), rng.uniform(38, 74, 13)]):
+    many = int(3 + 15 * rng.random() ** 2)
     long_ = min(TOP + 0.4, 4 + 15 * rng.random() ** 0.8)
     root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.2, 1.4)]))[0]
     if root[1] < 7:  # none before the eye
@@ -153,9 +152,9 @@ for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 46), rng.uniform(38, 74, 2
         wave = 0.05 * np.sin(k[:, None] * rng.uniform(8, 26, 2) + rng.uniform(0, 6, 2)) * (1 - 0.4 * k[:, None])
         side = foot * (k[:, None] ** 0.6) + wave + rng.normal(0, 0.06, 2)
         p = np.concatenate([root[:2] + side, (root[2] + 0.4 - (length + 0.4) * k)[:, None]], 1)
-        strands.append((p, rng.uniform(0.006, 0.022) * (1.15 - 0.75 * k)))
-        if rng.random() < 0.22:
-            leafy.append(p[rng.random(len(p)) < 0.75])
+        strands.append((p, 0.011 * 3.0 ** rng.random() * (1.1 - 0.5 * k)))
+        if rng.random() < 0.20:
+            leafy.append(p[rng.random(len(p)) < rng.uniform(0.15, 0.9)])
     if rng.random() < 0.35:  # one thick one among them
         k = np.linspace(0, 1, 40)
         p = np.stack([root[0] + 0.18 * np.sin(5 * k + t0), root[1] + 0.18 * np.cos(4 * k + t0), root[2] + 0.4 - (long_ + 0.4) * k], -1)
@@ -168,7 +167,10 @@ fern = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.80, 0.
 broad = cut.vary(kit.grab("anthurium_botany_01", [f"anthurium_botany_{k}" for k in ("01_a", "01_b", "01_c", "04_d")]), (0.70, 0.78, 0.55), 0.4, share=0.05)
 palm = cut.vary(kit.grab("pachira_aquatica_01", [f"pachira_aquatica_01_leaves_{k}" for k in "abcd"]), (0.72, 0.80, 0.58), 0.4, share=0.05)
 small = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"]), (0.70, 0.76, 0.55), 0.45, share=0.1)
-kit.scatter("vines", small, leafy, rng.uniform(0.10, 0.34, len(leafy)), [1] * 6, 0.9)
+leafy = leafy + rng.normal(0, 0.05, leafy.shape)
+some = rng.random(len(leafy)) < 0.7
+kit.scatter("vines", small, leafy[some], 0.07 * 5.0 ** rng.random(some.sum()), [1] * 6, 1.2)
+kit.scatter("vine leaves", broad, leafy[~some], rng.uniform(0.15, 0.45, (~some).sum()), [1] * 4, 1.2)
 
 
 def rim(count, inward, low, high):
@@ -180,7 +182,7 @@ def rim(count, inward, low, high):
 
 at, size = rim(1500, (-7, 1.6), 1.0, 2.6)
 kit.scatter("rim ferns", fern, at, size, [1] * 4, 0.35)
-at, size = rim(700, (-8, 1.2), 1.2, 3.0)
+at, size = rim(900, (-8, 1.2), 0.5, 1.3)
 kit.scatter("rim leaves", broad, at, size, [1] * 4, 0.4)
 at, size = rim(620, (-10, 0.6), 1.2, 3.2)
 kit.scatter("rim palms", palm, at, size, [1] * 4, 0.35)
@@ -203,9 +205,9 @@ for name, objects, a, b, low, high in (("ferns", fern, 0, 0.62, 0.7, 1.8), ("lea
 print("roots", len(strands), "leaves on them", len(leafy), "on ledges", len(spots), flush=True)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", *SUN, 8.0, (0.92, 0.96, 1), 0.8)
+    kit.sky("qwantani_moonrise_puresky", *SUN, 8.0, (0.92, 0.96, 1), 2.4)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", *SUN, 42.0, (1, 0.95, 0.85), 11.0)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", *SUN, 42.0, (1, 0.95, 0.85), 26.0)
 cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

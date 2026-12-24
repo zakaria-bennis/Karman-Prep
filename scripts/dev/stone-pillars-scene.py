@@ -89,7 +89,7 @@ for k, wide in enumerate((5.2, 7.6, 9.6, 6.4)):
     print("pillar", k, len(parts), "scans", len(spots), "ledges", flush=True)
 
 # where they stand: x, y, how high the top is over the eye, times as large as built, which one, turned
-STAND = [(-46, 128, 34, 3.6, 2, 0.6), (62, 176, 58, 4.4, 0, 2.2), (14, 262, 30, 3.8, 1, 4.0), (-104, 292, 66, 5.0, 1, 1.1), (118, 330, 44, 4.8, 3, 3.3),
+STAND = [(-62, 132, 128, 4.6, 0, 0.6), (74, 196, 104, 4.8, 3, 2.2), (6, 285, 36, 3.6, 1, 4.0), (-88, 330, 82, 4.8, 1, 1.1), (150, 370, 60, 4.8, 0, 3.3),
          (-28, 430, 74, 5.6, 0, 5.2), (62, 505, 52, 5.2, 2, 0.2), (-176, 480, 40, 5.2, 3, 2.7), (214, 540, 78, 6.0, 1, 1.9), (-96, 640, 58, 5.8, 2, 3.9)]
 r = np.random.default_rng(9)
 for _ in range(46):
@@ -128,25 +128,25 @@ grown = max(v.co.z for v in pines[0].data.vertices)
 high = [max(v.co.z for v in o.data.vertices) for o in round_]
 luck = rng.random(len(ledge))
 near = ledge[:, 3] < 700
-kit.scatter("bushes", green, ledge[luck < 0.70][:, :3] - [0, 0, 0.2], rng.uniform(1.6, 5.0, (luck < 0.70).sum()), [1] * 5, 0.25)
+kit.scatter("bushes", green, ledge[luck < 0.70][:, :3] - [0, 0, 0.2], rng.uniform(1.0, 3.0, (luck < 0.70).sum()), [1] * 5, 0.25)
 p = ledge[(luck >= 0.70) & (luck < 0.86) & near][:, :3]
 kit.scatter("ferns", fern, p, rng.uniform(1.2, 2.6, len(p)), [1] * 4, 0.3)
 p = ledge[luck >= 0.90][:, :3]
-kit.scatter("ledge pines", pines, p - [0, 0, 0.3], rng.uniform(4, 10, len(p)) / grown, [1, 1], 0.14)
+kit.scatter("ledge pines", pines, p - [0, 0, 0.3], rng.uniform(3, 7.5, len(p)) / grown, [1, 1], 0.14)
 luck = rng.random(len(tops))
 p = tops[luck < 0.55][:, :3]
-kit.scatter("crown pines", pines, p - [0, 0, 0.8], rng.uniform(8, 24, len(p)) / grown, [1, 1], 0.08)
+kit.scatter("crown pines", pines, p - [0, 0, 0.8], rng.uniform(5, 14, len(p)) / grown, [1, 1], 0.08)
 for k, o in enumerate(round_):
     p = tops[(luck >= 0.55 + 0.11 * k) & (luck < 0.66 + 0.11 * k)][:, :3]
-    kit.scatter(f"crown trees {k}", [o], p - [0, 0, 0.6], rng.uniform(6, 15, len(p)) / high[k], [1], 0.1)
+    kit.scatter(f"crown trees {k}", [o], p - [0, 0, 0.6], rng.uniform(3.5, 8, len(p)) / high[k], [1], 0.1)
 p = tops[luck >= 0.88][:, :3]
-kit.scatter("crown bushes", green, p - [0, 0, 0.3], rng.uniform(2, 4.5, len(p)), [1] * 5, 0.2)
+kit.scatter("crown bushes", green, p - [0, 0, 0.3], rng.uniform(1.2, 2.8, len(p)), [1] * 5, 0.2)
 
 # the forest far below, for what little the mist lets through
-n = 42000
+n = 60000
 y = 120 + 4200 * rng.random(n) ** 0.8
 x = rng.uniform(-0.8, 0.8, n) * y
-kit.scatter("valley", round_, np.stack([x, y, -190 + 34 * clump(x, y, 420) + 8 * clump(y, x, 90)], -1), rng.uniform(9, 17, n) / np.mean(high), [1, 1, 1], 0.05)
+kit.scatter("valley", round_, np.stack([x, y, -190 + 34 * clump(x, y, 420) + 8 * clump(y, x, 90)], -1), rng.uniform(7, 14, n) / np.mean(high), [1, 1, 1], 0.05)
 ground = kit.mesh("ground", [(-4000, -200, -206), (4000, -200, -206), (4000, 7000, -206), (-4000, 7000, -206)], [(0, 1, 2, 3)])
 soil = bpy.data.materials.new("soil")
 soil.use_nodes = True
