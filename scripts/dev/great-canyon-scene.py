@@ -21,9 +21,7 @@ import scene_kit as kit  # noqa: E402
 began = time.time()
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
-SPOTS = {"west": (391931.5, 3992568.5, 330.0), "hopi": (394841.5, 3992238.5, 300.0)}  # found on the survey itself
-SPOT = os.environ.get("SPOT", "west")
-E, N, BEARING = SPOTS[SPOT]
+E, N, BEARING = 394841.5, 3992238.5, 296.5  # found on the survey itself
 UP, PITCH, HALF, NEAREST = 5.0, -6.3, 28.0, 1100
 FINE_SURVEYS = ["AZ_GrandCanyonNP_2019_B19", "AZ_CentralCoconino_B22"]
 TILES = ["n37w113", "n37w112", "n37w114", "n36w113"]
@@ -37,9 +35,9 @@ def sheet(name, west, south, east, north, step, far):
 
 
 ground = canyon.Ground(E, N, BEARING, [
-    sheet(f"{SPOT}-middle", 6500, 600, 3500, 7500, 3, 6000),
-    sheet(f"{SPOT}-far", 21000, 3000, 9000, 22000, 9, 20000),
-    sheet(f"{SPOT}-wide", 62000, 30000, 20000, 60000, 40, 1e9),
+    sheet("hopi-middle", 6500, 600, 3500, 7500, 3, 6000),
+    sheet("hopi-far", 21000, 3000, 9000, 22000, 9, 20000),
+    sheet("hopi-wide", 62000, 30000, 20000, 60000, 40, 1e9),
 ])
 kit.start()
 EYE = float(ground(np.zeros(1), np.zeros(1))[0]) + UP
@@ -84,6 +82,9 @@ def colour(x, y, z, n, steep, bed, field):
     # close by, the soil is tan, and what is green on it are plants of our own
     ours = 0.75 * np.clip((3300 - np.hypot(x, y)) / 500, 0, 1)[..., None]
     seen = seen * (1 - ours) + ours * seen.mean(-1, keepdims=True) * np.array([1.36, 0.95, 0.69])
+    # the river is silty: green, but not bright
+    wet = np.clip((790 - z) / 15, 0, 1)[..., None]
+    seen = seen * (1 - 0.6 * wet) + 0.6 * wet * seen.mean(-1, keepdims=True) * np.array([0.98, 1.06, 0.92])
     beyond = np.clip((np.hypot(x, y) - 19000) / 3000, 0, 1)[..., None]
     seen = seen * (1 - beyond) + beyond * np.array([0.215, 0.150, 0.100])
     face = 0.72 * steep[..., None]
