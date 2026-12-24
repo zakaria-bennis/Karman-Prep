@@ -104,7 +104,11 @@ under = dyed(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "ab
 blades = kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "cde"]) + kit.grab("grass_medium_01", [f"grass_medium_01_tall_{k}_LOD0" for k in "abc"])
 plant("near trees", wood, 130, 14, 60, 36, 80, 0.7, 1.7, 6, 26, WOOD)
 plant("bank trees", wood, 2600, 14, 120, 70, 330, 0.8, 2.1, 5, 70, WOOD)
-plant("bank pines", pines, 60, 24, 130, 90, 330, 0.55, 0.95, 14, 70, [1, 1, 1])
+giants = wood[3:4] + wood[4:7]  # a few old trees stand above the rest, and only three pines, no two alike
+plant("bank giants", giants, 40, 24, 130, 100, 330, 1.9, 3.0, 14, 70, [2, 1, 1, 1])
+for pine, x, y, tall in zip(pines, (66, 58, 93), (150, 205, 172), (0.62, 1.0, 0.8)):
+    z = ground(np.array([x]), np.array([y]))
+    kit.scatter(f"pine {x}", [pine], np.array([[x, y, z[0] - 0.2]]), np.array([tall]), [1], 0.05)["not_rock"] = True
 plant("bushes", bushes, 700, 10, 60, 34, 140, 0.6, 1.6, 4.5, 24, [2, 2, 1, 1])
 plant("undergrowth", under, 5000, 12, 120, 60, 330, 0.8, 1.9, 4.5, 60, [1] * 6)
 plant("dune grass", blades, 12000, 8, 50, 30, 90, 0.9, 1.9, 3.6, 16, [2, 2, 2, 1, 1, 1])
@@ -133,7 +137,7 @@ def far_wood(name, kinds, n, low, high, weights, thick, back=0.05):
 
 full = lambda x, y: np.clip(0.92 + 0.25 * land.roll(x, y, 70), 0.35, 1)  # noqa: E731
 far_wood("far trees", wood, 26000, 0.8, 2.3, WOOD, full)
-far_wood("far pines", pines, 900, 0.5, 1.05, [1, 1, 1], lambda x, y: np.clip(0.5 * land.roll(x + 200, y, 160) + 0.1, 0, 0.8), 0.15)
+far_wood("far giants", giants, 700, 2.0, 3.2, [2, 1, 1, 1], lambda x, y: np.clip(0.5 * land.roll(x + 200, y, 160) + 0.25, 0, 0.9), 0.05)
 far_wood("far dead", grey, 260, 0.9, 1.7, [1], full)
 far_wood("far bushes", under, 30000, 0.9, 2.2, [1] * 6, full, 0.0)
 for k in range(26):  # stones and ledges along the water over there

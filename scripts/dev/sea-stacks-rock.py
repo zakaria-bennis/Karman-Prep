@@ -92,9 +92,9 @@ def carve(name, cell, deep=1.0):
     push = np.zeros(len(near), "f4")
     # beds of rock dip to one side, as they do on that coast: broken blocks first, then the scans' own ledges and cracks
     bend = 1.1 * np.sin(x / 9 + 1) + 0.8 * np.sin(y / 13 + z / 21) + 0.4 * np.sin((x + y) / 4.1)
-    for thick, wide, much, seed in ((3.4, 7.0, 1.9, 5), (1.15, 2.6, 0.75, 6), (0.45, 1.1, 0.26, 7)):
+    for thick, wide, much, seed in ((3.6, 8.0, 1.8, 5), (1.3, 3.1, 0.55, 6), (0.5, 1.5, 0.15, 7)):
         for axis, along in ((0, x), (1, y + 7)):
-            push += deep * much * share[:, axis] * blocks(along + 0.6 * bend, z + 0.30 * along + bend, thick, wide, seed + 10 * axis)
+            push += deep * much * share[:, axis] * blocks(along + 0.6 * bend, z + 0.42 * along + 1.5 * bend, thick, wide, seed + 10 * axis)
         push += deep * much * 0.5 * share[:, 2] * blocks(x, y + bend, thick * 2, wide, seed + 20)
     for asset, metres, much, lean in (("marble_cliff_03", 31, 0.9, 0.22), ("marble_cliff_02", 12, 0.45, 0.0), ("marble_cliff_05", 5.5, 0.30, 0.2)):
         img = desert.relief(asset, 2048)

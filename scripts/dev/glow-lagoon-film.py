@@ -135,14 +135,15 @@ def night_glow(g, h, w):
     c = core[..., None] * np.array((0.02, 0.42, 1.0), "f4") * 0.95 + (g**4)[..., None] * np.array((0.30, 0.75, 0.55), "f4") * 0.4
     # the wet sand below it gives some of it back, drawn out downwards
     down = cv2.GaussianBlur(np.roll(g, int(70 * k), 0) * np.clip(np.arange(len(g)) / (90 * k) - 1, 0, 1)[:, None].astype("f4"), (0, 0), 34 * k, sigmaY=60 * k)
-    return c + (wide + 0.13 * down)[..., None] * np.array((0.004, 0.14, 0.46), "f4")
+    return c + (wide + 0.42 * down)[..., None] * np.array((0.004, 0.14, 0.46), "f4")
 
 
 def picture_of(folder, k, w, night=False):
     c = np.load(f"{folder}/loop.npy", mmap_mode="r")[k][..., ::-1].astype("f4") / 255
     c = cv2.resize(c, (w, round(TALL * w / WIDE)), interpolation=cv2.INTER_AREA)
     c = c**2.2
-    return (c @ camera.LUMA)[..., None] * 0.8 + c * 0.2 if night else c  # nobody sees the sunrise's pink by night
+    keep = 0.2 if night else 0.55  # nobody sees the sunrise's pink by night; by day our own sky has less of it
+    return (c @ camera.LUMA)[..., None] * (1 - keep) + c * keep
 
 
 def lay(folder, given, out, mask, bright, night=False):
@@ -153,9 +154,13 @@ def lay(folder, given, out, mask, bright, night=False):
     ours = ours * bright
     if night:
         ours = camera.by_moon(ours)
+        wood = (np.abs(where).sum(-1) > 1e-3) & (where[..., 2] > 0.4)
+        ours = np.where(wood[..., None], ours * 0.42, ours)  # the exposure is for the wave: the wood is nearly a shadow
     else:  # the shade under the trees is deep, as it is at sunrise
         gray = (ours @ camera.LUMA)[..., None]
         ours = ours * np.clip(gray / 0.22, 0.05, 1) ** 0.15
+        wood = (np.abs(where).sum(-1) > 1e-3) & (where[..., 2] > 0.4)
+        ours = np.where(wood[..., None], (gray + (ours - gray) * 0.6) * 0.45, ours)  # the sun is not on it yet
     h, w = ours.shape[:2]
     sea = get("Object Index").reshape(h, w) > 0.5
     top = int(round(horizon_of(h, w)))
@@ -178,9 +183,9 @@ def lay(folder, given, out, mask, bright, night=False):
     clear = gaussian_filter1d(np.interp(np.arange(h), known, clear[known]), h / 100)[:, None]
     weight = sea.astype("f4")
     shade = blur(np.nan_to_num(gray).astype("f4"), w / 500) / np.maximum(blur(weight, w / 500), 1e-3) / clear
-    shade = np.where(blur(weight, w / 500) > 0.02, np.clip(shade, 0.12, 1.05), 1) ** 0.8
+    shade = np.where(blur(weight, w / 500) > 0.02, np.clip(shade, 0.12, 1.05), 1) ** 1.15
     rows = np.arange(h)[:, None]
-    calm = np.clip(1.15 - (rows - top) / (0.13 * h), 0.12, 1)  # waves break the mirror up as they come near
+    calm = np.clip(1.25 - (rows - top) / (0.15 * h), 0.10, 1)  # waves break the mirror up as they come near
     shade = 1 - (1 - shade) * calm
     far = np.clip((rows - top) / (0.16 * h), 0, 1)
     theirs = np.median(film[top + 4 : top + int(0.12 * h)].reshape(-1, 3), 0)
@@ -200,6 +205,12 @@ def lay(folder, given, out, mask, bright, night=False):
     if night:
         shine = night_glow(np.load(f"{folder}/glow.npy", mmap_mode="r")[0], h, w)
         laid[top : top + tall] += shine[:tall]
+    # far out the bay is a mirror: there our own water stays, with the film's ripples in it
+    light_ = laid @ camera.LUMA
+    ripple = np.clip(light_ / np.maximum(blur(light_, w / 90), 1e-5), 0.6, 1.7)[..., None]
+    mirror = (np.clip(1.25 - (rows - top) / (0.10 * h), 0, 1) * sea)[..., None].astype("f4")
+    gain = gain * (1 - mirror) + mirror * gain * np.clip(blur(ours @ camera.LUMA, w / 700) / np.maximum(blur(light_, w / 90), 1e-5), 0.05, 3)[..., None]
+    laid = laid * (1 - mirror) + mirror * ours * ripple
     done = ours * (1 - share) + laid * share
     for key, channel in every:
         if "Combined" in key or "Noisy Image" in key:  # camera.read has already given its grain back

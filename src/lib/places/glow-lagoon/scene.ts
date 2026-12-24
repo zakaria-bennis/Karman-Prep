@@ -13,9 +13,12 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 40000.) return light;
+  // the mist of the early morning lies on the bay: it thins upwards, and wanders
   float drift = noise(vec2(at.x * .6 + uTime * .0012, .3 + log(far) * .25 - uTime * .0005));
-  float clear = mix(34000., 17000., smoothstep(.25, .75, drift));
-  return airlight(light, dir, min(far, 9000.), clear, mix(vec3(.012, .020, .032), vec3(.50, .50, .56), uLight));
+  float high = max(uEye + dir.z * far, 0.);
+  float clear = mix(mix(9000., 5200., drift), mix(3000., 1500., drift), uLight) * (1. + high / 26.);
+  float side = smoothstep(-.6, .6, dir.x);
+  return airlight(light, dir, min(far, 9000.), clear, mix(vec3(.012, .020, .032), mix(vec3(.66, .63, .64), vec3(.60, .60, .66), side), uLight));
 }
 `;
 
