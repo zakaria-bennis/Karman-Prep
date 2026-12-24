@@ -1,0 +1,25 @@
+/* Sunflowers facing the morning sun in the hills of Tuscany (scripts/dev/sunflower-field-scene.py). */
+import { OPEN_LAND } from "@/lib/places/meadows";
+import { loadPlate } from "@/lib/places/plate";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return at + sway(at, far, .05) * smoothstep(70., 6., far);
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = calm(light, mix(1., .72, uLight));
+  vec3 sky = light;
+  // or the edge of the flowers turns to specks; but the sky behind a petal lends it no mist
+  float near = behind(at, far);
+  near = near > 25000. ? far : near;
+  light *= 1. + shimmer(spot(dir, near), near, 60.) * .12;
+  light *= mix(1., shadow(at, dir, 3200., .55, 60., 400.), uLight);
+  light = airlight(light, dir, near, mix(60000., 52000., uLight), mix(NIGHT_AIR, vec3(.50, .54, .56), uLight));
+  return mix(light, sky, smoothstep(17000., 30000., far));
+}
+`;
+
+export const load = loadPlate("sunflower-field", {
+  shader: OPEN_LAND + shader,
+  drift: [0.03, 0.02, 0.01],
+});
