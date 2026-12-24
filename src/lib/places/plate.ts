@@ -98,7 +98,7 @@ float under(float a, float b, float ceiling, float softness) {
 }
 `;
 
-const MAIN = /* glsl */ `
+const mainOf = (own: string) => /* glsl */ `
 void main() {
   vec2 p = gl_FragCoord.xy / uSize;
   p.y = 1. - p.y;
@@ -128,6 +128,7 @@ void main() {
   b = water(uNightA, uNightB, q, uFlow.zw, b);
 #endif
   vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
+  ${own.includes("vec3 evening(") ? "if (uLight < 1.) c = mix(evening(c, q, dir), c, uLight);" : ""}
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
 #ifdef CAMERA
   colour = vec4(camera(c, p, uSize, uLight) + (grain - .5) / 255., 1.);
@@ -144,7 +145,7 @@ void main() {
 `;
 
 /** A place's whole shader: its own part may use all that stands before it. */
-export const shaderOf = (own: string) => HEAD + SKY + CAMERA_LOOK + own + MAIN;
+export const shaderOf = (own: string) => HEAD + SKY + CAMERA_LOOK + own + mainOf(own);
 
 /** How much of the picture is seen furthest back: the rest is room to move in. */
 const ROOM = 0.965;
