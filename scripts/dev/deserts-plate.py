@@ -137,17 +137,24 @@ elif by_moon != 1:  # moonlight is hard: bright where it falls, and only a littl
     camera.night_sky = (lambda *view: dry(drawn(*view), *view[2:4])) if MIRROR else drawn
     night = f"{folder}/calm-night.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
+# a place may weigh 4 MB with its four still pictures, and one visit load 2.6. Each picture is packed once, from the light
+# itself, at the highest quality that fits its room: what packing takes from the dark parts is what makes them look drawn
+ROOM = {"day": 780_000, "night": 780_000, "day-small": 440_000, "night-small": 440_000}
+plain_save = Image.Image.save
+
+
+def snug(self, file, *rest, **how):
+    kind = os.path.basename(str(file))[: -len(".webp")]
+    if kind not in ROOM or not str(file).endswith(".webp"):
+        return plain_save(self, file, *rest, **how)
+    room = ROOM[kind] * float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
+    for quality in (98, 96, 94, 92, 90, 88, 85, 82, 78, 74, 70, 66, 62):
+        plain_save(self, file, quality=quality, method=6, use_sharp_yuv=True)
+        if os.path.getsize(file) <= room:
+            break
+    print(f"{kind} at quality {quality} {os.path.getsize(file) // 1000} KB", flush=True)
+
+
+Image.Image.save = snug
 sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]
 runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")  # in this process, for the stars above
-# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
-# tightly, from the picture as it was, never from one already squeezed
-for light, best, room in (("day", 88, 780_000), ("night", 91, 780_000), ("day-small", 86, 440_000), ("night-small", 88, 440_000)):
-    kept = f"public/places/{name}/{light}.webp"
-    room *= float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
-    if os.path.getsize(kept) > room:
-        whole = Image.open(kept).convert("RGB")
-        for quality in range(best, 60, -4):
-            whole.save(kept, quality=quality, method=6)
-            if os.path.getsize(kept) <= room:
-                break
-        print(light, "at quality", quality, os.path.getsize(kept) // 1000, "KB")
