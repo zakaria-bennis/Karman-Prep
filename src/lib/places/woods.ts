@@ -25,6 +25,12 @@ vec3 glare(vec3 light, vec2 at, vec2 sun, vec3 colour) {
   float d = length((at - sun) * vec2(1.6, 1.));
   return light + colour * (.75 * exp(-d * d * 5.) + .25 * exp(-d * 2.2)) * uLight;
 }
+// sunlit leaves and grass, and red bark, are strong in colour already: held a little below what they arrive with, or the
+// shared camera turns them to neon. 1 leaves them alone
+vec3 calm(vec3 light, float leaf, float rest) {
+  float lush = smoothstep(0., .3, 1. - max(light.r * .95, light.b) / max(light.g, .0001));
+  return mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(rest, leaf, lush));
+}
 // the air of a damp wood. Sky and leaf alike: a dot between them is part of both, and would stand out as a speck
 vec3 damp(vec3 light, vec3 dir, float far, vec3 night, vec3 day) {
   return airlight(light, dir, min(far, 160.), 9000., mix(night, day, uLight));
