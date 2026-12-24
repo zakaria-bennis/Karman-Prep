@@ -65,8 +65,8 @@ p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
 # dry, it is dull at every angle: a low sun must not gild it
-dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.022, 0.025, 0.031)), 1.0)
-both = p.node("ShaderNodeMixShader", p.ramp(wet, (0.05, 0.0), (0.75, 1.0)), dull.outputs[0], p.body.outputs[0])
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0070, 0.0078, 0.0092), (0.036, 0.040, 0.047)), 1.0)
+both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
 p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
 stones = [o for a in ("boulder_01", "namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.0)]
