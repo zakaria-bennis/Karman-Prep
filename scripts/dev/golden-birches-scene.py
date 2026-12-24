@@ -1,7 +1,7 @@
 """A birch wood in Karelia in the last week of September: slim white stems, lemon leaves that come down one by one onto
 bilberry and moss, a pale lake between the trees, the sun behind thin high cloud; at dusk the last ember over the water.
 
-    python scripts/dev/places/assets.py 2k forest_floor bark_brown_02 mossy_rock moss_01 fern_02 grass_medium_02 grass_bermuda_01 shrub_sorrel_01 \\
+    python scripts/dev/places/assets.py 2k forest_floor bark_brown_02 mossy_rock moss_01 fern_02 grass_medium_02 grass_bermuda_01 shrub_sorrel_01 dry_branches_medium_01 \\
         rock_moss_set_01 fir_tree_01 kloofendal_misty_morning_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet007 008 021)
     python scripts/dev/golden-birches-scene.py day /tmp/day.exr 2560 1600 192      (then night)
@@ -130,13 +130,17 @@ old = trees.sheet("LeafSet008", 0.7, 0.9, 0.2, sheen=0.15)
 down = [(trees.leaves("LeafSet007", 0.062, 0.03), lain, 6), (trees.leaves("LeafSet008", 0.07, 0.03), old, 1)]
 trees.fallen("leaves near", lambda x, y: land(x, y) + rng.uniform(0, 0.09, np.shape(x)), down, 60000, (-9, 9, 1.4, 16), r, (0.6, 1.1))
 trees.fallen("leaves far", lambda x, y: land(x, y) + rng.uniform(0, 0.12, np.shape(x)), down, 160000, (-36, 36, 9, 42), r, (0.9, 1.6))
+trees.banked("banked", land, down, near, 420, r, 1.0, 0.07)
+woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 340, (-20, 20, 2.6, 34), (0.2, 1.0), None, None, -0.012, 0.2)
+woods.grade("dry_branches", 0.7, 0.7, (1, 0.96, 0.92))
 woods.strew("stones", [o for o in woods.every("rock_moss_set_01", "") if o.type == "MESH"], land, 26, (-22, 22, 6, 38), (0.10, 0.28), None, None, 0.12, 0.1)
 
 if light == "night":
     woods.evening((0.040, 0.052, 0.105), (0.17, 0.085, 0.075), (-5, -3, 24, (1.05, 0.34, 0.075)))  # the last ember over the lake
 else:
-    kit.sky("kloofendal_misty_morning_puresky", -36, 34, 0.0, (1, 1, 1), 0.8)
-    woods.lamp(-36, 34, 26, (1, 0.95, 0.86), 2.2)
+    kit.sky("kloofendal_misty_morning_puresky", -36, 34, 0.0, (1, 1, 1), 1.15)
+    woods.lamp(-36, 34, 11, (1, 0.96, 0.89), 14)  # soft: the sun is a pale patch in the cloud
+    woods.milk(420, (-900, 900, SHORE - 6, 899, -3, 5), (0.62, 0.64, 0.66))  # what the night left lying on the water
 woods.corner()
 woods.steady()
 woods.lens(HALF, 8, 2.8)
