@@ -101,6 +101,10 @@
   gap: 8px;
   animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
+.body .kept,
+.body .kept span[style*="pre-wrap"] {
+  white-space: nowrap !important;
+}
 /* a line that breaks after math starts with its first word, not with the space before it */
 .body span[style*="pre-wrap"] {
   white-space: pre-line !important;

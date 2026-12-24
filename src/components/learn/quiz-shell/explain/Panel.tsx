@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { useCallback, useRef, type ReactNode } from "react";
 import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explanations/guide";
 import { holdsWords } from "@/lib/explanations/guide-text";
-import { raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
+import { orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -49,13 +49,26 @@ function Tray<T extends string>({
 
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
-  return coloredBits(text).map(({ tint, words }, i) => {
-    return tint ? (
-      <mark key={i} className={styles.tinted} data-tint={tint}>
+  const bits = coloredBits(text);
+  // a period or comma right after a short colored piece of math stays on its line
+  const closing = (i: number) => {
+    const { tint, words } = bits[i] ?? {};
+    if (!tint || !words.endsWith("\\)") || words.length > 30) return "";
+    return /^[.,;:?!)]+/.exec(bits[i + 1]?.words ?? "")?.[0] ?? "";
+  };
+  return bits.map(({ tint, words }, i) => {
+    if (!tint) return <MathText key={i} text={raisePowers(words.slice(closing(i - 1).length))} />;
+    const piece = (
+      <mark className={styles.tinted} data-tint={tint}>
         <MathText text={words} />
       </mark>
-    ) : (
-      <MathText key={i} text={raisePowers(words)} />
+    );
+    const mark = closing(i);
+    return (
+      <span key={i} className={mark ? styles.kept : undefined}>
+        {piece}
+        {mark}
+      </span>
     );
   });
 }
@@ -161,7 +174,11 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
   const colored = !!step.math && holdsWords(step.math);
   const math = step.math && (
     <span className={styles.math}>
-      {colored ? <Said>{step.math}</Said> : <MathText text={`\\(${roomyRows(step.math)}\\)`} />}
+      {colored ? (
+        <Said>{step.math}</Said>
+      ) : (
+        <MathText text={`\\(${roomyRows(orRows(step.math))}\\)`} />
+      )}
     </span>
   );
   return (
@@ -259,7 +276,7 @@ function InWords({ steps }: { steps: Guide["keys"] }) {
             <Said>{s.say}</Said>
             {s.math && (
               <span className={styles.math}>
-                <MathText text={`\\(${roomyRows(s.math)}\\)`} />
+                <MathText text={`\\(${roomyRows(orRows(s.math))}\\)`} />
               </span>
             )}
           </li>

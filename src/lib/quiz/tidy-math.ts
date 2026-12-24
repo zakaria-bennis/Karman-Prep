@@ -40,6 +40,18 @@ export function raisePowers(text: string): string {
   );
 }
 
+/** Two solutions joined by "or" are too wide for the column of work once they hold more than a few signs:
+ *  each then has a line of its own, instead of a break in the middle of the second. */
+export function orRows(tex: string): string {
+  if (tex.includes("\\begin")) return tex;
+  const [first, second, ...more] = tex.split(/\\text\{\s*or\s*\}/);
+  if (!second || more.length || !first.includes("=") || !second.includes("=")) return tex;
+  const signs = tex.replace(/\\text\{\s*or\s*\}|\\[,;: ]|[{}\s]/g, "").replace(/\\[a-zA-Z]+/g, "x");
+  return signs.length > 13
+    ? `\\begin{aligned}&${first.trim()}\\\\&\\text{or }${second.trim()}\\end{aligned}`
+    : tex;
+}
+
 /** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
  *  the numerator below. (The typesetter counts the room from the line itself, so a few points do nothing.) */
 export function roomyRows(tex: string): string {

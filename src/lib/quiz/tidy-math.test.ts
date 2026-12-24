@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { raisePowers, tidyMathText, roomyRows } from "./tidy-math";
+import { raisePowers, tidyMathText, roomyRows, orRows } from "./tidy-math";
 
 describe("math typed as plain text in an answer", () => {
   it("closes the gap between a number and a letter with a power", () => {
@@ -42,5 +42,15 @@ describe("roomyRows", () => {
   it("leaves a single line and other tables alone", () => {
     for (const tex of ["\\frac{1}{2}=x", "\\begin{array}{c}\\frac{1}{2}\\\\3\\end{array}"])
       expect(roomyRows(tex)).toBe(tex);
+  });
+});
+
+describe("orRows", () => {
+  it("gives each of two long solutions a line, and leaves short ones on one", () => {
+    expect(orRows("x+1=\\sqrt{31}\\text{ or }x+1=-\\sqrt{31}")).toBe(
+      "\\begin{aligned}&x+1=\\sqrt{31}\\\\&\\text{or }x+1=-\\sqrt{31}\\end{aligned}"
+    );
+    for (const tex of ["x=22\\text{ or }x=4", "x-22=1\\text{ or }x-22=-1", "b=54\\text{ or }-54"])
+      expect(orRows(tex)).toBe(tex);
   });
 });
