@@ -43,7 +43,7 @@ def wall(p, stone):
     return p.mix(p.ramp(split, (0.0, 0.85), (0.035, 0.0)), stone, (0.040, 0.040, 0.044))
 
 
-rock = w.bare_rock("granite", 82, (0.95, 0.97, 1.0), 0.92, 0.45, 0.16, grain=1.3, forms=wall)  # grey granite: only the sun is gold
+rock = w.bare_rock("granite", 82, (0.95, 0.97, 1.0), 0.95, 0.45, 0.16, grain=1.9, forms=wall)  # grey granite: only the sun is gold
 hold = (0.56, 0.70, 0.82)
 swell = w.relief("snow_field_aerial")
 smooth = w.gaussian_filter(swell, 7, mode="wrap")
@@ -67,7 +67,7 @@ gaps = w.soft((512, 512), (13, 5, 2), 21)
 def wood(x, y, z):
     """As the photograph shows them; and in it the openings where snow and wind have thrown a dozen trees."""
     open_ = w.map_coordinates(gaps, [(y / 9 + 40) % 512, (x / 9 + 90) % 512], order=1, mode="grid-wrap")
-    return np.where(t.slope(land, x, y, 6) > 58, 0.0, stands(x, y) * np.clip(1.15 + 0.75 * open_, 0.05, 1.0))
+    return np.where(t.slope(land, x, y, 6) > 58, 0.0, np.clip((stands(x, y) * np.clip(1.2 + 0.7 * open_, 0.05, 1.15) - 0.16) * 2.6, 0.006, 0.97))  # a closed roof, or a meadow: hardly anything between
 
 
 # the trees one can tell apart are grown bough by bough
@@ -95,17 +95,17 @@ def grow(name, level, load, *a):
     t.grow(name, trees, [1.3] * 10 + [0.55] * (n - 10) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
 
 
-grow("near", 0, 1.2, 45, 130, 7.0, 0.5, 2.3)
-grow("middle", 1, 1.1, 130, 520, 6.4, 0.3, 2.7)
+grow("near", 0, 1.2, 62, 130, 6.4, 0.7, 2.5)
+grow("middle", 1, 1.1, 130, 520, 5.2, 0.5, 2.8)
 HIGH = 90  # above this it is the rim: wind-cut, slow trees, close together, none much over twelve metres
 forest = wood
 wood = lambda x, y, z: forest(x, y, z) * (z < HIGH)  # noqa: E731
-grow("far", 2, 1.0, 520, 3000, 6.2, 0.3, 2.3)
-grow("farther", 2, 1.0, 3000, 7000, 9.0, 0.6, 2.4)
+grow("far", 2, 1.0, 520, 3000, 4.7, 0.5, 2.6)
+grow("farther", 2, 1.0, 3000, 7000, 7.4, 0.8, 2.6)
 # the old giants, a head taller than the rest, one here and one there
 grow("giants", 2, 1.0, 420, 3200, 24, 1.9, 2.9)
 wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.5, 0, 0.95) * (z >= HIGH)  # noqa: E731
-grow("rim", 2, 1.0, 420, 7000, 5.4, 0.22, 0.85)
+grow("rim", 2, 1.0, 420, 7000, 4.6, 0.25, 0.95)
 wood = forest
 
 # ---- the thrown ones: grey trunks lying in the openings, half snowed in
@@ -116,6 +116,10 @@ for _ in range(90):
     x = r.uniform(-0.5, 0.5) * y
     if 0.02 < float(wood(np.array([x]), np.array([y]), 0)[0]) < 0.6:
         w.stand(fallen[int(r.integers(0, len(fallen)))], x, y, float(land(np.array([x]), np.array([y]))[0]) + 0.3, r.uniform(0.6, 1.3), r.uniform(0, 6.3), (r.uniform(1.35, 1.6), 0.0))
+
+# ---- the tall ones that stand right below us, dark, their tops nearly as high as we are
+for x, y, k, size in ((-31, 50, 1, 2.9), (-23, 58, 3, 2.55), (-37, 66, 7, 3.0), (33, 60, 4, 2.7), (27, 74, 9, 2.75), (41, 78, 0, 3.0), (-15, 80, 6, 2.3)):
+    w.stand(GROWN[0][k], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.5, size, r.uniform(0, 6.3))
 
 # ---- round us on the knoll: brush and boulders that still look out
 brush = [t.bare_tree(k, tall, n, 0.75, 0.7, hang) for k, tall, n, hang in ((61, 1.8, 9, 0.0), (62, 1.1, 13, 0.1), (63, 2.6, 6, 0.1))]
