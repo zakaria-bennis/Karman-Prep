@@ -33,7 +33,7 @@ def ground(x, y):
     # our own shoulder falls away a little faster than the true one, to open the view into the ravine
     z = land(x, y) - 17 * np.clip((r - 14) / 170, 0, 1) * np.exp(-((r / 520) ** 2))
     far = np.clip((r - 60) / 300, 0, 1)
-    return z + m.over(lump, x, y, 40) * 0.09 + far * (m.over(small, x, y, 3600) * 0.35 + m.over(blot, x, y, 5200) * 0.6) - BASE
+    return z + m.over(lump, x, y, 40) * 0.09 * np.exp(-((r / 110) ** 2)) + far * (m.over(small, x, y, 3600) * 0.35 + m.over(blot, x, y, 5200) * 0.6) - BASE
 
 
 BASE = 0.0
@@ -96,8 +96,8 @@ c = p.mix(slip, grass, earth)
 c = p.mix(p.ramp(p.number("wood"), (0.55, 0.0), (1.0, 0.7)), c, (0.040, 0.054, 0.018, 1))
 p.put(c, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
-bump = p.node("ShaderNodeBump", 0.6)
-bump.inputs["Distance"].default_value = 0.8
+bump = p.node("ShaderNodeBump", p.ramp(p.number("far"), (0.1, 0.6), (0.9, 0.12)))  # from half a kilometre grass has no relief of its own
+bump.inputs["Distance"].default_value = 0.35
 p.put(p.sum("ADD", p.relief("leafy_grass", 9), p.sum("MULTIPLY", p.relief("aerial_grass_rock", 15, 0.6), 1.4)), bump.inputs["Height"])
 faces, _ = p.facing(land)  # cattle steps, slips and gullies, as the laser saw them
 p.put(faces, bump.inputs["Normal"])
