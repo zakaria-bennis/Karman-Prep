@@ -5,7 +5,11 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
-vec2 stir(vec2 at, float far) { return breeze(at, far, 90.); }
+// the bushes sway; the sand, which is red, lies still
+vec2 stir(vec2 at, float far) {
+  vec3 c = textureLod(uDay, at, 0.).rgb;
+  return mix(at, breeze(at, far, 90.), 1. - smoothstep(.17, .30, (c.r - c.g) / (c.r + .03)));
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .4);

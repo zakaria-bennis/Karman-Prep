@@ -71,6 +71,10 @@ A mirror lake under blowing trees is wrong, and so is grass in waves beside glas
 **Speed on the screen falls with distance.** The same wave, flake or gust is fast and large near, slow and small far. Work it out:
 metres a second, divided by the distance, against the width of the view.
 
+**Only plants sway.** Bare earth, sand and rocks between them lie still: `stir` moves a point only where a plant stands. Tell it by
+what fits the place: `standing` (its height over a flat plain) or `leafy` (green), both in `deserts-kit.ts`, or its color (`red-buttes`,
+`white-sands`). Look at the rule as a black and white picture before you trust it.
+
 **Water**
 - Still water is level: every shore of it at one height. What it mirrors stands straight under the thing itself, seen from
   the water's side (more of the underside), a little darker, stretched downwards by ripples, never sideways.
