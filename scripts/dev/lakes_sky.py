@@ -64,7 +64,7 @@ def mirrored(half, pitch, spec, gain, night=False):
         gray = (sky @ camera.LUMA)[..., None]
         sky = np.maximum(gray + (sky - gray) / 0.55, 0)
     lon, lat = np.meshgrid((np.arange(4096) + 0.5) / 4096 * 2 * np.pi - np.pi, (np.arange(2048) + 0.5) / 2048 * np.pi - np.pi / 2)
-    x, y, z = -np.cos(lon) * np.cos(lat), np.sin(lon) * np.cos(lat), np.abs(np.sin(lat))
+    x, y, z = np.cos(lon) * np.cos(lat), -np.sin(lon) * np.cos(lat), np.abs(np.sin(lat))  # as Blender lays a round sky
     a, t = np.radians(pitch), np.tan(np.radians(half))
     ahead, up = np.maximum(y * np.cos(a) + z * np.sin(a), 0.05), z * np.cos(a) - y * np.sin(a)
 
