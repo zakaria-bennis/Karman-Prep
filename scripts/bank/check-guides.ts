@@ -11,6 +11,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import katex from "katex";
 import { splitMathText } from "../../src/components/learn/math-segments";
+import { drawingIssues } from "../../src/lib/figures/engine/checks";
+import { boxForWidth, buildScene, defaultBox } from "../../src/lib/figures/engine/index";
+import { parseFigureSpec } from "../../src/lib/figures/engine/spec";
 import { guideProblems } from "../../src/lib/explanations/guide-check";
 import { guideSchema, type WrittenGuide } from "../../src/lib/explanations/guide-schema";
 import { guideText, holdsWords } from "../../src/lib/explanations/guide-text";
@@ -75,6 +78,26 @@ function unlit(q: StudentQuizQuestion, g: WrittenGuide): string[] {
   });
 }
 
+/** A stage drawn as a computer and a phone draw it: a label with no room is silently left out otherwise. */
+function badStages(g: WrittenGuide): string[] {
+  const found = (g.stages ?? []).flatMap((s, i) => {
+    const parsed = parseFigureSpec(s.figure);
+    if (!parsed.ok || parsed.spec.type === "table") return [];
+    const { spec } = parsed;
+    return [
+      { on: "a computer", box: defaultBox(spec) },
+      { on: "a phone", box: boxForWidth(spec, PHONE) },
+    ].flatMap(({ on, box }) =>
+      drawingIssues(spec, buildScene(spec, box), box).map(
+        (x) => `stages[${i}] on ${on}: ${x.detail}`
+      )
+    );
+  });
+  return [...new Set(found)];
+}
+/** The width a figure gets in the question pane of a small phone. */
+const PHONE = 320;
+
 function problemsOf(id: string): string[] {
   const path = join(folder, "guides", `${id}.json`);
   if (!existsSync(path)) return ["not written yet"];
@@ -92,7 +115,7 @@ function problemsOf(id: string): string[] {
     out.push(`solved: ${written.solved}, but the key is ${key}`);
   const g = guideSchema.safeParse(written.guide);
   if (!g.success) return out;
-  out.push(...unlit(q, g.data));
+  out.push(...unlit(q, g.data), ...badStages(g.data));
   if (q.answer_format !== "multiple_choice")
     for (const w of g.data.wrong)
       if (right(q, w.answer, key)) out.push(`wrong.${w.answer}: this would be marked right`);

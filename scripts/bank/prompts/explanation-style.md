@@ -24,7 +24,10 @@ questions, that the founder approved. **Read the one of your question's type bef
 - **Say what the text does say.** Never "the text doesn't support it", "this context", "it wouldn't make
   sense", "most logically completes", "the convention being tested", "a calculation error", "yields".
 - **Never teach a false rule.** Every reason must really rule the choice out, and "Next time" must hold on
-  other real questions of the type.
+  other real questions of the type. A grammar rule stated too broadly is the fault second readers find
+  most: write the condition into the rule, or drop it.
+- **Keep each step to what it needs.** When a sentence can go without losing a reason, cut it. Nothing
+  follows the answer: no check, no second graph.
 - Name a choice as "choice B" or "choices A, B, and D". Letters are shuffled on screen and these two forms
   are moved with them; a bare "B" is not. Never pair words with letters by their order ("respectively").
 - Say "the calculator", never a product's name.
@@ -57,7 +60,8 @@ questions, that the founder approved. **Read the one of your question's type bef
   wrong ones by the end (leave it away where choices are not ruled out one by one).
 - `kinds`: the class each choice belongs to, at the end of its row.
 
-A light marks what **decides** the answer, never the distractor. Red marks only words that are false or
+A light marks what **decides** the answer, never the distractor, and never runs ahead of the words: nothing
+is crossed out before the step that says why. Red marks only words that are false or
 fail: a true statement beside the point is never crossed out. When half of a choice is false, find which
 half. A choice takes a part's color only when the match is certain.
 
@@ -83,7 +87,9 @@ half. A choice takes a part's color only when the match is certain.
   A line, quadratic or exponential through points comes from a `table` and `fit` (the model picked from
   the regression menu: never a typed `y_1 \sim`). `point` presses a point to read it, with `first` when
   its curve has to be chosen first. `view` frames the graph so the answer is in sight. In a word problem,
-  the phrases take the color of their piece of the equation.
+  the phrases take the color of their piece of the equation. Leave `calculator` out when working by hand is
+  shorter. When nothing is read off a graph, the graph is hidden, so such a walk never says graph, curve or
+  line.
 - **How many solutions a quadratic has** (founder, 2026-12-23), always by the shortest way:
   - _Exactly one solution, find the constant_: one line on the calculator, the discriminant with its numbers
     and `\sim0` ("b^{2}-4\cdot2\cdot18\sim0"). Say it his way: "You can regress \(b\) on the calculator using
@@ -105,13 +111,14 @@ half. A choice takes a part's color only when the match is certain.
 - **No number out of nowhere** (founder, 2026-12-23): every number a student is told to type, test or start
   from is in the question, was worked out in a line above, or is said to be any number of its kind.
 - **Geometry, and any question a drawing explains**: `stages`, a whole figure for each step where something
-  new is drawn, in one frame. If the question has a figure, every stage holds it.
+  new is drawn, in one frame. If the question has a figure, every stage holds it and gives nothing of a later step away. The
+  check draws each stage as a computer and a phone do, and names a label that is left out or sits on a line.
 
 ## Math
 
 Every piece of math in `say` stands inside `\(` and `\)`. Money is `\(\$25\)`. In `math` and `line` there
 is nothing around the LaTeX (with a colored piece, `{1:\(8x\)}`, `math` brings its own `\(` `\)`). Never `$`,
-Markdown or HTML.
+Markdown or HTML. A line of work with a rule under it (`\hline`) needs `\tfrac`.
 
 ## The hint
 
