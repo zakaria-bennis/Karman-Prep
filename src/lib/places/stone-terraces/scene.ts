@@ -20,7 +20,7 @@ vec2 stir(vec2 at, float far) {
   float w = wet(at) * (1. - smoothstep(.1, .4, white(at))) * near(at);
   if (w > 0.) {
     vec2 p = lies(at);
-    to += mirrored(at, ripples(p, far) * .0042 * breath(p)) * w;
+    to += mirrored(at, ripples(p, far) * .0020 * breath(p)) * w;
   }
   return to;
 }

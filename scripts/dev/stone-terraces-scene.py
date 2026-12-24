@@ -6,10 +6,8 @@ Hot springs build such rims themselves: where water runs thinnest it leaves the 
 round lobes that hang over the pool below in folds. Here a field of lobes, cut into level steps, does the same. Nothing
 stands before the camera but water.
 
-Judged once, 2026-12-24 (sure it is not a photograph: day 96 and 93, evening 96 and 96). To mend in its second try: tiers
-too level and too alike, one above the other (real ones differ in height, break off and run into each other); blue and tan
-streaks that change colour abruptly along one face; comb-like teeth on some rims, where `folds` cuts the edge; ripples
-that marble the mirror near us; walls as smooth as clay, without holes, rust or crust.
+Judged once, 2026-12-24 (sure it is not a photograph: day 96 and 93, evening 96 and 96), and mended since: uneven tiers that
+break off and run into each other, rust in the hollows, a rougher wall, calmer water.
 """
 import importlib
 import math
@@ -27,12 +25,12 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 EYE, PITCH, HALF, SUN = 1.75, 3.5, 31.0, 74
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
-big, mid, small, folds, fringe = s.Wander(15, 1), s.Wander(3.4, 2), s.Wander(0.8, 3), s.Wander(0.30, 90), s.Wander(0.11, 91)
+big, mid, small, folds, swell = s.Wander(15, 1), s.Wander(3.4, 2), s.Wander(0.8, 3), s.Wander(0.42, 90), s.Wander(5.5, 91)
 
 # ---- the tiers: how deep each is from its rim to the wall behind, and how high that wall
 r_ = np.random.default_rng(12)
-DEEP = np.concatenate([[13.5, 4.6, 3.6], r_.uniform(2.2, 4.4, 20), [400]])
-HIGH = np.concatenate([[0.62, 0.70, 0.85], r_.uniform(0.55, 1.35, 20), [0.0]])
+DEEP = np.concatenate([[13.5, 5.6, 2.4], 0.9 + 5.6 * r_.uniform(size=20) ** 1.7, [400]])
+HIGH = np.concatenate([[0.55, 0.95, 0.40], 0.22 + 1.75 * r_.uniform(size=20) ** 1.6, [0.0]])
 EDGE, LEVEL = np.concatenate([[0], np.cumsum(DEEP)]), np.concatenate([[0], np.cumsum(HIGH)])
 SEEDS = [(cKDTree(r_.uniform((-110, -12), (110, 140), (int(220 * 152 / a**2), 2))), a) for a in (6.0, 2.6, 1.0)]
 
@@ -48,8 +46,13 @@ def lobes(x, y):
 def steps(x, y):
     """Which tier a point is on, the metres behind its rim, and the metres before the wall."""
     wall_ = smooth(2.0, 9.0, y)
-    p = y - 1.6 + (lobes(x, y) + 3.6 * big(x, 0.6 * y) - 4.2) * wall_ + 0.004 * x**2 * smooth(6, 40, y)
-    p = p + (0.055 * folds(x + 0.25 * y, 0.05 * y) + 0.022 * fringe(x, 0.05 * y)) * wall_  # it hangs in folds
+    def course(x):
+        return y - 1.6 + (lobes(x, y) + 5.0 * big(x, 0.6 * y) + 1.7 * swell(x, y) - 4.2) * wall_ + 0.004 * x**2 * smooth(6, 40, y)
+
+    p = course(x)
+    across = (course(x + 0.05) - p) / 0.05
+    # it hangs in folds; not where the edge runs toward us, or they would cut it into teeth
+    p = p + 0.045 * folds(x + 0.25 * y, 0.05 * y) * wall_ / (1 + (2.2 * across) ** 4)
     k = np.clip(np.searchsorted(EDGE, p, side="right") - 1, 0, len(DEEP) - 1)
     return k, p - EDGE[k], EDGE[k + 1] - p
 
@@ -65,13 +68,14 @@ def stone(x, y):
 
 
 crust = s.height_picture("Rock058")
-rows, cols = int(2300 * fine), int(2100 * fine)
+rows, cols = int(4600 * fine), int(2100 * fine)
 y = 1.0 + 119 * np.linspace(0, 1, rows) ** 2.0
 y, x = np.meshgrid(y, np.linspace(-1, 1, cols), indexing="ij")
 x = x * (y * 0.72 + 2.5)
 k, behind, before = steps(x, y)
 wall = smooth(0.20 + 0.32 * HIGH[k], 0.10, before)
-z = stone(x, y) + smooth(60, 15, y) * (s.lay(crust, x, y, 1.5) - 0.5) * (0.010 + 0.05 * wall)
+rough = wall * smooth(0.02, 0.16, before)  # the rim itself is smooth: water runs over it
+z = stone(x, y) + smooth(60, 15, y) * ((s.lay(crust, x, y, 1.5) - 0.5) * (0.010 + 0.09 * rough) + 0.045 * rough * s.Wander(0.24, 92)(x, 2.2 * y))
 old = 0.6 * mid(x + 9, y) + 0.7 * big(x, y + 5)
 land = s.sheet("land", x, y, z, [("wall", wall), ("old", old)])
 
@@ -85,6 +89,13 @@ pale = p.tone(p.mix(0.4, p.scan("Rock058", "diff", 1.5, 0.2, True), p.scan("marb
 warm = p.mix(p.step(p.number("old"), 0.1, 1.5), (0.80, 0.785, 0.75, 1), (0.66, 0.56, 0.43, 1))  # where the water has not run for years it grays and yellows
 pale = p.mix(0.62, pale, warm)
 pale = p.mix(1.0, pale, p.ramp(p.scan("Rock058", "disp", 1.5, 0.2, True), (0.2, 0.74), (0.7, 1.04)), "MULTIPLY")
+# iron and algae have run down the walls here and there, and left their colour in the hollows
+hang = p.node("ShaderNodeMapping", p.spot)
+hang.inputs["Scale"].default_value = (2.6, 2.6, 0.30)
+stain = p.node("ShaderNodeTexNoise", hang.outputs[0], None, 1.0, 6.0, 0.65).outputs[0]
+where = p.node("ShaderNodeTexNoise", p.spot, None, 0.11, 3.0, 0.6).outputs[0]
+stain = p.sum("MULTIPLY", p.sum("MULTIPLY", p.step(stain, 0.50, 0.68), p.step(where, 0.50, 0.66)), p.number("wall"))
+pale = p.mix(p.sum("MULTIPLY", stain, 0.7), pale, p.mix(p.scan("Rock058", "disp", 0.9, 0.0, True), (0.20, 0.13, 0.07, 1), (0.50, 0.33, 0.17, 1)))
 p.put(pale, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.55
 p.put(p.bump(p.scan("Rock058", "disp", 0.7, 0.0, True), 0.014, 0.8), p.body.inputs["Normal"])
@@ -112,7 +123,7 @@ runs = (s.Wander(1.9, 31)(x, 0.1 * y) + 0.6 * small(x, 0.3 * y) > 0.15) & (np.si
 sheet = s.sheet("running", x, y, stone(x, y) + 0.014, keep=runs & (before < 0.24 + 0.32 * HIGH[k]) & (k < len(DEEP) - 2))
 q = s.Paint("running")
 gloss = q.node("ShaderNodeBsdfGlossy", (1, 1, 1, 1), 0.10)
-q.put(q.node("ShaderNodeMixShader", 0.10, q.node("ShaderNodeBsdfTransparent", (0.88, 0.94, 0.96, 1)).outputs[0], gloss.outputs[0]).outputs[0], q.out.inputs[0])
+q.put(q.node("ShaderNodeMixShader", 0.10, q.node("ShaderNodeBsdfTransparent", (0.955, 0.98, 0.985, 1)).outputs[0], gloss.outputs[0]).outputs[0], q.out.inputs[0])
 sheet.data.materials.append(q.m)
 sheet.pass_index = 8
 
