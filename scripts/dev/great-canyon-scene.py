@@ -72,10 +72,13 @@ def colour(x, y, z, n, steep, bed, field):
     shade = beds.shade[bed]
     rock = canyon.beds(z + 7 * field(x, y, 300), BEDS)
     rock = rock * np.exp(0.13 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
-    seen = above.ground_colour(x, y, 0.70, 1.55)
+    seen = above.ground_colour(x, y, 0.70, 1.15)
     near, wide = (f.at(f.lit, x, y)[..., None] for f in (flown, far_off))
     other = wide * far_off.grain(x, y) + (1 - wide) * np.exp(0.10 * field(x, y, 14) + 0.10 * field(x, y, 5))[..., None]
     seen = seen * (near * flown.grain(x, y) + (1 - near) * other)
+    # red soil lies under pale dust and broken stone
+    dust = np.clip(0.45 + 0.30 * field(x, y, 24) + 0.25 * field(x, y, 7), 0.1, 0.85)[..., None]
+    seen = seen * (1 - dust) + dust * (0.55 * seen.mean(-1, keepdims=True) * np.array([1.22, 0.98, 0.80]) + 0.45 * seen)
     beyond = np.clip((np.hypot(x, y) - 19000) / 3000, 0, 1)[..., None]
     seen = seen * (1 - beyond) + beyond * np.array([0.215, 0.150, 0.100])
     face = 0.72 * steep[..., None]
@@ -107,16 +110,12 @@ def soil(x, y, z, level):
 canyon.scrub("junipers", bushes, hewn, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, soil)
 canyon.scrub("scrub", small, hewn, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
 
-# the rim underfoot: limestone ledges with their own pinyons, from two photographs taken on it (canyons_near.py)
+# the rim underfoot: a limestone ledge from a photograph taken on it (canyons_near.py)
 CAMERA = (EYE, PITCH, HALF, height / width)
-LEFT = [(0, 800), (60, 795), (110, 800), (135, 830), (132, 855), (165, 838), (205, 828), (260, 822), (310, 816), (318, 840), (345, 845), (380, 860), (400, 850), (420, 838),
-        (478, 846), (478, 862), (485, 885), (520, 905), (525, 940), (536, 985), (560, 1010), (590, 1050), (600, 1067), (0, 1067)]
 RIGHT = [(1600, 525), (1535, 523), (1530, 540), (1500, 550), (1495, 570), (1440, 567), (1425, 575), (1420, 590), (1405, 630), (1380, 655), (1350, 695), (1345, 705), (1303, 730), (1300, 760),
          (1295, 800), (1272, 820), (1270, 835), (1228, 862), (1236, 890), (1242, 940), (1263, 955), (1265, 1000), (1270, 1057), (1600, 1057)]
-near_by.rock("left rim", 13540060, LEFT, lambda x, y: ((1.05 * x - 20) / 1600, (1.05 * y - 120) / 1000), lambda x, y: 12 + 0.035 * (1067 - y), CAMERA,
-             (0.20, 0.155, 0.108), hue=0.5, white=(0.125, 0.165, 0.225), soft=0.7)
 near_by.rock("right rim", 17087015, RIGHT, lambda x, y: ((0.8 * x + 320) / 1600, (0.8 * y + 154) / 1000), lambda x, y: 16 + 0.022 * (1057 - y), CAMERA,
-             (0.33, 0.25, 0.17), hue=0.2)
+             (0.32, 0.265, 0.20), hue=0.45, soft=0.85)
 
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", 62, 10.5, 4.2, (1, 0.38, 0.14), 0.15)
