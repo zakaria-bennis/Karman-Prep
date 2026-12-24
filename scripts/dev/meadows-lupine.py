@@ -77,12 +77,16 @@ def plants(m, few=False):
     return [plant(k, few) for k in range(6)]
 
 
-def colours(m):
+BLUE = ((0.055, 0.045, 0.190), (0.135, 0.115, 0.520), (0.330, 0.290, 0.760))
+SCARLET = ((0.200, 0.030, 0.010), (0.620, 0.060, 0.015), (0.800, 0.150, 0.040))  # the same spike, shorter: Indian paintbrush
+
+
+def colours(m, tones=BLUE):
     p = m.Paint("lupine")
     uv = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeUVMap").outputs[0]).outputs
     own = p.number("own")
-    leaf = p.ramp(uv[1], (0.3, (0.075, 0.105, 0.045)), (1.0, (0.150, 0.185, 0.105)))
-    bloom = p.ramp(uv[1], (0.25, (0.055, 0.045, 0.150)), (0.6, (0.150, 0.120, 0.420)), (0.95, (0.330, 0.270, 0.620)))
+    leaf = p.ramp(uv[1], (0.3, (0.070, 0.110, 0.038)), (1.0, (0.140, 0.200, 0.085)))
+    bloom = p.ramp(uv[1], (0.25, tones[0]), (0.6, tones[1]), (0.95, tones[2]))
     c = p.mix(p.ramp(uv[0], (0.4, 0.0), (0.6, 1.0)), leaf, bloom)
     c = p.tone(c, p.sum("ADD", 0.48, p.sum("MULTIPLY", own, 0.045)), 0.92, p.sum("ADD", 0.7, p.sum("MULTIPLY", own, 0.6)))
     p.put(c, p.body.inputs["Base Color"])

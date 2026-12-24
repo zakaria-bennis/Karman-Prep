@@ -555,6 +555,17 @@ def freshen(objects, hue=0.5, sat=1.0, value=1.0):
             p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)
 
 
+def gild(objects, bright, deep):
+    """Autumn: the leaves of scanned trees (not their bark) turn, each tree somewhere between two colours."""
+    for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
+        p = Paint("", mat)
+        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+        for to in ends:
+            grey = p.node("ShaderNodeRGBToBW", to.links[0].from_socket).outputs[0]
+            p.put(p.mix(1.0, p.mix(own, (*bright, 1), (*deep, 1)), p.sum("MINIMUM", p.sum("ADD", 0.45, p.sum("MULTIPLY", grey, 5.0)), 1.5), "MULTIPLY"), to)
+
+
 def dress(objects, truth, gain=1.6, share=0.75):
     """Gives far trees the colour that the place itself has there, from above."""
     for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:

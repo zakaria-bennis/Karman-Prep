@@ -3,7 +3,7 @@ survey of the range; its colours, snow and woods from above).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/flower-meadow/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 leafy_grass qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k sunflowers_puresky
+    python scripts/dev/places/assets.py 16k kloofendal_48d_partly_cloudy_puresky
     python scripts/dev/flower-meadow-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -46,7 +46,7 @@ z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 2.6
 dips = np.clip(m.hollow(land, side, ahead, 36) / 8, -1, 1) * np.clip((ahead - 3300) / 900, 0, 1)
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.5 - ahead / 1300, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
 p = m.Paint("land")
-c = p.tone(p.seen(land), 0.497, 0.70, 0.76)
+c = p.tone(p.seen(land), 0.503, 0.86, 0.78)
 crack, coarse, fine = p.relief("marble_cliff_05", 62, 0.4), p.relief("marble_cliff_05", 210, 1.1), p.relief("marble_cliff_05", 23, 1.9)
 both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.40), p.sum("ADD", p.sum("MULTIPLY", coarse, 0.28), p.sum("MULTIPLY", fine, 0.32)))
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
@@ -61,7 +61,7 @@ bare = p.mix(1.0, p.mix(1.0, bare, true, "MULTIPLY"), p.ramp(both, (0.25, 0.66),
 c = p.mix(snow, bare, p.mix(0.35, c, (0.84, 0.87, 0.91, 1)))
 grass = p.mix(p.relief("leafy_grass", 47), p.tone(p.scan("leafy_grass", "diff", 5), 0.5, 0.85, 0.9), p.tone(p.scan("leafy_grass", "diff", 23, 0.8), 0.49, 0.9, 1.0))
 # the valley in June is green, with gray sagebrush over it
-valley = p.ramp(p.number("blot"), (0.25, (0.066, 0.076, 0.034)), (0.5, (0.098, 0.106, 0.044)), (0.75, (0.128, 0.122, 0.062)))
+valley = p.ramp(p.number("blot"), (0.25, (0.060, 0.084, 0.028)), (0.5, (0.088, 0.116, 0.036)), (0.75, (0.118, 0.132, 0.050)))
 c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.6), c, p.mix(1.0, valley, true, "MULTIPLY"))
 grass = p.mix(1.0, grass, p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.12)), "MULTIPLY")
 p.put(p.mix(p.number("near"), c, grass), p.body.inputs["Base Color"])
@@ -85,8 +85,8 @@ def wood(x, y):
 
 
 # ---- the meadow
-green = dict(hue=0.508, sat=0.88, value=1.6, through=0.5)
-blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_02", dry=0.35, **green)
+green = dict(hue=0.514, sat=1.0, value=1.75, through=0.5)
+blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_02", dry=0.18, **green)
 far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.12, cut="flat", **green), m.leaves("grass_medium_02", dry=0.35, cut="flat", **green)
 wide_blade = m.leaves("grass_bermuda_01", hue=0.505, sat=0.85, value=1.45)
 herb = dict(value=1.35, through=0.35)
@@ -95,6 +95,8 @@ M = {
     "balsamroot": m.leaves("flower_ursinia", patches=False, petals=(YELLOW, 1.12), vary=0.5, **herb),
     "daisy": m.leaves("flower_ursinia", patches=False, petals=(WHITE, 1.12), vary=0.4, **herb),
     "lupine": lupine.colours(m),
+    "paintbrush": lupine.colours(m, lupine.SCARLET),
+    "geranium": m.leaves("shrub_sorrel_01", patches=False, vary=0.5, **herb),
     "gold": m.leaves("flower_stinkkruid", patches=False, vary=0.5, **herb),
     "dandelion": m.leaves("dandelion_01", patches=False, hue=0.49, vary=0.4, **herb),
     "celandine": m.leaves("celandine_01", patches=False, vary=0.4, **herb),
@@ -115,10 +117,10 @@ def meadow(lod, thin=1.0, big=1.0):
 
 
 def bloom(kind, lod, number, wide, low, high, seed, clump=0.6):
-    if kind == "lupine":
+    if kind in ("lupine", "paintbrush"):
         return m.patch(kind, [(lupine.plants(m, lod == 2), M[kind], number, low, high, clump)], wide, 0.24, seed, True)  # leaning every way
     asset, pattern = {
-        "balsamroot": ("flower_ursinia", "_[abcd]_LOD"), "daisy": ("flower_ursinia", "_[abcd]_LOD"), "gold": ("flower_stinkkruid", "_[abcd]_LOD"),
+        "balsamroot": ("flower_ursinia", "_[abcd]_LOD"), "daisy": ("flower_ursinia", "_[abcd]_LOD"), "geranium": ("shrub_sorrel_01", "_[abcdefgh]$"), "gold": ("flower_stinkkruid", "_[abcd]_LOD"),
         "dandelion": ("dandelion_01", "_[abc]_LOD"), "celandine": ("celandine_01", "_[abcd]_LOD"), "spike": ("shrub_03", "_[abcd]_LOD"),
     }[kind]  # fmt: skip
     kinds = m.plants(asset, pattern + (str(lod) if pattern.endswith("LOD") else ""))
@@ -156,10 +158,10 @@ m.spread("tall growth", [m.patch("rank", rank, 3.2, 0.12, k, True) for k in rang
 # flowers stand in drifts: each kind has its own map of where it likes to be
 drift = {k: m.soft(26, 40 + i) for i, k in enumerate(M)}
 for kind, number, low, high, like, close in (
-    ("balsamroot", 9, 1.3, 2.6, 0.60, 1.0), ("lupine", 9, 0.55, 1.35, 0.60, 1.1), ("daisy", 6, 1.3, 2.2, 0.35, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
+    ("balsamroot", 13, 1.4, 2.8, 0.75, 1.0), ("lupine", 14, 0.55, 1.35, 0.80, 1.1), ("paintbrush", 11, 0.38, 0.75, 0.45, 1.0), ("geranium", 22, 2.4, 4.4, 0.55, 0.9), ("daisy", 10, 1.3, 2.3, 0.50, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
     ("dandelion", 5, 1.6, 2.3, 0.3, 0.6), ("celandine", 5, 1.6, 2.4, 0.25, 0.7), ("spike", 6, 0.8, 1.5, 0.3, 1.3),
 ):  # fmt: skip
-    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16), (420, 1100, 10.0, 2, 0.05)):
+    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16), (420, 1100, 10.0, 2, 0.08)):
         x, y = m.places(start, end, wide * (1.2 if start < 9 else 0.8), HALF, wide)
         much = np.clip(0.34 + 0.42 * (m.over(drift[kind], x, y, 75) + 0.5 * m.over(drift[kind], x + 31, y, 260) + like - 0.5), 0.02, 1)
         keep = (rng.uniform(size=len(x)) < much) & m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
@@ -169,5 +171,5 @@ for kind, number, low, high, like, close in (
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 106, 24, 4.6, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("sunflowers_puresky", 116, 24, 8.6, (1, 0.88, 0.71), 0.52, shown=1.7)
+    m.photographed("kloofendal_48d_partly_cloudy_puresky", 116, 27, 9.0, (1, 0.90, 0.74), 0.60, face=0.87, shown=1.45)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

@@ -7,10 +7,10 @@
 - **Grain of the land, and where each oak stands:** NAIP and orthoimagery, USDA and U.S. Geological Survey (public
   domain).
 - **Oaks and bushes:** Island Tree 01, Island Tree 02, Tree Small 02, Searsia Lucida, Searsia Burchellii. Poly Haven, CC0.
-- **Grass and low plants:** Grass Medium 01, Grass Medium 02, Grass Bermuda 01, Flower Ursinia, Flower Stinkkruid,
+- **Grass and low plants:** Grass Medium 01, Grass Medium 02, Grass Bermuda 01, Flower Ursinia (as poppies), Flower Stinkkruid (as mustard),
   Dandelion 01, Weed Plant 02, Shrub 03. Poly Haven, CC0.
 - **Rocks:** Rock Moss Set 01, Rock Moss Set 02. Poly Haven, CC0.
 - **Ground:** Leafy Grass, Aerial Grass Rock, Aerial Rocks 01, Marble Cliff 05. Poly Haven, CC0.
-- **Skies:** Kloppenheim 05 (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
+- **Skies:** Sunflowers (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
 - **Stars:** the real ones over these hills (scripts/dev/places/camera.py says from where).
 - **Made in code:** the wind and the shadows of clouds.

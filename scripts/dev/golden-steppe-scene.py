@@ -3,7 +3,7 @@ Crestone peaks (true land: a laser survey of the range, and its colours from abo
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/golden-steppe/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 withered_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k kloppenheim_03_puresky
+    python scripts/dev/places/assets.py 16k rustig_koppie_puresky
     python scripts/dev/golden-steppe-scene.py day /tmp/day.exr 2560 1600 192      (then night)
 """
 import importlib
@@ -136,7 +136,7 @@ for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  
     print("far bushes", len(x), flush=True)
 # the cottonwoods along the creek, in the last gold of the year, some already bare
 cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
-m.freshen(cottonwood, 0.33, 0.95, 1.5)
+m.gild(cottonwood, (0.56, 0.33, 0.04), (0.36, 0.21, 0.05))
 x, y = m.places(600, 7600, 7.5, HALF, 30)
 red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
 ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)
@@ -165,8 +165,18 @@ m.dress(firs, land)
 m.woods("plain woods", firs[:3], land, ground, EYE, HALF, 2500, 7600, 9, (4, 11), least=0.36, dark=0.13)
 # On the slopes, seen from the side, a photograph from above is only a smear: so the forest is made of trees, each where the
 # air photograph shows a dark crown. Its clearings, avalanche lanes and tree line are the true ones.
+def aspens(x, y):
+    """Groves of them along the foot of the range and up its wet gullies, all gold in the last week of October."""
+    up = ground(x, y)
+    groves = m.over(small, x, y * 0.5, 1500) * 0.6 + m.over(blot, x + 900, y * 0.5, 3600) * 0.5 + np.clip(m.hollow(land, x, y, 90) / 9, -0.4, 0.6)
+    return (groves > np.where(up < 420, 0.18, 0.75)) & (up < 900)
+
+
 snag = kit.grab("dead_quiver_branch_01", ["dead_quiver_branch_01"])
-x, y = m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (7000, 9500, 12500, 16500), 1, 10.5, 1900)
+x, y = m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (7000, 9500, 12500, 16500), 1, 10.5, 1900, most=330000, keep=lambda x, y: ~aspens(x, y))
+gold = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+m.gild(gold, (0.62, 0.36, 0.035), (0.50, 0.22, 0.025))
+m.forest("aspens", gold, land, ground, EYE, HALF, (6400, 9000, 13000), 1, 9.5, 2600, dark=0.52, apart=5.2, most=60000, keep=aspens)
 dead = rng.uniform(size=len(x)) < 0.02
 m.spread("snags", snag, x[dead] + 3, y[dead], ground, rng.uniform(4, 11, dead.sum()) / 0.44, None, 0.2, 0.0, 0.12)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
@@ -180,5 +190,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -104, 21, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_03_puresky", -114, 16, 8.0, (1, 0.84, 0.63), 0.56, clouds=-72, shown=1.75)
+    m.photographed("rustig_koppie_puresky", -112, 17, 8.6, (1, 0.83, 0.60), 0.62, face=0.36, shown=1.35)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

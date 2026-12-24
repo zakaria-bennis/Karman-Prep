@@ -3,7 +3,7 @@ colours; the oaks stand where a satellite saw them green in September, when all 
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/green-hills/CREDITS.md>
     python scripts/dev/places/assets.py 2k leafy_grass aerial_grass_rock aerial_rocks_01 rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k kloppenheim_05_puresky
+    python scripts/dev/places/assets.py 16k sunflowers_puresky
     python scripts/dev/green-hills-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -42,12 +42,23 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 400, 260), np.lins
 side = across * (ahead * 0.56 + 3)
 z = ground(side, ahead)
 leaf = autumn.leafy(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("wood", np.clip((leaf - 0.36) / 0.2, 0, 1)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
+def fields(x, y):
+    """How surely poppies, and wild mustard, stand here: drifts near by, whole folds of the hills farther off, on open ground."""
+    open_ = np.clip((0.40 - autumn.leafy(x, y)) / 0.08, 0, 1)
+    lean = np.clip((30 - m.slope(land, x, y, 20)) / 10, 0, 1)
+    near = np.clip(1.3 - y / 260, 0, 1)
+    a = near * (m.over(small, x, y * 0.8, 46) * 0.8 - 0.1) + (1 - near) * (m.over(blot, x + 300, y, 1500) * 0.9 + m.over(small, x, y, 420) * 0.35 - 0.62)
+    b = near * (m.over(small, x + 90, y * 0.8, 61) * 0.8 - 0.35) + (1 - near) * (m.over(blot, x - 1400, y + 700, 1700) * 0.9 + m.over(small, x + 50, y, 380) * 0.35 - 0.55)
+    return np.clip(a, 0, 1) * open_ * lean, np.clip(b, 0, 1) * open_ * lean
+
+
+poppies, mustard = fields(side, ahead)
+turf = m.sheet("land", side, ahead, z, [("poppies", poppies), ("mustard", mustard), ("wood", np.clip((leaf - 0.36) / 0.2, 0, 1)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
 p = m.Paint("land")
 # the true tones, a fine spring's green: new grass, last year's straw showing through on dry crests, bare slips
 true = p.seen(land)
-grass = p.ramp(p.number("blot"), (0.22, (0.056, 0.098, 0.022)), (0.5, (0.078, 0.122, 0.026)), (0.7, (0.102, 0.136, 0.036)), (0.9, (0.140, 0.146, 0.062)))
-grass = p.mix(0.42, grass, p.tone(true, 0.515, 1.25, 1.25))
+grass = p.ramp(p.number("blot"), (0.22, (0.050, 0.104, 0.018)), (0.5, (0.070, 0.132, 0.022)), (0.7, (0.092, 0.146, 0.030)), (0.9, (0.124, 0.152, 0.048)))
+grass = p.mix(0.34, grass, p.tone(true, 0.522, 1.2, 1.25))
 near = p.mix(0.5, p.scan("leafy_grass", "diff", 7), p.scan("leafy_grass", "diff", 29, 0.8))
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
 # far slopes: turf with stones, cattle steps and bare spots as it was scanned from the air, not one lawn stretched
@@ -59,6 +70,11 @@ for metres, turn, low, high in ((9, 1.3, 0.74, 1.16),):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
 grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.grain(land), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
+# in a good spring whole folds of these hills turn orange with poppies and yellow with wild mustard
+speck = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 13, 0.9), 0.55), p.sum("MULTIPLY", p.relief("leafy_grass", 47, 2.2), 0.45))
+for key, colour in (("poppies", (0.66, 0.235, 0.012)), ("mustard", (0.60, 0.46, 0.022))):
+    where = p.ramp(p.sum("ADD", p.number(key), p.sum("MULTIPLY", p.sum("SUBTRACT", speck, 0.5), 1.1)), (0.46, 0.0), (0.72, 0.82))
+    grass = p.mix(where, grass, p.mix(1.0, (*colour, 1), p.ramp(speck, (0.3, 0.62), (0.7, 1.15)), "MULTIPLY"))
 slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.92, 0.0), (1.12, 0.85))
 c = p.mix(slip, grass, earth)
 c = p.mix(p.ramp(p.number("wood"), (0.55, 0.0), (1.0, 0.7)), c, (0.040, 0.054, 0.018, 1))
@@ -92,6 +108,10 @@ def grass_of(lod, thin, big):
 
 m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 6, 3, grass_of(2, 0.13, 1.6)), (900, 3400, 11, 3, grass_of(2, 0.030, 2.2))], ground, EYE, HALF, vary=0.45)
 herb = dict(value=1.2, through=0.35, patches=False)
+BLOOM = [m.plants("flower_ursinia", "_[abcd]_LOD1"), m.leaves("flower_ursinia", hue=0.492, vary=0.4, patches=False, value=1.25, through=0.35)]
+RAPE = [m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.4, patches=False, value=1.35, through=0.35)]
+for name, (kinds, mat), key in (("poppies", BLOOM, 0), ("mustard", RAPE, 1)):
+    m.carpet(name, [(1.6, 10, 0.6, 3, lambda: [(kinds, mat, 17, 1.1, 2.2, 0.8)]), (10, 60, 1.7, 3, lambda: [(kinds, mat, 11, 1.2, 2.3, 0.8)]), (60, 500, 4.5, 3, lambda: [(kinds, mat, 4, 1.4, 2.8, 0.8)])], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < fields(x, y)[key] * 1.1, vary=0.5)
 odd = [
     (m.plants("flower_ursinia", "_[abc]_LOD1"), m.leaves("flower_ursinia", hue=0.505, vary=0.5, **herb), 1.6, 1.2, 1.9, 0.9),
     (m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.5, **herb), 1.6, 1.0, 1.6, 0.9),
@@ -127,5 +147,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_05_puresky", 112, 27, 9.4, (1, 0.90, 0.73), 0.52, face=0.66, shown=1.7)
+    m.photographed("sunflowers_puresky", 112, 19, 10.0, (1, 0.84, 0.60), 0.58, face=0.90, shown=1.45)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
