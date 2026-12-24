@@ -3,7 +3,7 @@ fallow over dunes of loess. The hills are the laser survey's, the fields what an
 
     python scripts/dev/places/assets.py 1k island_tree_01 island_tree_02 tree_small_02
     python scripts/dev/places/assets.py 2k leafy_grass
-    python scripts/dev/places/assets.py 16k table_mountain_2_puresky industrial_sunset_puresky
+    python scripts/dev/places/assets.py 16k kloppenheim_05_puresky industrial_sunset_puresky
     python scripts/dev/wheat-waves-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -62,9 +62,9 @@ def photo(which):
 _, y, _ = p.node("ShaderNodeSeparateXYZ", where).outputs
 air = p.mix(p.ramp(p.sum("DIVIDE", y, 10000.0), ((NEAR[3] - 60) / 1e4, 0.0), ((NEAR[3] - 10) / 1e4, 1.0)), photo(0), photo(1))
 # the haze between aeroplane and field, taken off again; and a finer grain than its dots: rows, lodged stalks, tracks
-air = p.tone(p.mix(1.0, p.mix(1.0, air, (0.012, 0.018, 0.022, 1), "SUBTRACT"), (1.12, 1.12, 1.12, 1), "MULTIPLY"), 0.502, 1.30, 1.0)
+air = p.tone(p.mix(1.0, p.mix(1.0, air, (0.012, 0.018, 0.022, 1), "SUBTRACT"), (1.12, 1.12, 1.12, 1), "MULTIPLY"), 0.508, 0.82, 1.0)
 air = p.mix(1.0, air, p.ramp(p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 11, 0.4), 0.5), p.sum("MULTIPLY", p.relief("leafy_grass", 37, 1.1), 0.5)), (0.3, 0.84), (0.7, 1.16)), "MULTIPLY")
-beyond = p.tone(p.seen(land), 0.502, 1.2, 1.0)
+beyond = p.tone(p.seen(land), 0.506, 0.85, 1.0)
 p.put(p.mix(p.ramp(p.sum("DIVIDE", y, 20000.0), (FAR[3] * 0.96 / 2e4, 0.0), (FAR[3] * 0.995 / 2e4, 1.0)), air, beyond), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.08
 bump = p.node("ShaderNodeBump", 0.35)
@@ -91,5 +91,5 @@ m.spread("trees", trees, x, y, ground, np.clip(rng.lognormal(math.log(8), 0.3, l
 if light == "night":  # rose after sunset, the hills soft and dim
     m.photographed("industrial_sunset_puresky", 40, 7, 0.9, (1, 0.50, 0.44), 0.55, face=0.52, shown=1.0, angle=18)
 else:  # the sun low on the left: every fold has its shadow
-    m.photographed("table_mountain_2_puresky", 82, 15, 7.0, (1, 0.80, 0.56), 0.55, face=0.16, shown=1.0)
+    m.photographed("kloppenheim_05_puresky", 82, 16, 6.0, (1, 0.88, 0.70), 0.6, face=0.62, shown=0.9)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

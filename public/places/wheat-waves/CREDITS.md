@@ -7,5 +7,5 @@
   public domain; farther off modified Copernicus Sentinel data 2024 (Sentinel-2).
 - **Trees:** Island Tree 01, Island Tree 02, Tree Small 02. Poly Haven, CC0.
 - **Fine grain of the fields:** Leafy Grass. Poly Haven, CC0.
-- **Skies:** Table Mountain 2 (Pure Sky), Industrial Sunset (Pure Sky). Poly Haven, CC0.
+- **Skies:** Kloppenheim 05 (Pure Sky), Industrial Sunset (Pure Sky). Poly Haven, CC0.
 - **Made in code:** the wind over the wheat and the shadows of clouds.

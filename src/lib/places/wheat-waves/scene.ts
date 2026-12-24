@@ -6,12 +6,12 @@ import { loadPlate } from "@/lib/places/plate";
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) { return at; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(starless(light, at), mix(.9, .78, uLight));
+  light = calm(starless(light, at), mix(.85, .60, uLight));
   if (far > 45000.) return light;
   vec2 p = spot(dir, far);
   light *= 1. + shimmer(p, far, 420.) * .20;
   light *= mix(1., shadow(at, dir, 14500., .50, 500., 1200.), uLight);
-  return airlight(light, dir, far, mix(42000., 38000., uLight), mix(vec3(.105, .066, .064), vec3(.42, .49, .56), uLight));
+  return airlight(light, dir, far, mix(50000., 60000., uLight), mix(vec3(.105, .066, .064), vec3(.50, .53, .55), uLight));
 }
 `;
 
