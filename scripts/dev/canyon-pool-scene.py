@@ -55,11 +55,11 @@ def back(h, t, side):
 
 
 TONE = ((1.00, 0.88, 0.76), 0.35, 0.78)
-DEEP = dict(clear=(1.15, 0.30, 0.36), body=(0.012, 0.115, 0.108))
+DEEP = dict(clear=(1.15, 0.30, 0.36), body=(0.015, 0.094, 0.088))
 wet = lambda asset, names, tone=TONE: stream.scan(asset, names, *tone, **DEEP)
 
 
-WARM = np.array([1.24, 0.88, 0.62])  # red sandstone: these scans are of grayer rock
+WARM = np.array([1.08, 0.95, 0.84])  # red sandstone: these scans are of grayer rock
 
 
 def cliff(asset, near, far, tint, grey, bright):
@@ -124,7 +124,7 @@ spots = spots[rng.random(len(spots)) < min(1, 20000 / len(spots))]
 clump = pool.rough(spots[:, 0] + spots[:, 2] * 0.6, spots[:, 1], 7)
 spots = spots[rng.random(len(spots)) < np.clip(0.62 + 0.5 * clump, 0.04, 1)]
 luck, low = rng.random(len(spots)), spots[:, 2] < 13
-ferns = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.95, 0.95, 0.78), 0.40, share=0.12)
+ferns = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.88, 0.86, 0.74), 0.42, share=0.15)
 tufts = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b")])
 bush = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"]), (0.72, 0.68, 0.58), 0.4)
 for name, objects, use, a, b in (
@@ -152,7 +152,7 @@ kit.scatter("woods", woods, crown, rng.uniform(0.6, 1.3, 90), [1, 1, 1, 1.5], 0.
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -132, 52, 1.5, (0.94, 0.97, 1), 0.10)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 58, 7.5, (1, 0.90, 0.72), 1.9)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 58, 7.5, (1, 0.93, 0.81), 1.9)
 cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

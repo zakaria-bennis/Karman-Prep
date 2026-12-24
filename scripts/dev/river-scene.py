@@ -113,7 +113,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     body = new("ShaderNodeVectorMath")
     body.operation = "MULTIPLY"
     link(inv.outputs[0], body.inputs[0])
-    body.inputs[1].default_value = (0.013, 0.105, 0.096)
+    body.inputs[1].default_value = (0.016, 0.088, 0.080)
     total = new("ShaderNodeVectorMath")
     link(through.outputs[0], total.inputs[0])
     link(body.outputs[0], total.inputs[1])
@@ -128,7 +128,7 @@ def scan(asset, names, tint=(1, 1, 1), grey=0.0, bright=1.0):
     return objects
 
 
-WARM = np.array([1.30, 0.90, 0.64])  # red sandstone: these scans are of grayer rock
+WARM = np.array([1.12, 0.95, 0.84])  # red sandstone: these scans are of grayer rock
 
 
 def cliff(asset, near, far, tint, grey, bright=1.0):
@@ -160,7 +160,7 @@ behind = here.materials[0]
 for node in behind.node_tree.nodes:
     if node.type == "MAPPING":
         node.inputs["Scale"].default_value = (1, 1, 1)
-wash(behind, (1.25, 0.88, 0.60), 0.55, 0.9)
+wash(behind, (1.10, 0.95, 0.80), 0.55, 0.9)
 
 # solid ground behind it all, so no light comes through, and the land above the rim
 for side, end in ((-1, 175), (1, 130)):
@@ -229,11 +229,11 @@ for n in stones_mat.node_tree.nodes:
             stones_mat.node_tree.links.remove(l)
     if n.type == "MAPPING":
         n.inputs["Scale"].default_value = (1, 1, 1)
-wash(stones_mat, (1.10, 0.93, 0.78), 0.2, 1.15)
+wash(stones_mat, (1.03, 0.96, 0.88), 0.25, 1.15)
 floor.data.materials.append(stones_mat)
 
 # ---- loose stones and boulders, thickest along the water's edge
-boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD0"], (1.16, 0.93, 0.74), 0.45, 0.95)[0] for k in (2, 3, 4, 5, 6)]
+boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD0"], (1.03, 0.97, 0.88), 0.50, 0.95)[0] for k in (2, 3, 4, 5, 6)]
 boulders += scan("boulder_01", ["boulder_01_LOD0"], (1, 0.95, 0.88), 0.2)
 small = scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD0" for k in "abcd"], (1, 0.95, 0.88), 0.2)
 small += scan("namaqualand_boulders_01", [f"namaqualand_boulders_01_{k}_LOD0" for k in "ab"], (1, 0.95, 0.88), 0.2)
@@ -374,7 +374,7 @@ if light == "night":
     link(nodes["Background"].inputs[0].links[0].from_socket, cool.inputs["A"])
     link(cool.outputs["Result"], nodes["Background"].inputs[0])
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 45, 8.0, (1, 0.86, 0.66), 1.15)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 45, 8.0, (1, 0.93, 0.83), 1.15)
 import gc  # noqa: E402
 
 del X, faces, raised, corner, i, wf, wi, D, spots
