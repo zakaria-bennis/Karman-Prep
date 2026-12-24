@@ -154,7 +154,7 @@ for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
     m.spread(f"trees {near}", trees, x, y, ground, np.clip(rng.lognormal(np.log(tall), 0.3, len(x)), 3, 20) / 4.6, None, 0.3, 0.0, 0.05)
 
 if light == "night":  # the sun is down: a pale green and yellow sky, another piece of it in every step
-    m.photographed("hilly_terrain_01_puresky", -16, 8, 0.4, (1, 0.86, 0.56), 0.55, face=0.555, shown=1.0, angle=20)
+    m.photographed("hilly_terrain_01_puresky", -40, 8, 0.4, (1, 0.92, 0.62), 0.75, face=0.490, shown=1.0, angle=20)
 else:
     m.photographed("kloppenheim_06_puresky", -43, 9, 8.0, (1, 0.66, 0.40), 0.60, face=0.48, shown=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

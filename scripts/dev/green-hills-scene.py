@@ -154,9 +154,6 @@ x, y = x[ok][:60000], y[ok][:60000]
 # thickets of young ones in the ravines; on the open slopes a few old ones, as wide as they are high
 thick = wooded(x, y)
 tall = np.where(thick > 0.35, np.clip(rng.lognormal(np.log(5.6), 0.36, len(x)), 2.2, 12), np.clip(rng.lognormal(np.log(10.5), 0.24, len(x)), 6, 17))
-gone = rng.uniform(size=len(x)) < 0.02
-m.spread("dead oaks", kit.grab("dead_quiver_branch_01", ["dead_quiver_branch_01"]), x[gone], y[gone], ground, tall[gone] / 0.60, None, 0.2, 0.0, 0.12)
-x, y, tall = x[~gone], y[~gone], tall[~gone]
 for k in range(2):  # each crown twice, turned: a living oak has more leaves than its scan
     m.spread(f"oaks {k}", oaks, x + k * 0.5, y, ground, tall / 4.6 * (1 - 0.12 * k), [5, 4, 1.2], 0.4, 0.0, 0.07)
 under = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]) + kit.grab("searsia_burchellii", ["searsia_burchellii_medium_LOD2"])
