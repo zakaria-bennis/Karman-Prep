@@ -393,6 +393,29 @@ def prepare(asset, kept, stars):
     np.save(kept + ".npy", np.array([column, w]))
 
 
+WINDOW = (68.0, -8.0, 44.0)  # what the camera can see of a sky, in degrees: how wide, from how low, to how high
+
+
+def framed(kept, ahead):
+    """Two small files in place of a 16384-dot sky, which costs three gigabytes: all of it at 2048 dots, for its light, and
+    the part before the camera at full sharpness. `ahead`: which part of the photograph stands straight ahead, 0 to 1."""
+    import OpenEXR
+
+    small, sharp = f"{kept[:-4]}-small.exr", f"{kept[:-4]}-{ahead % 1:.4f}.exr"
+    if not (os.path.exists(small) and os.path.exists(sharp)):
+        parts = OpenEXR.File(kept).parts[0].channels
+        a = next(v.pixels for v in parts.values())[..., :3]
+        h, w = a.shape[:2]
+        k = max(w // 2048, 1)
+        light = a[: h // k * k, : w // k * k].reshape(h // k, k, w // k, k, 3).astype("f4").mean((1, 3))
+        wide, low, high = WINDOW
+        columns = (np.arange(int(w * wide / 360)) + int((ahead - wide / 720) * w)) % w
+        top, bottom = int((0.5 - high / 180) * h), int((0.5 - low / 180) * h)
+        for file, part in ((small, light), (sharp, a[top:bottom][:, columns])):
+            OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(part, "f2")}).write(file)
+    return small, sharp
+
+
 def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None, face=None):
     """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
     out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
@@ -402,12 +425,13 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     kept = f"{kit.ASSETS}/{asset}/{asset}-{'plain' if not stars else 'still'}.exr"
     if not os.path.exists(kept):  # as a file, Cycles reads it small; pixels set by hand it holds twice, at full size
         prepare(asset, kept, stars)
-    img = bpy.data.images.load(kept)
-    img.colorspace_settings.name = "Linear Rec.709"
     column, w = np.load(kept + ".npy")
     left = math.radians(sun_left)
     if face is not None:
         clouds = (face - column / w) * 360
+    small, sharp = framed(kept, (column + 0.5) / w + (sun_left if clouds is None else clouds) / 360)
+    img, near = bpy.data.images.load(small), bpy.data.images.load(sharp)
+    img.colorspace_settings.name = near.colorspace_settings.name = "Linear Rec.709"
     world = bpy.data.worlds.new("sky")
     bpy.context.scene.world = world
     world.use_nodes = True
@@ -417,7 +441,16 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     photo.image = img
     link(where.outputs["Generated"], place.inputs[0])
     link(place.outputs[0], photo.inputs[0])
-    link(photo.outputs[0], nodes["Background"].inputs[0])
+    # the sharp part, laid over it where the camera looks: the same turn, then the angles by hand
+    p = Paint("", world)
+    x, y, z = p.node("ShaderNodeSeparateXYZ", place.outputs[0]).outputs
+    around = p.sum("SUBTRACT", 0.5, p.sum("DIVIDE", p.sum("ARCTAN2", y, x), math.tau))
+    up = p.sum("DIVIDE", p.sum("ARCTAN2", z, p.sum("SQRT", p.sum("ADD", p.sum("MULTIPLY", x, x), p.sum("MULTIPLY", y, y)))), math.pi / 180)
+    wide, low, high = WINDOW
+    start = float((column + 0.5) / w + (sun_left if clouds is None else clouds) / 360 - wide / 720)
+    across = p.sum("MULTIPLY", p.sum("FRACT", p.sum("ADD", p.sum("SUBTRACT", around, start), 4.0)), 360 / wide)
+    window = p.node("ShaderNodeTexImage", p.node("ShaderNodeCombineXYZ", across, p.sum("DIVIDE", p.sum("SUBTRACT", up, low), high - low)).outputs[0], image=near, extension="CLIP")
+    link(p.mix(window.outputs[1], photo.outputs[0], window.outputs[0]), nodes["Background"].inputs[0])
     nodes["Background"].inputs[1].default_value = strength
     bearing = (column + 0.5) / w * math.tau - math.pi
     place.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + (left if clouds is None else math.radians(clouds))))
