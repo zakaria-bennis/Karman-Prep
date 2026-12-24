@@ -291,3 +291,26 @@ def culms(r, leaf, kinds=8, high=(12.0, 17.0), thick=(0.042, 0.066)):
         made.append(trees.joined(f"culm {k}", [flowers.painted(f"cane {k}", parts, cane), trees.surface_of(f"bamboo leaves {k}", blades, leaf[1])]))
         print("culm", k, round(tall, 1), "m,", len(blades), "leaves", flush=True)
     return made
+
+
+def drapes(r, kinds=8, long=(0.10, 0.42), tone=(0.115, 0.135, 0.030)):
+    """Moss that hangs from a branch in curtains, grown along z: many fine strands, tangled, golden where they are thin.
+    Laid on the undersides of boughs with trees.clothe(..., toward=(0, 0, -1))."""
+    made = []
+    for k in range(kinds):
+        parts, whole, wide = [], r.uniform(*long), r.uniform(0.05, 0.11)
+        for _ in range(130):
+            foot = np.array([*(r.normal(0, wide, 2)), -0.02])
+            size = whole * r.uniform(0.25, 1.0) * math.exp(-(np.linalg.norm(foot[:2]) / wide / 2.2) ** 2)
+            t = np.linspace(0, 1, 7)
+            line = foot + np.stack([0.02 * np.sin(t * 7 + r.uniform(0, 6)) * t, 0.02 * np.sin(t * 6 + r.uniform(0, 6)) * t, size * t], -1) - np.array([foot[0], foot[1], 0]) * (0.55 * t[:, None])
+            colour = np.array(tone) * r.uniform(0.55, 1.5) * (1 + r.normal(0, 0.08, 3))
+            parts.append(stalk(line, np.array([1.0, 0.95, 0.9, 0.8, 0.65, 0.45, 0.15]) * r.uniform(0.0012, 0.0026), colour, 4))
+            for _ in range(int(size * 60)):  # short side shoots make it soft
+                at = np.array([np.interp(q := r.uniform(0.05, 0.95), t, line[:, c]) for c in range(3)])
+                out = r.normal(0, 1, 3) * [1, 1, 0.5] + [0, 0, 0.6]
+                end = at + out / np.linalg.norm(out) * r.uniform(0.008, 0.022) * (1.2 - q)
+                parts.append(stalk(np.array([at, end]), np.array([0.0010, 0.0004]), colour * 1.15, 3))
+        made.append(flowers.painted(f"drape {k}", parts, skin("hanging moss", 0.45, 0.1)))
+    print("drapes", kinds, len(made[0].data.polygons), "faces each", flush=True)
+    return made
