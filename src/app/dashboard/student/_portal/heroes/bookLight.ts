@@ -76,7 +76,7 @@ export function paper(
         /* in the air: the sun on it, the sky, and the sun coming through the sheet from behind */
         vec3 n = normalize(vN) * ${face === "front" ? "1." : "-1."};
         float d = dot(n, normalize(SUN));
-        vec3 air = vec3(1.5, 1.08, .68) * max(d, 0.) + vec3(1.15, .66, .3) * .62 * max(-d, 0.) + mix(vec3(.3, .23, .15), vec3(.5, .5, .62), .5 + .5 * n.y);
+        vec3 air = vec3(1.5, 1.08, .68) * max(d, 0.) + vec3(1.15, .66, .3) * .62 * max(-d, 0.) + mix(vec3(.36, .27, .17), vec3(.66, .56, .52), .5 + .5 * n.y);
         air *= 1. - .55 * exp(-u * 11.);
         vec3 col = ink * mix(rest, air, smoothstep(0., .14, uOver) * smoothstep(1., .86, uOver));
         gl_FragColor = vec4(col, 1.);

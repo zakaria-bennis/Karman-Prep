@@ -1,11 +1,12 @@
 // The Reading and Writing half of the Library's hero: an open book, and what rises from the pages. Its shape and the
-// evening light on it come from bookLight.ts; the print is real text, set here in a serif; the pages turn, and the
-// letters lift off them, live.
+// evening light on it come from bookLight.ts; the print is real text, set here in a serif; the pages turn live, and the
+// letters that lift off them are bookLetters.ts.
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { boundLeather, MEDALLION_FROM_TOP } from "./bookCover";
 import { arch, bookLight, FOLD, H, LEAVES, lightBook, OPEN, paper, T, W } from "./bookLight";
+import { buildLetters } from "./bookLetters";
 import type { Stage } from "./stage";
 
 const SEG = 18;
@@ -140,24 +141,6 @@ function grain(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(3, 4);
-  return t;
-}
-
-/** One letter, glowing, for the script that rises off the page. */
-function glyph(char: string): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 96;
-  const g = c.getContext("2d")!;
-  g.font = "italic 64px Georgia, 'Times New Roman', serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.shadowColor = "rgba(255, 196, 96, 0.95)";
-  g.shadowBlur = 14;
-  g.fillStyle = "#fff6dc";
-  g.fillText(char, 48, 50);
-  g.fillText(char, 48, 50);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -305,15 +288,16 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     book.add(group);
     return { geo, p: 0, over, group };
   });
-  const bend = (leaf: (typeof leaves)[number]) => {
+  const bend = (leaf: (typeof leaves)[number], stir = 0) => {
     const pos = leaf.geo.attributes.position;
-    const turn = OPEN + (Math.PI - 2 * OPEN) * leaf.p;
-    const curl = Math.sin(Math.PI * leaf.p) * 1.05;
+    const p = leaf.p + stir;
+    const turn = OPEN + (Math.PI - 2 * OPEN) * p;
+    const curl = Math.sin(Math.PI * p) * 1.15;
     for (let j = 0; j <= SEG; j++) {
       const u = j / SEG;
       const a = turn + curl * (0.32 - u * 0.85);
       const along = W * 0.97 * u;
-      const up = arch(u) * (1 - 2 * leaf.p);
+      const up = arch(u) * (1 - 2 * p);
       const x = Math.cos(a) * along - Math.sin(a) * up;
       const z = Math.sin(a) * along + Math.cos(a) * up;
       for (const k of [j, j + SEG + 1]) {
@@ -324,84 +308,46 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     pos.needsUpdate = true;
     leaf.geo.computeVertexNormals();
   };
-  leaves.forEach(bend);
-  const flip = gsap.timeline({ repeat: -1, repeatDelay: 1.1, paused: stage.still });
-  leaves.forEach((leaf, i) =>
-    flip.to(leaf, { p: 1, duration: 1.6, ease: "power2.inOut" }, i * 0.34)
-  );
-  [...leaves]
-    .reverse()
-    .forEach((leaf, i) =>
-      flip.to(leaf, { p: 0, duration: 1.6, ease: "power2.inOut" }, 3.6 + i * 0.34)
+  // Always forward, as a book is read: a page lifts, is carried over and settles; once the next has covered it, it goes
+  // back under the others, out of sight. Now and then the wind takes two or three together.
+  const order = leaves.map((_, i) => i);
+  const flip = gsap.timeline({ paused: stage.still, autoRemoveChildren: true });
+  let landed: number | null = null;
+  const stack = () =>
+    order.forEach((leaf, i) => {
+      // on the right the next to turn lies on top; on the left, the last that came over
+      const z = FOLD + 0.012;
+      leaves[leaf].group.position.z = z + (leaves[leaf].p > 0.5 ? 0.02 : (LEAVES - i) * 0.004);
+    });
+  const turnNext = (gusts: number) => {
+    const leaf = order.shift()!;
+    order.push(leaf);
+    const page = leaves[leaf];
+    const from = flip.time();
+    flip.to(page, { p: 1, duration: 1.9 - gusts * 0.18, ease: "sine.inOut" }, from);
+    flip.call(
+      () => {
+        // the page it came to lie on is covered now
+        if (landed !== null && landed !== leaf) leaves[landed].p = 0;
+        landed = leaf;
+      },
+      [],
+      from + 1.9 - gusts * 0.18
     );
+    const more = gusts > 0;
+    flip.call(
+      () => turnNext(more ? gusts - 1 : [0, 2, 0, 1][Math.floor(Math.random() * 4)]),
+      [],
+      from + (more ? 0.62 : 3.4 + Math.random() * 2)
+    );
+  };
+  leaves.forEach((leaf) => bend(leaf));
+  if (!stage.still) flip.call(() => turnNext(1), [], 1.2);
 
-  // script that lifts off the page and drifts up, letter by letter
-  const doveMat = new THREE.MeshStandardMaterial({
-    color: 0xfff3dd,
-    roughness: 0.7,
-    side: THREE.DoubleSide,
-    flatShading: true,
-    clippingPlanes,
-  });
-  const LETTERS = "aegkRnstwy&?;QmfbdhAxz".split("");
-  const script = LETTERS.map((char, i) => {
-    const sprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glyph(char),
-        transparent: true,
-        depthWrite: false,
-        clippingPlanes,
-      })
-    );
-    root.add(sprite);
-    const doveGeo = new THREE.BufferGeometry();
-    doveGeo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(
-        new Float32Array([
-          0, 0, 0.17, 0, 0, -0.13, -0.22, 0.05, -0.03, 0, 0, 0.17, 0.22, 0.05, -0.03, 0, 0, -0.13,
-        ]),
-        3
-      )
-    );
-    const dove = new THREE.Mesh(doveGeo, doveMat);
-    dove.visible = false;
-    root.add(dove);
-    return {
-      sprite,
-      dove,
-      doveGeo,
-      phase: i / LETTERS.length,
-      seed: (i * 0.618) % 1,
-      speed: 0.09 + ((i * 37) % 10) * 0.006,
-    };
-  });
-
-  // a folded paper bird that glides across now and then (founder: "the occasional gliding bird")
-  const birdMat = new THREE.MeshStandardMaterial({
-    color: 0xfff3dd,
-    roughness: 0.7,
-    side: THREE.DoubleSide,
-    flatShading: true,
-    clippingPlanes,
-  });
-  const birds = Array.from({ length: 2 }, (_, i) => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(
-        new Float32Array([
-          0, 0, 0.17, 0, 0, -0.13, -0.22, 0.05, -0.03, 0, 0, 0.17, 0.22, 0.05, -0.03, 0, 0, -0.13,
-        ]),
-        3
-      )
-    );
-    const mesh = new THREE.Mesh(geo, birdMat);
-    root.add(mesh);
-    return { mesh, geo, phase: 0.3 + i * 0.5, seed: (i * 0.41) % 1 };
-  });
+  const letters = buildLetters(root, book, clippingPlanes, { wide: W, tall: H, z: FOLD + 0.16 });
 
   const rush = { v: 1 };
+  const print = { shown: 1 };
   // it comes up once its light has arrived; without it the meadow stands alone
   book.visible = false;
   let gone = false;
@@ -423,11 +369,19 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
   );
   if (!stage.still) {
     gsap.to(book.position, { y: 0.09, duration: 3.1, ease: "sine.inOut", repeat: -1, yoyo: true });
+    gsap.to(book.rotation, { z: 0.068, duration: 4.3, ease: "sine.inOut", repeat: -1, yoyo: true });
   }
 
   stage.onFrame((t, dt) => {
+    stack();
+    const top = leaves[order[0]];
     leaves.forEach((leaf, i) => {
-      bend(leaf);
+      // the page that is next stirs in the air before it goes
+      const stir =
+        leaf === top && leaf.p < 0.02 && !stage.still
+          ? 0.011 + 0.008 * Math.sin(t * 1.9) + 0.005 * Math.sin(t * 4.7)
+          : 0;
+      bend(leaf, stir);
       leaf.over.value = light.uTurned.value[i] = leaf.p;
     });
     light.uClip.value.set(clip.normal.x, clip.normal.y, 0, clip.constant);
@@ -447,62 +401,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     rp.needsUpdate = true;
     ribbonGeo.computeVertexNormals();
 
-    // each letter lifts off the page glowing; at the top of its rise it folds into a paper bird (a dove,
-    // a crane or a swan, by its size and wing), which flies off towards the low sun and dwindles
-    script.forEach((s) => {
-      s.phase = (s.phase + dt * s.speed * rush.v) % 1;
-      const k = s.phase;
-      const side = s.seed * 2 - 1;
-      const rise = Math.min(1, k / 0.4);
-      const up = 1 - (1 - rise) ** 2;
-      const x = side * 0.6 + side * up * 0.9 + Math.sin(k * 7 + s.seed * 20) * 0.1;
-      const y = 0.1 + up * 1.5;
-      s.sprite.position.set(x, y, 0.8);
-      const size = 0.16 + up * 0.2;
-      s.sprite.scale.set(size, size, 1);
-      const folded = Math.max(0, Math.min(1, (k - 0.4) / 0.08));
-      s.sprite.material.opacity = Math.min(1, k / 0.06) * (1 - folded);
-      s.sprite.material.rotation = Math.sin(k * 5 + s.seed * 9) * 0.5;
-      const fly = Math.max(0, (k - 0.4) / 0.6);
-      s.dove.visible = fly > 0;
-      // each bird leaves on its own heading (up, down, left, right, and between) and keeps going
-      // until it is off the stage; it is never seen coming back
-      const heading = s.seed * Math.PI * 2 + 0.6;
-      const far = fly * (0.4 + fly) * 9;
-      const hx = Math.cos(heading);
-      const hy = Math.sin(heading);
-      s.dove.position.set(x + hx * far, y + hy * far + Math.sin(fly * 12 + s.seed * 6) * 0.12, 0.8);
-      s.dove.rotation.set(0.3, hx >= 0 ? Math.PI / 2 : -Math.PI / 2, (hx >= 0 ? 1 : -1) * hy * 0.7);
-      const kind = 0.6 + s.seed * 0.6;
-      s.dove.scale.set(kind, kind, kind * (1 + s.seed * 0.8));
-      s.dove.scale.multiplyScalar(Math.min(1, fly / 0.08));
-      const beat = Math.sin(t * 11 + s.seed * 40) * 0.14;
-      const dp = s.doveGeo.attributes.position;
-      dp.setY(2, 0.03 + beat);
-      dp.setY(4, 0.03 + beat);
-      dp.needsUpdate = true;
-      s.doveGeo.computeVertexNormals();
-    });
-    birds.forEach((b, i) => {
-      // each crosses once, slowly, then waits out of sight for most of its turn
-      b.phase = (b.phase + dt * 0.035) % 1;
-      const k = b.phase / 0.42;
-      b.mesh.visible = k < 1;
-      const dir = i % 2 ? -1 : 1;
-      b.mesh.position.set(
-        dir * (k * 2 - 1) * 4.2,
-        1.5 + i * 0.5 + Math.sin(k * 5 + b.seed * 9) * 0.35,
-        0.4
-      );
-      b.mesh.rotation.set(0.2, (dir * Math.PI) / 2, Math.sin(t * 1.3 + b.seed * 9) * 0.3);
-      b.mesh.scale.setScalar(1.1);
-      const flap = Math.sin(t * 6 + b.seed * 40) * 0.1;
-      const bp = b.geo.attributes.position;
-      bp.setY(2, 0.03 + flap);
-      bp.setY(4, 0.03 + flap);
-      bp.needsUpdate = true;
-      b.geo.computeVertexNormals();
-    });
+    letters(t, dt, rush.v, print.shown);
   });
 
   return {
@@ -546,6 +445,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       const tl = gsap
         .timeline()
         .to(rush, { v: 0.2, duration: 0.3 }, 0)
+        .to(print, { shown: 0, duration: 0.25 }, 0)
         .to(station.position, { x: 0, y: 0, duration: 0.95, ease: "power3.inOut" }, 0)
         .to(aura.scale, { x: 0.01, y: 0.01, duration: 0.35 }, 0.1)
         .to(book.scale, { x: 0.95, y: 0.95, z: 0.95, duration: 0.16, ease: "power2.out" }, 0)

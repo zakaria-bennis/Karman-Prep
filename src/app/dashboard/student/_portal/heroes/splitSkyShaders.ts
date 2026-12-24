@@ -26,7 +26,7 @@ export const SEAM = /* glsl */ `
   }
 `;
 
-/* a vector between two stars: a fine line with a faint halo, and a slow light that travels along it */
+/* a vector between two stars: a fine line that stops just short of each, and a slow light that travels along it */
 export const VECTOR_VERT = /* glsl */ `
   attribute float aAlong; attribute float aAcross; attribute float aOrder; attribute float aLen;
   varying float vAlong; varying float vAcross; varying float vOrder; varying float vLen; varying vec2 vWorld;
@@ -39,55 +39,58 @@ export const VECTOR_VERT = /* glsl */ `
 `;
 export const VECTOR_FRAG = /* glsl */ `
   precision highp float;
-  uniform float uDraw, uCount, uTime, uSurge, uFade, uS, uSeed; uniform vec2 uN;
+  uniform float uDraw, uHeld, uCount, uTime, uSurge, uFade, uS, uSeed; uniform vec2 uN;
   varying float vAlong; varying float vAcross; varying float vOrder; varying float vLen; varying vec2 vWorld;
   void main() {
     if (dot(uN, vWorld) - uS < 0.0) discard;                 // the seam cuts it
     float t = clamp(uDraw * uCount - vOrder, 0.0, 1.0);        // how much of this vector is drawn
     if (vAlong > t) discard;
-    float core = exp(-vAcross * vAcross * 70.0);
-    float halo = exp(-abs(vAcross) * 4.5);
-    float breath = 0.75 + 0.25 * sin(uTime * 0.8 + uSeed * 6.0);                        // it breathes
-    float run = 0.5 + 0.5 * sin(vAlong * vLen * 9.0 - uTime * (1.1 + uSurge * 2.5) + vOrder);   // and flows
-    float tip = exp(-abs(vAlong - t) * vLen * 22.0) * step(t, 0.999) * core;           // the end, while it is drawn
-    float ends = smoothstep(0.0, 0.08, vAlong) * smoothstep(1.0, 0.92, vAlong);
-    vec3 col = mix(vec3(0.60, 0.76, 1.0), vec3(0.95, 0.95, 1.0), core);
-    float a = (core * (0.52 + 0.24 * run) + halo * 0.1) * breath * ends * (1.0 + uSurge * 0.7) + tip * 0.5;
-    gl_FragColor = vec4(col, a * uFade);
+    float core = exp(-vAcross * vAcross * 95.0);
+    float air = exp(-abs(vAcross) * 5.0) * smoothstep(1.0, 0.7, abs(vAcross));
+    float breath = 0.86 + 0.14 * sin(uTime * 0.8 + uSeed * 6.0);
+    float run = pow(0.5 + 0.5 * sin(vAlong * vLen * 5.0 + vOrder * 2.0 - uTime * (0.9 + uSurge * 2.0)), 4.0);
+    float tip = exp(-abs(vAlong - t) * vLen * 14.0) * step(t, 0.999);                 // the end, while it is drawn
+    float gap = smoothstep(0.03, 0.09, min(vAlong, 1.0 - vAlong) * vLen);
+    vec3 col = mix(vec3(0.55, 0.72, 1.0), vec3(0.90, 0.95, 1.0), core * 0.6 + tip * 0.4);
+    float a = (core * (0.40 + 0.22 * run) + air * 0.055) * breath * gap * (1.0 + uSurge * 0.6) + tip * (core + air * 0.35) * 0.8;
+    gl_FragColor = vec4(col, a * uFade * uHeld);
   }
 `;
 export const STAR_VERT = /* glsl */ `
-  attribute float aMag; attribute float aPhase; attribute float aLit;
-  uniform float uPx;
-  varying float vPhase; varying float vLit; varying vec2 vWorld;
+  attribute float aMag; attribute float aPhase; attribute float aLit; attribute vec2 aFrom;
+  uniform float uPx, uGather;
+  varying float vMag; varying float vPhase; varying float vLit; varying float vHome; varying vec2 vWorld;
   void main() {
-    vPhase = aPhase; vLit = aLit;
-    vec4 w = modelMatrix * vec4(position, 1.0);
+    vMag = aMag; vPhase = aPhase; vLit = aLit;
+    // they do not all set off together, and none comes in a straight line
+    float k = smoothstep(0.0, 1.0, clamp(uGather * 1.5 - aPhase * 0.5, 0.0, 1.0));
+    vHome = k;
+    vec2 at = position.xy + aFrom * (1.0 - k) + vec2(-aFrom.y, aFrom.x) * k * (1.0 - k) * 0.9;
+    vec4 w = modelMatrix * vec4(at, 0.0, 1.0);
     vWorld = w.xy;
     gl_Position = projectionMatrix * viewMatrix * w;
-    gl_PointSize = uPx * (0.6 + aMag * 0.4);
+    gl_PointSize = uPx;
   }
 `;
+/* a star as a lens gives it: a hard bright point, and a little light spilled round the brighter ones */
 export const STAR_FRAG = /* glsl */ `
   precision highp float;
-  uniform float uDraw, uCount, uTime, uSurge, uFade, uS, uJoined; uniform vec2 uN;
-  varying float vPhase; varying float vLit; varying vec2 vWorld;
+  uniform float uDraw, uHeld, uCount, uTime, uSurge, uFade, uShow, uS; uniform vec2 uN;
+  varying float vMag; varying float vPhase; varying float vLit; varying float vHome; varying vec2 vWorld;
   void main() {
     if (dot(uN, vWorld) - uS < 0.0) discard;
-    vec2 c = gl_PointCoord - 0.5;
-    float r = length(c);
+    float r = length(gl_PointCoord - 0.5);
     float reach = uDraw * uCount - vLit;                       // has the drawing reached this star yet
-    float lit = smoothstep(-0.15, 0.25, reach) * uJoined;
-    float flare = exp(-abs(reach) * 3.0) * uJoined;            // a small flare as the vector arrives
-    float tw = 0.72 + 0.28 * sin(uTime * (1.4 + vPhase * 1.6) + vPhase * 30.0);
-    float core = exp(-r * r * 260.0);
-    float halo = exp(-r * 11.0) * 0.4;
-    vec3 col = mix(vec3(0.70, 0.84, 1.0), vec3(1.0, 0.97, 0.90), core);
-    float a = (core * 1.1 + halo * tw) * (0.5 + 0.5 * lit) * (1.0 + uSurge * 0.6) + flare * (core + halo * 0.8);
-    a *= smoothstep(0.5, 0.3, r);                              // nothing reaches the corners of the point's square
-    gl_FragColor = vec4(col, a * uFade);
+    float lit = smoothstep(-0.15, 0.25, reach) * uHeld * step(0.001, uDraw);
+    float flare = exp(-abs(reach) * 2.2) * step(0.001, uDraw) * step(uDraw, 0.999);   // as the line arrives
+    float tw = 0.86 + 0.14 * sin(uTime * (1.4 + vPhase * 1.6) + vPhase * 30.0);
+    float mag = vMag * (0.45 + 0.25 * vHome + 0.45 * lit) + flare * 0.5;
+    float size = 0.026 + 0.022 * mag;
+    float core = exp(-r * r / (2.0 * size * size));
+    float spill = 0.16 * mag / (1.0 + pow(r / 0.07, 2.0));
+    vec3 tint = vPhase < 0.55 ? vec3(0.72, 0.84, 1.0) : vPhase < 0.8 ? vec3(1.0, 0.97, 0.92) : vec3(1.0, 0.82, 0.62);
+    vec3 col = mix(tint, vec3(1.0), core * 0.7);
+    float a = (core * (0.35 + 0.9 * mag) + spill * (1.0 + uSurge * 0.5)) * tw * smoothstep(0.5, 0.25, r);
+    gl_FragColor = vec4(col, a * uFade * uShow);
   }
 `;
-
-/* The figures a constellation can take, each made only of straight vectors (founder, 2026-11-15). The
-   sum sign and the sideways M are close cousins: the M's point is deeper and it has no end strokes. */

@@ -3,7 +3,7 @@
 // It was modelled and lit in code, in Blender (scripts/art/library/observatory.py), and is kept as two pictures of the
 // same view: one by the moon alone, one by its own lamps alone. Here they are laid one over the other, so the lamps can
 // breathe and brighten, and stood on the water, which gives them back. A fine light goes up from the telescope to the
-// constellations, and signs written in light rise out of the open dome, as letters do from the book.
+// constellations, and signs written in light rise out of the open dome, as letters do from the book, and turn to stars.
 import { gsap } from "gsap";
 import * as THREE from "three";
 import type { Stage } from "./stage";
@@ -17,7 +17,7 @@ const LENS = [0.357, 0.088] as const;
 const place = ([x, y]: readonly [number, number]) =>
   new THREE.Vector2((x - 0.5) * WIDE, (0.5 - y) * TALL);
 
-const SIGNS = ["π", "√", "x²", "θ", "∑", "÷", "∞", "y", "%", "≤", "f(x)", "△"];
+const SIGNS = ["π", "√", "x²", "θ", "∑", "÷", "∞", "%", "f(x)"];
 
 function picture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement("canvas");
@@ -38,6 +38,17 @@ const sign = (text: string) =>
     g.shadowBlur = 20;
     g.fillStyle = "#ffeec4";
     for (let i = 0; i < 3; i++) g.fillText(text, 96, 66);
+  });
+/** What a sign becomes. */
+const star = () =>
+  picture(64, 64, (g) => {
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+    grad.addColorStop(0.09, "rgba(240, 246, 255, 0.95)");
+    grad.addColorStop(0.2, "rgba(190, 214, 255, 0.22)");
+    grad.addColorStop(1, "rgba(150, 190, 255, 0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
   });
 const softLight = () =>
   picture(256, 256, (g) => {
@@ -135,7 +146,12 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
 
   // ---- the light from the telescope, up to the stars it is measuring ----
   const lens = place(LENS);
-  const beamUniforms = { uClip: uniforms.uClip, uShown: uniforms.uShown, uBright: { value: 1 } };
+  const beamUniforms = {
+    uClip: uniforms.uClip,
+    uShown: uniforms.uShown,
+    uTime: uniforms.uTime,
+    uBright: { value: 1 },
+  };
   const beamShape = new THREE.PlaneGeometry(0.9, 5);
   beamShape.translate(0, 2.5, 0);
   const beam = new THREE.Mesh(
@@ -146,10 +162,15 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: VERT,
-      fragmentShader: `uniform vec4 uClip; uniform float uShown, uBright; varying vec2 vUv, vW;
+      fragmentShader: `uniform vec4 uClip; uniform float uShown, uBright, uTime; varying vec2 vUv, vW;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        /* dust, drifting up through the light */
+        float motes(vec2 p) { vec2 i = floor(p), f = fract(p) - .5; float h = hash(i);
+          return step(.82, h) * smoothstep(.2, .0, length(f - (vec2(hash(i + 3.), hash(i + 7.)) - .5) * .5)) * (.5 + .5 * sin(uTime * (1. + h * 2.) + h * 90.)); }
         void main() { if (dot(uClip.xy, vW) + uClip.w < 0.) discard;
           float off = abs(vUv.x - .5) * 2., w = .17 + .3 * vUv.y;
           float a = exp(-pow(off / w, 2.) * 2.4) * .3 + exp(-pow(off / (w * .28), 2.)) * .16;
+          a += exp(-pow(off / w, 2.) * 3.) * motes(vec2(vUv.x * 14. + sin(uTime * .3 + vUv.y * 9.) * .3, vUv.y * 78. - uTime * .55)) * .5;
           gl_FragColor = vec4(vec3(1., .9, .68), a * pow(1. - vUv.y, 1.5) * smoothstep(0., .015, vUv.y) * uShown * uBright); }`,
     })
   );
@@ -158,12 +179,13 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
   beam.frustumCulled = false;
   root.add(beam);
 
-  // ---- signs in light, out of the open dome ----
+  // ---- signs in light, out of the open dome: as they climb they shrink to points, and join the stars ----
   const slot = place(SLOT);
-  const signs = SIGNS.map((text, i) => {
+  const point = star();
+  const lightOf = (map: THREE.Texture) => {
     const s = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: sign(text),
+        map,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -173,8 +195,14 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
     );
     s.renderOrder = 2;
     root.add(s);
-    return { s, phase: i / SIGNS.length, seed: (i * 0.618) % 1 };
-  });
+    return s;
+  };
+  const signs = SIGNS.map((text, i) => ({
+    sign: lightOf(sign(text)),
+    star: lightOf(point),
+    phase: i / SIGNS.length,
+    seed: (i * 0.618) % 1,
+  }));
 
   const rush = { v: 1 };
   let risen = 3;
@@ -183,19 +211,26 @@ export function buildObservatory(stage: Stage, clip: THREE.Plane): Observatory {
     uniforms.uTime.value = t;
     uniforms.uClip.value.set(clip.normal.x, clip.normal.y, 0, clip.constant);
     beam.rotation.z = 0.26 + Math.sin(t * 0.12) * 0.035;
-    signs.forEach(({ s, phase, seed }) => {
-      const p = (phase + risen * 0.045) % 1;
-      const out = 1 - (1 - p) ** 2;
+    signs.forEach(({ sign: s, star: far, phase, seed }) => {
+      const p = (phase + risen * 0.05) % 1;
+      const out = 1 - (1 - p) ** 1.7;
       s.position.set(
-        slot.x + (seed * 2 - 1) * (0.12 + out * 1.5) + Math.sin(p * 7 + seed * 20) * 0.08,
-        slot.y - 0.1 + out * 1.75,
+        slot.x + (seed * 2 - 1) * (0.1 + out * 1.15) + Math.sin(p * 7 + seed * 20) * 0.07,
+        slot.y - 0.12 + out * 1.95,
         0.2
       );
-      const size = 0.16 + p * 0.16;
+      const gone = Math.max(0, Math.min(1, (p - 0.52) / 0.16));
+      const size = (0.13 + Math.min(p, 0.4) * 0.3) * (1 - gone);
       s.scale.set(size * 1.5, size, 1);
-      s.material.rotation = Math.sin(risen * 0.5 + seed * 9) * 0.2;
-      s.material.opacity =
-        Math.min(1, p * 7) * Math.min(1, (1 - p) * 2.2) * 0.9 * uniforms.uShown.value;
+      s.material.rotation = Math.sin(risen * 0.5 + seed * 9) * 0.16;
+      s.material.opacity = Math.min(1, p * 9) * (1 - gone * gone) * uniforms.uShown.value;
+      far.position.copy(s.position);
+      far.scale.setScalar(0.2 + 0.1 * Math.sin(Math.PI * gone));
+      far.material.opacity =
+        gone *
+        Math.min(1, (1 - p) * 4) *
+        (0.8 + 0.2 * Math.sin(t * 3 + seed * 30)) *
+        uniforms.uShown.value;
     });
   });
 

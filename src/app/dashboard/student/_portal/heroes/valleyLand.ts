@@ -4,6 +4,7 @@
 // the observatory stands (observatory.ts). Each point of the picture is only ever one of the two, so it costs what one
 // valley costs.
 import { FRAG } from "@/lib/valley/shader";
+import { NIGHT_SKY } from "./nightSky";
 
 const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`Not in the valley's shader: ${from.slice(0, 60)}`);
@@ -146,13 +147,17 @@ export const HALVES_FRAG = (() => {
     "float snowing = max(smoothstep(.19, .25, P) * (1. - smoothstep(.33, .43, P)), uWx.w);",
     "float snowing = 0.;"
   );
-  s = swap(s, "float amt = smoothstep(.2, .34, uP) * smoothstep(.82, .62, uP);", "float amt = 1.;");
   s = swap(
     s,
     "float cover(float z) { return",
-    "float cover(float z) { if (MATH > .5) return .3; return"
+    "float cover(float z) { if (MATH > .5) return .2; return"
   );
-  s = swap(s, "vec3(.9, .95, 1.) * star +", "vec3(.9, .95, 1.) * star * .55 +");
+  // the night has its own sky
+  s = swap(
+    s,
+    "vec3 sky(vec3 rd, float sharp) {",
+    `${NIGHT_SKY}vec3 sky(vec3 rd, float sharp) {\n  if (MATH > .5) return nightSky(rd, sharp);`
+  );
   // the way in, out from the seam, and the way out, an iris with a soft edge
   s = swap(
     s,
