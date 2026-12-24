@@ -14,6 +14,7 @@ import sys
 import cv2
 import numpy as np
 import OpenEXR
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, f"{HERE}/places")
@@ -56,3 +57,8 @@ channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in en
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
 subprocess.run([sys.executable, f"{HERE}/places/plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))], check=True)
+# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush needs storing more tightly
+for light, quality in (("day", 87), ("night", 90)):
+    kept = f"public/places/{name}/{light}.webp"
+    if os.path.getsize(kept) > 830_000:
+        Image.open(kept).convert("RGB").save(kept, quality=quality, method=6)
