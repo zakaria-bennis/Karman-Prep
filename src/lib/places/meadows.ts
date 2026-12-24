@@ -3,6 +3,8 @@
  * grass, and the shadows of clouds crossing the land. GLSL for `shader` in plate.ts, put before a place's own.
  */
 export const OPEN_LAND = /* glsl */ `
+// keeps much of the colour that is there: for a place so colourful that the camera would burn it out
+vec3 calm(vec3 light, float much) { return mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, much); }
 #ifndef CLOUDS
 #define CLOUDS vec2(0.)
 #endif

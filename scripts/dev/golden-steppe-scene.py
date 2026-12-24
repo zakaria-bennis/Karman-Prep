@@ -136,7 +136,7 @@ for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  
     print("far bushes", len(x), flush=True)
 # the cottonwoods along the creek, in the last gold of the year, some already bare
 cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
-m.gild(cottonwood, (0.60, 0.42, 0.05), (0.52, 0.31, 0.04))
+m.gild(cottonwood, (0.52, 0.42, 0.06), (0.47, 0.33, 0.05))
 x, y = m.places(600, 7600, 7.5, HALF, 30)
 red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
 ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)

@@ -7,6 +7,7 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .045) * smoothstep(70., 12., far) + skies(at, .007);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = calm(light, mix(1., .86, uLight));
   if (far > 50000.) return light;
   float near = behind(at, far); // or the edge of the grass turns to specks
   // sun and shadow wander over the meadow and up the mountain
