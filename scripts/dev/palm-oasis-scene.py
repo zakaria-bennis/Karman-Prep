@@ -134,7 +134,23 @@ ok = (h > 1.2) & (h < 9) & (r.uniform(size=count) < 0.012 * np.exp(-h / 4))
 kit.scatter("brush", brush.grow("skeleton", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", -60, 32, 3.2, (0.70, 0.86, 1.0), 0.32, soft=0.008, tint=(0.75, 0.95, 1.2))
+    desert.sky("rosendal_park_sunset_puresky", -49, 3, 0.25, (1, 0.60, 0.40), 0.55, soft=0.4)  # the last glow over the lower dune
+    # and somebody has hung a few oil lamps among the palms
+    for k, (lx, ly) in enumerate(((-12.5, 33), (-10.0, 52), (9.5, 78), (18.0, 60), (-15.5, 74), (4.0, 118), (24.0, 104))):
+        ground_ = float(lie(np.array([lx]), np.array([ly]))[0])
+        lamp = bpy.data.lights.new(f"oil lamp {k}", "POINT")
+        lamp.energy, lamp.color, lamp.shadow_soft_size = 34 + 8 * (k % 3), (1.0, 0.52, 0.17), 0.07
+        o = bpy.data.objects.new(f"oil lamp {k}", lamp)
+        o.location = (lx, ly, max(ground_, LEVEL) + 1.7 + 0.25 * (k % 2))
+        bpy.context.scene.collection.objects.link(o)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.10, location=o.location, segments=16, ring_count=8)
+        flame = bpy.data.materials.new(f"flame {k}")
+        flame.use_nodes = True
+        body = next(n for n in flame.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        body.inputs["Emission Color"].default_value, body.inputs["Emission Strength"].default_value = (1.0, 0.50, 0.15, 1), 22.0
+        ball = bpy.context.object
+        ball.data.materials.append(flame)
+        ball.visible_shadow = False
 else:
     desert.sky("table_mountain_2_puresky", -64, 24, 9.0, (1, 0.80, 0.56), 0.95, soft=0.0093, tint=(0.75, 0.96, 1.22))
 desert.forget(globals())

@@ -84,7 +84,7 @@ desert.strew("scrub", brush.grow("juniper", 6, seed=9), land, 0.9, 260, 4500, SP
 
 if light == "night":
     # the sun is down; what light there is comes from the red west behind the trees
-    desert.sky("belfast_sunset_puresky", 18, 2.5, 0.35, (1, 0.42, 0.25), 0.55, soft=0.35, tint=(1.25, 0.80, 0.72))
+    desert.sky("qwantani_dusk_2_puresky", 9, 2.5, 0.35, (1, 0.42, 0.25), 0.9, soft=0.35, tint=(1.15, 0.85, 0.80))
 else:
     desert.sky("evening_road_01_puresky", 66, 9, 9.0, (1, 0.66, 0.38), 0.80, soft=0.0093, tint=(0.80, 0.97, 1.22))
 desert.forget(globals())
