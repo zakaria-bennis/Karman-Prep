@@ -28,10 +28,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // and light runs over the water in long, slow lanes, where a breeze only just touches it
   float water = mask(at);
   float d = uEye / max(-dir.z / dir.y, 1e-4);
-  vec2 on = vec2(dir.x / dir.y * min(d, 2000.), log(max(d, 1.)) * 26.);
-  float lane = noise(on / vec2(260., 15.) - uTime * vec2(.0040, -.0060)) * .6
-             + noise(on / vec2(70., 5.2) + uTime * vec2(.0070, .0170)) * .4;
-  light *= 1. + water * (lane - .5) * .60;
+  vec2 on = vec2(dir.x / dir.y * min(d, 2000.), log(max(d, 1.)) * 30.);
+  float bend = noise(on / vec2(190., 46.) + uTime * vec2(.0021, .0013)) - .5; // no straight streaks: patches that wind about
+  float lane = noise(on / vec2(150., 34.) + bend * .5 - uTime * vec2(.0050, -.0078)) * .66
+             + noise(on / vec2(58., 14.) - bend * .4 + uTime * vec2(.0080, .0150)) * .34;
+  light *= 1. + water * (lane - .5) * .52;
   return mix(light, mix(vec3(.036, .050, .070), vec3(.72, .62, .64), uLight), mist * .42);
 }
 `;
