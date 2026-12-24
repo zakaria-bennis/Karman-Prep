@@ -40,7 +40,7 @@ def ribbon(h, points, wide, colour, seed_turn):
     h.add(np.stack([points - side, points + side], 1), np.array(colour) * h.r.uniform(0.75, 1.25))
 
 
-def curtain(h, foot, long, threads, colour=(0.215, 0.225, 0.150)):
+def curtain(h, foot, long, threads, colour=(0.235, 0.225, 0.185)):
     """A beard of Spanish moss hanging from `foot`."""
     r = h.r
     for _ in range(threads):
@@ -83,19 +83,19 @@ def cypress(name, seed, tall=20.0, foot=1.05, skin=None, moss=1.0, leaf=(0.30, 0
             size = spread * r.uniform(0.14, 0.34)
             twig = lambda s, b=b, side=side, size=size: b + side * size * s - UP * 0.10 * size * s * s  # noqa: E731
             wood.stalk([twig(s) for s in np.linspace(0, 1, 5)], 0.022, (0.2, 0.2, 0.2), 4)
-            if r.random() < 0.80 * moss:
+            if r.random() < 0.42 * moss:
                 for s in r.uniform(0, 1, r.integers(1, 4)):
                     curtain(green, twig(s), r.uniform(0.5, 2.3) * (0.7 + 0.5 * moss), int(r.integers(9, 22)))
             for s in np.linspace(0.12, 1.0, int(7 * full + 2)):  # feathers: a soft rib with leaves to both sides
                 foot_, tone = twig(s), np.array(leaf) * r.uniform(0.55, 1.35) * (1, r.uniform(0.8, 1.45), 1)
-                for _ in range(3):
+                for _ in range(5):
                     out = way(r.uniform(0, 6.3), r.uniform(-0.5, 0.45))
-                    across, long = np.cross(out, UP), r.uniform(0.16, 0.30)
+                    across, long = np.cross(out, UP), r.uniform(0.20, 0.38)
                     for u in np.linspace(0.05, 1, 9):
                         here = foot_ + out * long * u - UP * 0.10 * long * u * u
                         for w in (-1, 1):
-                            green.blade(here, across * w + out * 0.7, UP, 0.055 * (1.15 - 0.6 * u), 0.011, tone, droop=0.2, rows=3)
-        if r.random() < 0.75 * moss:
+                            green.blade(here, across * w + out * 0.7, UP, 0.075 * (1.15 - 0.6 * u), 0.017, tone, droop=0.2, rows=3)
+        if r.random() < 0.45 * moss:
             for t in r.uniform(0.15, 1, int(2 + spread)):
                 curtain(green, bough(t), r.uniform(0.7, 2.8) * (0.7 + 0.5 * moss), int(r.integers(12, 26)))
     trunk, crown = wood.plant(name), green.plant(name + " leaves")
@@ -128,7 +128,7 @@ def stand(o, x, y, size, turn):
     bpy.context.scene.collection.objects.link(o)
 
 
-def mangrove(name, seed, tall=6.5, skin=None, roots=26, lean=(0.0, 0.0), leaf=(0.070, 0.135, 0.026), full=1.0):
+def mangrove(name, seed, tall=6.5, skin=None, roots=26, lean=(0.0, 0.0), leaf=(0.080, 0.118, 0.036), full=1.0):
     """A red mangrove: a crooked stem held out of the water by its own arched roots, that fork and arch again, and a low
     spreading crown of leathery leaves in rosettes. (its wood, its leaves). `lean`: where its crown reaches, in metres."""
     wood, green = Heap(seed), Heap(seed + 500)
@@ -159,7 +159,7 @@ def mangrove(name, seed, tall=6.5, skin=None, roots=26, lean=(0.0, 0.0), leaf=(0
     for k in range(roots):
         q = knee + r.uniform(-0.35, 0.9) ** 1.0
         t = (q - knee) / (tall - knee)
-        arch(stem(max(t, 0.0)) * np.array([1, 1, 0]) + UP * q, k * 2.4 + r.normal(0, 0.3), r.uniform(0.6, 2.7), r.uniform(0.05, 0.4), r.uniform(0.035, 0.075), 2 if r.random() < 0.6 else 1)
+        arch(stem(max(t, 0.0)) * np.array([1, 1, 0]) + UP * q, k * 2.4 + r.normal(0, 0.3), r.uniform(0.6, 2.3), r.uniform(0.05, 0.4), r.uniform(0.035, 0.075), 2 if r.random() < 0.6 else 1)
     n = int(26 * full)
     for k in range(n):
         q = 0.22 + 0.76 * (k + 0.5) / n

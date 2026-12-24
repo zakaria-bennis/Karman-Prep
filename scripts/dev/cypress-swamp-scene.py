@@ -3,7 +3,7 @@ and under the moon. The trees are grown in lakes_swamp.py; bark and shore trees:
 public/places/cypress-swamp/CREDITS.md
 
     for l in day night; do python scripts/dev/cypress-swamp-scene.py $l /tmp/swamp/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py cypress-swamp /tmp/swamp eye=1.7 pitch=4 half=31 day=1.8 night=2.2 swell=0.02 sky=12141494:1:1:0.6:0.7 stars=32.7:200:22:0.045:60
+    python scripts/dev/lakes-plate.py cypress-swamp /tmp/swamp eye=1.7 pitch=4 half=31 day=2.1 night=2.6 swell=0.02 sky=12141494:1:1:0.6:0.7 stars=32.7:200:22:0.045:-132
 """
 import importlib
 import os
@@ -24,10 +24,10 @@ import lakes_water as water  # noqa: E402
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.7, 4.0, 31.0
-DAY = 1.8, "12141494:1:1:0.6:0.7"  # as for lakes-plate.py: the water shows it
+DAY = 2.1, "12141494:1:1:0.6:0.7"  # as for lakes-plate.py: the water shows it
 
 skin = swamp.bark()
-RUST, RUBY, GOLD = (0.30, 0.095, 0.026), (0.27, 0.060, 0.028), (0.36, 0.170, 0.036)
+RUST, RUBY, GOLD = (0.33, 0.115, 0.036), (0.30, 0.075, 0.036), (0.36, 0.185, 0.050)
 kinds = [swamp.cypress(f"cypress_{k}", 10 + k, tall, foot, skin, moss, leaf, full) for k, (tall, foot, moss, leaf, full) in enumerate(((21, 1.15, 1.0, RUST, 1.0), (17, 0.85, 1.1, RUBY, 0.9), (24, 1.30, 0.8, RUST, 1.1), (14, 0.70, 1.0, GOLD, 0.8), (19, 0.95, 0.9, GOLD, 1.0)))]
 feet = [swamp.knees(f"knees_{k}", 30 + k, skin) for k in range(4)]
 
@@ -45,7 +45,7 @@ for _ in range(9000):
     y = 1 / rng.uniform(1 / 230, 1 / 24)
     x = rng.uniform(-1, 1) * (y * 0.72 + 6)
     middle, half = channel(y)
-    if abs(x - middle) > half and min(np.hypot(x - a, y - b) for a, b in done) > 3.4 + rng.exponential(1.2):
+    if abs(x - middle) > half and min(np.hypot(x - a, y - b) for a, b in done) > 4.8 + rng.exponential(1.6):
         done.append((x, y))
         trees.append((x, y, rng.integers(5), rng.uniform(0.72, 1.18), rng.uniform(0, 6.3)))
     if len(trees) > 420:
@@ -71,9 +71,9 @@ leaf = []
 for k in range(4):
     h = flowers.Heap(70 + k)
     c = np.array((RUST, RUBY, GOLD, (0.20, 0.10, 0.045))[k])
-    for u in np.linspace(0.05, 1, 9):
+    for u in np.linspace(0.05, 1, 15):
         for w in (-1, 1):
-            h.blade(np.array([0.09 * u, 0, 0.003]), np.array([0.6, w, 0.0]), flowers.UP, 0.030 * (1.1 - 0.5 * u), 0.008, c, droop=-0.05, rows=3)
+            h.blade(np.array([0.09 * u, 0, 0.003]), np.array([0.6, w, 0.0]), flowers.UP, 0.034 * (1.1 - 0.5 * u), 0.005, c, droop=-0.05, rows=3)
     leaf.append(h.plant(f"fallen_{k}"))
 n = 60000
 y = 1 / rng.uniform(1 / 70, 1 / 3.2, n)
@@ -88,10 +88,10 @@ DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0030, 0.0030, 0.0018)),
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.5)
 water.still(EYE, HALF, 17, wind=0.00018, shortest=0.10, longest=2.4, breath=8.0, calm=0.05)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -60, 36, 2.6, (0.90, 0.95, 1.0), 0.28)
-    survey.night_air(60)
+    kit.sky("qwantani_moonrise_puresky", 132, 38, 2.6, (0.90, 0.95, 1.0), 0.28)
+    survey.night_air(-132)
 else:
-    kit.sky("qwantani_morning_puresky", -38, 17, 7.5, (1, 0.80, 0.58), 0.95)
+    kit.sky("qwantani_morning_puresky", 138, 27, 6.6, (1, 0.84, 0.64), 1.0)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
 scene = bpy.context.scene
 scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"

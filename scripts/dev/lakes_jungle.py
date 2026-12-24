@@ -18,14 +18,14 @@ def pad_skin():
     cells = p.node("ShaderNodeTexVoronoi", at, None, 26.0, feature="DISTANCE_TO_EDGE").outputs[0]
     quilt = p.ramp(cells, (0.0, 0.0), (0.16, 1.0))
     stain = p.node("ShaderNodeTexNoise", at, None, 3.4, 8.0, 0.66).outputs[0]
-    c = p.mix(p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, quilt), 0.32), own, (0.30, 0.36, 0.11, 1))
-    c = p.mix(p.ramp(stain, (0.60, 0.0), (0.69, 0.75)), c, (0.085, 0.060, 0.026, 1))
+    c = p.mix(p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, quilt), 0.32), own, (0.30, 0.33, 0.14, 1))
+    c = p.mix(p.ramp(stain, (0.57, 0.0), (0.67, 0.80)), c, (0.085, 0.060, 0.026, 1))
     c = p.mix(1.0, c, p.ramp(stain, (0.30, 0.72), (0.60, 1.12)), "MULTIPLY")
     p.put(c, p.body.inputs["Base Color"])
     p.put(p.ramp(stain, (0.35, 0.24), (0.65, 0.50)), p.body.inputs["Roughness"])
     p.body.inputs["Specular IOR Level"].default_value = 0.45
     b = p.node("ShaderNodeBump")
-    b.inputs["Distance"].default_value, b.inputs["Strength"].default_value = 0.012, 0.85
+    b.inputs["Distance"].default_value, b.inputs["Strength"].default_value = 0.010, 0.70
     p.put(p.sum("ADD", quilt, p.sum("MULTIPLY", stain, 0.6)), b.inputs["Height"])
     p.put(b.outputs[0], p.body.inputs["Normal"])
     through = p.node("ShaderNodeBsdfTranslucent", c)
@@ -49,8 +49,8 @@ def pad(name, seed, skin, rim=0.085, young=0.0):
     swell = 0.006 * np.cos(2 * a + r.uniform(0, 6)) * out[:, None] ** 2
     z = 0.014 + swell - ribs + lift * rim * frill * (1 - 0.7 * np.clip(cleft / 0.11, 0, 1)) - outer * (1 - lift) * 0.02
     x, y = rad * np.cos(a), rad * np.sin(a)
-    green = np.array((0.105, 0.200, 0.030)) * (1 - young) + np.array((0.17, 0.12, 0.035)) * young
-    pale, red = np.array((0.20, 0.26, 0.055)), np.array((0.20, 0.040, 0.030))
+    green = np.array((0.150, 0.195, 0.062)) * (1 - young) + np.array((0.17, 0.12, 0.035)) * young
+    pale, red = np.array((0.235, 0.265, 0.095)), np.array((0.165, 0.060, 0.045))
     c = green + (pale - green) * (np.exp(-out[:, None] / 0.12) * 0.7 + 0.35 * np.clip(lift, 0, 1) * ~outer)[..., None]
     c = np.where(outer[..., None], red * r.uniform(0.75, 1.3) + np.array((0.06, 0.09, 0.02)) * (0.5 + 0.5 * np.sin(a * 23))[..., None], c)
     h = Heap(seed)
@@ -83,7 +83,7 @@ def bloom(name, seed, pink=0.0):
     return h.plant(name)
 
 
-def palm(name, seed, tall=11.0, fronds=15, long=2.9, clump=1, green=(0.050, 0.110, 0.022)):
+def palm(name, seed, tall=11.0, fronds=15, long=2.9, clump=1, green=(0.062, 0.098, 0.032)):
     """A slender forest palm: ringed gray stem, a green sleeve, and arching feathered leaves; `clump` stems from one foot."""
     h = Heap(seed)
     r = h.r
@@ -112,7 +112,7 @@ def palm(name, seed, tall=11.0, fronds=15, long=2.9, clump=1, green=(0.050, 0.11
     return h.plant(name)
 
 
-def broadleaf(name, seed, high=2.0, leaves=9, wide=0.30, long=1.05, green=(0.060, 0.140, 0.026)):
+def broadleaf(name, seed, high=2.0, leaves=9, wide=0.30, long=1.05, green=(0.075, 0.125, 0.036)):
     """A clump of paddle leaves, as wild banana and heliconia have them, standing and bending over the water."""
     h = Heap(seed)
     r = h.r

@@ -29,10 +29,10 @@ DAY = 2.2, "531756:0:1:0.6"  # as for lakes-plate.py: the water shows it
 
 def creek(y):
     """The middle of the creek and half its width: it bends away, and opens to the light at its end."""
-    return 2.6 * np.sin(y / 15 + 0.3) - 0.8, np.interp(y, [0, 12, 30, 60, 90], [4.6, 3.9, 3.4, 3.8, 7.0])
+    return 2.6 * np.sin(y / 15 + 0.3) - 0.8, np.interp(y, [0, 12, 30, 60, 90], [5.2, 4.6, 4.0, 4.2, 7.0])
 
 
-skin = swamp.bark("mangrove bark", (1.0, 0.90, 0.82), 0.95, 0.8)
+skin = swamp.bark("mangrove bark", (0.98, 0.95, 0.92), 1.15, 0.8)
 # trees that reach to the right, for the left bank, and to the left for the right one
 kinds = [[swamp.mangrove(f"mangrove_{side}_{k}", 100 + 10 * side + k, tall, skin, roots, (way * reach, 0.0)) for k, (tall, roots, reach) in enumerate(((6.8, 30, 1.9), (5.4, 24, 1.3), (7.6, 28, 2.6), (4.4, 30, 0.8)))] for side, way in ((0, 1), (1, -1))]
 trees = 0
@@ -48,7 +48,7 @@ for side, sign in ((0, -1), (1, 1)):
             trees += 1
             y += apart * rng.uniform(0.75, 1.3) * (1 + y / 90)
 print("trees", trees, flush=True)
-GREENS = np.array(((0.055, 0.115, 0.022), (0.080, 0.145, 0.026), (0.100, 0.165, 0.030)))
+GREENS = np.array(((0.060, 0.092, 0.032), (0.085, 0.120, 0.038), (0.105, 0.140, 0.045)))
 n = 2600
 y = 6 + 130 * rng.uniform(size=n)
 sign = rng.choice((-1, 1), n)
@@ -66,10 +66,10 @@ x = across * (y * 0.8 + 5)
 middle, half = creek(np.minimum(y, 90))
 off = np.abs(x - middle) / half
 rough = lakes.soft((400, 400), (8, 3), 5)[(y * 5 % 400).astype(int), (x * 5 % 400).astype(int)]
-floor = np.where(y < 95, -0.55 * np.clip(1.25 - off, 0, 1) ** 0.6 - 0.04 + 0.03 * rough, -1.6)
+floor = np.where(y < 95, -0.95 * np.clip(1.35 - off, 0, 1) ** 0.6 - 0.06 + 0.03 * rough, -1.6)
 mud = lakes.Paint("mud")
-mud.put(mud.node("ShaderNodeHueSaturation", None, 0.6, 0.8, 1.0, mud.scan("dry_river_pebbles", "diff", 2.4)).outputs[0], mud.body.inputs["Base Color"])
-GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.60, 0.70, 0.42)), (0.08, (0.16, 0.26, 0.13)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.006, 0.014, 0.006)), (0.08, (0.010, 0.030, 0.016)), (0.2, (0.010, 0.050, 0.045)), (1.0, (0.010, 0.050, 0.045))))
+mud.put(mud.node("ShaderNodeHueSaturation", None, 0.45, 0.42, 1.0, mud.scan("dry_river_pebbles", "diff", 2.4)).outputs[0], mud.body.inputs["Base Color"])
+GREEN = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.60, 0.70, 0.42)), (0.08, (0.16, 0.26, 0.13)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.003, 0.006, 0.004)), (0.08, (0.004, 0.012, 0.009)), (0.2, (0.004, 0.030, 0.034)), (1.0, (0.006, 0.045, 0.055))))
 lakes.wetted(mud, look=GREEN)
 lakes.sheet("bed", x, y, floor).data.materials.append(mud.m)
 water.still(EYE, HALF, 17, wind=0.00020, shortest=0.10, longest=1.8, breath=6.0, calm=0.05)

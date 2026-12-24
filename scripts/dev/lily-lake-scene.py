@@ -45,7 +45,7 @@ def ground(x, y):
 y, across = np.meshgrid(np.geomspace(1.5, 420, int(700 * fine)), np.linspace(-1, 1, int(700 * fine)), indexing="ij")
 x = across * (y * 0.75 + 6)
 soil = lakes.Paint("soil")
-soil.put(soil.node("ShaderNodeHueSaturation", None, 0.7, 0.35, 1.0, soil.scan("leafy_grass", "diff", 1.6)).outputs[0], soil.body.inputs["Base Color"])
+soil.put(soil.node("ShaderNodeHueSaturation", None, 0.7, 0.11, 1.0, soil.scan("leafy_grass", "diff", 1.6)).outputs[0], soil.body.inputs["Base Color"])
 soil.body.inputs["Roughness"].default_value = 0.9
 TEA = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.30, 0.22, 0.10)), (0.10, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.03, (0.004, 0.0035, 0.0015)), (1.0, (0.0022, 0.0030, 0.0020))))
 lakes.wetted(soil, look=TEA)
@@ -54,7 +54,7 @@ lakes.deep(soil.m, 2000, -3.0)
 
 
 # ---- the forest around it, in the greens of many kinds of tree
-GREENS = np.array(((0.050, 0.115, 0.022), (0.080, 0.150, 0.026), (0.115, 0.180, 0.034), (0.040, 0.085, 0.026), (0.150, 0.160, 0.040), (0.160, 0.105, 0.040)))
+GREENS = np.array(((0.056, 0.095, 0.030), (0.085, 0.125, 0.038), (0.120, 0.155, 0.050), (0.042, 0.072, 0.030), (0.150, 0.150, 0.055), (0.150, 0.110, 0.055)))
 
 
 def spots(n, near, far, low, high):
@@ -71,15 +71,15 @@ def greens(n):
 
 
 x, y, d = spots(5200, 16, 300, 1.5, 70)
-tall = np.clip(rng.normal(9, 2.6, len(x)) + 11 * (1 - np.exp(-d / 9)), 5, 27)
+tall = np.clip(rng.normal(8, 2.6, len(x)) + 15 * (1 - np.exp(-d / 11)), 5, 30)
 woods.broad("forest", (x, y, ground(x, y), tall), greens(len(x)))
 x, y, d = spots(3800, 13, 240, -0.4, 5)
 woods.broad("edge", (x, y, ground(x, y), rng.uniform(1.6, 5.2, len(x))), greens(len(x)))
 palms = [jungle.palm(f"palm_{k}", 40 + k, tall, long=long, clump=clump) for k, (tall, long, clump) in enumerate(((12.0, 2.9, 3), (15.0, 3.3, 1), (8.0, 3.2, 1), (10.0, 2.6, 4)))]
-x, y, d = spots(620, 15, 220, 0.4, 22)
-jungle.alive("palms", palms, x, y, ground(x, y) - 0.1, rng.uniform(0.7, 1.35, len(x)), [3, 3, 2, 3], 0.05)
+x, y, d = spots(1500, 14, 230, -0.3, 16)
+jungle.alive("palms", palms, x, y, ground(x, y) - 0.1, rng.uniform(0.75, 1.55, len(x)), [3, 4, 2, 3], 0.06)
 paddles = [jungle.broadleaf(f"paddle_{k}", 60 + k, high, leaves) for k, (high, leaves) in enumerate(((2.0, 9), (2.8, 11), (1.4, 8), (2.3, 13)))]
-x, y, d = spots(2600, 12, 120, -0.5, 3.5)
+x, y, d = spots(6500, 12, 130, -0.8, 3.2)
 jungle.alive("paddles", paddles, x, y, ground(x, y) - 0.05, rng.uniform(0.6, 1.4, len(x)), [3, 2, 3, 2], 0.18)
 hanging = [jungle.liana(f"liana_{k}", 80 + k) for k in range(3)]
 x, y, d = spots(260, 18, 120, 0.2, 5)
@@ -114,7 +114,7 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", 70, 40, 2.6, (0.90, 0.95, 1.0), 0.28)
     survey.night_air(-70)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", 64, 31, 6.4, (1, 0.88, 0.70), 0.75)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", 24, 50, 6.6, (1, 0.93, 0.80), 0.85)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
 scene = bpy.context.scene
 scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
