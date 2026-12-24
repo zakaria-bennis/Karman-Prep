@@ -3,7 +3,7 @@ coming in from the side. Trees, bark, frost and snow are made in code; public/pl
 scans and the skies.
 
     python scripts/dev/places/assets.py 2k snow_field_aerial snow_03 grass_medium_01
-    python scripts/dev/places/assets.py 4k snow_02 syferfontein_18d_clear_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k snow_02 qwantani_dawn_puresky qwantani_moonrise_puresky
     for l in day night; do python scripts/dev/birch-frost-scene.py $l /tmp/bf/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -49,7 +49,7 @@ def on(x, y):
 # ---- where the trees stand: as they seeded themselves, two and three from one root, never on the path
 spots = [(-1.75, 4.3), (-3.6, 6.6), (3.15, 5.4), (4.7, 8.2), (-2.3, 9.4), (2.4, 11.5), (-5.9, 9.8), (7.4, 11.0)]
 for _ in range(26000):
-    y = 7.5 + 130 * math.sqrt(r.uniform())
+    y = 7.5 + 250 * r.uniform() ** 0.62
     x = r.uniform(-1, 1) * (y * 0.72 + 4)
     if abs(x - path(y)) < 1.4 + 0.05 * y or r.uniform() < 0.55 * math.exp(-(((y - 34) / 14) ** 2) - ((x - 4) / 16) ** 2):
         continue
@@ -57,7 +57,7 @@ for _ in range(26000):
     if near < (0.45 if r.uniform() < 0.05 else 2.1 + 0.9 * math.sin(x / 7) * math.sin(y / 9)):
         continue
     spots.append((x, y))
-    if len(spots) > 420:
+    if len(spots) > 900:
         break
 spots = np.array(spots)
 humps = spots[spots[:, 1] < 30]
@@ -116,7 +116,7 @@ def trunk(tree):
     rad = np.array([data.points[k].radius for k in range(n)], "f4")
     step = np.linspace(0, n - 1, 900)
     line = np.stack([w.gaussian_filter(np.interp(step, np.arange(n), co[:, k]), 16, mode="nearest") for k in range(3)], -1)
-    wide = np.interp(step, np.arange(n), rad) * 1.06
+    wide = np.interp(step, np.arange(n), rad) * 1.22
     up = line[:, 2] - line[0, 2] - 0.2
     turn = np.linspace(0, math.tau, 56)
     knots = w.soft((256, 64), (7, 2.5), 5)
@@ -138,7 +138,7 @@ for k in range(9):
     tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.30, 0.27, 0.25) if k > 6 else (0.13, 0.10, 0.09), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.26, 0.42), limb=0.5)
     kinds.append((tree, trunk(tree)))
 for k, (x, y) in enumerate(spots):
-    size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.035, 2)
+    size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.022, 2)
     for o in kinds[k % 9 if k < 9 else int(r.integers(0, 9))]:
         w.stand(o, x, y, float(on(x, y)) - 0.05, size, turn, lean)
 
@@ -153,7 +153,7 @@ for o in blades:
     for m in o.data.materials:
         if m and not m.get("white"):
             m["white"] = True
-            w.whiten(w.Paint("", m), 0.72, dark=0.7)
+            w.whiten(w.Paint("", m), 0.80, (0.44, 0.38, 0.27), dark=0.8)
 a = 2.6 * 12 ** r.uniform(size=5200)
 c = r.uniform(-1, 1, 5200) * (a * 0.66 + 0.6)
 free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) > 0.10)
@@ -164,10 +164,10 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(3000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("syferfontein_18d_clear_puresky", 78, 14, 6.5, (1, 0.83, 0.66), 0.22)
+    kit.sky("qwantani_dawn_puresky", 78, 13, 5.0, (1, 0.88, 0.76), 0.42)
     w.one_sun(7.0)
     w.deepen_sky(0.6)  # the page's camera adds the colour
-    w.air(2600, (0.50, 0.55, 0.64), (0.74, 0.64, 0.56), 78)
+    w.air(1500, (0.62, 0.64, 0.70), (0.80, 0.70, 0.64), 78)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(7.0, 0.003)
 w.strip()

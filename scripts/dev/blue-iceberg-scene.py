@@ -48,7 +48,7 @@ for k, x, y, turn, size in ((1, -640, 1500, 0.4, 1.3), (0, 900, 2600, -0.2, 1.8)
     o.location, o.rotation_euler, o.scale = (x, y, 0), (0, 0, turn), (size,) * 3
 
 # ---- what has fallen off it: growlers, and crumbs of ice round it and near us
-small = [b.ice(0.25), b.ice(0.25, clear=0.85), b.ice(0.25, clear=0.3, dirt=0.55)]
+small = [b.ice(0.25), b.ice(0.25, clear=0.55), b.ice(0.25, clear=0.3, dirt=0.55)]
 bits = []
 for k in range(24):  # flat plates, shards, worn humps: no two alike
     a, t = r.uniform(9, 30), r.choice([r.uniform(1.0, 2.6), r.uniform(1.6, 4), r.uniform(4, 13)])
@@ -57,11 +57,11 @@ for k in range(24):  # flat plates, shards, worn humps: no two alike
     broad = a * r.uniform(0.45, 1.5)
     bits.append(b.berg(f"bit{k}", 40 + k, small[(0, 1, 0, 1, 2)[k % 5]], 0.7, tall, ((-a, broad * r.uniform(0.2, 0.7)), (a * r.uniform(-0.4, 0.4), broad), (a, broad * r.uniform(0.15, 0.6))), under=9, rough=1.6, old=((r.uniform(0.1, 0.8), 0.12 * r.normal(), 0.1 * r.normal()),), shrink=11.0))
 spots, sizes = [], []
-for _ in range(46):  # they drift in loose companies, a few large ones among many crumbs, open water between
+for _ in range(17):  # they drift in loose companies, a few large ones among many crumbs, open water between
     y = 11 * 26 ** r.uniform()
-    x, spread = r.normal(-0.05, 0.36) * y, (1.2 + 0.075 * y) * r.uniform(0.5, 1.8)
+    x, spread = r.normal(-0.05, 0.36) * y, (1.2 + 0.075 * y) * r.uniform(0.35, 1.1)
     lean, long = r.normal(0.1, 0.25), r.choice((1.7, 4.5))  # some in a cluster, some drawn out in a line by the wind
-    for _ in range(int(r.lognormal(2.7, 0.9))):
+    for _ in range(int(r.lognormal(3.5, 0.8))):
         far = r.normal(0, spread, 2)
         spots.append((x + far[0] * long, max(y + far[1] * (1.7 / long) + lean * far[0] * long, 8.5), 0))
         sizes.append(np.clip(0.022 + 0.040 * r.pareto(1.2), 0, 1.0 if y > 24 else 0.45))
@@ -85,7 +85,7 @@ else:
     kit.sky("rosendal_park_sunset_puresky", 80, 9, 6.0, (1, 0.76, 0.56), 0.115)
     w.one_sun(7.0)
     w.deepen_sky(0.62)  # the page's camera adds the colour
-    w.air(26000, (0.44, 0.43, 0.49), (0.58, 0.50, 0.49), 80, mirrored=True)
+    w.air(9000, (0.44, 0.43, 0.49), (0.58, 0.50, 0.49), 80, mirrored=True)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

@@ -115,7 +115,7 @@ def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.11
         pull = (0.05, 0.10, 0.05, -0.3 * droop, -droop, -droop)[level]
         way, at, line, wide = d, p, [p], [thick]
         for k in range(steps):
-            way = way + r.normal(0, (0.07, 0.15, 0.19, 0.22, 0.22, 0.22)[level], 3) + [0, 0, pull]
+            way = way + r.normal(0, ((0.07 if stout > 0.6 else 0.035), 0.15, 0.19, 0.22, 0.22, 0.22)[level], 3) + [0, 0, pull]
             way = way / np.linalg.norm(way)
             at = at + way * length / steps
             line.append(at)

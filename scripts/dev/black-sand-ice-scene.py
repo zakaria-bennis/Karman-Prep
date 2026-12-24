@@ -64,7 +64,7 @@ wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", p
 p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.017, 0.020, 0.025)))
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
-p.set(Normal=p.bump(grit, 0.0012, 0.9))
+p.set(Normal=p.bump(grit, 0.0030, 1.0, p.bump(p.scan("snow_field_aerial", "height", 1.1, 0.6), 0.018, 1.0)))
 # dry, it is dull at every angle: a low sun must not gild it
 dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.018, 0.0200, 0.0240), (0.100, 0.110, 0.130)), 1.0)
 both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
@@ -93,15 +93,15 @@ def clear_ice():
     fine_ = p.node("ShaderNodeTexNoise", at, None, 21.0, 6.0, 0.7).outputs[0]
     cell = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeVectorMath", at, p.node("ShaderNodeTexNoise", at, None, 2.0, 4.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 3.1, feature="DISTANCE_TO_EDGE").outputs[0]
     flaw = p.sum("MULTIPLY", p.ramp(cell, (0.0, 1.0), (0.022, 0.0)), p.ramp(cloud, (0.46, 0.0), (0.60, 1.0)))
-    bubbles = p.ramp(fine_, (0.54, 0.0), (0.74, 0.22))  # lost air, everywhere, in small clouds: it is what makes ice glow
-    milk = p.sum("MAXIMUM", p.sum("MAXIMUM", p.ramp(cloud, (0.50, 0.03), (0.76, 0.62)), bubbles), p.sum("MULTIPLY", flaw, 0.85))
+    bubbles = p.ramp(fine_, (0.56, 0.0), (0.74, 0.12))  # lost air, everywhere, in small clouds: it is what makes ice glow
+    milk = p.sum("MAXIMUM", p.sum("MAXIMUM", p.ramp(cloud, (0.58, 0.0), (0.80, 0.55)), bubbles), p.sum("MULTIPLY", flaw, 0.85))
     p.set(Base_Color=p.mix(milk, (0.90, 0.965, 0.98), (0.86, 0.885, 0.895)), IOR=1.31)
     p.set(Transmission_Weight=p.sum("SUBTRACT", 0.97, p.sum("MULTIPLY", milk, 0.80)))
     p.set(Roughness=p.sum("ADD", 0.035, p.sum("MULTIPLY", milk, 0.40)))
     p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.7), Subsurface_Scale=0.22)
     p.body.inputs["Subsurface Radius"].default_value = (0.75, 0.92, 1.0)
     dint = p.node("ShaderNodeTexVoronoi", at, None, 8.5, feature="SMOOTH_F1").outputs[0]  # melted into small cups all over
-    skin = p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.10)), 0.050, 1.0)
+    skin = p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.10)), 0.022, 1.0)
     p.set(Normal=skin)
     # the low sun and the bright line of the horizon, as every small cup bends them toward us: the light in clear ice
     geo = p.node("ShaderNodeNewGeometry")
@@ -110,13 +110,13 @@ def clear_ice():
     left, high = np.radians(9), np.radians(3.6 if light == "day" else 14)
     toward = p.node("ShaderNodeVectorMath", way.outputs[0], (float(-np.sin(left) * np.cos(high)), float(np.cos(left) * np.cos(high)), float(np.sin(high))), operation="DOT_PRODUCT").outputs[1]
     level = p.node("ShaderNodeMath", p.node("ShaderNodeSeparateXYZ", way.outputs[0]).outputs[2], operation="ABSOLUTE").outputs[0]
-    shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 2.2), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.42, 0.0)), 0.50))
+    shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 1.8), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.34, 0.0)), 0.16))
     shine = p.sum("MULTIPLY", shine, p.ramp(cloud, (0.36, 0.95), (0.62, 0.10)))
-    p.set(Emission_Color=(1.0, 0.80, 0.56, 1) if light == "day" else (0.55, 0.78, 1.0, 1), Emission_Strength=p.sum("MULTIPLY", shine, 1.0 if light == "day" else 0.05))
+    p.set(Emission_Color=(1.0, 0.94, 0.86, 1) if light == "day" else (0.55, 0.78, 1.0, 1), Emission_Strength=p.sum("MULTIPLY", shine, 0.75 if light == "day" else 0.05))
     # its lost air passes the sun on from one bubble to the next: against the light the whole block glows
     end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
     glowing = p.node("ShaderNodeBsdfTranslucent", p.mix(cloud, (0.80, 0.90, 0.95), (0.97, 0.95, 0.91)))
-    p.put(p.node("ShaderNodeMixShader", p.ramp(cloud, (0.36, 0.14), (0.70, 0.58)), p.body.outputs[0], glowing.outputs[0]).outputs[0], end.inputs[0])
+    p.put(p.node("ShaderNodeMixShader", p.ramp(cloud, (0.48, 0.02), (0.78, 0.42)), p.body.outputs[0], glowing.outputs[0]).outputs[0], end.inputs[0])
     inside = p.node("ShaderNodeVolumeAbsorption", (0.72, 0.92, 0.97, 1), 0.8)  # the longer the way, the bluer
     p.put(inside.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[1])
     return p.m
@@ -130,8 +130,13 @@ for k in range(10):
     tall = ((-a, 1.0), (-a * 0.8, t * r.uniform(0.35, 0.95)), (a * peak, t), (a * 0.8, t * r.uniform(0.3, 0.9)), (a, 1.0))
     broad = a * r.uniform(0.7, 1.6)
     hole = ((r.uniform(-0.25, 0.25) * a, a * 0.24, t * 0.45, r.normal(0, 0.2)),) if k in (3, 4) else ()
-    kinds.append(b.berg(f"block{k}", 70 + k, glass, 0.30 / fine**0.6, tall, ((-a, broad * r.uniform(0.35, 0.8)), (a * r.uniform(-0.4, 0.4), broad), (a, broad * r.uniform(0.3, 0.8))), holes=hole, under=1.5, old=((1.1, 0.1 * r.normal(), 0.1 * r.normal()),), shrink=24.0))
+    kinds.append(b.berg(f"block{k}", 70 + k, glass, 0.30 / fine**0.6, tall, ((-a, broad * r.uniform(0.35, 0.8)), (a * r.uniform(-0.4, 0.4), broad), (a, broad * r.uniform(0.3, 0.8))), holes=hole, under=1.5, rough=1.7, old=((1.1, 0.1 * r.normal(), 0.1 * r.normal()),), shrink=24.0))
 near = np.array(near)
+a = 1.5 * 14 ** r.uniform(size=9000)  # crumbs of it, from a nut to a fist, wherever a wave let go of them
+c = r.uniform(-1, 1, 9000) * (a * 0.7 + 0.6)
+some = w.lay(smooth, c + 3, a * 1.6 + 8, 6.5, 0.2, 2.0) + 0.10 * r.normal(size=9000) > 0.10
+size = np.clip(0.007 + 0.009 * r.pareto(1.3, 9000), 0, 0.12)
+kit.scatter("crumbs", [k.copy() for k in kinds], np.stack([c, a, dug(c, a) - 0.1 * size], -1)[some], size[some], [1] * 10, 0.5)
 for k in range(10):
     mine = near[near[:, 4] == k]
     for a, c, size, turn, _ in mine:
@@ -140,13 +145,13 @@ for k in range(10):
         o.location, o.rotation_euler, o.scale = (a, c, float(dug(np.array([a]), np.array([c]))[0]) - 0.07 * size), (r.normal(0, 0.10), r.normal(0, 0.10), turn), (size,) * 3
 
 # ---- the sea, just beyond: low, slow, drawing back, with a lace of foam where it ends
-w.still_water(EYE, 9000, (0.0, 0.010, 0.014), 5.0)
+w.still_water(EYE, 9000, (0.0, 0.010, 0.014), 9.0)
 # two low waves running in, white where they fall over; and the lace the last one left behind
 y, x = np.meshgrid(np.linspace(15, 47, int(1100 * fine)), np.linspace(-38, 38, int(1500 * fine)), indexing="ij")
 wander = 2.2 * w.lay(smooth, x, y * 0 + 5, 60, 0.0, 2.0) + 0.35 * w.lay(smooth, x + 9, y * 0 + 31, 9, 0.0, 2.0)
 z, white = np.full_like(y, -0.02), np.zeros_like(y)
-for at, tall, wide in ((26.5, 0.17, 0.55), (38.0, 0.30, 0.95)):
-    along = np.clip(0.80 + 1.5 * w.lay(smooth, x + at, y * 0 + at, 34, 0.0, 2.0), 0.0, 1.25)  # it does not break everywhere at once
+for at, tall, wide in ((25.0, 0.13, 0.50),):
+    along = np.clip(0.75 + 2.6 * w.lay(smooth, x + at, y * 0 + at, 34, 0.0, 2.0), 0.0, 1.25)  # it does not break everywhere at once
     d = (y - at - 1.6 * wander) / wide
     front = np.where(d < 0, np.exp(-((d / 0.55) ** 2)), np.exp(-((d / 1.6) ** 2)))
     lumps = 0.6 + 0.8 * w.lay(swell, x, y, 2.6, 0.4)
@@ -176,7 +181,7 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(20000, (0.017, 0.038, 0.068), mirrored=True)
 else:
-    kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.84, 0.66), 0.13)
+    kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.88, 0.74), 0.13)
     w.one_sun(16.0)
     w.deepen_sky(0.55)  # the page's camera adds the colour
     w.air(20000, (0.40, 0.37, 0.42), (0.72, 0.50, 0.40), 9, mirrored=True)
