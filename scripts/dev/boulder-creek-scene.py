@@ -167,32 +167,31 @@ s.plant("far grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 1.0, 2.6,
 x, y = s.sow(60000, 3.0, 30, 0.72, 2)
 ok = beside(x, y, -0.1) & (mid(x + 11, y + 4) > -1.0 + rng.normal(0, 0.4, len(x)))
 s.litter("bank", ground, x[ok], y[ok], 0.9, 0.012, 0.11)
-bush = s.leaves(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]) + kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]))
+bush = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), (0.6, 0.85), (0.5, 0.85), (0.465, 0.50)))
 x, y = s.sow(1900, 4.0, 90, 0.75, 2, 0.5)
 ok = beside(x, y, 0.7) & (big(x + 60, y) > -0.2)
-s.plant("bushes", bush, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 1.7, [1, 1, 1, 1, 2, 2, 2, 2], 0.1)
-young = s.leaves(kit.grab("pine_sapling_small", [f"pine_sapling_small_{k}" for k in "abc"]) if os.path.isdir(f"{kit.ASSETS}/pine_sapling_small") else kit.grab("fir_sapling", [f"fir_sapling_{k}" for k in "abc"]))
+s.plant("bushes", bush, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 1.9, None, 0.1)
+young = s.leaves(kit.grab("fir_sapling", [f"fir_sapling_{k}" for k in "abc"]))
 x, y = s.sow(150, 7.0, 70, 0.75, 2)
 ok = beside(x, y, 2.0)
 s.plant("young", young, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 2.4, None, 0.04)
 # their second-closest versions: the closest would not leave the machine room to breathe
-middle_ = kit.grab("pine_tree_01", ["pine_tree_01_b_LOD1", "pine_tree_01_a_LOD2"]) + kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
-s.tinted(middle_[:2], 1.0, 0.95, 0.56)  # the pine's scan is of a dry one
-near = [middle_[k] for k in (0, 1, 2, 3, 4)]
+middle_ = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
+near = [middle_[k] for k in (0, 1, 2, 0, 1)]
 for x, y, size, k, turn in ((-9.5, 15.5, 1.05, 3, 0.4), (-12.5, 20.0, 1.25, 0, 2.0), (12.5, 19.0, 1.15, 2, 1.0), (-8.8, 27.0, 1.0, 3, 1.0), (14.0, 27.0, 1.3, 0, 4.0), (16.5, 23.0, 1.0, 4, 0.0), (-15.5, 29.0, 1.4, 2, 5.0)):
     o = s.link(near[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.3), (size,) * 3, (0.02, 0.02, turn)
 x, y = s.sow(1500, 32, 240, 0.75, 4)
 open_ = np.abs(x - middle(np.minimum(y, 60))) > 7 + 0.10 * y
 ok = open_ & (big(x, y) > -0.5)
-s.plant("wood", middle_, x[ok], y[ok], ground(x[ok], y[ok]) - 0.5, 0.45, 1.45, [1, 1, 3, 3, 3], 0.05)
+s.plant("wood", middle_, x[ok], y[ok], ground(x[ok], y[ok]) - 0.5, 0.45, 1.45, None, 0.05)
 # half-grown trees at the wood's edge and in the open, so that it does not end like a wall
 half_grown = s.tinted(kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"]) + kit.grab("pine_sapling_medium", [f"pine_sapling_medium_{k}_LOD2" for k in "abc"]), 0.85, 0.95)
 x, y = s.sow(1500, 17, 190, 0.75, 4, 0.4)
 ok = (np.abs(x - middle(np.minimum(y, 60))) > np.where(y > 62, 0, 5.5 + 0.03 * y)) & (big(x + 21, y * 0.7) > -0.2)
 s.plant("half-grown", half_grown, x[ok], y[ok], ground(x[ok], y[ok]) - 0.1, 0.3, 1.15, [2, 2, 2, 1, 1, 1], 0.06)
 x, y = s.sow(2600, 30, 170, 0.6, 4, 0.4)
-s.plant("far bushes", bush, x, y, ground(x, y) - 0.05, 1.2, 3.2, [1, 1, 1, 1, 2, 2, 2, 2], 0.1)
+s.plant("far bushes", bush, x, y, ground(x, y) - 0.05, 1.6, 3.6, None, 0.1)
 fallen_ = kit.grab("dead_tree_trunk", ["dead_tree_trunk"])
 for x, y, size, turn in ((-7.5, 13.5, 2.0, 0.5), (8.0, 21.0, 2.6, -0.6), (-6.5, 27.0, 2.8, 1.0), (3.5, 36.0, 3.0, 0.2)):
     o = s.link(fallen_[0].copy())
@@ -210,7 +209,7 @@ rocks.moss("moss", 500000, 16, level, (0.9, 2.0), 0.75)
 s.focus(11.0, 7.0)
 s.light_up(
     light,
-    ("kloofendal_48d_partly_cloudy_puresky", -9, 57, 14.0, (1, 0.92, 0.80), 2.6),
+    ("kloofendal_48d_partly_cloudy_puresky", -102, 48, 13.0, (1, 0.92, 0.80), 1.9),
     ("qwantani_moonrise_puresky", -75, 34, 5.5, (1, 1, 1), 0.35),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

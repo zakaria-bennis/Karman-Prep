@@ -26,6 +26,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float slope = smoothstep(300., 900., far) * (1. - step(50000., far));
   float shade = smoothstep(.45, .8, noise(vec2(at.x * .55 - uTime * .0013, at.y * .4 + log(far) * .1)));
   light *= 1. - .30 * shade * slope * uLight;
+  // the camera's full colours would turn this water to paint
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .58, uLight));
   return airlight(light, dir, far > 50000. ? 0. : far, 60000., mix(vec3(.010, .014, .020), vec3(.38, .48, .62), uLight));
 }
 `;
