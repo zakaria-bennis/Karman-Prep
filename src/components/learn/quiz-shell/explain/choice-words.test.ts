@@ -85,3 +85,8 @@ it("slants the line through a lone digit and through Roman numerals", () => {
   for (const words of ["1", "II", "I only", "I and II"]) expect(slanted(words)).toBe(true);
   for (const words of ["12", "Incas", "If only"]) expect(slanted(words)).toBe(false);
 });
+
+it("does not cross out the apostrophe in question", () => {
+  expect(onlyMarksDiffer(["there", "it's", "their", "they're"])).toBe(true);
+  expect(onlyMarksDiffer(["was", "were", "is", "has been"])).toBe(false);
+});

@@ -77,16 +77,16 @@ export const readablePowers = (tex: string): string =>
     .replace(/\\sqrt\[([^\]{}\\]+)\]/g, "\\sqrt[\\scriptstyle $1]");
 
 /** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
- *  the numerator below. (The typesetter counts the room from the line itself, so a few points do nothing.) */
+ *  the numerator below, and a little over it. (The typesetter counts the room from the line itself.) */
 export function roomyRows(tex: string): string {
   if (!/^\s*\\begin\{(aligned|gathered)\}/.test(tex)) return tex;
+  const tall = (row = "") => /\\d?frac/.test(row.replace(POWERS, ""));
   return tex
     .split(/\\\\(?:\[[^\]]*\])?/)
-    .map((row, i, all) =>
-      i === all.length - 1
-        ? row
-        : row + (/\\d?frac/.test(row.replace(POWERS, "")) ? "\\\\[0.95em]" : "\\\\")
-    )
+    .map((row, i, all) => {
+      if (i === all.length - 1) return row;
+      return row + (tall(row) ? "\\\\[0.95em]" : tall(all[i + 1]) ? "\\\\[0.35em]" : "\\\\");
+    })
     .join("");
 }
 

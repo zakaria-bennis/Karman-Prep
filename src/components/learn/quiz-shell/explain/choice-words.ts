@@ -16,7 +16,10 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
     (c) =>
       !/\p{L}{4}.*\p{L}{4}/u.test(c.replace(/\\[a-z]+/g, "")) &&
       /[$\\π√%]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
-  ) && new Set(choices.map(lettersOf)).size < choices.length;
+  ) &&
+  (new Set(choices.map(lettersOf)).size < choices.length ||
+    // "it's", "its", "they're", "their"
+    (choices.some((c) => /\p{L}['’]/u.test(c)) && choices.every((c) => c.length < 24)));
 
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
  *  a guide quotes only its letters. Null when they are not math, or too much of it to be sure. */

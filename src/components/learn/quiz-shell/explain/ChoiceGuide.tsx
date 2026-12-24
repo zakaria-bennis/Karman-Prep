@@ -27,7 +27,7 @@ export function ChoiceGuide({ letter }: { letter: string }) {
   const under = e.q.answer_choices.some((c) => {
     const length = c.choice_text.length;
     const kind = e.guide.kinds[String(c.letter)]?.length ?? 0;
-    return length > 26 || (length > 14 && kind > 14) || length + kind > 32;
+    return length > 26 || (length > 14 && kind > 14) || length + kind > 28;
   });
   const says = letter === e.correct ? e.guide.steps.length > 0 : !!e.guide.wrong[letter];
   return (
