@@ -76,7 +76,7 @@ def ground(x, y):
 
 
 crust = s.height_picture("Rock058")
-x, y = s.view_grid(1.6, 420, int(1700 * fine), int(1700 * fine), 0.72, 2.5)
+x, y = s.view_grid(1.6, 420, int(2100 * fine), int(2100 * fine), 0.72, 2.5)
 d, (k, t) = beside(x, y), steps(x, y)
 white = 1 - smooth(-0.15, 0.35, d)
 wall = np.maximum(smooth(0.16, 0.02, t), smooth(0.90, 0.96, t))
@@ -96,11 +96,11 @@ level = s.Map("water", (surface, np.zeros_like(gx), deep, np.zeros_like(gx)), X0
 
 p = s.Paint("land")
 pale = p.mix(0.5, p.scan("Rock058", "diff", 1.3, 0.2), p.scan("marble_cliff_05", "diff", 2.4, 0.7))
-pale = p.tone(pale, 0.30, 1.5)
+pale = p.tone(pale, 0.35, 1.12)
 warm = p.mix(p.step(p.number("wild"), -0.4, 0.9), (0.66, 0.63, 0.56, 1), (0.60, 0.42, 0.25, 1))  # iron colours some of it
 pale = p.mix(0.5, pale, warm)
 pale = p.mix(1.0, pale, p.ramp(p.scan("Rock058", "disp", 1.3, 0.2), (0.2, 0.62), (0.7, 1.05)), "MULTIPLY")
-soil = p.mix(1.0, p.mix(0.5, p.scan("forest_floor", "diff", 1.5, 0.5), p.scan("Ground037", "diff", 1.7)), (0.24, 0.28, 0.13, 1), "MULTIPLY")
+soil = p.mix(1.0, p.mix(0.5, p.scan("forest_floor", "diff", 1.5, 0.5), p.scan("Ground037", "diff", 1.7)), (0.085, 0.115, 0.045, 1), "MULTIPLY")
 p.put(p.mix(p.number("white"), soil, pale), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.75
 p.put(p.bump(p.scan("Rock058", "disp", 0.7), 0.012, 0.7), p.body.inputs["Normal"])
@@ -124,18 +124,32 @@ x, y = s.sow(42000, 2.2, 60, 0.72, 2)
 ok = clear(x, y, 0.1) & (mid(x + 30, y) > -0.6 + rng.normal(0, 0.4, len(x)))
 s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 0.6, 1.5, None, 0.2)
 ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.65, 0.9), (0.5, 0.9), (0.465, 0.495)))
-x, y = s.sow(5200, 2.4, 50, 0.72, 2)
-ok = clear(x, y, 0.3) & (mid(x + 70, y) > 0.0)
+x, y = s.sow(16000, 2.4, 80, 0.72, 2, 0.6)
+ok = clear(x, y, 0.3) & (mid(x + 70, y) > -0.4)
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.3, None, 0.2)
 bush = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), (0.65, 0.9), (0.45, 0.8), (0.455, 0.50)))
-x, y = s.sow(7000, 3.5, 90, 0.75, 3, 0.5)
-ok = clear(x, y, 0.8) & (big(x + 60, y) > -0.5)
+x, y = s.sow(30000, 3.5, 170, 0.75, 3, 0.25)
+ok = clear(x, y, 0.8) & (big(x + 60, y) > -1.0)
 s.plant("bushes", bush, x[ok], y[ok], ground(x[ok], y[ok]) - 0.04, 0.9, 2.4, None, 0.1)
 # some have taken root on the rims themselves
 x, y = s.sow(5000, 5, 45, 0.6, 1)
 _, t = steps(x, y)
 ok = ~clear(x, y, -0.5) & (t > 0.90) & (t < 0.97) & (mid(x * 0.8 + 12, y * 0.8) > 0.75)
 s.plant("rim", bush, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.4, 1.1, None, 0.15)
+# what falls into the pools stays there, and turns to stone
+trunks = kit.grab("dead_tree_trunk", ["dead_tree_trunk"]) + kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD1"])
+for m in {m for o in trunks for m in o.data.materials}:
+    q = s.Paint("", m)
+    q.put(q.mix(0.55, q.tone(q.current("Base Color"), 0.4, 0.9), (0.55, 0.50, 0.42, 1)), q.body.inputs["Base Color"])
+    s.wetted(q, level, (0.17, 0.62, 0.68), 0.80, 0.05)
+for k, x, y, size, turn, tip in ((0, 1.6, 11.8, 1.6, 0.5, 0.05), (1, -5.0, 15.5, 1.0, 2.3, -0.04), (0, 4.6, 18.6, 1.5, 1.2, 0.03), (1, -1.0, 24.0, 1.1, 0.2, 0.05), (0, -9.0, 24.0, 1.8, 2.8, 0.03)):
+    o = s.link(trunks[k].copy())
+    o.parent = None
+    o.location, o.scale, o.rotation_euler = (x, y, float(stone(np.array([x]), np.array([y]))[0]) + 0.16), (size,) * 3, (0, tip, turn)
+branch = kit.grab("dry_branches_medium_01", [f"dry_branches_medium_01_{k}" for k in "abc"])
+x, y = s.sow(420, 4, 36, 0.6, 1)
+ok = ~clear(x, y, -0.4)
+s.plant("branches", branch, x[ok], y[ok], ground(x[ok], y[ok]) + 0.02, 0.5, 1.6, None, 0.2)
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
 young = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD1" for k in "abc"])
 x, y = s.sow(700, 7, 80, 0.8, 4, 0.4)
