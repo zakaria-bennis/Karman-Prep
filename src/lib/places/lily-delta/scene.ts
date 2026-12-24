@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) {
   return at + rippled(at, far, .010) + sway(at, far, .03) * smoothstep(60., 8., far) * (1. - mask(at));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(1., .82, uLight));
+  light = calm(light, mix(1., .72, uLight));
   vec3 sky = light;
   float near = min(behind(at, far), 2600.);
   light = airlight(light, dir, near, mix(30000., 22000., uLight), mix(NIGHT_AIR, vec3(.62, .55, .48), uLight));

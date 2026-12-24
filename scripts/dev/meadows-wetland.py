@@ -183,15 +183,15 @@ def palms(m, count=7):
         stem = mesh(m, "palm", q, bark.m)
         q = []
         head = spine(1.0)
-        for k in range(44):
-            gone = k >= 32
-            tilt = r.uniform(-0.25, 1.35) if not gone else r.uniform(-1.45, -0.75)
+        for k in range(58):
+            gone = k >= 46
+            tilt = r.uniform(-0.75, 1.35) if not gone else r.uniform(-1.35, -0.55)
             b = k * 2.39996 + r.normal(0, 0.15)
             d = np.array([math.cos(b) * math.cos(tilt), math.sin(b) * math.cos(tilt), math.sin(tilt)])
             side = np.cross(d, UP)
             side /= np.linalg.norm(side)
             up = np.cross(side, d)
-            reach, one = r.uniform(1.0, 1.55) * (0.7 if gone else 1), r.uniform()
+            reach, one = r.uniform(1.0, 1.55) * (0.55 if gone else 1), r.uniform()
             heart = head + d * reach + np.array([0, 0, -0.10 * reach])
             q += [[head - side * 0.02, head + side * 0.02, heart + side * 0.015, heart - side * 0.015]]
             own_.append(one), dead_.append(float(gone))
