@@ -34,7 +34,9 @@ class Hills(desert.Land):
     def at(self, x, y):
         near = np.clip((400 - np.hypot(x, y)) / 300, 0, 1)
         low = desert.map_coordinates(self.swell, [np.asarray(y) / 0.7 % 512, np.asarray(x) / 0.7 % 512], order=3, mode="grid-wrap")
-        return super().at(x, y) + 0.06 * low * near
+        run = np.clip((np.hypot(x, y) - 500) / 500, 0, 1)
+        a, b = (desert.map_coordinates(self.swell, [np.asarray(y) / m % 512, np.asarray(x) / m % 512], order=1, mode="grid-wrap") for m in (9.0, 3.4))
+        return super().at(x, y) + 0.06 * low * near - run * (3.0 * np.exp(-((a / 0.22) ** 2)) + 1.1 * np.exp(-((b / 0.3) ** 2)))  # rills the survey is too coarse for
 
 
 land = Hills("poppies", *SPOT)
@@ -61,7 +63,8 @@ def blooms(x, y):
     afar = np.clip((np.hypot(x, y) - 40) / 200, 0, 1)
     v = 0.80 - 0.25 * afar + 0.75 * afar * wide(x, y) + 0.40 * middle(x, y) + 0.42 * (1 - 0.5 * afar) * small(x, y) + 0.22 * (1 - afar) * tiny(x, y)
     poppy = np.clip(v / 0.8, 0, 1)
-    blue = np.clip((flow(5, 34, 2.4, 0.5)(x, y) + 0.3 * small(x, y) - 1.05) / 0.35, 0, 1)
+    # lupines stand in drifts with ragged ends, some by the feet of the one who looks, never in a stripe across the plain
+    blue = np.clip((flow(5, 46, 1.3, 1.2)(x, y) + 0.55 * middle(x, y) + 0.45 * small(x, y) + 0.3 * tiny(x, y) - 0.95) / 0.5, 0, 1)
     gold = np.clip((flow(6, 90, 2.6, -0.4)(x, y) + 0.3 * small(x, y) - 1.0) / 0.4, 0, 1) * (1 - blue)
     return poppy * (1 - 0.85 * blue) * (1 - 0.6 * gold), blue, gold
 
@@ -78,6 +81,9 @@ torn = flow(7, 26, 1.8, 0.6)(x, y) * 0.5 + flow(8, 9)(x, y) * 0.4  # on the hill
 poppy = np.clip(poppy + hill * 0.45 * torn, 0, 1) * (1 - 0.25 * hill)
 blue, gold = np.clip(blue + hill * (0.6 * torn - 0.45), 0, 1), np.clip(gold + hill * (0.6 * torn - 0.30), 0, 1)
 kinds = np.stack([poppy, blue * (1 - 0.7 * hill), gold], -1)
+fleck = 0.5 + 0.30 * np.stack([flow(k, 13 if k < 14 else 13, 1.0, k)(x, y) + 0.8 * flow(k, 5.5, 1.0, 2 * k)(x, y) for k in (11, 12, 13)], -1)
+sharp = np.clip(kinds + 0.9 * (fleck - 0.55), 0, 1) ** 2.5 * 1.4  # on the hills every patch is of one flower, with a torn edge
+kinds = kinds * (1 - hill[..., None]) + sharp * hill[..., None]
 carpet = np.clip(kinds.sum(-1), 0, 1)
 tint = (kinds @ colours) / (kinds.sum(-1, keepdims=True) + 1e-4)
 ground = desert.sheet("ground", x, y, z, [("carpet", carpet * (0.15 + 0.85 * afar)), ("tint", tint), ("lush", np.clip(0.55 + 0.35 * middle(x, y) + 0.3 * small(x, y), 0, 1)), ("far", afar), ("hill", hill)])
@@ -115,6 +121,11 @@ desert.strew("grass far", grass, land, 420, 40, 220, SPREAD, 0.6, 1.4, where=lus
 brush = importlib.import_module("deserts-brush")
 desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 60, 2, 90, SPREAD, 0.35, 0.8, where=lush, seed=8)
 desert.strew("shrubs", brush.grow("skeleton", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
+desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 0.30, 380, 5500, SPREAD, 0.8, 3.2, 2.5, where=lambda x, y: np.clip(0.8 * middle(x, y) + 0.5 * small(x, y) - 0.25, 0, 1), seed=10)
+stones = [desert.clod(k, p.m) for k in range(5)]
+desert.strew("stones", stones, land, 1500, 1.6, 26, SPREAD, 0.006, 0.07, 6.0, 0.25, where=lambda x, y: np.clip(0.4 + 0.5 * small(x, y), 0, 1), seed=11)
+desert.strew("fallen petals", flower.fallen(5), land, 700, 1.6, 16, SPREAD, 0.7, 1.3, where=where(0, 0.05), seed=12)
+desert.strew("small weeds", brush.grow("sage", 5, seed=16), land, 900, 1.6, 26, SPREAD, 0.04, 0.13, where=lambda x, y: np.clip(0.4 + 0.5 * tiny(x, y), 0.05, 1), seed=13)
 
 if light == "night":
     desert.sky("qwantani_dusk_2_puresky", -66, 6, 0.5, (0.95, 0.62, 0.85), 1.0, soft=0.5, tint=(0.95, 0.88, 1.12))  # violet dusk: the sun is long down

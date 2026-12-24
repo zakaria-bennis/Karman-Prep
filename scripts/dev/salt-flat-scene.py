@@ -31,7 +31,7 @@ land = desert.Land("salt-flat", 610000, 7770000, 276)
 
 # ---- the salt: its own ground, from a photograph taken there in the dry season at the height of a man's eye. Every point of
 # our ground is looked up where that camera saw it, the other way round, so that its low sun stands on our sun's side
-fine = 1.3 if width > 2000 else 1.0 if width > 1200 else 0.6
+fine = 1.1 if width > 2000 else 1.0 if width > 1200 else 0.6  # 1.3 is more than 16 GB can hold
 rows = np.r_[np.geomspace(4.6, 60, int(2300 * fine)), np.geomspace(60.5, 3000, int(300 * fine))]
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(2000 * fine)), indexing="ij")
 x = across * (y * 0.48 + 1)
@@ -58,7 +58,9 @@ z = z - 0.012 * np.clip((y - 14) / 40, 0, 1) - (0.0015 if light == "night" else 
 up = np.clip(z / 0.006, 0, 1)
 tone = np.clip(seen, 0.18, 1.5)
 salt = desert.sheet("salt", x, y, z, [("up", up), ("tone", tone)])
-twin = desert.sheet("salt in the mirror", x, y, -z, [("up", up), ("tone", tone)])
+twin = bpy.data.objects.new("salt in the mirror", salt.data)  # the same mesh turned over, so that it is held only once
+twin.scale = (1, 1, -1)
+bpy.context.scene.collection.objects.link(twin)
 p = desert.Paint("salt")
 grain = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain.inputs["Roughness"].default_value = 60.0, 8.0, 0.8
@@ -80,7 +82,6 @@ p.put(gone.outputs[0], own_.inputs[1])
 p.put(p.body.outputs[0], own_.inputs[2])
 p.put(own_.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 salt.data.materials.append(p.m)
-twin.data.materials.append(p.m)
 twin.pass_index = 1  # what the still water shows of the ridges: the same ones upside down, seen through it
 
 # ---- the water: what it lets through is the salt below, what it would mirror is left open for the sky itself

@@ -90,13 +90,13 @@ def cup(s, r, at, way, size, open_):
         q = start + k * math.tau / 4 + r.normal(0, 0.07)
         out = math.radians(r.normal(8 + 62 * open_, 6))  # how far it leans away from the middle
         reach = size * (0.25 * u + 0.75 * u**0.9)
-        lean = out * (0.55 + 0.75 * u)
+        lean = out * (1.30 - 0.62 * u) if open_ > 0.2 else out * (0.55 + 0.75 * u)  # out from the stem, then up again: a bowl
         around = q + v * (0.93 if open_ > 0.2 else 1.5) * np.minimum(1, 0.35 + 1.2 * u) * (1 - 0.10 * u**4)
-        frill = 0.045 * size * np.sin(v * 7 + r.uniform(0, 6)) * u**3
+        frill = size * u**3 * (0.045 * np.sin(v * 7 + r.uniform(0, 6)) + 0.05 * np.sin(v * 3 + r.uniform(0, 6)))
         wide = reach * np.sin(lean) + 0.12 * size * u * (1 - open_) + 0.02 * size + 0.02 * size * (k % 2)
         high = reach * np.cos(lean) * (1 - 0.10 * v**2 * u) + frill
         grid = at + wide[..., None] * (np.cos(around)[..., None] * a + np.sin(around)[..., None] * b) + high[..., None] * up
-        tone = hue * (1 - 0.30 * (1 - u[..., None]) ** 2 * np.array((0.2, 1.0, 1.0))) * (1 + 0.10 * np.abs(v)[..., None] * u[..., None])
+        tone = hue * r.uniform(0.86, 1.10) * (1 - 0.30 * (1 - u[..., None]) ** 2 * np.array((0.2, 1.0, 1.0))) * (1 + np.array((0.04, 0.30, 0.10)) * u[..., None] ** 3)
         s.patch(grid, np.broadcast_to(tone, grid.shape))
     if open_ > 0.3:
         for _ in range(9):  # its stamens
@@ -115,7 +115,7 @@ def poppies(count, seed=1, shut=False):
             t = np.linspace(0, 1, 5)[:, None]
             out = np.array([math.cos(q), math.sin(q), 0]) * long * r.uniform(0.5, 1.1)
             path = r.normal(0, 0.012, 3) * [1, 1, 0] + out * t + np.array([0, 0, long]) * (t * 1.1 - 0.35 * t**2)
-            tone = np.array((0.115, 0.165, 0.085)) * r.uniform(0.7, 1.3)
+            tone = np.array((0.120, 0.170, 0.105)) * r.uniform(0.7, 1.3)
             s.strip(path, [0.002, 0.002, 0.002, 0.0015, 0.0005], tone)
             for f in (0.45, 0.62, 0.78, 0.9):
                 foot = path[0] + (path[-1] - path[0]) * f
@@ -133,7 +133,7 @@ def poppies(count, seed=1, shut=False):
             s.strip(path, np.full(6, 0.0022), np.array((0.20, 0.21, 0.09)) * r.uniform(0.8, 1.2))
             way = path[-1] - path[-2]
             way = way / np.linalg.norm(way) + r.normal(0, 0.16, 3)
-            if r.uniform() < 0.17:  # still a bud, or already a pod
+            if r.uniform() < 0.24:  # still a bud, or already a pod
                 ring = np.linspace(0, math.tau, 7)
                 a, b, up = frame(way)
                 long, fat = r.uniform(0.018, 0.045), 0.004
@@ -141,9 +141,24 @@ def poppies(count, seed=1, shut=False):
                 grid = path[-1] + (np.sin(h * 2.7 + 0.35) * fat)[:, None, None] * (np.cos(ring)[:, None] * a + np.sin(ring)[:, None] * b) + (h * long)[:, None, None] * up
                 s.patch(grid, np.array((0.24, 0.22, 0.09)))
                 continue
-            open_ = r.uniform(0.0, 0.10) if shut else np.clip(r.normal(0.62, 0.22), 0.15, 1.0)
-            cup(s, r, path[-1], way, r.uniform(0.024, 0.037), open_)
+            open_ = r.uniform(0.0, 0.10) if shut else np.clip(r.normal(0.52, 0.26), 0.12, 1.0)
+            cup(s, r, path[-1], way, r.uniform(0.018, 0.037), open_)
         made.append(s.done(f"poppy {seed}.{k}", silk()))
+    return made
+
+
+def fallen(count, seed=1):
+    """Petals on the ground, curled and going brown."""
+    made = []
+    for k in range(count):
+        r = np.random.default_rng(seed * 100 + 80 + k)
+        s, g = Shape(), np.linspace(-1, 1, 4)
+        for _ in range(3):
+            at, q = np.array([*r.normal(0, 0.05, 2), 0.004]), r.uniform(0, math.tau)
+            a, b = np.array([math.cos(q), math.sin(q), 0]), np.array([-math.sin(q), math.cos(q), 0])
+            grid = at + 0.012 * (a * g[:, None, None] + b * g[None, :, None]) + np.array([0, 0, 0.006]) * (g[:, None, None] ** 2 + g[None, :, None] ** 2)
+            s.patch(grid, np.array((0.60, 0.17, 0.02)) * r.uniform(0.35, 1.1))
+        made.append(s.done(f"fallen {seed}.{k}", silk()))
     return made
 
 

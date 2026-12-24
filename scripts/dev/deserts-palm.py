@@ -12,7 +12,7 @@ quiver = importlib.import_module("deserts-quiver")
 desert = importlib.import_module("deserts-kit")
 
 
-def feather(s, r, at, turn, rise, long, tone, hang):
+def feather(s, r, at, turn, rise, long, tone, hang, ragged=0.0):
     """One leaf: a rib that bends under its weight, and some ninety stiff leaflets in a V along both its sides."""
     n = 15
     t = np.linspace(0, 1, n)
@@ -27,24 +27,25 @@ def feather(s, r, at, turn, rise, long, tone, hang):
     side = np.cross(way, [0, 0, 1.0])
     side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
     up = np.cross(side, way)
-    m = 46
+    m = 74
     where = np.linspace(0.16, 0.995, m) + r.normal(0, 0.004, m)
     at_ = lambda v: np.stack([np.interp(where, t, v[:, k]) for k in range(3)], -1)
     foot, w, a, u = at_(path), at_(way), at_(side), at_(up)
     size = 0.40 * (np.sin(np.clip(where * 1.15 + 0.10, 0, 1) * math.pi) ** 0.55 + 0.12) * long / 4
     for hand in (-1, 1):
-        lift = r.normal(0.42, 0.22, m)[:, None]
+        lift = (r.normal(0.38, 0.20, m) - 0.5 * where**3)[:, None]
         lean = (0.75 + 0.55 * where + r.normal(0, 0.10, m))[:, None]
         go = a * hand + u * lift + w * lean
         go /= np.linalg.norm(go, axis=1, keepdims=True)
-        tip = foot + go * size[:, None] - np.array([0, 0, 1.0]) * (0.16 * size[:, None] * (1 + r.uniform(-0.6, 1.2, (m, 1))))
+        tip = foot + go * size[:, None] - np.array([0, 0, 1.0]) * (0.30 * size[:, None] * (1 + r.uniform(-0.6, 1.2, (m, 1))))
         mid = foot + go * size[:, None] * 0.5
         flat = np.cross(go, u)
-        flat = flat / (np.linalg.norm(flat, axis=1, keepdims=True) + 1e-9) * 0.017
+        flat = flat / (np.linalg.norm(flat, axis=1, keepdims=True) + 1e-9) * 0.021
         grid = np.stack([np.stack([foot - flat * 0.5, foot + flat * 0.5], 1), np.stack([mid - flat, mid + flat], 1), np.stack([tip - flat * 0.1, tip + flat * 0.1], 1)], 1)
         own = tone * r.uniform(0.75, 1.25, (m, 1, 1, 1))
         for k in range(m):
-            s.patch(grid[k], own[k])
+            if r.uniform() > ragged:  # wind and age take some
+                s.patch(grid[k], own[k])
 
 
 def bark():
@@ -60,14 +61,15 @@ def bark():
     return p.m
 
 
-def palm(seed, tall, long=3.9, leaves=62):
+def palm(seed, tall, long=3.9, leaves=62, skirt=0, bent=1.0):
+    """`skirt`: how many dead leaves still hang round the trunk of one that nobody prunes; `bent`: how crooked it grew."""
     import bpy
 
     r = np.random.default_rng(seed)
     wood, green = poppy.Shape(), poppy.Shape()
     steps = max(6, int(tall * 3))
     t = np.linspace(0, 1, steps)
-    lean, turn = r.uniform(0.02, 0.16) * tall, r.uniform(0, math.tau)
+    lean, turn = r.uniform(0.02, 0.16) * tall * bent, r.uniform(0, math.tau)
     path = np.stack([math.cos(turn) * lean * t**1.6, math.sin(turn) * lean * t**1.6, tall * t - 0.15], -1)
     path[:, :2] += (np.sin(t * 5 + seed) * 0.05 * tall * 0.2)[:, None] * [math.sin(turn), -math.cos(turn)]
     thick = 0.19 * (1 + 0.45 * np.exp(-t * tall / 0.5) + 0.25 * np.clip((t - 0.88) / 0.12, 0, 1))
@@ -93,11 +95,17 @@ def palm(seed, tall, long=3.9, leaves=62):
     for k in range(leaves):
         old = (k + 0.5) / leaves  # the young stand upright, the old hang
         q = k * 2.39996 + r.normal(0, 0.15)
-        rise = math.radians(84 - 112 * old**0.85 + r.normal(0, 7))
+        rise = math.radians(86 - 118 * old**0.9 + r.normal(0, 11))
         tone = np.array((0.125, 0.165, 0.080)) * r.uniform(0.8, 1.2) * (1.15 - 0.3 * old)
+        blown = 0.16 * math.cos(q)  # the wind of all its years came from the left
         if old > 0.90 and r.uniform() < 0.7:
             rise, tone = math.radians(r.uniform(-75, -45)), np.array((0.34, 0.245, 0.135)) * r.uniform(0.7, 1.1)
-        feather(green, r, head + [0, 0, 0.35 * (1 - old)], q, rise, long * r.uniform(0.8, 1.08) * (0.6 + 0.4 * min(1, old * 5)), tone, r.uniform(0.7, 1.25))
+        feather(green, r, head + [0, 0, 0.35 * (1 - old)], q, rise, long * r.uniform(0.8, 1.08) * (0.6 + 0.4 * min(1, old * 5)) * (1 + blown), tone, r.uniform(0.75, 1.75), 0.05 + 0.25 * old * r.uniform())
+    for k in range(skirt):  # the dead ones, hanging close about the trunk, the oldest lowest
+        q, down = r.uniform(0, math.tau), r.uniform(0, 1) ** 1.6
+        foot = head - [0, 0, 0.15 + down * min(2.6, tall * 0.4)]
+        tone = np.array((0.33, 0.245, 0.150)) * r.uniform(0.55, 1.15)
+        feather(green, r, foot, q, math.radians(r.uniform(-88, -62) + 30 * (1 - down) * r.uniform()), long * r.uniform(0.45, 0.8), tone, r.uniform(0.0, 0.35), 0.35)
     for _ in range(int(r.integers(3, 7)) if tall > 3 else 0):  # dates
         q = r.uniform(0, math.tau)
         out = np.array([math.cos(q), math.sin(q), 0])
@@ -132,20 +140,33 @@ def palm(seed, tall, long=3.9, leaves=62):
     return bpy.data.objects.new(f"date palm {seed}", whole)
 
 
+def litter(count, seed=1):
+    """Fallen leaves, brown, lying as they fell."""
+    made = []
+    for k in range(count):
+        r = np.random.default_rng(seed * 100 + 40 + k)
+        s = poppy.Shape()
+        for _ in range(2):
+            feather(s, r, np.array([*r.normal(0, 0.4, 2), 0.10]), r.uniform(0, math.tau), 0.10, r.uniform(1.6, 2.8), np.array((0.34, 0.25, 0.155)) * r.uniform(0.6, 1.1), r.uniform(0.12, 0.25), 0.4)
+        made.append(s.done(f"litter {seed}.{k}", poppy.silk()))
+    return made
+
+
 def reeds(count, seed=1):
     """A clump of rushes at the water's edge, most green, some straw, a few with plumes."""
     made = []
     for k in range(count):
         r = np.random.default_rng(seed * 100 + k)
         s = poppy.Shape()
-        for _ in range(130):
-            q, far = r.uniform(0, math.tau), 0.42 * math.sqrt(r.uniform())
-            tall, lean = r.uniform(0.8, 1.9), r.uniform(0.02, 0.35)
+        dead, full = r.uniform(0.15, 0.75), r.uniform(0.7, 1.15)  # each clump has its own age
+        for _ in range(int(r.integers(45, 130))):
+            q, far = r.uniform(0, math.tau), 0.50 * math.sqrt(r.uniform())
+            tall, lean = r.uniform(0.5, 1.9) * full * (1 - 0.5 * far), abs(r.normal(0.10, 0.25))
             t = np.linspace(0, 1, 5)
             foot = np.array([math.cos(q) * far, math.sin(q) * far, -0.1])
             out = np.array([math.cos(q + r.normal(0, 0.8)), math.sin(q + r.normal(0, 0.8)), 0])
             path = foot + np.outer(t, [0, 0, tall]) + np.outer(t**2 * lean * tall, out)
-            tone = np.array((0.36, 0.285, 0.14)) if r.uniform() < 0.3 else np.array((0.125, 0.175, 0.055))
+            tone = np.array((0.36, 0.285, 0.14)) if r.uniform() < dead else np.array((0.125, 0.175, 0.055))
             s.strip(path, np.array([0.009, 0.012, 0.010, 0.006, 0.001]) * r.uniform(0.8, 1.6), tone * r.uniform(0.7, 1.3))
             if r.uniform() < 0.10:
                 tip = path[-1]
