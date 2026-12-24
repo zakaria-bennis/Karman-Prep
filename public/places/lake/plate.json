@@ -1,1 +1,1 @@
-{"eye": 4.0, "pitch": 3.0, "half": 32.0, "width": 2560, "height": 1600, "top": {"day": 1.7990757756009474, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -34.56, "span": 128.0, "low": 5.31, "high": 25.32, "way": 1, "sky": "photo_29450760_lake", "turn": 0.0, "lift": 0.0}}}
+{"eye": 4.0, "pitch": 3.0, "half": 32.0, "width": 2560, "height": 1600, "top": {"day": 1.7990757756009474, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -34.56, "span": 128.0, "low": 5.31, "high": 25.32, "way": -1, "sky": "photo_29450760_lake", "turn": 0.0, "lift": 0.0}}}
