@@ -31,10 +31,10 @@ def plant(r, close):
             add([[ring[i][j], ring[i][(j + 1) % sides], ring[i + 1][(j + 1) % sides], ring[i + 1][j]]], 0, 0.5, i / n)
     # leaves, a turn further round the stem each time, smaller toward the top, tired at the foot
     for k in range((13, 11, 7)[close]):
-        t = 0.16 + 0.74 * (k + 0.5) / (13, 11, 7)[close]
+        t = 0.16 + 0.80 * (k + 0.5) / (13, 11, 7)[close]
         turn = k * 2.39996 + r.normal(0, 0.25)
         out, across = np.array([math.cos(turn), math.sin(turn), 0]), np.array([-math.sin(turn), math.cos(turn), 0])
-        long = r.uniform(0.17, 0.26) * (1.18 - 0.75 * max(t - 0.55, 0)) * (1 if close < 2 else 1.25)
+        long = r.uniform(0.21, 0.33) * (1.18 - 0.55 * max(t - 0.55, 0)) * (1 if close < 2 else 1.25)
         foot = spine(t)
         hinge = foot + out * long * 0.55 + UP * long * r.uniform(0.15, 0.45)
         add([[foot - across * 0.004, foot + across * 0.004, hinge + across * 0.003, hinge - across * 0.003]], 0, 0.8, 0.5)
@@ -55,7 +55,7 @@ def plant(r, close):
     u = np.cross(look, UP)
     u /= np.linalg.norm(u)
     v = np.cross(u, look)
-    size = r.uniform(0.85, 1.18)
+    size = r.uniform(0.62, 1.06)
     core = 0.072 * size
     heart = spine(1.0) + look * 0.05
     at = lambda rad, ang, h: heart + (u * math.cos(ang) + v * math.sin(ang)) * rad + look * h  # noqa: E731
@@ -104,7 +104,7 @@ def colours(m):
     petal = p.mix(1.0, petal, p.ramp(p.sum("ADD", p.sum("MULTIPLY", lines, 0.6), p.sum("MULTIPLY", veins, 0.4)), (0.36, (0.74, 0.66, 0.60)), (0.62, (1.08, 1.08, 1.05))), "MULTIPLY")
     far = p.sum("SQRT", p.sum("ADD", p.sum("MULTIPLY", a, a), p.sum("MULTIPLY", b, b)))
     seeds = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeCombineXYZ", a, b, 0.0).outputs[0], None, 22.0).outputs["Distance"]
-    disc = p.ramp(far, (0.0, (0.090, 0.075, 0.020)), (0.30, (0.060, 0.034, 0.012)), (0.60, (0.040, 0.018, 0.008)), (0.82, (0.115, 0.050, 0.010)), (0.95, (0.360, 0.180, 0.014)))
+    disc = p.ramp(far, (0.0, (0.060, 0.050, 0.016)), (0.30, (0.030, 0.017, 0.007)), (0.62, (0.018, 0.008, 0.004)), (0.86, (0.055, 0.022, 0.006)), (0.97, (0.260, 0.120, 0.012)))
     disc = p.mix(1.0, disc, p.ramp(seeds, (0.05, 1.7), (0.5, 0.45)), "MULTIPLY")
     c = p.mix(p.ramp(kind, (0.10, 0.0), (0.15, 1.0)), (0.105, 0.140, 0.050, 1), leaf)
     c = p.mix(p.ramp(kind, (0.36, 0.0), (0.40, 1.0)), c, petal)

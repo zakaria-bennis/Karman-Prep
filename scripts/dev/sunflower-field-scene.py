@@ -72,12 +72,12 @@ for close, near, far, along in ((0, 1.25, 9, 1), (1, 9, 45, 1), (2, 45, 130, 1),
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 1.8, 0.4)
     x, y = x[ok], y[ok]
-    size = np.clip(1 + 0.07 * m.over(blot, x, y, 70) + 0.05 * m.over(small, x, y, 17) + rng.normal(0, 0.05, len(x)), 0.72, 1.22)
+    size = np.clip(1 + 0.07 * m.over(blot, x, y, 70) + 0.05 * m.over(small, x, y, 17) + rng.normal(0, 0.075, len(x)), 0.70, 1.25)
     print("rows", near, len(x), flush=True)
     at = m.spread(f"sunflowers {near}", sunflower.plants(m, close, colour, 10 if close == 0 else 7, along, STEP), x, y, ground, size, None, 0.02, 0.0, 0.03)
     turn = np.zeros((len(x), 3), "f4")
     turn[:, :2] = rng.normal(0, 0.035, (len(x), 2))
-    turn[:, 2] = -FACE + (rng.normal(0, 0.16, len(x)) if along == 1 else 0)
+    turn[:, 2] = -FACE + (rng.normal(0, 0.30, len(x)) if along == 1 else 0)
     at.data.attributes["turn"].data.foreach_set("vector", turn.ravel())
 
 # ---- weeds underneath, dry grass at the field's end, the woods and lone trees of the true hills
