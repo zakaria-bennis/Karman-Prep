@@ -23,6 +23,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "places")]
 h = importlib.import_module("heights-kit")
 import coasts_sea as sea  # noqa: E402
 from coasts_water import Water  # noqa: E402
+from heights_sea import lace, lower  # noqa: E402
 
 kit, smooth, patches = h.kit, h.smooth, h.patches
 EYE, PITCH, HALF = 3.4, -8.0, 27.0
@@ -100,32 +101,8 @@ high = EYE + land.foot
 water = Water([rocks[rocks[:, 2] > -2].astype("f4")], high, HALF, [2.0], waves, (-120, 230, 160, 800), kit.ASSETS, down=36, foam=dict(strong=3.2, reach=6.5, fade=0.07, churn=1.7), fine=(0.16 * h.fine, 0.45 * h.fine),
               look=dict(shallow=(0.018, 0.215, 0.200), deep=(0.005, 0.082, 0.124)))
 
-
-def lace(water):
-    """From this high foam is lace: whole only where a wave has just broken, then torn into holes, then threads."""
-    f = np.load(water.file(2.0))
-    state = (f["much"].astype("f4"), f["one"].astype("f4"), f["two"].astype("f4"), float(f["age"]))
-    for image, px, py, shape in water.pictures:
-        net = 0
-        for size, share in ((46.0, 0.62), (17.0, 0.38)):
-            thin, much = sea.cover(state, water.web, px, py, size, soft=0.6)
-            net = net + share * np.clip((thin / np.maximum(np.clip(much * 0.6, 1e-3, 1) ** 1.25, 1e-4) - 0.25) / 0.95, 0, 1)
-        fresh = np.clip(much * 0.85, 0, 1)
-        torn = smooth(0.0, 0.42, net - 0.62 * (1 - fresh) ** 0.8 + 0.10 * patches(px, py, 26, 31))
-        white = (torn * (0.30 + 0.50 * fresh) * smooth(0.02, 0.22, much)).reshape(shape)
-        white[[0, -1]] = 0
-        white[:, [0, -1]] = 0
-        image.pixels.foreach_set(np.dstack([white] * 3 + [np.ones_like(white)]).astype("f4").ravel())
-        image.update()
-
-
-lace(water)
-co = np.empty(len(water.mesh.vertices) * 3, "f4")
-water.mesh.vertices.foreach_get("co", co)
-co = co.reshape(-1, 3)
-co[:, 2] -= (co[:, 0].astype("f8") ** 2 + co[:, 1].astype("f8") ** 2) / 14.9e6 + land.foot
-water.mesh.vertices.foreach_set("co", co.ravel())
-water.mesh.update()
+lace(water, patches, smooth)
+lower(water, land.foot)
 
 # ---- the path's edge: deep grass, a few flowers and stones
 h.ground(land, "turf", 130, HALF, "aerial_grass_rock", 11, (0.95, 0.28), (0.74, 1.0, 0.50), 0.3)

@@ -1,0 +1,100 @@
+"""Flat country seen from the air, for the Heights family of places: its colours, water and woods out of a Sentinel-2
+picture (heights-space.py), made finer than the satellite saw it with grain of our own, and laid on a level world."""
+import json
+import math
+
+import cv2
+import numpy as np
+import OpenEXR
+from scipy.ndimage import distance_transform_edt, map_coordinates
+
+ROUND = 14.9e6  # the Earth falls away by the distance squared over this
+gen = np.random.default_rng(31)
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def cloudy(shape, size, octaves=5, fall=0.6):
+    """Noise with a mean of 0 and a spread of 1, its largest lumps `size` dots across."""
+    out, much = np.zeros(shape, "f4"), 1.0
+    for _ in range(octaves):
+        if size < 1.2:
+            break
+        n = gen.normal(size=(int(shape[0] / size * 1.6) + 4, int(shape[1] / size * 1.6) + 4)).astype("f4")
+        n = cv2.GaussianBlur(cv2.resize(n, (shape[1], shape[0]), interpolation=cv2.INTER_CUBIC), (0, 0), max(size * 0.12, 0.4))
+        out += much * n / n.std()
+        size, much = size / 2.1, much * fall
+    return out / out.std()
+
+
+class Above:
+    """A square of the satellite's picture as the camera sees it: x right, y ahead, metres. `east`, `north`: where the
+    camera is; `face`: which way it looks, in degrees from north. It can stand in for heights-kit's Land."""
+
+    bumps = staticmethod(lambda x, y: 0.0)
+
+    def __init__(self, folder, east, north, face, crop=None, finer=1):
+        at = json.load(open(f"{folder}/space.json"))
+        seen = np.load(f"{folder}/space.npy")
+        west, top = at["east"] - at["half"], at["north"] + at["half"]
+        if crop:  # metres: west, east, south, north
+            c = [int((crop[0] - west) / 10), int((crop[1] - west) / 10)]
+            r = [int((top - crop[3]) / 10), int((top - crop[2]) / 10)]
+            c, r = np.clip(c, 0, seen.shape[1]), np.clip(r, 0, seen.shape[0])
+            seen, west, top = seen[r[0] : r[1], c[0] : c[1]].copy(), west + c[0] * 10, top - r[0] * 10
+        self.seen, self.finer, self.b, self.east, self.north = seen, finer, math.radians(face), east, north
+        self.box = {"west": west, "north": top, "east": west + seen.shape[1] * 10, "south": top - seen.shape[0] * 10}
+        self.folder = folder
+        r, g, i = seen[..., 0], seen[..., 1], seen[..., 3]
+        self.leaf = (i - r) / (i + r + 1e-3)
+        self.water = (g - seen[..., 4]) / (g + seen[..., 4] + 1e-3) > 0 if seen.shape[2] > 4 else (g - i) / (g + i + 1e-3) > 0
+
+    def larger(self, a):
+        return cv2.resize(a.astype("f4"), None, fx=self.finer, fy=self.finer, interpolation=cv2.INTER_CUBIC)
+
+    def edge(self, mask, soft=1.2):
+        """Metres to the edge of a mask, over 0 inside it: smooth, so that a bank is a line and no staircase."""
+        m = cv2.GaussianBlur(mask.astype("f4"), (0, 0), 0.8) > 0.5
+        return cv2.GaussianBlur((distance_transform_edt(m) - distance_transform_edt(~m)).astype("f4"), (0, 0), soft) * 10
+
+    def spot(self, x, y, finer=1):
+        x, y, b = np.asarray(x, "f8"), np.asarray(y, "f8"), self.b
+        e, n = self.east + y * math.sin(b) + x * math.cos(b), self.north + y * math.cos(b) - x * math.sin(b)
+        return [(self.box["north"] - n) * finer / 10 - 0.5, (e - self.box["west"]) * finer / 10 - 0.5]
+
+    def look(self, field, x, y, order=1):
+        """What a map says at these spots: one of the satellite's size, or one from larger()."""
+        return map_coordinates(field, self.spot(x, y, field.shape[0] / self.seen.shape[0]), order=order, mode="nearest", prefilter=order > 1)
+
+    def grained(self, colour, size=16, much=0.55, least=0.03):
+        """The satellite's colours made finer. What is lost between two of its dots comes back as noise as strong as the change it does see there."""
+        light = colour.mean(-1)
+        around = cv2.GaussianBlur(light, (0, 0), 5)
+        rough = np.sqrt(cv2.GaussianBlur((light - around) ** 2, (0, 0), 10))
+        grain = cloudy(light.shape, size * self.finer / 10, 4, 0.75)
+        return colour * np.exp(np.clip(grain * (much * rough / (light + 0.02) + least), -0.6, 0.6))[..., None]
+
+    def lay(self, colour, fourth=None, name="even"):
+        """Keeps a picture for Paint.above(): colours, and a fourth number of your own."""
+        self.even = f"{self.folder}/{name}.exr"
+        fourth = np.ones(colour.shape[:2], "f4") if fourth is None else fourth
+        OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGBA": np.dstack([np.maximum(colour, 0), fourth]).astype("f2")}).write(self.even)
+
+    def rim(self, x, y):
+        """Metres to the edge of the picture."""
+        r, c = self.spot(x, y)
+        return np.minimum(np.minimum(r, self.seen.shape[0] - r), np.minimum(c, self.seen.shape[1] - c)) * 10
+
+
+def level(x, y):
+    return -(np.asarray(x, "f8") ** 2 + np.asarray(y, "f8") ** 2) / ROUND
+
+
+def fan(start, end, rows, cols, half, fine):
+    """Points on the ground from `start` to `end` metres ahead, as fine as the picture shows them."""
+    y = np.geomspace(start, end, int(rows / fine))
+    Y, U = np.meshgrid(y, np.linspace(-1, 1, int(cols / fine)) * 1.12 * math.tan(math.radians(half)), indexing="ij")
+    return U * Y, Y

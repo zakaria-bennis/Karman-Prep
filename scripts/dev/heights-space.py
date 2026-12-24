@@ -4,7 +4,7 @@ Copernicus Sentinel data"), for places seen from above: which is water, which is
     python scripts/dev/heights-space.py <name> <scene, as 19/L/BG/2024/8/S2A_19LBG_20240816_0_L2A> <east> <north> <half, km>
 
 `east` and `north`: the middle, in the scene's own metres (UTM). Writes $PLACE_ASSETS/<name>/space.npy (rows running
-south; red, green, blue, infrared, 0 to 1, as much light as the ground throws back) and space.json.
+south; red, green, blue, infrared, short infrared, 0 to 1, as much light as the ground throws back) and space.json.
 """
 import json
 import os
@@ -20,11 +20,11 @@ FILE = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2
 name, scene = sys.argv[1:3]
 east, north, half = float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5]) * 1000
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
-bands = []
-for band in ("B04", "B03", "B02", "B08"):
+bands, size = [], int(half / 5)
+for band in ("B04", "B03", "B02", "B08", "B11"):  # the last is short infrared, 20 m: water swallows all of it, muddy or not
     with rasterio.open(FILE.format(scene, band)) as d:
         box = from_bounds(east - half, north - half, east + half, north + half, d.transform)
-        bands.append(d.read(1, window=box, boundless=True).astype("f4"))
+        bands.append(d.read(1, window=box, boundless=True, out_shape=(size, size)).astype("f4"))
 c = np.stack(bands, -1)
 c = np.clip(c / 10000, 0, 1)
 os.makedirs(f"{ASSETS}/{name}", exist_ok=True)
