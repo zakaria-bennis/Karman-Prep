@@ -7,7 +7,10 @@ It stands in for the Matterhorn, whose free survey is too coarse: it draws the s
     python scripts/dev/heights-land.py huntington 62.9680 -150.8997
     python scripts/dev/heights-land.py huntington 62.9680 -150.8997 fine arctic/0 -3600 3600 -2000 7200
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 syferfontein_18d_clear_puresky qwantani_dusk_1_puresky
-    for l in day night; do python scripts/dev/sharp-peak-scene.py $l /tmp/$l.exr 2560 1600 192; done
+    for l in day night; do python scripts/dev/sharp-peak-scene.py $l /tmp/$l.exr 2560 1600 128; done
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/day2.exr <16k syferfontein_18d_clear_puresky.hdr> -1.5 18 80 5 0.24 1,0.98,1.03
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/night2.exr <16k qwantani_dusk_2_puresky.hdr> -1.5 18 163 5 0.17 0.78,0.95,1.16 0.35
+    PLACE_DUSK=1 python scripts/dev/places/plate.py sharp-peak /tmp/day2.exr /tmp/night2.exr 14 -1.5 18 1.9 0.5
 """
 import importlib
 import os

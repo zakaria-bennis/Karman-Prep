@@ -75,6 +75,14 @@ export const SURVEYS = {
     licence: CC_BY,
     changed: "With snow, cracks and ledges added",
   },
+  arctic: {
+    land: "Alaska",
+    by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
+    href: "https://www.pgc.umn.edu/data/arcticdem/",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own snow, cracks and ledges added",
+  },
   newZealand: {
     land: "New Zealand",
     by: "Sourced from the LINZ Data Service",
@@ -252,7 +260,8 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "sharp-peak": {
     name: "The sharp peak",
     where: "Mount Huntington, the Alaska Range",
-    survey: "usgs",
+    survey: "arctic",
+    also: ["usgs"],
   },
   "canyon-pool": {
     name: "The canyon pool",

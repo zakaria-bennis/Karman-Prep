@@ -15,8 +15,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // at dusk the shadow of the earth has climbed all but the highest of it
   float tall = dir.z * far + 90. * (noise(vec2(at.x * 5., at.y * 3.)) - .5);
   vec3 shade = dot(light, vec3(.3, .5, .2)) * vec3(.30, .37, .56);
-  light = mix(mix(light, shade, 1. - smoothstep(-190., 170., tall)), light, uLight);
-  return airlight(light, dir, far, mix(130000., 130000., uLight), mix(vec3(.058, .050, .072), vec3(.30, .43, .62), uLight));
+  light = mix(mix(light * 1.5, shade, 1. - smoothstep(-190., 170., tall)), light, uLight);
+  return airlight(light, dir, far, mix(130000., 130000., uLight), mix(vec3(.047, .052, .082), vec3(.30, .43, .62), uLight));
 }
 `;
 

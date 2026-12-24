@@ -37,8 +37,9 @@ def snow(x, y, z, flat):
     up = land.above(z) + 60 * patches(x, y, 500, 1)
     lie = np.interp(flat, [0.40, 0.58, 0.74, 0.90], [-1.8, -0.6, 0.25, 1.1]) + np.clip(land.hollow(x, y, 26) / 5, -1.6, 1.6) + np.clip(land.hollow(x, y, 80) / 18, -1.3, 1.3)
     c = seen(x, y)
-    white = smooth(0.30, 0.55, c[..., :3].min(-1)) * smooth(1700, 1900, up)  # where the photograph from the air has it
-    return lie + 1.6 * white + 0.3 * patches(x, y, 120, 2) + np.interp(up, [1750, 2100, 2500, 3200], [-4.5, -1.3, 0.1, 0.9])
+    # where the photograph from the air has it, white in the sun and blue in the shade
+    white = np.maximum(smooth(0.34, 0.52, c[..., :3].min(-1)), smooth(1.5, 2.3, c[..., 2] / (c[..., 0] + 0.004))) * smooth(1650, 1850, up)
+    return 0.7 * lie - 1.0 + 2.6 * white + 0.3 * patches(x, y, 120, 2) + np.interp(up, [1750, 2100, 2500, 3200], [-4.5, -1.3, 0.1, 0.9])
 
 
 def tree_line(x, y, z):

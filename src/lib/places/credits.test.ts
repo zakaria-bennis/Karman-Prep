@@ -21,6 +21,7 @@ describe("the picture credits", () => {
       lofoten: /Kartverket.*CC BY 4\.0/,
       newZealand: /LINZ/,
       rema: /REMA/,
+      arctic: /ArcticDEM/,
       scotland: /Scottish Public Sector LiDAR/,
       glo30: /GLO-30/,
       sentinel: /Sentinel data/,
