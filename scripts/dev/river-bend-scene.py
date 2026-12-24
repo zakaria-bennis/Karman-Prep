@@ -68,7 +68,7 @@ def measured(x, y):
     off = np.hypot(x - (82 - 42 * run), y - (684 + 116 * run))
     open_ = np.clip((5.5 - 2.5 * run - off) / 2.0, 0, 1)
     z = z - open_ * np.maximum(z - (1006 + 62 * run**1.5), 0)
-    here = np.clip((150 - far) / 30, 0, 1)
+    here = np.clip((185 - far) / 35, 0, 1)
     return z - here * here * (3 - 2 * here) * np.maximum(z - (EYE - 40 - 1.95 * far), 0)
 
 
@@ -125,11 +125,11 @@ def water(x, y, tint, bank):
     seen = np.maximum(seen - glare - 0.004, 0.0005) * np.array([0.26, 0.30, 0.36])
     seen = seen * clean + np.array([0.0028, 0.0100, 0.0058]) * (1 - clean)
     long_ = streaks(bank * 6, 0.35 * (x + y), 60) + 0.6 * streaks(bank * 14, 0.5 * (x - y), 60)
-    drawn = np.exp(0.13 * long_ * np.clip(bank / 12, 0, 1))[..., None] * (1 + 1.2 * np.minimum(flown.at(flown.glitter, x, y), 0.15))[..., None]
+    drawn = np.exp(0.04 * long_ * np.clip(bank / 12, 0, 1))[..., None] * (1 + 1.2 * np.minimum(flown.at(flown.glitter, x, y), 0.15))[..., None]
     return (tint * (1 - true) + np.minimum(seen, 0.025) * true) * drawn
 
 
-canyon.river(kit.rng, measured, EYE, SIDE, 200, 9000, WATER, (0.0030, 0.0085, 0.0070), (0.011, 0.017, 0.009), 5.0, seen=water)
+canyon.river(kit.rng, measured, EYE, SIDE, 200, 9000, WATER, (0.0030, 0.0085, 0.0070), (0.011, 0.017, 0.009), 2.4, seen=water)
 
 # every bush, belt of scrub and strip of willow where the photograph shows it
 grey = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.62, 0.50, 0.52), 0.6, share=0.35)
