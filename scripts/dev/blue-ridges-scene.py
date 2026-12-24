@@ -4,8 +4,12 @@ ridges moves, so the site draws it.
 
     python scripts/dev/heights-land.py smokies 35.5629 -83.4985
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium shrub_02 grass_medium_01 grass_medium_02
-    python scripts/dev/places/assets.py 4k aerial_grass_rock marble_cliff_01 marble_cliff_05 snow_02 qwantani_sunrise_puresky rosendal_park_sunset_puresky
-    for l in day night; do python scripts/dev/blue-ridges-scene.py $l /tmp/$l.exr 2560 1600 128; done
+    python scripts/dev/places/assets.py 4k aerial_grass_rock marble_cliff_01 marble_cliff_05 snow_02 qwantani_sunrise_puresky qwantani_dusk_2_puresky
+    for l in day night; do python scripts/dev/blue-ridges-scene.py $l /tmp/$l.exr 2560 1600 72; done
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <16k>/qwantani_sunrise_puresky.hdr -3.5 14 60 7 0.17 1.12,0.93,1.02 0.6
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/n.exr <16k>/qwantani_dusk_2_puresky.hdr -3.5 14 86 5 0.16 1,1,1 0.6
+    PLACE_DUSK=1 python scripts/dev/places/plate.py blue-ridges /tmp/d.exr /tmp/n.exr 70 -3.5 14 2.8 0.6
+    python scripts/dev/places/sky.py blue-ridges qwantani_dusk_2_puresky night
 """
 import importlib
 import os
