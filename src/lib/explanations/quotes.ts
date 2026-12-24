@@ -73,16 +73,17 @@ const tight = ({ plain, at }: { plain: string; at: number[] }) => {
 /** Where the words stand in the text, whole words only, or null. A quote with its middle left out
  *  ("the walls ... were thick") is found as the pieces on each side. */
 export function findQuote(text: string, quote: string): Span[] | null {
-  const pieces = quote
+  const copied = quote
     .split(/\s*(?:\u2026|\.\s?\.\s?\.)\s*/)
+    .filter((p) => /[\p{L}\p{N}]/u.test(p));
+  const pieces = copied
     // the period that ends "a.m." is part of the word
     .map((p) =>
       comparable(p).plain.replace(/^[\s"'.,;:]+|(?:[\s"',;:]|(?<!\b[a-z]\.[a-z])\.)+$/g, "")
-    )
-    .filter((p) => /[\p{L}\p{N}]/u.test(p));
+    );
   if (!pieces.length) return null;
   const spaced = comparable(text);
-  return (
+  const spans =
     place(text, spaced, pieces) ??
     (MATH_LIKE.test(quote)
       ? place(
@@ -90,7 +91,12 @@ export function findQuote(text: string, quote: string): Span[] | null {
           tight(spaced),
           pieces.map((p) => p.replace(/ /g, ""))
         )
-      : null)
+      : null);
+  // "the grains'" ends with a mark that is part of the word
+  return (
+    spans?.map((s, k) =>
+      /s['’]\s*$/i.test(copied[k]) && /['’]/.test(text[s.end] ?? "") ? { ...s, end: s.end + 1 } : s
+    ) ?? null
   );
 }
 

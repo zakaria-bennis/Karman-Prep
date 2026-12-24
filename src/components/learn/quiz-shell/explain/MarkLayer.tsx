@@ -9,12 +9,29 @@ import { createPortal } from "react-dom";
 import type { Tone } from "@/lib/explanations/guide";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
-import { cellOf, linesOf, rangesOf, slideTo, valueBoxes, withMarks, type Box } from "./lit-places";
+import {
+  cellOf,
+  linesOf,
+  rangesOf,
+  slideTo,
+  swatchOf,
+  valueBoxes,
+  withMarks,
+  type Box,
+} from "./lit-places";
 import styles from "./marks.module.css";
 import { MeaningButtons } from "./Meanings";
 import { whenMoved } from "./when-moved";
 
-type Lit = { id: string; host: Element | null; cell: boolean; ranges: Range[]; boxes: Box[] };
+type Lit = {
+  id: string;
+  host: Element | null;
+  cell: boolean;
+  ranges: Range[];
+  boxes: Box[];
+  /** A bar's square in the legend. */
+  swatch?: ReturnType<typeof swatchOf>;
+};
 
 type Name = {
   key: string;
@@ -102,7 +119,14 @@ export function MarkLayer() {
       Object.entries(guide.parts)
         .map(([id, part]): Lit => {
           if ("row" in part)
-            return { id, host: null, cell: true, ranges: [], boxes: valueBoxes(el, q, part) };
+            return {
+              id,
+              host: null,
+              cell: true,
+              ranges: [],
+              boxes: valueBoxes(el, q, part),
+              swatch: swatchOf(el, q, part),
+            };
           const ranges = rangesOf(el, part);
           // a choice has a background of its own, so its light lies inside it
           const host = /^[A-D]$/.test(part.in)
@@ -201,6 +225,21 @@ export function MarkLayer() {
     const tone = now?.tint?.[m.id];
     return tone ? [{ m, tone }] : [];
   });
+  // bars that are not lit step back, or one that is blue by itself would look lit
+  const bars = on.some(({ m }) => m.boxes[0].over);
+  useLayoutEffect(() => {
+    const el = pane();
+    if (!el || !bars) return;
+    el.dataset.barsLit = "";
+    return () => void delete el.dataset.barsLit;
+  }, [bars]);
+  // the legend's square takes the color of its bars, unless they are lit in two
+  const squares = on.flatMap(({ m, tone }) => {
+    const { swatch } = m;
+    if (!swatch) return [];
+    const same = on.filter((o) => o.m.swatch?.series === swatch.series);
+    return same[0].m === m && same.every((o) => o.tone === tone) ? [{ ...swatch, tone }] : [];
+  });
   const tag = ({ key, text, left, top, foot, bad }: Name) => (
     <span
       key={key}
@@ -241,6 +280,9 @@ export function MarkLayer() {
         .map(({ m, tone }) => createPortal(stroke(m, tone, false), m.host!, `${m.id}-${tone}`))}
       <div className={`${styles.layer} ${styles.over}`}>
         {on.map(({ m, tone }) => stroke(m, tone, true))}
+        {squares.map(({ series, box, tone }) => (
+          <span key={series} data-tone={tone} className={styles.bar} style={box} />
+        ))}
         {(on.length > 0 || fill) && apart(names, pane()?.clientWidth ?? 0).map(tag)}
         {!!guide?.meanings.length && (
           <MeaningButtons pane={pane} meanings={guide.meanings} at={`${tick} ${now?.fill}`} />

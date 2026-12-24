@@ -53,3 +53,10 @@ it("lights the piece beside the next one, not the first like it", () => {
 it("finds a percent that is stored as math", () => {
   expect(found("about $68\\%$ of them", "68%")).toEqual(["68\\%"]);
 });
+
+it("takes the apostrophe that ends a plural owner, and no closing mark", () => {
+  const lit = (text: string, quote: string) =>
+    findQuote(text, quote)?.map((s) => text.slice(s.start, s.end));
+  expect(lit("by the grains’ physical properties", "grains'")).toEqual(["grains’"]);
+  expect(lit("the word ‘grains’ here", "grains")).toEqual(["grains"]);
+});

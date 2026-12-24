@@ -223,6 +223,26 @@ export function valueBoxes(pane: HTMLElement, q: ExplainedQuestion, value: Value
   return box ? [{ ...box, borderRadius: cornerOf(cell, cell.closest("table")!) }] : [];
 }
 
+/** The square in the graph's legend that stands for the bars this number is one of, and whose bars they are. A lit
+ *  bar changes its color, so its square has to change with it. */
+export function swatchOf(
+  pane: HTMLElement,
+  q: ExplainedQuestion,
+  value: Value
+): { series: string; box: Box } | null {
+  const figure = pane.querySelector("[data-ink-figure]");
+  const series = figure && findValue(figureValues(q), value)?.bar?.series;
+  if (!figure || !series) return null;
+  const drawn = [...figure.querySelectorAll("rect[data-part]:not([data-underlay])")];
+  const squares = drawn.filter((r) => r.getAttribute("data-part") === "legend");
+  const all = [...new Set(drawn.map((r) => r.getAttribute("data-part")))].filter(
+    (id) => id !== "legend"
+  );
+  const square = all.length === squares.length ? squares[all.indexOf(series)] : undefined;
+  const [box] = square ? boxesOf(pane, [square.getBoundingClientRect()]) : [];
+  return box ? { series, box } : null;
+}
+
 /** The cell of the question's table a number stands in. */
 export function cellOf(pane: HTMLElement, q: ExplainedQuestion, value: Value): Element | null {
   const figure = pane.querySelector("[data-ink-figure]");

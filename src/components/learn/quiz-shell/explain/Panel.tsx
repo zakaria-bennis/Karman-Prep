@@ -54,7 +54,19 @@ function Tray<T extends string>({
 function useItalics(): string[] {
   const q = useExplained()?.q;
   return useMemo(
-    () => italicsOf([q?.passage, q?.passage_a, q?.passage_b, q?.passage_intro, q?.question_text]),
+    () =>
+      italicsOf([
+        q?.passage,
+        q?.passage_a,
+        q?.passage_b,
+        q?.passage_intro,
+        q?.question_text,
+        ...(q?.answer_choices ?? []).map((c) => c.choice_text),
+        // the cells of its table, each a name of its own
+        ...(JSON.stringify(q?.figure_table_data ?? "").match(
+          /(?:<i>|\[\[i\]\]).*?(?:<\/i>|\[\[\/i\]\])/g
+        ) ?? []),
+      ]),
     [q]
   );
 }
@@ -182,12 +194,13 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   };
   const shown = choices.filter((c) => !gone?.includes(c.letter) && newsOf(c.letter).length);
   // the same words for every choice tell nothing about any of them
+  const inPlay = choices.filter((c) => !gone?.includes(c.letter)).length;
   const said = shown.map((c) =>
     newsOf(c.letter)
       .map((n) => n.words)
       .join()
   );
-  if (said.length > 1 && new Set(said).size === 1) return null;
+  if (said.length > 1 && said.length === inPlay && new Set(said).size === 1) return null;
   return (
     <span className={styles.found}>
       {shown.map(({ letter, choice_text }) => {

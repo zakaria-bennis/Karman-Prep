@@ -60,3 +60,13 @@ it('curls the mark in "Group 1\'s", and keeps longer units with their number', (
   expect(printedMarks("574 kilograms")).toBe("574\u00a0kilograms");
   expect(printedMarks("90 TeV")).toBe("90\u00a0TeV");
 });
+
+it("keeps a number and the unit joined to it whole", () => {
+  expect(keptPieces("a 24-ton stone, a 4-year plan")).toEqual([
+    "a ",
+    "24-ton",
+    " stone, a ",
+    "4-year",
+    " plan",
+  ]);
+});

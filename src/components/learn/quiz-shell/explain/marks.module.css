@@ -46,8 +46,14 @@
   content: "";
 }
 .bar {
-  background: color-mix(in srgb, var(--tint) 55%, transparent);
+  background: color-mix(in srgb, var(--tint) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-text) 80%, transparent);
   transform-origin: center bottom;
+}
+/* beside a bar that is lit the others step back */
+:global([data-bars-lit] [data-ink-figure] rect[data-part]:not([data-underlay])) {
+  opacity: 0.42;
+  transition: opacity 0.2s ease;
 }
 .cell {
   border-radius: 2px;

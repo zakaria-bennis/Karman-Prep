@@ -113,9 +113,11 @@ function Blank({ close }: { close: boolean }) {
           // a little of the text's own ink, so that a word on light glass is dark enough to read
           color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
           fontWeight: 700,
+          // the line under it ends with the last word of each line
+          whiteSpace: "normal",
         }}
       >
-        {fill.text}
+        {printedMarks(fill.text)}
       </span>
     );
   return (
