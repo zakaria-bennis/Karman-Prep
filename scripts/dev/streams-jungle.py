@@ -34,7 +34,7 @@ def tube(name, line, thick, sides=9, rough=0.0, seed=0):
 
 def bark(name, tone=(0.075, 0.052, 0.036), moss=0.0):
     p = s.Paint(name)
-    p.put(p.mix(0.55, (*tone, 1), p.tone(p.scan("bark_brown_02", "diff", 0.5, 0.0, True), 0.6, 0.45)), p.body.inputs["Base Color"])
+    p.put(p.mix(0.35, (*tone, 1), p.tone(p.scan("bark_brown_02", "diff", 0.5, 0.0, True), 0.6, 0.30)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.85
     p.put(p.bump(p.scan("bark_brown_02", "disp", 0.5, 0.0, True), 0.03, 1.0), p.body.inputs["Normal"])
     if moss:
@@ -46,7 +46,7 @@ class TreeFerns:
     def __init__(self):
         self.green = s.leaves(s.tinted(kit.grab("fern_02", FERNS), (0.70, 0.90), (0.65, 1.0), (0.465, 0.492)))
         self.brown = s.leaves(s.tinted(kit.grab("fern_02", FERNS[:2]), 0.7, 0.55, 0.40))
-        self.bark = bark("tree fern", moss=0.25)
+        self.bark = bark("tree fern", (0.030, 0.020, 0.013), 0.36)
 
     def at(self, x, y, z, tall, crown=2.0, lean=(0.0, 0.0), seed=0):
         """One of them, its foot at x, y, z. `crown`: how large its fronds are beside the scanned fern's."""
