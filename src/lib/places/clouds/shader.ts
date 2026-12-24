@@ -159,12 +159,11 @@ float inside(vec3 p, float lod, float fine, out vec2 m) {
   vec3 q = vec3(p.xy - uMove, p.z);
   float a = textureLod(uPuff, q * .625 + vec3(0., 0., uBoil.x), lod * .5).r;
   float b = textureLod(uPuff, q * 2.5 + vec3(0., 0., uBoil.y), lod).r;
-  g += ((a - .55) * mix(.035, .32, h.b) + (b - .55) * mix(.012, .21, h.b) * (.6 + m.x)) * fine;
+  g += ((a - .55) * mix(.035, .28, h.b) + (b - .55) * mix(.012, .18, h.b) * (.6 + m.x)) * fine;
   float n = close(p);
   if (n > 0.) {
     float c = (textureLod(uPuff, q * 8.75 + vec3(.3, .1, uBoil.z), 0.).r - .55) * n;
-    c += (textureLod(uPuff, q * 26.25 + vec3(.7, .4, uBoil.z), 0.).r - .55) * n * n * .45;
-    g += c * mix(.012, .080, h.b);
+    g += c * mix(.012, .058, h.b);
     b += c * mix(.2, .4, h.b);
   }
   m.y = mix(.5, a * .5 + b * .5, fine * mix(.6, 1., h.b));
@@ -181,7 +180,7 @@ vec3 lightAt(vec3 p, vec3 V, float g, vec2 m, float lod, float fine) {
   vec2 k;
   float d1 = max(inside(p + uSun * .026, lod, fine, k), 0.), d2 = max(inside(p + uSun * .10, lod, fine, k), 0.);
   float deep = d1 * 16. + d2 * 12.;
-  float sun = open * (.84 * exp(-deep * 2.6) + .26 * exp(-deep * .55));
+  float sun = open * (.70 * exp(-deep * 2.2) + .34 * exp(-deep * .5));
   // the sky: less of it down in the hollows and creases
   float mean = textureLod(uMap, p.xy / TILE, 5.).r;
   float sky = clamp(exp(-(mean + .10 - p.z) * 2.6), .25, 1.2) * (.45 + .55 * exp(-g * 9.)) * smoothstep(-.05, .78, m.y);
@@ -227,8 +226,8 @@ void main() {
         last = 0.;
         continue;
       }
-      float edge = mix(.006, .15, m.x * m.x) + .0014 * t;
-      float rho = smoothstep(0., edge, g) * mix(80., 9., m.x);
+      float edge = mix(.009, .11, m.x) + .0018 * t;
+      float rho = smoothstep(0., edge, g) * mix(75., 18., m.x);
       float a = 1. - exp(-rho * min(gap, end - t));
       col += T * a * mix(lightAt(p, V, g, m, lod, fine), hazeC(V, t), hazeA(t));
       T *= 1. - a;
