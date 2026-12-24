@@ -58,22 +58,9 @@ class Island(walls.Gorge):
 
 def cliff(asset, near, far, tint, grey, bright, upright=False):
     both = canyon.scan(asset, list(dict.fromkeys([near, far])), tint, grey, bright)
-    if upright:  # the layers of the scan stood on end: rain has fluted this limestone from top to foot
-        for o in both:
-            v = walls.read(o)
-            o.data.vertices.foreach_set("co", np.stack([-v[:, 2], v[:, 1], v[:, 0]], -1).astype("f4").ravel())
-            if o.data.has_custom_normals:
-                o.data.attributes.remove(o.data.attributes["custom_normal"])
-            o.data.update()
-    for o in both:  # hundreds of copies, none nearer than 150 m: fewer, larger faces
-        if (many := len(o.data.polygons)) > MOST:
-            fewer = o.modifiers.new("fewer", "DECIMATE")
-            fewer.ratio = MOST / many
-            scene.collection.objects.link(o)  # only what stands in the scene is worked out
-            o.data = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-            o.modifiers.clear()
-            scene.collection.objects.unlink(o)
-            print(asset, many, "->", len(o.data.polygons), flush=True)
+    if upright:  # rain has fluted this limestone from top to foot
+        cut.upright(both)
+    cut.fewer(both, MOST)  # hundreds of copies, none nearer than 150 m
     cut.stained(both, (2.6, 60.0), 1.0, (0.13, 0.13, 0.14), damp=3.2)
     return walls.Scan(both[0], both[-1])
 

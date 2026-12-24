@@ -310,6 +310,35 @@ def layered(objects, slant=(22, 8), much=1.0):
     return objects
 
 
+def upright(objects):
+    """A scan's layers stood on end, for rock that rain has fluted from top to foot. Its front stays the front."""
+    for o in objects:
+        v = np.empty(len(o.data.vertices) * 3, "f4")
+        o.data.vertices.foreach_get("co", v)
+        v = v.reshape(-1, 3)
+        o.data.vertices.foreach_set("co", np.stack([-v[:, 2], v[:, 1], v[:, 0]], -1).ravel())
+        if o.data.has_custom_normals:
+            o.data.attributes.remove(o.data.attributes["custom_normal"])
+        o.data.update()
+    return objects
+
+
+def fewer(objects, most):
+    """Scans to be laid by the hundred, far from the eye: no more than `most` faces in each, or memory runs out."""
+    import bpy
+
+    for o in objects:
+        if (many := len(o.data.polygons)) <= most:
+            continue
+        less = o.modifiers.new("fewer", "DECIMATE")
+        less.ratio = most / many
+        bpy.context.scene.collection.objects.link(o)  # only what stands in the scene is worked out
+        o.data = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        o.modifiers.clear()
+        bpy.context.scene.collection.objects.unlink(o)
+    return objects
+
+
 def stained(objects, drip=(0.5, 7.0), much=0.7, tone=(0.34, 0.30, 0.29), damp=None):
     """Dark curtains run down a scanned rock, and, below `damp` metres, the wet foot of it."""
     import bpy

@@ -53,13 +53,17 @@ class Pillar(walls.Gorge):
         return np.stack([r * np.cos(a) + lean[0], r * np.sin(a) + lean[1], np.broadcast_to(h, np.shape(r))], -1)
 
 
-def cliff(asset, near, far, tint, grey, bright):
+def cliff(asset, near, far, tint, grey, bright, upright=False):
     both = canyon.scan(asset, list(dict.fromkeys([near, far])), tint, grey, bright)
-    cut.stained(both, (0.6, 14.0), 0.7, (0.36, 0.34, 0.32))
+    if upright:  # split from top to foot
+        cut.upright(both)
+    cut.fewer(both, 9000)
+    cut.stained(both, (2.2, 70.0), 0.9, (0.20, 0.19, 0.18))
     return walls.Scan(both[0], both[-1])
 
 
 scans = {
+    "fluted": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.04, 0.95, 0.80), 0.40, 1.0, True), (0.8, 1.5)),
     "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.04, 0.95, 0.80), 0.40, 1.05), (0.7, 1.0)),
     "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.04, 0.95, 0.80), 0.40, 1.0), (1.0, 1.4)),
     "blocky": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.03, 0.95, 0.80), 0.40, 1.0), (1.0, 1.5)),
@@ -69,7 +73,9 @@ made = []
 for k, wide in enumerate((5.2, 7.6, 9.6, 6.4)):
     p = Pillar(wide, 40 + k, rng)
     before = set(scene.collection.objects)
-    p.build(scans, -1, 0, p.round - 1.0, 0.0, lambda t: 35.0, 0, {"jointed": 0.42, "layered": 0.10, "blocky": 0.28, "slaty": 0.20})
+    p.build(scans, -1, 0, p.round - 1.0, 0.0, lambda t: 35.0, 0, {"fluted": 0.46, "jointed": 0.16, "layered": 0.12, "blocky": 0.18, "slaty": 0.08})
+    # a second layer, larger, so that no gap between them shows what is behind
+    p.build({"fluted": (scans["fluted"][0], (1.5, 2.3))}, -1, 0, p.round - 1.0, 0.0, lambda t: 34.0, 0, {"fluted": 1.0})
     parts = [o for o in scene.collection.objects if o not in before]
     # solid within, and closed above
     hs, m = np.linspace(-14, 39.0, 70), 48
@@ -77,7 +83,8 @@ for k, wide in enumerate((5.2, 7.6, 9.6, 6.4)):
     grid = np.stack([p.bend(1, t, np.full(m, h), np.full(m, -0.75)) for h in hs] + [p.bend(1, t, np.full(m, 40.4), np.full(m, -0.75)) * [0.02, 0.02, 1]])
     q = np.arange(len(grid) * m).reshape(len(grid), m)
     core = kit.mesh(f"core {k}", grid.reshape(-1, 3), np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4))
-    core.data.materials.append(canyon.stone(f"within {k}", (("marble_cliff_03", 6),) * 3, (("aerial_rocks_04", 4),) * 3, 0.9))
+    core.data.materials.append(canyon.stone(f"within {k}", (("rock_face_03", 11),) * 3, (("rock_face_03", 11),) * 3, 1.4))
+    cut.stained([core], (2.2, 70.0), 0.9, (0.20, 0.19, 0.18))
     for key, v in (("steep", 1.0), ("size", 0.0)):
         core.data.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.full(len(core.data.vertices), v, "f4"))
     core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.22, 0.19, 0.145], "f4"), len(core.data.vertices)))
