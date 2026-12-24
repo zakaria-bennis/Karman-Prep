@@ -128,3 +128,43 @@ def recolour(things, colour, value, tint=(1, 1, 1)):
                 t.links.new(hue.outputs[0], dye.inputs[6])
                 for socket in to:
                     t.links.new(dye.outputs[2], socket)
+
+
+def aspens(crowns, tall=12.0):
+    """Aspens, a metre of them to a metre: a scanned crown drawn up slim over a pale stem that shows below it. Two from
+    each crown, one full and one spare."""
+    import bmesh
+    import bpy
+
+    bark = bpy.data.materials.new("aspen bark")
+    bark.use_nodes = True
+    bark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.42, 0.40, 0.34, 1)
+    bark.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
+    out = []
+    for o in crowns:
+        for wide, low in ((0.34, 0.30), (0.24, 0.42)):
+            c = o.copy()
+            c.data = o.data.copy()
+            co = np.empty(len(c.data.vertices) * 3, "f4")
+            c.data.vertices.foreach_get("co", co)
+            co = co.reshape(-1, 3)
+            a, b = co.min(0), co.max(0)
+            up = (co[:, 2] - a[2]) / (b[2] - a[2])
+            co[:, :2] = (co[:, :2] - (a + b)[:2] / 2) / max(b[:2] - a[:2]) * tall * wide * np.interp(up, [0, 0.35, 0.75, 1], [0.55, 1.0, 0.85, 0.35])[:, None]
+            co[:, 2] = tall * (low + (1 - low) * up)
+            c.data.vertices.foreach_set("co", co.ravel())
+            c.data.materials.append(bark)
+            m = bmesh.new()
+            m.from_mesh(c.data)
+            had = len(m.faces)
+            bmesh.ops.create_cone(m, segments=6, radius1=tall * 0.013, radius2=tall * 0.006, depth=tall * 0.8)
+            m.verts.ensure_lookup_table()
+            m.faces.ensure_lookup_table()
+            for f in m.faces[had:]:
+                f.material_index = len(c.data.materials) - 1
+            bmesh.ops.translate(m, vec=(0, 0, tall * 0.4), verts=list({v for f in m.faces[had:] for v in f.verts}))
+            m.to_mesh(c.data)
+            m.free()
+            c.scale, c.rotation_euler, c.parent = (1, 1, 1), (0, 0, 0), None
+            out.append(c)
+    return out
