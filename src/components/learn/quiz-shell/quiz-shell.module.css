@@ -885,8 +885,9 @@
   max-width: 75ch;
   margin: 0 auto;
   font-size: 1.06rem;
+  /* a passage fills its lines, as in print: "pretty" only looks at the last four, and left three short ones at the
+     end that read as a paragraph of their own */
   line-height: 1.7;
-  text-wrap: pretty;
 }
 /* Text with drawn math wraps line by line. Chrome's "pretty" wrapping froze the whole page on a
    Math question whose setup (a function in display math, then a sentence of inline math) sits in
@@ -954,7 +955,6 @@
   font-size: 1.06rem;
   font-weight: 400;
   line-height: 1.7;
-  text-wrap: pretty;
 }
 .stemRead > :first-child {
   margin-top: 0;
