@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import type { Tone } from "@/lib/explanations/guide";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
-import { linesOf, rangesOf, valueBoxes, type Box } from "./lit-places";
+import { linesOf, rangesOf, valueBoxes, withMarks, type Box } from "./lit-places";
 import styles from "./marks.module.css";
 import { MeaningButtons } from "./Meanings";
 import { whenMoved } from "./when-moved";
@@ -65,16 +65,6 @@ function useGray(ranges: Range[], pane: () => HTMLElement | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the pane is the same one for as long as this is
   }, [ranges, name]);
   return css;
-}
-
-/** The mark that ends a faded phrase fades with it. */
-function withStop(range: Range): Range {
-  const { endContainer: node, endOffset: end } = range;
-  if (node.nodeType !== Node.TEXT_NODE || !/[.,:;?!]/.test(node.textContent?.[end] ?? ""))
-    return range;
-  const longer = range.cloneRange();
-  longer.setEnd(node, end + 1);
-  return longer;
 }
 
 export function MarkLayer() {
@@ -162,7 +152,7 @@ export function MarkLayer() {
     const names = now?.gray ?? [];
     setGray(
       names.length
-        ? lit.filter((m) => names.includes(m.id)).flatMap((m) => m.ranges.map(withStop))
+        ? lit.filter((m) => names.includes(m.id)).flatMap((m) => m.ranges.map(withMarks))
         : []
     );
   }, [now, lit]);

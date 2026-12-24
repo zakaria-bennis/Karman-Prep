@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, slanted } from "./choice-words";
 
 describe("a choice brought up again", () => {
   it("knows when only the marks differ", () => {
@@ -21,4 +21,12 @@ describe("a choice brought up again", () => {
     expect(slanted("$17\\pi$")).toBe(false);
     expect(slanted("well-known writers")).toBe(false);
   });
+});
+
+it("prints pieces that stand side by side without dots between them", () => {
+  expect(joined("8 … years after … 2008", "The population $8$ years after $2008$")).toBe(
+    "8 years after 2008"
+  );
+  expect(joined("from … to", "from an eagle to five volcanoes")).toBe("from … to");
+  expect(mathOf("12m^2", "$12m^2+36$")).toBe("12m^2");
 });

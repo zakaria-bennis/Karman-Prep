@@ -35,9 +35,18 @@ export type PendingLabel = {
 const hasVariables = (text: string) =>
   /[A-Za-z]/.test(text) && !/[A-Za-z]{3}|\d ?(?:in|ft|cm|mm|km|yd|mi)\b|\d [a-z]$/.test(text);
 
+/** A shape named by its corners, one letter after the other: "ABCD", "PQRS" (and not "USA"). */
+const isShape = (text: string) =>
+  /^[A-Z]{3,6}$/.test(text) &&
+  [...text].every((c, i) => !i || c.charCodeAt(0) - text.charCodeAt(i - 1) === 1);
+
 /** What of a label is in italic, as in Bluebook: a point's or a line's name whole, else its variables. */
 export const letterStyle = (text: string): Pick<TextItem, "italic" | "variables"> =>
-  /^[A-Za-zℓ]$/.test(text) ? { italic: true } : hasVariables(text) ? { variables: true } : {};
+  /^[A-Za-zℓ]$/.test(text) || isShape(text)
+    ? { italic: true }
+    : hasVariables(text)
+      ? { variables: true }
+      : {};
 
 type Box = { width: number; height: number };
 /** [left, right, top, bottom] */

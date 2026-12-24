@@ -11,7 +11,7 @@ import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import { italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
-import { mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, slanted } from "./choice-words";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
 import { useExplained, type Explained } from "./explained";
@@ -50,13 +50,18 @@ function Tray<T extends string>({
   );
 }
 
-/** What a step says; {1:these words} take the color of the part they are about. */
-function Said({ children: text }: { children: string }) {
+/** The titles and names that the question sets in italics. */
+function useItalics(): string[] {
   const q = useExplained()?.q;
-  const italics = useMemo(
+  return useMemo(
     () => italicsOf([q?.passage, q?.passage_a, q?.passage_b, q?.passage_intro, q?.question_text]),
     [q]
   );
+}
+
+/** What a step says; {1:these words} take the color of the part they are about. */
+function Said({ children: text }: { children: string }) {
+  const italics = useItalics();
   const bits = coloredBits(evenSigns(withItalics(text, italics)));
   // a period or comma right after a short colored piece of math stays on its line
   const closing = (i: number) => {
@@ -141,6 +146,7 @@ const asMath = (words: string, choice: string): string => {
  *  ones in a line, or the words of the long ones that this step is about. */
 function Left({ e, stop }: { e: Explained; stop: number }) {
   const { steps, parts, kinds } = e.guide;
+  const italics = useItalics();
   const { out = [], tint } = steps[stop];
   const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
@@ -197,7 +203,9 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
                 <span key={n.id}>
                   {i > 0 && "\u00a0… "}
                   <mark className={styles.tinted} data-tint={n.tone}>
-                    <MathText text={asMath(n.words, choice_text)} />
+                    <MathText
+                      text={withItalics(asMath(joined(n.words, choice_text), choice_text), italics)}
+                    />
                   </mark>
                 </span>
               ))}

@@ -33,3 +33,8 @@ describe("the italics of a question, in its explanation", () => {
     );
   });
 });
+
+it("keeps a number and its unit on one line", () => {
+  expect(printedMarks("' characters")).toBe("’ characters"); // after a title in italics
+  expect(printedMarks("8 cm tall, 5 mice")).toBe("8\u00a0cm tall, 5 mice");
+});

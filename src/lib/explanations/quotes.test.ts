@@ -44,3 +44,12 @@ describe("finding a quote where it stands", () => {
     expect(words("said “yes” often", "yes")).toEqual(["yes"]);
   });
 });
+
+it("lights the piece beside the next one, not the first like it", () => {
+  const text = "p(x) is the size of the population x years after 1998";
+  expect(findQuote(text, "x … years after")![0].start).toBe(text.indexOf("x years"));
+});
+
+it("finds a percent that is stored as math", () => {
+  expect(found("about $68\\%$ of them", "68%")).toEqual(["68\\%"]);
+});

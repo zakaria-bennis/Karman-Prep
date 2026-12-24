@@ -33,8 +33,11 @@ export function comparable(text: string): { plain: string; at: number[] } {
       i += degree[0].length;
       continue;
     }
-    // nor the marks that raise a power ("8x^2" is on the page as "8x2"), nor the one before a money sign
-    if ("\u2060\u200b^{}".includes(text[i]) || (text[i] === "\\" && text[i + 1] === "$")) {
+    // nor the marks that raise a power ("8x^2" is on the page as "8x2"), nor the one before a money or percent sign
+    if (
+      "\u2060\u200b^{}".includes(text[i]) ||
+      (text[i] === "\\" && /[$%]/.test(text[i + 1] ?? ""))
+    ) {
       i++;
       continue;
     }
@@ -96,26 +99,36 @@ function place(
   { plain, at }: { plain: string; at: number[] },
   pieces: readonly string[]
 ): Span[] | null {
-  const out: Span[] = [];
+  // read in the text itself: a quote may start on a minus sign right after a word
+  const cuts = (piece: string, i: number) =>
+    (isWord(piece[0]) && isWord(text[at[i] - 1])) ||
+    (isWord(piece[piece.length - 1]) && isWord(text[at[i + piece.length - 1] + 1]));
+  const found: number[] = [];
   let from = 0;
   for (const piece of pieces) {
-    // read in the text itself: a quote may start on a minus sign right after a word
-    const cuts = (i: number) =>
-      (isWord(piece[0]) && isWord(text[at[i] - 1])) ||
-      (isWord(piece[piece.length - 1]) && isWord(text[at[i + piece.length - 1] + 1]));
     let i = plain.indexOf(piece, from);
-    while (i >= 0 && cuts(i)) i = plain.indexOf(piece, i + 1);
+    while (i >= 0 && cuts(piece, i)) i = plain.indexOf(piece, i + 1);
     if (i < 0) return null;
+    found.push(i);
+    from = i + piece.length;
+  }
+  // "x ... years after" means the x beside "years", not the first one on the page
+  for (let k = pieces.length - 2; k >= 0; k--) {
+    const piece = pieces[k];
+    let i = plain.lastIndexOf(piece, found[k + 1] - piece.length);
+    while (i > found[k] && cuts(piece, i)) i = plain.lastIndexOf(piece, i - 1);
+    found[k] = Math.max(i, found[k]);
+  }
+  return pieces.map((piece, k) => {
+    const i = found[k];
     // "sin x" takes its degree sign with it, "A" the angle sign before it, and a quotation that opens in the
     // words the mark that closes it
     const start = text[at[i] - 1] === "∠" ? at[i] - 1 : at[i];
     const end = at[i + piece.length - 1] + 1;
     const marks = (text.slice(start, end).match(/["“”]/g) ?? []).length;
     const more = marks % 2 ? /["”]/ : /[°∘]/;
-    out.push({ start, end: more.test(text[end] ?? "") ? end + 1 : end });
-    from = i + piece.length;
-  }
-  return out;
+    return { start, end: more.test(text[end] ?? "") ? end + 1 : end };
+  });
 }
 
 /** Everything a question prints that can be quoted: the passage, both texts,

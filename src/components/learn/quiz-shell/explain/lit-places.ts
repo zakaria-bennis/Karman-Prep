@@ -82,7 +82,7 @@ function boxesOf(pane: Element, rects: Iterable<DOMRect>): Box[] {
     if (r.width < 1) continue;
     const box = { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
     // the pieces of one line (a word set apart, a piece of math, which is lower) are lit as one stroke
-    const line = lines.find((l) => sameLine(l, box) && box.left - l.left - l.width < 6);
+    const line = lines.find((l) => sameLine(l, box) && box.left - l.left - l.width < 9);
     if (line) {
       const right = Math.max(line.left + line.width, box.left + box.width);
       const foot = Math.max(line.top + line.height, box.top + box.height);
@@ -118,6 +118,44 @@ function seenIn(range: Range): Range[] {
   return [...out, rest];
 }
 
+/** With the marks that open and close the words, also where a title in italics ends just before the period:
+ *  what fades takes its punctuation with it. */
+export function withMarks(range: Range): Range {
+  const block = range.startContainer.parentElement?.closest("[data-ink-block], [data-ink-choice]");
+  if (!block) return range;
+  const nodes = textNodes(block);
+  const longer = range.cloneRange();
+  let k = nodes.indexOf(range.endContainer as Text);
+  for (let end = range.endOffset; k >= 0 && k < nodes.length; k++, end = 0) {
+    const more = /^(?:[.,:;?!”")\]]|[’'](?!\p{L}))*/u.exec(nodes[k].data.slice(end))![0].length;
+    if (more) longer.setEnd(nodes[k], end + more);
+    if (end + more < nodes[k].length) break;
+  }
+  const first = range.startContainer as Text;
+  const open = /[“‘"'([]*$/.exec(first.data?.slice(0, range.startOffset) ?? "")![0].length;
+  if (open) longer.setStart(first, range.startOffset - open);
+  return longer;
+}
+
+/** Words that run over two lines, one at a time: the space a line ends on is not lit or crossed out. */
+function wordByWord(range: Range): Range[] {
+  const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+  const root = range.commonAncestorContainer;
+  const block = root instanceof Element ? root : root.parentElement;
+  if (tops.size < 2 || !block) return [range];
+  return textNodes(block).flatMap((n) => {
+    if (!range.intersectsNode(n)) return [];
+    const from = n === range.startContainer ? range.startOffset : 0;
+    const to = n === range.endContainer ? range.endOffset : n.length;
+    return [...n.data.slice(from, to).matchAll(/\S+/g)].map((m) => {
+      const word = block.ownerDocument.createRange();
+      word.setStart(n, from + m.index);
+      word.setEnd(n, from + m.index + m[0].length);
+      return word;
+    });
+  });
+}
+
 type Words = Extract<Part, { words: string }>;
 type Value = Extract<Part, { row: string }>;
 
@@ -148,7 +186,10 @@ export function rangesOf(pane: HTMLElement, part: Words): Range[] {
 export const linesOf = (from: Element, ranges: readonly Range[]): Box[] =>
   boxesOf(
     from,
-    ranges.flatMap(seenIn).flatMap((r) => [...r.getClientRects()])
+    ranges
+      .flatMap(seenIn)
+      .flatMap(wordByWord)
+      .flatMap((r) => [...r.getClientRects()])
   );
 
 /** The cell or the bar a number stands in. */

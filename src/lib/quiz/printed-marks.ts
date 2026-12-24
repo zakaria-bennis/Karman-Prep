@@ -2,19 +2,25 @@
 // bank mixes straight and curly marks, and a line could end between the two halves of a species' name. Each
 // change swaps one character for one, so a student's highlights stay on the words they were put on.
 
-/** "Hall's" and "said" with curly marks. Left alone: feet and inches after a number (5'10"), and f'(x). Markup is
+/** "Hall's" and "said" with curly marks, also right after a title in italics. Left alone: feet and inches after a number (5'10"), and f'(x). Markup is
  *  shown as it is typed. */
 function curlyMarks(text: string): string {
   return text
-    .replace(/(?<=\p{L}\p{L})'|(?<=\p{L})'(?=\p{L})/gu, "’")
+    .replace(/(?<=\p{L}\p{L})'|(?<=\p{L})'(?=\p{L})|^'(?=\s|s\b)/gu, "’")
     .replace(/(^|[\s([—–])"(?=[\p{L}\p{N}“‘[])/gu, "$1“")
     .replace(/(?<=[\p{L}.,;:!?…)\]’])"/gu, "”");
 }
 
-/** What never breaks over two lines: "P. ohioensis", "et al.", "choice B". */
+const UNITS = "(?:cm|mm|km|ft|kg|mg|mL|m|g|L)(?![\\p{L}\\p{N}])";
+const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
+/** " cm" right after a typeset number. */
+export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");
+
+/** What never breaks over two lines: "P. ohioensis", "et al.", "choice B", "8 cm". */
 const wholeNames = (text: string): string =>
   text
     .replace(/(?<![\p{L}\p{N}.])(\p{Lu}\.) (?=\p{Ll}{3})/gu, "$1\u00a0")
+    .replace(AFTER_NUMBER, "\u00a0")
     .replace(/\bet al\b/g, "et\u00a0al")
     .replace(/\b([Cc]hoice) (?=[A-D]\b)/g, "$1\u00a0");
 

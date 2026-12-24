@@ -22,9 +22,9 @@ import "katex/dist/katex.min.css";
 import "./equation-line.css";
 import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
-import { stretchParens } from "./stretch-parens";
+import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
-import { printedMarks } from "@/lib/quiz/printed-marks";
+import { printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
@@ -119,9 +119,10 @@ function Blank({ close }: { close: boolean }) {
 }
 
 /** Punctuation that closes a sentence or clause right after a piece of math, or the hyphen that joins a word
- *  to it ("x-coordinate"): it stays with it. */
+ *  to it ("x-coordinate"): it stays with it, and so does a unit ("8 cm"). */
 function trailingMark(text: string): string {
-  return /^(?:[?.,;:!)\]%”’'"]+|-[a-z]+)/.exec(text)?.[0] ?? "";
+  const unit = UNIT_AFTER.exec(text)?.[0] ?? "";
+  return unit + (/^(?:[?.,;:!)\]%”’'"]+|-[a-z]+)/.exec(text.slice(unit.length))?.[0] ?? "");
 }
 
 /** The words between two pieces of math, shared out: what stays with the math before (`mark`), what goes with
@@ -146,7 +147,7 @@ function sharedWords(segs: MathSegment[], i: number): { mark: string; body: stri
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(stretchParens(latex), {
+    return katex.renderToString(signedBars(stretchParens(latex)), {
       throwOnError: false,
       displayMode,
       output: "htmlAndMathml",

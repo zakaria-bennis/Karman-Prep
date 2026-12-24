@@ -62,6 +62,10 @@
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
+/* the space a line ends on is not crossed out with it */
+:global([data-ruled-out="before"]) :global([data-choice-words]) > span {
+  white-space: pre-line !important;
+}
 @media (prefers-reduced-motion: reduce) {
   :global([data-ruled-out]) > :not(.tapper) {
     transition: none;

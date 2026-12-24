@@ -33,6 +33,12 @@ export type ChoiceState = {
   locked: boolean;
 };
 
+/** A sentence with no math but plain numbers has nothing for the calculator, so no room is kept for its button. */
+const inWords = (text: string) => {
+  const words = text.replace(/\$[\d.,{}\s]+\$/g, ""); // a year or a count is typeset, too
+  return /[a-z]{4}/i.test(words) && !/[$\\=]/.test(words);
+};
+
 /** A wrong pick shakes like a head saying no: quick, then smaller each time, then still. */
 const SHAKE = [0, -8, 7, -5, 3, -1, 0];
 /** A right pick lifts a little and settles back into place. */
@@ -46,10 +52,25 @@ function suffix(letter: string, s: ChoiceState): string {
   return "";
 }
 
-function ChoiceRow({ letter, children }: { letter: string; children: ReactNode }) {
+function ChoiceRow({
+  letter,
+  className = styles.choiceRow,
+  selected,
+  children,
+}: {
+  letter: string;
+  className?: string;
+  selected?: boolean;
+  children: ReactNode;
+}) {
   const out = useRuledOut(letter);
   return (
-    <div className={styles.choiceRow} data-ink-choice={letter} data-ruled-out={out}>
+    <div
+      className={className}
+      data-ink-choice={letter}
+      data-selected={selected || undefined}
+      data-ruled-out={out}
+    >
       {children}
     </div>
   );
@@ -157,10 +178,10 @@ export function Choices({
         if (c.choice_table_data) {
           const table = uprightChoiceTable(c.choice_table_data);
           return (
-            <div
+            <ChoiceRow
               key={letter}
-              data-ink-choice={letter}
-              data-selected={selected || undefined}
+              letter={letter}
+              selected={selected}
               className={`${styles.tableChoice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
@@ -218,10 +239,11 @@ export function Choices({
                 />
               </div>
               <ChoiceGuide letter={letter} />
-            </div>
+            </ChoiceRow>
           );
         }
 
+        const sends = hasCalculator && q.subject === "math" && !inWords(c.choice_text);
         return (
           <ChoiceRow key={letter} letter={letter}>
             <motion.button
@@ -286,7 +308,7 @@ export function Choices({
                     aria-hidden="true"
                     className={styles.toolRoom}
                     data-cross={crossButton ? "1" : "0"}
-                    data-calc={hasCalculator && q.subject === "math" ? "1" : "0"}
+                    data-calc={sends ? "1" : "0"}
                   />
                 )}
                 <span data-choice-words="">
@@ -323,7 +345,7 @@ export function Choices({
                 className={styles.tools}
                 data-calculator-cluster={hasCalculator ? "" : undefined}
                 // how many tools, so the pill keeps their room before the calculator's loads
-                data-tools={(crossButton ? 1 : 0) + (hasCalculator && q.subject === "math" ? 1 : 0)}
+                data-tools={(crossButton ? 1 : 0) + (sends ? 1 : 0)}
               >
                 {crossButton}
                 {q.subject === "math" && (

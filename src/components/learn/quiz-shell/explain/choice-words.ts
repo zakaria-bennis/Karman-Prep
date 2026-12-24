@@ -1,4 +1,5 @@
 // How a choice, or some words of it, is printed where an explanation brings it up again.
+import { findQuote } from "@/lib/explanations/quotes";
 
 const lettersOf = (text: string) =>
   text
@@ -17,12 +18,24 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
 export function mathOf(words: string, choice: string): string | null {
   if (!/^\s*(?:\$[^$]+\$|\\\([^]+\\\))\s*$/.test(choice)) return null;
   const known = words.replace(/\b(?:sin|cos|tan)\b/g, "");
-  if (!/^[\dA-Za-z\s.,=()+\-−/°]+$/.test(words) || /[A-Za-z]{3}/.test(known)) return null;
+  if (!/^[\dA-Za-z\s.,=()+\-−/°^{}]+$/.test(words) || /[A-Za-z]{3}/.test(known)) return null;
   return words
     .replace(/−/g, "-")
     .replace(/°/g, "^\\circ ")
     .replace(/\b(sin|cos|tan)\b/g, "\\$1 ")
     .replace(/^\s*([+-])\s+/, "$1");
+}
+
+/** Words quoted in pieces ("in ... 2008", since the number is typeset apart) that stand side by side in the
+ *  choice are printed side by side. */
+export function joined(words: string, choice: string): string {
+  const pieces = words.split(/\s*(?:\u2026|\.\s?\.\s?\.)\s*/);
+  const spans = pieces.length > 1 ? findQuote(choice, words) : null;
+  if (spans?.length !== pieces.length) return words;
+  return pieces.reduce((all, piece, i) => {
+    const between = choice.slice(spans[i - 1].end, spans[i].start);
+    return `${all}${/[\p{L}\p{N}]/u.test(between) ? " … " : " "}${piece}`;
+  });
 }
 
 /** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
