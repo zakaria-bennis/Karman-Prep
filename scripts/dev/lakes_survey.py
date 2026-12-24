@@ -262,6 +262,18 @@ def crowns(top, ground, metres, x0, y0, apart=2.6, least=2.5):
     return x0 + (c + 0.5) * metres, y0 + (r + 0.5) * metres, ground[r, c], tall[r, c]
 
 
+def seen(land, eye, x, y, z, half, far=14000, spare=1.5):
+    """Which points (heights `z`) a camera at height `eye` can see over the land before them, so that no tree is grown for nothing."""
+    from scipy.ndimage import map_coordinates
+
+    ahead, side = np.geomspace(40, far, 1500), np.linspace(-half, half, 700)
+    a, b = np.meshgrid(ahead, side, indexing="ij")
+    top = np.maximum.accumulate((land.at(None, a * b, a) - eye) / a, 0)
+    row = np.log(y / 40) / np.log(far / 40) * 1499 - 2
+    before = map_coordinates(top, [row, (x / y + half) / (2 * half) * 699], order=1, mode="nearest")
+    return (z + spare - eye) / y > before
+
+
 def colour_at(picture, x, y):
     """The colour of the ground in one of the pictures `paint` keeps, at many places at once."""
     from PIL import Image
@@ -330,6 +342,19 @@ def ashore(top, ground, metres, least=1500):
     big = np.bincount(parts.ravel()) * metres**2 >= least
     big[0] = False
     return np.where(big[parts], top, -4.0)
+
+
+def air_tint(colour):
+    """The sky's light a little less violet, as `colour`: the water shows it and nothing hides it there."""
+    import bpy
+
+    tree = bpy.context.scene.world.node_tree
+    behind = tree.nodes["Background"].inputs[0]
+    mix = tree.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value, mix.inputs[7].default_value = 1.0, (*colour, 1)
+    tree.links.new(behind.links[0].from_socket, mix.inputs[6])
+    tree.links.new(mix.outputs[2], behind)
 
 
 def night_air(moon, moonlit=0.045):
