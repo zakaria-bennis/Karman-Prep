@@ -3,12 +3,13 @@
     python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0] [swell=0.004]
            [stars=<latitude>:<facing>:<sidereal hour>:<moonlit>:<moon degrees right>] [dusk=1]
            [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same] [glow=the same]
+           [heal=<left>,<right>,<top>,<bottom>[;...]]
 
 The folder holds day.exr and night.exr. `stars`: see camera.night_sky; `dusk=1` keeps a sunset's own colours. `level`: how
 high the water stands, `swell`: how far its waves lift it. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the
 horizon; the day must then have been rendered with a clear film. `nightsky`: a photograph of real stars in place of the
 calculated ones,
-`glow`: polar lights over them (lakes_sky.by_night).
+`glow`: polar lights over them (lakes_sky.by_night). `heal`: dots to cover with the water beside them.
 """
 import os
 import runpy
@@ -34,12 +35,17 @@ Image.fromarray((gaussian_filter(water.astype("f4"), 0.8) * 255).astype("u1")).s
 
 
 half, pitch = float(s["half"]), float(s["pitch"])
-if s.get("sky"):
+if s.get("sky") or s.get("heal"):
     plain = camera.read
 
     def read(path, *more):
         c, where, land = plain(path, *more)
-        if path.endswith("day.exr"):
+        for spot in filter(None, s.get("heal", "").split(";")):  # the water just above goes over it
+            x0, x1, y0, y1 = map(int, spot.split(","))
+            for a in (c, where, land):
+                if a is not None:
+                    a[y0:y1, x0:x1] = a[2 * y0 - y1 : y0, x0:x1][::-1]
+        if s.get("sky") and path.endswith("day.exr"):
             c = c + (1 - land[..., None]) * laid(land.shape, half, pitch, s["sky"]) / float(s["day"])
         return c, where, land
 

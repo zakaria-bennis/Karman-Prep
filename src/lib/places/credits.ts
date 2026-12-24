@@ -150,6 +150,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
     survey: "usgs",
+    also: ["sentinel", "naip"],
   },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
@@ -163,7 +164,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "White Sands and the San Andres Mountains, New Mexico",
     survey: "usgs",
   },
-  "crater-lake": { name: "Crater Lake", where: "Klamath County, Oregon", survey: "usgs" },
+  "crater-lake": {
+    name: "The crater lake",
+    where: "Lake Rotomahana and Mount Tarawera, New Zealand",
+    survey: "newZealand",
+  },
   "pale-towers": {
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
