@@ -246,6 +246,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
 
     if tips is not None:
         tips += ends
+        ends = []
     made, share = [bole, wood], np.array([s[2] for s in sheets], float)
     hung = [[] for _ in sheets]
     share = share if len(share) else np.ones(1)
