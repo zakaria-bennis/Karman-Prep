@@ -36,7 +36,12 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 5000.) return light;
-  light = dappled(lifted(light, 1.2), .6);
+  light = dappled(lifted(light, 2.2), 2.4);
+  // the sunlit rock across the water throws its light into the shade
+  light += uLight * vec3(.0400, .0315, .0215) * exp(-dot(light, vec3(.3, .55, .15)) / .07);
+  // red rock under the camera's full colours would lose its layers
+  float grey = dot(light, vec3(.2126, .7152, .0722));
+  light = mix(vec3(grey), light, mix(1., .82, uLight));
   float w = wet(at);
   if (w > 0.) light *= 1. + w * ripples(at).y * .055 * rest() / (1. + far * .012);
   else {
