@@ -287,6 +287,24 @@ export default function MathText({
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
           />
         );
+        // a long unit after a sum goes on under it: held together, "2 · 2 · 2 = 8 cubic centimeters" ran past
+        // the edge of the panel
+        const parts = /^(\s)(\p{L}.*)$/u.exec(mark);
+        if (parts && s.latex.replace(/\\[a-z]+/g, "x").length + mark.length > 24)
+          return (
+            <Fragment key={i}>
+              {open ? (
+                <span style={{ whiteSpace: "nowrap" }}>
+                  {open}
+                  {math}
+                </span>
+              ) : (
+                math
+              )}{" "}
+              <span style={{ whiteSpace: "nowrap" }}>{parts[2]}</span>
+              {calculator && sourceAction(s.latex)}
+            </Fragment>
+          );
         return (
           <Fragment key={i}>
             {(mark || open) && s.latex.length <= 60 ? (

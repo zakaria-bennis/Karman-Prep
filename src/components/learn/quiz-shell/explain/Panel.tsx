@@ -248,13 +248,22 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
       {shown.map(({ letter, choice_text }) => {
         const failing = fails(letter);
         const news = newsOf(letter);
-        if (whole || shortMath(choice_text))
+        if (whole || shortMath(choice_text)) {
+          const pieces = litIn(letter);
+          // ruled out with nothing lit in it: crossed out, as in a step that lights nothing. Not where the marks
+          // are tested, and not "II only", which a line makes another number of
+          const crossed =
+            out.includes(letter) && !pieces.length && !marks && !/^[IVX]+\b/.test(choice_text);
+          const Word = crossed ? "s" : "span";
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
-              <WholeChoice text={choice_text} pieces={litIn(letter)} />
+              <Word data-slant={(crossed && slanted(choice_text)) || undefined}>
+                <WholeChoice text={choice_text} pieces={pieces} />
+              </Word>
             </span>
           );
+        }
         // "a secret." is quoted without its period
         const italics = italicWords([choice_text]).map((w) => w.replace(/[.,;:]$/, ""));
         // ruled out: crossed out whole, unless the step marks which of the words fail

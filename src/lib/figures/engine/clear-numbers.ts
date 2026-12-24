@@ -28,7 +28,7 @@ const TIERS = [
   { line: ROOM, text: 0 },
 ];
 /** What moving to the axis's other side costs, as px of sliding. */
-const OTHER_SIDE = 7;
+const OTHER_SIDE = 14;
 /** The furthest a number slides from its tick (px), and as a share of the way to the next one. */
 const MAX_SLIDE = 16;
 const SLIDE_SHARE = 0.42;
