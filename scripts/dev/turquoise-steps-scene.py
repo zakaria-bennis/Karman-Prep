@@ -28,7 +28,7 @@ spec.loader.exec_module(walls)
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
 EYE, PITCH, HALF = 10.5, -4.0, 32.0
-SUN = (-58.0, 44.0)
+SUN = (98.0, 46.0)
 rng = kit.rng
 scene = kit.start()
 swell = cut.Field(4)
@@ -40,7 +40,7 @@ def front(dam, x):
     """How far off a dam's face is at each x: it bows and has bays, as stone grown by the water itself does."""
     x = np.asarray(x, float)
     s = dam["seed"]
-    return dam["y"] + 0.0035 * x**2 + 3.2 * np.sin(x / 13.0 + s) + 1.3 * np.sin(x / 5.1 + 2 * s) + 0.5 * np.sin(x / 2.1 + 3 * s)
+    return dam["y"] + 0.0035 * x**2 + 4.6 * np.sin(x / 13.0 + s) + 1.7 * np.sin(x / 5.1 + 2 * s) + 0.5 * np.sin(x / 2.1 + 3 * s)
 
 
 class Dam(walls.Gorge):
@@ -109,31 +109,30 @@ threads.dimensions, threads.bevel_depth, threads.bevel_resolution = "3D", 1.0, 0
 kept = []
 for f in falls:
     dam, tall = f["dam"], f["dam"]["high"] - f["dam"]["low"]
-    # most falls strike a ledge or two on their way down and spread there
-    marks = np.sort(np.concatenate([[0, tall], rng.uniform(0.25, 0.8, rng.integers(0, 3)) * tall]))
-    edge, half = 0.0, f["broad"] / 2
-    for a, b in zip(marks[:-1], marks[1:]):
-        if b - a < 0.4:
-            continue
-        for _ in range(int(150 * f["full"] * (f["broad"] + 0.3))):
-            x0 = f["x"] + half * np.clip(rng.normal(0, 0.55), -1, 1)
-            start, stop = np.sort(rng.random(2))
-            if rng.random() < 0.65:
-                start = 0.0
-            if stop - start < 0.12:
-                continue
-            k = np.linspace(start, stop, 14)
-            t = k * math.sqrt(2 * (b - a) / G)
-            z = dam["high"] - a - 0.5 * G * t * t
-            lip = float(front(dam, x0)) + 1.0 - edge
-            y = lip - 0.25 - f["throw"] * t - 0.10 * rng.random()
-            x = x0 + rng.normal(0, 0.10) * t + 0.03 * np.sin(k * rng.uniform(4, 12) + rng.uniform(0, 6))
-            s = threads.splines.new("POLY")
-            s.points.add(13)
-            s.points.foreach_set("co", np.stack([x, y, z, np.ones(14)], -1).astype("f4").ravel())
-            s.points.foreach_set("radius", (0.030 * 0.35 ** rng.random() * (1.15 - 0.7 * k) * np.minimum(1, 6 * (k - start) + 0.3)).astype("f4"))
-        edge += rng.uniform(0.5, 1.0)
-        half *= rng.uniform(1.1, 1.5)
+    for _ in range(int(230 * f["full"] * (f["broad"] + 0.25))):
+        # thick in its middle, a few stray threads beside it; each leaves the lip where the stone lets it
+        x = f["x"] + f["broad"] * 0.40 * rng.normal()
+        z = dam["high"] - 0.08 - 0.7 * abs(float(swell(x, 0.0, 3.0))) * rng.random()
+        out_, thick = 0.15 + 0.10 * rng.random(), 0.021 * 0.32 ** rng.random()
+        while z > dam["low"] + 0.05:
+            # down to the next nose of moss, whose height changes along the dam, or into the lake
+            drop = np.clip(1.2 + 2.6 * abs(float(swell(x * 1.5, z * 9.0 + 40, 9.0))) + rng.exponential(1.2), 0.5, 9.0)
+            low = max(dam["low"], z - drop)
+            if z - low > 0.35:
+                start, stop = (0.0, 1.0) if rng.random() < 0.4 else np.sort(rng.random(2))
+                if stop - start > 0.15:
+                    k = np.linspace(start, stop, 12)
+                    t = k * math.sqrt(2 * (z - low) / G)
+                    wall = float(front(dam, x)) + 1.2 * np.clip((z - dam["low"]) / tall, 0, 1)
+                    px = x + 0.05 * np.sin(k * rng.uniform(3, 9) + rng.uniform(0, 6)) + rng.normal(0, 0.05) * t
+                    p = np.stack([px, wall - out_ - f["throw"] * t - 0.5 * abs(math.sin(x * 2.1)), z - 0.5 * G * t * t, np.ones(12)], -1)
+                    s = threads.splines.new("POLY")
+                    s.points.add(11)
+                    s.points.foreach_set("co", p.astype("f4").ravel())
+                    s.points.foreach_set("radius", (thick * (1.2 - 0.6 * k) * np.minimum(1, np.minimum(7 * (k - start), 9 * (stop - k)) + 0.15)).astype("f4"))
+            z = low
+            x += rng.normal(0, 0.16)  # it strikes, and runs on somewhere beside
+            out_ += rng.uniform(0.1, 0.5)
     kept.append((f["x"], f["broad"], dam["y"], dam["high"], dam["low"]))
 np.savez(out + ".falls.npz", falls=np.array(kept, "f4"))
 o = bpy.data.objects.new("falls", threads)
@@ -142,7 +141,7 @@ o.pass_index = 2
 mat = plain("white water", (0.86, 0.90, 0.91), 0.35)
 t = mat.node_tree
 thin, mix = t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader")
-mix.inputs[0].default_value = 0.38  # part air
+mix.inputs[0].default_value = 0.30  # part air
 t.links.new(t.nodes["Principled BSDF"].outputs[0], mix.inputs[1])
 t.links.new(thin.outputs[0], mix.inputs[2])
 t.links.new(mix.outputs[0], t.nodes["Material Output"].inputs["Surface"])
@@ -183,21 +182,21 @@ for dam, next_ in zip(DAMS, (DAMS[1]["y"] + 9, 260.0)):
 # ---- the valley: banks close in on both sides, a wooded slope behind
 def land(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
-    level = np.where(y < DAMS[0]["y"] + 2, 0.0, np.where(y < DAMS[1]["y"] + 2, 7.0, 16.5))
+    level = np.where(y < front(DAMS[0], x) + 5, 0.0, np.where(y < front(DAMS[1], x) + 5, 7.0, 16.5))
     half = 36 + 0.10 * y + 6 * np.sin(y / 21.0) + 3 * swell(y, 0 * y, 30)
     side = np.clip(np.abs(x + 4 * np.sin(y / 30.0)) - half, 0, None)
     back = np.clip(y - 175 - 0.1 * np.abs(x), 0, None)
-    return level - 1.0 + np.minimum(1.0, side * 0.5) * 1.8 + 0.52 * side + 0.34 * back + 1.2 * swell(x, y, 40) * np.clip((side + back) / 8, 0, 1)
+    return level - 1.0 + np.minimum(1.0, side * 0.5) * 1.8 + 0.52 * side + 0.20 * back + 1.2 * swell(x, y, 40) * np.clip((side + back) / 8, 0, 1)
 
 
 v, u = np.meshgrid(np.concatenate([np.linspace(-20, 130, 260), np.geomspace(131, 900, 120)]), np.linspace(-1, 1, 400), indexing="ij")
 x = u * (90 + 0.8 * np.maximum(v, 0))
 q = np.arange(v.size).reshape(v.shape)
 z = land(x, v)
-z = np.where((np.abs(x) < 34) & (v < DAMS[0]["y"] + 3), -9, z)  # the lowest lake has its own bed
+z = np.where((np.abs(x) < 34) & (v < front(DAMS[0], x) + 3), -9, z)  # the lowest lake has its own bed
 kit.mesh("valley", np.stack([x, v, z], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4)).data.materials.append(soil)
 
-SPRING = (0.98, 1.06, 0.50)
+SPRING = (1.08, 1.16, 0.46)
 near = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"]), (0.86, 0.96, 0.50), 0.5, share=0.04)
 fern = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.86, 0.95, 0.52), 0.4, share=0.05)
 grass = cut.vary(kit.grab("grass_medium_01", [k for k in ("grass_medium_01_tall_a_LOD0", "grass_medium_01_tall_b_LOD0")]), (0.85, 0.95, 0.50), 0.4, share=0.1)
@@ -228,14 +227,14 @@ for dam in DAMS:  # the lip itself is a hedge, open only where the water goes ov
     luck = rng.random(len(x))
     kit.scatter("lip grass", grass, p[luck < 0.5], rng.uniform(0.7, 1.6, (luck < 0.5).sum()), [1, 1], 0.2)
     kit.scatter("lip bushes", near, p[luck >= 0.5], rng.uniform(0.5, 1.8, (luck >= 0.5).sum()), [1] * 5, 0.25)
-    p = p[luck > 0.955]
+    p = p[(luck > 0.975) & (np.abs(p[:, 0]) > 9)]
     kit.scatter("lip trees", trees, p, rng.uniform(2.5, 5.5, len(p)) / np.mean(high), [1] * 4, 0.2)
 
-n = 26000
-y = 8 + 520 * rng.random(n) ** 1.1
+n = 34000
+y = 8 + 880 * rng.random(n) ** 1.3
 x = rng.uniform(-1, 1, n) * (70 + 0.75 * y)
 z = land(x, y)
-level = np.where(y < DAMS[0]["y"] + 2, 0.0, np.where(y < DAMS[1]["y"] + 2, 7.0, 16.5))
+level = np.where(y < front(DAMS[0], x) + 5, 0.0, np.where(y < front(DAMS[1], x) + 5, 7.0, 16.5))
 ok = z > level + 0.7
 p, far = np.stack([x, y, z], -1)[ok], np.hypot(x, y)[ok]
 luck = rng.random(len(p))

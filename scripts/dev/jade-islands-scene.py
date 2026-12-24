@@ -33,7 +33,7 @@ class Island(walls.Gorge):
         super().__init__(None, None, None, rng)
         r = np.random.default_rng(seed)
         self.wide, self.round = wide, math.tau * wide
-        self.a, self.b = r.uniform(0.05, 0.16, 4), r.uniform(0, 6.28, 4)
+        self.a, self.b = r.uniform(0.04, 0.17, 7) * np.linspace(1.2, 0.35, 7), r.uniform(0, 6.28, 7)
         self.lean = r.uniform(-0.22, 0.22, 2)
         self.peak = r.uniform(-0.25, 0.25, 2)
 
@@ -41,9 +41,11 @@ class Island(walls.Gorge):
         """How wide it is at a height: sheer, a little bulged, eaten in at the water; then a round, uneven back."""
         h, a = np.asarray(h, float), np.asarray(a, float)
         edge = 1 + sum(k * np.sin((n + 2) * a + b) for n, (k, b) in enumerate(zip(self.a, self.b)))
-        shoulder = SHEER + 7 * np.sin(a + self.b[0]) + 4 * np.sin(2 * a + self.b[1])
+        shoulder = SHEER + 8 * np.sin(a + self.b[0]) + 4 * np.sin(2 * a + self.b[1]) + 3 * np.sin(5 * a + self.b[2])
+        # no island is a smooth thumb: bays, bulges and shelves, different on every side
+        edge = edge + 0.09 * np.sin(h / 4.7 + 2 * a + self.b[3]) + 0.06 * np.sin(h / 2.3 - 3 * a + self.b[4]) + 0.10 * np.sin(h / 9.0 + a + self.b[5])
         up = np.clip((h - shoulder) / (TALL + 0.4 - shoulder), 0, 1)
-        return self.wide * edge * (1 - 0.14 * np.clip(h / SHEER, 0, 1)) * np.sqrt(np.clip(1 - up**1.7, 0, 1)) - 1.5 * np.exp(-(((h - 0.7) / 0.9) ** 2))
+        return self.wide * edge * (1 - 0.14 * np.clip(h / SHEER, 0, 1)) * np.clip(1 - up**1.45, 0, 1) ** 0.62 - 1.3 * np.exp(-(((h - 0.25) / 0.55) ** 2))
 
     def bend(self, side, t, h, proud):
         a = np.asarray(t) / self.wide
@@ -62,22 +64,22 @@ def cliff(asset, near, far, tint, grey, bright, upright=False):
             if o.data.has_custom_normals:
                 o.data.attributes.remove(o.data.attributes["custom_normal"])
             o.data.update()
-    cut.stained(both, (0.5, 12.0), 0.85, (0.30, 0.29, 0.28), damp=0.8)
+    cut.stained(both, (1.3, 34.0), 0.95, (0.26, 0.26, 0.27), damp=1.5)
     return walls.Scan(both[0], both[-1])
 
 
-PALE = (1.02, 0.98, 0.90)
+PALE = (1.02, 0.99, 0.94)
 scans = {
-    "fluted": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.66, 1.05, True), (1.0, 1.6)),
-    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", PALE, 0.66, 1.15), (0.7, 1.1)),
-    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.66, 1.05), (1.0, 1.5)),
-    "blocky": (cliff("rock_face_02", "rock_face_02", "rock_face_02", PALE, 0.66, 1.05), (1.0, 1.5)),
+    "fluted": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.82, 1.05, True), (0.7, 1.5)),
+    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", PALE, 0.82, 1.15), (0.7, 1.1)),
+    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.82, 1.05), (1.0, 1.5)),
+    "blocky": (cliff("rock_face_02", "rock_face_02", "rock_face_02", PALE, 0.82, 1.05), (1.0, 1.5)),
 }
 made = []
 for k, wide in enumerate((11.0, 15.0, 19.0, 13.0)):
     i = Island(wide, 70 + k, rng)
     before = set(scene.collection.objects)
-    i.build(scans, -1, 0, i.round - 1.0, -1.0, lambda t: SHEER + 9.0, 0, {"fluted": 0.50, "jointed": 0.24, "layered": 0.06, "blocky": 0.20})
+    i.build(scans, -1, 0, i.round - 1.0, -1.0, lambda t: SHEER + 9.0, 0, {"fluted": 0.68, "jointed": 0.05, "layered": 0.09, "blocky": 0.18})
     parts = [o for o in scene.collection.objects if o not in before]
     hs, m = np.concatenate([np.linspace(-6, SHEER, 40), TALL - (TALL - SHEER) * np.linspace(1, 0, 40)[1:] ** 2]), 120
     t = np.linspace(0, i.round, m)
@@ -121,18 +123,19 @@ for x, y, size, taller, which, turn in STAND:
         kept.append(np.concatenate([some @ turned + [x, y, 0], np.full((len(some), 1), far), np.full((len(some), 1), min(1, size / 2))], 1))
 ledge, tops = np.concatenate(ledge), np.concatenate(tops)
 clump = cut.Field(4)
+tops = tops[rng.random(len(tops)) < np.clip(0.62 + 0.55 * clump(tops[:, 0] + tops[:, 2], tops[:, 1] - tops[:, 2], 30), 0.08, 1)]
 ledge = ledge[(rng.random(len(ledge)) < np.clip(0.15 + 0.75 * clump(ledge[:, 0] + ledge[:, 2], ledge[:, 1] + ledge[:, 2], 26), 0.02, 1)) & (ledge[:, 2] > 5)]
 
 green = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abcde"]), (0.66, 0.76, 0.50), 0.5, share=0.10)
 round_ = [cut.vary(canyon.scan(k, [f"{k}_LOD1"], (0.95, 1.0, 0.80), 0.1, 0.9), (0.76, 0.84, 0.60), 0.5, share=0.08)[0] for k in ("jacaranda_tree", "island_tree_01", "island_tree_03", "tree_small_02")]
 high = [max(v.co.z for v in o.data.vertices) for o in round_]
-kit.scatter("ledge bushes", green, ledge[:, :3] - [0, 0, 0.3], rng.uniform(1.2, 3.4, len(ledge)) * ledge[:, 4], [1] * 5, 0.3)
+kit.scatter("ledge bushes", green, ledge[:, :3] - [0, 0, 0.3], 0.7 * 6.0 ** (rng.random(len(ledge)) ** 1.6) * ledge[:, 4], [1] * 5, 0.3)
 luck = rng.random(len(tops))
 for k, o in enumerate(round_):
     p = tops[(luck >= 0.17 * k) & (luck < 0.17 * (k + 1))]
-    kit.scatter(f"trees {k}", [o], p[:, :3] - [0, 0, 1.0], 3.5 * 3.0 ** rng.random(len(p)) * p[:, 4] / high[k], [1], 0.12)
+    kit.scatter(f"trees {k}", [o], p[:, :3] - [0, 0, 1.0], 2.6 * 5.5 ** (rng.random(len(p)) ** 1.9) * p[:, 4] / high[k], [1], 0.16)
 p = tops[luck >= 0.68]
-kit.scatter("undergrowth", green, p[:, :3] - [0, 0, 0.4], rng.uniform(1.6, 4.2, len(p)) * p[:, 4], [1] * 5, 0.25)
+kit.scatter("undergrowth", green, p[:, :3] - [0, 0, 0.4], 0.9 * 4.5 ** (rng.random(len(p)) ** 1.5) * p[:, 4], [1] * 5, 0.3)
 print("plants", len(ledge), len(tops), flush=True)
 
 # the bay: milky jade, light coming back out of it; small waves near, a sheen of them far off
@@ -146,14 +149,14 @@ wide, tone = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeMix")
 wide.inputs["Scale"].default_value, wide.inputs["Detail"].default_value = 0.006, 3
 link(where.outputs["Position"], wide.inputs["Vector"])
 tone.data_type = "RGBA"
-tone.inputs[6].default_value, tone.inputs[7].default_value = (0.006, 0.066, 0.052, 1), (0.016, 0.112, 0.078, 1)
+tone.inputs[6].default_value, tone.inputs[7].default_value = (0.010, 0.054, 0.046, 1), (0.020, 0.086, 0.068, 1)
 link(wide.outputs[0], tone.inputs[0])
 link(tone.outputs[2], body.inputs["Base Color"])
 last = None
-for size, strong, stretch in ((0.055, 0.55, 2.6), (0.21, 0.30, 1.9), (0.8, 0.14, 1.4)):
+for size, strong, stretch in ((0.055, 0.42, 2.0), (0.21, 0.30, 1.6), (0.8, 0.20, 1.3), (2.6, 0.10, 1.2)):
     squash, wave, bump = nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeBump")
     squash.inputs["Scale"].default_value = (1, stretch, 1)
-    squash.inputs["Rotation"].default_value = (0, 0, 0.35 * size)
+    squash.inputs["Rotation"].default_value = (0, 0, 0.5 * math.sin(40 * size))
     wave.inputs["Scale"].default_value, wave.inputs["Detail"].default_value = size, 4
     bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = strong, 0.09 / size
     link(where.outputs["Position"], squash.inputs[0])
