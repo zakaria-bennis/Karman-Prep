@@ -10,7 +10,9 @@ vec2 sway(vec2 at, float far) {
   // the near leaves in the wind
   float close = smoothstep(160., 40., far) * smoothstep(.99, .8, at.y);
   float gust = noise(vec2(uTime * .017 - at.x * .3, uTime * .006)) - .5;
-  return vec2(gust * .0014 + sin(uTime * 1.5 + at.x * 60. + at.y * 23.) * .00022, 0.) * close;
+  // boughs in two seconds, twigs in one
+  float bough = sin(uTime * 3.1 + noise(at * 3.) * 14.) * .00045, twig = sin(uTime * 6.3 + noise(at * 17.) * 19.) * .00028;
+  return vec2(gust * .0018 + bough + twig, (bough - twig) * .4) * close;
 }
 vec2 stir(vec2 at, float far) {
   return at + ripple(at, 40., .010) + sway(at, far);
@@ -22,7 +24,8 @@ float open(vec3 dir, float far) {
   return smoothstep(.66, .40, cloud);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 50000.) return light;
+  // the night sky over it a little grayer than the others
+  if (far > 50000.) return mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.70, 1., uLight));
   float water = mask(at);
   if (water > .5) far = reach(at);
   vec3 calm = light;
