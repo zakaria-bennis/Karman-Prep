@@ -114,9 +114,9 @@ green = np.nan_to_num(lush.look(e, n), nan=0.4)
 wall = steep(X, Y)
 hollow = coast.at(X, Y) - (coast.at(X + 22, Y) + coast.at(X - 22, Y) + coast.at(X, Y + 22) + coast.at(X, Y - 22)) / 4  # below 0 in a fold's bottom
 rib = smooth(1.5, 7, hollow)  # the crests of the folds are thin of soil
-rock = np.clip(smooth(1.25, 2.7, wall + 0.35 * patches(X, Y, 26, 3)) * 0.72 + rib * smooth(0.7, 1.5, wall + 0.3 * patches(X, Y, 40, 16)) * 0.34 + smooth(0.25, 0.80, bare + 0.12 * patches(X, Y, 14, 4)) * 0.8 + (1 - smooth(4, 17, rise + 3 * patches(X, Y, 20, 5))), 0, 1)
+rock = np.clip(smooth(1.25, 2.7, wall + 0.35 * patches(X, Y, 26, 3)) * 0.72 + rib * smooth(0.7, 1.5, wall + 0.3 * patches(X, Y, 40, 16)) * 0.34 + smooth(0.25, 0.80, bare + 0.12 * patches(X, Y, 14, 4)) * 0.8 + 0.8 * (1 - smooth(4, 20, rise + 7 * patches(X, Y, 45, 5) + 3 * patches(X, Y, 15, 17))), 0, 1)
 # low bush gives every slope a nap, like velvet: lumps of one to three metres, less where rock looks out
-nap = (0.95 * patches(X, Y, 9, 6) + 0.75 * patches(X, Y, 4.2, 7)) * (1 - rock) + (0.7 * patches(X, Y, 7, 8) + 0.5 * patches(X, Y, 3, 9)) * rock
+nap = (0.95 * patches(X, Y, 9, 6) + 0.75 * patches(X, Y, 4.2, 7)) * (1 - rock) + (1.6 * patches(X, Y, 11, 8) + 0.8 * patches(X, Y, 4, 9)) * rock
 Z = Z + nap * smooth(1, 8, rise) * smooth(END, 5000, Y)
 
 p = h.Paint("pali")
@@ -124,11 +124,15 @@ sward = p.mix(p.ramp(p.noise((90, 90, 60), 5, 0.6, 51), 0.35, 0.65), (0.052, 0.0
 sward = p.mix(p.ramp(p.noise((7, 7, 6), 5, 0.7, 52), 0.36, 0.66), p.mix(0.55, sward, (0.022, 0.040, 0.012)), sward)
 bush = p.mix(p.ramp(p.noise((11, 11, 9), 5, 0.7, 53), 0.35, 0.65), (0.017, 0.042, 0.010), (0.044, 0.080, 0.018))
 c = p.mix(p.number("hollow"), sward, bush)
-stone = p.mix(p.ramp(p.noise((26, 26, 5), 6, 0.68, 54), 0.33, 0.67), (0.058, 0.040, 0.030), (0.150, 0.098, 0.066))
-stone = p.mix(p.number("red"), stone, p.mix(p.ramp(p.noise((12, 12, 4), 5, 0.7, 55), 0.3, 0.7), (0.120, 0.052, 0.028), (0.215, 0.105, 0.056)))
-c = p.mix(p.ramp(p.sum("ADD", p.number("rock"), p.sum("MULTIPLY", 0.55, p.sum("SUBTRACT", p.noise((8, 8, 5), 6, 0.72, 56), 0.5))), 0.40, 0.62), c, stone)
+stone = p.mix(p.ramp(p.noise((24, 24, 34), 6, 0.70, 54), 0.33, 0.67), (0.044, 0.034, 0.027), (0.118, 0.086, 0.062))
+earth_ = p.mix(p.ramp(p.noise((13, 13, 20), 6, 0.72, 55), 0.3, 0.7), (0.092, 0.046, 0.028), (0.182, 0.098, 0.056))
+stone = p.mix(p.sum("MULTIPLY", p.number("red"), 0.8), stone, earth_)
+stone = p.mix(p.ramp(p.noise((5, 5, 16), 6, 0.74, 59), 0.50, 0.70), stone, p.mix(0.7, stone, (0.020, 0.019, 0.017)))  # water has run down it in dark streaks
+stone = p.mix(p.ramp(p.noise((90, 90, 7), 4, 0.6, 60), 0.56, 0.70), stone, p.mix(0.35, stone, (0.030, 0.024, 0.020)))  # one lava flow on another, here and there
+edge = p.sum("ADD", p.sum("MULTIPLY", 0.85, p.sum("SUBTRACT", p.noise((10, 10, 13), 7, 0.74, 56), 0.5)), p.sum("MULTIPLY", 0.55, p.sum("SUBTRACT", p.noise((3, 3, 4), 5, 0.72, 61), 0.5)))
+c = p.mix(p.ramp(p.sum("ADD", p.number("rock"), edge), 0.44, 0.66), c, stone)  # grass holds on in every crack
 c = p.mix(p.number("wet"), c, (0.022, 0.020, 0.019))
-p.finish(c, p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise(3.2, 6, 0.7, 57)), p.sum("MULTIPLY", 0.7, p.noise(1.1, 4, 0.7, 58))), 0.94, 1.0, 1.0)
+p.finish(c, p.sum("ADD", p.sum("MULTIPLY", p.blend(p.number("rock"), 1.4, 3.4), p.noise(3.4, 7, 0.74, 57)), p.sum("MULTIPLY", 0.7, p.noise(1.1, 4, 0.7, 58))), 0.94, 1.0, 1.0)
 o = h.sheet("pali", np.stack([X, Y, Z], -1), [("rock", rock), ("red", smooth(0.25, 0.8, bare)), ("hollow", smooth(1.5, -4.5, hollow + 1.5 * patches(X, Y, 30, 10) - 2.2 * (green - 0.4))), ("wet", 1 - smooth(1.5, 5, rise + 1.2 * patches(X, Y, 9, 11)))], keep=rise > -1.5)
 o.data.materials.append(p.m)
 del X, Y, Z, rise, e, n, bare, green, wall, hollow, rock, nap, rib
@@ -141,14 +145,14 @@ w = h.Paint("sea")
 wind = w.ramp(w.noise((420, 170, 300), 5, 0.6, 23, 0.8), 0.36, 0.64)
 swell = w.sum("ADD", w.sum("MULTIPLY", 0.9, w.noise((70, 24, 40), 3, 0.5, 21)), w.sum("MULTIPLY", 0.5, w.noise((14, 6, 10), 4, 0.62, 22, 0.6)))
 swell = w.sum("ADD", swell, w.sum("MULTIPLY", w.blend(wind, 0.14, 0.40), w.noise((4.4, 2.1, 3), 4, 0.68, 24, 0.5)))
-lace = w.sum("ADD", w.noise((16, 9, 12), 6, 0.74, 25, 0.9), w.sum("MULTIPLY", 0.62, w.sum("SUBTRACT", w.number("foam"), 0.5)))
-white = w.sum("MULTIPLY", w.ramp(lace, 0.56, 0.72), w.number("near"))
+lace = w.sum("ADD", w.noise((13, 8, 10), 7, 0.78, 25, 0.9), w.sum("MULTIPLY", 0.62, w.sum("SUBTRACT", w.number("foam"), 0.5)))
+white = w.sum("MULTIPLY", w.ramp(lace, 0.50, 0.86), w.number("near"))
 blue = w.mix(w.number("shoal"), (0.0035, 0.019, 0.042), (0.012, 0.085, 0.098))
 w.finish(w.mix(white, blue, (0.74, 0.78, 0.79)), w.sum("MULTIPLY", swell, w.number("wave")), w.blend(white, w.blend(wind, 0.07, 0.15), 0.8), 0.85, 1.0)
 w.set(IOR=1.33)
 sets = 0.5 + 0.5 * np.sin(d / 13 + 2.2 * patches(X, Y, 130, 12))  # lines of surf, one behind another
 real = np.nan_to_num(surf.look(e, n), nan=0.0) * smooth(420, 300, d)
-foam = np.clip(1.15 * real + np.exp(-d / 20) * 1.25 + 0.55 * np.exp(-d / 55) * sets + 0.10 * patches(X, Y, 60, 13), 0, 1.1)
+foam = np.clip(0.75 * real + np.exp(-d / 16) * 1.25 + 0.55 * np.exp(-d / 55) * sets + 0.10 * patches(X, Y, 60, 13), 0, 1.1)
 o = h.sheet("sea", np.stack([X, Y, level(X, Y)], -1), [("wave", smooth(9000, 1500, Y)), ("foam", foam), ("near", np.maximum(smooth(130, 45, d), real)), ("shoal", 0.75 * np.exp(-d / 60) + 0.25 * np.exp(-d / 170))])
 o.data.materials.append(w.m)
 del X, Y, e, n, d, foam, sets
@@ -159,7 +163,7 @@ if h.ONLY != "land":
         e_, n_ = world(x, y)
         low = z - (coast.at(x + 22, y) + coast.at(x - 22, y) + coast.at(x, y + 22) + coast.at(x, y - 22)) / 4
         s = steep(x, y)
-        inside = smooth(1.0, -4.0, low + 1.5 * patches(x, y, 30, 10)) * 0.9 + 0.25 * smooth(0.2, 0.9, patches(x, y, 60, 14))
+        inside = smooth(1.0, -4.0, low + 1.5 * patches(x, y, 30, 10)) * 0.9 + 0.07 + 0.25 * smooth(0.2, 0.9, patches(x, y, 60, 14))
         return np.clip(inside, 0, 1) * smooth(2.1, 1.2, s) * smooth(9, 22, z - level(x, y)) * (1 - 0.8 * smooth(0.4, 0.8, np.nan_to_num(red.look(e_, n_), nan=0.2)))
 
     greens = ((0.036, 0.078, 0.016), (0.062, 0.104, 0.021), (0.082, 0.120, 0.026), (0.046, 0.086, 0.024))
