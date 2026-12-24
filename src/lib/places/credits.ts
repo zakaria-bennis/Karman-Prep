@@ -183,6 +183,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red buttes",
     where: "Eagle Mesa, Monument Valley, Utah",
     survey: "usgs",
+    also: ["sentinel"],
   },
   "frost-meadow": {
     name: "The frost meadow",

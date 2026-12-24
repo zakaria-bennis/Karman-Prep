@@ -88,7 +88,7 @@ shared `night_sky` now has thin haze in long bands, more glow on the moon's side
 strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
 needed. A photograph of a real night sky is still welcome where it fits the place.
 
-**The stars changed once more at 00:05 UTC (December 24).** Measured against real night photographs: the bright ones now
+**The stars changed once more at 23:52 UTC (December 23).** Measured against real night photographs: the bright ones now
 reach white (the night picture keeps more room for them, `top` 1.0), they are as sharp as a lens draws them, less gray, and
 the faint ones are more. Same step: merge, `plate.py` for the night, stills.
 
