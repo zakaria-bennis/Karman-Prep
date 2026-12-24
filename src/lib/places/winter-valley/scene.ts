@@ -23,7 +23,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     if (b <= a) break;
     float mid = (a + b) * .5;
     vec2 ground = dir.xy * mid / 12500.;
-    float v = (noise(ground + vec2(uTime * .0021, uTime * .0007)) - .5) * 3.4
+    float v = (noise(ground - vec2(uTime * .0021, uTime * .0007)) - .5) * 3.4
             + (noise(ground * 3.7 - vec2(uTime * .0046, uTime * .0015)) - .5) * 2.;
     float low = under(uEye + dir.z * a, uEye + dir.z * b, -205. + 78. * v, 34.);
     float air = .000017 * exp(-max(uEye + dir.z * mid + 300., 0.) / 1500.);

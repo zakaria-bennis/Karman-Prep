@@ -64,8 +64,6 @@ float solid(vec2 at, float far) {
  *  `vec3 snowsky(light, dir, open)`: the cloud it falls from, over the sky that is in the picture: no snow comes from a clear
  *  one. `open`: how much of the sky still shows, 0 to 1. */
 export const SNOWFALL = /* glsl */ `
-// the wind's side is the clouds' (sky.ts): 1 to the right, -1 to the left
-#define BREEZE (uStripDay.y > 0. ? -1. : 1.)
 #define SNOW_LIGHT mix(vec3(.17, .20, .25), vec3(.93, .94, .96), uLight)
 float snowfall(vec3 dir, float far, float much) {
   float all = 0.;
@@ -74,7 +72,7 @@ float snowfall(vec3 dir, float far, float much) {
     if (far < d) break;
     vec2 p = dir.xz / dir.y * d; // where we look through that sheet of air, in metres
     float wide = d * .066 + .10; // one flake to a cell of this size
-    p.x += (noise(vec2(uTime * .006, float(k) * .37)) - .5) * min(.5 * wide, 1.2) - uTime * .40 * BREEZE;
+    p.x += (noise(vec2(uTime * .006, float(k) * .37)) - .5) * min(.5 * wide, 1.2) - uTime * .40 * DOWNWIND;
     float lane = floor(p.x / wide);
     float own = fract(sin(lane * 91.7 + float(k) * 37.3) * 4375.85);
     p.y += uTime * mix(.50, .95, own) + own * 77.;
@@ -100,7 +98,7 @@ float snowfall(vec3 dir, float far, float much) {
 vec3 snowsky(vec3 light, vec3 dir, float open) {
   // a level ceiling seen from below: its folds draw together toward the horizon
   vec2 p = dir.xy / (max(dir.z, 0.) + .13) * .16;
-  p.x -= uTime * .00055 * BREEZE;
+  p.x -= uTime * .00055 * DOWNWIND;
   vec2 bend = vec2(noise(p * .45 + .2), noise(p * .45 + .7)) - .5;
   p += bend * .26;
   float fold = noise(p) * .50 + noise(p * 2.1 + .3) * .27 + noise(p * 4.7 + vec2(uTime * .0004, .6)) * .15 + noise(p * 10.3) * .08;
