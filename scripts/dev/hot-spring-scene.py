@@ -53,7 +53,7 @@ crown = gaussian_filter(dark, 2.0)
 # on the white crust what is dark is a mat or a runnel, not a pine, unless it is a pine's own green
 white = cv2.GaussianBlur((gray > 0.36).astype("f4"), (0, 0), 14)
 crown = crown * np.clip(1.25 - 2.6 * white + 2.0 * np.clip(gaussian_filter(lush, 2.0) - 0.16, 0, 0.4), 0, 1)
-tops = (crown == maximum_filter(crown, 7)) & (crown > 0.20) & (made == 0)
+tops = (crown == maximum_filter(crown, 7)) & (crown > 0.20) & (white < 0.42) & (made == 0)
 rows, cols = np.nonzero(tops)
 trees = np.stack([WEST + (cols + 0.5) * DOT, NORTH - (rows + 0.5) * DOT], -1)
 spread = gaussian_filter(dark, 5)[rows, cols]
@@ -90,7 +90,12 @@ inside = np.clip(np.minimum.reduce([e - WEST, WEST + side * DOT - e, n - NORTH +
 fray = desert.soft((1024, 1024), 1.6, 12)
 wobble = lambda k, metres: map_coordinates(fray, [y / metres * 4 % 1024 + k, x / metres * 4 % 1024], order=1, mode="grid-wrap")
 close = np.clip((620 - y) / 200, 0, 1)
+wet_blue = np.clip((bare[..., 2] - bare[..., 0]) / (bare.sum(-1) + 0.05) * 9 - 0.6, 0, 1)
+wet_blue = cv2.GaussianBlur(wet_blue, (0, 0), 1.5)[..., None]
+bare = bare * (1 - wet_blue) + cv2.GaussianBlur(bare, (0, 0), 5) * wet_blue  # deep water has no grain
 fx_, fy_ = (0.42 * wobble(k, 1.1) + 0.20 * wobble(k + 50, 0.42) for k in (0, 300))
+still = np.clip(1 - 1.5 * seen(wet_blue[..., 0], x, y), 0, 1)
+fx_, fy_ = fx_ * still, fy_ * still
 bare = np.clip(bare + 0.9 * (bare - cv2.GaussianBlur(bare, (0, 0), 2.2)), 0.004, 0.95)
 near = np.stack([seen(bare[..., k], x + fx_ * close, y + fy_ * close, 3 if width > 1500 else 1) for k in range(3)], -1)
 far = truth.Seen("hot-spring")
@@ -111,7 +116,7 @@ mats = crust * (1 - pool) * np.clip(strong * 3 - 0.5, 0, 1) * np.clip((230 - fro
 detail = mats * (0.09 * run + 0.13 * veins) + crust * (1 - mats) * 0.035 * veins
 colour = np.clip(colour * (1 + detail)[..., None] * (1 + mats * 0.10 * np.clip(run, -1, 1))[..., None] ** np.array((0.0, 1.0, 2.5)), 0.004, 0.9)
 z = z + crust * (1 - pool) * 0.02 * veins - 0.25 * stream
-ground = desert.sheet("ground", x, y, z, [("true", colour), ("pool", np.maximum(pool, stream)), ("wet", np.clip(mats * 1.2, 0, 1) * (1 - pool)), ("crust", crust), ("deep", pool)])
+ground = desert.sheet("ground", x, y, z, [("true", colour), ("pool", np.maximum(pool, stream)), ("wet", np.clip(mats * 1.2 + 0.8 * crust * np.clip((330 - from_spring) / 150, 0, 1), 0, 1) * (1 - pool)), ("crust", crust), ("deep", pool)])
 
 p = desert.Paint("ground")
 base = p.colour("true")
@@ -185,6 +190,13 @@ de, dn = lx - land.e, ly - land.n
 lx, ly = de * c - dn * s, de * s + dn * c
 ok = (ly > 60) & (ly < 1100) & (seen(white, lx, ly) < 0.25)
 kit.scatter("logs", [log(k) for k in range(5)], np.stack([lx, ly, land.at(lx, ly) + 0.12], -1)[ok], 0.6 + 0.7 * r.uniform(size=ok.sum()), [1] * 5, 0.05)
+# sage and young growth between the pines
+brush = importlib.import_module("deserts-brush")
+by = np.sqrt(r.uniform(90**2, 1300**2, 260000))
+bx = r.uniform(-1, 1, len(by)) * (by * 0.42 + 4)
+thick = desert.map_coordinates(desert.soft((512, 512), 9, 44), [by / 2.4 % 512, bx / 2.4 % 512], order=1, mode="grid-wrap")
+ok = (seen(white, bx, by) < 0.12) & (seen(river.astype("f4"), bx, by) < 0.05) & (r.uniform(size=len(by)) < np.clip(0.30 + 0.30 * thick, 0.03, 1))
+kit.scatter("sage", brush.grow("sage", 5, seed=3) + brush.grow("ricegrass", 4, seed=4) + brush.grow("rabbitbrush", 4, seed=5), np.stack([bx, by, land.at(bx, by) - 0.03], -1)[ok], 0.5 + 1.1 * r.uniform(size=ok.sum()) ** 1.7, [1.2] * 5 + [1.5] * 4 + [0.8] * 4, 0.1)
 # where the road was
 my, mx = np.nonzero(made)
 i = r.choice(len(my), 900)

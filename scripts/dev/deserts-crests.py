@@ -5,7 +5,7 @@ for tufts."""
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates, maximum_filter, spline_filter
 
-STEP = 0.3
+STEP = 0.2
 
 
 class Crests:
@@ -101,7 +101,7 @@ class Crests:
         change, sure = np.zeros_like(z), np.zeros_like(z)
         change[near] = np.minimum(*flank) - z[near]
         sure[near] = strong * np.clip((away - far[near]) / 5.0, 0, 1)
-        change = np.where(sure > 0, gaussian_filter(change, 0.15 / STEP), 0)
+        change = np.where(sure > 0, gaussian_filter(change, 0.9), 0)
         return z + edge * 2.4 * np.tanh(change / 2.4) * gaussian_filter(sure, 1.5 / STEP)
 
     def off(self, x, y):
