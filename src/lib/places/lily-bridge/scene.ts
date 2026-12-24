@@ -14,6 +14,26 @@ ${ALIVE}
 float breath(vec2 at, float far) {
   return smoothstep(.45, .75, noise(vec2((at.x - .5) * .7 - uTime * .0024, log(far) * .24 + uTime * .0011)));
 }
+/** What six candles in paper lanterns do: a warm halo in the damp air, and a flame that is never quite still. */
+vec3 lanterns(vec3 light, vec2 at) {
+  if (uLight >= 1.) return light;
+  vec2 hung[6] = vec2[6](vec2(.2010, .4458), vec2(.3125, .3892), vec2(.4193, .3600), vec2(.6281, .3617), vec2(.7365, .3950), vec2(.8354, .4417));
+  vec3 own = light, warm = vec3(1., .42, .11);
+  float round_ = 0.;
+  for (int i = 0; i < 6; i++) {
+    float f = float(i);
+    float flame = .86 + .34 * (noise(vec2(uTime * .034, .13 + f * .21)) - .5) + .16 * (noise(vec2(uTime * .15, .41 + f * .17)) - .5);
+    vec2 d = (at - hung[i]) * vec2(uPlate.x / uPlate.y, 1.);
+    float r = length(d);
+    round_ += flame * (.060 * exp(-r / .018) + .012 * exp(-r / .085));
+    // the wood, the leaves and the lanterns themselves brighten and dim with it
+    own += light * (flame - .86) * 1.5 * exp(-r * r / .0022);
+    // and so does its light on the water, straight below
+    float below = smoothstep(.55, .62, at.y) * exp(-pow(d.x / .035, 2.));
+    own += light * (flame - .86) * 1.2 * below * smoothstep(.05, .3, light.r - light.b);
+  }
+  return mix(own + warm * round_, light, uLight);
+}
 vec2 stir(vec2 at, float far) {
   vec2 to = at + lean(at, far, .0020);
   float w = wet(at);
@@ -29,7 +49,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
   // so much green is strong already: the camera's full colours would make them a postcard
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.55, .62, uLight));
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.80, .62, uLight));
+  light = lanterns(light, at);
   return airlight(light, dir, min(far, 400.), 20000., mix(vec3(.008, .010, .014), vec3(.50, .54, .58), uLight));
 }
 `;

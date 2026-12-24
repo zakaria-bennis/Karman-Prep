@@ -30,7 +30,7 @@ PLACES = {
     "fern-stream": {"view": (0.85, 7.0, 34.0), "map": (-5.0, 0.6, 0.0175), "open": 0.08, "middle": 0.8, "balance": (1.04, 1.0, 0.92), "bright": (2.0, 1.6), "quality": (72, 66), "stars": (-38.0, 160, 14, 0.045, -14)},
     "marigold-creek": {"view": (0.95, -4.0, 31.0), "map": (-4.5, 0.7, 0.015), "open": 0.108, "middle": 1.0, "bright": (1.22, 0.9), "quality": (74, 68), "dusk": True},
     "rain-pond": {"view": (1.5, 6.0, 31.0), "still": True, "open": 0.07, "bright": (1.3, 0.7), "quality": (74, 68), "sky": (0.74, 0.77, 0.80), "dusk": True},
-    "lily-bridge": {"view": (1.45, -2.0, 30.0), "still": True, "open": 0.075, "bright": (1.5, 0.9), "quality": (76, 70), "dusk": True},
+    "lily-bridge": {"view": (1.45, -2.0, 30.0), "still": True, "open": 0.092, "middle": 1.3, "bright": (1.5, 2.6), "quality": (76, 70), "dusk": True},
     "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "behind": 5.5, "open": 0.07, "sheet": 0.34, "dim": 0.6, "balance": (1.05, 1.0, 0.88), "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
     "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.084, "middle": 0.55, "bright": (1.5, 0.72), "quality": (70, 64), "sky": (0.34, 0.42, 0.52), "stars": (44.0, 95, 2.5, 0.045, 27)},
