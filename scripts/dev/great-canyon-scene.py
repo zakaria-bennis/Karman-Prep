@@ -84,26 +84,28 @@ def colour(x, y, z, n, steep, bed, field):
 
 rockface = cut.stone("rock", (("marble_cliff_03", 26), ("cliff_side", 130), ("cliff_side", 620)),
                      (("aerial_rocks_04", 21), ("aerial_ground_rock", 60), ("aerial_ground_rock", 420)), drip=(5.0, 80.0), stain=0.7, calm=0.5, stony=0.016)
-shown = cut.land(cut.Cut(ground, beds, much=0.6, slope=(0.55, 1.3)), beds, EYE, HALF, 3.0, 60000, (3000 / fine, 2600 / fine), rockface, colour, SCANS, -0.75,
+hewn = cut.Cut(ground, beds, much=0.6, slope=(0.55, 1.3))  # what stands on the land stands on this
+shown = cut.land(hewn, beds, EYE, HALF, 3.0, 60000, (3000 / fine, 2600 / fine), rockface, colour, SCANS, -0.75,
                  sizes=(45, 210, 900), scale=700, ways=(15, 80, 136), apart=26.0, out=2.0, block=2.4, crack=2.4, rough=0.6)
 # the whole of the land, plain and a little lower, for the shadows of what the picture does not show
 cut.shadow(ground, shown, 9000, 40000, lower=6)
 print("land", round(time.time() - began), "s", flush=True)
 
 # junipers and scrub on every slope that holds soil, as far as one can be made out
-bushes = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]), (0.50, 0.48, 0.40), 0.5, share=0.15)
+bushes = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]), (0.38, 0.35, 0.30), 0.5, share=0.15)
 small = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.66, 0.58, 0.46), 0.5, share=0.6)
 
 
 def soil(x, y, z, level):
     clump = 0.5 + 0.5 * np.sin(x / 41 + 2 * np.sin(y / 67)) * np.sin(y / 53 + 2 * np.sin(x / 71))
     lit = flown.at(flown.lit, x, y) * (np.hypot(x, y) > 60)
-    there = lit * flown.at(flown.bush, x, y) + (1 - lit) * (0.22 + 0.45 * clump) * np.clip((z - 1150) / 500, 0.25, 1)
+    # the photograph is too coarse here for a single small shrub: where it shows none, they are speckled by chance
+    there = np.maximum(lit * flown.at(flown.bush, x, y), 0.25 + 0.45 * clump) * np.clip((z - 1150) / 500, 0.25, 1)
     return np.clip((level - 0.56) / 0.16, 0, 1) * there
 
 
-canyon.scrub("junipers", bushes, ground, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, soil)
-canyon.scrub("scrub", small, ground, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
+canyon.scrub("junipers", bushes, hewn, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, soil)
+canyon.scrub("scrub", small, hewn, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
 
 # the rim underfoot: limestone ledges with their own pinyons, from two photographs taken on it (canyons_near.py)
 CAMERA = (EYE, PITCH, HALF, height / width)
@@ -112,7 +114,7 @@ LEFT = [(0, 800), (60, 795), (110, 800), (135, 830), (132, 855), (165, 838), (20
 RIGHT = [(1600, 525), (1535, 523), (1530, 540), (1500, 550), (1495, 570), (1440, 567), (1425, 575), (1420, 590), (1405, 630), (1380, 655), (1350, 695), (1345, 705), (1303, 730), (1300, 760),
          (1295, 800), (1272, 820), (1270, 835), (1228, 862), (1236, 890), (1242, 940), (1263, 955), (1265, 1000), (1270, 1057), (1600, 1057)]
 near_by.rock("left rim", 13540060, LEFT, lambda x, y: ((1.05 * x - 20) / 1600, (1.05 * y - 120) / 1000), lambda x, y: 12 + 0.035 * (1067 - y), CAMERA,
-             (0.25, 0.20, 0.145), hue=0.25, white=(0.125, 0.165, 0.225))
+             (0.20, 0.155, 0.108), hue=0.5, white=(0.125, 0.165, 0.225), soft=0.7)
 near_by.rock("right rim", 17087015, RIGHT, lambda x, y: ((0.8 * x + 320) / 1600, (0.8 * y + 154) / 1000), lambda x, y: 16 + 0.022 * (1057 - y), CAMERA,
              (0.33, 0.25, 0.17), hue=0.2)
 

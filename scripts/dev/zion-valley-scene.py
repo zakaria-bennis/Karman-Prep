@@ -97,7 +97,8 @@ def colour(x, y, z, n, steep, bed, field):
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
 rock = cut.stone("rock", (("marble_cliff_03", 30), ("cliff_side", 150), ("cliff_side", 560)),
                  (("aerial_rocks_04", 19), ("aerial_ground_rock", 45), ("aerial_ground_rock", 260)), drip=(8.0, 190.0), layers=0.8, calm=0.35, stony=0.014)
-shown = cut.land(cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7), quiet=90), beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
+hewn = cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7), quiet=90)  # what stands on the land stands on this
+shown = cut.land(hewn, beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
                  sizes=(50, 240, 1000), scale=600, ways=(12, 74, 128), apart=30.0, out=2.2, block=3.2, crack=4.0, rough=0.7, quiet=90)
 cut.shadow(measured, shown, 4000, 12000, 1500, 5)
 
@@ -162,11 +163,11 @@ def bushy(x, y, z, level):
     return np.clip((level - 0.58) / 0.14, 0, 1) * (z > WATER + 8) * (lit * flown.at(flown.bush, x, y) + (1 - lit) * chance)
 
 
-canyon.scrub("slopes", shrubs, ground, HALF, 160, 2600, 3.6, 0.9, 4.2, r, bushy)
+canyon.scrub("slopes", shrubs, hewn, HALF, 160, 2600, 3.6, 0.9, 4.2, r, bushy)
 # pines on the ledges and in the cracks of the high walls
 pines = cut.vary(kit.grab("pine_tree_01", ["pine_tree_01_a_LOD2", "pine_tree_01_b_LOD2"]), (0.55, 0.58, 0.50), 0.4, share=0.05)
 grown = max(v.co.z for v in pines[0].data.vertices)
-canyon.scrub("pines", pines, ground, HALF, 250, 3600, 9.0, 3.5 / grown, 13.0 / grown, r,
+canyon.scrub("pines", pines, hewn, HALF, 250, 3600, 9.0, 3.5 / grown, 13.0 / grown, r,
              lambda x, y, z, level: (z > WATER + 70) * np.clip((level - 0.42) / 0.25, 0, 1) * np.clip(0.10 + 0.5 * clump(x, y, 70), 0.02, 0.6))
 
 if light == "night":
