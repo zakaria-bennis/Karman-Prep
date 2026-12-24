@@ -24,7 +24,7 @@ describe("the bridge from sub-skills to the 72", () => {
     expect([...ids].filter((id) => !used.has(id))).toEqual([]);
   });
 
-  it("says the stored five in the portal's four", () => {
+  it("says the stored five in the portal's levels", () => {
     expect([0, 1, 2, 3, 4].map((l) => toPortalLevel(l as 0 | 1 | 2 | 3 | 4))).toEqual([
       0, 1, 1, 2, 3,
     ]);

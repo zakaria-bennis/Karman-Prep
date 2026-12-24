@@ -1,5 +1,5 @@
 /* The class report: a sheet of paper, on screen and printed. Ink on cream; the levels in the
-   cards' three metals (src/app/level-colors.css). */
+   cards' four metals (src/app/level-colors.css). */
 .paper {
   --ink: #1d1a22;
   --soft: #5d5866;
@@ -114,7 +114,7 @@
   -webkit-print-color-adjust: exact;
 }
 
-/* the four levels: Not started is the paper inside an edge, then the cards' three metals */
+/* the levels: Not started is the paper inside an edge, then the cards' four metals */
 .cells i[data-level="1"] {
   background: var(--level-bronze);
 }
@@ -125,6 +125,10 @@
 
 .cells i[data-level="3"] {
   background: var(--level-gold);
+}
+
+.cells i[data-level="4"] {
+  background: var(--level-platinum);
 }
 
 .key {

@@ -20,7 +20,7 @@ const task = (id: string, from: number, over: object = {}) => ({
   ...over,
 });
 /** A finished quiz that brought a skill to `to` on a day of January. */
-const moved = (skillId: string, n: number, to = 3) => ({
+const moved = (skillId: string, n: number, to = 4) => ({
   completed_at: `2027-01-${String(n).padStart(2, "0")}T18:00:00Z`,
   level: { skillId, from: to - 1, to },
   moves: null,
@@ -85,7 +85,7 @@ describe("what the student's email says", () => {
   });
 
   it("praises only what really happened, and lately", () => {
-    const skills = { "Linear functions": { level: 3 }, "Circle theorems": { level: 3 } };
+    const skills = { "Linear functions": { level: 4 }, "Circle theorems": { level: 4 } };
     const win = (exams: object[], runs: ReturnType<typeof moved>[] = [], streak = 0) =>
       recentWin(
         { student: { exams, days: 10 }, streak, skills } as unknown as PortalData,
@@ -98,11 +98,11 @@ describe("what the student's email says", () => {
     expect(win([first, { day: 4, score: 1260 }])).toBeNull();
     expect(win([{ day: 9, score: 1260 }])).toBeNull();
     const lines = moved("m-linear-functions", 11);
-    expect(win([], [lines])).toBe("You brought Linear functions up to Gold.");
+    expect(win([], [lines])).toBe("You brought Linear functions up to Platinum.");
     expect(win([], [lines, moved("m-circles", 12)])).toContain("2 skills");
     // too long ago, on the way up, or lost again since
     expect(win([], [moved("m-linear-functions", 8)])).toBeNull();
-    expect(win([], [moved("m-linear-functions", 12, 2)])).toBeNull();
+    expect(win([], [moved("m-linear-functions", 12, 3)])).toBeNull();
     expect(win([], [moved("m-slope-and-rate-of-change", 12)])).toBeNull();
     expect(win([], [], 5)).toContain("5 day streak");
   });

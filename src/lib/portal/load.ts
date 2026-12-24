@@ -57,6 +57,7 @@ import {
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72 } from "@/lib/play/server/levels72";
 import { level72 } from "@/lib/skills/level72";
+import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { readAll } from "@/lib/db/read-all";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
@@ -70,10 +71,10 @@ const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) 
 /** Each of the 72 by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
-/** Gold skills on a past day, from the answers up to then (no saved level says when it was
+/** Platinum skills on a past day, from the answers up to then (no saved level says when it was
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
-  NAMES.filter((name) => bridgedLevel(name, levels) === 3).length;
+  NAMES.filter((name) => bridgedLevel(name, levels) === TOP_LEVEL).length;
 
 /** The runs whose saved result holds a predicted score. */
 const SCORED_KINDS = ["full-test", "diagnostic"];
@@ -550,7 +551,7 @@ export async function loadPortalData(
     bursts: trials.map((t) => t.started_at),
     testDate: ctx.testDate,
     proficientAt: (so, atMs) => proficientOf(levelsBySubSkill(so as readonly SkillAnswer[], atMs)),
-    proficientNow: Object.values(skills).filter((s) => s.level === 3).length,
+    proficientNow: Object.values(skills).filter((s) => s.level === TOP_LEVEL).length,
   });
 
   const [calendar, challengeToday, usage, satDates, settings] = await Promise.all([

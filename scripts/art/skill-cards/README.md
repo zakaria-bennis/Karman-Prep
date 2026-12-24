@@ -28,5 +28,5 @@ the 2D cards. Run both after changing a picture, a metal or a skill's name.
 | `pour.js`              | The change of metal                                                               |
 | `stage.js`             | What the app calls                                                                |
 
-A fourth metal, deep blue platinum, is drawn but not used: what earns it is the founder's to decide. It needs a fifth level in
-`src/lib/play/mastery.ts` and in the database, and `4` added to `LEVELS` in `bake.mjs`.
+The levels are 0 Not started, 1 Bronze, 2 Silver, 3 Gold and 4 Platinum (`src/lib/play/mastery.ts`). Platinum is deep blue in a
+white metal frame. `npm run cards:bake -- 4` makes one level's pictures only.

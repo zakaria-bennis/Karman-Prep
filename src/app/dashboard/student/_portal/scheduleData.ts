@@ -322,7 +322,7 @@ export interface Pick {
   skill: string;
   /** Reading and Writing, Math, how the test is taken (pacing), or a full-length exam's review. */
   subject: Subject;
-  /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold. Only a skill has a level. */
+  /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. Only a skill has a level. */
   level?: number;
   /** What is shown in place of a level. */
   value?: string;

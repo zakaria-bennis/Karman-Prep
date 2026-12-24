@@ -5,6 +5,8 @@
 //
 // Pure types, safe on the client and the server.
 
+import type { Level72 } from "@/lib/play/types";
+
 export type Activity =
   | "set" // a skill set: 8 questions on one of the 72 skills
   | "daily" // the Daily 10
@@ -14,8 +16,8 @@ export type Activity =
   | "strategy" // a strategy quiz (the compass), at most five questions
   | "review"; // reviewing mistakes
 
-/** The portal's four levels: 0 Not started, 1 Bronze, 2 Silver, 3 Gold. */
-export type Level = 0 | 1 | 2 | 3;
+/** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+export type Level = Level72;
 
 export type EndAnswer = {
   ok: boolean;

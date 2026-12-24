@@ -11,6 +11,7 @@ import { cut } from "./homeworkMotion";
 import { LeadStart } from "./LeadStart";
 import { useSkills } from "./portalData";
 import { Say } from "./settingsControls";
+import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { Section } from "./skills72";
 import { useSpot, useWorkshops } from "./Workshops";
 
@@ -85,7 +86,7 @@ export function MoreEndless({ onPlay }: { onPlay: (section: Section) => void }) 
   const skills = useSkills();
   const known = (section: Section) => {
     const all = skills[section].flatMap((d) => d.skills);
-    return all.filter((s) => s.level === 3).length / Math.max(1, all.length);
+    return all.filter((s) => s.level >= STRONG_LEVEL).length / Math.max(1, all.length);
   };
   const section = known("Math") <= known("Reading and Writing") ? "Math" : "Reading and Writing";
   return (

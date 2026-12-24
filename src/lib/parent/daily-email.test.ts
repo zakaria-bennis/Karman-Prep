@@ -23,7 +23,7 @@ const child = (over: object = {}, student: object = {}) =>
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
     today: { dailyDone: true, challengeDone: false, kept: true },
     streak: 0,
-    skills: { "Linear functions": { level: 3 }, "Circle theorems": { level: 3 } },
+    skills: { "Linear functions": { level: 4 }, "Circle theorems": { level: 4 } },
     student: { exams: [], days: 10, now: 0, log: [], ...student },
     homework: {
       work: [task("Slope", 0, { state: "done" }), task("Transitions", 0)],
@@ -46,7 +46,7 @@ const answers = (right: number, of: number) =>
   }));
 const moved = (skillId: string, day: string): MoveRun => ({
   completed_at: `${day}T18:00:00Z`,
-  level: { skillId, from: 2, to: 3 },
+  level: { skillId, from: 3, to: 4 },
   moves: null,
 });
 const LINKS = {
@@ -95,7 +95,7 @@ describe("a day with work done", () => {
     expect(html).not.toMatch(/<img|Remind/);
   });
 
-  it("tells one win: the best score, then a skill that reached Gold that day, then a skill gone well", () => {
+  it("tells one win: the best score, then a skill that reached Platinum that day, then a skill gone well", () => {
     const win = (data: Data, runs: MoveRun[] = [], right = 8) =>
       dailyEmail("Maya", data, report({ answers: answers(right, 8) }), runs, TUE).win;
     const today = moved("m-linear-functions", TUE);
@@ -119,9 +119,9 @@ describe("a day with work done", () => {
     );
     expect(win(best, [today])).toBe("1260 on today's exam, the best score yet.");
     expect(win(child({}, { exams: [{ day: 10, score: 1180 }] }))).toContain("first full-length");
-    expect(win(lower, [today])).toBe("Linear functions reached Gold, the top level.");
+    expect(win(lower, [today])).toBe("Linear functions reached Platinum, the top level.");
     expect(win(child(), [today, moved("m-circles", TUE)])).toBe(
-      "2 skills reached Gold, the top level."
+      "2 skills reached Platinum, the top level."
     );
     expect(win(child(), [moved("m-linear-functions", "2027-01-11")])).toContain("8 of 8 right");
     // nothing is made up on a day with nothing to praise

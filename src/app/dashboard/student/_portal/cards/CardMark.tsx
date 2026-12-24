@@ -8,7 +8,7 @@ export function CardMark({
   size = 26,
   label = false,
 }: {
-  /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold. */
+  /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
   level: number;
   /** Its height. */
   size?: number;

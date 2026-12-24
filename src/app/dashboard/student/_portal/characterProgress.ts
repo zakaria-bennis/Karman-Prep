@@ -2,6 +2,7 @@
 // portal already reads: skill levels, full-length exams, the longest streak and lifetime
 // coins. A challenge the portal cannot count yet (time trials, endless runs, perfect Daily 10s,
 // missed questions looked back at, the multiplier) shows no progress rather than a made-up number.
+import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { Character } from "./rewardsData";
 import type { Domain, Section } from "./skills72";
 import type { Exam } from "./progressData";
@@ -14,7 +15,7 @@ export type Facts = {
 };
 
 const proficient = (domains: Domain[]) =>
-  domains.reduce((n, d) => n + d.skills.filter((s) => s.level === 3).length, 0);
+  domains.reduce((n, d) => n + d.skills.filter((s) => s.level >= STRONG_LEVEL).length, 0);
 
 /** The character with the student's own progress: `done` is real, or 0 when it cannot be counted. */
 export function withProgress(c: Character, f: Facts): Character {
@@ -22,7 +23,10 @@ export function withProgress(c: Character, f: Facts): Character {
   const first = f.exams[0]?.score;
   const last = f.exams[f.exams.length - 1]?.score;
   const best = all
-    .map((d) => ({ n: d.skills.filter((s) => s.level === 3).length, of: d.skills.length }))
+    .map((d) => ({
+      n: d.skills.filter((s) => s.level >= STRONG_LEVEL).length,
+      of: d.skills.length,
+    }))
     .sort((a, b) => b.n / b.of - a.n / a.of)[0];
   const done: Record<string, number> = {
     Karman: 1,

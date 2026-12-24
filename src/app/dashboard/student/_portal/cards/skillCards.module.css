@@ -1,5 +1,5 @@
-/* A subject's skill cards (SkillCards.tsx), over its half of the Library's scene. The scene shows through a dark
-   veil, the same by day and by night: metal needs a dark room. */
+/* The skill cards on the whole screen (SkillCards.tsx), over the portal's own landscape. It shows through a dark veil,
+   the same by day and by night: metal needs a dark room. */
 .cards {
   --line: rgb(255 255 255 / 0.2);
   --soft: rgb(244 241 234 / 0.82);
@@ -8,7 +8,7 @@
   --side: clamp(16px, 4vw, 56px);
   --ink: #f6f3ec;
   --lens-edge: rgb(255 255 255 / 0.34);
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 2;
   display: grid;
@@ -21,7 +21,7 @@
     rgb(9 13 34 / 0.94) 84%
   );
   color: var(--ink);
-  animation: come 0.4s var(--out) 0.25s both;
+  animation: come 0.22s var(--out) both;
 }
 
 @keyframes come {
@@ -153,12 +153,6 @@
   display: none;
 }
 
-.whole.whole {
-  min-height: 40px;
-  padding: 0 14px;
-  font-size: 15px;
-}
-
 /* ---- the domains: one line that slides on a phone, a list at the side on a computer ---- */
 .domains {
   position: relative;
@@ -191,28 +185,8 @@
 }
 
 .metals {
-  display: flex;
-  gap: 3px;
-  height: 5px;
+  display: block;
   margin-top: 7px;
-}
-
-.metals i {
-  flex: 1;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.18);
-}
-
-.metals [data-level="1"] {
-  background: var(--level-bronze);
-}
-
-.metals [data-level="2"] {
-  background: var(--level-silver);
-}
-
-.metals [data-level="3"] {
-  background: var(--level-gold);
 }
 
 /* where the ring stands; the canvas under it takes the finger */
@@ -403,11 +377,6 @@
     display: inline;
   }
 
-  .whole.whole {
-    min-height: 44px;
-    font-size: 16px;
-  }
-
   .domains {
     display: grid;
     grid-row: 2 / 4;
@@ -526,17 +495,12 @@
   }
 
   .sections button {
-    font-size: 14.500px;
+    font-size: 14.5px;
     white-space: nowrap;
   }
 
-  .whole.whole {
-    padding: 0 10px;
-    font-size: 14px;
-  }
-
   .under p {
-    font-size: 14.500px;
+    font-size: 14.5px;
   }
 }
 

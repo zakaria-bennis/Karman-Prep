@@ -79,11 +79,11 @@ export interface ChildView {
   student: Student;
   /** Today's work and the week so far (today.ts), as the student's own Today page has it. */
   day: DayView;
-  /** Skills at each level (0 not started to 3 proficient), by section. */
-  skills: { section: "Reading and Writing" | "Math"; levels: [number, number, number, number] }[];
-  /** The skills that became Gold and still are, newest first, with the day each did. */
+  /** Skills at each level (from Not started to Platinum), by section. */
+  skills: { section: "Reading and Writing" | "Math"; levels: number[] }[];
+  /** The skills that became Platinum and still are, newest first, with the day each did. */
   raised: Raised[];
-  /** How many skills were Gold at the end of each day of the student's log, today last. */
+  /** How many skills were Platinum at the end of each day of the student's log, today last. */
   proficient: number[];
   /** What they are working on now: the study plan's skills for the week, or the three that cost the most
    *  on the last exam. Each with what it asks, in plain words. */

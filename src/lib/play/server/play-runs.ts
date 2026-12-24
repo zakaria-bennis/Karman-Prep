@@ -40,7 +40,7 @@ const REVIEW_SIZE = 10;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 /** The old engine's five levels for a portal level, to pick a starting difficulty. */
-const OLD_LEVEL = [0, 2, 3, 4] as const;
+const OLD_LEVEL = [0, 2, 3, 4, 4] as const;
 const subjectOf = (section: Section72): "math" | "reading" =>
   section === "Math" ? "math" : "reading";
 
@@ -221,9 +221,10 @@ export async function startEndless(
     }
   }
   if (!pool.items.length) throw new Error("No distinct approved questions are available");
-  // a domain run leans on the skills the student knows least (Not started 4 to Gold 1)
+  // a domain run leans on the skills the student knows least (Not started 4, Gold and Platinum 1)
   const weights: Record<string, number> = {};
-  for (const s of skills) weights[s.id] = scope.kind === "domain" ? 4 - (levels.get(s.id) ?? 0) : 1;
+  for (const s of skills)
+    weights[s.id] = scope.kind === "domain" ? Math.max(1, 4 - (levels.get(s.id) ?? 0)) : 1;
   // the run's questions: spread over the skills, never-answered first
   const bySkill = new Map<string, typeof pool.items>();
   for (const item of pool.items)

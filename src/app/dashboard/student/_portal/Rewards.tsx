@@ -2,6 +2,8 @@
 
 // Rewards (2026-11-16), built from what the founder has settled and marked where it is a guess
 // (rewardsData.ts says which is which).
+//   Skill cards  how many stand at each metal, the best ones small, and a button that opens every card on
+//                the whole screen in 3D (RewardsCards.tsx, cards/SkillCards.tsx).
 //   Coins        what the student holds, the multiplier their
 //                challenge-question streak has earned (a quarter more each day, up to 5x), and where
 //                this week's coins came from.
@@ -31,7 +33,11 @@ import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
 import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories";
 import type { Trail } from "./MistakeLog";
+import type { Found } from "./skillLink";
 import { getEquipped, setEquipped } from "./equipped";
+import SkillCards from "./cards/SkillCards";
+import { RewardsCards } from "./RewardsCards";
+import { useTabHome } from "./tabHome";
 import MysteryBox, { Coin } from "./RewardsBox";
 import RewardsGlass from "./RewardsGlass";
 import { PassIcon } from "./RewardsPassIcon";
@@ -61,21 +67,27 @@ import { useStill } from "@/lib/painting/useStill";
 import { NOT_SAVED } from "./saveMark";
 import { say } from "./say";
 
-const PAGES = ["Box", "Coins", "Passes", "Characters"] as const;
+const PAGES = ["Cards", "Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
 const times = (n: number) => `${n}x`;
 
 export default function Rewards({
   rail,
   onTrail,
+  onSkill,
 }: {
   /** the desktop rail; null until the screen is known (panels.ts) */
   rail: boolean | null;
   /** Tells the page what its title and way back should say while the wardrobe is open. */
   onTrail: (trail: Trail | null) => void;
+  /** Opens a skill's own page in the Library. */
+  onSkill: (found: Found) => void;
 }) {
   const still = useStill();
-  const [page, setPage] = useState<(typeof PAGES)[number]>("Box");
+  const [page, setPage] = useState<(typeof PAGES)[number]>("Cards");
+  /* every skill card on the whole screen: opened by its button (true) or on one card (its skill) */
+  const [cards, setCards] = useState<string | true | null>(null);
+  useTabHome("rewards", () => setCards(null));
   /* a signed-in student's own coins, things and passes, saved as they change */
   const data = usePortalData();
   const real = data?.rewards ?? null;
@@ -204,6 +216,14 @@ export default function Rewards({
   const has = chosen.done >= chosen.of;
   const hidden = chosen.mystery && !has;
 
+  if (cards)
+    return (
+      <SkillCards
+        asked={cards === true ? undefined : cards}
+        onSkill={(section, skill, domain) => onSkill({ section, skill, domain })}
+        onBack={() => setCards(null)}
+      />
+    );
   if (wardrobe)
     return (
       <Wardrobe
@@ -259,6 +279,12 @@ export default function Rewards({
             ))}
           </div>
         </>
+      )}
+
+      {show("Cards") && (
+        <div className={lib.panel} {...on("Cards")}>
+          <RewardsCards onOpen={(skill) => setCards(skill ?? true)} />
+        </div>
       )}
 
       {show("Coins") && (

@@ -1,5 +1,5 @@
-/* A skill's level is the metal of its card (founder, 2026-12-24, in place of the three blues): bronze, silver and gold,
-   in one place. The same by day and by night. The small cards (cards/cardMark.module.css), the Library's ring and
+/* A skill's level is the metal of its card (founder, 2026-12-24, in place of the three blues): bronze, silver, gold and
+   platinum's blue, in one place. The same by day and by night. The small cards (cards/cardMark.module.css), the Library's ring and
    bands (library.module.css), every portal that shares them and the school's class report all read these. A card not
    started yet is raw dark metal. */
 :root {
@@ -7,4 +7,5 @@
   --level-bronze: #b9774a;
   --level-silver: #b9c2ce;
   --level-gold: #dea62c;
+  --level-platinum: #2f86e0;
 }

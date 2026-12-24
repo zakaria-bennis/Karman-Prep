@@ -6,7 +6,7 @@ import type { Level72 } from "./types";
 
 const oks = (pattern: string) => [...pattern].map((c) => ({ ok: c === "1" }));
 
-describe("skill set mastery (3, 4, 5 right in a row)", () => {
+describe("skill set mastery (3, 4, 5, 6 right in a row)", () => {
   it("counts the longest run, a rescued miss counting as right", () => {
     expect(bestRun(oks("11011100"))).toBe(3);
     expect(bestRun([{ ok: true }, { ok: false, rescued: true }, { ok: true }])).toBe(3);
@@ -18,7 +18,9 @@ describe("skill set mastery (3, 4, 5 right in a row)", () => {
     expect(setMove(1, oks("01111000"), true).to).toBe(2);
     expect(setMove(2, oks("11110111"), true).to).toBe(2);
     expect(setMove(2, oks("01111100"), true).to).toBe(3);
-    expect(setMove(3, oks("11111111"), true).to).toBe(3);
+    expect(setMove(3, oks("11111011"), true).to).toBe(3);
+    expect(setMove(3, oks("01111110"), true).to).toBe(4);
+    expect(setMove(4, oks("11111111"), true).to).toBe(4);
   });
   it("reads saved answers with their hint, so a hinted answer breaks the run (data audit, 2026-12-04)", () => {
     const row = (n: number, isCorrect: boolean, usedHint = false) => ({
@@ -26,7 +28,7 @@ describe("skill set mastery (3, 4, 5 right in a row)", () => {
       isCorrect,
       usedHint,
     });
-    // three right in a row, but the middle one was given with the hint open: not Learning
+    // three right in a row, but the middle one was given with the hint open: not Bronze
     const hinted = [row(1, true), row(2, true, true), row(3, true), row(4, false)];
     expect(setMove(0, setAnswersOf(hinted), true).to).toBe(0);
     expect(setMove(0, setAnswersOf(hinted.map((r) => ({ ...r, usedHint: false }))), true).to).toBe(
@@ -59,9 +61,9 @@ describe("the study plan's easier and harder sets", () => {
 });
 
 describe("Daily 10 moves", () => {
-  const levels: Record<string, Level72> = { a: 0, b: 1, c: 2, d: 3 };
+  const levels: Record<string, Level72> = { a: 0, b: 1, c: 2, d: 3, e: 4 };
   const of = (id: string) => levels[id] ?? 0;
-  it("all right moves a skill up one; any miss moves it down one, never below Learning", () => {
+  it("all right moves a skill up one; any miss moves it down one, never below Bronze", () => {
     const moves = dailyMoves(of, [
       { skillId: "a", ok: true },
       { skillId: "b", ok: false },
@@ -72,6 +74,13 @@ describe("Daily 10 moves", () => {
     expect(moves).toEqual([
       { skillId: "a", from: 0, to: 1 },
       { skillId: "c", from: 2, to: 1 },
+    ]);
+  });
+  it("never makes Platinum, and a miss takes Platinum down to Gold", () => {
+    expect(dailyMoves(of, [{ skillId: "d", ok: true }])).toEqual([]);
+    expect(dailyMoves(of, [{ skillId: "e", ok: true }])).toEqual([]);
+    expect(dailyMoves(of, [{ skillId: "e", ok: false }])).toEqual([
+      { skillId: "e", from: 4, to: 3 },
     ]);
   });
   it("a Not started skill stays put on a miss", () => {

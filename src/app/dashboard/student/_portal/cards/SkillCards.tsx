@@ -1,24 +1,29 @@
 "use client";
-// A subject's skill cards, opened from its sign in the Library (LibraryHero.tsx; founder, 2026-12-24: "I want the
-// cards"). Every skill has a card, whose metal is its level. A domain's cards stand in a ring in 3D, or all four
-// domains lie side by side in 2D: whichever the student prefers, kept on the device. The card to do next is in
-// front, and what each card needs for its next metal is said under it, with Start. A press on it brings it close.
+// The student's skill cards on the whole screen, opened from Rewards (RewardsCards.tsx; founder, 2026-12-24: the
+// Library stays plain, and this is where a student goes to see them in full). Every skill has a card, whose metal is
+// its level. A domain's cards stand in a ring in 3D, or all four domains lie side by side in 2D: whichever the student
+// prefers, kept on the device. What each card needs for its next metal is said under it, with Start. A press on it
+// brings it close.
 import { useCallback, useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { cover } from "@/lib/flight/hold";
+import { useStill } from "@/lib/painting/useStill";
 import type { NextSet } from "@/lib/skills/next-set";
 import { setMinutes } from "@/lib/study-plan/minutes";
 import { Chevron } from "../LibrarySign";
-import { LEVELS, SECTIONS, type Domain, type Section, type Skill } from "../skills72";
+import { useSkills } from "../portalData";
+import { LEVELS, SECTIONS, TOP, type Domain, type Section, type Skill } from "../skills72";
 import { StartArrow } from "../StartArrow";
+import { useNextSets } from "../useNextSets";
 import { cardId, cardPicture, nextMetal } from "./card";
 import { CardClose, ShareIcon } from "./CardClose";
 import { CardPic } from "./CardPic";
+import { Metals } from "./Metals";
 import { startRing, type Ring, type RingCard } from "./ring";
 import { ShareCards } from "./ShareCards";
 import { useView } from "./useView";
 import styles from "./skillCards.module.css";
 
-const TOP = LEVELS.length - 1;
 const held = (skills: Skill[]) => skills.filter((s) => s.level > 0).length;
 const ringOf = (skills: Skill[]): RingCard[] =>
   skills.flatMap((s) => {
@@ -26,51 +31,66 @@ const ringOf = (skills: Skill[]): RingCard[] =>
     return id ? [{ id, level: s.level }] : [];
   });
 
-/** One part a card, the best first, each in its metal. */
-function Metals({ skills }: { skills: Skill[] }) {
+type CardsProps = {
+  /** The card it was opened on, if one was pressed. */
+  asked?: string;
+  onSkill: (section: Section, skill: Skill, domain: string) => void;
+  onBack: () => void;
+};
+
+export default function SkillCards({ asked, ...rest }: CardsProps) {
+  const all = useSkills();
+  const { next, start, layer } = useNextSets();
+  const [section, setSection] = useState<Section>(
+    () =>
+      SECTIONS.find((s) => all[s].some((d) => d.skills.some((k) => k.name === asked))) ??
+      SECTIONS[0]
+  );
+  // the landscape behind holds still, so the cards have the whole of the graphics to themselves
+  useEffect(() => cover(), []);
   return (
-    <span className={styles.metals} aria-hidden="true">
-      {[...skills]
-        .sort((a, b) => b.level - a.level)
-        .map((s) => (
-          <i key={s.name} data-level={s.level} />
-        ))}
-    </span>
+    <>
+      <Subject
+        key={section}
+        section={section}
+        domains={all[section]}
+        next={next[section]}
+        asked={asked}
+        onStart={start}
+        onSection={setSection}
+        {...rest}
+      />
+      {layer}
+    </>
   );
 }
 
-export function SkillCards({
+function Subject({
   section,
   domains,
   next,
-  still,
+  asked,
   onStart,
   onSkill,
   onSection,
-  onWhole,
   onBack,
-}: {
+}: CardsProps & {
   section: Section;
   domains: Domain[];
+  /** The set to do next in this subject. */
   next: NextSet;
-  still: boolean;
   onStart: (skill: Pick<Skill, "name">, from: Element) => void;
-  onSkill: (skill: Skill, domain: string) => void;
   onSection: (section: Section) => void;
-  /** The whole library of the subject. */
-  onWhole: () => void;
-  onBack: () => void;
 }) {
-  const home = Math.max(
-    0,
-    domains.findIndex((d) => d.skills.some((s) => s.name === next.name))
-  );
+  const still = useStill();
+  const has = (name?: string) => domains.findIndex((d) => d.skills.some((s) => s.name === name));
+  const home = Math.max(0, has(asked) >= 0 ? has(asked) : has(next.name));
   const [at, setAt] = useState(home);
   const domain = domains[at];
-  /** Where a domain opens: on the card to do next, else on its first card short of Gold. */
+  /** Where a domain opens: on the card to do next, else on its first card short of Platinum. */
   const first = useCallback(
-    (d: Domain) => {
-      const due = d.skills.findIndex((s) => s.name === next.name);
+    (d: Domain, wanted = next.name) => {
+      const due = d.skills.findIndex((s) => s.name === wanted);
       return due >= 0
         ? due
         : Math.max(
@@ -80,8 +100,8 @@ export function SkillCards({
     },
     [next.name]
   );
-  const [front, setFront] = useState(() => first(domain));
-  const [close, setClose] = useState<string | null>(null);
+  const [front, setFront] = useState(() => first(domain, has(asked) >= 0 ? asked : undefined));
+  const [close, setClose] = useState<string | null>(() => (has(asked) >= 0 ? asked! : null));
   const [sharing, setSharing] = useState<string | true | null>(null);
   const [view, setView] = useView();
   /** This browser cannot draw the ring: the 2D cards are the only ones. */
@@ -124,9 +144,11 @@ export function SkillCards({
   }, [flat, pictures]);
 
   // what the ring reads as it moves
-  const now = useRef({ domain, front });
+  const closeId = closeSkill ? cardId(closeSkill.name) : null;
+  const closeLevel = closeSkill?.level ?? 0;
+  const now = useRef({ domain, front, closeId, closeLevel });
   useEffect(() => {
-    now.current = { domain, front };
+    now.current = { domain, front, closeId, closeLevel };
   });
 
   // the ring, while cards are seen in 3D
@@ -145,7 +167,10 @@ export function SkillCards({
       (made) => {
         if (gone) return made.dispose();
         ring.current = made;
-        made.show(ringOf(now.current.domain.skills), now.current.front, true);
+        const is = now.current;
+        made.show(ringOf(is.domain.skills), is.front, true);
+        // opened on one card: it is close from the start
+        if (is.closeId) made.close({ id: is.closeId, level: is.closeLevel });
       },
       () => !gone && setFlatOnly(true)
     );
@@ -162,8 +187,6 @@ export function SkillCards({
     ring.current?.show(ringOf(now.current.domain.skills), now.current.front, false);
   }, [metals]);
 
-  const closeId = closeSkill ? cardId(closeSkill.name) : null;
-  const closeLevel = closeSkill?.level ?? 0;
   useEffect(() => {
     ring.current?.close(closeId ? { id: closeId, level: closeLevel } : null);
   }, [closeId, closeLevel]);
@@ -184,6 +207,7 @@ export function SkillCards({
       className={styles.cards}
       data-view={flat ? "2D" : "3D"}
       data-close={close ? "" : undefined}
+      data-covers
       onKeyDown={(e) => {
         if (sharing) return;
         if (e.key === "Escape") away();
@@ -197,7 +221,7 @@ export function SkillCards({
       <header className={styles.top}>
         <button ref={back} type="button" className={styles.back} onClick={away}>
           <Chevron />
-          {close ? "Skill cards" : "Library"}
+          {close ? "Skill cards" : "Rewards"}
         </button>
         {!close && (
           <>
@@ -241,9 +265,6 @@ export function SkillCards({
                   <span>Share</span>
                 </button>
               )}
-              <button type="button" className={`${kit.quiet} ${styles.whole}`} onClick={onWhole}>
-                Full library
-              </button>
             </div>
           </>
         )}
@@ -257,7 +278,7 @@ export function SkillCards({
           near={near}
           note={closeSkill.name === next.name ? why(next) : undefined}
           onStart={(from) => onStart(closeSkill, from)}
-          onMore={() => onSkill(closeSkill, closeDomain)}
+          onMore={() => onSkill(section, closeSkill, closeDomain)}
           onShare={closeSkill.level > 0 ? () => setSharing(closeSkill.name) : undefined}
         />
       ) : flat ? (
@@ -270,7 +291,9 @@ export function SkillCards({
                   {held(d.skills)} of {d.skills.length} cards
                 </small>
               </h3>
-              <Metals skills={d.skills} />
+              <span className={styles.metals}>
+                <Metals skills={d.skills} />
+              </span>
               <ul>
                 {d.skills.map((s) => (
                   <li key={s.name}>
@@ -294,7 +317,9 @@ export function SkillCards({
                 <small>
                   {held(d.skills)} of {d.skills.length} cards
                 </small>
-                <Metals skills={d.skills} />
+                <span className={styles.metals}>
+                  <Metals skills={d.skills} />
+                </span>
               </button>
             ))}
           </nav>

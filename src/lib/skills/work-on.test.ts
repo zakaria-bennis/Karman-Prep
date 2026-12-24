@@ -13,6 +13,12 @@ it("takes what cost the most on the last exam, then the week's focus, then the l
   expect(workOn("Math", { levels })).toBe(third);
 });
 
+it("leaves Gold skills until everything else is Gold, then takes the ones short of Platinum", () => {
+  const gold = Object.fromEntries(math.map((s) => [s.name, 3]));
+  expect(workOn("Math", { levels: { ...gold, [third.name]: 0 } })).toBe(third);
+  expect(workOn("Math", { levels: { ...gold, [first.name]: 4 } })).toBe(second);
+});
+
 it("starts a new student at the first skill of the section", () => {
   expect(workOn("Math", { levels: {} })).toBe(first);
   expect(workOn("Reading and Writing", { levels: {} }).section).toBe("Reading and Writing");

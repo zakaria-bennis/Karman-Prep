@@ -55,8 +55,8 @@ export function recentWin(
     today,
     WIN_DAYS
   );
-  if (up.length === 1) return `You brought ${up[0].name} up to Gold.`;
-  if (up.length > 1) return `You brought ${up.length} skills up to Gold in the last few days.`;
+  if (up.length === 1) return `You brought ${up[0].name} up to Platinum.`;
+  if (up.length > 1) return `You brought ${up.length} skills up to Platinum in the last few days.`;
   if (data.streak >= 3) return `You're on a ${data.streak} day streak.`;
   return null;
 }

@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+// The skill cards live in Rewards (founder, 2026-12-24): a quiet section with how many stand at each metal and the best
+// ones, and one button that opens every card on the whole screen. No 3D is drawn here, so the 2D cards show.
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { PortalData } from "@/lib/portal/data";
+
+vi.mock("server-only", () => ({}));
+const play = vi.fn();
+vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
+vi.mock("./cards/ring", () => ({ startRing: () => Promise.reject(new Error("no 3D here")) }));
+vi.mock("./RewardsBox", () => ({ default: () => null, Coin: () => null }));
+vi.mock("./RewardsGlass", () => ({ default: () => null }));
+
+const { default: Rewards } = await import("./Rewards");
+const { PortalDataProvider } = await import("./portalData");
+const { tabHome } = await import("./tabHome");
+
+const openSkill = vi.fn();
+const show = (skills: Record<string, { level: number }>) => {
+  const data = {
+    skills,
+    reinforce: [],
+    student: { exams: [], log: [] },
+    bestStreak: 0,
+    rewards: {
+      coins: 0,
+      owned: [],
+      passes: {},
+      week: [],
+      lifetime: 0,
+      today: 0,
+      bestDay: 0,
+      multiplier: { now: 1, top: 1 },
+    },
+  } as unknown as PortalData;
+  render(
+    <PortalDataProvider data={data}>
+      <Rewards rail={true} onTrail={() => {}} onSkill={openSkill} />
+    </PortalDataProvider>
+  );
+};
+const section = () => within(screen.getByRole("region", { name: "Skill cards" }));
+beforeEach(() => vi.clearAllMocks());
+
+it("counts the cards at each metal and shows the best ones first", () => {
+  show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
+  const counts = section().getAllByRole("list")[0];
+  expect(
+    within(counts)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent)
+  ).toEqual(["Platinum1", "Gold0", "Silver1", "Bronze1", "Not started69"]);
+  const best = section().getByRole("list", { name: "Your best cards" });
+  expect(
+    within(best)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label"))
+  ).toEqual(["Circle theorems, Platinum", "Percentages, Silver", "Radians, Bronze"]);
+});
+
+it("tells a new student how the first card is earned", () => {
+  show({});
+  expect(
+    section().getByText("Your first card: get 3 right in a row in one set for Bronze.")
+  ).toBeInTheDocument();
+});
+
+it("opens every card on the whole screen, one card close, its set, its skill, and comes back", async () => {
+  show({ Percentages: { level: 3 } });
+  fireEvent.click(section().getByRole("button", { name: "Percentages, Gold" }));
+  expect(await screen.findByText("Get 6 right in a row in one set for Platinum.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+  expect(play.mock.calls[0][0]).toMatchObject({ kind: "set", skill: "Percentages" });
+  fireEvent.click(screen.getByRole("button", { name: "Lesson and more" }));
+  expect(openSkill).toHaveBeenCalledWith(
+    expect.objectContaining({ section: "Math", skill: expect.objectContaining({ level: 3 }) })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Skill cards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reading and Writing" }));
+  expect(await screen.findByRole("button", { name: /^Supporting details/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Rewards" }));
+  // and Rewards in the menu closes them too
+  fireEvent.click(section().getByRole("button", { name: "See in 3D" }));
+  expect(screen.queryByRole("region", { name: "Skill cards" })).toBeNull();
+  act(() => tabHome("rewards"));
+  expect(section().getByRole("button", { name: "See in 3D" })).toBeInTheDocument();
+});

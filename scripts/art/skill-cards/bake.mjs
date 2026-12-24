@@ -1,5 +1,6 @@
-// Takes each card's picture with the engine itself, one a level: public/skill-cards/<skill id>-<level>.webp, 0 to 3. They
-// are the 2D cards, and stand in for the 3D ones until those are ready. Run after build.mjs: `npm run cards:bake`.
+// Takes each card's picture with the engine itself, one a level: public/skill-cards/<skill id>-<level>.webp, 0 to 4. They
+// are the 2D cards, and stand in for the 3D ones until those are ready. Run after build.mjs: `npm run cards:bake`, or
+// `npm run cards:bake -- 4` for some levels only.
 import { existsSync, readFileSync } from "node:fs";
 import http from "node:http";
 import { dirname, join } from "node:path";
@@ -8,7 +9,8 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../../../public/skill-cards");
-const LEVELS = [0, 1, 2, 3];
+const asked = process.argv.slice(2).map(Number);
+const LEVELS = asked.length ? asked : [0, 1, 2, 3, 4];
 const TYPE = { js: "text/javascript", woff2: "font/woff2", webp: "image/webp" };
 const server = http
   .createServer((q, r) => {

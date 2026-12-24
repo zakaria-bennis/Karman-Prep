@@ -43,7 +43,7 @@ import { addDays } from "@/lib/dates/calendar-days";
 import { dateOf, streakOf, type DayLog, type Student } from "./progressData";
 import styles from "./progressDetails.module.css";
 import { clock, minSec, type StatKey } from "./progressStats";
-import { LEVELS, SECTIONS } from "./skills72";
+import { LEVELS, SECTIONS, TOP } from "./skills72";
 import { usePortalData, useSkills } from "./portalData";
 
 /** Panes still drawn from stand-in breakdowns (progressBreakdowns.ts), not the student's own answers:
@@ -321,11 +321,11 @@ export default function Details({
                   <div
                     className={lib.ring}
                     role="img"
-                    aria-label={`${counts[3]} of ${skills.length}`}
+                    aria-label={`${counts[TOP]} of ${skills.length}`}
                   >
                     <i style={{ background: ringOf(counts) }} />
                     <p>
-                      <b>{counts[3]}</b>
+                      <b>{counts[TOP]}</b>
                       of {skills.length}
                     </p>
                   </div>

@@ -17,6 +17,7 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
+import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
 import { Buddy } from "../HomeworkBuddy";
 import hw from "../homework.module.css";
@@ -102,8 +103,8 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
         if (tone === "tough") return [lesson, again, review];
         if (tone === "middle") return [review, again, lesson];
         if (tone === "strong") return [again, review];
-        // Gold: there is no level left to climb here, so the way on is another skill
-        return view.level?.to === 3 ? [skill, again] : [again, skill];
+        // Gold is strong enough to go on to a weaker skill first; Platinum is one press beside it
+        return (view.level?.to ?? 0) >= STRONG_LEVEL ? [skill, again] : [again, skill];
       }
       case "daily":
         return missed ? [review, done] : [done];

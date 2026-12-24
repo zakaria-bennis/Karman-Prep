@@ -75,7 +75,7 @@ export const STATS: Record<StatKey, Stat> = {
     ...plain,
   },
   skills: {
-    name: "Gold cards",
+    name: "Platinum skills",
     after: `of ${SKILLS}`,
     show: count,
     moved: (n) => `${sign(n)}${Math.abs(n)}`,

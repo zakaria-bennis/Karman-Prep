@@ -4,8 +4,8 @@
 // Pure types, safe on the client and the server.
 import type { CoinActivity } from "@/lib/coins/earn";
 
-/** The portal's four levels: 0 Not started, 1 Bronze, 2 Silver, 3 Gold. */
-export type Level72 = 0 | 1 | 2 | 3;
+/** A skill's level: 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+export type Level72 = 0 | 1 | 2 | 3 | 4;
 
 export type PlayMode = "set" | "daily" | "endless" | "review" | "trial";
 

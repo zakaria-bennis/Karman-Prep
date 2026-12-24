@@ -14,8 +14,9 @@ it("has a picture for each of the 72 skills in each metal", () => {
 });
 
 it("says what earns the next metal, as the level rule has it", () => {
-  expect(EARNED_BY).toEqual(["", "3 in a row", "4 in a row", "5 in a row"]);
+  expect(EARNED_BY).toEqual(["", "3 in a row", "4 in a row", "5 in a row", "6 in a row"]);
   expect(nextMetal(0)).toBe("Get 3 right in a row in one set for Bronze.");
   expect(nextMetal(2)).toBe("Get 5 right in a row in one set for Gold.");
-  expect(nextMetal(3)).toMatch(/Daily 10 drops it to Silver/);
+  expect(nextMetal(3)).toBe("Get 6 right in a row in one set for Platinum.");
+  expect(nextMetal(4)).toMatch(/Daily 10 drops it to Gold/);
 });

@@ -34,22 +34,23 @@ commit 08c8c76.** A new shared token goes in `src/app/tokens.css`.
 
 ## 2. Color
 
-| Role                       | Token                   | Light                 | Dark                  |
-| -------------------------- | ----------------------- | --------------------- | --------------------- |
-| Text                       | `--ink`                 | `#1d1a22`             | `#f6f1e7`             |
-| Quiet text                 | `--soft`                | ink at 90%            | ink at 90%            |
-| The action color (the 10)  | `--go` / `--on-go`      | `#0a5a43` / `#fffdf8` | `#8fe6c3` / `#0d241c` |
-| Level: Learning            | `--level-learning`      | `#c5dcff`             | the same              |
-| Level: Understanding       | `--level-understanding` | `#5f9dff`             | the same              |
-| Level: Proficient          | `--level-proficient`    | `#1457e0`             | the same              |
-| Light green                | `--p1`                  | `#86d0ac`             | `#9be0c0`             |
-| Green                      | `--p2`                  | `#38a47b`             | `#45b48a`             |
-| Deep green                 | `--p3`                  | `#0a5a43`             | `#0e6f53`             |
-| Good                       | `--up`                  | `--p3`                | `--p1`                |
-| Warm (due, needs you)      | `--warm`                | `#b8620c`             | `#ffb054`             |
-| Bad (late, missed, delete) | `--down`                | `#c0392b`             | `#ff8d7e`             |
-| An empty bar or ring       | `--track`               | ink at 10%            | ink at 10%            |
-| Hover wash                 | `--hover`               | white at 13%          | white at 6%           |
+| Role                       | Token              | Light                 | Dark                  |
+| -------------------------- | ------------------ | --------------------- | --------------------- |
+| Text                       | `--ink`            | `#1d1a22`             | `#f6f1e7`             |
+| Quiet text                 | `--soft`           | ink at 90%            | ink at 90%            |
+| The action color (the 10)  | `--go` / `--on-go` | `#0a5a43` / `#fffdf8` | `#8fe6c3` / `#0d241c` |
+| Level: Bronze              | `--level-bronze`   | `#b9774a`             | the same              |
+| Level: Silver              | `--level-silver`   | `#b9c2ce`             | the same              |
+| Level: Gold                | `--level-gold`     | `#dea62c`             | the same              |
+| Level: Platinum            | `--level-platinum` | `#2f86e0`             | the same              |
+| Light green                | `--p1`             | `#86d0ac`             | `#9be0c0`             |
+| Green                      | `--p2`             | `#38a47b`             | `#45b48a`             |
+| Deep green                 | `--p3`             | `#0a5a43`             | `#0e6f53`             |
+| Good                       | `--up`             | `--p3`                | `--p1`                |
+| Warm (due, needs you)      | `--warm`           | `#b8620c`             | `#ffb054`             |
+| Bad (late, missed, delete) | `--down`           | `#c0392b`             | `#ff8d7e`             |
+| An empty bar or ring       | `--track`          | ink at 10%            | ink at 10%            |
+| Hover wash                 | `--hover`          | white at 13%          | white at 6%           |
 
 Gold is the accent of the public site and of tutor and admin main buttons at night; it is never orange.
 Color carries meaning through a pill, a mark or a bar's own fill, never through a tinted card.

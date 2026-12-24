@@ -820,6 +820,11 @@
   display: none;
 }
 
+/* a page that covers the whole screen has its own name and way back (cards/SkillCards.tsx) */
+.main:has([data-covers]) .crumbs {
+  visibility: hidden;
+}
+
 /* The menus while the screen is not known (every portal, navForms.ts): the rail's list and the bar's are both
    drawn, and the screen's own width shows one. */
 @media (min-width: 960px) and (hover: hover) {

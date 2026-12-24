@@ -169,22 +169,32 @@
   padding: 0 8px;
 }
 
-/* progress in one color: a gold line that fills */
+/* where the skills stand: one line cut by metal, that fills */
 .band {
+  display: flex;
   flex: 1 0 100%;
-  height: 6px;
-  border-radius: 3px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 3.5px;
   background: rgb(255 255 255 / 0.26);
-}
-
-.band i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--gold);
-  box-shadow: 0 0 12px var(--gold-glow);
   transform-origin: 0 50%;
   animation: fill 1.2s var(--out) 0.5s both;
+}
+
+.band [data-level="4"] {
+  background: var(--level-platinum);
+}
+
+.band [data-level="3"] {
+  background: var(--level-gold);
+}
+
+.band [data-level="2"] {
+  background: var(--level-silver);
+}
+
+.band [data-level="1"] {
+  background: var(--level-bronze);
 }
 
 @keyframes fill {

@@ -1,5 +1,5 @@
 // One skill card seen close: in 3D it can be turned round by hand (ring.ts draws it in `near`), in 2D it is its
-// picture. Beside it stand its three metals, with what earns each, so how a skill moves up is clear before it is
+// picture. Beside it stand its four metals, with what earns each, so how a skill moves up is clear before it is
 // started (founder, 2026-12-23). Start begins its set; its lesson and everything else are one press away.
 import type { RefObject } from "react";
 import kit from "@/components/portal-kit/kit.module.css";

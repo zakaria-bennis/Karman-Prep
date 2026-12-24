@@ -22,6 +22,10 @@
   background: color-mix(in srgb, var(--level-gold) 24%, var(--level-none));
 }
 
+.card[data-level="4"] {
+  background: color-mix(in srgb, var(--level-platinum) 24%, var(--level-none));
+}
+
 /* the picture has a sliver of air round the card, for its soft edge */
 .card img {
   position: absolute;

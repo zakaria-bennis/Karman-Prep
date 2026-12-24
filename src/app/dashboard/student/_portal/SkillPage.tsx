@@ -4,7 +4,7 @@
 // (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
 // (SkillLesson.tsx, done in its own player), and everything else at the right, made livelier:
 //   the student's own character, dressed as they have it, looking round
-//   where they stand: the skill's card in each metal, theirs lit, and what earns the next one
+//   where they stand: the skill's card in each of its four metals, theirs lit, and what earns the next one
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
 //   Start; then, small, Endless mode, Time trial and Review mistakes
@@ -19,6 +19,7 @@ import gsap from "gsap";
 import { useLayoutEffect, useRef } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
+import { clampLevel72 } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { nextMetal } from "./cards/card";
 import { CardPic } from "./cards/CardPic";
@@ -59,20 +60,23 @@ const TO_REVIEW = 3;
 function Trail({ name: skill, level }: { name: string; level: number }) {
   return (
     <ol className={styles.trail} aria-label={`Your level: ${LEVELS[level]}`}>
-      {LEVELS.map((name, i) => (
-        <li
-          key={name}
-          data-stop
-          data-past={i < level || undefined}
-          data-here={i === level || undefined}
-          data-ahead={i > level || undefined}
-        >
-          <span className={styles.stop}>
-            <CardPic skill={skill} level={i} eager />
-          </span>
-          <small>{name}</small>
-        </li>
-      ))}
+      {LEVELS.map(
+        (name, i) =>
+          i > 0 && (
+            <li
+              key={name}
+              data-stop
+              data-past={i < level || undefined}
+              data-here={i === level || undefined}
+              data-ahead={i > level || undefined}
+            >
+              <span className={styles.stop}>
+                <CardPic skill={skill} level={i} eager />
+              </span>
+              <small>{name}</small>
+            </li>
+          )
+      )}
     </ol>
   );
 }
@@ -119,7 +123,7 @@ const dueWord = (from: number, today: Date) =>
 export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
-  const level = Math.max(0, Math.min(3, skill.level));
+  const level = clampLevel72(skill.level);
   const real = usePortalData() !== null;
   const {
     last: LAST,
@@ -212,7 +216,10 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
         <div className={styles.stand}>
           <Trail name={skill.name} level={level} />
-          <p>{nextMetal(level)}</p>
+          <p>
+            {level === 0 && `${LEVELS[0]}. `}
+            {nextMetal(level)}
+          </p>
         </div>
 
         <div className={styles.facts} data-rise>

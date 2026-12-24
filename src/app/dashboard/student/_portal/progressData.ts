@@ -225,7 +225,7 @@ export type DayLog = {
   sets: number;
   fives: number;
   challenge: boolean;
-  /** How many of the 72 skills were Gold at the end of the day (a real student's log). */
+  /** How many of the 72 skills were Platinum at the end of the day (a real student's log). */
   proficient?: number;
 };
 
@@ -274,11 +274,11 @@ export function activity(student: Student): DayLog[] {
   return logs;
 }
 
-/** How many skills were Gold by a given day (stand-in), out of 72. */
+/** How many skills were Platinum by a given day (stand-in), out of 72. */
 export const SKILLS = 72;
 const proficientBy = (day: number) => Math.min(SKILLS, Math.floor(Math.max(0, day) * 0.4));
 
-/** How many skills were Gold at the end of a day: from the log when it says, else stand-in. */
+/** How many skills were Platinum at the end of a day: from the log when it says, else stand-in. */
 export const proficientOn = (logs: readonly DayLog[], day: number) =>
   day < 0
     ? logs[0]?.proficient !== undefined

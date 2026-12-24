@@ -315,7 +315,9 @@ export const ShellPage = memo(function ShellPage({
           <Homework examOpen={examOpen} onTrail={setTrail} planned={menu.today === true} />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
-        {view === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}
+        {view === "rewards" && !unread && (
+          <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
+        )}
         {view === "account" && (
           <Settings
             rail={railNow}

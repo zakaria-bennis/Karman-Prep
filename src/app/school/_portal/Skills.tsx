@@ -117,7 +117,7 @@ export default function Skills({
         ))}
       </div>
       <p className={m.key}>
-        {[1, 2, 3].map((level) => (
+        {[1, 2, 3, 4].map((level) => (
           <span key={level}>
             <i data-level={level} />
             {LEVELS[level]}

@@ -99,7 +99,7 @@ He went through a page of before and after pictures. Everything not named here h
   row names its skill, never "Correct" or "Missed". The next step is one big squared button with the website's
   effects and nothing drawn round it.
 - **The skill levels were three shades of blue for a day.** The skill cards replaced them on 2026-12-24: the levels are
-  Not started, Bronze, Silver and Gold, in the metals' own colors, in one file: `src/app/level-colors.css`. The Library,
+  Not started, Bronze, Silver, Gold and Platinum, in the metals' own colors, in one file: `src/app/level-colors.css`. The Library,
   a skill's page, Progress, the endings, the parent, tutor and school portals and the emails all read it. The Library's
   ring is three quarters as thick as it was (12, from 16), and so are the same rings on Progress and the parent's page.
 - **Rewards.** "6 day streak" is back under the multiplier.
@@ -109,18 +109,24 @@ He went through a page of before and after pictures. Everything not named here h
 - **Skill cards, picked over Karman's house (his word, 2026-12-24).** Both were built out as full mockups; he answered
   "Skill cards". They are in the student portal now, in place of the gem and the level-up moment.
   - A skill's level is a metal card. All 72 have their own picture, listed in `SKILL-CARDS-2026-12-24.md`.
-  - The page (`_portal/cards/SkillCards.tsx`) opens from each half of the Library: a ring in 3D or a page in 2D with a
-    switch, by domain, with what earns the next metal written before a student starts. One card opens close, turns
-    under a finger and shows its three metals. A picture of up to five cards can be shared or saved.
+  - **They do not take over the Library (his word, the same evening: "This is not like a game, right?").** The Library's
+    skills are the plain list again (`LibrarySkills.tsx`), each with its small card where the gem was and its level in
+    words, and a thin line cut by metal on each domain. Rewards has a quiet section (`RewardsCards.tsx`): how many at each
+    metal, the best ones, and See in 3D, which opens every card on the whole screen (`cards/SkillCards.tsx`): a ring in
+    3D or a page in 2D with a switch, by domain. One card opens close, turns under a finger and shows its four metals. A
+    picture of up to five cards can be shared or saved.
   - A change of level is a scene before the ending (`play/CardChange.tsx`). One card is poured over in its new metal, up
     or down; the first Bronze turns over once; several from a Daily 10 turn over side by side, the drops first. A press
     or a key skips it, and reduced motion leaves it out. Cards never break apart: he turned that down ("the pieces fell
     too softly").
   - The cards are drawn in code: `scripts/art/skill-cards/` (its README says how to build them), served from
     `public/skill-cards/`. Without WebGL 2 the 2D pictures stand in.
-  - **Platinum is drawn but not in the app.** Nothing earns it until he gives the rule. Also his to say: whether a
-    Daily 10 miss keeps lowering a card (it does today), and whether poured is the change he wants (spun and struck
-    were built in the mockup).
+  - **Platinum is the top ("the goal is to level your skills up to platinum").** The rule is mine, one step on from his: 6
+    right in a row in a set of 8. The Daily 10 lifts a skill to Gold at most, and a miss there takes Platinum down to Gold.
+    The study plan and the next set still go to skills below Gold first, so Platinum never holds a weak skill back.
+    `20261224120000_skill72_platinum.sql` lets the database hold it. The characters' challenges still ask for Gold.
+  - Also his to say: whether a Daily 10 miss keeps lowering a card (it does today), and whether poured is the change he
+    wants (spun and struck were built in the mockup).
   - The mockups' source, the house included, stays in `prototypes/skill-cards/`. The house is not being built.
 - **Next:** step 5, the Mistake Log and exams.
 
@@ -178,8 +184,8 @@ is safe. One missed day a week is okay." Then Start the Daily 10, or Later.
 Of three filmed versions he picked the two halves and turned down the trail and the constellations ("completely
 disregarded the organization that was already created"). What he asked for, and what is built:
 
-- **Three ways in, by how much the student wants to choose.** Start begins right away. Skill cards opens the
-  subject's cards, domain by domain (`cards/SkillCards.tsx`). Full library opens everything, as it was.
+- **Three ways in, by how much the student wants to choose.** Start begins right away. Skills opens the
+  subject's skills, domain by domain (`LibrarySkills.tsx`). Full library opens everything, as it was.
 - **Start follows the study plan** (`src/lib/skills/next-set.ts`): the plan's set for that subject, today's first;
   with none, the skill `workOn` picks (the last exam's costliest, the week's focus, the lowest begun).
 - **Start is a rounded rectangle with an arrow** (his pick), the same in every portal: `kit.start` in
@@ -193,8 +199,8 @@ The light and dark switch (`components/shared/SunMoonSwitch.tsx`) is a one-to-on
 by frame: 3.9 seconds to dark, 4.2 back, and the page follows when the sun is covered, not at the press
 (`skyTime.ts`). It is in the website's corner and in the student, parent and tutor settings.
 
-The same skill is marked "Start here" among its domain's cards. "Want more?" on Today has one Start, in the subject with
-fewer skills at Gold (39). No card lies over the Library on the old Practice plan either: the Challenge opens once a
+The same skill is marked "Start here" in its domain's list. "Want more?" on Today has one Start, in the subject with
+fewer skills at Gold or better (39). No card lies over the Library on the old Practice plan either: the Challenge opens once a
 day, then waits under Today on a subject's page.
 
 The night sky is the live site's own, at his word ("I'd prefer that sky"), drawn sharper on a canvas of its own behind the
@@ -207,5 +213,5 @@ stars, and the book's pages only turn forward while its letters fold into paper 
 His word on Dec 23, late: each half has three ways in, all on its sign: Start, Skills (by domain) and Full library (the
 pages he made before). "Want more?" runs the page's full width. The skills page he asked for that night (progress on each
 domain, a skill to start at once, how a skill moves up shown before entering it, never a solid white for "selected") is
-the skill cards page now. Still to do here: Karman must become essential to the app. Also a Challenge card with something of its own as the Daily 10 has, and a real
+that list, with the skill cards in it. Still to do here: Karman must become essential to the app. Also a Challenge card with something of its own as the Daily 10 has, and a real
 phone.

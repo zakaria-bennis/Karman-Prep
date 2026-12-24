@@ -471,7 +471,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     align-items: center;
     grid-column: 1 / -1;
-    grid-row: 1;
   }
 }
 
@@ -548,7 +547,7 @@
     font-size: 20px;
   }
 
-  /* four pages, one of them a long word: the names are a little smaller */
+  /* five pages, one of them a long word: the names are a little smaller */
   .rewards .tabs button {
     padding: 0 4px;
     font-size: 13px;

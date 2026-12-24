@@ -13,6 +13,7 @@
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { BRIDGE, type PortalLevel } from "@/lib/portal/skill-bridge";
+import { TOP_LEVEL } from "@/lib/play/mastery";
 import { level72, type Saved72 } from "@/lib/skills/level72";
 import { SKILLS72, isSkill72Id, type Section72 } from "@/lib/skills/ids72";
 
@@ -73,8 +74,8 @@ export interface Domain72Levels extends Domain72 {
 }
 
 /**
- * A student's level on each of the 72, by Domain, in its four levels (Not started, Learning,
- * Understanding, Gold): the one rule the quiz and the student's own portal read
+ * A student's level on each of the 72, by Domain, in its levels (Not started, Bronze,
+ * Silver, Gold, Platinum): the one rule the quiz and the student's own portal read
  * (src/lib/skills/level72.ts), the saved level first, else the bridge from the sub-skill levels.
  */
 export function levels72(
@@ -88,16 +89,16 @@ export function levels72(
   }));
 }
 
-/** Share of the way to Gold across all 72, 0 to 100. */
+/** Share of the way to Platinum across all 72, 0 to 100. */
 export function percent72(domains: readonly Domain72Levels[]): number {
   const all = domains.flatMap((d) => d.skills.map((k) => k.level));
   if (!all.length) return 0;
-  return Math.round((all.reduce<number>((a, b) => a + b, 0) / (all.length * 3)) * 100);
+  return Math.round((all.reduce<number>((a, b) => a + b, 0) / (all.length * TOP_LEVEL)) * 100);
 }
 
-/** The roster's squares draw the five stored levels; the portal's four map onto them as the
- *  student sees them (Bronze, Silver, Gold as the top square). */
-export const squareLevel = (level: PortalLevel): SkillLevel => ([0, 2, 3, 4] as const)[level];
+/** The roster's squares draw the five stored levels; the portal's map onto them, with Gold
+ *  and Platinum as the top square. */
+export const squareLevel = (level: PortalLevel): SkillLevel => ([0, 2, 3, 4, 4] as const)[level];
 
-/** Skills at Understanding or above in one Domain, for its spoken label. */
+/** Skills at Silver or above in one Domain, for its spoken label. */
 export const strong72 = (d: Domain72Levels): number => d.skills.filter((k) => k.level >= 2).length;

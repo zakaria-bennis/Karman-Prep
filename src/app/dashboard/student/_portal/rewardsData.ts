@@ -11,7 +11,7 @@
 //   a way to keep a streak through a missed day (he has seen the Streak saver and said it is fine),
 //   and a second chance inside a skill set: after a miss the student corrects it and pays coins so
 //   the run of right answers still counts and the skill can still level up (his example: three
-//   right, one wrong, corrected and paid for, and on to Understanding). Second chances are bought
+//   right, one wrong, corrected and paid for, and on to Silver). Second chances are bought
 //   here ahead of time and used inside a skill set; they cannot be bought in the middle of one.
 //   Each is priced so it cannot be abused.
 //   Themes and skins are off the page: he is rethinking them (perhaps places, such as countries) and
