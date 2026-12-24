@@ -62,9 +62,10 @@ export function orRows(tex: string): string {
 /** A power that holds a fraction: small, so its line needs no more room than any other. */
 const POWERS = /\^\{(?:[^{}]|\{[^{}]*\})*\}/g;
 
-/** Room over and under the bar of a small fraction, which otherwise touches its numbers. */
-const OVER = "\\rule[-0.14em]{0pt}{0.14em}";
-const UNDER = "\\rule{0pt}{0.68em}";
+/** Room over and under the bar of a small fraction, which otherwise touches its numbers, and depth under it,
+ *  which lifts the whole of it clear of the line: "x to the 13/5", not "x times 13/5". */
+const OVER = "\\rule[-0.2em]{0pt}{0.2em}";
+const UNDER = "\\rule[-0.36em]{0pt}{0.91em}";
 
 /** A fraction in a power, and the index of a root, are set a third smaller than other powers, too small to
  *  read. Their numbers get the size of any other power. */
