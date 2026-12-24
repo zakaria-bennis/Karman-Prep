@@ -7,7 +7,16 @@ const shader =
   "#define STILL\n" +
   WATER +
   /* glsl */ `
+// the far shore's bushes stand in groups, here taller, there hardly a line above the sand: drawn all alike, they made a hedge
+vec2 grown(vec2 at) {
+  float up = .3605 - at.y;
+  if (up <= 0. || up > .05) return at;
+  float tall = .62 + 1.5 * smoothstep(.30, .72, noise(vec2(at.x * .83, .31)) * .7 + noise(vec2(at.x * 3.1, .77)) * .3)
+    + 1.1 * smoothstep(.55, .85, noise(vec2(at.x * 5.3, .13))) + .5 * (noise(vec2(at.x * 17., .53)) - .5);
+  return vec2(at.x, .3605 - mix(up / clamp(tall, .6, 2.2), up, smoothstep(.016, .049, up)));
+}
 vec2 stir(vec2 at, float far) {
+  at = grown(at);
   // among the salt the brine is a hand deep and hardly stirs; crust and stones never do
   return at + ripple(at, 3.6, .004) * smoothstep(13., 24., far);
 }
