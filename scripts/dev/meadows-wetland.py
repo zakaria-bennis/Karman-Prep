@@ -89,7 +89,7 @@ def lilies(m, close, count=8):
     """Blue day lilies a hand above the water, a few white, a few still shut."""
     p = m.Paint(f"lilies {close}")
     own, up, kind = p.node("ShaderNodeObjectInfo").outputs["Random"], p.number("up"), p.sum("MULTIPLY", p.number("kind"), 0.5)
-    tone = p.ramp(own, (0.0, (0.300, 0.260, 0.760)), (0.35, (0.460, 0.360, 0.820)), (0.60, (0.640, 0.420, 0.760)), (0.72, (0.820, 0.800, 0.840)), (1.0, (0.880, 0.860, 0.860)))
+    tone = p.ramp(own, (0.0, (0.360, 0.330, 0.700)), (0.35, (0.500, 0.420, 0.760)), (0.60, (0.640, 0.420, 0.760)), (0.72, (0.820, 0.800, 0.840)), (1.0, (0.880, 0.860, 0.860)))
     petal = p.mix(1.0, p.mix(p.ramp(up, (0.0, 1.0), (0.45, 0.0)), tone, (0.86, 0.84, 0.76, 1)), p.ramp(up, (0.5, 1.0), (1.0, 0.72)), "MULTIPLY")
     c = p.mix(p.ramp(kind, (0.2, 0.0), (0.3, 1.0)), petal, (0.86, 0.52, 0.03, 1))  # stamens
     c = p.mix(p.ramp(kind, (0.7, 0.0), (0.8, 1.0)), c, (0.085, 0.080, 0.034, 1))
