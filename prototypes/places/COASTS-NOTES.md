@@ -8,6 +8,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | black-sand | 2 | 93 | 90 | crags in lumps of one size, soft scree, flat light by night |
 | black-sand | 3 | 93 | 88 | soft scree between the crags, water with one size of ripple, a hard waterline without shallows |
 | sea-stacks | 1 | 97 | 96 | the firs (leafy columns without trunks), rock lumpy at one size, thin surf in the still, flat dry sand |
+| coast | 1 | 98 | 88 | plank-like stretched rock where the hill meets the cliffs, a hollow scan at the waterline, flat foam, a light path with no glow above it |
 
 In rounds 1 to 3 by day one of the five was a photograph of the same mountain; two helpers said that it made them surer.
 
@@ -26,3 +27,10 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
 - Rock with beds, breaks and fallen blocks: scanned faces laid over the survey, as on the black sand.
 - Begin the film on a breaking wave (its third second), so that the still shows one.
 - Dry sand with ripples and drainage lines; stones in hollows of their own.
+
+## Coast, second pass
+
+- Where the hill meets the cliffs: no steep sheet at all; fill the joins with scanned blocks, bushes and grass.
+- The hollow brown scan at the water's edge: sink it, or put boulders before it.
+- Foam: real footage of water at a cliff's foot, or thinner lace with wet rock behind it.
+- Dusk: a brighter place in the sky above the light path, and one kind of water from the horizon to the foot.
