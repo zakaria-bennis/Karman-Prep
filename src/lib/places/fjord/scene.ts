@@ -22,7 +22,8 @@ float open(vec3 dir, float far) {
   return smoothstep(.66, .40, cloud);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 50000.) return light;
+  float grey = dot(light, vec3(.2126, .7152, .0722));
+  if (far > 50000.) return mix(vec3(grey), light, mix(.64, .86, uLight));
   float water = mask(at);
   if (water > .5) far = reach(at);
   vec3 calm = light;
@@ -34,6 +35,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + water * mix(.34, .20, uLight) * (gust - .45);
   light.r = mix(light.r, min(light.r, light.g * .92), water);
   light *= mix(vec3(mix(.50, .56, uLight)) + vec3(-.02, .0, .05), vec3(1.10), open(dir, far) * (1. - .5 * water) + .5 * water);
+  // the moon shows hardly any colour, and the far mountain is no brighter than the haze before it lets through
+  grey = dot(light, vec3(.2126, .7152, .0722));
+  light = mix(mix(vec3(grey) * vec3(.88, 1., 1.16), light, .40) * mix(1., .72, smoothstep(2500., 6000., far)), light, uLight);
   light = lifted(light * mix(1.18, 1., uLight), .058 * uLight);
   return airlight(light, dir, far, 100000., mix(vec3(.010, .013, .019), vec3(.30, .38, .50), uLight));
 }
