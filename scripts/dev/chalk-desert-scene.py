@@ -1,6 +1,6 @@
 """The white desert of western Egypt: chalk that was the floor of a sea, carved by flying sand into mushrooms, anvils and
-tents, standing on a pavement as white as they are, with ochre sand blown between. Day: a low sun. Dark: the lilac light
-before sunrise. The rocks are sculpted here (deserts-chalk.py); the sand is scanned (Poly Haven and ambientCG, CC0).
+tents, standing on a pavement as white as they are, with ochre sand blown between. Day: a low sun. Dark: a pale gold
+dusk. The rocks are sculpted here (deserts-chalk.py); the sand is scanned (Poly Haven and ambientCG, CC0).
 public/places/chalk-desert/CREDITS.md names what it is made of.
 
     python scripts/dev/places/assets.py 2k evening_road_01_puresky qwantani_dusk_2_puresky
@@ -101,8 +101,8 @@ desert.strew("fallen blocks", crumbs, land, 1.3, 12, 500, 0.56, 0.25, 1.5, 4.0, 
 desert.strew("iron stones", [desert.clod(20 + k, dark.m, 0.8) for k in range(4)], land, 420, 2.5, 60, 0.56, 0.006, 0.045, 3.0, 0.2, where=lambda x, y: np.clip(0.7 * take(slow, 0.3, x, y, 800), 0, 1), seed=3)
 
 if light == "night":
-    # an hour before the sun: lilac over the shadow of the earth, and light from nowhere in particular
-    desert.sky("qwantani_dusk_2_puresky", 165, 6, 0.42, (1, 0.60, 0.66), 0.32, soft=0.7, turn=165, tint=(0.98, 0.92, 1.12))
+    # the sun has just gone: a pale gold dusk ahead, and the white rocks still hold the light
+    desert.sky("qwantani_dusk_2_puresky", -17, 5, 0.75, (1, 0.74, 0.48), 0.26, soft=0.4, turn=-17, tint=(1.12, 1.0, 0.80))
 else:
     desert.sky("evening_road_01_puresky", 126, 19, 8.0, (1, 0.83, 0.64), 0.70, soft=0.0093, tint=(0.97, 1.0, 1.02))
 desert.forget(globals())

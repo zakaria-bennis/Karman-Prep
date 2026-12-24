@@ -1,5 +1,5 @@
 """A forest of saguaros in April, when the brittlebush is in flower: on the long gravel slope west of the Tucson Mountains,
-Arizona, looking out over the Avra Valley. By day white clouds, in the evening a violet thunderstorm far off. The land is
+Arizona, looking out over the Avra Valley. By day white clouds, in the evening a slate blue thunderstorm with a band of orange light below it. The land is
 measured (USGS); the plants are grown here (deserts-saguaro.py, deserts-brush.py); the soil is scanned (Poly Haven, CC0).
 public/places/saguaro-bloom/CREDITS.md names what it is made of.
 
@@ -118,8 +118,8 @@ stones = [desert.clod(k, pale, 0.6) for k in range(4)] + [desert.clod(k, dark_, 
 desert.strew("stones", stones, land, 240, 2.8, 90, 0.54, 0.05, 0.42, 5.0, 0.25, where=lambda x, y: np.clip(0.45 + 0.4 * small(x, y), 0.05, 1), seed=11, lean=0.3)
 
 if light == "night":
-    # the storm hides the last of the sun: soft violet light from the whole west
-    desert.sky("belfast_sunset_puresky", 170, 25, 0.06, (0.85, 0.70, 0.95), 0.9, soft=0.9, turn=187, tint=(0.90, 0.88, 1.12))
+    # the storm stands over the valley, and under its edge the last light comes through, low and orange
+    desert.sky("belfast_sunset_puresky", -24, 4, 0.55, (1, 0.55, 0.28), 0.55, soft=0.30, turn=-24, tint=(0.86, 0.97, 1.16))
 else:
     desert.sky("kloofendal_48d_partly_cloudy_puresky", 146, 36, 8.5, (1, 0.90, 0.76), 0.75, soft=0.0093, turn=161, tint=(0.92, 1.0, 1.08))
 desert.forget(globals())
