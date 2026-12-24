@@ -9,7 +9,8 @@
 export const PLACE_ATTR = "data-kp-place";
 /** The places, one a day in this order, from FIRST_DAY; after the last one the first comes again. A name is a folder
  *  in public/places, and its scene is in lib/places/<name>. Neighbours here should look nothing alike: a student
- *  meets them on following days. Add a new place at the end, so that no day already planned changes. */
+ *  meets them on following days. Add a new place at the end, so that no day already planned changes (before launch,
+ *  mix them once more: of the first 42, about 18 are mountains and 10 red rock). */
 export const PLACE_NAMES = [
   "clouds",
   "lake",
