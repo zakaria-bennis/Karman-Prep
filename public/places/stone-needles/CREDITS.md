@@ -1,0 +1,4 @@
+- Scans from Poly Haven (polyhaven.com), all CC0: Rock Face 01, 02 and 03, Namaqualand Cliff 02, Aerial Rocks 04; Searsia Lucida, Fern 02, Jacaranda Tree, Island Tree 01 and 03, Tree Small 02.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Moonrise (Pure Sky).
+- Stars: the Hipparcos catalogue (ESA), through XHIP.
+- Made in code: the shape of the blades, the haze.
