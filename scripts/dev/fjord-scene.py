@@ -15,6 +15,7 @@ from scipy.ndimage import minimum_filter
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import lakes_sky  # noqa: E402
 import lakes_survey as survey  # noqa: E402
 import lakes_water as water  # noqa: E402
 
@@ -47,14 +48,14 @@ land = survey.Relief((close, MID[0], MID[2], 1), (far, FAR[0], FAR[2], 3))
 # the woods beyond, tree by tree, as far as one can tell trees apart
 far_ones = survey.crowns(wide, base, 3, FAR[0], FAR[2], apart=4.5, least=3.0)
 del top, ground, wide, base
-survey.carpet(lakes, land, pictures, 40, 14800, 0.74, int(2700 * fine), int(2600 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5)
+survey.carpet(lakes, land, pictures, 40, 14800, 0.74, int(2450 * fine), int(2350 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5)
 keep = (y > 48) & (np.abs(x) < y * 0.70 + 15) & (h > 0.5) & (y < 3900)
 keep &= (h + tall < EYE - 4 - 0.13 * y + 12.0 * (np.abs(x) > 0.42 * y + 8)) | (y > 260)  # leave the view open
 x, y, h, tall = x[keep], y[keep], h[keep], np.clip(tall[keep], 2.5, 34)
 near = y < 420
 # a model blown up to twice its size has leaves like plates: close by, small trees are small ones and tall ones tall
 small = near & (tall < 9)
-for name, some, kinds in (("near", near & ~small, (survey.BUSH[3],)), ("young", small, survey.BUSH[:3]), ("wood", ~near, survey.BUSH)):
+for name, some, kinds in (("near", near & ~small, (survey.BUSH[3],)), ("young", small, survey.BUSH[:3]), ("wood", ~near, survey.MIXED)):
     survey.wood(lakes, name, kinds, (x[some], y[some], h[some], tall[some]), pictures[0], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
 
 x, y, h, tall = far_ones
@@ -62,7 +63,7 @@ keep = (y > 1000) & (y < 11000) & (np.abs(x) < y * 0.70) & (h > 0.3) & (tall < 4
 x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
 keep = survey.seen(land, EYE, x, y, h + tall, 0.72) & (lakes.rng.uniform(size=len(x)) < (5200 / y) ** 2)
 print("far trees", keep.sum(), flush=True)
-survey.wood(lakes, "far wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
+survey.wood(lakes, "far wood", survey.MIXED, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
 
 FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.1, 0.22, 0.2)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.2, (0.004, 0.012, 0.012)), (1.0, (0.003, 0.010, 0.012))))
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=FJORD), 24000)
@@ -73,5 +74,7 @@ if light == "night":
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 78, 36, 4.6, (1, 0.94, 0.86), 0.75)
     survey.air_tint((0.84, 1.0, 1.0))
+if light == "day":
+    lakes_sky.mirrored(HALF, PITCH, "31667974:0:1.1:0.6", 2.0)  # the clouds that lakes-plate.py lays behind the land
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

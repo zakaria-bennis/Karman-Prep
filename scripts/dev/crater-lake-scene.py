@@ -3,7 +3,7 @@ Tarawera behind. The land is a laser scan of the treetops and the ground (1 m) u
 Information New Zealand, CC BY 4.0). Trees and sky: Poly Haven, CC0. public/places/crater-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/crater-lake-scene.py $l /tmp/crater/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=170 pitch=-3.5 half=22 day=1.6 night=2.1 swell=0.12 sky=29450760:0:1:0.7 stars=-38.3:38:17:0.045:64
+    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=170 pitch=-3.5 half=22 day=1.6 night=2.1 swell=0.2 sky=29450760:0:1:0.7 stars=-38.3:38:17:0.045:64 heal=1072,1124,976,996
 """
 import importlib
 import os
@@ -15,6 +15,7 @@ from scipy.ndimage import minimum_filter
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import lakes_sky  # noqa: E402
 import lakes_survey as survey  # noqa: E402
 import lakes_water as water  # noqa: E402
 
@@ -44,7 +45,7 @@ FILM = dict(grade=(0.95, 0.80, 0.62), quiet=0.95)
 pictures = survey.paint("crater_mid", view, flown, MID, 0.5, middle, 1, 9000, **FILM), survey.paint("crater_far", view, flown, FAR, 2.5, wide, 3, 9000, **FILM)
 x, y, h, tall = survey.crowns(middle, ground, 1, MID[0], MID[2], apart=2.4)
 keep = (np.abs(x) < y * 0.43 + 20) & (h > 0.3) & (tall < 40)
-survey.wood(lakes, "wood", survey.BUSH, (x[keep], y[keep], h[keep], tall[keep]), pictures[0], tone=(0.66, 0.54, (0.84, 1.0, 0.80)))
+survey.wood(lakes, "wood", survey.MIXED, (x[keep], y[keep], h[keep], tall[keep]), pictures[0], tone=(0.66, 0.54, (0.84, 1.0, 0.80)))
 
 close = np.where(ground > 0, ground + 0.5 * minimum_filter(np.clip(middle - ground, 0, 40), 9), ground)
 far = np.where(base > 0, base + 0.5 * minimum_filter(np.clip(wide - base, 0, 40), 3), base)
@@ -55,7 +56,7 @@ keep = (y > 1400) & (y < 11000) & (np.abs(x) < y * 0.43) & (h > 0.3) & (tall < 4
 x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
 keep = survey.seen(land, EYE, x, y, h + tall, 0.44) & (lakes.rng.uniform(size=len(x)) < (6500 / y) ** 2)
 print("far trees", keep.sum(), flush=True)
-survey.wood(lakes, "far wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.66, 0.54, (0.84, 1.0, 0.80)))
+survey.wood(lakes, "far wood", survey.MIXED, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.66, 0.54, (0.84, 1.0, 0.80)))
 survey.carpet(lakes, land, pictures, 260, 13800, 0.43, int(2700 * fine), int(2400 * fine), joints=((36, 2.4), (14, 1.2)), from_=1500, sharp=2600.0, grain=0.4)
 
 BLUE = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.15, (0.12, 0.35, 0.36)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.15, (0.010, 0.050, 0.055)), (0.6, (0.005, 0.026, 0.040)), (1.0, (0.004, 0.022, 0.038))))
@@ -67,5 +68,7 @@ if light == "night":
 else:
     kit.sky("kloofendal_43d_clear_puresky", 70, 34, 4.8, (1, 0.93, 0.84), 0.75)
     survey.air_tint((0.84, 1.0, 1.0))
+if light == "day":
+    lakes_sky.mirrored(HALF, PITCH, "29450760:0:1:0.7", 1.6)  # the clouds that lakes-plate.py lays behind the land
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

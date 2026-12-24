@@ -120,6 +120,8 @@ The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the 
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
 - `depth.webp` is 1920 wide: `texelFetch` on `uDepth` needs `textureSize(uDepth, 0)`, never `uPlate`.
+- Take the same scanned tree once and share that one copy between all woods: fetching it again for every wood loads it anew
+  each time (the fjord fell from 11.7 to 7.5 GB).
 - Copies of a scan that carries a modifier ("Auto Smooth") are each built anew and eat all the memory. Clear the modifiers first.
 - A survey file that covers part of its tile gets stretched if you read past its edge: clip the window to the file's bounds, then
   check the shape against the satellite picture.
@@ -165,7 +167,8 @@ camera's side.
 2. Put yours beside them at the same size. Write down the three things that differ most. Fix those. Look again.
 3. **The blind test.** Mix your still with five real photographs, numbered, no names. Give a fresh helper only the pictures
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
-   100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, and say
+   100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, nor a view cut from a
+   panorama (one was called a computer picture, 86 sure): real photographs as they came from a camera, and say
    that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
    agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
