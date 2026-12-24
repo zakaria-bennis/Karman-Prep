@@ -13,14 +13,37 @@ vec2 stir(vec2 at, float far) {
   float gust = noise(vec2(uTime * .009, uTime * .003) + at * .1) - .5;
   return at + near * vec2(gust * .0024 + sin(uTime * 1.1 + at.x * 46.) * .0002, 0.);
 }
+// Long rags of cloud that slide along in front of the cliffs: a sheet of them standing at one distance, before all that is
+// farther. Laid on the cliffs themselves they broke off at every edge.
+float rags(vec3 dir, float far, float d, float seed) {
+  float there = smoothstep(d * .84, d * 1.03, far);
+  if (there <= 0.) return 0.;
+  vec2 p = vec2(dir.x / dir.y * d - DOWNWIND * 5. * uTime, uEye + dir.z / dir.y * d); // five metres a second
+  float bend = noise(vec2(p.x / 9000. + seed, uTime * .0006)) - .5;
+  float high = exp(-pow((p.y + 120. - 420. * bend) / 90., 2.)) + .6 * exp(-pow((p.y - 170. + 520. * bend) / 55., 2.));
+  float torn = noise(vec2(p.x / 4300. + seed, p.y / 1500. + bend + uTime * .0008)) * .52
+             + noise(vec2(p.x / 1500., p.y / 520. + seed + uTime * .0016)) * .30
+             + noise(vec2(p.x / 560. + seed, p.y / 210. - uTime * .0022)) * .18;
+  return there * clamp(high, 0., 1.) * smoothstep(.40, .74, torn);
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) light = snowsky(light, dir, mix(.25, .34, uLight));
   far = solid(at, far);
   light *= 1. - mix(.22, .34, uLight) * shaded(dir, far, vec2(9., 3.));
   // far down the valley, cloud on its floor and in long rags along the walls; the woods before us are clear
+  // by the distances around a point, or it would end at every twig in specks
+  float to = far;
+  if (far < 50000.) {
+    to = 0.;
+    for (int i = 0; i < 5; i++) {
+      float turn = float(i) * 2.3999 + 6.28 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      to += log(solid(at + vec2(cos(turn), sin(turn) * 1.6) * .0022 * sqrt((float(i) + .5) / 5.), 14000.)) / 5.;
+    }
+    to = exp(to);
+  }
   float through = 1., mist = 0., a = 260.;
   for (int i = 0; i < 26; i++) {
-    float b = min(a * 1.17, far);
+    float b = min(a * 1.17, to);
     if (b <= a) break;
     float mid = (a + b) * .5;
     vec2 ground = dir.xy * mid / 12500.;
@@ -33,17 +56,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     through *= 1. - hidden;
     a *= 1.17;
   }
-  // and long rags of it that slide along the walls and pour round the cliffs, each at a height of its own
-  if (far > 1100. && far < 14000.) {
-    vec2 wall = dir.xy * far;
-    float up = uEye + dir.z * far;
-    float bend = noise(wall / 5200. + uTime * vec2(.0011, .0003)) - .5;
-    float along = noise(vec2(wall.y / 4100. - uTime * .0052 + bend * .3, up / 1500. + bend)) * .62
-                + noise(vec2(wall.y / 1300. - uTime * .0110, up / 420. + uTime * .0019)) * .38;
-    float at_ = exp(-pow((up + 95. - 420. * bend) / 95., 2.)) + .75 * exp(-pow((up - 190. + 520. * bend) / 60., 2.));
-    float rag = clamp(at_, 0., 1.) * smoothstep(.42, .74, along) * smoothstep(1100., 2300., far) * .62
-              * smoothstep(.13, -.02, dir.x / dir.y); // the dark cliff on the right keeps clear
+  // and the rags, one sheet before the far valley, one before the great cliff
+  if (far < 50000.) {
+    float rag = .55 * rags(dir, to, 6800., .37);
     mist += through * rag;
+    through *= 1. - rag;
+    rag = .62 * rags(dir, to, 3900., .0);
+    mist += (1. - mist) * rag;
     through *= 1. - rag;
   }
   float sun = exp(-pow(dir.x / dir.y / uHalf - 1.2, 2.) / 1.1);
