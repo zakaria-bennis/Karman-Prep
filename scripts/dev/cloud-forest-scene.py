@@ -4,7 +4,7 @@ with the clouds going through it. The slopes and the trees are ours, grown leaf 
     python scripts/dev/places/assets.py 2k mossy_rock kloofendal_misty_morning_puresky
     python scripts/dev/cloud-forest-scene.py day /tmp/day.exr 2560 1600 96
     LACE=9:10:1190 python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <assets>/kloofendal_misty_morning_puresky.hdr -6 27 0 20 0.8 1,1,1 0.6
-    PLACE_DUSK=1 python scripts/dev/places/plate.py cloud-forest /tmp/d.exr /tmp/d.exr 9 -6 27 1.6 0.5
+    LACE=1 PLACE_DUSK=1 python scripts/dev/places/plate.py cloud-forest /tmp/d.exr /tmp/d.exr 9 -6 27 1.6 0.5
 
 In a cloud the light comes from everywhere alike, at noon and at dusk: one picture serves for both.
 """
@@ -40,7 +40,7 @@ class Ravine:
 
 
 land = Ravine()
-floor = h.ground(land, "floor", 60, HALF, "mossy_rock", 5.0, (0.20, 0.9), (0.80, 1.0, 0.50), tall=0.4, near=1.5, wide=1.3)
+floor = h.ground(land, "floor", 60, HALF, "mossy_rock", 5.0, (0.20, 0.45), (0.80, 1.0, 0.50), tall=0.4, near=1.5, wide=1.3)
 p = h.Paint("slopes")
 c = p.mix(p.ramp(p.noise((3, 3, 3), 6, 0.7, 4), 0.3, 0.7), (0.012, 0.018, 0.007), (0.040, 0.058, 0.018))
 p.finish(c, p.sum("MULTIPLY", 0.6, p.noise(2.4, 5, 0.6, 5)), 0.95, 0.5)
@@ -50,9 +50,9 @@ slopes.data.materials.append(p.m)
 
 
 def frond(root, turn, rise, long, droop, wide, twist):
-    """One leaf of a tree fern as quads: a bowed rib, some thirty pairs of side leaves on it, and on both edges of each of
+    """One leaf of a tree fern as quads: a bowed rib, some forty pairs of side leaves on it, and on both edges of each of
     those its own small leaflets, so that light comes through it as through lace."""
-    n = 30
+    n = 44
     s = np.linspace(0.10, 1, n) ** 0.92
     along, side, up = np.array([math.cos(turn), math.sin(turn), 0]), np.array([-math.sin(turn), math.cos(turn), 0]), np.array([0, 0, 1.0])
     line = lambda t: root + long * (t * math.cos(rise))[:, None] * along + long * (t * math.sin(rise) - droop * t**2.2)[:, None] * up + long * (twist * t**2)[:, None] * side  # noqa: E731
@@ -61,8 +61,13 @@ def frond(root, turn, rise, long, droop, wide, twist):
     normal = np.cross(ahead, side)
     normal /= np.linalg.norm(normal, axis=1, keepdims=True)
     reach = long * wide * np.sin(np.pi * np.clip(s * 0.90 + 0.10, 0, 1)) ** 0.75
-    quads = [np.stack([rib[:-1] - side * 0.012, rib[:-1] + side * 0.012, rib[1:] + side * 0.009, rib[1:] - side * 0.009], 1)]
-    k = 13
+    slim = np.linspace(0.013, 0.005, n)[:, None]  # the stalk, two ribbons across each other, so that it is seen from every side
+    quads = [np.stack([rib[:-1] - a[:-1] * slim[:-1], rib[:-1] + a[:-1] * slim[:-1], rib[1:] + a[1:] * slim[1:], rib[1:] - a[1:] * slim[1:]], 1) for a in (np.repeat(side[None], n, 0), normal)]
+    bare = line(np.linspace(0, s[0], 6))  # its stalk, thick where it leaves the stem
+    fat = np.linspace(0.030, 0.012, 6)[:, None]
+    for across in (side, normal[0]):
+        quads.append(np.stack([bare[:-1] - across * fat[:-1], bare[:-1] + across * fat[:-1], bare[1:] + across * fat[1:], bare[1:] - across * fat[1:]], 1))
+    k = 17
     u = (np.arange(k) + 0.5) / k
     for sign in (-1, 1):
         r = reach * rng.uniform(0.82, 1.08, n) * (rng.random(n) > 0.03)
@@ -70,21 +75,24 @@ def frond(root, turn, rise, long, droop, wide, twist):
         tip /= np.linalg.norm(tip, axis=1, keepdims=True)
         hang = rng.uniform(0.10, 0.40, n)[:, None, None] * (u**2)[None, :, None] * np.array([0, 0, -1.0])
         mid = rib[:, None] + r[:, None, None] * (u[None, :, None] * tip[:, None] + hang)
-        size = (r[:, None] * 0.155 * (1 - u[None] ** 1.7) + 0.008)[..., None]
+        size = (r[:, None] * 0.125 * (1 - u[None] ** 1.7) + 0.008)[..., None]
+        thin = ahead * 0.0035
+        end = mid[:, -1]
+        quads.append(np.stack([rib - thin, rib + thin, end + thin * 0.5, end - thin * 0.5], 1))
         for edge in (-1, 1):
             out = (ahead[:, None] * edge + tip[:, None] * 0.45) * size
-            half = tip[:, None] * (r[:, None, None] / k * 0.36)
+            half = tip[:, None] * (r[:, None, None] / k * 0.56)
             lift = rng.normal(0, 0.18, (n, k, 1)) * size * normal[:, None]
             quads.append(np.stack([mid - half, mid + half, mid + out + half * 0.35 + lift, mid + out - half * 0.55 + lift], 2).reshape(-1, 4, 3))
     return np.concatenate(quads)
 
 
-def treeferns(each=22, low=False):
+def treeferns(each=30, low=False):
     """A dark shaggy stem, on it a wide umbrella of lacy fronds, the youngest upright, the oldest brown and hanging."""
     RINGS, ROUND = 190, 26
     trees = importlib.import_module("heights_trees")
     fresh, _ = trees._leafed("tree fern", ((0.050, 0.092, 0.020), (0.072, 0.118, 0.026), (0.036, 0.074, 0.020), (0.090, 0.128, 0.034)), 0.38)
-    dead, _ = trees._leafed("dead fern", ((0.044, 0.030, 0.017), (0.072, 0.050, 0.028), (0.058, 0.046, 0.024)), 0.15)
+    dead, _ = trees._leafed("dead fern", ((0.036, 0.031, 0.019), (0.060, 0.050, 0.030), (0.048, 0.044, 0.024)), 0.15)
     shag = bpy.data.materials.new("stem")
     shag.use_nodes = True
     nodes, link = shag.node_tree.nodes, shag.node_tree.links.new
@@ -105,19 +113,20 @@ def treeferns(each=22, low=False):
         tall = 0.12 if low else tall
         lean, bow = rng.normal(0, 0.09, 2) * tall, rng.uniform(1.3, 2.6)
         top = np.array([lean[0], lean[1], tall])
-        reach, open_ = rng.uniform(1.9, 3.3), rng.uniform(0.75, 1.1)
+        reach, open_ = rng.uniform(1.6, 3.4), rng.uniform(0.55, 1.25)
         reach = rng.uniform(0.7, 1.5) if low else reach
         leaves, brown = [], []
-        count = rng.integers(13, 25)
+        count = rng.integers(9, 27)
         for k in range(count):
             old = k / count  # they come out of the middle one after another, and sink as they age
-            leaves.append(frond(top + [0, 0, 0.05], 2.4 * k + rng.normal(0, 0.2), rng.normal(1.15, 0.10) - 1.05 * old * open_, reach * rng.uniform(0.82, 1.1) * (0.72 + 0.28 * smooth(0, 0.35, old)), rng.uniform(0.30, 0.62) + 0.22 * old, rng.uniform(0.15, 0.20), rng.normal(0, 0.10)))
-        for k in range(0 if low else rng.integers(0, 9)):
-            brown.append(frond(top - [0, 0, 0.12], rng.uniform(0, math.tau), rng.uniform(-0.9, -0.3), reach * rng.uniform(0.5, 0.85), rng.uniform(0.6, 0.95), rng.uniform(0.08, 0.13), rng.normal(0, 0.3)))
+            leaves.append(frond(top - [0, 0, 0.10 + 0.12 * old], 2.4 * k + rng.normal(0, 0.2), rng.normal(1.15, 0.10) - 1.05 * old * open_, reach * rng.uniform(0.82, 1.1) * (0.72 + 0.28 * smooth(0, 0.35, old)), rng.uniform(0.30, 0.62) + 0.22 * old, rng.uniform(0.15, 0.20), rng.normal(0, 0.10)))
+        for k in range(0 if low else rng.integers(0, 12)):
+            brown.append(frond(top - [0, 0, 0.12], rng.uniform(0, math.tau), rng.uniform(-0.5, 0.2), reach * rng.uniform(0.32, 0.62), rng.uniform(1.0, 1.7), rng.uniform(0.09, 0.15), rng.normal(0, 0.2)))
         z, a = np.meshgrid(np.linspace(0, 1, RINGS), np.arange(ROUND) / ROUND * math.tau, indexing="ij")
         rough = rng.normal(size=z.shape)
         rough = sum(np.roll(rough, j, 0) for j in range(7)) / 2.6  # roots that run down it
         r = (0.075 - 0.012 * z + 0.09 * np.exp(-z * tall * 1.6) + 0.035 * smooth(tall - 0.9, tall, z * tall)) * (1 + 0.08 * rough + 0.28 * (rng.random(z.shape) > 0.96)) * rng.uniform(0.85, 1.25)
+        r = r * np.sqrt(np.clip((1.0 - z) * tall / 0.12, 0, 1))  # its top is a round bud
         stem = np.stack([lean[0] * z**bow + r * np.cos(a), lean[1] * z**bow + r * np.sin(a), z * tall], -1).reshape(-1, 3)
         i = np.arange(RINGS * ROUND).reshape(RINGS, ROUND)
         faces = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4)
@@ -171,9 +180,9 @@ for name, start, end, apart in (("near", 78, 130, 3.0), ("beyond", 130, 420, 3.7
     if grown:
         h.slim(grown, 0.8, 1.3, size)
 h.grow(land, "trees half in the fog", kinds, shares, 44, 80, 5.5, 0.6, 1.05, HALF, EYE, lambda x, y, z: smooth(-0.5, 0.6, patches(x, y, 45, 12) - 0.015 * (x + 10)) * 0.8, 16, 0.3, 0.06, wide=0.62)
-h.grow(land, "ferns before us", ferns, [1] * len(ferns), 19, 130, 2.2, 0.55, 1.5, HALF, EYE, lambda x, y, z: smooth(-0.5, 0.8, patches(x, y, 20, 9)) * 0.75, 8, 0.2, 0.05, wide=0.62)
+h.grow(land, "ferns before us", ferns, [1] * len(ferns), 27, 130, 2.2, 0.5, 1.5, HALF, EYE, lambda x, y, z: smooth(-0.5, 0.8, patches(x, y, 20, 9)) * 0.75, 8, 0.2, 0.05, wide=0.62)
 low = treeferns(9, True)
-h.grow(land, "undergrowth", low, [1] * 9, 4, 85, 0.75, 0.6, 1.5, HALF, EYE, lambda x, y, z: 0.8 + 0 * x, 3, 0.03, 0.12, wide=0.7)
+h.grow(land, "undergrowth", low, [1] * 9, 4, 85, 0.66, 0.6, 1.7, HALF, EYE, lambda x, y, z: 0.8 + 0 * x, 3, 0.03, 0.12, wide=0.7)
 
 bushes = [t.copy() for t in sorts[2][0][:5]]
 h.grow(land, "bushes on the bank", bushes, [1] * 5, 12, 95, 1.9, 0.18, 0.5, HALF, EYE, lambda x, y, z: smooth(-0.3, 0.8, patches(x, y, 11, 14)) * 0.8, 3, 0.1, 0.15, wide=0.7)
