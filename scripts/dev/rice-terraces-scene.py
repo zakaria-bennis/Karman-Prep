@@ -1,10 +1,10 @@
-"""Rice terraces full of sky: the bowl of Duoyishu in Yuanyang, Yunnan, seen from its rim at sunrise in the first week of
+"""Rice terraces full of sky: the bowl of Duoyishu in Yuanyang, Yunnan, seen from its rim under rain clouds in the first week of
 February, when every paddy stands under water. The shape of the hills, their woods and their colours are the true ones; the
 paddies follow the true contours, one step at a time.
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/rice-terraces/CREDITS.md>
-    python scripts/dev/places/assets.py 2k red_laterite_soil_stones leafy_grass
-    python scripts/dev/places/assets.py 16k hilly_terrain_01_puresky kloppenheim_06_puresky
+    python scripts/dev/places/assets.py 2k red_laterite_soil_stones leafy_grass castle_wall_slates clay_roof_tiles
+    python scripts/dev/places/assets.py 16k farm_field_puresky qwantani_dusk_1_puresky
     python scripts/dev/rice-terraces-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -97,11 +97,11 @@ water = p.sum("MULTIPLY", p.ramp(shore, (0.68, 0.0), (0.76, 1.0)), p.sum("SUBTRA
 # each paddy is its own: most are bare water over mud, some are green or red with floating fern, some already hold seedlings
 which = p.node("ShaderNodeTexWhiteNoise", p.node("ShaderNodeCombineXYZ", p.sum("FLOOR", number("h")), p.sum("ROUND", number("plots")), 0.0).outputs[0]).outputs[0]
 fern = p.sum("MULTIPLY", p.ramp(which, (0.125, 1.0), (0.13, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
-green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.085, 0.150, 0.022, 1), (0.190, 0.060, 0.030, 1))
-mud = p.mix(which, (0.040, 0.034, 0.024, 1), (0.075, 0.062, 0.044, 1))
-grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.515, 1.1, 1.05), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
-bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.45, 0.0), (0.62, 0.75)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
-true = p.mix(0.3, p.tone(p.seen(land), 0.503, 1.35, 1.1), (0.070, 0.085, 0.030, 1))
+green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.070, 0.110, 0.030, 1), (0.120, 0.055, 0.034, 1))
+mud = p.mix(which, (0.020, 0.028, 0.024, 1), (0.042, 0.048, 0.038, 1))
+grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.565, 0.75, 0.62), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
+bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.50, 0.0), (0.68, 0.55)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
+true = p.mix(0.3, p.tone(p.seen(land), 0.525, 0.75, 0.95), (0.070, 0.085, 0.030, 1))
 soil = p.mix(p.ramp(dry, (0.35, 0.0), (0.6, 1.0)), bank, true)
 p.put(p.mix(water, soil, p.mix(fern, mud, green)), p.body.inputs["Base Color"])
 mirror = p.sum("MULTIPLY", water, p.sum("SUBTRACT", 1.0, fern))
@@ -129,9 +129,9 @@ def on_wall(x, y):
     return (near < 0.48) & (woods(x, y) < 0.4)
 
 
-green_ = dict(hue=0.515, sat=1.0, value=1.7, through=0.45, straw=(0.36, 0.28, 0.12))
-blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green_), m.leaves("grass_medium_02", dry=0.25, **green_)
-flat = m.leaves("grass_medium_01", dry=0.30, cut="flat", **green_)
+green_ = dict(hue=0.560, sat=0.75, value=1.55, through=0.45, straw=(0.36, 0.28, 0.12))
+blade, tuft = m.leaves("grass_medium_01", dry=0.05, **green_), m.leaves("grass_medium_02", dry=0.10, **green_)
+flat = m.leaves("grass_medium_01", dry=0.10, cut="flat", **green_)
 for near, far, apart, wide, lod in ((22, 75, 0.26, 0.15, 1), (75, 170, 0.34, 0.20, 2)):
     x, y = m.places(near, far, apart, HALF, 3)
     ok = on_wall(x, y) & (rng.uniform(size=len(x)) < 0.8)
@@ -153,8 +153,12 @@ for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
     print("trees", near, len(x), flush=True)
     m.spread(f"trees {near}", trees, x, y, ground, np.clip(rng.lognormal(np.log(tall), 0.3, len(x)), 3, 20) / 4.6, None, 0.3, 0.0, 0.05)
 
-if light == "night":  # the sun is down: a pale green and yellow sky, another piece of it in every step
-    m.photographed("hilly_terrain_01_puresky", -40, 8, 0.4, (1, 0.92, 0.62), 0.75, face=0.490, shown=1.0, angle=20)
-else:
-    m.photographed("kloppenheim_06_puresky", -43, 9, 8.0, (1, 0.66, 0.40), 0.60, face=0.48, shown=1.0)
+house = importlib.import_module("meadows-house")
+for x, y, turn, long, glow in ((-41.0, 316.0, -0.12, 9.0, 7.0), (-62.0, 326.0, -0.5, 7.0, 0.0), (163.0, 668.0, -0.3, 9.5, 9.0)):
+    house.cabin(m, ground, light, x, y, turn, long, 5.4, 3.3, 1.7, stand=3.0, tint=(1.25, 1.05), glow=glow, tiles=(0.35, 0.8))
+
+if light == "night":  # steel blue after the sun: two windows are lit
+    m.photographed("qwantani_dusk_1_puresky", -14, 8, 0.25, (0.62, 0.78, 1.0), 0.6, face=0.575, shown=1.0, angle=30)
+else:  # a rain cloud among breaks of light, and their silver in every step
+    m.photographed("farm_field_puresky", 30, 34, 2.2, (1, 0.96, 0.88), 0.52, face=0.645, shown=1.0, angle=6)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

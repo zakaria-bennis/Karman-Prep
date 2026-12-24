@@ -1,4 +1,4 @@
-/* Flooded rice terraces at sunrise in the hills of Yunnan (scripts/dev/rice-terraces-scene.py).
+/* Flooded rice terraces under rain clouds in the hills of Yunnan (scripts/dev/rice-terraces-scene.py).
  * Wind: the way the clouds go (plate.json, sky.ts); light, 1.2 m/s: ripples in patches, a mirror between. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
@@ -6,13 +6,13 @@ import { loadPlate } from "@/lib/places/plate";
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) { return at + rippled(at, far, .006); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(.86, .85, uLight));
+  light = calm(starless(light, at), mix(.90, .90, uLight));
   if (far > 45000.) return light;
   // a breath of wind goes over the water, paddy after paddy: its light trembles and is still again
   vec2 p = spot(dir, far);
   float bright = smoothstep(.06, .30, dot(light, vec3(.2126, .7152, .0722)) * mix(4., 1., uLight));
   light *= 1. + shimmer(p, far, 120.) * .22 * bright;
-  return airlight(light, dir, far, mix(42000., 34000., uLight), mix(vec3(.080, .086, .060), vec3(.60, .50, .46), uLight));
+  return airlight(light, dir, far, mix(42000., 34000., uLight), mix(vec3(.040, .058, .088), vec3(.38, .43, .46), uLight));
 }
 `;
 

@@ -6,5 +6,6 @@
 - **Colours and woods of the hills:** contains modified Copernicus Sentinel data 2024 (Sentinel-2).
 - **Trees:** Island Tree 01, Island Tree 02, Tree Small 02. Poly Haven, CC0.
 - **Grass and earth:** Grass Medium 01, Grass Medium 02, Leafy Grass, Red Laterite Soil Stones. Poly Haven, CC0.
-- **Skies:** Kloppenheim 06 (Pure Sky), Hilly Terrain 01 (Pure Sky). Poly Haven, CC0.
-- **Made in code:** the paddies and their water, the wind and the shadows of clouds.
+- **Houses:** Castle Wall Slates, Clay Roof Tiles. Poly Haven, CC0.
+- **Skies:** Farm Field (Pure Sky), Qwantani Dusk 1 (Pure Sky). Poly Haven, CC0.
+- **Made in code:** the paddies and their water, the houses, the wind and the shadows of clouds.

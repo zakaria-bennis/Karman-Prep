@@ -131,46 +131,8 @@ ok = (f < -3) & (f > -14) & (rng.uniform(size=len(x)) < np.clip(0.10 + 0.4 * m.o
 m.spread("hedge", trees, x[ok], y[ok], ground, rng.uniform(2.5, 7.5, ok.sum()) / 4.6, None, 0.3, 0.0, 0.06)
 
 
-def cabin(x0, y0, turn, long=6.2, deep=4.6, wall=2.9, roof=1.35):
-    """A small stone hut of the fields, as they stand all over this plateau: dry walls, a tiled roof, one door, one window."""
-    lift = float(ground(np.array([x0]), np.array([y0]))[0]) - 0.15
-    a, b = long / 2, deep / 2
-
-    def body(name, faces, asset, metres, sat, value):
-        points = np.array([q for f in faces for q in f], "f8")
-        mesh = bpy.data.meshes.new(name)
-        m.fill(mesh, points, np.arange(len(points)), np.arange(0, len(points), 4))
-        mesh.update(calc_edges=True)
-        mesh.polygons.foreach_set("use_smooth", np.zeros(len(mesh.polygons), bool))
-        q = m.Paint(name)
-        if asset:
-            q.put(q.tone(q.scan(asset, "diff", metres), 0.5, sat, value), q.body.inputs["Base Color"])
-            rough = q.node("ShaderNodeBump", 0.8)
-            rough.inputs["Distance"].default_value = 0.05
-            q.put(q.relief(asset, metres), rough.inputs["Height"])
-            q.put(rough.outputs[0], q.body.inputs["Normal"])
-        else:
-            q.body.inputs["Base Color"].default_value = (0.02, 0.016, 0.012, 1)
-            if value and light == "night":  # someone is in
-                q.body.inputs["Emission Color"].default_value, q.body.inputs["Emission Strength"].default_value = (1, 0.52, 0.18, 1), value
-        q.body.inputs["Roughness"].default_value = 0.95
-        mesh.materials.append(q.m)
-        o = bpy.data.objects.new(name, mesh)
-        o.location, o.rotation_euler = (x0, y0, lift), (0, 0, turn)
-        bpy.context.scene.collection.objects.link(o)
-
-    h, t = wall, wall + roof
-    walls = [[(-a, -b, 0), (a, -b, 0), (a, -b, h), (-a, -b, h)], [(a, b, 0), (-a, b, 0), (-a, b, h), (a, b, h)], [(a, -b, 0), (a, b, 0), (a, b, h), (a, -b, h)], [(-a, b, 0), (-a, -b, 0), (-a, -b, h), (-a, b, h)]]
-    walls += [[(a, -b, h), (a, b, h), (a, 0.02, t), (a, -0.02, t)], [(-a, b, h), (-a, -b, h), (-a, -0.02, t), (-a, 0.02, t)]]
-    e, s = 0.32, 0.32 * roof / b
-    tiles = [[(-a - e, -b - e, h - s), (a + e, -b - e, h - s), (a + e, 0, t + 0.10), (-a - e, 0, t + 0.10)], [(a + e, b + e, h - s), (-a - e, b + e, h - s), (-a - e, 0, t + 0.10), (a + e, 0, t + 0.10)]]
-    body("walls", walls, "castle_wall_slates", 3.0, 0.7, 1.25)
-    body("tiles", tiles, "clay_roof_tiles", 2.6, 0.75, 0.95)
-    body("door", [[(0.7, -b - 0.02, 0), (1.7, -b - 0.02, 0), (1.7, -b - 0.02, 2.0), (0.7, -b - 0.02, 2.0)]], None, 1, 1, 0)
-    body("window", [[(-1.7, -b - 0.02, 1.1), (-0.95, -b - 0.02, 1.1), (-0.95, -b - 0.02, 1.95), (-1.7, -b - 0.02, 1.95)]], None, 1, 1, 6.0)
-
-
-cabin(-52.0, 246.0, 0.5)
+house = importlib.import_module("meadows-house")
+house.cabin(m, ground, light, -52.0, 246.0, 0.5)
 for x0, y0, size, turn, which in ((-44.5, 251.0, 1.75, 0.4, 0), (-61.0, 256.0, 1.1, 2.2, 2)):
     o = trees[which].copy()
     o.location, o.scale, o.rotation_euler = (x0, y0, float(ground(np.array([x0]), np.array([y0]))[0]) - 0.2), (size,) * 3, (0, 0, turn)
