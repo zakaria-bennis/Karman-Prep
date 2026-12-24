@@ -80,7 +80,7 @@ DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0045, 0.0055, 0.0030)),
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.0)
 water.still(EYE, HALF, 18, wind=0.00020, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -7, 6, 1.1, (1, 0.72, 0.40), 0.22)
+    kit.sky("qwantani_moonrise_puresky", -7, 6, 0.6, (1, 0.72, 0.40), 0.22)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("qwantani_morning_puresky", -34, 11, 8.0, (1, 0.74, 0.46), 0.95)

@@ -68,16 +68,16 @@ kit.scatter("heath", shrubs, np.stack([x, y, h - 0.1 * size], -1), size, [1] * l
 # boulders the glacier left on the slopes
 # tussocks and dark sedge, thick where the ground stays wet, so that no slope is one smooth cloth
 tufts, _ = lakes.grasses()
-lakes.tone(tufts, 0.8, 0.72, (0.90, 1.0, 0.60))
-n = 420000
+lakes.tone(tufts, 0.8, 0.52, (0.92, 1.0, 0.58))
+n = 1100000
 y = 1 / rng.uniform(1 / 620, 1 / 52, n)
 x = rng.uniform(-0.75, 0.75, n) * y
 h = land.at(land.z, x, y)
 runs = np.exp(-((map_coordinates(heath, [y / 9 % 700, x / 5 % 700], order=1, mode="wrap") / 0.22) ** 2))  # lines where water seeps down
 wet = 0.8 * runs + 1.1 * np.clip(land.at(land.small, x, y), 0, 1) + 0.25 * map_coordinates(heath, [y / 1.7 % 700, x / 1.7 % 700], order=1, mode="wrap")
-keep = (h > 0.35) & (land.at(land.lie, x, y) < 34) & (wet > rng.uniform(0.15, 1.5, n))
+keep = (h > 0.35) & (land.at(land.lie, x, y) < 34) & (wet > rng.uniform(-0.25, 1.1, n))
 x, y, h = x[keep], y[keep], h[keep]
-kit.scatter("tussocks", tufts[3:9], np.stack([x, y, h - 0.05], -1), rng.uniform(1.1, 2.9, len(x)) * (0.8 + y / 700), [2, 2, 2, 3, 3, 3], 0.15)
+kit.scatter("tussocks", tufts[3:9], np.stack([x, y, h - 0.05], -1), rng.uniform(1.2, 3.2, len(x)) * (0.9 + y / 500), [2, 2, 2, 3, 3, 3], 0.15)
 drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05")
 lakes.tone(drop, 0.3, 0.75, (0.96, 1.0, 1.05))
 n = 9000

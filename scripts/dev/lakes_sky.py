@@ -51,7 +51,7 @@ def moonrise(shape, half, pitch, right, up):
     disc = np.clip((0.262 - off) / dot + 0.5, 0, 1)
     seas = 0.86 + 0.14 * np.sin(np.degrees(np.arctan2(x, ahead) - r) * 13 + 0.6) * np.cos(np.degrees(np.arctan2(high, ahead) - u) * 11 + 0.4)
     glow = 0.10 * np.exp(-off / 1.3) + 0.045 * np.exp(-off / 5.5)
-    return ((1.9 * disc * seas + glow * (1 - disc))[..., None] * np.array((1.0, 0.66, 0.30))).astype("f4")
+    return ((2.6 * disc * seas + glow * (1 - disc))[..., None] * np.array((1.0, 0.66, 0.30))).astype("f4")
 
 
 def by_night(shape, half, pitch, stars, glow=None):
