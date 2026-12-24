@@ -110,6 +110,5 @@ if light == "night":
 else:
     kit.sky("kloofendal_misty_morning_puresky", 50, 40, 0.0, (1, 1, 1), 1.3)
     woods.lamp(56, 38, 60, (1, 0.84, 0.62), 0.5)
-if light != "edges":
-    woods.lens(HALF, 9, 2.8)
+woods.lens(HALF, 9, 2.8)
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR, clear=light == "night")
