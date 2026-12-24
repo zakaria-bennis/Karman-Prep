@@ -1,85 +1,56 @@
-"""Crater Lake, Oregon, from the Watchman on its western rim: an island in a drowned volcano. Measured land (US Geological
-Survey, public domain); scanned rock and trees (Poly Haven, CC0). public/places/crater-lake/CREDITS.md
+"""The crater lake: Lake Rotomahana, New Zealand, blown out by the eruption of 1886, with its island and the split volcano
+Tarawera behind. The land is a laser scan of the treetops and the ground (1 m) under photographs from the air (Land
+Information New Zealand, CC BY 4.0). Trees and sky: Poly Haven, CC0. public/places/crater-lake/CREDITS.md
 
-    for l in day night; do python scripts/dev/crater-lake-scene.py $l /tmp/crater/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=347 pitch=-8 half=33 day=1.5 night=0.6 soften=3
+    for l in day night; do python scripts/dev/crater-lake-scene.py $l /tmp/crater/$l.exr 2560 1600 192; done
+    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=170 pitch=-3.5 half=22 stars=-38.3:38:17:0.045:64
 """
 import importlib
 import os
 import sys
 
 import numpy as np
+from scipy.ndimage import minimum_filter
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
-kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
+import lakes_survey as survey  # noqa: E402
+
+kit = lakes.kit
 light, picture, fine = lakes.begin()
-EYE, PITCH, HALF = 347.0, -8.0, 33.0
+EYE, PITCH, HALF, LEVEL = 170.0, -3.5, 22.0, 337.3
+SHEETS = "BF37", "BE37", "BF38", "BE38"
+view = survey.View(-38.2792, 176.43, 38, "EPSG:2193")
+FAR, MID = (-7000, 7000, 0, 14000), (-1500, 1500, 250, 3850)
 
 
-
-def open_view(z, x, y):
-    # the summit's own shoulder is cut back, so the lake lies open
-    away = np.hypot(x, y)
-    z = np.where(away < 1000, np.minimum(z, 300 - 0.42 * away), z)
-    return lakes.drowned(z, z < 1.2, 8)
+def scan(kind, box, metres, name):
+    z = view.cut(survey.linz(kind, SHEETS), *box, metres, name=name) - LEVEL
+    return np.where(np.isnan(z) | (z < 0.6), -4.0, z)
 
 
-source = lakes.usgs("n44w123+n43w123", -122.32, 42.85, -121.93, 43.12)
-land = lakes.Land(source, 42.9428, -122.16897, 105, 1882.6, 12000, 16500, near=-40, cell=8, shape=open_view)
-land.snows(430, spread=500, steep=40, more=-0.16)
-land.woods(600, steep=36, clumps=0.9, fade=300)
-paint = lakes.range_paint(0.40, (1.06, 0.98, 0.90), low=((0.012, 0.012, 0.009), (0.060, 0.052, 0.040)))
-lakes.hills(land, 26, 16300, 0.74, fine, 0.7, 1700, 1700).data.materials.append(paint)
-pick = [5, 5, 5, 1, 1, 1]
-lakes.grow("near", land, lakes.trees(1), pick, 40, 700, 8.0, 0.4, 0.95, EYE, 0.7, most=0.4)
-far = lakes.trees(2)
-lakes.grow("island", land, far, pick, 700, 3600, 5.0, 0.3, 1.35, EYE, 0.7, most=0.94, full=3.6)
-lakes.grow("rim", land, far, pick, 3600, 11000, 12.0, 0.9, 1.6, EYE, 0.7, most=0.92, full=3.5)
+flown = survey.linz_photos(SHEETS, "bay-of-plenty/bay-of-plenty_2021_0.2m")
+wide, middle, ground = scan("dsm", FAR, 3, "crater_far"), scan("dsm", MID, 1, "crater_mid"), scan("dem", MID, 1, "crater_ground")
+# boats were out that day
+wide, middle, ground = survey.ashore(wide, scan("dem", FAR, 3, "crater_base"), 3, 8000), survey.ashore(middle, ground, 1), survey.ashore(ground, ground, 1)
+FILM = dict(grade=(0.95, 0.80, 0.62), quiet=0.95)
+pictures = survey.paint("crater_mid", view, flown, MID, 0.5, middle, 1, 9000, **FILM), survey.paint("crater_far", view, flown, FAR, 2.5, wide, 3, 9000, **FILM)
+x, y, h, tall = survey.crowns(middle, ground, 1, MID[0], MID[2], apart=2.4)
+keep = (np.abs(x) < y * 0.43 + 20) & (h > 0.3) & (tall < 40)
+survey.wood(lakes, "wood", survey.BUSH, (x[keep], y[keep], h[keep], tall[keep]), pictures[0], tone=(0.66, 0.54, (0.84, 1.0, 0.80)))
 
-# where one stands: broken lava and pumice on the rim
-earth, x, y, z = lakes.ledge(EYE, 3.45, 6.2, fine=2 * fine, scan=("gray_rocks", 2.4, 0.20))
-p = Paint("rubble")
-scree = p.node("ShaderNodeHueSaturation", None, 0.35, 0.36, 1.0, p.scan("gray_rocks", "diff", 2.4, 0, False)).outputs[0]
-p.put(p.mix(1.0, scree, (1.08, 0.97, 0.88, 1), "MULTIPLY"), p.body.inputs["Base Color"])
-p.body.inputs["Roughness"].default_value = 0.92
-earth.data.materials.append(p.m)
-lava = lakes.rocks("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04", "namaqualand_boulder_06")
-small = lakes.rocks("rock_07", "rock_09", "namaqualand_boulder_05")
-lakes.tone(lava + small, 0.45, 0.62, (1.05, 0.98, 0.92))
-ground = lambda px, py: float(z[np.unravel_index(np.argmin((x - px) ** 2 + (y - py) ** 2), x.shape)])  # noqa: E731
-for k, (px, py, size, turn) in enumerate((
-    (-5.4, 6.9, 2.6, 0.3), (-3.6, 5.9, 1.2, 1.9), (-7.2, 8.4, 3.0, 4.0), (4.9, 6.3, 2.0, 2.8), (6.6, 7.8, 3.2, 5.3), (2.9, 5.6, 0.8, 0.9), (-1.7, 5.4, 0.55, 3.3),
-)):  # fmt: skip
-    lakes.place(lava[k % len(lava)], px, py, ground(px, py) - size * 0.16, size, turn)
-n = 9000
-i = rng.integers(0, x.size, n)
-kit.scatter("stones", small, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.03], -1), 0.05 + 0.42 * rng.uniform(size=n) ** 4, [1] * len(small), 0.3)
-grass, often = lakes.grasses(tall=False)
-lakes.tone(grass, 0.7, 0.9, (1.15, 1.0, 0.7))
-i = rng.integers(0, x.size, 2600)
-kit.scatter("grass", grass, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.02], -1), rng.uniform(0.6, 1.3, 2600), often, 0.2)
-# lava blocks along the island's shore and down its bare side
-blocks = lakes.rocks("namaqualand_boulder_02", "coast_rocks_05", "boulder_01", "namaqualand_boulder_04")
-lakes.tone(blocks, 0.3, 0.42, (1.04, 0.98, 0.94))
-px, py = rng.uniform(-900, 900, 90000), rng.uniform(900, 2900, 90000)
-h = land.at(land.z, px, py)
-keep = (h > -1.5) & ((h < 9) | ((land.at(land.wood, px, py) < 0.42) & (rng.uniform(size=len(px)) < 0.10)))
-px, py, h = px[keep], py[keep], h[keep]
-size = 1.2 + 7 * rng.uniform(size=len(px)) ** 4
-kit.scatter("blocks", blocks, np.stack([px, py, h - size * 0.25], -1), size, [1] * len(blocks), 0.35)
+close = np.where(ground > 0, ground + 0.5 * minimum_filter(np.clip(middle - ground, 0, 40), 9), ground)
+land = survey.Relief((close, MID[0], MID[2], 1), (wide, FAR[0], FAR[2], 3))
+survey.carpet(lakes, land, pictures, 260, 13800, 0.43, int(2700 * fine), int(2400 * fine), joints=((36, 2.4), (14, 1.2)), from_=1500, sharp=2600.0, grain=0.4)
 
-COBALT = dict(
-    left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.10, 0.45, 0.62)), (0.6, (0.0, 0.08, 0.2)), (1.0, 0.0)),
-    own=((0.0, 0.0), (0.2, (0.004, 0.110, 0.200)), (0.6, (0.003, 0.028, 0.085)), (1.0, (0.002, 0.017, 0.058))),
-)
-lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=COBALT), 17000)
-lakes.lake(waves=((19.0, 0.3, 0.016), (61.0, -0.4, 0.014), (240.0, 0.15, 0.006)), rough=(0.12, 0.20), calm=0.60, gust=0.8, streak=(900, 1400), far=17000)
-
+BLUE = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.15, (0.12, 0.35, 0.36)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.15, (0.010, 0.050, 0.055)), (0.6, (0.005, 0.026, 0.040)), (1.0, (0.004, 0.022, 0.038))))
+lakes.deep(lakes.plain("floor", (0.16, 0.15, 0.12), look=BLUE), 20000)
+lakes.lake(waves=((7.0, 0.8, 0.010), (19.0, 0.3, 0.009), (61.0, -0.4, 0.006), (240.0, 0.15, 0.003)), rough=(0.03, 0.06), calm=0.46, gust=1.8, streak=(900, 380), far=18000)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 13, 27, 1.5, (0.70, 0.80, 1), 0.19)
+    kit.sky("qwantani_moonrise_puresky", -64, 36, 2.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(64)
 else:
-    kit.sky("kloofendal_43d_clear_puresky", 118, 38, 6.0, (1, 0.93, 0.82), 0.55)
-kit.render(*picture, EYE, PITCH, HALF)
+    kit.sky("kloofendal_43d_clear_puresky", 70, 34, 4.8, (1, 0.93, 0.84), 0.75)
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

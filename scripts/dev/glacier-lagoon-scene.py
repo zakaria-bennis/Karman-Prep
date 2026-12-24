@@ -1,137 +1,207 @@
-"""The glacier lagoon: Hooker Lake under Aoraki / Mount Cook, New Zealand, with ice adrift. Measured land (Land Information
-New Zealand's 8 m model through AWS Terrain Tiles); scanned rock and gravel (Poly Haven, CC0). The ice has the shapes of
-scanned boulders and cliffs. public/places/glacier-lagoon/CREDITS.md
+"""The glacier lagoon: Hooker Lake under Aoraki / Mount Cook, New Zealand, from its own southern shore, with ice adrift. The
+land is a 1 m laser scan under photographs from the air (Land Information New Zealand, CC BY 4.0); the shore is scanned
+gravel and stones (Poly Haven, CC0); the ice is photographed ice over our own shapes (lakes_floes.py),
+its crumbs carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
-    for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 dusk=1 stars=0 day=1.4 night=0.42 soften=0.8
+    for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=0.95 sky=767991:0:0.8:0.5 nightsky=2406397:0:1:1.1:0.42
 """
 import importlib
 import os
 import sys
 
+import bpy
 import numpy as np
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import map_coordinates, zoom
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import lakes_floes as floes  # noqa: E402
+import lakes_ice  # noqa: E402
+import lakes_survey as survey  # noqa: E402
+
 kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
 light, picture, fine = lakes.begin()
-EYE, PITCH, HALF = 2.3, 6.0, 33.0
+EYE, PITCH, HALF, LEVEL = 2.3, 6.0, 33.0, 866.45
 
-source = lakes.fine_tiles("cook", 169.95, -43.80, 170.32, -43.48)
+# ---- the land, as measured, in the colours it has from the air
+HEIGHTS, PHOTOS, SHEETS = "nz-elevation.s3-ap-southeast-2", "nz-imagery.s3-ap-southeast-2", ("BX15", "BX16", "BY15")
+view = survey.View(-43.6893, 170.1025, 14, "EPSG:2193")
+scans = [f"/vsicurl/https://{HEIGHTS}.amazonaws.com/new-zealand/new-zealand/dem_1m/2193/{q}.tiff" for q in SHEETS]
+FAR, NEAR = (-9000, 9000, -50, 13950), (-1700, 1700, -50, 3250)
 
 
-def lagoon(z, x, y):
-    return lakes.drowned(z, (z < 1.5) | ((y < 90) & (np.abs(x) < 70)), 8, 0.5)
+def painted(name, metres, box, z, cell):
+    file = f"{survey.ASSETS}/survey_{name}.png"
+    if not os.path.exists(file):
+        flown = ["canterbury/canterbury_2015-2016_0.3m", "west-coast/west-coast_2016-2017_0.3m", "new-zealand/new-zealand_2023-2024_10m"]
+        files = [f for d in flown for q in SHEETS for f in survey.listed(PHOTOS, f"{d}/rgb/2193/{q}")]
+        photo = view.cut(files, *box, metres, 3, name="lag_far" if box is FAR else "lag_near")
+        colour, white = survey.true_colours(photo, zoom(z, cell / metres, order=1)[: photo.shape[0], : photo.shape[1]], metres, 1250 - LEVEL)
+        survey.saved(name, colour)
+    return (file, *box)
 
 
-land = lakes.Land(source, -43.6872, 170.1036, 14, 874.5, 8000, 14500, near=-80, cell=8, smooth=0.7, tall=1.12, shape=lagoon)
-land.snows(760, spread=800, steep=47, more=0.22)
-lakes.hills(land, 60, 14000, 0.76, fine, 1.0, 1700, 1700).data.materials.append(lakes.range_paint(0.33, (0.93, 0.98, 1.06), grass=(0.45, 0.50, (1.05, 0.98, 0.84)), scale=0.8))
+wide, close = (view.cut(scans, *box, m, name=n) - LEVEL for box, m, n in ((FAR, 5, "lag_far"), (NEAR, 1.5, "lag_near")))
+pictures = painted("lagoon_near", 0.5, NEAR, close, 1.5), painted("lagoon_far", 2.5, FAR, wide, 5)
 
-MILK = dict(
-    left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.72, 0.80, 0.78)), (0.1, (0.20, 0.28, 0.28)), (0.25, 0.0), (1.0, 0.0)),
-    own=((0.0, 0.0), (0.03, (0.030, 0.052, 0.052)), (0.1, (0.075, 0.150, 0.155)), (0.25, (0.085, 0.185, 0.200)), (1.0, (0.080, 0.180, 0.200))),
-)
-# the shore: grey gravel the glacier ground, wet at the edge
+
+def sunk(z):
+    return np.where(np.abs(z) < 0.35, -3.0, z)
+
+
+land = survey.Relief((sunk(close), NEAR[0], NEAR[2], 1.5), (sunk(wide), FAR[0], FAR[2], 5))
+ahead, side = np.meshgrid(lakes.rows(land, 70, 13800, 0.74, int(2300 * fine)), np.linspace(-1, 1, int(2500 * fine)), indexing="ij")
+side = side * ahead * 0.74
+z = land.at(None, side, ahead)
+gy, gx = land.at(None, side, ahead + 3) - land.at(None, side, ahead - 3), land.at(None, side + 3, ahead) - land.at(None, side - 3, ahead)
+steep = survey.smooth(0.7, 1.5, np.hypot(gx, gy) / 6)
+# the scan rounds off every edge a metre wide: split the cliffs along their joints again
+wall, high = side + ahead * 0.35, z * 1.25 + ahead * 0.25
+push = sum(out * lakes.facets(wall, high, size, 60 + k) for k, (size, out) in enumerate(((34, 2.6), (13, 1.3), (5, 0.5)))) * steep * survey.smooth(250, 900, ahead)
+long = np.sqrt(1 + (gx * gx + gy * gy) / 36)
+range_ = lakes.sheet("range", side - gx / 6 / long * push, ahead - gy / 6 / long * push, z + push / long, [("steep", steep)])
+p = Paint("range")
+c = survey.colours_on(p, *pictures)
+near = p.ramp(p.sum("DIVIDE", p.node("ShaderNodeCameraData").outputs["View Distance"], 4200.0), (0.05, 1.0), (1.0, 0.0))
+grain = p.mix(p.ramp(p.number("steep"), (0.2, 0.0), (0.7, 1.0)), p.scan("gray_rocks", "disp", 7.0), p.scan("marble_cliff_04", "disp", 26.0))
+rough = p.scan("aerial_rocks_04", "disp", 31.0, 0.7)
+c = p.mix(p.sum("MULTIPLY", near, 0.95), c, p.mix(1.0, c, p.ramp(p.sum("MULTIPLY", p.sum("ADD", grain, rough), 0.5), (0.36, 0.35), (0.60, 1.35)), "MULTIPLY"))
+p.put(c, p.body.inputs["Base Color"])
+p.body.inputs["Roughness"].default_value = 0.92
+p.body.inputs["Specular IOR Level"].default_value = 0.12
+bump = p.node("ShaderNodeBump")
+bump.inputs["Distance"].default_value = 1.4
+p.put(p.sum("ADD", 0.25, p.sum("MULTIPLY", near, 0.6)), bump.inputs["Strength"])
+p.put(p.sum("ADD", grain, rough), bump.inputs["Height"])
+p.put(bump.outputs[0], p.body.inputs["Normal"])
+range_.data.materials.append(p.m)
+
+# ---- the shore: gray gravel the glacier ground, wet at the edge. The water is full of the same flour, pale and blind.
+FLOUR = (0.020, 0.032, 0.038) if light == "night" else (0.056, 0.071, 0.067)  # by moonlight the sky in it wins
+MILK = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.008, (0.55, 0.59, 0.53)), (0.028, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.008, tuple(v * 0.45 for v in FLOUR)), (0.028, FLOUR), (1.0, FLOUR)))
 wander = lakes.soft(4096, (130, 45, 15), 2)
 
 
 def edge(x):
     sides = np.clip((np.abs(x - 1.5) - 5) / 9, 0, 1)
-    return 8.2 + 0.7 * np.interp((x + 60) * 30, np.arange(4096), wander) + 7.0 * sides**1.4
+    return 7.6 + 0.8 * np.interp((x + 60) * 30, np.arange(4096), wander) + 7.0 * sides**1.4
 
 
 def bed(x, y):
     q = y - edge(x)
-    return np.where(q < 0, -q * 0.085, np.maximum(-0.07 * q - 0.004 * q * q, -9.0))
+    return np.where(q < 0, -q * 0.085, np.maximum(-0.09 * q - 0.006 * q * q, -0.7))
 
 
 pebble = lakes.height_picture("ganges_river_pebbles")
-y, across = np.meshgrid(1 / np.linspace(1 / 3.6, 1 / 80, int(1100 * fine)), np.linspace(-1, 1, int(1500 * fine)), indexing="ij")
+y, across = np.meshgrid(1 / np.linspace(1 / 3.4, 1 / 80, int(1300 * fine)), np.linspace(-1, 1, int(1800 * fine)), indexing="ij")
 x = across * (y * 0.8 + 1.5)
 patch = np.clip(0.5 + lakes.soft((512, 512), (9,), 3) * 0.8, 0, 1)
 which = map_coordinates(patch, [y * 9 % 512, x * 9 % 512], order=1, mode="wrap")
 rise = lakes.lay(pebble, x, y, 1.5) * which + lakes.lay(pebble, x * 0.8 + y * 0.6, y * 0.8 - x * 0.6, 2.3) * (1 - which)
-gravel = lakes.sheet("gravel", x, y, bed(x, y) + (rise - 0.5) * 0.06, [("which", which)])
+gravel = lakes.sheet("gravel", x, y, bed(x, y) + (rise - 0.5) * 0.07 * survey.smooth(-0.30, -0.06, bed(x, y)), [("which", which)])
 p = Paint("gravel")
 c = p.mix(p.number("which"), p.scan("ganges_river_pebbles", "diff", 2.3, 0.6435, False), p.scan("ganges_river_pebbles", "diff", 1.5, 0, False))
-p.put(p.node("ShaderNodeHueSaturation", None, 0.35, 0.62, 1.0, c).outputs[0], p.body.inputs["Base Color"])
+p.put(p.node("ShaderNodeHueSaturation", None, 0.45, 0.50, 1.0, c).outputs[0], p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.8
 lakes.wetted(p, look=MILK, colour=1.0, value=0.8)
+# under pale water nothing glints
+level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+p.put(p.ramp(p.sum("ADD", level, 0.5), (0.44, 0.0), (0.50, 0.5)), p.body.inputs["Specular IOR Level"])
+# and light spreads in it, so what lies in a shadow is only half dark
+p.put(p.mix(p.ramp(p.sum("ADD", level, 0.5), (0.30, 1.0), (0.46, 0.0)), (0, 0, 0, 1), (*FLOUR, 1)), p.body.inputs["Emission Color"])
+p.body.inputs["Emission Strength"].default_value = 0.35 if light == "night" else 0.85
 gravel.data.materials.append(p.m)
-lakes.deep(p.m, 14000)
-small = lakes.stones("rock_07", look=MILK) + lakes.stones("rock_09", look=MILK) + lakes.stones("namaqualand_boulder_05", look=MILK)
-n = 3800
-sy = 1 / rng.uniform(1 / 30, 1 / 4, n)
+lakes.deep(p.m, 14000, -0.74)
+small = [o for a in ("rock_07", "rock_09", "namaqualand_boulder_05", "namaqualand_boulder_03") for o in lakes.stones(a, look=MILK, colour=0.35, value=0.42)]
+n = 9000
+sy = 1 / rng.uniform(1 / 17, 1 / 3.6, n)
 sx = rng.uniform(-1, 1, n) * (sy * 0.8 + 1)
-size = 0.05 + 0.42 * rng.uniform(size=n) ** 5
-kit.scatter("stones", small, np.stack([sx, sy, bed(sx, sy) - size * 0.12], -1), size, [1] * len(small), 0.3)
-big = lakes.stones("boulder_01", look=MILK) + lakes.stones("namaqualand_boulder_04", look=MILK)
-for k, (px, py, s, turn) in enumerate(((-6.8, 9.8, 1.7, 0.3), (-9.2, 13.5, 2.6, 2.0), (7.9, 10.6, 1.3, 4.0), (10.6, 15.0, 2.4, 5.2), (-4.6, 8.0, 0.6, 1.0))):
-    lakes.place(big[k % 2], px, py, float(bed(np.array(px), np.array(py))) - s * 0.15, s, turn)
+keep = sy - edge(sx) < 3.2 * rng.uniform(size=n) ** 2  # farther out the pale water hides them
+sx, sy = sx[keep], sy[keep]
+size = 0.05 + 0.55 * rng.uniform(size=len(sx)) ** 5
+kit.scatter("stones", small, np.stack([sx, sy, bed(sx, sy) - size * 0.15], -1), size, [1] * len(small), 0.35)
+big = [o for a in ("boulder_01", "namaqualand_boulder_04", "namaqualand_boulder_02") for o in lakes.stones(a, look=MILK, colour=0.3, value=0.40)]
+for k, (px, py, s, turn) in enumerate(((-6.9, 9.6, 1.5, 0.3), (-8.9, 13.5, 2.7, 2.0), (-6.0, 11.4, 0.8, 5.0), (7.9, 10.6, 1.1, 4.0), (10.9, 15.0, 2.2, 5.2), (9.4, 12.4, 0.9, 1.7), (-4.6, 8.0, 0.5, 1.0))):
+    lakes.place(big[k % len(big)], px, py, float(bed(np.array(px), np.array(py))) - s * 0.17, s, turn)
 
-# the ice: scanned shapes, clear and blue inside, white where the sun has worked on it, with the glacier's own dirt in bands
-shapes = lakes.rocks("boulder_01", "namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_04", "coast_rocks_05", "namaqualand_boulder_06")
-for o in shapes:
-    for m in {m for m in o.data.materials if m and not m.get("ice")}:
-        m["ice"] = True
-        p = Paint("", m)
-        b = p.body
-        scan = b.inputs["Base Color"].links[0].from_socket
-        dark = p.node("ShaderNodeRGBToBW", scan).outputs[0]
-        where = p.node("ShaderNodeNewGeometry")
-        level = p.node("ShaderNodeSeparateXYZ", where.outputs["Position"]).outputs[2]
-        up = p.node("ShaderNodeSeparateXYZ", where.outputs["Normal"]).outputs[2]
-        band = p.node("ShaderNodeTexNoise", None, None, 1.0, 5.0)
-        flat = p.node("ShaderNodeMapping", where.outputs["Position"])
-        flat.inputs["Scale"].default_value = (0.12, 0.12, 1.1)
-        p.put(flat.outputs[0], band.inputs["Vector"])
-        dirt = p.sum("MULTIPLY", p.ramp(band.outputs[0], (0.50, 0.0), (0.63, 0.85)), p.ramp(dark, (0.10, 1.0), (0.45, 0.2)))
-        ice = p.mix(p.ramp(up, (0.15, 0.0), (0.75, 1.0)), (0.52, 0.71, 0.80, 1), (0.84, 0.88, 0.91, 1))
-        ice = p.mix(p.ramp(level, (0.0, 1.0), (0.45, 0.0)), ice, (0.42, 0.62, 0.69, 1))
-        p.put(p.mix(dirt, ice, (0.10, 0.105, 0.11, 1)), b.inputs["Base Color"])
-        b.inputs["Subsurface Weight"].default_value = 0.7
-        b.inputs["Subsurface Radius"].default_value = (0.45, 0.80, 1.0)
-        b.inputs["Subsurface Scale"].default_value = 0.7
-        for key, v in (("Roughness", 0.32), ("IOR", 1.31), ("Metallic", 0.0)):
-            for k in list(b.inputs[key].links):
-                p.t.links.remove(k)
-            b.inputs[key].default_value = v
-for k, px, py, s, sunk, turn, lean in (
-    (4, -15.0, 44.0, 15.0, 0.20, 0.4, (0.10, 0.15)), (2, 21.0, 62.0, 19.0, 0.22, 2.6, (0.0, -0.12)), (0, 5.5, 31.0, 4.2, 0.24, 1.0, (0.2, 0.1)), (5, -5.0, 78.0, 9.0, 0.26, 3.9, (0.1, 0.0)),
-    (1, 40.0, 125.0, 24.0, 0.15, 0.9, (0.12, 0.1)), (4, -48.0, 135.0, 30.0, 0.20, 4.4, (0.0, 0.2)), (3, 8.0, 170.0, 20.0, 0.26, 5.5, (0.1, 0.1)), (2, -12.0, 260.0, 38.0, 0.24, 2.0, (0.05, 0.1)),
-    (0, 74.0, 300.0, 40.0, 0.2, 3.0, (0.2, 0.0)), (5, -120.0, 330.0, 42.0, 0.24, 0.2, (0.0, 0.1)), (0, -3.2, 19.5, 1.5, 0.30, 4.0, (0.3, 0.2)), (3, 12.5, 26.0, 2.6, 0.30, 2.0, (0.1, 0.3)),
-):  # fmt: skip
-    lakes.place(shapes[k], px, py, -s * sunk, s, turn, lean)
-# the crumbs: in loose drifts where the wind has pushed them, most of them small, a few flat floes
-n = 5200
-py = 13 * (650 / 13) ** rng.uniform(size=n)
-px = rng.uniform(-0.7, 0.7, n) * py
-drift = map_coordinates(lakes.soft((300, 300), (14, 5, 2), 21), [np.log(py) * 62 % 300, px / py * 60 % 300], order=1, mode="wrap")
-keep = drift > 1.15 + 0.5 * rng.uniform(size=n)
-px, py = px[keep], py[keep]
-size = (0.05 + 1.0 * rng.uniform(size=len(px)) ** 7) * np.clip(py / 34, 0.6, 7)
-kit.scatter("bits", shapes, np.stack([px, py, -size * 0.31], -1), size, [1] * len(shapes), 0.5)
+# ---- the ice: photographed pieces for all that is big enough to look at, and carved crumbs between them
+#         piece     x      y    long flip turn
+ADRIFT = (
+    ("wreck", -20.0, 50.0, 17.0, 0, 0.0), ("jewel", 3.5, 62.0, 12.5, 1, 0.1), ("glass", 24.5, 56.0, 20.0, 0, 0.0), ("arch", 14.5, 41.0, 7.5, 0, 0.1),
+    ("ridge", -36.0, 104.0, 34.0, 0, 0.0), ("castle", 35.0, 128.0, 36.0, 0, 0.0), ("slab", -5.0, 150.0, 25.0, 1, 0.1), ("twin", -74.0, 240.0, 46.0, 1, 0.0),
+    ("raft", -5.5, 82.0, 13.0, 0, 0.1), ("fin", 9.2, 28.0, 4.6, 1, 0.0), ("comb", -7.2, 34.0, 3.6, 0, 0.2), ("tent", -11.6, 40.0, 3.0, 1, 0.0),
+    ("cake", 5.2, 19.5, 1.9, 0, 0.0), ("salt", 2.7, 14.0, 0.7, 0, 0.0), ("fish", 11.8, 22.5, 2.7, 0, 0.1),
+    ("wash", 1.4, 37.0, 2.6, 0, 0.0), ("wedge", -9.8, 26.0, 1.7, 1, 0.0), ("knob", 18.6, 38.0, 1.8, 0, 0.0), ("loaf", 13.0, 31.0, 1.9, 1, 0.1),
+    ("fin", 58.0, 200.0, 24.0, 0, 0.2), ("arch", 90.0, 310.0, 52.0, 1, 0.0), ("wreck", -20.0, 330.0, 50.0, 1, 0.1), ("castle", -150.0, 420.0, 80.0, 1, 0.0),
+)  # fmt: skip
+LOW = dict(wedge=0.20, sugar=0.20, salt=0.24, fish=0.30, cake=0.16, tent=0.12, wash=0.12, knob=0.18, chip=0.2, flake=0.2, crust=0.25, comb=0.14, fin=0.10)
+pieces = {k: floes.floe(Paint, k, 0.16 if light == "night" else 0.33, sink=LOW.get(k, 0.07)) for k in floes.PIECES}
+for name, px, py, long_, flip, turn in ADRIFT:
+    floes.afloat(pieces[name], px, py, long_, flip, turn)
+# smaller ones, in drifts where the wind has pushed them
+drift = lakes.soft((300, 300), (14, 5, 2), 21)
 
-# stones fallen from the walls, down to the water
+
+def adrift(n, near, far, most):
+    py = near * (far / near) ** rng.uniform(size=n)
+    px = rng.uniform(-0.72, 0.72, n) * py
+    thick = map_coordinates(drift, [np.log(py) * 62 % 300, px / py * 60 % 300], order=1, mode="wrap")
+    keep = (thick > most + 1.3 * rng.uniform(size=n)) & (np.abs(land.at(None, px, np.maximum(py, 60)) + 3) < 0.1)
+    return px[keep], py[keep]
+
+
+px, py = adrift(1500, 17, 900, 0.8)
+small_ones, last = ("chip", "flake", "crust", "knob", "wedge", "loaf", "wash", "comb", "fish", "tent", "salt", "raft", "cake", "fin"), ""
+for x, y in zip(px, py):
+    name = rng.choice([k for k in small_ones if k != last])
+    last = name
+    size = (0.25 + 1.5 * rng.uniform() ** 4) * np.clip(y / 40, 0.6, 7)
+    floes.afloat(pieces[name], x, y, size * (0.5 if name in ("chip", "flake", "crust") else 1), rng.uniform() < 0.5, rng.normal(0, 0.12))
+crumb = lakes_ice.ice(Paint, 0.3)
+bits = []
+for k in range(30):
+    r = np.random.default_rng(k)
+    bits.append(lakes_ice.berg(f"bit{k}", 80 + k, 1.0, r.uniform(0.25, 0.9), r.uniform(0.05, 0.30), 1 + k % 3, crumb, 0.4, r.uniform(0.7, 1.6), r.uniform(0.0, 1.1)))
+px, py = adrift(16000, 11, 1500, 0.8)
+size = (0.04 + 0.28 * rng.uniform(size=len(px)) ** 4) * np.clip(py / 40, 0.6, 5)
+kit.scatter("bits", bits, np.stack([px, py, -size * 0.02], -1), size, [1] * len(bits), 0.05)
+
+# ---- what stands on the slopes: fallen stones, and low scrub where the ground is green
 drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05", "boulder_01")
-lakes.tone(drop, 0.25, 0.55, (0.94, 0.98, 1.05))
-n = 16000
-y = 100 * (2600 / 100) ** rng.uniform(size=n)
-x = rng.uniform(-0.75, 0.75, n) * y
-h = land.at(land.z, x, y)
-keep = (h > 1.5) & (h < 420) & (land.at(land.slant, x, y) < 37)
+lakes.tone(drop, 0.25, 0.42, (0.97, 0.99, 1.0))
+n = 30000
+y = 75 * (2200 / 75) ** rng.uniform(size=n)
+x = rng.uniform(-0.72, 0.72, n) * y
+h = land.at(None, x, y)
+keep = (h > 0.6) & (h < 330)
 x, y, h = x[keep], y[keep], h[keep]
-size = 0.8 + 9 * rng.uniform(size=len(x)) ** 6
-kit.scatter("fallen", drop, np.stack([x, y, h - size * 0.2], -1), size, [1] * len(drop), 0.3)
+size = 0.4 + 6 * rng.uniform(size=len(x)) ** 8
+kit.scatter("fallen", drop, np.stack([x, y, h - size * 0.25], -1), size, [1] * len(drop), 0.3)
 
-lakes.lake(waves=((2.4, 0.3, 0.0030), (8.0, -0.4, 0.0028), (37.0, 0.15, 0.0014)), rough=(0.012, 0.060), calm=0.50, gust=1.8, streak=(260, 80), far=14000)
+# scrub and tussock, in the colour the ground has there
+n = 420000
+y = 90 * (1500 / 90) ** rng.uniform(size=n)
+x = rng.uniform(-0.72, 0.72, n) * y
+h = land.at(None, x, y)
+c = survey.colour_at(pictures[0], x, y)
+green = survey.smooth(0.93, 1.06, c[:, 1] / (c[:, 0] + 1e-4)) * survey.smooth(0.12, 0.05, c.mean(1))
+rise = np.hypot(land.at(None, x + 2, y) - land.at(None, x - 2, y), land.at(None, x, y + 2) - land.at(None, x, y - 2)) / 4
+keep = (h > 1.5) & (h < 420) & (rise < 0.95) & (rng.uniform(size=n) < 0.06 + 0.9 * green)
+x, y, h, c = x[keep], y[keep], h[keep], c[keep]
+scrub = kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"])
+lakes.tone(scrub, 0.7, 0.55, (0.86, 1.0, 0.76))
+survey.own_tint(Paint, scrub)
+at = kit.scatter("scrub", scrub, np.stack([x, y, h - 0.15], -1), 0.4 + 1.3 * rng.uniform(size=len(x)) ** 2, [1] * 4, 0.12)
+tint = np.clip(c / np.median(c, 0), 0.5, 2.4) * rng.uniform(0.75, 1.25, (len(x), 1))
+at.data.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.concatenate([tint, np.ones((len(x), 1))], 1).astype("f4").ravel())
 
+lakes.lake(waves=((0.9, 0.7, 0.0012), (2.4, 0.3, 0.0016), (8.0, -0.4, 0.0016), (37.0, 0.15, 0.0009)), rough=(0.004, 0.030), calm=0.52, gust=4.0, streak=(260, 80), far=14000)
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", 150, 6, 0.0, (1, 0.6, 0.5), 0.55)
+    kit.sky("qwantani_moonrise_puresky", 62, 34, 2.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(-62)
 else:
-    kit.sky("kloofendal_overcast_puresky", 75, 28, 4.2, (1, 0.93, 0.84), 0.8)
-kit.render(*picture, EYE, PITCH, HALF)
+    kit.sky("table_mountain_2_puresky", 62, 32, 4.4, (1, 0.94, 0.86), 0.8)
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

@@ -25,11 +25,22 @@ All 42 were laid beside real photographs. The same few things, over and over:
 
 - `scripts/dev/places/camera.py`: the camera. `by_moon`, `night_sky`, `develop`, and `read`, which gives the grain back.
 - `scripts/dev/places/plate.py` uses it, writes `-small` pictures for phones, and marks `plate.json` with `"camera": 2`.
-- `scene_kit.render(..., clear=True)` leaves the sky out of the night, and `PLACE_STARS="<panorama>:<turn>:<lift>"`
-  lays a photographed one behind the land, clean at every leaf.
+- `scene_kit.render(..., clear=True)` leaves the sky out of the night, and
+  `PLACE_STARS="<latitude>:<facing>:<sidereal hour>[:<moonlit>[:<moon>]]"` lays the stars that really stand over that place
+  behind the land (83,000 of them, measured by the Hipparcos satellite), in air lit blue by the moon.
 - `src/lib/places/plate.ts`: `airlight(light, dir, far, clear, glow)` is the only haze. With `"camera": 2` the picture
   goes through the new response, lens and sensor.
-- `highlands` has been through it, as an example: `src/lib/places/highlands/scene.ts`.
+- `highlands` has been through it, as an example of the light only: `src/lib/places/highlands/scene.ts`. It failed the blind
+  test twice over (95 and 97 sure), and this is what gave it away. Look for the same in yours.
+  1. **Rock with bumps of one size.** Real rock is a few big forms, buttresses and gullies running top to bottom, with small
+     detail inside the large and smooth faces beside broken ones. Never one displacement at one scale.
+  2. **The middle distance.** Crisp blades of grass, then at once a smooth painted slope. Tufts, stones and stream cuts must get
+     smaller step by step, all the way out.
+  3. **The line where rock meets grass.** Fans of broken stone and loose boulders below, grass climbing the ledges above.
+     Never a fade.
+  4. **One plant, repeated.** The same starburst tuft, evenly spaced clumps of one purple.
+  5. **A black sky over lit ground.** By moonlight the sky is a deep blue, as bright as the land or brighter, and moonlight on
+     rock is neutral, its shade blue, never lavender. The camera does this now.
 
 If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`, `meadows-plate.py`,
 `streams-plate.py`, the woods' air): take the blue tint, the drawn stars and the drawn haze out of it, and use the shared
@@ -38,10 +49,10 @@ ones. Delete what is no longer used.
 ## The standard
 
 - **Render 2560 x 1600.** At least 192 samples, more where it is dark or leafy. One render at a time; 20% of memory free.
-- **Night:** `by_moon` colours. A moon lamp hard enough to cast crisp shadows. Stars from a real photograph: Poly Haven
-  `rogland_moonlit_night`, `rogland_clear_night`, `qwantani_night`, `aarfontein_night`, or ambientCG `NightSkyHDRI001`
-  to `016` (16k for sharp stars; ask its API for the download link), a different part of the sky for every place. The
-  Milky Way in a few places, not all. A dusk or a sunset stays a dusk. The land must read: lift the moon, not the tint.
+- **Night:** `by_moon` colours. A moon lamp hard enough to cast crisp shadows, and `moon` in `PLACE_STARS` on the same side.
+  Stars from `PLACE_STARS` only. Give the place's true latitude and the way the view faces; choose the hour for a good part
+  of the sky, a different one for each place. The land stands a little darker than the sky, with real blacks under trees.
+  Never use ambientCG's `NightSkyHDRI`: up close it is painted, its stars are little worms. A dusk stays a dusk.
 - **Air:** `airlight` only. Mist only where a photographer would really meet it (a pond at dawn, a redwood morning),
   low, thin, soft on every side, never across the near ground and never cut off in a line.
 - **Contrast:** real darks under trees, in cracks, below rocks. `place-stills.mjs` still has the last word behind the
@@ -55,23 +66,105 @@ ones. Delete what is no longer used.
   `StagedProducts/Elevation/1m/Projects/`), and 2 m ArcticDEM and REMA for the far north and south
   (`pgc-opendata-dems.s3.us-west-2.amazonaws.com`, CC BY 4.0, needs a credit). `survey()` in the winter branch's
   `scripts/dev/winter-land.py` fetches both.
+  True colours too, for any place on Earth: Sentinel-2, 10 m, free ("contains modified Copernicus Sentinel data", needs a
+  credit). `meadows-truth.py` on the open-land branch lays them on the land, takes the old sunlight out and finds real woods
+  by infrared. New Zealand gives photographs from the air and laser scans with the treetops (LINZ, CC BY 4.0):
+  `lakes_survey.py` on the lakes' branch.
+  In the United States there are photographs from the air, 0.3 to 1 m, with every bush in them (allowed by the founder on
+  December 23): `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage`. Slow: tiles of
+  1500 dots at most, one at a time, and try again when it times out. Public domain; credit "NAIP and orthoimagery, USDA and
+  U.S. Geological Survey". That day's sun is baked in: soften its shadows, and leave walls to scanned rock.
 - **Trees:** never speckle. A slope is either wooded, with crowns touching and shade between them, or bare with a few.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
   Foam is torn lace, never white paint.
 - **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
 
+## The camera changed on December 23, 23:20 UTC
+
+A blind test let the lagoon's ice, rock and water pass by night and failed it on the sky alone: too even, with even dots. The
+shared `night_sky` now has thin haze in long bands, more glow on the moon's side and a brighter foot; and the noise in
+`plate.ts` has no pattern in it (the old one wove a faint diagonal cloth over every dark sky) and matches a real photograph's
+strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
+needed. A photograph of a real night sky is still welcome where it fits the place.
+
+**The stars changed once more at 23:52 UTC (December 23).** Measured against real night photographs: the bright ones now
+reach white (the night picture keeps more room for them, `top` 1.0), they are as sharp as a lens draws them, less gray, and
+the faint ones are more. Same step: merge, `plate.py` for the night, stills.
+
+**Merge again if you took it before 23:50 UTC:** the haze had a short straight edge where its pattern began again (found by
+the coasts' session). If you already made a night with it, run `plate.py` for that night once more.
+
+## Credits: name every source
+
+`src/lib/places/credits.ts` lets a place name several (`survey` for its land, `also` for the rest): laser survey, `glo30`,
+`sentinel`, `naip`, `scotland`. The test reads your `CREDITS.md` and fails when one is missing. Keep the wording of the
+sources exactly as in golden-steppe's and highlands' files.
+
+## Still water that mirrors: the coasts' recipe
+
+The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the skin of water", with `coasts_sea.py` and
+`coasts_land.py`, on `claude/place-coast`):
+
+1. One mesh from the camera's side: rows evenly spaced by angle, down to 0.004 degrees below the horizon.
+2. Move it with `coasts_sea.surface`, never a bump map: hundreds of real wave lengths, `wind=0.00055` and swells of 1 to 2 mm
+   for a near mirror.
+3. A "gust" field from 0.05 to 2.2 scales the ripples in patches: calm lanes beside breaths of wind.
+4. Waves too small for the mesh become roughness (`coasts_sea.unseen`), times 0.75, at least 0.012.
+5. Principled: transmission 1, IOR 1.333, over a dark bed.
+6. At night `coasts_land.stars()` lights the scene with the same `night_sky` that `plate.py` lays in, so the stars mirror
+   themselves.
+7. The wet shore is dark and nearly matte (roughness 0.38, specular 0.16), not shiny.
+
+## Traps the families have found
+
+- Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
+- `depth.webp` is 1920 wide: `texelFetch` on `uDepth` needs `textureSize(uDepth, 0)`, never `uPlate`.
+- Copies of a scan that carries a modifier ("Auto Smooth") are each built anew and eat all the memory. Clear the modifiers first.
+- A survey file that covers part of its tile gets stretched if you read past its edge: clip the window to the file's bounds, then
+  check the shape against the satellite picture.
+- A coarse copy of the land that throws the shadows pokes through and makes saw teeth: leave out of it what the picture shows
+  (`canyons_rock.shadow()`).
+- Poly Haven's firs are bare for half their trunk, and all alike: `wild()` and `varied()` in `heights-kit.py` clothe and vary them.
+- `Truth.unlit()` needs 2 to 4 GB: never beside a render.
+
+## The founder's bar, December 23, evening
+
+He saw the new snowfield and the glacier lagoon, both far better than before, and was asked whether they look real enough:
+**"Not yet, keep going."** So much better is not done. The far land convinces nearly every time now; what fails is what is
+near: ice, snow, foam, shores, the first 200 metres, and anything of one size or one softness.
+
+**So the near surfaces may be made from photographs.** The founder was asked: "May we use real photos as the surface of nearby
+snow, ice, water and ground?", only up close, never the whole picture, free ones only, nothing by an AI, credited. His answer,
+December 23: **"Yes, use real photos."** Film makers do it this way: your own shapes, a real photograph laid over them from the
+camera's side.
+
+- Use a photograph's licence as it is: CC0, public domain or the Pexels licence (free to use and to change, never handed on
+  as it is). Nothing made by an AI. Name the photographer and the number in `CREDITS.md`; the photograph itself stays out of
+  the repository.
+- Good for: broken ice, wind-cut snow, sea and river foam, wet sand, scree, bark and moss close by, and skies with real clouds
+  at full sharpness (our panoramas are soft at this width).
+- **Moving water may come from real film.** Asked: "May the moving water also come from real, free film clips?", only the
+  water itself, flowing through our own rocks and banks. The founder, December 23: **"Yes, use real film."** Clips from a
+  camera that stands still, seen from about our height, lit from our side; played as a loop without a jump or a dissolve
+  (`plate.ts`, `water`: `water-day.mp4`, `water-night.mp4`), at the clip's own speed. No people, boats or marks in it.
+- Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
+- The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
+- By night the same surface goes through `by_moon`.
+
 ## How to iterate, for every place
 
 1. Find three or four real photographs of the same kind of place in the same light, one of them by moonlight. Pexels is in
    reach (`https://images.pexels.com/photos/<id>/pexels-photo-<id>.jpeg?w=1600`; find the numbers by searching the web
-   for "pexels <place>"). For looking only: never in the repository, never on the site, never copied into a texture.
+   for "pexels <place>"). As a reference it is for looking
+   only: never in the repository, never the place itself.
 2. Put yours beside them at the same size. Write down the three things that differ most. Fix those. Look again.
 3. **The blind test.** Mix your still with five real photographs, numbered, no names. Give a fresh helper only the pictures
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
    100, and the one thing that decided it." By day and by night.
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. Otherwise fix what it named
-   and go again. Four rounds at most; then push the best, and say plainly what still gives it away.
+   and go again. **There is no last round.** After four, push the best so far and say what still gives it away; go on to
+   the next place, and come back to this one. A place is done when it passes, by day and by night.
 5. Say every result as it was, the failed rounds too.
 
 Go **worst first**. Push each place as it passes and say so in two lines: rounds, the last verdict, what is weakest.
