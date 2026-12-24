@@ -18,6 +18,10 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
       /[$\\π√%]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
   ) &&
   (new Set(choices.map(lettersOf)).size < choices.length ||
+    // "II only", "Neither I nor II": a line through a numeral makes an H of it
+    choices.every(
+      (c) => (c.length < 32 && /\bI{1,3}\b/.test(c)) || /^(?:none|neither)\b/i.test(c)
+    ) ||
     // "it's", "its", "they're", "their"
     (choices.some((c) => /\p{L}['’]/u.test(c)) && choices.every((c) => c.length < 24)));
 

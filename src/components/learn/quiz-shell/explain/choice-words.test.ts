@@ -90,3 +90,7 @@ it("does not cross out the apostrophe in question", () => {
   expect(onlyMarksDiffer(["there", "it's", "their", "they're"])).toBe(true);
   expect(onlyMarksDiffer(["was", "were", "is", "has been"])).toBe(false);
 });
+
+it("does not cross out Roman numerals", () => {
+  expect(onlyMarksDiffer(["I only", "II only", "I and II", "Neither I nor II"])).toBe(true);
+});

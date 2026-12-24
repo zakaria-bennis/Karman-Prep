@@ -12,7 +12,7 @@ function curlyMarks(text: string): string {
 }
 
 const UNITS =
-  "(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|values?)[²³]?(?![\\p{L}\\p{N}])";
+  "(?:cubic |square )?(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|values?)[²³]?(?![\\p{L}\\p{N}])";
 const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
 /** " cm" right after a typeset number. */
 export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");

@@ -34,7 +34,7 @@ export type PendingLabel = {
 /** A label of math that has letters in it, and no words ("hypotenuse", "up 3") or units ("5 cm", "3 m"). */
 const hasVariables = (text: string) =>
   /[A-Za-z]/.test(text) &&
-  !/[A-Za-z]{3}|\b(?:up|of|to|in|on|at|is|or|by)\b|\d ?(?:in|ft|cm|mm|km|yd|mi)\b|\d [a-z]$/.test(
+  !/[A-Za-z]{3}|\b(?:up|of|to|in|on|at|is|or|by)\b|\d ?(?:in|ft|cm|mm|km|yd|mi)\b|\d [a-z]$|\d ?°[FC]\b/.test(
     text
   );
 
