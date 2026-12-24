@@ -57,3 +57,6 @@ AI-generated.
 
 To add a place: put `<place>-<light>.jpg` here (light is sunrise, day, sunset or night), add its
 row above, run the script, and list it in `src/app/dev/shell/scenes/photos.ts`.
+
+`hero/` holds no photographs: it is Karman flying over the daily Challenge, drawn by
+`scripts/design/karman-hero/build.mjs`.
