@@ -10,7 +10,7 @@
 - **Grass and low plants:** Grass Medium 01, Grass Medium 02, Grass Bermuda 01, Flower Ursinia, Flower Stinkkruid,
   Dandelion 01, Weed Plant 02, Shrub 03. Poly Haven, CC0.
 - **Rocks:** Rock Moss Set 01, Rock Moss Set 02. Poly Haven, CC0.
-- **Ground:** Leafy Grass, Marble Cliff 05. Poly Haven, CC0.
+- **Ground:** Leafy Grass, Aerial Grass Rock, Aerial Rocks 01, Marble Cliff 05. Poly Haven, CC0.
 - **Skies:** Kloppenheim 05 (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
 - **Stars:** the real ones over these hills (scripts/dev/places/camera.py says from where).
 - **Made in code:** the wind and the shadows of clouds.

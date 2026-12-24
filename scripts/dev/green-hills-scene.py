@@ -2,7 +2,7 @@
 colours; the oaks stand where a satellite saw them green in September, when all the grass is dead).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/green-hills/CREDITS.md>
-    python scripts/dev/places/assets.py 2k leafy_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 2k leafy_grass aerial_grass_rock aerial_rocks_01 rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
     python scripts/dev/places/assets.py 16k kloppenheim_05_puresky
     python scripts/dev/green-hills-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
@@ -50,7 +50,12 @@ grass = p.ramp(p.number("blot"), (0.22, (0.056, 0.098, 0.022)), (0.5, (0.078, 0.
 grass = p.mix(0.42, grass, p.tone(true, 0.515, 1.25, 1.25))
 near = p.mix(0.5, p.scan("leafy_grass", "diff", 7), p.scan("leafy_grass", "diff", 29, 0.8))
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
-for metres, turn, low, high in ((9, 1.3, 0.62, 1.22), (37, 0.3, 0.72, 1.18), (140, 2.0, 0.80, 1.12)):
+# far slopes: turf with stones, cattle steps and bare spots as it was scanned from the air, not one lawn stretched
+_, turf_there, turfy = p.turfed("aerial_grass_rock", 15, 0.6, 0.53, 1.15, 0.85)
+_, slope_there, _ = p.turfed("aerial_rocks_01", 80, 1.9, 0.54, 1.25, 0.72)
+far_turf = p.mix(p.ramp(p.number("blot"), (0.40, 0.0), (0.62, 1.0)), turf_there, slope_there)
+grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.25, 0.0), (0.8, 1.0)), 0.62), grass, far_turf)
+for metres, turn, low, high in ((9, 1.3, 0.70, 1.18), (31, 0.3, 0.84, 1.10)):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
 grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.grain(land), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
@@ -61,7 +66,7 @@ p.put(c, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 bump = p.node("ShaderNodeBump", 0.6)
 bump.inputs["Distance"].default_value = 0.8
-p.put(p.sum("ADD", p.relief("leafy_grass", 9), p.sum("MULTIPLY", p.relief("leafy_grass", 41, 0.6), 1.6)), bump.inputs["Height"])
+p.put(p.sum("ADD", p.relief("leafy_grass", 9), p.sum("MULTIPLY", p.relief("aerial_grass_rock", 15, 0.6), 1.4)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
@@ -69,7 +74,7 @@ turf.data.materials.append(p.m)
 green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
 STRAW = dict(straw=(0.34, 0.27, 0.13))
 blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.05, **STRAW, **green), m.leaves("grass_medium_02", dry=0.15, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **green), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **green)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **{**green, "value": 3.6, "hue": 0.53}), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **{**green, "value": 0.75, "hue": 0.55, "sat": 1.3})
 
 
 def grass_of(lod, thin, big):
@@ -96,7 +101,7 @@ m.carpet("odd plants", [(1.5, 34, 2.4, 4, lambda: odd)], ground, EYE, HALF, lamb
 
 # ---- oaks: crowns that touch in the ravines, a few alone on the grass
 oaks = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
-m.freshen(oaks, 0.50, 0.85, 1.5)
+m.freshen(oaks, 0.497, 0.78, 1.15)
 x, y = m.places(90, 7600, 6.6, HALF, 30)
 red, green_, blue = np.moveaxis(land.from_air(x, y), -1, 0)  # an oak is dark on summer's dead grass
 lum = red * 0.3 + green_ * 0.6 + blue * 0.1
@@ -115,15 +120,15 @@ m.spread("under the oaks", under, x[pick] + rng.normal(0, 4, pick.sum()), y[pick
 # one old oak on our own slope
 old = kit.grab("island_tree_01", ["island_tree_01_LOD0"])
 m.freshen(old, 0.50, 0.9, 1.35)
-for k in range(2):
-    m.spread(f"old oak {k}", old, np.array([17.5 + 0.3 * k]), np.array([52.0]), ground, 2.6 - 0.25 * k, None, 0.35, 0.0, 0.02)
+for k in range(4):  # a living oak has far more leaves than its scan
+    m.spread(f"old oak {k}", old, np.array([17.5 + 0.3 * k]), np.array([52.0]), ground, 2.6 - 0.17 * k, None, 0.35, 0.0, 0.02)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(9, 700, 16, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260), 0.002, 0.15)
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.sum()) ** 2, None, 0.14, 0.6, 0.1)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 108, 34, 3.2, (0.98, 0.99, 1.0), 0.14, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_05_puresky", 112, 31, 7.4, (1, 0.90, 0.74), 0.85, face=0.66)
+    m.photographed("kloppenheim_05_puresky", 112, 27, 9.4, (1, 0.90, 0.73), 0.52, face=0.66, shown=1.7)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
