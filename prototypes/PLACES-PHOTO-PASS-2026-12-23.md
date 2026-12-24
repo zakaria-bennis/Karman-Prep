@@ -239,11 +239,19 @@ Measured: our days had a middle colourfulness of 12, real landscape photographs 
 - Give each place its most colourful real hour, season and sky: last sun, a storm that has just cleared, peak bloom, peak
   autumn, turquoise water. No gray sky, and no gray veil over the land.
 - Never push the colour in the picture itself: the shared camera does that for all of them, and it would double.
+- He was shown two strengths and picked the stronger ("Boldest", 2026-12-24). It lives in one file now,
+  `src/lib/places/camera.ts`: pale colours come out about two and a half times as strong, strong ones less. Merge
+  `claude/sleepy-knuth-s5t3cm`, then judge and test only the page's own stills (`place-stills.mjs`), never a raw render.
+- Red rock under full sun can burn out in it. Where the reds lose their layers, calm that one place in its own `scene.ts`,
+  as `river-bend` does, and leave the camera alone.
 
-## Two small notes
+## Small notes
 
 - A helper in the blind test can read this repository's own notes, which speak of scenes and renders. Tell it that the set
   holds photographs from real cameras too and that nothing in the project says which; keep their scores beside ours.
+- The test is fair: with an untouched frame of a real film in our picture's place, a helper was 6 sure that it was made by a
+  computer (coasts, December 24). Once a helper has decided, it lists real foam and sand as signs too, so trust the signs that
+  come back from several helpers.
 - `thin()` in `scripts/dev/heights_trees.py` makes a far tree three to five times lighter.
 
 ## The founder's page
