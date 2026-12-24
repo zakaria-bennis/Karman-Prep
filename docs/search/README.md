@@ -81,7 +81,7 @@ gets in, and international acceptance rates, by country where a university print
 - No U.S. university that reads the SAT prints applicants and admits by country. The University of California
   does, and it does not read the SAT, so the guides say so beside the numbers.
 - UK numbers are UCAS main-scheme applicants only. The all-route totals look like a 54% to 64% chance and are not.
-- Each guide was checked by a fresh reader at the sources, about 290 claims in all, and corrected.
+- Each guide was checked by a fresh reader at the sources, about 160 claims for Pakistan and 335 for the other seven, and corrected.
 - **A line that expires says so:** `until` on a paragraph, a list item or a whole part. The part for this
   year's applicants leaves by itself after May 3, 2027.
 - **Open by hand before publishing:** each U.S. embassy's visa page (Pakistan, India, Bangladesh, Egypt,
