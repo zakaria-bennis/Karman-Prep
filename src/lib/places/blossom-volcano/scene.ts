@@ -1,5 +1,6 @@
 /* Mount Fuji over Lake Kawaguchi in April, under a cherry tree in flower (scripts/dev/blossom-volcano-scene.py).
  * The mask is where the lake is. Wind: light, a metre a second, from the right: clouds, petals and mist go left with it. */
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -61,10 +62,11 @@ vec3 lamps(vec2 at, vec3 dir, float far, float lake) {
     if (r.x > (k == 2 ? .34 : .0) + .80 * town) continue;
     float off = x - (cell + .3 + .4 * r.y) * wide, high = (2.5 + (k == 1 ? 30. * r.y * r.z : 5. * r.z)) / 1150.; // a few stand up the slope
     float power = (.05 + 1.0 * pow(r.z, 4.)) * (k == 2 ? 1.5 : 1.);
+    float whole = smoothstep(0., .22, .5 - abs(x / wide - cell - .5)); // its glow ends before the next one's room
     vec3 warm = r.z > .76 && r.z < .83 ? vec3(.72, .88, 1.) : r.z < .90 ? vec3(1., .70, .40) : vec3(1., .80, .56);
     float up = z + uEye / 1150. - high;
     if (lake < .5) {
-      all += warm * power * (exp(-(off * off + up * up) / .0000007) * 2.2 + exp(-(off * off + up * up) / .000012) * .16 + exp(-(off * off + up * up * .4) / .00016) * .012);
+      all += warm * power * (exp(-(off * off + up * up) / .0000007) * 2.2 + whole * exp(-(off * off + up * up) / .000012) * .16 + whole * exp(-(off * off + up * up * .4) / .00016) * .006);
     } else {
       float down = -z - high; // its image starts as deep as it stands high, and trails toward us
       float shake = (noise(vec2(z * 90., uTime * .21 + r.x)) - .5) * .0022;
@@ -82,14 +84,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float lake = mask(at);
   // the moonlit sky lies in the water a little darker than it is, and as blue
   light *= mix(vec3(1.), mix(vec3(.62, .78, .90), vec3(1.), uLight), lake);
-  // the night air between us and the mountain, and the lamps under it
+  // the night air between us and the mountain
   float away = smoothstep(4000., 14000., far) * (1. - step(50000., far));
   light = mix(light, vec3(.026, .050, .085), away * .46 * (1. - uLight));
   // the trees keep the moon off the bank and off each other: what stands near us is nearly dark, but for a few edges
   float close = smoothstep(60., 14., far) * (1. - uLight);
   float shone = smoothstep(.02, .16, dot(light, vec3(.3, .5, .2)));
   light *= 1. - close * mix(.74, .40, shone);
-  if (uLight < 1.) light += lamps(at, dir, far, lake) * (1. - uLight);
   // the last of the morning mist along the foot of the far shore, higher here, gone there, and the water shows it too
   float roll = noise(vec2(at.x * 1.6 + uTime * .0030, uTime * .0016)) * .55 + noise(vec2(at.x * 4.7 + uTime * .0062, 3.)) * .30 + noise(vec2(at.x * 11. + uTime * .0090, .6)) * .15;
   float high = lake > .5 ? -dir.z / dir.y * 1150. - uEye : uEye + dir.z / dir.y * 1150.;
@@ -99,6 +100,27 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, mix(vec3(.030, .044, .060), vec3(.60, .66, .74), uLight), mist * .34);
   return mix(light, petal, clamp(some, 0., 1.) * .85);
 }
+// the lamps are not dimmed by the evening: they shine in it
+vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
+  return uLight < 1. ? light + lamps(at, dir, far, mask(at)) * (1. - uLight) : light;
+}
 `;
 
-export const load = loadPlate("blossom-volcano", { shader, drift: [0.1, 0.08, 0.05] });
+const EVENING = eveningOf({
+  band: [0.2, 0.092, 0.07],
+  above: [0.036, 0.034, 0.066],
+  at: 0.03,
+  thick: 0.1,
+  high: 0.5,
+  side: 0.25,
+  land: [0.56, 0.5, 0.6],
+  own: 0.5,
+  snow: [0.07, 0.034, 0.036],
+  water: 0.9,
+  spread: 0.16,
+});
+
+export const load = loadPlate("blossom-volcano", {
+  shader: shader + EVENING,
+  drift: [0.1, 0.08, 0.05],
+});

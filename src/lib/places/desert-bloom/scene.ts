@@ -15,15 +15,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 const EVENING = eveningOf({
-  band: [0.17, 0.066, 0.042],
-  above: [0.028, 0.024, 0.048],
-  at: 0.02,
-  thick: 0.1,
+  band: [0.24, 0.135, 0.045],
+  above: [0.028, 0.056, 0.062],
+  at: 0.03,
+  thick: 0.09,
   high: 0.4,
   side: 0.3,
-  land: [0.54, 0.45, 0.48],
+  land: [0.66, 0.6, 0.56],
   own: 0.6,
-  snow: [0, 0, 0],
+  snow: [0.02, 0.012, 0.006],
 });
 
 export const load = loadPlate("desert-bloom", {

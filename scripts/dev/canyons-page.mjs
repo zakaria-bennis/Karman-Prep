@@ -12,7 +12,7 @@ const PLACES = {
   "great-canyon": "Great canyon",
   "river-bend": "River bend",
   "zion-valley": "Zion valley",
-  "canyon-pool": "Canyon pool",
+  cenote: "Cenote",
   "slot-canyon": "Slot canyon",
 };
 const names = Object.keys(PLACES);
