@@ -16,16 +16,22 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 58000.) return light;
   light = lifted(light, .4);
   vec2 ground = dir.xy * far;
-  // shadows of clouds, a kilometre or two across, crossing in ten minutes
-  float cloud = noise(ground / 26000. + vec2(.4 + uTime * .00060, uTime * .00025)) * .8
-    + noise(ground / 9000. + vec2(uTime * .0011, .3)) * .35 - .575;
+  // shadows of clouds, a kilometre or two across, crossing in some minutes
+  float cloud = noise(ground / 26000. + vec2(.4 + uTime * .00100, uTime * .00042)) * .8
+    + noise(ground / 9000. + vec2(uTime * .0021, .3)) * .35 - .575;
   float shade = smoothstep(-.03, .16, cloud) * smoothstep(300., 1500., far);
   light *= mix(vec3(1.), vec3(.50, .56, .66), shade * uLight);
   // clear desert air, fuller in the depths, and it wanders
   float drift = noise(ground / 7000. + vec2(uTime * .0012, uTime * .0005)) - .5;
   float toward = clamp(.5 - dir.x * 1.1, 0., 1.);
   vec3 glow = mix(mix(vec3(.050, .060, .105), vec3(.130, .078, .085), toward), vec3(.36, .47, .64), uLight);
-  return airlight(light, dir, far, mix(95000., 120000., uLight) * (1. - .5 * drift), glow);
+  light = airlight(light, dir, far, mix(95000., 120000., uLight) * (1. - .5 * drift), glow);
+  // thin mist lies in the depths and is drawn through them, thicker in the evening
+  float high = uEye + dir.z * soft(at);
+  vec2 m = dir.xy * (uEye - 1150.) / max(-dir.z, .045) / 9000.; // on one level sheet: the depth picture goes in steps
+  float mist = noise(m + vec2(uTime * .0054, uTime * .0017)) * .62 + noise(m * 2.7 + vec2(uTime * .0104, -uTime * .0031)) * .38;
+  mist = smoothstep(.40, .78, mist) * smoothstep(1700., 900., high) * smoothstep(1800., 5000., far);
+  return mix(light, glow * mix(1.35, 1.1, uLight), mist * mix(.50, .22, uLight));
 }
 `;
 
