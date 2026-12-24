@@ -1,9 +1,10 @@
-"""Wax palms in the Cocora valley, Colombia: the tallest palms there are, fifty metres of pale ringed stem over green pasture,
-the farther ones going into the mist one after the other; at nightfall the mist is silver.
+"""Wax palms in the Cocora valley, Colombia: the tallest palms there are, fifty metres of pale stem, standing alone and in
+companies on green pasture across an open valley, cloud drifting between them; after rain in the evening it is all green dusk.
+The land is the measured one (NASA SRTM, by way of AWS Terrain Tiles, public domain).
 
-    python scripts/dev/places/assets.py 2k leafy_grass grass_medium_01 grass_medium_02 grass_bermuda_01 fern_02 tree_small_02 rock_moss_set_01 \\
-        trident_maple_bark
-    python scripts/dev/misty-palms-scene.py day /tmp/day.exr 2560 1600 192      (then night)
+    python scripts/dev/places/assets.py 2k leafy_grass aerial_grass_rock grass_medium_01 grass_medium_02 grass_bermuda_01 tree_small_02
+    python scripts/dev/woods-survey.py
+    python scripts/dev/misty-palms-scene.py day /tmp/day.exr 2560 1600 192      (then where)
 """
 import importlib
 import importlib.util
@@ -11,6 +12,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
@@ -31,23 +33,62 @@ kit, rng = woods.kit, woods.rng
 m = importlib.import_module("meadows-kit")
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF = 1.6, 10.0, 31.0
+# metres east and north of the middle of the survey, the bearing, and the camera (EYE above the ground at the spot)
+SPOTS = {"a": (-600, 900, 120, -4.5, 30.0), "b": (0, -700, 20, -2.0, 30.0), "c": (-100, 900, 190, -4.0, 30.0)}
+SPOT = SPOTS[os.environ.get("PLACE_SPOT", "a")]
+EYE, PITCH, HALF = 8.0, SPOT[3], SPOT[4]
 kit.start()
 r = np.random.default_rng(57)
+survey = np.load(f"{kit.ASSETS}/survey/cocora.npz")
+TRUE, STEP, ROW, COL = gaussian_filter(survey["land"], 0.9), float(survey["step"]), float(survey["row"]), float(survey["col"])
+small, blot = m.soft(5, 3), m.soft(20, 4)
+SIN, COS = np.sin(np.radians(SPOT[2])), np.cos(np.radians(SPOT[2]))
 
 
 def land(x, y):
-    """A pasture that falls away from the eye into a valley and climbs again beyond it in soft folds."""
-    x, y = np.asarray(x, float), np.asarray(y, float)
-    fall = -20 * (1 / (1 + np.exp(-(y - 62) / 17)) - 1 / (1 + np.exp(62 / 17)))
-    rise = 62 * np.clip((y - 130) / 330, 0, 1.6) ** 1.25
-    folds = (3.0 * np.sin(x / 31 + 0.8 * np.sin(y / 40)) + 1.6 * np.sin(x / 13 + y / 23)) * np.clip(y / 70, 0, 1)
-    paths = 0.10 * np.sin((y + 5 * np.sin(x / 19)) * 1.15) * np.clip((y - 8) / 20, 0, 1)  # the steps cattle wear into a slope
-    rough = 0.05 * np.sin(x * 1.1 + 1.6 * np.sin(y * 0.8)) * np.sin(y * 1.3 + np.sin(x * 0.7))
-    return fall + rise + folds + paths + rough + 0.05 * x * np.clip(y / 30, 0, 1)
+    """The true hills, and what is too small for a survey: hummocks, slips, and the folds water cuts."""
+    x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+    e, n = SPOT[0] + SIN * y + COS * x, SPOT[1] + COS * y - SIN * x
+    z = map_coordinates(TRUE, [ROW - n / STEP, COL + e / STEP], order=3, mode="nearest", prefilter=False)
+    return z + m.over(blot, x, y, 900) * 1.6 + m.over(small, x, y, 1900) * 1.1 + m.over(small, x + 70, y, 260) * 0.22 - BASE
 
 
-woods.ground(land, woods.surface("leafy_grass", 2.0, 0.50, 0.85, (0.82, 1, 0.55), bump=0.02), "leafy_grass", 2.0, 0.03, far=800, spread=1.0)
+BASE = 0.0
+BASE = float(land(np.zeros(1), np.zeros(1))[0])
+
+
+def wooded(x, y):
+    """The wood keeps to the ravines and the steepest ground; the rest is grazed."""
+    return np.clip(np.clip(m.hollow(land, x, y, 40) / 3.0 - 0.45, 0, 1) + np.clip((m.slope(land, x, y, 24) - 37) / 9, 0, 1) + 0.35 * m.over(blot, x + 500, y, 2600) - 0.12, 0, 1)
+
+
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 160, 160), np.geomspace(162, 9000, 1500)]), np.linspace(-1, 1, 1300), indexing="ij")
+side = across * (ahead * 0.68 + 4)
+steep = np.clip((m.slope(land, side, ahead, 12) - 22) / 16, 0, 1)
+turf = m.sheet("land", side, ahead, land(side, ahead), [("wood", wooded(side, ahead)), ("steep", steep), ("far", np.clip(ahead / 700, 0, 1)), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 26) / 3, 0, 1))])
+p = m.Paint("land")
+here = p.node("ShaderNodeNewGeometry").outputs["Position"]
+tufts, clumps, wide = (p.node("ShaderNodeTexNoise", here, None, k, 6.0).outputs[0] for k in (0.9, 0.17, 0.021))
+grass = p.ramp(wide, (0.30, (0.052, 0.100, 0.020)), (0.50, (0.082, 0.140, 0.028)), (0.70, (0.128, 0.166, 0.044)))
+grass = p.mix(p.ramp(p.number("far"), (0.0, 0.55), (0.5, 0.12)), grass, p.tone(p.scan("leafy_grass", "diff", 7), 0.49, 1.0, 1.0))
+_, there, _ = p.turfed("aerial_grass_rock", 15, 0.6, 0.52, 1.1, 0.8)
+grass = p.mix(p.ramp(p.number("far"), (0.1, 0.0), (0.6, 0.35)), grass, there)
+grass = p.mix(1.0, grass, p.ramp(p.sum("ADD", p.sum("MULTIPLY", tufts, 0.5), p.sum("MULTIPLY", clumps, 0.5)), (0.36, (0.50, 0.58, 0.48)), (0.50, (1.0, 1.0, 1.0)), (0.64, (1.38, 1.28, 1.15))), "MULTIPLY")
+grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("damp"), (0.55, 0.0), (0.95, 1.0)), 0.55), grass, (0.030, 0.072, 0.014, 1))
+# the level paths cattle tread along a slope, and slips where the red earth shows
+gx, gy, gz = p.node("ShaderNodeSeparateXYZ", here).outputs
+tread = p.node("ShaderNodeTexNoise", p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", gx, 0.022), p.sum("MULTIPLY", gy, 0.022), p.sum("MULTIPLY", gz, 0.85)).outputs[0], None, 1.0, 3.0).outputs[0]
+paths = p.sum("MULTIPLY", p.ramp(tread, (0.54, 0.0), (0.62, 1.0)), p.ramp(p.number("steep"), (0.0, 0.1), (0.4, 1.0)))
+grass = p.mix(p.sum("MULTIPLY", paths, 0.45), grass, (0.155, 0.135, 0.060, 1))
+bare = p.sum("ADD", p.number("steep"), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 2.2), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.4)))
+grass = p.mix(p.ramp(bare, (1.05, 0.0), (1.55, 0.75)), grass, (0.170, 0.095, 0.050, 1))
+p.put(p.mix(p.ramp(p.number("wood"), (0.5, 0.0), (0.9, 0.85)), grass, (0.022, 0.040, 0.012, 1)), p.body.inputs["Base Color"])
+p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.12
+bump = p.node("ShaderNodeBump", 0.7)
+bump.inputs["Distance"].default_value = 0.9
+p.put(p.sum("ADD", p.sum("ADD", p.relief("leafy_grass", 9), p.sum("MULTIPLY", clumps, 1.3)), p.sum("MULTIPLY", tread, 1.2)), bump.inputs["Height"])
+p.put(bump.outputs[0], p.body.inputs["Normal"])
+turf.data.materials.append(p.m)
 
 wax = bpy.data.materials.new("wax")
 p = m.Paint("wax", wax)
@@ -99,51 +140,50 @@ for k, (tall, thick, lean) in enumerate(((46, 0.21, 0.7), (52, 0.23, 1.6), (39, 
     head.data.vertices.foreach_set("co", (co.reshape(-1, 3) + line[-1].astype("f4") - [0, 0, 0.15]).astype("f4").ravel())
     palms.append(trees.joined(f"wax palm {k}", [stem, head]))
 
-near = ((-6.4, 15.5, 1.0, 0.4, 0), (8.6, 20, 1.0, 2.0, 1), (12.2, 27, 0.95, 4.0, 2), (-15.5, 33, 1.0, 1.0, 3), (-10.2, 41, 0.95, 5.0, 4), (17, 47, 1.0, 3.0, 0), (6.9, 56, 0.95, 0.5, 3), (-21, 58, 1.0, 2.2, 1), (-5.6, 74, 1.0, 1.7, 1), (26, 76, 1.0, 0.2, 3), (12.6, 92, 1.0, 5.2, 0))
-for x, y, s, turn, k in near:
-    woods.put(woods.again(palms[k]), x, y, float(land(x, y)), turn, s, (0.012 * r.normal(), 0.012 * r.normal()))
-q = trees.apart(near, (-260, 260, 84, 520), 900, 11, lambda x, y: float(abs(x) < y * 0.7 + 15) * (0.25 + 0.75 * (np.sin(x / 37 + 1) * np.sin(y / 46) > -0.1)))
-kit.scatter("palms", palms, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1])], -1), rng.uniform(0.7, 1.05, len(q)), [1] * 5, 0.012)
-print("palms", len(q), flush=True)
+# they stand as cattle and axes have left them: alone, in loose companies, thick only at the edges of the woods
+company = lambda x, y: np.clip(0.10 + 0.55 * m.over(blot, x, y + 300, 1700) + 0.35 * m.over(small, x, y, 1500), 0.03, 1) * (m.slope(land, x, y, 20) < 36)  # noqa: E731
+q = [np.stack(m.places(a, b, gap, HALF, 30), -1) for a, b, gap in ((150, 700, 17), (700, 2600, 24))]
+q = np.concatenate(q)
+q = q[rng.uniform(size=len(q)) < company(q[:, 0], q[:, 1]) * 0.42]
+q = q[m.seen(q[:, 0], q[:, 1], land, EYE, 48, 2)]
+tall = np.clip(rng.lognormal(0, 0.20, len(q)), 0.45, 1.25)
+kit.scatter("palms", palms, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.3], -1), tall, [1] * 5, 0.022)
+print("palms", len(q), "nearest", round(float(q[:, 1].min())), flush=True)
 
-# the pasture: short grass, ferns and low bushes in its folds, a wood in the valley
+# woods in the ravines, single bushes on the pasture, and grass as far as a tuft can be told
+bush = woods.every("tree_small_02", "LOD1") or woods.every("tree_small_02", "")
+m.freshen(bush, 0.485, 0.8, 0.62)
+size = max(o.dimensions.z for o in bush)
+for name, a, b, gap, chance, low, high in (("ravines", 130, 900, 5.5, 0.9, 5, 14), ("ravines far", 900, 5200, 11, 0.9, 8, 18), ("bushes", 110, 1500, 15, 0.05, 1.0, 3.5)):
+    x, y = m.places(a, b, gap, HALF, 30)
+    want = np.clip(wooded(x, y) * 1.5 - 0.35, 0, 1) if name != "bushes" else 1 - wooded(x, y)
+    ok = rng.uniform(size=len(x)) < want * chance
+    x, y = x[ok], y[ok]
+    ok = m.seen(x, y, land, EYE, high, 2)
+    x, y = x[ok], y[ok]
+    kit.scatter(name, bush, np.stack([x, y, land(x, y) - 0.4], -1), rng.uniform(low, high, len(x)) / size, [1] * len(bush), 0.05)
+    print(name, len(x), flush=True)
 green = dict(hue=0.500, sat=0.92, value=1.5, through=0.5)
 blade, tuft, broad = m.leaves("grass_medium_01", **green), m.leaves("grass_medium_02", **green), m.leaves("grass_bermuda_01", hue=0.50, sat=0.95, value=1.45)
 
 
-def grass(lod, thin, big):
+def grass_of(lod, thin, big):
     return lambda: [
         (m.plants("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 42 * thin, 0.45 * big, 0.95 * big),
         (m.plants("grass_medium_02", r"02_[cde]$"), tuft, 7 * thin, 0.4 * big, 0.95 * big, 0.6),
-        (m.plants("grass_bermuda_01", r"01_medium"), broad, 80 * thin, 1.0 * big, 2.0 * big),
+        (m.plants("grass_bermuda_01", r"01_medium"), broad, 60 * thin, 1.0 * big, 2.0 * big),
     ]
 
 
-m.carpet("pasture", ((1.2, 9, 0.6, 4, grass(0, 1.0, 1.0)), (9, 40, 1.5, 3, grass(1, 0.8, 1.05)), (40, 150, 4.5, 3, grass(2, 0.4, 1.5))), land, EYE, HALF, vary=0.3)
-folds = lambda x, y: np.clip(0.9 * np.sin(x / 9 + 1.3 * np.sin(y / 11)) + 0.7 * np.sin(y / 7 + x / 17) - 1.0, 0, 1)  # noqa: E731
-ferns = trees.fernery(np.random.default_rng(3), 14)
-woods.grade("fern_02", 1.1, 0.95, (0.95, 1.0, 0.7), 0.4)
-woods.strew("ferns", ferns, land, 5200, (-60, 60, 7, 120), (0.5, 1.3), None, folds, 0.0, 0.15)
-bush = woods.every("tree_small_02", "LOD1") or woods.every("tree_small_02", "")
-m.freshen(bush, 0.49, 0.85, 0.8)
-tall = max(o.dimensions.z for o in bush)
-w = np.stack([rng.uniform(-300, 300, 9000), rng.uniform(70, 560, 9000)], -1)
-w = w[np.sin(w[:, 0] / 33 + 2) + np.sin(w[:, 1] / 27 + w[:, 0] / 60) > np.where(np.abs(w[:, 1] - 122) < 26, -0.2, 0.95)]
-kit.scatter("woods", bush, np.stack([w[:, 0], w[:, 1], land(w[:, 0], w[:, 1]) - 0.3], -1), rng.uniform(3.5, 10, len(w)) / tall, [1] * len(bush), 0.04)
-rocks = [o for o in woods.every("rock_moss_set_01", "") if o.type == "MESH"]
-woods.strew("stones", rocks, land, 40, (-30, 30, 7, 70), (0.08, 0.30), None, None, 0.10, 0.1)
+m.carpet("pasture", ((8, 45, 1.7, 3, grass_of(1, 0.7, 1.0)), (45, 190, 4.5, 3, grass_of(2, 0.35, 1.3))), land, EYE, HALF, lambda x, y: wooded(x, y) < 0.5, vary=0.3)
 
-if light == "night":
-    woods.evening((0.100, 0.108, 0.116), (0.155, 0.162, 0.166), (-22, 24, 45, (0.12, 0.125, 0.125)))
-    fog, far = (0.118, 0.125, 0.128), (0.100, 0.106, 0.112)
-else:
-    woods.evening((0.62, 0.72, 0.74), (0.86, 0.92, 0.84), (-26, 34, 60, (1.6, 1.5, 1.15)))
-    woods.lamp(-26, 38, 2.6, (1, 0.96, 0.86), 24)
-    fog, far = (0.82, 0.88, 0.80), (0.75, 0.83, 0.78)
-woods.milk(190, (-900, 900, -4, 900, -60, 170), far)
-woods.milk(70, (-900, 900, 48, 899, -59, -7), fog)  # it lies in the valley, level on top
-woods.milk(260, (-900, 900, 47, 899, -58, 9), fog)
+woods.evening((0.66, 0.74, 0.78), (0.90, 0.93, 0.90), (-30, 32, 55, (1.5, 1.4, 1.15)))
+woods.lamp(-30, 36, 2.2, (1, 0.96, 0.88), 22)
+# the air of a wet morning, and cloud lying in the valley: seen, not lit. The page lets more drift through
+floor = float(np.min(land(np.linspace(-300, 300, 60), np.full(60, 700.0))))
+woods.milk(3600, (-9000, 9000, -40, 8990, -900, 1500), (0.80, 0.86, 0.86))
+woods.milk(900, (-8900, 8900, 60, 8950, -890, floor + 55), (0.84, 0.89, 0.87))
+print("floor", floor, flush=True)
 woods.corner()
 woods.steady()
-woods.lens(HALF, 14, 4.0)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
