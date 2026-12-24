@@ -29,6 +29,7 @@ export const NEXT = {
   guarantee: ["program", "faq"],
   about: ["research", "teach"],
   research: ["program", "about"],
+  freeTest: ["program", "faq"],
   faq: ["pricing", "contact"],
   contact: ["pricing", "about"],
   schools: ["research", "faq"],

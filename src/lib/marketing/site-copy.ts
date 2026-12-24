@@ -621,6 +621,7 @@ private link: Private tutoring
 schools link: Schools
 tutors link: For tutors
 pricing link: Pricing
+free test link: Free practice test
 guarantee link: The guarantee
 faq link: FAQ
 about link: About

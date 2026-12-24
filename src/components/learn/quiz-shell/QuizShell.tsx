@@ -356,6 +356,7 @@ export function QuizShell(props: QuizShellProps) {
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
+      finishLabel={props.finishLabel}
       onSubmitSection={() => props.onFinish?.()}
       onSubmit={(picked) => props.onSubmit?.(q.id, picked)}
       onNext={goNext}

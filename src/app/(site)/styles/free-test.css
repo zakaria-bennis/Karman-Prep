@@ -1,0 +1,470 @@
+/* The free practice test page (components/site/free-test). The question looks as the quiz does, since the
+   quiz opens from it: the same two panes of glass, the same rows for the answers. */
+.ks .fpt {
+  --ft-soft: #4b4552;
+  --ft-pane: rgb(255 251 244 / 0.8);
+  --ft-tray: rgb(29 26 34 / 0.06);
+  --ft-wash: rgb(255 255 255 / 0.34);
+  --ft-right: #0b6b43;
+  --ft-wrong: #a3231c;
+  --ink: #1d1a22;
+  color: var(--ink);
+}
+.ks[data-mode="dark"] .fpt {
+  --ft-soft: #d3cddb;
+  --ft-pane: rgb(18 20 42 / 0.72);
+  --ft-tray: rgb(255 255 255 / 0.09);
+  --ft-wash: rgb(255 250 243 / 0.07);
+  --ft-right: #7fe0b0;
+  --ft-wrong: #ffaaa2;
+  --ink: #f3eee6;
+}
+.ks .fpt > :not(.mist) {
+  position: relative;
+  z-index: 1;
+}
+/* the calm patch behind a section's words ends before the section does: no line where two meet */
+.ks .fpt.pg-sect > .mist {
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    #000 120px,
+    #000 calc(100% - 120px),
+    transparent
+  );
+  mask-image: linear-gradient(transparent, #000 120px, #000 calc(100% - 120px), transparent);
+}
+.ks .fpt-glass {
+  border-radius: 24px;
+  background: var(--ft-pane);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.ks .fpt-open {
+  display: grid;
+  gap: clamp(20px, 3svh, 32px);
+  justify-items: center;
+  width: min(1120px, 100%);
+}
+.ks .fpt-open h1 {
+  max-width: none;
+  font-size: clamp(33px, 4.3vw, 60px);
+  line-height: 1.08;
+  text-align: center;
+}
+.ks .fpt-open h1 span {
+  display: block;
+}
+.ks .fpt-go {
+  display: flex;
+  justify-content: center;
+}
+
+/* the question */
+.ks .ftq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+  width: 100%;
+}
+.ks .ftq-p {
+  padding: 26px 28px;
+  text-align: left;
+}
+.ks .ftq-fig {
+  display: grid;
+  place-items: center;
+}
+.ks .ftq table {
+  width: min(340px, 100%);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 62%, transparent);
+  border-radius: 12px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .ftq :is(th, td) {
+  height: 52px;
+  padding: 0 14px;
+  font-size: 19px;
+  font-weight: 500;
+  text-align: center;
+}
+.ks .ftq tbody td {
+  border-top: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.ks .ftq :is(th, td) + :is(th, td) {
+  border-left: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.ks .ftm {
+  font-family: KaTeX_Main, "STIX Two Text", "Times New Roman", serif;
+  font-size: 1.08em;
+  white-space: nowrap;
+}
+.ks .ftm i {
+  font-family: KaTeX_Math, "STIX Two Text", "Times New Roman", serif;
+  font-style: italic;
+}
+.ks .ftq-no {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fffaf3;
+  font-size: 17px;
+  font-weight: 750;
+}
+.ks[data-mode="dark"] .ftq-no {
+  color: #17151c;
+}
+.ks .ftq-stem {
+  max-width: none;
+  margin: 14px 0 18px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .ftq ol {
+  display: grid;
+  gap: 10px;
+}
+.ks .ftq ol button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  border-radius: 16px;
+  background: var(--ft-wash);
+  font-size: 19px;
+  text-align: left;
+  transition:
+    scale 120ms ease-out,
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+.ks .ftq ol button > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: 50%;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.ks .ftq ol button:active {
+  scale: 0.985;
+}
+.ks .ftq ol button[data-on] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.ks .ftq ol button[data-mark="right"] {
+  border-color: var(--ft-right);
+  background: color-mix(in srgb, var(--ft-right) 18%, transparent);
+}
+.ks .ftq ol button[data-mark="wrong"] {
+  border-color: var(--ft-wrong);
+  background: color-mix(in srgb, var(--ft-wrong) 18%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .ftq ol button:not([data-mark]):hover {
+    border-color: var(--ink);
+  }
+}
+.ks .ftq-again {
+  min-height: 44px;
+  margin-top: 10px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ks .ftq-failed {
+  margin-top: 12px;
+  font-weight: 600;
+  color: var(--ft-wrong);
+}
+
+/* the sections under it */
+.ks .fpt-in {
+  display: grid;
+  gap: clamp(24px, 3.4vw, 44px);
+  width: min(1120px, 100%);
+}
+.ks .fpt-say {
+  display: grid;
+  gap: 18px;
+  align-content: center;
+  justify-items: start;
+}
+.ks .fpt-in h2 {
+  font-size: clamp(34px, 4.2vw, 58px);
+  line-height: 1.05;
+}
+.ks .fpt-say p {
+  max-width: 34em;
+  font-size: clamp(17px, 1.35vw, 19.5px);
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .fpt-side {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+}
+
+/* the four modules */
+.ks .ftp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: end;
+  padding: 28px;
+}
+.ks .ftp h3 {
+  margin: 0 0 14px;
+  font-size: 24px;
+}
+.ks .ftp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ks .ftp-m {
+  display: grid;
+  gap: 12px;
+  align-content: space-between;
+  min-height: 176px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--ft-tray);
+}
+.ks .ftp-m b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.ks .ftp-m p {
+  align-self: end;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ft-soft);
+}
+.ks .ftp-n {
+  display: block;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.ks .ftp .fork {
+  width: min(150px, 100%);
+  height: auto;
+}
+.ks .ftp .fork text {
+  font-size: 15px;
+  font-weight: 650;
+  fill: currentColor;
+}
+.ks .ftp-rest {
+  align-self: center;
+  max-width: 5em;
+  padding-top: 38px;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* the sample report */
+.ks .ftr {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 28px;
+}
+.ks .ftr figcaption {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ks .ftr-total {
+  font-size: clamp(76px, 7.4vw, 108px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.84;
+}
+.ks .ftr-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ks .ftr-sec {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ft-tray);
+}
+.ks .ftr-h {
+  display: grid;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ks .ftr-h b {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.ks .ftr ul {
+  display: grid;
+  gap: 7px;
+  font-size: 14.5px;
+}
+.ks .ftr li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .ftr-sec li {
+  font-weight: 550;
+  color: var(--ft-soft);
+}
+.ks .ftr-sec li span:last-child {
+  white-space: nowrap;
+}
+.ks .ftr-fixh {
+  margin-top: 4px;
+  font-weight: 700;
+}
+.ks .ftr .ftr-fix li {
+  align-items: center;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--ft-tray);
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.ks .ftr-fix span {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ft-soft);
+}
+
+/* before you start */
+.ks .ftk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px 44px;
+  padding: 32px;
+}
+.ks .ftk dt {
+  margin-bottom: 6px;
+  font-size: 18.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ks .ftk dd {
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .ks .ftq,
+  .ks .fpt-side,
+  .ks .ftp {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .ftq {
+    gap: 8px;
+  }
+  .ks .ftq-p {
+    padding: 18px;
+  }
+  .ks .ftq :is(th, td) {
+    height: 42px;
+  }
+  .ks .ftp-rest {
+    max-width: none;
+    padding: 0;
+  }
+  .ks .ftp-m {
+    min-height: 150px;
+    padding: 16px;
+  }
+  .ks .ftk {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .ks .fpt.pg-sect {
+    padding-top: 132px;
+  }
+  .ks .ftp-n {
+    font-size: 27px;
+  }
+  .ks .ftp,
+  .ks .ftr {
+    padding: 18px;
+  }
+  .ks .ftr-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .ftr figcaption {
+    align-items: end;
+  }
+}
+@media (max-height: 800px) and (min-width: 901px) {
+  .ks .fpt-open {
+    gap: 14px;
+  }
+  .ks .fpt-open h1 {
+    font-size: 42px;
+  }
+  .ks .ftq-p {
+    padding: 16px 24px;
+  }
+  .ks .ftq-stem {
+    margin: 8px 0 10px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .ks .ftq ol {
+    gap: 7px;
+  }
+  .ks .ftq ol button {
+    min-height: 46px;
+    padding: 4px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .ftq ol button {
+    transition: none;
+  }
+}
+
+/* while the quiz is open the page steps aside and only the valley stays behind it (FreeQuiz.tsx) */
+html[data-free-quiz] {
+  overflow: hidden;
+}
+html[data-free-quiz] .ks > :not([data-backdrop]),
+html[data-free-quiz] :is(.consent-choice, .kc) {
+  visibility: hidden !important;
+}

@@ -14,6 +14,7 @@ const PAGES = [
   "/",
   "/program",
   "/pricing",
+  "/free-practice-test",
   "/call",
   "/reserve",
   "/faq",

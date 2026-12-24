@@ -19,6 +19,8 @@ export const ROUTES = {
   contact: "/contact",
   pricing: "/pricing",
   guarantee: "/guarantee",
+  /** The free full-length test: one question answered on the page, then the account. */
+  freeTest: "/free-practice-test",
   faq: "/faq",
   about: "/about",
   research: "/research",
@@ -50,6 +52,7 @@ export const SITE_PAGES = [
   ROUTES.contact,
   ROUTES.pricing,
   ROUTES.guarantee,
+  ROUTES.freeTest,
   ROUTES.faq,
   ROUTES.about,
   ROUTES.research,

@@ -28,6 +28,9 @@ export type QuizShellProps = {
   onSubmit?(questionId: string, answer: string): void | Promise<void>;
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
+  /** The last button's words once a question graded in front of the student is the run's last, in place
+   *  of "Finish" (the free test page's leads on to the test). */
+  finishLabel?: string;
   onExit?(): void;
   /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
   exiting?: boolean;

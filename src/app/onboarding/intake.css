@@ -774,3 +774,21 @@
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 }
+
+/* the two tests to choose from (first-test/FirstTest.tsx) */
+.ks .ob-moment .ob-tests button {
+  align-content: center;
+  gap: 8px;
+  min-height: 170px;
+}
+.ks .ob-moment .ob-tests span {
+  font-size: 16px;
+}
+@media (max-width: 480px) {
+  .ks .ob-moment .ob-tests {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .ob-moment .ob-tests button {
+    min-height: 124px;
+  }
+}

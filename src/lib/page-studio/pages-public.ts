@@ -36,6 +36,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("private", "Private tutoring", "/private-tutoring", "/private-tutoring"),
   site("pricing", "Pricing", "/pricing", "/pricing"),
   site("guarantee", "Guarantee", "/guarantee", "/guarantee"),
+  site("free-test", "Free practice test", "/free-practice-test", "/free-practice-test"),
   site("faq", "FAQ", "/faq", "/faq"),
   site("about", "About", "/about", "/about"),
   site("research", "Research", "/research", "/research"),
@@ -93,6 +94,14 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/auth/sign-up/[[...sign-up]]/page.tsx",
     as: "visitor",
     hint: "Signed in, it may send you on to your portal",
+  },
+  {
+    id: "start.first-test",
+    area: "start",
+    title: "Your first test (after the free test page's sign-up)",
+    path: "/onboarding/first-test",
+    file: "src/app/onboarding/first-test/page.tsx",
+    as: "student",
   },
   {
     id: "start.onboarding",
