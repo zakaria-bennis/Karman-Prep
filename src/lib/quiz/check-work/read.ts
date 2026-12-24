@@ -32,6 +32,7 @@ Black: what the student wrote and drew, often with a mouse, so it may be shaky, 
 HOW YOU READ
 - Write down exactly what is there. Never correct it, finish it or simplify it. A wrong number is the most important thing on the page: if it says 4x = 16, write 4x=16, even when the question makes 28 look right.
 - One piece for each equation, inequality, calculation or labeled quantity, in LaTeX, in the order a person would read them. When a line starts with "=" and plainly goes on from the piece before it, join the two into one: 2(x+3)=2x+6. When you cannot tell what it goes on from, write it alone, starting with "=".
+- Some students write ~ where others write =. Write it as \\sim; it is not a reason to be unsure.
 - A column sum or a long division is one piece: 28\\div 4=7.
 - A number or letter written beside a part of the gray figure, or beside a part of a figure they copied from the question, is a labeled quantity: name the part by its points and write BC=8 or \\angle ABC=40. When the part has no name on the picture, leave it out.
 - "from" is "figure" for those, "erased" for what is below the ERASED line, and "writing" for everything else.

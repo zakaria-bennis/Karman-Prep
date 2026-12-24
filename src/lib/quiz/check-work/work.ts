@@ -84,7 +84,13 @@ const readWithKarman: ReadWork = (question, picture) =>
 
 const NOTHING = { read: [] as Piece[], unsure: new Set<string>(), drawing: null, urgent: null };
 
-async function readPicture(studentId: string, question: string, picture: string, read: ReadWork) {
+async function readPicture(
+  studentId: string,
+  question: string,
+  picture: string,
+  picked: string,
+  read: ReadWork
+) {
   // a plan that could not be read counts as Free: the lower limit, never none
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
@@ -105,9 +111,11 @@ async function readPicture(studentId: string, question: string, picture: string,
     ]);
     return { ...NOTHING, unread: null, urgent: DANGER_REPLY };
   }
-  // a lone number left from a half-erased line says nothing by itself
+  // a lone number left from a half-erased line, or one that is hardly legible, says nothing by itself:
+  // unless it is the answer they gave
   const scrap = (p: ReadOutput["pieces"][number]) =>
-    p.from === "erased" && /^\s*-?[\d.]+\s*$/.test(p.math);
+    /^\s*-?[\d.]+\s*$/.test(p.math) &&
+    (p.from === "erased" || (!p.sure && p.math.trim() !== picked.replace(/\$/g, "").trim()));
   const pieces = said.pieces.filter((p) => p.math.trim() && p.math.length <= 300 && !scrap(p));
   return {
     read: pieces.map((p): Piece => ({ math: p.math.trim(), from: p.from })),
@@ -142,7 +150,7 @@ export async function checkStudentWork(
     ? { ...NOTHING, read: input.pieces, unread: null }
     : input.picture
       ? aiReady(process.env, "work")
-        ? await readPicture(studentId, question, input.picture, read)
+        ? await readPicture(studentId, question, input.picture, textOf(given.answer), read)
         : { ...NOTHING, unread: "error" as const }
       : { ...NOTHING, unread: null };
 

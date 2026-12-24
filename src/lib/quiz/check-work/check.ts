@@ -62,16 +62,19 @@ function oneLetter(line: Line, known: Known[]): Judged {
   const [letter] = line.letters;
   const mine = rootsOf(line, letter);
   if (mine === null) return UNSURE;
+  if (mine === "all") return { verdict: "follows" };
   let against: { k: Known; roots: number[] } | null = null;
   for (const k of [...known].reverse()) {
     if (k.letters.length !== 1 || k.letters[0] !== letter) continue;
     const theirs = rootsOf(k, letter);
     if (theirs === null) return UNSURE;
+    // 3(x + 7) = 3x + 21 is true for every number, so it says nothing of this one
+    if (theirs === "all") continue;
     const slack = Math.max(line.slack, k.slack);
     // the same numbers; some of them (one of two cases); or more (after squaring both sides)
-    if (mine !== "all" && mine.length && within(mine, theirs, slack)) return { verdict: "follows" };
+    if (mine.length && within(mine, theirs, slack)) return { verdict: "follows" };
     if (within(theirs, mine, slack)) return { verdict: "follows" };
-    if (theirs !== "all" && theirs.length && !against) against = { k, roots: theirs };
+    if (theirs.length && !against) against = { k, roots: theirs };
   }
   if (!against) return UNSURE;
   const { k, roots } = against;
@@ -197,32 +200,41 @@ export type Truth = {
   choices?: string[];
 };
 
-/** The student's lines, top to bottom. */
-export function checkWork(
-  lines: string[],
-  { givens = [], solution = [], choices = [] }: Truth = {}
-): Checked {
+type Facts = { known: Known[]; copied: Known[] };
+/** Working out what a question gives is most of a check, and each piece is checked against the same one. */
+const worked = new WeakMap<Truth, Facts>();
+
+function factsOf(truth: Truth): Facts {
+  const before = worked.get(truth);
+  if (before) return before;
+  const { givens = [], solution = [], choices = [] } = truth;
   const known: Known[] = [];
-  const add = (line: Line | null, k: Pick<Known, "of" | "index">) => {
-    if (line?.links.length && line.letters.length) known.push({ ...line, ...k });
-  };
   const facts = (all: string[], of: "given" | "solution", only?: Set<string>) =>
     all.forEach((g, index) => {
       for (const part of partsOf(g)) {
         const line = readLine(part);
         // a letter the question never uses may stand for something else in the student's work, and facts
         // that cannot all be true at once are not one set of facts
-        if (!line || (only && line.letters.some((l) => !only.has(l)))) continue;
-        if (judge(line, known).verdict !== "wrong") add(line, { of, index });
+        if (!line?.links.length || !line.letters.length) continue;
+        if (only && line.letters.some((l) => !only.has(l))) continue;
+        if (judge(line, known).verdict !== "wrong") known.push({ ...line, of, index });
       }
     });
   facts(givens, "given");
-  const cases = solution.flatMap(partsOf);
   facts(solution, "solution", new Set(givens.flatMap((g) => readLine(g)?.letters ?? [])));
   // a line of the solution, or of an answer choice, is no mistake even where it is one case of several
-  const copied = [...choices, ...cases]
+  const copied = [...choices, ...solution.flatMap(partsOf)]
     .map(readLine)
     .flatMap((l, index) => (l?.links.length ? [{ ...l, of: "given" as const, index }] : []));
+  const made = { known, copied };
+  worked.set(truth, made);
+  return made;
+}
+
+/** The student's lines, top to bottom. `truth` is not to be changed between calls. */
+export function checkWork(lines: string[], truth: Truth = {}): Checked {
+  const { known: given, copied } = factsOf(truth);
+  const known = [...given];
   const verdicts: Verdict[] = [];
   let before: Line | null = null;
   for (const [i, latex] of lines.entries()) {
@@ -259,7 +271,9 @@ export function checkWork(
       if (line) last = line;
     }
     verdicts.push(verdict);
-    if (!on) for (const line of read) add(line, { of: "work", index: i });
+    if (!on)
+      for (const line of read)
+        if (line.links.length && line.letters.length) known.push({ ...line, of: "work", index: i });
     before = last;
   }
   return { verdicts, first: null, should: null, from: null };

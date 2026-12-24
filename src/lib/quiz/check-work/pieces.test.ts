@@ -59,7 +59,7 @@ describe("work as it really comes", () => {
   });
 
   it("a piece that starts with = is never called wrong: what it went on from is a guess", () => {
-    expect(kinds(written("22+6", "=28", "=30"))).toEqual(["unsure", "right", "unsure"]);
+    expect(kinds(written("22+6", "=28", "=30"))).toEqual(["right", "right", "unsure"]);
   });
 
   it("wrong arithmetic is found wherever it is", () => {

@@ -19,12 +19,12 @@ const WHERE: Partial<Record<Piece["from"], string>> = {
   deleted: "Calculator, deleted",
 };
 const tex = (s: string) => `\\(${s}\\)`;
-const rightOf = (math: string) => /=([^=]*)$/.exec(math)?.[1].trim() ?? "";
+const rightOf = (math: string) => /(?:=|\\sim(?![a-z])|~)([^=~]*)$/.exec(math)?.[1].trim() ?? "";
 
 function saysOf(p: Judged, wrong: Judged | undefined): string {
   if (p.is === "right") return "Right";
   if (p.is === "after") return wrong ? `Comes from ${tex(wrong.math)}` : "";
-  if (p.is === "unsure") return "Not checked";
+  if (p.is === "unsure") return p.means ? `This is ${p.means}` : "Not checked";
   const own = p.say ? ` ${uncolored(p.say)}` : "";
   if (!p.should) return `This does not match the question.${own}`;
   if ("given" in p.should) return `The question has ${tex(p.should.given)}.`;

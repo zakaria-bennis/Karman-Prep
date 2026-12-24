@@ -4,6 +4,8 @@
 /** The signs of a line, one by one; f(x) and y are the same graph. */
 export function signsOf(latex: string): string[] {
   const s = latex
+    // solving with ~ in place of = is the calculator's own way
+    .replace(/\\sim(?![a-z])|~/g, "=")
     .replace(/\\(left|right|,|;|!|:|quad|displaystyle|nobreak)(?![a-zA-Z])|\\ |\s|\$/g, "")
     .replace(/\\(d|t)frac/g, "\\frac")
     .replace(/\\(cdot|times)(?![a-zA-Z])/g, "*")

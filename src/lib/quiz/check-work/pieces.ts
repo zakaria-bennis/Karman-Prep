@@ -6,6 +6,7 @@ import "server-only";
 import { checkWork, type Truth } from "./check";
 import { readWrongPoint } from "./graph";
 import { readLine, type Line } from "./line";
+import { rightInOwnWay, sameNumber, stoppedEarly } from "./own";
 import { linesOf, type SolutionStep } from "./truth";
 import { mistyped, signsOf } from "./typed";
 
@@ -18,10 +19,12 @@ export type Judged = Piece & {
   should?: { left: string; right: string } | { given: string };
   /** The explanation's own words on that step. */
   say?: string;
+  /** What a number standing alone is, when it is the answer they gave: r². */
+  means?: string;
 };
 export type WorkFound = {
   pieces: Judged[];
-  /** What the student read off their graph in place of what was asked. */
+  /** What the student answered with in place of what was asked: read off their graph, or a step too early. */
   point: { read: string; asked: string } | null;
 };
 
@@ -77,11 +80,19 @@ export function judgePieces(
       return { ...p, is: on ? "right" : "unsure" };
     }
     const v = checkWork([p.math], truth).verdicts[0];
-    return {
-      ...p,
-      is: v === "follows" ? "right" : v === "wrong" && !doubtful.has(p.math) ? "wrong" : "unsure",
-    };
+    if (v === "wrong") return { ...p, is: doubtful.has(p.math) ? "unsure" : "wrong" };
+    return { ...p, is: v === "follows" || rightInOwnWay(p.math, truth) ? "right" : "unsure" };
   });
+
+  // a doubtful reading that says the same as a sure one was read right after all: 2x = 24 beside x = 12
+  const sure = judged.filter((p) => p.is === "wrong");
+  for (const p of judged)
+    if (doubtful.has(p.math) && !IN_CALCULATOR.has(p.from) && p.is === "unsure")
+      if (
+        checkWork([p.math], truth).verdicts[0] === "wrong" &&
+        sure.some((o) => follows(o.math, p.math) || follows(p.math, o.math))
+      )
+        p.is = "wrong";
 
   const wrong = judged.filter((p) => p.is === "wrong");
   // The one the others came from. Wrong lines often agree with each other (4x = 16, x = 4, 2x = 8), and
@@ -120,10 +131,20 @@ export function judgePieces(
 
   const typed = judged.filter((p) => IN_CALCULATOR.has(p.from)).map((p) => p.math);
   const found = judged.some((p) => p.is === "wrong");
-  return {
-    pieces: inOrder(fewest(judged), truth, steps),
-    point: found ? null : readWrongPoint(typed, answers.picked, answers.correct),
-  };
+  const graph = found ? null : readWrongPoint(typed, answers.picked, answers.correct);
+  const written = judged.filter((p) => !IN_CALCULATOR.has(p.from));
+  const early =
+    found || graph
+      ? null
+      : stoppedEarly(
+          written.map((p) => p.math),
+          truth.solution,
+          answers
+        );
+  if (early)
+    for (const p of written)
+      if (p.is === "unsure" && sameNumber(p.math, answers.picked)) p.means = early.read;
+  return { pieces: inOrder(fewest(judged), truth, steps), point: graph ?? early };
 }
 
 /** The first step of the solution that works out the same side; Infinity when none does. */
@@ -157,7 +178,7 @@ function inOrder(all: Judged[], truth: Required<Truth>, steps: SolutionStep[]): 
 
 function onWrong(math: string, truth: Required<Truth>, steps: SolutionStep[]): Partial<Judged> {
   const { should } = checkWork([math], truth);
-  const left = /^(.*?)=(?!.*=)/.exec(math)?.[1].trim();
+  const left = /^(.*?)=(?!.*=)/.exec(math.replace(/\\sim(?![a-z])|~/, "="))?.[1].trim();
   const step = steps[stepOf(math, steps)];
   return {
     ...(should !== null && left ? { should: { left, right: numberText(should) } } : {}),

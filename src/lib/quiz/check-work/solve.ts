@@ -63,7 +63,16 @@ export function zeros(f: (x: number) => number): Roots | null {
   return found.length ? found : null;
 }
 
+const found = new WeakMap<Line, Map<string, Roots | null>>();
+/** Every number that makes the line true, worked out once for each line. */
 export function rootsOf(line: Line, letter: string): Roots | null {
+  const own = found.get(line) ?? new Map<string, Roots | null>();
+  found.set(line, own);
+  if (!own.has(letter)) own.set(letter, rootsIn(line, letter));
+  return own.get(letter)!;
+}
+
+function rootsIn(line: Line, letter: string): Roots | null {
   let kept: Roots = "all";
   for (const link of line.links) {
     if (link.sign !== "=") return null;

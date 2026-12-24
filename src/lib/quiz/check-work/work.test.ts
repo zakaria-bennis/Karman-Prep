@@ -134,11 +134,24 @@ describe("checkStudentWork", () => {
     expect(r).toMatchObject({ found: { pieces: [{ is: "unsure" }] } });
   });
 
-  it("a lone number left from a half-erased line is not shown; an erased equation is", async () => {
-    const erased = (math: string) => ({ math, from: "erased" as const, sure: true });
-    const read = async () => said({ pieces: [erased("-8"), erased("4x=28")] });
+  it("a lone number is shown only when it is legible and not erased, or is the answer they gave", async () => {
+    const piece = (math: string, from: "erased" | "writing", sure: boolean) => ({
+      math,
+      from,
+      sure,
+    });
+    const read = async () =>
+      said({
+        pieces: [
+          piece("-8", "erased", true),
+          piece("4x=28", "erased", true),
+          piece("23", "writing", false),
+          piece("8", "writing", false),
+          piece("28", "writing", true),
+        ],
+      });
     const r = await checkStudentWork("s", input({ picture: PICTURE }), read);
-    expect(r).toMatchObject({ read: [{ math: "4x=28", from: "erased" }] });
+    expect(r.ok && r.read.map((p) => p.math)).toEqual(["4x=28", "8", "28"]);
   });
 
   it("words of danger reach a person, and none of them are passed on", async () => {

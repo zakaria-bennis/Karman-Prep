@@ -74,6 +74,8 @@ const plain = (latex: string) =>
     .replace(/\^\{?\\circ\}?|°/g, "")
     .replace(/(\d+(?:\.\d+)?)\s*\\?%/g, "($1/100)")
     .replace(/(?<!\\left|\\right)\|([^|]+)\|/g, "\\left|$1\\right|")
+    // ~ for = is a habit from the calculator; between two shapes it means similar
+    .replace(/^([^=<>]*[^=<>\sA-Z]\s*)(?:\\sim(?![a-z])|~)(?=[^=<>]*$)/, "$1=")
     .replace(/[.,;:]\s*$/, "");
 
 /** Null when the line is words, a function's name, or anything else that cannot be tried. */
