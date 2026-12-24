@@ -81,7 +81,8 @@ float snowfall(vec3 dir, float far, float much) {
     vec2 at = (r.xy - .5) * .5;
     at.x += min(.13, .11 / wide) * sin(uTime * (.9 + .9 * r.z) + r.x * 40.);
     vec2 off = (fract(p / wide) - .5 - at) * wide / d; // now as an angle: a flake is as large as the camera sees it
-    float size = (k == 0 ? .0074 : k == 1 ? .0034 : k == 2 ? .0020 : k == 3 ? .0015 : k == 4 ? .0012 : .0011) * (.7 + .6 * r.y);
+    // two or three centimetres across, as large as flakes get; the far ones are held at what a camera can still draw
+    float size = (k == 0 ? .0046 : k == 1 ? .0021 : k == 2 ? .0013 : k == 3 ? .0010 : .0009) * (.7 + .6 * r.y);
     float soft = k == 0 ? 1. : k == 1 ? .95 : .8; // out of focus close by
     // no disc: two or three soft lumps that hang together, turning slowly, drawn out a little along the fall
     float turn = r.x * 40. + uTime * (r.y - .5) * .8;
@@ -122,7 +123,7 @@ float plume(vec2 at, vec2 wind) {
     float s = float(i) / 9.;
     // is there a crest upwind, just below this point? Asked of the softened distances, and never at the rim itself: the
     // sharp ones go in steps, and a streamer would copy every step and every tree into the sky
-    vec2 from = at - wind * s;
+    vec2 from = at - wind * s - vec2(0., .020 * s * s); // it blows out level and then settles
     float here = 0., over = 0.;
     for (int j = -1; j <= 1; j++) {
       here += texture(uDepth, from + vec2(float(j) * .006, .006)).g / 3.;

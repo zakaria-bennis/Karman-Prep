@@ -56,6 +56,13 @@ light = light * np.exp(crisp * sharpen)[..., None]
 h, w = light.shape[:2]
 land = np.ones((h, w), "f4") if land is None else land
 new = light + (1 - land[..., None]) * sky(photo, w, h, pitch, half, turn, lift, level, colour)
+if os.environ.get("LACE"):  # "<eye>:<start>:<depth>" of the render's own mist: where a dot is half leaf and half what lies behind, the way between
+    eye, start, depth = map(float, os.environ["LACE"].split(":"))
+    mist = next(c.pixels for part in OpenEXR.File(source).parts for key, c in part.channels.items() if "Mist" in f"{part.name() or ''}.{key}")
+    way, on = where - [0, 0, eye], np.abs(where).sum(-1) > 1e-3
+    long = np.maximum(np.linalg.norm(way, axis=-1), 1e-3)
+    new_ = np.where(on & (mist < 0.98), start + depth * np.clip(mist.astype("f8"), 0, 1) ** 2, long)
+    where = np.where(on[..., None], way * (new_ / long)[..., None] + [0, 0, eye], where).astype("f4")
 channels = {"Combined": np.ascontiguousarray(new, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.ZIP_COMPRESSION}, channels).write(out)
