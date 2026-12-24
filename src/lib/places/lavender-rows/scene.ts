@@ -1,4 +1,5 @@
-/* Rows of lavender at sunset on a plateau in Provence (scripts/dev/lavender-rows-scene.py). */
+/* Rows of lavender at sunset on a plateau in Provence (scripts/dev/lavender-rows-scene.py).
+ * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 

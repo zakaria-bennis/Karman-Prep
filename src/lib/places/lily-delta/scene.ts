@@ -1,4 +1,5 @@
-/* Lilies and tall palms in the clear water of a great delta, early in the morning (scripts/dev/lily-delta-scene.py). */
+/* Lilies and tall palms in the clear water of a great delta, early in the morning (scripts/dev/lily-delta-scene.py).
+ * Wind: the way the clouds go (plate.json, sky.ts); light, 1.2 m/s: ripples in patches, a mirror between. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -17,6 +18,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 export const load = loadPlate("lily-delta", {
-  shader: OPEN_LAND + shader,
+  shader:
+    "#define BREEZE 1.2 // light: ripples in patches, a mirror between\n" + OPEN_LAND + shader,
   drift: [0.03, 0.02, 0.01],
 });

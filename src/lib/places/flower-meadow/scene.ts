@@ -1,4 +1,5 @@
-/* Balsamroot and lupine under the Grand Teton on a June morning (scripts/dev/flower-meadow-scene.py). */
+/* Balsamroot and lupine under the Grand Teton on a June morning (scripts/dev/flower-meadow-scene.py).
+ * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 

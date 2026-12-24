@@ -1,4 +1,5 @@
-/* Flooded rice terraces at sunrise in the hills of Yunnan (scripts/dev/rice-terraces-scene.py). */
+/* Flooded rice terraces at sunrise in the hills of Yunnan (scripts/dev/rice-terraces-scene.py).
+ * Wind: the way the clouds go (plate.json, sky.ts); light, 1.2 m/s: ripples in patches, a mirror between. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -16,6 +17,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 export const load = loadPlate("rice-terraces", {
-  shader: OPEN_LAND + shader,
+  shader:
+    "#define BREEZE 1.2 // light: ripples in patches, a mirror between\n" + OPEN_LAND + shader,
   drift: [0.1, 0.08, 0.05],
 });

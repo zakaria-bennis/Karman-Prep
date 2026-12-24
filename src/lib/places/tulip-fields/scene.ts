@@ -1,4 +1,5 @@
-/* Tulip fields in the Dutch polders on an April evening, a windmill far off (scripts/dev/tulip-fields-scene.py). */
+/* Tulip fields in the Dutch polders on an April evening, a windmill far off (scripts/dev/tulip-fields-scene.py).
+ * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
