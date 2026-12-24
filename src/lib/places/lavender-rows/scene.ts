@@ -7,7 +7,7 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .035) * smoothstep(60., 10., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(1., .8, uLight));
+  light = calm(light, mix(1., .66, uLight));
   vec3 sky = light;
   // or the edge of the rows turns to specks; and against the sky, no farther than the last hills
   float near = min(behind(at, far), 20000.);

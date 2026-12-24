@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 
 blade = importlib.import_module("meadows-lupine").blade
-STEMS = (230, 150, 70)  # to a bush
+STEMS = (330, 210, 95)  # to a bush
 
 
 def bush(seed, close):
@@ -28,8 +28,8 @@ def bush(seed, close):
     for _ in range(STEMS[close]):
         out, turn = math.sqrt(r.uniform(0, 1)), r.uniform(0, math.tau)
         heading = np.array([math.cos(turn), math.sin(turn), 0.0])
-        foot = heading * out * 0.16
-        lean = 0.10 + 0.92 * out + r.normal(0, 0.09)  # a dome: straight up in the middle, low at the sides
+        foot = heading * out * 0.20
+        lean = 0.08 + 1.05 * out**1.15 + r.normal(0, 0.10)  # a dome: straight up in the middle, low at the sides
         long = r.uniform(0.50, 0.68) * (1 - 0.13 * out)
         along = heading * math.sin(lean) + np.array([0, 0, math.cos(lean)])
         along /= np.linalg.norm(along)

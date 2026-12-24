@@ -31,8 +31,8 @@ def ground(x, y):
     """The true plateau; near by, a field's own slow swell, which no satellite sees."""
     r = np.hypot(x, y)
     near = np.exp(-r / 420)
-    dip = -7.0 * np.clip((r - 30) / 330, 0, 1) ** 1.5 * np.exp(-((r / 900) ** 2))  # it falls away a little, so that the rows lie open to the eye
-    return land(x, y) * np.clip((r - 350) / 1200, 0, 1) + dip + near * (m.over(swell, x, y, 260) * 0.55 + m.over(lump, x, y, 30) * 0.03) - BASE
+    rise = 7.5 * np.clip((r - 15) / 420, 0, 1) ** 1.25 * np.exp(-((np.clip(r - 435, 0, None) / 500) ** 2))  # it climbs a little, so that the rows lie open to the eye
+    return land(x, y) * np.clip((r - 350) / 1200, 0, 1) + rise + near * (m.over(swell, x, y, 420) * 0.45 + m.over(lump, x, y, 30) * 0.03) - BASE
 
 
 BASE = 0.0
@@ -95,9 +95,9 @@ def planted(near, far, step):
     return x[ok], y[ok]
 
 
-for close, near, far, along in ((0, 1.6, 11, 1), (1, 11, 60, 1), (2, 60, 240, 3), (2, 240, 900, 8)):
+for close, near, far, along in ((0, 1.6, 11, 1), (1, 11, 60, 1), (2, 60, 260, 3), (2, 260, 900, 6)):
     x, y = planted(near, far, 0.42 * along)
-    vigour = np.clip(1 + 0.10 * m.over(blot, x, y, 70) + 0.07 * m.over(small, x, y, 19) + rng.normal(0, 0.07, len(x)), 0.62, 1.25)
+    vigour = 1.2 * np.clip(1 + 0.10 * m.over(blot, x, y, 70) + 0.07 * m.over(small, x, y, 19) + rng.normal(0, 0.07, len(x)), 0.62, 1.25)
     ok = (rng.uniform(size=len(x)) > 0.018) & m.seen(x, y, ground, EYE, 0.7, 0.3)  # here and there one has died
     x, y, vigour = x[ok], y[ok], vigour[ok]
     print("rows", near, len(x), flush=True)
@@ -179,5 +179,5 @@ for x0, y0, size, turn, which in ((-44.5, 251.0, 1.75, 0.4, 0), (-61.0, 256.0, 1
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 106, 22, 4.4, (0.94, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("belfast_sunset_puresky", -38, 7, 5.0, (1, 0.60, 0.34), 0.55, face=0.56, shown=1.1)
+    m.photographed("belfast_sunset_puresky", -58, 8, 7.5, (1, 0.60, 0.34), 0.42, face=0.505, shown=0.95)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
