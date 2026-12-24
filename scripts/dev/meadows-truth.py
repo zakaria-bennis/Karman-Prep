@@ -205,11 +205,12 @@ class Truth:
         a, b, c, d = self.wet_box
         return 10 ** map_coordinates(self.area, [(np.asarray(y) - c) / self.wet_step, (np.asarray(x) - a) / self.wet_step], order=1, mode="constant", cval=1.0)
 
-    def aerial(self, box, metres=1.5, near=22.0):
+    def aerial(self, box, metres=1.5, near=22.0, gray=False):
         """The grain of the land from aeroplane photographs (NAIP and orthoimagery, USDA and U.S. Geological Survey, public
         domain; the United States only) for a `box` of the view, as in `sharpen`: every dot against what lies `near`
         metres around it, so that the shade of that day goes and rock, scree, bushes and tracks stay. Writes a picture
-        for the kit's Paint.grain: middle gray is no change. Called again, it adds a second box."""
+        for the kit's Paint.grain: middle gray is no change. Called again, it adds a second box.
+        `gray`: without colour, a quarter of the memory."""
         import subprocess
         import time
 
@@ -222,7 +223,13 @@ class Truth:
         a, b, c, d = box
         lat, lon = map(float, os.path.basename(self.kept).split("_")[:2])
         grain = f"{self.kept[:-4]}-aerial-{math.degrees(self.turn):.0f}-{'_'.join(map(str, box))}-{metres}-{near}.png"
+        dull = grain[:-4] + "-gray.png"
         self.grains = [*getattr(self, "grains", []), (box, grain)]
+        if gray and os.path.exists(grain) and not os.path.exists(dull):
+            Image.MAX_IMAGE_PIXELS = None
+            Image.open(grain).convert("L").save(dull)
+        if gray and os.path.exists(dull):
+            self.grains[-1] = (box, dull)
         if os.path.exists(grain):
             return self
         flat = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
@@ -279,7 +286,7 @@ class Truth:
         (a, b, c, d), file = self.grains[which]
         kept = self.__dict__.setdefault("seen_from_air", {})
         if which not in kept:
-            kept[which] = np.asarray(Image.open(file[:-4] + "-photo.jpg"))
+            kept[which] = np.asarray(Image.open(file.replace("-gray", "")[:-4] + "-photo.jpg"))
         photo = kept[which]
         row, col = (np.asarray(y) - c) / (d - c) * photo.shape[0], (np.asarray(x) - a) / (b - a) * photo.shape[1]
         ok = (row >= 0) & (row < photo.shape[0]) & (col >= 0) & (col < photo.shape[1])

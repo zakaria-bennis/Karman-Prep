@@ -21,7 +21,7 @@ kit.start()
 SURVEYS = ["CO_SanLuisJuanMiguel_2020_D20", "CO_ParkFremontCuster_2018_C21", "CO_EasternColorado_2018_A18"]
 land = m.Truth(37.9769, -105.7742, 87.0, ["13/S/DC/2024/11/S2A_13SDC_20241101_0_L2A"], 27000, tall=1.12)
 land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 4.0).unlit(167.4, 36.0)
-land.aerial((-3200, 3200, 100, 7700), 1.0, 420).aerial((-6600, 6600, 7000, 17800), 1.5)
+land.aerial((-3200, 3200, 100, 7700), 1.0, 420).aerial((-6600, 6600, 7000, 17800), 1.5, gray=True)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -166,11 +166,11 @@ for start, end in ((7000, 9500), (9500, 12500), (12500, 16500)):
     xs.append(x[ok]), ys.append(y[ok])
 x, y = np.concatenate(xs), np.concatenate(ys)
 print("trees on the slopes", len(x), flush=True)
-if len(x) > 520000:
-    ok = rng.permutation(len(x))[:520000]
-    x, y = x[ok], y[ok]
+far_off = np.clip((y - 8500) / 6000, 0, 1)  # the farthest are smaller than a dot: fewer there, and a little larger
+ok = rng.uniform(size=len(x)) < (1 - 0.72 * far_off) * min(1, 400000 / np.sum(1 - 0.72 * far_off))
+x, y = x[ok], y[ok]
 up = ground(x, y)
-tall = np.clip(rng.lognormal(np.log(10.5), 0.34, len(x)), 3, 24) * np.clip(1.25 - up / 2100, 0.35, 1.05)  # stunted toward the tree line
+tall = np.clip(rng.lognormal(np.log(10.5), 0.34, len(x)), 3, 24) * np.clip(1.25 - up / 2100, 0.35, 1.05) * (1 + 0.35 * far_off[ok])  # stunted toward the tree line
 m.spread("slope trees", firs[:3], x, y, ground, tall / firs[0].dimensions.z, None, 0.3, 0.0, 0.04)
 dead = rng.uniform(size=len(x)) < 0.02
 m.spread("snags", snag, x[dead] + 3, y[dead], ground, rng.uniform(4, 11, dead.sum()) / 0.44, None, 0.2, 0.0, 0.12)
