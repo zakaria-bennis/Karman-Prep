@@ -259,7 +259,7 @@ wu = np.linspace(-12.5, 12.5, 860)
 WY, WU = np.meshgrid(wy, wu, indexing="ij")
 LOOP = 11.0  # seconds after which the moving water is back where it began
 # glassy in places, ruffled in others, and lively where a rock or a bank stands in the current
-calm = np.clip(0.62 + 0.62 * rough(WU * 0.7, WY * 0.5, 22) + 0.25 * rough(WU, WY * 0.6, 6), 0.10, 1.9)
+calm = np.clip(0.62 * np.exp(0.85 * rough(WU * 1.2, WY * 0.22, 5) + 0.45 * rough(WU * 0.7, WY * 0.5, 14)), 0.10, 2.3)
 for y0, u0 in zip(my, mu):
     calm = calm + 1.5 * np.exp(-(((WU - u0) / 1.3) ** 2) - (((WY - y0 + 2.2) / 2.6) ** 2))
 bent = rough(WU, WY, 7)
