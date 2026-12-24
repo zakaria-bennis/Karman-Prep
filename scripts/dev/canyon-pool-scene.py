@@ -152,7 +152,7 @@ kit.scatter("woods", woods, crown, rng.uniform(0.6, 1.3, 90), [1, 1, 1, 1.5], 0.
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -132, 52, 1.5, (0.94, 0.97, 1), 0.10)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 58, 7.5, (1, 0.90, 0.72), 1.55)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 58, 7.5, (1, 0.90, 0.72), 1.9)
 cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
