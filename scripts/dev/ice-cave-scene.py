@@ -129,7 +129,7 @@ deep = q.mix(q.ramp(glow, (0.12, 0.0), (1.2, 1.0)), (0.012, 0.125, 0.185), (0.26
 old = noise(c, 0.33, 4.0, 0.55)  # young ice is grey and full of air, old ice deep blue, and where water stood it is green
 deep = q.mix(q.ramp(old, (0.36, 0.75), (0.50, 0.0)), deep, q.mix(1.0, deep, (0.62, 0.74, 1.25), "MULTIPLY"))
 deep = q.mix(q.ramp(old, (0.54, 0.0), (0.68, 0.80)), deep, q.mix(0.45, q.mix(1.0, deep, (1.5, 1.02, 0.80), "MULTIPLY"), (0.30, 0.40, 0.42)))
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.62))
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.95))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
@@ -195,7 +195,7 @@ if light == "night":
     # the last light stands in the mouth, ember over rose; in here the ice keeps a deep turquoise of its own
     kit.sky("belfast_sunset_puresky", 14, 4, 1.4, (1, 0.62, 0.40), 0.34)
     w.one_sun(2.0)
-    w.deepen_sky(1.1, 1.0, (1.06, 0.88, 0.94))
+    w.deepen_sky(1.1, 1.0, (1.05, 0.93, 0.88))
 else:
     kit.sky("syferfontein_0d_clear_puresky", 14, 11, 3.0, (1, 0.86, 0.72), 0.20)
     w.one_sun(4.0)
