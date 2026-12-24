@@ -1,0 +1,162 @@
+"""The ice cave: under a glacier, where summer's water has melted the ice into shining cups, with the low sun coming in at
+the far end. The ice is made in code; public/places/ice-cave/CREDITS.md names the scanned stones and the skies.
+
+    pip install scikit-image
+    python scripts/dev/places/assets.py 2k boulder_01 namaqualand_boulder_0{2,3,4} snow_field_aerial
+    python scripts/dev/places/assets.py 4k snow_02 syferfontein_0d_clear_puresky qwantani_moonrise_puresky
+    for l in day night; do python scripts/dev/ice-cave-scene.py $l /tmp/ic/$l.exr 1920 1200 64; done
+"""
+import importlib
+import os
+import sys
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "places")]
+import lakes_ice  # noqa: E402
+import scene_kit as kit  # noqa: E402
+
+light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
+kit.start()
+w = importlib.import_module("winter-kit")
+bpy = kit.bpy
+EYE, PITCH, HALF = 1.45, 7.0, 37.0
+fine = 1.0 if width > 1200 else 0.5
+r = np.random.default_rng(6)
+END = 33.0  # metres to the mouth
+
+middle = lambda y: 1.7 * np.sin(y / 10.5 + 0.2) - 0.35 + 0.02 * y  # noqa: E731
+wide = lambda y: (4.9 - 0.050 * y + 0.55 * np.sin(y / 5.3 + 1.0)) * (1 + 1.6 * np.exp((y - END) / 1.6))  # noqa: E731
+tall = lambda y: (4.3 - 0.040 * y + 0.45 * np.sin(y / 4.1)) * (1 + 1.6 * np.exp((y - END) / 1.6))  # noqa: E731
+
+# ---- the ice: a tunnel, and in its skin cup beside cup, each with a sharp rim, drawn out along the way the air flows
+step = 0.052 / fine**0.9
+axes = [np.arange(-9.5, 9.5, step), np.arange(-7.0, END + 1.2, step), np.arange(-1.6, 7.6, step)]
+x, y, z = (a.astype("f4") for a in np.meshgrid(*axes, indexing="ij", sparse=True))
+shape = tuple(len(a) for a in axes)
+slow = [lakes_ice.noise(r, shape, s / step) for s in (4.5, 4.5, 1.7)]
+u, v = x + 0.42 * slow[0], z + 0.36 * slow[1]
+back = np.clip((y + 6.5) / 4.0, 0.05, 1)  # closed behind us
+e = np.sqrt(((u - middle(y)) / (wide(y) * back)) ** 2 + ((v + 0.5) / (tall(y) * back)) ** 2 + 1e-6)
+air = (1 - e) * 3.6
+del e, u, v
+p = np.stack(np.broadcast_arrays(x, y * 0.62, z), -1).astype("f4") + 0.16 * slow[2][..., None]
+large, small = lakes_ice.cups(r, p, 1.45), lakes_ice.cups(r, p, 0.50)
+del p
+some = np.clip(0.55 + 0.6 * slow[1], 0.15, 1)
+air += 0.62 * (0.42 - large) + 0.10 * some * (0.45 - small)
+from skimage.measure import marching_cubes  # noqa: E402
+
+co, f, _, _ = marching_cubes(air, 0.0, spacing=(step,) * 3)
+at = (co / step).T
+on = lambda field: map_coordinates(np.broadcast_to(field, shape), at, order=1, mode="nearest").astype("f4")  # noqa: E731
+cup = on(large)
+co = co + [a[0] for a in axes]
+# how much daylight comes through: most where the roof is thin and in the middle of a cup
+roof = np.clip((co[:, 2] - 0.2) / 3.4, 0, 1)
+through = (0.30 + 0.75 * roof) * np.clip(0.85 + 0.55 * on(slow[0]), 0.12, 2.0) * (1.25 - 0.75 * np.clip(cup, 0, 1)) * (0.45 + 0.75 * np.clip(co[:, 1] / END, 0, 1))
+layers = co[:, 2] + 0.16 * co[:, 0] - 0.07 * co[:, 1] + 0.35 * on(slow[2]) + 0.4 * on(slow[1])
+del large, small, air, slow
+m = bpy.data.meshes.new("ice")
+m.vertices.add(len(co))
+m.vertices.foreach_set("co", co.astype("f4").ravel())
+m.loops.add(f.size)
+m.loops.foreach_set("vertex_index", f.astype("i4").ravel())
+m.polygons.add(len(f))
+m.polygons.foreach_set("loop_start", np.arange(0, f.size, 3, dtype="i4"))
+m.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
+for key, values in (("through", through), ("layers", layers), ("cup", cup)):
+    m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", values.astype("f4"))
+m.update(calc_edges=True)
+ice = bpy.data.objects.new("ice", m)
+bpy.context.scene.collection.objects.link(ice)
+print("ice", len(co), "points", flush=True)
+q = w.Paint("ice")
+where = q.node("ShaderNodeNewGeometry").outputs["Position"]
+line = q.node("ShaderNodeCombineXYZ", 0.0, 0.0, q.number("layers")).outputs[0]
+ash = q.ramp(q.node("ShaderNodeTexNoise", line, None, 3.3, 5.0, 0.75).outputs[0], (0.60, 0.0), (0.68, 1.0))  # the ash of old eruptions
+ash = q.sum("MULTIPLY", ash, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.1, 6.0, 0.7).outputs[0], (0.38, 0.0), (0.60, 1.0)))
+cloud = q.node("ShaderNodeTexNoise", where, None, 0.55, 7.0, 0.65).outputs[0]
+veins = q.node("ShaderNodeTexVoronoi", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeTexNoise", where, None, 0.9, 5.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 0.85, feature="DISTANCE_TO_EDGE").outputs[0]
+veins = q.sum("MULTIPLY", q.ramp(veins, (0.0, 1.0), (0.018, 0.0)), q.ramp(cloud, (0.45, 0.0), (0.62, 0.7)))  # healed cracks, white with air
+milk = q.sum("MAXIMUM", veins, q.ramp(cloud, (0.56, 0.0), (0.78, 0.45)))
+colour = q.mix(milk, (0.060, 0.165, 0.215), (0.52, 0.64, 0.68))
+colour = q.mix(q.sum("MULTIPLY", ash, 0.88), colour, (0.012, 0.014, 0.016))
+q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.07, q.sum("MULTIPLY", milk, 0.25)), IOR=1.31, Specular_IOR_Level=0.6)
+q.set(Subsurface_Weight=0.5, Subsurface_Scale=0.12)
+q.body.inputs["Subsurface Radius"].default_value = (0.2, 0.7, 1.0)
+glow = q.sum("MULTIPLY", q.number("through"), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
+glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
+deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.010, 0.115, 0.215), (0.150, 0.400, 0.480))  # the thicker, the bluer
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 0.62 if light == "day" else 0.030))
+ripple = q.node("ShaderNodeTexNoise", where, None, 5.5, 5.0, 0.6).outputs[0]
+q.set(Normal=q.bump(ripple, 0.022, 0.7))
+q.m.cycles.emission_sampling = "NONE"
+m.materials.append(q.m)
+
+# ---- the floor: black gravel the melt has washed, ice between the stones, and a thread of still water
+swell = w.relief("snow_field_aerial")
+
+
+def floor(x, y):
+    bed = 0.10 * w.lay(swell, x + 3, y + 5, 9.0) + 0.05 * w.lay(swell, x, y, 2.3) + 0.045 * (x - middle(y)) ** 2
+    way = middle(y) + 0.9 * np.sin(y / 3.4) + 0.3
+    return bed - 0.17 * np.exp(-(((x - way) / (0.75 + 0.25 * np.sin(y / 2.1))) ** 2)) - 0.02
+
+
+Y, across = np.meshgrid(np.geomspace(0.6, END + 8, int(700 * fine)), np.linspace(-1, 1, int(700 * fine)), indexing="ij")
+X = across * (Y * 0.85 + 3.0)
+ground = w.sheet("ground", X, Y, floor(X, Y))
+g = w.Paint("ground")
+grain = g.scan("snow_field_aerial", "height", 0.6)
+g.set(Base_Color=g.mix(grain, (0.012, 0.012, 0.013), (0.052, 0.050, 0.048)), Roughness=g.sum("ADD", 0.25, g.sum("MULTIPLY", grain, 0.5)))
+g.set(Normal=g.bump(g.scan("snow_02", "height", 0.35), 0.02, 1.0))
+ground.data.materials.append(g.m)
+stones = [o for a in ("boulder_01", "namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.0)]
+for o in stones:  # basalt, wet
+    for s in o.data.materials:
+        if s and not s.get("dark"):
+            s["dark"] = True
+            k = w.Paint("", s)
+            link = k.body.inputs["Base Color"].links
+            if link:
+                k.set(Base_Color=k.mix(1.0, k.tone(link[0].from_socket, 0.25, 0.42), (0.55, 0.58, 0.62), "MULTIPLY"))
+            k.set(Roughness=0.32)
+
+
+def strew(name, many, low, high, near=1.2, far=END + 4):
+    a = near * (far / near) ** r.uniform(size=many)
+    b = middle(a) + r.normal(0, 0.55, many) * np.minimum(wide(a), 5.5)
+    size = np.clip(low * (1 + r.pareto(1.8, many)), low, high)
+    kit.scatter(name, stones, np.stack([b, a, floor(b, a) - 0.25 * size], -1), size, [1] * len(stones), 0.9)
+
+
+strew("gravel", int(52000 * (1 if fine == 1 else 0.6)), 0.018, 0.10)
+strew("cobbles", 2600, 0.07, 0.42)
+pool = w.sheet("pool", *np.meshgrid([-9.0, 9.0], [0.5, END + 6]), np.full((2, 2), -0.115))
+k = w.Paint("pool")
+k.set(Base_Color=(0.006, 0.010, 0.012, 1), Roughness=0.02, IOR=1.33, Transmission_Weight=0.85)
+k.set(Normal=k.bump(k.node("ShaderNodeTexNoise", k.node("ShaderNodeNewGeometry").outputs["Position"], None, 2.2, 3.0).outputs[0], 0.004, 0.5))
+pool.data.materials.append(k.m)
+
+# ---- outside: snow in the sun
+Y, across = np.meshgrid(np.geomspace(END + 0.5, 900, 160), np.linspace(-1, 1, 160), indexing="ij")
+X = across * (Y * 0.9)
+rise = 0.25 * (Y - END) ** 0.8 * 0.10 + 1.8 * w.lay(swell, X, Y, 160) * np.clip((Y - END) / 40, 0, 1) - 0.05
+snow = w.sheet("outside", X, Y, rise)
+s = w.snow_paint(w.Paint("outside"))
+snow.data.materials.append(s.m)
+
+if light == "night":
+    kit.sky("qwantani_moonrise_puresky", 14, 20, 4.2, (1, 0.97, 0.92), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))
+else:
+    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 9.0, (1, 0.74, 0.48), 0.34)
+    w.one_sun(4.0)
+    w.deepen_sky(0.6)
+scene = bpy.context.scene
+scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.glossy_bounces = 5, 10, 6
+w.strip()
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
