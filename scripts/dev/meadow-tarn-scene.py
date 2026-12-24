@@ -34,11 +34,12 @@ def tarn(z, x, y):
 box = -119.265, 37.635, -119.155, 37.72
 scan, west, north, step = lakes.lidar("CA_SierraNevada_B22", "11_x30y418+11_x30y417", *box)
 wide, w, n, coarse = lakes.usgs("n38w120", -119.35, 37.55, -119.0, 37.80)
-row, column = np.meshgrid(np.arange(scan.shape[0]), np.arange(scan.shape[1]), indexing="ij")
-back = map_coordinates(wide, [(n - north + (row + 0.5) * step) / coarse - 0.5, (west - w + (column + 0.5) * step) / coarse - 0.5], order=1)
-source = np.where(np.isnan(scan), back, scan), west, north, step
+scan = np.array(scan, "f4")  # 90 million heights: held once, and filled up only where the scan ends
+row, column = (k.astype("f4") for k in np.nonzero(np.isnan(scan)))
+scan[np.isnan(scan)] = map_coordinates(wide, [(n - north + (row + 0.5) * step) / coarse - 0.5, (west - w + (column + 0.5) * step) / coarse - 0.5], order=1).astype("f4")
+source = scan, west, north, step
 land = lakes.Land(source, 37.69349, -119.17397, 250, 3083.24, 5200, 7600, near=-60, cell=3, shape=tarn)
-del scan, wide, row, column, back, source  # three gigabytes that nothing needs any more
+del scan, wide, row, column, source
 land.snows(330, spread=420, steep=42, more=-0.10)
 land.woods(150, steep=41, clumps=0.25, fade=120)
 groups = lakes.soft(land.z.shape, (24, 9, 4), 21)
