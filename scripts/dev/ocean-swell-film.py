@@ -75,6 +75,9 @@ def cut(clip, folder):
     os.remove(f"{folder}/all.npy")
 
 
+LOW = {}
+
+
 def sea(c, light):
     """One picture of the film (0 to 1, as filmed) in the light of our sky: its own colours, leaned toward ours and no more.
     (Painted anew by brightness alone, the same water was called a render by four of four.) The sun is off to the right, so
@@ -87,10 +90,26 @@ def sea(c, light):
     c = gray + (c - gray) * 0.85
     if light == "day":
         tint = np.array((0.80, 1.05, 0.93), "f4") * (1 - shine) + np.array((1.04, 0.98, 0.95), "f4") * shine
-        return c * tint * (0.90 + shine * (0.22 + 0.42 * x))
-    low, high = np.array((0.70, 1.02, 0.92), "f4"), np.array((1.42, 0.92, 0.55), "f4")
-    c = (gray + (c - gray) * 0.4) * (low * (1 - shine) + high * shine)
-    return c * (0.20 + 0.10 * np.clip(x + 0.2, 0, 1.2) ** 1.5 * (0.5 + 2.2 * shine))
+        c = c * tint * (0.90 + shine * (0.22 + 0.42 * x))
+    else:
+        low, high = np.array((0.78, 1.00, 0.84), "f4"), np.array((1.42, 0.92, 0.55), "f4")
+        c = (gray + (c - gray) * 0.4) * (low * (1 - shine) + high * shine)
+        c = c * (0.20 + 0.10 * np.clip(x + 0.2, 0, 1.2) ** 1.5 * (0.5 + 2.2 * shine))
+    # the flatter one looks along it, the more the water is a mirror: far out it has the colour of the sky low over it, there
+    # and in every column, and its waves draw together into fine level bands
+    if light not in LOW:
+        sky_ = seen(light, *panorama(light), *directions())[LINE - 90 : LINE - 6].mean(0) * DIM[light]
+        LOW[light] = cv2.GaussianBlur(sky_[None], (0, 0), 90)
+        if light == "day":  # what lies low by day is lilac haze; the water under it stays a blue one
+            LOW[light] = (LOW[light] @ camera.LUMA)[..., None] * np.array((0.78, 1.02, 1.22), "f4")
+    over = cv2.resize(LOW[light], (w, 1))
+    y = np.linspace(0, 1, h, dtype="f4")[:, None, None]
+    far = np.exp(-y / 0.16) * (0.50 if light == "day" else 0.80) + (0 if light == "day" else 0.16)
+    level = cv2.GaussianBlur(gray[..., 0], (0, 0), 60 * w / W)[..., None]
+    fine = np.clip(gray / np.maximum(level, 1e-3), 0.3, 2.6)
+    calm = cv2.GaussianBlur(fine[..., 0], (0, 0), 7 * w / W, sigmaY=0.4)[..., None]
+    fine = fine + (calm - fine) * np.exp(-y / 0.05)
+    return c * (1 - far) + over * (0.60 if light == "day" else 0.66) * fine**0.7 * far
 
 
 SKIES = {
@@ -186,7 +205,8 @@ def picture_of(folder, k):
 def lay(folder, light, out, mask):
     c = seen(light, *panorama(light), *directions()).astype("f4") * DIM[light]
     c[LINE:] = sea(picture_of(folder, 0), light)
-    c[LINE] = c[LINE] * 0.6 + c[LINE - 1] * 0.4  # no knife's edge, and never above it, where the page counts all as sky
+    for k, much in enumerate((0.55, 0.3, 0.15)):  # no knife's edge, and never above it, where the page counts all as sky
+        c[LINE + k] = c[LINE + k] * (1 - much) + c[LINE - 1] * much
     x, z = np.meshgrid((np.arange(W) + 0.5 - W / 2) / LENS, (H / 2 - np.arange(H) - 0.5) / LENS)
     t = np.radians(PITCH)
     ahead, up = np.cos(t) - np.sin(t) * z, np.sin(t) + np.cos(t) * z

@@ -10,6 +10,9 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | sea-stacks | 1 | 97 | 96 | the firs (leafy columns without trunks), rock lumpy at one size, thin surf in the still, flat dry sand |
 | coast | 1 | 98 | 88 | plank-like stretched rock where the hill meets the cliffs, a hollow scan at the waterline, flat foam, a light path with no glow above it |
 | coast, new spot | 2 | 97, 98 | 96, 97 | sea a smeared blur without crests, foam in flat patches with no wet rock, scans of different rock side by side, smooth hill with even dots of bushes, one daisy repeated. Dropped after two tries: the first pictures stay on the page; `coast-scene.py` is the new spot's |
+| ocean swell, first film | 1 | 15, 15 | 85, 60 | by day called a photograph, but the film was taken from something fast: the whole sea slid by as one sheet. Not used |
+| ocean swell, second film | 2 | 88, 88 | 88, 93 | painted anew by brightness alone the real water looked rendered; a strip of haze at the horizon |
+| ocean swell, second film | 3 | 70, 40 | 90, 88 | its own colours again; the far water did not take the colour of the sky low over it |
 | glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 | white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
 | glow-lagoon | 2 | 93 | 88 | the same pine again and again along the skyline |
@@ -71,3 +74,8 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
   water, is still the best we have. So next come the places that are nearly all water: palm beach from above, ocean swell.
 - A thin bright line along a skyline: points between land and sky have a distance in between, and a haze laid over them is
   brighter than either. In `live`, leave all alone that is farther than the farthest land.
+- Before a film is used: does its camera stand still? Take a column of it over time (the crests must come down the picture as
+  they near us), and the drift of its sky. Of thirty clips of open sea two stood still.
+- `place-look.mjs` does not play a film at its true speed. Judge the speed of water in the clip, not in those frames.
+- Lay a tint over a film, never new colours: real water painted anew went from 15 to 88.
+- A film with much fine detail needs few pictures of high quality: two clip pictures averaged into one, 15 a second, 1600 wide.
