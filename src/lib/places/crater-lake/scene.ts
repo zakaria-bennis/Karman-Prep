@@ -15,7 +15,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // by night the waves are seen by their gleam alone, toward the moon on the right
   vec3 calm = light;
   light = alive(light, at, 40., .026);
-  light += (light - calm) * (1. - uLight) * mix(.8, 2.6, smoothstep(.2, 1., at.x));
+  light += (light - calm) * (1. - uLight) * mix(1.2, 3.1, smoothstep(.2, 1., at.x));
   return airlight(light, dir, far, 110000., mix(vec3(.010, .013, .019), vec3(.30, .38, .50), uLight));
 }
 `;

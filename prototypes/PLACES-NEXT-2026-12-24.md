@@ -88,7 +88,9 @@ bough every two seconds, a large tree every four or five. Trunks do not wave. A 
 reaches near and far things one after the other.
 
 **Air.** Mist lies in hollows and on cold water, flat on top, and moves with the wind. Smoke rises, leans and spreads. Steam
-rises from hot water only. Shadows of clouds go as fast as the clouds, over the land, not over the sky.
+rises from hot water only. Shadows of clouds go as fast as the clouds, over the land, not over the sky. All clouds blow equally
+fast up there, so the low ones over the horizon, which are the farthest, seem half as fast as those above: `sky.ts` does
+that for every place with a strip.
 
 **The physics test**, beside the two judges: a fresh helper gets eight frames of the live page over 8 seconds (0, 0.5, 1, 2, 3, 4, 6, 8;
 `place-look.mjs`), day and night, with this chapter and the question "what here could not happen?". Anything it names and you can
@@ -183,14 +185,14 @@ Yours alone, in this order. **Bold**: begun already. Add an idea of yours only w
 | Place | Where | Colours | Moves |
 | --- | --- | --- | --- |
 | **rice-terraces** | terraces full of sky, Yunnan, China | mirrors, spring green | mist, ripples |
-| **sunflower-field** | sunflowers facing the sun, Andalusia | yellow, deep blue | heads nodding |
+| **sunflower-field** | sunflowers facing the sun, Tuscany | yellow, deep blue | heads nodding |
 | **lavender-rows** | lavender at last sun, Provence | purple, honey | rows in light wind |
 | **tulip-fields** | tulips and a windmill far off, the Netherlands | red, yellow, pink stripes | tulips, big clouds |
 | **lily-delta** | a flooded grassland with lilies, Botswana | blue water, papyrus green | slow flow, palms |
 | tea-hills | tea hills in morning mist, Kerala, India | dark green, milk | mist |
 | wheat-waves | rolling wheat, eastern Washington | green to gold | gusts over wheat |
 | bluebonnets | bluebonnets under an oak, Texas | blue, fresh green | flowers, leaves |
-| vineyards | vineyards in autumn, Piedmont, Italy | burgundy, amber | mist, leaves |
+| vineyards | steep vineyards over the Mosel in October, Germany | gold, burgundy | mist on the river, leaves |
 | pampas | pampas grass in silver plumes, Argentina | silver, rose sky | plumes in fresh wind |
 
 **Winter** (`places-winter`)

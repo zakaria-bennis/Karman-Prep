@@ -27,9 +27,11 @@ PLACES = {
     "moss-garden": {"view": (1.35, -3.5, 29.0), "still": True, "open": 0.08, "middle": 0.5, "bright": (1.7, 1.5), "stars": (35.0, 95, 20, 0.045, -40)},
     "stone-terraces": {"view": (4.2, -14.0, 31.0), "still": 9, "open": 0.07, "bright": (1.1, 1.4), "stars": (32.7, 0, 21, 0.045, -50)},
     "jungle-fall": {"view": (1.35, 8.0, 32.0), "map": (-10.5, 1.0, 0.03), "lip": 15.4, "wall": 24.0, "spray": "photo", "balance": (1.07, 1.0, 0.84), "behind": 11.5, "sheet": 0.42, "dim": 0.6, "wets": 0.4, "open": 0.08, "middle": 0.8, "bright": (1.8, 1.6), "stars": (10.0, 90, 22, 0.045, 50)},
+    "fern-stream": {"view": (0.85, 7.0, 34.0), "map": (-5.0, 0.6, 0.0175), "open": 0.08, "middle": 0.8, "balance": (1.04, 1.0, 0.92), "bright": (2.0, 1.6), "quality": (72, 66), "stars": (-38.0, 160, 14, 0.045, -14)},
+    "lily-bridge": {"view": (1.45, -2.0, 30.0), "still": True, "open": 0.075, "bright": (1.5, 0.9), "quality": (76, 70), "stars": (49.0, 200, 17, 0.045, 5)},
     "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "behind": 5.5, "open": 0.07, "sheet": 0.34, "dim": 0.6, "balance": (1.05, 1.0, 0.88), "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
-    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.084, "middle": 0.55, "bright": (1.5, 0.72), "quality": (70, 64), "stars": (44.0, 95, 2.5, 0.045, 27)},
+    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.084, "middle": 0.55, "bright": (1.5, 0.72), "quality": (70, 64), "sky": (0.34, 0.42, 0.52), "stars": (44.0, 95, 2.5, 0.045, 27)},
 }  # fmt: skip
 
 
@@ -85,6 +87,8 @@ def finish(folder, light, s, white=None, tone=1.0, sheet=1.0, film=None):
             extra = np.clip(c[..., 1] - np.maximum(c[..., 0], c[..., 2]), 0, None) * s["moss"]
             c = c + np.stack([0.62 * extra, -0.22 * extra, -0.35 * extra], -1)
         c = opened(c * np.array(s.get("balance", (1, 1, 1)), "f4"), s["open"] / s["bright"][0], s.get("middle", 0.0))
+    if light == "day" and "sky" in s and land is not None:  # a sky against the sun, held back as by a dark glass
+        c = c * (1 - (1 - land)[..., None] * (1 - np.array(s["sky"], "f4")))
     both = np.dstack([c, np.ones((h, w), "f4") if land is None else np.maximum(land, white)]).astype("f4")
     channels = {"V.Combined": np.ascontiguousarray(both)}
     channels |= {"V.Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}

@@ -1,4 +1,5 @@
-/* Still water between walls of tall reeds, with the evening sky lying in it (scripts/dev/reed-pond-scene.py). */
+/* Still water between walls of tall reeds, with the evening sky lying in it (scripts/dev/reed-pond-scene.py).
+ * Wind: light, 1.5 metres a second, from the left: clouds, reeds and ripples go with it. */
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 import { ALIVE } from "@/lib/places/streamsAlive";
