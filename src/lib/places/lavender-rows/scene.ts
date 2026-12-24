@@ -11,7 +11,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(starless(light, at), mix(1., .66, uLight));
   vec3 sky = light;
   // the pink of the evening sky lies on the flowers too
-  light *= mix(vec3(1.22, .98, .84), vec3(1.), max(uLight, smoothstep(22000., 34000., far)));
+  light *= mix(vec3(1.10, .97, .95), vec3(1.), max(uLight, smoothstep(22000., 34000., far)));
   // or the edge of the rows turns to specks; but the sky behind a leaf lends it no mist
   float near = behind(at, far);
   near = near > far * 3. ? far : near;
