@@ -85,7 +85,7 @@ bubbles = q.ramp(q.node("ShaderNodeTexVoronoi", where, None, 34.0).outputs[0], (
 bubbles = q.sum("MULTIPLY", bubbles, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.9, 5.0, 0.7).outputs[0], (0.54, 0.0), (0.66, 0.8)))
 veins = q.sum("MAXIMUM", veins, bubbles)
 milk = q.sum("MAXIMUM", veins, q.ramp(cloud, (0.56, 0.0), (0.78, 0.45)))
-colour = q.mix(milk, (0.060, 0.165, 0.215), (0.52, 0.64, 0.68))
+colour = q.mix(milk, (0.075, 0.190, 0.225), (0.56, 0.66, 0.69))
 colour = q.mix(q.sum("MULTIPLY", ash, 0.88), colour, (0.012, 0.014, 0.016))
 q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.05, q.sum("MULTIPLY", milk, 0.25)), IOR=1.31, Specular_IOR_Level=0.6)
 q.set(Subsurface_Weight=0.5, Subsurface_Scale=0.12)
@@ -93,10 +93,12 @@ q.body.inputs["Subsurface Radius"].default_value = (0.2, 0.7, 1.0)
 glow = q.sum("MULTIPLY", q.number("through"), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", veins, 0.9)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
-deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.010, 0.115, 0.215), (0.150, 0.400, 0.480))  # the thicker, the bluer
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 1.9 if light == "day" else 0.085))
+deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.012, 0.135, 0.190), (0.235, 0.500, 0.545))  # the thicker, the bluer
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.4 if light == "day" else 0.085))
 ripple = q.node("ShaderNodeTexNoise", where, None, 7.0, 5.0, 0.6).outputs[0]
-q.set(Normal=q.bump(ripple, 0.012, 0.8))
+# its wet skin is full of small dints, and each of them throws a glint
+dint = q.node("ShaderNodeTexVoronoi", where, None, 5.2, feature="SMOOTH_F1").outputs[0]
+q.set(Normal=q.bump(q.sum("ADD", q.sum("MULTIPLY", dint, 1.6), q.sum("MULTIPLY", ripple, 0.5)), 0.045, 1.0), Coat_Weight=0.8, Coat_Roughness=0.03, Coat_IOR=1.33)
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
@@ -162,7 +164,7 @@ else:
     w.deepen_sky(0.6)
 # the cave goes on behind us to another mouth: its soft daylight falls on the ice near by
 lamp = bpy.data.lights.new("behind", "AREA")
-lamp.energy, lamp.size, lamp.color = (900.0 if light == "day" else 11.0), 2.6, (0.80, 0.90, 1.0)
+lamp.energy, lamp.size, lamp.color = (1100.0 if light == "day" else 13.0), 2.6, (0.80, 0.90, 1.0)
 o = bpy.data.objects.new("behind", lamp)
 o.location, o.rotation_euler = (-0.5, -2.2, 1.7), (np.radians(98), 0, 0)
 bpy.context.scene.collection.objects.link(o)

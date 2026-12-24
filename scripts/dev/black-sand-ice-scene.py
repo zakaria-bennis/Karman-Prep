@@ -39,9 +39,9 @@ y, across = np.meshgrid(np.geomspace(0.5, 70, int(1100 * fine)), np.linspace(-1,
 x = across * (y * 0.72 + 1.2)
 # x, y, size, turn, kind: set by hand near by, then strewn
 near = [(1.75, 4.6, 1.15, 0.4, 0), (-2.3, 6.2, 0.85, 2.0, 1), (-0.55, 9.5, 0.62, 1.1, 2), (3.9, 9.0, 0.95, 4.0, 3), (-5.6, 11.5, 1.35, 0.9, 4), (0.95, 3.0, 0.20, 0.3, 5), (-1.15, 3.6, 0.27, 2.6, 6), (2.7, 6.9, 0.33, 5.0, 7)]
-for k in range(190):
+for k in range(420):
     a = 5.0 * 9.0 ** r.uniform()
-    near.append((r.uniform(-1, 1) * a * 0.68, a, np.clip(0.045 + 0.085 * r.pareto(1.25), 0, 1.2), r.uniform(0, 6.3), int(r.integers(0, 10))))
+    near.append((r.uniform(-1, 1) * a * 0.68, a, np.clip(0.030 + 0.050 * r.pareto(1.15), 0, 1.0), r.uniform(0, 6.3), int(r.integers(0, 10))))
 
 
 def dug(x, y):
