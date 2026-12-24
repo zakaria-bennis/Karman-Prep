@@ -3,7 +3,7 @@ through between the shadows of clouds. True land: the mountain and its moor from
 
     python scripts/dev/places/assets.py 1k <the plants named in public/places/highlands/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 lichen_rock leafy_grass aerial_rocks_01 aerial_rocks_02 aerial_rocks_04 red_laterite_soil_stones rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k farm_field_puresky
+    python scripts/dev/places/assets.py 16k kloofendal_48d_partly_cloudy_puresky
     curl -o $PLACE_ASSETS/truth/scot/NN25.tif https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-1/dtm/27700/gridded/NN25_1M_DTM_PHASE1.tif
     python scripts/dev/highlands-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
@@ -82,7 +82,7 @@ broken_up = np.clip(0.45 + 0.5 * m.over(blot, side + z, ahead * 0.5 + z, 420) + 
 ribs, edges = land.stands_out(side, ahead, 7), land.stands_out(side, ahead, 2.2)
 z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.16 + np.clip(edges, -1.5, 1.5) * 0.35 + broken_up * m.craggy(m.crags(smooth=45), side, ahead, z, ((95, 1.2),)))
 brooks, dry = brook(side, ahead), rises(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("scree", scree), ("hag", np.clip(-land.stands_out(side, ahead, 2.2) * 3.2, 0, 1) * np.clip((40 - wide) / 10, 0, 1)), ("path", path(side, ahead)), ("pool", np.max([pool(side, ahead, k) for k in range(len(POOLS))], 0).clip(0, 1) * (ahead < 260)), ("bloom", np.clip(0.5 + 0.5 * heathery(side, ahead), 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("scree", scree), ("hag", np.clip(-land.stands_out(side, ahead, 2.2) * 3.2, 0, 1) * np.clip((40 - wide) / 10, 0, 1)), ("path", path(side, ahead)), ("pool", np.max([pool(side, ahead, k) for k in range(len(POOLS))], 0).clip(0, 1) * (ahead < 260)), ("bloom", np.clip(0.5 + 0.5 * heathery(side, ahead) - 0.5 * np.clip((z - 120) / 330, 0, 1), 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")
 faces, up = p.facing(land)
 true = p.seen(land)
@@ -106,8 +106,8 @@ rubble, turf_there, turfy_there = p.turfed("aerial_rocks_01", 80, 0.7, 0.45, 0.8
 heath_rock, heath_turf, heath_turfy = p.turfed("aerial_rocks_04", 80, 2.1, 0.425, 0.80, 0.85)
 slope_ground = p.mix(p.ramp(p.number("blot"), (0.42, 0.0), (0.58, 1.0)), p.mix(turfy_there, rubble, turf_there), p.mix(heath_turfy, heath_rock, heath_turf))
 moor = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.55, 0.0), (1.0, 1.0)), 0.72), moor, slope_ground)
-flowers = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("bloom"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", fine, turfy), 1.0), 0.45)), (0.50, 0.0), (0.68, 1.0)), p.ramp(p.number("far"), (0.02, 0.25), (0.4, 0.78)))
-moor = p.mix(flowers, moor, p.mix(1.0, p.ramp(turfy, (0.25, 0.45), (0.75, 1.35)), (0.150, 0.062, 0.128, 1), "MULTIPLY"))
+flowers = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("bloom"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", fine, turfy), 1.0), 0.45)), (0.50, 0.0), (0.68, 1.0)), p.ramp(p.number("far"), (0.02, 0.25), (0.4, 0.55)))
+moor = p.mix(flowers, moor, p.mix(1.0, p.ramp(turfy, (0.25, 0.45), (0.75, 1.35)), (0.128, 0.064, 0.098, 1), "MULTIPLY"))
 banks = p.mix(p.relief("marble_cliff_05", 5, 0.2), (0.050, 0.045, 0.042, 1), (0.255, 0.240, 0.225, 1))  # washed stones
 moor = p.mix(p.ramp(p.sum("ADD", p.number("brook"), p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.35)), (0.12, 0.0), (0.30, 0.85)), moor, banks)
 loose = p.mix(p.relief("marble_cliff_05", 9, 0.7), (0.060, 0.056, 0.054, 1), (0.200, 0.185, 0.175, 1))
@@ -137,7 +137,7 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
 # ---- the moor at the eye's feet: heather, deer grass, moss between
-HEATHER, FADED = (0.46, 0.155, 0.40), (0.42, 0.20, 0.33)  # ling in full flower, and paler where it opens late
+HEATHER, FADED = (0.40, 0.165, 0.32), (0.38, 0.20, 0.28)  # ling in full flower, and paler where it opens late
 CREAM = (0.50, 0.46, 0.24)
 kinds = {}
 for cut in (True, "flat"):  # far off, leaves need no holes cut in them
@@ -226,6 +226,6 @@ def cloud_shadows(left, high, above=2600.0):
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.92, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
-    m.photographed("farm_field_puresky", 112, 36, 7.6, (1, 0.93, 0.82), 0.62, face=0.80, shown=1.5)
+    m.photographed("kloofendal_48d_partly_cloudy_puresky", 112, 36, 7.6, (1, 0.93, 0.82), 0.62, face=0.10, shown=1.35)
     cloud_shadows(112, 36)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

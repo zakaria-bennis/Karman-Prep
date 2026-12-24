@@ -42,9 +42,14 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 400, 260), np.lins
 side = across * (ahead * 0.56 + 3)
 z = ground(side, ahead)
 leaf = autumn.leafy(side, ahead)
+def wooded(x, y):
+    """Oaks keep to the gullies, and a few stand alone: these hills are grazed, and we leave out the scrub that has crept over some."""
+    return np.clip(0.035 + 1.2 * np.clip(m.hollow(land, x, y, 45) / 6 - 0.12, 0, 1), 0, 1)
+
+
 def fields(x, y):
     """How surely poppies, and wild mustard, stand here: drifts near by, whole folds of the hills farther off, on open ground."""
-    open_ = np.clip((0.40 - autumn.leafy(x, y)) / 0.08, 0, 1)
+    open_ = np.clip(1.3 - 2.6 * wooded(x, y), 0, 1)
     lean = np.clip((30 - m.slope(land, x, y, 20)) / 10, 0, 1)
     near = np.clip(1.3 - y / 260, 0, 1)
     a = near * (m.over(small, x, y * 0.8, 46) * 0.8 - 0.1) + (1 - near) * (m.over(blot, x + 300, y, 1500) * 0.9 + m.over(small, x, y, 420) * 0.35 - 0.62)
@@ -53,12 +58,12 @@ def fields(x, y):
 
 
 poppies, mustard = fields(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("poppies", poppies), ("mustard", mustard), ("wood", np.clip((leaf - 0.36) / 0.2, 0, 1)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("poppies", poppies), ("mustard", mustard), ("wood", np.clip((leaf - 0.36) / 0.2, 0, 1) * wooded(side, ahead)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
 p = m.Paint("land")
 # the true tones, a fine spring's green: new grass, last year's straw showing through on dry crests, bare slips
 true = p.seen(land)
 grass = p.ramp(p.number("blot"), (0.22, (0.050, 0.104, 0.018)), (0.5, (0.070, 0.132, 0.022)), (0.7, (0.092, 0.146, 0.030)), (0.9, (0.124, 0.152, 0.048)))
-grass = p.mix(0.34, grass, p.tone(true, 0.522, 1.2, 1.25))
+grass = p.mix(0.15, grass, p.tone(true, 0.522, 1.2, 1.25))
 near = p.mix(0.5, p.scan("leafy_grass", "diff", 7), p.scan("leafy_grass", "diff", 29, 0.8))
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
 # far slopes: turf with stones, cattle steps and bare spots as it was scanned from the air, not one lawn stretched
@@ -68,7 +73,7 @@ far_turf = p.mix(p.ramp(p.number("blot"), (0.40, 0.0), (0.62, 1.0)), turf_there,
 grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.25, 0.0), (0.8, 1.0)), 0.18), grass, far_turf)
 for metres, turn, low, high in ((9, 1.3, 0.74, 1.16),):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
-grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.grain(land), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
+grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.mix(0.62, p.grain(land), (1, 1, 1, 1)), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
 # in a good spring whole folds of these hills turn orange with poppies and yellow with wild mustard
 speck = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 13, 0.9), 0.55), p.sum("MULTIPLY", p.relief("leafy_grass", 47, 2.2), 0.45))
@@ -127,7 +132,7 @@ m.freshen(oaks, 0.497, 0.78, 1.15)
 x, y = m.places(130, 7600, 6.6, HALF, 30)
 red, green_, blue = np.moveaxis(land.from_air(x, y), -1, 0)  # an oak is dark on summer's dead grass
 lum = red * 0.3 + green_ * 0.6 + blue * 0.1
-want = np.where(red < 0, np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1), np.clip((0.43 - lum) / 0.12, 0, 1) * (green_ > red * 0.93)) * 0.92
+want = wooded(x, y) * np.where(red < 0, np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1), np.clip((0.43 - lum) / 0.12, 0, 1) * (green_ > red * 0.93)) * 0.92
 ok = rng.uniform(size=len(x)) < want
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, ground, EYE, 13, 2) & (rng.uniform(size=len(x)) < np.clip(1.3 - y / 9000, 0, 1))

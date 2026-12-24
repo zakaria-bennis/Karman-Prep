@@ -62,7 +62,7 @@ c = p.mix(snow, bare, p.mix(0.35, c, (0.84, 0.87, 0.91, 1)))
 grass = p.mix(p.relief("leafy_grass", 47), p.tone(p.scan("leafy_grass", "diff", 5), 0.5, 0.85, 0.9), p.tone(p.scan("leafy_grass", "diff", 23, 0.8), 0.49, 0.9, 1.0))
 # the valley in June is green, with gray sagebrush over it
 valley = p.ramp(p.number("blot"), (0.25, (0.060, 0.084, 0.028)), (0.5, (0.088, 0.116, 0.036)), (0.75, (0.118, 0.132, 0.050)))
-c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.6), c, p.mix(1.0, valley, true, "MULTIPLY"))
+c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.88), c, p.mix(1.0, valley, p.mix(0.45, true, (1, 1, 1, 1)), "MULTIPLY"))
 grass = p.mix(1.0, grass, p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.12)), "MULTIPLY")
 p.put(p.mix(p.number("near"), c, grass), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1

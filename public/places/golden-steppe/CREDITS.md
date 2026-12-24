@@ -11,6 +11,6 @@
 - **Grass and low plants:** Grass Medium 01, Grass Medium 02 (their tips coloured as ripe grass), Searsia Lucida,
   Shrub 03, Nettle Plant. Poly Haven, CC0.
 - **Ground and rock:** Withered Grass, Marble Cliff 05. Poly Haven, CC0.
-- **Skies:** Rustig Koppie (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
+- **Skies:** Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
 - **Stars:** the real ones over this valley (scripts/dev/places/camera.py says from where).
 - **Made in code:** the wind and the shadows of clouds.

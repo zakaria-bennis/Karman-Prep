@@ -3,7 +3,7 @@ Crestone peaks (true land: a laser survey of the range, and its colours from abo
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/golden-steppe/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 withered_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k rustig_koppie_puresky
+    python scripts/dev/places/assets.py 16k kloofendal_48d_partly_cloudy_puresky
     python scripts/dev/golden-steppe-scene.py day /tmp/day.exr 2560 1600 192      (then night)
 """
 import importlib
@@ -190,5 +190,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -104, 21, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("rustig_koppie_puresky", -112, 17, 8.6, (1, 0.83, 0.60), 0.62, face=0.36, shown=1.35)
+    m.photographed("kloofendal_48d_partly_cloudy_puresky", -112, 17, 8.6, (1, 0.83, 0.60), 0.62, face=0.20, shown=1.35)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

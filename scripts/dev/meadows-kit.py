@@ -63,6 +63,10 @@ class Paint:
         else:
             socket.default_value = v
 
+    def colours(self):
+        """Where a scanned plant's own picture goes in; some keep their leaf in a group of nodes."""
+        return [i for n in self.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT", "GROUP") for i in n.inputs if i.links and i.name in ("Base Color", "Color", "Diffuse")]
+
     def sum(self, op, *v):
         return self.node("ShaderNodeMath", *v, operation=op).outputs[0]
 
@@ -548,7 +552,7 @@ def freshen(objects, hue=0.5, sat=1.0, value=1.0):
     """Lifts the colour of scanned trees' leaves (not their bark), each tree a little differently."""
     for mat in {m for o in objects for m in o.data.materials if m and not re.search("bark|trunk|branches", m.name)}:
         p = Paint("", mat)
-        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        ends = p.colours()
         for to in ends:
             own = p.node("ShaderNodeObjectInfo").outputs["Random"]
             lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
@@ -559,7 +563,7 @@ def gild(objects, bright, deep):
     """Autumn: the leaves of scanned trees (not their bark) turn, each tree somewhere between two colours."""
     for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
         p = Paint("", mat)
-        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        ends = p.colours()
         own = p.node("ShaderNodeObjectInfo").outputs["Random"]
         for to in ends:
             grey = p.node("ShaderNodeRGBToBW", to.links[0].from_socket).outputs[0]
@@ -570,7 +574,7 @@ def dress(objects, truth, gain=1.6, share=0.75):
     """Gives far trees the colour that the place itself has there, from above."""
     for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
         p = Paint("", mat)
-        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        ends = p.colours()
         own = p.node("ShaderNodeObjectInfo").outputs["Random"]
         there = p.tone(p.seen(truth), p.sum("ADD", 0.485, p.sum("MULTIPLY", own, 0.03)), 1.0, p.sum("MULTIPLY", gain, p.sum("ADD", 0.6, p.sum("MULTIPLY", own, 0.8))))
         for to in ends:
