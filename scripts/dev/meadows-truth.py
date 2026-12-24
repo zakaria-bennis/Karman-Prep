@@ -154,7 +154,7 @@ class Truth:
         a, _, c, _ = self.box
         rows, cols = self.fine.shape
         v = np.arange(cols)[None] * self.fine_step + a, np.arange(rows)[:, None] * self.fine_step + c
-        much = np.clip(1.6 - np.hypot((v[0] - x) / wide[0], (v[1] - y) / wide[1]) * 1.3, 0, 1) * 0.92
+        much = np.clip(1.6 - np.hypot((v[0] - x) / wide[0], (v[1] - y) / wide[1]) * 1.3, 0, 1)
         known = np.isfinite(self.fine)
         k = metres / self.fine_step
         even = gaussian_filter(np.where(known, self.fine, 0), k) / np.maximum(gaussian_filter(known.astype("f4"), k), 1e-3)
