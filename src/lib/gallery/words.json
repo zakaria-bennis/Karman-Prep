@@ -102,28 +102,19 @@
   ],
   "spacing": [
     {
-      "text": "Study",
-      "at": [-2.2425, -0.043, 2.44],
-      "size": 0.075,
-      "align": "left",
-      "ink": "dark",
-      "turn": 0,
-      "weight": 600
-    },
-    {
-      "text": "Study again",
-      "at": [-0.993, -0.043, 2.44],
-      "size": 0.075,
+      "text": "All at once",
+      "at": [-1.91, -0.004, 1.015],
+      "size": 0.08,
       "align": "center",
       "ink": "dark",
       "turn": 0,
       "weight": 600
     },
     {
-      "text": "Test, a year on",
-      "at": [-0.5475, -0.043, 1.26],
-      "size": 0.075,
-      "align": "right",
+      "text": "Spaced out",
+      "at": [-0.79, -0.004, 1.015],
+      "size": 0.08,
+      "align": "center",
       "ink": "dark",
       "turn": 0,
       "weight": 600

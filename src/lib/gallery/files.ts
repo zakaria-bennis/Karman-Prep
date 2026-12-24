@@ -70,14 +70,15 @@ export function unpack(raw: ArrayBuffer): Solid {
   };
 }
 
-export async function solid(name: string, signal: AbortSignal): Promise<Solid> {
+/** One deflated file, as plain numbers. */
+export async function unzip(name: string, signal: AbortSignal): Promise<ArrayBuffer> {
   const res = await fetch(at(`${name}.bin`), { signal });
   if (!res.ok || !res.body) throw new Error(`gallery: ${name} ${res.status}`);
-  const raw = await new Response(
-    res.body.pipeThrough(new DecompressionStream("deflate"))
-  ).arrayBuffer();
-  return unpack(raw);
+  return new Response(res.body.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
 }
+
+export const solid = async (name: string, signal: AbortSignal): Promise<Solid> =>
+  unpack(await unzip(name, signal));
 
 /** A scan that repeats, or a sheet of light that does not. */
 export async function sheet(name: string, repeats = false): Promise<Texture> {

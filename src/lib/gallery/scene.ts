@@ -25,6 +25,7 @@ import {
 import { makeRenderer } from "@/lib/places/kit";
 import { round, sheet, solid, type Solid } from "./files";
 import { lettering } from "./lettering";
+import { Sculpture } from "./sculpture";
 import { DUST_FRAG, DUST_VERT, FRAG, VERT, WORD_FRAG, WORD_VERT } from "./paint";
 import { DOOR_IN, END_BAY, PITCH, WORKS, standing, type Pose, type WorkKey } from "./plan";
 
@@ -52,6 +53,8 @@ export interface Moment {
   time: number;
   /** Where the pointer leans the view, -1 to 1 each way. */
   lean: [number, number];
+  /** One exact second of what moves, for the picture scripts. */
+  hold?: number;
 }
 
 export class GalleryScene {
@@ -63,6 +66,7 @@ export class GalleryScene {
   private shared: Uniforms;
   private scans: Partial<Record<(typeof SCANS)[number], Texture>> = {};
   private works = new Map<WorkKey, Group>();
+  private machine: Sculpture | null = null;
   private asked = new Set<WorkKey>();
   /** Every sheet of light on show, by file name, so a change of hour can fetch the other. */
   private lights: { name: string; into: Uniforms }[] = [];
@@ -160,20 +164,30 @@ export class GalleryScene {
   }
 
   /** The materials of one mesh, in the order of its groups. */
-  private async dress(name: string, s: Solid, hour: Hour, edgeless = false) {
+  private async dress(
+    name: string,
+    s: Solid,
+    hour: Hour,
+    edgeless = false,
+    more: Record<string, string> = {},
+    known: Uniforms = {}
+  ) {
+    const moves = "MOVES" in more;
     const corners = s.geometry.hasAttribute("day");
     const own: Uniforms = {
       uGrain: { value: s.grain },
       uLitDay: { value: null },
       uLitDusk: { value: null },
     };
-    if (!corners) {
+    if (!corners && !moves) {
       await this.lightUp(name, own, hour);
       this.lights.push({ name, into: own });
     }
     return s.made.map((what) => {
       const scan = this.scans[what as (typeof SCANS)[number]];
-      const defines: Record<string, string> = { ...TRAITS[what] };
+      const defines: Record<string, string> = { ...TRAITS[what], ...more };
+      /* the tops are the one painted thing that turns: turned wood under lacquer */
+      if ("uSkin" in known && what === "plain") Object.assign(defines, { SKIN: "", GLOSS: "2.6" });
       if (scan) defines.SCAN = "";
       if (corners) defines.CORNERS = "";
       if (edgeless) defines.EDGELESS = "";
@@ -183,6 +197,7 @@ export class GalleryScene {
         uniforms: {
           ...this.shared,
           ...own,
+          ...known,
           uScan: { value: scan ?? null },
           /* at dusk the wall keeps back, so the works and the words come forward */
           uDim: { value: what === "plaster" ? 0.17 : 1 },
@@ -237,13 +252,26 @@ export class GalleryScene {
     try {
       const names = key === "steps" ? ["flat"] : ["flat", "round"];
       const parts = await Promise.all(names.map((n) => solid(`${key}-${n}`, signal)));
+      const wall = key === "spacing" ? await solid("spacing-shade", signal) : this.shade;
+      const machine =
+        key === "spacing"
+          ? await Sculpture.load(
+              x,
+              this.small,
+              (n, s, defines, uniforms) => this.dress(n, s, hour, false, defines, uniforms),
+              signal
+            )
+          : null;
+      const by: [Record<string, string>?, Uniforms?] = machine
+        ? [{ SHADED: "" }, machine.shared]
+        : [];
       const dressed = await Promise.all([
-        this.dress(`${key}-shade`, this.shade, hour, true),
-        ...parts.map((s, i) => this.dress(`${key}-${names[i]}`, s, hour)),
+        this.dress(`${key}-shade`, wall, hour, true, ...by),
+        ...parts.map((s, i) => this.dress(`${key}-${names[i]}`, s, hour, false, ...by)),
       ]);
       if (signal.aborted) return false;
       const group = new Group();
-      const shade = this.place(this.shade, dressed[0], x);
+      const shade = this.place(wall, dressed[0], x);
       shade.renderOrder = 1;
       this.notInMirror.push(shade);
       group.add(shade, ...parts.map((s, i) => this.place(s, dressed[i + 1], x)));
@@ -269,6 +297,11 @@ export class GalleryScene {
       if (signal.aborted) return false;
       this.works.set(key, group);
       this.hall.add(group);
+      if (machine) {
+        this.machine = machine;
+        this.hall.add(machine.group);
+        await this.renderer.compileAsync(machine.group, this.camera, this.scene);
+      }
       this.mirrored = "";
       return true;
     } catch (e) {
@@ -289,6 +322,11 @@ export class GalleryScene {
     this.mirrored = "";
   }
 
+  /** True while something on the walls is moving by itself. */
+  get busy() {
+    return !!this.machine?.busy;
+  }
+
   size(w: number, h: number) {
     this.renderer.setSize(w, h, false);
     this.shared.uSize.value.set(w, h);
@@ -298,7 +336,7 @@ export class GalleryScene {
     this.mirrored = "";
   }
 
-  draw({ pose, p, day, time, lean }: Moment) {
+  draw({ pose, p, day, time, lean, hold }: Moment) {
     const { camera, shared, renderer } = this;
     const { width, height } = renderer.domElement;
     const near = 0.12;
@@ -321,8 +359,15 @@ export class GalleryScene {
       g.visible = x > pose.x - 7 && x < pose.x + (pose.yaw > 0.1 ? 60 : 11);
     }
 
-    /* the floor's picture of the hall, only when the visitor has moved or the light has turned */
-    const now = [pose.x, pose.z, pose.yaw, pose.tall, pose.lift, day, ...lean]
+    const away = Math.abs(p - WORKS.indexOf("spacing") - 1);
+    if (this.machine) {
+      this.machine.group.visible = !!this.works.get("spacing")?.visible;
+      if (this.machine.group.visible) this.machine.update(renderer, time, away, day, hold);
+    }
+
+    /* the floor's picture of the hall, only when the visitor has moved, the light has turned or a work is moving */
+    const beat = this.busy ? Math.floor(time * 20) : 0;
+    const now = [pose.x, pose.z, pose.yaw, pose.tall, pose.lift, day, ...lean, beat]
       .map((v) => v.toFixed(3))
       .join();
     if (now !== this.mirrored) {
@@ -370,6 +415,7 @@ export class GalleryScene {
         m.dispose();
       }
     });
+    this.machine?.dispose();
     this.mirror.dispose();
     this.renderer.dispose();
   }

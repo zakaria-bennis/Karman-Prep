@@ -1,4 +1,7 @@
 """The eight works of the research gallery, each made from its study's own numbers (read in the papers, 2026-12-24).
+The two tops of the second one also move: tops.py is how, tops_parts.py their shapes, tops_skin.py their paint, and
+sculpture.py lights the parts that turn.
+
 A work hangs with its middle at (-1.35, 0, 1.85) of its bay; the words stand to its right.
 
     ... blender -b -P scripts/dev/gallery/pieces.py -- look <file> <day|dusk> <samples> <key> ...
@@ -12,6 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
+import tops_parts
 from hall import bay, copies
 from kit import *
 
@@ -86,22 +90,9 @@ def recall(w):
 # ---------------------------------------------------------------- 2. spacing
 
 def spacing(w):
-    """Cepeda and others 2008: with a test 350 days away, two sessions 21 days apart left people remembering 77
-    percent more than the same two back to back. One peg a day: 1, 22 and 372."""
-    f, r = w.flat, w.round
-    f.box((X - 0.98, -0.04, Z - 0.68), (X + 0.98, 0, Z + 0.68), "pale", bevel=0.006, skip="+y", grain="x")
-    turned = [(0.0165, 0.0), (0.0165, -0.026), (0.0145, -0.032), (0.009, -0.0365), (0.0004, -0.038)]
-    big = [(0.015, 0.0), (0.015, -0.026), (0.025, -0.037), (0.029, -0.048), (0.025, -0.06), (0.013, -0.068), (0.0004, -0.07)]
-    for k in range(372):
-        x, z = X + (k % 31 - 15) * 0.0595, Z + (5.5 - k // 31) * 0.088
-        if k + 1 in (1, 22, 372):
-            r.lathe(big, (x, -0.039, z), "y", "brass", turns=24)
-        else:
-            t = 0.2 + 0.1 * w.rng.random()
-            r.lathe(turned, (x, -0.039, z), "y", "plain", turns=12, tint=(t, t * 0.62, t * 0.42))
-    w.word("Study", -0.8925, -0.043, Z + 0.59, align="left")
-    w.word("Study again", 6 * 0.0595, -0.043, Z + 0.59)
-    w.word("Test, a year on", 0.8025, -0.043, Z - 0.59, align="right")
+    """Cepeda and others 2008: people who came back to the same facts three weeks later remembered 77 percent more, almost
+    a year on, than people who went over them twice in one sitting. Two tops, each pushed twice: tops_parts.py."""
+    tops_parts.fixed(w)
 
 
 # ---------------------------------------------------------------- 3. practice tests
@@ -293,10 +284,10 @@ def make(key):
     return w, parts
 
 
-def hang():
-    """The wall behind the work, to carry its shadow."""
+def hang(low=0.6):
+    """The wall behind the work, down to `low`, to carry its shadow."""
     s = Shape("shade")
-    a, b, c, d = X - 1.3, X + 1.3, Z - 1.25, Z + 1.1
+    a, b, c, d = X - 1.3, X + 1.3, low, Z + 1.1
     s.add([(a, -0.0015, c), (b, -0.0015, c), (b, -0.0015, d), (a, -0.0015, d)], [[0, 1, 2, 3]], "plaster")
     return s.build()
 
@@ -331,9 +322,10 @@ if __name__ == "__main__":
                 bpy.data.objects.remove(o)
     else:
         _, n, *keys = args
-        shade = hang()
-        unwrap(shade, 0.01)
         for key in keys or WORKS:
+            # a shelf throws its shadow far down the wall
+            shade = hang(0.24 if key == "spacing" else 0.6)
+            unwrap(shade, 0.01)
             w, parts = make(key)
             lights = []
             for o in parts:
@@ -353,4 +345,5 @@ if __name__ == "__main__":
                 json.dump(w.words, f)
             for o in parts:
                 bpy.data.objects.remove(o)
-        save_mesh(shade, "shade")
+            save_mesh(shade, "spacing-shade" if key == "spacing" else "shade")
+            bpy.data.objects.remove(shade)

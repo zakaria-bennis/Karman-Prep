@@ -40,8 +40,10 @@ async function photograph(page, args, name, quality) {
 for (const hour of ["day", "dusk"]) {
   const day = hour === "day" ? 1 : 0;
   const works = await open(960, 866, hour);
-  for (const [i, key] of WORKS.entries())
-    await photograph(works, [i + 1, day, 20, [0.05, 0.95]], `still-${key}-${hour}`, 74);
+  for (const [i, key] of WORKS.entries()) {
+    /* the tops, once one has fallen */
+    await photograph(works, [i + 1, day, 20, [0.05, 0.95], 13], `still-${key}-${hour}`, 74);
+  }
   await works.close();
   for (const [name, w, h] of [
     ["hall", 1710, 900],

@@ -104,13 +104,14 @@ export class Walk {
       p: number | null,
       day = 1,
       time = 20,
-      room?: Room
+      room?: Room,
+      hold?: number
     ) => {
       this.frozen = p !== null;
       if (p === null) return this.wake();
       this.day = day;
       this.p = p;
-      this.draw(time, room);
+      this.draw(time, room, hold);
     };
     this.wake();
     return true;
@@ -155,7 +156,7 @@ export class Walk {
   private hung = new Set<string>();
   private hanging = false;
 
-  private draw(time: number, room = this.o.room()) {
+  private draw(time: number, room = this.o.room(), hold?: number) {
     const { scene, canvas } = this;
     if (!scene || !canvas.clientWidth) return;
     if (!(this.ready && zoomed())) {
@@ -163,7 +164,7 @@ export class Walk {
       if (canvas.width !== w || canvas.height !== h) scene.size(w, h);
     }
     const pose = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
-    scene.draw({ pose, p: this.p, day: this.day, time, lean: this.lean });
+    scene.draw({ pose, p: this.p, day: this.day, time, lean: this.lean, hold });
     if (this.shown !== this.p) {
       this.shown = this.p;
       this.o.onWalk(this.p);
@@ -233,7 +234,7 @@ export class Walk {
     if (this.p < 0) this.p = goal;
     if (Math.abs(goal - this.p) > JUMP) return this.jump(goal);
     const moving = Math.abs(goal - this.p) > 0.0004 || Math.abs(this.speed) > 0.001;
-    if (now - this.last >= (moving || this.turn ? FLY_MS : REST_MS) - 2) {
+    if (now - this.last >= (moving || this.turn || this.scene.busy ? FLY_MS : REST_MS) - 2) {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       for (let n = 0; n < 4; n++) {

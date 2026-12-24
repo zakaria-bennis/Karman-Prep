@@ -226,9 +226,11 @@ class Shape:
         paint = me.color_attributes.new("paint", "FLOAT_COLOR", "CORNER")
         uv, col = [], []
         for ring, ink in zip(self.uv, self.paint):
-            for q in ring:
+            # one tint for a face, or one for each of its corners
+            inks = ink if np.ndim(ink) == 2 else [ink] * len(ring)
+            for q, i in zip(ring, inks):
                 uv.extend(q)
-                col.extend((*ink, 1))
+                col.extend((*i, 1))
         grain.data.foreach_set("uv", uv)
         paint.data.foreach_set("color", col)
         me.polygons.foreach_set("material_index", self.mat)

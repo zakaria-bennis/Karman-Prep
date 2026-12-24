@@ -42,11 +42,38 @@ attribute vec3 paint;
 attribute vec3 day, dusk;
 varying vec3 vDayLit, vDuskLit;
 #endif
+#ifdef MOVES
+attribute float ao;
+uniform mat3 uTurn;
+varying float vOpen;
+#endif
+#ifdef HANG
+uniform vec3 uMid, uHalf, uTint, uTops[3], uLeans[3];
+uniform float uBend, uRaw;
+uniform int uOver;
+#endif
 uniform float uGrain, uTime;
 varying vec3 vAt, vNormal, vPaint;
 varying vec2 vGrain, vLight, vLocal;
 void main() {
-  vec4 at = modelMatrix * vec4(position, 1.0);
+  vec3 own = position;
+#ifdef HANG
+  /* threads at a hand: they bend from the top down, and lie over the top's shoulder where they meet it */
+  own = own * uHalf + uMid;
+  float along = clamp(-own.y / 0.178, 0.0, 1.0);
+  float b = uBend * smoothstep(0.0, 0.55, along);
+  own.xy = mat2(cos(b), sin(b), -sin(b), cos(b)) * own.xy;
+#endif
+  vec4 at = modelMatrix * vec4(own, 1.0);
+#ifdef HANG
+  if (uRaw < 0.5) {
+    vec3 axis = uLeans[uOver], d = at.xyz - uTops[uOver];
+    float h = dot(d, axis);
+    vec3 out_ = d - h * axis;
+    float r = length(out_), body = 0.036 + 0.165 * exp(-max(h - 0.13, 0.0) / 0.034);
+    if (h > 0.0 && r < body) at.xyz += out_ / max(r, 0.001) * (body - r);
+  }
+#endif
 #ifdef CURTAIN
   /* the air from the window moves the linen, least where it hangs from its rail */
   float loose = clamp((4.7 - at.y) / 4.7, 0.0, 1.0);
@@ -55,6 +82,13 @@ void main() {
   vAt = at.xyz;
   vNormal = normal;
   vPaint = paint * paint * 4.0;
+#ifdef MOVES
+  vNormal = uTurn * normal;
+  vOpen = ao;
+#endif
+#ifdef HANG
+  vPaint *= uTint;
+#endif
   vGrain = grain * uGrain;
   /* the sheets of light start at their top */
   vLight = vec2(light.x, 1.0 - light.y);
@@ -81,6 +115,60 @@ uniform sampler2D uScan;
 #endif
 uniform sampler2D uAroundDay, uAroundDusk;
 uniform float uDim;
+#ifdef MOVES
+varying float vOpen;
+#endif
+#if defined(MOVES) || defined(SHADED)
+uniform vec3 uSkyDay[9], uSkyDusk[9];
+/* the light from all round on a surface facing n */
+vec3 sky(vec3 s[9], vec3 n) {
+  return max(vec3(0.0), 0.282095 * s[0] + 0.488603 * (n.y * s[1] + n.z * s[2] + n.x * s[3])
+    + 1.092548 * (n.x * n.y * s[4] + n.y * n.z * s[5] + n.x * n.z * s[7])
+    + 0.315392 * (3.0 * n.z * n.z - 1.0) * s[6] + 0.546274 * (n.x * n.x - n.y * n.y) * s[8]);
+}
+#endif
+#ifdef SKIN
+uniform sampler2D uSkin;
+uniform float uBlur;
+#endif
+#ifdef CLIP
+uniform float uDrum;
+#endif
+#if defined(MOVES) || defined(SHADED)
+uniform vec3 uLamp, uLampTo, uTops[3], uLeans[3], uWheel;
+uniform sampler2D uCast;
+uniform mat4 uCastFrom;
+/* the lamp over the work: what it throws on a point, before anything is in its way (kit.py, hour()) */
+vec3 lamp(vec3 p, vec3 n) {
+  vec3 to = uLamp - p;
+  float d = length(to);
+  to /= d;
+  float cone = smoothstep(0.0, 1.0, (dot(-to, uLampTo) - 0.9063) / 0.0937);
+  float watts = mix(560.0, 60.0, uDay);
+  return vec3(1.0, 0.83, 0.64) * watts / (39.478 * d * d) * cone * max(dot(n, to), 0.0);
+}
+/* how much of the lamp a point still sees past the moving parts */
+float unshaded(vec3 p, vec3 n) {
+  vec4 q = uCastFrom * vec4(p + n * 0.006, 1.0);
+  vec2 at = q.xy / q.w * 0.5 + 0.5;
+  if (any(lessThan(at, vec2(0.004))) || any(greaterThan(at, vec2(0.996)))) return 1.0;
+  float d = length(uLamp - p) - 0.012;
+  float open_ = 0.0, near = 0.0, found = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 2.4, r = sqrt((float(i) + 0.5) / 8.0) * 0.006;
+    float c = texture2D(uCast, at + r * vec2(cos(a), sin(a))).r * 10.0;
+    if (c < d) { near += c; found += 1.0; }
+  }
+  if (found < 0.5) return 1.0;
+  /* the farther from what is in the way, the softer its edge */
+  float soft = clamp((d - near / found) * 0.0065, 0.0009, 0.006);
+  for (int i = 0; i < 20; i++) {
+    float a = float(i) * 2.4 + 0.7, r = sqrt((float(i) + 0.5) / 20.0) * soft;
+    open_ += step(d, texture2D(uCast, at + r * vec2(cos(a), sin(a))).r * 10.0);
+  }
+  return open_ / 20.0;
+}
+#endif
 #ifdef FLOOR
 uniform sampler2D uMirror;
 uniform vec2 uSize;
@@ -100,9 +188,28 @@ void main() {
   /* the floor is not in its own picture */
   if (uRaw > 0.5) discard;
 #endif
+#ifdef CLIP
+  /* the cord ends where it winds on to the drum */
+  if (abs(vAt.y) > uDrum) discard;
+#endif
   vec3 lit = vec3(0.0);
-#ifdef CORNERS
-  lit = mix(vDuskLit * ${LIGHT.dusk.toFixed(1)}, vDayLit * ${LIGHT.day.toFixed(1)}, uDay);
+#if defined(MOVES) || defined(SHADED)
+  /* in the floor's picture the hall stands on its head */
+  vec3 real = vec3(vAt.x, abs(vAt.y), vAt.z), way = normalize(vNormal);
+  float seen_ = uDay > 0.99 || uRaw > 0.5 ? 1.0 : unshaded(real, way);
+#endif
+#ifdef SHADED
+  /* what the lamp cannot reach keeps the light of the room, and a place already in shade gets no darker */
+  vec3 room = max(sky(uSkyDusk, way), 0.02);
+#define EVENING(e) mix(min(e, room), e, seen_)
+#else
+#define EVENING(e) (e)
+#endif
+#ifdef MOVES
+  lit = (uDay * sky(uSkyDay, way) + (1.0 - uDay) * sky(uSkyDusk, way)) * vOpen
+      + lamp(real, way) * seen_ * mix(1.0, vOpen, 0.6);
+#elif defined(CORNERS)
+  lit = mix(EVENING(vDuskLit * ${LIGHT.dusk.toFixed(1)}), vDayLit * ${LIGHT.day.toFixed(1)}, uDay);
 #else
   if (uDay > 0.004) {
     vec3 day = open(texture2D(uLitDay, vLight).rgb, ${LIGHT.day.toFixed(1)});
@@ -111,7 +218,23 @@ void main() {
     float cloud = 0.5 + 0.5 * sin(uTime * 0.11 + vAt.x * 0.05) * sin(uTime * 0.067 + 1.3);
     lit += uDay * day * (1.0 - sun * 0.34 * cloud);
   }
-  if (uDay < 0.996) lit += (1.0 - uDay) * open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)});
+  if (uDay < 0.996) lit += (1.0 - uDay) * EVENING(open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)}));
+#endif
+#ifdef SHADED
+  /* the tops, and the stone, keep the sky off what lies under them */
+  float shut = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float wide = i < 2 ? 0.19 : 0.06;
+    vec3 to = uTops[i] + (i < 2 ? uLeans[i] * 0.1 : vec3(0.0)) - real;
+    float d2 = dot(to, to);
+    to /= sqrt(d2);
+    float flat_ = i < 2 ? 0.3 + 0.7 * abs(dot(uLeans[i], to)) : 1.0;
+    shut += wide * wide * flat_ * clamp(dot(way, to) * 1.1 + 0.1, 0.0, 1.0) / (d2 + wide * wide);
+  }
+  /* and by day the wheel leaves the faintest shade on the wall behind it */
+  float behind = uDay * 0.13 * smoothstep(0.5, 0.08, length(real.xy - vec2(uWheel.x, uWheel.y - 0.03)))
+               * smoothstep(0.05, 0.0, real.z);
+  lit *= (1.0 - 0.88 * min(shut, 1.0)) * (1.0 - behind);
 #endif
   /* at dusk the lamps come up over the work the visitor stands at */
   float here = smoothstep(7.0, 2.6, abs(vAt.x - uHere));
@@ -121,6 +244,17 @@ void main() {
 #ifdef SCAN
   skin *= open(texture2D(uScan, vGrain).rgb, 1.0);
 #endif
+#ifdef SKIN
+  /* its pattern runs together as it spins, and comes apart again as it slows */
+  vec3 worn = vec3(0.0);
+  vec2 dx = dFdx(vGrain), dy = dFdy(vGrain);
+  dx.x = max(abs(dx.x), uBlur / 12.0);
+  for (int i = 0; i < 12; i++) {
+    vec3 s = textureGrad(uSkin, vGrain + vec2((float(i) - 5.5) / 12.0 * uBlur, 0.0), dx, dy).rgb;
+    worn += s * s;
+  }
+  skin *= worn / 12.0;
+#endif
   skin *= mix(uDim, 1.0, uDay);
   vec3 n = normalize(vNormal);
   vec3 eye = normalize(uEye - vAt);
@@ -129,11 +263,22 @@ void main() {
 #ifdef METAL
   float shade = clamp(dot(lit, vec3(0.4)) / mix(0.5, 0.75, uDay), 0.0, 1.25);
   vec3 r = reflect(-eye, n);
+#if defined(MOVES) || defined(SHADED)
+  vec3 tint = mix(skin, vec3(1.0), 0.18 * pow(1.0 - facing, 5.0));
+#else
   vec3 tint = mix(skin, vec3(1.0), pow(1.0 - facing, 5.0));
+#endif
   c = tint * (around(r, 3.1) * 0.75 + around(r, 4.5) * 0.35 + lit * 0.16) * shade;
 #endif
 #ifdef GLOSS
+#ifdef MOVES
+  float edge = (0.04 + 0.4 * pow(1.0 - facing, 5.0)) * pow(vOpen, 4.0);
+#elif defined(SHADED)
+  /* carved and waxed by hand: it does not mirror the room along its edge */
+  float edge = 0.03 + 0.14 * pow(1.0 - facing, 5.0);
+#else
   float edge = 0.045 + 0.95 * pow(1.0 - facing, 5.0);
+#endif
   c += edge * around(reflect(-eye, n), GLOSS) * clamp(dot(lit, vec3(0.5)), 0.0, 1.0);
 #endif
 #ifdef FLOOR
@@ -151,6 +296,22 @@ void main() {
 #else
   gl_FragColor = finish(c);
 #endif
+}
+`;
+
+/** How far each moving part is from the lamp, for the shadow it throws. */
+export const CAST_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uLamp;
+#ifdef CLIP
+uniform float uDrum;
+#endif
+varying vec3 vAt;
+void main() {
+#ifdef CLIP
+  if (vAt.y > uDrum) discard;
+#endif
+  gl_FragColor = vec4(vec3(length(uLamp - vAt) / 10.0), 1.0);
 }
 `;
 

@@ -78,6 +78,9 @@ def mesh(name, to=None):
         np.round(np.sqrt(np.clip(d["paint"][c] / 4, 0, 1)) * 255).astype(np.int32),
     ]
     lit = "at_day" in d.files
+    own = "at_ao" in d.files
+    if own:
+        cols.append(np.round(np.clip(d["at_ao"][c].mean(-1, keepdims=True), 0, 1) * 255).astype(np.int32))
     if lit:
         cols += [coded(d["at_" + w][c][:, None], LIGHT[w], 0)[:, 0].astype(np.int32) for w in ("day", "dusk")]
     rows, back = np.unique(np.concatenate(cols, 1), axis=0, return_inverse=True)
@@ -101,6 +104,8 @@ def mesh(name, to=None):
     ]
     if lit:
         parts += [("day", rows[:, 13:16].astype("u1"), 3), ("dusk", rows[:, 16:19].astype("u1"), 3)]
+    if own:
+        parts.append(("ao", rows[:, 13:14].astype("u1"), 1))
     parts.append(("index", index.astype("<u2" if len(rows) < 65536 else "<u4"), 1))
     head, body = {"mid": mid.tolist(), "half": half.tolist(), "grain": reach, "groups": groups, "parts": []}, b""
     for n, a, size in parts:
@@ -114,6 +119,56 @@ def mesh(name, to=None):
     with open(os.path.join(TO, (to or name) + ".bin"), "wb") as f:
         f.write(out)
     print(name, len(rows), "corners", len(index) // 3, "triangles", len(out) // 1024, "KB")
+
+
+def probe(name, which):
+    """The light that comes from all round, as nine smooth shapes (Ramamoorthi and Hanrahan), ready to be looked up by
+    the direction a surface faces: what a white wall facing there would give back."""
+    import OpenEXR
+
+    with OpenEXR.File(os.path.join(SRC, f"spacing-probe-{name}-{which}.exr")) as f:
+        ch = f.channels()
+        a = next(iter(ch.values())).pixels[..., :3] if len(ch) == 1 else np.stack([ch[k].pixels for k in "RGB"], -1)
+    h, w = a.shape[:2]
+    up = np.pi / 2 - (np.arange(h) + 0.5) / h * np.pi
+    turn = ((np.arange(w) + 0.5) / w - 0.5) * 2 * np.pi
+    turn, up = np.meshgrid(turn, up)
+    # the page's axes: the wall is toward -z
+    x, y, z = np.sin(turn) * np.cos(up), np.sin(up), -np.cos(turn) * np.cos(up)
+    part = np.cos(up) * (np.pi / h) * (2 * np.pi / w)
+    shapes = [0.282095 + 0 * x, 0.488603 * y, 0.488603 * z, 0.488603 * x, 1.092548 * x * y, 1.092548 * y * z,
+              0.315392 * (3 * z * z - 1), 1.092548 * x * z, 0.546274 * (x * x - y * y)]
+    soft = [1, 2 / 3, 2 / 3, 2 / 3, 1 / 4, 1 / 4, 1 / 4, 1 / 4, 1 / 4]
+    return [[round(float((a[..., c] * s * part).sum() * k), 4) for c in range(3)] for s, k in zip(shapes, soft)]
+
+
+def moving():
+    """The parts of the spacing sculpture that turn, how they turn (tops.py), and the light they turn in."""
+    for part in ("wheel", "arm-left", "arm-right", "tassel", "top", "stone", "cord"):
+        mesh("spacing-" + part)
+    t = np.load(os.path.join(SRC, "tops.npz"))
+    cols = [t["wheel"]]
+    for side in ("left", "right"):
+        cols += [t[f"{side}_{k}"] for k in ("arm", "tassel")]
+        cols += [t[f"{side}_axis"][:, 0], t[f"{side}_axis"][:, 1], t[f"{side}_spin"], t[f"{side}_rate"]]
+    a = np.stack(cols).astype(np.float64)
+    reach = np.maximum(np.abs(a).max(1), 1e-3)
+    q = np.round(a / reach[:, None] * 32767).astype(np.int32)
+    # what is left after each number is guessed from the one before packs far smaller
+    step = np.diff(q, axis=1, prepend=0)
+    step = ((step + 32768) % 65536 - 32768).astype("<i2")
+    where = json.load(open(os.path.join(SRC, "spacing-where.json")))
+    # Blender's z is up; the page's y is, and its z comes toward the eye
+    turned = {k: [round(v[0], 5), round(v[2], 5), round(-v[1], 5)] if isinstance(v, list) else round(v, 5)
+              for k, v in where.items()}
+    head = {"fps": 60, "frames": a.shape[1], "reach": [float(f"{r:.6g}") for r in reach], "where": turned,
+            "light": {n: {w: probe(n, w) for w in LIGHT} for n in ("wheel", "left", "right")}}
+    h = json.dumps(head, separators=(",", ":")).encode()
+    h += b" " * (-len(h) % 4)
+    out = zlib.compress(len(h).to_bytes(4, "little") + h + step.tobytes(), 9)
+    with open(os.path.join(TO, "spacing-run.bin"), "wb") as f:
+        f.write(out)
+    print("spacing-run", len(out) // 1024, "KB")
 
 
 def around(which):
@@ -177,6 +232,9 @@ if __name__ == "__main__":
             mesh(key + "-flat")
             if os.path.exists(os.path.join(SRC, key + "-round.npz")):
                 mesh(key + "-round")
+            if key == "spacing":
+                mesh("spacing-shade")
+                moving()
     words = {k: json.load(open(os.path.join(SRC, k + ".json"))) for k in WORKS}
     with open(os.path.join(TO, "../../src/lib/gallery/words.json"), "w") as f:
         json.dump(words, f, indent=1)

@@ -33,7 +33,7 @@ spacing name: Spaced practice beats cramming
 spacing found: People who went over the same facts again three weeks later remembered 77% more, almost a year on, than people who did it all in one sitting. The longer the memory had to last, the longer the best gap.
 spacing source: Cepeda and colleagues, Psychological Science, 2008
 spacing karman: A question your student misses comes back days later, then again after a longer gap.
-spacing picture: An oak board with a peg for each day of a year. Three are brass: the day of study, the second session three weeks later, and the test.
+spacing picture: A wooden machine that spins two tops, each with two pushes. The red one got both at the start and has fallen over. The blue one got its second push as it slowed down, and it is still spinning.
 review short: Practice tests
 review name: Practice tests rate highest
 review found: A review of ten common study techniques rated only two as highly useful: practice testing and practice spread out over time. Highlighting and rereading rated low.
