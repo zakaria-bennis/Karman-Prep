@@ -4,7 +4,7 @@ The land is the measured one (NASA SRTM, by way of AWS Terrain Tiles, public dom
 
     python scripts/dev/places/assets.py 2k leafy_grass aerial_grass_rock grass_medium_01 grass_medium_02 grass_bermuda_01 tree_small_02
     python scripts/dev/woods-survey.py
-    python scripts/dev/misty-palms-scene.py day /tmp/day.exr 2560 1600 192      (then where)
+    python scripts/dev/misty-palms-scene.py day /tmp/day.exr 2560 1600 192      
 """
 import importlib
 import importlib.util
@@ -34,8 +34,8 @@ m = importlib.import_module("meadows-kit")
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 # metres east and north of the middle of the survey, the bearing, and the camera (EYE above the ground at the spot)
-SPOTS = {"a": (-600, 900, 120, -4.5, 30.0), "b": (0, -700, 20, -2.0, 30.0), "c": (-100, 900, 190, -4.0, 30.0)}
-SPOT = SPOTS[os.environ.get("PLACE_SPOT", "a")]
+SPOTS = {"a": (-600, 900, 120, -4.5, 30.0), "b": (0, -700, 20, -3.0, 28.0), "c": (-100, 900, 190, -4.0, 30.0)}
+SPOT = SPOTS[os.environ.get("PLACE_SPOT", "b")]
 EYE, PITCH, HALF = 8.0, SPOT[3], SPOT[4]
 kit.start()
 r = np.random.default_rng(57)
@@ -59,7 +59,7 @@ BASE = float(land(np.zeros(1), np.zeros(1))[0])
 
 def wooded(x, y):
     """The wood keeps to the ravines and the steepest ground; the rest is grazed."""
-    return np.clip(np.clip(m.hollow(land, x, y, 40) / 3.0 - 0.45, 0, 1) + np.clip((m.slope(land, x, y, 24) - 37) / 9, 0, 1) + 0.35 * m.over(blot, x + 500, y, 2600) - 0.12, 0, 1)
+    return np.clip(np.clip(m.hollow(land, x, y, 40) / 2.6 - 0.18, 0, 1) + np.clip((m.slope(land, x, y, 24) - 33) / 8, 0, 1) + 0.42 * m.over(blot, x + 500, y, 2600) - 0.05, 0, 1)
 
 
 ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 160, 160), np.geomspace(162, 9000, 1500)]), np.linspace(-1, 1, 1300), indexing="ij")
@@ -69,7 +69,7 @@ turf = m.sheet("land", side, ahead, land(side, ahead), [("wood", wooded(side, ah
 p = m.Paint("land")
 here = p.node("ShaderNodeNewGeometry").outputs["Position"]
 tufts, clumps, wide = (p.node("ShaderNodeTexNoise", here, None, k, 6.0).outputs[0] for k in (0.9, 0.17, 0.021))
-grass = p.ramp(wide, (0.30, (0.052, 0.100, 0.020)), (0.50, (0.082, 0.140, 0.028)), (0.70, (0.128, 0.166, 0.044)))
+grass = p.ramp(wide, (0.30, (0.036, 0.088, 0.018)), (0.50, (0.058, 0.120, 0.024)), (0.70, (0.094, 0.142, 0.034)))
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.55), (0.5, 0.12)), grass, p.tone(p.scan("leafy_grass", "diff", 7), 0.49, 1.0, 1.0))
 _, there, _ = p.turfed("aerial_grass_rock", 15, 0.6, 0.52, 1.1, 0.8)
 grass = p.mix(p.ramp(p.number("far"), (0.1, 0.0), (0.6, 0.35)), grass, there)
@@ -181,8 +181,8 @@ woods.evening((0.66, 0.74, 0.78), (0.90, 0.93, 0.90), (-30, 32, 55, (1.5, 1.4, 1
 woods.lamp(-30, 36, 2.2, (1, 0.96, 0.88), 22)
 # the air of a wet morning, and cloud lying in the valley: seen, not lit. The page lets more drift through
 floor = float(np.min(land(np.linspace(-300, 300, 60), np.full(60, 700.0))))
-woods.milk(3600, (-9000, 9000, -40, 8990, -900, 1500), (0.80, 0.86, 0.86))
-woods.milk(900, (-8900, 8900, 60, 8950, -890, floor + 55), (0.84, 0.89, 0.87))
+woods.milk(5200, (-9000, 9000, -40, 8990, -900, 1500), (0.80, 0.86, 0.86))
+woods.milk(620, (-8900, 8900, 60, 8950, -890, floor + 48), (0.84, 0.89, 0.87))
 print("floor", floor, flush=True)
 woods.corner()
 woods.steady()
