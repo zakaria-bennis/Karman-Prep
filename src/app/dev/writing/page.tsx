@@ -1,5 +1,5 @@
 // /dev/writing: the real quiz screen with made-up questions (never the bank: the repository is public),
-// to write on, with a switch between the ways the writing can be shown.
+// to try the pencil on.
 // Production builds return 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

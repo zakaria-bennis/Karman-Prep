@@ -31,7 +31,7 @@ describe("workspaceReducer", () => {
   });
 });
 
-describe("taking back a clean-up", () => {
+describe("taking back a squared-up shape", () => {
   const stroke = {
     id: 1,
     pen: 1 as const,
@@ -40,7 +40,7 @@ describe("taking back a clean-up", () => {
   };
   it("shows what the student drew, and the next Undo takes that away", () => {
     let ws = workspaceReducer({}, "q1", { type: "inkOp", op: { kind: "add", stroke } });
-    ws = workspaceReducer(ws, "q1", { type: "keepInk", ids: [1] });
+    ws = workspaceReducer(ws, "q1", { type: "keepInk", id: 1 });
     expect(ws.q1.ink.strokes).toEqual([{ ...stroke, keep: true }]);
     ws = workspaceReducer(ws, "q1", { type: "undo" });
     expect(ws.q1.ink.strokes).toEqual([]);

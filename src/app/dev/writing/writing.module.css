@@ -19,10 +19,6 @@
   background: #1c1d30;
   color: #f6f1e7;
 }
-.looks {
-  display: flex;
-  gap: 2px;
-}
 .bar button {
   min-height: 44px;
   padding: 0 14px;
@@ -34,9 +30,6 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-}
-.bar button[aria-pressed="true"] {
-  background: rgb(128 128 160 / 0.28);
 }
 .bar button:focus-visible {
   outline: 2.5px solid currentColor;

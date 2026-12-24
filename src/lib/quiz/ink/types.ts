@@ -1,4 +1,4 @@
-import type { Shape } from "./tidy/shapes";
+import type { Shape } from "./shapes";
 
 export type PenIndex = 1 | 2 | 3 | 4 | 5;
 export type InkPoint = { x: number; y: number; p?: number };
@@ -10,11 +10,8 @@ export type InkAnchor =
   | { kind: "choice"; letter: string }
   | { kind: "block"; blockId: string };
 
-/** How a student's writing is shown: as drawn, steadied and lined up, or as neat letters. */
-export type InkLook = "written" | "tidied" | "neat";
-
-/** `points` is always what the student drew. `shape` is what it was squared up to, in the same units;
- *  `keep` says the student took a clean-up back, so the stroke shows as drawn. */
+/** `points` is what the student drew. `shape` is what they squared it up to by holding still, in the same
+ *  units; `keep` says they took that back, so the stroke shows as drawn. */
 export type InkStroke = {
   id: number;
   pen: PenIndex;
