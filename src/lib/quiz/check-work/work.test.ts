@@ -134,6 +134,13 @@ describe("checkStudentWork", () => {
     expect(r).toMatchObject({ found: { pieces: [{ is: "unsure" }] } });
   });
 
+  it("a lone number left from a half-erased line is not shown; an erased equation is", async () => {
+    const erased = (math: string) => ({ math, from: "erased" as const, sure: true });
+    const read = async () => said({ pieces: [erased("-8"), erased("4x=28")] });
+    const r = await checkStudentWork("s", input({ picture: PICTURE }), read);
+    expect(r).toMatchObject({ read: [{ math: "4x=28", from: "erased" }] });
+  });
+
   it("words of danger reach a person, and none of them are passed on", async () => {
     const r = await checkStudentWork("s", input({ picture: PICTURE }), async () =>
       said({ urgent: true })

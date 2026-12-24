@@ -105,7 +105,10 @@ async function readPicture(studentId: string, question: string, picture: string,
     ]);
     return { ...NOTHING, unread: null, urgent: DANGER_REPLY };
   }
-  const pieces = said.pieces.filter((p) => p.math.trim() && p.math.length <= 300);
+  // a lone number left from a half-erased line says nothing by itself
+  const scrap = (p: ReadOutput["pieces"][number]) =>
+    p.from === "erased" && /^\s*-?[\d.]+\s*$/.test(p.math);
+  const pieces = said.pieces.filter((p) => p.math.trim() && p.math.length <= 300 && !scrap(p));
   return {
     read: pieces.map((p): Piece => ({ math: p.math.trim(), from: p.from })),
     unsure: new Set(pieces.filter((p) => !p.sure).map((p) => p.math.trim())),
