@@ -5,7 +5,7 @@ public/places/winter-valley/CREDITS.md names them all.
     python scripts/dev/winter-land.py yosemite 37.7156 -119.6770 14,9000 12,40000 trees,11,7500,2.5 11:CA_YosemiteNP_2019_D19,1,8000,2
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium
     python scripts/dev/places/assets.py 2k boulder_01 namaqualand_boulder_0{2,3} snow_field_aerial
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 qwantani_dusk_2_puresky; ... 8k rustig_koppie_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 qwantani_moonrise_puresky; ... 8k rustig_koppie_puresky
     for l in day night; do python scripts/dev/winter-valley-scene.py $l /tmp/wv/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -26,7 +26,7 @@ fine = 1.0 if width > 1200 else 0.5
 land = w.Land("yosemite", 70, -300, -200)
 land.level = land(0.0, 0.0)
 
-rock = w.bare_rock("granite", 82, (0.95, 0.97, 1.0), 0.86, 0.35, 0.16, grain=1.5)  # grey granite: only the sun is gold
+rock = w.bare_rock("granite", 38, (0.95, 0.97, 1.0), 0.86, 0.35, 0.16, grain=1.5)  # grey granite: only the sun is gold
 hold = (0.56, 0.70, 0.82)
 swell = w.relief("snow_field_aerial")
 smooth = w.gaussian_filter(swell, 7, mode="wrap")
@@ -38,13 +38,19 @@ def drifted(x, y, z):
     return z + close * (1.1 * np.clip(w.lay(smooth, x, y, 31, 0.3) * 2.2, -0.5, 1.2) + 0.55 * np.abs(w.lay(smooth, x + 7, y + 3, 11, 1.0)) * 2 + 0.16 * w.lay(swell, x, y, 4.1))
 
 
-w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=0.8, gullies=1.0, edge=2.6, walls=int(10 * fine), clings=0.07).data.materials.append(rock.m)
+w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=2.6, walls=int(10 * fine), clings=0.07).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 240, (0.95, 0.97, 1.0), 0.84, 0.35, 0.16)
 w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2, gullies=1.0, edge=2.2).data.materials.append(distant.m)
 
 # ---- the woods: every tree near where one stands, by an aerial photograph in infrared; between them, open snow
 stands = t.photographed("yosemite", land)
-wood = lambda x, y, z: np.where(t.slope(land, x, y, 6) > 58, 0.0, stands(x, y))  # noqa: E731
+gaps = w.soft((512, 512), (13, 5, 2), 21)
+
+
+def wood(x, y, z):
+    """As the photograph shows them; and in it the openings where snow and wind have thrown a dozen trees."""
+    open_ = w.map_coordinates(gaps, [(y / 9 + 40) % 512, (x / 9 + 90) % 512], order=1, mode="grid-wrap")
+    return np.where(t.slope(land, x, y, 6) > 58, 0.0, stands(x, y) * np.clip(1.15 + 0.75 * open_, 0.05, 1.0))
 
 
 # the trees one can tell apart are grown bough by bough
@@ -66,7 +72,7 @@ def grow(name, level, load, *a):
         trees = [*GROWN[level], *PINES, *t.snags(1)]
         return t.grow(name, trees, [1.4] * 10 + [0.45] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = mixed(0.22, 900, 0.55) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
+        KINDS[level] = mixed(0.26, 900, 0.42) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.3] * 10 + [0.55] * (n - 10) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
@@ -78,6 +84,15 @@ grow("far", 2, 1.0, 520, 3000, 6.2, 0.3, 2.7)
 grow("farther", 2, 1.0, 3000, 7000, 9.0, 0.8, 3.0)
 # the old giants, a head taller than the rest, one here and one there
 grow("giants", 2, 1.0, 420, 5000, 17, 2.2, 4.0)
+
+# ---- the thrown ones: grey trunks lying in the openings, half snowed in
+r = np.random.default_rng(3)
+fallen = t.snags(1, 1.0)
+for _ in range(90):
+    y = 120 * 9 ** r.uniform()
+    x = r.uniform(-0.5, 0.5) * y
+    if 0.02 < float(wood(np.array([x]), np.array([y]), 0)[0]) < 0.6:
+        w.stand(fallen[int(r.integers(0, len(fallen)))], x, y, float(land(np.array([x]), np.array([y]))[0]) + 0.3, r.uniform(0.6, 1.3), r.uniform(0, 6.3), (r.uniform(1.35, 1.6), 0.0))
 
 # ---- round us on the knoll: brush and boulders that still look out
 brush = [t.bare_tree(k, tall, n, 0.75, 0.7, hang) for k, tall, n, hang in ((61, 1.8, 9, 0.0), (62, 1.1, 13, 0.1), (63, 2.6, 6, 0.1))]
@@ -92,11 +107,10 @@ size = np.clip(0.4 * (1 + r.pareto(1.6, 170)), 0, 3.4)
 kit.scatter("boulders", stones, np.stack([x, y, land(x, y) - 0.25 * size], -1), size, [1] * len(stones), 0.3)
 
 if light == "night":
-    # the last of the day: rose on the highest rock, everything under it already blue
-    kit.sky("qwantani_dusk_2_puresky", -84, 5.5, 0.62, (1, 0.40, 0.34), 0.095)
-    w.one_sun(1.5)
-    w.deepen_sky(1.05, 1.0, (0.90, 0.92, 1.18))
-    w.air(60000, (0.050, 0.056, 0.092), (0.110, 0.070, 0.086), -62)
+    # drawn under the moon; the page lays the evening over it (evening.ts)
+    kit.sky("qwantani_moonrise_puresky", -78, 22, 4.2, (1, 0.97, 0.92), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
+    w.air(42000, (0.017, 0.038, 0.068))
 else:
     kit.sky("rustig_koppie_puresky", -84, 14, 9.0, (1, 0.85, 0.68), 1.1)
     w.one_sun(1.5)
@@ -104,4 +118,4 @@ else:
     w.air(75000, (0.33, 0.41, 0.53), (0.72, 0.64, 0.55), -62)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
