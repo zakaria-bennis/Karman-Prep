@@ -86,8 +86,9 @@ GREEN, DUSTY = (0.075, 0.135, 0.032), (0.115, 0.170, 0.070)
 BLUE, VIOLET, ROSE, CREAM = ((0.135, 0.085, 0.50), (0.62, 0.56, 0.78), (0.100, 0.075, 0.52)), ((0.25, 0.075, 0.42), (0.70, 0.52, 0.72), (0.19, 0.06, 0.42)), ((0.62, 0.15, 0.32), (0.86, 0.66, 0.68), (0.55, 0.10, 0.28)), ((0.80, 0.70, 0.44), (0.86, 0.80, 0.55), (0.78, 0.66, 0.36))
 
 
-def lupin(name, hues, seed, high=0.75, spikes=3):
-    """A clump of lupin: hand-shaped leaves below, and spikes whose whorls open from the bottom up."""
+def lupin(name, hues, seed, high=0.75, spikes=3, age=0.0):
+    """A clump of lupin: hand-shaped leaves below, and spikes whose whorls open from the bottom up. `age`: how far each spike has
+    gone over: its lowest whorls turn brown, then to green pods."""
     h = Heap(seed)
     r = h.r
     for _ in range(int(16 * spikes / 3 + 6)):  # the leaves
@@ -102,17 +103,26 @@ def lupin(name, hues, seed, high=0.75, spikes=3):
             h.blade(top, out, lean, r.uniform(0.050, 0.075), 0.015, GREEN, DUSTY, droop=0.12, fold=0.5, blunt=0.75, rows=4)
     for spike in range(spikes):
         turn, reach = r.uniform(0, 2 * np.pi) if spike else 0.3, 0.02 + 0.09 * spike / max(spikes - 1, 1)
-        tall, lean = high * r.uniform(0.80, 1.05), r.uniform(0.02, 0.09)
-        bend = lambda t, turn=turn, reach=reach, lean=lean, tall=tall: np.array([np.cos(turn) * (reach + lean * t), np.sin(turn) * (reach + lean * t), tall * t])  # noqa: E731
+        tall, lean = high * r.uniform(0.62, 1.12), r.uniform(0.02, 0.22)
+        over, crook = np.clip(age + r.normal(0, 0.12), 0, 0.75) * (age > 0), r.normal(0, 0.05, 2)
+        bend = lambda t, turn=turn, reach=reach, lean=lean, tall=tall, crook=crook: np.array([np.cos(turn) * (reach + lean * t**1.8) + crook[0] * np.sin(4 * t), np.sin(turn) * (reach + lean * t**1.8) + crook[1] * np.sin(4 * t), tall * (t - 0.25 * lean * t**3)])  # noqa: E731
         h.stalk([bend(t) for t in np.linspace(0, 0.985, 9)], 0.0065, GREEN, 6)
         flag, eye, wing = hues[spike % len(hues)]
-        start, count = r.uniform(0.50, 0.58), int(r.integers(17, 22))
+        start, count = r.uniform(0.46, 0.66), int(r.integers(13, 23))
         for k in range(count):
             t = k / (count - 1)
             open_, at = np.clip((0.92 - t) * 2.6, 0, 1), bend(start + (1 - start) * t**0.92)
-            size = 0.0155 * (0.30 + 0.70 * open_)
+            size = 0.0155 * (0.30 + 0.70 * open_) * r.uniform(0.86, 1.12)
+            if t < over:  # gone over: a few brown rags, and pods standing off the stem
+                for _ in range(int(r.integers(2, 6))):
+                    out = way(r.uniform(0, 6.3), r.uniform(0.3, 1.0))
+                    ripe = t < over - 0.18
+                    h.blade(at + out * 0.004, out, UP, r.uniform(0.020, 0.032) if ripe else 0.012, 0.007, (0.12, 0.15, 0.06) if ripe else (0.20, 0.12, 0.10), droop=0.15, fold=0.5, rows=4)
+                continue
             petals_here = 7 if t < 0.85 else 5
             for j in range(petals_here):
+                if r.random() < 0.10:  # not every flower is there
+                    continue
                 a = 2 * np.pi * (j + 0.5 * (k % 2)) / petals_here + r.normal(0, 0.12)
                 out = way(a, 0.25 + 0.9 * (1 - open_) + r.normal(0, 0.1))
                 foot = at + out * (0.004 + 0.006 * open_)
@@ -148,10 +158,14 @@ def paintbrush(name, seed, red=(0.62, 0.030, 0.018), high=0.34, stems=4):
     return h.plant(name)
 
 
-def lupins(*hues, seed=7, high=0.75):
-    """Several clumps of lupin, one for each colour given and twice for the first."""
+def lupins(*hues, seed=7, high=0.75, old=False):
+    """Several clumps of lupin, one for each colour given and twice for the first. `old`: with others that are fading."""
     hues = hues or (BLUE,)
-    return [lupin(f"lupin_{k}", (c, c, c), seed + k, high * f, n) for k, (c, f, n) in enumerate(zip((*hues, hues[0]), (1.0, 0.92, 1.06, 0.86, 0.95, 1.0), (3, 4, 2, 3, 2, 5)))]
+    first = [lupin(f"lupin_{k}", (c, c, c), seed + k, high * f, n) for k, (c, f, n) in enumerate(zip((*hues, hues[0]), (1.0, 0.92, 1.06, 0.86, 0.95, 1.0), (3, 4, 2, 3, 2, 5)))]
+    if not old:
+        return first
+    # and again as many that are past their best, some of them long
+    return first + [lupin(f"lupin_{k + len(first)}", (c, c, c), seed + 40 + k, high * f, n, a) for k, (c, f, n, a) in enumerate(zip((*hues, hues[0]), (0.92, 1.08, 0.80, 1.0, 0.72, 1.1), (4, 2, 3, 5, 3, 2), (0.25, 0.45, 0.15, 0.60, 0.30, 0.20)))]
 
 
 def paintbrushes(seed=30):

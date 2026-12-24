@@ -188,10 +188,14 @@ def main():
         own = cv2.remap(np.where(land[..., None], 0, still - base).astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)
         sure = cv2.remap(inside.astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)[..., None]
         band = meet(own, sure ** 2, band, (1 - sure) ** 2)
+    if o.light == "night":  # photographed with little light: its noise would come out as blotches of red and blue in our strong colours
+        round_ = np.concatenate([band[:, -96:], band, band[:, :96]], 1)  # its end runs into its beginning
+        grey, wide = (round_ @ GREY)[..., None], cv2.GaussianBlur(round_, (0, 0), 16)
+        band = (wide + cv2.GaussianBlur(grey, (0, 0), 5)[..., None] - (wide @ GREY)[..., None])[:, 96:-96]
     grain = np.random.default_rng(1).random(band.shape[:2] + (1,)) - .5
     out = np.clip((np.clip(band, -.49, .49) + .5) * 255 + grain + .5, 0, 255).astype(np.uint8)
     to = os.path.join(folder, f"sky-{o.light}.webp")
-    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 84])
+    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 96 if o.light == "night" else 84])
 
     # the picture's own light, without its clouds, everywhere (behind the land too)
     u = np.mod((right - start) / o.span, 1) * size[0]
