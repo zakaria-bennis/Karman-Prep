@@ -1,16 +1,20 @@
 /* On the ice of Queen Maud Land in Antarctica, the wind drawing snow off its carved surface toward the towers of
  * the Fenris range (scripts/dev/snowfield-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { BLOWN_SNOW, GLITTER, SKYLINE } from "@/lib/places/winter";
+import { BLOWN_SNOW, GLITTER, PLUME, SKYLINE } from "@/lib/places/winter";
 
 const shader =
   BLOWN_SNOW +
   GLITTER +
   SKYLINE +
+  PLUME +
   /* glsl */ `
 vec2 stir(vec2 at, float far) { return at; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 50000.) return light;
+  // the same wind smokes on the crests of the far towers
+  float crest = plume(at, vec2(.050, -.010));
+  vec3 smoke = mix(vec3(.10, .115, .14), vec3(.80, .80, .84), uLight);
+  if (far > 50000.) return mix(light, smoke, crest * .8);
   far = solid(at, far);
   float snow = dot(light, vec3(.33));
   light *= 1. + 3. * glitter(at, far, mix(snow * 6., snow, uLight));
@@ -18,7 +22,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = airlight(light, dir, far, 80000., mix(vec3(.018, .032, .048), vec3(.50, .60, .74), uLight));
   // what the wind carries takes the light of the snow it comes from
   float veil = blown(dir, vec2(3.1, 1.1)) * smoothstep(1200., 400., far) * smoothstep(6., 30., far);
-  return mix(light, mix(vec3(.11, .12, .135), vec3(.66, .69, .75), uLight), veil * .3);
+  return mix(light, mix(vec3(.11, .12, .135), vec3(.74, .74, .78), uLight), veil * .46) * (1. - crest * .5) + smoke * crest * .5;
 }
 `;
 

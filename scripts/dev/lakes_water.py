@@ -35,7 +35,7 @@ def still(eye, half, steepest, wind=0.0012, shortest=0.25, longest=14.0, toward=
     for size, share, seed in ((breath, 0.55, 16), (breath * 0.22, 0.30, 17), (breath * 5.0, 0.40, 18)):
         q = gaussian_filter(np.random.default_rng(seed).normal(size=(512, 512)), 14, mode="wrap")
         q /= q.std()
-        patch += share * map_coordinates(q, [y / size / 3.0 * 14 % 512, x / size * 14 % 512], order=1, mode="wrap")
+        patch += share * map_coordinates(q, [y / size * 14 % 512, x / size / 3.0 * 14 % 512], order=1, mode="wrap")
     gust = np.clip(0.75 + patch, calm, 2.2)
     w = waves(wind, shortest, longest, toward)
     z, lost = np.zeros(x.shape), np.zeros(x.shape)

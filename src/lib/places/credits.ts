@@ -128,7 +128,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
+  lake: {
+    name: "The lake",
+    where: "Lake Pukaku and the Ben Ohau Range, New Zealand",
+    survey: "newZealand",
+  },
   dunes: {
     name: "The dunes",
     where: "Great Sand Dunes, Colorado",
@@ -159,6 +163,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["sentinel", "naip"],
   },
+  "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
     name: "The snowfield",

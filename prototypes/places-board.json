@@ -22,8 +22,8 @@
       84
     ],
     "highlands": [
-      90,
-      77
+      85,
+      88
     ],
     "red-arches": [
       93,
@@ -74,8 +74,8 @@
       93
     ],
     "winter-valley": [
-      96,
-      95
+      95,
+      93
     ],
     "sea-stacks": [
       97,
@@ -108,6 +108,18 @@
     "pale-towers": [
       95,
       93
+    ],
+    "lake": [
+      88,
+      88
+    ],
+    "redwoods": [
+      95,
+      88
+    ],
+    "blue-iceberg": [
+      88,
+      72
     ]
   },
   "passed": [],
@@ -116,7 +128,6 @@
     "fjord",
     "lone-volcano",
     "glow-lagoon",
-    "redwoods",
     "flower-meadow",
     "green-hills",
     "coast",
@@ -141,7 +152,18 @@
     "moss garden",
     "white stone terraces",
     "bluebell wood",
-    "wisteria walk"
+    "wisteria walk",
+    "ice cave",
+    "clear ice on black sand",
+    "hot spring",
+    "jungle",
+    "mangrove creek",
+    "mossy maple rainforest",
+    "palm beach",
+    "stone pillars in mist",
+    "rice terraces",
+    "tulip fields",
+    "water lily lake"
   ],
   "ideas": 73
 }
