@@ -52,8 +52,8 @@ def fields(x, y):
     open_ = np.clip(1.3 - 2.6 * wooded(x, y), 0, 1)
     lean = np.clip((30 - m.slope(land, x, y, 20)) / 10, 0, 1)
     near = np.clip(1.3 - y / 260, 0, 1)
-    a = near * (m.over(small, x, y * 0.8, 46) * 0.8 + 0.12) + (1 - near) * (m.over(blot, x + 300, y, 1500) * 0.9 + m.over(small, x, y, 420) * 0.35 - 0.62)
-    b = near * (m.over(small, x + 90, y * 0.8, 61) * 0.8 - 0.1) + (1 - near) * (m.over(blot, x - 1400, y + 700, 1700) * 0.9 + m.over(small, x + 50, y, 380) * 0.35 - 0.55)
+    a = near * (m.over(small, x, y * 0.8, 46) * 0.8 + 0.12) + (1 - near) * (m.over(blot, x + 300, y, 1500) * 0.9 + m.over(small, x, y, 420) * 0.35 - 1.05)
+    b = near * (m.over(small, x + 90, y * 0.8, 61) * 0.8 - 0.1) + (1 - near) * (m.over(blot, x - 1400, y + 700, 1700) * 0.9 + m.over(small, x + 50, y, 380) * 0.35 - 0.72)
     return np.clip(a, 0, 1) * open_ * lean, np.clip(b, 0, 1) * open_ * lean
 
 
@@ -73,14 +73,25 @@ far_turf = p.mix(p.ramp(p.number("blot"), (0.40, 0.0), (0.62, 1.0)), turf_there,
 grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.25, 0.0), (0.8, 1.0)), 0.18), grass, far_turf)
 for metres, turn, low, high in ((9, 1.3, 0.74, 1.16),):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
-grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.mix(p.sum("ADD", 0.62, p.sum("MULTIPLY", p.number("steep"), 0.38)), p.grain(land), (1, 1, 1, 1)), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
+grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.mix(p.sum("ADD", 0.86, p.sum("MULTIPLY", p.number("steep"), 0.14)), p.grain(land), (1, 1, 1, 1)), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
-# in a good spring whole folds of these hills turn orange with poppies and yellow with wild mustard
-speck = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 13, 0.9), 0.55), p.sum("MULTIPLY", p.relief("leafy_grass", 47, 2.2), 0.45))
-for key, colour in (("poppies", (0.54, 0.205, 0.016)), ("mustard", (0.47, 0.375, 0.030))):
-    where = p.ramp(p.sum("ADD", p.number(key), p.sum("MULTIPLY", p.sum("SUBTRACT", speck, 0.5), 1.1)), (0.40, 0.0), (1.10, 0.52))
-    grass = p.mix(where, grass, p.mix(1.0, (*colour, 1), p.ramp(speck, (0.3, 0.62), (0.7, 1.15)), "MULTIPLY"))
-slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.90, 0.0), (1.35, 0.70))
+# tufts, longer and shorter grass, the paths cattle tread level along a slope, seams that dry out first
+here = p.node("ShaderNodeNewGeometry").outputs["Position"]
+tufts, clumps, wide = (p.node("ShaderNodeTexNoise", here, None, k, 5.0).outputs[0] for k in (0.75, 0.16, 0.022))
+grass = p.mix(p.ramp(p.number("far"), (0.06, 0.0), (0.4, 1.0)), grass, p.mix(1.0, grass, p.ramp(p.sum("ADD", p.sum("MULTIPLY", tufts, 0.55), p.sum("MULTIPLY", clumps, 0.45)), (0.34, (0.52, 0.58, 0.50)), (0.50, (1.0, 1.0, 1.0)), (0.66, (1.45, 1.34, 1.25))), "MULTIPLY"))
+grass = p.mix(1.0, grass, p.ramp(wide, (0.36, (0.80, 0.90, 0.88)), (0.5, (1.0, 1.0, 1.0)), (0.62, (1.22, 1.12, 0.96))), "MULTIPLY")
+high = p.node("ShaderNodeSeparateXYZ", here).outputs[2]
+tread = p.node("ShaderNodeTexNoise", p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", p.node("ShaderNodeSeparateXYZ", here).outputs[0], 0.030), p.sum("MULTIPLY", p.node("ShaderNodeSeparateXYZ", here).outputs[1], 0.012), p.sum("MULTIPLY", high, 0.62)).outputs[0], None, 1.0, 3.0).outputs[0]
+paths = p.sum("MULTIPLY", p.ramp(tread, (0.55, 0.0), (0.64, 1.0)), p.sum("MULTIPLY", p.ramp(p.number("steep"), (0.0, 0.25), (0.35, 1.0)), p.ramp(clumps, (0.40, 0.2), (0.58, 1.0))))
+grass = p.mix(p.sum("MULTIPLY", paths, 0.50), grass, (0.205, 0.180, 0.078, 1))
+dry = p.sum("MULTIPLY", p.ramp(tread, (0.36, 1.0), (0.44, 0.0)), p.ramp(wide, (0.48, 0.0), (0.62, 1.0)))
+grass = p.mix(p.sum("MULTIPLY", dry, 0.45), grass, (0.250, 0.205, 0.070, 1))
+# a thin wash of mustard, a little orange, on the sunny shoulders; no head can be told apart there, only colour in the grass
+for key, colour, much in (("poppies", (0.46, 0.190, 0.022), 0.34), ("mustard", (0.42, 0.340, 0.040), 0.48)):
+    where = p.sum("MULTIPLY", p.ramp(p.number(key), (0.0, 0.0), (0.75, 1.0)), p.ramp(p.sum("ADD", p.sum("MULTIPLY", tufts, 0.5), p.sum("MULTIPLY", clumps, 0.5)), (0.40, 0.25), (0.62, 1.0)))
+    grass = p.mix(p.sum("MULTIPLY", where, much), grass, (*colour, 1))
+bare = p.sum("ADD", p.number("steep"), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 0.7), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 1.5), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.8))))
+slip = p.ramp(bare, (0.75, 0.0), (1.75, 0.80))  # grass thins out into it, tuft by tuft
 c = p.mix(slip, grass, earth)
 c = p.mix(p.ramp(p.number("wood"), (0.55, 0.0), (1.0, 0.7)), c, (0.040, 0.054, 0.018, 1))
 p.put(c, p.body.inputs["Base Color"])
@@ -116,36 +127,8 @@ herb = dict(value=1.2, through=0.35, patches=False)
 BLOOM = [m.plants("flower_ursinia", "_[abcd]_LOD1"), m.leaves("flower_ursinia", hue=0.492, vary=0.4, patches=False, value=1.25, through=0.35)]
 RAPE = [m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.4, patches=False, value=1.35, through=0.35)]
 for name, (kinds, mat), key in (("poppies", BLOOM, 0), ("mustard", RAPE, 1)):
-    m.carpet(name, [(1.6, 10, 0.6, 3, lambda: [(kinds, mat, 17, 1.1, 2.2, 0.8)]), (10, 60, 1.7, 3, lambda: [(kinds, mat, 11, 1.2, 2.3, 0.8)]), (60, 500, 4.5, 3, lambda: [(kinds, mat, 4, 1.4, 2.8, 0.8)])], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < fields(x, y)[key] * 1.1, vary=0.5)
+    m.carpet(name, [(1.6, 10, 0.6, 3, lambda: [(kinds, mat, 17, 1.1, 2.2, 0.8)]), (10, 60, 1.7, 3, lambda: [(kinds, mat, 11, 1.2, 2.3, 0.8)]), (60, 130, 4.5, 3, lambda: [(kinds, mat, 3, 1.3, 2.4, 0.8)])], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < fields(x, y)[key] * 1.1, vary=0.5)
 
-
-def drift(colour, seed):
-    """A few strides of hillside in flower, seen from far off: some thousands of small bright heads, thinner toward the edge."""
-    r = np.random.default_rng(seed)
-    n, wide = 3200, 7.0
-    out, turn = wide * r.uniform(0, 1, n) ** 1.15, r.uniform(0, 2 * np.pi, n)
-    middle = np.stack([out * np.cos(turn), out * np.sin(turn), r.uniform(0.16, 0.42, n)], -1)
-    size, a = r.uniform(0.018, 0.045, n)[:, None]  # a head is four to nine centimetres, near or far, r.uniform(0, np.pi, n)
-    flat, up = np.stack([np.cos(a), np.sin(a), r.normal(0, 0.3, n)], -1) * size, np.stack([-np.sin(a) * 0.7, np.cos(a) * 0.7, np.full(n, 0.7)], -1) * size * 0.8
-    mesh = bpy.data.meshes.new("drift")
-    m.fill(mesh, np.stack([middle - flat - up, middle + flat - up, middle + flat + up, middle - flat + up], 1).reshape(-1, 3), np.arange(n * 4), np.arange(0, n * 4, 4))
-    mesh.attributes.new("own", "FLOAT", "POINT").data.foreach_set("value", np.repeat(r.uniform(0, 1, n), 4).astype("f4"))
-    mesh.update(calc_edges=True)
-    mesh.materials.append(colour)
-    return bpy.data.objects.new("drift", mesh)
-
-
-for name, key, tones in (("poppies", 0, ((0.50, 0.150, 0.010), (0.74, 0.300, 0.020))), ("mustard", 1, ((0.46, 0.350, 0.024), (0.66, 0.540, 0.050)))):
-    q = m.Paint(f"far {name}")
-    q.put(q.mix(q.number("own"), (*tones[0], 1), (*tones[1], 1)), q.body.inputs["Base Color"])
-    q.body.inputs["Roughness"].default_value = 0.9
-    x, y = m.places(330, 4200, 5.2, HALF, 20)
-    ragged = 0.75 + 0.5 * m.over(tiny, x, y * 0.6, 300) + 0.35 * m.over(small, x + 80, y, 130)  # no drift has an outline
-    ok = rng.uniform(size=len(x)) < np.clip((np.clip(fields(x, y)[key] - 0.07, 0, 1) * 1.05 + 0.14 * fields(x, y)[1 - key]) * ragged * np.clip(0.85 - m.hollow(land, x, y, 40) / 5, 0.25, 1.5), 0, 0.92) + 0.006 * (fields(x, y)[key] > 0)
-    x, y = x[ok], y[ok]
-    ok = m.seen(x, y, ground, EYE, 0.6, 0.6)
-    print("drifts of", name, ok.sum(), flush=True)
-    m.spread(f"far {name}", [drift(q.m, k) for k in range(5)], x[ok], y[ok], ground, rng.uniform(0.7, 1.25, ok.sum()), None, 0.0, 1.0, 0.0, 2.0)
 odd = [
     (m.plants("flower_ursinia", "_[abc]_LOD1"), m.leaves("flower_ursinia", hue=0.505, vary=0.5, **herb), 1.6, 1.2, 1.9, 0.9),
     (m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.5, **herb), 1.6, 1.0, 1.6, 0.9),
@@ -182,7 +165,7 @@ print("scrub", ok.sum(), flush=True)
 m.spread("scrub", under, x[ok], y[ok], ground, rng.uniform(0.6, 1.7, ok.sum()), None, 0.2, 0.0, 0.1)
 # one old oak near by, to the right
 old = oaks[0].copy()
-old.location, old.scale, old.rotation_euler = (19.5, 52.0, float(ground(np.array([19.5]), np.array([52.0]))[0]) - 0.3), (2.3,) * 3, (0, 0, 2.2)
+old.location, old.scale, old.rotation_euler = (14.2, 55.0, float(ground(np.array([14.2]), np.array([55.0]))[0]) - 0.3), (2.0,) * 3, (0, 0, 2.2)
 bpy.context.scene.collection.objects.link(old)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(9, 700, 16, HALF, 5)
