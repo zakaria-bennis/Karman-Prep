@@ -223,8 +223,14 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     marks ? c.choice_text.length < 48 : shortMath(c.choice_text, 48)
   );
   // of whole choices, the ones this step rules out are shown even when nothing in them is lit
+  const last = stop === steps.length - 1;
+  /** Every piece that is lit in a choice now, not only the new ones. */
+  const litIn = (letter: string) =>
+    Object.entries(parts).flatMap(([id, p]) =>
+      inChoice(p, letter) && tint?.[id] ? [{ id, words: p.words, tone: tint[id] }] : []
+    );
   const shown = rest.some((c) => newsOf(c.letter).length)
-    ? rest.filter((c) => newsOf(c.letter).length || (whole && out.includes(c.letter)))
+    ? rest.filter((c) => newsOf(c.letter).length || (whole && (out.includes(c.letter) || last)))
     : [];
   // the same words for every choice tell nothing about any of them
   const said = shown.map((c) =>
@@ -246,7 +252,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
-              <WholeChoice text={choice_text} pieces={news} />
+              <WholeChoice text={choice_text} pieces={litIn(letter)} />
             </span>
           );
         // "a secret." is quoted without its period

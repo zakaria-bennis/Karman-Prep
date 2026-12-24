@@ -95,7 +95,7 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
           return (
             <Blank
               key={key}
-              close={/\S$/.test(segments[i - 1]?.value ?? " ")}
+              close={/[\p{L}\p{N}.,;:!?)”’]$/u.test(segments[i - 1]?.value ?? " ")}
               next={/^[\p{L}\p{N}]/u.test(segments[i + 1]?.value ?? "")}
             />
           );

@@ -103,3 +103,9 @@ it("keeps the hidden source of drawn math as it is stored", () => {
     '<annotation encoding="application/x-tex">(x+1)&lt;2</annotation>'
   );
 });
+
+it("keeps the gap between two pieces of work", () => {
+  expect(roomyRows("\\begin{aligned}a&=1\\\\[10pt]b&=2\\end{aligned}")).toBe(
+    "\\begin{aligned}a&=1\\\\[0.75em]b&=2\\end{aligned}"
+  );
+});

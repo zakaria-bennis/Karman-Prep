@@ -90,11 +90,14 @@ export const wholeParens = (tex: string): string =>
 export function roomyRows(tex: string): string {
   if (!/^\s*\\begin\{(aligned|gathered)\}/.test(tex)) return tex;
   const tall = (row = "") => /\\d?frac/.test(row.replace(POWERS, ""));
-  return tex
-    .split(/\\\\(?:\[[^\]]*\])?/)
-    .map((row, i, all) => {
-      if (i === all.length - 1) return row;
-      return row + (tall(row) ? "\\\\[0.95em]" : tall(all[i + 1]) ? "\\\\[0.35em]" : "\\\\");
+  const rows = tex.split(/\\\\(?:\[[^\]]*\])?/);
+  // a gap that is asked for sets two pieces of work apart
+  const asked = [...tex.matchAll(/\\\\(\[[^\]]*\])?/g)].map((m) => !!m[1]);
+  return rows
+    .map((row, i) => {
+      if (i === rows.length - 1) return row;
+      const room = tall(row) ? 0.95 : asked[i] ? 0.75 : tall(rows[i + 1]) ? 0.35 : 0;
+      return `${row}\\\\${room ? `[${room.toFixed(2)}em]` : ""}`;
     })
     .join("");
 }
