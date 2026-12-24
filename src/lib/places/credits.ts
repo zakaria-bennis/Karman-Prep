@@ -245,6 +245,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The winter valley",
     where: "Yosemite Valley, California",
     survey: "usgs",
+    also: ["naip"],
   },
   "sea-stacks": {
     name: "The sea stacks",
