@@ -34,6 +34,7 @@ export const PLACE_NAMES = [
   "river-bend",
   "glacier-lagoon",
   "dunes",
+  "jungle-river",
   "highlands",
   "river",
   "frost-meadow",

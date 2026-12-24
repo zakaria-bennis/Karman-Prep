@@ -15,7 +15,7 @@
     ],
     "dunes": [
       85,
-      72
+      60
     ],
     "red-buttes": [
       88,
@@ -136,6 +136,10 @@
     "river": [
       93,
       88
+    ],
+    "jungle-river": [
+      93,
+      88
     ]
   },
   "passed": [],
@@ -180,7 +184,6 @@
     "water lily lake",
     "cypress swamp",
     "pink salt lake",
-    "jungle river from above",
     "coral island",
     "lava coast"
   ],
