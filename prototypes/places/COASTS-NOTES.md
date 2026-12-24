@@ -9,6 +9,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | black-sand | 3 | 93 | 88 | soft scree between the crags, water with one size of ripple, a hard waterline without shallows |
 | sea-stacks | 1 | 97 | 96 | the firs (leafy columns without trunks), rock lumpy at one size, thin surf in the still, flat dry sand |
 | coast | 1 | 98 | 88 | plank-like stretched rock where the hill meets the cliffs, a hollow scan at the waterline, flat foam, a light path with no glow above it |
+| coast, new spot | 2 | 97, 98 | 96, 97 | sea a smeared blur without crests, foam in flat patches with no wet rock, scans of different rock side by side, smooth hill with even dots of bushes, one daisy repeated. Dropped after two tries: the first pictures stay on the page; `coast-scene.py` is the new spot's |
 | glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 | white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
 | glow-lagoon | 2 | 93 | 88 | the same pine again and again along the skyline |
@@ -65,3 +66,8 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
 - The "trees" of our library are bushes 3 to 5 m tall. Drawn larger they have leaves as big as hands. `jacaranda_tree` is a real
   20 m tree with fine leaves (`coasts_land.wood`).
 - What moved a number most was darkness and real film filling the picture. More render detail on large things close by did not.
+- The coast's second try, a surveyed bay under whole scanned cliffs, did not move the number (98 to 97.5; the night went from 88
+  to 96.5). A wide view of rock, hill, sea and flowers has too much to get wrong. The lagoon, whose picture is mostly filmed
+  water, is still the best we have. So next come the places that are nearly all water: palm beach from above, ocean swell.
+- A thin bright line along a skyline: points between land and sky have a distance in between, and a haze laid over them is
+  brighter than either. In `live`, leave all alone that is farther than the farthest land.

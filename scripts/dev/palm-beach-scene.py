@@ -83,7 +83,7 @@ L(leaf.body.outputs[0], both.inputs[1])
 L(through.outputs[0], both.inputs[2])
 L(both.outputs[0], end.inputs[0])
 bark.finish(bark.tone(bark.scan("palm_bark", "diff", 1.1, 0, True), 0.5, 1.0), 0.9)
-nut.finish((0.16, 0.13, 0.045), 0.6)
+nut.finish((0.16, 0.13, 0.045, 1), 0.6)
 
 
 def feather(root, way, long, rise, droop, one, old, r):
@@ -201,7 +201,8 @@ trunk.location, trunk.rotation_euler, trunk.scale = (6.5, low + 5.6, float(groun
 scene.collection.objects.link(trunk)
 
 if light == "night":
-    land.stars(4.2, 90, 14.0, left=150, high=48, power=2.2)
+    land.sky("belfast_sunset_puresky", 118, 4, 0.10, (1, 0.46, 0.20), 0.080, 40.0, (1.0, 0.80, 1.16), 1.12)
+    land.sun(118, 9)  # the last of it, along the beach: every ripple of the sand has a shadow, and the palms long ones
 else:
     land.sky("kloofendal_48d_partly_cloudy_puresky", 150, 50, 6.0, (1, 0.94, 0.84), 0.75, 14.0)
     land.sun(148, 44)  # from the lower left: the shadows reach up the beach towards the water
