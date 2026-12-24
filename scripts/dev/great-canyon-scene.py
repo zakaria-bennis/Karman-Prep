@@ -80,6 +80,9 @@ def colour(x, y, z, n, steep, bed, field):
     # red soil lies under pale dust and broken stone
     dust = np.clip(0.45 + 0.30 * field(x, y, 24) + 0.25 * field(x, y, 7), 0.1, 0.85)[..., None]
     seen = seen * (1 - dust) + dust * (0.55 * seen.mean(-1, keepdims=True) * np.array([1.22, 0.98, 0.80]) + 0.45 * seen)
+    # close by, the soil is tan, and what is green on it are plants of our own
+    ours = 0.75 * np.clip((3300 - np.hypot(x, y)) / 500, 0, 1)[..., None]
+    seen = seen * (1 - ours) + ours * seen.mean(-1, keepdims=True) * np.array([1.36, 0.95, 0.69])
     beyond = np.clip((np.hypot(x, y) - 19000) / 3000, 0, 1)[..., None]
     seen = seen * (1 - beyond) + beyond * np.array([0.215, 0.150, 0.100])
     face = 0.72 * steep[..., None]
@@ -112,7 +115,7 @@ canyon.scrub("junipers", bushes, hewn, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, s
 canyon.scrub("scrub", small, hewn, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
 
 # the ridge before us fills a third of the picture, and the survey shows only its large shape
-ridge.relief(hewn, beds, HALF, 560, 2700, lambda x, y, z: 0.92 * canyon.beds(z, BEDS), kit.rng)
+ridge.relief(hewn, beds, HALF, 560, 2700, lambda x, y, z: 0.80 * canyon.beds(z, BEDS), kit.rng)
 
 # the rim underfoot: a limestone ledge from a photograph taken on it (canyons_near.py)
 CAMERA = (EYE, PITCH, HALF, height / width)

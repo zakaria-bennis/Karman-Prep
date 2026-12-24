@@ -61,7 +61,7 @@ def relief(ground, beds, half, start, end, rock, rng, step=4.0, most=60000):
     k, t = beds.at(x, y, z0)
     under, _ = beds.at(x + dx * step, y + dy * step, ground(x + dx * step, y + dy * step) + far**2 / 14.9e6)
     thick = (beds.edge[1:] - beds.edge[:-1])[k]
-    edge = seen & (under < k) & (tilt > 0.62) & (thick > 3.5) & (dx * -x + dy * -y > -0.35 * far)
+    edge = seen & (under < k) & (tilt > 0.85) & (thick > 3.5) & (dx * -x + dy * -y > -0.35 * far)
     j, i = np.nonzero(edge)
     # one piece for every so many metres of ledge
     tall = np.clip(thick[j, i] * rng.uniform(0.75, 1.15, len(j)), 4, 24)
@@ -80,16 +80,16 @@ def relief(ground, beds, half, start, end, rock, rng, step=4.0, most=60000):
         o.data.update()
     n = len(j)
     px, py = x[j, i] + rng.normal(0, 1.2, n), y[j, i] + rng.normal(0, 1.2, n)
-    out = rng.uniform(-0.12, 0.16, n) * tall
+    out = rng.uniform(-0.16, 0.05, n) * tall
     at = np.stack([px + dx[j, i] * out, py + dy[j, i] * out, z[j, i] - 0.30 * tall], -1)
     yaw = np.arctan2(dy[j, i], dx[j, i]) + math.pi / 2 + rng.normal(0, 0.16, n)
-    size = np.stack([tall * rng.uniform(0.9, 1.7, n), tall * rng.uniform(0.7, 1.1, n), tall], -1)
+    size = np.stack([tall * rng.uniform(0.9, 1.7, n), tall * rng.uniform(0.45, 0.75, n), tall], -1)
     hue = rock(px, py, z0[j, i]) * np.exp(rng.normal(0, 0.13, n))[:, None]
     lay("ledges", faces, at, size, np.stack([rng.normal(0, 0.05, n), rng.normal(0, 0.04, n), yaw], -1), hue)
     # what has broken off them lies below, small pieces everywhere, large ones seldom
     blocks = dyed([canyon.scan(f"namaqualand_boulder_0{q}", [f"namaqualand_boulder_0{q}_LOD2"])[0] for q in (2, 3, 4, 5, 6)])
     cut.fewer(blocks, 1500)
-    m = min(most, 9 * n)
+    m = min(most, 5 * n)
     pick = rng.integers(0, n, m)
     down = tall[pick] * 0.2 + rng.exponential(16, m)
     bx, by = px[pick] + dx[j, i][pick] * down + rng.normal(0, 5, m), py[pick] + dy[j, i][pick] * down + rng.normal(0, 5, m)
@@ -97,11 +97,11 @@ def relief(ground, beds, half, start, end, rock, rng, step=4.0, most=60000):
     slope = np.hypot(ground(bx + 3, by) - bz, ground(bx, by + 3) - bz) / 3
     ok = slope < 1.15
     bx, by, bz, pick = bx[ok], by[ok], bz[ok], pick[ok]
-    big = 0.5 * 9.0 ** (rng.random(len(bx)) ** 3.2)
+    big = 0.35 * 9.0 ** (rng.random(len(bx)) ** 3.6)
     lay("blocks", blocks, np.stack([bx, by, bz - 0.1 * big], -1), big[:, None] * rng.uniform(0.7, 1.2, (len(bx), 3)),
         np.stack([rng.normal(0, 0.4, len(bx)), rng.normal(0, 0.4, len(bx)), rng.uniform(0, 6.28, len(bx))], -1), hue[pick] * rng.uniform(0.75, 1.25, (len(bx), 1)))
     # junipers and pinyons, every one by itself, more of them where the ground is level
-    trees = cut.vary(kit.grab("searsia_burchellii", ["searsia_burchellii_small_LOD2"]) + kit.grab("searsia_lucida", [f"searsia_lucida_{q}_LOD1" for q in "ab"]), (0.30, 0.34, 0.24), 0.45, share=0.08)
+    trees = cut.vary(kit.grab("searsia_burchellii", ["searsia_burchellii_small_LOD2"]) + kit.grab("searsia_lucida", [f"searsia_lucida_{q}_LOD1" for q in "ab"]), (0.15, 0.175, 0.125), 0.45, share=0.08)
     m = int(seen.sum() * step**2 / 46)
     pick = rng.choice(np.flatnonzero(seen), m)
     tx, ty = x.ravel()[pick] + rng.uniform(-2, 2, m), y.ravel()[pick] + rng.uniform(-2, 2, m)
