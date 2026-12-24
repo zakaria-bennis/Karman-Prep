@@ -34,10 +34,8 @@ vec2 breeze(vec2 at, float far, float reach) {
   return at + near * vec2(gust * .0040 + small * .0032 + beat * .00045, small * .0011);
 }
 // how much a point stands up from a flat plain: 0 the bare ground, which no wind moves, nor the foot of a plant; 1 its top
-float standing(vec2 at) {
-  float own = NEAR * exp(texture(uDepth, at).r * log(FAR / NEAR));
-  return smoothstep(.05, .32, uEye + normalize(look(at)).z * own);
-}
+float tall(vec2 at) { return uEye + normalize(look(at)).z * NEAR * exp(texture(uDepth, at).r * log(FAR / NEAR)); } // in metres
+float standing(vec2 at) { return smoothstep(.05, .32, tall(at)); }
 // how green a point is: leaves move, the sand and the trunks beside them do not
 float leafy(vec2 at) {
   vec3 c = textureLod(uDay, at, 0.).rgb;
