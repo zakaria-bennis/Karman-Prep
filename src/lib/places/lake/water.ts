@@ -101,7 +101,7 @@ float rippled(vec2 p, float far) {
   }
   if (distant <= 0.) return clamp(sum / sqrt(all) * mix(.45, 1.25, breath), -1., 1.);
   // farther off they are only a shimmer of short dashes
-  vec2 q = p / vec2(far * .034, far * far * .0048 / uEye) - vec2(uTime * .05, 0.);
+  vec2 q = p / vec2(far * .055, far * far * .0048 / uEye) - vec2(uTime * .05, 0.);
   float shimmer = (noise(q * .21) - .5) * 2.4 + (noise(q * .53 + .3) - .5) * 1.6;
   return clamp(mix(sum / sqrt(all) * mix(.45, 1.25, breath), shimmer, distant), -1., 1.);
 }
@@ -114,7 +114,8 @@ vec2 broken(vec2 at, float steep) {
   crestHere = crest;
   unbroken = at;
   vec2 by = vec2(0., clamp(crest * steep / uHalf * uPlate.x / uPlate.y, -.05, .05));
-  return by * water * mask(at + by) * mask(at + by * 2.);
+  // nor may it look over a stone into the stone's own image on this side of it
+  return by * water * mask(at + by) * mask(at + by * 2.) * mask(at + by * .3) * mask(at + by * .6);
 }
 vec3 alive(vec3 light, vec2 at, float span, float steep) {
   float water = mask(at);
