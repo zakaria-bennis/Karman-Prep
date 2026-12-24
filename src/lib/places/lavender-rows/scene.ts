@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .035) * smoothstep(60., 10., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(starless(light, at), mix(1., .66, uLight));
+  light = calm(starless(light, at), mix(.86, .66, uLight));
   vec3 sky = light;
   // the pink of the evening sky lies on the flowers too
   light *= mix(vec3(1.10, .97, .95), vec3(1.), max(uLight, smoothstep(22000., 34000., far)));
@@ -16,6 +16,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float near = behind(at, far);
   near = near > far * 3. ? far : near;
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .16;
+  light += vec3(.0056, .0041, .0068) * uLight; // the sky looks into the shade between the rows
   // the last light hangs in the air
   light = airlight(light, dir, near, mix(70000., 48000., uLight), mix(vec3(.070, .046, .072), vec3(.25, .19, .23), uLight));
   return mix(light, sky, smoothstep(22000., 34000., far));
