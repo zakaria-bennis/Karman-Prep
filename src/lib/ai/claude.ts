@@ -1,0 +1,73 @@
+import "server-only";
+/*
+ * One try at Claude, for ask-json.ts. Claude holds its answer to the form itself. It is streamed, so a long
+ * think never meets a timeout, and read whole at the end. When Claude's own safety check stops a harmless
+ * question by mistake (a biology passage, say), Anthropic answers it with an earlier model in the same call.
+ */
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import type { z } from "zod";
+import type { AiAsk, AiMessage, Tried } from "./ask-json";
+import type { AiHost } from "./host";
+import { claudeTokens } from "./spend";
+
+const partsOf = (content: AiMessage["content"]): Anthropic.Beta.BetaMessageParam["content"] =>
+  typeof content === "string"
+    ? content
+    : content.map((p) =>
+        p.type === "text"
+          ? { type: "text" as const, text: p.text }
+          : { type: "image" as const, source: { type: "url" as const, url: p.image_url.url } }
+      );
+
+/** The rules and the question are kept for the next call; what follows them is this student's alone. */
+const KEPT_BLOCKS = 2;
+
+export async function askClaude<S extends z.ZodType>(
+  host: Extract<AiHost, { kind: "claude" }>,
+  ask: AiAsk<S>,
+  signal: AbortSignal,
+  call: typeof fetch
+): Promise<Tried> {
+  // the form alone: with its reader the library throws at an answer cut short, and its cost would be lost
+  const { type, schema } = betaZodOutputFormat(ask.schema);
+  const client = new Anthropic({ apiKey: host.key, maxRetries: 0, fetch: call });
+  try {
+    const reply = await client.beta.messages
+      .stream(
+        {
+          model: host.model,
+          max_tokens: ask.maxTokens ?? 4000,
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          output_config: { effort: ask.effort ?? "low", format: { type, schema } },
+          system: ask.system.map((text, i) => ({
+            type: "text" as const,
+            text,
+            ...(i < KEPT_BLOCKS ? { cache_control: { type: "ephemeral" as const } } : {}),
+          })),
+          messages: ask.messages.map((m) => ({ role: m.role, content: partsOf(m.content) })),
+        },
+        { signal }
+      )
+      .finalMessage();
+    const spent = { tokens: claudeTokens(reply.usage), model: reply.model };
+    const stop: string | null = reply.stop_reason;
+    if (stop !== "end_turn")
+      return { ...spent, why: `stopped: ${stop}`, again: stop === "schema_enforcement_failed" };
+    return {
+      ...spent,
+      text: reply.content.map((b) => (b.type === "text" ? b.text : "")).join(""),
+    };
+  } catch (error) {
+    if (error instanceof Anthropic.APIUserAbortError) return { why: "too slow", again: false };
+    if (error instanceof Anthropic.RateLimitError) return { why: "rate limited", again: true };
+    if (error instanceof Anthropic.AuthenticationError)
+      return { why: "API key refused", again: false };
+    if (error instanceof Anthropic.APIConnectionError) return { why: "no connection", again: true };
+    if (error instanceof Anthropic.APIError)
+      return { why: `status ${error.status}`, again: (error.status ?? 500) >= 500 };
+    // whatever the library says of the answer may quote it, so only its kind is told
+    return { why: "an answer that could not be read", again: true };
+  }
+}

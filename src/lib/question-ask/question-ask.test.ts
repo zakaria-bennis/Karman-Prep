@@ -138,7 +138,7 @@ const good = async () => ({ reply: "A comma alone can't join two sentences.", ur
 
 beforeEach(() => {
   vi.stubEnv("QUESTION_ASK", "on");
-  vi.stubEnv("AI_API_KEY", "test");
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
   m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
   m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
   m.rows = [];
@@ -153,8 +153,8 @@ afterEach(() => {
 
 describe("the switch and the day's limit", () => {
   it("is off until the founder turns it on, and asks nothing while it is", async () => {
-    expect(questionAskOn({ AI_API_KEY: "k" })).toBe(false);
-    expect(questionAskOn({ QUESTION_ASK: "true", AI_API_KEY: "k" })).toBe(false);
+    expect(questionAskOn({ ANTHROPIC_API_KEY: "k" })).toBe(false);
+    expect(questionAskOn({ QUESTION_ASK: "true", ANTHROPIC_API_KEY: "k" })).toBe(false);
     expect(questionAskOn({ QUESTION_ASK: "on" })).toBe(false);
     vi.stubEnv("QUESTION_ASK", "");
     const ask = vi.fn(good);

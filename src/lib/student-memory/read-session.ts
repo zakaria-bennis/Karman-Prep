@@ -22,7 +22,7 @@ import {
 import { keepNotes } from "./store";
 
 export const sessionMemoryOn = (env: Record<string, string | undefined>): boolean =>
-  env.SESSION_MEMORY === "on" && aiReady(env);
+  env.SESSION_MEMORY === "on" && aiReady(env, "session");
 
 const TRIES = 3;
 /** A claim this old was cut off, and may be taken again. */
@@ -46,10 +46,10 @@ type Name = { id: string; first_name: string | null; last_name: string | null };
 export type ReadTranscript = (text: string) => Promise<SessionRead | null>;
 const read: ReadTranscript = (text) =>
   askJson({
-    name: "session",
+    job: "session",
     schema: sessionRead,
     shape: SESSION_SHAPE,
-    system: SESSION_SYSTEM,
+    system: [SESSION_SYSTEM],
     messages: [{ role: "user", content: `<transcript>\n${text}\n</transcript>` }],
     maxTokens: 12_000,
     timeoutMs: 120_000,

@@ -80,7 +80,7 @@ beforeEach(() => {
   for (const [k, v] of Object.entries({
     QUESTION_VOICE: "on",
     QUESTION_ASK: "on",
-    AI_API_KEY: "k",
+    ANTHROPIC_API_KEY: "k",
   }))
     vi.stubEnv(k, v);
   m.plan = "pro";

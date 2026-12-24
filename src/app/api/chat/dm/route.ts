@@ -234,6 +234,7 @@ export async function POST(req: NextRequest) {
     after(() =>
       answerInTutorChat({
         studentUuid: senderUuid,
+        studentClerkId: userId,
         tutorUuid: recipientUuid,
         cohortId: sharedCohortId,
         messageId: row.id,

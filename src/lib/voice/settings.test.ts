@@ -10,12 +10,12 @@ import {
   wavSeconds,
 } from "./settings";
 
-const on = { QUESTION_VOICE: "on", QUESTION_ASK: "on", AI_API_KEY: "k" };
+const on = { QUESTION_VOICE: "on", QUESTION_ASK: "on", ANTHROPIC_API_KEY: "k" };
 
 describe("the switch and the minutes", () => {
   it("is on only with the ask bar, and only when said", () => {
     expect(voiceOn(on)).toBe(true);
-    for (const off of [{ QUESTION_VOICE: "" }, { QUESTION_ASK: "" }, { AI_API_KEY: "" }])
+    for (const off of [{ QUESTION_VOICE: "" }, { QUESTION_ASK: "" }, { ANTHROPIC_API_KEY: "" }])
       expect(voiceOn({ ...on, ...off })).toBe(false);
   });
   it("is an hour a month with the full tutor and none on Free, with a top for the day", () => {

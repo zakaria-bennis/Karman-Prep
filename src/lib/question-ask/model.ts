@@ -15,7 +15,7 @@ import { noticed } from "@/lib/student-memory/notes";
 
 /** On only when the founder has said so, and there is a key to ask with. */
 export const questionAskOn = (env: Record<string, string | undefined>): boolean =>
-  env.QUESTION_ASK === "on" && aiReady(env);
+  env.QUESTION_ASK === "on" && aiReady(env, "tutor");
 
 /** Questions a day (founder, 2026-12-22): 3 on Free, 30 on the plans that have it. Practice, a school
  *  seat and a tutor's code were not named, so they have what Free has. */

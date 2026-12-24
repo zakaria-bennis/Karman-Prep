@@ -4,6 +4,7 @@ import "server-only";
  * browser. Tests pass a fake `ask`, so no test calls the API.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { noteClaude } from "@/lib/ai/ledger";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { karmanFacts } from "./facts";
 import {
@@ -32,6 +33,7 @@ const askClaude: AskAssistant = async (system, user) => {
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: user }],
   });
+  await noteClaude("after-hours", response);
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
     console.error("[chat-assistant] no answer:", response.stop_reason);
     return null;
