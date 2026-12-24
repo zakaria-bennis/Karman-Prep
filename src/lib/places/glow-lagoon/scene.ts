@@ -1,6 +1,6 @@
-/* A bay with a curved sand shore, at sunrise and by night (scripts/dev/glow-lagoon-scene.py). The water is real, filmed,
- * and by night the living light wakes where that same water breaks (scripts/dev/glow-lagoon-film.py; lib/places/loop.ts
- * plays it). Here are the breath of air in the shore trees and the sea air over the bay. */
+/* A bay with a curved sand shore, on a clear late morning and by night (scripts/dev/glow-lagoon-scene.py). The waves are real,
+ * filmed, up to where they run out on our own sand, and by night the living light wakes where that same water breaks (scripts/dev/glow-lagoon-film.py; lib/places/loop.ts
+ * plays it). Here are the breeze in the shore trees, the shadows of clouds and the sea air. */
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -13,12 +13,11 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 40000.) return light;
-  // the mist of the early morning lies on the bay: it thins upwards, and wanders
   float drift = noise(vec2(at.x * .6 + uTime * .0012, .3 + log(far) * .25 - uTime * .0005));
-  float high = max(uEye + dir.z * far, 0.);
-  float clear = mix(mix(9000., 5200., drift), mix(3000., 1500., drift), uLight) * (1. + high / 26.);
-  float side = smoothstep(-.6, .6, dir.x);
-  return airlight(light, dir, min(far, 9000.), clear, mix(vec3(.012, .020, .032), mix(vec3(.66, .63, .64), vec3(.60, .60, .66), side), uLight));
+  light = airlight(light, dir, min(far, 9000.), mix(34000., 26000., drift), mix(vec3(.012, .020, .032), vec3(.42, .56, .72), uLight));
+  // the shadows of small clouds pass over the wood
+  float shade = smoothstep(.46, .68, noise(dir.xy * far / 900. + vec2(uTime * .0042, uTime * .0015)));
+  return light * (1. - .30 * shade * uLight * (1. - mask(at)) * smoothstep(40., 160., far));
 }
 `;
 
