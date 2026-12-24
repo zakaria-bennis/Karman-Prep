@@ -20,6 +20,9 @@ export function mathOf(words: string, choice: string): string | null {
   // or they stand in one of the pieces of math in a sentence
   const within = () => (choice.match(/\$[^$]+\$/g) ?? []).some((m) => findQuote(m, words));
   if (!whole && !within()) return null;
+  // quoted in pieces ("5x - ... 5x +"): the pieces alone say little, so the choice is printed whole
+  if (whole && /\u2026|\.\s?\.\s?\./.test(words))
+    return choice.trim().replace(/^(?:\$|\\\()|(?:\$|\\\))$/g, "");
   const known = words.replace(/\b(?:sin|cos|tan)\b/g, "");
   if (!/^[\dA-Za-z\s.,=()+\-−/°^{}]+$/.test(words) || /[A-Za-z]{3}/.test(known)) return null;
   return words
@@ -44,5 +47,6 @@ export function joined(words: string, choice: string): string {
 /** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (words: string): boolean =>
   words.length < 40 &&
-  (/\\d?frac/.test(words) || /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
+  (/\\d?frac|[\p{L}\d)]\s?\/\s?[\p{L}\d(]/u.test(words) ||
+    /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
   !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, ""));

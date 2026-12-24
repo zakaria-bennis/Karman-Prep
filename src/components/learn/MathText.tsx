@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
 import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
+import { readablePowers } from "@/lib/quiz/tidy-math";
 import { keptPieces, printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
@@ -162,11 +163,16 @@ function sharedWords(segs: MathSegment[], i: number): { mark: string; body: stri
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(signedBars(stretchParens(latex)), {
-      throwOnError: false,
-      displayMode,
-      output: "htmlAndMathml",
-    });
+    return (
+      katex
+        .renderToString(readablePowers(signedBars(stretchParens(latex))), {
+          throwOnError: false,
+          displayMode,
+          output: "htmlAndMathml",
+        })
+        // the size of a fraction in a power is ours: the hidden source stays as it is stored
+        .replace(/\\scriptstyle /g, "")
+    );
   } catch {
     const escaped = latex.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     return displayMode ? `<pre>${escaped}</pre>` : escaped;

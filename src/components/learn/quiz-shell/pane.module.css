@@ -324,9 +324,9 @@
 .toolRoom[data-cross="1"][data-calc="1"] {
   width: 142px;
 }
-/* A narrow answer (the calculator open on a laptop): the chip drops its word, so a short answer
-   stays on its letter's line rather than below it. */
-@container choice (max-width: 320px) {
+/* A narrow answer (the calculator or an explanation open on a laptop): the chip drops its word, so a
+   short answer stays on its letter's line rather than below it. */
+@container choice (max-width: 380px) {
   .choiceRow > .tools :global([data-transfer-label]) {
     display: none;
   }

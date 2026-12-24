@@ -53,3 +53,10 @@ it("keeps names with a number whole, and a dash with the word before it", () => 
   ]);
   expect(keptPieces("a well-known 555-0123-99 fact")).toHaveLength(1);
 });
+
+it('curls the mark in "Group 1\'s", and keeps longer units with their number', () => {
+  expect(printedMarks("Group 1's mean")).toBe("Group\u00a01’s mean");
+  expect(printedMarks("in 21 seconds")).toBe("in 21\u00a0seconds");
+  expect(printedMarks("574 kilograms")).toBe("574\u00a0kilograms");
+  expect(printedMarks("90 TeV")).toBe("90\u00a0TeV");
+});

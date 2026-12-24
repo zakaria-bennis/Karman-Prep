@@ -35,3 +35,12 @@ it("sets math that stands inside a sentence as math", () => {
   expect(mathOf("x+6", "The first line is $y = x+6$ and the second is $y = 2x$.")).toBe("x+6");
   expect(mathOf("the first", "The first line is $y = x+6$.")).toBeNull();
 });
+
+it("knows a fraction that is typed with a slash", () => {
+  expect(slanted("460y/x")).toBe(true);
+  expect(slanted("either/or")).toBe(false);
+});
+
+it("prints a math choice whole when it is quoted in pieces", () => {
+  expect(mathOf("5x - ... 5x +", "$\\frac{5x-1}{5x+2}$")).toBe("\\frac{5x-1}{5x+2}");
+});

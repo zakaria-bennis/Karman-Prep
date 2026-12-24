@@ -59,6 +59,19 @@ export function orRows(tex: string): string {
     : tex;
 }
 
+/** A power that holds a fraction: small, so its line needs no more room than any other. */
+const POWERS = /\^\{(?:[^{}]|\{[^{}]*\})*\}/g;
+
+/** A fraction in a power, and an index like the 2n of a root, are set a third smaller than other powers, too
+ *  small to read on a phone. Their numbers get the size of any other power. */
+export const readablePowers = (tex: string): string =>
+  tex
+    .replace(
+      /\^\{(-?)\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}\}/g,
+      "^{$1\\frac{\\scriptstyle $2}{\\scriptstyle $3}}"
+    )
+    .replace(/\\sqrt\[([^\]{}\\]{2,})\]/g, "\\sqrt[\\scriptstyle $1]");
+
 /** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
  *  the numerator below. (The typesetter counts the room from the line itself, so a few points do nothing.) */
 export function roomyRows(tex: string): string {
@@ -66,7 +79,9 @@ export function roomyRows(tex: string): string {
   return tex
     .split(/\\\\(?:\[[^\]]*\])?/)
     .map((row, i, all) =>
-      i === all.length - 1 ? row : row + (/\\d?frac/.test(row) ? "\\\\[0.95em]" : "\\\\")
+      i === all.length - 1
+        ? row
+        : row + (/\\d?frac/.test(row.replace(POWERS, "")) ? "\\\\[0.95em]" : "\\\\")
     )
     .join("");
 }

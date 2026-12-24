@@ -8,10 +8,13 @@ afterEach(cleanup);
 const q17 =
   "A computer repair specialist charges $260 for the first two hours of repair plus an hourly fee for each additional hour. The total cost for 4 hours of repair is $400. Which function f gives the total cost, in dollars, for x hours of repair, where x ≥ 2?";
 
+/** The words as a student reads them: a number and its unit are joined by a space that never breaks. */
+const read = (el: Element) => el.textContent?.replace(/\u00a0/g, " ");
+
 describe("currency prose stays outside math", () => {
   it("preserves the exact held Q17 stem as wrapping prose", () => {
     const { container } = render(<MathText text={q17} serializedFunctionLines />);
-    expect(container.textContent).toBe(q17);
+    expect(read(container)).toBe(q17);
     expect(container.querySelector(".katex")).toBeNull();
   });
   it("preserves both currency amounts without swallowing later explicit math", () => {
@@ -19,7 +22,7 @@ describe("currency prose stays outside math", () => {
     expect(container.querySelectorAll(".katex")).toHaveLength(1);
     expect(container.querySelector("annotation")?.textContent).toBe("x + 1");
     container.querySelectorAll(".katex").forEach((element) => element.remove());
-    expect(container.textContent).toBe(`${q17} Solve .`);
+    expect(read(container)).toBe(`${q17} Solve .`);
   });
   it.each([
     "$1,260.50 for the service is charged; the total is $1,400.75.",
@@ -39,7 +42,7 @@ describe("currency prose stays outside math", () => {
     "A carpenter charges a flat rate of $306 for the first 3 hours of work and $85 for each additional hour of work. Which equation gives the total amount y, in dollars, that the carpenter charges for x hours of work, where x >3?",
   ])("keeps currency amount pairs literal: %s", (text) => {
     const { container } = render(<MathText text={text} />);
-    expect(container.textContent).toBe(text);
+    expect(read(container)).toBe(text);
     expect(container.querySelector(".katex")).toBeNull();
   });
   it.each([

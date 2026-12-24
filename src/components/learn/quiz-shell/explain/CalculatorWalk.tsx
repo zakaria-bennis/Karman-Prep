@@ -10,7 +10,7 @@ import {
   CalculatorLoader,
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
-import { sightAt } from "@/lib/explanations/sight";
+import { drawsCircle, evenUnits, sightAt } from "@/lib/explanations/sight";
 import { slideFrom, slideWaits } from "@/lib/explanations/slide";
 import { uncolored, type GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -107,7 +107,10 @@ export function CalculatorWalk({
     typed.current = at;
     const look = (i: number) => {
       const view = sightAt(lines, i);
-      if (view) calculator.setMathBounds(view);
+      if (!view) return;
+      const round = lines.some((l) => drawsCircle(l.line));
+      const size = round && calculator.graphpaperBounds.pixelCoordinates;
+      calculator.setMathBounds(size ? evenUnits(view, size) : view);
     };
     for (let i = before; i > at; i--) calculator.removeExpression({ id: lineId(i - 1) });
     const put = (i: number, latex?: string) => {
@@ -179,6 +182,18 @@ export function CalculatorWalk({
   }, [handle, at, lines, reduced, frame]);
 
   useEffect(() => onLine?.(at), [onLine, at]);
+
+  // the graph grows and shrinks with the reason above it: once that has settled, a circle is round again
+  useEffect(() => {
+    if (!handle || !at || !lines.some((l) => drawsCircle(l.line))) return;
+    const timer = window.setTimeout(() => {
+      const { calculator } = handle;
+      const view = sightAt(lines, at);
+      if (view)
+        calculator.setMathBounds(evenUnits(view, calculator.graphpaperBounds.pixelCoordinates));
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [handle, at, lines]);
 
   // the line in use is whole in the list: a short screen cuts the last one at its lower edge
   useEffect(() => {

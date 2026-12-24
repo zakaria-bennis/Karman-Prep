@@ -6,9 +6,9 @@
 // one header style, one rule weight (1px, --figure-ink-muted), numbers on
 // the decimal point, text left-aligned, a blank top-left corner when the exam
 // has one, merged headings, and cell math typeset by MathText exactly like
-// question text. Words never break: cells wrap only at spaces. On a tablet or
-// laptop a table wider than its column is drawn a little smaller to fit
-// (table-fit.ts). One that still does not fit, or any on a phone, scrolls
+// question text. Words never break: cells wrap only at spaces. A table
+// wider than its column is drawn a little smaller to fit (table-fit.ts). One
+// that still does not fit scrolls
 // sideways inside its own frame with the first column pinned, a line above that
 // says to swipe, a bar below that shows how much is left, a fade on the right
 // edge while there is more past it, and the title and note kept in view; the page

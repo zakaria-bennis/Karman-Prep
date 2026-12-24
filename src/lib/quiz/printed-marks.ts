@@ -6,12 +6,13 @@
  *  shown as it is typed. */
 function curlyMarks(text: string): string {
   return text
-    .replace(/(?<=\p{L}\p{L})'|(?<=\p{L})'(?=\p{L})|^'(?=\s|s\b)/gu, "’")
+    .replace(/(?<=\p{L}\p{L})'|(?<=\p{L})'(?=\p{L})|(?<=\d)'(?=s\b)|^'(?=\s|s\b)/gu, "’")
     .replace(/(^|[\s([—–])"(?=[\p{L}\p{N}“‘[])/gu, "$1“")
     .replace(/(?<=[\p{L}.,;:!?…)\]’])"/gu, "”");
 }
 
-const UNITS = "(?:cm|mm|km|kWh|kW|ft|kg|mg|mL|m|g|L)(?![\\p{L}\\p{N}])";
+const UNITS =
+  "(?:cm|mm|km|kWh|kW|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|values?)(?![\\p{L}\\p{N}])";
 const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
 /** " cm" right after a typeset number. */
 export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");

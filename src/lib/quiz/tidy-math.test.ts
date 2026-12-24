@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { raisePowers, tidyMathText, roomyRows, orRows, evenSigns } from "./tidy-math";
+import {
+  readablePowers,
+  raisePowers,
+  tidyMathText,
+  roomyRows,
+  orRows,
+  evenSigns,
+} from "./tidy-math";
 
 describe("math typed as plain text in an answer", () => {
   it("closes the gap between a number and a letter with a power", () => {
@@ -64,5 +71,18 @@ describe("evenSigns", () => {
       "{1:\\(2w\\)} \\(+\\;w\\;+\\) {1:\\(2w\\)}"
     );
     expect(evenSigns("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}")).toBe("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}");
+  });
+});
+
+describe("a fraction in a power", () => {
+  it("gets the size of any other power, and so does a long index", () => {
+    expect(readablePowers("2^{\\frac{t}{6}}")).toBe("2^{\\frac{\\scriptstyle t}{\\scriptstyle 6}}");
+    expect(readablePowers("\\sqrt[2n]{x}")).toBe("\\sqrt[\\scriptstyle 2n]{x}");
+    for (const same of ["\\frac{1}{2}x^{2}", "\\sqrt[3]{x}", "x^{t/6}"])
+      expect(readablePowers(same)).toBe(same);
+  });
+  it("asks for no more room under its line", () => {
+    const rows = "\\begin{aligned}a&=x^{\\frac{7}{9}}\\\\b&=2\\end{aligned}";
+    expect(roomyRows(rows)).toBe(rows);
   });
 });
