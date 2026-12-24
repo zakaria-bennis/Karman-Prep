@@ -23,6 +23,7 @@ beforeEach(() => {
     matches: still && q.includes("reduced-motion"),
     addEventListener() {},
   }));
+  vi.stubGlobal("WebGL2RenderingContext", class {}); // a browser with 3D
   vi.doMock("@/lib/places/places", () => ({
     PLACES: [{ name: "one", load: async () => ({ load }) }],
   }));
@@ -56,6 +57,14 @@ describe("the live place", () => {
     expect(place.draw).toHaveBeenCalled();
     expect(place.draw.mock.calls[0][0]).toMatchObject({ time: 0, day: 0 });
     expect(host.hasAttribute("data-painted")).toBe(true);
+  });
+
+  it("fetches nothing in a browser without 3D: the still stays", async () => {
+    vi.stubGlobal("WebGL2RenderingContext", undefined);
+    const host = backdrop();
+    await show(host);
+    expect(load).not.toHaveBeenCalled();
+    expect(host.hasAttribute("data-painted")).toBe(false);
   });
 
   it("turns the light when the mode changes, and never jumps in time", async () => {
