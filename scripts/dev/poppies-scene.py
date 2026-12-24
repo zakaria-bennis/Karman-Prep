@@ -83,10 +83,22 @@ blue, gold = np.clip(blue + hill * (0.6 * torn - 0.45), 0, 1), np.clip(gold + hi
 kinds = np.stack([poppy, blue * (1 - 0.7 * hill), gold], -1)
 fleck = 0.5 + 0.30 * np.stack([flow(k, 13 if k < 14 else 13, 1.0, k)(x, y) + 0.8 * flow(k, 5.5, 1.0, 2 * k)(x, y) for k in (11, 12, 13)], -1)
 sharp = np.clip(kinds + 0.9 * (fleck - 0.55), 0, 1) ** 2.5 * 1.4  # on the hills every patch is of one flower, with a torn edge
-kinds = kinds * (1 - hill[..., None]) + sharp * hill[..., None]
+kinds = kinds * (1 - hill[..., None]) + sharp * np.array((1.15, 0.45, 1.0)) * hill[..., None]
 carpet = np.clip(kinds.sum(-1), 0, 1)
 tint = (kinds @ colours) / (kinds.sum(-1, keepdims=True) + 1e-4)
-ground = desert.sheet("ground", x, y, z, [("carpet", carpet * (0.15 + 0.85 * afar)), ("tint", tint), ("lush", np.clip(0.55 + 0.35 * middle(x, y) + 0.3 * small(x, y), 0, 1)), ("far", afar), ("hill", hill)])
+# the hills as they were on 14 April 2019, in the great bloom: the satellite's colours with the aeroplane's detail, its
+# bushes, tracks and gullies; where it was brightest there our flowers stand thickest
+true_ = importlib.import_module("deserts-truth").Seen("poppies").colour(land, x, y)
+grey = true_ @ np.array((0.3, 0.6, 0.1))
+vivid = np.clip((true_[..., 0] - true_[..., 2]) / (true_[..., 0] + true_[..., 2] + 0.02), 0, 1)
+part = hill > 0.5
+low_, high_ = np.percentile(vivid[part], (25, 92))
+vivid = np.clip((vivid - low_) / (high_ - low_), 0, 1.2)
+bush = np.clip(grey / (np.percentile(grey[part], 45)), 0.15, 1.9)
+carpet = carpet * (1 - hill) + hill * np.clip(carpet * (0.18 + 0.95 * vivid) * np.clip(1.6 * bush - 0.75, 0, 1), 0, 0.9)
+tint = tint * (1 + hill[..., None] * (np.clip(bush, 0.5, 1.4)[..., None] - 1) * 0.6)
+grassy = true_ * np.array((1.00, 1.02, 0.56)) * 1.10
+ground = desert.sheet("ground", x, y, z, [("true", np.clip(grassy, 0, 1)), ("carpet", carpet * (0.15 + 0.85 * afar)), ("tint", tint), ("lush", np.clip(0.55 + 0.35 * middle(x, y) + 0.3 * small(x, y), 0, 1)), ("far", afar), ("hill", hill)])
 p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.0), 0.495, 0.85, 0.78), p.shade(p.scan("sandy_gravel_02", "diff", 1.5, 0.8), 0.5, 0.85, 0.75))
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
@@ -98,6 +110,7 @@ tufts = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])  # on the 
 tufts.inputs["Scale"].default_value, tufts.inputs["Detail"].default_value, tufts.inputs["Roughness"].default_value = 0.07, 10.0, 0.85
 thick = p.mix(p.number("hill"), p.ramp(speck.outputs[0], (0.40, 0.10), (0.56, 0.90)), p.ramp(tufts.outputs[0], (0.40, 0.05), (0.60, 1.0)))
 base = p.mix(1.0, base, p.mix(p.number("hill"), (1.0, 1.0, 1.0), p.ramp(tufts.outputs[0], (0.34, 0.50), (0.62, 1.35))), "MULTIPLY")
+base = p.mix(p.number("hill"), base, p.mix(1.0, p.colour("true"), p.ramp(tufts.outputs[0], (0.34, 0.80), (0.62, 1.18)), "MULTIPLY"))
 some = p.sum("MULTIPLY", p.number("carpet"), thick)
 p.put(p.mix(some, base, p.colour("tint")), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
@@ -108,20 +121,22 @@ ground.data.materials.append(p.m)
 flower = importlib.import_module("deserts-poppy")
 poppies, lupines = flower.poppies(12, 1, light == "night"), flower.lupines(6, 1)
 SPREAD = 0.52
+grass0 = grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 where = lambda k, least=0.0: lambda x, y: np.maximum(blooms(x, y)[k], least)
 desert.strew("poppies", poppies, land, 2600, 1.6, 22, SPREAD, 0.75, 1.3, 1.0, 0.01, where=where(0, 0.03), seed=1, lean=0.12)
 desert.strew("poppies further", poppies, land, 1000, 22, 90, SPREAD, 0.95, 1.55, 1.0, 0.01, where=where(0), seed=2, lean=0.12)
 desert.strew("poppies far", poppies, land, 130, 90, 330, SPREAD, 1.4, 2.4, 1.0, 0.01, where=where(0), seed=3, lean=0.12)
+desert.strew("poppies at the foot of the hills", poppies, land, 55, 330, 760, SPREAD, 2.0, 3.6, 1.0, 0.01, where=lambda x, y: np.clip(blooms(x, y)[0] * (0.55 + 0.6 * middle(x, y)), 0, 1), seed=14, lean=0.12)
+desert.strew("grass at the foot of the hills", grass0, land, 40, 200, 760, SPREAD, 1.2, 3.0, where=lambda x, y: np.clip(0.4 + 0.5 * middle(x, y), 0.05, 1), seed=15)
 desert.strew("lupines", lupines, land, 700, 1.6, 60, SPREAD, 0.7, 1.25, 1.0, 0.01, where=where(1, 0.008), seed=4, lean=0.1)
 desert.strew("lupines far", lupines, land, 150, 60, 240, SPREAD, 1.1, 1.9, 1.0, 0.01, where=where(1), seed=5, lean=0.1)
-grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 lush = lambda x, y: np.clip(0.45 + 0.35 * middle(x, y) + 0.4 * small(x, y), 0.05, 1)
 desert.strew("grass", grass, land, 2200, 1.6, 40, SPREAD, 0.35, 0.95, where=lush, seed=6)
 desert.strew("grass far", grass, land, 420, 40, 220, SPREAD, 0.6, 1.4, where=lush, seed=7)
 brush = importlib.import_module("deserts-brush")
 desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 60, 2, 90, SPREAD, 0.35, 0.8, where=lush, seed=8)
 desert.strew("shrubs", brush.grow("skeleton", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
-desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 0.30, 380, 5500, SPREAD, 0.8, 3.2, 2.5, where=lambda x, y: np.clip(0.8 * middle(x, y) + 0.5 * small(x, y) - 0.25, 0, 1), seed=10)
+desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 0.10, 380, 5500, SPREAD, 0.6, 2.4, 3.0, where=lambda x, y: np.clip(0.8 * middle(x, y) + 0.5 * small(x, y) - 0.25, 0, 1), seed=10)
 stones = [desert.clod(k, p.m) for k in range(5)]
 desert.strew("stones", stones, land, 1500, 1.6, 26, SPREAD, 0.006, 0.07, 6.0, 0.25, where=lambda x, y: np.clip(0.4 + 0.5 * small(x, y), 0, 1), seed=11)
 desert.strew("fallen petals", flower.fallen(5), land, 700, 1.6, 16, SPREAD, 0.7, 1.3, where=where(0, 0.05), seed=12)

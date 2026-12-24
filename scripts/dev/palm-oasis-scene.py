@@ -65,6 +65,25 @@ for (tx, ty), how in zip(kept, r.uniform(0.10, 0.55, len(kept))):
         mounds[i:j] += how * np.exp(-(((x[i:j] - tx) ** 2 + (y[i:j] - ty) ** 2) / 1.5**2))
 z = lie(x, y) + crests.keen(x, y) + mounds * np.clip((lie(x, y) - LEVEL) / 0.4, 0, 1)
 over = z - LEVEL
+# somebody has walked down from the dune to drink, and gone back up
+def walked(path, stride=0.72):
+    path = np.array(path, float)
+    long = np.r_[0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
+    at = np.arange(0, long[-1], stride)
+    fx, fy = (np.interp(at, long, path[:, k]) for k in range(2))
+    gx, gy = np.gradient(fx), np.gradient(fy)
+    g = np.hypot(gx, gy)
+    side = np.where(np.arange(len(at)) % 2, 0.13, -0.13) + r.normal(0, 0.03, len(at))
+    for px_, py_, a_, b_ in zip(fx + side * gy / g, fy - side * gx / g, gx / g, gy / g):
+        i, j = np.searchsorted(rows, [py_ - 0.6, py_ + 0.6])
+        u, v = (x[i:j] - px_) * a_ + (y[i:j] - py_) * b_, (x[i:j] - px_) * b_ - (y[i:j] - py_) * a_
+        d = np.hypot(u / 0.17, v / 0.085)
+        z[i:j] += r.uniform(0.6, 1.1) * (-0.045 * np.exp(-(d**3)) + 0.016 * np.exp(-(((d - 1.6) / 0.45) ** 2)))
+
+
+if light:
+    walked([(-3.2, 13), (-6, 17), (-8, 22), (-13, 27), (-19, 34), (-24, 44), (-27, 58), (-26, 72)])
+    walked([(-3.8, 13.5), (-7.5, 16.5), (-10, 21), (-16, 25), (-21, 33), (-27, 42), (-31, 57)], 0.78)
 e = 1.0
 sx, sy = (measured(x + e, y) - measured(x - e, y)) / 2, (measured(x, y + e) - measured(x, y - e)) / 2
 steep = np.degrees(np.arctan(np.hypot(sx, sy)))
@@ -79,7 +98,7 @@ flat = ripple.copy()
 flat[:close] *= 1 - 0.8 * solid
 wet = np.clip(1.15 - over / 0.34 + 0.35 * uneven(quick, 0.12, x, y) + 0.3 * uneven(quick, 0.9, x, y), 0, 1)
 crust = np.clip(1 - np.abs(over - 0.42 - 0.10 * uneven(quick, 0.6, x, y)) / 0.10, 0, 1) * np.clip(0.4 + 0.9 * uneven(quick, 0.25, x, y), 0, 1)  # where the water stood in winter it left its salt
-green = np.clip(1.15 - np.abs(over - 0.55) / 0.75 + 0.5 * uneven(quick, 0.35, x, y), 0, 1) * np.clip(over * 6, 0, 1)
+green = np.clip(0.75 - np.abs(over - 0.75) / 0.6 + 0.75 * uneven(quick, 0.35, x, y), 0, 1) * np.clip(over * 3 - 0.6, 0, 1)
 sand = desert.sheet("sand", x, y, z, [("ripple", flat), ("which", np.clip(0.5 + 0.7 * uneven(slow, 0.45, x, y), 0, 1)), ("wet", wet), ("green", green), ("crust", crust), ("afar", np.clip((np.hypot(x, y) - 50) / 90, 0, 1) * np.clip((900 - np.hypot(x, y)) / 600, 0, 1) * ripple)])
 p = desert.Paint("sand")
 which = p.ramp(p.number("which"), (0.30, 0.0), (0.70, 1.0))
@@ -92,6 +111,9 @@ colour = p.mix(0.5, colour, p.ramp(share(*kinds, which), (0.12, (0.74, 0.70, 0.6
 grain = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain.inputs["Roughness"].default_value = 90.0, 3.0, 0.8
 colour = p.mix(0.8, colour, p.ramp(grain.outputs[0], (0.36, (0.72, 0.69, 0.67)), (0.50, (1.0, 1.0, 1.0)), (0.64, (1.18, 1.17, 1.15))), "MULTIPLY")
+drift = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])  # coarse red grains here, fine pale ones there
+drift.inputs["Scale"].default_value, drift.inputs["Detail"].default_value, drift.inputs["Roughness"].default_value = 0.055, 6.0, 0.62
+colour = p.mix(1.0, colour, p.ramp(drift.outputs[0], (0.36, (0.80, 0.70, 0.62)), (0.50, (1.0, 1.0, 1.0)), (0.64, (1.10, 1.16, 1.24))), "MULTIPLY")
 turf = p.mix(p.ramp(grain.outputs[0], (0.4, 0.0), (0.6, 1.0)), (0.075, 0.105, 0.030), (0.20, 0.20, 0.075))
 colour = p.mix(p.sum("MULTIPLY", p.number("green"), 0.72), colour, turf)
 colour = p.mix(p.number("wet"), colour, p.mix(1.0, colour, (0.42, 0.40, 0.40), "MULTIPLY"))
@@ -141,8 +163,8 @@ edge = 0.10 + 0.55 * np.clip(uneven(quick, 2.1, px, py) * 0.6 + 0.4, 0, 1)  # he
 ok = (np.abs(h + 0.05) < edge) & (r.uniform(size=count) < np.clip(0.10 + 0.95 * crowd - 0.5 * np.abs(h) / edge, 0.004, 1)) & ~((np.abs(px + 1.0) < 3.2) & (py < 40)) & (py > 12)
 kit.scatter("reeds", grow.reeds(14), np.stack([px, py, lie(px, py)], -1)[ok], (0.35 + 0.95 * r.uniform(size=ok.sum())) * np.clip(0.75 + 0.35 * uneven(quick, 1.5, px[ok], py[ok]), 0.4, 1.3), [1] * 14, 0.10)
 grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
-ok = (np.abs(h - 0.6) < 0.7) & (r.uniform(size=count) < np.clip(0.35 + 0.6 * crowd, 0.02, 1))
-kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.6 + 0.8 * r.uniform(size=ok.sum()), [1] * len(grass), 0.08)
+ok = (np.abs(h - 0.5) < 0.45 + 0.5 * np.clip(crowd, 0, 1)) & (r.uniform(size=count) < np.clip(0.12 + 0.7 * crowd, 0.02, 1) ** 1.4)
+kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.35 + 1.3 * r.uniform(size=ok.sum()) ** 1.6, [1] * len(grass), 0.12)
 brush = importlib.import_module("deserts-brush")
 ok = (h > 1.2) & (h < 9) & (r.uniform(size=count) < 0.012 * np.exp(-h / 4))
 kit.scatter("brush", brush.grow("skeleton", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)
@@ -150,6 +172,9 @@ kit.scatter("brush", brush.grow("skeleton", 5, seed=5) + brush.grow("ricegrass",
 if light == "night":
     desert.sky("rosendal_park_sunset_puresky", -49, 5, 0.05, (1, 0.62, 0.55), 0.36, soft=0.6)  # the last glow over the lower dune
     # and somebody has hung a few oil lamps among the palms
+    tarred = bpy.data.materials.new("tarred wood")
+    tarred.use_nodes = True
+    next(n for n in tarred.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.012, 0.010, 0.008, 1)
     for k, (lx, ly) in enumerate(((-12.5, 33), (-10.0, 52), (9.5, 78), (18.0, 60), (-15.5, 74), (4.0, 118), (24.0, 104))):
         ground_ = float(lie(np.array([lx]), np.array([ly]))[0])
         lamp = bpy.data.lights.new(f"oil lamp {k}", "POINT")
@@ -166,10 +191,10 @@ if light == "night":
         ball.data.materials.append(flame)
         ball.visible_shadow = False
         # it hangs from a crooked stick, under a small tin roof
-        for tall_, thick_, dx in ((1.75, 0.022, 0.16), (0.02, 0.10, 0.0)):
+        for tall_, thick_, dx in ((1.75, 0.020, 0.42), (0.02, 0.10, 0.0)):
             up = o.location.z + 0.12 if tall_ < 0.1 else o.location.z - 0.55
             bpy.ops.mesh.primitive_cylinder_add(radius=thick_, depth=tall_, location=(lx + dx, ly + dx, up), vertices=10)
-            bpy.context.object.data.materials.append(grow.bark())
+            bpy.context.object.data.materials.append(tarred)
 else:
     desert.sky("table_mountain_2_puresky", -64, 24, 9.0, (1, 0.80, 0.56), 0.95, soft=0.0093, tint=(0.75, 0.96, 1.22))
 desert.forget(globals())

@@ -23,32 +23,34 @@ def skin():
     stains = p.node("TexNoise", p.node("Mapping", spot).outputs[0])
     stains.inputs["Vector"].links[0].from_node.inputs["Scale"].default_value = (5, 5, 1.2)
     stains.inputs["Scale"].default_value, stains.inputs["Detail"].default_value = 1.0, 6.0
-    gray = p.ramp(stains.outputs[0], (0.32, (0.165, 0.150, 0.130)), (0.52, (0.33, 0.305, 0.27)), (0.72, (0.46, 0.43, 0.385)))
+    gray = p.ramp(stains.outputs[0], (0.32, (0.150, 0.120, 0.098)), (0.50, (0.33, 0.275, 0.235)), (0.70, (0.50, 0.44, 0.39)))
     grain = p.ramp(p.shade(p.scan("rock_face_03", "diff", 0.9, 0.2, True), 0.5, 0.0, 1.0), (0.05, 0.6), (0.5, 1.25))
     p.put(p.mix(1.0, gray, grain, "MULTIPLY"), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.8
     p.body.inputs["Specular IOR Level"].default_value = 0.25
-    p.put(p.bump(p.scan("rock_face_03", "disp", 0.6, 0.4, True), 0.02), p.body.inputs["Normal"])
+    plates = p.node("TexVoronoi", p.node("Mapping", spot).outputs[0], feature="DISTANCE_TO_EDGE")
+    plates.inputs["Vector"].links[0].from_node.inputs["Scale"].default_value = (5, 5, 3)
+    p.put(p.bump(p.ramp(plates.outputs[0], (0.0, 0.0), (0.09, 1.0)), 0.012, 0.8, p.bump(p.scan("rock_face_03", "disp", 0.6, 0.4, True), 0.05)), p.body.inputs["Normal"])
     return p.m
 
 
 def tuft(r, at, way, size):
     """Stiff swords standing up and out, so thick that nothing shows between them."""
     a, b = quiver.around(way)
-    n = int(r.integers(30, 40))
-    q, e = r.uniform(0, math.tau, n), np.radians(r.uniform(8, 88, n))
+    n = int(r.integers(38, 50))
+    q, e = r.uniform(0, math.tau, n), np.radians(12 + 76 * r.uniform(0, 1, n) ** 0.65)
     out = (np.cos(q) * np.cos(e))[:, None] * a + (np.sin(q) * np.cos(e))[:, None] * b + np.sin(e)[:, None] * way
     side = np.cross(out, way)
     side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
     long = size * r.uniform(0.75, 1.1, n)[:, None, None]
     steps, broad = np.array([0, 0.35, 0.72, 1.0])[:, None], np.array([0.8, 1.0, 0.75, 0.05])[:, None]
     path = at + out[:, None] * steps * long - np.array([0, 0, 0.10]) * steps**2 * long
-    half = 0.034 * size * broad
+    half = 0.030 * size * broad
     fold = np.cross(side, out)[:, None] * half * 0.5
     ring = np.stack([path - side[:, None] * half + fold, path - fold, path + side[:, None] * half + fold], 2)
     i = np.arange(n * 12).reshape(n, 4, 3)
     faces = np.concatenate([np.stack([i[:, :-1, k], i[:, :-1, k + 1], i[:, 1:, k + 1], i[:, 1:, k]], -1).reshape(-1, 4) for k in (0, 1)])
-    tone = np.array((0.105, 0.140, 0.075)) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.65 + 0.5 * steps)[None, :, None]
+    tone = np.array((0.150, 0.190, 0.085)) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.45 + 0.75 * steps)[None, :, None]
     return ring.reshape(-1, 3), faces, (tone * np.ones((n, 4, 3, 3))).reshape(-1, 3)
 
 
@@ -57,22 +59,30 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0):
 
     r = np.random.default_rng(seed)
     trunk = r.uniform(0.40, 0.50) * tall
-    wide = 0.56 * tall * spread
+    wide = 0.60 * tall * spread
     lean = np.array([r.normal(0, 0.06), r.normal(0, 0.06), 1.0]) * trunk
     # the tips lie on a shallow dome, evenly but not in rows; one side of it is always a little fuller
     k = np.arange(tips) + 0.5
     far, turn = np.sqrt(k / tips), k * 2.39996
     far = far * (1 + 0.10 * np.cos(turn - r.uniform(0, 6)))
-    dome = np.stack([wide * far * np.cos(turn), wide * far * np.sin(turn), (tall - trunk) * (0.90 - 0.42 * far**2.2)], -1)
-    dome += r.normal(0, [0.05 * wide, 0.05 * wide, 0.030 * tall], dome.shape)
+    dome = np.stack([wide * far * np.cos(turn), wide * far * np.sin(turn), (tall - trunk) * (0.84 - 0.34 * far**2.6)], -1)
+    dome += r.normal(0, [0.018 * wide, 0.018 * wide, 0.008 * tall], dome.shape)
+    dome[:, 2] += 0.022 * tall * np.sin(dome[:, 0] / wide * 5 + seed) * np.cos(dome[:, 1] / wide * 4 + 2 * seed)
     parts = []
 
+    first = []
+    baobab = importlib.import_module("deserts-baobab")
+
     def limb(path, thick, old):
+        if old > 0.2:  # trunk and great limbs become one piece
+            knots = 1 + 0.10 * np.sin(np.arange(len(path)) * 2.3 + r.uniform(0, 6))
+            first.append(baobab.closed(*quiver.limb(path, thick * knots), quiver.ROUND))
+            return
         p, f = quiver.limb(path, thick)
         parts.append((p, f, np.full(len(p), old), np.zeros((len(p), 3)), 0))
 
-    t = np.linspace(0, 1, 9)
-    belly = 0.056 * tall * (1 + 0.75 * np.exp(-t * 8) + 0.10 * np.sin(t * 7 + seed) + 0.05 * np.sin(t * 17 + 2 * seed) - 0.10 * t)
+    t = np.linspace(0, 1, 14)
+    belly = 0.056 * tall * (1 + 1.1 * np.exp(-t * 11) + 0.45 * np.clip((t - 0.75) / 0.25, 0, 1) ** 2 + 0.10 * np.sin(t * 7 + seed) + 0.05 * np.sin(t * 17 + 2 * seed) - 0.10 * t)
     limb(np.array([0, 0, -0.15]) + t[:, None] * (lean + [0, 0, 0.15]) + (t * (1 - t))[:, None] * r.normal(0, 0.12, 3) * trunk * [1, 1, 0], belly, 0.35)
 
     def gather(own, foot, came, thick):
@@ -89,11 +99,11 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0):
         s = np.linspace(0, 1, 5)[:, None]
         path = foot + way * s + (s * (1 - s)) * (came * long * 0.55 + r.normal(0, 0.05, 3) * long)
         slim = max(0.017 * tall / 5.5, thick * 0.80)
-        limb(path, np.linspace(thick, slim, 5), 0.10)
+        limb(path, np.linspace(thick, slim, 5), 0.30 if n > 0.035 * tips else 0.10)
         on = path[-1] - path[-2]
         on /= np.linalg.norm(on)
         if n == 1:
-            up = on * 0.4 + [0, 0, 1.0]
+            up = on * 0.3 + [0, 0, 1.0]
             p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), 0.090 * tall * r.uniform(0.85, 1.15))
             parts.append((p, f, np.zeros(len(p)), tone, 1))
             return
@@ -103,10 +113,21 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0):
         order = np.argsort(flat @ axis)
         cut = int(np.clip(round(n * r.uniform(0.40, 0.60)), 1, n - 1))
         for some in (own[order[:cut]], own[order[cut:]]):
-            gather(some, path[-1] - on * slim * 0.3, on, slim * (len(some) / n) ** 0.42)
+            gather(some, path[-1] - on * slim * 0.3, on, slim * (len(some) / n) ** 0.36)
 
     dome += lean
     gather(np.arange(tips), lean - [0, 0, 0.1], np.array([0, 0, 1.0]), belly[-1])
+    p, f = baobab.grown_together(first, f"dragon {seed} wood", 0.0065 * tall)
+    # knobs, folds and old wounds, all over what was one smooth piece
+    lumps = desert.soft((256, 256), 6, seed + 50)
+    q, h = np.arctan2(p[:, 1], p[:, 0]) / math.tau, p[:, 2] / tall
+    much = desert.map_coordinates(lumps, [h * 700 % 256, q * 256 % 256], order=1, mode="grid-wrap") + 0.5 * desert.map_coordinates(lumps, [h * 1700 % 256, q * 768 % 256], order=1, mode="grid-wrap")
+    middle = np.outer(np.clip(h * tall / trunk, 0, 1), lean)
+    out = p - middle
+    out[:, 2] = 0
+    out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-6
+    p = p + out * (0.0026 * tall * much * np.clip((1.15 * trunk - p[:, 2]) / (0.2 * trunk), 0, 1))[:, None]
+    parts.append((p, f, np.full(len(p), 0.35), np.zeros((len(p), 3)), 0))
     base, points, faces, bark, tones, kinds = 0, [], [], [], [], []
     for p, f, old, tone, kind in parts:
         points.append(p), faces.append(f + base), bark.append(old), tones.append(tone), kinds.append(np.full(len(f), kind, "i4"))

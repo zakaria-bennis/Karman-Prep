@@ -72,9 +72,17 @@ def bark(tall):
     skin = p.mix(high, p.shade(n.outputs[0], 0.5, 0.72, 1.0), limbs)
     skin = p.mix(1.0, skin, p.ramp(patches.outputs[0], (0.34, (0.62, 0.62, 0.64)), (0.62, (1.05, 1.02, 0.98))), "MULTIPLY")
     skin = p.mix(1.0, skin, p.ramp(p.sum("DIVIDE", z, 1.4), (0.0, (0.62, 0.48, 0.38)), (1.0, (1.0, 1.0, 1.0))), "MULTIPLY")  # splashed with soil
-    p.put(p.mix(1.0, skin, (0.62, 0.60, 0.58), "MULTIPLY"), p.body.inputs["Base Color"])
+    # rain has run down from the forks, and here and there a branch, a peg or a woodpecker has left a hole
+    run = p.node("TexNoise", p.node("CombineXYZ", p.sum("MULTIPLY", x, 1.0), p.sum("MULTIPLY", y, 1.0), p.sum("MULTIPLY", z, 0.09)).outputs[0])
+    run.inputs["Scale"].default_value, run.inputs["Detail"].default_value = 2.4, 6.0
+    stain = p.sum("MULTIPLY", p.ramp(run.outputs[0], (0.52, 0.0), (0.66, 0.75)), p.ramp(p.sum("DIVIDE", z, tall), (0.15, 0.15), (0.85, 1.0)))
+    skin = p.mix(stain, skin, p.mix(1.0, skin, (0.42, 0.38, 0.36), "MULTIPLY"))
+    holes = p.node("TexVoronoi", p.node("CombineXYZ", x, y, p.sum("MULTIPLY", z, 0.7)).outputs[0])
+    holes.inputs["Scale"].default_value = 1.15
+    skin = p.mix(1.0, skin, p.ramp(holes.outputs[0], (0.05, 0.18), (0.075, 1.0)), "MULTIPLY")
+    p.put(p.mix(1.0, skin, (0.66, 0.565, 0.48), "MULTIPLY"), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.62, 0.3
-    p.put(p.bump(n.outputs[0], 0.10, p.sum("SUBTRACT", 1.0, high), p.bump(grain.outputs[0], 0.035)), p.body.inputs["Normal"])
+    p.put(p.bump(n.outputs[0], 0.16, p.sum("SUBTRACT", 1.0, high), p.bump(grain.outputs[0], 0.035)), p.body.inputs["Normal"])
     return p.m
 
 
@@ -86,7 +94,7 @@ def column(r, tall, wide):
     folds = desert.soft((up, around), (up / 3, 3.2), int(r.integers(1e6)))
     fine = desert.soft((up, around), (2.2, 1.6), int(r.integers(1e6)))
     shape = 1 + 0.10 * np.sin(h * math.pi) ** 2 + 0.30 * np.exp(-h * tall / 0.7) - 0.22 * h**2
-    shape *= 1 - 0.55 * np.clip((h - 0.90) / 0.10, 0, 1) ** 2.2  # it draws in below the limbs
+    shape *= 1 - 0.42 * np.clip((h - 0.84) / 0.16, 0, 1) ** 1.8  # it draws in below the limbs
     foot = np.exp(-h * tall / 2.2)[:, None]
     lobes = 0.05 * np.sin(3 * q + r.uniform(0, 6)) + 0.04 * np.sin(5 * q + r.uniform(0, 6)) + foot * 0.07 * np.sin(5 * q + r.uniform(0, 6)) + np.exp(-h * tall / 0.8)[:, None] * 0.10 * np.sin(7 * q + r.uniform(0, 6))
     ring = wide / 2 * (shape[:, None] * (1 + lobes) + 0.018 * dents + (0.020 + 0.03 * foot) * folds + 0.0045 * fine)
@@ -170,7 +178,7 @@ def grow(seed=1, tall=13.0, wide=3.0, leafy=0.3):
             path.append(path[-1] + on * long / (steps - 1))
         path = np.array(path)
         if level == 0:
-            swell = 1 + 0.9 * np.exp(-np.arange(steps) / 1.1)
+            swell = 1 + 0.8 * np.exp(-np.arange(steps) / 1.6)
             first.append(closed(*quiver.limb(path, thick * swell * np.linspace(1, 0.62, steps)), quiver.ROUND))
         elif level >= 5:
             green.strip(path[::2], thick * 2 * np.linspace(1, 0.4, 4), np.array((0.20, 0.165, 0.135)) * r.uniform(0.7, 1.2))
@@ -186,11 +194,11 @@ def grow(seed=1, tall=13.0, wide=3.0, leafy=0.3):
         if level < 3:  # and one from the middle
             branch(path[3], on + r.normal(0, 0.8, 3) * [1, 1, 0.6], thick * 0.36, long * 0.55, level + 2)
 
-    arms = int(r.integers(6, 10))
+    arms = int(r.integers(5, 8))
     for k in range(arms):
         q = k / arms * math.tau + r.normal(0, 0.25)
         out = np.array([math.cos(q), math.sin(q), r.uniform(0.10, 0.75)])
-        branch(top + np.array([math.cos(q), math.sin(q), 0]) * girth * 0.35 - [0, 0, r.uniform(0.0, 0.12) * tall * 0.6], out, r.uniform(0.20, 0.36) * wide / 3, r.uniform(1.9, 3.2), 0)
+        branch(top + np.array([math.cos(q), math.sin(q), 0]) * girth * 0.35 - [0, 0, r.uniform(0.0, 0.12) * tall * 0.6], out, r.uniform(0.30, 0.46) * wide / 3, r.uniform(2.2, 3.4), 0)
     wood.insert(0, grown_together(first, f"baobab {seed} skin"))
     pts, fs, base = [], [], 0
     for a, b in wood:
