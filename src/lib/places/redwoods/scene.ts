@@ -7,13 +7,14 @@ vec2 stir(vec2 at, float far) {
   return breeze(at, mask(at));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  // the mist drifts through the shafts of light: they swell and fade, each in its own time
+  // the mist wanders between the trunks, and the beams that fall through it breathe as the crowns move above
   float deep = smoothstep(9., 60., min(far, 160.));
-  vec2 p = vec2(at.x * 1.1 + at.y * .22, at.y * .34);
-  float slow = noise(p * .55 + vec2(uTime * .0021, -uTime * .0006)) - .5;
-  float fine = noise(p * 1.7 - vec2(uTime * .0034, uTime * .0011)) - .5;
-  light *= 1. + deep * (slow * .42 + fine * .24);
+  float shaft = beams(at, mix(vec2(-.65, -.60), vec2(-.90, -.45), uLight));
+  float mist = wandering(dir, min(far, 160.));
+  light *= 1. + deep * (shaft - .30) * .9;
+  light += mix(vec3(.0135, .0180, .0250), vec3(.30, .245, .165), uLight) * (deep * shaft * .30 + mist * .42);
   light = calm(opened(wander(light, at, dir, .58, .4), .75), .62, .54);
+  light += motes(at, far) * smoothstep(.05, .45, shaft) * mix(vec3(.030, .036, .044), vec3(.95, .78, .50), uLight);
   return damp(light, dir, far, vec3(.004, .007, .010), vec3(.44, .42, .36));
 }
 `;
