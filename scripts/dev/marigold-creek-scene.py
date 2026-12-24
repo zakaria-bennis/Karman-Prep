@@ -149,6 +149,11 @@ s.plant("wood", young, x[ok & ~kind], y[ok & ~kind], ground(x[ok & ~kind], y[ok 
 s.plant("firs", firs, x[ok & kind], y[ok & kind], ground(x[ok & kind], y[ok & kind]) - 0.1, 0.9, 1.9, None, 0.02)
 spread("bushes", bush, 12000, 15, 100, 0.8, 3.6, lambda x, y, d: (d > 2.5) * smooth(-0.6, 0.6, mid(x + 60, y) + (y - 24) / 14) * 0.8, 0.15, 0.04)
 
+x, y = rng.uniform(-5, 7, 5000), rng.uniform(26.5, 62, 5000)  # beyond its last bend the creek is gone behind sedge and young bushes
+low_ = rng.uniform(size=5000) < 0.12
+s.plant("last bend", grass, x[~low_], y[~low_], ground(x[~low_], y[~low_]) - 0.02, 1.4, 3.2, None, 0.2)
+s.plant("last bushes", bush, x[low_], y[low_], ground(x[low_], y[low_]) - 0.04, 0.8, 2.6, None, 0.15)
+
 s.focus(4.6, 3.2)
 s.light_up(
     light,
