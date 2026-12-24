@@ -1,8 +1,8 @@
-"""The lily lake: giant water lilies on a still backwater of the rainforest, in the first sun and under the moon. Trees: Poly
+"""The lily lake: giant water lilies on a still backwater of the rainforest, in the first sun and in the green dusk. Trees: Poly
 Haven, CC0; the lilies, palms and shore plants are modelled in lakes_jungle.py. public/places/lily-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lily-lake-scene.py $l /tmp/lily/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lily-lake /tmp/lily eye=2.1 pitch=-1.5 half=31 day=1.7 night=2.0 swell=0.02 sky=531756:1:1:0.6 stars=-3.1:75:18:0.045:-70
+    python scripts/dev/lakes-plate.py lily-lake /tmp/lily eye=2.1 pitch=-1.5 half=31 day=1.7 night=1.0 swell=0.02 sky=531756:1:1:0.6 dusk=1 nightsky=4978430:0:0.60:0.90:0.9
 """
 import importlib
 import os
@@ -17,13 +17,13 @@ lakes = importlib.import_module("lakes-kit")
 import lakes_autumn as woods  # noqa: E402
 import lakes_jungle as jungle  # noqa: E402
 import lakes_sky  # noqa: E402
-import lakes_survey as survey  # noqa: E402
 import lakes_water as water  # noqa: E402
 
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 2.1, -1.5, 31.0
 DAY = 1.7, "531756:1:1:0.6"  # as for lakes-plate.py: the water shows it
+DUSK = 1.0, "4978430:0:0.60:0.90:0.9"
 
 # ---- the backwater: wide where one floats, narrowing to a bend far off
 wander = lakes.soft(4096, (60, 22, 8), 3)
@@ -111,8 +111,8 @@ jungle.alive("first blooms", buds, np.array([-1.35, 2.75, -3.4]), np.array([4.9,
 
 water.still(EYE, HALF, 24, wind=0.00022, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 70, 40, 2.6, (0.90, 0.95, 1.0), 0.28)
-    survey.night_air(-70)
+    kit.sky("qwantani_dusk_2_puresky", 24, 6, 0.3, (0.9, 0.95, 0.75), 1.0)
+    lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 24, 50, 6.6, (1, 0.93, 0.80), 0.85)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])

@@ -1,9 +1,9 @@
 """The lotus lake at sunrise: pink and white lotus standing high over their leaves, and beyond them wide still water to a low
-shore of willows in thin mist; and the same under the moon. The lotus is modelled in lakes_lotus.py; trees: Poly Haven, CC0.
+shore of willows in thin mist; and the same before it, in the first pink. The lotus is modelled in lakes_lotus.py; trees: Poly Haven, CC0.
 public/places/lotus-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lotus-lake-scene.py $l /tmp/lotus/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lotus-lake /tmp/lotus eye=1.85 pitch=-4 half=31 day=1.7 night=2.2 swell=0.012 sky=12773115:1:1.05:0.8 stars=30.2:150:21:0.045:-125
+    python scripts/dev/lakes-plate.py lotus-lake /tmp/lotus eye=1.85 pitch=-4 half=31 day=1.7 night=1.0 swell=0.012 sky=12773115:1:1.05:0.8 dusk=1 nightsky=8257805:0:0.45:0.95
 """
 import importlib
 import os
@@ -19,7 +19,6 @@ import lakes_autumn as woods  # noqa: E402
 import lakes_jungle as jungle  # noqa: E402
 import lakes_lotus as lotus  # noqa: E402
 import lakes_sky  # noqa: E402
-import lakes_survey as survey  # noqa: E402
 import lakes_water as water  # noqa: E402
 from lakes_bank import Bank  # noqa: E402
 
@@ -27,6 +26,7 @@ kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.85, -4.0, 31.0
 DAY = 1.7, "12773115:1:1.05:0.8"  # as for lakes-plate.py: the water shows it
+DUSK = 1.0, "8257805:0:0.45:0.95"
 
 drift = lakes.soft((400, 400), (16, 6, 2.5), 31)
 
@@ -93,8 +93,8 @@ DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0045, 0.0060, 0.0040)),
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 6000, -1.2)
 water.still(EYE, HALF, 26, wind=0.00016, shortest=0.10, longest=2.6, breath=16.0, calm=0.04)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 125, 36, 2.6, (0.90, 0.95, 1.0), 0.28)
-    survey.night_air(-125)
+    kit.sky("qwantani_dusk_2_puresky", -30, 5, 0.3, (1, 0.62, 0.60), 0.9)
+    lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("qwantani_morning_puresky", 47, 13, 7.0, (1, 0.78, 0.56), 1.0)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])

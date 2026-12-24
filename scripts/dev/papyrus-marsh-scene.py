@@ -1,8 +1,8 @@
 """The papyrus marsh: a channel of the upper Nile between walls of papyrus, with blue water lilies, as the sun comes up behind
-them, and under the moon. The plants are modelled in lakes_jungle.py. public/places/papyrus-marsh/CREDITS.md
+them, and with a gold moon just up. The plants are modelled in lakes_jungle.py. public/places/papyrus-marsh/CREDITS.md
 
     for l in day night; do python scripts/dev/papyrus-marsh-scene.py $l /tmp/marsh/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py papyrus-marsh /tmp/marsh eye=1.5 pitch=3 half=31 day=1.6 night=2.2 swell=0.012 sky=479517:0:0.95:0.75:0.85 stars=0.5:80:17:0.045:-130
+    python scripts/dev/lakes-plate.py papyrus-marsh /tmp/marsh eye=1.5 pitch=3 half=31 day=1.6 night=1.0 swell=0.012 sky=479517:0:0.95:0.75:0.85 dusk=1 nightsky=12141494:0:0.26:0.45:0.66:7,5.5
 """
 import importlib
 import os
@@ -15,13 +15,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
 import lakes_jungle as jungle  # noqa: E402
 import lakes_sky  # noqa: E402
-import lakes_survey as survey  # noqa: E402
 import lakes_water as water  # noqa: E402
 
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.5, 3.0, 31.0
 DAY = 1.6, "479517:0:0.95:0.75:0.85"  # as for lakes-plate.py: the water shows it
+DUSK = 1.0, "12141494:0:0.26:0.45:0.66:7,5.5"
 wander = lakes.soft(4096, (70, 24, 9), 3)
 
 
@@ -80,8 +80,8 @@ DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0045, 0.0055, 0.0030)),
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.0)
 water.still(EYE, HALF, 18, wind=0.00020, shortest=0.10, longest=2.4, breath=9.0, calm=0.05)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 130, 38, 2.6, (0.90, 0.95, 1.0), 0.28)
-    survey.night_air(-130)
+    kit.sky("qwantani_moonrise_puresky", -7, 6, 1.1, (1, 0.72, 0.40), 0.22)
+    lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("qwantani_morning_puresky", -34, 11, 8.0, (1, 0.74, 0.46), 0.95)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])

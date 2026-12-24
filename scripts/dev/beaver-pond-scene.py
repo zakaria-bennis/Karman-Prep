@@ -1,9 +1,9 @@
 """The beaver pond in October: a lodge of sticks in still water, drowned silver spruces, gold birches and red blueberry round it, in
-the morning sun and under the moon. Lodge, dam and dead trees are built in lakes_beaver.py; trees, grass and wood: Poly Haven, CC0.
+the morning sun and in silver fog at dusk. Lodge, dam and dead trees are built in lakes_beaver.py; trees, grass and wood: Poly Haven, CC0.
 public/places/beaver-pond/CREDITS.md
 
     for l in day night; do python scripts/dev/beaver-pond-scene.py $l /tmp/beaver/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py beaver-pond /tmp/beaver eye=1.9 pitch=-2 half=31 day=1.7 night=2.2 swell=0.012 sky=767991:1:1:0.65 stars=47.5:80:21:0.045:-125
+    python scripts/dev/lakes-plate.py beaver-pond /tmp/beaver eye=1.9 pitch=-2 half=31 day=1.7 night=1.0 swell=0.012 sky=767991:1:1:0.65 dusk=1 nightsky=29450760:0:0.32:0.06
 """
 import importlib
 import os
@@ -19,7 +19,6 @@ import lakes_autumn as autumn  # noqa: E402
 import lakes_beaver as beaver  # noqa: E402
 import lakes_flowers as flowers  # noqa: E402
 import lakes_sky  # noqa: E402
-import lakes_survey as survey  # noqa: E402
 import lakes_swamp as swamp  # noqa: E402
 import lakes_trees  # noqa: E402
 import lakes_water as water  # noqa: E402
@@ -29,6 +28,7 @@ kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.9, -2.0, 31.0
 DAY = 1.7, "767991:1:1:0.65"  # as for lakes-plate.py: the water shows it
+DUSK = 1.0, "29450760:0:0.32:0.06"
 
 beaver.lodge(-4.6, 21.0)
 beaver.dam([(1.3, 3.4), (2.5, 5.2), (4.5, 7.0), (7.5, 8.6), (12.5, 9.8)])
@@ -103,8 +103,8 @@ DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0050, 0.0042, 0.0022)),
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 4000, -1.4)
 water.still(EYE, HALF, 23, wind=0.00012, shortest=0.10, longest=2.6, breath=14.0, calm=0.05)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 125, 36, 2.6, (0.90, 0.95, 1.0), 0.28)
-    survey.night_air(-125)
+    kit.sky("kloofendal_overcast_puresky", 110, 40, 0.15, (0.95, 0.98, 1.0), 0.45)
+    lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 112, 24, 6.0, (1, 0.88, 0.70), 0.75)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])

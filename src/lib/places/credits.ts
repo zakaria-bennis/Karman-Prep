@@ -191,7 +191,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip", "sentinel"],
   },
-  fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
+  fjord: { name: "The fjord", where: "The South Fiord of Lake Te Anau, New Zealand", survey: "newZealand" },
   "desert-bloom": {
     name: "The desert in bloom",
     where: "Springbok, Namaqualand, South Africa",

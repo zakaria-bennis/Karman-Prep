@@ -1,9 +1,9 @@
 """The mangrove creek: a green tunnel of red mangroves on their arched roots, over water that mirrors every one of them, at
-noon and under the moon. The trees are grown in lakes_swamp.py; bark and the trees behind: Poly Haven, CC0.
+noon and in the gray of a storm. The trees are grown in lakes_swamp.py; bark and the trees behind: Poly Haven, CC0.
 public/places/mangrove-creek/CREDITS.md
 
     for l in day night; do python scripts/dev/mangrove-creek-scene.py $l /tmp/creek/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=2.6 swell=0.02 sky=29450760:1:0.95:0.7 stars=25.2:20:3:0.045:50
+    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=1.0 swell=0.02 sky=29450760:1:0.95:0.7 dusk=1 nightsky=34923674:0:0.55:0.10
 """
 import importlib
 import os
@@ -17,7 +17,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
 import lakes_autumn as woods  # noqa: E402
 import lakes_sky  # noqa: E402
-import lakes_survey as survey  # noqa: E402
 import lakes_swamp as swamp  # noqa: E402
 import lakes_water as water  # noqa: E402
 
@@ -25,6 +24,7 @@ kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.25, 5.0, 33.0
 DAY = 2.2, "29450760:1:0.95:0.7"  # as for lakes-plate.py: the water shows it
+DUSK = 1.0, "34923674:0:0.55:0.10"
 
 
 def creek(y):
@@ -74,8 +74,8 @@ lakes.wetted(mud, look=GREEN)
 lakes.sheet("bed", x, y, floor).data.materials.append(mud.m)
 water.still(EYE, HALF, 19, wind=0.00030, shortest=0.12, longest=3.2, breath=6.0, calm=0.05)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -48, 52, 3.0, (0.90, 0.95, 1.0), 0.32)
-    survey.night_air(48)
+    kit.sky("kloofendal_overcast_puresky", -40, 40, 0.2, (0.92, 1.0, 0.95), 0.50)
+    lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -28, 57, 7.5, (1, 0.94, 0.84), 1.0)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])

@@ -1,33 +1,41 @@
-/* A Norwegian fjord from high above its bend, after rain and at dusk (scripts/dev/fjord-scene.py). */
-import { mist, WATER } from "@/lib/places/lake/water";
+/* The South Fiord of Lake Te Anau from the forest on its southern wall, by day and under the moon (scripts/dev/fjord-scene.py).
+ * One wind for all of it: from the left, 4 metres a second at the water and 9 up where the clouds are. */
+import { WATER } from "@/lib/places/lake/water";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
   WATER +
-  mist([
-    { far: 5200, high: 1010, thick: 150, wide: 5200, much: 0.72 },
-    { far: 3300, high: 760, thick: 95, wide: 3900, much: 0.6 },
-    { far: 1900, high: 610, thick: 60, wide: 2700, much: 0.46 },
-  ]) +
   /* glsl */ `
-vec2 stir(vec2 at, float far) {
-  // grass and near leaves in the wind
-  float close = smoothstep(26., 5., far) * smoothstep(.98, .8, at.y);
+vec2 sway(vec2 at, float far) {
+  // the near leaves in the wind
+  float close = smoothstep(160., 40., far) * smoothstep(.99, .8, at.y);
   float gust = noise(vec2(uTime * .017 - at.x * .3, uTime * .006)) - .5;
-  vec2 lean = vec2(gust * .0022 + sin(uTime * 1.7 + at.x * 70.) * .0003, 0.) * close;
-  return at + lean + ripple(at, 40., .010);
+  return vec2(gust * .0014 + sin(uTime * 1.5 + at.x * 60. + at.y * 23.) * .00022, 0.) * close;
+}
+vec2 stir(vec2 at, float far) {
+  return at + ripple(at, 40., .010) + sway(at, far);
+}
+// the shadows of the clouds go over the land as fast as the clouds do: 1 in the sun, 0 under the thickest of them
+float open(vec3 dir, float far) {
+  vec2 p = (dir.xy * far - vec2(9. * uTime, 0.)) / vec2(5200., 8200.);
+  float cloud = noise(p) * .60 + noise(p * 2.7 + .31) * .28 + noise(p * 6.1 + .57) * .12;
+  return smoothstep(.66, .40, cloud);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  float sky = step(50000., far), water = mask(at);
-  vec3 haze = mix(vec3(.060, .062, .085), vec3(.60, .66, .72), uLight);
-  vec3 white = mix(vec3(.105, .098, .125), vec3(.82, .85, .88), uLight);
-  light = lifted(light, .035 * uLight * (1. - sky));
+  if (far > 50000.) return light;
+  float water = mask(at);
+  if (water > .5) far = reach(at);
+  vec3 calm = light;
   light = alive(light, at, 40., .034);
-  if (water > .5) far = reach(at); // smooth, where the picture's distances go in steps
-  // by day the air is clear to the first bend, and only what lies beyond it is veiled
-  float air = mix(far * .000030, max(far - 2700., 0.) * .000085, uLight);
-  light = mix(light, haze, (1. - exp(-air)) * (1. - sky));
-  return mix(light, white, banks(at, dir, far) * mix(.62, .86, uLight));
+  light += (light - calm) * (1. - uLight) * 1.6; // by night one sees the waves by their gleam alone
+  // gusts darken the water where they touch it and run on with the wind
+  vec2 p = (dir.xy * far - vec2(4. * uTime, 0.)) / vec2(900., 380.);
+  float gust = smoothstep(.40, .68, noise(p) * .62 + noise(p * 2.9 + .4) * .38);
+  light *= 1. + water * mix(.34, .20, uLight) * (gust - .45);
+  light.r = mix(light.r, min(light.r, light.g * .92), water);
+  light *= mix(vec3(mix(.50, .56, uLight)) + vec3(-.02, .0, .05), vec3(1.10), open(dir, far) * (1. - .5 * water) + .5 * water);
+  light = lifted(light * mix(1.18, 1., uLight), .058 * uLight);
+  return airlight(light, dir, far, 100000., mix(vec3(.010, .013, .019), vec3(.30, .38, .50), uLight));
 }
 `;
 
