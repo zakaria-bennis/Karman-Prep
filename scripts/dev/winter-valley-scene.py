@@ -60,7 +60,7 @@ def drifted(x, y, z):
     return z + close * (1.1 * np.clip(w.lay(smooth, x, y, 31, 0.3) * 2.2, -0.5, 1.2) + 0.55 * np.abs(w.lay(smooth, x + 7, y + 3, 11, 1.0)) * 2 + 0.16 * w.lay(swell, x, y, 4.1))
 
 
-w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=5.0, walls=int(5 * fine), clings=0.07).data.materials.append(rock.m)
+w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=5.0, walls=int(13 * fine), clings=0.07).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 240, (0.95, 0.97, 1.0), 0.84, 0.35, 0.16)
 w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2, gullies=1.0, edge=2.2).data.materials.append(distant.m)
 
