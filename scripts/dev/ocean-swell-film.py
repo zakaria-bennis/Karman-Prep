@@ -217,7 +217,7 @@ def lay(folder, light, out, mask):
     header = {"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}
     OpenEXR.File(header, {"Combined": c.astype("f4"), **names}).write(out)
     share = np.zeros((H, W), "u1")
-    share[LINE:] = 255
+    share[LINE + 4 :] = 255  # the horizon itself stays the still's: a film's edge wavers by a dot
     cv2.imwrite(mask, share)
 
 
