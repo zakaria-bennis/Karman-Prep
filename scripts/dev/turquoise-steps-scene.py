@@ -57,7 +57,7 @@ class Dam(walls.Gorge):
         return np.stack([x, front(self.dam, x) + 1.2 * up - belly - np.asarray(proud), h], -1)
 
 
-TONE, DEEP = ((1.0, 0.97, 0.86), 0.45, 1.05), dict(clear=(0.75, 0.10, 0.13), body=(0.010, 0.205, 0.185))
+TONE, DEEP = ((1.0, 0.97, 0.86), 0.45, 1.05), dict(clear=(0.55, 0.095, 0.105), body=(0.008, 0.120, 0.118))
 
 
 def cliff(asset, near, far):
@@ -98,9 +98,9 @@ for dam in DAMS:
     r = np.random.default_rng(dam["seed"] + 40)
     x = -w * 0.72
     while x < w * 0.72:
-        broad = 0.35 * 11.0 ** (r.random() ** 1.5)
-        falls.append(dict(dam=dam, x=x + broad / 2, broad=broad, throw=r.uniform(0.5, 1.1), full=r.uniform(0.45, 1.0)))
-        x += broad + 0.5 * 9.0 ** r.random()
+        broad = 0.25 * 18.0 ** (r.random() ** 1.7)
+        falls.append(dict(dam=dam, x=x + broad / 2, broad=broad, throw=r.uniform(0.5, 1.1), full=r.uniform(0.25, 1.0), late=r.uniform(0.0, 1.5)))
+        x += broad + 0.6 * 14.0 ** r.random()
 
 one = lambda x, y, size: abs(float(swell(np.array([x]), np.array([y]), size)[0]))
 # ---- the falling water: threads and torn sheets, each on its own parabola
@@ -110,11 +110,21 @@ threads.dimensions, threads.bevel_depth, threads.bevel_resolution = "3D", 1.0, 0
 kept = []
 for f in falls:
     dam, tall = f["dam"], f["dam"]["high"] - f["dam"]["low"]
-    for _ in range(int(230 * f["full"] * (f["broad"] + 0.25))):
+    for _ in range(int(520 * f["full"] * (f["broad"] + 0.25))):
         # thick in its middle, a few stray threads beside it; each leaves the lip where the stone lets it
         x = f["x"] + f["broad"] * 0.40 * rng.normal()
         z = dam["high"] - 0.08 - 0.7 * one(x, 0.0, 3.0) * rng.random()
-        out_, thick = 0.15 + 0.10 * rng.random(), 0.021 * 0.32 ** rng.random()
+        out_, thick = 0.15 + 0.10 * rng.random(), 0.0115 * 0.35 ** rng.random()
+        if f["late"] > 0.2:  # first it slides down a mossy slope, and only then drops
+            k = np.linspace(0, 1, 8)
+            wall = float(front(dam, x)) + 1.2
+            z0, z = z, z - f["late"] * rng.uniform(0.7, 1.1)
+            wide = x + (x - f["x"]) * 0.35 * k + 0.05 * np.sin(5 * k + x)
+            s = threads.splines.new("POLY")
+            s.points.add(7)
+            s.points.foreach_set("co", np.stack([wide, wall + 1.2 - (1.5 + out_) * k, z0 + (z - z0) * k**1.6 + 0.05, np.ones(8)], -1).astype("f4").ravel())
+            s.points.foreach_set("radius", np.full(8, thick, "f4"))
+            x = wide[-1]
         while z > dam["low"] + 0.05:
             # down to the next nose of moss, whose height changes along the dam, or into the lake
             drop = np.clip(1.2 + 2.6 * one(x * 1.5, z * 9.0 + 40, 9.0) + rng.exponential(1.2), 0.5, 9.0)
@@ -142,7 +152,7 @@ o.pass_index = 2
 mat = plain("white water", (0.86, 0.90, 0.91), 0.35)
 t = mat.node_tree
 thin, mix = t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader")
-mix.inputs[0].default_value = 0.30  # part air
+mix.inputs[0].default_value = 0.35  # part air
 t.links.new(t.nodes["Principled BSDF"].outputs[0], mix.inputs[1])
 t.links.new(thin.outputs[0], mix.inputs[2])
 t.links.new(mix.outputs[0], t.nodes["Material Output"].inputs["Surface"])
@@ -167,7 +177,7 @@ for dam, next_ in zip(DAMS, (DAMS[1]["y"] + 9, 260.0)):
     near = front(dam, xs) + 1.6
     lake = kit.mesh("lake", np.concatenate([np.stack([xs, near, 0 * xs + dam["high"]], -1), np.stack([xs, 0 * xs + next_, 0 * xs + dam["high"]], -1)]),
                     np.stack([np.arange(299), np.arange(1, 300), np.arange(301, 600), np.arange(300, 599)], -1))
-    m = plain("lake", (0.012, 0.150, 0.135), 0.05)
+    m = plain("lake", (0.010, 0.100, 0.095), 0.05)
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["IOR"].default_value = 1.333
     wave, bump, where = (m.node_tree.nodes.new(k) for k in ("ShaderNodeTexNoise", "ShaderNodeBump", "ShaderNodeNewGeometry"))
@@ -206,6 +216,7 @@ firs = cut.vary(kit.grab("fir_tree_01", ["fir_tree_01_a_LOD1", "fir_tree_01_b_LO
 high = [max(p.co.z for p in o.data.vertices) for o in trees]
 firhigh = max(p.co.z for p in firs[0].data.vertices)
 
+mossy = [canyon.scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (0.62, 0.74, 0.36), 0.4, 0.75)[0] for k in (2, 3, 4, 5, 6)]
 spots = np.concatenate(ledge)[:, :3]
 at = np.array([[f["x"], f["broad"], f["dam"]["y"]] for f in falls])
 wet = np.zeros(len(spots), bool)
@@ -228,6 +239,16 @@ for dam in DAMS:  # the lip itself is a hedge, open only where the water goes ov
     luck = rng.random(len(x))
     kit.scatter("lip grass", grass, p[luck < 0.5], rng.uniform(0.7, 1.6, (luck < 0.5).sum()), [1, 1], 0.2)
     kit.scatter("lip bushes", near, p[luck >= 0.5], rng.uniform(0.5, 1.8, (luck >= 0.5).sum()), [1] * 5, 0.25)
+    # mossy stones and stumps stand on the lip and before its foot: no two metres of it are level
+    n = 170
+    x = rng.uniform(-dam["wide"], dam["wide"], n)
+    foot = rng.random(n) < 0.45
+    y = front(dam, x) + np.where(foot, rng.uniform(-3.2, -0.6, n), rng.uniform(0.4, 1.8, n))
+    q = np.stack([x, y, np.where(foot, dam["low"] - 0.35, dam["high"] - 0.35)], -1)
+    big = 0.35 * 4.5 ** (rng.random(n) ** 1.4)
+    kit.scatter("lip stones", mossy, q, big, [1] * 5, 0.5)
+    some = rng.random(n) < 0.6
+    kit.scatter("stone ferns", fern, q[some] + np.stack([0 * x, 0 * x, 0.55 * big], -1)[some], rng.uniform(0.5, 1.1, some.sum()), [1] * 4, 0.4)
     p = p[(luck > 0.975) & (np.abs(p[:, 0]) > 9)]
     kit.scatter("lip trees", trees, p, rng.uniform(2.5, 5.5, len(p)) / np.mean(high), [1] * 4, 0.2)
 
@@ -243,7 +264,7 @@ some = luck < 0.42
 kit.scatter("undergrowth", near, p[some] - [0, 0, 0.2], rng.uniform(1.0, 2.8, some.sum()), [1] * 5, 0.25)
 for k, tree in enumerate(trees):
     some = (luck >= 0.42 + 0.12 * k) & (luck < 0.54 + 0.12 * k) & (far > 24)
-    kit.scatter(f"beeches {k}", [tree], p[some] - [0, 0, 0.3], rng.uniform(7, 16, some.sum()) / high[k], [1], 0.06)
+    kit.scatter(f"beeches {k}", [tree], p[some] - [0, 0, 0.3], 5.0 * 3.8 ** rng.random(some.sum()) / high[k], [1], 0.06)
 some = (luck >= 0.93) & (far > 60)
 kit.scatter("firs", firs, p[some] - [0, 0, 0.3], rng.uniform(12, 22, some.sum()) / firhigh, [1, 1], 0.03)
 print("falls", len(falls), "threads", len(threads.splines), "plants", len(spots), len(p), flush=True)
