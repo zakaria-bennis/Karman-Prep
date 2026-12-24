@@ -1,4 +1,5 @@
-/* Pools of blue water held by rims of white stone, stepping down between firs (scripts/dev/stone-terraces-scene.py). */
+/* Pools of blue water held by rims of white stone, stepping down between firs (scripts/dev/stone-terraces-scene.py).
+ * Wind: light, 1.5 metres a second, from the left. */
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 import { ALIVE } from "@/lib/places/streamsAlive";

@@ -1,4 +1,5 @@
-/* A small old bridge over a pond full of water lilies, between weeping willows (scripts/dev/lily-bridge-scene.py). */
+/* A small old bridge over a pond full of water lilies, between weeping willows (scripts/dev/lily-bridge-scene.py).
+ * Wind: light, 1.5 metres a second, from the left: clouds, willows and ripples go with it. */
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 import { ALIVE } from "@/lib/places/streamsAlive";

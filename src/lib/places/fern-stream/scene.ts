@@ -1,4 +1,5 @@
-/* A shallow stream over round stones, under a roof of tree ferns (scripts/dev/fern-stream-scene.py). */
+/* A shallow stream over round stones, under a roof of tree ferns (scripts/dev/fern-stream-scene.py).
+ * Wind: light, 1.5 metres a second, from the left. */
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 import { ALIVE } from "@/lib/places/streamsAlive";
