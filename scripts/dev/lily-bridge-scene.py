@@ -25,16 +25,26 @@ big, mid, small = s.Wander(11, 1), s.Wander(3.2, 2), s.Wander(0.9, 3)
 
 
 # ---- the pond: wide in front, drawn in where the bridge crosses it, and on into the green behind
+BY, X0, X1, RISE = 13.5, -4.9, 5.5, 1.15
+
+
+def landing(x, y):
+    """1 where the bank is built out to carry an end of the bridge."""
+    x, y = x + 0.45 * mid(x + 40, y) + 0.12 * small(x, y + 9), y + 0.5 * mid(x, y + 40)
+    return np.exp(-(((y - BY) / 2.4) ** 2)) * (smooth(X1 - 2.2, X1 - 0.3, x) + smooth(X0 + 2.2, X0 + 0.3, x))
+
+
 def outside(x, y):
     """How far a point is beyond the water's edge (below 0: in the water)."""
     half = 4.6 - 1.5 * np.exp(-(((y - 13.5) / 3.2) ** 2)) + 0.06 * y + 1.2 * smooth(16, 24, y)
     d = np.maximum(np.abs(x - 0.35 - 0.8 * np.sin(y / 7.5)) - half, y - 34 - 3 * np.sin(x / 6))
-    return np.maximum(d, 1.9 - y) + 0.42 * mid(x, y) + 0.14 * small(x, y)
+    d = np.maximum(d, 1.9 - y) + 0.42 * mid(x, y) + 0.14 * small(x, y)
+    return d + landing(x, y) * np.maximum(0, 1.3 - d)
 
 
 def ground(x, y):
     d = outside(x, y)
-    return -1.1 * smooth(0.4, -2.2, d) - 0.10 + 0.34 * smooth(-0.4, 1.4, d) + 0.05 * small(x, y) + 0.10 * np.clip(d - 1, 0, 6) + 0.35 * smooth(3, 26, d) * (1 + big(x, y)) + 7 * smooth(24, 90, d)
+    return 0.09 * landing(x, y) - 1.1 * smooth(0.4, -2.2, d) - 0.10 + 0.34 * smooth(-0.4, 1.4, d) + 0.05 * small(x, y) + 0.10 * np.clip(d - 1, 0, 6) + 0.35 * smooth(3, 26, d) * (1 + big(x, y)) + 7 * smooth(24, 90, d)
 
 
 mud = s.height_picture("brown_mud_02")
@@ -58,16 +68,22 @@ lilies.rafts(((-1.9, 4.6, 1.5, 0.9, 420), (1.9, 6.2, 1.7, 1.2, 560), (-2.2, 8.6,
 def aged(name, tone, moss):
     q = s.Paint(name)
     vary = q.node("ShaderNodeObjectInfo").outputs["Random"]
-    wood = q.tone(q.scan("medieval_wood", "diff", 0.9, 0.0, True), 0.55, q.sum("ADD", tone, q.sum("MULTIPLY", vary, 0.35)))
+    lie = q.node("ShaderNodeAttribute", attribute_name="grain").outputs["Vector"]  # the grain runs along each piece
+
+    def scan(what):
+        n = q.node("ShaderNodeTexImage", lie, image=bpy.data.images.load(s.scan_file("medieval_wood", what), check_existing=True))
+        n.image.colorspace_settings.name = "sRGB" if what == "diff" else "Non-Color"
+        return n.outputs[0]
+
+    wood = q.tone(scan("diff"), 0.55, q.sum("ADD", tone, q.sum("MULTIPLY", vary, 0.35)))
     q.put(q.mix(1.0, wood, (0.92, 0.97, 0.86, 1), "MULTIPLY"), q.body.inputs["Base Color"])
     q.body.inputs["Roughness"].default_value = 0.85
-    q.put(q.bump(q.scan("medieval_wood", "disp", 0.9, 0.0, True), 0.012, 1.0), q.body.inputs["Normal"])
+    q.put(q.bump(scan("disp"), 0.012, 1.0), q.body.inputs["Normal"])
     s.mossy(q, moss, metres=0.3, tint=(0.8, 0.8, 0.5), wander=3.0)
     return q.m
 
 
 BOARDS, FRAME = aged("boards", 0.55, 0.16), aged("frame", 0.50, 0.24)
-BY, X0, X1, RISE = 13.5, -4.9, 5.5, 1.15
 
 
 def bow(x):
@@ -85,15 +101,19 @@ def timber(name, a, b, wide, tall, material, seed):
     side /= np.linalg.norm(side)
     up = np.cross(side, way)
     n, corner = 9, [(-1, -0.7), (-0.7, -1), (0.7, -1), (1, -0.7), (1, 0.7), (0.7, 1), (-0.7, 1), (-1, 0.7)]
-    verts = []
+    verts, lie, start = [], [], r.uniform(0, 9, 2)
+    around = np.array([0, 0.05, 0.5, 0.55, 1, 1.05, 1.5, 1.55]) * (wide + tall)  # the way round the piece, from corner to corner
     warp = np.cumsum(r.normal(0, 0.0016, (n, 2)), 0)
     for i, t in enumerate(np.linspace(0, 1, n)):
+        lie += [(start[0] + g / 0.9, start[1] + t * np.linalg.norm(b - a) / 0.9, 0) for g in around]
         for u, v in corner:
             verts.append(a + (b - a) * t + side * (u * wide / 2 + warp[i, 0] + r.normal(0, 0.0007)) + up * (v * tall / 2 + warp[i, 1] + r.normal(0, 0.0007)))
     faces = [(i * 8 + j, i * 8 + (j + 1) % 8, i * 8 + 8 + (j + 1) % 8, i * 8 + 8 + j) for i in range(n - 1) for j in range(8)]
     base = kit.mesh(name, np.array(verts), np.array(faces))
-    caps = kit.mesh(name + " ends", np.array(verts)[[*range(8), *range(8 * n - 8, 8 * n)]], np.array([(0, 1, 2, 3), (0, 3, 4, 7), (7, 4, 5, 6), (11, 10, 9, 8), (15, 12, 11, 8), (14, 13, 12, 15)]))
-    for o in (base, caps):
+    ends = [*range(8), *range(8 * n - 8, 8 * n)]
+    caps = kit.mesh(name + " ends", np.array(verts)[ends], np.array([(0, 1, 2, 3), (0, 3, 4, 7), (7, 4, 5, 6), (11, 10, 9, 8), (15, 12, 11, 8), (14, 13, 12, 15)]))
+    for o, g in ((base, lie), (caps, np.array(verts)[ends] / 0.9)):
+        o.data.attributes.new("grain", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(g, "f4").ravel())
         o.data.materials.append(material)
 
 
@@ -104,9 +124,11 @@ spans = np.linspace(X0 - 0.1, X1 + 0.1, 19)
 for side_ in (-0.62, 0.62):
     for a, b in zip(spans[:-1], spans[1:]):
         timber("beam", (a - 0.02, BY + side_, bow(a) - 0.13), (b + 0.02, BY + side_, bow(b) - 0.13), 0.13, 0.21, FRAME, int(a * 31 + 900))
-        for up_, thick in ((0.94, 0.075), (0.50, 0.050)):
-            timber("rail", (a - 0.015, BY + side_ * 1.06, bow(a) + up_), (b + 0.015, BY + side_ * 1.06, bow(b) + up_), thick, thick, FRAME, int(a * 37 + up_ * 90 + 2000))
-    for k, x in enumerate(np.linspace(X0 + 0.15, X1 - 0.15, 8)):
+    posts = np.linspace(X0 + 0.15, X1 - 0.15, 8)
+    for a, b in zip(posts[:-1], posts[1:]):  # each rail runs from post to post
+        for up_, thick in ((0.94, 0.085), (0.50, 0.060)):
+            timber("rail", (a - 0.02, BY + side_ * 1.06, bow(a) + up_), (b + 0.02, BY + side_ * 1.06, bow(b) + up_), thick * 0.8, thick, FRAME, int(a * 37 + up_ * 90 + 2000))
+    for k, x in enumerate(posts):
         timber("post", (x, BY + side_ * 1.06, bow(x) - 0.16), (x + rng.normal(0, 0.006), BY + side_ * 1.06 + rng.normal(0, 0.006), bow(x) + 1.03), 0.092, 0.092, FRAME, 3000 + k)
 for x in (X0 + 2.4, X1 - 2.4):  # and the piles it stands on
     for side_ in (-0.55, 0.55):
@@ -127,8 +149,8 @@ def willow_leaves():
 
 LEAF, TWIG = willow_leaves(), j_.bark("twig", (0.16, 0.13, 0.04))
 q = s.Paint("willow bark")
-q.put(q.tone(q.scan("bark_willow", "diff", 1.1, 0.0, True), 0.7, 0.6), q.body.inputs["Base Color"])
-q.put(q.bump(q.scan("bark_willow", "disp", 1.1, 0.0, True), 0.05, 1.0), q.body.inputs["Normal"])
+q.put(q.tone(q.scan("bark_willow", "diff", 1.7, 0.0, True), 0.7, 0.6), q.body.inputs["Base Color"])
+q.put(q.bump(q.scan("bark_willow", "disp", 1.7, 0.0, True), 0.09, 1.0), q.body.inputs["Normal"])
 s.mossy(q, 0.28, tint=(0.8, 0.8, 0.5))
 BARK = q.m
 
@@ -182,16 +204,23 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
 willow(-6.6, 9.6, 8.6, 4.6, 900, 3)
 willow(7.6, 17.0, 9.6, 5.0, 900, 5)
 willow(-7.8, 21.5, 9.0, 4.8, 700, 8)
-willow(4.4, 33.0, 9.5, 5.2, 600, 11)
+willow(5.6, 39.0, 9.5, 5.2, 600, 11)
 
 # ---- the banks: tall grass, ferns, broad leaves, and a round green wood behind
 grass = s.leaves(s.tinted(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c")]), (0.95, 1.25), (0.55, 0.95), (0.482, 0.515)))
 x, y = s.sow(90000, 1.6, 45, 0.8, 2.5, 0.55)
 d = outside(x, y)
-ok = (d > -0.10) & (mid(x + 30, y) > -1.0 + rng.normal(0, 0.4, len(x))) & ~((np.abs(y - BY) < 0.9) & (d > 0))
+ok = (d > -0.10) & (mid(x + 30, y) > -1.0 + rng.normal(0, 0.4, len(x))) & ~((np.abs(y - BY) < 0.75) & ((x > X1) | (x < X0)))
 s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 0.6, 1.0, None, 0.2)
 ok &= y > 4.5
 s.plant("tall grass", grass, x[ok][::2], y[ok][::2], ground(x[ok][::2], y[ok][::2]) - 0.01, 1.1, 2.4, None, 0.2)
+x, y = rng.uniform(-24, 24, 60000), rng.uniform(20, 46, 60000)  # the far shore stands deep in grass, down into the water
+ok = (outside(x, y) > -0.25) & (outside(x, y) < 5) & (rng.uniform(size=len(x)) < np.exp(-np.maximum(0, outside(x, y)) / 2.2))
+s.plant("shore grass", grass, x[ok], y[ok], np.maximum(ground(x[ok], y[ok]), -0.12), 1.3, 2.9, None, 0.2)
+x, y = rng.uniform(X0 - 1, X1 + 1, 9000), rng.uniform(BY - 3, BY + 3, 9000)  # and grass hangs over the banks that carry the bridge
+z = ground(x, y)
+under = (landing(x, y) > 0.15) & (z > -0.08) & (z < bow(x) - 0.25)
+s.plant("landing grass", grass, x[under], y[under], z[under] - 0.01, 0.45, 0.95, None, 0.35)
 ferns = s.leaves(s.tinted(kit.grab("fern_02", j_.FERNS), (0.68, 0.90), (0.55, 0.95), (0.465, 0.492)))
 x, y = s.sow(3800, 2.4, 45, 0.8, 2.5)
 ok = (outside(x, y) > 0.3) & (mid(x + 70, y) > -0.1)
