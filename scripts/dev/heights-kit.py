@@ -355,7 +355,7 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
         kept = keep(X, Y, q[..., 2])
     elif eye:  # each column is one line of sight: what lies well below its highest so far, nobody sees
         rise = (q[..., 2] - eye) / Y
-        kept = rise >= np.maximum.accumulate(rise, 0) - np.maximum(5, 0.004 * Y) / Y
+        kept = rise >= np.maximum.accumulate(rise, 0) - np.maximum(30, 0.02 * Y) / Y
     else:
         kept = None
     o = sheet(name, q, fields, kept)
