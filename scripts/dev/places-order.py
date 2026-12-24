@@ -71,7 +71,7 @@ def closest(order):
 
 
 # the first days are chosen by hand, from December 31 on; all that comes after them is sorted
-OPENING = ["winter-valley", "rock-islands", "red-arches", "pink-lake", "blue-iceberg"]
+OPENING = ["winter-valley", "rock-islands", "red-arches", "pink-lake", "blue-iceberg", "sunflower-field"]
 K = len(OPENING)
 now = [names.index(n) for n in OPENING] + [i for i, n in enumerate(names) if n not in OPENING]
 best, least = now[:], cost(now)
