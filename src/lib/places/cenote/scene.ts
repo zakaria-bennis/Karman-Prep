@@ -33,7 +33,7 @@ vec2 ripples(vec2 at) {
 vec2 stir(vec2 at, float far) {
   float w = wet(at);
   if (w > 0.) {
-    vec2 s = ripples(at) * w * vec2(.0010, .0014) / (1. + far * .06) * rest();
+    vec2 s = ripples(at) * w * vec2(.0022, .0036) / (1. + far * .06) * rest();
     return at + s * wet(at + s);
   }
   float leaf = smoothstep(.08, .36, mask(at));
@@ -81,11 +81,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float sunny = smoothstep(mix(.05, .16, uLight), mix(.16, .42, uLight), dot(light, vec3(.3, .5, .2)));
     light *= 1. + w * ripples(at).y * .06 * rest();
     light *= 1. - w * sunny * (1. - uLight) * .3;
-    light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42) * smoothstep(26., 6., length(dir.xy) * uEye / max(-dir.z, .03));
+    light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42) * mix(.62, 1., uLight) * smoothstep(26., 6., length(dir.xy) * uEye / max(-dir.z, .03));
   }
   else {
     float bright = dot(light, vec3(.3, .5, .2));
-    light *= 1. + thrown(dir, far) * mix(.75, .6, uLight) * smoothstep(mix(.12, .7, uLight), mix(.03, .2, uLight), bright) * rest();
+    light *= 1. + thrown(dir, far) * mix(.95, .6, uLight) * smoothstep(mix(.12, .7, uLight), mix(.03, .2, uLight), bright) * rest();
   }
   // the moon shows no greens: leaves under it are gray
   float green = smoothstep(.15, .6, 1. - light.b / max(light.g, 1e-4)) * (1. - w) * (1. - uLight);
@@ -94,4 +94,4 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("cenote", { shader, drift: [0.1, 0.1, 0.04] });
+export const load = loadPlate("cenote", { shader, drift: [0.06, 0.06, 0.03] });
