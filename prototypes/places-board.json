@@ -84,22 +84,39 @@
     "zion-valley": [
       93,
       85
+    ],
+    "arctic-bay": [
+      96,
+      88
+    ],
+    "white-beach": [
+      96,
+      95
+    ],
+    "forest-stream": [
+      93,
+      88
+    ],
+    "great-canyon": [
+      93,
+      88
     ]
   },
   "passed": [],
   "now": [
-    "great-canyon",
     "river",
     "fjord",
     "pale-towers",
     "lone-volcano",
     "glow-lagoon",
-    "arctic-bay",
     "frozen-lake",
     "redwoods",
-    "forest-stream",
     "flower-meadow",
-    "green-hills"
+    "green-hills",
+    "coast",
+    "reed-pond",
+    "autumn-brook",
+    "canyon-pool"
   ],
-  "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, snowy pines, a mossy wood and a black beach"
+  "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, a blossoming orchard, a mossy wood and a black beach"
 }
