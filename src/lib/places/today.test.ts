@@ -11,7 +11,7 @@ const LOOKS: Record<Name, string[]> = {
   "autumn-wood": ["wood"],
   "blue-iceberg": ["sea", "snow"],
   "blue-ridges": ["mountains"],
-  "canyon-pool": ["water"],
+  "canyon-pool": ["canyon", "water"],
   clouds: ["mountains", "snow"],
   coast: ["sea"],
   "crater-lake": ["water"],
@@ -27,7 +27,7 @@ const LOOKS: Record<Name, string[]> = {
   "glow-lagoon": ["sea"],
   "golden-steppe": ["mountains", "grass"],
   "granite-dome": ["mountains"],
-  "great-canyon": ["red rock"],
+  "great-canyon": ["canyon", "red rock"],
   "green-hills": ["grass"],
   highlands: ["mountains"],
   "island-lake": ["water"],
@@ -40,8 +40,8 @@ const LOOKS: Record<Name, string[]> = {
   "red-buttes": ["red rock"],
   redwoods: ["wood"],
   "reed-pond": ["water"],
-  river: ["water"],
-  "river-bend": ["red rock"],
+  river: ["canyon", "water"],
+  "river-bend": ["canyon", "red rock"],
   savanna: ["grass"],
   "sea-stacks": ["sea"],
   "sharp-peak": ["mountains", "snow"],
@@ -50,7 +50,7 @@ const LOOKS: Record<Name, string[]> = {
   "white-beach": ["sea"],
   "white-sands": ["desert"],
   "winter-valley": ["mountains", "snow"],
-  "zion-valley": ["red rock"],
+  "zion-valley": ["canyon", "red rock"],
 };
 
 describe("the place of the day", () => {

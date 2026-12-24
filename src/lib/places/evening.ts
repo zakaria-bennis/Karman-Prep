@@ -23,8 +23,9 @@ export interface Evening {
   snow: Colour;
   /** How much of the sky the water gives back (0: the place has none, its mask means something else). */
   water?: number;
-  /** Where that water is: what the picture's mask shows, or all that lies level at our feet, as sea and wet sand do. */
-  where?: "mask" | "level";
+  /** Where that water is: what the picture's mask shows; or all that lies level at our feet, as ice does; or that and all
+   *  the way to the horizon, as the sea does. */
+  where?: "mask" | "level" | "sea";
   /** Its waves are filmed ones, or it is only wet sand: they stay as they are. */
   filmed?: boolean;
 }
@@ -34,9 +35,9 @@ const v = (c: Colour) => `vec3(${c.map(f).join(", ")})`;
 
 const WATER = {
   mask: "mask(at)",
-  // and out to the last row of the sea, where the measured distance no longer tells
-  level:
-    "max(1. - smoothstep(.04, .16, abs(far(at) * -dir.z / uEye - 1.)), step(1500., far(at)) * step(abs(dir.z), .004))",
+  level: "(1. - smoothstep(.04, .16, abs(far(at) * -dir.z / uEye - 1.)))",
+  // level out to its last row, where the measured distance no longer tells
+  sea: "max(1. - smoothstep(.04, .16, abs(far(at) * -dir.z / uEye - 1.)), step(1500., far(at)) * step(abs(dir.z), .004))",
 };
 
 export const eveningOf = (e: Evening) => /* glsl */ `
@@ -61,10 +62,11 @@ vec3 evening(vec3 light, vec2 at, vec3 dir) {
   // rippled water shows the sky from here up to some way higher, and where a hill stands there, the hill
   vec3 seen = vec3(0.);
   float wet = EVENING_WATER;
-  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); // so its edge is soft
+  vec2 grain = fract(sin(gl_FragCoord.xy * mat2(12.9898, 78.233, 39.346, 11.135)) * 43758.5453); // so its edge is soft
   if (wet > 0.) for (int i = 0; i < 5; i++) {
-    float over = up + .012 + .028 * (float(i) + grain);
-    seen += skyAt(clamp(onPicture(vec3(dir.xy, over)), .001, .999)) * dusky(over, side) * .2;
+    float over = up + .012 + .028 * (float(i) + grain.x);
+    float aside = (fract(grain.y + float(i) * .618) - .5) * .11; // and to its sides, or a cliff would end it like a ruler
+    seen += skyAt(clamp(onPicture(vec3(dir.x + aside * dir.y, dir.y, over)), .001, .999)) * dusky(over, side) * .2;
   }
 ${
   e.filmed
