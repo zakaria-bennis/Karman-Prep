@@ -81,9 +81,9 @@ def berg(name, seed, material, step, high, deep, holes=(), under=9.0, tilt=(0.10
             solid -= proud * seam
             blue = np.maximum(blue, seam)
         del body, there, seam, wide
-    thin = gaussian_filter(solid, 1.1 / step) if shrink == 1.0 and step < 0.4 else None
+    thin = gaussian_filter(solid, 0.8 / step) if shrink == 1.0 and step < 0.4 else None
     if thin is not None:  # no slab hangs out into the air on nothing
-        solid = np.where((thin > 0.15) & (solid < 0), 0.05 + thin * 0.2, solid)
+        solid = np.where((thin > 0.38) & (solid < 0), 0.05 + thin * 0.2, solid)
         del thin
     for k in range(3):
         np.moveaxis(solid, k, 0)[[0, -1]] = 1
@@ -133,16 +133,16 @@ def ice(scale=1.0, clear=0.0, dirt=0.0):
     blue = p.sum("MAXIMUM", blue, seam)
     snow = p.ramp(p.sum("ADD", up, p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.6)), (0.50, 0.0), (0.72, 1.0))  # new snow on its shoulders
     blue = p.sum("MULTIPLY", blue, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", snow, p.ramp(level, (2.0, 0.0), (5.0, 0.9)))))
-    c = p.mix(blue, (0.82, 0.838, 0.845), (0.30, 0.50, 0.60))
+    c = p.mix(blue, (0.82, 0.838, 0.845), (0.42, 0.56, 0.63))
     c = p.mix(p.sum("MULTIPLY", seam, 0.8), c, (0.10, 0.36, 0.50))
     if clear or dirt:
-        c = p.mix(clear, c, (0.24, 0.40, 0.46))
+        c = p.mix(clear, c, (0.36, 0.45, 0.485))
         c = p.mix(p.sum("MULTIPLY", p.ramp(patch, (0.45, 0.0), (0.62, 1.0)), dirt), c, (0.07, 0.065, 0.06))
     c = p.mix(p.ramp(level, (0.04 * scale, 1.0), (0.42 * scale, 0.0)), c, (0.17, 0.27, 0.31))  # dark and wet at the water
     p.set(Base_Color=c, IOR=1.31, Specular_IOR_Level=0.5)
     glaze = p.ramp(p.node("ShaderNodeTexNoise", where, None, 0.55 / scale, 5.0, 0.6).outputs[0], (0.50, 0.0), (0.60, 1.0))  # melted here, crusted there
     p.set(Roughness=p.sum("MAXIMUM", 0.10, p.sum("SUBTRACT", p.sum("SUBTRACT", 0.62, p.sum("MULTIPLY", glaze, 0.34)), p.sum("MULTIPLY", p.sum("MAXIMUM", blue, clear), 0.42))))
-    p.set(Subsurface_Weight=0.65, Subsurface_Scale=0.9 * scale)  # thin edges let the light through
+    p.set(Subsurface_Weight=0.45, Subsurface_Scale=0.42 * scale)  # thin edges let the light through
     p.body.inputs["Subsurface Radius"].default_value = (0.45, 0.8, 1.0)
     crystals = p.node("ShaderNodeTexVoronoi", where, None, 7.0 / scale).outputs[0]
     p.set(Normal=p.bump(p.sum("MULTIPLY", p.sum("ADD", fine, p.sum("MULTIPLY", crystals, 0.35)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.sum("MAXIMUM", glaze, seam), 0.7))), 0.20 * scale, 1.0))

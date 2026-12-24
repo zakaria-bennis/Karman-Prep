@@ -60,13 +60,13 @@ p = w.Paint("sand")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 grit = p.node("ShaderNodeTexNoise", where, None, 420.0, 2.0, 0.6).outputs[0]
 patch = p.scan("snow_field_aerial", "height", 6.0, 0.4)
-wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.13)), (0.08, 1.0), (0.23, 0.0))
+wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.22)), (0.05, 1.0), (0.40, 0.0))
 p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.017, 0.020, 0.025)))
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
 # dry, it is dull at every angle: a low sun must not gild it
-dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0050, 0.0057, 0.0072), (0.0270, 0.0305, 0.0370)), 1.0)
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.013, 0.0145, 0.0175), (0.062, 0.068, 0.080)), 1.0)
 both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
 p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
@@ -102,6 +102,10 @@ def clear_ice():
     p.body.inputs["Subsurface Radius"].default_value = (0.75, 0.92, 1.0)
     dint = p.node("ShaderNodeTexVoronoi", at, None, 8.5, feature="SMOOTH_F1").outputs[0]  # melted into small cups all over
     p.set(Normal=p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.10)), 0.050, 1.0))
+    # its lost air passes the sun on from one bubble to the next: against the light the whole block glows
+    end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
+    glowing = p.node("ShaderNodeBsdfTranslucent", p.mix(cloud, (0.80, 0.90, 0.95), (0.97, 0.95, 0.91)))
+    p.put(p.node("ShaderNodeMixShader", p.ramp(cloud, (0.36, 0.14), (0.70, 0.58)), p.body.outputs[0], glowing.outputs[0]).outputs[0], end.inputs[0])
     inside = p.node("ShaderNodeVolumeAbsorption", (0.72, 0.92, 0.97, 1), 0.8)  # the longer the way, the bluer
     p.put(inside.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[1])
     return p.m
@@ -149,6 +153,7 @@ froth = q.ramp(lace, (0.72, 0.0), (1.05, 0.95))
 q.set(Base_Color=q.mix(froth, (0.008, 0.022, 0.026), (0.74, 0.76, 0.78)), Roughness=q.sum("ADD", 0.06, q.sum("MULTIPLY", froth, 0.6)), IOR=1.33)
 q.set(Subsurface_Weight=q.sum("MULTIPLY", froth, 0.9), Subsurface_Scale=0.3)  # the sun behind it shines through
 q.set(Alpha=q.sum("MAXIMUM", froth, q.ramp(q.number("wave"), (0.55, 0.0), (1.0, 1.0))), Normal=q.bump(lace, 0.03, 0.6))
+q.body.inputs["Subsurface Radius"].default_value = (0.9, 0.95, 1.0)
 foam.data.materials.append(q.m)
 bed = w.sheet("bed", *np.meshgrid([-9000.0, 9000.0], [60.0, 9000.0]), np.full((2, 2), -4.0))
 q = w.Paint("bed")
