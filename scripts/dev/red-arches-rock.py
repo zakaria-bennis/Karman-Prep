@@ -60,12 +60,12 @@ def build(cell):
     from scipy.spatial import cKDTree
 
     spot = np.stack(at, -1)
-    for size, deep, crack in ((1.25, 0.16, 0.05), (0.46, 0.045, 0.02)):
+    for size, deep, crack in ((1.5, 0.10, 0.04), (0.5, 0.026, 0.012)):
         n = int(np.prod(np.ptp(spot, axis=0)) / size**3 * 0.5) + 8
         seeds = spot.min(0) + r.uniform(size=(n, 3)) * np.ptp(spot, axis=0)
         # plates lie along the beds: wide and thin
         away, who = cKDTree(seeds * [1, 1, 2.6]).query(spot * [1, 1, 2.6], 2, workers=-1)
-        lean = r.normal(0, 0.10, (n, 3))[who[:, 0]]
+        lean = r.normal(0, 0.07, (n, 3))[who[:, 0]]
         own = r.normal(0, deep, n)[who[:, 0]] + ((spot - seeds[who[:, 0]]) * lean).sum(1)
         gap = away[:, 1] - away[:, 0]
         push += (own - crack * (r.uniform(size=n) < 0.5)[who[:, 0]] * np.clip(1 - gap / 0.05, 0, 1)) * np.clip(1.15 - share[:, 2] * (at[2] < -1.2), 0, 1)
@@ -74,9 +74,15 @@ def build(cell):
     level = at[2] + 0.06 * at[0] - 0.03 * at[1] + 0.05 * np.sin(at[0] * 0.9)
     bed = np.clip(np.searchsorted(tops, level), 1, 59)
     edge = np.minimum(level - tops[bed - 1], tops[bed] - level)
-    push += (1 - share[:, 2]) * (r.normal(0, 0.065, 61)[bed] - 0.07 * (r.uniform(size=61) < 0.45)[bed] * np.clip(1 - edge / 0.035, 0, 1))
+    push += (1 - share[:, 2]) * (r.normal(0, 0.026, 61)[bed] - 0.045 * (r.uniform(size=61) < 0.45)[bed] * np.clip(1 - edge / 0.035, 0, 1))
     rock[tuple(near.T)] -= np.clip(push, -0.72, 0.72)
+    # nothing hangs in the air
+    from scipy.ndimage import label
     from skimage.measure import marching_cubes
+
+    parts, _ = label(rock < 0)
+    rock[(rock < 0) & (parts != np.bincount(parts[parts > 0]).argmax())] = cell
+    del parts
 
     points, faces, _, _ = marching_cubes(rock, 0.0, spacing=(cell,) * 3)
     return finer(points + [xs[0], ys[0], zs[0]], faces[:, ::-1])

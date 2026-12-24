@@ -6,5 +6,9 @@
 - **Their rock:** Marble Cliff 02, 03 and 05, Rock Face 03 (Poly Haven, CC0), Rock 026 (ambientCG, CC0).
 - **On top of them:** Fir Tree 01, Aerial Grass Rock. Poly Haven, CC0.
 - **Sand:** Damp Beach Sand, Coast Sand 02. Poly Haven, CC0. The shape of the beach is our own.
-- **Skies:** Kloofendal 28d Misty (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
-- **Made in code:** the waves, the foam, the sea haze and the fine stars.
+- **Stones on the sand:** Namaqualand Boulder 02, 03, 04 and 06, Boulder 01. Poly Haven, CC0.
+- **The waves:** real ones, filmed. Pexels video 855987, Pexels licence. We changed its light and colour to those of
+  this sea, and closed it into a loop.
+- **Sky by day:** Aristea Wreck (Pure Sky). Poly Haven, CC0.
+- **Stars:** the real ones over that coast, from the Hipparcos catalogue (ESA), through XHIP (Anderson and Francis, 2012).
+- **Made in code:** the light on the water, the mirror on the sand and the sea air.
