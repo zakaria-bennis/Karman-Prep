@@ -81,10 +81,20 @@ if h.ONLY != "land":
         return 0.30 * smooth(0.30, 0.5, near.look(near.leaf, x, y) + 0.12 * patches(x, y, 45, 7)) * smooth(0, -12, near.look(shore, x, y))
 
     greens = ((0.036, 0.074, 0.016), (0.066, 0.110, 0.021), (0.028, 0.060, 0.018), (0.094, 0.130, 0.028))
-    mangrove = h.canopy("mangrove", greens, tall=13, wide=0.44, each=12, leaves=3800, leaf=0.50)
+    dark = ((0.020, 0.046, 0.014), (0.032, 0.062, 0.018), (0.026, 0.052, 0.022))
+    sorts = [  # round crowns that hang down to the mud, no two alike
+        (h.canopy("mangrove", greens, tall=12, wide=0.44, each=14, leaves=5200, leaf=0.34, deep=2.1, flat=1.0), 40),
+        (h.canopy("dark mangrove", dark, tall=14, wide=0.38, each=12, leaves=5200, leaf=0.33, deep=2.3, flat=1.05), 34),
+        (h.canopy("low mangrove", greens, tall=7, wide=0.62, each=10, leaves=3000, leaf=0.29, deep=2.2, flat=0.95), 22),
+        (h.canopy("broad", greens, tall=17, wide=0.46, each=6, leaves=7000, leaf=0.36, deep=1.3, flat=0.8), 4),
+    ]
+    mangrove = [t for some, _ in sorts for t in some]
+    shares = [share / len(some) for some, share in sorts for _ in some]
+    for k, one in enumerate(mangrove):
+        one.name = f"{k:03d} {one.name}"  # Blender hands them out by name
     for name, start, end, apart in (("near", 720, 4200, 6.0), ("mid", 4200, 11000, 10.5)):
         big = (apart / 7) ** 0.8
-        h.slim(h.grow(near, name, mangrove, [1] * len(mangrove), start, end, apart, 0.6 * big, 1.2 * big, HALF, EYE, wood, 12, 0.8, 0.05), 0.85, 1.3, lambda x, y: np.clip(1 + 0.2 * patches(x, y, 70, 8), 0.5, 1.5))
+        h.slim(h.grow(near, name, mangrove, shares, start, end, apart, 0.6 * big, 1.2 * big, HALF, EYE, wood, 12, 0.8, 0.05), 0.75, 1.4, lambda x, y: np.clip(1 + 0.28 * patches(x, y, 110, 8) + 0.14 * patches(x, y, 26, 9), 0.42, 1.7))
         h.grow(near, name + " bushes", mangrove, [1] * len(mangrove), start, end, apart, 0.25 * big, 0.6 * big, HALF, EYE, bush, 12, 0.5, 0.05)
 
 if h.light == "night":
