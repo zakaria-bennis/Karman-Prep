@@ -40,10 +40,11 @@ def lava(x, y, z):
     """1 in the middle of a stream, 0 beside it. They wander, part round what stands out, and come together again."""
     out = np.zeros(np.shape(x), "f4")
     for at, wide, seed in STREAMS:
-        sway = 1.5 * patches(z * 1.0, x * 0 + seed * 40, 14, seed) + 0.6 * patches(z * 1.0, x * 0 + seed * 40, 4, seed + 9)
-        off = np.abs(x - at * y - sway - 0.5 * wide * patches(x, z, 6, seed + 20))
-        half = wide * (0.5 + 0.35 * patches(z * 1.0, x * 0 + seed * 11, 9, seed + 30)) * (1 + 0.8 * smooth(18, 2, z))
-        out = np.maximum(out, 1 - smooth(0.35, 1.0, off / np.maximum(half, 0.25)))
+        sway = 0.8 * patches(z * 1.0, x * 0 + seed * 40, 16, seed) + 0.12 * patches(z * 1.0, x * 0 + seed * 40, 4, seed + 9)
+        off = np.abs(x - at * y - sway - 0.15 * wide * patches(x, z, 6, seed + 20))
+        half = wide * (0.42 + 0.10 * patches(z * 1.0, x * 0 + seed * 11, 12, seed + 30)) * (1 + 0.35 * smooth(18, 2, z))
+        ropes = 0.25 + 0.75 * smooth(-0.35, 0.45, patches((x - at * y - sway) * 1.0, z * 0.07, 1.5, seed + 50))  # it falls in ropes, straight down
+        out = np.maximum(out, (1 - smooth(0.35, 1.0, off / np.maximum(half, 0.2))) * ropes)
     # it comes out of tunnels near the edge, some of them well down the cliff, and the sea puts it out
     return out * smooth(13, 7, inland(x, y) + 3 * patches(x, y, 11, 41)) * smooth(-0.2, 0.8, z)
 
@@ -61,12 +62,12 @@ def ledges(x, y, z, p, n):
 
 p = h.true_rock("basalt", (0.016, 0.0155, 0.0165), (0.040, 0.038, 0.039), (0.060, 0.040, 0.028), (0.070, 0.066, 0.064), stains=0.3, scale=0.10)
 hot = p.number("lava")
-crust = p.sum("ADD", p.sum("MULTIPLY", 0.65, p.noise((1.6, 1.6, 4.5), 6, 0.68, 51, 0.6)), p.sum("MULTIPLY", 0.35, p.noise((0.5, 0.5, 1.6), 4, 0.65, 52)))
+crust = p.sum("ADD", p.sum("MULTIPLY", 0.65, p.noise((0.8, 0.8, 9.0), 6, 0.62, 51, 0.2)), p.sum("MULTIPLY", 0.35, p.noise((0.3, 0.3, 2.6), 4, 0.62, 52)))
 # how hot: white-yellow in the middle, orange, then a dull red under a skin that is already going black
 heat = p.sum("SUBTRACT", p.sum("MULTIPLY", 1.55, hot), p.sum("MULTIPLY", 1.5, p.ramp(crust, 0.40, 0.68)))
-glow = p.mix(p.ramp(heat, 0.05, 0.55), (0.42, 0.012, 0.0), (1.0, 0.115, 0.006))
-glow = p.mix(p.ramp(heat, 0.55, 1.35), glow, (1.0, 0.36, 0.055))
-p.set(Emission_Color=glow, Emission_Strength=p.sum("MULTIPLY", p.ramp(heat, 0.10, 0.95), 11.0 if h.light == "day" else 7.5))
+glow = p.mix(p.ramp(heat, 0.05, 0.55), (0.32, 0.008, 0.0), (1.0, 0.085, 0.004))
+glow = p.mix(p.ramp(heat, 0.55, 1.35), glow, (1.0, 0.26, 0.035))
+p.set(Emission_Color=glow, Emission_Strength=p.sum("MULTIPLY", p.ramp(heat, 0.10, 0.95), 4.2 if h.light == "day" else 4.0))
 wet = p.number("wet")
 colour = p.mix(wet, p.colour, (0.008, 0.008, 0.009))
 p.finish(colour, p.height, p.blend(wet, 0.72, 0.28))
