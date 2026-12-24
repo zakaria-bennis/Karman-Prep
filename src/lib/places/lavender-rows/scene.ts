@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .035) * smoothstep(60., 10., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(1., .66, uLight));
+  light = calm(starless(light, at), mix(1., .66, uLight));
   vec3 sky = light;
   // or the edge of the rows turns to specks; but the sky behind a leaf lends it no mist
   float near = behind(at, far);
@@ -21,6 +21,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 export const load = loadPlate("lavender-rows", {
+  // the nearest rows are two strides away: a wider drift would smear the ground behind them
   shader: OPEN_LAND + shader,
-  drift: [0.05, 0.05, 0.02],
+  drift: [0.012, 0.012, 0.006],
 });

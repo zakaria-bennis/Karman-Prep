@@ -79,7 +79,7 @@ def ground(x, y):
     return h + (cut - h) * keep
 
 
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(14, 1900, 1750), np.geomspace(1903, 11500, 330)]), np.linspace(-1, 1, 1700), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(14, 700, 3300), np.geomspace(701, 1900, 800), np.geomspace(1903, 11500, 330)]), np.linspace(-1, 1, 1300), indexing="ij")
 side = across * (ahead * 0.52 + 2)
 h, lean, c, turn, _ = paddies(side, ahead)
 z = ground(side, ahead)
@@ -96,12 +96,16 @@ dry = p.sum("MAXIMUM", number("wood"), number("far"))
 water = p.sum("MULTIPLY", p.ramp(shore, (0.68, 0.0), (0.76, 1.0)), p.sum("SUBTRACT", 1.0, p.ramp(dry, (0.35, 0.0), (0.5, 1.0))))
 # each paddy is its own: most are bare water over mud, some are green or red with floating fern, some already hold seedlings
 which = p.node("ShaderNodeTexWhiteNoise", p.node("ShaderNodeCombineXYZ", p.sum("FLOOR", number("h")), p.sum("ROUND", number("plots")), 0.0).outputs[0]).outputs[0]
-fern = p.sum("MULTIPLY", p.ramp(which, (0.125, 1.0), (0.13, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
-green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.070, 0.110, 0.030, 1), (0.120, 0.055, 0.034, 1))
+fern = p.sum("MULTIPLY", p.ramp(which, (0.075, 1.0), (0.08, 0.0)), p.ramp(p.sum("ADD", p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.relief("leafy_grass", 2.3, 0.3)), p.number("blot")), (1.10, 0.0), (1.55, 0.9)))
+green = p.mix(p.ramp(which, (0.066, 0.0), (0.07, 1.0)), (0.060, 0.080, 0.034, 1), (0.085, 0.052, 0.038, 1))
+green = p.mix(1.0, green, p.ramp(p.relief("leafy_grass", 5, 0.6), (0.3, 0.55), (0.7, 1.35)), "MULTIPLY")
 mud = p.mix(which, (0.020, 0.028, 0.024, 1), (0.042, 0.048, 0.038, 1))
 grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.565, 0.75, 0.62), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
 bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.50, 0.0), (0.68, 0.55)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
 true = p.mix(0.3, p.tone(p.seen(land), 0.525, 0.75, 0.95), (0.070, 0.085, 0.030, 1))
+# what a satellite blurs into cloth: grass, scrub and bare earth of a few strides
+rug = p.sum("ADD", p.sum("MULTIPLY", p.relief("leafy_grass", 23, 0.3), 0.5), p.sum("MULTIPLY", p.relief("leafy_grass", 71, 1.2), 0.5))
+true = p.mix(p.ramp(rug, (0.40, 0.75), (0.60, 0.15)), true, (0.040, 0.056, 0.020, 1))
 soil = p.mix(p.ramp(dry, (0.35, 0.0), (0.6, 1.0)), bank, true)
 p.put(p.mix(water, soil, p.mix(fern, mud, green)), p.body.inputs["Base Color"])
 mirror = p.sum("MULTIPLY", water, p.sum("SUBTRACT", 1.0, fern))
@@ -146,12 +150,12 @@ trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_t
 m.freshen(trees, 0.497, 0.85, 1.05)
 for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
     x, y = m.places(near, far, apart, HALF, 20)
-    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 * ((y > 150) | (np.abs(x) > 60)) * (np.hypot(x, y) > 110) + 0.0006 * (y < 1200) * (y > 260)
+    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 * ((y > 150) | (np.abs(x) > 60)) * (np.hypot(x, y) > 110) + 0.0006 * (y < 1200) * (y > 260) + 0.10 * (np.hypot(x, y) > 2300) * np.clip(0.4 + m.over(small, x, y, 260), 0, 1)
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 10, 2)
     x, y = x[ok][:70000], y[ok][:70000]
     print("trees", near, len(x), flush=True)
-    m.spread(f"trees {near}", trees, x, y, ground, np.clip(rng.lognormal(np.log(tall), 0.3, len(x)), 3, 20) / 4.6, None, 0.3, 0.0, 0.05)
+    m.spread(f"trees {near}", trees, x, y, ground, np.clip(rng.lognormal(np.log(tall), 0.3, len(x)) * np.where(woods(x, y) < 0.2, 0.55, 1), 2.5, 20) / 4.6, None, 0.3, 0.0, 0.05)
 
 house = importlib.import_module("meadows-house")
 for x, y, turn, long, glow in ((-41.0, 316.0, -0.12, 9.0, 7.0), (-62.0, 326.0, -0.5, 7.0, 0.0), (163.0, 668.0, -0.3, 9.5, 9.0)):
