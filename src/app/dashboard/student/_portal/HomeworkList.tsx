@@ -28,7 +28,7 @@ export function HomeworkList({
   behind: boolean;
   /** How far the student got in what they left (useBegun.ts). */
   has: ReturnType<typeof useBegun>;
-  /** The student's own study plan: only what comes first has the bright Start. */
+  /** The student's own study plan. */
   planned: boolean;
   day: HomeworkDay;
   /** Today's Daily 10 is still to do. */
@@ -48,19 +48,17 @@ export function HomeworkList({
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
   return (
     <>
-      {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
-          when one is, the other has the whole row */}
+      {/* the challenge question leads the day, then the Daily 10. The first one left is the big card with the one
+          bright Start; a level check left half way comes before both */}
       {(daily || challenge) && (
         <div className={styles.lead}>
+          {challenge && <ChallengeCard onStart={onChallenge} big={!behind} quiet={behind} />}
           {daily && (
             <DailyTen
               onStart={onDaily}
               begun={has.begun(DAILY, { kind: "daily" })}
-              quiet={planned && behind}
+              big={!behind && !challenge}
             />
-          )}
-          {challenge && (
-            <ChallengeCard onStart={onChallenge} quiet={planned && (daily || behind)} />
           )}
         </div>
       )}
@@ -70,7 +68,7 @@ export function HomeworkList({
             <Item
               key={work.id}
               work={work}
-              quiet={planned && (behind || daily || challenge || i > 0)}
+              quiet={behind || daily || challenge || i > 0}
               begun={has.begun(work.id, startOf(work, real))}
               midway={has.midLesson(work)}
               onStart={planned && day.from > 0 ? undefined : onStart}

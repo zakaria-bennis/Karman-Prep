@@ -505,19 +505,19 @@
   opacity: 0;
 }
 
-/* the Daily 10 and the challenge question share the head of the day */
+/* the challenge question and the Daily 10 share the head of the day */
 .lead {
   display: flex;
   gap: 8px;
 }
 
-/* the Daily 10 has most of the row; the challenge question takes only what it needs */
+/* the first one left has most of the row; the other takes only what it needs */
 .lead > * {
   flex: 0 1 auto;
   min-width: 0;
 }
 
-.lead > .daily {
+.lead > :first-child {
   flex: 1 1 0;
 }
 
@@ -962,7 +962,12 @@
     align-items: center;
     justify-items: start;
     gap: 2px 14px;
-    padding: var(--pad);
+    /* no taller than it needs: the day's first task is what a phone opens on */
+    padding: 8px 14px;
+  }
+
+  .side:not([data-planned]):has(> :nth-child(3)) {
+    padding-bottom: 14px;
   }
 
   .side > * {
@@ -1000,12 +1005,12 @@
   }
 
   .ring {
-    zoom: 0.62;
+    zoom: 0.44;
   }
 
   .homework .ticker {
     justify-items: start;
-    font-size: 22px;
+    font-size: 20px;
     text-align: left;
   }
 

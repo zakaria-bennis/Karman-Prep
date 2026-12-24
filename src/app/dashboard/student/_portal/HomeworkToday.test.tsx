@@ -69,9 +69,9 @@ vi.mock("./HomeworkChallenge", () => ({
       answer both
     </button>
   ),
-  ChallengeCard: ({ quiet, onStart }: { quiet: boolean; onStart(): void }) => (
+  ChallengeCard: ({ big, onStart }: { big: boolean; onStart(): void }) => (
     <button type="button" onClick={onStart}>
-      Challenge {quiet ? "quiet" : "bright"}
+      Challenge {big ? "big" : "small"}
     </button>
   ),
 }));
@@ -149,14 +149,33 @@ describe("Today", () => {
   it("has one bright Start, on what comes first", () => {
     data = student();
     show();
-    expect(screen.getByText("Challenge quiet")).toBeTruthy();
-    const starts = screen.getAllByRole("button", { name: /^Start (the|Central|Perc)/ });
-    expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([true, false, false]);
+    // the Challenge first (founder, 2026-12-23), then the Daily 10 takes its place
+    expect(screen.getByText("Challenge big")).toBeTruthy();
+    const bright = () =>
+      screen
+        .getAllByRole("button", { name: /^Start (the|Central|Perc)/ })
+        .map((b) => b.classList.contains(kit.go));
+    expect(bright()).toEqual([false, false, false]);
+    fireEvent.click(screen.getByText("Challenge big"));
+    fireEvent.click(screen.getByRole("button", { name: "answer both" }));
+    // its ending went on to the Daily 10; left at once, that is the big card now
+    expect(play).toHaveBeenCalledExactlyOnceWith({ kind: "daily" });
+    act(() => closed(false));
+    expect(screen.queryByText("Challenge big")).toBeNull();
+    expect(bright()).toEqual([true, false, false]);
+    expect(screen.getByText("15 min")).toBeTruthy();
     cleanup();
     data = student({ dailyDone: true });
     show();
     const next = screen.getAllByRole("button", { name: /^Start (Central|Perc)/ });
     expect(next.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
+  });
+
+  it("has one bright Start for a class or tutored student too", () => {
+    data = student({ dailyDone: true });
+    render(<Homework examOpen={false} onTrail={() => {}} />);
+    const starts = screen.getAllByRole("button", { name: /^Start (Central|Perc)/ });
+    expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
   });
 
   it("opens a lesson over the page, done when it is finished, and a set in the quiz", async () => {
@@ -195,8 +214,8 @@ describe("Today", () => {
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // its last button goes on to what is next on the day
-    fireEvent.click(screen.getByRole("button", { name: "Next: Daily 10" }));
-    expect(play).toHaveBeenCalledExactlyOnceWith({ kind: "daily" });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Challenge" }));
+    expect(screen.getByRole("button", { name: "answer both" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start Transitions" })).toBeNull();
     expect(screen.getByLabelText("4 left today")).toBeTruthy();
   });
@@ -238,7 +257,7 @@ describe("Today", () => {
     expect(says({ streak: 0, kept: null })).toBeNull();
   });
 
-  it("leads from each ending to the next thing: the Challenge after the Daily 10, then the plan", () => {
+  it("leads from each ending to the next thing, in whatever order they are done", () => {
     data = student();
     show();
     fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));

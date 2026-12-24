@@ -3,10 +3,11 @@
 // The daily challenge question (founder, 2026-11-16).
 //   ChallengeFlight  the fox flying over the city (HomeworkHero.tsx). The first time each day that the
 //                    student's home is opened it comes up by itself and asks, with Take it on and Later
-//                    (`asks`; founder, 2026-12-23: "bring back the old"); from the card's Start or the
-//                    Daily 10's ending it goes straight in. Taken on, he speeds off and the two questions
+//                    (`asks`; founder, 2026-12-23: "bring back the old"); from the card's Start it goes
+//                    straight in. Taken on, he speeds off and the two questions
 //                    come in over the city.
-//   ChallengeCard    beside the Daily 10 in the same row, with its own look, until it is done.
+//   ChallengeCard    the first thing on Today, drawn big, until it is done (founder, 2026-12-23: a short way into
+//                    the day; in the page, never floating over it).
 // Coins are not spoken of here: they appear only on Rewards.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
@@ -17,7 +18,9 @@ import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
 import { calm } from "./homeworkMotion";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
-import { CHALLENGE, tookTask, useAskedTask } from "./nextTask";
+import { about } from "@/lib/study-plan/summary";
+import { BIG, LeadStart, TIME } from "./LeadStart";
+import { CHALLENGE, CHALLENGE_MINUTES, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
@@ -255,9 +258,13 @@ export function ChallengeFlight({
 
 export function ChallengeCard({
   onStart,
+  big = false,
   quiet = false,
 }: {
   onStart: () => void;
+  /** The first thing left today (LeadStart.tsx). */
+  big?: boolean;
+  /** Something else comes first: a level check left half way. */
   quiet?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -276,20 +283,24 @@ export function ChallengeCard({
     };
   }, []);
   return (
-    <div ref={ref} className={styles.small} data-in>
-      <Mark size={40} />
+    <div ref={ref} className={`${styles.small} ${big ? `${BIG} ${styles.first}` : ""}`} data-in>
+      <Mark size={big ? 52 : 40} />
       <p>
-        <b>Challenge</b>
+        <b>Challenge {big && <small className={TIME}>{about(CHALLENGE_MINUTES)} min</small>}</b>
         <small>1 hard question per section</small>
       </p>
-      <button
-        type="button"
-        className={quiet ? kit.quiet : kit.go}
-        aria-label="Start the challenge question"
-        onClick={onStart}
-      >
-        Start
-      </button>
+      {big ? (
+        <LeadStart label="Start the challenge question" onStart={onStart} />
+      ) : (
+        <button
+          type="button"
+          className={quiet ? kit.quiet : kit.go}
+          aria-label="Start the challenge question"
+          onClick={onStart}
+        >
+          Start
+        </button>
+      )}
     </div>
   );
 }

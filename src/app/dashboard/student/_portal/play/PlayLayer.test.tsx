@@ -191,8 +191,8 @@ it("leads on from an ending: closes this one, then opens the next, as the page o
   );
   await act(async () => {});
   await press("finish");
-  await press("next Daily 10");
-  expect(screen.getByText("daily")).toBeTruthy();
+  await press("next Challenge");
+  expect(screen.getByText("challenge")).toBeTruthy();
   act(() => tookTask());
   cleanup();
   // the page that knows nothing is left has the last word

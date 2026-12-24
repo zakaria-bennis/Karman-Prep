@@ -79,7 +79,7 @@ export function verdictOf(view: EndView, share: number) {
 const OTHERS = 2;
 
 /** The next step, and the others, small. What is next on the student's day comes first, whatever the
- *  result (founder, 2026-12-23: after the Daily 10 the Challenge, mistakes or not), with the mistakes one
+ *  result (founder, 2026-12-23: what is next on the day, mistakes or not), with the mistakes one
  *  press away. The one exception is a tough set: its lesson comes first, since more questions on a skill
  *  they do not have yet teach little. Only steps with an action show. */
 export function nextFor(view: EndView, share: number, a: EndActions) {

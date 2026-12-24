@@ -9,8 +9,8 @@
 //                it, a line of words that changes (what is left, about how long), and the next
 //                class as a button with its own countdown that goes to the class.
 //   The right    the day's work, one piece under another, each tinted glass with a picture of its
-//                sort and a Start button. Today's Daily 10, until it is done, leads the day as a
-//                card of its own. Arrows step to other days, and the pieces slide in from the
+//                sort and a Start button. The Challenge, then the Daily 10, leads the day as one big
+//                card. Arrows step to other days, and the pieces slide in from the
 //                side stepped toward. Done work is behind Completed.
 //   Week         a switch lays the whole week out; pressing a day goes to it.
 // Start opens the piece's activity over the page. Left before its end, the piece stays and says how far
@@ -597,7 +597,7 @@ export default function Homework({
               key={day.from}
               day={day}
               planned={planned}
-              behind={!!check}
+              behind={planned && !!check}
               has={has}
               challenge={day.from === 0 && challenge === "card"}
               onChallenge={() => start(CHALLENGE)}

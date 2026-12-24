@@ -22,11 +22,11 @@ Nothing here is merged or deployed until he says so.
 
 - **One streak.** One finished task a day keeps it: a Daily 10, a set, a lesson, a pack of cards or the
   Challenge (8). The Pro guarantee still counts full Daily 10s on its own.
-- **The Challenge comes right after the Daily 10.** Its opening also comes up by itself the first time each day,
-  as it did before, with Take it on and Later: "1 question per subject to get the ball rolling". (35 took it
-  away; after seeing both he asked for it back.)
-- **Challenge first, even after mistakes.** It is the big button after every Daily 10; Review mistakes stays
-  beside it, smaller.
+- **The Challenge comes first, then the Daily 10.** "The main goal is to get them started with the challenge
+  question": about 5 minutes, new every day, the same two for everyone. (It came right after the Daily 10 before
+  that.) Its opening also comes up by itself the first time each day, with Take it on and Later.
+- **An ending's big button is the next thing on the day, mistakes or not;** Review mistakes stays beside it, smaller.
+- **No button floats over the page.** He saw three and agreed it covers the list, is soon ignored, and nags.
 - **The Daily 10 keeps its start card.** Two taps (25 is a no).
 
 - **No "3 quick questions" shortcut** for the streak (27 is a no).
@@ -44,7 +44,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 1 | Broken things that stop a student who wanted to go on | 1, 3, 4, 5, 9, 36, 37 | Built |
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
-| 4 | One big Start on the phone | 23, 38, 39, 32, 41 | Needs his pick from pictures |
+| 4 | One clear first thing to start | 23, 38, 39, 32, 41 | 23 and 41 built. The Library (38, 39, 32) is next |
 | 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
@@ -106,7 +106,7 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Next:** step 4, one big Start on the phone. It needs his pick from pictures.
+- **Next:** the Library half of step 4 (38, 39, 32).
 
 ## The streak is a flame (his word, 2026-12-23)
 
@@ -123,6 +123,17 @@ an ember on a short streak, a roaring flame on a long one, and full, never "like
 - With motion turned off it is a still picture.
 - It is the only flame of the streak now: Today, the quiz endings, the Library, Progress, the Streak saver's question
   (an ember, which flares back up when the day is kept) and the saver's picture on Rewards. It leaps on Today only.
+
+## The first thing on Today (his word, 2026-12-23)
+
+The Challenge is one big solid purple card in the page, with its time and a round arrow; pressing anywhere on it starts
+it. Done, the Daily 10 takes its place, as big. Everything after has the plain Start, for Cohort and Private too (41);
+the first of those turns bright once both are done. Karman's card is shorter on a phone, so the card sits higher.
+
+- For SAT prep: the Challenge alone keeps the streak, so its ending leads straight to the Daily 10. The Pro guarantee
+  still counts full Daily 10s. Watch how many go on, once it can be measured (79, 80).
+- A Cohort or Private student's week's exam keeps its own bright Start at the top: it is real test practice.
+- The student's email and the parent's list follow the same order.
 
 ## The free day, by firelight (his pick of three, 2026-12-23)
 

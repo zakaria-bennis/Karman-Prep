@@ -75,14 +75,14 @@ export function dayView(data: Read, today: string, day: string = today): DayView
       EXAM_MINUTES
     );
   add(
-    { id: "daily", name: "Daily 10", much: "10 questions", kind: mixed, sort: "daily" },
-    dailyDone ? "done" : "todo",
-    DAILY_MINUTES
-  );
-  add(
     { id: "challenge", name: "Challenge", much: "2 questions", kind: mixed, sort: "challenge" },
     challengeDone ? "done" : "todo",
     CHALLENGE_MINUTES
+  );
+  add(
+    { id: "daily", name: "Daily 10", much: "10 questions", kind: mixed, sort: "daily" },
+    dailyDone ? "done" : "todo",
+    DAILY_MINUTES
   );
   for (const { id, name, much, kind, sort, ...w } of work) {
     const late = w.from < 0 && w.state === "missing";

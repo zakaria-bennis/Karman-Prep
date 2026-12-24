@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What each ending leads on to. The day's next task comes first, whatever the result (founder, 2026-12-23:
-// after the Daily 10 the Challenge, mistakes or not); a tough set's lesson is the one exception.
+// what is next on the day, mistakes or not); a tough set's lesson is the one exception.
 // A review's ending: Every mistake put right is the good end of it: the way on is new
 // questions, never "Review more" onto an empty review.
 import { expect, it, vi } from "vitest";

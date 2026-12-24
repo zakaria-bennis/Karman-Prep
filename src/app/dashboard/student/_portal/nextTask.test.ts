@@ -17,20 +17,20 @@ const names = (over: Partial<Parameters<typeof tasksLeft>[0]> = {}) =>
   tasksLeft({ dailyDone: false, challengeDone: false, work: plan, ...over }).map((t) => t.name);
 
 it("lists what is left in the order Today shows it", () => {
-  expect(names()).toEqual(["Daily 10", "Challenge", "Central ideas", "Percentages", "Transitions"]);
+  expect(names()).toEqual(["Challenge", "Daily 10", "Central ideas", "Percentages", "Transitions"]);
   expect(names({ dailyDone: true, challengeDone: true, work: [] })).toEqual([]);
 });
 
 it("leaves out what cannot be started: locked, done, or asking for questions Free has used up", () => {
   const done = { ...plan[0], state: "done" as const };
   expect(names({ work: [done, work("set", "m-circles", true)] })).toEqual([
-    "Daily 10",
     "Challenge",
+    "Daily 10",
   ]);
   expect(names({ out: true })).toEqual(["Challenge", "Central ideas", "Transitions"]);
   // a class's piece with nowhere to go yet
   const waiting = { ...plan[1], task: undefined, href: null };
-  expect(names({ work: [waiting] })).toEqual(["Daily 10", "Challenge"]);
+  expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);
 });
 
 it("says about how long, to the nearest five minutes, and nothing when nobody knows", () => {

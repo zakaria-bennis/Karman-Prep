@@ -84,8 +84,8 @@ export function studentEmail(
     minutes += takes;
   };
   if (examToday) add({ name: "Full-length exam", much: "2 hours 14 minutes" }, EXAM_MINUTES);
-  if (!data.today.dailyDone) add({ name: "Daily 10", much: "10 questions" }, DAILY_MINUTES);
   if (!data.today.challengeDone) add({ name: "Challenge", much: "2 questions" }, CHALLENGE_MINUTES);
+  if (!data.today.dailyDone) add({ name: "Daily 10", much: "10 questions" }, DAILY_MINUTES);
   for (const w of data.homework.work)
     if (w.from === 0 && w.state === "todo" && w.task && !w.task.locked)
       add({ name: w.name, much: w.much }, minutesOf(w));

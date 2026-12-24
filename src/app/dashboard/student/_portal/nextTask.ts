@@ -1,10 +1,11 @@
 // What is left of the student's day, in the order Today lists it, so every ending can name the next thing
-// (founder, 2026-12-23: the Challenge follows the Daily 10, then the plan's own tasks).
+// (founder, 2026-12-23: the Challenge first, a short way in; then the Daily 10, then the plan's own tasks).
 //   tasksLeft    pure: the list, from what the page or the account knows
 //   useNextTask  for an activity started anywhere but Today: the next one, which opens on the home page
 //   startAtHome  asks the home page for one; the portal turns to it (Shell.tsx), and it starts it
 import { useSyncExternalStore } from "react";
 import { isLocked } from "@/lib/portal/locks";
+import { about } from "@/lib/study-plan/summary";
 import type { Work } from "./homeworkData";
 import { DAILY, keyOf, startOf } from "./homeworkStart";
 import { usePortalData } from "./portalData";
@@ -47,8 +48,8 @@ export function tasksLeft({
   const asks = (w: Work) => ["set", "review", "trial"].includes(w.task?.type ?? "");
   const starts = (w: Work) => !real || !!(w.task || w.review || w.href);
   return [
-    ...(dailyDone || out ? [] : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
+    ...(dailyDone || out ? [] : [{ id: DAILY, name: "Daily 10", minutes: DAILY_MINUTES }]),
     ...work
       .filter((w) => w.state === "todo" || w.state === "missing")
       .filter((w) => starts(w) && !w.task?.locked && !(out && asks(w)))
@@ -61,7 +62,7 @@ export const stepTo = (task: Task | undefined, go: (id: string) => void): NextSt
   task
     ? {
         name: task.name,
-        ...(task.minutes ? { minutes: Math.max(5, Math.round(task.minutes / 5) * 5) } : {}),
+        ...(task.minutes ? { minutes: about(task.minutes) } : {}),
         go: () => go(task.id),
       }
     : null;

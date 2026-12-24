@@ -11,6 +11,8 @@ import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
 import { calm, cut, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
+import { BIG, LeadStart, TIME } from "./LeadStart";
+import { DAILY_MINUTES } from "./nextTask";
 import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
@@ -19,6 +21,7 @@ import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
 import { openTrialOffer } from "./trial/offerStore";
 import { fullLengthTest } from "@/lib/student/quiz-routes";
+import { about } from "@/lib/study-plan/summary";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
  *  Start button. Started and left, it stays where it was and says how far they got. It leaves the list
@@ -159,12 +162,12 @@ export function Item({
 export function DailyTen({
   onStart,
   begun,
-  quiet = false,
+  big = false,
 }: {
   onStart: () => void;
   begun?: Begun;
-  /** Something else comes first today: its Start is the plain button. */
-  quiet?: boolean;
+  /** It is the first thing left today: the big card, with the one bright Start (LeadStart.tsx). */
+  big?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -203,8 +206,9 @@ export function DailyTen({
       rises.forEach((r) => r.kill());
     };
   }, []);
+  const begin = begun ? "Keep going with the Daily 10" : "Start the Daily 10";
   return (
-    <div ref={ref} className={styles.daily} data-work="daily" data-in>
+    <div ref={ref} className={`${styles.daily} ${big ? BIG : ""}`} data-work="daily" data-in>
       {/* molten light that flows, and embers that rise through it */}
       <span className={styles.molten} aria-hidden="true" />
       {Array.from({ length: 9 }, (_, n) => (
@@ -218,11 +222,10 @@ export function DailyTen({
       ))}
       <p>
         <b>
-          Daily 10
-          {begun && (
-            <small>
-              {" "}
-              {begun.answered} of {begun.total}
+          Daily 10{" "}
+          {(begun || big) && (
+            <small className={big ? TIME : undefined}>
+              {begun ? `${begun.answered} of ${begun.total}` : `${about(DAILY_MINUTES)} min`}
             </small>
           )}
         </b>
@@ -232,14 +235,13 @@ export function DailyTen({
           ))}
         </span>
       </p>
-      <button
-        type="button"
-        className={quiet ? kit.quiet : kit.go}
-        aria-label={begun ? "Keep going with the Daily 10" : "Start the Daily 10"}
-        onClick={onStart}
-      >
-        {begun ? "Keep going" : "Start"}
-      </button>
+      {big ? (
+        <LeadStart label={begin} onStart={onStart} />
+      ) : (
+        <button type="button" className={kit.quiet} aria-label={begin} onClick={onStart}>
+          {begun ? "Keep going" : "Start"}
+        </button>
+      )}
     </div>
   );
 }

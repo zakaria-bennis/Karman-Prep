@@ -1,0 +1,135 @@
+/*
+ * The first thing on Today, drawn big (founder, 2026-12-23): the Challenge, then the Daily 10. The card lies in the
+ * page, never over it, and all of it starts the task: the round button's own area covers the card.
+ */
+.big.big {
+  min-height: 116px;
+  padding: 14px 18px 14px 20px;
+  border-radius: 26px;
+}
+
+.big.big b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  font-size: 30px;
+}
+
+.big.big .time {
+  margin: 0;
+  font: 600 15px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.big .start.start {
+  position: static;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  min-width: 0;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.big .start::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+}
+
+/* the press is the whole card's: a button that moved or was filtered would take its area back from under the finger */
+.big .start.start:is(:hover, :active) {
+  filter: none;
+  transform: none;
+}
+
+.start svg {
+  width: 28px;
+  height: 28px;
+  transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* the keyboard's ring goes round the whole card, which is what it presses */
+.big:has(.start:focus-visible) {
+  outline: 3px solid var(--focus-ink, currentColor);
+  outline-offset: 3px;
+}
+
+.big .start.start:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .big:hover .start svg {
+    translate: 3px 0;
+  }
+}
+
+.big:active {
+  scale: 0.985;
+}
+
+/* beside another card, its corners are that card's */
+@media (min-width: 960px) {
+  .big.big,
+  .big .start::after {
+    border-radius: 20px;
+  }
+}
+
+/* on a phone the time stays beside the name */
+@media (max-width: 599px) {
+  .big.big {
+    gap: 10px;
+    padding: 14px 16px 14px 14px;
+  }
+
+  .big.big > p {
+    padding-left: 4px;
+  }
+
+  .big.big > svg {
+    width: 42px;
+    height: 42px;
+  }
+
+  .big.big b {
+    font-size: 27px;
+  }
+
+  .big .start.start {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* the narrowest: the words need the picture's room */
+@media (max-width: 379px) {
+  .big.big > svg {
+    display: none;
+  }
+}
+
+@media (max-width: 349px) {
+  .big.big b {
+    column-gap: 8px;
+    font-size: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start svg {
+    transition: none;
+  }
+
+  .big:active {
+    scale: none;
+  }
+}
