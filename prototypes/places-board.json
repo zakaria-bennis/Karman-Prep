@@ -144,12 +144,15 @@
     "glow-lagoon": [
       95,
       80
+    ],
+    "lone-volcano": [
+      96,
+      93
     ]
   },
   "passed": [],
   "now": [
     "fjord",
-    "lone-volcano",
     "flower-meadow",
     "green-hills",
     "coast",
