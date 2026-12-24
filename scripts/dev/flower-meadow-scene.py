@@ -44,7 +44,7 @@ steep = np.clip((m.slope(land, side, ahead, 14) - 33) / 14, 0, 1) * np.clip((ahe
 shattered = np.clip(0.4 + 0.55 * m.over(blot, side + z, ahead * 0.6 + z, 1300) + 0.4 * m.over(small, side + 0.5 * z, z, 430), 0, 1.6)
 z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 2.6), (88, 1.1)))
 dips = np.clip(m.hollow(land, side, ahead, 36) / 8, -1, 1) * np.clip((ahead - 3300) / 900, 0, 1)
-turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.5 - ahead / 1300, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.4 - ahead / 420, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
 p = m.Paint("land")
 c = p.tone(p.seen(land), 0.503, 0.86, 0.78)
 crack, coarse, fine = p.relief("marble_cliff_05", 62, 0.4), p.relief("marble_cliff_05", 210, 1.1), p.relief("marble_cliff_05", 23, 1.9)
@@ -87,7 +87,7 @@ def wood(x, y):
 # ---- the meadow
 green = dict(hue=0.514, sat=1.0, value=1.75, through=0.5)
 blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_02", dry=0.18, **green)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.12, cut="flat", **green), m.leaves("grass_medium_02", dry=0.35, cut="flat", **green)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.08, cut="flat", **{**green, "value": 2.5}), m.leaves("grass_medium_02", dry=0.15, cut="flat", **{**green, "value": 2.2})
 wide_blade = m.leaves("grass_bermuda_01", hue=0.505, sat=0.85, value=1.45)
 herb = dict(value=1.35, through=0.35)
 YELLOW, WHITE = (0.90, 0.58, 0.03), (0.95, 0.92, 0.86)
@@ -130,7 +130,7 @@ def bloom(kind, lod, number, wide, low, high, seed, clump=0.6):
 tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.42, 1.25, 2), (150, 900, 9, 2, 0.12, 1.9, 3), (900, 2600, 14, 2, 0.04, 2.4, 2)]
 for start, end, wide, lod, thin, big, kinds in tiers:
     x, y = m.places(start, end, wide * 1.22, HALF, wide)
-    keep = m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
+    keep = m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < (0.35 if start < 150 else 0.95))
     m.spread(f"grass {lod}", [m.patch("grass", meadow(lod, thin, big), wide, seed=k) for k in range(kinds)], x[keep], y[keep], ground, 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
 
 # taller growth and small bushes break up the open ground
@@ -161,7 +161,7 @@ for kind, number, low, high, like, close in (
     ("balsamroot", 13, 1.4, 2.8, 0.75, 1.0), ("lupine", 14, 0.55, 1.35, 0.80, 1.1), ("paintbrush", 11, 0.38, 0.75, 0.45, 1.0), ("geranium", 22, 2.4, 4.4, 0.55, 0.9), ("daisy", 10, 1.3, 2.3, 0.50, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
     ("dandelion", 5, 1.6, 2.3, 0.3, 0.6), ("celandine", 5, 1.6, 2.4, 0.25, 0.7), ("spike", 6, 0.8, 1.5, 0.3, 1.3),
 ):  # fmt: skip
-    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16), (420, 1100, 10.0, 2, 0.08)):
+    for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.18), (420, 1100, 10.0, 2, 0.13)):
         x, y = m.places(start, end, wide * (1.2 if start < 9 else 0.8), HALF, wide)
         much = np.clip(0.34 + 0.42 * (m.over(drift[kind], x, y, 75) + 0.5 * m.over(drift[kind], x + 31, y, 260) + like - 0.5), 0.02, 1)
         keep = (rng.uniform(size=len(x)) < much) & m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)

@@ -136,7 +136,7 @@ for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  
     print("far bushes", len(x), flush=True)
 # the cottonwoods along the creek, in the last gold of the year, some already bare
 cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
-m.gild(cottonwood, (0.56, 0.33, 0.04), (0.36, 0.21, 0.05))
+m.gild(cottonwood, (0.64, 0.38, 0.035), (0.48, 0.23, 0.03))
 x, y = m.places(600, 7600, 7.5, HALF, 30)
 red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
 ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)
@@ -173,10 +173,8 @@ def aspens(x, y):
 
 
 snag = kit.grab("dead_quiver_branch_01", ["dead_quiver_branch_01"])
-x, y = m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (7000, 9500, 12500, 16500), 1, 10.5, 1900, most=330000, keep=lambda x, y: ~aspens(x, y))
-gold = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
-m.gild(gold, (0.62, 0.36, 0.035), (0.50, 0.22, 0.025))
-m.forest("aspens", gold, land, ground, EYE, HALF, (6400, 9000, 13000), 1, 9.5, 2600, dark=0.52, apart=5.2, most=60000, keep=aspens)
+x, y = m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (7000, 9500, 12500, 16500), 1, 10.5, 1900, most=300000, keep=lambda x, y: ~aspens(x, y))
+m.forest("aspens", cottonwood[:1], land, ground, EYE, HALF, (6400, 9000, 13000), 1, 9.5, 2600, dark=0.52, apart=5.2, most=60000, keep=aspens)
 dead = rng.uniform(size=len(x)) < 0.02
 m.spread("snags", snag, x[dead] + 3, y[dead], ground, rng.uniform(4, 11, dead.sum()) / 0.44, None, 0.2, 0.0, 0.12)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")

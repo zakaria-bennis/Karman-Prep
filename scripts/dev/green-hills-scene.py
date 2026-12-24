@@ -52,8 +52,8 @@ def fields(x, y):
     open_ = np.clip(1.3 - 2.6 * wooded(x, y), 0, 1)
     lean = np.clip((30 - m.slope(land, x, y, 20)) / 10, 0, 1)
     near = np.clip(1.3 - y / 260, 0, 1)
-    a = near * (m.over(small, x, y * 0.8, 46) * 0.8 - 0.1) + (1 - near) * (m.over(blot, x + 300, y, 1500) * 0.9 + m.over(small, x, y, 420) * 0.35 - 0.62)
-    b = near * (m.over(small, x + 90, y * 0.8, 61) * 0.8 - 0.35) + (1 - near) * (m.over(blot, x - 1400, y + 700, 1700) * 0.9 + m.over(small, x + 50, y, 380) * 0.35 - 0.55)
+    a = near * (m.over(small, x, y * 0.8, 46) * 0.8 + 0.12) + (1 - near) * (m.over(blot, x + 300, y, 1500) * 0.9 + m.over(small, x, y, 420) * 0.35 - 0.62)
+    b = near * (m.over(small, x + 90, y * 0.8, 61) * 0.8 - 0.1) + (1 - near) * (m.over(blot, x - 1400, y + 700, 1700) * 0.9 + m.over(small, x + 50, y, 380) * 0.35 - 0.55)
     return np.clip(a, 0, 1) * open_ * lean, np.clip(b, 0, 1) * open_ * lean
 
 
@@ -97,7 +97,7 @@ turf.data.materials.append(p.m)
 green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
 STRAW = dict(straw=(0.34, 0.27, 0.13))
 blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.05, **STRAW, **green), m.leaves("grass_medium_02", dry=0.15, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **{**green, "value": 3.6, "hue": 0.53}), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **{**green, "value": 0.75, "hue": 0.55, "sat": 1.3})
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **{**green, "value": 5.5, "hue": 0.52}), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **{**green, "value": 1.7, "hue": 0.53, "sat": 1.2})
 
 
 def grass_of(lod, thin, big):
@@ -111,7 +111,7 @@ def grass_of(lod, thin, big):
     return lambda: kinds + ([(g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.2 * big)] if lod < 2 else [])
 
 
-m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 6, 3, grass_of(2, 0.13, 1.6)), (900, 3400, 11, 3, grass_of(2, 0.030, 2.2))], ground, EYE, HALF, vary=0.45)
+m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 700, 6, 3, grass_of(2, 0.11, 1.5))], ground, EYE, HALF, vary=0.45)
 herb = dict(value=1.2, through=0.35, patches=False)
 BLOOM = [m.plants("flower_ursinia", "_[abcd]_LOD1"), m.leaves("flower_ursinia", hue=0.492, vary=0.4, patches=False, value=1.25, through=0.35)]
 RAPE = [m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.4, patches=False, value=1.35, through=0.35)]

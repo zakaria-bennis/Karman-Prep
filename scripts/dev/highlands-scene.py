@@ -76,7 +76,7 @@ wide = m.slope(land, side, ahead, 30)
 # rock breaks through where the ground is steep, or where the laser found it broken
 broken = np.abs(z - m.gaussian_filter(z, 5)) + np.abs(lean - wide) * 0.03
 bare = np.clip((lean - 40) / 22 + (broken - 0.55) * 0.35, 0, 1) * np.clip((ahead - 700) / 400, 0, 1)
-scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.66 - land.leafy(side, ahead)) / 0.2, 0, 1) * np.clip(0.45 + 0.8 * m.over(small, side * 0.9 + ahead * 0.12, ahead * 0.10, 260), 0.05, 1.3)
+scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.52 - land.leafy(side, ahead)) / 0.2, 0, 1) * np.clip(0.45 + 0.8 * m.over(small, side * 0.9 + ahead * 0.12, ahead * 0.10, 260), 0.05, 1.3)
 # the true ribs, ledges and cracks, as far apart as the laser saw them, brought out as low sun and a sharp lens would
 broken_up = np.clip(0.45 + 0.5 * m.over(blot, side + z, ahead * 0.5 + z, 420) + 0.35 * m.over(small, side + 0.5 * z, z, 170), 0, 1.5)  # slabs here, shattered there
 ribs, edges = land.stands_out(side, ahead, 7), land.stands_out(side, ahead, 2.2)
@@ -94,7 +94,7 @@ stone = p.mix(0.35, stone, p.tone(true, 0.5, 0.6, 0.95))
 stone = p.mix(0.9, stone, p.ramp(p.sum("ADD", p.sum("MULTIPLY", coarse, 0.4), p.sum("ADD", p.sum("MULTIPLY", crack, 0.35), p.sum("MULTIPLY", fine, 0.25))), (0.34, 0.26), (0.62, 1.08)), "MULTIPLY")
 # hollows: sphagnum and black peat; flats: deer grass, still green; knolls: heather. And the true tones, from above
 moor = p.ramp(p.sum("ADD", p.number("dry"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("blot"), 0.5), 0.45)), (0.10, (0.040, 0.042, 0.014)), (0.26, (0.080, 0.092, 0.024)), (0.42, (0.118, 0.122, 0.034)), (0.60, (0.128, 0.120, 0.042)), (0.74, (0.080, 0.066, 0.034)), (0.95, (0.066, 0.046, 0.034)))
-moor = p.mix(p.sum("MULTIPLY", p.number("far"), 0.28), moor, p.tone(true, 0.44, 1.0, 1.05))
+moor = p.mix(p.sum("MULTIPLY", p.number("far"), 0.55), moor, p.tone(true, 0.44, 1.0, 1.05))
 for grain, low, high in ((tuft, 0.66, 1.2), (turfy, 0.70, 1.15)):
     moor = p.mix(1.0, moor, p.ramp(grain, (0.3, low), (0.7, high)), "MULTIPLY")
 moor = p.mix(1.0, moor, p.ramp(p.number("damp"), (0.3, 1.18), (0.85, 0.45)), "MULTIPLY")
@@ -105,8 +105,8 @@ moor = p.mix(p.ramp(p.number("path"), (0.35, 0.0), (0.75, 0.95)), moor, trodden)
 rubble, turf_there, turfy_there = p.turfed("aerial_rocks_01", 80, 0.7, 0.45, 0.85, 0.62)
 heath_rock, heath_turf, heath_turfy = p.turfed("aerial_rocks_04", 80, 2.1, 0.425, 0.80, 0.85)
 slope_ground = p.mix(p.ramp(p.number("blot"), (0.42, 0.0), (0.58, 1.0)), p.mix(turfy_there, rubble, turf_there), p.mix(heath_turfy, heath_rock, heath_turf))
-moor = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.55, 0.0), (1.0, 1.0)), 0.72), moor, slope_ground)
-flowers = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("bloom"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", fine, turfy), 1.0), 0.45)), (0.50, 0.0), (0.68, 1.0)), p.ramp(p.number("far"), (0.02, 0.25), (0.4, 0.55)))
+moor = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.55, 0.0), (1.0, 1.0)), 0.45), moor, slope_ground)
+flowers = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("bloom"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", fine, turfy), 1.0), 0.45)), (0.50, 0.0), (0.68, 1.0)), p.ramp(p.number("far"), (0.02, 0.25), (0.4, 0.38)))
 moor = p.mix(flowers, moor, p.mix(1.0, p.ramp(turfy, (0.25, 0.45), (0.75, 1.35)), (0.128, 0.064, 0.098, 1), "MULTIPLY"))
 banks = p.mix(p.relief("marble_cliff_05", 5, 0.2), (0.050, 0.045, 0.042, 1), (0.255, 0.240, 0.225, 1))  # washed stones
 moor = p.mix(p.ramp(p.sum("ADD", p.number("brook"), p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.35)), (0.12, 0.0), (0.30, 0.85)), moor, banks)
