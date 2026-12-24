@@ -390,7 +390,7 @@ included: Included in {plan}.
 ## 61 About: opening
 headline: SAT prep where parents can see everything.
 text: Karman prints every rule of its guarantee where you can read it, and shows parents and tutors every answer a student gives. No black box. No "just trust us."
-button: Start free
+button: Get your study plan
 second button: See how we teach
 stat: +${TR.averageGain}
 stat label: points, on average, for our 1:1 students
@@ -415,7 +415,7 @@ note: Catch us breaking one and you can quote this page back at us.
 ## 65 About: close
 headline: Try Karman for free.
 text: Your student gets ${FREE.questionLimit} practice questions and a full-length practice test. You see exactly how we teach before you spend a dollar. No catch.
-button: Start free
+button: Get your study plan
 
 ## 71 FAQ
 next start: The week of {start}.

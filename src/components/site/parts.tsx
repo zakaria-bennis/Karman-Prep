@@ -33,7 +33,7 @@ export function Arrow() {
 export const delay = (d: number) => ({ "--d": `${d}s` }) as CSSProperties;
 
 /** The one highlighted button: marigold, black words, the arrow in a black circle.
- *  Start free or Get your study plan, for someone already signed in, is "Go to my portal" (founder, 2026-12-08: one press, on
+ *  Get your study plan, for someone already signed in, is "Go to my portal" (founder, 2026-12-08: one press, on
  *  his iPhone too). Both are in the page as it arrives, and SitePage's boot script picks one before
  *  anything is drawn (data-in; .when-in and .when-out in painted.css), so the button is a real link to
  *  the portal before any script has run, and its words never change under the finger. */
