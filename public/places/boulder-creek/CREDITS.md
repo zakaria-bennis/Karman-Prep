@@ -4,7 +4,7 @@ arc-second), public domain. Everything else solid in the picture is a real scan 
 
 - Boulders and stones: Boulder 01, Namaqualand Boulder 02 to 06, Rock 07, Stone 01.
 - Trees and plants: Pine Tree 01, Fir Tree 01, Pine Sapling Small, Pine Sapling Medium, Fir Sapling Medium, Dead Tree Trunk, Dry Branches Medium 01, Bark Debris 01, Shrub 02, Shrub 04, Moss 01, Grass Medium 01.
-- Rock and ground (textures): Marble Cliff 05, Cliff Side, Dark Rock, Gray Rocks, Rocks Ground 09, Forest Floor, Ganges River Pebbles.
+- Rock and ground (textures): Marble Cliff 05, Cliff Side, Gray Rocks, Rocks Ground 09, Forest Floor, Ganges River Pebbles.
 - Skies: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Moonrise (Pure Sky).
 
 The creek's course and foam are worked out with the shallow-water equations over that ground (scripts/dev/streams-water.py).
