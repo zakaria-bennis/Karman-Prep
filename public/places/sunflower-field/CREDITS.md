@@ -6,5 +6,5 @@
 - **Trees:** Island Tree 01, Island Tree 02, Tree Small 02. Poly Haven, CC0.
 - **Grass and weeds:** Grass Medium 01, Weed Plant 02. Poly Haven, CC0.
 - **Earth:** Dry Ground Rocks, Red Laterite Soil Stones, Withered Grass. Poly Haven, CC0.
-- **Skies:** Wasteland Clouds (Pure Sky), Qwantani Sunset (Pure Sky). Poly Haven, CC0.
+- **Skies:** Wasteland Clouds (Pure Sky), Kloppenheim 06 (Pure Sky). Poly Haven, CC0.
 - **Made in code:** the sunflowers, the wind and the shadows of clouds.

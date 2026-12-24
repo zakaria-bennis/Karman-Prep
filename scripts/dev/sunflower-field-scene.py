@@ -3,7 +3,7 @@ code (meadows-sunflower.py).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/sunflower-field/CREDITS.md>
     python scripts/dev/places/assets.py 2k dry_ground_rocks red_laterite_soil_stones withered_grass
-    python scripts/dev/places/assets.py 16k qwantani_sunset_puresky wasteland_clouds_puresky
+    python scripts/dev/places/assets.py 16k kloppenheim_06_puresky wasteland_clouds_puresky
     python scripts/dev/sunflower-field-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -92,9 +92,8 @@ x, y = m.places(330, 2600, 14, HALF, 10)
 ok = (inside(x, y) < -6) & (rng.uniform(size=len(x)) < np.clip(0.012 + 0.03 * m.over(small, x, y, 700), 0.001, 0.1))
 m.spread("lone trees", trees, x[ok], y[ok], ground, rng.uniform(4.0, 10.0, ok.sum()) / 4.6, None, 0.3, 0.0, 0.05)
 
-if light == "night":  # a gold moon just up behind the heads
-    m.photographed("qwantani_sunset_puresky", -12, 7, 1.1, (1, 0.66, 0.36), 0.42, face=0.17, shown=0.8, angle=2)
-    m.moon(-12, 6.2)
+if light == "night":  # the low sun behind the heads, their rims lit
+    m.photographed("kloppenheim_06_puresky", 9, 7, 7.0, (1, 0.60, 0.26), 0.34, face=0.625, shown=0.75, angle=1.2)
 else:
     m.photographed("wasteland_clouds_puresky", 138, 17, 5.2, (1, 0.80, 0.56), 0.42, face=0.135, shown=1.0, angle=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

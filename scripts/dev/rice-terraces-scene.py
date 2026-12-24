@@ -4,7 +4,7 @@ paddies follow the true contours, one step at a time.
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/rice-terraces/CREDITS.md>
     python scripts/dev/places/assets.py 2k red_laterite_soil_stones leafy_grass
-    python scripts/dev/places/assets.py 16k qwantani_dusk_2_puresky kloppenheim_06_puresky
+    python scripts/dev/places/assets.py 16k hilly_terrain_01_puresky kloppenheim_06_puresky
     python scripts/dev/rice-terraces-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -153,8 +153,8 @@ for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
     print("trees", near, len(x), flush=True)
     m.spread(f"trees {near}", trees, x, y, ground, np.clip(rng.lognormal(np.log(tall), 0.3, len(x)), 3, 20) / 4.6, None, 0.3, 0.0, 0.05)
 
-if light == "night":  # before sunrise: the first pink of the sky in every terrace
-    m.photographed("qwantani_dusk_2_puresky", -20, 6, 0.35, (1, 0.50, 0.42), 0.62, face=0.56, shown=1.0, angle=20)
+if light == "night":  # the sun is down: a pale green and yellow sky, another piece of it in every step
+    m.photographed("hilly_terrain_01_puresky", -16, 8, 0.4, (1, 0.86, 0.56), 0.55, face=0.555, shown=1.0, angle=20)
 else:
     m.photographed("kloppenheim_06_puresky", -43, 9, 8.0, (1, 0.66, 0.40), 0.60, face=0.48, shown=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

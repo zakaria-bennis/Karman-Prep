@@ -15,7 +15,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   near = min(near > far * 3. ? far : near, 2200.);
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .12;
   light *= mix(1., shadow(at, dir, 3200., .55, 60., 400.), uLight);
-  light = airlight(light, dir, near, mix(60000., 52000., uLight), mix(vec3(.070, .056, .046), vec3(.50, .54, .56), uLight));
+  light = airlight(light, dir, near, mix(60000., 52000., uLight), mix(vec3(.120, .078, .036), vec3(.50, .54, .56), uLight));
   return mix(light, sky, smoothstep(17000., 30000., far));
 }
 `;
