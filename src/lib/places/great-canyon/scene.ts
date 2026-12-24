@@ -29,4 +29,4 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("great-canyon", { shader, drift: [0.3, 0.3, 0.14] });
+export const load = loadPlate("great-canyon", { shader, drift: [0.22, 0.22, 0.1] });

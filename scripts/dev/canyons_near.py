@@ -42,7 +42,7 @@ def cut_out(photo, outline, wide=1600, band=9):
     return (img[..., ::-1].astype("f4") / 255) ** 2.2, alpha, (*(low / k), *(high / k))
 
 
-def rock(name, photo, outline, place, far, camera, tint, flat=0.55, hue=0.6, relief=1.0, cells=5):
+def rock(name, photo, outline, place, far, camera, tint, flat=0.55, hue=0.6, relief=1.0, cells=5, white=None):
     """`place`(x, y) says where a point of the photograph (1600 wide) lands in our picture (0 to 1 from the left, from
     the top); `far`(x, y) how many metres off it is; `camera`: eye height, pitch, half its width in degrees, and
     height by width. `tint`: the rock's mean colour here."""
@@ -50,6 +50,8 @@ def rock(name, photo, outline, place, far, camera, tint, flat=0.55, hue=0.6, rel
     import scene_kit as kit
 
     c, alpha, box = cut_out(photo, outline)
+    if white is not None:  # what that light's own colour made of something gray
+        c = c * (np.mean(white) / np.array(white, "f4"))
     gray = c @ np.array([0.3, 0.55, 0.15], "f4")
     s = c.shape[1] / 14
     around = gaussian_filter(gray * alpha, s) / np.maximum(gaussian_filter(alpha, s), 1e-3)

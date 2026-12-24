@@ -99,7 +99,7 @@ def joints(x, y, seed, ways, apart, wander):
 
 
 def land(ground, beds, eye, half, start, end, grid, material, colour, scans, low, sizes=(40, 160, 700), scale=420.0,
-         ways=(20, 78, 131), apart=14.0, out=1.3, block=1.6, crack=1.6, rough=1.0, seed=3, name="land", even=160, slick=None):
+         ways=(20, 78, 131), apart=14.0, out=1.3, block=1.6, crack=1.6, rough=1.0, seed=3, name="land", even=160, slick=None, quiet=0):
     """The land the picture shows, cut into rock. `colour(x, y, z, n, steep, bed, field)` gives its tint."""
     p, seen = canyon.fan(ground, eye, half, start, end, int(grid[0]), int(grid[1]), low, even)
     n = canyon.facing(p)
@@ -124,6 +124,9 @@ def land(ground, beds, eye, half, start, end, grid, material, colour, scans, low
     # a far cliff shows no more than its larger pieces: push grows with the size of a dot there
     wide = np.clip(far / 900, 0.6, 4)
     firm = np.clip((0.80 - rise) / 0.14, 0, 1)  # loose slopes lie at 35 degrees and have no cracks
+    if quiet:  # nearer than this many metres it is the valley's floor, never rock
+        still = np.clip(far / quiet - 1, 0, 1)
+        firm, steep = firm * still, steep * still
     p = p + n * ((push * wide * firm + rough * deep * steep))[..., None].astype("f4")
     split = 0
     if slick is not None:
