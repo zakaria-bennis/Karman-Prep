@@ -30,11 +30,11 @@ smooth = w.gaussian_filter(swell, 9, mode="wrap")
 
 # ---- the ground: a wood's floor under snow, humped over roots and old stumps, and the way people walk, half snowed in
 def path(y):
-    return 0.35 + 1.5 * np.sin(y / 9.0 + 0.5) + 0.020 * y
+    return 0.35 + 1.5 * np.sin(y / 9.0 + 0.5) + 0.020 * y + 0.011 * np.clip(np.asarray(y) - 24, 0, 60) ** 2  # and it bends away between the trees
 
 
 def ground(x, y):
-    z = 0.50 * w.lay(smooth, x, y, 46, 0.4, 1.0) + 0.16 * w.lay(smooth, x + 5, y + 2, 11, 1.1) + 0.045 * w.lay(swell, x, y, 3.7, 0.2) + 0.010 * y
+    z = 0.50 * w.lay(smooth, x, y, 46, 0.4, 1.0) + 0.16 * w.lay(smooth, x + 5, y + 2, 11, 1.1) + 0.045 * w.lay(swell, x, y, 3.7, 0.2) + 0.010 * y + 5.5 * np.clip((np.asarray(y) - 70) / 170, 0, 1) ** 2
     d = (x - path(y)) / 0.62
     return z - 0.13 * np.exp(-(d**4)) + 0.035 * np.exp(-(((np.abs(d) - 1.35) / 0.4) ** 2))
 
@@ -51,7 +51,7 @@ spots = [(-1.75, 4.3), (-3.6, 6.6), (3.15, 5.4), (4.7, 8.2), (-2.3, 9.4), (2.4, 
 for _ in range(26000):
     y = 7.5 + 250 * r.uniform() ** 0.62
     x = r.uniform(-1, 1) * (y * 0.72 + 4)
-    if abs(x - path(y)) < 1.4 + 0.05 * y or r.uniform() < 0.55 * math.exp(-(((y - 34) / 14) ** 2) - ((x - 4) / 16) ** 2):
+    if abs(x - path(y)) < 1.4 + 0.05 * y or r.uniform() < 0.45 * math.exp(-(((y - 30) / 11) ** 2) - ((x - 2) / 12) ** 2):
         continue
     near = np.hypot(*(np.array(spots) - (x, y)).T).min()
     if near < (0.45 if r.uniform() < 0.05 else 2.1 + 0.9 * math.sin(x / 7) * math.sin(y / 9)):
@@ -89,7 +89,7 @@ def bark():
     at = p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="SINE").outputs[0], thick), p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="COSINE").outputs[0], thick), up).outputs[0]
     wide = lambda a, b, scale, detail, rough=0.6: p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (a, a, b)).outputs[0], None, scale, detail, rough).outputs[0]  # noqa: E731
     lines = p.ramp(wide(5.0, 95.0, 1.0, 3.0), (0.55, 0.0), (0.62, 1.0))  # the pores, long and thin, lying across
-    band = p.ramp(wide(1.0, 7.0, 1.0, 4.0), (0.45, 0.0), (0.62, 1.0))  # many of them here, hardly one there
+    band = p.ramp(wide(1.0, 3.0, 1.0, 5.0), (0.47, 0.0), (0.60, 1.0))  # many of them here, hardly one there
     lines = p.sum("MULTIPLY", lines, p.sum("ADD", 0.25, p.sum("MULTIPLY", band, 0.75)))
     torn = wide(4.5, 2.2, 1.6, 7.0, 0.7)  # black where the bark has split
     split = p.ramp(p.sum("ADD", torn, p.ramp(up, (0.0, 0.26), (2.2, 0.0))), (0.59, 0.0), (0.65, 1.0))
@@ -120,7 +120,7 @@ def trunk(tree):
     up = line[:, 2] - line[0, 2] - 0.2
     turn = np.linspace(0, math.tau, 56)
     knots = w.soft((256, 64), (7, 2.5), 5)
-    lump = 1 + 0.045 * knots[(up[:, None] * 13 % 256).astype(int), (turn / math.tau * 63).astype(int) % 63][:, :]
+    lump = 1 + 0.095 * knots[(up[:, None] * 13 % 256).astype(int), (turn / math.tau * 63).astype(int) % 63][:, :]
     lump = w.gaussian_filter(lump, (3, 1), mode=("nearest", "wrap"))
     foot = 1 + (0.55 + 0.35 * np.sin(turn * 4 + 1)) * np.exp(-np.clip(up, 0, None) / 0.16)[:, None]
     ring = wide[:, None] * lump * foot
@@ -135,7 +135,7 @@ def trunk(tree):
 kinds = []
 for k in range(9):
     tall = r.uniform(13, 18)
-    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.30, 0.27, 0.25) if k > 6 else (0.13, 0.10, 0.09), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.26, 0.42), limb=0.5)
+    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.40, 0.375, 0.355), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.26, 0.42), limb=0.5)
     kinds.append((tree, trunk(tree)))
 for k, (x, y) in enumerate(spots):
     size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.022, 2)
@@ -155,10 +155,10 @@ for o in blades:
         if m and not m.get("white"):
             m["white"] = True
             w.whiten(w.Paint("", m), None, (0.50, 0.44, 0.34), dark=0.6)
-a = 2.6 * 12 ** r.uniform(size=5200)
-c = r.uniform(-1, 1, 5200) * (a * 0.66 + 0.6)
-free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) > 0.10)
-kit.scatter("blades", blades, np.stack([c, a, on(c, a) - 0.02], -1)[free], r.uniform(0.7, 1.7, free.sum()), [1] * 3, 0.35)
+a = 2.6 * 12 ** r.uniform(size=2600)
+c = r.uniform(-1, 1, 2600) * (a * 0.66 + 0.6)
+free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) + 0.10 * r.normal(size=2600) > 0.16)
+kit.scatter("blades", blades, np.stack([c, a, on(c, a) - 0.02], -1)[free], r.uniform(0.4, 1.9, free.sum()), [1] * 3, 0.35)
 
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 78, 28, 4.4, (1, 0.97, 0.92), 0.2)

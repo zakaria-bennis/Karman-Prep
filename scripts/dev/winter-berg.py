@@ -59,7 +59,7 @@ def berg(name, seed, material, step, high, deep, holes=(), under=9.0, tilt=(0.10
     washed = 1 / (1 + np.exp(np.clip((z - lines[-1] - 1.2 * slow[2]) / 0.7, -20, 20)))
     p = np.stack(np.broadcast_arrays(x, y, z), -1).astype("f4")
     bowls = lakes_ice.cups(r, p + 0.5 * slow[2][..., None], 3.4)
-    solid += washed * (0.50 * (0.45 - bowls))
+    solid += washed * (0.26 * (0.45 - bowls))
     del bowls
     solid += washed * 0.20 * (0.45 - lakes_ice.cups(r, p * np.array([1, 1, 0.42], "f4"), 1.2))
     broken = 1.35 * lakes_ice.splinters(r, p, 7.5) + 0.62 * lakes_ice.splinters(r, p, 2.6) + 0.26 * lakes_ice.splinters(r, p, 0.95)
@@ -72,6 +72,10 @@ def berg(name, seed, material, step, high, deep, holes=(), under=9.0, tilt=(0.10
         solid += 0.75 * np.exp(-(((z - k + 0.3 * slow[2]) / 0.55) ** 2)) * (1 if k is lines[0] else 0.7)
     solid += 1.5 * np.exp(-((np.maximum(z - 0.1, 0) / 1.0) ** 1.5) - (np.minimum(z, 0) / 1.6) ** 2)  # and the one of today
     layers = z + tilt[0] * x + tilt[1] * y + 0.55 * slow[0]  # in metres, across the old snow's years
+    if shrink == 1.0:  # every summer's melt left a ledge or a groove, and they all lie at the slant it last rolled to
+        years = gaussian_filter1d(r.normal(size=900), 1.6)
+        years = (years / years.std()).astype("f4")
+        solid += (0.20 + 0.22 * washed) * np.interp((layers + 100) * 2.2, np.arange(900), years).astype("f4") * np.clip(0.7 + 0.5 * slow[2], 0.15, 1.4)
     blue = np.zeros(shape, "f4")
     if seams:  # they swell and thin out, break off, and start again
         body, there = lakes_ice.noise(r, shape, m(6.5)), lakes_ice.noise(r, shape, m(17))
