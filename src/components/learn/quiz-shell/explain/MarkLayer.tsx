@@ -162,7 +162,13 @@ export function MarkLayer() {
     return tone ? [{ m, tone }] : [];
   });
   const tag = (key: string, text: string, b: Pick<Box, "left" | "top">, bad: boolean) => (
-    <span key={key} className={styles.tag} data-bad={bad || undefined} style={b}>
+    <span
+      key={key}
+      className={styles.tag}
+      data-bad={bad || undefined}
+      // near the right edge the name moves left, so that it stays inside the pane
+      style={{ ...b, left: `min(${b.left}px, 100% - ${text.length + 2}ch)` }}
+    >
       {text}
     </span>
   );
@@ -203,5 +209,9 @@ function blankBox(pane: HTMLElement | null): Pick<Box, "left" | "top"> | null {
   if (!pane || !blank) return null;
   const o = pane.getBoundingClientRect();
   const b = blank.getBoundingClientRect();
-  return { left: b.left - o.left, top: b.top - o.top };
+  // an empty blank is only its line, so its name goes where the top of a word on that line would be
+  const top = blank.matches("[data-blank]")
+    ? b.bottom - parseFloat(getComputedStyle(blank).fontSize)
+    : b.top;
+  return { left: b.left - o.left, top: top - o.top };
 }
