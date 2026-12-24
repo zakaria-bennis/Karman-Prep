@@ -499,10 +499,10 @@ def clods(r, kinds=8):
     return made
 
 
-def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.5, 1.1), low=9.0, ragged=0.0):
+def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.5, 1.1), low=9.0, ragged=0.0, plumb=False):
     """Lays small things (cushions of moss) on objects that stand in the scene, square to their surface: `count` over all
     of them, only on faces that look `toward` that way more than `above`, in ragged patches, and none higher than `low`
-    metres over the foot of its object. Leaves carry none."""
+    metres over the foot of its object. Leaves carry none. `plumb`: they hang straight down, whatever they hang from."""
     bpy.context.view_layer.update()
     spots, faces, share, thick = [], [], [], []
     toward = np.array(toward) / np.linalg.norm(toward)
@@ -531,6 +531,8 @@ def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.
     normal = faces[pick]
     points = kit.scatter(name, kinds, spots[pick] + r.normal(0, 0.012, (count, 3)) - normal * 0.006, r.uniform(*size, count) * (0.45 + 0.55 * thick[pick] ** 0.5), [1] * len(kinds))  # thin at its edges
     turn = np.stack([np.zeros(count), np.arccos(np.clip(normal[:, 2], -1, 1)), np.arctan2(normal[:, 1], normal[:, 0])], -1)
+    if plumb:
+        turn = np.stack([r.normal(0, 0.05, count), math.pi + r.normal(0, 0.05, count), r.uniform(0, math.tau, count)], -1)
     points.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
     return points
 
