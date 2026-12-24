@@ -66,7 +66,7 @@ for k, (x, y, s, turn) in enumerate(((-1.9, 2.5, 1.9, 0.3), (-1.0, 2.1, 1.2, 2.2
 spires = flowers.foxgloves(np.random.default_rng(6), (trees.leaves("LeafSet003", 0.24, 0.02), trees.sheet("LeafSet003", 0.75, 1.0, 0.4, 0.49), 1))
 for k, (x, y, s, turn) in enumerate(((1.5, 4.6, 1.0, 0.4), (1.9, 5.1, 0.9, 2.0), (2.3, 4.9, 1.05, 4.0), (1.2, 5.6, 0.75, 1.0), (2.9, 5.9, 1.0, 5.0), (-1.9, 6.4, 0.95, 3.0), (-2.3, 6.9, 1.05, 0.2), (-1.5, 7.2, 0.8, 1.7))):
     woods.put(woods.again(spires[k % 6]), x, y, float(land(x, y)), turn, s)
-woods.strew("foxgloves", spires, land, 330, (-14, 14, 6, 34), (0.65, 1.15), None, lambda x, y: np.clip((np.abs(x - middle(y)) - 0.6) / 0.5, 0, 1) * np.clip(np.sin(x * 0.9 + 1) + np.sin(y * 0.7), 0, 1), 0.0, 0.06)
+woods.strew("foxgloves", spires, land, 900, (-14, 14, 4.5, 34), (0.7, 1.25), None, lambda x, y: np.clip((np.abs(x - middle(y)) - 0.6) / 0.5, 0, 1) * np.clip(np.sin(x * 0.9 + 1) + np.sin(y * 0.7), 0, 1), 0.0, 0.06)
 woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 110, (-18, 18, 5, 50), (0.7, 1.3), None, wall, 0.05)
 
 MOSS = (0.24, 0.34, 0.11)  # what shows between the strands is as dark as they are
@@ -90,11 +90,11 @@ high = [
 ]
 bush = [trees.tree(f"hazel {k}", 40 + k, tall, 0.03, what, gray, 1.0, wide, 0.12, 1.2, 0.3, 0.16, 0.9, forks, 5)
         for k, (what, tall, wide, forks) in enumerate(((hazel, 4.4, 2.0, 4), (hazel, 2.6, 1.4, 3), (beech, 3.4, 1.6, 1), (lime, 1.8, 1.0, 1), (oak, 1.2, 0.6, 0)))]  # fmt: skip
-NEAR = ((-5.6, 8.0, 0.95, 0.6, 0), (5.4, 6.6, 1.0, 2.1, 1), (-4.2, 15, 1.0, 4.0, 3), (6.3, 14, 1.0, 5.2, 2), (-7.5, 20, 1.0, 1.0, 1), (3.9, 24, 1.0, 3.3, 4), (-2.9, 31, 1.0, 2.0, 2), (7.5, 30, 1.0, 0.1, 0))
+NEAR = ((-8.6, 9.5, 0.95, 0.6, 0), (8.8, 10.5, 1.0, 2.1, 1), (-5.4, 17, 1.0, 4.0, 3), (6.3, 14, 1.0, 5.2, 2), (-7.5, 20, 1.0, 1.0, 1), (3.9, 24, 1.0, 3.3, 4), (-2.9, 31, 1.0, 2.0, 2), (7.5, 30, 1.0, 0.1, 0))
 close = [woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.15, turn, size, (0, -0.07 * np.sign(x))) for x, y, size, turn, k in NEAR]
-p = trees.apart(NEAR, (-70, 70, 18, 115), 1500, 4.6, lambda x, y: float(abs(x) < y * 0.8 + 10 and (abs(x - middle(y)) > 2.4 or y > 45)))
+p = trees.apart(NEAR, (-70, 70, 18, 115), 1500, 6.2, lambda x, y: float(abs(x) < y * 0.8 + 10 and (abs(x - middle(y)) > 4.2 or y > 48)))
 kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(0.8, 1.2, len(p)), [3, 3, 3, 3, 3], 0.06)
-p = trees.apart(NEAR, (-22, 22, -20, 5), 40, 6.5, lambda x, y: float(abs(x) > 5 or y < -5))
+p = trees.apart(NEAR, (-22, 22, -20, 5), 9, 6.5, lambda x, y: float(abs(x) > 5 or y < -5))
 kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(0.8, 1.2, len(p)), [3, 3, 3, 3, 3], 0.05)
 woods.strew("hazels", bush, land, 230, (-30, 30, 7, 70), (0.6, 1.3), [2, 3, 2, 4, 4], lambda x, y: np.clip((np.abs(x - middle(y)) - 2.2) / 2.5, 0, 0.9), 0.03, 0.1)
 
@@ -133,10 +133,10 @@ woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 
 if light == "night":
-    woods.moonlit(38, 46)
+    woods.moonlit(14, 54)
 else:
-    kit.sky("kloppenheim_06_puresky", 38, 46, 0.0, (1, 1, 1), 1.8)
-    woods.lamp(38, 46, 125, (1, 0.90, 0.70), 0.5)
+    kit.sky("kloppenheim_06_puresky", 14, 54, 0.0, (1, 1, 1), 2.4)
+    woods.lamp(14, 54, 150, (1, 0.90, 0.70), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 5)
