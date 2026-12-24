@@ -16,7 +16,7 @@ j_, f_ = importlib.import_module("streams-jungle"), importlib.import_module("str
 kit, rng, smooth = s.kit, s.rng, s.smooth
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF, SUN, MOON = 1.35, 8.0, 32.0, -62, -50
+EYE, PITCH, HALF, SUN, MOON = 1.35, 8.0, 32.0, -62, 148
 FOOT = np.array([-1.6, 17.0])
 kit.start()
 fine = 1.0 if width > 1200 else 0.6
@@ -184,6 +184,6 @@ s.focus(9.0, 6.0)
 s.light_up(
     light,
     ("kloofendal_43d_clear_puresky", SUN, 60, 16.0, (1, 0.92, 0.78), 3.4),
-    ("qwantani_moonrise_puresky", MOON, 58, 9.0, (1, 1, 1), 0.7),
+    ("qwantani_moonrise_puresky", MOON, 50, 7.0, (0.94, 0.97, 1), 0.7),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
