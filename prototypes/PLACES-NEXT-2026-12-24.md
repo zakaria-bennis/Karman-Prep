@@ -8,7 +8,7 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
 
 ## How to work
 
-1. First the last old pictures: `cenote`, `fjord`, `coast`, `green-hills`.
+1. The old pictures are all replaced (December 24).
 2. Then take turns: **one new scene from your list, in its order, then one second pass** on your place with the highest number
    on the founder's page. The bar has not moved: a place is finished only when two different helpers take it for a photograph,
    by day and by night (`PLACES-PHOTO-PASS-2026-12-23.md`).
@@ -172,7 +172,6 @@ Yours alone, in this order. **Bold**: begun already. Add an idea of yours only w
 | Place | Where | Colours | Moves |
 | --- | --- | --- | --- |
 | **jade-islands** | limestone islands, northern Vietnam | jade, pearl gray | swell, mist |
-| turquoise-steps | lakes that fall into each other, Croatia | turquoise, spring green | many small falls |
 | **stone-pillars** | pillars in cloud, Hunan, China | ink, moss green | cloud between them |
 | basalt-gorge | river between black columns, Iceland | black, glacier blue | fast river |
 | river-cave | out of a cave into the light, the Philippines | black, emerald, gold | slow water, a beam |

@@ -210,7 +210,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
+  "palm-beach": {
+    name: "The palm beach",
+    where: "Real film of the water; the sand and the shadows are built",
+  },
+  baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
     name: "The river bend",
     where: "Horseshoe Bend, Arizona",

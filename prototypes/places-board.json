@@ -209,10 +209,16 @@
     "lavender-rows": [
       88,
       90
+    ],
+    "palm-beach": [
+      93,
+      70
+    ],
+    "baobabs": [
+      93,
+      90
     ]
   },
   "passed": [],
-  "now": [
-    "coast"
-  ]
+  "now": []
 }

@@ -27,8 +27,6 @@ interface PlateInfo {
   width: number;
   height: number;
   top: { day: number; night: number };
-  /** 2: developed by scripts/dev/places/camera.py, and shown through CAMERA below. Without it, the first look. */
-  camera?: 2;
   /** Moving water, if the place has it: water-day.mp4 and water-night.mp4, as wide as the picture and as tall as
    *  the band (top and bottom, 0 to 1), light written like the still's (root of light over `top`). Starts at the
    *  still's own moment, repeats after `seconds`, and shows where the mask is. */
@@ -132,17 +130,7 @@ void main() {
   ${own.includes("vec3 evening(") ? "if (uLight < 1.) c = mix(evening(c, q, dir), c, uLight);" : ""}
   ${own.includes("vec3 lit(") ? "c = lit(c, q, dir, far(q));" : ""}
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-#ifdef CAMERA
   colour = vec4(camera(c, p, uSize, uLight) + (grain - .5) / 255., 1.);
-#else
-  // a film's curve, then a little warmth in the lights and cool in the darks
-  c *= 2.;
-  c = ((c * (.22 * c + .03) + .002) / (c * (.22 * c + .3) + .06) - .0333) / .7951;
-  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
-  float l = dot(c, vec3(1. / 3.));
-  c = l + (c - l) * 1.12 + vec3(.024, 0., -.028) * (l - .45);
-  colour = vec4(c + (grain - .5) / 200., 1.);
-#endif
 }
 `;
 
@@ -160,7 +148,7 @@ export const loadPlate =
   async (canvas, small, soft) => {
     const renderer = makeRenderer(canvas, true, soft); // one flat picture: nothing to smooth
     const info: PlateInfo = await fetch(placeFile(name, "plate.json")).then((r) => r.json());
-    const sized = info.camera && small ? "-small" : "";
+    const sized = small ? "-small" : "";
     const files = [`day${sized}`, `night${sized}`, "depth", "noise"];
     const images = await Promise.all(files.map((f) => picture(placeFile(name, `${f}.webp`))));
     const maps = images.map((image, i) => texture(image, i === 3));
@@ -211,7 +199,6 @@ export const loadPlate =
       defines: {
         ...(small && { SMALL: 1 }),
         ...(flow && { WATER: 1 }),
-        ...(info.camera && { CAMERA: 1 }),
         ...(info.clouds?.day && { CLOUDS_BY_DAY: 1 }),
         ...(info.clouds?.night && { CLOUDS_BY_NIGHT: 1 }),
       },

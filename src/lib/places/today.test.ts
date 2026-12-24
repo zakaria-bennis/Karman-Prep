@@ -6,6 +6,7 @@ type Name = (typeof PLACE_NAMES)[number];
 
 /** What the eye meets first in each place. A new place needs a line here. */
 const LOOKS: Record<Name, string[]> = {
+  baobabs: ["grass"],
   "arctic-bay": ["mountains", "snow"],
   "autumn-brook": ["wood"],
   "autumn-wood": ["wood"],
@@ -13,7 +14,6 @@ const LOOKS: Record<Name, string[]> = {
   "blue-ridges": ["mountains"],
   cenote: ["pool", "cave"],
   clouds: ["mountains", "snow"],
-  coast: ["sea"],
   "coral-atoll": ["islands", "sea"],
   "crater-lake": ["water"],
   "desert-bloom": ["desert", "flowers"],
@@ -47,6 +47,7 @@ const LOOKS: Record<Name, string[]> = {
   river: ["canyon", "water"],
   "river-bend": ["canyon", "red rock"],
   "ocean-swell": ["sea"],
+  "palm-beach": ["sea"],
   "pink-lake": ["pink", "water"],
   "rock-islands": ["islands", "sea"],
   savanna: ["grass"],
