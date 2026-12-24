@@ -83,8 +83,7 @@ scans = {
 bell = Bell(None, None, None, rng)
 bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"fluted": 0.46, "jointed": 0.17, "layered": 0.09, "mossy": 0.28})
 # and a second, plainer layer, larger and lighter to draw, so that no gap between them shows what is behind
-scans["jointed"] = (scans["jointed"][0], (1.5, 2.1))
-bell.build(scans, 1, 14, ROUND - 14, -4.0, lambda t: TOP - 2.0, 0, {"jointed": 1.0})
+bell.build({"jointed": (scans["jointed"][0], (1.5, 2.1))}, 1, 14, ROUND - 14, -4.0, lambda t: TOP - 2.0, 0, {"jointed": 1.0})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46

@@ -1,48 +1,41 @@
-/* The jade islands (scripts/dev/jade-islands-scene.py): a sheltered bay. Cat's-paws of wind cross the water, soft
- * gleams run in them, warm haze lies between the islands and cloud shadows pass over their backs. The wind is light, 2 m/s,
- * from the left. */
-import { SHADE } from "@/lib/places/canyons";
+/* The jade islands (scripts/dev/jade-islands-scene.py): a sheltered bay. The wind is light, 2 m/s, and goes to the left,
+ * a little toward us, as the clouds do. Small waves run over the bay and mirror the islands (MIRROR), patches of wind
+ * cross it, warm haze lies between the islands and cloud shadows pass over their backs. */
+import { MIRROR, SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
+  "#define WIND vec2(-1.9, -.7)\n" +
   SHADE +
+  MIRROR +
   /* glsl */ `
-float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
-float rest() { return smoothstep(0., 6., uTime); }
-vec2 bay(vec3 dir) { return dir.xy * uEye / max(-dir.z, .0012); }
+float wet(vec2 at) { return smoothstep(.45, .85, mask(at)); }
 vec2 stir(vec2 at, float far) {
-  float w = wet(at);
-  if (w > 0.) {
-    vec2 p = bay(look(at));
-    float a = noise(p / vec2(61., 23.) + vec2(uTime * .006, uTime * .010));
-    float b = noise(p / vec2(43., 17.) + vec2(.3 - uTime * .008, uTime * .007));
-    vec2 s = vec2((a - b) * .0010, (a + b - 1.) * .0014) * w * rest() / (1. + far * .004);
-    return at + s * wet(at + s);
-  }
-  float leaf = smoothstep(.08, .36, mask(at));
-  float gust = noise(vec2(uTime * .012, uTime * .005) + at * .2) - .5;
-  return at + leaf / (1. + far * .010) * vec2(gust * .0080 + sin(uTime * 1.1 + at.x * 50.) * .0004, 0.);
+  float leaf = smoothstep(.08, .36, mask(at)) * (1. - step(.42, mask(at)));
+  float gust = noise(vec2(uTime * .021 + at.x * .4, uTime * .006 + at.y * .3)) - .42;
+  float own = noise(at * 5.) * 40.;
+  return at + leaf * 90. / (90. + far) * vec2(gust * -.0065 + sin(uTime * 2.1 + own) * .0007, sin(uTime * 3.4 + own * 1.7) * .0004);
+}
+vec3 air(vec3 light, vec3 dir, float far) {
+  // warm, wet air: every island farther off is paler and bluer
+  vec3 glow = mix(vec3(.165, .140, .150), vec3(.60, .72, .80), uLight);
+  float thick = (.90 + .35 * (noise(vec2(dir.x * 1.3 + uTime * .0022, far / 9000.)) - .5)) * (1. - exp(-far / 5200.));
+  return mix(light, glow, clamp(thick, 0., .92));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
-  light = lifted(light, .5);
   float w = wet(at);
-  if (w > 0.) {
-    vec2 p = bay(dir);
-    float t = length(p);
-    // where the wind touches the bay it goes darker and livelier; between, it lies like glass
-    float paw = noise(p / vec2(420., 940.) + vec2(uTime * .0040, .2)) * noise(p / vec2(260., 610.) + vec2(.5, uTime * .0052)) * 4.;
-    float small = noise(p / vec2(37., 71.) + vec2(uTime * .012, .1)) - noise(p / vec2(29., 53.) + vec2(.4, -uTime * .014));
-    float near = exp(-t / 420.);
-    light *= 1. + w * rest() * ((paw - 1.) * .20 + small * near * mix(.20, .55, smoothstep(.7, 1.6, paw)));
-  } else {
-    float cloud = noise(dir.xy * far / 2600. + vec2(uTime * .0042, uTime * .0011));
-    light *= 1. - uLight * .30 * smoothstep(.50, .70, cloud) * smoothstep(60., 300., far);
+  vec3 land = lifted(light, .5);
+  float cloud = noise(dir.xy * far / 2600. + vec2(uTime * .0042, uTime * .0011));
+  float shade = 1. - uLight * .30 * smoothstep(.50, .70, cloud) * smoothstep(60., 300., far);
+  land *= shade;
+  if (w > 0. && dir.z < 0.) {
+    vec2 p = dir.xy * uEye / max(-dir.z, .0012);
+    float milk = .8 + .5 * noise(p / 260. + .3) - .1 * noise(p / 71.);
+    vec3 deep = mix(vec3(.0040, .0165, .0150), vec3(.022, .106, .086), uLight) * milk * mix(.75, 1., shade);
+    land = mix(land, mirror(dir, deep), w);
   }
-  // warm, wet air: every island farther off is paler and bluer
-  vec3 air = mix(vec3(.165, .140, .150), vec3(.60, .72, .80), uLight);
-  float thick = (.90 + .35 * (noise(vec2(dir.x * 1.3 + uTime * .0016, far / 9000.)) - .5)) * (1. - exp(-far / 5200.));
-  return mix(light, air, clamp(thick, 0., .92));
+  return air(land, dir, far);
 }
 `;
 
