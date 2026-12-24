@@ -34,7 +34,7 @@ def land(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
     bank = np.clip((np.abs(x - 0.9 * np.sin(y / 11)) - 1.3) / 5, 0, 1)
     rough = 0.06 * np.sin(x * 2.3 + 1.8 * np.sin(y * 1.4)) * np.sin(y * 2.1 + 1.5 * np.sin(x)) + 0.02 * np.sin(x * 6.1 + 2 * np.sin(y * 3.3)) * np.sin(y * 5.3 + x)
-    return rough + 0.0011 * np.maximum(y - 45, 0) ** 2 + 0.75 * bank**1.5 + 0.012 * np.maximum(y, 0) + 0.13 * np.sin(x * 0.9 + y * 0.31) * np.sin(y * 0.47 - x * 0.2)
+    return rough + 0.0042 * np.maximum(y - 34, 0) ** 1.9 + 0.75 * bank**1.5 + 0.012 * np.maximum(y, 0) + 0.13 * np.sin(x * 0.9 + y * 0.31) * np.sin(y * 0.47 - x * 0.2)
 
 
 woods.ground(land, woods.surface("forest_floor", 2.14, 0.42, 0.75, (1, 0.9, 0.82), bump=0.03), "forest_floor", 2.14, 0.09, far=150, spread=1.0)
@@ -90,6 +90,7 @@ trees.banked("banked", land, shed, GIANTS[:9], 900, r, 2.4, 0.2)
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
 woods.strew("low green", small, land, 5200, (-16, 16, 1.7, 26), (0.5, 1.2), None, lambda x, y: off_path(x, y) * np.clip(np.sin(x * 0.9 + 3) + np.sin(y * 0.8 + x * 0.3), 0, 1), 0.0, 0.2)
 woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 1800, (-14, 14, 1.7, 26), (0.2, 1.1), None, None, -0.008, 0.25)
+woods.strew("ferns far", ferns, land, 5200, (-60, 60, 26, 100), (1.4, 3.0), None, None, 0.0, 0.18)
 woods.strew("ferns", ferns, land, 4200, (-34, 34, 2.2, 60), (0.8, 2.6), None, lambda x, y: off_path(x, y) * np.clip(0.6 + 0.6 * np.sin(x * 1.1 + 1.5 * np.sin(y * 0.8)) + 0.3 * np.sin(y * 1.9), 0.1, 1), 0.0, 0.18)
 woods.strew("small firs", tiny, land, 60, (-26, 26, 5, 50), (0.8, 1.7), None, lambda x, y: off_path(x, y) ** 3)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 900, (-22, 22, 1.8, 30), (0.2, 1.2), None, None, 0.0, 0.2)
@@ -101,7 +102,7 @@ trees.clothe("moss on the log", [log[0]], moss, 3500, r, (0, 0, 1), 0.0, (0.3, 0
 # rhododendrons where the light comes down, leaning over the path
 leaf = (trees.leaves("LeafSet022", 0.15, 0.02), trees.sheet("LeafSet022", 0.6, 0.95, 0.3, 0.5, 0.02, 0.4), 1)
 pink = flowers.rhododendrons(np.random.default_rng(4), leaf, 4, (2.0, 3.4), 0.6)
-for x, y, s, turn, k in ((-3.4, 12.5, 0.95, 0.5, 0), (4.5, 14.8, 1.05, 2.2, 1), (-6.4, 16.5, 1.2, 4.0, 2), (7.6, 18, 1.2, 1.1, 3), (2.6, 23, 1.15, 3.0, 0), (-1.9, 27, 1.2, 5.2, 1), (-8.4, 26, 1.4, 0.2, 3), (8.8, 28, 1.4, 4.4, 2), (3.0, 35, 1.3, 1.9, 3), (-4.4, 39, 1.4, 2.7, 2)):
+for x, y, s, turn, k in ((-3.4, 12.5, 0.95, 0.5, 0), (4.5, 14.8, 1.05, 2.2, 1), (-6.4, 16.5, 1.2, 4.0, 2), (7.6, 18, 1.2, 1.1, 3), (2.6, 23, 1.15, 3.0, 0), (-1.9, 27, 1.2, 5.2, 1), (-8.4, 26, 1.4, 0.2, 3), (8.8, 28, 1.4, 4.4, 2), (3.0, 35, 1.3, 1.9, 3), (0.4, 41, 1.4, 0.7, 0), (-1.3, 49, 1.5, 3.9, 2), (1.6, 56, 1.6, 2.4, 1), (-4.4, 39, 1.4, 2.7, 2)):
     woods.put(woods.again(pink[k]), x, y, float(land(x, y)), turn, s)
 q = np.stack([rng.uniform(-40, 40, 90), rng.uniform(36, 95, 90)], -1)
 kit.scatter("pink far", pink, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1])], -1), rng.uniform(1.0, 1.7, 90), [1] * 4, 0.05)
