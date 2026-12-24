@@ -52,11 +52,11 @@ mud = p.tone(c, 1.10, 1.0)
 # what the river carries hangs in long veils, drawn out by the current
 along = lambda wide, long_, k: p.noise((wide, long_, 200), 6, 0.62, k, 1.1)  # noqa: E731
 veil = p.sum("ADD", p.sum("MULTIPLY", 0.6, along(85, 620, 11)), p.sum("MULTIPLY", 0.4, along(26, 210, 12)))
-mud = p.mix(w, mud, p.mix(1.0, mud, p.ramp(veil, 0.36, 0.64, 0.66, 1.24), "MULTIPLY"))
+mud = p.mix(w, mud, p.mix(1.0, mud, p.ramp(veil, 0.36, 0.64, 0.80, 1.13), "MULTIPLY"))
 wind = p.ramp(p.noise((900, 260, 300), 4, 0.6, 13, 0.8), 0.40, 0.60)  # ruffled here, smooth there
-bump = p.sum("ADD", p.sum("MULTIPLY", 0.22, p.noise((40, 40, 40), 4, 0.55, 3)), p.sum("MULTIPLY", 0.5, p.noise((7, 16, 9), 4, 0.6, 4, 0.5)))
+bump = p.sum("ADD", p.sum("MULTIPLY", 0.12, p.noise((40, 40, 40), 4, 0.55, 3)), p.sum("MULTIPLY", 0.22, p.noise((7, 16, 9), 4, 0.6, 4, 0.5)))
 rough = p.sum("ADD", p.sum("MULTIPLY", 2.5, p.noise(30, 6, 0.65, 5)), p.sum("MULTIPLY", 0.8, p.noise(6, 4, 0.6, 6)))
-p.finish(mud, p.blend(w, rough, bump), p.blend(w, 0.92, p.blend(wind, 0.09, 0.27)), 0.5, 1.0)
+p.finish(mud, p.blend(w, rough, p.sum("MULTIPLY", bump, p.number("wave"))), p.blend(w, 0.92, p.blend(wind, 0.09, 0.27)), 0.5, 1.0)
 p.set(IOR=1.33)
 X, Y = fan(700, 70000, 1500, 1500, HALF, h.fine)
 shore = near.edge(near.water)
@@ -68,7 +68,7 @@ def ground(x, y, order=1):
     return level(x, y) + 2.6 * smooth(-1, 9, dry_) + 1.4 * smooth(10, 90, dry_) * (1 + patches(x, y, 160, 14) + 0.5 * patches(x, y, 45, 15))
 
 
-o = h.sheet("ground", np.stack([X, Y, ground(X, Y)], -1), [("inside", smooth(50, 900, near.rim(X, Y))), ("known", smooth(0, 1500, wide.rim(X, Y)))])
+o = h.sheet("ground", np.stack([X, Y, ground(X, Y)], -1), [("wave", smooth(9000, 2200, Y)), ("inside", smooth(50, 900, near.rim(X, Y))), ("known", smooth(0, 1500, wide.rim(X, Y)))])
 o.data.materials.append(p.m)
 
 near.at = ground

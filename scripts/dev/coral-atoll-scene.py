@@ -114,7 +114,7 @@ inside = w.number("inside")
 up = w.mix(inside, tuple(SEA), up)
 swell = w.sum("ADD", w.sum("MULTIPLY", 1.5, w.noise((90, 30, 60), 3, 0.5, 21)), w.sum("MULTIPLY", 0.55, w.noise((17, 7, 10), 5, 0.62, 22, 0.6)))
 calm = w.blend(w.number("open"), 0.30, 1.0)
-w.finish(up, w.sum("MULTIPLY", swell, calm), w.blend(w.sum("MULTIPLY", white, inside), 0.11, 0.85), 0.6, 1.0)
+w.finish(up, w.sum("MULTIPLY", w.sum("MULTIPLY", swell, w.number("wave")), calm), w.blend(w.sum("MULTIPLY", white, inside), w.blend(w.number("wave"), 0.25, 0.11), 0.85), 0.6, 1.0)
 w.set(IOR=1.33)
 Y, U = np.meshgrid(np.geomspace(600, 60000, int(1500 / h.fine)), fan, indexing="ij")
 X = U * Y
@@ -122,7 +122,7 @@ b = math.radians(FACE)
 e, n = EAST + Y * math.sin(b) + X * math.cos(b), NORTH + Y * math.cos(b) - X * math.sin(b)
 edge = np.minimum(np.minimum(e - box["west"], box["east"] - e), np.minimum(n - box["south"], box["north"] - n))
 lit = reef.look(light, X, Y) * (edge > 0)
-sea = h.sheet("sea", np.stack([X, Y, -(X * X + Y * Y) / 14.9e6], -1), [("inside", smooth(20, 400, edge)), ("open", 1 - smooth(0.02, 0.10, lit))])
+sea = h.sheet("sea", np.stack([X, Y, -(X * X + Y * Y) / 14.9e6], -1), [("wave", smooth(9000, 2200, Y)), ("inside", smooth(20, 400, edge)), ("open", 1 - smooth(0.02, 0.10, lit))])
 sea.data.materials.append(w.m)
 
 # ---- the islands: coral sand, and the floor under the palms

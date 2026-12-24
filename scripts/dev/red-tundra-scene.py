@@ -45,7 +45,9 @@ stony_ = cv2.resize(stony.astype("f4"), None, fx=1 / near.finer, fy=1 / near.fin
 # the river's braid is finer than the satellite saw: threads of water and tongues of gravel, along the way it runs
 thread = np.abs(cloudy(wet.shape, 30, 3, 0.6))
 wet = np.maximum(wet, 0.85 * stony * smooth(0.10, 0.03, thread) * smooth(0.3, 1.0, cloudy(wet.shape, 150, 2)))
-fine = near.grained(coloured(ground, wet), 26, 0.7, 0.02)
+full = coloured(ground, wet)
+bare = stony[..., None]
+fine = near.grained(full, 26, 0.7, 0.02) * (1 - bare) + cv2.GaussianBlur(full, (0, 0), 1.2) * bare  # gravel is smooth: only its bars and dry channels show
 near.lay(fine, wet)
 stony = cv2.GaussianBlur(stony.astype("f4"), (0, 0), 1.5)
 
@@ -65,13 +67,15 @@ c = p.mix(p.sum("MULTIPLY", 0.50, crimson), c, (0.170, 0.026, 0.016))
 # frost has cracked the ground into polygons a stone's throw across: their rims are dry and pale, their seams wet and dark
 seam = p.sum("MULTIPLY", grows, p.sum("MULTIPLY", p.ramp(p.noise(340, 3, 0.5, 33), 0.42, 0.60), p.cracks(27.0, 1.5, 34, 9.0)))
 c = p.mix(p.sum("MULTIPLY", 0.62, seam), c, (0.022, 0.026, 0.012))
-c = p.mix(1.0, c, p.ramp(p.noise(7, 5, 0.7, 35), 0.28, 0.72, 0.78, 1.22), "MULTIPLY")
+c = p.mix(1.0, c, p.ramp(p.noise(7, 5, 0.7, 35), 0.28, 0.72, 0.86, 1.14), "MULTIPLY")
 ripple = p.sum("MULTIPLY", 0.25, p.noise((5, 5, 5), 4, 0.6, 36))
 rough = p.sum("ADD", p.sum("MULTIPLY", 2.2, p.noise(16, 6, 0.68, 37)), p.sum("MULTIPLY", 1.0, p.noise(3.5, 3, 0.6, 38)))
-# old arms of the river, dry now: pale winding ribbons of gravel, one beside another
-bars = p.ramp(p.noise((60, 60, 60), 5, 0.6, 39, 1.6), 0.40, 0.60, 0.72, 1.30)
-c = p.mix(p.sum("MULTIPLY", p.number("stony"), p.sum("SUBTRACT", 1.0, w)), c, p.mix(1.0, c, bars, "MULTIPLY"))
-p.finish(c, p.blend(w, p.sum("SUBTRACT", rough, p.sum("MULTIPLY", 1.2, seam)), ripple), p.blend(w, 0.93, 0.14), 0.7, 1.0)
+# gravel: long low bars laid down by the current, sand in their lee, and dark damp channels between them
+bars = p.noise((34, 150, 100), 5, 0.52, 39, 0.9)
+bare = p.sum("MULTIPLY", p.number("stony"), p.sum("SUBTRACT", 1.0, w))
+c = p.mix(bare, c, p.mix(1.0, c, p.ramp(bars, 0.38, 0.62, 0.80, 1.16), "MULTIPLY"))
+c = p.mix(p.sum("MULTIPLY", 0.55, p.sum("MULTIPLY", bare, p.ramp(bars, 0.40, 0.33))), c, (0.075, 0.078, 0.070))
+p.finish(c, p.blend(w, p.sum("SUBTRACT", rough, p.sum("MULTIPLY", 1.2, seam)), ripple), p.blend(w, 0.93, 0.09), 0.7, 1.0)
 p.set(IOR=1.33)
 X, Y = fan(850, 70000, 1700, 1500, HALF, h.fine)
 shore = near.edge(near.water)
@@ -96,7 +100,7 @@ if h.ONLY != "land":
     def scrub(x, y, z):
         """Willow and dwarf birch in thickets along the banks and the seeps, and here and there on the open tundra."""
         by = np.minimum(-near.look(shore, x, y), -near.look(gravel, x, y))
-        return smooth(4, 16, by) * np.clip(0.75 * smooth(260, 30, by) + 0.5 * smooth(0.3, 1.2, patches(x, y, 130, 21)), 0, 0.9) * smooth(-0.6, 0.7, patches(x, y, 34, 22))
+        return smooth(4, 16, by) * np.clip(0.85 * smooth(420, 40, by) + 0.65 * smooth(0.3, 1.2, patches(x, y, 130, 21)), 0, 0.9) * smooth(-1.0, 0.4, patches(x, y, 34, 22))
 
     fall = ((0.26, 0.060, 0.018), (0.34, 0.180, 0.026), (0.20, 0.030, 0.016), (0.38, 0.235, 0.040), (0.13, 0.115, 0.026), (0.30, 0.110, 0.020))
     bushes = h.canopy("willow", fall, tall=2.6, wide=0.75, each=14, leaves=900, leaf=0.30)

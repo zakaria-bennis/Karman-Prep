@@ -46,10 +46,10 @@ up, _ = w.above(near)
 inside = w.number("inside")
 up = w.mix(inside, tuple(float(v) for v in SEA), up)
 swell = w.sum("ADD", w.sum("MULTIPLY", 0.55, w.noise((60, 24, 40), 3, 0.5, 21)), w.sum("MULTIPLY", 0.30, w.noise((13, 6, 9), 5, 0.62, 22, 0.6)))
-w.finish(up, w.sum("MULTIPLY", swell, w.blend(w.number("open"), 0.45, 1.0)), 0.10 if h.light == "day" else 0.33, 0.6, 1.0)
+w.finish(up, w.sum("MULTIPLY", w.sum("MULTIPLY", swell, w.number("wave")), w.blend(w.number("open"), 0.45, 1.0)), w.blend(w.number("wave"), 0.24, 0.10) if h.light == "day" else 0.33, 0.6, 1.0)
 w.set(IOR=1.33)
 X, Y = fan(380, 60000, 1500, 1500, HALF, h.fine)
-o = h.sheet("sea", np.stack([X, Y, level(X, Y)], -1), [("inside", smooth(20, 500, near.rim(X, Y))), ("open", 1 - smooth(0.02, 0.10, near.look(light, X, Y) * (near.rim(X, Y) > 0)))])
+o = h.sheet("sea", np.stack([X, Y, level(X, Y)], -1), [("wave", smooth(6000, 1500, Y)), ("inside", smooth(20, 500, near.rim(X, Y))), ("open", 1 - smooth(0.02, 0.10, near.look(light, X, Y) * (near.rim(X, Y) > 0)))])
 o.data.materials.append(w.m)
 
 
