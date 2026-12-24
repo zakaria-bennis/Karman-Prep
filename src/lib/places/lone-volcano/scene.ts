@@ -21,10 +21,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 #else
   light = calmed(dappled(lifted(light, 1.3), 1.0), .45);
 #endif
-  // stone in the shade has the sky's blue in it, but is still stone
-  float cold = clamp((light.b - light.r) / max(light.b, .001), 0., 1.) * uLight;
-  light = mix(light, vec3(dot(light, vec3(.3, .5, .2))) * vec3(.90, .99, 1.16), cold * .75);
-  vec3 air = mix(vec3(.013, .018, .028), vec3(.29, .40, .56), uLight);
+  // stone in the shade has the sky's blue in it, but is still stone: nearly grey, with no spots of colour
+  float grey = dot(light, vec3(.3, .5, .2)), cold = clamp((light.b - light.r) / max(light.b, .001), 0., 1.);
+  float shade = smoothstep(.17, .06, grey) * smoothstep(400., 1100., far);
+  light = mix(light, grey * vec3(.95, 1., 1.07), uLight * max(cold * .9, shade * .5));
+  vec3 air = mix(vec3(.013, .018, .028), vec3(.34, .41, .50), uLight);
   light = airlight(light, dir, far, mix(100000., 80000., uLight), air);
   // thin mist, that wanders over the woods in the valley
   float mist = valleyMist(dir, far, 700., -40., 80., mix(.0016, .0006, uLight), 2200.);
