@@ -71,6 +71,15 @@ bare = air * (1 - soft_hide) + filled / weight * soft_hide
 bare *= 1 + 0.08 * soft_hide * np.clip(cv2.GaussianBlur(r.normal(size=(side, side)).astype("f4"), (0, 0), 1.3) * 3, -1, 1)[..., None]
 
 
+wide_blue = cv2.dilate(cv2.GaussianBlur(np.clip((air[..., 2] - air[..., 0]) / (air.sum(-1) + 0.05) * 9 - 0.6, 0, 1), (0, 0), 3), np.ones((9, 9), "u1"))
+
+
+def dry_land(x, y):
+    """Nothing grows in hot water: true where neither a pool nor its rim lies."""
+    e, n = land.spot(np.asarray(x, "f8"), np.asarray(y, "f8"))
+    return (seen(wide_blue, x, y) < 0.12) & (np.hypot(e - SPRING[0], n - SPRING[1]) > 92)
+
+
 def seen(field, x, y, order=1):
     e, n = land.spot(np.asarray(x, "f8"), np.asarray(y, "f8"))
     return map_coordinates(field, [(NORTH - n) / DOT - 0.5, (e - WEST) / DOT - 0.5], order=order, mode="constant", cval=0)
@@ -125,7 +134,9 @@ stone = p.mix(1.0, p.shade(p.scan("rock_face_03", "diff", 26, 0.3, True), 0.49, 
 stone = p.shade(stone, 0.5, 0.35, 1.0)
 base = p.mix(wall, base, stone)
 grass = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 24, 0.4), 0.5, 0.0, 1.0), (0.05, 0.45), (0.40, 1.45))
-grit = p.ramp(p.shade(p.scan("sandy_gravel_02", "diff", 5, 0.4), 0.5, 0.0, 1.0), (0.10, 0.86), (0.45, 1.08))
+grit = p.ramp(p.shade(p.scan("sandy_gravel_02", "diff", 5, 0.4), 0.5, 0.0, 1.0), (0.10, 0.74), (0.45, 1.14))
+plates = p.ramp(p.shade(p.scan("dry_ground_rocks", "diff", 17, 0.9), 0.5, 0.0, 1.0), (0.10, 0.78), (0.50, 1.14))  # the crust lies in broken sheets
+grit = p.mix(1.0, grit, plates, "MULTIPLY")
 dry = p.mix(1.0, base, p.mix(p.number("crust"), grass, grit), "MULTIPLY")
 p.put(p.mix(p.number("pool"), dry, base), p.body.inputs["Base Color"])
 film = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
@@ -172,7 +183,7 @@ tx, ty = de * c - dn * s, de * s + dn * c
 ok = (ty > 14) & (np.abs(tx) < ty * 0.55 + 12)
 tall = 0.34 + 0.42 * r.uniform(size=len(tx)) ** 1.5 + 0.10 * np.clip(spread * 2, 0, 1)
 alone = np.hypot(trees[:, 0] - SPRING[0], trees[:, 1] - SPRING[1])
-ok &= alone > 95  # none at the pool itself
+ok &= (alone > 95) & dry_land(tx, ty)
 kit.scatter("pines", firs, np.stack([tx, ty, land.at(tx, ty) - 0.2], -1)[ok], tall[ok], [1, 1, 1], 0.03)
 fy = np.sqrt(r.uniform(300**2, 14000**2, 1500000))
 fx = r.uniform(-1, 1, len(fy)) * fy * 0.53
@@ -188,14 +199,14 @@ i = r.choice(len(trees), 9000)
 lx, ly = trees[i, 0] + r.normal(0, 7, len(i)), trees[i, 1] + r.normal(0, 7, len(i))
 de, dn = lx - land.e, ly - land.n
 lx, ly = de * c - dn * s, de * s + dn * c
-ok = (ly > 60) & (ly < 1100) & (seen(white, lx, ly) < 0.25)
+ok = (ly > 60) & (ly < 1100) & (seen(white, lx, ly) < 0.25) & dry_land(lx, ly)
 kit.scatter("logs", [log(k) for k in range(5)], np.stack([lx, ly, land.at(lx, ly) + 0.12], -1)[ok], 0.6 + 0.7 * r.uniform(size=ok.sum()), [1] * 5, 0.05)
 # sage and young growth between the pines
 brush = importlib.import_module("deserts-brush")
 by = np.sqrt(r.uniform(90**2, 1300**2, 260000))
 bx = r.uniform(-1, 1, len(by)) * (by * 0.42 + 4)
 thick = desert.map_coordinates(desert.soft((512, 512), 9, 44), [by / 2.4 % 512, bx / 2.4 % 512], order=1, mode="grid-wrap")
-ok = (seen(white, bx, by) < 0.12) & (seen(river.astype("f4"), bx, by) < 0.05) & (r.uniform(size=len(by)) < np.clip(0.30 + 0.30 * thick, 0.03, 1))
+ok = dry_land(bx, by) & (seen(white, bx, by) < 0.12) & (seen(river.astype("f4"), bx, by) < 0.05) & (r.uniform(size=len(by)) < np.clip(0.30 + 0.30 * thick, 0.03, 1))
 kit.scatter("sage", brush.grow("sage", 5, seed=3) + brush.grow("ricegrass", 4, seed=4) + brush.grow("rabbitbrush", 4, seed=5), np.stack([bx, by, land.at(bx, by) - 0.03], -1)[ok], 0.5 + 1.1 * r.uniform(size=ok.sum()) ** 1.7, [1.2] * 5 + [1.5] * 4 + [0.8] * 4, 0.1)
 # where the road was
 my, mx = np.nonzero(made)
