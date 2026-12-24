@@ -1,4 +1,4 @@
-/* Autumn moor and first snow under Buachaille Etive Mor (scripts/dev/highlands-scene.py). */
+/* The moor in August, its heather in flower, under Buachaille Etive Mor (scripts/dev/highlands-scene.py). */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -7,6 +7,8 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .022) * smoothstep(60., 10., far) + skies(at, .009);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  // the rock is gray: what the heather lends it, the camera would make pink
+  light = calm(light, mix(1., mix(.70, .46, smoothstep(700., 1800., far) * step(far, 50000.)), uLight));
   if (far > 50000.) return light;
   float near = behind(at, far); // or the edge of the grass turns to specks
   // breaks in the cloud: sunlight walks over the moor and up the mountain

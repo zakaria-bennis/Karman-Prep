@@ -186,7 +186,8 @@ ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.035 * m.over(small, x, y, 330) 
 x, y = x[ok], y[ok]
 m.spread("rocks", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(x)) ** 4, None, 0.16, 0.6, 0.1)
 boulders = [o for k in "2345" for o in kit.grab(f"namaqualand_boulder_0{k}", m.names(f"namaqualand_boulder_0{k}", "LOD1|^(?!.*LOD)")[:1])]
-spots = np.array([(-6.4, 13, 0.6), (9.0, 16, 0.9), (-9.5, 27, 1.0), (-7.6, 28.6, 0.5), (15.5, 37, 0.8), (-17, 55, 1.5), (27, 78, 1.8), (24.6, 80, 0.7), (-44, 118, 1.7), (8, 128, 1.3), (52, 190, 2.4), (-80, 240, 2.6), (-20, 260, 1.9), (90, 330, 3.0)])
+m.freshen(boulders, 0.5, 0.35, 0.95)  # gray, not the red of the desert they were scanned in
+spots = np.array([(-6.4, 13, 0.6), (9.0, 16, 0.9), (-9.5, 27, 1.0), (-7.6, 28.6, 0.5), (15.5, 37, 0.8), (-17, 55, 1.5), (-44, 118, 1.7), (8, 128, 1.3), (52, 190, 2.4), (-80, 240, 2.6), (-20, 260, 1.9), (90, 330, 3.0)])
 for k, (x0, y0, size) in enumerate(spots):  # left by the ice, some split in two
     o = boulders[k * 3 % len(boulders)].copy()
     scale = size * 1.5 / max(o.dimensions)
