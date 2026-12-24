@@ -30,9 +30,10 @@ def limbs(r, lines, bark):
     return o, fine
 
 
-def curtains(r, fine, land, bark, clusters=90, pillars=9, floor=None):
+def curtains(r, fine, land, bark, clusters=90, pillars=9, floor=None, calm=None):
     """Roots let down from the limbs. A cluster is many strands that hang together, tangle and split; most end in the air in a
-    frayed brush, some reach the ground. `floor(x, y)`: the height at which they stop (water, stone); `pillars`: how many have grown thick."""
+    frayed brush, some reach the ground. `floor(x, y)`: the height at which they stop (water, stone); `pillars`: how many have grown thick;
+    `calm(x, y)`: true where the view is to stay open: no pillars there and few strands."""
     tubes = []
     floor = floor or land
 
@@ -50,6 +51,8 @@ def curtains(r, fine, land, bark, clusters=90, pillars=9, floor=None):
     for _ in range(clusters):
         line, wide = fine[r.choice(len(fine), p=weight / weight.sum())]
         k = int(r.uniform(0.12, 0.97) * (len(line) - 1))
+        if calm and calm(*line[k][:2]) and r.uniform() < 0.72:
+            continue
         middle, along = line[k], line[min(k + 1, len(line) - 1)] - line[k - 1]
         along = along / np.linalg.norm(along)
         spread, many = r.uniform(0.06, 0.42), int(r.integers(9, 40))
@@ -66,9 +69,12 @@ def curtains(r, fine, land, bark, clusters=90, pillars=9, floor=None):
                 for _ in range(int(r.integers(2, 6))):
                     a = made[-int(r.integers(1, max(2, len(made) // 3)))]
                     strand(a, a + np.array([r.normal(0, 0.05), r.normal(0, 0.05), -r.uniform(0.12, 0.45)]), thick * 0.5, 0.0010, 0.006, 3)
-    for _ in range(pillars):
+    for _ in range(pillars * 9):
         line, wide = fine[r.choice(len(fine), p=weight / weight.sum())]
         k = int(r.uniform(0.25, 0.85) * (len(line) - 1))
+        if not pillars or calm and calm(*line[k][:2]):
+            continue
+        pillars -= 1
         top, thick = line[k], r.uniform(0.035, 0.12)
         z = float(floor(top[0], top[1])) - 0.15
         for i in range(int(r.integers(3, 7))):
@@ -136,7 +142,7 @@ def blocks(name, r, places, material, worn=0.03):
     return o
 
 
-def water(level, box, deep=(0.010, 0.016, 0.008), rough=0.015):
+def water(level, box, deep=(0.0045, 0.0055, 0.0035), rough=0.015):
     """Still dark pond water: a mirror when seen flat, and the dark of the pond when looked down into."""
     x0, x1, y0, y1 = box
     o = trees.woods.quads("water", np.array([[x0, y0, level], [x1, y0, level], [x1, y1, level], [x0, y1, level]], float), np.array([[0, 1, 2, 3]]))

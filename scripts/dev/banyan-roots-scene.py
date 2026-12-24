@@ -64,26 +64,26 @@ for step in range(3):  # down into the water, on the far side and to the left
         long = r.uniform(0.7, 1.35)
         laid.append((POND[0] + 0.1 + back + r.normal(0, 0.02), y + long / 2, top - 0.15, (0.62, long - 0.015, 0.30), r.normal(0, 0.012)))
         y += long
-for course in range(8):  # the wall, its middle fallen, with a doorway
-    x = -9.0 + (course % 2) * 0.4
+for course in range(7):  # the wall, its middle fallen, with a doorway; no stone has kept its place quite
+    x = -9.0 + (course % 2) * 0.5
     while x < 13:
-        long = r.uniform(0.6, 1.15)
+        long = r.uniform(0.55, 1.5)
         middle = x + long / 2
-        stands = 3.0 + 0.7 * np.sin(middle * 0.55 + 2.2) + 0.35 * np.sin(middle * 1.9) - 2.4 * np.exp(-(((middle - 0.4) / 2.0) ** 2))
-        door = abs(middle - 5.6) < 0.75 and course < 6
-        if 0.42 * course < stands and not door:
-            laid.append((middle, 17.2 + r.normal(0, 0.03), 0.62 + 0.42 * course, (long - 0.012, 0.62, 0.41), r.normal(0, 0.012)))
+        stands = 3.1 + 0.8 * np.sin(middle * 0.55 + 2.2) + 0.45 * np.sin(middle * 1.9) + r.normal(0, 0.2) - 2.6 * np.exp(-(((middle - 0.4) / 2.2) ** 2))
+        door = abs(middle - 5.6) < 0.75 and course < 5
+        if 0.5 * course < stands and not door and r.uniform() > 0.03:
+            laid.append((middle, 17.2 + r.normal(0, 0.06), 0.66 + 0.5 * course + r.normal(0, 0.012), (long - r.uniform(0.01, 0.06), 0.62, 0.49 - r.uniform(0, 0.03)), r.normal(0, 0.035)))
         x += long
-laid += [(5.6, 17.15, 0.62 + 0.42 * 6, (2.3, 0.72, 0.42), 0.0)]
+laid += [(5.6, 17.15, 0.66 + 0.5 * 5, (2.4, 0.72, 0.46), 0.0)]
 for x, y, size in ((0.4, 15.6, 0.8), (1.5, 14.9, 0.65), (-0.6, 15.0, 0.6), (2.3, 16.0, 0.75), (0.9, 13.9, 0.5), (-1.9, 16.2, 0.7), (3.2, 13.6, 0.45), (7.9, 14.2, 0.6)):
     laid.append((x, y, float(land(x, y)) + size * 0.16, (size * 1.3, size * 0.85, size * 0.6), r.uniform(0, 3)))
 banyan.blocks("temple", r, laid, stone)
 
 # the banyan: a trunk of many grown together, and limbs that run out over the pond
-pale = olives.boxed(woods.surface("trident_maple_bark", 1.1, 0.72, 0.42, (1.0, 0.97, 0.90), bump=0.02))
+pale = olives.boxed(woods.surface("trident_maple_bark", 1.1, 1.0, 0.10, (0.97, 1.0, 0.93), bump=0.02))
 woods.whiten(pale, 0.55, 0.5, 0.5, (0.32, 0.40, 0.15), "mossy_rock", (-0.4, -0.3, 0.7))
-root = woods.surface("trident_maple_bark", 0.5, 0.66, 0.42, (1.0, 0.95, 0.86), bump=0.012, uv=True)
-limb = woods.surface("trident_maple_bark", 0.9, 0.70, 0.42, (1.0, 0.97, 0.90), bump=0.02, uv=True)
+root = woods.surface("trident_maple_bark", 0.5, 1.05, 0.22, (1.0, 0.98, 0.92), bump=0.012, uv=True)
+limb = woods.surface("trident_maple_bark", 0.9, 1.0, 0.10, (0.97, 1.0, 0.93), bump=0.02, uv=True)
 woods.whiten(limb, 0.45, 0.5, 0.5, (0.32, 0.40, 0.15), "mossy_rock")
 FOOT = (-5.6, 14.9)
 bole, ends = olives.trunk("banyan trunk", 71, 1.25, 3.3, 4, pale, 0.022)
@@ -99,7 +99,7 @@ lines = [
 ]
 _, fine = banyan.limbs(r, lines, limb)
 floor = lambda x, y: np.maximum(land(x, y), -0.05)  # noqa: E731
-banyan.curtains(r, fine, land, root, 150, 13, floor)
+banyan.curtains(r, fine, land, root, 165, 9, floor, lambda x, y: abs(x / y - 0.03) < 0.17)
 paths = []
 for _ in range(26):  # over the ground and down the steps
     a, far = r.uniform(-2.6, 0.9), r.uniform(1.8, 4.2)
@@ -107,7 +107,7 @@ for _ in range(26):  # over the ground and down the steps
     x, y = X + np.cos(a) * s + 0.25 * np.sin(s * 2 + a * 3), Y + np.sin(a) * s
     down = np.where(y < POND[3] + 0.55, np.clip(0.52 - 0.64 * (POND[3] + 0.55 - y), -0.3, 0.52), land(x, y))
     paths.append((np.stack([x, y, down + 0.03 + 0.35 * np.exp(-(s - 0.9) * 2)], -1), r.uniform(0.04, 0.13)))
-for x in (-3.4, -2.7, 2.6, 3.3, 7.3, 8.4, 9.1):  # over the wall
+for x in (-3.4, -2.7, 7.3, 8.4, 9.1):  # over the wall
     h = 3.4 + 0.7 * np.sin(x * 0.55 + 2.2)
     paths.append(([(x + 0.3, 18.2, h + 0.2), (x, 17.2, h + 0.15), (x - 0.1, 16.83, h - 0.3), (x + r.normal(0, 0.25), 16.82, 1.8), (x + r.normal(0, 0.4), 16.78, 0.6), (x + r.normal(0, 0.6), 15.6, 0.50)], r.uniform(0.05, 0.12)))
 banyan.gripping(r, paths, root)
@@ -152,8 +152,8 @@ woods.strew("ferns", ferns, land, 2600, (-40, 40, 9, 60), (0.4, 1.4), None, lamb
 woods.strew("palms", palms, land, 240, (-45, 45, 18.5, 70), (0.6, 1.2), None, lambda x, y: (np.abs(x - 1.5) > 2.0).astype(float), 0.0, 0.08)
 near = bpy.data.objects["temple"]
 moss = trees.cushions(r, 3, 0.13, 1500, 1.0, 0.035)
-trees.clothe("moss on stone", [near], moss, 9000, r, (0, -0.2, 1), 0.35, (0.3, 0.9), 6.0)
-trees.clothe("ferns on stone", [near], ferns, 260, r, (0, -0.4, 0.9), 0.3, (0.12, 0.42), 6.0)
+trees.clothe("moss on stone", [near], moss, 15000, r, (0, -0.35, 1), 0.2, (0.3, 0.9), 6.0)
+trees.clothe("ferns on stone", [near], ferns, 420, r, (0, -0.4, 0.9), 0.3, (0.12, 0.42), 6.0)
 trees.clothe("moss on limbs", [bpy.data.objects["limbs"], bole], moss, 7000, r, (0, 0, 1), 0.3, (0.4, 1.0), 9.0)
 brown = [(fig, trees.sheet("LeafSet018", 0.9, 0.9, 0.2, 0.42, sheen=0.25), 3), (trees.leaves("LeafSet022", 0.17, 0.03), trees.sheet("LeafSet022", 0.7, 0.8, 0.2, 0.43, sheen=0.25), 2)]
 trees.fallen("old leaves", land, brown, 24000, (-16, 16, 12.6, 30), r, (0.6, 1.2), dry)
