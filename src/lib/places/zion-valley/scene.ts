@@ -44,11 +44,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 28000.) return light;
   light = dappled(lifted(light, 1.2), .9);
   float w = wet(at);
-  if (w > 0.) light *= 1. + w * ripples(at).y * .07 * rest() / (1. + far * .012);
+  if (w > 0.) light *= 1. + w * ripples(at).y * mix(.13, .07, uLight) * rest() / (1. + far * .012);
   vec2 ground = dir.xy * far;
   float cloud = noise(ground / 9000. + vec2(uTime * .0012, uTime * .0005)) * .8
     + noise(ground / 3300. + vec2(uTime * .0021, .3)) * .35 - .56;
-  light *= mix(vec3(1.), vec3(.55, .60, .70), smoothstep(0., .18, cloud) * smoothstep(200., 700., far) * uLight);
+  light *= mix(vec3(1.), vec3(.55, .60, .70), smoothstep(0., .18, cloud) * smoothstep(200., 700., far) * mix(.55, 1., uLight));
   // a leaf's edge against the sky reads as half-way to it: never give that the air of thirty kilometres
   return airlight(light, dir, min(far, 6000.), mix(70000., 90000., uLight), mix(vec3(.080, .070, .105), vec3(.40, .52, .70), uLight));
 }
