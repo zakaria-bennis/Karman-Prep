@@ -1117,7 +1117,7 @@
   overflow: hidden;
   border-radius: 21px;
 }
-.shell :global([data-calculator-walk] *),
+.walk :global(*),
 .frame
   :global(
     [data-calculator-window]:is([data-mode="docked"], [data-mode="fullscreen"])
@@ -1271,8 +1271,9 @@
 }
 /* The calculator of an explanation has the same look and lies on the explanation's own glass (founder,
    2026-12-23: "blended into the blurred background"). It is small, so its rows stand closer.
+   It stands wherever an explanation does: the quiz, the Mistake Log, a test's report.
    !important, as the shared rule above is built with the weight of its longest selector. */
-.shell :global([data-calculator-walk] *) {
+.walk :global(*) {
   --kc-edge: 6px !important;
   --kc-row-gap: 5px !important;
   --kc-row-side: 0px !important;

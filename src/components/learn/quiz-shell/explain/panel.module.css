@@ -142,7 +142,8 @@
   display: grid;
   gap: 0;
 }
-.part {
+/* two classes: the portal's pages clear every button's own look with one */
+.stack .part {
   position: relative;
   display: block;
   width: calc(100% + 24px);
@@ -443,7 +444,7 @@
   .body {
     animation: none;
   }
-  .part {
+  .stack .part {
     transition: none;
   }
 }

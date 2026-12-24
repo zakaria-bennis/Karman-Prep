@@ -11,6 +11,8 @@ import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import { AskBarOn, type AskHost } from "@/components/learn/quiz-shell/explain/ask-state";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { ReviewedQuestion } from "@/components/learn/quiz-shell/ReviewedQuestion";
+import frame from "@/components/quiz-flows/frame.module.css";
 import { modeFor } from "@/lib/quiz/mode";
 import { QuestionView } from "@/app/dashboard/student/_portal/MistakeLogViews";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -30,7 +32,7 @@ type Props = {
   sample: SampleKey;
   /** One skill's own question, in place of the sample. */
   given?: LayoutSample;
-  view: "quiz" | "log";
+  view: "quiz" | "log" | "report";
   parts: boolean;
   right: boolean;
   ask: "0" | "1" | "limit" | "error";
@@ -182,6 +184,12 @@ export default function ExplanationLayouts(props: Props) {
             onFinish={() => {}}
             onAsk={onAsk}
           />
+        </div>
+      ) : view === "report" ? (
+        <div className={`${frame.frame} ${portalFontVars}`}>
+          <main style={{ maxWidth: 1000, margin: "0 auto", padding: 20 }}>
+            <ReviewedQuestion q={questions[0]} number={1} review={reviews[questions[0].id]} />
+          </main>
         </div>
       ) : (
         <div

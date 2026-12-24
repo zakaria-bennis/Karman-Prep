@@ -15,6 +15,7 @@ import type { GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
+import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
 import { pressFit, pressPoint } from "./press-fit";
@@ -174,22 +175,25 @@ export function CalculatorWalk({
       </button>
       <div
         ref={setFrame}
-        className={styles.screen}
+        className={`${styles.screen} ${shell.walk}`}
         data-calculator-walk=""
         tabIndex={-1}
         aria-label="Karman calculator"
       >
         <div ref={setChrome} className={styles.chrome} />
         <CalculatorHostIdContext.Provider value={hostId}>
-          <CalculatorLoader
-            active={near}
-            frame={frame}
-            chromeSlot={chrome}
-            reducedMotion={reduced}
-            announceReset={false}
-            onStatus={quiet}
-            onHandle={onHandle}
-          />
+          {/* the calculator is the browser's own: the server draws only its place */}
+          {frame && (
+            <CalculatorLoader
+              active={near}
+              frame={frame}
+              chromeSlot={chrome}
+              reducedMotion={reduced}
+              announceReset={false}
+              onStatus={quiet}
+              onHandle={onHandle}
+            />
+          )}
         </CalculatorHostIdContext.Provider>
       </div>
     </div>

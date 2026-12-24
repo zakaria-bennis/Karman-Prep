@@ -64,7 +64,10 @@
 .tag[data-bad] {
   color: var(--quiz-wrong);
 }
-:global([data-labeled]) :global([data-ink-block^="passage"]) p {
+:global([data-labeled]) :global([data-ink-block^="passage"]) {
+  padding-top: 8px;
+}
+:global([data-labeled]) :global([data-ink-block^="passage"]):is(:not(:has(p)), :has(p) p) {
   line-height: 2.25;
 }
 

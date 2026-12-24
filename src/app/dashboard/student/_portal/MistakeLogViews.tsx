@@ -33,6 +33,7 @@ import {
   useExplainedQuestion,
 } from "@/components/learn/quiz-shell/explain/explained";
 import { MarkLayer } from "@/components/learn/quiz-shell/explain/MarkLayer";
+import { StagedFigure } from "@/components/learn/quiz-shell/explain/StagedFigure";
 import { ChoiceGuide, useRuledOut } from "@/components/learn/quiz-shell/explain/ChoiceGuide";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
@@ -470,6 +471,7 @@ export function QuestionView({
   // the explanation is the quiz's own, and lights the question's words as it does there
   const { asked, review } = useMemo(() => questionOf(q), [q]);
   const explained = useExplainedQuestion(q.id, asked, review);
+  const stages = explained?.guide.stages.length ? explained.guide.stages : null;
   return (
     <MathFractions.Provider value={math}>
       <ExplainedProvider value={explained}>
@@ -550,71 +552,83 @@ export function QuestionView({
           {q.found.skill.name}
           <Chevron />
         </button>
-        <div className={styles.asked}>
-          {/* the figure leads the words, as it does in the quiz */}
-          {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
-          <div className={styles.prompt} data-ink-block="passage">
-            <MathText text={wordsOf(sample)} serializedFunctionLines={math} equationLines={math} />
+        {/* the question and its choices are one pane to the explanation, which lights both */}
+        <div className={styles.lit} data-ink-pane="">
+          <div>
+            {/* the figure leads the words, as it does in the quiz */}
+            {stages ? (
+              <StagedFigure stages={stages} stop={Math.max(0, (explained?.stop ?? 1) - 1)} />
+            ) : (
+              sample.figure && <FigureSlot q={sample.figure} calculator={false} />
+            )}
+            <div className={styles.prompt} data-ink-block="passage">
+              <MathText
+                text={wordsOf(sample)}
+                serializedFunctionLines={math}
+                equationLines={math}
+              />
+            </div>
           </div>
+          {sample.typed && (
+            <ol className={styles.choices}>
+              <li data-is={q.right ? "right" : "missed"}>
+                <i>=</i>
+                <span>{sample.typed.given || "No answer"}</span>
+                <b>Your answer</b>
+              </li>
+              {!q.right && (
+                <li data-is="right">
+                  <i>=</i>
+                  <span>{sample.typed.correct}</span>
+                  <b>Right answer</b>
+                </li>
+              )}
+            </ol>
+          )}
+          {drawn.grid ? (
+            <FigureChoices
+              choices={drawn.choices}
+              selected={drawn.choices[q.picked]?.letter ?? null}
+              submitted
+              correctLetter={drawn.choices[sample.answer]?.letter}
+              serializedFunctionLines={sample.figure?.subject === "math"}
+              className={styles.figureChoices}
+            />
+          ) : (
+            <ol className={styles.choices} hidden={sample.choices.length === 0}>
+              {sample.choices.map((choice, i) => {
+                const mine = i === q.picked;
+                const answer = i === sample.answer;
+                const table = drawn.choices[i]?.choice_table_data;
+                return (
+                  <PastChoice
+                    key={i}
+                    letter={"ABCD"[i]}
+                    is={answer ? "right" : mine ? "missed" : undefined}
+                  >
+                    <i>{"ABCD"[i]}</i>
+                    <span>
+                      {table ? (
+                        <QuestionTable
+                          data={table}
+                          ariaLabel={`Choice ${"ABCD"[i]} table`}
+                          className="my-1 w-auto max-w-full shadow-none"
+                        />
+                      ) : (
+                        <span data-choice-words="">
+                          <span data-choice-marks="" className={styles.choiceMarks} />
+                          <MathText text={choice} serializedFunctionLines={math} />
+                        </span>
+                      )}
+                    </span>
+                    {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
+                  </PastChoice>
+                );
+              })}
+            </ol>
+          )}
           <MarkLayer />
         </div>
-        {sample.typed && (
-          <ol className={styles.choices}>
-            <li data-is={q.right ? "right" : "missed"}>
-              <i>=</i>
-              <span>{sample.typed.given || "No answer"}</span>
-              <b>Your answer</b>
-            </li>
-            {!q.right && (
-              <li data-is="right">
-                <i>=</i>
-                <span>{sample.typed.correct}</span>
-                <b>Right answer</b>
-              </li>
-            )}
-          </ol>
-        )}
-        {drawn.grid ? (
-          <FigureChoices
-            choices={drawn.choices}
-            selected={drawn.choices[q.picked]?.letter ?? null}
-            submitted
-            correctLetter={drawn.choices[sample.answer]?.letter}
-            serializedFunctionLines={sample.figure?.subject === "math"}
-            className={styles.figureChoices}
-          />
-        ) : (
-          <ol className={styles.choices} hidden={sample.choices.length === 0}>
-            {sample.choices.map((choice, i) => {
-              const mine = i === q.picked;
-              const answer = i === sample.answer;
-              const table = drawn.choices[i]?.choice_table_data;
-              return (
-                <PastChoice
-                  key={i}
-                  letter={"ABCD"[i]}
-                  is={answer ? "right" : mine ? "missed" : undefined}
-                >
-                  <i>{"ABCD"[i]}</i>
-                  <span>
-                    {table ? (
-                      <QuestionTable
-                        data={table}
-                        ariaLabel={`Choice ${"ABCD"[i]} table`}
-                        className="my-1 w-auto max-w-full shadow-none"
-                      />
-                    ) : (
-                      <span data-choice-words="">
-                        <MathText text={choice} serializedFunctionLines={math} />
-                      </span>
-                    )}
-                  </span>
-                  {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
-                </PastChoice>
-              );
-            })}
-          </ol>
-        )}
         <Explanation q={asked} review={review} ask={ask} after={after} />
       </ExplainedProvider>
     </MathFractions.Provider>
