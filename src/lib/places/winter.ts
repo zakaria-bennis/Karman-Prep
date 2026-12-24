@@ -81,17 +81,17 @@ float snowfall(vec3 dir, float far, float much) {
     vec2 at = (r.xy - .5) * .5;
     at.x += min(.13, .11 / wide) * sin(uTime * (.9 + .9 * r.z) + r.x * 40.);
     vec2 off = (fract(p / wide) - .5 - at) * wide / d; // now as an angle: a flake is as large as the camera sees it
-    float size = (k == 0 ? .0088 : k == 1 ? .0048 : k == 2 ? .0029 : k == 3 ? .0021 : k == 4 ? .0017 : .0014) * (.7 + .6 * r.y);
+    float size = (k == 0 ? .0074 : k == 1 ? .0034 : k == 2 ? .0020 : k == 3 ? .0015 : k == 4 ? .0012 : .0011) * (.7 + .6 * r.y);
     float soft = k == 0 ? 1. : k == 1 ? .95 : .8; // out of focus close by
     // no disc: two or three soft lumps that hang together, turning slowly, drawn out a little along the fall
     float turn = r.x * 40. + uTime * (r.y - .5) * .8;
     vec2 arm = vec2(cos(turn), sin(turn)) * size * (.30 + .35 * r.z / .6);
-    off.y *= .80;
+    off.y *= .62; // the shutter is open for a moment: it is drawn out along its fall
     float near = min(length(off - arm), min(length(off + arm * .9) * 1.18, length(off - arm.yx * vec2(-1., 1.) * .8) * (1.1 + r.y)));
     float flake = 1. - smoothstep(size * .82 * (1. - soft), size * .82, near);
-    float there = step(r.z, much * (k == 0 ? .07 : k == 1 ? .17 : k < 5 ? .55 : .80));
+    float there = step(r.z, much * (k == 0 ? .045 : k == 1 ? .20 : k < 5 ? .72 : .90));
     float glint = 1. + .45 * step(.86, fract(r.x * 7.3 + r.y * 3.1)); // one in seven catches the light
-    all += (1. - all) * flake * there * min(glint * (k == 0 ? .30 : k == 1 ? .52 : k < 4 ? .70 : k == 4 ? .55 : .34), 1.);
+    all += (1. - all) * flake * there * min(glint * (k == 0 ? .17 : k == 1 ? .42 : k < 4 ? .70 : k == 4 ? .55 : .34), 1.);
   }
   return all;
 }

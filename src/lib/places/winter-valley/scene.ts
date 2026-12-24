@@ -1,4 +1,5 @@
 /* High over Yosemite Valley after snow, with cloud drifting along its walls (scripts/dev/winter-valley-scene.py). */
+import { eveningOf, lastSun } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 import { CLOUD_SHADOW, SKYLINE, SNOWFALL } from "@/lib/places/winter";
 
@@ -54,4 +55,22 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("winter-valley", { shader, drift: [0.9, 0.8, 0.4] });
+// the sun has set behind us: rose over the valley's end, and the last of it on the great cliff
+const EVENING =
+  lastSun(60, 520) +
+  eveningOf({
+    band: [0.17, 0.088, 0.088],
+    above: [0.03, 0.043, 0.08],
+    at: 0.11,
+    thick: 0.075,
+    high: 0.6,
+    side: 0.12,
+    land: [0.5, 0.62, 0.9],
+    own: 0.5,
+    snow: [0.018, 0.014, 0.022],
+  });
+
+export const load = loadPlate("winter-valley", {
+  shader: shader + EVENING,
+  drift: [0.9, 0.8, 0.4],
+});
