@@ -61,9 +61,9 @@ def cliff(asset, near, far, tint, grey, bright):
 
 PALE = (1.02, 0.98, 0.90)
 scans = {
-    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", PALE, 0.72, 1.7), (0.7, 1.1)),
-    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.72, 1.5), (1.0, 1.5)),
-    "blocky": (cliff("rock_face_02", "rock_face_02", "rock_face_02", PALE, 0.72, 1.5), (1.0, 1.5)),
+    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", PALE, 0.66, 1.15), (0.7, 1.1)),
+    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.66, 1.05), (1.0, 1.5)),
+    "blocky": (cliff("rock_face_02", "rock_face_02", "rock_face_02", PALE, 0.66, 1.05), (1.0, 1.5)),
 }
 made = []
 for k, wide in enumerate((11.0, 15.0, 19.0, 13.0)):
@@ -138,7 +138,7 @@ wide, tone = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeMix")
 wide.inputs["Scale"].default_value, wide.inputs["Detail"].default_value = 0.006, 3
 link(where.outputs["Position"], wide.inputs["Vector"])
 tone.data_type = "RGBA"
-tone.inputs[6].default_value, tone.inputs[7].default_value = (0.012, 0.150, 0.125, 1), (0.030, 0.235, 0.175, 1)
+tone.inputs[6].default_value, tone.inputs[7].default_value = (0.006, 0.066, 0.052, 1), (0.016, 0.112, 0.078, 1)
 link(wide.outputs[0], tone.inputs[0])
 link(tone.outputs[2], body.inputs["Base Color"])
 last = None

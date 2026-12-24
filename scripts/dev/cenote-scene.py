@@ -73,7 +73,7 @@ scans = {
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.60), (1.4, 2.0)),
 }
 bell = Bell(None, None, None, rng)
-bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 1.2, 200, {"jointed": 0.50, "layered": 0.16, "mossy": 0.34})
+bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"jointed": 0.50, "layered": 0.16, "mossy": 0.34})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46
@@ -146,7 +146,7 @@ def cords(name, strands, colour, rough=0.85):
 
 
 strands, leafy = [], []
-for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 72), rng.uniform(38, 74, 26)]):
+for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 58), rng.uniform(38, 74, 26)]):
     many = int(1 + 11 * rng.random() ** 2.2)
     long_ = min(TOP + 0.4, 4 + 15 * rng.random() ** 0.8)
     root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.2, 1.4)]))[0]
