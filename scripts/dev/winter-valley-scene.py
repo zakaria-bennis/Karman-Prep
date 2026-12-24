@@ -40,7 +40,12 @@ def wall(p, stone):
     stone = p.mix(p.ramp(scars, (0.52, 0.0), (0.62, 0.55)), stone, (0.50, 0.475, 0.44))
     stone = p.mix(p.ramp(stain, (0.575, 0.0), (0.625, 0.72)), stone, (0.105, 0.103, 0.105))
     stone = p.mix(p.sum("MAXIMUM", p.ramp(broad, (0.55, 0.0), (0.68, 0.70)), p.ramp(slim, (0.60, 0.0), (0.72, 0.50))), stone, (0.075, 0.075, 0.080))
-    return p.mix(p.ramp(split, (0.0, 0.85), (0.035, 0.0)), stone, (0.040, 0.040, 0.044))
+    # and a net of finer ones, sharp: what makes granite look hard from three kilometres away
+    net = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeVectorMath", at(15, 58, -420), p.node("ShaderNodeTexNoise", at(17, 22), None, 1.0, 5.0, 0.65).outputs[1], operation="ADD").outputs[0], None, 1.0, feature="DISTANCE_TO_EDGE").outputs[0]
+    lit = noise(at(5, 9), 8.0, 0.75)
+    stone = p.mix(p.ramp(lit, (0.40, 0.35), (0.60, 0.0)), stone, (0.10, 0.098, 0.095))
+    stone = p.mix(p.ramp(net, (0.0, 0.75), (0.05, 0.0)), stone, (0.060, 0.059, 0.060))
+    return p.mix(p.ramp(split, (0.0, 0.92), (0.030, 0.0)), stone, (0.030, 0.030, 0.033))
 
 
 rock = w.bare_rock("granite", 82, (0.95, 0.97, 1.0), 0.95, 0.45, 0.16, grain=1.9, forms=wall)  # grey granite: only the sun is gold
@@ -55,7 +60,7 @@ def drifted(x, y, z):
     return z + close * (1.1 * np.clip(w.lay(smooth, x, y, 31, 0.3) * 2.2, -0.5, 1.2) + 0.55 * np.abs(w.lay(smooth, x + 7, y + 3, 11, 1.0)) * 2 + 0.16 * w.lay(swell, x, y, 4.1))
 
 
-w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=2.6, walls=int(10 * fine), clings=0.07).data.materials.append(rock.m)
+w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=5.0, walls=int(5 * fine), clings=0.07).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 240, (0.95, 0.97, 1.0), 0.84, 0.35, 0.16)
 w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2, gullies=1.0, edge=2.2).data.materials.append(distant.m)
 
@@ -87,12 +92,12 @@ def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
     if level < 2:
         trees = [*GROWN[level], *PINES, *t.snags(1)]
-        return t.grow(name, trees, [1.4] * 10 + [0.45] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
+        return t.grow(name, trees, [1.4] * 10 + [0.2] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = mixed(0.26, 900, 0.42) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
+        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.34) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
-    t.grow(name, trees, [1.3] * 10 + [0.55] * (n - 10) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
+    t.grow(name, trees, [1.3] * 10 + [0.22] * (n - 10) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
 
 
 grow("near", 0, 1.2, 62, 130, 6.4, 0.7, 2.5)
