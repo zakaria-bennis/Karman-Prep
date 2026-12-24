@@ -151,6 +151,10 @@ camera's side.
 - Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
 - The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
 - By night the same surface goes through `by_moon`.
+- Haze made inside Blender with an emission shader: set `material.cycles.emission_sampling = "NONE"`, or every triangle
+  counts as a lamp (the winter valley fell from over 13 GB to 6.7 GB).
+  A film has **one key frame, at its start** (x264: `keyint=infinite:scenecut=0`): a second one makes the whole water
+  twitch once in every round. The end and the beginning must be the same picture, moving the same way.
 
 ## How to iterate, for every place
 

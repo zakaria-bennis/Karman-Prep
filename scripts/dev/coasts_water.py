@@ -270,6 +270,10 @@ def shoot(water, moments, frames, out, width, height, samples, eye, pitch, half,
     scene.render.use_persistent_data = True
     scene.view_layers[0].use_pass_object_index = True
     if not frames:
+        if os.environ.get("CROP"):  # left,right,bottom,top (0 to 1): only that part, at the full picture's own fineness
+            r = scene.render
+            r.use_border = r.use_crop_to_border = True
+            r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
         kit.render(out, width, height, samples, eye, pitch, half)
         return
     # the film shows only through the mask of the water: what neither stands in it nor is mirrored by it can go

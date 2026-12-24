@@ -175,7 +175,9 @@ def sheet(name, x, y, z, **fields):
 class Paint:
     """A material, one node at a time."""
 
-    def __init__(self, name, material=None):
+    def __init__(self, name, material=None, dots=0):
+        """`dots`: how many across its scans need be, for things far away; 0 leaves them as they are."""
+        self.dots = dots
         self.m = material or bpy.data.materials.new(name)
         self.m.use_nodes = True
         self.t = self.m.node_tree
@@ -225,6 +227,8 @@ class Paint:
         img = bpy.data.images.load(f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{what}' in f)}", check_existing=True)
         if what != "diff":
             img.colorspace_settings.name = "Non-Color"
+        if self.dots and img.size[0] > self.dots:
+            img.scale(self.dots, self.dots)
         place = self.node("Mapping", self.node("NewGeometry").outputs["Position"])
         place.inputs["Rotation"].default_value = (0, 0, turn)
         place.inputs["Scale"].default_value = (1 / metres,) * 3
@@ -337,9 +341,10 @@ def bed(away, height_of, west, east, south, north, name="coast_sand_rocks_02", m
     return o
 
 
-def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1, 1), more=1.0):
+def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1, 1), more=1.0, filtered=1.0):
     """As kit.sky, for the large skies: it never holds a picture twice (an 8k sky read the plain way takes 4 GB). The
-    photograph loses its own sun (`clip`; the lamp is the sun) and its colours move a little (`colour`, `more`)."""
+    photograph loses its own sun (`clip`; the lamp is the sun) and its colours move a little (`colour`, `more`). `filtered`: the gray filter
+    a photographer slides over a bright sky, so that it and its mirror in the water get this share of their light."""
     scene = bpy.context.scene
     img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
     w, h = img.size
@@ -364,7 +369,13 @@ def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1,
     link(where.outputs["Generated"], place_.inputs[0])
     link(place_.outputs[0], photo.inputs[0])
     link(photo.outputs[0], nodes["Background"].inputs[0])
-    nodes["Background"].inputs[1].default_value = strength
+    ray, seen, how = (nodes.new("ShaderNode" + k) for k in ("LightPath", "Math", "MapRange"))
+    seen.operation = "MAXIMUM"
+    link(ray.outputs["Is Camera Ray"], seen.inputs[0])
+    link(ray.outputs["Is Glossy Ray"], seen.inputs[1])
+    link(seen.outputs[0], how.inputs["Value"])
+    how.inputs["To Min"].default_value, how.inputs["To Max"].default_value = strength, strength * filtered
+    link(how.outputs[0], nodes["Background"].inputs[1])
     place_.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + turn))
     world.cycles_visibility.transmission = False  # no sky seen through a wave from behind
     scene.cycles.sample_clamp_indirect = 4
@@ -390,3 +401,73 @@ def sun(left, high, power=None):
     o.rotation_euler = (math.radians(90 - high), 0, math.radians(left) + math.pi)
     if power is not None:
         o.data.energy = power
+
+
+def stars(latitude, facing, hour, moonlit=0.045, left=100, high=30, power=1.0):
+    """Lights the place, and what its water mirrors, with the very night plate.py lays behind the land: give it the
+    same PLACE_STARS (its `moon` is minus `left`). The lamp is the moon, `left` degrees left of straight ahead."""
+    import camera
+    import cv2
+
+    size, wide = 1536, 6144
+    lon, lat = np.meshgrid((np.arange(wide) + 0.5) / wide * math.tau - math.pi, (np.arange(wide // 4) + 0.5) / wide * math.tau)
+    x, y, z = np.sin(lon) * np.cos(lat), np.cos(lon) * np.cos(lat), np.sin(lat)
+    above = np.zeros((*x.shape, 3), "f4")
+    for turn, pitch in ((0, 0), (90, 0), (180, 0), (270, 0), (0, 90)):  # five sides of a box, then one round picture
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        right, ahead, up = x * c - y * s, x * s + y * c, z
+        if pitch:
+            right, ahead, up = x, z, -y
+        mine = (ahead > 0) & (np.abs(right) <= ahead * 1.001) & (np.abs(up) <= ahead * 1.001)
+        view = camera.night_sky(size, size, pitch, 45, latitude, facing + turn, hour, moonlit, -left - turn)
+        at = [((v / np.maximum(ahead, 1e-3) + 1) / 2 * size - 0.5).astype("f4") for v in (right, -up)]
+        above[mine] = cv2.remap(view, *at, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[mine]
+    pix = np.ones((wide // 2, wide, 4), "f4")
+    pix[wide // 4 :, :, :3] = above
+    pix[: wide // 4, :, :3] = above[0].mean(0) * 0.25  # no light from below but what the land gives back
+    img = bpy.data.images.new("night", wide, wide // 2, float_buffer=True, is_data=True)
+    img.pixels.foreach_set(pix.ravel())
+    img.update()
+    scene = bpy.context.scene
+    world = bpy.data.worlds.new("sky")
+    scene.world = world
+    world.use_nodes = True
+    nodes, link = world.node_tree.nodes, world.node_tree.links.new
+    photo, place_, where = (nodes.new("ShaderNode" + k) for k in ("TexEnvironment", "Mapping", "TexCoord"))
+    photo.image = img
+    link(where.outputs["Generated"], place_.inputs[0])
+    link(place_.outputs[0], photo.inputs[0])
+    link(photo.outputs[0], nodes["Background"].inputs[0])
+    place_.inputs["Rotation"].default_value = (0, 0, -math.pi / 2)
+    lamp = bpy.data.lights.new("sun", "SUN")
+    lamp.energy, lamp.angle, lamp.color = power, 0.009, (1, 1, 1)
+    o = bpy.data.objects.new("sun", lamp)
+    o.rotation_euler = (math.radians(90 - high), 0, math.radians(left) + math.pi)
+    scene.collection.objects.link(o)
+
+
+def photograph(out, width, height, samples, eye, pitch, half, night=False):
+    """The finished picture; by night without its sky, which plate.py lays in from the photograph. CROP="left,right,
+    bottom,top" (0 to 1) draws only that part, at the full picture's own fineness."""
+    if os.environ.get("CROP"):
+        r = bpy.context.scene.render
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
+    import gc
+
+    # every scan taken out of its file brings its pictures again: one of each is enough, and small things need small ones
+    first = {}
+    for img in list(bpy.data.images):
+        if img.source == "FILE" and img.filepath:
+            key = (os.path.realpath(bpy.path.abspath(img.filepath)), img.colorspace_settings.name, tuple(img.size))
+            if key in first:
+                img.user_remap(first[key])
+                bpy.data.images.remove(img)
+            else:
+                first[key] = img
+                if any(k in key[0] for k in ("boulder", "bark_debris")) and img.size[0] > 512:
+                    img.scale(512, 512)
+    gc.collect()
+    bpy.context.scene.cycles.debug_use_compact_bvh = True
+    bpy.context.scene.cycles.denoising_quality = "BALANCED"  # at this size the best one needs 2 GB more
+    kit.render(out, width, height, samples, eye, pitch, half, clear=night)
