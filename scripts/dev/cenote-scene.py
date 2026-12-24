@@ -97,7 +97,7 @@ def half(y):
 
 pool = stream.Stream(lambda y: CX + 0 * np.asarray(y, float), half, lambda y: 1.4 + 5.0 * np.exp(-(((np.asarray(y) - 18) / 9.5) ** 2)), 0.0, 19, (-4.5, 35.3), (TONE, DEEP))
 pool.floor("ganges_river_pebbles", 3.4, 20, (int(1200 / fine), int(300 / fine), int(1000 / fine)))
-pool.water(rng, 19, 20, (int(1100 / fine), int(300 / fine), int(1000 / fine)), strong=0.10, spread=1.6)
+pool.water(rng, 19, 20, (int(1100 / fine), int(300 / fine), int(1000 / fine)), strong=0.055, spread=1.6)
 big = [wet(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (TONE[0], 0.7, 1.1))[0] for k in (2, 3, 4, 5, 6)] + wet("boulder_01", ["boulder_01_LOD1"], (TONE[0], 0.7, 1.1))
 # what fell from the roof lies in a heap under the opening, most of it drowned
 n = 150

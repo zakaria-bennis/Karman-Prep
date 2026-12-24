@@ -43,7 +43,7 @@ class Pillar(walls.Gorge):
         flat = 1 / np.cos(((a + self.turned) % k) - k / 2) * math.cos(k / 2) ** 0.5
         step = self.steps[1][np.searchsorted(self.steps[0], h)]
         foot = 1 + 0.35 * np.clip(1 - np.asarray(h) / 16, 0, 1) ** 1.6
-        return self.wide * (0.86 * np.clip(flat, 0.8, 1.25) + step) * foot * (1 - 0.10 * np.clip(np.asarray(h) / 40, 0, 1))
+        return self.wide * (0.86 * np.clip(flat, 0.8, 1.25) + step) * foot * (1 - 0.16 * np.clip(np.asarray(h) / 40, 0, 1) - 0.42 * np.clip((np.asarray(h) - 30) / 10, 0, 1) ** 1.5 * (0.6 + 0.6 * np.sin(np.asarray(a) * 2 + self.turned)))
 
     def bend(self, side, t, h, proud):
         a = np.asarray(t) / self.wide
@@ -72,9 +72,9 @@ for k, wide in enumerate((5.2, 7.6, 9.6, 6.4)):
     p.build(scans, -1, 0, p.round - 1.0, 0.0, lambda t: 35.0, 0, {"jointed": 0.42, "layered": 0.10, "blocky": 0.28, "slaty": 0.20})
     parts = [o for o in scene.collection.objects if o not in before]
     # solid within, and closed above
-    hs, m = np.linspace(-6, 39.0, 60), 48
+    hs, m = np.linspace(-14, 39.0, 70), 48
     t = np.linspace(0, p.round, m)
-    grid = np.stack([p.bend(1, t, np.full(m, h), np.full(m, -0.75)) for h in hs] + [p.bend(1, t, np.full(m, 39.3), np.full(m, -0.75)) * [0.02, 0.02, 1]])
+    grid = np.stack([p.bend(1, t, np.full(m, h), np.full(m, -0.75)) for h in hs] + [p.bend(1, t, np.full(m, 40.4), np.full(m, -0.75)) * [0.02, 0.02, 1]])
     q = np.arange(len(grid) * m).reshape(len(grid), m)
     core = kit.mesh(f"core {k}", grid.reshape(-1, 3), np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4))
     core.data.materials.append(canyon.stone(f"within {k}", (("marble_cliff_03", 6),) * 3, (("aerial_rocks_04", 4),) * 3, 0.9))
@@ -95,24 +95,30 @@ r = np.random.default_rng(9)
 for _ in range(46):
     y = 700 + 2300 * r.random() ** 0.8
     STAND.append((r.uniform(-0.72, 0.72) * y, y, r.uniform(-10, 95) + 0.02 * y, r.uniform(4.6, 7.2), int(r.integers(0, 4)), r.uniform(0, 6)))
+# none stands alone: beside each a lower one or two, grown together with it at the foot
+for x, y, top, size, which, turn in list(STAND):
+    for _ in range(int(r.integers(1, 4))):
+        a, d = r.uniform(0, 6.3), size * r.uniform(7, 13) / 1.7
+        STAND.append((x + d * math.cos(a), y + d * math.sin(a), top - r.uniform(12, 75), size * r.uniform(0.55, 0.95), int(r.integers(0, 4)), r.uniform(0, 6)))
+TALLER = 1.7  # than built: the rock parts upright
 ledge, tops = [], []
 for x, y, top, size, which, turn in STAND:
     x, y = 1.62 * x, 1.75 * y  # broad columns want room
     parts, spots, crown = made[which]
     c, s = math.cos(turn), math.sin(turn)
-    base = top - 39 * size
+    base = top - 39 * size * TALLER
     for o in parts:
         copy = bpy.data.objects.new(o.name, o.data)
-        copy.location, copy.rotation_euler, copy.scale = (x, y, base), (0, 0, turn), (size,) * 3
+        copy.location, copy.rotation_euler, copy.scale = (x, y, base), (0, 0, turn), (size, size, size * TALLER)
         scene.collection.objects.link(copy)
-    turnmat = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) * size
+    turnmat = np.array([[c, s, 0], [-s, c, 0], [0, 0, TALLER]]) * size
     far = math.hypot(x, y)
     keep = rng.random(len(spots)) < min(1, 14000 / len(spots)) * (1 if far < 1100 else 0.4)
     ledge.append(np.concatenate([spots[keep][:, :3] @ turnmat + [x, y, base], np.full((keep.sum(), 1), far)], 1))
     tops.append(np.concatenate([crown @ turnmat + [x, y, base], np.full((len(crown), 1), far)], 1))
 ledge, tops = np.concatenate(ledge), np.concatenate(tops)
 clump = cut.Field(4)
-ledge = ledge[(rng.random(len(ledge)) < np.clip(0.80 + 0.45 * clump(ledge[:, 0] + ledge[:, 2], ledge[:, 1] + ledge[:, 2], 22), 0.05, 1)) & (ledge[:, 2] > -190)]
+ledge = ledge[(rng.random(len(ledge)) < np.clip(0.30 + 0.75 * clump(ledge[:, 0] + ledge[:, 2], ledge[:, 1] + ledge[:, 2], 34), 0.02, 1)) & (ledge[:, 2] > -190)]
 
 green = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abcde"]), (0.62, 0.72, 0.50), 0.45, share=0.10)
 fern = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.70, 0.78, 0.55), 0.4, share=0.1)
@@ -129,10 +135,10 @@ p = ledge[luck >= 0.90][:, :3]
 kit.scatter("ledge pines", pines, p - [0, 0, 0.3], rng.uniform(4, 10, len(p)) / grown, [1, 1], 0.14)
 luck = rng.random(len(tops))
 p = tops[luck < 0.55][:, :3]
-kit.scatter("crown pines", pines, p - [0, 0, 0.8], rng.uniform(7, 16, len(p)) / grown, [1, 1], 0.08)
+kit.scatter("crown pines", pines, p - [0, 0, 0.8], rng.uniform(8, 24, len(p)) / grown, [1, 1], 0.08)
 for k, o in enumerate(round_):
     p = tops[(luck >= 0.55 + 0.11 * k) & (luck < 0.66 + 0.11 * k)][:, :3]
-    kit.scatter(f"crown trees {k}", [o], p - [0, 0, 0.6], rng.uniform(5, 10, len(p)) / high[k], [1], 0.1)
+    kit.scatter(f"crown trees {k}", [o], p - [0, 0, 0.6], rng.uniform(6, 15, len(p)) / high[k], [1], 0.1)
 p = tops[luck >= 0.88][:, :3]
 kit.scatter("crown bushes", green, p - [0, 0, 0.3], rng.uniform(2, 4.5, len(p)), [1] * 5, 0.2)
 

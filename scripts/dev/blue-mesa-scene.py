@@ -64,7 +64,9 @@ class Rills:
                 total += map_coordinates(seeds, [y, x], order=1, mode="nearest")
             total /= total.std()
             self.height += high * (0.55 - np.abs(np.clip(total, -2, 2)) * 0.75)  # sharp ribs, rounded runnels
-        self.height *= np.clip((steep - 0.12) / 0.35, 0, 1)
+        # where runnels run together the noise piles up: never deeper than a hand or two
+        self.height = 0.62 * np.clip(self.height, -0.30, 0.42) * np.clip((steep - 0.12) / 0.35, 0, 1)
+        self.height = gaussian_filter(self.height, 0.8)
 
     def __call__(self, x, y):
         g = ground
@@ -132,7 +134,7 @@ cut.shadow(ground, shown, 2500, 9000, 1500, lower=1.0)
 # what the hills have let go: dark pebbles in the washes, and broken trunks turned to stone
 stones = canyon.scan("namaqualand_stones_01", [f"namaqualand_stones_01_{k}_LOD3" for k in "abcde"], (1.0, 0.86, 0.78), 0.3, 0.6)
 lumps = canyon.scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD3" for k in "abcd"], (1.10, 0.80, 0.66), 0.2, 0.75)
-wood = cut.vary(kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD1"]) + kit.grab("dead_tree_trunk", ["dead_tree_trunk"]), (0.62, 0.40, 0.33), 0.35, share=0)
+wood = cut.vary(kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD1"]) + kit.grab("dead_tree_trunk", ["dead_tree_trunk"]), (0.36, 0.30, 0.29), 0.35, share=0)
 strewn = cut.Field(31)
 canyon.scrub("pebbles", stones, carved, HALF + 4, 3, 170, 0.45, 1.2, 4.5, kit.rng, lambda x, y, z, level: np.clip((level - 0.93) / 0.05, 0, 1) * np.clip(0.2 + 0.7 * strewn(x, y, 14), 0, 1))
 canyon.scrub("lumps", lumps, carved, HALF + 3, 6, 420, 1.8, 0.7, 3.4, kit.rng, lambda x, y, z, level: np.clip(level - 0.6, 0, 0.4) * np.clip(0.05 + 0.6 * strewn(y, x, 40), 0, 0.7))
@@ -140,7 +142,7 @@ canyon.scrub("stone wood", wood, carved, HALF, 12, 260, 7.0, 0.35, 1.0, kit.rng,
 
 # dry grass and low scrub, on the level only: nothing grows on the clay
 patch = cut.Field(12)
-grass = cut.vary(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "large_a")]), (1.25, 0.95, 0.55), 0.4, (0.95, 0.78, 0.45), 0.8)
+grass = cut.vary(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "large_a")]), (0.80, 0.70, 0.55), 0.4, (0.62, 0.55, 0.42), 1.0)
 scrub = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD1" for k in "abcd"]), (0.75, 0.72, 0.60), 0.5, share=0.5)
 level_ = lambda z, level: np.clip((level - 0.965) / 0.02, 0, 1)
 canyon.scrub("grass", grass, carved, HALF + 6, 3, 110, 0.42, 2.0, 4.4, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.25 + 0.6 * patch(x, y, 7), 0, 0.8))
