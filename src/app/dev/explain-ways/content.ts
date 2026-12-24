@@ -6,6 +6,8 @@ import octopus from "../explanation-layouts/skills/rw-advanced-vocabulary.json";
 import triangle from "../explanation-layouts/skills/m-right-triangles.json";
 import words from "../explanation-layouts/skills/rw-reading-graphs.json";
 import { NOTES, STRUCTURE } from "./by-parts";
+import { ARGUMENT, EVIDENCE, PURPOSE, ROLE, TABLE, TEXTS } from "./by-reading";
+import { MODIFIER, PUNCTUATION, WORDS } from "./by-sentence";
 import { bare, type Lesson } from "./types";
 
 export const SAMPLES = [
@@ -13,6 +15,15 @@ export const SAMPLES = [
   "transition",
   "notes",
   "structure",
+  "purpose",
+  "function",
+  "texts",
+  "evidence",
+  "table",
+  "argument",
+  "punctuation",
+  "modifier",
+  "words",
   "graph",
   "vocabulary",
   "reading",
@@ -317,6 +328,15 @@ export const LESSONS: Record<Sample, Lesson> = {
 
   notes: NOTES,
   structure: STRUCTURE,
+  purpose: PURPOSE,
+  function: ROLE,
+  texts: TEXTS,
+  evidence: EVIDENCE,
+  table: TABLE,
+  argument: ARGUMENT,
+  punctuation: PUNCTUATION,
+  modifier: MODIFIER,
+  words: WORDS,
 
   graph: {
     name: "Graph",

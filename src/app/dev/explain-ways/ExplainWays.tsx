@@ -25,9 +25,11 @@ import styles from "./ways.module.css";
 type Hosts = {
   shell: HTMLElement;
   passage: HTMLElement | null;
+  second: HTMLElement | null;
   para: string;
   figure: HTMLElement;
-  stem: HTMLElement;
+  /** Where the question stands: in one place, or its setup beside the choices and then what it asks. */
+  stems: HTMLElement[];
   aside: HTMLElement;
   rows: { letter: string; row: HTMLElement; text: HTMLElement }[];
 };
@@ -46,9 +48,17 @@ function useHosts(passage: boolean): Hosts | null {
       const shell = document.querySelector<HTMLElement>("[data-quiz-shell]");
       const section = shell?.querySelector<HTMLElement>('[data-ink-block="explanation"]');
       const group = shell?.querySelector<HTMLElement>('[role="radiogroup"]');
-      const stem = shell?.querySelector<HTMLElement>('[data-ink-block="stem"]');
-      const article = shell?.querySelector<HTMLElement>('[data-ink-block="passage"]') ?? null;
-      if (!shell || !section || !group || !stem || (passage && !article)) return;
+      const stems = [
+        ...(shell?.querySelectorAll<HTMLElement>(
+          '[data-ink-block="lead"], [data-ink-block="stem"]'
+        ) ?? []),
+      ];
+      const article =
+        shell?.querySelector<HTMLElement>(
+          '[data-ink-block="passage"], [data-ink-block="passage-a"]'
+        ) ?? null;
+      const other = shell?.querySelector<HTMLElement>('[data-ink-block="passage-b"]') ?? null;
+      if (!shell || !section || !group || !stems.length || (passage && !article)) return;
       window.clearInterval(timer);
       const put = (el: HTMLElement, into: (el: HTMLElement) => void) => {
         into(el);
@@ -57,10 +67,12 @@ function useHosts(passage: boolean): Hosts | null {
       };
       setHosts({
         shell,
-        para: article?.querySelector("p")?.className ?? "",
+        // the last paragraph: the first can be the "Text 1" over it
+        para: [...(article?.querySelectorAll("p") ?? [])].at(-1)?.className ?? "",
         passage: article && put(made("div", "passage"), (el) => article.append(el)),
+        second: other && put(made("div", "passage"), (el) => other.append(el)),
         figure: put(made("div", "figure"), (el) => group.before(el)),
-        stem: put(made("span", "stem"), (el) => stem.append(el)),
+        stems: stems.map((stem) => put(made("span", "stem"), (el) => stem.append(el))),
         aside: put(made("div", "aside"), (el) => section.append(el)),
         rows: [...group.querySelectorAll<HTMLElement>("[data-ink-choice]")].map((row) => ({
           letter: row.dataset.inkChoice ?? "",
@@ -98,7 +110,13 @@ function Explained({
       | { parts?: { id: string; values?: number[] }[] }
       | undefined;
     const values = Object.fromEntries((spec?.parts ?? []).map((p) => [p.id, p.values ?? []]));
-    return lightFigure(hosts.shell, { bars: now.bars, rows: now.rows, bad, values });
+    return lightFigure(hosts.shell, {
+      bars: now.bars,
+      rows: now.rows,
+      cells: now.cells,
+      bad,
+      values,
+    });
   }, [hosts, lesson, now, bad]);
   // a choice that has been ruled out is crossed out where it stands
   useEffect(() => {
@@ -115,6 +133,7 @@ function Explained({
       const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
       const part =
         hosts.shell.querySelector("[data-way-light]:not([data-way-light='off'])") ??
+        hosts.shell.querySelector("[data-way-cell]") ??
         hosts.shell.querySelector("[data-state='good'], [data-state='bad']") ??
         hosts.shell.querySelector("[data-new]") ??
         (now.figure === undefined ? null : hosts.figure.firstElementChild);
@@ -122,7 +141,11 @@ function Explained({
       // beside the text, the choices have a pane of their own: the one ruled out now comes into it
       if (lesson.choices && matchMedia("(min-width: 1024px)").matches)
         hosts.rows
-          .find(({ row }) => row.dataset.wayOut === "now")
+          .find(({ letter: l, row }) =>
+            stop === lesson.stops.length
+              ? l === lesson.sample.correct
+              : row.dataset.wayOut === "now"
+          )
           ?.row.scrollIntoView({ block: "nearest", behavior });
     });
     return () => cancelAnimationFrame(frame);
@@ -130,13 +153,25 @@ function Explained({
   if (!hosts) return null;
   return (
     <MeaningProvider words={lesson.meanings}>
-      {hosts.passage && createPortal(<Passage way={way} className={hosts.para} />, hosts.passage)}
-      {lesson.stem &&
+      {hosts.passage &&
         createPortal(
-          <span data-rich>
-            <Pieces way={way} pieces={lesson.stem} />
-          </span>,
-          hosts.stem
+          <Passage way={way} of={lesson.passage ?? []} className={hosts.para} />,
+          hosts.passage
+        )}
+      {hosts.second &&
+        createPortal(
+          <Passage way={way} of={lesson.second ?? []} className={hosts.para} />,
+          hosts.second
+        )}
+      {lesson.stem &&
+        hosts.stems.map((stem, i, { length }) =>
+          createPortal(
+            <span data-rich>
+              {i === 0 && <Pieces way={way} pieces={lesson.stem ?? []} />}
+              {i === length - 1 && <Pieces way={way} pieces={lesson.ask ?? []} />}
+            </span>,
+            stem
+          )
         )}
       {now.figure !== undefined && createPortal(<Board way={way} />, hosts.figure)}
       {hosts.rows.map(({ letter: l, row, text }, i) => (

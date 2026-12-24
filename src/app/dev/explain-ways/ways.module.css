@@ -12,7 +12,10 @@
   --bad: #ff9a92;
 }
 .way :global([data-ink-block="explanation"]) > :not([data-way-host]),
-.way[data-explained] :global([data-ink-block="passage"]) > :not([data-way-host]) {
+.way[data-explained] :global([data-ink-block="passage"]) > :not([data-way-host]),
+.way[data-explained]
+  :global(:is([data-ink-block="passage-a"], [data-ink-block="passage-b"]))
+  > :not([data-way-host], :first-child) {
   display: none !important;
 }
 .way :global([data-explanation-marks]) {
@@ -61,7 +64,9 @@
 .way [data-ink-choice] .piece[data-tint="no"] {
   text-decoration: line-through;
 }
-.way :global([data-ink-block="stem"]):has([data-rich]) > :not([data-way-host]) {
+.way
+  :global(:is([data-ink-block="stem"], [data-ink-block="lead"])):has([data-rich])
+  > :not([data-way-host]) {
   display: none;
 }
 .way [data-note] {
@@ -132,7 +137,7 @@
   opacity: 0.45;
 }
 /* a long choice stays readable in the step that rules it out: what fails is what is crossed out */
-.way [data-way-out="now"]:has([data-rich]) > :not(.tapper) {
+.way [data-way-out="now"]:has([data-tint="no"]) > :not(.tapper) {
   opacity: 0.85;
 }
 .way [data-way-out]:not(:has([data-rich])) :global([data-choice-words]),
@@ -156,6 +161,18 @@
 }
 .way tr[data-way-light="bad"] > * {
   background: color-mix(in srgb, var(--quiz-wrong) 26%, transparent);
+}
+/* a cell takes the color of the part of the choice that uses its number */
+.way [data-way-cell] {
+  --tint: var(--quiz-correct);
+  background: color-mix(in srgb, var(--tint) 32%, transparent);
+  font-weight: 700;
+}
+.way [data-way-cell="1"] {
+  --tint: var(--part-1);
+}
+.way [data-way-cell="2"] {
+  --tint: var(--part-2);
 }
 .way [data-way-number] {
   fill: var(--good);
@@ -331,9 +348,16 @@
   bottom: calc(50% + 2px) !important;
 }
 
-/* the calculator needs more of a phone than the words do */
-.way :global([data-layout="compact"] aside[data-quiz-scroll]:has([data-auto])) {
+/* the calculator needs more of a phone, or of an upright tablet, than the words do */
+.way
+  :global(
+    :is([data-layout="compact"], [data-layout="medium"]) aside[data-quiz-scroll]:has([data-auto])
+  ) {
   top: 24% !important;
+}
+.way:has([data-auto])
+  :global(:is([data-layout="compact"], [data-layout="medium"]) [data-quiz-split-frame]) {
+  bottom: calc(76% + 2px) !important;
 }
 
 .switch {

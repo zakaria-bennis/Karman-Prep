@@ -1,14 +1,20 @@
 // The graph's bars and the table's rows a part of the explanation reads stay bright; the rest step back.
 // Only data attributes are added to the figure as the product draws it, and a number over each lit bar.
-import type { Bar } from "./types";
+import type { Bar, Stop } from "./types";
 
 const SVG = "http://www.w3.org/2000/svg";
 
-type Light = { bars?: Bar[]; rows?: number[]; bad: boolean; values: Record<string, number[]> };
+type Light = {
+  bars?: Bar[];
+  rows?: number[];
+  cells?: Stop["cells"];
+  bad: boolean;
+  values: Record<string, number[]>;
+};
 
 /** Lights the figure, and again whenever the product redraws it, so a number never sits on an old bar. */
 export function lightFigure(shell: Element, light: Light): () => void {
-  if (!light.bars && !light.rows) return () => {};
+  if (!light.bars && !light.rows && !light.cells) return () => {};
   const watched = {
     subtree: true,
     childList: true,
@@ -41,7 +47,7 @@ export function lightFigure(shell: Element, light: Light): () => void {
   };
 }
 
-function lightOnce(shell: Element, { bars, rows, bad, values }: Light): (() => void) | null {
+function lightOnce(shell: Element, { bars, rows, cells, bad, values }: Light): (() => void) | null {
   const figure = shell.querySelector("[data-ink-figure]");
   if (!figure) return null;
   const added: Element[] = [];
@@ -68,8 +74,20 @@ function lightOnce(shell: Element, { bars, rows, bad, values }: Light): (() => v
           added.push(text);
         });
   if (rows) figure.querySelectorAll("tbody tr").forEach((tr, i) => mark(tr, rows.includes(i)));
+  if (cells)
+    figure.querySelectorAll("tbody tr").forEach((tr, r) =>
+      [...tr.children].forEach((cell, c) => {
+        const tint = cells[`${r}:${c}`];
+        if (!tint) return;
+        cell.setAttribute("data-way-cell", String(tint));
+        marked.push(cell);
+      })
+    );
   return () => {
     added.forEach((el) => el.remove());
-    marked.forEach((el) => el.removeAttribute("data-way-light"));
+    marked.forEach((el) => {
+      el.removeAttribute("data-way-light");
+      el.removeAttribute("data-way-cell");
+    });
   };
 }

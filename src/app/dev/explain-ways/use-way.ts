@@ -12,7 +12,11 @@ export function useWay(lesson: Lesson, picked: string) {
   const [letter, setLetter] = useState(right ? "" : picked);
   const [touched, setTouched] = useState(false);
 
+  /** The calculator's line in hand, from 1: its phrase of the question is colored while it is typed. */
+  const [line, setLine] = useState(0);
+
   const go = (to: number) => {
+    setLine(0);
     setTouched(true);
     setStop(to);
   };
@@ -20,9 +24,14 @@ export function useWay(lesson: Lesson, picked: string) {
     if (l !== correct) setLetter(l);
     go(l === correct ? lesson.stops.length : 0);
   };
-  const now: Partial<Stop> = stop === 0 ? (lesson.wrong[letter]?.at ?? {}) : lesson.stops[stop - 1];
+  const typed = line ? lesson.calculator?.[line - 1] : undefined;
+  const now: Partial<Stop> = typed?.tint
+    ? { tint: typed.tint }
+    : stop === 0
+      ? (lesson.wrong[letter]?.at ?? {})
+      : lesson.stops[stop - 1];
   /** What was colored a step ago: only what is new since then is brought into view. */
   const was = stop > 1 ? lesson.stops[stop - 2].tint : undefined;
-  return { lesson, right, stop, letter, now, was, bad: stop === 0, touched, go, about };
+  return { lesson, right, stop, letter, now, was, bad: stop === 0, touched, go, about, setLine };
 }
 export type Way = ReturnType<typeof useWay>;

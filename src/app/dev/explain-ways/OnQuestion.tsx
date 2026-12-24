@@ -42,14 +42,28 @@ export function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
         data-state={gray ? "gray" : lit ? (bad && !good ? "bad" : "good") : undefined}
         data-label={p.id && now.labels?.[p.id]}
       >
-        <Words>{p.t}</Words>
+        {p.underline ? (
+          <u>
+            <Words>{p.t}</Words>
+          </u>
+        ) : (
+          <Words>{p.t}</Words>
+        )}
       </span>
     );
   });
 }
 
-export function Passage({ way, className }: { way: Way; className: string }) {
-  const { passage = [], notes, stops } = way.lesson;
+export function Passage({
+  way,
+  of: passage,
+  className,
+}: {
+  way: Way;
+  of: Piece[][];
+  className: string;
+}) {
+  const { notes, stops } = way.lesson;
   // room for the labels is kept from the start, so no line moves when one appears
   const labeled = stops.some((s) => s.labels);
   return passage.map((pieces, i) => (

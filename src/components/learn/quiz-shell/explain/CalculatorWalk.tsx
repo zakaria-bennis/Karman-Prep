@@ -4,7 +4,7 @@
 // of its own, so nothing the student typed in theirs is touched, and nothing here is kept. The
 // calculator is only used through what it already offers (CalculatorLoader).
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   CalculatorHostIdContext,
   CalculatorLoader,
@@ -22,7 +22,7 @@ import { pressFit, pressPoint } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
-export type WalkLine = CalculatorStop & { fit?: string; point?: [number, number] };
+export type WalkLine = CalculatorStop & { fit?: string; point?: [number, number]; first?: boolean };
 const lineId = (i: number) => `walk-${i}`;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
@@ -30,15 +30,22 @@ export function CalculatorWalk({
   lines,
   onStart,
   auto = false,
+  onLine,
+  words,
 }: {
   /** `fit`: the model picked from the regression menu of the table before it, as the menu names it.
-   *  `point`: a point of the graph that is pressed to read its coordinates. */
+   *  `point`: a point of the graph that is pressed to read its coordinates; `first` when its
+   *  line has to be chosen before the point can be read. */
   lines: readonly WalkLine[];
   /** The first line is typed. */
   onStart?(): void;
   /** The lines type themselves, one after another, while the student watches (founder, 2026-12-23); then
    *  one button plays them again. */
   auto?: boolean;
+  /** How many lines have been typed, so the question can show where the line comes from. */
+  onLine?(typed: number): void;
+  /** Draws a line's reason; plain text with math unless it is given. */
+  words?(why: string): ReactNode;
 }) {
   const { reduced } = useShellMotion();
   const hostId = useId();
@@ -113,7 +120,7 @@ export function CalculatorWalk({
     for (let i = before; i < at - 1; i++) put(i);
     look(at);
     if (at <= before) return;
-    const { line, fit, point } = lines[at - 1];
+    const { line, fit, point, first } = lines[at - 1];
     if (fit && frame) return pressFit(frame, fit, { reduced, ring: styles.press });
     if (point && frame)
       return pressPoint(
@@ -125,7 +132,7 @@ export function CalculatorWalk({
             y: ((m.top - point[1]) / (m.top - m.bottom)) * p.height,
           };
         },
-        { reduced, ring: styles.press }
+        { reduced, ring: styles.press, first }
       );
     if (reduced || !line || lines[at - 1].table) return put(at - 1);
     const keys = keystrokes(line);
@@ -141,6 +148,8 @@ export function CalculatorWalk({
       if (k < keys.length && typed.current >= at) put(at - 1);
     };
   }, [handle, at, lines, reduced, frame]);
+
+  useEffect(() => onLine?.(at), [onLine, at]);
 
   // by itself: the next line once this one has been typed and read
   useEffect(() => {
@@ -163,7 +172,11 @@ export function CalculatorWalk({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
-            {why ? <MathText text={why} /> : auto ? "" : "Each press types one line."}
+            {why
+              ? (words?.(why) ?? <MathText text={why} />)
+              : auto
+                ? ""
+                : "Each press types one line."}
           </motion.p>
         </AnimatePresence>
       </div>

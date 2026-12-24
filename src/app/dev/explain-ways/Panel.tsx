@@ -2,7 +2,7 @@
 // The explanation beside the question: why their choice is wrong, then how to solve it, a part at a time.
 // Every part can be tapped, and the piece of the question it talks about lights up.
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import MathText from "@/components/learn/MathText";
 import { CalculatorWalk } from "@/components/learn/quiz-shell/explain/CalculatorWalk";
 import { useShellMotion } from "@/components/learn/quiz-shell/motion";
@@ -78,7 +78,7 @@ function Said({ children: text }: { children: string }) {
     const [, tint, words] = bit.match(/^\{([123]):([^}]+)\}$/) ?? [];
     return words ? (
       <mark key={i} className={styles.tinted} data-tint={tint}>
-        {words}
+        <MathText text={words} />
       </mark>
     ) : (
       <MathText key={i} text={bit} />
@@ -91,15 +91,14 @@ function Said({ children: text }: { children: string }) {
 function Left({ way, stop }: { way: Way; stop: number }) {
   const { choices, sample, stops } = way.lesson;
   const { out = [], tint } = stops[stop];
+  // a comma that every choice ends with says nothing here; one that only some have is the point
+  const same = sample.choices.every((c) => c.endsWith(","));
+  const short = (c: string) => (same ? c.slice(0, -1) : c);
   if (!choices)
     return (
       <span className={styles.left}>
         {sample.choices.map((c, i) =>
-          out.includes("ABCD"[i]) ? (
-            <s key={c}>{c.replace(/,$/, "")}</s>
-          ) : (
-            <b key={c}>{c.replace(/,$/, "")}</b>
-          )
+          out.includes("ABCD"[i]) ? <s key={c}>{short(c)}</s> : <b key={c}>{short(c)}</b>
         )}
       </span>
     );
@@ -116,12 +115,15 @@ function Left({ way, stop }: { way: Way; stop: number }) {
             <b>{l}</b>
             <span>
               {news.map(
-                (p) =>
+                (p, n) =>
                   "id" in p &&
                   p.id && (
-                    <mark key={p.id} className={styles.tinted} data-tint={tint?.[p.id]}>
-                      {p.t}
-                    </mark>
+                    <span key={p.id}>
+                      {n > 0 && " … "}
+                      <mark className={styles.tinted} data-tint={tint?.[p.id]}>
+                        {p.t}
+                      </mark>
+                    </span>
                   )
               )}
             </span>
@@ -160,7 +162,11 @@ function Solve({ way }: { way: Way }) {
             >
               {s.math && (
                 <span className={styles.math}>
-                  <MathText text={`\\(${s.math}\\)`} />
+                  {s.math.includes("\\(") ? (
+                    <Said>{s.math}</Said>
+                  ) : (
+                    <MathText text={`\\(${s.math}\\)`} />
+                  )}
                 </span>
               )}
               <span>
@@ -226,7 +232,22 @@ function Again({ onAgain }: { onAgain?(): void }) {
 
 export function Panel({ way, onAgain }: { way: Way; onAgain?(): void }) {
   const { lesson } = way;
+  const { reduced } = useShellMotion();
   const [keys, setKeys] = useState(!!lesson.calculator);
+  const { setLine } = way;
+  const typing = useRef<HTMLDivElement>(null);
+  const onLine = useCallback(
+    (typed: number) => {
+      setLine(typed);
+      // on a phone the second line is typed below the panel's edge, so the panel follows it
+      if (typed === 2 && matchMedia("(max-width: 700px)").matches)
+        typing.current?.scrollIntoView({
+          block: "end",
+          behavior: reduced ? "auto" : "smooth",
+        });
+    },
+    [setLine, reduced]
+  );
   return (
     <div className={styles.stack} data-keys={keys || undefined}>
       <div className={styles.glass}>
@@ -253,8 +274,13 @@ export function Panel({ way, onAgain }: { way: Way; onAgain?(): void }) {
         <div className={styles.body}>
           <Why way={way} />
           {keys && lesson.calculator ? (
-            <div className={styles.keys}>
-              <CalculatorWalk lines={lesson.calculator} auto />
+            <div ref={typing} className={styles.keys}>
+              <CalculatorWalk
+                lines={lesson.calculator}
+                auto
+                onLine={onLine}
+                words={(text) => <Said>{text}</Said>}
+              />
             </div>
           ) : (
             <>

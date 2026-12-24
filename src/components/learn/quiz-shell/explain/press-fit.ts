@@ -16,43 +16,45 @@ const ringAt = (left: number, top: number, ring: string) => {
 };
 
 /** Presses a point of the graph, as a student does to read its coordinates; returns a stop. `place` turns
- *  the point into pixels of the graph once the view has settled. */
+ *  the point into pixels of the graph once the view has settled. `first`: its line has not been chosen, so
+ *  the first press only chooses the line, and a second one reads the point. */
 export function pressPoint(
   frame: HTMLElement,
   place: () => { x: number; y: number } | null,
-  { reduced, ring }: { reduced: boolean; ring: string }
+  { reduced, ring, first = false }: { reduced: boolean; ring: string; first?: boolean }
 ): () => void {
   let mark: HTMLElement | null = null;
-  let timer = window.setTimeout(
-    () => {
-      const graph = rootOf(frame).querySelector<HTMLElement>(".kc-graph-surface");
-      const at = place();
-      if (!graph || !at) return;
-      const box = graph.getBoundingClientRect();
-      const clientX = box.left + at.x;
-      const clientY = box.top + at.y;
-      if (!reduced) mark = ringAt(clientX, clientY, ring);
-      timer = window.setTimeout(
-        () => {
-          for (const type of ["pointerdown", "pointerup"])
-            graph.dispatchEvent(
-              new PointerEvent(type, {
-                bubbles: true,
-                composed: true,
-                button: 0,
-                pointerId: 1,
-                pointerType: "touch",
-                clientX,
-                clientY,
-              })
-            );
-          mark?.remove();
-        },
-        reduced ? 0 : 900
-      );
-    },
-    reduced ? 60 : 700
-  );
+  let timer = 0;
+  let left = first ? 2 : 1;
+  const press = () => {
+    const graph = rootOf(frame).querySelector<HTMLElement>(".kc-graph-surface");
+    const at = place();
+    if (!graph || !at) return;
+    const box = graph.getBoundingClientRect();
+    const clientX = box.left + at.x;
+    const clientY = box.top + at.y;
+    if (!reduced) mark = ringAt(clientX, clientY, ring);
+    timer = window.setTimeout(
+      () => {
+        for (const type of ["pointerdown", "pointerup"])
+          graph.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              composed: true,
+              button: 0,
+              pointerId: 1,
+              pointerType: "touch",
+              clientX,
+              clientY,
+            })
+          );
+        mark?.remove();
+        if (--left > 0) timer = window.setTimeout(press, 700);
+      },
+      reduced ? 0 : 900
+    );
+  };
+  timer = window.setTimeout(press, reduced ? 60 : 700);
   return () => {
     window.clearTimeout(timer);
     mark?.remove();
