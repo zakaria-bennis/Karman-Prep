@@ -2,25 +2,27 @@
 Geological Survey, public domain); scanned grass, flowers, rock and trees (Poly Haven, CC0). public/places/meadow-tarn/CREDITS.md
 
     for l in day night; do python scripts/dev/meadow-tarn-scene.py $l /tmp/tarn/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 day=1.7 night=1.0 sky=4978430:0:1:0.6:0.75 nightsky=34923674:0:0.9:0.8
+    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 day=2.2 night=1.0 sky=41504703:0:1:0.7 nightsky=12773115:0:0.9:0.85
 """
 import importlib
 import os
 import sys
 
+import bpy
 import numpy as np
 from scipy.ndimage import map_coordinates
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import lakes_flowers as flowers  # noqa: E402
 import lakes_sky  # noqa: E402
 import lakes_trees  # noqa: E402
 
 kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.95, 3.6, 33.0
-DAY, DUSK = (1.7, "4978430:0:1:0.6:0.75"), (1.0, "34923674:0:0.9:0.8")  # as for lakes-plate.py: the water shows them
+DAY, DUSK = (2.2, "41504703:0:1:0.7"), (1.0, "12773115:0:0.9:0.85")  # as for lakes-plate.py: the water shows them
 
 
 def tarn(z, x, y):
@@ -43,10 +45,10 @@ land.scree = np.clip(0.2 + (land.z - 190) / 260 + (land.lie - 27) / 24 + 0.22 * 
 GRASS = (0.80, 0.50, (0.74, 0.84, 0.46), (0.42, 0.58, 0.40))
 paint = lakes.range_paint(0.36, (0.90, 0.99, 1.00), grass=GRASS, scale=0.30, shore=False, wet=0.5, under=True, bare=(0.62, 0.95), rock="marble_cliff_04", low=((0.012, 0.014, 0.006), (0.050, 0.048, 0.022)))
 lakes.hills(land, 16, 7500, 0.76, fine, 0.12, 2400, 2700, blocks=((52, 5.5), (21, 3.0), (9, 1.4))).data.materials.append(paint)
-trees = [lakes_trees.clothed(lakes.trees(k), 3, k) for k in (1, 2)]
+trees = [lakes_trees.clothed(lakes.trees(k), 2, k) for k in (1, 2)]
 for near in trees:
-    lakes.tone(near[9:], 0.9, 0.9, (0.74, 1.05, 0.80))
-pick = [4] * 9 + [2] * 9
+    lakes.tone(near[6:], 0.9, 0.9, (0.74, 1.05, 0.80))
+pick = [4] * 6 + [2] * 6
 lakes.grow("shore", land, trees[0], pick, 60, 420, 4.2, 0.2, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
 lakes.grow("slopes", land, trees[1], pick, 420, 2200, 4.8, 0.25, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
 
@@ -123,9 +125,11 @@ strew("sedge", grass[6:9], [1, 1, 1], 9000, 3.0, 30, 0.9, 1.6, back=-0.10, gathe
 every = lambda asset, names: kit.grab(asset, [f"{asset}_{k}_LOD0" for k in names])  # noqa: E731
 gold = every("celandine_01", "abcde") + every("dandelion_01", "abc")
 lakes.tone(gold, 0.85, 0.72)
-strew("yellow", gold, [3, 3, 3, 3, 3, 1, 1, 1], 9000, 1.9, 34, 0.9, 1.6, gather=0.35, seed=3)
+strew("yellow", gold, [3, 3, 3, 3, 3, 1, 1, 1], 7000, 1.9, 34, 0.9, 1.6, gather=0.45, seed=3)
 strew("pale", every("flower_heliophila", ("small",)), [1], 2600, 2.4, 34, 0.7, 1.1, gather=0.75, seed=4)
-strew("orange", every("flower_ursinia", "abcde"), [1] * 5, 2200, 2.4, 28, 0.8, 1.3, gather=0.85, seed=6)
+# what makes these meadows famous in July: lupin and scarlet paintbrush, in drifts
+strew("lupin", flowers.lupins(flowers.BLUE, flowers.VIOLET, flowers.BLUE), [3, 1, 3, 2], 2600, 2.6, 34, 0.42, 0.75, lean=0.12, gather=0.75, seed=6)
+strew("paintbrush", flowers.paintbrushes(), [2, 2, 1], 3400, 2.2, 30, 0.8, 1.35, lean=0.12, gather=0.62, seed=11)
 stones = lakes.rocks("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_06")
 lakes.tone(stones, 0.35, 0.62, (0.96, 1.0, 1.04))
 for k, (px, py, size, turn) in enumerate(((-6.4, 9.6, 1.9, 0.6), (-4.7, 7.7, 0.8, 2.0), (7.3, 11.8, 2.5, 4.2), (5.6, 9.0, 0.7, 1.0), (2.6, 12.5, 0.9, 3.0), (-1.5, 17.0, 1.3, 5.0), (-11.5, 16.5, 3.0, 2.6))):
@@ -134,7 +138,7 @@ for k, (px, py, size, turn) in enumerate(((-6.4, 9.6, 1.9, 0.6), (-4.7, 7.7, 0.8
 lakes.lake(waves=((2.1, 0.3, 0.0013), (7.0, -0.4, 0.0012), (31.0, 0.15, 0.0007)), rough=(0.006, 0.026), calm=0.53, gust=1.8, streak=(60, 26), far=400)
 
 if light == "night":
-    kit.sky("qwantani_sunset_puresky", -142, 5, 7.0, (1, 0.36, 0.22), 0.55)
+    kit.sky("qwantani_sunset_puresky", -142, 5, 8.5, (1, 0.34, 0.20), 1.15)
     # the ridge behind the camera: its shadow already fills the valley, and only the crest still has the sun
     a, b = np.meshgrid(np.linspace(-6000, 6000, 40), np.linspace(-20, 1, 2))
     lakes.sheet("ridge", a + 220, np.full(a.shape, -300.0), np.where(b < 0, -20, 345 + 40 * lakes.soft(40, (3, 1), 4)))
@@ -142,5 +146,8 @@ if light == "night":
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -72, 44, 5.6, (1, 0.94, 0.84), 0.6)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
+# so many scanned plants and stones: their pictures at half size, or the renderer runs out of memory
+scene = bpy.context.scene
+scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
