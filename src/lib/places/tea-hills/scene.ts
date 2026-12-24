@@ -9,11 +9,12 @@ vec2 stir(vec2 at, float far) { return at + sway(at, far, .02) * smoothstep(40.,
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(starless(light, at), mix(.85, .80, uLight));
   if (far > 45000.) return light;
-  light *= 1. + shimmer(spot(dir, far), far, 90.) * .06;
-  vec3 milk = mix(vec3(.105, .120, .135), vec3(.60, .63, .64), uLight);
-  light = airlight(light, dir, far, mix(9000., 7000., uLight), milk);
+  float near = behind(at, far); // or the sky between two leaves turns to specks
+  light *= 1. + shimmer(spot(dir, near), near, 90.) * .06;
+  vec3 milk = mix(vec3(.105, .120, .135), vec3(.63, .64, .62), uLight);
+  light = airlight(light, dir, near, mix(9000., 7000., uLight), milk);
   // it lies in the hollows between the hills and slides along them; never thick enough to hide a whole hill
-  float mist = valleyMist(dir, min(far, 6000.), 160., 62., 26., .0034, 420.);
+  float mist = valleyMist(dir, min(near, 6000.), 160., 62., 26., .0034, 420.);
   return mix(light, milk, min(mist, .82));
 }
 `;

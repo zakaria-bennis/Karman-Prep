@@ -14,14 +14,14 @@ import numpy as np
 blade = importlib.import_module("meadows-lupine").blade
 UP = np.array([0.0, 0.0, 1.0])
 LEAVES = (5200, 1500, 260)  # to a bush
-WIDE, TALL = 0.68, 0.82  # metres from its middle to its edge; its height
+WIDE, TALL = 0.72, 0.74  # metres from its middle to its edge; its height
 
 
 def shape(a, s, seed):
     """A point of the bush's skin and the way it faces. a: round it; s: 0 the middle of its top, 1 its foot."""
     edge = 1 + 0.10 * np.sin(2 * a + seed) + 0.07 * np.sin(3 * a + 2.1 * seed) + 0.04 * np.sin(7 * a + seed)
     t = s * math.pi / 2
-    out, up = np.abs(np.sin(t)) ** 0.55, np.abs(np.cos(t)) ** 0.34
+    out, up = np.abs(np.sin(t)) ** 0.50, np.abs(np.cos(t)) ** 0.26
     lump = 1 + 0.05 * np.sin(5 * a + 9 * s + seed) + 0.03 * np.sin(11 * a - 13 * s)
     p = np.stack([np.cos(a) * out * edge * WIDE * lump, np.sin(a) * out * edge * WIDE * lump, 0.06 + up * TALL * (1 + 0.03 * np.sin(4 * a + seed + 5 * s))], -1)
     n = np.stack([np.cos(a) * np.sin(t) ** 3, np.sin(a) * np.sin(t) ** 3, np.cos(t) ** 0.7 + 0.05], -1)
@@ -40,13 +40,13 @@ def bushes(m, close, material, count=6):
         for i in range(24):
             for j in range(8):
                 quads.append([p[i, j], p[i, j + 1], p[i + 1, j + 1], p[i + 1, j]])
-                light.append(0.0 if close < 2 else 0.35), young.append(0.0 if close < 2 else float(np.clip(1 - 1.6 * s[0, j], 0, 1)) * 0.5)
+                light.append(0.0 if close < 2 else 0.35), young.append(0.0 if close < 2 else float(np.clip(1.25 - 1.6 * s[0, j], 0, 1)) * 0.6)
         n = LEAVES[close]
         a, s = r.uniform(0, math.tau, n), np.where(r.uniform(size=n) < 0.55, 0.62 * np.sqrt(r.uniform(size=n)), r.uniform(0.5, 1.0, n))
         p, face = shape(a, s, seed)
         big = (1.0, 1.75, 3.6)[close]
         for k in range(n):
-            shoot = s[k] < 0.62 and r.uniform() < 0.42  # two leaves and a bud, pale, straight up
+            shoot = s[k] < 0.62 and r.uniform() < 0.55  # two leaves and a bud, pale, straight up
             any_ = r.normal(size=3)
             if shoot:
                 d = face[k] + 0.55 * any_ / np.linalg.norm(any_)
@@ -57,7 +57,7 @@ def bushes(m, close, material, count=6):
                 long, wide = r.uniform(0.055, 0.105), 0.0190
             d = d / np.linalg.norm(d) * long * big
             for q in blade(p[k] - face[k] * 0.012, d, wide * big, face[k] + 0.3 * any_ * 0.3, 0.35):
-                quads.append(q), light.append(r.uniform(0.15, 1.0)), young.append(1.0 if shoot else 0.25 * float(s[k] < 0.5) * r.uniform())
+                quads.append(q), light.append(r.uniform(0.15, 1.0)), young.append(1.0 if shoot else 0.45 * float(s[k] < 0.55) * r.uniform())
         points = np.array(quads, "f8").reshape(-1, 3)
         o = bpy.data.meshes.new(f"tea {close}")
         m.fill(o, points, np.arange(len(points)), np.arange(0, len(points), 4))
@@ -74,10 +74,10 @@ def colours(m):
     p = m.Paint("tea")
     own = p.node("ShaderNodeObjectInfo").outputs["Random"]
     old = p.ramp(p.number("light"), (0.0, (0.006, 0.012, 0.004)), (0.15, (0.020, 0.044, 0.012)), (0.7, (0.036, 0.080, 0.020)), (1.0, (0.058, 0.108, 0.028)))
-    new = p.ramp(p.number("light"), (0.1, (0.090, 0.165, 0.030)), (1.0, (0.165, 0.255, 0.052)))
+    new = p.ramp(p.number("light"), (0.1, (0.125, 0.190, 0.026)), (1.0, (0.235, 0.310, 0.050)))
     c = p.mix(p.number("young"), old, new)
     # some were plucked last week, some are due: darker, paler, a few rusty
-    c = p.tone(c, p.sum("ADD", 0.488, p.sum("MULTIPLY", own, 0.018)), 0.88, p.sum("ADD", 0.72, p.sum("MULTIPLY", own, 0.5)))
+    c = p.tone(c, p.sum("ADD", 0.482, p.sum("MULTIPLY", own, 0.018)), 0.88, p.sum("ADD", 0.72, p.sum("MULTIPLY", own, 0.5)))
     p.put(c, p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.42, 0.45  # a leather leaf, it shines
     p.put(p.node("ShaderNodeMixShader", 0.28, p.body.outputs[0], p.node("ShaderNodeBsdfTranslucent", c).outputs[0]).outputs[0], p.end)

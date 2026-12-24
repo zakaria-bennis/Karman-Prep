@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .022) * smoothstep(40., 6., far);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(1., .74, uLight));
+  light = calm(starless(light, at), mix(1., .74, uLight));
   vec3 sky = light;
   // or the edge of the flowers turns to specks; and against the sky, no farther than the last trees
   float near = min(behind(at, far), 1600.);
@@ -21,5 +21,5 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 
 export const load = loadPlate("tulip-fields", {
   shader: OPEN_LAND + shader,
-  drift: [0.04, 0.03, 0.02],
+  drift: [0.01, 0.01, 0.005],
 });

@@ -75,7 +75,7 @@ def ground(x, y):
     return hill(x, y) - BASE
 
 
-ROW, STEP = 1.42, 1.32
+ROW, STEP = 1.34, 1.20
 
 
 def rows(near, far):
@@ -99,8 +99,18 @@ def rows(near, far):
         push = np.clip(off * np.clip((steep[k] - 0.04) / 0.10, 0, 1), -4, 4) * 0.8
         x, y = x - way[k, 0] * push, y - way[k, 1] * push
     x, y = x + rng.normal(0, 0.07, len(x)), y + rng.normal(0, 0.07, len(x))
+    # where the hill spreads the rows apart, someone has planted the gap
+    more = m.places(near, far, 0.8, HALF, 4)
+    here = np.stack([x, y], -1)
+    gap = cKDTree(here).query(np.stack(more, -1), workers=-1)[0] > 1.10
+    extra = np.stack(more, -1)[gap]
+    pairs = cKDTree(extra).query_pairs(1.05, output_type="ndarray")
+    drop = np.zeros(len(extra), bool)
+    drop[pairs[:, 1]] = True
+    extra = extra[~drop]
+    x, y, k = np.concatenate([x, extra[:, 0]]), np.concatenate([y, extra[:, 1]]), np.concatenate([k, plot(*extra.T)[0]])
     which, edge = plot(x, y)
-    ok = (which == k) & (edge > 1.05 + 0.5 * (k % 5 == 0)) & (rng.uniform(size=len(x)) < np.clip(planted(x, y) * 1.4, 0, 0.985))
+    ok = (which == k) & (edge > 0.95 + 0.45 * (k % 5 == 0)) & (rng.uniform(size=len(x)) < np.clip(planted(x, y) * 1.4, 0, 0.99))
     return x[ok], y[ok]
 
 
@@ -110,7 +120,7 @@ s, a = side.ravel(), ahead.ravel()
 edge = plot(s, a)[1].reshape(side.shape)
 turf = m.sheet("land", side, ahead, ground(side, ahead), [("path", np.clip(1.4 - edge, 0, 1)), ("tea", planted(side, ahead)), ("far", np.clip((ahead - FAR * 0.8) / (FAR * 0.2), 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 300) + 0.16 * m.over(small, side, ahead, 70), 0, 1))])
 p = m.Paint("land")
-earth = p.tone(p.scan("red_laterite_soil_stones", "diff", 2.3), 0.505, 0.75, 0.75)
+earth = p.mix(p.ramp(p.relief("withered_grass", 3.1, 0.7), (0.40, 0.15), (0.62, 0.9)), p.tone(p.scan("red_laterite_soil_stones", "diff", 2.3), 0.512, 0.60, 0.62), p.tone(p.scan("withered_grass", "diff", 2.6), 0.495, 0.75, 0.42))
 grass = p.mix(p.number("blot"), p.tone(p.scan("leafy_grass", "diff", 4), 0.51, 0.85, 0.8), p.tone(p.scan("withered_grass", "diff", 5), 0.5, 0.8, 0.7))
 wild = p.mix(p.ramp(p.sum("ADD", p.relief("leafy_grass", 5, 0.4), p.sum("MULTIPLY", p.number("blot"), 0.5)), (0.55, 0.0), (0.95, 1.0)), earth, grass)
 under = p.mix(p.ramp(p.number("path"), (0.2, 0.0), (0.8, 1.0)), p.mix(1.0, earth, (0.45, 0.42, 0.40, 1), "MULTIPLY"), wild)
@@ -120,7 +130,7 @@ p.put(p.mix(p.number("far"), near, true), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.15
 bump = p.node("ShaderNodeBump", 0.7)
 bump.inputs["Distance"].default_value = 0.05
-p.put(p.relief("red_laterite_soil_stones", 2.3), bump.inputs["Height"])
+p.put(p.sum("ADD", p.relief("red_laterite_soil_stones", 2.3), p.relief("withered_grass", 3.1, 0.7)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
@@ -138,7 +148,7 @@ for close, near, far in ((0, 3, 34), (1, 34, 150), (2, 150, FAR)):
 fresh = dict(hue=0.50, sat=0.85, value=1.2, through=0.45, straw=(0.36, 0.30, 0.13))
 blade, tuft = m.leaves("grass_medium_01", dry=0.15, **fresh), m.leaves("grass_medium_02", dry=0.30, **fresh)
 weeds = lambda lod: lambda: [(m.plants("grass_medium_01", rf"01_(large|mid|tall)_._LOD{lod}"), blade, 40, 0.4, 1.1, 0.9), (m.plants("grass_medium_02", r"02_[bcd]$"), tuft, 8, 0.4, 1.0, 0.9)]  # noqa: E731
-m.carpet("weeds", [(4, 40, 0.7, 4, weeds(1)), (40, 260, 1.3, 4, weeds(2))], ground, EYE, HALF, lambda x, y: ((plot(x, y)[1] < 1.3) | (planted(x, y) < 0.4)) & (rng.uniform(size=len(x)) < 0.45 + 0.35 * m.over(small, x, y, 23)), vary=0.4)
+m.carpet("weeds", [(4, 40, 0.7, 4, weeds(1)), (40, 260, 1.3, 4, weeds(2))], ground, EYE, HALF, lambda x, y: ((plot(x, y)[1] < 1.3) | (planted(x, y) < 0.4)) & (rng.uniform(size=len(x)) < 0.75 + 0.35 * m.over(small, x, y, 23)), vary=0.4)
 
 # ---- silver oaks over the tea, here a line, there a few; the woods where they truly stand
 oaks = tea.oaks(m)
