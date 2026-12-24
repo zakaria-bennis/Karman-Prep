@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live places progress</title>
+    <meta
+      name="claude:search"
+      content="A progress page for Karman Prep's live backgrounds. A large player runs each rebuilt landscape live, by day or by night, with a tile for every one, and shows how many are done, being made and still to come. Also: places board, backgrounds gallery, moving landscapes."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      @font-face {
+        font-family: Young;
+        src: url(young-serif-latin-400-normal.woff2);
+      }
+      @font-face {
+        font-family: Hanken;
+        src: url(hanken-grotesk-latin-wght-normal.woff2);
+        font-weight: 100 900;
+      }
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --ink: #1c2233;
+        --soft: #4c5366;
+        --line: #d9dce4;
+        --groove: #e6e8ee;
+      }
+      :root.night {
+        color-scheme: dark;
+        --bg: #151326;
+        --ink: #f3eee4;
+        --soft: #bdb8cb;
+        --line: #37334f;
+        --groove: #2b2843;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          500 16px/1.5 Hanken,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      main {
+        width: min(1240px, 100%);
+        margin: auto;
+        padding: 20px clamp(16px, 3vw, 36px) 56px;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font:
+          400 clamp(30px, 5.4vw, 46px)/1.08 Young,
+          serif;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(22px, 3.2vw, 28px);
+        margin: 44px 0 14px;
+      }
+      p {
+        margin: 0;
+        max-width: 66ch;
+      }
+      .bar {
+        height: 14px;
+        margin: 14px 0 10px;
+        border-radius: 99px;
+        background: var(--groove);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(160deg, #ffe28a, #f2b632 55%, #c98a0a);
+      }
+      #player {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 20px 0 8px;
+        padding-bottom: 10px;
+        background: var(--bg);
+      }
+      #stage {
+        position: relative;
+        aspect-ratio: 16/9.6;
+        max-height: 62svh;
+        width: 100%;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #151326;
+      }
+      #stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #first {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        min-width: 100%;
+        min-height: 100%;
+        aspect-ratio: 16/10;
+        background-size: 700% 600%;
+      }
+      .under {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px;
+      }
+      .plate {
+        flex: 1 1 260px;
+        line-height: 1.35;
+        font-size: 15px;
+        color: var(--soft);
+      }
+      .plate b {
+        display: block;
+        font:
+          400 21px/1.25 Young,
+          serif;
+        color: var(--ink);
+      }
+      .turns {
+        display: flex;
+        gap: 8px;
+      }
+      #player:fullscreen {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      #player:fullscreen #stage {
+        flex: 1;
+        max-height: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+      }
+      #player:fullscreen .under {
+        margin: 0;
+        padding: 10px 18px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      .turns button {
+        min-width: 44px;
+        height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: none;
+        padding: 0 14px;
+        font-weight: 600;
+        display: grid;
+        place-items: center;
+      }
+      .turns button[aria-pressed="true"] {
+        background: linear-gradient(160deg, #ffe28a, #f2b632 55%, #d99b1c);
+        color: #1c1a10;
+      }
+      .turns svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      :focus-visible {
+        outline: 3px solid #f2b632;
+        outline-offset: 2px;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+        gap: 14px 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tiles i {
+        display: block;
+        aspect-ratio: 16/10;
+        background-size: 700% 600%;
+        border-radius: 10px;
+      }
+      .tiles button {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        text-align: left;
+        border-radius: 10px;
+      }
+      .tiles span {
+        display: block;
+        margin-top: 6px;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      .tiles small {
+        display: block;
+        font-size: 13.5px;
+        color: var(--soft);
+      }
+      .tiles [aria-current="true"] i {
+        box-shadow:
+          0 0 0 2px var(--bg),
+          0 0 0 5px #f2b632;
+      }
+      .note {
+        margin: 14px 0 0;
+        color: var(--soft);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .tiles button:hover span {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+        }
+        .turns button:hover {
+          border-color: var(--soft);
+        }
+      }
+      @media (max-width: 560px) {
+        #stage {
+          aspect-ratio: 4/3;
+        }
+        .tiles {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .turns {
+          width: 100%;
+          justify-content: space-between;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="done"></h1>
+      <div class="bar"><i id="fill"></i></div>
+      <p id="left"></p>
+
+      <section>
+        <div id="player">
+          <div id="stage"><i id="first"></i><canvas></canvas></div>
+          <div class="under">
+            <div class="plate" aria-live="polite"><b id="name"></b><span id="where"></span></div>
+            <div class="turns">
+              <button id="back" aria-label="Previous place">
+                <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+              <button id="on" aria-label="Next place">
+                <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+              <button id="hour"></button>
+              <button id="tour" aria-pressed="false">Play all</button>
+              <button id="full" aria-label="Full screen">
+                <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <ul class="tiles" id="tiles"></ul>
+        <p class="note">
+          They stand in order, the closest to passing first. Each number is how sure a judge was
+          that the picture came from a computer. Under 60 passes, and two judges must agree.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="now-title"></h2>
+        <ul class="tiles" id="now"></ul>
+        <h2 id="next-title"></h2>
+        <ul class="tiles" id="next"></ul>
+        <p class="note">These still show their old pictures.</p>
+        <h2 id="fresh-title"></h2>
+        <p id="fresh"></p>
+        <p class="note" id="at"></p>
+      </section>
+    </main>
+    <script type="application/json" id="board">
+      BOARD_DATA
+    </script>
+    <script type="module">
+      // one noise picture for all, and the large pictures on a phone too (places-board.mjs)
+      globalThis.__file = (name, file) =>
+        `places/${file === "noise.webp" ? "" : `${name}-`}${file.replace("-small", "")}`;
+      const $ = (id) => document.getElementById(id);
+      const board = JSON.parse($("board").textContent);
+      globalThis.__plates = board.plates;
+      const scenes = import("./scenes.js").catch((e) => console.warn(String(e)));
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const small = Math.min(innerWidth, screen.width) < 600;
+      const passed = board.done.filter((p) => p.passed).length;
+      const leftOver = board.all - board.done.length;
+
+      $("done").textContent = `${board.done.length} of ${board.all} places rebuilt`;
+      $("fill").style.width = `${(board.done.length / board.all) * 100}%`;
+      $("left").textContent =
+        `${leftOver} left to rebuild. ` +
+        (passed
+          ? `${passed} of the ${board.done.length} have passed the final test beside real photographs.`
+          : `None has passed the final test beside real photographs yet, so each one gets more rounds.`);
+      $("now-title").textContent = `${board.now.length} being rebuilt now`;
+      $("next-title").textContent = `${board.next.length} still waiting`;
+      $("fresh-title").textContent = `8 brand new places, to reach ${board.all + 8}`;
+      $("fresh").textContent = `${board.fresh}. They join once they pass the final test.`;
+      $("at").textContent = `Updated ${new Date(board.at).toLocaleString([], {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })}.`;
+
+      let hour = document.documentElement.dataset.theme;
+      if (!hour || hour === "light")
+        hour = !hour && matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+      if (hour === "dark") hour = "night";
+      const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / 5) * 100}%`;
+      const pictures = [$("first")];
+      function tile(place, plays) {
+        const item = document.createElement("li");
+        const box = item.appendChild(document.createElement(plays ? "button" : "div"));
+        const image = box.appendChild(document.createElement("i"));
+        image.style.backgroundPosition = cell(place.cell);
+        pictures.push(image);
+        box.appendChild(document.createElement("span")).textContent = place.name;
+        if (plays) {
+          box.appendChild(document.createElement("small")).textContent = place.passed
+            ? "Passed"
+            : `Day ${place.score[0]} · Night ${place.score[1]}`;
+          box.dataset.place = place.id;
+          box.onclick = () => show(place.id);
+        }
+        return item;
+      }
+      $("tiles").append(...board.done.map((p) => tile(p, true)));
+      $("now").append(...board.now.map((p) => tile(p)));
+      $("next").append(...board.next.map((p) => tile(p)));
+
+      const stage = $("stage");
+      let canvas = stage.querySelector("canvas");
+      let place,
+        showing,
+        seen = true;
+      let turn = 0,
+        day = hour === "day" ? 1 : 0,
+        last = 0,
+        slow = 0,
+        n = 0,
+        px = 0,
+        py = 0;
+      let budget = small ? 420000 : 1300000;
+      const lean = [0, 0];
+      const draw = (time) => place.draw({ time, day, lean });
+      function size() {
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight;
+        const k = Math.min(Math.sqrt(budget / (w * h)), devicePixelRatio, 2);
+        place.size(Math.round(w * k), Math.round(h * k));
+      }
+      async function show(id) {
+        const mine = ++turn;
+        showing = id;
+        const info = board.done.find((p) => p.id === id);
+        $("name").textContent = info.name;
+        $("where").textContent = info.where;
+        $("first").style.backgroundPosition = cell(info.cell);
+        for (const b of document.querySelectorAll("[data-place]"))
+          b.setAttribute("aria-current", String(b.dataset.place === id));
+        try {
+          history.replaceState(null, "", `#${id}`);
+        } catch {}
+        // the next place comes on once it is ready; until then the one before it plays on
+        const fresh = canvas.cloneNode();
+        canvas.before(fresh);
+        const made = await scenes
+          .then((all) =>
+            all[`p${board.scenes.indexOf(id)}`](
+              fresh,
+              small,
+              new URLSearchParams(location.search).has("soft")
+            )
+          )
+          .catch((e) => console.warn(String(e)));
+        if (mine !== turn || !made) {
+          made?.dispose();
+          fresh.remove();
+          return;
+        }
+        const old = place,
+          before = canvas;
+        place = made;
+        canvas = fresh;
+        size();
+        draw(20 + (still ? 0 : performance.now() / 1000));
+        before.remove();
+        old?.dispose();
+      }
+      function setHour(next) {
+        hour = next;
+        document.documentElement.classList.toggle("night", hour === "night");
+        $("hour").textContent = hour === "night" ? "Day" : "Night";
+        for (const image of pictures) image.style.backgroundImage = `url(tiles-${hour}.webp)`;
+        if (place && still) {
+          day = hour === "day" ? 1 : 0;
+          draw(20);
+        }
+      }
+      const step = (by) => {
+        const at = board.done.findIndex((p) => p.id === showing);
+        show(board.done[(at + by + board.done.length) % board.done.length].id);
+      };
+      let tour;
+      const touring = (on) => {
+        clearInterval(tour);
+        tour = on ? setInterval(() => seen && !document.hidden && step(1), 25000) : undefined;
+        $("tour").setAttribute("aria-pressed", String(on));
+      };
+      $("back").onclick = () => step(-1);
+      $("on").onclick = () => step(1);
+      $("hour").onclick = () => setHour(hour === "night" ? "day" : "night");
+      $("tour").onclick = () => touring(!tour);
+      $("full").onclick = () =>
+        document.fullscreenElement
+          ? document.exitFullscreen()
+          : $("player")
+              .requestFullscreen?.()
+              .catch(() => {});
+      if (!$("player").requestFullscreen) $("full").hidden = true;
+      addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") step(-1);
+        if (e.key === "ArrowRight") step(1);
+      });
+      stage.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        const box = stage.getBoundingClientRect();
+        px = ((e.clientX - box.left) / box.width) * 2 - 1;
+        py = ((e.clientY - box.top) / box.height) * 2 - 1;
+      });
+      const watcher = new IntersectionObserver(([entry]) => (seen = entry.isIntersecting));
+      watcher.observe(stage);
+      const measure = new ResizeObserver(() => {
+        if (!place) return;
+        size();
+        if (still) draw(20);
+      });
+      measure.observe(stage);
+      setHour(hour);
+      const asked = location.hash.slice(1);
+      show(board.done.some((p) => p.id === asked) ? asked : board.done[0].id);
+      if (!still)
+        requestAnimationFrame(function frame(now) {
+          requestAnimationFrame(frame);
+          // 30 pictures a second, as behind the portal
+          if (!place || !seen || now - last < 31) return;
+          const ms = now - last,
+            dt = Math.min(0.05, ms / 1000);
+          last = now;
+          day += ((hour === "day" ? 1 : 0) - day) * (1 - Math.exp(-dt * 2.4));
+          lean[0] += (px - lean[0]) * (1 - Math.exp(-dt * 2.2));
+          lean[1] += (py - lean[1]) * (1 - Math.exp(-dt * 2.2));
+          draw(20 + now / 1000);
+          if (ms < 200) slow += ms;
+          if (++n === 40) {
+            if (slow / n > 42 && budget > 150000) {
+              budget *= 0.7;
+              size();
+            }
+            n = slow = 0;
+          }
+        });
+    </script>
+  </body>
+</html>

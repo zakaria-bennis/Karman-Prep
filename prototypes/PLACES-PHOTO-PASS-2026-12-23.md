@@ -230,3 +230,10 @@ Someone else joins it to the site. No pull request, no merge, no deploy.
 **Woods** (`claude/place-forest`)
 - `redwoods`: bark too even, fog like a curtain. `forest`: near. `fern-gully`, `moss-wood`, `autumn-wood`, `snow-pines`: finish them straight
   to this standard, not the old one.
+
+## The founder's page
+
+The founder watches the rebuilt places on one private page, playing live, with how many are done and left. After each
+place that is joined: change `prototypes/places-board.json` (its two scores; what is being rebuilt now), run
+`node scripts/dev/places-board.mjs <folder>`, and publish `index.html`, `scenes.js`, both `tiles-*.webp` and the new
+place's own files over the page that is there.
