@@ -1,8 +1,11 @@
 /* Horseshoe Bend as measured, from its rim (scripts/dev/river-bend-scene.py). The river slides round the tower,
  * and cloud shadows cross the plateau by day. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
 // slow gleams far below: long, soft, carried round the bend about the foot of the tower
 vec2 gleam(vec2 p) {
@@ -28,6 +31,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 48000.) return light;
   vec2 ground = dir.xy * far;
   float w = wet(at);
+  light = dappled(lifted(light, 1.), .7 + 1.1 * w);
   if (w > 0.) light *= 1. + w * .05 * gleam(ground).x;
   // the shadows of clouds cross the plateau and the tower
   float cloud = noise(ground / 14000. + vec2(.55 + uTime * .00095, uTime * .0004)) * .8
@@ -38,4 +42,4 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("river-bend", { shader, drift: [0.6, 0.6, 0.25] });
+export const load = loadPlate("river-bend", { shader, drift: [0.24, 0.24, 0.1] });
