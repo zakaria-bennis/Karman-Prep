@@ -43,16 +43,16 @@ def tuft(r, at, way, size):
     long = size * r.uniform(0.75, 1.1, n)[:, None, None]
     steps, broad = np.array([0, 0.35, 0.72, 1.0])[:, None], np.array([0.8, 1.0, 0.75, 0.05])[:, None]
     path = at + out[:, None] * steps * long - np.array([0, 0, 0.10]) * steps**2 * long
-    half = 0.040 * size * broad
+    half = 0.034 * size * broad
     fold = np.cross(side, out)[:, None] * half * 0.5
     ring = np.stack([path - side[:, None] * half + fold, path - fold, path + side[:, None] * half + fold], 2)
     i = np.arange(n * 12).reshape(n, 4, 3)
     faces = np.concatenate([np.stack([i[:, :-1, k], i[:, :-1, k + 1], i[:, 1:, k + 1], i[:, 1:, k]], -1).reshape(-1, 4) for k in (0, 1)])
-    tone = np.array((0.085, 0.135, 0.060)) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.65 + 0.5 * steps)[None, :, None]
+    tone = np.array((0.105, 0.140, 0.075)) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.65 + 0.5 * steps)[None, :, None]
     return ring.reshape(-1, 3), faces, (tone * np.ones((n, 4, 3, 3))).reshape(-1, 3)
 
 
-def grow(seed=1, tall=5.5, tips=300, spread=1.0):
+def grow(seed=1, tall=5.5, tips=420, spread=1.0):
     import bpy
 
     r = np.random.default_rng(seed)
@@ -72,7 +72,7 @@ def grow(seed=1, tall=5.5, tips=300, spread=1.0):
         parts.append((p, f, np.full(len(p), old), np.zeros((len(p), 3)), 0))
 
     t = np.linspace(0, 1, 9)
-    belly = 0.085 * tall * (1 + 0.55 * np.exp(-t * 7) + 0.12 * np.sin(t * 9 + seed) - 0.12 * t)
+    belly = 0.056 * tall * (1 + 0.75 * np.exp(-t * 8) + 0.10 * np.sin(t * 7 + seed) + 0.05 * np.sin(t * 17 + 2 * seed) - 0.10 * t)
     limb(np.array([0, 0, -0.15]) + t[:, None] * (lean + [0, 0, 0.15]) + (t * (1 - t))[:, None] * r.normal(0, 0.12, 3) * trunk * [1, 1, 0], belly, 0.35)
 
     def gather(own, foot, came, thick):
@@ -94,7 +94,7 @@ def grow(seed=1, tall=5.5, tips=300, spread=1.0):
         on /= np.linalg.norm(on)
         if n == 1:
             up = on * 0.4 + [0, 0, 1.0]
-            p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), 0.125 * tall * r.uniform(0.85, 1.15))
+            p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), 0.090 * tall * r.uniform(0.85, 1.15))
             parts.append((p, f, np.zeros(len(p)), tone, 1))
             return
         # in two, across the way the group is widest

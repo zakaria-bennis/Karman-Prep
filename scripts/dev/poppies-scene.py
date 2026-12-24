@@ -101,7 +101,7 @@ desert.strew("poppies further", poppies, land, 520, 22, 90, SPREAD, 0.95, 1.55, 
 desert.strew("poppies far", poppies, land, 130, 90, 330, SPREAD, 1.4, 2.4, 1.0, 0.01, where=where(0), seed=3, lean=0.12)
 desert.strew("lupines", lupines, land, 700, 1.6, 60, SPREAD, 0.7, 1.25, 1.0, 0.01, where=where(1, 0.008), seed=4, lean=0.1)
 desert.strew("lupines far", lupines, land, 150, 60, 240, SPREAD, 1.1, 1.9, 1.0, 0.01, where=where(1), seed=5, lean=0.1)
-grass = desert.models("grass_medium_01") + desert.models("grass_medium_02")
+grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 lush = lambda x, y: np.clip(0.45 + 0.35 * middle(x, y) + 0.4 * small(x, y), 0.05, 1)
 desert.strew("grass", grass, land, 700, 1.6, 40, SPREAD, 0.22, 0.6, where=lush, seed=6)
 desert.strew("grass far", grass, land, 120, 40, 220, SPREAD, 0.4, 0.9, where=lush, seed=7)
@@ -112,6 +112,6 @@ desert.strew("shrubs", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("sage",
 if light == "night":
     desert.sky("rogland_moonlit_night", 66, 32, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("rustig_koppie_puresky", 70, 24, 9.0, (1, 0.88, 0.70), 0.75, soft=0.0093, tint=(0.80, 0.97, 1.22))
+    desert.sky("wasteland_clouds_puresky", 70, 24, 9.0, (1, 0.88, 0.70), 0.75, soft=0.0093, tint=(0.80, 0.97, 1.22))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

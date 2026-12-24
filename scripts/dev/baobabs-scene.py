@@ -71,10 +71,10 @@ tx = r.uniform(-1, 1, len(ty)) * ty * 0.54
 kit.scatter("baobabs far", kinds, np.stack([tx, ty, land.at(tx, ty)], -1), r.uniform(0.7, 1.15, len(ty)), [1] * 5, 0.01)
 
 brush = importlib.import_module("deserts-brush")
-grass = desert.models("grass_medium_01") + desert.models("grass_medium_02")
+grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 SPREAD = 0.56
-desert.strew("grass", grass, land, 620, 2.2, 45, SPREAD, 0.3, 0.9, where=lush, seed=2)
-desert.strew("grass far", grass, land, 110, 45, 260, SPREAD, 0.6, 1.4, where=lush, seed=3)
+desert.strew("grass", grass, land, 1100, 2.2, 45, SPREAD, 0.6, 1.5, where=lush, seed=2)
+desert.strew("grass far", grass, land, 260, 45, 260, SPREAD, 1.0, 2.2, where=lush, seed=3)
 desert.strew("dry grass", brush.grow("ricegrass", 8, seed=8), land, 150, 2.4, 60, SPREAD, 0.6, 1.7, where=lush, seed=4)
 desert.strew("dry grass far", brush.grow("ricegrass", 8, seed=8), land, 26, 60, 420, SPREAD, 1.0, 2.2, where=lush, seed=5)
 leafy = brush.grow("sage", 5, seed=3) + brush.grow("rabbitbrush", 4, seed=5)
@@ -85,6 +85,6 @@ desert.strew("scrub", brush.grow("juniper", 6, seed=9), land, 0.9, 260, 4500, SP
 if light == "night":
     desert.sky("rogland_moonlit_night", 60, 30, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("rosendal_park_sunset_puresky", 66, 9, 9.0, (1, 0.66, 0.38), 0.80, soft=0.0093, tint=(0.80, 0.97, 1.22))
+    desert.sky("evening_road_01_puresky", 66, 9, 9.0, (1, 0.66, 0.38), 0.80, soft=0.0093, tint=(0.80, 0.97, 1.22))
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

@@ -126,9 +126,9 @@ h = lie(px, py) - LEVEL
 crowd = uneven(quick, 0.7, px, py)
 ok = (np.abs(h - 0.02) < 0.22) & (r.uniform(size=count) < np.clip(0.30 + 0.75 * crowd, 0.0, 1)) & ~((np.abs(px + 1.0) < 3.2) & (py < 40))
 kit.scatter("reeds", grow.reeds(7), np.stack([px, py, lie(px, py)], -1)[ok], 0.55 + 0.7 * r.uniform(size=ok.sum()), [1] * 7, 0.05)
-grass = desert.models("grass_medium_01") + desert.models("grass_medium_02")
+grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 ok = (np.abs(h - 0.6) < 0.7) & (r.uniform(size=count) < np.clip(0.35 + 0.6 * crowd, 0.02, 1))
-kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.35 + 0.6 * r.uniform(size=ok.sum()), [1] * len(grass), 0.08)
+kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.6 + 0.8 * r.uniform(size=ok.sum()), [1] * len(grass), 0.08)
 brush = importlib.import_module("deserts-brush")
 ok = (h > 1.2) & (h < 9) & (r.uniform(size=count) < 0.012 * np.exp(-h / 4))
 kit.scatter("brush", brush.grow("rabbitbrush", 5, seed=5) + brush.grow("ricegrass", 5, seed=4), np.stack([px, py, lie(px, py) - 0.03], -1)[ok], 0.6 + 1.2 * r.uniform(size=ok.sum()), [1] * 10, 0.1)

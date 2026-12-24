@@ -37,7 +37,7 @@ class Plateau(desert.Land):
     def bare(self, x, y):
         """Where the rock comes through: 0 to 1."""
         v = desert.map_coordinates(self.stone, [np.asarray(y) / 0.75 % 1024, np.asarray(x) / 1.05 % 1024], order=1, mode="grid-wrap")
-        return np.clip((v - 0.55) / 0.35, 0, 1)
+        return np.clip((v - 0.85) / 0.45, 0, 1)
 
     def at(self, x, y):
         far = np.hypot(x, y)
@@ -57,7 +57,7 @@ patch = desert.map_coordinates(slow, [y / 6 % 512, x / 6 % 512], order=1, mode="
 small = desert.map_coordinates(slow, [y / 0.9 % 512, x / 0.9 % 512 + 70], order=1, mode="grid-wrap")
 cliff = np.clip((steep - 24 + 4 * patch) / 10, 0, 1) * np.clip((y - 300) / 200, 0, 1)
 ledge = land.bare(x, y) * np.clip((900 - y) / 500, 0, 1)
-for asset, metres, tall, on in (("rock_face_03", 170, 8.0, cliff), ("gray_rocks", 60, 2.5, cliff), ("gray_rocks", 7, 0.20, ledge), ("rock_face_03", 2.2, 0.06, ledge)):
+for asset, metres, tall, on in (("rock_face_03", 170, 8.0, cliff), ("gray_rocks", 60, 2.5, cliff), ("gray_rocks", 9, 0.12, ledge), ("rock_face_03", 2.2, 0.06, ledge)):
     relief = desert.relief(asset)
     n = len(relief)
     z += on * tall * desert.map_coordinates(relief, [(y + 1.2 * z) / metres * n % n, x / metres * n % n], order=1, mode="grid-wrap")
@@ -66,14 +66,14 @@ ground = desert.sheet("ground", x, y, z, [("ledge", np.clip(ledge + cliff, 0, 1)
 
 p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.4), 0.485, 0.95, 0.72), p.shade(p.scan("aerial_ground_rock", "diff", 7, 0.8), 0.49, 0.9, 0.85))
-soil = p.mix(1.0, soil, (1.0, 0.80, 0.66), "MULTIPLY")
+soil = p.mix(1.0, soil, (0.86, 0.74, 0.64), "MULTIPLY")
 pale = p.mix(0.5, p.scan("gray_rocks", "diff", 9, 0.4, True), p.scan("rock_face_03", "diff", 3.1, 0.9, True))
 pale = p.mix(1.0, p.shade(pale, 0.5, 0.35, 1.55), (1.0, 0.97, 0.92), "MULTIPLY")  # limestone, weathered gray
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 1.3, 7.0, 0.75
 blades = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 11, 0.4), 0.5, 0.0, 1.0), (0.05, 0.45), (0.40, 1.45))
 turf = p.mix(1.0, p.mix(p.ramp(speck.outputs[0], (0.38, 0.0), (0.62, 1.0)), (0.105, 0.145, 0.035), (0.235, 0.225, 0.075)), blades, "MULTIPLY")
-much = p.sum("MULTIPLY", p.number("green"), p.ramp(p.number("far"), (0.0, 0.55), (1.0, 0.95)))
+much = p.sum("MULTIPLY", p.number("green"), p.ramp(p.number("far"), (0.0, 0.80), (1.0, 0.97)))
 base = p.mix(much, soil, turf)
 p.put(p.mix(p.number("ledge"), base, pale), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
@@ -83,7 +83,7 @@ ground.data.materials.append(p.m)
 
 # ---- the trees. Old ones stand well apart, so that no crown touches the next
 dragon = importlib.import_module("deserts-dragon").grow
-kinds = [dragon(k + 1, tall, tips, wide) for k, (tall, tips, wide) in enumerate(((6.2, 300, 1.0), (5.2, 240, 1.08), (6.8, 320, 0.92), (4.4, 190, 0.95), (3.0, 90, 0.72)))]
+kinds = [dragon(k + 1, tall, tips, wide) for k, (tall, tips, wide) in enumerate(((6.2, 440, 1.0), (5.2, 360, 1.08), (6.8, 460, 0.92), (4.4, 260, 0.95), (3.0, 120, 0.72)))]
 by_hand = np.array([(-8.6, 24), (11.5, 33), (-21, 47), (3.5, 58), (25, 62), (-6, 83), (-38, 78), (15, 97)], float)
 ty = np.sqrt(r.uniform(70**2, 2600**2, 60000))
 tx = r.uniform(-1, 1, len(ty)) * (ty * 0.53 + 5)
@@ -106,13 +106,13 @@ print(len(spots), "dragon trees", flush=True)
 # ---- what grows and lies at their feet
 lush = lambda most=1.0: lambda x, y: np.clip(0.55 + 0.45 * desert.map_coordinates(slow, [y / 0.9 % 512, x / 0.9 % 512 + 70], order=1, mode="grid-wrap") - land.bare(x, y), 0.03, 1) * most
 brush = importlib.import_module("deserts-brush")
-grass = desert.models("grass_medium_01") + desert.models("grass_medium_02")
+grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 short = desert.models("grass_bermuda_01")
 desert.strew("short grass", short, land, 1500, 3, 26, 0.53, 0.7, 1.5, where=lush(), seed=1)
-desert.strew("grass", grass, land, 420, 3, 60, 0.53, 0.35, 0.95, where=lush(), seed=2)
-desert.strew("grass far", grass, land, 90, 60, 260, 0.53, 0.6, 1.4, where=lush(), seed=3)
-desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 60, 3, 140, 0.53, 0.35, 1.0, where=lush(), seed=4)
-desert.strew("low shrubs", brush.grow("sage", 5, seed=3) + brush.grow("rabbitbrush", 4, seed=5), land, 1.4, 9, 900, 0.53, 0.5, 1.8, 2.4, where=lush(), seed=5)
+desert.strew("grass", grass, land, 1100, 3, 45, 0.53, 0.55, 1.25, where=lush(), seed=2)
+desert.strew("grass far", grass, land, 260, 45, 260, 0.53, 0.9, 1.9, where=lush(), seed=3)
+desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 90, 3, 160, 0.53, 0.5, 1.2, where=lush(), seed=4)
+desert.strew("low shrubs", brush.grow("blackbrush", 5, seed=3) + brush.grow("rabbitbrush", 4, seed=5) + brush.grow("skeleton", 4, seed=6) + brush.grow("snakeweed", 4, seed=7), land, 0.8, 9, 900, 0.53, 0.35, 1.5, 3.0, where=lush(), seed=5)
 stones = [o for k in (1, 2, 3) for o in desert.models(f"coast_land_rocks_0{k}", 1.0)] + desert.models("boulder_01", 1.0)
 on_ledge = lambda x, y: np.clip(0.06 + land.bare(x, y), 0, 1)
 desert.strew("stones", stones, land, 90, 3, 45, 0.53, 0.05, 0.40, 3.0, 0.15, where=on_ledge, seed=6, lean=0.3)
@@ -121,6 +121,6 @@ desert.strew("rocks", stones, land, 3.2, 8, 700, 0.53, 0.4, 1.7, 3.0, 0.25, wher
 if light == "night":
     desert.sky("rogland_moonlit_night", 58, 30, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("mpumalanga_veld_puresky", 62, 15, 9.0, (1, 0.80, 0.56), 0.75, soft=0.0093, tint=(0.80, 0.97, 1.22))
+    desert.sky("table_mountain_1_puresky", 62, 22, 9.0, (1, 0.85, 0.66), 0.60, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
