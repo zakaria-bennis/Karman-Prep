@@ -64,12 +64,9 @@ del ring
 # where grass and brush hold the sand, it piles up at their feet and trails off behind them
 r = np.random.default_rng(14)
 WIND = 0.35  # the way the wind blows, turned from straight right; the ripples lie across it, and across the low sun
-keep = tufts[(r.uniform(size=len(tufts)) < 0.20) & (tufts[:, 1] > 60)]
-i = np.repeat(np.arange(len(keep)), r.integers(1, 4, len(keep)))
-bushes = keep[i] + r.normal(0, 3.2, (len(i), 2))
-girth = 0.5 + 2.3 * r.uniform(size=len(bushes)) ** 1.9
-bushes = np.concatenate([bushes, [[25.5, 47.5], [27.8, 49.5], [-31, 62], [-36, 70], [22, 78]]])
-girth = np.concatenate([girth, [1.5, 0.8, 1.6, 0.9, 1.9]])
+# only a few clumps in all, far apart, each another one: many small ones would look strewn
+bushes = np.array([[25.5, 47.5], [-14.6, 29.0], [41.0, 88.0], [-36.0, 70.0], [15.0, 118.0], [70.0, 152.0]])
+girth = np.array([1.5, 0.9, 2.1, 1.7, 2.4, 2.6])
 heap = importlib.import_module("deserts-crests").heaps(x, y, ahead, bushes, girth, WIND)
 z = z + heap
 # a crest is a clean edge, and the ripples run right up to it; here and there a hand's breadth of it has slid
@@ -94,7 +91,7 @@ flat[:close] *= 1 - 0.8 * solid
 # the mountain's crags are finer than its survey
 for asset, metres, tall in (("marble_cliff_02", 210, 9.0), ("rock_face_03", 70, 3.2)):
     relief = desert.relief(asset, 1024)
-    z += mountain * np.clip((steep - 14) / 14, 0, 1) * tall * desert.map_coordinates(relief, [-(z * 1.3 + 0.4 * y) / metres * 1024 % 1024, (x + 0.35 * y) / metres * 1024 % 1024], order=1, mode="grid-wrap")
+    z += mountain * np.clip((steep - 6) / 16, 0, 1) * tall * desert.map_coordinates(relief, [-(z * 1.3 + 0.4 * y) / metres * 1024 % 1024, (x + 0.35 * y) / metres * 1024 % 1024], order=1, mode="grid-wrap")
 sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 45) / 90, 0, 1) * np.clip((900 - np.hypot(x, y)) / 600, 0, 1) * ripple), ("ripple", flat * (1 - mountain)), ("mountain", mountain), ("hollow", hollow), ("lee", lee), ("streak", np.clip(0.5 + 0.5 * tongue, 0, 1)), ("true", seen.colour(land, x, y)), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
 
 p = desert.Paint("sand")
@@ -117,7 +114,7 @@ grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain
 colour = p.mix(0.8, colour, p.ramp(grain.outputs[0], (0.36, (0.72, 0.69, 0.67)), (0.50, (1.0, 1.0, 1.0)), (0.64, (1.18, 1.17, 1.15))), "MULTIPLY")
 rocky = p.mix(0.5, p.scan("aerial_rocks_02", "diff", 420, 0.3, True), p.scan("aerial_grass_rock", "diff", 160, 0.9, True))
 # as the satellite saw it, with a scan's own fine detail
-rocky = p.mix(0.75, p.colour("true"), p.ramp(p.shade(rocky, 0.5, 0.0, 1.0), (0.08, 0.55), (0.42, 1.4)), "MULTIPLY")
+rocky = p.mix(0.75, p.shade(p.colour("true"), 0.5, 0.62, 1.0), p.ramp(p.shade(rocky, 0.5, 0.0, 1.0), (0.08, 0.55), (0.42, 1.4)), "MULTIPLY")
 colour = p.mix(p.number("mountain"), colour, rocky)
 p.put(colour, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.9
@@ -132,8 +129,8 @@ sand.data.materials.append(p.m)
 brush = importlib.import_module("deserts-brush")
 kinds = brush.grow("blackbrush", 5, seed=2) + brush.grow("rabbitbrush", 6, seed=5) + brush.grow("skeleton", 3, seed=4) + brush.grow("ricegrass", 6, seed=3)
 top = land.at(*bushes.T) + crests.lift(*bushes.T) + 0.30 * girth
-kit.scatter("brush", kinds, np.c_[bushes, top], girth, [0.3] * 5 + [1.2] * 6 + [1.0] * 3 + [2.6] * 6, 0.18)
-i = np.repeat(np.arange(len(bushes)), r.integers(0, 4, len(bushes)))
+kit.scatter("brush", kinds, np.c_[bushes, top], girth, [0.0] * 5 + [0.5] * 6 + [0.8] * 3 + [3.0] * 6, 0.25)
+i = np.repeat(np.arange(len(bushes)), r.integers(2, 6, len(bushes)))
 by = bushes[i] + r.normal(0, 1.5, (len(i), 2)) * girth[i, None]
 kit.scatter("tufts", brush.grow("ricegrass", 8, seed=8) + brush.grow("snakeweed", 4, seed=3), np.c_[by, land.at(*by.T) + crests.lift(*by.T) - 0.03], r.uniform(1.0, 2.2, len(i)), [1] * 12, 0.28)
 print(len(bushes), "bushes", flush=True)
@@ -148,7 +145,8 @@ high, damp = land.at(tx, ty), desert.map_coordinates(slow, [ty / 21 % 512, tx / 
 wooded = np.clip((seen.leafy(land, tx, ty) - 0.36) / 0.22 + 0.2 * damp, 0, 1) * np.clip((n - 4186200 + 0.9 * (e - 451400)) / 200, 0, 1) * (e > 451000)
 ok = r.uniform(size=len(ty)) < wooded
 # and on the bare hill in front of it stand single small ones, thicker in its folds
-bare_hill = (n - 4186200 + 0.9 * (e - 451400) > 150) & (e > 451000) & ~ok & (r.uniform(size=len(ty)) < np.clip(0.10 + 0.16 * damp, 0.02, 0.4))
+up_hill = np.clip((n - 4186200 + 0.9 * (e - 451400) + 900) / 1500, 0, 1)
+bare_hill = (e > 451000) & ~ok & (r.uniform(size=len(ty)) < np.clip(0.10 + 0.16 * damp, 0.02, 0.4) * up_hill)
 size = np.where(ok, 0.35 + 0.5 * r.uniform(size=len(ty)), r.uniform(0.10, 0.24, len(ty)))
 ok |= bare_hill
 kit.scatter("mountain firs", firs, np.stack([tx, ty, high - 0.4], -1)[ok], size[ok], [1, 1, 1], 0.04)
