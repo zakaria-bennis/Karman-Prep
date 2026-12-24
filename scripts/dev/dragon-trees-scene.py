@@ -4,7 +4,7 @@ ledges of its own. The trees are grown (deserts-dragon.py), the stones, the gras
 CC0). public/places/dragon-trees/CREDITS.md.
 
     python scripts/dev/deserts-kit.py land dragon-trees
-    python scripts/dev/places/assets.py 2k coast_land_rocks_0{1,2,3} boulder_01 grass_medium_01 grass_medium_02 grass_bermuda_01
+    python scripts/dev/places/assets.py 2k coast_land_rocks_0{1,2,3} grass_medium_01 grass_medium_02 grass_bermuda_01
     python scripts/dev/places/assets.py 4k gray_rocks rock_face_03 aerial_ground_rock dry_ground_rocks aerial_grass_rock
     for l in day night; do python scripts/dev/dragon-trees-scene.py $l /tmp/dragon/dragon-trees-$l.exr 2560 1600 192; done
 """
@@ -66,7 +66,7 @@ ground = desert.sheet("ground", x, y, z, [("ledge", np.clip(ledge + cliff, 0, 1)
 
 p = desert.Paint("ground")
 soil = p.mix(0.5, p.shade(p.scan("dry_ground_rocks", "diff", 2.4), 0.485, 0.95, 0.72), p.shade(p.scan("aerial_ground_rock", "diff", 7, 0.8), 0.49, 0.9, 0.85))
-soil = p.mix(1.0, soil, (0.86, 0.74, 0.64), "MULTIPLY")
+soil = p.mix(1.0, soil, (0.76, 0.70, 0.64), "MULTIPLY")
 pale = p.mix(0.5, p.scan("gray_rocks", "diff", 9, 0.4, True), p.scan("rock_face_03", "diff", 3.1, 0.9, True))
 pale = p.mix(1.0, p.shade(pale, 0.5, 0.35, 1.55), (1.0, 0.97, 0.92), "MULTIPLY")  # limestone, weathered gray
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
@@ -112,15 +112,15 @@ desert.strew("short grass", short, land, 1500, 3, 26, 0.53, 0.7, 1.5, where=lush
 desert.strew("grass", grass, land, 1100, 3, 45, 0.53, 0.55, 1.25, where=lush(), seed=2)
 desert.strew("grass far", grass, land, 260, 45, 260, 0.53, 0.9, 1.9, where=lush(), seed=3)
 desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 90, 3, 160, 0.53, 0.5, 1.2, where=lush(), seed=4)
-desert.strew("low shrubs", brush.grow("blackbrush", 5, seed=3) + brush.grow("rabbitbrush", 4, seed=5) + brush.grow("skeleton", 4, seed=6) + brush.grow("snakeweed", 4, seed=7), land, 0.8, 9, 900, 0.53, 0.35, 1.5, 3.0, where=lush(), seed=5)
-stones = [o for k in (1, 2, 3) for o in desert.models(f"coast_land_rocks_0{k}", 1.0)] + desert.models("boulder_01", 1.0)
+desert.strew("low shrubs", brush.grow("rabbitbrush", 4, seed=5) + brush.grow("skeleton", 4, seed=6) + brush.grow("snakeweed", 4, seed=7), land, 0.8, 9, 900, 0.53, 0.35, 1.5, 3.0, where=lush(), seed=5)
+stones = [o for k in (1, 2, 3) for o in desert.models(f"coast_land_rocks_0{k}", 1.0)]
 on_ledge = lambda x, y: np.clip(0.06 + land.bare(x, y), 0, 1)
 desert.strew("stones", stones, land, 90, 3, 45, 0.53, 0.05, 0.40, 3.0, 0.15, where=on_ledge, seed=6, lean=0.3)
 desert.strew("rocks", stones, land, 3.2, 8, 700, 0.53, 0.4, 1.7, 3.0, 0.25, where=on_ledge, seed=7, lean=0.25)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", 58, 30, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
+    desert.sky("rogland_moonlit_night", -58, 32, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
 else:
-    desert.sky("table_mountain_1_puresky", 62, 22, 9.0, (1, 0.85, 0.66), 0.60, soft=0.0093)
+    desert.sky("table_mountain_1_puresky", -62, 24, 9.0, (1, 0.85, 0.66), 0.60, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
