@@ -42,8 +42,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     if (water < .02) return light;
     vec3 up = vec3(dir.xy, -dir.z);
     vec3 a = texture(uDay, over).rgb, c = texture(uDay, moved).rgb, b = texture(uNight, moved).rgb;
-    // the thinnest ripple draws each star out a little, up and down
-    for (int i = -2; i <= 2; i++) b = max(b, texture(uNight, moved + vec2(0., float(i) * .0007)).rgb * (1. - .16 * abs(float(i))));
+    // the thinnest ripple spreads each star a very little
+    for (int i = -1; i <= 1; i++) b = max(b, texture(uNight, moved + vec2(0., float(i) * .0004)).rgb * (1. - .3 * abs(float(i))));
 #ifdef CLOUDS_BY_DAY
     c = clouds(uCloudsDay, uSkyDay, uStripDay, c, moved);
 #endif
@@ -56,7 +56,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       air = min(air, texture(uNight, by).rgb);
       open_ = min(open_, skyAt(by)); // beside the hills the darkest is a hill, not the air
     }
-    vec3 star = max(b * b * .97 - air * air - .0006, 0.) * 1.4 * uTopNight * open_ / sqrt(water);
+    vec3 star = max(b * b * .97 - air * air - .0006, 0.) * 1.2 * uTopNight * open_ / sqrt(water);
     vec3 hills = texture(uNight, moved).rgb;
     hills *= hills * uTopNight;
     star += above(hills, moved, up) - hills;

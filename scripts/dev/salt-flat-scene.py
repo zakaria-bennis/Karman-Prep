@@ -6,7 +6,7 @@ water is see-through as far as it reflects, so that the very sky of the picture 
     python scripts/dev/deserts-kit.py land salt-flat
     python scripts/dev/places/assets.py 2k kloppenheim_06_puresky rogland_moonlit_night; python scripts/dev/places/assets.py 4k marble_cliff_02
     for l in day night; do python scripts/dev/salt-flat-scene.py $l /tmp/salt/salt-flat-$l.exr 2560 1600 192; done
-    PLACE_MIRROR=1 PLACE_SKY=<16k kloppenheim_06_puresky.hdr>:71:0.5:0.4 PLACE_STARS=-20.15:276:6:0.012:60 PLACE_SMALL=5 \\
+    PLACE_MIRROR=1 PLACE_SKY=<16k kloppenheim_06_puresky.hdr>:71:0.5:0.4 PLACE_STARS=-20.15:276:6:0.012:60 PLACE_SMALL=5 PLACE_SHUTTER=4 \\
         python scripts/dev/deserts-plate.py salt-flat /tmp/salt 1.5 2 24 1.0 1.0
 """
 import importlib
@@ -56,6 +56,10 @@ z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
 z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
 shoal = np.clip((z + 0.028) / 0.026, 0, 1)  # how near the salt comes to the top of the water
 z = z - 0.030 * np.clip((y - 9) / 30, 0, 1) ** 0.8  # farther out it all lies under
+# far out only whole banks of crust still show, as thin pale streaks
+bank = noise(7.0, 600) + 0.6 * noise(1.9, 700)
+z = np.maximum(z, np.where(y > 38, -0.03 + 0.034 * np.clip((bank - 0.9) / 0.6, 0, 1) * np.clip((y - 38) / 30, 0, 1), -1))
+z = z - (0.003 if light == "night" else 0)  # moonlight makes every grain a dot: by night a little more is drowned
 salt = desert.sheet("salt", x, y, z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
 twin = desert.sheet("salt in the mirror", x, y, -z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
 p = desert.Paint("salt")
@@ -98,15 +102,9 @@ cy = np.sqrt(r.uniform(3.2**2, 62**2, count))
 cx = r.uniform(-1, 1, count) * (cy * 0.48 + 0.6)
 gap = cKDTree(seeds).query(np.stack([cx, cy], -1), 2, workers=-1)[0]
 crowd = map_coordinates(soft, [cy / 5 * 16 % 1024 + 77, cx / 5 * 16 % 1024], order=1, mode="grid-wrap")
-ok = r.uniform(size=count) < 0.22 * np.exp(-(((gap[:, 1] - gap[:, 0]) / 0.20) ** 2)) * np.clip(0.4 + 0.5 * crowd, 0.03, 1) + 0.010
+ok = r.uniform(size=count) < 0.10 * np.exp(-(((gap[:, 1] - gap[:, 0]) / 0.20) ** 2)) * np.clip(0.4 + 0.5 * crowd, 0.03, 1) + 0.0015
 size = 0.008 + 0.05 * r.uniform(size=count) ** 5
 kit.scatter("crumbs", crumbs, np.stack([cx, cy, 0.10 * size - 0.004], -1)[ok], size[ok], [1] * 9, 0.4)
-cy = np.sqrt(r.uniform(55**2, 1500**2, 260000))
-cx = r.uniform(-1, 1, len(cy)) * (cy * 0.48 + 1)
-crowd = map_coordinates(soft, [cy / 70 * 16 % 1024, cx / 40 * 16 % 1024], order=1, mode="grid-wrap")
-ok = r.uniform(size=len(cy)) < np.clip(0.18 + 0.28 * crowd, 0.01, 1) * np.clip(260 / cy, 0.1, 1)
-size = 0.05 + 0.20 * r.uniform(size=len(cy)) ** 4
-kit.scatter("crumbs far", crumbs, np.stack([cx, cy, 0 * cy], -1)[ok], size[ok], [1] * 9, 0.3)
 
 # ---- the water: what it lets through is the salt below, what it would mirror is left open for the sky itself
 close = rows < 62
