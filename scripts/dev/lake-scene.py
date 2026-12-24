@@ -4,7 +4,7 @@ Information New Zealand, CC BY 4.0); every tree stands where the scan found one.
 the southern lights stand where they do stand, in the south. public/places/lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lake-scene.py $l /tmp/lake/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lake /tmp/lake eye=2.7 pitch=5.5 half=32 day=1.7 night=1.6 sky=531756:0:1:0.6 stars=-41.8:186:1:0.045:-118 glow=5474505:1:0.32:0.38:0.8
+    python scripts/dev/lakes-plate.py lake /tmp/lake eye=2.7 pitch=5.5 half=32 day=1.7 night=1.6 sky=29450760:1:1:0.7 stars=-41.8:186:1:0.045:-118 glow=5474505:1:0.32:0.38:0.8
 """
 import importlib
 import math
@@ -24,7 +24,7 @@ import lakes_survey as survey  # noqa: E402
 kit, rng, Paint, sheet = lakes.kit, lakes.rng, lakes.Paint, lakes.sheet
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF, LEVEL = 2.7, 5.5, 32.0, 617.4
-DAY, NIGHT = (1.7, "531756:0:1:0.6"), (1.6, "-41.8:186:1:0.045:-118", "5474505:1:0.32:0.38:0.8")  # as for lakes-plate.py: the water shows them
+DAY, NIGHT = (1.7, "29450760:1:1:0.7"), (1.6, "-41.8:186:1:0.045:-118", "5474505:1:0.32:0.38:0.8")  # as for lakes-plate.py: the water shows them
 
 # ---- the land and its forest
 SHEETS = "BS24", "BR24", "BS25", "BR25"
