@@ -64,9 +64,9 @@ for (const [size, view] of Object.entries(SIZES)) {
       timezoneId: "America/Los_Angeles",
     });
     await ctx.addCookies([{ name: "karman_replay_consent", value: "no", url: base }]);
-    // the attribute the portal's boot script sets on a real visit (src/lib/themes/portal-mode.ts)
+    // the attribute the portal's boot script sets (src/lib/themes/portal-mode.ts)
     await ctx.addInitScript((place) => {
-      const set = () => document.documentElement?.setAttribute("data-kp-visit", String(place));
+      const set = () => document.documentElement?.setAttribute("data-kp-place", String(place));
       new MutationObserver((_, o) => (set(), document.body && o.disconnect())).observe(document, {
         childList: true,
         subtree: true,

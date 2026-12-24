@@ -16,7 +16,7 @@ const module = async (file) => {
   );
 };
 const { PLACE_CREDITS } = await module("src/lib/places/credits.ts");
-const { PLACE_NAMES } = await module("src/lib/places/visit.ts");
+const { PLACE_NAMES } = await module("src/lib/places/today.ts");
 const board = JSON.parse(read("../../prototypes/places-board.json"));
 const done = Object.keys(board.rebuilt);
 for (const name of [...done, ...board.now, ...board.passed])
