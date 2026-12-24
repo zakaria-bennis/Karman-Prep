@@ -5,7 +5,7 @@
 // is a tap away. "Try one like it" and the tutor stay in reach under it.
 import { motion } from "framer-motion";
 import { useCallback, useRef, type ReactNode } from "react";
-import type { Guide, GuideStep, Part } from "@/lib/explanations/guide";
+import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explanations/guide";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import MathText from "../../MathText";
@@ -49,14 +49,13 @@ function Tray<T extends string>({
 
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
-  return text.split(/(\{[123]:[^}]+\})/).map((bit, i) => {
-    const [, tint, words] = bit.match(/^\{([123]):([^}]+)\}$/) ?? [];
-    return words ? (
+  return coloredBits(text).map(({ tint, words }, i) => {
+    return tint ? (
       <mark key={i} className={styles.tinted} data-tint={tint}>
         <MathText text={words} />
       </mark>
     ) : (
-      <MathText key={i} text={raisePowers(bit)} />
+      <MathText key={i} text={raisePowers(words)} />
     );
   });
 }

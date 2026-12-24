@@ -14,7 +14,8 @@ import { splitMathText } from "../../src/components/learn/math-segments";
 import { drawingIssues } from "../../src/lib/figures/engine/checks";
 import { boxForWidth, buildScene, defaultBox } from "../../src/lib/figures/engine/index";
 import { parseFigureSpec } from "../../src/lib/figures/engine/spec";
-import { guideProblems } from "../../src/lib/explanations/guide-check";
+import { uncolored } from "../../src/lib/explanations/guide";
+import { guideProblems, vagueWord } from "../../src/lib/explanations/guide-check";
 import { guideSchema, type WrittenGuide } from "../../src/lib/explanations/guide-schema";
 import { guideText, holdsWords } from "../../src/lib/explanations/guide-text";
 import { findQuote, quotableTexts } from "../../src/lib/explanations/quotes";
@@ -26,9 +27,15 @@ if (!folder) throw new Error("usage: check-guides.ts <batch folder> [question id
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8")) as unknown;
 const keys = read(join(folder, "keys.json")) as Record<string, string>;
 
+/** Every answer the site accepts, for a question with more than one ("what is one possible value"). */
+const accepted = existsSync(join(folder, "accepted.json"))
+  ? (read(join(folder, "accepted.json")) as Record<string, string[]>)
+  : {};
+
 const right = (q: StudentQuizQuestion, answer: string, key: string) =>
   evaluateQuizAnswer(answer, {
     ...q,
+    reviewed_numeric_answers: accepted[q.id],
     correct_answer: key,
     numeric_tolerance: null,
   } as unknown as QuizQuestionWithChoices);
@@ -126,7 +133,7 @@ function problemsOf(id: string): string[] {
     g.data.next,
     written.hint ?? "",
   ];
-  for (const t of say) out.push(...badMath(t.replace(/\{[123]:([^}]+)\}/g, "$1"), false));
+  for (const t of say) out.push(...badMath(uncolored(t), false));
   for (const { math } of g.data.steps)
     if (math && !holdsWords(math)) out.push(...badMath(math, true));
   for (const c of g.data.calculator ?? []) if (c.line) out.push(...badMath(c.line, true));
@@ -134,6 +141,8 @@ function problemsOf(id: string): string[] {
   if (!hint) out.push("hint: missing");
   else {
     if (hint.length > 170) out.push("hint: over 170 characters");
+    const vague = vagueWord(hint);
+    if (vague) out.push(`hint: vague word ("${vague}")`);
     if (/\bchoices? [A-D]\b/.test(hint)) out.push("hint: names a choice");
     const answer = q.answer_choices.find((c) => c.letter === key)?.choice_text;
     if (answer && answer.length > 3 && hint.toLowerCase().includes(answer.toLowerCase()))

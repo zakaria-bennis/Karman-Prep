@@ -20,6 +20,10 @@ const outsideMath = (t: string) => t.replace(/\\\([\s\S]*?\\\)/g, " ");
 /** "Choice A" as the writer names it. A lone "(B)" or "B is wrong" is not how a guide speaks. */
 const LOOSE_LETTER = /(?<![Cc]hoices? |, |and |or )\b[B-D]\b(?! ?[=(])/;
 
+/** The first vague word of ours; what is quoted, and math, may hold one. */
+export const vagueWord = (text: string): string | undefined =>
+  VAGUE.exec(outsideMath(text.replace(QUOTED, "“…”")))?.[0];
+
 /** Everything a guide says, with where it says it. */
 export const guideWords = (g: WrittenGuide): [string, string][] => [
   ...g.wrong.map((w): [string, string] => [`wrong.${w.answer}`, w.say]),
@@ -40,8 +44,8 @@ export function guideProblems(q: ExplainedQuestion, answer: string, input: unkno
   for (const [where, text] of guideWords(g)) {
     const plain = uncolored(text);
     const ours = plain.replace(QUOTED, "“…”");
-    if (VAGUE.test(outsideMath(ours)))
-      out.push(`${where}: vague word ("${VAGUE.exec(ours)?.[0]}")`);
+    const vague = vagueWord(plain);
+    if (vague) out.push(`${where}: vague word ("${vague}")`);
     if (PRONOUN_START.test(ours)) out.push(`${where}: a sentence starts on a pronoun`);
     if (plain.split("\\(").length !== plain.split("\\)").length)
       out.push(`${where}: math left open`);

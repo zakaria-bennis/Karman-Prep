@@ -178,5 +178,31 @@ export function guideFor(
   return view && guideOfView(view, review.correct_answer);
 }
 
+/** What a text says, cut where a color starts and ends: {1:these words} take the color of part 1. The
+ *  words may hold math with braces of its own ("{2:\\(\\frac{1}{2}\\)}"), so the piece ends at its own brace. */
+export function coloredBits(text: string): { tint?: string; words: string }[] {
+  const bits: { tint?: string; words: string }[] = [];
+  let from = 0;
+  for (const start of text.matchAll(/\{([123]):/g)) {
+    if (start.index < from) continue;
+    const open = start.index + start[0].length;
+    let end = open;
+    for (let depth = 1; end < text.length; end++) {
+      if (text[end] === "\\") end++;
+      else if (text[end] === "{") depth++;
+      else if (text[end] === "}" && --depth === 0) break;
+    }
+    if (end >= text.length || end === open) continue;
+    if (start.index > from) bits.push({ words: text.slice(from, start.index) });
+    bits.push({ tint: start[1], words: text.slice(open, end) });
+    from = end + 1;
+  }
+  if (from < text.length) bits.push({ words: text.slice(from) });
+  return bits;
+}
+
 /** Words without the color marks: {1:these words} are these words. */
-export const uncolored = (text: string): string => text.replace(/\{[123]:([^}]+)\}/g, "$1");
+export const uncolored = (text: string): string =>
+  coloredBits(text)
+    .map((b) => b.words)
+    .join("");
