@@ -44,7 +44,7 @@ steep = np.clip((m.slope(land, side, ahead, 14) - 33) / 14, 0, 1) * np.clip((ahe
 shattered = np.clip(0.4 + 0.55 * m.over(blot, side + z, ahead * 0.6 + z, 1300) + 0.4 * m.over(small, side + 0.5 * z, z, 430), 0, 1.6)
 z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 2.6), (88, 1.1)))
 dips = np.clip(m.hollow(land, side, ahead, 36) / 8, -1, 1) * np.clip((ahead - 3300) / 900, 0, 1)
-turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.4 - ahead / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.5 - ahead / 1300, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
 p = m.Paint("land")
 c = p.tone(p.seen(land), 0.505, 0.95, 0.80)
 crack, coarse, fine = p.relief("marble_cliff_05", 62, 0.4), p.relief("marble_cliff_05", 210, 1.1), p.relief("marble_cliff_05", 23, 1.9)
@@ -116,16 +116,16 @@ def meadow(lod, thin=1.0, big=1.0):
 
 def bloom(kind, lod, number, wide, low, high, seed, clump=0.6):
     if kind == "lupine":
-        return m.patch(kind, [(lupine.plants(m, lod == 2), M[kind], number, low, high, clump)], wide, 0.10, seed, True)
+        return m.patch(kind, [(lupine.plants(m, lod == 2), M[kind], number, low, high, clump)], wide, 0.24, seed, True)  # leaning every way
     asset, pattern = {
         "balsamroot": ("flower_ursinia", "_[abcd]_LOD"), "daisy": ("flower_ursinia", "_[abcd]_LOD"), "gold": ("flower_stinkkruid", "_[abcd]_LOD"),
         "dandelion": ("dandelion_01", "_[abc]_LOD"), "celandine": ("celandine_01", "_[abcd]_LOD"), "spike": ("shrub_03", "_[abcd]_LOD"),
     }[kind]  # fmt: skip
     kinds = m.plants(asset, pattern + (str(lod) if pattern.endswith("LOD") else ""))
-    return m.patch(kind, [(kinds, M[kind], number, low, high, clump)], wide, 0.14, seed, True)
+    return m.patch(kind, [(kinds, M[kind], number, low, high, clump)], wide, 0.24, seed, True)
 
 
-tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.42, 1.25, 2), (150, 900, 11, 2, 0.10, 2.0, 2)]
+tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.42, 1.25, 2), (150, 900, 9, 2, 0.12, 1.9, 3), (900, 2600, 14, 2, 0.04, 2.4, 2)]
 for start, end, wide, lod, thin, big, kinds in tiers:
     x, y = m.places(start, end, wide * 1.22, HALF, wide)
     keep = m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
