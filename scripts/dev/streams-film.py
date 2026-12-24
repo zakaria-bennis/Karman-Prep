@@ -65,7 +65,7 @@ def main(name, folder):
         gain = (wide(done) + 1e-4) / (wide(was) + 1e-4)  # all that was done to the still since: light, lens, development
         put = subprocess.Popen(
             f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {WIDE}x{rows} -r {photo.FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p "
-            f"-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -crf 25 -maxrate 1000k -bufsize 3000k -g 250 -x264-params aq-mode=3:chroma-qp-offset=-4 -movflags +faststart {out}/water-{light}.mp4".split(),
+            f"-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -crf 25 -maxrate 560k -bufsize 1700k -g 250 -x264-params aq-mode=3:chroma-qp-offset=-4 -movflags +faststart {out}/water-{light}.mp4".split(),
             stdin=subprocess.PIPE,
         )  # fmt: skip
         for t in range(int((SECONDS + MORE) * photo.FPS)):
