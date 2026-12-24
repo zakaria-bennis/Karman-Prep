@@ -21,6 +21,9 @@ const READS_ACCOUNT =
 
 /** The file that draws a path: a page under (site) or at the top of src/app, or a route file. */
 function pageFile(route: string): string | null {
+  // the country pages are drawn from the address, by one file for each language
+  const country = route.match(/^\/sat-prep\/[a-z]+(\/fr)?$/);
+  if (country) return path.join(APP, "(site)/sat-prep/[country]", country[1] ?? "", "page.tsx");
   const parts = route === "/" ? [] : route.slice(1).split("/");
   const names = ["page.tsx", "page.ts", "route.ts"];
   for (const root of [path.join(APP, "(site)"), APP])
@@ -44,6 +47,10 @@ it("no page that skips Clerk's middleware reads the signed-in account", async ()
     expect(READS_ACCOUNT.test(source), `${route} reads the account but skips Clerk`).toBe(false);
     checked.push(route);
   }
+  // what both country pages are drawn with
+  const drawn = fs.readFileSync("src/components/site/search/country-route.tsx", "utf8");
+  expect(READS_ACCOUNT.test(drawn)).toBe(false);
+  expect(checked).toContain("/sat-prep/morocco/fr");
   expect(checked).toContain("/pricing");
   expect(checked).not.toContain("/reserve");
   expect(checked).not.toContain("/call");

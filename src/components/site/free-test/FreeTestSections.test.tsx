@@ -7,6 +7,7 @@ import { FREE_PLAN, FREE_PRACTICE_TEST } from "@/lib/marketing/offer";
 import { safeNext } from "@/lib/auth/portal-home";
 
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
+import { ROUTES } from "@/components/site/routes";
 import FreeTestSections from "./FreeTestSections";
 import { FIRST_TEST, FREE_TEST_SIGN_UP } from "./paths";
 
@@ -20,8 +21,13 @@ it("says what the offer says", () => {
 
 it("leads every button to an account first, then to the choice of test", () => {
   render(<FreeTestSections />);
-  const to = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+  const links = screen.getAllByRole("link");
+  const to = links.filter((a) => a.matches(".btn")).map((a) => a.getAttribute("href"));
   expect(to.length).toBeGreaterThan(0);
+  // the one other link is a line of text, to the colleges a score is for
+  expect(links.filter((a) => !a.matches(".btn")).map((a) => a.getAttribute("href"))).toEqual([
+    ROUTES.collegeScores,
+  ]);
   expect(new Set(to)).toEqual(new Set([FREE_TEST_SIGN_UP, FIRST_TEST]));
   const back = new URL(FREE_TEST_SIGN_UP, "https://karmanprep.com").searchParams.get(
     "redirect_url"

@@ -19,6 +19,8 @@ import {
   TUTOR_AFFILIATE_PLAN,
 } from "@/lib/marketing/offer";
 import { siteOrigin } from "@/lib/marketing/public-pages";
+import { COLLEGE_COUNT } from "@/lib/marketing/search/college-scores";
+import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
 import { openPrograms } from "@/lib/reserve/programs";
 
 /** The whole file, with the cohorts whose registration is still open at `now`. */
@@ -48,6 +50,12 @@ export function llmsText(now: Date): string {
 ## Results
 
 - Average gain: ${TRACK_RECORD.averageGain} points. Source: ${TRACK_RECORD.sourceLabel}. This is from one-on-one tutoring, not from the classes or self-study.
+
+## Free SAT guides
+
+- [Average SAT scores at ${COLLEGE_COUNT} U.S. colleges](${at(ROUTES.collegeScores)}): type a score to see where it falls. The numbers are from the U.S. Department of Education's College Scorecard.
+- [SAT prep outside the United States](${at(ROUTES.satPrep)}): what universities do with a score, where the test centers are, which ID is accepted and when registration closes in local time.
+${COUNTRIES.map((c) => `- [The SAT in ${c.name}](${at(pathOf(c))})${c.fr ? ` ([in French](${at(pathOf(c, "fr"))}))` : ""}`).join("\n")}
 
 ## For schools and tutors
 

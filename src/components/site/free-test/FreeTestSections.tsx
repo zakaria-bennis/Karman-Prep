@@ -3,6 +3,7 @@
 // starting. Every button leads to a free account and then the choice of test (paths.ts). Words:
 // lib/marketing/free-test-copy.ts. Styles: free-test.css.
 import { Arrow } from "@/components/site/parts";
+import { ROUTES } from "@/components/site/routes";
 import { FREE_TEST as W } from "@/lib/marketing/free-test-copy";
 import { TEST_MODULES } from "@/lib/free-test/facts";
 import { FIRST_TEST, FREE_TEST_SIGN_UP } from "./paths";
@@ -182,6 +183,9 @@ export default function FreeTestSections() {
             <h2 id="ft-report">{W.report.headline}</h2>
             <p>{W.report.text}</p>
             <Go />
+            <a className="fpt-link" href={ROUTES.collegeScores}>
+              {W.report.colleges}
+            </a>
           </div>
           <Report />
         </div>

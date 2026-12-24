@@ -37,6 +37,26 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("pricing", "Pricing", "/pricing", "/pricing"),
   site("guarantee", "Guarantee", "/guarantee", "/guarantee"),
   site("free-test", "Free practice test", "/free-practice-test", "/free-practice-test"),
+  site(
+    "college-scores",
+    "College SAT scores",
+    "/sat-scores-for-colleges",
+    "/sat-scores-for-colleges"
+  ),
+  site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
+  site(
+    "sat-prep-country",
+    "SAT prep in a country (Kenya shown)",
+    "/sat-prep/kenya",
+    "/sat-prep/[country]",
+    "The same page for each country: its facts are its own"
+  ),
+  site(
+    "sat-prep-french",
+    "SAT prep in a country, in French (Morocco shown)",
+    "/sat-prep/morocco/fr",
+    "/sat-prep/[country]/fr"
+  ),
   site("faq", "FAQ", "/faq", "/faq"),
   site("about", "About", "/about", "/about"),
   site("research", "Research", "/research", "/research"),

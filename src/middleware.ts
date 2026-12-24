@@ -89,6 +89,8 @@ const isPublicRoute = createRouteMatcher([
   "/pricing",
   "/guarantee",
   "/free-practice-test",
+  "/sat-scores-for-colleges",
+  "/sat-prep(.*)", // the country pages (src/lib/marketing/search/countries)
   "/faq",
   "/about",
   "/teach", // apply to teach at Karman; its uploads are checked by the page's own actions

@@ -21,6 +21,10 @@ export const ROUTES = {
   guarantee: "/guarantee",
   /** The free full-length test: one question answered on the page, then the account. */
   freeTest: "/free-practice-test",
+  /** The average SAT score at each college, with the reader's own score among them. */
+  collegeScores: "/sat-scores-for-colleges",
+  /** SAT prep outside the United States: the list of countries. Each has a page under it (SAT_PREP_PAGES). */
+  satPrep: "/sat-prep",
   faq: "/faq",
   about: "/about",
   research: "/research",
@@ -40,6 +44,22 @@ export const ROUTES = {
   checkout: "/checkout/start",
 } as const;
 
+/** The country pages, and the French version of the ones that have it. Their words and facts are in
+ *  lib/marketing/search/countries, whose test keeps this list the same as theirs. */
+export const SAT_PREP_PAGES = [
+  "/sat-prep/india",
+  "/sat-prep/pakistan",
+  "/sat-prep/bangladesh",
+  "/sat-prep/egypt",
+  "/sat-prep/morocco",
+  "/sat-prep/morocco/fr",
+  "/sat-prep/algeria",
+  "/sat-prep/algeria/fr",
+  "/sat-prep/tunisia",
+  "/sat-prep/tunisia/fr",
+  "/sat-prep/kenya",
+] as const;
+
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [
   ROUTES.home,
@@ -53,6 +73,9 @@ export const SITE_PAGES = [
   ROUTES.pricing,
   ROUTES.guarantee,
   ROUTES.freeTest,
+  ROUTES.collegeScores,
+  ROUTES.satPrep,
+  ...SAT_PREP_PAGES,
   ROUTES.faq,
   ROUTES.about,
   ROUTES.research,

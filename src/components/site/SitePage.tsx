@@ -165,9 +165,16 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.program, "program link"],
       [ROUTES.private, "private link"],
       [ROUTES.pricing, "pricing link"],
-      [ROUTES.freeTest, "free test link"],
       [ROUTES.schools, "schools link"],
       [ROUTES.tutors, "tutors link"],
+    ],
+  ],
+  [
+    "footer guides",
+    [
+      [ROUTES.freeTest, "free test link"],
+      [ROUTES.collegeScores, "college scores link"],
+      [ROUTES.satPrep, "abroad link"],
     ],
   ],
   [

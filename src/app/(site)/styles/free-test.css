@@ -54,6 +54,13 @@
 .ks .fpt-open h1 span {
   display: block;
 }
+.ks .fpt .fpt-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 650;
+}
 .ks .fpt-go {
   display: flex;
   justify-content: center;

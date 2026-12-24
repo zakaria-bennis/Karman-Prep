@@ -622,6 +622,8 @@ schools link: Schools
 tutors link: For tutors
 pricing link: Pricing
 free test link: Free practice test
+college scores link: College SAT scores
+abroad link: Outside the U.S.
 guarantee link: The guarantee
 faq link: FAQ
 about link: About
@@ -637,6 +639,7 @@ credits link: Picture credits
 refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs
+footer guides: SAT guides
 footer company: Company
 footer legal: Legal
 footer follow: Follow

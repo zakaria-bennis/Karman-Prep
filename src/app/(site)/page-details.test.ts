@@ -9,7 +9,12 @@ import { siteOrigin } from "@/lib/marketing/public-pages";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "" }) }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: vi.fn(), usePathname: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  notFound: vi.fn(),
+  redirect: vi.fn(),
+  useRouter: vi.fn(),
+  usePathname: vi.fn(),
+}));
 vi.mock("@/components/site/SitePage", () => ({ default: () => null }));
 vi.mock("@/lib/reserve/buyer", () => ({ reserveProfile: vi.fn() }));
 vi.mock("@/lib/reserve/service", () => ({ openReservation: vi.fn() }));
@@ -19,7 +24,13 @@ vi.mock("@/app/(site)/lead-actions", () => ({}));
 const PAGES = import.meta.glob("./**/page.tsx");
 const load = async (route: string) => {
   const found = PAGES[route === "/" ? "./page.tsx" : `.${route}/page.tsx`];
-  return ((await found()) as { metadata: Metadata }).metadata;
+  if (found) return ((await found()) as { metadata: Metadata }).metadata;
+  // a country's page works its details out from the address
+  const [, country, french] = route.match(/^\/sat-prep\/([a-z]+)(\/fr)?$/)!;
+  const page = (await PAGES[`./sat-prep/[country]${french ?? ""}/page.tsx`]()) as {
+    generateMetadata(p: { params: Promise<{ country: string }> }): Promise<Metadata>;
+  };
+  return page.generateMetadata({ params: Promise.resolve({ country }) });
 };
 const listed = sitemap().map(({ url }) => url.slice(siteOrigin().length) || "/");
 
