@@ -32,11 +32,11 @@ float petals(vec2 at, vec3 how, float seed) {
   float turn = uTime * (.3 + r.y * .5) + r.z * 40.;
   q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
   q.y /= .30 + .55 * abs(sin(turn * .7 + r.x * 6.)); // it shows its edge, then its face
-  return step(.80, r.z) * smoothstep(.052, .052 - how.z, length(q));
+  return step(.84, r.z) * smoothstep(.038 + .010 * r.x, .036 - how.z, length(q));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  vec3 petal = mix(vec3(.050, .056, .072), vec3(.86, .76, .78), uLight);
-  float some = petals(at, vec3(5., 1., .020), 1.) + petals(at, vec3(9., 1.25, .014), 7.) * .9;
+  vec3 petal = mix(vec3(.150, .150, .185), vec3(.86, .76, .78), uLight);
+  float some = petals(at, vec3(5.5, 1., .026), 1.) + petals(at, vec3(9., 1.25, .014), 7.) * .9;
   // a last thread of morning mist along the foot of the far shore
   float roll = noise(vec2(at.x * 2.2 - uTime * .0035, uTime * .0016)) * .6 + noise(vec2(at.x * 6.1 + uTime * .0050, 3.)) * .4;
   float mist = smoothstep(700., 1300., far) * (1. - step(50000., far)) * smoothstep(.35, .8, roll) * exp(-abs(uEye + dir.z * 1150. - 6.) / 9.);

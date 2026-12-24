@@ -46,7 +46,7 @@ p = np.stack(np.broadcast_arrays(x, y * 0.42, z), -1).astype("f4") + 0.16 * slow
 large, small = lakes_ice.cups(r, p, 0.82), lakes_ice.cups(r, p, 0.36)
 del p
 some = np.clip(0.55 + 0.6 * slow[1], 0.15, 1)
-air += 0.40 * (0.42 - large) + 0.105 * some * (0.45 - small)
+air += 0.40 * (0.42 - large) + 0.150 * some * (0.45 - small)
 from skimage.measure import marching_cubes  # noqa: E402
 
 co, f, _, _ = marching_cubes(air, 0.0, spacing=(step,) * 3)
@@ -85,20 +85,30 @@ bubbles = q.ramp(q.node("ShaderNodeTexVoronoi", where, None, 34.0).outputs[0], (
 bubbles = q.sum("MULTIPLY", bubbles, q.ramp(q.node("ShaderNodeTexNoise", where, None, 1.9, 5.0, 0.7).outputs[0], (0.54, 0.0), (0.66, 0.8)))
 veins = q.sum("MAXIMUM", veins, bubbles)
 milk = q.sum("MAXIMUM", veins, q.ramp(cloud, (0.56, 0.0), (0.78, 0.45)))
-colour = q.mix(milk, (0.075, 0.190, 0.225), (0.56, 0.66, 0.69))
+colour = q.mix(milk, (0.040, 0.120, 0.150), (0.56, 0.66, 0.69))
 colour = q.mix(q.sum("MULTIPLY", ash, 0.88), colour, (0.012, 0.014, 0.016))
 q.set(Base_Color=colour, Roughness=q.sum("ADD", 0.05, q.sum("MULTIPLY", milk, 0.25)), IOR=1.31, Specular_IOR_Level=0.6)
 q.set(Subsurface_Weight=0.5, Subsurface_Scale=0.12)
 q.body.inputs["Subsurface Radius"].default_value = (0.2, 0.7, 1.0)
-glow = q.sum("MULTIPLY", q.number("through"), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
+# its wet skin is all small cups with sharp rims, drawn out along the tunnel, and each of them throws a glint
+drawn = q.node("ShaderNodeMapping", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeVectorMath", q.node("ShaderNodeTexNoise", where, None, 1.3, 3.0, 0.5).outputs[1], (0.45, 0.45, 0.45), operation="MULTIPLY").outputs[0], operation="ADD").outputs[0], None, None, (1.0, 0.5, 1.0)).outputs[0]
+ripple = q.node("ShaderNodeTexNoise", where, None, 9.0, 4.0, 0.55).outputs[0]
+dint = q.node("ShaderNodeTexVoronoi", drawn, None, 4.2).outputs[0]
+dint = q.sum("ADD", q.sum("MULTIPLY", dint, dint), q.sum("MULTIPLY", q.node("ShaderNodeTexVoronoi", drawn, None, 10.5).outputs[0], 0.12))
+skin = q.bump(q.sum("ADD", dint, q.sum("MULTIPLY", ripple, 0.22)), 0.085, 1.0)
+q.set(Normal=skin, Coat_Weight=1.0, Coat_Roughness=0.015, Coat_IOR=1.45)
+q.put(skin, q.body.inputs["Coat Normal"])
+# clear ice shows the day behind it bent: every facet looks somewhere else, one into the light, the next into the dark
+bent = q.node("ShaderNodeVectorMath", skin, (0.35, 0.62, 0.70), operation="DOT_PRODUCT").outputs[1]
+bent = q.ramp(q.sum("ADD", q.sum("MULTIPLY", bent, 0.5), 0.5), (0.10, 0.42), (0.90, 1.45))
+specks = q.ramp(q.node("ShaderNodeTexNoise", where, None, 26.0, 4.0, 0.7).outputs[0], (0.655, 0.0), (0.69, 1.0))  # sand and ash, frozen in
+specks = q.sum("MULTIPLY", specks, q.ramp(q.node("ShaderNodeTexNoise", where, None, 0.8, 5.0, 0.65).outputs[0], (0.44, 0.0), (0.60, 1.0)))
+ash = q.sum("MAXIMUM", ash, specks)
+glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("through"), 1.5, operation="POWER").outputs[0], bent), q.sum("SUBTRACT", 1.0, q.sum("MULTIPLY", ash, 0.93)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", veins, 0.9)))
 glow = q.sum("MULTIPLY", glow, q.sum("ADD", 0.62, q.sum("MULTIPLY", cloud, 0.75)))
 deep = q.mix(q.ramp(glow, (0.15, 0.0), (1.1, 1.0)), (0.012, 0.135, 0.190), (0.235, 0.500, 0.545))  # the thicker, the bluer
-q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.4 if light == "day" else 0.085))
-ripple = q.node("ShaderNodeTexNoise", where, None, 7.0, 5.0, 0.6).outputs[0]
-# its wet skin is full of small dints, and each of them throws a glint
-dint = q.node("ShaderNodeTexVoronoi", where, None, 5.2, feature="SMOOTH_F1").outputs[0]
-q.set(Normal=q.bump(q.sum("ADD", q.sum("MULTIPLY", dint, 1.6), q.sum("MULTIPLY", ripple, 0.5)), 0.045, 1.0), Coat_Weight=0.8, Coat_Roughness=0.03, Coat_IOR=1.33)
+q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.4 if light == "day" else 0.090))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
 
