@@ -56,17 +56,17 @@ float solid(vec2 at, float far) {
 `;
 
 /** `float snowfall(dir, far, much)`: snow coming down through still air, for any place whose sky would snow. Flakes hang
- *  at five distances from 4 to 60 metres, and whatever stands nearer than they do hides them. Each keeps its own pace
+ *  at seven distances from 4 to 230 metres, and whatever stands nearer than they do hides them. Each keeps its own pace
  *  and sways a little as it sinks, all of them carried to one side by the same breath of wind. Near the eye they are few,
  *  large and soft; far off, fine and many. `much`: 1 is a quiet fall, .5 the last flakes of it. Gives how much of a flake
  *  covers that point: `light = mix(light, SNOW_LIGHT, snowfall(dir, far, 1.));` It is falling already at time 0, never
- *  comes round again, and costs five small steps. */
+ *  comes round again, and costs seven small steps. */
 export const SNOWFALL = /* glsl */ `
 #define SNOW_LIGHT mix(vec3(.17, .20, .25), vec3(.93, .94, .96), uLight)
 float snowfall(vec3 dir, float far, float much) {
   float all = 0.;
-  for (int k = 0; k < 5; k++) {
-    float d = 4. * pow(1.97, float(k)); // 4, 8, 16, 30, 60 metres away
+  for (int k = 0; k < 7; k++) {
+    float d = 4. * pow(1.97, float(k)); // 4, 8, 16, 30, 60, 120 and 230 metres away: the last are the air itself
     if (far < d) break;
     vec2 p = dir.xz / dir.y * d; // where we look through that sheet of air, in metres
     float wide = d * .066 + .10; // one flake to a cell of this size
@@ -79,11 +79,17 @@ float snowfall(vec3 dir, float far, float much) {
     vec2 at = (r.xy - .5) * .5;
     at.x += .13 * sin(uTime * (.35 + .5 * r.z) + r.x * 40.);
     vec2 off = (fract(p / wide) - .5 - at) * wide / d; // now as an angle: a flake is as large as the camera sees it
-    float size = (k == 0 ? .0068 : k == 1 ? .0042 : k == 2 ? .0028 : k == 3 ? .0021 : .0017) * (.7 + .6 * r.y);
-    float soft = k == 0 ? .95 : k == 1 ? .75 : .55; // out of focus close by
-    float flake = 1. - smoothstep(size * (1. - soft), size, length(off));
-    float there = step(r.z, much * (k == 0 ? .10 : k == 1 ? .26 : .58));
-    all += (1. - all) * flake * there * (k == 0 ? .46 : k == 1 ? .66 : k == 4 ? .62 : .80);
+    float size = (k == 0 ? .0088 : k == 1 ? .0048 : k == 2 ? .0029 : k == 3 ? .0021 : k == 4 ? .0017 : .0014) * (.7 + .6 * r.y);
+    float soft = k == 0 ? 1. : k == 1 ? .95 : .8; // out of focus close by
+    // no disc: two or three soft lumps that hang together, turning slowly, drawn out a little along the fall
+    float turn = r.x * 40. + uTime * (r.y - .5) * .8;
+    vec2 arm = vec2(cos(turn), sin(turn)) * size * (.30 + .35 * r.z / .6);
+    off.y *= .80;
+    float near = min(length(off - arm), min(length(off + arm * .9) * 1.18, length(off - arm.yx * vec2(-1., 1.) * .8) * (1.1 + r.y)));
+    float flake = 1. - smoothstep(size * .82 * (1. - soft), size * .82, near);
+    float there = step(r.z, much * (k == 0 ? .07 : k == 1 ? .17 : k < 5 ? .55 : .80));
+    float glint = 1. + .45 * step(.86, fract(r.x * 7.3 + r.y * 3.1)); // one in seven catches the light
+    all += (1. - all) * flake * there * min(glint * (k == 0 ? .30 : k == 1 ? .52 : k < 4 ? .70 : k == 4 ? .55 : .34), 1.);
   }
   return all;
 }
@@ -99,10 +105,15 @@ float plume(vec2 at, vec2 wind) {
   float all = 0.;
   for (int i = 1; i <= 9; i++) {
     float s = float(i) / 9.;
-    vec2 from = at - wind * s; // is there a crest upwind, just below this point?
-    float here = texture(uDepth, from).r, over = texture(uDepth, from - vec2(0., .010)).r;
-    float crest = step(here, .985) * step(.985, over) + step(here, .985) * step(.18, over - here) * .7;
-    all += crest * exp(-2.6 * s);
+    // is there a crest upwind, just below this point? Asked of the softened distances, and never at the rim itself: the
+    // sharp ones go in steps, and a streamer would copy every step and every tree into the sky
+    vec2 from = at - wind * s;
+    float here = 0., over = 0.;
+    for (int j = -1; j <= 1; j++) {
+      here += texture(uDepth, from + vec2(float(j) * .006, .006)).g / 3.;
+      over += texture(uDepth, from + vec2(float(j) * .006, -.016)).g / 3.;
+    }
+    all += smoothstep(.985, .90, here) * smoothstep(.90, .985, over) * smoothstep(.0, .30, s) * exp(-2.4 * s);
   }
   vec2 q = vec2(dot(at, normalize(wind)), dot(at, vec2(-normalize(wind).y, normalize(wind).x)) * uPlate.y / uPlate.x);
   float torn = noise(q * vec2(5., 26.) - vec2(uTime * .024, 0.)) * .62 + noise(q * vec2(13., 61.) - vec2(uTime * .041, .3)) * .38;

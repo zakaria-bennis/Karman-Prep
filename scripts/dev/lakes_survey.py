@@ -408,7 +408,7 @@ def night_air(moon, moonlit=0.045):
     import bpy
 
     lon, lat = np.meshgrid((np.arange(512) + 0.5) / 512 * 2 * np.pi - np.pi, (np.arange(256) + 0.5) / 256 * np.pi - np.pi / 2)
-    x, y, z = -np.cos(lon) * np.cos(lat), np.sin(lon) * np.cos(lat), np.sin(lat)
+    x, y, z = np.cos(lon) * np.cos(lat), -np.sin(lon) * np.cos(lat), np.sin(lat)  # as Blender lays a round sky
     low = np.exp(-np.maximum(np.degrees(lat), 0) / 11)[..., None]
     side, up = np.radians(moon), np.radians(35)
     near = np.arccos(np.clip((x * np.sin(side) + y * np.cos(side)) * np.cos(up) + z * np.sin(up), -1, 1))[..., None]

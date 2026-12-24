@@ -207,6 +207,8 @@ camera's side.
    100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, nor a view cut from a
    panorama (one was called a computer picture, 86 sure): real photographs as they came from a camera, and say
    that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
+   **At least two of the five show the same subject** (icebergs beside an iceberg): the blue iceberg was called a photograph
+   four times out of four, then a computer picture by two fresh helpers who saw it beside real ice (December 24).
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
    agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
    and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is

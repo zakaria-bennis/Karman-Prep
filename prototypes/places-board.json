@@ -1,5 +1,6 @@
 {
-  "about": "How far the fifty live places are. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. new: not on the site before they pass.",
+  "about": "How far the live places are. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. What is still to come is read from PLACES-NEXT-2026-12-24.md.",
+  "goal": 120,
   "rebuilt": {
     "savanna": [
       88,
@@ -14,8 +15,8 @@
       72
     ],
     "dunes": [
-      85,
-      72
+      80,
+      70
     ],
     "red-buttes": [
       88,
@@ -79,7 +80,7 @@
     ],
     "sea-stacks": [
       97,
-      96
+      95
     ],
     "zion-valley": [
       93,
@@ -116,39 +117,61 @@
     "redwoods": [
       95,
       88
+    ],
+    "blue-iceberg": [
+      88,
+      72
+    ],
+    "autumn-wood": [
+      93,
+      80
+    ],
+    "reed-pond": [
+      93,
+      93
+    ],
+    "island-lake": [
+      93,
+      93
+    ],
+    "river": [
+      93,
+      88
+    ],
+    "jungle-river": [
+      93,
+      88
+    ],
+    "glow-lagoon": [
+      95,
+      80
+    ],
+    "lone-volcano": [
+      96,
+      93
+    ],
+    "autumn-brook": [
+      93,
+      93
+    ],
+    "flower-meadow": [
+      90,
+      90
+    ],
+    "blue-ridges": [
+      93,
+      85
+    ],
+    "meadow-tarn": [
+      96,
+      96
     ]
   },
   "passed": [],
   "now": [
-    "river",
     "fjord",
-    "lone-volcano",
-    "glow-lagoon",
-    "flower-meadow",
     "green-hills",
     "coast",
-    "reed-pond",
-    "autumn-brook",
     "canyon-pool"
-  ],
-  "new": [
-    "slot canyon",
-    "boulder creek",
-    "green headland",
-    "fern gully",
-    "autumn wood",
-    "blossoming orchard",
-    "mossy wood",
-    "black beach",
-    "clay hills in bands",
-    "golden aspens",
-    "blue crater lake",
-    "lavender rows",
-    "cherry blossom before a white volcano",
-    "moss garden",
-    "white stone terraces",
-    "bluebell wood",
-    "wisteria walk"
-  ],
-  "ideas": 73
+  ]
 }

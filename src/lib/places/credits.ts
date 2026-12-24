@@ -31,14 +31,6 @@ export const SURVEYS = {
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
   },
-  austria: {
-    land: "Austria",
-    by: "Digitales Geländemodell Österreich, data.gv.at",
-    href: "https://www.data.gv.at",
-    terms: "CC BY 4.0",
-    licence: CC_BY,
-    changed: "Stretched a little taller, with cracks and ledges added",
-  },
   europe: {
     land: "Bavaria, Germany",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
@@ -99,7 +91,7 @@ export const SURVEYS = {
     changed: "With our own snow, ground and plants added",
   },
   sentinel: {
-    land: "The colors of the land",
+    land: "The colors of the land, and the course of the jungle river",
     by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -142,13 +134,15 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
     name: "The flower meadow",
-    where: "The Wilder Kaiser, Tyrol, Austria",
-    survey: "austria",
+    where: "The Teton Range, Wyoming",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
   },
   "lone-volcano": {
     name: "The lone volcano",
     where: "Mount Hood, Oregon",
     survey: "usgs",
+    also: ["naip"],
   },
   "frozen-lake": {
     name: "The frozen lake",
@@ -163,6 +157,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["sentinel", "naip"],
   },
+  "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
+  "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
     name: "The snowfield",

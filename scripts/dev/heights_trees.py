@@ -67,10 +67,10 @@ def thin(things, share):
     return things
 
 
-def wild(things, each, dead=0):
+def wild(things, each, dead=0, broken=0.3, tip=0.42):
     """Mountain trees out of a few scanned forest ones, which are bare for half their trunk: `each` new ones from every
     scan, in their skirts to the ground, the firs true cones, thinned on one side, bitten into, bent or broken off
-    short; and `dead` ones with the needles gone. Each keeps its bark and twigs as scanned."""
+    short; and `dead` ones with the needles gone. Each keeps its bark and twigs as scanned. `broken`: how many have lost their tops; `tip`: how wide the top is, 0.15 for the spires of high mountains."""
     out = []
     for o in things:
         n = len(o.data.vertices)
@@ -88,11 +88,11 @@ def wild(things, each, dead=0):
             bare = rng.uniform(0.26, 0.42) if fir else rng.uniform(0.08, 0.30)
             p[:, 2] = (p[:, 2] - bare * tall) / (1 - bare)
             up = np.clip(p[:, 2] / tall, 0, 1)
-            shape = shape * (np.interp(up, [0, 0.12, 0.6, 1], [1.25, 1.42, 0.86, 0.42]) if fir else np.interp(up, [0, 0.3, 0.75, 1], [0.9, 1.25, 1.05, 0.6]))
+            shape = shape * (np.interp(up, [0, 0.12, 0.6, 1], [1.25, 1.42, 0.5 + 0.86 * tip, tip]) if fir else np.interp(up, [0, 0.3, 0.75, 1], [0.9, 1.25, 1.05, 0.6]))
             p[:, :2] *= np.clip(shape * rng.uniform(0.72, 1.02), 0.25, 1.7)[:, None] ** np.clip(wide / 0.35, 0, 1)[:, None]
             lean = rng.normal(0, 0.05 * tall, 2)
             p[:, :2] += lean * up[:, None] ** 2
-            cut = rng.uniform(0.72, 0.9) if rng.random() < 0.3 else 2.0
+            cut = rng.uniform(0.72, 0.9) if rng.random() < broken else 2.0
             p[:, 2] = np.where(up > cut, cut * tall + (p[:, 2] - cut * tall) * 0.12, p[:, 2])
             c.data.vertices.foreach_set("co", p.ravel())
             c.data.update()
@@ -128,3 +128,136 @@ def recolour(things, colour, value, tint=(1, 1, 1)):
                 t.links.new(hue.outputs[0], dye.inputs[6])
                 for socket in to:
                     t.links.new(dye.outputs[2], socket)
+
+
+def _leafed(name, colours, glow=0.30):
+    """Bark, and leaves: every tree takes its own colour between these, and every spray strays a little from its tree."""
+    import bpy
+
+    def paint(what):
+        m = bpy.data.materials.new(what)
+        m.use_nodes = True
+        return m, m.node_tree.nodes, m.node_tree.links.new, m.node_tree.nodes["Principled BSDF"]
+
+    bark, _, _, body = paint(name + " bark")
+    body.inputs["Base Color"].default_value, body.inputs["Roughness"].default_value = (0.36, 0.345, 0.29, 1), 0.8
+    crown, nodes, link, body = paint(name + " leaves")
+    one, spray, ramp, vary = (nodes.new("ShaderNode" + k) for k in ("ObjectInfo", "NewGeometry", "ValToRGB", "HueSaturation"))
+    stops = ramp.color_ramp.elements
+    while len(stops) < len(colours):
+        stops.new(0.5)
+    for k, c in enumerate(colours):
+        stops[k].position, stops[k].color = k / max(1, len(colours) - 1), (*c, 1)
+    bright = nodes.new("ShaderNodeMapRange")
+    bright.inputs[3].default_value, bright.inputs[4].default_value = 0.62, 1.30
+    link(one.outputs["Random"], ramp.inputs[0])
+    link(spray.outputs["Random Per Island"], bright.inputs[0])
+    link(bright.outputs[0], vary.inputs["Value"])
+    link(ramp.outputs[0], vary.inputs["Color"])
+    link(vary.outputs[0], body.inputs["Base Color"])
+    body.inputs["Roughness"].default_value, body.inputs["Specular IOR Level"].default_value = 0.6, 0.2
+    through, both = nodes.new("ShaderNodeBsdfTranslucent"), nodes.new("ShaderNodeMixShader")
+    both.inputs[0].default_value = glow  # leaves glow when the sun is behind them
+    link(vary.outputs[0], through.inputs[0])
+    link(body.outputs[0], both.inputs[1])
+    link(through.outputs[0], both.inputs[2])
+    link(both.outputs[0], nodes["Material Output"].inputs[0])
+    return crown, bark
+
+
+def _tree(name, paints, tall, middle, size, full, leaf, trunk=0.011, flat=1.15):
+    """One tree: a stem, a limb to the middle of every bough, and on each bough a lump of `full` small tilted sprays."""
+    import bpy
+
+    boughs = len(size)
+    of = rng.choice(boughs, full, p=size**2 / np.sum(size**2))
+    way = rng.normal(size=(full, 3))
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    at = middle[of] + way * (size[of] * rng.uniform(0.55, 1.05, full) ** 0.5)[:, None] * (1, 1, flat)
+    face = way + rng.normal(size=(full, 3)) * 0.55  # turned mostly outward, as leaves are
+    a = np.cross(face, rng.normal(size=(full, 3)))
+    a /= np.linalg.norm(a, axis=1, keepdims=True)
+    b = np.cross(face, a)
+    b /= np.linalg.norm(b, axis=1, keepdims=True)
+    w = (leaf * rng.uniform(0.6, 1.4, full))[:, None] / 2
+    verts = np.stack([at - a * w, at - b * w * 0.7, at + a * w, at + b * w * 0.7], 1).reshape(-1, 3)
+    n, ring = len(verts), np.arange(5) / 5 * math.tau
+    bend = rng.normal(0, 0.02, 2) * tall
+    stem = np.concatenate([np.stack([np.cos(ring) * r + bend[0] * z * z, np.sin(ring) * r + bend[1] * z * z, np.full(5, z * tall)], -1) for z, r in ((0, trunk * tall), (0.45, 0.72 * trunk * tall), (0.9, 0.27 * trunk * tall))])
+    up, turn = middle[:, 2] / tall - 0.10, np.arctan2(middle[:, 1], middle[:, 0])
+    root = np.stack([bend[0] * up**2, bend[1] * up**2, middle[:, 2] - 0.10 * tall], -1)
+    side = np.stack([-np.sin(turn), np.cos(turn), 0 * turn], -1) * tall * 0.0028
+    limbs = np.stack([root - side, root + side, middle + side * 0.4, middle - side * 0.4], 1).reshape(-1, 3)
+    faces = [*np.arange(n).reshape(-1, 4).tolist(), *[[n + 5 * r + k, n + 5 * r + (k + 1) % 5, n + 5 * r + 5 + (k + 1) % 5, n + 5 * r + 5 + k] for r in range(2) for k in range(5)], *(np.arange(4 * boughs).reshape(-1, 4) + n + 15).tolist()]
+    m = bpy.data.meshes.new(name)
+    m.from_pydata(np.concatenate([verts, stem, limbs]).tolist(), [], faces)
+    for p in paints:
+        m.materials.append(p)
+    m.polygons.foreach_set("material_index", np.r_[np.zeros(full, "i4"), np.ones(10 + boughs, "i4")])
+    m.update()
+    return bpy.data.objects.new(name, m)
+
+
+def aspens(colours, tall=12.0, each=14, leaves=5200, leaf=0.21):
+    """`each` different aspens about `tall` metres high, grown here: a pale stem, and on it a dozen boughs, each a lump of
+    small tilted sprays of leaves that catch the sun on one side and shade each other on the other. Meant for 300 metres
+    and more."""
+    paints, out = _leafed("aspen", colours), []
+    for t in range(each):
+        low, wide, boughs = rng.uniform(0.18, 0.52), rng.uniform(0.075, 0.165), rng.integers(9, 18)
+        full = int(leaves * (rng.uniform(0.18, 0.4) if t % 4 == 3 else rng.uniform(0.65, 1.0)) * (wide / 0.14))  # one in four has lost most of its leaves
+        up = np.sort(rng.uniform(0, 1, boughs))
+        girth = wide * np.sin(np.pi * (0.20 + 0.76 * up)) ** 0.7
+        turn = 2.4 * np.arange(boughs) + rng.uniform(-0.5, 0.5, boughs)
+        off = girth * rng.uniform(0.35, 0.85, boughs)
+        middle = np.stack([off * np.cos(turn), off * np.sin(turn), low + 0.04 + (0.90 - low) * up], -1) * tall
+        out.append(_tree(f"aspen {t}", paints, tall, middle, tall * girth * rng.uniform(0.40, 0.95, boughs), full, leaf))
+    return out
+
+
+def canopy(name, colours, tall=30.0, wide=0.34, each=10, leaves=9000, leaf=0.55, bare=0.0):
+    """Rainforest trees seen from above: broad crowns like cauliflowers, many lumps of leaves on a dome, no two alike.
+    `wide`: half the crown's width beside its height; `bare`: how thin the leaves are (a tree in flower has few)."""
+    paints, out = _leafed(name, colours, 0.22), []
+    for t in range(each):
+        spread, boughs = wide * rng.uniform(0.7, 1.25), rng.integers(16, 34)
+        out_ = np.sqrt((np.arange(boughs) + 0.5) / boughs)
+        turn = 2.4 * np.arange(boughs) + rng.uniform(-0.4, 0.4, boughs)
+        oval = 1 + rng.uniform(0, 0.3) * np.cos(2 * turn + rng.uniform(0, math.tau))
+        high = 0.94 - rng.uniform(0.16, 0.34) * out_**2 + rng.uniform(-0.035, 0.035, boughs)
+        middle = np.stack([spread * out_ * oval * np.cos(turn), spread * out_ * oval * np.sin(turn), high], -1) * tall
+        size = tall * spread * rng.uniform(0.17, 0.33, boughs)
+        out.append(_tree(f"{name} {t}", paints, tall, middle, size, int(leaves * rng.uniform(0.75, 1.1) * (1 - bare)), leaf, 0.016, 0.72))
+    return out
+
+
+def palms(colours, tall=26.0, each=6):
+    """Palms that stand out of the canopy: a thin stem and a star of drooping fronds."""
+    import bpy
+
+    paints, out = _leafed("palm", colours, 0.25), []
+    for t in range(each):
+        verts, faces = [], []
+        for k in range(rng.integers(13, 19)):
+            turn, rise, long = 2.4 * k + rng.uniform(-0.2, 0.2), rng.uniform(-0.1, 1.1), rng.uniform(4.0, 5.6)
+            s = np.linspace(0, 1, 9)
+            out_, up = long * s * math.cos(rise * 0.8), long * (s * math.sin(rise) - 0.75 * s**2)
+            for sign in (-1, 1):  # two rows of leaflets, folded down from the rib
+                width = 0.75 * np.sin(np.pi * np.clip(s * 0.93 + 0.07, 0, 1)) ** 0.6 * sign
+                rib = np.stack([out_ * math.cos(turn), out_ * math.sin(turn), up + 0.96 * tall], -1)
+                rim = rib + np.stack([-math.sin(turn) * width, math.cos(turn) * width, -0.35 * np.abs(width)], -1)
+                n = len(verts)
+                verts += [*rib.tolist(), *rim.tolist()]
+                faces += [[n + j, n + j + 1, n + 10 + j, n + 9 + j] for j in range(8) if j % 4 != 3]
+        leaves, n, ring = len(faces), len(verts), np.arange(5) / 5 * math.tau
+        for z in (0, 0.5, 0.97):
+            verts += np.stack([np.cos(ring) * 0.17, np.sin(ring) * 0.17, np.full(5, z * tall)], -1).tolist()
+        faces += [[n + 5 * r + k, n + 5 * r + (k + 1) % 5, n + 5 * r + 5 + (k + 1) % 5, n + 5 * r + 5 + k] for r in range(2) for k in range(5)]
+        m = bpy.data.meshes.new(f"palm {t}")
+        m.from_pydata(verts, [], faces)
+        for p in paints:
+            m.materials.append(p)
+        m.polygons.foreach_set("material_index", np.r_[np.zeros(leaves, "i4"), np.ones(10, "i4")])
+        m.update()
+        out.append(bpy.data.objects.new(f"palm {t}", m))
+    return out

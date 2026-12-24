@@ -15,7 +15,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
-from heights_trees import recolour, thin, varied, wild  # noqa: E402, F401  (for the places)
+from heights_trees import aspens, canopy, palms, recolour, thin, varied, wild  # noqa: E402, F401  (for the places)
 
 rng = kit.rng
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
@@ -70,8 +70,8 @@ class Land:
 
     def aerial(self, name, soften=9.0):
         """The ground photographed from the air (heights-land.py ... photo) with that day's sun taken out: shade is lifted
-        over `soften` metres. Gives look(x, y) -> red, green, blue and how green a spot is (above 0.15: leaves), and
-        writes the picture Paint.above() lays."""
+        over `soften` metres. Gives look(x, y) -> red, green, blue, how green a spot is (above 0.15: leaves) and how
+        uneven (crowns: above 0.3, a meadow: 0.1), how green its whole stand is (leaf woods above needle woods), and writes the picture Paint.above() lays."""
         from PIL import Image
 
         root = f"{kit.ASSETS}/{name}/photo"
@@ -84,13 +84,16 @@ class Land:
         c = c * np.clip(wide / around, 0.7, 3.0)[..., None] ** 0.75
         Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(root + "-even.png")
         self.box, self.even = box, root + "-even.png"
-        every = np.dstack([c, (infra - red) / (infra + red + 1)]).astype("f4")
+        raw = np.log(dim)
+        rough = np.sqrt(np.maximum(gaussian_filter(raw**2, 7 / step) - gaussian_filter(raw, 7 / step) ** 2, 0))
+        leaves = (infra - red) / (infra + red + 1)
+        every = np.dstack([c, leaves, rough, gaussian_filter(leaves, 12 / step)]).astype("f4")
 
         def look(x, y):
             b, x, y = self.b, np.asarray(x, "f8"), np.asarray(y, "f8")
             e, n = self.east + y * math.sin(b) + x * math.cos(b), self.north + y * math.cos(b) - x * math.sin(b)
             at = [(box["north"] - n) / step - 0.5, (e - box["west"]) / step - 0.5]
-            return np.stack([map_coordinates(every[..., k], at, order=1, mode="nearest") for k in range(4)], -1)
+            return np.stack([map_coordinates(every[..., k], at, order=1, mode="nearest") for k in range(6)], -1)
 
         return look
 
@@ -327,7 +330,9 @@ class Paint:
         side = lambda *k: self.node("ShaderNodeVectorMath", v, k, operation="DOT_PRODUCT").outputs["Value"]  # noqa: E731
         x = self.sum("ADD", side(math.cos(b) / w, math.sin(b) / w, 0), (land.east - q["west"]) / w)
         y = self.sum("ADD", side(-math.sin(b) / t, math.cos(b) / t, 0), (land.north - q["south"]) / t)
-        n = self.node("ShaderNodeTexImage", self.node("ShaderNodeCombineXYZ", x, y).outputs[0], image=bpy.data.images.load(land.even, check_existing=True), extension="CLIP")
+        photo = bpy.data.images.load(land.even, check_existing=True)
+        photo.alpha_mode = "CHANNEL_PACKED"  # its fourth number is a number, and no glass
+        n = self.node("ShaderNodeTexImage", self.node("ShaderNodeCombineXYZ", x, y).outputs[0], image=photo, extension="CLIP")
         return n.outputs[0], n.outputs[1]
 
 
