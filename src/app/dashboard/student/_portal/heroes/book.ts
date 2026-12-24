@@ -1,17 +1,13 @@
-// The Reading and Writing half of the Library's hero: an open book, and what rises
-// from the pages. Everything is built here from shapes and from small canvases drawn in code: the print
-// on the pages is real text set in a serif, the page edges and the leather grain are drawn textures.
-// No model file and no image. The book casts and takes shadows from one warm light.
+// The Reading and Writing half of the Library's hero: an open book, and what rises from the pages. Its shape and the
+// evening light on it come from bookLight.ts; the print is real text, set here in a serif; the pages turn, and the
+// letters lift off them, live.
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { boundLeather, MEDALLION_FROM_TOP } from "./bookCover";
+import { arch, bookLight, FOLD, H, LEAVES, lightBook, OPEN, paper, T, W } from "./bookLight";
 import type { Stage } from "./stage";
 
-const W = 1.55;
-const H = 2.1;
-const T = 0.2;
-const OPEN = 0.24;
 const SEG = 18;
 /* dark enough to read from the page (founder, 2026-11-15: "somewhat readable") */
 const INK = "rgba(34, 22, 14, 0.95)";
@@ -35,92 +31,96 @@ const WORDS = ODYSSEY.split(" ");
 
 /** One printed page of the Odyssey, drawn on a canvas. Each page number begins further into the text,
  *  so every leaf that turns shows a different page. Page 0 carries the heading. */
-function page(n: number, mirrored = false): THREE.CanvasTexture {
+function page(n: number): THREE.CanvasTexture {
+  const K = 1.375;
+  const w = 512;
+  const h = 704;
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 704;
+  c.width = w * K;
+  c.height = h * K;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#f5ead6";
-  g.fillRect(0, 0, c.width, c.height);
-  // the paper's tooth, and the shade that falls into the gutter
+  g.scale(K, K);
+  g.fillStyle = "#f3e6cd";
+  g.fillRect(0, 0, w, h);
   let seed = 5 + n * 4;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(120, 92, 60, ${0.02 + rnd() * 0.05})`;
-    g.fillRect(rnd() * c.width, rnd() * c.height, 1.4, 1.4);
+  // old paper: broad faint clouds, a browner edge, and its fibres
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * w;
+    const y = rnd() * h;
+    const r = 40 + rnd() * 130;
+    const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+    cloud.addColorStop(0, `rgba(${rnd() > 0.5 ? "176, 138, 86" : "255, 248, 230"}, 0.09)`);
+    cloud.addColorStop(1, "rgba(176, 138, 86, 0)");
+    g.fillStyle = cloud;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  const left = n % 2 === 0;
-  const gutter = g.createLinearGradient(left ? c.width : 0, 0, left ? c.width - 150 : 150, 0);
-  gutter.addColorStop(0, "rgba(96, 66, 40, 0.38)");
-  gutter.addColorStop(1, "rgba(96, 66, 40, 0)");
-  g.fillStyle = gutter;
-  g.fillRect(0, 0, c.width, c.height);
+  const outer = n % 2 === 0 ? 0 : w;
+  const edge = g.createLinearGradient(outer, 0, Math.abs(outer - 60), 0);
+  edge.addColorStop(0, "rgba(140, 98, 52, 0.26)");
+  edge.addColorStop(1, "rgba(140, 98, 52, 0)");
+  g.fillStyle = edge;
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1500; i++) {
+    g.strokeStyle = `rgba(${rnd() > 0.45 ? "110, 80, 46" : "255, 250, 236"}, ${0.04 + rnd() * 0.08})`;
+    g.lineWidth = 0.5;
+    const x = rnd() * w;
+    const y = rnd() * h;
+    const a = rnd() * 6.3;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5);
+    g.stroke();
+  }
 
-  const x0 = left ? 50 : 60;
-  const width = c.width - 110;
+  const x0 = n % 2 === 0 ? 50 : 60;
+  const width = w - 110;
   let y = 64;
   g.fillStyle = INK;
   g.textBaseline = "alphabetic";
   if (n === 0) {
     g.textAlign = "center";
     g.font = "600 12px Georgia, 'Times New Roman', serif";
-    g.fillText("T H E   O D Y S S E Y", c.width / 2 - 5, y);
+    g.fillText("T H E   O D Y S S E Y", w / 2 - 5, y);
     y += 30;
     g.font = "italic 22px Georgia, 'Times New Roman', serif";
-    g.fillText("Book I", c.width / 2 - 5, y);
+    g.fillText("Book I", w / 2 - 5, y);
     y += 18;
-    g.fillRect(c.width / 2 - 45, y, 80, 1);
+    g.fillRect(w / 2 - 45, y, 80, 1);
     y += 34;
   }
-  // the text runs on from page to page, and comes round again when it ends
+  // the text runs on from page to page, comes round again when it ends, and is set full to both margins
   g.textAlign = "left";
-  g.font = "600 16px Georgia, 'Times New Roman', serif";
-  // a warm glow under every word, as if the ink were lit from the page
-  g.shadowColor = "rgba(255, 176, 60, 0.9)";
-  g.shadowBlur = 7;
+  g.font = "500 15.5px Georgia, 'Times New Roman', serif";
   let at = (n * 97) % WORDS.length;
-  let line = "";
-  while (y < c.height - 62) {
+  let line: string[] = [];
+  while (y < h - 62) {
     const word = WORDS[at % WORDS.length];
-    const next = line ? `${line} ${word}` : word;
-    if (g.measureText(next).width > width && line) {
-      g.fillText(line, x0, y);
-      y += 24;
-      line = "";
+    if (line.length && g.measureText([...line, word].join(" ")).width > width) {
+      const words = line.reduce((sum, one) => sum + g.measureText(one).width, 0);
+      const gap = (width - words) / Math.max(1, line.length - 1);
+      let x = x0;
+      for (const one of line) {
+        // no two letters of old type take the same ink
+        g.globalAlpha = 0.82 + rnd() * 0.18;
+        g.fillText(one, x, y);
+        x += g.measureText(one).width + gap;
+      }
+      g.globalAlpha = 1;
+      y += 23;
+      line = [];
     } else {
-      line = next;
+      line.push(word);
       at++;
     }
   }
   g.font = "12px Georgia, 'Times New Roman', serif";
   g.textAlign = "center";
-  g.fillText(String(1 + n), c.width / 2, c.height - 34);
+  g.fillText(String(1 + n), w / 2, h - 34);
 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  if (mirrored) {
-    t.wrapS = THREE.RepeatWrapping;
-    t.repeat.x = -1;
-    t.offset.x = 1;
-  }
-  return t;
-}
-
-/** The edge of a block of pages: many fine lines. */
-function edges(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 8;
-  c.height = 64;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#ecdfc6";
-  g.fillRect(0, 0, 8, 64);
-  for (let y = 0; y < 64; y += 2) {
-    g.fillStyle = `rgba(120, 96, 66, ${0.18 + ((y * 7) % 5) * 0.05})`;
-    g.fillRect(0, y, 8, 0.8);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -161,9 +161,6 @@ function glyph(char: string): THREE.CanvasTexture {
   return t;
 }
 
-/** How far a page stands above the flat at a distance u (0 at the spine, 1 at the edge): the open arch. */
-const arch = (u: number) => 0.085 * Math.sin(Math.PI * u ** 0.72);
-
 export interface Book {
   /** The book and all that belongs to it; the stage positions this. */
   root: THREE.Group;
@@ -180,26 +177,12 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
   book.rotation.set(-0.76, 0.26, 0.04);
   root.add(book);
 
-  // one warm light, low and to the left like the evening sun, that casts the book's shadows
-  const key = new THREE.DirectionalLight(0xffdfb4, 1.9);
-  key.position.set(-2.6, 3.4, 4.2);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = key.shadow.camera.bottom = -2.6;
-  key.shadow.camera.right = key.shadow.camera.top = 2.6;
-  key.shadow.camera.near = 1;
-  key.shadow.camera.far = 14;
-  key.shadow.bias = -0.0008;
-  key.shadow.radius = 5;
+  // the evening sun, for the few parts that are lit live: the spine, the ribbon and the paper birds
+  const key = new THREE.DirectionalLight(0xffc98c, 1.9);
+  key.position.set(-2.6, 3.4, 2.2);
   root.add(key, key.target);
+  const light = bookLight();
 
-  const shaded = <M extends THREE.Mesh>(mesh: M) => {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
-  };
-  const texLeft = page(0);
-  const texRight = page(1);
   const leather = new THREE.MeshPhysicalMaterial({
     color: 0x6f3423,
     roughness: 0.62,
@@ -209,24 +192,8 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     bumpScale: 0.6,
     clippingPlanes,
   });
-  const gilt = new THREE.MeshStandardMaterial({
-    color: 0xd9ad55,
-    metalness: 1,
-    roughness: 0.32,
-    clippingPlanes,
-  });
-  // gilt page edges, as a fine binding has
-  const edge = new THREE.MeshStandardMaterial({
-    map: edges(),
-    color: 0xf0cf86,
-    metalness: 0.7,
-    roughness: 0.4,
-    clippingPlanes,
-  });
   const front = boundLeather("front", clippingPlanes, 7);
   const back = boundLeather("back", clippingPlanes, 11);
-  const plain = new THREE.MeshStandardMaterial({ color: 0xf1e5cd, roughness: 0.9, clippingPlanes });
-  const z0 = 0.04 + T;
   let medallion!: THREE.Mesh;
   const hinges: { hinge: THREE.Group; side: number }[] = [];
 
@@ -234,59 +201,33 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     const hinge = new THREE.Group();
     hinge.rotation.y = -side * OPEN;
     hinges.push({ hinge, side });
-    const cover = shaded(
-      new THREE.Mesh(new RoundedBoxGeometry(W + 0.16, H + 0.18, 0.08, 3, 0.028), leather)
-    );
-    cover.position.x = (side * (W + 0.16)) / 2;
     // the tooled outside of the cover: the front is the left half, as in any book read left to right
     const plate = new THREE.Mesh(
       new THREE.PlaneGeometry(W + 0.11, H + 0.13),
       side < 0 ? front : back
     );
     plate.rotation.y = Math.PI;
-    plate.position.z = -0.0412;
-    plate.receiveShadow = true;
-    cover.add(plate);
+    plate.position.set((side * (W + 0.16)) / 2, 0, -0.0412);
     if (side < 0) medallion = plate;
-    // gilt corners on the cover, where they show past the pages
-    for (const up of [-1, 1]) {
-      const corner = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.086), gilt);
-      corner.position.set(side * (W + 0.07), up * (H / 2 + 0.0), 0);
-      hinge.add(corner);
-    }
-    const block = shaded(
-      new THREE.Mesh(new THREE.BoxGeometry(W, H, T), [edge, edge, edge, edge, plain, plain])
-    );
-    block.position.set((side * W) / 2, 0, 0.04 + T / 2);
-    // the top leaf, arched as an open book's pages are
+    // the page that lies open on this side
     const geo = new THREE.PlaneGeometry(W * 0.985, H * 0.985, SEG, 1);
     const pos = geo.attributes.position;
     for (let j = 0; j <= SEG; j++) {
-      const u = side > 0 ? j / SEG : 1 - j / SEG;
-      const x = side * W * 0.985 * u;
+      const u = j / SEG;
       for (const k of [j, j + SEG + 1]) {
-        pos.setX(k, x);
+        pos.setX(k, side * W * 0.985 * u);
         pos.setZ(k, arch(u));
       }
     }
-    geo.computeVertexNormals();
-    const leaf = shaded(
-      new THREE.Mesh(
-        geo,
-        new THREE.MeshStandardMaterial({
-          map: side < 0 ? texLeft : texRight,
-          roughness: 0.92,
-          clippingPlanes,
-        })
-      )
+    const lying = new THREE.Mesh(
+      geo,
+      paper(light, page(side < 0 ? 0 : 1), { value: side < 0 ? 1 : 0 }, side < 0 ? "back" : "front")
     );
-    leaf.position.z = z0 + 0.004;
-    hinge.add(cover, block, leaf);
+    lying.position.z = FOLD + 0.004;
+    hinge.add(plate, lying);
     book.add(hinge);
   }
-  const spine = shaded(
-    new THREE.Mesh(new RoundedBoxGeometry(0.2, H + 0.18, 0.13, 3, 0.03), leather)
-  );
+  const spine = new THREE.Mesh(new RoundedBoxGeometry(0.2, H + 0.18, 0.13, 3, 0.03), leather);
   spine.position.z = -0.015;
   const spineFace = new THREE.Mesh(
     new THREE.PlaneGeometry(0.17, H + 0.1),
@@ -296,6 +237,14 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
   spineFace.position.z = -0.0655;
   spine.add(spineFace);
   book.add(spine);
+
+  // the bottom of the fold, where the two blocks of pages are sewn
+  const sewn = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.12, H * 0.97),
+    new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: 1, clippingPlanes })
+  );
+  sewn.position.z = FOLD - 0.012;
+  book.add(sewn);
 
   // the light of the book: a warm glow that lies on the open pages and breathes
   const glowTex = (() => {
@@ -328,33 +277,33 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
 
   // a silk ribbon that hangs out of the foot of the book and sways
   const ribbonGeo = new THREE.PlaneGeometry(0.1, 1, 1, 12);
-  const ribbon = shaded(
-    new THREE.Mesh(
-      ribbonGeo,
-      new THREE.MeshStandardMaterial({
-        color: 0xa5322c,
-        roughness: 0.45,
-        side: THREE.DoubleSide,
-        clippingPlanes,
-      })
-    )
+  const ribbon = new THREE.Mesh(
+    ribbonGeo,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x6d1512,
+      roughness: 0.5,
+      sheen: 1,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(0xd9654a),
+      side: THREE.DoubleSide,
+      clippingPlanes,
+    })
   );
-  ribbon.position.set(0.14, -H / 2 - 0.02, z0 + 0.02);
+  ribbon.position.set(0.14, -H / 2 - 0.004, FOLD + 0.13);
   book.add(ribbon);
 
   // leaves that lift, curl and turn. Each is one sheet with print on both faces.
-  const leafMat = (map: THREE.CanvasTexture, side: THREE.Side) =>
-    new THREE.MeshStandardMaterial({ map, roughness: 0.92, side, clippingPlanes });
-  const leaves = [0, 1, 2, 3, 4].map((i) => {
+  const leaves = Array.from({ length: LEAVES }, (_, i) => {
     const geo = new THREE.PlaneGeometry(W * 0.97, H * 0.975, SEG, 1);
     const group = new THREE.Group();
+    const over = { value: 0 };
     group.add(
-      shaded(new THREE.Mesh(geo, leafMat(page(3 + i * 2), THREE.FrontSide))),
-      shaded(new THREE.Mesh(geo, leafMat(page(2 + i * 2, true), THREE.BackSide)))
+      new THREE.Mesh(geo, paper(light, page(3 + i * 2), over, "front")),
+      new THREE.Mesh(geo, paper(light, page(2 + i * 2), over, "back"))
     );
-    group.position.z = z0 + 0.012 + i * 0.005;
+    group.position.z = FOLD + 0.012 + i * 0.004;
     book.add(group);
-    return { geo, p: 0, group };
+    return { geo, p: 0, over, group };
   });
   const bend = (leaf: (typeof leaves)[number]) => {
     const pos = leaf.geo.attributes.position;
@@ -453,21 +402,36 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
   });
 
   const rush = { v: 1 };
+  // it comes up once its light has arrived; without it the meadow stands alone
+  book.visible = false;
+  let gone = false;
+  lightBook(light).then(
+    (halves) => {
+      if (gone) return;
+      hinges.forEach(({ hinge }, i) => hinge.add(halves[i]));
+      book.visible = true;
+      if (stage.still) return stage.redraw();
+      gsap.from(book.scale, {
+        x: 0.001,
+        y: 0.001,
+        z: 0.001,
+        duration: 0.55,
+        ease: "back.out(1.4)",
+      });
+    },
+    () => {}
+  );
   if (!stage.still) {
-    gsap.from(book.scale, {
-      x: 0.001,
-      y: 0.001,
-      z: 0.001,
-      duration: 0.55,
-      ease: "back.out(1.4)",
-      delay: 0.3,
-    });
     gsap.to(book.position, { y: 0.09, duration: 3.1, ease: "sine.inOut", repeat: -1, yoyo: true });
   }
 
   stage.onFrame((t, dt) => {
-    leaves.forEach(bend);
-    aura.material.opacity = 0.2 + Math.sin(t * 1.4) * 0.06 + (rush.v - 1) * 0.06;
+    leaves.forEach((leaf, i) => {
+      bend(leaf);
+      leaf.over.value = light.uTurned.value[i] = leaf.p;
+    });
+    light.uClip.value.set(clip.normal.x, clip.normal.y, 0, clip.constant);
+    aura.material.opacity = 0.09 + Math.sin(t * 1.4) * 0.03 + (rush.v - 1) * 0.06;
     // the ribbon: pinned at the top, swinging more the lower it hangs
     const rp = ribbonGeo.attributes.position;
     for (let i = 0; i <= 12; i++) {
@@ -563,6 +527,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       gsap.to(rush, { v: on ? 3.2 : 1, duration: 0.5 });
     },
     leave(station) {
+      gone = true;
       // the book comes to the middle of the screen and shuts evenly, both halves at once, in one
       // movement that breathes in first; then it takes you in
       leaves.forEach((leaf) => (leaf.group.visible = false));

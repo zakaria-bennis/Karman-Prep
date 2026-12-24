@@ -1,9 +1,13 @@
 /*
- * The light and dark switch (SunMoonSwitch.tsx). Everything is drawn from --sky: 0 is day, 1 is night. On the way:
- *   --draw   0 to 0.34      the rays are drawn in and the sun darkens and grows
- *   --ring   0.26 to 0.46   the eclipse: a ring of gold round the black sun
- *   --wax    0.58 to 0.94   the black slides off to the upper right and leaves the crescent
- * 1em is the switch's height, so a page sets its size with font-size alone.
+ * The light and dark switch (SunMoonSwitch.tsx), measured from the founder's film. Everything is drawn from --sky, which
+ * is the film's own clock: 0 at the press by day, 1 when the moon has come to rest, 3.9 seconds later.
+ *   --slide  where the knob is: it all but stops in the middle, for the eclipse
+ *   --grow   0.19 to 0.47   the sun swells and blackens
+ *   --fire   0.35 to 0.40   its rays catch fire,   --drawn 0.37 to 0.46   and are drawn in
+ *   --lit    0.235 to 0.435 daylight leaves the glass (0.47 to 0.36 as it comes back)
+ *   --wax    0.62 to 0.80   the light comes round from the lower left and leaves the crescent
+ * --u is one point of the film, where the switch stands 453 tall; 1em is the switch's height, so a page sets its size
+ * with font-size alone. Lines a small switch would lose are never thinner than about a pixel.
  */
 @property --sky {
   syntax: "<number>";
@@ -11,184 +15,426 @@
   initial-value: 0;
 }
 
+/* 1 on the way back to day, when the light comes sooner than it went */
+@property --dawn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 .switch.switch {
+  --u: calc(1em / 453);
   --sky: 0;
-  --draw: clamp(0, var(--sky) / 0.34, 1);
-  --ring: clamp(0, (var(--sky) - 0.26) / 0.2, 1);
-  --wax: clamp(0, (var(--sky) - 0.58) / 0.36, 1);
-  --night: calc(var(--sky) * 100%);
+  --dawn: 1;
+  --a: clamp(0, var(--sky) / 0.56, 1);
+  --b: clamp(0, (var(--sky) - 0.52) / 0.48, 1);
+  --slide: calc(
+    0.5 * var(--a) * var(--a) * (3 - 2 * var(--a)) + 0.5 * var(--b) * var(--b) * (3 - 2 * var(--b))
+  );
+  --grow: clamp(0, (var(--sky) - 0.19) / 0.28, 1);
+  --fire: clamp(0, (var(--sky) - 0.35) / 0.05, 1);
+  --drawn: clamp(0, (var(--sky) - 0.37) / 0.09, 1);
+  --lit: clamp(
+    0,
+    1 - (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.2 - 0.09 * var(--dawn)),
+    1
+  );
+  --wax: clamp(0, (var(--sky) - 0.62) / 0.18, 1);
+  --from-dusk: calc(var(--sky) - 0.373);
+  --twilight: clamp(0, 1 - max(var(--from-dusk), -1 * var(--from-dusk)) / 0.075, 1);
+  --hair: max(4 * var(--u), 0.6px);
   position: relative;
   flex: none;
   display: block;
   box-sizing: border-box;
-  width: 2.24em;
+  width: calc(1058 * var(--u));
   height: 1em;
   padding: 0;
   border: 0;
   border-radius: 1em;
-  font-size: 40px;
+  background: none;
+  font-size: 44px;
   line-height: 1;
-  background:
-    linear-gradient(
-      168deg,
-      color-mix(in srgb, rgb(255 255 255 / 0.5), rgb(255 240 222 / 0.12) var(--night)),
-      transparent 55%
-    ),
-    color-mix(in srgb, rgb(196 188 180 / 0.72), rgb(24 21 22 / 0.72) var(--night));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, rgb(255 255 255 / 0.85), rgb(255 238 220 / 0.5) var(--night)),
-    inset 0 0.04em 0.1em rgb(40 30 24 / 0.22);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.switch[data-dark],
-:global(.ks[data-mode="dark"]) .switch.switch {
+.switch.switch[data-to="dark"],
+:global(.ks[data-mode="dark"]) .switch.switch:not([data-to]) {
   --sky: 1;
+  --dawn: 0;
 }
 
-/* the website eases every color for a moment after a press (.ks.theming): the switch keeps its own time */
+/* the website eases every color for a moment after a press (.ks.theming): the switch keeps its own time.
+   The way back is the film's too: it holds the eclipse for longer, and day breaks quicker. */
 .switch.switch.switch.switch {
-  transition: --sky 1.25s cubic-bezier(0.45, 0.05, 0.3, 1) !important;
+  transition: --sky 4.2s
+    linear(0, 0.236 20.6%, 0.363 34.9%, 0.46 44.4%, 0.516 62%, 0.591 68.3%, 0.675 74.6%, 0.758 81%, 0.846 87.3%, 0.92 93.7%, 1),
+    --dawn 0.4s linear !important;
+}
+
+.switch.switch.switch.switch[data-to="dark"],
+:global(.ks[data-mode="dark"]) .switch.switch.switch.switch:not([data-to]) {
+  transition:
+    --sky 3.93s linear,
+    --dawn 0.4s linear !important;
 }
 
 .switch.switch.switch.switch * {
   transition: none !important;
 }
 
+.switch i,
+.switch svg,
+.switch span {
+  position: absolute;
+  display: block;
+}
+
+/* ---------- the glass, and the light on it ---------- */
+.track {
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  box-shadow:
+    0 calc(2 * var(--u)) calc(10 * var(--u)) rgb(20 14 10 / 0.18),
+    0 0 0 calc(1 * var(--u)) rgb(0 0 0 / 0.12);
+}
+
+.day,
+.dusk,
+.night {
+  inset: 0;
+}
+
+.day {
+  background:
+    radial-gradient(34% 62% at 60% 14%, #e3dcd6, rgb(227 220 214 / 0) 100%),
+    linear-gradient(153deg, transparent 60%, rgb(230 220 211 / 0.5) 72%, rgb(214 204 195 / 0.3) 78%, transparent 92%),
+    radial-gradient(44% 60% at 74% 56%, rgb(150 143 138 / 0.55), transparent),
+    linear-gradient(98deg, #8b8681, #aca7a2 16%, #b7b2ae 46%, #bab5b1 70%, #d0c9c3);
+}
+
+.dusk {
+  opacity: var(--twilight);
+  background:
+    radial-gradient(30% 130% at 66% 0%, rgb(172 156 138 / 0.85), rgb(120 107 95 / 0.42) 52%, transparent),
+    linear-gradient(150deg, transparent 55%, rgb(176 158 139 / 0.5) 76%, transparent 92%);
+}
+
+.night {
+  opacity: calc(1 - var(--lit));
+  background:
+    radial-gradient(48% 62% at -4% 88%, #94877d, rgb(110 98 89 / 0.62) 46%, transparent),
+    radial-gradient(56% 34% at 34% 108%, rgb(128 114 104 / 0.85), transparent),
+    radial-gradient(46% 42% at 58% -6%, rgb(92 81 74 / 0.75), transparent),
+    radial-gradient(40% 70% at 104% 84%, rgb(116 100 89 / 0.8), transparent),
+    linear-gradient(#141213, #100f10);
+}
+
+.track > .dusk {
+  z-index: 1;
+}
+
+/* a fine bright edge that comes and goes round the pill, as light does on glass */
+.track::after,
+.rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: var(--hair) solid transparent;
+  border-radius: inherit;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.track::after {
+  background: conic-gradient(
+      from -90deg at 50% 50%,
+      rgb(255 247 238 / 0.95),
+      rgb(255 247 238 / 0.9) 12%,
+      rgb(255 247 238 / 0.62) 30%,
+      rgb(255 247 238 / 0.24) 40%,
+      rgb(255 247 238 / 0.5) 52%,
+      rgb(255 244 232 / 0.95) 66%,
+      rgb(255 244 232 / 0.75) 82%,
+      rgb(255 247 238 / 0.95)
+    )
+    border-box;
+}
+
+/* by day the edge casts a soft line of shade inside itself */
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  opacity: var(--lit);
+  box-shadow:
+    inset 0 calc(9 * var(--u)) calc(9 * var(--u)) calc(-2 * var(--u)) rgb(52 45 40 / 0.6),
+    inset 0 calc(-7 * var(--u)) calc(8 * var(--u)) calc(-3 * var(--u)) rgb(52 45 40 / 0.45),
+    inset 0 0 calc(14 * var(--u)) rgb(60 52 46 / 0.35);
+}
+
 /* a finger's room above and below */
 .switch::before {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -2px 0;
 }
 
-/* where the knob is not: the sun's or the moon's outline, waiting */
-.day,
-.night {
-  position: absolute;
-  top: 0.27em;
-  width: 0.46em;
-  height: 0.46em;
+/* ---------- where the knob is not: the sun's or the moon's outline, waiting ---------- */
+.sunOutline,
+.moonOutline {
+  top: calc(166 * var(--u));
+  width: calc(120 * var(--u));
+  height: calc(120 * var(--u));
+  overflow: visible;
   fill: none;
-  stroke-width: 1.9;
+  stroke-width: 6.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.day {
-  left: 0.37em;
-  stroke: #f3ece4;
-  opacity: clamp(0, (var(--sky) - 0.76) / 0.24, 1);
-  transform: scale(calc(0.7 + 0.3 * clamp(0, (var(--sky) - 0.76) / 0.24, 1)));
+.sunOutline {
+  left: calc(214 * var(--u));
+  stroke: #f6f1ec;
+  opacity: clamp(0, (var(--sky) - 0.72) / 0.18, 1);
 }
 
-.night {
-  right: 0.37em;
-  stroke: #2b2522;
-  opacity: clamp(0, 1 - var(--sky) / 0.26, 1);
-  transform: scale(calc(1 - 0.3 * clamp(0, var(--sky) / 0.26, 1)));
+.moonOutline {
+  left: calc(727 * var(--u));
+  stroke: #211c19;
+  opacity: clamp(0, 1 - (var(--sky) - 0.1) / 0.25, 1);
 }
 
-/* the knob: thick clear glass, lit from the upper left, with the light it gathers low on the right */
+/* ---------- the knob: a thick clear lens ---------- */
 .knob {
-  position: absolute;
-  top: 0.06em;
-  left: 0.06em;
-  width: 1.08em;
-  height: 0.88em;
-  border-radius: 0.44em;
-  transform: translateX(calc(var(--sky) * 1.04em))
-    scale(calc(1 + 0.16 * var(--sky) * (1 - var(--sky))));
-  background:
-    radial-gradient(
-      60% 40% at 30% 8%,
-      color-mix(in srgb, rgb(255 255 255 / 0.75), rgb(255 246 234 / 0.3) var(--night)),
-      transparent
-    ),
-    radial-gradient(
-      58% 46% at 78% 98%,
-      color-mix(in srgb, rgb(255 244 230 / 0.7), rgb(255 220 184 / 0.44) var(--night)),
-      transparent
-    ),
-    color-mix(in srgb, rgb(214 207 200 / 0.94), rgb(52 47 46 / 0.94) var(--night));
+  top: calc(25.5 * var(--u));
+  left: calc(24 * var(--u));
+  width: calc(505 * var(--u));
+  height: calc(402 * var(--u));
+  border-radius: calc(196 * var(--u));
+  --mid: calc(4 * var(--slide) * (1 - var(--slide)));
+  transform: translateX(calc(506 * var(--u) * var(--slide)))
+    scale(calc(1 + 0.028 * var(--mid)), calc(1 + 0.02 * var(--mid)));
   box-shadow:
-    0 0.05em 0.14em rgb(20 12 8 / 0.42),
-    inset 0 0 0 0.018em
-      color-mix(in srgb, rgb(255 255 255 / 0.9), rgb(255 240 222 / 0.62) var(--night)),
-    inset 0 0 0.09em 0.025em
-      color-mix(in srgb, rgb(70 58 50 / 0.5), rgb(255 226 196 / 0.24) var(--night));
+    calc(3 * var(--u)) calc(7 * var(--u)) calc(14 * var(--u))
+      rgb(20 14 10 / calc(0.22 + 0.36 * var(--lit))),
+    0 0 calc(5 * var(--u)) rgb(20 14 10 / 0.35);
 }
 
-.knob > *,
-.light {
-  position: absolute;
+.knob > * {
   inset: 0;
   margin: auto;
+}
+
+/* what lies behind it, drawn in closer as a lens does, and a shade darker by day */
+.lens {
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.lens > i {
+  inset: auto;
+  top: calc(-25.5 * var(--u));
+  left: calc(-24 * var(--u));
+  width: calc(1058 * var(--u));
+  height: calc(453 * var(--u));
+  transform-origin: calc((276 + 506 * var(--slide)) * var(--u)) 50%;
+  transform: translateX(calc(-506 * var(--u) * var(--slide))) scale(1.16);
+}
+
+/* inside the knob the night comes a little sooner */
+.lens > .night {
+  opacity: clamp(0, (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1);
+}
+
+.lens > .dusk {
+  opacity: calc(0.3 * var(--twilight));
+}
+
+.lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    160deg,
+    rgb(40 35 31 / 0.2),
+    rgb(40 35 31 / 0.4) 42%,
+    rgb(40 35 31 / 0.16)
+  );
+  opacity: var(--lit);
+}
+
+/* light lying in it: a soft pool under the top edge, a glint low on the left, and, by the moon, the bright floor
+   bent up into its lower right */
+.sheen {
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+        154deg,
+        transparent 74.6%,
+        rgb(196 178 164 / 0.9) 75.4%,
+        rgb(158 141 128 / 0.72) 84%,
+        rgb(196 178 164 / 0.55)
+      )
+      0 0 / 100% 100% no-repeat,
+    radial-gradient(46% 26% at 56% 10%, rgb(255 244 233 / 0.2), transparent),
+    radial-gradient(8% 15% at 10% 72%, rgb(255 247 240 / 0.24), transparent),
+    linear-gradient(192deg, rgb(255 246 238 / calc(0.1 + 0.16 * var(--wax))), transparent 52%);
+}
+
+.sheen {
+  opacity: calc(0.35 + 0.65 * (1 - var(--lit)));
+  background-position:
+    calc((1 - clamp(0, (var(--sky) - 0.72) / 0.28, 1)) * 60 * var(--u))
+      calc((1 - clamp(0, (var(--sky) - 0.72) / 0.28, 1)) * 130 * var(--u)),
+    0 0,
+    0 0,
+    0 0;
+}
+
+/* its rounded edge: by day a dark groove between two bright lines; by night one bright line, with light caught inside */
+.rim {
+  border-radius: inherit;
+}
+
+.rim::before {
+  background: conic-gradient(
+      from -90deg at 50% 50%,
+      rgb(255 246 236 / 0.75),
+      #fffaf4 9%,
+      rgb(255 246 236 / 0.85) 20%,
+      rgb(255 246 236 / 0.3) 32%,
+      rgb(255 240 224 / 0.35) 48%,
+      rgb(255 236 208 / 0.95) 60%,
+      #fff1dc 68%,
+      rgb(255 246 236 / 0.8) 78%,
+      rgb(255 246 236 / 0.35) 92%,
+      rgb(255 246 236 / 0.75)
+    )
+    border-box;
+}
+
+.rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--lit);
+  box-shadow:
+    inset 0 0 calc(7 * var(--u)) calc(9 * var(--u)) rgb(48 42 37 / 0.8),
+    inset calc(-5 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u)) calc(7 * var(--u)) rgb(34 28 24 / 0.6),
+    inset 0 0 calc(5 * var(--u)) calc(22 * var(--u)) rgb(236 229 222 / 0.5);
+}
+
+.rim {
+  box-shadow:
+    inset 0 0 calc(22 * var(--u)) calc(3 * var(--u))
+      rgb(255 236 218 / calc(0.24 * (1 - var(--lit)))),
+    inset calc(-9 * var(--u)) calc(-11 * var(--u)) calc(16 * var(--u)) calc(-5 * var(--u))
+      rgb(255 214 164 / calc(0.62 * (1 - var(--lit)))),
+    inset calc(9 * var(--u)) calc(13 * var(--u)) calc(16 * var(--u)) calc(-6 * var(--u))
+      rgb(255 246 236 / calc(0.4 * (1 - var(--lit))));
+}
+
+/* ---------- the sun, the eclipse and the moon ---------- */
+.rays {
+  width: calc(200 * var(--u));
+  height: calc(200 * var(--u));
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, #15110f, #fff0c4 calc(var(--fire) * 100%));
+  stroke-width: calc(12 - 4 * var(--fire));
+  stroke-linecap: round;
+  transform: scale(calc(1 + 0.16 * clamp(0, (var(--sky) - 0.16) / 0.17, 1) - 0.3 * var(--drawn)));
+  opacity: clamp(0, 6 - 6 * var(--drawn), 1);
+}
+
+.sun {
+  width: calc(131 * var(--u));
+  height: calc(131 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle at 62% 30%, #2b2420, #100d0c 62%);
+  transform: scale(calc(0.527 + 0.473 * var(--grow)));
+  opacity: clamp(0, 1.5 - 1.5 * var(--wax), 1);
+}
+
+.moon {
+  --line: max(4.5 * var(--u), 0.85px);
+  --cut: calc(66 * var(--u));
+  --at: calc(50% + 45 * var(--u) * var(--wax)) calc(50% - 45 * var(--u) * var(--wax));
+  width: calc(132 * var(--u) + 2 * var(--line) * (1 - var(--wax)));
+  height: calc(132 * var(--u) + 2 * var(--line) * (1 - var(--wax)));
+  border-radius: 50%;
+  background: color-mix(in srgb, #ffe7a6, #fffdf9 calc(var(--wax) * 160%));
+  -webkit-mask: radial-gradient(
+    circle at var(--at),
+    transparent calc(var(--cut) - 0.3px),
+    #000 calc(var(--cut) + 0.3px)
+  );
+  mask: radial-gradient(
+    circle at var(--at),
+    transparent calc(var(--cut) - 0.3px),
+    #000 calc(var(--cut) + 0.3px)
+  );
+  opacity: clamp(0, (var(--sky) - 0.38) / 0.06, 1);
+}
+
+/* the glow round the ring */
+.halo {
+  width: calc(330 * var(--u));
+  height: calc(330 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 222 142 / 0.36) 40%,
+    rgb(255 212 128 / 0.2) 47%,
+    rgb(255 206 124 / 0.05) 66%,
+    transparent
+  );
+  opacity: calc(clamp(0, (var(--sky) - 0.4) / 0.07, 1) * (1 - var(--wax)));
+}
+
+/* the ring itself lasts a little, all the way round, while the crescent opens inside it */
+.halo::after {
+  content: "";
+  position: absolute;
+  inset: calc(99 * var(--u) - max(4.5 * var(--u), 0.85px));
+  border: max(4.5 * var(--u), 0.85px) solid #ffe7a6;
   border-radius: 50%;
 }
 
-.rays {
-  width: 0.62em;
-  height: 0.62em;
-  overflow: visible;
-  fill: none;
-  stroke: color-mix(in srgb, #1a1512, #ffe9b4 calc(var(--draw) * 100%));
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-dasharray: 3.4 12;
-  stroke-dashoffset: calc(var(--draw) * 3.4);
-  opacity: calc(1 - var(--ring));
-}
-
-/* the black sun, which is also the moon's dark side */
-.disc {
-  width: 0.36em;
-  height: 0.36em;
-  background: radial-gradient(circle at 40% 36%, #2c2622, #0c0a09 70%);
-  transform: translate(calc(0.105em * var(--wax)), calc(-0.08em * var(--wax)))
-    scale(calc(0.62 + 0.38 * var(--draw) - 0.11 * var(--wax)));
-  opacity: clamp(0, 2.2 - 2.2 * var(--wax), 1);
-}
-
-/* the light behind it: a thin ring at the eclipse, the crescent once the dark has slid away */
-.glow {
-  width: 0.41em;
-  height: 0.41em;
-  opacity: var(--ring);
-  filter: drop-shadow(0 0 0.07em rgb(255 200 96 / calc(1 - 0.85 * var(--wax))));
-}
-
-.light {
-  --dark: calc(0.18em - 0.02em * var(--wax));
-  background: color-mix(in srgb, #ffdf96, #fff calc(var(--wax) * 100%));
-  -webkit-mask: radial-gradient(
-    circle at calc(50% + 0.105em * var(--wax)) calc(50% - 0.08em * var(--wax)),
-    transparent calc(var(--dark) - 0.008em),
-    #000 calc(var(--dark) + 0.008em)
-  );
-  mask: radial-gradient(
-    circle at calc(50% + 0.105em * var(--wax)) calc(50% - 0.08em * var(--wax)),
-    transparent calc(var(--dark) - 0.008em),
-    #000 calc(var(--dark) + 0.008em)
-  );
-}
-
-/* the last of the sun at the ring's edge */
+/* the last of the sun, at the ring's upper right */
 .flash {
-  --off: calc(var(--sky) - 0.5);
-  width: 0.36em;
-  height: 0.36em;
-  translate: 0.17em -0.09em;
-  background: radial-gradient(#fffdf4 8%, rgb(255 224 150 / 0.75) 20%, rgb(255 200 100 / 0) 68%);
-  opacity: clamp(0, 1 - max(var(--off), -1 * var(--off)) / 0.13, 1);
+  --off: calc(var(--sky) - 0.525);
+  width: calc(104 * var(--u));
+  height: calc(104 * var(--u));
+  border-radius: 50%;
+  translate: calc(60 * var(--u)) calc(-27 * var(--u));
+  background: radial-gradient(
+    closest-side,
+    #fffef6 13%,
+    rgb(255 240 188 / 0.8) 26%,
+    rgb(255 216 128 / 0.24) 56%,
+    transparent
+  );
+  opacity: clamp(0, 1.25 - max(var(--off), -1 * var(--off)) / 0.07, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .switch:hover .knob {
-    filter: brightness(1.06);
+    filter: brightness(1.05);
   }
 }
 
@@ -198,11 +444,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .switch.switch.switch.switch {
+  .switch.switch.switch.switch.switch[data-to],
+  .switch.switch.switch.switch.switch {
     transition: none !important;
   }
 }
 
-:global([data-kp-still]) .switch.switch.switch.switch {
+:global([data-kp-still]) .switch.switch.switch.switch.switch {
   transition: none !important;
 }

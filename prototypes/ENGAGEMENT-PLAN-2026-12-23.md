@@ -169,12 +169,13 @@ disregarded the organization that was already created"). What he asked for, and 
   with none, the skill `workOn` picks (the last exam's costliest, the week's focus, the lowest begun).
 - **Start is a rounded rectangle with an arrow** (his pick), the same in every portal: `kit.start` in
   `portal-kit/kit.module.css`. Every kit button took the quiz's 12px corner with it, so two side by side match.
-- **The scene.** He kept the sunset meadow and the floating book, and turned down the observatory ("there could be a lot
-  more cool things with that"). Math now has a brass orrery over a lake (`heroes/orrery.ts`): rings engraved in degrees
-  and radians, four worlds, and a sun in a crystal. The constellations stay round it. Photographs of a real book and a
-  real observatory were tried the same day and dropped at his word: he wants whimsy.
+- **The scene.** Reading and Writing keeps the sunset meadow, with a book that looks real. Math is an old stone
+  observatory on a rock in the lake, its copper dome open, under the constellations. (A brass orrery stood there for
+  a few hours: that was a misreading. He wanted a better observatory, not something else.) Both are modelled and lit in
+  code, in Blender: `scripts/art/library/`.
 
-The light and dark switch is the sun, the eclipse and the moon (`components/shared/SunMoonSwitch.tsx`), from a film he
-sent. It is in the website's corner and in the student, parent and tutor settings.
+The light and dark switch (`components/shared/SunMoonSwitch.tsx`) is a one-to-one copy of a film he sent, measured frame
+by frame: 3.9 seconds to dark, 4.2 back, and the page follows when the sun is covered, not at the press
+(`skyTime.ts`). It is in the website's corner and in the student, parent and tutor settings.
 
 Still to do here: "Want more?" as one button (39), marking the same skill in the domain lists, and a real phone.

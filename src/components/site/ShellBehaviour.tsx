@@ -4,6 +4,7 @@
 // the opening's scroll cue, the phone menu, the painting's still button, the press feedback on links and
 // buttons, the one reveal, and the alive layer. It renders nothing.
 import { useEffect } from "react";
+import { SKY_WAIT, skyStill } from "@/components/shared/skyTime";
 import { SITE } from "@/lib/marketing/site-copy";
 import { startAlive } from "./live/alive";
 import { line, orb } from "./live/kit";
@@ -38,22 +39,42 @@ export default function ShellBehaviour() {
     );
 
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */
+    // the knob sets off at the press; the page follows when the sun is covered (shared/skyTime.ts)
     const themes = [...ks.querySelectorAll<HTMLButtonElement>(".theme")];
+    let heading: "dark" | "light" | null = null;
+    let turn = 0;
     const paintTheme = () => {
-      themes.forEach((b) => b.setAttribute("aria-checked", String(ks.dataset.mode === "dark")));
+      const to = heading ?? (ks.dataset.mode === "dark" ? "dark" : "light");
+      themes.forEach((b) => {
+        b.setAttribute("aria-checked", String(to === "dark"));
+        if (heading) b.dataset.to = heading;
+        else delete b.dataset.to;
+      });
     };
     const flip = () => {
-      ks.classList.add("theming");
-      ks.dataset.mode = ks.dataset.mode === "dark" ? "light" : "dark";
+      const now = ks.dataset.mode === "dark" ? "dark" : "light";
+      const next = (heading ?? now) === "dark" ? "light" : "dark";
       try {
-        localStorage.setItem("karman-site-theme", ks.dataset.mode);
+        localStorage.setItem("karman-site-theme", next);
       } catch {
         /* the choice lasts for this page only */
       }
+      clearTimeout(turn);
+      heading = next === now ? null : next;
       paintTheme();
-      /* long enough for the home page's slow fade (painted.css) */
-      setTimeout(() => ks.classList.remove("theming"), 1500);
+      if (!heading) return;
+      const change = () => {
+        heading = null;
+        ks.classList.add("theming");
+        ks.dataset.mode = next;
+        paintTheme();
+        /* long enough for the home page's slow fade (painted.css) */
+        setTimeout(() => ks.classList.remove("theming"), 1500);
+      };
+      if (skyStill()) change();
+      else turn = window.setTimeout(change, SKY_WAIT[next]);
     };
+    offs.push(() => clearTimeout(turn));
     themes.forEach((b) => b.addEventListener("click", flip, { signal }));
     paintTheme();
     // until the visitor picks one, the theme follows the device, live

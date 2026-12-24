@@ -18,7 +18,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Pill, kit } from "@/components/portal-kit/kit";
 import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
-import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
@@ -467,7 +467,7 @@ function Look() {
     <Group title="You">
       <Row name={data.parent.firstName ?? "Parent"} note={data.parent.email ?? undefined} />
       <Row name="Appearance">
-        <SunMoonSwitch dark={dark} aria-label="Dark mode" onClick={() => setDark(!dark)} />
+        <SkySwitch dark={dark} onDark={setDark} />
       </Row>
       <button
         type="button"

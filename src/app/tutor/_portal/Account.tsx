@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
-import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -113,7 +113,7 @@ export default function Account({
           </section>
           <Group>
             <Row name={dark ? "Dark" : "Light"}>
-              <SunMoonSwitch dark={dark} aria-label="Dark mode" onClick={() => onDark(!dark)} />
+              <SkySwitch dark={dark} onDark={onDark} />
             </Row>
             {staff && (
               <button type="button" className={s.to} onClick={() => onGo({ page: "pay" })}>

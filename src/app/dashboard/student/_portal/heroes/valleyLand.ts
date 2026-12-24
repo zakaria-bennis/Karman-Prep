@@ -1,8 +1,8 @@
 // The land behind the Library's two halves (founder, 2026-12-23: "a lot nicer, more interesting, captivating"):
 // the site's own drawn valley (src/lib/valley/shader.ts), seen twice in one picture. Reading and Writing is the
-// flower meadow as the sun goes down; Math is the same country at night, a lake under the northern lights, with the
-// light of the orrery (orrery.ts) lying on the water. Each point of the picture is only ever one of the two, so it
-// costs what one valley costs.
+// flower meadow as the sun goes down; Math is the same country at night, a lake under the northern lights, where
+// the observatory stands (observatory.ts). Each point of the picture is only ever one of the two, so it costs what one
+// valley costs.
 import { FRAG } from "@/lib/valley/shader";
 
 const swap = (src: string, from: string, to: string) => {
@@ -15,7 +15,6 @@ uniform vec2 uN;             /* the seam: which way it faces, */
 uniform float uS;            /* and how far it has slid, in heights of half the stage */
 uniform vec4 uAt;            /* the middle of each half's own view: Reading and Writing's (xy), Math's (zw) */
 uniform vec2 uLens;          /* how near each view is */
-uniform vec2 uLamp;          /* where the orrery hangs, in heights of half the stage */
 uniform float uLively;       /* the mouse is on Math */
 uniform float uReveal, uOpen; /* the skies open out from the seam; the land opens onto the page behind */
 uniform vec2 uFocus;
@@ -96,15 +95,6 @@ export const HALVES_FRAG = (() => {
   // steep rock is walked up to in shorter steps, so no sliver of it hangs in the air
   s = swap(s, "for (int i = 0; i < 96; i++) {", "for (int i = 0; i < 150; i++) {");
   s = swap(s, "t += h * .46 + .0008;", "t += h * .3 + .0008;");
-  // the orrery's sun lies on the lake as a path of broken gold (orrery.ts draws the thing itself)
-  s = swap(
-    s,
-    "    col = mix(body, refl, fres);",
-    `    col = mix(body, refl, fres);
-    vec3 lamp = normalize((uLamp - uAt.zw).x * uu + (uLamp - uAt.zw).y * vv + lens * ww);
-    float hits = max(dot(rr, normalize(vec3(lamp.x, abs(lamp.y), lamp.z))), 0.);
-    col += MATH * vec3(1., .56, .2) * (pow(hits, 900.) * 1.5 + pow(hits, 90.) * .22 + pow(hits, 14.) * .035) * (.9 + .5 * uLively);`
-  );
   // still water at night, its shore in shadow, and only the brightest stars in it
   s = swap(
     s,

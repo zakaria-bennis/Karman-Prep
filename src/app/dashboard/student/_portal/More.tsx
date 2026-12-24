@@ -7,7 +7,7 @@
 //   AccountMenu  the small menu the profile opens on a desktop (founder, 2026-11-15: Settings
 //                lives here, not in the rail).
 import { AnimatePresence, motion } from "framer-motion";
-import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import type { Menu } from "./plans";
 import { Sticker, type StickerName } from "./stickers";
 import { useSignOut } from "./useSignOut";
@@ -51,7 +51,7 @@ export function AccountMenu({
           </button>
           <div className={shell.look}>
             <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
-            <SunMoonSwitch dark={dark} aria-label="Dark mode" onClick={() => onDark(!dark)} />
+            <SkySwitch dark={dark} onDark={onDark} />
           </div>
           <button
             type="button"
