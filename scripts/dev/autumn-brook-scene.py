@@ -85,7 +85,7 @@ land = s.sheet("land", x, y, z, [("bed", bed), ("wild", 0.6 * mid(x + 9, y) + 0.
 p = s.Paint("land")
 gold = p.mix(p.step(p.number("wild"), -0.7, 0.5), p.scan("leaves_forest_ground", "diff", 1.5), p.mix(1.0, p.scan("dry_decay_leaves", "diff", 1.3, 0.6), (1.0, 0.72, 0.42, 1), "MULTIPLY"))
 moss = p.mix(1.0, p.scan("Ground037", "diff", 1.7), (0.55, 0.58, 0.40, 1), "MULTIPLY")
-top = p.mix(p.step(p.number("wild"), 0.8, 1.2), p.mix(1.0, gold, (0.95, 0.62, 0.30, 1), "MULTIPLY"), moss)
+top = p.mix(p.step(p.number("wild"), 0.8, 1.2), p.mix(1.0, gold, (0.60, 0.40, 0.21, 1), "MULTIPLY"), moss)
 p.put(p.mix(p.step(p.number("bed"), 0.4, 0.8), top, p.tone(p.scan("ganges_river_pebbles", "diff", 1.4), 0.8, 0.10)), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.85
 p.put(p.bump(p.scan("leaves_forest_ground", "disp", 1.5), 0.02, 0.7), p.body.inputs["Normal"])
@@ -110,8 +110,15 @@ x, y = (np.concatenate(v) for v in zip(s.sow(150000, 1.3, 26, 0.72, 1.5), s.sow(
 inside = (x > X0) & (x < X0 + 400 * CELL) & (y < 24)
 h = np.where(inside, tops.at(0, x, y), ground(x, y))
 wet = np.where(inside, level.at(2, x, y), 0) > 0.012
-ok = ~wet & (mid(x + 40, y) > -2.6 + rng.normal(0, 0.5, len(x)))
+# bare earth and roots here and there between the drifts
+ok = ~wet & (mid(x + 40, y) + 0.7 * small(x + 5, y) > -0.95 + rng.normal(0, 0.35, len(x)))
 s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.008 + 0.016 * rng.uniform(size=ok.sum()), 0.45, 1.3, weights, 0.32)
+# by the water they lie wet and brown, pressed flat
+drowned = s.cut_leaves("LeafSet027", 0.080, 0.12, colour=(0.42, 0.30, 0.22), seed=6) + s.cut_leaves("LeafSet028", 0.072, 0.12, colour=(0.40, 0.28, 0.20), seed=7)
+x, y = s.sow(60000, 1.3, 30, 0.72, 1.5, 0.8)
+d = np.abs(x - middle(y)) - half(y)
+ok = (d > -0.25) & (d < 0.45 + 0.3 * small(x, y))
+s.plant("drowned", drowned, x[ok], y[ok], np.where(y[ok] < 24, tops.at(0, x[ok], y[ok]), ground(x[ok], y[ok])) + 0.022, 0.6, 1.2, None, 0.10)
 x, y = s.sow(330000, 18, 170, 0.72, 1.5, -0.1)
 ok = np.abs(x - middle(y)) - half(y) > 0.1
 s.plant("fallen far", fallen, x[ok], y[ok], ground(x[ok], y[ok]) + 0.02 + 0.03 * rng.uniform(size=ok.sum()), 1.0, 2.6, weights, 0.5)
@@ -135,6 +142,16 @@ for x, y, size, k, turn in (
     (-9.5, 24.0, 3.0, GOLD, 5.0), (9.0, 21.0, 2.9, ORANGE, 1.0),
 ):  # fmt: skip
     trees.at(x, y, size, k, turn)
+# some have lost theirs already
+for x, y, size, k, turn in ((-7.4, 11.5, 2.5, 0, 2.6), (6.6, 15.5, 2.7, 1, 0.8), (-2.2, 23.0, 2.6, 2, 5.4), (8.4, 28.0, 2.8, 3, 3.3), (-12.5, 27.0, 2.9, 0, 1.4)):
+    o = s.link(trees.trees[k][0].copy())
+    o.parent = None
+    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.12), (size,) * 3, (0.03, -0.03, turn)
+roots = kit.grab("pine_roots", ["pine_roots_a", "pine_roots_b"]) + kit.grab("single_root", ["single_root_LOD1"])
+for x, y, size, k, turn in ((-5.3, 7.2, 1.3, 0, 0.6), (4.6, 8.1, 1.2, 1, 2.4), (-3.4, 16.4, 1.5, 0, 4.0), (-4.4, 5.6, 0.9, 2, 1.0), (3.6, 6.4, 0.9, 2, 3.6), (-8.2, 14.0, 1.5, 1, 5.2)):
+    o = s.link(roots[k].copy())
+    o.parent = None
+    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) + 0.02), (size,) * 3, (0, 0, turn)
 n = 620
 x, y = rng.uniform(-70, 75, n), rng.uniform(-8, 105, n)
 ok = (np.abs(x - middle(np.clip(y, 0, 26))) > 4.6) & (np.hypot(x, y) > 9) & ((y > 20) | (np.abs(x) > 8)) & (rng.uniform(size=n) < 0.22 + 0.55 * smooth(24, 50, y))
@@ -177,6 +194,6 @@ s.focus(9.0, 8.0)
 s.light_up(
     light,
     ("kloofendal_43d_clear_puresky", math.degrees(SUN), 32, 13.0, (1, 0.86, 0.70), 1.5),
-    ("qwantani_moonrise_puresky", math.degrees(SUN), 40, 8.0, (1, 1, 1), 0.5),
+    ("qwantani_moonrise_puresky", math.degrees(SUN), 40, 7.0, (0.88, 0.95, 1), 1.0),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
