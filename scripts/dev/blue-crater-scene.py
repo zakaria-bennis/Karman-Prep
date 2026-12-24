@@ -3,7 +3,7 @@ the moon. Measured land (US Geological Survey, 1 m, public domain); scanned ston
 public/places/blue-crater/CREDITS.md
 
     for l in day night; do python scripts/dev/blue-crater-scene.py $l /tmp/crater/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py blue-crater /tmp/crater eye=278 pitch=-8 half=33 day=1.6 night=2.0 swell=0.3 sky=479511:0:1:0.7 stars=42.93:62:21:0.045:-120
+    python scripts/dev/lakes-plate.py blue-crater /tmp/crater eye=278 pitch=-8 half=33 day=1.6 night=2.0 swell=0.3 sky=479511:0:1:0.7:0.56 stars=42.93:62:21:0.045:-120
 """
 import importlib
 import os
@@ -24,7 +24,7 @@ import lakes_water as water  # noqa: E402
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF, LEVEL = 278.0, -8.0, 33.0, 1880.5
-DAY = 1.6, "479511:0:1:0.7"  # as for lakes-plate.py: the water shows it
+DAY = 1.6, "479511:0:1:0.7:0.56"  # as for lakes-plate.py: the water shows it
 
 
 def crater(z, x, y):
