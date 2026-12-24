@@ -230,3 +230,25 @@ Someone else joins it to the site. No pull request, no merge, no deploy.
 **Woods** (`claude/place-forest`)
 - `redwoods`: bark too even, fog like a curtain. `forest`: near. `fern-gully`, `moss-wood`, `autumn-wood`, `snow-pines`: finish them straight
   to this standard, not the old one.
+
+## Colour (founder, 2026-12-24)
+
+"I just feel like it will be a lot better if there were a lot more vibrant ones. Right now, it's a lot of muted colors."
+Measured: our days had a middle colourfulness of 12, real landscape photographs 16.5, their upper quarter 23.
+
+- Give each place its most colourful real hour, season and sky: last sun, a storm that has just cleared, peak bloom, peak
+  autumn, turquoise water. No gray sky, and no gray veil over the land.
+- Never push the colour in the picture itself: the shared camera does that for all of them, and it would double.
+
+## Two small notes
+
+- A helper in the blind test can read this repository's own notes, which speak of scenes and renders. Tell it that the set
+  holds photographs from real cameras too and that nothing in the project says which; keep their scores beside ours.
+- `thin()` in `scripts/dev/heights_trees.py` makes a far tree three to five times lighter.
+
+## The founder's page
+
+The founder watches the rebuilt places on one private page, playing live, with how many are done and left. After each
+place that is joined: change `prototypes/places-board.json` (its two scores; what is being rebuilt now), run
+`node scripts/dev/places-board.mjs <folder>`, and publish `index.html`, `scenes.js`, both `tiles-*.webp` and the new
+place's own files over the page that is there.

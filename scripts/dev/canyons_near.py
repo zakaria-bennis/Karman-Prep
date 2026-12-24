@@ -42,14 +42,16 @@ def cut_out(photo, outline, wide=1600, band=9):
     return (img[..., ::-1].astype("f4") / 255) ** 2.2, alpha, (*(low / k), *(high / k))
 
 
-def rock(name, photo, outline, place, far, camera, tint, flat=0.55, hue=0.6, relief=1.0, cells=5):
+def rock(name, photo, outline, place, far, camera, tint, flat=0.55, hue=0.6, relief=1.0, cells=5, white=None, soft=1.0):
     """`place`(x, y) says where a point of the photograph (1600 wide) lands in our picture (0 to 1 from the left, from
     the top); `far`(x, y) how many metres off it is; `camera`: eye height, pitch, half its width in degrees, and
-    height by width. `tint`: the rock's mean colour here."""
+    height by width. `tint`: the rock's mean colour here; `soft` below 1 calms a harsh photograph."""
     import bpy
     import scene_kit as kit
 
     c, alpha, box = cut_out(photo, outline)
+    if white is not None:  # what that light's own colour made of something gray
+        c = c * (np.mean(white) / np.array(white, "f4"))
     gray = c @ np.array([0.3, 0.55, 0.15], "f4")
     s = c.shape[1] / 14
     around = gaussian_filter(gray * alpha, s) / np.maximum(gaussian_filter(alpha, s), 1e-3)
@@ -57,7 +59,7 @@ def rock(name, photo, outline, place, far, camera, tint, flat=0.55, hue=0.6, rel
     # its own hues, brought part of the way to that of the rock around
     luma = np.array([0.3, 0.55, 0.15], "f4")
     g = np.maximum(skin @ luma, 1e-4)[..., None]
-    skin = g * ((1 - hue) * skin / g + hue * np.array(tint, "f4") / np.dot(tint, luma))
+    skin = g**soft * ((1 - hue) * skin / g + hue * np.array(tint, "f4") / np.dot(tint, luma))
     skin = np.clip(skin * np.dot(tint, luma) / (((skin @ luma) * alpha).sum() / alpha.sum()), 0.004, 0.8)
     rgba = np.dstack([np.where(skin <= 0.0031308, skin * 12.92, 1.055 * skin ** (1 / 2.4) - 0.055), alpha]).astype("f4")
     img = bpy.data.images.new(name, c.shape[1], c.shape[0], alpha=True)
