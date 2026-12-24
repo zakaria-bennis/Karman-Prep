@@ -4,14 +4,14 @@
 import { motion } from "framer-motion";
 import MathText from "@/components/learn/MathText";
 import { useShellMotion } from "@/components/learn/quiz-shell/motion";
-import type { Piece } from "./content";
+import type { Piece } from "./types";
 import { Words } from "./Meaning";
 import styles from "./ways.module.css";
 import type { Way } from "./use-way";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
+export function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
   const { now, bad } = way;
   return pieces.map((p, i) => {
     if ("blank" in p)
@@ -37,6 +37,8 @@ function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
       <span
         key={i}
         className={p.id ? styles.piece : undefined}
+        data-tint={p.id && now.tint?.[p.id]}
+        data-new={(p.id && now.tint?.[p.id] && now.tint[p.id] !== way.was?.[p.id]) || undefined}
         data-state={gray ? "gray" : lit ? (bad && !good ? "bad" : "good") : undefined}
         data-label={p.id && now.labels?.[p.id]}
       >
@@ -47,11 +49,16 @@ function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
 }
 
 export function Passage({ way, className }: { way: Way; className: string }) {
-  const { passage = [], stops } = way.lesson;
+  const { passage = [], notes, stops } = way.lesson;
   // room for the labels is kept from the start, so no line moves when one appears
   const labeled = stops.some((s) => s.labels);
   return passage.map((pieces, i) => (
-    <p key={i} className={className} data-labeled={labeled || undefined}>
+    <p
+      key={i}
+      className={className}
+      data-labeled={labeled || undefined}
+      data-note={(notes && i > 0) || undefined}
+    >
       <Pieces way={way} pieces={pieces} />
     </p>
   ));

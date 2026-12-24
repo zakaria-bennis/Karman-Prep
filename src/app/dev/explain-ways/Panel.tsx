@@ -66,23 +66,68 @@ function Why({ way }: { way: Way }) {
         aria-pressed={stop === 0}
         onClick={() => way.go(0)}
       >
-        <MathText text={lesson.wrong[letter].say} />
+        <Said>{lesson.wrong[letter].say}</Said>
       </button>
     </section>
   );
 }
 
-/** On a phone the choices are out of sight while this is read: what is left of them, in a line. */
-function Left({ way, out }: { way: Way; out: string[] }) {
+/** What a step says; {1:these words} take the color of the part they are about. */
+function Said({ children: text }: { children: string }) {
+  return text.split(/(\{[123]:[^}]+\})/).map((bit, i) => {
+    const [, tint, words] = bit.match(/^\{([123]):([^}]+)\}$/) ?? [];
+    return words ? (
+      <mark key={i} className={styles.tinted} data-tint={tint}>
+        {words}
+      </mark>
+    ) : (
+      <MathText key={i} text={bit} />
+    );
+  });
+}
+
+/** On a phone the choices are out of sight while this is read, so a step brings them: what is left of
+ *  short ones in a line, or the words of the long ones that this step is about. */
+function Left({ way, stop }: { way: Way; stop: number }) {
+  const { choices, sample, stops } = way.lesson;
+  const { out = [], tint } = stops[stop];
+  if (!choices)
+    return (
+      <span className={styles.left}>
+        {sample.choices.map((c, i) =>
+          out.includes("ABCD"[i]) ? (
+            <s key={c}>{c.replace(/,$/, "")}</s>
+          ) : (
+            <b key={c}>{c.replace(/,$/, "")}</b>
+          )
+        )}
+      </span>
+    );
+  const gone = stops[stop - 1]?.out;
+  const was = stops[stop - 1]?.tint;
   return (
-    <span className={styles.left}>
-      {way.lesson.sample.choices.map((c, i) =>
-        out.includes("ABCD"[i]) ? (
-          <s key={c}>{c.replace(/,$/, "")}</s>
-        ) : (
-          <b key={c}>{c.replace(/,$/, "")}</b>
-        )
-      )}
+    <span className={styles.found}>
+      {Object.entries(choices).map(([l, pieces]) => {
+        const news = pieces.filter(
+          (p) => "id" in p && p.id && tint?.[p.id] && tint[p.id] !== was?.[p.id]
+        );
+        return gone?.includes(l) || !news.length ? null : (
+          <span key={l}>
+            <b>{l}</b>
+            <span>
+              {news.map(
+                (p) =>
+                  "id" in p &&
+                  p.id && (
+                    <mark key={p.id} className={styles.tinted} data-tint={tint?.[p.id]}>
+                      {p.t}
+                    </mark>
+                  )
+              )}
+            </span>
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -120,9 +165,9 @@ function Solve({ way }: { way: Way }) {
               )}
               <span>
                 {s.lead && <b className={styles.lead}>{s.lead}</b>}
-                <MathText text={s.say} />
+                <Said>{s.say}</Said>
               </span>
-              {s.out && <Left way={way} out={s.out} />}
+              {s.out && <Left way={way} stop={i} />}
             </button>
           </li>
         ))}

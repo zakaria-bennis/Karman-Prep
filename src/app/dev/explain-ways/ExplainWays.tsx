@@ -13,11 +13,12 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { sampleQuestion, sampleReview } from "../explanation-layouts/sample";
-import { LESSONS, SAMPLES, type Lesson, type Sample } from "./content";
+import { LESSONS, SAMPLES, type Sample } from "./content";
 import { lightFigure } from "./light-figure";
 import { MeaningProvider, Words } from "./Meaning";
-import { Board, Passage } from "./OnQuestion";
+import { Board, Passage, Pieces } from "./OnQuestion";
 import { Panel } from "./Panel";
+import type { Lesson } from "./types";
 import { useWay } from "./use-way";
 import styles from "./ways.module.css";
 
@@ -26,6 +27,7 @@ type Hosts = {
   passage: HTMLElement | null;
   para: string;
   figure: HTMLElement;
+  stem: HTMLElement;
   aside: HTMLElement;
   rows: { letter: string; row: HTMLElement; text: HTMLElement }[];
 };
@@ -44,8 +46,9 @@ function useHosts(passage: boolean): Hosts | null {
       const shell = document.querySelector<HTMLElement>("[data-quiz-shell]");
       const section = shell?.querySelector<HTMLElement>('[data-ink-block="explanation"]');
       const group = shell?.querySelector<HTMLElement>('[role="radiogroup"]');
+      const stem = shell?.querySelector<HTMLElement>('[data-ink-block="stem"]');
       const article = shell?.querySelector<HTMLElement>('[data-ink-block="passage"]') ?? null;
-      if (!shell || !section || !group || (passage && !article)) return;
+      if (!shell || !section || !group || !stem || (passage && !article)) return;
       window.clearInterval(timer);
       const put = (el: HTMLElement, into: (el: HTMLElement) => void) => {
         into(el);
@@ -57,6 +60,7 @@ function useHosts(passage: boolean): Hosts | null {
         para: article?.querySelector("p")?.className ?? "",
         passage: article && put(made("div", "passage"), (el) => article.append(el)),
         figure: put(made("div", "figure"), (el) => group.before(el)),
+        stem: put(made("span", "stem"), (el) => stem.append(el)),
         aside: put(made("div", "aside"), (el) => section.append(el)),
         rows: [...group.querySelectorAll<HTMLElement>("[data-ink-choice]")].map((row) => ({
           letter: row.dataset.inkChoice ?? "",
@@ -98,32 +102,52 @@ function Explained({
   }, [hosts, lesson, now, bad]);
   // a choice that has been ruled out is crossed out where it stands
   useEffect(() => {
-    hosts?.rows.forEach(({ letter: l, row }) =>
-      row.toggleAttribute("data-way-out", !!now.out?.includes(l))
-    );
-  }, [hosts, now]);
+    const before = lesson.stops[stop - 2]?.out;
+    hosts?.rows.forEach(({ letter: l, row }) => {
+      if (!now.out?.includes(l)) row.removeAttribute("data-way-out");
+      else row.setAttribute("data-way-out", before?.includes(l) ? "before" : "now");
+    });
+  }, [hosts, lesson, now, stop]);
   // what was tapped comes into view: on a phone the panel covers half of the question
   useEffect(() => {
-    if (!hosts || (!touched && !now.figure && now.figure !== 0)) return;
+    if (!hosts || (!touched && !lesson.stem && !now.figure && now.figure !== 0)) return;
     const frame = requestAnimationFrame(() => {
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
       const part =
         hosts.shell.querySelector("[data-way-light]:not([data-way-light='off'])") ??
         hosts.shell.querySelector("[data-state='good'], [data-state='bad']") ??
+        hosts.shell.querySelector("[data-new]") ??
         (now.figure === undefined ? null : hosts.figure.firstElementChild);
-      part?.scrollIntoView({
-        block: "center",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      });
+      part?.scrollIntoView({ block: "center", behavior });
+      // beside the text, the choices have a pane of their own: the one ruled out now comes into it
+      if (lesson.choices && matchMedia("(min-width: 1024px)").matches)
+        hosts.rows
+          .find(({ row }) => row.dataset.wayOut === "now")
+          ?.row.scrollIntoView({ block: "nearest", behavior });
     });
     return () => cancelAnimationFrame(frame);
-  }, [hosts, now, stop, letter, touched]);
+  }, [hosts, lesson, now, stop, letter, touched]);
   if (!hosts) return null;
   return (
     <MeaningProvider words={lesson.meanings}>
       {hosts.passage && createPortal(<Passage way={way} className={hosts.para} />, hosts.passage)}
+      {lesson.stem &&
+        createPortal(
+          <span data-rich>
+            <Pieces way={way} pieces={lesson.stem} />
+          </span>,
+          hosts.stem
+        )}
       {now.figure !== undefined && createPortal(<Board way={way} />, hosts.figure)}
       {hosts.rows.map(({ letter: l, row, text }, i) => (
         <span key={l} hidden>
+          {lesson.choices &&
+            createPortal(
+              <span data-rich>
+                <Pieces way={way} pieces={lesson.choices[l]} />
+              </span>,
+              text
+            )}
           {lesson.meanings && createPortal(<Words>{lesson.sample.choices[i]}</Words>, text)}
           {lesson.classes &&
             createPortal(

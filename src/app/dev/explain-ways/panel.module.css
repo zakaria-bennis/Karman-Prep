@@ -195,6 +195,45 @@
     text-decoration-thickness: 2px;
   }
 }
+/* words about a part of the goal or the text, in that part's color */
+.tinted {
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tint) 30%, transparent);
+  box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--tint) 30%, transparent);
+  color: inherit;
+}
+.tinted[data-tint="1"] {
+  --tint: var(--part-1);
+}
+.tinted[data-tint="2"] {
+  --tint: var(--part-2);
+}
+.tinted[data-tint="3"] {
+  --tint: var(--part-3);
+}
+.tinted[data-tint="no"] {
+  --tint: #ff5a52;
+  text-decoration: line-through;
+}
+.found {
+  display: none;
+}
+@media (max-width: 700px) {
+  .found {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  .found > span {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .found:empty {
+    display: none;
+  }
+}
 /* math: the line of work, and its reason beside it */
 .parts[data-math] {
   gap: 0;

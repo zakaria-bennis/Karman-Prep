@@ -1,16 +1,18 @@
 // The made-up questions and every word their explanations say. A stop is one thing said in the panel and
 // the piece of the question it lights: stop 0 is why their choice is wrong, the rest solve it.
-import type { WalkLine } from "@/components/learn/quiz-shell/explain/CalculatorWalk";
-import type { LayoutSample } from "../explanation-layouts/sample";
 import cello from "../explanation-layouts/skills/rw-transitions-contrast.json";
 import ferry from "../explanation-layouts/skills/rw-main-idea.json";
 import octopus from "../explanation-layouts/skills/rw-advanced-vocabulary.json";
 import triangle from "../explanation-layouts/skills/m-right-triangles.json";
 import words from "../explanation-layouts/skills/rw-reading-graphs.json";
+import { NOTES, STRUCTURE } from "./by-parts";
+import { bare, type Lesson } from "./types";
 
 export const SAMPLES = [
   "grammar",
   "transition",
+  "notes",
+  "structure",
   "graph",
   "vocabulary",
   "reading",
@@ -18,63 +20,6 @@ export const SAMPLES = [
   "algebra",
 ] as const;
 export type Sample = (typeof SAMPLES)[number];
-
-/** A piece of the passage. `id` lets a stop light it or gray it out; the blank has no text. */
-export type Piece = { id?: string; t: string } | { blank: true };
-
-/** A bar of the graph: its series and its place along the bottom. */
-export type Bar = `${"s1" | "s2"}:${number}`;
-
-export type Stop = {
-  say: string;
-  /** A line of work; `say` is then the reason beside it. */
-  math?: string;
-  lit?: string[];
-  gray?: string[];
-  /** Lit as right even while the rest shows what is wrong. */
-  good?: string[];
-  /** A word over a piece, or over the `blank`, that says what it is: "singular". */
-  labels?: Record<string, string>;
-  /** What stands in the blank now. `own` is the student's own word, before a choice goes in. */
-  fill?: string;
-  own?: boolean;
-  bars?: Bar[];
-  /** Rows of the table, from 0. */
-  rows?: number[];
-  /** The figure as it stands at this stop. */
-  figure?: number;
-  /** What the step does, in a few words, before it is explained: "Rule out continuing". */
-  lead?: string;
-  /** The choices ruled out so far, by letter. */
-  out?: string[];
-  /** The class each choice belongs to, at the end of its row; here a choice can get its subclass. */
-  classes?: Record<string, string>;
-};
-
-export type Lesson = {
-  /** The one that "Try one like it" opens (only the grammar sample has one so far). */
-  twin?: Lesson;
-  name: string;
-  sample: LayoutSample;
-  /** The passage a paragraph at a time. */
-  passage?: Piece[][];
-  /** The class each choice belongs to (transitions), until a step says more. */
-  classes?: Record<string, string>;
-  /** Why each wrong choice is wrong, by its letter; `at` is what it lights. */
-  wrong: Record<string, { say: string; at?: Omit<Stop, "say"> }>;
-  stops: Stop[];
-  next: string;
-  /** Words that can be tapped for their meaning, in the choices and the passage. */
-  meanings?: Record<string, string>;
-  calculator?: WalkLine[];
-};
-
-const bare = (s: unknown, more?: Partial<LayoutSample>): LayoutSample => ({
-  ...(s as LayoutSample),
-  plain: "Explained on the question.",
-  parts: undefined,
-  ...more,
-});
 
 /** The question "Try one like it" opens from the grammar sample: the same idea, a new sentence. */
 const LANTERNS: Lesson = {
@@ -369,6 +314,9 @@ export const LESSONS: Record<Sample, Lesson> = {
       "By contrast,": "Used to show how one subject or situation differs from another.",
     },
   },
+
+  notes: NOTES,
+  structure: STRUCTURE,
 
   graph: {
     name: "Graph",

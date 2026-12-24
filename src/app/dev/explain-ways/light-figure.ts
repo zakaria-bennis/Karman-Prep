@@ -1,6 +1,6 @@
 // The graph's bars and the table's rows a part of the explanation reads stay bright; the rest step back.
 // Only data attributes are added to the figure as the product draws it, and a number over each lit bar.
-import type { Bar } from "./content";
+import type { Bar } from "./types";
 
 const SVG = "http://www.w3.org/2000/svg";
 

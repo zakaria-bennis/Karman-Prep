@@ -1,7 +1,8 @@
 // Explanations are read for clarity (founder, 2026-12-23): each sentence names what it talks about, in
 // full sentences, with the exact term. Vague words fail here before anybody has to read them.
 import { expect, it } from "vitest";
-import { LESSONS, type Lesson } from "./content";
+import { LESSONS } from "./content";
+import type { Lesson } from "./types";
 
 const VAGUE =
   /\b(it|it's|its|thing|things|stuff|something like|kind of|sort of|a lot|get there|goes with|what's left)\b/i;
@@ -9,12 +10,13 @@ const PRONOUN_START =
   /(^|[.?!]”? )(This|That|These|Those|They|He|She) (is|are|was|were|means|makes|gives|tells|does|has)\b/;
 
 const quoted = /“[^”]*”/g;
-const said = (l: Lesson) => [
-  ...Object.values(l.wrong).map((w) => w.say),
-  ...l.stops.map((s) => s.say),
-  l.next,
-  ...(l.calculator ?? []).map((c) => c.why),
-];
+const said = (l: Lesson) =>
+  [
+    ...Object.values(l.wrong).map((w) => w.say),
+    ...l.stops.map((s) => s.say),
+    l.next,
+    ...(l.calculator ?? []).map((c) => c.why),
+  ].map((t) => t.replace(/\{[123]:([^}]+)\}/g, "$1"));
 const all = Object.values(LESSONS).flatMap((l) => (l.twin ? [l, l.twin] : [l]));
 
 it.each(all.flatMap((l) => said(l).map((text) => [l.sample.title, text] as const)))(

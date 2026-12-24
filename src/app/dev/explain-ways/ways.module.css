@@ -2,6 +2,10 @@
 .way {
   --good: #12834a;
   --bad: #c03a35;
+  /* three parts, told apart from right, wrong and the main button */
+  --part-1: #2f8bff;
+  --part-2: #9b5cff;
+  --part-3: #00a7b5;
 }
 :global(html[data-kp-mode="dark"]) .way {
   --good: #57e09a;
@@ -37,6 +41,38 @@
 .piece:is([data-state="good"], [data-state="bad"]) {
   background: var(--light);
   box-shadow: 0 0 0 0.13em var(--light);
+}
+.piece[data-tint] {
+  background: color-mix(in srgb, var(--tint) 32%, transparent);
+  box-shadow: 0 0 0 0.13em color-mix(in srgb, var(--tint) 32%, transparent);
+}
+.piece[data-tint="1"] {
+  --tint: var(--part-1);
+}
+.piece[data-tint="2"] {
+  --tint: var(--part-2);
+}
+.piece[data-tint="3"] {
+  --tint: var(--part-3);
+}
+.piece[data-tint="no"] {
+  --tint: var(--quiz-wrong);
+}
+.way [data-ink-choice] .piece[data-tint="no"] {
+  text-decoration: line-through;
+}
+.way :global([data-ink-block="stem"]):has([data-rich]) > :not([data-way-host]) {
+  display: none;
+}
+.way [data-note] {
+  position: relative;
+  margin: 0 0 0.35em;
+  padding-left: 1.1em;
+}
+.way [data-note]::before {
+  position: absolute;
+  left: 0.1em;
+  content: "•";
 }
 .piece[data-state="gray"] {
   opacity: 0.3;
@@ -95,7 +131,11 @@
 .way [data-way-out] > :not(.tapper) {
   opacity: 0.45;
 }
-.way [data-way-out] :global([data-choice-words]),
+/* a long choice stays readable in the step that rules it out: what fails is what is crossed out */
+.way [data-way-out="now"]:has([data-rich]) > :not(.tapper) {
+  opacity: 0.85;
+}
+.way [data-way-out]:not(:has([data-rich])) :global([data-choice-words]),
 .way [data-way-out] .word {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
@@ -149,7 +189,10 @@
 
 /* a word that can be tapped for its meaning */
 .way
-  :global([data-choice-words]):has(~ [data-way-host] button, [data-way-host] button)
+  :global([data-choice-words]):has(
+    ~ [data-way-host] :is(button, [data-rich]),
+    [data-way-host] :is(button, [data-rich])
+  )
   > :not([data-way-host]) {
   display: none;
 }
