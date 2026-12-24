@@ -23,7 +23,7 @@ const CONTENTS: LegalPart[] = [
 
 const places = PLACE_NAMES.map((n) => PLACE_CREDITS[n]);
 const surveys: [string, Survey][] = Object.entries(SURVEYS).filter(([k]) =>
-  places.some((p) => p.survey === k)
+  places.some((p) => p.survey === k || p.also?.some((other) => other === k))
 );
 
 export default function CreditsPage() {
