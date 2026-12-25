@@ -64,10 +64,10 @@ earth = p.mix(0.5, p.scan("red_laterite_soil_stones", "diff", 3.1), p.scan("red_
 earth = p.mix(1.0, p.tone(earth, 0.500, 0.78, 0.80), p.ramp(p.number("blot"), (0.2, 0.62), (0.8, 1.30)), "MULTIPLY")
 earth = p.mix(damp, earth, p.tone(earth, 0.5, 1.10, 0.45))
 turf = p.mix(0.5, p.scan("leafy_grass", "diff", 1.9), p.scan("leafy_grass", "diff", 5.3, 0.8))
-turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.66, 0.85)), p.tone(turf, 0.595, 0.80, 0.66), p.tone(turf, 0.53, 0.65, 0.80))  # some of it is last year's straw
+turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.66, 0.85)), p.tone(turf, 0.595, 0.72, 0.62), p.tone(turf, 0.53, 0.65, 0.80))  # some of it is last year's straw
 # every family keeps its walls its own way: here scraped bare, there overgrown; grass keeps to the trodden top and the upper half of a wall; below it the earth is cut fresh every winter
 grows = p.sum("ADD", p.sum("ADD", p.relief("leafy_grass", 2.9, 0.7), p.sum("MULTIPLY", p.number("blot"), 1.05)), p.sum("ADD", p.sum("MULTIPLY", p.number("rise"), 0.12), p.sum("ADD", p.sum("MULTIPLY", p.number("wild"), 0.5), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("kept"), 0.5), 0.42))))
-soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.80, 0.0), (1.06, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.85))), earth, turf)
+soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.72, 0.0), (1.16, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.85))), earth, turf)
 deep = p.mix(p.number("own"), (0.058, 0.043, 0.029, 1), (0.098, 0.080, 0.057, 1))  # the mud on the bottom, through a hand of water
 deep = p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", p.number("own"), 17.3)), (0.80, 0.0), (0.82, 0.55)), deep, (0.070, 0.082, 0.030, 1))  # and some are green with weed
 deep = p.mix(1.0, deep, p.ramp(p.relief("red_laterite_soil_stones", 4.3, 0.2), (0.3, 0.78), (0.7, 1.22)), "MULTIPLY")
@@ -105,7 +105,7 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 back.data.materials.append(p.m)
 
 # ---- grass on the walls, hanging over their edges; the trodden middle of the path stays bare
-green = dict(hue=0.585, sat=0.78, value=1.0, patches=False, straw=(0.30, 0.22, 0.10))
+green = dict(hue=0.580, sat=0.80, value=1.6, patches=False, straw=(0.30, 0.22, 0.10))
 blade, tuft = m.leaves("grass_medium_01", dry=0.10, through=0.45, **green), m.leaves("grass_medium_02", dry=0.25, through=0.45, **green)
 young = m.leaves("grass_medium_01", hue=0.510, sat=0.95, value=1.35, through=0.55, dry=0.0, vary=0.6)
 low = m.plants("grass_medium_01", r"01_(large|mid|tall)_._LOD1")
