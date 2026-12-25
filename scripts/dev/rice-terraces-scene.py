@@ -49,7 +49,7 @@ def lawn(x, y):
 def lush(x, y):
     """How overgrown a stretch of wall is, 0 scraped bare to 1 shaggy: each family keeps its own its own way, and never all along."""
     kept = paddies.field("own", x, y, 0) * 7.7 % 1
-    v = 0.44 + 0.30 * over(small, x + 70, y * 1.4, 330) + 0.20 * over(small, x + 5, y, 110) + 0.55 * (kept - 0.5)
+    v = 0.50 + 0.32 * over(small, x + 70, y * 1.4, 330) + 0.20 * over(small, x + 5, y, 110) + 0.55 * (kept - 0.5)
     return np.clip(v, 0, 1) * (1 - 0.9 * dug.slid(x, y))
 
 
@@ -72,13 +72,13 @@ shore = p.sum("ADD", p.number("foot"), ragged)
 water = p.ramp(p.sum("ADD", shore, 0.5), (0.49, 0.0), (0.51, 1.0))
 damp = p.ramp(p.sum("ADD", shore, 0.7), (0.38, 0.0), (0.70, 1.0))  # the wet foot of every wall
 earth = p.mix(0.5, p.scan("red_laterite_soil_stones", "diff", 3.1), p.scan("red_laterite_soil_stones", "diff", 1.1, 1.1))
-earth = p.mix(p.ramp(p.number("blot"), (0.30, 0.0), (0.75, 1.0)), p.tone(earth, 0.505, 0.50, 0.95), p.tone(earth, 0.500, 0.80, 1.20))  # brown earth here, red earth there, never a line between
-earth = p.mix(p.sum("MULTIPLY", p.ramp(p.number("rim"), (0.25, 0.0), (0.9, 0.60)), p.sum("SUBTRACT", 1.0, p.number("lush"))), earth, p.tone(earth, 0.505, 0.62, 1.75))  # the trodden top dries pale
-earth = p.mix(p.sum("MULTIPLY", p.number("slid"), 0.8), earth, p.tone(earth, 0.497, 1.15, 0.92))  # fresh earth where a wall came down
+earth = p.mix(p.ramp(p.number("blot"), (0.30, 0.0), (0.75, 1.0)), p.tone(earth, 0.520, 0.42, 0.78), p.tone(earth, 0.515, 0.66, 0.92))  # brown earth here, red earth there, never a line between
+earth = p.mix(p.sum("MULTIPLY", p.ramp(p.number("rim"), (0.25, 0.0), (0.9, 0.60)), p.sum("SUBTRACT", 1.0, p.number("lush"))), earth, p.tone(earth, 0.507, 0.66, 1.60))  # the trodden top dries pale
+earth = p.mix(p.sum("MULTIPLY", p.number("slid"), 0.8), earth, p.tone(earth, 0.500, 1.15, 0.95))  # fresh earth where a wall came down
 earth = p.mix(p.ramp(p.number("own"), (0.964, 0.0), (0.966, 0.92)), earth, (0.105, 0.074, 0.048, 1))  # ploughed mud is wet right through
 earth = p.mix(damp, earth, p.tone(earth, 0.5, 1.10, 0.45))
 turf = p.mix(0.5, p.scan("leafy_grass", "diff", 1.9), p.scan("leafy_grass", "diff", 5.3, 0.8))
-turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.70, 0.55)), p.tone(turf, 0.575, 0.80, 0.50), p.tone(turf, 0.515, 0.55, 0.62))  # some of it is last year's straw
+turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.70, 0.55)), p.tone(turf, 0.600, 0.85, 0.42), p.tone(turf, 0.545, 0.60, 0.50))  # some of it is last year's straw
 # grass comes in stretches and tufts: shaggy to the foot of the wall here, only a few tufts there, and scraped earth between
 grows = p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("leafy_grass", 2.9, 0.7), 0.5), 0.55), p.sum("ADD", p.number("lush"), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("blot"), 0.5), 0.55), p.sum("ADD", p.sum("MULTIPLY", p.number("wild"), 0.7), p.sum("MULTIPLY", p.number("rise"), 0.10)))))
 soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.50, 0.0), (0.80, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.80))), earth, turf)
@@ -119,7 +119,7 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 back.data.materials.append(p.m)
 
 # ---- grass on the walls, hanging over their edges; the trodden middle of the path stays bare
-green = dict(hue=0.565, sat=0.85, value=1.05, patches=False, straw=(0.30, 0.22, 0.10))
+green = dict(hue=0.585, sat=0.88, value=1.15, patches=False, straw=(0.30, 0.22, 0.10))
 blade, tuft = m.leaves("grass_medium_01", dry=0.10, through=0.45, **green), m.leaves("grass_medium_02", dry=0.25, through=0.45, **green)
 young = m.leaves("grass_medium_01", hue=0.510, sat=0.98, value=2.1, through=0.6, dry=0.0, vary=0.6, patches=False)
 fine = m.plants("grass_medium_01", r"01_(mid|tall)_._LOD2")
@@ -130,13 +130,13 @@ for near, far, apart, wide, kind in ((76, 135, 0.17, 0.17, low), (135, 250, 0.24
     x, y = m.places(near, far, apart, HALF, 2)
     foot, rise, rim, bush = (paddies.field(k, x, y) for k in ("foot", "rise", "rim", "wild"))
     thick = np.clip((lush(x, y) - 0.30) / 0.42 + 0.30 * over(tiny, x, y, 31), 0.02, 1)
-    ok = (foot < -0.06) & (rng.uniform(size=len(x)) < np.maximum(thick * np.where(rise > 0.72, 1.0, np.where(rise > 0.02, 0.10 + 0.55 * thick, 0.75)), bush * 0.9))
+    ok = (foot < -0.06) & (rng.uniform(size=len(x)) < np.maximum(thick * np.where(rise > 0.72, 1.0, np.where(rise > 0.02, 0.10 + 0.80 * thick, 0.80)), bush * 0.9))
     x, y, bush, thick = x[ok], y[ok], bush[ok], thick[ok]
     ok = m.seen(x, y, ground, EYE, 0.4, 0.3)
     x, y, bush, thick = x[ok], y[ok], bush[ok], thick[ok]
     print("walls", near, len(x), flush=True)
     kinds = [(kind, blade, 240, 0.30, 0.95, 0.4), (bent, tuft, 60, 0.25, 0.85, 0.4)]
-    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.34, k) for k in range(8)], x, y, ground, rng.lognormal(np.log(0.42), 0.55, len(x)) * (0.55 + 0.85 * thick) * np.clip(1 + 0.45 * over(small, x, y, 300), 0.4, 2.2) * (1 + 0.5 * bush), None, 0.02, 0.45, 0.14, 0.12)
+    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.34, k) for k in range(8)], x, y, ground, rng.lognormal(np.log(0.52), 0.50, len(x)) * (0.50 + 1.05 * thick) * np.clip(1 + 0.45 * over(small, x, y, 300), 0.4, 2.2) * (1 + 0.5 * bush), None, 0.02, 0.45, 0.14, 0.12)
 
 # ---- young rice, set by hand: the rows start from the lower wall and bend as it bends, waver, miss a plant, and end where
 # the planters went home. Every field has its own age: just set, or weeks old and nearly closed
@@ -270,9 +270,9 @@ found = {"leafy": [], "slender": []}
 at = -135.0
 while at < 135:
     many = int(r.choice([1, 2, 3, 6, 11, 18], p=[0.26, 0.20, 0.18, 0.16, 0.12, 0.08]))
-    kind, other = ("slender", "leafy") if r.uniform() < 0.45 else ("leafy", "slender")
-    high = r.uniform(9, 17) if kind == "slender" else r.uniform(6, 12)
-    deep = r.uniform(5, 26)
+    kind, other = ("slender", "leafy") if r.uniform() < 0.58 else ("leafy", "slender")
+    high = r.uniform(10, 19) if kind == "slender" else r.uniform(5, 9.5)
+    deep = r.uniform(3, 9) if kind == "slender" else r.uniform(4, 22)
     for _ in range(many):
         a, b = at + r.normal(0, 0.9 * many**0.62), deep + abs(r.normal(0, 1.4 * many**0.6))
         found[kind if r.uniform() < 0.8 else other].append((a, b, np.clip(high * r.lognormal(0, 0.30), 2.5, 21)))
