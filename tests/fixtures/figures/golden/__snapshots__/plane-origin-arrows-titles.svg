@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="A coordinate plane with x from 0 to 80 and y from 0 to 80: the graph of y equals 7.5e to the power 0.02736x." data-figure-view="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="A coordinate plane with x from 0 to 80 and y from 0 to 80: a curve through (0, 7.5), (14, 11), (32, 18), (33, 18.5), (44, 25) and (76, 60)." data-figure-view="">
 <defs>
 <marker id="figure-arrow-_R_0_" viewBox="0 0 8 6" refX="8" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">

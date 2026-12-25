@@ -4,6 +4,7 @@
 // and the next comes up over the last, so only what is new is seen to arrive.
 import { useRef } from "react";
 import type { Guide } from "@/lib/explanations/guide";
+import { stageFor } from "@/lib/explanations/stage-for";
 import { ExplanationFigure } from "../ExplanationFigure";
 import styles from "./explain.module.css";
 import { useCloseCrop } from "./use-close-crop";
@@ -11,15 +12,17 @@ import { useCloseCrop } from "./use-close-crop";
 export function StagedFigure({
   stages,
   stop = null,
+  words,
 }: {
   stages: Guide["stages"];
   /** The step in hand; null shows the finished figure. */
   stop?: number | null;
+  /** What is read before the steps: the drawing that shows what it speaks of (stage-for.ts). */
+  words?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useCloseCrop(box, stages.length);
-  let at = stages.length - 1;
-  if (stop !== null) while (at > 0 && stages[at].stop > stop) at -= 1;
+  const at = stageFor(stages, stop, words);
   return (
     <div ref={box} className={styles.stages} data-stage={stop === null ? undefined : at + 1}>
       {stages.map((s, i) => (
