@@ -32,7 +32,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   europe: {
-    land: "Bavaria, Germany",
+    land: "Bavaria, Germany, and the far edges of Iceland",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
     href: "https://www.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -61,12 +61,12 @@ export const SURVEYS = {
     changed: "With snow, cracks and ledges added",
   },
   arctic: {
-    land: "Alaska, and the mountains of Lofoten",
+    land: "Alaska, Iceland, and the mountains of Lofoten",
     by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
     href: "https://www.pgc.umn.edu/data/arcticdem/",
     terms: "CC BY 4.0",
     licence: CC_BY,
-    changed: "With our own snow, cracks and ledges added",
+    changed: "With our own snow, rock, cracks and ledges added",
   },
   newZealand: {
     land: "New Zealand",
@@ -222,6 +222,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The salt flat",
     where: "The Salar de Uyuni, Bolivia",
     survey: "srtm",
+  },
+  "black-sand": {
+    name: "The black sand beach",
+    where: "Vestrahorn, seen from Stokksnes, Iceland",
+    survey: "arctic",
+    also: ["europe"],
   },
   "tulip-fields": {
     name: "The tulip fields",
