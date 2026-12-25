@@ -78,3 +78,12 @@ student and one photo that could be read. The phone needs no account. Only a fin
 **What it adds** (`slip.ts`, no AI). Where the student went wrong becomes a note on the skill, for writing on
 the screen too: the kind of slip when it can be worked out ("subtracts a number that has to be added"), else
 the step. A line the student puts right changes the note. Asking about a question and checking it count once.
+
+## 4. A parent hears of a mistake that is gone
+
+- **When:** an exam has two questions or more on a skill with an old mistake, and all of them are right.
+- **What:** one sentence, the skill and the count: "2 of 2 right on Circle equations, where Maya used to make
+  a mistake." It stands under the exam's score on the parent's page for that day, and in the evening email.
+- **Where it comes from:** the exam's own saved result (`held`, `src/lib/exams/held.ts`), the same one the
+  student sees at the end of the exam. No AI reads or writes anything, so it costs nothing.
+- **Never:** what the mistake was, a word of a note, or a skill that went wrong again.

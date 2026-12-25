@@ -69,6 +69,15 @@ const CASES = {
         ]
       ),
   },
+  // an exam today that got right what an earlier one had missed
+  exam: {
+    first: "Maya",
+    student: () =>
+      studentOf(logOf(140, usual(140, 7)), [
+        { day: 110, score: 1260 },
+        { day: 139, score: 1310, mended: { name: "Circle equations", total: 3 } },
+      ]),
+  },
   quiet: {
     first: "Leo",
     student: () =>
