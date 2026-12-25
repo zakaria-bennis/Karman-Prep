@@ -9,7 +9,7 @@ The list they come from is `prototypes/AI-PLAN-2026-12-24.md`. They are built in
 | --------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | 1. Control page, and "This looks wrong" | The answer a student doubted                     | A doubted note is set aside until the founder decides; his correction teaches the tutor |
 | 2. Three hints, one at a time           | The question's own explanation, once published   | How many hints it took, so a right answer with help is not counted as known             |
-| 3. Photo of paper work                  | The same checker as writing on the screen        | The step that went wrong, as a note on that skill (writing too: it keeps none today)    |
+| 3. Photo of paper work                  | The same checker as writing on the screen        | The step that went wrong, as a note on that skill (writing on the screen too)           |
 | 4. Exam note for parents                | `heldSkills`: an old mistake, right in this exam | One sentence to the parent, from stored facts; never a note word for word               |
 | 5. Teach this week (schools)            | The notes and misses of a class, counted         | An assignment, whose answers come back to each student's plan                           |
 | 6. Saved chats                          | The talk under each question                     | The student reopens it; a parent can read it. Lawyer and founder first                  |
