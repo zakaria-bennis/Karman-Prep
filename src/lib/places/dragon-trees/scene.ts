@@ -1,30 +1,30 @@
-/* Wind: light, 2 m/s, to where the clouds go. Dragon trees on a green high plain, shadows of clouds sailing over it (scripts/dev/dragon-trees-scene.py). */
+/* Dragon trees on the green plateau of Firmihin, Socotra, the Dirhur canyon behind them (scripts/dev/dragon-trees-scene.py).
+   Wind: light, 2 m/s, to where the clouds go. Clouds sail and by day their shadows cross the land; gusts run over the grass.
+   These trees are as stiff as wood: only the tips of their leaves tremble, and trunks, stones and earth lie still. */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
-vec2 stir(vec2 at, float far) { return mix(at, breeze(at, far, 60.), leafy(at)); }
-// the full moon just risen, 14 degrees to the left and as high as in the drawing: half a degree wide, dull gold in low air
-vec3 moon(vec3 dir) {
-  vec3 to = vec3(-.2408, .9658, .0958);
-  vec3 off = normalize(dir) - to;
-  float d = length(off) / .0048;
-  float seas = smoothstep(.35, .65, noise(off.xz * 17. + .37)) * .35;
-  float disc = smoothstep(1.05, .95, d);
-  return vec3(1., .70, .34) * (disc * (1.25 - seas) * 1.6 + .10 * exp(-d * .28) + .035 * exp(-d * .05));
+vec2 stir(vec2 at, float far) {
+  if (far > 90.) return at;
+  return mix(at, breeze(at, far, 90.), leafy(at) * .62);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  float land = 1. - step(50000., far);
-  vec2 p = ground(dir, smoothFar(at), .3);
-  light *= 1. - land * shadows(p, 9.) * .30 * uLight * smoothstep(20., 120., far);
-  light = desertAir(light, at, dir, 60000.);
-  if (uLight < 1.) {
-    float share, one = exact(at, share);
-    light += (1. - share) * (1. - uLight) * moon(dir);
+  if (far < 50000.) {
+    float reach = smoothFar(at);
+    vec2 p = ground(dir, reach, .3);
+    // by day the shadows of the clouds cross the plateau; after sunset nothing throws one
+    light *= 1. + uLight * smoothstep(25., 140., far) * (.07 - .46 * shadows(p, 8.));
+    // a gust lays the grass over and its paler side shows: on what is green only, never on bare soil
+    vec2 by = vec2(p.x - windward() * 2.6 * uTime, p.y);
+    float gust = noise(by / vec2(46., 90.)) * .6 + noise(by / 17.) * .4;
+    light *= 1. + leafy(at) * smoothstep(260., 40., far) * (smoothstep(.44, .66, gust) - .4) * mix(.16, .20, uLight);
   }
-  return light;
+  float share, near = exact(at, share);
+  vec3 glow = mix(vec3(.150, .125, .150), vec3(.40, .49, .62), uLight);
+  return mix(light, airlight(light, dir, near, mix(42000., 52000., uLight), glow), share);
 }
 `;
 
-export const load = loadPlate("dragon-trees", { shader, drift: [0.12, 0.1, 0.04] });
+export const load = loadPlate("dragon-trees", { shader, drift: [0.35, 0.3, 0.12] });
