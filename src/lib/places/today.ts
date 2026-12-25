@@ -23,6 +23,7 @@ export const PLACE_NAMES = [
   "ocean-swell",
   "jungle",
   "lavender-rows",
+  "snow-village",
   "dunes",
   "palm-beach",
   "red-buttes",

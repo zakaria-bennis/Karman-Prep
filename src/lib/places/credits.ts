@@ -187,6 +187,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
+  "snow-village": {
+    name: "The snow village",
+    where:
+      "A village of our own, after the thatched farmhouses in the snow country of Honshu, Japan",
+  },
   snowfield: {
     name: "The snowfield",
     where: "The Fenris range, Queen Maud Land, Antarctica",
