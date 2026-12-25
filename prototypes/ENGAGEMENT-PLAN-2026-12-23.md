@@ -170,6 +170,8 @@ He went through a page of before and after pictures. Everything not named here h
   sky's light but not its pink, so no purple comes back.
 - Found on the way: Safari on an iPhone hid the sky film on every start or ending page long enough to scroll. Fixed in
   `stage.module.css` and `endParts.module.css`.
+- The finished mirror glass is approved (2026-12-25). For 59 he is choosing between three versions: one card, practice
+  first, day by day.
 - Next: 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
