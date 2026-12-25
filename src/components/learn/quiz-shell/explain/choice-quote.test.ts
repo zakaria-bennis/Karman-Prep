@@ -32,6 +32,12 @@ describe("the words around the lit pieces of a long choice", () => {
     expect(row).toMatch(/\u00a0\u2026$/);
     expect(row.length).toBeLessThan(130);
   });
+  it("prints no mark of italics, in either way they are stored", () => {
+    const tagged = `The crew of the shuttle [[i]]Columbia[[/i]] and of the <i>Atlas</i> ${long}`;
+    expect(quote(tagged, "The crew")).toMatch(
+      /^The crew of the shuttle Columbia and of the Atlas If/
+    );
+  });
   it("fills a short gap and dots a long one", () => {
     expect(quote(long, "If the water", "in the northern lake is warm")).toContain(
       "If the water in the northern lake is warm"

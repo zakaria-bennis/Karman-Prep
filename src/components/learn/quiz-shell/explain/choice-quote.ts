@@ -2,6 +2,9 @@
 // to be read as what the choice says. Bare lit words mislead ("… equal to that in the sample …": what is?).
 import { printedLength } from "./choice-words";
 
+/** Without the marks of italics, which are stored in two ways: <i>…</i> and [[i]]…[[/i]]. */
+const bare = (text: string) => text.replace(/<[^>]*>|\[\[\/?\w+\]\]/g, "");
+
 const REVERSES =
   /(?<![\p{L}\p{N}])(?:not|never|no|nor|neither|cannot|without|unlike|unless|except|rather than|instead of|nothing|none|hardly|barely|fail(?:s|ed)?|(?<!\ba )few|\p{L}+n[’']t)(?![\p{L}\p{N}’'])/iu;
 
@@ -9,8 +12,7 @@ const REVERSES =
  *  account for [the goods]". Without them the quote would say the opposite of the choice. */
 export function reversal(gap: string): string {
   const clause =
-    gap
-      .replace(/<[^>]*>/g, "")
+    bare(gap)
       .split(/[,;:.!?\u2014]/)
       .at(-1) ?? "";
   const near = clause.match(/(?:\S+\s+){0,8}\S*$/)?.[0] ?? "";
@@ -23,7 +25,6 @@ export function reversal(gap: string): string {
 
 type Span = { start: number; end: number };
 
-const bare = (text: string) => text.replace(/<[^>]*>/g, "");
 const hasWords = (text: string) => /[\p{L}\p{N}]/u.test(text);
 /** Math is never cut, so a stretch that holds some is kept whole or left out. */
 const holdsMath = (text: string) => /[$\\]/.test(text);
