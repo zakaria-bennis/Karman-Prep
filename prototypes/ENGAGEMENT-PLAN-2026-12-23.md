@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 built, waiting for his word |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 approved (Dec 24); 57 built, waiting for his word |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -150,7 +150,11 @@ He went through a page of before and after pictures. Everything not named here h
   On a phone or tablet the button is at the foot of the log, just above the menu bar ("move it down below where their thumb
   is on mobile", founder, 2026-12-24). The log is as tall as the screen there and its list scrolls above the button, so the
   button never covers a row. A phone on its side keeps it on top.
-- Next: 57 (the empty log and empty bookmarks), 58 (exam results), 59 (exams used up for the week), 51 ("You got it back").
+- **57.** An empty log has a next step (`MistakeLogEmpty.tsx`). With nothing answered or nothing missed yet: "Start Daily 10",
+  on a phone at the log's foot, where the Fix button is once there is something to fix. Not offered once today's is done or
+  Free's questions are used up. Empty bookmarks: "Bookmark one from your last set" (or "exam") opens that sitting's
+  questions. It is the quiet button, so the Fix button stays the one main button.
+- Next: 58 (exam results), 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
 ## The streak is a flame (his word, 2026-12-23)

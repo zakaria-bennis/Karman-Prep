@@ -502,6 +502,16 @@
   text-align: center;
 }
 
+/* its button: a little apart from the words, and whole on the narrowest phone */
+.none > div {
+  margin-top: 8px;
+}
+
+.none .more.more {
+  max-width: 100%;
+  padding-inline: 14px;
+}
+
 .none p {
   max-width: 34ch;
   font-size: 13px;
@@ -989,6 +999,16 @@
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
     mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  }
+
+  /* an empty log's words stand in the middle of it */
+  .log .scroll:has(> .none) {
+    display: grid;
+    align-content: center;
+  }
+
+  .none {
+    padding: 0;
   }
 }
 

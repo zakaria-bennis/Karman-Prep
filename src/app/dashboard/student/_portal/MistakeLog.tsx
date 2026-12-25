@@ -43,6 +43,7 @@ import {
 } from "./mistakeLogData";
 import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
+import { LogEmpty, StartDaily } from "./MistakeLogEmpty";
 import { Sifts } from "./MistakeLogSift";
 import {
   Chevron,
@@ -62,6 +63,7 @@ import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
 import { usePortalData, useSkills } from "./portalData";
 import { DAILY } from "./play/demo-questions";
+import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
 import { useStill } from "@/lib/painting/useStill";
@@ -230,12 +232,26 @@ export default function MistakeLog({
       }
     : {};
 
+  // Free's questions are used up
+  const locked = !!portal && isLocked("questions", portal.planId, portal.access);
+  // nothing to fix and nothing to bookmark: the Daily 10, until today's is done
+  const daily = empty &&
+    !sifted(sift) &&
+    !mistakes.left.length &&
+    !(lens === "Bookmarks" && sessions.length) &&
+    !locked &&
+    !portal?.today.dailyDone && (
+      <StartDaily
+        foot={!rail}
+        onStart={(from) => more.play(student.sittings ? { kind: "daily" } : demoOf("daily"), from)}
+      />
+    );
   // on top of the log with room; on a phone at its foot, under the thumb
   const fix = (
     <FixMistakes
       {...mistakes}
       foot={!rail}
-      locked={!!portal && isLocked("questions", portal.planId, portal.access)}
+      locked={locked}
       onFix={(questionIds, from) =>
         more.play(
           student.sittings
@@ -291,31 +307,24 @@ export default function MistakeLog({
           </div>
           <div ref={scroller} className={styles.scroll}>
             {empty ? (
-              <div className={styles.none}>
-                <h2>
-                  {sifted(sift)
-                    ? "Nothing here"
-                    : lens === "Bookmarks"
-                      ? "No bookmarks yet"
-                      : lens === "Missed"
-                        ? "No mistakes yet"
-                        : "Nothing yet"}
-                </h2>
-                {sifted(sift) ? (
-                  <button
-                    type="button"
-                    className={`${kit.quiet} ${styles.more}`}
-                    onClick={() => {
-                      setSift(NO_SIFT);
-                      fresh();
-                    }}
-                  >
-                    Show everything
-                  </button>
-                ) : (
-                  lens === "Bookmarks" && <p>Bookmark a question to keep it here.</p>
-                )}
-              </div>
+              <LogEmpty
+                lens={lens}
+                sifted={sifted(sift)}
+                last={sessions[0]}
+                onEverything={() => {
+                  setSift(NO_SIFT);
+                  fresh();
+                }}
+                onLast={() =>
+                  pick(() => {
+                    setLens("Sessions");
+                    setOpenSession(sessions[0].id);
+                    setListing(true);
+                  })
+                }
+              >
+                {rail && daily}
+              </LogEmpty>
             ) : (
               // the names of the columns that show when the log has the page to itself
               <div
@@ -407,7 +416,7 @@ export default function MistakeLog({
               </button>
             )}
           </div>
-          {!rail && fix}
+          {!rail && (daily || fix)}
         </section>
       )}
 
