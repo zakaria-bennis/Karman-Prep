@@ -1668,7 +1668,7 @@ html.claim-go .ks .claim .keep {
 }
 
 /* ---------- 4. who teaches ---------- */
-/* the tutors' photos on a turning arc (TutorArc.tsx): each photo is placed by the script; the title of
+/* the tutors' photos on a turning arc (TutorArc.tsx): each photo is placed by the script; the name of
    whoever is at the top pops up in the middle */
 .ks .arc {
   position: relative;
@@ -1698,13 +1698,6 @@ html.claim-go .ks .claim .keep {
   height: 100%;
   object-fit: cover;
   object-position: 50% 22%;
-}
-.ks .arc-dot svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(170deg, #f3eadc, #ddd0c0);
-  fill: rgba(29, 26, 34, 0.2);
 }
 .ks .arc-title {
   position: absolute;
