@@ -475,10 +475,10 @@
   animation: rs-glint 2.8s ease-in-out infinite;
 }
 .ks .rs-pick button[data-on] .rs-pic-child {
-  transform: rotate(4deg) translateX(2px);
+  transform: rotate(-1deg);
 }
 .ks .rs-pick button[data-on] .rs-pic-nuzzle {
-  transform: rotate(-4deg);
+  transform: rotate(1.5deg);
 }
 .ks .rs-pick button[data-on] .rs-pic-wave {
   animation: rs-wave 1.2s ease-in-out infinite;
@@ -486,10 +486,10 @@
 /* the same under a mouse; on a touch screen a hover would stay after the tap */
 @media (hover: hover) and (pointer: fine) {
   .ks .rs-pick button:hover .rs-pic-child {
-    transform: rotate(4deg) translateX(2px);
+    transform: rotate(-1deg);
   }
   .ks .rs-pick button:hover .rs-pic-nuzzle {
-    transform: rotate(-4deg);
+    transform: rotate(1.5deg);
   }
   .ks .rs-pick button:hover .rs-pic-wave {
     animation: rs-wave 1.2s ease-in-out infinite;
