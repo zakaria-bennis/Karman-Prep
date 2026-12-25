@@ -50,8 +50,8 @@
   position: absolute;
   z-index: -1;
   inset: -26px -40px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--haze) 82%, transparent);
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 90%, transparent);
   filter: blur(26px);
 }
 
