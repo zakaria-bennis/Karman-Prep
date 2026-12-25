@@ -5,7 +5,7 @@
     <title>Live places progress</title>
     <meta
       name="claude:search"
-      content="A progress page for Karman Prep's live backgrounds. A large player runs each rebuilt landscape live, by day or by night, with a tile for every one, and shows how many are done, being made and still to come. Also: places board, backgrounds gallery, moving landscapes."
+      content="A progress page for Karman Prep's live backgrounds. A large player runs each finished landscape live, by day or by night, with a tile for every one, and shows what is being made at this moment and what is still to come. Also: places board, backgrounds gallery, moving landscapes."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <style>
@@ -81,6 +81,94 @@
         height: 100%;
         border-radius: 99px;
         background: linear-gradient(160deg, #ffe28a, #f2b632 55%, #c98a0a);
+      }
+      .bar {
+        display: flex;
+        gap: 3px;
+      }
+      .bar .yes {
+        background: repeating-linear-gradient(115deg, #f2b632 0 5px, #ffe28a 5px 10px);
+      }
+      .bar .on {
+        background: #7d8bb5;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 22px;
+        max-width: none;
+      }
+      .making {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+        gap: 34px 28px;
+        margin-top: 16px;
+      }
+      .making h3 {
+        margin: 0;
+        font:
+          400 21px/1.25 Young,
+          serif;
+      }
+      .making .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 10px 0 8px;
+      }
+      .making .two > * {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 16/10;
+        object-fit: cover;
+        border-radius: 12px;
+        background: var(--groove);
+        color: var(--soft);
+        font-size: 15px;
+        text-align: center;
+      }
+      .making video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/10;
+        object-fit: cover;
+        border-radius: 12px;
+        margin: 10px 0 8px;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        margin: 0 0 8px;
+        padding: 0;
+        list-style: none;
+        font-size: 13.5px;
+        line-height: 1.3;
+        color: var(--soft);
+      }
+      .steps li::before {
+        content: "";
+        display: block;
+        height: 6px;
+        margin-bottom: 5px;
+        border-radius: 99px;
+        background: var(--groove);
+      }
+      .steps .past::before {
+        background: #f2b632;
+      }
+      .steps [aria-current]::before {
+        background: linear-gradient(90deg, #f2b632 50%, var(--groove) 50%);
+      }
+      .steps [aria-current] {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .making small {
+        font-size: 15px;
+        color: var(--soft);
+        font-variant-numeric: tabular-nums;
       }
       #player {
         position: sticky;
@@ -270,9 +358,20 @@
   <body>
     <main>
       <h1 id="done"></h1>
-      <div class="bar"><i id="fill"></i></div>
-      <p id="left"></p>
+      <div class="bar" id="bar"><i></i><i class="yes"></i><i class="on"></i></div>
+      <p class="key" id="left"></p>
 
+      <section hidden>
+        <h2>Waiting for your yes</h2>
+        <div class="making" id="waiting"></div>
+      </section>
+      <section hidden>
+        <h2>Being made now</h2>
+        <p id="drawing" role="status"></p>
+        <div class="making" id="making"></div>
+      </section>
+
+      <h2 id="ready"></h2>
       <section>
         <div id="player">
           <div id="stage"><i id="first"></i><canvas></canvas></div>
@@ -295,17 +394,13 @@
         </div>
         <ul class="tiles" id="tiles"></ul>
         <p class="note">
-          They stand in order, the closest to passing first. Each number is how sure a judge was
-          that the picture came from a computer. Under 60 passes, and two judges must agree.
+          The most real ones stand first. Each number is how sure a judge was that the picture came
+          from a computer, so lower is better. A new one must reach 93 or less by day and 88 or less
+          in the evening, with two judges each.
         </p>
       </section>
 
       <section>
-        <h2 id="now-title"></h2>
-        <ul class="tiles" id="now"></ul>
-        <h2 id="next-title"></h2>
-        <ul class="tiles" id="next"></ul>
-        <p class="note" id="old">These still show their old pictures.</p>
         <h2 id="begun-title"></h2>
         <ul class="lines" id="begun"></ul>
         <h2 id="ahead-title"></h2>
@@ -331,30 +426,126 @@
       const scenes = import("./scenes.js").catch((e) => console.warn(String(e)));
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const small = Math.min(innerWidth, screen.width) < 600;
-      const passed = board.done.filter((p) => p.passed).length;
-      const old = board.all - board.done.length;
+      const make = (kind, words, more) =>
+        Object.assign(document.createElement(kind), { textContent: words ?? "" }, more);
+      const STEPS = ["Land and drafts", "Full-size pictures", "Made to move", "Checks", "Your yes"];
 
-      $("done").textContent = `${board.done.length} of ${board.goal} places`;
-      $("fill").style.width = `${(board.done.length / board.goal) * 100}%`;
-      $("left").textContent =
-        (old ? `${old} more still show their old pictures. ` : "") +
-        `${board.goal - board.all} new ones are still to come. ` +
-        (passed
-          ? `${passed} of the ${board.done.length} have passed the final test beside real photographs.`
-          : `None has passed the final test beside real photographs yet, so each one gets more rounds.`);
-      $("now-title").textContent = `${board.now.length} old ones being remade now`;
-      $("next-title").textContent = `${board.next.length} old ones still waiting`;
-      for (const [part, places] of [
-        ["now", board.now],
-        ["next", board.next],
-      ])
-        $(part).hidden = $(`${part}-title`).hidden = !places.length;
-      $("old").hidden = !old;
+      /** How many there are, and what is being made. */
+      function count(places) {
+        const yes = places.filter((p) => p.step === 5).length;
+        const on = places.filter((p) => p.step > 0 && p.step < 5).length;
+        const joined = board.done.filter((d) => !places.some((p) => p.id === d.id)).length;
+        const shares = [joined, yes, on];
+        $("done").textContent = `${joined} of ${board.goal} places finished`;
+        [...$("bar").children].forEach((part, i) => {
+          part.style.width = `${(shares[i] / board.goal) * 100}%`;
+          part.hidden = !shares[i];
+        });
+        $("left").replaceChildren(
+          ...[
+            yes && `${yes} waiting for your yes`,
+            on && `${on} being made`,
+            `${board.goal - joined - yes - on} still to come`,
+          ]
+            .filter(Boolean)
+            .map((words) => make("span", words))
+        );
+        $("ready").textContent = `All ${board.done.length}, playing live`;
+      }
+      function row(place) {
+        const item = make("article");
+        item.append(make("h3", place.name), make("small", place.where));
+        if (place.files.moving)
+          item.append(
+            make("video", "", {
+              src: `work/${place.id}/moving.mp4?${place.files.moving}`,
+              muted: true,
+              loop: true,
+              autoplay: !still,
+              controls: true,
+              playsInline: true,
+            })
+          );
+        else {
+          const two = item.appendChild(make("div", "", { className: "two" }));
+          for (const [file, words] of [
+            ["day", "Day"],
+            ["night", "Evening"],
+          ])
+            two.append(
+              place.files[file]
+                ? make("img", "", {
+                    src: `work/${place.id}/${file}.jpg?${place.files[file]}`,
+                    alt: `${place.name}, ${words.toLowerCase()}`,
+                  })
+                : make("div", `${words}: not drawn yet`)
+            );
+        }
+        const steps = item.appendChild(make("ol", "", { className: "steps" }));
+        STEPS.forEach((words, i) => {
+          const step = steps.appendChild(make("li", words));
+          if (i + 1 < place.step) step.className = "past";
+          if (i + 1 === place.step) step.setAttribute("aria-current", "step");
+        });
+        item.append(make("p", place.note));
+        const scores = [
+          ["Day", place.day],
+          ["evening", place.evening],
+        ].filter(([, s]) => s?.length);
+        if (scores.length)
+          item.append(
+            make("small", `Judges: ${scores.map(([w, s]) => `${w} ${s.join(" and ")}`).join(", ")}`)
+          );
+        return item;
+      }
+      const drawn = new Map();
+      function working({ places, drawing }) {
+        const list = places.filter((p) => p.step > 0);
+        count(list);
+        const words =
+          drawing === null
+            ? "No picture is being drawn at this moment."
+            : `The Mac is drawing a picture now${drawing ? `, for ${drawing} min so far` : ""}.`;
+        if ($("drawing").textContent !== words) $("drawing").textContent = words;
+        // only what changed is drawn again, so a film plays on
+        const fill = (id, some) => {
+          const rows = some.map((p) => {
+            const key = JSON.stringify(p);
+            if (drawn.get(p.id)?.key !== key) drawn.set(p.id, { key, row: row(p) });
+            return drawn.get(p.id).row;
+          });
+          const box = $(id);
+          box.parentElement.hidden = !rows.length;
+          if (rows.length !== box.children.length || rows.some((r, i) => box.children[i] !== r))
+            box.replaceChildren(...rows);
+        };
+        fill(
+          "waiting",
+          list.filter((p) => p.step === 5)
+        );
+        fill(
+          "making",
+          list.filter((p) => p.step < 5)
+        );
+      }
+      count([]);
+      if (board.live) {
+        const look = () =>
+          fetch("now")
+            .then((r) => r.json())
+            .then((now) => (now.made === board.at ? working(now) : location.reload()))
+            .catch(
+              () =>
+                ($("drawing").textContent = "The live page has stopped. Ask me to start it again.")
+            );
+        look();
+        setInterval(look, 4000);
+      }
       const lines = (id, all) =>
         $(id).append(
           ...all.map((what) => Object.assign(document.createElement("li"), { textContent: what }))
         );
-      $("begun-title").textContent = `${board.begun.length} new places begun`;
+      $("begun-title").textContent = `${board.begun.length} more begun, not in work now`;
       lines("begun", board.begun);
       $("ahead-title").textContent = `${board.ahead.length} more on the list`;
       lines("ahead", board.ahead);
@@ -375,25 +566,20 @@
       document.documentElement.style.setProperty("--rows", rows);
       const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / (rows - 1)) * 100}%`;
       const pictures = [$("first")];
-      function tile(place, plays) {
+      function tile(place) {
         const item = document.createElement("li");
-        const box = item.appendChild(document.createElement(plays ? "button" : "div"));
+        const box = item.appendChild(document.createElement("button"));
         const image = box.appendChild(document.createElement("i"));
         image.style.backgroundPosition = cell(place.cell);
         pictures.push(image);
         box.appendChild(document.createElement("span")).textContent = place.name;
-        if (plays) {
-          box.appendChild(document.createElement("small")).textContent = place.passed
-            ? "Passed"
-            : `Day ${place.score[0]} · Night ${place.score[1]}`;
-          box.dataset.place = place.id;
-          box.onclick = () => show(place.id);
-        }
+        box.appendChild(document.createElement("small")).textContent =
+          `Day ${place.score[0]}, evening ${place.score[1]}`;
+        box.dataset.place = place.id;
+        box.onclick = () => show(place.id);
         return item;
       }
-      $("tiles").append(...board.done.map((p) => tile(p, true)));
-      $("now").append(...board.now.map((p) => tile(p)));
-      $("next").append(...board.next.map((p) => tile(p)));
+      $("tiles").append(...board.done.map((p) => tile(p)));
 
       // a new version of the page opens where the last one was
       const kept = (what) => {

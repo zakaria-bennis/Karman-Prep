@@ -1,13 +1,28 @@
-// The founder's page of the live places: every rebuilt one, playing, with how many are done and how many are left.
-//   node scripts/dev/places-board.mjs <out folder>
-// Publish the folder as a private artifact. How far each place is stands in prototypes/places-board.json: change it
-// when a place is joined, make the folder again and publish only what is new.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+// The founder's page of the live places: what is being made at this moment, every finished one playing, and what is left.
+//   node scripts/dev/places-board.mjs serve <folder for its small files> [port]     the live page, http://localhost:4821
+//   node scripts/dev/places-board.mjs <out folder>                                  the same as a folder, to publish
+// How each finished place scored stands in prototypes/places-board.json: change it when a place is joined. What is being
+// made is read from $PLACES_WORK/<place>/ (status.json, day.jpg, night.jpg, moving.mp4), which the sessions that make
+// places keep up to date; the live page looks there every few seconds.
+import {
+  cpSync,
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
 import { build } from "esbuild";
 import sharp from "sharp";
 
-const [out] = process.argv.slice(2);
-if (!out) throw new Error("usage: places-board.mjs <out folder>");
+const live = process.argv[2] === "serve";
+const [out, port = 4821] = process.argv.slice(live ? 3 : 2);
+if (!out) throw new Error("usage: places-board.mjs [serve] <out folder> [port]");
+const WORK = process.env.PLACES_WORK ?? "/Users/zakariabennis/Karman-Prep-ops/places/work";
+const QUEUE = "/Users/zakariabennis/Karman-Prep-ops/mac/state.json"; // which heavy jobs run on this Mac
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const module = async (file) => {
   const made = await build({ entryPoints: [file], bundle: true, format: "esm", write: false });
@@ -19,10 +34,7 @@ const { PLACE_CREDITS } = await module("src/lib/places/credits.ts");
 const { PLACE_NAMES } = await module("src/lib/places/today.ts");
 const board = JSON.parse(read("../../prototypes/places-board.json"));
 const done = Object.keys(board.rebuilt);
-for (const name of [...done, ...board.now, ...board.passed])
-  if (!PLACE_NAMES.includes(name)) throw new Error(`no such place: ${name}`);
-if (board.now.some((name) => done.includes(name)))
-  throw new Error("a place is both rebuilt and being rebuilt");
+for (const name of done) if (!PLACE_NAMES.includes(name)) throw new Error(`no such place: ${name}`);
 
 // what a place needs to play. Nearly all read the same noise picture, and a phone gets the large pictures too: fewer
 // files to publish
@@ -34,9 +46,10 @@ for (const name of done) {
   const folder = `public/places/${name}`;
   plates[name] = JSON.parse(readFileSync(`${folder}/plate.json`, "utf8"));
   if (existsSync(`${folder}/noise.webp`) && !readFileSync(`${folder}/noise.webp`).equals(common)) {
-    cpSync(`${folder}/noise.webp`, `${out}/places/${name}-noise.webp`);
+    if (!live) cpSync(`${folder}/noise.webp`, `${out}/places/${name}-noise.webp`);
     ownNoise.push(name);
   }
+  if (live) continue; // the live page reads them where they are
   for (const file of readdirSync(folder))
     if (!/^(still-|noise|plate|CREDITS)|-small/.test(file))
       cpSync(`${folder}/${file}`, `${out}/places/${name}-${file}`);
@@ -122,17 +135,15 @@ const entry = (name) => ({
   name: PLACE_CREDITS[name].name,
   where: PLACE_CREDITS[name].where,
   score: board.rebuilt[name],
-  passed: board.passed.includes(name),
 });
 const data = {
   at: new Date().toISOString(),
   plates,
   ownNoise,
   scenes: done.slice(),
+  live,
   all: PLACE_NAMES.length,
   done: done.sort((a, b) => near(board.rebuilt[a]) - near(board.rebuilt[b])).map(entry),
-  now: board.now.map(entry),
-  next: PLACE_NAMES.filter((n) => !done.includes(n) && !board.now.includes(n)).map(entry),
   goal: board.goal,
   begun: plan.filter((p) => p.begun).map((p) => p.what),
   ahead: plan.filter((p) => !p.begun).map((p) => p.what),
@@ -142,6 +153,79 @@ writeFileSync(
   `${out}/index.html`,
   read("./places-board.html").replace("BOARD_DATA", () => json)
 );
-console.log(
-  `${out}/index.html: ${data.done.length} rebuilt, ${data.now.length} now, ${data.next.length} next`
-);
+
+/** What is being made now, the furthest first, and whether the Mac is drawing. */
+function work() {
+  const places = [];
+  for (const id of existsSync(WORK) ? readdirSync(WORK) : []) {
+    try {
+      const status = JSON.parse(readFileSync(`${WORK}/${id}/status.json`, "utf8"));
+      const files = Object.fromEntries(
+        ["day.jpg", "night.jpg", "moving.mp4"]
+          .filter((file) => existsSync(`${WORK}/${id}/${file}`))
+          .map((file) => [
+            file.split(".")[0],
+            Math.round(statSync(`${WORK}/${id}/${file}`).mtimeMs),
+          ])
+      );
+      places.push({ id, ...status, files });
+    } catch {} // half written: the next look has it
+  }
+  let drawing = null;
+  try {
+    const job = JSON.parse(readFileSync(QUEUE, "utf8")).running.find(
+      (j) => j.kind === "render" && j.who.startsWith("backgrounds") && j.start
+    );
+    if (job) drawing = Math.round((Date.now() / 1000 - job.start) / 60);
+  } catch {}
+  return { places: places.sort((a, b) => b.step - a.step), drawing, made: data.at };
+}
+
+if (live) {
+  const kinds = {
+    html: "text/html",
+    js: "text/javascript",
+    json: "application/json",
+    webp: "image/webp",
+    jpg: "image/jpeg",
+    mp4: "video/mp4",
+    woff2: "font/woff2",
+  };
+  const where = (path) => {
+    if (path === "/") return `${out}/index.html`;
+    const [, folder, file] = path.match(/^\/(?:(work|places)\/)?([\w./-]+)$/) ?? [];
+    if (!file || file.includes("..")) return null;
+    if (folder === "work") return `${WORK}/${file}`;
+    if (folder !== "places") return `${out}/${file}`;
+    if (file === "noise.webp") return "public/places/savanna/noise.webp";
+    const name = done
+      .filter((n) => file.startsWith(`${n}-`))
+      .sort((a, b) => b.length - a.length)[0];
+    return name ? `public/places/${name}/${file.slice(name.length + 1)}` : null;
+  };
+  createServer((ask, give) => {
+    const path = decodeURIComponent(ask.url.split("?")[0]);
+    if (path === "/now") {
+      give.writeHead(200, { "content-type": kinds.json, "cache-control": "no-store" });
+      return give.end(JSON.stringify(work()));
+    }
+    const file = where(path);
+    if (!file || !existsSync(file) || !statSync(file).isFile()) return give.writeHead(404).end();
+    const { size } = statSync(file);
+    const head = {
+      "content-type": kinds[file.split(".").pop()] ?? "text/plain",
+      "cache-control": "no-cache",
+      "accept-ranges": "bytes",
+    };
+    const [, from, to] = ask.headers.range?.match(/bytes=(\d+)-(\d*)/) ?? []; // Safari plays a film only in parts
+    if (!from)
+      return createReadStream(file).pipe(give.writeHead(200, { ...head, "content-length": size }));
+    const end = to ? Math.min(+to, size - 1) : size - 1;
+    give.writeHead(206, {
+      ...head,
+      "content-length": end - from + 1,
+      "content-range": `bytes ${from}-${end}/${size}`,
+    });
+    createReadStream(file, { start: +from, end }).pipe(give);
+  }).listen(+port, "127.0.0.1", () => console.log(`http://localhost:${port}`));
+} else console.log(`${out}/index.html: ${data.done.length} finished`);
