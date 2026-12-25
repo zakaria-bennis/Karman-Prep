@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56, 57 and 58 approved (Dec 25) |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56, 57 and 58 approved, 59 built (Dec 25) |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -170,11 +170,14 @@ He went through a page of before and after pictures. Everything not named here h
   sky's light but not its pink, so no purple comes back.
 - Found on the way: Safari on an iPhone hid the sky film on every start or ending page long enough to scroll. Fixed in
   `stage.module.css` and `endParts.module.css`.
-- The finished mirror glass is approved (2026-12-25). For 59 he is choosing between three versions: one card, practice
-  first, day by day.
+- The finished mirror glass is approved (2026-12-25).
 - Every point an exam shows is a multiple of 10, as on the SAT (his rule, 2026-12-25). Skills showed single points
   before; now a section's skills add up to exactly what it lost (`inTens` in `lib/exams/reinforce.ts`).
-- Next: 59 (exams used up for the week), 51 ("You got it back").
+- 59 is built as version 1 (his pick, 2026-12-25): with the week's exams used up, "Fix what cost you the most points" takes
+  the gray label's place, from the last exam with mistakes left. With none left, the page says when the next one opens.
+- A missed skill shows at least 10 points whenever enough tens were lost. In simulated exams skills came out under ten 0 to 2%
+  of the time, and about 5% near 800; reported single misses on Bluebook cost 0 to 50, mostly 10 to 30.
+- Next: 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
 ## The streak is a flame (his word, 2026-12-23)
