@@ -63,7 +63,7 @@ clod = np.clip(over(tiny, side, ahead, 34) * 0.55 + over(tiny, side + 3, ahead, 
 crop = (own < 0.06) & (f["foot"] > 0)  # young rice, thick and bright, waiting to be set
 mud = (own > 0.965) & (f["foot"] > 0.15)  # a paddy or two is drained for the plough: clods, and the last water between them
 bank = np.clip(-f["foot"], 0, 1) * (1 - f["wild"])
-z = z + np.where(mud, 0.085 * clod, 0) + bank * (0.05 * over(tiny, side, ahead, 26) + 0.05 * over(tiny, side, ahead, 11) + 0.035 * over(tiny, side + 5, ahead, 4.5))
+z = z + np.where(mud, 0.085 * clod, 0) + bank * (0.06 * over(small, side, ahead, 36) + 0.05 * over(tiny, side, ahead, 26) + 0.05 * over(tiny, side, ahead, 11) + 0.035 * over(tiny, side + 5, ahead, 4.5))
 wet = np.where(mud, 0.10 - clod * 0.20, f["foot"])
 land = m.sheet("land", side, ahead, z, [("foot", wet), ("rise", f["rise"]), ("rim", f["rim"]), ("own", own), ("crop", crop), ("lush", lush(side, ahead)), ("slid", dug.slid(side, ahead)), ("wild", f["wild"]), ("blot", np.clip(0.5 + 0.25 * over(small, side, ahead, 160) + 0.13 * over(tiny, side, ahead, 31), 0, 1)), ("breath", np.clip(0.5 + 0.30 * over(blot, side, ahead * 2.4, 1500) + 0.14 * over(small, side, ahead * 2.4, 420), 0, 1))])
 p = m.Paint("land")
@@ -72,7 +72,7 @@ shore = p.sum("ADD", p.number("foot"), ragged)
 water = p.ramp(p.sum("ADD", shore, 0.5), (0.49, 0.0), (0.51, 1.0))
 damp = p.ramp(p.sum("ADD", shore, 0.7), (0.38, 0.0), (0.70, 1.0))  # the wet foot of every wall
 earth = p.mix(0.5, p.scan("red_laterite_soil_stones", "diff", 3.1), p.scan("red_laterite_soil_stones", "diff", 1.1, 1.1))
-earth = p.mix(p.ramp(p.number("blot"), (0.30, 0.0), (0.75, 1.0)), p.tone(earth, 0.520, 0.42, 0.78), p.tone(earth, 0.515, 0.66, 0.92))  # brown earth here, red earth there, never a line between
+earth = p.mix(p.ramp(p.number("blot"), (0.30, 0.0), (0.75, 1.0)), p.tone(earth, 0.538, 0.46, 0.80), p.tone(earth, 0.530, 0.70, 0.92))  # brown earth here, red earth there, never a line between
 earth = p.mix(p.sum("MULTIPLY", p.ramp(p.number("rim"), (0.25, 0.0), (0.9, 0.60)), p.sum("SUBTRACT", 1.0, p.number("lush"))), earth, p.tone(earth, 0.507, 0.66, 1.60))  # the trodden top dries pale
 earth = p.mix(p.sum("MULTIPLY", p.number("slid"), 0.8), earth, p.tone(earth, 0.500, 1.15, 0.95))  # fresh earth where a wall came down
 earth = p.mix(p.ramp(p.number("own"), (0.964, 0.0), (0.966, 0.92)), earth, (0.105, 0.074, 0.048, 1))  # ploughed mud is wet right through
@@ -93,7 +93,7 @@ p.put(p.sum("ADD", p.sum("ADD", p.sum("MULTIPLY", dull, p.sum("SUBTRACT", 1.0, w
 p.put(p.sum("ADD", 0.18, p.sum("MULTIPLY", water, 0.32)), p.body.inputs["Specular IOR Level"])
 p.body.inputs["IOR"].default_value = 2.4  # a film of dust and algae on still water throws back more sky than clean water does
 rough = p.node("ShaderNodeBump", 0.9)
-rough.inputs["Distance"].default_value = 0.07
+rough.inputs["Distance"].default_value = 0.13
 p.put(p.sum("ADD", p.relief("red_laterite_soil_stones", 1.7, 0.4), p.sum("MULTIPLY", p.relief("leafy_grass", 1.9), 0.6)), rough.inputs["Height"])
 level = p.node("ShaderNodeMix", water, data_type="VECTOR")
 ends = [s for s in level.inputs if s.type == "VECTOR" and s.enabled]
@@ -136,7 +136,7 @@ for near, far, apart, wide, kind in ((76, 135, 0.17, 0.17, low), (135, 250, 0.24
     x, y, bush, thick = x[ok], y[ok], bush[ok], thick[ok]
     print("walls", near, len(x), flush=True)
     kinds = [(kind, blade, 240, 0.30, 0.95, 0.4), (bent, tuft, 60, 0.25, 0.85, 0.4)]
-    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.34, k) for k in range(8)], x, y, ground, rng.lognormal(np.log(0.52), 0.50, len(x)) * (0.50 + 1.05 * thick) * np.clip(1 + 0.45 * over(small, x, y, 300), 0.4, 2.2) * (1 + 0.5 * bush), None, 0.02, 0.45, 0.14, 0.12)
+    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.34, k) for k in range(8)], x, y, ground, rng.lognormal(np.log(0.72), 0.50, len(x)) * (0.50 + 1.05 * thick) * np.clip(1 + 0.45 * over(small, x, y, 300), 0.4, 2.2) * (1 + 0.5 * bush), None, 0.02, 0.45, 0.14, 0.12)
 
 # ---- young rice, set by hand: the rows start from the lower wall and bend as it bends, waver, miss a plant, and end where
 # the planters went home. Every field has its own age: just set, or weeks old and nearly closed
