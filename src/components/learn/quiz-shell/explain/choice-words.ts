@@ -7,6 +7,25 @@ const lettersOf = (text: string) =>
     .replace(/[^\p{L}\p{N}]/gu, "")
     .toLowerCase();
 
+/** "it's", "its", "they're", "their": an apostrophe stands in one choice, and another has a word that begins as
+ *  that one does. "What's more," among transitions tests no apostrophe. */
+const apostropheTested = (choices: readonly string[]): boolean => {
+  const wordsOf = (c: string) => c.toLowerCase().match(/\p{L}[\p{L}'’]*/gu) ?? [];
+  return (
+    choices.every((c) => c.length < 24) &&
+    choices.some((c, i) =>
+      wordsOf(c).some(
+        (w) =>
+          /['’]/.test(w) &&
+          choices.some(
+            (other, k) =>
+              k !== i && wordsOf(other).some((o) => o !== w && o.slice(0, 2) === w.slice(0, 2))
+          )
+      )
+    )
+  );
+};
+
 /** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
@@ -22,8 +41,7 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
     choices.every(
       (c) => (c.length < 32 && /\bI{1,3}\b/.test(c)) || /^(?:none|neither)\b/i.test(c)
     ) ||
-    // "it's", "its", "they're", "their"
-    (choices.some((c) => /\p{L}['’]/u.test(c)) && choices.every((c) => c.length < 24)));
+    apostropheTested(choices));
 
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
  *  a guide quotes only its letters. Null when they are not math, or too much of it to be sure. */

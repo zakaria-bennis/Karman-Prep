@@ -129,7 +129,7 @@ export function MarkLayer() {
               boxes: valueBoxes(el, q, part),
               swatch: swatchOf(el, q, part),
             };
-          const ranges = rangesOf(el, part);
+          const ranges = rangesOf(el, part, marksOnly);
           // a choice has a background of its own, so its light lies inside it
           const host = /^[A-D]$/.test(part.in)
             ? el.querySelector(`[data-ink-choice="${part.in}"] [data-choice-marks]`)
@@ -138,7 +138,7 @@ export function MarkLayer() {
         })
         .filter((m) => m.boxes.length)
     );
-  }, [guide, q, tick, now?.fill]);
+  }, [guide, q, tick, now?.fill, marksOnly]);
 
   // a table too wide for the page slides to the numbers this step is about: the new ones first, and of
   // those the last column, since the names of the rows stay in sight at the left

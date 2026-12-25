@@ -99,3 +99,10 @@ it("does not cross out the apostrophe in question", () => {
 it("does not cross out Roman numerals", () => {
   expect(onlyMarksDiffer(["I only", "II only", "I and II", "Neither I nor II"])).toBe(true);
 });
+
+it("knows a tested apostrophe from a phrase that has one", () => {
+  expect(onlyMarksDiffer(["they're", "their", "there", "it's"])).toBe(true);
+  expect(onlyMarksDiffer(["whose", "who's", "that", "which"])).toBe(true);
+  expect(onlyMarksDiffer(["What’s more,", "However,", "For example,", "In addition,"])).toBe(false);
+  expect(onlyMarksDiffer(["That’s why", "Similarly,", "Still,", "Likewise,"])).toBe(false);
+});
