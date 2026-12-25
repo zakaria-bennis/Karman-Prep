@@ -31,6 +31,8 @@ export type Program = {
   also?: "aub" | "bocconi" | "kfupm" | "ap3";
   /** The same, for a program only one country's page lists. */
   note?: string;
+  /** Whose page the link opens, when it isn't the university's own. */
+  source?: string;
   url: string;
 };
 

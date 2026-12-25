@@ -118,6 +118,8 @@ describe("a country page", () => {
     );
     const row = (name: string) => screen.queryByRole("row", { name: new RegExp(`^${name}`) });
     expect(row("May 1")).toHaveTextContent("No center listed");
+    expect(row("May 1")!.querySelector("[data-label]")).toBeNull();
+    expect(row("June 5")!.querySelector("[data-label]")).not.toBeNull();
     rerender(<CountrySections country={countryAt("tunisia")!} lang="en" today="2027-03-07" />);
     expect(row("March 6")).toBeNull();
     expect(row("June 5")).toHaveTextContent("May 22, 4:59 a.m.");
@@ -132,6 +134,17 @@ describe("a country page", () => {
     rerender(<CountrySections country={pakistan} lang="en" today="2027-03-07" />);
     expect(screen.queryByText(/applications close January 27/)).toBeNull();
     expect(screen.queryByText(/build around March 6/)).toBeNull();
+  });
+
+  it("names the page each program's link opens", () => {
+    const { container } = render(
+      <CountrySections country={countryAt("kenya")!} lang="en" today="2026-12-24" />
+    );
+    const kensap = [
+      ...container.querySelectorAll('.spp-more a[href="https://kensap.org/impact/"]'),
+    ];
+    expect(kensap).toHaveLength(8);
+    for (const a of kensap) expect(a).toHaveTextContent("Read it on KenSAP's page");
   });
 
   it("shows the late deadline and its price, then that registration is closed", () => {

@@ -800,7 +800,7 @@
     margin-top: 6px;
     white-space: normal;
   }
-  .ks .spw-when tbody td:last-child::before {
+  .ks .spw-when tbody td[data-label]::before {
     content: attr(data-label) ": ";
     font-weight: 500;
   }

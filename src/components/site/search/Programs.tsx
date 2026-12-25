@@ -125,7 +125,7 @@ export default function Programs({
                   <div className="spp-more" hidden={!on}>
                     {more ? <p>{more}</p> : null}
                     <a href={p.url} rel="noopener">
-                      {W.readAt(p.at)}
+                      {W.readAt(p.source ?? p.at)}
                     </a>
                     {on ? (
                       <RowPlan at={at} state={state} goal={goal} label={W.planFor(goal)} />

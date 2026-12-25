@@ -22,6 +22,7 @@ const KENSAP: readonly Program[] = (
     at,
     name: `${went} students from Kenya`,
     average: COLLEGE_SAT.find((c) => c.name === name)!.sat,
+    source: "KenSAP",
     url: "https://kensap.org/impact/",
   }))
   .sort((a, b) => b.average - a.average);

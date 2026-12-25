@@ -35,6 +35,8 @@ export default function CountrySections({
   const guide = lang === "en" ? guideAt(country.slug) : undefined;
   const { taking, use } = page;
   const by = W.registerBy((lang === "fr" && country.cityFr) || country.city);
+  const hasDate = (t: SatTest) =>
+    !country.without?.includes(t.day) && stageOf(t, today) !== "closed";
   const closes = (t: SatTest) => {
     if (country.without?.includes(t.day)) return W.noCenter;
     const stage = stageOf(t, today);
@@ -105,7 +107,8 @@ export default function CountrySections({
                   <tr key={t.day}>
                     <th scope="row">{dayIn(lang, t.day)}</th>
                     <td>{taking.clash[t.day]}</td>
-                    <td data-label={by}>{closes(t)}</td>
+                    {/* on a phone the label stands before the date, so it goes when there is none */}
+                    <td data-label={hasDate(t) ? by : undefined}>{closes(t)}</td>
                   </tr>
                 ))}
               </tbody>
