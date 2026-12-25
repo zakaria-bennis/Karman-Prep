@@ -17,17 +17,12 @@ const WORDS: Record<Shown, string> = {
   failed: "The code didn't load",
 };
 
-/** The code as one shape: a square for each dark spot. */
+/** The code as one shape, drawn here with no outside service. */
 async function drawnCode(text: string): Promise<{ n: number; d: string }> {
-  const { default: qrcode } = await import("qrcode-generator");
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  let d = "";
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-  return { n, d };
+  const { qr, qrPath } = await import("@/lib/school/qr");
+  const cells = qr(text);
+  if (!cells) throw new Error("the address is too long for a code");
+  return { n: cells.length, d: qrPath(cells) };
 }
 
 export function PhoneCode({ phone, onDone }: { phone: PhoneCodes; onDone(done: WorkDone): void }) {
