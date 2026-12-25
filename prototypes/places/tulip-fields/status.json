@@ -1,8 +1,8 @@
 {
   "name": "Tulip fields",
   "where": "The Netherlands",
-  "step": 4,
-  "note": "Redrawn from higher up. The last check, the full build, is running. The blind test missed: 96 by day (limit 93) and 93 in the evening (limit 88)",
+  "step": 5,
+  "note": "Redrawn from higher up. The blind test missed: 96 by day (limit 93), 93 in the evening (limit 88). Every other check is done; waiting for a yes or no",
   "day": [96, 96],
   "evening": [93, 93],
   "since": "2026-12-25T09:45:00Z"
