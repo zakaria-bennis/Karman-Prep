@@ -1,4 +1,5 @@
-/* A small blank card in its metal (CardMark.tsx): a rim, a sunken field and one band of light across it. */
+/* A small blank card in its metal (CardMark.tsx): one plain piece with a band of light across it, and nothing drawn
+   inside it (founder, 2026-12-24: "It should just be one rectangle piece"). */
 .mark {
   --metal: transparent;
   --lit: transparent;
@@ -11,14 +12,6 @@
   background: linear-gradient(118deg, var(--metal) 26%, var(--lit) 47%, var(--metal) 66%);
   box-shadow: inset 0 0 0 1px var(--rim);
   vertical-align: middle;
-}
-
-.mark::after {
-  content: "";
-  position: absolute;
-  inset: 15% 18% 34%;
-  border-radius: 8%;
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 .mark[data-level="1"] {
