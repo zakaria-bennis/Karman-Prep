@@ -1,7 +1,20 @@
-// The Research page (company/ResearchSections.tsx, Gallery.tsx, lib/gallery): eight studies in a hall the visitor
-// walks through. The suite draws no WebGL, so here the page has to turn itself into the reading version, with every
-// word, number and link of the walked one. The walk's own path is tested in lib/gallery/plan.test.ts.
+// The Research page (company/ResearchSections.tsx, Gallery.tsx, lib/gallery): eight studies in a round museum hall that
+// is drawn live. The suite's browser has no WebGL, so what is tested here is the page every visitor can fall back on:
+// every word, number and link of the walked one, without the hall. The walk itself is looked at on a real graphics
+// card with scripts/dev/museum/page.mjs.
 import { expect, test } from "@playwright/test";
+
+test.describe("a device that cannot draw the hall", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+  test("gets the research as a page", async ({ page }) => {
+    await page.goto("/research");
+    const hall = page.locator("#top.gl");
+    await expect(hall).toHaveAttribute("data-booted", "");
+    await expect(hall).not.toHaveAttribute("data-walk", "", { timeout: 40_000 });
+    await expect(page.locator("#retrieval h2")).toBeVisible();
+    await expect(page.locator(".ft")).toBeAttached();
+  });
+});
 
 for (const [width, height] of [
   [1440, 900],
@@ -9,6 +22,7 @@ for (const [width, height] of [
 ] as const)
   test(`the research reads in full without the hall, at ${width} wide`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem("karman-research-read", "1"));
     await page.goto("/research");
     const hall = page.locator("#top.gl");
     await expect(hall).not.toHaveAttribute("data-walk", "", { timeout: 40_000 });

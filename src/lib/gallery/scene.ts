@@ -1,18 +1,18 @@
 /*
- * What stands in the research gallery: a hall of stone, oak and linen whose bays repeat, a doorway onto the valley at
- * its far end, and the eight works. The hall loads first; each work follows as the visitor comes near. Where the
- * works hang is plan.ts, how it is painted paint.ts; engine.ts decides when it draws.
+ * What stands in the museum: a round hall whose bays are all alike, so there are always enough of them ahead, and the
+ * eight exhibits, each in its own bay on every lap. The hall loads first; an exhibit follows as the visitor comes
+ * near. Where everything stands is plan.ts, how it is painted paint.ts; walk.ts decides when it is drawn.
  */
 import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
+  DataTexture,
+  DoubleSide,
   Group,
   HalfFloatType,
   LinearMipmapLinearFilter,
   Mesh,
+  NearestFilter,
   PerspectiveCamera,
-  Points,
+  PlaneGeometry,
   Scene,
   ShaderMaterial,
   Vector2,
@@ -23,109 +23,117 @@ import {
   type WebGLRenderer,
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
-import { round, sheet, solid, type Solid } from "./files";
-import { lettering } from "./lettering";
-import { automaton, type Machine, type Site } from "./machine";
-import { Sand } from "./sand";
-import { Slates } from "./slates";
-import { Tops } from "./tops";
-import { DUST_FRAG, DUST_VERT, FRAG, VERT, WORD_FRAG, WORD_VERT } from "./paint";
-import { DOOR_IN, END_BAY, PITCH, WORKS, standing, type Pose, type WorkKey } from "./plan";
+import { sheet, solid, track, type Solid, type Track } from "./files";
+import { CAST_FRAG, FRAG, INK_FRAG, INK_VERT, VERT } from "./paint";
+import { BAY, RADIUS, STOPS, WORKS, apart, lap, smooth, type Pose, type WorkKey } from "./plan";
 
-type Hour = "day" | "dusk";
+export type Hour = "day" | "dusk";
 type Uniforms = Record<string, IUniform>;
 
-const SCANS = ["floor", "plaster", "stone", "oak", "pale", "walnut", "linen", "cloth"] as const;
-/** What a surface needs besides its scan. */
-const TRAITS: Record<string, Record<string, string>> = {
-  floor: { FLOOR: "" },
-  brass: { METAL: "" },
-  glaze: { GLOSS: "0.6" },
-  pale: { GLOSS: "4.0" },
-  walnut: { GLOSS: "3.6" },
-  oak: { GLOSS: "4.4" },
-};
-
-/** The works that move, and what plays them. */
-const MACHINES: Partial<Record<WorkKey, { load(site: Site): Promise<Machine> }>> = {
-  retrieval: Sand,
-  spacing: Tops,
-  mixed: automaton("mixed"),
-  steps: automaton("steps"),
-  ai: Slates,
-};
+const HALL = ["wall", "ceiling", "floor", "far"] as const;
+/** From one bay behind the visitor to as far as the round wall can be seen. */
+const BEHIND = 1;
+const AHEAD = 6;
+/** The lamp over every exhibit (`lamp` in exhibits.py), in its bay's frame. */
+const LAMP = new Vector3(0.5, 4, 2.6);
+const FPS = 30;
+/** The pendulums swing on: the last whole swing of their film goes round. */
+const ROUND: Partial<Record<WorkKey, number>> = { spacing: 2.026 };
+/** The two drawings of the feedback exhibit: the middle of each, and its size. */
+const INKS = [-0.5, 0.5];
+const INK = { y: 1.98, size: 0.8, out: 0.0135 };
 
 /** One moment of the walk. */
 export interface Moment {
   pose: Pose;
-  /** Stops into the walk. */
   p: number;
-  /** 1 by day, 0 at dusk. */
+  /** 1 by day, 0 in the evening. */
   day: number;
-  time: number;
   /** Where the pointer leans the view, -1 to 1 each way. */
   lean: [number, number];
-  /** One exact second of what moves, for the picture scripts. */
-  hold?: number;
 }
 
-export class GalleryScene {
+interface Work {
+  group: Group;
+  track: Track;
+  /** The frame its film is at, and its size on the screen's picture of it. */
+  frame: IUniform;
+  casts: IUniform;
+  caster: Mesh;
+  inks: IUniform[];
+  sheets: Texture[];
+  drop: () => void;
+}
+interface BayPiece {
+  group: Group;
+  uniforms: Uniforms;
+}
+
+const plainShade = () => {
+  const t = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+  t.needsUpdate = true;
+  return t;
+};
+
+export class Museum {
   private scene = new Scene();
   private hall = new Group();
-  private camera = new PerspectiveCamera(40, 1, 0.12, 130);
+  private camera = new PerspectiveCamera(40, 1, 0.2, 60);
+  private lamp = new PerspectiveCamera(68, 1, 0.5, 9);
+  private castScene = new Scene();
   private mirror: WebGLRenderTarget;
-  private mirrored = "";
+  private cast: WebGLRenderTarget;
   private shared: Uniforms;
-  private scans: Partial<Record<(typeof SCANS)[number], Texture>> = {};
-  private works = new Map<WorkKey, Group>();
-  private machines = new Map<WorkKey, Machine>();
-  private asked = new Set<WorkKey>();
-  /** Every sheet of light on show, by file name, so a change of hour can fetch the other. */
-  private lights: { name: string; into: Uniforms }[] = [];
-  private lent = new Set<Hour>();
-  private notInMirror: Mesh[] = [];
-  private dust: Points;
-  private shade: Solid | null = null;
+  private bays: BayPiece[] = [];
+  private works = new Map<WorkKey, Work>();
+  private shades = new Map<WorkKey, Uniforms>();
+  private none = plainShade();
+  /** The seconds of film each exhibit has shown since the visitor came to it. */
+  private played = new Map<WorkKey, number>();
+  /** Every sheet of light on show, so a change of hour can fetch the other. */
+  private lights = new Map<string, { file: string; into: Uniforms; slot: string }>();
   private gone = new AbortController();
 
   private constructor(
     private renderer: WebGLRenderer,
-    private small: boolean,
-    private family: string
+    readonly small: boolean
   ) {
-    this.shared = {
-      uEye: { value: new Vector3() },
-      uDay: { value: 1 },
-      uTime: { value: 0 },
-      uHere: { value: 0 },
-      uRaw: { value: 0 },
-      uDim: { value: 1 },
-      uAroundDay: { value: null },
-      uAroundDusk: { value: null },
-      uMirror: { value: null },
-      uSize: { value: new Vector2(1, 1) },
-      uPixels: { value: 1 },
-    };
     this.mirror = new WebGLRenderTarget(8, 8, {
       type: HalfFloatType,
       generateMipmaps: true,
       minFilter: LinearMipmapLinearFilter,
     });
-    this.shared.uMirror.value = this.mirror.texture;
+    const size = small ? 512 : 1024;
+    this.cast = new WebGLRenderTarget(size, size, {
+      type: HalfFloatType,
+      minFilter: NearestFilter,
+      magFilter: NearestFilter,
+    });
+    this.lamp.position.copy(LAMP);
+    this.lamp.lookAt(0, 1.5, 0.3);
+    this.lamp.updateMatrixWorld();
+    this.shared = {
+      uEye: { value: new Vector3() },
+      uDay: { value: 1 },
+      uRaw: { value: 0 },
+      uMirror: { value: null },
+      uSize: { value: new Vector2(1, 1) },
+      uCast: { value: this.cast.texture },
+      uCastFrom: {
+        value: this.lamp.projectionMatrix.clone().multiply(this.lamp.matrixWorldInverse),
+      },
+      uLamp: { value: LAMP },
+    };
     this.scene.add(this.hall);
-    this.dust = this.specks(small ? 70 : 150);
-    this.scene.add(this.dust);
   }
 
   static async load(
     canvas: HTMLCanvasElement,
     small: boolean,
     soft: boolean,
-    family: string,
     hour: Hour
-  ): Promise<GalleryScene> {
-    const renderer = makeRenderer(canvas, small, soft, true, true);
-    const it = new GalleryScene(renderer, small, family);
+  ): Promise<Museum> {
+    const it = new Museum(makeRenderer(canvas, small, soft, true), small);
     try {
       await it.build(hour);
     } catch (e) {
@@ -137,278 +145,332 @@ export class GalleryScene {
 
   private async build(hour: Hour) {
     const { signal } = this.gone;
-    const [bay, door, shade] = await Promise.all([
-      solid("bay", signal),
-      solid("door", signal),
-      solid("shade", signal),
-      ...SCANS.map(async (n) => {
-        this.scans[n] = await this.fetch(n, true);
-      }),
-      this.lend(hour),
-    ]);
-    this.shade = shade;
-    const stone = await this.dress("bay", bay, hour);
-    for (let k = -1; k <= END_BAY; k++) this.hall.add(this.place(bay, stone, k * PITCH));
-    const end = this.place(door, await this.dress("door", door, hour), END_BAY * PITCH - DOOR_IN);
-    /* its sill lies on the floor */
-    end.position.y += 0.004;
-    this.hall.add(end);
+    const parts = await Promise.all(
+      HALL.map(async (name) => {
+        const s = await solid(name, signal);
+        const own = this.lit();
+        await this.light(name, name === "far" ? name : this.fit(name), own, hour);
+        return { name, s, own };
+      })
+    );
+    for (let i = 0; i <= BEHIND + AHEAD; i++) {
+      const uniforms: Uniforms = {
+        uShadeDay: { value: this.none },
+        uShadeDusk: { value: this.none },
+        uCasts: { value: 0 },
+      };
+      const group = new Group();
+      for (const { name, s, own } of parts)
+        group.add(
+          this.stand(
+            s,
+            { ...own, ...uniforms },
+            name === "floor" ? { HALL: "", FLOOR: "" } : { HALL: "" }
+          )
+        );
+      this.bays.push({ group, uniforms });
+      this.hall.add(group);
+    }
     await this.renderer.compileAsync(this.scene, this.camera);
   }
 
-  /** The view all round, for what shines, in one hour's light. */
-  private async lend(hour: Hour) {
-    if (this.lent.has(hour)) return;
-    const t = await round(`around-${hour}`);
-    this.shared[hour === "day" ? "uAroundDay" : "uAroundDusk"].value = t;
-    this.lent.add(hour);
+  private lit = (): Uniforms => ({ uLitDay: { value: null }, uLitDusk: { value: null } });
+  /** A phone gets the smaller sheets. `%` is where the hour goes in a name. */
+  private fit = (name: string) => `${name}-%${this.small ? "-s" : ""}`;
+
+  /** Fetches a sheet of light into its place, already on the graphics card: sent there later, it would make the walk
+   *  stutter. */
+  private async light(id: string, file: string, into: Uniforms, hour: Hour, slot = "uLit") {
+    this.lights.set(id, { file, into, slot });
+    const name = file.includes("%") ? file.replace("%", hour) : `${file}-${hour}`;
+    const t = await sheet(name, slot === "uLit");
+    if (this.gone.signal.aborted) return t.dispose();
+    this.renderer.initTexture(t);
+    into[slot + (hour === "day" ? "Day" : "Dusk")].value = t;
   }
 
-  private async lightUp(name: string, into: Uniforms, hour: Hour) {
-    into[hour === "day" ? "uLitDay" : "uLitDusk"].value = await this.fetch(`${name}-${hour}`);
-  }
-
-  /** A sheet, already on the graphics card: sent there while the visitor walks, it would make the walk stutter. */
-  private async fetch(name: string, repeats = false) {
-    const t = await sheet(name, repeats);
-    if (!this.gone.signal.aborted) this.renderer.initTexture(t);
-    return t;
-  }
-
-  /** The materials of one mesh, in the order of its groups. */
-  private async dress(
-    name: string,
-    s: Solid,
-    hour: Hour,
-    edgeless = false,
-    more: Record<string, string> = {},
-    known: Uniforms = {}
-  ) {
-    const moves = "MOVES" in more;
-    const corners = s.geometry.hasAttribute("day");
-    const own: Uniforms = {
-      uGrain: { value: s.grain },
-      uLitDay: { value: null },
-      uLitDusk: { value: null },
-    };
-    if (!corners && !moves) {
-      await this.lightUp(name, own, hour);
-      this.lights.push({ name, into: own });
-    }
-    return s.made.map((what) => {
-      const scan = this.scans[what as (typeof SCANS)[number]];
-      const defines: Record<string, string> = { ...TRAITS[what], ...more };
-      /* the tops are the one painted thing that turns: turned wood under lacquer */
-      if ("uSkin" in known && what === "plain") Object.assign(defines, { SKIN: "", GLOSS: "2.6" });
-      if (scan) defines.SCAN = "";
-      if (corners) defines.CORNERS = "";
-      if (edgeless) defines.EDGELESS = "";
-      if (what === "linen" && name === "bay") defines.CURTAIN = "";
-      return new ShaderMaterial({
+  private stand(s: Solid, uniforms: Uniforms, defines: Record<string, string>): Mesh {
+    const m = new Mesh(
+      s.geometry,
+      new ShaderMaterial({
         defines,
         uniforms: {
           ...this.shared,
-          ...own,
-          ...known,
-          uScan: { value: scan ?? null },
-          /* at dusk the wall keeps back, so the works and the words come forward */
-          uDim: { value: what === "plaster" ? 0.17 : 1 },
+          uMid: { value: new Vector3(...s.mid) },
+          uHalf: { value: new Vector3(...s.half) },
+          ...uniforms,
         },
         vertexShader: VERT,
         fragmentShader: FRAG,
-        transparent: edgeless,
-        depthWrite: !edgeless,
-      });
-    });
-  }
-
-  private place(s: Solid, materials: ShaderMaterial[], x: number): Mesh {
-    const m = new Mesh(s.geometry, materials);
-    m.position.set(s.mid[0] + x, s.mid[1], s.mid[2]);
-    m.scale.set(...s.half);
+        side: DoubleSide,
+      })
+    );
+    m.frustumCulled = false;
     return m;
   }
 
-  private specks(count: number): Points {
-    const seed = new Float32Array(count * 4);
-    let r = 7;
-    for (let i = 0; i < seed.length; i++) {
-      r = (r * 16807) % 2147483647;
-      seed[i] = r / 2147483647;
-    }
-    const g = new BufferGeometry();
-    g.setAttribute("position", new BufferAttribute(new Float32Array(count * 3), 3));
-    g.setAttribute("seed", new BufferAttribute(seed, 4));
-    const p = new Points(
-      g,
+  has = (key: WorkKey) => this.works.has(key);
+
+  /** Brings an exhibit in. */
+  async hang(key: WorkKey, hour: Hour) {
+    const { signal } = this.gone;
+    const still = this.lit();
+    const moving = this.lit();
+    const shade: Uniforms = {
+      uShadeDay: { value: this.none },
+      uShadeDusk: { value: this.none },
+    };
+    const own = [`${key}-still`, `${key}-moving`, `${key}-shade`];
+    const [a, b, run, ...inks] = await Promise.all([
+      solid(own[0], signal),
+      solid(own[1], signal),
+      track(`${key}-track`, signal),
+      ...(key === "feedback" ? INKS.map((_, i) => sheet(`feedback-ink${i}`)) : []),
+      this.light(own[0], this.fit(own[0]), still, hour),
+      this.light(own[1], this.fit(own[1]), moving, hour),
+      this.light(own[2], own[2], shade, hour, "uShade"),
+    ]);
+    if (signal.aborted) return;
+    const frame = { value: 0 };
+    const casts = { value: 0 };
+    const poses = { uPoses: { value: run.poses }, uFrame: frame };
+    const group = new Group();
+    const mover = this.stand(b, { ...moving, ...poses }, { MOVES: "" });
+    group.add(this.stand(a, { ...still, uCasts: casts }, {}), mover);
+    const caster = new Mesh(
+      b.geometry,
       new ShaderMaterial({
-        uniforms: this.shared,
-        vertexShader: DUST_VERT,
-        fragmentShader: DUST_FRAG,
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
+        defines: { MOVES: "" },
+        uniforms: (mover.material as ShaderMaterial).uniforms,
+        vertexShader: VERT,
+        fragmentShader: CAST_FRAG,
+        side: DoubleSide,
       })
     );
-    p.frustumCulled = false;
-    p.renderOrder = 5;
-    return p;
+    caster.frustumCulled = false;
+    const drawn = (inks.filter(Boolean) as Texture[]).map((t, i) => {
+      const clock = { value: 0 };
+      const m = new Mesh(
+        new PlaneGeometry(INK.size, INK.size),
+        new ShaderMaterial({
+          uniforms: { ...this.shared, uInk: { value: t }, uClock: clock },
+          vertexShader: INK_VERT,
+          fragmentShader: INK_FRAG,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
+      const turn = INKS[i] / RADIUS;
+      const r = RADIUS - INK.out;
+      m.position.set(r * Math.sin(turn), INK.y, RADIUS - r * Math.cos(turn));
+      m.rotation.y = -turn;
+      group.add(m);
+      return clock;
+    });
+    await this.renderer.compileAsync(group, this.camera, this.scene);
+    if (signal.aborted) return;
+    const sheets = inks.filter(Boolean) as Texture[];
+    this.shades.set(key, shade);
+    this.works.set(key, {
+      group,
+      track: run,
+      frame,
+      casts,
+      caster,
+      inks: drawn,
+      sheets,
+      drop: () => {
+        own.forEach((id) => this.lights.delete(id));
+        for (const u of [
+          ...Object.values(still),
+          ...Object.values(moving),
+          ...Object.values(shade),
+        ])
+          if (u.value !== this.none) (u.value as Texture | null)?.dispose();
+        for (const t of [run.poses, ...sheets]) t.dispose();
+        a.geometry.dispose();
+        b.geometry.dispose();
+      },
+    });
+    this.hall.add(group);
   }
 
-  /** Hangs a work, once. True when it is up. */
-  async hang(key: WorkKey, hour: Hour): Promise<boolean> {
-    if (this.asked.has(key) || !this.shade) return false;
-    this.asked.add(key);
-    const { signal } = this.gone;
-    const x = (WORKS.indexOf(key) + 1) * PITCH;
-    try {
-      const names = ["flat", "round"];
-      const parts = await Promise.all(names.map((n) => solid(`${key}-${n}`, signal)));
-      const kind = MACHINES[key];
-      const wall = kind ? await solid(`${key}-shade`, signal) : this.shade;
-      const machine = await kind?.load({
-        x,
-        small: this.small,
-        dress: (n, s, defines, uniforms) => this.dress(n, s, hour, false, defines, uniforms),
-        hall: this.shared,
-        signal,
-      });
-      const by: [Record<string, string>?, Uniforms?] = machine
-        ? [{ SHADED: "" }, machine.shared]
-        : [];
-      const dressed = await Promise.all([
-        this.dress(`${key}-shade`, wall, hour, true, ...by),
-        ...parts.map((s, i) => this.dress(`${key}-${names[i]}`, s, hour, false, ...by)),
-      ]);
-      if (signal.aborted) return false;
-      const group = new Group();
-      const shade = this.place(wall, dressed[0], x);
-      shade.renderOrder = 1;
-      this.notInMirror.push(shade);
-      group.add(shade, ...parts.map((s, i) => this.place(s, dressed[i + 1], x)));
-      const words = lettering(key, this.family);
-      if (words) {
-        const m = new Mesh(
-          words.geometry,
-          new ShaderMaterial({
-            uniforms: { ...this.shared, uWords: { value: words.picture } },
-            vertexShader: WORD_VERT,
-            fragmentShader: WORD_FRAG,
-            transparent: true,
-            depthWrite: false,
-          })
-        );
-        m.position.x = x;
-        m.renderOrder = 2;
-        this.notInMirror.push(m);
-        group.add(m);
-      }
-      /* its paint is mixed before it is looked at, for the same reason */
-      await this.renderer.compileAsync(group, this.camera, this.scene);
-      if (signal.aborted) return false;
-      this.works.set(key, group);
-      this.hall.add(group);
-      if (machine) {
-        this.machines.set(key, machine);
-        this.hall.add(machine.group);
-        await this.renderer.compileAsync(machine.group, this.camera, this.scene);
-      }
-      this.mirrored = "";
-      return true;
-    } catch (e) {
-      this.asked.delete(key);
-      if (signal.aborted) return false;
-      throw e;
+  /** Lets go of an exhibit far behind: a phone has little memory. */
+  drop(key: WorkKey) {
+    const w = this.works.get(key);
+    if (!w) return;
+    this.hall.remove(w.group);
+    w.drop();
+    this.works.delete(key);
+    this.shades.delete(key);
+  }
+
+  /** Fetches the other hour's light for all that stands, before the light turns. */
+  async turnTo(hour: Hour) {
+    await Promise.all(
+      [...this.lights].map(([id, { file, into, slot }]) => {
+        const now = into[slot + (hour === "day" ? "Day" : "Dusk")].value;
+        return now && now !== this.none ? undefined : this.light(id, file, into, hour, slot);
+      })
+    );
+  }
+
+  /** Lets go of the hour that is over. */
+  forget(hour: Hour) {
+    for (const { into, slot } of this.lights.values()) {
+      const u = into[slot + (hour === "day" ? "Day" : "Dusk")];
+      if (u.value !== this.none) (u.value as Texture | null)?.dispose();
+      u.value = slot === "uShade" ? this.none : null;
     }
   }
 
-  /** Fetches the other hour's light for all that hangs, before the light turns. */
-  async turnTo(hour: Hour) {
-    await Promise.all([
-      this.lend(hour),
-      ...this.lights
-        .filter(({ into }) => !into[hour === "day" ? "uLitDay" : "uLitDusk"].value)
-        .map(({ name, into }) => this.lightUp(name, into, hour)),
-    ]);
-    this.mirrored = "";
+  /** Lets the exhibits near the visitor play. True while one of them is moving. */
+  play(p: number, dt: number): boolean {
+    let busy = false;
+    for (const [key, w] of this.works) {
+      const away = Math.abs(apart(p, WORKS.indexOf(key) + 1));
+      const last = w.track.frames - 1;
+      let s = this.played.get(key) ?? 0;
+      if (away > 1.25) s = 0;
+      else if (s > 0 || away < 0.5) {
+        s += dt;
+        const again = ROUND[key];
+        if (s * FPS < last || again) busy = true;
+        else s = last / FPS;
+      }
+      this.played.set(key, s);
+      this.show(key, s);
+    }
+    return busy;
   }
 
-  /** True while something on the walls is moving by itself. */
-  get busy() {
-    return [...this.machines.values()].some((m) => m.busy);
+  /** One exact second of an exhibit's film. */
+  show(key: WorkKey, seconds: number) {
+    const w = this.works.get(key);
+    if (!w) return;
+    const last = w.track.frames - 1;
+    const again = ROUND[key];
+    let f = seconds * FPS;
+    if (again && f > last) f = last - again * FPS + ((f - last) % (again * FPS));
+    w.frame.value = Math.min(f, last - 0.001);
+    const i = Math.min(last, Math.floor(w.frame.value));
+    w.inks.forEach((u, k) => {
+      const line = w.track.clock[k];
+      u.value = line[i] + (line[Math.min(last, i + 1)] - line[i]) * (w.frame.value - i);
+    });
   }
 
   size(w: number, h: number) {
     this.renderer.setSize(w, h, false);
     this.shared.uSize.value.set(w, h);
-    this.shared.uPixels.value = h;
-    const s = this.small ? 0.3 : 0.45;
+    const s = this.small ? 0.3 : 0.4;
     this.mirror.setSize(Math.max(8, Math.round(w * s)), Math.max(8, Math.round(h * s)));
-    this.mirrored = "";
   }
 
-  draw({ pose, p, day, time, lean, hold }: Moment) {
+  private place(group: Group, bay: number) {
+    const a = bay * BAY;
+    group.position.set(Math.sin(a) * RADIUS, 0, -Math.cos(a) * RADIUS);
+    group.rotation.y = -a;
+  }
+
+  draw({ pose, p, day, lean }: Moment) {
     const { camera, shared, renderer } = this;
     const { width, height } = renderer.domElement;
-    const near = 0.12;
+    const near = 0.2;
     const up = pose.tall * near;
     const side = (up * width) / height;
     const shift = pose.lift * up;
-    camera.projectionMatrix.makePerspective(-side, side, up + shift, -up + shift, near, 130);
+    camera.projectionMatrix.makePerspective(-side, side, up + shift, -up + shift, near, 60);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    camera.position.set(pose.x + lean[0] * 0.13, pose.y - lean[1] * 0.06, pose.z);
-    /* the view stays on what the visitor is looking at while it leans */
-    camera.rotation.set(0, -pose.yaw + (lean[0] * 0.13) / Math.max(3, pose.z), 0);
+    /* the visitor keeps to one lap; the hall is the same on every one */
+    const round = Math.floor(p / STOPS) * STOPS;
+    const turn = pose.turn - round * BAY;
+    const r = RADIUS - pose.out;
+    const step = (lean[0] * 0.1) / r;
+    camera.position.set(
+      Math.sin(turn + step) * r,
+      pose.y - lean[1] * 0.05,
+      -Math.cos(turn + step) * r
+    );
+    camera.rotation.set(0, -(turn + step) - pose.yaw + (lean[0] * 0.1) / pose.out, 0);
     camera.updateMatrixWorld();
     shared.uEye.value.copy(camera.position);
     shared.uDay.value = day;
-    shared.uTime.value = time;
-    shared.uHere.value = pose.x + (pose.yaw < 0.2 ? 0 : 1.5);
 
-    for (const [key, g] of this.works) {
-      const x = (WORKS.indexOf(key) + 1) * PITCH;
-      g.visible = x > pose.x - 7 && x < pose.x + (pose.yaw > 0.1 ? 60 : 11);
-    }
+    const from = Math.floor(p - round) - BEHIND;
+    const nearest = lap(Math.round(p));
+    const casting = nearest > 0 && nearest <= WORKS.length ? WORKS[nearest - 1] : null;
+    const caster = casting ? this.works.get(casting) : undefined;
+    /* the shadow of what moves fades out before the next exhibit throws its own */
+    const cast = caster
+      ? (0.34 * day + 0.7 * (1 - day)) * (1 - smooth((Math.abs(apart(p, nearest)) - 0.36) / 0.12))
+      : 0;
+    for (const w of this.works.values()) w.group.visible = false;
+    this.bays.forEach((b, i) => {
+      const n = from + i;
+      this.place(b.group, n);
+      const k = lap(n);
+      const key = k > 0 && k <= WORKS.length ? WORKS[k - 1] : null;
+      const w = key ? this.works.get(key) : undefined;
+      const shade = key ? this.shades.get(key) : undefined;
+      b.uniforms.uShadeDay.value = shade?.uShadeDay.value ?? this.none;
+      b.uniforms.uShadeDusk.value = shade?.uShadeDusk.value ?? this.none;
+      b.uniforms.uCasts.value = w && w === caster ? cast : 0;
+      if (w && !w.group.visible) {
+        w.group.visible = true;
+        this.place(w.group, n);
+        w.casts.value = w === caster ? cast : 0;
+      }
+    });
 
-    for (const [key, machine] of this.machines) {
-      machine.group.visible = !!this.works.get(key)?.visible;
-      const away = Math.abs(p - WORKS.indexOf(key) - 1);
-      if (machine.group.visible) machine.update(renderer, time, away, day, hold);
-    }
-
-    /* the floor's picture of the hall, only when the visitor has moved, the light has turned or a work is moving */
-    const beat = this.busy ? Math.floor(time * 20) : 0;
-    const now = [pose.x, pose.z, pose.yaw, pose.tall, pose.lift, day, ...lean, beat]
-      .map((v) => v.toFixed(3))
-      .join();
-    if (now !== this.mirrored) {
-      this.mirrored = now;
-      this.hall.scale.y = -1;
-      this.dust.visible = false;
-      for (const m of this.notInMirror) m.visible = false;
-      shared.uRaw.value = 1;
-      shared.uMirror.value = null;
-      renderer.setRenderTarget(this.mirror);
-      /* where a window is, the sky */
-      const [r, g, b] = [0, 1, 2].map(
-        (i) => [1.3, 0.75, 0.62][i] * (1 - day) + [2.6, 2.9, 3.3][i] * day
-      );
-      renderer.setClearColor(0x000000, 1);
-      renderer.getContext().clearColor(r, g, b, 1);
-      renderer.autoClear = false;
-      renderer.getContext().clear(16384 | 256);
-      renderer.render(this.scene, camera);
+    if (caster && cast > 0.01) {
+      this.castScene.clear();
+      this.castScene.add(caster.caster);
+      renderer.setRenderTarget(this.cast);
+      renderer.setClearColor(0xffffff, 1);
+      renderer.getContext().clearColor(60, 0, 0, 1);
+      this.wipe();
+      renderer.render(this.castScene, this.lamp);
       renderer.autoClear = true;
-      renderer.setRenderTarget(null);
-      shared.uMirror.value = this.mirror.texture;
-      shared.uRaw.value = 0;
-      this.hall.scale.y = 1;
-      for (const m of this.notInMirror) m.visible = true;
     }
-    this.dust.visible = day > 0.05;
-    renderer.setClearColor(0x000000, 0);
+
+    /* the floor's picture of the hall */
+    this.hall.scale.y = -1;
+    shared.uRaw.value = 1;
+    shared.uMirror.value = null;
+    renderer.setRenderTarget(this.mirror);
+    const sky = [1.6, 1.75, 1.9].map((c, i) => c * day + [0.05, 0.08, 0.17][i] * (1 - day));
+    renderer.setClearColor(0x000000, 1);
+    renderer.getContext().clearColor(sky[0], sky[1], sky[2], 1);
+    this.wipe();
     renderer.render(this.scene, camera);
-    renderer.domElement.style.opacity = String(standing(p));
+    renderer.autoClear = true;
+    renderer.setRenderTarget(null);
+    shared.uMirror.value = this.mirror.texture;
+    shared.uRaw.value = 0;
+    this.hall.scale.y = 1;
+
+    /* where the roof is open: the sky */
+    renderer.setClearColor(0x000000, 1);
+    renderer
+      .getContext()
+      .clearColor(
+        0.98 * day + 0.1 * (1 - day),
+        0.985 * day + 0.13 * (1 - day),
+        0.98 * day + 0.2 * (1 - day),
+        1
+      );
+    this.wipe();
+    renderer.render(this.scene, camera);
+    renderer.autoClear = true;
+  }
+
+  /** Clears to a color of our own, brighter than white if need be. */
+  private wipe() {
+    const gl = this.renderer.getContext();
+    this.renderer.autoClear = false;
+    this.renderer.state.buffers.depth.setMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
   finish() {
@@ -418,16 +480,12 @@ export class GalleryScene {
 
   dispose() {
     this.gone.abort();
-    this.scene.traverse((o) => {
-      if (!(o instanceof Mesh || o instanceof Points)) return;
-      o.geometry.dispose();
-      for (const m of [o.material].flat() as ShaderMaterial[]) {
-        for (const u of Object.values(m.uniforms)) (u.value as Texture | null)?.dispose?.();
-        m.dispose();
-      }
-    });
-    for (const m of this.machines.values()) m.dispose();
+    for (const w of this.works.values()) w.drop();
+    this.forget("day");
+    this.forget("dusk");
     this.mirror.dispose();
+    this.cast.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 }

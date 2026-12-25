@@ -1,16 +1,16 @@
-// The Research page: a gallery the visitor walks through (founder, 2026-12-24: "almost like you were going through an
-// art gallery", "both beautiful and easy to navigate", never at the cost of reading the research). Eight studies, one
-// work of art for each, made from that study's own numbers, with what it found and what Karman does because of it.
+// The Research page: a museum the visitor walks through (founder, 2026-12-24: photorealistic, "very easy to scroll", and
+// there so that people "actually read the research"). Eight studies, one moving exhibit for each, made from that
+// study's own numbers, with what it found and what Karman does because of it.
 // Then a week at Karman, with the studies behind each part of it, and the close.
 // The words are ordinary text in the page, so they can be read, found and copied with or without the hall: without
-// scripts, with motion held still, on a device that cannot draw it, or when the visitor asks (Gallery.tsx), the same
-// studies stand one under another with a photograph of each work.
+// scripts, with motion held still, or when the visitor asks (Gallery.tsx), the same studies stand one under another
+// with a photograph of each exhibit.
 // Words: site-copy.ts, sections 81 to 84. Styles: gallery.css. The hall: lib/gallery.
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { GALLERY_BOOT } from "@/lib/gallery/boot";
-import { OUT, WORKS, type WorkKey } from "@/lib/gallery/plan";
+import { LAPS, STOPS, WORKS, type WorkKey } from "@/lib/gallery/plan";
 import { section } from "@/lib/marketing/site-copy";
 import Gallery from "./Gallery";
 import { Close } from "./parts";
@@ -47,7 +47,7 @@ export default function ResearchSections() {
       <section
         className="gl"
         id="top"
-        style={{ "--stops": OUT + 1 } as CSSProperties}
+        style={{ "--stops": LAPS * STOPS } as CSSProperties}
         suppressHydrationWarning
       >
         <script dangerouslySetInnerHTML={{ __html: GALLERY_BOOT }} />
@@ -57,7 +57,7 @@ export default function ResearchSections() {
             jump: open.jump,
             before: open.before,
             after: open.after,
-            week: week.headline,
+            week: week.short,
             read: open.read,
             walk: open.walk,
           }}
@@ -79,17 +79,19 @@ export default function ResearchSections() {
           </div>
         </div>
         <ol className="gl-works">
-          {WORKS.map((key, i) => (
-            <li className="gl-stop" id={key} key={key} style={{ "--k": i + 1 } as CSSProperties}>
+          {WORKS.map((key) => (
+            <li className="gl-stop" id={key} key={key}>
               <article className="gl-pin" aria-labelledby={`${key}-h`}>
-                {["day", "dusk"].map((hour) => (
+                {/* one for each mode: a browser only fetches the one that shows */}
+                {(["day", "dusk"] as const).map((hour) => (
                   // eslint-disable-next-line @next/next/no-img-element -- a small still, asked for only when it shows
                   <img
-                    className={`gl-still ${hour}`}
+                    className="gl-still"
                     key={hour}
+                    data-hour={hour}
                     src={`/gallery/still-${key}-${hour}.webp`}
                     width={960}
-                    height={866}
+                    height={960}
                     loading="lazy"
                     decoding="async"
                     alt=""
@@ -148,6 +150,11 @@ export default function ResearchSections() {
               </div>
             ))}
           </dl>
+          {/* walked, the hall has no end to put this at */}
+          <div className="go-row gl-go">
+            <Btn label={close.button} href={ROUTES.start} />
+            <p>{close.text}</p>
+          </div>
         </div>
       </section>
 

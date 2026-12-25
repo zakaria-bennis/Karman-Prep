@@ -1,126 +1,109 @@
 /*
- * Reads what scripts/dev/gallery/pack.py wrote into public/gallery: meshes as one deflated file each, and light and
- * scans as pictures.
+ * Reads what scripts/dev/museum/pack.py wrote into public/gallery: meshes and tracks as one deflated file each, and
+ * the light on them as pictures.
  */
 import {
   BufferAttribute,
   BufferGeometry,
+  DataTexture,
+  FloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
-  RepeatWrapping,
+  RGBAFormat,
   type Texture,
 } from "three";
 import { picture, texture } from "@/lib/places/kit";
 
-const at = (file: string) =>
-  `${(globalThis as { __galleryBase?: string }).__galleryBase ?? "/gallery/"}${file}`;
+const KINDS = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array } as const;
 
-const KINDS = {
-  i1: Int8Array,
-  u1: Uint8Array,
-  i2: Int16Array,
-  u2: Uint16Array,
-  u4: Uint32Array,
-} as const;
-
-interface Head {
+interface Shape {
   mid: [number, number, number];
   half: [number, number, number];
-  grain: number;
-  /** What each run of corners is made of. */
-  groups: [string, number, number][];
   parts: [string, keyof typeof KINDS, number, number][];
 }
 
+/** A mesh in its bay's own frame; its points lie between -1 and 1 and are put in place by `half` and `mid`. */
 export interface Solid {
   geometry: BufferGeometry;
-  mid: Head["mid"];
-  half: Head["half"];
-  grain: number;
-  made: string[];
+  mid: Shape["mid"];
+  half: Shape["half"];
 }
 
-export function unpack(raw: ArrayBuffer): Solid {
+/** One deflated file: its header, and where its numbers start. */
+async function unzip<T>(name: string, signal: AbortSignal): Promise<[T, ArrayBuffer, number]> {
+  const res = await fetch(`/gallery/${name}.bin`, { signal });
+  if (!res.ok || !res.body) throw new Error(`gallery: ${name} ${res.status}`);
+  const raw = await new Response(
+    res.body.pipeThrough(new DecompressionStream("deflate"))
+  ).arrayBuffer();
   const long = new DataView(raw).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as Head;
-  const g = new BufferGeometry();
-  let from = 4 + long;
-  for (const [name, kind, size, count] of head.parts) {
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as T;
+  return [head, raw, 4 + long];
+}
+
+export async function solid(name: string, signal: AbortSignal): Promise<Solid> {
+  const [head, raw, start] = await unzip<Shape>(name, signal);
+  const geometry = new BufferGeometry();
+  let from = start;
+  for (const [what, kind, size, count] of head.parts) {
     const Kind = KINDS[kind];
     const flat = new Kind(raw, from, size * count);
     from += Math.ceil(flat.byteLength / 4) * 4;
-    if (name === "index") {
-      g.setIndex(new BufferAttribute(flat, 1));
+    if (what === "index") {
+      geometry.setIndex(new BufferAttribute(flat, 1));
       continue;
     }
     /* one column after another in the file; side by side for the graphics card, padded to whole words */
-    const wide = kind === "i2" || kind === "u2" ? size + (size % 2) : Math.ceil(size / 4) * 4;
+    const wide = size + (size % 2);
     const mixed = new Kind(wide * count);
     for (let s = 0; s < size; s++)
       for (let i = 0; i < count; i++) mixed[i * wide + s] = flat[s * count + i];
-    g.setAttribute(name, new BufferAttribute(mixed, wide, true));
+    geometry.setAttribute(what, new BufferAttribute(mixed, wide, what !== "part"));
   }
-  head.groups.forEach(([, start, count], k) => g.addGroup(start, count, k));
-  return {
-    geometry: g,
-    mid: head.mid,
-    half: head.half,
-    grain: head.grain,
-    made: head.groups.map(([n]) => n),
-  };
+  return { geometry, mid: head.mid, half: head.half };
 }
 
-/** One deflated file, as plain numbers. */
-export async function unzip(name: string, signal: AbortSignal): Promise<ArrayBuffer> {
-  const res = await fetch(at(`${name}.bin`), { signal });
-  if (!res.ok || !res.body) throw new Error(`gallery: ${name} ${res.status}`);
-  return new Response(res.body.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
+/** How an exhibit moves, 30 frames a second: three points of the picture for each part, one row for each frame. */
+export interface Track {
+  poses: DataTexture;
+  frames: number;
+  /** How far each ink drawing has come, frame by frame. */
+  clock: number[][];
 }
 
-/**
- * Pictures whose points are plain numbers: how high the sand is, or when a line was drawn. Whole steps, each kept as
- * what is left after a guess from the two before it.
- */
-export function numbers(raw: ArrayBuffer) {
-  const long = new DataView(raw).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, long))) as {
-    size: number;
-    steps: number[];
-    maps: string[];
-  };
-  const area = head.size * head.size;
-  const bytes = new Uint8Array(raw, 4 + long);
-  const maps: Record<string, Float32Array> = {};
-  head.maps.forEach((name, k) => {
-    const from = k * area * 2;
-    const map = new Float32Array(area);
-    let sum = 0;
-    let step = 0;
-    for (let i = 0; i < area; i++) {
-      if (i % head.size === 0) sum = step = 0;
-      step += ((bytes[from + i] | (bytes[from + area + i] << 8)) << 16) >> 16;
-      sum += step;
-      map[i] = sum * head.steps[k];
+/** Numbers of each part in a frame: place, size, turn, growth. */
+const COLUMNS = 9;
+
+export async function track(name: string, signal: AbortSignal): Promise<Track> {
+  const [head, raw, start] = await unzip<{
+    frames: number;
+    movers: number;
+    reach: number[];
+    clock?: number[][];
+  }>(name, signal);
+  const { frames, movers, reach } = head;
+  const steps = new Int16Array(raw, start, frames * movers * COLUMNS);
+  const wide = movers * 3;
+  const out = new Float32Array(wide * frames * 4);
+  let i = 0;
+  for (let m = 0; m < movers; m++)
+    for (let c = 0; c < COLUMNS; c++) {
+      let sum = 0;
+      for (let f = 0; f < frames; f++) {
+        sum = ((sum + steps[i++]) << 16) >> 16;
+        out[(f * wide + m * 3) * 4 + c] = (sum / 32767) * reach[c];
+      }
     }
-    maps[name] = map;
-  });
-  return { size: head.size, maps };
+  const poses = new DataTexture(out, wide, frames, RGBAFormat, FloatType);
+  poses.needsUpdate = true;
+  return { poses, frames, clock: head.clock ?? [] };
 }
 
-export const solid = async (name: string, signal: AbortSignal): Promise<Solid> =>
-  unpack(await unzip(name, signal));
-
-/** A scan that repeats, or a sheet of light that does not. */
-export async function sheet(name: string, repeats = false): Promise<Texture> {
-  const t = texture(await picture(at(`${name}.webp`)), repeats);
-  t.minFilter = repeats ? LinearMipmapLinearFilter : LinearFilter;
-  t.generateMipmaps = repeats;
-  return t;
-}
-
-/** The view all the way round, blurred step by step for rougher things. */
-export async function round(name: string): Promise<Texture> {
-  const t = await sheet(name, true);
-  t.wrapS = RepeatWrapping;
+/** A picture of numbers. What is looked at from the side or from afar gets smaller copies. */
+export async function sheet(name: string, copies = true): Promise<Texture> {
+  const t = texture(await picture(`/gallery/${name}.webp`));
+  t.minFilter = copies ? LinearMipmapLinearFilter : LinearFilter;
+  t.generateMipmaps = copies;
+  t.anisotropy = copies ? 4 : 1;
   return t;
 }

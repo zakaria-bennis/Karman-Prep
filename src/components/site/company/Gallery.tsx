@@ -1,17 +1,28 @@
 "use client";
 
-// The hall on the Research page (lib/gallery) and the ways through it: the page's own scrolling, the list of studies
-// along the bottom, the arrows beside it, the left and right keys, and a sideways swipe. All of them only scroll the
-// page to a stop, so nothing is ever taken over. The words are in ResearchSections.tsx and fade in at their stop.
+// The museum on the Research page (lib/gallery) and the ways round it: the page's own scrolling, the list of studies
+// along the bottom, the arrows beside it, the left and right keys, and a sideways drag. All of them only scroll the
+// page, so nothing is ever taken over and nothing holds the visitor back. The hall is round: the page is many laps
+// long, opens in the middle, and goes back there unseen while the visitor rests, so there is always more of it both
+// ways. The words are in ResearchSections.tsx and fade in at their stop.
 //
-// The section is either walked (data-walk) or read as a plain page. It is walked when this device can draw it and
-// nothing asks for stillness; GALLERY_BOOT decides that before the first paint, and "Read it as a page" remembers
-// the visitor's choice. If the hall cannot be drawn after all, the page turns to reading by itself.
+// The section is either walked (data-walk) or read as a plain page. It is walked when nothing asks for stillness;
+// GALLERY_BOOT decides that before the first paint, and "Read it as a page" remembers the visitor's choice.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { letCanvasGo } from "@/lib/flight/gl";
-import { zoomed } from "@/lib/flight/hold";
 import { READ_KEY, walks } from "@/lib/gallery/boot";
-import { WORKS, settled, spoken, stacked, type Room } from "@/lib/gallery/plan";
+import {
+  HOME,
+  LAPS,
+  STOPS,
+  WEEK,
+  WORKS,
+  lap,
+  nearest,
+  spoken,
+  stacked,
+  type Room,
+} from "@/lib/gallery/plan";
+import { Walk } from "@/lib/gallery/walk";
 import { motionPaused } from "../live/motion";
 
 interface Words {
@@ -24,7 +35,6 @@ interface Words {
   walk: string;
 }
 
-const LAST = WORKS.length;
 /** The page's own bar and the way through, in pixels: a work and its words stand between them. */
 const BAR = 92;
 const RAIL = 84;
@@ -53,15 +63,15 @@ export default function Gallery({ words, names }: { words: Words; names: string[
 
   const root = useCallback(() => document.getElementById("top"), []);
 
-  /** Scrolls the page to a stop of the walk. */
+  /** Scrolls the page to a stop of the walk, the short way round. */
   const go = useCallback(
     (k: number, smooth = true) => {
       const el = root();
       if (!el) return;
-      const to = Math.min(LAST, Math.max(0, k));
-      const top = el.getBoundingClientRect().top + scrollY + to * step(el);
-      /* a far jump dips and is there (lib/gallery/engine.ts); a step glides */
-      const near = Math.abs(top - scrollY) < 2 * step(el);
+      const to = nearest(scrolled(el), lap(k));
+      const top = el.offsetTop + to * step(el);
+      /* a far jump dips the picture and is there (lib/gallery/walk.ts); a step glides */
+      const near = Math.abs(top - scrollY) < 2.3 * step(el);
       scrollTo({ top, behavior: smooth && near ? "smooth" : "instant" });
     },
     [root]
@@ -73,21 +83,24 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       const el = root();
       if (!el || walk === "walk" in el.dataset) return;
       const line = innerHeight * 0.4;
-      const stops = [...el.querySelectorAll<HTMLElement>(".gl-stop")];
+      const stops = stopsOf(el);
       const here = walk
         ? (study ?? stops.findLastIndex((s) => s.getBoundingClientRect().top < line))
-        : Math.round((scrollY - el.offsetTop) / step(el));
-      const below = document.documentElement.scrollHeight - scrollY;
-      const past = el.getBoundingClientRect().bottom < line;
-      if (walk) el.dataset.walk = "";
-      else delete el.dataset.walk;
-      if (past)
-        scrollTo({ top: document.documentElement.scrollHeight - below, behavior: "instant" });
-      else if (walk) go(Math.max(0, here), false);
-      else if (here > 0) stops[Math.min(here, LAST)].scrollIntoView({ behavior: "instant" });
+        : lap(Math.round(scrolled(el)));
+      if (walk) {
+        el.dataset.walk = "";
+        scrollTo({
+          top: el.offsetTop + (HOME + Math.max(0, here)) * step(el),
+          behavior: "instant",
+        });
+      } else {
+        delete el.dataset.walk;
+        if (here > 0) stops[here].scrollIntoView({ behavior: "instant" });
+        else scrollTo({ top: 0, behavior: "instant" });
+      }
       setWalking(walk);
     },
-    [go, root]
+    [root]
   );
 
   useEffect(() => {
@@ -97,7 +110,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     if (!("booted" in el.dataset) && walks()) el.dataset.walk = "";
     const on = "walk" in el.dataset;
     setWalking(on);
-    setOffer(!on && "WebGL2RenderingContext" in window && "DecompressionStream" in window);
+    setOffer(!on);
     /* the footer's button and the device's own setting: held still means reading */
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => {
@@ -118,29 +131,29 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const el = root();
     const ks = document.getElementById("ks");
     if (!walking || !el || !stage.current || !ks) return;
-    /* a canvas that was let go cannot draw again, so every walk has its own */
     const c = stage.current.appendChild(document.createElement("canvas"));
     const letGo = () => {
-      letCanvasGo(c);
+      /* Safari keeps a canvas's memory until its size is nothing */
+      c.width = c.height = 0;
       c.remove();
     };
-    let gone = false;
-    let dispose = () => {};
-    const pins = [...el.querySelectorAll<HTMLElement>(".gl-pin")];
+    /* a fresh visit opens in the middle of the laps; one that comes back stands where it left */
+    if (scrolled(el) < 1) scrollTo({ top: el.offsetTop + HOME * step(el), behavior: "instant" });
+    const pins = stopsOf(el).map((s) => s.querySelector<HTMLElement>(".gl-pin") ?? s);
     /* the words keep their size and a work takes the room they leave: on a small screen, or with larger text, the
        work gets smaller, and when there is no fair room left the page is read instead */
     const fit = () => {
       const says = [...el.querySelectorAll<HTMLElement>("li .gl-say")];
-      const need = Math.max(
-        ...says.map(
-          (s) =>
-            s.lastElementChild!.getBoundingClientRect().bottom -
-            s.firstElementChild!.getBoundingClientRect().top
-        )
+      const needs = says.map(
+        (s) =>
+          s.lastElementChild!.getBoundingClientRect().bottom -
+          s.firstElementChild!.getBoundingClientRect().top
       );
+      says.forEach((s, i) => s.style.setProperty("--need", `${needs[i].toFixed(0)}px`));
+      const need = Math.max(...needs);
       const tall = pins[0].offsetHeight;
       const wide = c.clientWidth / c.clientHeight;
-      let fits = need <= says[0].clientHeight + 1;
+      let fits = need <= tall - 2 * RAIL;
       if (stacked(wide)) {
         const low = Math.min(0.54 * tall, tall - RAIL - need);
         fits = low - BAR >= 140;
@@ -155,138 +168,148 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       return false;
     };
     if (!fit()) return letGo();
+    void document.fonts.ready.then(() => c.isConnected && fit());
     const speak = (p: number) => {
       pins.forEach((pin, k) => {
         const on = spoken(k, p);
         pin.style.setProperty("--on", on.toFixed(3));
         pin.toggleAttribute("data-off", on < 0.5);
       });
-      const k = Math.round(p);
-      if (p >= 0) setAt(k);
-      el.toggleAttribute("data-out", p > LAST + 0.3);
+      setAt(lap(Math.round(p)));
     };
-    void import("@/lib/gallery/engine").then(
-      async ({ Walk }) => {
-        if (gone) return;
-        await document.fonts?.ready;
-        const family = getComputedStyle(ks).fontFamily;
-        const walk = new Walk(c, family, {
-          room: () => room.current,
-          scrolled: () => (scrollY - el.offsetTop) / step(el),
-          night: () => ks.dataset.mode === "dark",
-          onReady: () => {
-            setUp(true);
-            ks.dataset.gallery = "ready";
-          },
-          onWalk: speak,
-        });
-        const mode = new MutationObserver(() => walk.wake());
-        mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
-        dispose = () => {
-          mode.disconnect();
-          walk.dispose();
-        };
-        if (gone) return dispose();
-        const drawn = await walk.start();
-        if (gone || drawn) return;
-        ks.dataset.gallery = "no";
-        turn(false);
-        setOffer(false);
+    const walk = new Walk(c, {
+      room: () => room.current,
+      night: () => ks.dataset.mode === "dark",
+      scrolled: () => scrolled(el),
+      onReady: () => {
+        setUp(true);
+        ks.dataset.gallery = "ready";
       },
-      () => turn(false)
-    );
+      onWalk: speak,
+    });
+    speak(scrolled(el));
+    void walk.start().then((stands) => {
+      /* no graphics card: the same words as a plain page, with photographs of the exhibits */
+      if (!stands && c.isConnected) turn(false);
+    });
     /* a link inside the page (the list, the week's studies) goes to the study's stop */
     const onLink = (e: MouseEvent) => {
       const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
-      const k = a ? WORKS.indexOf(a.hash.slice(1) as (typeof WORKS)[number]) : -1;
+      const k = a ? stopOf(a.hash) : -1;
       if (k < 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       history.replaceState(null, "", a!.hash);
-      go(k + 1);
+      go(k);
     };
-    const inside = () => {
-      const r = el.getBoundingClientRect();
-      return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.9;
-    };
-    const now = () => Math.round((scrollY - el.offsetTop) / step(el));
+    const now = () => Math.round(scrolled(el));
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey || !inside()) return;
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
       if ((e.target as Element).matches?.("input, select, textarea, [contenteditable]")) return;
       if (e.key === "ArrowRight") go(now() + 1);
       else if (e.key === "ArrowLeft") go(now() - 1);
     };
     /* the keyboard can reach a link that waits out of sight: walk to it */
     const onFocus = (e: FocusEvent) => {
-      const pin = (e.target as Element).closest(".gl-pin");
-      const k = pin ? pins.indexOf(pin as HTMLElement) : -1;
-      if (k >= 0 && k !== now()) go(k, false);
+      const k = pins.findIndex((pin) => pin.contains(e.target as Element));
+      if (k >= 0 && k !== lap(now())) go(k, false);
     };
-    /* a scroll that ends between two studies finishes its step; any new scroll takes over at once */
-    let last = scrollY;
-    let forward = true;
-    let held = false;
-    let idle = 0;
-    const onScroll = () => {
-      if (Math.abs(scrollY - last) > 1) forward = scrollY > last;
-      last = scrollY;
-      clearTimeout(idle);
-      idle = window.setTimeout(settle, 170);
+    /* the hall runs sideways, so a sideways drag or two fingers on a trackpad walk along it too */
+    let glide = 0;
+    const slide = (dx: number) =>
+      scrollBy({ top: (dx / innerWidth) * step(el) * 1.15, behavior: "instant" });
+    const onWheel = (e: WheelEvent) => {
+      cancelAnimationFrame(glide);
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) slide(e.deltaX);
     };
-    const settle = () => {
-      if (held || zoomed()) return;
-      const k = settled((scrollY - el.offsetTop) / step(el), forward);
-      if (k !== null) go(k);
-    };
-    let from: [number, number, number] | null = null;
+    let from: { x: number; y: number; at: number; pace: number; way: "" | "x" | "y" } | null = null;
     const onDown = (e: TouchEvent) => {
-      held = true;
+      cancelAnimationFrame(glide);
       const t = e.touches[0];
-      from = e.touches.length === 1 ? [t.clientX, t.clientY, performance.now()] : null;
+      from =
+        e.touches.length === 1
+          ? { x: t.clientX, y: t.clientY, at: performance.now(), pace: 0, way: "" }
+          : null;
     };
-    const onUp = (e: TouchEvent) => {
-      held = e.touches.length > 0;
-      if (!held) onScroll();
+    const onDrag = (e: TouchEvent) => {
       if (!from) return;
-      const t = e.changedTouches[0];
-      const [dx, dy] = [t.clientX - from[0], t.clientY - from[1]];
-      if (
-        Math.abs(dx) > 44 &&
-        Math.abs(dx) > Math.abs(dy) * 1.8 &&
-        performance.now() - from[2] < 700
-      )
-        go(now() + (dx < 0 ? 1 : -1));
-      from = null;
+      const t = e.touches[0];
+      const [dx, dy] = [from.x - t.clientX, from.y - t.clientY];
+      if (!from.way && Math.hypot(dx, dy) < 8) return;
+      from.way ||= Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+      if (from.way === "y") return;
+      const time = performance.now();
+      const pace = dx / Math.max(1, time - from.at);
+      from = { ...from, x: t.clientX, at: time, pace: from.pace * 0.4 + pace * 0.6 };
+      slide(dx);
+    };
+    const onUp = () => {
+      rest();
+      if (from?.way !== "x" || performance.now() - from.at > 90) return;
+      let { pace } = from;
+      let last = performance.now();
+      const on = (time: number) => {
+        const dt = Math.min(40, time - last);
+        last = time;
+        slide(pace * dt);
+        pace *= Math.exp(-dt / 420);
+        if (Math.abs(pace) > 0.02) glide = requestAnimationFrame(on);
+      };
+      glide = requestAnimationFrame(on);
+    };
+    /* many laps from the middle, and still: back to the same place in the middle lap */
+    let idle = 0;
+    const rest = () => {
+      clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        const laps = Math.round((scrolled(el) - HOME) / STOPS);
+        if (Math.abs(laps) > LAPS / 4)
+          scrollBy({ top: -laps * STOPS * step(el), behavior: "instant" });
+      }, 900);
+    };
+    /* the logo goes back the way the visitor came in, to the very place they left */
+    const onLogo = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a.mark");
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      if (!cameFromHere()) return;
+      e.preventDefault();
+      history.back();
     };
     addEventListener("resize", fit);
     document.addEventListener("click", onLink);
-    addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("touchcancel", onUp, { passive: true });
+    document.addEventListener("click", onLogo);
+    addEventListener("scroll", rest, { passive: true });
+    addEventListener("wheel", onWheel, { passive: true });
     addEventListener("keydown", onKey);
-    el.addEventListener("focusin", onFocus);
-    el.addEventListener("touchstart", onDown, { passive: true });
-    el.addEventListener("touchend", onUp, { passive: true });
+    document.addEventListener("focusin", onFocus);
+    addEventListener("touchstart", onDown, { passive: true });
+    addEventListener("touchmove", onDrag, { passive: true });
+    addEventListener("touchend", onUp, { passive: true });
+    addEventListener("touchcancel", onUp, { passive: true });
     /* a link from elsewhere to one study */
     const onHash = () => {
-      const k = WORKS.indexOf(location.hash.slice(1) as (typeof WORKS)[number]);
-      if (k >= 0) go(k + 1, false);
+      const k = stopOf(location.hash);
+      if (k >= 0) go(k, false);
     };
     onHash();
     addEventListener("hashchange", onHash);
     return () => {
-      gone = true;
-      dispose();
+      walk.dispose();
       setUp(false);
       delete ks.dataset.gallery;
+      cancelAnimationFrame(glide);
+      clearTimeout(idle);
       removeEventListener("resize", fit);
       document.removeEventListener("click", onLink);
+      document.removeEventListener("click", onLogo);
       removeEventListener("hashchange", onHash);
-      clearTimeout(idle);
-      removeEventListener("scroll", onScroll);
-      el.removeEventListener("touchcancel", onUp);
+      removeEventListener("scroll", rest);
+      removeEventListener("wheel", onWheel);
       removeEventListener("keydown", onKey);
-      el.removeEventListener("focusin", onFocus);
-      el.removeEventListener("touchstart", onDown);
-      el.removeEventListener("touchend", onUp);
+      document.removeEventListener("focusin", onFocus);
+      removeEventListener("touchstart", onDown);
+      removeEventListener("touchmove", onDrag);
+      removeEventListener("touchend", onUp);
+      removeEventListener("touchcancel", onUp);
       pins.forEach((p) => {
         p.style.removeProperty("--on");
         p.removeAttribute("data-off");
@@ -313,7 +336,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     /* where the visitor reads, from before the page changed its width */
     const note = () => {
       if (!cramped.current || !el || innerWidth !== tried.current) return;
-      const stops = [...el.querySelectorAll(".gl-stop")];
+      const stops = stopsOf(el);
       reading = stops.findLastIndex((s) => s.getBoundingClientRect().top < innerHeight * 0.4);
     };
     addEventListener("scroll", note, { passive: true });
@@ -345,12 +368,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
         </button>
       ) : null}
       <nav className="gl-rail" aria-label={words.rail}>
-        <button
-          type="button"
-          aria-label={words.before}
-          disabled={at < 1}
-          onClick={() => go(at - 1)}
-        >
+        <button type="button" aria-label={words.before} onClick={() => go(at - 1)}>
           <Chevron back />
         </button>
         <ol>
@@ -361,6 +379,11 @@ export default function Gallery({ words, names }: { words: Words; names: string[
               </a>
             </li>
           ))}
+          <li>
+            <a href="#week" aria-current={at === WEEK ? "step" : undefined}>
+              {words.week}
+            </a>
+          </li>
         </ol>
         <label className="gl-pick">
           <span className="gl-hide">{words.jump}</span>
@@ -368,7 +391,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
             value={at}
             onChange={(e) => {
               const k = Number(e.target.value);
-              if (k > LAST) choose(false);
+              if (k === STOPS) choose(false);
               else go(k);
             }}
           >
@@ -378,20 +401,13 @@ export default function Gallery({ words, names }: { words: Words; names: string[
                 {n}
               </option>
             ))}
+            <option value={WEEK}>{words.week}</option>
             {/* a phone has no room for the button below */}
-            <option value={LAST + 1}>{words.read}</option>
+            <option value={STOPS}>{words.read}</option>
           </select>
           <Chevron />
         </label>
-        <button
-          type="button"
-          aria-label={at < LAST ? words.after : words.week}
-          onClick={() =>
-            at < LAST
-              ? go(at + 1)
-              : document.getElementById("week")?.scrollIntoView({ behavior: "smooth" })
-          }
-        >
+        <button type="button" aria-label={words.after} onClick={() => go(at + 1)}>
           <Chevron />
         </button>
         <button className="gl-read" type="button" onClick={() => choose(false)}>
@@ -402,7 +418,29 @@ export default function Gallery({ words, names }: { words: Words; names: string[
   );
 }
 
-/** One stop of the walk, in the page's pixels: a screen, by the size that does not change as a phone's bars hide. */
-function step(el: HTMLElement): number {
-  return el.offsetHeight / Number(el.style.getPropertyValue("--stops")) || innerHeight;
+/** The stops in the order they are walked: the entrance, the eight studies, the week. */
+const stopsOf = (el: HTMLElement) => [
+  ...el.querySelectorAll<HTMLElement>(".gl-stop"),
+  document.getElementById("week")!,
+];
+
+/** The stop a link inside the page means, or -1. */
+function stopOf(hash: string): number {
+  if (hash === "#week") return WEEK;
+  const k = WORKS.indexOf(hash.slice(1) as (typeof WORKS)[number]);
+  return k < 0 ? -1 : k + 1;
+}
+
+/** One stop of the walk, in the page's pixels, by the size that does not change as a phone's bars hide. */
+const step = (el: HTMLElement) => el.offsetHeight / (LAPS * STOPS) || innerHeight;
+/** How far the page has scrolled, in stops. */
+const scrolled = (el: HTMLElement) => (scrollY - el.offsetTop) / step(el);
+
+/** True when the page before this one was ours, so going back stays on the site. */
+function cameFromHere(): boolean {
+  try {
+    return history.length > 1 && new URL(document.referrer).origin === location.origin;
+  } catch {
+    return false;
+  }
 }

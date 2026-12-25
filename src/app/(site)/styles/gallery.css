@@ -1,12 +1,12 @@
-/* The Research page: a gallery the visitor walks through (company/ResearchSections.tsx, Gallery.tsx, lib/gallery).
-   Walked (data-walk), the section is one screen for each stop; the hall stays on the screen while the page scrolls,
-   and each study's words wait at their own stop. Read, the same studies stand one under another, each with a
-   photograph of its work. The words sit straight on the gallery's wall: no boxes. */
+/* The Research page: a round museum the visitor walks through (company/ResearchSections.tsx, Gallery.tsx, lib/gallery).
+   Walked (data-walk), the page is many laps long; the hall and the words of the stop in front of the visitor hold
+   still on the screen while it scrolls. Read, the same studies stand one under another, each with a photograph of its
+   exhibit. The words sit straight on the hall's silk, in the frame beside the exhibit: no boxes. */
 .ks:has(.gl) {
-  --gl-veil: 236 232 226;
+  --gl-veil: 226 214 196;
 }
 .ks[data-mode="dark"]:has(.gl) {
-  --gl-veil: 30 20 30;
+  --gl-veil: 14 24 25;
 }
 .ks .gl {
   --gl-ink: #1d1a22;
@@ -102,11 +102,27 @@
 }
 
 /* ---------- walked ---------- */
+/* one stop is a little less than a screen of scrolling */
 .ks .gl[data-walk] {
-  height: calc(var(--stops) * 100svh);
+  height: calc(var(--stops) * 88svh);
+  /* the hall, then the words of every stop, the week's too, then the list */
+  z-index: auto;
+  touch-action: pan-y;
+}
+/* a scroll bar would show an end that is not there, and a sideways push must not leave the page */
+html:has(.ks .gl[data-walk]) {
+  scrollbar-width: none;
+  overscroll-behavior: none;
+}
+html:has(.ks .gl[data-walk])::-webkit-scrollbar {
+  display: none;
+}
+.ks:has(.gl[data-walk]) :is(.ft, .gl ~ :not(.gl-week)) {
+  display: none;
 }
 .ks .gl[data-walk] .gl-stage {
   position: sticky;
+  z-index: 1;
   top: 0;
   display: block;
   height: 100svh;
@@ -119,68 +135,46 @@
   /* a phone's bars hide as the page scrolls: the hall already reaches under them */
   height: 100lvh;
   display: block;
+  transition: opacity 0.2s ease;
 }
-/* a photograph of the hall from its entrance, where the live one will stand, until that is drawn
-   (scripts/dev/gallery/stills.mjs) */
+.ks .gl-stage canvas[data-dip] {
+  opacity: 0;
+}
+/* a photograph of the hall from its entrance, until the hall itself stands there */
 .ks .gl-stage::before {
   content: "";
   position: absolute;
+  z-index: 1;
   inset: 0;
   height: 100lvh;
-  background: url("/gallery/hall-day.webp") 50% 50% / auto 100%;
+  background: url("/gallery/open-day.webp") 50% 50% / cover;
   transition: opacity 0.7s ease;
 }
 .ks[data-mode="dark"] .gl-stage::before {
-  background-image: url("/gallery/hall-dusk.webp");
-}
-@media (min-aspect-ratio: 19/10) {
-  .ks .gl-stage::before {
-    background-size: cover;
-  }
-}
-@media (max-aspect-ratio: 112/100) {
-  .ks .gl-stage::before {
-    background-image: url("/gallery/hall-tall-day.webp");
-  }
-  .ks[data-mode="dark"] .gl-stage::before {
-    background-image: url("/gallery/hall-tall-dusk.webp");
-  }
+  background-image: url("/gallery/open-dusk.webp");
 }
 .ks .gl-stage[data-up]::before {
   opacity: 0;
 }
-/* a far jump passes through the wall's own color */
-.ks .gl-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  height: 100lvh;
-  background: rgb(var(--gl-veil));
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-.ks .gl-stage:has(canvas[data-dip])::after {
-  opacity: 1;
-}
-/* a stop's words hold still from two stops before it to two after, and fade by where the visitor stands */
-.ks .gl[data-walk] .gl-stop {
-  position: absolute;
-  top: calc(max(0, var(--k, 0) - 2) * 100svh);
-  bottom: calc(max(0, var(--stops) - var(--k, 0) - 3) * 100svh);
-  left: 0;
-  right: 0;
-  pointer-events: none;
+/* every stop's words stand on the same screen and fade by where the visitor is */
+.ks .gl[data-walk] :is(.gl-stop, .gl-works) {
+  display: contents;
 }
 .ks .gl[data-walk] .gl-pin {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  z-index: 1;
+  inset: 0;
   height: 100svh;
   opacity: var(--on, 0);
+  pointer-events: none;
 }
 .ks .gl[data-walk] .gl-open .gl-pin {
   opacity: var(--on, 1);
 }
-.ks .gl[data-walk] .gl-pin:not([data-off]) :is(.gl-say) {
+.ks .gl[data-walk] .gl-pin[data-off] {
+  visibility: hidden;
+}
+.ks .gl[data-walk] .gl-pin:not([data-off]) .gl-say {
   pointer-events: auto;
 }
 .ks .gl[data-walk] .gl-still {
@@ -188,18 +182,31 @@
 }
 .ks .gl[data-walk] .gl-say {
   position: absolute;
-  top: 84px;
+  /* the second frame of the wall: plan.ts stands the visitor so that it is always here */
+  top: max(84px, 40% - var(--need, 420px) / 2);
   bottom: 84px;
-  left: 53%;
-  width: min(39%, 560px);
+  left: calc(50% + min(10.6svh, 6.9vw));
+  width: min(54.6svh, 35.4vw);
+  align-content: start;
+}
+.ks .gl[data-walk] li :is(p, .gl-karman h3) {
+  font-size: clamp(14.5px, min(1.25vw, 2.25svh), 19px);
+}
+.ks .gl[data-walk] li h2 {
+  font-size: clamp(24px, min(3vw, 4.7svh), 46px);
+}
+.ks .gl[data-walk] li .gl-src {
+  font-size: clamp(14px, min(1.05vw, 1.8svh), 16px);
 }
 .ks .gl[data-walk] .gl-open .gl-say {
+  top: 84px;
   left: max(var(--gutter), (100% - 1360px) / 2);
   width: min(54%, 760px);
+  align-content: center;
 }
 /* the words come out of the wall's own light */
-.ks .gl[data-walk] .gl-open .gl-pin::before,
-.ks .gl[data-walk] li .gl-pin::before {
+.ks .gl[data-walk] .gl-pin::before,
+.ks .gl[data-walk] ~ .gl-week::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -208,17 +215,21 @@
 .ks .gl[data-walk] .gl-open .gl-pin::before {
   background: linear-gradient(
     90deg,
-    rgb(var(--gl-veil) / 0.86) 12%,
-    rgb(var(--gl-veil) / 0.6) 44%,
+    rgb(var(--gl-veil) / 0.9) 12%,
+    rgb(var(--gl-veil) / 0.7) 44%,
     rgb(var(--gl-veil) / 0) 74%
   );
 }
 .ks .gl[data-walk] li .gl-pin::before {
-  background: linear-gradient(90deg, rgb(var(--gl-veil) / 0) 46%, rgb(var(--gl-veil) / 0.5) 62%);
+  background: radial-gradient(
+    ellipse min(52svh, 34vw) 50svh at calc(50% + min(38svh, 24.6vw)) 40%,
+    rgb(var(--gl-veil) / 0.66) 45%,
+    rgb(var(--gl-veil) / 0) 100%
+  );
 }
 
 /* in the hall nothing scrolls up under the page's bar: a breath of the wall's color is enough behind it */
-.ks.lit:has(.gl[data-walk]:not([data-out])) .hd::before {
+.ks.lit:has(.gl[data-walk]) .hd::before {
   bottom: -44px;
   opacity: 1;
   background: linear-gradient(rgb(var(--gl-veil) / 0.88) 30%, rgb(var(--gl-veil) / 0));
@@ -238,9 +249,6 @@
   justify-content: center;
   gap: 4px;
   padding: 26px max(76px, var(--gutter)) 16px;
-  transition:
-    opacity 0.35s,
-    visibility 0.35s;
 }
 .ks .gl-rail::before {
   content: "";
@@ -248,10 +256,6 @@
   z-index: -1;
   inset: 0 0 -140px;
   background: linear-gradient(rgb(var(--gl-veil) / 0), rgb(var(--gl-veil) / 0.82) 44px);
-}
-.ks .gl[data-out] .gl-rail {
-  opacity: 0;
-  visibility: hidden;
 }
 .ks .gl-rail ol {
   display: flex;
@@ -297,14 +301,9 @@
   cursor: pointer;
   transition:
     background-color 0.2s,
-    opacity 0.2s,
     transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.ks .gl-rail > button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.ks .gl-rail > button:not(.gl-read):not(:disabled):active {
+.ks .gl-rail > button:not(.gl-read):active {
   transform: scale(0.92);
 }
 .ks .gl-rail svg {
@@ -353,7 +352,7 @@
   .ks .gl-rail li a:hover {
     background-size: calc(100% - 2 * clamp(7px, 0.85vw, 13px)) 2px;
   }
-  .ks .gl-rail > button:not(.gl-read):not(:disabled):hover {
+  .ks .gl-rail > button:not(.gl-read):hover {
     background: color-mix(in srgb, var(--gl-ink) 18%, transparent);
   }
 }
@@ -419,6 +418,10 @@
   .ks .gl-rail .gl-read {
     display: none;
   }
+  /* a phone has one screen for the week: what there is, and the studies are one tap away in the list */
+  .ks .gl[data-walk] ~ .gl-week::before {
+    background: rgb(var(--gl-veil) / 0.9);
+  }
 }
 /* a phone on its side */
 @media (max-height: 520px) and (min-aspect-ratio: 112/100) {
@@ -471,8 +474,8 @@
   padding: clamp(28px, 5vh, 56px) 0;
   scroll-margin-top: 90px;
 }
-.ks[data-mode="dark"] .gl-still.day,
-.ks:not([data-mode="dark"]) .gl-still.dusk {
+.ks:not([data-mode="dark"]) .gl-still[data-hour="dusk"],
+.ks[data-mode="dark"] .gl-still[data-hour="day"] {
   display: none;
 }
 .ks .gl-still {
@@ -500,8 +503,75 @@
 }
 
 /* ---------- a week at Karman ---------- */
-.ks .gl[data-walk] + .gl-week {
-  margin-top: -8svh;
+/* walked, it is a stop like the others: written across a whole bay of the wall */
+.ks .gl[data-walk] ~ .gl-week {
+  --gl-ink: #1d1a22;
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  height: 100svh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--gl-ink);
+  opacity: var(--on, 0);
+  pointer-events: none;
+}
+.ks[data-mode="dark"] .gl[data-walk] ~ .gl-week {
+  --gl-ink: #fff6e8;
+}
+.ks .gl[data-walk] ~ .gl-week[data-off] {
+  visibility: hidden;
+}
+.ks .gl[data-walk] ~ .gl-week::before {
+  background: radial-gradient(
+    ellipse 66vw 70vh at 50% 48%,
+    rgb(var(--gl-veil) / 0.93) 50%,
+    rgb(var(--gl-veil) / 0) 100%
+  );
+}
+.ks .gl[data-walk] ~ .gl-week .mist {
+  display: none;
+}
+.ks .gl[data-walk] ~ .gl-week .pg-in {
+  position: absolute;
+  inset: 84px 0;
+  display: grid;
+  align-content: center;
+  width: min(1080px, 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0;
+}
+.ks .gl[data-walk] ~ .gl-week:not([data-off]) :is(a, .btn) {
+  pointer-events: auto;
+}
+.ks .gl[data-walk] ~ .gl-week .rv {
+  opacity: 1;
+  transform: none;
+}
+.ks .gl[data-walk] ~ .gl-week h2 {
+  max-width: none;
+  font-size: clamp(26px, 2.7vw, 42px);
+}
+.ks .gl[data-walk] ~ .gl-week dl {
+  margin-top: clamp(10px, 2svh, 24px);
+}
+.ks .gl[data-walk] ~ .gl-week dl > div {
+  padding: clamp(9px, 1.7svh, 20px) 0;
+}
+.ks .gl[data-walk] ~ .gl-week :is(h3, p) {
+  font-size: clamp(14.5px, 1.95svh, 17px);
+  line-height: 1.42;
+}
+.ks .gl-week .gl-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: clamp(8px, 1.6svh, 20px);
+}
+.ks .gl:not([data-walk]) ~ .gl-week .gl-go {
+  display: none;
 }
 .ks .gl-week h2 {
   max-width: 14em;
@@ -555,5 +625,37 @@
   .ks .gl-week dl > div:has(dd:nth-of-type(3)) {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+}
+@media (max-width: 860px) {
+  .ks .gl[data-walk] ~ .gl-week .gl-behind {
+    display: none;
+  }
+  .ks .gl[data-walk] ~ .gl-week dl > div,
+  .ks .gl[data-walk] ~ .gl-week dl > div:has(dd:nth-of-type(3)) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: clamp(7px, 1.1svh, 12px) 0;
+  }
+  .ks .gl[data-walk] ~ .gl-week .pg-in {
+    inset: 84px 0 92px;
+  }
+  .ks .gl[data-walk] ~ .gl-week dt {
+    font-size: 18px;
+  }
+  .ks .gl[data-walk] ~ .gl-week h2 {
+    font-size: 23px;
+  }
+  .ks .gl[data-walk] ~ .gl-week .gl-go p {
+    display: none;
+  }
+  .ks .gl[data-walk] ~ .gl-week .btn {
+    min-height: 0;
+    padding-block: 13px;
+  }
+}
+@media (max-width: 860px) and (max-height: 760px) {
+  .ks .gl[data-walk] ~ .gl-week dd p {
+    display: none;
   }
 }
