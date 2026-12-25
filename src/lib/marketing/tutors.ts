@@ -1,4 +1,4 @@
-// The tutors pictured on the home page (TutorArc.tsx): real people, shown by first name and last initial
+// The tutors pictured on the home page (TutorArc.tsx) and the About page (AboutWho.tsx): real people, shown by first name and last initial
 // (founder, 2026-12-23). The name is what pops up when that tutor is at the top of the arc.
 
 export interface TutorPhoto {
@@ -12,6 +12,8 @@ export interface TutorPhoto {
   kind?: string;
   /** A line of this tutor's own under the name, in place of the kind's. */
   line?: string;
+  /** Who started Karman: the About page opens its people with this one (AboutWho.tsx). */
+  founder?: true;
 }
 
 const photo = (file: string) => `/site/tutors/people/${file}.webp`;
@@ -20,7 +22,12 @@ const photo = (file: string) => `/site/tutors/people/${file}.webp`;
 export const TUTOR_PHOTOS: TutorPhoto[] = [
   { src: photo("yeamin-a"), name: "Yeamin A.", kind: "Published writers" },
   { src: photo("sarah-d"), name: "Sarah D.", kind: "Peer-reviewed researchers" },
-  { src: photo("zakaria-b"), name: "Zakaria B.", line: "Founder. Top 1% on the SAT." },
+  {
+    src: photo("zakaria-b"),
+    name: "Zakaria B.",
+    line: "Founder. Top 1% on the SAT.",
+    founder: true,
+  },
   { src: photo("mohammed-a"), name: "Mohammed A.", kind: "Professors" },
   { src: photo("zaynab-b"), name: "Zaynab B.", line: "Scored a perfect 1600 on the SAT." },
   { src: photo("zeeshawn-w"), name: "Zeeshawn W.", kind: "Medical students" },

@@ -12,7 +12,7 @@
 //
 // Sections: 1 to 14 the home page (2 and 3 are Feature.tsx's rows, which no page
 // shows today), 21 to 29 the SAT Program, 31 to 36 private tutoring, 51 to 56 the
-// guarantee, 58 the pricing page, 61 to 65 About, 71 the FAQ, 81 to 83 the
+// guarantee, 58 the pricing page, 61 to 66 About, 71 the FAQ, 81 to 83 the
 // research, 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
 // tutors' page, 90 the photos' alt text. "## Site" holds the header, menu,
 // footer and the loading and form messages ("form ...").
@@ -393,6 +393,13 @@ note: Catch us breaking one and you can quote this page back at us.
 headline: Try Karman for free.
 text: Your student gets ${FREE.questionLimit} practice questions and a full-length practice test. You see exactly how we teach before you spend a dollar. No catch.
 button: Get your study plan
+
+## 66 About: who is behind Karman
+headline: Karman started with one tutor.
+text: {name} taught more than ${TR.studentsTutored.replace("+", "")} students one-on-one for the SAT. They gained ${TR.averageGain} points on average.
+team: Karman is that teaching, now with a team behind it.
+source: ${TR.sourceLabel}
+credentials: Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
 ## 71 FAQ
 next start: The week of {start}.
