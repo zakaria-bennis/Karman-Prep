@@ -97,6 +97,14 @@ describe("a photo by phone", () => {
     expect(late).not.toHaveBeenCalled();
   });
 
+  it("a photo on its side is turned by the phone, and the computer goes on waiting", async () => {
+    const { id, code } = await open();
+    const lies = check({ ok: false, why: "turned", top: "right" });
+    expect(await photoFrom(code, JPEG, db, lies, NOW)).toEqual({ state: "turned", top: "right" });
+    expect(await lookAt("s", id, db, NOW)).toEqual({ state: "reading" });
+    expect(await photoFrom(code, JPEG, db, check(found()), NOW)).toEqual({ state: "done" });
+  });
+
   it("runs out, is ended by a new code, and shows its result to nobody else", async () => {
     const { id, code } = await open();
     expect(await lookAt("another", id, db, NOW)).toEqual({ state: "gone" });

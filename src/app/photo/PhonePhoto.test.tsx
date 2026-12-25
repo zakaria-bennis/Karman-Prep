@@ -14,6 +14,11 @@ vi.mock("@/components/portal-kit/JoinFrame", () => ({
 vi.mock("@/components/learn/quiz-shell/work/photo", () => ({
   jpegOfFile: async (f: File) => (f.name === "broken" ? null : "data:image/jpeg;base64,/9j/"),
   blobOf: () => new Blob(["x"]),
+  // the turning itself is tested in work.test.tsx
+  sendUpright: async <R,>(p: string, send: (p: string) => Promise<R>, topOf: (r: R) => unknown) => {
+    const said = await send(p);
+    return topOf(said) ? send(p) : said;
+  },
 }));
 import { PhonePhoto } from "./PhonePhoto";
 
@@ -51,6 +56,21 @@ it("sends the photo with the code, and says where to look", async () => {
   expect(await screen.findByText("Look at your computer.")).toBeTruthy();
   expect(calls.map((c) => c.method)).toEqual(["GET", "POST", "POST"]);
   expect(calls[1].headers).toEqual({ "x-photo-code": "code-1" });
+});
+
+it("a photo on its side is sent again by itself; still not upright, it is another try", async () => {
+  render(<PhonePhoto />);
+  await ready();
+  says = [{ state: "turned", top: "left" }, { state: "done" }];
+  photo();
+  expect(await screen.findByText("Look at your computer.")).toBeTruthy();
+  cleanup();
+  says = [{ state: "open" }];
+  render(<PhonePhoto />);
+  await ready();
+  says = Array(2).fill({ state: "turned", top: "left" });
+  photo();
+  expect(await screen.findByText(/couldn't read any math/)).toBeTruthy();
 });
 
 it("a lost connection or a file that cannot be opened is another try", async () => {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { InkOp, InkStroke } from "@/lib/quiz/ink/types";
 import type { Judged } from "@/lib/quiz/check-work/pieces";
-import { shownPart } from "./photo";
+import { sendUpright, shownPart } from "./photo";
 import { erasedOf, layoutOf } from "./picture";
 import { fromTyped, toTyped } from "@/lib/quiz/check-work/typed-line";
 import { YourWork } from "./YourWork";
@@ -241,6 +241,44 @@ describe("a photo of paper", () => {
     await round();
     expect(take).toHaveBeenCalledWith(result);
     expect(screen.queryByText("Use this camera")).toBeNull();
+  });
+
+  it("sets a photo upright once, whichever way it lies", async () => {
+    const drawn: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      translate: () => {},
+      drawImage: () => {},
+      rotate: (by: number) => drawn.push(Math.round((by * 180) / Math.PI)),
+    } as never);
+    const size = { w: 0, h: 0 };
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(function (
+      this: HTMLCanvasElement
+    ) {
+      [size.w, size.h] = [this.width, this.height];
+      return "data:image/jpeg;base64,turned";
+    });
+    vi.stubGlobal(
+      "Image",
+      class {
+        naturalWidth = 40;
+        naturalHeight = 30;
+        decode = async () => {};
+      }
+    );
+    for (const [top, by, w] of [
+      ["left", 90, 30],
+      ["down", 180, 40],
+      ["right", 270, 30],
+    ] as const) {
+      const send = vi.fn(async (_: string) => top);
+      await sendUpright("photo", send, (said) => said);
+      expect(send.mock.calls.map((c) => c[0])).toEqual(["photo", "data:image/jpeg;base64,turned"]);
+      expect([drawn.pop(), size.w]).toEqual([by, w]);
+    }
+    const upright = vi.fn(async (_: string) => undefined);
+    await sendUpright("photo", upright, (said) => said);
+    expect(upright).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
   });
 
   it("sends only the part of the camera's picture that is on the screen", () => {

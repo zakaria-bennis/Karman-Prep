@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { JoinFrame } from "@/components/portal-kit/JoinFrame";
 import { kit } from "@/components/portal-kit/kit";
 import frame from "@/components/portal-kit/joinFrame.module.css";
-import { blobOf, jpegOfFile } from "@/components/learn/quiz-shell/work/photo";
+import { blobOf, jpegOfFile, sendUpright } from "@/components/learn/quiz-shell/work/photo";
 import type { PhoneSaid } from "@/lib/quiz/check-work/by-phone";
 import { PHOTO_WORDS } from "@/lib/quiz/check-work/photo-words";
 
@@ -43,7 +43,11 @@ export function PhonePhoto() {
     setBusy(true);
     const picture = await jpegOfFile(taken);
     const now = picture
-      ? await send(code.current, picture).catch((): PhoneSaid => ({ state: "again" }))
+      ? await sendUpright(
+          picture,
+          (p) => send(code.current, p),
+          (s) => s.top
+        ).catch((): PhoneSaid => ({ state: "again" }))
       : ({ state: "again" } as const);
     setSaid(now);
     setBusy(false);
@@ -68,14 +72,14 @@ export function PhonePhoto() {
         <p role="status">{state === "done" ? "Look at your computer." : PHOTO_WORDS.limit}</p>
       </JoinFrame>
     );
-  const again = state === "blank" || state === "again";
+  const again = state === "blank" || state === "turned" || state === "again";
   return (
     <JoinFrame title="Photo of your work">
       <p role="status">
         {busy
           ? "Reading your photo"
           : again
-            ? PHOTO_WORDS[state === "blank" ? "blank" : "error"]
+            ? PHOTO_WORDS[state === "again" ? "error" : "blank"]
             : "Fit your work for this question in the photo."}
       </p>
       <input
