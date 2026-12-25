@@ -144,7 +144,7 @@ export function ExamEnding({
                         {skill.missed} missed of {skill.total}
                       </span>
                     </span>
-                    {/* a skill that cost less than ten shows only what was missed: the SAT moves in tens */}
+                    {/* near 800 fewer tens may be lost than skills missed: such a skill shows only what was missed */}
                     {skill.points > 0 && (
                       <Cost n={skill.points} unit="points" wait={i < 3 ? 450 + i * 120 : 0} />
                     )}

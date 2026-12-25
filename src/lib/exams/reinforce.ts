@@ -36,7 +36,8 @@ export type ScoredAnswer = {
 export type ReinforceSkill = {
   skillId: string;
   name: string;
-  /** Scale points the misses in this skill cost, in tens: the number people see. 0 is less than a ten. */
+  /** Scale points the misses in this skill cost, in tens: the number people see. 0 only near 800, with fewer tens lost
+   *  than skills missed. */
   points: number;
   /** The same cost before it is shared out in tens, to rank by. Results saved before 2026-12-25 have none. */
   exact?: number;
@@ -133,8 +134,8 @@ export const exactCost = (s: Pick<ReinforceSkill, "points" | "exact">) => s.exac
 
 /**
  * The skills with their points in tens, the costliest first. Each section's gap (800 less its score, always a
- * ten itself) is dealt out by largest remainder, so the skills add up to it and a costlier skill never shows
- * fewer points. A gap the skills do not explain, from misses with no skill, stays out of them.
+ * ten itself) is dealt out, one ten to each skill and the rest by largest remainder, so the skills add up to it
+ * and a costlier skill never shows fewer points. A gap the skills do not explain, from misses with no skill, stays out of them.
  */
 export function inTens(
   skills: readonly ReinforceSkill[],
@@ -149,14 +150,20 @@ export function inTens(
     if (sum <= 0) continue;
     const gap = 800 - scores[section];
     const other = gap - sum >= 10 ? gap - sum : 0;
+    // a missed question nearly always costs a ten or more (founder, 2026-12-25; scripts/sat-engine/bluebook), so
+    // each skill has one ten first when there are enough; near 800 there may be fewer tens than skills
+    const tens = Math.round((gap - other) / 10);
+    const least = tens >= mine.length ? 1 : 0;
     const shares = mine.map((s) => ({
       id: s.skillId,
-      tens: (exactCost(s) * (gap - other)) / sum / 10,
+      over: Math.max(0, (exactCost(s) * tens) / sum - least),
     }));
-    if (other) shares.push({ id: "", tens: other / 10 });
-    let left = Math.round(gap / 10) - shares.reduce((n, s) => n + Math.floor(s.tens), 0);
-    for (const s of [...shares].sort((a, b) => (b.tens % 1) - (a.tens % 1)))
-      points.set(s.id, (Math.floor(s.tens) + (left-- > 0 ? 1 : 0)) * 10);
+    const over = shares.reduce((n, s) => n + s.over, 0);
+    const spare = tens - least * mine.length;
+    const parts = shares.map((s) => ({ id: s.id, n: over > 0 ? (s.over * spare) / over : 0 }));
+    let left = spare - parts.reduce((n, s) => n + Math.floor(s.n), 0);
+    for (const s of parts.sort((a, b) => (b.n % 1) - (a.n % 1)))
+      points.set(s.id, (least + Math.floor(s.n) + (left-- > 0 ? 1 : 0)) * 10);
   }
   return skills
     .map((s) => ({ ...s, points: points.get(s.skillId) ?? 0, exact: exactCost(s) }))

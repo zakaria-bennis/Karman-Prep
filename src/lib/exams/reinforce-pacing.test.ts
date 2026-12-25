@@ -116,6 +116,8 @@ describe("points move in tens, as on the SAT", () => {
       const skills = reinforceSkills(list, { reading: 800, math });
       expect(skills.every((s) => s.points % 10 === 0 && s.points >= 0)).toBe(true);
       if (skills.length) expect(sum(skills.map((s) => s.points)), pattern).toBe(800 - math);
+      // every skill has its ten when there are enough to go round
+      if (800 - math >= skills.length * 10) expect(skills.every((s) => s.points >= 10)).toBe(true);
       // a costlier skill never shows fewer points
       const exact = skills.map((s) => s.exact ?? 0);
       expect(exact).toEqual([...exact].sort((a, b) => b - a));
@@ -139,12 +141,17 @@ describe("points move in tens, as on the SAT", () => {
     expect(inTens(now, { reading: 770, math: 720 })).toEqual(now);
   });
 
-  it("shows no points for a skill that cost less than ten, and leaves out misses with no skill", () => {
+  it("shows no points only when fewer tens were lost than skills missed, and leaves out misses with no skill", () => {
     const near = inTens([skill("m-circles", 0, 7), skill("m-circle-equations", 0, 3)], {
       reading: 800,
       math: 790,
     });
     expect(near.map((s) => s.points)).toEqual([10, 0]);
+    const enough = inTens([skill("m-circles", 0, 27), skill("m-circle-equations", 0, 3)], {
+      reading: 800,
+      math: 770,
+    });
+    expect(enough.map((s) => s.points)).toEqual([20, 10]);
     const part = inTens([skill("m-circles", 0, 40)], { reading: 800, math: 700 });
     expect(part[0].points).toBe(40);
   });
