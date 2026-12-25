@@ -173,12 +173,13 @@ He went through a page of before and after pictures. Everything not named here h
 - The finished mirror glass is approved (2026-12-25).
 - Every point an exam shows is a multiple of 10, as on the SAT (his rule, 2026-12-25). Skills showed single points
   before; now a section's skills add up to exactly what it lost (`inTens` in `lib/exams/reinforce.ts`).
-- 59 is built as version 1 (his pick, 2026-12-25): with the week's exams used up, "Fix what cost you the most points" takes
+- 59 is built as version 1 and approved (2026-12-25): with the week's exams used up, "Fix what cost you the most points" takes
   the gray label's place, from the last exam with mistakes left. With none left, the page says when the next one opens.
 - A missed skill shows at least 10 points whenever enough tens were lost. In simulated exams skills came out under ten 0 to 2%
   of the time, and about 5% near 800; a Bluebook test of one miss at a time found 10 for every Math
   question, 10 to 20 in Reading and Writing Module 1 and 0 to 30 in its harder Module 2 (`scripts/sat-engine/bluebook`).
-- Next: 51 ("You got it back").
+- Next: 51 ("You got it back"): three versions shown on the ending after Fix mistakes, waiting for his pick. Missed
+  questions come back mainly there, so it has to work for up to ten at once.
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
 ## The streak is a flame (his word, 2026-12-23)

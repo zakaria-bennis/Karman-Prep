@@ -94,7 +94,8 @@
   justify-content: center;
   gap: 14px var(--gap);
   width: calc(var(--c) * var(--w) + (var(--c) - 1) * var(--gap) + 1px);
-  margin: 0 auto;
+  /* not by its margins: the portal takes those off every list */
+  justify-self: center;
   padding: 0;
   list-style: none;
   perspective: 1100px;
