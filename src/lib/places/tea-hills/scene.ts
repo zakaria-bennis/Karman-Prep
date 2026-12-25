@@ -36,18 +36,31 @@ float lying(vec3 dir, float far, float low, float thick) {
   }
   return 1. - through;
 }
+// the light of the hour before sunrise, by where one looks: gold and rose toward the sun, on the left, and low; blue away from it.
+// The sky, the damp air and the mist all have it, for it is one light
+vec3 dawn(vec3 dir) {
+  float east = smoothstep(.36, -.44, dir.x);
+  vec3 c = mix(vec3(.105, .140, .200), vec3(.200, .165, .185), smoothstep(0., .5, east));
+  return mix(c, vec3(.400, .235, .150), smoothstep(.45, 1., east));
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float lum = dot(light, vec3(.2126, .7152, .0722));
-  if (far > 50000.) return mix(light, mix(vec3(lum), light, .82) / (1. + max(lum - .40, 0.) * .62), uLight);
+  if (far > 50000.) {
+    vec3 day = mix(vec3(lum), light, .82) / (1. + max(lum - .40, 0.) * .62);
+    // low down the haze takes the clouds in, and glows as the mist below it does
+    vec3 low = light;
+    vec3 glow = dawn(dir) * 1.25;
+    low = mix(vec3(lum), low, 1.35) * mix(vec3(1.), glow / dot(glow, vec3(.2126, .7152, .0722)), .45);
+    low = mix(low, glow, exp(-max(dir.z, 0.) / .055) * .62);
+    return mix(max(low, 0.), day, uLight);
+  }
   light = mix(light, mix(vec3(lum), light, .88), uLight);
   float near = beyond(at, far);
   light *= mix(1., mix(.42, 1., cloudShade(dir, near, 900.)), uLight);
-  // toward the sunrise, on the left, the damp air is rose; on the other side blue
-  float east = smoothstep(.30, -.45, dir.x);
-  vec3 air = mix(mix(vec3(.080, .098, .135), vec3(.150, .108, .125), east), vec3(.56, .66, .73), uLight);
-  vec3 milk = mix(mix(vec3(.120, .140, .180), vec3(.215, .165, .180), east), vec3(.84, .88, .90), uLight);
-  light = airlight(light, dir, near, mix(24000., 34000., uLight), air);
-  return mix(light, milk, min(lying(dir, near, mix(-112., -122., uLight), mix(.0040, .0036, uLight)), .94));
+  vec3 sun = dawn(dir);
+  vec3 air = mix(sun * .72, vec3(.56, .66, .73), uLight), milk = mix(sun * 1.18, vec3(.84, .88, .90), uLight);
+  light = airlight(light, dir, near, mix(26000., 34000., uLight), air);
+  return mix(light, milk, min(lying(dir, near, -122., .0036), .94));
 }
 `;
 

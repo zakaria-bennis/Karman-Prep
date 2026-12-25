@@ -231,7 +231,7 @@ edge = plot(x, y)[1]
 gather = m.over(small, x + 90, y, 520)
 chance = np.where(edge < 3.5, np.clip(0.15 * gather, 0.025, 0.32), np.clip(0.040 * gather - 0.015, 0.004, 0.09))
 ok = (rng.uniform(size=len(x)) < chance) & (planted(x, y) > 0.3)
-x, y, which = x[ok], y[ok], rng.uniform(size=ok.sum()) + 0.3 * m.over(blot, x[ok], y[ok], 700)
+x, y, which = x[ok], y[ok], rng.uniform(size=ok.sum()) + 0.3 * m.over(blot, x[ok], y[ok], 700) + (np.hypot(x[ok], y[ok]) < 420)  # near by, a lopped oak is a bare pole
 stand("oaks", oaks, x[which < 0.45], y[which < 0.45], rng.uniform(0.6, 1.15, (which < 0.45).sum()))
 stand("crowns", crowns, x[which >= 0.45], y[which >= 0.45], np.clip(rng.lognormal(math.log(9), 0.35, (which >= 0.45).sum()), 3.5, 19))
 x, y = m.places(160, 2600, 4.5, HALF, 10)
@@ -254,13 +254,17 @@ for n, (u0, v0) in enumerate(homes):
             if col != 1:
                 u, v = u - g[1] * 5 * np.sign(col - 1), v + g[0] * 5 * np.sign(col - 1)
         u, v = u + g[0] * (row * 17 + r.normal(0, 2)), v + g[1] * (row * 17 + r.normal(0, 2))
-        if any(math.hypot(u[0] - a, v[0] - b) < 25 for a, b in built):
+        if any(math.hypot(u[0] - a, v[0] - b) < 16.5 for a, b in built):
             continue
         built.append((u[0], v[0]))
         polder.house(m, ground, light, float(u[0]), float(v[0]), math.atan2(g[0], -g[1]) + r.normal(0, 0.06), r.uniform(15, 27), r.uniform(6, 7.5), 2.7, r.uniform(1.5, 2.2), skin=("plaster", "blue", "plaster", "white")[int(r.integers(4))], cover=("old", "old", "rust", "sheet", "slate")[int(r.integers(5))], lit=0.75, seed=k, plain=True)
 
+if light == "night":  # people are up already, and the lamps are the brightest things in the valley
+    lamp = m.Paint("", bpy.data.materials["glass lit"])
+    lit = lamp.body.inputs["Emission Strength"]
+    lamp.put(lamp.sum("MULTIPLY", lit.links[0].from_socket, 2.4), lit)
 if light == "night":  # the hour of sunrise, east-south-east: rose bands where the sun will come, left, everything else blue
-    m.photographed("industrial_sunset_02_puresky", 33, 7, 0.55, (1, 0.55, 0.36), 0.36, shown=0.8, angle=24)
+    m.photographed("industrial_sunset_02_puresky", 33, 9, 1.5, (1, 0.60, 0.40), 0.62, shown=0.5, angle=24)
 else:  # early afternoon, the clouds have just parted: the sun from the right
     m.photographed("table_mountain_1_puresky", -76, 42, 8.0, (1, 0.94, 0.82), 4.2, face=0.42, shown=0.8, angle=0.8)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
