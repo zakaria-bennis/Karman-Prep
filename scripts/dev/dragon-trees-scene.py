@@ -38,8 +38,8 @@ class Plateau(desert.Land):
 
     def bare(self, x, y):
         """Where the rock comes through: 0 to 1."""
-        v = desert.map_coordinates(self.stone, [np.asarray(y) / 0.42 % 1024, np.asarray(x) / 0.62 % 1024], order=1, mode="grid-wrap")
-        return np.clip((v - 0.95) / 0.5, 0, 1)
+        v = desert.map_coordinates(self.stone, [np.asarray(y) / 0.50 % 1024, np.asarray(x) / 0.85 % 1024], order=1, mode="grid-wrap")
+        return np.clip((v - 0.50) / 0.55, 0, 1)
 
     def at(self, x, y):
         far = np.hypot(x, y)
@@ -78,7 +78,7 @@ for asset, metres, tall, on in (("gray_rocks", 420, 5.0, cliff), ("rock_face_03"
     z += on * tall * desert.map_coordinates(relief, [(y + 1.2 * z) / metres * n % n, x / metres * n % n], order=1, mode="grid-wrap")
 true = seen.colour(land, x, y)
 leafy = np.clip((seen.leafy(land, x, y) - 0.16) / 0.22, 0, 1)
-green = np.clip(0.48 + 0.35 * leafy + 0.30 * patch + 0.25 * small - ledge, 0, 1)  # how thick the new grass stands
+green = np.clip(0.66 + 0.35 * leafy + 0.30 * patch + 0.25 * small - ledge, 0, 1)  # how thick the new grass stands
 ground = desert.sheet("ground", x, y, z, [("ledge", np.clip(ledge + cliff, 0, 1)), ("green", green), ("far", np.clip((y - 60) / 200, 0, 1)), ("true", true)])
 
 p = desert.Paint("ground")
@@ -89,17 +89,17 @@ pale = p.mix(1.0, p.shade(pale, 0.5, 0.35, 1.15), (1.0, 0.95, 0.88), "MULTIPLY")
 speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 1.3, 7.0, 0.75
 blades = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 11, 0.4), 0.5, 0.0, 1.0), (0.05, 0.45), (0.40, 1.45))
-turf = p.mix(1.0, p.mix(p.ramp(speck.outputs[0], (0.38, 0.0), (0.62, 1.0)), (0.078, 0.125, 0.038), (0.150, 0.180, 0.068)), blades, "MULTIPLY")
+turf = p.mix(1.0, p.mix(p.ramp(speck.outputs[0], (0.38, 0.0), (0.62, 1.0)), (0.066, 0.128, 0.030), (0.130, 0.190, 0.058)), blades, "MULTIPLY")
 # grass is never one lawn: thin here, thick there, browsed short, at every size from a goat to a field
 worn = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 worn.inputs["Scale"].default_value, worn.inputs["Detail"].default_value, worn.inputs["Roughness"].default_value = 0.035, 11.0, 0.72
 turf = p.mix(1.0, turf, p.ramp(worn.outputs[0], (0.36, 0.62), (0.62, 1.30)), "MULTIPLY")
-thin = p.ramp(worn.outputs[0], (0.40, 0.25), (0.54, 1.0))
+thin = p.ramp(worn.outputs[0], (0.38, 0.35), (0.50, 1.0))
 much = p.sum("MULTIPLY", thin, p.sum("MULTIPLY", p.number("green"), p.ramp(p.number("far"), (0.0, 0.80), (1.0, 0.97))))
 grain = lambda c, middle: p.mix(1.0, p.shade(c, 0.5, 0.0, 1.0), (1 / middle,) * 3, "MULTIPLY")
 real = p.mix(1.0, p.mix(1.0, p.colour("true"), (1.25, 1.3, 1.2), "MULTIPLY"), grain(soil, 0.17), "MULTIPLY")  # as the satellite saw it
 soil = p.mix(p.sum("ADD", 0.45, p.sum("MULTIPLY", p.number("far"), 0.55)), soil, real)
-base = p.mix(p.sum("MULTIPLY", much, 0.66), soil, turf)
+base = p.mix(p.sum("MULTIPLY", much, 0.58), soil, turf)
 stain = p.node("TexNoise", p.node("Mapping", p.node("NewGeometry").outputs["Position"]).outputs[0])
 stain.inputs["Vector"].links[0].from_node.inputs["Scale"].default_value = (0.05, 0.05, 0.012)
 stain.inputs["Scale"].default_value, stain.inputs["Detail"].default_value = 1.0, 8.0
@@ -175,9 +175,9 @@ for m in {m for o in grass + short for m in o.data.materials if m}:  # the scans
     p = desert.Paint("", m)
     link = next((e for e in p.t.links if e.to_node.type == "BSDF_PRINCIPLED" and e.to_socket.name == "Base Color"), None)
     if link:
-        p.put(p.shade(link.from_socket, 0.550, 0.95, 0.95), link.to_socket)
+        p.put(p.shade(link.from_socket, 0.570, 1.0, 0.95), link.to_socket)
 desert.strew("short grass", short, land, 1500, 15, 45, 0.53, 0.7, 1.5, where=lush(), seed=1)
-desert.strew("grass", grass, land, 3600, 15, 80, 0.53, 0.55, 1.25, where=lush(), seed=2)
+desert.strew("grass", grass, land, 4200, 15, 80, 0.53, 0.45, 1.75, 2.6, where=lush(), seed=2)
 desert.strew("grass far", grass, land, 420, 80, 300, 0.53, 0.9, 1.9, where=lush(), seed=3)
 desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 40, 15, 180, 0.53, 0.5, 1.2, where=lush(), seed=4)
 desert.strew("low shrubs", brush.grow("croton", 6, seed=3) + brush.grow("creosote", 4, seed=9) + brush.grow("skeleton", 3, seed=6), land, 15.0, 15, 900, 0.53, 0.25, 1.35, 2.2, where=lambda x, y: np.clip(0.75 * desert.map_coordinates(slow, [y / 2.7 % 512 + 11, x / 2.7 % 512], order=1, mode="grid-wrap") - 0.15, 0.03, 1), seed=5)
@@ -192,13 +192,17 @@ desert.feet("stones at their feet", stones, by_hand, land, 170, 0.9, 0.025, 0.34
 desert.feet("dead leaves", brush.grow("litter", 6, seed=62), by_hand, land, 60, 1.7, 0.3, 0.9, 0.2, seed=63, lean=0.15)
 desert.strew("loose on the rock", stones, land, 1500, 15, 80, 0.53, 0.04, 0.50, 3.4, 0.12, where=lambda x, y: land.bare(x, y), seed=64, lean=0.4)
 on_ledge = lambda x, y: np.clip(0.18 + land.bare(x, y), 0, 1)
-desert.strew("stones", stones, land, 3200, 15, 130, 0.53, 0.05, 0.42, 3.6, 0.2, where=lambda x, y: np.clip(0.30 + 0.35 * desert.map_coordinates(slow, [y / 1.6 % 512 + 33, x / 1.6 % 512], order=1, mode="grid-wrap") + land.bare(x, y), 0.03, 1), seed=6, lean=0.3)
-desert.strew("rocks", stones, land, 14.0, 15, 500, 0.53, 0.25, 1.4, 3.0, 0.25, where=on_ledge, seed=7, lean=0.25)
+desert.strew("stones", stones, land, 3200, 15, 130, 0.53, 0.05, 0.42, 3.6, 0.2, where=lambda x, y: np.clip(0.34 + 0.45 * desert.map_coordinates(slow, [y / 1.6 % 512 + 33, x / 1.6 % 512], order=1, mode="grid-wrap") + land.bare(x, y), 0.03, 1), seed=6, lean=0.3)
+desert.strew("rocks", stones, land, 26.0, 15, 500, 0.53, 0.25, 1.4, 3.0, 0.25, where=on_ledge, seed=7, lean=0.25)
 
 meadow = importlib.import_module("meadows-kit")
 if light == "night":  # the sun is a red coin in the haze: what light there is comes from the clouds round it
-    meadow.photographed("citrus_orchard_road_puresky", -24, 5, 2.0, (1, 0.46, 0.34), 0.62, face=0.508, shown=0.9, angle=6)
+    meadow.photographed("citrus_orchard_road_puresky", -30, 8, 9.0, (1, 0.45, 0.37), 0.80, face=0.508, shown=0.70, angle=8)
 else:
-    meadow.photographed("table_mountain_1_puresky", -58, 37, 10.5, (1, 0.90, 0.76), 0.55, face=0.497, shown=1.7)
+    meadow.photographed("table_mountain_1_puresky", -58, 37, 9.2, (1, 0.92, 0.80), 1.15, face=0.497, shown=0.84, angle=2.9)
+    # the photograph was taken at a low yellow sun; at this hour clouds are white and their undersides cool
+    world = bpy.context.scene.world
+    p, back = desert.Paint("", world), world.node_tree.nodes["Background"]
+    p.put(p.mix(1.0, back.inputs[0].links[0].from_socket, (0.88, 0.98, 1.20), "MULTIPLY"), back.inputs[0])
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=False)

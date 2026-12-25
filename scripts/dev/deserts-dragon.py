@@ -119,7 +119,7 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0, leaning=0.06, alive=1.0, bare_t
         limb(path, np.linspace(thick, slim, 5), 0.30 if n > 0.035 * tips else 0.10)
         on = path[-1] - path[-2]
         on /= np.linalg.norm(on)
-        if n == 1 and bare[own[0]]:
+        if n == 1 and (bare[own[0]] or r.uniform() < 0.13):  # and a gap here and there, through which the sun falls
             return
         if n == 1:
             up = on * 0.3 + [0, 0, 1.0]
