@@ -1,12 +1,13 @@
 "use client";
-// The score box a state page opens with, and the chart of the state's universities further down. Both read the
+// The score box a state page opens with, and the state's universities further down, with the score
+// drawn across them. Both read the
 // one score the visitor typed (search/ScoreAsk), and the class they graduate with, since a state can ask more of
 // one class than of another.
 import { useSyncExternalStore } from "react";
-import { COLLEGE_SCORES } from "@/lib/marketing/search/college-scores";
-import { at, CHART, reach, says, standing } from "@/lib/marketing/search/states/measure";
+import { COLLEGE_SCORES, SCORE } from "@/lib/marketing/search/college-scores";
+import { reach, says, standing } from "@/lib/marketing/search/states/measure";
 import type { Admits, Award, ClassOf } from "@/lib/marketing/search/states/types";
-import { ScoreAsk, useScore } from "../search/ScoreAsk";
+import { RowPlan, ScoreAsk, useScore } from "../search/ScoreAsk";
 
 const CLASSES: readonly ClassOf[] = [2027, 2028];
 let year: ClassOf = 2027;
@@ -79,6 +80,7 @@ function Logo({ college: { name, logo, shape } }: { college: Admits }) {
           alt={name}
           width={wide}
           height={Math.round(wide / shape)}
+          style={{ "--wide": wide } as React.CSSProperties}
           loading="lazy"
           decoding="async"
         />
@@ -87,67 +89,72 @@ function Logo({ college: { name, logo, shape } }: { college: Admits }) {
   );
 }
 
+/**
+ * The universities, the hardest to get into at the top, and the visitor's score as a water line across them:
+ * what it has reached is under the water, and what it hasn't says how many points are left. The slider beside it
+ * raises and lowers the water (founder, 2026-12-25: every graphic has to make sense and have a purpose).
+ */
 export function StateColleges({
-  awards,
+  slug,
   colleges,
-  you,
+  words: W,
   label,
 }: {
-  awards: readonly Award[];
+  slug: string;
   colleges: readonly Admits[];
-  you: string;
+  words: { you: string; score: string; reached: (n: number, of: number, score: number) => string };
   /** The id of the heading that names the list. */
   label: string;
 }) {
-  const { score } = useScore();
-  const chosen = useYear();
-  const place = (v: number) => ({ "--at": `${at(v)}%` }) as React.CSSProperties;
+  const state = useScore();
+  const { score, type } = state;
+  const above = colleges.filter((c) => score < c.from).length;
+  const next = above ? colleges[above - 1] : null;
   return (
-    <div className="sp-glass st-chart">
-      <div className="st-top" aria-hidden="true">
-        <p className="st-you" style={place(score)} data-end={at(score) > 88 || undefined}>
-          {you}, {score}
-        </p>
+    <div className="sp-glass st-reach">
+      <div className="st-mine">
+        <label htmlFor="st-slide">{W.score}</label>
+        <output htmlFor="st-slide">{score}</output>
+        <input
+          id="st-slide"
+          type="range"
+          min={800}
+          max={SCORE.max}
+          step={SCORE.step}
+          value={Math.max(800, score)}
+          onChange={(e) => type(e.target.value)}
+        />
+        <p>{W.reached(colleges.length - above, colleges.length, score)}</p>
+        <RowPlan
+          at={`state-${slug}`}
+          state={state}
+          goal={next?.from ?? null}
+          label={COLLEGE_SCORES.planFor(next?.from ?? null)}
+        />
       </div>
-      <ul aria-labelledby={label}>
-        {colleges.map((c) => (
-          <li key={c.name} data-in={score >= c.from || undefined}>
-            <a href={c.url} rel="noopener">
-              <Logo college={c} />
-            </a>
-            <div className="st-line" aria-hidden="true">
-              {awards.map((a) => (
-                <i key={a.name} className="st-award" style={place(a.needs[chosen])} />
-              ))}
-              <i
-                className="st-range"
-                style={
-                  { left: `${at(c.from)}%`, right: `${100 - at(c.to)}%` } as React.CSSProperties
-                }
-              />
-              <i className="st-mark" style={place(score)} />
-            </div>
-            <p>
+      <div
+        className="st-water"
+        style={{ "--above": above, "--of": colleges.length } as React.CSSProperties}
+      >
+        <div className="st-line" aria-hidden="true">
+          <span>
+            {W.you}, {score}
+          </span>
+          <i />
+        </div>
+        <ul aria-labelledby={label}>
+          {colleges.map((c, i) => (
+            <li key={c.name} data-under={i >= above || undefined}>
+              <a href={c.url} rel="noopener">
+                <Logo college={c} />
+              </a>
               <b>
                 {c.from} to {c.to}
               </b>
               <span>{standing(score, c)}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
-      <div className="st-key" aria-hidden="true">
-        {awards.map((a) => (
-          <p key={a.name} style={place(a.needs[chosen])}>
-            <em>
-              {a.name.split(" ")[0]}
-              <span> {a.name.split(" ").slice(1).join(" ")}</span>
-            </em>
-            <b>{a.needs[chosen]}</b>
-          </p>
-        ))}
-        <span>{CHART.from}</span>
-        <span>{CHART.to}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

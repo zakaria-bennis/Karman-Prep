@@ -114,8 +114,13 @@ export const FLORIDA_PAGE = {
   },
   colleges: {
     headline: "Your score at Florida's universities",
-    text: "Each bar is the middle half of the students admitted for 2026. A quarter scored below it and a quarter scored above it.",
-    you: "You",
+    text: "Half of the students each university admitted for 2026 scored inside its range.",
+    you: "Your score",
+    score: "Your SAT score",
+    reached: (n: number, of: number, score: number) =>
+      n === 0
+        ? `${score} is below the range at all ${of}.`
+        : `${score} reaches the range at ${n === of ? `all ${of}` : `${n} of ${of}`}.`,
     note: "A range is not a cutoff. Florida's public universities ask first-year applicants for an SAT, ACT or CLT score.",
   },
   rules: {

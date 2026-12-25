@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { STATE_PAGES } from "@/components/site/routes";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { STATES, statePath } from "./index";
-import { at, CHART, reach, says, standing } from "./measure";
+import { reach, says, standing } from "./measure";
 import type { ClassOf } from "./types";
 
 const YEARS: readonly ClassOf[] = [2027, 2028];
@@ -20,17 +20,18 @@ it("every state is listed, and has its scene's still pictures", () => {
 });
 
 describe.each(STATES)("$facts.name", ({ facts }) => {
-  it("has scores the SAT can give, in order, all on the chart", () => {
+  it("has scores the SAT can give, in order", () => {
     for (const year of YEARS) {
       const needs = facts.awards.map((a) => a.needs[year]);
       expect(needs).toEqual([...needs].sort((a, b) => a - b));
       for (const n of needs) expect(n % 10).toBe(0);
     }
+    // the water line needs the hardest to get into at the top
+    const starts = facts.colleges.map((c) => c.from);
+    expect(starts).toEqual([...starts].sort((a, b) => b - a));
     for (const c of facts.colleges) {
       expect(c.from % 10 || c.to % 10, c.name).toBe(0);
       expect(c.from, c.name).toBeLessThan(c.to);
-      expect(c.from, c.name).toBeGreaterThanOrEqual(CHART.from);
-      expect(c.to, c.name).toBeLessThanOrEqual(CHART.to);
       expect(c.url, c.name).toMatch(/^https:\/\/[^/]+\.edu\//);
       if (c.logo)
         for (const hour of ["", "night/"])
@@ -57,13 +58,12 @@ describe.each(STATES)("$facts.name", ({ facts }) => {
   });
 });
 
-it("a score is above, in or below a university's middle half", () => {
+it("a score is above, in or below a university's range", () => {
   const uf = FLORIDA.colleges[0];
   expect(standing(uf.from - 10, uf)).toBe("10 points to go");
-  expect(standing(uf.from, uf)).toBe("In the middle half");
-  expect(standing(uf.to, uf)).toBe("In the middle half");
-  expect(standing(uf.to + 10, uf)).toBe("Above the middle half");
-  expect([at(400), at(1600)]).toEqual([0, 100]);
+  expect(standing(uf.from, uf)).toBe("In the range");
+  expect(standing(uf.to, uf)).toBe("In the range");
+  expect(standing(uf.to + 10, uf)).toBe("Above the range");
 });
 
 it("Florida's table says what its facts say", () => {

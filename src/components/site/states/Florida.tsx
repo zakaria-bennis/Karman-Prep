@@ -54,12 +54,7 @@ export default function Florida() {
           <h2 id="st-colleges">{W.colleges.headline}</h2>
           <p>{W.colleges.text}</p>
         </div>
-        <StateColleges
-          awards={F.awards}
-          colleges={F.colleges}
-          you={W.colleges.you}
-          label="st-colleges"
-        />
+        <StateColleges slug={F.slug} colleges={F.colleges} words={W.colleges} label="st-colleges" />
         <p className="sp-source">{W.colleges.note}</p>
       </Part>
 

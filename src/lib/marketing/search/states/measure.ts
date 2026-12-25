@@ -20,14 +20,9 @@ export function says(awards: readonly Award[], year: ClassOf, score: number): st
     : got;
 }
 
-/** Where a score stands against the middle half of a university's admitted students. */
+/** Where a score stands against the range a university gives. */
 export function standing(score: number, { from, to }: Admits): string {
-  if (score > to) return "Above the middle half";
-  if (score >= from) return "In the middle half";
+  if (score > to) return "Above the range";
+  if (score >= from) return "In the range";
   return `${from - score} points to go`;
 }
-
-/** A score's place on the chart, from 0 to 100. */
-export const CHART = { from: 1050, to: 1550, step: 100 } as const;
-export const at = (score: number) =>
-  ((Math.min(CHART.to, Math.max(CHART.from, score)) - CHART.from) / (CHART.to - CHART.from)) * 100;

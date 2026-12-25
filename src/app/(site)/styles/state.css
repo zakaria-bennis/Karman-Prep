@@ -1,6 +1,6 @@
 /* The state pages (components/site/states): what an SAT score is worth in one state. The glass, ink and type are
    the search pages' (search.css); what is here is the layout that leaves the state's own world in view, the
-   class switch, the chart of its universities and the empty stretch where the page rises into Karman's valley. */
+   class switch, the universities and the water line and the empty stretch where the page rises into Karman's valley. */
 
 /* the scene carries the words itself: the valley's mist would only gray the water */
 .ks .st .pg-hero > .mist,
@@ -10,14 +10,14 @@
 .ks .st .sp {
   --sp-soft: #2f4a4d;
   --sp-pane: rgb(247 255 253 / 0.86);
-  --st-bar: #12808a;
-  --st-award: #a24e12;
+  --st-sea: rgb(24 140 150 / 0.2);
+  --st-edge: #12808a;
 }
 .ks[data-mode="dark"] .st .sp {
   --sp-soft: #bdd6e2;
   --sp-pane: rgb(9 27 45 / 0.8);
-  --st-bar: #6fd0dc;
-  --st-award: #ffc07a;
+  --st-sea: rgb(74 176 200 / 0.24);
+  --st-edge: #a9ecf5;
 }
 
 /* the wash behind the menu (painted.css) is the scene's own color until the page comes out of it */
@@ -169,54 +169,98 @@
   line-height: 1.55;
 }
 
-/* ---- the universities ---- */
-.ks .st-chart {
-  --name: 214px;
-  --says: 176px;
-  --gap: 26px;
+/* ---- the universities: the water is the score ---- */
+.ks .st-reach {
   width: 100%;
-  padding: 24px 32px 26px;
+  overflow: hidden;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.ks .st-top,
-.ks .st-key {
-  position: relative;
-  margin-inline: calc(var(--name) + var(--gap)) calc(var(--says) + var(--gap));
+.ks .st-mine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 17.5em;
+  grid-template-areas: "label label says" "score slide plan";
+  column-gap: 36px;
+  align-items: center;
+  padding: 26px 32px 18px;
 }
-.ks .st-top {
-  height: 36px;
+.ks .st-mine label {
+  grid-area: label;
+  font-size: 16px;
+  font-weight: 650;
 }
-.ks .st-you {
-  position: absolute;
-  left: var(--at);
-  bottom: 4px;
-  padding: 4px 11px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: #fffaf3;
-  font-size: 15.5px;
+.ks .st-mine output {
+  grid-area: score;
+  min-width: 2.35em;
+  /* the big digits start under the words, not a hair to their right */
+  margin-left: -0.05em;
+  font-size: clamp(56px, 5vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.ks .st-mine input {
+  grid-area: slide;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.ks .st-mine input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.ks .st-mine > p {
+  grid-area: says;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.ks .st .st-mine .spa-row {
+  display: inline-flex;
+  align-items: center;
+  grid-area: plan;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
   font-weight: 750;
-  white-space: nowrap;
-  transform: translateX(-50%);
 }
-.ks[data-mode="dark"] .st-you {
-  color: #17151c;
+.ks .st-mine .spa-row svg {
+  width: 17px;
+  height: 17px;
 }
-.ks .st-chart ul {
+.ks .st-water {
+  --row: 4.4rem;
+  --gap: 4.5rem;
+  position: relative;
+  overflow: hidden;
+  padding: 10px 0 8px;
+}
+.ks .st-water ul {
+  position: relative;
+  height: calc(var(--row) * var(--of) + var(--gap));
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ks .st-chart li {
+.ks .st-water li {
   display: grid;
-  grid-template-columns: var(--name) minmax(0, 1fr) var(--says);
-  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr) 8em 9.5em;
+  gap: 20px;
   align-items: center;
+  height: var(--row);
+  padding: 0 32px;
+  font-size: 17px;
 }
-.ks .st .st-chart li > a {
+/* the rows the score has reached make room for the line, and sit under it */
+.ks .st-water li[data-under] {
+  transform: translateY(var(--gap));
+}
+.ks .st .st-water li > a {
   display: flex;
   align-items: center;
-  min-height: 66px;
+  align-self: stretch;
+  justify-self: start;
   text-decoration: none;
 }
 .ks .st-name {
@@ -226,100 +270,71 @@
 }
 .ks .st-logo {
   display: block;
+  width: calc(var(--wide) * 1px);
   height: auto;
 }
 .ks:not([data-mode="dark"]) .st-logo.at-night,
 .ks[data-mode="dark"] .st-logo.by-day {
   display: none;
 }
-.ks .st-line {
-  position: relative;
-  align-self: stretch;
-  min-height: 66px;
-}
-.ks .st-line::before {
-  content: "";
-  position: absolute;
-  inset: 50% 0 auto;
-  height: 1px;
-  background: var(--sp-line);
-}
-.ks .st-line i {
-  position: absolute;
-}
-.ks .st-range {
-  top: calc(50% - 8px);
-  height: 16px;
-  border-radius: 8px;
-  background: var(--st-bar);
-}
-.ks .st-award {
-  left: var(--at);
-  inset-block: 0;
-  border-left: 2px dotted var(--st-award);
-  translate: -1px;
-}
-.ks .st-mark {
-  left: var(--at);
-  inset-block: 0;
-  width: 3px;
-  background: var(--ink);
-  translate: -1.5px;
-}
-.ks .st-chart li p {
-  display: grid;
-  gap: 1px;
-  font-size: 15.5px;
-  font-weight: 550;
-  line-height: 1.35;
-}
-.ks .st-chart li b {
-  font-size: 18px;
+.ks .st-water li > b {
   font-weight: 750;
 }
-.ks .st-chart li span {
+.ks .st-water li > span {
   color: var(--sp-soft);
+  font-size: 16px;
+  font-weight: 600;
 }
-.ks .st-chart li[data-in] p span {
-  color: var(--sp-good);
-  font-weight: 700;
+.ks .st-water li[data-under] > span {
+  color: var(--ink);
 }
-.ks .st-key {
-  height: 54px;
-  margin-top: 8px;
-  font-size: 14.5px;
-  font-weight: 650;
-}
-.ks .st-key p {
+.ks .st-line {
   position: absolute;
-  left: var(--at);
-  display: grid;
-  color: var(--st-award);
-  line-height: 1.3;
-  text-align: center;
-  white-space: nowrap;
-  transform: translateX(-50%);
+  inset: 10px 0 auto;
+  height: 200%;
+  transform: translateY(calc(var(--row) * var(--above)));
 }
-.ks .st-key em {
-  font-style: normal;
+.ks .st-line > span {
+  display: flex;
+  align-items: flex-end;
+  height: 2.6rem;
+  padding: 0 32px 0.5rem;
+  font-size: 17px;
+  font-weight: 750;
 }
-.ks .st-key > span {
+/* the water, and its moving edge */
+.ks .st-line > i {
   position: absolute;
-  top: 0;
-  right: 0;
-  transform: translateX(50%);
+  inset: 2.6rem 0 0;
+  background: var(--st-sea);
 }
-.ks .st-key > span:first-of-type {
-  right: auto;
-  left: 0;
-  transform: translateX(-50%);
+.ks .st-line > i::before,
+.ks .st-line > i::after {
+  content: "";
+  position: absolute;
+  inset: -8px -120px auto 0;
+  height: 8px;
+  background: var(--st-sea);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8'%3E%3Cpath d='M0 5C20 5 30 2 50 2S95 6 120 5V8H0Z'/%3E%3C/svg%3E")
+    0 0 / 120px 8px repeat-x;
+}
+.ks .st-line > i::after {
+  background: var(--st-edge);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8'%3E%3Cpath d='M0 5C20 5 30 2 50 2S95 6 120 5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E");
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ks .st-you,
-  .ks .st-mark,
-  .ks .st-award,
-  .ks .st-key p {
-    transition: left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  .ks .st-line,
+  .ks .st-water li {
+    transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .ks:not(.still-motion) .st-line > i::before,
+  .ks:not(.still-motion) .st-line > i::after {
+    animation: st-swell 7s linear infinite;
+  }
+}
+@keyframes st-swell {
+  to {
+    transform: translateX(-120px);
   }
 }
 .ks .st .sp-source a {
@@ -339,34 +354,10 @@
 }
 
 @media (max-width: 900px) {
-  .ks .st-chart {
-    padding: 18px 20px 22px;
-  }
-  .ks .st-top,
-  .ks .st-key {
-    margin-inline: 0;
-  }
-  .ks .st-you[data-end] {
-    transform: translateX(-90%);
-  }
-  .ks .st-chart li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 14px;
-    padding-top: 10px;
-  }
-  .ks .st .st-chart li > a {
-    min-height: 54px;
-  }
-  .ks .st-logo {
-    max-width: 150px;
-  }
-  .ks .st-line {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    min-height: 34px;
-  }
-  .ks .st-chart li p {
-    text-align: end;
+  .ks .st-mine {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "label label" "score slide" "says says" "plan plan";
+    column-gap: 22px;
   }
 }
 /* a tablet held upright: the opening fills the screen, and the manatee swims under the score box */
@@ -381,9 +372,31 @@
   .ks .st .pg-hero .spa {
     margin-top: 40svh;
   }
-  /* two names fit under two lines this close together only when each says its first word */
-  .ks .st-key span {
-    display: none;
+  .ks .st-mine {
+    padding: 18px 20px 8px;
+  }
+  .ks .st-mine output {
+    font-size: 52px;
+  }
+  /* the numbers stand under the logo, clear of the light switch in the corner of the screen */
+  .ks .st-water {
+    --row: 6.4rem;
+  }
+  .ks .st-water li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    padding: 10px 20px;
+  }
+  .ks .st .st-water li > a {
+    grid-column: 1 / -1;
+    align-items: flex-end;
+  }
+  .ks .st-water .st-logo {
+    width: calc(var(--wide) * 0.86px);
+  }
+  .ks .st-line > span {
+    padding-inline: 20px;
   }
   .ks .st-table {
     padding: 10px 18px 22px;
