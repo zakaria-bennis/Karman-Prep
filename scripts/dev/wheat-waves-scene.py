@@ -1,7 +1,7 @@
 """The wheat hills of the Palouse in July, half green and half gold, from a hill south-east of Steptoe Butte, Washington. The
 hills are the laser survey's, the fields and how ripe they are what a satellite saw on July 12, 2024; the wheat is grown in code.
 
-    python scripts/dev/places/assets.py 1k island_tree_01 island_tree_02 island_tree_03 tree_small_02
+    python scripts/dev/places/assets.py 1k island_tree_01 island_tree_02 island_tree_03 tree_small_02 jacaranda_tree
     python scripts/dev/places/assets.py 2k leafy_grass
     python scripts/dev/places/assets.py 16k <the two skies named below>
     python scripts/dev/wheat-waves-scene.py day /tmp/day.exr 2560 1600 192      (then night)
@@ -20,7 +20,7 @@ m = importlib.import_module("meadows-kit")
 wheat = importlib.import_module("meadows-wheat")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 13.0, -5.0, 20.0
+EYE, PITCH, HALF = 4.8, -5.0, 20.0
 kit.start()
 land = m.Truth(46.9703, -117.1809, 303.9, ["11/T/MN/2024/7/S2A_11TMN_20240712_0_L2A"], 24000)
 land.sharpen(["WA_6County_A24"], 11, (-2600, 2600, -60, 7000), 2.0)
@@ -53,25 +53,28 @@ for k in range(9):
 seen = 0.35 * seen + 0.65 * crisp
 red, green, blue = np.moveaxis(seen, -1, 0)
 lum = seen @ np.array([0.3, 0.6, 0.1])
-ripe = np.clip(0.5 + (red - green * 0.88) / (red + green) * 4.6, 0, 1)  # 0 green, 1 straw
+ripe = np.clip(0.27 + (red - green * 0.88) / (red + green) * 5.2, 0, 1)  # 0 green, 1 straw
 z = ground(x, y)
 crest = np.clip(-(gaussian_filter(z, 30 / STEP) - z) * -0.16, -1, 1)
 ripe = np.clip(ripe + 0.30 * crest + 0.10 * m.over(blot, x, y, 460) + 0.06 * m.over(small, x, y, 120), 0, 1)
-GREEN, LIME, GOLD, PALE = (np.array(c) for c in ((0.060, 0.115, 0.022), (0.150, 0.190, 0.040), (0.330, 0.225, 0.062), (0.430, 0.320, 0.135)))
+# the field at our feet ripens first: gold and lime, up to its border along the brow of the hill
+edge = 196 + 0.12 * x + 9 * m.over(small, x, y, 420)
+ripe = np.clip(ripe + (0.40 + 0.10 * m.over(blot, x, y, 330)) * np.clip((edge - y) / 5 + 0.5, 0, 1) * (np.abs(x) < 420), 0, 1 - 0.24 * (y < edge))
+GREEN, LIME, GOLD, PALE = (np.array(c) for c in ((0.052, 0.088, 0.034), (0.125, 0.148, 0.056), (0.285, 0.245, 0.118), (0.420, 0.362, 0.218)))
 STOPS = np.array([0.0, 0.40, 0.72, 1.0])
 tint = np.stack([np.interp(ripe, STOPS, [c[i] for c in (GREEN, LIME, GOLD, PALE)]) for i in range(3)], -1)
 tint *= np.clip(lum / np.maximum(gaussian_filter(lum, 120), 1e-3), 0.6, 1.5)[..., None] ** 0.8  # what is darker or paler there, stays so
 # the way the machines went: rounds that follow the hill, eleven metres each, every third one with the wheels of the sprayer
 low = gaussian_filter(z, 40 / STEP)
-turn = np.array([0.35, -0.6, 1.25, 0.8, -1.1, 0.1, 1.5, -0.25, 0.55])[kind]
-rounds = gaussian_filter(np.cos(turn), 14) * x + gaussian_filter(np.sin(turn), 14) * y + low * 1.4
+rounds = math.cos(0.13) * (x - 2) - math.sin(0.13) * (y - 30) + low * 0.9 + 9 * m.over(blot, x, y, 1500)
+rounds -= rounds[15, 1151]  # the wheels come by close on the right
 strip = np.floor(rounds / 11.0)
 tone = np.random.default_rng(9).normal(0, 0.035, 4096)[(strip.astype(int) + kind * 311) % 4096]
 seam = np.clip(1 - np.abs(rounds / 11.0 - np.round(rounds / 11.0)) * 11 / 1.3, 0, 1)
 tint *= (1 + tone - 0.10 * seam + 0.05 * m.over(tiny, x, y, 60) + 0.05 * m.over(small, x, y, 260))[..., None]
 crop = (lum < 0.150) & (np.abs(red / np.maximum(green, 1e-3) - 0.9) < 0.42)  # not the road, the farm yard or bare earth
-crop = gaussian_filter(crop.astype("f4"), 1.5)
-soil = np.clip(seen * 1.15, 0, 0.5)
+crop = gaussian_filter((crop | (y < 1400)).astype("f4"), 1.5)
+soil = np.clip(seen * [0.92, 0.95, 0.85], 0, 0.5)
 shown = np.clip(crop[..., None] * tint + (1 - crop[..., None]) * soil, 0.004, 0.8)
 
 
@@ -95,18 +98,24 @@ def picture(name, a, wide):
 
 
 fields = picture("fields", shown, BOX)
+np.savez(f"{kit.ASSETS}/truth/wheat-crop.npz", crop=crop.astype("f2"), z=z.astype("f4"), at=np.array([BOX[0], BOX[2], STEP]))  # for wheat-waves-mask.py
 # the wheels' own lines, fine enough for the near hill: two bare tracks, never quite straight
-FINE = (-420.0, 420.0, 20.0, 1000.0)
+FINE = (-420.0, 420.0, 5.0, 1000.0)
 fx, fy = np.meshgrid(np.arange(FINE[0], FINE[1], 0.30) + 0.15, np.arange(FINE[2], FINE[3], 0.30) + 0.15)
 at = [(fy - BOX[2]) / STEP - 0.5, (fx - BOX[0]) / STEP - 0.5]
 round_ = map_coordinates(rounds, at, order=1) + 0.35 * m.over(small, fx, fy, 90)
 off = np.abs(round_ / 33.0 - np.round(round_ / 33.0)) * 33.0
-wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.26, 0, 1) * (m.over(small, fx, fy, 35) > -1.5)
+wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * (m.over(small, fx, fy, 35) > -1.5)
 tracks = picture("tracks", wheel.astype("f4"), FINE)
 
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(24, 1200, 900), np.geomspace(1203, 7000, 1500), np.geomspace(7020, 23500, 300)]), np.linspace(-1, 1, 1500), indexing="ij")
+if os.environ.get("PLACE_MAPS"):  # look at the fields from above, without drawing
+    from PIL import Image
+
+    Image.fromarray((np.clip(shown[::-3, ::3] * 2, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save("/tmp/w/fields.jpg")
+    Image.fromarray((np.clip(wheel[::-4, ::4], 0, 1) * 255).astype("u1")).save("/tmp/w/tracks.jpg")
+    sys.exit()
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(8, 1200, 1000), np.geomspace(1203, 7000, 1500), np.geomspace(7020, 23500, 300)]), np.linspace(-1, 1, 1500), indexing="ij")
 side = across * (ahead * math.tan(math.radians(HALF)) * 1.07 + 12)
-tall = np.zeros_like(ahead)  # past the last real wheat the ground stands as high as the wheat does
 turf = m.sheet("land", side, ahead, ground(side, ahead), [("on", np.clip((ahead - 700) / 500, 0, 1))])
 p = m.Paint("land")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
@@ -128,9 +137,13 @@ p = m.Paint("wheat")
 own, up, part = p.number("own"), p.number("up"), p.number("part")
 c = fields(p)
 c = p.tone(c, p.sum("ADD", 0.5, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.05)), 1.0, p.sum("ADD", 0.72, p.sum("MULTIPLY", own, 0.62)))
-c = p.mix(1.0, c, p.ramp(up, (0.15, 0.55), (0.85, 1.25)), "MULTIPLY")
-ear = p.mix(0.35, p.tone(c, 0.497, 1.0, 1.35), (0.40, 0.29, 0.115, 1))
-c = p.mix(p.ramp(part, (0.30, 0.0), (0.34, 1.0)), c, p.mix(p.ramp(part, (0.60, 0.0), (0.80, 1.0)), ear, p.mix(0.5, ear, (0.62, 0.50, 0.26, 1))))
+c = p.mix(1.0, c, p.ramp(up, (0.25, 0.28), (0.85, 0.95)), "MULTIPLY")
+r, g, _ = p.node("ShaderNodeSeparateColor", fields(p)).outputs
+gold = p.ramp(p.sum("DIVIDE", r, g), (0.62, 0.0), (0.98, 1.0))  # an ear is as ripe as its field
+own_ear = p.mix(gold, (0.150, 0.215, 0.075, 1), (0.50, 0.410, 0.245, 1))
+ear = p.mix(0.55, p.tone(c, 0.5, 0.95, 1.75), p.mix(1.0, p.sum("ADD", 0.62, p.sum("MULTIPLY", own, 0.76)), own_ear, "MULTIPLY"))
+awn = p.mix(gold, (0.30, 0.37, 0.16, 1), (0.66, 0.57, 0.39, 1))
+c = p.mix(p.ramp(part, (0.30, 0.0), (0.34, 1.0)), c, p.mix(p.ramp(part, (0.60, 0.0), (0.80, 1.0)), ear, p.mix(0.5, ear, awn)))
 p.put(c, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.42, 0.45
 through = p.node("ShaderNodeBsdfTranslucent", p.tone(c, 0.495, 1.1, 1.3)).outputs[0]
@@ -143,22 +156,29 @@ def grown(px, py, least=0.5):
     return map_coordinates(crop, [(py - BOX[2]) / STEP - 0.5, (px - BOX[0]) / STEP - 0.5], order=1, mode="nearest") > least
 
 
-for start, end, wide, thick, close, size in ((26, 95, 1.5, 330, 1, 1.0), (93, 230, 2.4, 210, 2, 1.0), (227, 620, 4.5, 95, 3, 1.05), (612, 1500, 9.0, 38, 3, 1.3)):
-    x, y = m.places(start, end, wide * 1.05, HALF, wide)
+for start, end, wide, thick, close, size in ((13, 95, 1.5, 270, 1, 1.0), (93, 230, 2.4, 190, 2, 1.0), (227, 620, 4.5, 95, 3, 1.05), (612, 1500, 9.0, 38, 3, 1.3)):
+    x, y = m.places(start, end, wide * 0.9, HALF, wide)
     ok = grown(x, y)
     ok &= m.seen(x, y, ground, EYE, 1.2, 0.5) if end > 95 else True
     x, y = x[ok], y[ok]
     kinds = [wheat.patch(m, f"wheat {start} {k}", ears, wide, thick, close, k) for k in range(4)]
-    m.spread(f"wheat {start}", kinds, x, y, ground, size * np.clip(1 + 0.07 * m.over(small, x, y, 140) + 0.05 * m.over(blot, x, y, 500), 0.8, 1.2), None, 0.02, 1.0, 0.0, wide=wide * 0.7)
+    m.spread(f"wheat {start}", kinds, x, y, ground, size * np.clip(1 + 0.07 * m.over(small, x, y, 140) + 0.05 * m.over(blot, x, y, 500), 0.8, 1.2), None, 0.02, 1.0, 0.0, wide=wide * 0.7, turn=rng.normal(0, 0.35, len(x)))
 
 # ---- trees: round the farms and down in the river's valley, where the satellite saw woods
 trees = [o for a in ("island_tree_01", "island_tree_02", "island_tree_03", "tree_small_02") for o in kit.grab(a, m.names(a, f"^{a}_LOD1$"))]
 print("tree kinds", [o.name for o in trees], flush=True)
 m.freshen(trees, 0.49, 0.85, 0.8)
-m.woods("woods", trees, land, ground, EYE, HALF, 380, 6800, 7.0, (5, 12), 0.52, 0.062, 0.8, 30000)
+m.woods("woods", trees, land, ground, EYE, HALF, 1700, 6800, 7.0, (5, 12), 0.45, 0.046, 0.8, 30000)
+n = 18  # the yard of a farm in the hollow
+x, y = 99 + rng.normal(0, 13, n), 332 + rng.normal(0, 7, n)
+round_trees = kit.grab("jacaranda_tree", m.names("jacaranda_tree", "LOD1") or m.names("jacaranda_tree", "tree"))[:1] + kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
+m.freshen(round_trees, 0.5, 0.9, 1.0)
+for k, tree in enumerate(round_trees):  # three kinds, each its own share, none as tall as another
+    me = np.arange(n) % 3 == k
+    m.spread(f"farm {k}", [tree], x[me], y[me], ground, rng.uniform(5.5, 13.0, me.sum()) / tree.dimensions.z, None, 0.3, 0.0, 0.06)
 
 if light == "night":
-    m.photographed(os.environ.get("SKY", "belfast_sunset_puresky"), float(os.environ.get("LEFT", 14)), 5, 1.6, (1, 0.50, 0.30), 0.55, face=float(os.environ.get("FACE", 0.5)), shown=1.0, angle=4)
+    m.photographed(os.environ.get("SKY", "industrial_sunset_02_puresky"), float(os.environ.get("LEFT", -25)), 5, 2.2, (1, 0.50, 0.28), 0.40, face=float(os.environ.get("FACE", 0.529)), shown=0.75, angle=5)
 else:
-    m.photographed(os.environ.get("SKY", "kloofendal_48d_partly_cloudy_puresky"), 68, 24, 6.0, (1, 0.86, 0.66), 0.65, face=float(os.environ["FACE"]) if "FACE" in os.environ else None)
+    m.photographed(os.environ.get("SKY", "table_mountain_1_puresky"), float(os.environ.get("LEFT", -68)), 15, 6.5, (1, 0.84, 0.62), 0.6, face=float(os.environ.get("FACE", 0.45)), shown=1.1)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

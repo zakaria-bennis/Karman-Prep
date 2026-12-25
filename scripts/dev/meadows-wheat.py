@@ -13,7 +13,7 @@ import numpy as np
 
 def stalk(r, close):
     """One plant: (quads, how high up each corner lies, what it is: 0 stem or leaf, 1 ear, 2 awn)."""
-    tall, nod, turn = r.uniform(0.78, 1.0), r.uniform(0.10, 0.75), r.normal(0, 0.8)
+    tall, nod, turn = r.uniform(0.78, 1.0), float(np.clip(r.normal(0.85, 0.45), 0.05, 1.9)), r.normal(0, 0.6)
     lean = np.array([math.cos(turn), math.sin(turn), 0])  # with the wind, more or less
     side = np.array([-lean[1], lean[0], 0])
     quads, marks, kinds = [], [], []
@@ -29,11 +29,12 @@ def stalk(r, close):
     fat = (1.0, 1.35, 2.2)[close - 1]
     strip([np.zeros(3), neck], [0.0022 * fat, 0.0016 * fat], side, 0)
     way = lean * math.sin(nod) + np.array([0, 0, math.cos(nod)])
-    long = r.uniform(0.075, 0.115)
-    end = neck + way * long + lean * 0.012
+    long = r.uniform(0.095, 0.145)
+    droop = np.array([0, 0, -0.022 * math.sin(nod)])
+    end = neck + way * long + lean * 0.010 + droop
     for across in (side, np.cross(way, side)) if close < 3 else (side,):
         points = [neck, neck + way * long * 0.4, end]
-        strip(points, [0.0040 * fat, 0.0068 * fat, 0.0028 * fat], across, 1)
+        strip(points, [0.0055 * fat, 0.0088 * fat, 0.0035 * fat], across, 1)
     if close < 3:
         for k in range((7, 3)[close - 1]):  # awns: a fan of hairs that catches the light
             a, s = r.uniform(0, math.tau), r.uniform(0.10, 0.34)
