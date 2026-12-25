@@ -9,12 +9,30 @@ import { createPortal } from "react-dom";
 import type { Tone } from "@/lib/explanations/guide";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
-import { linesOf, rangesOf, valueBoxes, withMarks, type Box } from "./lit-places";
+import {
+  cellOf,
+  linesOf,
+  rangesOf,
+  slideTo,
+  swatchOf,
+  valueBoxes,
+  withMarks,
+  type Box,
+} from "./lit-places";
 import styles from "./marks.module.css";
+import { onlyMarksDiffer, slanted } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
 import { whenMoved } from "./when-moved";
 
-type Lit = { id: string; host: Element | null; cell: boolean; ranges: Range[]; boxes: Box[] };
+type Lit = {
+  id: string;
+  host: Element | null;
+  cell: boolean;
+  ranges: Range[];
+  boxes: Box[];
+  /** A bar's square in the legend. */
+  swatch?: ReturnType<typeof swatchOf>;
+};
 
 type Name = {
   key: string;
@@ -76,6 +94,7 @@ export function MarkLayer() {
   const pane = () => holder.current?.parentElement ?? null;
   const guide = explained?.guide;
   const now = explained?.now;
+  const was = explained?.was;
 
   useLayoutEffect(() => {
     const el = pane();
@@ -93,6 +112,7 @@ export function MarkLayer() {
 
   // where every part is: only the ones in this pane come back with a place
   const q = explained?.q;
+  const marksOnly = !!q && onlyMarksDiffer(q.answer_choices.map((c) => c.choice_text));
   useLayoutEffect(() => {
     const el = pane();
     // nothing is lit until the page has come to rest: a table still drawing itself in moves the words
@@ -101,7 +121,14 @@ export function MarkLayer() {
       Object.entries(guide.parts)
         .map(([id, part]): Lit => {
           if ("row" in part)
-            return { id, host: null, cell: true, ranges: [], boxes: valueBoxes(el, q, part) };
+            return {
+              id,
+              host: null,
+              cell: true,
+              ranges: [],
+              boxes: valueBoxes(el, q, part),
+              swatch: swatchOf(el, q, part),
+            };
           const ranges = rangesOf(el, part);
           // a choice has a background of its own, so its light lies inside it
           const host = /^[A-D]$/.test(part.in)
@@ -113,10 +140,30 @@ export function MarkLayer() {
     );
   }, [guide, q, tick, now?.fill]);
 
+  // a table too wide for the page slides to the numbers this step is about: the new ones first, and of
+  // those the last column, since the names of the rows stay in sight at the left
+  const ready = tick > 0;
+  useEffect(() => {
+    const el = pane();
+    if (!el || !ready || !guide || !q || !now?.tint) return;
+    const tint = now.tint;
+    const cells = Object.keys(tint).flatMap((id) => {
+      const part = guide.parts[id];
+      const cell = part && "row" in part ? cellOf(el, q, part) : null;
+      return cell ? [{ cell, old: tint[id] === was?.[id] }] : [];
+    });
+    const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
+    cells.sort((a, b) => +a.old - +b.old || column(b.cell) - column(a.cell));
+    slideTo(
+      cells.map((c) => c.cell),
+      !reduced
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step: a student may then swipe away
+  }, [now, ready]);
+
   // What is lit is brought into sight: first a number, then what decides, then what is new since the
   // step before. A page that holds its own explanation stays where the student is reading.
   const last = useRef(now);
-  const was = explained?.was;
   const touched = explained?.touched ?? false;
   useEffect(() => {
     if (last.current === now && !lit.length) return;
@@ -165,7 +212,13 @@ export function MarkLayer() {
           key={`${m.id}-${tone}-${i}`}
           data-lit={m.id}
           data-tone={tone}
-          data-struck={(tone === "no" && !!m.host) || undefined}
+          data-struck={
+            tone === "no" && !!m.host && !marksOnly
+              ? slanted(m.ranges.map(String).join(""))
+                ? "slant"
+                : ""
+              : undefined
+          }
           className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
           style={
             m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }
@@ -179,6 +232,26 @@ export function MarkLayer() {
   const on = lit.flatMap((m) => {
     const tone = now?.tint?.[m.id];
     return tone ? [{ m, tone }] : [];
+  });
+  // bars that are not lit step back, or one that is blue by itself would look lit
+  const bars = on.some(({ m }) => m.boxes[0].over);
+  useLayoutEffect(() => {
+    const el = pane();
+    if (!el || !bars) return;
+    el.dataset.barsLit = "";
+    return () => void delete el.dataset.barsLit;
+  }, [bars]);
+  // the legend's square takes the color of its bars
+  const squares = on.flatMap(({ m, tone }) => {
+    const { swatch } = m;
+    if (!swatch) return [];
+    const same = on.filter((o) => o.m.swatch?.series === swatch.series);
+    const tones = [...new Set(same.map((o) => o.tone))];
+    if (same.find((o) => o.tone === tone)?.m !== m) return [];
+    // lit in two colors, the square is shared by the two
+    const width = swatch.box.width / tones.length;
+    const left = swatch.box.left + width * tones.indexOf(tone);
+    return [{ series: `${swatch.series} ${tone}`, tone, box: { ...swatch.box, left, width } }];
   });
   const tag = ({ key, text, left, top, foot, bad }: Name) => (
     <span
@@ -220,6 +293,9 @@ export function MarkLayer() {
         .map(({ m, tone }) => createPortal(stroke(m, tone, false), m.host!, `${m.id}-${tone}`))}
       <div className={`${styles.layer} ${styles.over}`}>
         {on.map(({ m, tone }) => stroke(m, tone, true))}
+        {squares.map(({ series, box, tone }) => (
+          <span key={series} data-tone={tone} className={styles.bar} style={box} />
+        ))}
         {(on.length > 0 || fill) && apart(names, pane()?.clientWidth ?? 0).map(tag)}
         {!!guide?.meanings.length && (
           <MeaningButtons pane={pane} meanings={guide.meanings} at={`${tick} ${now?.fill}`} />

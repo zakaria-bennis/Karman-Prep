@@ -8,6 +8,7 @@ and trees are scanned. public/places/sea-stacks/CREDITS.md names it all.
     python $A 8k aristea_wreck_puresky
     python $A 4k marble_cliff_02 marble_cliff_03 marble_cliff_05 rock_face_03 damp_beach_sand coast_sand_02 aerial_grass_rock
     python $A 1k fir_tree_01
+    python $A 2k pine_tree_01 searsia_lucida
     python $A 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     for l in day night; do python scripts/dev/sea-stacks-scene.py $l /tmp/stacks/sea-stacks-$l.exr 2560 1600 192; done
 """
@@ -34,7 +35,7 @@ rng = land.rng
 fine = width > 1200
 
 # ---- the stacks: which, where, turned how far, and how fine they must be
-STAND = (("needle", 66, 205, 200, 0.20), ("twin", -128, 330, 150, 0.36), ("spike", 158, 415, 20, 0.36), ("haystack", 22, 600, 60, 0.5),
+STAND = (("needle", 66, 205, 200, 0.24), ("twin", -128, 330, 150, 0.44), ("spike", 158, 415, 20, 0.44), ("haystack", 22, 600, 60, 0.5),
          ("low", -45, 880, 0, 0.7), ("island", -470, 1150, 30, 0.9), ("tooth", -33, 118, 120, 0.16))  # fmt: skip
 clouds, tops = [], []
 
@@ -98,16 +99,21 @@ for name, x, y, turn, cell in STAND:
     top = w[last]
     grid = {tuple(k): z for k, z in zip(key[last], top[:, 2])}
     flat = np.array([max(abs(grid.get((i + a_, j + b_), -9) - z) for a_, b_ in ((1, 0), (-1, 0), (0, 1), (0, -1))) for (i, j), z in zip(key[last], top[:, 2])])
-    tops.append(top[(top[:, 2] > 17) & (flat < 2.6)])
+    tops.append(top[(top[:, 2] > 17) & (flat < 2.6) & (top[:, 2] < top[:, 2].max() - (5 if name == "needle" else 0))])  # no tree stands on the very tip
 tops = np.concatenate(tops)
 patch = land.roll(tops[:, 0], tops[:, 1], 37)
-tops = tops[rng.uniform(size=len(tops)) < np.clip(0.62 + 0.9 * patch, 0.06, 0.98)]
+tops = tops[rng.uniform(size=len(tops)) < np.clip(0.36 + 0.75 * patch, 0.03, 0.9)]
 near = np.hypot(tops[:, 0], tops[:, 1]) < 480
-for part, level in ((tops[near], 1), (tops[~near], 2)):
+pines = kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD2" for k in "bc"])
+brush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
+for part, level in ((tops[near], 0), (tops[~near], 1)):  # firs and wind-worn pines, small ones among tall, with their trunks showing
     if len(part):
-        firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD{level}" for k in "abc"])
-        kit.scatter(f"firs {level}", firs, part - [0, 0, 1.3], rng.uniform(0.16, 0.50, len(part)) * np.clip(1 + 0.25 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5), [1, 1, 1], 0.10)["not_rock"] = True
-for m in [m for m in bpy.data.materials if m.name.startswith("fir_tree") and m.use_nodes]:  # these firs are dark and salt-worn
+        firs = kit.grab("fir_tree_01", ["fir_tree_01_b_LOD1", f"fir_tree_01_c_LOD{level}"]) + pines
+        tall = np.exp(rng.uniform(np.log(0.14), np.log(0.62), len(part))) * np.clip(1 + 0.3 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5)
+        kit.scatter(f"firs {level}", firs, part - [0, 0, 0.35], tall, [4, 4, 3, 3], 0.09)["not_rock"] = True
+        low = part[rng.uniform(size=len(part)) < 0.7] + [0.5, 0.4, -0.25]
+        kit.scatter(f"brush {level}", brush, low, rng.uniform(0.4, 1.2, len(low)), [1] * 6, 0.15)["not_rock"] = True
+for m in [m for m in bpy.data.materials if m.name.startswith(("fir_tree", "pine_tree", "searsia")) and m.use_nodes]:  # these firs are dark and salt-worn
     tree = m.node_tree
     for body in [n for n in tree.nodes if n.type == "BSDF_PRINCIPLED" and n.inputs["Base Color"].is_linked]:
         darker = tree.nodes.new("ShaderNodeHueSaturation")
@@ -146,7 +152,7 @@ sand = p.mix(1.0, sand, p.mix(mirror, (0.46, 0.45, 0.435), (0.20, 0.20, 0.20)), 
 p.body.inputs["Specular IOR Level"].default_value = 0.5
 relief = p.sum("ADD", p.scan("damp_beach_sand", "disp", 2.4, 1.0), p.sum("MULTIPLY", p.scan("damp_beach_sand", "disp", 0.9, 0.3), 0.3))
 n = p.node("Bump")
-n.inputs["Distance"].default_value = 0.012
+n.inputs["Distance"].default_value = 0.02
 p.put(p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", mirror, 0.965)), n.inputs["Strength"])
 p.put(relief, n.inputs["Height"])
 p.put(n.outputs[0], p.body.inputs["Normal"])
@@ -184,6 +190,6 @@ if light == "night":
     land.stars(48.2, 262, 14.0, left=70, high=26, power=2.0)
 else:
     land.sky("aristea_wreck_puresky", 104, 47, 3.0, (1, 0.93, 0.84), 0.62, 9.0, (0.95, 1.0, 1.03), 0.9)
-    land.sun(82, 26, 6.0)
+    land.sun(82, 26, 9.0)
 scene.view_layers[0].use_pass_object_index = True
 land.photograph(out, width, height, samples, EYE, PITCH, HALF, light == "night")

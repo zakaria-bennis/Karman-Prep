@@ -108,7 +108,7 @@
 <text x="264.22" y="220.11" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">2</text>
 <path d="M267.22 165.33 L273.22 165.33" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="262.22" y="165.33" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">3</text>
+<text x="261.22" y="166.33" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">3</text>
 <path d="M267.22 115.56 L273.22 115.56" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
 <text x="264.22" y="120.56" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>

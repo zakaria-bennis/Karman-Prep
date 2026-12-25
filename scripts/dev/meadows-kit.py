@@ -61,7 +61,11 @@ class Paint:
         if isinstance(v, bpy.types.NodeSocket):
             self.t.links.new(v, socket)
         else:
-            socket.default_value = v
+            socket.default_value = (v, v, v, 1) if socket.type == "RGBA" and isinstance(v, (int, float)) else v
+
+    def colours(self):
+        """Where a scanned plant's own picture goes in; some keep their leaf in a group of nodes."""
+        return [i for n in self.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT", "GROUP") for i in n.inputs if i.links and i.name in ("Base Color", "Color", "Diffuse")]
 
     def sum(self, op, *v):
         return self.node("ShaderNodeMath", *v, operation=op).outputs[0]
@@ -113,6 +117,27 @@ class Paint:
         colour = self.mix(inside, (0.2122, 0.2122, 0.2122, 1), n.outputs[0])  # outside it: no change
         return self.mix(much, (1, 1, 1, 1), self.mix(1.0, colour, (4.71, 4.71, 4.71, 1), "MULTIPLY"))
 
+    def facing(self, truth):
+        """Which way the true land faces, finer than the mesh (Truth.facing): a normal, and how level it lies, 0 to 1."""
+        a, b, c, d = truth.box
+        own = self.node("ShaderNodeNewGeometry").outputs
+        place = self.node("ShaderNodeMapping", own["Position"])
+        place.inputs["Scale"].default_value = (1 / (b - a), -1 / (d - c), 0)
+        place.inputs["Location"].default_value = (-a / (b - a), 1 + c / (d - c), 0)
+        n = self.picture(truth.face_file, place.outputs[0], False)
+        n.extension = "EXTEND"
+        x, y, _ = self.node("ShaderNodeSeparateXYZ", place.outputs[0]).outputs
+        inside = self.sum("MULTIPLY", self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", x, 0.5)), 0.49), self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", y, 0.5)), 0.49))
+        known = self.sum("MULTIPLY", inside, self.sum("GREATER_THAN", self.node("ShaderNodeSeparateColor", n.outputs[0]).outputs[2], 0.503))
+        read = self.node("ShaderNodeVectorMath", n.outputs[0], operation="MULTIPLY_ADD")
+        read.inputs[1].default_value, read.inputs[2].default_value = (2, 2, 2), (-1, -1, -1)
+        both = self.node("ShaderNodeMix", known, data_type="VECTOR")
+        vectors = [s for s in both.inputs if s.type == "VECTOR" and s.enabled]
+        self.put(own["Normal"], vectors[0])
+        self.put(read.outputs[0], vectors[1])
+        out = self.node("ShaderNodeVectorMath", next(s for s in both.outputs if s.type == "VECTOR" and s.enabled), operation="NORMALIZE").outputs[0]
+        return out, self.node("ShaderNodeSeparateXYZ", out).outputs[2]
+
     def tone(self, c, hue=0.5, sat=1.0, value=1.0):
         return self.node("ShaderNodeHueSaturation", hue, sat, value, 1.0, c).outputs[0]
 
@@ -142,7 +167,7 @@ class Paint:
 
     def relief(self, asset, metres, turn=0.0):
         """How high a scanned surface stands, spread around 0.5 whatever the scan's own range (most of it 0.2 to 0.8)."""
-        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071), "aerial_grass_rock": (0.537, 0.13), "aerial_rocks_01": (0.38, 0.131), "aerial_rocks_02": (0.56, 0.165), "aerial_rocks_04": (0.562, 0.192)}[asset]
+        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071), "aerial_grass_rock": (0.537, 0.13), "aerial_rocks_01": (0.38, 0.131), "aerial_rocks_02": (0.56, 0.165), "aerial_rocks_04": (0.562, 0.192), "castle_wall_slates": (0.718, 0.137), "clay_roof_tiles": (0.510, 0.208), "red_brick_03": (0.549, 0.150)}[asset]
         off = self.sum("DIVIDE", self.sum("SUBTRACT", self.scan(asset, "disp", metres, turn), middle), wide)
         return self.sum("ADD", 0.5, self.sum("MULTIPLY", off, 0.16))
 
@@ -464,7 +489,23 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     lamp.energy, lamp.angle, lamp.color = power, math.radians(angle), colour
     o = bpy.data.objects.new("sun", lamp)
     o.rotation_euler = (math.radians(90 - sun_high), 0, left + math.pi)
+    o.visible_glossy = angle < 3  # a wide soft lamp is only a glow: still water must not show it as a disc
     bpy.context.scene.collection.objects.link(o)
+
+
+def moon(left, high, colour=(1.0, 0.70, 0.36), bright=2.2, wide=0.54):
+    """The moon itself, low and gold: seen by the camera and in still water, too weak to light the land (a lamp does that)."""
+    far = 55000
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=far * math.tan(math.radians(wide / 2)))
+    o = bpy.context.object
+    a, b = math.radians(left), math.radians(high)
+    o.location = (-math.sin(a) * math.cos(b) * far, math.cos(a) * math.cos(b) * far, math.sin(b) * far)
+    p = Paint("moon")
+    seas = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Normal"], None, 1.7, 4.0).outputs[0]
+    p.put(p.node("ShaderNodeEmission", p.mix(p.ramp(seas, (0.42, 0.0), (0.60, 1.0)), (*[c * 0.62 for c in colour], 1), (*colour, 1)), bright).outputs[0], p.end)
+    o.data.materials.append(p.m)
+    o.visible_diffuse = o.visible_shadow = False
+    return o
 
 
 def crags(asset="marble_cliff_05", smooth=70):
@@ -527,18 +568,29 @@ def freshen(objects, hue=0.5, sat=1.0, value=1.0):
     """Lifts the colour of scanned trees' leaves (not their bark), each tree a little differently."""
     for mat in {m for o in objects for m in o.data.materials if m and not re.search("bark|trunk|branches", m.name)}:
         p = Paint("", mat)
-        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        ends = p.colours()
         for to in ends:
             own = p.node("ShaderNodeObjectInfo").outputs["Random"]
             lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
             p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)
 
 
+def gild(objects, bright, deep):
+    """Autumn: the leaves of scanned trees (not their bark) turn, each tree somewhere between two colours."""
+    for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
+        p = Paint("", mat)
+        ends = p.colours()
+        own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+        for to in ends:
+            grey = p.node("ShaderNodeRGBToBW", to.links[0].from_socket).outputs[0]
+            p.put(p.mix(1.0, p.mix(own, (*bright, 1), (*deep, 1)), p.sum("MINIMUM", p.sum("ADD", 0.45, p.sum("MULTIPLY", grey, 5.0)), 1.5), "MULTIPLY"), to)
+
+
 def dress(objects, truth, gain=1.6, share=0.75):
     """Gives far trees the colour that the place itself has there, from above."""
     for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
         p = Paint("", mat)
-        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        ends = p.colours()
         own = p.node("ShaderNodeObjectInfo").outputs["Random"]
         there = p.tone(p.seen(truth), p.sum("ADD", 0.485, p.sum("MULTIPLY", own, 0.03)), 1.0, p.sum("MULTIPLY", gain, p.sum("ADD", 0.6, p.sum("MULTIPLY", own, 0.8))))
         for to in ends:

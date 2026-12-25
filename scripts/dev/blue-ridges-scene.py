@@ -4,8 +4,12 @@ ridges moves, so the site draws it.
 
     python scripts/dev/heights-land.py smokies 35.5629 -83.4985
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium shrub_02 grass_medium_01 grass_medium_02
-    python scripts/dev/places/assets.py 4k aerial_grass_rock marble_cliff_01 marble_cliff_05 snow_02 qwantani_sunrise_puresky rosendal_park_sunset_puresky
-    for l in day night; do python scripts/dev/blue-ridges-scene.py $l /tmp/$l.exr 2560 1600 128; done
+    python scripts/dev/places/assets.py 4k aerial_grass_rock marble_cliff_01 marble_cliff_05 snow_02 qwantani_sunrise_puresky qwantani_dusk_2_puresky
+    for l in day night; do python scripts/dev/blue-ridges-scene.py $l /tmp/$l.exr 2560 1600 72; done
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <16k>/qwantani_sunrise_puresky.hdr -3.5 14 60 7 0.17 1.12,0.93,1.02 0.6
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/n.exr <16k>/qwantani_dusk_2_puresky.hdr -3.5 14 86 5 0.16 1,1,1 0.6
+    PLACE_DUSK=1 python scripts/dev/places/plate.py blue-ridges /tmp/d.exr /tmp/n.exr 70 -3.5 14 2.8 0.6
+    python scripts/dev/places/sky.py blue-ridges qwantani_dusk_2_puresky night
 """
 import importlib
 import os
@@ -29,7 +33,7 @@ h.mountains(land, "far ridges", 20000, 50000, HALF, distant, eye=EYE, rows=1100,
 
 def oaks(x, y):
     """Where broad crowns stand instead of firs: in the coves and on the lower slopes, in stands with ragged edges."""
-    return smooth(-0.35, 0.75, patches(x, y, 420, 3) + 0.55 * patches(x, y, 90, 4) + 0.10 * np.clip(land.hollow(x, y, 120), -6, 6) + 0.25)
+    return smooth(-0.35, 0.75, patches(x, y, 420, 3) + 0.55 * patches(x, y, 90, 4) + 0.10 * np.clip(land.hollow(x, y, 120), -6, 6) + 0.95)
 
 
 def age(x, y):
@@ -39,12 +43,13 @@ def age(x, y):
 
 
 stand = lambda x, y, z: np.clip(0.97 + 0.22 * np.minimum(patches(x, y, 70, 2) + 1.1, 0), 0.45, 0.97)  # noqa: E731
-firs = lambda x, y, z: stand(x, y, z) * (1 - 0.80 * oaks(x, y))  # noqa: E731
+firs = lambda x, y, z: stand(x, y, z) * (1 - 0.90 * oaks(x, y))  # noqa: E731
 broad = lambda x, y, z: stand(x, y, z) * np.minimum(1.25 * oaks(x, y), 1)  # noqa: E731
 if h.ONLY != "land":
     # spruce, fir, pine and the grayer dead among them, oak and beech between: crown against crown to the edge of sight
     greens = ((0.75, 0.60, (0.80, 0.98, 0.80)), (0.60, 0.46, (0.86, 1.0, 0.90)), (0.85, 0.78, (0.94, 1.0, 0.68)), (0.66, 0.66, (0.98, 0.98, 0.76)))
-    leaves = ((0.80, 0.70, (0.86, 1.0, 0.62)), (0.70, 0.50, (0.84, 1.0, 0.72)), (0.90, 0.95, (1.0, 0.98, 0.56)), (0.75, 0.62, (0.96, 0.98, 0.66)))
+    # the middle of October: red oak and maple, orange beech, gold birch, and a few still green
+    leaves = ((1.25, 1.5, (1.0, 0.20, 0.09)), (1.25, 1.9, (1.0, 0.42, 0.10)), (1.2, 2.1, (1.0, 0.68, 0.14)), (1.2, 1.3, (0.86, 0.26, 0.10)), (1.1, 1.0, (0.78, 0.86, 0.34)))
     crowns = h.varied(h.whole("shrub_02", 1), leaves)
     tall = max(o.dimensions.z for o in crowns)
     print("crowns", len(crowns), round(tall, 2), "m,", sum(len(o.data.polygons) for o in crowns), "faces")
@@ -60,5 +65,5 @@ if h.ONLY != "land":
 if h.light == "night":
     kit.sky("qwantani_dusk_2_puresky", 50, 1.5, 0.02, (1, 0.6, 0.45), 0.42)
 else:
-    kit.sky("qwantani_sunrise_puresky", 48, 9, 5.0, (1, 0.72, 0.46), 0.4)
+    kit.sky("qwantani_sunrise_puresky", 104, 13, 7.0, (1, 0.70, 0.42), 0.4)
 h.shoot(EYE, PITCH, HALF, clear=True)

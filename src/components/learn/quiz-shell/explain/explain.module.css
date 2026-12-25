@@ -59,6 +59,16 @@
   height: 100%;
   min-height: 0;
 }
+@media (min-width: 701px) and (max-height: 800px) {
+  .calculator {
+    min-height: 0;
+    row-gap: 6px;
+  }
+  /* its graph and two of its lines: the pane scrolls to it (CalculatorWalk.tsx) */
+  .calculator > .screen {
+    min-height: 244px;
+  }
+}
 /* a phone is too narrow for a sentence beside a button: the button comes after the calculator */
 @media (max-width: 700px) {
   .calculator {

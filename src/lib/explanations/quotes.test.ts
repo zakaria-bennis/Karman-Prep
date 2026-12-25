@@ -17,6 +17,10 @@ describe("finding a quote where it stands", () => {
     ]);
     expect(found("the value of 8x2?", "the value of \u2026 8x^2")).toEqual(["the value of", "8x2"]);
   });
+  it("takes a prime with its letter: V\u2032 is another point than V", () => {
+    expect(found("of angle V\u2032?", "V")).toEqual(["V\u2032"]);
+    expect(found("length of S\u2032T\u2032?", "S\u2032T")).toEqual(["S\u2032T\u2032"]);
+  });
   it("starts on a minus sign, also right after a word", () => {
     expect(found("the value of \u22123x is", "-3x")).toEqual(["\u22123x"]);
     expect(found("y \u2265 \u22123x + 6", "-3x")).toEqual(["\u22123x"]);
@@ -52,4 +56,23 @@ it("lights the piece beside the next one, not the first like it", () => {
 
 it("finds a percent that is stored as math", () => {
   expect(found("about $68\\%$ of them", "68%")).toEqual(["68\\%"]);
+});
+
+it("takes the apostrophe that ends a plural owner, and no closing mark", () => {
+  const lit = (text: string, quote: string) =>
+    findQuote(text, quote)?.map((s) => text.slice(s.start, s.end));
+  expect(lit("by the grains’ physical properties", "grains'")).toEqual(["grains’"]);
+  expect(lit("the word ‘grains’ here", "grains")).toEqual(["grains"]);
+});
+
+it("takes in the mark that opens a quotation closed inside the words", () => {
+  const text = "She calls them “implicit vestiges” of an older city.";
+  const at = findQuote(text, "“implicit vestiges” of an older city")!;
+  expect(text.slice(at[0].start, at[0].end)).toBe("“implicit vestiges” of an older city");
+});
+
+it("takes in the period and the mark that close a quotation opened inside the words", () => {
+  const text = "The authors call the cost “non-negligible for the GSP.” Others disagree.";
+  const [at] = findQuote(text, "the cost “non-negligible for the GSP")!;
+  expect(text.slice(at.start, at.end)).toBe("the cost “non-negligible for the GSP.”");
 });

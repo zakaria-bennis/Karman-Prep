@@ -15,7 +15,30 @@ const PLACES = ["text", "A", "B", "C", "D"] as const;
 /** "\\(y\\)-intercept" as its letters stand on the page. */
 const plain = (word: string) => word.replace(/\\[()]/g, "");
 
+/** The word, then as one or as many ("algorithm" for "algorithms"), where the question has it in the other form. */
+const forms = (word: string): string[] => [
+  word,
+  `${word}s`,
+  `${word}es`,
+  word.replace(/y$/, "ies"),
+  ...(/[^s]s$/.test(word) ? [word.slice(0, -1)] : []),
+];
+
 type Spot = { key: string; word: string; means: string; box: Box; line: number };
+
+/** "Still" inside "still life", or "native" inside "non-native", belongs to the longer one. */
+const ownWords = (spots: Spot[]): Spot[] =>
+  spots.filter(
+    ({ key, box }) =>
+      !spots.some(
+        (o) =>
+          o.key !== key &&
+          o.box.width > box.width + 1 &&
+          Math.abs(o.box.top - box.top) < 4 &&
+          o.box.left <= box.left + 1 &&
+          o.box.left + o.box.width >= box.left + box.width - 1
+      )
+  );
 
 export function MeaningButtons({
   pane,
@@ -33,11 +56,22 @@ export function MeaningButtons({
     const el = pane();
     if (!el) return;
     setSpots(
-      meanings.flatMap(({ word, means }) =>
-        PLACES.flatMap((where) => {
-          // a phrase that runs onto a second line is underlined on both
-          const boxes = linesOf(el, rangesOf(el, { in: where, words: plain(word) }));
-          return boxes.map((box, line) => ({ key: `${where}-${word}`, word, means, box, line }));
+      ownWords(
+        meanings.flatMap(({ word, means }) => {
+          // a word of the answer in the blank has the line of the answer under it, not one more; it can be
+          // tapped in the choice
+          const found = (words: string, where: (typeof PLACES)[number]) =>
+            rangesOf(el, { in: where, words }).filter(
+              (r) => !r.startContainer.parentElement?.closest("[data-blank-fill]")
+            );
+          const words =
+            forms(plain(word)).find((f) => PLACES.some((where) => found(f, where).length)) ??
+            plain(word);
+          return PLACES.flatMap((where) => {
+            // a phrase that runs onto a second line is underlined on both
+            const boxes = linesOf(el, found(words, where));
+            return boxes.map((box, line) => ({ key: `${where}-${word}`, word, means, box, line }));
+          });
         })
       )
     );

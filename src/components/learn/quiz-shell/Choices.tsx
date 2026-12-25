@@ -25,6 +25,12 @@ import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
 import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
 
+/** One line with a fraction in it: the letter stands level with the middle of the line. */
+const tallMath = (text: string) =>
+  /\\[dt]?frac|[$(].*\//.test(text) &&
+  (/^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(text) ||
+    text.replace(/\\[a-z]+|[{}$\\()]/g, "").length < 36);
+
 export type ChoiceState = {
   answer: string | null;
   crossedOut: string[];
@@ -254,6 +260,7 @@ export function Choices({
               className={`${styles.choice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
+              data-tall={tallMath(c.choice_text) || undefined}
               onClick={pick}
               whileTap={disabled || reduced || pencilOn ? undefined : { scale: 0.985 }}
               animate={

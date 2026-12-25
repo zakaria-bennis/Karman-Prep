@@ -10,8 +10,20 @@ const lettersOf = (text: string) =>
 /** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
-  !choices.some((c) => /[$\\]|^[-−\d.,/\s]+$/.test(c)) &&
-  new Set(choices.map(lettersOf)).size < choices.length;
+  // "3" and "−3", "1.5" and "15" are numbers; "2004," and "2004;" are a year and a mark, and so is
+  // "slip rate (0.2 mm/yr);" among words
+  !choices.some(
+    (c) =>
+      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(c.replace(/\\[a-z]+/g, "")) &&
+      /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
+  ) &&
+  (new Set(choices.map(lettersOf)).size < choices.length ||
+    // "II only", "Neither I nor II": a line through a numeral makes an H of it
+    choices.every(
+      (c) => (c.length < 32 && /\bI{1,3}\b/.test(c)) || /^(?:none|neither)\b/i.test(c)
+    ) ||
+    // "it's", "its", "they're", "their"
+    (choices.some((c) => /\p{L}['’]/u.test(c)) && choices.every((c) => c.length < 24)));
 
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
  *  a guide quotes only its letters. Null when they are not math, or too much of it to be sure. */
@@ -20,6 +32,9 @@ export function mathOf(words: string, choice: string): string | null {
   // or they stand in one of the pieces of math in a sentence
   const within = () => (choice.match(/\$[^$]+\$/g) ?? []).some((m) => findQuote(m, words));
   if (!whole && !within()) return null;
+  // quoted in pieces ("5x - ... 5x +"): the pieces alone say little, so the choice is printed whole
+  if (whole && /\u2026|\.\s?\.\s?\./.test(words))
+    return choice.trim().replace(/^(?:\$|\\\()|(?:\$|\\\))$/g, "");
   const known = words.replace(/\b(?:sin|cos|tan)\b/g, "");
   if (!/^[\dA-Za-z\s.,=()+\-−/°^{}]+$/.test(words) || /[A-Za-z]{3}/.test(known)) return null;
   return words
@@ -37,12 +52,37 @@ export function joined(words: string, choice: string): string {
   if (spans?.length !== pieces.length) return words;
   return pieces.reduce((all, piece, i) => {
     const between = choice.slice(spans[i - 1].end, spans[i].start);
-    return `${all}${/[\p{L}\p{N}]/u.test(between) ? " … " : " "}${piece}`;
+    return `${all}${/[\p{L}\p{N}]/u.test(between) ? " … " : /\s/.test(between) ? " " : ""}${piece}`;
   });
 }
 
-/** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
-export const slanted = (words: string): boolean =>
-  words.length < 40 &&
-  (/\\d?frac/.test(words) || /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
-  !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, ""));
+/** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
+export const printedLength = (choice: string): number =>
+  choice
+    .replace(/\\(?:left|right|[dt]?frac|text|mathrm|displaystyle|,|;|!|\(|\)|\[|\])/g, "")
+    .replace(/\\[a-zA-Z]+/g, "x")
+    .replace(/[{}$^_]/g, "").length;
+
+/** A minus or an equals sign or a fraction disappears under a level line, so the line runs from corner to corner. */
+export const slanted = (stored: string): boolean => {
+  const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");
+  return (
+    // "1", "II only": a level line makes another sign of them
+    /^(?:[-−]\s?\d.{0,12}|\d|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
+    (words.length < 40 &&
+      (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
+        /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
+      !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")))
+  );
+};
+
+/** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
+export function shortMath(choice: string, most = 30): boolean {
+  // "I and II only"
+  if (/^(?:[IVX]+|and|only|[\s,])+$/.test(choice)) return true;
+  const seen = choice.replace(
+    /\\(?:begin|end)\{[a-z]+\}|\\[a-z]+|\b(?:and|or|only)\b|[${}\\^_()\s]/g,
+    ""
+  );
+  return seen.length < most && /\d|[=$\\]/.test(choice) && !/\p{L}{3}/u.test(seen);
+}

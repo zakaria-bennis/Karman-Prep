@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joined, mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, shortMath, slanted } from "./choice-words";
 
 describe("a choice brought up again", () => {
   it("knows when only the marks differ", () => {
@@ -34,4 +34,68 @@ it("prints pieces that stand side by side without dots between them", () => {
 it("sets math that stands inside a sentence as math", () => {
   expect(mathOf("x+6", "The first line is $y = x+6$ and the second is $y = 2x$.")).toBe("x+6");
   expect(mathOf("the first", "The first line is $y = x+6$.")).toBeNull();
+});
+
+it("knows a fraction that is typed with a slash", () => {
+  expect(slanted("460y/x")).toBe(true);
+  expect(slanted("either/or")).toBe(false);
+});
+
+it("prints a math choice whole when it is quoted in pieces", () => {
+  expect(mathOf("5x - ... 5x +", "$\\frac{5x-1}{5x+2}$")).toBe("\\frac{5x-1}{5x+2}");
+});
+
+it("knows a year with a mark after it from a number", () => {
+  expect(onlyMarksDiffer(["2004;", "2004,", "2004", "2004—"])).toBe(true);
+  expect(onlyMarksDiffer(["1714,", "1714", "1714;", "1714:"])).toBe(true);
+  expect(onlyMarksDiffer(["3", "-3", "1", "2"])).toBe(false);
+  expect(onlyMarksDiffer(["1.5", "15", "2", "3"])).toBe(false);
+});
+
+it("sees a minus sign wherever it stands", () => {
+  expect(onlyMarksDiffer(["(6)(4)", "(7)(3)", "(-7)(3)", "(-3)(13)"])).toBe(false);
+  expect(onlyMarksDiffer(["mid-1914,", "mid-1914", "mid-1914;", "mid-1914:"])).toBe(true);
+  expect(slanted("−5 only")).toBe(true);
+  expect(slanted("-12")).toBe(true);
+});
+
+it("knows a short choice that is all math", () => {
+  expect(shortMath("y = 5x + 2")).toBe(true);
+  expect(shortMath("\\(\\frac{3x-21}{(x-8)^{2}}\\)")).toBe(true);
+  expect(shortMath("−12 and 3")).toBe(true);
+  expect(shortMath("I, II, and III")).toBe(true);
+  expect(slanted("a = 2b²/7")).toBe(true);
+  // a level line would run along the equals sign, or cover the minus sign after a single letter
+  expect(slanted("t = 11")).toBe(true);
+  expect(slanted("n ≤ 150")).toBe(true);
+  expect(slanted("y(x-20)")).toBe(true);
+  expect(slanted("semi-6 writers")).toBe(false);
+  expect(slanted("\\(a = 2b^{2}/7\\)")).toBe(true);
+  expect(shortMath("The value of c is 7.")).toBe(false);
+  expect(shortMath("United States, led")).toBe(false);
+});
+
+it("knows punctuation among words that hold a number", () => {
+  expect(
+    onlyMarksDiffer([
+      "length (30 km), slip rate (0.2 mm/yr),",
+      "length, (30 km); slip rate, (0.2 mm/yr);",
+      "length",
+      "slip",
+    ])
+  ).toBe(true);
+});
+
+it("slants the line through a lone digit and through Roman numerals", () => {
+  for (const words of ["1", "II", "I only", "I and II"]) expect(slanted(words)).toBe(true);
+  for (const words of ["12", "Incas", "If only"]) expect(slanted(words)).toBe(false);
+});
+
+it("does not cross out the apostrophe in question", () => {
+  expect(onlyMarksDiffer(["there", "it's", "their", "they're"])).toBe(true);
+  expect(onlyMarksDiffer(["was", "were", "is", "has been"])).toBe(false);
+});
+
+it("does not cross out Roman numerals", () => {
+  expect(onlyMarksDiffer(["I only", "II only", "I and II", "Neither I nor II"])).toBe(true);
 });

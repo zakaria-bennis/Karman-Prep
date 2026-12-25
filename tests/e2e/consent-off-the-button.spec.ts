@@ -58,9 +58,39 @@ test("/reserve/welcome asks nothing either, and its button is free", async ({ pa
   expect(await centreIsFree(go)).toBe(true);
 });
 
-test("a marketing page still asks", async ({ page }) => {
+/** Opens a marketing page that asks: not over its opening, but once that has been scrolled past. */
+async function askedAfterTheOpening(page: Page, path: string) {
   await readOnly(page);
-  await page.goto("/about");
+  const asked = page.waitForResponse((r) => r.url().endsWith("/api/consent") && r.ok());
+  await page.goto(path);
+  await asked;
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(cardOf(page)).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: window.innerHeight / 2, behavior: "instant" }));
   await expect(cardOf(page)).toBeVisible();
   await expect(cardOf(page).getByRole("button", { name: "Essentials only" })).toBeVisible();
+}
+
+test("a marketing page asks once its opening has been scrolled past", async ({ page }) => {
+  await askedAfterTheOpening(page, "/program");
 });
+
+// The tall card lay on "or your money back" and on Buy Private 20 at a laptop's size (2026-12-23). The strip
+// is on the left, and the light and dark switch keeps the right corner to itself.
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 768, height: 1024 },
+]) {
+  test.describe(`at ${viewport.width} wide`, () => {
+    test.use({ viewport });
+
+    test("the opening is clear, and the note and the switch stand apart", async ({ page }) => {
+      await askedAfterTheOpening(page, "/pricing");
+      const themes = page.locator(".ks .theme");
+      await expect(themes).toBeVisible();
+      const [note, sw] = [await cardOf(page).boundingBox(), await themes.boundingBox()];
+      expect(note!.x).toBeLessThan(40);
+      expect(sw!.x - (note!.x + note!.width)).toBeGreaterThanOrEqual(12);
+    });
+  });
+}

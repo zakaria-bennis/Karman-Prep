@@ -73,16 +73,17 @@ const tight = ({ plain, at }: { plain: string; at: number[] }) => {
 /** Where the words stand in the text, whole words only, or null. A quote with its middle left out
  *  ("the walls ... were thick") is found as the pieces on each side. */
 export function findQuote(text: string, quote: string): Span[] | null {
-  const pieces = quote
+  const copied = quote
     .split(/\s*(?:\u2026|\.\s?\.\s?\.)\s*/)
+    .filter((p) => /[\p{L}\p{N}]/u.test(p));
+  const pieces = copied
     // the period that ends "a.m." is part of the word
     .map((p) =>
       comparable(p).plain.replace(/^[\s"'.,;:]+|(?:[\s"',;:]|(?<!\b[a-z]\.[a-z])\.)+$/g, "")
-    )
-    .filter((p) => /[\p{L}\p{N}]/u.test(p));
+    );
   if (!pieces.length) return null;
   const spaced = comparable(text);
-  return (
+  const spans =
     place(text, spaced, pieces) ??
     (MATH_LIKE.test(quote)
       ? place(
@@ -90,7 +91,12 @@ export function findQuote(text: string, quote: string): Span[] | null {
           tight(spaced),
           pieces.map((p) => p.replace(/ /g, ""))
         )
-      : null)
+      : null);
+  // "the grains'" ends with a mark that is part of the word
+  return (
+    spans?.map((s, k) =>
+      /s['’]\s*$/i.test(copied[k]) && /['’]/.test(text[s.end] ?? "") ? { ...s, end: s.end + 1 } : s
+    ) ?? null
   );
 }
 
@@ -121,13 +127,17 @@ function place(
   }
   return pieces.map((piece, k) => {
     const i = found[k];
-    // "sin x" takes its degree sign with it, "A" the angle sign before it, and a quotation that opens in the
+    // "sin x" takes its degree sign with it, "V" its prime ("V′" is another point than V), "A" the angle sign before it, and a quotation that opens in the
     // words the mark that closes it
-    const start = text[at[i] - 1] === "∠" ? at[i] - 1 : at[i];
+    const from = text[at[i] - 1] === "∠" ? at[i] - 1 : at[i];
     const end = at[i + piece.length - 1] + 1;
-    const marks = (text.slice(start, end).match(/["“”]/g) ?? []).length;
-    const more = marks % 2 ? /["”]/ : /[°∘]/;
-    return { start, end: more.test(text[end] ?? "") ? end + 1 : end };
+    const own = text.slice(from, end);
+    const marks = (own.match(/["“”]/g) ?? []).length;
+    // words that begin a quotation and hold the mark that closes it take in the mark that opens it
+    const opened = marks % 2 === 1 && /["“]/.test(text[from - 1] ?? "");
+    const start = opened ? from - 1 : from;
+    const more = marks % 2 && !opened ? /^[.,]?["”]/ : /^(?:[°∘]|[\s\u200b\u2060]{0,2}′+)/;
+    return { start, end: end + (more.exec(text.slice(end, end + 5))?.[0].length ?? 0) };
   });
 }
 

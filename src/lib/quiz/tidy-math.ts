@@ -59,14 +59,55 @@ export function orRows(tex: string): string {
     : tex;
 }
 
+/** A power that holds a fraction: small, so its line needs no more room than any other. */
+const POWERS = /\^\{(?:[^{}]|\{[^{}]*\})*\}/g;
+
+/** Room over and under the bar of a small fraction, which otherwise touches its numbers, and depth under it,
+ *  which lifts the whole of it clear of the line: "x to the 13/5", not "x times 13/5". */
+const OVER = "\\rule[-0.2em]{0pt}{0.2em}";
+const UNDER = "\\rule[-0.36em]{0pt}{0.91em}";
+
+/** A fraction in a power, and the index of a root, are set a third smaller than other powers, too small to
+ *  read. Their numbers get the size of any other power. */
+export const readablePowers = (tex: string): string =>
+  tex
+    .replace(
+      /\^\{(-?)\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}\}/g,
+      `^{$1\\frac{\\scriptstyle ${OVER}$2}{\\scriptstyle ${UNDER}$3}}`
+    )
+    .replace(/\\sqrt\[([^\]{}\\]+)\]/g, "\\sqrt[\\scriptstyle $1]");
+
+/** A formula in a sentence ends its line at a sign between two terms, never inside a parenthesis:
+ *  "(x − 3)² +" and "(y + 5)² = 25", not "(y +" and "5)² = 25". */
+export const wholeParens = (tex: string): string =>
+  tex.replace(
+    /(?<!\\(?:left|[bB]igg?[lr]?)\s*)\([^()&]{1,40}\)(?:\^(?:\{[^{}]*\}|\w))?/g,
+    (group) =>
+      /[-+−]/.test(group) && !/\\(?:left|right|[bB]igg?)/.test(group) ? `{${group}}` : group
+  );
+
 /** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
- *  the numerator below. (The typesetter counts the room from the line itself, so a few points do nothing.) */
+ *  the numerator below, and a little over it. (The typesetter counts the room from the line itself.) */
 export function roomyRows(tex: string): string {
   if (!/^\s*\\begin\{(aligned|gathered)\}/.test(tex)) return tex;
-  return tex
-    .split(/\\\\(?:\[[^\]]*\])?/)
-    .map((row, i, all) =>
-      i === all.length - 1 ? row : row + (/\\d?frac/.test(row) ? "\\\\[0.95em]" : "\\\\")
-    )
+  const tall = (row = "") => /\\d?frac/.test(row.replace(POWERS, ""));
+  const rows = tex.split(/\\\\(?:\[[^\]]*\])?/);
+  // a gap that is asked for sets two pieces of work apart
+  const asked = [...tex.matchAll(/\\\\(\[[^\]]*\])?/g)].map((m) => !!m[1]);
+  return rows
+    .map((row, i) => {
+      if (i === rows.length - 1) return row;
+      const room = tall(row) ? 0.95 : asked[i] ? 0.75 : tall(rows[i + 1]) ? 0.35 : 0;
+      return `${row}\\\\${room ? `[${room.toFixed(2)}em]` : ""}`;
+    })
     .join("");
 }
+
+/** The drawn math with its hidden source as it is stored, without what these helpers put in for the eye. */
+export const withSource = (html: string, tex: string): string => {
+  const source = tex.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return html.replace(
+    /(<annotation encoding="application\/x-tex">)[^<]*/,
+    (_, open: string) => open + source
+  );
+};

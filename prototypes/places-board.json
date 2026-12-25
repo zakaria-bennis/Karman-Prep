@@ -1,33 +1,34 @@
 {
-  "about": "How far the fifty live places are. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. new: not on the site before they pass.",
+  "about": "How far the live places are. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. What is still to come is read from PLACES-NEXT-2026-12-24.md.",
+  "goal": 120,
   "rebuilt": {
     "savanna": [
       88,
-      85
+      86
     ],
     "golden-steppe": [
       78,
       70
     ],
     "glacier-lagoon": [
-      88,
+      83,
       72
     ],
     "dunes": [
-      85,
-      72
+      73,
+      68
     ],
     "red-buttes": [
-      88,
-      84
+      70,
+      76
     ],
     "highlands": [
-      90,
-      77
+      85,
+      80
     ],
     "red-arches": [
-      93,
-      84
+      88,
+      78
     ],
     "granite-dome": [
       93,
@@ -39,7 +40,7 @@
     ],
     "desert-bloom": [
       88,
-      90
+      88
     ],
     "sharp-peak": [
       93,
@@ -50,98 +51,178 @@
       91
     ],
     "frost-meadow": [
-      93,
-      90
+      88,
+      93
     ],
     "crater-lake": [
-      90,
-      93
+      94,
+      91
     ],
     "clouds": [
       93,
       92
     ],
     "river-bend": [
-      93,
-      92
+      90,
+      85
     ],
     "snowfield": [
-      95,
-      90
+      77,
+      85
     ],
     "waterfall-pool": [
-      95,
-      93
-    ],
-    "winter-valley": [
       96,
       95
     ],
+    "winter-valley": [
+      96,
+      88
+    ],
     "sea-stacks": [
       97,
-      96
+      88
     ],
     "zion-valley": [
       93,
-      85
+      80
     ],
     "arctic-bay": [
       96,
-      88
+      93
     ],
     "white-beach": [
       96,
       95
     ],
     "forest-stream": [
-      93,
+      96,
       88
     ],
     "great-canyon": [
-      93,
-      88
+      22,
+      64
     ],
     "frozen-lake": [
-      96,
-      88
+      93,
+      90
     ],
     "pale-towers": [
       95,
       93
+    ],
+    "lake": [
+      91,
+      88
+    ],
+    "redwoods": [
+      95,
+      88
+    ],
+    "blue-iceberg": [
+      88,
+      88
+    ],
+    "autumn-wood": [
+      93,
+      80
+    ],
+    "reed-pond": [
+      93,
+      96
+    ],
+    "island-lake": [
+      90,
+      93
+    ],
+    "river": [
+      96,
+      93
+    ],
+    "jungle-river": [
+      93,
+      88
+    ],
+    "glow-lagoon": [
+      95,
+      80
+    ],
+    "lone-volcano": [
+      96,
+      88
+    ],
+    "autumn-brook": [
+      96,
+      93
+    ],
+    "flower-meadow": [
+      90,
+      88
+    ],
+    "blue-ridges": [
+      93,
+      85
+    ],
+    "meadow-tarn": [
+      95,
+      93
+    ],
+    "fjord": [
+      95,
+      90
+    ],
+    "rock-islands": [
+      93,
+      38
+    ],
+    "cenote": [
+      88,
+      88
+    ],
+    "green-hills": [
+      95,
+      90
+    ],
+    "pink-lake": [
+      85,
+      85
+    ],
+    "sunflower-field": [
+      95,
+      85
+    ],
+    "jade-islands": [
+      93,
+      90
+    ],
+    "coral-atoll": [
+      93,
+      82
+    ],
+    "ocean-swell": [
+      77,
+      88
+    ],
+    "jungle": [
+      93,
+      85
+    ],
+    "lavender-rows": [
+      88,
+      90
+    ],
+    "palm-beach": [
+      93,
+      70
+    ],
+    "baobabs": [
+      93,
+      90
+    ],
+    "bluebell-wood": [
+      88,
+      77
     ]
   },
   "passed": [],
-  "now": [
-    "river",
-    "fjord",
-    "lone-volcano",
-    "glow-lagoon",
-    "redwoods",
-    "flower-meadow",
-    "green-hills",
-    "coast",
-    "reed-pond",
-    "autumn-brook",
-    "canyon-pool"
-  ],
-  "new": [
-    "slot canyon",
-    "boulder creek",
-    "green headland",
-    "fern gully",
-    "autumn wood",
-    "blossoming orchard",
-    "mossy wood",
-    "black beach",
-    "clay hills in bands",
-    "golden aspens",
-    "blue crater lake",
-    "lavender rows",
-    "cherry blossom before a white volcano",
-    "moss garden",
-    "white stone terraces",
-    "bluebell wood",
-    "wisteria walk"
-  ],
-  "ideas": 73
+  "now": []
 }

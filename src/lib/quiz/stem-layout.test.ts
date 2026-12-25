@@ -5,6 +5,7 @@ import {
   underlineNamedPortion,
   unwrapMathProse,
   unwrapProse,
+  verseLines,
 } from "./stem-layout";
 
 describe("unwrapProse", () => {
@@ -272,10 +273,6 @@ describe("unwrapMathProse sentences broken mid-line", () => {
       "The function \\(R(x) = 240(1.03)^{x}\\)\nmodels the rent of a shop",
       "The function \\(R(x) = 240(1.03)^{x}\\) models the rent of a shop",
     ],
-    [
-      "The function g is defined by\ng(x) = cˣ + d\nwhere c and d are positive constants.",
-      "The function g is defined by g(x) = cˣ + d where c and d are positive constants.",
-    ],
   ])("joins %j", (src, want) => {
     expect(unwrapMathProse(src)).toBe(want);
   });
@@ -330,4 +327,54 @@ describe("faults the live check found (2026-12-20)", () => {
     expect(layoutStem(lines, { prompt: false, intro })).toEqual([{ kind: "verse", text: lines }]);
     expect(layoutStem(lines, { prompt: false })[0].kind).toBe("prose");
   });
+});
+
+describe("lines of a poem", () => {
+  it("closes words that run on over a line, and opens them again", () => {
+    expect(verseLines("a <u>long\nroad</u> home\n[[i]]and\nback[[/i]]")).toEqual([
+      "a <u>long</u>",
+      "<u>road</u> home",
+      "[[i]]and[[/i]]",
+      "[[i]]back[[/i]]",
+    ]);
+  });
+  it("knows verse in a play, and leaves a play's prose alone", () => {
+    const kinds = (lines: string) =>
+      layoutStem(`The following text is from a 1601 play.\n\n${lines}\n\nWhat is it?`).map(
+        (b) => b.kind
+      );
+    expect(kinds("There is a <u>fair</u> day,\nAnd though it ends\nI will be glad")).toContain(
+      "verse"
+    );
+    expect(kinds("He came in and sat\ndown beside the fire\nand said nothing.")).not.toContain(
+      "verse"
+    );
+  });
+});
+
+it("begins the second text at its label, with no empty line before it too", () => {
+  const blocks = layoutStem("Text 1\nOne is here.\nText 2\nTwo is here.\n\nWhat is it?");
+  expect(blocks.map((b) => b.kind)).toEqual(["label", "prose", "label", "prose", "prompt"]);
+});
+
+it("reads notes with an empty line after each as one list", () => {
+  const blocks = layoutStem(
+    "A student took notes:\n\n• One.\n\n• Two.\n\n• Three.\n\nWhich choice is best?"
+  );
+  expect(blocks.find((b) => b.kind === "notes")).toMatchObject({
+    items: ["One.", "Two.", "Three."],
+  });
+});
+
+it("gives a label with a colon a line of its own", () => {
+  const blocks = layoutStem(
+    "Text 1: The island split.\nText 2: Buckley found an age.\nBased on the texts, what would the author of Text 2 most likely say?"
+  );
+  expect(blocks.map((b) => b.kind).filter((k) => k === "label")).toHaveLength(2);
+  expect(blocks.map((b) => ("text" in b ? b.text : ""))).toContain("Buckley found an age.");
+});
+
+it("sets an equation whose power is a letter apart, like any other equation", () => {
+  const src = "The function g is defined by\ng(x) = cˣ + d\nwhere c and d are positive constants.";
+  expect(unwrapMathProse(src)).toBe(src);
 });

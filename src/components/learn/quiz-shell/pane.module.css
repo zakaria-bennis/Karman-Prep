@@ -185,6 +185,9 @@
   font-weight: 750;
   font-size: 0.9rem;
 }
+.choice[data-tall] {
+  align-items: center;
+}
 .badgeFill {
   position: absolute;
   inset: 0;
@@ -243,6 +246,11 @@
   line-height: 1.5;
   /* no last line of one short word */
   text-wrap: pretty;
+}
+/* "pretty" lets a piece that is held together run past the edge (panel.module.css) */
+.choiceText:has(:global(.katex)),
+.choiceText:has([style*="nowrap"]) {
+  text-wrap: wrap;
 }
 /* Graded: the answer's glass takes a tinge of its colour inside a ring of the same. The right
    answer is the brighter of the two, and glows a little. */
@@ -324,9 +332,9 @@
 .toolRoom[data-cross="1"][data-calc="1"] {
   width: 142px;
 }
-/* A narrow answer (the calculator open on a laptop): the chip drops its word, so a short answer
-   stays on its letter's line rather than below it. */
-@container choice (max-width: 320px) {
+/* A narrow answer (the calculator or an explanation open on a laptop): the chip drops its word, so a
+   short answer stays on its letter's line rather than below it. */
+@container choice (max-width: 380px) {
   .choiceRow > .tools :global([data-transfer-label]) {
     display: none;
   }

@@ -9,9 +9,10 @@ import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explan
 import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
-import { italicsOf, withItalics } from "@/lib/quiz/printed-marks";
+import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
-import { joined, mathOf, onlyMarksDiffer, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, printedLength, shortMath, slanted } from "./choice-words";
+import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
 import { useExplained, type Explained } from "./explained";
@@ -54,15 +55,40 @@ function Tray<T extends string>({
 function useItalics(): string[] {
   const q = useExplained()?.q;
   return useMemo(
-    () => italicsOf([q?.passage, q?.passage_a, q?.passage_b, q?.passage_intro, q?.question_text]),
+    () =>
+      italicsOf([
+        q?.passage,
+        q?.passage_a,
+        q?.passage_b,
+        q?.passage_intro,
+        q?.question_text,
+        ...(q?.answer_choices ?? []).map((c) => c.choice_text),
+        // the cells of its table, each a name of its own
+        ...(JSON.stringify(q?.figure_table_data ?? "").match(
+          /(?:<i>|\[\[i\]\]).*?(?:<\/i>|\[\[\/i\]\])/g
+        ) ?? []),
+      ]),
     [q]
   );
 }
 
+/** An amount of money among words is in the letters of the words, as in the question ("$141,510"). */
+const plainMoney = (text: string) =>
+  text.replace(/\\\((\\\$(?:\d|\{,\}|,|\.(?=\d))+)\\\)/g, (_, amount: string) =>
+    amount.replaceAll("{,}", ",")
+  );
+
+/** The last two words stay together: a last line that holds only "same." looks like a slip. */
+const lastTogether = (text: string) =>
+  text.replace(/(?<=\s\p{L}[\p{L}’'-]{0,11}) (?=[\p{L}\d’'-]{1,12}[.?!]$)/u, "\u00a0");
+
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
   const italics = useItalics();
-  const bits = coloredBits(evenSigns(withItalics(text, italics)));
+  const reading = useExplained()?.q.subject !== "math";
+  const bits = coloredBits(
+    evenSigns(withItalics(lastTogether(reading ? plainMoney(text) : text), italics))
+  );
   // a period or comma right after a short colored piece of math stays on its line
   const closing = (i: number) => {
     const { tint, words } = bits[i] ?? {};
@@ -133,9 +159,18 @@ const inChoice = (p: Part | undefined, letter: string): p is Extract<Part, { wor
   !!p && "in" in p && p.in === letter;
 
 /** How far into the choice some words start. */
-const placeOf = (e: Explained, letter: string, words: string): number =>
-  findQuote(e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "", words)?.[0]
-    .start ?? 0;
+/** What stands between two pieces of a choice: its own comma or space, or dots for words left out. */
+const between = (gap: string) =>
+  /[\p{L}\p{N}]/u.test(gap.replace(/<[^>]*>/g, ""))
+    ? "\u00a0… "
+    : gap.replace(/<[^>]*>/g, "") || " ";
+
+/** Where these words begin and end in a choice. */
+const placeOf = (e: Explained, letter: string, words: string) => {
+  const text = e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "";
+  const found = findQuote(text, words);
+  return { start: found?.[0].start ?? 0, end: found?.at(-1)?.end ?? text.length };
+};
 
 const asMath = (words: string, choice: string): string => {
   const math = mathOf(words, choice);
@@ -146,30 +181,15 @@ const asMath = (words: string, choice: string): string => {
  *  ones in a line, or the words of the long ones that this step is about. */
 function Left({ e, stop }: { e: Explained; stop: number }) {
   const { steps, parts, kinds } = e.guide;
-  const italics = useItalics();
   const { out = [], tint } = steps[stop];
   const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
+  // tables and graphs are stored under a name of their own, and the letters are shuffled: "A Table C" says nothing
+  // (and a table or graph with no words at all leaves only four letters)
+  if (
+    choices.some((c) => /^(?:(?:Table|Graph|Figure|Diagram) [A-D]\.?)?$/.test(c.choice_text.trim()))
+  )
+    return null;
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
-  if (!cut) {
-    if (!Object.keys(kinds).length && choices.some((c) => c.choice_text.length > 28)) return null;
-    // a comma that every choice ends with says nothing here; one that only some have is the point
-    const same = choices.every((c) => c.choice_text.endsWith(","));
-    const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
-    return (
-      <span className={styles.left}>
-        {choices.map((c) => {
-          const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
-          const gone = out.includes(c.letter);
-          const Word = !gone ? "b" : marks ? "span" : "s";
-          return (
-            <span key={c.letter} data-out={gone || undefined}>
-              {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
-            </span>
-          );
-        })}
-      </span>
-    );
-  }
   const gone = steps[stop - 1]?.out;
   const was = steps[stop - 1]?.tint;
   const newsOf = (letter: string) => {
@@ -178,31 +198,96 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
         : []
     );
-    return news.sort((a, b) => a.at - b.at); // as the choice says them
+    return news.sort((a, b) => a.at.start - b.at.start); // as the choice says them
   };
-  const shown = choices.filter((c) => !gone?.includes(c.letter) && newsOf(c.letter).length);
+  // nothing in a choice is new, but some leave: then too, what is left
+  const leaves =
+    out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
+  if (!cut || leaves) {
+    if (
+      (leaves || !Object.keys(kinds).length) &&
+      choices.some((c) => printedLength(c.choice_text) > 28)
+    )
+      return null;
+    // a comma that every choice ends with says nothing here; one that only some have is the point
+    const same = choices.every((c) => c.choice_text.endsWith(","));
+    const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
+    return (
+      <span className={styles.left}>
+        {choices.map((c) => {
+          const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
+          const left = !out.includes(c.letter);
+          const Word = left ? "b" : marks ? "span" : "s";
+          return (
+            <span key={c.letter} data-out={!left || undefined}>
+              {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
+  // a short choice of math, or one that differs from the others only in its marks, is shown whole: a piece of
+  // it would read as another choice, and would leave out the mark that is tested
+  const rest = choices.filter((c) => !gone?.includes(c.letter));
+  const marks = onlyMarksDiffer(choices.map((c) => c.choice_text));
+  const whole = rest.every((c) =>
+    marks ? c.choice_text.length < 48 : shortMath(c.choice_text, 48)
+  );
+  // of whole choices, the ones this step rules out are shown even when nothing in them is lit
+  const last = stop === steps.length - 1;
+  /** Every piece that is lit in a choice now, not only the new ones. */
+  const litIn = (letter: string) =>
+    Object.entries(parts).flatMap(([id, p]) =>
+      inChoice(p, letter) && tint?.[id] ? [{ id, words: p.words, tone: tint[id] }] : []
+    );
+  const shown = rest.some((c) => newsOf(c.letter).length)
+    ? rest.filter((c) => newsOf(c.letter).length || (whole && (out.includes(c.letter) || last)))
+    : [];
   // the same words for every choice tell nothing about any of them
   const said = shown.map((c) =>
     newsOf(c.letter)
       .map((n) => n.words)
       .join()
   );
-  if (said.length > 1 && new Set(said).size === 1) return null;
+  if (!whole && said.length > 1 && said.length === rest.length && new Set(said).size === 1)
+    return null;
+  const fails = (letter: string) => newsOf(letter).some((n) => n.tone === "no" || n.tone === "bad");
+  // a choice crossed out whole is dim, but not beside one with its words in red: both are out
+  const red = shown.some((c) => out.includes(c.letter) && fails(c.letter));
   return (
     <span className={styles.found}>
       {shown.map(({ letter, choice_text }) => {
+        const failing = fails(letter);
         const news = newsOf(letter);
+        if (whole || shortMath(choice_text)) {
+          const pieces = litIn(letter);
+          // ruled out: crossed out, also with the words that fail in red. Not where the marks are tested, and not
+          // "II only", which a line makes another number of
+          const crossed = out.includes(letter) && !marks && !/^[IVX]+\b/.test(choice_text);
+          return (
+            <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
+              <b>{letter}</b>
+              <WholeChoice text={choice_text} pieces={pieces} crossed={crossed} />
+            </span>
+          );
+        }
+        // "a secret." is quoted without its period
+        const italics = italicWords([choice_text]).map((w) => w.replace(/[.,;:]$/, ""));
         // ruled out: crossed out whole, unless the step marks which of the words fail
-        const failing = news.some((n) => n.tone === "no" || n.tone === "bad");
         const Word = out.includes(letter) && !failing ? "s" : "span";
         return (
-          <span key={letter} data-out={Word === "s" || undefined}>
+          <span key={letter} data-out={(Word === "s" && !red) || undefined}>
             <b>{letter}</b>
             <Word data-slant={news.some((n) => slanted(n.words)) || undefined}>
               {news.map((n, i) => (
                 <span key={n.id}>
-                  {i > 0 && "\u00a0… "}
-                  <mark className={styles.tinted} data-tint={n.tone}>
+                  {i > 0 && between(choice_text.slice(news[i - 1].at.end, n.at.start))}
+                  <mark
+                    className={styles.tinted}
+                    data-tint={n.tone}
+                    data-slant={slanted(n.words) || undefined}
+                  >
                     <MathText
                       text={withItalics(asMath(joined(n.words, choice_text), choice_text), italics)}
                     />
@@ -225,7 +310,7 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
       {colored ? (
         <Said>{step.math}</Said>
       ) : (
-        <MathText text={`\\(${roomyRows(orRows(step.math))}\\)`} />
+        <MathText text={`\\(${roomyRows(orRows(step.math.replaceAll("\\tfrac", "\\frac")))}\\)`} />
       )}
     </span>
   );
@@ -364,10 +449,12 @@ export function Panel({
   const typed = !!e?.guide.calculator.length;
   const ways = typed || !!e?.guide.keys.length;
   const keys = !!e?.keys && ways;
+  const marksOnly = !!e && onlyMarksDiffer(e.q.answer_choices.map((c) => c.choice_text));
   return (
     <div
       className={styles.stack}
       data-explanation-panel=""
+      data-marks-only={marksOnly || undefined}
       data-flow={flow || undefined}
       data-keys={(keys && typed) || undefined}
     >
