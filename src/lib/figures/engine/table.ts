@@ -6,7 +6,7 @@
  *   two boxes, the integer part right-aligned in one and the decimal point and
  *   fraction left-aligned in the other, both as wide as the column's widest
  *   part (computed here, in em), so the point sits at the same x in every row;
- * - text is left-aligned, but centered in a column that has numbers, and a cell that is wholly math
+ * - text is left-aligned, but centered in a column of values that has numbers, and a cell that is wholly math
  *   is centered;
  * - a number written as math ("$1$") is still a number;
  * - currency and unit symbols sit tight against their number, and a leading
@@ -155,12 +155,13 @@ function decimalColumns(rows: TableCell[][], columnCount: number): (DecimalColum
 }
 
 /** Words in a column of numbers ("2,100" over "4,400 to 4,500") are centered as the numbers are: at the left
- *  they would stand in a column of their own. */
+ *  they would stand in a column of their own. The first column names the rows, and its words stay at the left
+ *  (founder, 2026-10-22). */
 function oneAlignment(rows: TableCell[][]): TableCell[][] {
   const numbers = (c: number) => rows.some((r) => r[c]?.align === "decimal");
   return rows.map((row) =>
     row.map((cell, c) =>
-      cell.align === "left" && numbers(c) ? { ...cell, align: "center" } : cell
+      c > 0 && cell.align === "left" && numbers(c) ? { ...cell, align: "center" } : cell
     )
   );
 }
