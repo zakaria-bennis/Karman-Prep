@@ -227,6 +227,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Mount Fuji over Lake Kawaguchi, Japan. The cherry trees are grown in code",
     survey: "srtm",
   },
+  "palm-oasis": {
+    name: "The palm oasis",
+    where:
+      "Great Sand Dunes, Colorado, after the oases of Libya. The pool and the palms are our own",
+    survey: "usgs",
+  },
   "olive-grove": {
     name: "The olive plain",
     where: "The plain below Ostuni, Puglia, Italy. The old trees are grown in code",

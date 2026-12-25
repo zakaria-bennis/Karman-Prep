@@ -10,6 +10,7 @@ Then take the stills again (scripts/dev/place-stills.mjs).
 "--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
 (more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 "--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
+"--way 1" sends them to the left, "--way -1" to the right: for one wind by day and in the evening. Without it they sail away from the sun.
 """
 import argparse
 import json
@@ -74,6 +75,7 @@ def main():
     a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
     a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
+    a.add_argument("--way", type=int, choices=(1, -1))
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
     file = os.path.join(os.path.dirname(ASSETS) if o.fine else ASSETS, o.hdri, o.hdri + ".hdr")
@@ -170,7 +172,7 @@ def main():
         return out, float((calm < 1).mean())
 
     ahead, back = strip(left), strip(right.max() + 2 - o.span)
-    way = 1 if ahead[1] <= back[1] else -1
+    way = o.way or (1 if ahead[1] <= back[1] else -1)
     band = (ahead if way == 1 else back)[0]
     start = left if way == 1 else right.max() + 2 - o.span
     if o.fray:

@@ -35,6 +35,7 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   "bluebell-wood": () => import("./bluebell-wood/scene"),
   "tulip-fields": () => import("./tulip-fields/scene"),
   "blossom-volcano": () => import("./blossom-volcano/scene"),
+  "palm-oasis": () => import("./palm-oasis/scene"),
   "olive-grove": () => import("./olive-grove/scene"),
   "lily-bridge": () => import("./lily-bridge/scene"),
   "river-bend": () => import("./river-bend/scene"),
