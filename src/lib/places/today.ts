@@ -53,6 +53,7 @@ export const PLACE_NAMES = [
   "arctic-bay",
   "autumn-brook",
   "frozen-lake",
+  "olive-grove",
   "white-sands",
   "redwoods",
   "crater-lake",

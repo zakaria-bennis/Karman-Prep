@@ -1,4 +1,8 @@
-- The land: the plain below Ostuni, Puglia, as measured by NASA (Shuttle Radar Topography Mission), by way of AWS Terrain Tiles, public domain.
-- Olive trees, fields and walls: our own.
-- Earth, bark, stones and grass: Red Laterite Soil Stones, Bark Willow 02, Namaqualand Stones 01 and Boulders 01, Grass Medium 02, Grass Bermuda 01, Leafy Grass, Poly Haven, CC0.
-- Sky: Kloppenheim 06 (Pure Sky), Poly Haven, CC0.
+# The olive plain: what it is made of
+
+- **Land:** the plain below Ostuni, Puglia, Italy, as measured by NASA SRTM, by way of AWS Terrain Tiles. Public domain.
+- **Bark:** Bark Willow 02. Poly Haven, CC0.
+- **Earth and stones:** Red Laterite Soil Stones, Namaqualand Stones 01, Namaqualand Boulders 01. Poly Haven, CC0.
+- **Grass:** Grass Medium 02, Grass Bermuda 01. Poly Haven, CC0.
+- **Skies:** Kloppenheim 06 (Pure Sky) by day, Industrial Sunset (Pure Sky) at sunrise. Poly Haven, CC0.
+- **Made in code:** the olive trees, the fields and their walls, the sea, the wind and the shadows of clouds.
