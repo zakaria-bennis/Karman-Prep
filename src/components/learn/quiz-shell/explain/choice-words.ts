@@ -36,16 +36,22 @@ const apostropheTested = (choices: readonly string[]): boolean => {
   );
 };
 
+/** "<i>Gothic</i>—" as it is read: the "<" of a tag is no sign of math. */
+const withoutTags = (stored: string) =>
+  stored.replace(/<\/?(?:i|em|b|strong|u|su[bp]|br)\b[^>]*>/gi, "");
+
 /** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
   // "3" and "−3", "1.5" and "15" are numbers; "2004," and "2004;" are a year and a mark, and so is
   // "slip rate (0.2 mm/yr);" among words
-  !choices.some(
-    (c) =>
-      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(withoutCommands(c)) &&
-      /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
-  ) &&
+  !choices
+    .map(withoutTags)
+    .some(
+      (c) =>
+        !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(withoutCommands(c)) &&
+        /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
+    ) &&
   (new Set(choices.map(lettersOf)).size < choices.length ||
     // "II only", "Neither I nor II": a line through a numeral makes an H of it
     choices.every(

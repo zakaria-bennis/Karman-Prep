@@ -62,6 +62,12 @@ it("knows a year with a mark after it from a number", () => {
   expect(onlyMarksDiffer(["1.5", "15", "2", "3"])).toBe(false);
 });
 
+it("reads a title in italics as words, not as math", () => {
+  const title = ["<i>Gothic</i>—", "<i>Gothic</i>", "<i>Gothic</i>,", "<i>Gothic</i>;"];
+  expect(onlyMarksDiffer(title)).toBe(true);
+  expect(onlyMarksDiffer(["x < 3", "x > 3", "x ≤ 3", "x ≥ 3"])).toBe(false);
+});
+
 it("sees a minus sign wherever it stands", () => {
   expect(onlyMarksDiffer(["(6)(4)", "(7)(3)", "(-7)(3)", "(-3)(13)"])).toBe(false);
   expect(onlyMarksDiffer(["mid-1914,", "mid-1914", "mid-1914;", "mid-1914:"])).toBe(true);
