@@ -114,6 +114,9 @@ def main(name, folder):
     if s.get("still"):  # a pond: a mirror, with no current
         flat = np.abs(where[..., 2]) < 0.006 if s["still"] is True else np.abs(index - s["still"]) < 0.5
         pool = gaussian_filter((flat & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
+        # the soft rim of a leaf or a petal belongs to it, not to the water, or the ripples tear it to crumbs
+        solid = gaussian_filter((pool < 0.5).astype("f4"), 1.2) > 0.5
+        pool = np.where(distance_transform_edt(~solid) > np.clip(26 / far, 0.5, 5), pool, 0)
         mask = np.where(pool > 0.5, 0.5, mask * (1 - pool))
     if "map" in s:
         files = [f"{KEPT}/{f}" for f in os.listdir(KEPT) if f.startswith(name + "-") and f.count("-") == name.count("-") + 2]

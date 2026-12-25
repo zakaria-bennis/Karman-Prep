@@ -56,8 +56,10 @@ vec2 stir(vec2 at, float far) {
   if (w > 0.) {
     vec2 p = onWater(look(at), 0.);
     // seen this flat, a ripple moves the mirror up and down and hardly sideways: by the sine of the angle we look down at
-    float flat_ = min(uEye / far / .55, 1.);
-    vec2 by = mirrored(at, ripples(p, far) * vec2(flat_, 1.) * .0042 * (.35 + 1.1 * breath(at, far)));
+    float flat_ = min(uEye / far, 1.);
+    // and close to us it bends the mirror gently: bent further than a wave is long, it would curl like marble
+    float bent = .0042 * smoothstep(1., 10., far);
+    vec2 by = mirrored(at, ripples(p, far) * vec2(flat_, 1.) * bent * (.35 + 1.1 * breath(at, far)));
     by += rings(p, vec4(-2., 5., 3., 11.), 9., .0020);
     // never reach onto a stalk or the far bank
     to += by * w * wet(at + by);
