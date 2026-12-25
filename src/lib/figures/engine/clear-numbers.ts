@@ -2,7 +2,8 @@
  * Keeps lines and curves off an axis's numbers. The axes set every number at its usual place, below
  * the x-axis or left of the y-axis, before anything is graphed; a graph can then run straight through
  * one. This moves each such number to the nearest clear spot beside its own tick: slid a little along
- * the axis, or on the axis's other side, and never nearer to another tick than to its own. A number
+ * the axis, or on the axis's other side, and never nearer to another tick than to its own. A spot
+ * with a line between the number and its tick is taken only where there is no other. A number
  * no line touches keeps its place, and one with no clear spot at all is left out, with an issue that
  * says so. An axis's one-letter name (x, y) moves the same way (founder, 2026-12-21: no line through
  * a number).
@@ -29,6 +30,8 @@ const TIERS = [
 ];
 /** What moving to the axis's other side costs, as px of sliding. */
 const OTHER_SIDE = 14;
+/** A line this near its tick (px) runs through the tick, not between the tick and the number. */
+const AT_TICK = 5;
 /** The furthest a number slides from its tick (px), and as a share of the way to the next one. */
 const MAX_SLIDE = 16;
 const SLIDE_SHARE = 0.42;
@@ -103,6 +106,17 @@ function spotAt({ label, axis, at: [X, Y] }: AxisNumber, { d, away, side }: Move
     : { x: label.x - away, y: label.y + d, anchor: "end" };
 }
 
+/** Does the line piece run between a tick and the middle of its number? */
+function between([x0, y0, x1, y1]: Seg, [X, Y]: [number, number], [l, r, t, b]: Rect): boolean {
+  const [dx, dy] = [(l + r) / 2 - X, (t + b) / 2 - Y];
+  const [ex, ey] = [x1 - x0, y1 - y0];
+  const turn = dx * ey - dy * ex;
+  if (Math.abs(turn) < 1e-9) return false;
+  const u = ((x0 - X) * ey - (y0 - Y) * ex) / turn;
+  const v = ((x0 - X) * dy - (y0 - Y) * dx) / turn;
+  return u < 1 && u * Math.hypot(dx, dy) > AT_TICK && v >= 0 && v <= 1;
+}
+
 /** Pieces of lines by where they are, so a spot is tried only against what is drawn there. */
 const CELL = 24;
 function pieceMap(segs: Seg[]): (b: Rect) => boolean {
@@ -141,6 +155,19 @@ export function clearNumbers(items: SceneItem[], numbers: AxisNumber[], box: Box
     const b = grow(numberBox(t), n.axis === "name" ? line - NAME_SLACK : line);
     return hit(b);
   };
+  const cutOff = (n: AxisNumber, own: Rect) => {
+    if (n.axis !== "x" && n.axis !== "y") return false;
+    const [X, Y] = n.at;
+    const reach: Rect = [
+      Math.min(X, own[0]),
+      Math.max(X, own[1]),
+      Math.min(Y, own[2]),
+      Math.max(Y, own[3]),
+    ];
+    // A line along the whole axis parts every number of a row from its tick; the row stays whole.
+    const along = ([x0, y0, x1, y1]: Seg) => (n.axis === "x" ? y0 === y1 : x0 === x1);
+    return segs.some((s) => meets(s, reach) && !along(s) && between(s, n.at, own));
+  };
   const place = (n: AxisNumber, but?: TextItem): boolean => {
     const others = texts
       .filter((o) => o !== n.label && o !== but)
@@ -148,6 +175,7 @@ export function clearNumbers(items: SceneItem[], numbers: AxisNumber[], box: Box
     // One pass, the nearest spot first: the first that keeps the best room wins; else the nearest
     // that keeps the next best.
     const best: (Spot | undefined)[] = TIERS.map(() => undefined);
+    let across: Spot | undefined;
     for (const move of movesFor(n.axis, reachOf(n))) {
       const s = spotAt(n, move);
       const t = { ...n.label, ...s };
@@ -163,10 +191,15 @@ export function clearNumbers(items: SceneItem[], numbers: AxisNumber[], box: Box
           gaps.every(([w, h]) => w <= -room.text || h <= -room.text) &&
           (room.line === ROOM || (wide ??= !crossed(n, t, room.line)))
       );
-      if (k >= 0) best[k] = s;
+      if (k < 0) continue;
+      if (cutOff(n, own)) {
+        across ??= s;
+        continue;
+      }
+      best[k] = s;
       if (k === 0) break;
     }
-    const spot = best.find(Boolean);
+    const spot = best.find(Boolean) ?? across;
     if (spot) Object.assign(n.label, spot);
     return Boolean(spot);
   };

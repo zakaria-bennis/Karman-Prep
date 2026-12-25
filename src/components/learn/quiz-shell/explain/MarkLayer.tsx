@@ -22,6 +22,7 @@ import {
 import styles from "./marks.module.css";
 import { onlyMarksDiffer, slanted } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
+import { moveWord } from "./moved-word";
 import { whenMoved } from "./when-moved";
 
 type Lit = {
@@ -88,6 +89,7 @@ function useGray(ranges: Range[], pane: () => HTMLElement | null) {
 export function MarkLayer() {
   const explained = useExplained();
   const holder = useRef<HTMLDivElement>(null);
+  const above = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<Lit[]>([]);
   const [tick, setTick] = useState(0);
   const { reduced } = useShellMotion();
@@ -129,7 +131,7 @@ export function MarkLayer() {
               boxes: valueBoxes(el, q, part),
               swatch: swatchOf(el, q, part),
             };
-          const ranges = rangesOf(el, part);
+          const ranges = rangesOf(el, part, marksOnly);
           // a choice has a background of its own, so its light lies inside it
           const host = /^[A-D]$/.test(part.in)
             ? el.querySelector(`[data-ink-choice="${part.in}"] [data-choice-marks]`)
@@ -138,7 +140,7 @@ export function MarkLayer() {
         })
         .filter((m) => m.boxes.length)
     );
-  }, [guide, q, tick, now?.fill]);
+  }, [guide, q, tick, now?.fill, marksOnly]);
 
   // a table too wide for the page slides to the numbers this step is about: the new ones first, and of
   // those the last column, since the names of the rows stay in sight at the left
@@ -160,6 +162,30 @@ export function MarkLayer() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step: a student may then swipe away
   }, [now, ready]);
+
+  // a transition is read at the front of its own sentence, or the text without it
+  useEffect(() => {
+    const el = pane();
+    const { front, without, comma } = now ?? {};
+    const word = front?.word ?? without;
+    if (!el || !above.current || !ready || !guide || !word) return;
+    const start = front && guide.parts[front.at];
+    const to = start && "words" in start ? rangesOf(el, start)[0] : undefined;
+    if (front && !to) return;
+    const moved = () => setTick((t) => t + 1);
+    const back = moveWord(
+      el,
+      above.current,
+      { word, to, lower: front?.lower, comma },
+      { reduced, moved }
+    );
+    return () => {
+      back();
+      // the next step's lights were placed while the word was still away
+      moved();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step
+  }, [now?.front, now?.without, now?.fill, ready]);
 
   // What is lit is brought into sight: first a number, then what decides, then what is new since the
   // step before. A page that holds its own explanation stays where the student is reading.
@@ -291,7 +317,7 @@ export function MarkLayer() {
       {on
         .filter(({ m }) => m.host)
         .map(({ m, tone }) => createPortal(stroke(m, tone, false), m.host!, `${m.id}-${tone}`))}
-      <div className={`${styles.layer} ${styles.over}`}>
+      <div ref={above} className={`${styles.layer} ${styles.over}`}>
         {on.map(({ m, tone }) => stroke(m, tone, true))}
         {squares.map(({ series, box, tone }) => (
           <span key={series} data-tone={tone} className={styles.bar} style={box} />

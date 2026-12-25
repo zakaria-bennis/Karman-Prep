@@ -71,3 +71,15 @@ describe("a table too wide for the page", () => {
     expect(frame.scrollBy).not.toHaveBeenCalled();
   });
 });
+
+it("lights the mark a choice ends on where the choices test marks", () => {
+  const el = document.createElement("div");
+  el.innerHTML = `<div data-ink-choice="D"><span data-choice-words>is it on sale.</span></div>`;
+  document.body.append(el);
+  const words = (part: string, marks: boolean) =>
+    rangesOf(el, { in: "D", words: part }, marks).map((r) => r.cloneContents().textContent);
+  expect(words("sale.", true)).toEqual(["sale."]);
+  expect(words("sale", true)).toEqual(["sale"]);
+  expect(words("sale,", true)).toEqual(["sale"]);
+  expect(words("sale.", false)).toEqual(["sale"]);
+});
