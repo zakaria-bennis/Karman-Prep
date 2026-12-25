@@ -2,6 +2,7 @@
 .mock {
   --gold: #ffd257;
   --gold-hot: #fff3c4;
+  --thread: #fff3c4;
   /* over a night sky a thin yellow turns gray, so the glass itself is warm */
   --gold-card: linear-gradient(165deg, rgb(196 142 18 / 0.6), rgb(134 95 12 / 0.62));
   --gold-line: rgb(255 214 110 / 0.5);
@@ -9,11 +10,20 @@
 :global(html[data-kp-mode="light"]) .mock {
   --gold: #eda100;
   --gold-hot: #ffd55c;
+  --thread: #eda100;
   --gold-card: linear-gradient(165deg, rgb(255 222 120 / 0.72), rgb(255 208 92 / 0.6));
   --gold-line: rgb(214 144 0 / 0.55);
 }
-.mock :global(#quiz-hint) {
+.mock :global(#quiz-hint),
+.mock :global([aria-controls="quiz-hint"]) > svg:not([data-pull-bulb]) {
   display: none;
+}
+/* after the last hint the button rests, and its bulb stays on */
+.mock :global([aria-controls="quiz-hint"]):disabled {
+  opacity: 1;
+}
+.mock :global([aria-controls="quiz-hint"]):disabled > span {
+  opacity: 0.45;
 }
 
 .card {
@@ -23,6 +33,55 @@
   border-radius: 18px;
   background: var(--gold-card);
   scroll-margin: 24px;
+  isolation: isolate;
+}
+/* in its place, and unseen until the light reaches it */
+.card:not([data-lit]) {
+  opacity: 0;
+}
+.card[data-soft] {
+  transition: opacity 150ms ease;
+}
+/* lit from where the light touched it, with an edge as soft as light's own */
+@property --hint-open {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.card[data-opening] {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 calc(var(--hint-open) - 120px),
+    transparent var(--hint-open)
+  );
+  mask-image: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 calc(var(--hint-open) - 120px),
+    transparent var(--hint-open)
+  );
+}
+/* the light spreads over the glass from where it came in */
+.wash {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 18px;
+  background: radial-gradient(
+    circle 300px at var(--x) var(--y),
+    color-mix(in srgb, var(--gold-hot) 62%, transparent),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: wash 0.75s ease-out;
+}
+@keyframes wash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 .card h3 {
   margin: 0 0 10px;
@@ -40,6 +99,12 @@
   padding-left: 28px;
   overflow: clip;
   counter-increment: hint;
+}
+.card li {
+  transition: opacity 0.26s ease;
+}
+.card li:not([data-lit]) {
+  opacity: 0;
 }
 .card li p {
   margin: 0;
@@ -133,13 +198,30 @@
   inset: 0;
   pointer-events: none;
 }
+/* a highlight that stands on a bright line and fades upward */
 .focus i {
   position: absolute;
+}
+.focus b {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(
+    to top,
+    var(--gold) 0 3px,
+    color-mix(in srgb, var(--gold) 46%, transparent) 3px,
+    color-mix(in srgb, var(--gold) 10%, transparent) 100%
+  );
   animation: sweep 0.5s cubic-bezier(0.3, 0, 0.2, 1) var(--late) both;
 }
+/* (Focus.tsx: whenSeen) */
+.focus i:not([data-seen]) b,
+.focus i:not([data-seen]) b::after {
+  animation-play-state: paused;
+}
 /* a shine that crosses the words twice, then leaves them in peace */
-.focus i::after {
+.focus b::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -151,28 +233,6 @@
   );
   translate: -110% 0;
   animation: shine 1.5s ease-in-out calc(var(--late) + 0.55s) 2 both;
-}
-/* light behind the words: round, warm, and brighter in the middle, with no marker's edge */
-.focus .glow {
-  border-radius: 10px;
-  background: radial-gradient(
-    120% 160% at 50% 50%,
-    color-mix(in srgb, var(--gold) 52%, transparent),
-    color-mix(in srgb, var(--gold) 26%, transparent)
-  );
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent),
-    0 1px 16px 1px color-mix(in srgb, var(--gold) 55%, transparent);
-}
-/* a highlight that stands on a bright line and fades upward */
-.focus .line {
-  border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(
-    to top,
-    var(--gold) 0 3px,
-    color-mix(in srgb, var(--gold) 46%, transparent) 3px,
-    color-mix(in srgb, var(--gold) 10%, transparent) 100%
-  );
 }
 @keyframes sweep {
   from {
@@ -189,12 +249,13 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .orbit,
-  .focus i {
+  .focus b {
     animation: none;
   }
+  .wash,
   .orbit::before,
   .orbit b,
-  .focus i::after {
+  .focus b::after {
     display: none;
   }
 }

@@ -2,24 +2,26 @@
 
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
-import shell from "@/components/learn/quiz-shell/quiz-shell.module.css";
 import { modeFor } from "@/lib/quiz/mode";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { sampleQuestion, type LayoutSample } from "../explanation-layouts/sample";
 import { LAYOUT_SAMPLES } from "../explanation-layouts/samples";
 import systems from "../explanation-layouts/skills/m-solving-systems.json";
-import { Focus, type Mark, type Spot } from "./Focus";
+import { Focus, type Spot } from "./Focus";
+import { PullBulb } from "./PullBulb";
+import { Thread, type Touch } from "./Thread";
 import styles from "./looks.module.css";
 
-// Three hints under the answers, on yellow glass with the level check's light round it (founder,
-// 2026-12-25), and two ways to highlight the words each hint is about: ?mark=glow|line, ?q=word|math
+// Three hints under the answers, on yellow glass with the level check's light round it, and the words each
+// one is about highlighted on the question. A pull of the cord lights the bulb on the Hint button; the light
+// runs along a thread to the hint and goes on round it (founder, 2026-12-25). ?q=word|math
 
 type Hint = { say: string; spots: Spot[] };
 const HINTS: Record<"word" | "math", Hint[]> = {
@@ -64,13 +66,17 @@ const HINTS: Record<"word" | "math", Hint[]> = {
 const SAMPLES = { word: LAYOUT_SAMPLES.word, math: systems as unknown as LayoutSample };
 const NONE = {};
 
-type Props = { mark: Mark; sample: "word" | "math"; start: number };
+type Props = { sample: "word" | "math"; start: number };
 
-export default function HintLooks({ mark, sample, start }: Props) {
+export default function HintLooks({ sample, start }: Props) {
   useKeptMode();
   const mounted = useMounted();
+  const still = !!useReducedMotion();
+  // how many hints were asked for, and how many the light has reached
   const [n, setN] = useState(start);
-  const [place, setPlace] = useState<Element | null>(null);
+  const [lit, setLit] = useState<Lit>({ n: start, x: 0, y: 0 });
+  const [at, setAt] = useState<{ button: HTMLElement; place: Element } | null>(null);
+  const card = useRef<HTMLElement>(null);
   const hints = HINTS[sample];
   const s = SAMPLES[sample];
   const [questions] = useState(() => [{ ...sampleQuestion(sample, s), hint: hints[0].say }]);
@@ -78,10 +84,10 @@ export default function HintLooks({ mark, sample, start }: Props) {
   useEffect(() => {
     if (!mounted) return;
     const find = () => {
-      const button = document.querySelector('[aria-controls="quiz-hint"]');
-      const choices = document.querySelector('[class*="__choices"]');
-      if (button && choices) setPlace(choices.parentElement);
-      return !!(button && choices);
+      const button = document.querySelector<HTMLElement>('[aria-controls="quiz-hint"]');
+      const place = document.querySelector('[class*="__choices"]')?.parentElement;
+      if (button && place) setAt({ button, place });
+      return !!(button && place);
     };
     if (find()) return;
     const wait = setInterval(() => find() && clearInterval(wait), 100);
@@ -89,16 +95,16 @@ export default function HintLooks({ mark, sample, start }: Props) {
   }, [mounted]);
 
   useEffect(() => {
-    const button = document.querySelector<HTMLElement>('[aria-controls="quiz-hint"]');
-    if (!place || !button) return;
-    const more = () => setN((now) => Math.min(3, now + 1));
-    button.addEventListener("click", more);
-    const word = button.querySelector(`.${shell.barWord}`);
-    // a phone's bar has room for one word beside its dots
-    if (word && innerWidth > 700) word.textContent = n ? "Next hint" : "Hint";
-    if (n === 3) button.setAttribute("disabled", "");
-    return () => button.removeEventListener("click", more);
-  }, [place, n]);
+    if (n === 3) at?.button.setAttribute("disabled", "");
+  }, [at, n]);
+
+  const light = () => {
+    const next = Math.min(3, n + 1);
+    setN(next);
+    // pressed again before the light arrived: the hint it was going to is shown at once
+    if (still) setLit({ n: next, x: 0, y: 0 });
+    else if (lit.n < n) setLit((was) => ({ ...was, n }));
+  };
 
   if (!mounted) return null;
   return (
@@ -117,82 +123,107 @@ export default function HintLooks({ mark, sample, start }: Props) {
         onSubmit={() => {}}
         onFinish={() => {}}
       />
-      {place && n > 0 && <Focus key={n} spots={hints[n - 1].spots} mark={mark} />}
-      {place && createPortal(<Hints hints={hints.slice(0, n)} />, place)}
+      {lit.n > 0 && <Focus key={lit.n} spots={hints[lit.n - 1].spots} />}
+      {at && <PullBulb button={at.button} lit={n > 0} still={still} onLight={light} />}
+      {at &&
+        n > 0 &&
+        createPortal(
+          <Hints card={card} hints={hints.slice(0, n)} lit={lit} still={still} />,
+          at.place
+        )}
+      {!still && (
+        <Thread
+          run={n > start ? n : 0}
+          card={() => card.current}
+          onArrive={(touch) => setLit({ n, ...touch })}
+        />
+      )}
     </div>
   );
 }
 
+/** The soft edge of the light as it opens the card (looks.module.css has the same length). */
+const SOFT = 120;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-function Hints({ hints }: { hints: Hint[] }) {
-  const still = useReducedMotion();
-  const card = useRef<HTMLElement>(null);
+type Lit = Touch & { n: number };
+type HintsProps = { card: RefObject<HTMLElement | null>; hints: Hint[]; lit: Lit; still: boolean };
+
+function Hints({ card, hints, lit, still }: HintsProps) {
   const count = hints.length;
+  const on = lit.n > 0;
+  const [first] = useState(lit.n);
+
   useEffect(() => {
-    if (!count) return;
-    // The newest hint is brought into sight. Where its words and the hint do not fit on one screen (a
-    // phone), the words are shown first, then the hint; a touch of the page stops that at once.
-    const to = (el: Element | null | undefined, block: ScrollLogicalPosition) =>
-      el?.scrollIntoView({ block, behavior: still ? "auto" : "smooth" });
-    const page = card.current?.closest("[data-quiz-scroll]");
-    const waits: ReturnType<typeof setTimeout>[] = [];
-    const show = () => {
-      const at = card.current;
-      const words = document.querySelector("[data-hint-focus] i");
-      if (!at) return;
-      // the card is still opening: its height is counted from what is written on it
-      const tall = [...at.querySelectorAll("p")].reduce((sum, p) => sum + p.offsetHeight, 64);
-      const apart =
-        !still &&
-        !!page?.contains(words) &&
-        at.getBoundingClientRect().top + tall - words!.getBoundingClientRect().top >
-          page.clientHeight - 30;
-      if (apart) to(words, "center");
-      waits.push(setTimeout(() => to(card.current, "nearest"), apart ? 2000 : still ? 0 : 420));
-    };
-    waits.push(setTimeout(show, 80));
-    const stop = () => waits.forEach(clearTimeout);
-    page?.addEventListener("pointerdown", stop, { once: true });
-    page?.addEventListener("wheel", stop, { once: true, passive: true });
-    return () => {
-      stop();
-      page?.removeEventListener("pointerdown", stop);
-      page?.removeEventListener("wheel", stop);
-    };
-  }, [count, still]);
+    card.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    // once more when the new line has opened to its full height
+    const wait = setTimeout(
+      () => card.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" }),
+      380
+    );
+    return () => clearTimeout(wait);
+  }, [card, count, still]);
+
+  // the light opens the card from where it touched it, then goes on round the edge from there
+  const [turn, setTurn] = useState(0);
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!on || still || first || !el) return;
+    const { offsetWidth: w, offsetHeight: h } = el;
+    const { x, y } = lit;
+    setTurn((Math.atan2(x - w / 2, h / 2 - y) / (2 * Math.PI) + 1) % 1);
+    const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + SOFT;
+    el.style.setProperty("--x", `${x}px`);
+    el.style.setProperty("--y", `${y}px`);
+    el.dataset.opening = "";
+    const open = el.animate([{ "--hint-open": "0px" }, { "--hint-open": `${far}px` }], {
+      duration: 520,
+      easing: "cubic-bezier(0.3, 0.6, 0.3, 1)",
+    });
+    const done = () => delete el.dataset.opening;
+    open.finished.then(done, done);
+    // only when the card itself lights; later hints find it lit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+
   return (
-    <AnimatePresence>
-      {count > 0 && (
-        <motion.section
-          ref={card}
-          className={styles.card}
-          aria-label="Hints"
-          initial={still ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: still ? 0.15 : 0.5, ease: EASE }}
-        >
-          <i className={styles.orbit} aria-hidden="true">
-            <b />
-          </i>
-          <h3>{count > 1 ? "Hints" : "Hint"}</h3>
-          <ol>
-            {hints.map((h, i) => (
-              <motion.li
-                key={h.say}
-                aria-current={i === count - 1 ? "step" : undefined}
-                initial={still || i === 0 ? false : { opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                transition={{ duration: 0.42, ease: EASE }}
-              >
-                <p role="status">
-                  <MathText text={h.say} />
-                </p>
-              </motion.li>
-            ))}
-          </ol>
-        </motion.section>
+    <section
+      ref={card}
+      className={styles.card}
+      data-lit={on || undefined}
+      data-soft={still || undefined}
+      aria-label="Hints"
+    >
+      {on && (
+        <i className={styles.orbit} style={{ animationDelay: `${-turn * 5}s` }} aria-hidden="true">
+          <b />
+        </i>
       )}
-    </AnimatePresence>
+      {lit.n > first && (
+        <i
+          key={lit.n}
+          className={styles.wash}
+          style={{ "--x": `${lit.x}px`, "--y": `${lit.y}px` } as React.CSSProperties}
+          aria-hidden="true"
+        />
+      )}
+      <h3>{count > 1 ? "Hints" : "Hint"}</h3>
+      <ol>
+        {hints.map((h, i) => (
+          <motion.li
+            key={h.say}
+            data-lit={i < lit.n || undefined}
+            aria-current={i === count - 1 ? "step" : undefined}
+            initial={still || i === 0 ? false : { height: 0 }}
+            animate={{ height: "auto" }}
+            transition={{ duration: 0.34, ease: EASE }}
+          >
+            <p role="status">
+              <MathText text={h.say} />
+            </p>
+          </motion.li>
+        ))}
+      </ol>
+    </section>
   );
 }
