@@ -23,7 +23,8 @@ export default function ShellBehaviour() {
       addEventListener(type, fn, { passive: true, signal });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    /* ---------- page change: only the walk into the sign-in pages is animated (site.css, auth/cabin.css) ---------- */
+    /* ---------- page change: only the walk into the sign-in pages is animated (site.css, auth/cabin.css), and
+       the way into the museum and back is held on the screen until the next page is painted (way.css) ---------- */
     addEventListener(
       "pageswap",
       (e) => {
@@ -32,13 +33,14 @@ export default function ShellBehaviour() {
           activation?: { entry?: { url?: string | null } } | null;
         };
         const to = swap.activation?.entry?.url ?? "";
-        if (!to || !new URL(to).pathname.startsWith("/auth/"))
+        const held = ks.dataset.way === "fall" || ks.dataset.way === "rise";
+        if (!held && (!to || !new URL(to).pathname.startsWith("/auth/")))
           swap.viewTransition?.skipTransition();
       },
       { signal }
     );
 
-    /* ---------- a link to the research drops the visitor into its museum, and they rise back here ---------- */
+    /* ---------- a link to the research drops the visitor through its ceiling, and they rise back here ---------- */
     startWay(ks, signal);
 
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */

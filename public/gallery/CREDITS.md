@@ -6,4 +6,3 @@
   (`scripts/dev/museum/`), each exhibit from its study's own numbers. The light is worked out in Blender. The
   pendulums, the dominoes and the falling arch move by the laws of physics.
 - **The two pictures of the first exhibit:** the site's own landscapes (`public/places/`).
-- **The clouds on the way in and out (`sky-*.webp`):** grown and lit in code, puff upon puff; no photograph.

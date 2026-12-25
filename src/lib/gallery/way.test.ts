@@ -1,47 +1,82 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WAY_BOOT, startWay } from "./way";
+import { WAY_BOOT, WAY_PLACE, pageAbove, startWay } from "./way";
 
-const NOTE = "karman-way";
+const fall = vi.fn(async () => "data:hall");
+const dispose = vi.fn();
+let drawn = true;
+vi.mock("./ride", () => ({ Ride: { ready: async () => (drawn ? { fall, dispose } : null) } }));
+
 const page = (path: string) => {
   history.replaceState(null, "", path);
-  document.body.innerHTML = '<div id="ks"><a href="/research">The research</a></div>';
+  document.body.innerHTML =
+    '<div id="ks"><script>1</script><a href="/research#mixed">The research</a></div>';
   return document.getElementById("ks")!;
 };
-const boot = (path: string, note?: object) => {
+const boot = (path: string, kept: Record<string, string> = {}) => {
   const ks = page(path);
-  if (note) sessionStorage.setItem(NOTE, JSON.stringify(note));
+  for (const [k, v] of Object.entries(kept)) sessionStorage.setItem(k, v);
   new Function(WAY_BOOT)();
   return ks.dataset.way;
 };
+const note = (age = 0) => ({ "karman-way": JSON.stringify({ at: Date.now() - age }) });
+const left = { "karman-way-from": JSON.stringify({ path: "/about", y: 1200 }) };
 
 describe("the way into the museum and back", () => {
   let still = false;
+  let ac = new AbortController();
   beforeEach(() => {
     vi.useFakeTimers();
     still = false;
+    drawn = true;
+    ac = new AbortController();
     sessionStorage.clear();
     localStorage.clear();
+    fall.mockClear();
+    dispose.mockClear();
     vi.stubGlobal("matchMedia", () => ({ matches: still }));
     vi.stubGlobal("scrollTo", vi.fn());
   });
   afterEach(() => {
+    ac.abort();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it("opens in the clouds only for the page the note is for, once, and not from an old visit", () => {
-    const at = Date.now();
-    expect(boot("/research", { to: "down", at })).toBe("in");
+  it("carries on only on the page the move is for, once, and not from an old visit", () => {
+    const hall = { "karman-way-hall": "data:hall" };
+    expect(boot("/research", { ...note(), ...hall })).toBe("in");
     expect(boot("/research")).toBeUndefined();
-    expect(boot("/pricing", { to: "down", at })).toBeUndefined();
-    expect(boot("/about", { to: "up", at, path: "/about" })).toBe("back");
-    expect(boot("/", { to: "up", at, path: "/about" })).toBeUndefined();
-    expect(boot("/research", { to: "down", at: at - 20000 })).toBeUndefined();
+    expect(boot("/research", { ...note(20000), ...hall })).toBeUndefined();
+    sessionStorage.clear();
+    expect(boot("/research", note())).toBeUndefined();
+    expect(boot("/about", { ...note(), ...left })).toBe("back");
+    expect(boot("/pricing", { ...note(), ...left })).toBeUndefined();
   });
 
-  it("never leaves a page in the clouds", () => {
-    expect(boot("/research", { to: "down", at: Date.now() })).toBe("in");
+  it("finds the same place with the browser's own Back button, but only straight from the museum", () => {
+    const back = vi
+      .spyOn(performance, "getEntriesByType")
+      .mockReturnValue([{ type: "back_forward" } as unknown as PerformanceEntry]);
+    expect(boot("/about", left)).toBe("back");
+    startWay(document.getElementById("ks")!, ac.signal);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1200, behavior: "instant" });
+    /* used up: a later Back to the same page is an ordinary one */
+    expect(boot("/about")).toBeUndefined();
+    back.mockRestore();
+  });
+
+  it("shows at once what had already come into view", () => {
+    boot("/about", { ...note(), ...left });
+    const ks = document.getElementById("ks")!;
+    ks.insertAdjacentHTML("beforeend", '<p class="rv"></p>');
+    new Function(WAY_PLACE)();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1200, behavior: "instant" });
+    expect(ks.querySelector(".rv")!.className).toBe("rv on");
+  });
+
+  it("never holds a page on a picture for good", () => {
+    expect(boot("/about", { ...note(), ...left })).toBe("back");
     vi.advanceTimersByTime(9001);
     expect(document.getElementById("ks")!.dataset.way).toBeUndefined();
   });
@@ -52,9 +87,8 @@ describe("the way into the museum and back", () => {
     return e.defaultPrevented;
   };
 
-  it("drops the visitor on a plain press, and leaves a new tab and less motion alone", () => {
-    const ac = new AbortController();
-    let ks = page("/about");
+  it("drops the visitor on a plain press, and leaves a new tab and less motion alone", async () => {
+    const ks = page("/about");
     startWay(ks, ac.signal);
     expect(press(ks, { metaKey: true })).toBe(false);
     still = true;
@@ -62,11 +96,36 @@ describe("the way into the museum and back", () => {
     expect(ks.dataset.way).toBeUndefined();
     still = false;
     expect(press(ks)).toBe(true);
+    expect(press(ks)).toBe(true);
+    await vi.advanceTimersByTimeAsync(10);
     expect(ks.dataset.way).toBe("fall");
-    ac.abort();
+    expect(fall.mock.calls).toEqual([[4]]);
+    expect(sessionStorage.getItem("karman-way-hall")).toBe("data:hall");
+    /* kept by the browser for the way back: as it was before the press */
+    dispatchEvent(new Event("pagehide"));
+    expect(ks.dataset.way).toBeUndefined();
+  });
 
+  it("changes the page the ordinary way where the hall cannot be drawn", async () => {
+    drawn = false;
+    const ks = page("/about");
+    startWay(ks, ac.signal);
+    press(ks);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(fall).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("karman-way")).toBeNull();
+  });
+
+  it("keeps the page above the hall without its scripts, for one who came from it", async () => {
+    let ks = page("/about");
+    startWay(ks, ac.signal);
+    press(ks);
+    await vi.advanceTimersByTimeAsync(10);
     ks = page("/research");
-    startWay(ks, new AbortController().signal);
-    expect(press(ks)).toBe(false);
+    const frame = pageAbove(ks, true).querySelector("iframe")!;
+    expect(frame.srcdoc).toContain("The research");
+    expect(frame.srcdoc).not.toContain("<script");
+    expect(frame.getAttribute("sandbox")).toBe("allow-same-origin");
+    expect(pageAbove(ks, false).querySelector("iframe")).toBeNull();
   });
 });

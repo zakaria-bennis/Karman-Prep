@@ -12,13 +12,14 @@
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
 import {
-  LAND,
-  RISE,
   STOPS,
   WORKS,
   apart,
   clamp,
+  landed,
   landing,
+  lid,
+  risen,
   rising,
   smooth,
   stand,
@@ -34,10 +35,13 @@ export interface WalkOptions {
   room: () => Room;
   /** True in dark mode. */
   night: () => boolean;
-  /** The visitor is still above the roof, and lands when told to. */
-  aloft?: boolean;
-  /** The first picture is up. */
+  /** Only the entrance, waiting under another page of the site until the visitor falls in (ride.ts). */
+  below?: boolean;
+  /** The first picture is up; with `whole`, only once the exhibits near the visitor stand in it. */
   onReady: () => void;
+  whole?: boolean;
+  /** On the way through the ceiling: where the page above ends in the picture, 1 at the bottom, 0 gone. */
+  onLid?: (edge: number) => void;
   /** Where the visitor is now, in stops, whenever it changes. */
   onWalk: (p: number) => void;
 }
@@ -50,6 +54,10 @@ const TURN_MS = 1200;
 /** Farther than this in one go is a jump. */
 const JUMP = 2.4;
 const DIP_MS = 200;
+/** Landed, bar the last few millimeters: the next page may be asked for, since it takes a moment to come. */
+const EARLY = 0.1;
+/** The longest wait for the exhibits near the visitor. */
+const WHOLE_MS = 2500;
 /** A phone keeps the exhibits this many stops away. */
 const KEPT = 2.6;
 
@@ -66,39 +74,66 @@ export class Walk {
   private lean: [number, number] = [0, 0];
   private pointer: [number, number] = [0, 0];
   private ready = false;
+  private began = 0;
   private dipping = false;
   private stale = true;
   private uncover: (() => void) | null = null;
   private frozen = false;
   private hanging = false;
   private waiting = new Set<string>();
-  /** On the way in or out through the roof: the seconds so far, or held above it. */
-  private way: { down: boolean; t: number; held: boolean; done: () => void } | null = null;
+  /** On the way in or out through the ceiling: the seconds so far, or held above it. */
+  private way: {
+    down: boolean;
+    t: number;
+    /** How long it takes, known from the first picture on. */
+    long: number;
+    held: boolean;
+    done: () => void;
+  } | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
     private o: WalkOptions
   ) {
     this.day = o.night() ? 0 : 1;
-    if (o.aloft) this.hold();
+    if (o.below) this.hold();
   }
 
-  /** Above the roof, waiting. */
-  hold() {
-    this.way = { down: true, t: 0, held: true, done: () => {} };
+  /** Above the ceiling, waiting. */
+  private hold() {
+    this.way = { down: true, t: 0, long: Infinity, held: true, done: () => {} };
     this.stale = true;
   }
 
-  /** Falls in through the roof; done once the visitor stands. */
+  /** Falls in through the ceiling; done as the visitor comes to stand. */
   land = () => this.travel(true);
-  /** Springs up out of the roof; done once above it. */
+  /** Jumps up through the ceiling; done once above it. */
   rise = () => this.travel(false);
 
+  /** Back on the floor at once. */
+  settle() {
+    this.way = null;
+    this.stale = true;
+    this.wake();
+  }
+
   private travel(down: boolean): Promise<void> {
+    this.uncover ??= cover();
     return new Promise((done) => {
-      this.way = { down, t: 0, held: false, done };
+      this.way = { down, t: 0, long: Infinity, held: false, done };
+      this.last = performance.now();
       this.wake();
     });
+  }
+
+  /** What the visitor sees once they stand, for the page that carries on from here. */
+  picture(): string {
+    const { way } = this;
+    this.way = null;
+    this.draw();
+    this.way = way;
+    this.stale = true;
+    return this.canvas.toDataURL("image/jpeg", 0.92);
   }
 
   private get hour(): Hour {
@@ -137,6 +172,7 @@ export class Walk {
     addEventListener(
       "pointermove",
       (e) => {
+        if (this.o.below) return;
         if (e.pointerType !== "mouse") return;
         this.pointer = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
         this.wake();
@@ -159,7 +195,8 @@ export class Walk {
       this.hangNext();
       return WORKS.every((key, i) => Math.abs(apart(p, i + 1)) > 2 || this.museum?.has(key));
     };
-    this.uncover = cover();
+    if (!this.o.below) this.uncover = cover();
+    this.began = performance.now();
     this.wake();
     return true;
   }
@@ -186,7 +223,7 @@ export class Walk {
     if (museum.small) WORKS.forEach((key, i) => far(i) > KEPT + 0.8 && museum.drop(key));
     const next = [...WORKS.keys()]
       .filter((i) => !museum.has(WORKS[i]) && !this.waiting.has(WORKS[i]))
-      .filter((i) => !museum.small || far(i) < KEPT)
+      .filter((i) => !(museum.small || this.o.below) || far(i) < KEPT)
       .sort((a, b) => far(a) - far(b))[0];
     if (next === undefined) return;
     const key = WORKS[next];
@@ -217,14 +254,26 @@ export class Walk {
       if (canvas.width !== w || canvas.height !== h) museum.size(w, h);
     }
     const { way } = this;
-    let pose = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
-    if (way) pose = (way.down ? landing : rising)(way.t, Math.round(this.p), pose);
-    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean });
+    const standing = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
+    let pose = standing;
+    if (way) pose = (way.down ? landing : rising)(way.t, pose);
+    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way });
+    if (way) {
+      way.long = (way.down ? landed : risen)(standing);
+      this.o.onLid?.(lid(pose));
+    }
     this.o.onWalk(this.p);
-    if (!this.ready) {
+    if (!this.ready && this.complete()) {
       this.ready = true;
       this.o.onReady();
     }
+  }
+
+  private complete(): boolean {
+    if (!this.o.whole || performance.now() - this.began > WHOLE_MS) return true;
+    return WORKS.every(
+      (key, i) => Math.abs(apart(this.p + 0.4, i + 1)) >= KEPT || this.museum?.has(key)
+    );
   }
 
   /** Dips the picture, moves, and brings it back. */
@@ -308,7 +357,8 @@ export class Walk {
         () => museum.finish()
       );
     }
-    if (way && !way.held && way.t >= (way.down ? LAND : RISE)) {
+    if (way?.down && !way.held && way.t >= way.long - EARLY) way.done();
+    if (way && !way.held && way.t >= way.long) {
       /* down, the visitor stands; up, they stay out of sight until the page is gone */
       if (way.down) this.way = null;
       else way.held = true;

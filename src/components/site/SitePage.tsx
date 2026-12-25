@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
-import { WAY_BOOT } from "@/lib/gallery/way";
+import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
@@ -253,16 +253,6 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: WAY_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
-      {/* the clouds between this page and the museum (styles/way.css) */}
-      <div className="way" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
@@ -370,6 +360,7 @@ export default function SitePage({
           </div>
         </footer>
       )}
+      <script dangerouslySetInnerHTML={{ __html: WAY_PLACE }} />
       <ShellBehaviour />
     </div>
   );

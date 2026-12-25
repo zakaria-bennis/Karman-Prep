@@ -4,6 +4,8 @@
  * are added live: the hall's picture in the polished floor, the shadow of what moves, and the lines the pens draw.
  */
 
+import { SLAB } from "./plan";
+
 /** Light is kept as the square root of itself over this (LIGHT in scripts/dev/museum/pack.py). */
 const LIGHT = { day: 3, dusk: 1.5 };
 
@@ -11,6 +13,7 @@ const LIGHT = { day: 3, dusk: 1.5 };
 export const VERT = /* glsl */ `
 attribute vec2 light;
 uniform vec3 uMid, uHalf;
+uniform float uRound;
 varying vec2 vLight;
 varying vec3 vAt, vWorld;
 #ifdef MOVES
@@ -33,6 +36,10 @@ void main() {
   vGrown = part.y / 255.0 - mix(texelFetch(uPoses, ivec2(m + 2, f), 0).x, texelFetch(uPoses, ivec2(m + 2, f + 1), 0).x, t);
 #endif
   vAt = at;
+#ifdef SLAB
+  /* the round wall unrolled: the page above ends in a straight line */
+  at = vec3(atan(at.x, uRound - at.z) * uRound, at.y, uRound - length(vec2(at.x, uRound - at.z)));
+#endif
   vLight = light;
   vec4 world = modelMatrix * vec4(at, 1.0);
   vWorld = world.xyz;
@@ -79,6 +86,12 @@ vec3 shade(vec3 at) {
 }
 #endif
 #ifndef MOVES
+uniform vec3 uEye;
+/* the open ceiling round a visitor who falls in: the way they look, and how far ahead its edge is (0: closed) */
+uniform vec3 uHole;
+#ifdef SLAB
+uniform vec2 uStrip;
+#endif
 /* the lamp over the exhibit, and what moves in front of it */
 uniform highp sampler2D uCast;
 uniform mat4 uCastFrom;
@@ -109,12 +122,16 @@ float unshaded(vec3 p) {
 #ifdef FLOOR
 uniform sampler2D uMirror;
 uniform vec2 uSize;
-uniform vec3 uEye;
 #endif
 
 void main() {
 #ifdef MOVES
   if (vGrown > 0.0) discard;
+#endif
+#ifdef SLAB
+  if (vAt.y < uStrip.x || vAt.y > uStrip.y) discard;
+#elif !defined(MOVES)
+  if (vWorld.y > ${SLAB.under} && dot(vWorld.xz - uEye.xz, uHole.xy) < uHole.z) discard;
 #endif
 #ifdef FLOOR
   /* the floor is not in its own picture */
@@ -125,8 +142,6 @@ void main() {
   if (uDay < 0.996) c += (1.0 - uDay) * open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)});
 #ifdef HALL
   c *= shade(vAt);
-  /* the few faces only a visitor falling past can see were never lit: by day they are in soft shadow, not black */
-  c += uDay * vec3(0.12, 0.095, 0.07) * smoothstep(0.02, 0.004, max(c.r, max(c.g, c.b)));
 #endif
 #ifndef MOVES
   c *= unshaded(vAt);
