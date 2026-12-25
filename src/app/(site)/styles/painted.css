@@ -206,23 +206,23 @@
     clip-path var(--t-enter) var(--out),
     opacity var(--t-ui) var(--out);
 }
+/* Sign up is an outline in the bar's own ink, never the button yellow: the page's one yellow button is the
+   next step, and nothing in the bar competes with it (founder, 2026-12-24) */
 .ks.lit .hd .cta {
   margin-left: 10px;
-  border: 0;
-  background: var(--go);
-  color: var(--on-go);
-  padding: 0 24px;
-  min-height: 48px;
+  border: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
+  background: none;
+  color: inherit;
+  padding: 0 22px;
+  min-height: 46px;
   font-weight: 600;
-  box-shadow: 0 10px 22px -12px rgba(29, 26, 34, 0.7);
   transition:
     transform var(--t-press) var(--out),
-    box-shadow var(--t-ui) var(--out),
+    border-color var(--t-ui) var(--out),
     background-color var(--t-ui) var(--out);
 }
 .ks.lit .hd .cta:active {
   transform: scale(0.96);
-  box-shadow: 0 4px 10px -8px rgba(29, 26, 34, 0.7);
   transition-duration: var(--t-press);
 }
 /* the menu button is three bare lines, no circle, fill, edge or shadow (founder, 2026-12-17): they start at one
@@ -289,13 +289,13 @@
     transform: rotate(-3deg) scale(1.05);
   }
   .ks.lit .hd .cta:hover {
-    background: color-mix(in srgb, var(--go) 86%, #fff);
-    color: var(--on-go);
-    transform: translateY(-2px);
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    color: inherit;
   }
 }
-/* tablets and phones: the links move into the menu; Sign in, Start free, the switch and the menu stay in
-   the bar, in that order. Everything tightens as the screen narrows, and Start free never wraps or leaves.
+/* tablets and phones: the links move into the menu; Sign in, Sign up and the menu stay in
+   the bar, in that order. Everything tightens as the screen narrows, and Sign up never wraps or leaves.
    Sign in is the first to move into the menu, on the narrowest screens (a phone with the page zoomed in). */
 @media (max-width: 960px) {
   .ks.lit .hd .si {
@@ -1661,7 +1661,7 @@ html.claim-go .ks .claim .fine {
 }
 
 /* ---------- 4. who teaches ---------- */
-/* the tutors' photos on a turning arc (TutorArc.tsx): each photo is placed by the script; the title of
+/* the tutors' photos on a turning arc (TutorArc.tsx): each photo is placed by the script; the name of
    whoever is at the top pops up in the middle */
 .ks .arc {
   position: relative;
@@ -1691,13 +1691,6 @@ html.claim-go .ks .claim .fine {
   height: 100%;
   object-fit: cover;
   object-position: 50% 22%;
-}
-.ks .arc-dot svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(170deg, #f3eadc, #ddd0c0);
-  fill: rgba(29, 26, 34, 0.2);
 }
 .ks .arc-title {
   position: absolute;
@@ -3665,16 +3658,6 @@ html.claim-go .ks .claim .fine {
 }
 .ks.lit[data-mode="dark"] .hd {
   color: var(--cream);
-}
-.ks.lit[data-mode="dark"] .hd .cta {
-  background: var(--go);
-  color: var(--on-go);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks.lit[data-mode="dark"] .hd .cta:hover {
-    background: color-mix(in srgb, var(--go) 86%, #fff);
-    color: var(--on-go);
-  }
 }
 .ks.lit[data-mode="dark"] .hd .menu {
   color: #fff;

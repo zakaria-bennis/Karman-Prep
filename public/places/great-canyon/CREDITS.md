@@ -1,3 +1,6 @@
-- Land: the Grand Canyon from Hopi Point, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain.
-- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03 and 06, Aerial Ground Rock, Coast Land Rocks 01; Namaqualand Cliff 02, Rock Face 02, Namaqualand Boulder 02 to 04; Island Tree 02, Searsia Lucida.
-- Skies from Poly Haven (polyhaven.com), all CC0: Kloppenheim 06 (Pure Sky), Qwantani Dusk 2 (Pure Sky).
+- Land: the Grand Canyon from its south rim, Arizona, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain.
+- Aerial photographs: NAIP and orthoimagery, USDA and U.S. Geological Survey, public domain.
+- Colours from space: contains modified Copernicus Sentinel data 2022, free to use with this notice.
+- The rim rock nearest the eye: photographs 13540060 by "Gotta Be Worth It" and 17087015 by I Bautista, Pexels (free to use under the Pexels licence).
+- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03, Cliff Side, Rock Face 03, Aerial Rocks 04, Aerial Ground Rock; Searsia Lucida, Shrub 02.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 43d Clear (Pure Sky), Qwantani Dusk 2 (Pure Sky).

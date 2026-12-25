@@ -1,11 +1,10 @@
 /*
  * The places behind the portals and the quizzes (founder, 2026-12-23: our own, made from real scans, in place of
- * filmed clips). A visit stays in one of them from the first screen to the last, so a 2.5 hour exam never sees a
- * change; the next visit starts in the next one (founder, 2026-12-22: "a new place each visit"). Their order is
- * in visit.ts, and each one's files are in public/places/<name>.
+ * filmed clips). A day belongs to one of them, so a 2.5 hour exam never sees a change, and the next day to the next.
+ * Their order is in today.ts, and each one's files are in public/places/<name>.
  */
 import type { LoadPlace } from "./kit";
-import { PLACE_NAMES } from "./visit";
+import { PLACE_NAMES } from "./today";
 
 const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPlace }>> = {
   clouds: () => import("./clouds/scene"),
@@ -16,11 +15,24 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   "pale-towers": () => import("./pale-towers/scene"),
   "reed-pond": () => import("./reed-pond/scene"),
   snowfield: () => import("./snowfield/scene"),
+  "autumn-wood": () => import("./autumn-wood/scene"),
+  "jade-islands": () => import("./jade-islands/scene"),
+  jungle: () => import("./jungle/scene"),
+  "jungle-river": () => import("./jungle-river/scene"),
+  "blue-iceberg": () => import("./blue-iceberg/scene"),
+  "coral-atoll": () => import("./coral-atoll/scene"),
   "crater-lake": () => import("./crater-lake/scene"),
   dunes: () => import("./dunes/scene"),
   "white-sands": () => import("./white-sands/scene"),
+  "ocean-swell": () => import("./ocean-swell/scene"),
+  "pink-lake": () => import("./pink-lake/scene"),
+  "sunflower-field": () => import("./sunflower-field/scene"),
+  "lavender-rows": () => import("./lavender-rows/scene"),
+  "rock-islands": () => import("./rock-islands/scene"),
   "green-hills": () => import("./green-hills/scene"),
-  coast: () => import("./coast/scene"),
+  "palm-beach": () => import("./palm-beach/scene"),
+  baobabs: () => import("./baobabs/scene"),
+  "bluebell-wood": () => import("./bluebell-wood/scene"),
   "river-bend": () => import("./river-bend/scene"),
   fjord: () => import("./fjord/scene"),
   "desert-bloom": () => import("./desert-bloom/scene"),
@@ -42,7 +54,7 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   "winter-valley": () => import("./winter-valley/scene"),
   "arctic-bay": () => import("./arctic-bay/scene"),
   "waterfall-pool": () => import("./waterfall-pool/scene"),
-  "canyon-pool": () => import("./canyon-pool/scene"),
+  cenote: () => import("./cenote/scene"),
   "sharp-peak": () => import("./sharp-peak/scene"),
   "meadow-tarn": () => import("./meadow-tarn/scene"),
   "autumn-brook": () => import("./autumn-brook/scene"),

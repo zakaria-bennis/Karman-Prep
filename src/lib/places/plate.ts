@@ -14,9 +14,11 @@ import {
   Vector3,
   Vector4,
 } from "three";
+import { CAMERA_LOOK } from "@/lib/places/camera";
 import { framing, glide } from "@/lib/places/glide";
-import { WaterLoop } from "@/lib/places/loop";
 import { makeRenderer, picture, placeFile, texture, type LoadPlace } from "@/lib/places/kit";
+import { WaterLoop } from "@/lib/places/loop";
+import { SKY, strip, type Strip } from "@/lib/places/sky";
 
 interface PlateInfo {
   eye: number;
@@ -25,18 +27,19 @@ interface PlateInfo {
   width: number;
   height: number;
   top: { day: number; night: number };
-  /** 2: developed by scripts/dev/places/camera.py, and shown through CAMERA below. Without it, the first look. */
-  camera?: 2;
   /** Moving water, if the place has it: water-day.mp4 and water-night.mp4, as wide as the picture and as tall as
    *  the band (top and bottom, 0 to 1), light written like the still's (root of light over `top`). Starts at the
    *  still's own moment, repeats after `seconds`, and shows where the mask is. */
   water?: { band: [number, number]; seconds: number };
+  /** Its real clouds, for the lights that have any (sky.ts). A night without them is one of stars. */
+  clouds?: { day?: Strip; night?: Strip };
 }
 
 export interface PlateSettings {
   /** GLSL, two functions of the place's own (see HEAD for what they can use):
    *  `vec2 stir(vec2 at, float far)` moves the picture itself, for wind in near leaves or ripples on water;
-   *  `vec3 live(vec3 light, vec2 at, vec3 dir, float far)` adds mist, foam or glints. Light is linear. */
+   *  `vec3 live(vec3 light, vec2 at, vec3 dir, float far)` adds mist, foam or glints. Light is linear.
+   *  And if it has them: `vec3 evening(...)` (evening.ts), and `vec3 lit(...)`, like live, for lamps that shine in it. */
   shader: string;
   /** How far the view drifts, in metres: right, ahead, up. About 1/50 of the distance to the nearest thing. */
   drift: [number, number, number];
@@ -94,14 +97,7 @@ float under(float a, float b, float ceiling, float softness) {
 }
 `;
 
-const MAIN = /* glsl */ `
-#ifdef CAMERA
-vec3 sensor(vec2 at) {
-  vec3 q = fract(vec3(floor(at).xyx) * vec3(.1031, .103, .0973));
-  q += dot(q, q.yxz + 33.33);
-  return fract((q.xxy + q.yzz) * q.zyx);
-}
-#endif
+const mainOf = (own: string) => /* glsl */ `
 void main() {
   vec2 p = gl_FragCoord.xy / uSize;
   p.y = 1. - p.y;
@@ -118,37 +114,28 @@ void main() {
   }
   q = stir(q, z);
   vec3 a = texture(uDay, q).rgb, b = texture(uNight, q).rgb;
+#ifdef CLOUDS_BY_DAY
+  if (uLight > 0.) a = clouds(uCloudsDay, uSkyDay, uStripDay, a, q);
+#endif
+#ifdef CLOUDS_BY_NIGHT
+  if (uLight < 1.) b = clouds(uCloudsNight, uSkyNight, uStripNight, b, q);
+#else
+  if (uLight < 1.) b = stars(b, q);
+#endif
 #ifdef WATER
   a = water(uDayA, uDayB, q, uFlow.xy, a);
   b = water(uNightA, uNightB, q, uFlow.zw, b);
 #endif
   vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
+  ${own.includes("vec3 evening(") ? "if (uLight < 1.) c = mix(evening(c, q, dir), c, uLight);" : ""}
+  ${own.includes("vec3 lit(") ? "c = lit(c, q, dir, far(q));" : ""}
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-#ifdef CAMERA
-  // a camera's own answer to light: firm darks, a straight middle, lights that roll over and lose their colour
-  c = .18 * pow(max(c, 0.) / .18, vec3(mix(1.3, 1.18, uLight)));
-  c = pow(clamp(c * (1. + c / 25.) / (1. + .8 * c), 0., 1.), vec3(1. / 2.2));
-  float l = dot(c, vec3(.2126, .7152, .0722));
-  c = l + (c - l) * (1. - .35 * clamp((l - .75) * 4., 0., 1.));
-  // the lens gives a little less light toward its corners, and a sensor is never quite even
-  vec2 off = (p - .5) * uSize / max(uSize.x, uSize.y);
-  c *= 1. - .34 * dot(off, off);
-  // its noise: no pattern in it, a little soft, a little of it in colour, and stronger at night
-  vec3 noise = (sensor(gl_FragCoord.xy) + sensor(gl_FragCoord.xy + vec2(1., 0.)) + sensor(gl_FragCoord.xy + vec2(0., 1.))
-    + sensor(gl_FragCoord.xy + 1.)) / 4. - .5;
-  noise = mix(vec3(dot(noise, vec3(1. / 3.))), noise, .35);
-  colour = vec4(c + noise * mix(.11, .075, uLight) * (1. - .6 * l) + (grain - .5) / 255., 1.);
-#else
-  // a film's curve, then a little warmth in the lights and cool in the darks
-  c *= 2.;
-  c = ((c * (.22 * c + .03) + .002) / (c * (.22 * c + .3) + .06) - .0333) / .7951;
-  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
-  float l = dot(c, vec3(1. / 3.));
-  c = l + (c - l) * 1.12 + vec3(.024, 0., -.028) * (l - .45);
-  colour = vec4(c + (grain - .5) / 200., 1.);
-#endif
+  colour = vec4(camera(c, p, uSize, uLight) + (grain - .5) / 255., 1.);
 }
 `;
+
+/** A place's whole shader: its own part may use all that stands before it. */
+export const shaderOf = (own: string) => HEAD + SKY + CAMERA_LOOK + own + mainOf(own);
 
 /** How much of the picture is seen furthest back: the rest is room to move in. */
 const ROOM = 0.965;
@@ -161,12 +148,18 @@ export const loadPlate =
   async (canvas, small, soft) => {
     const renderer = makeRenderer(canvas, true, soft); // one flat picture: nothing to smooth
     const info: PlateInfo = await fetch(placeFile(name, "plate.json")).then((r) => r.json());
-    const sized = info.camera && small ? "-small" : "";
+    const sized = small ? "-small" : "";
     const files = [`day${sized}`, `night${sized}`, "depth", "noise"];
     const images = await Promise.all(files.map((f) => picture(placeFile(name, `${f}.webp`))));
     const maps = images.map((image, i) => texture(image, i === 3));
     maps.forEach((t) => (t.generateMipmaps = false));
     maps.forEach((t) => (t.minFilter = t.magFilter));
+    const skies = await Promise.all(
+      (["day", "night"] as const).flatMap((l) => {
+        const lies = info.clouds?.[l];
+        return lies ? [strip(name, l, lies)] : [];
+      })
+    );
     const flow = info.water;
     const loops = flow
       ? ["day", "night"].map((l) => new WaterLoop(placeFile(name, `water-${l}.mp4`), flow.seconds))
@@ -198,6 +191,7 @@ export const loadPlate =
         uBand: { value: new Vector2(...flow.band) },
       }),
       uFlow: { value: new Vector4() },
+      ...Object.assign({}, ...skies.map((s) => s.uniforms)),
     };
     const material = new RawShaderMaterial({
       glslVersion: GLSL3,
@@ -205,10 +199,11 @@ export const loadPlate =
       defines: {
         ...(small && { SMALL: 1 }),
         ...(flow && { WATER: 1 }),
-        ...(info.camera && { CAMERA: 1 }),
+        ...(info.clouds?.day && { CLOUDS_BY_DAY: 1 }),
+        ...(info.clouds?.night && { CLOUDS_BY_NIGHT: 1 }),
       },
       vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
-      fragmentShader: HEAD + shader + MAIN,
+      fragmentShader: shaderOf(shader),
       depthTest: false,
     });
     const quad = new Mesh(new PlaneGeometry(2, 2), material);
@@ -243,11 +238,13 @@ export const loadPlate =
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       },
       dispose: () => {
-        maps.forEach((t) => t.dispose());
+        [...maps, ...skies.flatMap((s) => s.maps)].forEach((t) => t.dispose());
         loops.forEach((l) => l.dispose());
         quad.geometry.dispose();
         material.dispose();
         renderer.dispose();
+        // the graphics memory goes back now: the canvas is never used again, and a phone may not collect it for a while
+        renderer.forceContextLoss();
       },
     };
   };

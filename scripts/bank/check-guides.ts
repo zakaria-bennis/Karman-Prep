@@ -64,12 +64,14 @@ function drawn(text: string, math: boolean): string {
     .map((s) => {
       if (!("latex" in s)) return s.value;
       const html = katex.renderToString(s.latex, { throwOnError: false, strict: false });
-      return html
+      const letters = html
         .replace(/<span class="katex-mathml">[\s\S]*?<\/math><\/span>/g, "")
         .replace(/<[^>]+>/g, "")
         .replace(/&lt;/g, "<")
         .replace(/&gt;/g, ">")
         .replace(/&amp;/g, "&");
+      // an equation on a line of its own is apart from the next, as on the page (lit-places.ts)
+      return s.kind === "block" ? `\n${letters}\n` : letters;
     })
     .join("");
 }

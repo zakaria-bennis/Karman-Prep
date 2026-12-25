@@ -3,7 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import MathText from "./MathText";
 import QuestionTable from "./QuestionTable";
-import { blankSegments, displayDashes } from "./dash-blank-display";
+import { blankSegments, displayDashes, displayProse } from "./dash-blank-display";
 import { loadFigureEngine } from "@/components/learn/figures/engine-loader";
 
 // The figure engine loads lazily; loaded first, every figure renders synchronously.
@@ -183,5 +183,14 @@ describe("dash and blank display", () => {
     expect(container.textContent).toContain("none—yet");
     expect(container.textContent).toContain("rain—then sun");
     expect(container.textContent).toContain("1992—");
+  });
+});
+describe("ranges of years", () => {
+  it("take the dash of a range, and nothing else does", () => {
+    expect(displayProse("the winter of 1980-81, 1914-1918, 1999-00")).toBe(
+      "the winter of 1980–81, 1914–1918, 1999–00"
+    );
+    for (const t of ["Form 990-15", "1995-1980", "1987-65", "555-2010-20", "2010-year"])
+      expect(displayProse(t)).toBe(t);
   });
 });

@@ -1,24 +1,26 @@
 /* A ring of pale granite towers over a high meadow, in the middle of the day and in the last pink light
  * (scripts/dev/pale-towers-scene.py). */
+import { SHADE } from "@/lib/places/canyons";
 import { HEIGHTS } from "@/lib/places/heights";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
   HEIGHTS +
+  SHADE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + skyDrift(at, .0045) + wind(at, far, 120., .0030);
+  return at + wind(at, far, 120., .0026);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  // clouds pass over by day; at dusk the glow on the walls comes and goes a little
-  light *= mix(1., mix(.52, 1.04, cloudShade(dir, far, 5200.)), uLight * smoothstep(60., 500., far));
-  float glow = smoothstep(.0, .05, light.r - light.b) * smoothstep(900., 2500., far) * (1. - isSky(far)) * (1. - uLight);
-  light *= 1. + glow * .16 * sin(uTime * .043 + at.x * 3.);
-  float air = airOver(far, mix(.000050, .000034, uLight), 9500.);
-  light = mix(light, mix(vec3(.060, .056, .090), vec3(.42, .53, .68), uLight), air);
-  // a thin veil gathers on the valley floor in the evening
-  float mist = valleyMist(dir, far, 260., -34., 9., .0016, 2600.) * (1. - uLight) * (1. - smoothstep(10000., 15000., far));
-  return mix(light, vec3(.082, .078, .118), mist * .7);
+  if (isSky(far) > .5) return light;
+  // clouds go over, and their shade with them
+  light *= mix(1., mix(.55, 1.04, cloudShade(dir, far, 5200.)), smoothstep(150., 900., far) * uLight);
+  light = calmed(lifted(light, .55), .42); // the wood's shade opened a little, so words on the glass over it stay readable
+  vec3 air = mix(vec3(.058, .050, .072), vec3(.28, .39, .56), uLight);
+  light = airlight(light, dir, far, mix(90000., 110000., uLight), air);
+  // thin mist, that wanders in the low ground at night
+  float mist = valleyMist(dir, far, 700., 32., 45., .0015, 1500.) * (1. - uLight);
+  return mix(light, air * 1.7, mist * .7);
 }
 `;
 

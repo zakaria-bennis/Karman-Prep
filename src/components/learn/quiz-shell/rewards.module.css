@@ -110,6 +110,18 @@
 [data-layout="compact"] .count {
   display: none;
 }
+/* Eleven or twelve questions: smaller again, so that the last dot stays clear of Next. */
+[data-layout="compact"] .dots:has(> :nth-child(12)) {
+  gap: 2px;
+}
+[data-layout="compact"] .dots:has(> :nth-child(12)) .dot {
+  width: 12px;
+  height: 12px;
+}
+[data-layout="compact"] .dots:has(> :nth-child(12)) .dot svg {
+  width: 7px;
+  height: 7px;
+}
 /* With a Hint button in the bar a phone has about 140px left for the run: ten dots fit at 12px, 2px
    apart. At 15px the last one ran under the Hint's bulb (walk, 2026-12-01). */
 [data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dots {

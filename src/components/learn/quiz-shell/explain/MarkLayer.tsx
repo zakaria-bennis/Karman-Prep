@@ -9,14 +9,61 @@ import { createPortal } from "react-dom";
 import type { Tone } from "@/lib/explanations/guide";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
-import { linesOf, rangesOf, valueBoxes, type Box } from "./lit-places";
+import {
+  cellOf,
+  linesOf,
+  rangesOf,
+  slideTo,
+  swatchOf,
+  valueBoxes,
+  withMarks,
+  type Box,
+} from "./lit-places";
 import styles from "./marks.module.css";
+import { onlyMarksDiffer, slanted } from "./choice-words";
 import { MeaningButtons } from "./Meanings";
 import { whenMoved } from "./when-moved";
 
-type Lit = { id: string; host: Element | null; cell: boolean; ranges: Range[]; boxes: Box[] };
+type Lit = {
+  id: string;
+  host: Element | null;
+  cell: boolean;
+  ranges: Range[];
+  boxes: Box[];
+  /** A bar's square in the legend. */
+  swatch?: ReturnType<typeof swatchOf>;
+};
+
+type Name = {
+  key: string;
+  text: string;
+  left: number;
+  top: number;
+  bad: boolean;
+  /** Under its word, where the room over it is taken. */
+  foot?: boolean;
+};
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** Two names on one line never run into each other: the second moves right a little, and where that is not
+ *  enough it goes under its word. */
+export function apart(names: readonly Name[], room: number): Name[] {
+  const wide = (n: Name) => n.text.length * 7 + 6;
+  const out: Name[] = [];
+  for (const n of [...names].sort((a, b) => a.top - b.top || a.left - b.left)) {
+    // where the name stands once it is kept inside the pane
+    const left = Math.min(n.left, room - wide(n));
+    const hit = out.find(
+      (o) =>
+        !o.foot && Math.abs(o.top - n.top) < 8 && left < o.left + wide(o) && o.left < left + wide(n)
+    );
+    const moved = hit ? hit.left + wide(hit) : n.left;
+    const fits = moved - n.left < 30 && moved + wide(n) < room;
+    out.push(hit && !fits ? { ...n, foot: true } : { ...n, left: moved });
+  }
+  return out;
+}
 
 /** Words that step back: drawn by the browser itself, on the letters, where it can. The color is worked out
  *  here, since inside a highlight "the text's own color" is not the text's. */
@@ -38,16 +85,6 @@ function useGray(ranges: Range[], pane: () => HTMLElement | null) {
   return css;
 }
 
-/** The mark that ends a faded phrase fades with it. */
-function withStop(range: Range): Range {
-  const { endContainer: node, endOffset: end } = range;
-  if (node.nodeType !== Node.TEXT_NODE || !/[.,:;?!]/.test(node.textContent?.[end] ?? ""))
-    return range;
-  const longer = range.cloneRange();
-  longer.setEnd(node, end + 1);
-  return longer;
-}
-
 export function MarkLayer() {
   const explained = useExplained();
   const holder = useRef<HTMLDivElement>(null);
@@ -57,6 +94,7 @@ export function MarkLayer() {
   const pane = () => holder.current?.parentElement ?? null;
   const guide = explained?.guide;
   const now = explained?.now;
+  const was = explained?.was;
 
   useLayoutEffect(() => {
     const el = pane();
@@ -74,6 +112,7 @@ export function MarkLayer() {
 
   // where every part is: only the ones in this pane come back with a place
   const q = explained?.q;
+  const marksOnly = !!q && onlyMarksDiffer(q.answer_choices.map((c) => c.choice_text));
   useLayoutEffect(() => {
     const el = pane();
     // nothing is lit until the page has come to rest: a table still drawing itself in moves the words
@@ -82,7 +121,14 @@ export function MarkLayer() {
       Object.entries(guide.parts)
         .map(([id, part]): Lit => {
           if ("row" in part)
-            return { id, host: null, cell: true, ranges: [], boxes: valueBoxes(el, q, part) };
+            return {
+              id,
+              host: null,
+              cell: true,
+              ranges: [],
+              boxes: valueBoxes(el, q, part),
+              swatch: swatchOf(el, q, part),
+            };
           const ranges = rangesOf(el, part);
           // a choice has a background of its own, so its light lies inside it
           const host = /^[A-D]$/.test(part.in)
@@ -94,10 +140,30 @@ export function MarkLayer() {
     );
   }, [guide, q, tick, now?.fill]);
 
+  // a table too wide for the page slides to the numbers this step is about: the new ones first, and of
+  // those the last column, since the names of the rows stay in sight at the left
+  const ready = tick > 0;
+  useEffect(() => {
+    const el = pane();
+    if (!el || !ready || !guide || !q || !now?.tint) return;
+    const tint = now.tint;
+    const cells = Object.keys(tint).flatMap((id) => {
+      const part = guide.parts[id];
+      const cell = part && "row" in part ? cellOf(el, q, part) : null;
+      return cell ? [{ cell, old: tint[id] === was?.[id] }] : [];
+    });
+    const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
+    cells.sort((a, b) => +a.old - +b.old || column(b.cell) - column(a.cell));
+    slideTo(
+      cells.map((c) => c.cell),
+      !reduced
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step: a student may then swipe away
+  }, [now, ready]);
+
   // What is lit is brought into sight: first a number, then what decides, then what is new since the
   // step before. A page that holds its own explanation stays where the student is reading.
   const last = useRef(now);
-  const was = explained?.was;
   const touched = explained?.touched ?? false;
   useEffect(() => {
     if (last.current === now && !lit.length) return;
@@ -133,7 +199,7 @@ export function MarkLayer() {
     const names = now?.gray ?? [];
     setGray(
       names.length
-        ? lit.filter((m) => names.includes(m.id)).flatMap((m) => m.ranges.map(withStop))
+        ? lit.filter((m) => names.includes(m.id)).flatMap((m) => m.ranges.map(withMarks))
         : []
     );
   }, [now, lit]);
@@ -146,7 +212,13 @@ export function MarkLayer() {
           key={`${m.id}-${tone}-${i}`}
           data-lit={m.id}
           data-tone={tone}
-          data-struck={(tone === "no" && !!m.host) || undefined}
+          data-struck={
+            tone === "no" && !!m.host && !marksOnly
+              ? slanted(m.ranges.map(String).join(""))
+                ? "slant"
+                : ""
+              : undefined
+          }
           className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
           style={
             m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }
@@ -161,18 +233,50 @@ export function MarkLayer() {
     const tone = now?.tint?.[m.id];
     return tone ? [{ m, tone }] : [];
   });
-  const tag = (key: string, text: string, b: Pick<Box, "left" | "top">, bad: boolean) => (
+  // bars that are not lit step back, or one that is blue by itself would look lit
+  const bars = on.some(({ m }) => m.boxes[0].over);
+  useLayoutEffect(() => {
+    const el = pane();
+    if (!el || !bars) return;
+    el.dataset.barsLit = "";
+    return () => void delete el.dataset.barsLit;
+  }, [bars]);
+  // the legend's square takes the color of its bars
+  const squares = on.flatMap(({ m, tone }) => {
+    const { swatch } = m;
+    if (!swatch) return [];
+    const same = on.filter((o) => o.m.swatch?.series === swatch.series);
+    const tones = [...new Set(same.map((o) => o.tone))];
+    if (same.find((o) => o.tone === tone)?.m !== m) return [];
+    // lit in two colors, the square is shared by the two
+    const width = swatch.box.width / tones.length;
+    const left = swatch.box.left + width * tones.indexOf(tone);
+    return [{ series: `${swatch.series} ${tone}`, tone, box: { ...swatch.box, left, width } }];
+  });
+  const tag = ({ key, text, left, top, foot, bad }: Name) => (
     <span
       key={key}
       className={styles.tag}
       data-bad={bad || undefined}
+      data-foot={foot || undefined}
       // near the right edge the name moves left, so that it stays inside the pane
-      style={{ ...b, left: `min(${b.left}px, 100% - ${text.length + 2}ch)` }}
+      style={{ top, left: `min(${left}px, 100% - ${text.length + 2}ch)` }}
     >
       {text}
     </span>
   );
   const fill = labeled && now?.labels?.blank ? blankBox(pane()) : null;
+  const names: Name[] = lit.flatMap((m) => {
+    const text = now?.labels?.[m.id];
+    const { left, top, width } = m.boxes[0];
+    // over a short word the name stands in the middle; over a phrase, where the phrase starts
+    const over = text ? Math.min(0, (width - text.length * 7) / 2) : 0;
+    return text
+      ? [{ key: m.id, text, left: Math.max(0, left + over), top, bad: now?.tint?.[m.id] === "bad" }]
+      : [];
+  });
+  if (fill)
+    names.push({ ...fill, key: "blank", text: now!.labels!.blank, bad: explained?.stop === 0 });
   return (
     <div
       ref={holder}
@@ -189,12 +293,10 @@ export function MarkLayer() {
         .map(({ m, tone }) => createPortal(stroke(m, tone, false), m.host!, `${m.id}-${tone}`))}
       <div className={`${styles.layer} ${styles.over}`}>
         {on.map(({ m, tone }) => stroke(m, tone, true))}
-        {on.length + (fill ? 1 : 0) > 0 &&
-          lit.flatMap((m) => {
-            const text = now?.labels?.[m.id];
-            return text ? [tag(m.id, text, m.boxes[0], now?.tint?.[m.id] === "bad")] : [];
-          })}
-        {fill && tag("blank", now!.labels!.blank, fill, explained?.stop === 0)}
+        {squares.map(({ series, box, tone }) => (
+          <span key={series} data-tone={tone} className={styles.bar} style={box} />
+        ))}
+        {(on.length > 0 || fill) && apart(names, pane()?.clientWidth ?? 0).map(tag)}
         {!!guide?.meanings.length && (
           <MeaningButtons pane={pane} meanings={guide.meanings} at={`${tick} ${now?.fill}`} />
         )}

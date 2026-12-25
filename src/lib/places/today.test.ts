@@ -1,0 +1,78 @@
+/* The order of the days: two places that look alike never follow each other (founder, 2026-12-24: "keep it diverse"). */
+import { describe, expect, it } from "vitest";
+import { PLACE_NAMES, placeOf } from "./today";
+
+type Name = (typeof PLACE_NAMES)[number];
+
+/** What the eye meets first in each place. A new place needs a line here. */
+const LOOKS: Record<Name, string[]> = {
+  baobabs: ["grass"],
+  "bluebell-wood": ["wood", "flowers"],
+  "arctic-bay": ["mountains", "snow"],
+  "autumn-brook": ["wood"],
+  "autumn-wood": ["wood"],
+  "blue-iceberg": ["sea", "snow"],
+  "blue-ridges": ["mountains"],
+  cenote: ["pool", "cave"],
+  clouds: ["mountains", "snow"],
+  "coral-atoll": ["islands", "sea"],
+  "crater-lake": ["water"],
+  "desert-bloom": ["desert", "flowers"],
+  dunes: ["desert"],
+  fjord: ["mountains", "water"],
+  "flower-meadow": ["mountains", "grass", "flowers"],
+  forest: ["wood"],
+  "forest-stream": ["wood", "water"],
+  "frost-meadow": ["snow", "grass"],
+  "frozen-lake": ["mountains", "snow"],
+  "glacier-lagoon": ["mountains", "snow"],
+  "glow-lagoon": ["sea"],
+  "golden-steppe": ["mountains", "grass"],
+  "granite-dome": ["mountains"],
+  "great-canyon": ["canyon", "red rock"],
+  "green-hills": ["grass"],
+  highlands: ["mountains"],
+  "island-lake": ["water"],
+  "jade-islands": ["islands", "sea"],
+  jungle: ["wood"],
+  "jungle-river": ["wood", "water"],
+  lake: ["mountains", "water"],
+  "lavender-rows": ["flowers"],
+  "lone-volcano": ["mountains"],
+  "meadow-tarn": ["mountains", "water"],
+  "pale-towers": ["mountains"],
+  "red-arches": ["red rock"],
+  "red-buttes": ["red rock"],
+  redwoods: ["wood"],
+  "reed-pond": ["water"],
+  river: ["canyon", "water"],
+  "river-bend": ["canyon", "red rock"],
+  "ocean-swell": ["sea"],
+  "palm-beach": ["sea"],
+  "pink-lake": ["pink", "water"],
+  "rock-islands": ["islands", "sea"],
+  savanna: ["grass"],
+  "sea-stacks": ["sea"],
+  "sharp-peak": ["mountains", "snow"],
+  snowfield: ["mountains", "snow"],
+  "waterfall-pool": ["water", "wood"],
+  "sunflower-field": ["flowers"],
+  "white-beach": ["islands", "sea"],
+  "white-sands": ["desert"],
+  "winter-valley": ["mountains", "snow"],
+  "zion-valley": ["canyon", "red rock"],
+};
+
+describe("the place of the day", () => {
+  it.each(PLACE_NAMES.map((name, i) => [name, PLACE_NAMES[(i + 1) % PLACE_NAMES.length]] as const))(
+    "%s, and the day after %s: nothing alike",
+    (today, tomorrow) => {
+      expect(LOOKS[today].filter((look) => LOOKS[tomorrow].includes(look))).toEqual([]);
+    }
+  );
+
+  it("shows every place once before any comes again", () => {
+    const days = PLACE_NAMES.map((_, i) => placeOf(new Date(2026, 11, 31 + i, 12)));
+    expect(days).toEqual(PLACE_NAMES.map((_, i) => i));
+  });
+});

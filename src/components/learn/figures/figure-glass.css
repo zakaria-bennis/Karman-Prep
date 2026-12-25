@@ -27,7 +27,7 @@
   /* opaque, so a bar or a table rule never lets the grid through */
   --figure-ink-muted: color-mix(in srgb, var(--fg-ink) 84%, var(--fg-page));
   --figure-grid: color-mix(in srgb, var(--fg-ink) 24%, transparent);
-  --figure-fill-faint: color-mix(in srgb, var(--fg-ink) 7%, transparent);
+  --figure-fill-faint: color-mix(in srgb, var(--fg-ink) 14%, transparent);
   /* a shaded region or inside reads at a glance on the glass (founder, 2026-12-20) */
   --figure-fill-shade: color-mix(in srgb, var(--fg-ink) 26%, transparent);
   --figure-highlight: var(--fg-accent);
