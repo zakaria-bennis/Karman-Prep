@@ -26,6 +26,8 @@ describe("a choice brought up again", () => {
     expect(slanted("$-204$")).toBe(true);
     expect(slanted("$\\frac{1}{2}$")).toBe(true);
     expect(slanted("$17\\pi$")).toBe(false);
+    // long only as it is stored
+    expect(slanted("\\(f(x) = -\\frac{1}{6}x + \\frac{3{,}925}{6}\\)")).toBe(true);
     expect(slanted("well-known writers")).toBe(false);
   });
 });

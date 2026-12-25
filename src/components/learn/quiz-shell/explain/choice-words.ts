@@ -87,7 +87,7 @@ export const slanted = (stored: string): boolean => {
   return (
     // "1", "11", "II only": a level line makes another sign of them
     /^(?:[-−]\s?\d.{0,12}|\d|11+|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
-    (words.length < 40 &&
+    (printedLength(words) < 40 &&
       (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
         /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
       !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")))

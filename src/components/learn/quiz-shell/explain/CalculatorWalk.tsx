@@ -205,7 +205,8 @@ export function CalculatorWalk({
     const { line, table } = lines[at - 1];
     const row = line || table ? at - 1 : slideFrom(lines, at - 1)[0]?.row;
     if (row === undefined) return;
-    const typedBy = 260 + keystrokes(line ?? "").length * 55;
+    // with motion turned off the line stands there at once
+    const typedBy = reduced ? 60 : 260 + keystrokes(line ?? "").length * 55;
     const timer = window.setTimeout(() => {
       fitRow(frame, lineId(row));
       showRow(frame, lineId(row), reduced);
