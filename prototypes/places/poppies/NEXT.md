@@ -1,40 +1,44 @@
-# The poppy hills: checked, for the founder to decide
+# The poppy hills, drawn again: for the founder to decide
 
-**Every check passes except the blind test, which misses in both lights.** The pictures are the old ones of `claude/places-deserts`; nothing was
-drawn again. Packing, the evening's sky and `scene.ts` were mended.
+He asked on December 25 for the listed flaws to be fixed, with one new full drawing and one blind round. Both are used up.
 
-## Blind tests (two fresh judges for each light, five real photographs in each set, at least two of them poppy fields)
+## The flaws
 
-| Pictures | Day (at most 93) | Evening (at most 88) |
+| Flaw | Now | How it was seen |
 | --- | --- | --- |
-| As they were found | 96, 96 | 88, 93 |
-| One wind, still soil, quieter colors, evening clouds cut again | 95, 96 | 93, 93 |
-| Two straight lines taken out of the hills | 96, 96 | 90, 88 |
-| Petals sway whole | 96, 95 | 90, 93 |
-| The sway shrinks with distance (**the final day**) | **95, 96** | 90, 93 |
-| At dusk the flowers no longer glow (**the final evening**) | the same picture | **93, 93** |
+| A purple band as straight as a ruler | Gone. Broken drifts of changing width, with orange between them | the live page at 2560 x 1600 and cut-outs at full size, both lights |
+| A dark patch with square corners on a hill | The large patch is gone: it was a canal in the measured land, now filled in. Small traces remain, see below | the same, and the hills enlarged twice |
+| Poppies open at dusk | Gone. They are furled; a helper found that right for the hour (85 sure) | the same |
+| Cloud and land lit from different sides | Gone. Both from the right; two helpers agree | the same |
+| Flowers all alike | Better: size, tilt, orange, age, buds and lost petals differ. The judges still call them alike | the blind test |
 
-Every judge had the project's `CLAUDE.md` in view, which speaks of "live places, made from real scans"; none had seen a picture, note or score.
-What they named, every time: flowers that are flat, alike and of one orange; hills like smooth lumps with smeared color; the ruler-straight
-purple band; equal tufts on bare, even sand. The sky was never the reason by day.
+## Blind test (two fresh judges a light, five real photographs in each set, at least two of them poppy fields)
+
+| | Day (at most 93) | Evening (at most 88) |
+| --- | --- | --- |
+| The old pictures, last round | 95, 96 | 93, 93 |
+| **The new drawing** | **96, 93** | **96, 93** |
+
+Missed in both lights. All four had the project's `CLAUDE.md` in view, which speaks of "live places, made from real scans". They named: hills
+like smooth, repeated lumps with blotchy colour; flowers alike and evenly spread; bushes like dots; by day a soft, smeared cloud; in the evening
+hills that look lit beside a dusky sky. After the round only the sway changed; the stills differ from the judged ones by less than 1 of 255.
 
 ## The other checks, on the final files
 
 | Check | Day | Evening |
 | --- | --- | --- |
-| Moving after 8 s (at least 20%, 12%) | 38% | 12.4% |
-| Behind the cards, laptop (day at least .055, evening at most .42) | .106 | .122 |
-| Behind the cards, phone | .083 | .102 |
-| One visit, laptop (at most 2.6 MB) | 2.24 MB | 2.16 MB |
-| One visit, phone (at most 1.6 MB) | 1.28 MB | 1.27 MB |
+| Moving after 8 s (at least 20%, 12%) | 48% | 14% |
+| Behind the cards, laptop (day at least .055, evening at most .42) | .184 | .134 |
+| Behind the cards, phone | .174 | .112 |
+| One visit, laptop (at most 2.6 MB) | 2.36 MB | 2.20 MB |
+| One visit, phone (at most 1.6 MB) | 1.54 MB | 1.50 MB |
 | Physics, eight frames | nothing wrong in the motion | nothing wrong in the motion |
 
-All files 3.6 MB (at most 5.5). Still open, and only a new drawing mends them: by day the great cloud is lit from the right and the land from the
-left (40 sure), and one hill has a dark patch with a square corner (65); at dusk many poppies are open cups though they close at night (65).
+All files 4.0 MB (at most 5.5). The first physics round found the nearest flowers almost still (65 sure): the rule for what sways took sloping ground for
+bare soil. It now goes by colour, and near flowers nod about once a second.
 
-## What a new drawing would take
+## What remains, and only a new drawing mends
 
-Poppies with creased petals, buds, seed heads and wilted ones, in several oranges; small weeds and litter on the soil; lupines in ragged drifts and
-not one band; the aerial photograph over all of the hills (its edge, in `FLOWN` of `deserts-truth.py`, made the two lines), with scrub and gullies;
-the day's sky turned so that its sun is the lamp's. Better still, seen from a rise, no flower taller than a twentieth of the picture. Two pictures
-at full size, about half an hour each, after drafts.
+- On the hills by day: two tiny dark patches with a flat foot (50 sure) and one shadow with a short upright edge (55). They are shadows of dips.
+- The pale strip of bare ground at the foot of the hills is long and nearly straight, and a little bright at dusk (45).
+- The hills are smooth: the survey keeps no gullies, rocks or grass.
