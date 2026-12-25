@@ -16,8 +16,8 @@ const PULL = 370;
 const SPREAD = 330;
 const TRAVEL = 460;
 
-const NIGHT = { deep: [1, 0.69, 0.16], warm: [1, 0.87, 0.46], most: 0.74 };
-const DAY = { deep: [1, 0.79, 0.4], warm: [1, 0.83, 0.42], most: 0.8 };
+const NIGHT = { deep: [1, 0.69, 0.16], warm: [1, 0.87, 0.46], most: 0.6 };
+const DAY = { deep: [1, 0.79, 0.4], warm: [1, 0.83, 0.42], most: 0.62 };
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 const part = (t: number, from: number, long: number) => clamp((t - from) / long, 0, 1);
@@ -40,7 +40,7 @@ const AROUND = Array.from({ length: POOLS - 1 }, (_, i) => {
   const far = ((i + 0.5) / (POOLS - 1)) ** 0.75;
   const [x, y] = [Math.cos(i * 2.39996) * far, Math.sin(i * 2.39996) * far];
   // most of what falls below the lamp is off the screen
-  return { x, y: y > 0 ? y * 0.3 : y, size: 0.26 + 0.3 * far, strong: 0.17 * (1 - far * 0.72) };
+  return { x, y: y > 0 ? y * 0.3 : y, size: 0.26 + 0.3 * far, strong: 0.13 * (1 - far * 0.72) };
 });
 
 export function Glow({ run, card, onArrive }: Props) {
@@ -70,7 +70,8 @@ export function Glow({ run, card, onArrive }: Props) {
     const light = lamp.current;
     if (!light) return arrive();
     light.size(innerWidth, innerHeight);
-    const reach = clamp(innerWidth * 0.3, 200, 380);
+    // a strong bulb, but a small one: about four of the button's own heights
+    const reach = clamp(innerWidth * 0.13, 105, 175);
     const began = performance.now();
     let frame = 0;
     const draw = (now: number) => {
@@ -80,11 +81,13 @@ export function Glow({ run, card, onArrive }: Props) {
       const { lamp: from, box, foot, mouth } = places(at);
       const out = easeOut(part(t, 0, OUT));
       const deep = Math.min(box.height * 0.5, 46);
+      const off = Math.hypot(from.x - mouth, from.y - foot);
+      const [first, last] = [Math.max(0, off - reach), off + reach * 0.8];
       const pools = AROUND.map((p): Pool => {
         const [x, y] = [from.x + p.x * reach * out, from.y + p.y * reach * out];
         const size = p.size * reach * (0.35 + 0.65 * out);
         // what is nearest the hint is taken first, and gathers speed as it goes
-        const near = clamp(Math.hypot(x - mouth, y - foot) / (reach * 1.3), 0, 1);
+        const near = part(Math.hypot(x - mouth, y - foot), first, last - first);
         const go = part(t, PULL + SPREAD * near, TRAVEL);
         const s = go ** 1.7;
         // in at the mouth, then out along the glass
@@ -93,13 +96,13 @@ export function Glow({ run, card, onArrive }: Props) {
         return [
           r * r * x + 2 * r * s * mouth + s * s * tx,
           r * r * y + 2 * r * s * (foot + 6) + s * s * (foot - deep),
-          size + (Math.min(size, 44) - size) * smooth(s),
-          p.strong * Math.min(1, t / 70) * (1 + 0.7 * s) * (1 - smooth(part(go, 0.72, 0.28))),
+          size + (Math.min(size, 34) - size) * smooth(s),
+          p.strong * Math.min(1, t / 70) * (1 + 0.15 * s) * (1 - smooth(part(go, 0.72, 0.28))),
         ];
       });
       // the wire itself: a flare as it comes on, then a steady glow until its light has been taken
       const flare = part(t, 0, 60) * (2.6 - 1.5 * smooth(part(t, 60, 260)));
-      pools.push([from.x, from.y, 30 + 26 * out, flare * (1 - smooth(part(t, PULL + 260, 480)))]);
+      pools.push([from.x, from.y, 20 + 14 * out, flare * (1 - smooth(part(t, PULL + 260, 480)))]);
       light.draw(pools);
       if (t >= PULL + TRAVEL * 0.62) arrive();
       if (t < PULL + SPREAD + TRAVEL + 30) frame = requestAnimationFrame(draw);

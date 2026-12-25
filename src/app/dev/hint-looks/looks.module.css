@@ -65,8 +65,8 @@
   inset: 0;
   border-radius: 18px;
   background: radial-gradient(
-    circle 300px at var(--x) var(--y),
-    color-mix(in srgb, var(--gold) 40%, transparent),
+    circle 240px at var(--x) var(--y),
+    color-mix(in srgb, var(--gold) 32%, transparent),
     transparent
   );
   opacity: 0;
