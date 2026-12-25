@@ -101,27 +101,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, mix(vec3(.030, .044, .060), vec3(.60, .66, .74), uLight), mist * .34);
   return mix(light, petal, clamp(some, 0., 1.) * .85);
 }
-// How much of the sky the water shows here. The picture was drawn with its ripples, so its own mirror tells: the sky in it is
-// bright, the woods and the bare slopes are dark. Toward the left, where the moon stood, all of it is brighter. Snow is as
-// bright as the sky, so there the mountain's own outline tells, thrown up and down by level ripples.
+// How much of the sky the water shows here: the far land's own outline tells, thrown up and down by level ripples. (The
+// drawn mirror cannot: the snow in it is as bright as the sky.) The boughs over us lie elsewhere in the water.
 float mirrored(vec2 at) {
-  vec3 own = pow(texture(uNight, at).rgb, vec3(2.));
-  float full = .088 + .16 * smoothstep(.50, .10, at.x);
   vec3 dir = look(at);
   dir /= dir.y;
-  float up = -dir.z, beside = 0., below = 0., outline = 0.;
+  float up = -dir.z, open = 0.;
   float rows = noise(vec2(dir.x * 2.3 + uTime * .006, up * 23. - uTime * .016)) + .5 * noise(vec2(dir.x * 5.1 - uTime * .011, up * 47. + uTime * .027)) - .75;
-  for (int i = -5; i < 6; i++) {
-    vec2 there = clamp(onPicture(vec3(dir.x, 1., max(up + .006 * float(i), .002))), .001, .999);
-    float bough = step(far(there), 300.); // the boughs over us lie elsewhere in it
-    if (i < 0) below += max(skyAt(there), bough * step(.08, up)) / 5.;
-    else beside += max(skyAt(there), bough) / 6.;
-    there = clamp(onPicture(vec3(dir.x, 1., max(up + .011 * rows + .0003 * float(i), .002))), .001, .999);
-    outline += max(skyAt(there), bough) / 11.;
+  for (int i = 0; i < 11; i++) {
+    vec2 there = clamp(onPicture(vec3(dir.x, 1., max(up + .015 * rows + .0003 * float(i - 5), .002))), .001, .999);
+    float d = texelFetch(uDepth, ivec2(there * vec2(textureSize(uDepth, 0))), 0).r; // dot by dot: between a bough and the sky lies no hill
+    open += max(step(.99, d), step(d, .486) * step(.040, up)) / 11.; // .486: 300 metres
   }
-  float open = smoothstep(.62, .82, dot(own, vec3(.2126, .7152, .0722)) / full) * smoothstep(0., .5, beside);
-  open = mix(open, 1., smoothstep(.4, 1., below));
-  return mix(open, outline, smoothstep(.325, .331, at.x) * smoothstep(.622, .616, at.x));
+  return open;
 }
 // the lamps are not dimmed by the evening: they shine in it
 vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
