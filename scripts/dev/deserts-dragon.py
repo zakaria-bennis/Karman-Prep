@@ -55,7 +55,7 @@ def tuft(r, at, way, size):
     ring = np.stack([path - side[:, None] * half + fold, path - fold, path + side[:, None] * half + fold], 2)
     i = np.arange(n * 12).reshape(n, 4, 3)
     faces = np.concatenate([np.stack([i[:, :-1, k], i[:, :-1, k + 1], i[:, 1:, k + 1], i[:, 1:, k]], -1).reshape(-1, 4) for k in (0, 1)])
-    tone = np.array((0.135, 0.165, 0.098)) * r.uniform(0.8, 1.2) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.45 + 0.75 * steps)[None, :, None]
+    tone = np.array((0.300, 0.305, 0.155)) * r.uniform(0.62, 1.3) * (1, r.uniform(0.94, 1.06), r.uniform(0.7, 1.3)) * r.uniform(0.7, 1.35, (n, 1, 1, 1)) * (0.45 + 0.75 * steps)[None, :, None]
     return ring.reshape(-1, 3), faces, (tone * np.ones((n, 4, 3, 3))).reshape(-1, 3)
 
 
