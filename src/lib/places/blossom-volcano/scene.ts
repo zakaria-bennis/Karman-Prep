@@ -62,11 +62,12 @@ vec3 lamps(vec2 at, vec3 dir, float far, float lake) {
     if (r.x > (k == 2 ? .16 : .0) + (k == 0 ? .42 : .30) * town) continue;
     float off = x - (cell + .3 + .4 * r.y) * wide, high = (2.5 + (k == 1 ? 30. * r.y * r.z : 5. * r.z)) / 1150.; // a few stand up the slope
     float power = (.05 + 1.0 * pow(r.z, 4.)) * (k == 2 ? 1.5 : 1.);
-    float whole = smoothstep(0., .22, .5 - abs(x / wide - cell - .5)); // its glow ends before the next one's room
+    float room = .4 * pow(.3 * wide, 2.); // its glow is round, and ends before the next one's room
     vec3 warm = r.z > .76 && r.z < .83 ? vec3(.72, .88, 1.) : r.z < .90 ? vec3(1., .70, .40) : vec3(1., .80, .56);
     float up = z + uEye / 1150. - high;
     if (lake < .5) {
-      all += warm * power * (exp(-(off * off + up * up) / .0000007) * 2.2 + whole * exp(-(off * off + up * up) / .000012) * .16 + whole * exp(-(off * off + up * up * .4) / .00016) * .006);
+      float away = off * off + up * up;
+      all += warm * power * (exp(-away / .0000007) * 2.2 + exp(-away / min(room, .000012)) * .16 + exp(-away / min(room, .00016)) * .006);
     } else {
       float down = -z - high; // its image starts as deep as it stands high, and trails toward us
       float shake = (noise(vec2(z * 90., uTime * .21 + r.x)) - .5) * .0022;
@@ -100,6 +101,25 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, mix(vec3(.030, .044, .060), vec3(.60, .66, .74), uLight), mist * .34);
   return mix(light, petal, clamp(some, 0., 1.) * .85);
 }
+// How much of the sky the water shows here. The picture was drawn with its ripples, so its own mirror tells: the sky in it is
+// bright and blue, the woods dark, the snow bright but pale. Toward the left, where the moon stood, all of it is brighter.
+float mirrored(vec2 at) {
+  vec3 own = pow(texture(uNight, at).rgb, vec3(2.));
+  float level = dot(own, vec3(.2126, .7152, .0722)), full = .088 + .16 * smoothstep(.50, .10, at.x);
+  float snow = smoothstep(.33, .37, at.x) * smoothstep(.62, .58, at.x);
+  // Never deep inside the mountain, where only its moonlit ribs are bright; and well below its image there is only sky.
+  // The boughs over us lie elsewhere in the water
+  vec3 dir = normalize(look(at));
+  float beside = 0., below = 0.;
+  for (int i = -5; i < 6; i++) {
+    vec2 there = clamp(onPicture(vec3(dir.xy, max(-dir.z + .006 * float(i), .002))), .001, .999);
+    float bough = step(far(there), 300.);
+    if (i < 0) below += max(skyAt(there), bough * step(dir.z, -.08)) / 5.;
+    else beside += max(skyAt(there), bough) / 6.;
+  }
+  float open = smoothstep(.62, .82, level / full) * mix(1., smoothstep(1.28, 1.52, own.b / max(own.r, 1e-4)), snow) * smoothstep(0., .5, beside);
+  return mix(open, 1., max(smoothstep(.4, 1., below), smoothstep(.829, .836, at.y)));
+}
 // the lamps are not dimmed by the evening: they shine in it
 vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
   return uLight < 1. ? light + lamps(at, dir, far, mask(at)) * (1. - uLight) : light;
@@ -117,7 +137,8 @@ const EVENING = eveningOf({
   own: 0.5,
   snow: [0.062, 0.036, 0.026],
   water: 0.9,
-  spread: 0.16,
+  mirror: "mirrored",
+  soft: true,
 });
 
 export const load = loadPlate("blossom-volcano", {
