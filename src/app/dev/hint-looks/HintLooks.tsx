@@ -19,7 +19,7 @@ import { Focus, type Mark, type Spot } from "./Focus";
 import styles from "./looks.module.css";
 
 // Three hints under the answers, on yellow glass with the level check's light round it (founder,
-// 2026-12-25), and two ways to mark the words each hint is about: ?mark=light|pen, ?q=word|math
+// 2026-12-25), and two ways to highlight the words each hint is about: ?mark=glow|line, ?q=word|math
 
 type Hint = { say: string; spots: Spot[] };
 const HINTS: Record<"word" | "math", Hint[]> = {
@@ -139,7 +139,7 @@ function Hints({ hints }: { hints: Hint[] }) {
     const waits: ReturnType<typeof setTimeout>[] = [];
     const show = () => {
       const at = card.current;
-      const words = document.querySelector("[data-hint-focus] path");
+      const words = document.querySelector("[data-hint-focus] i");
       if (!at) return;
       // the card is still opening: its height is counted from what is written on it
       const tall = [...at.querySelectorAll("p")].reduce((sum, p) => sum + p.offsetHeight, 64);

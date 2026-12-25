@@ -2,7 +2,6 @@
 .mock {
   --gold: #ffd257;
   --gold-hot: #fff3c4;
-  --gold-glass: rgb(255 190 40 / 0.14);
   /* over a night sky a thin yellow turns gray, so the glass itself is warm */
   --gold-card: linear-gradient(165deg, rgb(196 142 18 / 0.6), rgb(134 95 12 / 0.62));
   --gold-line: rgb(255 214 110 / 0.5);
@@ -10,7 +9,6 @@
 :global(html[data-kp-mode="light"]) .mock {
   --gold: #eda100;
   --gold-hot: #ffd55c;
-  --gold-glass: rgb(255 200 60 / 0.3);
   --gold-card: linear-gradient(165deg, rgb(255 222 120 / 0.72), rgb(255 208 92 / 0.6));
   --gold-line: rgb(214 144 0 / 0.55);
 }
@@ -128,80 +126,75 @@
   }
 }
 
-/* the words a hint is about */
+/* the words a hint is about, lit one line after the other */
 .focus {
   position: absolute;
   z-index: -1;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
   pointer-events: none;
 }
-.focus path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.focus i {
+  position: absolute;
+  overflow: hidden;
+  animation: sweep 0.5s cubic-bezier(0.3, 0, 0.2, 1) var(--late) both;
 }
-/* the outline draws itself, and stays */
-.focus .rest {
-  fill: var(--gold-glass);
-  stroke: var(--gold-line);
-  stroke-width: 1.5;
-  stroke-dasharray: 100 120;
-  animation: draw 0.8s cubic-bezier(0.3, 0, 0.2, 1) both;
+/* a shine that crosses the words twice, then leaves them in peace */
+.focus i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--gold-hot) 34%, transparent) 50%,
+    transparent 70%
+  );
+  translate: -110% 0;
+  animation: shine 1.5s ease-in-out calc(var(--late) + 0.55s) 2 both;
 }
-/* the light goes round three times as the hint arrives, then leaves the words in peace */
-.run {
-  filter: drop-shadow(0 0 5px var(--gold));
-  animation: leave 0.8s ease 6.6s both;
+/* light behind the words: round, warm, and brighter in the middle, with no marker's edge */
+.focus .glow {
+  border-radius: 10px;
+  background: radial-gradient(
+    120% 160% at 50% 50%,
+    color-mix(in srgb, var(--gold) 52%, transparent),
+    color-mix(in srgb, var(--gold) 26%, transparent)
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent),
+    0 1px 16px 1px color-mix(in srgb, var(--gold) 55%, transparent);
 }
-.run path {
-  stroke: var(--gold);
-  stroke-width: 2.25;
-  animation: run 2.4s linear 3 both;
+/* a highlight that stands on a bright line and fades upward */
+.focus .line {
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(
+    to top,
+    var(--gold) 0 3px,
+    color-mix(in srgb, var(--gold) 46%, transparent) 3px,
+    color-mix(in srgb, var(--gold) 10%, transparent) 100%
+  );
 }
-.run path:last-child {
-  stroke: var(--gold-hot);
-}
-.focus .pen {
-  fill: var(--gold);
-}
-.focus .reveal {
-  stroke: #fff;
-  stroke-width: 9;
-  stroke-dasharray: 100 120;
-  animation: draw 0.75s cubic-bezier(0.45, 0.05, 0.35, 1) var(--late, 0s) both;
-}
-@keyframes draw {
+@keyframes sweep {
   from {
-    stroke-dashoffset: 108;
+    clip-path: inset(-20px calc(100% + 20px) -20px -20px);
   }
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(-20px);
   }
 }
-@keyframes run {
-  from {
-    stroke-dashoffset: calc(var(--long) * 1px);
-  }
+@keyframes shine {
   to {
-    stroke-dashoffset: calc((var(--long) - 100) * 1px);
-  }
-}
-@keyframes leave {
-  to {
-    opacity: 0;
+    translate: 110% 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .orbit,
-  .focus path {
+  .focus i {
     animation: none;
   }
   .orbit::before,
   .orbit b,
-  .run {
+  .focus i::after {
     display: none;
   }
 }

@@ -241,6 +241,16 @@
   border-top: 1px solid color-mix(in srgb, var(--quiz-line) 55%, transparent);
   justify-content: space-between;
 }
+/* Hint and the main button, together at the bar's end */
+.barEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.compact .barEnd {
+  gap: 4px;
+}
 /* The quiz's name sits in the middle of the bar, whatever is at its sides, and never runs into
    them: three columns, Exit and the clock as wide as they need, the tools as wide as they need,
    and the name in the room left between, shortened with "…" when the room runs out (an upright

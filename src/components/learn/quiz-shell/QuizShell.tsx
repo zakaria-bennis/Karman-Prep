@@ -618,10 +618,11 @@ export function QuizShell(props: QuizShellProps) {
                       centre={checking ? <span aria-hidden="true" /> : progress}
                       primary={
                         hintButton ? (
-                          <>
+                          // side by side: the bar spreads what stands on its own (founder, 2026-12-25)
+                          <div className={styles.barEnd}>
                             {hintButton}
                             {primary}
-                          </>
+                          </div>
                         ) : (
                           primary
                         )
