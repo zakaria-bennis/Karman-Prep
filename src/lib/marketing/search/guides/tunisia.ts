@@ -137,7 +137,7 @@ export const TUNISIA_GUIDE: Guide = {
             ],
             [
               "It goes month by month",
-              "The bank can't send living costs ahead. Before classes start, only the 6,000 dinars for settling in can go. U.S. universities often bill housing and meals by the semester, so ask yours for a monthly payment plan before you accept.",
+              "The bank normally can't send living costs ahead. Before classes start, only the 6,000 dinars for settling in can go. U.S. universities often bill housing and meals by the semester, so ask yours for a monthly payment plan before you accept. There's one exception: a letter from the university saying the money must come in advance, and a blocked account abroad to receive it. Ask your bank if that could work for you.",
             ],
             [
               "You can't mix them",

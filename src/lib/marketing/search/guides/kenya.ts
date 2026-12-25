@@ -258,12 +258,12 @@ export const KENYA_GUIDE: Guide = {
               "By July 2027",
               "Choose 8 to 10 universities. Draft your main essay. Ask two teachers.",
             ],
-            ...APPLYING.slice(0, 2),
+            ...APPLYING.slice(0, 1),
             [
               "By August 29, 2027",
               "If you're in Form Four, finish your essays and forms in the August holiday, above all if you board. Term 3 has no half-term, and KCSE is due from [November 8 to 26](https://www.kenyans.co.ke/news/129119-schools-open-january-4-education-ministry-releases-2027-school-calendar), with some orals and practicals probably in October. You can submit after your last paper.",
             ],
-            ...APPLYING.slice(2, 5),
+            ...APPLYING.slice(1, 5),
             [
               "January 2028",
               "If you took KCSE in 2027, send your result to every university the week you get it.",
