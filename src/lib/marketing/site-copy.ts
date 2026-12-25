@@ -154,7 +154,7 @@ link: The guarantee, in full
 
 ## 12 Tutors
 headline: Our tutors are overqualified. They're PhD students, medical students and professors.
-credentials: PhD students = Research by day. Your algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
+credentials: PhD students = Research by day. Your algebra by night. | Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
 ## 13 Ask
 headline: FAQ
@@ -399,7 +399,7 @@ headline: Karman started with one tutor.
 text: {name} taught more than ${TR.studentsTutored.replace("+", "")} students one-on-one for the SAT. They gained ${TR.averageGain} points on average.
 team: Karman is that teaching, now with a team behind it.
 source: ${TR.sourceLabel}
-credentials: Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
+credentials: Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
 ## 71 FAQ
 next start: The week of {start}.

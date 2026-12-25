@@ -1721,6 +1721,19 @@ html.claim-go .ks .claim .fine {
 .ks .arc-title[data-live] {
   opacity: 1;
 }
+/* a breath of the section's own mist behind the words, with no edge: the painting shows between the photos, and
+   the line under the name was just too faint on it at night (public audit, 2026-12-25) */
+.ks .arc-title::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -34px -12%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--mist) 62%, transparent) 40%,
+    transparent
+  );
+}
 .ks .arc-title b {
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;

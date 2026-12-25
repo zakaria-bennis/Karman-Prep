@@ -8,7 +8,8 @@ export interface TutorPhoto {
   name: string;
   /** What this tutor is, once the founder has said: one of the names in the "Tutors" section of
    *  site-copy.ts ("PhD students", "Professors", ...). It then shows under the name, for one person, with
-   *  its line: "Professor. Teaching is already the day job." Never guessed. */
+   *  its line: "Professor. Teaching is already the day job." Never guessed. The line says "he" or "she",
+   *  as this one person is (founder, 2026-12-25), so a second person of a kind needs a `line` of their own. */
   kind?: string;
   /** A line of this tutor's own under the name, in place of the kind's. */
   line?: string;
