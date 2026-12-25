@@ -10,8 +10,18 @@ import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
+import { BlankFillContext } from "../../blank-fill";
 import MathText from "../../MathText";
-import { joined, mathOf, onlyMarksDiffer, printedLength, shortMath, slanted } from "./choice-words";
+import {
+  joined,
+  mathOf,
+  onlyMarksDiffer,
+  printedLength,
+  shortMath,
+  slanted,
+  startsWithNumeral,
+} from "./choice-words";
+import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -204,6 +214,8 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const leaves =
     out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
   if (!cut || leaves) {
+    // the step above has just printed this very list
+    if (stop > 0 && !out.some((l) => !gone?.includes(l))) return null;
     if (
       (leaves || !Object.keys(kinds).length) &&
       choices.some((c) => printedLength(c.choice_text) > 28)
@@ -264,7 +276,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           const pieces = litIn(letter);
           // ruled out: crossed out, also with the words that fail in red. Not where the marks are tested, and not
           // "II only", which a line makes another number of
-          const crossed = out.includes(letter) && !marks && !/^[IVX]+\b/.test(choice_text);
+          const crossed = out.includes(letter) && !marks && !startsWithNumeral(choice_text);
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
@@ -362,15 +374,6 @@ function Solve({ e }: { e: Explained }) {
   );
 }
 
-/** Nothing of it is a graph: the lines are arithmetic, or a function and then its value at a number
- *  ("f(x) = ...", "f(2)"), and only those values are read. */
-const onlySums = (lines: Guide["calculator"]) =>
-  lines.every((l) => {
-    if (l.table || l.point || /\b(?:graph|curve|parabola|line)\b/i.test(l.why)) return false;
-    const named = (l.line ?? "").replace(/^[a-z]\(x\)=.*$/, "");
-    return !/[xy]/.test(named.replace(/\\[a-z]+/gi, ""));
-  });
-
 /** The calculator typing the answer by itself, and lighting the phrase of the question each line is from. */
 function Keys({ e }: { e: Explained }) {
   const { reduced } = useShellMotion();
@@ -390,6 +393,7 @@ function Keys({ e }: { e: Explained }) {
       <CalculatorWalk
         lines={e.guide.calculator}
         onLine={onLine}
+        onAsked={e.follow}
         words={(text) => <Said>{text}</Said>}
       />
     </div>
@@ -486,7 +490,8 @@ export function Panel({
           {ways && action}
           {children}
           {e && (
-            <>
+            // a sentence quoted here with its blank keeps the blank: the choice stands only in the question
+            <BlankFillContext.Provider value={null}>
               <Why e={e} />
               {figure}
               {keys && typed ? (
@@ -508,7 +513,7 @@ export function Panel({
                   )}
                 </>
               )}
-            </>
+            </BlankFillContext.Provider>
           )}
           {footer}
         </div>

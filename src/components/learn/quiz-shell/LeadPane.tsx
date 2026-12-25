@@ -31,7 +31,11 @@ export function LeadPane({
     (explained && stages.length ? (
       <>
         {hasTable(q) && <FigureSlot q={q} calculator={math && calculator} />}
-        <StagedFigure stages={stages} stop={Math.max(0, explained.stop - 1)} />
+        <StagedFigure
+          stages={stages}
+          stop={Math.max(0, explained.stop - 1)}
+          words={explained.words}
+        />
       </>
     ) : (
       <FigureSlot q={q} calculator={math && calculator} />

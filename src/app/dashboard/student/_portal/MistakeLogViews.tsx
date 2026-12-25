@@ -569,7 +569,11 @@ export function QuestionView({
           <div>
             {/* the figure leads the words, as it does in the quiz */}
             {stages ? (
-              <StagedFigure stages={stages} stop={Math.max(0, (explained?.stop ?? 1) - 1)} />
+              <StagedFigure
+                stages={stages}
+                stop={Math.max(0, (explained?.stop ?? 1) - 1)}
+                words={explained?.words}
+              />
             ) : (
               sample.figure && <FigureSlot q={sample.figure} calculator={false} />
             )}

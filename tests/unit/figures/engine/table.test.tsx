@@ -170,6 +170,22 @@ describe("tables", () => {
       ],
     });
     expect(mixed.rows.map((r) => r[0].align)).toEqual(["decimal", "left"]);
+    // among values, words stand where the numbers do ("4,400 to 4,500" under "2,100")
+    const values = layoutTable({
+      ...twoWay,
+      parts: [
+        {
+          kind: "table",
+          id: "t1",
+          header: ["Site", "Age"],
+          rows: [
+            ["Cave", "2,100"],
+            ["Shore", "4,400 to 4,500"],
+          ],
+        },
+      ],
+    });
+    expect(values.rows.map((r) => r[1].align)).toEqual(["decimal", "center"]);
   });
 
   it("blankCorner leaves the top-left header cell empty", () => {

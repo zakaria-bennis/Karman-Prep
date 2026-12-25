@@ -7,6 +7,29 @@ const lettersOf = (text: string) =>
     .replace(/[^\p{L}\p{N}]/gu, "")
     .toLowerCase();
 
+/** Math as it is stored, without its commands: the "cases" of "\\begin{cases}" is no word of the choice. */
+const withoutCommands = (stored: string) =>
+  stored.replace(/\\(?:begin|end)\{[a-z]+\*?\}|\\[a-z]+/g, "");
+
+/** "it's", "its", "they're", "their": an apostrophe stands in one choice, and another has a word that begins as
+ *  that one does. "What's more," among transitions tests no apostrophe. */
+const apostropheTested = (choices: readonly string[]): boolean => {
+  const wordsOf = (c: string) => c.toLowerCase().match(/\p{L}[\p{L}'’]*/gu) ?? [];
+  return (
+    choices.every((c) => c.length < 24) &&
+    choices.some((c, i) =>
+      wordsOf(c).some(
+        (w) =>
+          /['’]/.test(w) &&
+          choices.some(
+            (other, k) =>
+              k !== i && wordsOf(other).some((o) => o !== w && o.slice(0, 2) === w.slice(0, 2))
+          )
+      )
+    )
+  );
+};
+
 /** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
@@ -14,7 +37,7 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
   // "slip rate (0.2 mm/yr);" among words
   !choices.some(
     (c) =>
-      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(c.replace(/\\[a-z]+/g, "")) &&
+      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(withoutCommands(c)) &&
       /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
   ) &&
   (new Set(choices.map(lettersOf)).size < choices.length ||
@@ -22,8 +45,7 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
     choices.every(
       (c) => (c.length < 32 && /\bI{1,3}\b/.test(c)) || /^(?:none|neither)\b/i.test(c)
     ) ||
-    // "it's", "its", "they're", "their"
-    (choices.some((c) => /\p{L}['’]/u.test(c)) && choices.every((c) => c.length < 24)));
+    apostropheTested(choices));
 
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
  *  a guide quotes only its letters. Null when they are not math, or too much of it to be sure. */
@@ -59,6 +81,7 @@ export function joined(words: string, choice: string): string {
 /** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
 export const printedLength = (choice: string): number =>
   choice
+    .replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, "")
     .replace(/\\(?:left|right|[dt]?frac|text|mathrm|displaystyle|,|;|!|\(|\)|\[|\])/g, "")
     .replace(/\\[a-zA-Z]+/g, "x")
     .replace(/[{}$^_]/g, "").length;
@@ -67,14 +90,17 @@ export const printedLength = (choice: string): number =>
 export const slanted = (stored: string): boolean => {
   const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");
   return (
-    // "1", "II only": a level line makes another sign of them
-    /^(?:[-−]\s?\d.{0,12}|\d|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
-    (words.length < 40 &&
+    // "1", "11", "II only": a level line makes another sign of them
+    /^(?:[-−]\s?\d.{0,12}|\d|11+|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
+    (printedLength(words) < 40 &&
       (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
         /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
-      !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")))
+      !/\p{L}{4}/u.test(withoutCommands(words)))
   );
 };
+
+/** "II only" is Roman numerals; "V(t) = 240" is a function named V. */
+export const startsWithNumeral = (choice: string): boolean => /^[IVX]+\b(?!\s*\()/.test(choice);
 
 /** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
 export function shortMath(choice: string, most = 30): boolean {

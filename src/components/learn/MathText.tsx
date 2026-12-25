@@ -370,7 +370,16 @@ export default function MathText({
   function renderSourceRun(run: (typeof runs)[number]) {
     return run.italicRuns.map((italicRun, index) =>
       italicRun.italic ? (
-        <i key={index} style={{ fontStyle: "italic" }}>
+        // the font has no italics of its own, so the last letter leans into the space after it
+        <i
+          key={index}
+          style={{
+            fontStyle: "italic",
+            marginInlineEnd: /^\s/.test(run.italicRuns[index + 1]?.text ?? "")
+              ? "0.1em"
+              : undefined,
+          }}
+        >
           {renderSegments(italicRun.segments)}
         </i>
       ) : (

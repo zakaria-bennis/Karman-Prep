@@ -19,7 +19,7 @@ import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
-import { bringUp, pressFit, pressPoint, shortPane, showRow } from "./press-fit";
+import { bringUp, fitRow, keepRow, pressFit, pressPoint, shortPane } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -43,11 +43,14 @@ const KEYS = ["keydown", "keyup", "keypress"] as const;
 export function CalculatorWalk({
   lines,
   onLine,
+  onAsked,
   words,
 }: {
   lines: readonly GuideLine[];
   /** How many lines have been typed, so the question can show where the line comes from. */
   onLine?(typed: number): void;
+  /** The student pressed for the next line, or to watch it all again. */
+  onAsked?(): void;
   /** Draws a line's reason; plain text with math unless it is given. */
   words?(why: string): ReactNode;
 }) {
@@ -170,6 +173,7 @@ export function CalculatorWalk({
     const keys = keystrokes(line);
     let k = 0;
     const key = () => {
+      if (frame) fitRow(frame, lineId(at - 1));
       put(at - 1, keys[k++]);
       if (k < keys.length) timer = window.setTimeout(key, 55);
     };
@@ -201,9 +205,16 @@ export function CalculatorWalk({
     const { line, table } = lines[at - 1];
     const row = line || table ? at - 1 : slideFrom(lines, at - 1)[0]?.row;
     if (row === undefined) return;
-    const typedBy = 260 + keystrokes(line ?? "").length * 55;
-    const timer = window.setTimeout(() => showRow(frame, lineId(row), reduced), typedBy);
-    return () => window.clearTimeout(timer);
+    // with motion turned off the line stands there at once
+    const typedBy = reduced ? 60 : 260 + keystrokes(line ?? "").length * 55;
+    let stop: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      stop = keepRow(frame, lineId(row), reduced);
+    }, typedBy);
+    return () => {
+      window.clearTimeout(timer);
+      stop?.();
+    };
   }, [frame, handle, at, lines, reduced]);
 
   // on a short screen the pane scrolls to the calculator, again when a longer reason has pushed it down
@@ -249,7 +260,10 @@ export function CalculatorWalk({
         className={kit.quiet}
         // it plays by itself; whoever reads faster goes on, once what is being pressed has been pressed
         disabled={at < lines.length && !!(lines[at - 1]?.fit || lines[at - 1]?.point)}
-        onClick={() => setAt(at < lines.length ? at + 1 : 0)}
+        onClick={() => {
+          onAsked?.();
+          setAt(at < lines.length ? at + 1 : 0);
+        }}
       >
         {at < lines.length ? "Next line" : "Watch again"}
       </button>

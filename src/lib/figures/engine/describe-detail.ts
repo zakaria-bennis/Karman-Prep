@@ -3,9 +3,10 @@
  * chart, shape or solid apart from another drawn in the same frame (figure
  * answer choices, spec §2; WCAG 1.1.1). Builders append it to their summary.
  *
- * - planes: each line by its equation (slope-intercept), each ray and segment
- *   by its two points, circles, arcs and polygons by their points, other
- *   points by coordinates, each function and shaded region in words;
+ * - planes: each line, ray and segment by its two points, each curve by points
+ *   a reader can take off the grid, circles, arcs, polygons and shaded regions
+ *   by their points, other points by coordinates. Never an equation: it is not
+ *   printed in the picture, and it is often what the question asks for;
  * - charts: the value per category, the points or values up to 12, else a summary;
  * - shapes: vertex positions; solids: shape and dims.
  *
@@ -41,56 +42,47 @@ function pointNames(spec: FigureSpec): Map<string, string> {
   return names;
 }
 
-/** "y = 2x + 1", or "x = 3" for a vertical line. */
-function equation([x0, y0]: Pt, [x1, y1]: Pt): string {
-  if (Math.abs(x1 - x0) < 1e-9) return `x = ${num(x0)}`;
-  const m = (y1 - y0) / (x1 - x0);
-  const b = y0 - m * x0;
-  const slope = Math.abs(m) < 1e-9 ? "" : m === 1 ? "x" : m === -1 ? "-x" : `${num(m)}x`;
-  if (!slope) return `y = ${num(b)}`;
-  const rb = Math.round(b * 100) / 100;
-  return `y = ${slope}${rb === 0 ? "" : rb > 0 ? ` + ${num(rb)}` : ` - ${num(-rb)}`}`;
+/** How many points tell a curve apart. */
+const CURVE_POINTS = 7;
+
+/** At most `n` of the items, the first and the last among them, spread evenly. */
+function spread<T>(items: T[], n: number): T[] {
+  if (items.length <= n) return items;
+  return Array.from({ length: n }, (_, i) => items[Math.round((i * (items.length - 1)) / (n - 1))]);
 }
 
-/** LaTeX as plain words: "y = \\frac{1}{2}x^{2}-3" → "y equals 1 over 2 x squared minus 3". */
-export function latexToWords(latex: string): string {
-  let s = latex.replace(/\\left|\\right/g, "").replace(/\\[,;!: ]/g, " ");
-  const group = String.raw`\{([^{}]*)\}`;
-  for (let guard = 0; guard < 20; guard++) {
-    const before = s;
-    s = s
-      .replace(new RegExp(String.raw`\\[dt]?frac${group}${group}`, "g"), " ($1) over ($2) ")
-      .replace(new RegExp(String.raw`\\sqrt${group}`, "g"), " the square root of ($1) ")
-      .replace(new RegExp(`\\^${group}`, "g"), (_, e: string) => power(e))
-      .replace(/\^(\w)/g, (_, e: string) => power(e));
-    if (s === before) break;
+/** The points of a drawn curve that stand on the grid (whole x, whole or half y), as a reader would take
+ *  them; where there are fewer than three, its ends and its turns. */
+function curvePoints(samples: readonly (readonly Pt[])[]): Pt[] {
+  const onGrid: Pt[] = [];
+  const marks: Pt[] = [];
+  for (const piece of samples) {
+    for (let i = 0; i < piece.length; i++) {
+      const [x, y] = piece[i];
+      const before = piece[i - 1];
+      const after = piece[i + 1];
+      if (!before || !after || (y - before[1]) * (after[1] - y) < 0) marks.push([x, y]);
+      if (!after) continue;
+      const whole = Math.ceil(x);
+      if (whole >= after[0] && !(whole === after[0] && i === piece.length - 2)) continue;
+      const at = y + ((after[1] - y) * (whole - x)) / (after[0] - x || 1);
+      const half = Math.round(at * 2) / 2;
+      if (Math.abs(at - half) < 0.01) onGrid.push([whole, half]);
+    }
   }
-  s = s
-    .replace(/\\(cdot|times)/g, " times ")
-    .replace(/\\le(q)?\b/g, " is less than or equal to ")
-    .replace(/\\ge(q)?\b/g, " is greater than or equal to ")
-    .replace(/\\pi\b/g, " pi ")
-    .replace(/\\([a-zA-Z]+)/g, " $1 ")
-    .replace(/[{}]/g, " ")
-    .replace(/<=/g, " is less than or equal to ")
-    .replace(/>=/g, " is greater than or equal to ")
-    .replace(/</g, " is less than ")
-    .replace(/>/g, " is greater than ")
-    .replace(/=/g, " equals ")
-    .replace(/\+/g, " plus ")
-    .replace(/(\S)\s*-\s*/g, "$1 minus ")
-    .replace(/^\s*-\s*/, "negative ")
-    // A one-token group needs no parentheses: "(1) over (2)" → "1 over 2".
-    .replace(/\(\s*([\w.]+)\s*\)/g, "$1");
-  return s.replace(/\s+/g, " ").trim();
+  return spread(onGrid.length > 2 ? onGrid : marks, CURVE_POINTS);
 }
 
-function power(e: string): string {
-  const t = e.trim();
-  return t === "2" ? " squared " : t === "3" ? " cubed " : ` to the power (${t}) `;
+/** Whether a graphed function is one straight line. */
+function straight(samples: readonly (readonly Pt[])[]): boolean {
+  const [piece] = samples;
+  if (samples.length !== 1 || piece.length < 2) return false;
+  const [[x0, y0], [x1, y1]] = [piece[0], piece[piece.length - 1]];
+  const slack = Math.max(0.01, Math.abs(y1 - y0) * 0.002);
+  return piece.every(([x, y]) => Math.abs(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) - y) < slack);
 }
 
-/** What a plane draws, in words: "the line y = 2x + 1 through (0, 1) and (1, 3)". */
+/** What a plane draws, in words: "the line through (0, 1) and (1, 3)". */
 export function planeDetail(spec: FigureSpec): string[] {
   const points = new Map<string, Pt>();
   for (const p of spec.parts) if (p.kind === "point") points.set(p.id, [p.x, p.y]);
@@ -102,6 +94,9 @@ export function planeDetail(spec: FigureSpec): string[] {
   };
   const used = new Set<string>();
   const out: string[] = [];
+  const dashed = new Set(
+    (spec.marks ?? []).flatMap((m) => (m.kind === "hidden_dashed" ? m.on : []))
+  );
   for (const part of spec.parts) {
     if (part.kind === "line" || part.kind === "ray" || part.kind === "segment") {
       const a = points.get(part.from);
@@ -110,11 +105,19 @@ export function planeDetail(spec: FigureSpec): string[] {
       used.add(part.from);
       used.add(part.to);
       if (part.kind === "line")
-        out.push(`the line ${equation(a, b)} through ${at(part.from)} and ${at(part.to)}`);
+        out.push(
+          `the ${dashed.has(part.id) ? "dashed line" : "line"} through ${at(part.from)} and ${at(part.to)}`
+        );
       else if (part.kind === "ray") out.push(`a ray from ${at(part.from)} through ${at(part.to)}`);
       else out.push(`a segment from ${at(part.from)} to ${at(part.to)}`);
     } else if (part.kind === "function") {
-      out.push(`the graph of ${latexToWords(part.latex)}`);
+      const points = curvePoints(part.samples ?? []);
+      const shape = straight(part.samples ?? []) ? "line" : "curve";
+      const through = shape === "line" ? spread(points, 2) : points;
+      out.push(
+        `a ${dashed.has(part.id) ? "dashed " : ""}${shape}` +
+          (through.length ? ` through ${list(through.map(coord))}` : "")
+      );
     } else if (part.kind === "circle") {
       if (!points.has(part.center) || (part.through && !points.has(part.through))) continue;
       used.add(part.center);
@@ -132,7 +135,15 @@ export function planeDetail(spec: FigureSpec): string[] {
       part.points.forEach((id) => used.add(id));
       out.push(`a polygon with vertices ${list(part.points.map(at))}`);
     } else if (part.kind === "region") {
-      out.push(`the shaded region where ${latexToWords(part.latex)}`);
+      const corners = part.samples?.[0] ?? [];
+      const mean = (k: 0 | 1) => corners.reduce((sum, c) => sum + c[k], 0) / corners.length;
+      out.push(
+        corners.length > 8 // a curved edge
+          ? `a shaded region around ${coord([mean(0), mean(1)])}`
+          : corners.length > 2
+            ? `a shaded region with corners ${list(corners.map(coord))}`
+            : "a shaded region"
+      );
     }
   }
   const loose = [...points.keys()].filter((id) => !used.has(id));
