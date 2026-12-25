@@ -2,17 +2,20 @@
 earth with a trodden rim, and parted into paddies. Looked at from across a hollow, so the walls face us and every pool
 lies under open sky.
 
-    python scripts/dev/meadows-paddies.py /tmp/look.jpg      its bare shape in a few seconds, without Blender
+    python scripts/dev/meadows-paddies.py look /tmp/look.jpg      its bare shape in a few seconds, without Blender
+    python scripts/dev/meadows-paddies.py water /tmp/day.exr /tmp/water.png      where the picture shows water, for
+                                                                                PLACE_MASK of places/plate.py
 """
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 
 EYE, PITCH, HALF = 46.0, -10.5, 25.0
 THERE, TALL, LIFT = (23.0855, 102.7986, 35.0), 1.0, -120.0  # the spot whose ridges stand behind it (its bearing), and how far below us they lie
-LEFT, RIGHT, NEAR, FAR, CELL = -150.0, 150.0, 62.0, 270.0, 0.1
+LEFT, RIGHT, NEAR, FAR, CELL = -150.0, 150.0, 62.0, 270.0, float(os.environ.get("PLACE_CELL", 0.1))  # 0.3 for a quick look
 FOLDER = os.environ.get("PLACE_KEPT", "/tmp")
 
 
@@ -72,9 +75,10 @@ def tidy(n, least):
         for higher in (True, False):
             part, many = label((n >= k) if higher else (n < k))
             sizes = np.bincount(part.ravel())
-            few = np.flatnonzero(sizes < least / CELL**2)
-            gone = np.isin(part, few[few > 0])
-            n[gone] = k - 1 if higher else k
+            few = sizes < least / CELL**2
+            few[0] = False
+            if few.any():
+                n[few[part]] = k - 1 if higher else k
     return n
 
 
@@ -83,7 +87,7 @@ class Paddies:
     wall), rim (how much of the trodden top), own (a number for each paddy, 0 to 1)."""
 
     def __init__(self):
-        kept = f"{FOLDER}/paddies.npz"
+        kept = f"{FOLDER}/paddies-{CELL}.npz"
         if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(os.path.abspath(__file__)):
             np.savez(kept, **self.dig())
         self.f = dict(np.load(kept))
@@ -100,10 +104,11 @@ class Paddies:
         out = {k: np.zeros(x.shape, "f4") for k in ("z", "foot", "rise", "rim")}
         side = lambda a: np.pad(a[:, 1:] != a[:, :-1], ((0, 0), (0, 1)))
         parted = side(c) & ~side(n)
-        for k in range(n.min(), n.max() + 1):
+
+        def step(k):
             me = n == k
             if not me.any():
-                continue
+                return
             rows, cols = np.flatnonzero(me.any(1)), np.flatnonzero(me.any(0))
             box = slice(max(rows[0] - 30, 0), rows[-1] + 31), slice(max(cols[0] - 30, 0), cols[-1] + 31)
             far = lambda there: gaussian_filter(distance_transform_edt(~there).astype("f4") * CELL if there.any() else np.full(there.shape, 99, "f4"), 1.1)
@@ -122,6 +127,9 @@ class Paddies:
             foot = np.minimum(np.minimum(low - broad, part - broad * 0.62), up - wide)
             for key, v in (("z", z), ("foot", foot), ("rise", rise), ("rim", rim)):
                 out[key][box][me[box]] = v[me[box]]
+
+        with ThreadPoolExecutor(3) as pool:  # each step writes only its own ground
+            list(pool.map(step, range(n.min(), n.max() + 1)))
         out["own"] = (np.abs(np.sin((n * 13.0 + c * 7.0) * 12.9898) * 43758.5453) % 1).astype("f4")
         w = wild(x, y).astype("f4")
         rough = free(x, y) + 0.16 * over(tiny, x, y, 30) + 0.10 * over(small, x, y, 45) - 1.5 * seam(x, y)
@@ -140,7 +148,7 @@ class Paddies:
         return np.where(inside, self.field("z", x, y), free(x, y))
 
 
-def look(out, far=None):
+def look(out):
     """The view from the camera, each column marched over the land: walls, water, and which part of the sky each pool shows."""
     from PIL import Image
 
@@ -169,5 +177,20 @@ def look(out, far=None):
     print("water share", (foot > 0).mean().round(2))
 
 
+def water(picture, out):
+    """White where the picture shows open water: over a pool, and neither a clod nor a blade standing in it."""
+    from PIL import Image
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+    import camera
+
+    p, at = Paddies(), camera.read(picture, grain=0)[1]
+    x, y, z = at[..., 0], at[..., 1], at[..., 2]
+    here = (y > NEAR) & (y < FAR - 1) & (np.abs(x) < RIGHT - 1)
+    wet = here & (p.field("foot", x, y) > 0.02) & (np.abs(z - p(x, y)) < 0.05)
+    Image.fromarray((wet * 255).astype("u1")).save(out)
+    print("water", f"{wet.mean():.0%} of the picture")
+
+
 if __name__ == "__main__":
-    look(sys.argv[1])
+    {"look": look, "water": water}[sys.argv[1]](*sys.argv[2:])
