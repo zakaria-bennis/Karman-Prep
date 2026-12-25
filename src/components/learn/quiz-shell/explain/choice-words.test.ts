@@ -122,3 +122,10 @@ it("knows a tested apostrophe from a phrase that has one", () => {
   expect(onlyMarksDiffer(["What’s more,", "However,", "For example,", "In addition,"])).toBe(false);
   expect(onlyMarksDiffer(["That’s why", "Similarly,", "Still,", "Likewise,"])).toBe(false);
 });
+
+it("counts no command of the math as a word of the choice", () => {
+  const system = (a: string, b: string) => `$\\begin{cases} x ${a} 3 \\\\ y ${b} 5 \\end{cases}$`;
+  const four = [system("<", ">"), system("<", "<"), system(">", "<"), system(">", ">")];
+  expect(onlyMarksDiffer(four)).toBe(false);
+  expect(slanted(four[0])).toBe(true);
+});

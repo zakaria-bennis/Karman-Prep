@@ -7,6 +7,10 @@ const lettersOf = (text: string) =>
     .replace(/[^\p{L}\p{N}]/gu, "")
     .toLowerCase();
 
+/** Math as it is stored, without its commands: the "cases" of "\\begin{cases}" is no word of the choice. */
+const withoutCommands = (stored: string) =>
+  stored.replace(/\\(?:begin|end)\{[a-z]+\*?\}|\\[a-z]+/g, "");
+
 /** "it's", "its", "they're", "their": an apostrophe stands in one choice, and another has a word that begins as
  *  that one does. "What's more," among transitions tests no apostrophe. */
 const apostropheTested = (choices: readonly string[]): boolean => {
@@ -33,7 +37,7 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
   // "slip rate (0.2 mm/yr);" among words
   !choices.some(
     (c) =>
-      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(c.replace(/\\[a-z]+/g, "")) &&
+      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(withoutCommands(c)) &&
       /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
   ) &&
   (new Set(choices.map(lettersOf)).size < choices.length ||
@@ -77,6 +81,7 @@ export function joined(words: string, choice: string): string {
 /** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
 export const printedLength = (choice: string): number =>
   choice
+    .replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, "")
     .replace(/\\(?:left|right|[dt]?frac|text|mathrm|displaystyle|,|;|!|\(|\)|\[|\])/g, "")
     .replace(/\\[a-zA-Z]+/g, "x")
     .replace(/[{}$^_]/g, "").length;
@@ -90,7 +95,7 @@ export const slanted = (stored: string): boolean => {
     (printedLength(words) < 40 &&
       (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
         /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
-      !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")))
+      !/\p{L}{4}/u.test(withoutCommands(words)))
   );
 };
 
