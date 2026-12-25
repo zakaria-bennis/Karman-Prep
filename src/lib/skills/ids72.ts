@@ -1,4 +1,5 @@
-// Stable IDs for the 72 skills (founder, 2026-11-15), shared by the question bank, the generator, the exams,
+// Stable IDs for the skills: the 72 the founder settled on 2026-11-15, and "Transition placement", which he
+// approved on 2026-12-25 (names that say 72 are kept). Shared by the question bank, the generator, the exams,
 // the lessons and the portal (overnight build, 2026-11-22). Made once from the Library's list
 // (src/app/dashboard/student/_portal/skills72.ts): "rw-" or "m-" and the skill's name in lowercase with
 // dashes. Never change an ID once written: questions, lessons and student history point at it. The test
@@ -197,6 +198,13 @@ export const SKILLS72: readonly Skill72[] = [
     domain: "Standard English Conventions",
     name: "Colons and dashes",
     tests: "Introducing an explanation or a list.",
+  },
+  {
+    id: "rw-transition-placement",
+    section: "Reading and Writing",
+    domain: "Standard English Conventions",
+    name: "Transition placement",
+    tests: "Whether a transition belongs to the sentence before it or the one after it.",
   },
   {
     id: "rw-lists-and-series",

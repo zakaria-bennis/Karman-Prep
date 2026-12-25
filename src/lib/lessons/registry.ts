@@ -30,6 +30,7 @@ export const LESSON_LOADERS: Record<string, () => Promise<{ default: Lesson }>> 
   "rw-linking-clauses": () => import("./skills/rw-linking-clauses"),
   "rw-essential-and-extra-details": () => import("./skills/rw-essential-and-extra-details"),
   "rw-colons-and-dashes": () => import("./skills/rw-colons-and-dashes"),
+  "rw-transition-placement": () => import("./skills/rw-transition-placement"),
   "rw-lists-and-series": () => import("./skills/rw-lists-and-series"),
   "rw-unneeded-punctuation": () => import("./skills/rw-unneeded-punctuation"),
   "rw-subject-verb-agreement": () => import("./skills/rw-subject-verb-agreement"),

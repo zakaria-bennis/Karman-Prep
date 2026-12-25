@@ -1,4 +1,4 @@
-# Choosing one of the 72 skills
+# Choosing one of the 73 skills
 
 Pick the ONE skill whose "tests" line best names what a student must do to get the question right.
 Judge by the task (what is asked, and what the choices differ in), never by the passage's topic.
@@ -67,6 +67,10 @@ Standard English Conventions: decide by what separates the right choice from the
   a novelist,").
 - rw-colons-and-dashes: a colon or a dash after a complete sentence to introduce an explanation, an
   example or a list.
+- rw-transition-placement: every choice has the same words, one of them a transition (however, though,
+  for example, for one, on the contrary), and the choices differ only in the marks around it: does the
+  transition belong to the sentence before it or the one after it? This wins over rw-sentence-boundaries,
+  rw-linking-clauses, rw-essential-and-extra-details and rw-colons-and-dashes.
 - rw-lists-and-series: commas or semicolons between items in a list or series.
 - rw-unneeded-punctuation: the right choice has no punctuation where the wrong ones put a comma,
   colon or dash (between subject and verb, verb and object, before a preposition or that-clause).

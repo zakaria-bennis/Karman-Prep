@@ -22,6 +22,7 @@ import {
   type ExamResponseRow,
 } from "@/lib/portal/progress-counted";
 import { scoredResult } from "@/lib/exams/scored-result";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import type { ExamResult } from "@/lib/exams/result";
 
 const arg = (name: string, fallback: string) => {
@@ -153,7 +154,7 @@ async function main() {
     return [
       clock(last("time")),
       String(last("questions")),
-      `${last("skills")} of 72`,
+      `${last("skills")} of ${SKILLS72.length}`,
       `${minSec(last("pace"))} per question`,
       String(last("days")),
       String(last("exams")),

@@ -10,6 +10,11 @@ import { BRIDGE } from "@/lib/portal/skill-bridge";
 import { clusterLabelsForDomain, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { skill72 } from "@/lib/skills/ids72";
 
+/** The catalog skill of a skill no old sub-skill stands for (its BRIDGE entry is empty). */
+const HOME: Readonly<Record<string, string>> = {
+  "rw-transition-placement": "rw-skill-sentence-boundaries-and-joining-independent-clauses",
+};
+
 export interface Placement {
   skill72: string;
   skill72Name: string;
@@ -24,7 +29,7 @@ export interface Placement {
 export function placementFor(skill72Id: string): Placement {
   const skill = skill72(skill72Id);
   if (!skill) throw new Error(`unknown 72-skill id ${skill72Id}`);
-  const first = BRIDGE[skill.name]?.[0];
+  const first = BRIDGE[skill.name]?.[0] ?? HOME[skill.id];
   if (!first) throw new Error(`no bridge entry for ${skill.name}`);
   const catalogId = first.split("--")[0];
   const catalog = CATALOG_SKILLS.find((c) => c.id === catalogId);

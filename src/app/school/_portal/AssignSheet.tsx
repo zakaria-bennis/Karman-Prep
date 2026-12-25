@@ -169,7 +169,7 @@ export default function AssignSheet({
             onClick={() => setKind("skill_practice")}
           >
             <b>A skill</b>
-            <small>A practice set on one of the 72</small>
+            <small>A practice set on one skill</small>
           </button>
           <button
             type="button"

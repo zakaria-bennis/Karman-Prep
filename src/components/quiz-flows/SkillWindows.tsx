@@ -1,5 +1,5 @@
 "use client";
-// The skills tile's picture (founder, 2026-12-21): 72 tiles, one a skill. Each skill the student has
+// The skills tile's picture (founder, 2026-12-21): a sheet of 72 tiles. Each skill the student has
 // proven (every level check question on it right) is a window: the film playing behind the whole
 // page shows through it, sharp, where everything round it is frosted. The rest stay closed tiles.
 // It is a canvas that copies, every frame it is on screen, the part of the film that lies behind
@@ -51,10 +51,11 @@ function drawBehind(
   return true;
 }
 
-export function SkillWindows({ open: proven }: { open: number }) {
+export function SkillWindows({ open: proven, of }: { open: number; of: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const all = COLS * ROWS;
-  const open = Math.max(0, Math.min(all, proven));
+  // there is one skill more than tiles (the 73rd, 2026-12-25): the last tile opens with the last skill
+  const open = proven >= of ? all : Math.max(0, Math.min(all - 1, proven));
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");

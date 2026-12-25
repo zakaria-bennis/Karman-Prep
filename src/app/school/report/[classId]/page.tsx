@@ -14,6 +14,7 @@ import { classForMember, requireSchoolContext } from "@/lib/school/access";
 import { classMap } from "@/lib/school/insights";
 import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
 import { ago, due, today } from "../../_portal/dates";
@@ -82,7 +83,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
         </section>
 
         <section>
-          <h2>The class on the 72 skills</h2>
+          <h2>The class on the {SKILLS72.length} skills</h2>
           <div className={r.map} style={{ marginTop: 10 }}>
             {map.map((d) => (
               <div key={d.id} className={r.mapRow}>
@@ -141,7 +142,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                       <td>{ago(p.lastPracticedAt, now)}</td>
                       <td>{count(p.week.answered)}</td>
                       <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
-                      <td>{outOf(strong, 72)}</td>
+                      <td>{outOf(strong, SKILLS72.length)}</td>
                       <td>
                         {outOf(Object.values(p.done).filter(Boolean).length, assignments.length)}
                       </td>

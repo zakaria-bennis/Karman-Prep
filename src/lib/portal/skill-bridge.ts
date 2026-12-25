@@ -81,6 +81,9 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
     RW("essential-versus-nonessential-information-including-names-and-titles"),
   ],
   "Colons and dashes": [RW("colons-and-dashes-introducing-explanations-or-lists")],
+  // the 73rd skill (2026-12-25) has no sub-skill of its own in the old catalog: its questions come from
+  // question_skills72 alone, and it is Not started until a set or a Daily 10 saves a level for it
+  "Transition placement": [],
   "Items in a series": [RW("lists-and-series")],
   "Unnecessary punctuation": [RW("unnecessary-punctuation-within-a-sentence")],
   "Subject-verb agreement": [RW("subject-verb-agreement")],

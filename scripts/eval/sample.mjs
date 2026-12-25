@@ -79,7 +79,7 @@ for (const s of skills) {
 const domains = [...new Set(Object.values(meta).map((m) => m.domain))];
 const skillsIn = (d) => skills.filter((s) => meta[s].domain === d);
 const quota = Object.fromEntries(
-  domains.map((d) => [d, Math.round((40 * skillsIn(d).length) / 72)])
+  domains.map((d) => [d, Math.round((40 * skillsIn(d).length) / skills.length)])
 );
 let diff = 40 - Object.values(quota).reduce((a, b) => a + b, 0);
 for (const d of domains) {

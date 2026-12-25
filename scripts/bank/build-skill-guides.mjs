@@ -14,7 +14,7 @@ const skills = [
     /id: "([^"]+)",\s*section: "([^"]+)",\s*domain: "([^"]+)",\s*name: "([^"]+)",\s*tests: "([^"]+)"/g
   ),
 ].map((m) => ({ id: m[1], section: m[2], domain: m[3], name: m[4], tests: m[5] }));
-if (skills.length !== 72) throw new Error(`expected 72 skills, read ${skills.length}`);
+if (skills.length !== 73) throw new Error(`expected 73 skills, read ${skills.length}`);
 
 const bridgeSrc = readFileSync("src/lib/portal/skill-bridge.ts", "utf8");
 const map = JSON.parse(readFileSync("src/data/curriculum/sub-skill-map.json", "utf8"));
@@ -120,7 +120,7 @@ function guide(which) {
           ...skills.filter((s) => s.section === "Math"),
           ...skills.filter((s) => s.section !== "Math"),
         ];
-  const out = [rules, "", "## The 72 skills with a real example each", ""];
+  const out = [rules, "", "## The 73 skills with a real example each", ""];
   for (const s of ordered) {
     const list = candidates(s);
     const pick = which === "A" ? list[0] : (list[Math.floor(list.length / 2)] ?? list[0]);
