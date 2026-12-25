@@ -26,9 +26,9 @@ float train(vec2 p, float turn, float crest, float dot_) {
   float w = windward(), c = cos(turn), s = sin(turn);
   vec2 q = vec2(c * p.x * w + s * p.y, c * p.y - s * p.x * w); // x: the way they run
   q.x -= sqrt(1.56 * crest) * uTime;
-  return (noise(vec2(q.x / crest * .25, q.y / crest * .075) + turn) - .5) * smoothstep(1., 3.2, crest / dot_);
+  return (noise(vec2(q.x / crest * .25, q.y / crest * .11) + turn) - .5) * smoothstep(1., 3.2, crest / dot_);
 }
-float wet, ruffled; // for live(), further down
+float wet, ruffled, tilt; // for live(), further down
 vec2 pool; // where on the water a point lies, in metres
 vec2 stir(vec2 at, float far) {
   vec3 dir = look(at);
@@ -40,16 +40,18 @@ vec2 stir(vec2 at, float far) {
     vec2 drift = vec2(windward() * 1.1, -.6) * uTime;
     float patches = noise((pool - drift) * vec2(.0075, .011)) * .62 + noise((pool - drift * 1.2) * vec2(.031, .047) + .4) * .38;
     ruffled = smoothstep(.36, .66, patches);
-    float up = train(pool, -.95, 3.1, dot_) * .9 + train(pool, -.62, 1.7, dot_) + train(pool, -1.25, .95, dot_) * .9 + train(pool, -.80, .52, dot_) * .7;
+    float fine = train(pool, -.55, .52, dot_) + train(pool, -1.35, .30, dot_) + train(pool, -.90, .17, dot_) * .9;
+    float up = train(pool, -.95, 3.1, dot_) * .8 + train(pool, -.62, 1.7, dot_) * .9 + train(pool, -1.25, .95, dot_) * .9 + fine * .7;
+    tilt = fine * mix(.12, 1., ruffled) * wet;
     float side = train(pool, -.45, 1.3, dot_);
     return at + vec2(side * .0035, up * .021) * mix(.22, 1.25, ruffled) * wet;
   }
   return mix(at, breeze(at, far, 260.), leaf(at) * min(1.3, 70. / far)); // the same sway looks smaller farther off
 }
 // The sky with its clouds as they stand just now. By day a cloud only pales the blue behind it: the strip's own tint, laid over a
-// deep blue, would turn it green
+// deep blue, would turn it green. In the evening it is the thin veil of stars() (sky.ts), high up in the last light
 vec3 sky(float day, vec2 at) {
-  if (day < .5) return max(texture(uSkyNight, at).rgb + passing(uCloudsNight, uStripNight, at) - .5, 0.);
+  if (day < .5) return stars(texture(uNight, at).rgb, at);
   vec3 own = texture(uSkyDay, at).rgb;
   float more = dot(passing(uCloudsDay, uStripDay, at) - .5, vec3(.3, .5, .2)) * 1.6;
   return more > 0. ? mix(own, vec3(.93, .94, .96), min(more / max(.94 - dot(own, vec3(.3, .5, .2)), .05), 1.)) : own * (1. + more * .6);
@@ -57,7 +59,7 @@ vec3 sky(float day, vec2 at) {
 // A point on the skyline is part land, part sky, as the picture itself has it: the moving sky stops there in hard steps. So there
 // the picture's own soft edge comes back, with what the clouds have changed since behind the part of it that is sky
 vec3 rim(sampler2D still, float day, vec2 at, vec2 clear, float part) {
-  return max(texture(still, at).rgb + part * (sky(day, at) - texture(still, clear).rgb), 0.);
+  return max(texture(still, at).rgb + part * (sky(day, clear) - texture(still, clear).rgb), 0.);
 }
 vec3 edged(vec3 light, vec2 at) {
   vec2 one = 1. / vec2(textureSize(uDepth, 0)), away = vec2(0.);
@@ -93,6 +95,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       sum += mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), ok);
     }
     light = sum / 8.;
+    // the same clouds go by in the water, wherever it is the sky that is mirrored
+    vec3 back = look(at + vec2(0., tilt * .02));
+    vec2 over = onPicture(vec3(back.xy, -back.z));
+    if (over.y > .01 && min(skyAt(over), min(skyAt(over + vec2(.012, .02)), skyAt(over + vec2(-.012, .02)))) > .99) {
+      vec3 a = max(texture(uDay, over).rgb, .04), b = max(texture(uNight, over).rgb, .04);
+      vec3 was = mix(b * b, a * a, uLight), is = mix(sky(0., over), sky(1., over), uLight);
+      light *= mix(vec3(1.), clamp(is * is / was, .5, 1.9), wet * .8);
+    }
+    light *= 1. + clamp(tilt * .42, -.2, .28) * smoothstep(90., 20., far); // each ripple turns a brighter or a darker side to us
   }
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
