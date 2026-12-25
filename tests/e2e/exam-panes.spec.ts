@@ -114,7 +114,8 @@ for (const size of SIZES) {
         await open(page, "math-note", mode.night);
         await expect(page.locator(`${present} [data-quiz-pane="passage"]`)).toHaveCount(0);
         await expect(page.locator(`${present} h2[data-ink-block="stem"]`)).toContainText(
-          /How many miles[\s\S]*\(Use 1 mile/
+          // a number and its unit never part at a line's end: the space between them may not break
+          /How many miles[\s\S]*\(Use 1\s+mile/
         );
       });
 
