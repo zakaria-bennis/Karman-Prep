@@ -2,13 +2,13 @@
   "name": "Lily bridge",
   "where": "A garden pond, after France",
   "step": 4,
-  "note": "Tested as it was: the blind test missed, 97 by day (limit 93) and 93 in the evening (limit 88). Now mending the water and the lantern light, without a new drawing",
+  "note": "Water, lanterns and evening light mended without a new drawing. The blind test still misses: 96 by day (limit 93), 95 in the evening (limit 88). The last checks are running",
   "day": [
-    97,
-    97
+    96,
+    96
   ],
   "evening": [
-    93,
+    95,
     93
   ],
   "since": "2026-12-25T16:00:00Z"

@@ -95,7 +95,8 @@ def lily_flower(r, name, night, petal, heart):
                 faces.append((k, k + 1, k + 6, k + 5))
                 which.append(mat)
 
-    shut = 0.75 if night else r.choice([0.0, 0.1, 0.25, 0.8], p=[0.4, 0.3, 0.2, 0.1])  # at night they close; some are still buds
+    bud = r.choice([0.0, 0.1, 0.25, 0.8], p=[0.4, 0.3, 0.2, 0.1])  # drawn in both lights, or the evening's lilies lie elsewhere
+    shut = 0.75 if night else bud  # at night they close; some are still buds
     for ring, (n, open_, long) in enumerate(((7, 0.25, 0.072), (8, 0.62, 0.068), (8, 0.95, 0.058), (7, 1.2, 0.046))):
         for k in range(n):
             strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), min(open_ + shut, 1.5) + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)
