@@ -2,8 +2,8 @@
 // The cards that changed level, over the ending (founder, 2026-12-24 and 25): one card at a time, quickly, each large and
 // alone in a dark room, and the motion itself shows which way it went. Going up, a card gathers itself, leaps, spins
 // round in its new metal and slams down in a flash of light. Going down, its light goes out, it turns away with its head
-// hung and comes round in the lower metal, then lifts its head (scripts/art/skill-cards/change.js). The only word is the
-// new level, cast in that metal. The ones that dropped go first, so it ends on a rise. A press or a key goes on to the
+// hung and comes round in the lower metal, then lifts its head (scripts/art/skill-cards/change.js). Under it
+// stands the skill's name in the same metal, which changes with the card and in the same mood. The ones that dropped go first, so it ends on a rise. A press or a key goes on to the
 // next card, and from the last one to the ending under it (ActivityEnd.tsx). With less motion asked for, none of it
 // plays. Where the 3D cards cannot be drawn, or are not ready in time, the cards' own pictures turn over instead.
 import gsap from "gsap";
@@ -73,7 +73,7 @@ function Cards3D({
     let made: CardEngine | undefined;
     let gone = false;
     const waiting = ready.current;
-    engine.current = createCards(canvas, { keep: 12 }).then(
+    engine.current = createCards(canvas, { keep: 16 }).then(
       (e) => {
         made = e;
         if (gone) e.dispose();
@@ -138,7 +138,7 @@ function Cards3D({
 /** The same, one card at a time, with the cards' own pictures. */
 function CardsFlat({ moves, at, onNext }: Scene) {
   const card = useRef<HTMLSpanElement>(null);
-  const word = useRef<HTMLElement>(null);
+  const name = useRef<HTMLElement>(null);
   const next = useRef(onNext);
   useEffect(() => {
     next.current = onNext;
@@ -159,15 +159,18 @@ function CardsFlat({ moves, at, onNext }: Scene) {
         .to(card.current, { y: -60, scale: 1.1, duration: 0.28, ease: "power2.out" })
         .to(card.current, { rotationY: 180, duration: 0.42, ease: "power2.inOut" }, "<")
         .to(card.current, { y: 0, scale: 1, duration: 0.2, ease: "power3.in" })
-        .fromTo(word.current, { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.14 });
+        .fromTo(name.current, { "--turned": "0%" }, { "--turned": "100%", duration: 0.35 })
+        .fromTo(name.current, { "--lit": 2.2 }, { "--lit": 1, duration: 0.6 }, "<")
+        .fromTo(name.current, { scale: 0.96 }, { scale: 1.04, duration: 0.3 }, "<");
     else
       line
-        .to(card.current, { "--lit": 0.45, duration: 0.35 })
+        .to([card.current, name.current], { "--lit": 0.45, duration: 0.35 })
         .to(
           card.current,
           { rotationY: 180, y: 10, rotation: -5, scale: 0.92, duration: 0.7 },
           "<0.2"
         )
+        .to(name.current, { "--turned": "100%", y: 6, rotation: 1.5, duration: 0.8 }, "<")
         .to(card.current, {
           "--lit": 0.85,
           rotation: 0,
@@ -176,7 +179,7 @@ function CardsFlat({ moves, at, onNext }: Scene) {
           duration: 0.6,
           delay: 0.25,
         })
-        .fromTo(word.current, { opacity: 0 }, { opacity: 0.8, duration: 0.4 }, "<");
+        .to(name.current, { "--lit": 0.85, rotation: 0, y: 3, duration: 0.6 }, "<");
     line.to({}, { duration: last ? HOLD + 0.8 : 0.6 });
     line.timeScale(paceOf(moves.length));
     return () => void line.revert();
@@ -187,8 +190,8 @@ function CardsFlat({ moves, at, onNext }: Scene) {
         <CardPic skill={m.skill} level={m.from} eager />
         <CardPic skill={m.skill} level={m.to} eager />
       </span>
-      <b ref={word} data-level={m.to}>
-        {LEVELS[m.to]}
+      <b ref={name} data-from={m.from} data-to={m.to}>
+        {m.skill}
       </b>
     </div>
   );

@@ -18,16 +18,16 @@ npm run cards:bake
 then takes each card's picture at each level, in about five minutes: `public/skill-cards/<skill id>-<level>.webp`. These are
 the 2D cards. Run both after changing a picture, a metal or a skill's name.
 
-| File                   | What it holds                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `relief.js`            | How a drawing becomes heights, the card's frame and plate, and the first pictures |
-| `pictures-*.js`        | The rest of the 72 pictures                                                       |
-| `edt.js`, `lines.js`   | The rounded edge of whatever is engraved, and the order a figure's lines run in   |
-| `worker.js`            | Makes a card's heights off the page's main thread                                 |
-| `shader.js`, `draw.js` | The metals and their light, and one card drawn at any angle                       |
-| `change.js`            | A card going up a level, or down one                                              |
-| `word.js`              | The level's word, cast in its metal                                               |
-| `stage.js`             | What the app calls                                                                |
+| File                    | What it holds                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `relief.js`             | How a drawing becomes heights, the card's frame and plate, and the first pictures  |
+| `pictures-*.js`         | The rest of the 72 pictures                                                        |
+| `edt.js`, `lines.js`    | The rounded edge of whatever is engraved, and the order a figure's lines run in    |
+| `worker.js`             | Makes a card's heights off the page's main thread                                  |
+| `shader.js`, `draw.js`  | The metals and their light, and one card drawn at any angle                        |
+| `change.js`             | A card going up a level, or down one                                               |
+| `letters.js`, `name.js` | The skill's name under a card: its letters, and its metal changing with the card's |
+| `stage.js`              | What the app calls                                                                 |
 
 The levels are 0 Not started, 1 Bronze, 2 Silver, 3 Gold and 4 Platinum (`src/lib/play/mastery.ts`). Platinum is deep blue in a
 white metal frame. `npm run cards:bake -- 4` makes one level's pictures only.

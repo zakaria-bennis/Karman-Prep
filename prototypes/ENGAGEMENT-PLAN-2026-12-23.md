@@ -120,8 +120,10 @@ He went through a page of before and after pictures. Everything not named here h
     the questions light up (his word, 2026-12-25; before, they lit up out of sight behind it). One card at a time, quickly, each large
     and alone in a dark room (his word, 2026-12-25), and the motion says which way it went. Going up, a card gathers
     itself, leaps, spins round in its new metal and slams down in a flash. Going down, its light goes out, it turns away
-    with its head hung and comes round in the lower metal, then lifts its head. The only word is the new level, cast in
-    that metal. The drops go first, so it ends on a rise. A press or a key goes on to the next card, and reduced motion
+    with its head hung and comes round in the lower metal, then lifts its head. Under it stands the skill's name in the
+    same metal, never the level's (his word, 2026-12-25). It stays put and changes metal in the card's mood: struck by the
+    landing, the new metal runs out white-hot from its middle; going down, its shine goes, it sags, and the lower metal
+    comes through. The drops go first, so it ends on a rise. A press or a key goes on to the next card, and reduced motion
     leaves it out. Cards never break apart: he turned that down ("the pieces fell
     too softly").
   - The cards are drawn in code: `scripts/art/skill-cards/` (its README says how to build them), served from

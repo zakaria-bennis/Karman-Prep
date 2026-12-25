@@ -1,5 +1,5 @@
-// Builds the skill cards' engine: public/skill-cards/engine.js (an ES module, createCards) and worker.js, with the two
-// fonts the worker engraves with. Run with `npm run cards:build`.
+// Builds the skill cards' engine: public/skill-cards/engine.js (an ES module, createCards) and worker.js, with the
+// fonts the worker draws with. Run with `npm run cards:build`.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,7 +62,7 @@ ${RELIEF}
 ${PICTURES}
 const FULL = ${JSON.stringify(FULL)};
 for (const k in SKILLS) SKILLS[k].name = FULL[SKILLS[k].name] || SKILLS[k].name;
-${read("lines.js", "worker.js")}`;
+${read("lines.js", "letters.js", "worker.js")}`;
 
 const engine = `export function createCards(canvas, options) {
 const base = options.base;
@@ -74,14 +74,14 @@ const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
 const W = 1040, H = 1456;
 const KEYS = ${JSON.stringify(keyOf)};
 const SKILLS = ${JSON.stringify(Object.fromEntries(cards.map((c) => [c.key, { c: c.c }])))};
-${read("edt.js", "shader.js", "draw.js", "word.js", "change.js", "stage.js")}
+${read("shader.js", "draw.js", "name.js", "change.js", "stage.js")}
 }`;
 
 writeFileSync(join(OUT, "worker.js"), await small(worker, "iife"));
 writeFileSync(join(OUT, "engine.js"), await small(engine, "esm"));
 for (const font of ["hanken.woff2", "stix-i.woff2"])
   copyFileSync(join(HERE, font), join(OUT, font));
-// the level's word is cut in the portal's own serif (src/components/portal/fonts.ts)
+// the name under a card is cut in the portal's own serif (src/components/portal/fonts.ts)
 copyFileSync(
   join(ROOT, "src/app/fonts/web/young-serif-latin-400-normal.woff2"),
   join(OUT, "young-serif.woff2")

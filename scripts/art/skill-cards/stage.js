@@ -63,7 +63,9 @@ function heard(w, m) {
     jobs.delete(m.id);
     held.set(
       m.id,
-      Object.assign([texture(m.a, m.w, m.h), texture(m.b, m.w, m.h)], { tw: m.w, used: ++used })
+      m.b
+        ? Object.assign([texture(m.a, m.w, m.h), texture(m.b, m.w, m.h)], { tw: m.w, used: ++used })
+        : Object.assign([tex(m.a, m.w, m.h)], { ...m, a: null, used: ++used })
     );
     trim();
   }
@@ -79,6 +81,7 @@ for (let i = Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) >> 1))
     fonts: [
       ["Hanken", base + "hanken.woff2", "100 900"],
       ["Stix", base + "stix-i.woff2"],
+      ["Young", base + "young-serif.woff2"],
     ],
   });
   pool.push(w);
@@ -88,6 +91,11 @@ const faceId = (key, metal, full) => `${key}|${metal}|${full ? 1 : 0}`;
 const wantFace = (key, metal, full, front) => {
   const id = faceId(key, metal, full);
   return held.has(id) ? Promise.resolve(true) : ask(id, { key, metal, full }, front);
+};
+const nameId = (key) => `name|${key}`;
+const wantName = (key) => {
+  const id = nameId(key);
+  return held.has(id) ? Promise.resolve(true) : ask(id, { name: key }, true);
 };
 /** The heights drawCard reads; what is not there yet is asked for. */
 function reliefOf(key, kind) {
@@ -174,14 +182,13 @@ return {
       drawPicture(id, level, o);
     } else drawCard({ skill: key, ...LEVELS_LOOK[level](o.dim ?? 1), ...o }, time);
   },
-  /** Everything a card's change needs: its two faces (`full` at their finest), its back and the word. True once it may play. */
+  /** Everything a card's change needs: its two faces (`full` at their finest), its back and the skill's name. True once it may play. */
   async prepareChange(id, from, to, full = true) {
     const made = [from, to].flatMap((level) => [
       wantFace(KEYS[id], metalOfLevel(level), full, true),
       wantFace("back", metalOfLevel(level), false, true),
     ]);
-    await wordReady;
-    return (await Promise.all(made)).every(Boolean);
+    return (await Promise.all([...made, wantName(KEYS[id])])).every(Boolean);
   },
   /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows. True once it is over. */
   change: ({ id, from, to, before }, t, w, h) =>

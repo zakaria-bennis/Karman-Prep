@@ -20,8 +20,8 @@ const UP: Move = { skill: "Percentages", from: 1, to: 2 };
 const DOWN: Move = { skill: "Radians", from: 3, to: 2 };
 const show = (moves: Move[]) => render(<CardChange moves={moves} after={1} onDone={done} />);
 const open = () => act(async () => void (await vi.advanceTimersByTimeAsync(1100)));
-/** The word under the one card on the screen, and which pictures it turns between. */
-const word = (el: HTMLElement) => el.querySelector("b[data-level]")?.textContent;
+/** The name under the one card on the screen, and the pictures it turns between. */
+const name = (el: HTMLElement) => el.querySelector<HTMLElement>("b[data-to]");
 const pictures = (el: HTMLElement) =>
   [...el.querySelectorAll("img")].map((i) => i.getAttribute("src"));
 const run = (seconds: number) =>
@@ -40,13 +40,24 @@ afterEach(() => {
 it("shows one card at a time, the ones that dropped first", async () => {
   const { container } = show([UP, DOWN]);
   await open();
-  expect(word(container)).toBe("Silver");
+  expect(name(container)?.textContent).toBe("Radians");
   expect(pictures(container)).toHaveLength(2);
   expect(pictures(container)[0]).toMatch(/radian.*-3\.webp/);
   fireEvent.click(screen.getByRole("dialog"));
   expect(pictures(container)).toHaveLength(2);
   expect(pictures(container)[0]).toMatch(/percent.*-1\.webp/);
   expect(done).not.toHaveBeenCalled();
+});
+
+it("turns the skill's name from the old metal to the new with the card, and never says the level", async () => {
+  const { container } = show([DOWN]);
+  await open();
+  const b = name(container)!;
+  expect([b.dataset.from, b.dataset.to]).toEqual(["3", "2"]);
+  expect(b.style.getPropertyValue("--turned")).not.toBe("100%");
+  await run(2);
+  expect(b.style.getPropertyValue("--turned")).toBe("100%");
+  expect(container.querySelector("[aria-hidden]")?.textContent).toBe("Radians");
 });
 
 it("tells a screen reader which way each went, and how to win a level back", () => {

@@ -1,6 +1,7 @@
 // A card going up a level, or down one (founder, 2026-12-25: one card at a time, quickly, and the motion itself shows which
 // way it went). Up: it gathers itself, leaps, spins round in its new metal and slams down, and light goes out over the
 // room. Down: its light goes, it turns away with its head hung and comes round duller, lands heavily, then lifts its head.
+// The skill's name stands under it and changes metal in the same mood (name.js).
 const cl = (x) => Math.min(1, Math.max(0, x)),
   at = (t, a, b) => cl((t - a) / (b - a)),
   mix = (a, b, u) => a + (b - a) * u,
@@ -11,7 +12,7 @@ const cl = (x) => Math.min(1, Math.max(0, x)),
   // a blow, and the ringing after it
   ring = (t, hz, die) => (t <= 0 ? 0 : Math.sin(t * hz * 2 * Math.PI) * Math.exp(-t * die));
 
-/** When each thing happens, in seconds. `land` is when the word is there and `over` when the next card may come. */
+/** When each thing happens, in seconds. `land` is when it is back on the floor and `over` when the next card may come. */
 const BEAT = {
   up: { crouch: 0.26, leap: 0.56, land: 1.06, over: 1.95 },
   down: { dim: 0.26, turn: 0.5, land: 1.24, over: 2.25 },
@@ -44,13 +45,11 @@ function actOf(from, to, t) {
     breathA: 0,
     shake: 0,
     heat: 0,
-    mirror: 0.8,
-    word: 0,
-    wordY: 0,
-    wordSize: 1,
-    wordLit: 1,
+    name: { from, to, turned: 0, x: 0, y: 0, size: 1, lit: 1, tilt: 0, seen: at(t, 0.08, 0.3) },
   };
-  const come = out3(at(t, 0, 0.3));
+  const come = out3(at(t, 0, 0.3)),
+    name = s.name;
+  name.x = 0.16 * (1 - out3(at(t, 0.06, 0.4)));
   s.x = 0.95 * (1 - come);
   s.roll = -0.2 * (1 - come);
   s.yaw = -0.75 * (1 - come);
@@ -67,6 +66,9 @@ function actOf(from, to, t) {
     s.x += 0.006 * held * Math.sin(t * 96);
     s.shade = 1 - 0.45 * held;
     s.pool = mix(0.1, 0.03, held);
+    // the name waits in the dark under it
+    name.lit = 1 - 0.55 * gather;
+    name.size = 1 - 0.03 * gather;
     // up quickly, a moment at the top, down faster than it rose
     const rise = fly < 0.55 ? out3(fly / 0.55) : 1 - in2((fly - 0.55) / 0.45);
     if (fly > 0 && !landed) {
@@ -89,12 +91,12 @@ function actOf(from, to, t) {
       s.pool = 0.1 + 0.5 * Math.exp(-after * 4) + 0.14 * at(after, 0, 0.3);
       s.breath = out3(at(after, 0, 0.75));
       s.breathA = 0.95 * (1 - at(after, 0.05, 0.75));
-      const struck = at(after, 0.04, 0.16);
       s.heat = 0.8 * Math.exp(-after * 3.2);
-      s.mirror = mix(0.8, 0.22, struck);
-      s.word = struck > 0 ? 1 : 0;
-      s.wordSize = mix(1.45, 1, out3(struck));
-      s.wordLit = 1 + 2.4 * Math.exp(-(after - 0.1) * 6) * +(after > 0.1);
+      // the blow goes through the name: it is pressed down, and rings, and the new metal runs along it
+      name.turned = at(after, 0, 0.8);
+      name.y = 0.022 * ring(after, 2.8, 6.5);
+      name.size = 0.97 + 0.03 * out3(at(after, 0, 0.12)) + 0.05 * out3(at(after, 0, 0.4));
+      name.lit = 1.25;
     }
   } else {
     const b = BEAT.down,
@@ -115,10 +117,12 @@ function actOf(from, to, t) {
     s.size = 1 - 0.1 * hung + 0.045 * lift;
     s.y = 0.05 * Math.sin(Math.min(1, turn * 1.1) * Math.PI) * (1 - turn);
     s.shake = 0.35 * Math.exp(-Math.max(0, after) * 11) * +(after > 0);
-    s.word = sm(at(after, 0.22, 0.7));
-    s.mirror = mix(0.8, 0.22, s.word);
-    s.wordY = -0.03 * (1 - out3(at(after, 0.22, 0.8)));
-    s.wordLit = 0.5;
+    // the name loses its light with it, sinks and hangs to one side, and is a little steadier once the head is up
+    name.turned = at(t, b.turn, b.land + 0.3);
+    name.lit = mix(1, 0.4, dim) + 0.34 * lift;
+    name.y = 0.03 * hung - 0.012 * lift;
+    name.size = 1 - 0.05 * hung + 0.015 * lift;
+    name.tilt = 0.026 * hung * (1 - 0.85 * lift);
   }
   return s;
 }
@@ -134,7 +138,7 @@ function change({ skill, from, to, t, w, h, before }) {
     dx = jolt * Math.sin(t * 131),
     dy = jolt * Math.cos(t * 113),
     light = THROWS[s.level],
-    // the card before it, on its way out: its light and its word go with it
+    // the card before it, on its way out: its light and its name go with it
     last = before && actOf(before.from, before.to, 9),
     gone = at(t, 0, 0.22);
   room ??= prog(ROOM);
@@ -182,27 +186,28 @@ function change({ skill, from, to, t, w, h, before }) {
         ...LEVELS_LOOK[a.level](a.shade),
       };
     pose.tint = (pose.tint ?? [1, 1, 1]).map((x, i) => x * a.tint[i]);
-    drawCard({ ...pose, mirror: a.mirror }, t);
+    drawCard({ ...pose, mirror: 0.22 }, t);
     drawCard(pose, t);
   };
-  const word = (level, a, tint) =>
-    drawWord(
-      level,
+  const named = (key, { name, tint }, seen = 1) =>
+    drawName(
+      key,
       {
-        x: w / 2 + dx,
-        y: foot + tall * (0.2 + a.wordY) + dy,
-        across: tall * [0, 0.66, 0.6, 0.5, 0.72][level] * a.wordSize,
-        lit: a.wordLit,
-        seen: a.word,
-        tint,
+        ...name,
+        x: w / 2 + name.x * tall + dx,
+        y: foot + tall * (0.17 + name.y) + dy,
+        em: tall * 0.095 * name.size,
+        most: Math.min(w * 0.84, tall * 1.7) * name.size,
+        seen: name.seen * seen,
+        tint: mixv([1, 1, 1], tint, 0.5),
       },
       t
     );
   if (last && gone < 1) {
     paint(before.skill, { ...last, x: -0.95 * in2(gone), roll: last.roll - 0.12 * gone });
-    word(before.to, { ...last, word: last.word * (1 - at(t, 0, 0.14)) }, last.tint);
+    named(before.skill, last, 1 - at(t, 0, 0.12));
   }
   paint(skill, s);
-  if (s.word > 0) word(to, s, s.tint);
+  named(skill, s);
   return t >= BEAT[to > from ? "up" : "down"].over;
 }

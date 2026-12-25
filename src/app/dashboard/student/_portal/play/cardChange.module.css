@@ -22,7 +22,7 @@
   inset: 0;
 }
 
-/* where 3D cannot be drawn: the card's own picture, and the level's word under it */
+/* where 3D cannot be drawn: the card's own picture, and the skill's name under it */
 .flat {
   display: flex;
   height: 100%;
@@ -52,22 +52,56 @@
   transform: rotateY(180deg);
 }
 
-/* each level's word in its own metal's color, as the 3D letters are (scripts/art/skill-cards/word.js) */
+/* the name goes from one level's metal to the other's, as the 3D letters do (scripts/art/skill-cards/name.js) */
 .flat b {
-  color: #eef1f5;
-  font: 400 44px/1 var(--font-young-serif);
+  --turned: 0%;
+
+  max-width: min(84vw, 640px);
+  color: color-mix(in srgb, var(--new) var(--turned), var(--old));
+  filter: brightness(var(--lit, 1));
+  font: 400 clamp(21px, 4.4svh, 38px) / 1.26 var(--font-young-serif);
   letter-spacing: 0.06em;
+  text-align: center;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
-.flat b[data-level="1"] {
-  color: #e39a68;
+.flat b[data-from="0"] {
+  --old: #76829f;
 }
 
-.flat b[data-level="3"] {
-  color: #f0c665;
+.flat b[data-from="1"] {
+  --old: #e39a68;
 }
 
-.flat b[data-level="4"] {
-  color: #cfe0f5;
+.flat b[data-from="2"] {
+  --old: #eef1f5;
+}
+
+.flat b[data-from="3"] {
+  --old: #f0c665;
+}
+
+.flat b[data-from="4"] {
+  --old: #cfe0f5;
+}
+
+.flat b[data-to="0"] {
+  --new: #76829f;
+}
+
+.flat b[data-to="1"] {
+  --new: #e39a68;
+}
+
+.flat b[data-to="2"] {
+  --new: #eef1f5;
+}
+
+.flat b[data-to="3"] {
+  --new: #f0c665;
+}
+
+.flat b[data-to="4"] {
+  --new: #cfe0f5;
 }

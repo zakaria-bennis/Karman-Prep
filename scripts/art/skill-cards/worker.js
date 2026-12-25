@@ -1,4 +1,4 @@
-// Makes a card's heights away from the page, so nothing on it waits.
+// Makes a card's heights, and its name's letters, away from the page, so nothing on it waits.
 const HALF = new Float32Array(1),
   BITS = new Int32Array(HALF.buffer);
 function half(v) {
@@ -70,7 +70,7 @@ self.onmessage = async ({ data }) => {
   }
   try {
     await fonts;
-    const made = faceFor(data);
+    const made = data.name ? nameFor(SKILLS[data.name].name) : faceFor(data);
     self.postMessage(
       { id: data.id, ...made },
       Object.values(made)
