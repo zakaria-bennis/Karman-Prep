@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STATE_PAGES } from "@/components/site/routes";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
+import { CAROLINA_PAGE } from "./south-carolina";
 import { STATES, statePath } from "./index";
 import { reach, says, standing } from "./measure";
 import type { ClassOf } from "./types";
@@ -63,6 +64,12 @@ describe("Florida", () => {
       expect(top).not.toMatch(/more points|undefined|null/);
     }
   });
+});
+
+it("a page's words are only words: the server cannot hand a function to the visitor's browser", () => {
+  // one that tried stopped the whole site from building (2026-12-25)
+  for (const words of [FLORIDA_PAGE, CAROLINA_PAGE])
+    expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });
 
 it("a score is above, in or below a university's range", () => {

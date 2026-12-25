@@ -26,3 +26,9 @@ export function standing(score: number, { from, to }: Pick<Admits, "from" | "to"
   if (score >= from) return "In the range";
   return `${from - score} points to go`;
 }
+
+/** How many of a state's universities a score has reached the range of. */
+export const reached = (n: number, of: number, score: number) =>
+  n === 0
+    ? `${score} is below the range at all ${of}.`
+    : `${score} reaches the range at ${n === of ? `all ${of}` : `${n} of ${of}`}.`;

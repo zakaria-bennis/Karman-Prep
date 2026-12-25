@@ -5,7 +5,7 @@
 // one class than of another.
 import { useSyncExternalStore } from "react";
 import { COLLEGE_SCORES, SCORE } from "@/lib/marketing/search/college-scores";
-import { reach, says, standing } from "@/lib/marketing/search/states/measure";
+import { reach, reached, says, standing } from "@/lib/marketing/search/states/measure";
 import type { Admits, Award, ClassOf } from "@/lib/marketing/search/states/types";
 import { Logo } from "./Logo";
 import { RowPlan, ScoreAsk, useScore } from "../search/ScoreAsk";
@@ -79,7 +79,7 @@ export function StateColleges({
 }: {
   slug: string;
   colleges: readonly Admits[];
-  words: { you: string; score: string; reached: (n: number, of: number, score: number) => string };
+  words: { you: string; score: string };
   /** The id of the heading that names the list. */
   label: string;
 }) {
@@ -101,7 +101,7 @@ export function StateColleges({
           value={Math.max(800, score)}
           onChange={(e) => type(e.target.value)}
         />
-        <p>{W.reached(colleges.length - above, colleges.length, score)}</p>
+        <p>{reached(colleges.length - above, colleges.length, score)}</p>
         <RowPlan
           at={`state-${slug}`}
           state={state}
