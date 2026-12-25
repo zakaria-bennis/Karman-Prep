@@ -1,4 +1,4 @@
-// The picture a shared link shows, for each country page and each admissions guide (founder's pick of three,
+// The picture a shared link shows, for each country page, admissions guide and state page (founder's pick of three,
 // 2026-12-25: "B, real scores"): the page's name beside three scores it holds. scripts/design/share-pictures.mts
 // draws them into public/site/share/. Every number is looked up in the page's own lists, and is part of the
 // picture's file name: change one and share.test.ts asks for the pictures to be drawn again, under a new
@@ -9,6 +9,7 @@ import type { Lang } from "./countries/languages";
 import { guideAt } from "./guides";
 import { CHANCES } from "./guides/chances";
 import { GUIDE_PAGE } from "./guides/words";
+import { STATES } from "./states";
 
 type Words = Partial<Record<Lang, string>> & { en: string };
 export type ShareCard = {
@@ -219,6 +220,27 @@ export function guideCard(slug: string, lang: Lang): ShareCard | undefined {
   };
 }
 
+/** The two scholarships' scores for the next class to graduate, and the hardest of its universities to get into. */
+export function stateCard(slug: string): ShareCard | undefined {
+  const state = STATES.find((s) => s.facts.slug === slug);
+  if (!state) return undefined;
+  const { awards, colleges } = state.facts;
+  const [top] = colleges;
+  return {
+    title: state.headline,
+    note: `Scholarship scores for the class of 2027, and the middle half of the students admitted to the ${top.name} for 2026`,
+    rows: [
+      ...awards.map((a) => ({
+        name: a.name,
+        about: `Pays ${a.share} of tuition`,
+        score: String(a.needs[2027]),
+      })),
+      { name: top.name, about: "Admitted students", score: `${top.from}–${top.to}` },
+    ],
+  };
+}
+
+type ShareKind = "country" | "guide" | "state";
 /** A short name for what a card says (FNV-1a), so a picture never keeps an address its words have left. */
 function stamp(card: ShareCard): string {
   let h = 0x811c9dc5;
@@ -226,12 +248,13 @@ function stamp(card: ShareCard): string {
     h = Math.imul(h ^ ch.codePointAt(0)!, 0x01000193) >>> 0;
   return h.toString(36);
 }
-export const shareFile = (kind: "country" | "guide", slug: string, lang: Lang, card: ShareCard) =>
-  `${slug}${kind === "guide" ? "-guide" : ""}-${lang}-${stamp(card)}.jpg`;
+export const shareFile = (kind: ShareKind, slug: string, lang: Lang, card: ShareCard) =>
+  `${slug}${kind === "country" ? "" : `-${kind}`}-${lang}-${stamp(card)}.jpg`;
 
 /** The picture's address, size and words for a screen reader, as pageMeta wants them. */
-export function sharePicture(kind: "country" | "guide", slug: string, lang: Lang): SharePicture {
-  const card = (kind === "guide" ? guideCard : countryCard)(slug, lang);
+export function sharePicture(kind: ShareKind, slug: string, lang: Lang): SharePicture {
+  const card =
+    kind === "state" ? stateCard(slug) : (kind === "guide" ? guideCard : countryCard)(slug, lang);
   if (!card) return SHARE_PICTURE;
   const rows = card.rows.map((r) => `${r.name}, ${r.about}: ${r.score}`);
   return {

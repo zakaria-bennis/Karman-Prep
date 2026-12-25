@@ -26,6 +26,7 @@ import "./styles/guarantee.css";
 import "./styles/free-test.css";
 import "./styles/search.css";
 import "./styles/guide.css";
+import "./styles/state.css";
 import "./styles/reserve.css";
 import "./styles/pay.css";
 import "./styles/pay-trial.css";

@@ -1,6 +1,7 @@
 // The college scores page (/sat-scores-for-colleges): the list to put a score into, how to read it, and the
 // free test for a student with no score yet. Words: lib/marketing/search/college-scores.ts.
 import { COLLEGE_SCORES as W } from "@/lib/marketing/search/college-scores";
+import { STATES, statePath } from "@/lib/marketing/search/states";
 import { ROUTES } from "@/components/site/routes";
 import CollegeList from "./CollegeList";
 import { Answers, Opening, Part, Source, TestButton } from "./pieces";
@@ -18,6 +19,11 @@ export default function CollegeScores() {
         <h2 id="spc-read">{W.read.headline}</h2>
         <Answers items={W.read.items} />
         <Source text="" link={W.sourceLink} />
+        {STATES.map(({ facts }) => (
+          <a key={facts.slug} className="sp-source" href={statePath(facts.slug)}>
+            {W.states} {facts.name}
+          </a>
+        ))}
         <a className="sp-source" href={ROUTES.satPrep}>
           {W.abroad}
         </a>

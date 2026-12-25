@@ -90,6 +90,7 @@ const isPublicRoute = createRouteMatcher([
   "/guarantee",
   "/free-practice-test",
   "/sat-scores-for-colleges",
+  "/sat-scores/(.*)", // the state pages (src/lib/marketing/search/states)
   "/sat-prep(.*)", // the country pages (src/lib/marketing/search/countries)
   "/faq",
   "/about",

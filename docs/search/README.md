@@ -11,6 +11,7 @@ it. It is a choice of what to talk about, not a claim: the pages never say a sco
 | Page                                             | What a visitor does there                                                                                                            | Where it leads                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | `/sat-scores-for-colleges`                       | Types a score, taps a college, sees the points to go                                                                                 | The plan-finder, or the free test       |
+| `/sat-scores/<state>`                            | Measures a score against the state's own scholarships and its universities                                                           | The plan-finder, or the free test       |
 | `/sat-prep`                                      | Picks a country                                                                                                                      | A country page                          |
 | `/sat-prep/<country>`                            | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
 | `/sat-prep/<country>/<language>`                 | The same page in the language students there study in                                                                                | The same                                |
@@ -35,6 +36,20 @@ The score and the goal go to the plan-finder in the browser's own storage, never
   December), and when College Board opens the 2027-28 dates.
 - A test that has been given leaves the pages by itself. The deadlines are worked out on each country's clock.
 - A fact found only second-hand stays off the page, or the page says to ask.
+
+## The state pages
+
+Each state gets its own scene, by day and by night, and its own page (founder, 2026-12-25: "make sure that they
+are really unique to each state"). The text comes first and the scene stays calm behind it. Every page ends by
+opening onto Karman's own valley, where the free practice test is.
+
+- Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
+- The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
+- `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
+  can't draw it. Take them again when the scene changes: in a browser's console, `__world(0, 0, 0)` holds the
+  day's first moment and `__world(0, 0, 1)` the night's.
+- New each year: the scholarship scores (Florida posts them every August) and each university's admitted class
+  (July to September). When the class of 2027 has graduated, move both classes on by one year.
 
 ## Before anything is sold abroad
 

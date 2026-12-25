@@ -1,0 +1,424 @@
+/* The state pages (components/site/states): what an SAT score is worth in one state. The glass, ink and type are
+   the search pages' (search.css); what is here is the layout that leaves the state's own world in view, the
+   class switch, the chart of its universities and the empty stretch where the page rises into Karman's valley. */
+
+/* the scene carries the words itself: the valley's mist would only gray the water */
+.ks .st .pg-hero > .mist,
+.ks .st .pg-sect:not(:has(.sp-end)) > .mist {
+  display: none;
+}
+.ks .st .sp {
+  --sp-soft: #2f4a4d;
+  --sp-pane: rgb(247 255 253 / 0.86);
+  --st-bar: #12808a;
+  --st-award: #a24e12;
+}
+.ks[data-mode="dark"] .st .sp {
+  --sp-soft: #bdd6e2;
+  --sp-pane: rgb(9 27 45 / 0.8);
+  --st-bar: #6fd0dc;
+  --st-award: #ffc07a;
+}
+
+/* the wash behind the menu (painted.css) is the scene's own color until the page comes out of it */
+.ks:has(.st-florida):not([data-above]) {
+  --wash: #92d6d4;
+}
+.ks .st-florida {
+  --haze: #92d6d4;
+}
+.ks[data-mode="dark"] .st-florida {
+  --haze: #1b3c5e;
+}
+.ks[data-mode="dark"]:has(.st-florida):not([data-above]) {
+  --wash: #1b3c5e;
+}
+
+/* a soft haze of the same color behind the words that stand in the open scene */
+.ks .st :is(.sp-say, .sp-source, .sp-open > :is(h1, .sp-lede), section > h2) {
+  text-shadow:
+    0 0 3px var(--haze),
+    0 0 10px var(--haze),
+    0 0 20px color-mix(in srgb, var(--haze) 85%, transparent),
+    0 0 38px color-mix(in srgb, var(--haze) 60%, transparent);
+}
+.ks .st :is(.sp-say, p.sp-source) {
+  position: relative;
+}
+.ks .st :is(.sp-say, p.sp-source)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -26px -40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--haze) 82%, transparent);
+  filter: blur(26px);
+}
+
+/* the opening keeps to the left, and the right side belongs to the scene */
+.ks .st .sp-open {
+  justify-items: start;
+}
+.ks .st .sp-open h1 {
+  max-width: 11.5em;
+  text-align: start;
+}
+.ks .st .sp-lede {
+  max-width: 30em;
+  text-align: start;
+  text-wrap: pretty;
+}
+.ks .st .spa {
+  width: min(500px, 100%);
+  gap: 10px;
+  padding: 22px 28px 14px;
+}
+.ks .st .spa-score {
+  gap: 0;
+}
+.ks .st .spa-score input:not([type="range"]) {
+  font-size: clamp(60px, 5vw, 76px);
+}
+.ks .st .spa > p {
+  min-height: 4.5em;
+  text-wrap: pretty;
+}
+.ks .st-class {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ks .st-class legend {
+  float: left;
+  margin-inline-end: 10px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .st-class input {
+  position: absolute;
+  opacity: 0;
+}
+.ks .st-class span {
+  display: grid;
+  place-items: center;
+  min-width: 78px;
+  min-height: 44px;
+  border-radius: 13px;
+  background: var(--sp-tray);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.ks .st-class input:checked + span {
+  background: var(--ink);
+  color: #fffaf3;
+}
+.ks[data-mode="dark"] .st-class input:checked + span {
+  color: #17151c;
+}
+.ks .st-class input:focus-visible + span {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---- the two scholarships ---- */
+.ks .st-table {
+  width: 100%;
+  padding: 14px 32px 28px;
+}
+.ks .st-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .st-table :is(th, td) {
+  width: 34%;
+  padding: 15px 20px 15px 0;
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+}
+.ks .st-table thead th {
+  font-size: 21px;
+  font-weight: 750;
+}
+.ks .st-table tbody th {
+  width: 32%;
+  color: var(--sp-soft);
+}
+.ks .st-table tbody tr {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .st-table tbody tr:nth-child(-n + 3) td {
+  font-size: 21px;
+  font-weight: 750;
+}
+.ks .st-table > p {
+  max-width: 46em;
+  margin-top: 16px;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+/* ---- the universities ---- */
+.ks .st-chart {
+  --name: 214px;
+  --says: 176px;
+  --gap: 26px;
+  width: 100%;
+  padding: 24px 32px 26px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .st-top,
+.ks .st-key {
+  position: relative;
+  margin-inline: calc(var(--name) + var(--gap)) calc(var(--says) + var(--gap));
+}
+.ks .st-top {
+  height: 36px;
+}
+.ks .st-you {
+  position: absolute;
+  left: var(--at);
+  bottom: 4px;
+  padding: 4px 11px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fffaf3;
+  font-size: 15.5px;
+  font-weight: 750;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.ks[data-mode="dark"] .st-you {
+  color: #17151c;
+}
+.ks .st-chart ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .st-chart li {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr) var(--says);
+  gap: var(--gap);
+  align-items: center;
+}
+.ks .st .st-chart li > a {
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  text-decoration: none;
+}
+.ks .st-name {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.ks .st-logo {
+  display: block;
+  height: auto;
+}
+.ks:not([data-mode="dark"]) .st-logo.at-night,
+.ks[data-mode="dark"] .st-logo.by-day {
+  display: none;
+}
+.ks .st-line {
+  position: relative;
+  align-self: stretch;
+  min-height: 66px;
+}
+.ks .st-line::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--sp-line);
+}
+.ks .st-line i {
+  position: absolute;
+}
+.ks .st-range {
+  top: calc(50% - 8px);
+  height: 16px;
+  border-radius: 8px;
+  background: var(--st-bar);
+}
+.ks .st-award {
+  left: var(--at);
+  inset-block: 0;
+  border-left: 2px dotted var(--st-award);
+  translate: -1px;
+}
+.ks .st-mark {
+  left: var(--at);
+  inset-block: 0;
+  width: 3px;
+  background: var(--ink);
+  translate: -1.5px;
+}
+.ks .st-chart li p {
+  display: grid;
+  gap: 1px;
+  font-size: 15.5px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.ks .st-chart li b {
+  font-size: 18px;
+  font-weight: 750;
+}
+.ks .st-chart li span {
+  color: var(--sp-soft);
+}
+.ks .st-chart li[data-in] p span {
+  color: var(--sp-good);
+  font-weight: 700;
+}
+.ks .st-key {
+  height: 54px;
+  margin-top: 8px;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.ks .st-key p {
+  position: absolute;
+  left: var(--at);
+  display: grid;
+  color: var(--st-award);
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.ks .st-key em {
+  font-style: normal;
+}
+.ks .st-key > span {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translateX(50%);
+}
+.ks .st-key > span:first-of-type {
+  right: auto;
+  left: 0;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks .st-you,
+  .ks .st-mark,
+  .ks .st-award,
+  .ks .st-key p {
+    transition: left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+.ks .st .sp-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-end: 18px;
+}
+
+/* the page's empty stretch: the water line comes down over it, and the valley stands above */
+.ks .st-rise {
+  height: 105svh;
+}
+/* the last words come up out of the water as the valley opens, not after it */
+.ks .st-rise + section {
+  margin-top: -46svh;
+}
+
+@media (max-width: 900px) {
+  .ks .st-chart {
+    padding: 18px 20px 22px;
+  }
+  .ks .st-top,
+  .ks .st-key {
+    margin-inline: 0;
+  }
+  .ks .st-you[data-end] {
+    transform: translateX(-90%);
+  }
+  .ks .st-chart li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 14px;
+    padding-top: 10px;
+  }
+  .ks .st .st-chart li > a {
+    min-height: 54px;
+  }
+  .ks .st-logo {
+    max-width: 150px;
+  }
+  .ks .st-line {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    min-height: 34px;
+  }
+  .ks .st-chart li p {
+    text-align: end;
+  }
+}
+/* a tablet held upright: the opening fills the screen, and the manatee swims under the score box */
+@media (min-width: 641px) and (max-width: 1100px) and (orientation: portrait) {
+  .ks .st .pg-hero {
+    align-content: start;
+    min-height: 100svh;
+  }
+}
+@media (max-width: 640px) {
+  /* the words come first, then a clear view of the scene, then the score */
+  .ks .st .pg-hero .spa {
+    margin-top: 40svh;
+  }
+  /* two names fit under two lines this close together only when each says its first word */
+  .ks .st-key span {
+    display: none;
+  }
+  .ks .st-table {
+    padding: 10px 18px 22px;
+  }
+  .ks .st-table :is(th, td) {
+    padding: 13px 10px 13px 0;
+    font-size: 16px;
+  }
+  .ks .st-table thead th {
+    font-size: 17px;
+  }
+  .ks .st-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ks .st-table thead tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ks .st-table thead td {
+    display: none;
+  }
+  .ks .st-table tbody :is(th, td),
+  .ks .st-table thead th {
+    width: auto;
+  }
+  .ks .st-table tbody th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    font-size: 15px;
+  }
+  .ks .st-table tbody td {
+    padding-top: 4px;
+  }
+  .ks .st-table tbody tr:nth-child(-n + 3) td {
+    font-size: 19px;
+  }
+}

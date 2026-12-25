@@ -1,5 +1,5 @@
 // What a search result and a shared link say about each public page: every page in the sitemap has a title
-// and a description of its own, its own address, and Karman's share picture; a country page or a guide has a
+// and a description of its own, its own address, and Karman's share picture; a country page, a guide or a state page has a
 // share picture no other page has.
 import type { Metadata } from "next";
 import { describe, expect, it, vi } from "vitest";
@@ -63,7 +63,7 @@ describe("each public page's details", () => {
       expect(meta.alternates?.canonical, route).toBe(route);
       expect(meta.openGraph, route).toMatchObject({ url: route });
       const [picture] = meta.openGraph!.images as (typeof SHARE_PICTURE)[];
-      if (route.startsWith(`${ROUTES.satPrep}/`)) {
+      if (route.startsWith(`${ROUTES.satPrep}/`) || route.startsWith("/sat-scores/")) {
         expect(picture.url, route).toMatch(/^\/site\/share\/[a-z0-9-]+\.jpg$/);
         own.push(picture.url);
       } else expect(picture, route).toEqual(SHARE_PICTURE);

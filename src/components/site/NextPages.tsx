@@ -34,6 +34,7 @@ export const NEXT = {
   satPrep: ["research", "faq"],
   country: ["research", "faq"],
   guide: ["about", "faq"],
+  state: ["guarantee", "program"],
   faq: ["pricing", "contact"],
   contact: ["pricing", "about"],
   schools: ["research", "faq"],

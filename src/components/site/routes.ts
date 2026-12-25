@@ -86,6 +86,9 @@ export const GUIDE_PAGES = [
   "/sat-prep/kenya/us-universities",
 ] as const;
 
+/** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
+export const STATE_PAGES = ["/sat-scores/florida"] as const;
+
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [
   ROUTES.home,
@@ -103,6 +106,7 @@ export const SITE_PAGES = [
   ROUTES.satPrep,
   ...SAT_PREP_PAGES,
   ...GUIDE_PAGES,
+  ...STATE_PAGES,
   ROUTES.faq,
   ROUTES.about,
   ROUTES.research,

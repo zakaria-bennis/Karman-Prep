@@ -91,6 +91,7 @@ export const COLLEGE_SCORES = {
       ],
     ],
   },
+  states: "What a score is worth in",
   abroad: "Are you outside the U.S.? Check your score in your own country",
   sourceLink: ["See College Scorecard", "https://collegescorecard.ed.gov"],
   test: {

@@ -19,6 +19,10 @@ const LOGOS = {
   unc: {},
   michigan: {},
   georgetown: {},
+  fsu: {},
+  usf: {},
+  fau: {},
+  fiu: {},
   notredame: { keep: ["#0279a0", "#25408f", "#e3961b", "#7b6210", "#000066", "#ae8f3f"] },
   /* the torch box stays purple; only the three letters turn cream */
   nyu: { keep: ["#4f2987"], cream: ["path22", "path24", "path26"] },
