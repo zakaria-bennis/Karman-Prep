@@ -7,10 +7,10 @@ import { loadPlate } from "@/lib/places/plate";
 const shader = /* glsl */ `
 ${DESERT}
 // 1 where a plant stands, 0 on bare soil; farther off the flowers close over it
-float grown(vec2 at, float far) { return max(standing(at), smoothstep(10., 20., far)); }
+float grown(vec2 at, float far) { return max(standing(at), smoothstep(16., 30., far)); }
 // how much the wind moves a point: eased over the edges of the plants, or a petal before bare soil would tear apart
 float loose(vec2 at, float far) {
-  if (far > 20.) return 1.;
+  if (far > 30.) return 1.;
   float sum = grown(at, far);
   for (int i = 1; i < 16; i++) {
     float a = float(i) * 2.39996, r = .0022 * sqrt(float(i));
@@ -19,7 +19,7 @@ float loose(vec2 at, float far) {
   return sum / 16.;
 }
 // the same sway looks smaller the farther off it is
-vec2 stir(vec2 at, float far) { return at + (breeze(at, far, 60.) - at) * loose(at, far) * 1.4 * min(1., 6. / far); }
+vec2 stir(vec2 at, float far) { return at + (breeze(at, far, 60.) - at) * loose(at, far) * 1.4 * min(1., 14. / far); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);
@@ -34,9 +34,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // no field is as loud as its flowers: quieter with distance, and quieter still when the sun is down
   float quiet = mix(mix(.74, .60, hills), mix(.90, .72, hills), uLight);
   light = mix(light, mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, quiet), land);
-  // at dusk a petal gives back no more light than falls on it: it stands about twice as bright as the soil, and never glows
+  // lupines are a dusty violet, never an electric blue
+  float violet = land * smoothstep(.12, .40, (light.b - light.g) / (light.r + light.g + light.b + .001));
+  light = mix(light, mix(vec3(dot(light, vec3(.2126, .7152, .0722))) * vec3(1.25, .95, 1.35), light, .5), violet);
+  // at dusk a petal gives back no more light than falls on it, and never glows
   float petal = land * (1. - hills) * smoothstep(.30, .75, (light.r - light.b) / (light.r + light.b + .001));
-  light *= mix(1. - .50 * petal, 1., uLight);
+  light *= mix(1. - .15 * petal, 1., uLight);
   return desertAir(light, at, dir, mix(60000., 42000., uLight));
 }
 `;
