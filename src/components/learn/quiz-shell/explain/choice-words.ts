@@ -36,16 +36,22 @@ const apostropheTested = (choices: readonly string[]): boolean => {
   );
 };
 
+/** "<i>Gothic</i>—" as it is read: the "<" of a tag is no sign of math. */
+const withoutTags = (stored: string) =>
+  stored.replace(/<\/?(?:i|em|b|strong|u|su[bp]|br)\b[^>]*>/gi, "");
+
 /** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
   // "3" and "−3", "1.5" and "15" are numbers; "2004," and "2004;" are a year and a mark, and so is
   // "slip rate (0.2 mm/yr);" among words
-  !choices.some(
-    (c) =>
-      !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(withoutCommands(c)) &&
-      /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
-  ) &&
+  !choices
+    .map(withoutTags)
+    .some(
+      (c) =>
+        !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(withoutCommands(c)) &&
+        /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
+    ) &&
   (new Set(choices.map(lettersOf)).size < choices.length ||
     // "II only", "Neither I nor II": a line through a numeral makes an H of it
     choices.every(
@@ -84,6 +90,27 @@ export function joined(words: string, choice: string): string {
   });
 }
 
+/** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag. */
+export function opening(choice: string, most = 90): string {
+  if (printedLength(choice) <= most + 12) return choice;
+  let all = "";
+  for (const word of choice.split(/(?<=\s)/)) {
+    all += word;
+    const open = (a: RegExp, b: RegExp) =>
+      (all.match(a)?.length ?? 0) > (all.match(b)?.length ?? 0) ||
+      (a.source === b.source && (all.match(a)?.length ?? 0) % 2 > 0);
+    const inside =
+      open(/\\\(/g, /\\\)/g) ||
+      open(/<\w[^>]*>/g, /<\/\w+>/g) ||
+      open(/\$/g, /\$/g) ||
+      /<[^>]*$/.test(all);
+    if (printedLength(all) >= most && !inside) break;
+  }
+  return all.trimEnd() === choice.trimEnd()
+    ? choice
+    : `${all.trimEnd().replace(/[.,;:]$/, "")}\u00a0…`;
+}
+
 /** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
 export const printedLength = (choice: string): number =>
   choice
@@ -120,5 +147,9 @@ export function shortMath(choice: string, most = 30): boolean {
   const product =
     /^\s*(?:\$[^$]+\$|\\\((?:(?!\\\))[^])+\\\))\s*$/.test(choice) &&
     !/\\(?:text|math)/.test(choice);
-  return seen.length < most && /\d|[=$\\]/.test(choice) && (product || !/\p{L}{3}/u.test(seen));
+  return (
+    seen.length < most &&
+    /\d|[=$\\<>≤≥]/.test(withoutTags(choice)) &&
+    (product || !/\p{L}{3}/u.test(seen))
+  );
 }

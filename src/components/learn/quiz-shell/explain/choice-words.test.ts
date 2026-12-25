@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  opening,
   joined,
   mathOf,
   onlyMarksDiffer,
@@ -61,6 +62,12 @@ it("knows a year with a mark after it from a number", () => {
   expect(onlyMarksDiffer(["1.5", "15", "2", "3"])).toBe(false);
 });
 
+it("reads a title in italics as words, not as math", () => {
+  const title = ["<i>Gothic</i>—", "<i>Gothic</i>", "<i>Gothic</i>,", "<i>Gothic</i>;"];
+  expect(onlyMarksDiffer(title)).toBe(true);
+  expect(onlyMarksDiffer(["x < 3", "x > 3", "x ≤ 3", "x ≥ 3"])).toBe(false);
+});
+
 it("sees a minus sign wherever it stands", () => {
   expect(onlyMarksDiffer(["(6)(4)", "(7)(3)", "(-7)(3)", "(-3)(13)"])).toBe(false);
   expect(onlyMarksDiffer(["mid-1914,", "mid-1914", "mid-1914;", "mid-1914:"])).toBe(true);
@@ -73,6 +80,8 @@ it("knows a short choice that is all math", () => {
   expect(shortMath("\\(\\frac{3x-21}{(x-8)^{2}}\\)")).toBe(true);
   expect(shortMath("−12 and 3")).toBe(true);
   expect(shortMath("I, II, and III")).toBe(true);
+  expect(shortMath("x < w")).toBe(true);
+  expect(shortMath("<i>It</i> is")).toBe(false);
   expect(slanted("a = 2b²/7")).toBe(true);
   // a level line would run along the equals sign, or cover the minus sign after a single letter
   expect(slanted("t = 11")).toBe(true);
@@ -131,4 +140,27 @@ it("counts no command of the math as a word of the choice", () => {
   const four = [system("<", ">"), system("<", "<"), system(">", "<"), system(">", ">")];
   expect(onlyMarksDiffer(four)).toBe(false);
   expect(slanted(four[0])).toBe(true);
+});
+
+describe("the opening of a long choice", () => {
+  const long =
+    "Both texts suggest that people act together when they are reminded of a shared cause.";
+  it("ends between two words, with dots", () => {
+    expect(opening(long, 48)).toBe("Both texts suggest that people act together when\u00a0…");
+  });
+  it("leaves a choice alone that is hardly longer", () => {
+    expect(opening("The author names a bird.")).toBe("The author names a bird.");
+  });
+  it("never cuts inside a piece of math or a tag", () => {
+    const math =
+      "The number of students who chose the first plan is \\(3x + 4y + 5z\\) at the end of the whole year";
+    expect(opening(math, 52)).toBe(
+      "The number of students who chose the first plan is \\(3x + 4y + 5z\\)\u00a0…"
+    );
+    const title =
+      "The critic praises the many songs of the film <i>A Night at the Lake</i> and of its long sequel";
+    expect(opening(title, 48)).toBe(
+      "The critic praises the many songs of the film <i>A Night at the Lake</i>\u00a0…"
+    );
+  });
 });
