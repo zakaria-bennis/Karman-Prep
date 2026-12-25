@@ -1,6 +1,6 @@
 """The moving clouds of a place: a long strip of its real sky, so that new ones come up behind the land (lib/places/sky.ts).
 
-    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees] [--fine] [--glare 11]
+    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees] [--fine] [--glare 11] [--fray right,up,wide]
 
 <hdri>: the Poly Haven sky the picture was made with (its slug; 8k, fetched into the assets folder). The strip is found by
 turning and lifting that sky until its clouds lie on the picture's own; "--turn" and "--lift" give the angles instead, for a
@@ -9,6 +9,7 @@ the sky's own light (a half: nothing), and sky-<light>-base.webp, that light alo
 Then take the stills again (scripts/dev/place-stills.mjs).
 "--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
 (more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
+"--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
 """
 import argparse
 import json
@@ -72,6 +73,7 @@ def main():
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
     a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
+    a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
     file = os.path.join(os.path.dirname(ASSETS) if o.fine else ASSETS, o.hdri, o.hdri + ".hdr")
@@ -171,6 +173,14 @@ def main():
     way = 1 if ahead[1] <= back[1] else -1
     band = (ahead if way == 1 else back)[0]
     start = left if way == 1 else right.max() + 2 - o.span
+    if o.fray:
+        middle, height, wide = o.fray
+        x = start + (np.arange(size[0]) + .5) / per - middle
+        y = high - (np.arange(size[1]) + .5) / per - height
+        near = np.hypot(x[None] / wide, y[:, None] / wide * 1.5)
+        near = (np.clip(1.5 - near, 0, 1) ** 2 * (3 - 2 * np.clip(1.5 - near, 0, 1)))[..., None].astype(np.float32)
+        drawn = cv2.GaussianBlur(band, (0, 0), wide * .45 * per, sigmaY=wide * .16 * per)
+        band = band * (1 - near) + drawn * near
     base = None
     if o.turn is not None:  # first the picture's own clouds, then the other sky's
         base = soft(still, w * .26, h * .13, ~land)
@@ -198,7 +208,7 @@ def main():
     grain = np.random.default_rng(1).random(band.shape[:2] + (1,)) - .5
     out = np.clip((np.clip(band, -.49, .49) + .5) * 255 + grain + .5, 0, 255).astype(np.uint8)
     to = os.path.join(folder, f"sky-{o.light}.webp")
-    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 96 if o.light == "night" else 84])
+    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 96 if o.light == "night" or o.fray else 84])
 
     # the picture's own light, without its clouds, everywhere (behind the land too)
     u = np.mod((right - start) / o.span, 1) * size[0]
