@@ -4,6 +4,7 @@
 // for the design page and work theirs out here.
 import { centralDay } from "@/lib/dates/test-day";
 import { addDays, dayStart } from "@/lib/dates/calendar-days";
+import type { Mended } from "@/lib/exams/held";
 import type { RealSitting } from "./mistakeLogData";
 
 export const DAY = 86_400_000;
@@ -22,6 +23,8 @@ export type Exam = {
   math?: number;
   /** Its number in exam_forms (99 is the placement exam), when the exam was one of the forms. */
   form?: number;
+  /** A skill with an old mistake, every question on it right in this exam (lib/exams/held.ts). */
+  mended?: Mended;
 };
 export type Student = {
   label: string;

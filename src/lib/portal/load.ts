@@ -13,6 +13,7 @@ import { challengeAnsweredCount } from "@/lib/daily-ten/challenge";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { dailyTenDays, doneToday } from "@/lib/student/daily-ten";
 import { predictedFromRange } from "@/lib/student/progress";
+import { mendedOf } from "@/lib/exams/held";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import {
@@ -519,6 +520,7 @@ export async function loadPortalData(
               ...(own ? {} : { right: r.reading.right + r.math.right }),
               ...(own ? {} : { asked: r.reading.scored + r.math.scored }),
               form: x.form,
+              mended: mendedOf(r.held),
             },
           ]
         : [];
