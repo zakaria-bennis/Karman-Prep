@@ -70,6 +70,14 @@ it("keeps a number and the unit joined to it whole", () => {
   ]);
 });
 
+it("keeps a name of two parts whole", () => {
+  expect(keptPieces("on Jay-Z’s album")).toEqual(["on ", "Jay-Z", "’s album"]);
+  expect(keptPieces("by Moreno-Garcia, 2020")).toEqual(["by ", "Moreno-Garcia", ", 2020"]);
+  expect(keptPieces("a TiO2-NP film")).toEqual(["a ", "TiO2-NP", " film"]);
+  // a longer chain may still break, and so may an ordinary compound
+  expect(keptPieces("the Paris-Lyon-Nice line, a well-known one")).toHaveLength(1);
+});
+
 it("knows a stressed word of a choice from the names", () => {
   const texts = ["to tell thee a <i>secret</i> from <i>Blue Beard</i>"];
   expect(italicWords(texts)).toEqual(["Blue Beard", "secret"]);
