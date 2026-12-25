@@ -82,9 +82,10 @@ def plant(r, close, style):
 def beds(m, close, style, material, long, wide, thick, count=4):
     """Meshes of a length of bed along x, `thick` plants to a square metre, set in rows across it."""
     made = []
+    r = np.random.default_rng(close + 100 * list(STYLES).index(style))
+    kinds = [plant(r, close, style) for _ in range((160, 60)[close - 1])]  # the same for all lengths, or some would be paler squares
     for seed in range(count):
         r = np.random.default_rng(seed * 10 + close + 100 * list(STYLES).index(style))
-        kinds = [plant(r, close, style) for _ in range((60, 30)[close - 1])]
         across = 7 if close == 1 else 5
         n = max(int(thick * long * wide / across), 1)
         points, marks, bloom, own = [], [], [], []

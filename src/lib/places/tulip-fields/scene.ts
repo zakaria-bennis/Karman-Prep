@@ -26,7 +26,7 @@ float overcast(vec2 at, vec3 dir) {
   return sum / 9.;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(.92, .80, uLight));
+  light = calm(light, mix(.92, mix(.82, 1.12, skyAt(at)), uLight));
   // a red cloud that has sailed before the bluer sky: rose and gray, as they are, and never purple
   float dusk = skyAt(at) * (1. - uLight);
   light.g = mix(light.g, max(light.g, min(light.r, light.b) * .84), dusk);
@@ -38,7 +38,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float near = min(behind(at, far), 9000.);
   light *= 1. + shimmer(spot(dir, near), near, 60.) * mix(.26, .13, uLight) * grows(at) * (1. - mask(at));
   light *= mix(vec3(1.), vec3(.56, .60, .67), overcast(at, dir) * uLight * (1. - mask(at) * .8));
-  light = airlight(light, dir, near, mix(17000., 30000., uLight), mix(vec3(.085, .050, .034), vec3(.52, .60, .72), uLight));
+  light = airlight(light, dir, near, mix(20000., 34000., uLight), mix(vec3(.085, .050, .034), vec3(.67, .70, .74), uLight));
   return mix(light, sky, skyAt(at));
 }
 `;
