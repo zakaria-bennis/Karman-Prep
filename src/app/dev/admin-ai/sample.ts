@@ -54,10 +54,7 @@ export function sampleAi(kind = "usual"): AiPage {
         reply:
           "The radius is 12, because the equation has 36 on the right side and you take the number next to it. Try writing the center first.",
         questionId: "22222222-2222-4222-8222-222222222222",
-        remix: {
-          id: "33333333-3333-4333-8333-333333333333",
-          stem: "A circle in the xy-plane has the equation (x − 2)² + (y + 5)² = 36. What is the radius of the circle?",
-        },
+        remixId: "33333333-3333-4333-8333-333333333333",
       },
       {
         kind: "answer",
@@ -69,7 +66,7 @@ export function sampleAi(kind = "usual"): AiPage {
         asked: "Isn't C also a full sentence?",
         reply: "No. C has no verb of its own, so it cannot stand alone.",
         questionId: "22222222-2222-4222-8222-222222222223",
-        remix: null,
+        remixId: null,
       },
     ],
   };

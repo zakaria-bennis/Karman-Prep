@@ -14,6 +14,7 @@ import { skill72IdOfName } from "@/lib/bank/skills72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { alertUrgent } from "@/lib/chat-assistant/alert";
 import { DANGER_REPLY, soundsInDanger } from "@/lib/moderation/danger";
+import { remapLetterMentions, shuffleQuestion } from "@/lib/quiz/shuffle";
 import { knownOf } from "@/lib/student-memory/known";
 import { cleanNote } from "@/lib/student-memory/notes";
 import { keepNotes, userIdOf } from "@/lib/student-memory/store";
@@ -146,10 +147,11 @@ export async function askAboutQuestion(
     memory,
     rightThingsOn(input.remixId ?? given.sourceId),
   ]);
+  const { map } = shuffleQuestion(given.snap.student, input.seed);
   const said = await answerAsk(
     [
       questionBrief(given.snap, { answer: given.answer, correct: given.correct }, input.seed),
-      ...rightThings,
+      ...rightThings.map((said) => (map ? remapLetterMentions(said, map.display) : said)),
     ].join("\n\n"),
     askMessages(input),
     known,

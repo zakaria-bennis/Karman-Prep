@@ -10,7 +10,7 @@ import { readSwitches } from "@/lib/ai/switches";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { skill72 } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
-import { adb, count, rows } from "./db";
+import { adb, count } from "./db";
 import { must } from "./needs-read";
 import type { Need } from "./needs-types";
 
@@ -98,7 +98,6 @@ export async function loadAi(now = Date.now()): Promise<AiPage> {
 /** The tutor's answers a student said look wrong, for Today and for /admin/ai. The title is the skill, never
  *  the student's words: it goes into the founder's log when the row is settled. */
 export async function doubtedAnswers(): Promise<DoubtedAnswer[]> {
-  const db = adb();
   type Row = {
     id: string;
     question_id: string;
@@ -109,21 +108,12 @@ export async function doubtedAnswers(): Promise<DoubtedAnswer[]> {
     created_at: string;
   };
   const waiting = await must<Row>(
-    db
+    adb()
       .from("ai_answer_reports")
       .select("id, question_id, remix_id, skill_id, asked, reply, created_at")
       .eq("state", "waiting")
       .order("created_at", { ascending: false })
       .limit(100)
-  );
-  const remixes = waiting.flatMap((r) => (r.remix_id ? [r.remix_id] : []));
-  const stems = new Map(
-    (remixes.length
-      ? await rows<{ id: string; question: { question_text?: string } | null }>(
-          db.from("question_remixes").select("id, question").in("id", remixes)
-        )
-      : []
-    ).map((r) => [r.id, r.question?.question_text ?? null])
   );
   return waiting.map((r) => ({
     kind: "answer",
@@ -135,6 +125,6 @@ export async function doubtedAnswers(): Promise<DoubtedAnswer[]> {
     asked: r.asked,
     reply: r.reply,
     questionId: r.question_id,
-    remix: r.remix_id ? { id: r.remix_id, stem: stems.get(r.remix_id) ?? null } : null,
+    remixId: r.remix_id,
   }));
 }

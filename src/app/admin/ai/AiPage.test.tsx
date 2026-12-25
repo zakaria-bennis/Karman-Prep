@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) }));
-vi.mock("./actions", () => ({ switchAi: m.switchAi }));
+vi.mock("./actions", () => ({ switchAi: m.switchAi, doubtedQuestion: vi.fn() }));
 vi.mock("../today-actions", () => ({ settleNeed: m.settle }));
 vi.mock("../bank/QuestionHere", () => ({ default: () => <p>The bank question</p> }));
 import { sampleAi } from "@/app/dev/admin-ai/sample";

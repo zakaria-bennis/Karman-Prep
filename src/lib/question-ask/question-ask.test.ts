@@ -515,6 +515,20 @@ describe("an answer that was doubted", () => {
     await askAboutQuestion("s", input, ask);
     expect(ask.mock.calls[0][0]).toContain("CHECKED: B is right.");
   });
+  it("names a choice in it by the letter this student sees", async () => {
+    m.rightThings = ["Choice B is right."];
+    const ask = vi.fn(async (_brief: string) => good());
+    const letters = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      await askAboutQuestion("s", { ...input, seed: `s${i}` }, ask);
+      const brief = ask.mock.lastCall![0];
+      const shown = /Correct answer: ([A-D])/.exec(brief)![1];
+      const told = /Choice ([A-D]) is right\./.exec(brief)![1];
+      expect(told).toBe(shown);
+      letters.add(told);
+    }
+    expect(letters.size).toBeGreaterThan(1);
+  });
   it("an answer to a student in danger says so, so nothing else is put under it", async () => {
     const urgent = async () => ({ reply: "Call 988.", urgent: true });
     expect(await askAboutQuestion("s", input, urgent)).toMatchObject({ ok: true, urgent: true });

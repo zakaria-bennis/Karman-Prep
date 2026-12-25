@@ -9,7 +9,7 @@
 -- days after that, and with the account.
 --
 -- question_corrections: what is right about a question the tutor once had wrong, told to the tutor whenever
--- anyone asks about it. The founder's words, with no person in them. question_id is the bank's question or a
+-- anyone asks about it. The founder's words, with no person in them, naming a choice by the question's own letter. question_id is the bank's question or a
 -- remix, so it points at neither table.
 --
 -- Safe beside the code that is live before the next deploy: it reads on_value of its own two keys only, uses
@@ -31,6 +31,8 @@ create table if not exists public.ai_answer_reports (
   question_id uuid not null,
   remix_id uuid,
   skill_id text check (skill_id is null or char_length(skill_id) <= 80),
+  -- the order this student had the choices in: the "B" they ask about is theirs
+  seed text check (seed is null or char_length(seed) <= 200),
   asked text not null check (char_length(asked) between 1 and 400),
   reply text not null check (char_length(reply) between 1 and 4000),
   taken jsonb not null default '[]'::jsonb check (jsonb_typeof(taken) = 'array'),

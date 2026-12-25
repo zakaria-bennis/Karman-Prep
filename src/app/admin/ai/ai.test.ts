@@ -5,7 +5,9 @@ const m = vi.hoisted(() => ({
   set: vi.fn(async () => {}),
   decide: vi.fn(async () => true),
   log: vi.fn(async () => true),
+  shown: vi.fn(async (): Promise<unknown> => ({ shown: {}, map: null })),
 }));
+vi.mock("@/lib/admin/portal/doubt-shown", () => ({ doubtShown: m.shown }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
@@ -22,6 +24,7 @@ vi.mock("@/lib/question-ask/doubts", () => ({ decideDoubt: m.decide }));
 vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: m.log }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: vi.fn() }));
 import { costOfDays } from "@/lib/admin/portal/ai";
+import { letterMap } from "@/lib/quiz/shuffle";
 import { decideAnswer, switchAi } from "./actions";
 import { dollars, each } from "./words";
 
@@ -51,9 +54,30 @@ describe("deciding about an answer", () => {
     const wrong = { reportId: ID, karmanWas: "wrong", words: "  " };
     expect(await decideAnswer(wrong)).toEqual({ ok: false, error: "Say what is right first." });
     expect(await decideAnswer({ ...wrong, words: " It is 6. " })).toEqual({ ok: true });
-    expect(m.decide).toHaveBeenLastCalledWith(ID, "wrong", "It is 6.", "admin");
+    expect(m.decide).toHaveBeenLastCalledWith(
+      ID,
+      "wrong",
+      { student: "It is 6.", tutor: "It is 6." },
+      "admin"
+    );
     expect(await decideAnswer({ reportId: ID, karmanWas: "right" })).toEqual({ ok: true });
-    expect(m.decide).toHaveBeenLastCalledWith(ID, "right", null, "admin");
+    expect(m.decide).toHaveBeenLastCalledWith(ID, "right", { student: null, tutor: null }, "admin");
+  });
+  it("tells the student in their letters, and the tutor in the question's own", async () => {
+    // the student saw the question's C as their B
+    const map = letterMap(["A", "C", "B", "D"]);
+    m.shown.mockResolvedValueOnce({ shown: {}, map });
+    await decideAnswer({ reportId: ID, karmanWas: "wrong", words: "Choice B is right." });
+    const said = { student: "Choice B is right.", tutor: "Choice C is right." };
+    expect(m.decide).toHaveBeenLastCalledWith(ID, "wrong", said, "admin");
+  });
+  it("is not kept when the question cannot be read, since its letters would be a guess", async () => {
+    m.shown.mockResolvedValueOnce(null);
+    m.decide.mockClear();
+    expect(await decideAnswer({ reportId: ID, karmanWas: "wrong", words: "B." })).toMatchObject({
+      ok: false,
+    });
+    expect(m.decide).not.toHaveBeenCalled();
   });
   it("says so when it was decided already, and refuses anyone but an admin", async () => {
     m.decide.mockResolvedValueOnce(false);

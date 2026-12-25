@@ -8,6 +8,9 @@ import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/adm
 import { AI_PARTS, canTry, keyOf, WHO_WORDS } from "@/lib/ai/parts";
 import { setSwitch } from "@/lib/ai/switches";
 import { logAdmin } from "@/lib/admin/portal/activity";
+import type { Shown } from "@/lib/admin/portal/as-student";
+import { doubtShown } from "@/lib/admin/portal/doubt-shown";
+import { remapLetterMentions } from "@/lib/quiz/shuffle";
 import { decideDoubt } from "@/lib/question-ask/doubts";
 import { PART_NAMES } from "./words";
 
@@ -52,8 +55,28 @@ const decision = z
 
 export async function decideAnswer(raw: unknown): Promise<Done> {
   return run(decision, raw, async ({ reportId, karmanWas, words }, admin) => {
-    if (!(await decideDoubt(reportId, karmanWas, words || null, admin.clerkId)))
+    const said = { student: words || null, tutor: words || null };
+    if (karmanWas === "wrong") {
+      // he reads that student's letters; the tutor is told in the question's own
+      const theirs = await doubtShown(reportId);
+      if (!theirs) return { ok: false, error: "The question didn\u2019t load. Try again." };
+      if (theirs.map) said.tutor = remapLetterMentions(words, theirs.map.original);
+    }
+    if (!(await decideDoubt(reportId, karmanWas, said, admin.clerkId)))
       return { ok: false, error: "This one was decided already." };
     return { ok: true };
   });
+}
+
+/** The question a doubted answer was about, as that student had it. Null when refused or gone. */
+export async function doubtedQuestion(raw: unknown): Promise<Shown | null> {
+  const v = z.object({ reportId: z.string().uuid() }).safeParse(raw);
+  if (!v.success) return null;
+  try {
+    await requireAdmin();
+    return (await doubtShown(v.data.reportId))?.shown ?? null;
+  } catch (err) {
+    if (!(err instanceof AdminRequiredError)) console.error("[admin/ai]", err);
+    return null;
+  }
 }

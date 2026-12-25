@@ -17,6 +17,7 @@ export const looksWrongInput = z
     runId: z.string().uuid().optional(),
     remixId: z.string().uuid().optional(),
     questionId: z.string().uuid(),
+    seed: z.string().max(200).optional(),
     asked: z.string().trim().min(1).max(MAX_ASK),
     reply: z.string().trim().min(1).max(4000),
   })
@@ -43,6 +44,7 @@ export async function answerLooksWrong(
       questionId: given.sourceId,
       remixId: input.remixId ?? null,
       skillId,
+      seed: input.seed ?? null,
       asked: input.asked,
       reply: input.reply,
     },

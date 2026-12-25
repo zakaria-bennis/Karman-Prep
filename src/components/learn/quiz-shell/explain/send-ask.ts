@@ -28,7 +28,7 @@ export const askFrom = (from: {
     return (await res.json()) as TalkResult;
   };
   ask.looksWrong = (questionId, asked, reply) =>
-    actionAnswerLooksWrong({ runId, remixId: from.remixId, questionId, asked, reply });
+    actionAnswerLooksWrong({ ...from, runId, questionId, asked, reply });
   return ask;
 };
 

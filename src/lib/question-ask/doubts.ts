@@ -24,6 +24,8 @@ export type Doubt = {
   questionId: string;
   remixId: string | null;
   skillId: string | null;
+  /** The order this student had the choices in (quiz/shuffle.ts). */
+  seed: string | null;
   asked: string;
   reply: string;
 };
@@ -42,6 +44,7 @@ export async function keepDoubt(
       question_id: d.questionId,
       remix_id: d.remixId,
       skill_id: d.skillId,
+      seed: d.seed,
       asked: d.asked,
       reply: d.reply,
     })
@@ -80,7 +83,8 @@ export async function doubted(
   return !!error || (data ?? []).length > 0;
 }
 
-/** What the tutor is told is right about this question, because it once had it wrong. */
+/** What the tutor is told is right about this question, because it once had it wrong. A choice is named by the
+ *  question's own letter. */
 export async function rightThingsOn(
   questionId: string,
   db: () => Db = untypedAdmin
@@ -95,7 +99,7 @@ export async function rightThingsOn(
     if (error) throw new Error(error.message);
     return ((data ?? []) as { words: string }[]).map(
       (c) =>
-        `CHECKED BY KARMAN'S TEAM: an earlier answer of yours on this question was wrong. This is right, and it settles the matter: ${c.words}`
+        `CHECKED BY KARMAN'S TEAM: an earlier answer of yours on this question was wrong. This is right, and it settles the matter (a lone choice letter in it may be from another order: go by the words): ${c.words}`
     );
   } catch (e) {
     console.error("[question-ask] corrections could not be read:", (e as Error).message);
@@ -161,7 +165,12 @@ export async function sawVerdicts(
 export async function decideDoubt(
   id: string,
   karmanWas: "wrong" | "right",
-  words: string | null,
+  words: {
+    /** As he wrote them, for that student. */
+    student: string | null;
+    /** Naming a choice by the question's own letter, for the tutor. */
+    tutor: string | null;
+  },
   by: string,
   db: Db = untypedAdmin()
 ): Promise<boolean> {
@@ -180,9 +189,12 @@ export async function decideDoubt(
     taken: TakenNote[];
   };
   if (karmanWas === "wrong") {
-    const told = await db
-      .from("question_corrections")
-      .upsert({ report_id: id, question_id: r.remix_id ?? r.question_id, words, made_by: by });
+    const told = await db.from("question_corrections").upsert({
+      report_id: id,
+      question_id: r.remix_id ?? r.question_id,
+      words: words.tutor,
+      made_by: by,
+    });
     if (told.error) throw new Error(told.error.message);
   } else if (r.taken.length) {
     const userId = await userIdOf(r.student_id, db);
@@ -192,7 +204,12 @@ export async function decideDoubt(
   }
   const done = await db
     .from(REPORTS)
-    .update({ state: karmanWas, words, decided_by: by, decided_at: new Date().toISOString() })
+    .update({
+      state: karmanWas,
+      words: words.student,
+      decided_by: by,
+      decided_at: new Date().toISOString(),
+    })
     .eq("id", id)
     .eq("state", "waiting");
   if (done.error) throw new Error(done.error.message);

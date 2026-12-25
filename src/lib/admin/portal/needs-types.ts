@@ -145,9 +145,9 @@ export type Need = Base &
         reportId: string;
         asked: string;
         reply: string;
-        /** The bank's question; the one a remix was made from, when it was about a remix. */
         questionId: string;
-        remix: { id: string; stem: string | null } | null;
+        /** When it was about a remix; questionId is then the one the remix was made from. */
+        remixId: string | null;
       }
     | { kind: "question"; reportId: string; questionId: string }
     | { kind: "remix"; remixId: string; note: string; stem: string | null; page: string }

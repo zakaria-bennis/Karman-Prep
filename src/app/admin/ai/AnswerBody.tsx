@@ -8,7 +8,11 @@ import ui from "../_portal/admin.module.css";
 import { op } from "../_portal/opens";
 import { Problem, useSettle, type Done, type Of } from "../_today/settle";
 import QuestionHere from "../bank/QuestionHere";
+import { doubtedQuestion } from "./actions";
 import a from "./ai.module.css";
+
+/** The question with its choices in the order that student had. */
+const theirs = (reportId: string) => doubtedQuestion({ reportId });
 
 export default function AnswerBody({ need, onGone }: { need: Of<"answer">; onGone: Done }) {
   const { busy, problem, settle } = useSettle(need, onGone);
@@ -21,12 +25,8 @@ export default function AnswerBody({ need, onGone }: { need: Of<"answer">; onGon
       <dl className={a.said}>
         <div>
           <dt>The question</dt>
-          <dd className={need.remix ? op.quote : undefined}>
-            {need.remix ? (
-              (need.remix.stem ?? "It didn’t load.")
-            ) : (
-              <QuestionHere id={need.questionId} />
-            )}
+          <dd>
+            <QuestionHere id={need.reportId} read={theirs} />
           </dd>
         </div>
         <div>
@@ -68,8 +68,8 @@ export default function AnswerBody({ need, onGone }: { need: Of<"answer">; onGon
         <Link
           className={kit.quiet}
           href={
-            need.remix
-              ? `/admin/bank/remixes?id=${need.remix.id}`
+            need.remixId
+              ? `/admin/bank/remixes?id=${need.remixId}`
               : `/admin/bank/${need.questionId}`
           }
         >

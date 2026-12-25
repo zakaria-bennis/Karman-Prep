@@ -113,6 +113,7 @@ const input = (over = {}) =>
     ...over,
   });
 const press = (over = {}) => answerLooksWrong("s1", input(over));
+const both = (words: string | null) => ({ student: words, tutor: words });
 const reports = () => m.tables.ai_answer_reports ?? [];
 
 beforeEach(() => {
@@ -164,9 +165,9 @@ describe("what he decides", () => {
   it("wrong: the tutor is told what is right on that question, and the note is never used", async () => {
     await keepNotes("u1", "ask", Q, [note]);
     await press();
-    expect(await decideDoubt(reports()[0].id as string, "wrong", "The radius is 6.", "a")).toBe(
-      true
-    );
+    expect(
+      await decideDoubt(reports()[0].id as string, "wrong", both("The radius is 6."), "a")
+    ).toBe(true);
     expect((await rightThingsOn(Q)).join()).toContain("The radius is 6.");
     expect(await rightThingsOn(REMIX)).toEqual([]);
     expect(await readNotes("u1")).toEqual([]);
@@ -176,7 +177,7 @@ describe("what he decides", () => {
   it("right: the note returns with where it came from", async () => {
     await keepNotes("u1", "say-back", Q, [note]);
     await press();
-    await decideDoubt(reports()[0].id as string, "right", null, "a");
+    await decideDoubt(reports()[0].id as string, "right", both(null), "a");
     expect(await readNotes("u1")).toMatchObject([
       { note: note.note, source: "say-back", times: 1 },
     ]);
@@ -185,7 +186,7 @@ describe("what he decides", () => {
 
   it("about a remix, what is right stays with the remix and not its bank question", async () => {
     await press({ remixId: REMIX });
-    await decideDoubt(reports()[0].id as string, "wrong", "It is 6.", "a");
+    await decideDoubt(reports()[0].id as string, "wrong", both("It is 6."), "a");
     expect(await rightThingsOn(REMIX)).toHaveLength(1);
     expect(await rightThingsOn(Q)).toEqual([]);
   });
@@ -194,7 +195,7 @@ describe("what he decides", () => {
     await press();
     expect(await verdictsFor("s1")).toEqual([]);
     const id = reports()[0].id as string;
-    await decideDoubt(id, "wrong", "The radius is 6.", "a");
+    await decideDoubt(id, "wrong", both("The radius is 6."), "a");
     expect(await verdictsFor("s1")).toEqual([
       { id, asked: "Why is r 6?", karmanWas: "wrong", words: "The radius is 6." },
     ]);
@@ -208,8 +209,8 @@ describe("what he decides", () => {
   it("is decided once, and deleted 90 days after", async () => {
     await press();
     const id = reports()[0].id as string;
-    await decideDoubt(id, "wrong", "The radius is 6.", "a");
-    expect(await decideDoubt(id, "right", null, "a")).toBe(false);
+    await decideDoubt(id, "wrong", both("The radius is 6."), "a");
+    expect(await decideDoubt(id, "right", both(null), "a")).toBe(false);
     await dropOldDoubts(db, Date.now() + 89 * 86_400_000);
     expect(reports()).toHaveLength(1);
     await dropOldDoubts(db, Date.now() + 91 * 86_400_000);
