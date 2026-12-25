@@ -374,12 +374,7 @@ export function ActivityEnd({
         />
       )}
       {begun && changed.length > 0 && !shown && (
-        <CardChange
-          moves={changed}
-          activity={view.activity}
-          after={2.9}
-          onDone={() => setShown(true)}
-        />
+        <CardChange moves={changed} after={2.9} onDone={() => setShown(true)} />
       )}
       <div
         className={`${lib.library} ${hw.homework} ${o.page}`}

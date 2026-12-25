@@ -13,14 +13,23 @@ export interface Pose {
   dim?: number;
 }
 
+/** One card's change of level, and the one it follows on the screen. */
+export interface Change {
+  id: string;
+  from: number;
+  to: number;
+  before?: Omit<Change, "before">;
+}
+
 export interface CardEngine {
-  pourSeconds: { up: number; down: number };
+  /** Seconds until a change has landed, and until it is over. */
+  beats: Record<"up" | "down", { land: number; over: number }>;
   begin(width: number, height: number): void;
   want(id: string, level: number, full?: boolean, front?: boolean): Promise<boolean>;
   forget(): void;
   card(id: string, level: number, pose: Pose, time: number): void;
-  preparePour(id: string, from: number, to: number): Promise<boolean>;
-  pour(id: string, from: number, to: number, t: number, width: number, height: number): boolean;
+  prepareChange(id: string, from: number, to: number, full?: boolean): Promise<boolean>;
+  change(change: Change, t: number, width: number, height: number): boolean;
   dispose(): void;
 }
 

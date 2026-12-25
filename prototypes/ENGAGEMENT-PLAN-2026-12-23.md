@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 to 59 approved, 51 built (Dec 25) |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | Approved; the cards' scene is remade and waits for his word (Dec 25) |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -117,9 +117,12 @@ He went through a page of before and after pictures. Everything not named here h
     3D or a page in 2D with a switch, by domain. One card opens close, turns under a finger and shows its four metals. A
     picture of up to five cards can be shared or saved.
   - A change of level is a scene of its own (`play/CardChange.tsx`): the score, then the scene, then the coins fly and
-    the questions light up (his word, 2026-12-25; before, they lit up out of sight behind it). One card is poured over in its new metal, up
-    or down; the first Bronze turns over once; several from a Daily 10 turn over side by side, the drops first. A press
-    or a key skips it, and reduced motion leaves it out. Cards never break apart: he turned that down ("the pieces fell
+    the questions light up (his word, 2026-12-25; before, they lit up out of sight behind it). One card at a time, quickly, each large
+    and alone in a dark room (his word, 2026-12-25), and the motion says which way it went. Going up, a card gathers
+    itself, leaps, spins round in its new metal and slams down in a flash. Going down, its light goes out, it turns away
+    with its head hung and comes round in the lower metal, then lifts its head. The only word is the new level, cast in
+    that metal. The drops go first, so it ends on a rise. A press or a key goes on to the next card, and reduced motion
+    leaves it out. Cards never break apart: he turned that down ("the pieces fell
     too softly").
   - The cards are drawn in code: `scripts/art/skill-cards/` (its README says how to build them), served from
     `public/skill-cards/`. Without WebGL 2 the 2D pictures stand in.
@@ -127,8 +130,7 @@ He went through a page of before and after pictures. Everything not named here h
     right in a row in a set of 8. The Daily 10 lifts a skill to Gold at most, and a miss there takes Platinum down to Gold.
     The study plan and the next set still go to skills below Gold first, so Platinum never holds a weak skill back.
     `20261224120000_skill72_platinum.sql` lets the database hold it. The characters' challenges still ask for Gold.
-  - Also his to say: whether a Daily 10 miss keeps lowering a card (it does today), and whether poured is the change he
-    wants (spun and struck were built in the mockup).
+  - Also his to say: whether a Daily 10 miss keeps lowering a card (it does today).
   - The mockups' source, the house included, stays in `prototypes/skill-cards/`. The house is not being built.
 - **His notes on the skill cards' pictures (2026-12-24, built by Claude Duet on `duet/engagement-card-colors`, apart from
   the session's own branch).**

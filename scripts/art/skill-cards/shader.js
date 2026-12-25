@@ -260,10 +260,10 @@ const fragOf0 = (k, cen) => {
 
 /* the room: a dark wall with a pool of light on it, a dark polished floor, and one breath of light that can go out over both */
 const ROOM = `#version 300 es
-precision highp float; uniform vec2 uRes, uPoolAt; uniform vec3 uPool, uBreathC; uniform float uFloor, uPoolR, uBreath, uBreathA, uK; out vec4 o; float hash(vec2 p){ return fract(sin(dot(p, vec2(12.98,78.23))) * 43758.5); }
+precision highp float; uniform vec2 uRes, uPoolAt; uniform vec3 uPool, uBreathC; uniform float uFloor, uPoolR, uBreath, uBreathA, uK, uShadow; out vec4 o; float hash(vec2 p){ return fract(sin(dot(p, vec2(12.98,78.23))) * 43758.5); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-vec3 wall(vec2 f){ vec2 d = (f - uPoolAt) / uK; float r = length(d * vec2(1.,.86)); vec3 c = mix(vec3(.030,.036,.066), vec3(.012,.014,.030), clamp(r / 620., 0., 1.)); c += uPool * exp(-r * r / (uPoolR * uPoolR)); float b = (r - uBreath * 760.) / (90. + 170. * uBreath); c += uBreathC * uBreathA * exp(-b * b); c += uBreathC * uBreathA * .35 * smoothstep(uBreath * 760., 0., r); return c * (.95 + .10 * vn(f / uK * .02)); }
-void main(){ vec2 f = gl_FragCoord.xy; vec3 c; if (f.y > uFloor) c = wall(f); else { float dn = (uFloor - f.y) / uK; vec2 m = vec2(f.x + (vn(vec2(f.x / uK * .10, dn * .35)) - .5) * dn * .25 * uK, uFloor + dn * 1.6 * uK); c = wall(m) * (.42 * exp(-dn / 130.) + .10) + vec3(.004,.005,.011); } float s = smoothstep(5. * uK, 0., abs(f.y - uFloor)); c *= 1. - .25 * s; o = vec4(pow(c * (1. + 0.), vec3(.82)) + (hash(f) - .5) / 255., 1.); }`;
+vec3 wall(vec2 f){ vec2 d = (f - uPoolAt) / uK; float r = length(d * vec2(1.,.86)); vec3 c = mix(vec3(.030,.036,.066), vec3(.012,.014,.030), clamp(r / 620., 0., 1.)); c += uPool * exp(-r * r / (uPoolR * uPoolR)); float b = (r - uBreath * 760.) / (90. + 170. * uBreath); c += uBreathC * uBreathA * (.62 * exp(-b * b) * exp(-r / 520.) + .16 * exp(-r * r / 90000.)); return c * (.95 + .10 * vn(f / uK * .02)); }
+void main(){ vec2 f = gl_FragCoord.xy; vec3 c; if (f.y > uFloor) c = wall(f); else { float dn = (uFloor - f.y) / uK; vec2 m = vec2(f.x + (vn(vec2(f.x / uK * .10, dn * .35)) - .5) * dn * .25 * uK, uFloor + dn * 1.6 * uK); c = wall(m) * (.42 * exp(-dn / 130.) + .10) + vec3(.004,.005,.011); } vec2 sh = (f - vec2(uPoolAt.x, uFloor)) / uK; c *= 1. - .72 * uShadow * exp(-pow(abs(sh.x) / 165., 4.) - sh.y * sh.y / (sh.y < 0. ? 420. : 60.)); o = vec4(pow(c * (1. + 0.), vec3(.82)) + (hash(f) - .5) / 255., 1.); }`;
 
 // the same shader for a relief of any size
 const fragOf = (k, cen) =>

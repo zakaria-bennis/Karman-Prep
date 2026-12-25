@@ -1,5 +1,4 @@
-// Makes a card's heights away from the page, so nothing on it waits. Asked for one face, or for a pair of metals and
-// the way the new one runs over the old.
+// Makes a card's heights away from the page, so nothing on it waits.
 const HALF = new Float32Array(1),
   BITS = new Int32Array(HALF.buffer);
 function half(v) {
@@ -21,7 +20,6 @@ const pack = (d) => {
   for (let i = 0; i < d.length; i++) o[i] = half(d[i]);
   return o;
 };
-const byte = (v) => 255 * Math.min(1, v);
 function smaller(d) {
   const w = W >> 1,
     h = H >> 1,
@@ -33,24 +31,6 @@ function smaller(d) {
         o[(y * w + x) * 4 + c] = (d[i] + d[i + 4] + d[i + W * 4] + d[i + W * 4 + 4]) / 4;
       }
   return o;
-}
-function pairFor({ key, lo, hi }) {
-  const n = W * H,
-    x = rawFace(key, "A" + lo),
-    y = rawFace(key, "A" + hi),
-    P = new Float32Array(n * 4),
-    M = new Uint8Array(n * 4);
-  for (let i = 0, j = 0; i < n; i++, j += 4) {
-    P[j] = x.a[j];
-    P[j + 1] = y.a[j];
-    P[j + 2] = x.b[j + 2];
-    P[j + 3] = y.b[j + 2];
-    M[j] = byte(x.b[j] + x.b[j + 1]);
-    M[j + 1] = byte(x.a[j + 2]);
-    M[j + 2] = byte(x.a[j + 3]);
-    M[j + 3] = byte(y.a[j + 3]);
-  }
-  return { w: W, h: H, P: pack(P), M, F: pack(flowOf(key, x.a, y.a)), st: startOf(key, x.a) };
 }
 function faceFor({ key, metal, full }) {
   let { a, b } = rawFace(key, "A" + metal),
@@ -90,7 +70,7 @@ self.onmessage = async ({ data }) => {
   }
   try {
     await fonts;
-    const made = data.pair ? pairFor(data) : faceFor(data);
+    const made = faceFor(data);
     self.postMessage(
       { id: data.id, ...made },
       Object.values(made)

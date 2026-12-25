@@ -1,17 +1,13 @@
-/* A skill's card changing metal (CardChange.tsx): a dark room over the ending, the same by day and by night. Until it
-   opens it is there but unseen, so the card is ready when it does. */
+/* The skill cards that changed level (CardChange.tsx): a dark room over the ending, the same by day and by night. Until
+   it opens it is there but unseen, so the first card is ready when it does. */
 .veil {
   position: fixed;
   inset: 0;
   z-index: 85;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
   visibility: hidden;
   opacity: 0;
   outline: none;
   background: radial-gradient(ellipse 70% 60% at 50% 42%, #141a33, #070a18 78%);
-  color: #f6f3ec;
-  text-align: center;
   cursor: pointer;
 }
 
@@ -26,116 +22,28 @@
   inset: 0;
 }
 
-.words {
-  position: absolute;
-  right: 0;
-  bottom: calc(max(4svh, env(safe-area-inset-bottom)) + 12px);
-  left: 0;
-  padding: 0 24px;
-}
-
-.words > * {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-.words[data-said] > * {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.4s var(--out),
-    transform 0.4s var(--out);
-}
-
-.words[data-said] > :nth-child(2) {
-  transition-delay: 0.08s;
-}
-
-.words[data-said] > :nth-child(3) {
-  transition-delay: 0.22s;
-}
-
-.words small {
-  display: block;
-  color: rgb(244 241 234 / 0.86);
-  font: 600 19px/1.3 var(--font-sans);
-}
-
-.veil .words h2 {
-  margin: 0;
-  color: #fff8e6;
-  font: 700 52px/1.1 var(--font-sans);
-  letter-spacing: -0.022em;
-}
-
-.veil .words[data-way="down"] h2 {
-  color: #eef1f5;
-  font-size: 40px;
-}
-
-.words p {
-  max-width: 34ch;
-  margin: 6px auto 0;
-  color: rgb(244 241 234 / 0.82);
-  font: 500 17px/1.4 var(--font-sans);
-  text-wrap: balance;
-}
-
-/* several at once, or one where 3D cannot be drawn: as large as leaves room for the words under them. The rows and
-   columns are the page's (CardChange.tsx), for a tall screen and for a wide one */
-.several {
-  --c: var(--tall-c);
-  --r: var(--tall-r);
-  --gap: 16px;
-  position: relative;
+/* where 3D cannot be drawn: the card's own picture, and the level's word under it */
+.flat {
   display: flex;
-  flex-wrap: wrap;
-  align-content: center;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 14px var(--gap);
-  width: calc(var(--c) * var(--w) + (var(--c) - 1) * var(--gap) + 1px);
-  /* not by its margins: the portal takes those off every list */
-  justify-self: center;
-  padding: 0;
-  list-style: none;
+  gap: 28px;
   perspective: 1100px;
-  /* a card's width: what the row allows, or what the height does, with two lines of name and one of metal under it */
-  --w: min(
-    calc((100vw - 32px - (var(--c) - 1) * var(--gap)) / var(--c)),
-    calc((100svh - 250px - (var(--r) - 1) * 14px) / var(--r) / 1.4 - 46px),
-    220px
-  );
-  height: calc(100svh - 190px);
-}
-
-@media (min-width: 700px) {
-  .several {
-    --c: var(--wide-c);
-    --r: var(--wide-r);
-    --gap: 24px;
-  }
-}
-
-.several li {
-  width: var(--w);
-}
-
-.several li:only-child {
-  width: min(64vw, 36svh, 300px);
-  flex: none;
 }
 
 .turn {
   position: relative;
   display: block;
+  width: min(68vw, 36svh, 300px);
   transform-style: preserve-3d;
 }
 
 /* the light is on the two faces, never on what turns them: a filter there would flatten the turn */
 .turn > * {
   backface-visibility: hidden;
-  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.5));
-  transition: filter 0.5s var(--out);
+  filter: brightness(var(--lit, 1));
 }
 
 .turn > :last-child {
@@ -144,39 +52,22 @@
   transform: rotateY(180deg);
 }
 
-.several [data-way="up"][data-turned] .turn > * {
-  filter: drop-shadow(0 4px 22px rgb(255 206 120 / 0.4));
+/* each level's word in its own metal's color, as the 3D letters are (scripts/art/skill-cards/word.js) */
+.flat b {
+  color: #eef1f5;
+  font: 400 44px/1 var(--font-young-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.several b {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  margin-top: 9px;
-  font: 600 14px/1.2 var(--font-sans);
+.flat b[data-level="1"] {
+  color: #e39a68;
 }
 
-.several small {
-  display: block;
-  margin-top: 2px;
-  color: rgb(244 241 234 / 0.82);
-  font: 500 13.5px/1.25 var(--font-sans);
-  opacity: 0;
-  transition: opacity 0.3s var(--out);
+.flat b[data-level="3"] {
+  color: #f0c665;
 }
 
-.several [data-turned] small {
-  opacity: 1;
-}
-
-@media (min-width: 700px) {
-  .several b {
-    font-size: 16px;
-  }
-
-  .several small {
-    font-size: 15px;
-  }
+.flat b[data-level="4"] {
+  color: #cfe0f5;
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// The card's change of metal at the end of a set or a Daily 10 (founder, 2026-12-24): it says what changed and why, goes
-// on by itself or at a press, and is left out for a student who asked for less motion.
+// The cards that changed level, over an ending (founder, 2026-12-25): one at a time, the ones that dropped first, going
+// on by itself or at a press, and left out for a student who asked for less motion. There is no 3D here, so what plays
+// is the cards' own pictures.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import gsap from "gsap";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -15,8 +16,16 @@ vi.mock("../cards/engine", () => ({ createCards: () => Promise.reject(new Error(
 const { CardChange } = await import("./CardChange");
 
 const done = vi.fn();
-const show = (moves: Move[], activity: "set" | "daily") =>
-  render(<CardChange moves={moves} activity={activity} after={1} onDone={done} />);
+const UP: Move = { skill: "Percentages", from: 1, to: 2 };
+const DOWN: Move = { skill: "Radians", from: 3, to: 2 };
+const show = (moves: Move[]) => render(<CardChange moves={moves} after={1} onDone={done} />);
+const open = () => act(async () => void (await vi.advanceTimersByTimeAsync(1100)));
+/** The word under the one card on the screen, and which pictures it turns between. */
+const word = (el: HTMLElement) => el.querySelector("b[data-level]")?.textContent;
+const pictures = (el: HTMLElement) =>
+  [...el.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+const run = (seconds: number) =>
+  act(async () => void gsap.globalTimeline.totalTime(gsap.globalTimeline.totalTime() + seconds));
 
 beforeEach(() => {
   still.on = false;
@@ -28,47 +37,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("says the new metal and what earned it", () => {
-  show([{ skill: "Percentages", from: 1, to: 2 }], "set");
-  expect(screen.getByRole("heading", { name: "Silver", hidden: true })).toBeInTheDocument();
-  expect(screen.getByText("4 right in a row")).toBeInTheDocument();
+it("shows one card at a time, the ones that dropped first", async () => {
+  const { container } = show([UP, DOWN]);
+  await open();
+  expect(word(container)).toBe("Silver");
+  expect(pictures(container)).toHaveLength(2);
+  expect(pictures(container)[0]).toMatch(/radian.*-3\.webp/);
+  fireEvent.click(screen.getByRole("dialog"));
+  expect(pictures(container)).toHaveLength(2);
+  expect(pictures(container)[0]).toMatch(/percent.*-1\.webp/);
+  expect(done).not.toHaveBeenCalled();
 });
 
-it("says a drop is for now, and how to win it back", () => {
-  show([{ skill: "Percentages", from: 3, to: 2 }], "daily");
-  expect(screen.getByRole("heading", { name: "Silver for now", hidden: true })).toBeInTheDocument();
-  expect(screen.getByText(/5 right in a row in a set brings Gold back/)).toBeInTheDocument();
-});
-
-it("turns several over side by side, the ones that dropped first", async () => {
-  show(
-    [
-      { skill: "Percentages", from: 1, to: 2 },
-      { skill: "Radians", from: 3, to: 2 },
-    ],
-    "daily"
-  );
-  await act(async () => void vi.advanceTimersByTime(1100));
-  expect(screen.getByRole("heading", { name: "1 up, 1 down" })).toBeInTheDocument();
-  expect(screen.getAllByRole("listitem").map((li) => li.querySelector("b")?.textContent)).toEqual([
-    "Radians",
-    "Percentages",
+it("tells a screen reader which way each went, and how to win a level back", () => {
+  show([UP, DOWN]);
+  expect(screen.getAllByRole("listitem", { hidden: true }).map((li) => li.textContent)).toEqual([
+    "Radians: down to Silver. 5 right in a row in a set brings Gold back.",
+    "Percentages: up to Silver.",
   ]);
 });
 
-it("goes on at a press, once it is open", async () => {
-  show([{ skill: "Percentages", from: 1, to: 2 }], "set");
+it("goes on at a press, once it is open, and is over once", async () => {
+  show([UP]);
   fireEvent.click(screen.getByRole("dialog", { hidden: true }));
-  await act(async () => void vi.advanceTimersByTime(1100));
+  await open();
   expect(done).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("dialog"));
-  gsap.globalTimeline.totalTime(gsap.globalTimeline.totalTime() + 1);
+  fireEvent.click(screen.getByRole("dialog"));
+  await run(1);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+it("goes on by itself", async () => {
+  show([UP]);
+  await open();
+  await run(8);
+  await run(1);
   expect(done).toHaveBeenCalledTimes(1);
 });
 
 it("is left out with less motion asked for", () => {
   still.on = true;
-  const { container } = show([{ skill: "Percentages", from: 1, to: 2 }], "set");
+  const { container } = show([UP]);
   expect(container).toBeEmptyDOMElement();
   expect(done).toHaveBeenCalled();
 });

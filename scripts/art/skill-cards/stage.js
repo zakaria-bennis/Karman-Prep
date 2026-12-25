@@ -8,7 +8,6 @@ const LEVELS_LOOK = [
 const metalOfLevel = (level) => level || 2;
 const jobs = new Map(),
   held = new Map(),
-  pairs = new Map(),
   pictures = new Map(),
   pool = [];
 let queue = [],
@@ -62,18 +61,10 @@ function heard(w, m) {
   const job = jobs.get(m.id);
   if (!m.failed) {
     jobs.delete(m.id);
-    if (m.P)
-      pairs.set(m.id, {
-        P: texture(m.P, m.w, m.h),
-        M: tex(m.M, m.w, m.h),
-        F: texture(m.F, m.w >> 1, m.h >> 1),
-        st: m.st,
-      });
-    else
-      held.set(
-        m.id,
-        Object.assign([texture(m.a, m.w, m.h), texture(m.b, m.w, m.h)], { tw: m.w, used: ++used })
-      );
+    held.set(
+      m.id,
+      Object.assign([texture(m.a, m.w, m.h), texture(m.b, m.w, m.h)], { tw: m.w, used: ++used })
+    );
     trim();
   }
   // a failed one stays asked for, so it is not asked for again: its picture goes on standing in
@@ -106,7 +97,6 @@ function reliefOf(key, kind) {
   else wantFace(key, metal, false);
   return f || null;
 }
-const pairOf = (key, lo, hi) => pairs.get(`${key}|${lo}${hi}`);
 
 /* the card's own picture, laid on a flat card, until its heights are ready */
 const flat = prog(
@@ -157,8 +147,8 @@ function drawPicture(id, level, o) {
 }
 
 return {
-  /** Seconds a change of metal takes, up and down. */
-  pourSeconds: POUR,
+  /** When a change has landed and when it is over, in seconds, going up and going down. */
+  beats: BEAT,
   /** Clears the canvas, at this many pixels. */
   begin,
   /** Has a card's heights made: `full` for a card seen close, `front` before whatever else is waiting. */
@@ -184,18 +174,26 @@ return {
       drawPicture(id, level, o);
     } else drawCard({ skill: key, ...LEVELS_LOOK[level](o.dim ?? 1), ...o }, time);
   },
-  /** Everything a change of metal needs. True once it may play. */
-  async preparePour(id, from, to) {
-    const lo = Math.min(from, to),
-      hi = Math.max(from, to),
-      key = KEYS[id];
-    preparePour({ from: lo, to: hi });
-    return (
-      pairs.has(`${key}|${lo}${hi}`) || ask(`${key}|${lo}${hi}`, { key, lo, hi, pair: true }, true)
-    );
+  /** Everything a card's change needs: its two faces (`full` at their finest), its back and the word. True once it may play. */
+  async prepareChange(id, from, to, full = true) {
+    const made = [from, to].flatMap((level) => [
+      wantFace(KEYS[id], metalOfLevel(level), full, true),
+      wantFace("back", metalOfLevel(level), false, true),
+    ]);
+    await wordReady;
+    return (await Promise.all(made)).every(Boolean);
   },
-  /** The change of metal, `t` seconds in, over the whole canvas. True once it is over. */
-  pour: (id, from, to, t, w, h) => pour({ skill: KEYS[id], from, to, t, w, h }),
+  /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows. True once it is over. */
+  change: ({ id, from, to, before }, t, w, h) =>
+    change({
+      skill: KEYS[id],
+      from,
+      to,
+      t,
+      w,
+      h,
+      before: before && { ...before, skill: KEYS[before.id] },
+    }),
   dispose() {
     gone = true;
     pool.forEach((w) => w.terminate());
