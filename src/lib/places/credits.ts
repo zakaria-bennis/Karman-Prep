@@ -218,6 +218,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The bluebell wood",
     where: "A beech wood in May, grown flower by flower",
   },
+  "rice-terraces": {
+    name: "The rice terraces",
+    where: "The ridges of Yuanyang, Yunnan. The terraces before them are our own",
+    survey: "glo30",
+  },
   "tulip-fields": {
     name: "The tulip fields",
     where: "The polders of Holland. The tulips and the windmill are grown in code",

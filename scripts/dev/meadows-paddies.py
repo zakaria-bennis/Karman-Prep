@@ -1,0 +1,173 @@
+"""The land of the rice terraces (scripts/dev/rice-terraces-scene.py): a hillside dug into level steps, each held by a wall of
+earth with a trodden rim, and parted into paddies. Looked at from across a hollow, so the walls face us and every pool
+lies under open sky.
+
+    python scripts/dev/meadows-paddies.py /tmp/look.jpg      its bare shape in a few seconds, without Blender
+"""
+import os
+import sys
+
+import numpy as np
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
+
+EYE, PITCH, HALF = 46.0, -10.5, 25.0
+THERE, TALL, LIFT = (23.0855, 102.7986, 35.0), 1.0, -120.0  # the spot whose ridges stand behind it (its bearing), and how far below us they lie
+LEFT, RIGHT, NEAR, FAR, CELL = -150.0, 150.0, 62.0, 270.0, 0.1
+FOLDER = os.environ.get("PLACE_KEPT", "/tmp")
+
+
+def soft(size, seed, wide=1024):
+    n = gaussian_filter(np.random.default_rng(seed).normal(size=(wide, wide)), size, mode="wrap")
+    return (n / n.std()).astype("f4")
+
+
+def over(field, x, y, metres):
+    n = len(field)
+    return map_coordinates(field, [np.asarray(y) / metres * n % n, np.asarray(x) / metres * n % n], order=1, mode="grid-wrap")
+
+
+blot, small, tiny = soft(18, 26), soft(10, 7), soft(5, 8)
+
+
+def bend(t, k):
+    """0 before 0 and t after it, with a soft corner k metres wide."""
+    return k * np.logaddexp(0, t / k)
+
+
+def crest(x):
+    return 208 + 0.10 * x + 7 * over(blot, x, 0 * x + 40, 700)
+
+
+def free(x, y):
+    """The hillside before anyone dug it: up from the hollow to its crest, noses and gullies side by side, then away."""
+    x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+    weave = 11 * over(blot, x, y * 0.25 + 100, 560) + 2.2 * over(small, x + 50, y * 0.5, 420)
+    top = 17 + 0.085 * x + 2.0 * over(blot, x + 300, 0 * x, 1500)
+    up = (y + weave - 78) / (crest(x) - 78)
+    h = top * up + 0.12 * over(small, x, y, 210)
+    h = h + 0.60 * np.sin(h * 1.18 + 1.6 * over(blot, x, y + 300, 1100))  # broad shelves between steep flights
+    return h - 0.62 * bend(y - crest(x) - 7, 5)
+
+
+def seam(x, y):
+    """The bushy gully that nobody dug, 0 to 1: water comes down there."""
+    middle = -39 + 0.34 * (y - 150) + 5 * over(blot, y, 0 * y + 500, 420)
+    wide = 3.4 + 1.3 * over(small, y, 0 * y + 70, 260)
+    return np.clip(1.6 - np.abs(x - middle) / np.maximum(wide, 1.5), 0, 1)
+
+
+def wild(x, y):
+    """Where nobody dug: over the crest, and the gully."""
+    return np.maximum(np.clip((y - crest(x) - 5 - 2 * over(small, x, y, 260)) / 2.5, 0, 1), seam(x, y))
+
+
+LEVEL = np.linspace(-60, 60, 60001)
+EDGES = np.cumsum(np.r_[0, np.random.default_rng(6).uniform(0.70, 1.75, 130)]) - 60  # no two steps are equally high
+COUNT = np.interp(LEVEL, EDGES, np.arange(len(EDGES)))
+
+
+def tidy(n, least):
+    """No step may close on itself as an island or a hole smaller than `least` square metres: nobody digs those."""
+    for k in range(n.min() + 1, n.max() + 1):
+        for higher in (True, False):
+            part, many = label((n >= k) if higher else (n < k))
+            sizes = np.bincount(part.ravel())
+            few = np.flatnonzero(sizes < least / CELL**2)
+            gone = np.isin(part, few[few > 0])
+            n[gone] = k - 1 if higher else k
+    return n
+
+
+class Paddies:
+    """Read with a call: the height of the ground; `field(key, x, y)`: foot (metres into the water, below 0 on land), rise (how much
+    wall), rim (how much of the trodden top), own (a number for each paddy, 0 to 1)."""
+
+    def __init__(self):
+        kept = f"{FOLDER}/paddies.npz"
+        if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(os.path.abspath(__file__)):
+            np.savez(kept, **self.dig())
+        self.f = dict(np.load(kept))
+
+    def dig(self):
+        x, y = np.meshgrid(np.arange(LEFT, RIGHT, CELL, "f4"), np.arange(NEAR, FAR, CELL, "f4"))
+        n = tidy(np.floor(np.interp(free(x, y), LEVEL, COUNT)).astype("i2"), 45)
+        # where a low wall parts one paddy of a step from the next: each step has its own places for them
+        r = np.random.default_rng(9)
+        apart, shift = r.uniform(17, 46, 200), r.uniform(0, 1, 200)
+        c = np.round((x + 7 * over(blot, x + 300, y, 600)) / apart[n] + shift[n]).astype("i2")
+        slump = 0.09 * over(tiny, x, y, 24) + 0.045 * over(tiny, x + 9, y, 8)  # rain and feet: no edge keeps its line
+        lump = over(small, x, y, 95)
+        out = {k: np.zeros(x.shape, "f4") for k in ("z", "foot", "rise", "rim")}
+        side = lambda a: np.pad(a[:, 1:] != a[:, :-1], ((0, 0), (0, 1)))
+        parted = side(c) & ~side(n)
+        for k in range(n.min(), n.max() + 1):
+            me = n == k
+            if not me.any():
+                continue
+            rows, cols = np.flatnonzero(me.any(1)), np.flatnonzero(me.any(0))
+            box = slice(max(rows[0] - 30, 0), rows[-1] + 31), slice(max(cols[0] - 30, 0), cols[-1] + 31)
+            far = lambda there: gaussian_filter(distance_transform_edt(~there).astype("f4") * CELL if there.any() else np.full(there.shape, 99, "f4"), 1.1)
+            up, low, part = far(n[box] > k), far(n[box] < k), far(parted[box] & me[box])
+            here, above = EDGES[k], EDGES[k + 1]
+            s, l = slump[box], lump[box]
+            wide = np.clip(0.20 + 0.30 * (above - here) + 0.16 * np.maximum(l, 0) + s, 0.18, 1.6)
+            t = np.clip(1 - up / wide, 0, 1)
+            rise = t * t * (3 - 2 * t)
+            broad = np.clip(0.62 + 0.14 * l + s, 0.38, 1.2)
+            rim = np.clip((broad - low) / 0.28, 0, 1)
+            rim = np.maximum(rim, np.clip((broad * 0.62 - part) / 0.22, 0, 1))
+            rim = rim * rim * (3 - 2 * rim)
+            high = 0.21 + 0.05 * l + 0.5 * s * 0.4
+            z = here + (above - here + high) * rise + high * rim * (1 - rise)
+            foot = np.minimum(np.minimum(low - broad, part - broad * 0.62), up - wide)
+            for key, v in (("z", z), ("foot", foot), ("rise", rise), ("rim", rim)):
+                out[key][box][me[box]] = v[me[box]]
+        out["own"] = (np.abs(np.sin((n * 13.0 + c * 7.0) * 12.9898) * 43758.5453) % 1).astype("f4")
+        w = wild(x, y).astype("f4")
+        rough = free(x, y) + 0.16 * over(tiny, x, y, 30) + 0.10 * over(small, x, y, 45) - 1.5 * seam(x, y)
+        out["z"] = (out["z"] * (1 - w) + rough * w).astype("f4")
+        out["foot"] = np.where(w > 0.02, np.minimum(out["foot"], -3 * w), out["foot"]).astype("f4")
+        out["wild"] = w
+        return out
+
+    def field(self, key, x, y, order=1):
+        at = [(np.asarray(y) - NEAR) / CELL, (np.asarray(x) - LEFT) / CELL]
+        return map_coordinates(self.f[key], at, order=order, mode="nearest")
+
+    def __call__(self, x, y):
+        x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+        inside = (x > LEFT) & (x < RIGHT - 1) & (y > NEAR) & (y < FAR - 1)
+        return np.where(inside, self.field("z", x, y), free(x, y))
+
+
+def look(out, far=None):
+    """The view from the camera, each column marched over the land: walls, water, and which part of the sky each pool shows."""
+    from PIL import Image
+
+    p, t, (w, h) = Paddies(), np.tan(np.radians(HALF)), (960, 600)
+    d = np.geomspace(66, 262, 3600)
+    y, x = np.meshgrid(d, np.linspace(-1, 1, w) * t, indexing="ij")
+    x = x * y
+    z = p(x, y)
+    foot, rise, wood = p.field("foot", x, y), p.field("rise", x, y), p.field("wild", x, y)
+    gx, gy = np.gradient(z, axis=1) / np.gradient(x, axis=1), np.gradient(z, axis=0) / np.gradient(y, axis=0)
+    lit = np.clip((gx * 0.6 - gy * 0.45 + 0.6) / np.sqrt(1 + gx * gx + gy * gy), 0.1, 1)[..., None]
+    down = np.arctan2(EYE - z, np.hypot(x, y))
+    shine = 0.04 + 0.96 * (1 - np.sin(down)) ** 5
+    c = np.where((foot > 0)[..., None], np.stack([0.10 + shine, 0.09 + shine, 0.08 + 1.05 * shine], -1), np.where((rise > 0.02)[..., None], (0.42, 0.25, 0.14), (0.30, 0.36, 0.13)) * lit)
+    c = np.where((wood > 0.4)[..., None], np.array((0.10, 0.17, 0.05)) * lit, c)
+    a, v = np.radians(PITCH), z - EYE
+    row = h / 2 - (v * np.cos(a) - y * np.sin(a)) / (y * np.cos(a) + v * np.sin(a)) / t * w / 2
+    img, top = np.zeros((h, w, 3)), np.full(w, h)
+    img[:] = np.linspace(0.95, 0.75, h)[:, None, None] * np.array((0.9, 0.95, 1.0))
+    for i in range(len(d)):
+        r = np.clip(np.round(row[i]).astype(int), 0, h)
+        for q in np.flatnonzero(r < top):
+            img[r[q] : top[q], q] = c[i, q]
+        top = np.minimum(top, r)
+    Image.fromarray((np.clip(img, 0, 1) ** (1 / 1.6) * 255).astype("u1")).save(out, quality=92)
+    print("water share", (foot > 0).mean().round(2))
+
+
+if __name__ == "__main__":
+    look(sys.argv[1])
