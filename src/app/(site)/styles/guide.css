@@ -82,7 +82,7 @@
 .ks .gd-text ul {
   display: grid;
   gap: 12px;
-  padding-left: 1.15em;
+  padding-inline-start: 1.15em;
   list-style: disc;
 }
 .ks .gd-text li::marker {
@@ -104,14 +104,15 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .ks .gd-text :is(th, td) {
-  padding: 13px 20px 13px 0;
+  padding-block: 13px;
+  padding-inline: 0 20px;
   font-size: 16px;
   line-height: 1.4;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 .ks .gd-text tr > :last-child {
-  padding-right: 0;
+  padding-inline-end: 0;
 }
 .ks .gd-text tbody tr {
   border-top: 1px solid var(--sp-line);
@@ -151,6 +152,9 @@
   margin: 5px 0 3px;
   border-radius: 3px;
   background: linear-gradient(90deg, var(--sp-good) var(--rate), var(--sp-tray) var(--rate));
+}
+.ks [dir="rtl"] .gd-rate i {
+  background: linear-gradient(270deg, var(--sp-good) var(--rate), var(--sp-tray) var(--rate));
 }
 .ks .gd-text figcaption {
   max-width: 44em;

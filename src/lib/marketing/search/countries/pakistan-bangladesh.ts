@@ -1,4 +1,6 @@
 // Pakistan and Bangladesh. Sources and confidence: docs/search/pakistan-bangladesh.md.
+import { BANGLADESH_BN } from "./bangladesh.bn";
+import { PAKISTAN_UR } from "./pakistan.ur";
 import type { Country } from "./types";
 
 const CHECKED = "2026-12-24";
@@ -12,6 +14,7 @@ export const PAKISTAN: Country = {
   door: "IBA's cutoffs by program, and the average at LUMS",
   zone: "Asia/Karachi",
   city: "Karachi",
+  cityIn: "کراچی",
   checked: CHECKED,
   en: {
     title: "SAT scores for IBA, LUMS and NUST programs | Karman Prep",
@@ -124,7 +127,7 @@ export const PAKISTAN: Country = {
     money: [
       {
         name: "LUMS National Outreach Programme",
-        rule: "Full tuition, and up to 40% more for hostel, food and books, for students with 80% in Matric and financial need. In your first year of FSc or A Levels, apply for its Summer Coaching Session. In your last year, you can still be considered if you ask for financial aid when you apply to LUMS.",
+        rule: "Full tuition, and up to 40% more for hostel, food and books, for students with at least 80% in Matric and financial need. In your first year of FSc or A Levels, apply for its Summer Coaching Session. In your last year, you can still be considered if you ask for financial aid when you apply to LUMS.",
         now: {
           text: "The first-year deadline is February 23, 2027, to start in fall 2028.",
           until: "2027-02-23",
@@ -192,7 +195,7 @@ export const PAKISTAN: Country = {
     questions: [
       [
         "How do U.S. universities read my FSc marks?",
-        "Each one has its own way. Texas State University counts marks of 60 to 100 as a U.S. A, and 50 to 59 as a B.",
+        "Each one has its own way. Texas State University counts marks of 60% to 100% as a U.S. A, and 50% to 59% as a B.",
       ],
       [
         "Do my A Levels earn college credit?",
@@ -212,6 +215,7 @@ export const PAKISTAN: Country = {
       link: ["EducationUSA Pakistan", "https://www.educationusa.pk/"],
     },
   },
+  ur: PAKISTAN_UR,
 };
 
 export const BANGLADESH: Country = {
@@ -220,6 +224,7 @@ export const BANGLADESH: Country = {
   door: "Which test 1000 lets you skip, and dates that miss HSC",
   zone: "Asia/Dhaka",
   city: "Dhaka",
+  cityIn: "ঢাকার",
   checked: CHECKED,
   en: {
     title: "SAT scores by program, for Bangladesh | Karman Prep",
@@ -254,7 +259,7 @@ export const BANGLADESH: Country = {
       },
       {
         name: "Mississippi's award for science majors",
-        rule: "Another $2,000 a year for four years, for a 1300 with a 3.5 average in a science, computing or engineering major. You can't add it to an award above $20,000.",
+        rule: "Another $2,000 a year for four years, for a 1300 with a 3.5 average on the U.S. scale in a science, computing or engineering major. You can't add it to an award above $20,000.",
         url: "https://olemiss.edu/global/international-students-oge/scholarships-international-students/",
       },
     ],
@@ -310,8 +315,9 @@ export const BANGLADESH: Country = {
       ],
     ],
     help: {
-      text: "EducationUSA gives free advice at the American Center and EMK Center in Dhaka, and at the American Corners in Chattogram and Rajshahi.",
+      text: "EducationUSA advises students at the American Center and EMK Center in Dhaka, and at the American Corners in Chattogram and Rajshahi. Many of its sessions are free. Some services may have a fee, so ask first.",
       link: ["EducationUSA Bangladesh", "https://bd.usembassy.gov/educationusa-bangladesh/"],
     },
   },
+  bn: BANGLADESH_BN,
 };

@@ -5,8 +5,9 @@
 // 2026-12-24).
 
 import type { Program } from "../programs";
+import type { OtherLang } from "./languages";
 
-export type Lang = "en" | "fr";
+export type { Lang, OtherLang } from "./languages";
 
 export type Link = readonly [label: string, url: string];
 
@@ -64,14 +65,13 @@ export type Country = {
   zone: string;
   /** The city that clock is named for on the page. */
   city: string;
-  /** The same in French, with its article: d'Alger. */
-  cityFr?: string;
+  /** The same in the country's other language, as its table says it: d'Alger. */
+  cityIn?: string;
   checked: string;
   /** What is behind its door on the list of countries (/sat-prep). */
   door: string;
   /** Test days with no center here on the day we checked. */
   without?: readonly string[];
   en: CountryPage;
-  /** The same page in French, where people search in French. */
-  fr?: CountryPage;
-};
+  /** The same page in the language students there study in. */
+} & Partial<Record<OtherLang, CountryPage>>;

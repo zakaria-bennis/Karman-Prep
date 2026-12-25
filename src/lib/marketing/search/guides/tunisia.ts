@@ -233,7 +233,7 @@ export const TUNISIA_GUIDE: Guide = {
               "Get your school marks translated. Choose 8 to 10 universities. Draft your main essay. Ask two teachers.",
             ],
             ...APPLYING,
-            ["May 1, 2028", "The day to accept one offer."],
+            ["May 1, 2028", "The last day to accept one offer."],
             [
               AFTER_YES[0],
               `${AFTER_YES[1]} Open your study file at the bank. Don't wait for the bac.`,

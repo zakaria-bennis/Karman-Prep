@@ -1,15 +1,14 @@
 // The words every country page shares, in each language it is written in. What is particular to one country
 // is in its own file beside this one.
-import { nextGoal, reachOf, type Field, type Program } from "../programs";
+import { nextGoal, reachOf, usd, whoIs, type Field, type Program } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
-import type { Lang } from "./types";
+import { AR } from "./words.ar";
+import { BN } from "./words.bn";
+import { HI } from "./words.hi";
+import { UR } from "./words.ur";
+import { finished, type Lang } from "./languages";
 
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const dollars = (n: number) => `${n.toLocaleString("fr-FR").replace(/\s/g, "\u00a0")}\u00a0$`;
-
-/** "IBA Karachi, BBA": the program too, where one university has several in a list. */
-const whoIs = (p: Program, name: string) =>
-  p.cut || (p.range && p.name !== "Every major") ? `${p.at}, ${name}` : p.at;
 
 const EN = {
   yours: "Your SAT score",
@@ -31,6 +30,8 @@ const EN = {
     nursing: "Nursing and pharmacy",
     aid: "Full financial aid",
   } as Record<Field, string>,
+  /** Between a university and its country. */
+  comma: ", ",
   lands: { lebanon: "Lebanon", italy: "Italy", saudi: "Saudi Arabia", hongkong: "Hong Kong" },
   programNames: {} as Record<string, string>,
   number: (p: Program) =>
@@ -134,6 +135,7 @@ const FR: typeof EN = {
     nursing: "Soins infirmiers et pharmacie",
     aid: "Aide financière complète",
   },
+  comma: ", ",
   lands: {
     lebanon: "Liban",
     italy: "Italie",
@@ -232,7 +234,10 @@ const FR: typeof EN = {
   find: "Chercher un centre d'examen",
 };
 
-export const WORDS: Record<Lang, typeof EN> = { en: EN, fr: FR };
+const WRITTEN: Record<Lang, typeof EN> = { en: EN, fr: FR, bn: BN, ur: UR, hi: HI, ar: AR };
+export const WORDS = Object.fromEntries(
+  Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])
+) as typeof WRITTEN;
 export type CountryWords = typeof EN;
 
 /** The page that lists every country (/sat-prep). */

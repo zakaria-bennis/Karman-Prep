@@ -3,7 +3,14 @@
 import { INDIA, KENYA } from "./india-kenya";
 import { ALGERIA, EGYPT, MOROCCO, TUNISIA } from "./north-africa";
 import { BANGLADESH, PAKISTAN } from "./pakistan-bangladesh";
-import type { Country, Lang } from "./types";
+import { finished, OTHER_LANGS } from "./languages";
+import type { Country, Lang, OtherLang } from "./types";
+
+/** Each version of a page, with the last touch its language needs. */
+function inEachLanguage(c: Country): Country {
+  const other = OTHER_LANGS.find((l) => c[l]);
+  return other ? { ...c, [other]: finished(other, c[other]) } : c;
+}
 
 export const COUNTRIES: readonly Country[] = [
   INDIA,
@@ -14,16 +21,19 @@ export const COUNTRIES: readonly Country[] = [
   ALGERIA,
   TUNISIA,
   KENYA,
-];
+].map(inEachLanguage);
 
 export const countryAt = (slug: string) => COUNTRIES.find((c) => c.slug === slug);
 
-export const pathOf = (c: Pick<Country, "slug">, lang: Lang = "en") =>
-  lang === "fr" ? `/sat-prep/${c.slug}/fr` : `/sat-prep/${c.slug}`;
+/** The one other language a country's page is written in, if there is one. */
+export const otherLangOf = (c: Country): OtherLang | undefined => OTHER_LANGS.find((l) => c[l]);
 
-/** Each language a page is written in, for the search engines (hreflang). Only versions of one page point at
- *  each other: Kenya's page is not another version of Egypt's. */
+export const pathOf = (c: Pick<Country, "slug">, lang: Lang = "en") =>
+  lang === "en" ? `/sat-prep/${c.slug}` : `/sat-prep/${c.slug}/${lang}`;
+
+/** Each language a page is written in, for the switch and the search engines (hreflang). Only versions of one
+ *  page point at each other: Kenya's page is not another version of Egypt's. */
 export function languagesOf(c: Country): Record<string, string> | undefined {
-  if (!c.fr) return undefined;
-  return { en: pathOf(c), fr: pathOf(c, "fr"), "x-default": pathOf(c) };
+  const other = otherLangOf(c);
+  return other && { en: pathOf(c), [other]: pathOf(c, other), "x-default": pathOf(c) };
 }

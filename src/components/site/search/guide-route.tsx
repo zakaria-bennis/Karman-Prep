@@ -7,21 +7,22 @@ import { jsonLd, pageMeta, SHARE_PICTURE } from "@/components/site/meta";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { centralDay } from "@/lib/dates/test-day";
 import { countryAt } from "@/lib/marketing/search/countries";
-import type { Lang } from "@/lib/marketing/search/countries/types";
+import { isLang } from "@/lib/marketing/search/countries/languages";
 import { guideAt, guideLanguages, guidePath } from "@/lib/marketing/search/guides";
 import Guide from "./Guide";
 
 type Props = { params: Promise<{ country: string }> };
 
-export async function guideMeta({ params }: Props, lang: Lang): Promise<Metadata> {
-  const guide = guideAt((await params).country, lang);
-  if (!guide) return {};
+export async function guideMeta({ params }: Props, lang: string): Promise<Metadata> {
+  const guide = isLang(lang) && guideAt((await params).country, lang);
+  if (!isLang(lang) || !guide) return {};
   const meta = pageMeta(guidePath(guide.slug, lang), guide.title, guide.description);
   return { ...meta, alternates: { ...meta.alternates, languages: guideLanguages(guide.slug) } };
 }
 
-export async function GuideRoute({ params, lang }: Props & { lang: Lang }) {
+export async function GuideRoute({ params, lang }: Props & { lang: string }) {
   const { country: slug } = await params;
+  if (!isLang(lang)) notFound();
   const guide = guideAt(slug, lang);
   const country = countryAt(slug);
   if (!guide || !country) notFound();

@@ -21,6 +21,7 @@ export default function Worth({ lang }: { lang: Lang }) {
         <input
           id={id}
           type="range"
+          dir="ltr"
           min={800}
           max={SCORE.max}
           step={SCORE.step}

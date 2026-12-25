@@ -2,19 +2,25 @@
 // says what we could not confirm.
 import { describe, expect, it } from "vitest";
 import { GUIDE_PAGES, ROUTES, SITE_PAGES } from "@/components/site/routes";
-import { COUNTRIES, countryAt, languagesOf, pathOf } from "./index";
-import type { CountryPage, Lang } from "./types";
+import { COUNTRIES, countryAt, languagesOf, otherLangOf, pathOf } from "./index";
+import { LANGUAGES, OTHER_LANGS, type Lang } from "./languages";
+import type { CountryPage } from "./types";
 import { nextGoal } from "../programs";
 import { SAT_TESTS } from "../sat-tests";
 import { WORDS } from "./words";
 
 const PAGES = COUNTRIES.flatMap((c) =>
-  (["en", "fr"] as Lang[]).flatMap((lang) => {
+  (Object.keys(LANGUAGES) as Lang[]).flatMap((lang) => {
     const page = c[lang];
     return page ? [{ c, lang, page, at: pathOf(c, lang) }] : [];
   })
 );
-const IN_FRENCH: Record<string, string> = {
+/** The country's name in its other language. */
+const ITS_NAME: Record<string, string> = {
+  india: "भारत",
+  pakistan: "پاکستان",
+  bangladesh: "বাংলাদেশ",
+  egypt: "مصر",
   morocco: "Maroc",
   algeria: "Algérie",
   tunisia: "Tunisie",
@@ -33,7 +39,7 @@ describe("the country pages", () => {
   });
 
   it.each(PAGES)("$at names its own country in every heading", ({ c, lang, page }) => {
-    const name = lang === "fr" ? IN_FRENCH[c.slug] : c.name;
+    const name = lang === "en" ? c.name : ITS_NAME[c.slug];
     for (const words of [page.headline, page.taking.headline, page.description])
       expect(words).toContain(name);
     const others = COUNTRIES.filter((o) => o !== c).map((o) => o.name);
@@ -101,9 +107,61 @@ describe("the country pages", () => {
     expect(languagesOf(countryAt("kenya")!)).toBeUndefined();
   });
 
-  it("has every shared word in French too, none left in English", () => {
+  // the founder's own rule, 2026-12-25: every country but Kenya, where school is in English
+  it("are each in a second language, but Kenya's", () => {
+    expect(COUNTRIES.filter((c) => !otherLangOf(c)).map((c) => c.slug)).toEqual(["kenya"]);
+  });
+
+  it.each(PAGES.filter((p) => p.lang !== "en"))(
+    "$at holds the English page's facts: links, days, scores and numbers",
+    ({ c, lang, page }) => {
+      const facts = (p: CountryPage) => ({
+        rules: rulesOf(p).map((r) => [r.url, r.now?.until]),
+        programs: p.home?.programs.map((x) => [x.url, x.range, x.least, x.cut, x.average]),
+        school: p.school.items.length,
+        until: p.taking.best.until,
+        cities: p.taking.cities.length,
+        questions: p.questions.length,
+        help: p.help.link[1],
+      });
+      expect(facts(page)).toEqual(facts(c.en));
+      // 9,000 and 9 000 are one number, and 2025-26 and 2025-2026 one year
+      const numbers = (s: string) =>
+        (
+          s
+            .replace(/(\d)[,\u00a0](?=\d{3}(?!\d))/g, "$1")
+            .replace(/-20(?=\d\d\b)/g, "-")
+            .match(/\d+/g) ?? []
+        )
+          .sort()
+          .join();
+      const said = (p: CountryPage) => [
+        ...rulesOf(p).flatMap((r) => [`${r.name} ${r.rule}`, r.now?.text ?? ""]),
+        ...(p.home?.programs.map((x) => x.note ?? "") ?? []),
+        ...p.school.items.map((i) => i.join(" ")),
+        ...Object.keys(p.taking.clash).map((d) => p.taking.clash[d]),
+        p.home?.how ?? "",
+        p.taking.best.text,
+        p.taking.centers,
+        p.taking.pay,
+        p.taking.id,
+        // Morocco's French page asks whether Karman is in French, in place of one of the English ones
+        ...(lang === "fr" ? [] : p.questions.map((q) => q.join(" "))),
+        p.help.text,
+      ];
+      const en = said(c.en);
+      expect(
+        said(page).flatMap((s, i) => (numbers(s) === numbers(en[i]) ? [] : [s, en[i]]))
+      ).toEqual([]);
+    }
+  );
+
+  it.each(OTHER_LANGS)("has every shared word in %s too, none left in English", (lang) => {
     for (const key of Object.keys(WORDS.en) as (keyof typeof WORDS.en)[])
-      if (typeof WORDS.en[key] === "string" && !["testDay", "questions"].includes(key))
-        expect(WORDS.fr[key], key).not.toBe(WORDS.en[key]);
+      if (
+        typeof WORDS.en[key] === "string" &&
+        !["testDay", "comma", ...(lang === "fr" ? ["questions"] : [])].includes(key)
+      )
+        expect(WORDS[lang][key], key).not.toBe(WORDS.en[key]);
   });
 });

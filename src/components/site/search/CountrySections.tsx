@@ -1,4 +1,4 @@
-// A country page (/sat-prep/<country>, and its French version). 1: a score against real programs, those at
+// A country page (/sat-prep/<country>, and its other language). 1: a score against real programs, those at
 // home first. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
 // visitor's own school system to the SAT. 5: taking it there: each test day against the national exams,
 // centers, paying, ID. 6: questions, and the free practice test. Facts and words:
@@ -28,12 +28,12 @@ export default function CountrySections({
   lang: Lang;
   today: string;
 }) {
-  const page = (lang === "fr" && country.fr) || country.en;
+  const page = country[lang] ?? country.en;
   const W = WORDS[lang];
   const tests = testsFrom(today);
   const guide = guideAt(country.slug, lang);
   const { taking, use } = page;
-  const by = W.registerBy((lang === "fr" && country.cityFr) || country.city);
+  const by = W.registerBy((lang !== "en" && country.cityIn) || country.city);
   const hasDate = (t: SatTest) =>
     !country.without?.includes(t.day) && stageOf(t, today) !== "closed";
   const closes = (t: SatTest) => {

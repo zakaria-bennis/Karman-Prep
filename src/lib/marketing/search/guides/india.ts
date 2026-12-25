@@ -48,8 +48,8 @@ import {
 } from "./shared";
 import type { Guide } from "./types";
 
-const PURDUE = "https://admissions.purdue.edu/become-student/international/";
-const ILLINOIS = "https://admissions.illinois.edu/india-application-help/";
+export const PURDUE = "https://admissions.purdue.edu/become-student/international/";
+export const ILLINOIS = "https://admissions.illinois.edu/india-application-help/";
 
 export const INDIA_GUIDE: Guide = {
   slug: "india",
@@ -261,7 +261,7 @@ export const INDIA_GUIDE: Guide = {
             ],
             [
               "May 1, 2028",
-              "The day to accept one offer. CBSE results may come after it: in 2026 they came on [May 13](https://www.cbse.gov.in/cbsenew/documents/Press_Release_revl_21062026.pdf).",
+              "The last day to accept one offer. CBSE results may come after it: in 2026 they came on [May 13](https://www.cbse.gov.in/cbsenew/documents/Press_Release_revl_21062026.pdf).",
             ],
             AFTER_YES,
             [

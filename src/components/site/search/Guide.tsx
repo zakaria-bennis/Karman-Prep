@@ -2,7 +2,8 @@
 // listed beside it. Words: lib/marketing/search/guides. Styles: guide.css.
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { pathOf } from "@/lib/marketing/search/countries";
-import type { Country, Lang } from "@/lib/marketing/search/countries/types";
+import { spokenIn, type Lang } from "@/lib/marketing/search/countries/languages";
+import type { Country } from "@/lib/marketing/search/countries/types";
 import { guideLanguages } from "@/lib/marketing/search/guides";
 import { CHANCES, rateOf } from "@/lib/marketing/search/guides/chances";
 import type { Block, GuideWords } from "@/lib/marketing/search/guides/types";
@@ -129,7 +130,7 @@ export default function Guide({
   const sections = guide.sections.filter((s) => !past(s.until, today));
   return (
     <>
-      <section className="pg-hero sp gd-hero" id="top" lang={lang}>
+      <section className="pg-hero sp gd-hero" id="top" {...spokenIn(lang)}>
         <div className="mist" aria-hidden="true" />
         <div className="sp-open">
           <LanguageSwitch lang={lang} at={guideLanguages(guide.slug)} />
@@ -137,7 +138,7 @@ export default function Guide({
           <p className="sp-lede">{guide.lede}</p>
         </div>
       </section>
-      <section className="sect pg-sect sp gd" aria-label={guide.headline} lang={lang}>
+      <section className="sect pg-sect sp gd" aria-label={guide.headline} {...spokenIn(lang)}>
         <div className="mist" aria-hidden="true" />
         <div className="gd-in">
           <nav className="sp-glass gd-parts" aria-label={W.parts}>

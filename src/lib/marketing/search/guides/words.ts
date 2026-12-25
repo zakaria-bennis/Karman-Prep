@@ -1,5 +1,5 @@
 // The words of a guide's page around the guide itself, and how each language writes its numbers and dates.
-import type { Lang } from "../countries/types";
+import { finished, LANGUAGES, type Lang } from "../countries/languages";
 
 const number = (locale: string) => (n: number) => n.toLocaleString(locale);
 /** From the date's own parts: no time zone can move it. */
@@ -47,12 +47,71 @@ const FR: typeof EN = {
   written: (iso) => `Écrit par Karman Prep. Dernière mise à jour : ${day("fr-FR")(iso)}.`,
 };
 
-export const GUIDE_PAGE: Record<Lang, typeof EN> = { en: EN, fr: FR };
+/** The four below print numbers as English does, digits and commas. */
+const inWords = (lang: Lang, iso: string) => day(LANGUAGES[lang].locale)(iso);
+/** The SAT's two sections keep their English names, as the test prints them. */
+const alike = { rate: EN.rate, sat: EN.sat, dollars: EN.dollars };
 
-/** French keeps a space before : ; ? ! % $ and inside « », and between thousands. A line must never break
- *  there, so each one is made a space that cannot break. */
-export const keepTogether = (text: string) =>
-  text
-    .replace(/ (?=[:;?!%$»])/g, "\u00a0")
-    .replace(/« /g, "«\u00a0")
-    .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+const BN: typeof EN = {
+  ...alike,
+  parts: "এই গাইডে যা আছে",
+  columns: [
+    "বিশ্ববিদ্যালয়",
+    "আন্তর্জাতিক শিক্ষার্থী ভর্তির হার",
+    "SAT",
+    "আন্তর্জাতিক শিক্ষার্থীদের আর্থিক সহায়তা, বছরে",
+  ],
+  aid: "আর্থিক সহায়তা",
+  of: (some, all) => `${enNumber(all)} জনে ${enNumber(some)} জন`,
+  average: "গড়ে",
+  students: (n) => `${enNumber(n)} জন শিক্ষার্থী পেয়েছে`,
+  written: (iso) => `লিখেছে Karman Prep। সর্বশেষ হালনাগাদ: ${inWords("bn", iso)}।`,
+};
+
+const UR: typeof EN = {
+  ...alike,
+  parts: "اس گائیڈ میں",
+  columns: [
+    "یونیورسٹی",
+    "بین الاقوامی طلبہ کو داخلہ",
+    "SAT",
+    "بین الاقوامی طلبہ کے لیے مالی امداد، سالانہ",
+  ],
+  aid: "مالی امداد",
+  of: (some, all) => `${enNumber(all)} میں سے ${enNumber(some)}`,
+  average: "اوسطاً",
+  students: (n) => `${enNumber(n)} طلبہ کے لیے`,
+  written: (iso) => `تحریر: Karman Prep۔ آخری بار اپ ڈیٹ: ${inWords("ur", iso)}۔`,
+};
+
+const HI: typeof EN = {
+  ...alike,
+  parts: "इस गाइड में",
+  columns: [
+    "यूनिवर्सिटी",
+    "अंतरराष्ट्रीय स्टूडेंट्स को एडमिशन",
+    "SAT",
+    "अंतरराष्ट्रीय स्टूडेंट्स को आर्थिक सहायता, सालाना",
+  ],
+  aid: "आर्थिक सहायता",
+  of: (some, all) => `${enNumber(all)} में से ${enNumber(some)}`,
+  average: "औसतन",
+  students: (n) => `${enNumber(n)} स्टूडेंट्स को`,
+  written: (iso) => `लेखक: Karman Prep। आख़िरी अपडेट: ${inWords("hi", iso)}।`,
+};
+
+const AR: typeof EN = {
+  ...alike,
+  parts: "في هذا الدليل",
+  columns: ["الجامعة", "نسبة قبول الطلاب الدوليين", "SAT", "الدعم المالي للطلاب الدوليين سنويًا"],
+  aid: "الدعم المالي",
+  of: (some, all) => `${enNumber(some)} من ${enNumber(all)}`,
+  average: "في المتوسط",
+  students: (n) => `عدد المستفيدين: ${enNumber(n)}`,
+  written: (iso) => `إعداد: Karman Prep. آخر تحديث: ${inWords("ar", iso)}.`,
+};
+
+const WRITTEN: Record<Lang, typeof EN> = { en: EN, fr: FR, bn: BN, ur: UR, hi: HI, ar: AR };
+export const GUIDE_PAGE = Object.fromEntries(
+  Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])
+) as typeof WRITTEN;

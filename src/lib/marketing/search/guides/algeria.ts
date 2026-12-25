@@ -224,7 +224,7 @@ export const ALGERIA_GUIDE: Guide = {
               "Get three years of marks translated. Choose 8 to 10 universities. Draft your main essay. Ask two teachers.",
             ],
             ...APPLYING,
-            ["May 1, 2028", "The day to accept one offer."],
+            ["May 1, 2028", "The last day to accept one offer."],
             [
               "The same week you accept",
               "Ask for your I-20, the form you need for a visa, and book your interview. Don't wait for the bac.",

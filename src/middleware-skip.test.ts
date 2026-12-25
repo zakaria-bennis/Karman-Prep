@@ -21,9 +21,13 @@ const READS_ACCOUNT =
 
 /** The file that draws a path: a page under (site) or at the top of src/app, or a route file. */
 function pageFile(route: string): string | null {
-  // the country pages are drawn from the address, by one file for each language
-  const country = route.match(/^\/sat-prep\/[a-z]+((?:\/fr)?(?:\/us-universities)?)$/);
-  if (country) return path.join(APP, "(site)/sat-prep/[country]", country[1], "page.tsx");
+  // the country pages are drawn from the address, by one file for English and one for every other language
+  const country = route.match(/^\/sat-prep\/[a-z]+(\/[a-z]{2})?(\/us-universities)?$/);
+  if (country) {
+    const [, lang, guide = ""] = country;
+    const under = `${lang ? "/[lang]" : ""}${guide}`;
+    return path.join(APP, "(site)/sat-prep/[country]", under, "page.tsx");
+  }
   const parts = route === "/" ? [] : route.slice(1).split("/");
   const names = ["page.tsx", "page.ts", "route.ts"];
   for (const root of [path.join(APP, "(site)"), APP])

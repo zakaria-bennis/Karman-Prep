@@ -263,11 +263,11 @@
   padding: 0 14px;
   font-size: 16px;
   font-weight: 550;
-  text-align: left;
+  text-align: start;
 }
 .ks .spc-rows :is(td, thead th:not(:first-child)) {
   width: 1%;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 .ks .spc-rows thead th {
@@ -290,10 +290,10 @@
   min-height: 46px;
   padding: 6px 0;
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 .ks .spc-rows tbody th span {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   font-size: 14px;
   color: var(--sp-soft);
 }
@@ -365,6 +365,78 @@
   .ks .sp .sp-lang a:not([aria-current]):hover {
     background: var(--sp-tray);
   }
+}
+
+/* ---- the languages ----
+   Our own faces have no letters for these four, so each one is set in the face its readers' phone or computer
+   already reads it in. SAT, the names of universities and every digit stay in ours. These letters are taller
+   than ours and hang lower, Urdu's most of all: the lines need more room, and none can be pulled closer. */
+.ks .sp:lang(bn),
+.ks .sp :lang(bn) {
+  font-family:
+    var(--font-hanken), "Kohinoor Bangla", "Noto Sans Bengali", "Nirmala UI", Vrinda, sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp:lang(hi),
+.ks .sp :lang(hi) {
+  font-family:
+    var(--font-hanken), "Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", Mangal,
+    sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp:lang(ar),
+.ks .sp :lang(ar) {
+  font-family:
+    var(--font-hanken), system-ui, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp:lang(ur),
+.ks .sp :lang(ur) {
+  font-family:
+    var(--font-hanken), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
+  letter-spacing: 0;
+}
+.ks .sp :is(h1, h2, h3):is(:lang(bn), :lang(hi), :lang(ar)) {
+  font-weight: 700;
+  line-height: 1.32;
+}
+.ks .sp :is(h1, h2, h3):lang(ur) {
+  font-weight: 700;
+  line-height: 1.95;
+}
+.ks .sp :is(p, li, dd, dt, td, th, figcaption, label, b, span):is(:lang(bn), :lang(hi), :lang(ar)) {
+  line-height: 1.7;
+}
+.ks .sp :is(p, li, dd, dt, td, th, figcaption, label, b, span, a, button):lang(ur) {
+  line-height: 2.1;
+}
+.ks .sp .sp-open h1:lang(ur) {
+  margin-top: 12px;
+}
+.ks .sp .gd-parts a:is(:lang(bn), :lang(hi), :lang(ar)) {
+  line-height: 1.45;
+}
+.ks .sp .gd-when :is(th, td):lang(ur) {
+  line-height: 2.1;
+}
+.ks .sp .gd-parts a:lang(ur) {
+  line-height: 1.95;
+}
+/* pulled past the edge on the left, the first digit lines up; on the right the last one would be cut off */
+.ks [dir="rtl"] .spa-score input:not([type="range"]) {
+  letter-spacing: 0;
+  text-indent: 0;
+}
+.ks .sp .spp-more:lang(ur) {
+  padding-top: 8px;
+}
+/* these faces have no weight between medium and bold, and take the bold one */
+.ks .sp :is(.spa > p, .sp-lede):is(:lang(bn), :lang(hi)) {
+  font-weight: 500;
+}
+/* the way on points to where the line goes on */
+.ks [dir="rtl"] .k-arrow-wrap svg {
+  transform: scaleX(-1);
 }
 
 /* ---- the country pages ---- */
@@ -441,7 +513,7 @@
   align-items: center;
   width: 100%;
   min-height: 56px;
-  text-align: left;
+  text-align: start;
 }
 .ks .spp-name {
   padding: 7px 0;
@@ -459,7 +531,7 @@
   font-size: 15.5px;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 .ks .spp-bar {
   position: relative;
@@ -593,10 +665,10 @@
   padding: 8px 12px;
   font-size: 16px;
   font-weight: 550;
-  text-align: left;
+  text-align: start;
 }
 .ks .spm-award :is(td, th:last-child:not([scope="row"])) {
-  text-align: right;
+  text-align: end;
 }
 .ks .spm-award thead th {
   font-size: 14.5px;
@@ -614,10 +686,12 @@
   color: #17151c;
 }
 .ks .spm-award tr[data-on] th {
-  border-radius: 10px 0 0 10px;
+  border-start-start-radius: 10px;
+  border-end-start-radius: 10px;
 }
 .ks .spm-award tr[data-on] td {
-  border-radius: 0 10px 10px 0;
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
 }
 .ks .spm-award > p:last-child {
   font-size: 15.5px;
@@ -683,11 +757,12 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .ks .spw-when :is(th, td) {
-  padding: 13px 28px 13px 0;
+  padding-block: 13px;
+  padding-inline: 0 28px;
   font-size: 16.5px;
   font-weight: 500;
   line-height: 1.5;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 .ks .spw-when tbody :is(th, td:last-child) {
@@ -695,7 +770,7 @@
   white-space: nowrap;
 }
 .ks .spw-when tr > :last-child {
-  padding-right: 0;
+  padding-inline-end: 0;
 }
 .ks .spw-when thead th {
   padding-top: 0;

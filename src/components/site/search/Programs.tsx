@@ -105,12 +105,13 @@ export default function Programs({
                   >
                     <span className="spp-name">
                       <b>{p.at}</b>
-                      {p.land ? `, ${W.lands[p.land]}` : ""}{" "}
+                      {p.land ? `${W.comma}${W.lands[p.land]}` : ""}{" "}
                       <span>{W.programNames[p.name] ?? p.name}</span>
                     </span>
                     <span className="spp-num">{W.number(p)}</span>
                     <span
                       className="spp-bar"
+                      dir="ltr"
                       aria-hidden="true"
                       data-kind={p.range ? "range" : p.average ? "average" : "least"}
                       data-there={score >= reachOf(p) || undefined}

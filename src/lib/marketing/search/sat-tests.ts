@@ -5,7 +5,7 @@
 //   satsuite.collegeboard.org/sat/dates-deadlines
 //   satsuite.collegeboard.org/sat/registration/international-testing/fees   ("through June 2027")
 // sat-tests.test.ts fails when a day here and src/lib/sat-dates-static.ts disagree.
-import type { Lang } from "./countries/types";
+import { LANGUAGES, type Lang } from "./countries/languages";
 
 export const SAT_CHECKED = "2026-12-24";
 export const SAT_DATES_URL = "https://satsuite.collegeboard.org/sat/dates-deadlines";
@@ -43,14 +43,12 @@ export function deadlineAt(day: string): Date {
   return eastern.format(summer) === "23" ? summer : new Date(`${day}T23:59:00-05:00`);
 }
 
-const LOCALE: Record<Lang, string> = { en: "en-US", fr: "fr-FR" };
-
 /** "March 6" or "6 mars": a calendar day, so no time zone can move it. */
 export const dayIn = (lang: Lang, day: string) => dateIn(lang, "UTC", new Date(`${day}T12:00:00Z`));
 
 /** French writes the first of a month "1er mai". */
 function dateIn(lang: Lang, zone: string, at: Date): string {
-  const said = at.toLocaleDateString(LOCALE[lang], {
+  const said = at.toLocaleDateString(LANGUAGES[lang].locale, {
     month: "long",
     day: "numeric",
     timeZone: zone,
@@ -66,7 +64,8 @@ export function deadlineIn(lang: Lang, zone: string, day: string): string {
     .toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone })
     .split(":");
   const h = Number(hour);
-  return lang === "fr"
-    ? `${date}, ${h} h ${minute}`
-    : `${date}, ${h % 12 || 12}:${minute} ${h < 12 ? "a.m." : "p.m."}`;
+  const time = `${h % 12 || 12}:${minute}`;
+  const comma = LANGUAGES[lang].rtl ? "،" : ",";
+  if (h < 12) return `${date}${comma} ${LANGUAGES[lang].morning(time)}`;
+  return lang === "en" ? `${date}, ${time} p.m.` : `${date}${comma} ${h}:${minute}`;
 }

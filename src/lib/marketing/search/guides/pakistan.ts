@@ -188,7 +188,7 @@ export const PAKISTAN_GUIDE: Guide = {
             ...APPLYING,
             [
               "May 1, 2028",
-              "The day to accept one offer. If you're in FSc, first ask in writing if you can start on your Part I marks, because Part II results may come after classes begin.",
+              "The last day to accept one offer. If you're in FSc, first ask in writing if you can start on your Part I marks, because Part II results may come after classes begin.",
             ],
             AFTER_YES,
           ],

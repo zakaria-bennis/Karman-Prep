@@ -48,8 +48,8 @@ import {
 } from "./shared";
 import type { Guide } from "./types";
 
-const EMBASSY = "https://egyptembassy.net/consular-services/military-service/";
-const COUNCIL =
+export const EMBASSY = "https://egyptembassy.net/consular-services/military-service/";
+export const COUNCIL =
   "https://scu.eg/faq_categories/%d8%a7%d9%84%d8%a7%d8%b9%d8%aa%d9%85%d8%a7%d8%af-%d8%a3%d9%88-%d8%a7%d9%84%d8%a7%d8%b9%d8%aa%d8%b1%d8%a7%d9%81-%d8%a8%d8%ac%d8%a7%d9%85%d8%b9%d8%a9-%d8%a3%d8%ac%d9%86%d8%a8%d9%8a%d8%a9/";
 
 export const EGYPT_GUIDE: Guide = {
@@ -178,7 +178,7 @@ export const EGYPT_GUIDE: Guide = {
             ],
             [
               "Your Thanaweya Amma mark matters now",
-              "The council [has told the press](https://www.youm7.com/7381587) that your total can't be more than 5% below that year's minimum for the same faculty at private universities in Egypt. The missions office checks your certificate before it gives a travel permit. Ask both offices about your case, in writing, before you pay a deposit.",
+              "The council [has told the press](https://www.youm7.com/7381587) that your total can't be more than 5% below that year's minimum for the same faculty at private and national (ahleya) universities in Egypt. The missions office checks your certificate before it gives a travel permit. Ask both offices about your case, in writing, before you pay a deposit.",
             ],
             [
               "Your section, and supervision",
@@ -276,7 +276,7 @@ export const EGYPT_GUIDE: Guide = {
               "Choose 8 to 10 universities. Draft your main essay. Ask two teachers.",
             ],
             ...APPLYING,
-            ["May 1, 2028", "The day to accept one offer."],
+            ["May 1, 2028", "The last day to accept one offer."],
             AFTER_YES,
             [
               "The same week",

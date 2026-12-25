@@ -2,8 +2,9 @@
 // An admissions guide as a reader meets it: links that work, and no deadline left up after its day.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { WORDS } from "@/lib/marketing/search/countries/words";
 import { countryAt } from "@/lib/marketing/search/countries";
-import { guideAt, guidePath, GUIDES, GUIDES_FR } from "@/lib/marketing/search/guides";
+import { guideAt, guidePath, GUIDES, TRANSLATED } from "@/lib/marketing/search/guides";
 import CountrySections from "./CountrySections";
 import Guide, { rich } from "./Guide";
 
@@ -41,9 +42,8 @@ it("drops the whole part for this year's applicants once its last deadline is pa
 
 const ALL = [
   ...GUIDES.map((guide) => ({ guide, slug: guide.slug, lang: "en" as const })),
-  ...GUIDES_FR.map((guide) => ({ guide, slug: guide.slug, lang: "fr" as const })),
+  ...TRANSLATED.map(({ guide, lang }) => ({ guide, slug: guide.slug, lang })),
 ];
-const BUTTON = { en: "Take the free practice test", fr: "Passer le test blanc gratuit" };
 
 it("opens in English, with French one press away where there is a French guide", () => {
   const at = (slug: string) => (
@@ -95,7 +95,7 @@ describe.each(ALL)("the $lang guide for $slug", ({ guide, lang }) => {
     const parts = [...container.querySelectorAll<HTMLAnchorElement>(".gd-parts a")];
     expect(parts.length).toBeGreaterThan(8);
     for (const a of parts) expect(container.querySelector(a.hash), a.hash).not.toBeNull();
-    expect(screen.getAllByRole("link", { name: BUTTON[lang] })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: WORDS[lang].test })).toHaveLength(2);
     // no mark of a link or of bold type is left for a reader to see
     expect(container.querySelector(".gd-text")!.textContent).not.toMatch(/\*\*|\]\(|undefined/);
   });

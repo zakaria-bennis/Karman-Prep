@@ -52,10 +52,10 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "The same page for each country: its facts are its own"
   ),
   site(
-    "sat-prep-french",
-    "SAT prep in a country, in French (Morocco shown)",
-    "/sat-prep/morocco/fr",
-    "/sat-prep/[country]/fr"
+    "sat-prep-language",
+    "SAT prep in a country, in its own language (Bangla shown)",
+    "/sat-prep/bangladesh/bn",
+    "/sat-prep/[country]/[lang]"
   ),
   site(
     "us-universities-guide",
@@ -64,10 +64,10 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "/sat-prep/[country]/us-universities"
   ),
   site(
-    "us-universities-guide-french",
-    "Admissions guide for a country, in French (Morocco shown)",
-    "/sat-prep/morocco/fr/us-universities",
-    "/sat-prep/[country]/fr/us-universities"
+    "us-universities-guide-language",
+    "Admissions guide for a country, in its own language (Bangla shown)",
+    "/sat-prep/bangladesh/bn/us-universities",
+    "/sat-prep/[country]/[lang]/us-universities"
   ),
   site("faq", "FAQ", "/faq", "/faq"),
   site("about", "About", "/about", "/about"),

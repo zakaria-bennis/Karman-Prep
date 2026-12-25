@@ -4,7 +4,13 @@
 import type { ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import type { Lang, Rule } from "@/lib/marketing/search/countries/types";
+import {
+  LANGUAGES,
+  OTHER_LANGS,
+  spokenIn,
+  type Lang,
+} from "@/lib/marketing/search/countries/languages";
+import type { Rule } from "@/lib/marketing/search/countries/types";
 
 /** The pages' one yellow button. It opens the free test's own page, which asks for no account. */
 export function TestButton({ label }: { label: string }) {
@@ -18,45 +24,50 @@ export function TestButton({ label }: { label: string }) {
   );
 }
 
-const LANGUAGES = [
-  ["en", "English"],
-  ["fr", "Français"],
-] as const;
-
 /** The first thing in the opening of a page that is written in two languages: both names, side by side, with
  *  the one being read filled in. `at` holds each one's address; a page in one language has none. */
 export function LanguageSwitch({ lang, at }: { lang: Lang; at?: Record<string, string> }) {
   if (!at) return null;
   return (
-    <nav className="sp-glass sp-lang" aria-label={lang === "fr" ? "Langue" : "Language"}>
-      {LANGUAGES.map(([code, name]) => (
-        <a
-          key={code}
-          href={at[code]}
-          hrefLang={code}
-          lang={code}
-          aria-current={code === lang ? "page" : undefined}
-        >
-          {name}
-        </a>
-      ))}
+    <nav className="sp-glass sp-lang" aria-label={LANGUAGES[lang].label} dir="ltr">
+      {(["en", ...OTHER_LANGS] as const)
+        .filter((code) => at[code])
+        .map((code) => (
+          <a
+            key={code}
+            href={at[code]}
+            hrefLang={code}
+            lang={code}
+            aria-current={code === lang ? "page" : undefined}
+          >
+            {LANGUAGES[code].name}
+          </a>
+        ))}
     </nav>
   );
 }
 
 /** `lang` is for a page in another language than the site's own. */
-export function Opening({ lang, children }: { lang?: string; children: ReactNode }) {
+export function Opening({ lang = "en", children }: { lang?: Lang; children: ReactNode }) {
   return (
-    <section className="pg-hero sp" id="top" lang={lang}>
+    <section className="pg-hero sp" id="top" {...spokenIn(lang)}>
       <div className="mist" aria-hidden="true" />
       <div className="sp-open">{children}</div>
     </section>
   );
 }
 
-export function Part({ id, lang, children }: { id: string; lang?: string; children: ReactNode }) {
+export function Part({
+  id,
+  lang = "en",
+  children,
+}: {
+  id: string;
+  lang?: Lang;
+  children: ReactNode;
+}) {
   return (
-    <section className="sect pg-sect sp" aria-labelledby={id} lang={lang}>
+    <section className="sect pg-sect sp" aria-labelledby={id} {...spokenIn(lang)}>
       <div className="mist" aria-hidden="true" />
       <div className="sp-in rv">{children}</div>
     </section>

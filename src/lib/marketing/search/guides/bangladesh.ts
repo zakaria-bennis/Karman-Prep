@@ -47,11 +47,11 @@ import {
 } from "./shared";
 import type { Guide } from "./types";
 
-const TEXAS_STATE =
+export const TEXAS_STATE =
   "https://www.admissions.txst.edu/future-students/international/secondary-credentials/list-by-country/bangladesh.html";
-const HOUSTON =
+export const HOUSTON =
   "https://www.uh.edu/undergraduate-admissions/apply/international/international-freshman/required-secondary-academic-records/";
-const STUDENT_FILE = "https://www.bb.org.bd/mediaroom/circulars/fepd/sep302026fepd-140e.pdf";
+export const STUDENT_FILE = "https://www.bb.org.bd/mediaroom/circulars/fepd/sep302026fepd-140e.pdf";
 
 export const BANGLADESH_GUIDE: Guide = {
   slug: "bangladesh",
@@ -265,7 +265,7 @@ export const BANGLADESH_GUIDE: Guide = {
             ...APPLYING,
             [
               "May 1, 2028",
-              "The day to accept one offer. If you're in HSC, have the university's written yes about your result first.",
+              "The last day to accept one offer. If you're in HSC, have the university's written yes about your result first.",
             ],
             AFTER_YES,
             ["The same week", "Ask your bank what it needs to open a student file."],

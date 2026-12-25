@@ -257,3 +257,10 @@ export function worth(award: Award, score: number) {
   const i = award.tiers.findLastIndex(([from]) => score >= from);
   return { now: i < 0 ? award.base : award.tiers[i][1], next: award.tiers[i + 1] ?? null, tier: i };
 }
+
+/** "$9,500", in every language but French: it is how these universities print it. */
+export const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+/** "IBA Karachi, BBA": the program too, where one university has several in a list. */
+export const whoIs = (p: Program, name: string, comma = ", ") =>
+  p.cut || (p.range && p.name !== "Every major") ? `${p.at}${comma}${name}` : p.at;

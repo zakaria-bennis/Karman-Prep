@@ -269,7 +269,7 @@ export const KENYA_GUIDE: Guide = {
               "If you took KCSE in 2027, send your result to every university the week you get it.",
             ],
             ...APPLYING.slice(5),
-            ["May 1, 2028", "The day to accept one offer."],
+            ["May 1, 2028", "The last day to accept one offer."],
             AFTER_YES,
           ],
         },

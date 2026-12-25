@@ -1,5 +1,6 @@
 // Egypt, Morocco, Algeria and Tunisia. Sources and confidence: docs/search/north-africa.md.
 import type { Program } from "../programs";
+import { EGYPT_AR } from "./egypt.ar";
 import type { Country, Rule } from "./types";
 
 const CHECKED = "2026-12-24";
@@ -104,6 +105,7 @@ export const EGYPT: Country = {
   door: "The scholarship 1450 opens, and AUC's scores",
   zone: "Africa/Cairo",
   city: "Cairo",
+  cityIn: "القاهرة",
   checked: CHECKED,
   en: {
     title: "SAT scores by program, for Egypt | Karman Prep",
@@ -244,6 +246,7 @@ export const EGYPT: Country = {
       ],
     },
   },
+  ar: EGYPT_AR,
 };
 
 export const MOROCCO: Country = {
@@ -254,7 +257,7 @@ export const MOROCCO: Country = {
   // copy of the time zones still has it an hour ahead
   zone: "Etc/GMT",
   city: "Casablanca",
-  cityFr: "de Casablanca",
+  cityIn: "de Casablanca",
   checked: CHECKED,
   en: {
     title: "SAT scores by program, for Morocco | Karman Prep",
@@ -398,7 +401,7 @@ export const ALGERIA: Country = {
   door: "The one center in Algiers, and how to pay the fee",
   zone: "Africa/Algiers",
   city: "Algiers",
-  cityFr: "d'Alger",
+  cityIn: "d'Alger",
   checked: CHECKED,
   en: {
     title: "SAT scores by program, for Algeria | Karman Prep",
@@ -537,7 +540,7 @@ export const TUNISIA: Country = {
   door: "The one spring date that misses the bac, and its two cities",
   zone: "Africa/Tunis",
   city: "Tunis",
-  cityFr: "de Tunis",
+  cityIn: "de Tunis",
   checked: CHECKED,
   without: ["2027-05-01"],
   en: {

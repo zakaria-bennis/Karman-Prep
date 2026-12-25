@@ -1,6 +1,7 @@
 // India and Kenya. Sources and confidence: docs/search/india.md and docs/search/kenya-and-shared-rules.md.
 import { COLLEGE_SAT } from "@/lib/marketing/college-sat";
 import type { Program } from "../programs";
+import { INDIA_HI } from "./india.hi";
 import type { Country } from "./types";
 
 const CHECKED = "2026-12-24";
@@ -33,6 +34,7 @@ export const INDIA: Country = {
   door: "BITS, Jindal and Krea scores, and dates that miss your boards",
   zone: "Asia/Kolkata",
   city: "Delhi",
+  cityIn: "दिल्ली",
   checked: CHECKED,
   en: {
     title: "SAT scores by program for Indian students | Karman Prep",
@@ -230,6 +232,7 @@ export const INDIA: Country = {
       link: ["EducationUSA India", "https://educationusa.in/about-us"],
     },
   },
+  hi: INDIA_HI,
 };
 
 export const KENYA: Country = {

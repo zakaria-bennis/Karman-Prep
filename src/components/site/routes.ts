@@ -48,9 +48,13 @@ export const ROUTES = {
  *  lib/marketing/search/countries, whose test keeps this list the same as theirs. */
 export const SAT_PREP_PAGES = [
   "/sat-prep/india",
+  "/sat-prep/india/hi",
   "/sat-prep/pakistan",
+  "/sat-prep/pakistan/ur",
   "/sat-prep/bangladesh",
+  "/sat-prep/bangladesh/bn",
   "/sat-prep/egypt",
+  "/sat-prep/egypt/ar",
   "/sat-prep/morocco",
   "/sat-prep/morocco/fr",
   "/sat-prep/algeria",
@@ -63,9 +67,13 @@ export const SAT_PREP_PAGES = [
 /** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). */
 export const GUIDE_PAGES = [
   "/sat-prep/india/us-universities",
+  "/sat-prep/india/hi/us-universities",
   "/sat-prep/pakistan/us-universities",
+  "/sat-prep/pakistan/ur/us-universities",
   "/sat-prep/bangladesh/us-universities",
+  "/sat-prep/bangladesh/bn/us-universities",
   "/sat-prep/egypt/us-universities",
+  "/sat-prep/egypt/ar/us-universities",
   "/sat-prep/morocco/us-universities",
   "/sat-prep/morocco/fr/us-universities",
   "/sat-prep/algeria/us-universities",

@@ -119,6 +119,7 @@ export function ScoreAsk({
         />
         <input
           type="range"
+          dir="ltr"
           aria-label={W.yours}
           min={800}
           max={SCORE.max}
