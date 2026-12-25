@@ -181,8 +181,8 @@ class Built:
             bpy.context.scene.collection.objects.link(o)
 
 
-PLAIN = dict(white=(0.60, 0.585, 0.54), green=(0.022, 0.062, 0.040), dark=(0.030, 0.029, 0.027), tar=(0.020, 0.019, 0.018), wood=(0.150, 0.118, 0.080), sheet=(0.30, 0.31, 0.31), red=(0.24, 0.035, 0.022), sail=(0.21, 0.075, 0.042), foil=(0.52, 0.53, 0.52), plaster=(0.56, 0.54, 0.48), blue=(0.20, 0.33, 0.42))
-SCANS = dict(brick=("red_brick_03", 2.4, 0.505, 0.72, 0.62), brown=("red_brick_03", 2.4, 0.52, 0.5, 0.42), tiles=("clay_roof_tiles", 3.2, 0.497, 0.95, 0.70), slate=("clay_roof_tiles", 3.2, 0.56, 0.12, 0.34), thatch=("withered_grass", 3.0, 0.49, 0.38, 0.30))
+PLAIN = dict(white=(0.60, 0.585, 0.54), green=(0.022, 0.062, 0.040), dark=(0.030, 0.029, 0.027), tar=(0.020, 0.019, 0.018), wood=(0.150, 0.118, 0.080), sheet=(0.30, 0.31, 0.31), red=(0.24, 0.035, 0.022), sail=(0.21, 0.075, 0.042), foil=(0.52, 0.53, 0.52), plaster=(0.56, 0.54, 0.48), blue=(0.27, 0.32, 0.34), rust=(0.135, 0.080, 0.055))
+SCANS = dict(brick=("red_brick_03", 2.4, 0.505, 0.72, 0.62), brown=("red_brick_03", 2.4, 0.52, 0.5, 0.42), tiles=("clay_roof_tiles", 3.2, 0.497, 0.95, 0.70), slate=("clay_roof_tiles", 3.2, 0.56, 0.12, 0.34), old=("clay_roof_tiles", 3.2, 0.503, 0.58, 0.44), thatch=("withered_grass", 3.0, 0.49, 0.38, 0.30))
 
 
 def stuff(m, kind, light):
@@ -211,7 +211,7 @@ def stuff(m, kind, light):
         rough.inputs["Distance"].default_value = 0.06
         p.put(p.relief(asset, metres), rough.inputs["Height"])
         p.put(rough.outputs[0], p.body.inputs["Normal"])
-        if kind in ("tiles", "slate", "thatch"):  # moss, most of it low down and on the side away from the sun
+        if kind in ("tiles", "old", "slate", "thatch"):  # moss, most of it low down and on the side away from the sun
             c = p.mix(p.ramp(patch, (0.50, 0.0), (0.68, 0.62)), c, (0.060, 0.066, 0.030, 1))
     else:
         c = (*PLAIN[kind], 1)

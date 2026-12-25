@@ -139,15 +139,16 @@ side = across * (ahead * 0.52 + 3)
 s, a = side.ravel(), ahead.ravel()
 edge = plot(s, a)[1].reshape(side.shape)
 wood = wooded(side, ahead)
-turf = m.sheet("land", side, ahead, ground(side, ahead), [("path", np.clip(1.6 - edge, 0, 1)), ("tea", planted(side, ahead)), ("road", np.clip((2.6 - road(side, ahead)) / 0.8, 0, 1) * (1 - wood)), ("wood", wood), ("far", np.clip((ahead - FAR * 0.9) / (FAR * 0.1), 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 300) + 0.16 * m.over(small, side, ahead, 70), 0, 1))])
+turf = m.sheet("land", side, ahead, ground(side, ahead), [("path", np.clip(1.6 - edge, 0, 1)), ("tea", planted(side, ahead)), ("road", np.clip((1.9 + 0.5 * m.over(small, side, ahead, 400) - road(side, ahead)) / 0.8, 0, 1) * (1 - wood)), ("wood", wood), ("far", np.clip((ahead - FAR * 0.9) / (FAR * 0.1), 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 300) + 0.16 * m.over(small, side, ahead, 70), 0, 1))])
 p = m.Paint("land")
 earth = p.mix(p.ramp(p.relief("withered_grass", 3.1, 0.7), (0.40, 0.15), (0.62, 0.9)), p.tone(p.scan("red_laterite_soil_stones", "diff", 2.3), 0.512, 0.60, 0.62), p.tone(p.scan("withered_grass", "diff", 2.6), 0.495, 0.75, 0.42))
 grass = p.mix(p.number("blot"), p.tone(p.scan("leafy_grass", "diff", 4), 0.515, 1.0, 0.9), p.tone(p.scan("leafy_grass", "diff", 7, 0.8), 0.50, 0.95, 0.62))
+grass = p.mix(1.0, grass, (0.50, 0.80, 0.42, 1), "MULTIPLY")  # the scans are of a dry summer
 wild = p.mix(p.ramp(p.sum("ADD", p.relief("leafy_grass", 5, 0.4), p.sum("MULTIPLY", p.number("blot"), 0.5)), (0.18, 0.0), (0.55, 1.0)), p.mix(0.6, p.tone(earth, 0.51, 0.55, 0.55), grass), grass)
-under = p.mix(p.ramp(p.number("path"), (0.2, 0.0), (0.8, 1.0)), p.mix(1.0, earth, (0.40, 0.38, 0.34, 1), "MULTIPLY"), wild)
+under = p.mix(p.ramp(p.number("path"), (0.2, 0.0), (0.8, 1.0)), p.mix(1.0, earth, (0.40, 0.38, 0.34, 1), "MULTIPLY"), p.mix(p.ramp(p.number("blot"), (0.45, 0.25), (0.75, 0.9)), p.mix(1.0, earth, (0.55, 0.46, 0.40, 1), "MULTIPLY"), wild))
 near = p.mix(p.ramp(p.number("tea"), (0.3, 0.0), (0.7, 1.0)), wild, under)
 near = p.mix(p.number("wood"), near, p.mix(1.0, grass, (0.45, 0.5, 0.4, 1), "MULTIPLY"))
-near = p.mix(p.number("road"), near, p.tone(p.scan("red_laterite_soil_stones", "diff", 3.7), 0.505, 0.62, 0.95))
+near = p.mix(p.number("road"), near, p.tone(p.scan("red_laterite_soil_stones", "diff", 3.7), 0.512, 0.60, 0.78))
 true = p.mix(0.45, p.tone(p.seen(land), 0.503, 0.95, 1.0), (0.050, 0.082, 0.024, 1))
 true = p.mix(1.0, true, p.ramp(p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 0.45, 6.0).outputs[0], (0.36, 0.30), (0.62, 1.35)), "MULTIPLY")  # bushes, too far to stand one by one
 p.put(p.mix(p.number("far"), near, true), p.body.inputs["Base Color"])
@@ -241,6 +242,7 @@ ok = rng.uniform(size=len(x)) < np.clip(wooded(x, y) * (0.55 + 0.3 * m.over(smal
 stand("woods", crowns, x[ok][:90000], y[ok][:90000], np.clip(rng.lognormal(math.log(11), 0.33, ok.sum()), 4, 24)[:90000])
 
 # ---- the houses
+built = []
 for n, (u0, v0) in enumerate(homes):
     for k in range((9, 7, 5, 6, 3)[n]):
         r = np.random.default_rng(70 + 10 * n + k)
@@ -252,7 +254,10 @@ for n, (u0, v0) in enumerate(homes):
             if col != 1:
                 u, v = u - g[1] * 5 * np.sign(col - 1), v + g[0] * 5 * np.sign(col - 1)
         u, v = u + g[0] * (row * 17 + r.normal(0, 2)), v + g[1] * (row * 17 + r.normal(0, 2))
-        polder.house(m, ground, light, float(u[0]), float(v[0]), math.atan2(g[0], -g[1]) + r.normal(0, 0.06), r.uniform(15, 27), r.uniform(6, 7.5), 2.7, r.uniform(1.5, 2.2), skin=("plaster", "blue", "plaster", "white")[int(r.integers(4))], cover="tiles" if r.uniform() < 0.6 else "sheet", lit=0.75, seed=k, plain=True)
+        if any(math.hypot(u[0] - a, v[0] - b) < 25 for a, b in built):
+            continue
+        built.append((u[0], v[0]))
+        polder.house(m, ground, light, float(u[0]), float(v[0]), math.atan2(g[0], -g[1]) + r.normal(0, 0.06), r.uniform(15, 27), r.uniform(6, 7.5), 2.7, r.uniform(1.5, 2.2), skin=("plaster", "blue", "plaster", "white")[int(r.integers(4))], cover=("old", "old", "rust", "sheet", "slate")[int(r.integers(5))], lit=0.75, seed=k, plain=True)
 
 if light == "night":  # the hour of sunrise, east-south-east: rose bands where the sun will come, left, everything else blue
     m.photographed("industrial_sunset_02_puresky", 33, 7, 0.55, (1, 0.55, 0.36), 0.36, shown=0.8, angle=24)

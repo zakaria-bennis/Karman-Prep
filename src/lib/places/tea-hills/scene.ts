@@ -10,11 +10,13 @@ vec2 stir(vec2 at, float far) { return at; }
 // how far the air reaches at an edge: between twigs the land behind shows, though the distance there says "twig"
 float beyond(vec2 at, float z) {
   vec2 d = 1.5 / uPlate;
+  float most = z, next = z; // the second farthest of its neighbours: one dot alone is a gap in a crown, not the land behind
   for (int i = 0; i < 4; i++) {
     float o = far(at + (i < 2 ? vec2(d.x, 0.) : vec2(0., d.y)) * (i % 2 == 0 ? 1. : -1.));
-    if (o < 50000.) z = max(z, o); // never the sky
+    if (o > 50000.) continue; // never the sky
+    if (o > most) { next = most; most = o; } else if (o > next) next = o;
   }
-  return min(z, 6800.); // the farthest hill
+  return min(next, 6800.); // the farthest hill
 }
 // mist that fills the valleys to one height, so that the hills stand out of it: 0 none, 1 nothing to see behind it. Its banks lie
 // across the view, long and low, and slide with the wind; its top is uneven by a few metres
