@@ -1,5 +1,5 @@
-/* The olive plain below Ostuni in Puglia, rows of old trees on red earth down to the Adriatic: under slow clouds, and at
-   sunrise with the sun just beyond the right edge (scripts/dev/olive-grove-scene.py).
+/* The olive plain below Ostuni in Puglia, seen from the hill: old trees in rows, walls, a white track and farms down to the
+   Adriatic: under slow clouds, and at sunrise with the sun just beyond the right edge (scripts/dev/olive-grove-scene.py).
    Wind: light, 3 m/s, the way the clouds go (DOWNWIND, sky.ts): gusts turn the leaves silver as they cross the rows, cloud
    shadows pass at 7 m/s; earth, walls and trunks lie still. */
 import { loadPlate } from "@/lib/places/plate";
@@ -12,7 +12,7 @@ float gusts(vec2 ground) {
   return noise((ground - by) / vec2(150., 210.)) * .6 + noise((ground - by * .9) / 47.) * .4;
 }
 vec2 stir(vec2 at, float far) {
-  float much = mask(at) * smoothstep(420., 90., far);
+  float much = mask(at) * smoothstep(700., 150., far);
   if (much <= 0.) return at;
   float z = soft(at), blow = smoothstep(.40, .66, gusts(normalize(look(at)).xy * min(z, 600.)));
   // outer twigs nod about once a second, each crown in its own time; a bough's own sway is slower
@@ -27,7 +27,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // by day the shadows of the clouds, wide and soft, cross the plain
     float over = DOWNWIND * 7. * uTime;
     float shade = noise((ground - vec2(over, 0.)) / 5200.) * .7 + noise((ground - vec2(over, uTime * .6)) / 1900.) * .3;
-    light *= mix(1., mix(1.08, .66, smoothstep(.46, .60, shade)), uLight * smoothstep(6500., 3000., far));
+    light *= mix(1., mix(1.08, .66, smoothstep(.46, .60, shade)), uLight * smoothstep(12000., 6000., far));
     // a gust goes through the crowns, and where it is they show the pale side of their leaves
     float silver = mask(at) * smoothstep(.50, .66, gusts(ground)) * smoothstep(2200., 200., far);
     light *= 1. + silver * mix(vec3(.46, .42, .40), vec3(.40, .39, .42), uLight);

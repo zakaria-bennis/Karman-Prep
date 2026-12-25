@@ -119,7 +119,7 @@ x, y, age = x[shore], y[shore], age[shore]
 z = land(x, y)
 feet = cKDTree(np.stack([x, y], -1))
 
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(55, 700, 1300), np.geomspace(702, 9500, 1300)]), np.linspace(-1, 1, 1500), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(55, 700, 1000), np.geomspace(702, 9500, 1000)]), np.linspace(-1, 1, 1250), indexing="ij")
 side = across * (ahead * np.tan(np.radians(HALF)) * 1.15 + 5)
 which, border = field(side, ahead)
 c, s = np.cos(turn[which]), np.sin(turn[which])
@@ -170,6 +170,7 @@ bump.inputs["Distance"].default_value = 0.25
 p.put(p.sum("ADD", p.sum("ADD", p.sum("MULTIPLY", furrow, 0.30), tufts), p.sum("MULTIPLY", pale, 0.35)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
+del side, ahead, across, which, border, c, s, lane, cross, yard
 
 # The trees. A real crown is a heap of dense domes, dark at heart, each shoot of it a spray of its own that points out and up.
 bark = olives.boxed(woods.surface("bark_willow_02", 0.9, 0.55, 0.34, (1.0, 0.96, 0.91), bump=0.02, own=0.15))
@@ -197,8 +198,8 @@ own(silver, 0.72, 1.35, 0.022)
 glossy = own(flowers.silk("carob leaf", 0.2, 0.4), 0.7, 1.2, 0.015)
 
 
-def crown(name, lobes, ends, leaf, tone, close=95, long=0.36, blade=0.066, thick=0.21, holes=0.2):
-    """Shoots over `lobes` (middle, radius: n x 4), `close` to the square metre, about 34 leaves on each; and the limbs that carry them."""
+def crown(name, lobes, ends, leaf, tone, close=95, long=0.36, blade=0.078, thick=0.30, holes=0.2):
+    """Shoots over `lobes` (middle, radius: n x 4), `close` to the square metre, about 20 leaves on each, each as wide as two real ones: from the hill none is seen by itself; and the limbs that carry them."""
     at, way, deep = [], [], []
     for k, (cx, cy, cz, rad) in enumerate(lobes):
         n = int(close * 4 * np.pi * rad * rad * 1.35)
@@ -215,7 +216,7 @@ def crown(name, lobes, ends, leaf, tone, close=95, long=0.36, blade=0.066, thick
                 ok &= np.linalg.norm(q - [ox, oy, oz], axis=1) > other * 0.72
         at.append(q[ok]), way.append(d[ok] * 0.85 + [0, 0, 0.42] + r.normal(0, 0.33, (ok.sum(), 3))), deep.append(inner[ok])
     at, way, deep = np.concatenate(at), np.concatenate(way), np.concatenate(deep)
-    n, many = len(at), 34
+    n, many = len(at), 20
     way /= np.linalg.norm(way, axis=1)[:, None]
     reach = long * r.uniform(0.7, 1.25, n) * np.where(r.uniform(size=n) < 0.09, r.uniform(1.5, 2.6, n), 1) * (1 - 0.4 * deep)
     t = np.tile(np.linspace(0.06, 1, many), n)
@@ -285,7 +286,7 @@ print(len(x), "olive trees, the nearest", round(float(y.min())), "m off", flush=
 others = []
 for k, (across_, tall, count, low) in enumerate(((3.1, 1.9, 15, 0.7), (2.5, 2.8, 13, 0.9), (2.0, 4.2, 13, 1.2))):
     bole, ends = olives.trunk(f"carob trunk {k}", 60 + k, 0.45, 1.6, 4, bark, voxel=0.07)
-    others.append(trees.joined(f"carob {k}", [bole, *crown(f"carob {k}", heap(ends, across_, tall, count, low), ends, glossy, ((0.058, 0.069, 0.034), (0.066, 0.075, 0.038), (0.050, 0.061, 0.036))[k], close=60, long=0.5, blade=0.085, thick=0.42, holes=0.34)[::-1]]))
+    others.append(trees.joined(f"carob {k}", [bole, *crown(f"carob {k}", heap(ends, across_, tall, count, low), ends, glossy, ((0.058, 0.069, 0.034), (0.066, 0.075, 0.038), (0.050, 0.061, 0.036))[k], close=42, long=0.5, blade=0.115, thick=0.52, holes=0.34)[::-1]]))
 scrub = [trees.joined(f"scrub {k}", list(crown(f"scrub {k}", [(*r.normal(0, 0.5, 2), 0.35, r.uniform(0.5, 0.8)) for _ in range(4)], [(np.zeros(3), 0, 0.05)], glossy, ((0.060, 0.080, 0.028), (0.085, 0.090, 0.040), (0.045, 0.062, 0.022))[k], close=80, long=0.3, blade=0.06, thick=0.4))) for k in range(3)]
 
 # the walls between the fields, of the stones that were in them
@@ -456,4 +457,7 @@ else:
     woods.milk(17000, (-45000, 45000, -40, 57000, -BASE - 5, 420), (0.42, 0.49, 0.56))
 woods.corner()
 woods.steady()
+for q in list(bpy.data.meshes):  # memory is short: drop what was only on the way
+    if not q.users:
+        bpy.data.meshes.remove(q)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
