@@ -45,6 +45,9 @@ const TROUBLE: Record<Trouble, string> = {
 };
 const BLOCKED = "Karman can\u2019t hear you. Allow the microphone in your browser, then try again.";
 
+/** Always under the bar, so nobody takes the tutor for a person. */
+const AUTOMATED = "Answers here are automated, not from a person.";
+
 const LABEL: Record<AskHow, string> = {
   ask: "Ask about this question",
   back: "Say it in your own words",
@@ -332,6 +335,9 @@ export function AskBar({
             )}
           </form>
         )}
+        {/* a student is told it is not a person before they type or speak (the AI provider's rule for
+            products used by minors; Claude Duet, 2026-12-24) */}
+        <p className={styles.note}>{AUTOMATED}</p>
       </div>
     </>
   );

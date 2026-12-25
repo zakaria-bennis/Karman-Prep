@@ -200,6 +200,14 @@ form.bar:focus {
   font-size: 0.8125em;
   font-weight: 500;
 }
+/* one quiet line under the bar: the answers are automated */
+.note {
+  margin: 6px 0 0;
+  padding: 0 18px;
+  color: var(--quiz-text-muted);
+  font-size: 0.8125em;
+  line-height: 1.35;
+}
 .left {
   padding-right: 14px;
   color: var(--quiz-text-muted);
