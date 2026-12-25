@@ -220,24 +220,11 @@ export function guideCard(slug: string, lang: Lang): ShareCard | undefined {
   };
 }
 
-/** The two scholarships' scores for the next class to graduate, and the hardest of its universities to get into. */
+/** What a state's page says at a glance, in the state's own words. */
 export function stateCard(slug: string): ShareCard | undefined {
   const state = STATES.find((s) => s.facts.slug === slug);
   if (!state) return undefined;
-  const { awards, colleges } = state.facts;
-  const [top] = colleges;
-  return {
-    title: state.headline,
-    note: `Scholarship scores for the class of 2027, and the middle half of the students admitted to the ${top.name} for 2026`,
-    rows: [
-      ...awards.map((a) => ({
-        name: a.name,
-        about: `Pays ${a.share} of tuition`,
-        score: String(a.needs[2027]),
-      })),
-      { name: top.name, about: "Admitted students", score: `${top.from}–${top.to}` },
-    ],
-  };
+  return { title: state.headline, ...state.card };
 }
 
 type ShareKind = "country" | "guide" | "state";

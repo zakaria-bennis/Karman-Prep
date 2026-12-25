@@ -35,22 +35,13 @@ import {
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
 import { loft, type Ring } from "../loft";
+import { dice, mix, smooth } from "../numbers";
 import type { StateMoment, StateScene } from "../scene";
 import { body, EYE, eye, flipper } from "./manatee";
 import * as S from "./shaders";
 
 const FLOOR = -5;
 const SUN = new Vector3(-0.3, 0.86, 0.36).normalize();
-
-/** The same numbers every visit, so the spring is one place. */
-function dice(seed: number) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const smooth = (a: number, b: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** How high the sand lies: low swells, and a bank that climbs toward the far side. */
 const sandAt = (x: number, z: number) =>

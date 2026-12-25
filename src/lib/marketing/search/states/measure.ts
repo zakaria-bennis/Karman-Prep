@@ -21,7 +21,7 @@ export function says(awards: readonly Award[], year: ClassOf, score: number): st
 }
 
 /** Where a score stands against the range a university gives. */
-export function standing(score: number, { from, to }: Admits): string {
+export function standing(score: number, { from, to }: Pick<Admits, "from" | "to">): string {
   if (score > to) return "Above the range";
   if (score >= from) return "In the range";
   return `${from - score} points to go`;

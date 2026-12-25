@@ -34,9 +34,13 @@ export type StateFacts = {
   slug: string;
   name: string;
   checked: string;
+  sources: readonly Link[];
+};
+
+/** A state that pays by score alone, once the grades are there. */
+export type PaysByScore = StateFacts & {
   /** Lowest score first. */
   awards: readonly Award[];
   /** Highest range first. */
   colleges: readonly Admits[];
-  sources: readonly Link[];
 };

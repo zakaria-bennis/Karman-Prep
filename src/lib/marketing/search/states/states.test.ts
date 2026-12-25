@@ -19,7 +19,14 @@ it("every state is listed, and has its scene's still pictures", () => {
       );
 });
 
-describe.each(STATES)("$facts.name", ({ facts }) => {
+it.each(STATES)("$facts.name: every source is an official page", ({ facts }) => {
+  expect(facts.sources.length).toBeGreaterThan(0);
+  for (const [, url] of facts.sources)
+    expect(url).toMatch(/^https:\/\/([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org)\//);
+});
+
+describe("Florida", () => {
+  const facts = FLORIDA;
   it("has scores the SAT can give, in order", () => {
     for (const year of YEARS) {
       const needs = facts.awards.map((a) => a.needs[year]);

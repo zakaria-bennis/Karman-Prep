@@ -1,13 +1,13 @@
 // Florida: its facts and every word on its page (/sat-scores/florida). Research, with each source:
 // docs/search/states/florida.md. New each year: the Bright Futures scores (the state posts them every August),
 // the universities' admitted classes (July to September), and the class years.
-import type { StateFacts } from "./types";
+import type { PaysByScore } from "./types";
 
 const CHART_URL = "https://www.floridastudentfinancialaidsg.org/pdf/fas-fms.pdf";
 const HANDBOOK = "https://www.floridastudentfinancialaidsg.org/pdf/bfhandbookchapter1.pdf";
 const AWARDS = "https://www.floridastudentfinancialaidsg.org/pdf/bfhandbookchapter2.pdf";
 
-export const FLORIDA: StateFacts = {
+export const FLORIDA: PaysByScore = {
   slug: "florida",
   name: "Florida",
   checked: "December 25, 2026",
@@ -160,3 +160,18 @@ export const FLORIDA_PAGE = {
     button: "Take a free practice test",
   },
 } as const;
+
+/** Its share picture: the two scholarships' scores for the next class to graduate, and the hardest of its
+ *  universities to get into. */
+const [TOP] = FLORIDA.colleges;
+export const FLORIDA_CARD = {
+  note: `Scholarship scores for the class of 2027, and the middle half of the students admitted to the ${TOP.name} for 2026`,
+  rows: [
+    ...FLORIDA.awards.map((a) => ({
+      name: a.name,
+      about: `Pays ${a.share} of tuition`,
+      score: String(a.needs[2027]),
+    })),
+    { name: TOP.name, about: "Admitted students", score: `${TOP.from}–${TOP.to}` },
+  ],
+};

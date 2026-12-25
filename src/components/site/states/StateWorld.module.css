@@ -39,6 +39,22 @@
     background-image: url("/states/florida-night-tall.webp");
   }
 }
+.south-carolina::before {
+  background-color: #c9dcb8;
+  background-image: url("/states/south-carolina-day.webp");
+}
+:global(.ks[data-mode="dark"]) .south-carolina::before {
+  background-color: #0c2733;
+  background-image: url("/states/south-carolina-night.webp");
+}
+@media (orientation: portrait) {
+  .south-carolina::before {
+    background-image: url("/states/south-carolina-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .south-carolina::before {
+    background-image: url("/states/south-carolina-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;
