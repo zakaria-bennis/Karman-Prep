@@ -131,10 +131,11 @@ steep = land.slope(x, y, 10)
 e, n = land.spot(x, y)
 turned = (land.at(x + 8, y) - land.at(x - 8, y)) / 16  # one side of a hill has more of them than the other
 poppy, blue, gold = blooms(x, y)
+gold = gold * (1 - 0.75 * np.clip((y - 250) / 200, 0, 1))  # or it shines as a stripe at the foot of the hills
 hill = np.clip((y - 520 - 90 * wide(x, y)) / 420, 0, 1)
 poppy = np.clip(poppy * (1 - hill) + hill * poppy * np.clip(0.85 + 2.4 * turned, 0.12, 1.2), 0, 1)
 afar = np.clip((np.hypot(x, y) - 25) / 120, 0, 1)
-colours = np.array([(0.66, 0.175, 0.014), (0.20, 0.145, 0.27), (0.56, 0.41, 0.055)])
+colours = np.array([(0.66, 0.175, 0.014), (0.135, 0.125, 0.27), (0.56, 0.41, 0.055)])
 torn = flow(7, 26, 1.8, 0.6)(x, y) * 0.5 + flow(8, 9)(x, y) * 0.4  # on the hills too no colour ends in a clean line
 poppy = np.clip(poppy + hill * 0.45 * torn, 0, 1) * (1 - 0.25 * hill)
 blue, gold = np.clip(blue + hill * (0.6 * torn - 0.45), 0, 1), np.clip(gold + hill * (0.6 * torn - 0.30), 0, 1)
@@ -158,6 +159,7 @@ part = hill > 0.5
 low_, high_ = np.percentile(vivid[part], (25, 92))
 vivid = np.clip((vivid - low_) / (high_ - low_), 0, 1.2)
 bush = np.clip(grey / (np.percentile(grey[part], 45)), 0.15, 1.9)
+tint = tint * (1 - 0.38 * np.clip((y - 350) / 200, 0, 1))[..., None]  # plants stand in each other's shade, too far off to draw them
 carpet = carpet * (1 - hill) + hill * np.clip(carpet * (0.50 + 0.80 * vivid) * np.clip(1.6 * bush - 0.75, 0, 1), 0, 0.9)
 tint = tint * (1 + hill[..., None] * (np.clip(bush, 0.5, 1.4)[..., None] - 1) * 0.6)
 grassy = true_ * np.array((1.05, 0.98, 0.64)) * 1.05
@@ -208,7 +210,7 @@ def hollow(x, y):
     return np.clip(bowl / 6.0 - 0.10, 0, 1) + 0.05 * np.clip(0.5 + wide(x, y), 0, 1.5)
 
 
-desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 3.0, 900, 5200, SPREAD, 0.25, 1.35, 3.0, where=hollow, seed=10)
+desert.strew("bushes on the hills", brush.grow("juniper", 5, seed=9) + brush.grow("sage", 3, seed=6), land, 1.3, 900, 5200, SPREAD, 0.25, 1.35, 3.0, where=hollow, seed=10)
 stones = [desert.clod(k, p.m) for k in range(5)]
 desert.strew("stones", stones, land, 1200, 8, 45, SPREAD, 0.006, 0.07, 6.0, 0.25, where=lambda x, y: np.clip(0.4 + 0.5 * small(x, y), 0, 1), seed=11)
 desert.strew("fallen petals", flower.fallen(5), land, 700, 8, 30, SPREAD, 0.7, 1.3, where=where(0, 0.05), seed=12)
