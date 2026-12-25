@@ -177,7 +177,7 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
       />
       {adding && <AddPhoto photo={work.photo} busy={busy} onTaken={() => setAdding(false)} />}
       <div role="status">
-        {said && <p>{said}</p>}
+        {said && <p className={styles.said}>{said}</p>}
         {state === "failed" && <p>Your work couldn&apos;t be checked. Please try again.</p>}
         {done?.urgent && <p>{done.urgent}</p>}
         {done?.unread && <p>{UNREAD[done.unread]}</p>}

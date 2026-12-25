@@ -23,6 +23,9 @@
   opacity: 0.7;
   cursor: default;
 }
+.said {
+  margin: 6px 0;
+}
 .lines {
   display: grid;
   grid-template-columns: fit-content(46%) minmax(0, 1fr);
