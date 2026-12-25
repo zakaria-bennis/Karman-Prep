@@ -50,7 +50,7 @@ f = {k: paddies.field(k, side, ahead) for k in ("foot", "rise", "rim", "wild")}
 own = paddies.field("own", side, ahead, 0)
 clod = np.clip(over(tiny, side, ahead, 7.0) * 0.5 + over(tiny, side + 3, ahead, 2.3) * 0.4 + 0.1, -0.4, 1.6)
 crop = (own < 0.17) & (f["foot"] > 0)  # young rice, thick and bright, waiting to be set
-mud = (own > 0.95) & (f["foot"] > 0.15)  # a paddy or two is drained for the plough: clods, and the last water between them
+mud = (own > 0.965) & (f["foot"] > 0.15)  # a paddy or two is drained for the plough: clods, and the last water between them
 bank = np.clip(-f["foot"], 0, 1) * (1 - f["wild"])
 z = z + np.where(mud, 0.085 * clod, 0) + bank * (0.055 * over(tiny, side, ahead, 11) + 0.035 * over(tiny, side + 5, ahead, 4.5))
 wet = np.where(mud, 0.02 - clod * 0.22, f["foot"])
@@ -62,18 +62,19 @@ water = p.ramp(p.sum("ADD", shore, 0.5), (0.49, 0.0), (0.51, 1.0))
 damp = p.ramp(p.sum("ADD", shore, 0.7), (0.38, 0.0), (0.70, 1.0))  # the wet foot of every wall
 earth = p.mix(0.5, p.scan("red_laterite_soil_stones", "diff", 3.1), p.scan("red_laterite_soil_stones", "diff", 1.1, 1.1))
 earth = p.mix(p.ramp(p.number("blot"), (0.30, 0.0), (0.75, 1.0)), p.tone(earth, 0.505, 0.50, 0.95), p.tone(earth, 0.500, 0.80, 1.20))  # brown earth here, red earth there, never a line between
+earth = p.mix(p.ramp(p.number("own"), (0.964, 0.0), (0.966, 0.92)), earth, p.tone(earth, 0.505, 0.62, 0.42))  # ploughed mud is wet right through
 earth = p.mix(damp, earth, p.tone(earth, 0.5, 1.10, 0.45))
 turf = p.mix(0.5, p.scan("leafy_grass", "diff", 1.9), p.scan("leafy_grass", "diff", 5.3, 0.8))
-turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.70, 0.55)), p.tone(turf, 0.590, 0.80, 0.52), p.tone(turf, 0.54, 0.60, 0.66))  # some of it is last year's straw
+turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.70, 0.55)), p.tone(turf, 0.610, 0.88, 0.70), p.tone(turf, 0.54, 0.60, 0.66))  # some of it is last year's straw
 # every family keeps its walls its own way: here scraped bare, there overgrown; grass keeps to the trodden top and the upper half of a wall; below it the earth is cut fresh every winter
 top = p.sum("MAXIMUM", p.sum("MULTIPLY", p.number("rise"), 0.62), p.sum("MULTIPLY", p.number("rim"), 0.48))
 grows = p.sum("ADD", p.sum("ADD", p.relief("leafy_grass", 2.9, 0.7), p.sum("MULTIPLY", p.number("blot"), 0.40)), p.sum("ADD", top, p.sum("ADD", p.sum("MULTIPLY", p.number("wild"), 0.7), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("kept"), 0.5), 0.40))))
-soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.86, 0.0), (1.34, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.85))), earth, turf)
+soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.74, 0.0), (1.20, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.85))), earth, turf)
 deep = p.mix(p.number("own"), (0.058, 0.043, 0.029, 1), (0.098, 0.080, 0.057, 1))  # the mud on the bottom, through a hand of water
 deep = p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", p.number("own"), 17.3)), (0.80, 0.0), (0.82, 0.30)), deep, (0.070, 0.082, 0.030, 1))  # and some are green with weed
 deep = p.mix(1.0, deep, p.ramp(p.relief("red_laterite_soil_stones", 4.3, 0.2), (0.3, 0.78), (0.7, 1.22)), "MULTIPLY")
 green = p.sum("MULTIPLY", water, p.number("crop"))
-p.put(p.mix(p.sum("MULTIPLY", green, 0.55), p.mix(water, soil, deep), (0.055, 0.095, 0.016, 1)), p.body.inputs["Base Color"])
+p.put(p.mix(p.sum("MULTIPLY", green, 0.75), p.mix(water, soil, deep), (0.070, 0.135, 0.018, 1)), p.body.inputs["Base Color"])
 breath = p.ramp(p.number("breath"), (0.46, 0.022), (0.70, 0.105))  # calm lanes beside breaths of wind
 dull = p.sum("SUBTRACT", 0.93, p.sum("MULTIPLY", damp, 0.32))
 p.put(p.sum("ADD", p.sum("ADD", p.sum("MULTIPLY", dull, p.sum("SUBTRACT", 1.0, water)), p.sum("MULTIPLY", breath, water)), p.sum("MULTIPLY", green, 0.25)), p.body.inputs["Roughness"])
@@ -106,9 +107,9 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 back.data.materials.append(p.m)
 
 # ---- grass on the walls, hanging over their edges; the trodden middle of the path stays bare
-green = dict(hue=0.580, sat=0.90, value=1.05, patches=False, straw=(0.30, 0.22, 0.10))
+green = dict(hue=0.580, sat=0.95, value=1.45, patches=False, straw=(0.30, 0.22, 0.10))
 blade, tuft = m.leaves("grass_medium_01", dry=0.10, through=0.45, **green), m.leaves("grass_medium_02", dry=0.25, through=0.45, **green)
-young = m.leaves("grass_medium_01", hue=0.485, sat=0.95, value=1.35, through=0.55, dry=0.0, vary=0.6)
+young = m.leaves("grass_medium_01", hue=0.560, sat=1.05, value=2.1, through=0.6, dry=0.0, vary=0.6, patches=False)
 low = m.plants("grass_medium_01", r"01_(large|mid|tall)_._LOD1")
 thin = m.plants("grass_medium_01", r"01_(large|mid|tall)_._LOD2")
 bent = m.plants("grass_medium_02", r"02_[bcd]$")
@@ -117,13 +118,13 @@ for near, far, apart, wide, kind in ((76, 135, 0.17, 0.17, low), (135, 250, 0.24
     foot, rise, rim, bush = (paddies.field(k, x, y) for k in ("foot", "rise", "rim", "wild"))
     kept = paddies.field("own", x, y, 0) * 7.7 % 1
     lush = np.clip(0.22 + 0.80 * kept + 0.42 * over(small, x, y, 160) + 0.22 * over(tiny, x, y, 31), 0.03, 1)
-    ok = (foot < -0.06) & (rng.uniform(size=len(x)) < np.maximum(lush * np.where(rise > 0.72, 1.0, np.where(rise > 0.02, 0.16 * lush, 0.65)), bush * 0.9))
+    ok = (foot < -0.06) & (rng.uniform(size=len(x)) < np.maximum(lush * np.where(rise > 0.72, 1.0, np.where(rise > 0.02, 0.16 * lush, 0.95)), bush * 0.9))
     x, y, bush = x[ok], y[ok], bush[ok]
     ok = m.seen(x, y, ground, EYE, 0.4, 0.3)
     x, y, bush = x[ok], y[ok], bush[ok]
     print("walls", near, len(x), flush=True)
     kinds = [(kind, blade, 240, 0.30, 0.95, 0.4), (bent, tuft, 60, 0.25, 0.85, 0.4)]
-    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.34, k) for k in range(8)], x, y, ground, rng.lognormal(np.log(0.42), 0.40, len(x)) * np.clip(1 + 0.45 * over(small, x, y, 300), 0.4, 2.2) * (1 + 0.5 * bush), None, 0.02, 0.45, 0.14, 0.12)
+    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.34, k) for k in range(8)], x, y, ground, rng.lognormal(np.log(0.50), 0.42, len(x)) * np.clip(1 + 0.45 * over(small, x, y, 300), 0.4, 2.2) * (1 + 0.5 * bush), None, 0.02, 0.45, 0.14, 0.12)
 
 # ---- young rice, set by hand in rows, every paddy its own way round; closer where it waits to be set
 own_at = lambda x, y: paddies.field("own", x, y, 0)
@@ -153,11 +154,11 @@ def rows(which, apart, along, drift):
 
 x, y = rows(planted, 0.36, 0.22, 0.05)
 print("rice", len(x), flush=True)
-rice = [m.patch("rice", [(thin, young, 700, 0.22, 0.42)], 0.05, 0.12, 40 + k) for k in range(6)]
+rice = [m.patch("rice", [(thin, young, 900, 0.40, 0.70)], 0.05, 0.12, 40 + k) for k in range(6)]
 m.spread("rice", rice, x, y, ground, rng.uniform(0.7, 1.25, len(x)), None, 0.02, 0.0, 0.08)
 x, y = rows(waits, 0.15, 0.13, 0.06)
 print("beds", len(x), flush=True)
-beds = [m.patch("beds", [(thin, young, 600, 0.35, 0.65)], 0.08, 0.10, 50 + k) for k in range(6)]
+beds = [m.patch("beds", [(thin, young, 700, 0.45, 0.80)], 0.08, 0.10, 50 + k) for k in range(6)]
 m.spread("beds", beds, x, y, ground, rng.uniform(0.75, 1.15, len(x)) * (1 + 0.12 * over(small, x, y, 70)), None, 0.02, 0.0, 0.07)
 
 # ---- bushes in the gully and over the crest, a few trees along it, and the woods of the ridges
@@ -178,12 +179,13 @@ def unit(things):
 
 broad = [unit(kit.grab(a, [f"{a}_LOD1"]))[0] for a in ("tree_small_02", "jacaranda_tree")]
 pines = unit(kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("pine_sapling_medium", [f"pine_sapling_medium_{k}_LOD2" for k in "abc"]))
+tall = unit(kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_sapling_medium", [f"pine_sapling_medium_{k}_LOD1" for k in "abc"]))
 bushes = unit(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcd"]) + kit.grab("shrub_02", [f"shrub_02_{k}_LOD1" for k in "acd"]))
 ferns = unit(kit.grab("fern_02", ["fern_02_b", "fern_02_c"]))
 firs = unit(kit.grab("fir_sapling", ["fir_sapling_a", "fir_sapling_b"]))
 m.freshen(broad, 0.515, 1.0, 1.15)
 m.freshen(bushes + ferns, 0.530, 1.05, 1.25)
-m.freshen(firs + pines, 0.505, 0.85, 0.85)
+m.freshen(firs + pines + tall, 0.575, 0.95, 1.10)
 x, y = m.places(76, 300, 1.1, HALF, 10)
 gully, away = dug.seam(x, y), y - dug.crest(x)
 ok = (gully > 0.35) & (away < 0) & (rng.uniform(size=len(x)) < 0.75)
@@ -193,9 +195,9 @@ m.spread("gully trees", broad + pines[3:], x[ok], y[ok], ground, rng.uniform(3, 
 # along the crest: groves with gaps between, and one tree here and there standing free
 grove = np.clip((over(blot, x + 90, 0 * x + 700, 620) + 0.5 * over(small, x, y, 500) - 0.35) / 0.5, 0, 1)
 ok = (away > 4) & (away < 60) & (rng.uniform(size=len(x)) < 0.25 * grove)
-m.spread("crest", broad + bushes, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(4.5), 0.40, ok.sum()), 2, 10), [6, 8] + [1] * len(bushes), 0.4, 0.0, 0.08)
+m.spread("crest", broad + bushes, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(6), 0.40, ok.sum()), 2.5, 13), [6, 8] + [1] * len(bushes), 0.4, 0.0, 0.08)
 ok = (away > 6) & (away < 60) & (rng.uniform(size=len(x)) < 0.012 + 0.07 * grove)
-m.spread("crest pines", pines, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(8.5), 0.35, ok.sum()), 3, 17), None, 0.2, 0.0, 0.03)
+m.spread("crest pines", tall, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(10), 0.40, ok.sum()), 3, 20), None, 0.2, 0.0, 0.03)
 ok = (away > 3) & (away < 45) & (rng.uniform(size=len(x)) < 0.03 + 0.25 * grove)
 m.spread("crest bushes", bushes, x[ok], y[ok], ground, rng.lognormal(np.log(1.4), 0.4, ok.sum()), None, 0.15, 0.0, 0.1)
 # and on the walls between the pools, where nobody mows: a bush, a fern, a small tree
