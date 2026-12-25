@@ -4,15 +4,16 @@
 // talks about lights up (MarkLayer). Math opens on the calculator, which types by itself; the work by hand
 // is a tap away. "Try one like it" and the tutor stay in reach under it.
 import { motion } from "framer-motion";
-import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import { Fragment, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explanations/guide";
 import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
-import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
+import { besideUnits, italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import { BlankFillContext } from "../../blank-fill";
 import MathText from "../../MathText";
 import {
+  choiceAsPrinted,
   joined,
   mathOf,
   onlyMarksDiffer,
@@ -92,6 +93,20 @@ const plainMoney = (text: string) =>
 const lastTogether = (text: string) =>
   text.replace(/(?<=\s\p{L}[\p{L}’'-]{0,11}) (?=[\p{L}\d’'-]{1,12}[.?!]$)/u, "\u00a0");
 
+const SHORT_MATH = String.raw`(?:\\\((?:(?!\\\)|[=<>]|\\[lg]e).){1,18}\\\)|\\\((?:[=<>]|\\[lg][et])\\\))`;
+const HELD_END = new RegExp(
+  String.raw`(?<=^|\s)(?:\p{L}[\p{L}’'-]{0,11},? ${SHORT_MATH}|${SHORT_MATH},? [\p{L}’'-]{1,12})[.?!]$`,
+  "u"
+);
+
+/** The same when one of the two is a short piece of math, such as "is −20." or "−4a positive.": a browser breaks a
+ *  line beside math even at an unbreakable space, so the two are held on one line. A sign that stands alone, "is ≥.",
+ *  is held as well. An equation is not held: it would pull its line down. */
+export function heldEnd(text: string): [string, string] {
+  const end = HELD_END.exec(text);
+  return end ? [text.slice(0, end.index), end[0]] : [text, ""];
+}
+
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
   const italics = useItalics();
@@ -106,7 +121,24 @@ function Said({ children: text }: { children: string }) {
     return /^[.,;:?!)]+/.exec(bits[i + 1]?.words ?? "")?.[0] ?? "";
   };
   return bits.map(({ tint, words }, i) => {
-    if (!tint) return <MathText key={i} text={raisePowers(words.slice(closing(i - 1).length))} />;
+    if (!tint) {
+      const plain = besideUnits(
+        words.slice(closing(i - 1).length),
+        bits[i - 1]?.words,
+        bits[i + 1]?.words
+      );
+      const [text, end] = i === bits.length - 1 ? heldEnd(plain) : [plain, ""];
+      return (
+        <Fragment key={i}>
+          {text && <MathText text={raisePowers(text)} />}
+          {end && (
+            <span className={styles.kept}>
+              <MathText text={raisePowers(end)} />
+            </span>
+          )}
+        </Fragment>
+      );
+    }
     const piece = (
       <mark className={styles.tinted} data-tint={tint}>
         <MathText text={words} />
@@ -192,6 +224,7 @@ const asMath = (words: string, choice: string): string => {
 function Left({ e, stop }: { e: Explained; stop: number }) {
   const { steps, parts, kinds } = e.guide;
   const { out = [], tint } = steps[stop];
+  const math = e.q.subject === "math";
   const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
   // tables and graphs are stored under a name of their own, and the letters are shuffled: "A Table C" says nothing
   // (and a table or graph with no words at all leaves only four letters)
@@ -227,7 +260,8 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     return (
       <span className={styles.left}>
         {choices.map((c) => {
-          const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
+          const printed = choiceAsPrinted(same ? c.choice_text.slice(0, -1) : c.choice_text, math);
+          const words = <MathText text={printed} serializedFunctionLines={math} />;
           const left = !out.includes(c.letter);
           const Word = left ? "b" : marks ? "span" : "s";
           return (
@@ -280,7 +314,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
-              <WholeChoice text={choice_text} pieces={pieces} crossed={crossed} />
+              <WholeChoice text={choice_text} math={math} pieces={pieces} crossed={crossed} />
             </span>
           );
         }

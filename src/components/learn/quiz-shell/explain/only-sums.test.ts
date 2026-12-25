@@ -13,9 +13,16 @@ describe("a calculator that shows only values", () => {
     expect(onlySums(walk({ line: "g(2)", why: "Type it in the next line." }))).toBe(true);
   });
 
-  it("shows the graph when a line is drawn or a point is read", () => {
-    expect(onlySums(walk({ line: "2+3", why: "Every point on the line works." }))).toBe(false);
-    expect(onlySums(walk({ line: "2+3", why: "The line crosses the axis." }))).toBe(false);
+  it("keeps the graph hidden when a line of the figure is named", () => {
+    expect(
+      onlySums(walk({ line: "2k+5k\\sim180", why: "The angles make the line \\(t\\)." }))
+    ).toBe(true);
+  });
+
+  it("shows the graph when a curve is drawn or read", () => {
+    const f = { line: "f(x)=x^{2}-4", why: "Type the function." };
+    expect(onlySums(walk(f, { line: "f(2)", why: "The calculator shows 0." }))).toBe(true);
+    expect(onlySums(walk(f, { line: "f(2)", why: "The curve crosses the axis." }))).toBe(false);
     expect(onlySums(walk({ line: "y=2x+1", why: "Type the equation." }))).toBe(false);
   });
 });

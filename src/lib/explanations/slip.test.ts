@@ -13,6 +13,23 @@ describe("the slip a typed answer stands for", () => {
     expect(slipNamed(["-0.67"], "-0.667")).toBe("-0.67");
   });
 
+  it("finds a slip the guide rounds up when the answer box cuts it", () => {
+    expect(slipNamed(["12.46"], "12.45")).toBe("12.46"); // 12.459
+    expect(slipNamed(["-10.82"], "-10.81")).toBe("-10.82"); // -10.816
+    expect(slipNamed(["175.9"], "175.8")).toBe("175.9"); // 175.862
+    expect(slipNamed(["175.9"], "175.7")).toBeUndefined();
+    expect(slipNamed(["17.9"], "17.8")).toBeUndefined();
+    expect(slipNamed(["12.46"], "12.47")).toBeUndefined();
+    expect(slipNamed(["12.46"], "12.44")).toBeUndefined();
+  });
+
+  it("finds a slip given to the nearest tenth when the student types more digits", () => {
+    expect(slipNamed(["77.8"], "77.78")).toBe("77.8");
+    expect(slipNamed(["-12.2"], "-12.24")).toBe("-12.2");
+    expect(slipNamed(["77.8"], "77.86")).toBeUndefined();
+    expect(slipNamed(["77.8"], "77.7")).toBeUndefined();
+  });
+
   it("prefers the exact slip, and keeps other numbers apart", () => {
     expect(slipNamed(["6.24", "6.238"], "6.238")).toBe("6.238");
     expect(slipNamed(["6.24"], "6.23")).toBeUndefined();
