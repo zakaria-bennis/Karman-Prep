@@ -129,6 +129,15 @@ He went through a page of before and after pictures. Everything not named here h
   - Also his to say: whether a Daily 10 miss keeps lowering a card (it does today), and whether poured is the change he
     wants (spun and struck were built in the mockup).
   - The mockups' source, the house included, stays in `prototypes/skill-cards/`. The house is not being built.
+- **His notes on the skill cards' pictures (2026-12-24, built by Claude Duet on `duet/engagement-card-colors`, apart from
+  the session's own branch).**
+  - The Library's ring says "10.5% skills mastered", not "Platinum". Its key shows each level's small metal card again:
+    a blue square beside the word Gold "looks weird". The ring itself stays shades of one blue.
+  - Rewards: every card earned turns past as a carousel, Platinum first and down to Bronze ("They continuously
+    rotate"). Under twelve cards, or with motion turned off, they stand in a row. The button is "Open gallery".
+  - No green in rings and bars: the parent's day ring, the week's bar and the portals' shared bar and ring
+    (`portal-kit` Meter and ringFill) are the Silver level's blue. Still green and his to say: the `--p1` to `--p3`
+    shades behind charts and calendars, the done rows on the parent's Today, and "+80" beside a score.
 - **Next:** step 5, the Mistake Log and exams.
 
 ## What step 5 does

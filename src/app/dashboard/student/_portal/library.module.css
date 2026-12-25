@@ -103,14 +103,6 @@
   background: var(--level-platinum);
 }
 
-.swatch {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
-}
-
 .band {
   display: flex;
   width: 100%;

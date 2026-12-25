@@ -1,28 +1,25 @@
 "use client";
 // The student's skill cards in Rewards (founder, 2026-12-24: "keep track of their cards, in a section there", with a
-// button to see them in full). Quiet on purpose: how many cards stand at each metal, the best ones as small pictures,
-// and one button that opens every card on the whole screen in 3D (cards/SkillCards.tsx). A small card opens on itself.
+// button to see them in full). How many cards stand at each metal; every card earned, Platinum first and down to
+// Bronze, on a carousel that turns without end (cards/CardCarousel.tsx); and Open gallery, which opens every card on
+// the whole screen (cards/SkillCards.tsx). A card pressed on the carousel opens on itself.
 import kit from "@/components/portal-kit/kit.module.css";
+import { useStill } from "@/lib/painting/useStill";
 import { nextMetal } from "./cards/card";
+import { CardCarousel } from "./cards/CardCarousel";
 import { CardMark } from "./cards/CardMark";
-import { CardPic } from "./cards/CardPic";
 import { tally } from "./Library";
 import lib from "./library.module.css";
 import { useSkills } from "./portalData";
 import styles from "./rewardsCards.module.css";
 import { LEVELS, SECTIONS, TOP_DOWN } from "./skills72";
 
-/** The most small cards shown: one line on a wide screen, two on a phone. */
-const SHOWN = 10;
-
 export function RewardsCards({ onOpen }: { onOpen: (skill?: string) => void }) {
   const all = useSkills();
   const skills = SECTIONS.flatMap((s) => all[s].flatMap((d) => d.skills));
   const counts = tally(skills);
-  const best = skills
-    .filter((s) => s.level > 0)
-    .sort((a, b) => b.level - a.level)
-    .slice(0, SHOWN);
+  const still = useStill();
+  const best = skills.filter((s) => s.level > 0).sort((a, b) => b.level - a.level);
   return (
     <section className={`${lib.glass} ${styles.cards}`} aria-label="Skill cards">
       <h2>Skill cards</h2>
@@ -36,25 +33,14 @@ export function RewardsCards({ onOpen }: { onOpen: (skill?: string) => void }) {
         ))}
       </ul>
       {best.length ? (
-        <ul className={styles.best} aria-label="Your best cards">
-          {best.map((s) => (
-            <li key={s.name}>
-              <button
-                type="button"
-                aria-label={`${s.name}, ${LEVELS[s.level]}`}
-                title={s.name}
-                onClick={() => onOpen(s.name)}
-              >
-                <CardPic skill={s.name} level={s.level} />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className={styles.line}>
+          <CardCarousel cards={best} still={still} onOpen={onOpen} />
+        </div>
       ) : (
         <p className={styles.none}>Your first card: {nextMetal(0).replace("Get", "get")}</p>
       )}
       <button type="button" className={`${kit.quiet} ${styles.see}`} onClick={() => onOpen()}>
-        See in 3D
+        Open gallery
       </button>
     </section>
   );

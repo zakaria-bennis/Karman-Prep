@@ -42,7 +42,15 @@ const show = (skills: Record<string, { level: number }>) => {
   );
 };
 const section = () => within(screen.getByRole("region", { name: "Skill cards" }));
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  const Watch = class {
+    observe() {}
+    disconnect() {}
+  };
+  vi.stubGlobal("ResizeObserver", Watch);
+  vi.stubGlobal("IntersectionObserver", Watch);
+});
 
 it("counts the cards at each metal and shows the best ones first", () => {
   show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
@@ -52,12 +60,29 @@ it("counts the cards at each metal and shows the best ones first", () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent)
   ).toEqual(["Platinum1", "Gold0", "Silver1", "Bronze1", "Not started69"]);
-  const best = section().getByRole("list", { name: "Your best cards" });
+  const best = section().getByRole("list", { name: "Your cards, best first" });
   expect(
     within(best)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"))
   ).toEqual(["Circle theorems, Platinum", "Percentages, Silver", "Radians, Bronze"]);
+});
+
+it("turns the carousel by the arrow keys, one Tab stop for all of it", () => {
+  show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
+  const front = () => {
+    const stops = within(section().getByRole("list", { name: "Your cards, best first" }))
+      .getAllByRole("button")
+      .filter((b) => b.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    return stops[0];
+  };
+  expect(front()).toHaveAccessibleName("Percentages, Silver");
+  fireEvent.keyDown(front(), { key: "ArrowRight" });
+  expect(front()).toHaveAccessibleName("Radians, Bronze");
+  expect(front()).toHaveFocus();
+  fireEvent.keyDown(front(), { key: "ArrowRight" });
+  expect(front()).toHaveAccessibleName("Radians, Bronze");
 });
 
 it("tells a new student how the first card is earned", () => {
@@ -82,8 +107,8 @@ it("opens every card on the whole screen, one card close, its set, its skill, an
   expect(await screen.findByRole("button", { name: /^Supporting details/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Rewards" }));
   // and Rewards in the menu closes them too
-  fireEvent.click(section().getByRole("button", { name: "See in 3D" }));
+  fireEvent.click(section().getByRole("button", { name: "Open gallery" }));
   expect(screen.queryByRole("region", { name: "Skill cards" })).toBeNull();
   act(() => tabHome("rewards"));
-  expect(section().getByRole("button", { name: "See in 3D" })).toBeInTheDocument();
+  expect(section().getByRole("button", { name: "Open gallery" })).toBeInTheDocument();
 });
