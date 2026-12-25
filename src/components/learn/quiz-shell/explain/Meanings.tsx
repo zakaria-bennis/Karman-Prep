@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Guide } from "@/lib/explanations/guide";
+import MathText from "../../MathText";
 import { linesOf, rangesOf, type Box } from "./lit-places";
 import styles from "./marks.module.css";
 
@@ -11,7 +12,33 @@ import styles from "./marks.module.css";
 const WIDEST = 250;
 const PLACES = ["text", "A", "B", "C", "D"] as const;
 
-type Spot = { key: string; word: string; means: string; box: Box };
+/** "\\(y\\)-intercept" as its letters stand on the page. */
+const plain = (word: string) => word.replace(/\\[()]/g, "");
+
+/** The word, then as one or as many ("algorithm" for "algorithms"), where the question has it in the other form. */
+const forms = (word: string): string[] => [
+  word,
+  `${word}s`,
+  `${word}es`,
+  word.replace(/y$/, "ies"),
+  ...(/[^s]s$/.test(word) ? [word.slice(0, -1)] : []),
+];
+
+type Spot = { key: string; word: string; means: string; box: Box; line: number };
+
+/** "Still" inside "still life", or "native" inside "non-native", belongs to the longer one. */
+const ownWords = (spots: Spot[]): Spot[] =>
+  spots.filter(
+    ({ key, box }) =>
+      !spots.some(
+        (o) =>
+          o.key !== key &&
+          o.box.width > box.width + 1 &&
+          Math.abs(o.box.top - box.top) < 4 &&
+          o.box.left <= box.left + 1 &&
+          o.box.left + o.box.width >= box.left + box.width - 1
+      )
+  );
 
 export function MeaningButtons({
   pane,
@@ -29,10 +56,22 @@ export function MeaningButtons({
     const el = pane();
     if (!el) return;
     setSpots(
-      meanings.flatMap(({ word, means }) =>
-        PLACES.flatMap((where) => {
-          const [box] = linesOf(el, rangesOf(el, { in: where, words: word }));
-          return box ? [{ key: `${where}-${word}`, word, means, box }] : [];
+      ownWords(
+        meanings.flatMap(({ word, means }) => {
+          // a word of the answer in the blank has the line of the answer under it, not one more; it can be
+          // tapped in the choice
+          const found = (words: string, where: (typeof PLACES)[number]) =>
+            rangesOf(el, { in: where, words }).filter(
+              (r) => !r.startContainer.parentElement?.closest("[data-blank-fill]")
+            );
+          const words =
+            forms(plain(word)).find((f) => PLACES.some((where) => found(f, where).length)) ??
+            plain(word);
+          return PLACES.flatMap((where) => {
+            // a phrase that runs onto a second line is underlined on both
+            const boxes = linesOf(el, found(words, where));
+            return boxes.map((box, line) => ({ key: `${where}-${word}`, word, means, box, line }));
+          });
         })
       )
     );
@@ -53,13 +92,16 @@ export function MeaningButtons({
     <>
       {spots.map((s) => (
         <button
-          key={s.key}
+          key={`${s.key}-${s.line}`}
           type="button"
+          // one button for a screen reader and for the Tab key, however many lines
+          tabIndex={s.line ? -1 : undefined}
+          aria-hidden={s.line ? true : undefined}
           data-meaning=""
           className={styles.word}
           style={{ left: s.box.left, top: s.box.top, width: s.box.width, height: s.box.height }}
           aria-expanded={open?.key === s.key}
-          aria-label={`${s.word}: what it means`}
+          aria-label={`${plain(s.word)}: what it means`}
           onClick={(e) => {
             e.stopPropagation();
             const rect = e.currentTarget.getBoundingClientRect();
@@ -78,8 +120,12 @@ export function MeaningButtons({
               top: open.at.top < 150 ? open.at.bottom + 10 : open.at.top - 8,
             }}
           >
-            <b>{open.word}</b>
-            <span>{open.means}</span>
+            <b>
+              <MathText text={open.word} />
+            </b>
+            <span>
+              <MathText text={open.means} />
+            </span>
           </div>,
           document.body
         )}

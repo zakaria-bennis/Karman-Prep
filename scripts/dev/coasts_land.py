@@ -320,7 +320,7 @@ def turf(name, dry=0.35, green=(0.50, 0.63, 0.40)):
     level = p.node("SeparateXYZ", p.node("NewGeometry").outputs["True Normal"]).outputs[2]
     level = p.sum("ADD", level, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("aerial_grass_rock", "disp", 47, 1.2), 0.5), 0.5))
     stone = p.tone(p.scan("coast_land_rocks_01", "diff", 20, 0.5, box=True), 0.4, 0.8)
-    grass = p.mix(p.ramp(level, 0.66, 0.80), stone, grass)
+    grass = p.mix(p.ramp(level, 0.40, 0.58), stone, grass)
     p.bump(bumps, 0.9, 0.9)
     return p.finish(grass, 0.95)
 
@@ -471,3 +471,27 @@ def photograph(out, width, height, samples, eye, pitch, half, night=False):
     bpy.context.scene.cycles.debug_use_compact_bvh = True
     bpy.context.scene.cycles.denoising_quality = "BALANCED"  # at this size the best one needs 2 GB more
     kit.render(out, width, height, samples, eye, pitch, half, clear=night)
+
+
+def dyed(things, *tint):
+    """Copies of things in a colour of their own (heights-kit's recolour: how much colour, how bright, and a tint)."""
+    import importlib
+
+    some = [t.copy() for t in things]
+    for t in some:
+        t.data = t.data.copy()
+        for k, m in enumerate(t.data.materials):
+            t.data.materials[k] = m.copy()
+    importlib.import_module("heights-kit").recolour(some, *tint)
+    return some
+
+
+def wood():
+    """What a closed wood is made of: tall trees with fine leaves (20 m at size 1) in two greens, how often each stands in
+    it, and what grows under them and at its edge (3 to 5 m), with how often, and a dead one."""
+    tall = kit.grab("jacaranda_tree", ["jacaranda_tree_LOD1"])
+    tall = dyed(tall, 0.62, 0.62, (0.92, 1.0, 0.80)) + dyed(tall, 0.55, 0.85, (1.06, 1.0, 0.72))
+    small = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD1"])[0] for k in (1, 2, 3)]
+    broad = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+    low = small + broad + dyed(small[:2], 0.75, 0.62, (0.92, 1.0, 0.95))
+    return tall, [3, 2], low, [3, 2, 2, 3, 3, 2], dyed(small[:1], 0.25, 0.9, (1.0, 0.93, 0.85))

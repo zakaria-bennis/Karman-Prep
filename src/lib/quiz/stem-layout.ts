@@ -52,10 +52,19 @@ export function unwrapProse(text: string): string {
 function isVerse(lines: string[], wholeText: string): boolean {
   if (lines.length < 2) return false;
   const saysVerse = /\b(poem|poetry|verse|song|lyrics|sonnet|ode|ballad|stanza)\b/i.test(wholeText);
-  if (!saysVerse) return false;
   // Hard-wrapped prose fills its lines; verse lines are short or start with a capital.
   const short = lines.filter((l) => l.trim().length < 60).length;
-  const capital = lines.filter((l) => /^[“"'(]?[A-Z]/.test(l.trim())).length;
+  const capital = lines.filter((l) =>
+    /^(?:<\/?[ui]>|\[\[\/?[ui]\]\])*[“"'(]?[A-Z]/.test(l.trim())
+  ).length;
+  // a play may be in verse: every line begins with a capital and none fills the width
+  if (!saysVerse)
+    return (
+      /\b(play|tragedy|comedy|Shakespeare)\b/.test(wholeText) &&
+      lines.length > 2 &&
+      capital === lines.length &&
+      short === lines.length
+    );
   return short / lines.length >= 0.5 || capital / lines.length >= 0.75;
 }
 
@@ -152,6 +161,19 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
   return out;
 }
 
+/** The lines of a poem one by one; underlined or slanted words that run on are closed and opened again. */
+export function verseLines(text: string): string[] {
+  const open: string[] = [];
+  return text.split("\n").map((line) => {
+    const before = open.join("");
+    for (const [tag, slash] of line.matchAll(/<(\/?)[uib]>|\[\[(?:\/?)[uib]\]\]/g))
+      if (slash || tag.startsWith("[[/")) open.pop();
+      else open.push(tag);
+    const after = [...open].reverse().map((t) => t.replace(/^(<|\[\[)/, "$1/"));
+    return before + line + after.join("");
+  });
+}
+
 /** A line naming the underlined words instead of underlining them: Underlined portion: “...”,
  *  Underlined claim: ..., or "The word placed is underlined in the excerpt." */
 const UNDERLINED_LINE =
@@ -191,11 +213,25 @@ function joinHalves(blocks: StemBlock[]): StemBlock[] {
 }
 
 /** A reading question's stored words as blocks to set. The question is marked and placed last;
- *  a passage field (`prompt: false`) has no question to find. */
-export function layoutStem(text: string, { prompt: findPrompt = true } = {}): StemBlock[] {
-  const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n")).trim();
+ *  a passage field (`prompt: false`) has no question to find. `intro` is the line over the passage, which is
+ *  often the only place that says "poem". */
+export function layoutStem(
+  text: string,
+  { prompt: findPrompt = true, intro = "" }: { prompt?: boolean; intro?: string | null } = {}
+): StemBlock[] {
+  const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n"))
+    .trim()
+    // "Text 2" on a line of its own begins the second text, with an empty line before it or not
+    .replace(/\n(?=Text[ \t]*2[ \t]*\n)/gi, "\n\n")
+    // "Text 1: The island ..." is a label and its text
+    .replace(/^[ \t]*(Text[ \t]*[12])[ \t]*:[ \t]*\n?(?=\S)/gim, "\n$1\n\n")
+    .replace(/^\n+/, "")
+    // notes stored with an empty line after each are one list
+    .replace(/(?<=\n[ \t]*[•●][^\n]*)\n[ \t]*\n(?=[ \t]*[•●])/g, "\n");
   if (!clean) return [];
-  const blocks = joinHalves(clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean)));
+  const blocks = joinHalves(
+    clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, `${intro ?? ""}\n${clean}`))
+  );
   if (!findPrompt) return blocks;
   // The question is the last prose block that asks; when the source put it first, it moves last.
   const proseIdx = blocks

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { PLACES } from "@/lib/places/places";
-import { STILLS } from "@/lib/places/visit";
+import { STILLS } from "@/lib/places/today";
 
 const place = { size: vi.fn(), draw: vi.fn(), finish: vi.fn(), dispose: vi.fn() };
 const load = vi.fn(async () => place);
@@ -23,6 +23,7 @@ beforeEach(() => {
     matches: still && q.includes("reduced-motion"),
     addEventListener() {},
   }));
+  vi.stubGlobal("WebGL2RenderingContext", class {}); // a browser with 3D
   vi.doMock("@/lib/places/places", () => ({
     PLACES: [{ name: "one", load: async () => ({ load }) }],
   }));
@@ -58,6 +59,14 @@ describe("the live place", () => {
     expect(host.hasAttribute("data-painted")).toBe(true);
   });
 
+  it("fetches nothing in a browser without 3D: the still stays", async () => {
+    vi.stubGlobal("WebGL2RenderingContext", undefined);
+    const host = backdrop();
+    await show(host);
+    expect(load).not.toHaveBeenCalled();
+    expect(host.hasAttribute("data-painted")).toBe(false);
+  });
+
   it("turns the light when the mode changes, and never jumps in time", async () => {
     await show(backdrop());
     document.documentElement.setAttribute("data-kp-mode", "light");
@@ -91,6 +100,27 @@ describe("the live place", () => {
     expect(place.dispose).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(4000);
     expect(place.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("is the new day's place in a tab left open overnight, and stays put before that", async () => {
+    const root = document.documentElement;
+    const back = () => document.dispatchEvent(new Event("visibilitychange"));
+    vi.setSystemTime(new Date(2026, 11, 31, 23));
+    root.setAttribute("data-kp-place", "0");
+    const host = backdrop();
+    await show(host);
+    vi.setSystemTime(new Date(2027, 0, 1, 2));
+    back();
+    expect(root.getAttribute("data-kp-place")).toBe("0");
+    vi.setSystemTime(new Date(2027, 0, 1, 8));
+    back();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(root.getAttribute("data-kp-place")).toBe("1");
+    expect(root.style.getPropertyValue("--still-day")).toContain(`/places/${PLACES[1].name}/`);
+    expect(place.dispose).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(host.querySelectorAll(".kp-place-stage")).toHaveLength(1);
+    expect(host.hasAttribute("data-painted")).toBe(true);
   });
 
   it("loads nothing under Reduce motion", async () => {

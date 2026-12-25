@@ -6,7 +6,7 @@ import { STREAM } from "@/lib/places/streams";
 const shader = /* glsl */ `
 #define CURRENT .7
 #define REACH .026
-#define BED .35
+#define BED .08
 ${STREAM}
 vec2 stir(vec2 at, float far) {
   vec2 to = at + wind(at, far, .0011);
@@ -16,14 +16,10 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = carried(light, at, 1.5);
-  // thin mist that wanders between the trunks, and the light in it breathing
-  float d = clamp(far, 0., 90.);
-  float roll = noise(vec2(at.x * .8 - uTime * .0019, at.y * .9 + uTime * .0008)) * .6
-             + noise(vec2(at.x * 2.1 + uTime * .0027, at.y * 1.7 - uTime * .0013)) * .4;
-  float mist = smoothstep(9., 60., d) * smoothstep(.30, .75, roll) * .26;
+  // sunlight wanders over the ground as the crowns move in the wind
   float beam = noise(vec2(at.x * 1.7 + at.y * .9 + uTime * .0016, uTime * .0023)) - .5;
-  light *= 1. + beam * .30 * smoothstep(8., 40., d);
-  return mix(light, mix(vec3(.034, .046, .062), vec3(.62, .66, .56), uLight), mist);
+  light *= 1. + beam * .28 * smoothstep(4., 20., far);
+  return airlight(light, dir, min(far, 400.), 5200., mix(vec3(.006, .008, .010), vec3(.30, .36, .36), uLight));
 }
 `;
 

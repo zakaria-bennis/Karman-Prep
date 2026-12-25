@@ -25,7 +25,10 @@
   gap: 12px;
   height: 100%;
   color: var(--ink);
-  font: 500 16px/1.4 var(--font-hanken, system-ui);
+  font:
+    500 16px/1.4 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
 }
 :global(html[data-kp-mode="dark"]) .stack {
   --ink: #f6f1e7;
@@ -198,6 +201,7 @@
   .left {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 2px 14px;
     margin-top: 6px;
     font-size: 15px;
@@ -205,8 +209,38 @@
   .left [data-out] {
     opacity: 0.62;
   }
-  .left s {
+  /* words that are lit in a color are read before the choice is let go */
+  .found [data-out] {
+    opacity: 0.85;
+  }
+  :is(.left, .found) s {
     text-decoration-thickness: 2px;
+  }
+  /* the space a line ends on is not crossed out with it */
+  :is(.left, .found) s span[style*="pre-wrap"] {
+    white-space: pre-line !important;
+  }
+  /* typeset math does not take the line through the words, so it is given one */
+  :is(.left, .found) s :global(.katex) {
+    background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+  }
+  /* through a fraction or a minus sign the line runs from corner to corner: level, it would only cover them */
+  :is(.left, .found) s[data-slant] {
+    text-decoration: none;
+  }
+  :is(.left, .found) s[data-slant] :global(.katex) {
+    background: none;
+  }
+  :is(.left, .found) s[data-slant] {
+    display: inline-block;
+    min-width: 1.3em;
+    text-align: center;
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 1px)
+    );
   }
 }
 /* words about a part of the goal or the text, in that part's color */
@@ -220,24 +254,70 @@
 .tinted:has(:global(.mfrac)) {
   display: inline-block;
 }
-.tinted[data-tint="1"] {
+:is(.tinted, .wholeLit)[data-tint="1"] {
   --tint: var(--hue-1);
 }
-.tinted[data-tint="2"] {
+:is(.tinted, .wholeLit)[data-tint="2"] {
   --tint: var(--hue-2);
 }
-.tinted[data-tint="3"] {
+:is(.tinted, .wholeLit)[data-tint="3"] {
   --tint: var(--hue-3);
 }
-.tinted[data-tint="good"] {
+:is(.tinted, .wholeLit)[data-tint="good"] {
   --tint: var(--quiz-correct, #22c36b);
 }
 .tinted:is([data-tint="no"], [data-tint="bad"]) {
   --tint: #ff5a52;
   text-decoration: line-through;
 }
+/* a level line would only cover a minus sign */
+.tinted[data-slant]:is([data-tint="no"], [data-tint="bad"]) {
+  display: inline-block;
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 1px)
+    ),
+    color-mix(in srgb, var(--tint) 30%, transparent);
+  text-decoration: none;
+}
+/* where only an apostrophe or a comma is wrong, a line would run through the one thing to look at */
+:global([data-marks-only]) .tinted:is([data-tint="no"], [data-tint="bad"]) {
+  text-decoration: none;
+}
+.wholeLit:is([data-tint="no"], [data-tint="bad"]) {
+  --tint: #ff5a52;
+}
 .found {
   display: none;
+}
+.whole {
+  position: relative;
+  z-index: 0;
+  justify-self: start;
+}
+/* over the lights, which stand over the choice's own background */
+.found .whole[data-slant] {
+  background: none;
+}
+.whole[data-slant]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
+}
+.wholeLit {
+  position: absolute;
+  z-index: -1;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tint) 45%, transparent);
 }
 @media (max-width: 700px) {
   .found {
@@ -248,6 +328,8 @@
   }
   .found > span {
     display: grid;
+    align-items: center;
+    justify-items: start;
     grid-template-columns: 16px minmax(0, 1fr);
     gap: 8px;
   }
@@ -372,7 +454,36 @@
   content: "";
 }
 .stack[data-keys] .body {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr);
+}
+/* a short screen: the calculator keeps its least height and is scrolled to, so it never lies over what
+   stands under the pane (scrolling, unlike frost, leaves the calculator's own menus free) */
+@media (min-width: 701px) {
+  .stack[data-keys] .body {
+    margin: 0 -24px -14px;
+    padding: 0 24px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lens-edge) transparent;
+  }
+}
+@media (min-width: 701px) and (max-height: 800px) {
+  .stack[data-keys] {
+    gap: 8px;
+  }
+  .stack[data-keys] .glass {
+    gap: 2px;
+    padding-top: 8px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  .head h4 {
+    font-size: 21px;
+  }
+  .head button {
+    white-space: nowrap;
+  }
 }
 .keys button {
   font-family: inherit;
@@ -480,4 +591,12 @@
   .stack .part {
     transition: none;
   }
+}
+/* "pretty" lets a piece that is held together ("25 + 35 = 60 grams,") run past the edge at some widths: 9 of 240
+   measured, none with plain wrapping */
+.body p:has(:global(.katex)),
+.body p:has([style*="nowrap"]),
+.part:has(:global(.katex)),
+.part:has([style*="nowrap"]) {
+  text-wrap: wrap;
 }

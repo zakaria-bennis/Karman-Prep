@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { printedMarks } from "@/lib/quiz/printed-marks";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import fixture from "@/lib/question-bank/reviewed-passage.fixture.json";
@@ -25,6 +26,6 @@ describe("reviewed passage presentation", () => {
   it("does not infer semantic structure for an unreviewed flattened passage", () => {
     const { container } = render(<ReviewedSinglePassage passage={fixture.passage} />);
     expect(container.querySelector("[data-passage-part]")).toBeNull();
-    expect(container.textContent).toBe(fixture.passage);
+    expect(container.textContent).toBe(printedMarks(fixture.passage));
   });
 });
