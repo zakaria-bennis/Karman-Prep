@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Live places progress</title>
+    <title>Live places</title>
     <meta
       name="claude:search"
-      content="A progress page for Karman Prep's live backgrounds. A large player runs each finished landscape live, by day or by night, with a tile for every one, and shows what is being made at this moment and what is still to come. Also: places board, backgrounds gallery, moving landscapes."
+      content="A wallpaper picker for Karman Prep's live backgrounds. Large landscape pictures in columns to scroll through, by day or in the evening; a tap opens one full screen, where it moves. Those waiting for a decision stand first, with buttons to keep them or leave them out. Also: Pinterest style gallery, places board, moving landscapes."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <style>
@@ -23,20 +23,22 @@
         --bg: #ffffff;
         --ink: #1c2233;
         --soft: #4c5366;
-        --line: #d9dce4;
         --groove: #e6e8ee;
+        --gold: linear-gradient(160deg, #ffe28a, #f2b632 55%, #d99b1c);
       }
       :root.night {
         color-scheme: dark;
         --bg: #151326;
         --ink: #f3eee4;
         --soft: #bdb8cb;
-        --line: #37334f;
         --groove: #2b2843;
       }
       * {
         box-sizing: border-box;
         min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
       }
       body {
         margin: 0;
@@ -48,277 +50,149 @@
           sans-serif;
         overflow-x: clip;
       }
-      main {
-        width: min(1240px, 100%);
-        margin: auto;
-        padding: 20px clamp(16px, 3vw, 36px) 56px;
+      body.open {
+        overflow: hidden;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px clamp(12px, 2vw, 28px);
+        background: var(--bg);
       }
       h1,
-      h2 {
+      h2,
+      h3 {
         margin: 0;
         font:
-          400 clamp(30px, 5.4vw, 46px)/1.08 Young,
+          400 clamp(21px, 3vw, 28px)/1.15 Young,
           serif;
-        text-wrap: balance;
       }
       h2 {
-        font-size: clamp(22px, 3.2vw, 28px);
-        margin: 44px 0 14px;
+        font-size: clamp(26px, 4vw, 38px);
+        margin: 18px 0 6px;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 19px;
       }
       p {
         margin: 0;
-        max-width: 66ch;
-      }
-      .bar {
-        height: 14px;
-        margin: 14px 0 10px;
-        border-radius: 99px;
-        background: var(--groove);
-        overflow: hidden;
-      }
-      .bar i {
-        display: block;
-        height: 100%;
-        border-radius: 99px;
-        background: linear-gradient(160deg, #ffe28a, #f2b632 55%, #c98a0a);
-      }
-      .bar {
-        display: flex;
-        gap: 3px;
-      }
-      .bar .yes {
-        background: repeating-linear-gradient(115deg, #f2b632 0 5px, #ffe28a 5px 10px);
-      }
-      .bar .on {
-        background: #7d8bb5;
-      }
-      .key {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 22px;
-        max-width: none;
-      }
-      .making {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
-        gap: 34px 28px;
-        margin-top: 16px;
-      }
-      .making h3 {
-        margin: 0;
-        font:
-          400 21px/1.25 Young,
-          serif;
-      }
-      .making .two {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-        margin: 10px 0 8px;
-      }
-      .making .two > * {
-        display: grid;
-        place-items: center;
-        width: 100%;
-        aspect-ratio: 16/10;
-        object-fit: cover;
-        border-radius: 12px;
-        background: var(--groove);
-        color: var(--soft);
-        font-size: 15px;
-        text-align: center;
-      }
-      .making video {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16/10;
-        object-fit: cover;
-        border-radius: 12px;
-        margin: 10px 0 8px;
-      }
-      .steps {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 4px;
-        margin: 0 0 8px;
-        padding: 0;
-        list-style: none;
-        font-size: 13.5px;
-        line-height: 1.3;
+        max-width: 62ch;
         color: var(--soft);
       }
-      .steps li::before {
-        content: "";
-        display: block;
-        height: 6px;
-        margin-bottom: 5px;
-        border-radius: 99px;
-        background: var(--groove);
+      main {
+        padding: 0 clamp(12px, 2vw, 28px) 96px;
       }
-      .steps .past::before {
-        background: #f2b632;
-      }
-      .steps [aria-current]::before {
-        background: linear-gradient(90deg, #f2b632 50%, var(--groove) 50%);
-      }
-      .steps [aria-current] {
-        color: var(--ink);
-        font-weight: 700;
-      }
-      .making small {
-        font-size: 15px;
-        color: var(--soft);
-        font-variant-numeric: tabular-nums;
-      }
-      #player {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        margin: 20px 0 8px;
-        padding-bottom: 10px;
-        background: var(--bg);
-      }
-      #stage {
-        position: relative;
-        aspect-ratio: 16/9.6;
-        max-height: 62svh;
-        width: 100%;
-        border-radius: 18px;
-        overflow: hidden;
-        background: #151326;
-      }
-      #stage canvas {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-      }
-      #first {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        translate: -50% -50%;
-        min-width: 100%;
-        min-height: 100%;
-        aspect-ratio: 16/10;
-        background-size: 700% calc(var(--rows) * 100%);
-      }
-      .under {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 16px;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 12px;
-      }
-      .plate {
-        flex: 1 1 260px;
-        line-height: 1.35;
-        font-size: 15px;
-        color: var(--soft);
-      }
-      .plate b {
-        display: block;
-        font:
-          400 21px/1.25 Young,
-          serif;
-        color: var(--ink);
-      }
-      .turns {
-        display: flex;
-        gap: 8px;
-      }
-      #player:fullscreen {
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      #player:fullscreen #stage {
-        flex: 1;
-        max-height: none;
-        aspect-ratio: auto;
-        border-radius: 0;
-      }
-      #player:fullscreen .under {
-        margin: 0;
-        padding: 10px 18px;
+      section + section {
+        margin-top: 56px;
       }
       button {
         font: inherit;
+        font-weight: 600;
         color: inherit;
         cursor: pointer;
       }
-      .turns button {
-        min-width: 44px;
-        height: 44px;
-        border: 1px solid var(--line);
-        border-radius: 13px;
+      .hours {
+        display: flex;
+        flex: none;
+        padding: 3px;
+        border-radius: 15px;
+        background: var(--groove);
+      }
+      .hours button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 12px;
         background: none;
-        padding: 0 14px;
-        font-weight: 600;
+      }
+      [aria-pressed="true"] {
+        background: var(--gold) !important;
+        color: #1c1a10 !important;
+      }
+      .wall {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(10px, 1.2vw, 18px);
+        margin-top: 18px;
+      }
+      .wall > div {
+        flex: 1 1 0;
         display: grid;
-        place-items: center;
+        gap: clamp(16px, 1.6vw, 24px);
       }
-      .turns button[aria-pressed="true"] {
-        background: linear-gradient(160deg, #ffe28a, #f2b632 55%, #d99b1c);
-        color: #1c1a10;
-      }
-      .turns svg {
-        width: 20px;
-        height: 20px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 2.2;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      :focus-visible {
-        outline: 3px solid #f2b632;
-        outline-offset: 2px;
-      }
-      .tiles {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-        gap: 14px 12px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-      .tiles i {
-        display: block;
-        aspect-ratio: 16/10;
-        background-size: 700% calc(var(--rows) * 100%);
-        border-radius: 10px;
-      }
-      .tiles button {
+      .look {
+        position: relative;
         display: block;
         width: 100%;
         padding: 0;
         border: 0;
-        background: none;
-        text-align: left;
-        border-radius: 10px;
+        border-radius: 18px;
+        overflow: hidden;
+        background: var(--groove);
       }
-      .tiles span {
-        display: block;
-        margin-top: 6px;
-        font-size: 15px;
-        font-weight: 600;
-        line-height: 1.25;
+      .look img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: opacity 0.35s;
       }
-      .tiles small {
+      .look img + img {
+        opacity: 0;
+      }
+      .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        padding: 8px 4px 0;
+        line-height: 1.3;
+      }
+      .name small {
         display: block;
-        font-size: 13.5px;
+        font-size: 14px;
         color: var(--soft);
       }
-      .tiles [aria-current="true"] i {
-        box-shadow:
-          0 0 0 2px var(--bg),
-          0 0 0 5px #f2b632;
+      .choice {
+        display: flex;
+        gap: 8px;
+      }
+      .choice button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 13px;
+        background: var(--groove);
+      }
+      .making {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 24px;
+        margin-top: 18px;
+      }
+      .making img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/10;
+        object-fit: cover;
+        border-radius: 18px;
+        margin-bottom: 8px;
+      }
+      summary {
+        min-height: 44px;
+        cursor: pointer;
+        font-weight: 600;
       }
       .lines {
-        margin: 0;
+        margin: 8px 0 24px;
         padding: 0;
         list-style: none;
         columns: 3 17rem;
@@ -328,89 +202,200 @@
         padding: 0.3rem 0;
         break-inside: avoid;
       }
-      .note {
-        margin: 14px 0 0;
-        color: var(--soft);
+      #answer {
+        position: fixed;
+        inset: auto 0 14px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        width: min(560px, calc(100% - 24px));
+        margin: auto;
+        padding: 10px 10px 10px 18px;
+        border-radius: 18px;
+        background: #1c2233;
+        color: #fff;
+        line-height: 1.3;
+      }
+      :root.night #answer {
+        background: #f3eee4;
+        color: #1c2233;
+      }
+      #answer button {
+        flex: none;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--gold);
+        color: #1c1a10;
+      }
+      #viewer {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        overflow: hidden;
+        background: #151326;
+        color: #fff;
+        touch-action: pan-y pinch-zoom;
+      }
+      #viewer > img,
+      #viewer canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      #viewer button {
+        display: grid;
+        place-items: center;
+        min-width: 48px;
+        height: 48px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 15px;
+        background: rgb(21 19 38 / 0.82);
+        color: #fff;
+      }
+      #viewer svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #close,
+      #back,
+      #on {
+        position: absolute;
+        z-index: 1;
+      }
+      #close {
+        top: 14px;
+        right: 14px;
+      }
+      #back,
+      #on {
+        top: calc(50% - 24px);
+      }
+      #back {
+        left: 14px;
+      }
+      #on {
+        right: 14px;
+      }
+      .under {
+        position: absolute;
+        inset: auto 14px 14px;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .plate {
+        max-width: 420px;
+        padding: 12px 18px;
+        border-radius: 18px;
+        background: rgb(21 19 38 / 0.82);
+        line-height: 1.35;
+      }
+      .plate small {
+        display: block;
+        font-size: 15px;
+      }
+      .turns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      :focus-visible {
+        outline: 3px solid #f2b632;
+        outline-offset: 2px;
       }
       @media (hover: hover) and (pointer: fine) {
-        .tiles button:hover span {
-          text-decoration: underline;
-          text-underline-offset: 3px;
-        }
-        .turns button:hover {
-          border-color: var(--soft);
+        .look:hover img + img.in {
+          opacity: 1;
         }
       }
       @media (max-width: 560px) {
-        #stage {
-          aspect-ratio: 4/3;
+        .look,
+        .making img {
+          border-radius: 14px;
         }
-        .tiles {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+        .hours button {
+          padding: 0 13px;
         }
-        .turns {
-          width: 100%;
-          justify-content: space-between;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .look img {
+          transition: none;
         }
       }
     </style>
   </head>
   <body>
+    <header>
+      <h1 id="count"></h1>
+      <div class="hours" role="group" aria-label="Light">
+        <button id="day">Day</button><button id="night">Evening</button>
+      </div>
+    </header>
     <main>
-      <h1 id="done"></h1>
-      <div class="bar" id="bar"><i></i><i class="yes"></i><i class="on"></i></div>
-      <p class="key" id="left"></p>
-
-      <section hidden>
-        <h2>Waiting for your yes</h2>
-        <div class="making" id="waiting"></div>
+      <section id="asking" hidden>
+        <h2>Keep these?</h2>
+        <p>Tap a picture to see it full screen, moving.</p>
+        <div class="wall" id="waiting"></div>
+      </section>
+      <section>
+        <h2 id="ready"></h2>
+        <div class="wall" id="wall"></div>
       </section>
       <section hidden>
         <h2>Being made now</h2>
-        <p id="drawing" role="status"></p>
         <div class="making" id="making"></div>
       </section>
-
-      <h2 id="ready"></h2>
       <section>
-        <div id="player">
-          <div id="stage"><i id="first"></i><canvas></canvas></div>
-          <div class="under">
-            <div class="plate" aria-live="polite"><b id="name"></b><span id="where"></span></div>
-            <div class="turns">
-              <button id="back" aria-label="Previous place">
-                <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
-              </button>
-              <button id="on" aria-label="Next place">
-                <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
-              </button>
-              <button id="hour"></button>
-              <button id="tour" aria-pressed="false">Play all</button>
-              <button id="full" aria-label="Full screen">
-                <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-        <ul class="tiles" id="tiles"></ul>
-        <p class="note">
-          The most real ones stand first. Each number is how sure a judge was that the picture came
-          from a computer, so lower is better. A new one must reach 93 or less by day and 88 or less
-          in the evening, with two judges each.
-        </p>
-      </section>
-
-      <section>
-        <h2 id="begun-title"></h2>
-        <ul class="lines" id="begun"></ul>
-        <h2 id="ahead-title"></h2>
-        <ul class="lines" id="ahead"></ul>
-        <p class="note">
-          A picture that does not get good enough is dropped, so the list is longer than needed.
-        </p>
-        <p class="note" id="at"></p>
+        <details>
+          <summary id="left"></summary>
+          <h3 id="begun-title"></h3>
+          <ul class="lines" id="begun"></ul>
+          <h3 id="ahead-title"></h3>
+          <ul class="lines" id="ahead"></ul>
+        </details>
+        <p id="at"></p>
       </section>
     </main>
+    <div id="answer" role="status" hidden>
+      <span id="said"></span><button id="copy">Copy my answer</button>
+    </div>
+    <div id="viewer" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
+      <img id="first" alt="" /><canvas></canvas>
+      <button id="close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button id="back" aria-label="Previous place">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <button id="on" aria-label="Next place">
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+      <div class="under">
+        <div class="plate" aria-live="polite">
+          <h3 id="title"></h3>
+          <small id="where"></small><small id="scores"></small><small id="note"></small>
+        </div>
+        <div class="turns">
+          <div class="choice" id="pick"></div>
+          <button id="hour"></button>
+        </div>
+      </div>
+    </div>
     <script type="application/json" id="board">
       BOARD_DATA
     </script>
@@ -442,124 +427,152 @@
       const $ = (id) => document.getElementById(id);
       const board = JSON.parse($("board").textContent);
       globalThis.__plates = board.plates;
-      const scenes = import("./scenes.js").catch((e) => console.warn(String(e)));
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const small = Math.min(innerWidth, screen.width) < 600;
       const make = (kind, words, more) =>
         Object.assign(document.createElement(kind), { textContent: words ?? "" }, more);
-      const STEPS = ["Land and drafts", "Full-size pictures", "Made to move", "Checks", "Your yes"];
+      const kept = (what) => {
+        try {
+          return localStorage.getItem(`places-board-${what}`);
+        } catch {}
+      };
+      const keep = (what, value) => {
+        try {
+          localStorage.setItem(`places-board-${what}`, value);
+        } catch {}
+      };
+      let hour = kept("hour");
+      if (!["day", "night"].includes(hour)) hour = "day";
+      const other = () => (hour === "day" ? "night" : "day");
+      const picture = (id, at = hour) => `pictures/${id}-${at}.webp`;
 
-      /** How many there are, and what is being made. */
-      function count(places) {
-        const yes = places.filter((p) => p.step === 5).length;
-        const on = places.filter((p) => p.step > 0 && p.step < 5).length;
-        const joined = board.done.filter((d) => !places.some((p) => p.id === d.id)).length;
-        const shares = [joined, yes, on];
-        $("done").textContent = `${joined} of ${board.goal} places finished`;
-        [...$("bar").children].forEach((part, i) => {
-          part.style.width = `${(shares[i] / board.goal) * 100}%`;
-          part.hidden = !shares[i];
-        });
-        $("left").replaceChildren(
+      // what waits for a yes, and what has it
+      let notes = {},
+        waiting = [],
+        ready = [];
+      const order = () => [...waiting, ...ready];
+      const picks = JSON.parse(kept("picks") ?? "{}");
+      function choice(box, id) {
+        box.replaceChildren(
           ...[
-            yes && `${yes} waiting for your yes`,
-            on && `${on} being made`,
-            `${board.goal - joined - yes - on} still to come`,
-          ]
-            .filter(Boolean)
-            .map((words) => make("span", words))
+            ["Keep", true],
+            ["Leave out", false],
+          ].map(([words, yes]) => {
+            const b = make("button", words, { type: "button" });
+            b.setAttribute("aria-pressed", String(picks[id] === yes));
+            b.onclick = () => {
+              if (picks[id] === yes) delete picks[id];
+              else picks[id] = yes;
+              keep("picks", JSON.stringify(picks));
+              for (const c of document.querySelectorAll(`[data-choice="${id}"]`)) choice(c, id);
+              answer();
+            };
+            return b;
+          })
         );
-        $("ready").textContent = `All ${board.done.length}, playing live`;
       }
-      function row(place) {
+      const said = () => {
+        const names = (yes) => waiting.filter((p) => picks[p.id] === yes).map((p) => p.name);
+        const words = [];
+        if (names(true).length) words.push(`Keep: ${names(true).join(", ")}.`);
+        if (names(false).length) words.push(`Leave out: ${names(false).join(", ")}.`);
+        return words.join(" ");
+      };
+      function answer() {
+        const n = waiting.filter((p) => p.id in picks).length;
+        $("answer").hidden = !n;
+        $("said").textContent = `${n} of ${waiting.length} chosen`;
+        $("copy").textContent = "Copy my answer";
+      }
+      $("copy").onclick = () =>
+        navigator.clipboard.writeText(said()).then(
+          () => (
+            ($("copy").textContent = "Copied"),
+            ($("said").textContent = "Paste it in the chat")
+          ),
+          () => ($("said").textContent = said())
+        );
+
+      // the wall: each picture goes to the shortest column; now and then a tall one
+      const SHAPES = [1.6, 1, 1.6, 0.8, 1.6, 1.25, 0.8, 1.6, 1, 1.6];
+      function tile(place, shape, asks) {
         const item = make("article");
-        item.append(make("h3", place.name), make("small", place.where));
-        if (place.files.moving)
-          item.append(
-            make("video", "", {
-              src: `work/${place.id}/moving.mp4?${place.files.moving}`,
-              muted: true,
-              loop: true,
-              autoplay: !still,
-              controls: true,
-              playsInline: true,
-            })
-          );
-        else {
-          const two = item.appendChild(make("div", "", { className: "two" }));
-          for (const [file, words] of [
-            ["day", "Day"],
-            ["night", "Evening"],
-          ])
-            two.append(
-              place.files[file]
-                ? make("img", "", {
-                    src: `work/${place.id}/${file}.jpg?${place.files[file]}`,
-                    alt: `${place.name}, ${words.toLowerCase()}`,
-                  })
-                : make("div", `${words}: not drawn yet`)
-            );
+        const look = item.appendChild(
+          make("button", "", { className: "look", type: "button", ariaLabel: `Open ${place.name}` })
+        );
+        look.style.aspectRatio = shape;
+        look.append(
+          make("img", "", { alt: "", loading: "lazy", src: picture(place.id) }),
+          make("img", "", { alt: "" })
+        );
+        look.dataset.place = place.id;
+        look.onclick = () => open(place.id, look);
+        // a mouse over it shows the other light
+        look.onpointerenter = (e) => {
+          if (e.pointerType !== "mouse") return;
+          const over = look.lastChild;
+          over.onload = () => over.classList.add("in");
+          over.src = picture(place.id, other());
+        };
+        const words = item.appendChild(make("div", "", { className: "name" }));
+        const title = words.appendChild(make("div"));
+        title.append(make("h3", place.name), make("small", place.where));
+        if (asks) {
+          const box = words.appendChild(make("div", "", { className: "choice" }));
+          box.dataset.choice = place.id;
+          choice(box, place.id);
         }
-        const steps = item.appendChild(make("ol", "", { className: "steps" }));
-        STEPS.forEach((words, i) => {
-          const step = steps.appendChild(make("li", words));
-          if (i + 1 < place.step) step.className = "past";
-          if (i + 1 === place.step) step.setAttribute("aria-current", "step");
-        });
-        item.append(make("p", place.note));
-        const scores = [
-          ["Day", place.day],
-          ["evening", place.evening],
-        ].filter(([, s]) => s?.length);
-        if (scores.length)
-          item.append(
-            make("small", `Judges: ${scores.map(([w, s]) => `${w} ${s.join(" and ")}`).join(", ")}`)
-          );
         return item;
       }
-      const drawn = new Map();
-      function working({ places }) {
-        const list = places.filter((p) => p.step > 0);
-        count(list);
-        // only what changed is drawn again, so a film plays on
-        const fill = (id, some) => {
-          const rows = some.map((p) => {
-            const key = JSON.stringify(p);
-            if (drawn.get(p.id)?.key !== key) drawn.set(p.id, { key, row: row(p) });
-            return drawn.get(p.id).row;
-          });
-          const box = $(id);
-          box.parentElement.hidden = !rows.length;
-          if (rows.length !== box.children.length || rows.some((r, i) => box.children[i] !== r))
-            box.replaceChildren(...rows);
-        };
-        fill(
-          "waiting",
-          list.filter((p) => p.step === 5)
-        );
-        fill(
-          "making",
-          list.filter((p) => p.step < 5)
-        );
+      function fill(box, places, wide, asks) {
+        const n = Math.max(asks || innerWidth < 420 ? 1 : 2, Math.round(box.clientWidth / wide));
+        if (box.dataset.n === String(n)) return;
+        box.dataset.n = n;
+        const columns = Array.from({ length: Math.min(n, places.length) }, () => make("div"));
+        const high = columns.map(() => 0);
+        places.forEach((place, i) => {
+          const shape = asks ? 1.6 : SHAPES[i % SHAPES.length];
+          const at = high.indexOf(Math.min(...high));
+          columns[at].append(tile(place, shape, asks));
+          high[at] += 1 / shape + 0.2;
+        });
+        box.replaceChildren(...columns);
       }
-      count([]);
-      if (board.live) {
-        const look = () =>
-          fetch("now")
-            .then((r) => r.json())
-            .then((now) => (now.made === board.at ? working(now) : location.reload()))
-            .catch(
-              () =>
-                ($("drawing").textContent = "The live page has stopped. Ask me to start it again.")
-            );
-        look();
-        setInterval(look, 4000);
-      } else working(board.now);
-      const lines = (id, all) =>
-        $(id).append(
-          ...all.map((what) => Object.assign(document.createElement("li"), { textContent: what }))
+      const walls = () => {
+        fill($("waiting"), waiting, 560, true);
+        fill($("wall"), ready, 330, false);
+      };
+
+      /** What is being made, what waits, and how many there are. */
+      function working({ places }) {
+        const asked = new Set(places.filter((p) => p.step === 5).map((p) => p.id));
+        waiting = board.done.filter((p) => asked.has(p.id));
+        notes = Object.fromEntries(places.map((p) => [p.id, p.note]));
+        ready = board.done.filter((p) => !places.some((q) => q.id === p.id && q.step > 0));
+        const making = places.filter((p) => p.step > 0 && !waiting.some((q) => q.id === p.id));
+        $("count").textContent = `${ready.length} of ${board.goal} places`;
+        $("ready").textContent = `All ${ready.length} finished`;
+        $("asking").hidden = !waiting.length;
+        $("making").parentElement.hidden = !making.length;
+        $("making").replaceChildren(
+          ...making.map((p) => {
+            const item = make("article");
+            const file = ["day", "night"].find((f) => p.files[f]);
+            if (file)
+              item.append(
+                make("img", "", { alt: "", src: `work/${p.id}/${file}.jpg?${p.files[file]}` })
+              );
+            item.append(make("h3", p.name), make("p", p.note));
+            return item;
+          })
         );
-      $("begun-title").textContent = `${board.begun.length} more begun, not in work now`;
+        for (const box of [$("waiting"), $("wall")]) delete box.dataset.n;
+        walls();
+        answer();
+      }
+      const lines = (id, all) => $(id).replaceChildren(...all.map((what) => make("li", what)));
+      $("left").textContent = "What is still to come";
+      $("begun-title").textContent = `${board.begun.length} begun, not in work now`;
       lines("begun", board.begun);
       $("ahead-title").textContent = `${board.ahead.length} more on the list`;
       lines("ahead", board.ahead);
@@ -571,49 +584,12 @@
         minute: "2-digit",
       })}.`;
 
-      let hour = document.documentElement.dataset.theme;
-      if (!hour || hour === "light")
-        hour = !hour && matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
-      if (hour === "dark") hour = "night";
-      // the sheet of small pictures: seven to a row, and as many rows as the places need
-      const rows = Math.ceil(board.all / 7);
-      document.documentElement.style.setProperty("--rows", rows);
-      const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / (rows - 1)) * 100}%`;
-      const pictures = [$("first")];
-      function tile(place) {
-        const item = document.createElement("li");
-        const box = item.appendChild(document.createElement("button"));
-        const image = box.appendChild(document.createElement("i"));
-        image.style.backgroundPosition = cell(place.cell);
-        pictures.push(image);
-        box.appendChild(document.createElement("span")).textContent = place.name;
-        box.appendChild(document.createElement("small")).textContent =
-          `Day ${place.score[0]}, evening ${place.score[1]}`;
-        box.dataset.place = place.id;
-        box.onclick = () => show(place.id);
-        return item;
-      }
-      $("tiles").append(...board.done.map((p) => tile(p)));
-
-      // a new version of the page opens where the last one was
-      const kept = (what) => {
-        try {
-          return localStorage.getItem(`places-board-${what}`);
-        } catch {}
-      };
-      const keep = (what, value) => {
-        try {
-          localStorage.setItem(`places-board-${what}`, value);
-        } catch {}
-      };
-      const stage = $("stage");
-      let canvas = stage.querySelector("canvas");
-      let place,
-        showing,
-        standing,
-        seen = true;
+      // one place, full screen and live
+      const viewer = $("viewer");
+      let canvas = viewer.querySelector("canvas");
+      let scenes, place, showing, standing, from;
       let turn = 0,
-        day = hour === "day" ? 1 : 0,
+        day = 1,
         last = 0,
         slow = 0,
         n = 0,
@@ -628,109 +604,146 @@
         const k = Math.min(Math.sqrt(budget / (w * h)), devicePixelRatio, 2);
         place.size(Math.round(w * k), Math.round(h * k));
       }
+      function open(id, button) {
+        from = button;
+        viewer.hidden = false;
+        document.body.classList.add("open");
+        for (const el of document.querySelectorAll("header, main")) el.inert = true;
+        day = hour === "day" ? 1 : 0;
+        show(id);
+        $("close").focus({ preventScroll: true });
+      }
+      function rest() {
+        place?.dispose();
+        place = undefined;
+        const clean = canvas.cloneNode();
+        canvas.replaceWith(clean);
+        canvas = clean;
+        letGo(standing);
+        standing = undefined;
+      }
+      function close() {
+        turn++;
+        showing = undefined;
+        viewer.hidden = true;
+        document.body.classList.remove("open");
+        for (const el of document.querySelectorAll("header, main")) el.inert = false;
+        rest();
+        from?.focus({ preventScroll: true });
+      }
       async function show(id) {
         const mine = ++turn;
         showing = id;
+        rest();
         const info = board.done.find((p) => p.id === id);
-        $("name").textContent = info.name;
+        const asks = waiting.some((p) => p.id === id);
+        $("title").textContent = info.name;
         $("where").textContent = info.where;
-        $("first").style.backgroundPosition = cell(info.cell);
-        for (const b of document.querySelectorAll("[data-place]"))
-          b.setAttribute("aria-current", String(b.dataset.place === id));
-        keep("place", id);
-        // the next place comes on once it is ready; until then the one before it plays on
-        const fresh = canvas.cloneNode();
-        canvas.before(fresh);
+        $("scores").textContent =
+          `Blind test: day ${info.score[0]} (aim 93), evening ${info.score[1]} (aim 88)`;
+        $("note").textContent = notes[id] ?? "";
+        $("pick").hidden = !asks;
+        $("pick").dataset.choice = asks ? id : "";
+        if (asks) choice($("pick"), id);
+        $("first").src = picture(id);
+        scenes ??= import("./scenes.js");
+        const fresh = canvas;
         const made = await Promise.all([scenes, unpack(id)])
           .then(([all]) =>
-            all[`p${board.scenes.indexOf(id)}`](
-              fresh,
-              small,
-              new URLSearchParams(location.search).has("soft")
-            )
+            mine === turn
+              ? all[`p${board.scenes.indexOf(id)}`](
+                  fresh,
+                  small,
+                  new URLSearchParams(location.search).has("soft")
+                )
+              : undefined
           )
           .catch((e) => console.warn(String(e)));
         if (mine !== turn || !made) {
           made?.dispose();
-          fresh.remove();
-          if (id !== showing && id !== standing) letGo(id);
+          if (id !== showing) letGo(id);
           return;
         }
-        if (standing !== id) letGo(standing);
         standing = id;
-        const old = place,
-          before = canvas;
         place = made;
-        canvas = fresh;
         size();
         draw(20 + (still ? 0 : performance.now() / 1000));
-        before.remove();
-        old?.dispose();
       }
       function setHour(next) {
         hour = next;
+        keep("hour", hour);
         document.documentElement.classList.toggle("night", hour === "night");
-        $("hour").textContent = hour === "night" ? "Day" : "Night";
-        for (const image of pictures) image.style.backgroundImage = `url(tiles-${hour}.webp)`;
+        for (const at of ["day", "night"]) $(at).setAttribute("aria-pressed", String(at === hour));
+        $("hour").textContent = hour === "night" ? "See it by day" : "See its evening";
+        for (const look of document.querySelectorAll(".look")) {
+          look.firstChild.src = picture(look.dataset.place);
+          look.lastChild.className = "";
+        }
+        if (showing) $("first").src = picture(showing);
         if (place && still) {
           day = hour === "day" ? 1 : 0;
           draw(20);
         }
       }
       const step = (by) => {
-        const at = board.done.findIndex((p) => p.id === showing);
-        show(board.done[(at + by + board.done.length) % board.done.length].id);
+        const all = order();
+        const at = all.findIndex((p) => p.id === showing);
+        show(all[(at + by + all.length) % all.length].id);
       };
-      let tour;
-      const touring = (on) => {
-        clearInterval(tour);
-        tour = on ? setInterval(() => seen && !document.hidden && step(1), 25000) : undefined;
-        $("tour").setAttribute("aria-pressed", String(on));
-      };
+      $("close").onclick = close;
       $("back").onclick = () => step(-1);
       $("on").onclick = () => step(1);
-      $("hour").onclick = () => {
-        setHour(hour === "night" ? "day" : "night");
-        keep("hour", hour);
-      };
-      $("tour").onclick = () => touring(!tour);
-      $("full").onclick = () =>
-        document.fullscreenElement
-          ? document.exitFullscreen()
-          : $("player")
-              .requestFullscreen?.()
-              .catch(() => {});
-      if (!$("player").requestFullscreen) $("full").hidden = true;
+      $("day").onclick = () => setHour("day");
+      $("night").onclick = () => setHour("night");
+      $("hour").onclick = () => setHour(other());
       addEventListener("keydown", (e) => {
+        if (viewer.hidden) return;
+        if (e.key === "Escape") close();
         if (e.key === "ArrowLeft") step(-1);
         if (e.key === "ArrowRight") step(1);
       });
-      stage.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse") return;
-        const box = stage.getBoundingClientRect();
-        px = ((e.clientX - box.left) / box.width) * 2 - 1;
-        py = ((e.clientY - box.top) / box.height) * 2 - 1;
+      let down;
+      viewer.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+      viewer.addEventListener("pointerup", (e) => {
+        const [dx, dy] = down ? [e.clientX - down[0], e.clientY - down[1]] : [0, 0];
+        down = undefined;
+        if (e.pointerType !== "mouse" && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy))
+          step(dx < 0 ? 1 : -1);
       });
-      const watcher = new IntersectionObserver(([entry]) => (seen = entry.isIntersecting));
-      watcher.observe(stage);
-      const measure = new ResizeObserver(() => {
+      viewer.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        px = (e.clientX / innerWidth) * 2 - 1;
+        py = (e.clientY / innerHeight) * 2 - 1;
+      });
+      addEventListener("resize", () => {
+        walls();
         if (!place) return;
         size();
         if (still) draw(20);
       });
-      measure.observe(stage);
-      if (["day", "night"].includes(kept("hour"))) {
-        hour = kept("hour");
-        day = hour === "day" ? 1 : 0;
-      }
       setHour(hour);
-      const asked = kept("place");
-      show(board.done.some((p) => p.id === asked) ? asked : board.done[0].id);
+      if (board.live) {
+        let seen;
+        const look = () =>
+          fetch("now")
+            .then((r) => r.text())
+            .then((text) => {
+              const now = JSON.parse(text);
+              if (now.made !== board.at) return location.reload();
+              if (text !== seen) working(now);
+              seen = text;
+            })
+            .catch(
+              () => ($("at").textContent = "The live page has stopped. Ask me to start it again.")
+            );
+        look();
+        setInterval(look, 4000);
+      } else working(board.now);
       if (!still)
         requestAnimationFrame(function frame(now) {
           requestAnimationFrame(frame);
           // 30 pictures a second, as behind the portal
-          if (!place || !seen || now - last < 31) return;
+          if (!place || now - last < 31) return;
           const ms = now - last,
             dt = Math.min(0.05, ms / 1000);
           last = now;

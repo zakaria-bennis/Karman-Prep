@@ -1,9 +1,12 @@
-// The founder's page of the live places: what is being made at this moment, every finished one playing, and what is left.
+// The founder's page of the live places, to scroll like a wallpaper picker: those that wait for a yes, every finished one
+// (a tap plays it live), what is being made at this moment, and what is left.
 //   node scripts/dev/places-board.mjs serve <folder for its small files> [port]     the live page, http://localhost:4821
 //   node scripts/dev/places-board.mjs <out folder>                                  the same as a folder, to publish
 // How each finished place scored stands in prototypes/places-board.json: change it when a place is joined. What is being
 // made is read from $PLACES_WORK/<place>/ (status.json, day.jpg, night.jpg, moving.mp4): keep it up to date. The live page
 // looks there every few seconds; a published one shows what stood there when it was made.
+// A place at step 5 waits for a yes: it plays and has its buttons only where its branch is merged in, so build the page
+// from a throwaway checkout that holds those branches.
 import {
   cpSync,
   createReadStream,
@@ -98,28 +101,18 @@ await build({
   ],
 });
 
-// the tiles: seven to a row, one sheet for each hour
-const [W, H, ROW] = [480, 300, 7];
-for (const hour of ["day", "night"])
-  await sharp({
-    create: {
-      width: W * ROW,
-      height: H * Math.ceil(PLACE_NAMES.length / ROW),
-      channels: 3,
-      background: "#151326",
-    },
-  })
-    .composite(
-      await Promise.all(
-        PLACE_NAMES.map(async (name, i) => ({
-          input: await sharp(`public/places/${name}/still-${hour}.webp`).resize(W, H).toBuffer(),
-          left: (i % ROW) * W,
-          top: Math.floor(i / ROW) * H,
-        }))
-      )
+// the pictures one scrolls through
+mkdirSync(`${out}/pictures`, { recursive: true });
+await Promise.all(
+  done.flatMap((name) =>
+    ["day", "night"].map((hour) =>
+      sharp(`public/places/${name}/still-${hour}.webp`)
+        .resize(1120, 700)
+        .webp({ quality: 76 })
+        .toFile(`${out}/pictures/${name}-${hour}.webp`)
     )
-    .webp({ quality: 80 })
-    .toFile(`${out}/tiles-${hour}.webp`);
+  )
+);
 for (const font of ["young-serif-latin-400-normal", "hanken-grotesk-latin-wght-normal"])
   cpSync(`src/app/fonts/web/${font}.woff2`, `${out}/${font}.woff2`);
 
@@ -135,7 +128,6 @@ const plan = [
 const near = ([day, night]) => day + night;
 const entry = (name) => ({
   id: name,
-  cell: PLACE_NAMES.indexOf(name),
   name: PLACE_CREDITS[name].name,
   where: PLACE_CREDITS[name].where,
   score: board.rebuilt[name],
@@ -146,7 +138,6 @@ const data = {
   ownNoise,
   scenes: done.slice(),
   live,
-  all: PLACE_NAMES.length,
   now: null,
   done: done.sort((a, b) => near(board.rebuilt[a]) - near(board.rebuilt[b])).map(entry),
   goal: board.goal,
@@ -157,7 +148,8 @@ if (!live) {
   data.now = work();
   for (const { id, files } of data.now.places)
     for (const file of ["day.jpg", "night.jpg", "moving.mp4"])
-      if (files[file.split(".")[0]]) cpSync(`${WORK}/${id}/${file}`, `${out}/work/${id}/${file}`);
+      if (!done.includes(id) && files[file.split(".")[0]])
+        cpSync(`${WORK}/${id}/${file}`, `${out}/work/${id}/${file}`);
 }
 const json = JSON.stringify(data).replaceAll("<", "\\u003c");
 writeFileSync(
