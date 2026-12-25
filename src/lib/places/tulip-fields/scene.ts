@@ -31,9 +31,13 @@ vec2 stir(vec2 at, float far) {
   return reach > 0. ? at + nod(at) * reach * plant(at) : at;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(starless(light, at), mix(1., .74, uLight));
+  light = calm(light, mix(1., .74, uLight));
+  // a red cloud that has sailed before the bluer sky: rose and gray, as they are, and never purple
+  float dusk = skyAt(at) * (1. - uLight);
+  light.g = mix(light.g, max(light.g, min(light.r, light.b) * .84), dusk);
+  light.b = mix(light.b, min(light.b, max(light.r, light.g) * 1.55), dusk);
   // a dimmer afterglow, for words stand on it: by how bright it is, so that no leaf keeps a rim
-  light /= 1. + dot(light, vec3(.2126, .7152, .0722)) * mix(1.15, 0., uLight);
+  light /= 1. + dot(light, vec3(.2126, .7152, .0722)) * mix(1.35, 0., uLight);
   vec3 sky = light;
   // or the edge of the flowers turns to specks; and against the sky, no farther than the last trees
   float near = min(behind(at, far), 1600.);
