@@ -118,6 +118,7 @@ feature text: In private tutoring, your student's tutor opens the test they just
 headline: Seven ways we raise your score.
 ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Explanations = Graphics, step-by-step Desmos walkthroughs, a new question to try it again, and an AI tutor that answers whatever is still unclear. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. It's prep in small bites, and small steps are proven to get people to put in more time. | Time trials = Bring your pace down to the speed the SAT needs, without losing accuracy. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello.
 research link: See the research behind it
+test link: Try one hard question
 art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
 
 ## 8 Guarantee
@@ -140,6 +141,7 @@ link: The guarantee, in full
 ## 9 Universities
 headline: We're twelve for twelve.
 text: The top 12 universities in the country have one thing in common: a Karman student on campus. Plenty of the schools right behind them do too.
+link: See average SAT scores by college
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back.
@@ -183,6 +185,7 @@ steps: The test = Every week your student sits a full practice test, timed like 
 start: Latest SAT score
 goal: The score we guarantee
 test: Test
+link: Try one hard question
 
 ## 29 Program: the value
 headline: What the seat is worth.
@@ -209,6 +212,7 @@ terms title: What your student does
 terms: Attend ${G.minClassesAttended} of the ${MP.totalClasses} live classes | Take all ${w(MP.fullLengthTests)} practice tests | Do ${G.practicePct}% of the weekly practice | Take the same SAT as their cohort
 grace: One class can be made up at a workshop, and one test can be a week late.
 link: The guarantee, in full
+colleges link: Average SAT scores by college
 
 ## 27 Program: close
 bonus: Reserve now and your student gets ${PRO.name} and a personal prep plan to use before class begins.
@@ -549,6 +553,8 @@ teach: Teach at Karman = Apply with a two-minute video.
 privacy: Privacy Policy = What we collect, and why.
 refunds: Refund Policy = What is refunded, plan by plan.
 cookies: Cookie Policy = What we keep in your browser.
+test link: Try one hard question
+abroad link: SAT prep outside the U.S.
 
 ## 140 Schools: the sum
 ask: How many students?

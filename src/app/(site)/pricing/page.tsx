@@ -1,4 +1,6 @@
 import SitePage from "@/components/site/SitePage";
+import { Arrow } from "@/components/site/parts";
+import { section } from "@/lib/marketing/site-copy";
 import PricingPage from "@/components/site/deal/PricingPage";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { litFonts } from "@/components/site/home/fonts";
@@ -22,9 +24,24 @@ export const dynamic = "force-dynamic";
 export default async function Pricing() {
   // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
   await liveWords();
+  const words = section(132);
   return (
     <SitePage kind="lit" next="pricing" className={`${litFonts} ${fraunces.variable}`}>
-      <PricingPage {...pricingData(new Date())} />
+      <PricingPage
+        {...pricingData(new Date())}
+        after={
+          <div className="lk-row">
+            <a className="more" href={ROUTES.freeTest}>
+              {words["test link"]}
+              <Arrow />
+            </a>
+            <a className="more" href={ROUTES.satPrep}>
+              {words["abroad link"]}
+              <Arrow />
+            </a>
+          </div>
+        }
+      />
     </SitePage>
   );
 }

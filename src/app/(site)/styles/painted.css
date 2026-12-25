@@ -803,6 +803,19 @@ html.claim-go .ks .claim .fine {
     transform: translateX(5px);
   }
 }
+/* two quiet links side by side, one under the other where they don't fit */
+.ks .lk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(24px, 3vw, 44px);
+}
+.ks .pz .lk-row {
+  justify-content: center;
+}
+.ks .how .lk-row {
+  justify-self: start;
+}
 /* a soft cream surface for the few things that need one: rounded, lightly lifted, never a hard box */
 .ks.lit {
   --soft-card: rgba(255, 250, 243, 0.94);

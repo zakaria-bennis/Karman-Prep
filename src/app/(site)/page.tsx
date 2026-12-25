@@ -129,6 +129,7 @@ export default async function HomePage() {
         <div className="inner rv">
           <h2 id="proof-h">{nums(proof.headline)}</h2>
           <p className="lede">{proof.text}</p>
+          <TextLink label={proof.link} href={ROUTES.collegeScores} />
         </div>
         <ul className="sr">
           {SCHOOLS.map((x) => (
@@ -146,7 +147,10 @@ export default async function HomePage() {
             {nums(how.headline)}
           </h2>
           <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
-          <TextLink label={how["research link"]} href={ROUTES.research} />
+          <div className="lk-row">
+            <TextLink label={how["test link"]} href={ROUTES.freeTest} />
+            <TextLink label={how["research link"]} href={ROUTES.research} />
+          </div>
         </div>
       </section>
 
