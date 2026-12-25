@@ -46,9 +46,9 @@ float open(vec2 at) {
 vec3 overhead(vec2 to) {
   float v = clamp(1. - to.y / radians(MIRROR), .01, .99) * .5;
   vec2 q = vec2(to.x / 6.2832 + .5, v);
-  return mix(texture(uMirror, q + vec2(0., .5)).rgb, texture(uMirror, q).rgb, uLight) * 2. - 1.;
+  return exp((mix(texture(uMirror, q + vec2(0., .5)).rgb, texture(uMirror, q).rgb, uLight) * 2. - 1.) * 1.4); // 1.4: mirror.py
 }
-// how much more light the mirrored clouds give than at the first moment. The sky's own, 5 degrees up, go .05 degrees a
+// how many times the light the mirrored clouds give of what they gave at the first moment. The sky's own, 5 degrees up, go .05 degrees a
 // second: that is .010 of their height, and those a pool shows are nearer, so faster, the higher the more. That would
 // tear them in the end, so it counts for a minute and a half either way, while the next three minutes take over (sky.ts)
 vec3 mirrored(vec3 dir) {
@@ -56,7 +56,9 @@ vec3 mirrored(vec3 dir) {
   float all = .0024, own = .010 * sin(to.y) - all;
   float now = mod(uTime + 90., 180.) - 90., next = now - 90. * sign(now + 1e-4), late = smoothstep(.25, .8, abs(now) / 90.);
   vec2 gone = vec2(-WIND * all * uTime, 0.);
-  return mix(overhead(to + gone + vec2(-WIND * own * now, 0.)), overhead(to + gone + vec2(-WIND * own * next, 0.)), late) - overhead(to);
+  vec3 there = mix(overhead(to + gone + vec2(-WIND * own * now, 0.)), overhead(to + gone + vec2(-WIND * own * next, 0.)), late);
+  float mud = mix(.36, .60, uLight); // what the bottom gives besides, measured on the drawn pools
+  return (there + mud) / (overhead(to) + mud);
 }
 vec3 veil(vec3 light, vec3 dir, float far);
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
@@ -76,9 +78,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   if (w > 0. && dir.z < -.02) {
     // what a pool shows is the sky up there, where the sight line leaves the water: the clouds drawn in it are taken
-    // out and laid back where they stand by now. Only where it does show sky: under a bank it is brown to the bottom
-    float shows = smoothstep(.38, .68, light.b / max(light.r, 1e-3));
-    light *= exp(mirrored(dir) * w * shows * .7); // .7: as strong as they were drawn, measured
+    // out and laid back where they stand by now. Only where it does show sky: under a bank it is brown to the bottom, and
+    // the day tells the two apart for the evening too, whose clouds are orange
+    vec3 noon = texture(uDay, at).rgb;
+    float shows = smoothstep(.50, .70, noon.b * noon.b / max(noon.r * noon.r, 1e-3));
+    light *= mix(vec3(1.), mirrored(dir), w * shows);
     // and a breath of wind goes over it, paddy after paddy: rough water shows more of the bright sky low down
     vec2 p = spot(dir, reach(dir));
     float breath = gust(p * vec2(1., .8), 46.) - .35;
@@ -96,7 +100,7 @@ vec3 veil(vec3 light, vec3 dir, float far) {
   // mist fills the valley floors, and every ridge stands out of it; its top swells and slides along: 1.5 m/s, ten kilometres off
   float down = dir.z * far;
   vec2 p = dir.xz / dir.y * vec2(5., 11.);
-  float swell = noise(p + vec2(-WIND * uTime * .00012, .2)) * .6 + noise(p * 2.7 + vec2(-WIND * uTime * .0003, .7)) * .4;
+  float swell = noise(p + vec2(-WIND * uTime * .00075, .2)) * .6 + noise(p * 2.7 + vec2(-WIND * uTime * .0019, .7)) * .4;
   float deep = smoothstep(-420., -1150., down + (swell - .5) * 800.) * smoothstep(1200., 5000., far);
   // at dusk the mist is the palest thing in the valley: it holds the last light of the whole sky
   return mix(light, air * mix(1.75, 1.3, uLight), deep * mix(.7, .55, uLight));

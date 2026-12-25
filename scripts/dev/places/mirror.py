@@ -17,7 +17,7 @@ import numpy as np
 import sky
 
 HIGH, WIDE, TALL = 32., 1440, 128  # degrees up; the size of one half
-DEEPEST = 1.0  # in logarithms of light
+DEEPEST = 1.4  # in logarithms of light (scene.ts multiplies by it)
 
 
 def main():
@@ -28,7 +28,8 @@ def main():
     halves = []
     for light, asset in zip(("day", "night"), skies):
         photo = cv2.imread(os.path.join(sky.ASSETS, asset, asset + ".hdr"), cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1]
-        photo = cv2.resize(photo.astype(np.float32), (2880, 1440), interpolation=cv2.INTER_AREA)
+        photo = cv2.resize(photo.astype(np.float32), (5760, 2880), interpolation=cv2.INTER_AREA)
+        photo = cv2.GaussianBlur(photo, (0, 0), .01, sigmaY=8)  # half a degree: ripples draw what they show up and down
         lies = info["clouds"][light]
         right, up = np.meshgrid(((np.arange(WIDE) + .5) / WIDE - .5) * 360, (1 - (np.arange(TALL) + .5) / TALL) * HIGH)
         light_there = np.log(np.maximum(sky.sample(photo, right + lies["turn"], up + lies["lift"]), 1e-4)).astype(np.float32)
@@ -37,7 +38,7 @@ def main():
         halves.append(np.clip((light_there - own) / DEEPEST * .5 + .5, 0, 1))
         print(f"  {light}: clouds of {np.abs(light_there - own).mean():.2f}, {(np.abs(light_there - own) > DEEPEST).mean():.1%} deeper than it holds")
     to = os.path.join(folder, "mirror.webp")
-    cv2.imwrite(to, (np.concatenate(halves)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    cv2.imwrite(to, (np.concatenate(halves)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 94])
     json.dump({**info, "mirror": HIGH}, open(told, "w"))
     print(f"  {to}: {os.path.getsize(to) // 1000} KB")
 
