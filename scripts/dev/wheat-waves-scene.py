@@ -24,7 +24,7 @@ EYE, PITCH, HALF = 4.8, -5.0, 20.0
 kit.start()
 land = m.Truth(46.9703, -117.1809, 303.9, ["11/T/MN/2024/7/S2A_11TMN_20240712_0_L2A"], 24000)
 land.sharpen(["WA_6County_A24"], 11, (-2600, 2600, -60, 7000), 2.0)
-blot, small, tiny = m.soft(9, 6), m.soft(5, 7), m.soft(2, 8)
+broad, blot, small, tiny = m.soft(60, 4), m.soft(9, 6), m.soft(5, 7), m.soft(2, 8)
 BASE = float(land(np.array([0.0]), np.array([0.0]))[0])
 
 
@@ -59,15 +59,16 @@ crest = np.clip(-(gaussian_filter(z, 30 / STEP) - z) * -0.16, -1, 1)
 ripe = np.clip(ripe + 0.30 * crest + 0.10 * m.over(blot, x, y, 460) + 0.06 * m.over(small, x, y, 120), 0, 1)
 # the field at our feet ripens first: gold and lime, up to its border along the brow of the hill
 edge = 196 + 0.12 * x + 9 * m.over(small, x, y, 420)
-ripe = np.clip(ripe + (0.40 + 0.10 * m.over(blot, x, y, 330)) * np.clip((edge - y) / 5 + 0.5, 0, 1) * (np.abs(x) < 420), 0, 1 - 0.24 * (y < edge))
+ripe = np.clip(ripe + (0.50 + 0.05 * m.over(blot, x, y, 330)) * np.clip((edge - y) / 5 + 0.5, 0, 1) * (np.abs(x) < 420), 0, 1 - 0.24 * (y < edge))
 GREEN, LIME, GOLD, PALE = (np.array(c) for c in ((0.052, 0.088, 0.034), (0.125, 0.148, 0.056), (0.285, 0.245, 0.118), (0.420, 0.362, 0.218)))
 STOPS = np.array([0.0, 0.40, 0.72, 1.0])
 tint = np.stack([np.interp(ripe, STOPS, [c[i] for c in (GREEN, LIME, GOLD, PALE)]) for i in range(3)], -1)
 tint *= np.clip(lum / np.maximum(gaussian_filter(lum, 120), 1e-3), 0.6, 1.5)[..., None] ** 0.8  # what is darker or paler there, stays so
 # the way the machines went: rounds that follow the hill, eleven metres each, every third one with the wheels of the sprayer
-low = gaussian_filter(z, 40 / STEP)
-rounds = math.cos(0.13) * (x - 2) - math.sin(0.13) * (y - 30) + low * 0.9 + 9 * m.over(blot, x, y, 1500)
+low = gaussian_filter(z, 130 / STEP)
+rounds = math.cos(0.13) * (x - 2) - math.sin(0.13) * (y - 30) + low * 0.8 + 9 * m.over(broad, x, y, 2600)
 rounds -= rounds[15, 1151]  # the wheels come by close on the right
+rounds += 12.0 * (y > 196 + 0.12 * x + 9 * m.over(small, x, y, 420))  # another field, another round
 strip = np.floor(rounds / 11.0)
 tone = np.random.default_rng(9).normal(0, 0.035, 4096)[(strip.astype(int) + kind * 311) % 4096]
 seam = np.clip(1 - np.abs(rounds / 11.0 - np.round(rounds / 11.0)) * 11 / 1.3, 0, 1)
@@ -103,7 +104,7 @@ np.savez(f"{kit.ASSETS}/truth/wheat-crop.npz", crop=crop.astype("f2"), z=z.astyp
 FINE = (-420.0, 420.0, 5.0, 1000.0)
 fx, fy = np.meshgrid(np.arange(FINE[0], FINE[1], 0.30) + 0.15, np.arange(FINE[2], FINE[3], 0.30) + 0.15)
 at = [(fy - BOX[2]) / STEP - 0.5, (fx - BOX[0]) / STEP - 0.5]
-round_ = map_coordinates(rounds, at, order=1) + 0.35 * m.over(small, fx, fy, 90)
+round_ = map_coordinates(rounds, at, order=1) + 0.16 * m.over(blot, fx, fy, 800)
 off = np.abs(round_ / 33.0 - np.round(round_ / 33.0)) * 33.0
 wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * (m.over(small, fx, fy, 35) > -1.5)
 tracks = picture("tracks", wheel.astype("f4"), FINE)
@@ -139,7 +140,7 @@ c = fields(p)
 c = p.tone(c, p.sum("ADD", 0.5, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.05)), 1.0, p.sum("ADD", 0.72, p.sum("MULTIPLY", own, 0.62)))
 c = p.mix(1.0, c, p.ramp(up, (0.25, 0.28), (0.85, 0.95)), "MULTIPLY")
 r, g, _ = p.node("ShaderNodeSeparateColor", fields(p)).outputs
-gold = p.ramp(p.sum("DIVIDE", r, g), (0.62, 0.0), (0.98, 1.0))  # an ear is as ripe as its field
+gold = p.ramp(p.sum("DIVIDE", r, g), (0.50, 0.0), (1.12, 1.0))  # an ear is as ripe as its field
 own_ear = p.mix(gold, (0.150, 0.215, 0.075, 1), (0.50, 0.410, 0.245, 1))
 ear = p.mix(0.55, p.tone(c, 0.5, 0.95, 1.75), p.mix(1.0, p.sum("ADD", 0.62, p.sum("MULTIPLY", own, 0.76)), own_ear, "MULTIPLY"))
 awn = p.mix(gold, (0.30, 0.37, 0.16, 1), (0.66, 0.57, 0.39, 1))
@@ -175,10 +176,10 @@ round_trees = kit.grab("jacaranda_tree", m.names("jacaranda_tree", "LOD1") or m.
 m.freshen(round_trees, 0.5, 0.9, 1.0)
 for k, tree in enumerate(round_trees):  # three kinds, each its own share, none as tall as another
     me = np.arange(n) % 3 == k
-    m.spread(f"farm {k}", [tree], x[me], y[me], ground, rng.uniform(5.5, 13.0, me.sum()) / tree.dimensions.z, None, 0.3, 0.0, 0.06)
+    m.spread(f"farm {k}", [tree], x[me], y[me], ground, rng.uniform(5.5, 13.0, me.sum()) / tree.dimensions.z, None, (1.5, 0.5, 0.5)[k], 0.0, 0.06)
 
 if light == "night":
     m.photographed(os.environ.get("SKY", "industrial_sunset_02_puresky"), float(os.environ.get("LEFT", -25)), 5, 2.2, (1, 0.50, 0.28), 0.40, face=float(os.environ.get("FACE", 0.529)), shown=0.75, angle=5)
 else:
-    m.photographed(os.environ.get("SKY", "table_mountain_1_puresky"), float(os.environ.get("LEFT", -68)), 15, 6.5, (1, 0.84, 0.62), 0.6, face=float(os.environ.get("FACE", 0.45)), shown=1.1)
+    m.photographed(os.environ.get("SKY", "table_mountain_1_puresky"), float(os.environ.get("LEFT", -68)), 15, 6.5, (1, 0.89, 0.72), 0.6, face=float(os.environ.get("FACE", 0.45)), shown=1.1)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
