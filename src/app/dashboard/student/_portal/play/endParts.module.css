@@ -20,6 +20,11 @@
   font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
 }
 
+/* the sky lies under the page by coming first, not below zero, or Safari on an iPhone hides it (stage.module.css) */
+.frame > :has(> :global(.kp-film)) {
+  z-index: 0;
+}
+
 /* over the host's own picture (the challenge's city): it stays, moving and softly blurred, like
    behind the quiz, and whatever card the host had is out of sight */
 .frame[data-no-world] {
