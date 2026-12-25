@@ -4,11 +4,11 @@
 // page's own, because the home page's can be changed live and this page is built once.
 // Styles: about-who.css.
 import { pairs, section } from "@/lib/marketing/site-copy";
-import { TUTOR_PHOTOS, tutorsShown } from "@/lib/marketing/tutors";
+import { FOUNDER_SHOWN, tutorsShown } from "@/lib/marketing/tutors";
 
 export default function AboutWho() {
   const who = section(66);
-  const founder = TUTOR_PHOTOS.find((t) => t.founder)!;
+  const founder = FOUNDER_SHOWN;
   const team = tutorsShown(pairs(who.credentials)).filter((t) => t.src !== founder.src);
   return (
     <section className="sect pg-sect" id="who" aria-labelledby="who-h">

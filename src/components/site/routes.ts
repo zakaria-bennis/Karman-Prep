@@ -44,6 +44,9 @@ export const ROUTES = {
   checkout: "/checkout/start",
 } as const;
 
+/** Who is behind Karman (company/AboutWho.tsx). */
+export const FOUNDER_PAGE = `${ROUTES.about}#who`;
+
 /** The country pages, and the French version of the ones that have it. Their words and facts are in
  *  lib/marketing/search/countries, whose test keeps this list the same as theirs. */
 export const SAT_PREP_PAGES = [

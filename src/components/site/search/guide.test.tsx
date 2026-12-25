@@ -24,6 +24,22 @@ it("turns [words](url) into a link and **words** into bold", () => {
   expect(screen.getByRole("link", { name: "us" })).not.toHaveAttribute("rel");
 });
 
+it("every guide says who checked it, and one in another language says it was the English one", () => {
+  const english = /Checked by|Version anglaise|ইংরেজি|انگریزی|अंग्रेज़ी|الإنجليزية/;
+  for (const { lang, guide } of [
+    ...GUIDES.map((g) => ({ lang: "en" as const, guide: g })),
+    ...TRANSLATED,
+  ]) {
+    render(<Guide guide={guide} country={countryAt(guide.slug)!} lang={lang} today="2026-12-26" />);
+    const name = screen.getByRole("link", { name: "Zakaria B." });
+    expect(name).toHaveAttribute("href", "/about#who");
+    const line = name.parentElement!.textContent!;
+    expect(line, `${guide.slug} ${lang}`).toMatch(english);
+    expect(line.includes("Checked by")).toBe(lang === "en");
+    cleanup();
+  }
+});
+
 it("takes a deadline off the page the day after it", () => {
   show("2027-01-15");
   expect(screen.getByText(/Grinnell, Macalester and Oberlin: January 15/)).toBeInTheDocument();

@@ -8,6 +8,8 @@ import { guideLanguages } from "@/lib/marketing/search/guides";
 import { CHANCES, rateOf } from "@/lib/marketing/search/guides/chances";
 import type { Block, GuideWords } from "@/lib/marketing/search/guides/types";
 import { GUIDE_PAGE } from "@/lib/marketing/search/guides/words";
+import { FOUNDER_SHOWN } from "@/lib/marketing/tutors";
+import { FOUNDER_PAGE } from "../routes";
 import { LanguageSwitch, TestButton } from "./pieces";
 
 const past = (until: string | undefined, today: string) => until !== undefined && today > until;
@@ -127,6 +129,7 @@ export default function Guide({
   today: string;
 }) {
   const W = GUIDE_PAGE[lang];
+  const [checked, title] = W.checked(FOUNDER_SHOWN.name).split(FOUNDER_SHOWN.name);
   const sections = guide.sections.filter((s) => !past(s.until, today));
   return (
     <>
@@ -160,8 +163,14 @@ export default function Guide({
               </section>
             ))}
             <p className="gd-checked">
-              {W.written(guide.updated)}{" "}
-              <a href={pathOf(country, lang)}>{guide.back ?? `SAT prep in ${country.name}`}</a>
+              {W.written(guide.updated)} {checked}
+              <a href={FOUNDER_PAGE}>
+                <bdi>{FOUNDER_SHOWN.name}</bdi>
+              </a>
+              {title}
+              <a className="gd-back" href={pathOf(country, lang)}>
+                {guide.back ?? `SAT prep in ${country.name}`}
+              </a>
             </p>
           </article>
         </div>

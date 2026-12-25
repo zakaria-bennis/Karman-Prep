@@ -27,6 +27,8 @@ const EN = {
   average: "on average",
   students: (n: number) => `for ${enNumber(n)} students`,
   written: (iso: string) => `Written by Karman Prep. Last updated ${day("en-US")(iso)}.`,
+  /** The founder read the English guides and gave the name (2026-12-25), so the others say which one was checked. */
+  checked: (name: string) => `Checked by ${name}, founder.`,
 };
 
 const FR: typeof EN = {
@@ -45,6 +47,7 @@ const FR: typeof EN = {
   average: "en moyenne",
   students: (n) => `pour ${frNumber(n)} étudiants`,
   written: (iso) => `Écrit par Karman Prep. Dernière mise à jour : ${day("fr-FR")(iso)}.`,
+  checked: (name) => `Version anglaise vérifiée par ${name}, fondateur.`,
 };
 
 /** The four below print numbers as English does, digits and commas. */
@@ -66,6 +69,7 @@ const BN: typeof EN = {
   average: "গড়ে",
   students: (n) => `${enNumber(n)} জন শিক্ষার্থী পেয়েছে`,
   written: (iso) => `লিখেছে Karman Prep। সর্বশেষ হালনাগাদ: ${inWords("bn", iso)}।`,
+  checked: (name) => `ইংরেজি সংস্করণ যাচাই: ${name}, প্রতিষ্ঠাতা।`,
 };
 
 const UR: typeof EN = {
@@ -82,6 +86,7 @@ const UR: typeof EN = {
   average: "اوسطاً",
   students: (n) => `${enNumber(n)} طلبہ کے لیے`,
   written: (iso) => `تحریر: Karman Prep۔ آخری بار اپ ڈیٹ: ${inWords("ur", iso)}۔`,
+  checked: (name) => `انگریزی ورژن کی جانچ: ${name}، بانی۔`,
 };
 
 const HI: typeof EN = {
@@ -98,6 +103,7 @@ const HI: typeof EN = {
   average: "औसतन",
   students: (n) => `${enNumber(n)} स्टूडेंट्स को`,
   written: (iso) => `लेखक: Karman Prep। आख़िरी अपडेट: ${inWords("hi", iso)}।`,
+  checked: (name) => `अंग्रेज़ी वर्शन की जाँच: ${name}, संस्थापक।`,
 };
 
 const AR: typeof EN = {
@@ -109,6 +115,7 @@ const AR: typeof EN = {
   average: "في المتوسط",
   students: (n) => `عدد المستفيدين: ${enNumber(n)}`,
   written: (iso) => `إعداد: Karman Prep. آخر تحديث: ${inWords("ar", iso)}.`,
+  checked: (name) => `راجع النسخة الإنجليزية: ${name}، المؤسس.`,
 };
 
 const WRITTEN: Record<Lang, typeof EN> = { en: EN, fr: FR, bn: BN, ur: UR, hi: HI, ar: AR };

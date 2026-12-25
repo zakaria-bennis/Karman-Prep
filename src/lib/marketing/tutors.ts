@@ -33,6 +33,9 @@ export const TUTOR_PHOTOS: TutorPhoto[] = [
   { src: photo("zeeshawn-w"), name: "Zeeshawn W.", kind: "Medical students" },
 ];
 
+/** The founder, on the About page and at the end of each guide. */
+export const FOUNDER_SHOWN = TUTOR_PHOTOS.find((t) => t.founder)!;
+
 /** The tutors as the arc shows them. `kinds` are the pairs [name, line] of the "Tutors" section's words. */
 export const tutorsShown = (kinds: [string, string][]) =>
   TUTOR_PHOTOS.map(({ src, name, kind, line }) => {
