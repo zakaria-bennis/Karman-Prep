@@ -147,5 +147,9 @@ export function shortMath(choice: string, most = 30): boolean {
   const product =
     /^\s*(?:\$[^$]+\$|\\\((?:(?!\\\))[^])+\\\))\s*$/.test(choice) &&
     !/\\(?:text|math)/.test(choice);
-  return seen.length < most && /\d|[=$\\]/.test(choice) && (product || !/\p{L}{3}/u.test(seen));
+  return (
+    seen.length < most &&
+    /\d|[=$\\<>≤≥]/.test(withoutTags(choice)) &&
+    (product || !/\p{L}{3}/u.test(seen))
+  );
 }

@@ -80,6 +80,8 @@ it("knows a short choice that is all math", () => {
   expect(shortMath("\\(\\frac{3x-21}{(x-8)^{2}}\\)")).toBe(true);
   expect(shortMath("−12 and 3")).toBe(true);
   expect(shortMath("I, II, and III")).toBe(true);
+  expect(shortMath("x < w")).toBe(true);
+  expect(shortMath("<i>It</i> is")).toBe(false);
   expect(slanted("a = 2b²/7")).toBe(true);
   // a level line would run along the equals sign, or cover the minus sign after a single letter
   expect(slanted("t = 11")).toBe(true);
