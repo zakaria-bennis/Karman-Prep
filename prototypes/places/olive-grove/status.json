@@ -2,8 +2,8 @@
   "name": "Olive plain",
   "where": "Puglia, Italy",
   "step": 4,
-  "note": "Both new pictures are drawn and move; now the strict checks",
-  "day": [],
-  "evening": [],
+  "note": "Second try: the day passes, the sunrise misses by one judge (88 allowed, 93 given). Proposal: drop it",
+  "day": [91, 93],
+  "evening": [88, 93],
   "since": "2026-12-24T23:32:00-06:00"
 }
