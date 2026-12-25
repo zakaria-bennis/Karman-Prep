@@ -10,6 +10,7 @@ import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
+import { BlankFillContext } from "../../blank-fill";
 import MathText from "../../MathText";
 import {
   joined,
@@ -486,7 +487,8 @@ export function Panel({
           {ways && action}
           {children}
           {e && (
-            <>
+            // a sentence quoted here with its blank keeps the blank: the choice stands only in the question
+            <BlankFillContext.Provider value={null}>
               <Why e={e} />
               {figure}
               {keys && typed ? (
@@ -508,7 +510,7 @@ export function Panel({
                   )}
                 </>
               )}
-            </>
+            </BlankFillContext.Provider>
           )}
           {footer}
         </div>

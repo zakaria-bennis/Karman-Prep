@@ -143,6 +143,21 @@ describe("the explanation", () => {
     expect(blank()).toHaveAttribute("data-blank-fill", "good");
   });
 
+  it("leaves the blank open in a sentence the explanation quotes", () => {
+    const { grammar } = GUIDES;
+    const steps = grammar.guide.steps.map((s) => ({
+      ...s,
+      say: "What is left is “the light ______ moths.”",
+    }));
+    GUIDES.quoted = { ...grammar, guide: { ...grammar.guide, steps } };
+    const pane = showGuide("quoted");
+    delete GUIDES.quoted;
+    fireEvent.click(stepsOf(pane).at(-1)!);
+    expect(document.querySelector("[data-blank-fill]")).toHaveTextContent("attracts");
+    expect(pane.querySelector("[data-blank-fill]")).toBeNull();
+    expect(pane.querySelector("[data-blank]")).not.toBeNull();
+  });
+
   it("names each choice's class and rules choices out as the steps go", () => {
     const { correct } = GUIDES.transition;
     const pane = showGuide("transition");
