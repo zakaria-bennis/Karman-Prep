@@ -242,6 +242,13 @@
   text-align: center;
 }
 
+/* on a phone the longer of the two buttons takes a line of its own: its room is always kept */
+@media (max-width: 599px) {
+  .under {
+    min-height: 166px;
+  }
+}
+
 .pair {
   display: flex;
   flex-wrap: wrap;
@@ -251,7 +258,7 @@
 
 /* the coin inside Open is a drawing, not a line icon: the kit draws its buttons' icons as strokes,
    which would outline the coin's face (doubled class to pass the kit's own) */
-.pair.pair svg {
+.pair .open.open svg {
   stroke: none;
   stroke-width: 1;
   stroke-linecap: butt;
@@ -299,6 +306,15 @@
 .passes {
   display: grid;
   gap: 8px;
+}
+
+/* too few coins for either: how many more, and the way to earn them */
+.short {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  text-align: center;
 }
 
 .passes ul {

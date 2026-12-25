@@ -40,6 +40,7 @@ import { RewardsCards } from "./RewardsCards";
 import { useTabHome } from "./tabHome";
 import MysteryBox, { Coin } from "./RewardsBox";
 import RewardsGlass from "./RewardsGlass";
+import { EarnCoins } from "./EarnCoins";
 import { PassIcon } from "./RewardsPassIcon";
 import Wardrobe from "./Wardrobe";
 import {
@@ -70,6 +71,7 @@ import { say } from "./say";
 const PAGES = ["Cards", "Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
 const times = (n: number) => `${n}x`;
+const cheapest = PASSES.reduce((a, b) => (b.price < a.price ? b : a));
 
 export default function Rewards({
   rail,
@@ -108,6 +110,12 @@ export default function Rewards({
     [data, skills]
   );
   const [coins, setCoins] = useState(real?.coins ?? COINS);
+  // read again after an activity that paid some
+  const [read, setRead] = useState(real?.coins);
+  if (real && real.coins !== read) {
+    setRead(real.coins);
+    setCoins(real.coins);
+  }
   // once the page has scrolled, the counter draws back: smaller, off its glass (rewards.module.css)
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -432,6 +440,16 @@ export default function Rewards({
                   );
                 })}
               </ul>
+              {/* on a phone the passes are a page of their own, away from the box and its button */}
+              {!show("Box") && coins < cheapest.price && (
+                <div className={styles.short}>
+                  <p className={styles.note}>
+                    {count(cheapest.price - coins)} more{" "}
+                    {cheapest.price - coins === 1 ? "coin" : "coins"} to buy a {cheapest.name}
+                  </p>
+                  <EarnCoins />
+                </div>
+              )}
             </div>
           )}
           {show("Passes") && (
