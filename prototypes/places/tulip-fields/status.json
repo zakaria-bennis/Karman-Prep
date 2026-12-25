@@ -1,1 +1,9 @@
-{"name": "Tulip fields", "where": "The Netherlands", "step": 4, "note": "Both final pictures are drawn and packed; every check is running on them now", "day": [], "evening": [], "since": "2026-12-25T09:15:00Z"}
+{
+  "name": "Tulip fields",
+  "where": "The Netherlands",
+  "step": 4,
+  "note": "Redrawn from higher up. The last check, the full build, is running. The blind test missed: 96 by day (limit 93) and 93 in the evening (limit 88)",
+  "day": [96, 96],
+  "evening": [93, 93],
+  "since": "2026-12-25T09:45:00Z"
+}
