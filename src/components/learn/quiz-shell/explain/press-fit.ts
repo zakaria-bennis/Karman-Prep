@@ -84,6 +84,26 @@ export function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
   if (under > 0) list?.scrollBy?.({ top: under, behavior: reduced ? "auto" : "smooth" });
 }
 
+const SMALLEST = 12;
+/** The size at which a line that needs this much width goes into this much room; null when it fits. */
+export const sizeToFit = (size: number, room: number, need: number) =>
+  room > 0 && need > room + 1
+    ? Math.max(SMALLEST, Math.floor((size * room * 10) / need) / 10)
+    : null;
+
+/** A line too long for its row (a phone) is written smaller, so that its end is read too. Only this
+ *  walk's own row: the calculator already takes its size from this property. */
+export function fitRow(frame: HTMLElement, id: string) {
+  const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+  const math = row?.querySelector<HTMLElement>(".mq-root-block");
+  if (!row || !math) return;
+  const size = parseFloat(getComputedStyle(math).fontSize);
+  const smaller = sizeToFit(size, math.clientWidth, math.scrollWidth);
+  if (smaller === null || smaller >= size) return;
+  row.style.setProperty("--kc-size-math", `${smaller}px`);
+  math.scrollLeft = 0;
+}
+
 /** Keeps the line that is being typed, or whose slider moves, whole and in sight. */
 export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
   const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);

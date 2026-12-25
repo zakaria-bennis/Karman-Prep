@@ -32,6 +32,8 @@ const light = {
   gray: z.array(id).max(12).optional(),
   labels: z.record(id, words(24)).optional(),
   fill: words(320).optional(),
+  front: z.strictObject({ word: words(24), at: id, lower: z.boolean().optional() }).optional(),
+  without: words(24).optional(),
   kinds: kinds.optional(),
 };
 

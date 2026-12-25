@@ -19,7 +19,7 @@ import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
-import { bringUp, pressFit, pressPoint, shortPane, showRow } from "./press-fit";
+import { bringUp, fitRow, pressFit, pressPoint, shortPane, showRow } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -173,6 +173,7 @@ export function CalculatorWalk({
     const keys = keystrokes(line);
     let k = 0;
     const key = () => {
+      if (frame) fitRow(frame, lineId(at - 1));
       put(at - 1, keys[k++]);
       if (k < keys.length) timer = window.setTimeout(key, 55);
     };
@@ -205,7 +206,10 @@ export function CalculatorWalk({
     const row = line || table ? at - 1 : slideFrom(lines, at - 1)[0]?.row;
     if (row === undefined) return;
     const typedBy = 260 + keystrokes(line ?? "").length * 55;
-    const timer = window.setTimeout(() => showRow(frame, lineId(row), reduced), typedBy);
+    const timer = window.setTimeout(() => {
+      fitRow(frame, lineId(row));
+      showRow(frame, lineId(row), reduced);
+    }, typedBy);
     return () => window.clearTimeout(timer);
   }, [frame, handle, at, lines, reduced]);
 
