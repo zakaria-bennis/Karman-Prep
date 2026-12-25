@@ -2,97 +2,91 @@
 
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import MathText from "@/components/learn/MathText";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import shell from "@/components/learn/quiz-shell/quiz-shell.module.css";
 import { modeFor } from "@/lib/quiz/mode";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
-import { sampleQuestion } from "../explanation-layouts/sample";
+import { sampleQuestion, type LayoutSample } from "../explanation-layouts/sample";
 import { LAYOUT_SAMPLES } from "../explanation-layouts/samples";
+import systems from "../explanation-layouts/skills/m-solving-systems.json";
+import { Focus, type Mark, type Spot } from "./Focus";
 import styles from "./looks.module.css";
 
-// Three ways to show three hints (founder's pick first, then the real thing): ?look=under|words|side
-export type Look = "under" | "words" | "side";
+// Three hints under the answers, on yellow glass with the level check's light round it (founder,
+// 2026-12-25), and two ways to mark the words each hint is about: ?mark=light|pen, ?q=word|math
 
-const HINTS = [
-  {
-    say: "Last week you picked a word that fit the topic but not the sentence. Read the words after the colon before you look at the choices.",
-    light: [":"],
-  },
-  {
-    say: "The words after the colon tell you how well the method works.",
-    light: ["the ant rarely misses its nest by more than a few inches"],
-  },
-  {
-    say: "Fill the blank with your own word for a method that almost never misses. Then find the choice closest to your word.",
-    light: ["remarkably", "the ant rarely misses its nest by more than a few inches"],
-  },
-];
-
-const questions = [{ ...sampleQuestion("word", LAYOUT_SAMPLES.word), hint: HINTS[0].say }];
+type Hint = { say: string; spots: Spot[] };
+const HINTS: Record<"word" | "math", Hint[]> = {
+  word: [
+    {
+      say: "The blank describes the method the ant uses to get home. The colon after the blank means the rest of the sentence explains the missing word.",
+      spots: [{ in: "text", words: "The method is remarkably", blank: true }],
+    },
+    {
+      say: "Even after several hundred yards, the ant ends up within a few inches of its nest. Decide what that says about the ant's method.",
+      spots: [{ in: "text", words: "the ant rarely misses its nest by more than a few inches" }],
+    },
+    {
+      say: "The blank needs a word for hitting a target almost every time. Say your own word first, then pick the choice that means the same.",
+      spots: [
+        { in: "text", words: "remarkably", blank: true },
+        { in: "text", words: "the ant rarely misses its nest" },
+      ],
+    },
+  ],
+  math: [
+    {
+      say: "The question asks for the sum \\(x + y\\), not for \\(x\\) or \\(y\\) alone. You may not need to solve for each letter.",
+      spots: [{ in: "question", words: "value of x+y" }],
+    },
+    {
+      say: "Count the letters across both equations: \\(7x\\) and \\(x\\) make \\(8x\\), and \\(2y\\) and \\(6y\\) make \\(8y\\).",
+      spots: [
+        { in: "question", words: "7x+2y=40" },
+        { in: "question", words: "x+6y=24" },
+      ],
+    },
+    {
+      say: "Add the left sides and add the right sides. Both letters now have the same number in front, so one division leaves \\(x + y\\).",
+      spots: [
+        { in: "question", words: "7x+2y=40" },
+        { in: "question", words: "x+6y=24" },
+      ],
+    },
+  ],
+};
+const SAMPLES = { word: LAYOUT_SAMPLES.word, math: systems as unknown as LayoutSample };
 const NONE = {};
 
-type Box = { left: number; top: number; width: number; height: number };
+type Props = { mark: Mark; sample: "word" | "math"; start: number };
 
-/** Where words stand in the passage, a box for each line they run over. */
-function boxes(root: Element, words: string[]): Box[] {
-  const from = root.getBoundingClientRect();
-  const all: Box[] = [];
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) {
-    const node = walk.currentNode as Text;
-    if (node.parentElement?.closest(`.${styles.said}`)) continue;
-    for (const w of words) {
-      const at = node.data.indexOf(w);
-      if (at < 0) continue;
-      const r = new Range();
-      r.setStart(node, at);
-      r.setEnd(node, at + w.length);
-      for (const c of r.getClientRects()) {
-        // the space at a line's end comes as a sliver of its own
-        if (w.length > 3 && c.width < 8) continue;
-        all.push({
-          left: c.left - from.left - 3,
-          top: c.top - from.top - 1,
-          width: c.width + 6,
-          height: c.height + 2,
-        });
-      }
-    }
-  }
-  return all;
-}
-
-export default function HintLooks({ look, start }: { look: Look; start: number }) {
+export default function HintLooks({ mark, sample, start }: Props) {
   useKeptMode();
   const mounted = useMounted();
   const [n, setN] = useState(start);
   const [place, setPlace] = useState<Element | null>(null);
-  const [lit, setLit] = useState<Box[]>([]);
+  const hints = HINTS[sample];
+  const s = SAMPLES[sample];
+  const [questions] = useState(() => [{ ...sampleQuestion(sample, s), hint: hints[0].say }]);
 
   useEffect(() => {
     if (!mounted) return;
     const find = () => {
-      const area = document.querySelector(`.${shell.area}`);
-      const button = document.querySelector<HTMLElement>('[aria-controls="quiz-hint"]');
+      const button = document.querySelector('[aria-controls="quiz-hint"]');
       const choices = document.querySelector('[class*="__choices"]');
-      if (!area || !button || !choices) return false;
-      const where =
-        look === "side"
-          ? area
-          : look === "under"
-            ? choices.parentElement
-            : document.querySelector(`.${shell.passageText}`);
-      setPlace(where);
-      return true;
+      if (button && choices) setPlace(choices.parentElement);
+      return !!(button && choices);
     };
     if (find()) return;
     const wait = setInterval(() => find() && clearInterval(wait), 100);
     return () => clearInterval(wait);
-  }, [mounted, look]);
+  }, [mounted]);
 
   useEffect(() => {
     const button = document.querySelector<HTMLElement>('[aria-controls="quiz-hint"]');
@@ -101,18 +95,10 @@ export default function HintLooks({ look, start }: { look: Look; start: number }
     button.addEventListener("click", more);
     const word = button.querySelector(`.${shell.barWord}`);
     // a phone's bar has room for one word beside its dots
-    if (word && look !== "side" && innerWidth > 700) word.textContent = n ? "Next hint" : "Hint";
-    if (n === 3 && look !== "side") button.setAttribute("disabled", "");
-    const area = document.querySelector(`.${shell.area}`);
-    if (look === "side" && n > 0) area?.setAttribute("data-aside", "");
-    const draw = () => look === "words" && n > 0 && setLit(boxes(place, HINTS[n - 1].light));
-    draw();
-    addEventListener("resize", draw);
-    return () => {
-      button.removeEventListener("click", more);
-      removeEventListener("resize", draw);
-    };
-  }, [place, look, n]);
+    if (word && innerWidth > 700) word.textContent = n ? "Next hint" : "Hint";
+    if (n === 3) button.setAttribute("disabled", "");
+    return () => button.removeEventListener("click", more);
+  }, [place, n]);
 
   if (!mounted) return null;
   return (
@@ -121,67 +107,92 @@ export default function HintLooks({ look, start }: { look: Look; start: number }
         mode={modeFor("skill", { hasTutor: false })}
         questions={questions}
         total={8}
-        attemptKey="hint-looks"
+        attemptKey={`hint-looks-${sample}`}
         index={0}
-        section="Precise word choice"
+        section={sample === "math" ? "Systems of equations" : "Precise word choice"}
+        hasCalculator={sample === "math"}
         reviews={NONE}
         onNavigate={() => {}}
         onExit={() => {}}
         onSubmit={() => {}}
         onFinish={() => {}}
       />
-      {place &&
-        n > 0 &&
-        createPortal(<Hints look={look} n={n} lit={lit} onMore={() => setN(n + 1)} />, place)}
+      {place && n > 0 && <Focus key={n} spots={hints[n - 1].spots} mark={mark} />}
+      {place && createPortal(<Hints hints={hints.slice(0, n)} />, place)}
     </div>
   );
 }
 
-type HintsProps = { look: Look; n: number; lit: Box[]; onMore: () => void };
+const EASE = [0.16, 1, 0.3, 1] as const;
 
-function Hints({ look, n, lit, onMore }: HintsProps) {
-  if (look === "words") {
-    return (
-      <>
-        {lit.map((box) => (
-          <i key={`${box.left}-${box.top}`} className={styles.lit} style={box} aria-hidden="true" />
-        ))}
-        <p className={styles.said} role="status">
-          {n === 2 ? (
-            <>
-              <mark>The words after the colon</mark> tell you how well the method works.
-            </>
-          ) : (
-            HINTS[n - 1].say
-          )}
-        </p>
-      </>
-    );
-  }
-  const list = (
-    <ol className={styles.list}>
-      {HINTS.slice(0, n).map((h) => (
-        <li key={h.say}>{h.say}</li>
-      ))}
-    </ol>
-  );
-  if (look === "under") {
-    return (
-      <section className={styles.under} aria-label="Hints">
-        <h3>Hints</h3>
-        {list}
-      </section>
-    );
-  }
+function Hints({ hints }: { hints: Hint[] }) {
+  const still = useReducedMotion();
+  const card = useRef<HTMLElement>(null);
+  const count = hints.length;
+  useEffect(() => {
+    if (!count) return;
+    // The newest hint is brought into sight. Where its words and the hint do not fit on one screen (a
+    // phone), the words are shown first, then the hint; a touch of the page stops that at once.
+    const to = (el: Element | null | undefined, block: ScrollLogicalPosition) =>
+      el?.scrollIntoView({ block, behavior: still ? "auto" : "smooth" });
+    const words = document.querySelector("[data-hint-focus] path");
+    const page = card.current?.closest("[data-quiz-scroll]");
+    const all = page?.getBoundingClientRect();
+    const [w, c] = [words?.getBoundingClientRect(), card.current?.getBoundingClientRect()];
+    const apart =
+      !still &&
+      !!w &&
+      !!c &&
+      !!all &&
+      !!page?.contains(words) &&
+      c.bottom - w.top > all.height - 40;
+    const waits = apart
+      ? [
+          setTimeout(() => to(words, "center"), 60),
+          setTimeout(() => to(card.current, "nearest"), 2100),
+        ]
+      : [setTimeout(() => to(card.current, "nearest"), still ? 0 : 260)];
+    const stop = () => waits.forEach(clearTimeout);
+    page?.addEventListener("pointerdown", stop, { once: true });
+    page?.addEventListener("wheel", stop, { once: true, passive: true });
+    return () => {
+      stop();
+      page?.removeEventListener("pointerdown", stop);
+      page?.removeEventListener("wheel", stop);
+    };
+  }, [count, still]);
   return (
-    <aside className={`${shell.aside} ${styles.side}`} aria-label="Hints">
-      <h2>Hints</h2>
-      {list}
-      {n < 3 && (
-        <button type="button" className={styles.more} onClick={onMore}>
-          Next hint
-        </button>
+    <AnimatePresence>
+      {count > 0 && (
+        <motion.section
+          ref={card}
+          className={styles.card}
+          aria-label="Hints"
+          initial={still ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: still ? 0.15 : 0.5, ease: EASE }}
+        >
+          <i className={styles.orbit} aria-hidden="true">
+            <b />
+          </i>
+          <h3>{count > 1 ? "Hints" : "Hint"}</h3>
+          <ol>
+            {hints.map((h, i) => (
+              <motion.li
+                key={h.say}
+                aria-current={i === count - 1 ? "step" : undefined}
+                initial={still || i === 0 ? false : { opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                transition={{ duration: 0.42, ease: EASE }}
+              >
+                <p role="status">
+                  <MathText text={h.say} />
+                </p>
+              </motion.li>
+            ))}
+          </ol>
+        </motion.section>
       )}
-    </aside>
+    </AnimatePresence>
   );
 }

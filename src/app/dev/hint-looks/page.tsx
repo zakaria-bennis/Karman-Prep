@@ -1,15 +1,21 @@
-// /dev/hint-looks: a made-up practice question, not yet answered, with three ways to show three hints
-// (?look=under, words or side; ?n= how many are open). Production builds return 404.
+// /dev/hint-looks: a made-up practice question, not yet answered, with three hints under its answers and
+// two ways to mark the words they are about (?mark=light or pen; ?q=word or math; ?n= how many are open).
+// Production builds return 404.
 import { notFound } from "next/navigation";
-import HintLooks, { type Look } from "./HintLooks";
+import HintLooks from "./HintLooks";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ look?: string; n?: string }> };
+type Props = { searchParams: Promise<{ mark?: string; q?: string; n?: string }> };
 
 export default async function HintLooksPage({ searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { look, n } = await searchParams;
-  const known: Look = look === "words" || look === "side" ? look : "under";
-  return <HintLooks look={known} start={Math.max(0, Math.min(3, Number(n) || 0))} />;
+  const { mark, q, n } = await searchParams;
+  return (
+    <HintLooks
+      mark={mark === "pen" ? "pen" : "light"}
+      sample={q === "math" ? "math" : "word"}
+      start={Math.max(0, Math.min(3, Number(n) || 0))}
+    />
+  );
 }
