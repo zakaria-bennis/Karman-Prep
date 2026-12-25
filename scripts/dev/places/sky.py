@@ -7,8 +7,8 @@ turning and lifting that sky until its clouds lie on the picture's own; "--turn"
 picture whose sky is a flat photograph (it has no more to it than one sees): its own clouds come first, then the other sky's. Writes public/places/<name>/sky-<light>.webp, what the clouds add to
 the sky's own light (a half: nothing), and sky-<light>-base.webp, that light alone; and tells plate.json where they lie.
 Then take the stills again (scripts/dev/place-stills.mjs).
-"--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; with "--span 90" its strip
-is no larger than the others. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
+"--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
+(more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 """
 import argparse
 import json
@@ -129,7 +129,7 @@ def main():
 
     # the strip: from a little before the picture's left edge on, away from the sun
     high, low = up[~land].max() + 1, max(up[~land].min() - 1, -3)
-    per = sky.shape[1] / 360
+    per = min(sky.shape[1] / 360, 4096 / o.span)  # no wider than a phone can hold
     size = (int(round(o.span * per)), int(round((high - low) * per)))
     left, wide = right.min() - 2, right.max() - right.min() + 4
     seam = 14.  # degrees over which its end becomes its beginning
