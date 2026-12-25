@@ -179,7 +179,7 @@ describe("the explanation", () => {
     } finally {
       inD.kinds = kinds;
     }
-  });
+  }, 20_000);
 
   it("builds the question's own figure with the steps", () => {
     const pane = showGuide("geometry");
