@@ -55,6 +55,7 @@ vec3 clouds(sampler2D strip, sampler2D own, vec4 lies, vec3 still, vec2 at) {
   return mix(still, max(texture(own, at).rgb + passing(strip, lies, at) - .5, 0.), much);
 }
 float bare = 1.; // what is left of this point's light without its star
+float steady = 1.; // the same, measured on the star as it flickers now: bare takes too much from a dim moment and leaves a dark dot
 vec3 stars(vec3 still, vec2 at) {
   float much = skyAt(at);
   if (much <= 0.) return still;
@@ -73,7 +74,10 @@ vec3 stars(vec3 still, vec2 at) {
   vec2 p = at * vec2(.62, 1.7) + vec2(uEye * .37 - uTime * .0010 * DOWNWIND, uHalf * 5. + uPitch * 3.);
   float thin = noise(p) * .55 + noise(p * 2.3 + vec2(uTime * .0004, .31)) * .28 + noise(p * 5.9 + .7) * .17;
   thin = smoothstep(.45, .85, thin);
-  return still + (star * (flicker - .8 * thin) + own * vec3(.34, .31, .28) * thin) * much;
+  vec3 now = still + (star * (flicker - .8 * thin) + own * vec3(.34, .31, .28) * thin) * much;
+  vec3 veiled = own + own * vec3(.34, .31, .28) * thin;
+  steady = min(dot(veiled * veiled, vec3(.2126, .7152, .0722)) / max(dot(now * now, vec3(.2126, .7152, .0722)), 1e-5), 1.);
+  return now;
 }
 `;
 
