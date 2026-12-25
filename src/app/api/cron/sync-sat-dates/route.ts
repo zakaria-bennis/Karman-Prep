@@ -25,6 +25,7 @@ import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
 import { dropOldAsks } from "@/lib/question-ask/limit";
+import { dropOldCodes } from "@/lib/quiz/check-work/by-phone";
 import { dropOldDoubts } from "@/lib/question-ask/doubts";
 import { dropOldTurns } from "@/lib/voice/turns";
 import { keepWeeklyWorkshops } from "@/lib/workshops/weekly";
@@ -93,6 +94,12 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
     await dropOldAsks(supabase as unknown as SupabaseClient);
   } catch (err) {
     console.error("[sync-sat-dates] deleting old ask-bar rows threw:", err);
+  }
+  // the codes a phone scanned to send a photo of paper work (src/lib/quiz/check-work/by-phone.ts)
+  try {
+    await dropOldCodes(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old photo codes threw:", err);
   }
   // and for what was said to the tutor out loud (src/lib/voice/turns.ts)
   try {

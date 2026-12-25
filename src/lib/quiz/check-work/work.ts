@@ -3,7 +3,8 @@ import "server-only";
  * "Check my work", from the request to what is shown (founder, 2026-12-24). Only after a wrong answer whose
  * explanation the student can already read, so nothing here gives away a question still open. Calculator
  * work is typed already and costs nothing; writing is read by Karman's AI once, and counted against the
- * day. The picture is used for that one call and kept nowhere.
+ * day. The picture is used for that one call and kept nowhere: the writing on the screen, or a photo of
+ * paper (founder, 2026-12-25). Where the student went wrong is remembered as a note on the skill (slip.ts).
  */
 import { z } from "zod";
 import { aiReady } from "@/lib/ai/host";
@@ -13,12 +14,15 @@ import { alertUrgent } from "@/lib/chat-assistant/alert";
 import { guideFor } from "@/lib/explanations/guide";
 import { DANGER_REPLY } from "@/lib/moderation/danger";
 import { getPlan } from "@/lib/plans";
-import { answeredBy } from "@/lib/question-ask/ask";
+import { answeredBy, skillAndStudent, type Given } from "@/lib/question-ask/ask";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { dailyAsks } from "@/lib/question-ask/model";
 import { bareFigure } from "@/lib/remix/brief";
+import { cleanNote } from "@/lib/student-memory/notes";
+import { keepNotes, takeBack, WORK_ON } from "@/lib/student-memory/store";
 import { judgePieces, type Piece, type WorkFound } from "./pieces";
 import { READ_SHAPE, READ_SYSTEM, readOutput, type ReadOutput } from "./read";
+import { slipOf } from "./slip";
 import { truthOf } from "./truth";
 
 const math = z.string().trim().min(1).max(300);
@@ -32,13 +36,13 @@ export const workInput = z
       .array(z.object({ math, gone: z.boolean() }))
       .max(30)
       .default([]),
-    /** The writing, as a small picture. */
+    /** The writing on the screen (PNG), or a photo of paper (JPEG), as a small picture. */
     picture: z
       .string()
       .max(900_000)
-      .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/)
+      .regex(/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/)
       .optional(),
-    /** The pieces as the student has put them right, in place of a picture: nothing is read again. */
+    /** What was read before, as the student has put it right: it is not read again. */
     pieces: z
       .array(z.object({ math, from: z.enum(["writing", "erased", "figure"]) }))
       .max(40)
@@ -54,8 +58,8 @@ export type WorkResult =
       /** What was read in the writing, to be put right and sent back. */
       read: Piece[];
       drawing: string | null;
-      /** The writing could not be read this time, or the day's readings are used up. */
-      unread: "limit" | "error" | null;
+      /** The day's readings are used up, the picture could not be read this time, or it had no math in it. */
+      unread: "limit" | "error" | "blank" | null;
       /** They may be in danger: this is shown in place of everything else. */
       urgent: string | null;
     }
@@ -117,13 +121,30 @@ async function readPicture(
     /^\s*-?[\d.]+\s*$/.test(p.math) &&
     (p.from === "erased" || (!p.sure && p.math.trim() !== picked.replace(/\$/g, "").trim()));
   const pieces = said.pieces.filter((p) => p.math.trim() && p.math.length <= 300 && !scrap(p));
+  const drawing = said.drawing?.trim() || null;
   return {
     read: pieces.map((p): Piece => ({ math: p.math.trim(), from: p.from })),
     unsure: new Set(pieces.filter((p) => !p.sure).map((p) => p.math.trim())),
-    drawing: said.drawing?.trim() || null,
-    unread: null,
+    drawing,
+    unread: pieces.length || drawing ? null : ("blank" as const),
     urgent: null,
   };
+}
+
+/** Keeps where they went wrong as a note on the skill, for everything that knows the student. A line put
+ *  right may change it, so what an earlier check of this question said goes first. Never a reason to fail. */
+async function remember(studentId: string, given: Given, slip: string | null, whole: boolean) {
+  const note = slip && cleanNote(slip);
+  if (!note && !whole) return;
+  try {
+    const { skillId, userId } = await skillAndStudent(studentId, given);
+    if (!skillId || !userId) return;
+    const seenIn = `${WORK_ON}${given.sourceId}`;
+    await takeBack(userId, seenIn);
+    if (note) await keepNotes(userId, "work", seenIn, [{ skillId, kind: "mix-up", note }]);
+  } catch (error) {
+    console.error("[check-work] a note was not kept:", (error as Error).message);
+  }
 }
 
 export async function checkStudentWork(
@@ -146,28 +167,28 @@ export async function checkStudentWork(
   const question = [q.question_text, figure ? `Its figure, as data: ${JSON.stringify(figure)}` : ""]
     .filter(Boolean)
     .join("\n\n");
-  const seen = input.pieces
-    ? { ...NOTHING, read: input.pieces, unread: null }
-    : input.picture
-      ? aiReady(process.env, "work")
-        ? await readPicture(studentId, question, input.picture, textOf(given.answer), read)
-        : { ...NOTHING, unread: "error" as const }
-      : { ...NOTHING, unread: null };
+  const seen = !input.picture
+    ? { ...NOTHING, unread: null }
+    : aiReady(process.env, "work")
+      ? await readPicture(studentId, question, input.picture, textOf(given.answer), read)
+      : { ...NOTHING, unread: "error" as const };
+  const written = seen.urgent ? [] : [...(input.pieces ?? []), ...seen.read];
 
   const typed = input.calculator.map(
     (c): Piece => ({ math: c.math, from: c.gone ? "deleted" : "calculator" })
   );
   const found = judgePieces(
-    [...seen.read, ...typed],
+    [...written, ...typed],
     truthOf({ text: q.question_text, choices: choices.map((c) => c.choice_text ?? ""), steps }),
     steps,
     { picked: textOf(given.answer), correct: textOf(correct) },
     seen.unsure
   );
+  if (!seen.urgent) await remember(studentId, given, slipOf(found, steps), !seen.unread);
   return {
     ok: true,
     found,
-    read: seen.read,
+    read: written,
     drawing: seen.drawing,
     unread: seen.unread,
     urgent: seen.urgent,

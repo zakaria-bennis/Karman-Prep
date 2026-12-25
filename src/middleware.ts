@@ -69,6 +69,8 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
   "/api/up", // asked every half hour from outside: do the site and its database answer
   "/api/track", // first-party usage events; the route applies the consent rules itself
+  "/photo", // a phone that scanned the code beside a student's work; the code is the credential
+  "/api/photo", // where that phone sends the photo
   "/api/calendar/feed/(.*)", // Calendar apps fetch it; the secret token is the credential
 ]);
 
@@ -119,6 +121,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/up",
   "/api/track",
   "/api/cron(.*)",
+  "/photo",
+  "/api/photo",
   "/api/calendar/feed/(.*)",
 ]);
 
@@ -147,6 +151,7 @@ export const CLERK_SKIP_PATHS: readonly string[] = [
   ...SITE_PAGES,
   "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
   "/private-tutoring/start",
+  "/photo", // opened by scanning a code: no account, so no sign-in handshake on the way
   "/robots.txt",
   "/sitemap.xml",
 ].filter((page) => !PAGES_WITH_ACCOUNT.includes(page));

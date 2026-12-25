@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { InkOp, InkStroke } from "@/lib/quiz/ink/types";
 import type { Judged } from "@/lib/quiz/check-work/pieces";
 import { erasedOf, layoutOf } from "./picture";
-import { fromTyped, toTyped } from "./typed-line";
+import { fromTyped, toTyped } from "@/lib/quiz/check-work/typed-line";
 import { YourWork } from "./YourWork";
 import type { WorkCheck, WorkDone } from "./work-state";
 

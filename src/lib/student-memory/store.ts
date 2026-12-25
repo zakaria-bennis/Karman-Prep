@@ -13,6 +13,11 @@ import { knownAs, NOTE_DAYS, type NoteKind, type NoteSource, type StudentNote } 
 const MOST = 200;
 /** As many places as a note remembers it was seen in. */
 const SEEN_MOST = 50;
+/** Before a question's id in `seen_in` when the note came from the work itself: no AI's answer is behind it,
+ *  so it stays when an answer on that question is doubted (takeBack). */
+export const WORK_ON = "work:";
+const placesIn = (seenIn: readonly string[]) =>
+  new Set(seenIn.map((s) => (s.startsWith(WORK_ON) ? s.slice(WORK_ON.length) : s))).size;
 const REAL = new Set(SKILLS72.map((s) => s.id));
 
 type Row = {
@@ -32,7 +37,7 @@ const ofRow = (r: Row): Kept => ({
   kind: r.kind,
   note: r.note,
   source: r.source,
-  times: r.seen_in.length,
+  times: placesIn(r.seen_in),
   lastOn: r.last_on,
   seenIn: r.seen_in,
 });

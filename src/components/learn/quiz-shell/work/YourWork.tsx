@@ -1,15 +1,20 @@
 "use client";
 // What the student did, at the top of the explanation (founder, 2026-12-24: his pick of three, "line by
 // line"). Each piece as it was read, wherever they did it; the mistake is tinted, with what it should have
-// been. When nothing can be said for sure, it says so. A line read wrong can be tapped and put right.
-import { useId, useState } from "react";
+// been. When nothing can be said for sure, it says so. A line read wrong can be tapped and put right. Work on
+// paper comes in as a photo: a phone opens its camera at once, a computer offers its own or a code (AddPhoto).
+import { useEffect, useId, useRef, useState } from "react";
 import type { Judged, Piece } from "@/lib/quiz/check-work/pieces";
 import { uncolored } from "@/lib/explanations/guide";
+import { PHOTO_WORDS } from "@/lib/quiz/check-work/photo-words";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import MathText from "../../MathText";
 import panel from "../explain/panel.module.css";
-import { fromTyped, toTyped } from "./typed-line";
+import { fromTyped, toTyped } from "@/lib/quiz/check-work/typed-line";
+import { AddPhoto } from "./AddPhoto";
+import { jpegOfFile } from "./photo";
 import type { WorkCheck, WorkDone, WorkPieces } from "./work-state";
+import photo from "./photo.module.css";
 import styles from "./your-work.module.css";
 
 const WHERE: Partial<Record<Piece["from"], string>> = {
@@ -47,9 +52,12 @@ function wholeOf({ found, read, unread }: WorkDone, more: boolean): string | nul
 }
 
 const UNREAD = {
-  limit: "You have used today's handwriting checks. They start again tomorrow.",
+  limit: PHOTO_WORDS.limit,
   error: "We couldn't read your writing this time.",
+  blank: "We couldn't read any math in your writing.",
 } as const;
+/** A phone or a tablet: its own camera opens at once. */
+const byHand = () => window.matchMedia("(pointer: coarse)").matches;
 
 export function YourWork({ work, explained }: { work: WorkCheck; explained: boolean }) {
   const { state, done } = work;
@@ -57,9 +65,67 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
   const field = useId();
   const busy = state === "checking";
   const again = state === "failed" || done?.unread === "error";
-  const button = (!done || again) && (
-    <button type="button" className={styles.check} disabled={busy} onClick={work.check}>
+  const [adding, setAdding] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const button = work.wrote && !adding && (!done || again) && (
+    <button
+      type="button"
+      className={styles.check}
+      disabled={busy}
+      onClick={() => {
+        setSaid(null);
+        work.check();
+      }}
+    >
       {busy ? "Checking" : again ? "Try again" : "Check my work"}
+    </button>
+  );
+  const fromFile = async (taken: File | undefined) => {
+    if (!taken) return;
+    setSaid(null);
+    const picture = await jpegOfFile(taken);
+    const came = picture ? await work.photo.send(picture) : "error";
+    if (came !== "ok") setSaid(PHOTO_WORDS[came]);
+  };
+  // the button that opens this and the one that closes it take each other's place, so the cursor moves over
+  const turn = useRef<HTMLButtonElement>(null);
+  const was = useRef(adding);
+  useEffect(() => {
+    if (was.current !== adding) turn.current?.focus({ preventScroll: true });
+    was.current = adding;
+  }, [adding]);
+  const add = adding ? (
+    <button
+      ref={turn}
+      type="button"
+      className={photo.close}
+      aria-label="Close"
+      disabled={busy}
+      onClick={() => setAdding(false)}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 6l12 12M18 6 6 18"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  ) : (
+    <button
+      ref={turn}
+      type="button"
+      className={styles.check}
+      disabled={busy}
+      onClick={() => {
+        setSaid(null);
+        if (byHand()) file.current?.click();
+        else setAdding(true);
+      }}
+    >
+      {busy && !work.wrote ? "Checking" : work.fromPhoto ? "New photo" : "Add a photo"}
     </button>
   );
   const wrong = done?.found.pieces.find((p) => p.is === "wrong");
@@ -76,12 +142,38 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
   };
 
   return (
-    <section aria-busy={busy} data-your-work="">
+    <section
+      aria-busy={busy}
+      data-your-work=""
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !adding || busy) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setAdding(false);
+      }}
+    >
       <div className={panel.row}>
         <h5>Your work</h5>
-        {button}
+        <div className={styles.buttons}>
+          {button}
+          {add}
+        </div>
       </div>
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          void fromFile(e.target.files?.[0]);
+          // the same photo may be sent again
+          e.target.value = "";
+        }}
+      />
+      {adding && <AddPhoto photo={work.photo} busy={busy} onTaken={() => setAdding(false)} />}
       <div role="status">
+        {said && <p>{said}</p>}
         {state === "failed" && <p>Your work couldn&apos;t be checked. Please try again.</p>}
         {done?.urgent && <p>{done.urgent}</p>}
         {done?.unread && <p>{UNREAD[done.unread]}</p>}

@@ -41,6 +41,7 @@ export const HANDLED: Record<string, string> = {
 /** Left alone, and why. */
 export const KEPT: Record<string, string> = {
   "users.clerk_id": "an id, for old payments",
+  "work_photo_codes.student_id": "an id; the row is gone within a day, whoever it is",
   "subscriptions.user_id": "a payment record",
   "refunds.user_id": "a payment record",
   "plan_grants.user_id": "a payment record",

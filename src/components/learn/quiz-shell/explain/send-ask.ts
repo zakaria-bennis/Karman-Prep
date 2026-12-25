@@ -2,6 +2,7 @@
 // recording (POST /api/play/talk). Every host of the bar sends through here.
 import { actionAnswerLooksWrong, actionAskAboutQuestion } from "@/app/learn/question-ask-actions";
 import { actionCheckWork } from "@/app/learn/check-work-actions";
+import type { PhoneLook } from "@/lib/quiz/check-work/by-phone";
 import type { TalkResult } from "@/lib/voice/talk";
 import type { WorkHost } from "../work/work-state";
 import type { AskHost } from "./ask-state";
@@ -32,8 +33,24 @@ export const askFrom = (from: {
   return ask;
 };
 
-/** "Check my work" on a question of this run, or of this remix. */
-export const checkWorkFrom =
-  (from: { runId?: string | null; remixId?: string }): WorkHost =>
-  (questionId, work) =>
-    actionCheckWork({ ...from, runId: from.runId ?? undefined, questionId, ...work });
+/** "Check my work" on a question of this run, or of this remix. A photo taken with the student's phone comes
+ *  by a code (GET and POST /api/play/photo). */
+export const checkWorkFrom = (from: { runId?: string | null; remixId?: string }): WorkHost => {
+  const about = { ...from, runId: from.runId ?? undefined };
+  return {
+    check: (questionId, work) => actionCheckWork({ ...about, questionId, ...work }),
+    async openCode(questionId, work) {
+      const res = await fetch("/api/play/photo", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...about, questionId, ...work }),
+      });
+      return res.ok ? ((await res.json()) as { id: string; code: string }) : null;
+    },
+    async lookAt(id) {
+      const res = await fetch(`/api/play/photo?id=${id}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      return (await res.json()) as PhoneLook;
+    },
+  };
+};

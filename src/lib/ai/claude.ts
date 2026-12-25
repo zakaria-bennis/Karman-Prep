@@ -13,9 +13,9 @@ import { claudeTokens } from "./spend";
 
 /** A picture by its address, or one sent along with the words. */
 const sourceOf = (url: string) => {
-  const sent = /^data:(image\/png);base64,(.+)$/.exec(url);
+  const sent = /^data:(image\/(?:png|jpeg));base64,(.+)$/.exec(url);
   return sent
-    ? { type: "base64" as const, media_type: sent[1] as "image/png", data: sent[2] }
+    ? { type: "base64" as const, media_type: sent[1] as "image/png" | "image/jpeg", data: sent[2] }
     : { type: "url" as const, url };
 };
 

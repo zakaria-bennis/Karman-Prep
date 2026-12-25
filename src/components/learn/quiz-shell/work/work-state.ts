@@ -2,6 +2,7 @@
 // "Check my work" for one question (founder, 2026-12-24): what there is to check, and what came of it. A
 // check stays while the quiz is open, so going back to a question brings it back and nothing is read twice.
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import type { PhoneLook } from "@/lib/quiz/check-work/by-phone";
 import type { WorkInput, WorkResult } from "@/lib/quiz/check-work/work";
 import { typedFor } from "@/lib/quiz/calculator-trail";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
@@ -10,21 +11,42 @@ import { QuizSwitches } from "../explain/ask-state";
 import { drawnOn, erasedOf, pictureOf, type Drawn } from "./picture";
 
 export type WorkPieces = NonNullable<WorkInput["pieces"]>;
+type Sent = Partial<Pick<WorkInput, "calculator" | "picture" | "pieces">>;
 /** Sent with its run by the host (send-ask.ts checkWorkFrom). */
-export type WorkHost = (
-  questionId: string,
-  work: Partial<Pick<WorkInput, "calculator" | "picture" | "pieces">>
-) => Promise<WorkResult>;
+export type WorkHost = {
+  check(questionId: string, work: Sent): Promise<WorkResult>;
+  /** A code for the student's phone, for this question; null when none can be had. */
+  openCode(questionId: string, work: Sent): Promise<{ id: string; code: string } | null>;
+  lookAt(id: string): Promise<PhoneLook>;
+};
 
 export type WorkDone = Extract<WorkResult, { ok: true }>;
+export type PhoneCodes = {
+  open(): Promise<{ id: string; code: string } | null>;
+  look(id: string): Promise<PhoneLook>;
+};
+/** A photo of paper (AddPhoto.tsx). */
+export type PhotoCheck = {
+  /** "blank": no math could be read in it. What was there before it stays, unless it was "ok". */
+  send(picture: string): Promise<"ok" | "blank" | "error">;
+  /** What was found in the photo a phone sent. */
+  take(done: WorkDone): void;
+  phone: PhoneCodes;
+};
 export type WorkCheck = {
   state: "idle" | "checking" | "done" | "failed";
   done: WorkDone | null;
+  /** There is work on the screen to check: writing, or the calculator's lines. */
+  wrote: boolean;
+  /** What is shown was read in a photo. */
+  fromPhoto: boolean;
+  photo: PhotoCheck;
   check(): void;
   /** The pieces as the student has put them right. */
   correct(pieces: WorkPieces): void;
 };
-type Kept = { state: WorkCheck["state"]; done: WorkDone | null };
+/** `screen`: the lines read in the writing on the screen, which a photo adds to and never replaces. */
+type Kept = { state: WorkCheck["state"]; done: WorkDone | null; photo?: true; screen?: WorkPieces };
 
 const wroteOn = (ws: QuestionWorkspace | undefined) =>
   !!ws && (ws.ink.strokes.length > 0 || erasedOf(ws).length > 0);
@@ -49,6 +71,8 @@ export function useWorkCheck({
   const [all, setAll] = useState<Record<string, Kept>>({});
   const drawn = useRef(new Map<string, Drawn>());
   const busy = useRef(new Set<string>());
+  const allRef = useRef(all);
+  allRef.current = all;
   const wsRef = useRef(ws);
   wsRef.current = ws;
   const hostRef = useRef(host);
@@ -65,30 +89,73 @@ export function useWorkCheck({
     if (now) drawn.current.set(questionId, now);
   }, [on, questionId, look]);
 
+  const put = useCallback(
+    (id: string, k: Partial<Kept>) =>
+      setAll((a) => ({ ...a, [id]: { ...(a[id] ?? { done: null, state: "idle" }), ...k } })),
+    []
+  );
+  const typedOn = useCallback(
+    (id: string) => typedFor(makeQuestionKey(attemptKey, id)).slice(-30),
+    [attemptKey]
+  );
   const send = useCallback(
     async (id: string, pieces?: WorkPieces) => {
       const go = hostRef.current;
       if (!go || busy.current.has(id)) return;
       busy.current.add(id);
-      const put = (k: Partial<Kept>) =>
-        setAll((a) => ({ ...a, [id]: { ...(a[id] ?? { done: null, state: "idle" }), ...k } }));
-      put({ state: "checking" });
+      put(id, { state: "checking" });
       try {
         const lines = drawn.current.get(id) ?? look();
         const picture = pieces || !lines ? null : pictureOf(lines);
-        const calculator = typedFor(makeQuestionKey(attemptKey, id)).slice(-30);
-        const r = await go(id, {
-          calculator,
+        const r = await go.check(id, {
+          calculator: typedOn(id),
           ...(pieces ? { pieces } : picture ? { picture } : {}),
         });
-        put(r.ok ? { state: "done", done: r } : { state: "failed" });
+        put(id, r.ok ? { state: "done", done: r } : { state: "failed" });
       } catch {
-        put({ state: "failed" });
+        put(id, { state: "failed" });
       } finally {
         busy.current.delete(id);
       }
     },
-    [attemptKey, look]
+    [typedOn, look, put]
+  );
+
+  const photoFor = useCallback(
+    (id: string): PhotoCheck => {
+      const beside = () => {
+        const kept = allRef.current[id];
+        const screen = kept?.photo ? kept.screen : (kept?.done?.read as WorkPieces | undefined);
+        return { calculator: typedOn(id), ...(screen?.length ? { pieces: screen } : {}) };
+      };
+      const take = (done: WorkDone, screen = beside().pieces) =>
+        put(id, { state: "done", done, photo: true, screen });
+      return {
+        take,
+        async send(picture) {
+          const go = hostRef.current;
+          if (!go || busy.current.has(id)) return "error";
+          busy.current.add(id);
+          const before = allRef.current[id]?.state ?? "idle";
+          put(id, { state: "checking" });
+          const work = beside();
+          const r = await go.check(id, { ...work, picture }).catch(() => null);
+          busy.current.delete(id);
+          const unread = r?.ok ? r.unread : "error";
+          if (r?.ok && unread !== "error" && unread !== "blank") {
+            take(r, work.pieces);
+            return "ok";
+          }
+          put(id, { state: before });
+          return unread === "blank" ? "blank" : "error";
+        },
+        phone: {
+          open: async () => (await hostRef.current?.openCode(id, beside())) ?? null,
+          look: async (code) => (await hostRef.current?.lookAt(code)) ?? { state: "gone" },
+        },
+      };
+    },
+    [put, typedOn]
   );
 
   const wrote = wroteOn(ws);
@@ -101,15 +168,18 @@ export function useWorkCheck({
   const kept = questionId ? all[questionId] : undefined;
   const check = useMemo<WorkCheck | undefined>(
     () =>
-      here && (wrote || typed)
+      here
         ? {
             state: kept?.state ?? "idle",
             done: kept?.done ?? null,
+            wrote: wrote || typed,
+            fromPhoto: !!kept?.photo,
+            photo: photoFor(questionId),
             check: () => void send(questionId),
             correct: (pieces) => void send(questionId, pieces),
           }
         : undefined,
-    [here, wrote, typed, kept, questionId, send]
+    [here, wrote, typed, kept, questionId, send, photoFor]
   );
   return { check, remember };
 }
