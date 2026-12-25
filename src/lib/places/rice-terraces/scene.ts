@@ -11,12 +11,28 @@ float grassy(vec2 at) {
   vec3 c = textureLod(uDay, at, 0.).rgb;
   return smoothstep(.0, .05, c.g - c.r * .97) * (1. - smoothstep(.1, .4, mask(at)));
 }
+// the pools climb the hill along one slope: how far off they lie, without the steps that a picture of distances has
+float reach(vec3 dir) { return 70.6 / max(.143 * dir.y - dir.z, .12); }
 vec2 stir(vec2 at, float far) {
   if (far > 330.) return at;
-  vec2 water = rippled(at, far, .0075);
+  vec2 water = rippled(at, reach(normalize(look(at))), .0075);
   vec2 nod = sway(at, far, .10) * grassy(at);
   return at + water + nod * grassy(at + nod);
 }
+// how much of a point is far land seen between needles: the picture of distances holds one or the other, so ask round it
+float between(vec2 at, out float beyond) {
+  float sum = 0., all = 0.;
+  beyond = 0.;
+  for (int i = -1; i <= 1; i++)
+    for (int j = -1; j <= 1; j++) {
+      float d = far(at + vec2(float(i), float(j)) / vec2(1920., 1200.)), w = exp(-.45 * float(i * i + j * j));
+      sum += w * smoothstep(700., 1700., d);
+      all += w;
+      beyond = max(beyond, d);
+    }
+  return sum / all;
+}
+vec3 veil(vec3 light, vec3 dir, float far);
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (skyAt(at) > .5) return light;
   float w = wet(at);
@@ -26,12 +42,17 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec2 up = dir.xy / -dir.z;
     float cloud = two(up * .055 + .31, vec2(-WIND, .15) * .0032) - .5;
     // and a breath of wind goes over it, paddy after paddy: rough water shows more of the bright sky low down
-    vec2 p = spot(dir, far);
+    vec2 p = spot(dir, reach(dir));
     float breath = gust(p * vec2(1., .8), 46.) - .35;
     float fine = noise(p * vec2(.16, .10) + vec2(-WIND, .3) * uTime * .10) - .5;
     light *= 1. + w * (cloud * mix(.55, .60, uLight) + breath * mix(.13, .11, uLight) + fine * breath * .22);
   }
   light *= mix(1., shadow(at, dir, 1700., .62, 120., 900.), uLight);
+  float beyond, open = dir.z > -.34 && dir.z < .02 ? between(at, beyond) : 0.;
+  vec3 here = open < 1. ? veil(light, dir, min(far, 600.)) : light;
+  return open > 0. ? mix(here, veil(light, dir, max(beyond, far)), open) : veil(light, dir, far);
+}
+vec3 veil(vec3 light, vec3 dir, float far) {
   vec3 air = mix(vec3(.115, .106, .128), vec3(.52, .56, .60), uLight);
   light = airlight(light, dir, far, mix(80000., 66000., uLight), air);
   // mist fills the valley floors, and every ridge stands out of it; its top swells and slides along: 1.5 m/s, ten kilometres off
