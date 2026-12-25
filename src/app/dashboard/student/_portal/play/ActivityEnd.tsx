@@ -9,7 +9,7 @@
 //           coins, which fly up into the corner by themselves.
 //   Right   each answer as the quiz's own circle, lighting up in order as it did in the quiz, beside the
 //           skill it was on (a time trial's as pacing bars; a set's, all on one skill, and a long endless
-//           run's as circles alone).
+//           run's as circles alone). One missed the last time shows that day joined to today (ThenNow.tsx).
 //   Next    one big button: in the answers' pane on a computer, at the foot of the screen on a phone. The
 //           others are small, under the answers.
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
@@ -34,6 +34,7 @@ import { unfold } from "./intro/unfold";
 import { CardChange } from "./CardChange";
 import { ResultWord } from "./ResultWord";
 import { SkillPill, type Move } from "./SkillPill";
+import { dayOf, ThenNow } from "./ThenNow";
 import "./moods.css";
 import p from "./endParts.module.css";
 import o from "./activityEnd.module.css";
@@ -246,6 +247,8 @@ export function ActivityEnd({
   const next = nextFor(view, share, actions);
   /** The gap between one answer lighting up and the next: all of them within a second and a half. */
   const each = Math.min(0.12, 1.5 / Math.max(1, view.answers.length));
+  /** A row that shows an earlier miss beside today takes a little longer to play. */
+  const back = view.answers.some((a) => a.missedAt);
   const final = ringColor(share);
 
   // with no transition, the player may take its quiz away at once
@@ -305,7 +308,11 @@ export function ActivityEnd({
       )
       .call(() => setHome(true), [], plan.home)
       .call(() => setLight(true), [], plan.light)
-      .call(() => setReplayed(true), [], plan.light + each * view.answers.length + 0.25)
+      .call(
+        () => setReplayed(true),
+        [],
+        plan.light + each * view.answers.length + (back ? 0.9 : 0.25)
+      )
       // the word lands on the card's corner as the character celebrates: what is inside its h2 moves, since
       // GSAP folds an element's own `rotate` into what it writes, which would undo the slant
       .fromTo(
@@ -500,8 +507,12 @@ export function ActivityEnd({
                   )}
                   <span className="sr-only">
                     {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
+                    {!bare && a.missedAt && `, missed the last time: ${dayOf(a.missedAt)}`}
                   </span>
-                  {!bare && (
+                  {!bare && a.missedAt && (
+                    <ThenNow missedAt={a.missedAt} ok={a.ok || !!a.rescued} />
+                  )}
+                  {!bare && !a.missedAt && (
                     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                       {a.ok || a.rescued ? (
                         <path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500" />

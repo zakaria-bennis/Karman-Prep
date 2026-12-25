@@ -25,6 +25,8 @@ export type EndAnswer = {
   rescued?: boolean;
   /** A spaced review of a skill that was due (Daily 10). */
   review?: boolean;
+  /** When they last answered it before, if that was a miss: the row shows that day beside today (ThenNow.tsx). */
+  missedAt?: string;
   /** The skill it came from (Daily 10, endless across a domain or section, review). */
   skill?: string;
   /** Seconds spent (time trials; also kept for others). */

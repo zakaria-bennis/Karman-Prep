@@ -199,7 +199,7 @@
   color: color-mix(in srgb, currentColor 80%, transparent);
 }
 
-.answer svg {
+.answer > svg {
   flex: none;
   fill: none;
   stroke: var(--c);
@@ -210,12 +210,12 @@
 
 /* the mark draws itself as its circle lights up. Lit is how both rest, and the animations only lead up to
    it, so with motion off nothing is left dark */
-.answer path {
+.answer > svg path {
   stroke-dasharray: 1;
   opacity: 0;
 }
 
-.page[data-light] .answer path {
+.page[data-light] .answer > svg path {
   opacity: 1;
   animation: draw 0.4s var(--out) calc(var(--at) + 0.12s) backwards;
 }
@@ -343,7 +343,7 @@
 @media (prefers-reduced-motion: reduce) {
   .page[data-light] .num,
   .page[data-light] li[data-ok] > .num::after,
-  .page[data-light] .answer path {
+  .page[data-light] .answer > svg path {
     animation: none;
   }
 }

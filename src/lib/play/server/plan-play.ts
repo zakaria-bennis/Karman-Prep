@@ -15,7 +15,7 @@ import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
 import { dailyMoves, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
-import { answeredBefore } from "./answered-before";
+import { historyBefore } from "./answered-before";
 import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
 import { bestEndless, HEARTS, SET_SIZE } from "./play-runs";
@@ -66,8 +66,9 @@ export async function planPlay(
     let read = await reads();
     if (await settling) read = await reads();
     // levels or repeats unread: read once more before finishing without them
-    if (!read[1].ok || !read[2]) read = await reads();
-    const [filed, { levels, stored, ok }, before, multiplier, walletBefore] = read;
+    if (!read[1].ok || !read[2].times) read = await reads();
+    const [filed, { levels, stored, ok }, { times: before, missedAt }, multiplier, walletBefore] =
+      read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) =>
       skill72(play.skills?.[r.questionId]?.s ?? "") ??
@@ -80,6 +81,7 @@ export async function planPlay(
       ok: r.isCorrect,
       rescued: play.rescued === r.questionId,
       ...(play.reviews?.includes(r.questionId) ? { review: true } : {}),
+      ...(missedAt.has(r.questionId) ? { missedAt: missedAt.get(r.questionId) } : {}),
       seconds: r.seconds,
     }));
     const out: PlayResult = {
@@ -198,10 +200,11 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
         ),
     // the levels before this run: its own answers, saved already, must not move them twice
     loadLevels72(clerkId, run.id),
-    answeredBefore(
+    historyBefore(
       clerkId,
       run.id,
-      rows.map((r) => r.questionId)
+      rows.map((r) => r.questionId),
+      play.mode === "review"
     ),
     currentMultiplierRead(clerkId),
     coinBalance(clerkId),

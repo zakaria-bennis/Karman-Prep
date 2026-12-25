@@ -64,6 +64,37 @@ it("names each answer's skill, and says how it went only to a screen reader", ()
   ]);
 });
 
+it("shows the day a question was missed beside today, only where it was missed the last time", () => {
+  vi.setSystemTime(new Date(2026, 11, 25, 12));
+  const missedAt = new Date(2026, 11, 9, 12).toISOString();
+  const rows = show({
+    ...daily,
+    answers: [
+      { ok: true, skill: "Triangles", missedAt },
+      { ok: false, skill: "Percentages", missedAt },
+      { ok: true, skill: "Text structure" },
+      { ok: false, skill: "Central ideas" },
+    ],
+  }).getAllByRole("listitem");
+  const marks = rows.map((r) => r.querySelector("[data-then-now]"));
+  expect(marks.map((m) => m?.textContent)).toEqual([
+    "Dec 9Today",
+    "Dec 9Today",
+    undefined,
+    undefined,
+  ]);
+  const drawn = (m: Element | null) =>
+    [...m!.querySelectorAll("path")].map((d) => d.getAttribute("d"));
+  const [miss, right] = drawn(marks[0]);
+  expect(right).not.toBe(miss);
+  expect(drawn(marks[1])).toEqual([miss, miss]);
+  // the plain mark stays only where there is nothing to show
+  expect(rows.map((r) => r.querySelectorAll(":scope > svg").length)).toEqual([0, 0, 1, 1]);
+  expect(rows[0].querySelector(".sr-only")?.textContent).toBe(
+    "Correct, missed the last time: Dec 9"
+  );
+});
+
 it("plays every skill that moved in the pill, up or down, one press at a time once played", () => {
   show(daily);
   const said = within(screen.getByRole("list", { name: "Skills" })).getAllByRole("listitem");

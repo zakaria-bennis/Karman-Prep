@@ -48,6 +48,9 @@ export type PlayAnswer = {
   rescued?: boolean;
   /** A spaced review of a due skill (Daily 10). */
   review?: boolean;
+  /** The student's last answer to it before this run was a miss, given then. Absent when it was right, or there was
+   *  none. */
+  missedAt?: string;
   seconds: number;
 };
 

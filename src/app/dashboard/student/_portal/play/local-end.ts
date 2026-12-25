@@ -16,6 +16,8 @@ const SKILLS = [
   "Supporting details",
   "Slope and rate of change",
 ];
+/** How many days ago the made-up student missed a question, by its place. */
+const MISSED: Record<number, number> = { 1: 16, 3: 9, 8: 12 };
 
 /** The made-up Daily 10's: the first two skills got right go up a level, the first missed goes down one. */
 function dailyEnd(right: boolean[]): Partial<EndView> {
@@ -23,7 +25,12 @@ function dailyEnd(right: boolean[]): Partial<EndView> {
   const lost = SKILLS.filter((_, i) => right[i] === false);
   return {
     activity: "daily",
-    answers: right.map((ok, i) => ({ ok, skill: SKILLS[i], review: i === 6 || undefined })),
+    answers: right.map((ok, i) => ({
+      ok,
+      skill: SKILLS[i],
+      review: i === 6 || undefined,
+      missedAt: MISSED[i] ? new Date(Date.now() - MISSED[i] * 86_400_000).toISOString() : undefined,
+    })),
     moves: [
       ...won.slice(0, 1).map((skill) => ({ skill, from: 1 as const, to: 2 as const })),
       ...lost.slice(0, 1).map((skill) => ({ skill, from: 2 as const, to: 1 as const })),

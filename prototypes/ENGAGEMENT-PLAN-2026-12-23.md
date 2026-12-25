@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 to 59 approved (Dec 25), 51 waits for his pick |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 to 59 approved, 51 built (Dec 25) |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -178,8 +178,12 @@ He went through a page of before and after pictures. Everything not named here h
 - A missed skill shows at least 10 points whenever enough tens were lost. In simulated exams skills came out under ten 0 to 2%
   of the time, and about 5% near 800; a Bluebook test of one miss at a time found 10 for every Math
   question, 10 to 20 in Reading and Writing Module 1 and 0 to 30 in its harder Module 2 (`scripts/sat-engine/bluebook`).
-- Next: 51 ("You got it back"): three versions shown on the ending after Fix mistakes, waiting for his pick. Missed
-  questions come back mainly there, so it has to work for up to ten at once.
+- **51.** "You got it back", shown and not said (his word on three pictures, 2026-12-25: "instead of saying it, show it"). The
+  ending keeps its numbered rows. A question missed the last time shows that day's red cross joined to today's mark, green
+  when it is right now, red when it was missed again (`ThenNow.tsx`). One that was right before, or is new, keeps its plain
+  mark. It is on every ending with rows: a review of mistakes, the Daily 10, short endless runs. The last answer before the
+  run decides (`answered-before.ts`), finished full-length exams included, never one still being taken.
+  - A skill set's ending shows its circles alone again: real sets had come to name the same skill on all eight rows.
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
 ## The streak is a flame (his word, 2026-12-23)

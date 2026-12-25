@@ -18,6 +18,7 @@ export function endFromRun(
         ok: a.ok,
         rescued: a.rescued || undefined,
         review: a.review || undefined,
+        missedAt: a.missedAt || undefined,
         skill: a.skill || undefined,
         seconds: fallback.worked?.[a.questionId]
           ? Math.round(fallback.worked[a.questionId] / 1000)
@@ -101,6 +102,8 @@ export function endFromRun(
     ...base,
     activity: "set",
     title: level?.skill ?? view.title,
+    // all on the one skill the title names, so its answers are circles alone
+    answers: answers.map((a) => ({ ...a, skill: undefined })),
     level: level
       ? { skill: level.skill, from: level.from as Level, to: level.to as Level }
       : undefined,
