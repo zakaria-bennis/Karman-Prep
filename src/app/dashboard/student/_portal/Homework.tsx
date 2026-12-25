@@ -30,6 +30,8 @@ import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
 import { StreakLine } from "./flame/StreakFlame";
 import { useFreeDay } from "./flame/useFreeDay";
 import { DAILY, startOf } from "./homeworkStart";
+import { firstAhead, weakestFromExam } from "./ahead";
+import { Tomorrow } from "./Tomorrow";
 import {
   CHALLENGE,
   CHALLENGE_MINUTES,
@@ -46,12 +48,14 @@ import {
   CLASS,
   WEEK_NOW,
   WEEKS,
+  dayName,
   realWeek,
   planWeekOf,
   weekOf,
   type HomeworkDay,
+  type Work,
 } from "./homeworkData";
-import { usePortalData, useStreak, useToday } from "./portalData";
+import { usePortalData, useSkills, useStreak, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
@@ -76,14 +80,6 @@ const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.Flashc
 });
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
-const name = (day: HomeworkDay) =>
-  day.from === 0
-    ? "Today"
-    : day.from === 1
-      ? "Tomorrow"
-      : day.from === -1
-        ? "Yesterday"
-        : day.date.toLocaleDateString("en-US", { weekday: "long" });
 const short = (day: HomeworkDay) =>
   day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const tally = (day: HomeworkDay) => ({
@@ -147,7 +143,7 @@ export default function Homework({
     );
     const done = () =>
       id === DAILY ? setDailyHere(true) : setFinished((f) => (f.includes(id) ? f : [...f, id]));
-    if (row) finish(row, done);
+    if (row) finish(row, done, day.from === 0 && !!ahead && leftToday === 1);
     else done();
   };
   /** The challenge question: its opening is up, or it is on the list, being answered, or done. */
@@ -160,13 +156,35 @@ export default function Homework({
       work: d.work.map((w) => (finished.includes(w.id) ? { ...w, state: "done" as const } : w)),
     }));
   const todaysWork = mark(weekFor(0))[today.getDay()].work;
+  const out = !!data && isLocked("questions", data.planId, data.access);
   const tasks = tasksLeft({
     dailyDone,
     challengeDone: challenge === "done",
     work: todaysWork,
-    out: !!data && isLocked("questions", data.planId, data.access),
+    out,
     real: !!real,
   });
+  /** What the page offers once the day is done (ahead.ts). */
+  const skills = useSkills();
+  const ahead = planned
+    ? firstAhead([...mark(weekFor(0)), ...mark(weekFor(1))], { out, real: !!real })
+    : weakestFromExam(
+        data ? (data.reinforce ?? []) : [{ skillId: "m-percentages", name: "Percentages" }],
+        // the design page's made-up exam says nothing of its made-up levels
+        (name) =>
+          (data &&
+            Object.values(skills)
+              .flat()
+              .flatMap((d) => d.skills)
+              .find((s) => s.name === name)?.level) ||
+          0,
+        finished
+      );
+  /** Done ahead of its day: the account puts it on today's list, so the plan does not give it again. */
+  const keepAhead = async (task: Work["task"]) => {
+    if (real && planned && task?.id && task.id === ahead?.piece.task?.id)
+      await planTaskDoneAction({ taskId: task.id, skills: task.skills }).catch(() => null);
+  };
   /** What an ending leads on to: the first thing left on today's list, but the one just done. */
   const after = (id: string) =>
     stepTo(
@@ -186,7 +204,7 @@ export default function Homework({
     settle(id);
     setCheer((n) => n + 1);
     // the plan reads what was done from the account, so leaving Today and coming back still shows it
-    if (planned) router.refresh();
+    if (planned) void keepAhead(pieceOf(id)?.task).then(() => router.refresh());
   });
   /** The plan's lesson that is open: it is done when they reach its end. */
   const learning = useRef<{ id: string; taskId: string } | null>(null);
@@ -211,6 +229,8 @@ export default function Homework({
     onTrail(null);
     window.scrollTo({ top: 0 });
   };
+  const pieceOf = (id: string) =>
+    [...todaysWork, ...day.work, ...(ahead ? [ahead.piece] : [])].find((w) => w.id === id);
   /** Opens a piece of the day's work, from its row or from the ending before it. */
   function start(id: string) {
     if (id === DAILY) {
@@ -218,7 +238,7 @@ export default function Homework({
       return play(real ? { kind: "daily" } : demoOf("daily"));
     }
     if (id === CHALLENGE) return setChallenge("go");
-    const piece = [...todaysWork, ...day.work].find((w) => w.id === id);
+    const piece = pieceOf(id);
     const task = piece?.task;
     if (task?.type === "cards") {
       const pack = deckPack(task.skillId);
@@ -511,7 +531,7 @@ export default function Homework({
               </>
             ) : (
               <>
-                {name(day)} <small>{short(day)}</small>
+                {dayName(day)} <small>{short(day)}</small>
               </>
             )}
           </h2>
@@ -598,6 +618,15 @@ export default function Homework({
           </div>
         ) : (
           <div ref={body} className={styles.dayBody}>
+            {/* the day is done: tomorrow comes up. It is made ready behind the last task */}
+            {day.from === 0 && ahead && leftToday <= 1 && !(planned && check) && (
+              <Tomorrow
+                ahead={ahead}
+                begun={has.begun(ahead.piece.id, startOf(ahead.piece, !!real))}
+                waits={leftToday > 0}
+                onStart={() => start(ahead.piece.id)}
+              />
+            )}
             <HomeworkList
               key={day.from}
               day={day}
@@ -634,6 +663,7 @@ export default function Homework({
       </section>
       {planned && !whole && day.from === 0 && left === 0 && (
         <MoreEndless
+          quiet={!!ahead}
           onPlay={(section) => play({ kind: "endless", scope: { kind: "section", section } })}
         />
       )}

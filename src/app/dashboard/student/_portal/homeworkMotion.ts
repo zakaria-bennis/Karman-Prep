@@ -51,23 +51,29 @@ export const stir = (root: Element) => {
 /** A piece of work is finished (never when it is only started): its check is drawn, it slips away to the right, and the space it
  *  held closes behind it so the work below rises into place instead of jumping (cards never jump).
  *  Exits run on the out curve, the whole of it a little over 400 ms. Asked for less motion, it
- *  only fades, briefly, so it does not blink out. */
-export const finish = (el: HTMLElement, then: () => void) => {
+ *  only fades, briefly, so it does not blink out. `holds`: the day's last, whose space tomorrow rises from
+ *  (Tomorrow.tsx), so it stays open. */
+export const finish = (el: HTMLElement, then: () => void, holds = false) => {
   if (calm()) {
     gsap.to(el, { opacity: 0, duration: 0.12, ease: "none", onComplete: then });
     return;
   }
   const li = el.closest("li");
-  gsap
+  const line = gsap
     .timeline({ onComplete: then })
     .fromTo(
       el.querySelector("[data-check]"),
       { strokeDashoffset: 1, opacity: 1 },
       { strokeDashoffset: 0, duration: 0.18, ease: "expo.out" }
     )
-    .to(el, { x: 40, opacity: 0, duration: 0.14, ease: "expo.out" })
-    // the list's 8px gap closes with the row, so nothing below moves twice
-    .to(li ?? el, { height: 0, marginBottom: -8, duration: 0.18, ease: "power2.inOut" }, "-=0.08");
+    .to(el, { x: 40, opacity: 0, duration: 0.14, ease: "expo.out" });
+  // the list's 8px gap closes with the row, so nothing below moves twice
+  if (!holds)
+    line.to(
+      li ?? el,
+      { height: 0, marginBottom: -8, duration: 0.18, ease: "power2.inOut" },
+      "-=0.08"
+    );
 };
 
 /** The time now, each second. (It was the module's fixed "today" at the real time of day, which

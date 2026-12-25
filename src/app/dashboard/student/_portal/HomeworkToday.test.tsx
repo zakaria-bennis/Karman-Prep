@@ -45,6 +45,7 @@ vi.mock("./HomeworkBuddy", () => ({
   Ticker: ({ lines }: { lines: string[] }) => <p>{lines.join("|")}</p>,
 }));
 vi.mock("./HomeworkShore", () => ({ Shore: () => null }));
+vi.mock("./FirstLight", () => ({ FirstLight: () => null }));
 vi.mock("./accessories", () => ({ ACCESSORIES: [], Dressed: () => null }));
 vi.mock("./equipped", () => ({
   useEquipped: () => ({ face: "fox", outfit: {} }),
@@ -390,6 +391,43 @@ describe("Today", () => {
     show();
     expect(screen.queryByRole("button", { name: "answer both" })).toBeNull();
     first.today = false;
+  });
+
+  it("brings tomorrow up once the day is done, and keeps what was done ahead", async () => {
+    const TOMORROW = "2026-12-23";
+    const next = { ...task("set", "m-circles"), id: `set:m-circles:${TOMORROW}`, since: TOMORROW };
+    const withTomorrow = (over = {}) => {
+      const s = student({ dailyDone: true, ...over });
+      s.homework.work.push(workOfTask(next, TOMORROW, TODAY, false));
+      return s;
+    };
+    const start = () => screen.queryByRole("button", { name: /^Start now: / });
+    data = withTomorrow();
+    show();
+    expect(start()).toBeNull();
+    // the lesson, then the set: the last thing finished brings it up
+    const [lesson, set] = (data as ReturnType<typeof student>).homework.work;
+    for (const w of [lesson, set]) {
+      fireEvent.click(screen.getByRole("button", { name: `Start ${w.name}` }));
+      await act(async () =>
+        w === lesson ? lessonClosed("rw-main-idea", true) : closed(true, undefined)
+      );
+    }
+    expect(screen.getByText("Tomorrow starts with")).toBeTruthy();
+    expect(start()?.textContent).toBe("Start now");
+    // the one bright Start on the page is tomorrow's
+    expect(screen.getByRole("button", { name: /^Start Endless/ }).className).toBe(kit.quiet);
+    opened.mockClear();
+    fireEvent.click(start()!);
+    expect(play).toHaveBeenLastCalledWith({
+      kind: "set",
+      skillId: "m-circles",
+      skill: workOfTask(next, TOMORROW, TODAY, false).name,
+    });
+    await act(async () => closed(true));
+    expect(opened).toHaveBeenCalledWith({ taskId: next.id, skills: undefined });
+    expect(refresh).toHaveBeenCalled();
+    expect(start()).toBeNull();
   });
 
   it("offers Endless mode only once the day is done, with one Start, where there is more to learn", () => {

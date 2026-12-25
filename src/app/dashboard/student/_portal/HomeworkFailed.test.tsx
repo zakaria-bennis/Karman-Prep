@@ -10,6 +10,7 @@ let data: unknown = null;
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./portalData", () => ({
+  useSkills: () => ({ Math: [], "Reading and Writing": [] }),
   usePortalData: () => data,
   useStreak: () => 0,
   useToday: () => new Date(2026, 11, 9),

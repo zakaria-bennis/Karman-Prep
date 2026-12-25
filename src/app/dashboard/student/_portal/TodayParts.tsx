@@ -9,9 +9,8 @@ import type { Begun } from "@/lib/portal/begun";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
 import { LeadStart } from "./LeadStart";
-import { useSkills } from "./portalData";
+import { useLessKnown } from "./lessKnown";
 import { Say } from "./settingsControls";
-import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { Section } from "./skills72";
 import { useSpot, useWorkshops } from "./Workshops";
 
@@ -82,20 +81,33 @@ export function LevelCheckLeft({ answered, total }: Begun) {
 
 /** The day is done: Endless mode for a student who wants more, in the subject with more left to learn (founder,
  *  2026-12-23: one Start, not a choice of two). Never counted as work left. */
-export function MoreEndless({ onPlay }: { onPlay: (section: Section) => void }) {
-  const skills = useSkills();
-  const known = (section: Section) => {
-    const all = skills[section].flatMap((d) => d.skills);
-    return all.filter((s) => s.level >= STRONG_LEVEL).length / Math.max(1, all.length);
-  };
-  const section = known("Math") <= known("Reading and Writing") ? "Math" : "Reading and Writing";
+export function MoreEndless({
+  quiet,
+  onPlay,
+}: {
+  /** Tomorrow's first task is offered above it, with the one bright Start. */
+  quiet: boolean;
+  onPlay: (section: Section) => void;
+}) {
+  const section = useLessKnown();
   return (
-    <section className={`${lib.glass} ${styles.more}`} aria-label="Want more?">
+    <section className={`${lib.glass} ${styles.more}`} aria-label="Want more?" data-more>
       <p>
         <b>Want more?</b>
         <span>Endless {section}, until three misses</span>
       </p>
-      <LeadStart label={`Start Endless ${section}`} onStart={() => onPlay(section)} />
+      {quiet ? (
+        <button
+          type="button"
+          className={kit.quiet}
+          aria-label={`Start Endless ${section}`}
+          onClick={() => onPlay(section)}
+        >
+          Start
+        </button>
+      ) : (
+        <LeadStart label={`Start Endless ${section}`} onStart={() => onPlay(section)} />
+      )}
     </section>
   );
 }

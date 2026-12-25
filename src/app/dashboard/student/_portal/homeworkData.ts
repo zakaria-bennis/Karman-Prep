@@ -74,6 +74,16 @@ export type HomeworkDay = {
   work: Work[];
 };
 
+/** "Today", "Tomorrow", "Friday". */
+export const dayName = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
+  from === 0
+    ? "Today"
+    : from === 1
+      ? "Tomorrow"
+      : from === -1
+        ? "Yesterday"
+        : date.toLocaleDateString("en-US", { weekday: "long" });
+
 /** The same "random" number every time for the same place. */
 const noise = (a: number, b: number) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
