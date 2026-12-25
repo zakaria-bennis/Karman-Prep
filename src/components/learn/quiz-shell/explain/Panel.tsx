@@ -391,6 +391,7 @@ function Keys({ e }: { e: Explained }) {
       <CalculatorWalk
         lines={e.guide.calculator}
         onLine={onLine}
+        onAsked={e.follow}
         words={(text) => <Said>{text}</Said>}
       />
     </div>

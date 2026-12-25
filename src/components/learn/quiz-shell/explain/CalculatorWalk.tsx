@@ -43,11 +43,14 @@ const KEYS = ["keydown", "keyup", "keypress"] as const;
 export function CalculatorWalk({
   lines,
   onLine,
+  onAsked,
   words,
 }: {
   lines: readonly GuideLine[];
   /** How many lines have been typed, so the question can show where the line comes from. */
   onLine?(typed: number): void;
+  /** The student pressed for the next line, or to watch it all again. */
+  onAsked?(): void;
   /** Draws a line's reason; plain text with math unless it is given. */
   words?(why: string): ReactNode;
 }) {
@@ -249,7 +252,10 @@ export function CalculatorWalk({
         className={kit.quiet}
         // it plays by itself; whoever reads faster goes on, once what is being pressed has been pressed
         disabled={at < lines.length && !!(lines[at - 1]?.fit || lines[at - 1]?.point)}
-        onClick={() => setAt(at < lines.length ? at + 1 : 0)}
+        onClick={() => {
+          onAsked?.();
+          setAt(at < lines.length ? at + 1 : 0);
+        }}
       >
         {at < lines.length ? "Next line" : "Watch again"}
       </button>
