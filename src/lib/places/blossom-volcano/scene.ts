@@ -109,9 +109,10 @@ float mirrored(vec2 at) {
   float up = -dir.z, open = 0.;
   float rows = noise(vec2(dir.x * 2.3 + uTime * .006, up * 23. - uTime * .016)) + .5 * noise(vec2(dir.x * 5.1 - uTime * .011, up * 47. + uTime * .027)) - .75;
   for (int i = 0; i < 11; i++) {
-    vec2 there = clamp(onPicture(vec3(dir.x, 1., max(up + .015 * rows + .0003 * float(i - 5), .002))), .001, .999);
+    float aside = (fract(float(i) * .618) - .5) * (.004 + .022 * smoothstep(.50, .62, dir.x)); // the trees on the hill: level smears, no combs
+    vec2 there = clamp(onPicture(vec3(dir.x + aside, 1., max(up + .015 * rows + .0003 * float(i - 5), .002))), .001, .999);
     float d = texelFetch(uDepth, ivec2(there * vec2(textureSize(uDepth, 0))), 0).r; // dot by dot: between a bough and the sky lies no hill
-    open += max(step(.99, d), step(d, .486) * step(.040, up)) / 11.; // .486: 300 metres
+    open += max(step(.99, d), step(d, .486) * step(.037, up)) / 11.; // .486: 300 metres
   }
   return open;
 }
