@@ -20,6 +20,7 @@ KINDS = {
     "yucca": dict(stems=170, forks=(), wide=1.0, tall=0.75, thick=0.0085, bend=0.07, up=0.42, leaves=0, leaf=0, foot=(0.33, 0.28, 0.17), mid=(0.15, 0.185, 0.075), tip=(0.25, 0.25, 0.12)),
     "juniper": dict(stems=34, forks=(10, 10), wide=2.6, tall=2.9, thick=0.035, bend=0.22, up=0.50, leaves=12, leaf=0.034, foot=(0.13, 0.10, 0.08), mid=(0.055, 0.070, 0.028), tip=(0.105, 0.125, 0.050)),
     "paloverde": dict(stems=16, forks=(11, 10), wide=3.6, tall=3.4, thick=0.034, bend=0.24, up=0.62, leaves=7, leaf=0.017, foot=(0.13, 0.15, 0.055), mid=(0.19, 0.235, 0.065), tip=(0.46, 0.43, 0.055)),
+    "paloverde in flower": dict(stems=15, forks=(11, 11), wide=3.9, tall=3.5, thick=0.036, bend=0.25, up=0.58, leaves=24, leaf=0.036, foot=(0.13, 0.135, 0.055), mid=(0.42, 0.36, 0.045), tip=(0.74, 0.53, 0.022)),
     "creosote": dict(stems=26, forks=(9, 9), wide=1.9, tall=1.6, thick=0.011, bend=0.20, up=0.60, leaves=5, leaf=0.013, foot=(0.10, 0.085, 0.07), mid=(0.115, 0.125, 0.050), tip=(0.20, 0.225, 0.070)),
     "spinifex": dict(stems=1100, forks=(), wide=1.05, tall=0.46, thick=0.0023, bend=0.10, up=0.30, leaves=0, leaf=0, foot=(0.17, 0.145, 0.075), mid=(0.31, 0.30, 0.125), tip=(0.58, 0.50, 0.25)),
     "spinifex gone gray": dict(stems=520, forks=(), wide=0.95, tall=0.24, thick=0.0025, bend=0.26, up=0.10, leaves=0, leaf=0, foot=(0.16, 0.13, 0.10), mid=(0.27, 0.235, 0.19), tip=(0.44, 0.39, 0.32)),
