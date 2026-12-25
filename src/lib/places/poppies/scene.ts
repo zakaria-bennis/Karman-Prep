@@ -6,8 +6,14 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
-// 1 where a plant stands, 0 on bare soil; farther off the flowers close over it
-float grown(vec2 at, float far) { return max(standing(at), smoothstep(16., 30., far)); }
+// 1 where a plant stands, told by its colour, 0 on bare soil; farther off the flowers close over it
+float grown(vec2 at, float far) {
+  vec3 c = mix(textureLod(uNight, at, 0.).rgb, textureLod(uDay, at, 0.).rgb, step(.5, uLight));
+  float leaf = smoothstep(.0, .10, c.g / (c.r + .004) - mix(.86, .90, uLight));
+  float petal = smoothstep(.52, .70, (c.r - c.b) / (c.r + c.b + .004));
+  float violet = smoothstep(.10, .25, (c.b - c.g) / (c.b + c.g + .004));
+  return max(max(leaf, max(petal, violet)), smoothstep(16., 30., far));
+}
 // how much the wind moves a point: eased over the edges of the plants, or a petal before bare soil would tear apart
 float loose(vec2 at, float far) {
   if (far > 30.) return 1.;
@@ -18,8 +24,13 @@ float loose(vec2 at, float far) {
   }
   return sum / 16.;
 }
-// the same sway looks smaller the farther off it is
-vec2 stir(vec2 at, float far) { return at + (breeze(at, far, 60.) - at) * loose(at, far) * 1.4 * min(1., 14. / far); }
+// a lean when a gust comes by, and a nod about once a second; the same sway looks smaller the farther off it is
+vec2 stir(vec2 at, float far) {
+  if (far > 60.) return at;
+  float nod = sin(uTime * 6.3 - windward() * at.x * 50. + noise(at * 3.) * 9.) * (.4 + noise(vec2(at.x * .8 - windward() * uTime * .06, at.y)));
+  vec2 lean = (breeze(at, far, 60.) - at) * 1.8 + vec2(nod * .0009, 0.) * smoothstep(60., 20., far);
+  return at + lean * loose(at, far) * min(1., 14. / far);
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);

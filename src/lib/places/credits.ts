@@ -122,7 +122,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The dunes",
     where: "Great Sand Dunes, Colorado",
     survey: "usgs",
-    also: ["sentinel"],
+    also: ["sentinel", "naip"],
   },
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
@@ -153,7 +153,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
     survey: "usgs",
-    also: ["sentinel"],
+    also: ["sentinel", "naip"],
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
   "ocean-swell": {
