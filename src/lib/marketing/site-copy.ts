@@ -58,36 +58,9 @@ import {
 import { BOOKING } from "@/lib/bookings/rules";
 import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
+import { numberWord as w, NumberWord as W } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 
-const WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-const WORDS_TEENS = [
-  "eleven",
-  "twelve",
-  "thirteen",
-  "fourteen",
-  "fifteen",
-  "sixteen",
-  "seventeen",
-  "eighteen",
-];
-/** 5 -> "five"; numbers past eighteen stay as digits. */
-const w = (n: number) => WORDS[n] ?? WORDS_TEENS[n - 11] ?? String(n);
-const W = (n: number) => w(n).charAt(0).toUpperCase() + w(n).slice(1);
-/** 5 -> "five" (or "Five" at the start of a sentence). */
-export const numberWord = (n: number, capital = false) => (capital ? W(n) : w(n));
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 /** The days a missed skill is asked again, when each answer is right: "Day 2", "Day 5", "Day 12". */
