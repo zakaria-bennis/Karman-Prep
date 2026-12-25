@@ -229,4 +229,8 @@ for m in bpy.data.materials:  # an exact map for the page: 1 what wind moves, 2 
         m.pass_index = 1
 bpy.context.scene.view_layers[0].use_pass_material_index = True
 desert.forget(globals())
+if os.environ.get("PLACE_PATCH"):  # only a corner: left, top, right, bottom, as shares of the picture
+    left, high_, right_, low_ = map(float, os.environ["PLACE_PATCH"].split(":"))
+    shot = bpy.context.scene.render
+    shot.use_border, shot.border_min_x, shot.border_max_x, shot.border_min_y, shot.border_max_y = True, left, right_, 1 - low_, 1 - high_
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

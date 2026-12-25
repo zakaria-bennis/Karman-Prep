@@ -9,7 +9,8 @@ const float LEVEL = -3.8; // the top of the water, below the eye
 float leaf(vec2 at) {
   vec2 one = 1.2 / vec2(textureSize(uDepth, 0));
   float most = max(mask(at), max(max(mask(at + vec2(one.x, 0.)), mask(at - vec2(one.x, 0.))), max(mask(at + vec2(0., one.y)), mask(at - vec2(0., one.y)))));
-  return smoothstep(.62, .9, most);
+  vec3 flame = texture(uNight, at).rgb; // a lantern beside a bush does not lean with it
+  return smoothstep(.62, .9, most) * smoothstep(.35, .12, flame.r - flame.b);
 }
 // how much of the picture around a point is open water: 0 on the shore, 1 well out on the pool, never a step between them
 float open(vec2 at) {
@@ -41,7 +42,7 @@ vec2 stir(vec2 at, float far) {
     float patches = noise((pool - drift) * vec2(.0075, .011)) * .62 + noise((pool - drift * 1.2) * vec2(.031, .047) + .4) * .38;
     ruffled = smoothstep(.36, .66, patches);
     float fine = train(pool, -.55, .52, dot_) + train(pool, -1.35, .30, dot_) + train(pool, -.90, .17, dot_) * .9;
-    float up = train(pool, -.95, 3.1, dot_) * .8 + train(pool, -.62, 1.7, dot_) * .9 + train(pool, -1.25, .95, dot_) * .9 + fine * .7;
+    float up = train(pool, -.95, 3.1, dot_) * mix(.8, .25, smoothstep(18., 45., away)) + train(pool, -.62, 1.7, dot_) * .9 + train(pool, -1.25, .95, dot_) * .9 + fine * .7;
     tilt = fine * mix(.12, 1., ruffled) * wet;
     float side = train(pool, -.45, 1.3, dot_);
     return at + vec2(side * .0035, up * .021) * mix(.22, 1.25, ruffled) * wet;
@@ -104,8 +105,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       light *= mix(vec3(1.), clamp(is * is / was, .5, 1.9), wet * .8);
     }
     light *= 1. + clamp(tilt * .42, -.2, .28) * smoothstep(90., 20., far); // each ripple turns a brighter or a darker side to us
+    // water gives back a little less than the sky it mirrors, and hardly bluer
+    float level = dot(light, vec3(.3, .5, .2)), blue = wet * uLight * smoothstep(0., .22, light.b - light.r);
+    light.rg += blue * vec2(.26, .12) * (light.bb - light.rg);
+    light *= 1. - .24 * wet * (1. - uLight) * smoothstep(.05, .20, level) * smoothstep(-.02, .06, light.b * 1.3 - light.r * .8);
   }
-  light += uLight * vec3(.0215, .0220, .0225) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
+  light += uLight * vec3(.0245, .0250, .0255) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
   light = desertAir(light, at, dir, 60000.);

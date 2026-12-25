@@ -98,7 +98,8 @@ def stem(wood, r, foot, tall, wide, lean, turn, curl, snaky):
     path = np.stack([math.cos(turn) * lean * off, math.sin(turn) * lean * off, tall * t - 0.18], -1) + foot
     path[:, :2] += (np.sin(t * r.uniform(3, 6.5) + r.uniform(0, 6)) * snaky * t)[:, None] * [math.sin(turn), -math.cos(turn)]
     thick = wide * (1 + 0.60 * np.exp(-t * tall / 0.40) + 0.30 * np.clip((t - 1 + 0.9 / tall) * tall / 0.9, 0, 1) + 0.07 * np.sin(t * tall * 1.9 + r.uniform(0, 6)))
-    points, faces = quiver.limb(path, thick)
+    down = path[0] - path[1]  # it goes on into the ground, or one that leans shows its sawn end
+    points, faces = quiver.limb(np.r_[[path[0] + down / np.linalg.norm(down) * 0.9 - [0, 0, 0.75]], path], np.r_[thick[0] * 1.15, thick])
     tint = r.uniform(0.75, 1.2) * np.array((1, r.uniform(0.94, 1.04), r.uniform(0.88, 1.1)))
     wood.points.append(points), wood.faces.append(faces + wood.n), wood.tones.append(np.tile(np.array((0.150, 0.110, 0.078)) * tint, (len(points), 1)))
     wood.n += len(points)
