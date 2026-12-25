@@ -1,0 +1,4 @@
+- The land: the plain below Ostuni, Puglia, as measured by NASA (Shuttle Radar Topography Mission), by way of AWS Terrain Tiles, public domain.
+- Olive trees, fields and walls: our own.
+- Earth, bark, stones and grass: Red Laterite Soil Stones, Bark Willow 02, Namaqualand Stones 01 and Boulders 01, Grass Medium 02, Grass Bermuda 01, Leafy Grass, Poly Haven, CC0.
+- Sky: Kloppenheim 06 (Pure Sky), Poly Haven, CC0.
