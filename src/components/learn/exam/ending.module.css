@@ -1,6 +1,7 @@
 /*
  * The end of an exam (ExamEnding.tsx, ExamNext.tsx). It is "very important and special" (founder,
- * 2026-11-28): in dark mode the glass is deep space, black and violet; in light mode a pastel orange day.
+ * 2026-11-28): in dark mode the glass is midnight, black and navy (his pick over the violet, 2026-12-25); in
+ * light mode a pastel orange day.
  * Every card is flat: no edge, stripe or glow on a card. The rest of the exam's styles are exam.module.css.
  */
 .special {
@@ -18,16 +19,17 @@
     radial-gradient(70% 45% at 100% 30%, rgb(255 140 130 / 0.26), transparent 66%),
     linear-gradient(170deg, rgb(255 246 234 / 0.92), rgb(255 232 208 / 0.94));
 }
-/* dark mode: deep space. Black and a dark violet, a little fuchsia far off, bright words on it */
+/* dark mode: midnight. Black and navy with a blue light in the corner, bright words on it */
 :global(:root[data-kp-mode="dark"]) .special {
   --card: rgb(255 255 255 / 0.07);
+  --soft: #ced9ec;
   --gold: #ffd23f;
   --good: 70 255 170;
   background:
-    radial-gradient(90% 46% at 10% 0%, rgb(112 44 214 / 0.5), transparent 62%),
-    radial-gradient(70% 40% at 100% 26%, rgb(214 36 130 / 0.26), transparent 66%),
-    radial-gradient(90% 50% at 50% 100%, rgb(64 22 150 / 0.5), transparent 70%),
-    linear-gradient(170deg, rgb(16 8 38 / 0.94), rgb(6 4 16 / 0.96));
+    radial-gradient(90% 46% at 10% 0%, rgb(32 88 224 / 0.5), transparent 62%),
+    radial-gradient(70% 40% at 100% 26%, rgb(36 140 226 / 0.2), transparent 66%),
+    radial-gradient(90% 50% at 50% 100%, rgb(18 54 156 / 0.5), transparent 70%),
+    linear-gradient(170deg, rgb(8 17 44 / 0.95), rgb(4 8 20 / 0.97));
 }
 /* on a desktop the result takes half of the room the other exam screens leave around the pane
    (founder, 2026-11-28) */

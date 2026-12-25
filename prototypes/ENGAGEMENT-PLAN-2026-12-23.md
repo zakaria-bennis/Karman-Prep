@@ -164,6 +164,8 @@ He went through a page of before and after pictures. Everything not named here h
   - Exam questions are left out of Chat's question picker, since every student gets the same exams. He was told the risk
     that stays: a student can still pass answers on by other means.
   - What a tutor reads about a student is worked out as before, without the exams.
+- The dark mode card of the exam results and the level check is midnight blue, no longer violet (his pick of three,
+  2026-12-25). He finds its red, orange and yellow rows muted and is picking between three: Bright, Liquid, Big number.
 - Next: 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
