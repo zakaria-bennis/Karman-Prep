@@ -222,6 +222,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The tulip fields",
     where: "The polders of Holland. The tulips and the windmill are grown in code",
   },
+  poppies: {
+    name: "The poppy hills",
+    where: "The Antelope Valley, California. The poppies are grown in code",
+    survey: "usgs",
+    also: ["sentinel", "naip"],
+  },
   "olive-grove": {
     name: "The olive plain",
     where: "The plain below Ostuni, Puglia, Italy. The old trees are grown in code",
