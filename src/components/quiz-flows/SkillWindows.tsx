@@ -51,10 +51,11 @@ function drawBehind(
   return true;
 }
 
-export function SkillWindows({ open: proven }: { open: number }) {
+export function SkillWindows({ open: proven, of }: { open: number; of: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const all = COLS * ROWS;
-  const open = Math.max(0, Math.min(all, proven));
+  // there is one skill more than tiles (the 73rd, 2026-12-25): the last tile opens with the last skill
+  const open = proven >= of ? all : Math.max(0, Math.min(all - 1, proven));
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");

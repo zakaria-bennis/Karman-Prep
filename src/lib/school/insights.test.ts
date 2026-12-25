@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { classMap, examMonths, needOf, stuckOn, weakest, weekOf, weeklySeries } from "./insights";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
 
@@ -75,7 +76,7 @@ describe("the class map and the next skill", () => {
     expect(cell.counts).toEqual([0, 1, 0, 1]);
     expect(cell.mean).toBe(2);
     expect(map).toHaveLength(8);
-    expect(map.flatMap((d) => d.skills)).toHaveLength(72);
+    expect(map.flatMap((d) => d.skills)).toHaveLength(SKILLS72.length);
   });
 
   it("suggests the skill the class misses most lately, skipping open homework", () => {

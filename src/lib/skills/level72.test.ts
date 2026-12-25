@@ -36,7 +36,7 @@ describe("a 72-skill's level, the one rule every screen reads (data audit, 2026-
   it("every skill the Library lists has an id, so none falls back to Not started", () => {
     const names = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
     const known = new Set(SKILLS72.map((s) => s.name));
-    expect(names).toHaveLength(72);
+    expect(names).toHaveLength(SKILLS72.length);
     expect(names.filter((n) => !known.has(n))).toEqual([]);
   });
 });

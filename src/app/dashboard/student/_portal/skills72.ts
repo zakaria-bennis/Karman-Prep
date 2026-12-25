@@ -1,6 +1,6 @@
 // The Library's 72 skills, settled by the founder on 2026-11-15. First written as a proposal (founder, 2026-11-15: "differentiate 72 skills ... not too
-// granular ... each skill is truly testing maybe 1, 2, or a maximum of 3 unique things"). 34 in Reading
-// and Writing, 38 in Math, in the SAT's own eight domains.
+// granular ... each skill is truly testing maybe 1, 2, or a maximum of 3 unique things"). 35 in Reading
+// and Writing, 38 in Math, in the SAT's own eight domains. "Transition placement" is the 73rd (founder, 2026-12-25).
 // The Library is built on this list. The list the question bank is still tagged with is
 // src/data/curriculum/approved-skill-taxonomy.json (39 skills); it is not changed here, and no question
 // has been retagged. Each skill says what it tests, so the founder can check the cut.
@@ -90,6 +90,10 @@ const RAW: Raw = {
         ["Linking clauses", "Joining a main clause to a dependent one."],
         ["Nonessential elements", "Commas around added information, names and titles."],
         ["Colons and dashes", "Introducing an explanation or a list."],
+        [
+          "Transition placement",
+          "Whether a transition belongs to the sentence before it or the one after it.",
+        ],
         ["Items in a series", "Commas and semicolons between items."],
         ["Unnecessary punctuation", "Marks that split a sentence where nothing belongs."],
         ["Subject-verb agreement", "Matching the verb to its real subject."],

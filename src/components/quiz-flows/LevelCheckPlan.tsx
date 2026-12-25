@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "@/components/learn/exam/exam.module.css";
 import e from "@/components/learn/exam/ending.module.css";
 import { prefersStill } from "@/lib/painting/motion";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   buildPlan,
   dateOf,
@@ -96,7 +97,7 @@ function PieceIcon({ sort }: { sort: Piece["sort"] }) {
   );
 }
 
-const SKILL_COUNT = 72;
+const SKILL_COUNT = SKILLS72.length;
 const DAYS_KEY = "kp:plan-days";
 const fmt = (day: string, how: Intl.DateTimeFormatOptions) =>
   dateOf(day).toLocaleDateString("en-US", how);
@@ -337,7 +338,7 @@ export function LevelCheckPlan({
             </b>{" "}
             of {SKILL_COUNT} skills proven
           </p>
-          <SkillWindows open={proven} />
+          <SkillWindows open={proven} of={SKILL_COUNT} />
         </li>
       </ul>
 

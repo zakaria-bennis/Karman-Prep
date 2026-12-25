@@ -4,6 +4,7 @@
 // for the design page and work theirs out here.
 import { centralDay } from "@/lib/dates/test-day";
 import { addDays, dayStart } from "@/lib/dates/calendar-days";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import type { RealSitting } from "./mistakeLogData";
 
 export const DAY = 86_400_000;
@@ -271,8 +272,8 @@ export function activity(student: Student): DayLog[] {
   return logs;
 }
 
-/** How many skills were Proficient by a given day (stand-in), out of 72. */
-export const SKILLS = 72;
+/** How many skills were Proficient by a given day (stand-in), out of all of them. */
+export const SKILLS = SKILLS72.length;
 const proficientBy = (day: number) => Math.min(SKILLS, Math.floor(Math.max(0, day) * 0.4));
 
 /** How many skills were Proficient at the end of a day: from the log when it says, else stand-in. */

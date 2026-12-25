@@ -39,6 +39,7 @@ create domain public.skill72_id as text check (value in (
   'rw-linking-clauses',
   'rw-essential-and-extra-details',
   'rw-colons-and-dashes',
+  'rw-transition-placement',
   'rw-lists-and-series',
   'rw-unneeded-punctuation',
   'rw-subject-verb-agreement',

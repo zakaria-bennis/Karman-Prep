@@ -16,12 +16,12 @@ import {
 } from "./skills72";
 
 describe("the school portal on the 72 skills", () => {
-  it("has the eight Domains, four of each section, holding all 72 once", () => {
+  it("has the eight Domains, four of each section, holding every skill once", () => {
     expect(DOMAINS72).toHaveLength(8);
     expect(DOMAINS72.filter((d) => d.section === "Reading and Writing")).toHaveLength(4);
     expect(DOMAINS72.slice(0, 4).every((d) => d.section === "Reading and Writing")).toBe(true);
     const ids = DOMAINS72.flatMap((d) => d.skills.map((k) => k.id));
-    expect(new Set(ids).size).toBe(72);
+    expect(new Set(ids).size).toBe(SKILLS72.length);
     expect(ids.sort()).toEqual(SKILLS72.map((s) => s.id).sort());
     // Domain quizzes keep their stored ids
     expect(DOMAINS72.map((d) => d.id)).toContain("algebra");
@@ -49,7 +49,7 @@ describe("the school portal on the 72 skills", () => {
     const levels = levels72(new Map([["ma-skill-percentages--change", 4]]));
     const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");
     expect(pct?.level).toBe(3);
-    expect(percent72(levels)).toBe(Math.round((3 / (72 * 3)) * 100));
+    expect(percent72(levels)).toBe(Math.round((3 / (SKILLS72.length * 3)) * 100));
     const pd = levels.find((d) => d.skills.some((k) => k.id === "m-percentages"))!;
     expect(strong72(pd)).toBe(1);
     expect([0, 1, 2, 3].map((l) => squareLevel(l as 0 | 1 | 2 | 3))).toEqual([0, 2, 3, 4]);

@@ -48,7 +48,7 @@ export const QUESTION_BANK = {
   targetCount: "10,000+",
   /** The portal's skills (SKILLS72 in src/lib/skills/ids72.ts; founder, 2026-11-15). Every page that
    *  names a skill count reads it here (founder, 2026-11-29). */
-  skills: 72,
+  skills: 73,
   difficultyLevels: 7,
   /** What each self-study plan holds (founder, 2026-11-13): Practice is a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice

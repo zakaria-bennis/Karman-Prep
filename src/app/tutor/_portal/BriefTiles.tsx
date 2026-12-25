@@ -253,7 +253,7 @@ export function PlanTile({
               if (skill) save(addToPlan(plan, skill, "Your pick"));
             }}
           >
-            <option value="">Choose one of the 72</option>
+            <option value="">Choose a skill</option>
             {DOMAINS.map((d) => (
               <optgroup key={d} label={d}>
                 {SKILLS72.filter((s) => s.domain === d).map((s) => (

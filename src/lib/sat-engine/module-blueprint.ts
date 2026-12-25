@@ -78,19 +78,22 @@ export type ModuleSpec = {
   typed?: CountRange;
 };
 
+// "rw-transition-placement" (2026-12-25) takes its share out of the four skills its questions came from, each
+// by the part of its live questions that moved, so the block still adds up to 1.
 const SEC_TYPES = [
   { id: "rw-verb-forms", share: 0.176 },
-  { id: "rw-sentence-boundaries", share: 0.165 },
-  { id: "rw-essential-and-extra-details", share: 0.144 },
+  { id: "rw-sentence-boundaries", share: 0.152 },
+  { id: "rw-essential-and-extra-details", share: 0.141 },
   { id: "rw-subject-verb-agreement", share: 0.139 },
-  { id: "rw-colons-and-dashes", share: 0.06 },
+  { id: "rw-colons-and-dashes", share: 0.054 },
   { id: "rw-verb-tense", share: 0.059 },
-  { id: "rw-linking-clauses", share: 0.05 },
+  { id: "rw-linking-clauses", share: 0.048 },
   { id: "rw-unneeded-punctuation", share: 0.048 },
   { id: "rw-plurals-and-possessives", share: 0.045 },
   { id: "rw-pronoun-agreement", share: 0.045 },
   { id: "rw-modifier-placement", share: 0.038 },
   { id: "rw-lists-and-series", share: 0.031 },
+  { id: "rw-transition-placement", share: 0.024 },
 ];
 
 /** Reading and Writing blocks with each module kind's counts: [min, typical, max]. */
