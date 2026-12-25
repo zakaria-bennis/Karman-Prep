@@ -198,6 +198,32 @@ describe("the explanation", () => {
     expect([...rows].map((r) => r.textContent)).toEqual(choices.map((c, i) => "ABCD"[i] + c));
   });
 
+  it("prints long choices in full when two of them would come down to the same words", () => {
+    const sample = GUIDES.purpose;
+    const guide = sample.guide as { parts: object; steps: { tint?: object; out?: string[] }[] };
+    const start = "The small bird that the author of the text describes in the first sentence";
+    const choices = [
+      `${start} was seen near the river by a group of students.`,
+      `${start} was seen near the river by a retired teacher.`,
+      "A long winter kept the travelers away from the village until the roads were finally clear.",
+      "The letter that arrived in the spring explained why the family had decided to leave the city.",
+    ];
+    const end = guide.steps.length - 1;
+    const parts = { some: { in: "C", words: "A long winter" } };
+    const steps = guide.steps.map((s, i) => ({
+      ...s,
+      out: [],
+      tint: i === end ? { some: "bad" } : {},
+    }));
+    GUIDES.twice = { ...sample, choices, guide: { ...guide, parts, steps } };
+    const rows = [...stepsOf(showGuide("twice", true))[end].querySelectorAll("[data-choice]")];
+    delete GUIDES.twice;
+    const words = rows.map((r) => r.textContent?.slice(1));
+    expect(words.slice(0, 2)).toEqual(choices.slice(0, 2));
+    expect(words[2]).toMatch(/^A long winter\s…$/);
+    expect(words[3]).toMatch(/^The letter that arrived .*…$/);
+  });
+
   it("never puts a reason inside a choice", () => {
     showGuide("grammar");
     const words = Object.fromEntries("ABCD".split("").map((l) => [l, row(l).textContent]));

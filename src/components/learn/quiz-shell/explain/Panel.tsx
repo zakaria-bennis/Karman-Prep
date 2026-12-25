@@ -318,9 +318,18 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     const when = steps.findIndex((s) => s.out?.includes(letter));
     return when >= 0 && when < stop ? litIn(letter, when) : [];
   };
+  /** What a long choice comes down to in the list. Two that come down to the same words look like one choice
+   *  printed twice, so those are printed in full. */
+  const short = choices.map(
+    (c) =>
+      quoted(c.letter)
+        .map((n) => n.words)
+        .join(" … ") || opening(choiceAsPrinted(c.choice_text, math))
+  );
+  const twice = (at: number) => short.some((s, i) => i !== at && s === short[at]);
   return (
     <span className={styles.found}>
-      {choices.map(({ letter, choice_text }) => {
+      {choices.map(({ letter, choice_text }, at) => {
         const gone = out.includes(letter);
         const right = (last && letter === e.correct) || undefined;
         if (whole || shortMath(choice_text)) {
@@ -345,7 +354,8 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           );
         }
         // a sentence stays readable when it is out: it only steps back, as its card in the question does
-        const told = full ? [] : quoted(letter);
+        const inFull = full || twice(at);
+        const told = inFull ? [] : quoted(letter);
         return (
           <span
             key={letter}
@@ -355,7 +365,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
             data-sentence=""
           >
             <b>{letter}</b>
-            {full ? (
+            {inFull ? (
               <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} />
             ) : told.length ? (
               <Quoted choice={choice_text} told={told} />
