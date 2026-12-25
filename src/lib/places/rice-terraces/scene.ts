@@ -53,14 +53,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   return open > 0. ? mix(here, veil(light, dir, max(beyond, far)), open) : veil(light, dir, far);
 }
 vec3 veil(vec3 light, vec3 dir, float far) {
-  vec3 air = mix(vec3(.115, .106, .128), vec3(.52, .56, .60), uLight);
+  vec3 air = mix(vec3(.118, .125, .150), vec3(.52, .56, .60), uLight);
   light = airlight(light, dir, far, mix(80000., 66000., uLight), air);
   // mist fills the valley floors, and every ridge stands out of it; its top swells and slides along: 1.5 m/s, ten kilometres off
   float down = dir.z * far;
   vec2 p = dir.xz / dir.y * vec2(5., 11.);
   float swell = noise(p + vec2(-WIND * uTime * .00012, .2)) * .6 + noise(p * 2.7 + vec2(-WIND * uTime * .0003, .7)) * .4;
   float deep = smoothstep(-420., -1150., down + (swell - .5) * 800.) * smoothstep(1200., 5000., far);
-  return mix(light, air * mix(1.05, 1.3, uLight), deep * .55);
+  // at dusk the mist is the palest thing in the valley: it holds the last light of the whole sky
+  return mix(light, air * mix(1.75, 1.3, uLight), deep * mix(.7, .55, uLight));
 }
 `;
 
