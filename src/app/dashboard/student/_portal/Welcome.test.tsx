@@ -46,6 +46,15 @@ describe("the welcome's SAT question", () => {
     vi.useRealTimers();
   });
 
+  it("speaks to a Pro student as a pro, and names any other plan", () => {
+    show("2027-05-01");
+    expect(screen.getByText("You're a pro.")).toBeTruthy();
+    cleanup();
+    m.portal = { ...(m.portal as object), planId: "cohort" };
+    render(<Welcome paid={false} onDone={() => {}} />);
+    expect(screen.getByText("You're on Cohort.")).toBeTruthy();
+  });
+
   it("does not ask on the test day itself (00:30 and 23:30 Central): the date is still theirs", () => {
     for (const iso of ["2027-03-06T06:30:00Z", "2027-03-07T05:30:00Z"]) {
       vi.setSystemTime(new Date(iso));
