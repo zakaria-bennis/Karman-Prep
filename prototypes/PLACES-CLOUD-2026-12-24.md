@@ -11,35 +11,34 @@ Where they differ from this page about where things stand, this page is newer.
 ## Where we are
 
 - Goal 120 places. **55 are joined** on `claude/sleepy-knuth-s5t3cm` (pull request 707, not merged). Nothing of it is on the live site.
-- **No place is waiting to be drawn that is sure to pass.** Tonight one new place was finished, one failed, one was planned anew.
+- **No place is waiting to be drawn that is sure to pass.** Tonight two new places failed (tulip fields, olive plain) and one was planned anew.
 - `python scripts/dev/places/begun.py` prints every place begun and not joined, with its branch and how far it is (61 on December 24).
 
 | Tonight's work | Branch | State |
 | --- | --- | --- |
-| Tulip fields | newest on `claude/places-cloud-handover-l2kohh`; before it `claude/backgrounds-ffcb09`, pull request 734 | **not joined.** See below |
+| Tulip fields | `claude/place-tulip-fields-cloud`, begun from `claude/places-cloud-handover-l2kohh`; before it pull request 734 | **failed** on the final files, so not joined. Its last redraw has begun. See below |
 | Olive plain | `claude/olive-plain-finish-ea95b1` | new day **failed**: 97 and 96. Sunrise not drawn at full size. What to mend, every command and version: `prototypes/places/olive-grove/NEXT.md` on that branch |
 | Rice terraces | `claude/place-rice-terraces` | planned anew in code. **Never run, never drawn.** See below |
 | The founder's live page | `claude/places-board-live`, pull request 735 | shows what the Mac's folder holds; the cloud session has made one that can be published |
 | This page | `claude/places-cloud-handover` | one commit on top of the cloud session's `claude/places-cloud-handover-l2kohh` |
 
-Pull request 730 (tulip fields, by the session "Claude Duet") is replaced by 734. Its evening failed: 93 and 93.
+Pull request 730 (tulip fields, by the session "Claude Duet") was replaced by 734. Its evening failed: 93 and 93.
 
-## Tulip fields: every check, and what is left
+## Tulip fields: failed, one last redraw
 
-On the version of pull request 734 (commit 7cfca3199), all on its final files:
+Corrected on December 25 by the cloud session, which repeated the checks on the final files (commit 78f4f32a9). The scores of pull request
+734 (93 and 93 by day, 86 and 88 in the evening) were of an older version and no longer stand.
 
 | Check | Result |
 | --- | --- |
-| Blind, day | 93 and 93: passes. Beside it, on the last evening file: 86 and 88: passes |
-| Physics | day: nothing impossible. Evening: one finding, sliding earth in a furrow, measured and not confirmed |
-| Motion after 8 s | 58% by day, 58% in the evening |
-| Behind the cards | day .327 laptop, .391 phone; evening .145 and .130 |
-| Size | 2.45 MB a visit on a laptop, 1.47 MB on a phone, 5 MB in all |
-| Code | lint, format, sizes, build pass. Tests: all pass; four ran into the time limit on a busy Mac and passed when run again. Types: passed in the round before the last picture change, the repeat had not run when this was written |
+| Blind, day | 96 and 93, at most 93 allowed for both: **failed** |
+| Blind, evening | 93 and 93, at most 88 allowed for both: **failed** |
+| Physics | day: nothing impossible; cloud shadows may miss the trees and the mill. Evening: **one finding**, the plants' shadows on the bare paths stay still while the plants sway (about 80% sure) |
+| Motion after 8 s | 57% by day, 56% in the evening: passes |
+| Behind the cards | evening .329 laptop, .391 phone; day .145 and .130: passes |
 
-The cloud session has since changed `scene.ts` (no gust brightens bare earth) and taken new stills. That is the version to join, so BACKGROUNDS
-did not join the older one. Left to do: repeat on the new version what looks at `scene.ts` (physics, motion, behind the cards, a blind look at
-the new stills, types and the places tests). If all pass, join it to `claude/sleepy-knuth-s5t3cm` and close the pull requests 730 and 734.
+All four judges named the same: flowers that are too alike, a plain mill and plain barns. The founder chose one more redraw on December 25. It
+runs in its own cloud session. If it fails as well, propose to drop the place.
 
 ## The founder's words tonight
 
@@ -54,8 +53,8 @@ the new stills, types and the places tests). If all pass, join it to `claude/sle
 5. "Good job. When we can safely transfer everything over to Cloud, I'd like you to just stop. Let me know that everything is safely moved
    to Cloud, and Cloud can take over this entire process."
 
-So: **one nested session or helper per place, and every check on the final files.** The third answer was taken to mean that the
-tulips join once every check has passed. It says nothing of merging to `main` or of deploying: both need a yes of their own.
+So: **one nested session or helper per place, and every check on the final files.** The third answer was taken to mean that a
+place joins once every check has passed; the tulips did not pass. It says nothing of merging to `main` or of deploying: both need a yes of their own.
 
 What waits for the founder: how many places are realistic by December 31 (see "What it costs"). They are not technical: short plain
 sentences, one question at a time, full-size pictures.
