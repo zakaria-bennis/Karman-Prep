@@ -10,7 +10,8 @@ import bpy
 import numpy as np
 
 # how a lot stands on the day of the picture: (share of buds, share wide open, share without a flower, how tall)
-STYLES = dict(full=(0.06, 0.16, 0.03, 1.0), open=(0.01, 0.62, 0.09, 1.04), bud=(0.86, 0.0, 0.42, 0.80), headed=(0.0, 0.3, 0.985, 0.84), thin=(0.12, 0.25, 0.36, 0.90))
+STYLES = dict(full=(0.06, 0.16, 0.03, 1.0), open=(0.01, 0.62, 0.09, 1.04), bud=(0.86, 0.0, 0.42, 0.80), headed=(0.0, 0.3, 0.985, 0.84), thin=(0.12, 0.25, 0.36, 0.90), small=(0.05, 0.08, 0.02, 0.80), big=(0.10, 0.22, 0.16, 1.16))
+HEAD = dict(small=0.74, big=1.28)  # sorts differ: small heads close together, or great ones with leaves between
 
 
 def cup(r, close, open_):
@@ -57,7 +58,7 @@ def plant(r, close, style):
             keep = np.repeat(r.uniform(size=6 if close == 1 else 4) > 0.3, len(petals) // (6 if close == 1 else 4))
             petals, up = petals[keep], up[keep]
         tip = np.array([[1, 0, lean[0] * 3], [0, 1, lean[1] * 3], [-lean[0] * 3, -lean[1] * 3, 1]])
-        size = r.uniform(0.92, 1.42) * (0.66 if bud else 1.0) * (1.0 if close == 1 else 1.15)
+        size = r.uniform(0.92, 1.42) * HEAD.get(style, 1.0) * (0.66 if bud else 1.0) * (1.0 if close == 1 else 1.15)
         quads += list(petals @ tip.T * size + top)
         marks += list(up)
         bloom += [[0.45 if bud and style == "bud" else 1] * 4] * len(up)
@@ -81,6 +82,7 @@ def plant(r, close, style):
 
 def beds(m, close, style, material, long, wide, thick, count=4):
     """Meshes of a length of bed along x, `thick` plants to a square metre, set in rows across it."""
+    thick = thick * dict(small=1.45, big=0.66).get(style, 1.0)
     made = []
     r = np.random.default_rng(close + 100 * list(STYLES).index(style))
     kinds = [plant(r, close, style) for _ in range((160, 60)[close - 1])]  # the same for all lengths, or some would be paler squares
@@ -124,7 +126,7 @@ def colours(m):
     leaf = p.ramp(up, (0.0, (0.045, 0.080, 0.036)), (1.0, (0.125, 0.185, 0.105)))
     petal = p.mix(p.ramp(up, (0.35, 0.0), (0.95, 1.0)), bed("hue_of"), bed("tip_of"))
     petal = p.mix(1.0, petal, p.ramp(up, (0.0, (0.46, 0.52, 0.36)), (0.35, (0.86, 0.86, 0.86)), (1.0, (1.12, 1.12, 1.12))), "MULTIPLY")
-    petal = p.tone(petal, p.sum("ADD", 0.482, p.sum("MULTIPLY", other, 0.036)), p.sum("ADD", 0.80, p.sum("MULTIPLY", third, 0.32)), p.sum("ADD", 0.62, p.sum("MULTIPLY", own, 0.72)))
+    petal = p.tone(petal, p.sum("ADD", 0.482, p.sum("MULTIPLY", other, 0.036)), p.sum("ADD", 0.80, p.sum("MULTIPLY", third, 0.32)), p.sum("ADD", 0.70, p.sum("MULTIPLY", own, 0.60)))
     petal = p.mix(p.ramp(other, (0.955, 0.0), (0.985, 0.75)), petal, (0.30, 0.17, 0.085, 1))
     petal = p.mix(p.sum("GREATER_THAN", third, 0.995), petal, (0.70, 0.36, 0.02, 1))
     c = p.mix(p.number("bloom"), p.tone(leaf, p.sum("ADD", 0.485, p.sum("MULTIPLY", third, 0.03)), 1.0, p.sum("ADD", 0.7, p.sum("MULTIPLY", other, 0.6))), petal)

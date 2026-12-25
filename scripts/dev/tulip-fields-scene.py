@@ -64,6 +64,7 @@ def parcel(x, y):
     """Which parcel a place lies in, how far it is from the side lines and the cross lines, and which lines those are."""
     u, v = rows(x, y)
     v = v + 0.35 * m.over(small, u, v, 260)  # no ditch was dug with a ruler
+    v = v + 0.22 * m.over(small, u, v, 75)
     u = u + 0.25 * m.over(small, v, u, 300)
     i, j = np.clip(np.searchsorted(ALONG, u) - 1, 0, len(ALONG) - 2), np.clip(np.searchsorted(ACROSS, v) - 1, 0, len(ACROSS) - 2)
     left, right = v - ACROSS[j], ACROSS[j + 1] - v
@@ -113,6 +114,9 @@ a_, b_ = np.where(CROSSED[i, j], v, u), np.where(CROSSED[i, j], u, v)
 drill = 0.5 + 0.5 * np.cos(b_ * math.tau / 3.0)
 tram = np.minimum(np.abs((b_ % 27) - 12.6), np.abs((b_ % 27) - 14.4))  # where the sprayer drives, every 27 metres
 wheels = np.clip((0.34 - tram) / 0.12, 0, 1) * inside * np.clip((1500 - ahead) / 900, 0, 1)
+# and along the ditch, where he goes with the mower
+along = np.abs(np.abs(dv - WET[kv] - 3.5 + 0.25 * noise2) - 0.85)
+wheels = np.maximum(wheels, np.clip((0.30 - along) / 0.14, 0, 1) * (du > out_of) * (0.55 + 0.35 * noise1).clip(0, 1) * (ahead < 900))
 # wide arcs of wheels at the ends
 for k in range(5):
     c = 27 * np.round(b_ / 27 + 0.2 * k) - 5.4 * k
@@ -155,23 +159,23 @@ breath = w.node("ShaderNodeTexNoise", at, None, 0.06, 4.0).outputs[0]
 w.body.inputs["Base Color"].default_value = (0.020, 0.019, 0.011, 1)
 w.put(w.ramp(breath, (0.42, 0.05), (0.62, 0.24)), w.body.inputs["Roughness"])
 w.body.inputs["IOR"].default_value = 1.333
-ripple = w.node("ShaderNodeBump", 0.12)
+ripple = w.node("ShaderNodeBump", w.ramp(breath, (0.40, 0.06), (0.60, 0.55)))
 ripple.inputs["Distance"].default_value = 0.03
 w.put(w.node("ShaderNodeTexNoise", at, None, 2.4, 3.0).outputs[0], ripple.inputs["Height"])
 w.put(ripple.outputs[0], w.body.inputs["Normal"])
 pond.data.materials.append(w.m)
 
 # ---- the tulips: every parcel in lots of its own sorts, each a few beds wide, not all of them the whole length
-RED, SCARLET, YELLOW, LEMON, PINK, ROSE, WHITE, CREAM, PLUM, LILAC, ORANGE, SALMON = (0.40, 0.020, 0.022), (0.52, 0.045, 0.024), (0.72, 0.47, 0.050), (0.74, 0.64, 0.24), (0.58, 0.140, 0.210), (0.72, 0.30, 0.34), (0.72, 0.69, 0.60), (0.72, 0.61, 0.38), (0.110, 0.014, 0.070), (0.36, 0.130, 0.360), (0.66, 0.190, 0.040), (0.68, 0.240, 0.160)
+RED, SCARLET, YELLOW, LEMON, PINK, ROSE, WHITE, CREAM, PLUM, LILAC, ORANGE, SALMON = (0.40, 0.020, 0.022), (0.52, 0.045, 0.024), (0.74, 0.52, 0.060), (0.74, 0.64, 0.24), (0.58, 0.140, 0.210), (0.72, 0.30, 0.34), (0.72, 0.69, 0.60), (0.72, 0.61, 0.38), (0.110, 0.014, 0.070), (0.36, 0.130, 0.360), (0.66, 0.190, 0.040), (0.68, 0.240, 0.160)
 SORTS = [(RED, RED), (RED, RED), (SCARLET, SCARLET), (SCARLET, YELLOW), (YELLOW, YELLOW), (YELLOW, YELLOW), (YELLOW, ORANGE), (LEMON, LEMON), (PINK, PINK), (PINK, ROSE), (ROSE, WHITE), (WHITE, WHITE), (WHITE, WHITE), (CREAM, CREAM), (PLUM, PLUM), (LILAC, LILAC), (LILAC, ROSE), (ORANGE, ORANGE), (SALMON, ROSE), (WHITE, PINK)]
-STATES = ["full"] * 13 + ["open"] * 4 + ["thin"] * 2 + ["bud"] * 2 + ["headed"] * 3
+STATES = ["full"] * 5 + ["small"] * 4 + ["big"] * 4 + ["open"] * 4 + ["thin"] * 2 + ["bud"] * 2 + ["headed"] * 3
 BED, STEP = 1.16, 1.50
 # the parcels at our feet, from left to right: sort, state, how many beds
 R, SC, Y, L, P, PR, W, PL, LI, O, SA, WP = 0, 2, 4, 7, 8, 9, 11, 14, 15, 17, 18, 19
 PLANNED = {
-    near_strip - 2: [(Y, "full", 9), (W, "full", 13), (P, "full", 8), (PL, "full", 6), (SC, "full", 12), (W, "headed", 7), (O, "full", 5), (Y, "open", 14), (R, "full", 10)],
-    near_strip - 1: [(R, "full", 15), (WP, "full", 6), (LI, "full", 8), (P, "full", 4), (R, "headed", 9), (SC, "full", 7), (L, "full", 5), (PL, "full", 4), (W, "full", 8)],
-    near_strip: [(LI, "full", 6), (Y, "full", 13), (SA, "bud", 5), (R, "full", 12), (W, "full", 7), (P, "full", 11), (PL, "full", 6), (Y, "full", 18)],
+    near_strip - 2: [(Y, "big", 14), (W, "small", 20), (P, "full", 11), (SC, "small", 20), (W, "headed", 9), (Y, "open", 12)],
+    near_strip - 1: [(R, "full", 19), (LI, "small", 12), (R, "headed", 8), (PR, "big", 9), (L, "full", 10), (PL, "small", 8)],
+    near_strip: [(PR, "small", 6), (Y, "big", 15), (SA, "bud", 7), (R, "small", 20), (W, "full", 9), (PL, "full", 20)],
 }
 beds = []  # along, across (of the world's rows), length, turned, sort, state, height, shade
 TIERS = ((1, 60, 250, 2.0, 82), (2, 250, 760, 4.5, 60), (2, 760, 2100, 18.0, 34))
@@ -192,7 +196,7 @@ for i in range(1, len(ALONG) - 3):
         while k < n:
             many = int(np.clip(lots.lognormal(1.95, 0.75), 2, 34))
             many = planned[0][2] if planned else many
-            cut = a1 + 99 if lots.uniform() < 0.55 else a0 + (a1 - a0) * lots.uniform(*((0.72, 0.95) if planned else (0.2, 0.8)))
+            cut = a1 + 99 if lots.uniform() < 0.55 else a0 + (a1 - a0) * lots.uniform(0.2, 0.8) + 999 * bool(planned)
             two = []
             for _ in range(2):
                 sort = int(lots.integers(len(SORTS)))
@@ -236,8 +240,10 @@ for (t, state), found in at_all.items():
     ragged = 1.8 * m.over(small, b * 7.3, x * 0, 64)  # no two beds end at the same place
     ends = np.where(turned > 0, dv - 2.6 - WET[kv], du - np.where(IS_ROAD[ku] > 0, 9.5, 4.2)) - END - ragged
     edge = np.where(turned > 0, du - np.where(IS_ROAD[ku] > 0, 10.5, 5.2), np.abs(vv[:, None] - ACROSS[None]).min(1) - 4.3 - WET[np.abs(vv[:, None] - ACROSS[None]).argmin(1)])  # a whole bed or none
+    # where water stood in winter nothing came up, and round it little
+    drowned = m.over(blot, x, y, 510) + 0.55 * m.over(small, x, y, 38) + 0.25 * rng.normal(size=len(x)) > 2.75
     driven = np.abs((b % 27) - 13.5) < 0.76  # one bed in eighteen is left out, for the tractor
-    ok = ~driven & (yard(uu, vv) <= 0) & (ends > long / 2) & (edge > 0.4)
+    ok = ~driven & ~drowned & (yard(uu, vv) <= 0) & (ends > long / 2) & (edge > 0.4)
     x, y, b, sort, tall, shade, turned, n1, n2 = (q[ok] for q in (x, y, b, sort, tall, shade, turned, n1, n2))
     print("beds", near, state, len(x), flush=True)
     if not len(x):
@@ -251,7 +257,7 @@ for (t, state), found in at_all.items():
     size[:, 0] = 1  # taller or shorter, wider or narrower, but as long as its place in the row
     size[:, 1] = np.clip(1 + 0.05 * n1 + 0.07 * m.over(small, b * 11.7, x * 0, 64), 0.74, 1.16)
     at.data.attributes["size"].data.foreach_set("vector", size.ravel())
-    pair = np.array(SORTS)[sort.astype(int)] * (shade * (1 + 0.10 * n2 + 0.06 * n1 + 0.05 * m.over(small, b * 17.3, x * 0, 64)))[:, None, None]
+    pair = np.array(SORTS)[sort.astype(int)] * (shade * (1 + 0.12 * n2 + 0.03 * n1 + 0.05 * m.over(small, b * 17.3, x * 0, 64)))[:, None, None]
     for key, c in (("hue_of", pair[:, 0]), ("tip_of", pair[:, 1])):
         at.data.attributes.new(key, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.clip(c, 0, 0.9).astype("f4").ravel())
 
@@ -268,11 +274,11 @@ def on_verge(x, y):
 
 def reeds(x, y):
     *_, cut, _ = relief(x, y)
-    return (cut > 0.35) & (ground(x, y) > WATER - 0.1) & (rng.uniform(size=len(x)) < 0.12 + 1.1 * m.over(small, x, y, 2600))
+    return (cut > 0.35) & (ground(x, y) > WATER - 0.1) & (rng.uniform(size=len(x)) < 0.10 + 1.1 * m.over(small, x, y, 2100))
 
 
 m.carpet("verge", [(60, 210, 0.7, 3, lambda: [(tuft(1), blade, 62, 0.25, 0.75, 0.5), (tuft(1), reed, 7, 0.4, 1.2, 1.2)]), (210, 700, 1.3, 3, lambda: [(tuft(2), blade, 9, 0.8, 1.8, 0.6)])], ground, EYE, HALF, on_verge, vary=0.5)
-m.carpet("reeds", [(60, 260, 0.45, 3, lambda: [(tuft(1), reed, 34, 0.8, 2.8, 0.7), (tuft(1), blade, 26, 0.6, 1.8, 0.7)]), (260, 800, 0.9, 3, lambda: [(tuft(2), reed, 10, 1.4, 3.0, 0.6)])], ground, EYE, HALF, reeds, vary=0.5)
+m.carpet("reeds", [(60, 260, 0.45, 3, lambda: [(tuft(1), reed, 34, 1.2, 4.2, 0.7), (tuft(1), blade, 26, 0.6, 1.8, 0.7)]), (260, 800, 0.9, 3, lambda: [(tuft(2), reed, 10, 1.4, 3.0, 0.6)])], ground, EYE, HALF, reeds, vary=0.5)
 m.carpet("pasture", [(60, 420, 1.6, 3, lambda: [(tuft(2), blade, 3.5, 0.6, 1.5, 0.9)])], ground, EYE, HALF, lambda x, y: (KIND[relief(x, y)[2], relief(x, y)[3]] == GRASS) & ~on_verge(x, y) & (relief(x, y)[8] < 0.05) & (rng.uniform(size=len(x)) < 0.45 + 0.4 * m.over(small, x, y, 38)), vary=0.6)
 
 # ---- trees: along roads and round the farms, woods and villages far off

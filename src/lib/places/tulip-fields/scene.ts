@@ -26,7 +26,7 @@ float overcast(vec2 at, vec3 dir) {
   return sum / 9.;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(.92, mix(.90, 1.12, skyAt(at)), uLight));
+  light = calm(light, mix(.92, mix(.86, 1.3, skyAt(at)), uLight));
   // the dull middle of a high view gets its darks back, and white clouds their blue
   float lum = dot(light, vec3(.2126, .7152, .0722));
   light *= mix(1., mix(pow(clamp(lum / .30, .05, 1.6), .17), pow(clamp(lum / .86, .3, 1.5), .5), skyAt(at)), uLight);
