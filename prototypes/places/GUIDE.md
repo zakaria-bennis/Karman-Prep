@@ -37,6 +37,14 @@ his Mac. The network allows Poly Haven for the scans; the measured land comes fr
 - Look from high enough that no plant is taller than a twentieth of the picture: that took the olive plain's day from 97 and 96 to 91 and 93.
 - Thirteen tree shapes are too few for a whole plain. A far sea has its own colour, never the sky's.
 - A full picture takes about 30 minutes and 6 GB here. No other heavy work beside it, or the machine runs out of memory.
+- What the founder sent places back for on December 25, although their numbers were fine: plants that are copies of one another, a band or a
+  row as straight as a ruler, a dark patch with corners, flowers open at dusk, cloud and land lit from different sides, ripples that tremble
+  where they stand, a branch that freezes in front of a rail. Look for these in the drafts, not after the full picture.
+- An evening may be dark, never dull: colour in the sky, or lamps where people live. A brown field under an empty sky was the poppies' weak half.
+- Clouds that sail must sail in the water too (`live()` of black-sand, palm-oasis); fade that in below the mirrored skyline, or its edge lies on
+  the water as a line. A mirrored lamp is never brighter than the lamp.
+- Try the heaviest scene once at full width with 2 samples and watch its memory. If it does not fit, draw upright strips (`PLACE_CROP`, 64 dots
+  of overlap) and join them with `join.py`. A background job is stopped after two hours: one job for each light, or for each strip.
 - A judge that can read the repository is not blind. Give it only the picture files, and say so if it saw more.
 
 ## Every check, none on trust, each with its number
