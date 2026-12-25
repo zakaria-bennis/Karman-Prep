@@ -33,8 +33,10 @@ def cup(r, close, open_):
 
 
 def plant(r, close):
-    """(quads, how far up petal or leaf, bloom 1 or green 0)."""
-    tall, lean = r.uniform(0.33, 0.45), r.normal(0, 0.035, 2)
+    """(quads, how far up petal or leaf, bloom 1 or green 0). No two alike: most stand half open, some still are tight buds, some
+    have fallen wide open in the sun, and each leans its own way."""
+    tall, lean = float(np.clip(r.normal(0.39, 0.045), 0.27, 0.50)), r.normal(0, 0.055, 2)
+    age = r.uniform()  # under .10 a bud, over .84 wide open
     top = np.array([lean[0], lean[1], tall])
     quads, marks, bloom = [], [], []
     w = (0.0032, 0.0038, 0.005)[close]
@@ -42,9 +44,9 @@ def plant(r, close):
         quads.append([-side, side, top + side, top - side])
         marks.append([0.3, 0.3, 0.8, 0.8])
         bloom.append([0] * 4)
-    petals, up = cup(r, close, r.uniform(-0.15, 0.55))
+    petals, up = cup(r, close, r.uniform(-0.25, -0.1) if age < 0.10 else r.uniform(0.75, 1.35) if age > 0.84 else r.uniform(-0.15, 0.6))
     tip = np.array([[1, 0, lean[0] * 2], [0, 1, lean[1] * 2], [-lean[0] * 2, -lean[1] * 2, 1]])
-    size = r.uniform(0.92, 1.2) * (1.0 if close < 2 else 1.15)
+    size = r.uniform(0.86, 1.28) * (0.72 if age < 0.10 else 1.0) * (1.0 if close < 2 else 1.15)
     quads += list(petals @ tip.T * size + top)
     marks += list(up)
     bloom += [[1] * 4] * len(up)
@@ -71,16 +73,18 @@ def beds(m, close, material, long, wide, thick, count=5):
     made = []
     for seed in range(count):
         r = np.random.default_rng(seed * 10 + close)
-        kinds = [plant(r, close) for _ in range(14 if close == 0 else 10)]
+        kinds = [plant(r, close) for _ in range((48, 36, 18)[close])]
         across = 7 if close < 2 else 5
         n = max(int(thick * long * wide / across), 1)
         points, marks, bloom, own = [], [], [], []
+        # bulbs fail in stretches of a row, not one by one here and there; and a stretch stands taller or lower together
+        weak = np.convolve(r.normal(size=(n + 8) * across), np.ones(9) / 3, "same")[: n * across].reshape(across, n).T
         for i in range(n):
             for j in range(across):
-                if r.uniform() < 0.05:
+                if r.uniform() < (0.55 if weak[i, j] > 1.75 else 0.02):
                     continue
                 q, u, b = kinds[int(r.integers(len(kinds)))]
-                a, size = r.uniform(0, math.tau), r.normal(1, 0.07)
+                a, size = r.uniform(0, math.tau), float(np.clip(r.normal(1 - 0.05 * weak[i, j], 0.09), 0.7, 1.3))
                 turned = q @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]) * size
                 points.append(turned + [(i + 0.5) / n * long - long / 2 + r.normal(0, 0.02), ((j + 0.5) / across - 0.5) * wide + r.normal(0, 0.018), 0])
                 marks.append(u), bloom.append(b), own.append(np.full(u.shape, r.uniform()))
@@ -110,3 +114,33 @@ def colours(m, colour_there):
     through = p.node("ShaderNodeBsdfTranslucent", c)
     p.put(p.node("ShaderNodeMixShader", 0.42, p.body.outputs[0], through.outputs[0]).outputs[0], p.end)
     return p.m
+
+
+def fallen(m, material, wide=0.36, long=1.5, count=5):
+    """Lengths of path with what lies on it in the last week of April: petals, curled and flat, a few whole heads."""
+    made = []
+    for seed in range(count):
+        r = np.random.default_rng(700 + seed)
+        points, own = [], []
+        for _ in range(int(r.integers(5, 20))):
+            a, l, w = r.uniform(0, math.tau), r.uniform(0.026, 0.044), r.uniform(0.014, 0.024)
+            t = np.linspace(-1, 1, 4)
+            half = w * np.sqrt(np.clip(1 - np.abs(t) ** 2.2, 0.04, 1))
+            lift = 0.004 + r.uniform(0.002, 0.014) * t**2
+            side, q = np.array([-math.sin(a), math.cos(a), 0]), np.array([math.cos(a), math.sin(a), 0])
+            mid = q[None] * (t * l)[:, None] + np.array([0, 0, 1])[None] * lift[:, None]
+            # most lie along the foot of the beds they fell from
+            at = np.array([r.uniform(-long / 2, long / 2), r.choice([-1, 1]) * wide / 2 * r.beta(3, 1.3), 0])
+            tone = r.uniform()
+            for i in range(3):
+                points.append([at + mid[i] - side * half[i], at + mid[i] + side * half[i], at + mid[i + 1] + side * half[i + 1], at + mid[i + 1] - side * half[i + 1]])
+                own.append([tone] * 4)
+        points = np.array(points).reshape(-1, 3)
+        mesh = bpy.data.meshes.new("fallen petals")
+        m.fill(mesh, points, np.arange(len(points)), np.arange(0, len(points), 4))
+        for key, values in (("up", np.full(len(points), 0.7)), ("bloom", np.ones(len(points))), ("own", np.array(own).ravel())):
+            mesh.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", values.astype("f4"))
+        mesh.update(calc_edges=True)
+        mesh.materials.append(material)
+        made.append(bpy.data.objects.new(mesh.name, mesh))
+    return made

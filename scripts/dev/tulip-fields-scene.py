@@ -35,10 +35,21 @@ def rows(x, y):
     return y * math.cos(TURN) + x * math.sin(TURN), x * math.cos(TURN) - y * math.sin(TURN)
 
 
+MILL = (-104.0, 352.0)
+
+
+def yard(x, y):
+    """1 on the miller's own ground, a low green mound, and on the track that leaves it between the beds."""
+    u, v = rows(np.asarray(x) - MILL[0], np.asarray(y) - MILL[1])
+    r = np.hypot(u * 0.8, v) + m.over(small, x, y, 60) * 1.4
+    return np.clip(np.maximum((19 - r) / 5, np.where(u > 0, (3.4 - np.abs(v)) / 0.8, 0)), 0, 1)
+
+
 def ground(x, y):
     """Flat, but never quite: a plough and forty winters."""
     r = np.hypot(x, y)
-    return np.exp(-r / 300) * (m.over(lump, x, y, 26) * 0.02 + m.over(blot, x, y, 120) * 0.05)
+    near = np.hypot(np.asarray(x) - MILL[0], np.asarray(y) - MILL[1])
+    return np.exp(-r / 300) * (m.over(lump, x, y, 26) * 0.02 + m.over(blot, x, y, 120) * 0.05) + 1.1 * np.clip((21 - near) / 12, 0, 1) ** 1.5
 
 
 def planted_there(p, where):
@@ -64,7 +75,7 @@ u, v = rows(side, ahead)
 place = ((v + SHIFT) / (BED + PATH)) % 1 * (BED + PATH)
 bed = np.clip(np.minimum(place, BED - place) / 0.10, -1, 1)
 z = ground(side, ahead) + np.where((ahead < 160) & (u < END), np.clip(bed, 0, 1) * 0.09, 0)
-turf = m.sheet("land", side, ahead, z, [("field", np.clip((END - u) / 2, 0, 1)), ("far", np.clip((ahead - 60) / 200, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 900) + 0.16 * m.over(small, side, ahead, 210), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("field", np.clip((END - u) / 2, 0, 1) * (1 - yard(side, ahead))), ("far", np.clip((ahead - 60) / 200, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 900) + 0.16 * m.over(small, side, ahead, 210), 0, 1))])
 p = m.Paint("land")
 sand = p.mix(p.relief("dry_ground_rocks", 4.1, 1.0), p.tone(p.scan("red_laterite_soil_stones", "diff", 1.6), 0.505, 0.45, 0.62), p.tone(p.scan("dry_ground_rocks", "diff", 2.2, 0.8), 0.5, 0.6, 0.72))
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
@@ -87,7 +98,7 @@ for close, near, far, long, thick in ((0, 9, 32, 0.8, 52), (1, 32, 110, 1.6, 48)
     a, b = np.meshgrid(np.arange(-far * 0.5, min(far * 1.4, END), long) + long / 2, k * (BED + PATH) + BED / 2 - (SHIFT % (BED + PATH)), indexing="ij")
     a, b = a.ravel(), b.ravel()
     x, y = b * math.cos(TURN) + a * math.sin(TURN), a * math.cos(TURN) - b * math.sin(TURN)
-    ok = (y > near) & (y <= far) & (np.abs(x) < y * WIDE + long + 1) & (rng.uniform(size=len(x)) > (0.0 if close < 2 else 0.01)) & (np.hypot(x, y) > 0.95 + long / 2)
+    ok = (y > near) & (y <= far) & (np.abs(x) < y * WIDE + long + 1) & (rng.uniform(size=len(x)) > (0.0 if close < 2 else 0.01)) & (np.hypot(x, y) > 0.95 + long / 2) & (yard(x, y) < 0.05)
     x, y = x[ok], y[ok]
     print("beds", near, len(x), flush=True)
     vigour = np.clip(1 + 0.06 * m.over(blot, x, y, 60) + 0.05 * m.over(small, x, y, 14), 0.8, 1.2)
@@ -99,19 +110,84 @@ for close, near, far, long, thick in ((0, 9, 32, 0.8, 52), (1, 32, 110, 1.6, 48)
     size[:, :2] = 1  # taller or shorter, but no bed grows over its path
     at.data.attributes["size"].data.foreach_set("vector", size.ravel())
 
+    if near < 100:  # what fell from them lies on the paths
+        x, y = x + (BED + PATH) / 2 * math.cos(TURN), y - (BED + PATH) / 2 * math.sin(TURN)
+        at = m.spread(f"fallen {near}", tulip.fallen(m, flowers), x, y, lambda x, y: ground(x, y) + 0.004, 1.0, None, 0.0, 0.0, 0.0)
+        turn = np.zeros((len(x), 3), "f4")
+        turn[:, 2] = math.pi / 2 - TURN + math.pi * rng.integers(0, 2, len(x))
+        at.data.attributes["turn"].data.foreach_set("vector", turn.ravel())
+
 # ---- grass between the paths, a pasture beyond, trees along the far dykes
 green = dict(hue=0.508, sat=1.0, value=1.5, through=0.5)
 blade, far_blade = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_01", dry=0.10, cut="flat", **green)
 on_path = lambda x, y: ((rows(x, y)[1] + SHIFT) / (BED + PATH)) % 1 * (BED + PATH) > BED - 0.02  # noqa: E731
 weeds = lambda lod: lambda: [(m.plants("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 26, 0.25, 0.8, 0.95), (m.plants("weed_plant_02", "_LOD1"), m.leaves("weed_plant_02", hue=0.49, value=1.2), 1.6, 0.6, 1.5, 0.9)]  # noqa: E731
 m.carpet("weeds", [(9, 60, 0.3, 5, weeds(1))], ground, EYE, HALF, lambda x, y: on_path(x, y) & (rng.uniform(size=len(x)) < 0.35 + 0.25 * m.over(small, x, y, 17)), vary=0.4)
-m.carpet("pasture", [(300, 1300, 6, 4, lambda: [(m.plants("grass_medium_01", r"01_(large|tall)_._LOD2"), far_blade, 16, 1.0, 2.2, 0.5)])], ground, EYE, HALF, lambda x, y: rows(x, y)[0] > END + 3, vary=0.5)
+m.carpet("pasture", [(300, 1300, 6, 4, lambda: [(m.plants("grass_medium_01", r"01_(large|tall)_._LOD2"), far_blade, 16, 1.0, 2.2, 0.5)])], ground, EYE, HALF, lambda x, y: (rows(x, y)[0] > END + 3) | (yard(x, y) > 0.4), vary=0.5)
 trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(trees, 0.507, 0.95, 1.25)
-x, y = m.places(900, 4200, 6.5, HALF, 20)
+x, y = m.places(900, 4200, 5.2, HALF, 20)
 line = np.minimum(np.abs(y - 1050 - 0.18 * x), np.minimum(np.abs(y - 1750 + 0.10 * x), np.abs(y - 2900 - 0.05 * x)))  # along dykes and roads
-ok = (line < 20) & (rng.uniform(size=len(x)) < np.clip(0.42 + 0.55 * m.over(small, x, y, 2600) + 0.2 * m.over(small, x, y, 700), 0.0, 0.95))
-m.spread("trees", trees, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(10.5), 0.42, ok.sum()), 2.5, 22) * np.clip(1 + 0.3 * m.over(blot, x[ok], y[ok], 3000), 0.5, 1.6) / 4.6, None, 0.3, 0.0, 0.04)
+thick = m.over(small, x, y, 2600)  # whole stretches of dyke are bare, others a wood
+ok = (line < 24) & (rng.uniform(size=len(x)) < np.clip(0.62 + 0.75 * thick + 0.25 * m.over(small, x, y, 700), 0.04, 1.0))
+# old ones, young ones and scrub: no two stretches equally high
+high = np.clip(rng.lognormal(np.log(10), 0.50, ok.sum()) * np.clip(1 + 0.45 * m.over(blot, x[ok], y[ok], 1700), 0.4, 2.0), 1.8, 25)
+m.spread("trees", trees, x[ok], y[ok], ground, high / 4.6, None, 0.3, 0.0, 0.04)
+
+
+def row_of(name, x0, y0, x1, y1, apart, tall, slim=1.0):
+    """Trees that somebody planted, one beside the other: `slim` under 1 makes poplars."""
+    n = int(math.hypot(x1 - x0, y1 - y0) / apart)
+    t = (np.arange(n) + rng.uniform(-0.12, 0.12, n))[rng.uniform(size=n) > 0.09] / n
+    size = np.clip(rng.normal(1, 0.10, len(t)), 0.7, 1.25) * tall / 4.6
+    at = m.spread(name, trees[-1:] if slim < 1 else trees, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, ground, size, None, 0.3, 0.0, 0.02)
+    at.data.attributes["size"].data.foreach_set("vector", np.stack([size * slim, size * slim, size], -1).astype("f4").ravel())
+
+
+row_of("poplars", 95, 1290, 285, 1240, 5.5, 26, 0.55)
+row_of("poplars far", -640, 2300, -330, 2260, 6, 28, 0.55)
+row_of("yard trees", MILL[0] - 24, MILL[1] + 14, MILL[0] - 9, MILL[1] + 21, 5.0, 6.5)
+row_of("yard scrub", MILL[0] + 9, MILL[1] + 13, MILL[0] + 22, MILL[1] + 5, 2.6, 2.4)
+
+
+def farm(x0, y0, face, long, wide, wall, roof, red):
+    """A long barn or house under one steep roof, as they stand all over the polders."""
+    parts = dict(wall=[], roof=[], trim=[], window=[])
+    a, b, e = long / 2, wide / 2, 0.5
+    top = wall + roof
+    for s in (-1, 1):
+        parts["wall"].append([(-a * s, -b * s, 0), (a * s, -b * s, 0), (a * s, -b * s, wall), (-a * s, -b * s, wall)])
+        parts["wall"] += [[(a * s, -b * s, 0), (a * s, b * s, 0), (a * s, b * s, wall), (a * s, -b * s, wall)], [(a * s, -b * s, wall), (a * s, b * s, wall), (a * s, 0, top), (a * s, 0, top)]]
+        parts["roof"].append([((-a - e) * s, (-b - e) * s, wall - 0.4), ((a + e) * s, (-b - e) * s, wall - 0.4), ((a + e) * s, 0, top + 0.1), ((-a - e) * s, 0, top + 0.1)])
+        for k in [k for k in np.arange(-a + 2.5, a - 1.5, 3.1) if rng.uniform() < 0.22]:
+            parts["window"].append([(k, -b * s * 1.004, 0.9), (k + 1.1, -b * s * 1.004, 0.9), (k + 1.1, -b * s * 1.004, 2.3), (k, -b * s * 1.004, 2.3)])
+    q = a * 0.55
+    parts["wall"] += [[(q - 0.5, -0.5, top - 0.8), (q + 0.5, -0.5, top - 0.8), (q + 0.5, -0.5, top + 1.3), (q - 0.5, -0.5, top + 1.3)], [(q + 0.5, -0.5, top - 0.8), (q + 0.5, 0.5, top - 0.8), (q + 0.5, 0.5, top + 1.3), (q + 0.5, -0.5, top + 1.3)]]
+    for part, quads in parts.items():
+        if not quads:
+            continue
+        points = np.array(quads, "f8").reshape(-1, 3)
+        mesh = bpy.data.meshes.new(f"farm {part}")
+        m.fill(mesh, points, np.arange(len(points)), np.arange(0, len(points), 4))
+        mesh.update(calc_edges=True)
+        w = m.Paint(f"farm {part} {x0}")
+        if part in ("wall", "roof"):
+            tile = part == "roof"
+            w.put(w.tone(w.scan("red_brick_03" if red or not tile else "withered_grass", "diff", 2.4), 0.5, 1.0, 0.75 if tile else 0.9), w.body.inputs["Base Color"])
+        else:
+            w.body.inputs["Base Color"].default_value = (0.03, 0.03, 0.035, 1)
+            if light == "night" and red:  # somebody is at home
+                w.body.inputs["Emission Color"].default_value, w.body.inputs["Emission Strength"].default_value = (1, 0.50, 0.17, 1), 1.6
+        w.body.inputs["Roughness"].default_value = 0.85
+        mesh.materials.append(w.m)
+        o = bpy.data.objects.new(mesh.name, mesh)
+        o.location, o.rotation_euler = (x0, y0, float(ground(np.array([x0]), np.array([y0]))[0]) - 0.1), (0, 0, face)
+        bpy.context.scene.collection.objects.link(o)
+
+
+for place in ((150, 1010, 0.2, 30, 13, 3.0, 8.5, True), (186, 1034, 1.5, 22, 11, 3.4, 6.5, True), (-318, 1180, -0.3, 34, 14, 3.0, 9.0, False), (395, 1620, 0.5, 32, 14, 3.2, 9.0, True), (-120, 1700, 0.1, 30, 13, 3.2, 8.5, True)):
+    farm(*place)
+    row_of(f"farm trees {place[0]}", place[0] - 34, place[1] + 16, place[0] + 40, place[1] + 22, 8.0, 12)
 
 
 # ---- the mill: a brick foot, a thatched body with eight sides, a gallery, the cap, four sails of slats and laths
@@ -200,14 +276,15 @@ def mill(x0, y0, face):
         q.body.inputs["Roughness"].default_value = 0.85
         mesh.materials.append(q.m)
         o = bpy.data.objects.new(mesh.name, mesh)
-        o.location, o.rotation_euler = (x0, y0, -0.1), (0, 0, face)
+        o.location, o.rotation_euler = (x0, y0, float(ground(np.array([x0]), np.array([y0]))[0]) - 0.1), (0, 0, face)
         bpy.context.scene.collection.objects.link(o)
 
 
-mill(-104.0, 352.0, 0.62)
+mill(*MILL, 1.02)  # turned halfway into the wind, and stopped for the day
 
-if light == "night":  # the mill black against the embers of the day
-    m.photographed("belfast_sunset_puresky", 14, 4, 0.9, (1, 0.46, 0.22), 0.36, face=0.71, shown=0.8, angle=6)
+# the sun of the lamp stands where the photographed one does, just outside the picture: 360 * (`face` - where it is in the photograph)
+if light == "night":  # the last sun, low from the side: it shines through the petals
+    m.photographed("belfast_sunset_puresky", -27.5, 3.2, 4.2, (1, 0.46, 0.20), 0.30, face=0.528, shown=0.75, angle=1.2)
 else:
     m.photographed("kloppenheim_06_puresky", 84, 13, 11.0, (1, 0.74, 0.46), 0.52, face=0.85, shown=1.25)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
