@@ -14,6 +14,8 @@ export type Hints = {
   /** The ones the student has opened. */
   open: Hint[];
   lit: Lit;
+  /** How many the student has had in sight before. */
+  seen: number;
   /** Nothing more to open. */
   spent: boolean;
   still: boolean;
@@ -60,6 +62,7 @@ export function useHints(props: {
     q,
     open,
     lit: still ? { ...now.lit, n: open.length } : now.lit,
+    seen: now.lit.n,
     spent,
     still,
     press() {

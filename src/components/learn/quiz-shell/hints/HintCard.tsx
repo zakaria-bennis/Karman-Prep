@@ -14,12 +14,12 @@ const SOFT = 120;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function HintCard({ hints }: { hints: Hints }) {
-  const { open, lit, still, reached } = hints;
+  const { open, lit, seen, still, reached } = hints;
   const card = useRef<HTMLElement>(null);
   const count = open.length;
   const on = lit.n > 0;
   // those open already when this came on screen (a reload, a question gone back to) do not play again
-  const [first] = useState(lit.n);
+  const [first] = useState(seen);
   useGlow({ run: !still && count > first ? count : 0, card, onArrive: reached });
 
   useEffect(() => {
@@ -27,9 +27,13 @@ export function HintCard({ hints }: { hints: Hints }) {
     const show = () =>
       card.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
     show();
+    // without the lamp's light nothing else would tell that this one was seen
+    if (still) reached({ x: 0, y: 0 });
     // once more when the new line has opened to its full height
     const wait = setTimeout(show, 380);
     return () => clearTimeout(wait);
+    // `reached` is new on every render; what it does is not
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count, first, still]);
 
   // the light opens the card from where it touched it, then goes on round the edge from there

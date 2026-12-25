@@ -745,6 +745,24 @@
 .navSlot {
   min-width: 0;
 }
+/* On a phone the dots take all the room between (rewards.module.css measures it), and Back is its arrow:
+   its word stays for a screen reader, and never comes and goes with the Hint button. */
+.compact .navSlot:has([data-run]) {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  container-type: inline-size;
+}
+.compact .bottomBar:has([data-run]) > .barButton {
+  flex: none;
+  gap: 0;
+  width: 44px;
+  min-width: 44px;
+}
+.compact .bottomBar:has([data-run]) > .barButton .barWord {
+  font-size: 0;
+  opacity: 0;
+}
 
 /* Question area. */
 .area {

@@ -85,6 +85,21 @@ it("those open before a reload are open again", () => {
   expect(onHint).not.toHaveBeenCalled();
 });
 
+it("brings each new hint into sight without motion too, the first one as well, and one seen before never", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  render(<Screen />);
+  await press();
+  expect(scroll).toHaveBeenCalled();
+  scroll.mockClear();
+  await press();
+  expect(scroll).toHaveBeenCalled();
+  cleanup();
+  scroll.mockClear();
+  render(<Screen opened={{ q1: { ...THREE, taken: 2 } }} />);
+  expect(scroll).not.toHaveBeenCalled();
+});
+
 it("none once the answer is in, and none where hints are off", () => {
   const { rerender } = render(<Screen review={{} as StudentQuizReview} />);
   expect(screen.getByText("no hints")).toBeTruthy();
