@@ -17,9 +17,9 @@
   justify-items: center;
   gap: 10px;
   width: min(400px, 100%);
-  padding: 28px 24px 22px;
-  /* the pages' own corner, which this card, over them, does not inherit */
-  border-radius: 16px;
+  /* the glass's room and corner, which the pages set and this card, over them, does not inherit */
+  --pad: 28px 24px 22px;
+  --r-piece: 16px;
   text-align: center;
 }
 
