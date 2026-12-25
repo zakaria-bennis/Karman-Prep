@@ -85,9 +85,31 @@ def tidy(n, least):
     return n
 
 
+def merge(n, x, y):
+    """Where two walls come too close for a bullock to turn, the step between them was given up: one tall wall, till they part again."""
+    least = np.clip(0.95 + 0.45 * over(small, x + 30, y, 900), 0.45, 1.9)
+    for k in range(n.max(), n.min(), -1):
+        me = n == k
+        if not me.any():
+            continue
+        rows, cols = np.flatnonzero(me.any(1)), np.flatnonzero(me.any(0))
+        box = slice(max(rows[0] - 30, 0), rows[-1] + 31), slice(max(cols[0] - 30, 0), cols[-1] + 31)
+        inside = distance_transform_edt(me[box]) * CELL
+        wide = inside > least[box]
+        away = distance_transform_edt(~wide) * CELL if wide.any() else np.full(wide.shape, 99.0)
+        n[box][me[box] & (away > least[box] * 1.25)] = k - 1
+    return n
+
+
+def slid(x, y):
+    """Where rain has brought a wall down, 0 to 1: the earth lies as a tongue in the paddy below."""
+    return np.clip((over(small, x + 200, y * 1.2 + 50, 150) - 1.45) / 0.8, 0, 1)
+
+
 class Paddies:
     """Read with a call: the height of the ground; `field(key, x, y)`: foot (metres into the water, below 0 on land), rise (how much
-    wall), rim (how much of the trodden top), own (a number for each paddy, 0 to 1)."""
+    wall), rim (how much of the trodden top), own (a number for each paddy, 0 to 1), row (metres from the paddy's lower wall, evened
+    out: rice is planted along it)."""
 
     def __init__(self):
         kept = f"{FOLDER}/paddies-{CELL}.npz"
@@ -98,13 +120,17 @@ class Paddies:
     def dig(self):
         x, y = np.meshgrid(np.arange(LEFT, RIGHT, CELL, "f4"), np.arange(NEAR, FAR, CELL, "f4"))
         n = tidy(np.floor(np.interp(free(x, y), LEVEL, COUNT)).astype("i2"), 45)
+        n = tidy(merge(n, x, y), 30)
         # where a low wall parts one paddy of a step from the next: each step has its own places for them
         r = np.random.default_rng(9)
         apart, shift = r.uniform(17, 46, 200), r.uniform(0, 1, 200)
         c = np.round((x + 7 * over(blot, x + 300, y, 600)) / apart[n] + shift[n]).astype("i2")
-        slump = (0.05 * over(tiny, x, y, 24) + 0.03 * over(tiny, x + 9, y, 8)) * np.clip(0.8 + 0.7 * over(blot, x + 70, y, 800), 0.15, 2.2)  # rain and feet: no edge keeps its line
+        # no two neighbours on a step keep their water at one height
+        level = (EDGES[n] + 0.24 * np.minimum(np.diff(EDGES)[n], np.diff(EDGES)[n - 1]) * np.sin((n * 5.0 + c * 3.0) * 78.233)).astype("f4")
+        fallen = slid(x, y).astype("f4")
+        slump = (0.06 * over(small, x + 5, y, 62) + 0.035 * over(tiny, x, y, 24) + 0.025 * over(tiny, x + 9, y, 8)) * np.clip(0.8 + 0.7 * over(blot, x + 70, y, 800), 0.15, 2.2)  # rain and feet: no edge keeps its line
         lump = over(small, x, y, 95)
-        out = {k: np.zeros(x.shape, "f4") for k in ("z", "foot", "rise", "rim")}
+        out = {k: np.zeros(x.shape, "f4") for k in ("z", "foot", "rise", "rim", "row")}
         side = lambda a: np.pad(a[:, 1:] != a[:, :-1], ((0, 0), (0, 1)))
         parted = side(c) & ~side(n)
 
@@ -116,19 +142,24 @@ class Paddies:
             box = slice(max(rows[0] - 30, 0), rows[-1] + 31), slice(max(cols[0] - 30, 0), cols[-1] + 31)
             far = lambda there: gaussian_filter(distance_transform_edt(~there).astype("f4") * CELL if there.any() else np.full(there.shape, 99, "f4"), 1.1)
             up, low, part = far(n[box] > k), far(n[box] < k), far(parted[box] & me[box])
-            here, above = EDGES[k], EDGES[k + 1]
+            here, down = level[box], fallen[box]
+            higher = n[box] > k
+            at = distance_transform_edt(~higher, return_distances=False, return_indices=True) if higher.any() else None
+            above = np.maximum(here[tuple(at)], here + 0.2) if higher.any() else here + 1
             s, l = slump[box], lump[box]
-            wide = np.clip(0.12 + 0.22 * (above - here) + 0.8 * np.maximum(-l - 1.1, 0) + s, 0.12, 2.2)  # and here it has slipped
+            wide = np.clip(0.10 + (0.20 + 0.08 * l) * (above - here) + down * (0.7 + 1.1 * (above - here)) + s, 0.20, 3.2)
             t = np.clip(1 - up / wide, 0, 1)
-            rise = t * t * (3 - 2 * t)
-            broad = np.clip(0.36 + 0.13 * l + s, 0.22, 0.95)  # here a footpath, there a hand of earth
+            rise = 0.35 * t * t * (3 - 2 * t) + 0.65 * t ** (1 + 0.8 * down)  # cut straight with a hoe; hollow where it slid
+            broad = np.clip(0.40 + 0.20 * l + s, 0.30, 1.25) * (1 - 0.45 * down)  # here a footpath, there a hand of earth
             rim = np.clip((broad - low) / 0.18, 0, 1)
             rim = np.maximum(rim, np.clip((broad * 0.8 - part) / 0.22, 0, 1))
             rim = rim * rim * (3 - 2 * rim)
             high = 0.15 + 0.03 * l + 0.5 * s * 0.4
             z = here + (above - here + high) * rise + high * rim * (1 - rise)
+            z = z + down * rise * (1 - rise) * (0.5 * s + 0.12)
+            row = gaussian_filter(np.where(me[box], np.minimum(low, 60), 0), 0.9 / CELL) / np.maximum(gaussian_filter(me[box].astype("f4"), 0.9 / CELL), 0.05)
             foot = np.minimum(np.minimum(low - broad, part - broad * 0.8), up - wide)
-            for key, v in (("z", z), ("foot", foot), ("rise", rise), ("rim", rim)):
+            for key, v in (("z", z), ("foot", foot), ("rise", rise), ("rim", rim), ("row", row)):
                 out[key][box][me[box]] = v[me[box]]
 
         with ThreadPoolExecutor(3) as pool:  # each step writes only its own ground
