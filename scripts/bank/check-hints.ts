@@ -5,7 +5,8 @@
  *   npx tsx scripts/bank/check-hints.ts <folder> [question id...]
  *
  * The folder holds questions/<id>.json (the question as a student gets it), repaired/<id>.json where a repair
- * of its words is waiting (the lights have to be found before and after), keys.json (id to stored answer)
+ * of its words is waiting (its explanation and hints go to the bank with the repair, so that text counts),
+ * keys.json (id to stored answer)
  * and hints.json: { "<id>": [{ "say": "...", "spots": [...] }] }. NOTE lines are for the writer to weigh:
  * a word that only the right choice has may be one the question itself uses. --lights prints where every
  * light lands, with the words around it: the first place that fits can be the wrong one.
@@ -52,14 +53,17 @@ const around = (text: string, start: number, end: number) =>
     " "
   );
 
-function look(id: string, version = "questions"): { fix: string[]; note: string[] } {
+function look(id: string): { fix: string[]; note: string[] } {
   const fix: string[] = [];
   const note: string[] = [];
   if (!hints[id]) return { fix: ["not written yet"], note };
   const parsed = guideSchema.shape.hints.unwrap().safeParse(hints[id]);
   if (!parsed.success)
     return { fix: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`), note };
-  const q = read(join(folder, version, `${id}.json`)) as StudentQuizQuestion;
+  const waiting = join(folder, "repaired", `${id}.json`);
+  const q = read(
+    existsSync(waiting) ? waiting : join(folder, "questions", `${id}.json`)
+  ) as StudentQuizQuestion;
   const texts = quotableTexts(q).map((t) => drawn(t, q.subject === "math"));
   const values = figureValues(q);
   const picked = q.answer_choices.find((c) => c.letter === keys[id]);
@@ -109,32 +113,12 @@ function look(id: string, version = "questions"): { fix: string[]; note: string[
   return { fix, note };
 }
 
-/** Words a hint quotes that stand in the question now, and no longer once it is repaired. */
-function lostQuotes(id: string): string[] {
-  const has = (version: string, words: string) =>
-    quotableTexts(read(join(folder, version, `${id}.json`)) as StudentQuizQuestion).some((t) =>
-      findQuote(t, words)
-    );
-  const said = JSON.stringify(hints[id] ?? "").match(/“[^”]+”/g) ?? [];
-  return said
-    .filter((w) => has("questions", w) && !has("repaired", w))
-    .map((w) => `once repaired, ${w} is no longer in the question`);
-}
-
 const ids = only.length
   ? only
   : readdirSync(join(folder, "questions")).map((f) => f.replace(/\.json$/, ""));
 let bad = 0;
 for (const id of ids) {
   const { fix, note } = look(id);
-  if (existsSync(join(folder, "repaired", `${id}.json`))) {
-    fix.push(...lostQuotes(id));
-    fix.push(
-      ...look(id, "repaired")
-        .fix.filter((f) => !fix.includes(f))
-        .map((f) => `once repaired, ${f}`)
-    );
-  }
   if (fix.length) bad++;
   console.log(
     `${fix.length ? "FIX " : "ok  "} ${id}${[...fix, ...note.map((n) => `NOTE ${n}`)].map((p) => `\n       ${p}`).join("")}`
