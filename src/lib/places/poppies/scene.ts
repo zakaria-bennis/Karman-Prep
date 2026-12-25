@@ -34,6 +34,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // no field is as loud as its flowers: quieter with distance, and quieter still when the sun is down
   float quiet = mix(mix(.74, .60, hills), mix(.90, .72, hills), uLight);
   light = mix(light, mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, quiet), land);
+  // at dusk a petal gives back no more light than falls on it: it stands about twice as bright as the soil, and never glows
+  float petal = land * (1. - hills) * smoothstep(.30, .75, (light.r - light.b) / (light.r + light.b + .001));
+  light *= mix(1. - .50 * petal, 1., uLight);
   return desertAir(light, at, dir, mix(60000., 42000., uLight));
 }
 `;
