@@ -42,7 +42,6 @@ function whenSeen(el: HTMLElement | null) {
     { threshold: 0.95 }
   );
   watch.observe(el);
-  return () => watch.disconnect();
 }
 
 export function Focus({ spots }: { spots: Spot[] }) {

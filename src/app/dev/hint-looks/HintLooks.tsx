@@ -147,7 +147,7 @@ const SOFT = 120;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Lit = Touch & { n: number };
-type HintsProps = { card: RefObject<HTMLElement | null>; hints: Hint[]; lit: Lit; still: boolean };
+type HintsProps = { card: RefObject<HTMLElement>; hints: Hint[]; lit: Lit; still: boolean };
 
 function Hints({ card, hints, lit, still }: HintsProps) {
   const count = hints.length;
