@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The explanation as a student meets it, on the approved questions of /dev/explain-ways and, for the older
 // explanations the bank still holds, those of /dev/explanation-layouts.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleQuestion, sampleReview } from "@/app/dev/explanation-layouts/sample";
 import { LAYOUT_SAMPLES, SAMPLE_KEYS, type SampleKey } from "@/app/dev/explanation-layouts/samples";
@@ -156,6 +156,29 @@ describe("the explanation", () => {
       last = gone().length;
     }
     expect(last).toBe(3);
+  });
+
+  it("reddens a wrong choice's class only when the class is what rules it out", () => {
+    const { guide } = GUIDES.transition;
+    const inD = (guide as { wrong: { answer: string; kinds?: object }[] }).wrong.find(
+      (w) => w.answer === "D"
+    )!;
+    const red = (letter: string) => {
+      fireEvent.click(within(row(letter)).getByRole("button", { name: `Why ${letter} is wrong` }));
+      return row(letter).querySelector("[data-choice-kind]")!.hasAttribute("data-bad");
+    };
+    const { kinds } = inD;
+    showGuide("transition");
+    expect([red("A"), red("D")]).toEqual([true, true]);
+    cleanup();
+    // the right choice's own class, and no narrower one named: the words after it are the fault
+    delete inD.kinds;
+    try {
+      showGuide("transition");
+      expect([red("A"), red("D")]).toEqual([true, false]);
+    } finally {
+      inD.kinds = kinds;
+    }
   });
 
   it("builds the question's own figure with the steps", () => {
