@@ -8,10 +8,15 @@ import type { StudentQuizQuestion } from "@/types/quiz";
 import { linesOf, rangesOf, valueBoxes, type Box } from "../explain/lit-places";
 import { whenMoved } from "../explain/when-moved";
 import { useOpenHints } from "./use-hints";
+import { boxOfStack, stacksIn, wholeMath } from "./whole-math";
 import styles from "./hints.module.css";
 
-const boxesOf = (pane: HTMLElement, q: StudentQuizQuestion, spot: Spot): Box[] =>
-  "row" in spot ? valueBoxes(pane, q, spot) : linesOf(pane, rangesOf(pane, spot));
+function boxesOf(pane: HTMLElement, q: StudentQuizQuestion, spot: Spot): Box[] {
+  if ("row" in spot) return valueBoxes(pane, q, spot);
+  const ranges = rangesOf(pane, spot);
+  const stacks = stacksIn(ranges).map((el) => boxOfStack(pane, el));
+  return wholeMath(linesOf(pane, ranges), stacks);
+}
 
 /** On a phone the words can be above the screen while the hint is read: they light when scrolled to. */
 function whenSeen(el: HTMLElement | null) {
