@@ -32,14 +32,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + w * (cloud * mix(.55, .60, uLight) + breath * mix(.13, .11, uLight) + fine * breath * .22);
   }
   light *= mix(1., shadow(at, dir, 1700., .62, 120., 900.), uLight);
-  vec3 air = mix(vec3(.125, .108, .135), vec3(.47, .53, .60), uLight);
+  vec3 air = mix(vec3(.125, .108, .135), vec3(.52, .56, .60), uLight);
   light = airlight(light, dir, far, mix(80000., 66000., uLight), air);
-  // mist lies in the valleys before the ridges, in long level bands, and slides along them: 1.5 m/s, ten kilometres off
-  float deep = smoothstep(-180., -1000., dir.z * far) * smoothstep(1500., 6000., far);
-  if (deep <= 0.) return light;
-  vec2 p = vec2(dir.x / dir.y * 5., dir.z / dir.y * 34.);
-  float band = noise(p * .10 + vec2(-WIND * uTime * .00012, .2)) * .65 + noise(p * .27 + vec2(-WIND * uTime * .0003, .7)) * .35;
-  return mix(light, air * mix(1.25, 1.35, uLight), deep * smoothstep(.38, .72, band) * .62);
+  // mist fills the valley floors, and every ridge stands out of it; its top swells and slides along: 1.5 m/s, ten kilometres off
+  float down = dir.z * far;
+  vec2 p = dir.xz / dir.y * vec2(5., 11.);
+  float swell = noise(p + vec2(-WIND * uTime * .00012, .2)) * .6 + noise(p * 2.7 + vec2(-WIND * uTime * .0003, .7)) * .4;
+  float deep = smoothstep(-260., -900., down + (swell - .5) * 700.) * smoothstep(1200., 5000., far);
+  return mix(light, air * mix(1.2, 1.3, uLight), deep * .6);
 }
 `;
 

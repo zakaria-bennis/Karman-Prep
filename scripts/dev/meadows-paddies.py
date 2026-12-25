@@ -47,11 +47,11 @@ def free(x, y):
     # three broad noses stand out of the slope, each its own size, leaning as they come down
     lean = x + 0.42 * (y - 150)
     weave = 21 * np.exp(-(((lean - 22) / 24) ** 2)) + 15 * np.exp(-(((lean + 62) / 19) ** 2)) + 17 * np.exp(-(((lean - 96) / 21) ** 2)) - 9
-    weave = weave + 6.5 * over(blot, x, y * 0.35 + 100, 460) + 1.6 * over(small, x + 50, y * 0.6, 420)
+    weave = weave + 6.5 * over(blot, x, y * 0.35 + 100, 460) + 0.5 * over(small, x + 50, y * 0.6, 420)
     top = 20 + 0.085 * x + 2.0 * over(blot, x + 300, 0 * x, 1500)
     up = (y + weave * np.clip((crest(x) + 30 - y) / 90, 0, 1) - 74) / (crest(x) - 74)
-    h = top * up + 0.10 * over(small, x, y, 210)
-    h = h + 0.75 * np.sin(h * 0.9 + 1.6 * over(blot, x, y + 300, 1100))  # broad shelves between steep flights
+    h = top * up + 0.035 * over(small, x, y, 210)
+    h = h + 0.95 * np.sin(h * 0.9 + 1.6 * over(blot, x, y + 300, 1100))  # broad shelves between steep flights
     return h - 0.62 * bend(y - crest(x) - 7, 5)
 
 
@@ -68,7 +68,7 @@ def wild(x, y):
 
 
 LEVEL = np.linspace(-70, 70, 60001)
-EDGES = np.cumsum(np.r_[0, np.random.default_rng(6).uniform(0.45, 1.55, 160)]) - 60  # no two steps are equally high
+EDGES = np.cumsum(np.r_[0, np.clip(np.random.default_rng(6).lognormal(np.log(0.95), 0.42, 160), 0.38, 2.3)]) - 60  # no two steps are equally high
 COUNT = np.interp(LEVEL, EDGES, np.arange(len(EDGES)))
 
 
@@ -102,7 +102,7 @@ class Paddies:
         r = np.random.default_rng(9)
         apart, shift = r.uniform(17, 46, 200), r.uniform(0, 1, 200)
         c = np.round((x + 7 * over(blot, x + 300, y, 600)) / apart[n] + shift[n]).astype("i2")
-        slump = 0.09 * over(tiny, x, y, 24) + 0.045 * over(tiny, x + 9, y, 8)  # rain and feet: no edge keeps its line
+        slump = (0.05 * over(tiny, x, y, 24) + 0.03 * over(tiny, x + 9, y, 8)) * np.clip(0.8 + 0.7 * over(blot, x + 70, y, 800), 0.15, 2.2)  # rain and feet: no edge keeps its line
         lump = over(small, x, y, 95)
         out = {k: np.zeros(x.shape, "f4") for k in ("z", "foot", "rise", "rim")}
         side = lambda a: np.pad(a[:, 1:] != a[:, :-1], ((0, 0), (0, 1)))
@@ -118,16 +118,16 @@ class Paddies:
             up, low, part = far(n[box] > k), far(n[box] < k), far(parted[box] & me[box])
             here, above = EDGES[k], EDGES[k + 1]
             s, l = slump[box], lump[box]
-            wide = np.clip(0.20 + 0.30 * (above - here) + 0.34 * np.maximum(-l, 0) + s, 0.18, 2.2)  # and here it has slipped
+            wide = np.clip(0.12 + 0.22 * (above - here) + 0.8 * np.maximum(-l - 1.1, 0) + s, 0.12, 2.2)  # and here it has slipped
             t = np.clip(1 - up / wide, 0, 1)
             rise = t * t * (3 - 2 * t)
-            broad = np.clip(0.58 + 0.30 * l + s, 0.30, 1.7)  # here a footpath, there a hand of earth
-            rim = np.clip((broad - low) / 0.28, 0, 1)
-            rim = np.maximum(rim, np.clip((broad * 0.62 - part) / 0.22, 0, 1))
+            broad = np.clip(0.36 + 0.13 * l + s, 0.22, 0.95)  # here a footpath, there a hand of earth
+            rim = np.clip((broad - low) / 0.18, 0, 1)
+            rim = np.maximum(rim, np.clip((broad * 0.8 - part) / 0.22, 0, 1))
             rim = rim * rim * (3 - 2 * rim)
-            high = 0.21 + 0.05 * l + 0.5 * s * 0.4
+            high = 0.15 + 0.03 * l + 0.5 * s * 0.4
             z = here + (above - here + high) * rise + high * rim * (1 - rise)
-            foot = np.minimum(np.minimum(low - broad, part - broad * 0.62), up - wide)
+            foot = np.minimum(np.minimum(low - broad, part - broad * 0.8), up - wide)
             for key, v in (("z", z), ("foot", foot), ("rise", rise), ("rim", rim)):
                 out[key][box][me[box]] = v[me[box]]
 
