@@ -11,13 +11,13 @@ Where they differ from this page about where things stand, this page is newer.
 ## Where we are
 
 - Goal 120 places. **55 are joined** on `claude/sleepy-knuth-s5t3cm` (pull request 707, not merged). Nothing of it is on the live site.
-- **No place is waiting to be drawn that is sure to pass.** Tonight two new places failed (tulip fields, olive plain) and one was planned anew.
+- **No place is waiting to be drawn that is sure to pass.** The tulip fields failed and are drawn once more, the olive plain is kept, the rice terraces are on their second version.
 - `python scripts/dev/places/begun.py` prints every place begun and not joined, with its branch and how far it is (61 on December 24).
 
 | Tonight's work | Branch | State |
 | --- | --- | --- |
 | Tulip fields | `claude/place-tulip-fields-cloud`, begun from `claude/places-cloud-handover-l2kohh`; before it pull request 734 | **failed** on the final files, so not joined. Its last redraw has begun. See below |
-| Olive plain | `claude/olive-plain-finish-ea95b1` | new day **failed**: 97 and 96. Sunrise not drawn at full size. What to mend, every command and version: `prototypes/places/olive-grove/NEXT.md` on that branch |
+| Olive plain | in `claude/places-cloud-handover-l2kohh` | drawn anew in the cloud: day 91 and 93, sunrise 88 and 93. **Kept by the founder** on December 25 though one judge was over the limit |
 | Rice terraces | `claude/place-rice-terraces` | planned anew in code. **Never run, never drawn.** See below |
 | The founder's live page | `claude/places-board-live`, pull request 735 | shows what the Mac's folder holds; the cloud session has made one that can be published |
 | This page | `claude/places-cloud-handover` | one commit on top of the cloud session's `claude/places-cloud-handover-l2kohh` |

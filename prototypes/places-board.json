@@ -1,5 +1,5 @@
 {
-  "about": "The places that are finished. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (a new one joins at 93 and 88 or less, two judges each). What is still to come is read from PLACES-NEXT-2026-12-24.md, what is being made from the work folder (scripts/dev/places-board.mjs).",
+  "about": "The places that are finished. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (a new one joins at 93 and 88 or less, two judges each; the olive plain's 93 at sunrise was let through by the founder on December 25). What is still to come is read from PLACES-NEXT-2026-12-24.md, what is being made from the work folder (scripts/dev/places-board.mjs).",
   "goal": 120,
   "rebuilt": {
     "savanna": [
@@ -222,9 +222,13 @@
       88,
       77
     ],
-    "tulip-fields": [
+    "olive-grove": [
       93,
-      88
+      93
+    ],
+    "tulip-fields": [
+      96,
+      93
     ]
   }
 }

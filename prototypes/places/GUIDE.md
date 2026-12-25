@@ -34,6 +34,9 @@ his Mac. The network allows Poly Haven for the scans; the measured land comes fr
   `https://images.pexels.com/photos/<n>/pexels-photo-<n>.jpeg?w=1600`.
 - Low sun on water seen flat gives one white block: take the water out of the lamp's light linking (see `olive-grove-scene.py`).
 - Differences that judges name first: plants all alike, lines of one width, trees repeated, nothing lit from the bright side.
+- Look from high enough that no plant is taller than a twentieth of the picture: that took the olive plain's day from 97 and 96 to 91 and 93.
+- Thirteen tree shapes are too few for a whole plain. A far sea has its own colour, never the sky's.
+- A full picture takes about 30 minutes and 6 GB here. No other heavy work beside it, or the machine runs out of memory.
 - A judge that can read the repository is not blind. Give it only the picture files, and say so if it saw more.
 
 ## Every check, none on trust, each with its number

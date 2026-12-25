@@ -1,7 +1,7 @@
-# The olive plain: where it stands after two full tries
+# The olive plain: kept by the founder
 
-**The day passes the blind test, the sunrise does not. By the guide's rule (two full tries) the proposal is to drop it, unless the
-founder wants a third drawing.** Both pictures here are finished, move, and come from one script.
+**The day passes the blind test, the sunrise misses it by one judge.** After two full tries the proposal was to drop it. The founder, December 25:
+"It's okay. It doesn't have to pass the blind check." So the place stays as it is. Every other check passes. Both pictures come from one script.
 
 ## Blind tests (fresh judges, five real photographs in each set, at least two of them olive groves)
 
@@ -23,7 +23,7 @@ The judges of the second try saw neither notes nor history, only the project's f
 | Physics, eight frames over 8 s | nothing a viewer would notice | nothing that must be fixed |
 | Size | 3.72 MB in all; one visit 2.22 MB on a laptop, 1.48 on a phone | |
 
-## What a third try would have to mend
+## What a third drawing would mend, if it is ever wanted
 
 All eight judges of the second try, bar two who named the sea first, put the same thing first. No packing can change it:
 
