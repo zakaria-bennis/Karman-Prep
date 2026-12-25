@@ -119,13 +119,13 @@ def straw():
     at = p.node("ShaderNodeTexCoord").outputs["Object"]
     stalks = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (16, 16, 3)).outputs[0], None, 1.0, 6.0, 0.75).outputs[0]
     stain = p.node("ShaderNodeTexNoise", at, None, 0.7, 6.0, 0.65).outputs[0]
-    c = p.mix(p.ramp(stalks, (0.30, 0.0), (0.72, 1.0)), (0.060, 0.044, 0.026), (0.520, 0.390, 0.225))
+    c = p.mix(p.ramp(stalks, (0.30, 0.0), (0.72, 1.0)), (0.050, 0.038, 0.025), (0.330, 0.262, 0.175))
     # laid course upon course: cut across, it shows them all
     course = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (0.25, 1.6, 9.0)).outputs[0], None, 1.0, 4.0, 0.7).outputs[0]
     lies = p.sum("ABSOLUTE", p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2])
     cut = p.ramp(lies, (0.18, 1.0), (0.36, 0.0))  # on the face only the reeds themselves, running down it, bleached and mossed
     c = p.mix(p.sum("MULTIPLY", cut, p.ramp(course, (0.40, 0.75), (0.56, 0.0))), c, (0.050, 0.038, 0.027))
-    c = p.mix(p.sum("MULTIPLY", 0.6, p.sum("SUBTRACT", 1.0, cut)), c, (0.200, 0.158, 0.110))
+    c = p.mix(p.sum("MULTIPLY", 0.6, p.sum("SUBTRACT", 1.0, cut)), c, (0.135, 0.110, 0.082))
     p.set(Base_Color=p.mix(p.ramp(stain, (0.45, 0.0), (0.75, 0.5)), c, (0.085, 0.090, 0.050)), Roughness=0.95, Normal=p.bump(p.sum("ADD", stalks, p.sum("MULTIPLY", cut, course)), 0.09, 1.0))
     return p.m
 

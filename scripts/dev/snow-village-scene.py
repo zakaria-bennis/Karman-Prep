@@ -110,7 +110,8 @@ for n, (x, y, turn, k, size) in enumerate(houses):
     z = float(land(np.array([x]), np.array([y]))[0]) - 0.25
     w.stand(o, x, y, z, size, turn)
     w.stand(farm, x, y, z, size, turn)
-    smoke.append((x + size * (flue[0] * math.cos(turn) - flue[1] * math.sin(turn)), y + size * (flue[0] * math.sin(turn) + flue[1] * math.cos(turn)), z + size * flue[2]))
+    if lives:
+        smoke.append((x + size * (flue[0] * math.cos(turn) - flue[1] * math.sin(turn)), y + size * (flue[0] * math.sin(turn) + flue[1] * math.cos(turn)), z + size * flue[2]))
 print("SMOKE", " ".join(f"({a:.1f},{c:.1f},{d - EYE:.1f})" for a, c, d in smoke), flush=True)
 
 
@@ -142,7 +143,7 @@ floor.data.materials.append(p.m)
 # ---- the woods: dense behind, a few old firs among the houses, two close to us
 near = [t.grown_fir(211 + 7 * i, 14, load, full, 1.0 if fine == 1 else 0.6, lost=0.78 if i in (4, 8) else 1.0) for i, (load, full) in enumerate(((0.9, 1.25), (0.6, 1.5), (1.1, 1.1), (0.5, 1.35), (0.85, 1.6), (0.75, 1.0), (1.2, 0.8), (0.35, 0.7), (0.95, 1.4)))]
 cedar = [t.grown_fir(401 + 7 * i, 17, load, full, 0.6 if fine == 1 else 0.35, lost=lost, green=green) for i, (load, full, lost, green) in enumerate(((0.55, 0.85, 1, (0.022, 0.030, 0.016)), (0.35, 0.70, 1, (0.030, 0.034, 0.016)), (0.75, 0.95, 1, (0.018, 0.030, 0.018)), (0.25, 0.80, 0.86, (0.034, 0.032, 0.016)), (0.60, 0.62, 1, (0.024, 0.032, 0.020)), (0.45, 1.05, 0.93, (0.020, 0.026, 0.014))))]
-far = t.grown_firs(0.22, 0.75)
+far = t.grown_firs(0.22, 0.45)
 beech = [t.bare_tree(k, tall, 1, frost, spread, 0.12, bark, stout=0.8, foot=0.22, limb=0.8) for k, tall, frost, spread, bark in ((91, 13, 0.30, 0.75, (0.200, 0.150, 0.115)), (92, 11, 0.55, 0.9, (0.150, 0.118, 0.098)), (93, 15, 0.20, 0.65, (0.235, 0.165, 0.115)), (94, 9, 0.75, 1.0, (0.165, 0.135, 0.115)), (95, 12, 0.40, 0.85, (0.120, 0.090, 0.075)))]
 patchy = w.soft((512, 512), (16, 6, 2), 4)
 kinds = w.soft((512, 512), (26, 9), 17)
@@ -161,8 +162,8 @@ def dark(x, y):
     return np.clip(v * 7, 0.03, 0.97)
 
 
-t.grow("wood", [*cedar, *near[:3]], [3, 3, 3, 2, 2, 2, 1, 1, 1], land, EYE, 150, 460, 4.4, 0.75, 1.5, lambda x, y, z: wood(x, y, z) * dark(x, y), HALF)
-t.grow("beyond", [*cedar, *far], [2] * 6 + [1] * 6, land, EYE, 460, 2300, 5.8, 0.8, 1.5, lambda x, y, z: np.clip(wood(x, y, z) * 1.1, 0, 0.95) * dark(x, y), HALF)
+t.grow("wood", [*cedar, *near[:3]], [3, 3, 3, 2, 2, 2, 1, 1, 1], land, EYE, 150, 460, 4.6, 0.55, 1.7, lambda x, y, z: wood(x, y, z) * dark(x, y), HALF)
+t.grow("beyond", [*cedar, *far], [2] * 6 + [1] * 6, land, EYE, 460, 2300, 6.0, 0.6, 1.7, lambda x, y, z: np.clip(wood(x, y, z) * 1.1, 0, 0.95) * dark(x, y), HALF)
 t.grow("beech", beech, [1] * 5, land, EYE, 150, 2300, 6.4, 0.6, 1.4, lambda x, y, z: 0.85 * wood(x, y, z) * (1 - dark(x, y)), HALF)
 # down the slope before us: thickets at both sides, young firs here and there between
 t.grow("slope", [*near, *beech], [1] * 9 + [2] * 5, land, EYE, 122, 178, 4.2, 0.35, 1.2, lambda x, y, z: np.where(np.abs(x) > 0.17 * y + 4, np.clip(0.35 + w.map_coordinates(patchy, [y / 5 % 512, x / 5 % 512], order=1, mode="grid-wrap"), 0, 0.8), 0.0), HALF)
@@ -177,7 +178,7 @@ for x, y, k, size in ((-3.2, 66, 0, 1.0), (17.5, 82, 1, 0.9), (-33.5, 92, 2, 1.1
 
 
 # ---- what the lamps do to the snow: a lantern at some doors, and the glow that falls out of the windows; no two alike
-def bulb(kind, at, watts, colour, size, turn=None, seen=0.0):
+def bulb(kind, at, watts, colour, size, turn=None, seen=0.0, kind_of="post"):
     data = bpy.data.lights.new("lamp", kind)
     data.energy, data.color = watts, colour
     if kind == "POINT":
@@ -185,16 +186,20 @@ def bulb(kind, at, watts, colour, size, turn=None, seen=0.0):
     else:
         data.shape, data.size, data.size_y, data.spread = "RECTANGLE", size, 1.3, math.radians(150)
     o = bpy.data.objects.new("lamp", data)
-    o.location = at
+    o.location = (at[0], at[1], at[2] - (0.36 if seen else 0))
     o.visible_camera = False
     if turn is not None:  # it looks out of the gable, a little down
-        o.rotation_euler = (math.radians(68), 0, turn + math.pi / 2 + math.pi)
+        o.rotation_euler = (math.radians(62), 0, turn + math.pi / 2)
     bpy.context.scene.collection.objects.link(o)
     if seen:  # the lantern itself, under its hat of snow
         lantern = b.House(1)
         lantern.box((-0.12, -0.12, -0.17), (0.12, 0.12, 0.17), 2)
         lantern.box((-0.18, -0.18, 0.17), (0.18, 0.18, 0.21), 0)
         lantern.box((-0.17, -0.17, 0.21), (0.17, 0.17, 0.32), 5)
+        if kind_of == "post":
+            lantern.box((-0.05, -0.05, -3.0), (0.05, 0.05, -0.17), 0)
+        else:  # an arm from the pole
+            lantern.box((-0.03, -0.03, 0.28), (0.95, 0.03, 0.34), 0)
         w.stand(lantern.object("lantern", goods), *at)
 
 
@@ -205,8 +210,8 @@ if light == "night":
         side = np.array([-out_[1], out_[0]])
         ground = lambda q: float(land(np.array([q[0]]), np.array([q[1]]))[0])  # noqa: E731
         if lives:
-            q = np.array([x, y]) + out_ * (ahead + 0.35)
-            bulb("AREA", (*q, ground(q) + 1.9), 30 + 330 * much**2, warm, 0.7 * broad, turn)
+            q = np.array([x, y]) + out_ * (ahead + 0.8)
+            bulb("AREA", (*q, ground(q) + 3.1), 25 + 330 * much**2, warm, 0.7 * broad, turn)
         if lives and r.uniform() < 0.5:
             q = np.array([x, y]) + out_ * (ahead + 0.8) + side * r.choice((-1.2, 1.2))
             bulb("POINT", (*q, ground(q) + 2.1), 25 + 90 * r.uniform() ** 2, warm, 0.1, None, 1.0)
@@ -266,7 +271,7 @@ for y in (152.0, 177.0, 203.0, 229.0, 256.0, 282.0, 310.0, 338.0):
     pole.box((-0.75, -0.07, 7.02), (0.75, 0.07, 7.09), 5)
     w.stand(pole.object("pole", grey), x, y, z, 1.0, r.normal(0.1, 0.1), tuple(r.normal(0, 0.03, 2)))
     if light == "night":  # under every second one a lamp, and its circle on the snow
-        bulb("POINT", (x - 0.9, y - 0.2, z + 5.6), 190 + 420 * r.uniform(), (1.0, r.uniform(0.52, 0.66), 0.28), 0.16, None, 1.0)
+        bulb("POINT", (x - 0.9, y, z + 5.6), 190 + 420 * r.uniform(), (1.0, r.uniform(0.52, 0.66), 0.28), 0.16, None, 1.0, "arm")
     tops.append(np.array([x, y, z + 7.05]))
 wires = []
 for p0, p1 in zip(tops, tops[1:]):

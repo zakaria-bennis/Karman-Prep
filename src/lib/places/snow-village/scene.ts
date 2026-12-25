@@ -1,46 +1,85 @@
-/* Thatched farmhouses in the snow country of Honshu, windows lit, while it snows (scripts/dev/snow-village-scene.py, which
- * prints where the smoke leaves the ridges). Wind: hardly any, a third of a metre a second to the right: flakes nearly fall
- * straight, smoke stands, mist creeps the same way. */
+/* Thatched farmhouses in the snow country of Honshu (scripts/dev/snow-village-scene.py, which prints where the smoke leaves
+ * the roofs). In the evening it snows on lit windows; the morning after, the shadows of clouds cross new snow in low sun.
+ * Wind: light, half a metre a second at the ground and ten up where the clouds are, to the right: flakes slant a little,
+ * smoke leans, mist and shadows go the same way. */
 import { loadPlate } from "@/lib/places/plate";
-import { SNOWFALL } from "@/lib/places/winter";
+import { CLOUD_SHADOW, SNOWFALL } from "@/lib/places/winter";
 
-/** Ridges with a hearth under them: metres to the right, ahead and above the eye. */
+/** Roofs with a fire under them: metres to the right, ahead and above the eye; then how much smoke, 0 to 1. */
 const CHIMNEYS = [
-  [-14.4, 61.7, -3.4],
-  [-5.8, 86.4, -2.0],
-  [24.9, 88.0, -1.2],
-  [28.0, 137.0, -0.4],
-  [-33.9, 136.2, -0.3],
+  [-5.8, 217.9, -38.2, 0.8],
+  [25.4, 217.6, -35.4, 1],
+  [-3.9, 261.3, -40.0, 0.6],
+  [-14.7, 190.9, -39.4, 0.9],
 ];
+/** Tall firs that let some snow go now and then: right, ahead, height of the top above the eye, and when (0 to 1). */
+const FIRS = [
+  [2.5, 212, -36, 0.1],
+  [30, 234, -32, 0.45],
+  [-37, 252, -30, 0.75],
+];
+
+const calls = (all: number[][], write: (c: string, own: string, last: string) => string) =>
+  all
+    .map((c, k) =>
+      write(
+        `vec3(${c
+          .slice(0, 3)
+          .map((v) => v.toFixed(1))
+          .join(", ")})`,
+        (k * 0.37 + 0.1).toFixed(2),
+        c[3].toFixed(2)
+      )
+    )
+    .join("\n");
 
 const shader = /* glsl */ `
 ${SNOWFALL}
+${CLOUD_SHADOW}
 vec2 stir(vec2 at, float far) { return at; }
-// smoke goes up almost straight in the cold, widens, wavers, and thins out over the roofs
+// smoke goes up slowly in the cold, widens, wavers, leans with the wind and thins out over the roofs
 float smoke(vec3 dir, float far, vec3 from, float own) {
   if (far < from.y - 6.) return 0.;
   vec3 p = dir / dir.y * from.y - from;
-  if (p.z < 0. || p.z > 26. || abs(p.x) > 14.) return 0.;
-  float wind = p.z * p.z * .012 * (.6 + .8 * noise(vec2(uTime * .0040, own)));
+  if (p.z < 0. || p.z > 30. || abs(p.x) > 24.) return 0.;
+  float wind = p.z * (.22 + .010 * p.z) * (.75 + .5 * noise(vec2(uTime * .0040, own)));
   float bend = (noise(vec2(p.z * .024 - uTime * .0190, own)) - .5) * (.35 * p.z);
-  float wide = .24 + .115 * p.z;
-  float x = (p.x * DOWNWIND - wind - bend) / wide; // it leans to the side the snow goes
-  float curl = noise(vec2(x * .10 + own, p.z * .050 - uTime * .0270)) * .6 + noise(vec2(x * .24 - own, p.z * .13 - uTime * .0520)) * .4;
-  return exp(-x * x * 1.3) * smoothstep(.22, .66, curl) * exp(-p.z / 9.) * smoothstep(0., .5, p.z) * smoothstep(26., 16., p.z);
+  float wide = .24 + .125 * p.z;
+  float x = (p.x * DOWNWIND - wind - bend) / wide;
+  float curl = noise(vec2(x * .10 + own, p.z * .050 - uTime * .0420)) * .6 + noise(vec2(x * .24 - own, p.z * .13 - uTime * .1050)) * .4;
+  return exp(-x * x * 1.3) * smoothstep(.22, .66, curl) * exp(-p.z / 9.) * smoothstep(0., .6, p.z) * smoothstep(30., 18., p.z);
+}
+// a bough lets its snow go: a thin curtain sinks from it, drifts off and is gone within ten seconds
+float powder(vec3 dir, float far, vec3 top, float own) {
+  if (far < top.y - 4.) return 0.;
+  float t = fract(uTime / 47. + own) * 47.;
+  if (t > 12.) return 0.;
+  vec3 p = dir / dir.y * top.y - top;
+  float down = -p.z, front = 1.6 * t;
+  float x = (p.x * DOWNWIND - 1.2 - .5 * t) / (.9 + .16 * t);
+  float torn = noise(vec2(p.x * .07 + own, down * .030 - uTime * .030)) * .6 + noise(vec2(p.x * .21, down * .09 - uTime * .12)) * .4;
+  return exp(-x * x) * smoothstep(-.5, 1.5, down) * smoothstep(front + .5, front - 2.5, down) * smoothstep(13., 8., down) * smoothstep(.30, .68, torn) * smoothstep(12., 4., t);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  // the shadows of clouds take the gold off the snow and leave what the sky gives
+  if (uLight > 0.) {
+    float gold = smoothstep(.80, 1.45, light.r / max(light.b, 1e-3)) * smoothstep(.02, .10, light.r);
+    light *= mix(vec3(1.), mix(vec3(.80, .85, .92), vec3(.40, .52, .78), gold), shaded(dir, far, vec2(4.2, 1.) * vec2(DOWNWIND, 1.)) * uLight);
+  }
   // thin mist lies between the trees above the village and moves along the slope
-  float roll = noise(vec2(at.x * 1.5 - uTime * .0048, at.y * 2.2 + uTime * .0016)) * .6 + noise(vec2(at.x * 4.3 - uTime * .0090, at.y * 5. + .3)) * .4;
-  float mist = smoothstep(170., 700., far) * (1. - step(50000., far)) * smoothstep(.34, .72, roll);
-  light = mix(light, mix(vec3(.030, .042, .060), vec3(.62, .63, .70), uLight), mist * .38);
+  float roll = noise(vec2(at.x * 1.5 * DOWNWIND - uTime * .0048, at.y * 2.2 + uTime * .0016)) * .6 + noise(vec2(at.x * 4.3 * DOWNWIND - uTime * .0090, at.y * 5. + .3)) * .4;
+  float mist = smoothstep(300., 900., far) * (1. - step(50000., far)) * smoothstep(.36, .74, roll);
+  light = mix(light, mix(vec3(.050, .068, .100), vec3(.66, .68, .78), uLight), mist * mix(.42, .34, uLight));
   // someone passes before a lamp, a fire sinks and is fed: every window has its own slow life
-  float warm = smoothstep(1.5, 3.2, light.r / max(light.b, 1e-3)) * step(far, 240.) * smoothstep(.10, .5, light.r);
+  float warm = smoothstep(2.4, 4.5, light.r / max(light.b, 1e-3)) * step(far, 420.) * smoothstep(.10, .5, light.r) * (1. - uLight);
   light *= 1. + warm * (noise(vec2(floor(at.x * 60.) * .13 + uTime * .013, floor(at.y * 40.) * .17)) - .5) * .7;
-  float all = 0.;
-${CHIMNEYS.map((c, k) => `  all += (1. - all) * smoke(dir, far, vec3(${c.map((v) => v.toFixed(1)).join(", ")}), ${(k * 0.37 + 0.1).toFixed(2)});`).join("\n")}
-  light = mix(light, mix(vec3(.075, .088, .112), vec3(.80, .77, .79), uLight), min(all, 1.) * .72);
-  return mix(light, SNOW_LIGHT, snowfall(dir, far, .8));
+  float all = 0., fine = 0.;
+${calls(CHIMNEYS, (c, own, much) => `  all += (1. - all) * ${much} * smoke(dir, far, ${c}, ${own});`)}
+  light = mix(light, mix(vec3(.100, .118, .150), vec3(.86, .80, .78), uLight), min(all, 1.) * .74);
+${calls(FIRS, (c, _, when) => `  fine = max(fine, powder(dir, far, ${c}, ${when}));`)}
+  light = mix(light, mix(vec3(.13, .16, .21), vec3(1.05, .94, .84), uLight), fine * .5);
+  return mix(light, SNOW_LIGHT, snowfall(dir, far, .8) * (1. - uLight)); // the sky has cleared by morning
 }
 `;
 
-export const load = loadPlate("snow-village", { shader, drift: [0.35, 0.25, 0.1] });
+export const load = loadPlate("snow-village", { shader, drift: [1.2, 0.9, 0.35] });
