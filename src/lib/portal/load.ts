@@ -675,12 +675,10 @@ function lastReinforce(
 ) {
   // only a scored exam's Reinforce skills, as the prediction counts it (scored-result.ts)
   const last = [...sittings]
-    .filter(
-      (x) =>
-        scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" })?.reinforce
-    )
-    .sort((a, b) => b.completed_at.localeCompare(a.completed_at))[0];
-  return (last?.result?.reinforce ?? [])
+    .sort((a, b) => b.completed_at.localeCompare(a.completed_at))
+    .map((x) => scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" }))
+    .find((r) => r?.reinforce);
+  return (last?.reinforce ?? [])
     .slice(0, 3)
     .map(({ skillId, name, points }) => ({ skillId, name, points }));
 }

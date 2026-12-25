@@ -172,6 +172,8 @@ He went through a page of before and after pictures. Everything not named here h
   `stage.module.css` and `endParts.module.css`.
 - The finished mirror glass is approved (2026-12-25). For 59 he is choosing between three versions: one card, practice
   first, day by day.
+- Every point an exam shows is a multiple of 10, as on the SAT (his rule, 2026-12-25). Skills showed single points
+  before; now a section's skills add up to exactly what it lost (`inTens` in `lib/exams/reinforce.ts`).
 - Next: 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 

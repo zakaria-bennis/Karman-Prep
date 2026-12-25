@@ -179,7 +179,8 @@ export function buildResult(input: {
         correct: a.correct,
         trial: a.trial,
         skill72: a.skill72,
-      }))
+      })),
+      { reading: reading.score, math: math.score }
     ),
     pacing: buildPacing(
       input.answers.map((a) => ({

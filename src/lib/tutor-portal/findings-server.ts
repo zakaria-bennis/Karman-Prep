@@ -3,6 +3,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { exactCost } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { loadPlanAnswers } from "@/lib/study-plan/answers";
 import { classFindings, findingsOf, type ClassFinding, type Findings } from "./findings";
@@ -43,7 +44,7 @@ export async function loadFindings(
           l.level,
         ])
       ),
-      cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, r.points])) : undefined,
+      cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, exactCost(r)])) : undefined,
     });
   } catch (e) {
     console.error("[tutor] findings could not be read:", (e as Error)?.message ?? e);

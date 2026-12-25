@@ -10,6 +10,10 @@
  * right. A question the scoring leans on more moves the score more, so it costs more; the costs add
  * up per skill (the 72).
  *
+ * The SAT moves in tens, so a skill never costs 21 or 33 points (founder, 2026-12-25). Each section's gap to
+ * 800 is shared out in tens (inTens), and the skills of a section add up to exactly that gap. What ranks skills
+ * behind the scenes reads the exact cost.
+ *
  * The method before this one turned each miss right alone. Near the bottom of the scale that says
  * nothing: one right answer among forty wrong ones does not move the score, so a blank exam read as
  * the same 60 points for every Math skill, six misses or one, and another gave two misses 334 points.
@@ -32,8 +36,10 @@ export type ScoredAnswer = {
 export type ReinforceSkill = {
   skillId: string;
   name: string;
-  /** Scale points the misses in this skill cost, rounded. */
+  /** Scale points the misses in this skill cost, in tens: the number people see. 0 is less than a ten. */
   points: number;
+  /** The same cost before it is shared out in tens, to rank by. Results saved before 2026-12-25 have none. */
+  exact?: number;
   missed: number;
   total: number;
 };
@@ -122,8 +128,46 @@ export function missCosts(answers: readonly ScoredAnswer[]): number[] {
   return costs;
 }
 
+/** The exact cost to rank a skill by; an older saved result kept it in `points`. */
+export const exactCost = (s: Pick<ReinforceSkill, "points" | "exact">) => s.exact ?? s.points;
+
+/**
+ * The skills with their points in tens, the costliest first. Each section's gap (800 less its score, always a
+ * ten itself) is dealt out by largest remainder, so the skills add up to it and a costlier skill never shows
+ * fewer points. A gap the skills do not explain, from misses with no skill, stays out of them.
+ */
+export function inTens(
+  skills: readonly ReinforceSkill[],
+  scores: Record<ExamSection, number>
+): ReinforceSkill[] {
+  const points = new Map<string, number>();
+  for (const section of ["reading", "math"] as const) {
+    const mine = skills.filter(
+      (s) => (skill72(s.skillId)?.section === "Math" ? "math" : "reading") === section
+    );
+    const sum = mine.reduce((n, s) => n + exactCost(s), 0);
+    if (sum <= 0) continue;
+    const gap = 800 - scores[section];
+    const other = gap - sum >= 10 ? gap - sum : 0;
+    const shares = mine.map((s) => ({
+      id: s.skillId,
+      tens: (exactCost(s) * (gap - other)) / sum / 10,
+    }));
+    if (other) shares.push({ id: "", tens: other / 10 });
+    let left = Math.round(gap / 10) - shares.reduce((n, s) => n + Math.floor(s.tens), 0);
+    for (const s of [...shares].sort((a, b) => (b.tens % 1) - (a.tens % 1)))
+      points.set(s.id, (Math.floor(s.tens) + (left-- > 0 ? 1 : 0)) * 10);
+  }
+  return skills
+    .map((s) => ({ ...s, points: points.get(s.skillId) ?? 0, exact: exactCost(s) }))
+    .sort((a, b) => b.points - a.points || b.exact - a.exact || b.missed - a.missed);
+}
+
 /** Every skill with a scored miss, the costliest first. The ending shows three, then See all. */
-export function reinforceSkills(answers: readonly ScoredAnswer[]): ReinforceSkill[] {
+export function reinforceSkills(
+  answers: readonly ScoredAnswer[],
+  scores: Record<ExamSection, number>
+): ReinforceSkill[] {
   const costs = missCosts(answers);
   const bySkill = new Map<string, { points: number; missed: number; total: number }>();
   answers.forEach((a, i) => {
@@ -136,14 +180,15 @@ export function reinforceSkills(answers: readonly ScoredAnswer[]): ReinforceSkil
     }
     bySkill.set(a.skill72, s);
   });
-  return [...bySkill.entries()]
+  const missed = [...bySkill.entries()]
     .filter(([, s]) => s.missed > 0)
     .map(([skillId, s]) => ({
       skillId,
       name: skill72(skillId)?.name ?? "A skill",
-      points: Math.max(1, Math.round(s.points)),
+      points: 0,
+      exact: Math.round(s.points * 10) / 10,
       missed: s.missed,
       total: s.total,
-    }))
-    .sort((a, b) => b.points - a.points || b.missed - a.missed);
+    }));
+  return inTens(missed, scores);
 }

@@ -56,7 +56,9 @@ export function spread(
   const each = [...totals].sort((a, b) => a.total - b.total);
   const n = each.length;
   const mid =
-    n % 2 ? each[(n - 1) / 2].total : Math.round((each[n / 2 - 1].total + each[n / 2].total) / 2);
+    n % 2
+      ? each[(n - 1) / 2].total
+      : Math.round((each[n / 2 - 1].total + each[n / 2].total) / 20) * 10;
   return { low: each[0].total, mid, high: each[n - 1].total, each };
 }
 

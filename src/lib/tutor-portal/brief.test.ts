@@ -76,6 +76,12 @@ describe("spread", () => {
         { name: "D", total: 1400 },
       ])
     ).toMatchObject({ low: 1100, mid: 1250, high: 1400 });
+    // the middle of two scores is a score too: in tens
+    const two = [
+      { name: "A", total: 1190 },
+      { name: "B", total: 1200 },
+    ];
+    expect(spread(two)?.mid).toBe(1200);
     expect(spread([])).toBeNull();
   });
 });
