@@ -1,0 +1,228 @@
+{
+  "about": "How far the live places are. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. What is still to come is read from PLACES-NEXT-2026-12-24.md.",
+  "goal": 120,
+  "rebuilt": {
+    "savanna": [
+      88,
+      86
+    ],
+    "golden-steppe": [
+      78,
+      70
+    ],
+    "glacier-lagoon": [
+      83,
+      72
+    ],
+    "dunes": [
+      73,
+      68
+    ],
+    "red-buttes": [
+      70,
+      76
+    ],
+    "highlands": [
+      85,
+      80
+    ],
+    "red-arches": [
+      88,
+      78
+    ],
+    "granite-dome": [
+      93,
+      88
+    ],
+    "forest": [
+      93,
+      88
+    ],
+    "desert-bloom": [
+      88,
+      88
+    ],
+    "sharp-peak": [
+      93,
+      88
+    ],
+    "white-sands": [
+      90,
+      91
+    ],
+    "frost-meadow": [
+      88,
+      93
+    ],
+    "crater-lake": [
+      94,
+      91
+    ],
+    "clouds": [
+      93,
+      92
+    ],
+    "river-bend": [
+      90,
+      85
+    ],
+    "snowfield": [
+      77,
+      85
+    ],
+    "waterfall-pool": [
+      96,
+      95
+    ],
+    "winter-valley": [
+      96,
+      88
+    ],
+    "sea-stacks": [
+      97,
+      88
+    ],
+    "zion-valley": [
+      93,
+      80
+    ],
+    "arctic-bay": [
+      96,
+      93
+    ],
+    "white-beach": [
+      96,
+      95
+    ],
+    "forest-stream": [
+      96,
+      88
+    ],
+    "great-canyon": [
+      22,
+      64
+    ],
+    "frozen-lake": [
+      93,
+      90
+    ],
+    "pale-towers": [
+      95,
+      93
+    ],
+    "lake": [
+      91,
+      88
+    ],
+    "redwoods": [
+      95,
+      88
+    ],
+    "blue-iceberg": [
+      88,
+      88
+    ],
+    "autumn-wood": [
+      93,
+      80
+    ],
+    "reed-pond": [
+      93,
+      96
+    ],
+    "island-lake": [
+      90,
+      93
+    ],
+    "river": [
+      96,
+      93
+    ],
+    "jungle-river": [
+      93,
+      88
+    ],
+    "glow-lagoon": [
+      95,
+      80
+    ],
+    "lone-volcano": [
+      96,
+      88
+    ],
+    "autumn-brook": [
+      96,
+      93
+    ],
+    "flower-meadow": [
+      90,
+      88
+    ],
+    "blue-ridges": [
+      93,
+      85
+    ],
+    "meadow-tarn": [
+      95,
+      93
+    ],
+    "fjord": [
+      95,
+      90
+    ],
+    "rock-islands": [
+      93,
+      38
+    ],
+    "cenote": [
+      88,
+      88
+    ],
+    "green-hills": [
+      95,
+      90
+    ],
+    "pink-lake": [
+      85,
+      85
+    ],
+    "sunflower-field": [
+      95,
+      85
+    ],
+    "jade-islands": [
+      93,
+      90
+    ],
+    "coral-atoll": [
+      93,
+      82
+    ],
+    "ocean-swell": [
+      77,
+      88
+    ],
+    "jungle": [
+      93,
+      85
+    ],
+    "lavender-rows": [
+      88,
+      90
+    ],
+    "palm-beach": [
+      93,
+      70
+    ],
+    "baobabs": [
+      93,
+      90
+    ],
+    "bluebell-wood": [
+      88,
+      77
+    ]
+  },
+  "passed": [],
+  "now": []
+}

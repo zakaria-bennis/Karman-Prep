@@ -19,7 +19,7 @@ import { CONTACT, GUARANTEE, TRACK_RECORD, SOCIALS } from "@/lib/marketing/offer
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
-import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
+import { tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
 
@@ -81,14 +81,7 @@ export default async function HomePage() {
   const proof = section(9);
   const offer = section(10);
   const who = section(12);
-  const tutorKinds = pairs(who.credentials);
-  const tutorPhotos = TUTOR_PHOTOS.map((t) => ({
-    src: t.src,
-    kind: Math.max(
-      0,
-      tutorKinds.findIndex(([name]) => name === t.kind)
-    ),
-  }));
+  const tutors = tutorsShown(pairs(who.credentials));
   const how = section(6);
   const askWords = section(13);
   /* the conversation opens on a student's real situation and its answer, so the bar never sits empty */
@@ -189,7 +182,7 @@ export default async function HomePage() {
           <h2 className="rv" id="who-h">
             {who.headline}
           </h2>
-          <TutorArc photos={tutorPhotos} kinds={tutorKinds} />
+          <TutorArc tutors={tutors} />
         </div>
       </section>
 

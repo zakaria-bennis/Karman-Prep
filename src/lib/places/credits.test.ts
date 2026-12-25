@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PLACE_CREDITS, SURVEYS } from "./credits";
-import { PLACE_NAMES } from "./visit";
+import { PLACE_NAMES } from "./today";
 
 const file = (name: string) =>
   readFileSync(`public/places/${name}/CREDITS.md`, "utf8").replace(/\s+/g, " ");
@@ -15,9 +15,7 @@ describe("the picture credits", () => {
     const asks = {
       usgs: /U\.?S\.? Geological Survey/,
       srtm: /SRTM/,
-      austria: /data\.gv\.at/,
       europe: /Copernicus/,
-      norway: /NLOD.*Kartverket/,
       lofoten: /Kartverket.*CC BY 4\.0/,
       newZealand: /LINZ/,
       rema: /REMA/,

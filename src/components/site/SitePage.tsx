@@ -265,7 +265,7 @@ export default function SitePage({
               {SITE["sign in link"]}
             </a>
             <a className="cta when-out" href={ROUTES.signUp}>
-              {SITE["start free"]}
+              {SITE["sign up link"]}
             </a>
             <AccountSpot label={SITE["portal link"]} />
             <button className="menu" type="button" aria-expanded="false" aria-controls="menu">
