@@ -54,15 +54,22 @@ def limbs(r, kind):
 
 def willow(r):
     """A pollard: a short thick trunk, a knob, and the shoots of two or three summers."""
-    lines, ends = [((np.zeros(3)), np.array([0.02, 0, 0.36]), 0.075, 0.062), (np.array([0.02, 0, 0.36]), np.array([0.02, 0, 0.44]), 0.085, 0.10)], []
-    for _ in range(int(r.integers(45, 80))):
-        a, out = r.uniform(0, math.tau), r.uniform(0.05, 0.75)
+    high, tilt, thick, wild = r.uniform(0.26, 0.44), r.normal(0, 0.07, 2), r.uniform(0.045, 0.085), r.uniform(0.6, 1.5)
+    lines, ends, at = [], [], np.zeros(3)
+    for k in range(5):  # a crooked trunk, swollen at the top
+        to = np.array([*(tilt * (k + 1) / 5 + r.normal(0, 0.012, 2)), high * (k + 1) / 5])
+        lines.append((at, to, thick * (1.25, 1.0, 0.9, 0.92, 1.1)[k], thick * (1.0, 0.9, 0.92, 1.1, 1.45)[k]))
+        at = to
+    head = at
+    lines.append((head, head + [0, 0, 0.05], thick * 1.45, thick * 0.9))
+    for _ in range(int(r.integers(30, 130))):
+        a, out = r.uniform(0, math.tau), r.beta(1.4, 1.6) * wild
         way = np.array([math.cos(a) * out, math.sin(a) * out, 1.0])
-        at, long = np.array([0.02 + math.cos(a) * 0.08, math.sin(a) * 0.08, 0.42]), r.uniform(0.3, 0.62)
+        at, long = head + np.array([math.cos(a) * thick, math.sin(a) * thick, 0.02]), r.uniform(0.15, 0.62)
         for k in range(4):
             to = at + way / np.linalg.norm(way) * long / 4
-            lines.append((at, to, 0.007 * (1 - k / 4.6), 0.007 * (1 - (k + 1) / 4.6)))
-            at, way = to, way + r.normal(0, 0.10, 3)
+            lines.append((at, to, 0.0055 * (1 - k / 4.6), 0.0055 * (1 - (k + 1) / 4.6)))
+            at, way = to, way + r.normal(0, 0.18, 3)
             ends.append(at)
     return lines, np.array(ends)
 
@@ -112,7 +119,7 @@ def trees(m):
     """The kinds of the polder, a few of each: some still bare, some in their first yellow green, some full, some in blossom."""
     bark = m.Paint("bark")
     each = bark.node("ShaderNodeObjectInfo").outputs["Random"]
-    bark.put(bark.mix(each, (0.050, 0.044, 0.036, 1), (0.125, 0.112, 0.090, 1)), bark.body.inputs["Base Color"])
+    bark.put(bark.mix(each, (0.050, 0.044, 0.036, 1), (0.095, 0.084, 0.066, 1)), bark.body.inputs["Base Color"])
     bark.body.inputs["Roughness"].default_value = 0.95
     fresh, full, olive, white, dark = (foliage(m, *q) for q in (("fresh", (0.215, 0.250, 0.045)), ("full", (0.085, 0.135, 0.032)), ("olive", (0.170, 0.150, 0.055)), ("blossom", (0.62, 0.60, 0.54)), ("dark", (0.030, 0.055, 0.022))))
     made = {}
@@ -121,7 +128,7 @@ def trees(m):
         ("ash", "wood", ((0.0, fresh), (0.25, olive), (0.8, fresh), (1.1, full))),
         ("scrub", "scrub", ((0.8, full), (1.0, white), (0.5, fresh), (1.3, dark), (0.2, olive))),
         ("poplar", "poplar", ((0.35, olive), (0.7, fresh), (0.5, olive))),
-        ("willow", "willow", ((1.2, fresh), (2.0, fresh), (0.6, olive))),
+        ("willow", "willow", ((1.2, fresh), (3.0, fresh), (0.6, olive), (2.2, full), (0.0, olive), (1.6, olive), (4.0, fresh))),
     ):
         for k, (leafy, leaf) in enumerate(list_):
             o = tree(m, f"{kind} {k}", np.random.default_rng(31 * k + len(kind)), kind, leafy, bark.m, leaf)
@@ -313,6 +320,36 @@ def crates(m, ground, light, x0, y0, face, long, deep, high, seed=0):
     b.stand(m, ground, light, "crates", x0, y0, face)
 
 
+def poles(m, ground, light, places, high):
+    """Wooden poles with two sagging wires."""
+    b = Built()
+    tops = []
+    for x, y in places:
+        b.bar("wood", (x, y, 0), (x + 0.05, y, high), 0.24)
+        b.bar("wood", (x - 0.7, y, high - 0.5), (x + 0.7, y, high - 0.5), 0.12)
+        tops.append(np.array([x, y, high - 0.4]))
+    for p, q in zip(tops, tops[1:]):
+        for s in (-0.6, 0.6):
+            t = np.linspace(0, 1, 7)
+            line = p + (q - p) * t[:, None] - np.array([0, 0, 1.1]) * (4 * t * (1 - t))[:, None] + [s, 0, 0]
+            for c, d in zip(line, line[1:]):
+                b.bar("dark", c, d, 0.022)
+    b.stand(m, lambda x, y: x * 0.0, light, f"poles {places[0][1]:.0f}", 0, 0, 0)
+
+
+def fence(m, ground, light, places, r):
+    """Posts along a pasture, leaning as they please, with a wire between them."""
+    b, last = Built(), None
+    for x, y in places:
+        z = float(ground(np.array([x]), np.array([y]))[0])
+        top = np.array([x + r.normal(0, 0.06), y + r.normal(0, 0.06), z + r.uniform(1.05, 1.3)])
+        b.bar("wood", (x, y, z - 0.1), top, 0.13)
+        if last is not None and np.hypot(*(top - last)[:2]) < 6:
+            b.bar("dark", last - [0, 0, 0.12], top - [0, 0, 0.12], 0.012)
+        last = top
+    b.stand(m, lambda x, y: x * 0.0, light, "fence", 0, 0, 0)
+
+
 def church(m, ground, light, x0, y0, face):
     """The tower of the next village, brick below and slate above."""
     b = Built()
@@ -349,11 +386,11 @@ def mill(m, ground, light, x0, y0, face):
     tube("brown", [(5.75, 0), (5.6, 2.2)])
     tube("dark", [(5.6, 2.2), (5.95, 2.1), (5.95, 2.3), (5.6, 2.4)])
     t = np.linspace(2.4, 13.8, 14)
-    tube("thatch", [(lean(z) + 0.12 + r.normal(0, 0.03), z) for z in t])
+    tube("thatch", [(lean(z) + 0.12, z) for z in t])
     for c, d in ((ring(1, 0), 0),):  # the corners, laid double and worn
         for k in range(8):
             for z0, z1 in zip(t, t[1:]):
-                b.bar("thatch", c[k] * (lean(z0) + 0.14) + [0, 0, z0], c[k] * (lean(z1) + 0.14) + [0, 0, z1], 0.34 + r.uniform(-0.05, 0.08))
+                b.bar("thatch", c[k] * (lean(z0) + 0.14) + [0, 0, z0], c[k] * (lean(z1) + 0.14) + [0, 0, z1], 0.22)
     tube("white", [(lean(13.8) + 0.10, 13.8), (lean(13.8) + 0.10, 14.05)])
     tube("dark", [(3.1, 14.05), (3.1, 14.35)], 16)
     # the cap: a boat upside down, higher in front (toward -y)

@@ -20,7 +20,7 @@ tulip = importlib.import_module("meadows-tulip")
 polder = importlib.import_module("meadows-polder")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF, TURN, MILL_U, MILL_V = (float(v) for v in os.environ.get("TULIP_VIEW", "42 -7.6 25 26 640 -330").split())
+EYE, PITCH, HALF, TURN, MILL_U, MILL_V = (float(v) for v in os.environ.get("TULIP_VIEW", "42 -7.6 25 26 720 -318").split())
 TURN = math.radians(TURN)  # how far right of the view the rows run
 kit.start()
 lump, blot, small = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7)
@@ -88,7 +88,9 @@ def relief(x, y):
 def ground(x, y):
     """Flat, but never quite: a plough and forty winters."""
     *_, cut, crown = relief(x, y)
-    return m.over(lump, x, y, 60) * 0.03 + m.over(blot, x, y, 300) * 0.06 - 1.75 * cut**0.8 + crown
+    r = np.hypot(x, y)
+    dunes = np.clip((r - 6300) / 1500, 0, 1) ** 1.3 * np.clip(16 + 9 * m.over(lump, x, y, 52000) + 5 * m.over(lump, y, x, 17000), 1, 50)
+    return m.over(lump, x, y, 60) * 0.03 + m.over(blot, x, y, 300) * 0.06 - 1.75 * cut**0.8 * (r < 5500) + crown + dunes
 
 
 ahead, across = np.meshgrid(np.concatenate([np.geomspace(60, 1300, 2300), np.geomspace(1303, 14000, 260)]), np.linspace(-1, 1, 2300), indexing="ij")
@@ -116,8 +118,8 @@ for k in range(5):
     ring = np.abs(np.hypot(b_ - c, du - out_of - END - 2) - 6.4 - 0.5 * k)
     wheels = np.maximum(wheels, np.clip((0.26 - np.minimum(ring, np.abs(ring - 1.8))) / 0.12, 0, 1) * turning * 0.8)
 near_ = ahead < 1400
-z = ground(side, ahead) - 0.09 * wheels * near_ + np.where(kind == BARE, 0.10 * np.cos(b_ * math.tau / 0.75) * inside * (ahead < 260), 0)
-turf = m.sheet("land", side, ahead, z, [("grassy", grassy), ("gravel", gravel), ("road", road), ("wheels", wheels), ("wheat", wheat * (0.72 + 0.28 * np.clip(noise2, -1, 1)) * (1 - 0.35 * drill * (ahead < 500))), ("tint", TINT[i, j]), ("damp", np.clip(0.5 + 0.25 * noise1 + 0.25 * noise2, 0, 1)), ("blot", np.clip(0.5 + 0.28 * noise3 + 0.16 * noise2, 0, 1)), ("bank", np.clip(cut * 1.4, 0, 1)), ("far", np.clip((ahead - 90) / 500, 0, 1))])
+z = ground(side, ahead) - 0.025 * wheels * near_ + np.where(kind == BARE, 0.10 * np.cos(b_ * math.tau / 0.75) * inside * (ahead < 260), 0)
+turf = m.sheet("land", side, ahead, z, [("grassy", grassy), ("dune", np.clip((ahead - 5200) / 1200, 0, 1)), ("gravel", gravel), ("road", road), ("wheels", wheels), ("wheat", wheat * (0.72 + 0.28 * np.clip(noise2, -1, 1)) * (1 - 0.35 * drill * (ahead < 500))), ("tint", TINT[i, j]), ("damp", np.clip(0.5 + 0.25 * noise1 + 0.25 * noise2, 0, 1)), ("blot", np.clip(0.5 + 0.28 * noise3 + 0.16 * noise2, 0, 1)), ("bank", np.clip(cut * 1.4, 0, 1)), ("far", np.clip((ahead - 90) / 500, 0, 1))])
 p = m.Paint("land")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 soil = p.mix(p.relief("dry_ground_rocks", 4.1, 1.0), p.tone(p.scan("red_laterite_soil_stones", "diff", 1.6), 0.535, 0.26, 0.62), p.tone(p.scan("dry_ground_rocks", "diff", 2.2, 0.8), 0.505, 0.55, 0.74))
@@ -126,12 +128,13 @@ soil = p.mix(1.0, soil, p.ramp(clods, (0.34, 0.45), (0.5, 1.0), (0.66, 1.45)), "
 soil = p.mix(1.0, soil, p.ramp(p.number("damp"), (0.15, (0.50, 0.46, 0.44)), (0.55, (1.0, 1.0, 1.0)), (0.9, (1.32, 1.27, 1.18))), "MULTIPLY")
 soil = p.mix(p.sum("MULTIPLY", p.number("wheels"), 0.62), soil, (0.052, 0.043, 0.035, 1))
 turfy = p.node("ShaderNodeTexNoise", where, None, 0.55, 8.0).outputs[0]
-grass = p.mix(1.0, p.mix(0.45, p.tone(p.scan("leafy_grass", "diff", 7), 0.525, 0.95, 0.80), (0.052, 0.112, 0.034, 1)), p.ramp(turfy, (0.32, (0.55, 0.60, 0.55)), (0.5, (1, 1, 1)), (0.68, (1.36, 1.28, 1.05))), "MULTIPLY")
+grass = p.mix(1.0, p.mix(0.45, p.tone(p.scan("leafy_grass", "diff", 7), 0.545, 0.88, 0.80), (0.040, 0.105, 0.036, 1)), p.ramp(turfy, (0.32, (0.55, 0.60, 0.55)), (0.5, (1, 1, 1)), (0.68, (1.36, 1.28, 1.05))), "MULTIPLY")
 grass = p.mix(1.0, grass, p.ramp(p.number("blot"), (0.25, (0.66, 0.74, 0.70)), (0.75, (1.16, 1.14, 0.98))), "MULTIPLY")
 grass = p.mix(1.0, grass, p.ramp(p.number("tint"), (0.0, (0.72, 0.85, 0.80)), (0.5, (1.0, 1.0, 0.9)), (1.0, (1.26, 1.18, 0.92))), "MULTIPLY")
 grass = p.mix(p.sum("MULTIPLY", p.number("bank"), 0.55), grass, (0.105, 0.090, 0.042, 1))  # last year's reed and sedge
 crop = p.mix(1.0, (0.046, 0.098, 0.030, 1), p.ramp(turfy, (0.35, 0.75), (0.65, 1.25)), "MULTIPLY")
 tar = p.mix(p.ramp(clods, (0.4, 0.0), (0.7, 1.0)), (0.105, 0.102, 0.098, 1), (0.165, 0.158, 0.150, 1))
+grass = p.mix(p.number("dune"), grass, (0.060, 0.066, 0.040, 1))
 c = p.mix(p.number("wheat"), soil, crop)
 c = p.mix(p.number("grassy"), c, grass)
 c = p.mix(p.number("gravel"), c, p.mix(1.0, (0.215, 0.200, 0.175, 1), p.ramp(clods, (0.35, 0.6), (0.65, 1.25)), "MULTIPLY"))
@@ -163,8 +166,15 @@ RED, SCARLET, YELLOW, LEMON, PINK, ROSE, WHITE, CREAM, PLUM, LILAC, ORANGE, SALM
 SORTS = [(RED, RED), (RED, RED), (SCARLET, SCARLET), (SCARLET, YELLOW), (YELLOW, YELLOW), (YELLOW, YELLOW), (YELLOW, ORANGE), (LEMON, LEMON), (PINK, PINK), (PINK, ROSE), (ROSE, WHITE), (WHITE, WHITE), (WHITE, WHITE), (CREAM, CREAM), (PLUM, PLUM), (LILAC, LILAC), (LILAC, ROSE), (ORANGE, ORANGE), (SALMON, ROSE), (WHITE, PINK)]
 STATES = ["full"] * 13 + ["open"] * 4 + ["thin"] * 2 + ["bud"] * 2 + ["headed"] * 3
 BED, STEP = 1.16, 1.50
+# the parcels at our feet, from left to right: sort, state, how many beds
+R, SC, Y, L, P, PR, W, PL, LI, O, SA, WP = 0, 2, 4, 7, 8, 9, 11, 14, 15, 17, 18, 19
+PLANNED = {
+    near_strip - 2: [(Y, "full", 9), (W, "full", 13), (P, "full", 8), (PL, "full", 6), (SC, "full", 12), (W, "headed", 7), (O, "full", 5), (Y, "open", 14), (R, "full", 10)],
+    near_strip - 1: [(R, "full", 15), (WP, "full", 6), (LI, "full", 8), (P, "full", 4), (R, "headed", 9), (SC, "full", 7), (L, "full", 5), (PL, "full", 4), (W, "full", 8)],
+    near_strip: [(LI, "full", 6), (Y, "full", 13), (SA, "bud", 5), (R, "full", 12), (W, "full", 7), (P, "full", 11), (PL, "full", 6), (Y, "full", 18)],
+}
 beds = []  # along, across (of the world's rows), length, turned, sort, state, height, shade
-TIERS = ((1, 60, 250, 6.0, 50), (2, 250, 760, 9.0, 40), (2, 760, 2100, 18.0, 26))
+TIERS = ((1, 60, 250, 2.0, 82), (2, 250, 760, 4.5, 60), (2, 760, 2100, 18.0, 34))
 at_all = {(t, s): [] for t in range(3) for s in tulip.STYLES}
 lots = np.random.default_rng(int(os.environ.get("TULIP_LOTS", "21")))
 WIDE = math.tan(math.radians(HALF)) * 1.12
@@ -178,26 +188,40 @@ for i in range(1, len(ALONG) - 3):
             continue
         n = int((b1 - b0) / STEP)
         b_at, k, last = b0 + STEP * (np.arange(n) + 0.5), 0, -1
+        planned = list(PLANNED.get(j, [])) if i == 1 else []
         while k < n:
             many = int(np.clip(lots.lognormal(1.95, 0.75), 2, 34))
-            cuts = [a0, a1] if lots.uniform() < 0.55 else [a0, a0 + (a1 - a0) * lots.uniform(0.2, 0.8), a1]
-            for c0, c1 in zip(cuts, cuts[1:]):
+            many = planned[0][2] if planned else many
+            cut = a1 + 99 if lots.uniform() < 0.55 else a0 + (a1 - a0) * lots.uniform(*((0.72, 0.95) if planned else (0.2, 0.8)))
+            two = []
+            for _ in range(2):
                 sort = int(lots.integers(len(SORTS)))
                 while SORTS[sort][0] == last:
                     sort = int(lots.integers(len(SORTS)))
                 last = SORTS[sort][0]
-                state, tall, shade = STATES[int(lots.integers(len(STATES)))], lots.uniform(0.84, 1.18), lots.uniform(0.82, 1.12)
-                for t, (close, near, far, long, _) in enumerate(TIERS):
-                    a = np.arange(c0 + long / 2, c1, long)
-                    b = b_at[k : k + many]
-                    a, b = (q.ravel() for q in np.meshgrid(a, b, indexing="ij"))
-                    block = np.floor((a - c0) / 18) * 18 + 9 + c0
-                    y_there = world(b, block)[1] if turned else world(block, b)[1]
-                    uu, vv = (b, a) if turned else (a, b)
-                    x, y = world(uu, vv)
-                    ok = (y_there > near) & (y_there <= far) & (np.abs(x) < y * WIDE + long + 2)
-                    if ok.any():
-                        at_all[t, state].append(np.stack([uu[ok], vv[ok], np.full(ok.sum(), sort), np.full(ok.sum(), tall), np.full(ok.sum(), shade), np.full(ok.sum(), float(turned))], -1))
+                two.append((sort, lots.integers(len(STATES)), lots.uniform(0.84, 1.18), lots.uniform(0.80, 1.14)))
+            if planned:
+                sort, state, many = planned.pop(0)
+                two[0] = (sort, STATES.index(state), *two[0][2:])
+                last = SORTS[two[1][0]][0]
+            two = np.array(two)
+            ran_out = cut + np.cumsum(lots.normal(0, 3.0, many)) + lots.normal(0, 5.0, many)  # the bulbs of one sort ran out at another place in every bed
+            for t, (close, near, far, long, _) in enumerate(TIERS):
+                a, w = (q.ravel() for q in np.meshgrid(np.arange(a0 + long / 2, a1, long), np.arange(len(b_at[k : k + many])), indexing="ij"))
+                b = b_at[k + w]
+                block = np.floor((a - a0) / 18) * 18 + 9 + a0
+                y_there = world(b, block)[1] if turned else world(block, b)[1]
+                uu, vv = (b, a) if turned else (a, b)
+                x, y = world(uu, vv)
+                ok = (y_there > near) & (y_there <= far) & (np.abs(x) < y * WIDE + long + 2)
+                lot = two[(a > ran_out[w]).astype(int)]
+                # inside a lot, too, it is not one: later in the wet, thinner on the sand
+                state = np.array(STATES)[lot[:, 1].astype(int)]
+                poor = m.over(blot, x, y, 330) + 0.6 * m.over(small, x, y, 60) + lots.normal(0, 0.5, len(x))
+                state = np.where((state == "full") & (poor < -1.75), "thin", np.where((state == "full") & (poor > 1.7), "open", state))
+                for name in np.unique(state[ok]):
+                    q = ok & (state == name)
+                    at_all[t, str(name)].append(np.stack([uu[q], vv[q], lot[q, 0], lot[q, 2], lot[q, 3], np.full(q.sum(), float(turned))], -1))
             k += many
 paint = tulip.colours(m)
 for (t, state), found in at_all.items():
@@ -212,13 +236,14 @@ for (t, state), found in at_all.items():
     ragged = 1.8 * m.over(small, b * 7.3, x * 0, 64)  # no two beds end at the same place
     ends = np.where(turned > 0, dv - 2.6 - WET[kv], du - np.where(IS_ROAD[ku] > 0, 9.5, 4.2)) - END - ragged
     edge = np.where(turned > 0, du - np.where(IS_ROAD[ku] > 0, 10.5, 5.2), dv - 3.6 - WET[kv])
-    ok = (yard(uu, vv) <= 0) & (ends > long / 2) & (edge > 0.4)
+    driven = np.abs((b % 27) - 13.5) < 0.76  # one bed in eighteen is left out, for the tractor
+    ok = ~driven & (yard(uu, vv) <= 0) & (ends > long / 2) & (edge > 0.4)
     x, y, b, sort, tall, shade, turned, n1, n2 = (q[ok] for q in (x, y, b, sort, tall, shade, turned, n1, n2))
     print("beds", near, state, len(x), flush=True)
     if not len(x):
         continue
-    vigour = np.clip(tall * (1 + 0.07 * n1 + 0.06 * n2), 0.6, 1.35)
-    at = m.spread(f"tulips {near} {state}", tulip.beds(m, close, state, paint, long * 1.02, BED, thick, 7 if long < 10 else 3), x, y, lambda x, y: ground(x, y) + 0.05, vigour, None, 0.0, 0.0, 0.0)
+    vigour = np.clip(tall * (1.05 + 0.08 * n1 + 0.08 * n2), 0.6, 1.4)
+    at = m.spread(f"tulips {near} {state}", tulip.beds(m, close, state, paint, long * 1.02, BED, thick, 12 if long < 3 else 7 if long < 10 else 3), x, y, lambda x, y: ground(x, y) + 0.05, vigour, None, 0.0, 0.0, 0.0)
     turn = np.zeros((len(x), 3), "f4")
     turn[:, 2] = math.pi / 2 - TURN + math.pi * rng.integers(0, 2, len(x)) + np.where(turned > 0, math.pi / 2, 0)
     at.data.attributes["turn"].data.foreach_set("vector", turn.ravel())
@@ -226,13 +251,13 @@ for (t, state), found in at_all.items():
     size[:, 0] = 1  # taller or shorter, wider or narrower, but as long as its place in the row
     size[:, 1] = np.clip(1 + 0.05 * n1 + 0.07 * m.over(small, b * 11.7, x * 0, 64), 0.74, 1.16)
     at.data.attributes["size"].data.foreach_set("vector", size.ravel())
-    pair = np.array(SORTS)[sort.astype(int)] * (shade * (1 + 0.05 * n2 + 0.04 * n1 + 0.04 * m.over(small, b * 17.3, x * 0, 64)))[:, None, None]
+    pair = np.array(SORTS)[sort.astype(int)] * (shade * (1 + 0.10 * n2 + 0.06 * n1 + 0.05 * m.over(small, b * 17.3, x * 0, 64)))[:, None, None]
     for key, c in (("hue_of", pair[:, 0]), ("tip_of", pair[:, 1])):
         at.data.attributes.new(key, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.clip(c, 0, 0.9).astype("f4").ravel())
 
 # ---- rough grass on banks and verges, and tufts that the cows leave
-green = dict(hue=0.527, sat=0.92, value=1.15, through=0.4)
-blade, reed = m.leaves("grass_medium_01", dry=0.15, cut="flat", **green), m.leaves("grass_medium_01", dry=0.85, cut="flat", hue=0.49, sat=0.8, value=1.2, through=0.4)
+green = dict(hue=0.548, sat=0.85, value=1.35, through=0.4)
+blade, reed = m.leaves("grass_medium_01", dry=0.15, cut="flat", **green), m.leaves("grass_medium_01", dry=0.85, cut="flat", hue=0.49, sat=0.8, value=1.7, through=0.4)
 tuft = lambda lod: m.plants("grass_medium_01", rf"01_(large|tall)_._LOD{lod}")  # noqa: E731
 
 
@@ -246,20 +271,20 @@ def reeds(x, y):
     return (cut > 0.35) & (ground(x, y) > WATER - 0.1) & (rng.uniform(size=len(x)) < 0.5 + 0.5 * m.over(small, x, y, 90))
 
 
-m.carpet("verge", [(60, 210, 0.7, 3, lambda: [(tuft(1), blade, 48, 0.4, 1.2, 0.8)]), (210, 700, 1.3, 3, lambda: [(tuft(2), blade, 9, 0.8, 1.8, 0.6)])], ground, EYE, HALF, on_verge, vary=0.5)
-m.carpet("reeds", [(60, 260, 0.45, 3, lambda: [(tuft(1), reed, 26, 1.0, 2.6, 0.7)]), (260, 800, 0.9, 3, lambda: [(tuft(2), reed, 10, 1.4, 3.0, 0.6)])], ground, EYE, HALF, reeds, vary=0.5)
+m.carpet("verge", [(60, 210, 0.7, 3, lambda: [(tuft(1), blade, 70, 0.3, 1.0, 0.8), (tuft(1), reed, 9, 0.5, 1.5, 1.2)]), (210, 700, 1.3, 3, lambda: [(tuft(2), blade, 9, 0.8, 1.8, 0.6)])], ground, EYE, HALF, on_verge, vary=0.5)
+m.carpet("reeds", [(60, 260, 0.45, 3, lambda: [(tuft(1), reed, 34, 0.8, 2.8, 0.7), (tuft(1), blade, 26, 0.6, 1.8, 0.7)]), (260, 800, 0.9, 3, lambda: [(tuft(2), reed, 10, 1.4, 3.0, 0.6)])], ground, EYE, HALF, reeds, vary=0.5)
 m.carpet("pasture", [(60, 420, 1.6, 3, lambda: [(tuft(2), blade, 3.5, 0.6, 1.5, 0.9)])], ground, EYE, HALF, lambda x, y: (KIND[relief(x, y)[2], relief(x, y)[3]] == GRASS) & ~on_verge(x, y) & (relief(x, y)[8] < 0.05) & (rng.uniform(size=len(x)) < 0.45 + 0.4 * m.over(small, x, y, 38)), vary=0.6)
 
 # ---- trees: along roads and round the farms, woods and villages far off
 wood = polder.trees(m)
-upright = lambda x, y: ground(x, y) * 0  # noqa: E731
+upright = lambda x, y: np.where(np.hypot(x, y) > 6000, ground(x, y), 0)  # noqa: E731
 
 
-def put(name, group, x, y, high, slim=1.0, weights=None):
+def put(name, group, x, y, high, slim=1.0, weights=None, sunk=0.0):
     x, y, high = np.asarray(x, "f8"), np.asarray(y, "f8"), np.asarray(high, "f8")
     ok = (y > 60) & (np.abs(x) < y * WIDE + 40)
     if ok.any():
-        at = m.spread(name, wood[group], x[ok], y[ok], upright, high[ok], weights, 0.05, 0.0, 0.03)
+        at = m.spread(name, wood[group], x[ok], y[ok], upright, high[ok], weights, 0.05 + sunk * high[ok], 0.0, 0.03)
         size = np.empty(ok.sum() * 3, "f4")
         at.data.attributes["size"].data.foreach_get("vector", size)
         size = size.reshape(-1, 3)
@@ -278,7 +303,8 @@ def rows_of(name, group, *way, tall, spread=0.12, slim=1.0, **more):
     put(name, group, x, y, np.clip(rng.normal(1, spread, len(x)), 0.5, 1.5) * tall, slim)
 
 
-rows_of("willows", "willow", 150, -42 + 4.3, 500, -42 + 4.3, tall=6.2, spread=0.16, apart=21, loss=0.3)
+q = np.array([172, 214, 231, 243, 290, 347, 356, 371, 392, 446, 455, 487], "f8")
+put("willows", "willow", *world(q, -42 + 4.3 + rng.normal(0, 0.5, len(q))), np.array([4.1, 6.4, 3.0, 5.4, 6.9, 4.6, 6.2, 3.4, 7.2, 5.0, 6.6, 5.6]))
 rows_of("willows 2", "willow", 560, -690 + 4, 990, -690 + 4, tall=6.0, spread=0.18, apart=13, loss=0.2)
 rows_of("road trees", "wood", 520, 170, 520, 760, tall=13, apart=15, loss=0.25)
 rows_of("road trees 2", "wood", 520, -1300, 520, -780, tall=12, apart=14, loss=0.2)
@@ -287,13 +313,13 @@ rows_of("poplars 2", "poplar", 1550, -1500, 1550, -700, tall=23, apart=9, loss=0
 rows_of("poplars 3", "poplar", 2150, -300, 2150, 1500, tall=22, apart=11, loss=0.2)
 rows_of("dyke trees", "wood", 1560, -260, 1560, 1700, tall=14, spread=0.25, apart=16, loss=0.35)
 # farther off: broken lines along roads, small woods, gardens
-x, y = m.places(1100, 9000, 12, HALF, 40)
+x, y = m.places(1100, 9000, 11, HALF, 40)
 uu, vv = rows(x, y)
 lines = np.minimum(np.abs(uu - 2800 - 0.10 * vv), np.minimum(np.abs(uu - 4100 + 0.16 * vv), np.minimum(np.abs(uu - 5100 - 0.05 * vv), np.abs(uu - 6400))))
 dense = m.over(small, x, y, 4200) + 0.5 * m.over(small, x, y, 1300)
-ok = ((lines < 26) & (rng.uniform(size=len(x)) < np.clip(0.45 + 0.45 * dense, 0.02, 1))) | ((dense > 2.1) & (rng.uniform(size=len(x)) < 0.85)) | (rng.uniform(size=len(x)) < 0.0008)
-put("far trees", "wood", x[ok], y[ok], np.clip(rng.lognormal(math.log(11), 0.38, ok.sum()), 3, 24), 1.5)
-ok = ((lines < 30) & (rng.uniform(size=len(x)) < 0.55) & (dense > -0.8)) | (dense > 2.1)
+ok = ((lines < 26) & (rng.uniform(size=len(x)) < np.clip(0.55 + 0.55 * dense, 0.0, 1))) | ((dense > 1.7) & (rng.uniform(size=len(x)) < 0.85)) | (rng.uniform(size=len(x)) < 0.0002)
+put("far trees", "wood", x[ok], y[ok], np.clip(rng.lognormal(math.log(11), 0.38, ok.sum()), 3, 24) * 1.2, 1.5, sunk=0.2)
+ok = ((lines < 30) & (rng.uniform(size=len(x)) < 0.55) & (dense > -0.8)) | (dense > 1.6)
 put("far scrub", "scrub", x[ok] + 5, y[ok], rng.uniform(2, 7, ok.sum()), 1.5)
 
 
@@ -345,9 +371,16 @@ polder.house(m, ground, light, *world(MILL_U + 22, MILL_V + 14), 1.8 - TURN, 9, 
 put("mill scrub", "scrub", *world(MILL_U + rng.normal(8, 12, 16), MILL_V + rng.normal(22, 13, 16)), rng.uniform(1.2, 3.8, 16))
 put("mill trees", "wood", *world(MILL_U + rng.normal(30, 6, 6), MILL_V + rng.normal(26, 13, 6)), rng.uniform(6, 11, 6))
 
+polder.poles(m, ground, light, [world(524.5, q) for q in np.arange(-900, 1100, 46.0)], 8.5)
+polder.poles(m, ground, light, [world(1005, q) for q in np.arange(-1300, 1300, 52.0)], 8.5)
+posts = [world(q, ACROSS[near_strip - 4] + 3.4) for q in np.arange(60, 500, 4.0)] + [world(541 + k * 4.0, -42 - 5.0) for k in range(110)] + [world(503.5, q) for q in np.arange(-262, -138, 4.0)]
+polder.fence(m, ground, light, posts, rng)
+polder.crates(m, ground, light, *world(501, -122), math.pi / 2 - TURN, 7, 2, 3, 41)
+polder.crates(m, ground, light, *world(499, 52), math.pi / 2 - TURN, 4, 2, 4, 42)
+
 # the sun of the lamp stands where the photographed one does, just outside the picture: 360 * (`face` - where it is in the photograph)
 if light == "night":  # the last sun, low from the side
-    m.photographed("belfast_sunset_puresky", -27.5, 3.2, 4.2, (1, 0.46, 0.20), 0.30, face=0.528, shown=0.75, angle=1.2)
+    m.photographed("belfast_sunset_puresky", -27.5, 4.6, 8.0, (1, 0.52, 0.25), 0.32, face=0.528, shown=0.75, angle=1.2)
 else:
-    m.photographed("farm_field_puresky", 122, 31, 7.4, (1, 0.92, 0.80), 0.66, face=0.975, shown=1.25)
+    m.photographed("farm_field_puresky", 97, 23, 10.5, (1, 0.90, 0.75), 0.52, face=0.975, shown=1.45)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

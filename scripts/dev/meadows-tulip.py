@@ -57,7 +57,7 @@ def plant(r, close, style):
             keep = np.repeat(r.uniform(size=6 if close == 1 else 4) > 0.3, len(petals) // (6 if close == 1 else 4))
             petals, up = petals[keep], up[keep]
         tip = np.array([[1, 0, lean[0] * 3], [0, 1, lean[1] * 3], [-lean[0] * 3, -lean[1] * 3, 1]])
-        size = r.uniform(0.82, 1.32) * (0.66 if bud else 1.0) * (1.0 if close == 1 else 1.15)
+        size = r.uniform(0.92, 1.42) * (0.66 if bud else 1.0) * (1.0 if close == 1 else 1.15)
         quads += list(petals @ tip.T * size + top)
         marks += list(up)
         bloom += [[0.45 if bud and style == "bud" else 1] * 4] * len(up)
