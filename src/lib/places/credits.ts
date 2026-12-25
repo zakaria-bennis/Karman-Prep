@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, Puglia, Mount Fuji, South Africa, Kilimanjaro, Queensland and western Washington",
+    land: "Serbia, Puglia, Mount Fuji, Bolivia, South Africa, Kilimanjaro, Queensland and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -217,6 +217,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "bluebell-wood": {
     name: "The bluebell wood",
     where: "A beech wood in May, grown flower by flower",
+  },
+  "salt-flat": {
+    name: "The salt flat",
+    where: "The Salar de Uyuni, Bolivia",
+    survey: "srtm",
   },
   "tulip-fields": {
     name: "The tulip fields",
