@@ -145,11 +145,12 @@ describe("the explanation", () => {
 
   it("leaves the blank open in a sentence the explanation quotes", () => {
     const { grammar } = GUIDES;
-    const steps = grammar.guide.steps.map((s) => ({
+    const guide = grammar.guide as { steps: object[] };
+    const steps = guide.steps.map((s) => ({
       ...s,
       say: "What is left is “the light ______ moths.”",
     }));
-    GUIDES.quoted = { ...grammar, guide: { ...grammar.guide, steps } };
+    GUIDES.quoted = { ...grammar, guide: { ...guide, steps } };
     const pane = showGuide("quoted");
     delete GUIDES.quoted;
     fireEvent.click(stepsOf(pane).at(-1)!);
