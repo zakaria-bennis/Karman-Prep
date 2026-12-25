@@ -21,8 +21,9 @@ import { panePlan } from "./pane-plan";
 import { PencilContext } from "./pencil-context";
 import { PencilStrip } from "./PencilStrip";
 import { isLastQuestion, PrimaryAction } from "./PrimaryAction";
-import { HintCard, useHint } from "./Hint";
-import { HintIcon } from "./icons";
+import { HintButton } from "./hints/HintButton";
+import { HintCard } from "./hints/HintCard";
+import { HintsContext, useHints } from "./hints/use-hints";
 import { QuestionArea } from "./QuestionArea";
 import { QuestionContent } from "./QuestionContent";
 import { QuestionHeader } from "./QuestionHeader";
@@ -212,18 +213,14 @@ export function QuizShell(props: QuizShellProps) {
   });
   const { toggleHighlighter, toggleBookmark, togglePencil, openReference } = tools;
   const [moreOpen, setMoreOpen] = useState(false);
-  const hint = useHint(q, mode, review, props.onHint);
-  // the Hint button sits beside Submit in the bottom bar (founder, 2026-11-26)
-  const hintButton = hint && (
-    <BarButton
-      icon={<HintIcon state={hint.open ? "on" : "off"} />}
-      word="Hint"
-      flow="row"
-      aria-expanded={hint.open}
-      aria-controls="quiz-hint"
-      onClick={hint.toggle}
-    />
-  );
+  const hints = useHints({
+    q,
+    mode,
+    review,
+    opened: props.hintsOpen,
+    onHint: props.onHint,
+    onFail: () => setSaveNotice("That did not go through. Try again."),
+  });
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
@@ -515,7 +512,9 @@ export function QuizShell(props: QuizShellProps) {
                           }}
                           dockTop={12}
                         >
-                          <ExplainedProvider value={explanation}>{c}</ExplainedProvider>
+                          <ExplainedProvider value={explanation}>
+                            <HintsContext.Provider value={hints}>{c}</HintsContext.Provider>
+                          </ExplainedProvider>
                         </CalculatorFrame>
                       )}
                       passage={
@@ -561,6 +560,7 @@ export function QuizShell(props: QuizShellProps) {
                             explanationFooter={tutorAsk}
                             explanationAsk={ask}
                             explanationWork={work.check}
+                            hints={hints?.open.length ? <HintCard hints={hints} /> : null}
                             missedBefore={props.missedBefore}
                             explanationAfter={props.explanationAfter}
                             onAnswer={answerWith}
@@ -588,7 +588,6 @@ export function QuizShell(props: QuizShellProps) {
                         {toolTip}
                       </p>
                     )}
-                    {hint && <HintCard hint={hint} />}
                     {saveNotice && (
                       <p role="alert" className={styles.saveNotice}>
                         {saveNotice}
@@ -617,10 +616,10 @@ export function QuizShell(props: QuizShellProps) {
                       onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
                       centre={checking ? <span aria-hidden="true" /> : progress}
                       primary={
-                        hintButton ? (
+                        hints ? (
                           // side by side: the bar spreads what stands on its own (founder, 2026-12-25)
                           <div className={styles.barEnd}>
-                            {hintButton}
+                            <HintButton key={q.id} hints={hints} />
                             {primary}
                           </div>
                         ) : (

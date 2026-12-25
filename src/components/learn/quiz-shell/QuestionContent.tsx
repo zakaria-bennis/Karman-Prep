@@ -38,6 +38,8 @@ export type QuestionContentProps = {
   explanationAside?: boolean;
   /** Closes the explanation (Send to tutor, for a tutored student). */
   explanationFooter?: ReactNode;
+  /** The hints opened so far, under the answers. */
+  hints?: ReactNode;
   explanationAsk?: AskAbout;
   explanationWork?: WorkCheck;
   /** The student has missed a question like this one already. */
@@ -107,6 +109,7 @@ export function QuestionContent(p: QuestionContentProps) {
           pickOffer={p.pickOffer}
         />
       )}
+      {p.hints}
       {graded && review && !p.explanationAside && (
         <Explanation
           q={q}

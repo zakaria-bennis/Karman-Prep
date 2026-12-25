@@ -1,26 +1,37 @@
-/* /dev/hint-looks only: three hints under the answers, on the quiz's own page. */
-.mock {
+/* The three hints (founder, 2026-12-25): the bulb on the button, its light, the yellow glass under the
+   answers and the marks on the question. The yellow is the hints' own, by his word. */
+.bulb,
+.card,
+.marks {
+  --night: 0;
+  --gold: #eda100;
+  --gold-hot: #ffd55c;
+  --gold-card: linear-gradient(165deg, rgb(255 222 120 / 0.72), rgb(255 208 92 / 0.6));
+  --gold-line: rgb(214 144 0 / 0.55);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-kp-mode="light"])) :is(.bulb, .card, .marks) {
+    --night: 1;
+    --gold: #ffd257;
+    --gold-hot: #fff3c4;
+    /* over a night sky a thin yellow turns gray, so the glass itself is warm */
+    --gold-card: linear-gradient(165deg, rgb(196 142 18 / 0.6), rgb(134 95 12 / 0.62));
+    --gold-line: rgb(255 214 110 / 0.5);
+  }
+}
+:global(:root[data-kp-mode="dark"]) :is(.bulb, .card, .marks) {
+  --night: 1;
   --gold: #ffd257;
   --gold-hot: #fff3c4;
   /* over a night sky a thin yellow turns gray, so the glass itself is warm */
   --gold-card: linear-gradient(165deg, rgb(196 142 18 / 0.6), rgb(134 95 12 / 0.62));
   --gold-line: rgb(255 214 110 / 0.5);
 }
-:global(html[data-kp-mode="light"]) .mock {
-  --gold: #eda100;
-  --gold-hot: #ffd55c;
-  --gold-card: linear-gradient(165deg, rgb(255 222 120 / 0.72), rgb(255 208 92 / 0.6));
-  --gold-line: rgb(214 144 0 / 0.55);
-}
-.mock :global(#quiz-hint),
-.mock :global([aria-controls="quiz-hint"]) > svg:not([data-pull-bulb]) {
-  display: none;
-}
 /* after the last hint the button rests, and its bulb stays on */
-.mock :global([aria-controls="quiz-hint"]):disabled {
-  opacity: 1;
+.spent {
+  cursor: default;
 }
-.mock :global([aria-controls="quiz-hint"]):disabled > span {
+.spent > span {
   opacity: 0.45;
 }
 
@@ -140,7 +151,7 @@
   color: color-mix(in srgb, var(--quiz-text) 90%, transparent);
 }
 
-/* the light round the plan's card at the end of the level check (exam/ending.module.css), in yellow */
+/* the light round the plan's card at the end of the level check (../../exam/ending.module.css), in yellow */
 @property --hint-turn {
   syntax: "<angle>";
   inherits: true;
@@ -206,17 +217,17 @@
 }
 
 /* the words a hint is about, lit one line after the other */
-.focus {
+.marks {
   position: absolute;
   z-index: -1;
   inset: 0;
   pointer-events: none;
 }
 /* a highlight that stands on a bright line and fades upward */
-.focus i {
+.marks i {
   position: absolute;
 }
-.focus b {
+.marks b {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -229,13 +240,13 @@
   );
   animation: sweep 0.5s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--late) + 0.3s) both;
 }
-/* (Focus.tsx: whenSeen) */
-.focus i:not([data-seen]) b,
-.focus i:not([data-seen]) b::after {
+/* (HintMarks.tsx: whenSeen) */
+.marks i:not([data-seen]) b,
+.marks i:not([data-seen]) b::after {
   animation-play-state: paused;
 }
 /* a shine that crosses the words twice, then leaves them in peace */
-.focus b::after {
+.marks b::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -261,16 +272,73 @@
     translate: 110% 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .orbit,
-  .orbit[data-new],
-  .focus b {
-    animation: none;
-  }
-  .wash,
-  .orbit::before,
-  .orbit b,
-  .focus b::after {
-    display: none;
-  }
+/* reduced motion, from the device or the portal's own setting (../motion.ts) */
+.orbit[data-still],
+.marks[data-still] b {
+  animation: none;
+}
+.orbit[data-still]::before,
+.orbit[data-still] b,
+.marks[data-still] b::after {
+  display: none;
+}
+
+/* the bulb on the button, and its cord */
+.bulb {
+  flex: none;
+  width: 25px;
+  height: 31px;
+  margin: 2px -1px -2px 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ink {
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.wire {
+  stroke: currentColor;
+  stroke-width: 0.7;
+  opacity: 0.55;
+}
+.cord {
+  stroke: currentColor;
+  stroke-width: 0.95;
+}
+.bead {
+  fill: currentColor;
+}
+.glass,
+.halo {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.bulb[data-lit] .glass {
+  opacity: 1;
+  transition-duration: 70ms;
+}
+.bulb[data-lit] .halo {
+  opacity: 0.5;
+  transition-duration: 70ms;
+}
+.bulb[data-lit] .wire {
+  stroke: #7a4b00;
+  opacity: 0.8;
+}
+
+/* The lamp's light over the page. By night it adds to what it falls on; by day, when nothing can be made
+   brighter, it warms it (use-glow.ts). Words under it stay as dark or as light as they were. */
+.glow {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.glow[data-on] {
+  display: block;
 }

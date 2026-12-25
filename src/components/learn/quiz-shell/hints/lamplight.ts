@@ -27,14 +27,16 @@ void main(){
   gl_FragColor = vec4(mix(deep, warm, a * a) * o, o);
 }`;
 
+type Look = { deep: number[]; warm: number[]; most: number };
 export type Lamplight = {
-  size(width: number, height: number): void;
+  /** False once the device has taken the drawing surface back. */
+  ready(): boolean;
+  size(width: number, height: number, look: Look): void;
   draw(pools: Pool[]): void;
 };
-type Look = { deep: number[]; warm: number[]; most: number };
 
 /** Null where the device cannot draw it; the hint then simply opens. */
-export function lamplight(canvas: HTMLCanvasElement, look: () => Look): Lamplight | null {
+export function lamplight(canvas: HTMLCanvasElement): Lamplight | null {
   const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false });
   if (!gl) return null;
   const program = gl.createProgram()!;
@@ -57,13 +59,13 @@ export function lamplight(canvas: HTMLCanvasElement, look: () => Look): Lampligh
   const at = (name: string) => gl.getUniformLocation(program, name);
   const list = new Float32Array(POOLS * 4);
   return {
-    size(width, height) {
+    ready: () => !gl.isContextLost(),
+    size(width, height, { deep, warm, most }) {
       // light has no fine detail: a third of the screen's points is plenty
       const scale = 1 / 3;
       canvas.width = Math.ceil(width * scale);
       canvas.height = Math.ceil(height * scale);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      const { deep, warm, most } = look();
       gl.uniform2f(at("page"), width, height);
       gl.uniform1f(at("scale"), scale);
       gl.uniform3fv(at("deep"), deep);

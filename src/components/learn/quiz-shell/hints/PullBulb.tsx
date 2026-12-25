@@ -2,8 +2,7 @@
 // The Hint button's light bulb, with the cord that turns it on. The cord is a weight on a string: a press
 // draws it down, letting go lights the bulb, and the cord springs back up and swings to rest.
 import { useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-import styles from "./light.module.css";
+import styles from "./hints.module.css";
 
 const ROOT = { x: 15.3, y: 18 };
 const REST = 7.6;
@@ -11,9 +10,9 @@ const DRAW = 6.5;
 /** A quick tap still shows the cord going down. */
 const SHORTEST = 110;
 
-type Props = { button: HTMLElement; lit: boolean; still: boolean; onLight(): void };
+type Props = { lit: boolean; still: boolean; onLight(): void };
 
-export function PullBulb({ button, lit, still, onLight }: Props) {
+export function PullBulb({ lit, still, onLight }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const cord = useRef<SVGPathElement>(null);
   const bead = useRef<SVGGElement>(null);
@@ -23,6 +22,9 @@ export function PullBulb({ button, lit, still, onLight }: Props) {
   });
 
   useEffect(() => {
+    const button = svg.current?.closest("button");
+    if (!button) return;
+    const spent = () => button.getAttribute("aria-disabled") === "true";
     const at = { long: 0, speed: 0, turn: 0, spin: 0 };
     let [held, since, frame, last] = [false, 0, 0, 0];
     let wait: ReturnType<typeof setTimeout> | undefined;
@@ -58,7 +60,7 @@ export function PullBulb({ button, lit, still, onLight }: Props) {
       frame = requestAnimationFrame(step);
     };
     const down = () => {
-      if (held || button.hasAttribute("disabled")) return;
+      if (held || spent()) return;
       held = true;
       since = performance.now();
       run();
@@ -71,6 +73,7 @@ export function PullBulb({ button, lit, still, onLight }: Props) {
     };
     const press = () => {
       clearTimeout(wait);
+      if (spent()) return;
       if (still) return light.current();
       down();
       wait = setTimeout(
@@ -80,7 +83,7 @@ export function PullBulb({ button, lit, still, onLight }: Props) {
           // the bulb flares as it comes on
           svg.current
             ?.querySelector("[data-halo]")
-            ?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, {}], {
+            ?.animate?.([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, {}], {
               duration: 620,
               easing: "ease-out",
             });
@@ -107,9 +110,9 @@ export function PullBulb({ button, lit, still, onLight }: Props) {
       window.removeEventListener("pointerup", away);
       window.removeEventListener("pointercancel", away);
     };
-  }, [button, still]);
+  }, [still]);
 
-  return createPortal(
+  return (
     <svg
       ref={svg}
       className={styles.bulb}
@@ -144,7 +147,6 @@ export function PullBulb({ button, lit, still, onLight }: Props) {
       <g ref={bead}>
         <path className={styles.bead} d="M-.55-.3h1.100l.75 2.300a1.300 1.300 0 0 1-2.600 0z" />
       </g>
-    </svg>,
-    button
+    </svg>
   );
 }

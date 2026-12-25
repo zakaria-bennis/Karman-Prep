@@ -8,7 +8,7 @@ The list they come from is `prototypes/AI-PLAN-2026-12-24.md`. They are built in
 | Feature                                 | What it uses                                     | What it adds                                                                            |
 | --------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | 1. Control page, and "This looks wrong" | The answer a student doubted                     | A doubted note is set aside until the founder decides; his correction teaches the tutor |
-| 2. Three hints, one at a time           | The student's open notes choose the first hint   | How many hints it took, so a right answer with help is not counted as known             |
+| 2. Three hints, one at a time           | The question's own explanation, once published   | How many hints it took, so a right answer with help is not counted as known             |
 | 3. Photo of paper work                  | The same checker as writing on the screen        | The step that went wrong, as a note on that skill (writing too: it keeps none today)    |
 | 4. Exam note for parents                | `heldSkills`: an old mistake, right in this exam | One sentence to the parent, from stored facts; never a note word for word               |
 | 5. Teach this week (schools)            | The notes and misses of a class, counted         | An assignment, whose answers come back to each student's plan                           |
@@ -35,3 +35,22 @@ explanation they open, and the tutor is given it whenever anyone asks about that
 told it was checked. A settled report is deleted after 90 days, and all of a student's go with their account.
 
 **Cost.** `ai_spend` by day and by part, against the day's cap.
+
+## 2. Three hints, one at a time
+
+Practice only, before the answer is in: never a test, and never the Daily 10. The design is the founder's
+(2026-12-25): yellow glass under the answers with a light going round it, a pull cord on the button's bulb
+whose light goes into the hint, and the key words standing on a gold line, never on a choice.
+
+**The words.** Nothing is written or paid for while a student works (`src/lib/hints/hints.ts`). Hint 1 is the
+question's own hint. Hints 2 and 3 are the first steps of its new explanation, while they give nothing away:
+the list ends at the last step, or at the first one that is long, speaks of a choice, or says a word only the
+right choice has. So a question has one, two or three, and gains them the day its explanation is published.
+Of the 5,910 explanations finished by Dec 25: three for 1,880, two for 1,826, one for 2,204.
+
+**What the student's notes do not do.** They do not choose the order: each hint builds on the one before it.
+And no hint speaks of an earlier week; "that is barely a hint" (founder).
+
+**What it adds.** The server notes every press on the run (`quiz_runs.hints_taken`). An answer after a hint is
+saved as such even if the page was reloaded in between, which used to be lost, and `used_hint` already reaches
+the levels, the study plan and the tutor. A reload also brings the opened hints back.

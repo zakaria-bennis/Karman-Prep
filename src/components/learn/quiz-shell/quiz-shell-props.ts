@@ -1,4 +1,5 @@
 // What a host hands the one question screen (QuizShell.tsx). Kept apart so the shell stays small.
+import type { HintsGiven } from "@/lib/hints/hints";
 import type { WorkHost } from "./work/work-state";
 import type { ReactNode } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
@@ -80,9 +81,11 @@ export type QuizShellProps = {
   /** Second chances the student holds. After a miss graded in front of them, the explanation
    *  offers one (one a set); `onUse` resolves true once it is spent. */
   rescue?: { left: number; onUse(questionId: string): Promise<boolean> };
-  /** The student opened a question's hint (practice modes; the answer then does not count toward
-   *  the skill's level). */
-  onHint?(questionId: string): void;
+  /** The student opened a hint, `count` in all (practice modes; the answer then does not count toward the
+   *  skill's level). Resolves with every hint the question has, or null when it did not go through. */
+  onHint?(questionId: string, count: number): Promise<HintsGiven | null>;
+  /** Hints opened before the page was loaded again, by question id. */
+  hintsOpen?: Readonly<Record<string, HintsGiven>>;
   /** Questions already put right with a second chance (their dots show it). */
   rescued?: Readonly<Record<string, true>>;
 };

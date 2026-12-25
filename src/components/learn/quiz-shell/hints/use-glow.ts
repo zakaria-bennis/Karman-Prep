@@ -2,13 +2,13 @@
 // The bulb's light. It fills the part of the screen round the lamp for a moment; then the hint draws it in,
 // the nearest light first, until none is left outside. The hint is looked up on every frame, since the page
 // may still be scrolling under it.
-import { useEffect, useRef } from "react";
-import { lamplight, POOLS, type Lamplight, type Pool } from "./lamplight";
-import styles from "./light.module.css";
+import { useEffect, useRef, type RefObject } from "react";
+import { lamplight, POOLS, type Pool } from "./lamplight";
+import type { Touch } from "./use-hints";
+import styles from "./hints.module.css";
 
-/** Where the light went in, in the card's own measure. */
-export type Touch = { x: number; y: number };
-type Props = { run: number; card(): HTMLElement | null; onArrive(touch: Touch): void };
+/** `run`: which hint the light is going to; 0 is none. */
+type Props = { run: number; card: RefObject<HTMLElement | null>; onArrive(touch: Touch): void };
 
 /** ms: how long the light takes to spread, when the hint starts to draw it in, and how long that takes. */
 const OUT = 260;
@@ -24,9 +24,9 @@ const part = (t: number, from: number, long: number) => clamp((t - from) / long,
 const smooth = (p: number) => p * p * (3 - 2 * p);
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 
-function places(card: HTMLElement) {
-  const bulb = document.querySelector("[data-pull-bulb]")!.getBoundingClientRect();
-  const bar = document.querySelector('[data-quiz-bar="bottom"]')!.getBoundingClientRect();
+function places(card: HTMLElement, lampAt: Element) {
+  const bulb = lampAt.getBoundingClientRect();
+  const bar = lampAt.closest("[data-quiz-bar]")?.getBoundingClientRect() ?? bulb;
   const box = card.getBoundingClientRect();
   const lamp = { x: bulb.left + bulb.width / 2, y: bulb.top + bulb.height * 0.3 };
   // a hint still coming up from under the bar is met at the bar's edge
@@ -43,42 +43,50 @@ const AROUND = Array.from({ length: POOLS - 1 }, (_, i) => {
   return { x, y: y > 0 ? y * 0.3 : y, size: 0.26 + 0.3 * far, strong: 0.13 * (1 - far * 0.72) };
 });
 
-export function Glow({ run, card, onArrive }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const lamp = useRef<Lamplight | null>(null);
-  const calls = useRef({ card, onArrive });
+/** One lamp for the page, made when the first hint is asked for: a browser gives out only a few. */
+let lamp: { canvas: HTMLCanvasElement; light: ReturnType<typeof lamplight> } | null = null;
+function theLamp() {
+  if (!lamp || !lamp.canvas.isConnected) {
+    const canvas = document.createElement("canvas");
+    canvas.className = styles.glow;
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.append(canvas);
+    lamp = { canvas, light: lamplight(canvas) };
+  }
+  return lamp;
+}
+
+export function useGlow({ run, card, onArrive }: Props) {
+  const told = useRef(onArrive);
   useEffect(() => {
-    calls.current = { card, onArrive };
+    told.current = onArrive;
   });
   useEffect(() => {
-    if (!canvas.current) return;
-    const night = () => document.documentElement.dataset.kpMode !== "light";
-    lamp.current = lamplight(canvas.current, () => (night() ? NIGHT : DAY));
-  }, []);
-
-  useEffect(() => {
-    const c = canvas.current;
-    if (!run || !c) return;
+    const bulb = document.querySelector("[data-pull-bulb]");
+    if (!run) return;
     let there = false;
     const arrive = () => {
-      const at = calls.current.card();
+      const at = card.current;
       if (there || !at) return;
       there = true;
-      const { box, foot, mouth } = places(at);
-      calls.current.onArrive({ x: mouth - box.left, y: clamp(foot - box.top, 0, box.height) });
+      if (!bulb) return told.current({ x: at.offsetWidth / 2, y: at.offsetHeight });
+      const { box, foot, mouth } = places(at, bulb);
+      told.current({ x: mouth - box.left, y: clamp(foot - box.top, 0, box.height) });
     };
-    const light = lamp.current;
-    if (!light) return arrive();
-    light.size(innerWidth, innerHeight);
+    const { canvas: c, light } = theLamp();
+    if (!bulb || !light?.ready()) return arrive();
+    const night = getComputedStyle(bulb).getPropertyValue("--night").trim() === "1";
+    c.style.mixBlendMode = night ? "screen" : "multiply";
+    light.size(innerWidth, innerHeight, night ? NIGHT : DAY);
     // a strong bulb, but a small one: about four of the button's own heights
     const reach = clamp(innerWidth * 0.13, 105, 175);
     const began = performance.now();
     let frame = 0;
     const draw = (now: number) => {
-      const at = calls.current.card();
+      const at = card.current;
       if (!at) return;
       const t = Math.max(0, now - began);
-      const { lamp: from, box, foot, mouth } = places(at);
+      const { lamp: from, box, foot, mouth } = places(at, bulb);
       const out = easeOut(part(t, 0, OUT));
       const deep = Math.min(box.height * 0.5, 46);
       const off = Math.hypot(from.x - mouth, from.y - foot);
@@ -117,6 +125,5 @@ export function Glow({ run, card, onArrive }: Props) {
       clearTimeout(late);
       delete c.dataset.on;
     };
-  }, [run]);
-  return <canvas ref={canvas} className={styles.glow} aria-hidden="true" />;
+  }, [run, card]);
 }
