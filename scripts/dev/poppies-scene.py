@@ -13,6 +13,8 @@ import os
 import sys
 
 import numpy as np
+from scipy.sparse import csc_matrix, diags
+from scipy.sparse.linalg import spsolve
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "places")]
@@ -23,6 +25,57 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "3.6:1.5:25").split(":"))
 kit.start()
 SPOT = (373000, 3841500, 200)
+# The California Aqueduct winds along these hills, dead level: seen from here its banks are lines drawn with a ruler, and its
+# cuts dark patches with corners. The view is of the hills as they were before it: its bed is filled in from both sides.
+CANAL = [
+    (369806, 3841434), (369806, 3841354), (369966, 3841174), (370066, 3841034), (370206, 3840874), (370306, 3840694),
+    (370426, 3840626), (370586, 3840702), (370766, 3840634), (371006, 3840586), (371246, 3840614), (371406, 3840602),
+    (371466, 3840494), (371506, 3840314), (371586, 3840246), (371766, 3840274), (371966, 3840154), (372166, 3840006),
+    (372326, 3840034), (372526, 3839914), (372686, 3839734), (372746, 3839634), (372926, 3839534), (373146, 3839374),
+    (373166, 3839034), (372966, 3838834), (372686, 3838734), (372486, 3838594), (372426, 3838314), (372346, 3838154),
+    (372206, 3837954),
+]
+
+
+def by_canal(reach=62):
+    """How much of the survey round Antelope Valley is the canal's, 0 to 1, on the survey's own grid."""
+    import cv2
+
+    z, west, north, step = whole(PLACE)
+    line = np.array([((e - west) / step - 0.5, (north - n) / step - 0.5) for e, n in CANAL], "f4").round().astype("i4")
+    out = np.zeros(z.shape, "u1")
+    cv2.polylines(out, [line], False, 1, thickness=int(2 * reach / step))
+    return desert.gaussian_filter(out.astype("f4"), 3)
+
+
+def filled(name):
+    """The survey without the canal: what lies on both sides runs on through it, with slow folds of its own."""
+    z, west, north, step = whole(name)
+    if name != PLACE:
+        return z, west, north, step
+    hole = np.isnan(z)
+    z = np.where(hole, np.nanmin(z), z)
+    gone = np.pad((by_canal() > 0.3)[1:-1, 1:-1], 1)
+    at = -np.ones(z.shape, "i8")
+    at[gone] = np.arange(gone.sum())
+    rows, cols = np.nonzero(gone)
+    left, right, known = [], [], np.zeros(len(rows))
+    for down, over in ((0, 1), (0, -1), (1, 0), (-1, 0)):  # every point the mean of its four neighbours: no step at the edge
+        beside = at[rows + down, cols + over]
+        inside = beside >= 0
+        left.append(np.flatnonzero(inside)), right.append(beside[inside])
+        known += np.where(inside, 0, z[rows + down, cols + over])
+    left, right = np.concatenate(left), np.concatenate(right)
+    n = len(rows)
+    fill = z.astype("f8")
+    fill[gone] = spsolve(diags([4.0], [0], (n, n), "csc") - csc_matrix((np.ones(len(left)), (left, right)), (n, n)), known)
+    folds = desert.soft((1024, 1024), 7, 21, 2.2)[np.arange(z.shape[0])[:, None] % 1024, np.arange(z.shape[1])[None] % 1024]
+    out = fill + folds * np.clip(desert.gaussian_filter(gone.astype("f4"), 5) * 2 - 1, 0, 1)
+    return np.where(hole, np.nan, out).astype("f4"), west, north, step
+
+
+PLACE, whole = "poppies", desert.survey
+desert.survey = filled
 
 
 class Hills(desert.Land):
@@ -68,8 +121,8 @@ def blooms(x, y):
     # lupines stand in loose drifts that run away from the one who looks, wide here and thin there, torn, with poppies in them:
     # seen from this low, one that lay across the plain would be a stripe drawn with a ruler
     bent = x + 9 * middle(x, y) + 4 * small(x, y), y + 14 * flow(9, 80)(x, y)
-    blue = flow(5, 62, 3.4, 1.15)(*bent) + 0.75 * flow(10, 21, 1.8, 0.8)(*bent) + 0.55 * small(x, y) + 0.45 * tiny(x, y)
-    blue = np.clip((blue - 0.92) / 0.9, 0, 1) * 0.85
+    blue = flow(5, 40, 3.2, 1.05)(*bent) + 0.80 * flow(10, 15, 2.0, 0.8)(*bent) + 0.55 * small(x, y) + 0.45 * tiny(x, y)
+    blue = np.clip((blue - 0.86) / 0.9, 0, 1) * 0.85
     gold = np.clip((flow(6, 90, 2.6, -0.4)(x, y) + 0.3 * small(x, y) - 0.75) / 0.5, 0, 1) * (1 - blue)
     return poppy * (1 - 0.85 * blue) * (1 - 0.6 * gold), blue, gold
 
@@ -78,7 +131,7 @@ steep = land.slope(x, y, 10)
 e, n = land.spot(x, y)
 turned = (land.at(x + 8, y) - land.at(x - 8, y)) / 16  # one side of a hill has more of them than the other
 poppy, blue, gold = blooms(x, y)
-hill = np.clip((y - 350) / 400, 0, 1)
+hill = np.clip((y - 520 - 90 * wide(x, y)) / 420, 0, 1)
 poppy = np.clip(poppy * (1 - hill) + hill * poppy * np.clip(0.85 + 2.4 * turned, 0.12, 1.2), 0, 1)
 afar = np.clip((np.hypot(x, y) - 25) / 120, 0, 1)
 colours = np.array([(0.66, 0.175, 0.014), (0.20, 0.145, 0.27), (0.56, 0.41, 0.055)])
@@ -94,6 +147,8 @@ tint = (kinds @ colours) / (kinds.sum(-1, keepdims=True) + 1e-4)
 # the hills as they were on 14 April 2019, in the great bloom: the satellite's colours its
 # green folds and bare crests; where it was brightest there our flowers stand thickest
 true_ = importlib.import_module("deserts-truth").Seen("poppies").colour(land, x, y)
+water = desert.map_coordinates(by_canal(80), [(3850000 - n) / 4 - 0.5, (e - 366000) / 4 - 0.5], order=1, mode="nearest")[..., None]
+true_ = true_ + water * (np.stack([desert.gaussian_filter(true_[..., k] * (1 - water[..., 0]), (40, 80)) / (desert.gaussian_filter(1 - water[..., 0], (40, 80)) + 1e-3) for k in range(3)], -1) - true_)
 grey = true_ @ np.array((0.3, 0.6, 0.1))
 around_ = desert.gaussian_filter(grey, (14, 30))
 true_ = true_ * (np.clip(grey, 0.72 * around_, 1.18 * around_) / np.maximum(grey, 1e-3))[..., None]  # the canal's concrete is left out, and dark plots with corners
