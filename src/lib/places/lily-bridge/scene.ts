@@ -8,17 +8,6 @@ const shader = /* glsl */ `
 #define CURRENT 0.
 #define REACH .02
 #define BED 0.
-// the evening's lilies lie in other spots than the day's, so the mask holds both lights (scripts/dev/lily-bridge-mask.py)
-float held(ivec2 p) {
-  int both = int(texelFetch(uDepth, clamp(p, ivec2(0), textureSize(uDepth, 0) - 1), 0).b * 255. + .5);
-  return mix(float(both & 15), float(both >> 4), uLight) / 15.;
-}
-float ours(vec2 at) {
-  vec2 p = at * vec2(textureSize(uDepth, 0)) - .5, f = fract(p);
-  ivec2 q = ivec2(floor(p));
-  return mix(mix(held(q), held(q + ivec2(1, 0)), f.x), mix(held(q + ivec2(0, 1)), held(q + ivec2(1, 1)), f.x), f.y);
-}
-#define mask ours
 ${STREAM}
 ${ALIVE}
 // a breath of wind that wanders over the pond
@@ -57,30 +46,41 @@ vec3 lanterns(vec3 light, vec2 at) {
   }
   return mix(mix(own + warm * round_, body.rgb, body.a), light, uLight);
 }
+vec2 straight; // where we look, before the wind and the water bend it
 vec2 stir(vec2 at, float far) {
+  straight = at;
   vec2 sway = lean(at, far, .0020);
   // a leaf never borrows from the lantern or the rail beside it
   vec2 to = at + sway * smoothstep(.1, .6, min(leafy(at + sway), leafy(at + sway * .5)));
   float w = wet(at);
   if (w > 0.) {
     vec2 p = onWater(look(at), 0.);
-    vec2 by = mirrored(at, ripples(p, far) * .0014 * (.35 + 1.1 * breath(at, far)));
+    // seen this flat, a ripple moves the mirror up and down and hardly sideways: by the sine of the angle we look down at
+    float flat_ = min(uEye / far / .55, 1.);
+    vec2 by = mirrored(at, ripples(p, far) * vec2(flat_, 1.) * .0055 * (.35 + 1.1 * breath(at, far)));
     by += rings(p, vec4(-2., 5., 3., 11.), 9., .0020);
     // never reach onto a stalk or the far bank
     to += by * w * wet(at + by);
   }
   return to;
 }
+// so much green is strong already: the camera's full colours would make them a postcard
+vec3 quiet(vec3 light) { return mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.64, .62, uLight)); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
   // a wave that leans toward us shows more of the pond, one that leans away more of the sky
   if (w > 0.) light *= 1. + clamp(ripples(onWater(dir, 0.), far).y * .13, -.25, .25) * w;
-  // so much green is strong already: the camera's full colours would make them a postcard
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.64, .62, uLight));
+  light = quiet(light);
   light *= mix(1.9, 1., uLight); // dusk as the eye finds it once it is used to the dark
   light = lanterns(light, at);
   return airlight(light, dir, min(far, 400.), 20000., mix(vec3(.008, .010, .014), vec3(.50, .54, .58), uLight));
+}
+/** The willow strands before the bridge: they sway, and the wood behind them stays as it is. */
+vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
+  vec4 leaves_ = front(straight + swayed(straight, 10.) * .0020);
+  vec3 own = quiet(leaves_.rgb) * mix(1.9, 1., uLight);
+  return mix(light, own, leaves_.a);
 }
 `;
 

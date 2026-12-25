@@ -1,15 +1,9 @@
 {
   "name": "Lily bridge",
   "where": "A garden pond, after France",
-  "step": 5,
-  "note": "Waiting for your yes or no. The blind test misses: 97 by day (limit 93), 93 in the evening (limit 88). The ripples tremble in place instead of travelling; and willow strands freeze where they hang before the rail: both would need a new drawing. All measured limits are met",
-  "day": [
-    96,
-    97
-  ],
-  "evening": [
-    93,
-    93
-  ],
+  "step": 2,
+  "note": "One new drawing, after your wish for more work: ripples that travel, willow strands that sway in front of the rail. Both work in a small draft; the full picture is being drawn",
+  "day": [],
+  "evening": [],
   "since": "2026-12-25T16:00:00Z"
 }

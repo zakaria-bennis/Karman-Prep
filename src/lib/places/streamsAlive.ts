@@ -12,10 +12,8 @@ export const ALIVE = /* glsl */ `
 #define DOWNWIND 1.
 #endif
 float chance(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
-/** Leaves and reeds lean with a gust that crosses the picture, and sway back. "reach": in pictures, near the eye. */
-vec2 lean(vec2 at, float far, float reach) {
-  float leaf = leafy(at);
-  if (leaf <= 0.) return vec2(0.);
+/** How a gust that crosses the picture bends what hangs or stands "far" away, and how that sways back. */
+vec2 swayed(vec2 at, float far) {
   float near = 1. / (1. + far * .045);
   // the gust itself, then each stalk's own answer to it, a little late
   float gust = noise(vec2(at.x * .32 - DOWNWIND * uTime * .32 * 1.5 / (2. * uHalf * max(far, 4.)), .37 + uTime * .0034)) - .42;
@@ -24,7 +22,12 @@ vec2 lean(vec2 at, float far, float reach) {
   float spring = .20 + abs(gust) * 1.1;
   vec2 sway = vec2(gust * 5. + (sin(uTime * 4.1 + own) + .5 * sin(uTime * 6.3 + own * 1.7)) * spring,
                    sin(uTime * 3.3 + own * 1.3) * spring * .35 + abs(gust) * .5);
-  return leaf * reach * near * sway;
+  return near * sway;
+}
+/** Leaves and reeds lean with it. "reach": in pictures, near the eye. */
+vec2 lean(vec2 at, float far, float reach) {
+  float leaf = leafy(at);
+  return leaf <= 0. ? vec2(0.) : leaf * reach * swayed(at, far);
 }
 /** Where on the level water at height "level" the view meets it, in metres. */
 vec2 onWater(vec3 dir, float level) { return dir.xy * ((uEye - level) / max(-dir.z, .004)); }

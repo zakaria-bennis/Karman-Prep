@@ -31,6 +31,9 @@ interface PlateInfo {
    *  the band (top and bottom, 0 to 1), light written like the still's (root of light over `top`). Starts at the
    *  still's own moment, repeats after `seconds`, and shows where the mask is. */
   water?: { band: [number, number]; seconds: number };
+  /** What hangs before the picture and moves by itself (front.webp): where it lies, left, top, right and bottom, 0 to 1.
+   *  Three pictures under each other: by day, by night, and how much of each dot it covers. */
+  front?: [number, number, number, number];
   /** Its real clouds, for the lights that have any (sky.ts). A night without them is one of stars. */
   clouds?: { day?: Strip; night?: Strip };
 }
@@ -60,6 +63,17 @@ vec3 water(sampler2D one, sampler2D two, vec2 at, vec2 flow, vec3 still) {
   if (flow.y == 0. || p.y < 0. || p.y > 1.) return still;
   vec3 film = mix(texture(one, p).rgb, texture(two, p).rgb, flow.x);
   return mix(still, film, texture(uDepth, at).b);
+}
+#endif
+#ifdef FRONT
+uniform sampler2D uFront;
+uniform vec4 uFrontBox;
+// what hangs before the picture at a place in it: its light, and how much of the picture it covers
+vec4 front(vec2 at) {
+  vec2 p = (at - uFrontBox.xy) / (uFrontBox.zw - uFrontBox.xy);
+  if (p != clamp(p, .002, .998)) return vec4(0.);
+  vec3 a = texture(uFront, vec2(p.x, p.y / 3.)).rgb, b = texture(uFront, vec2(p.x, (p.y + 1.) / 3.)).rgb;
+  return vec4(mix(b * b * uTopNight, a * a * uTopDay, uLight), texture(uFront, vec2(p.x, (p.y + 2.) / 3.)).g);
 }
 #endif
 out vec4 colour;
@@ -160,6 +174,12 @@ export const loadPlate =
         return lies ? [strip(name, l, lies)] : [];
       })
     );
+    const front = info.front && texture(await picture(placeFile(name, "front.webp")));
+    if (front) {
+      front.generateMipmaps = false;
+      front.minFilter = front.magFilter;
+      maps.push(front);
+    }
     const flow = info.water;
     const loops = flow
       ? ["day", "night"].map((l) => new WaterLoop(placeFile(name, `water-${l}.mp4`), flow.seconds))
@@ -190,6 +210,10 @@ export const loadPlate =
         uNightB: { value: loops[1].maps[1] },
         uBand: { value: new Vector2(...flow.band) },
       }),
+      ...(front && {
+        uFront: { value: front },
+        uFrontBox: { value: new Vector4(...info.front!) },
+      }),
       uFlow: { value: new Vector4() },
       ...Object.assign({}, ...skies.map((s) => s.uniforms)),
     };
@@ -199,6 +223,7 @@ export const loadPlate =
       defines: {
         ...(small && { SMALL: 1 }),
         ...(flow && { WATER: 1 }),
+        ...(front && { FRONT: 1 }),
         ...(info.clouds?.day && { CLOUDS_BY_DAY: 1 }),
         ...(info.clouds?.night && { CLOUDS_BY_NIGHT: 1 }),
       },

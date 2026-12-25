@@ -5,8 +5,9 @@
 The bridge, the lilies and the willows' hanging branches are our own, built here and in streams-still.py out of scanned
 wood and bark; every other plant is a scan.
 
-The pictures in public/places/lily-bridge were drawn with this file as it was in commit 7f184e917. What stands here is a
-second try (looser willows, rougher trunks, duckweed, candles that light the wood) that was never drawn at full size.
+Two pictures a light: the scene without the willow strands that hang before the bridge, and those strands alone on nothing
+(<out>-front.exr). On the page they sway in front of the wood, which stays still (scripts/dev/lily-bridge-front.py). The water
+is nearly a mirror: the ripples that cross it are the page's own, so they travel.
 """
 import importlib
 import math
@@ -55,14 +56,14 @@ x, y = s.view_grid(1.0, 220, int(800 * fine), int(1000 * fine), 0.85, 3)
 z = ground(x, y) + (s.lay(mud, x, y, 1.9) - 0.5) * 0.04 * smooth(50, 12, y)
 land = s.sheet("land", x, y, z, [("wild", 0.5 * big(x, y + 9) + 0.5 * mid(x + 7, y))])
 p = s.Paint("land")
-grassy = p.mix(1.0, p.mix(p.step(p.number("wild"), -0.6, 0.8), p.scan("leafy_grass", "diff", 2.2), p.scan("Moss003", "diff", 1.1)), (0.17, 0.23, 0.085, 1), "MULTIPLY")
+grassy = p.mix(1.0, p.mix(p.step(p.number("wild"), -0.6, 0.8), p.scan("leafy_grass", "diff", 2.2), p.scan("leafy_grass", "diff", 1.1)), (0.17, 0.23, 0.085, 1), "MULTIPLY")
 p.put(p.mix(p.step(p.height, 0.0, 0.14), p.tone(p.scan("brown_mud_02", "diff", 1.9), 0.9, 0.35), grassy), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.9
 gy, gx = np.meshgrid(np.arange(0, 45, 0.25), np.arange(-20, 20, 0.25), indexing="ij")
 level = s.Map("water", (np.zeros_like(gx), np.zeros_like(gx), np.maximum(0, -ground(gx, gy)), np.zeros_like(gx)), -20, 0, 0.25)
 s.wetted(p, level, (0.36, 0.42, 0.16), 0.35)
 land.data.materials.append(p.m)
-still.pond(EYE, 0.70, level, far=48, n=int(1500 * fine), steep=0.0008, calm=0.3)
+still.pond(EYE, 0.70, level, far=48, n=int(1500 * fine), steep=0.0005, calm=0.3)
 lilies = still.Lilies(light == "night", outside)
 lilies.rafts(((-1.9, 4.6, 1.5, 0.9, 420), (1.9, 6.2, 1.7, 1.2, 560), (-2.2, 8.6, 1.8, 1.4, 560), (2.4, 10.6, 1.4, 1.4, 460), (-0.7, 11.8, 1.3, 1.0, 260), (0.9, 17.5, 2.6, 1.8, 480), (-1.6, 23.0, 3.0, 2.4, 480), (0.4, 3.4, 0.7, 0.3, 40)), 0.12)
 
@@ -82,7 +83,7 @@ def aged(name, tone, moss):
     q.put(q.mix(1.0, wood, (0.92, 0.97, 0.86, 1), "MULTIPLY"), q.body.inputs["Base Color"])
     q.body.inputs["Roughness"].default_value = 0.85
     q.put(q.bump(scan("disp"), 0.012, 1.0), q.body.inputs["Normal"])
-    s.mossy(q, moss, metres=0.3, tint=(0.8, 0.8, 0.5), wander=3.0)
+    s.mossy(q, moss, "leafy_grass", metres=0.3, tint=(0.8, 0.8, 0.5), wander=3.0)
     return q.m
 
 
@@ -176,8 +177,21 @@ LEAF, TWIG = willow_leaves(), j_.bark("twig", (0.16, 0.13, 0.04))
 q = s.Paint("willow bark")
 q.put(q.tone(q.scan("bark_willow", "diff", 1.7, 0.0, True), 0.7, 0.6), q.body.inputs["Base Color"])
 q.put(q.bump(q.scan("bark_willow", "disp", 1.7, 0.0, True), 0.09, 1.0), q.body.inputs["Normal"])
-s.mossy(q, 0.36, tint=(0.8, 0.8, 0.5))
+s.mossy(q, 0.36, "leafy_grass", tint=(0.8, 0.8, 0.5))
 BARK = q.m
+
+
+FRONT = []  # what hangs between us and the bridge
+
+
+def before(curve):
+    """Whether a strand crosses the bridge as we see it."""
+    x, y, z = curve.T
+    far = BY - 0.66
+    k = far / np.maximum(y, 1.0)
+    on = (x * k > X0 - 0.4) & (x * k < X1 + 0.4)
+    z = EYE + (z - EYE) * k
+    return bool(np.any(on & (y < far - 0.05) & (z > bow(x * k) - 0.45) & (z < bow(x * k) + 1.2)))
 
 
 def willow(x, y, tall, reach, strands, seed, low=0.25):
@@ -204,18 +218,18 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
         line = start + np.stack([np.cos(a) * far_ * u, np.sin(a) * far_ * u, high * np.sin(u * 2.1)], -1) + np.cumsum(r.normal(0, 0.012 * reach / 4, (24, 3)), 0)
         j_.tube("limb", line, reach * 0.030 * (1 - 0.88 * u) + 0.006, 10, 0.03, seed + k).data.materials.append(BARK)
         limbs.append(line)
-    cards, own, rods = [], [], []
+    cards, own, rods, front, rod_front = [], [], [], [], []
     for k in range(strands):
-        # one hanging branch in five comes from a limb; the others part from it on the way down, and hang about it
-        if k % 5 == 0:
+        # one hanging branch in nine comes from a limb; the others part from it on the way down, and hang about it
+        if k % 9 == 0:
             line = limbs[r.integers(9)]
             root = line[int(23 * r.uniform(0.25, 1.0) ** 0.7)] + r.normal(0, 0.05 * reach / 4, 3)
             long = max(0.6, min(root[2] - low - r.exponential(0.7), tall * 0.8) * r.uniform(0.45, 1.0))
-            mother, spread_ = None, 0.35
+            mother, spread_, family = None, 0.35, r.uniform()
         else:
             q = int(25 * r.uniform(0.05, 0.75))
             mother = main[q]
-            root, long, spread_ = mother, max(0.35, (mother[2] - max(low, main[-1][2])) * r.uniform(0.45, 1.1)), r.uniform(0.08, 0.30)
+            root, long, spread_ = mother, max(0.35, (mother[2] - max(low, main[-1][2])) * r.uniform(0.45, 1.1)), r.uniform(0.05, 0.24)
         v = np.linspace(0, 1, 26)
         out_ = root[:2] - [x, y]
         out_ = out_ / (np.linalg.norm(out_) + 1e-6)
@@ -226,8 +240,9 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
         curve[:, :2] += np.cumsum(r.normal(0, 0.007, (26, 2)), 0)
         if mother is None:
             main = curve
-        if k % 5 < 2:  # its stem: a thin three-sided rod, all of them one mesh
+        if k % 9 < 4:  # its stem: a thin three-sided rod, all of them one mesh
             thin = (0.0045 if mother is None else 0.0026) * (1 - 0.6 * v)
+            rod_front.append(before(curve))
             rods.append(np.stack([curve + thin[:, None] * [math.cos(w), math.sin(w), 0] for w in (0.3, 2.4, 4.5)], 1))
         n = int(long * r.uniform(18, 52))
         w = r.beta(1.5, 0.9, n) * 25  # bare above, thick toward the tips
@@ -238,18 +253,25 @@ def willow(x, y, tall, reach, strands, seed, low=0.25):
         flat = np.cross(tip, r.normal(size=(n, 3)))
         flat *= r.uniform(0.0045, 0.0085, (n, 1)) / (np.linalg.norm(flat, axis=1, keepdims=True) + 1e-9)
         cards.append(np.stack([base, base + tip * 0.4 + flat, base + tip, base + tip * 0.4 - flat], 1))
-        own.append(r.uniform(0, 1, n) * 0.55 + r.uniform(0, 0.45))
+        own.append(r.uniform(0, 1, n) * 0.42 + family * 0.38 + r.uniform(0, 0.20))
+        front.append(np.full(n, before(curve)))
     cards, own = np.concatenate(cards), np.concatenate(own)
-    a, b, c = np.meshgrid(np.arange(len(rods)), np.arange(25), np.arange(3), indexing="ij")
-    at = lambda i, j, k: (i * 26 + j) * 3 + k % 3  # noqa: E731
-    stems = kit.mesh("willow twigs", np.array(rods).reshape(-1, 3), np.stack([at(a, b, c), at(a, b, c + 1), at(a, b + 1, c + 1), at(a, b + 1, c)], -1).reshape(-1, 4))
-    stems.data.materials.append(TWIG)
-    s.leaves([stems])
-    o = kit.mesh("willow crown", cards.reshape(-1, 3), np.arange(len(cards) * 4).reshape(-1, 4))
-    o.data.attributes.new("own", "FLOAT", "POINT").data.foreach_set("value", np.repeat(own, 4).astype("f4"))
-    o.data.materials.append(LEAF)
-    s.leaves([o])
-    print("willow leaves", len(cards), flush=True)
+    front, rods, rod_front = np.concatenate(front), np.array(rods), np.array(rod_front)
+    for near in (False, True):
+        some, leaf, tint = rods[rod_front == near], cards[front == near], own[front == near]
+        if not len(leaf):
+            continue
+        a, b, c = np.meshgrid(np.arange(len(some)), np.arange(25), np.arange(3), indexing="ij")
+        at = lambda i, j, k: (i * 26 + j) * 3 + k % 3  # noqa: E731
+        stems = kit.mesh("willow twigs", some.reshape(-1, 3), np.stack([at(a, b, c), at(a, b, c + 1), at(a, b + 1, c + 1), at(a, b + 1, c)], -1).reshape(-1, 4))
+        stems.data.materials.append(TWIG)
+        o = kit.mesh("willow crown", leaf.reshape(-1, 3), np.arange(len(leaf) * 4).reshape(-1, 4))
+        o.data.attributes.new("own", "FLOAT", "POINT").data.foreach_set("value", np.repeat(tint, 4).astype("f4"))
+        o.data.materials.append(LEAF)
+        s.leaves([stems, o])
+        if near:
+            FRONT.extend([stems, o])
+    print("willow leaves", len(cards), "before the bridge", int(front.sum()), flush=True)
 
 
 willow(-6.6, 9.6, 8.6, 4.6, 1500, 3)
@@ -308,7 +330,13 @@ s.plant("wood", wood, x[ok], y[ok], ground(x[ok], y[ok]) - 0.2, 1.7, 3.6, None, 
 s.focus(12.6, 1.6)
 s.light_up(
     light,
-    ("kloofendal_48d_large", SUN, 36, 12.0, (1, 0.88, 0.70), 1.7),
+    ("kloofendal_48d_partly_cloudy_puresky", SUN, 36, 12.0, (1, 0.88, 0.70), 1.7),
     ("qwantani_dawn_puresky", 170, 5, 0.0, (1, 1, 1), 0.10, (0.72, 0.98, 1.12)),
 )
+for o in FRONT:
+    o.visible_camera = False
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
+for o in bpy.context.scene.objects:
+    if o.type == "MESH":
+        o.visible_camera = o in FRONT
+kit.render(out.replace(".exr", "-front.exr"), width, height, max(16, samples // 2), EYE, PITCH, HALF, clear=True)
