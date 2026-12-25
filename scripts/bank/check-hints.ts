@@ -101,6 +101,14 @@ function look(id: string): { fix: string[]; note: string[] } {
         fix.push(`${at}: lights a choice`);
         continue;
       }
+      if ((p.in === "text1" && !q.passage_a) || (p.in === "text2" && !q.passage_b)) {
+        fix.push(`${at}: this question's texts stand in one block, so light "text", not "${p.in}"`);
+        continue;
+      }
+      if (p.words.includes("__")) {
+        fix.push(`${at}: the blank has no letters to light: write "…" in its place`);
+        continue;
+      }
       const text = texts.find((t) => findQuote(t, p.words));
       if (!text)
         fix.push(`${at}: "${p.words.slice(0, 60)}" is not one run of letters on the screen`);

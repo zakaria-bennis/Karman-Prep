@@ -22,6 +22,13 @@ describe("a fraction in the light of a hint", () => {
     expect(wholeMath([word], [box(10, 4, 8, 36)])).toEqual([word, box(10, 4, 8, 36)]);
   });
 
+  it("is lit however small it is, where a lone comma is not", () => {
+    // 1/2 as an exponent: its two numbers and its box are all thinner than a comma's light
+    const half = [box(10, 4, 5, 8), box(10, 14, 5, 8)];
+    expect(wholeMath(half, [box(10, 4, 5, 18)])).toEqual([box(10, 4, 5, 18)]);
+    expect(wholeMath([box(40, 4, 5, 18)], [])).toEqual([]);
+  });
+
   it("is one only when the light holds all of it, and the outer one counts", () => {
     document.body.innerHTML = `<p>so <span class="katex"><span class="katex-html"><span class="sqrt"><i>9</i><span class="mfrac"><i>2</i><b>1</b><s>\u200b</s></span></span><u>x</u></span></span></p>`;
     const range = (from: Node, to: Node) => {

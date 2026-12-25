@@ -43,8 +43,7 @@ export function HintMarks() {
   useLayoutEffect(() => {
     const pane = holder.current?.parentElement;
     if (!pane || !q || !spots?.length) return setBoxes([]);
-    const look = () =>
-      setBoxes(spots.flatMap((s) => boxesOf(pane, q, s)).filter((b) => b.width > 7));
+    const look = () => setBoxes(spots.flatMap((s) => boxesOf(pane, q, s)));
     look();
     return whenMoved(pane, holder.current, look);
   }, [q, spots]);

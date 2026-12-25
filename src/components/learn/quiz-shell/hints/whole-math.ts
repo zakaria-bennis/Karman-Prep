@@ -79,19 +79,23 @@ const around = (a: Box, b: Box): Box => {
   };
 };
 
-/** The lit lines, with each stack and what stands beside it on its line made one. */
+/** Thinner than this is a lone comma or a letter's edge, and is not lit. */
+const THIN = 7;
+
+/** The lit lines, with each stack and what stands beside it on its line made one. A stack is lit however
+ *  thin: a small fraction in an exponent is what the hint speaks of. */
 export function wholeMath(lines: readonly Box[], stacks: readonly Box[]): Box[] {
-  let all = [...lines];
+  let all = lines.map((box) => ({ box, math: false }));
   for (const stack of stacks) {
     let whole = stack;
     let at = all.length;
-    for (let i = all.findIndex((b) => together(whole, b)); i >= 0; ) {
-      whole = around(whole, all[i]);
+    for (let i = all.findIndex((l) => together(whole, l.box)); i >= 0; ) {
+      whole = around(whole, all[i].box);
       at = Math.min(at, i);
       all = all.filter((_, k) => k !== i);
-      i = all.findIndex((b) => together(whole, b));
+      i = all.findIndex((l) => together(whole, l.box));
     }
-    all.splice(at, 0, whole);
+    all.splice(at, 0, { box: whole, math: true });
   }
-  return all;
+  return all.filter((l) => l.math || l.box.width > THIN).map((l) => l.box);
 }
