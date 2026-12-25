@@ -135,23 +135,23 @@ function Hints({ hints }: { hints: Hint[] }) {
     // phone), the words are shown first, then the hint; a touch of the page stops that at once.
     const to = (el: Element | null | undefined, block: ScrollLogicalPosition) =>
       el?.scrollIntoView({ block, behavior: still ? "auto" : "smooth" });
-    const words = document.querySelector("[data-hint-focus] path");
     const page = card.current?.closest("[data-quiz-scroll]");
-    const all = page?.getBoundingClientRect();
-    const [w, c] = [words?.getBoundingClientRect(), card.current?.getBoundingClientRect()];
-    const apart =
-      !still &&
-      !!w &&
-      !!c &&
-      !!all &&
-      !!page?.contains(words) &&
-      c.bottom - w.top > all.height - 40;
-    const waits = apart
-      ? [
-          setTimeout(() => to(words, "center"), 60),
-          setTimeout(() => to(card.current, "nearest"), 2100),
-        ]
-      : [setTimeout(() => to(card.current, "nearest"), still ? 0 : 260)];
+    const waits: ReturnType<typeof setTimeout>[] = [];
+    const show = () => {
+      const at = card.current;
+      const words = document.querySelector("[data-hint-focus] path");
+      if (!at) return;
+      // the card is still opening: its height is counted from what is written on it
+      const tall = [...at.querySelectorAll("p")].reduce((sum, p) => sum + p.offsetHeight, 64);
+      const apart =
+        !still &&
+        !!page?.contains(words) &&
+        at.getBoundingClientRect().top + tall - words!.getBoundingClientRect().top >
+          page.clientHeight - 30;
+      if (apart) to(words, "center");
+      waits.push(setTimeout(() => to(card.current, "nearest"), apart ? 2000 : still ? 0 : 420));
+    };
+    waits.push(setTimeout(show, 80));
     const stop = () => waits.forEach(clearTimeout);
     page?.addEventListener("pointerdown", stop, { once: true });
     page?.addEventListener("wheel", stop, { once: true, passive: true });
