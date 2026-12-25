@@ -73,6 +73,7 @@ export async function userIdOf(
 }
 
 export type FreshNote = { skillId: string; kind: NoteKind; note: string };
+export type TakenNote = FreshNote & { source: NoteSource };
 
 /**
  * Keeps what was noticed in one place (`seenIn`: a question's id, a transcript's id). A note already known
@@ -127,6 +128,35 @@ export async function keepNotes(
       seenIn: [seenIn],
     });
   }
+}
+
+/**
+ * Takes back what was noticed in one place, because the answer it came from may be wrong. A note seen
+ * elsewhere too stays, less this place. Answers with what was taken, so it can be kept again (keepNotes)
+ * if the answer turns out right.
+ */
+export async function takeBack(
+  userId: string,
+  seenIn: string,
+  db: SupabaseClient = untypedAdmin()
+): Promise<TakenNote[]> {
+  const { data, error } = await db
+    .from("student_notes")
+    .select("id, skill_id, kind, note, source, seen_in, last_on")
+    .eq("student_user_id", userId)
+    .contains("seen_in", [seenIn]);
+  if (error) throw new Error(error.message);
+  const rows = ((data ?? []) as Row[]).map(ofRow);
+  for (const n of rows) {
+    const left = n.seenIn.filter((s) => s !== seenIn);
+    const notes = db.from("student_notes");
+    const gone = await (left.length ? notes.update({ seen_in: left }) : notes.delete()).eq(
+      "id",
+      n.id
+    );
+    if (gone.error) throw new Error(gone.error.message);
+  }
+  return rows.map(({ skillId, kind, note, source }) => ({ skillId, kind, note, source }));
 }
 
 /** The skills one transcript says were taught, for the status written from it. */

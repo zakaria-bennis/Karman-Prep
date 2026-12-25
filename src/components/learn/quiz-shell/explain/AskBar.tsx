@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import MathText from "../../MathText";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import { useShellMotion } from "../motion";
-import type { AskAbout, AskHow, Trouble } from "./ask-state";
+import type { AskAbout, AskHow, AskTurn, Trouble } from "./ask-state";
 import { canRecord, soundOf, useVoice } from "./use-voice";
 import { VoiceLine } from "./VoiceLine";
 import styles from "./ask.module.css";
@@ -52,6 +52,33 @@ const LABEL: Record<AskHow, string> = {
   ask: "Ask about this question",
   back: "Say it in your own words",
 };
+
+/** Under the latest answer. Pressed, a person checks it (src/lib/question-ask/looks-wrong.ts). */
+function LooksWrong({ at, press }: { at: AskTurn["doubt"]; press: () => void }) {
+  if (at === "no") return null;
+  if (at === "sent")
+    return (
+      <p className={styles.sent} role="status">
+        Thank you. A person will check this answer.
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      className={styles.doubt}
+      aria-busy={at === "sending" || undefined}
+      onClick={press}
+    >
+      {at === "failed" ? "That did not go through. Try again." : "This looks wrong"}
+    </button>
+  );
+}
+
+/** What a person decided about an answer the student doubted. */
+const VERDICT = {
+  wrong: "You were right to question this answer. Karman got it wrong.",
+  right: "You said this answer looked wrong. A person checked it, and it is right.",
+} as const;
 
 /** A round button in the bar. `quiet` ones carry no color of their own. */
 function Round({
@@ -148,6 +175,10 @@ export function AskBar({
     if (about.gotIt) setHow("ask");
   }, [about.gotIt]);
 
+  // what a person decided about an answer they doubted is told here, once
+  const { shown } = about;
+  useEffect(() => shown(), [shown]);
+
   // what was just asked, and its answer, come into sight with the bar under them
   const count = about.turns.length;
   const seen = useRef(count);
@@ -198,6 +229,20 @@ export function AskBar({
           </div>
         </div>
       )}
+      {about.verdicts.map((v) => (
+        <div key={v.id} className={styles.talk} role="note">
+          <p className={styles.asked}>
+            <span className={styles.srOnly}>You asked: </span>
+            {v.asked}
+          </p>
+          <p>{VERDICT[v.karmanWas]}</p>
+          {v.words && (
+            <p>
+              <MathText text={raisePowers(v.words)} />
+            </p>
+          )}
+        </div>
+      ))}
       {(count > 0 || about.asking) && (
         <div className={styles.talk} role="log" aria-label="Questions about this question">
           {about.turns.map((t, i) => (
@@ -216,6 +261,9 @@ export function AskBar({
               {t.from === "student" ? t.text : <Answer text={t.text} fresh={about.fresh === i} />}
             </motion.p>
           ))}
+          {about.doubt && !about.asking && about.turns[count - 1]?.from === "karman" && (
+            <LooksWrong at={about.turns[count - 1].doubt} press={() => about.doubt?.(count - 1)} />
+          )}
           {about.asking && (
             <p className={styles.waiting} role="status" aria-label="Karman is answering">
               <i />

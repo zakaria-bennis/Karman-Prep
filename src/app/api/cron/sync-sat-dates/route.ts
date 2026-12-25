@@ -25,6 +25,7 @@ import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
 import { dropOldAsks } from "@/lib/question-ask/limit";
+import { dropOldDoubts } from "@/lib/question-ask/doubts";
 import { dropOldTurns } from "@/lib/voice/turns";
 import { keepWeeklyWorkshops } from "@/lib/workshops/weekly";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -98,6 +99,13 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
     await dropOldTurns(supabase as unknown as SupabaseClient);
   } catch (err) {
     console.error("[sync-sat-dates] deleting old spoken turns threw:", err);
+  }
+
+  // and for answers a student said looked wrong (src/lib/question-ask/doubts.ts)
+  try {
+    await dropOldDoubts(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old doubted answers threw:", err);
   }
 
   // The next four Sundays' workshops are on the calendar (src/lib/workshops/weekly.ts)

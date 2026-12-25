@@ -1,5 +1,5 @@
 "use server";
-// "Check my work" in an explanation (src/lib/quiz/check-work/work.ts). Off unless CHECK_WORK=on.
+// "Check my work" in an explanation (src/lib/quiz/check-work/work.ts). Switched at /admin/ai.
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { checkStudentWork, workInput, type WorkResult } from "@/lib/quiz/check-work/work";

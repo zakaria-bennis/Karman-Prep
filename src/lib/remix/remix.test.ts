@@ -6,7 +6,7 @@ import { checkRemix, copied, misquoted } from "./check";
 import type { BlindSolve, RemixDraft, SideBySide } from "./draft";
 import { agrees, faultsFound, makeRemix, TRIES, type RemixAsk } from "./make";
 import { JUDGE, SOLVER, writerFor } from "./prompt";
-import { dailyRemixes, remixOn } from "./settings";
+import { dailyRemixes } from "./settings";
 
 const choice = (letter: string, choice_text: string) => ({
   letter: letter as "A",
@@ -260,12 +260,7 @@ describe("what the writer is told", () => {
   });
 });
 
-describe("the switch and the limit", () => {
-  it("is off unless it is exactly on, with a key", () => {
-    expect(remixOn({ QUESTION_REMIX: "on", ANTHROPIC_API_KEY: "k" })).toBe(true);
-    expect(remixOn({ QUESTION_REMIX: "true", ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(remixOn({ QUESTION_REMIX: "on" })).toBe(false);
-  });
+describe("the limit", () => {
   it("gives the full plans more than Free", () => {
     expect(dailyRemixes("pro")).toBeGreaterThan(dailyRemixes("free"));
     expect(dailyRemixes("school")).toBe(dailyRemixes("free"));

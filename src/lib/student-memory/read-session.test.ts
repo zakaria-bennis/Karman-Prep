@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const m = vi.hoisted(() => ({ keep: vi.fn(async () => {}) }));
+const m = vi.hoisted(() => ({ keep: vi.fn(async () => {}), on: true }));
+vi.mock("@/lib/ai/switches", () => ({ sessionsRead: async () => m.on }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
 vi.mock("./store", () => ({ keepNotes: m.keep }));
@@ -63,7 +64,7 @@ const mix = {
 const ask = vi.fn(async (_: string) => ({ notes: [mix] }) as { notes: (typeof mix)[] } | null);
 
 beforeEach(() => {
-  vi.stubEnv("SESSION_MEMORY", "on");
+  m.on = true;
   vi.stubEnv("ANTHROPIC_API_KEY", "k");
   transcripts = [row({})];
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -75,7 +76,7 @@ afterEach(() => {
 
 describe("reading what waits", () => {
   it("reads nothing until it is switched on", async () => {
-    vi.stubEnv("SESSION_MEMORY", "");
+    m.on = false;
     expect(await readWaiting({ db, ask })).toBe(0);
     expect(ask).not.toHaveBeenCalled();
   });

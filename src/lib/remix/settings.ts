@@ -1,6 +1,5 @@
 /*
- * When the remix is on, who writes it, and how many a student may have in a day. Off until the founder turns
- * it on, since every new one costs money: about 10 to 25 cents each from Claude Opus, an estimated 5 to 13
+ * Who writes the remix, and how many a student may have in a day. Every new one costs money: about 10 to 25 cents each from Claude Opus, an estimated 5 to 13
  * from Claude Sonnet and 1 to 4 from DeepSeek (src/lib/ai runs those two). Opus writes them until QUESTION_REMIX_WRITER=karman, which waits for a
  * trial on real questions: a wrong key does more harm than the money saved. The checks are the same for both.
  */
@@ -11,9 +10,9 @@ import type { PlanId } from "@/lib/plans/catalog";
 export const byKarman = (env: Record<string, string | undefined>): boolean =>
   env.QUESTION_REMIX_WRITER === "karman";
 
-export const remixOn = (env: Record<string, string | undefined>): boolean =>
-  env.QUESTION_REMIX === "on" &&
-  (byKarman(env) ? aiReady(env, "remix") : !!env.ANTHROPIC_API_KEY?.trim());
+/** There is a key for whoever writes them. Whether it is on is the founder's switch (src/lib/ai/switches.ts). */
+export const remixReady = (env: Record<string, string | undefined>): boolean =>
+  byKarman(env) ? aiReady(env, "remix") : !!env.ANTHROPIC_API_KEY?.trim();
 
 /** New ones a day, a first guess until the founder says: the plans with the full ask bar, and the rest. */
 const FULL = 10;

@@ -389,7 +389,7 @@
   gap: 10px;
   min-width: 0;
 }
-.stack:not([data-flow]) .tutor > :is([role="log"], [role="group"]) {
+.stack:not([data-flow]) .tutor > :is([role="log"], [role="note"], [role="group"]) {
   max-height: min(34vh, 300px);
   padding: 14px 18px;
   overflow-y: auto;

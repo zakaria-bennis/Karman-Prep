@@ -13,6 +13,14 @@ const m = vi.hoisted(() => ({
   /** What their answers were; null when they cannot be read. */
   answers: null as unknown[] | null,
   keep: vi.fn(async () => {}),
+  on: true,
+  doubted: false,
+  rightThings: [] as string[],
+}));
+vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => m.on }));
+vi.mock("./doubts", () => ({
+  doubted: async () => m.doubted,
+  rightThingsOn: async () => m.rightThings,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/plans", () => ({ getPlan: m.plan }));
@@ -103,15 +111,7 @@ vi.mock("@/lib/remix/store", () => ({
 import { askAboutQuestion } from "./ask";
 import { answerAsk } from "./tutor";
 import { takeAsk } from "./limit";
-import {
-  ASK_SYSTEM,
-  askInput,
-  askMessages,
-  askOutput,
-  dailyAsks,
-  questionAskOn,
-  questionBrief,
-} from "./model";
+import { ASK_SYSTEM, askInput, askMessages, askOutput, dailyAsks, questionBrief } from "./model";
 import { shuffleQuestion } from "@/lib/quiz/shuffle";
 
 const Q = "3f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -145,7 +145,9 @@ const input = {
 const good = async () => ({ reply: "A comma alone can't join two sentences.", urgent: false });
 
 beforeEach(() => {
-  vi.stubEnv("QUESTION_ASK", "on");
+  m.on = true;
+  m.doubted = false;
+  m.rightThings = [];
   vi.stubEnv("ANTHROPIC_API_KEY", "test");
   m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
   m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
@@ -162,10 +164,7 @@ afterEach(() => {
 
 describe("the switch and the day's limit", () => {
   it("is off until the founder turns it on, and asks nothing while it is", async () => {
-    expect(questionAskOn({ ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(questionAskOn({ QUESTION_ASK: "true", ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(questionAskOn({ QUESTION_ASK: "on" })).toBe(false);
-    vi.stubEnv("QUESTION_ASK", "");
+    m.on = false;
     const ask = vi.fn(good);
     expect(await askAboutQuestion("s", input, ask)).toEqual({ ok: false, why: "off" });
     expect(ask).not.toHaveBeenCalled();
@@ -495,4 +494,29 @@ it("is told how they came to it, and no mix-up they have since got over", async 
   expect(known).toContain("They took 12 seconds; one like it usually takes about 60.");
   expect(known).toContain("joins two sentences with a comma");
   expect(known).not.toContain("longest choice");
+});
+
+describe("an answer that was doubted", () => {
+  const noticing = async () => ({
+    reply: "Two sentences need more than a comma.",
+    urgent: false,
+    noticed: { kind: "gap" as const, note: "does not know what a comma cannot join" },
+  });
+  it("while one waits to be checked, nothing more is noted from that question", async () => {
+    await askAboutQuestion("s", input, noticing);
+    expect(m.keep).toHaveBeenCalledTimes(1);
+    m.doubted = true;
+    await askAboutQuestion("s", input, noticing);
+    expect(m.keep).toHaveBeenCalledTimes(1);
+  });
+  it("what the founder said is right is told to the tutor with the question", async () => {
+    m.rightThings = ["CHECKED: B is right."];
+    const ask = vi.fn(async (_brief: string) => good());
+    await askAboutQuestion("s", input, ask);
+    expect(ask.mock.calls[0][0]).toContain("CHECKED: B is right.");
+  });
+  it("an answer to a student in danger says so, so nothing else is put under it", async () => {
+    const urgent = async () => ({ reply: "Call 988.", urgent: true });
+    expect(await askAboutQuestion("s", input, urgent)).toMatchObject({ ok: true, urgent: true });
+  });
 });

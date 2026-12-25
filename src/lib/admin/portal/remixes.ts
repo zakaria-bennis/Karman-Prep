@@ -4,10 +4,11 @@ import "server-only";
  * two readers said before it was handed out, and how students did. Reading only; pulling one or putting
  * it back is in src/app/admin/bank/remixes/actions.ts, and nothing here writes to the bank.
  */
+import type { Who } from "@/lib/ai/parts";
+import { readSwitches } from "@/lib/ai/switches";
 import type { BlindSolve, SideBySide } from "@/lib/remix/draft";
 import type { Remix } from "@/lib/remix/check";
 import { remixReview } from "@/lib/remix/review";
-import { remixOn } from "@/lib/remix/settings";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import { loadAsStudent, type Shown } from "./as-student";
@@ -43,7 +44,8 @@ export interface RemixList {
   list: AdminRemix[];
   /** Of the last thirty days. */
   counts: { ready: number; pulled: number; failed: number; answered: number; right: number };
-  on: boolean;
+  /** Who has it (/admin/ai); null when that could not be read. */
+  who: Who | null;
 }
 
 type Row = {
@@ -98,7 +100,8 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       .select("remix_id", { count: "exact", head: true })
       .not("answer", "is", null)
       .gte("given_at", since);
-  const [tries, ready, pulled, failed, answered, right] = await Promise.all([
+  const [switches, tries, ready, pulled, failed, answered, right] = await Promise.all([
+    readSwitches(),
     rows.length
       ? db
           .from("question_remix_tries")
@@ -134,7 +137,7 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       who.set(u.clerk_id, fullName(u));
   }
   return {
-    on: remixOn(process.env),
+    who: switches?.remix ?? null,
     counts: {
       ready: ready.count ?? 0,
       pulled: pulled.count ?? 0,

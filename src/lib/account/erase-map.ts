@@ -1,5 +1,5 @@
 // What happens to each column that names a person when a student or a parent is deleted, for the ones the
-// function does not simply delete by (supabase/migrations/20261223160000_erase_person.sql holds those). A test
+// function does not simply delete by (the newest migration that defines erase_person holds those). A test
 // reads every migration and fails when a column naming a person is in neither place, so a new table is never
 // forgotten. "with X" means the row goes because X does.
 

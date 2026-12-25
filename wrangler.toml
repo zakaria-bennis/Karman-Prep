@@ -94,7 +94,7 @@ preview_bucket_name = "karmanprep-question-images-preview"
 
 # ── Speech for the tutor (src/lib/voice) ──────────────────────
 # Cloudflare's own Whisper (hearing) and Aura (speaking). Costs nothing until it is used, and it is not
-# used unless QUESTION_VOICE=on. No key: the Worker calls it directly.
+# used unless talking is on at /admin/ai. No key: the Worker calls it directly.
 [ai]
 binding = "AI"
 

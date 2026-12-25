@@ -7,7 +7,9 @@ const h = vi.hoisted(() => ({
   taken: { ok: true, left: 5, giveBack: vi.fn() } as unknown,
   take: vi.fn(),
   alert: vi.fn(async () => {}),
+  on: true,
 }));
+vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => h.on }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/question-ask/ask", () => ({ answeredBy: async () => h.given }));
 vi.mock("@/lib/question-ask/limit", () => ({
@@ -59,7 +61,7 @@ const said = (over: Partial<ReadOutput> = {}): ReadOutput => ({
 });
 
 beforeEach(() => {
-  vi.stubEnv("CHECK_WORK", "on");
+  h.on = true;
   vi.stubEnv("ANTHROPIC_API_KEY", "a-key");
   h.given = given();
   h.taken = { ok: true, left: 5, giveBack: vi.fn() };
@@ -95,7 +97,7 @@ describe("checkStudentWork", () => {
     h.given = g;
     expect(await why()).toBe("closed");
     h.given = given();
-    vi.stubEnv("CHECK_WORK", "");
+    h.on = false;
     expect(await why()).toBe("off");
   });
 

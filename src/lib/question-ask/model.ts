@@ -3,8 +3,8 @@
  * ask about it, and Karman answers in two or three sentences, about that question only. They have already
  * seen the answer, so nothing is held back. After a miss they can then say the idea back in their own words,
  * and hear whether they have it: explaining is what makes it stay. It knows how this student has gone wrong
- * before (src/lib/student-memory), and what it notices is kept for the plan. Off until the founder turns it
- * on, since every question costs money. The call is in ./tutor.ts; this file is pure and unit-tested.
+ * before (src/lib/student-memory), and what it notices is kept for the plan. The founder switches it at
+ * /admin/ai, since every question costs money. The call is in ./tutor.ts; this file is pure and unit-tested.
  */
 import { z } from "zod";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -12,13 +12,8 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { guideFor } from "@/lib/explanations/guide";
 import { tellGuide } from "@/lib/explanations/tell";
 import { reviewForDisplay, shuffleQuestion } from "@/lib/quiz/shuffle";
-import { aiReady } from "@/lib/ai/host";
 import { bareChoice, bareFigure } from "@/lib/remix/brief";
 import { noticed } from "@/lib/student-memory/notes";
-
-/** On only when the founder has said so, and there is a key to ask with. */
-export const questionAskOn = (env: Record<string, string | undefined>): boolean =>
-  env.QUESTION_ASK === "on" && aiReady(env, "tutor");
 
 /** Questions a day (founder, 2026-12-22): 3 on Free, 30 on the plans that have it. Practice, a school
  *  seat and a tutor's code were not named, so they have what Free has. */

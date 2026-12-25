@@ -6,6 +6,7 @@ import "server-only";
  * look into a test still open. Each is written for one mistake and one step of difficulty (aim.ts); one that
  * another student was given for the same is used again before a new one is written.
  */
+import { aiOn } from "@/lib/ai/switches";
 import { getPlan } from "@/lib/plans";
 import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -26,7 +27,6 @@ import {
   dailyRemixes,
   FAILED_MOST,
   remixesForEveryone,
-  remixOn,
   type RemixInput,
 } from "./settings";
 import { remixStore, type KeptRemix, type RemixStore } from "./store";
@@ -68,7 +68,7 @@ export async function startRemix(
   input: RemixInput,
   deps: { store?: RemixStore; ask?: RemixAsk; now?: Date } = {}
 ): Promise<RemixStart> {
-  if (!remixOn(process.env)) return { state: "off" };
+  if (!(await aiOn("remix", studentId))) return { state: "off" };
   const store = deps.store ?? remixStore();
   const now = deps.now ?? new Date();
   const run = await getOwnedRun(input.runId, studentId);

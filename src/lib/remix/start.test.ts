@@ -1,8 +1,9 @@
 // Who may ask for a remix, which one they get, and that the answer stays hidden until they have answered.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const run = vi.hoisted(() => ({ value: null as unknown, responses: [] as unknown[] }));
+const run = vi.hoisted(() => ({ value: null as unknown, responses: [] as unknown[], on: true }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => run.on }));
 vi.mock("@/lib/assembler/run-store", () => ({
   getOwnedRun: async () => run.value,
   loadResponses: async () => run.responses,
@@ -72,7 +73,7 @@ const start = (store: RemixStore) =>
 
 describe("asking for a remix", () => {
   beforeEach(() => {
-    vi.stubEnv("QUESTION_REMIX", "on");
+    run.on = true;
     vi.stubEnv("ANTHROPIC_API_KEY", "k");
     run.value = { id: R, form: { grading: "instant" }, completedAt: null, snapshots: [snapshot] };
     run.responses = [{ questionId: Q, isCorrect: false, studentAnswer: "5" }];
@@ -80,7 +81,7 @@ describe("asking for a remix", () => {
   });
 
   it("is off until it is switched on", async () => {
-    vi.stubEnv("QUESTION_REMIX", "");
+    run.on = false;
     expect(await start(storeWith())).toEqual({ state: "off" });
   });
 

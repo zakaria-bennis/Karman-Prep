@@ -19,15 +19,15 @@ Tutors type nothing. They teach and assign homework. What happened in a session 
 
 ## The parts
 
-| Part                         | Where                                                             | Switch                                |
-| ---------------------------- | ----------------------------------------------------------------- | ------------------------------------- |
-| The connector to the model   | `src/lib/ai`                                                      | a key for its model                   |
-| Ask, and say it back         | `src/lib/question-ask`, `quiz-shell/explain/AskBar.tsx`           | `QUESTION_ASK=on`                     |
-| Talking                      | `src/lib/voice`, `/api/play/talk`                                 | `QUESTION_VOICE=on`                   |
-| Memory                       | `src/lib/student-memory`, table `student_notes`                   | with the ask bar                      |
-| Reading transcripts          | `student-memory/read-session.ts`, `tutor-portal/zoom-catch-up.ts` | `SESSION_MEMORY=on`                   |
-| The exam's check             | `src/lib/exams/held.ts`                                           | none: it needs notes to show anything |
-| "Try one like it" by this AI | `src/lib/remix/karman.ts`                                         | `QUESTION_REMIX_WRITER=karman`        |
+| Part                         | Where                                                             | Switch                                          |
+| ---------------------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| The connector to the model   | `src/lib/ai`                                                      | a key for its model                             |
+| Ask, and say it back         | `src/lib/question-ask`, `quiz-shell/explain/AskBar.tsx`           | `/admin/ai`                                     |
+| Talking                      | `src/lib/voice`, `/api/play/talk`                                 | `/admin/ai`                                     |
+| Memory                       | `src/lib/student-memory`, table `student_notes`                   | with the ask bar                                |
+| Reading transcripts          | `student-memory/read-session.ts`, `tutor-portal/zoom-catch-up.ts` | `/admin/ai`                                     |
+| The exam's check             | `src/lib/exams/held.ts`                                           | none: it needs notes to show anything           |
+| "Try one like it" by this AI | `src/lib/remix/karman.ts`                                         | `/admin/ai`, and `QUESTION_REMIX_WRITER=karman` |
 
 ## Rules it keeps
 
@@ -51,8 +51,8 @@ Claude Sonnet 5.6 first, DeepSeek V4.1 later (founder, 2026-12-24). Every part r
 DeepSeek itself would run its model (founder, 2026-12-23, having been told of the hosts in the United States). It
 stores data in China, may train on what it is sent, asks that under-18s read its terms with a guardian, and says it
 does not knowingly process children's data. Whoever runs the model, what is sent stays small: the question, its
-explanation, what the student asked and one-line notes, with no name, email or account id added. When `SESSION_MEMORY`
-is on, session transcripts go too, with the known names taken out. The statuses and homework picks
+explanation, what the student asked and one-line notes, with no name, email or account id added. When session notes
+are on at `/admin/ai`, session transcripts go too, with the known names taken out. The statuses and homework picks
 (`src/lib/tutor-portal/ai.ts`) are sent with names, so they stay on Claude until that is changed.
 
 Not moved: the after-hours chat, the home page's question bar and chat checks stay on Claude Haiku, which costs less.

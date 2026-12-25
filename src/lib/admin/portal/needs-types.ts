@@ -15,6 +15,7 @@ export type NeedKind =
   | "start"
   | "seat"
   | "workshop"
+  | "answer"
   | "question"
   | "remix"
   | "tutor"
@@ -34,6 +35,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   start: "Guarantee",
   seat: "Seat",
   workshop: "Workshop",
+  answer: "AI answer",
   question: "Question",
   remix: "Remix",
   tutor: "Tutor",
@@ -54,6 +56,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   start: "starts to set",
   seat: "seats to place",
   workshop: "workshops",
+  answer: "AI answers to check",
   question: "reported questions",
   remix: "reported remixes",
   tutor: "tutors",
@@ -136,6 +139,15 @@ export type Need = Base &
         joinUrl: string | null;
         hosts: Array<{ id: string; name: string }>;
         signedUp: number;
+      }
+    | {
+        kind: "answer";
+        reportId: string;
+        asked: string;
+        reply: string;
+        /** The bank's question; the one a remix was made from, when it was about a remix. */
+        questionId: string;
+        remix: { id: string; stem: string | null } | null;
       }
     | { kind: "question"; reportId: string; questionId: string }
     | { kind: "remix"; remixId: string; note: string; stem: string | null; page: string }

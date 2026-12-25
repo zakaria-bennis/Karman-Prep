@@ -8,6 +8,7 @@ import "server-only";
 import { z } from "zod";
 import { aiReady } from "@/lib/ai/host";
 import { askJson } from "@/lib/ai/ask-json";
+import { aiOn } from "@/lib/ai/switches";
 import { alertUrgent } from "@/lib/chat-assistant/alert";
 import { guideFor } from "@/lib/explanations/guide";
 import { DANGER_REPLY } from "@/lib/moderation/danger";
@@ -18,7 +19,6 @@ import { dailyAsks } from "@/lib/question-ask/model";
 import { bareFigure } from "@/lib/remix/brief";
 import { judgePieces, type Piece, type WorkFound } from "./pieces";
 import { READ_SHAPE, READ_SYSTEM, readOutput, type ReadOutput } from "./read";
-import { checkWorkOn } from "./switch";
 import { truthOf } from "./truth";
 
 const math = z.string().trim().min(1).max(300);
@@ -131,7 +131,7 @@ export async function checkStudentWork(
   input: WorkInput,
   read: ReadWork = readWithKarman
 ): Promise<WorkResult> {
-  if (!checkWorkOn(process.env)) return { ok: false, why: "off" };
+  if (!(await aiOn("work", studentId))) return { ok: false, why: "off" };
   const given = await answeredBy(studentId, input);
   if (!given || given.correct || given.snap.student.subject !== "math")
     return { ok: false, why: "closed" };
