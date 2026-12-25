@@ -41,7 +41,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 sky = light;
   // or the edge of the flowers turns to specks; and against the sky, no farther than the last trees
   float near = min(behind(at, far), 1600.);
-  light *= 1. + shimmer(spot(dir, near), near, 50.) * mix(.30, .12, uLight);
+  light *= 1. + shimmer(spot(dir, near), near, 50.) * mix(.30, .12, uLight) * plant(at); // no gust brightens bare earth
   light *= mix(1., shadow(at, dir, 1500., .45, 30., 200.), uLight);
   light = airlight(light, dir, near, mix(16000., 26000., uLight), mix(vec3(.085, .050, .034), vec3(.60, .54, .50), uLight));
   return mix(light, sky, smoothstep(4000., 12000., far));

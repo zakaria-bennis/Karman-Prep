@@ -418,8 +418,27 @@
       // the common noise picture, and the large pictures on a phone too (places-board.mjs)
       globalThis.__file = (name, file) => {
         const shared = file === "noise.webp" && !board.ownNoise.includes(name);
-        return `places/${shared ? "" : `${name}-`}${file.replace("-small", "")}`;
+        const plain = file.replace("-small", "");
+        return (
+          (!shared && packs.get(name)?.[plain]) || `places/${shared ? "" : `${name}-`}${plain}`
+        );
       };
+      // a published page holds each place in one file: opened as it is shown, and let go when the next one stands
+      const packs = new Map();
+      async function unpack(name) {
+        if (board.live || packs.has(name)) return;
+        const all = await fetch(`places/${name}.json`).then((r) => r.json());
+        const open = ([file, text]) => {
+          const type = file.endsWith(".mp4") ? "video/mp4" : "image/webp";
+          const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+          return [file, URL.createObjectURL(new Blob([bytes], { type }))];
+        };
+        packs.set(name, Object.fromEntries(Object.entries(all).map(open)));
+      }
+      function letGo(name) {
+        for (const url of Object.values(packs.get(name) ?? {})) URL.revokeObjectURL(url);
+        packs.delete(name);
+      }
       const $ = (id) => document.getElementById(id);
       const board = JSON.parse($("board").textContent);
       globalThis.__plates = board.plates;
@@ -499,14 +518,9 @@
         return item;
       }
       const drawn = new Map();
-      function working({ places, drawing }) {
+      function working({ places }) {
         const list = places.filter((p) => p.step > 0);
         count(list);
-        const words =
-          drawing === null
-            ? "No picture is being drawn at this moment."
-            : `The Mac is drawing a picture now${drawing ? `, for ${drawing} min so far` : ""}.`;
-        if ($("drawing").textContent !== words) $("drawing").textContent = words;
         // only what changed is drawn again, so a film plays on
         const fill = (id, some) => {
           const rows = some.map((p) => {
@@ -540,7 +554,7 @@
             );
         look();
         setInterval(look, 4000);
-      }
+      } else working(board.now);
       const lines = (id, all) =>
         $(id).append(
           ...all.map((what) => Object.assign(document.createElement("li"), { textContent: what }))
@@ -596,6 +610,7 @@
       let canvas = stage.querySelector("canvas");
       let place,
         showing,
+        standing,
         seen = true;
       let turn = 0,
         day = hour === "day" ? 1 : 0,
@@ -626,8 +641,8 @@
         // the next place comes on once it is ready; until then the one before it plays on
         const fresh = canvas.cloneNode();
         canvas.before(fresh);
-        const made = await scenes
-          .then((all) =>
+        const made = await Promise.all([scenes, unpack(id)])
+          .then(([all]) =>
             all[`p${board.scenes.indexOf(id)}`](
               fresh,
               small,
@@ -638,8 +653,11 @@
         if (mine !== turn || !made) {
           made?.dispose();
           fresh.remove();
+          if (id !== showing && id !== standing) letGo(id);
           return;
         }
+        if (standing !== id) letGo(standing);
+        standing = id;
         const old = place,
           before = canvas;
         place = made;

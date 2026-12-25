@@ -2,8 +2,8 @@
 //   node scripts/dev/places-board.mjs serve <folder for its small files> [port]     the live page, http://localhost:4821
 //   node scripts/dev/places-board.mjs <out folder>                                  the same as a folder, to publish
 // How each finished place scored stands in prototypes/places-board.json: change it when a place is joined. What is being
-// made is read from $PLACES_WORK/<place>/ (status.json, day.jpg, night.jpg, moving.mp4), which the sessions that make
-// places keep up to date; the live page looks there every few seconds.
+// made is read from $PLACES_WORK/<place>/ (status.json, day.jpg, night.jpg, moving.mp4): keep it up to date. The live page
+// looks there every few seconds; a published one shows what stood there when it was made.
 import {
   cpSync,
   createReadStream,
@@ -21,8 +21,7 @@ import sharp from "sharp";
 const live = process.argv[2] === "serve";
 const [out, port = 4821] = process.argv.slice(live ? 3 : 2);
 if (!out) throw new Error("usage: places-board.mjs [serve] <out folder> [port]");
-const WORK = process.env.PLACES_WORK ?? "/Users/zakariabennis/Karman-Prep-ops/places/work";
-const QUEUE = "/Users/zakariabennis/Karman-Prep-ops/mac/state.json"; // which heavy jobs run on this Mac
+const WORK = process.env.PLACES_WORK ?? "/tmp/places/work";
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const module = async (file) => {
   const made = await build({ entryPoints: [file], bundle: true, format: "esm", write: false });
@@ -46,13 +45,18 @@ for (const name of done) {
   const folder = `public/places/${name}`;
   plates[name] = JSON.parse(readFileSync(`${folder}/plate.json`, "utf8"));
   if (existsSync(`${folder}/noise.webp`) && !readFileSync(`${folder}/noise.webp`).equals(common)) {
-    if (!live) cpSync(`${folder}/noise.webp`, `${out}/places/${name}-noise.webp`);
     ownNoise.push(name);
   }
   if (live) continue; // the live page reads them where they are
+  // published: each place in one file, or there would be 300 to send
+  const pack = {};
   for (const file of readdirSync(folder))
-    if (!/^(still-|noise|plate|CREDITS)|-small/.test(file))
-      cpSync(`${folder}/${file}`, `${out}/places/${name}-${file}`);
+    if (
+      !/^(still-|plate|CREDITS)|-small/.test(file) &&
+      (file !== "noise.webp" || ownNoise.includes(name))
+    )
+      pack[file] = readFileSync(`${folder}/${file}`).toString("base64");
+  writeFileSync(`${out}/places/${name}.json`, JSON.stringify(pack));
 }
 cpSync("public/places/savanna/noise.webp", `${out}/places/noise.webp`);
 const swaps = [
@@ -143,18 +147,25 @@ const data = {
   scenes: done.slice(),
   live,
   all: PLACE_NAMES.length,
+  now: null,
   done: done.sort((a, b) => near(board.rebuilt[a]) - near(board.rebuilt[b])).map(entry),
   goal: board.goal,
   begun: plan.filter((p) => p.begun).map((p) => p.what),
   ahead: plan.filter((p) => !p.begun).map((p) => p.what),
 };
+if (!live) {
+  data.now = work();
+  for (const { id, files } of data.now.places)
+    for (const file of ["day.jpg", "night.jpg", "moving.mp4"])
+      if (files[file.split(".")[0]]) cpSync(`${WORK}/${id}/${file}`, `${out}/work/${id}/${file}`);
+}
 const json = JSON.stringify(data).replaceAll("<", "\\u003c");
 writeFileSync(
   `${out}/index.html`,
   read("./places-board.html").replace("BOARD_DATA", () => json)
 );
 
-/** What is being made now, the furthest first, and whether the Mac is drawing. */
+/** What is being made now, the furthest first. */
 function work() {
   const places = [];
   for (const id of existsSync(WORK) ? readdirSync(WORK) : []) {
@@ -171,14 +182,7 @@ function work() {
       places.push({ id, ...status, files });
     } catch {} // half written: the next look has it
   }
-  let drawing = null;
-  try {
-    const job = JSON.parse(readFileSync(QUEUE, "utf8")).running.find(
-      (j) => j.kind === "render" && j.who.startsWith("backgrounds") && j.start
-    );
-    if (job) drawing = Math.round((Date.now() / 1000 - job.start) / 60);
-  } catch {}
-  return { places: places.sort((a, b) => b.step - a.step), drawing, made: data.at };
+  return { places: places.sort((a, b) => b.step - a.step), made: data.at };
 }
 
 if (live) {
