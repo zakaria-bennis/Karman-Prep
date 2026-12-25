@@ -181,7 +181,7 @@ class Built:
             bpy.context.scene.collection.objects.link(o)
 
 
-PLAIN = dict(white=(0.60, 0.585, 0.54), green=(0.022, 0.062, 0.040), dark=(0.030, 0.029, 0.027), tar=(0.020, 0.019, 0.018), wood=(0.150, 0.118, 0.080), sheet=(0.30, 0.31, 0.31), red=(0.24, 0.035, 0.022), sail=(0.21, 0.075, 0.042), foil=(0.52, 0.53, 0.52), plaster=(0.56, 0.54, 0.48))
+PLAIN = dict(white=(0.60, 0.585, 0.54), green=(0.022, 0.062, 0.040), dark=(0.030, 0.029, 0.027), tar=(0.020, 0.019, 0.018), wood=(0.150, 0.118, 0.080), sheet=(0.30, 0.31, 0.31), red=(0.24, 0.035, 0.022), sail=(0.21, 0.075, 0.042), foil=(0.52, 0.53, 0.52), plaster=(0.56, 0.54, 0.48), blue=(0.20, 0.33, 0.42))
 SCANS = dict(brick=("red_brick_03", 2.4, 0.505, 0.72, 0.62), brown=("red_brick_03", 2.4, 0.52, 0.5, 0.42), tiles=("clay_roof_tiles", 3.2, 0.497, 0.95, 0.70), slate=("clay_roof_tiles", 3.2, 0.56, 0.12, 0.34), thatch=("withered_grass", 3.0, 0.49, 0.38, 0.30))
 
 
@@ -232,9 +232,9 @@ def window(b, x, y, z, w, h, side, lit, shutters=False):
             b.box("green", (a, min(y, y + o), z), (a + w * 0.5, max(y, y + o), z + h))
 
 
-def house(m, ground, light, x0, y0, face, long, wide, wall, roof, skin="brick", cover="tiles", kind="house", lit=0.3, seed=0, hip=0.0):
+def house(m, ground, light, x0, y0, face, long, wide, wall, roof, skin="brick", cover="tiles", kind="house", lit=0.3, seed=0, hip=0.0, plain=False):
     """A farmhouse, a barn or a shed: windows and doors where people put them, eaves, a gutter, a chimney, dormers.
-    `hip`: how much of each gable the roof cuts off."""
+    `plain`: neither chimney nor dormers.     `hip`: how much of each gable the roof cuts off."""
     r, b = np.random.default_rng(seed), Built()
     a, w, e, top = long / 2, wide / 2, 0.45, wall + roof
     drop = roof * hip
@@ -269,7 +269,7 @@ def house(m, ground, light, x0, y0, face, long, wide, wall, roof, skin="brick", 
                     x += big + r.uniform(1.0, 2.6)
                 n += 1
             for q in np.arange(-a * 0.6, a * 0.7, 4.2):  # dormers
-                if r.uniform() < 0.5:
+                if r.uniform() < 0.5 and not plain:
                     y = w * 0.62 * s
                     z = wall + roof * 0.38
                     b.box("white", (q, min(y, y - 1.6 * s), z - 0.3), (q + 1.8, max(y, y - 1.6 * s), z + 1.25))
@@ -300,7 +300,7 @@ def house(m, ground, light, x0, y0, face, long, wide, wall, roof, skin="brick", 
     for part, quads in turned.parts.items():
         for q in quads:
             b.quad(part, *[(p[1], -p[0], p[2]) for p in q])
-    if kind == "house":
+    if kind == "house" and not plain:
         for q in (-a * 0.55, a * 0.62)[: int(r.integers(1, 3))]:
             b.box("brown", (q - 0.45, -0.35, top - 0.9), (q + 0.45, 0.35, top + 1.1))
             b.box("dark", (q - 0.3, -0.2, top + 1.1), (q + 0.3, 0.2, top + 1.35))
