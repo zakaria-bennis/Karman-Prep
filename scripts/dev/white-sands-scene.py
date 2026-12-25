@@ -7,8 +7,8 @@ public/places/white-sands/CREDITS.md names them all.
     python scripts/dev/places/assets.py 4k aerial_ground_rock
     python scripts/dev/places/assets.py 2k mpumalanga_veld_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/white-sands-scene.py $l /tmp/white/white-sands-$l.exr 2560 1600 192; done
-    PLACE_SKY=<8k mpumalanga_veld_puresky.hdr>:60:1:0.5 PLACE_STARS=32.8:270:9:0.045:-60 \\
-        python scripts/dev/deserts-plate.py white-sands /tmp/white 4.6 -3 30 1.1 0.6
+    PLACE_SKY=<8k mpumalanga_veld_puresky.hdr>:100:1:0.5 PLACE_STARS=32.8:270:9:0.045:-60 \\
+        python scripts/dev/deserts-plate.py white-sands /tmp/white 4.6 -3 30 1.35 0.8
 """
 import importlib
 import os
@@ -43,7 +43,7 @@ p = desert.Paint("sand")
 WIND = 1.02
 which = p.ramp(p.number("which"), (0.35, 0.0), (0.65, 1.0))
 waves = p.mix(which, p.scan("Ground092A", "disp", 2.5, WIND, long=1.3), p.scan("Ground061", "disp", 2.9, WIND - 0.15, long=1.2))
-colour = p.shade(p.scan("Ground092A", "diff", 2.5, WIND, long=1.3), 0.5, 0.30, 1.0)
+colour = p.shade(p.scan("Ground092A", "diff", 2.5, WIND, long=1.3), 0.5, 0.10, 1.0)
 colour = p.mix(1.0, colour, p.ramp(waves, (0.1, 0.90), (0.6, 1.0)), "MULTIPLY")
 broad = p.scan("Ground093A", "disp", 47, 0.3)
 colour = p.mix(0.5, colour, p.ramp(broad, (0.2, (0.86, 0.87, 0.89)), (0.8, (1.03, 1.02, 1.0))), "MULTIPLY")
@@ -61,12 +61,15 @@ sand.data.materials.append(p.m)
 brush = importlib.import_module("deserts-brush")
 field = desert.soft((512, 512), 10, 9)
 grows = lambda x, y: np.clip((16 - land.slope(x, y)) / 8, 0, 1) * np.clip(desert.map_coordinates(field, [y / 1.8 % 512, x / 1.8 % 512], order=1, mode="grid-wrap") * 1.3 - 0.9, 0, 1)
-desert.strew("yucca", brush.grow("yucca", 9, seed=3), land, 0.9, 14, 420, 0.60, 0.7, 1.7, 1.4, 0.05, grows, 0.10, seed=31)
+desert.strew("yucca", brush.grow("yucca", 9, seed=3), land, 1.8, 14, 420, 0.60, 0.8, 2.1, 1.4, 0.05, grows, 0.10, seed=31)
+# three yuccas near by, each on its own small hump of sand
+near = np.array([[8.6, 21, 1.5], [10.4, 24.5, 1.0], [5.1, 33, 1.15]])
+kit.scatter("yuccas near", brush.grow("yucca", 3, seed=8), np.c_[near[:, :2], land.at(*near[:, :2].T) - 0.04], near[:, 2], [1, 1, 1], 0.08)
 desert.strew("brush", brush.grow("rabbitbrush", 6, seed=4) + brush.grow("ricegrass", 6, seed=5), land, 1.8, 16, 520, 0.60, 0.5, 1.2, 1.5, 0.05, grows, 0.10, seed=32)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", 60, 27, 1.9, (1, 1, 1), 0.24, soft=0.008)
 else:
-    desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.87, 0.72), 0.50, soft=0.0093)
+    desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.92, 0.82), 0.50, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

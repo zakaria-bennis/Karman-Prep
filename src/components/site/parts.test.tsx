@@ -1,4 +1,4 @@
-// The marigold button (parts.tsx, Btn). Start free, for someone signed in, is a real link to their portal
+// The marigold button (parts.tsx, Btn). Get your study plan, for someone signed in, is a real link to their portal
 // in the page as it arrives, so one press goes there before any script has run (founder, 2026-12-08).
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ const links = (html: string) =>
   );
 
 describe("Btn", () => {
-  it("carries the portal link beside Start free from the first paint", () => {
+  it("carries the portal link beside Get your study plan from the first paint", () => {
     const html = renderToStaticMarkup(<Btn label={SITE["start free"]} href={ROUTES.signUp} />);
     expect(links(html)).toEqual([
       { cls: "btn when-out", href: ROUTES.signUp, label: SITE["start free"] },

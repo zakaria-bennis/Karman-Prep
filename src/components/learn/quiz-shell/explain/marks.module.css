@@ -45,9 +45,27 @@
   background: var(--quiz-text);
   content: "";
 }
+/* a level line would only cover a minus sign */
+.words[data-struck="slant"]::after {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--quiz-text) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
+}
 .bar {
-  background: color-mix(in srgb, var(--tint) 55%, transparent);
+  background: color-mix(in srgb, var(--tint) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-text) 80%, transparent);
   transform-origin: center bottom;
+}
+/* beside a bar that is lit the others step back */
+:global([data-bars-lit] [data-ink-figure] rect[data-part]:not([data-underlay])) {
+  opacity: 0.42;
+  transition: opacity 0.2s ease;
 }
 .cell {
   border-radius: 2px;
@@ -57,19 +75,30 @@
 .tag {
   position: absolute;
   color: color-mix(in srgb, var(--quiz-correct) 80%, var(--quiz-text));
-  font: 700 13px/1 var(--font-hanken, system-ui);
-  transform: translateY(calc(-100% + 2px));
+  font:
+    700 13px/1 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
+  /* close to its own word, clear of the line under the words above */
+  transform: translateY(calc(-100% - 1px));
   white-space: nowrap;
+}
+.tag[data-foot] {
+  transform: translateY(27px);
 }
 .tag[data-bad] {
   color: color-mix(in srgb, var(--quiz-wrong) 80%, var(--quiz-text));
 }
-:global([data-labeled]) :global([data-ink-block^="passage"]) {
+/* room for a name over its word, the same wherever the passage is stored */
+:global([data-labeled])
+  :global(:is([data-ink-block^="passage"], [data-ink-block="lead"], [data-ink-block="stem"])) {
   padding-top: 8px;
 }
 :global([data-labeled]) :global([data-ink-block^="passage"]),
-:global([data-labeled]) :global([data-ink-block^="passage"]) p {
-  line-height: 2.25;
+:global([data-labeled])
+  :global(:is([data-ink-block^="passage"], [data-ink-block="lead"], [data-ink-block="stem"]))
+  p {
+  line-height: 2.15;
 }
 
 /* a word that can be tapped for what it means */
@@ -108,7 +137,10 @@
     0 18px 44px -14px rgb(12 14 34 / 0.55),
     0 2px 8px rgb(12 14 34 / 0.16);
   color: #1d1a22;
-  font: 500 16px/1.4 var(--font-hanken, system-ui);
+  font:
+    500 16px/1.4 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
   transform: translateY(-100%);
   animation: meaning 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }

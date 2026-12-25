@@ -10,7 +10,7 @@ import {
   CalculatorLoader,
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
-import { sightAt } from "@/lib/explanations/sight";
+import { drawsCircle, evenUnits, sightAt } from "@/lib/explanations/sight";
 import { slideFrom, slideWaits } from "@/lib/explanations/slide";
 import { uncolored, type GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -19,7 +19,7 @@ import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
-import { pressFit, pressPoint, showRow } from "./press-fit";
+import { bringUp, pressFit, pressPoint, shortPane, showRow } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -107,7 +107,10 @@ export function CalculatorWalk({
     typed.current = at;
     const look = (i: number) => {
       const view = sightAt(lines, i);
-      if (view) calculator.setMathBounds(view);
+      if (!view) return;
+      const round = lines.some((l) => drawsCircle(l.line));
+      const size = round && calculator.graphpaperBounds.pixelCoordinates;
+      calculator.setMathBounds(size ? evenUnits(view, size) : view);
     };
     for (let i = before; i > at; i--) calculator.removeExpression({ id: lineId(i - 1) });
     const put = (i: number, latex?: string) => {
@@ -180,6 +183,18 @@ export function CalculatorWalk({
 
   useEffect(() => onLine?.(at), [onLine, at]);
 
+  // the graph grows and shrinks with the reason above it: once that has settled, a circle is round again
+  useEffect(() => {
+    if (!handle || !at || !lines.some((l) => drawsCircle(l.line))) return;
+    const timer = window.setTimeout(() => {
+      const { calculator } = handle;
+      const view = sightAt(lines, at);
+      if (view)
+        calculator.setMathBounds(evenUnits(view, calculator.graphpaperBounds.pixelCoordinates));
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [handle, at, lines]);
+
   // the line in use is whole in the list: a short screen cuts the last one at its lower edge
   useEffect(() => {
     if (!frame || !handle || !at) return;
@@ -191,16 +206,27 @@ export function CalculatorWalk({
     return () => window.clearTimeout(timer);
   }, [frame, handle, at, lines, reduced]);
 
+  // on a short screen the pane scrolls to the calculator, again when a longer reason has pushed it down
+  useEffect(() => {
+    if (!frame || !at) return;
+    const timer = window.setTimeout(() => {
+      if (shortPane(frame)) bringUp(frame, 10, reduced);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [frame, at, reduced]);
+
   // by itself: the next line once this one has been typed and read
   useEffect(() => {
     if (!handle || at === lines.length) return;
     const last = lines[at - 1];
     const read = last
       ? Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why))
-      : 500;
+      : frame && shortPane(frame)
+        ? 4500 // why the answer was wrong is read first, since it will scroll out of sight
+        : 500;
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
-  }, [handle, at, lines]);
+  }, [handle, at, lines, frame]);
 
   const why = at === 0 ? null : lines[at - 1].why;
   return (

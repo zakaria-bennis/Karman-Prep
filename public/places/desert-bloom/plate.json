@@ -1,1 +1,1 @@
-{"eye": 1.15, "pitch": 2.0, "half": 27.0, "width": 1920, "height": 1200, "top": {"day": 1.6573050022125244, "night": 0.2838249206542969}}
+{"eye": 1.15, "pitch": 2.0, "half": 27.0, "width": 2560, "height": 1600, "top": {"day": 1.3692142721871525, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -150.74, "span": 180, "low": -0.31, "high": 20.65, "way": -1, "sky": "rustig_koppie_puresky"}}}

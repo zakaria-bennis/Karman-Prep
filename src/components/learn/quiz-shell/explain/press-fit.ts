@@ -61,10 +61,23 @@ export function pressPoint(
   };
 }
 
-/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
-function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
+function scrollerOf(el: HTMLElement): HTMLElement | null {
   let list = el.parentElement;
   while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+  return list;
+}
+
+/** The pane of the explanation, where a short screen has no room for all of it at once; or null. */
+export function shortPane(frame: HTMLElement): HTMLElement | null {
+  const pane = scrollerOf(frame);
+  return pane?.closest("[data-explanation-panel]") && pane.scrollHeight > pane.clientHeight + 12
+    ? pane
+    : null;
+}
+
+/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
+export function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
+  const list = scrollerOf(el);
   const under = list
     ? el.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + clear
     : 0;
@@ -74,7 +87,14 @@ function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
 /** Keeps the line that is being typed, or whose slider moves, whole and in sight. */
 export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
   const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
-  if (row) bringUp(row, 4, reduced);
+  const list = row && scrollerOf(row);
+  if (!row || !list) return;
+  // back up, too, where the list has room again: the lines above are read with this one
+  const [r, l] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
+  // a row taller than the list (fractions in fractions) starts at the top of it
+  const under = Math.min(r.bottom - l.bottom + 4, r.top - l.top - 2);
+  const top = Math.max(under, -list.scrollTop);
+  if (Math.abs(top) > 1) list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
 }
 
 /** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */

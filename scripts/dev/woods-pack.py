@@ -1,6 +1,6 @@
 """Makes a wood's pictures small enough to serve (2.5 MB a place, still pictures included), after plate.py:
 
-    python scripts/dev/woods-pack.py <name> [quality] [near]
+    python scripts/dev/woods-pack.py <name> [quality] [near] [edges.exr]
 
 `near`, in metres: nearer than this, the distance kept is that of whatever lies behind (the mask says how much of
 each dot a near tree covers), so that mist can lie behind a twig thinner than a dot.
@@ -36,6 +36,12 @@ if near:
         share = np.clip(weight * 8, 0, 1) * (1 - sure)
         behind, sure = behind + value * share, sure + share
     d[..., 0] = np.where(close, behind / np.maximum(sure, 1e-6), d[..., 0])
+if len(sys.argv) > 4:  # the distance as an average over each dot (woods-kit.py), so that nothing drawn by it is stepped
+    import OpenEXR
+
+    found = {k: c.pixels for p in OpenEXR.File(sys.argv[4]).parts for k, c in p.channels.items()}
+    mean = next(v for k, v in found.items() if "Mist" in k) * 250.0
+    d[..., 0] = np.where(mean > 245, d[..., 0], np.log(np.maximum(mean, 2) / 2) / np.log(30000) * 255 + 0.5)
 d[..., 0] = d[..., 0] // 2 * 2 + (d[..., 0] == 255)
 d[..., 1] = d[..., 1] // 2 * 2 + (d[..., 1] == 255)
 d[..., 2] = np.round(d[..., 2] / 17.0) * 17

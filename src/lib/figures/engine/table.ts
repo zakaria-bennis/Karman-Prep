@@ -64,7 +64,9 @@ const mathDollars = (text: string) => (text.match(/\$/g)?.length ?? 0) >= 2;
  */
 export function plainWords(text: string): string[] | null {
   if (MARKUP.test(text) || mathDollars(text)) return null;
-  return text.split(/(\s+)/).filter((part) => part.length > 0);
+  // an initial never stands on a line by itself: "Martin G. Jalkotzy"
+  const whole = text.replace(/(?<=^|\s)(\p{Lu}\.) (?=\p{Lu}\p{Ll})/gu, "$1\u00a0");
+  return whole.split(/([^\S\u00a0]+)/).filter((part) => part.length > 0);
 }
 
 /** "$1$" or "\(2.5\)": a number in math delimiters, as plain text; otherwise null. */

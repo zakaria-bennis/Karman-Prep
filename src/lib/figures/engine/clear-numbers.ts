@@ -28,10 +28,12 @@ const TIERS = [
   { line: ROOM, text: 0 },
 ];
 /** What moving to the axis's other side costs, as px of sliding. */
-const OTHER_SIDE = 7;
+const OTHER_SIDE = 14;
 /** The furthest a number slides from its tick (px), and as a share of the way to the next one. */
 const MAX_SLIDE = 16;
 const SLIDE_SHARE = 0.42;
+/** So far (px) a number slides without looking out of place. */
+const NEAR_SLIDE = 4;
 /** The furthest a number stands off its axis, past its usual place (px). */
 const MAX_OUT = 26;
 
@@ -64,7 +66,8 @@ function movesFor(axis: AxisNumber["axis"], reach: number): Move[] {
   } else {
     for (let d = -reach; d <= reach; d++)
       for (let away = 0; away <= MAX_OUT; away++) {
-        const cost = Math.abs(d) + 1.5 * away;
+        // slid far along the axis, a number is read at the wrong grid line; farther out it still stands at its own
+        const cost = Math.abs(d) + 2 * Math.max(0, Math.abs(d) - NEAR_SLIDE) + 1.5 * away;
         out.push({ d, away, side: 0, cost }, { d, away, side: 1, cost: OTHER_SIDE + cost });
       }
   }

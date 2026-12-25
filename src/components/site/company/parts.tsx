@@ -1,5 +1,5 @@
 // Pieces the About, FAQ and Research pages share (company.css). The close is the SAT Program page's
-// language in one centred band: a big serif line, one sentence, Start free and a quiet second link.
+// language in one centred band: a big serif line, one sentence, Get your study plan and a quiet second link.
 import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 
@@ -12,7 +12,7 @@ export function Tick() {
   );
 }
 
-/** The last band of a page: the headline, one sentence, and Start free (or `href`) as the main action. */
+/** The last band of a page: the headline, one sentence, and Get your study plan (or `href`) as the main action. */
 export function Close({
   id,
   headline,
@@ -25,7 +25,7 @@ export function Close({
   headline: string;
   text: string;
   button: string;
-  /** Where the main button goes: Start free, unless the page's close asks for something else. */
+  /** Where the main button goes: sign-up, unless the page's close asks for something else. */
   href?: string;
   second?: { label: string; href: string };
 }) {

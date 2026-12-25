@@ -14,6 +14,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+import canyons_rock as cut  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("river_walls", os.path.join(os.path.dirname(os.path.abspath(__file__)), "river-walls.py"))
@@ -92,7 +93,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     link(down.outputs[0], pos.inputs[0])
     pos.inputs[1].default_value = 0
     each = new("ShaderNodeCombineXYZ")
-    for i, k in enumerate((1.35, 0.26, 0.46)):
+    for i, k in enumerate((1.20, 0.33, 0.40)):
         e = new("ShaderNodeMath")
         e.operation = "MULTIPLY"
         link(pos.outputs[0], e.inputs[0])
@@ -112,7 +113,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     body = new("ShaderNodeVectorMath")
     body.operation = "MULTIPLY"
     link(inv.outputs[0], body.inputs[0])
-    body.inputs[1].default_value = (0.030, 0.235, 0.170)
+    body.inputs[1].default_value = (0.016, 0.088, 0.080)
     total = new("ShaderNodeVectorMath")
     link(through.outputs[0], total.inputs[0])
     link(body.outputs[0], total.inputs[1])
@@ -127,8 +128,12 @@ def scan(asset, names, tint=(1, 1, 1), grey=0.0, bright=1.0):
     return objects
 
 
-def cliff(asset, near, far, *more):
-    both = scan(asset, list(dict.fromkeys([near, far])), *more)
+WARM = np.array([1.12, 0.95, 0.84])  # red sandstone: these scans are of grayer rock
+
+
+def cliff(asset, near, far, tint, grey, bright=1.0):
+    both = scan(asset, list(dict.fromkeys([near, far])), tuple(np.array(tint) * WARM), grey + 0.15, bright)
+    cut.stained(both, damp=0.30, much=0.6)
     return walls.Scan(both[0], both[-1])
 
 
@@ -137,7 +142,7 @@ scans = {
     "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.0, 0.94, 0.86), 0.25), (1.4, 2.2)),
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.0, 0.92, 0.84), 0.45, 0.9), (1.5, 2.2)),
     "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.05, 0.98, 0.90), 0.2, 1.25), (1.0, 1.5)),
-    "long": (cliff("coastal_cliff_02", "coastal_cliff_02_LOD2", "coastal_cliff_02_LOD3", (1.12, 0.98, 0.84), 0.1, 1.1), (0.75, 1.0)),
+    "long": (cliff("coastal_cliff_02", "coastal_cliff_02_LOD3", "coastal_cliff_02_LOD3", (1.12, 0.98, 0.84), 0.1, 1.1), (0.75, 1.0)),
 }
 chance = {"jointed": 0.40, "layered": 0.05, "mossy": 0.13, "slaty": 0.20, "long": 0.22}
 gorge = walls.Gorge(middle, half, back, rng)
@@ -155,7 +160,7 @@ behind = here.materials[0]
 for node in behind.node_tree.nodes:
     if node.type == "MAPPING":
         node.inputs["Scale"].default_value = (1, 1, 1)
-wash(behind, (1.0, 0.98, 0.88), 0.55, 0.9)
+wash(behind, (1.10, 0.95, 0.80), 0.55, 0.9)
 
 # solid ground behind it all, so no light comes through, and the land above the rim
 for side, end in ((-1, 175), (1, 130)):
@@ -224,13 +229,13 @@ for n in stones_mat.node_tree.nodes:
             stones_mat.node_tree.links.remove(l)
     if n.type == "MAPPING":
         n.inputs["Scale"].default_value = (1, 1, 1)
-wash(stones_mat, (1.0, 0.95, 0.86), 0.2, 1.15)
+wash(stones_mat, (1.03, 0.96, 0.88), 0.25, 1.15)
 floor.data.materials.append(stones_mat)
 
 # ---- loose stones and boulders, thickest along the water's edge
-boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD0"], (0.96, 0.98, 0.92), 0.5, 0.95)[0] for k in (2, 3, 4, 5, 6)]
-boulders += scan("boulder_01", ["boulder_01_LOD0"], (1, 0.95, 0.88), 0.2)
-small = scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD0" for k in "abcd"], (1, 0.95, 0.88), 0.2)
+boulders = [scan(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (1.03, 0.97, 0.88), 0.50, 0.95)[0] for k in (2, 3, 4, 5, 6)]
+boulders += scan("boulder_01", ["boulder_01_LOD1"], (1, 0.95, 0.88), 0.2)
+small = scan("namaqualand_rocks_01", [f"namaqualand_rocks_01_{k}_LOD3" for k in "abcd"], (1, 0.95, 0.88), 0.2)
 small += scan("namaqualand_boulders_01", [f"namaqualand_boulders_01_{k}_LOD0" for k in "ab"], (1, 0.95, 0.88), 0.2)
 tiny = scan("namaqualand_stones_01", [f"namaqualand_stones_01_{k}_LOD3" for k in "abcde"], (1, 0.95, 0.88), 0.2)
 
@@ -257,7 +262,7 @@ wu = np.linspace(-12.5, 12.5, 860)
 WY, WU = np.meshgrid(wy, wu, indexing="ij")
 LOOP = 11.0  # seconds after which the moving water is back where it began
 # glassy in places, ruffled in others, and lively where a rock or a bank stands in the current
-calm = np.clip(0.62 + 0.62 * rough(WU * 0.7, WY * 0.5, 22) + 0.25 * rough(WU, WY * 0.6, 6), 0.10, 1.9)
+calm = np.clip(0.62 * np.exp(0.85 * rough(WU * 1.2, WY * 0.22, 5) + 0.45 * rough(WU * 0.7, WY * 0.5, 14)), 0.10, 2.3)
 for y0, u0 in zip(my, mu):
     calm = calm + 1.5 * np.exp(-(((WU - u0) / 1.3) ** 2) - (((WY - y0 + 2.2) / 2.6) ** 2))
 bent = rough(WU, WY, 7)
@@ -312,22 +317,22 @@ if "bare" not in sys.argv:
     spots = spots[keep]
     r = rng.random(len(spots))
     deals = (
-        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdef"], (1.0, 0.95, 0.82), 0.15, 0.9)], (0.0, 0.10), 0.45, 1.9),
-        ("scrub", [*kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"])], (0.10, 0.20), 0.6, 1.9),
-        ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.20, 1.0), 1.6, 3.6),
+        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"], (0.86, 0.80, 0.66), 0.3, 0.8)], (0.0, 0.06), 0.35, 1.9),
+        ("scrub", cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD1" for k in "abcd"]), (0.80, 0.72, 0.58), 0.45, share=0.6), (0.06, 0.24), 0.6, 1.9),
+        ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.24, 1.0), 1.6, 3.6),
     )
     # green along the banks, out of the water's reach
-    by = 5 + 85 * rng.random(5200) ** 1.4
+    by = 5 + 85 * rng.random(9500) ** 1.4
     bs = rng.choice([-1, 1], len(by))
     bu = bs * (half(by, bs) - 3.4 * rng.random(len(by)) ** 1.6 + 0.4)
     bz = bed(bu, by)
-    fine = (bz > 0.16) & (rng.random(len(by)) < np.clip(0.42 + 0.5 * rough(bu, by, 6), 0.02, 1))
+    fine = (bz > 0.16) & (rng.random(len(by)) < np.clip(0.55 + 0.5 * rough(bu, by, 6), 0.02, 1))
     banks = np.stack([middle(by) + bu, by, bz - 0.02], -1)[fine]
     luck = rng.random(len(banks))
     for name, objects, (a, z), low, high in (
         ("sedge", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "tall_a", "tall_b", "tall_c")]), (0.0, 0.72), 1.8, 3.8),
         ("ferns", kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.72, 0.90), 1.0, 1.9),
-        ("thicket", kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "cdefg"]), (0.90, 1.0), 0.7, 1.3),
+        ("thicket", kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "cdefg"]), (0.90, 1.0), 0.7, 1.3),
     ):
         p = banks[(luck >= a) & (luck < z)]
         kit.scatter(name, objects, p, rng.uniform(low, high, len(p)), [1] * len(objects), 0.14)
@@ -336,6 +341,14 @@ if "bare" not in sys.argv:
     link_in(tree)
     tree.location = (float(middle(24)) - 10.4, 24, float(bed(np.array([-10.4]), np.array([24.0]))[0]) - 0.1)
     tree.rotation_euler, tree.scale = (0.05, 0.30, 2.2), (1.55, 1.55, 1.6)
+    # and others of other kinds on the banks further up, fresh green in the sun
+    for asset, side, y, off, turn, size in (("island_tree_01", 1, 44, 7.6, 1.0, 0.62), ("tree_small_02", -1, 42, 8.4, 4.0, 1.45), ("island_tree_03", -1, 60, 8.0, 2.6, 0.70),
+                                            ("tree_small_02", 1, 66, 7.4, 5.1, 1.35), ("tree_small_02", 1, 88, 7.5, 0.4, 1.30), ("island_tree_01", -1, 84, 8.2, 3.3, 0.60)):
+        one = cut.vary(scan(asset, [f"{asset}_LOD1"], (1.02, 1.0, 0.80), 0.12, 0.95), (0.95, 0.95, 0.85), 0.2, share=0)[0]
+        o = bpy.data.objects.new(asset, one.data)
+        link_in(o)
+        o.location = (float(middle(y)) + side * off, y, float(bed(np.array([side * off]), np.array([float(y)]))[0]) - 0.1)
+        o.rotation_euler, o.scale = (0.05 * side, -0.08 * side, turn), (size,) * 3
     # the rim: woods standing back from the edge
     ty = np.concatenate([-2 + 170 * rng.random(300), rng.uniform(60, 170, 160)])
     ts = rng.choice([-1, 1], len(ty), p=[0.62, 0.38])
@@ -344,6 +357,7 @@ if "bare" not in sys.argv:
     woods = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
     woods += kit.grab("pine_sapling_medium", [f"pine_sapling_medium_{k}_LOD2" for k in "abc"])
     kit.scatter("woods", woods, np.array(at), rng.uniform(0.55, 1.25, len(ty)), [2, 2, 2, 1, 1, 1], 0.05)
+    cut.vary(deals[0][1], (1, 1, 1), 0.45, share=0.3)
     for name, objects, (a, z), low, high in deals:
         p = spots[(r >= a) & (r < z)]
         if len(p) and objects:
@@ -356,11 +370,11 @@ if light == "night":
     cool = nodes.new("ShaderNodeMix")
     cool.data_type, cool.blend_type = "RGBA", "MULTIPLY"
     cool.inputs["Factor"].default_value = 1
-    cool.inputs["B"].default_value = (0.50, 0.74, 1.22, 1)
+    cool.inputs["B"].default_value = (0.70, 0.84, 1.15, 1)
     link(nodes["Background"].inputs[0].links[0].from_socket, cool.inputs["A"])
     link(cool.outputs["Result"], nodes["Background"].inputs[0])
 else:
-    kit.sky("kloppenheim_06_puresky", -148, 45, 7.0, (1, 0.83, 0.62), 0.95)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 45, 8.0, (1, 0.93, 0.83), 1.15)
 import gc  # noqa: E402
 
 del X, faces, raised, corner, i, wf, wi, D, spots
@@ -369,6 +383,7 @@ if "film" not in sys.argv:
 gc.collect()
 print("ready", round(time.time() - began), "s", flush=True)
 scene.view_layers[0].use_pass_object_index = True
+cut.only(os.environ.get("CROP"))
 if "film" not in sys.argv:
     kit.render(out, width, height, samples, EYE, PITCH, HALF)
     sys.exit()

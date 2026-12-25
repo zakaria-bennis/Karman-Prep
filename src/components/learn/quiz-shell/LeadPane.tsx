@@ -3,6 +3,7 @@
 // or a math question's figure. A math question's words stay whole on the right, with the answers
 // (founder, 2026-12-17: one block, never cut into setup and question).
 import { figureLeadsText } from "@/lib/figures/figure-order";
+import { hasTable } from "@/lib/figures/question-figure";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import { useExplained } from "./explain/explained";
 import { StagedFigure } from "./explain/StagedFigure";
@@ -22,12 +23,16 @@ export function LeadPane({
 }) {
   const math = q.subject === "math";
   const explained = useExplained();
-  // an explanation that builds the figure builds it here, in place of the question's own: one figure, never two
+  // an explanation that builds the figure builds it here, in place of the question's own: one figure,
+  // never two, but a table stays
   const stages = explained?.guide.stages ?? [];
   const figure =
     plan.figure &&
     (explained && stages.length ? (
-      <StagedFigure stages={stages} stop={Math.max(0, explained.stop - 1)} />
+      <>
+        {hasTable(q) && <FigureSlot q={q} calculator={math && calculator} />}
+        <StagedFigure stages={stages} stop={Math.max(0, explained.stop - 1)} />
+      </>
     ) : (
       <FigureSlot q={q} calculator={math && calculator} />
     ));

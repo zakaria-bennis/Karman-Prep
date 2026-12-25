@@ -6,9 +6,9 @@
 // one header style, one rule weight (1px, --figure-ink-muted), numbers on
 // the decimal point, text left-aligned, a blank top-left corner when the exam
 // has one, merged headings, and cell math typeset by MathText exactly like
-// question text. Words never break: cells wrap only at spaces. On a tablet or
-// laptop a table wider than its column is drawn a little smaller to fit
-// (table-fit.ts). One that still does not fit, or any on a phone, scrolls
+// question text. Words never break: cells wrap only at spaces. A table
+// wider than its column is drawn a little smaller to fit (table-fit.ts). One
+// that still does not fit scrolls
 // sideways inside its own frame with the first column pinned, a line above that
 // says to swipe, a bar below that shows how much is left, a fade on the right
 // edge while there is more past it, and the title and note kept in view; the page
@@ -17,6 +17,7 @@
 // ============================================================
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -156,23 +157,19 @@ function EdgeFade({ shown }: { shown: boolean }) {
   );
 }
 
-/** Above a table too wide for its frame: how to see the rest. Gone from sight at the last column,
- *  its room kept, so the table never jumps under the finger. */
-function SwipeLine({ shown }: { shown: boolean }) {
+/** Above a table too wide for its frame: how to see the rest. At the last column it points back,
+ *  so the table never jumps under the finger. */
+function SwipeLine({ right }: { right: boolean }) {
+  const line = (verb: string) =>
+    right ? `${verb} for more columns →` : `← ${verb} for more columns`;
   return (
     <p
       aria-hidden
       data-swipe-line=""
-      data-shown={shown ? "true" : "false"}
-      className={cn(
-        "mt-4 w-full pb-2 text-center text-sm font-semibold text-[color:var(--figure-ink-muted)] transition-opacity [[data-figure-stack]>&]:!-mb-4 [[data-figure-stack]>&]:mt-0",
-        shown ? "opacity-100" : "opacity-0"
-      )}
+      className="mt-4 w-full pb-2 text-center text-sm font-semibold text-[color:var(--figure-ink-muted)] [[data-figure-stack]>&]:!-mb-4 [[data-figure-stack]>&]:mt-0"
     >
-      <span className="[@media(pointer:fine)]:hidden">Swipe for more columns →</span>
-      <span className="hidden [@media(pointer:fine)]:inline">
-        Scroll sideways for more columns →
-      </span>
+      <span className="[@media(pointer:fine)]:hidden">{line("Swipe")}</span>
+      <span className="hidden [@media(pointer:fine)]:inline">{line("Scroll sideways")}</span>
     </p>
   );
 }
@@ -186,9 +183,16 @@ function renderText(text: string, renderMath: boolean): ReactNode {
         /^\s+$/.test(w) ? (
           " "
         ) : (
-          <span key={i} className="whitespace-nowrap">
-            {w}
-          </span>
+          // "Transportation/warehousing" may go on under its slash: the names of the rows would
+          // leave no room for the numbers beside them
+          <Fragment key={i}>
+            {(w.length > 14 ? w.split(/(?<=\p{L}\/)(?=\p{L})/u) : [w]).map((piece, n) => (
+              <Fragment key={n}>
+                {n > 0 && <wbr />}
+                <span className="whitespace-nowrap">{piece}</span>
+              </Fragment>
+            ))}
+          </Fragment>
         )
       )}
     </span>
@@ -260,7 +264,11 @@ export default function TableView({
   // A heading keeps the room on both sides, so it stays centered over its column (founder,
   // 2026-12-20: "y" and "Frequency" sat left of center).
   const room = (row: typeof roomRow, ci: number, count: number) =>
-    roomRow === row && ci === count - 1 && (row === "body" ? "pr-10" : "px-10");
+    roomRow === row &&
+    ci === count - 1 &&
+    (row === "body"
+      ? "pr-10"
+      : "px-[var(--table-corner,2.5rem)] pt-[var(--table-corner-top,0.625rem)]");
 
   const bodyCell = (cell: TableCell, ri: number, ci: number, row: readonly TableCell[]) => {
     const layout = decimal[ci];
@@ -297,7 +305,7 @@ export default function TableView({
   const wide = view > 0;
   return (
     <>
-      {wide && <SwipeLine shown={right} />}
+      {wide && <SwipeLine right={right} />}
       <figure
         ref={title.figureRef}
         data-scrolled={left ? "" : undefined}
@@ -345,7 +353,12 @@ export default function TableView({
                         const end = room("groups", i, groups.length);
                         if (!group.label)
                           return (
-                            <td key={i} colSpan={group.span} className={cn(CELL, rule, end)} />
+                            // nothing to center here: only the button's own room
+                            <td
+                              key={i}
+                              colSpan={group.span}
+                              className={cn(CELL, rule, end && "pl-0 pr-10")}
+                            />
                           );
                         return (
                           <th
@@ -370,6 +383,9 @@ export default function TableView({
                           <th
                             key={i}
                             scope="col"
+                            data-table-corner-heading={
+                              roomRow === "header" && i === header.length - 1 ? "" : undefined
+                            }
                             className={cn(HEAD, columnRule(i), room("header", i, header.length))}
                           >
                             {renderText(h.text, renderMath)}
