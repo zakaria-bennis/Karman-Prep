@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
-import { jsonLd, pageMeta, SHARE_PICTURE } from "@/components/site/meta";
+import { jsonLd, pageMeta } from "@/components/site/meta";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { centralDay } from "@/lib/dates/test-day";
 import { countryAt } from "@/lib/marketing/search/countries";
 import { isLang } from "@/lib/marketing/search/countries/languages";
 import { guideAt, guideLanguages, guidePath } from "@/lib/marketing/search/guides";
+import { sharePicture } from "@/lib/marketing/search/share";
 import Guide from "./Guide";
 
 type Props = { params: Promise<{ country: string }> };
@@ -16,7 +17,12 @@ type Props = { params: Promise<{ country: string }> };
 export async function guideMeta({ params }: Props, lang: string): Promise<Metadata> {
   const guide = isLang(lang) && guideAt((await params).country, lang);
   if (!isLang(lang) || !guide) return {};
-  const meta = pageMeta(guidePath(guide.slug, lang), guide.title, guide.description);
+  const meta = pageMeta(
+    guidePath(guide.slug, lang),
+    guide.title,
+    guide.description,
+    sharePicture("guide", guide.slug, lang)
+  );
   return { ...meta, alternates: { ...meta.alternates, languages: guideLanguages(guide.slug) } };
 }
 
@@ -35,7 +41,7 @@ export async function GuideRoute({ params, lang }: Props & { lang: string }) {
     description: guide.description,
     datePublished: guide.updated,
     dateModified: guide.updated,
-    image: `${at}${SHARE_PICTURE.url}`,
+    image: `${at}${sharePicture("guide", slug, lang).url}`,
     mainEntityOfPage: `${at}${guidePath(slug, lang)}`,
     author: { "@type": "Organization", name: "Karman Prep", url: at },
     publisher: { "@type": "Organization", name: "Karman Prep", url: at },

@@ -127,3 +127,11 @@ gets in, and international acceptance rates, by country where a university print
 - Pakistan's card tax (0.5% for filers, 1% for others) agrees with one 2026 news report. Check it on the FBR's own card.
 - Morocco's law on military service (adala.justice.gov.ma) was read only in a search result: the site did not
   answer on 2026-12-25. Open it by hand.
+
+## The share pictures
+
+Each country page and each guide has its own picture for a shared link, in each of its languages: its name beside
+three scores from its own lists (the founder's pick of three, December 25, 2026: "B, real scores"). What they say
+is `src/lib/marketing/search/share.ts`. After a change there, or to a score a picture shows, `share.test.ts` fails
+until they are drawn again: `npx tsx scripts/design/share-pictures.mts` (on a Mac, for its Bangla, Hindi, Urdu and
+Arabic letters). Beirut's minimums must always say "early admission": it publishes none for regular admission.

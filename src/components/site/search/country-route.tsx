@@ -7,6 +7,7 @@ import { pageMeta } from "@/components/site/meta";
 import { centralDay } from "@/lib/dates/test-day";
 import { countryAt, languagesOf, pathOf } from "@/lib/marketing/search/countries";
 import { isLang } from "@/lib/marketing/search/countries/languages";
+import { sharePicture } from "@/lib/marketing/search/share";
 import CountrySections from "./CountrySections";
 
 type Props = { params: Promise<{ country: string }> };
@@ -15,7 +16,12 @@ export async function countryMeta({ params }: Props, lang: string): Promise<Meta
   const country = countryAt((await params).country);
   const page = isLang(lang) && country?.[lang];
   if (!country || !page) return {};
-  const meta = pageMeta(pathOf(country, lang), page.title, page.description);
+  const meta = pageMeta(
+    pathOf(country, lang),
+    page.title,
+    page.description,
+    sharePicture("country", country.slug, lang)
+  );
   return { ...meta, alternates: { ...meta.alternates, languages: languagesOf(country) } };
 }
 
