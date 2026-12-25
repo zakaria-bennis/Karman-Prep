@@ -35,13 +35,23 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light.g = mix(light.g, max(light.g, min(light.r, light.b) * .84), dusk);
   light.b = mix(light.b, min(light.b, max(light.r, light.g) * 1.55), dusk);
   // a dimmer afterglow, for words stand on it: by how bright it is, so that no leaf keeps a rim
-  light /= 1. + dot(light, vec3(.2126, .7152, .0722)) * mix(1.35, 0., uLight);
+  light /= 1. + dot(light, vec3(.2126, .7152, .0722)) * mix(mix(1.35, 1.05, skyAt(at)), 0., uLight);
   vec3 sky = light;
   // or the edge of what stands there turns to specks; and against the sky, no farther than the last trees
   float near = min(behind(at, far), 9000.);
   light *= 1. + shimmer(spot(dir, near), near, 60.) * mix(.26, .13, uLight) * grows(at) * (1. - mask(at));
   light *= mix(vec3(1.), vec3(.56, .60, .67), overcast(at, dir) * uLight * (1. - mask(at) * .8));
-  light = airlight(light, dir, near, mix(20000., 34000., uLight), mix(vec3(.085, .050, .034), vec3(.67, .70, .74), uLight));
+  // the sun is down: the land keeps a third of its light and half its colour, the water all that it mirrors
+  float land = (1. - uLight) * (1. - mask(at));
+  light = mix(light, mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, .72) * vec3(.50, .52, .58), land);
+  light *= 1. + mask(at) * (1. - uLight) * .35;
+  // the damp of the evening, brighter toward where the sun went, and mist that begins to lie on the far meadows
+  float west = smoothstep(-.35, .45, dir.x);
+  vec3 air = mix(mix(vec3(.050, .042, .046), vec3(.34, .165, .055), west), vec3(.67, .70, .74), uLight);
+  light = airlight(light, dir, near, mix(11000., 34000., uLight), air);
+  float mist = (1. - exp(-under(uEye, uEye + dir.z * near, 3.5, 1.6) * near / 5200.)) * smoothstep(420., 1000., near);
+  mist *= .55 + .9 * (two(spot(dir, near) / 1500., vec2(WIND * -1.2, .3) / 1500.) - .35);
+  light = mix(light, mix(vec3(.085, .070, .072), vec3(.30, .165, .080), west), clamp(mist, 0., .75) * (1. - uLight));
   return mix(light, sky, skyAt(at));
 }
 `;

@@ -102,7 +102,8 @@ verge = 2.6 + WET[kv] + 0.5 * noise1  # grass along the water; at the ends bare 
 road = np.where(IS_ROAD[ku] > 0, np.clip((IS_ROAD[ku] - du + 0.12 * noise1) / 0.25, 0, 1), 0)
 out_of = np.where(IS_ROAD[ku] > 0, 9.5, 4.2) + 0.7 * noise1
 home = yard(u, v)
-gravel = np.clip((yard(u, v, 32, 44) + 0.25 * noise1 - 0.5) * 3, 0, 1) * (np.hypot(u - MILL_U, v - MILL_V) > 70)
+lane = (np.abs(v - MILL_V - 9 - 2.5 * np.sin(u / 31)) < 1.5) & (u > 516) & (u < MILL_U + 4)
+gravel = np.maximum(lane * 0.9, np.clip((yard(u, v, 32, 44) + 0.25 * noise1 - 0.5) * 3, 0, 1) * (np.hypot(u - MILL_U, v - MILL_V) > 70))
 grassy = np.maximum.reduce([np.clip(home * 1.6 + 0.2 * noise1, 0, 1) * (home > 0), np.clip((verge - dv) / 0.8, 0, 1), np.clip((out_of - du) / 0.9, 0, 1), (kind == GRASS) * 1.0])
 END = 9.0  # how much of each end lies bare
 inside = (dv > verge) & (du > out_of)
@@ -204,7 +205,7 @@ for i in range(1, len(ALONG) - 3):
                 two[0] = (sort, STATES.index(state), *two[0][2:])
                 last = SORTS[two[1][0]][0]
             two = np.array(two)
-            ran_out = cut + np.cumsum(lots.normal(0, 3.0, many)) + lots.normal(0, 5.0, many)  # the bulbs of one sort ran out at another place in every bed
+            ran_out = cut + np.cumsum(lots.normal(0, 0.9, many)) + lots.normal(0, 1.6, many)  # the bulbs of one sort ran out at another place in every bed
             for t, (close, near, far, long, _) in enumerate(TIERS):
                 a, w = (q.ravel() for q in np.meshgrid(np.arange(a0 + long / 2, a1, long), np.arange(len(b_at[k : k + many])), indexing="ij"))
                 b = b_at[k + w]
@@ -234,7 +235,7 @@ for (t, state), found in at_all.items():
     n1, n2 = m.over(small, x, y, 45), m.over(small, x, y, 210)
     ragged = 1.8 * m.over(small, b * 7.3, x * 0, 64)  # no two beds end at the same place
     ends = np.where(turned > 0, dv - 2.6 - WET[kv], du - np.where(IS_ROAD[ku] > 0, 9.5, 4.2)) - END - ragged
-    edge = np.where(turned > 0, du - np.where(IS_ROAD[ku] > 0, 10.5, 5.2), dv - 3.6 - WET[kv])
+    edge = np.where(turned > 0, du - np.where(IS_ROAD[ku] > 0, 10.5, 5.2), np.abs(vv[:, None] - ACROSS[None]).min(1) - 4.3 - WET[np.abs(vv[:, None] - ACROSS[None]).argmin(1)])  # a whole bed or none
     driven = np.abs((b % 27) - 13.5) < 0.76  # one bed in eighteen is left out, for the tractor
     ok = ~driven & (yard(uu, vv) <= 0) & (ends > long / 2) & (edge > 0.4)
     x, y, b, sort, tall, shade, turned, n1, n2 = (q[ok] for q in (x, y, b, sort, tall, shade, turned, n1, n2))
@@ -267,10 +268,10 @@ def on_verge(x, y):
 
 def reeds(x, y):
     *_, cut, _ = relief(x, y)
-    return (cut > 0.35) & (ground(x, y) > WATER - 0.1) & (rng.uniform(size=len(x)) < 0.5 + 0.5 * m.over(small, x, y, 90))
+    return (cut > 0.35) & (ground(x, y) > WATER - 0.1) & (rng.uniform(size=len(x)) < 0.12 + 1.1 * m.over(small, x, y, 2600))
 
 
-m.carpet("verge", [(60, 210, 0.7, 3, lambda: [(tuft(1), blade, 70, 0.3, 1.0, 0.8), (tuft(1), reed, 9, 0.5, 1.5, 1.2)]), (210, 700, 1.3, 3, lambda: [(tuft(2), blade, 9, 0.8, 1.8, 0.6)])], ground, EYE, HALF, on_verge, vary=0.5)
+m.carpet("verge", [(60, 210, 0.7, 3, lambda: [(tuft(1), blade, 62, 0.25, 0.75, 0.5), (tuft(1), reed, 7, 0.4, 1.2, 1.2)]), (210, 700, 1.3, 3, lambda: [(tuft(2), blade, 9, 0.8, 1.8, 0.6)])], ground, EYE, HALF, on_verge, vary=0.5)
 m.carpet("reeds", [(60, 260, 0.45, 3, lambda: [(tuft(1), reed, 34, 0.8, 2.8, 0.7), (tuft(1), blade, 26, 0.6, 1.8, 0.7)]), (260, 800, 0.9, 3, lambda: [(tuft(2), reed, 10, 1.4, 3.0, 0.6)])], ground, EYE, HALF, reeds, vary=0.5)
 m.carpet("pasture", [(60, 420, 1.6, 3, lambda: [(tuft(2), blade, 3.5, 0.6, 1.5, 0.9)])], ground, EYE, HALF, lambda x, y: (KIND[relief(x, y)[2], relief(x, y)[3]] == GRASS) & ~on_verge(x, y) & (relief(x, y)[8] < 0.05) & (rng.uniform(size=len(x)) < 0.45 + 0.4 * m.over(small, x, y, 38)), vary=0.6)
 
@@ -302,8 +303,8 @@ def rows_of(name, group, *way, tall, spread=0.12, slim=1.0, **more):
     put(name, group, x, y, np.clip(rng.normal(1, spread, len(x)), 0.5, 1.5) * tall, slim)
 
 
-q = np.array([172, 214, 231, 243, 290, 347, 356, 371, 392, 446, 455, 487], "f8")
-put("willows", "willow", *world(q, -42 + 4.3 + rng.normal(0, 0.5, len(q))), np.array([4.1, 6.4, 3.0, 5.4, 6.9, 4.6, 6.2, 3.4, 7.2, 5.0, 6.6, 5.6]))
+q = np.array([262, 371, 384, 452, 487], "f8")
+put("willows", "willow", *world(q, -42 + 4.3 + rng.normal(0, 0.5, len(q))), np.array([6.8, 3.6, 7.0, 5.0, 6.2]))
 rows_of("willows 2", "willow", 560, -690 + 4, 990, -690 + 4, tall=6.0, spread=0.18, apart=13, loss=0.2)
 rows_of("road trees", "wood", 520, 170, 520, 760, tall=13, apart=15, loss=0.25)
 rows_of("road trees 2", "wood", 520, -1300, 520, -780, tall=12, apart=14, loss=0.2)
@@ -378,8 +379,8 @@ polder.crates(m, ground, light, *world(501, -122), math.pi / 2 - TURN, 7, 2, 3, 
 polder.crates(m, ground, light, *world(499, 52), math.pi / 2 - TURN, 4, 2, 4, 42)
 
 # the sun of the lamp stands where the photographed one does, just outside the picture: 360 * (`face` - where it is in the photograph)
-if light == "night":  # the last sun, low from the side
-    m.photographed("belfast_sunset_puresky", -27.5, 4.6, 8.0, (1, 0.52, 0.25), 0.32, face=0.528, shown=0.75, angle=1.2)
+if light == "night":  # the sun has just gone: only the glow where it went, wide and soft
+    m.photographed("belfast_sunset_puresky", -27.5, 7, 1.5, (1, 0.55, 0.30), 0.42, face=0.528, shown=0.57, angle=22)
 else:
     m.photographed("farm_field_puresky", 97, 23, 10.5, (1, 0.90, 0.75), 0.52, face=0.975, shown=1.45)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
