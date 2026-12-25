@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import binary_closing, binary_dilation, gaussian_filter
+from scipy.ndimage import binary_closing, binary_dilation, gaussian_filter, maximum_filter
 
 old, day, night = sys.argv[1:4]
 d = np.asarray(Image.open(old).convert("RGB")).copy()
@@ -43,9 +43,13 @@ pond = water | (binary_dilation(pads["day"], iterations=2) & (mask < 0.02) & ~br
 pond |= binary_closing(pond, iterations=3) & (mask < 0.02) & ~bridge  # no slivers where a leaf's edge was
 leafy = gaussian_filter(np.clip((green - 0.02) / 0.10, 0, 1), 2.5)
 leafy = np.clip((leafy - 0.12) / 0.3, 0, 1)
+grass = gaussian_filter(((z < 1.3) & ((u < -0.62) | (u > 0.93))).astype("f4"), 6)  # the banks beside the bridge are dry grass, not green
+leafy = np.maximum(leafy, grass)
 sky = d[..., 0] > 250
 leaves = np.where(water, 0, np.where(z > 0.5, np.where(sky, mask, 0.4), mask))
 leaves = np.where((z > 0.5) & ~sky, leaves * leafy, leaves)
+near = maximum_filter(np.where(water, 0, leaves), 9)  # the gaps between strands go with them, or thin leaves crumble
+leaves = np.where(water | (z < 0.5), leaves, gaussian_filter(np.where(sky, near, leaves), 3))
 mound = gaussian_filter(((np.abs(u - 0.55) < 0.10) & (v < -0.05) & (v > -0.24)).astype("f4"), 8)  # bare earth under the right end
 leaves = leaves * (1 - still) * (1 - np.clip(mound * 1.5, 0, 1))
 seen = {}

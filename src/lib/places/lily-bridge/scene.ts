@@ -52,11 +52,15 @@ vec3 lanterns(vec3 light, vec2 at) {
     // and so does its light on the water, straight below
     float below = smoothstep(.55, .62, at.y) * exp(-pow(d.x / .035, 2.));
     own += light * (flame - .86) * 1.2 * below * smoothstep(.05, .3, light.r - light.b);
+    // a mirror gives back less than the lamp, and in the same yellow
+    own *= mix(vec3(1.), vec3(.62, .44, .20), below * smoothstep(.12, .4, light.r - light.b));
   }
   return mix(mix(own + warm * round_, body.rgb, body.a), light, uLight);
 }
 vec2 stir(vec2 at, float far) {
-  vec2 to = at + lean(at, far, .0020);
+  vec2 sway = lean(at, far, .0020);
+  // a leaf never borrows from the lantern or the rail beside it
+  vec2 to = at + sway * smoothstep(.1, .6, min(leafy(at + sway), leafy(at + sway * .5)));
   float w = wet(at);
   if (w > 0.) {
     vec2 p = onWater(look(at), 0.);
