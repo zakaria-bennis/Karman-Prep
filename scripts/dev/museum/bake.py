@@ -21,7 +21,7 @@ import numpy as np
 from hall import *
 from mathutils.bvhtree import BVHTree
 
-args = sys.argv[sys.argv.index("--") + 1:]
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 QUICK = "quick" in args
 TILE = next((int(a) for a in args if a.isdigit() and int(a) > 8), 512)
 OUT = os.environ["MUSEUM_BAKED"]
@@ -465,13 +465,14 @@ def grown(curves, movers, part, local):
     return out
 
 
-for what in args:
-    if what == "quick" or what == str(TILE):
-        continue
-    clear()
-    bpy.context.preferences.addons["cycles"].preferences.kernel_optimization_level = "OFF"  # its extra programs take a gigabyte
-    H._made.clear()
-    if what in ("hall", "wall", "ceiling", "floor", "far"):
-        the_hall(None if what == "hall" else what)
-    else:
-        the_exhibit(int(what[-1]), what[:-1] or None)
+if __name__ == "__main__":
+    for what in args:
+        if what == "quick" or what == str(TILE):
+            continue
+        clear()
+        bpy.context.preferences.addons["cycles"].preferences.kernel_optimization_level = "OFF"  # its extra programs take a gigabyte
+        H._made.clear()
+        if what in ("hall", "wall", "ceiling", "floor", "far"):
+            the_hall(None if what == "hall" else what)
+        else:
+            the_exhibit(int(what[-1]), what[:-1] or None)
