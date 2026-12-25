@@ -19,7 +19,7 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 kit.start()
 w, t, b = (importlib.import_module(f"winter-{k}") for k in ("kit", "trees", "houses"))
 bpy, rng = kit.bpy, kit.rng
-EYE, PITCH, HALF = 2.0, -8.2, 18.0
+EYE, PITCH, HALF = 2.0, -7.9, 18.0
 fine = 1.0 if width > 1200 else 0.5
 r = np.random.default_rng(31)
 swell = w.relief("snow_field_aerial")
@@ -34,7 +34,7 @@ def road(y):
 
 def terrain(x, y):
     y = np.asarray(y, "f8")
-    z = bend(y, ((0, 0), (20, -7), (60, -23), (110, -38), (150, -45), (200, -48), (250, -48), (300, -44), (370, -33), (530, 2), (830, 60), (1230, 102), (2000, 114)))
+    z = bend(y, ((0, 0), (20, -7), (60, -23), (110, -38), (150, -45), (200, -48), (250, -48), (300, -44), (370, -33), (530, -4), (830, 38), (1230, 60), (2000, 66)))
     away = np.clip((y - 260) / 300, 0, 1)
     z = z + away * (26 * w.lay(smooth, x, y, 900, 0.3) + 0.05 * np.abs(x) - 16 * np.exp(-(((x + 90) / 150) ** 2)))
     z = z + 1.5 * w.lay(smooth, x + 40, y, 85, 0.5) + 0.13 * w.lay(smooth, x, y, 19, 1.2) + 0.05 * w.lay(swell, x, y, 5.0) * np.clip(2 - y / 60, 0, 1)
@@ -88,21 +88,21 @@ def built(k, sort):
     if what:
         long = r.uniform(7, 12) if what == "barn" else r.uniform(5.5, 7.5)
         broad, low = long * r.uniform(0.55, 0.75), r.uniform(2.4, 3.2) if what == "barn" else r.uniform(4.2, 5.2)
-        house = b.thatched(f"house{k}", 100 + k, (barn if r.uniform() < 0.5 else [woods[int(r.integers(0, 3))][0]] * 2 + grey[2:]) if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.75, 1.10), 1 if what == "barn" and broad > 6.5 else 0, 3.0)
+        house = b.thatched(f"house{k}", 100 + k, (barn if r.uniform() < 0.5 else [woods[int(r.integers(0, 3))][0]] * 2 + grey[2:]) if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.75, 1.10), 1 if what == "barn" and broad > 6.5 else 0, 4.0)
     else:
         broad, low = np.clip(long * r.uniform(0.55, 0.75), 6.0, 11), r.uniform(2.4, 3.4)
-        house = b.thatched(f"house{k}", 100 + k, woods[int(r.integers(0, 5))], long, broad, low, r.uniform(50, 61), r.uniform(0.55, 0.95), 2 if long < 10.5 else 3, r.choice((0.6, 1.0, 1.8, 2.6, 3.0, 3.0)))
+        house = b.thatched(f"house{k}", 100 + k, woods[int(r.integers(0, 5))], long, broad, low, r.uniform(50, 61), r.uniform(0.55, 0.95), 2 if long < 10.5 else 3, r.choice((0.9, 1.6, 3.0, 3.6, 4.0, 4.0)))
     return house, long / 2, broad, not what, b.yard(f"yard{k}", 300 + k, goods, long, broad, low, not what)
 
 
 houses = [(-15.0, 60, 1.25, 0, 1.0), (12.5, 66, 1.95, 3, 1.0), (-27, 80, 1.05, 2, 1.0), (-5.5, 88, 1.40, 1, 1.0), (26, 86, 2.05, 5, 1.0), (13, 106, 1.55, 0, 1.0), (-22, 108, 1.80, 3, 1.0), (40, 114, 1.75, 4, 1.0), (-43, 100, 0.55, 4, 1.0),
           (-4, 131, 1.35, 2, 1.0), (28, 137, 1.10, 1, 1.0), (-34, 138, 1.65, 0, 1.0), (-54, 132, 1.0, 2, 1.0), (10, 160, 2.10, 3, 1.0), (50, 150, 1.2, 0, 1.0), (-15, 168, 1.45, 5, 1.0), (-62, 170, 0.5, 4, 1.0)]  # fmt: skip
-houses = [(x, y + 130, *rest) for x, y, *rest in houses]
+houses = [(x, y + 130, 1.45 + 0.4 * (turn - 1.45), *rest) for x, y, turn, *rest in houses]  # most of them look down the valley
 for _ in range(4000):  # and the rest of the village, wherever there is room beside a lane
     y = r.uniform(178, 390)
     x = r.uniform(-0.30, 0.30) * y
     if len(houses) < 40 and abs(x - road(y)) > 8 and min(math.hypot(x - a, y - c) for a, c, *_ in houses) > 15.5:
-        houses.append((x, y, (r.uniform(0.9, 2.2) if r.uniform() < 0.6 else r.uniform(0, 3.1)), int(r.choice((0, 0, 1, 2, 3, 3, 4, 5))), 1.0))
+        houses.append((x, y, (1.45 + r.uniform(-0.25, 0.25) if r.uniform() < 0.8 else r.uniform(-0.15, 0.15)), int(r.choice((0, 0, 1, 2, 3, 3, 4, 5))), 1.0))
 smoke, fronts = [], []
 for n, (x, y, turn, k, size) in enumerate(houses):
     o, ahead, broad, lives, farm = built(n, k)
@@ -211,7 +211,7 @@ if light == "night":
         ground = lambda q: float(land(np.array([q[0]]), np.array([q[1]]))[0])  # noqa: E731
         if lives:
             q = np.array([x, y]) + out_ * (ahead + 0.8)
-            bulb("AREA", (*q, ground(q) + 3.1), 25 + 330 * much**2, warm, 0.7 * broad, turn)
+            bulb("AREA", (*q, ground(q) + 3.1), 40 + 520 * much**2, warm, 0.7 * broad, turn)
         if lives and r.uniform() < 0.5:
             q = np.array([x, y]) + out_ * (ahead + 0.8) + side * r.choice((-1.2, 1.2))
             bulb("POINT", (*q, ground(q) + 2.1), 25 + 90 * r.uniform() ** 2, warm, 0.1, None, 1.0)
@@ -287,7 +287,7 @@ bpy.context.scene.collection.objects.link(bpy.data.objects.new("wires", data))
 
 # the evening: it snows, the clouds hold the last blue of the day. The morning after: sun low from the left through a broken sky
 if light == "night":
-    kit.sky("kloofendal_overcast_puresky", 40, 40, 0.10, (0.75, 0.88, 1.0), 0.105)
+    kit.sky("kloofendal_overcast_puresky", 40, 40, 0.10, (0.75, 0.88, 1.0), 0.150)
     w.one_sun(1.5)
     w.deepen_sky(1.0, 1.0, (0.60, 0.74, 1.08))
     last = bpy.data.lights.new("afterglow", "SUN")  # where the sun went the cloud is a little lighter still
@@ -295,7 +295,7 @@ if light == "night":
     o = bpy.data.objects.new("afterglow", last)
     o.rotation_euler = (math.radians(62), 0, math.radians(75) + math.pi)
     bpy.context.scene.collection.objects.link(o)
-    w.air(5200, (0.027, 0.041, 0.066))
+    w.air(5200, (0.040, 0.059, 0.092))
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 66, 19, 3.4, (1, 0.80, 0.56), 0.42)
     w.one_sun(2.0)

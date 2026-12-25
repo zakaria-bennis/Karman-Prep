@@ -196,13 +196,13 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
     # and the snow on it: deep over the ridge, thinner down the steep, gone in patches where it has slid
     n, m = 120, 110
     x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij")
-    X, Y = x * (a + over + 0.22), y * (b + eave + 0.10)
+    X, Y = x * (a + over + 0.42), y * (b + eave + 0.26)
     v = np.abs(Y) / (b + eave)
     base = ridge + thick / math.cos(math.radians(pitch)) - np.sqrt(Y**2 + 0.12) * t - 0.16 * np.sin(np.pi * np.clip(v, 0, 1)) - 0.05 * w.lay(swell, X + seed, np.abs(Y) * 2, 5.0)
-    edge = np.minimum((a + over + 0.22) - np.abs(X), (b + eave + 0.10) - np.abs(Y))
+    edge = np.minimum((a + over + 0.42) - np.abs(X), (b + eave + 0.26) - np.abs(Y))
     lump = w.lay(swell, X + 31 * seed, Y * 2 + 17 * seed, 14, 0.0) * 1.0 + 0.30 * w.lay(swell, X + 5 * seed, Y * 2, 5.5, 0.0) + 0.05 * w.lay(swell, X, Y * 2 + 9 * seed, 1.8, 0.0)
     slid = np.clip((w.lay(swell, X + 13 * seed, Y * 0.4 + 7 * seed, 19, 0.0) + r.uniform(-0.10, 0.10)) * 6 + holds + 1.6 * w.lay(swell, X + seed, Y + 3, 4.2, 0.0) + 1.0 * w.lay(swell, X * 2, Y * 2, 2.6, 0.0), 0, 1)
-    deep = snow / math.cos(math.radians(pitch)) * (0.72 + 0.45 * np.exp(-((v / 0.12) ** 2)) + 0.55 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.8), 0, 1)) ** 2, 0, 1)) * (1 - (1 - slid) * np.clip((v - 0.34 - 0.34 * w.lay(swell, X * 1.3 + 3 * seed, Y * 0.5, 6.0, 0.0)) / 0.10, 0, 1))
+    deep = snow / math.cos(math.radians(pitch)) * (0.72 + 0.45 * np.exp(-((v / 0.12) ** 2)) + 0.38 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.8), 0, 1)) ** 2, 0, 1)) * (1 - (1 - slid) * np.clip((v - 0.34 - 0.34 * w.lay(swell, X * 1.3 + 3 * seed, Y * 0.5, 6.0, 0.0)) / 0.10, 0, 1))
     i = np.arange(n * m).reshape(n, m)
     h.quads(np.stack([X, Y, base + deep - 0.12], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4), 5, 0.5)
     # a hundred winters: the ridge hangs a little in the middle, and the whole roof leans its own way
