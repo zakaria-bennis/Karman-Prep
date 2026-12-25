@@ -54,3 +54,8 @@ And no hint speaks of an earlier week; "that is barely a hint" (founder).
 **What it adds.** The server notes every press on the run (`quiz_runs.hints_taken`). An answer after a hint is
 saved as such even if the page was reloaded in between, which used to be lost, and `used_hint` already reaches
 the levels, the study plan and the tutor. A reload also brings the opened hints back.
+
+**Written hints (founder, 2026-12-25: "Write them", ten samples passed).** Questions whose explanation gives
+fewer than three hints get theirs written: `hints` of `explanation_parts`, one to three of
+`{ say, spots }`, used in place of the borrowed ones. `scripts/bank/check-hints.ts` checks a group. This code
+has to be live before a question with the field goes into the bank: older code refuses it.

@@ -1,8 +1,9 @@
 /*
- * The hints a student can open before answering, one at a time (founder, 2026-12-25): the question's own
- * hint first, then the first steps of its explanation (quiz_questions.explanation_parts, version 2), which
- * go from where to look to what to make of it. A step is a hint only while it gives nothing away, so the
- * list ends at the first one that would: a question has one hint, two or three. They speak only about the
+ * The hints a student can open before answering, one at a time (founder, 2026-12-25). Where they were
+ * written for it (`hints` of quiz_questions.explanation_parts, version 2), those; scripts/bank/check-hints.ts
+ * has checked them. Else the question's own hint first, then the first steps of its explanation, which go
+ * from where to look to what to make of it. A step is a hint only while it gives nothing away, so the list
+ * ends at the first one that would: a question has one hint, two or three. They speak only about the
  * question on screen, and light words of the passage or the question, never a choice. Pure.
  */
 import { readGuide, uncolored, type GuideStep, type Part } from "@/lib/explanations/guide";
@@ -73,6 +74,10 @@ function givesAway(step: GuideStep, q: HintedQuestion, tells: readonly string[])
   return tells.some((w) => holdsKin(said, w));
 }
 
+/** The words of an explanation's step that would keep it from being a hint, for checking a written one. */
+export const tellingWords = (q: HintedQuestion, said: string): string[] =>
+  telling(q).filter((w) => holdsKin(plain(uncolored(said)), w));
+
 const inQuestion = (part: Part | undefined): part is Spot =>
   !!part && !("in" in part && /^[A-D]$/.test(part.in));
 const short = (spot: Spot) => !("words" in spot) || spot.words.length <= LONGEST_SPOT;
@@ -83,7 +88,22 @@ const quoted = (say: string): Spot[] =>
 
 const keyOf = (spot: Spot) => JSON.stringify(spot);
 
+/** The hints written for the question, read without trusting them. */
+function written(parts: unknown): Hint[] {
+  const hints = (parts as { v?: unknown; hints?: unknown } | null | undefined)?.hints;
+  if (!Array.isArray(hints)) return [];
+  return hints
+    .slice(0, MOST_HINTS)
+    .flatMap((h: Partial<Hint> | null) =>
+      typeof h?.say === "string" && h.say.trim()
+        ? [{ say: h.say, spots: Array.isArray(h.spots) ? h.spots.filter(inQuestion) : [] }]
+        : []
+    );
+}
+
 export function hintsOf(q: HintedQuestion): Hint[] {
+  const own = written(q.explanation_parts);
+  if (own.length) return own;
   const first = q.hint?.trim();
   if (!first) return [];
   const guide = readGuide(q.explanation_parts);
@@ -106,9 +126,9 @@ export function hintsOf(q: HintedQuestion): Hint[] {
     steps.push(step);
   }
   // where to look can be shown even when what the first step says about it cannot be said yet
-  const own = quoted(first);
+  const quotes = quoted(first);
   const start = steps[0] ?? guide?.steps[0];
-  const hints: Hint[] = [{ say: first, spots: own.length || !start ? own : lit(start) }];
+  const hints: Hint[] = [{ say: first, spots: quotes.length || !start ? quotes : lit(start) }];
   const shown = new Set(hints[0].spots.map(keyOf));
   for (const step of steps) {
     const all = lit(step);

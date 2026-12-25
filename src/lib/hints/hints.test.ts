@@ -42,6 +42,21 @@ describe("the hints of a question", () => {
     expect(hints.map((h) => h.spots)).toEqual([[PARTS.gone], [PARTS.gone], [PARTS.rope]]);
   });
 
+  it("are the ones written for it, where it has them, and never light a choice", () => {
+    const hints = [
+      { say: "Look at the rope.", spots: [PARTS.rope, PARTS.wrong] },
+      { say: "A dry well needs no rope.", spots: [PARTS.gone] },
+    ];
+    const q = asked([step("One."), step("Two."), LAST]);
+    const parts = q.explanation_parts as object;
+    expect(hintsOf({ ...q, explanation_parts: { ...parts, hints } })).toEqual([
+      { say: "Look at the rope.", spots: [PARTS.rope] },
+      { say: "A dry well needs no rope.", spots: [PARTS.gone] },
+    ]);
+    for (const bad of [[], [null], [{ say: " " }], "no"])
+      expect(says({ ...q, explanation_parts: { ...parts, hints: bad } })).toHaveLength(3);
+  });
+
   it("a hint that quotes the text lights those words", () => {
     const [first] = hintsOf(
       asked([step("One.", { tint: { gone: 1 } }), LAST], { hint: "Look at “new rope,” first." })
