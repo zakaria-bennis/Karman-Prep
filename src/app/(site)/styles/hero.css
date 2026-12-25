@@ -70,25 +70,24 @@
   animation: pg-rise 0.9s var(--spring) 2.6s both;
 }
 
-/* the words are there as the fog lifts; each one warms as the light reaches it */
+/* the words are there from the first paint, under the fog, and each one warms as the light reaches it. They used
+   to fade in from nothing, one by one: a slow phone, and Google, counted seven seconds without a headline (found
+   2026-12-25). Never start them hidden again. */
 .ks .hx .hx-w {
   animation: hx-lit 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
   animation-delay: calc(0.35s + var(--i) * 0.07s);
 }
 @keyframes hx-lit {
   0% {
-    opacity: 0;
     translate: 0 0.3em;
     text-shadow: 0 0 0 transparent;
   }
   40% {
-    opacity: 1;
     text-shadow:
       0 0 34px var(--lit),
       0 0 80px var(--lit-far);
   }
   100% {
-    opacity: 1;
     translate: 0 0;
     text-shadow: 0 0 0 transparent;
   }
