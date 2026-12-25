@@ -44,10 +44,10 @@ import {
 } from "./shared";
 import type { Guide } from "./types";
 
-const CENTRAL_BANK = "https://www.bct.gov.tn/bct/siteprod/documents/Cir_2025_10_fr.pdf";
-const TEXAS_STATE =
+export const CENTRAL_BANK = "https://www.bct.gov.tn/bct/siteprod/documents/Cir_2025_10_fr.pdf";
+export const TEXAS_STATE =
   "https://www.admissions.txst.edu/future-students/international/secondary-credentials/list-by-country/tunisia.html";
-const BOSTON = "https://www.bu.edu/admissions/apply/international/application-instructions/";
+export const BOSTON = "https://www.bu.edu/admissions/apply/international/application-instructions/";
 
 export const TUNISIA_GUIDE: Guide = {
   slug: "tunisia",

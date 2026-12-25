@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import type { Rule } from "@/lib/marketing/search/countries/types";
+import type { Lang, Rule } from "@/lib/marketing/search/countries/types";
 
 /** The pages' one yellow button. It opens the free test's own page, which asks for no account. */
 export function TestButton({ label }: { label: string }) {
@@ -15,6 +15,32 @@ export function TestButton({ label }: { label: string }) {
         <Arrow />
       </span>
     </a>
+  );
+}
+
+const LANGUAGES = [
+  ["en", "English"],
+  ["fr", "Français"],
+] as const;
+
+/** The first thing in the opening of a page that is written in two languages: both names, side by side, with
+ *  the one being read filled in. `at` holds each one's address; a page in one language has none. */
+export function LanguageSwitch({ lang, at }: { lang: Lang; at?: Record<string, string> }) {
+  if (!at) return null;
+  return (
+    <nav className="sp-glass sp-lang" aria-label={lang === "fr" ? "Langue" : "Language"}>
+      {LANGUAGES.map(([code, name]) => (
+        <a
+          key={code}
+          href={at[code]}
+          hrefLang={code}
+          lang={code}
+          aria-current={code === lang ? "page" : undefined}
+        >
+          {name}
+        </a>
+      ))}
+    </nav>
   );
 }
 

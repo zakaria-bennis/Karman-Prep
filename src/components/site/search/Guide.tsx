@@ -1,17 +1,15 @@
 // An admissions guide (/sat-prep/<country>/us-universities): an article to read, on one pane, with its parts
 // listed beside it. Words: lib/marketing/search/guides. Styles: guide.css.
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { ROUTES } from "@/components/site/routes";
-import type { Country } from "@/lib/marketing/search/countries/types";
+import { pathOf } from "@/lib/marketing/search/countries";
+import type { Country, Lang } from "@/lib/marketing/search/countries/types";
+import { guideLanguages } from "@/lib/marketing/search/guides";
 import { CHANCES, rateOf } from "@/lib/marketing/search/guides/chances";
-import type { Block, Guide as GuideWords } from "@/lib/marketing/search/guides/types";
-import { TestButton } from "./pieces";
+import type { Block, GuideWords } from "@/lib/marketing/search/guides/types";
+import { GUIDE_PAGE } from "@/lib/marketing/search/guides/words";
+import { LanguageSwitch, TestButton } from "./pieces";
 
 const past = (until: string | undefined, today: string) => until !== undefined && today > until;
-
-/** "December 24, 2026", from the date's own parts: no time zone can move it. */
-const dayInWords = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 /** **Bold** and [words](url), the two things a sentence in a guide can hold. */
 const PIECE = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/;
@@ -29,16 +27,18 @@ export function rich(text: string): ReactNode[] {
   });
 }
 
-function Chances({ about }: { about: string }) {
+function Chances({ about, lang }: { about: string; lang: Lang }) {
+  const W = GUIDE_PAGE[lang];
   return (
     <figure className="gd-table">
       <table>
         <thead>
           <tr>
-            <th scope="col">University</th>
-            <th scope="col">International students admitted</th>
-            <th scope="col">SAT</th>
-            <th scope="col">Aid to international students, a year</th>
+            {W.columns.map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -50,19 +50,16 @@ function Chances({ about }: { about: string }) {
                 </a>
               </th>
               <td className="gd-rate">
-                <b>{rateOf(c)}</b>
+                <b>{W.rate(rateOf(c))}</b>
                 <i
                   aria-hidden="true"
                   style={{ "--rate": `${(c.admitted / c.applied) * 100}%` } as CSSProperties}
                 />
-                <span>
-                  {c.admitted.toLocaleString("en-US")} of {c.applied.toLocaleString("en-US")}
-                </span>
+                <span>{W.of(c.admitted, c.applied)}</span>
               </td>
-              <td data-label="SAT">{c.sat}</td>
-              <td data-label="Aid">
-                <b>${c.average.toLocaleString("en-US")}</b> on average{" "}
-                <span>for {c.aided.toLocaleString("en-US")} students</span>
+              <td data-label="SAT">{W.sat(c.sat)}</td>
+              <td data-label={W.aid}>
+                <b>{W.dollars(c.average)}</b> {W.average} <span>{W.students(c.aided)}</span>
               </td>
             </tr>
           ))}
@@ -73,7 +70,7 @@ function Chances({ about }: { about: string }) {
   );
 }
 
-function Piece({ block, today }: { block: Block; today: string }) {
+function Piece({ block, today, lang }: { block: Block; today: string; lang: Lang }) {
   if ("p" in block) return past(block.until, today) ? null : <p>{rich(block.p)}</p>;
   if ("list" in block)
     return (
@@ -109,7 +106,7 @@ function Piece({ block, today }: { block: Block; today: string }) {
         </tbody>
       </table>
     );
-  if ("chances" in block) return <Chances about={block.chances} />;
+  if ("chances" in block) return <Chances about={block.chances} lang={lang} />;
   return (
     <div className="gd-test">
       <TestButton label={block.test} />
@@ -120,26 +117,30 @@ function Piece({ block, today }: { block: Block; today: string }) {
 export default function Guide({
   guide,
   country,
+  lang = "en",
   today,
 }: {
   guide: GuideWords;
   country: Country;
+  lang?: Lang;
   today: string;
 }) {
+  const W = GUIDE_PAGE[lang];
   const sections = guide.sections.filter((s) => !past(s.until, today));
   return (
     <>
-      <section className="pg-hero sp gd-hero" id="top">
+      <section className="pg-hero sp gd-hero" id="top" lang={lang}>
         <div className="mist" aria-hidden="true" />
         <div className="sp-open">
+          <LanguageSwitch lang={lang} at={guideLanguages(guide.slug)} />
           <h1>{guide.headline}</h1>
           <p className="sp-lede">{guide.lede}</p>
         </div>
       </section>
-      <section className="sect pg-sect sp gd" aria-label={guide.headline}>
+      <section className="sect pg-sect sp gd" aria-label={guide.headline} lang={lang}>
         <div className="mist" aria-hidden="true" />
         <div className="gd-in">
-          <nav className="sp-glass gd-parts" aria-label="In this guide">
+          <nav className="sp-glass gd-parts" aria-label={W.parts}>
             <ol>
               {sections.map((s) => (
                 <li key={s.id}>
@@ -153,13 +154,13 @@ export default function Guide({
               <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`}>
                 <h2 id={`${s.id}-title`}>{s.title}</h2>
                 {s.blocks.map((b, i) => (
-                  <Piece key={i} block={b} today={today} />
+                  <Piece key={i} block={b} today={today} lang={lang} />
                 ))}
               </section>
             ))}
             <p className="gd-checked">
-              Written by Karman Prep. Last updated {dayInWords(guide.updated)}.{" "}
-              <a href={`${ROUTES.satPrep}/${country.slug}`}>SAT prep in {country.name}</a>
+              {W.written(guide.updated)}{" "}
+              <a href={pathOf(country, lang)}>{guide.back ?? `SAT prep in ${country.name}`}</a>
             </p>
           </article>
         </div>

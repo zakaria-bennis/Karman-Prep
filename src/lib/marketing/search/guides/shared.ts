@@ -9,7 +9,7 @@ type Calendar = Extract<Block, { calendar: unknown }>["calendar"][number];
 
 export const COMMON_APP =
   "https://www.commonapp.org/static/67884e7e31b6083ad9952a7f8a913ec0/Common-App-for-International_0.pdf";
-const GRID = "https://content.commonapp.org/Files/ReqGrid.pdf";
+export const GRID = "https://content.commonapp.org/Files/ReqGrid.pdf";
 
 /* ---------- chances ---------- */
 

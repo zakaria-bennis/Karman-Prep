@@ -21,7 +21,8 @@ export type GuideSection = {
   blocks: readonly Block[];
 };
 
-export type Guide = {
+/** A guide in one language. */
+export type GuideWords = {
   /** The country's page (countries/). */
   slug: string;
   /** The day its facts were last read again, YYYY-MM-DD. */
@@ -31,9 +32,15 @@ export type Guide = {
   description: string;
   headline: string;
   lede: string;
-  /** What it holds, in half a sentence (llms.txt). */
-  holds: string;
   /** What the country page says to bring a reader here. */
   door: string;
+  /** The link back to that page, where "SAT prep in <country>" will not do. */
+  back?: string;
   sections: readonly GuideSection[];
+};
+
+/** The English guide: every country has one. */
+export type Guide = GuideWords & {
+  /** What it holds, in half a sentence (llms.txt). */
+  holds: string;
 };

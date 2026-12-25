@@ -67,8 +67,11 @@ export const GUIDE_PAGES = [
   "/sat-prep/bangladesh/us-universities",
   "/sat-prep/egypt/us-universities",
   "/sat-prep/morocco/us-universities",
+  "/sat-prep/morocco/fr/us-universities",
   "/sat-prep/algeria/us-universities",
+  "/sat-prep/algeria/fr/us-universities",
   "/sat-prep/tunisia/us-universities",
+  "/sat-prep/tunisia/fr/us-universities",
   "/sat-prep/kenya/us-universities",
 ] as const;
 

@@ -8,13 +8,15 @@ Later that day he set the angle for the country pages: real SAT scores by progra
 easily find in one place, and no line that says the SAT isn't needed. `countries.test.ts` holds the pages to
 it. It is a choice of what to talk about, not a claim: the pages never say a score is required where it isn't.
 
-| Page                       | What a visitor does there                                                                                                            | Where it leads                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `/sat-scores-for-colleges` | Types a score, taps a college, sees the points to go                                                                                 | The plan-finder, or the free test       |
-| `/sat-prep`                | Picks a country                                                                                                                      | A country page                          |
-| `/sat-prep/<country>`      | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
-| `/sat-prep/<country>/fr`   | The same page in French (Morocco, Algeria, Tunisia)                                                                                  | The same                                |
-| `/free-practice-test`      | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
+| Page                                     | What a visitor does there                                                                                                            | Where it leads                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `/sat-scores-for-colleges`               | Types a score, taps a college, sees the points to go                                                                                 | The plan-finder, or the free test       |
+| `/sat-prep`                              | Picks a country                                                                                                                      | A country page                          |
+| `/sat-prep/<country>`                    | Measures a score against real programs, sees what it's worth in scholarships, and picks the test date that misses the national exams | The plan-finder, or the free test       |
+| `/sat-prep/<country>/fr`                 | The same page in French (Morocco, Algeria, Tunisia)                                                                                  | The same                                |
+| `/sat-prep/<country>/us-universities`    | Reads how to get into a U.S. university from that country                                                                            | The free test                           |
+| `/sat-prep/<country>/fr/us-universities` | The same guide in French (Morocco, Algeria, Tunisia)                                                                                 | The same                                |
+| `/free-practice-test`                    | Answers one hard question                                                                                                            | Sign-up, then the full or 30-minute one |
 
 The score and the goal go to the plan-finder in the browser's own storage, never in the address
 (`src/lib/onboarding/from-page.ts`). The plan-finder skips the questions already answered.
@@ -51,10 +53,24 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 
 - Live classes are in the evening, Central Time. That is the middle of the night or early morning in all eight
   countries, so classes there would need their own times.
-- The French pages were not read by a native speaker yet. The menu and the footer around them are in English,
+- The French pages and guides were not read by a native speaker yet. The menu and the footer around them are in English,
   and so are the plan-finder and the test.
 - Libya is left out. It has test centers, but Libyans are under a full U.S. visa suspension.
 - Arabic, Hindi, Urdu and Bangla pages are not made.
+
+## Which language (founder, 2026-12-25)
+
+Each country's pages should be in the language its students want to read, with a switch nobody can miss, and
+every page opens in English. The switch is `LanguageSwitch` in `components/site/search/pieces.tsx`.
+
+| Country                   | What students study in                                                                                                                                                        | Decision                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Morocco, Algeria, Tunisia | The founder's choice: French                                                                                                                                                  | French, built                         |
+| Egypt                     | [Arabic](https://wenr.wes.org/country-profiles/secondary-sections/egypt-secondary-education/); private language schools teach some subjects in others                         | Arabic, not made: ask the founder     |
+| Bangladesh                | Bangla for most; the English version is [a translation of the Bangla books](<https://en.wikipedia.org/wiki/English_version_schools_(Bangladesh)>). No count of each was found | Bangla, not made: ask the founder     |
+| Kenya                     | [English, from Grade 4](https://www.unicef.org/esa/sites/unicef.org.esa/files/2018-09/UNICEF-2016-Language-and-Learning-Kenya.pdf)                                            | English                               |
+| India                     | Class 12 in 2024: [39.3% Hindi, 38.6% English](https://www.legacyias.com/hindi-english-top-choice-as-medium-of-instruction-for-class-10-12-exams/), second-hand               | English: the SAT itself is in English |
+| Pakistan                  | Boards examine in both English and Urdu; no count was found                                                                                                                   | English, the least certain            |
 
 ## What the second readers changed (2026-12-24)
 
@@ -90,4 +106,7 @@ gets in, and international acceptance rates, by country where a university print
   India's TCS rate and the RBI rules. **Before each update:** the four-year stay rule (struck down on November 16,
   2026; the government could still appeal) and the Ebola entry order in Kenya's guide.
 - The calendars are written for students starting in fall 2028. Rewrite them in August 2027.
-- English only. Morocco, Algeria and Tunisia have French country pages, and a French guide is not written.
+- Morocco, Algeria and Tunisia have a French version of each guide (`*.fr.ts`). `guides.test.ts` compares the two
+  line by line: parts, links, last days and numbers. Change a fact in both.
+- Morocco's law on military service (adala.justice.gov.ma) was read only in a search result: the site did not
+  answer on 2026-12-25. Open it by hand.

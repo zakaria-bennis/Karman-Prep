@@ -222,6 +222,9 @@
     content: attr(data-label) ": ";
     color: var(--sp-soft);
   }
+  .ks [lang="fr"] .gd-table td[data-label]::before {
+    content: attr(data-label) "\00a0: ";
+  }
   .ks .gd-text .gd-checked {
     font-size: 15.5px;
   }

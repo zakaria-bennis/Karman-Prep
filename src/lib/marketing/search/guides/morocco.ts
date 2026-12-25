@@ -48,11 +48,11 @@ import {
 } from "./shared";
 import type { Guide } from "./types";
 
-const OFFICE =
+export const OFFICE =
   "https://www.oc.gov.ma/fr/etudiants-marocains-a-letranger/voyages-pour-etudes-a-l-etranger";
-const TEXAS_STATE =
+export const TEXAS_STATE =
   "https://www.admissions.txst.edu/future-students/international/secondary-credentials/list-by-country/morocco.html";
-const BOSTON = "https://www.bu.edu/admissions/apply/international/application-instructions/";
+export const BOSTON = "https://www.bu.edu/admissions/apply/international/application-instructions/";
 
 export const MOROCCO_GUIDE: Guide = {
   slug: "morocco",
@@ -275,7 +275,7 @@ export const MOROCCO_GUIDE: Guide = {
             SAME_MONEY,
             SOCIAL_MEDIA,
             FOUR_YEARS,
-            "**If you're a man, answer the military service census** when you're called. Studying is [a ground for exemption](https://maroc.ma/fr/actualites/loperation-de-recensement-relative-au-service-militaire-du-2-mars-au-30-avril-2026), and you'll need proof of enrollment.",
+            "**If you're a man, answer the military service census** when you're called. Studying is [a ground for exemption](https://adala.justice.gov.ma/api/uploads/2025/10/22/dahir%20n%C2%B0%201-19-03%20portant%20promulgation%20de%20la%20loi%20n%C2%B0%2044-18%20relative%20au%20service%20militaire-1761130206928.pdf), and you'll need proof of enrollment. You can still be called once your studies end.",
             `**Your passport is what counts.** On the day we checked, Morocco wasn't on the [U.S. travel ban list](${TRAVEL_BAN}), but several West African countries were. If you study here on another passport, look for that country. Then read the [U.S. Embassy's page](https://ma.usembassy.gov/visas/) before you pay for anything.`,
           ],
         },

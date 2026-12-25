@@ -26,8 +26,10 @@ const load = async (route: string) => {
   const found = PAGES[route === "/" ? "./page.tsx" : `.${route}/page.tsx`];
   if (found) return ((await found()) as { metadata: Metadata }).metadata;
   // a country's page works its details out from the address
-  const [, country, under] = route.match(/^\/sat-prep\/([a-z]+)(\/fr|\/us-universities)?$/)!;
-  const page = (await PAGES[`./sat-prep/[country]${under ?? ""}/page.tsx`]()) as {
+  const [, country, under] = route.match(
+    /^\/sat-prep\/([a-z]+)((?:\/fr)?(?:\/us-universities)?)$/
+  )!;
+  const page = (await PAGES[`./sat-prep/[country]${under}/page.tsx`]()) as {
     generateMetadata(p: { params: Promise<{ country: string }> }): Promise<Metadata>;
   };
   return page.generateMetadata({ params: Promise.resolve({ country }) });

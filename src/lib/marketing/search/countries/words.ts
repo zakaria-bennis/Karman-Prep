@@ -113,7 +113,6 @@ const EN = {
   },
   checked: "Checked on December 24, 2026.",
   find: "Search for a test center",
-  other: "Lire cette page en français",
 };
 
 const FR: typeof EN = {
@@ -196,7 +195,7 @@ const FR: typeof EN = {
       : `Le plus proche est à ${gap} points. Touchez-en un pour en faire votre objectif.`,
   how: "Chaque barre montre la moitié centrale des étudiants admis : un quart a un score plus bas, un quart un score plus haut. Les universités ne comptent que ceux qui ont envoyé un score. Une barre sans fin part d'un minimum publié par l'université. Touchez-la pour voir à qui il s'applique.",
   howAid:
-    "Ces universités disent couvrir tout le besoin financier de chaque étudiant admis, quel que soit son pays. Chaque barre montre la moitié centrale des étudiants qui ont envoyé un score. Chaque université calcule elle-même votre besoin et a sa propre date limite. Brown n'aide que les étudiants qui demandent l'aide en même temps que l'admission.",
+    "Ces universités disent couvrir entièrement les besoins financiers de chaque étudiant admis, quel que soit son pays. Chaque barre montre la moitié centrale des étudiants qui ont envoyé un score. Chaque université calcule elle-même vos besoins et a sa propre date limite. Brown n'aide que les étudiants qui demandent l'aide en même temps que l'admission.",
 
   worth: "Ce que vaut votre score",
   worthText:
@@ -231,7 +230,6 @@ const FR: typeof EN = {
   },
   checked: "Vérifié le 24 décembre 2026.",
   find: "Chercher un centre d'examen",
-  other: "Read this page in English",
 };
 
 export const WORDS: Record<Lang, typeof EN> = { en: EN, fr: FR };

@@ -3,7 +3,7 @@
 // visitor's own school system to the SAT. 5: taking it there: each test day against the national exams,
 // centers, paying, ID. 6: questions, and the free practice test. Facts and words:
 // lib/marketing/search/countries.
-import { pathOf } from "@/lib/marketing/search/countries";
+import { languagesOf } from "@/lib/marketing/search/countries";
 import { guideAt, guidePath } from "@/lib/marketing/search/guides";
 import type { Country, Lang } from "@/lib/marketing/search/countries/types";
 import { WORDS } from "@/lib/marketing/search/countries/words";
@@ -15,7 +15,7 @@ import {
   testsFrom,
   type SatTest,
 } from "@/lib/marketing/search/sat-tests";
-import { Answers, Opening, Part, Rules, TestButton } from "./pieces";
+import { Answers, LanguageSwitch, Opening, Part, Rules, TestButton } from "./pieces";
 import Programs from "./Programs";
 import Worth from "./Worth";
 
@@ -31,8 +31,7 @@ export default function CountrySections({
   const page = (lang === "fr" && country.fr) || country.en;
   const W = WORDS[lang];
   const tests = testsFrom(today);
-  // the guides are in English only
-  const guide = lang === "en" ? guideAt(country.slug) : undefined;
+  const guide = guideAt(country.slug, lang);
   const { taking, use } = page;
   const by = W.registerBy((lang === "fr" && country.cityFr) || country.city);
   const hasDate = (t: SatTest) =>
@@ -47,22 +46,13 @@ export default function CountrySections({
   return (
     <>
       <Opening lang={lang}>
+        <LanguageSwitch lang={lang} at={languagesOf(country)} />
         <h1>{page.headline}</h1>
         <p className="sp-lede">{page.lede}</p>
         <Programs slug={country.slug} lang={lang} home={page.home} today={today} />
         {guide ? (
-          <a className="sp-glass spw-other" href={guidePath(country.slug)}>
+          <a className="sp-glass spw-other" href={guidePath(country.slug, lang)}>
             {guide.door}
-          </a>
-        ) : null}
-        {country.fr ? (
-          <a
-            className="sp-glass spw-other"
-            href={pathOf(country, lang === "fr" ? "en" : "fr")}
-            hrefLang={lang === "fr" ? "en" : "fr"}
-            lang={lang === "fr" ? "en" : "fr"}
-          >
-            {W.other}
           </a>
         ) : null}
       </Opening>

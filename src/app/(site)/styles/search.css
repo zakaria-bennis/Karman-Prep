@@ -326,6 +326,47 @@
   font-weight: 550;
 }
 
+/* the language switch: the first thing in the opening of a page written in two languages */
+.ks .sp-lang {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
+}
+.ks .sp .sp-lang a {
+  display: grid;
+  place-items: center;
+  min-width: 124px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 13px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ks .sp .sp-lang a[aria-current] {
+  background: var(--ink);
+  color: #fffaf3;
+}
+.ks[data-mode="dark"] .sp .sp-lang a[aria-current] {
+  color: #17151c;
+}
+/* it moves the opening's words down onto the brightest strip of the dusk: the shade is behind the words */
+.ks[data-mode="dark"] .pg-hero:not(.gd-hero):has(.sp-lang) > .mist {
+  inset: 0;
+  background: radial-gradient(
+    86% 380px at 50% 270px,
+    rgb(26 16 40 / 0.62),
+    rgb(26 16 40 / 0.5) 55%,
+    transparent
+  );
+}
+@media (hover: hover) {
+  .ks .sp .sp-lang a:not([aria-current]):hover {
+    background: var(--sp-tray);
+  }
+}
+
 /* ---- the country pages ---- */
 .ks .sp .spw-other {
   display: inline-flex;
@@ -803,6 +844,9 @@
   .ks .spw-when tbody td[data-label]::before {
     content: attr(data-label) ": ";
     font-weight: 500;
+  }
+  .ks [lang="fr"] .spw-when tbody td[data-label]::before {
+    content: attr(data-label) "\00a0: ";
   }
   .ks .spw-list a {
     min-height: 132px;

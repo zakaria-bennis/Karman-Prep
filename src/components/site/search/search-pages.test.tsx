@@ -161,9 +161,14 @@ describe("a country page", () => {
       <CountrySections country={countryAt("morocco")!} lang="fr" today="2026-12-24" />
     );
     expect(container.firstElementChild).toHaveAttribute("lang", "fr");
-    expect(screen.getByRole("link", { name: "Read this page in English" })).toHaveAttribute(
+    const switchTo = within(screen.getByRole("navigation", { name: "Langue" }));
+    expect(switchTo.getByRole("link", { name: "English" })).toHaveAttribute(
       "href",
       "/sat-prep/morocco"
+    );
+    expect(switchTo.getByRole("link", { name: "Français" })).toHaveAttribute(
+      "aria-current",
+      "page"
     );
     expect(screen.getByRole("link", { name: "Mon plan d'étude" })).toBeInTheDocument();
     cleanup();

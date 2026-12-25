@@ -63,6 +63,12 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     "/sat-prep/pakistan/us-universities",
     "/sat-prep/[country]/us-universities"
   ),
+  site(
+    "us-universities-guide-french",
+    "Admissions guide for a country, in French (Morocco shown)",
+    "/sat-prep/morocco/fr/us-universities",
+    "/sat-prep/[country]/fr/us-universities"
+  ),
   site("faq", "FAQ", "/faq", "/faq"),
   site("about", "About", "/about", "/about"),
   site("research", "Research", "/research", "/research"),
