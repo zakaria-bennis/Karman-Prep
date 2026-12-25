@@ -10,7 +10,7 @@ set local lock_timeout = '5s';
 
 do $$
 declare
-  old record;
+  was record;
 begin
   if not exists (
     select 1 from pg_constraint
@@ -93,11 +93,11 @@ begin
     ));
   end if;
   -- the list of 72 goes only now that the wider one stands (Postgres named it, so it is found, not guessed)
-  for old in
+  for was in
     select conname from pg_constraint
     where contypid = 'public.skill72_id'::regtype and contype = 'c' and conname <> 'skill72_id_73'
   loop
-    execute format('alter domain public.skill72_id drop constraint %I', old.conname);
+    execute format('alter domain public.skill72_id drop constraint %I', was.conname);
   end loop;
 end
 $$;
