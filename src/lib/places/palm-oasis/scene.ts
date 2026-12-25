@@ -6,11 +6,22 @@ const shader = /* glsl */ `
 ${DESERT}
 const float LEVEL = -3.8; // the top of the water, below the eye
 // The map the drawing gives (depth.webp, blue): 0 water, a half land and trunks, 1 what wind moves
+// 0 where a lantern stands, from its roof down to its foot. one: across, up, how far off in metres
+float post(vec2 at, vec3 one) {
+  vec2 m = (at - one.xy) * vec2(1., uPlate.y / uPlate.x) * 2. * uHalf * one.z;
+  return max(smoothstep(.30, .55, abs(m.x)), max(smoothstep(-.40, -.70, m.y), smoothstep(1.75, 2.1, m.y)));
+}
 float leaf(vec2 at) {
   vec2 one = 1.2 / vec2(textureSize(uDepth, 0));
   float most = max(mask(at), max(max(mask(at + vec2(one.x, 0.)), mask(at - vec2(one.x, 0.))), max(mask(at + vec2(0., one.y)), mask(at - vec2(0., one.y)))));
-  vec3 flame = texture(uNight, at).rgb; // a lantern beside a bush does not lean with it
-  return smoothstep(.62, .9, most) * smoothstep(.35, .12, flame.r - flame.b);
+  float still = 1.; // no lantern leans with the bush beside it
+  still = min(still, post(at, vec3(0.0885, 0.6559, 53.5)));
+  still = min(still, post(at, vec3(0.2069, 0.6314, 73.3)));
+  still = min(still, post(at, vec3(0.3664, 0.6222, 103.1)));
+  still = min(still, post(at, vec3(0.5358, 0.6106, 134.7)));
+  still = min(still, post(at, vec3(0.7056, 0.6135, 135.9)));
+  still = min(still, post(at, vec3(0.8701, 0.6171, 106.9)));
+  return smoothstep(.62, .9, most) * mix(still, 1., uLight);
 }
 // how much of the picture around a point is open water: 0 on the shore, 1 well out on the pool, never a step between them
 float open(vec2 at) {
