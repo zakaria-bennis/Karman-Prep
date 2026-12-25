@@ -174,7 +174,7 @@ function work() {
   let drawing = null;
   try {
     const job = JSON.parse(readFileSync(QUEUE, "utf8")).running.find(
-      (j) => j.kind === "render" && j.who === "backgrounds" && j.start
+      (j) => j.kind === "render" && j.who.startsWith("backgrounds") && j.start
     );
     if (job) drawing = Math.round((Date.now() / 1000 - job.start) / 60);
   } catch {}
