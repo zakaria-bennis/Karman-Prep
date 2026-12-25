@@ -178,7 +178,7 @@
         gap: 24px;
         margin-top: 18px;
       }
-      .making img {
+      .making article > img {
         display: block;
         width: 100%;
         aspect-ratio: 16/10;
@@ -325,7 +325,7 @@
       }
       @media (max-width: 560px) {
         .look,
-        .making img {
+        .making article > img {
           border-radius: 14px;
         }
         .hours button {
@@ -352,13 +352,13 @@
         <p>Tap a picture to see it full screen, moving.</p>
         <div class="wall" id="waiting"></div>
       </section>
+      <section hidden>
+        <h2>Still being worked on</h2>
+        <div class="making" id="making"></div>
+      </section>
       <section>
         <h2 id="ready"></h2>
         <div class="wall" id="wall"></div>
-      </section>
-      <section hidden>
-        <h2>Being made now</h2>
-        <div class="making" id="making"></div>
       </section>
       <section>
         <details>
@@ -449,8 +449,9 @@
       // what waits for a yes, and what has it
       let notes = {},
         waiting = [],
+        mending = [],
         ready = [];
-      const order = () => [...waiting, ...ready];
+      const order = () => [...waiting, ...mending, ...ready];
       const picks = JSON.parse(kept("picks") ?? "{}");
       function choice(box, id) {
         box.replaceChildren(
@@ -554,15 +555,19 @@
         $("ready").textContent = `All ${ready.length} finished`;
         $("asking").hidden = !waiting.length;
         $("making").parentElement.hidden = !making.length;
+        mending = board.done.filter((p) => making.some((q) => q.id === p.id));
         $("making").replaceChildren(
           ...making.map((p) => {
-            const item = make("article");
+            // one that plays already opens like the rest
+            const plays = mending.find((q) => q.id === p.id);
+            const item = plays ? tile(plays, 1.6, false) : make("article");
             const file = ["day", "night"].find((f) => p.files[f]);
-            if (file)
+            if (!plays && file)
               item.append(
                 make("img", "", { alt: "", src: `work/${p.id}/${file}.jpg?${p.files[file]}` })
               );
-            item.append(make("h3", p.name), make("p", p.note));
+            if (!plays) item.append(make("h3", p.name));
+            item.append(make("p", p.note));
             return item;
           })
         );
