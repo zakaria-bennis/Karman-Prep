@@ -72,12 +72,15 @@ export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: 
   };
   pane.addEventListener("scroll", swipe, { capture: true, passive: true });
   void document.fonts?.ready.then(watch);
+  // the math's own letters are fetched when the first math is drawn, which can be after that
+  document.fonts?.addEventListener?.("loadingdone", watch);
   return () => {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(swiped);
     pane.removeEventListener("scroll", swipe, { capture: true });
     sizes?.disconnect();
     changes.disconnect();
+    document.fonts?.removeEventListener?.("loadingdone", watch);
     window.removeEventListener("resize", watch);
   };
 }

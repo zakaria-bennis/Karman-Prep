@@ -317,7 +317,8 @@ describe("plane descriptions of shapes and regions", () => {
       ])
     );
     const text = buildPlane(spec, BOX).description;
-    expect(text).toContain("the shaded region where y is greater than 2x minus 1");
+    expect(text).toContain("a shaded region with corners ");
+    expect(text).not.toContain("2x"); // the equation is not printed in the picture
     expect(text).toContain("a circle with center (2, -2) and radius 1.5");
   });
 });

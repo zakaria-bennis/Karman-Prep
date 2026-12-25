@@ -1,5 +1,5 @@
 <!-- choice A -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line y = 2x - 3 through (0, -3) and (1, -1)." data-figure-view="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line through (0, -3) and (1, -1)." data-figure-view="">
 <defs>
 <marker id="figure-arrow-_R_0_" viewBox="0 0 8 6" refX="8" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">
@@ -83,7 +83,7 @@
 </path>
 </svg>
 <!-- choice B -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line y = -2x - 3 through (0, -3) and (1, -5)." data-figure-view="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line through (0, -3) and (1, -5)." data-figure-view="">
 <defs>
 <marker id="figure-arrow-_R_0_" viewBox="0 0 8 6" refX="8" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">
@@ -167,7 +167,7 @@
 </path>
 </svg>
 <!-- choice C -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line y = 0.5x - 3 through (0, -3) and (1, -2.5)." data-figure-view="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line through (0, -3) and (1, -2.5)." data-figure-view="">
 <defs>
 <marker id="figure-arrow-_R_0_" viewBox="0 0 8 6" refX="8" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">
@@ -251,7 +251,7 @@
 </path>
 </svg>
 <!-- choice D -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line y = 2x + 3 through (0, 3) and (1, 5)." data-figure-view="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line through (0, 3) and (1, 5)." data-figure-view="">
 <defs>
 <marker id="figure-arrow-_R_0_" viewBox="0 0 8 6" refX="8" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">

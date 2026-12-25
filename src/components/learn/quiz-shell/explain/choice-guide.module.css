@@ -67,7 +67,10 @@
 :global([data-ruled-out="now"]) > :not(.tapper) {
   opacity: 0.85;
 }
-:global([data-ruled-out="before"]):has(:global([data-choice-kind])) :global([data-choice-words]) {
+/* beside choices with a class name, one without a class (a description) is crossed out like the rest */
+:has(> * > :global([data-choice-kind]))
+  > :global([data-ruled-out="before"])
+  :global([data-choice-words]) {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
