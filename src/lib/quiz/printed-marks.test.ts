@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { italicWords, italicsOf, keptPieces, printedMarks, withItalics } from "./printed-marks";
+import {
+  besideUnits,
+  italicWords,
+  italicsOf,
+  keptPieces,
+  printedMarks,
+  withItalics,
+} from "./printed-marks";
 
 describe("printedMarks", () => {
   it("prints straight marks curly, one character for one", () => {
@@ -61,6 +68,8 @@ it('curls the mark in "Group 1\'s", and keeps longer units with their number', (
 });
 
 it("keeps a number and the unit joined to it whole", () => {
+  expect(keptPieces("the x-coordinate of")).toEqual(["the ", "x-coordinate", " of"]);
+  expect(keptPieces("a 3.0-ounce serving")).toEqual(["a ", "3.0-ounce", " serving"]);
   expect(keptPieces("a 24-ton stone, a 4-year plan")).toEqual([
     "a ",
     "24-ton",
@@ -151,4 +160,23 @@ it("keeps the italics and the hyphens of words from another language", () => {
   expect(keptPieces("misip-lin")).toContain("misip-lin");
   expect(keptPieces("the word “lataf-kan,” too")).toContain("lataf-kan");
   expect(printedMarks("3 billion years")).toContain("3\u00a0billion");
+});
+
+it("knows the units that questions use after a number", () => {
+  for (const unit of ["mph", "percent", "liters", "milliliters", "tons", "decibels", "BCE", "CE"])
+    expect(printedMarks(`about 14 ${unit} or less`)).toBe(`about 14\u00a0${unit} or less`);
+  expect(printedMarks("14 pointed leaves and 3 cell types")).toBe(
+    "14 pointed leaves and 3 cell types"
+  );
+});
+
+it("keeps a number and its unit together when a light begins or ends between them", () => {
+  expect(besideUnits("The speed is 210 ", undefined, "feet per second")).toBe(
+    "The speed is 210\u00a0"
+  );
+  expect(besideUnits(" feet long.", "63")).toBe("\u00a0feet long.");
+  expect(besideUnits("In 1998 ", undefined, "the river")).toBe("In 1998 ");
+  expect(printedMarks("55 square nautical miles")).toBe("55\u00a0square nautical miles");
+  expect(printedMarks("27 cubic\u00a0centimeters.")).toBe("27\u00a0cubic\u00a0centimeters.");
+  expect(printedMarks("1 decimeter, 8 dm")).toBe("1\u00a0decimeter, 8\u00a0dm");
 });

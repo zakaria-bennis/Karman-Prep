@@ -80,6 +80,9 @@ it("knows a short choice that is all math", () => {
   expect(slanted("y(x-20)")).toBe(true);
   expect(slanted("semi-6 writers")).toBe(false);
   expect(slanted("\\(a = 2b^{2}/7\\)")).toBe(true);
+  // three letters side by side in math are a product, not a word
+  expect(shortMath("$\\frac{prs}{rs+ps+pr}$")).toBe(true);
+  expect(shortMath("$12\\text{ feet}$")).toBe(false);
   expect(shortMath("The value of c is 7.")).toBe(false);
   expect(shortMath("United States, led")).toBe(false);
 });

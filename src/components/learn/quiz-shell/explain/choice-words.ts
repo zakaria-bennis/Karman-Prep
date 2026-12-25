@@ -1,5 +1,11 @@
 // How a choice, or some words of it, is printed where an explanation brings it up again.
 import { findQuote } from "@/lib/explanations/quotes";
+import { unwrapMathProse, unwrapProse } from "@/lib/quiz/stem-layout";
+import { tidyMathText } from "@/lib/quiz/tidy-math";
+
+/** A choice as MathText gets it, in the question and wherever an explanation prints it again. */
+export const choiceAsPrinted = (stored: string, math: boolean): string =>
+  math ? tidyMathText(unwrapMathProse(stored)) : unwrapProse(stored);
 
 const lettersOf = (text: string) =>
   text
@@ -110,5 +116,9 @@ export function shortMath(choice: string, most = 30): boolean {
     /\\(?:begin|end)\{[a-z]+\}|\\[a-z]+|\b(?:and|or|only)\b|[${}\\^_()\s]/g,
     ""
   );
-  return seen.length < most && /\d|[=$\\]/.test(choice) && !/\p{L}{3}/u.test(seen);
+  // "prs" inside one piece of math is a product of three letters, not a word
+  const product =
+    /^\s*(?:\$[^$]+\$|\\\((?:(?!\\\))[^])+\\\))\s*$/.test(choice) &&
+    !/\\(?:text|math)/.test(choice);
+  return seen.length < most && /\d|[=$\\]/.test(choice) && (product || !/\p{L}{3}/u.test(seen));
 }
