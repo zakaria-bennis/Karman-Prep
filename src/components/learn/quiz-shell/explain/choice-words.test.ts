@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { joined, mathOf, onlyMarksDiffer, shortMath, slanted } from "./choice-words";
+import {
+  joined,
+  mathOf,
+  onlyMarksDiffer,
+  shortMath,
+  slanted,
+  startsWithNumeral,
+} from "./choice-words";
 
 describe("a choice brought up again", () => {
   it("knows when only the marks differ", () => {
@@ -87,13 +94,20 @@ it("knows punctuation among words that hold a number", () => {
 });
 
 it("slants the line through a lone digit and through Roman numerals", () => {
-  for (const words of ["1", "II", "I only", "I and II"]) expect(slanted(words)).toBe(true);
+  for (const words of ["1", "11", "II", "I only", "I and II"]) expect(slanted(words)).toBe(true);
   for (const words of ["12", "Incas", "If only"]) expect(slanted(words)).toBe(false);
 });
 
 it("does not cross out the apostrophe in question", () => {
   expect(onlyMarksDiffer(["there", "it's", "their", "they're"])).toBe(true);
   expect(onlyMarksDiffer(["was", "were", "is", "has been"])).toBe(false);
+});
+
+it("knows Roman numerals from a function named V", () => {
+  for (const words of ["I only", "II or III", "I is sufficient, but II is not."])
+    expect(startsWithNumeral(words)).toBe(true);
+  for (const words of ["V(t)= 240(1.1t)", "V (x) = 12x", "Incas", "12"])
+    expect(startsWithNumeral(words)).toBe(false);
 });
 
 it("does not cross out Roman numerals", () => {

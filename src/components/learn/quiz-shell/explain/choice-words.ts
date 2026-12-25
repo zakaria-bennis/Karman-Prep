@@ -85,14 +85,17 @@ export const printedLength = (choice: string): number =>
 export const slanted = (stored: string): boolean => {
   const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");
   return (
-    // "1", "II only": a level line makes another sign of them
-    /^(?:[-−]\s?\d.{0,12}|\d|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
+    // "1", "11", "II only": a level line makes another sign of them
+    /^(?:[-−]\s?\d.{0,12}|\d|11+|[IVX]{1,3}(?: only|(?:,? and)? [IVX].{0,14})?)$/.test(words) ||
     (words.length < 40 &&
       (/\\d?frac|[\p{L}\d)}²³]\s?\/\s?[\p{L}\d(]/u.test(words) ||
         /[=<>≤≥]|\\[lg]eq?\b|(?:^|[^\p{L}]|(?<!\p{L})[a-z])[-−]\s?[\d.a-z\\(]/u.test(words)) &&
       !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")))
   );
 };
+
+/** "II only" is Roman numerals; "V(t) = 240" is a function named V. */
+export const startsWithNumeral = (choice: string): boolean => /^[IVX]+\b(?!\s*\()/.test(choice);
 
 /** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
 export function shortMath(choice: string, most = 30): boolean {
