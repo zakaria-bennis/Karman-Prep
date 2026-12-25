@@ -57,6 +57,7 @@ export const PLACE_NAMES = [
   "white-sands",
   "blossom-volcano",
   "redwoods",
+  "poppies",
   "crater-lake",
   "river-bend",
   "lily-bridge",

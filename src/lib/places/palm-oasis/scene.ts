@@ -125,6 +125,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
   light = desertAir(light, at, dir, 60000.);
+  // still water shows a flame about half as bright as it is: never brighter than the lantern over it
+  light *= 1. - .5 * wet * (1. - uLight) * smoothstep(.04, .30, light.r - light.b * 1.6);
   // the flames in the lanterns are never quite still, nor are their images in the water
   float flame = (1. - uLight) * smoothstep(.04, .30, light.r - light.b * 1.6) * smoothstep(.5, .55, at.y);
   light *= 1. + .09 * flame * sin(uTime * 5.3 + at.x * 41.) * sin(uTime * 2.9 + at.x * 23.);

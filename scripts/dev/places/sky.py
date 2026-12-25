@@ -1,6 +1,6 @@
 """The moving clouds of a place: a long strip of its real sky, so that new ones come up behind the land (lib/places/sky.ts).
 
-    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees] [--fine] [--glare 11] [--fray right,up,wide]
+    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees] [--fine] [--glare 11] [--fray right,up,wide] [--way left|right]
 
 <hdri>: the Poly Haven sky the picture was made with (its slug; 8k, fetched into the assets folder). The strip is found by
 turning and lifting that sky until its clouds lie on the picture's own; "--turn" and "--lift" give the angles instead, for a
@@ -10,7 +10,7 @@ Then take the stills again (scripts/dev/place-stills.mjs).
 "--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
 (more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 "--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
-"--way 1" sends them to the left, "--way -1" to the right: for one wind by day and in the evening. Without it they sail away from the sun.
+"--way": the side the clouds sail to, where an evening has to follow the wind of its day; without it, away from the sun.
 """
 import argparse
 import json
@@ -72,10 +72,9 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("name"), a.add_argument("hdri"), a.add_argument("light", nargs="?", default="day")
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
-    a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
+    a.add_argument("--way", choices=("left", "right")), a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
     a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
-    a.add_argument("--way", type=int, choices=(1, -1))
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
     file = os.path.join(os.path.dirname(ASSETS) if o.fine else ASSETS, o.hdri, o.hdri + ".hdr")
@@ -107,7 +106,7 @@ def main():
     lift = o.lift
     if o.turn is None:
         good, best = max((fits(t, lift), t) for t in np.arange(-180, 180, 1.))
-        if good < .6:  # some places show their sky higher or lower than it stood
+        if good < .9:  # some places show their sky higher or lower than it stood; then a wrong turn can look half right (the poppies)
             good, best, lift = max((fits(t, l), t, l) for l in np.arange(-14, 15, 2.) for t in np.arange(-180, 180, 2.))
         for step in (1, .25, .06):
             good, best, lift = max((fits(best + t * step, lift + l * step), best + t * step, lift + l * step)
@@ -172,7 +171,7 @@ def main():
         return out, float((calm < 1).mean())
 
     ahead, back = strip(left), strip(right.max() + 2 - o.span)
-    way = o.way or (1 if ahead[1] <= back[1] else -1)
+    way = {"left": 1, "right": -1}.get(o.way) or (1 if ahead[1] <= back[1] else -1)
     band = (ahead if way == 1 else back)[0]
     start = left if way == 1 else right.max() + 2 - o.span
     if o.fray:

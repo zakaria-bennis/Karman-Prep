@@ -1,4 +1,7 @@
-# Palm oasis: the second drawing, December 25
+# The palm oasis: kept by the founder
+
+The founder, December 25, after seeing the second drawing: "Keep all three". Only the blind test misses. The lanterns' images in the water,
+which were brighter than the lanterns, were dimmed when it was taken in (`scene.ts`).
 
 The founder looked at the first one and said: "Fix the flaws you listed." One new full drawing was made, after small drafts, and one small corner of it
 (a trunk's foot) was drawn again. The founder decides whether it is kept.

@@ -233,6 +233,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
       "Great Sand Dunes, Colorado, after the oases of Libya. The pool and the palms are our own",
     survey: "usgs",
   },
+  poppies: {
+    name: "The poppy hills",
+    where: "The Antelope Valley, California. The poppies are grown in code",
+    survey: "usgs",
+    also: ["sentinel"],
+  },
   "olive-grove": {
     name: "The olive plain",
     where: "The plain below Ostuni, Puglia, Italy. The old trees are grown in code",

@@ -54,6 +54,7 @@ const LOOKS: Record<Name, string[]> = {
   "palm-beach": ["sea"],
   "palm-oasis": ["desert", "water"],
   "pink-lake": ["pink", "water"],
+  poppies: ["flowers", "grass"],
   "rock-islands": ["islands", "sea"],
   savanna: ["grass"],
   "sea-stacks": ["sea"],
