@@ -44,6 +44,7 @@
 }
 .ks .st :is(.sp-say, p.sp-source) {
   position: relative;
+  text-wrap: balance;
 }
 .ks .st :is(.sp-say, p.sp-source)::before {
   content: "";
