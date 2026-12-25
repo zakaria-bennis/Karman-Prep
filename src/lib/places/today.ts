@@ -34,6 +34,7 @@ export const PLACE_NAMES = [
   "baobabs",
   "lone-volcano",
   "glow-lagoon",
+  "tea-hills",
   "zion-valley",
   "flower-meadow",
   "jungle-river",

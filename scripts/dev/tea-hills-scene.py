@@ -3,7 +3,7 @@ their bare places are the true ones. Every tea bush stands in a row, and every r
 the other, as they were planted; paths, a red road, shade trees, and the long low houses of the pickers between them.
 The dark picture is the hour of sunrise, which comes up on this side.
 
-    python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/tea-hills/CREDITS.md> red_brick_03 clay_roof_tiles
+    python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/tea-hills/CREDITS.md> clay_roof_tiles
     python scripts/dev/places/assets.py 2k red_laterite_soil_stones leafy_grass withered_grass
     python scripts/dev/places/assets.py 16k table_mountain_1_puresky industrial_sunset_02_puresky
     python scripts/dev/tea-hills-scene.py day /tmp/day.exr 2560 1600 192      (then night)
