@@ -35,10 +35,26 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float silver = blowing() * mask(at) * smoothstep(.50, .66, gusts(ground)) * smoothstep(2200., 200., far);
     light *= 1. + silver * mix(vec3(.46, .42, .40), vec3(.40, .39, .42), uLight);
   }
-  if (dir.z < 0.) {
-    // at sunrise the damp of the night still hangs over the plain, warmer toward the sun, and the sea is lost in it
-    vec3 damp = mix(vec3(.315, .264, .252), vec3(.345, .275, .245), smoothstep(-.3, .4, dir.x));
-    light = mix(airlight(light, dir, far, 25000., damp), light, uLight);
+  if (dir.z < 0. && uLight < 1.) {
+    vec3 dawn = light;
+    // far off, distances are taken along the level sea, 208.6 m below the eye: the kept ones go in steps, and steps show
+    float level = 208.6 / max(-dir.z, .0036), reach = mix(far, level, smoothstep(3500., 5500., far));
+    vec2 ground = dir.xy * reach;
+    float shore = smoothstep(6000., 7400., reach); // beyond it lies the sea
+    // the sun comes under the clouds in patches: between them the land lies in the sky's own cooler light
+    vec2 drift = vec2(downwind() * 7., .8) * uTime;
+    float open = noise((ground * vec2(1., .55) - drift) / 3100. + .37) * .65 + noise((ground * vec2(1., .55) - drift) / 1250. + .11) * .35;
+    dawn *= mix(mix(vec3(.50, .58, .70), vec3(1.10), smoothstep(.42, .60, open)), vec3(1.), shore);
+    // the damp of the night hangs over the plain, warmer toward the sun
+    vec3 damp = mix(vec3(.265, .235, .245), vec3(.330, .265, .235), smoothstep(-.3, .4, dir.x));
+    dawn = airlight(dawn, dir, min(reach, 9000.), 42000., damp);
+    // the sea: darker than the sky over it, in wide lanes where the wind roughens it, with the glow lying on it toward the sun
+    vec2 swell = vec2(dir.x * level / 26000., log(level) * .55);
+    float lane = noise(swell * .5 - vec2(uTime * .0011 * downwind(), 0.)) * .6 + noise(swell * vec2(1.1, .9) + vec2(uTime * .0016, uTime * .0007)) * .4 - .5;
+    float glow = exp(-pow((dir.x - .34) / .16, 2.));
+    vec3 water = dawn * vec3(.76, .83, .93) * (1. + lane * .55) + vec3(.24, .135, .06) * glow * smoothstep(-.16, .24, lane);
+    dawn = mix(dawn, water, shore * smoothstep(-.0030, -.0062, dir.z));
+    light = mix(dawn, light, uLight);
   }
   light = opened(light, .05);
   return calm(light, mix(.88, .80, uLight), mix(.86, .70, uLight * step(dir.z, 0.)));
