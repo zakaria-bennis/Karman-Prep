@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fitRow, keepRow, sizeToFit } from "./press-fit";
+import { fitRow, keepRow, pressPoint, sizeToFit } from "./press-fit";
 
 describe("a typed line too long for its row", () => {
   it("is written smaller by as much as it is too wide, and never tiny", () => {
@@ -99,5 +99,89 @@ describe("the line in use stays in sight", () => {
     vi.advanceTimersByTime(1000);
     expect(moves).toEqual([124]);
     stop();
+  });
+});
+
+describe("a point that is pressed to read it", () => {
+  /** A graph whose first press chooses the line and whose next ones open and close the label. */
+  function graph(chosen = false) {
+    const frame = document.createElement("div");
+    frame.innerHTML = `<div class="kc-graph-surface"></div>`;
+    document.body.append(frame);
+    const surface = frame.firstElementChild as HTMLElement;
+    const presses: number[] = [];
+    const label = () => frame.querySelector("[data-poi-label]");
+    const redraw = () => label()?.remove();
+    surface.addEventListener("pointerdown", (e) => {
+      presses.push(e.clientX);
+      if (!chosen) chosen = true;
+      else if (label()) redraw();
+      else frame.insertAdjacentHTML("beforeend", "<b data-poi-label></b>");
+    });
+    return { frame, surface, presses, label, redraw };
+  }
+  const at = { x: 30, y: 10 };
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  it("is pressed twice when its line has to be chosen, and then left alone", () => {
+    const { frame, presses, label } = graph();
+    pressPoint(frame, () => at, { reduced: false, ring: "r", presses: 2 });
+    vi.advanceTimersByTime(20_000);
+    expect(presses).toEqual([30, 30]);
+    expect(label()).not.toBeNull();
+    expect(document.querySelector(".r")).toBeNull();
+  });
+
+  it("is pressed again when a graph drawn anew has closed its label", () => {
+    const { frame, presses, label, redraw } = graph();
+    pressPoint(frame, () => at, { reduced: false, ring: "r", presses: 2 });
+    vi.advanceTimersByTime(3300);
+    redraw();
+    vi.advanceTimersByTime(20_000);
+    expect(presses).toHaveLength(3);
+    expect(label()).not.toBeNull();
+  });
+
+  it("is pressed where it is by then, not where it was when the ring was drawn", () => {
+    const { frame, presses } = graph(true);
+    let x = 30;
+    pressPoint(frame, () => ({ x, y: 10 }), { reduced: false, ring: "r" });
+    vi.advanceTimersByTime(1000);
+    x = 50;
+    vi.advanceTimersByTime(20_000);
+    expect(presses).toEqual([50]);
+  });
+
+  it("stays open under a line of words, and is not pressed while it is open", () => {
+    const { frame, presses, label, redraw } = graph(true);
+    frame.insertAdjacentHTML("beforeend", "<b data-poi-label></b>");
+    pressPoint(frame, () => at, { reduced: true, ring: "r", presses: 0 });
+    vi.advanceTimersByTime(1000);
+    expect(presses).toEqual([]);
+    redraw();
+    vi.advanceTimersByTime(1000);
+    expect(presses).toHaveLength(1);
+    expect(label()).not.toBeNull();
+  });
+
+  it("is given up after three more presses, and at once when the student takes the graph", () => {
+    const dead = graph(true);
+    dead.surface.addEventListener("pointerdown", () => dead.redraw());
+    pressPoint(dead.frame, () => at, { reduced: true, ring: "r" });
+    vi.advanceTimersByTime(20_000);
+    expect(dead.presses).toHaveLength(4);
+
+    const theirs = graph(true);
+    pressPoint(theirs.frame, () => at, { reduced: false, ring: "r" });
+    vi.advanceTimersByTime(800);
+    theirs.frame.dispatchEvent(new Event("wheel"));
+    vi.advanceTimersByTime(20_000);
+    expect(theirs.presses).toEqual([]);
+    expect(document.querySelector(".r")).toBeNull();
   });
 });
