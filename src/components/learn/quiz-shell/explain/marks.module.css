@@ -101,6 +101,42 @@
   line-height: 2.15;
 }
 
+/* a transition read at the front of its own sentence (moved-word.ts): drawn, never written into the text */
+.front::before {
+  --tint: var(--quiz-correct);
+  border-bottom: 2px solid currentColor;
+  color: color-mix(in srgb, var(--tint) 80%, var(--quiz-text));
+  font-weight: 700;
+  content: attr(data-front);
+}
+/* the space after its comma has no line under it */
+.front::after {
+  content: " ";
+}
+.front[data-tone="bad"]::before {
+  --tint: var(--quiz-wrong);
+}
+/* on its way it covers the words it passes over, so that it can be read all along */
+.flying {
+  --tint: var(--quiz-correct);
+  position: absolute;
+  color: color-mix(in srgb, var(--tint) 80%, var(--quiz-text));
+  white-space: nowrap;
+  will-change: transform;
+}
+.flying[data-tone="bad"] {
+  --tint: var(--quiz-wrong);
+}
+.flying::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2px -7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tint) 26%, var(--quiz-bg));
+  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.55);
+  content: "";
+}
+
 /* a word that can be tapped for what it means */
 .word {
   position: absolute;

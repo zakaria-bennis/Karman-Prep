@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Tone } from "@/lib/explanations/guide";
 import MathText from "../../MathText";
-import { slanted } from "./choice-words";
+import { choiceAsPrinted, slanted } from "./choice-words";
 import { linesOf, rangesIn, type Box } from "./lit-places";
 import styles from "./panel.module.css";
 
@@ -12,10 +12,13 @@ export type Piece = { id: string; words: string; tone: Tone };
 
 export function WholeChoice({
   text,
+  math,
   pieces,
   crossed = false,
 }: {
   text: string;
+  /** Of a math question: stored in pieces ("\\(x\\) = 2\\(y\\)"), it is printed as one. */
+  math: boolean;
   pieces: readonly Piece[];
   /** Ruled out: a line runs through it, over the lights. */
   crossed?: boolean;
@@ -64,7 +67,7 @@ export function WholeChoice({
         />
       ))}
       <span data-words="">
-        <MathText text={text} />
+        <MathText text={choiceAsPrinted(text, math)} serializedFunctionLines={math} />
       </span>
     </Holder>
   );

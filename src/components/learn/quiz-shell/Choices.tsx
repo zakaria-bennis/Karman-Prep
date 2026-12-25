@@ -1,6 +1,4 @@
 "use client";
-import { tidyMathText } from "@/lib/quiz/tidy-math";
-import { unwrapMathProse, unwrapProse } from "@/lib/quiz/stem-layout";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CalculatorChoiceAction,
@@ -23,6 +21,7 @@ import { CrossOutIcon } from "./icons";
 import { BOUNCE, useShellMotion } from "./motion";
 import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
+import { choiceAsPrinted } from "./explain/choice-words";
 import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
 
 /** One line with a fraction in it: the letter stands level with the middle of the line. */
@@ -320,11 +319,7 @@ export function Choices({
                 )}
                 <span data-choice-words="">
                   <MathText
-                    text={
-                      q.subject === "math"
-                        ? tidyMathText(unwrapMathProse(c.choice_text))
-                        : unwrapProse(c.choice_text)
-                    }
+                    text={choiceAsPrinted(c.choice_text, q.subject === "math")}
                     serializedFunctionLines={q.subject === "math"}
                   />
                 </span>
