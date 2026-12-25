@@ -19,7 +19,7 @@ import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
-import { bringUp, fitRow, pressFit, pressPoint, shortPane, showRow } from "./press-fit";
+import { bringUp, fitRow, keepRow, pressFit, pressPoint, shortPane } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -207,11 +207,14 @@ export function CalculatorWalk({
     if (row === undefined) return;
     // with motion turned off the line stands there at once
     const typedBy = reduced ? 60 : 260 + keystrokes(line ?? "").length * 55;
+    let stop: (() => void) | undefined;
     const timer = window.setTimeout(() => {
-      fitRow(frame, lineId(row));
-      showRow(frame, lineId(row), reduced);
+      stop = keepRow(frame, lineId(row), reduced);
     }, typedBy);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      stop?.();
+    };
   }, [frame, handle, at, lines, reduced]);
 
   // on a short screen the pane scrolls to the calculator, again when a longer reason has pushed it down

@@ -117,6 +117,30 @@ export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
   if (Math.abs(top) > 1) list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
 }
 
+/**
+ * Brings the line into sight, and again each time the line or the list has changed its height: on a
+ * slow computer a line is still growing, or waits for its answer, when it should have been typed.
+ * A list the student scrolls is left alone. Returns a stop.
+ */
+export function keepRow(frame: HTMLElement, id: string, reduced: boolean): () => void {
+  let seen = "";
+  let looks = 0;
+  let timer = 0;
+  const look = () => {
+    const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+    const list = row && scrollerOf(row);
+    const now = row ? `${row.offsetHeight} ${list?.clientHeight}` : "";
+    if (row && now !== seen) {
+      fitRow(frame, id);
+      showRow(frame, id, reduced);
+    }
+    seen = now;
+    if (++looks < 24) timer = window.setTimeout(look, 250);
+  };
+  look();
+  return () => window.clearTimeout(timer);
+}
+
 /** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */
 export function pressFit(
   frame: HTMLElement,
