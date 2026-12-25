@@ -279,7 +279,7 @@ export const EGYPT_GUIDE: Guide = {
             ["May 1, 2028", "The day to accept one offer."],
             AFTER_YES,
             [
-              "Spring 2028",
+              "The same week",
               "Open your supervision file. If you're a man, start your army papers too.",
             ],
             [
