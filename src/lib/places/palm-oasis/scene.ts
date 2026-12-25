@@ -22,11 +22,11 @@ float open(vec2 at) {
 }
 // One train of ripples, long metres from crest to crest, running at the speed water gives that length. No two trains go quite
 // the same way, so what they make together never slides along as one sheet. Too fine for the picture out there: none
-float train(vec2 p, float turn, float long, float dot_) {
+float train(vec2 p, float turn, float crest, float dot_) {
   float w = windward(), c = cos(turn), s = sin(turn);
   vec2 q = vec2(c * p.x * w + s * p.y, c * p.y - s * p.x * w); // x: the way they run
-  q.x -= sqrt(1.56 * long) * uTime;
-  return (noise(vec2(q.x / long * .25, q.y / long * .075) + turn) - .5) * smoothstep(1., 3.2, long / dot_);
+  q.x -= sqrt(1.56 * crest) * uTime;
+  return (noise(vec2(q.x / crest * .25, q.y / crest * .075) + turn) - .5) * smoothstep(1., 3.2, crest / dot_);
 }
 float wet, ruffled; // for live(), further down
 vec2 pool; // where on the water a point lies, in metres

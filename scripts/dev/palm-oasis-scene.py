@@ -131,7 +131,7 @@ wy, across = np.meshgrid(np.geomspace(3, 420, int(700 * fine)), np.linspace(-1, 
 wx = across * (wy * 0.54 + 4)
 pool = desert.sheet("water", wx, wy, np.full(wx.shape, LEVEL), [("deep", np.clip((LEVEL - lie(wx, wy)) / 2.2, 0, 1))])
 w = desert.Paint("water")
-deep = w.ramp(w.number("deep"), (0.0, (0.42, 0.33, 0.20)), (0.10, (0.20, 0.25, 0.17)), (0.35, (0.035, 0.115, 0.105)), (1.0, (0.012, 0.045, 0.048)))
+deep = w.ramp(w.number("deep"), (0.0, (0.42, 0.33, 0.20)), (0.10, (0.20, 0.21, 0.14)), (0.35, (0.050, 0.080, 0.062)), (1.0, (0.016, 0.034, 0.033)))
 w.put(deep, w.body.inputs["Base Color"])
 w.body.inputs["Roughness"].default_value, w.body.inputs["IOR"].default_value = 0.035, 1.33
 # no ripple is drawn: what is drawn stands still for ever. The page's shader makes them all (src/lib/places/palm-oasis/scene.ts)
@@ -198,10 +198,11 @@ if light == "night":
 
     tarred, glass, flame = stuff("tarred wood", (0.012, 0.010, 0.008)), stuff("lamp glass", (0.5, 0.3, 0.1), 1.7), stuff("flame", (1, 0.8, 0.4), 30.0)
     add = bpy.ops.mesh
-    for k, (lx, ly) in enumerate(((-15.5, 31), (-13.5, 47), (6.0, 92), (21.0, 62), (-19.0, 70), (15.0, 84))):
-        shore = np.linspace(-9, 9, 73)  # the nearest dry sand, a hand above the water
-        near_ = lx + shore[np.argmin(np.abs(lie(lx + shore, np.full(73, ly)) - LEVEL - 0.30) + 0.02 * np.abs(shore))]
-        foot = float(lie(np.array([near_]), np.array([ly]))[0])
+    for k, aside in enumerate((-0.40, -0.285, -0.13, 0.035, 0.20, 0.36)):  # looking that way, the first dry sand beyond the water
+        away = np.arange(16, 170, 0.1)
+        high = lie(away * aside, away) - LEVEL
+        ly = away[np.argmax((high > 0.28) & (np.maximum.accumulate(high < 0)))]
+        near_, foot = ly * aside, float(lie(np.array([ly * aside]), np.array([ly]))[0])
         top = foot + 1.25 + 0.25 * (k % 2)
         lamp = bpy.data.lights.new(f"lantern {k}", "POINT")
         lamp.energy, lamp.color, lamp.shadow_soft_size = 260 + 60 * (k % 3), (1.0, 0.50, 0.16), 0.07
