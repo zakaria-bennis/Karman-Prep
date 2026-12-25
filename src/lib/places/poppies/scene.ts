@@ -8,7 +8,8 @@ const shader = /* glsl */ `
 ${DESERT}
 // 1 where a plant stands, 0 on bare soil; farther off the flowers close over it
 float grown(vec2 at, float far) { return max(standing(at), smoothstep(10., 20., far)); }
-vec2 stir(vec2 at, float far) { return mix(at, breeze(at, far, 30.), grown(at, far)); }
+// a poppy on its thin stalk gives way more than the shared breeze's brush does: up to a centimetre close by
+vec2 stir(vec2 at, float far) { return at + (breeze(at, far, 45.) - at) * grown(at, far) * 1.5; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);
