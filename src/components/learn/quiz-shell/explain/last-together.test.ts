@@ -26,6 +26,10 @@ describe("the end of a paragraph in an explanation", () => {
     ]);
   });
 
+  it("knows a word with a curly apostrophe", () => {
+    expect(heldEnd("so the value isn’t \\(-4a\\).")).toEqual(["so the value ", "isn’t \\(-4a\\)."]);
+  });
+
   it("holds a sign that stands alone, but not a comparison", () => {
     expect(heldEnd(" means 2,750 or more, so the sign is \\(\\ge\\).")).toEqual([
       " means 2,750 or more, so the sign ",

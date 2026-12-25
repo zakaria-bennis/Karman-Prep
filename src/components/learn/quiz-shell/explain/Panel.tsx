@@ -94,8 +94,9 @@ const lastTogether = (text: string) =>
   text.replace(/(?<=\s\p{L}[\p{L}’'-]{0,11}) (?=[\p{L}\d’'-]{1,12}[.?!]$)/u, "\u00a0");
 
 const SHORT_MATH = String.raw`(?:\\\((?:(?!\\\)|[=<>]|\\[lg]e).){1,18}\\\)|\\\((?:[=<>]|\\[lg][et])\\\))`;
+// \u2019 and not the sign itself: the Worker's script holds one byte per character, also inside String.raw
 const HELD_END = new RegExp(
-  String.raw`(?<=^|\s)(?:\p{L}[\p{L}’'-]{0,11},? ${SHORT_MATH}|${SHORT_MATH},? [\p{L}’'-]{1,12})[.?!]$`,
+  String.raw`(?<=^|\s)(?:\p{L}[\p{L}\u2019'-]{0,11},? ${SHORT_MATH}|${SHORT_MATH},? [\p{L}\u2019'-]{1,12})[.?!]$`,
   "u"
 );
 
