@@ -105,6 +105,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     }
     light *= 1. + clamp(tilt * .42, -.2, .28) * smoothstep(90., 20., far); // each ripple turns a brighter or a darker side to us
   }
+  light += uLight * vec3(.0215, .0220, .0225) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
   light = desertAir(light, at, dir, 60000.);
