@@ -361,7 +361,7 @@
     transparent
   );
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .ks .sp .sp-lang a:not([aria-current]):hover {
     background: var(--sp-tray);
   }
