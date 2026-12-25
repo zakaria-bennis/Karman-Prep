@@ -2,8 +2,8 @@
   "name": "Blossom volcano",
   "where": "Mount Fuji, Japan",
   "step": 4,
-  "note": "The evening water is now a true mirror, and the lamps are round. Blind test: day passes at the limit, evening misses (93, limit 88). Last checks running",
+  "note": "The evening lake mirrors properly now. Its two new blind judges and the last checks are running",
   "day": [93, 93],
-  "evening": [93, 93],
+  "evening": [],
   "since": "2026-12-25T10:44:00Z"
 }

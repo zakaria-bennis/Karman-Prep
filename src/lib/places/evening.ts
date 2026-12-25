@@ -66,7 +66,7 @@ vec3 evening(vec3 light, vec2 at, vec3 dir) {
   float thick = 0., cloud = smoothstep(.44, .78, noise(p) * .52 + noise(p * vec2(2.3, 2.9) + .37) * .30 + noise(p * vec2(6.1, 7.7) + .71) * .18) * .6;
 #endif
   // the moon's blue goes, the stars stay: but none shines through a cloud, nor low down in the afterglow
-${e.soft ? "  bare = mix(1., steady, smoothstep(.030, .048, up)); // on a flat, far ridge its own dark dots would count as the sky between the stars" : ""}
+${e.soft ? "  bare = mix(1., steady, smoothstep(.052, .072, up)); // on a flat, far ridge its own dark dots would count as the sky between the stars" : ""}
   float shows = .9 * smoothstep(.10, .44, up) * (1. - smoothstep(.05, .35, cloud));
   vec3 air = level * mix(bare, 1., shows) * vec3(.76, .82, 1.08) + dusky(up, side);
   vec3 lit = dusky(up * .5, side) * vec3(1.05, .95, .90);
@@ -100,7 +100,7 @@ ${
   ${e.mirror ? "" : "land *= 1. / (1. + 9. * level);"}
   vec3 waves = wave * (.40 + 24. * wave) * vec3(.70, .72, .92);`
 }
-${e.mirror ? "  waves = mix(land * 1.15, level * vec3(.80, .86, 1.12), open); // the picture's own mirror: the land's colours, the sky's" : ""}
+${e.mirror ? "  waves = mix(land * mix(vec3(1.15), vec3(1.42, 1.28, 1.30), smoothstep(.02, .07, level)), level * vec3(.80, .86, 1.12), open); // the picture's own mirror: the land's colours, the sky's" : ""}
   land = mix(land, waves + seen * .85, wet);
 #endif
 ${
