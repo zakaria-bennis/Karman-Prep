@@ -81,7 +81,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // out and laid back where they stand by now. Only where it does show sky: under a bank it is brown to the bottom, and
     // the day tells the two apart for the evening too, whose clouds are orange
     vec3 noon = texture(uDay, at).rgb;
-    float shows = smoothstep(.50, .70, noon.b * noon.b / max(noon.r * noon.r, 1e-3));
+    float shows = smoothstep(.62, .80, noon.b * noon.b / max(noon.r * noon.r, 1e-3));
     light *= mix(vec3(1.), mirrored(dir), w * shows);
     // and a breath of wind goes over it, paddy after paddy: rough water shows more of the bright sky low down
     vec2 p = spot(dir, reach(dir));
