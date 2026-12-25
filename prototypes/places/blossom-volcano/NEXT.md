@@ -11,7 +11,8 @@ d6b8273df on `claude/places-winter`). Nothing was drawn anew on December 25: onl
 | the lake mirrors by the drawn ripples            | the same picture            | 93, 93: failed                       |
 | the snow in the mirror by the mountain's outline | the same picture            | 93, 93: failed                       |
 | one water from shore to shore                    | the same picture            | 93, 91: failed                       |
-| as it is now: the hill's mirror in level rows    | the same picture            | **95, 93: failed**                   |
+| the hill's mirror in level rows                  | the same picture            | 95, 93: failed                       |
+| as it is now: both listed flaws mended           | **93, 93: at the limit**    | **93, 90: failed**                   |
 
 Every judge had read the project's own CLAUDE.md, which the machine hands to each helper: it says that the site has live places made from
 scans. So none was wholly blind. None had seen a name, a note or a score.
@@ -21,9 +22,14 @@ lower slopes. In the evening first the dashes in the water, which are gone since
 
 ## Physics, on the last files
 
-Nothing impossible, day or evening. Small things left: by day one thin cloud ends in a square edge beside the left tree, and a few dark
-dots flicker on the far waterline; in the evening the mirror of the wooded hill is dotted at the far right edge (90 by 35 dots at 1440 x 900), and the
-clouds do not show in the water.
+Nothing impossible, day or evening. The founder asked for two flaws to be mended, without a new drawing:
+
+- **The square cloud by day: gone.** The wind draws it out (`sky.py ... --fray=-15.5,20.5,9`). No edge is found with the contrast raised nine times.
+- **The dotted patch in the evening's mirror, far right: better, not perfect.** Four times as many looks to the side took the hard dots away. A soft,
+  slightly grainy smear is left there, where every other edge of the mirror is crisp.
+
+Small things found since: by day a few blossoms by the right tree hang on twigs too thin to see, and the ripples bend the thinnest grass stems; in
+the evening faint short dashes stand over the left ridge.
 
 ## What a better score would take
 

@@ -1,9 +1,9 @@
 {
   "name": "Blossom volcano",
   "where": "Mount Fuji, Japan",
-  "step": 4,
-  "note": "The square cloud and the dotted patch in the water are mended. Every check is running once more",
-  "day": [],
-  "evening": [],
+  "step": 5,
+  "note": "The square cloud is gone; the dots in the evening water are now a soft smear at the far right. Blind test: day 93 passes, evening 93 misses (limit 88). Waiting for a yes or no",
+  "day": [93, 93],
+  "evening": [93, 90],
   "since": "2026-12-25T10:44:00Z"
 }
