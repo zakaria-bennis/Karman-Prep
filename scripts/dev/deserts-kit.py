@@ -33,8 +33,14 @@ LANDS = {
     "red-buttes-wide": (["n37w111", "n38w111"], 545000, 4062000, 592000, 4112000, 25),
     "white-sands": ([f"13_x{e}y{n}_NM_WhiteSandsNM_2020_D20" for e, n in ((37, 363), (37, 364), (38, 363), (38, 364), (37, 362))], 372000, 3622000, 383000, 3634000, 3),
     "white-sands-near": (["13_x38y364_NM_WhiteSandsNM_2020_D20", "13_x37y364_NM_WhiteSandsNM_2020_D20"], 379000, 3630800, 380700, 3632300, 1),
-    "white-sands-wide": (["n33w107", "n34w107"], 320000, 3596000, 384000, 3668000, 30),
+    "white-sands-wide": (["n33w107", "n34w107"], 320000, 3596000, 384000, 3668000, 15),
     "desert-bloom": (["S30E017", "S30E018"], 770000, 6683000, 820000, 6730000, 25),
+    "hot-spring": ([f"12_x{e}y{n}_WY_YellowstoneNP_2020_D20" for e in (50, 51, 52) for n in (493, 494)], 506000, 4924000, 522000, 4936000, 4),
+    "hot-spring-near": (["12_x51y494_WY_YellowstoneNP_2020_D20", "12_x51y493_WY_YellowstoneNP_2020_D20"], 512000, 4929600, 514000, 4931600, 1),
+    "salt-flat": (["S20W068", "S20W069", "S21W068", "S21W069"], 560000, 7700000, 700000, 7800000, 30),
+    "dragon-trees": (["N12E054", "N12E053"], 166000, 1368000, 192000, 1392000, 30),
+    "saguaro-bloom": (["n33w112"], 430000, 3552000, 500000, 3600000, 15),
+    "poppies": ([f"11_x{e}y{n}_CA_LosAngeles_B23" for e in (36, 37) for n in (384, 385)], 366000, 3838000, 379000, 3850000, 5),
     "red-arches": ([f"12_x{e}y{n}_UT_WestEast_B22" for e in (59, 60) for n in (425, 426)], 596000, 4242000, 609000, 4256000, 5),
     "red-arches-near": ([f"12_x{e}y425_UT_WestEast_B22" for e in (59, 60)], 599300, 4247300, 602700, 4249990, 2),
     "red-arches-wide": (["n39w110"], 590000, 4215000, 650000, 4290000, 30),
@@ -46,11 +52,11 @@ def split(tile):
     return f"{zone}_{square}", project
 
 
-def opened(tile):
+def opened(tile, first):
     import rasterio
     from rasterio.vrt import WarpedVRT
 
-    if tile[0] == "S":  # the worldwide thirty metre survey (NASA SRTM, by way of AWS Terrain Tiles)
+    if tile[0] in "NS":  # the worldwide thirty metre survey (NASA SRTM, by way of AWS Terrain Tiles)
         import gzip
 
         kept = f"{ASSETS}/land/{tile}.hgt"
@@ -59,7 +65,7 @@ def opened(tile):
             got = urllib.request.urlopen(f"https://elevation-tiles-prod.s3.amazonaws.com/skadi/{tile[:3]}/{tile}.hgt.gz", timeout=120).read()
             with open(kept, "wb") as f:
                 f.write(gzip.decompress(got))
-        return WarpedVRT(rasterio.open(kept), crs="EPSG:32733", resampling=rasterio.enums.Resampling.cubic, nodata=-9999)
+        return WarpedVRT(rasterio.open(kept), crs=f"EPSG:{(32700 if tile[0] == 'S' else 32600) + (int(first[4:]) * (-1 if first[3] == 'W' else 1) + 180) // 6 + 1}", resampling=rasterio.enums.Resampling.cubic, nodata=-9999)
     if tile[0] == "n":
         zone = int((-int(tile[4:]) + 180) // 6) + 1
         return WarpedVRT(rasterio.open(WIDE.format(tile)), crs=f"EPSG:{26900 + zone}", resampling=rasterio.enums.Resampling.bilinear, nodata=-999999)
@@ -76,7 +82,7 @@ def survey(name):
 
         z = np.full(((north - south) // step, (east - west) // step), np.nan, "f4")
         for tile in tiles:
-            with opened(tile) as d:
+            with opened(tile, tiles[0]) as d:
                 b = d.bounds
                 w, e = (max(west, math.ceil(b.left / step) * step), min(east, math.floor(b.right / step) * step))
                 s, n = (max(south, math.ceil(b.bottom / step) * step), min(north, math.floor(b.top / step) * step))
@@ -207,8 +213,9 @@ def sheet(name, x, y, z, fields=()):
 
 
 def fan(near, far, rows, cols, spread, extra):
-    """Points for a sheet that is as fine as the picture everywhere: wider and coarser with distance."""
-    y, across = np.meshgrid(np.geomspace(near, far, rows), np.linspace(-1, 1, cols), indexing="ij")
+    """Points for a sheet that is as fine as the picture everywhere: wider and coarser with distance.
+    `rows` may also be the distances themselves, closer together where the land stands up."""
+    y, across = np.meshgrid(np.geomspace(near, far, rows) if np.isscalar(rows) else rows, np.linspace(-1, 1, cols), indexing="ij")
     return across * (y * spread + extra), y
 
 
@@ -250,6 +257,50 @@ def strew(name, things, land, count, near, far, spread, low, high, power=2.0, si
         x, y = x[ok], y[ok]
     size = low + (high - low) * r.uniform(size=len(x)) ** power
     return kit.scatter(name, things, np.stack([x, y, land.at(x, y) - size * sink], -1), size, weights or [1] * len(things), lean)
+
+
+def feet(name, things, places, land, each, reach, low, high, clear=0.4, seed=5, lean=0.5, weights=None):
+    """What gathers at the foot of whatever stands: `each` things round every one of `places` (x, y), most of them close by,
+    out to about `reach` metres, none nearer than `clear`. Nothing in nature meets the ground in a clean line."""
+    import scene_kit as kit
+
+    r = np.random.default_rng(seed)
+    spots = np.repeat(np.asarray(places, float), each, 0)
+    q, far = r.uniform(0, math.tau, len(spots)), clear + np.abs(r.normal(0, reach, len(spots)))
+    spots = spots + np.stack([np.cos(q) * far, np.sin(q) * far], -1)
+    size = low + (high - low) * r.uniform(size=len(spots)) ** 2.2
+    return kit.scatter(name, things, np.c_[spots, land.at(*spots.T)], size, weights or [1] * len(things), lean)
+
+
+def pebble(name, tone, scan="gray_rocks"):
+    """The material of loose stones: a scanned rock, in the given colour, so that they stand out from the soil they lie on."""
+    p = Paint(name)
+    gray = p.shade(p.scan(scan, "diff", 0.7, 0.3, True), 0.5, 0.25, 1.6)
+    p.put(p.mix(1.0, gray, tone, "MULTIPLY"), p.body.inputs["Base Color"])
+    p.body.inputs["Roughness"].default_value = 0.85
+    return p.m
+
+
+def clod(k, material, flat=0.55):
+    """A broken lump, a metre across and nothing but corners: a crumb of salt when small, a boulder when large."""
+    import bpy
+    import bmesh
+
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=4, radius=0.5)
+    own = np.random.default_rng(k)
+    cuts = own.normal(size=(26, 3))
+    cuts /= np.linalg.norm(cuts, axis=1, keepdims=True)
+    deep = own.uniform(0.26, 0.46, 26)
+    for v in b.verts:
+        q = np.array(v.co)
+        over = cuts @ q - deep
+        q = q - (np.maximum(over, 0)[:, None] * cuts).sum(0) * 0.8
+        v.co = q * [1, own.uniform(0.98, 1.02), flat] * (1 + 0.05 * own.normal())
+    m = bpy.data.meshes.new(f"clod {k}")
+    b.to_mesh(m)
+    m.materials.append(material)
+    return bpy.data.objects.new(f"clod {k}", m)
 
 
 class Paint:
@@ -319,6 +370,19 @@ class Paint:
             n.projection, n.projection_blend = "BOX", 0.3
         return n.outputs[0]
 
+    def ripples(self, kind, turn, shift=(0, 0, 0), times=1.0):
+        """Grown wind ripples (deserts-ripples.py), their crests across `turn` (radians, the way the wind blows);
+        `times` as large for the long ones that show from far off."""
+        import importlib
+
+        file, wide = importlib.import_module("deserts-ripples").file(kind)
+        img = self.bpy.data.images.load(file, check_existing=True)
+        img.colorspace_settings.name = "Non-Color"
+        place = self.node("Mapping", self.node("NewGeometry").outputs["Position"], vector_type="TEXTURE")
+        place.inputs["Location"].default_value, place.inputs["Rotation"].default_value = shift, (0, 0, turn)
+        place.inputs["Scale"].default_value = (wide * times,) * 3
+        return self.node("TexImage", place.outputs[0], image=img, interpolation="Cubic").outputs[0]
+
     def bump(self, height, metres, strength=1.0, under=None):
         """Relief from a picture whose white stands `metres` above its black."""
         n = self.node("Bump")
@@ -333,7 +397,7 @@ class Paint:
         return next(n for n in self.t.nodes if n.type == "BSDF_PRINCIPLED")
 
 
-def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, soft=0.012):
+def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, soft=0.012, tint=None):
     """As scene_kit's sky, for photographs of 8000 points and more: it reads them without unpacking every number.
     `turn` sets the photograph's own sun somewhere else than the lamp (degrees left), to bring good clouds into view."""
     import bpy
@@ -350,6 +414,8 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, s
     cap = np.percentile(small[small.shape[0] // 2 :], 98.5)
     over = light[..., :3].sum(-1)
     light[..., :3] *= np.minimum(1, cap / np.maximum(over, 1e-6))[..., None]
+    if tint:  # how much bluer the open sky lights the shade than this photograph of it does
+        light[..., :3] *= np.array(tint, "f4")
     img.pixels.foreach_set(light.ravel())
     img.update()
     world = bpy.data.worlds.new("sky")

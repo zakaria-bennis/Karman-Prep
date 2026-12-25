@@ -8,6 +8,43 @@ reference pictures if you want. Nothing is off the table."
 This replaces the night, mist and size rules in `PLACES-BRIEF-2026-12-23.md`. The rest of that guide stands: our own
 places and never a stock photo as the place itself, real scans only, the approved speed, calm behind the cards.
 
+
+## Alive like a video
+
+The founder, 2026-12-24, 07:16 UTC: "levels of motion and detail, so they don't look like still images and are almost like
+videos ... snow falling or clouds moving, or flowing water, like a waterfall or a pool or a lake ... really subtle ... loops very
+nicely ... it's calming."
+
+Measure it: `node scripts/dev/place-motion.mjs <name>` holds the camera still and says how much of the picture has visibly changed after
+1, 4 and 8 seconds. On December 24 the sky stood still in all 27 rebuilt places (0%).
+
+- **The sky** is done once, for every place (`src/lib/places/sky.ts`). By day its real clouds sail past behind the land. Give a cloudy
+  place its strip after its last render: `python scripts/dev/places/sky.py <name> <hdri>` (add `night` for a dusk with clouds),
+  then take the stills. It finds the angle by itself ("alike" should be .9 or more). A clear sky needs no strip. A night without one is a
+  night of stars: they flicker, and thin cloud passes before them. The old to-and-fro (`skyDrift`, `cloudward`, `sky()`) is gone:
+  take it out of your scenes.
+- **The land and the water** are yours. After 8 seconds at least **20% of the picture by day and 12% by night** has changed, sky
+  included, by at least two things that really move there. If there is water in the picture, all of it lives.
+- **Only what that weather would do, and calmly**: one breeze, from one side, for clouds, grass, water and snow together. Nothing flies at
+  the student, nothing flashes, nothing crosses the middle fast.
+- **No seams**: what is drawn runs for hours without a repeat; a film's end runs into its beginning (`loop.ts`).
+- **The first moment is the still**: what falls or drifts is already there at time 0.
+
+Learned on the first day of it:
+
+- **Water that already shows ripples is pushed very little** (a point or two on the screen) and the light does the moving; more turns
+  it to marble. Waves shorter than about 7 points break it into grains. A river slides over a bed that stays.
+- **Lay no pattern on the distances themselves**: they go in steps, and it comes out in blocks. Lay it on a level plane.
+- Ready to use: `ripple()` and `alive()` (`lake/water.ts`), `SNOWFALL`, `PLUME` and `CLOUD_SHADOW` (`winter.ts`), `running()`,
+  `drifting()` and `smoking()` for sand (`deserts-kit.ts`), `wander()` for beams and mist in a wood (`woods.ts`).
+- A flat photographed sky: `scripts/dev/lakes-clouds.py` bends it round the horizon for `sky.py`.
+- **Look at it close up, a second apart, at 1440 x 900.** The meter only says that something moves, not that it looks real.
+
+What fits, by family: snow falling in two or three depths, snow blown off a crest (winter); sand smoking off a dune's edge, grass on the
+wind, heat over hot ground (deserts); ripples and moving reflections, low mist, a fish's ring now and then (lakes); surf that comes and
+goes, foam that dissolves (coasts); leaves that stir, a few falling, dust and seeds in a sunbeam, fireflies on a warm night (woods, small
+waters, open land); mist that rises in a valley, shadows of clouds over the land (heights, canyons).
+
 ## What gave them away
 
 All 42 were laid beside real photographs. The same few things, over and over:
@@ -42,7 +79,7 @@ All 42 were laid beside real photographs. The same few things, over and over:
   5. **A black sky over lit ground.** By moonlight the sky is a deep blue, as bright as the land or brighter, and moonlight on
      rock is neutral, its shade blue, never lavender. The camera does this now.
 
-If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`, `meadows-plate.py`,
+If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`,
 `streams-plate.py`, the woods' air): take the blue tint, the drawn stars and the drawn haze out of it, and use the shared
 ones. Delete what is no longer used.
 
@@ -78,7 +115,7 @@ ones. Delete what is no longer used.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
   Foam is torn lace, never white paint.
-- **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
+- **Size:** 5.5 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
 
 ## The camera changed on December 23, 23:20 UTC
 
@@ -146,6 +183,8 @@ camera's side.
   the repository.
 - Good for: broken ice, wind-cut snow, sea and river foam, wet sand, scree, bark and moss close by, and skies with real clouds
   at full sharpness (our panoramas are soft at this width).
+- **The open sea may be all film.** Asked, with its picture: "May the open sea be all real film, with a photographed sky?" The
+  founder, December 24: **"Use the film sea"**. That is a yes for `ocean-swell` alone; any other place asks again.
 - **Moving water may come from real film.** Asked: "May the moving water also come from real, free film clips?", only the
   water itself, flowing through our own rocks and banks. The founder, December 23: **"Yes, use real film."** Clips from a
   camera that stands still, seen from about our height, lit from our side; played as a loop without a jump or a dissolve
@@ -170,6 +209,8 @@ camera's side.
    100, and the one thing that decided it." By day and by night. Never a photograph of the same place in the set, nor a view cut from a
    panorama (one was called a computer picture, 86 sure): real photographs as they came from a camera, and say
    that knowing a place must not count: a helper who knows Glen Coe is surer of the real one, and so of yours.
+   **At least two of the five show the same subject** (icebergs beside an iceberg): the blue iceberg was called a photograph
+   four times out of four, then a computer picture by two fresh helpers who saw it beside real ice (December 24).
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. **Two different helpers have to
    agree**, each with its own set (December 24: the lagoon's night got one yes, then one no). Otherwise fix what it named
    and go again. **There is no last round**, but there are two passes (December 24): first every place of yours is
@@ -186,7 +227,7 @@ Someone else joins it to the site. No pull request, no merge, no deploy.
 **Canyons** (`claude/place-river`)
 - `river-bend`: the worst of all. Melted clay. Real Horseshoe Bend: hard ledges, dark varnish streaks, thin beds, a dark
   green to navy river. The water is far too turquoise. Rebuild the rock.
-- `canyon-pool`: rock like plastic, a swimming-pool colour, a gray veil over the right half, two stones poking in.
+- `canyon-pool`: rock like plastic, a swimming-pool colour, a gray veil over the right half, two stones poking in. (Replaced by `cenote`.)
 - `zion-valley`: the cliff is melted; real Navajo sandstone has straight joints, streaks and sharp corners. Veil on the
   right bank.
 - `river`: the water is one even sparkle; the bush repeats. `great-canyon`: near; the red rock in front is soft.
@@ -230,3 +271,37 @@ Someone else joins it to the site. No pull request, no merge, no deploy.
 **Woods** (`claude/place-forest`)
 - `redwoods`: bark too even, fog like a curtain. `forest`: near. `fern-gully`, `moss-wood`, `autumn-wood`, `snow-pines`: finish them straight
   to this standard, not the old one.
+
+## Colour (founder, 2026-12-24)
+
+"I just feel like it will be a lot better if there were a lot more vibrant ones. Right now, it's a lot of muted colors."
+Measured: our days had a middle colourfulness of 12, real landscape photographs 16.5, their upper quarter 23.
+
+- Give each place its most colourful real hour, season and sky: last sun, a storm that has just cleared, peak bloom, peak
+  autumn, turquoise water. No gray sky, and no gray veil over the land.
+- Never push the colour in the picture itself: the shared camera does that for all of them, and it would double.
+- He was shown two strengths and picked the stronger ("Boldest", 2026-12-24). It lives in one file now,
+  `src/lib/places/camera.ts`: pale colours come out about two and a half times as strong, strong ones less. Merge
+  `claude/sleepy-knuth-s5t3cm`, then judge and test only the page's own stills (`place-stills.mjs`), never a raw render.
+- Red rock under full sun can burn out in it. Where the reds lose their layers, calm that one place in its own `scene.ts`,
+  as `river-bend` does, and leave the camera alone.
+
+## Small notes
+
+- A helper in the blind test can read this repository's own notes, which speak of scenes and renders. Tell it that the set
+  holds photographs from real cameras too and that nothing in the project says which; keep their scores beside ours.
+- The test is fair: with an untouched frame of a real film in our picture's place, a helper was 6 sure that it was made by a
+  computer (coasts, December 24). Once a helper has decided, it lists real foam and sand as signs too, so trust the signs that
+  come back from several helpers.
+- Tools to borrow: `calmed()` in `src/lib/places/heights.ts` (takes the heat out of red light by day); `deserts-crests.py`
+  (mends dune crests), `deserts-ripples.py` (ripples grown on the sand's own shape) and `PLACE_CALM` in `deserts-plate.py`
+  (takes colour back in the picture before the strong camera), all in `scripts/dev/`.
+- What brought the dunes' night to 62 and 72 (December 24): one large plain shape, hard moonlight, few things to get wrong.
+- `thin()` in `scripts/dev/heights_trees.py` makes a far tree three to five times lighter.
+
+## The founder's page
+
+The founder watches the rebuilt places on one private page, playing live, with how many are done and left. After each
+place that is joined: change `prototypes/places-board.json` (its two scores; what is being rebuilt now), run
+`node scripts/dev/places-board.mjs <folder>`, and publish `index.html`, `scenes.js`, both `tiles-*.webp` and the new
+place's own files over the page that is there.

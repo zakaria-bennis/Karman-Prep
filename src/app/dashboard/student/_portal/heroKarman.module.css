@@ -1,0 +1,129 @@
+/*
+ * Karman flying (HeroKarman.tsx). Everything is measured from the body's picture: the head's place on
+ * it comes from the model (HEAD_AT, HS and TILT in scripts/design/karman-hero/pose.mjs, seen through
+ * VIEW in build.mjs), so if the model's head moves, these three lengths move with it.
+ */
+.karman {
+  position: relative;
+  display: block;
+  width: var(--karman-w);
+  opacity: 0;
+}
+
+/* he comes in from the left once his picture is here */
+.karman[data-here] {
+  opacity: 1;
+  animation: arrive 0.95s cubic-bezier(0.16, 0.9, 0.24, 1) backwards;
+}
+
+@keyframes arrive {
+  from {
+    transform: translate(-150%, 26%) rotate(-10deg);
+  }
+}
+
+.body {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.head {
+  position: absolute;
+  top: -42.6%;
+  left: 38.13%;
+  width: 79.13%;
+  transform: rotate(8deg);
+  transform-origin: 50% 94%;
+  animation: nod 3.2s ease-in-out infinite;
+}
+
+/* the site's fox, as wide as his place */
+.head > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.head > .over {
+  position: absolute;
+  inset: 0;
+}
+
+/* his head rides the flight a beat behind his body */
+@keyframes nod {
+  0%,
+  100% {
+    transform: rotate(7.2deg);
+  }
+
+  50% {
+    transform: rotate(8.8deg);
+  }
+}
+
+/* he blinks, and the wind catches his ears */
+.head :global(.m-lid) {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: blink 5.3s linear infinite;
+}
+
+@keyframes blink {
+  0%,
+  95.4%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  96.9%,
+  97.6% {
+    transform: scaleY(0.08);
+  }
+}
+
+.head :global(.m-ear) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flick 0.8s ease-in-out infinite alternate;
+}
+
+.head :global(.m-ear) + :global(.m-ear) {
+  animation-delay: -0.5s;
+}
+
+@keyframes flick {
+  from {
+    transform: rotate(0.6deg);
+  }
+
+  to {
+    transform: rotate(-1.4deg);
+  }
+}
+
+/* the mask: the suit's blue, folded down the middle as his face is, lighter on the near side */
+.over [data-near] {
+  fill: #3a62e4;
+}
+
+.over [data-far] {
+  fill: #2f54cf;
+}
+
+.over [data-light] {
+  fill: #5279f2;
+}
+
+.over [data-shade] {
+  fill: rgb(36 24 15 / 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karman[data-here],
+  .head,
+  .head :global(.m-lid),
+  .head :global(.m-ear) {
+    animation: none;
+  }
+}

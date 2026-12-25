@@ -31,7 +31,7 @@ const light = {
   tint: z.record(id, tone).optional(),
   gray: z.array(id).max(12).optional(),
   labels: z.record(id, words(24)).optional(),
-  fill: words(240).optional(),
+  fill: words(320).optional(),
   kinds: kinds.optional(),
 };
 

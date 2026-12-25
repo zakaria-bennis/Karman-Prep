@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { rangesOf } from "./lit-places";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { rangesOf, slideTo, viewOf } from "./lit-places";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -26,5 +26,48 @@ describe("the words a part lights", () => {
   it("does not read a screen reader's note as words of the question", () => {
     const el = pane(`this <u>display</u><span class="sr-only"> End of underlined text.</span> of`);
     expect(lit(el, "underlined text")).toEqual([]);
+  });
+});
+
+describe("a table too wide for the page", () => {
+  /** A frame 300px wide with a pinned column of 100 and three more of 100, 100 and 150. */
+  const wide = (swiped = 0, inside = 450) => {
+    const el = pane(
+      `<div role="region"><table><tbody><tr><th>IBM</th><td>a</td><td>b</td><td>6</td></tr></tbody></table></div>`
+    );
+    const frame = el.querySelector<HTMLElement>('[role="region"]')!;
+    Object.defineProperties(frame, {
+      clientWidth: { value: 300 },
+      scrollWidth: { value: inside },
+    });
+    frame.scrollBy = vi.fn();
+    const cells = [...el.querySelectorAll("th, td")];
+    const put = (e: Element, left: number, right: number) =>
+      (e.getBoundingClientRect = () => ({ left, right }) as DOMRect);
+    put(frame, 0, 300);
+    [0, 100, 200, 300].forEach((at, i) =>
+      put(cells[i], i ? at - swiped : 0, i ? [0, 200, 300, 450][i] - swiped : 100)
+    );
+    return { frame, cells };
+  };
+  it("shows a cell between the pinned column and the edge", () => {
+    const { frame, cells } = wide();
+    expect(viewOf(cells[2])).toEqual({ frame, left: 100, right: 300 });
+    expect(viewOf(cells[0])).toBeNull();
+    expect(viewOf(wide(0, 300).cells[2])).toBeNull();
+  });
+  it("slides to the first of the cells, and to no other that would push it out", () => {
+    const { frame, cells } = wide();
+    slideTo([cells[3], cells[1]], false);
+    // to the edge of its column, so that no half column stands beside the names (the table's end stops it)
+    expect(frame.scrollBy).toHaveBeenCalledWith({ left: 200, behavior: "auto" });
+    const back = wide(150);
+    slideTo([back.cells[1]], false);
+    expect(back.frame.scrollBy).toHaveBeenCalledWith({ left: -150, behavior: "auto" });
+  });
+  it("leaves the table alone when all of them are in sight", () => {
+    const { frame, cells } = wide();
+    slideTo([cells[1], cells[2]], false);
+    expect(frame.scrollBy).not.toHaveBeenCalled();
   });
 });

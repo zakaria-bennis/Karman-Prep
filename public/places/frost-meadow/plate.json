@@ -1,1 +1,1 @@
-{"eye": 1.35, "pitch": 1.2, "half": 28.0, "width": 2560, "height": 1600, "top": {"day": 2.6476311313331276, "night": 1.0}, "camera": 2}
+{"eye": 1.35, "pitch": 1.2, "half": 28.0, "width": 2560, "height": 1600, "top": {"day": 2.257685048807077, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -30.16, "span": 180, "low": 2.39, "high": 20.57, "way": 1, "sky": "industrial_sunset_02_puresky", "turn": 68.88, "lift": 0.0}}}
