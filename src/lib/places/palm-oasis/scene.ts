@@ -12,10 +12,10 @@ float open(vec2 at) {
     float a = float(i) * 2.39996, r = .0042 * sqrt(float(i));
     vec2 by = at + vec2(cos(a), sin(a) * 1.6) * r;
     vec3 dir = look(by);
-    float far = soft(by);
-    sum += far < 420. ? 1. - smoothstep(.10, .30, abs(dir.z / length(dir.xy) * far - LEVEL) / (1. + .04 * far)) : 0.;
+    float off = far(by);
+    sum += off < 420. ? 1. - smoothstep(.10, .20, abs(dir.z / length(dir.xy) * off - LEVEL)) : 0.; // the stored distance is true to .08 m of height
   }
-  return smoothstep(.55, 1., sum / 9.);
+  return smoothstep(.70, 1., sum / 9.);
 }
 vec2 upright; // this point before the ripples moved it, for what stands in front of the water
 float wet;
@@ -32,7 +32,7 @@ vec2 stir(vec2 at, float far) {
     float up = (a * .5 * smoothstep(150., 60., away) + b * .8 * smoothstep(80., 25., away) + c * .7 * smoothstep(36., 12., away)) * mix(.35, 1.4, gust);
     return at + vec2(b * .15, up) * .018 * wet;
   }
-  return mix(at, breeze(at, far, 120.), leafy(at));
+  return mix(at, breeze(at, far, 260.), leafy(at));
 }
 // The oil lamps among the palms. In the picture each is a bare white ball; here the ball goes, and a small lantern hangs there on
 // its post, behind whatever stands in front of it. The posts stand in the shallow water: their feet are halfway between a lamp and
@@ -67,18 +67,51 @@ vec3 lamp(vec3 light, vec2 at, vec4 one, float high, float k) {
   float d = length(m) / .5; // its light in the air and on what is near
   return light + vec3(1., .47, .13) * flame * (.045 * exp(-d * 1.6) + .012 * exp(-d * .45)) * (1. - .6 * roof);
 }
-// a point on the skyline is part land, part sky, as the picture itself has it: the moving sky stops there in hard steps
+// The sky with its clouds as they stand just now. By day a cloud only pales the blue behind it: the strip's own tint, laid over a
+// deep blue, would turn it green
+vec3 sky(float day, vec2 at) {
+  if (day < .5) return max(texture(uSkyNight, at).rgb + passing(uCloudsNight, uStripNight, at) - .5, 0.);
+  vec3 own = texture(uSkyDay, at).rgb;
+  float more = dot(passing(uCloudsDay, uStripDay, at) - .5, vec3(.3, .5, .2)) * 1.6;
+  return more > 0. ? mix(own, vec3(.93, .94, .96), min(more / max(.94 - dot(own, vec3(.3, .5, .2)), .05), 1.)) : own * (1. + more * .6);
+}
+// A point on the skyline is part land, part sky, as the picture itself has it: the moving sky stops there in hard steps. So there
+// the picture's own soft edge comes back, with what the clouds have changed since behind the part of it that is sky
+vec3 rim(sampler2D still, float day, vec2 at, vec2 clear, float part) {
+  return max(texture(still, at).rgb + part * (sky(day, at) - texture(still, clear).rgb), 0.);
+}
 vec3 edged(vec3 light, vec2 at) {
-  vec2 one = 1. / vec2(textureSize(uDepth, 0));
+  vec2 one = 1. / vec2(textureSize(uDepth, 0)), away = vec2(0.);
   float sum = 0.;
-  for (int i = 0; i < 9; i++) sum += skyAt(at + vec2(i % 3 - 1, i / 3 - 1) * one);
-  float edge = 1. - smoothstep(.55, 1., abs(sum / 9. * 2. - 1.));
-  vec3 a = texture(uDay, at).rgb, b = texture(uNight, at).rgb;
+  for (int i = 0; i < 9; i++) {
+    vec2 by = vec2(i % 3 - 1, i / 3 - 1);
+    float is = skyAt(at + by * one);
+    sum += is / 9.;
+    away += by * is;
+  }
+  float edge = 1. - smoothstep(.55, 1., abs(sum * 2. - 1.));
+  if (edge <= 0.) return light;
+  vec2 clear = at + normalize(away + vec2(0., -.01)) * one * 4.;
+  if (min(skyAt(clear), min(skyAt(clear + one), skyAt(clear - one))) < .99) return light; // among leaves there is no clear sky to measure
+  vec3 a = rim(uDay, 1., at, clear, sum), b = rim(uNight, 0., at, clear, sum);
   return mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), edge);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
+  if (uLight > 0. && skyAt(at) > 0.) {
+    vec3 blue = sky(1., at);
+    light = mix(light, blue * blue * uTopDay, skyAt(at) * uLight);
+  }
   light = edged(light, at);
+  // the drawn ripples begin all at once, in one level row: above it they thin out in streaks that come and go with the breeze
+  float above = (.7295 - at.y) / .045;
+  if (above > 0. && above < 1. && wet > 0.) {
+    vec2 on = dir.xy * (LEVEL / dir.z) - vec2(windward() * uTime * .3, 0.);
+    float streak = noise(vec2(on.x * .021, on.y * .19)) * .6 + noise(vec2(on.x * .30, on.y * .83)) * .4;
+    vec2 by = at + vec2(0., .002 + .076 * above);
+    vec3 a = texture(uDay, by).rgb, b = texture(uNight, by).rgb;
+    light = mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), smoothstep(above * .62 + .10, above * .62 + .32, streak) * wet * mix(.9, .35, uLight) * smoothstep(.22, .10, b.r - b.b)); // never a lamp's image twice
+  }
   light += uLight * vec3(.0075, .0080, .0085) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
@@ -86,9 +119,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // wet sand at the shore, seen flat, mirrors the blue of the sky in one hard line: here it lies in the shade of the bank
   float blue = smoothstep(.0, .25, (light.b - light.r) / (light.b + .004)) * smoothstep(.615, .625, at.y) * smoothstep(.735, .725, at.y);
   light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.62, .47, .34), blue * .85);
-  if (uLight < 1. && at.y > .5 && at.y < .8) {
+  if (uLight < 1. && at.y > .5 && at.y < .95) {
     vec3 lamps = light;
-    lamps = lamp(lamps, at, vec4(.1099, .6706, 35.3, .0037), 2.1, 0.);
+    lamps = lamp(lamps, at, vec4(.1099, .6706, 35.3, .0037), 2.27, 0.);
     lamps = lamp(lamps, at, vec4(.3021, .6269, 53., .0024), 2.86, 1.);
     lamps = lamp(lamps, at, vec4(.6250, .6215, 78.6, .0017), 2.1, 2.);
     lamps = lamp(lamps, at, vec4(.8081, .6212, 62.6, .0021), 2.7, 3.);
