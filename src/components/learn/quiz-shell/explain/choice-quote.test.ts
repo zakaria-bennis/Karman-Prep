@@ -40,7 +40,7 @@ describe("the words around the lit pieces of a long choice", () => {
     expect(far).toMatch(/\u00a0\u2026 three students\.$/);
     expect(far).toContain("the water in the northern lake is warm");
     expect(quote(long, "If the water", "three students.")).toMatch(
-      /^If the water in the northern lake is warm.* salt\u00a0\u2026 three students\.$/
+      /^If the water in the northern lake is warm.* first bottle\u00a0\u2026 three students\.$/
     );
   });
   it("does not end on a word that promises more", () => {
