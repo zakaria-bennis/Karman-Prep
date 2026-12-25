@@ -1,0 +1,15 @@
+{
+  "name": "Lily bridge",
+  "where": "A garden pond, after France",
+  "step": 5,
+  "note": "Waiting for your yes or no. The ripples now travel, and the willow strands sway in front of the rail. The blind test still misses: 97 by day (limit 93), 96 in the evening (limit 88). All measured limits are met",
+  "day": [
+    96,
+    97
+  ],
+  "evening": [
+    96,
+    93
+  ],
+  "since": "2026-12-25T16:00:00Z"
+}

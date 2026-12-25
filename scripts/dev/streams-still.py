@@ -50,12 +50,15 @@ def lily_leaf(r, name, paint):
 def pad_paint():
     p = s.Paint("pad")
     vary = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    worn = p.sum("MULTIPLY", vary, 91.0)  # no two are worn alike
+    blotch = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], worn, 2.2, 8.0, 0.68, noise_dimensions="4D").outputs[0]
     green = p.mix(p.step(vary, 0.0, 0.8), (0.030, 0.070, 0.016, 1), (0.095, 0.130, 0.026, 1))
-    green = p.mix(p.step(vary, 0.80, 0.97), green, (0.26, 0.13, 0.030, 1))  # a few have yellowed
-    blotch = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 2.2, 8.0, 0.68).outputs[0]
-    spots = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 11.0, 5.0, 0.6).outputs[0]
+    green = p.mix(p.step(p.sum("ADD", vary, p.sum("MULTIPLY", p.sum("SUBTRACT", blotch, 0.5), 0.5)), 0.86, 1.04), green, (0.24, 0.14, 0.030, 1))  # a few have yellowed
+    spots = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], worn, 11.0, 5.0, 0.6, noise_dimensions="4D").outputs[0]
     green = p.mix(1.0, green, p.ramp(blotch, (0.3, (0.50, 0.50, 0.48)), (0.7, (1.45, 1.35, 1.1))), "MULTIPLY")
     green = p.mix(p.sum("MULTIPLY", p.step(spots, 0.60, 0.70), 0.8), green, (0.060, 0.030, 0.012, 1))  # brown specks
+    rot = p.sum("ADD", p.sum("MULTIPLY", p.number("out"), 0.34), blotch)  # and rot that eats in from the rim
+    green = p.mix(p.sum("MULTIPLY", p.step(rot, 0.88, 0.95), 0.85), green, (0.085, 0.045, 0.016, 1))
     green = p.mix(p.step(p.number("rib"), 0.12, 0.0, 0, 0.12), green, (0.17, 0.24, 0.06, 1))
     green = p.mix(p.step(p.number("out"), 0.95, 1.0), green, (0.16, 0.06, 0.02, 1))
     p.put(green, p.body.inputs["Base Color"])
@@ -95,7 +98,8 @@ def lily_flower(r, name, night, petal, heart):
                 faces.append((k, k + 1, k + 6, k + 5))
                 which.append(mat)
 
-    shut = 0.75 if night else r.choice([0.0, 0.1, 0.25, 0.8], p=[0.4, 0.3, 0.2, 0.1])  # at night they close; some are still buds
+    bud = r.choice([0.0, 0.1, 0.25, 0.8], p=[0.4, 0.3, 0.2, 0.1])  # drawn in both lights, or the evening's lilies lie elsewhere
+    shut = 0.75 if night else bud  # at night they close; some are still buds
     for ring, (n, open_, long) in enumerate(((7, 0.25, 0.072), (8, 0.62, 0.068), (8, 0.95, 0.058), (7, 1.2, 0.046))):
         for k in range(n):
             strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), min(open_ + shut, 1.5) + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)

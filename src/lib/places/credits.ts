@@ -232,6 +232,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The plain below Ostuni, Puglia, Italy. The old trees are grown in code",
     survey: "srtm",
   },
+  "lily-bridge": {
+    name: "The lily bridge",
+    where: "A garden pond as in France. The bridge, the lilies and the willows are built in code",
+  },
   baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
     name: "The river bend",

@@ -661,16 +661,16 @@ def tinted(objects, saturation=1.0, value=1.0, hue=0.5):
 
 
 def light_up(light, day, night):
-    """The sky and its sun or moon. `day` and `night`: (sky, sun left, sun high, power, colour, sky's strength)."""
-    kit.sky(*(day if light.startswith("day") else night))
+    """The sky and its sun or moon. `day` and `night`: (sky, sun left, sun high, power, colour, sky's strength); a seventh for the night, a colour, makes it an evening: that sky as it is, only tinted."""
+    kit.sky(*(day if light.startswith("day") else night[:6]))
     scene = bpy.context.scene
     if light.startswith("night"):  # the moon is white; what is blue at night is the air, and so the shade
         nodes, link_ = scene.world.node_tree.nodes, scene.world.node_tree.links.new
         photo = next(n for n in nodes if n.type == "TEX_ENVIRONMENT")
         gray, blue = nodes.new("ShaderNodeHueSaturation"), nodes.new("ShaderNodeMix")
         blue.data_type, blue.blend_type = "RGBA", "MULTIPLY"
-        gray.inputs["Saturation"].default_value, blue.inputs[0].default_value = 0.2, 1.0
-        blue.inputs[7].default_value = (0.46, 0.92, 1.75, 1)
+        gray.inputs["Saturation"].default_value, blue.inputs[0].default_value = (1.0 if night[6:] else 0.2), 1.0
+        blue.inputs[7].default_value = (*(night[6] if night[6:] else (0.46, 0.92, 1.75)), 1)
         link_(photo.outputs[0], gray.inputs["Color"])
         link_(gray.outputs[0], blue.inputs[6])
         link_(blue.outputs[2], nodes["Background"].inputs[0])

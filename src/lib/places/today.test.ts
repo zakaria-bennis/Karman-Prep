@@ -39,6 +39,7 @@ const LOOKS: Record<Name, string[]> = {
   "jungle-river": ["wood", "water"],
   lake: ["mountains", "water"],
   "lavender-rows": ["flowers"],
+  "lily-bridge": ["water", "flowers", "wood"],
   "lone-volcano": ["mountains"],
   "meadow-tarn": ["mountains", "water"],
   "pale-towers": ["mountains"],
