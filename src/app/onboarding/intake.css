@@ -618,10 +618,10 @@
   margin: -4px 0 4px;
 }
 .ks .ob-roles button[aria-checked="true"] .rs-pic-child {
-  transform: rotate(4deg) translateX(2px);
+  transform: rotate(-1deg);
 }
 .ks .ob-roles button[aria-checked="true"] .rs-pic-nuzzle {
-  transform: rotate(-4deg);
+  transform: rotate(1.5deg);
 }
 .ks .ob-roles button[aria-checked="true"] .rs-pic-wave {
   animation: rs-wave 1.2s ease-in-out infinite;
@@ -629,10 +629,10 @@
 /* the same under a mouse; on a touch screen a hover would stay after the tap */
 @media (hover: hover) and (pointer: fine) {
   .ks .ob-roles button:hover .rs-pic-child {
-    transform: rotate(4deg) translateX(2px);
+    transform: rotate(-1deg);
   }
   .ks .ob-roles button:hover .rs-pic-nuzzle {
-    transform: rotate(-4deg);
+    transform: rotate(1.5deg);
   }
   .ks .ob-roles button:hover .rs-pic-wave {
     animation: rs-wave 1.2s ease-in-out infinite;

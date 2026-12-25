@@ -259,8 +259,7 @@ describe("tables", () => {
       Object.defineProperty(frame, key, { configurable: true, get: () => size[key] });
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("true");
-    expect(line()!.getAttribute("data-shown")).toBe("true");
-    expect(line()!.textContent).toContain("Swipe for more columns");
+    expect(line()!.textContent).toContain("Swipe for more columns →");
     expect([thumb.style.left, thumb.style.width]).toEqual(["0%", "50%"]);
     const title = container.querySelector<HTMLElement>("caption > span")!;
     expect(title.className).toContain("sticky");
@@ -269,7 +268,8 @@ describe("tables", () => {
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("false");
     // At the last column the line goes quiet but keeps its room, so the table never jumps.
-    expect(line()!.getAttribute("data-shown")).toBe("false");
+    // at the last column it points back
+    expect(line()!.textContent).toContain("← Swipe for more columns");
     expect(thumb.style.left).toBe("50%");
     expect(container.querySelector("figure")!.hasAttribute("data-scrolled")).toBe(true);
     // The note stays in view the same way.

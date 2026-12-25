@@ -1,1 +1,1 @@
-{"eye": 1.7, "pitch": -0.5, "half": 27.0, "width": 1920, "height": 1200, "top": {"day": 2.734570264816284, "night": 0.33238884806632996}}
+{"eye": 1.7, "pitch": -1.5, "half": 25.0, "width": 2560, "height": 1600, "top": {"day": 0.8299057231154717, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -27.17, "span": 180, "low": 1.31, "high": 15.74, "way": 1, "sky": "sunflowers_puresky", "turn": 144.0, "lift": 0.0}}}

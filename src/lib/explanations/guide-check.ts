@@ -107,6 +107,11 @@ export function guideProblems(q: ExplainedQuestion, answer: string, input: unkno
       used.add(id);
       if (!g.parts[id]) out.push(`${where}: there is no part "${id}"`);
     }
+    for (const id of Object.keys(l.labels ?? {})) {
+      const p = g.parts[id];
+      if (p && "in" in p && /^[A-D]$/.test(p.in))
+        out.push(`${where}: the label of "${id}" stands on a choice, where no label is drawn`);
+    }
     if (l.fill && !blank) out.push(`${where}: the question has no blank`);
   }
   for (const id of Object.keys(g.parts)) if (!used.has(id)) out.push(`parts.${id}: never lit`);

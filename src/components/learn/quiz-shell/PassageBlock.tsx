@@ -37,7 +37,7 @@ export function PassageBlock({ q }: { q: StudentQuizQuestion }) {
             <MathText text={unwrapProse(q.passage_intro)} />
           </p>
         )}
-        {q.passage && <StemText text={q.passage} prompt={false} />}
+        {q.passage && <StemText text={q.passage} prompt={false} intro={q.passage_intro} />}
       </article>
     );
   return (

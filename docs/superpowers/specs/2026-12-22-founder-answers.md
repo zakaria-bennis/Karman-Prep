@@ -44,7 +44,8 @@ What he decided in chat for the work left before December 31.
 
 ## Backgrounds
 
-- Each visit to the portal starts at a new place, then stays calm while they work.
+- Each day the portal is in a new place, then stays calm while they work (founder, 2026-12-24: one place a day, in
+  day mode and in night mode; first said as "each visit").
 
 ## Grammar mini lessons
 

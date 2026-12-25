@@ -3,7 +3,10 @@
   top: 50%;
   right: 18px;
   color: var(--quiz-text);
-  font: 600 15px/1.2 var(--font-hanken, system-ui);
+  font:
+    600 15px/1.2 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
   pointer-events: none;
   transform: translateY(-50%);
 }
@@ -14,6 +17,9 @@
 :global([data-ink-choice]):has(> .kind) > button:not(.tapper) {
   padding-right: 9.5em;
 }
+:global([data-ink-choice]):has(> .kind[data-brief]:not([data-under])) > button:not(.tapper) {
+  padding-right: 6.8em;
+}
 @container choice (max-width: 330px) {
   .kind {
     right: 14px;
@@ -21,6 +27,9 @@
   }
   :global([data-ink-choice]):has(> .kind:not([data-under])) > button:not(.tapper) {
     padding-right: 6.8em;
+  }
+  :global([data-ink-choice]):has(> .kind[data-brief]:not([data-under])) > button:not(.tapper) {
+    padding-right: 5.7em;
   }
 }
 .kind[data-under] {
@@ -61,6 +70,10 @@
 :global([data-ruled-out="before"]):has(:global([data-choice-kind])) :global([data-choice-words]) {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
+}
+/* the space a line ends on is not crossed out with it */
+:global([data-ruled-out="before"]) :global([data-choice-words]) > span {
+  white-space: pre-line !important;
 }
 @media (prefers-reduced-motion: reduce) {
   :global([data-ruled-out]) > :not(.tapper) {

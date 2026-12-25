@@ -895,8 +895,9 @@
   max-width: 75ch;
   margin: 0 auto;
   font-size: 1.06rem;
+  /* a passage fills its lines, as in print: "pretty" only looks at the last four, and left three short ones at the
+     end that read as a paragraph of their own */
   line-height: 1.7;
-  text-wrap: pretty;
 }
 /* Text with drawn math wraps line by line. Chrome's "pretty" wrapping froze the whole page on a
    Math question whose setup (a function in display math, then a sentence of inline math) sits in
@@ -904,7 +905,8 @@
    questions in Endless. With math drawn as plain text, or wrapping set to wrap, it did not freeze. */
 .passageText:has(:global(.katex)),
 .stemRead:has(:global(.katex)),
-.prompt:has(:global(.katex)) {
+.prompt:has(:global(.katex)),
+.prompt:has([style*="nowrap"]) {
   text-wrap: wrap;
 }
 /* with the passage above the question on one page, the two start at the same left edge */
@@ -934,6 +936,11 @@
 .stem .mathDisplay :global(.math-equation-line) {
   margin: 0.1em auto;
 }
+/* a fraction does not touch the one in the equation under it */
+.stem .mathDisplayLine:has(:global(.mfrac)) + .mathDisplayLine:has(:global(.mfrac)),
+.stem .mathDisplay :global(.math-equation-line:has(.mfrac) ~ .math-equation-line:has(.mfrac)) {
+  margin-top: 0.6em;
+}
 .mathDisplayLine {
   display: block;
   margin: 0.2em 0;
@@ -959,7 +966,6 @@
   font-size: 1.06rem;
   font-weight: 400;
   line-height: 1.7;
-  text-wrap: pretty;
 }
 .stemRead > :first-child {
   margin-top: 0;
@@ -970,8 +976,16 @@
   margin: 0 0 0.9em;
 }
 .verse {
-  white-space: pre-line;
   padding-inline-start: 1.25em;
+}
+/* the part of a line that is carried over stands in, so it is not read as a line of the poem */
+.verseLine {
+  display: block;
+  padding-inline-start: 1.5em;
+  text-indent: -1.5em;
+}
+.verseLine * {
+  text-indent: 0;
 }
 .notes {
   list-style: disc;

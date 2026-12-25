@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { hasTable } from "@/lib/figures/question-figure";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -80,7 +81,9 @@ export function QuestionContent(p: QuestionContentProps) {
           onToggleBookmark={p.onToggleBookmark}
         />
       )}
-      {p.figureHere && !staged && <FigureSlot q={q} calculator={p.hasCalculator} />}
+      {p.figureHere && (!staged || hasTable(q)) && (
+        <FigureSlot q={q} calculator={p.hasCalculator} />
+      )}
       {q.subject === "math" ? (
         <h2 data-ink-block="stem" className={shell.stem}>
           <MathStem text={q.question_text} calculator={p.hasCalculator} />

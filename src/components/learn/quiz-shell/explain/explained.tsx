@@ -47,6 +47,13 @@ export type Explained = {
 
 const Context = createContext<Explained | null>(null);
 export const useExplained = () => useContext(Context);
+const bare = (text: string) =>
+  text
+    .replace(/<\/?i>|\[\[\/?i\]\]/g, "")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .trim();
+
 /** Shares the explanation with everything that draws the question, and says what stands in its blank. */
 export function ExplainedProvider({
   value,
@@ -55,11 +62,15 @@ export function ExplainedProvider({
   value: Explained | null;
   children: ReactNode;
 }) {
-  const text = value?.now.fill;
+  const words = value?.now.fill;
+  // the choice's own markup comes with it: a title in italics stays in italics in the blank
+  const text =
+    value?.q.answer_choices.map((c) => c.choice_text).find((t) => bare(t) === bare(words ?? "")) ??
+    words;
   const bad = value?.stop === 0;
   const fill = useMemo(
-    () => (text ? ({ text, tone: bad ? "bad" : "good" } as const) : null),
-    [text, bad]
+    () => (words && text ? ({ text, tone: bad ? "bad" : "good" } as const) : null),
+    [words, text, bad]
   );
   return (
     <Context.Provider value={value}>

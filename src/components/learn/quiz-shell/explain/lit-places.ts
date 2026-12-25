@@ -43,7 +43,7 @@ function lineOf(text: Text): Element | null {
 }
 
 /** The quote's letters in one block of text, or null when they are not there. */
-function rangesIn(block: Element, quote: string): Range[] | null {
+export function rangesIn(block: Element, quote: string): Range[] | null {
   // an equation or a paragraph is apart from the words after it: "= 169" and "Which", not "169Which"
   let text = "";
   let line: Element | null | undefined;
@@ -55,8 +55,15 @@ function rangesIn(block: Element, quote: string): Range[] | null {
     text += n.data;
     return { n, from };
   });
-  const spans = findQuote(text, quote);
-  if (!spans) return null;
+  const found = findQuote(text, quote);
+  if (!found) return null;
+  // pieces with only a space or the passage's own dots between them are one light
+  const spans = found.reduce<typeof found>((all, s) => {
+    const last = all[all.length - 1];
+    if (last && /^[\s.\u2026]*$/.test(text.slice(last.end, s.start))) last.end = s.end;
+    else all.push({ ...s });
+    return all;
+  }, []);
   const at = (offset: number, end: boolean): [Text, number] | null => {
     for (const { n, from } of nodes) {
       const left = offset - from;
@@ -82,7 +89,7 @@ function boxesOf(pane: Element, rects: Iterable<DOMRect>): Box[] {
     if (r.width < 1) continue;
     const box = { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
     // the pieces of one line (a word set apart, a piece of math, which is lower) are lit as one stroke
-    const line = lines.find((l) => sameLine(l, box) && box.left - l.left - l.width < 6);
+    const line = lines.find((l) => sameLine(l, box) && box.left - l.left - l.width < 9);
     if (line) {
       const right = Math.max(line.left + line.width, box.left + box.width);
       const foot = Math.max(line.top + line.height, box.top + box.height);
@@ -118,6 +125,44 @@ function seenIn(range: Range): Range[] {
   return [...out, rest];
 }
 
+/** With the marks that open and close the words, also where a title in italics ends just before the period:
+ *  what fades takes its punctuation with it. */
+export function withMarks(range: Range): Range {
+  const block = range.startContainer.parentElement?.closest("[data-ink-block], [data-ink-choice]");
+  if (!block) return range;
+  const nodes = textNodes(block);
+  const longer = range.cloneRange();
+  let k = nodes.indexOf(range.endContainer as Text);
+  for (let end = range.endOffset; k >= 0 && k < nodes.length; k++, end = 0) {
+    const more = /^(?:[.,:;?!”")\]]|[’'](?!\p{L}))*/u.exec(nodes[k].data.slice(end))![0].length;
+    if (more) longer.setEnd(nodes[k], end + more);
+    if (end + more < nodes[k].length) break;
+  }
+  const first = range.startContainer as Text;
+  const open = /[“‘"'([]*$/.exec(first.data?.slice(0, range.startOffset) ?? "")![0].length;
+  if (open) longer.setStart(first, range.startOffset - open);
+  return longer;
+}
+
+/** Words that run over two lines, one at a time: the space a line ends on is not lit or crossed out. */
+function wordByWord(range: Range): Range[] {
+  const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+  const root = range.commonAncestorContainer;
+  const block = root instanceof Element ? root : root.parentElement;
+  if (tops.size < 2 || !block) return [range];
+  return textNodes(block).flatMap((n) => {
+    if (!range.intersectsNode(n)) return [];
+    const from = n === range.startContainer ? range.startOffset : 0;
+    const to = n === range.endContainer ? range.endOffset : n.length;
+    return [...n.data.slice(from, to).matchAll(/\S+/g)].map((m) => {
+      const word = block.ownerDocument.createRange();
+      word.setStart(n, from + m.index);
+      word.setEnd(n, from + m.index + m[0].length);
+      return word;
+    });
+  });
+}
+
 type Words = Extract<Part, { words: string }>;
 type Value = Extract<Part, { row: string }>;
 
@@ -125,10 +170,12 @@ type Value = Extract<Part, { row: string }>;
  *  Mistake Log) has only the first. */
 const blocksOf = (where: Words["in"]): string[] => {
   if (/^[A-D]$/.test(where)) return [`[data-ink-choice="${where}"] [data-choice-words]`];
+  // on a phone the notes and the question are one block, and the goal's words may stand in both
+  const asked = where === "question" ? ['[data-ink-block="stem"] h2'] : [];
   const first = { text: BLOCKS, text1: ["passage-a"], text2: ["passage-b"], question: ["stem"] }[
     where as "text"
   ];
-  return [...first, "passage"].map((b) => `[data-ink-block="${b}"]`);
+  return [...asked, ...[...first, "passage"].map((b) => `[data-ink-block="${b}"]`)];
 };
 
 /** The letters a part covers in this pane; none when it is in the other one. */
@@ -137,6 +184,9 @@ export function rangesOf(pane: HTMLElement, part: Words): Range[] {
     const block = pane.querySelector(selector);
     const ranges = block && rangesIn(block, part.words);
     if (ranges?.length) return ranges;
+    // the passage stands in the other pane and has the words: the same words here are not the ones meant
+    const other = block ? null : pane.closest("[data-quiz-shell]")?.querySelector(selector);
+    if (other && rangesIn(other, part.words)) return [];
   }
   return [];
 }
@@ -145,7 +195,10 @@ export function rangesOf(pane: HTMLElement, part: Words): Range[] {
 export const linesOf = (from: Element, ranges: readonly Range[]): Box[] =>
   boxesOf(
     from,
-    ranges.flatMap(seenIn).flatMap((r) => [...r.getClientRects()])
+    ranges
+      .flatMap(seenIn)
+      .flatMap(wordByWord)
+      .flatMap((r) => [...r.getClientRects()])
   );
 
 /** The cell or the bar a number stands in. */
@@ -161,13 +214,96 @@ export function valueBoxes(pane: HTMLElement, q: ExplainedQuestion, value: Value
       ? boxesOf(pane, [bar.getBoundingClientRect()]).map((b) => ({ ...b, over: true }))
       : [];
   }
-  if (!at.cell) return [];
-  const table = figure.querySelectorAll("table")[at.cell.table];
-  const rows = table?.querySelectorAll("tbody tr");
-  const cell = rows?.[at.cell.row]?.children[at.cell.column];
+  const cell = cellOf(pane, q, value);
   if (!cell) return [];
-  const [box] = boxesOf(pane, [cell.getBoundingClientRect()]);
-  return box ? [{ ...box, borderRadius: cornerOf(cell, table) }] : [];
+  const c = cell.getBoundingClientRect();
+  const view = viewOf(cell);
+  const left = Math.max(c.left, view?.left ?? c.left);
+  const right = Math.min(c.right, view?.right ?? c.right);
+  if (right - left < 1) return [];
+  const [box] = boxesOf(pane, [new DOMRect(left, c.top, right - left, c.height)]);
+  return box ? [{ ...box, borderRadius: cornerOf(cell, cell.closest("table")!) }] : [];
+}
+
+/** The square in the graph's legend that stands for the bars this number is one of, and whose bars they are. A lit
+ *  bar changes its color, so its square has to change with it. */
+export function swatchOf(
+  pane: HTMLElement,
+  q: ExplainedQuestion,
+  value: Value
+): { series: string; box: Box } | null {
+  const figure = pane.querySelector("[data-ink-figure]");
+  const series = figure && findValue(figureValues(q), value)?.bar?.series;
+  if (!figure || !series) return null;
+  const drawn = [...figure.querySelectorAll("rect[data-part]:not([data-underlay])")];
+  const squares = drawn.filter((r) => r.getAttribute("data-part") === "legend");
+  const all = [...new Set(drawn.map((r) => r.getAttribute("data-part")))].filter(
+    (id) => id !== "legend"
+  );
+  const square = all.length === squares.length ? squares[all.indexOf(series)] : undefined;
+  const [box] = square ? boxesOf(pane, [square.getBoundingClientRect()]) : [];
+  return box ? { series, box } : null;
+}
+
+/** The cell of the question's table a number stands in. */
+export function cellOf(pane: HTMLElement, q: ExplainedQuestion, value: Value): Element | null {
+  const figure = pane.querySelector("[data-ink-figure]");
+  const at = figure && findValue(figureValues(q), value)?.cell;
+  if (!figure || !at) return null;
+  const rows = figure.querySelectorAll("table")[at.table]?.querySelectorAll("tbody tr");
+  return rows?.[at.row]?.children[at.column] ?? null;
+}
+
+/** What is in sight of a table too wide for the page, which is swiped in a frame of its own: from its pinned
+ *  first column to the frame's edge. Null for a table that shows whole, and for the pinned column. */
+export function viewOf(cell: Element): { frame: HTMLElement; left: number; right: number } | null {
+  const frame = cell.closest<HTMLElement>('[role="region"]');
+  const pinned = cell.parentElement?.firstElementChild;
+  if (!frame || !pinned || pinned === cell || frame.scrollWidth <= frame.clientWidth + 1)
+    return null;
+  return {
+    frame,
+    left: pinned.getBoundingClientRect().right,
+    right: frame.getBoundingClientRect().right,
+  };
+}
+
+/** Slides a wide table sideways until the cells a step talks about are in sight: the first of them always,
+ *  the others as far as there is room. */
+export function slideTo(cells: readonly Element[], smooth: boolean) {
+  const cell = cells.find(viewOf);
+  const table = cell?.closest("table");
+  const names = table?.querySelector<HTMLElement>("tbody tr > :first-child");
+  // the room an earlier step gave to the names of the rows (below)
+  names?.style.removeProperty("min-width");
+  delete table?.dataset.room;
+  const view = cell && viewOf(cell);
+  if (!view) return;
+  let [from, to] = [Infinity, -Infinity];
+  for (const other of cells) {
+    if (viewOf(other)?.frame !== view.frame) continue;
+    const c = other.getBoundingClientRect();
+    const [left, right] = [Math.min(from, c.left), Math.max(to, c.right)];
+    if (from === Infinity || right - left <= view.right - view.left) [from, to] = [left, right];
+  }
+  let by = to > view.right ? to - view.right : from < view.left ? from - view.left : 0;
+  // it stops at the edge of a column, never with half of one beside the names of the rows
+  if (by >= 0) {
+    const row = [...(cell.parentElement?.children ?? [])].map((c) => c.getBoundingClientRect());
+    const edge = row.map((c) => c.left - view.left).find((left) => left >= by - 1);
+    if (edge !== undefined && edge <= from - view.left + 1) {
+      by = edge;
+      // at its end a table stops wherever its last column does, and "58,346" would read as "346": the names
+      // take the room that is missing
+      const { scrollWidth, clientWidth, scrollLeft } = view.frame;
+      const missing = by - (scrollWidth - clientWidth - scrollLeft);
+      if (table && names && missing > 0) {
+        names.style.minWidth = `${names.getBoundingClientRect().width + missing}px`;
+        table.dataset.room = String(missing);
+      }
+    }
+  }
+  if (Math.abs(by) > 1) view.frame.scrollBy?.({ left: by, behavior: smooth ? "smooth" : "auto" });
 }
 
 /** The curve of the table's corner this cell sits in, so its light never pokes past the frame. */

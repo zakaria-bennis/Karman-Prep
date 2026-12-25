@@ -3,8 +3,8 @@
 // Who teaches: the tutors' photos on a slowly turning arc (founder, 2026-11-10). The photos wait in a stack
 // at the left end; when the section arrives they fan out along a half circle, which then turns like a wheel
 // whose lower half is out of sight: a photo rises at the left, crosses the top and sets at the right, and
-// comes round again. The title of whoever is at the top pops up in the middle of the arc. Pointing at a
-// photo holds the wheel and shows that tutor's title; pressing it (a tap, a click, Enter) pins it there
+// comes round again. The name of whoever is at the top pops up in the middle of the arc. Pointing at a
+// photo holds the wheel and shows that tutor's name; pressing it (a tap, a click, Enter) pins it there
 // until it is pressed again, another photo is, or a press lands outside the arc or Escape is pressed in it,
 // so a phone or a keyboard can hold it too. Every photo is on the wheel twice, opposite itself, so the
 // visible half always holds the full set. Under reduced motion, or when the painting is held still, the
@@ -33,13 +33,10 @@ const focusedByKeys = (e: Element) => {
 };
 
 export default function TutorArc({
-  photos,
-  kinds,
+  tutors,
 }: {
-  /** Each photo, with the index of its kind in `kinds`. */
-  photos: { src: string; kind: number }[];
-  /** The kinds of tutor, as [name, line]. */
-  kinds: [string, string][];
+  /** Each tutor's photo and name, with a line under the name when there is one. */
+  tutors: { src: string; name: string; line?: string }[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
@@ -58,7 +55,7 @@ export default function TutorArc({
     setPin(at);
     hold();
   };
-  const n = photos.length;
+  const n = tutors.length;
 
   // a pin lets go on a press anywhere outside the arc
   useEffect(() => {
@@ -163,7 +160,7 @@ export default function TutorArc({
   }, [n]);
 
   if (!n) return null;
-  const kind = kinds[photos[top % n].kind];
+  const atTop = tutors[top % n];
   return (
     <div
       className="arc"
@@ -172,14 +169,14 @@ export default function TutorArc({
         if (e.key === "Escape" && pinned.current !== null) pinTo(null);
       }}
     >
-      {[...photos, ...photos].map((p, i) => (
+      {[...tutors, ...tutors].map((t, i) => (
         <button
           key={i}
           type="button"
           className="arc-dot"
           tabIndex={i < n ? 0 : -1}
           aria-hidden={i < n ? undefined : true}
-          aria-label={i < n ? kinds[p.kind].join(". ") : undefined}
+          aria-label={i < n ? [t.name, t.line].filter(Boolean).join(", ") : undefined}
           aria-pressed={i < n ? pin === i : undefined}
           onPointerEnter={(e) => {
             // a mouse holds by pointing; a finger's enter and leave only wrap the tap
@@ -201,21 +198,13 @@ export default function TutorArc({
           }}
           onClick={() => pinTo(pinned.current === i % n ? null : i % n)}
         >
-          {p.src ? (
-            /* eslint-disable-next-line @next/next/no-img-element -- small portrait photos */
-            <img src={p.src} alt="" decoding="async" draggable={false} />
-          ) : (
-            /* no photo yet: a plain frame */
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="40" r="17" />
-              <path d="M16 100 C 16 74, 32 62, 50 62 C 68 62, 84 74, 84 100 Z" />
-            </svg>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element -- small portrait photos */}
+          <img src={t.src} alt="" decoding="async" draggable={false} />
         </button>
       ))}
       <p className="arc-title" data-live={live || undefined} aria-live="off">
-        <b key={kind[0]}>{kind[0]}</b>
-        <span key={`${kind[0]}-line`}>{kind[1]}</span>
+        <b key={atTop.name}>{atTop.name}</b>
+        {atTop.line ? <span key={`${atTop.name}-line`}>{atTop.line}</span> : null}
       </p>
     </div>
   );

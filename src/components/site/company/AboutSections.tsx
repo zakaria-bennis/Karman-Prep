@@ -1,6 +1,6 @@
 // The About page, in the home page's world (founder, 2026-11-11: every page "relates to the home page", and the
 // landscape keeps travelling from one page to the next). Built on the SAT Program page's frame (program.css):
-// big serif headings on mist, rounded cream cards, Start free as the main action. 1: the claim and the track
+// big serif headings on mist, rounded cream cards, Get your study plan as the main action. 1: the claim and the track
 // record, counting up. 2: three things we refuse to do, struck out as they arrive. 3: how we teach, as a loop. 4: the rules
 // we hold our own marketing to. 5: the close. Words: site-copy.ts, sections 61 to 65. Styles: company.css.
 import type { CSSProperties } from "react";
@@ -27,7 +27,7 @@ export default function AboutSections() {
             <p className="lede">{open.text}</p>
             <div className="pg-close">
               <div className="go-row">
-                <Btn label={open.button} href={ROUTES.signUp} />
+                <Btn label={open.button} href={ROUTES.start} />
                 <a className="more" href="#how">
                   {open["second button"]}
                   <Arrow />
@@ -114,7 +114,13 @@ export default function AboutSections() {
         </div>
       </section>
 
-      <Close id="start" headline={close.headline} text={close.text} button={close.button} />
+      <Close
+        id="start"
+        headline={close.headline}
+        text={close.text}
+        button={close.button}
+        href={ROUTES.start}
+      />
     </>
   );
 }

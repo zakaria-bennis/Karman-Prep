@@ -22,8 +22,10 @@ import "katex/dist/katex.min.css";
 import "./equation-line.css";
 import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
-import { stretchParens } from "./stretch-parens";
+import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
+import { readablePowers, wholeParens, withSource } from "@/lib/quiz/tidy-math";
+import { keptPieces, printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
@@ -52,6 +54,21 @@ interface Props {
   wholeWords?: boolean;
 }
 
+/** Words as they are printed, with what must stay together kept on one line. */
+function printed(text: string): ReactNode {
+  const pieces = keptPieces(printedMarks(text));
+  if (pieces.length === 1) return pieces[0];
+  return pieces.map((piece, i) =>
+    i % 2 ? (
+      <span key={i} style={{ whiteSpace: "nowrap" }}>
+        {piece}
+      </span>
+    ) : (
+      piece
+    )
+  );
+}
+
 /** Fill-in-the-blank markers (patterns in dash-blank-display.ts):
  *    Underscores:       `__`, `_____`, `_ _ _`   (universal — always replaced)
  *    Composite marker:  `_____blank`, `______ blank` (one blank, not visible prose)
@@ -68,37 +85,71 @@ interface Props {
  *  dash display (hyphen runs as "—"). */
 function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: boolean): ReactNode {
   const segments = blankSegments(text, treatBlankWord);
-  if (segments.length === 1 && !segments[0].isBlank) return segments[0].value; // hot path
+  if (segments.length === 1 && !segments[0].isBlank) return printed(segments[0].value); // hot path
   return (
     <>
       {segments.map((s, i) => {
         const key = `${segKey}-${i}`;
         if (s.isBlank) {
-          return <Blank key={key} />;
+          // right after a word, with no space of its own
+          return (
+            <Blank
+              key={key}
+              close={/[\p{L}\p{N}.,;:!?)”’]$/u.test(segments[i - 1]?.value ?? " ")}
+              next={/^[\p{L}\p{N}]/u.test(segments[i + 1]?.value ?? "")}
+            />
+          );
         }
-        return s.value ? <Fragment key={key}>{s.value}</Fragment> : null;
+        if (!s.value) return null;
+        const after = segments[i - 1]?.isBlank && s.value.startsWith(" ");
+        return (
+          <Fragment key={key}>
+            {after && <SpaceAfterBlank />}
+            {printed(after ? s.value.slice(1) : s.value)}
+          </Fragment>
+        );
       })}
     </>
   );
 }
 
+/** The space after a blank. After an answer that ends with a dash it has no width: the other dash of the pair has
+ *  no space, either. It stays in the text, so that a student's highlights stay on the words they were put on. */
+function SpaceAfterBlank() {
+  const fill = useContext(BlankFillContext);
+  return fill?.text.endsWith("—") ? <span style={{ fontSize: 0 }}> </span> : " ";
+}
+
 /** One blank: a clean line, or the words an explanation puts there. */
-function Blank() {
+function Blank({ close, next }: { close: boolean; next: boolean }) {
   const fill = useContext(BlankFillContext);
   if (fill)
     return (
-      <span
-        data-blank-fill={fill.tone}
-        style={{
-          padding: "0 0.15em",
-          borderBottom: "2px solid currentColor",
-          // a little of the text's own ink, so that a word on light glass is dark enough to read
-          color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
-          fontWeight: 700,
-        }}
-      >
-        {fill.text}
-      </span>
+      <>
+        {close && " "}
+        <span
+          data-blank-fill={fill.tone}
+          style={{
+            borderBottom: "2px solid currentColor",
+            // a little of the text's own ink, so that a word on light glass is dark enough to read
+            color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
+            fontWeight: 700,
+            // the line under it ends with the last word of each line
+            whiteSpace: fill.text.length < 13 ? "nowrap" : "normal",
+          }}
+        >
+          {fill.text
+            .split(/(?:<i>|\[\[i\]\])(.*?)(?:<\/i>|\[\[\/i\]\])/)
+            .map((piece, i) =>
+              i % 2 ? (
+                <i key={i}>{printed(piece)}</i>
+              ) : (
+                <Fragment key={i}>{printed(piece)}</Fragment>
+              )
+            )}
+        </span>
+        {next && " "}
+      </>
     );
   return (
     <span
@@ -116,22 +167,45 @@ function Blank() {
   );
 }
 
-/** A bracket or quotation mark that opens right before math goes to the next line with it. */
-const OPENING = /[([“‘]+$/;
-
 /** Punctuation that closes a sentence or clause right after a piece of math, or the hyphen that joins a word
- *  to it ("x-coordinate"): it stays with it. */
+ *  to it ("x-coordinate"): it stays with it, and so does a unit ("8 cm"). */
 function trailingMark(text: string): string {
-  return /^(?:[?.,;:!)\]%”’'"]+|-[a-z]+)/.exec(text)?.[0] ?? "";
+  const unit = UNIT_AFTER.exec(text)?.[0] ?? "";
+  return unit + (/^(?:[?.,;:!)\]%”’'"]+|-[a-z]+)/.exec(text.slice(unit.length))?.[0] ?? "");
+}
+
+/** The words between two pieces of math, shared out: what stays with the math before (`mark`), what goes with
+ *  the math after (`lead`), and the rest. Each character goes to one of them only. With the math after goes a
+ *  bracket or quotation mark that opens, and, before a single letter that ends its sentence, the word it
+ *  belongs to, so that the last line never holds only "x?". */
+function sharedWords(segs: MathSegment[], i: number): { mark: string; body: string; lead: string } {
+  const s = segs[i];
+  if (s?.kind !== "text") return { mark: "", body: "", lead: "" };
+  const afterMath = segs[i - 1]?.kind === "inline";
+  const text = afterMath ? joinAfterMath(s.value) : s.value;
+  const mark = afterMath ? trailingMark(text) : "";
+  const rest = text.slice(mark.length);
+  const [math, end] = [segs[i + 1], segs[i + 2]];
+  if (math?.kind !== "inline") return { mark, body: rest, lead: "" };
+  const last = /^[a-z]$/i.test(math.latex) && (end?.kind !== "text" || /^\s*[?.!]/.test(end.value));
+  const lead =
+    (last && /(?<![^\s])[^\s_]{1,14} [([“‘]*$/.exec(rest)?.[0]) ||
+    (/[([“‘]*$/.exec(rest)?.[0] ?? "");
+  return { mark, body: rest.slice(0, rest.length - lead.length), lead };
 }
 
 function renderKaTeX(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(stretchParens(latex), {
-      throwOnError: false,
-      displayMode,
-      output: "htmlAndMathml",
-    });
+    const spaced = signedBars(stretchParens(latex));
+    // what is changed for the eye stays out of the hidden source
+    return withSource(
+      katex.renderToString(readablePowers(displayMode ? spaced : wholeParens(spaced)), {
+        throwOnError: false,
+        displayMode,
+        output: "htmlAndMathml",
+      }),
+      spaced
+    );
   } catch {
     const escaped = latex.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     return displayMode ? `<pre>${escaped}</pre>` : escaped;
@@ -153,7 +227,10 @@ export default function MathText({
   // A math stem first has the sentences its source broke mid-line joined (stem-layout.ts), on
   // every screen that draws one: the quiz, the review, the Mistake Log.
   const shown = useMemo(
-    () => displayLineHyphens(equationLines ? unwrapMathProse(text) : text),
+    () =>
+      displayLineHyphens(equationLines ? unwrapMathProse(text) : text)
+        // a dash stays with the underlined word before it (printed-marks.ts cannot see past the tag)
+        .replace(/(?<=\S(?:<\/u>|\[\[\/u\]\]))(?=[—–])/g, "\u2060"),
     [text, equationLines]
   );
   const fractions = useContext(MathFractions) || serializedFunctionLines;
@@ -204,21 +281,18 @@ export default function MathText({
   function renderSegments(segs: MathSegment[]) {
     return segs.map((s, i) => {
       if (s.kind === "text") {
-        let value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
-        // its leading punctuation went with the math before it (below)
-        if (segs[i - 1]?.kind === "inline") value = value.slice(trailingMark(value).length);
-        if (segs[i + 1]?.kind === "inline") value = value.replace(OPENING, "");
-        return <span key={i}>{renderTextWithBlanks(value, i, treatBlankWord)}</span>;
+        return (
+          <span key={i}>{renderTextWithBlanks(sharedWords(segs, i).body, i, treatBlankWord)}</span>
+        );
       }
       if (s.kind === "inline") {
         // Baseline alignment + inheriting color/size keeps the
         // math inline with prose. The CSS override on .katex in
         // globals.css does the heavy lifting here. The punctuation right after the math
         // ("... of x?") is kept on its line, never left alone on the next (founder, 2026-12-20).
-        const next = segs[i + 1];
-        const before = segs[i - 1];
-        const open = before?.kind === "text" ? (OPENING.exec(before.value)?.[0] ?? "") : "";
-        const mark = next?.kind === "text" ? trailingMark(joinAfterMath(next.value)) : "";
+        const open = printedMarks(sharedWords(segs, i - 1).lead);
+        const { mark } = sharedWords(segs, i + 1);
+        const drawn = s.latex.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "").length;
         const math = (
           <span
             className={cn(
@@ -227,20 +301,53 @@ export default function MathText({
               /^\s*[fj](?![a-z])/.test(s.latex) && "math-lead-tail"
             )}
             // an explanation never breaks a short piece of math in two (panel.module.css)
-            data-short={s.latex.length <= 20 || undefined}
+            data-short={drawn <= 24 || undefined}
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
           />
         );
+        // a long unit after a sum goes on under it: held together, "2 · 2 · 2 = 8 cubic centimeters" ran past
+        // the edge of the panel
+        const parts = /^(\s)(\p{L}.*)$/u.exec(mark);
+        if (parts && drawn + mark.length > 24)
+          return (
+            <Fragment key={i}>
+              {open ? (
+                <span style={{ whiteSpace: "nowrap" }}>
+                  {open}
+                  {math}
+                </span>
+              ) : (
+                math
+              )}{" "}
+              <span style={{ whiteSpace: "nowrap" }}>{parts[2]}</span>
+              {calculator && sourceAction(s.latex)}
+            </Fragment>
+          );
+        // a long formula may break at its signs; held whole, it pushed the panel past the edge of a phone. The mark
+        // after it stands in room that the formula keeps for it (equation-line.css), so it is never left alone
+        if (drawn > 24 && /^[.,;:?!]?$/.test(mark))
+          return (
+            <Fragment key={i}>
+              {open}
+              <span data-marked={mark ? "" : undefined}>{math}</span>
+              {mark && <span data-mark="">{mark}</span>}
+              {calculator && sourceAction(s.latex)}
+            </Fragment>
+          );
         return (
           <Fragment key={i}>
-            {mark || open ? (
+            {(mark || open) && s.latex.length <= 60 ? (
               <span style={{ whiteSpace: "nowrap" }}>
                 {open}
                 {math}
                 {mark}
               </span>
             ) : (
-              math
+              <>
+                {open}
+                {math}
+                {mark}
+              </>
             )}
             {calculator && sourceAction(s.latex)}
           </Fragment>
@@ -290,13 +397,26 @@ export default function MathText({
         run.underlined ? (
           <Fragment key={index}>
             <span className="sr-only">Start of underlined text. </span>
-            <u style={{ textUnderlineOffset: "0.16em", textDecorationThickness: "0.075em" }}>
+            <u
+              // the space that a line ends on is not underlined
+              style={{
+                textUnderlineOffset: "0.16em",
+                textDecorationThickness: "0.075em",
+                whiteSpace: "pre-line",
+              }}
+            >
               {renderSourceRun(run)}
             </u>
             <span className="sr-only"> End of underlined text.</span>
           </Fragment>
         ) : (
-          <Fragment key={index}>{renderSourceRun(run)}</Fragment>
+          // the space after underlined words ends its line: kept, it pushed the next line to the right
+          <span
+            key={index}
+            style={runs[index - 1]?.underlined ? { whiteSpace: "pre-line" } : undefined}
+          >
+            {renderSourceRun(run)}
+          </span>
         )
       )}
     </span>

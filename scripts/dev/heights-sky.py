@@ -35,6 +35,10 @@ def sky(photo, width, height, pitch, half, turn, lift, level, colour):
     columns = np.arange(start, start + int(across.max()) + 4) % wide
     c = np.asarray(p[first : int(down.max()) + 4][:, columns], "f4")
     c = np.maximum(cv2.remap(c, across, down - first, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0)
+    if level < 0.25:  # a dusk was photographed with little light: its noise would come out in blotches of colour
+        bright = c @ camera.LUMA
+        c = cv2.GaussianBlur(c, (0, 0), 14 * width / 2560) / np.maximum(cv2.GaussianBlur(bright, (0, 0), 14 * width / 2560), 1e-6)[..., None]
+        c = c * cv2.GaussianBlur(bright, (0, 0), 2.5 * width / 2560)[..., None]
     return c * level / np.median(c @ camera.LUMA) * np.array(colour, "f4")
 
 
@@ -52,6 +56,13 @@ light = light * np.exp(crisp * sharpen)[..., None]
 h, w = light.shape[:2]
 land = np.ones((h, w), "f4") if land is None else land
 new = light + (1 - land[..., None]) * sky(photo, w, h, pitch, half, turn, lift, level, colour)
+if os.environ.get("LACE"):  # "<eye>:<start>:<depth>" of the render's own mist: where a dot is half leaf and half what lies behind, the way between
+    eye, start, depth = map(float, os.environ["LACE"].split(":"))
+    mist = next(c.pixels for part in OpenEXR.File(source).parts for key, c in part.channels.items() if "Mist" in f"{part.name() or ''}.{key}")
+    way, on = where - [0, 0, eye], np.abs(where).sum(-1) > 1e-3
+    long = np.maximum(np.linalg.norm(way, axis=-1), 1e-3)
+    new_ = np.where(on & (mist < 0.98), start + depth * np.clip(mist.astype("f8"), 0, 1) ** 2, long)
+    where = np.where(on[..., None], way * (new_ / long)[..., None] + [0, 0, eye], where).astype("f4")
 channels = {"Combined": np.ascontiguousarray(new, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.ZIP_COMPRESSION}, channels).write(out)

@@ -8,7 +8,7 @@
 const REST = 400;
 const WATCHED =
   // math is typeset and its brackets stretched after the words are there, which moves the words beside it
-  "[data-ink-block], [data-ink-block] .katex, [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
+  "[data-ink-block], [data-ink-block] .katex, [data-ink-choice], [data-ink-choice] .katex, [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
 
 export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: () => void) {
   const watched = () => [...pane.querySelectorAll(WATCHED)];
@@ -63,9 +63,19 @@ export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: 
   const split = pane.closest("[data-quiz-split-frame]");
   if (split) changes.observe(split, { attributeFilter: ["style"] });
   window.addEventListener("resize", watch);
+  // a wide table that is swiped takes its lights along
+  let swiped = 0;
+  const swipe = (e: Event) => {
+    if (!(e.target instanceof Element) || !e.target.closest("[data-ink-figure]")) return;
+    cancelAnimationFrame(swiped);
+    swiped = requestAnimationFrame(moved);
+  };
+  pane.addEventListener("scroll", swipe, { capture: true, passive: true });
   void document.fonts?.ready.then(watch);
   return () => {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(swiped);
+    pane.removeEventListener("scroll", swipe, { capture: true });
     sizes?.disconnect();
     changes.disconnect();
     window.removeEventListener("resize", watch);
