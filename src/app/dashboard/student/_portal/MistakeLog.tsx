@@ -7,7 +7,8 @@
 //   Missed      every missed question, newest first. One answered right since has a check.
 //   Bookmarks   every question the student kept. A Cohort or Private student can also flag a question
 //               for their tutor; a flagged question is a bookmark that carries a small flag.
-// On top, one button starts a review of the mistakes still to put right (MistakeLogFix.tsx).
+// One button starts a review of the mistakes still to put right (MistakeLogFix.tsx): on top of the log on
+// a computer, at its foot on a phone.
 // Three menus narrow all three: activities, domains, skills, each taking several choices
 // (MistakeLogSift.tsx). Never by difficulty.
 // Nothing is open until it is picked (founder, 2026-11-16: "we don't just have questions populating
@@ -19,7 +20,8 @@
 //      question: the student's answer, the right answer and the explanation. No retry.
 // In Missed and Bookmarks a row is a question, so picking one opens that question.
 // With room, both panes scroll inside their own glass. On a phone each step is a page of its own and
-// the page's own way back steps out of it (told through `onTrail`); this page may scroll there.
+// the page's own way back steps out of it (told through `onTrail`). There the log is as tall as the
+// screen and its list scrolls inside it, over the button; what is opened from it scrolls the page.
 // Escape steps back one level everywhere. Everything here is a stand-in (mistakeLogData.ts).
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -198,17 +200,21 @@ export default function MistakeLog({
     close();
     setShown("All");
     setMany(STEP);
+    scroller.current?.scrollTo?.({ top: 0 });
   };
   // a phone goes to the top of the page it opens, and comes back to where the list was left
-  const left = useRef(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  const left = useRef({ page: 0, list: 0 });
   const deep = !rail && open;
   const pick = (go: () => void) => {
-    if (!deep) left.current = window.scrollY;
+    if (!deep) left.current = { page: window.scrollY, list: scroller.current?.scrollTop ?? 0 };
     go();
     if (!rail) window.scrollTo({ top: 0 });
   };
   useEffect(() => {
-    if (!rail && !deep) window.scrollTo({ top: left.current });
+    if (rail || deep) return;
+    window.scrollTo({ top: left.current.page });
+    scroller.current?.scrollTo?.({ top: left.current.list });
   }, [rail, deep]);
 
   const empty = lens === "Sessions" ? sittings.length === 0 : listed.length === 0;
@@ -224,27 +230,33 @@ export default function MistakeLog({
       }
     : {};
 
+  // on top of the log with room; on a phone at its foot, under the thumb
+  const fix = (
+    <FixMistakes
+      {...mistakes}
+      foot={!rail}
+      locked={!!portal && isLocked("questions", portal.planId, portal.access)}
+      onFix={(questionIds, from) =>
+        more.play(
+          student.sittings
+            ? { kind: "review", questionIds }
+            : {
+                kind: "demo",
+                title: "Mistakes",
+                questions: DAILY.slice(0, questionIds.length),
+              },
+          from
+        )
+      }
+    />
+  );
+
   return (
     <div className={`${lib.library} ${styles.mistakes}`} data-open={(rail && open) || undefined}>
       {!deep && (
         <section ref={setLogPane} className={`${lib.glass} ${styles.log}`} aria-label="Log">
           <div className={styles.top}>
-            <FixMistakes
-              {...mistakes}
-              locked={!!portal && isLocked("questions", portal.planId, portal.access)}
-              onFix={(questionIds, from) =>
-                more.play(
-                  student.sittings
-                    ? { kind: "review", questionIds }
-                    : {
-                        kind: "demo",
-                        title: "Mistakes",
-                        questions: DAILY.slice(0, questionIds.length),
-                      },
-                  from
-                )
-              }
-            />
+            {rail && fix}
             <div className={`${lib.filter} ${styles.lenses}`} role="group" aria-label="Shown">
               {LENSES.map((name) => (
                 <button
@@ -277,7 +289,7 @@ export default function MistakeLog({
               }}
             />
           </div>
-          <div className={styles.scroll}>
+          <div ref={scroller} className={styles.scroll}>
             {empty ? (
               <div className={styles.none}>
                 <h2>
@@ -395,6 +407,7 @@ export default function MistakeLog({
               </button>
             )}
           </div>
+          {!rail && fix}
         </section>
       )}
 

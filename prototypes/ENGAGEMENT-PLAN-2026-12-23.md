@@ -147,6 +147,9 @@ He went through a page of before and after pictures. Everything not named here h
   time ("34 left to fix"). It follows the three menus. A mistake answered right since has a green check and "Fixed"; in a
   sitting's own list it keeps its cross, since that is how it went that day. With none left: "All 12 mistakes fixed". Not
   offered once Free's questions are used up. A review is called "Mistake review" in the log (it was named a skill set).
+  On a phone or tablet the button is at the foot of the log, just above the menu bar ("move it down below where their thumb
+  is on mobile", founder, 2026-12-24). The log is as tall as the screen there and its list scrolls above the button, so the
+  button never covers a row. A phone on its side keeps it on top.
 - Next: 57 (the empty log and empty bookmarks), 58 (exam results), 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 

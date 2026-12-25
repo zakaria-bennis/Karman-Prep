@@ -42,6 +42,34 @@
   }
 }
 
+/* at the foot of a phone's log: the count, then the button nearest the thumb, always the full width */
+.fix[data-foot],
+.done[data-foot] {
+  flex: none;
+}
+
+.fix[data-foot] button {
+  flex: 1 1 100%;
+  min-height: 52px;
+}
+
+.fix[data-foot] p {
+  order: -1;
+  text-align: center;
+}
+
+.done[data-foot] {
+  justify-content: center;
+}
+
+/* a phone on its side has no room for the log, its list and a foot: the page scrolls, the button first */
+@media (max-height: 499px) {
+  .fix[data-foot],
+  .done[data-foot] {
+    order: -1;
+  }
+}
+
 .done {
   display: flex;
   align-items: center;
