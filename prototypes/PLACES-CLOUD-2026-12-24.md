@@ -11,12 +11,12 @@ Where they differ from this page about where things stand, this page is newer.
 ## Where we are
 
 - Goal 120 places. **55 are joined** on `claude/sleepy-knuth-s5t3cm` (pull request 707, not merged). Nothing of it is on the live site.
-- **No place is waiting to be drawn that is sure to pass.** The tulip fields failed and are drawn once more, the olive plain is kept, the rice terraces are on their second version.
+- **No place is waiting to be drawn that is sure to pass.** The tulip fields and the olive plain are kept, the rice terraces are on their second version.
 - `python scripts/dev/places/begun.py` prints every place begun and not joined, with its branch and how far it is (61 on December 24).
 
 | Tonight's work | Branch | State |
 | --- | --- | --- |
-| Tulip fields | `claude/place-tulip-fields-cloud`, begun from `claude/places-cloud-handover-l2kohh`; before it pull request 734 | **failed** on the final files, so not joined. Its last redraw has begun. See below |
+| Tulip fields | in `claude/places-cloud-handover-l2kohh` | drawn anew from higher up in the cloud. Blind 96 and 96, 93 and 93: missed, and **let through** by the founder's word of December 25 (see the guide). The other checks pass; what a laptop really loads in one visit is 3.10 MB, for both lights |
 | Olive plain | in `claude/places-cloud-handover-l2kohh` | drawn anew in the cloud: day 91 and 93, sunrise 88 and 93. **Kept by the founder** on December 25 though one judge was over the limit |
 | Rice terraces | `claude/place-rice-terraces` | planned anew in code. **Never run, never drawn.** See below |
 | The founder's live page | `claude/places-board-live`, pull request 735 | shows what the Mac's folder holds; the cloud session has made one that can be published |
@@ -24,7 +24,7 @@ Where they differ from this page about where things stand, this page is newer.
 
 Pull request 730 (tulip fields, by the session "Claude Duet") was replaced by 734. Its evening failed: 93 and 93.
 
-## Tulip fields: failed, one last redraw
+## Tulip fields: why the low view was replaced
 
 Corrected on December 25 by the cloud session, which repeated the checks on the final files (commit 78f4f32a9). The scores of pull request
 734 (93 and 93 by day, 86 and 88 in the evening) were of an older version and no longer stand.
@@ -37,8 +37,7 @@ Corrected on December 25 by the cloud session, which repeated the checks on the 
 | Motion after 8 s | 57% by day, 56% in the evening: passes |
 | Behind the cards | evening .329 laptop, .391 phone; day .145 and .130: passes |
 
-All four judges named the same: flowers that are too alike, a plain mill and plain barns. The founder chose one more redraw on December 25. It
-runs in its own cloud session. If it fails as well, propose to drop the place.
+These are the scores of the old, low view. It was replaced the same day by a view from 42 m up; see the table above.
 
 ## The founder's words tonight
 
