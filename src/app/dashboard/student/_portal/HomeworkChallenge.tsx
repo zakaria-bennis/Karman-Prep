@@ -17,6 +17,7 @@ import { HeroFlight } from "./HomeworkHero";
 import { calm, finish } from "./homeworkMotion";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
+import { useTourOver } from "./tour/tourStore";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -326,13 +327,14 @@ export function firstToday(again = false) {
 
 /** The challenge for students whose home is the Library (Free and Pro; founder,
  *  2026-11-20: every plan gets it). The banner comes up once a day as on Homework; sent away with
- *  Later, the small card waits in the corner until it is started. */
-export function LibraryChallenge({ intro }: { intro: number }) {
+ *  Later, the small card waits in the corner until it is started. A new student's tour goes first. */
+export function LibraryChallenge({ intro, tours = false }: { intro: number; tours?: boolean }) {
   const done = usePortalData()?.today.challengeDone ?? false;
   const [state, setState] = useState<"banner" | "go" | "later" | "done">(done ? "done" : "later");
+  const clear = useTourOver(tours);
   useEffect(() => {
-    if (firstToday(intro > 0) && !done) setState("banner");
-  }, [intro, done]);
+    if (clear && firstToday(intro > 0) && !done) setState("banner");
+  }, [clear, intro, done]);
   if (state === "done") return null;
   if (state === "banner" || state === "go")
     return (

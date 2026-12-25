@@ -27,6 +27,7 @@ import { DailyTen, ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
 import { ChallengeBanner, ChallengeCard, firstToday } from "./HomeworkChallenge";
+import { useTourOver } from "./tour/tourStore";
 import { arrive, useClock } from "./homeworkMotion";
 import {
   CLASS,
@@ -211,6 +212,7 @@ function Work({
 export default function Homework({
   examOpen,
   intro,
+  tours = false,
   onTrail,
   planned = false,
 }: {
@@ -218,6 +220,8 @@ export default function Homework({
   planned?: boolean;
   examOpen: boolean;
   intro: number;
+  /** The first-run tour is this student's: the challenge's banner waits until it is over. */
+  tours?: boolean;
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
   onTrail: (trail: Trail | null) => void;
 }) {
@@ -297,10 +301,11 @@ export default function Homework({
     real?.challengeDone ? "done" : "later"
   );
   // its banner comes up once a day: the first time Homework is opened that day (remembered in
-  // this browser). `intro` shows it again, to look at it.
+  // this browser). `intro` shows it again, to look at it. A new student's tour goes first.
+  const clear = useTourOver(tours);
   useEffect(() => {
-    if (firstToday(intro > 0) && !real?.challengeDone) setChallenge("banner");
-  }, [intro, real?.challengeDone]);
+    if (clear && firstToday(intro > 0) && !real?.challengeDone) setChallenge("banner");
+  }, [clear, intro, real?.challengeDone]);
   /** Which way the last step went, so what arrives comes in from that side. */
   const body = useRef<HTMLDivElement>(null);
   const from = useRef(0);
