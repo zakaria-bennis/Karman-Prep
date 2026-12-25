@@ -7,11 +7,12 @@ import { CLOUD_SHADOW, SNOWFALL } from "@/lib/places/winter";
 
 /** Roofs with a fire under them: metres to the right, ahead and above the eye; then how much smoke, 0 to 1. */
 const CHIMNEYS = [
-  [-12.4, 190.9, -39.5, 0.9],
-  [-3.6, 220.9, -39.5, 0.6],
-  [-35.8, 270.6, -37.6, 0.8],
-  [51.1, 278.7, -38.3, 0.75],
-  [45.6, 384.6, -25.8, 0.8],
+  [-12.6, 191.2, -39.5, 0.9],
+  [-3.0, 260.1, -41.6, 0.6],
+  [29.3, 266.7, -39.2, 0.7],
+  [51.3, 278.9, -38.3, 0.8],
+  [-98.0, 365.8, -30.1, 0.7],
+  [90.1, 385.2, -25.7, 0.75],
 ];
 /** Tall firs that let some snow go now and then: right, ahead, height of the top above the eye, and when (0 to 1). */
 const FIRS = [
