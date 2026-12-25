@@ -21,10 +21,13 @@ const nameOf = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 
 export function useFreeDay({
+  ready = true,
   asked,
   busy,
   onStart,
 }: {
+  /** The first-run tour is over: it goes first. */
+  ready?: boolean;
   /** An ending elsewhere has asked for a task to start here: that comes first. */
   asked: boolean;
   /** Something is already open over the page. */
@@ -44,9 +47,9 @@ export function useFreeDay({
   };
   const [missed, setMissed] = useState<string | null>(null);
   useEffect(() => {
-    setMissed(find());
+    if (ready) setMissed(find());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as Today is opened
-  }, []);
+  }, [ready]);
   const [away, setAway] = useState(false);
   const open = useRef(busy);
   useEffect(() => {

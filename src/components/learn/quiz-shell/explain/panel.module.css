@@ -217,6 +217,21 @@
   .found [data-out] {
     opacity: 0.85;
   }
+  .found [data-out][data-sentence] {
+    opacity: 0.66;
+  }
+  /* a sentence begins beside its letter, not beside its middle */
+  .found > [data-sentence] {
+    align-items: start;
+    line-height: 1.4;
+  }
+  /* quoted words are there to be read: their red says enough without a line through them */
+  .found [data-sentence] .tinted:is([data-tint="no"], [data-tint="bad"]):not([data-slant]) {
+    text-decoration: none;
+  }
+  .found [data-right] > b {
+    color: var(--quiz-correct, #22c36b);
+  }
   :is(.left, .found) s {
     text-decoration-thickness: 2px;
   }

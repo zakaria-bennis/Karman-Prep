@@ -24,6 +24,7 @@ import { CHALLENGE, CHALLENGE_MINUTES, tookTask, useAskedTask } from "./nextTask
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
+import { useTourOver } from "./tour/tourStore";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -323,15 +324,17 @@ export function firstToday() {
 
 /** The challenge for students whose home is the Library (founder, 2026-11-20: every plan gets it). Its opening
  *  comes up once a day as on Today. Sent away with Later, it waits under Today on a subject's page (practice.tsx)
- *  and at the Daily 10's ending: nothing lies over the Library (founder, 2026-12-23). */
-export function LibraryChallenge() {
+ *  and at the Daily 10's ending: nothing lies over the Library (founder, 2026-12-23). A new student's
+ *  tour goes first. */
+export function LibraryChallenge({ tours = false }: { tours?: boolean }) {
   const done = usePortalData()?.today.challengeDone ?? false;
   const [state, setState] = useState<"asks" | "go" | null>(null);
   const asked = useAskedTask();
+  const clear = useTourOver(tours);
   useEffect(() => {
-    if (!asked && firstToday() && !done) setState("asks");
+    if (clear && !asked && firstToday() && !done) setState("asks");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [clear]);
   useEffect(() => {
     if (asked !== CHALLENGE) return;
     tookTask();

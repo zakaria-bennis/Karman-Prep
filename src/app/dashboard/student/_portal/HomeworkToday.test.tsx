@@ -52,9 +52,12 @@ vi.mock("./equipped", () => ({
   setEquipped: vi.fn(),
 }));
 vi.mock("./play/warm", () => ({ useWarm: warm }));
-const first = vi.hoisted(() => ({ today: false }));
+const first = vi.hoisted(() => ({ today: false, asked: vi.fn() }));
 vi.mock("./HomeworkChallenge", () => ({
-  firstToday: () => first.today,
+  firstToday: () => {
+    first.asked();
+    return first.today;
+  },
   ChallengeFlight: ({
     onClosed,
     next,
@@ -93,6 +96,7 @@ vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 import Homework from "./Homework";
 import { startAtHome } from "./nextTask";
 import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
+import { markTourDone, restartTour } from "./tour/tourStore";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
 
@@ -142,6 +146,19 @@ afterEach(() => {
 });
 
 describe("Today", () => {
+  it("keeps the challenge's opening back until a new student's tour is over", () => {
+    data = student();
+    restartTour();
+    first.today = true;
+    render(<Homework examOpen={false} tours onTrail={() => {}} planned />);
+    // the day is not used up either: a reload in the middle of the tour still brings it
+    expect(first.asked).not.toHaveBeenCalled();
+    expect(screen.queryByText("answer both")).toBeNull();
+    act(() => markTourDone());
+    expect(screen.getByText("answer both")).toBeTruthy();
+    first.today = false;
+  });
+
   it("counts the Daily 10 and the Challenge with the plan's tasks", () => {
     data = student();
     show();

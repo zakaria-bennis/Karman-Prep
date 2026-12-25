@@ -291,6 +291,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
      the same while the menu alone changes. */
   const mistakesOnMenu = items.includes("mistakes");
   const homeIsLibrary = planMenu.home === "library";
+  /* the first-run tour is this student's: the day's challenge waits for it (tour/tourStore.ts) */
+  const tours = real !== null && !viewingAs && !guided;
   const pageArea = (
     <ShellPage
       page={page}
@@ -318,6 +320,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       guided={guided && (real ? real.planId === "free" : free)}
       welcome={welcome}
       entering={entering}
+      tours={tours}
       examOpen={examOpen}
       extraTime={extraTime}
       free={free}
@@ -391,10 +394,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
           enabled={(real ? real.planId === "free" && !viewingAs : free) && !welcome && !entering}
         />
       ) : (
-        <Tour
-          enabled={real !== null && !viewingAs && !welcome && !entering}
-          showTrial={real?.planId === "free"}
-        />
+        <Tour enabled={tours && !welcome && !entering} showTrial={real?.planId === "free"} />
       )}
 
       {!real && q.get("demo") !== "0" && (

@@ -44,6 +44,7 @@ import {
 } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock } from "./homeworkMotion";
+import { useTourOver } from "./tour/tourStore";
 import {
   CLASS,
   WEEK_NOW,
@@ -102,12 +103,15 @@ const Chevron = ({ back = false }: { back?: boolean }) => (
 
 export default function Homework({
   examOpen,
+  tours = false,
   onTrail,
   planned = false,
 }: {
   /** Pro and Free: the page is the student's own study plan, called Today. */
   planned?: boolean;
   examOpen: boolean;
+  /** The first-run tour is this student's: the challenge's opening waits until it is over. */
+  tours?: boolean;
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
   onTrail: (trail: Trail | null) => void;
 }) {
@@ -271,16 +275,20 @@ export default function Homework({
   // asked for by an ending somewhere else in the portal (nextTask.ts)
   const asked = useAskedTask();
   // the challenge comes up by itself the first time Today is opened each day (remembered in this browser)
-  // (the day a missed one was free for the first time, that is shown instead, and the challenge waits on its card)
+  // (the day a missed one was free for the first time, that is shown instead, and the challenge waits on its card).
+  // A new student's tour goes before all of it.
+  const clear = useTourOver(tours);
   const free = useFreeDay({
+    ready: clear,
     asked: !!asked,
     busy: !!playing || !!cards || challenge === "go",
     onStart: tasks.some((t) => t.id === DAILY) ? () => start(DAILY) : undefined,
   });
   useEffect(() => {
-    if (!asked && firstToday() && !real?.challengeDone && !free.isDue()) setChallenge("asks");
+    if (clear && !asked && firstToday() && !real?.challengeDone && !free.isDue())
+      setChallenge("asks");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [clear]);
   useEffect(() => {
     if (!asked) return;
     tookTask();

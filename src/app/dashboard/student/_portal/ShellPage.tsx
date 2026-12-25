@@ -58,6 +58,8 @@ type Props = {
   guided: boolean;
   welcome: boolean;
   entering: boolean;
+  /** The first-run tour is this student's: the challenge's opening waits until it is over. */
+  tours: boolean;
   examOpen: boolean;
   extraTime: ComponentProps<typeof Progress>["extraTime"];
   free: boolean;
@@ -102,6 +104,7 @@ export const ShellPage = memo(function ShellPage({
   guided,
   welcome,
   entering,
+  tours,
   examOpen,
   extraTime,
   free,
@@ -220,7 +223,7 @@ export const ShellPage = memo(function ShellPage({
         />
       )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
-        <LibraryChallenge />
+        <LibraryChallenge tours={tours} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (
@@ -312,7 +315,12 @@ export const ShellPage = memo(function ShellPage({
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
         {view === "homework" && !welcome && !entering && mounted && (
-          <Homework examOpen={examOpen} onTrail={setTrail} planned={menu.today === true} />
+          <Homework
+            examOpen={examOpen}
+            tours={tours}
+            onTrail={setTrail}
+            planned={menu.today === true}
+          />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
         {view === "rewards" && !unread && (
