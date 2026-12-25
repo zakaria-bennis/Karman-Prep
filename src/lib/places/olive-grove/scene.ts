@@ -30,10 +30,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= mix(1., mix(1.08, .66, smoothstep(.46, .60, shade)), uLight * smoothstep(6500., 3000., far));
     // a gust goes through the crowns, and where it is they show the pale side of their leaves
     float silver = mask(at) * smoothstep(.50, .66, gusts(ground)) * smoothstep(2200., 200., far);
-    light *= 1. + silver * mix(vec3(.46, .42, .40), vec3(.62, .60, .66), uLight);
+    light *= 1. + silver * mix(vec3(.46, .42, .40), vec3(.40, .39, .42), uLight);
   }
-  light = opened(light, 1.3);
-  return calm(light, .85, mix(.80, .64, uLight * step(dir.z, 0.)));
+  light = opened(light, .25);
+  return calm(light, mix(.85, .68, uLight), mix(.80, .64, uLight * step(dir.z, 0.)));
 }
 `;
 
