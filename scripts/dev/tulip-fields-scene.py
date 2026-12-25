@@ -117,8 +117,7 @@ for k in range(5):
     c = 27 * np.round(b_ / 27 + 0.2 * k) - 5.4 * k
     ring = np.abs(np.hypot(b_ - c, du - out_of - END - 2) - 6.4 - 0.5 * k)
     wheels = np.maximum(wheels, np.clip((0.26 - np.minimum(ring, np.abs(ring - 1.8))) / 0.12, 0, 1) * turning * 0.8)
-near_ = ahead < 1400
-z = ground(side, ahead) - 0.025 * wheels * near_ + np.where(kind == BARE, 0.10 * np.cos(b_ * math.tau / 0.75) * inside * (ahead < 260), 0)
+z = ground(side, ahead) + np.where(kind == BARE, 0.10 * np.cos(b_ * math.tau / 0.75) * inside * (ahead < 260), 0)
 turf = m.sheet("land", side, ahead, z, [("grassy", grassy), ("dune", np.clip((ahead - 5200) / 1200, 0, 1)), ("gravel", gravel), ("road", road), ("wheels", wheels), ("wheat", wheat * (0.72 + 0.28 * np.clip(noise2, -1, 1)) * (1 - 0.35 * drill * (ahead < 500))), ("tint", TINT[i, j]), ("damp", np.clip(0.5 + 0.25 * noise1 + 0.25 * noise2, 0, 1)), ("blot", np.clip(0.5 + 0.28 * noise3 + 0.16 * noise2, 0, 1)), ("bank", np.clip(cut * 1.4, 0, 1)), ("far", np.clip((ahead - 90) / 500, 0, 1))])
 p = m.Paint("land")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
@@ -218,7 +217,7 @@ for i in range(1, len(ALONG) - 3):
                 # inside a lot, too, it is not one: later in the wet, thinner on the sand
                 state = np.array(STATES)[lot[:, 1].astype(int)]
                 poor = m.over(blot, x, y, 330) + 0.6 * m.over(small, x, y, 60) + lots.normal(0, 0.5, len(x))
-                state = np.where((state == "full") & (poor < -1.75), "thin", np.where((state == "full") & (poor > 1.7), "open", state))
+                state = np.where((state == "full") & (poor < -2.0), "thin", state)
                 for name in np.unique(state[ok]):
                     q = ok & (state == name)
                     at_all[t, str(name)].append(np.stack([uu[q], vv[q], lot[q, 0], lot[q, 2], lot[q, 3], np.full(q.sum(), float(turned))], -1))

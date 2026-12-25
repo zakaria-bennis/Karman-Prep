@@ -94,10 +94,10 @@ def beds(m, close, style, material, long, wide, thick, count=4):
         weak = (weak.argsort(axis=None).argsort().reshape(weak.shape) + 0.5) / weak.size  # every length has as many weak ones: no squares in the field
         for i in range(n):
             for j in range(across):
-                if r.uniform() < (0.65 if weak[i, j] > 0.93 else 0.04):
+                if r.uniform() < (0.45 if weak[i, j] > 0.95 else 0.05):
                     continue
                 q, u, b = kinds[int(r.integers(len(kinds)))]
-                a, size = r.uniform(0, math.tau), float(np.clip(r.normal(1.08 - 0.16 * weak[i, j], 0.10), 0.6, 1.35))
+                a, size = r.uniform(0, math.tau), float(np.clip(r.normal(1.04 - 0.08 * weak[i, j], 0.10), 0.6, 1.35))
                 turned = q @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]) * size
                 points.append(turned + [(i + 0.5) / n * long - long / 2 + r.normal(0, 0.03), ((j + 0.5) / across - 0.5) * wide + r.normal(0, 0.030), 0])
                 marks.append(u), bloom.append(b), own.append(np.full(u.shape, r.uniform()))
