@@ -7,7 +7,7 @@ easy to actually get that in". Nothing here is published until the founder says 
 ## What is in
 
 - The rebuilt portals, 55 places, the study plan, hands-on lessons (no videos yet), the public pages' new words
-- The new explanations (717, with 708), the home headline (720), the slim cookie note (719)
+- The new explanations (717, with 708, and the display fixes of 733), the home headline (720), the slim cookie note (719)
 - Everything already live on `main` up to December 25
 
 ## How to add something
