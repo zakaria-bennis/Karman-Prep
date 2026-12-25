@@ -37,18 +37,19 @@ function inBlank(
   const find = new RegExp(`(,?\\s*)\\b${safe}\\b${both ? ",?" : ""}`, "i");
   for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
     const m = find.exec(n.data);
-    if (m)
-      return {
-        cut: cut(n, m.index, m.index + m[0].length),
-        lead: m[1].length,
-        before: n,
-      };
+    if (!m) continue;
+    // where the blank begins with the word, the passage keeps its space, and the one after the word goes
+    const first = both && !m[1].includes(",") && !n.data.slice(0, m.index).trim();
+    let end = m.index + m[0].length;
+    if (first) end += /^\s*/.exec(n.data.slice(end))![0].length;
+    return { cut: cut(n, m.index, end), lead: m[1].length, before: n };
   }
   return null;
 }
 
-/** The comma before the word where the passage prints it, right before the blank, with the space after it. */
-function beforeBlank(pane: Element): Cut[] {
+/** The comma before the word where the passage prints it, right before the blank; `space`: the space after it
+ *  goes, too, because a mark follows. */
+function beforeBlank(pane: Element, space: boolean): Cut[] {
   const blank = pane.querySelector("[data-blank-fill]")!;
   const walker = blank.ownerDocument.createTreeWalker(
     blank.closest("p") ?? pane,
@@ -59,8 +60,9 @@ function beforeBlank(pane: Element): Cut[] {
     [last, n] = [n, walker.nextNode() as Text | null];
   const m = last && /,([\u201d\u2019"]*)(\s*)$/.exec(last.data);
   if (!last || !m) return [];
-  if (!m[1]) return [cut(last, m.index, last.length)];
+  if (!m[1] && space) return [cut(last, m.index, last.length)];
   const comma = cut(last, m.index, m.index + 1);
+  if (!space) return [comma];
   const rest = comma.span.nextSibling as Text;
   return [comma, cut(rest, m[1].length, rest.length)];
 }
@@ -105,8 +107,11 @@ export function moveWord(
       ? [cut(found.before, shut.index, shut.index + 1)]
       : found.cut.span.textContent!.startsWith(",") || found.before.data.trim()
         ? []
-        : beforeBlank(pane);
+        : beforeBlank(pane, !!to || !!comma);
     commas.forEach((c) => undo.push(c.undo));
+    const leaving = [old, ...commas.map((c) => c.span)];
+    // what has no width may not break a line either: a period would stand alone at the start of the next
+    const unbroken = () => leaving.forEach((s) => (s.style.whiteSpace = "nowrap"));
     const letters = old.ownerDocument.createRange();
     const text = old.firstChild as Text;
     letters.setStart(text, found.lead);
@@ -132,8 +137,8 @@ export function moveWord(
       });
     }
     if (reduced || !from || !old.animate) {
-      old.style.fontSize = "0";
-      commas.forEach((c) => (c.span.style.fontSize = "0"));
+      unbroken();
+      leaving.forEach((s) => (s.style.fontSize = "0"));
       moved();
       return;
     }
@@ -145,12 +150,14 @@ export function moveWord(
     if (!front) {
       // an extra lifts out of the line and is gone, and the line closes
       play(old, [{ opacity: 1 }, { opacity: 0 }], 420).onfinish = () => {
-        [old, ...commas.map((c) => c.span)].forEach((s) => play(s, closing, GAP));
+        unbroken();
+        leaving.forEach((s) => play(s, closing, GAP));
         follow(performance.now() + GAP + 60);
       };
       return;
     }
     // where it will stand is known before it leaves; then its room opens as it comes
+    unbroken();
     old.style.fontSize = "0";
     const end = front.getBoundingClientRect();
     old.style.fontSize = "";
@@ -182,7 +189,7 @@ export function moveWord(
       const y = 2 * t * (1 - t) * (rise * 2) + t * t * dy;
       return { transform: `translate(${dx * t}px, ${y}px)` };
     });
-    [old, ...commas.map((c) => c.span)].forEach((s) => play(s, closing, GAP));
+    leaving.forEach((s) => play(s, closing, GAP));
     play(front, [{ fontSize: "0px" }, { fontSize: look.fontSize }], GAP);
     const letter = play(
       front,
