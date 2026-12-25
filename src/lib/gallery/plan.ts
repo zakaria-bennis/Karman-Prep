@@ -131,13 +131,13 @@ export function at(k: number, aspect: number, room: Room): Pose {
  * back up, the same way.
  */
 /** The slab's lower side, and the two strips of wall that dress its edge, from the top down (hall.py: heights there). */
-export const SLAB = {
+export const SLAB: { under: number; strips: [number, number][] } = {
   under: 4.02,
   strips: [
     [3.04, 3.64],
     [0.04, 0.962],
   ],
-} as const;
+};
 /** Its upper side, where the page lies. */
 export const FLOOR_ABOVE = SLAB.strips.reduce((y, [lo, hi]) => y + hi - lo, SLAB.under);
 /** The cornice stands out this far at its top (ornament.py, CROWN). */
