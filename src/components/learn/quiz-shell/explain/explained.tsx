@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { guideFor, type Guide, type GuideStep, type Tone } from "@/lib/explanations/guide";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
-import { isSatShortenedDecimal, parseNumericAnswer } from "@/lib/numeric-answer";
+import { slipNamed } from "@/lib/explanations/slip";
 import type { StudentQuizReview } from "@/types/quiz";
 import { BlankFillContext } from "../../blank-fill";
 
@@ -111,15 +111,7 @@ const start = (id: string): Place => ({
 function slipOf(guide: Guide, q: ExplainedQuestion, answer: string | null): string | null {
   if (!answer || guide.wrong[answer] || q.answer_format === "multiple_choice")
     return answer || null;
-  const typed = parseNumericAnswer(answer);
-  if (typed === null) return answer;
-  const same = (slip: string) => {
-    const value = parseNumericAnswer(slip);
-    return (
-      value !== null && (Math.abs(value - typed) < 1e-9 || isSatShortenedDecimal(answer, slip))
-    );
-  };
-  return Object.keys(guide.wrong).find(same) ?? answer;
+  return slipNamed(Object.keys(guide.wrong), answer) ?? answer;
 }
 
 /** What is lit while the calculator types: the line's own pieces, and in red what is wrong with the answer
