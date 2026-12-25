@@ -378,7 +378,6 @@ rows: Keep tutors guessing = Every answer your student gives reaches their tutor
 headline: How we teach: live lessons, full practice tests and daily practice.
 text: We started as one-on-one tutoring, and a tutor still teaches every lesson live. Around the lessons, your student takes timed full-length tests, reviews every question missed, and practices a little each day. The programs add what research keeps backing: spaced review of mistakes, mixed practice and small groups.
 proof: ${PROOF}
-loop: The test = Timed like the real SAT. | The review = Every missed question, one by one, until the method makes sense. | The practice = Their own misses, mixed with other skills, like the SAT does. | The comeback = A missed question comes back days later, then again after a longer gap.
 link: See the research we built it on
 
 ## 64 About: our own rules

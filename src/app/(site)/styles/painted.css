@@ -1776,22 +1776,22 @@ html.claim-go .ks .claim .fine {
   color: var(--i);
   box-shadow: var(--lift);
 }
-.ks .ways li:nth-child(2) {
+.ks .ways li[data-way="2"] {
   --a: #4a7fc0;
 }
-.ks .ways li:nth-child(3) {
+.ks .ways li[data-way="3"] {
   --a: #d2932b;
 }
-.ks .ways li:nth-child(4) {
+.ks .ways li[data-way="4"] {
   --a: #d8664a;
 }
-.ks .ways li:nth-child(5) {
+.ks .ways li[data-way="5"] {
   --a: #7b67bd;
 }
-.ks .ways li:nth-child(6) {
+.ks .ways li[data-way="6"] {
   --a: #2f9aa0;
 }
-.ks .ways li:nth-child(7) {
+.ks .ways li[data-way="7"] {
   --a: #c5628b;
 }
 .ks .ways li:nth-child(1) {

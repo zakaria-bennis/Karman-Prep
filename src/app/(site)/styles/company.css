@@ -177,34 +177,20 @@
   }
 }
 
-/* 3. how we teach: four steps in a card, with a dotted path that runs from the last back to the first */
-.ks .ab-loop {
-  padding-left: clamp(58px, 6vw, 74px);
+/* 3. how we teach: the words, then three of the home page's pictures (.ways), side by side */
+.ks .ab-how {
+  max-width: 860px;
 }
-.ks .ab-loop > svg {
-  position: absolute;
-  left: clamp(14px, 1.6vw, 22px);
-  top: 44px;
-  width: 34px;
-  height: calc(100% - 108px);
-  overflow: visible;
+.ks .co-stack > .ways > li:nth-child(n) {
+  grid-column: span 4;
 }
-.ks .ab-loop > svg path {
-  fill: none;
-  stroke: var(--a);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 1 9;
-  vector-effect: non-scaling-stroke;
-  animation: ab-march 1.6s linear infinite;
+.ks .co-stack > .more {
+  justify-self: start;
 }
-@keyframes ab-march {
-  to {
-    stroke-dashoffset: -20;
+@media (max-width: 760px) {
+  .ks .co-stack > .ways > li:nth-child(n) {
+    grid-column: span 12;
   }
-}
-.ks .ab-loop .pg-moves {
-  gap: 18px;
 }
 
 /* 4. the rules: the program page's terms card, one rule to a line */
@@ -397,11 +383,11 @@
 }
 
 /* ---------- held still, or reduced motion: everything rests finished ---------- */
-.ks.still-motion :is(.ab-stat, .ab-loop, .fa) * {
+.ks.still-motion :is(.ab-stat, .fa) * {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks :is(.ab-stat, .ab-loop, .fa) * {
+  .ks :is(.ab-stat, .fa) * {
     animation: none !important;
   }
   .ks .ab-refuse li,

@@ -155,15 +155,6 @@
   .ks .pg-moves {
     gap: 14px;
   }
-  .ks .pg-moves li {
-    grid-template-columns: 30px minmax(0, 1fr);
-    column-gap: 12px;
-  }
-  .ks .pg-moves li::before {
-    width: 30px;
-    height: 30px;
-    font-size: 14px;
-  }
   .ks .pg-moves b {
     font-size: 20px;
   }

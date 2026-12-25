@@ -10,7 +10,11 @@
 :global(html.intro-on) .veil {
   display: block;
   position: fixed;
-  inset: 0;
+  /* the size of the screen itself: while a page still loads, Safari on a phone can give a fixed box a smaller one
+     (founder's screenshot, 2026-12-25: the cover ended at 73% of the screen and cut the logo off) */
+  inset: 0 auto auto 0;
+  width: 100vw;
+  height: 100svh;
   /* over the header, the menu and the corner buttons; under the "Skip to content" link */
   z-index: 150;
   overflow: hidden;

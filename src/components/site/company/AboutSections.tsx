@@ -1,12 +1,14 @@
 // The About page, in the home page's world (founder, 2026-11-11: every page "relates to the home page", and the
 // landscape keeps travelling from one page to the next). Built on the SAT Program page's frame (program.css):
 // big serif headings on mist, rounded cream cards, Get your study plan as the main action. 1: the claim and the track
-// record, counting up. 2: three things we refuse to do, struck out as they arrive. 3: how we teach, as a loop. 4: the rules
+// record, counting up. 2: three things we refuse to do, struck out as they arrive. 3: how we teach, in the home page's pictures. 4: the rules
 // we hold our own marketing to. 5: the close. Words: site-copy.ts, sections 61 to 65. Styles: company.css.
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
 import CountUp from "@/components/site/CountUp";
 import { ROUTES } from "@/components/site/routes";
+import { artWords } from "@/components/site/home/WayArt";
+import Ways from "@/components/site/home/Ways";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Close, Tick } from "./parts";
 
@@ -14,6 +16,7 @@ export default function AboutSections() {
   const open = section(61);
   const refuse = section(62);
   const how = section(63);
+  const ways = section(6);
   const rules = section(64);
   const close = section(65);
   return (
@@ -64,32 +67,20 @@ export default function AboutSections() {
         </div>
       </section>
 
-      {/* 3. How we teach: the words, beside the loop every mistake goes round */}
+      {/* 3. How we teach: the words, then the home page's own pictures of the lessons, the tests and the practice */}
       <section className="sect pg-sect" id="how" aria-labelledby="how-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in pg-two co-in rv">
-          <div className="pg-say">
+        <div className="pg-in co-in co-stack">
+          <div className="pg-say ab-how rv">
             <h2 id="how-h">{how.headline}</h2>
             <p className="lede">{how.text}</p>
             <p className="pg-small">{how.proof}</p>
-            <a className="more" href={ROUTES.research}>
-              {how.link}
-              <Arrow />
-            </a>
           </div>
-          <div className="co-card ab-loop">
-            <svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M38 98C2 98 2 2 38 2" />
-            </svg>
-            <ol className="pg-moves">
-              {pairs(how.loop).map(([k, v]) => (
-                <li key={k}>
-                  <b>{k}</b>
-                  <span>{v}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <Ways items={pairs(ways.ways)} words={artWords(ways["art words"])} only={[6, 5, 2]} />
+          <a className="more" href={ROUTES.research}>
+            {how.link}
+            <Arrow />
+          </a>
         </div>
       </section>
 

@@ -5,22 +5,35 @@
 import type { CSSProperties } from "react";
 import { wayArt, type ArtWords } from "./WayArt";
 
-export default function Ways({ items, words }: { items: [string, string][]; words: ArtWords }) {
+/** `only`: some of them, by their place in the list, for another page. */
+export default function Ways({
+  items,
+  words,
+  only = [...items.keys()],
+}: {
+  items: [string, string][];
+  words: ArtWords;
+  only?: number[];
+}) {
   return (
     <ul className="ways">
-      {items.map(([name, line], k) => (
-        <li
-          className="rv"
-          key={name}
-          style={{ "--k": k, transitionDelay: `${k * 80}ms` } as CSSProperties}
-        >
-          <div className="way-art" aria-hidden="true">
-            <svg viewBox="0 0 320 220">{wayArt(k, words)}</svg>
-          </div>
-          <b>{name}</b>
-          <span>{line}</span>
-        </li>
-      ))}
+      {only.map((way, k) => {
+        const [name, line] = items[way];
+        return (
+          <li
+            className="rv"
+            key={name}
+            data-way={way + 1}
+            style={{ "--k": k, transitionDelay: `${k * 80}ms` } as CSSProperties}
+          >
+            <div className="way-art" aria-hidden="true">
+              <svg viewBox="0 0 320 220">{wayArt(way, words)}</svg>
+            </div>
+            <b>{name}</b>
+            <span>{line}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
