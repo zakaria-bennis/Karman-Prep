@@ -1,9 +1,9 @@
 {
   "name": "Blossom volcano",
   "where": "Mount Fuji, Japan",
-  "step": 4,
-  "note": "The evening lake mirrors properly now. Its two new blind judges and the last checks are running",
+  "step": 5,
+  "note": "Every check is done. The blind test: day passes at the limit (93), the evening misses (95, limit 88). Waiting for a yes or no",
   "day": [93, 93],
-  "evening": [],
+  "evening": [95, 93],
   "since": "2026-12-25T10:44:00Z"
 }
