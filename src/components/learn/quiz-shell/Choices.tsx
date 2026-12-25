@@ -7,7 +7,7 @@ import {
   CalculatorTableAction,
 } from "@/components/calculator/CalculatorSourceAction";
 import { useCalculator } from "@/components/calculator/CalculatorScope";
-import { useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { describeChoiceTable, uprightChoiceTable } from "@/lib/question-bank/choice-table";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
 import type { StudentQuizQuestion } from "@/types/quiz";
@@ -23,8 +23,13 @@ import { CrossOutIcon } from "./icons";
 import { BOUNCE, useShellMotion } from "./motion";
 import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
-import { SlipNote } from "./explain/SlipNote";
-import type { ExplanationView } from "@/lib/explanations/view";
+import { ChoiceGuide, useRuledOut } from "./explain/ChoiceGuide";
+
+/** One line with a fraction in it: the letter stands level with the middle of the line. */
+const tallMath = (text: string) =>
+  /\\[dt]?frac|[$(].*\//.test(text) &&
+  (/^\s*(?:\$[^$]+\$|\\\((?:(?!\\\)).)+\\\))\s*$/.test(text) ||
+    text.replace(/\\[a-z]+|[{}$\\()]/g, "").length < 36);
 
 export type ChoiceState = {
   answer: string | null;
@@ -32,6 +37,12 @@ export type ChoiceState = {
   /** Set once graded or in review: the correct letter. */
   correct: string | null;
   locked: boolean;
+};
+
+/** A sentence with no math but plain numbers has nothing for the calculator, so no room is kept for its button. */
+const inWords = (text: string) => {
+  const words = text.replace(/\$[\d.,{}\s]+\$/g, ""); // a year or a count is typeset, too
+  return /[a-z]{4}/i.test(words) && !/[$\\=]/.test(words);
 };
 
 /** A wrong pick shakes like a head saying no: quick, then smaller each time, then still. */
@@ -47,6 +58,30 @@ function suffix(letter: string, s: ChoiceState): string {
   return "";
 }
 
+function ChoiceRow({
+  letter,
+  className = styles.choiceRow,
+  selected,
+  children,
+}: {
+  letter: string;
+  className?: string;
+  selected?: boolean;
+  children: ReactNode;
+}) {
+  const out = useRuledOut(letter);
+  return (
+    <div
+      className={className}
+      data-ink-choice={letter}
+      data-selected={selected || undefined}
+      data-ruled-out={out}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Answer choices as one radio group, with a cross-out button and the calculator Transfer inside
  *  each choice. */
 export function Choices({
@@ -55,7 +90,6 @@ export function Choices({
   onPick,
   onCross,
   pickOffer = null,
-  slips,
 }: {
   q: StudentQuizQuestion;
   state: ChoiceState;
@@ -63,8 +97,6 @@ export function Choices({
   onCross(letter: string): void;
   /** A letter the student circled with the pencil: offer it, never pick it (spec: "Pick C?"). */
   pickOffer?: string | null;
-  /** Once graded: where each wrong choice goes wrong, in a few words. */
-  slips?: ExplanationView["slips"];
 }) {
   const hasCalculator = useCalculator() !== null;
   // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out, and a tap
@@ -109,12 +141,6 @@ export function Choices({
           crossed={(letter) => state.crossedOut.includes(letter)}
           crossedPressable={crossing}
           onToggleCrossed={state.locked ? undefined : onCross}
-          notes={
-            slips &&
-            Object.fromEntries(
-              choices.map((c) => [c.letter, <SlipNote key={c.letter} slip={slips[c.letter]} />])
-            )
-          }
           serializedFunctionLines={q.subject === "math"}
         />
       </div>
@@ -158,10 +184,10 @@ export function Choices({
         if (c.choice_table_data) {
           const table = uprightChoiceTable(c.choice_table_data);
           return (
-            <div
+            <ChoiceRow
               key={letter}
-              data-ink-choice={letter}
-              data-selected={selected || undefined}
+              letter={letter}
+              selected={selected}
               className={`${styles.tableChoice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
@@ -218,13 +244,14 @@ export function Choices({
                   className="mx-auto my-2 block w-fit max-w-full shadow-none"
                 />
               </div>
-              <SlipNote slip={slips?.[letter]} />
-            </div>
+              <ChoiceGuide letter={letter} />
+            </ChoiceRow>
           );
         }
 
+        const sends = hasCalculator && q.subject === "math" && !inWords(c.choice_text);
         return (
-          <div key={letter} className={styles.choiceRow} data-ink-choice={letter}>
+          <ChoiceRow key={letter} letter={letter}>
             <motion.button
               type="button"
               role="radio"
@@ -233,6 +260,7 @@ export function Choices({
               className={`${styles.choice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
+              data-tall={tallMath(c.choice_text) || undefined}
               onClick={pick}
               whileTap={disabled || reduced || pencilOn ? undefined : { scale: 0.985 }}
               animate={
@@ -277,6 +305,8 @@ export function Choices({
                 <span className={styles.badgeLetter}>{letter}</span>
               </span>
               <span className={styles.choiceText}>
+                {/* the explanation's light on these words, behind them (MarkLayer) */}
+                <span data-choice-marks="" className={styles.choiceMarks} />
                 {/* The tools take room on the first line only, so the words use the full width
                     below them, with even margins (founder, 2026-12-20: never one or two words a
                     line; the same air on both sides on a computer) */}
@@ -285,7 +315,7 @@ export function Choices({
                     aria-hidden="true"
                     className={styles.toolRoom}
                     data-cross={crossButton ? "1" : "0"}
-                    data-calc={hasCalculator && q.subject === "math" ? "1" : "0"}
+                    data-calc={sends ? "1" : "0"}
                   />
                 )}
                 <span data-choice-words="">
@@ -299,9 +329,9 @@ export function Choices({
                   />
                 </span>
                 <span className={styles.srOnly}>{suffix(letter, state)}</span>
-                <SlipNote slip={slips?.[letter]} />
               </span>
             </motion.button>
+            <ChoiceGuide letter={letter} />
             <AnimatePresence>
               {pickOffer === letter && !state.locked && !crossed && (
                 <motion.button
@@ -322,7 +352,7 @@ export function Choices({
                 className={styles.tools}
                 data-calculator-cluster={hasCalculator ? "" : undefined}
                 // how many tools, so the pill keeps their room before the calculator's loads
-                data-tools={(crossButton ? 1 : 0) + (hasCalculator && q.subject === "math" ? 1 : 0)}
+                data-tools={(crossButton ? 1 : 0) + (sends ? 1 : 0)}
               >
                 {crossButton}
                 {q.subject === "math" && (
@@ -330,7 +360,7 @@ export function Choices({
                 )}
               </div>
             )}
-          </div>
+          </ChoiceRow>
         );
       })}
     </div>

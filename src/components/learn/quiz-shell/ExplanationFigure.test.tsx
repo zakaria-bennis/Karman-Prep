@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { Explanation } from "./Explanation";
@@ -65,9 +65,10 @@ describe("Explanation", () => {
       <Explanation q={q} review={review({ explanation_figure: table })} />
     );
     await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
-    const [title, view] = container.querySelector("section")!.children;
-    expect(title.tagName).toBe("H3");
-    expect(view.children[0].hasAttribute("data-explanation-figure")).toBe(true);
-    expect(view.children[1].textContent).toContain("A made-up reason.");
+    const text = container.querySelector("section")!.textContent!;
+    const figure = container.querySelector("[data-explanation-figure]")!;
+    const title = screen.getByRole("heading", { name: "Explanation" });
+    expect(title.compareDocumentPosition(figure)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(text.indexOf("A made-up reason.")).toBeGreaterThan(text.indexOf(figure.textContent!));
   });
 });

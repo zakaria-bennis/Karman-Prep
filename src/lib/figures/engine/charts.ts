@@ -498,13 +498,19 @@ export function buildChart(spec: FigureSpec, box: Box): Scene {
   const yAsked = frame.yLabelStep ?? (frame.yStep === undefined ? frame.labelStep : undefined);
   const yTick = frame.yStep ?? frame.step;
   // Labels sit on ticks: the step snaps to a whole number of ticks, as plane-axes.ts does.
-  const yEvery = yAsked && yTick ? yTick * Math.max(1, Math.round(yAsked / yTick)) : yAsked;
+  const yOwn = yAsked && yTick ? yTick * Math.max(1, Math.round(yAsked / yTick)) : yAsked;
+  // With no label step stored, every line gets its number where the chart need grow only a little for it:
+  // a bar that ends between 80 and 160 cannot be read from those two alone.
+  const pitch = yTick ? Math.abs(axes.map.py(frame.y[0]) - axes.map.py(frame.y[0] + yTick)) : 0;
+  const few = !!yTick && (frame.y[1] - frame.y[0]) / yTick <= 10.5;
+  const yEvery = yOwn ?? (few && pitch >= 0.7 * Y_LABEL_PITCH ? yTick : undefined);
+  const named = yOwn || !yEvery ? frame : { ...frame, yLabelStep: yEvery };
   if (yMode === "ticks" && yEvery) {
     const spacing = Math.abs(axes.map.py(frame.y[0]) - axes.map.py(frame.y[0] + yEvery));
     if (spacing > 0 && spacing < Y_LABEL_PITCH) {
       full.height += Math.ceil(axes.map.h * (Y_LABEL_PITCH / spacing - 1));
-      axes = planeAxes(frame, full, opts);
     }
+    axes = planeAxes(named, full, opts);
   }
   const m = axes.map;
   issues.push(...axes.issues);

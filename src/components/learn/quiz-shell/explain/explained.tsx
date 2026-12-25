@@ -1,83 +1,174 @@
 "use client";
-// The explanation of the question on screen, shared by everything that shows a part of it: the words
-// lit in the passage (MarkLayer), the few words on each wrong choice (Choices) and the pane itself
-// (Explanation). The step a student is on, and whether the full steps are open, live here, so a step
-// can light its own words across the screen.
-import { createContext, useContext, useMemo, useState } from "react";
-import { explanationView } from "@/lib/explanations/explain";
+// The explanation of the question on screen, shared by everything that shows a part of it: the pieces of
+// the question that are lit (MarkLayer), the choices (Choices), the figure, and the panel that says it all
+// (Panel). Which part of it is in hand lives here, so a step can light the question across the screen.
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { guideFor, type Guide, type GuideStep, type Tone } from "@/lib/explanations/guide";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
-import type { ExplanationView } from "@/lib/explanations/view";
+import { isSatShortenedDecimal, parseNumericAnswer } from "@/lib/numeric-answer";
 import type { StudentQuizReview } from "@/types/quiz";
+import { BlankFillContext } from "../../blank-fill";
 
-const kept = new WeakMap<object, { q: ExplainedQuestion; view: ExplanationView | null }>();
+const kept = new WeakMap<object, { q: ExplainedQuestion; guide: Guide | null }>();
 
-/** The view of a question's review, worked out once for as long as the review lives. */
-function viewOf(q: ExplainedQuestion, review: StudentQuizReview): ExplanationView | null {
+/** The guide of a question's review, worked out once for as long as the review lives. */
+function guideOf(q: ExplainedQuestion, review: StudentQuizReview): Guide | null {
   const hit = kept.get(review);
-  if (hit && hit.q === q) return hit.view;
-  const view = explanationView(q, review);
-  kept.set(review, { q, view });
-  return view;
+  if (hit && hit.q === q) return hit.guide;
+  const guide = guideFor(q, review);
+  kept.set(review, { q, guide });
+  return guide;
 }
 
 export type Explained = {
   q: ExplainedQuestion;
+  guide: Guide;
   correct: string;
-  view: ExplanationView;
-  /** The full step by step is open. */
-  open: boolean;
-  setOpen(open: boolean): void;
-  /** The stop the student is on, while it is open. */
-  stop: number | null;
-  setStop(stop: number): void;
-  /** A quote pressed in the short view: the passage scrolls to it. `n` counts the presses. */
-  asked: { quote: string; n: number } | null;
-  show(quote: string): void;
-  /** While the student works through it on a phone, the sheet it is on comes up to make room: where its
-   *  top should sit, as a share of the screen (QuestionArea). The steps leave some of the question in
-   *  sight; the calculator needs nearly all of it. */
-  top: number | null;
-  raise(top: number): void;
+  right: boolean;
+  /** The wrong answer whose reason is showing: a letter, or an answer as it was typed. */
+  about: string | null;
+  /** 0 is why an answer is wrong; the steps count from 1. */
+  stop: number;
+  /** What the question shows now, and what it had colored one step ago. */
+  now: Partial<GuideStep>;
+  was: Record<string, Tone> | undefined;
+  /** The student has tapped something: until then the page is not moved for them. */
+  touched: boolean;
+  go(stop: number): void;
+  explain(answer: string): void;
+  /** The calculator types by itself: the line in hand lights the phrase it comes from. */
+  setLine(typed: number): void;
+  /** The calculator is what is open, not the steps. */
+  keys: boolean;
+  setKeys(keys: boolean): void;
+  /** Where the top of the panel sits on a phone, as a share of the screen. */
+  top: number;
 };
 
 const Context = createContext<Explained | null>(null);
 export const useExplained = () => useContext(Context);
-export const ExplainedProvider = Context.Provider;
+const bare = (text: string) =>
+  text
+    .replace(/<\/?i>|\[\[\/?i\]\]/g, "")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .trim();
 
-export const FOR_STEPS = 0.34;
-export const FOR_CALCULATOR = 0.2;
+/** Shares the explanation with everything that draws the question, and says what stands in its blank. */
+export function ExplainedProvider({
+  value,
+  children,
+}: {
+  value: Explained | null;
+  children: ReactNode;
+}) {
+  const words = value?.now.fill;
+  // the choice's own markup comes with it: a title in italics stays in italics in the blank
+  const text =
+    value?.q.answer_choices.map((c) => c.choice_text).find((t) => bare(t) === bare(words ?? "")) ??
+    words;
+  const bad = value?.stop === 0;
+  const fill = useMemo(
+    () => (words && text ? ({ text, tone: bad ? "bad" : "good" } as const) : null),
+    [words, text, bad]
+  );
+  return (
+    <Context.Provider value={value}>
+      <BlankFillContext.Provider value={fill}>{children}</BlankFillContext.Provider>
+    </Context.Provider>
+  );
+}
 
-type Place = { id: string } & Pick<Explained, "open" | "asked" | "top"> & { stop: number };
-const start = (id: string): Place => ({ id, open: false, stop: 0, asked: null, top: null });
+/** Half the screen for the words; the calculator needs more. */
+const FOR_WORDS = 0.5;
+const FOR_CALCULATOR = 0.24;
 
-/** What ExplainedProvider is given: null when there is nothing to explain yet, or the explanation is
- *  not one a drawing can be made of (it is then shown as plain text). Another question starts with its
- *  steps closed. */
+type Place = {
+  id: string;
+  stop: number | null;
+  about: string | null;
+  line: number;
+  keys: boolean | null;
+  touched: boolean;
+};
+const start = (id: string): Place => ({
+  id,
+  stop: null,
+  about: null,
+  line: 0,
+  keys: null,
+  touched: false,
+});
+
+/** The student's answer as the guide names it: 7.75 is the slip written for 31/4. */
+function slipOf(guide: Guide, q: ExplainedQuestion, answer: string | null): string | null {
+  if (!answer || guide.wrong[answer] || q.answer_format === "multiple_choice")
+    return answer || null;
+  const typed = parseNumericAnswer(answer);
+  if (typed === null) return answer;
+  const same = (slip: string) => {
+    const value = parseNumericAnswer(slip);
+    return (
+      value !== null && (Math.abs(value - typed) < 1e-9 || isSatShortenedDecimal(answer, slip))
+    );
+  };
+  return Object.keys(guide.wrong).find(same) ?? answer;
+}
+
+/** What ExplainedProvider is given: null when there is nothing to explain yet, or the explanation is one no
+ *  guide can be made of (it is then shown as plain text). It opens with its first part already lit, so the
+ *  tie between the words and the question is seen before anything is tapped. */
 export function useExplainedQuestion(
   id: string,
   q: ExplainedQuestion | null | undefined,
   review: StudentQuizReview | null | undefined
 ): Explained | null {
   const [place, setPlace] = useState<Place>(() => start(id));
-  const view = q && review ? viewOf(q, review) : null;
+  const guide = q && review ? guideOf(q, review) : null;
+  // the calculator says where it is whenever it moves, so this one never changes under it
+  const setLine = useCallback(
+    (line: number) =>
+      setPlace((p) => {
+        const here = p.id === id ? p : start(id);
+        return here.line === line ? p : { ...here, line };
+      }),
+    [id]
+  );
   return useMemo<Explained | null>(() => {
-    if (!q || !review || !view) return null;
-    const here: Place = place.id === id ? place : start(id);
-    const higher = (top: number) => Math.min(top, here.top ?? 1);
+    if (!q || !review || !guide) return null;
+    const here = place.id === id ? place : start(id);
+    const correct = review.correct_answer;
+    const mine = review.isCorrect ? null : slipOf(guide, q, review.studentAnswer);
+    const told = mine !== null && guide.wrong[mine] ? mine : null;
+    const about = here.about ?? told;
+    const stop = here.stop ?? (told ? 0 : 1);
+    const keys = here.keys ?? guide.calculator.length > 0; // the faster way first
+    const typed = keys && here.line ? guide.calculator[here.line - 1] : undefined;
+    const go = (to: number) => setPlace({ ...here, stop: to, about, line: 0, touched: true });
     return {
       q,
-      correct: review.correct_answer,
-      view,
-      open: here.open,
-      setOpen: (open) => setPlace({ ...here, open, top: open ? higher(FOR_STEPS) : here.top }),
-      stop: here.open ? here.stop : null,
-      setStop: (stop) => setPlace({ ...here, stop, asked: null }),
-      asked: here.asked,
-      top: here.top,
-      raise: (top) => {
-        if (higher(top) !== here.top) setPlace({ ...here, top: higher(top) });
-      },
-      show: (quote) => setPlace({ ...here, asked: { quote, n: (here.asked?.n ?? 0) + 1 } }),
+      guide,
+      correct,
+      right: review.isCorrect,
+      about,
+      stop,
+      now: typed?.tint
+        ? { tint: typed.tint }
+        : stop === 0
+          ? (about !== null && guide.wrong[about]) || {}
+          : (guide.steps[stop - 1] ?? {}),
+      was: stop > 1 ? guide.steps[stop - 2]?.tint : undefined,
+      touched: here.touched,
+      go,
+      explain: (answer) =>
+        answer === correct
+          ? go(guide.steps.length)
+          : guide.wrong[answer] &&
+            setPlace({ ...here, stop: 0, about: answer, line: 0, touched: true }),
+      setLine,
+      keys,
+      setKeys: (next) => setPlace({ ...here, keys: next, line: 0 }),
+      top: keys && guide.calculator.length ? FOR_CALCULATOR : FOR_WORDS,
     };
-  }, [id, q, review, view, place]);
+  }, [id, q, review, guide, place, setLine]);
 }

@@ -1,0 +1,82 @@
+.kind {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  color: var(--quiz-text);
+  font:
+    600 15px/1.2 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.kind[data-bad] {
+  color: var(--quiz-wrong);
+}
+/* the words of a choice stop before its class, however narrow the row is */
+:global([data-ink-choice]):has(> .kind) > button:not(.tapper) {
+  padding-right: 9.5em;
+}
+:global([data-ink-choice]):has(> .kind[data-brief]:not([data-under])) > button:not(.tapper) {
+  padding-right: 6.8em;
+}
+@container choice (max-width: 330px) {
+  .kind {
+    right: 14px;
+    font-size: 13px;
+  }
+  :global([data-ink-choice]):has(> .kind:not([data-under])) > button:not(.tapper) {
+    padding-right: 6.8em;
+  }
+  :global([data-ink-choice]):has(> .kind[data-brief]:not([data-under])) > button:not(.tapper) {
+    padding-right: 5.7em;
+  }
+}
+.kind[data-under] {
+  top: auto;
+  bottom: 11px;
+  transform: none;
+}
+:global([data-ink-choice]):has(> .kind[data-under]) > button:not(.tapper) {
+  padding-right: 14px;
+  padding-bottom: 36px;
+}
+.tapper {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+}
+.tapper:focus-visible {
+  outline: 2px solid var(--quiz-text);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tapper:hover {
+    background: color-mix(in srgb, var(--quiz-text) 6%, transparent);
+  }
+}
+/* ruled out: it steps back, and is crossed out once nothing on it is being read */
+:global([data-ruled-out]) > :not(.tapper) {
+  opacity: 0.45;
+  transition: opacity 300ms ease;
+}
+:global([data-ruled-out="now"]) > :not(.tapper) {
+  opacity: 0.85;
+}
+:global([data-ruled-out="before"]):has(:global([data-choice-kind])) :global([data-choice-words]) {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+/* the space a line ends on is not crossed out with it */
+:global([data-ruled-out="before"]) :global([data-choice-words]) > span {
+  white-space: pre-line !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global([data-ruled-out]) > :not(.tapper) {
+    transition: none;
+  }
+}

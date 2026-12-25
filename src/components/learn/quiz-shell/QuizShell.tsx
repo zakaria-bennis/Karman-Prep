@@ -466,7 +466,9 @@ export function QuizShell(props: QuizShellProps) {
                             <Explanation
                               q={q}
                               review={review}
+                              beside
                               ask={ask}
+                              twice={props.missedBefore}
                               after={props.explanationAfter}
                               footer={tutorAsk}
                               action={
@@ -545,6 +547,7 @@ export function QuizShell(props: QuizShellProps) {
                             explanationAside={explained}
                             explanationFooter={tutorAsk}
                             explanationAsk={ask}
+                            missedBefore={props.missedBefore}
                             explanationAfter={props.explanationAfter}
                             onAnswer={answerWith}
                             onCross={(letter) =>

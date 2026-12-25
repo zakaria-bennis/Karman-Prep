@@ -1,0 +1,147 @@
+// Fits a curve on the walk's calculator the way a student does: it presses Add Regression on the table,
+// opens the menu and picks the model from it (founder, 2026-12-23: linear, quadratic and exponential are
+// in the menu, so nobody types a fit by hand). Only the calculator's own buttons are pressed.
+
+/** The calculator draws itself in a shadow root of its own. */
+const rootOf = (frame: HTMLElement) =>
+  [...frame.querySelectorAll("*")].find((el) => el.shadowRoot)?.shadowRoot ?? frame;
+
+const ringAt = (left: number, top: number, ring: string) => {
+  const mark = document.createElement("span");
+  mark.className = ring;
+  mark.style.left = `${left}px`;
+  mark.style.top = `${top}px`;
+  document.body.append(mark);
+  return mark;
+};
+
+/** Presses a point of the graph, as a student does to read its coordinates; returns a stop. `place` turns
+ *  the point into pixels of the graph once the view has settled. `first`: its line has not been chosen, so
+ *  the first press only chooses the line, and a second one reads the point. */
+export function pressPoint(
+  frame: HTMLElement,
+  place: () => { x: number; y: number } | null,
+  { reduced, ring, first = false }: { reduced: boolean; ring: string; first?: boolean }
+): () => void {
+  let mark: HTMLElement | null = null;
+  let timer = 0;
+  let left = first ? 2 : 1;
+  const press = () => {
+    const graph = rootOf(frame).querySelector<HTMLElement>(".kc-graph-surface");
+    const at = place();
+    if (!graph || !at) return;
+    const box = graph.getBoundingClientRect();
+    const clientX = box.left + at.x;
+    const clientY = box.top + at.y;
+    if (!reduced) mark = ringAt(clientX, clientY, ring);
+    timer = window.setTimeout(
+      () => {
+        for (const type of ["pointerdown", "pointerup"])
+          graph.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              composed: true,
+              button: 0,
+              pointerId: 1,
+              pointerType: "touch",
+              clientX,
+              clientY,
+            })
+          );
+        mark?.remove();
+        if (--left > 0) timer = window.setTimeout(press, 700);
+      },
+      reduced ? 0 : 900
+    );
+  };
+  timer = window.setTimeout(press, reduced ? 60 : 700);
+  return () => {
+    window.clearTimeout(timer);
+    mark?.remove();
+  };
+}
+
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  let list = el.parentElement;
+  while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+  return list;
+}
+
+/** The pane of the explanation, where a short screen has no room for all of it at once; or null. */
+export function shortPane(frame: HTMLElement): HTMLElement | null {
+  const pane = scrollerOf(frame);
+  return pane?.closest("[data-explanation-panel]") && pane.scrollHeight > pane.clientHeight + 12
+    ? pane
+    : null;
+}
+
+/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
+export function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
+  const list = scrollerOf(el);
+  const under = list
+    ? el.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + clear
+    : 0;
+  if (under > 0) list?.scrollBy?.({ top: under, behavior: reduced ? "auto" : "smooth" });
+}
+
+/** Keeps the line that is being typed, or whose slider moves, whole and in sight. */
+export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
+  const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+  const list = row && scrollerOf(row);
+  if (!row || !list) return;
+  // back up, too, where the list has room again: the lines above are read with this one
+  const [r, l] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
+  // a row taller than the list (fractions in fractions) starts at the top of it
+  const under = Math.min(r.bottom - l.bottom + 4, r.top - l.top - 2);
+  const top = Math.max(under, -list.scrollTop);
+  if (Math.abs(top) > 1) list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
+}
+
+/** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */
+export function pressFit(
+  frame: HTMLElement,
+  model: string,
+  { reduced, ring }: { reduced: boolean; ring: string }
+): () => void {
+  let timer = 0;
+  const inside = () => rootOf(frame);
+  const rings: HTMLElement[] = [];
+  const pace = reduced ? 0 : 1;
+  const press = (el: HTMLElement) => {
+    if (!reduced) {
+      const at = el.getBoundingClientRect();
+      rings.push(ringAt(at.left + Math.min(at.width / 2, 60), at.top + at.height / 2, ring));
+    }
+    timer = window.setTimeout(() => {
+      el.click();
+      rings.splice(0).forEach((m) => m.remove());
+      timer = window.setTimeout(next, 750 * pace);
+    }, 480 * pace);
+  };
+  const steps: (() => HTMLElement | null | undefined)[] = [
+    () => inside().querySelector<HTMLElement>('[aria-label="Add Regression"]'),
+    () => inside().querySelector<HTMLElement>(".kc-tr-model button"),
+    () => inside().querySelector<HTMLElement>(`[role="option"][aria-label="${CSS.escape(model)}"]`),
+  ];
+  let at = 0;
+  let tries = 0;
+  function next() {
+    if (at === steps.length) {
+      // the calculator's own list moves, never the page around it
+      const found = inside().querySelector<HTMLElement>(".kc-regression-params");
+      if (found) bringUp(found, 24, reduced);
+      return;
+    }
+    const el = steps[at]();
+    if (el) {
+      at++;
+      tries = 0;
+      press(el);
+    } else if (tries++ < 40) timer = window.setTimeout(next, 80);
+  }
+  next();
+  return () => {
+    window.clearTimeout(timer);
+    rings.splice(0).forEach((m) => m.remove());
+  };
+}

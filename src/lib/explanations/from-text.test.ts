@@ -1,5 +1,5 @@
 /*
- * The bank's plain explanations, read into the short view and the stops. The texts here are invented:
+ * The bank's plain explanations, read into their steps and reasons. The texts here are invented:
  * the ones written for /dev/explanation-layouts, one odd case at a time, and a few hundred made by the
  * Math generator, which writes in the bank's shape.
  */
@@ -13,7 +13,6 @@ import { explanationView } from "./explain";
 import {
   calculatorStops,
   choiceNamed,
-  fewWords,
   leadOf,
   viewFromText,
   type ExplainedQuestion,
@@ -22,7 +21,7 @@ import type { ExplanationView } from "./view";
 
 const viewOf = (key: SampleKey, parts = false) => {
   const s = LAYOUT_SAMPLES[key];
-  return explanationView(sampleQuestion(key, s), sampleReview(s, { parts, right: false }), s.skill);
+  return explanationView(sampleQuestion(key, s), sampleReview(s, { parts, right: false }));
 };
 
 /** Every word and number of a text, however it is spaced or marked. */
@@ -40,7 +39,7 @@ const TITLES =
 function lost(source: string, view: ExplanationView, choices: string[]): string[] {
   const shown = [
     ...view.stops.flatMap((s) => [s.label ?? "", s.text, ...s.math, ...s.bullets]),
-    ...Object.values(view.slips).map((s) => s?.full ?? ""),
+    ...Object.values(view.slips).map((s) => s ?? ""),
     // a reason's own choice is named by the choice it is on
     ...choices,
   ].join(" \n ");
@@ -90,29 +89,17 @@ describe("the bank's shape", () => {
       ...sampleReview(s, { parts: false, right: false }),
       correct_answer: "A",
     });
-    expect(view!.slips.B?.few).toBe("Means well known; nothing says who knows the method");
+    expect(view!.slips.B).toContain("nothing says who knows the method");
     expect(view!.slips.A).toBeUndefined();
   });
 
-  it("draws the sentence, the link, the goal, the numbers and the work", () => {
-    expect(viewOf("boundaries")!.short).toMatchObject({
-      rule: "A semicolon joins two complete sentences.",
-      sentence: { before: "It burned whale ", fill: "oil; keepers" },
-    });
-    expect(viewOf("meaning")!.short.sentence).toMatchObject({ fill: "plain", means: "Obvious" });
-    expect(viewOf("transition")!.short).toMatchObject({
-      say: "The second goes against the first.",
-      ideas: { link: { word: "However", means: "Contrast" } },
-    });
-    expect(viewOf("notes")!.short.goal).toBe(
-      "emphasize a difference in what the two instruments are made of"
-    );
+  it("finds the notes the answer uses and the numbers its steps read out", () => {
     expect(viewOf("notes")!.words.map((w) => w.quote)).toEqual([
       "while.",
       "The tin whistle is made of metal and has six finger holes.",
       "The bansuri is made from a single piece of bamboo and has six or seven finger holes.",
     ]);
-    expect(viewOf("data")!.short.values.map((v) => `${v.row} ${v.value}`)).toEqual([
+    expect(viewOf("data")!.values.map((v) => `${v.row} ${v.value}`)).toEqual([
       "Harrow Bay 41",
       "Harrow Bay 62",
       "Tern Point 38",
@@ -124,14 +111,6 @@ describe("the bank's shape", () => {
       "Ames Before",
       "Ames After",
     ]);
-    expect(viewOf("linear")!.short.work.map((w) => w.math)).toEqual([
-      "3x - 12 = x + 10",
-      "2x - 12 = 10",
-      "2x = 22",
-      "x = 11",
-    ]);
-    expect(viewOf("typed")!.short.answer).toBe("\\(22\\)");
-    expect(viewOf("texts")!.short.ideas?.first.label).toBe("Text 1");
   });
 
   it("lights only words that are in the passage", () => {
@@ -162,10 +141,9 @@ describe("an explanation in parts", () => {
   });
   it("is drawn as it says", () => {
     const view = viewOf("system", true)!;
-    expect(view.short.say).toContain("the point on both lines");
+    expect(view.say).toContain("the point on both lines");
     expect(view.calculator).toHaveLength(3);
     expect(view.stops.at(-1)).toMatchObject({ label: "Tip", n: null });
-    expect(viewOf("texts", true)!.short.ideas?.link.means).toBe("Yes, but");
   });
   it("falls back to the plain text when it is not one", () => {
     const s = LAYOUT_SAMPLES.word;
@@ -174,14 +152,14 @@ describe("an explanation in parts", () => {
       ...review,
       explanation_parts: { v: 1, short: "x", steps: [{ title: "No words" }] },
     });
-    expect(view!.short.say).toBe("Only “accurate” means coming very close to the target.");
+    expect(view!.stops.map((s) => s.text).join(" ")).toContain("accurate");
   });
 });
 
 describe("odd texts", () => {
   const q: ExplainedQuestion = sampleQuestion("word", LAYOUT_SAMPLES.word);
   const read = (explanation_text: string, extra = {}) =>
-    viewFromText(q, { explanation_text, correct_answer: "B", ...extra }, "word");
+    viewFromText(q, { explanation_text, correct_answer: "B", ...extra });
 
   it("are not guessed at", () => {
     for (const text of [
@@ -198,7 +176,7 @@ describe("odd texts", () => {
     const view = read(
       "1. Read it. The ant is exact.\n\nWhy the others are wrong:\n• Too slow: it is not about speed.\n• “costly”: no price is given."
     )!;
-    expect(view.slips.D?.full).toBe("No price is given.");
+    expect(view.slips.D).toBe("No price is given.");
     expect(view.stops.at(-1)).toMatchObject({
       label: "Other choices",
       bullets: ["Too slow: it is not about speed."],
@@ -208,7 +186,7 @@ describe("odd texts", () => {
     const view = read("1. Read it. The ant is exact.", {
       explanation_per_choice: { A: "It means slowly.", B: "Right.", C: "" },
     })!;
-    expect(view.slips).toEqual({ A: { few: "It means slowly", full: "It means slowly." } });
+    expect(view.slips).toEqual({ A: "It means slowly." });
   });
   it("read curly, straight and missing quote marks, and letters", () => {
     const choices = q.answer_choices;
@@ -224,34 +202,6 @@ describe("odd texts", () => {
     expect(choiceNamed("\\(1{,}200\\)", math)).toBe("D");
     expect(choiceNamed("0.8", math)).toBeNull();
   });
-});
-
-describe("fewWords", () => {
-  it.each([
-    [
-      "this doubles 4 instead of squaring it, which gives 8 − 3.",
-      "Doubles 4 instead of squaring it, which gives 8 − 3",
-    ],
-    [
-      "this is the value of \\(3x\\), not of \\(x\\). The last step was skipped.",
-      "The value of \\(3x\\), not of \\(x\\)",
-    ],
-    [
-      "this comes from adding \\(5\\) instead of subtracting it.",
-      "Adding \\(5\\) instead of subtracting it",
-    ],
-    [
-      "the coral reacted to the heat; nothing at all in the text says that it was unaffected.",
-      "The coral reacted to the heat",
-    ],
-    [
-      "resisting means pushing back without changing, but the text describes change.",
-      "Resisting means pushing back without changing, but the text describes change",
-    ],
-    ["this choice is too strong.", "This choice is too strong"],
-    ["this was true of the old bridge.", "This was true of the old bridge"],
-    ["the U.S. count left them out.", "The U.S. count left them out"],
-  ])("%s", (full, few) => expect(fewWords(full)).toBe(few));
 });
 
 describe("leadOf", () => {
@@ -292,11 +242,7 @@ describe("the Math generator's explanations", () => {
       figure_spec: null,
       answer_choices: choices,
     };
-    return viewFromText(
-      question,
-      { explanation_text: item.explanation, correct_answer: correct },
-      "math"
-    );
+    return viewFromText(question, { explanation_text: item.explanation, correct_answer: correct });
   };
 
   it("are all read, with every word kept", () => {
@@ -314,27 +260,9 @@ describe("the Math generator's explanations", () => {
       ).toEqual([]);
     }
   });
-  it("never stop short of where the last step comes out", () => {
-    const said = {
-      explanation:
-        "What it asks: the value of $x + 24$.\n\n1. Treat the chunk as one unknown: let $u = x + 24$. The equation becomes $-3u - 7 = \\frac{u}{2}$.\n2. Clear the fraction: multiply every term by 2: $-6u - 14 = u$.\n3. Collect the $u$-terms: $-14 = 7u$, so $u = -2$.\n\nCheck: it matches.",
-    };
-    const view = read({
-      ...items.find((i) => i.format === "mc")!,
-      ...said,
-    });
-    expect(view!.short.work.map((w) => w.math).slice(-2)).toEqual(["-14 = 7u", "u = -2"]);
-  });
   it("find their choice nearly every time", () => {
     const wrong = items.filter((i) => i.format === "mc").length * 3;
     const placed = items.reduce((n, i) => n + Object.keys(read(i)!.slips).length, 0);
     expect(placed / wrong).toBeGreaterThan(0.98);
-  });
-  it("are short: at most five lines of work, or a sentence or two", () => {
-    for (const item of items) {
-      const { work, say } = read(item)!.short;
-      expect(work.length || say, item.explanation).toBeTruthy();
-      expect(work.length).toBeLessThanOrEqual(5);
-    }
   });
 });
