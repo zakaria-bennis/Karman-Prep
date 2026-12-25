@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 
-EYE, PITCH, HALF = 60.0, -11.5, 25.0
+EYE, PITCH, HALF = 60.0, -10.5, 25.0
 THERE, TALL, LIFT = (23.0855, 102.7986, 240.0), 1.0, -300.0  # the spot whose ridges stand behind it (its bearing), and how far below us they lie
 LEFT, RIGHT, NEAR, FAR, CELL = -150.0, 150.0, 62.0, 270.0, float(os.environ.get("PLACE_CELL", 0.1))  # 0.3 for a quick look
 FOLDER = os.environ.get("PLACE_KEPT", "/tmp")
@@ -118,10 +118,10 @@ class Paddies:
             up, low, part = far(n[box] > k), far(n[box] < k), far(parted[box] & me[box])
             here, above = EDGES[k], EDGES[k + 1]
             s, l = slump[box], lump[box]
-            wide = np.clip(0.20 + 0.30 * (above - here) + 0.16 * np.maximum(l, 0) + s, 0.18, 1.6)
+            wide = np.clip(0.20 + 0.30 * (above - here) + 0.34 * np.maximum(-l, 0) + s, 0.18, 2.2)  # and here it has slipped
             t = np.clip(1 - up / wide, 0, 1)
             rise = t * t * (3 - 2 * t)
-            broad = np.clip(0.62 + 0.14 * l + s, 0.38, 1.2)
+            broad = np.clip(0.58 + 0.30 * l + s, 0.30, 1.7)  # here a footpath, there a hand of earth
             rim = np.clip((broad - low) / 0.28, 0, 1)
             rim = np.maximum(rim, np.clip((broad * 0.62 - part) / 0.22, 0, 1))
             rim = rim * rim * (3 - 2 * rim)

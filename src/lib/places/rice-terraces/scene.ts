@@ -1,7 +1,6 @@
 /* Rice terraces under water, wooded ridges in the mist behind them (scripts/dev/rice-terraces-scene.py).
  * Wind: the way the clouds go (plate.json, sky.ts); light, 1.5 m/s: ripples in patches with calm lanes between, grass
  * tips nod, mist slides along the ridges, the shadows of clouds with it. Earth lies still. */
-import { HEIGHTS } from "@/lib/places/heights";
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -33,19 +32,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + w * (cloud * mix(.55, .60, uLight) + breath * mix(.13, .11, uLight) + fine * breath * .22);
   }
   light *= mix(1., shadow(at, dir, 1700., .62, 120., 900.), uLight);
-  vec3 air = mix(vec3(.052, .060, .085), vec3(.47, .53, .60), uLight);
-  light = airlight(light, dir, far, mix(26000., 24000., uLight), air);
-  // mist lies in the valley between the hillside and the ridges, and slides along them
-  float mist = far > 420. ? valleyMist(dir, far, 420., -105., 62., mix(.0011, .0010, uLight), 2300.) : 0.;
-  return mix(light, air * mix(1.15, 1.28, uLight), mist * .85);
+  vec3 air = mix(vec3(.125, .108, .135), vec3(.47, .53, .60), uLight);
+  light = airlight(light, dir, far, mix(80000., 66000., uLight), air);
+  // mist lies in the valleys before the ridges, in long level bands, and slides along them: 1.5 m/s, ten kilometres off
+  float deep = smoothstep(-180., -1000., dir.z * far) * smoothstep(1500., 6000., far);
+  if (deep <= 0.) return light;
+  vec2 p = vec2(dir.x / dir.y * 5., dir.z / dir.y * 34.);
+  float band = noise(p * .10 + vec2(-WIND * uTime * .00012, .2)) * .65 + noise(p * .27 + vec2(-WIND * uTime * .0003, .7)) * .35;
+  return mix(light, air * mix(1.25, 1.35, uLight), deep * smoothstep(.38, .72, band) * .62);
 }
 `;
 
 export const load = loadPlate("rice-terraces", {
   shader:
-    "#define BREEZE 1.5 // light: ripples in patches, a mirror between\n" +
-    HEIGHTS +
-    OPEN_LAND +
-    shader,
+    "#define BREEZE 1.5 // light: ripples in patches, a mirror between\n" + OPEN_LAND + shader,
   drift: [1.1, 1.0, 0.35],
 });
