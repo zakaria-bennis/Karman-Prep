@@ -126,7 +126,7 @@ export const PAKISTAN: Country = {
         name: "LUMS National Outreach Programme",
         rule: "Full tuition, and up to 40% more for hostel, food and books, for students with 80% in Matric and financial need. In your first year of FSc or A Levels, apply for its Summer Coaching Session. In your last year, you can still be considered if you ask for financial aid when you apply to LUMS.",
         now: {
-          text: "The first-year deadline is February 23, 2027, to start in September 2028.",
+          text: "The first-year deadline is February 23, 2027, to start in fall 2028.",
           until: "2027-02-23",
         },
         url: "https://nop.lums.edu.pk/faqs-nop",

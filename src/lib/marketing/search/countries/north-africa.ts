@@ -237,8 +237,11 @@ export const EGYPT: Country = {
       ],
     ],
     help: {
-      text: "AMIDEAST has offices in Cairo and Alexandria. Ask what help they give students applying to the United States.",
-      link: ["AMIDEAST Egypt", "https://www.amideast.org/egypt"],
+      text: "EducationUSA is the U.S. government's free advising service. Its center for Egypt is at the U.S. Embassy in Cairo. Write to cairo@educationusa.org first and ask where to go.",
+      link: [
+        "EducationUSA's list of centers",
+        "https://sites.google.com/educationusa.org/educationusamiddleeast/home",
+      ],
     },
   },
 };
@@ -313,8 +316,11 @@ export const MOROCCO: Country = {
       ],
     ],
     help: {
-      text: "AMIDEAST has offices in Casablanca and Rabat. Ask what help they give students applying to the United States.",
-      link: ["AMIDEAST Morocco", "https://www.amideast.org/morocco"],
+      text: "EducationUSA is the U.S. government's free advising service. Its center for Morocco is in Casablanca. It has moved, so write to casablanca@educationusa.org first and ask where to go.",
+      link: [
+        "EducationUSA's list of centers",
+        "https://sites.google.com/educationusa.org/educationusamiddleeast/home",
+      ],
     },
   },
   fr: {
@@ -377,8 +383,11 @@ export const MOROCCO: Country = {
       ],
     ],
     help: {
-      text: "AMIDEAST a des bureaux à Casablanca et à Rabat. Demandez-leur quelle aide ils proposent pour étudier aux États-Unis.",
-      link: ["AMIDEAST Maroc", "https://www.amideast.org/morocco"],
+      text: "EducationUSA est le service d'orientation gratuit du gouvernement américain. Son centre pour le Maroc est à Casablanca. Il a déménagé : écrivez d'abord à casablanca@educationusa.org et demandez où aller.",
+      link: [
+        "Les centres EducationUSA",
+        "https://sites.google.com/educationusa.org/educationusamiddleeast/home",
+      ],
     },
   },
 };
