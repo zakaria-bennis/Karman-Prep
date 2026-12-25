@@ -24,6 +24,15 @@ import { bringUp, fitRow, keepRow, pressFit, pressPoint, shortPane } from "./pre
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
 const lineId = (i: number) => `walk-${i}`;
+/** The point a line reads and how often it is pressed. A line of words after it keeps the point open. */
+const pointAt = (lines: readonly GuideLine[], typed: number) => {
+  let i = typed - 1;
+  const isWords = (l: GuideLine) =>
+    !l.point && !l.line && !l.table && !l.fit && l.slide === undefined;
+  while (i > 0 && isWords(lines[i])) i--;
+  const { point, first } = lines[i];
+  return point ? { point, presses: i < typed - 1 ? 0 : first ? 2 : 1 } : null;
+};
 /** How long a line takes to be typed or pressed, and then looked at. */
 const shownFor = (l: GuideLine, steps: number) => {
   if (steps) return 1500 + slideWaits(steps).reduce((a, b) => a + b);
@@ -138,19 +147,20 @@ export function CalculatorWalk({
     for (let i = before; i < at - 1; i++) put(i);
     look(at);
     if (at <= before) return;
-    const { line, fit, point, first } = lines[at - 1];
+    const { line, fit } = lines[at - 1];
+    const pressed = pointAt(lines, at);
     if (fit && frame) return pressFit(frame, fit, { reduced, ring: styles.press });
-    if (point && frame)
+    if (pressed && frame)
       return pressPoint(
         frame,
         () => {
           const { mathCoordinates: m, pixelCoordinates: p } = calculator.graphpaperBounds;
           return {
-            x: ((point[0] - m.left) / (m.right - m.left)) * p.width,
-            y: ((m.top - point[1]) / (m.top - m.bottom)) * p.height,
+            x: ((pressed.point[0] - m.left) / (m.right - m.left)) * p.width,
+            y: ((m.top - pressed.point[1]) / (m.top - m.bottom)) * p.height,
           };
         },
-        { reduced, ring: styles.press, first }
+        { reduced, ring: styles.press, presses: pressed.presses }
       );
     const moves = slideFrom(lines, at - 1);
     if (moves.length && !reduced) {

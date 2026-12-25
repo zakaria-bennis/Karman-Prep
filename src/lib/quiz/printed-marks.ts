@@ -12,10 +12,16 @@ function curlyMarks(text: string): string {
 }
 
 const UNITS =
-  "(?:cubic |square )?(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|gallons?|(?:fluid )?ounces|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|days?|weeks?|months?|years?|dollars|degrees|thousand|million|billion|trillion|Ga|Ma|values?)[²³]?(?![\\p{L}\\p{N}])";
+  "(?:(?:cubic|square)[ \u00a0])?(?:nautical[ \u00a0])?(?:cm|dm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|deci|kilo|milli)?(?:meter|gram|liter)s?|seconds?|minutes?|hours?|cups?|quarts?|gallons?|(?:fluid )?ounces|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|days?|weeks?|months?|years?|dollars|degrees|percent|points?|mph|bpm|tons?|decibels?|newtons?|ohms?|kelvins?|fathoms?|BCE|CE|mya|thousand|million|billion|trillion|Ga|Ma|values?)[²³]?(?![\\p{L}\\p{N}])";
 const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
 /** " cm" right after a typeset number. */
 export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");
+/** Words between two others that are printed apart from them, such as the lit ones of an explanation: "210" and
+ *  "feet per second" stay together also when the light begins or ends between the two. */
+export function besideUnits(words: string, before = "", after = ""): string {
+  const start = /\d$/.test(before) && UNIT_AFTER.test(words) ? `\u00a0${words.slice(1)}` : words;
+  return /\d $/.test(start) && UNIT_AFTER.test(` ${after}`) ? `${start.slice(0, -1)}\u00a0` : start;
+}
 
 /** What never breaks over two lines: "P. ohioensis", "et al.", "choice B", "8 cm", "Line 1". */
 const wholeNames = (text: string): string =>
@@ -55,11 +61,11 @@ const wholeNames = (text: string): string =>
     );
 
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
- *  word before it, and "x-intercept", "u-type", "U-238", "Jay-Z", "-ly", "24-ton" and "925–1125" are whole.
- *  So is a word of another language that has a hyphen of its own, in italics or in quotation marks ("misip-lin"):
- *  divided, it would look like an English word at the end of a line. */
+ *  word before it, and "x-coordinate", "u-type", "U-238", "Jay-Z", "-ly", "24-ton", "3.0-ounce" and "925–1125"
+ *  are whole. So is a word of another language that has a hyphen of its own, in italics or in quotation marks
+ *  ("misip-lin"): divided, it would look like an English word at the end of a line. */
 const KEPT =
-  /(^\p{Ll}{1,9}-[\p{Ll}’']{1,9}$|(?<=[“‘])\p{Ll}{1,9}-[\p{Ll}’']{1,9}(?=[.,]?[”’])|[^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<![\p{L}\p{N}-])\p{Lu}[\p{L}\p{N}]{1,8}-\p{Lu}[\p{L}\p{N}]{0,8}(?![\p{L}\p{N}-])|(?<![\p{L}\p{N}-])\p{L}{2,9}-\d{1,3}(?![\p{L}\p{N}-])|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d.,-])\d{1,4}[-\u2013]\d{1,4}(?![\d-]|[.,]\d))/u;
+  /(^\p{Ll}{1,9}-[\p{Ll}’']{1,9}$|(?<=[“‘])\p{Ll}{1,9}-[\p{Ll}’']{1,9}(?=[.,]?[”’])|[^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<![\p{L}\p{N}-])\p{Lu}[\p{L}\p{N}]{1,8}-\p{Lu}[\p{L}\p{N}]{0,8}(?![\p{L}\p{N}-])|(?<![\p{L}\p{N}-])\p{L}{2,9}-\d{1,3}(?![\p{L}\p{N}-])|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,11}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}(?:\.\d{1,2})?-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d.,-])\d{1,4}[-\u2013]\d{1,4}(?![\d-]|[.,]\d))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {
