@@ -1,0 +1,15 @@
+{
+  "name": "Lily bridge",
+  "where": "A garden pond, after France",
+  "step": 4,
+  "note": "Tested as it was: the blind test missed, 97 by day (limit 93) and 93 in the evening (limit 88). Now mending the water and the lantern light, without a new drawing",
+  "day": [
+    97,
+    97
+  ],
+  "evening": [
+    93,
+    93
+  ],
+  "since": "2026-12-25T16:00:00Z"
+}

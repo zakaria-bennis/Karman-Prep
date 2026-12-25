@@ -58,6 +58,7 @@ export const PLACE_NAMES = [
   "redwoods",
   "crater-lake",
   "river-bend",
+  "lily-bridge",
   "savanna",
   "snowfield",
   "waterfall-pool",
