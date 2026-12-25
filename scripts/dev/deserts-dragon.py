@@ -99,7 +99,7 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0, leaning=0.06, alive=1.0, bare_t
         parts.append((p, f, np.full(len(p), old), np.zeros((len(p), 3)), 0))
 
     t = np.linspace(0, 1, 14)
-    belly = 0.056 * tall * (1 + 1.1 * np.exp(-t * 11) + 0.45 * np.clip((t - 0.75) / 0.25, 0, 1) ** 2 + 0.10 * np.sin(t * 7 + seed) + 0.05 * np.sin(t * 17 + 2 * seed) - 0.10 * t)
+    belly = 0.056 * tall * (1 + 1.1 * np.exp(-t * 11) + 0.12 * np.clip((t - 0.75) / 0.25, 0, 1) ** 2 + 0.10 * np.sin(t * 7 + seed) + 0.05 * np.sin(t * 17 + 2 * seed) - 0.10 * t)
     limb(np.array([0, 0, -0.15]) + t[:, None] * (lean + [0, 0, 0.15]) + (t * (1 - t))[:, None] * r.normal(0, 0.12, 3) * trunk * [1, 1, 0], belly, 0.35)
 
     def gather(own, foot, came, thick):
@@ -110,7 +110,7 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0, leaning=0.06, alive=1.0, bare_t
             end = dome[own[0]]
         else:
             # close above the trunk it parts again and again, and then the limbs run straight and long: a fan from below
-            end = foot + (goal - foot) * np.interp(n / tips, [0.002, 0.01, 0.05, 0.15, 0.4, 1], [0.50, 0.42, 0.33, 0.24, 0.15, 0.07]) * r.uniform(0.8, 1.2)
+            end = foot + (goal - foot) * np.interp(n / tips, [0.002, 0.01, 0.05, 0.15, 0.4, 1], [0.50, 0.42, 0.33, 0.21, 0.11, 0.07]) * r.uniform(0.8, 1.2)
         way = end - foot
         long = np.linalg.norm(way)
         s = np.linspace(0, 1, 5)[:, None]
@@ -123,7 +123,7 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0, leaning=0.06, alive=1.0, bare_t
             return
         if n == 1:
             up = on * 0.3 + [0, 0, 1.0]
-            p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), (0.074 if tips > 600 else 0.088) * tall * r.uniform(0.8, 1.15))
+            p, f, tone = tuft(r, path[-1], up / np.linalg.norm(up), (0.063 if tips > 1100 else 0.070 if tips > 600 else 0.088) * tall * r.uniform(0.8, 1.15))
             parts.append((p, f, np.zeros(len(p)), tone, 1))
             return
         # in two, across the way the group is widest
@@ -135,7 +135,7 @@ def grow(seed=1, tall=5.5, tips=420, spread=1.0, leaning=0.06, alive=1.0, bare_t
             gather(some, path[-1] - on * slim * 0.3, on, slim * (len(some) / n) ** 0.36)
 
     dome += lean
-    gather(np.arange(tips), lean - [0, 0, 0.1], np.array([0, 0, 1.0]), belly[-1])
+    gather(np.arange(tips), lean * 0.93, np.array([0, 0, 1.0]), belly[-1])
     p, f = baobab.grown_together(first, f"dragon {seed} wood", 0.0065 * tall)
     # knobs, folds and old wounds, all over what was one smooth piece
     lumps = desert.soft((256, 256), 6, seed + 50)
