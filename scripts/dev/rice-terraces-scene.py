@@ -34,7 +34,7 @@ def hills(x, y):
 def ground(x, y):
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
     own = paddies(x, y)
-    return np.where(y < 300, own, np.maximum(np.maximum(own, -260), hills(x, y)))
+    return np.where(y < 300, own, np.maximum(own, hills(x, y)))
 
 
 def lawn(x, y):
@@ -61,13 +61,13 @@ shore = p.sum("ADD", p.number("foot"), ragged)
 water = p.ramp(p.sum("ADD", shore, 0.5), (0.49, 0.0), (0.51, 1.0))
 damp = p.ramp(p.sum("ADD", shore, 0.7), (0.38, 0.0), (0.70, 1.0))  # the wet foot of every wall
 earth = p.mix(0.5, p.scan("red_laterite_soil_stones", "diff", 3.1), p.scan("red_laterite_soil_stones", "diff", 1.1, 1.1))
-earth = p.mix(1.0, p.tone(earth, 0.500, 1.0, 0.95), p.ramp(p.number("blot"), (0.2, 0.62), (0.8, 1.30)), "MULTIPLY")
+earth = p.mix(1.0, p.tone(earth, 0.500, 0.78, 0.80), p.ramp(p.number("blot"), (0.2, 0.62), (0.8, 1.30)), "MULTIPLY")
 earth = p.mix(damp, earth, p.tone(earth, 0.5, 1.10, 0.45))
 turf = p.mix(0.5, p.scan("leafy_grass", "diff", 1.9), p.scan("leafy_grass", "diff", 5.3, 0.8))
-turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.66, 0.85)), p.tone(turf, 0.535, 1.0, 0.85), p.tone(turf, 0.47, 0.75, 0.90))  # some of it is last year's straw
+turf = p.mix(p.ramp(p.relief("leafy_grass", 7.7, 1.9), (0.42, 0.0), (0.66, 0.85)), p.tone(turf, 0.565, 0.95, 0.80), p.tone(turf, 0.515, 0.70, 0.85))  # some of it is last year's straw
 # grass keeps to the trodden top and the upper half of a wall; below it the earth is cut fresh every winter
-grows = p.sum("ADD", p.sum("ADD", p.relief("leafy_grass", 2.9, 0.7), p.sum("MULTIPLY", p.number("blot"), 0.65)), p.sum("ADD", p.sum("MULTIPLY", p.number("rise"), 0.12), p.sum("MULTIPLY", p.number("wild"), 0.5)))
-soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.72, 0.0), (0.98, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.85))), earth, turf)
+grows = p.sum("ADD", p.sum("ADD", p.relief("leafy_grass", 2.9, 0.7), p.sum("MULTIPLY", p.number("blot"), 1.05)), p.sum("ADD", p.sum("MULTIPLY", p.number("rise"), 0.12), p.sum("MULTIPLY", p.number("wild"), 0.5)))
+soil = p.mix(p.sum("MULTIPLY", p.ramp(grows, (0.80, 0.0), (1.06, 0.95)), p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", damp, 0.85))), earth, turf)
 deep = p.mix(p.number("own"), (0.072, 0.046, 0.026, 1), (0.120, 0.088, 0.055, 1))  # the mud on the bottom, through a hand of water
 deep = p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", p.number("own"), 17.3)), (0.80, 0.0), (0.82, 0.55)), deep, (0.070, 0.082, 0.030, 1))  # and some are green with weed
 deep = p.mix(1.0, deep, p.ramp(p.relief("red_laterite_soil_stones", 4.3, 0.2), (0.3, 0.78), (0.7, 1.22)), "MULTIPLY")
@@ -105,8 +105,8 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 back.data.materials.append(p.m)
 
 # ---- grass on the walls, hanging over their edges; the trodden middle of the path stays bare
-green = dict(hue=0.545, sat=0.85, value=1.0, straw=(0.30, 0.22, 0.10))
-blade, tuft = m.leaves("grass_medium_01", dry=0.22, through=0.45, **green), m.leaves("grass_medium_02", dry=0.40, through=0.45, **green)
+green = dict(hue=0.555, sat=0.95, value=1.15, straw=(0.30, 0.22, 0.10))
+blade, tuft = m.leaves("grass_medium_01", dry=0.10, through=0.45, **green), m.leaves("grass_medium_02", dry=0.25, through=0.45, **green)
 young = m.leaves("grass_medium_01", hue=0.535, sat=1.05, value=1.5, through=0.55, dry=0.0, vary=0.6)
 low = m.plants("grass_medium_01", r"01_(large|mid|tall)_._LOD1")
 thin = m.plants("grass_medium_01", r"01_(large|mid|tall)_._LOD2")
@@ -114,7 +114,7 @@ bent = m.plants("grass_medium_02", r"02_[bcd]$")
 for near, far, apart, wide, kind in ((76, 135, 0.17, 0.13, low), (135, 250, 0.24, 0.19, thin)):
     x, y = m.places(near, far, apart, HALF, 2)
     foot, rise, rim, bush = (paddies.field(k, x, y) for k in ("foot", "rise", "rim", "wild"))
-    lush = np.clip(0.42 + 0.34 * over(small, x, y, 160) + 0.22 * over(tiny, x, y, 31), 0.03, 1)
+    lush = np.clip(0.62 + 0.42 * over(small, x, y, 160) + 0.22 * over(tiny, x, y, 31), 0.03, 1)
     ok = (foot < -0.06) & (rng.uniform(size=len(x)) < np.maximum(lush * np.where(rise > 0.5, 1.0, np.where(rise > 0.02, 0.45, 0.60)), bush * 0.9))
     x, y, bush = x[ok], y[ok], bush[ok]
     ok = m.seen(x, y, ground, EYE, 0.4, 0.3)

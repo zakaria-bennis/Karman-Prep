@@ -48,7 +48,7 @@ def free(x, y):
     lean = x + 0.42 * (y - 150)
     weave = 21 * np.exp(-(((lean - 22) / 24) ** 2)) + 15 * np.exp(-(((lean + 62) / 19) ** 2)) + 17 * np.exp(-(((lean - 96) / 21) ** 2)) - 9
     weave = weave + 6.5 * over(blot, x, y * 0.35 + 100, 460) + 1.6 * over(small, x + 50, y * 0.6, 420)
-    top = 23 + 0.105 * x + 2.0 * over(blot, x + 300, 0 * x, 1500)
+    top = 20 + 0.085 * x + 2.0 * over(blot, x + 300, 0 * x, 1500)
     up = (y + weave * np.clip((crest(x) + 30 - y) / 90, 0, 1) - 74) / (crest(x) - 74)
     h = top * up + 0.10 * over(small, x, y, 210)
     h = h + 0.75 * np.sin(h * 0.9 + 1.6 * over(blot, x, y + 300, 1100))  # broad shelves between steep flights
