@@ -25,6 +25,7 @@ import {
   onlyMarksDiffer,
   opening,
   printedLength,
+  reversal,
   shortMath,
   slanted,
   startsWithNumeral,
@@ -386,12 +387,20 @@ function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
   // "a secret." is quoted without its period
   const italics = italicWords([choice]).map((w) => w.replace(/[.,;:]$/, ""));
   const cutAway = (gap: string) => /[\p{L}\p{N}]/u.test(gap.replace(/<[^>]*>/g, ""));
+  /** Dots for the words left out before a piece, but never for the "not" that belongs to it. */
+  const before = (n: Lit, last?: Lit) => {
+    const gap = choice.slice(last?.at.end ?? 0, n.at.start);
+    const kept = reversal(gap);
+    const cut = gap.replace(/<[^>]*>/g, "");
+    const rest = cut.slice(0, cut.length - kept.length);
+    if (last) return `${kept && !rest.trim() ? " " : between(rest)}${kept}`;
+    return `${cutAway(rest) ? "…\u00a0" : ""}${kept}`;
+  };
   return (
     <span data-slant={told.some((n) => slanted(n.words)) || undefined}>
-      {cutAway(choice.slice(0, told[0].at.start)) && "…\u00a0"}
       {told.map((n, i) => (
         <span key={n.id}>
-          {i > 0 && between(choice.slice(told[i - 1].at.end, n.at.start))}
+          {before(n, told[i - 1])}
           <mark
             className={styles.tinted}
             data-tint={n.tone}

@@ -4,6 +4,7 @@ import {
   joined,
   mathOf,
   onlyMarksDiffer,
+  reversal,
   shortMath,
   slanted,
   startsWithNumeral,
@@ -162,5 +163,19 @@ describe("the opening of a long choice", () => {
     expect(opening(title)).toBe(
       "The critic praises the many songs of the film <i>A Night at the Lake</i>\u00a0…"
     );
+  });
+});
+
+describe("the words before a quoted piece", () => {
+  it("keeps a not that belongs to the piece", () => {
+    expect(reversal("Historians before 1750 did not account for ")).toBe("not account for ");
+    expect(reversal("The museum didn’t say ")).toBe("didn’t say ");
+    expect(reversal("The first is, unlike Ann’s <i>")).toBe("unlike Ann’s ");
+  });
+  it("leaves out a not of another clause, and every other word", () => {
+    expect(reversal("It is not old, and the owner sold ")).toBe("");
+    expect(reversal("The painter bought a few cans of ")).toBe("");
+    expect(reversal("The notes say that ")).toBe("");
+    expect(reversal("The film Instructions Not Included ")).toBe("");
   });
 });
