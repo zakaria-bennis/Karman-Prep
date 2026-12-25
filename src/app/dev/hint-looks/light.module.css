@@ -1,4 +1,4 @@
-/* The bulb on the Hint button, its cord, and the thread of light that runs to the hint. */
+/* The bulb on the Hint button, its cord, and the light it gives. */
 .bulb {
   order: -1;
   flex: none;
@@ -44,29 +44,21 @@
   opacity: 0.8;
 }
 
-.thread {
+/* The lamp's light over the page. By night it adds to what it falls on; by day, when nothing can be made
+   brighter, it warms it. Words under it stay as dark or as light as they were. */
+.glow {
   position: fixed;
   z-index: 2147483000;
   inset: 0;
+  display: none;
   width: 100%;
   height: 100%;
-  opacity: 0;
   pointer-events: none;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  mix-blend-mode: screen;
 }
-.core {
-  stroke: var(--thread);
-  stroke-width: 2;
+.glow[data-on] {
+  display: block;
 }
-.soft {
-  stroke: var(--gold);
-  stroke-width: 8;
-  opacity: 0.45;
-  filter: blur(4px);
-}
-.thread circle {
-  fill: var(--thread);
-  filter: drop-shadow(0 0 5px var(--gold)) drop-shadow(0 0 10px var(--gold));
+:global(html[data-kp-mode="light"]) .glow {
+  mix-blend-mode: multiply;
 }

@@ -16,12 +16,12 @@ import { LAYOUT_SAMPLES } from "../explanation-layouts/samples";
 import systems from "../explanation-layouts/skills/m-solving-systems.json";
 import { Focus, type Spot } from "./Focus";
 import { PullBulb } from "./PullBulb";
-import { Thread, type Touch } from "./Thread";
+import { Glow, type Touch } from "./Glow";
 import styles from "./looks.module.css";
 
 // Three hints under the answers, on yellow glass with the level check's light round it, and the words each
-// one is about highlighted on the question. A pull of the cord lights the bulb on the Hint button; the light
-// runs along a thread to the hint and goes on round it (founder, 2026-12-25). ?q=word|math
+// one is about highlighted on the question. A pull of the cord lights the bulb on the Hint button, and part of the
+// screen with it; the hint draws that light in, and it goes on round the hint (founder, 2026-12-25). ?q=word|math
 
 type Hint = { say: string; spots: Spot[] };
 const HINTS: Record<"word" | "math", Hint[]> = {
@@ -132,7 +132,7 @@ export default function HintLooks({ sample, start }: Props) {
           at.place
         )}
       {!still && (
-        <Thread
+        <Glow
           run={n > start ? n : 0}
           card={() => card.current}
           onArrive={(touch) => setLit({ n, ...touch })}
@@ -177,7 +177,7 @@ function Hints({ card, hints, lit, still }: HintsProps) {
     el.style.setProperty("--y", `${y}px`);
     el.dataset.opening = "";
     const open = el.animate([{ "--hint-open": "0px" }, { "--hint-open": `${far}px` }], {
-      duration: 520,
+      duration: 720,
       easing: "cubic-bezier(0.3, 0.6, 0.3, 1)",
     });
     const done = () => delete el.dataset.opening;
@@ -195,7 +195,12 @@ function Hints({ card, hints, lit, still }: HintsProps) {
       aria-label="Hints"
     >
       {on && (
-        <i className={styles.orbit} style={{ animationDelay: `${-turn * 5}s` }} aria-hidden="true">
+        <i
+          className={styles.orbit}
+          data-new={!first && !still ? "" : undefined}
+          style={{ animationDelay: `${-turn * 5}s, 0.5s` }}
+          aria-hidden="true"
+        >
           <b />
         </i>
       )}
