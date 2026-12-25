@@ -1,6 +1,6 @@
 """Makes what the page loads (public/gallery/) from what bake.py worked out.
 
-    MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py [hall 1 2 ...]
+    MUSEUM_BAKED=<folder> uv run --with numpy --with pillow --with opencv-python-headless python pack.py [hall plunge 1 2 ...]
 
 A mesh or a track is one deflated file: the length of its header, the header (JSON), then its numbers. Light is kept as
 the square root of itself over LIGHT, so that eight bits are enough in the dark too.
@@ -127,6 +127,17 @@ if __name__ == "__main__":
         light("far", "far", {"": 512})
         for n in ("wall", "ceiling", "floor", "far"):
             mesh(n, n)
+    if "plunge" in want:
+        # the way in through the roof (plunge.py)
+        light("roof", "roof", {"": 1024, "-s": 512})
+        light("rim", "rim", {"": 512, "-s": 512})
+        light("rubble", "rubble", {"": 1024, "-s": 512})
+        for n in ("roof", "rim", "rubble"):
+            mesh(n, n)
+        for n in ("fall", "burst"):
+            track(n, n)
+        under = np.load(os.path.join(SRC, "plunge-under.npy"))
+        Image.fromarray(np.round(np.clip(under, 0, 1) * 255).astype(np.uint8)).convert("RGB").save(os.path.join(TO, "rubble-under.webp"), quality=80, method=6)
     for k, key in enumerate(KEYS, 1):
         if str(k) in want:
             light(f"still{k}", key + "-still", {"": 2048, "-s": 1024}, quality=82)

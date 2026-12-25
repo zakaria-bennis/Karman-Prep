@@ -4,7 +4,7 @@
  * are added live: the hall's picture in the polished floor, the shadow of what moves, and the lines the pens draw.
  */
 
-import { SLAB } from "./plan";
+import { UNDER } from "./plan";
 
 /** Light is kept as the square root of itself over this (LIGHT in scripts/dev/museum/pack.py). */
 const LIGHT = { day: 3, dusk: 1.5 };
@@ -13,7 +13,6 @@ const LIGHT = { day: 3, dusk: 1.5 };
 export const VERT = /* glsl */ `
 attribute vec2 light;
 uniform vec3 uMid, uHalf;
-uniform float uRound;
 varying vec2 vLight;
 varying vec3 vAt, vWorld;
 #ifdef MOVES
@@ -36,10 +35,6 @@ void main() {
   vGrown = part.y / 255.0 - mix(texelFetch(uPoses, ivec2(m + 2, f), 0).x, texelFetch(uPoses, ivec2(m + 2, f + 1), 0).x, t);
 #endif
   vAt = at;
-#ifdef SLAB
-  /* the round wall unrolled: the page above ends in a straight line */
-  at = vec3(atan(at.x, uRound - at.z) * uRound, at.y, uRound - length(vec2(at.x, uRound - at.z)));
-#endif
   vLight = light;
   vec4 world = modelMatrix * vec4(at, 1.0);
   vWorld = world.xyz;
@@ -48,7 +43,7 @@ void main() {
 `;
 
 /** Blender's own film curve (AgX: Troy Sobotka; the short form by Benjamin Wrensch, MIT), a little firmer. */
-const FILM = /* glsl */ `
+export const FILM = /* glsl */ `
 vec3 film(vec3 c) {
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772,
            0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
@@ -87,11 +82,13 @@ vec3 shade(vec3 at) {
 #endif
 #ifndef MOVES
 uniform vec3 uEye;
-/* the open ceiling round a visitor who falls in: the way they look, and how far ahead its edge is (0: closed) */
-uniform vec3 uHole;
-#ifdef SLAB
-uniform vec2 uStrip;
-#endif
+/* the hole in the ceiling: where its middle is, how wide it is (0: closed), and which way the wall is */
+uniform vec4 uHole;
+bool torn(float off) {
+  vec2 q = vWorld.xz - uHole.xy;
+  float a = atan(q.y, q.x);
+  return length(q) < uHole.z + off + 0.07 * sin(a * 7.0) + 0.05 * sin(a * 13.0 + 1.0);
+}
 /* the lamp over the exhibit, and what moves in front of it */
 uniform highp sampler2D uCast;
 uniform mat4 uCastFrom;
@@ -122,16 +119,17 @@ float unshaded(vec3 p) {
 #ifdef FLOOR
 uniform sampler2D uMirror;
 uniform vec2 uSize;
+/* the shadow the rubble lays on the floor */
+uniform sampler2D uUnder;
+uniform float uSettled;
 #endif
 
 void main() {
 #ifdef MOVES
   if (vGrown > 0.0) discard;
 #endif
-#ifdef SLAB
-  if (vAt.y < uStrip.x || vAt.y > uStrip.y) discard;
-#elif !defined(MOVES)
-  if (vWorld.y > ${SLAB.under} && dot(vWorld.xz - uEye.xz, uHole.xy) < uHole.z) discard;
+#ifdef HALL
+  if (uHole.z > 0.0 && vAt.y > ${UNDER} && torn(0.0)) discard;
 #endif
 #ifdef FLOOR
   /* the floor is not in its own picture */
@@ -146,7 +144,18 @@ void main() {
 #ifndef MOVES
   c *= unshaded(vAt);
 #endif
+#ifdef ROOF
+  /* its walls stand in the clouds; where it is broken, the dark of the hall below */
+  c = mix(c, mix(vec3(0.06, 0.08, 0.16), vec3(0.95, 1.0, 1.1), uDay), smoothstep(1.0, -9.0, vAt.y));
+  if (uHole.z > 0.0 && vAt.y > 2.0 && torn(-0.12)) c = mix(vec3(0.10, 0.055, 0.025), vec3(0.16, 0.12, 0.08), uDay);
+#endif
 #ifdef FLOOR
+  if (uSettled > 0.0) {
+    vec2 q = vWorld.xz - uHole.xy;
+    float a = uHole.w;
+    q = vec2(cos(a) * q.x + sin(a) * q.y, cos(a) * q.y - sin(a) * q.x) / 6.4 + 0.5;
+    if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) c *= 1.0 - uSettled * texture2D(uUnder, q).r;
+  }
   /* waxed wood: the hall stands in it, softly, and more so toward the far end */
   vec3 eye = uEye - vWorld;
   float far = length(eye), facing = eye.y / far;

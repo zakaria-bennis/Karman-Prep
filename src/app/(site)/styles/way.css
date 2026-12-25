@@ -1,5 +1,5 @@
-/* The way into the museum and out of it (lib/gallery/way.ts). Two boxes the size of the screen: the hall below the page the
-   visitor is on (.way-below), and the page they came from above the hall (.way-above). */
+/* The way into the museum and out of it (lib/gallery/way.ts). Two boxes the size of the screen: the way down below
+   the page the visitor is on (.way-below), and the page they came from above the hall (.way-above). */
 .ks .way {
   position: fixed;
   z-index: 400;
@@ -19,18 +19,21 @@
   clip-path: inset(100% 0 0 0);
 }
 .ks .way-above {
-  translate: 0 -101%;
-  will-change: translate;
+  visibility: hidden;
+}
+.ks .way-above > div {
+  width: 100%;
+  height: 100%;
   background: #dfe9f5 url("/valley/still-day.webp") center / cover;
 }
-.ks[data-mode="dark"] .way-above {
+.ks[data-mode="dark"] .way-above > div {
   background: #3a2440 url("/valley/still-dusk.webp") center / cover;
 }
 @media (orientation: portrait) {
-  .ks .way-above {
+  .ks .way-above > div {
     background-image: url("/valley/still-day-tall.webp");
   }
-  .ks[data-mode="dark"] .way-above {
+  .ks[data-mode="dark"] .way-above > div {
     background-image: url("/valley/still-dusk-tall.webp");
   }
 }
@@ -39,9 +42,12 @@
 .ks[data-way="wait"] {
   cursor: progress;
 }
-/* the page goes up as one thing */
+/* the page rushes past as one thing, and gives the screen nothing more to scroll */
+.ks[data-way="fall"] {
+  overflow: clip;
+}
 .ks[data-way="fall"] > :not(.way, script, style, noscript) {
-  will-change: translate;
+  will-change: scale;
 }
 /* the cookie note, which sits outside #ks, waits until the visitor has arrived */
 :root:has(.ks:is([data-way="fall"], [data-way="rise"])) .kc {

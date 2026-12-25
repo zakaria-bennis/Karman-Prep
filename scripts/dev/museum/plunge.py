@@ -2,7 +2,7 @@
 there's actually debris, and then landing"): the round building as it is seen from the sky, and the piece of ceiling the
 visitor breaks through, whose parts fall by the laws of physics.
 
-    MUSEUM_HOUR=day|dusk MUSEUM_BAKED=<folder> blender -b -P plunge.py -- <roof | rubble | rim | film | look ...>
+    MUSEUM_HOUR=day|dusk MUSEUM_BAKED=<folder> blender -b -P plunge.py -- <size> <roof | rubble | rim | film | look-roof | look-rubble ...>
 
 Lengths are meters. The roof stands in the museum's own frame, its middle at the middle of the round hall. The broken
 ceiling has a frame of its own: right below the visitor on the floor, x along the hall, y toward the wall, z up.
@@ -28,6 +28,7 @@ FPS = 30
 LONG = 3.0  # seconds of falling, until the last piece lies still
 BURST = 1.6
 FREE = 9  # sixtieths of a second
+SIZE = next((int(a) for a in B.args if a.isdigit()), 512)  # of the pictures, in pixels
 
 
 # ---------- the building from above ----------
@@ -493,7 +494,7 @@ def rubble():
         bpy.context.view_layer.update()
         b = B.flatten([(o, i) for i, o in enumerate(parts)], e.matrix_world.inverted(), "rubble")
         if uv is None:
-            B.unwrap(b, 1024, "rubble")
+            B.unwrap(b, SIZE, "rubble")
             uv = np.empty(len(b.data.loops) * 2, np.float32)
             b.data.uv_layers["light"].data.foreach_get("uv", uv)
             part = B.number(b, "part", np.int32)
@@ -508,7 +509,7 @@ def rubble():
             B.save_mesh(b, "rubble", local, part=part, grow=np.zeros(len(part), np.float32))
         else:
             b.data.uv_layers.new(name="light").data.foreach_set("uv", uv)
-        c = B.bake(b, 1024, 40, "MATT")
+        c = B.bake(b, SIZE, 40, "MATT")
         best = c if best is None else np.maximum(best, c)
         bpy.data.objects.remove(b)
     B.keep("rubble", best)
@@ -535,7 +536,7 @@ def rim():
     o = bpy.data.objects.new("hole", d)
     bpy.context.scene.collection.objects.link(o)
     o.matrix_world = e.matrix_world @ Matrix.Translation((0, 0, 6.2))
-    still_(parts, "rim", 1024, e.matrix_world.inverted())
+    still_(parts, "rim", SIZE, e.matrix_world.inverted())
 
 
 def roof():
@@ -544,7 +545,7 @@ def roof():
     skylight()
     from_above()
     bpy.context.view_layer.update()
-    still_([o for o in bpy.context.scene.objects if o.type in ("MESH", "CURVE") and not o.hide_render], "roof", 2048)
+    still_([o for o in bpy.context.scene.objects if o.type in ("MESH", "CURVE") and not o.hide_render], "roof", SIZE)
 
 
 def look(what):
@@ -553,12 +554,12 @@ def look(what):
     out = os.environ["MUSEUM_LOOK"]
     if what == "roof":
         building()
-        s = H.engine(900, 900, 40)
+        s = H.engine(SIZE, SIZE, 32)
         skylight()
         views = [("high", from_above(90)), ("low", from_above(17))]
     else:
         e = in_the_hall()
-        s = H.engine(1000, 700, 40)
+        s = H.engine(SIZE, SIZE * 7 // 10, 32)
         parts = pieces()
         t = np.load(os.path.join(B.OUT, "trackfall.npz"))["track"]
         views = []
@@ -580,7 +581,9 @@ def look(what):
 
 
 if __name__ == "__main__":
-    for what in sys.argv[sys.argv.index("--") + 1 :]:
+    for what in B.args:
+        if what.isdigit():
+            continue
         clear()
         bpy.context.preferences.addons["cycles"].preferences.kernel_optimization_level = "OFF"
         H._made.clear()

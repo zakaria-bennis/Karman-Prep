@@ -74,6 +74,8 @@ export interface Pose {
   tall: number;
   /** The picture's middle above the eye, in half-heights: upright lines stay upright. */
   lift: number;
+  /** 0 looks level, negative looks down. Radians. */
+  pitch: number;
 }
 
 const EYE = 1.55;
@@ -101,6 +103,7 @@ export function at(k: number, aspect: number, room: Room): Pose {
       yaw: narrow ? 1.12 : 0.8,
       tall: narrow ? 0.62 : 0.46,
       lift: narrow ? 0.02 : 0.05,
+      pitch: 0,
     };
   }
   const turn = k * BAY;
@@ -109,7 +112,15 @@ export function at(k: number, aspect: number, room: Room): Pose {
     const [top, bottom] = room;
     const h = Math.max(2.12 / aspect, (high - low + 0.12) / (bottom - top));
     const middle = (low + high) / 2 + ((top + bottom) / 2 - 0.5) * h;
-    return { turn, out: OUT, y: EYE, yaw: 0, tall: h / 2 / OUT, lift: (middle - EYE) / (h / 2) };
+    return {
+      turn,
+      out: OUT,
+      y: EYE,
+      yaw: 0,
+      tall: h / 2 / OUT,
+      lift: (middle - EYE) / (h / 2),
+      pitch: 0,
+    };
   }
   /* the exhibit's frame on the left, the frame its words hang in on the right */
   const h = Math.max(3.3, 5.1 / aspect);
@@ -120,63 +131,113 @@ export function at(k: number, aspect: number, room: Room): Pose {
     yaw: 0,
     tall: h / 2 / OUT,
     lift: (1.72 - EYE) / (h / 2),
+    pitch: 0,
   };
 }
 
 /*
- * The way in and out is straight through the ceiling (founder, 2026-12-25: "literally fall through the ceiling of the
- * museum"). The page the visitor comes from lies on top of the museum, as the floor above. Right ahead of them the ceiling
- * is open, and its thick edge is dressed like the wall: a cornice, then carved panels (scene.ts, slab). They drop at the
- * pace of a real fall, looking straight ahead all the while, and land where they would stand anyway; leaving is one jump
- * back up, the same way.
+ * The way in and out is through the clouds and the roof (founder, 2026-12-25: "falling down through the clouds and then
+ * crashing into the ceiling ... there's actually debris, and then landing", short enough that it "doesn't actually make
+ * the user wait too long"). The page the visitor comes from hangs high above the museum. They drop out of it looking
+ * straight down, the round roof grows below them, it breaks, and they come down among its pieces and look up at the hall.
+ * Leaving is the same way back: through the roof, looking down at what gets smaller, into the page they came from.
  */
-/** The slab's lower side, and the two strips of wall that dress its edge, from the top down (hall.py: heights there). */
-export const SLAB: { under: number; strips: [number, number][] } = {
-  under: 4.02,
-  strips: [
-    [3.04, 3.64],
-    [0.04, 0.962],
-  ],
-};
-/** Its upper side, where the page lies. */
-export const FLOOR_ABOVE = SLAB.strips.reduce((y, [lo, hi]) => y + hi - lo, SLAB.under);
-/** The cornice stands out this far at its top (ornament.py, CROWN). */
-const LEDGE = 0.19;
+/** The eye's height as it meets the roof; the hall's lower side of it, where the hole begins; how wide that is. */
+export const ROOF = 5.2;
+export const UNDER = 4.02;
+export const HOLE = 1.5;
 const PULL = 9.8;
-
-/** How far ahead of the visitor the slab's edge is: it passes as large on a phone as on a wide screen. */
-export const ahead = (pose: Pose) => clamp(1.25 / pose.tall, 1.6, 3.4) + LEDGE;
-/** Half the picture's height, in meters, at the slab's edge. */
-const half = (pose: Pose) => pose.tall * (ahead(pose) - LEDGE);
-/** The eye's height at which the page above just fills the picture. */
-const above = (pose: Pose) => FLOOR_ABOVE + half(pose) * (1 - pose.lift);
-/** Where the page's lower end is in the picture: 1 at its bottom, 0 once it has gone over the top. */
-export const lid = (pose: Pose) => clamp((1 + pose.lift - (FLOOR_ABOVE - pose.y) / half(pose)) / 2);
-
-/** How long the fall takes, in seconds. */
-const drop = (pose: Pose) => Math.sqrt((2 * (above(pose) - pose.y)) / PULL);
+/** Straight down, all but a little, and the wide view up there. */
+const DOWN = -1.5;
+const WIDE = 0.82;
+/** Seconds in the air above the roof, each way, and the speed there, in meters a second. */
+const SKY = { in: 0.86, out: 0.7, pace: 88 };
+/** The page is gone, or back, in this part of a second. */
+const PAGE = 0.3;
+/** The roof takes the speed away; for a moment everything slows. */
+const HIT = 5;
+const SLOW = { for: 0.16, pace: 0.32 };
 /** On the feet, until the knees are straight again. */
-const KNEES = 0.62;
-/** The crouch before the jump. */
-const CROUCH = 0.2;
-export const landed = (pose: Pose) => drop(pose) + KNEES;
-export const risen = (pose: Pose) => CROUCH + drop(pose);
+const KNEES = 0.6;
+/** The crouch before the jump, and from there to the roof. */
+const CROUCH = 0.16;
+const JUMP = 0.42;
+/** How long the pieces take to float back and close the ceiling. */
+export const MEND = 1.9;
+
+/** One moment of the way. */
+export interface Passage {
+  pose: Pose;
+  /** Above the roof, among the clouds. */
+  sky: boolean;
+  /** Seconds since the roof broke, in the pieces' own time; negative while it is whole. */
+  broken: number;
+  /** Seconds since the feet touched the floor; negative before. */
+  floor: number;
+  /** How much of the page is there: 1 all of it, 0 none. */
+  page: number;
+}
+
+/** From the roof to the floor. */
+const drop = (pose: Pose) => (Math.sqrt(HIT * HIT + 2 * PULL * (ROOF - pose.y)) - HIT) / PULL;
+/** The pieces' own time, `t` seconds after the blow. */
+const slowed = (t: number) =>
+  t < 0 ? t : t < SLOW.for ? t * SLOW.pace : t - SLOW.for * (1 - SLOW.pace);
+const touches = (pose: Pose) => SKY.in + drop(pose) + SLOW.for * (1 - SLOW.pace);
+
+export const landed = (pose: Pose) => touches(pose) + KNEES;
+export const risen = (_: Pose) => CROUCH + JUMP + SKY.out;
+
+/** Between looking down from the sky (0) and standing in the hall (1). */
+const facing = (pose: Pose, y: number, e: number): Pose => ({
+  ...pose,
+  y,
+  pitch: DOWN * (1 - e),
+  tall: between(WIDE, pose.tall, e),
+  lift: pose.lift * e,
+});
 
 /** `t` seconds after the page lets go; the visitor ends up standing at `pose`. */
-export function landing(t: number, pose: Pose): Pose {
-  const s = t - drop(pose);
-  if (s < 0) return { ...pose, y: above(pose) - (PULL * t * t) / 2 };
-  /* the legs take it: quickly down, softly up */
-  const u = clamp(s / KNEES);
-  return { ...pose, y: pose.y - 0.42 * Math.sin(Math.PI * Math.pow(u, 0.62)) * (1 - u) };
+export function landing(t: number, pose: Pose): Passage {
+  const broken = slowed(t - SKY.in);
+  const floor = t - touches(pose);
+  let y: number;
+  if (broken < 0) y = ROOF + (SKY.in - t) * SKY.pace;
+  else if (floor < 0) y = ROOF - HIT * broken - (PULL * broken * broken) / 2;
+  else {
+    /* the legs take it: quickly down, softly up */
+    const u = clamp(floor / KNEES);
+    y = pose.y - 0.42 * Math.sin(Math.PI * Math.pow(u, 0.62)) * (1 - u);
+  }
+  const e = smooth((t - SKY.in - 0.1) / (landed(pose) - SKY.in - 0.22));
+  return { pose: facing(pose, y, e), sky: broken < 0, broken, floor, page: 1 - clamp(t / PAGE) };
 }
 
-/** `t` seconds after setting off: a short crouch, and one jump that is spent exactly at the page above. */
-export function rising(t: number, pose: Pose): Pose {
-  if (t < CROUCH) return { ...pose, y: pose.y - 0.16 * Math.sin((Math.PI * t) / CROUCH) };
-  const left = Math.max(0, risen(pose) - t);
-  return { ...pose, y: above(pose) - (PULL * left * left) / 2 };
+/** `t` seconds after setting off: a short crouch, one jump through the ceiling, and up through the clouds. */
+export function rising(t: number, pose: Pose): Passage {
+  const up = t - CROUCH;
+  const broken = up - JUMP;
+  let y: number;
+  if (up < 0) y = pose.y - 0.16 * Math.sin((Math.PI * t) / CROUCH);
+  else if (broken < 0) y = pose.y + (ROOF - pose.y) * Math.pow(up / JUMP, 1.6);
+  else {
+    /* the speed of the jump grows into the speed of the sky */
+    const from = (1.6 * (ROOF - pose.y)) / JUMP;
+    const u = Math.min(broken, SKY.out);
+    y = ROOF + from * u + ((SKY.pace * 1.7 - from) * u * u) / (2 * SKY.out);
+  }
+  const e = 1 - smooth(t / (CROUCH + JUMP));
+  return {
+    pose: facing(pose, y, e),
+    sky: broken >= 0,
+    broken,
+    floor: -1,
+    page: clamp((t - risen(pose) + PAGE) / PAGE),
+  };
 }
+
+/** Landed: the pieces float back up and the ceiling is whole again. How far into their fall they are, `t` seconds on. */
+export const mending = (t: number, fell: number) => fell * (1 - smooth(t / MEND));
 
 const between = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -197,5 +258,6 @@ export function stand(p: number, aspect: number, room: Room): Pose {
     yaw: between(a.yaw, b.yaw, e),
     tall: between(a.tall, b.tall, e),
     lift: between(a.lift, b.lift, e),
+    pitch: 0,
   };
 }

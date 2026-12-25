@@ -17,28 +17,17 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderTarget,
   type IUniform,
   type Texture,
   type WebGLRenderer,
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
+import { Breach, type Broken } from "./breach";
 import { sheet, solid, track, type Solid, type Track } from "./files";
 import { CAST_FRAG, FRAG, INK_FRAG, INK_VERT, VERT } from "./paint";
-import {
-  BAY,
-  FLOOR_ABOVE,
-  RADIUS,
-  SLAB,
-  STOPS,
-  WORKS,
-  ahead,
-  apart,
-  lap,
-  smooth,
-  type Pose,
-  type WorkKey,
-} from "./plan";
+import { BAY, RADIUS, STOPS, WORKS, apart, lap, smooth, type Pose, type WorkKey } from "./plan";
 
 export type Hour = "day" | "dusk";
 type Uniforms = Record<string, IUniform>;
@@ -64,8 +53,8 @@ export interface Moment {
   day: number;
   /** Where the pointer leans the view, -1 to 1 each way. */
   lean: [number, number];
-  /** The visitor is on the way through the ceiling. */
-  through?: boolean;
+  /** The ceiling is broken, or about to be: what is seen of that, and the place it happens at. */
+  broken?: Broken & { turn: number; out: number };
 }
 
 interface Work {
@@ -93,8 +82,8 @@ const plainShade = () => {
 export class Museum {
   private scene = new Scene();
   private hall = new Group();
-  /** The edge of the open ceiling, seen on the way through it. */
-  private slab = new Group();
+  private breach: Breach;
+  private hour: Hour = "day";
   private camera = new PerspectiveCamera(40, 1, 0.2, 60);
   private lamp = new PerspectiveCamera(68, 1, 0.5, 9);
   private castScene = new Scene();
@@ -131,8 +120,8 @@ export class Museum {
     this.lamp.updateMatrixWorld();
     this.shared = {
       uEye: { value: new Vector3() },
-      uHole: { value: new Vector3() },
-      uRound: { value: RADIUS },
+      uHole: { value: new Vector4() },
+      uSettled: { value: 0 },
       uDay: { value: 1 },
       uRaw: { value: 0 },
       uMirror: { value: null },
@@ -143,7 +132,15 @@ export class Museum {
       },
       uLamp: { value: LAMP },
     };
-    this.scene.add(this.hall, this.slab);
+    this.camera.rotation.order = "YXZ";
+    this.breach = new Breach({
+      shared: this.shared,
+      signal: this.gone.signal,
+      lit: this.lit,
+      light: (name, into) => this.light(name, this.fit(name), into, this.hour),
+      stand: (s, uniforms, defines) => this.stand(s, uniforms, defines),
+    });
+    this.scene.add(this.hall, this.breach.group, this.breach.sky);
   }
 
   static async load(
@@ -163,6 +160,7 @@ export class Museum {
   }
 
   private async build(hour: Hour) {
+    this.hour = hour;
     const { signal } = this.gone;
     const parts = await Promise.all(
       HALL.map(async (name) => {
@@ -189,22 +187,6 @@ export class Museum {
         );
       this.bays.push({ group, uniforms });
       this.hall.add(group);
-    }
-    const { s, own } = parts[0];
-    let top = FLOOR_ABOVE;
-    for (const [lo, hi] of SLAB.strips) {
-      for (const side of [-1, 0, 1]) {
-        const none: Uniforms = {
-          uShadeDay: { value: this.none },
-          uShadeDusk: { value: this.none },
-          uCasts: { value: 0 },
-          uStrip: { value: new Vector2(lo, hi) },
-        };
-        const strip = this.stand(s, { ...own, ...none }, { HALL: "", SLAB: "" });
-        strip.position.set((side - 0.22) * BAY * RADIUS, top - hi, 0);
-        this.slab.add(strip);
-      }
-      top -= hi - lo;
     }
     await this.renderer.compileAsync(this.scene, this.camera);
   }
@@ -242,6 +224,12 @@ export class Museum {
     );
     m.frustumCulled = false;
     return m;
+  }
+
+  /** Brings what the way through the roof needs: the pieces with one of their two films, and the museum from above. */
+  async open(film: "fall" | "burst", roof: boolean) {
+    await Promise.all([this.breach.bring(film), roof && this.breach.bringRoof()]);
+    if (!this.gone.signal.aborted) await this.renderer.compileAsync(this.scene, this.camera);
   }
 
   has = (key: WorkKey) => this.works.has(key);
@@ -342,6 +330,7 @@ export class Museum {
 
   /** Fetches the other hour's light for all that stands, before the light turns. */
   async turnTo(hour: Hour) {
+    this.hour = hour;
     await Promise.all(
       [...this.lights].map(([id, { file, into, slot }]) => {
         const now = into[slot + (hour === "day" ? "Day" : "Dusk")].value;
@@ -408,14 +397,21 @@ export class Museum {
     group.rotation.y = -a;
   }
 
-  draw({ pose, p, day, lean, through }: Moment) {
+  draw({ pose, p, day, lean, broken }: Moment) {
     const { camera, shared, renderer } = this;
     const { width, height } = renderer.domElement;
     const near = 0.2;
     const up = pose.tall * near;
     const side = (up * width) / height;
     const shift = pose.lift * up;
-    camera.projectionMatrix.makePerspective(-side, side, up + shift, -up + shift, near, 60);
+    camera.projectionMatrix.makePerspective(
+      -side,
+      side,
+      up + shift,
+      -up + shift,
+      near,
+      broken?.sky ? 160 : 60
+    );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     /* the visitor keeps to one lap; the hall is the same on every one */
     const round = Math.floor(p / STOPS) * STOPS;
@@ -427,20 +423,19 @@ export class Museum {
       pose.y - lean[1] * 0.05,
       -Math.cos(turn + step) * r
     );
-    camera.rotation.set(0, -(turn + step) - pose.yaw + (lean[0] * 0.1) / pose.out, 0);
+    camera.rotation.set(pose.pitch, -(turn + step) - pose.yaw + (lean[0] * 0.1) / pose.out, 0);
     camera.updateMatrixWorld();
     shared.uEye.value.copy(camera.position);
     shared.uDay.value = day;
-    const far = through ? ahead(pose) : 0;
-    const look = camera.rotation.y;
-    shared.uHole.value.set(-Math.sin(look), -Math.cos(look), far);
-    this.slab.rotation.y = look;
-    this.slab.position.set(
-      camera.position.x - Math.sin(look) * far,
-      0,
-      camera.position.z - Math.cos(look) * far
-    );
-    this.slab.visible = false;
+    this.breach.show(broken ?? null, (broken?.turn ?? 0) - round * BAY, broken?.out ?? 0);
+    this.hall.visible = !broken?.sky;
+    if (broken?.sky) {
+      /* the clouds fill the picture; nothing of the hall is seen from up here */
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(0x000000, 1);
+      renderer.render(this.scene, camera);
+      return;
+    }
 
     const from = Math.floor(p - round) - BEHIND;
     const nearest = lap(Math.round(p));
@@ -480,7 +475,7 @@ export class Museum {
     }
 
     /* the floor's picture of the hall */
-    this.hall.scale.y = -1;
+    this.hall.scale.y = this.breach.group.scale.y = -1;
     shared.uRaw.value = 1;
     shared.uMirror.value = null;
     renderer.setRenderTarget(this.mirror);
@@ -493,8 +488,7 @@ export class Museum {
     renderer.setRenderTarget(null);
     shared.uMirror.value = this.mirror.texture;
     shared.uRaw.value = 0;
-    this.hall.scale.y = 1;
-    this.slab.visible = !!through;
+    this.hall.scale.y = this.breach.group.scale.y = 1;
 
     /* where the roof is open: the sky */
     renderer.setClearColor(0x000000, 1);
@@ -527,6 +521,7 @@ export class Museum {
   dispose() {
     this.gone.abort();
     for (const w of this.works.values()) w.drop();
+    this.breach.dispose();
     this.forget("day");
     this.forget("dusk");
     this.mirror.dispose();

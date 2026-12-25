@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   BAY,
-  FLOOR_ABOVE,
   HOME,
+  MEND,
+  type Pose,
+  ROOF,
+  type Room,
   STOPS,
   WEEK,
   WORKS,
@@ -10,15 +13,13 @@ import {
   landed,
   landing,
   lap,
-  lid,
+  mending,
   nearest,
   risen,
   rising,
   spoken,
   stand,
   walked,
-  type Pose,
-  type Room,
 } from "./plan";
 
 const ROOM: Room = [0.12, 0.44];
@@ -79,47 +80,55 @@ describe("the round hall", () => {
   });
 });
 
-describe("through the ceiling", () => {
+describe("through the roof", () => {
   const everywhere = (check: (pose: Pose) => void) => {
     for (const aspect of SCREENS) for (const p of [0, 1, 3.4, 7, 9]) check(stand(p, aspect, ROOM));
   };
 
-  it("begins with the page filling the picture, and it is gone before the visitor is under the ceiling", () => {
+  it("begins and ends with the page, high above the museum, looking down", () => {
     everywhere((pose) => {
-      expect(lid(landing(0, pose))).toBeCloseTo(1, 6);
-      expect(lid(rising(risen(pose), pose))).toBeCloseTo(1, 6);
-      expect(landing(0, pose).y).toBeGreaterThan(FLOOR_ABOVE);
-      expect(lid({ ...pose, y: 4.02 })).toBe(0);
-      expect(lid(pose)).toBe(0);
+      for (const far of [landing(0, pose), rising(risen(pose), pose)]) {
+        expect(far.page).toBeCloseTo(1, 6);
+        expect(far.sky).toBe(true);
+        expect(far.pose.y).toBeGreaterThan(50);
+        expect(far.pose.pitch).toBeLessThan(-1.4);
+      }
     });
   });
 
-  it("stands exactly where the walk goes on, looking the same way all along", () => {
+  it("stands exactly where the walk goes on", () => {
     everywhere((pose) => {
-      expect(landing(landed(pose), pose).y).toBeCloseTo(pose.y, 6);
-      expect(rising(0, pose).y).toBeCloseTo(pose.y, 6);
-      for (const move of [landing, rising])
-        for (let t = 0; t <= 2; t += 0.1) expect({ ...move(t, pose), y: pose.y }).toEqual(pose);
+      for (const now of [landing(landed(pose), pose), rising(0, pose)]) {
+        for (const k of Object.keys(pose) as (keyof Pose)[])
+          expect(now.pose[k]).toBeCloseTo(pose[k], 5);
+        expect(now.page).toBe(0);
+        expect(now.sky).toBe(false);
+      }
     });
   });
 
-  it("is quick, never goes through the floor and never jumps", () => {
+  it("is quick, breaks the roof at the roof, and never goes through the floor or jumps", () => {
     everywhere((pose) => {
-      expect(landed(pose)).toBeLessThan(1.8);
-      expect(risen(pose)).toBeLessThan(1.4);
+      expect(landed(pose)).toBeLessThan(2.2);
+      expect(risen(pose)).toBeLessThan(1.5);
       for (const move of [landing, rising]) {
-        let last = move(0, pose).y;
-        let edge = lid(move(0, pose));
-        for (let t = 0.01; t <= 2; t += 0.01) {
-          const { y } = move(t, pose);
-          const now = lid({ ...pose, y });
-          expect(y).toBeGreaterThan(1.1);
-          /* a jump of this height leaves the floor at some ten meters a second */
-          expect(Math.abs(y - last)).toBeLessThan(0.13);
-          expect(Math.abs(now - edge)).toBeLessThan(0.05);
-          [last, edge] = [y, now];
+        let last = move(0, pose);
+        for (let t = 0.004; t <= 2.3; t += 0.004) {
+          const now = move(t, pose);
+          expect(now.pose.y).toBeGreaterThan(1.05);
+          expect(Math.abs(now.pose.y - last.pose.y)).toBeLessThan(
+            now.sky || last.sky ? 0.65 : 0.06
+          );
+          expect(Math.abs(now.pose.pitch - last.pose.pitch)).toBeLessThan(0.025);
+          if (now.sky !== last.sky) expect(Math.abs(now.pose.y - ROOF)).toBeLessThan(0.4);
+          last = now;
         }
       }
     });
+  });
+
+  it("puts every piece back where it was", () => {
+    expect(mending(0, 3)).toBe(3);
+    expect(mending(MEND, 3)).toBe(0);
   });
 });

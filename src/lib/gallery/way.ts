@@ -1,19 +1,20 @@
 /*
  * The way into the museum and out of it (founder, 2026-12-25: "falling and land into this museum ... they go and rise back
- * up to where they were before"; "very seamless ... literally fall through the ceiling of the museum").
+ * up to where they were before"; "very seamless"; "falling down through the clouds and then crashing into the ceiling").
  *
- * The page the visitor is on lies on top of the museum, as the floor above. While a link to the research is in view, the
- * museum's entrance is made ready underneath (ride.ts). A press drops the visitor through its ceiling, all in the page they
- * are on. Only once they stand still does the address change, and the research page opens on a picture of exactly what they
- * see (`data-way="in"`), so nothing shows of it.
+ * The page the visitor is on hangs high above the museum. While a link to the research is in view, everything on the way
+ * down is made ready (ride.ts). A press drops the visitor through the page, the clouds and the museum's roof (plan.ts), all
+ * in the page they are on. Only once they stand still does the address change, and the research page opens on a picture of
+ * exactly what they see (`data-way="in"`), so nothing shows of it; there the pieces float back up and the ceiling closes.
  *
- * Leaving is the same the other way round: the page they came from was kept as it stood, words, place and landscape, and lies
- * above the hall. They jump up through the ceiling, it comes down to meet them, and then the real one takes its place
+ * Leaving is the same the other way round: the page they came from was kept as it stood, words, place and landscape. They
+ * jump up through the roof and the clouds and come out through it, and then the real one takes its place
  * (`data-way="back"`).
  *
  * Nobody falls who asked for less motion or reads the studies as a plain page: for them it is an ordinary change of page.
  */
 import { walks } from "./boot";
+import { hole, type Point } from "./hole";
 import { WORKS } from "./plan";
 import type { Ride } from "./ride";
 
@@ -37,6 +38,15 @@ export type Kept = (string | null)[];
 interface From {
   path: string;
   y: number;
+  /** Where on the screen they pressed. */
+  at?: Point;
+}
+
+/** The page above the hall, on the way out. */
+export interface Above {
+  box: HTMLElement;
+  /** How much of it is there: 1 all, 0 none. */
+  show: (page: number) => void;
 }
 
 /** Runs at the top of every marketing page, before anything is painted: a page that carries a move on opens on the picture
@@ -79,7 +89,7 @@ const from = (): From | null => {
 };
 
 /** The page as it stands, without its scripts: what lies above the museum. */
-function keepPage() {
+function keepPage(at: Point) {
   const kept: Kept = [];
   document.dispatchEvent(new CustomEvent("karman:keep", { detail: kept }));
   const valley = kept.find(Boolean);
@@ -90,15 +100,16 @@ function keepPage() {
     .querySelectorAll("script, noscript, iframe, video, canvas, .way, .kc, link[rel=preload]")
     .forEach((el) => el.remove());
   if (!put(PAGE, `<!doctype html>${copy.outerHTML}`)) forget(PAGE);
-  put(LEFT, JSON.stringify({ path: location.pathname, y: scrollY } satisfies From));
+  put(LEFT, JSON.stringify({ path: location.pathname, y: scrollY, at } satisfies From));
 }
 
 /** In the museum: puts the page the visitor came from above the hall, out of sight, and returns it. One who came from
  *  elsewhere finds the home page's valley there. */
-export function pageAbove(ks: HTMLElement, came: boolean): HTMLElement {
+export function pageAbove(ks: HTMLElement, came: boolean): Above {
   const box = document.createElement("div");
   box.className = "way way-above";
   box.setAttribute("aria-hidden", "true");
+  const whole = box.appendChild(document.createElement("div"));
   const was = came ? from() : null;
   const html = was ? take(PAGE) : null;
   if (was && html) {
@@ -119,10 +130,19 @@ export function pageAbove(ks: HTMLElement, came: boolean): HTMLElement {
       void d.fonts.ready.then(place);
     });
     frame.srcdoc = html;
-    box.append(frame);
+    whole.append(frame);
   }
   ks.append(box);
-  return box;
+  const show = (page: number) => {
+    const { clientWidth: w, clientHeight: h } = box;
+    const at = was?.at ?? { x: w / 2, y: h / 2 };
+    const { scale, round } = hole(page, at, w, h);
+    box.style.visibility = page > 0 ? "visible" : "";
+    box.style.maskImage = page < 1 ? round : "none";
+    whole.style.transformOrigin = `${at.x}px ${at.y}px`;
+    whole.style.scale = scale.toFixed(4);
+  };
+  return { box, show };
 }
 
 /** Out of the museum. `steps`: how far back the page they came from is, or 0 for a visitor who came from elsewhere.
@@ -175,11 +195,13 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
     (e.target as Element | null)?.closest?.<HTMLAnchorElement>(`a[href^="${MUSEUM}"]`);
   /* the page is kept while the finger is still down, so the fall begins at once */
   let kept = -1;
+  let pressed: Point | null = null;
   document.addEventListener(
     "pointerdown",
     (e) => {
       if (!link(e) || !walks() || ks.dataset.way) return;
-      keepPage();
+      pressed = { x: e.clientX, y: e.clientY };
+      keepPage(pressed);
       kept = scrollY;
     },
     { passive: true, signal }
@@ -204,10 +226,12 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
     const down = await Promise.race([ready(), late]);
     if (signal.aborted) return;
     if (down) {
-      if (kept !== scrollY) keepPage();
+      const { left, top, width, height } = a.getBoundingClientRect();
+      const at = (kept === scrollY && pressed) || { x: left + width / 2, y: top + height / 2 };
+      if (kept !== scrollY) keepPage(at);
       ks.dataset.way = "fall";
       const stop = WORKS.indexOf(a.hash.slice(1) as (typeof WORKS)[number]) + 1;
-      const hall = await down.fall(stop);
+      const hall = await down.fall(stop, at);
       if (put(HALL, hall)) put(NOTE, JSON.stringify({ at: Date.now() }));
     }
     location.assign(a.href);

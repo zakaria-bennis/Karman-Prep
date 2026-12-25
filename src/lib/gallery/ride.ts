@@ -1,8 +1,8 @@
 /*
- * The museum's entrance under another page of the site, and the fall into it (way.ts). The hall is drawn on a canvas over
- * the page that shows only below the page's lower end; the page is moved up by exactly as much as that end has risen, so
- * the two are one thing to the eye: a floor, the thick edge of a ceiling, and the hall under it.
+ * The museum's entrance under another page of the site, and the fall into it (way.ts). The way down is drawn on a canvas
+ * over the page and shows through a hole that opens in the page where the visitor pressed, while the page rushes past.
  */
+import { hole, type Point } from "./hole";
 import { HOME } from "./plan";
 import { Walk } from "./walk";
 
@@ -11,6 +11,7 @@ export class Ride {
   private canvas = this.box.appendChild(document.createElement("canvas"));
   private walk: Walk;
   private page: HTMLElement[] = [];
+  private at: Point = { x: 0, y: 0 };
   private stop = 0;
   /** What the visitor will see when they stand, and the screen and hour it was taken for. */
   private seen = { of: "", url: "" };
@@ -30,11 +31,11 @@ export class Ride {
       night: () => ks.dataset.mode === "dark",
       onReady,
       onWalk: () => {},
-      onLid: this.lift,
+      onPage: this.pass,
     });
   }
 
-  /** The hall stands ready; null where this device cannot draw it. */
+  /** Everything stands ready; null where this device cannot draw it. */
   static async ready(ks: HTMLElement): Promise<Ride | null> {
     let up = () => {};
     const drawn = new Promise<void>((done) => (up = done));
@@ -48,10 +49,13 @@ export class Ride {
     return null;
   }
 
-  private lift = (edge: number) => {
-    this.box.style.clipPath = `inset(${(edge * 100).toFixed(3)}% 0 0 0)`;
-    const up = ((edge - 1) * this.box.clientHeight).toFixed(1);
-    for (const el of this.page) el.style.translate = `0 ${up}px`;
+  private pass = (page: number) => {
+    const { style } = this.box;
+    style.clipPath = page < 1 ? "none" : "";
+    if (page >= 1) return;
+    const { scale, through } = hole(page, this.at, this.box.clientWidth, this.box.clientHeight);
+    style.maskImage = page > 0 ? through : "none";
+    for (const el of this.page) el.style.scale = page > 0 ? scale.toFixed(4) : "";
   };
 
   /** Takes the picture ahead of the fall, so that nothing has to wait for it at the end. */
@@ -62,18 +66,18 @@ export class Ride {
     return this.seen.url;
   }
 
-  /** Drops the visitor in at a stop of the walk. Done as they come to stand, with a picture of what they see. */
-  async fall(stop: number): Promise<string> {
+  /** Drops the visitor in at a stop of the walk, through the page at the place they pressed. Done as they come to stand,
+   *  with a picture of what they see. */
+  async fall(stop: number, at: Point): Promise<string> {
     this.stop = stop;
+    this.at = at;
     this.page = [...this.ks.children].filter(
       (el): el is HTMLElement =>
         el instanceof HTMLElement && !el.matches(".way, script, style, noscript, link")
     );
-    /* what comes into view below as the page goes up stays out of the picture: it ends at the screen's edge */
-    const { bottom } = this.box.getBoundingClientRect();
     for (const el of this.page) {
-      const more = el.getBoundingClientRect().bottom - bottom;
-      if (more > 0) el.style.clipPath = `inset(-200vh -100vw ${more.toFixed(1)}px)`;
+      const { left, top } = el.getBoundingClientRect();
+      el.style.transformOrigin = `${(at.x - left).toFixed(1)}px ${(at.y - top).toFixed(1)}px`;
     }
     /* one frame for the graphics card to take the page up as a whole */
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -84,8 +88,8 @@ export class Ride {
   dispose() {
     this.walk.dispose();
     for (const el of this.page) {
-      el.style.removeProperty("translate");
-      el.style.removeProperty("clip-path");
+      el.style.removeProperty("scale");
+      el.style.removeProperty("transform-origin");
     }
     /* Safari keeps a canvas's memory until its size is nothing */
     this.canvas.width = this.canvas.height = 0;

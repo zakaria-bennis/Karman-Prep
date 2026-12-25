@@ -14,19 +14,22 @@ import { Sharpness, type Pace } from "@/lib/flight/sharpness";
 import {
   STOPS,
   WORKS,
+  MEND,
   apart,
   clamp,
   landed,
   landing,
-  lid,
+  mending,
   risen,
   rising,
   smooth,
   stand,
   walked,
+  type Passage,
+  type Pose,
   type Room,
 } from "./plan";
-import { Museum, type Hour } from "./scene";
+import { Museum, type Hour, type Moment } from "./scene";
 
 export interface WalkOptions {
   /** How far the page has scrolled, in stops. */
@@ -40,8 +43,10 @@ export interface WalkOptions {
   /** The first picture is up; with `whole`, only once the exhibits near the visitor stand in it. */
   onReady: () => void;
   whole?: boolean;
-  /** On the way through the ceiling: where the page above ends in the picture, 1 at the bottom, 0 gone. */
-  onLid?: (edge: number) => void;
+  /** The visitor has just come through the ceiling: its pieces lie about, and then float back up. */
+  landed?: boolean;
+  /** On the way in or out: how much of the page above is there, 1 all of it, 0 none. */
+  onPage?: (page: number) => void;
   /** Where the visitor is now, in stops, whenever it changes. */
   onWalk: (p: number) => void;
 }
@@ -54,12 +59,27 @@ const TURN_MS = 1200;
 /** Farther than this in one go is a jump. */
 const JUMP = 2.4;
 const DIP_MS = 200;
+/** The pieces lie still for this long before they rise. */
+const REST = 0.7;
+/** Leaving waits this long for the pieces and the roof. */
+const BURST_MS = 1500;
 /** Landed, bar the last few millimeters: the next page may be asked for, since it takes a moment to come. */
 const EARLY = 0.1;
 /** The longest wait for the exhibits near the visitor. */
 const WHOLE_MS = 2500;
 /** A phone keeps the exhibits this many stops away. */
 const KEPT = 2.6;
+
+/** What there is to see of the broken ceiling at one moment of the way. */
+const seen = (now: Passage, up: boolean, at: Pose): NonNullable<Moment["broken"]> => ({
+  sky: now.sky,
+  film: Math.max(0, now.broken),
+  up,
+  blow: now.broken,
+  floor: now.floor,
+  turn: at.turn,
+  out: at.out,
+});
 
 export class Walk {
   private museum: Museum | null = null;
@@ -81,7 +101,9 @@ export class Walk {
   private frozen = false;
   private hanging = false;
   private waiting = new Set<string>();
-  /** On the way in or out through the ceiling: the seconds so far, or held above it. */
+  /** Where the ceiling mends itself, and for how long already. */
+  private mend: { at: Pose; t: number } | null = null;
+  /** On the way in or out through the roof: the seconds so far, or held where it begins or ends. */
   private way: {
     down: boolean;
     t: number;
@@ -99,16 +121,25 @@ export class Walk {
     if (o.below) this.hold();
   }
 
-  /** Above the ceiling, waiting. */
+  /** High above the roof, waiting. */
   private hold() {
     this.way = { down: true, t: 0, long: Infinity, held: true, done: () => {} };
     this.stale = true;
   }
 
-  /** Falls in through the ceiling; done as the visitor comes to stand. */
+  /** Falls in through the roof; done as the visitor comes to stand. */
   land = () => this.travel(true);
-  /** Jumps up through the ceiling; done once above it. */
-  rise = () => this.travel(false);
+  /** Jumps up through the roof; done once back at the page. */
+  async rise() {
+    await Promise.race([this.burst(), new Promise((r) => setTimeout(r, BURST_MS))]);
+    this.mend = null;
+    await this.travel(false);
+  }
+
+  /** Fetches what the way out needs, ahead of time. */
+  burst(): Promise<void> {
+    return (this.museum?.open("burst", true) ?? Promise.resolve()).catch(() => {});
+  }
 
   /** Back on the floor at once. */
   settle() {
@@ -129,7 +160,7 @@ export class Walk {
   /** What the visitor sees once they stand, for the page that carries on from here. */
   picture(): string {
     const { way } = this;
-    this.way = null;
+    this.way = { down: true, t: Infinity, long: 0, held: true, done: () => {} };
     this.draw();
     this.way = way;
     this.stale = true;
@@ -150,9 +181,18 @@ export class Walk {
         return false;
       }
       this.museum = museum;
+      if (this.o.below || this.o.landed) await museum.open("fall", !!this.o.below);
+      if (this.stop.signal.aborted) return false;
     } catch {
+      if (this.museum && this.o.landed) return this.begin();
+      this.museum?.dispose();
+      this.museum = null;
       return false;
     }
+    return this.begin();
+  }
+
+  private begin(): boolean {
     const { signal } = this.stop;
     const wake = () => this.wake();
     const fresh = () => {
@@ -256,12 +296,29 @@ export class Walk {
     const { way } = this;
     const standing = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
     let pose = standing;
-    if (way) pose = (way.down ? landing : rising)(way.t, pose);
-    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, through: !!way });
+    let broken: Moment["broken"];
     if (way) {
       way.long = (way.down ? landed : risen)(standing);
-      this.o.onLid?.(lid(pose));
+      const now = (way.down ? landing : rising)(Math.min(way.t, way.long), standing);
+      pose = now.pose;
+      broken = seen(now, !way.down, standing);
+      this.o.onPage?.(now.page);
+    } else if (this.o.landed && !this.ready) {
+      /* the picture the last page ended with, until this one shows the same */
+      this.mend = { at: standing, t: -REST };
     }
+    if (this.mend) {
+      const { at, t } = this.mend;
+      const now = landing(landed(at), at);
+      const more = t + REST;
+      broken = {
+        ...seen(now, false, at),
+        film: mending(Math.max(0, t), now.broken),
+        blow: now.broken + more,
+        floor: now.floor + more,
+      };
+    }
+    museum.draw({ pose, p: this.p, day: this.day, lean: this.lean, broken });
     this.o.onWalk(this.p);
     if (!this.ready && this.complete()) {
       this.ready = true;
@@ -342,9 +399,14 @@ export class Walk {
     const busy = museum.play(this.p, dt);
     const { way } = this;
     if (way && !way.held) way.t += dt;
+    if (this.mend && this.ready) {
+      this.mend.t += dt;
+      if (this.mend.t >= MEND) this.mend = null;
+    }
     const moving =
       busy ||
       !!(way && !way.held) ||
+      !!this.mend ||
       leaning ||
       !!this.turn ||
       this.p !== before ||
@@ -359,9 +421,8 @@ export class Walk {
     }
     if (way?.down && !way.held && way.t >= way.long - EARLY) way.done();
     if (way && !way.held && way.t >= way.long) {
-      /* down, the visitor stands; up, they stay out of sight until the page is gone */
-      if (way.down) this.way = null;
-      else way.held = true;
+      /* it stays like this until the page is gone */
+      way.held = true;
       way.done();
     }
     this.hangNext();
