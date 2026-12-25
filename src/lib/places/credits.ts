@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, South Africa, Kilimanjaro, Queensland and western Washington",
+    land: "Serbia, Puglia, South Africa, Kilimanjaro, Queensland and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -221,6 +221,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "tulip-fields": {
     name: "The tulip fields",
     where: "The polders of Holland. The tulips and the windmill are grown in code",
+  },
+  "olive-grove": {
+    name: "The olive plain",
+    where: "The plain below Ostuni, Puglia, Italy. The old trees are grown in code",
+    survey: "srtm",
   },
   baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
