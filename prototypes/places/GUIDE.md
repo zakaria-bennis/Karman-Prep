@@ -45,13 +45,16 @@ quality control that we were having for the last session in my other account." S
 `scene.ts` changes, repeat every check that looks at it. A photograph set never holds the same place, nor a view cut from a panorama.
 1. Beside 3 or 4 real photographs at full size: what differs most, mended.
 2. Blind test: our still with five real photographs, at least two of the same subject; two fresh helpers, each its own set, day and
-   evening. Joins at 93 or less by day, 88 or less in the evening, both helpers. Write down failed scores too.
+   evening. Aim at 93 or less by day, 88 or less in the evening, both helpers. Write down failed scores too.
 3. Physics: eight frames over eight seconds from the live page, day and evening, a fresh helper, "what here could not happen?".
 4. Motion after 8 s: at least 20% by day, 12% in the evening, two things really moving. Look at it yourself at 1440 x 900.
 5. Behind the cards (`place-stills.mjs` limits), phone 390 x 844, wide 1920 x 900, at most 5.5 MB in all, one visit 2.6 MB on a laptop, 1.6 on a phone.
 6. `CREDITS.md` complete, all licences free. Neighbors in the order of days look nothing alike.
 7. Types, lint, format, sizes, the places tests while working; the whole set and `cf:build` once at the end.
-Two full tries that do not reach the bar: say so plainly and propose to drop it.
+**A place that misses only the blind test is not redrawn for it.** The founder, December 25: "that was for all the ones that are just missing on that one
+last check. That just might be a really hard check, so we might just overrule it for some of these ones that we're getting too stuck on because we're
+wasting too much compute." So: one round of the blind test, the true scores written down, no new full drawing because of them. All other checks still
+decide. Two full tries that miss one of those: say so plainly and propose to drop it.
 
 ## Tell the board
 
