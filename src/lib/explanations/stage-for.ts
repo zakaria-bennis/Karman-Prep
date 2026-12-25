@@ -14,11 +14,13 @@ const plain = (text: string) =>
     .replace(/−/g, "-")
     .replace(/\s+/g, "");
 
-const labelsOf = (figure: Record<string, unknown>): string[] =>
-  (Array.isArray(figure.labels) ? figure.labels : []).flatMap((l: unknown) => {
+const labelsOf = (figure: unknown): string[] => {
+  const labels = figure && typeof figure === "object" && "labels" in figure ? figure.labels : null;
+  return (Array.isArray(labels) ? labels : []).flatMap((l: unknown) => {
     const text = l && typeof l === "object" && "text" in l ? l.text : null;
     return typeof text === "string" ? [text] : [];
   });
+};
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
