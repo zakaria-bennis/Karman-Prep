@@ -13,7 +13,7 @@ float open(vec2 at) {
     vec2 by = at + vec2(cos(a), sin(a) * 1.6) * r;
     vec3 dir = look(by);
     float off = far(by);
-    sum += off < 420. ? 1. - smoothstep(.10, .20, abs(dir.z / length(dir.xy) * off - LEVEL)) : 0.; // the stored distance is true to .08 m of height
+    sum += off < 420. ? 1. - smoothstep(.10, mix(.20, .60, smoothstep(.76, .84, by.y)), abs(dir.z / length(dir.xy) * off - LEVEL)) : 0.; // the stored distance is true to .08 m of height
   }
   return smoothstep(.70, 1., sum / 9.);
 }
@@ -54,7 +54,7 @@ vec2 stir(vec2 at, float far) {
     float up = (a * .5 * smoothstep(150., 60., away) + b * .8 * smoothstep(80., 25., away) + c * .7 * smoothstep(36., 12., away)) * mix(.35, 1.4, gust);
     return at + vec2(b * .15, up) * .018 * wet;
   }
-  return mix(at, breeze(at, far, 260.), frond(at, far));
+  return mix(at, breeze(at, far, 260.), frond(at, far) * min(1., 55. / far)); // the same sway looks smaller farther off
 }
 // The oil lamps among the palms. In the picture each is a bare white ball; here the ball goes, and a small lantern hangs there on
 // its post, behind whatever stands in front of it. The posts stand in the shallow water: their feet are halfway between a lamp and
@@ -135,15 +135,17 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float streak = noise(vec2(on.x * .06 + uTime * .013, on.y * .15)) * .6 + noise(vec2(on.x * .37, on.y * .5 - uTime * .05)) * .4;
     vec2 by = at + vec2(0., .002 + .076 * above);
     vec3 a = texture(uDay, by).rgb, b = texture(uNight, by).rgb;
-    light = mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), smoothstep(above * .62 + .10, above * .62 + .32, streak) * wet * mix(.9, .35, uLight) * smoothstep(.09, .04, b.r - b.b)); // never a lamp's image twice
+    light = mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), smoothstep(above * .62 + .10, above * .62 + .32, streak) * smoothstep(1., .45, above) * wet * mix(.8, .3, uLight) * smoothstep(.09, .04, b.r - b.b)); // never a lamp's image twice
   }
   light += uLight * vec3(.0075, .0080, .0085) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
   light = desertAir(light, at, dir, 60000.);
   // wet sand at the shore, seen flat, mirrors the blue of the sky in one hard line: here it lies in the shade of the bank
-  float blue = smoothstep(.0, .25, (light.b - light.r) / (light.b + .004)) * smoothstep(.615, .625, at.y) * (1. - wet);
+  float blue = smoothstep(.0, .25, (light.b - light.r) / (light.b + .004)) * smoothstep(.615, .625, at.y) * (1. - wet) * smoothstep(.735, .725, at.y);
   light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.62, .47, .34), blue * .85);
+  // water gives back less light than it gets, and spreads it: no lamp's image outshines the lamp
+  light *= 1. - vec3(.66, .80, .84) * wet * (1. - uLight) * smoothstep(.05, .35, light.r - light.b);
   if (uLight < 1. && at.y > .5 && at.y < .95) {
     vec3 lamps = light;
     lamps = lamp(lamps, at, vec4(.1099, .6706, 35.3, .0037), 2.27, 0.);
