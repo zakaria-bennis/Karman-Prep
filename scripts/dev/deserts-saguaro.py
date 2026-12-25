@@ -37,6 +37,18 @@ def flesh():
     return p.m
 
 
+def still():
+    """The same thin stuff under another name, for what no wind moves: the scene's map of the wind tells them apart by it."""
+    import bpy
+
+    return bpy.data.materials.get("petal still") or named(poppy.silk().copy(), "petal still")
+
+
+def named(thing, name):
+    thing.name = name
+    return thing
+
+
 def column(s, spines, r, path, thick, ribs, old, fine):
     """A pleated tube along `path`, rounded at its end; `old`: how far up its foot has turned to cork (metres)."""
     n = len(path)
@@ -152,8 +164,8 @@ def saguaro(seed, tall=8.0, arms=4, near=False, lean_=0.02, shut=False):
             column(s, spines, r, bud, thin * 0.62 * np.maximum(end((1 - t[:, 0]) * 0.55, 0.2), 0.02), 12, 0, 2 if near else 0)
     parts = [s.done(f"saguaro {seed}", flesh())]
     if near:
-        parts.append(spines.done(f"spines {seed}", poppy.silk()))
-    parts.append(white.done(f"flowers {seed}", poppy.silk()))
+        parts.append(spines.done(f"spines {seed}", still()))
+    parts.append(white.done(f"flowers {seed}", still()))
     return joined(parts, f"saguaro {seed}")
 
 
@@ -169,7 +181,7 @@ def ribs_of_wood(seed):
         p, f = quiver.limb(path, np.linspace(0.030, 0.014, 12))
         s.points.append(p), s.faces.append(f + s.n), s.tones.append(np.tile(np.array((0.30, 0.25, 0.20)) * r.uniform(0.6, 1.2), (len(p), 1)))
         s.n += len(p)
-    return s.done(f"dead saguaro {seed}", poppy.silk())
+    return s.done(f"dead saguaro {seed}", still())
 
 
 def joined(parts, name):
@@ -284,7 +296,7 @@ def prickly_pear(seed):
     for _ in range(int(r.integers(4, 9))):
         q = r.uniform(0, math.tau)
         pad(np.array([math.cos(q), math.sin(q), 0]) * r.uniform(0, 0.45) + [0, 0, -0.03], np.array([0, 0, 1.0]) + r.normal(0, 0.35, 3) * [1, 1, 0], 0)
-    return joined([s.done(f"pear {seed}", flesh()), white.done(f"pear thorns {seed}", poppy.silk())], f"pear {seed}")
+    return joined([s.done(f"pear {seed}", flesh()), white.done(f"pear thorns {seed}", still())], f"pear {seed}")
 
 
 def cholla(seed):
@@ -310,4 +322,4 @@ def cholla(seed):
                 joint(end, go / np.linalg.norm(go), level + 1)
 
     joint(np.array([0, 0, -0.03]), np.array([0, 0, 1.0]), 0)
-    return joined([s.done(f"cholla {seed}", flesh()), fur.done(f"fur {seed}", poppy.silk())], f"cholla {seed}")
+    return joined([s.done(f"cholla {seed}", flesh()), fur.done(f"fur {seed}", still())], f"cholla {seed}")

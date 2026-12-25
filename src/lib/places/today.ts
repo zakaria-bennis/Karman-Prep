@@ -45,6 +45,7 @@ export const PLACE_NAMES = [
   "fjord",
   "white-beach",
   "granite-dome",
+  "saguaro-bloom",
   "reed-pond",
   "blue-ridges",
   "coral-atoll",

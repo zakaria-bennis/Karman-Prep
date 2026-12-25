@@ -1,31 +1,51 @@
-/* Wind: light, 3 m/s, to where the clouds go; the storm of the evening is far off. Saguaros and brittlebush in flower, west of Tucson (scripts/dev/saguaro-bloom-scene.py). */
+/* Saguaros, brittlebush and palo verde in flower over the Avra Valley, west of Tucson, at half past ten on a morning late in
+   April and at sunset, when a storm stands far off (scripts/dev/saguaro-bloom-scene.py). Wind: light, 3 m/s, to the right with
+   the clouds. Bushes and their flowers nod; a saguaro weighs six tons and does not. The mask says which is which. */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
-// bushes and their flowers nod; a saguaro weighs six tons and does not
+// a lean when a gust comes by, and a nod about once a second; the same sway looks smaller the farther off it is
 vec2 stir(vec2 at, float far) {
-  vec3 c = textureLod(uDay, at, 0.).rgb;
-  float gold = smoothstep(.10, .30, c.r - c.b) * smoothstep(.30, .55, c.r);
-  return mix(at, breeze(at, far, 60.), standing(at) * (1. - smoothstep(1.4, 2.4, tall(at))) * max(gold, .8));
+  float plant = mask(at);
+  if (far > 110. || plant <= .02) return at;
+  float nod = sin(uTime * 6. - at.x * 50. + noise(at * 3.) * 9.) * (.3 + noise(vec2(at.x * .8 - uTime * .05, at.y)));
+  vec2 lean = (breeze(at, far, 110.) - at) * 1.5 + vec2(nod * .0008, 0.) * smoothstep(110., 25., far);
+  return at + lean * plant * min(1., 16. / far);
 }
-// sheet lightning inside the clouds of the far storm: a glow, never a flash, once in some twenty seconds
+// sheet lightning deep inside the far storm: a slow glow, never a flash, once in some twenty seconds. It takes two
+// seconds to come and four to go
 float storm(vec3 dir) {
   float t = uTime / 21. + .55, n = floor(t), a = fract(sin(n * 91.7) * 4375.5), b = fract(sin(n * 47.3 + 1.) * 7531.1);
-  float s = fract(t) * 21. - 5. * b;
-  float pulse = smoothstep(0., .9, s) * exp(-max(s - .9, 0.) * 1.3);
-  vec2 off = (dir.xz / dir.y - vec2(-.36 + .40 * a, .11 + .05 * b)) * vec2(3.4, 7.);
+  float s = fract(t) * 21. - 4. * b;
+  float pulse = smoothstep(0., 2.2, s) * (1. - smoothstep(2.2, 7., s));
+  vec2 off = (dir.xz / dir.y - vec2(-.38 + .34 * a, .13 + .06 * b)) * vec2(4.2, 9.);
   return pulse * exp(-dot(off, off)) * (.6 + .4 * a);
 }
+// rain that falls out of that storm and dries up before it lands: long soft threads, drawn out by the wind below
+float rain(vec3 dir) {
+  float x = dir.x / dir.y, up = dir.z / dir.y;
+  float lies = x + up * .55 - uTime * .00012;
+  float thread = noise(vec2(lies * 1.9, up * .22 + uTime * .0011)) * .6 + noise(vec2(lies * 6.1 + .3, up * .35 + uTime * .0021)) * .4;
+  float where = smoothstep(-.47, -.36, x) * smoothstep(-.10, -.26, x);
+  return where * smoothstep(.25, .75, thread) * smoothstep(.004, .035, up) * smoothstep(.13, .075, up);
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  float land = 1. - step(50000., far);
-  vec2 p = ground(dir, smoothFar(at), .3);
-  light *= 1. - land * shadows(p, 8.) * .30 * uLight * smoothstep(20., 160., far);
-  light = desertAir(light, at, dir, 110000.);
+  float share, one = exact(at, share), land = 1. - step(50000., far);
+  vec2 p = ground(dir, smoothFar(at), 0.);
+  light *= 1. - land * shadows(p, 9.) * .34 * uLight * smoothstep(60., 300., far);
+  // where a gust passes, flowers turn their paler side; soil does not
+  float wave = noise(vec2(p.x - uTime * 3., p.y * .8) * .012) * .6 + noise(vec2(p.x - uTime * 3.4, p.y) * .034) * .4;
+  light *= 1. + land * mask(at) * (smoothstep(.44, .72, wave) - .3) * .16 * smoothstep(6., 30., far) * smoothstep(900., 300., far);
+  // the valley under the storm: its light comes and goes in wide patches, as the cloud lets it through
+  float under = noise(vec2(p.x - uTime * 14., p.y * .7) * .000045) * .6 + noise(vec2(p.x - uTime * 14., p.y * .8) * .00013) * .4;
+  light *= 1. - land * (1. - uLight) * smoothstep(1500., 5000., far) * mix(.72, .30, smoothstep(.40, .66, under));
+  light = desertAir(light, at, dir, mix(70000., 110000., uLight));
   if (uLight < 1.) {
-    float share, one = exact(at, share), cloud = dot(light, vec3(.3, .5, .2));
-    light += (1. - share) * (1. - uLight) * storm(dir) * vec3(.62, .70, .95) * (.03 + cloud * .7);
+    float sky = (1. - share) * (1. - uLight), cloud = dot(light, vec3(.3, .5, .2));
+    light *= 1. - sky * rain(dir) * .55;
+    light += sky * storm(dir) * vec3(.62, .70, .95) * (.02 + cloud * .55);
   }
   return light;
 }
