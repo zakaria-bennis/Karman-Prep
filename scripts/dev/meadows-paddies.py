@@ -13,8 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 
-EYE, PITCH, HALF = 46.0, -10.5, 25.0
-THERE, TALL, LIFT = (23.0855, 102.7986, 35.0), 1.0, -120.0  # the spot whose ridges stand behind it (its bearing), and how far below us they lie
+EYE, PITCH, HALF = 60.0, -11.5, 25.0
+THERE, TALL, LIFT = (23.0855, 102.7986, 240.0), 1.0, -300.0  # the spot whose ridges stand behind it (its bearing), and how far below us they lie
 LEFT, RIGHT, NEAR, FAR, CELL = -150.0, 150.0, 62.0, 270.0, float(os.environ.get("PLACE_CELL", 0.1))  # 0.3 for a quick look
 FOLDER = os.environ.get("PLACE_KEPT", "/tmp")
 
@@ -38,17 +38,20 @@ def bend(t, k):
 
 
 def crest(x):
-    return 208 + 0.10 * x + 7 * over(blot, x, 0 * x + 40, 700)
+    return 214 + 0.10 * x + 9 * over(blot, x, 0 * x + 40, 700)
 
 
 def free(x, y):
     """The hillside before anyone dug it: up from the hollow to its crest, noses and gullies side by side, then away."""
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
-    weave = 11 * over(blot, x, y * 0.25 + 100, 560) + 2.2 * over(small, x + 50, y * 0.5, 420)
-    top = 17 + 0.085 * x + 2.0 * over(blot, x + 300, 0 * x, 1500)
-    up = (y + weave - 78) / (crest(x) - 78)
-    h = top * up + 0.12 * over(small, x, y, 210)
-    h = h + 0.60 * np.sin(h * 1.18 + 1.6 * over(blot, x, y + 300, 1100))  # broad shelves between steep flights
+    # three broad noses stand out of the slope, each its own size, leaning as they come down
+    lean = x + 0.42 * (y - 150)
+    weave = 21 * np.exp(-(((lean - 22) / 24) ** 2)) + 15 * np.exp(-(((lean + 62) / 19) ** 2)) + 17 * np.exp(-(((lean - 96) / 21) ** 2)) - 9
+    weave = weave + 6.5 * over(blot, x, y * 0.35 + 100, 460) + 1.6 * over(small, x + 50, y * 0.6, 420)
+    top = 23 + 0.105 * x + 2.0 * over(blot, x + 300, 0 * x, 1500)
+    up = (y + weave * np.clip((crest(x) + 30 - y) / 90, 0, 1) - 74) / (crest(x) - 74)
+    h = top * up + 0.10 * over(small, x, y, 210)
+    h = h + 0.75 * np.sin(h * 0.9 + 1.6 * over(blot, x, y + 300, 1100))  # broad shelves between steep flights
     return h - 0.62 * bend(y - crest(x) - 7, 5)
 
 
@@ -64,8 +67,8 @@ def wild(x, y):
     return np.maximum(np.clip((y - crest(x) - 5 - 2 * over(small, x, y, 260)) / 2.5, 0, 1), seam(x, y))
 
 
-LEVEL = np.linspace(-60, 60, 60001)
-EDGES = np.cumsum(np.r_[0, np.random.default_rng(6).uniform(0.70, 1.75, 130)]) - 60  # no two steps are equally high
+LEVEL = np.linspace(-70, 70, 60001)
+EDGES = np.cumsum(np.r_[0, np.random.default_rng(6).uniform(0.45, 1.55, 160)]) - 60  # no two steps are equally high
 COUNT = np.interp(LEVEL, EDGES, np.arange(len(EDGES)))
 
 
@@ -145,7 +148,8 @@ class Paddies:
     def __call__(self, x, y):
         x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
         inside = (x > LEFT) & (x < RIGHT - 1) & (y > NEAR) & (y < FAR - 1)
-        return np.where(inside, self.field("z", x, y), free(x, y))
+        past = np.maximum(y - FAR + 1, 0)  # free() is a formula: far outside its own hill it climbs into the sky
+        return np.where(inside, self.field("z", x, y), free(np.clip(x, LEFT - 20, RIGHT + 20), np.minimum(y, FAR - 1)) - 0.7 * past)
 
 
 def look(out):
