@@ -1,15 +1,15 @@
-/* The earned cards on a turning drum (CardCarousel.tsx). Where each card stands is worked out in drum.ts; the
+/* The earned cards on a turning oval (CardCarousel.tsx). Where each card stands is worked out in oval.ts; the
    perspective here is its FAR. */
 .carousel {
-  --w: 136px;
+  --w: 118px;
   position: relative;
   min-width: 0;
   height: calc(var(--w) * 1.4 + 26px);
   margin: 0;
   padding: 0;
   list-style: none;
-  perspective: 720px;
-  perspective-origin: 50% 40%;
+  perspective: 820px;
+  perspective-origin: 50% 45%;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -42,7 +42,7 @@
   box-shadow: 0 10px 18px rgb(8 10 30 / 0.34);
 }
 
-/* the shade of the drum's sides */
+/* the shade of the oval's sides */
 .carousel button i {
   position: absolute;
   inset: 0;
@@ -54,7 +54,7 @@
 
 @media (min-width: 960px) and (hover: hover) {
   .carousel {
-    --w: 124px;
+    --w: 118px;
   }
 }
 

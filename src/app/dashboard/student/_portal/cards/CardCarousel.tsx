@@ -1,13 +1,13 @@
 "use client";
 // The student's earned cards as a carousel with depth (founder, 2026-12-24: "the cards in the middle are kind of pushed
 // more toward the user, and so it actually looks like there is a carousel of cards and not just a flat tape"). The
-// cards stand round a drum seen from the front: the middle one is nearest, and the others turn away and back. It turns
-// by itself without end; a finger or the mouse turns it by hand, a pointer or the keyboard on it holds it still.
+// cards stand side by side round a flat oval (oval.ts): the middle one is nearest, and the others turn away and back.
+// It opens on Platinum at the left and runs down to Bronze, and turns by itself without end; a finger or the mouse turns it by hand, a pointer or the keyboard on it holds it still.
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 import { LEVELS } from "../skills72";
 import styles from "./cardCarousel.module.css";
 import { CardPic } from "./CardPic";
-import { drum, offset, spot } from "./drum";
+import { offset, oval, spot } from "./oval";
 
 export type EarnedCard = { name: string; level: number };
 
@@ -27,7 +27,7 @@ export function CardCarousel({
   still,
   onOpen,
 }: {
-  /** Best first: the first one starts in front. */
+  /** Best first: it opens with the first one at the left. */
   cards: EarnedCard[];
   still: boolean;
   onOpen: (skill: string) => void;
@@ -46,8 +46,8 @@ export function CardCarousel({
     const shades = items.map((li) => li.querySelector("i")!);
     const round = n >= GOES_ROUND;
     const cruise = round && !still ? 1 / SECONDS_A_CARD : 0;
-    let shape = drum(el.clientWidth, items[0].offsetWidth);
-    let pos = round ? 0 : (n - 1) / 2;
+    let shape = oval(el.clientWidth, items[0].offsetWidth);
+    let pos = round ? shape.reach : (n - 1) / 2;
     let speed = cruise;
     let goal: number | null = null;
     let hand: { id: number; x: number; pos: number } | null = null;
@@ -188,7 +188,7 @@ export function CardCarousel({
     };
 
     const sized = new ResizeObserver(() => {
-      shape = drum(el.clientWidth, items[0].offsetWidth || shape.card);
+      shape = oval(el.clientWidth, items[0].offsetWidth || shape.card);
       draw();
     });
     const watched = new IntersectionObserver(([seen]) => {

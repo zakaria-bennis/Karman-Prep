@@ -56,7 +56,8 @@
   .counts {
     grid-row: 2;
     align-self: start;
-    grid-template-columns: auto auto;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
     gap: 8px 26px;
   }
 
