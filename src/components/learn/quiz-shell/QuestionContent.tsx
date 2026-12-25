@@ -94,7 +94,11 @@ export function QuestionContent(p: QuestionContentProps) {
         </div>
       )}
       {p.figureHere && staged && explained && (
-        <StagedFigure stages={explained.guide.stages} stop={Math.max(0, explained.stop - 1)} />
+        <StagedFigure
+          stages={explained.guide.stages}
+          stop={Math.max(0, explained.stop - 1)}
+          words={explained.words}
+        />
       )}
       {q.answer_format === "numeric_entry" ? (
         <NumericEntry

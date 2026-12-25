@@ -23,6 +23,8 @@ export function ChoiceGuide({ letter }: { letter: string }) {
   const e = useExplained();
   if (!e) return null;
   const kind = e.now.kinds?.[letter] ?? e.guide.kinds[letter];
+  // red only when the class is the fault: with the class of the right choice, something else rules this one out
+  const right = e.now.kinds?.[e.correct] ?? e.guide.kinds[e.correct];
   // beside long words the class would squeeze them into a narrow column, so in the whole question it stands under them
   const under = e.q.answer_choices.some((c) => {
     const length = c.choice_text.length;
@@ -35,7 +37,7 @@ export function ChoiceGuide({ letter }: { letter: string }) {
       {kind && (
         <span
           className={styles.kind}
-          data-bad={(e.stop === 0 && e.about === letter) || undefined}
+          data-bad={(e.stop === 0 && e.about === letter && kind !== right) || undefined}
           data-under={under || undefined}
           data-brief={kind.length < 11 || undefined}
           data-choice-kind=""
