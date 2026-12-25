@@ -2,7 +2,7 @@
 //   node scripts/dev/place-look.mjs <name> <out folder> <width>x<height> <file>,<day>[,<seconds>] ...
 //   node scripts/dev/place-look.mjs lake /tmp/look 960x600 dusk,0 day,1 later,0,30
 // <day> is 0 (dark mode) to 1 (light mode). A width under 600 draws the phone version. Give several moments
-// in one call: the place loads once. PW_CHROME: a Chrome to use in place of Playwright's own.
+// in one call: the place loads once. PLACE_TRIPOD=1 holds the camera still, to see what else moves. PW_CHROME: a Chrome to use in place of Playwright's own.
 import { createServer } from "node:http";
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -14,7 +14,17 @@ if (!moments.length)
   throw new Error("usage: place-look.mjs <name> <out> <w>x<h> <file>,<day>[,<seconds>] ...");
 const [width, height] = size.split("x").map(Number);
 mkdirSync(out, { recursive: true });
+const tripod = {
+  name: "tripod",
+  setup: (b) =>
+    b.onLoad({ filter: /places\/glide\.ts$/ }, () => ({
+      loader: "ts",
+      contents:
+        "export const glide = (_t: number) => ({ ahead: 0, side: 0, up: 0 }); export const framing = () => [0, 0, 1];",
+    })),
+};
 const bundle = await build({
+  plugins: process.env.PLACE_TRIPOD ? [tripod] : [],
   entryPoints: [`src/lib/places/${name}/scene.ts`],
   bundle: true,
   format: "iife",
