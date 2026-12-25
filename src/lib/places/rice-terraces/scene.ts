@@ -32,25 +32,63 @@ float between(vec2 at, out float beyond) {
     }
   return sum / all;
 }
+// how much of a point is sky: the same question, or the far skyline climbs in steps
+float open(vec2 at) {
+  float sum = 0., all = 0.;
+  for (int i = -1; i <= 1; i++)
+    for (int j = -1; j <= 1; j++) {
+      float w = exp(-.6 * float(i * i + j * j));
+      sum += w * skyAt(at + vec2(float(i), float(j)) / vec2(1920., 1200.));
+      all += w;
+    }
+  return sum / all;
+}
+vec3 overhead(vec2 to) {
+  float v = clamp(1. - to.y / radians(MIRROR), .01, .99) * .5;
+  vec2 q = vec2(to.x / 6.2832 + .5, v);
+  return mix(texture(uMirror, q + vec2(0., .5)).rgb, texture(uMirror, q).rgb, uLight) * 2. - 1.;
+}
+// how much more light the mirrored clouds give than at the first moment. The sky's own, 5 degrees up, go .05 degrees a
+// second: that is .010 of their height, and those a pool shows are nearer, so faster, the higher the more. That would
+// tear them in the end, so it counts for a minute and a half either way, while the next three minutes take over (sky.ts)
+vec3 mirrored(vec3 dir) {
+  vec2 to = vec2(atan(dir.x, dir.y), asin(-dir.z));
+  float all = .0024, own = .010 * sin(to.y) - all;
+  float now = mod(uTime + 90., 180.) - 90., next = now - 90. * sign(now + 1e-4), late = smoothstep(.25, .8, abs(now) / 90.);
+  vec2 gone = vec2(-WIND * all * uTime, 0.);
+  return mix(overhead(to + gone + vec2(-WIND * own * now, 0.)), overhead(to + gone + vec2(-WIND * own * next, 0.)), late) - overhead(to);
+}
 vec3 veil(vec3 light, vec3 dir, float far);
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (skyAt(at) > .5) return light;
+  float sky = dir.z > -.08 ? open(at) : 0.;
+  if (sky > .99) return light;
+  if (sky > 0.) {
+    // sky and ridge are mixed in the picture's own edge: take each clean, from two dots over and under it
+    vec3 most = light, least = light;
+    for (int i = -1; i <= 1; i += 2) {
+      vec2 by = at + vec2(0., float(i) * 2.5 / 1200.);
+      vec3 a = texture(uDay, by).rgb, b = texture(uNight, by).rgb, c = mix(b * b * uTopNight, a * a * uTopDay, uLight);
+      most = max(most, c);
+      least = min(least, c);
+    }
+    return mix(veil(least, dir, min(far, 30000.)), most, sky);
+  }
   float w = wet(at);
   if (w > 0. && dir.z < -.02) {
-    // what a pool shows is the sky up there, where the sight line leaves the water: clouds sail through it, all pools
-    // together, as far from one another as they stand in the sky
-    vec2 up = dir.xy / -dir.z;
-    float cloud = two(up * .055 + .31, vec2(-WIND, .15) * .0032) - .5;
+    // what a pool shows is the sky up there, where the sight line leaves the water: the clouds drawn in it are taken
+    // out and laid back where they stand by now. Only where it does show sky: under a bank it is brown to the bottom
+    float shows = smoothstep(.38, .68, light.b / max(light.r, 1e-3));
+    light *= exp(mirrored(dir) * w * shows * .7); // .7: as strong as they were drawn, measured
     // and a breath of wind goes over it, paddy after paddy: rough water shows more of the bright sky low down
     vec2 p = spot(dir, reach(dir));
     float breath = gust(p * vec2(1., .8), 46.) - .35;
     float fine = noise(p * vec2(.16, .10) + vec2(-WIND, .3) * uTime * .10) - .5;
-    light *= 1. + w * (cloud * mix(.55, .60, uLight) + breath * mix(.13, .11, uLight) + fine * breath * .22);
+    light *= 1. + w * (breath * mix(.13, .11, uLight) + fine * breath * .22);
   }
   light *= mix(1., shadow(at, dir, 1700., .62, 120., 900.), uLight);
-  float beyond, open = dir.z > -.34 && dir.z < .02 ? between(at, beyond) : 0.;
-  vec3 here = open < 1. ? veil(light, dir, min(far, 600.)) : light;
-  return open > 0. ? mix(here, veil(light, dir, max(beyond, far)), open) : veil(light, dir, far);
+  float beyond, gap = dir.z > -.34 && dir.z < .02 ? between(at, beyond) : 0.;
+  vec3 here = gap < 1. ? veil(light, dir, min(far, 600.)) : light;
+  return gap > 0. ? mix(here, veil(light, dir, max(beyond, far)), gap) : veil(light, dir, far);
 }
 vec3 veil(vec3 light, vec3 dir, float far) {
   vec3 air = mix(vec3(.118, .125, .150), vec3(.52, .56, .60), uLight);
