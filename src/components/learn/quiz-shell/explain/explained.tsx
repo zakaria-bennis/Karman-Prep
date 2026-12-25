@@ -34,6 +34,8 @@ export type Explained = {
   was: Record<string, Tone> | undefined;
   /** The student has tapped something: until then the page is not moved for them. */
   touched: boolean;
+  /** What is read beside the figure before any step: why an answer is wrong, and the lines typed so far. */
+  words: string;
   go(stop: number): void;
   explain(answer: string): void;
   /** The calculator types by itself: the line in hand lights the phrase it comes from. */
@@ -174,6 +176,10 @@ export function useExplainedQuestion(
           : (guide.steps[stop - 1] ?? {}),
       was: stop > 1 ? guide.steps[stop - 2]?.tint : undefined,
       touched: here.touched,
+      words: [
+        stop === 0 && about !== null ? (guide.wrong[about]?.say ?? "") : "",
+        ...(typed ? guide.calculator.slice(0, here.line).map((l) => l.why) : []),
+      ].join(" "),
       go,
       explain: (answer) =>
         answer === correct
