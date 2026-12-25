@@ -8,7 +8,7 @@ import FigureChoices from "@/components/learn/figures/FigureChoices";
 import FigureView from "@/components/learn/figures/FigureView";
 import { buildChart } from "@/lib/figures/engine/charts";
 import { CHOICE_BOX, choiceScenes, padScene } from "@/lib/figures/engine/choices";
-import { latexToWords, MAX_LISTED } from "@/lib/figures/engine/describe-detail";
+import { MAX_LISTED } from "@/lib/figures/engine/describe-detail";
 import { buildPlane } from "@/lib/figures/engine/plane";
 import type { Scene } from "@/lib/figures/engine/scene";
 import { FIGURE_SPEC_VERSION, type FigureSpec } from "@/lib/figures/engine/spec";
@@ -69,7 +69,7 @@ describe("I1: descriptions tell choices apart", () => {
     }
   });
 
-  it("planes: a line by its equation and points, other points by coordinates", () => {
+  it("planes: a line by its points and never its equation, other points by coordinates", () => {
     const spec: FigureSpec = {
       ...base,
       type: "plane",
@@ -84,11 +84,11 @@ describe("I1: descriptions tell choices apart", () => {
     };
     expect(buildPlane(spec, BOX).description).toBe(
       "A coordinate plane with x from -5 to 5 and y from -5 to 5: " +
-        "the line y = 2x + 1 through (0, 1) and (1, 3); the point R (2, -2)."
+        "the line through (0, 1) and (1, 3); the point R (2, -2)."
     );
   });
 
-  it("planes: rays, segments and functions in words", () => {
+  it("planes: rays and segments by their points, a curve by points on the grid", () => {
     const spec: FigureSpec = {
       ...base,
       type: "plane",
@@ -97,17 +97,20 @@ describe("I1: descriptions tell choices apart", () => {
         { kind: "point", id: "B", x: 2, y: 2 },
         { kind: "ray", id: "AB", from: "A", to: "B" },
         { kind: "segment", id: "BA", from: "B", to: "A" },
-        { kind: "function", id: "f", latex: "y=\\frac{1}{2}x^{2}-3" },
+        {
+          kind: "function",
+          id: "f",
+          latex: "y=\\frac{1}{2}x^{2}-3",
+          samples: [Array.from({ length: 41 }, (_, i) => [i / 10 - 2, (i / 10 - 2) ** 2 / 2 - 3])],
+        },
       ],
       frame: { x: [-5, 5], y: [-5, 5] },
     };
     expect(buildPlane(spec, BOX).description).toBe(
       "A coordinate plane with x from -5 to 5 and y from -5 to 5: " +
         "a ray from (0, 0) through (2, 2); a segment from (2, 2) to (0, 0); " +
-        "the graph of y equals 1 over 2 x squared minus 3."
+        "a curve through (-2, -1), (-1, -2.5), (0, -3), (1, -2.5) and (2, -1)."
     );
-    expect(latexToWords("y=\\sqrt{x+1}")).toBe("y equals the square root of (x plus 1)");
-    expect(latexToWords("y=-x^{3}")).toBe("y equals minus x cubed");
   });
 
   it("bar charts: the value per category", () => {
