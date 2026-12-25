@@ -107,7 +107,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + clamp(tilt * .42, -.2, .28) * smoothstep(90., 20., far); // each ripple turns a brighter or a darker side to us
     // water gives back a little less than the sky it mirrors, and hardly bluer
     float level = dot(light, vec3(.3, .5, .2)), blue = wet * uLight * smoothstep(0., .22, light.b - light.r);
-    light.rg += blue * vec2(.26, .12) * (light.bb - light.rg);
+    light.rg += blue * vec2(.24, .17) * (light.bb - light.rg);
     light *= 1. - .24 * wet * (1. - uLight) * smoothstep(.05, .20, level) * smoothstep(-.02, .06, light.b * 1.3 - light.r * .8);
   }
   light += uLight * vec3(.0245, .0250, .0255) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
