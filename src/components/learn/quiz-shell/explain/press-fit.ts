@@ -104,41 +104,53 @@ export function fitRow(frame: HTMLElement, id: string) {
   math.scrollLeft = 0;
 }
 
-/** Keeps the line that is being typed, or whose slider moves, whole and in sight. */
-export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
-  const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
-  const list = row && scrollerOf(row);
-  if (!row || !list) return;
+/** How far the list must scroll until this row is whole in it; 0 when it is. */
+function awayFrom(row: HTMLElement, list: HTMLElement): number {
   // back up, too, where the list has room again: the lines above are read with this one
   const [r, l] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
   // a row taller than the list (fractions in fractions) starts at the top of it
   const under = Math.min(r.bottom - l.bottom + 4, r.top - l.top - 2);
   const top = Math.max(under, -list.scrollTop);
-  if (Math.abs(top) > 1) list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
+  return Math.abs(top) > 1 ? top : 0;
 }
 
 /**
- * Brings the line into sight, and again each time the line or the list has changed its height: on a
- * slow computer a line is still growing, or waits for its answer, when it should have been typed.
- * A list the student scrolls is left alone. Returns a stop.
+ * Keeps the line that is being typed, or whose slider moves, whole and in sight: again each time the
+ * line or the list has changed its height, since on a slow computer a line is still growing, or waits
+ * for its answer, when it should have been typed. And again when it is out of sight although the list
+ * stands still: the calculator brings its own focused row (the table of a regression) into view when
+ * its list is resized, and that jump ends a glide of ours. A list the student scrolls is left alone.
+ * Returns a stop.
  */
 export function keepRow(frame: HTMLElement, id: string, reduced: boolean): () => void {
   let seen = "";
+  let stood = -1;
+  let theirs = false;
   let looks = 0;
   let timer = 0;
+  const scrolled = () => void (theirs = true);
+  const hands = ["wheel", "touchmove", "pointerdown"];
   const look = () => {
     const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
     const list = row && scrollerOf(row);
     const now = row ? `${row.offsetHeight} ${list?.clientHeight}` : "";
-    if (row && now !== seen) {
-      fitRow(frame, id);
-      showRow(frame, id, reduced);
+    const changed = now !== seen;
+    if (row && changed) fitRow(frame, id);
+    if (row && list) {
+      const top = awayFrom(row, list);
+      if (top && (changed || (!theirs && list.scrollTop === stood)))
+        list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
+      stood = list.scrollTop;
     }
     seen = now;
     if (++looks < 24) timer = window.setTimeout(look, 250);
   };
+  for (const hand of hands) frame.addEventListener(hand, scrolled, { passive: true });
   look();
-  return () => window.clearTimeout(timer);
+  return () => {
+    window.clearTimeout(timer);
+    for (const hand of hands) frame.removeEventListener(hand, scrolled);
+  };
 }
 
 /** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */
