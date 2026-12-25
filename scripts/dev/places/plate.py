@@ -11,6 +11,9 @@ The night: render it with a clear film (scene_kit.render(..., clear=True)) and s
 PLACE_STARS="<latitude>:<facing, degrees from north by east>:<sidereal hour, 0 to 24>[:<moonlit>[:<moon>]]"; the stars that
 really stand there are laid behind the land, clean at every leaf (camera.night_sky says what the last two do). PLACE_DUSK=1
 keeps the picture's own colours, for a sunset or dusk; without it camera.by_moon makes it a photograph taken by moonlight.
+
+"-" in place of a render keeps that light as it was packed before, so the two can be drawn on different days or machines. The
+distances come from the day's render, or the kept ones stay; run sky.py again only for the light that is new.
 """
 import json
 import os
@@ -56,15 +59,25 @@ eye, pitch, half = map(float, sys.argv[4:7])
 bright = [*map(float, sys.argv[7:]), 1.3, 0.85][:2] if len(sys.argv) != 8 else [float(sys.argv[7]), 0.85]
 out = f"public/places/{name}"
 os.makedirs(out, exist_ok=True)
-c, where, _ = camera.read(day)
-h, w = c.shape[:2]
-top = {"day": light_file(c * bright[0], "day")}
-c, _, land = camera.read(night)
-c = c * bright[1] if os.environ.get("PLACE_DUSK") else camera.by_moon(c * bright[1])
-if land is not None:
-    sky = camera.night_sky(w, h, pitch, half, *map(float, os.environ["PLACE_STARS"].split(":")))
-    c = c + (1 - land[..., None]) * sky
-top["night"] = light_file(c, "night", land is not None)
+kept = json.load(open(f"{out}/plate.json")) if "-" in (day, night) else {}
+top = dict(kept.get("top", {}))
+if day != "-":
+    c, where, _ = camera.read(day)
+    h, w = c.shape[:2]
+    top["day"] = light_file(c * bright[0], "day")
+if night != "-":
+    c, _, land = camera.read(night)
+    h, w = c.shape[:2]
+    c = c * bright[1] if os.environ.get("PLACE_DUSK") else camera.by_moon(c * bright[1])
+    if land is not None:
+        sky = camera.night_sky(w, h, pitch, half, *map(float, os.environ["PLACE_STARS"].split(":")))
+        c = c + (1 - land[..., None]) * sky
+    top["night"] = light_file(c, "night", land is not None)
+info = {"eye": eye, "pitch": pitch, "half": half, "width": w, "height": h, "top": top, "camera": 2}
+info |= {"clouds": kept["clouds"]} if "clouds" in kept else {}
+json.dump(info, open(f"{out}/plate.json", "w"))
+if day == "-":
+    sys.exit(print({f: os.path.getsize(f"{out}/{f}") // 1000 for f in sorted(os.listdir(out))}, "KB"))
 sky = np.abs(where).sum(-1) < 1e-3
 far = np.where(sky, FAR, np.linalg.norm(where - [0, 0, eye], axis=-1))
 if w > SMALL:  # the nearest dot, never a mix of near and far
@@ -81,5 +94,4 @@ for size, share in ((40, 1.0), (18, 0.55), (8, 0.3), (3.5, 0.16)):
     q = gaussian_filter(r.normal(size=(512, 512)), size, mode="wrap")
     n = n + share * q / q.std()
 Image.fromarray((np.clip(0.5 + n / n.std() / 5.44, 0, 1) * 255).astype("u1")).save(f"{out}/noise.webp", lossless=True)
-json.dump({"eye": eye, "pitch": pitch, "half": half, "width": w, "height": h, "top": top, "camera": 2}, open(f"{out}/plate.json", "w"))
 print({f: os.path.getsize(f"{out}/{f}") // 1000 for f in sorted(os.listdir(out))}, "KB")
