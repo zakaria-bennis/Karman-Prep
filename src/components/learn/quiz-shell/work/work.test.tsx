@@ -110,12 +110,12 @@ describe("Your work", () => {
     expect(text()).toContain("Add 6 to both sides.");
     expect(text()).toContain("Comes from");
     expect(text()).toContain("Calculator, deleted");
-    expect(text()).not.toContain("couldn't find");
+    expect(text()).not.toContain("couldn’t find");
   });
 
   it("never points at a line when it is not sure", () => {
     const { text } = show({ done: done([{ math: "16", from: "writing", is: "unsure" }]) });
-    expect(text()).toContain("We couldn't find the mistake in your work.");
+    expect(text()).toContain("We couldn’t find the mistake in your work.");
   });
 
   it("a line read wrong is tapped and put right; the calculator's lines are not read, so they are not", () => {
