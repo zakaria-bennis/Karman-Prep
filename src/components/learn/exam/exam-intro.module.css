@@ -295,8 +295,8 @@
   }
 }
 
-/* the Reinforce rows from the end of an exam (exam.module.css .step, ending.module.css .press and the
-   severity tints): the skill, the points it cost, the button */
+/* the rows from the end of an exam (ending.module.css .glass): the skill, the points it cost in their color, the
+   button */
 .reinforce {
   display: grid;
   gap: 5px;
@@ -308,13 +308,23 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--sev) 24%, var(--card));
+  background: linear-gradient(168deg, var(--shine), transparent 80%), var(--card);
+  --shine: rgb(255 255 255 / 0.55);
 }
 .step[data-sev="high"] {
-  --sev: #ff4f64;
+  --sev: #b3261e;
 }
 .step[data-sev="mid"] {
-  --sev: #ff8a1c;
+  --sev: #a85200;
+}
+:global(:root[data-kp-mode="dark"]) .step {
+  --shine: rgb(150 186 255 / 0.2);
+}
+:global(:root[data-kp-mode="dark"]) .step[data-sev="high"] {
+  --sev: #ff8f86;
+}
+:global(:root[data-kp-mode="dark"]) .step[data-sev="mid"] {
+  --sev: #ffb47c;
 }
 /* one class more than ".intro .tile b", the tile's own heading */
 .intro .tile .step b {
@@ -327,6 +337,11 @@
   color: var(--soft);
   font-size: 0.82em;
   font-weight: 600;
+}
+.intro .tile .step small b {
+  color: var(--sev);
+  font-size: 1.3em;
+  font-weight: 800;
 }
 .press {
   display: inline-flex;

@@ -5,7 +5,8 @@
 // top right the three skills whose misses cost the most points, with See all, and the page's one main
 // button under them, which brings those questions back (ExamFix.tsx; founder, 2026-12-24). Then the
 // two section scores, and what to do next, the goal, the colleges in reach and one plan (ExamNext.tsx).
-// Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28).
+// Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28). The skills'
+// rows are mirrored glass with only their number colored (Mirror.tsx; his pick, 2026-12-25).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
@@ -13,6 +14,7 @@ import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
 import { ExamFix } from "./ExamFix";
 import { ExamNext, type ExamStudent } from "./ExamNext";
+import { Cost, Mirror } from "./Mirror";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
@@ -73,7 +75,7 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
   );
 }
 
-/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+/** How badly something went, from its share of the worst: red, orange or yellow. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
 export function ExamEnding({
@@ -128,17 +130,21 @@ export function ExamEnding({
           <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "350ms" }}>
             <h2 className={s.label}>What cost you the most points</h2>
             <ul className={s.steps}>
-              {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill) => (
+              {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill, i) => (
                 <li key={skill.skillId}>
                   <Link
-                    className={s.step}
+                    className={`${s.step} ${e.glass}`}
                     data-sev={severity(skill.points / (result.reinforce[0]?.points || 1))}
                     href={`/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`}
                   >
-                    <span className={s.stepName}>{skill.name}</span>
-                    <span className={s.note}>
-                      {skill.points} points, {skill.missed} missed of {skill.total}
+                    <Mirror />
+                    <span className={e.what}>
+                      <span className={s.stepName}>{skill.name}</span>
+                      <span className={s.note}>
+                        {skill.missed} missed of {skill.total}
+                      </span>
                     </span>
+                    <Cost n={skill.points} unit="points" wait={i < 3 ? 450 + i * 120 : 0} />
                   </Link>
                 </li>
               ))}

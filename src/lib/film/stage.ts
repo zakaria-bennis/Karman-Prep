@@ -284,6 +284,26 @@ function create(): Stage {
   return s;
 }
 
+/** Draws the film as it is on the screen now, for the glass that reflects it (mirror.ts). False while it is not
+ *  playing: the backdrop's still picture shows then. */
+export function drawFilm(
+  to: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  strength: number
+): boolean {
+  const s = stage;
+  if (!s?.on || s.el.hasAttribute("data-still") || s.front.readyState < 2) return false;
+  to.globalAlpha = strength;
+  to.drawImage(s.front, 0, 0, w, h);
+  if (s.crossing && s.back.readyState >= 2) {
+    to.globalAlpha = strength * (Number(getComputedStyle(s.back).opacity) || 0);
+    to.drawImage(s.back, 0, 0, w, h);
+  }
+  to.globalAlpha = 1;
+  return true;
+}
+
 /** Puts the film in the backdrop mounted last. */
 function adopt() {
   const host = hosts.at(-1);

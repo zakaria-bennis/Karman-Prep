@@ -44,8 +44,8 @@ export const AdaptiveArt = () => (
   </div>
 );
 
-/** The end of an exam (ExamEnding.tsx): the skills and the points they cost, on the same red and orange
- *  tints, and the one button that fixes them. */
+/** The end of an exam (ExamEnding.tsx): the skills and the points they cost, in the same red and orange,
+ *  and the one button that fixes them. */
 export const SkillsArt = () => (
   <div className={`${s.art} ${s.reinforce}`} aria-hidden="true">
     {(
@@ -56,7 +56,9 @@ export const SkillsArt = () => (
     ).map(([name, points, sev]) => (
       <span key={name} className={s.step} data-sev={sev}>
         <b>{name}</b>
-        <small>{points} points</small>
+        <small>
+          <b>{points}</b> points
+        </small>
       </span>
     ))}
     <span className={s.press}>Fix</span>

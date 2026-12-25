@@ -165,9 +165,11 @@ He went through a page of before and after pictures. Everything not named here h
     that stays: a student can still pass answers on by other means.
   - What a tutor reads about a student is worked out as before, without the exams.
 - The dark mode card of the exam results and the level check is midnight blue, no longer violet (his pick of three,
-  2026-12-25). He finds its red, orange and yellow rows muted but full-color rows (Bright, Liquid) are too
-  bold and pull the eye off the button. Color goes in the number only; he is picking between three glass rows made from
-  the day and night switch's glass: Smoked glass, Glass lens, Mirror.
+  2026-12-25). Its rows are mirrored glass that reflects the sky film (his pick, "the third option"; `Mirror.tsx`,
+  `lib/film/mirror.ts`): color only in the number, since rows full of color pulled the eye off the button. The glass keeps the
+  sky's light but not its pink, so no purple comes back.
+- Found on the way: Safari on an iPhone hid the sky film on every start or ending page long enough to scroll. Fixed in
+  `stage.module.css` and `endParts.module.css`.
 - Next: 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 

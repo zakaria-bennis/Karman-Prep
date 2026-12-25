@@ -11,6 +11,7 @@ import type { PriceProps } from "@/components/site/deal/pricing-data";
 import type { ExamResult } from "@/lib/exams/result";
 import { planSummary, recommendPlan } from "@/lib/onboarding/recommend-plan";
 import { ExamReach } from "./ExamReach";
+import { Mirror } from "./Mirror";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
@@ -32,7 +33,7 @@ export interface ExamStudent {
   plans: PriceProps | null;
 }
 
-/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+/** How badly something went, from its share of the worst: red, orange or yellow. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
 /** "A", "A and B", "A, B and C". */
@@ -73,11 +74,12 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
             <p>The domains where the most questions ran too slow.</p>
             <ul className={e.slow}>
               {slow.map((d) => (
-                <li key={d.name} data-sev={severity(d.slow / d.total + 0.4)}>
+                <li key={d.name} className={e.glass} data-sev={severity(d.slow / d.total + 0.4)}>
+                  <Mirror />
                   <span>{d.name}</span>
-                  <b>
-                    {d.slow} of {d.total} too slow
-                  </b>
+                  <span className={e.cost}>
+                    <b>{d.slow}</b> of {d.total} too slow
+                  </span>
                 </li>
               ))}
             </ul>
