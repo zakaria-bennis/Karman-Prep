@@ -92,7 +92,10 @@ export function guideProblems(q: ExplainedQuestion, answer: string, input: unkno
       out.push(`parts.${id}: not in the ${p.in}: "${p.words.slice(0, 60)}"`);
   }
   const used = new Set<string>();
-  const lights: [string, Pick<Light, "tint" | "gray" | "labels" | "fill">][] = [
+  const lights: [
+    string,
+    Pick<Light, "tint" | "gray" | "labels" | "fill" | "front" | "without" | "comma">,
+  ][] = [
     ...g.wrong.map((w): [string, Light] => [`wrong.${w.answer}`, w]),
     ...g.steps.map((s, i): [string, Light] => [`steps[${i}]`, s]),
     ...(g.calculator ?? []).map((c, i): [string, Light] => [`calculator[${i}]`, { tint: c.tint }]),
@@ -113,6 +116,15 @@ export function guideProblems(q: ExplainedQuestion, answer: string, input: unkno
         out.push(`${where}: the label of "${id}" stands on a choice, where no label is drawn`);
     }
     if (l.fill && !blank) out.push(`${where}: the question has no blank`);
+    const at = l.front && g.parts[l.front.at];
+    if (l.front) used.add(l.front.at);
+    if (l.front && !(at && "in" in at && at.in === "text"))
+      out.push(`${where}: "front" needs a part of the text where its sentence starts`);
+    const word = l.front?.word ?? l.without;
+    if (word && !l.fill?.toLowerCase().includes(word.toLowerCase()))
+      out.push(`${where}: "${word}" does not stand in the blank`);
+    if (l.comma && !(l.without && l.fill?.toLowerCase().includes(`${l.without.toLowerCase()},`)))
+      out.push(`${where}: "comma" needs a word that leaves from between two commas`);
   }
   for (const id of Object.keys(g.parts)) if (!used.has(id)) out.push(`parts.${id}: never lit`);
   for (const [where, l] of lights)
