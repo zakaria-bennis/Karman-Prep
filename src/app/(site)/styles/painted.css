@@ -1674,7 +1674,7 @@ html.claim-go .ks .claim .fine {
 }
 
 /* ---------- 4. who teaches ---------- */
-/* the tutors' photos on a turning arc (TutorArc.tsx): each photo is placed by the script; the name of
+/* the tutors' photos on a turning arc (TutorArc.tsx; phones have the moonrise, tutor-moon.css): each photo is placed by the script; the name of
    whoever is at the top pops up in the middle */
 .ks .arc {
   position: relative;
@@ -1761,23 +1761,6 @@ html.claim-go .ks .claim .fine {
     filter: blur(0);
   }
 }
-@media (max-width: 760px) {
-  .ks .arc {
-    aspect-ratio: 1.42 / 1;
-    --arc-below: 0.27;
-  }
-  .ks .arc-title {
-    width: 68%;
-    bottom: 0;
-  }
-  .ks .arc-title b {
-    font-size: clamp(24px, 7.4vw, 38px);
-  }
-  .ks .arc-title span {
-    font-size: 15.5px;
-  }
-}
-
 /* ---------- 5. how: seven ways, each with a detailed picture that moves (Ways.tsx, WayArt.tsx). Ink and
    cream with one accent colour per method. Laid out as a wall of tiles, the everyday methods largest (founder's pick, 2026-11-11). ---------- */
 .ks .ways {

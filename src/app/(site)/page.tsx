@@ -10,6 +10,7 @@ import Receipts from "@/components/site/home/Receipts";
 import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
+import TutorMoon from "@/components/site/home/TutorMoon";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
@@ -19,7 +20,7 @@ import { CONTACT, GUARANTEE, MARCH_PROGRAM, TRACK_RECORD, SOCIALS } from "@/lib/
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
-import { tutorsShown } from "@/lib/marketing/tutors";
+import { FOUNDER_AT, tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
 
@@ -195,6 +196,7 @@ export default async function HomePage() {
             {who.headline}
           </h2>
           <TutorArc tutors={tutors} />
+          <TutorMoon tutors={tutors} first={FOUNDER_AT} />
         </div>
       </section>
 

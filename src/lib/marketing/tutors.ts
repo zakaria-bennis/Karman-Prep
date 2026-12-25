@@ -1,4 +1,4 @@
-// The tutors pictured on the home page (TutorArc.tsx) and the About page (AboutWho.tsx): real people, shown by first name and last initial
+// The tutors pictured on the home page (TutorArc.tsx, and TutorMoon.tsx on a phone) and the About page (AboutWho.tsx): real people, shown by first name and last initial
 // (founder, 2026-12-23). The name is what pops up when that tutor is at the top of the arc.
 
 export interface TutorPhoto {
@@ -37,7 +37,10 @@ export const TUTOR_PHOTOS: TutorPhoto[] = [
 /** The founder, on the About page and at the end of each guide. */
 export const FOUNDER_SHOWN = TUTOR_PHOTOS.find((t) => t.founder)!;
 
-/** The tutors as the arc shows them. `kinds` are the pairs [name, line] of the "Tutors" section's words. */
+/** Where the founder stands in the list: the one who is up first on a phone (TutorMoon.tsx). */
+export const FOUNDER_AT = TUTOR_PHOTOS.findIndex((t) => t.founder);
+
+/** The tutors as the home page shows them. `kinds` are the pairs [name, line] of the "Tutors" section's words. */
 export const tutorsShown = (kinds: [string, string][]) =>
   TUTOR_PHOTOS.map(({ src, name, kind, line }) => {
     const words = kinds.find(([k]) => k === kind);
