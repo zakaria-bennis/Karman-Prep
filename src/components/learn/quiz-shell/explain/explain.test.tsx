@@ -205,8 +205,8 @@ describe("the explanation", () => {
     const choices = [
       `${start} was seen near the river by a group of students.`,
       `${start} was seen near the river by a retired teacher.`,
-      "A long winter kept the travelers away from the village until the roads were finally clear.",
-      "The letter that arrived in the spring explained why the family had decided to leave the city.",
+      `A long winter kept the travelers away from the village, ${"mile after mile of it, ".repeat(6)}until spring.`,
+      "The letter that arrived in the spring explained why the family had decided to leave the city, and also why no one in the village had heard from any of them since.",
     ];
     const end = guide.steps.length - 1;
     const parts = { some: { in: "C", words: "A long winter" } };
@@ -220,7 +220,7 @@ describe("the explanation", () => {
     delete GUIDES.twice;
     const words = rows.map((r) => r.textContent?.slice(1));
     expect(words.slice(0, 2)).toEqual(choices.slice(0, 2));
-    expect(words[2]).toMatch(/^A long winter\s…$/);
+    expect(words[2]).toMatch(/^A long winter kept the travelers .*\s…$/);
     expect(words[3]).toMatch(/^The letter that arrived .*…$/);
   });
 

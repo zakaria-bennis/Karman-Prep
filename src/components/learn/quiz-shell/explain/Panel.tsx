@@ -25,11 +25,11 @@ import {
   onlyMarksDiffer,
   opening,
   printedLength,
-  reversal,
   shortMath,
   slanted,
   startsWithNumeral,
 } from "./choice-words";
+import { around } from "./choice-quote";
 import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
@@ -212,12 +212,6 @@ const inChoice = (p: Part | undefined, letter: string): p is Extract<Part, { wor
 /** Words of a choice that are lit, and where in the choice they stand. */
 type Lit = { id: string; words: string; tone: Tone; at: { start: number; end: number } };
 
-/** What stands between two pieces of a choice: its own comma or space, or dots for words left out. */
-const between = (gap: string) =>
-  /[\p{L}\p{N}]/u.test(gap.replace(/<[^>]*>/g, ""))
-    ? "\u00a0… "
-    : gap.replace(/<[^>]*>/g, "") || " ";
-
 /** Where these words begin and end in a choice. */
 const placeOf = (e: Explained, letter: string, words: string) => {
   const text = e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "";
@@ -231,7 +225,7 @@ const asMath = (words: string, choice: string): string => {
 };
 
 /** How many signs all the choices of a question may have together to be printed in full inside a step. */
-const ROOM = 340;
+const ROOM = 440;
 
 /** On a phone the choices are out of sight while this is read, so a step brings them: always all of them, A to D.
  *  A list that skips a letter looks like a question with a choice missing (founder, 2026-12-25). */
@@ -321,12 +315,15 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   };
   /** What a long choice comes down to in the list. Two that come down to the same words look like one choice
    *  printed twice, so those are printed in full. */
-  const short = choices.map(
-    (c) =>
-      quoted(c.letter)
-        .map((n) => n.words)
-        .join(" … ") || opening(choiceAsPrinted(c.choice_text, math))
-  );
+  const short = choices.map((c) => {
+    const told = quoted(c.letter);
+    if (!told.length) return opening(choiceAsPrinted(c.choice_text, math));
+    const { before, after } = around(
+      c.choice_text,
+      told.map((n) => n.at)
+    );
+    return told.map((n, i) => before[i] + n.words).join("") + after;
+  });
   const twice = (at: number) => short.some((s, i) => i !== at && s === short[at]);
   return (
     <span className={styles.found}>
@@ -382,35 +379,30 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   );
 }
 
-/** Some words of a long choice, with dots wherever words of it are left out. */
+/** The lit words of a long choice and the words around them, with dots wherever words are left out. */
 function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
   // "a secret." is quoted without its period
   const italics = italicWords([choice]).map((w) => w.replace(/[.,;:]$/, ""));
-  const cutAway = (gap: string) => /[\p{L}\p{N}]/u.test(gap.replace(/<[^>]*>/g, ""));
-  /** Dots for the words left out before a piece, but never for the "not" that belongs to it. */
-  const before = (n: Lit, last?: Lit) => {
-    const gap = choice.slice(last?.at.end ?? 0, n.at.start);
-    const kept = reversal(gap);
-    const cut = gap.replace(/<[^>]*>/g, "");
-    const rest = cut.slice(0, cut.length - kept.length);
-    if (last) return `${kept && !rest.trim() ? " " : between(rest)}${kept}`;
-    return `${cutAway(rest) ? "…\u00a0" : ""}${kept}`;
-  };
+  const print = (words: string) => <MathText text={withItalics(words, italics)} />;
+  const { before, after } = around(
+    choice,
+    told.map((n) => n.at)
+  );
   return (
     <span data-slant={told.some((n) => slanted(n.words)) || undefined}>
       {told.map((n, i) => (
         <span key={n.id}>
-          {before(n, told[i - 1])}
+          {print(before[i])}
           <mark
             className={styles.tinted}
             data-tint={n.tone}
             data-slant={slanted(n.words) || undefined}
           >
-            <MathText text={withItalics(asMath(joined(n.words, choice), choice), italics)} />
+            {print(asMath(joined(n.words, choice), choice))}
           </mark>
         </span>
       ))}
-      {cutAway(choice.slice(told[told.length - 1].at.end)) && "\u00a0…"}
+      {print(after)}
     </span>
   );
 }

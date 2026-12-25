@@ -90,27 +90,8 @@ export function joined(words: string, choice: string): string {
   });
 }
 
-const REVERSES =
-  /(?<![\p{L}\p{N}])(?:not|never|no|nor|neither|cannot|without|unlike|unless|except|rather than|instead of|nothing|none|hardly|barely|fail(?:s|ed)?|(?<!\ba )few|\p{L}+n[’']t)(?![\p{L}\p{N}’'])/iu;
-
-/** The end of the words left out before a quoted piece, from a "not" that belongs to the piece: "… did not
- *  account for [the goods]". Without them the quote would say the opposite of the choice. */
-export function reversal(gap: string): string {
-  const clause =
-    gap
-      .replace(/<[^>]*>/g, "")
-      .split(/[,;:.!?\u2014]/)
-      .at(-1) ?? "";
-  const near = clause.match(/(?:\S+\s+){0,8}\S*$/)?.[0] ?? "";
-  const from = /[$\\]/.test(near) ? -1 : near.search(REVERSES);
-  // "Instructions Not Included" is a title; a sentence, a line of verse or a quotation may begin with "Not"
-  const title =
-    from > 0 && /^\p{Lu}/u.test(near.slice(from)) && !/[/“"‘]\s*$/.test(near.slice(0, from));
-  return from < 0 || title ? "" : near.slice(from);
-}
-
 /** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag. */
-export function opening(choice: string, most = 48): string {
+export function opening(choice: string, most = 90): string {
   if (printedLength(choice) <= most + 12) return choice;
   let all = "";
   for (const word of choice.split(/(?<=\s)/)) {
