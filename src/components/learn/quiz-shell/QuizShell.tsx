@@ -248,7 +248,7 @@ export function QuizShell(props: QuizShellProps) {
       s.setPencilOn(true);
       s.setTool("eraser");
     },
-    undo: () => s.act({ type: "undo" }),
+    undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
     next: () => canNext && !checking && goNext(),
@@ -341,7 +341,7 @@ export function QuizShell(props: QuizShellProps) {
       canClear={!!ws?.ink.strokes.length}
       onTool={s.setTool}
       onPen={s.setPen}
-      onUndo={() => s.act({ type: "undo" })}
+      onUndo={s.pencil.undo}
       onRedo={() => s.act({ type: "redo" })}
       onClear={() => ws && s.act({ type: "inkOp", op: { kind: "clear", removed: ws.ink.strokes } })}
     />
