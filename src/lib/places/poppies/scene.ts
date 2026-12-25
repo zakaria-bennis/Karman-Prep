@@ -18,7 +18,8 @@ float loose(vec2 at, float far) {
   }
   return sum / 16.;
 }
-vec2 stir(vec2 at, float far) { return at + (breeze(at, far, 45.) - at) * loose(at, far) * 1.4; }
+// the same sway looks smaller the farther off it is
+vec2 stir(vec2 at, float far) { return at + (breeze(at, far, 60.) - at) * loose(at, far) * 1.4 * min(1., 6. / far); }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);
