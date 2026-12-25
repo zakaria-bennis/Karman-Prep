@@ -5,6 +5,9 @@
     python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> \\
         <eye> <pitch> <half> <day> <night> [open]
 
+PLACE_DUSK_SKY="<sky.hdr>:<turn>:<lift>:<level>[:<r>,<g>,<b>]" lays a photographed dusk behind the dark picture, in place of stars.
+PLACE_MAP=1 packs the render's own map of leaves and water (its material index) into the depth picture's blue.
+
 Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
 are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
 to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
@@ -129,11 +132,29 @@ if land is not None:
     h, w = land.shape
     sky = photographed(photo, w, h, pitch, half, float(turn), float(lift), float(level) / by_day)
     c = c + (1 - land[..., None]) * calm(sky, on_sky)
+if os.environ.get("PLACE_MAP"):  # the render's own map of its materials for the page: 1 what wind moves, 2 water; the rest stands still
+    kind = next(v.pixels for p in OpenEXR.File(f"{folder}/{name}-day.exr").parts for k, v in p.channels.items() if "Material Index" in k or "IndexMA" in k)
+    os.environ["PLACE_MASK"] = f"{folder}/map.png"
+    Image.fromarray(np.select([kind == 1, kind == 2], [255, 0], 128).astype("u1")).save(os.environ["PLACE_MASK"])
 channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
-if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
+dusk = os.environ.get("PLACE_DUSK_SKY")  # <photo>:<turn>:<lift>:<level>[:<r>,<g>,<b>]: the dark picture is no night but a dusk
+if dusk:
+    os.environ["PLACE_DUSK"] = "1"
+    os.environ.setdefault("PLACE_STARS", "0:0:0")
+    photo, *numbers = dusk.split(":")
+    shift = np.array([*map(float, numbers.pop().split(","))], "f4") if "," in numbers[-1] else 1
+    camera.night_sky = lambda w, h, pitch, half, *_: calm(photographed(photo, w, h, pitch, half, *map(float, numbers)) * shift, night_air)
+    if by_moon != 1:  # the last light lies on everything alike: pale sand takes no more colour from it than the trees on it do
+        with OpenEXR.File(night) as whole:
+            header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
+        key = next(k for k in channels if "Combined" in k)
+        channels[key][..., :3] = calm(channels[key][..., :3].astype("f4"), by_moon)
+        night = f"{folder}/both-night.exr"
+        OpenEXR.File(header, channels).write(night)
+elif by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
     with OpenEXR.File(night) as whole:
         header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
     key = next(k for k in channels if "Combined" in k)

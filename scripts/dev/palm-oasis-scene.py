@@ -4,7 +4,8 @@ mended (deserts-crests.py); palms and rushes are grown (deserts-palm.py), the ri
 public/places/palm-oasis/CREDITS.md names what it is made of.
 
     python scripts/dev/deserts-kit.py land dunes dunes-near
-    python scripts/dev/deserts-kit.py scans 4K Ground093A Ground097
+    python scripts/dev/places/assets.py 2k dense_sand shrub_02 searsia_lucida wild_rooibos_bush grass_medium_01 grass_medium_02 rock_face_03
+    python scripts/dev/places/assets.py 16k table_mountain_2_puresky rosendal_park_sunset_puresky
     for l in day night; do python scripts/dev/palm-oasis-scene.py $l /tmp/oasis/palm-oasis-$l.exr 2560 1600 192; done
 """
 import importlib
@@ -50,14 +51,14 @@ py = np.sqrt(r.uniform(14**2, 330**2, count))
 px = r.uniform(-1, 1, count) * (py * 0.54 + 4)
 h = lie(px, py) - LEVEL
 crowd = uneven(quick, 1.3, px, py)
-ok = (h > 0.25) & (h < 3.6) & (r.uniform(size=count) < np.clip(0.55 + 0.45 * crowd, 0.03, 1) * np.exp(-h / 1.8))
+ok = (h > 0.25) & (h < 3.6) & (r.uniform(size=count) < np.clip(0.18 + 0.75 * crowd, 0.004, 1) * np.exp(-h / 1.8))
 kept = []
-for q in np.stack([px, py], -1)[ok]:  # they stand in groups, but not in one another
+for q, near_ in zip(np.stack([px, py], -1)[ok], r.choice([1.3, 2.4, 5.0, 9.0], ok.sum(), p=[0.36, 0.34, 0.20, 0.10])):  # crowds here, a lonely one there
     if abs(q[0] + 1.5) < 5 + 0.10 * q[1] and q[1] < 70:
         continue  # the way to the water stays open
-    if all(np.hypot(*(q - o)) > 2.3 for o in kept):
+    if all(np.hypot(*(q - o)) > near_ for o in kept):
         kept.append(q)
-kept = np.array(kept)[:330]
+kept = np.array(kept)[:210]
 mounds = np.zeros_like(x)
 for (tx, ty), how in zip(kept, r.uniform(0.10, 0.55, len(kept))):
     if ty < 160:
@@ -105,7 +106,7 @@ which = p.ramp(p.number("which"), (0.30, 0.0), (0.70, 1.0))
 share = lambda a, b, f: p.sum("ADD", p.sum("MULTIPLY", a, p.sum("SUBTRACT", 1.0, f)), p.sum("MULTIPLY", b, f))
 kinds = p.ripples("fine", WIND), p.ripples("plain", WIND, (3.0, 7.0, 0))
 waves = share(p.sum("MULTIPLY", kinds[0], 0.0085), p.sum("MULTIPLY", kinds[1], 0.0125), which)
-colour = p.mix(0.80, p.scan("Ground097", "diff", 1.55, 1.1, long=1.5), (0.55, 0.358, 0.187))
+colour = p.mix(0.80, p.scan("dense_sand", "diff", 1.9, 1.1, long=1.4), (0.55, 0.358, 0.187))
 colour = p.mix(1.0, colour, (0.80, 0.71, 0.70), "MULTIPLY")
 colour = p.mix(0.5, colour, p.ramp(share(*kinds, which), (0.12, (0.74, 0.70, 0.67)), (0.55, (1.06, 1.05, 1.04))), "MULTIPLY")
 grain = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
@@ -121,7 +122,7 @@ colour = p.mix(p.sum("MULTIPLY", p.number("crust"), p.ramp(grain.outputs[0], (0.
 p.put(colour, p.body.inputs["Base Color"])
 p.put(p.ramp(p.number("wet"), (0.3, 0.92), (1.0, 0.55)), p.body.inputs["Roughness"])
 p.body.inputs["Specular IOR Level"].default_value = 0.2
-far = p.bump(p.sum("MULTIPLY", p.ripples("plain", WIND + 0.05, (5.0, 9.0, 0), 3.4), 0.06), 1.0, p.number("afar"), p.bump(p.scan("Ground093A", "disp", 23, 1.1), 0.012))
+far = p.bump(p.sum("MULTIPLY", p.ripples("plain", WIND + 0.05, (5.0, 9.0, 0), 3.4), 0.06), 1.0, p.number("afar"), p.bump(p.scan("dense_sand", "disp", 7.0, 1.1), 0.012))
 p.put(p.bump(waves, 1.0, p.number("ripple"), far), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
@@ -132,36 +133,50 @@ pool = desert.sheet("water", wx, wy, np.full(wx.shape, LEVEL), [("deep", np.clip
 w = desert.Paint("water")
 deep = w.ramp(w.number("deep"), (0.0, (0.42, 0.33, 0.20)), (0.10, (0.20, 0.25, 0.17)), (0.35, (0.035, 0.115, 0.105)), (1.0, (0.012, 0.045, 0.048)))
 w.put(deep, w.body.inputs["Base Color"])
-w.body.inputs["Roughness"].default_value, w.body.inputs["IOR"].default_value = 0.02, 1.33
-small, wide_ = (w.node("TexNoise", w.node("NewGeometry").outputs["Position"]) for _ in range(2))
-small.inputs["Scale"].default_value, small.inputs["Detail"].default_value = 3.2, 4.0
-wide_.inputs["Scale"].default_value, wide_.inputs["Detail"].default_value = 0.09, 2.0
-w.put(w.bump(small.outputs[0], 0.0025, w.ramp(wide_.outputs[0], (0.42, 0.04), (0.60, 0.55))), w.body.inputs["Normal"])
+w.body.inputs["Roughness"].default_value, w.body.inputs["IOR"].default_value = 0.035, 1.33
+# no ripple is drawn: what is drawn stands still for ever. The page's shader makes them all (src/lib/places/palm-oasis/scene.ts)
+w.m.pass_index = 2
 pool.data.materials.append(w.m)
 
 # ---- what drinks from it
 grow = importlib.import_module("deserts-palm")
-old = [grow.palm(k + 1, *q) for k, q in enumerate((  # trunk, length of a leaf, leaves, dead ones, how crooked
-    (8.5, 4.4, 92, 0, 1.0), (11.0, 4.0, 60, 16, 1.4), (6.0, 4.5, 84, 26, 0.6), (13.0, 3.7, 52, 6, 1.0), (9.5, 4.2, 96, 34, 0.7),
-    (7.2, 4.1, 48, 10, 2.6), (15.0, 3.6, 66, 22, 0.8), (4.2, 4.3, 70, 30, 1.0), (10.0, 4.6, 78, 4, 1.8), (12.0, 3.9, 40, 12, 0.5)))]
-young = [grow.palm(k + 11, tall, long, n) for k, (tall, long, n) in enumerate(((0.5, 2.6, 30), (1.6, 3.2, 40), (0.3, 1.8, 24)))]
-kit.scatter("palms", old, np.c_[kept, lie(*kept.T) - 0.05], r.uniform(0.62, 1.15, len(kept)), [1.1, 1, 1.2, 0.6, 1.1, 0.8, 0.4, 1.2, 1, 0.6], 0.06)
+palms = grow.grove()
+sorts = [k for k in palms if not k.startswith("young")]
+often = {k: 1.6 if k in grow.KIN else 0.6 if k in ("thin", "torn", "giant") else 1.0 for k in sorts}
+given, used = [], dict.fromkeys(sorts, 0.0)
+for i in (order := np.argsort(np.hypot(*kept.T))):  # none stands near another of its sort, and all sorts come round
+    close_ = {given[j][1] for j in range(len(given)) if np.hypot(*(kept[given[j][0]] - kept[i])) < 9 + 0.16 * kept[i][1]}
+    free = [k for k in sorts if k not in close_] or sorts
+    pick = min(free, key=lambda k: used[k] / often[k] + r.uniform(0, 0.8))
+    used[pick] += 1
+    given.append((i, pick))
+for k in sorts:
+    at = kept[[i for i, sort in given if sort == k]]
+    if len(at):
+        kit.scatter(f"palms {k}", [palms[k]], np.c_[at, lie(*at.T) - 0.05], r.uniform(0.72, 1.12, len(at)), [1], 0.05)
+young = [palms[k] for k in palms if k.startswith("young")]
 by = np.repeat(kept, 2, 0) + r.normal(0, 1.7, (2 * len(kept), 2))
 ok = (lie(*by.T) - LEVEL > 0.15) & (r.uniform(size=len(by)) < 0.6)
 kit.scatter("fallen leaves", grow.litter(6), np.c_[by, lie(*by.T)][ok], r.uniform(0.6, 1.1, ok.sum()), [1] * 6, 0.1)
 i = np.repeat(np.arange(len(kept)), r.integers(0, 4, len(kept)))
 by = kept[i] + r.normal(0, 1.5, (len(i), 2))
 ok = lie(*by.T) - LEVEL > 0.2
-kit.scatter("young palms", young, np.c_[by, lie(*by.T) - 0.05][ok], r.uniform(0.6, 1.1, ok.sum()), [1, 0.8, 1], 0.08)
-print(len(kept), "palms", flush=True)
+kit.scatter("young palms", young, np.c_[by, lie(*by.T) - 0.05][ok], r.uniform(0.5, 1.1, ok.sum()), [1] * len(young), 0.08)
+print(len(kept), "palms", {k: int(v) for k, v in used.items()}, flush=True)
+i = np.repeat(np.arange(len(kept)), r.integers(0, 4, len(kept)))  # and bushes in their shade
+by = kept[i] + r.normal(0, 2.6, (len(i), 2))
+ok = (lie(*by.T) - LEVEL > 0.22) & ~((np.abs(by[:, 0] + 1.5) < 5 + 0.10 * by[:, 1]) & (by[:, 1] < 70))
+bushes = [o for a in ("shrub_02", "searsia_lucida", "wild_rooibos_bush") for o in desert.models(a) if 0.35 < o["tall"] < 3]
+kit.scatter("bushes", bushes, np.c_[by, lie(*by.T) - 0.06][ok], r.uniform(0.45, 1.25, ok.sum()), [1] * len(bushes), 0.1)
 count = 200000
 py = np.sqrt(r.uniform(4**2, 330**2, count))
 px = r.uniform(-1, 1, count) * (py * 0.54 + 4)
 h = lie(px, py) - LEVEL
 crowd = uneven(quick, 0.7, px, py)
 edge = 0.10 + 0.55 * np.clip(uneven(quick, 2.1, px, py) * 0.6 + 0.4, 0, 1)  # here a belt, there a few stalks standing in the water
-ok = (np.abs(h + 0.05) < edge) & (r.uniform(size=count) < np.clip(0.10 + 0.95 * crowd - 0.5 * np.abs(h) / edge, 0.004, 1)) & ~((np.abs(px + 1.0) < 3.2) & (py < 40)) & (py > 12)
-kit.scatter("reeds", grow.reeds(14), np.stack([px, py, lie(px, py)], -1)[ok], (0.35 + 0.95 * r.uniform(size=ok.sum())) * np.clip(0.75 + 0.35 * uneven(quick, 1.5, px[ok], py[ok]), 0.4, 1.3), [1] * 14, 0.10)
+thick_ = np.clip(0.05 + 0.75 * crowd + 0.45 * uneven(quick, 0.23, px, py), 0, 1) ** 1.6  # full in places, thinning out, then single stalks
+ok = (np.abs(h + 0.05) < edge) & (r.uniform(size=count) < np.clip(0.9 * thick_ - 0.4 * np.abs(h) / edge, 0.006, 1)) & ~((np.abs(px + 1.0) < 3.2 + 2.5 * uneven(quick, 0.9, px, py)) & (py < 40)) & (py > 12)
+kit.scatter("reeds", grow.reeds(14), np.stack([px, py, lie(px, py)], -1)[ok], (0.25 + 0.75 * r.uniform(size=ok.sum()) ** 1.3) * (0.45 + 0.85 * thick_[ok]) * np.clip(0.85 + 0.35 * uneven(quick, 1.5, px[ok], py[ok]), 0.4, 1.3), [1] * 14, 0.14)
 grass = [o for k in (1, 2) for o in desert.models(f"grass_medium_0{k}") if 0.17 < o["tall"] < 0.6]
 ok = (np.abs(h - 0.5) < 0.45 + 0.5 * np.clip(crowd, 0, 1)) & (r.uniform(size=count) < np.clip(0.12 + 0.7 * crowd, 0.02, 1) ** 1.4)
 kit.scatter("grass", grass, np.stack([px, py, lie(px, py) - 0.02], -1)[ok], 0.35 + 1.3 * r.uniform(size=ok.sum()) ** 1.6, [1] * len(grass), 0.12)
@@ -171,31 +186,46 @@ kit.scatter("brush", brush.grow("skeleton", 5, seed=5) + brush.grow("ricegrass",
 
 if light == "night":
     desert.sky("rosendal_park_sunset_puresky", -49, 5, 0.05, (1, 0.62, 0.55), 0.36, soft=0.6)  # the last glow over the lower dune
-    # and somebody has hung a few oil lamps among the palms
-    tarred = bpy.data.materials.new("tarred wood")
-    tarred.use_nodes = True
-    next(n for n in tarred.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.012, 0.010, 0.008, 1)
-    for k, (lx, ly) in enumerate(((-12.5, 33), (-10.0, 52), (9.5, 78), (18.0, 60), (-15.5, 74), (4.0, 118), (24.0, 104))):
-        ground_ = float(lie(np.array([lx]), np.array([ly]))[0])
-        lamp = bpy.data.lights.new(f"oil lamp {k}", "POINT")
-        lamp.energy, lamp.color, lamp.shadow_soft_size = 330 + 80 * (k % 3), (1.0, 0.50, 0.16), 0.05
-        o = bpy.data.objects.new(f"oil lamp {k}", lamp)
-        o.location = (lx, ly, max(ground_, LEVEL) + 1.35 + 0.3 * (k % 2))
+    # and somebody has set out a few lanterns along the shore: a flame behind warm glass, a small roof, a crooked post
+    def stuff(name, base, glow=None):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        body = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        body.inputs["Base Color"].default_value = (*base, 1)
+        if glow:
+            body.inputs["Emission Color"].default_value, body.inputs["Emission Strength"].default_value = (1.0, 0.44, 0.11, 1), glow
+        return m
+
+    tarred, glass, flame = stuff("tarred wood", (0.012, 0.010, 0.008)), stuff("lamp glass", (0.5, 0.3, 0.1), 1.7), stuff("flame", (1, 0.8, 0.4), 30.0)
+    add = bpy.ops.mesh
+    for k, (lx, ly) in enumerate(((-15.5, 31), (-13.5, 47), (6.0, 92), (21.0, 62), (-19.0, 70), (15.0, 84))):
+        shore = np.linspace(-9, 9, 73)  # the nearest dry sand, a hand above the water
+        near_ = lx + shore[np.argmin(np.abs(lie(lx + shore, np.full(73, ly)) - LEVEL - 0.30) + 0.02 * np.abs(shore))]
+        foot = float(lie(np.array([near_]), np.array([ly]))[0])
+        top = foot + 1.25 + 0.25 * (k % 2)
+        lamp = bpy.data.lights.new(f"lantern {k}", "POINT")
+        lamp.energy, lamp.color, lamp.shadow_soft_size = 260 + 60 * (k % 3), (1.0, 0.50, 0.16), 0.07
+        o = bpy.data.objects.new(f"lantern {k}", lamp)
+        o.location = (near_, ly, top)
         bpy.context.scene.collection.objects.link(o)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045, location=o.location, segments=16, ring_count=8)
-        flame = bpy.data.materials.new(f"flame {k}")
-        flame.use_nodes = True
-        body = next(n for n in flame.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        body.inputs["Emission Color"].default_value, body.inputs["Emission Strength"].default_value = (1.0, 0.50, 0.15, 1), 22.0
-        ball = bpy.context.object
-        ball.data.materials.append(flame)
-        ball.visible_shadow = False
-        # it hangs from a crooked stick, under a small tin roof
-        for tall_, thick_, dx in ((1.75, 0.020, 0.42), (0.02, 0.10, 0.0)):
-            up = o.location.z + 0.12 if tall_ < 0.1 else o.location.z - 0.55
-            bpy.ops.mesh.primitive_cylinder_add(radius=thick_, depth=tall_, location=(lx + dx, ly + dx, up), vertices=10)
-            bpy.context.object.data.materials.append(tarred)
+        parts = []
+        for make, how, material in (
+            (add.primitive_cube_add, dict(size=1, scale=(0.15, 0.15, 0.22), location=(near_, ly, top)), glass),
+            (add.primitive_uv_sphere_add, dict(radius=1, scale=(0.030, 0.081, 0.055), location=(near_, ly, top - 0.02)), flame),
+            (add.primitive_cone_add, dict(radius1=0.15, radius2=0.02, depth=0.12, location=(near_, ly, top + 0.17), vertices=8), tarred),
+            (add.primitive_cube_add, dict(size=1, scale=(0.18, 0.18, 0.025), location=(near_, ly, top - 0.12)), tarred),
+            (add.primitive_cylinder_add, dict(radius=0.026, depth=top - foot + 0.2, location=(near_, ly, (top + foot) / 2 - 0.22), vertices=8, rotation=(0.02 * (k % 3 - 1), 0.03 * (k % 2), 0)), tarred),
+        ):
+            make(**how)
+            parts.append(bpy.context.object)
+            parts[-1].data.materials.append(material)
+        parts[0].visible_shadow = parts[1].visible_shadow = False
+        print("lantern", k, round(near_, 1), ly, "stands", round(foot - LEVEL, 2), "above the water", flush=True)
 else:
     desert.sky("table_mountain_2_puresky", -64, 24, 9.0, (1, 0.80, 0.56), 0.95, soft=0.0093, tint=(0.75, 0.96, 1.22))
+for m in bpy.data.materials:  # an exact map for the page: 1 what wind moves, 2 water
+    if m.name.split(".")[0] not in ("sand", "water", "palm bark", "tarred wood", "lamp glass", "flame"):
+        m.pass_index = 1
+bpy.context.scene.view_layers[0].use_pass_material_index = True
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
