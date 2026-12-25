@@ -29,8 +29,10 @@ export type Light = {
   /** A transition in the blank that closes its sentence: it moves to the front of that sentence, which starts
    *  with the part `at`. `lower`: that part's first letter loses its capital. */
   front?: { word: string; at: string; lower?: boolean };
-  /** A word in the blank between two commas: it leaves the text. */
+  /** A word in the blank between two commas: it leaves the text. `comma`: one of its commas stays, because the
+   *  text needs a comma there without the word, too. */
   without?: string;
+  comma?: boolean;
   /** The class of a choice, where this step says more than `kinds` does. */
   kinds?: Record<string, string>;
 };

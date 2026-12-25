@@ -34,6 +34,7 @@ const light = {
   fill: words(320).optional(),
   front: z.strictObject({ word: words(24), at: id, lower: z.boolean().optional() }).optional(),
   without: words(24).optional(),
+  comma: z.boolean().optional(),
   kinds: kinds.optional(),
 };
 

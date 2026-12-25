@@ -166,18 +166,24 @@ export function MarkLayer() {
   // a transition is read at the front of its own sentence, or the text without it
   useEffect(() => {
     const el = pane();
-    const { front, without } = now ?? {};
+    const { front, without, comma } = now ?? {};
     const word = front?.word ?? without;
     if (!el || !above.current || !ready || !guide || !word) return;
     const start = front && guide.parts[front.at];
     const to = start && "words" in start ? rangesOf(el, start)[0] : undefined;
     if (front && !to) return;
-    return moveWord(
+    const moved = () => setTick((t) => t + 1);
+    const back = moveWord(
       el,
       above.current,
-      { word, to, lower: front?.lower },
-      { reduced, moved: () => setTick((t) => t + 1) }
+      { word, to, lower: front?.lower, comma },
+      { reduced, moved }
     );
+    return () => {
+      back();
+      // the next step's lights were placed while the word was still away
+      moved();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step
   }, [now?.front, now?.without, now?.fill, ready]);
 

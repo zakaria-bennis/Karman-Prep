@@ -128,6 +128,17 @@ describe("the explanation", () => {
     expect(headings(pane)[1]).toBe(`Why ${picked} is wrong`);
   });
 
+  it("prints the short list of choices again only when a step rules another one out", () => {
+    const sample = GUIDES.vocabulary;
+    const guide = sample.guide as { steps: object[] };
+    const outs = [["B"], ["B"], ["B", "C"]];
+    const steps = guide.steps.map((s, i) => ({ ...s, out: outs[i] }));
+    GUIDES.listed = { ...sample, guide: { ...guide, steps } };
+    const lists = stepsOf(showGuide("listed", true)).map((b) => !!b.querySelector("[data-out]"));
+    delete GUIDES.listed;
+    expect(lists).toEqual([true, false, true]);
+  });
+
   it("never puts a reason inside a choice", () => {
     showGuide("grammar");
     const words = Object.fromEntries("ABCD".split("").map((l) => [l, row(l).textContent]));

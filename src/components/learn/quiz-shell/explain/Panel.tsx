@@ -214,6 +214,8 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const leaves =
     out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
   if (!cut || leaves) {
+    // the step above has just printed this very list
+    if (stop > 0 && !out.some((l) => !gone?.includes(l))) return null;
     if (
       (leaves || !Object.keys(kinds).length) &&
       choices.some((c) => printedLength(c.choice_text) > 28)

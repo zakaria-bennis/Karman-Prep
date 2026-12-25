@@ -109,6 +109,10 @@
   font-weight: 700;
   content: attr(data-front);
 }
+/* the space after its comma has no line under it */
+.front::after {
+  content: " ";
+}
 .front[data-tone="bad"]::before {
   --tint: var(--quiz-wrong);
 }

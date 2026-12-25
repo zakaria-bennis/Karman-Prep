@@ -25,7 +25,11 @@ function cut(node: Text, from: number, to: number): Cut {
 }
 
 /** The word in the filled blank with the mark before it, and also the mark after it when it leaves the text. */
-function inBlank(pane: Element, word: string, both: boolean): { cut: Cut; lead: number } | null {
+function inBlank(
+  pane: Element,
+  word: string,
+  both: boolean
+): { cut: Cut; lead: number; before: Text } | null {
   const blank = pane.querySelector("[data-blank-fill]");
   if (!blank) return null;
   const walker = blank.ownerDocument.createTreeWalker(blank, NodeFilter.SHOW_TEXT);
@@ -33,9 +37,32 @@ function inBlank(pane: Element, word: string, both: boolean): { cut: Cut; lead: 
   const find = new RegExp(`(,?\\s*)\\b${safe}\\b${both ? ",?" : ""}`, "i");
   for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
     const m = find.exec(n.data);
-    if (m) return { cut: cut(n, m.index, m.index + m[0].length), lead: m[1].length };
+    if (m)
+      return {
+        cut: cut(n, m.index, m.index + m[0].length),
+        lead: m[1].length,
+        before: n,
+      };
   }
   return null;
+}
+
+/** The comma before the word where the passage prints it, right before the blank, with the space after it. */
+function beforeBlank(pane: Element): Cut[] {
+  const blank = pane.querySelector("[data-blank-fill]")!;
+  const walker = blank.ownerDocument.createTreeWalker(
+    blank.closest("p") ?? pane,
+    NodeFilter.SHOW_TEXT
+  );
+  let last: Text | null = null;
+  for (let n = walker.nextNode() as Text | null; n && !blank.contains(n); )
+    [last, n] = [n, walker.nextNode() as Text | null];
+  const m = last && /,([\u201d\u2019"]*)(\s*)$/.exec(last.data);
+  if (!last || !m) return [];
+  if (!m[1]) return [cut(last, m.index, last.length)];
+  const comma = cut(last, m.index, m.index + 1);
+  const rest = comma.span.nextSibling as Text;
+  return [comma, cut(rest, m[1].length, rest.length)];
 }
 
 const FLIGHT = 1300;
@@ -46,8 +73,8 @@ export function moveWord(
   pane: HTMLElement,
   layer: HTMLElement,
   /** `to` is where its sentence starts; without it the word leaves the text. `lower`: the sentence's old first
-   *  letter is no longer the first. */
-  { word, to, lower }: { word: string; to?: Range; lower?: boolean },
+   *  letter is no longer the first. `comma`: the comma after the word stays when the word leaves. */
+  { word, to, lower, comma }: { word: string; to?: Range; lower?: boolean; comma?: boolean },
   { reduced, moved }: { reduced: boolean; moved(): void }
 ): () => void {
   const undo: (() => void)[] = [];
@@ -68,15 +95,24 @@ export function moveWord(
   };
 
   const go = () => {
-    const found = inBlank(pane, word, !to);
+    const found = inBlank(pane, word, !to && !comma);
     if (!found) return;
     const { span: old } = found.cut;
     undo.push(found.cut.undo);
+    // the comma of a closing sentence stands inside a quotation mark: it goes with the word all the same
+    const shut = to ? /,(?=[\u201d\u2019"]\s*$)/.exec(found.before.data) : null;
+    const commas = shut
+      ? [cut(found.before, shut.index, shut.index + 1)]
+      : found.cut.span.textContent!.startsWith(",") || found.before.data.trim()
+        ? []
+        : beforeBlank(pane);
+    commas.forEach((c) => undo.push(c.undo));
     const letters = old.ownerDocument.createRange();
     const text = old.firstChild as Text;
     letters.setStart(text, found.lead);
     letters.setEnd(text, text.length);
-    const from = letters.getBoundingClientRect?.();
+    // a phrase broken over two lines leaves from its first line
+    const from = letters.getClientRects?.()[0];
     const look = getComputedStyle(old);
     const tone = old.closest<HTMLElement>("[data-blank-fill]")?.dataset.blankFill ?? "good";
 
@@ -87,7 +123,7 @@ export function moveWord(
       if (lower) first.span.style.textTransform = "lowercase";
       front = old.ownerDocument.createElement("span");
       front.className = styles.front;
-      front.dataset.front = `${word[0].toUpperCase()}${word.slice(1)}, `;
+      front.dataset.front = `${word[0].toUpperCase()}${word.slice(1)},`;
       front.dataset.tone = tone;
       first.span.before(front);
       undo.push(() => {
@@ -97,6 +133,7 @@ export function moveWord(
     }
     if (reduced || !from || !old.animate) {
       old.style.fontSize = "0";
+      commas.forEach((c) => (c.span.style.fontSize = "0"));
       moved();
       return;
     }
@@ -108,7 +145,7 @@ export function moveWord(
     if (!front) {
       // an extra lifts out of the line and is gone, and the line closes
       play(old, [{ opacity: 1 }, { opacity: 0 }], 420).onfinish = () => {
-        play(old, closing, GAP);
+        [old, ...commas.map((c) => c.span)].forEach((s) => play(s, closing, GAP));
         follow(performance.now() + GAP + 60);
       };
       return;
@@ -134,6 +171,9 @@ export function moveWord(
       lineHeight: `${from.height}px`,
     });
     layer.append(copy);
+    // the whole phrase stays inside the page
+    from.x = Math.min(from.x, Math.max(o.left, o.right - copy.offsetWidth));
+    copy.style.left = `${from.left - o.left}px`;
     const [dx, dy] = [end.left - from.left, end.top - from.top];
     // over the lines in a low arc, so that the eye can follow the one word
     const rise = Math.min(-26, dy / 2 - 26);
@@ -142,7 +182,7 @@ export function moveWord(
       const y = 2 * t * (1 - t) * (rise * 2) + t * t * dy;
       return { transform: `translate(${dx * t}px, ${y}px)` };
     });
-    play(old, closing, GAP);
+    [old, ...commas.map((c) => c.span)].forEach((s) => play(s, closing, GAP));
     play(front, [{ fontSize: "0px" }, { fontSize: look.fontSize }], GAP);
     const letter = play(
       front,
