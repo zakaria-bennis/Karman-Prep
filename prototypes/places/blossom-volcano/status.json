@@ -2,8 +2,8 @@
   "name": "Blossom volcano",
   "where": "Mount Fuji, Japan",
   "step": 4,
-  "note": "Pictures drawn on December 24. Now going through every check",
-  "day": [],
-  "evening": [],
+  "note": "Blind test done: the day passes at the limit, the evening misses (limit 88). Now the other checks, and calmer water in the evening",
+  "day": [93, 93],
+  "evening": [93, 93],
   "since": "2026-12-25T10:44:00Z"
 }
