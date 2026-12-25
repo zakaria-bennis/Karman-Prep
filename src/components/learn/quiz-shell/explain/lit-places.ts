@@ -42,8 +42,9 @@ function lineOf(text: Text): Element | null {
   return el;
 }
 
-/** The quote's letters in one block of text, or null when they are not there. */
-export function rangesIn(block: Element, quote: string): Range[] | null {
+/** The quote's letters in one block of text, or null when they are not there. `marked` takes in the mark the
+ *  quote ends on ("controversial."), where that mark is what a choice gets wrong. */
+export function rangesIn(block: Element, quote: string, marked = false): Range[] | null {
   // an equation or a paragraph is apart from the words after it: "= 169" and "Which", not "169Which"
   let text = "";
   let line: Element | null | undefined;
@@ -57,6 +58,9 @@ export function rangesIn(block: Element, quote: string): Range[] | null {
   });
   const found = findQuote(text, quote);
   if (!found) return null;
+  const mark = marked ? /[.,;:](?=["”]?\s*$)/.exec(quote)?.[0] : undefined;
+  const end = found[found.length - 1];
+  if (mark && text[end.end] === mark) end.end += 1;
   // pieces with only a space or the passage's own dots between them are one light
   const spans = found.reduce<typeof found>((all, s) => {
     const last = all[all.length - 1];
@@ -178,11 +182,12 @@ const blocksOf = (where: Words["in"]): string[] => {
   return [...asked, ...[...first, "passage"].map((b) => `[data-ink-block="${b}"]`)];
 };
 
-/** The letters a part covers in this pane; none when it is in the other one. */
-export function rangesOf(pane: HTMLElement, part: Words): Range[] {
+/** The letters a part covers in this pane; none when it is in the other one. `marks`: the choices test
+ *  punctuation, so a light in a choice takes in its last mark. */
+export function rangesOf(pane: HTMLElement, part: Words, marks = false): Range[] {
   for (const selector of blocksOf(part.in)) {
     const block = pane.querySelector(selector);
-    const ranges = block && rangesIn(block, part.words);
+    const ranges = block && rangesIn(block, part.words, marks && /^[A-D]$/.test(part.in));
     if (ranges?.length) return ranges;
     // the passage stands in the other pane and has the words: the same words here are not the ones meant
     const other = block ? null : pane.closest("[data-quiz-shell]")?.querySelector(selector);

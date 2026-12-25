@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The explanation as a student meets it, on the approved questions of /dev/explain-ways and, for the older
 // explanations the bank still holds, those of /dev/explanation-layouts.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleQuestion, sampleReview } from "@/app/dev/explanation-layouts/sample";
 import { LAYOUT_SAMPLES, SAMPLE_KEYS, type SampleKey } from "@/app/dev/explanation-layouts/samples";
@@ -128,6 +128,17 @@ describe("the explanation", () => {
     expect(headings(pane)[1]).toBe(`Why ${picked} is wrong`);
   });
 
+  it("prints the short list of choices again only when a step rules another one out", () => {
+    const sample = GUIDES.vocabulary;
+    const guide = sample.guide as { steps: object[] };
+    const outs = [["B"], ["B"], ["B", "C"]];
+    const steps = guide.steps.map((s, i) => ({ ...s, out: outs[i] }));
+    GUIDES.listed = { ...sample, guide: { ...guide, steps } };
+    const lists = stepsOf(showGuide("listed", true)).map((b) => !!b.querySelector("[data-out]"));
+    delete GUIDES.listed;
+    expect(lists).toEqual([true, false, true]);
+  });
+
   it("never puts a reason inside a choice", () => {
     showGuide("grammar");
     const words = Object.fromEntries("ABCD".split("").map((l) => [l, row(l).textContent]));
@@ -141,6 +152,22 @@ describe("the explanation", () => {
     fireEvent.click(stepsOf(pane).at(-1)!);
     expect(blank()).toHaveTextContent("attracts");
     expect(blank()).toHaveAttribute("data-blank-fill", "good");
+  });
+
+  it("leaves the blank open in a sentence the explanation quotes", () => {
+    const { grammar } = GUIDES;
+    const guide = grammar.guide as { steps: object[] };
+    const steps = guide.steps.map((s) => ({
+      ...s,
+      say: "What is left is “the light ______ moths.”",
+    }));
+    GUIDES.quoted = { ...grammar, guide: { ...guide, steps } };
+    const pane = showGuide("quoted");
+    delete GUIDES.quoted;
+    fireEvent.click(stepsOf(pane).at(-1)!);
+    expect(document.querySelector("[data-blank-fill]")).toHaveTextContent("attracts");
+    expect(pane.querySelector("[data-blank-fill]")).toBeNull();
+    expect(pane.querySelector("[data-blank]")).not.toBeNull();
   });
 
   it("names each choice's class and rules choices out as the steps go", () => {
@@ -157,6 +184,29 @@ describe("the explanation", () => {
     }
     expect(last).toBe(3);
   });
+
+  it("reddens a wrong choice's class only when the class is what rules it out", () => {
+    const { guide } = GUIDES.transition;
+    const inD = (guide as { wrong: { answer: string; kinds?: object }[] }).wrong.find(
+      (w) => w.answer === "D"
+    )!;
+    const red = (letter: string) => {
+      fireEvent.click(within(row(letter)).getByRole("button", { name: `Why ${letter} is wrong` }));
+      return row(letter).querySelector("[data-choice-kind]")!.hasAttribute("data-bad");
+    };
+    const { kinds } = inD;
+    showGuide("transition");
+    expect([red("A"), red("D")]).toEqual([true, true]);
+    cleanup();
+    // the right choice's own class, and no narrower one named: the words after it are the fault
+    delete inD.kinds;
+    try {
+      showGuide("transition");
+      expect([red("A"), red("D")]).toEqual([true, false]);
+    } finally {
+      inD.kinds = kinds;
+    }
+  }, 20_000);
 
   it("builds the question's own figure with the steps", () => {
     const pane = showGuide("geometry");

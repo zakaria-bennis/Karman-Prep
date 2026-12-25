@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { guideFor, type Guide, type GuideStep, type Tone } from "@/lib/explanations/guide";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
-import { isSatShortenedDecimal, parseNumericAnswer } from "@/lib/numeric-answer";
+import { slipNamed } from "@/lib/explanations/slip";
 import type { StudentQuizReview } from "@/types/quiz";
 import { BlankFillContext } from "../../blank-fill";
 
@@ -34,10 +34,14 @@ export type Explained = {
   was: Record<string, Tone> | undefined;
   /** The student has tapped something: until then the page is not moved for them. */
   touched: boolean;
+  /** What is read beside the figure before any step: why an answer is wrong, and the lines typed so far. */
+  words: string;
   go(stop: number): void;
   explain(answer: string): void;
   /** The calculator types by itself: the line in hand lights the phrase it comes from. */
   setLine(typed: number): void;
+  /** The student has asked for the next line: the lights are the calculator's again. */
+  follow(): void;
   /** The calculator is what is open, not the steps. */
   keys: boolean;
   setKeys(keys: boolean): void;
@@ -90,6 +94,8 @@ type Place = {
   line: number;
   keys: boolean | null;
   touched: boolean;
+  /** The student is reading why an answer is wrong: the calculator types on without taking the lights. */
+  reading: boolean;
 };
 const start = (id: string): Place => ({
   id,
@@ -98,22 +104,22 @@ const start = (id: string): Place => ({
   line: 0,
   keys: null,
   touched: false,
+  reading: false,
 });
 
 /** The student's answer as the guide names it: 7.75 is the slip written for 31/4. */
 function slipOf(guide: Guide, q: ExplainedQuestion, answer: string | null): string | null {
   if (!answer || guide.wrong[answer] || q.answer_format === "multiple_choice")
     return answer || null;
-  const typed = parseNumericAnswer(answer);
-  if (typed === null) return answer;
-  const same = (slip: string) => {
-    const value = parseNumericAnswer(slip);
-    return (
-      value !== null && (Math.abs(value - typed) < 1e-9 || isSatShortenedDecimal(answer, slip))
-    );
-  };
-  return Object.keys(guide.wrong).find(same) ?? answer;
+  return slipNamed(Object.keys(guide.wrong), answer) ?? answer;
 }
+
+/** What is lit while the calculator types: the line's own pieces, and in red what is wrong with the answer
+ *  whose reason still stands above it. */
+const withFault = (line: Record<string, Tone>, fault: Record<string, Tone> | undefined) => ({
+  ...Object.fromEntries(Object.entries(fault ?? {}).filter(([, tone]) => tone === "bad")),
+  ...line,
+});
 
 /** What ExplainedProvider is given: null when there is nothing to explain yet, or the explanation is one no
  *  guide can be made of (it is then shown as plain text). It opens with its first part already lit, so the
@@ -134,6 +140,7 @@ export function useExplainedQuestion(
       }),
     [id]
   );
+  const follow = useCallback(() => setPlace((p) => (p.reading ? { ...p, reading: false } : p)), []);
   return useMemo<Explained | null>(() => {
     if (!q || !review || !guide) return null;
     const here = place.id === id ? place : start(id);
@@ -143,8 +150,10 @@ export function useExplainedQuestion(
     const about = here.about ?? told;
     const stop = here.stop ?? (told ? 0 : 1);
     const keys = here.keys ?? guide.calculator.length > 0; // the faster way first
-    const typed = keys && here.line ? guide.calculator[here.line - 1] : undefined;
-    const go = (to: number) => setPlace({ ...here, stop: to, about, line: 0, touched: true });
+    const typed = keys && here.line && !here.reading ? guide.calculator[here.line - 1] : undefined;
+    const reason: Partial<GuideStep> = (about !== null && guide.wrong[about]) || {};
+    const go = (to: number) =>
+      setPlace({ ...here, stop: to, about, line: 0, touched: true, reading: to === 0 });
     return {
       q,
       guide,
@@ -153,22 +162,34 @@ export function useExplainedQuestion(
       about,
       stop,
       now: typed?.tint
-        ? { tint: typed.tint }
+        ? { tint: withFault(typed.tint, stop === 0 ? reason.tint : undefined) }
         : stop === 0
-          ? (about !== null && guide.wrong[about]) || {}
+          ? reason
           : (guide.steps[stop - 1] ?? {}),
       was: stop > 1 ? guide.steps[stop - 2]?.tint : undefined,
       touched: here.touched,
+      words: [
+        stop === 0 && about !== null ? (guide.wrong[about]?.say ?? "") : "",
+        ...(typed ? guide.calculator.slice(0, here.line).map((l) => l.why) : []),
+      ].join(" "),
       go,
       explain: (answer) =>
         answer === correct
           ? go(guide.steps.length)
           : guide.wrong[answer] &&
-            setPlace({ ...here, stop: 0, about: answer, line: 0, touched: true }),
+            setPlace({
+              ...here,
+              stop: 0,
+              about: answer,
+              line: 0,
+              touched: true,
+              reading: true,
+            }),
       setLine,
+      follow,
       keys,
-      setKeys: (next) => setPlace({ ...here, keys: next, line: 0 }),
+      setKeys: (next) => setPlace({ ...here, keys: next, line: 0, reading: false }),
       top: keys && guide.calculator.length ? FOR_CALCULATOR : FOR_WORDS,
     };
-  }, [id, q, review, guide, place, setLine]);
+  }, [id, q, review, guide, place, setLine, follow]);
 }
