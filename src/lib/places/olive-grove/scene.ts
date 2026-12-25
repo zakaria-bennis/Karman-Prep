@@ -35,6 +35,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float silver = blowing() * mask(at) * smoothstep(.50, .66, gusts(ground)) * smoothstep(2200., 200., far);
     light *= 1. + silver * mix(vec3(.46, .42, .40), vec3(.40, .39, .42), uLight);
   }
+  if (dir.z < 0.) {
+    // at sunrise the damp of the night still hangs over the plain, warmer toward the sun, and the sea is lost in it
+    vec3 damp = mix(vec3(.315, .264, .252), vec3(.345, .275, .245), smoothstep(-.3, .4, dir.x));
+    light = mix(airlight(light, dir, far, 25000., damp), light, uLight);
+  }
   light = opened(light, .05);
   return calm(light, mix(.88, .80, uLight), mix(.86, .70, uLight * step(dir.z, 0.)));
 }
