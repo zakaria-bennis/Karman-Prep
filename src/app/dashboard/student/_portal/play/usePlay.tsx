@@ -39,8 +39,9 @@ export type PlayRequest =
   | { kind: "set"; skillId: string; skill: string; aim?: "easier" | "harder" }
   | { kind: "daily" }
   | { kind: "endless"; scope: PlayScope }
-  /** Mistakes to review, or (`setId`) a curated review set the tutor sent. */
-  | { kind: "review"; skillId?: string; questionIds?: string[]; setId?: string }
+  /** Mistakes to review, those of one finished full-length exam (`exam`, the stored exam), or (`setId`) a
+   *  curated review set the tutor sent. */
+  | { kind: "review"; skillId?: string; questionIds?: string[]; exam?: number; setId?: string }
   | { kind: "trial"; scope: TrialScope }
   | { kind: "challenge"; noWorld?: boolean }
   | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[] }

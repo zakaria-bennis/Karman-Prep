@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 approved (Dec 24); 57 built, waiting for his word |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 and 57 approved (Dec 24); 58 built, waiting for his word |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -154,7 +154,17 @@ He went through a page of before and after pictures. Everything not named here h
   on a phone at the log's foot, where the Fix button is once there is something to fix. Not offered once today's is done or
   Free's questions are used up. Empty bookmarks: "Bookmark one from your last set" (or "exam") opens that sitting's
   questions. It is the quiet button, so the Fix button stays the one main button.
-- Next: 58 (exam results), 59 (exams used up for the week), 51 ("You got it back").
+- **58.** The exam results have one button, "Fix what cost you the most points" (`ExamFix.tsx`), under the one list of
+  skills. The card that listed the same skills again, "Improve your weakest areas first", is deleted, and so are the
+  "Reinforce" pills; a tap on a skill still opens it. What the button opens was his pick (2026-12-24, "Their own mistakes"):
+  - up to ten questions missed on that exam, the skill that cost the most first, each with its explanation;
+  - only once the exam is finished. One answered right in a review counts as fixed, and once all are: "You fixed every
+    question you missed". A review uses up Free's questions, and the button is not offered once those are gone.
+  - The three newest finished exams are in the Mistake Log, and their misses count in its Fix button.
+  - Exam questions are left out of Chat's question picker, since every student gets the same exams. He was told the risk
+    that stays: a student can still pass answers on by other means.
+  - What a tutor reads about a student is worked out as before, without the exams.
+- Next: 59 (exams used up for the week), 51 ("You got it back").
 - The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
 ## The streak is a flame (his word, 2026-12-23)

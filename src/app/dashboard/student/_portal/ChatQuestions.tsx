@@ -19,13 +19,14 @@ import styles from "./chatQuestions.module.css";
 
 const SORTS = ["All", "Flagged", "Reading and Writing", "Math"] as const;
 
-/** A signed-in student's own bookmarked and flagged questions, newest first, once each. */
+/** A signed-in student's own bookmarked and flagged questions, newest first, once each. Never a full-length
+ *  exam's: a classmate may not have taken that exam yet (founder, 2026-12-24). */
 export function savedOf(student: Student): Shared[] {
   const seen = new Set<string>();
   const out: Shared[] = [];
   for (const session of fromReal(student.sittings ?? [])) {
     for (const q of session.asked) {
-      if (!q.bookmarked && !q.flagged) continue;
+      if (q.exam || (!q.bookmarked && !q.flagged)) continue;
       const id = q.questionId ?? q.id;
       if (seen.has(id)) continue;
       seen.add(id);

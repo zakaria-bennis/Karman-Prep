@@ -88,7 +88,11 @@ export async function openActivity(
     case "review":
       if (request.setId) return run(actionStartReviewSet({ setId: request.setId }));
       return run(
-        actionStartReview({ skillId: request.skillId, questionIds: request.questionIds })
+        actionStartReview({
+          skillId: request.skillId,
+          questionIds: request.questionIds,
+          exam: request.exam,
+        })
       ).then((r) => ("error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r));
     case "trial":
       // its clock waits for the placard's Start

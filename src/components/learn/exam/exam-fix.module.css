@@ -1,0 +1,63 @@
+/* The one main button of an exam's results (ExamFix.tsx). On a computer the minutes sit in the button; on a
+   phone or a tablet its words take the whole width, so how much it holds is said under it. */
+.fix {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fix button {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+
+.fix button span {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.fix small {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.fix p {
+  display: none;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .fix button {
+    padding-inline: 12px;
+  }
+
+  .fix small {
+    display: none;
+  }
+
+  .fix p {
+    display: block;
+  }
+}
+
+.done {
+  /* the check's green on this stage (MistakeLogFix.tsx draws it with the portal's own) */
+  --up: var(--right);
+  --on-mark: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:global(:root[data-kp-mode="dark"]) .done {
+  --on-mark: #10241a;
+}

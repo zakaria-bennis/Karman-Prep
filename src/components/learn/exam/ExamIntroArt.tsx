@@ -1,6 +1,6 @@
 // The four small pictures on the Exams page's first-visit card. Each is a small copy of something the
 // student meets in Karman itself (founder, 2026-12-19: the pictures must reflect the portal and say
-// what the words under them say): Module 1 deciding Module 2, the Reinforce rows from the end of an
+// what the words under them say): Module 1 deciding Module 2, the skills from the end of an
 // exam, the Progress page's score line with its exam points, and a week of days. Styles and the small
 // movements are in exam-intro.module.css.
 import s from "./exam-intro.module.css";
@@ -44,8 +44,8 @@ export const AdaptiveArt = () => (
   </div>
 );
 
-/** The Reinforce rows from the end of an exam (ExamEnding.tsx): the skill, the points it cost, and
- *  the button, on the same red and orange tints. */
+/** The end of an exam (ExamEnding.tsx): the skills and the points they cost, on the same red and orange
+ *  tints, and the one button that fixes them. */
 export const SkillsArt = () => (
   <div className={`${s.art} ${s.reinforce}`} aria-hidden="true">
     {(
@@ -55,13 +55,11 @@ export const SkillsArt = () => (
       ] as const
     ).map(([name, points, sev]) => (
       <span key={name} className={s.step} data-sev={sev}>
-        <span>
-          <b>{name}</b>
-          <small>{points} points</small>
-        </span>
-        <span className={s.press}>Reinforce</span>
+        <b>{name}</b>
+        <small>{points} points</small>
       </span>
     ))}
+    <span className={s.press}>Fix</span>
   </div>
 );
 

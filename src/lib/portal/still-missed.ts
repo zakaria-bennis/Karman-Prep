@@ -1,10 +1,13 @@
 // The questions still to put right. Pure. It follows the review's own rule
-// (src/lib/play/server/missed.ts): a question counts while its last answer in a quiz was wrong.
+// (src/lib/play/server/missed.ts): a question counts while its last answer, in a quiz or a finished exam, was wrong.
 type Asked = { questionId?: string; skill: string; right: boolean };
 type Sitting = { id: string; asked: readonly Asked[] };
 
 /** A sitting of the old practice sessions ("c:...") is not something a review can bring back. */
 export const canReview = (sittingId: string) => !sittingId.startsWith("c:");
+
+/** A full-length exam's sitting ("e:..."), as src/lib/portal/mistakes.ts names it. */
+export const isExam = (sittingId: string) => sittingId.startsWith("e:");
 
 /** Every question that was missed, the newest miss first, and whether it has been put right since.
  *  `sittings` newest first. */

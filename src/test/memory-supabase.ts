@@ -58,6 +58,12 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "question_id",
     remote: "id",
   },
+  "exam_sittings.exam_responses": {
+    table: "exam_responses",
+    many: true,
+    local: "id",
+    remote: "sitting_id",
+  },
   "exam_responses.exam_sittings": {
     table: "exam_sittings",
     many: false,

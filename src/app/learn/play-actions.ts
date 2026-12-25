@@ -131,7 +131,11 @@ export async function actionStartEndless(input: { scope: PlayScope }) {
   );
 }
 
-export async function actionStartReview(input: { skillId?: string; questionIds?: string[] }) {
+export async function actionStartReview(input: {
+  skillId?: string;
+  questionIds?: string[];
+  exam?: number;
+}) {
   return wrap(() =>
     timedStart("review", async (): Promise<Started> => {
       const id = await studentId();
@@ -139,6 +143,7 @@ export async function actionStartReview(input: { skillId?: string; questionIds?:
         .object({
           skillId: skillId.optional(),
           questionIds: z.array(z.string().uuid()).max(50).optional(),
+          exam: z.number().int().min(1).max(99).optional(),
         })
         .strict()
         .parse(input);

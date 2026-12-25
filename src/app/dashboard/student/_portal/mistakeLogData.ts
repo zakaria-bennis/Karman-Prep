@@ -143,6 +143,8 @@ export type Asked = {
   bookmarked: boolean;
   /** Flagged for the tutor (Cohort and Private students). A flagged question is bookmarked too. */
   flagged: boolean;
+  /** A full-length exam's question. Everyone sits the same exams, so it is never sent in Chat. */
+  exam?: true;
 };
 
 export type Session = {
