@@ -31,14 +31,6 @@ export const SURVEYS = {
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
   },
-  austria: {
-    land: "Austria",
-    by: "Digitales Geländemodell Österreich, data.gv.at",
-    href: "https://www.data.gv.at",
-    terms: "CC BY 4.0",
-    licence: CC_BY,
-    changed: "Stretched a little taller, with cracks and ledges added",
-  },
   europe: {
     land: "Bavaria, Germany",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
@@ -51,13 +43,6 @@ export const SURVEYS = {
     href: "https://remotesensingdata.gov.scot",
     terms: "Open Government Licence v3.0",
     licence: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
-  },
-  norway: {
-    land: "Geiranger, Norway",
-    by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
-    href: "https://www.kartverket.no",
-    terms: "NLOD",
-    licence: "https://data.norge.no/nlod/en",
   },
   lofoten: {
     land: "Lofoten, Norway",
@@ -99,7 +84,7 @@ export const SURVEYS = {
     changed: "With our own snow, ground and plants added",
   },
   sentinel: {
-    land: "The colors of the land",
+    land: "The colors of the land, and the course of the jungle river",
     by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -128,7 +113,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
+  lake: {
+    name: "The lake",
+    where: "Lake Pukaku and the Ben Ohau Range, New Zealand",
+    survey: "newZealand",
+  },
   dunes: {
     name: "The dunes",
     where: "Great Sand Dunes, Colorado",
@@ -138,13 +127,15 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   river: { name: "The river", where: "Built from scanned cliffs, stones and plants" },
   "flower-meadow": {
     name: "The flower meadow",
-    where: "The Wilder Kaiser, Tyrol, Austria",
-    survey: "austria",
+    where: "The Teton Range, Wyoming",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
   },
   "lone-volcano": {
     name: "The lone volcano",
     where: "Mount Hood, Oregon",
     survey: "usgs",
+    also: ["naip"],
   },
   "frozen-lake": {
     name: "The frozen lake",
@@ -152,13 +143,49 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  "green-hills": { name: "The green hills", where: "Šumadija, Serbia", survey: "srtm" },
+  "green-hills": {
+    name: "The green hills",
+    where: "The hills above the Santa Clara Valley, California",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
+  },
   "red-arches": {
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
     survey: "usgs",
     also: ["sentinel", "naip"],
   },
+  "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "ocean-swell": {
+    name: "The open sea",
+    where: "A real sea, filmed, under a photographed sky",
+  },
+  "pink-lake": { name: "The pink lake", where: "A salt lake as they lie in southern Australia" },
+  "lavender-rows": {
+    name: "The lavender rows",
+    where: "The plateau of Ferrassières, Provence. The lavender is grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "sunflower-field": {
+    name: "The sunflower field",
+    where: "The hills of the Val d'Orcia, Tuscany. The flowers are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "jade-islands": {
+    name: "The jade islands",
+    where: "Built from scanned cliffs and trees, after Ha Long Bay, Vietnam",
+  },
+  "coral-atoll": {
+    name: "The coral atoll",
+    where: "Tetiaroa, French Polynesia",
+    survey: "sentinel",
+  },
+  "rock-islands": { name: "The rock islands", where: "Mecherchar, Palau", survey: "sentinel" },
+  jungle: { name: "The rainforest", where: "A Borneo rainforest, built leaf by leaf" },
+  "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
+  "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
   snowfield: {
     name: "The snowfield",
@@ -183,14 +210,26 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
+  "palm-beach": {
+    name: "The palm beach",
+    where: "Real film of the water; the sand and the shadows are built",
+  },
+  "bluebell-wood": {
+    name: "The bluebell wood",
+    where: "A beech wood in May, grown flower by flower",
+  },
+  baobabs: { name: "The baobabs", where: "Grown in code, after the avenues of western Madagascar" },
   "river-bend": {
     name: "The river bend",
     where: "Horseshoe Bend, Arizona",
     survey: "usgs",
     also: ["naip", "sentinel"],
   },
-  fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
+  fjord: {
+    name: "The fjord",
+    where: "The South Fiord of Lake Te Anau, New Zealand",
+    survey: "newZealand",
+  },
   "desert-bloom": {
     name: "The desert in bloom",
     where: "Springbok, Namaqualand, South Africa",
@@ -295,9 +334,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "arctic",
     also: ["usgs"],
   },
-  "canyon-pool": {
-    name: "The canyon pool",
-    where: "Built from scanned cliffs, stones and ferns",
+  cenote: {
+    name: "The cenote",
+    where: "Built from scanned cliffs, sand, ferns and trees",
   },
   "waterfall-pool": {
     name: "The waterfall",

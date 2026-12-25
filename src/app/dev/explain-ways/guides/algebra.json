@@ -1,0 +1,123 @@
+{
+  "name": "Regression",
+  "title": "Quadratic from a table",
+  "subject": "math",
+  "skill": "m-graphs-of-quadratics",
+  "text": "The table shows three values of \\(x\\) and their corresponding values of \\(f(x)\\) for the quadratic function \\(f\\). What is the value of \\(f(0)\\)?",
+  "extra": {
+    "figure_kind": "table",
+    "figure_table_data": {
+      "header_row": ["\\(x\\)", "\\(f(x)\\)"],
+      "rows": [
+        ["1", "6"],
+        ["2", "9"],
+        ["4", "27"]
+      ]
+    }
+  },
+  "choices": ["\\(-3\\)", "\\(2\\)", "\\(6\\)", "\\(7\\)"],
+  "correct": "D",
+  "picked": "B",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "cell01": {
+        "row": "1",
+        "column": "\\(f(x)\\)",
+        "value": "6"
+      },
+      "cell11": {
+        "row": "2",
+        "column": "\\(f(x)\\)",
+        "value": "9"
+      },
+      "cell21": {
+        "row": "4",
+        "column": "\\(f(x)\\)",
+        "value": "27"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The three rows of the table give \\(f(x)=2x^2-3x+7\\), and choice A is the coefficient of \\(x\\). Substituting 0 for \\(x\\) turns both \\(x\\) terms into 0, so \\(f(0)\\) equals the constant term, 7."
+      },
+      {
+        "answer": "B",
+        "say": "The three rows of the table give \\(f(x)=2x^2-3x+7\\), and choice B is the coefficient of \\(x^2\\). Substituting 0 for \\(x\\) turns both \\(x\\) terms into 0, so \\(f(0)\\) equals the constant term, 7."
+      },
+      {
+        "answer": "C",
+        "say": "Choice C is \\(f(1)\\), the value in the first row of the table. The table has no row where \\(x\\) is 0, so \\(f(0)\\) has to come from the equation of the function.",
+        "tint": {
+          "cell01": "bad"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "math": "a+b+c=6",
+        "say": "Every quadratic function can be written as \\(f(x)=ax^2+bx+c\\). Because \\(f(0)=c\\), the goal is to find \\(c\\). Substitute the first row, \\(x=1\\) and \\(f(x)=6\\).",
+        "tint": {
+          "cell01": "good"
+        }
+      },
+      {
+        "math": "\\begin{aligned}4a+2b+c&=9\\\\16a+4b+c&=27\\end{aligned}",
+        "say": "Substitute the second and third rows into the same equation.",
+        "tint": {
+          "cell11": "good",
+          "cell21": "good"
+        }
+      },
+      {
+        "math": "\\begin{aligned}3a+b&=3\\\\6a+b&=9\\end{aligned}",
+        "say": "Subtract each equation from the next to eliminate \\(c\\). Divide the second result, \\(12a+2b=18\\), by 2."
+      },
+      {
+        "math": "\\begin{aligned}3a&=6,\\; a=2\\\\b&=-3\\end{aligned}",
+        "say": "Subtract the first of these equations from the second to eliminate \\(b\\) and find \\(a\\). Then substitute \\(a=2\\) into \\(3a+b=3\\) to find \\(b\\)."
+      },
+      {
+        "math": "\\begin{aligned}2-3+c&=6\\\\c&=7\\end{aligned}",
+        "say": "Substitute \\(a\\) and \\(b\\) into the first equation, \\(a+b+c=6\\), to find \\(c\\), which is \\(f(0)\\)."
+      }
+    ],
+    "next": "When a table gives at least three points of a quadratic function, use the calculator's regression menu to graph the function, and then read the answer from the curve.",
+    "calculator": [
+      {
+        "table": [
+          {
+            "name": "x_1",
+            "values": ["1", "2", "4"]
+          },
+          {
+            "name": "y_1",
+            "values": ["6", "9", "27"]
+          }
+        ],
+        "why": "Enter the three rows of the table.",
+        "view": {
+          "left": -4,
+          "right": 8,
+          "bottom": -8,
+          "top": 34
+        }
+      },
+      {
+        "fit": "Quadratic Regression",
+        "why": "The question says that \\(f\\) is quadratic, so choose Quadratic Regression from the menu."
+      },
+      {
+        "point": [0, 7],
+        "why": "\\(f(0)\\) is the \\(y\\)-intercept, the point where the curve crosses the vertical axis. Tap that point to read \\((0, 7)\\), so \\(f(0) = 7\\).",
+        "view": {
+          "left": -3,
+          "right": 5,
+          "bottom": -4,
+          "top": 18
+        }
+      }
+    ]
+  }
+}

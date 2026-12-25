@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-// The explanation as a student meets it, on the made-up questions of /dev/explanation-layouts: short
-// first, a few words on each wrong choice, the full steps one press away, and the ask bar.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+// The explanation as a student meets it, on the approved questions of /dev/explain-ways and, for the older
+// explanations the bank still holds, those of /dev/explanation-layouts.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleQuestion, sampleReview } from "@/app/dev/explanation-layouts/sample";
 import { LAYOUT_SAMPLES, SAMPLE_KEYS, type SampleKey } from "@/app/dev/explanation-layouts/samples";
+import { GUIDES, questionOf } from "@/app/dev/explain-ways/samples";
 import { loadFigureEngine } from "@/components/learn/figures/engine-loader";
+import { uncolored } from "@/lib/explanations/guide";
 import { modeFor } from "@/lib/quiz/mode";
+import type { StudentQuizReview } from "@/types/quiz";
 import { QuizShell, type QuizShellProps } from "../QuizShell";
 import { AskBarOn, type AskHost } from "./ask-state";
 
@@ -58,101 +61,238 @@ function show(key: SampleKey, over: Partial<QuizShellProps> & { parts?: boolean 
   );
   return screen.getByRole("region", { name: "Explanation" });
 }
-const steps = (pane: HTMLElement) => within(pane).getByRole("button", { name: "Step by step" });
-const slipOn = (letter: string) =>
-  document.querySelector(`[data-ink-choice="${letter}"] [data-slip]`)?.textContent ?? null;
-
 beforeEach(() => {
   sessionStorage.clear();
   typed.calls = [];
 });
 
-describe("the short view", () => {
-  it.each(SAMPLE_KEYS.filter((k) => k !== "loose"))("draws %s, with its steps closed", (key) => {
-    const pane = show(key);
-    expect(pane.querySelector("[data-explanation-short]")).not.toBeNull();
-    expect(pane.querySelector("ol[class*='steps'], [class*='steps'] ol")).toBeNull();
+/** One of the approved explanations (/dev/explain-ways), answered. */
+function showGuide(key: string, right = false, over: Partial<QuizShellProps> = {}) {
+  const s = GUIDES[key];
+  const q = questionOf(key, s);
+  const review: StudentQuizReview = {
+    correct_answer: s.correct,
+    numeric_tolerance: null,
+    explanation_text: "",
+    explanation_per_choice: null,
+    desmos_strategy: null,
+    explanation_parts: s.guide,
+    isCorrect: right,
+    studentAnswer: right ? s.correct : s.picked,
+  };
+  render(
+    <QuizShell
+      mode={modeFor("skill", { hasTutor: false })}
+      questions={[q]}
+      attemptKey={`g-${Math.random()}`}
+      index={0}
+      section="Practice"
+      onNavigate={vi.fn()}
+      onSubmit={vi.fn()}
+      reviews={{ [q.id]: review }}
+      {...over}
+    />
+  );
+  return screen.getByRole("region", { name: "Explanation" });
+}
+const row = (letter: string) =>
+  document.querySelector<HTMLElement>(`[data-ink-choice="${letter}"]`)!;
+const headings = (pane: HTMLElement) =>
+  within(pane)
+    .getAllByRole("heading")
+    .map((h) => h.textContent);
+const stepsOf = (pane: HTMLElement) => [...pane.querySelectorAll<HTMLElement>("ol li > button")];
+const flat = (text: string | null) => (text ?? "").replace(/\s+/g, " ");
+
+describe("the explanation", () => {
+  it("says why the student's answer is wrong, then the solution, then what to do next time", () => {
+    const { picked } = GUIDES.grammar;
+    const pane = showGuide("grammar");
+    expect(headings(pane)).toEqual([
+      "Explanation",
+      `Why ${picked} is wrong`,
+      "Solution",
+      "Next time",
+    ]);
+    // it opens on their mistake, not on the solution
+    expect(within(pane).getAllByRole("button", { pressed: true })).toHaveLength(2);
+    expect(stepsOf(pane).every((b) => b.getAttribute("aria-pressed") === "false")).toBe(true);
   });
 
-  it("says where each wrong choice goes wrong, on the choice, and nothing on the right one", () => {
-    show("word");
-    const { correct, parts } = LAYOUT_SAMPLES.word;
-    for (const letter of ["A", "B", "C", "D"] as const)
-      expect(slipOn(letter)).toBe(letter === correct ? null : parts!.wrong![letter]);
+  it("goes straight to the solution after a right answer, until a wrong choice is asked about", () => {
+    const { picked } = GUIDES.grammar;
+    const pane = showGuide("grammar", true);
+    expect(headings(pane)).toEqual(["Explanation", "Solution", "Next time"]);
+    expect(stepsOf(pane)[0]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(row(picked)).getByRole("button", { name: `Why ${picked} is wrong` }));
+    expect(headings(pane)[1]).toBe(`Why ${picked} is wrong`);
   });
 
-  it("follows the letters on screen when the choices are shuffled", () => {
-    const { choices, correct, parts } = LAYOUT_SAMPLES.word;
-    show("word", { shuffleSeed: "someone" });
-    const seen = ["A", "B", "C", "D"].map((letter) => {
-      const words = document.querySelector(
-        `[data-ink-choice="${letter}"] [data-choice-words]`
-      )!.textContent!;
-      const own = "ABCD"[choices.indexOf(words)] as "A";
-      expect(slipOn(letter)).toBe(own === correct ? null : parts!.wrong![own]);
+  it("prints the short list of choices again only when a step rules another one out", () => {
+    const sample = GUIDES.vocabulary;
+    const guide = sample.guide as { steps: object[] };
+    const outs = [["B"], ["B"], ["B", "C"]];
+    const steps = guide.steps.map((s, i) => ({ ...s, out: outs[i] }));
+    GUIDES.listed = { ...sample, guide: { ...guide, steps } };
+    const lists = stepsOf(showGuide("listed", true)).map((b) => !!b.querySelector("[data-out]"));
+    delete GUIDES.listed;
+    expect(lists).toEqual([true, false, true]);
+  });
+
+  it("never puts a reason inside a choice", () => {
+    showGuide("grammar");
+    const words = Object.fromEntries("ABCD".split("").map((l) => [l, row(l).textContent]));
+    fireEvent.click(within(row("C")).getByRole("button", { name: "Why C is wrong" }));
+    for (const l of "ABCD") expect(row(l).textContent).toBe(words[l]);
+  });
+
+  it("puts a choice into the blank, and the right one at the end", () => {
+    const pane = showGuide("grammar");
+    const blank = () => document.querySelector("[data-blank-fill]");
+    fireEvent.click(stepsOf(pane).at(-1)!);
+    expect(blank()).toHaveTextContent("attracts");
+    expect(blank()).toHaveAttribute("data-blank-fill", "good");
+  });
+
+  it("leaves the blank open in a sentence the explanation quotes", () => {
+    const { grammar } = GUIDES;
+    const guide = grammar.guide as { steps: object[] };
+    const steps = guide.steps.map((s) => ({
+      ...s,
+      say: "What is left is “the light ______ moths.”",
+    }));
+    GUIDES.quoted = { ...grammar, guide: { ...guide, steps } };
+    const pane = showGuide("quoted");
+    delete GUIDES.quoted;
+    fireEvent.click(stepsOf(pane).at(-1)!);
+    expect(document.querySelector("[data-blank-fill]")).toHaveTextContent("attracts");
+    expect(pane.querySelector("[data-blank-fill]")).toBeNull();
+    expect(pane.querySelector("[data-blank]")).not.toBeNull();
+  });
+
+  it("names each choice's class and rules choices out as the steps go", () => {
+    const { correct } = GUIDES.transition;
+    const pane = showGuide("transition");
+    const gone = () => "ABCD".split("").filter((l) => row(l).dataset.ruledOut);
+    expect(document.querySelectorAll("[data-choice-kind]")).toHaveLength(4);
+    let last = 0;
+    for (const step of stepsOf(pane)) {
+      fireEvent.click(step);
+      expect(gone()).not.toContain(correct);
+      expect(gone().length).toBeGreaterThanOrEqual(last);
+      last = gone().length;
+    }
+    expect(last).toBe(3);
+  });
+
+  it("reddens a wrong choice's class only when the class is what rules it out", () => {
+    const { guide } = GUIDES.transition;
+    const inD = (guide as { wrong: { answer: string; kinds?: object }[] }).wrong.find(
+      (w) => w.answer === "D"
+    )!;
+    const red = (letter: string) => {
+      fireEvent.click(within(row(letter)).getByRole("button", { name: `Why ${letter} is wrong` }));
+      return row(letter).querySelector("[data-choice-kind]")!.hasAttribute("data-bad");
+    };
+    const { kinds } = inD;
+    showGuide("transition");
+    expect([red("A"), red("D")]).toEqual([true, true]);
+    cleanup();
+    // the right choice's own class, and no narrower one named: the words after it are the fault
+    delete inD.kinds;
+    try {
+      showGuide("transition");
+      expect([red("A"), red("D")]).toEqual([true, false]);
+    } finally {
+      inD.kinds = kinds;
+    }
+  }, 20_000);
+
+  it("builds the question's own figure with the steps", () => {
+    const pane = showGuide("geometry");
+    const stage = () => document.querySelector("[data-stage]")?.getAttribute("data-stage");
+    const seen = stepsOf(pane).map((step) => {
+      fireEvent.click(step);
+      return stage();
+    });
+    expect(new Set(seen).size).toBeGreaterThan(1);
+  });
+
+  it("explains a choice again under its new letter when the choices are shuffled", () => {
+    const { choices, guide, correct } = GUIDES.transition;
+    const wrong = (guide as { wrong: { answer: string; say: string }[] }).wrong;
+    const pane = showGuide("transition", false, { shuffleSeed: "someone" });
+    const seen = "ABCD".split("").map((letter) => {
+      const words = row(letter).querySelector("[data-choice-words]")!.textContent!;
+      const own = "ABCD"[choices.indexOf(words)];
+      if (own !== correct) {
+        fireEvent.click(
+          within(row(letter)).getByRole("button", { name: `Why ${letter} is wrong` })
+        );
+        const first = uncolored(wrong.find((w) => w.answer === own)!.say).split(". ")[0];
+        expect(flat(pane.textContent)).toContain(flat(first));
+      }
       return own;
     });
     expect(seen.join("")).not.toBe("ABCD");
   });
+});
 
-  it("shows a text it cannot read as it is written", () => {
+describe("an older explanation", () => {
+  it.each(SAMPLE_KEYS.filter((k) => k !== "loose"))("reads %s in the same shape", (key) => {
+    const pane = show(key);
+    // one that has the calculator opens on it, with the work by hand a tap away
+    const hand = within(pane).queryByText("By hand")?.closest("button");
+    if (hand) fireEvent.click(hand);
+    expect(headings(pane)).toContain("Solution");
+    expect(stepsOf(pane).length).toBeGreaterThan(0);
+  });
+
+  it("answers the student's own answer, and nobody else's", () => {
+    const sample = LAYOUT_SAMPLES.word;
+    const { id } = sampleQuestion("word", sample);
+    const told = {
+      ...sample.parts!,
+      missed: [
+        { answer: "A", text: "You read it as slow." },
+        { answer: "C", text: "You read it as well known." },
+      ],
+    };
+    const review = sampleReview({ ...sample, parts: told }, { parts: true, right: false });
+    const pane = show("word", { reviews: { [id]: review }, shuffleSeed: "someone" });
+    expect(pane).toHaveTextContent("You read it as well known.");
+    expect(pane).not.toHaveTextContent("You read it as slow.");
+  });
+
+  it("holds every word of the bank's own text", () => {
+    const pane = show("boundaries", { parts: false });
+    let page = document.body.textContent!;
+    for (const b of within(pane).queryAllByRole("button", { name: /^Why . is wrong$/ })) {
+      fireEvent.click(b);
+      page += document.body.textContent!;
+    }
+    const words = LAYOUT_SAMPLES.boundaries.plain.toLowerCase().match(/[a-z]{4,}/g)!;
+    for (const w of words.filter((x) => !["others", "wrong", "asks"].includes(x)))
+      expect(page.toLowerCase()).toContain(w);
+  });
+
+  it("is shown as it is written when it cannot be read", () => {
     const pane = show("loose", { parts: false });
-    expect(pane.querySelector("[data-explanation-short]")).toBeNull();
+    expect(headings(pane)).toEqual(["Explanation"]);
     expect(pane.textContent).toContain("Substituting 3 for x");
   });
 });
 
-describe("the full steps", () => {
-  it("open in place and are walked one at a time", () => {
-    const pane = show("word");
-    fireEvent.click(steps(pane));
-    expect(steps(pane)).toHaveAttribute("aria-expanded", "true");
-    const current = () => pane.querySelector('[aria-current="step"]')!.textContent;
-    const back = within(pane).getByRole("button", { name: "Back" });
-    const next = within(pane).getByRole("button", { name: "Next step" });
-    expect(back).toBeDisabled();
-    const first = current();
-    fireEvent.click(next);
-    expect(current()).not.toBe(first);
-    expect(back).toBeEnabled();
-    while (!(next as HTMLButtonElement).disabled) fireEvent.click(next);
-    expect(current()).toContain(LAYOUT_SAMPLES.word.parts!.tip);
-    fireEvent.click(back);
-    expect(next).toBeEnabled();
-  });
-
-  it("hold every word of the bank's own text, on the steps or on the choice it is about", () => {
-    const pane = show("boundaries", { parts: false });
-    fireEvent.click(steps(pane));
-    const page = document.body.textContent!.toLowerCase();
-    const words = LAYOUT_SAMPLES.boundaries.plain.toLowerCase().match(/[a-z]{4,}/g)!;
-    for (const w of words.filter((x) => !["others", "wrong", "asks"].includes(x)))
-      expect(page).toContain(w);
-  });
-});
-
 describe("the calculator", () => {
-  it("types a line for each press of Next, says why, and takes it away on Back", async () => {
-    const pane = show("system", { hasCalculator: true });
-    const [one, two] = LAYOUT_SAMPLES.system.parts!.calculator!;
-    const press = (name: string) =>
-      fireEvent.click(within(pane).getAllByRole("button", { name })[0]);
-    // a slow machine types slowly
-    const slow = { timeout: 20_000 };
-    const last = (call: string) => waitFor(() => expect(typed.calls.at(-1)).toBe(call), slow);
-    expect(within(pane).getByRole("button", { name: "By hand" })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
-    // the line it opens with is cleared, and nothing is typed until Next
-    expect(typed.calls).toEqual(["blank away"]);
-    press("Next line");
-    await last(`walk-0 ${one.line}`);
-    await waitFor(() => expect(pane.textContent).toContain(one.why), slow);
-    press("Next line");
-    await last(`walk-1 ${two.line}`);
-    press("Back");
-    await last("walk-1 away");
+  it("opens first, types by itself, and gives way to the work by hand", async () => {
+    const pane = showGuide("words", false, { hasCalculator: true });
+    const lines = (GUIDES.words.guide as { calculator: { line?: string }[] }).calculator;
+    const typing = lines.flatMap((l) => (l.line ? [l.line] : []));
+    await waitFor(() => expect(typed.calls.at(-1)).toContain(typing.at(-1)), { timeout: 30_000 });
+    for (const line of typing) expect(typed.calls.join("\n")).toContain(line);
+    fireEvent.click(within(pane).getByRole("button", { name: "By hand" }));
+    expect(headings(pane)).toContain("Solution");
+    expect(stepsOf(pane).length).toBeGreaterThan(1);
   }, 60_000);
 });
 
@@ -225,9 +365,20 @@ describe("the ask bar", () => {
     expect(screen.queryByRole("button", { name: "Ask out loud" })).toBeNull();
   });
 
-  it("keeps the host's own part under it", () => {
+  it("speaks first after a second miss on the same idea, and asks about the step that is pressed", async () => {
+    const onAsk = vi.fn<AskHost>(async () => ({ ok: true, reply: "Read it again.", left: 2 }));
+    const pane = show("word", { onAsk, missedBefore: true });
+    const group = within(pane).getByRole("group", { name: /missed the same idea twice/ });
+    const [first] = within(group).getAllByRole("button");
+    await act(async () => void fireEvent.click(first));
+    expect(onAsk.mock.lastCall?.[1]).toMatchObject({ how: "ask" });
+    expect(JSON.stringify(onAsk.mock.lastCall?.[1])).toContain(first.textContent!);
+    expect(within(pane).queryByRole("group", { name: /missed the same idea twice/ })).toBeNull();
+  });
+
+  it("keeps the next question over it", () => {
     const pane = show("word", { onAsk: vi.fn(), explanationAfter: <button>One like it</button> });
     const after = within(pane).getByRole("button", { name: "One like it" });
-    expect(bar()!.compareDocumentPosition(after)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(bar()!.compareDocumentPosition(after)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
   });
 });

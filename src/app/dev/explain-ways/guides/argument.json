@@ -1,0 +1,127 @@
+{
+  "name": "Argument",
+  "title": "The Varnas map",
+  "subject": "reading",
+  "skill": "rw-completing-an-argument",
+  "text": "Which choice most logically completes the text?",
+  "extra": {
+    "passage": "A small painted map of the coast of Varnas has long been credited to Piet Hallund, a sailor who died in 1611. Among the landmarks on the map is the lighthouse at Cape Orn, which was first planned in 1632, after a shipwreck, and finished in 1640. Experts have looked for signs that the lighthouse was painted in later and have found none: it is in the same paint, and under the same varnish, as everything around it. These facts suggest that the map ______",
+    "passage_intro": null
+  },
+  "choices": [
+    "is a less accurate picture of the coast than other maps of its time.",
+    "was painted before anyone had thought of building the lighthouse.",
+    "was made by someone other than Hallund.",
+    "was begun by Hallund and finished by another painter."
+  ],
+  "correct": "C",
+  "picked": "D",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "died": {
+        "in": "text",
+        "words": "Piet Hallund, a sailor who died in 1611"
+      },
+      "plan": {
+        "in": "text",
+        "words": "the lighthouse at Cape Orn, which was first planned in 1632"
+      },
+      "same": {
+        "in": "text",
+        "words": "have found none: it is in the same paint, and under the same varnish, as everything around it"
+      },
+      "a1": {
+        "in": "A",
+        "words": "a less accurate picture of the coast than other maps"
+      },
+      "b1": {
+        "in": "B",
+        "words": "before anyone had thought of building the lighthouse"
+      },
+      "c1": {
+        "in": "C",
+        "words": "someone other than Hallund"
+      },
+      "d1": {
+        "in": "D",
+        "words": "begun by Hallund"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The text never mentions other maps of the coast or says how accurate this map is. The facts are about who painted the map and when the map was painted.",
+        "tint": {
+          "died": 1,
+          "plan": 2,
+          "same": 3,
+          "a1": "no"
+        }
+      },
+      {
+        "answer": "B",
+        "say": "The map shows the lighthouse, which was {2:first planned in 1632}. Experts found {3:no sign that the lighthouse was painted in later}, so the map was not painted before the plan.",
+        "tint": {
+          "plan": 2,
+          "same": 3,
+          "b1": "no"
+        }
+      },
+      {
+        "answer": "D",
+        "say": "The lighthouse is in {3:the same paint as everything around the lighthouse}, so the map was not painted in two stages. Hallund {1:died in 1611}, before the lighthouse was {2:first planned}, so he could not have begun this map.",
+        "tint": {
+          "died": 1,
+          "plan": 2,
+          "same": 3,
+          "d1": "no"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Compare the dates",
+        "say": "Hallund {1:died in 1611}, but the lighthouse was {2:first planned in 1632}. Hallund could not have painted a lighthouse that nobody had planned yet.",
+        "tint": {
+          "died": 1,
+          "plan": 2
+        }
+      },
+      {
+        "lead": "Ask whether the lighthouse was added later",
+        "say": "Another painter could have added the lighthouse to an older map, but experts {3:found no sign of a later addition}. The facts suggest that the whole map was painted after the lighthouse was planned.",
+        "tint": {
+          "died": 1,
+          "plan": 2,
+          "same": 3
+        }
+      },
+      {
+        "lead": "Rule out choices that do not fit the facts",
+        "say": "Choice B puts the map before {2:the plan for the lighthouse}. Choice D needs two stages of painting, but experts {3:found no sign of a later addition}. The text never compares this map with other maps, so all three choices are out.",
+        "out": ["A", "B", "D"],
+        "tint": {
+          "died": 1,
+          "plan": 2,
+          "same": 3,
+          "a1": "no",
+          "b1": "no",
+          "d1": "no"
+        }
+      },
+      {
+        "lead": "Put the facts together",
+        "say": "The whole map was painted in {2:1632} or later, and Hallund {1:died in 1611}. Someone else must have made the map, so choice C is correct.",
+        "out": ["A", "B", "D"],
+        "tint": {
+          "died": 1,
+          "plan": 2,
+          "same": 3,
+          "c1": "good"
+        }
+      }
+    ],
+    "next": "Decide what the facts suggest together before you read the choices. The right choice fits every fact and makes no claim that the facts do not support."
+  }
+}

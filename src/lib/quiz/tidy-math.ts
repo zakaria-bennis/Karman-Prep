@@ -39,3 +39,75 @@ export function raisePowers(text: string): string {
       .replace(new RegExp(`(\\d[a-zA-Z]?|[${RAISED})]) - (?=[\\d(])`, "g"), "$1 − ")
   );
 }
+
+/** Work in pieces, some of them colored, has a space between two pieces. A sign that ends or starts a piece
+ *  gets the same room on its other side: "180 − 58", not "180− 58". */
+export const evenSigns = (work: string): string =>
+  work
+    .replace(/([^\s(])\s*([+-]|\\(?:cdot|times|div))\s*\\\)/g, "$1\\;$2\\)")
+    .replace(/\\\(\s*(\+|\\(?:cdot|times|div)(?![a-z]))\s*(?=[^\s\\+])/g, "\\($1\\;");
+
+/** Two solutions joined by "or" are too wide for the column of work once they hold more than a few signs:
+ *  each then has a line of its own, instead of a break in the middle of the second. */
+export function orRows(tex: string): string {
+  if (tex.includes("\\begin")) return tex;
+  const [first, second, ...more] = tex.split(/\\text\{\s*or\s*\}/);
+  if (!second || more.length || !first.includes("=") || !second.includes("=")) return tex;
+  const signs = tex.replace(/\\text\{\s*or\s*\}|\\[,;: ]|[{}\s]/g, "").replace(/\\[a-zA-Z]+/g, "x");
+  return signs.length > 13
+    ? `\\begin{aligned}&${first.trim()}\\\\&\\text{or }${second.trim()}\\end{aligned}`
+    : tex;
+}
+
+/** A power that holds a fraction: small, so its line needs no more room than any other. */
+const POWERS = /\^\{(?:[^{}]|\{[^{}]*\})*\}/g;
+
+/** Room over and under the bar of a small fraction, which otherwise touches its numbers, and depth under it,
+ *  which lifts the whole of it clear of the line: "x to the 13/5", not "x times 13/5". */
+const OVER = "\\rule[-0.2em]{0pt}{0.2em}";
+const UNDER = "\\rule[-0.36em]{0pt}{0.91em}";
+
+/** A fraction in a power, and the index of a root, are set a third smaller than other powers, too small to
+ *  read. Their numbers get the size of any other power. */
+export const readablePowers = (tex: string): string =>
+  tex
+    .replace(
+      /\^\{(-?)\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}\}/g,
+      `^{$1\\frac{\\scriptstyle ${OVER}$2}{\\scriptstyle ${UNDER}$3}}`
+    )
+    .replace(/\\sqrt\[([^\]{}\\]+)\]/g, "\\sqrt[\\scriptstyle $1]");
+
+/** A formula in a sentence ends its line at a sign between two terms, never inside a parenthesis:
+ *  "(x − 3)² +" and "(y + 5)² = 25", not "(y +" and "5)² = 25". */
+export const wholeParens = (tex: string): string =>
+  tex.replace(
+    /(?<!\\(?:left|[bB]igg?[lr]?)\s*)\([^()&]{1,40}\)(?:\^(?:\{[^{}]*\}|\w))?/g,
+    (group) =>
+      /[-+−]/.test(group) && !/\\(?:left|right|[bB]igg?)/.test(group) ? `{${group}}` : group
+  );
+
+/** Lines of work one under another: a line with a fraction gets room under it, or its denominator touches
+ *  the numerator below, and a little over it. (The typesetter counts the room from the line itself.) */
+export function roomyRows(tex: string): string {
+  if (!/^\s*\\begin\{(aligned|gathered)\}/.test(tex)) return tex;
+  const tall = (row = "") => /\\d?frac/.test(row.replace(POWERS, ""));
+  const rows = tex.split(/\\\\(?:\[[^\]]*\])?/);
+  // a gap that is asked for sets two pieces of work apart
+  const asked = [...tex.matchAll(/\\\\(\[[^\]]*\])?/g)].map((m) => !!m[1]);
+  return rows
+    .map((row, i) => {
+      if (i === rows.length - 1) return row;
+      const room = tall(row) ? 0.95 : asked[i] ? 0.75 : tall(rows[i + 1]) ? 0.35 : 0;
+      return `${row}\\\\${room ? `[${room.toFixed(2)}em]` : ""}`;
+    })
+    .join("");
+}
+
+/** The drawn math with its hidden source as it is stored, without what these helpers put in for the eye. */
+export const withSource = (html: string, tex: string): string => {
+  const source = tex.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return html.replace(
+    /(<annotation encoding="application\/x-tex">)[^<]*/,
+    (_, open: string) => open + source
+  );
+};

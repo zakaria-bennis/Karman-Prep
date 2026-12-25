@@ -55,14 +55,14 @@ describe("the portal's flashcards", () => {
     fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
     const first = deckCards("transitions")[0] as TransitionCard;
     expect(screen.getAllByText(first.front).length).toBeGreaterThan(0);
-    for (const line of ["Continuing", "Example", first.example])
+    for (const line of ["Continuing", "Scope narrowing", first.example])
       expect(screen.getByText(line)).toBeInTheDocument();
     // nothing about packs until this one is done
     expect(screen.queryByText(/pack/i)).toBeNull();
     for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(screen.getByRole("heading", { name: "You finished the pack." })).toHaveFocus();
-    expect(screen.getAllByRole("button", { name: /^Pack \d$/ })).toHaveLength(5);
+    expect(screen.getAllByRole("button", { name: /^Pack \d$/ })).toHaveLength(7);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("button", { name: "Finish" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));

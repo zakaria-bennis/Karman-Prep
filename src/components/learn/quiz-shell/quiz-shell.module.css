@@ -779,17 +779,17 @@
   padding-top: 0;
   border-top: 0;
 }
-/* the explanation has this pane to itself: its name is for a screen reader, except beside a button */
-.aside section > h3,
-.aside section > :not(:has(button)) > h3 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+/* the explanation brings panes of its own (explain/panel.module.css), as tall as the question */
+.aside:has([data-explanation-panel]) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
-.aside section > :has(> h3):not(:has(button)) {
-  margin: 0;
+.aside:has([data-explanation-panel]) > section {
+  height: 100%;
 }
 @media (prefers-reduced-motion: reduce) {
   .frame {
@@ -885,8 +885,9 @@
   max-width: 75ch;
   margin: 0 auto;
   font-size: 1.06rem;
+  /* a passage fills its lines, as in print: "pretty" only looks at the last four, and left three short ones at the
+     end that read as a paragraph of their own */
   line-height: 1.7;
-  text-wrap: pretty;
 }
 /* Text with drawn math wraps line by line. Chrome's "pretty" wrapping froze the whole page on a
    Math question whose setup (a function in display math, then a sentence of inline math) sits in
@@ -894,7 +895,8 @@
    questions in Endless. With math drawn as plain text, or wrapping set to wrap, it did not freeze. */
 .passageText:has(:global(.katex)),
 .stemRead:has(:global(.katex)),
-.prompt:has(:global(.katex)) {
+.prompt:has(:global(.katex)),
+.prompt:has([style*="nowrap"]) {
   text-wrap: wrap;
 }
 /* with the passage above the question on one page, the two start at the same left edge */
@@ -924,6 +926,11 @@
 .stem .mathDisplay :global(.math-equation-line) {
   margin: 0.1em auto;
 }
+/* a fraction does not touch the one in the equation under it */
+.stem .mathDisplayLine:has(:global(.mfrac)) + .mathDisplayLine:has(:global(.mfrac)),
+.stem .mathDisplay :global(.math-equation-line:has(.mfrac) ~ .math-equation-line:has(.mfrac)) {
+  margin-top: 0.6em;
+}
 .mathDisplayLine {
   display: block;
   margin: 0.2em 0;
@@ -949,7 +956,6 @@
   font-size: 1.06rem;
   font-weight: 400;
   line-height: 1.7;
-  text-wrap: pretty;
 }
 .stemRead > :first-child {
   margin-top: 0;
@@ -960,8 +966,16 @@
   margin: 0 0 0.9em;
 }
 .verse {
-  white-space: pre-line;
   padding-inline-start: 1.25em;
+}
+/* the part of a line that is carried over stands in, so it is not read as a line of the poem */
+.verseLine {
+  display: block;
+  padding-inline-start: 1.5em;
+  text-indent: -1.5em;
+}
+.verseLine * {
+  text-indent: 0;
 }
 .notes {
   list-style: disc;
@@ -1117,6 +1131,7 @@
   overflow: hidden;
   border-radius: 21px;
 }
+.walk :global(*),
 .frame
   :global(
     [data-calculator-window]:is([data-mode="docked"], [data-mode="fullscreen"])
@@ -1267,6 +1282,20 @@
   --kc-add-item-hover: color-mix(in srgb, var(--quiz-ink) 8%, transparent);
   --kc-menu-item-rest: 0.8;
   --kc-menu-item-hover: 1;
+}
+/* The calculator of an explanation has the same look and lies on the explanation's own glass (founder,
+   2026-12-23: "blended into the blurred background"). It is small, so its rows stand closer.
+   It stands wherever an explanation does: the quiz, the Mistake Log, a test's report.
+   !important, as the shared rule above is built with the weight of its longest selector. */
+.walk :global(*) {
+  --kc-edge: 6px !important;
+  --kc-row-gap: 5px !important;
+  --kc-row-side: 0px !important;
+  --kc-row-radius: 11px !important;
+  --kc-graph-button: 34px !important;
+  /* the line in hand is marked in ink, not in blue */
+  --kc-focus-bar: color-mix(in srgb, var(--quiz-ink) 24%, transparent) !important;
+  --kc-focus-ring: color-mix(in srgb, var(--quiz-ink) 55%, transparent) !important;
 }
 /* Docked, the graph is as tall as 55% of the calculator's width, so with x from -10 to 10 the
    default window runs from -5.5 to 5.5 on y, round numbers, with squares still square (founder,
@@ -1488,6 +1517,7 @@
 /* the grip: a short bar at the explanation's top edge, with room around it for a thumb */
 .asideGrip {
   position: absolute;
+  z-index: 2;
   /* a fingertip's height (44 px), growing down from the sheet's edge: the sheet scrolls and
      clips, so anything above its edge could not be touched */
   top: 0;

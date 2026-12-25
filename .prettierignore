@@ -56,3 +56,6 @@ prototypes/
 # Design mocks (vanilla JS references) and image-generation manifests, not product code
 .impeccable/
 assets/
+
+# Made-up samples with their graph points worked out (scripts/bank/samples/fill.ts), one line a file
+src/app/dev/explanation-layouts/skills/

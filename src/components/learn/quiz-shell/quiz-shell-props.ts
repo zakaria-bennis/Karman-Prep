@@ -46,6 +46,8 @@ export type QuizShellProps = {
   /** Asks about the question on screen (the bar at the foot of its explanation). The bar shows only
    *  while the server has it on (explain/ask-state.tsx), whatever is passed here. */
   onAsk?: AskHost;
+  /** The student has missed a question like this one already, so after a miss the tutor speaks first. */
+  missedBefore?: boolean;
   /** Put under the ask bar, at the foot of the explanation of the question on screen. */
   explanationAfter?: ReactNode;
   /** Extra content under the question (instant-mode rewards plug in here). */

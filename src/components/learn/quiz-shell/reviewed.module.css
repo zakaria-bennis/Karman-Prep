@@ -15,6 +15,11 @@
   --quiz-correct-soft: color-mix(in srgb, var(--right) 18%, transparent);
   --quiz-wrong: var(--miss);
   --quiz-frost: none;
+  /* what an explanation's calculator is drawn with */
+  --quiz-ink: var(--ink);
+  --quiz-grid-major: color-mix(in srgb, var(--ink) 42%, transparent);
+  --quiz-grid-minor: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-switch: var(--quiz-correct);
   position: relative;
   isolation: isolate;
   max-width: 760px;

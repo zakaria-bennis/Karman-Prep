@@ -1,0 +1,4 @@
+- Bluebells and beeches, wild garlic: our own, flower by flower and leaf by leaf.
+- Bark and ground: Forest Floor, Mossy Rock, the trunks of Pine Tree 01's set, Fern 02, Dry Branches Medium 01, Poly Haven, CC0.
+- Leaves of the trees and on the ground: LeafSet011, 012 and 014, ambientCG, CC0.
+- Sky: Syferfontein 1d Clear (Pure Sky), Poly Haven, CC0.

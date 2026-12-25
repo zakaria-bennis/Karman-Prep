@@ -8,7 +8,7 @@
   margin: 0;
 }
 /* the student's words, at the right in a pill of glass; the answer is plain text, like the rest */
-.asked {
+.talk .asked {
   align-self: flex-end;
   max-width: 85%;
   padding: 8px 14px;
@@ -156,6 +156,27 @@ form.bar:focus {
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+/* after a second miss: the tutor's own words, with the steps to choose from */
+.stuck {
+  display: grid;
+  gap: 10px;
+}
+.stuck p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.stuck > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stuck .back {
+  margin: 0;
+  padding: 8px 16px;
+  line-height: 1.25;
+  text-align: left;
 }
 .back:focus-visible {
   outline: 2px solid var(--quiz-accent);

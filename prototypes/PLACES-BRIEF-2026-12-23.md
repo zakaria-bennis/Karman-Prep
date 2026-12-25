@@ -95,7 +95,7 @@ student should be able to say which one they are in. The words below say what it
 | Lakes, `claude/place-lake` | `lake` (in). `fjord`, `crater-lake`, `meadow-tarn`, `glacier-lagoon`, `island-lake` |
 | Heights, `claude/place-clouds` | `clouds` (in). `pale-towers` (the Dolomites), `lone-volcano`, `glacier-valley`, `blue-ridges`, `sharp-peak` (the Matterhorn) |
 | Woods, `claude/place-forest` | `forest`. `redwoods`, `autumn-wood`, `snow-pines`, `fern-gully`, `moss-wood` |
-| Canyons, `claude/place-river` | `river`. `great-canyon`, `river-bend`, `slot-canyon`, `zion-valley`, `canyon-pool` |
+| Canyons, `claude/place-river` | `river`. `great-canyon`, `river-bend`, `slot-canyon`, `zion-valley`, `cenote` |
 | Coasts, `claude/place-coast` | `coast`. `white-beach`, `black-sand`, `sea-stacks`, `glow-lagoon` (living light in the water at night; the founder asked for it), `green-headland` |
 | Deserts, `claude/places-deserts` | `dunes`, `red-buttes`, `white-sands`, `desert-bloom`, `red-arches` |
 | Open land, `claude/places-meadows` | `flower-meadow`, `green-hills`, `highlands`, `savanna`, `golden-steppe` |
