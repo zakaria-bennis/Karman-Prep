@@ -139,6 +139,30 @@ describe("the explanation", () => {
     expect(lists).toEqual([true, false, true]);
   });
 
+  it("ends with every lit word of the right choice, also those an earlier step has lit", () => {
+    const sample = GUIDES.purpose;
+    const right = sample.choices["ABCD".indexOf(sample.correct)].split(" ");
+    const [first, rest] = [right.slice(0, 3).join(" "), right.slice(4, 8).join(" ")];
+    const guide = sample.guide as { parts: object; steps: { tint?: object }[] };
+    const parts = {
+      ...guide.parts,
+      first: { in: sample.correct, words: first },
+      rest: { in: sample.correct, words: rest },
+    };
+    const end = guide.steps.length - 1;
+    const steps = guide.steps.map((s, i) => ({
+      ...s,
+      tint: i === end ? { first: "good", rest: "good" } : i === end - 1 ? { first: "good" } : {},
+    }));
+    GUIDES.whole = { ...sample, guide: { ...guide, parts, steps } };
+    const listed = stepsOf(showGuide("whole", true)).map((b) =>
+      [...b.querySelectorAll("mark")].map((m) => m.textContent)
+    );
+    delete GUIDES.whole;
+    expect(listed[end - 1]).toContain(first);
+    expect(listed[end]).toEqual(expect.arrayContaining([first, rest]));
+  });
+
   it("never puts a reason inside a choice", () => {
     showGuide("grammar");
     const words = Object.fromEntries("ABCD".split("").map((l) => [l, row(l).textContent]));

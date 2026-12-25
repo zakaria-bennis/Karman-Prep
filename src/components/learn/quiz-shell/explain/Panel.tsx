@@ -236,14 +236,16 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
   const gone = steps[stop - 1]?.out;
   const was = steps[stop - 1]?.tint;
-  const newsOf = (letter: string) => {
-    const news = Object.entries(parts).flatMap(([id, p]) =>
-      inChoice(p, letter) && tint?.[id] && tint[id] !== was?.[id]
-        ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
-        : []
-    );
-    return news.sort((a, b) => a.at.start - b.at.start); // as the choice says them
-  };
+  /** Every piece that is lit in a choice now, as the choice says them. */
+  const litIn = (letter: string) =>
+    Object.entries(parts)
+      .flatMap(([id, p]) =>
+        inChoice(p, letter) && tint?.[id]
+          ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
+          : []
+      )
+      .sort((a, b) => a.at.start - b.at.start);
+  const newsOf = (letter: string) => litIn(letter).filter(({ id, tone }) => tone !== was?.[id]);
   // nothing in a choice is new, but some leave: then too, what is left
   const leaves =
     out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
@@ -283,17 +285,16 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   );
   // of whole choices, the ones this step rules out are shown even when nothing in them is lit
   const last = stop === steps.length - 1;
-  /** Every piece that is lit in a choice now, not only the new ones. */
-  const litIn = (letter: string) =>
-    Object.entries(parts).flatMap(([id, p]) =>
-      inChoice(p, letter) && tint?.[id] ? [{ id, words: p.words, tone: tint[id] }] : []
-    );
+  /** What the list says of a choice: what is new. Of the right one, at the end, all that is lit: without the
+   *  words an earlier step lit, it would read as another choice. */
+  const toldOf = (letter: string) =>
+    last && letter === e.correct ? litIn(letter) : newsOf(letter);
   const shown = rest.some((c) => newsOf(c.letter).length)
-    ? rest.filter((c) => newsOf(c.letter).length || (whole && (out.includes(c.letter) || last)))
+    ? rest.filter((c) => toldOf(c.letter).length || (whole && (out.includes(c.letter) || last)))
     : [];
   // the same words for every choice tell nothing about any of them
   const said = shown.map((c) =>
-    newsOf(c.letter)
+    toldOf(c.letter)
       .map((n) => n.words)
       .join()
   );
@@ -306,7 +307,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
     <span className={styles.found}>
       {shown.map(({ letter, choice_text }) => {
         const failing = fails(letter);
-        const news = newsOf(letter);
+        const told = toldOf(letter);
         if (whole || shortMath(choice_text)) {
           const pieces = litIn(letter);
           // ruled out: crossed out, also with the words that fail in red. Not where the marks are tested, and not
@@ -326,10 +327,10 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         return (
           <span key={letter} data-out={(Word === "s" && !red) || undefined}>
             <b>{letter}</b>
-            <Word data-slant={news.some((n) => slanted(n.words)) || undefined}>
-              {news.map((n, i) => (
+            <Word data-slant={told.some((n) => slanted(n.words)) || undefined}>
+              {told.map((n, i) => (
                 <span key={n.id}>
-                  {i > 0 && between(choice_text.slice(news[i - 1].at.end, n.at.start))}
+                  {i > 0 && between(choice_text.slice(told[i - 1].at.end, n.at.start))}
                   <mark
                     className={styles.tinted}
                     data-tint={n.tone}
