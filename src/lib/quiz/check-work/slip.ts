@@ -16,28 +16,38 @@ function worth(math: string): number {
 }
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-7 * Math.max(1, Math.abs(b));
 
-/** The solution's sign, what it turns into, and what the student did when that gives their number. */
-const TURNED: [RegExp, string, string][] = [
-  [/(?<=[\w)}]\s*)\+/g, "-", "subtracts a number that has to be added"],
-  [/(?<=[\w)}]\s*)-/g, "+", "adds a number that has to be subtracted"],
-  [/\\div(?![a-z])/g, "\\cdot ", "multiplies by a number that has to divide"],
-  [
-    /\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g,
-    "($1)\\cdot($2)",
-    "multiplies by a number that has to divide",
-  ],
-  [/\\(?:cdot|times)(?![a-z])/g, "\\div ", "divides by a number that has to multiply"],
+/** A sign in the solution, the other way round, and what the student did when that gives their number. */
+type Turn = { sign: RegExp; other(...found: string[]): string; says: string };
+const TIMES = "multiplies by a number that has to divide";
+const TURNS: Turn[] = [
+  {
+    sign: /(?<=[\w)}]\s*)\+/g,
+    other: () => "-",
+    says: "subtracts a number that has to be added",
+  },
+  {
+    sign: /(?<=[\w)}]\s*)-/g,
+    other: () => "+",
+    says: "adds a number that has to be subtracted",
+  },
+  { sign: /\\div(?![a-z])/g, other: () => "\\cdot ", says: TIMES },
+  {
+    sign: /\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g,
+    other: (_, top, low) => `(${top})\\cdot(${low})`,
+    says: TIMES,
+  },
+  {
+    sign: /\\(?:cdot|times)(?![a-z])/g,
+    other: () => "\\div ",
+    says: "divides by a number that has to multiply",
+  },
 ];
 
 function turnedAround(got: number, step: SolutionStep): string | null {
   for (const side of linesOf(step.math ?? "").flatMap((l) => l.split("=")))
-    for (const [sign, other, says] of TURNED)
+    for (const { sign, other, says } of TURNS)
       for (const m of side.matchAll(sign)) {
-        const turned = m[0].replace(
-          new RegExp(sign.source.replace(/^\(\?<=.*?\)(?=\\)/, "")),
-          other
-        );
-        const tried = side.slice(0, m.index) + turned + side.slice(m.index + m[0].length);
+        const tried = side.slice(0, m.index) + other(...m) + side.slice(m.index + m[0].length);
         if (same(worth(tried), got)) return says;
       }
   return null;

@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { InkOp, InkStroke } from "@/lib/quiz/ink/types";
 import type { Judged } from "@/lib/quiz/check-work/pieces";
+import { shownPart } from "./photo";
 import { erasedOf, layoutOf } from "./picture";
 import { fromTyped, toTyped } from "@/lib/quiz/check-work/typed-line";
 import { YourWork } from "./YourWork";
 import type { WorkCheck, WorkDone } from "./work-state";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const stroke = (id: number): InkStroke => ({
   id,
@@ -79,7 +84,23 @@ const done = (pieces: Judged[], more: Partial<WorkDone> = {}): WorkDone => ({
   ...more,
 });
 const show = (work: Partial<WorkCheck>) => {
-  const all: WorkCheck = { state: "done", done: null, check: vi.fn(), correct: vi.fn(), ...work };
+  const all: WorkCheck = {
+    state: "done",
+    done: null,
+    wrote: true,
+    fromPhoto: false,
+    check: vi.fn(),
+    correct: vi.fn(),
+    photo: {
+      send: vi.fn(async () => "ok" as const),
+      take: vi.fn(),
+      phone: {
+        open: vi.fn(async () => null),
+        look: vi.fn(async () => ({ state: "gone" as const })),
+      },
+    },
+    ...work,
+  };
   const { container } = render(<YourWork work={all} explained />);
   return { ...all, text: () => container.textContent ?? "" };
 };
@@ -147,5 +168,87 @@ describe("Your work", () => {
     const t = show({ done: done(WORK, { urgent: "Call or text 988." }) }).text();
     expect(t).toContain("988");
     expect(t).not.toContain("Add 6");
+  });
+});
+
+/** A computer (a mouse), or a phone. */
+const pointer = (coarse: boolean) =>
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: coarse && q.includes("coarse") }));
+const add = () => fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
+
+describe("a photo of paper", () => {
+  it("is offered with nothing written on the screen, beside the check when there is", () => {
+    show({ state: "idle", wrote: false });
+    expect(screen.queryByRole("button", { name: "Check my work" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add a photo" })).toBeTruthy();
+    cleanup();
+    show({ state: "idle" });
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Check my work",
+      "Add a photo",
+    ]);
+  });
+
+  it("opens a phone's own camera at once, and no choice", () => {
+    pointer(true);
+    const open = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+    show({ state: "idle", wrote: false });
+    add();
+    expect(open).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Use this camera")).toBeNull();
+    open.mockRestore();
+  });
+
+  it("offers a computer its camera and a code; Escape puts them away and the cursor goes back", async () => {
+    pointer(false);
+    show({ state: "idle", wrote: false });
+    add();
+    expect(screen.getByRole("button", { name: "Use this camera" })).toBeTruthy();
+    // no code could be had
+    const again = await screen.findByRole("button", { name: "Try again" });
+    fireEvent.keyDown(again, { key: "Escape" });
+    expect(screen.queryByText("Use this camera")).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Add a photo");
+  });
+
+  it("says why when there is no camera, and the code is still there", async () => {
+    pointer(false);
+    show({ state: "idle", wrote: false });
+    add();
+    fireEvent.click(screen.getByRole("button", { name: "Use this camera" }));
+    expect(await screen.findByText(/couldn.t find a camera/)).toBeTruthy();
+    expect(screen.getByText("The code didn't load")).toBeTruthy();
+  });
+
+  it("follows the phone, and shows what was found by itself", async () => {
+    pointer(false);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const looks = ["open", "reading"].map((state) => ({ state }) as { state: "open" | "reading" });
+    const result = done(WORK);
+    const phone = {
+      open: vi.fn(async () => ({ id: "1", code: "a".repeat(22) })),
+      look: vi.fn(async () => looks.shift() ?? { state: "done" as const, result }),
+    };
+    const take = vi.fn();
+    show({ state: "idle", wrote: false, photo: { send: vi.fn(), take, phone } });
+    add();
+    await waitFor(() => expect(screen.getByRole("img", { name: /Code to scan/ })).toBeTruthy());
+    const round = () => act(() => vi.advanceTimersByTimeAsync(2_000));
+    await round();
+    expect(screen.getByText("Take the photo on your phone")).toBeTruthy();
+    await round();
+    expect(screen.getByText("Reading your photo")).toBeTruthy();
+    await round();
+    expect(take).toHaveBeenCalledWith(result);
+    expect(screen.queryByText("Use this camera")).toBeNull();
+  });
+
+  it("sends only the part of the camera's picture that is on the screen", () => {
+    expect(shownPart({ w: 1600, h: 1200 }, { w: 800, h: 500 })).toEqual({
+      x: 0,
+      y: 100,
+      w: 1600,
+      h: 1000,
+    });
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 // A photo of paper work, on a computer (founder, 2026-12-25): the camera it has, or a code for the phone,
 // side by side under "Your work"; then the camera opens in the same place, and the question stays in view.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PHOTO_WORDS } from "@/lib/quiz/check-work/photo-words";
 import { Camera, type CameraTrouble } from "./Camera";
 import { PhoneCode } from "./PhoneCode";
@@ -26,6 +26,13 @@ export function AddPhoto({
 }) {
   const [camera, setCamera] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  // the camera and the choice take each other's place: the cursor stays here, so Escape and Tab still work
+  const root = useRef<HTMLDivElement>(null);
+  const was = useRef(camera);
+  useEffect(() => {
+    if (was.current !== camera) root.current?.focus({ preventScroll: true });
+    was.current = camera;
+  }, [camera]);
   const take = async (picture: string | null) => {
     setSaid(null);
     const came = picture ? await photo.send(picture) : "error";
@@ -33,7 +40,7 @@ export function AddPhoto({
     else setSaid(PHOTO_WORDS[came]);
   };
   return (
-    <div className={styles.add}>
+    <div ref={root} tabIndex={-1} className={styles.add}>
       {camera ? (
         <Camera
           busy={busy}

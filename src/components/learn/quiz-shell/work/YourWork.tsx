@@ -67,6 +67,8 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
   const again = state === "failed" || done?.unread === "error";
   const [adding, setAdding] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  /** A phone's photo is on its way: its own button says so. */
+  const [sending, setSending] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const button = work.wrote && !adding && (!done || again) && (
     <button
@@ -78,14 +80,16 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
         work.check();
       }}
     >
-      {busy ? "Checking" : again ? "Try again" : "Check my work"}
+      {busy && !sending ? "Checking" : again ? "Try again" : "Check my work"}
     </button>
   );
   const fromFile = async (taken: File | undefined) => {
     if (!taken) return;
     setSaid(null);
+    setSending(true);
     const picture = await jpegOfFile(taken);
     const came = picture ? await work.photo.send(picture) : "error";
+    setSending(false);
     if (came !== "ok") setSaid(PHOTO_WORDS[came]);
   };
   // the button that opens this and the one that closes it take each other's place, so the cursor moves over
@@ -118,14 +122,14 @@ export function YourWork({ work, explained }: { work: WorkCheck; explained: bool
       ref={turn}
       type="button"
       className={styles.check}
-      disabled={busy}
+      disabled={busy || sending}
       onClick={() => {
         setSaid(null);
         if (byHand()) file.current?.click();
         else setAdding(true);
       }}
     >
-      {busy && !work.wrote ? "Checking" : work.fromPhoto ? "New photo" : "Add a photo"}
+      {sending ? "Checking" : work.fromPhoto ? "New photo" : "Add a photo"}
     </button>
   );
   const wrong = done?.found.pieces.find((p) => p.is === "wrong");

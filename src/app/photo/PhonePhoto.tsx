@@ -59,7 +59,7 @@ export function PhonePhoto() {
   if (state === "gone")
     return (
       <JoinFrame title="This code has run out">
-        <p role="status">Get a new code on your computer and scan it.</p>
+        <p role="status">Get a new code on your computer.</p>
       </JoinFrame>
     );
   if (state === "done" || state === "limit")

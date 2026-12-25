@@ -1,8 +1,10 @@
 /* A photo of paper work (AddPhoto.tsx), in the explanation's own colors (explain/panel.module.css). */
 .add {
   display: grid;
+  container-type: inline-size;
   gap: 12px;
   margin: 2px 0 8px;
+  outline: none;
   transition:
     opacity 0.2s ease,
     transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
@@ -39,6 +41,13 @@
 }
 button.tile {
   cursor: pointer;
+}
+/* one above the other on a narrow panel: the camera stays low, so the code under it is in sight */
+@container (max-width: 391px) {
+  button.tile {
+    min-height: 104px;
+    gap: 8px;
+  }
 }
 /* a code is read by its contrast, so its ground stays light by night too */
 .code {

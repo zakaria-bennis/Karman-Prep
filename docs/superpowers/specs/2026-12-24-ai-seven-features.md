@@ -59,3 +59,22 @@ the levels, the study plan and the tutor. A reload also brings the opened hints 
 fewer than three hints get theirs written: `hints` of `explanation_parts`, one to three of
 `{ say, spots }`, used in place of the borrowed ones. `scripts/bank/check-hints.ts` checks a group. This code
 has to be live before a question with the field goes into the bank: older code refuses it.
+
+## 3. A photo of paper work
+
+Under "Your work", after a missed math question. The design is the founder's pick of three (2026-12-25): on a
+computer, its own camera or a code to scan with a phone, side by side in the explanation; on a phone or a
+tablet its own camera opens at once. It goes with the switch "Check my work".
+
+**The photo.** Only the part the view shows is sent, made small, and as a new picture, so nothing a phone
+writes into a photo (where it was taken) goes with it. It is read once by the same reader as writing on the
+screen, counts as one of the day's readings, and is kept nowhere. A photo with no math in it, or one that could
+not be read, says so and leaves what was there. Lines read on the screen before it stay beside it.
+
+**The code** (`src/lib/quiz/check-work/by-phone.ts`). Good for a quarter of an hour, for one question of one
+student and one photo that could be read. The phone needs no account. Only a fingerprint of the code is stored
+(`work_photo_codes`), with what was found, until the computer picks it up; the daily job deletes the row.
+
+**What it adds** (`slip.ts`, no AI). Where the student went wrong becomes a note on the skill, for writing on
+the screen too: the kind of slip when it can be worked out ("subtracts a number that has to be added"), else
+the step. A line the student puts right changes the note. Asking about a question and checking it count once.

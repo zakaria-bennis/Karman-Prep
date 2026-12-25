@@ -13,7 +13,7 @@ export const PART_NAMES: Record<AiPart, string> = {
 export const PART_DOES: Record<AiPart, string> = {
   tutor: "Answers a student\u2019s question, and remembers what they mixed up.",
   voice: "The same tutor, out loud. For Pro, Cohort and Private.",
-  work: "Finds the line where the math went wrong.",
+  work: "Finds the line where the math went wrong, on the screen or in a photo of paper, and remembers it.",
   remix: "A new question on the same mistake. It steers the study plan.",
   session: "Reads each session\u2019s transcript, and remembers what the student mixed up.",
 };

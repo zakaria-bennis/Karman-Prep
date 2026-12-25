@@ -8,10 +8,20 @@ const h = vi.hoisted(() => ({
   take: vi.fn(),
   alert: vi.fn(async () => {}),
   on: true,
+  keep: vi.fn(async (..._: unknown[]) => {}),
+  takeBack: vi.fn(async (..._: unknown[]) => {}),
 }));
 vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => h.on }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/question-ask/ask", () => ({ answeredBy: async () => h.given }));
+vi.mock("@/lib/question-ask/ask", () => ({
+  answeredBy: async () => h.given,
+  skillAndStudent: async () => ({ skillId: "m-linear-equations-one-variable", userId: "u" }),
+}));
+vi.mock("@/lib/student-memory/store", () => ({
+  WORK_ON: "work:",
+  keepNotes: h.keep,
+  takeBack: h.takeBack,
+}));
 vi.mock("@/lib/question-ask/limit", () => ({
   takeAsk: async (...a: unknown[]) => {
     h.take(...a);
@@ -67,6 +77,8 @@ beforeEach(() => {
   h.taken = { ok: true, left: 5, giveBack: vi.fn() };
   h.take.mockClear();
   h.alert.mockClear();
+  h.keep.mockClear();
+  h.takeBack.mockClear();
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -163,6 +175,45 @@ describe("checkStudentWork", () => {
     expect(r).toMatchObject({ read: [], urgent: expect.stringContaining("988") });
     expect(h.alert).toHaveBeenCalledOnce();
     expect(JSON.stringify(h.alert.mock.calls)).not.toContain("4x");
+  });
+
+  it("a photo of paper is read beside the lines read before, and one with no math says so", async () => {
+    const photo = "data:image/jpeg;base64,/9j/AAAA";
+    const pieces = [{ math: "4x-6=22", from: "writing" as const }];
+    const r = await checkStudentWork("s", input({ picture: photo, pieces }), async () => said());
+    expect(r.ok && r.read.map((p) => p.math)).toEqual(["4x-6=22", "4x=16"]);
+    const none = async () => said({ pieces: [] });
+    expect(await checkStudentWork("s", input({ picture: photo }), none)).toMatchObject({
+      unread: "blank",
+      read: [],
+    });
+  });
+
+  it("where they went wrong is kept as a note, in place of what an earlier check said", async () => {
+    await checkStudentWork("s", input({ picture: PICTURE }), async () => said());
+    expect(h.takeBack).toHaveBeenCalledWith("u", `work:${ID}`);
+    expect(h.keep).toHaveBeenCalledWith("u", "work", `work:${ID}`, [
+      {
+        skillId: "m-linear-equations-one-variable",
+        kind: "mix-up",
+        note: "subtracts a number that has to be added",
+      },
+    ]);
+    // the line had been read wrong and is put right: the note goes, and no other takes its place
+    h.keep.mockClear();
+    await checkStudentWork("s", input({ pieces: [{ math: "4x=28", from: "writing" }] }));
+    expect(h.takeBack).toHaveBeenCalledTimes(2);
+    expect(h.keep).not.toHaveBeenCalled();
+  });
+
+  it("nothing is remembered of a reading that failed, and a note that cannot be kept stops nothing", async () => {
+    await checkStudentWork("s", input({ picture: PICTURE }), async () => null);
+    expect(h.takeBack).not.toHaveBeenCalled();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.keep.mockRejectedValueOnce(new Error("down"));
+    expect(
+      await checkStudentWork("s", input({ picture: PICTURE }), async () => said())
+    ).toMatchObject({ ok: true, found: { pieces: [{ is: "wrong" }] } });
   });
 
   it("takes only a picture it was sent, never an address", () => {
