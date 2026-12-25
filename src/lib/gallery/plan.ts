@@ -123,6 +123,56 @@ export function at(k: number, aspect: number, room: Room): Pose {
   };
 }
 
+/*
+ * The way in and out is the opening in the roof, a slot of sky beside the wall. A beam crosses it every quarter of a bay, and
+ * the visitor passes in the middle between two, clear of the works, which stand to the left.
+ */
+/** From the wall, and along it from the middle of a bay: the middle of the gap (hall.py: SLOT, LEFT, WIDTH). */
+export const GAP = { out: 0.75, along: 1.725 };
+/** Above the roof, out of sight of it. */
+const SKY = 11;
+/** The fall itself in seconds, then the landing: knees bend, and the visitor steps back and looks up. */
+const DROP = 1.135;
+export const LAND = 2.35;
+export const RISE = 1.1;
+
+/** Under the gap, looking along the hall. */
+const under = (bay: number, pose: Pose): Pose => ({
+  ...pose,
+  turn: bay * BAY + GAP.along / RADIUS,
+  out: GAP.out,
+  yaw: 1.3,
+  tall: pose.tall * 1.3,
+  lift: -0.25,
+});
+const mix = (a: Pose, b: Pose, t: number): Pose => ({
+  turn: between(a.turn, b.turn, t),
+  out: between(a.out, b.out, t),
+  y: between(a.y, b.y, t),
+  yaw: between(a.yaw, b.yaw, t),
+  tall: between(a.tall, b.tall, t),
+  lift: between(a.lift, b.lift, t),
+});
+
+/** `t` seconds after letting go above the roof; from LAND on, the visitor stands at `pose` in bay `bay`. */
+export function landing(t: number, bay: number, pose: Pose): Pose {
+  const here = mix(under(bay, pose), pose, smooth((t - DROP + 0.06) / (LAND - DROP + 0.06)));
+  /* fast through the clouds, then slow enough to see the hall go by */
+  if (t < DROP) return { ...here, y: Math.max(EYE, SKY - 6 * t - 2.7 * (1 - Math.exp(-t / 0.3))) };
+  const s = t - DROP;
+  /* the legs take it: quickly down, slowly up */
+  const knees = 0.85 * Math.exp(-5.2 * s) * Math.sin(Math.min(Math.PI, 5.4 * s));
+  return { ...here, y: EYE - knees };
+}
+
+/** `t` seconds after setting off: to the gap, a short crouch on the way, and up. */
+export function rising(t: number, bay: number, pose: Pose): Pose {
+  const here = mix(pose, under(bay, pose), smooth(t / 0.62));
+  const crouch = 0.24 * Math.sin(Math.PI * clamp(t / 0.4));
+  const up = Math.max(0, t - 0.28);
+  return { ...here, y: Math.min(SKY, pose.y - crouch + 14.5 * up * up) };
+}
+
 const between = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Where the visitor is at `p`, any number of laps along. */

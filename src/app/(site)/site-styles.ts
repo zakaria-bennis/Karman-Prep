@@ -19,6 +19,7 @@ import "./styles/school-call.css";
 import "./styles/partner-map.css";
 import "./styles/company.css";
 import "./styles/gallery.css";
+import "./styles/way.css";
 import "./styles/teach.css";
 import "./styles/deal.css";
 import "./styles/guarantee.css";

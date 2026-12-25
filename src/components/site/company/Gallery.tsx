@@ -23,6 +23,7 @@ import {
   type Room,
 } from "@/lib/gallery/plan";
 import { Walk } from "@/lib/gallery/walk";
+import { calmClouds, goBackUp } from "@/lib/gallery/way";
 import { motionPaused } from "../live/motion";
 
 interface Words {
@@ -81,6 +82,8 @@ export default function Gallery({ words, names }: { words: Words; names: string[
   const turn = useCallback(
     (walk: boolean, study?: number) => {
       const el = root();
+      /* no hall to land in: the clouds simply go */
+      if (!walk) delete document.getElementById("ks")?.dataset.way;
       if (!el || walk === "walk" in el.dataset) return;
       const line = innerHeight * 0.4;
       const stops = stopsOf(el);
@@ -177,13 +180,27 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       });
       setAt(lap(Math.round(p)));
     };
+    /* the visitor falls in (lib/gallery/way.ts): once the hall stands, they come through its roof */
+    let slow = 0;
+    const land = async () => {
+      clearTimeout(slow);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      ks.dataset.way = "land";
+      await walk.land();
+      ks.dataset.way = "here";
+      setTimeout(() => ks.dataset.way === "here" && delete ks.dataset.way, 900);
+    };
+    const aloft = ks.dataset.way === "in";
+    if (aloft) slow = window.setTimeout(() => calmClouds(ks), 1300);
     const walk = new Walk(c, {
+      aloft,
       room: () => room.current,
       night: () => ks.dataset.mode === "dark",
       scrolled: () => scrolled(el),
       onReady: () => {
         setUp(true);
         ks.dataset.gallery = "ready";
+        if (aloft) void land();
       },
       onWalk: speak,
     });
@@ -205,7 +222,8 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       if ((e.target as Element).matches?.("input, select, textarea, [contenteditable]")) return;
-      if (e.key === "ArrowRight") go(now() + 1);
+      if (e.key === "Escape") void leave();
+      else if (e.key === "ArrowRight") go(now() + 1);
       else if (e.key === "ArrowLeft") go(now() - 1);
     };
     /* the keyboard can reach a link that waits out of sight: walk to it */
@@ -266,17 +284,32 @@ export default function Gallery({ words, names }: { words: Words; names: string[
           scrollBy({ top: -laps * STOPS * step(el), behavior: "instant" });
       }, 900);
     };
-    /* the logo goes back the way the visitor came in, to the very place they left */
-    const onLogo = (e: MouseEvent) => {
-      const a = (e.target as Element).closest?.("a.mark");
-      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-      if (!cameFromHere()) return;
+    /* the logo, "Leave" and Escape: up through the roof, back to the very place the visitor left */
+    const leave = async () => {
+      if (ks.dataset.way && ks.dataset.way !== "here") return;
+      if (ks.dataset.gallery !== "ready") return goBackUp(cameFromHere());
+      ks.style.setProperty("--since", "0ms");
+      ks.dataset.way = "rise";
+      await walk.rise();
+      goBackUp(cameFromHere());
+    };
+    const onLeave = (e: MouseEvent) => {
+      if (!(e.target as Element).closest?.("a.mark, a.leave")) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
-      history.back();
+      void leave();
+    };
+    /* the browser's own Forward button finds the museum as it was left, from above */
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted || ks.dataset.way !== "rise") return;
+      ks.dataset.way = "in";
+      walk.hold();
+      void land();
     };
     addEventListener("resize", fit);
     document.addEventListener("click", onLink);
-    document.addEventListener("click", onLogo);
+    document.addEventListener("click", onLeave);
+    addEventListener("pageshow", onShow);
     addEventListener("scroll", rest, { passive: true });
     addEventListener("wheel", onWheel, { passive: true });
     addEventListener("keydown", onKey);
@@ -300,7 +333,9 @@ export default function Gallery({ words, names }: { words: Words; names: string[
       clearTimeout(idle);
       removeEventListener("resize", fit);
       document.removeEventListener("click", onLink);
-      document.removeEventListener("click", onLogo);
+      document.removeEventListener("click", onLeave);
+      removeEventListener("pageshow", onShow);
+      clearTimeout(slow);
       removeEventListener("hashchange", onHash);
       removeEventListener("scroll", rest);
       removeEventListener("wheel", onWheel);

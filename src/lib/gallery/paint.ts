@@ -125,6 +125,8 @@ void main() {
   if (uDay < 0.996) c += (1.0 - uDay) * open(texture2D(uLitDusk, vLight).rgb, ${LIGHT.dusk.toFixed(1)});
 #ifdef HALL
   c *= shade(vAt);
+  /* the few faces only a visitor falling past can see were never lit: by day they are in soft shadow, not black */
+  c += uDay * vec3(0.12, 0.095, 0.07) * smoothstep(0.02, 0.004, max(c.r, max(c.g, c.b)));
 #endif
 #ifndef MOVES
   c *= unshaded(vAt);

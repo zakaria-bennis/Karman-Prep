@@ -11,7 +11,20 @@
  */
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { Sharpness, type Pace } from "@/lib/flight/sharpness";
-import { STOPS, WORKS, apart, clamp, smooth, stand, walked, type Room } from "./plan";
+import {
+  LAND,
+  RISE,
+  STOPS,
+  WORKS,
+  apart,
+  clamp,
+  landing,
+  rising,
+  smooth,
+  stand,
+  walked,
+  type Room,
+} from "./plan";
 import { Museum, type Hour } from "./scene";
 
 export interface WalkOptions {
@@ -21,6 +34,8 @@ export interface WalkOptions {
   room: () => Room;
   /** True in dark mode. */
   night: () => boolean;
+  /** The visitor is still above the roof, and lands when told to. */
+  aloft?: boolean;
   /** The first picture is up. */
   onReady: () => void;
   /** Where the visitor is now, in stops, whenever it changes. */
@@ -57,12 +72,33 @@ export class Walk {
   private frozen = false;
   private hanging = false;
   private waiting = new Set<string>();
+  /** On the way in or out through the roof: the seconds so far, or held above it. */
+  private way: { down: boolean; t: number; held: boolean; done: () => void } | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
     private o: WalkOptions
   ) {
     this.day = o.night() ? 0 : 1;
+    if (o.aloft) this.hold();
+  }
+
+  /** Above the roof, waiting. */
+  hold() {
+    this.way = { down: true, t: 0, held: true, done: () => {} };
+    this.stale = true;
+  }
+
+  /** Falls in through the roof; done once the visitor stands. */
+  land = () => this.travel(true);
+  /** Springs up out of the roof; done once above it. */
+  rise = () => this.travel(false);
+
+  private travel(down: boolean): Promise<void> {
+    return new Promise((done) => {
+      this.way = { down, t: 0, held: false, done };
+      this.wake();
+    });
   }
 
   private get hour(): Hour {
@@ -180,7 +216,9 @@ export class Walk {
       const [w, h] = this.sharp.target(canvas);
       if (canvas.width !== w || canvas.height !== h) museum.size(w, h);
     }
-    const pose = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
+    const { way } = this;
+    let pose = stand(this.p, canvas.clientWidth / canvas.clientHeight, room);
+    if (way) pose = (way.down ? landing : rising)(way.t, Math.round(this.p), pose);
     museum.draw({ pose, p: this.p, day: this.day, lean: this.lean });
     this.o.onWalk(this.p);
     if (!this.ready) {
@@ -253,14 +291,28 @@ export class Walk {
     const leaning = Math.abs(drift[0]) + Math.abs(drift[1]) > 0.00025;
     this.light(now);
     const busy = museum.play(this.p, dt);
+    const { way } = this;
+    if (way && !way.held) way.t += dt;
     const moving =
-      busy || leaning || !!this.turn || this.p !== before || this.p !== goal || this.stale;
+      busy ||
+      !!(way && !way.held) ||
+      leaning ||
+      !!this.turn ||
+      this.p !== before ||
+      this.p !== goal ||
+      this.stale;
     if (moving) {
       this.stale = false;
       this.sharp.draw(
         () => this.draw(),
         () => museum.finish()
       );
+    }
+    if (way && !way.held && way.t >= (way.down ? LAND : RISE)) {
+      /* down, the visitor stands; up, they stay out of sight until the page is gone */
+      if (way.down) this.way = null;
+      else way.held = true;
+      way.done();
     }
     this.hangNext();
     if (moving) this.raf = requestAnimationFrame(this.frame);

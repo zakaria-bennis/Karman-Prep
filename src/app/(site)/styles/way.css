@@ -1,0 +1,257 @@
+/* The way into the museum and out of it (lib/gallery/way.ts says what each value of data-way means). The page and the clouds
+   move as one, by `translate` alone, so the graphics card carries it while the next page loads. */
+.ks .way {
+  position: fixed;
+  z-index: 400;
+  inset: -20lvh 0 auto;
+  height: 140lvh;
+  display: none;
+  pointer-events: none;
+  /* a screen of sky with a soft edge above and below. It travels right under the page (always 100lvh lower), so the page
+     goes into it and comes out of it without a line. */
+  --soft: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-image: var(--soft);
+  mask-image: var(--soft);
+}
+.ks[data-way]:not([data-way="here"]) .way {
+  display: block;
+}
+.ks .way::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#a9c9ea, #dbe8f4 55%, #f6f6f1);
+}
+.ks[data-mode="dark"] .way::before {
+  background: linear-gradient(#0b1430, #16213f 55%, #1d2739);
+}
+.ks .way i {
+  position: absolute;
+  top: 50%;
+  left: var(--x);
+  width: var(--w);
+  aspect-ratio: 1200 / 588;
+  margin: calc(var(--w) * -0.245) 0 0 calc(var(--w) * -0.5);
+  background: url("/gallery/sky-bank-day.webp") center / contain no-repeat;
+  scale: var(--flip, 1) 1;
+  animation: way-cloud var(--t) linear infinite;
+  animation-delay: calc(var(--d) + var(--since, 0ms));
+}
+.ks .way i:nth-child(even) {
+  aspect-ratio: 900 / 560;
+  background-image: url("/gallery/sky-lone-day.webp");
+}
+.ks[data-mode="dark"] .way i {
+  background-image: url("/gallery/sky-bank-dusk.webp");
+}
+.ks[data-mode="dark"] .way i:nth-child(even) {
+  background-image: url("/gallery/sky-lone-dusk.webp");
+}
+/* the far ones are small and slow, the near ones large and quick; they set off a seventh of the way apart, so the sky is
+   never empty */
+.ks .way i:nth-child(1) {
+  --x: 22%;
+  --w: 70vmax;
+  --t: 1.2s;
+  --d: -0s;
+  opacity: 0.55;
+}
+.ks .way i:nth-child(2) {
+  --x: 78%;
+  --w: 52vmax;
+  --t: 1.14s;
+  --d: -0.49s;
+  opacity: 0.6;
+}
+.ks .way i:nth-child(3) {
+  --x: 84%;
+  --w: 96vmax;
+  --t: 1.05s;
+  --d: -0.9s;
+  --flip: -1;
+  opacity: 0.85;
+}
+.ks .way i:nth-child(4) {
+  --x: 12%;
+  --w: 78vmax;
+  --t: 1s;
+  --d: -0.29s;
+}
+.ks .way i:nth-child(5) {
+  --x: 40%;
+  --w: 130vmax;
+  --t: 0.92s;
+  --d: -0.66s;
+}
+.ks .way i:nth-child(6) {
+  --x: 94%;
+  --w: 84vmax;
+  --t: 0.96s;
+  --d: -0.14s;
+}
+.ks .way i:nth-child(7) {
+  --x: 4%;
+  --w: 110vmax;
+  --t: 1.08s;
+  --d: -0.62s;
+  --flip: -1;
+}
+@keyframes way-cloud {
+  from {
+    translate: 0 112lvh;
+  }
+  to {
+    translate: 0 -112lvh;
+  }
+}
+.ks:is([data-way="rise"], [data-way="back"], [data-way="home"]) .way i {
+  animation-direction: reverse;
+}
+
+/* ---------- down: a breath while the clouds come, then the page is gone ---------- */
+.ks[data-way="fall"] > :not(.way, script, style, noscript, .skip) {
+  animation: way-page-up 0.66s both;
+}
+.ks[data-way="fall"] .way {
+  animation: way-sky-up 0.66s both;
+}
+@keyframes way-page-up {
+  from,
+  20% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.75, 0.5);
+  }
+  to {
+    translate: 0 -100lvh;
+  }
+}
+@keyframes way-sky-up {
+  from {
+    translate: 0 121lvh;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+  }
+  20% {
+    translate: 0 100lvh;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.75, 0.5);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.ks[data-way="land"] .way {
+  animation: way-sky-off 0.62s cubic-bezier(0.4, 0, 0.7, 0.6) both;
+}
+@keyframes way-sky-off {
+  35% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 -60lvh;
+    opacity: 0;
+  }
+}
+
+/* ---------- the museum's own words and buttons wait until the visitor stands ---------- */
+.ks[data-way] .gl-stage::before {
+  opacity: 0;
+  transition: none;
+}
+.ks:has(.gl[data-walk]) :is(.hd, .theme, .gl-rail, .gl-say) {
+  transition: opacity 0.5s ease;
+}
+.ks[data-way="here"]:has(.gl[data-walk]) .gl-say {
+  animation: way-words 0.7s var(--out) both;
+}
+@keyframes way-words {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+.ks:is([data-way="in"], [data-way="land"], [data-way="rise"]):has(.gl[data-walk])
+  :is(.hd, .theme, .gl-rail, .gl-pin, .gl-week) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+/* ---------- up: out of the roof into the clouds, and the page comes down to meet the visitor ---------- */
+.ks[data-way="rise"] .way {
+  animation: way-sky-down 0.5s 0.66s linear both;
+}
+@keyframes way-sky-down {
+  from {
+    translate: 0 -121lvh;
+  }
+}
+.ks[data-way="back"] > :not(.way, script, style, noscript, .skip) {
+  translate: 0 -100lvh;
+}
+.ks[data-way="home"] > :not(.way, script, style, noscript, .skip) {
+  animation: way-page-home 1s both;
+}
+.ks[data-way="home"] .way {
+  animation: way-sky-home 1s both;
+}
+@keyframes way-page-home {
+  from {
+    translate: 0 -100lvh;
+    animation-timing-function: cubic-bezier(0.16, 0.7, 0.3, 1);
+  }
+  78%,
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes way-sky-home {
+  from {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.16, 0.7, 0.3, 1);
+  }
+  78% {
+    translate: 0 100lvh;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
+  }
+  to {
+    translate: 0 121lvh;
+  }
+}
+
+/* the cookie note, which sits outside #ks, waits until the visitor has arrived */
+:root:has(.ks[data-way]:not([data-way="here"])) .kc {
+  visibility: hidden;
+}
+
+/* ---------- the way out, beside the logo ---------- */
+.ks .hd .leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-right: auto;
+  padding: 0 10px;
+  color: inherit;
+  font-size: 16.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ks .hd .leave svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 0.3s var(--out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .hd .leave:hover svg {
+    translate: 0 -4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .way {
+    display: none !important;
+  }
+}

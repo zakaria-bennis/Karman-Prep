@@ -5,6 +5,7 @@
 // buttons, the one reveal, and the alive layer. It renders nothing.
 import { useEffect } from "react";
 import { SITE } from "@/lib/marketing/site-copy";
+import { startWay } from "@/lib/gallery/way";
 import { startAlive } from "./live/alive";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
@@ -36,6 +37,9 @@ export default function ShellBehaviour() {
       },
       { signal }
     );
+
+    /* ---------- a link to the research drops the visitor into its museum, and they rise back here ---------- */
+    startWay(ks, signal);
 
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */
     const themes = [...ks.querySelectorAll<HTMLButtonElement>(".theme")];

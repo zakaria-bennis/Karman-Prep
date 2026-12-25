@@ -19,6 +19,7 @@ before: The study before
 after: The next study
 read: Read it as a page
 walk: Walk the gallery
+leave: Leave
 
 ## 82 Research: the studies
 karman label: At Karman

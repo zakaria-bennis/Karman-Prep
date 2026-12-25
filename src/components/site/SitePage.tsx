@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { WAY_BOOT } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
@@ -213,7 +214,10 @@ export default function SitePage({
   className = "",
   opening,
   next,
+  leave,
 }: {
+  /** A page the visitor drops into: the word on its way out, beside the logo (company/Gallery.tsx). */
+  leave?: string;
   /** Which page this is, for the two pages it leads on to (NextPages.tsx), so none ends in a dead end. */
   next?: NextFrom;
   /** The home page's intro (home/intro/HomeIntro.tsx): drawn first, so it covers the page from the first
@@ -247,7 +251,18 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: WAY_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {/* the clouds between this page and the museum (styles/way.css) */}
+      <div className="way" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
@@ -259,6 +274,14 @@ export default function SitePage({
         <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
           <KarmanLogo tone="site" />
         </a>
+        {leave ? (
+          <a className="leave" href={ROUTES.home}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19V5.5M5.8 11.5 12 5.3l6.2 6.2" />
+            </svg>
+            {leave}
+          </a>
+        ) : null}
         {bare ? null : (
           <nav aria-label="Main">
             <a className="nl" href={ROUTES.program}>

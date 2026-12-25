@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   BAY,
+  GAP,
   HOME,
+  LAND,
+  RADIUS,
+  RISE,
   STOPS,
   WEEK,
   WORKS,
   apart,
+  landing,
   lap,
   nearest,
+  rising,
   spoken,
   stand,
   walked,
@@ -69,5 +75,48 @@ describe("the round hall", () => {
       expect(shown.length).toBeLessThanOrEqual(1);
     }
     WORKS.forEach((_, i) => expect(spoken(i + 1, i + 1)).toBe(1));
+  });
+});
+
+describe("in and out through the roof", () => {
+  /* hall.py: the beams hang down to 4.06 m and the opening beside the wall is 1.35 m wide, a beam every 1.25 m */
+  const clear = (pose: { y: number; out: number; turn: number }, bay: number) => {
+    if (pose.y < 3.9 || pose.y > 5) return;
+    expect(pose.out).toBeGreaterThan(0.35);
+    expect(pose.out).toBeLessThan(1.15);
+    expect(Math.abs((pose.turn - bay * BAY) * RADIUS - GAP.along)).toBeLessThan(0.35);
+  };
+
+  it("passes between the beams, on every screen and from every work", () => {
+    for (const aspect of SCREENS)
+      for (let bay = 0; bay < STOPS; bay++) {
+        const pose = stand(bay, aspect, ROOM);
+        for (let t = 0; t <= LAND; t += 0.01) clear(landing(t, bay, pose), bay);
+        for (let t = 0; t <= RISE; t += 0.01) clear(rising(t, bay, pose), bay);
+      }
+  });
+
+  it("starts and ends out of sight above the roof, and stands exactly where the walk goes on", () => {
+    const pose = stand(0, 1.6, ROOM);
+    expect(landing(0, 0, pose).y).toBeGreaterThan(9);
+    const down = landing(LAND, 0, pose);
+    for (const k of ["turn", "out", "y", "yaw", "tall", "lift"] as const)
+      expect(down[k]).toBeCloseTo(pose[k], 2);
+    expect(rising(0, 0, pose)).toEqual(pose);
+    expect(rising(RISE, 0, pose).y).toBeGreaterThan(9);
+  });
+
+  it("never goes through the floor and moves without a jump", () => {
+    const pose = stand(0, 1.6, ROOM);
+    for (const move of [landing, rising]) {
+      let last = move(0, 0, pose);
+      for (let t = 0.01; t <= 2; t += 0.01) {
+        const now = move(t, 0, pose);
+        expect(now.y).toBeGreaterThan(1.1);
+        expect(Math.abs(now.y - last.y)).toBeLessThan(0.3);
+        expect(Math.abs(now.yaw - last.yaw)).toBeLessThan(0.06);
+        last = now;
+      }
+    }
   });
 });
