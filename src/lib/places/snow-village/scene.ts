@@ -7,16 +7,17 @@ import { CLOUD_SHADOW, SNOWFALL } from "@/lib/places/winter";
 
 /** Roofs with a fire under them: metres to the right, ahead and above the eye; then how much smoke, 0 to 1. */
 const CHIMNEYS = [
-  [-5.8, 217.9, -38.2, 0.8],
-  [25.4, 217.6, -35.4, 1],
-  [-3.9, 261.3, -40.0, 0.6],
-  [-14.7, 190.9, -39.4, 0.9],
+  [-12.4, 190.9, -39.5, 0.9],
+  [-3.6, 220.9, -39.5, 0.6],
+  [-35.8, 270.6, -37.6, 0.8],
+  [51.1, 278.7, -38.3, 0.75],
+  [45.6, 384.6, -25.8, 0.8],
 ];
 /** Tall firs that let some snow go now and then: right, ahead, height of the top above the eye, and when (0 to 1). */
 const FIRS = [
-  [2.5, 212, -36, 0.1],
-  [30, 234, -32, 0.45],
-  [-37, 252, -30, 0.75],
+  [2.5, 212, -26, 0.1],
+  [31, 202, -33, 0.45],
+  [-37, 252, -31, 0.75],
 ];
 
 const calls = (all: number[][], write: (c: string, own: string, last: string) => string) =>
@@ -44,10 +45,10 @@ float smoke(vec3 dir, float far, vec3 from, float own) {
   if (p.z < 0. || p.z > 30. || abs(p.x) > 24.) return 0.;
   float wind = p.z * (.22 + .010 * p.z) * (.75 + .5 * noise(vec2(uTime * .0040, own)));
   float bend = (noise(vec2(p.z * .024 - uTime * .0190, own)) - .5) * (.35 * p.z);
-  float wide = .24 + .125 * p.z;
+  float wide = .30 + .150 * p.z;
   float x = (p.x * DOWNWIND - wind - bend) / wide;
   float curl = noise(vec2(x * .10 + own, p.z * .050 - uTime * .0420)) * .6 + noise(vec2(x * .24 - own, p.z * .13 - uTime * .1050)) * .4;
-  return exp(-x * x * 1.3) * smoothstep(.22, .66, curl) * exp(-p.z / 9.) * smoothstep(0., .6, p.z) * smoothstep(30., 18., p.z);
+  return exp(-x * x * 1.3) * smoothstep(.20, .58, curl) * exp(-p.z / 15.) * smoothstep(0., .6, p.z) * smoothstep(30., 18., p.z);
 }
 // a bough lets its snow go: a thin curtain sinks from it, drifts off and is gone within ten seconds
 float powder(vec3 dir, float far, vec3 top, float own) {
@@ -59,6 +60,17 @@ float powder(vec3 dir, float far, vec3 top, float own) {
   float x = (p.x * DOWNWIND - 1.2 - .5 * t) / (.9 + .16 * t);
   float torn = noise(vec2(p.x * .07 + own, down * .030 - uTime * .030)) * .6 + noise(vec2(p.x * .21, down * .09 - uTime * .12)) * .4;
   return exp(-x * x) * smoothstep(-.5, 1.5, down) * smoothstep(front + .5, front - 2.5, down) * smoothstep(13., 8., down) * smoothstep(.30, .68, torn) * smoothstep(12., 4., t);
+}
+// the snow too far off to see flake by flake: a veil, here thicker and there thinner, that sinks and drifts as they do
+float veil(vec3 dir, float far) {
+  float all = 0.;
+  for (int k = 0; k < 2; k++) {
+    float d = 95. + 85. * float(k);
+    vec2 p = dir.xz / dir.y * d + vec2(-uTime * .5 * DOWNWIND, uTime * .8);
+    float thick = noise(p / vec2(52., 74.) + float(k) * .37) * .62 + noise(p / vec2(21., 33.) + float(k) * .61) * .38;
+    all += (1. - all) * step(d, far) * smoothstep(.34, .74, thick) * .085;
+  }
+  return all;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the shadows of clouds take the gold off the snow and leave what the sky gives
@@ -75,10 +87,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + warm * (noise(vec2(floor(at.x * 60.) * .13 + uTime * .013, floor(at.y * 40.) * .17)) - .5) * .7;
   float all = 0., fine = 0.;
 ${calls(CHIMNEYS, (c, own, much) => `  all += (1. - all) * ${much} * smoke(dir, far, ${c}, ${own});`)}
-  light = mix(light, mix(vec3(.100, .118, .150), vec3(.86, .80, .78), uLight), min(all, 1.) * .74);
+  light = mix(light, mix(vec3(.150, .165, .200), vec3(.90, .84, .80), uLight), min(all, 1.) * .80);
 ${calls(FIRS, (c, _, when) => `  fine = max(fine, powder(dir, far, ${c}, ${when}));`)}
   light = mix(light, mix(vec3(.13, .16, .21), vec3(1.05, .94, .84), uLight), fine * .5);
-  return mix(light, SNOW_LIGHT, snowfall(dir, far, .8) * (1. - uLight)); // the sky has cleared by morning
+  light = mix(light, vec3(.090, .112, .158), veil(dir, far) * (1. - uLight)); // the sky has cleared by morning
+  if (uLight >= 1.) return light;
+  float flakes = snowfall(dir, far, 1.);
+  flakes += (1. - flakes) * snowfall(dir + dir.y * vec3(.37, 0., .21), far, 1.); // as many again, elsewhere
+  return mix(light, SNOW_LIGHT, min(flakes * 1.25, 1.) * (1. - uLight));
 }
 `;
 

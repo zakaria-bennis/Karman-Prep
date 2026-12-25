@@ -1,7 +1,7 @@
 """The village in deep snow: thatched farmhouses in a hollow of the snow country of Honshu, their windows lit, while it snows. Houses, firs, fences and land are made in code; public/places/snow-village/CREDITS.md names the scans and skies.
 
-    python scripts/dev/places/assets.py 1k fir_tree_01; python scripts/dev/places/assets.py 2k snow_field_aerial snow_03
-    python scripts/dev/places/assets.py 4k snow_02 kloofendal_overcast_puresky
+    python scripts/dev/places/assets.py 2k snow_field_aerial snow_03
+    python scripts/dev/places/assets.py 4k snow_02 kloofendal_overcast_puresky; python scripts/dev/places/assets.py 2k kloofendal_48d_partly_cloudy_puresky
     for l in day night; do python scripts/dev/snow-village-scene.py $l /tmp/sv/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -88,11 +88,11 @@ def built(k, sort):
     if what:
         long = r.uniform(7, 12) if what == "barn" else r.uniform(5.5, 7.5)
         broad, low = long * r.uniform(0.55, 0.75), r.uniform(2.4, 3.2) if what == "barn" else r.uniform(4.2, 5.2)
-        house, flue = b.thatched(f"house{k}", 100 + k, (barn if r.uniform() < 0.5 else [woods[int(r.integers(0, 3))][0]] * 2 + grey[2:]) if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.75, 1.10), 1 if what == "barn" and broad > 6.5 else 0, 3.0)
+        house = b.thatched(f"house{k}", 100 + k, (barn if r.uniform() < 0.5 else [woods[int(r.integers(0, 3))][0]] * 2 + grey[2:]) if what == "barn" else store, long, broad, low, r.uniform(32, 42), r.uniform(0.75, 1.10), 1 if what == "barn" and broad > 6.5 else 0, 3.0)
     else:
         broad, low = np.clip(long * r.uniform(0.55, 0.75), 6.0, 11), r.uniform(2.4, 3.4)
-        house, flue = b.thatched(f"house{k}", 100 + k, woods[int(r.integers(0, 5))], long, broad, low, r.uniform(50, 61), r.uniform(0.55, 0.95), 2 if long < 10.5 else 3, r.choice((0.6, 1.0, 1.8, 2.6, 3.0, 3.0)))
-    return house, flue, long / 2, broad, not what, b.yard(f"yard{k}", 300 + k, goods, long, broad, low, not what)
+        house = b.thatched(f"house{k}", 100 + k, woods[int(r.integers(0, 5))], long, broad, low, r.uniform(50, 61), r.uniform(0.55, 0.95), 2 if long < 10.5 else 3, r.choice((0.6, 1.0, 1.8, 2.6, 3.0, 3.0)))
+    return house, long / 2, broad, not what, b.yard(f"yard{k}", 300 + k, goods, long, broad, low, not what)
 
 
 houses = [(-15.0, 60, 1.25, 0, 1.0), (12.5, 66, 1.95, 3, 1.0), (-27, 80, 1.05, 2, 1.0), (-5.5, 88, 1.40, 1, 1.0), (26, 86, 2.05, 5, 1.0), (13, 106, 1.55, 0, 1.0), (-22, 108, 1.80, 3, 1.0), (40, 114, 1.75, 4, 1.0), (-43, 100, 0.55, 4, 1.0),
@@ -105,13 +105,13 @@ for _ in range(4000):  # and the rest of the village, wherever there is room bes
         houses.append((x, y, (r.uniform(0.9, 2.2) if r.uniform() < 0.6 else r.uniform(0, 3.1)), int(r.choice((0, 0, 1, 2, 3, 3, 4, 5))), 1.0))
 smoke, fronts = [], []
 for n, (x, y, turn, k, size) in enumerate(houses):
-    o, flue, ahead, broad, lives, farm = built(n, k)
+    o, ahead, broad, lives, farm = built(n, k)
     fronts.append((ahead, broad, lives))
     z = float(land(np.array([x]), np.array([y]))[0]) - 0.25
     w.stand(o, x, y, z, size, turn)
     w.stand(farm, x, y, z, size, turn)
-    if lives:
-        smoke.append((x + size * (flue[0] * math.cos(turn) - flue[1] * math.sin(turn)), y + size * (flue[0] * math.sin(turn) + flue[1] * math.cos(turn)), z + size * flue[2]))
+    if pipe := b.PIPES.get(f"yard{n}"):
+        smoke.append((x + pipe[0] * math.cos(turn) - pipe[1] * math.sin(turn), y + pipe[0] * math.sin(turn) + pipe[1] * math.cos(turn), z + pipe[2]))
 print("SMOKE", " ".join(f"({a:.1f},{c:.1f},{d - EYE:.1f})" for a, c, d in smoke), flush=True)
 
 

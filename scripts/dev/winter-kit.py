@@ -74,19 +74,20 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
 
 def glow(path, out, above):
-    """Lamps brighter than `above` shine a little round themselves, as through a real lens and thin snow."""
+    """Lamps brighter than `above` shine a little round themselves, as through a real lens and thin snow. The render's own
+    fine texture is given back here (camera.read), for the file this writes no longer holds it."""
     import OpenEXR
 
-    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
-    pick = lambda word: next(k for k in every if word in k and "Noisy" not in k)  # noqa: E731
-    light = every[pick("Combined")].astype("f4")
-    lamp = np.clip(light[..., :3] - float(above), 0, 6)
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+    import camera
+
+    light, where, _ = camera.read(path)
+    lamp = np.clip(light - float(above), 0, 6)
     k = light.shape[1] / 1280
     halo = sum(part * np.stack([gaussian_filter(lamp[..., c], wide * k) for c in range(3)], -1) for wide, part in ((1.2, 0.12), (5, 0.10), (20, 0.07)))
-    light = np.concatenate([light[..., :3] + halo, light[..., 3:]], -1)
-    channels = {"Combined": np.ascontiguousarray(light)}
-    for axis in "XYZ":
-        channels["Position." + axis] = np.ascontiguousarray(every[pick("Position." + axis)].astype("f4"))
+    channels = {"Combined": np.ascontiguousarray((light + halo).astype("f4"))}
+    for n, axis in enumerate("XYZ"):
+        channels["Position." + axis] = np.ascontiguousarray(where[..., n])
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 

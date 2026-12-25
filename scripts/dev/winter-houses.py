@@ -9,6 +9,9 @@ w = importlib.import_module("winter-kit")
 swell = w.gaussian_filter(w.relief("snow_field_aerial"), 5, mode="wrap")
 
 
+PIPES = {}  # where the smoke leaves each house, in its own frame
+
+
 def wood(name, dark, pale, grain=1.0):
     """Boards the sun has burnt: darker under the eaves, silver where rain reaches them, each a little its own."""
     p = w.Paint(name)
@@ -208,7 +211,7 @@ def thatched(name, seed, materials, long=13.0, broad=9.0, low=2.9, pitch=58, sno
         if m_[0] in (5, 6) and len(q) > 300:
             q[:, 2] += askew * q[:, 0] / a - hang * np.clip(1 - (q[:, 0] / a) ** 2, 0, 1)
     print(name, h.n, "points", flush=True)
-    return h.object(name, materials), (r.uniform(-0.3, 0.3) * a, 0.0, ridge + 0.9)
+    return h.object(name, materials)
 
 
 def yard(name, seed, materials, long, broad, low=2.9, lives=True):
@@ -291,6 +294,7 @@ def yard(name, seed, materials, long, broad, low=2.9, lives=True):
         h.box((x - 0.13, y - 0.13, start + low), (x + 0.13, y + 0.13, up), 0)
         h.box((x - 0.24, y - 0.24, up + 0.12), (x + 0.24, y + 0.24, up + 0.16), 0)
         h.box((x - 0.22, y - 0.22, up + 0.16), (x + 0.22, y + 0.22, up + 0.34), 5)
+        PIPES[name] = (x, y, up)
     # persimmons, peeled and strung in autumn, still hang under the first floor's beam
     if lives and r.uniform() < 0.45:
         z0 = start + low + 0.10
