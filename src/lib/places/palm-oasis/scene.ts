@@ -17,6 +17,28 @@ float open(vec2 at) {
   }
   return smoothstep(.70, 1., sum / 9.);
 }
+// Leaves, out to their thin ends: these are too fine to look green, so they are told by standing nearer than the sand behind them,
+// close to where a crown is green. Bare sand between them, their shadows and the trunks below lie still
+float frond(vec2 at, float far) {
+  float green = leafy(at);
+  if (green >= .99 || far > 260.) return green;
+  vec2 one = 1.5 / vec2(textureSize(uDepth, 0));
+  float crown = 0., near = 9., behind = 0.;
+  for (int i = 0; i < 8; i++) {
+    vec2 way = vec2(cos(float(i) * .7854), sin(float(i) * .7854));
+    crown += (leafy(at + way * vec2(.010, .016)) + leafy(at + way * vec2(.022, .034))) / 16.;
+    near = min(near, texture(uDepth, at + way * one).r);
+    behind = max(behind, texture(uDepth, at + way * vec2(.007, .011)).r);
+  }
+  // a trunk goes on straight above and below; no leaf does
+  float d = near + .006, trunk = 1.;
+  for (int i = 0; i < 4; i++) {
+    float up = (float(i) - 1.5) * .022;
+    float a = texture(uDepth, at + vec2(0., up)).r, b = texture(uDepth, at + vec2(.0016, up)).r, c = texture(uDepth, at + vec2(-.0016, up)).r;
+    trunk *= step(min(a, min(b, c)), d);
+  }
+  return (1. - trunk) * max(green, smoothstep(.03, .12, crown) * smoothstep(.004, .012, behind - near) * smoothstep(.715, .70, at.y));
+}
 vec2 upright; // this point before the ripples moved it, for what stands in front of the water
 float wet;
 vec2 stir(vec2 at, float far) {
@@ -32,7 +54,7 @@ vec2 stir(vec2 at, float far) {
     float up = (a * .5 * smoothstep(150., 60., away) + b * .8 * smoothstep(80., 25., away) + c * .7 * smoothstep(36., 12., away)) * mix(.35, 1.4, gust);
     return at + vec2(b * .15, up) * .018 * wet;
   }
-  return mix(at, breeze(at, far, 260.), leafy(at));
+  return mix(at, breeze(at, far, 260.), frond(at, far));
 }
 // The oil lamps among the palms. In the picture each is a bare white ball; here the ball goes, and a small lantern hangs there on
 // its post, behind whatever stands in front of it. The posts stand in the shallow water: their feet are halfway between a lamp and
@@ -47,10 +69,13 @@ vec3 lamp(vec3 light, vec2 at, vec4 one, float high, float k) {
     vec3 behind = mix(l, r, smoothstep(-1.5, 1.5, off.x / one.w));
     light = mix(light, behind * behind * uTopNight, smoothstep(2.4, 1.7, ball));
   }
-  vec2 grid = vec2(1., -uPlate.y / uPlate.x) * 2. * uHalf * one.z, m = off * grid, w = mirrored * grid; // metres from the flame: right, up
+  vec2 grid = vec2(1., -uPlate.y / uPlate.x) * 2. * uHalf * one.z, m = off * grid, w = mirrored * grid;
+  float lean = (one.x - .5) * 2. * uHalf * sin(uPitch); // the camera looks up a little, so what is upright leans outward
+  m.x += lean * m.y;
+  w.x += lean * w.y; // metres from the flame: right, up
   float dot_ = 2. * uHalf * one.z / uSize.x; // a dot of the screen, in metres: nothing here is drawn sharper than that
   float flame = .92 + .08 * sin(uTime * 5.3 + k * 2.1) * sin(uTime * 2.9 + k * 4.7);
-  float there = max(smoothstep(.94, .97, far(upright) / one.z), step(length(m), .3));
+  float there = max(smoothstep(.90, .94, far(upright) / one.z), step(length(m), .3));
   vec2 e = vec2(dot_, -dot_) * .7;
   float post = smoothstep(e.x, e.y, abs(m.x + .015 * sin(m.y * 3. + k)) - .022) * smoothstep(e.x, e.y, m.y + .13) * smoothstep(e.y, e.x, m.y + high);
   float below = smoothstep(e.x, e.y, abs(w.x + .015 * sin(w.y * 3. + k)) - .022) * smoothstep(e.x, e.y, w.y + high) * smoothstep(e.y, e.x, w.y + high * 2.) * wet;
@@ -107,17 +132,17 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float above = (.7295 - at.y) / .045;
   if (above > 0. && above < 1. && wet > 0.) {
     vec2 on = dir.xy * (LEVEL / dir.z) - vec2(windward() * uTime * .3, 0.);
-    float streak = noise(vec2(on.x * .021, on.y * .19)) * .6 + noise(vec2(on.x * .30, on.y * .83)) * .4;
+    float streak = noise(vec2(on.x * .06 + uTime * .013, on.y * .15)) * .6 + noise(vec2(on.x * .37, on.y * .5 - uTime * .05)) * .4;
     vec2 by = at + vec2(0., .002 + .076 * above);
     vec3 a = texture(uDay, by).rgb, b = texture(uNight, by).rgb;
-    light = mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), smoothstep(above * .62 + .10, above * .62 + .32, streak) * wet * mix(.9, .35, uLight) * smoothstep(.22, .10, b.r - b.b)); // never a lamp's image twice
+    light = mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), smoothstep(above * .62 + .10, above * .62 + .32, streak) * wet * mix(.9, .35, uLight) * smoothstep(.09, .04, b.r - b.b)); // never a lamp's image twice
   }
   light += uLight * vec3(.0075, .0080, .0085) * exp(-dot(light, vec3(.3, .5, .2)) * 9.); // words stand here: the deepest shade by day is opened a little
   vec2 p = ground(dir, smoothFar(at), .5);
   light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
   light = desertAir(light, at, dir, 60000.);
   // wet sand at the shore, seen flat, mirrors the blue of the sky in one hard line: here it lies in the shade of the bank
-  float blue = smoothstep(.0, .25, (light.b - light.r) / (light.b + .004)) * smoothstep(.615, .625, at.y) * smoothstep(.735, .725, at.y);
+  float blue = smoothstep(.0, .25, (light.b - light.r) / (light.b + .004)) * smoothstep(.615, .625, at.y) * (1. - wet);
   light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.62, .47, .34), blue * .85);
   if (uLight < 1. && at.y > .5 && at.y < .95) {
     vec3 lamps = light;
