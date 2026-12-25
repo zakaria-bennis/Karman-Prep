@@ -11,7 +11,7 @@ export const PART_NAMES: Record<AiPart, string> = {
   session: "Session notes",
 };
 export const PART_DOES: Record<AiPart, string> = {
-  tutor: "Answers a student under an explanation, and remembers what they mixed up.",
+  tutor: "Answers a student\u2019s question, and remembers what they mixed up.",
   voice: "The same tutor, out loud. For Pro, Cohort and Private.",
   work: "Finds the line where the math went wrong.",
   remix: "A new question on the same mistake. It steers the study plan.",
