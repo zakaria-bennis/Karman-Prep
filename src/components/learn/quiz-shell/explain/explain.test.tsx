@@ -139,11 +139,13 @@ describe("the explanation", () => {
     expect(lists).toEqual([true, false, true]);
   });
 
-  it("ends with every lit word of the right choice, also those an earlier step has lit", () => {
+  it("lists all four choices whenever it lists any, with the ruled-out ones dimmed", () => {
     const sample = GUIDES.purpose;
-    const right = sample.choices["ABCD".indexOf(sample.correct)].split(" ");
+    const letters = [..."ABCD"];
+    const wrong = letters.filter((l) => l !== sample.correct);
+    const right = sample.choices[letters.indexOf(sample.correct)].split(" ");
     const [first, rest] = [right.slice(0, 3).join(" "), right.slice(4, 8).join(" ")];
-    const guide = sample.guide as { parts: object; steps: { tint?: object }[] };
+    const guide = sample.guide as { parts: object; steps: { tint?: object; out?: string[] }[] };
     const parts = {
       ...guide.parts,
       first: { in: sample.correct, words: first },
@@ -153,14 +155,47 @@ describe("the explanation", () => {
     const steps = guide.steps.map((s, i) => ({
       ...s,
       tint: i === end ? { first: "good", rest: "good" } : i === end - 1 ? { first: "good" } : {},
+      out: i === end ? wrong : i === end - 1 ? wrong.slice(0, 1) : [],
     }));
-    GUIDES.whole = { ...sample, guide: { ...guide, parts, steps } };
-    const listed = stepsOf(showGuide("whole", true)).map((b) =>
-      [...b.querySelectorAll("mark")].map((m) => m.textContent)
-    );
-    delete GUIDES.whole;
-    expect(listed[end - 1]).toContain(first);
-    expect(listed[end]).toEqual(expect.arrayContaining([first, rest]));
+    const listsOf = (choices: string[]) => {
+      GUIDES.whole = { ...sample, choices, guide: { ...guide, parts, steps } };
+      const pane = showGuide("whole", true);
+      const lists = stepsOf(pane).map((b) => [...b.querySelectorAll<HTMLElement>("[data-choice]")]);
+      delete GUIDES.whole;
+      return lists;
+    };
+    // too long to be printed in full, so words of them are quoted
+    const long = listsOf(sample.choices.map((c) => `${c}, ${"and so on ".repeat(12)}`));
+    for (const list of long.slice(end - 1))
+      expect(list.map((r) => r.dataset.choice)).toEqual(letters);
+    const dimmed = (list: HTMLElement[]) =>
+      list.filter((r) => "out" in r.dataset).map((r) => r.dataset.choice);
+    expect(dimmed(long[end - 1])).toEqual(wrong.slice(0, 1));
+    expect(dimmed(long[end])).toEqual(wrong);
+    expect(long[end].filter((r) => "right" in r.dataset).map((r) => r.dataset.choice)).toEqual([
+      sample.correct,
+    ]);
+    // of the right one, at the end, also the words an earlier step has lit
+    const marks = [...long[end][letters.indexOf(sample.correct)].querySelectorAll("mark")];
+    expect(marks.map((m) => m.textContent)).toEqual([first, rest]);
+  });
+
+  it("prints short choices in full in that list, in their own words", () => {
+    const sample = GUIDES.purpose;
+    const guide = sample.guide as { parts: object; steps: { tint?: object; out?: string[] }[] };
+    const choices = [
+      "It names a bird.",
+      "It gives a year.",
+      "It asks a favor.",
+      "It ends a story.",
+    ];
+    const end = guide.steps.length - 1;
+    const parts = { some: { in: sample.correct, words: "It" } };
+    const steps = guide.steps.map((s, i) => ({ ...s, tint: i === end ? { some: "good" } : {} }));
+    GUIDES.brief = { ...sample, choices, guide: { ...guide, parts, steps } };
+    const rows = stepsOf(showGuide("brief", true))[end].querySelectorAll("[data-choice]");
+    delete GUIDES.brief;
+    expect([...rows].map((r) => r.textContent)).toEqual(choices.map((c, i) => "ABCD"[i] + c));
   });
 
   it("never puts a reason inside a choice", () => {

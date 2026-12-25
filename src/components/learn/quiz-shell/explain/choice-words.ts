@@ -84,6 +84,27 @@ export function joined(words: string, choice: string): string {
   });
 }
 
+/** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag. */
+export function opening(choice: string, most = 48): string {
+  if (printedLength(choice) <= most + 12) return choice;
+  let all = "";
+  for (const word of choice.split(/(?<=\s)/)) {
+    all += word;
+    const open = (a: RegExp, b: RegExp) =>
+      (all.match(a)?.length ?? 0) > (all.match(b)?.length ?? 0) ||
+      (a.source === b.source && (all.match(a)?.length ?? 0) % 2 > 0);
+    const inside =
+      open(/\\\(/g, /\\\)/g) ||
+      open(/<\w[^>]*>/g, /<\/\w+>/g) ||
+      open(/\$/g, /\$/g) ||
+      /<[^>]*$/.test(all);
+    if (printedLength(all) >= most && !inside) break;
+  }
+  return all.trimEnd() === choice.trimEnd()
+    ? choice
+    : `${all.trimEnd().replace(/[.,;:]$/, "")}\u00a0…`;
+}
+
 /** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
 export const printedLength = (choice: string): number =>
   choice

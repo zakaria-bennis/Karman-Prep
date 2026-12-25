@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  opening,
   joined,
   mathOf,
   onlyMarksDiffer,
@@ -131,4 +132,27 @@ it("counts no command of the math as a word of the choice", () => {
   const four = [system("<", ">"), system("<", "<"), system(">", "<"), system(">", ">")];
   expect(onlyMarksDiffer(four)).toBe(false);
   expect(slanted(four[0])).toBe(true);
+});
+
+describe("the opening of a long choice", () => {
+  const long =
+    "Both texts suggest that people act together when they are reminded of a shared cause.";
+  it("ends between two words, with dots", () => {
+    expect(opening(long)).toBe("Both texts suggest that people act together when\u00a0…");
+  });
+  it("leaves a choice alone that is hardly longer", () => {
+    expect(opening("The author names a bird.")).toBe("The author names a bird.");
+  });
+  it("never cuts inside a piece of math or a tag", () => {
+    const math =
+      "The number of students who chose the first plan is \\(3x + 4y + 5z\\) at the end of the whole year";
+    expect(opening(math, 52)).toBe(
+      "The number of students who chose the first plan is \\(3x + 4y + 5z\\)\u00a0…"
+    );
+    const title =
+      "The critic praises the many songs of the film <i>A Night at the Lake</i> and of its long sequel";
+    expect(opening(title)).toBe(
+      "The critic praises the many songs of the film <i>A Night at the Lake</i>\u00a0…"
+    );
+  });
 });
