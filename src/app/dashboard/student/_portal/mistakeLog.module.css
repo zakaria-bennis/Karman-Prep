@@ -791,6 +791,14 @@
   color: var(--up);
 }
 
+/* it was answered right since */
+.since {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
 /* the skill the question tests: opens it in the Library */
 .mistakes .skill {
   display: flex;

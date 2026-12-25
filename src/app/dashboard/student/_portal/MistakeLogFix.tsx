@@ -1,0 +1,61 @@
+"use client";
+// The one button on top of the Mistake Log (founder's list, item 56, 2026-12-23): it starts a review of the
+// mistakes still to put right, at most ten at a time, the newest first. It counts what the three menus leave,
+// so "Math" gives the Math ones. With none left it says so. A mistake put right since carries a check
+// (`Fixed` in MistakeLogViews.tsx). The server decides again what is still missed (play/server/play-runs.ts).
+import kit from "@/components/portal-kit/kit.module.css";
+import { QUESTIONS, reviewMinutes } from "@/lib/study-plan/minutes";
+import styles from "./mistakeLogFix.module.css";
+import { StartArrow } from "./StartArrow";
+
+export function FixMistakes({
+  left,
+  fixed,
+  locked,
+  onFix,
+}: {
+  /** The questions still to put right, newest miss first. */
+  left: readonly string[];
+  /** How many have been put right. */
+  fixed: number;
+  /** Free's questions are used up: a review asks some, so it is not offered (as on Today). */
+  locked: boolean;
+  onFix: (questionIds: string[], from: Element) => void;
+}) {
+  if (!left.length)
+    return fixed ? (
+      <p className={styles.done}>
+        <Check />
+        {fixed === 1 ? "Your mistake is fixed" : `All ${fixed} mistakes fixed`}
+      </p>
+    ) : null;
+  if (locked) return null;
+  const now = left.slice(0, QUESTIONS.review);
+  const what = `Fix ${now.length} ${now.length === 1 ? "mistake" : "mistakes"}`;
+  const minutes = reviewMinutes(now.length);
+  return (
+    <div className={styles.fix}>
+      <button
+        type="button"
+        className={`${kit.go} ${kit.start}`}
+        aria-label={`${what}, about ${minutes} minutes`}
+        onClick={(e) => onFix(now, e.currentTarget)}
+      >
+        {what}
+        <small>{minutes} min</small>
+        <StartArrow />
+      </button>
+      {left.length > now.length && <p>{left.length} left to fix</p>}
+    </div>
+  );
+}
+
+export const Check = ({ size = 20 }: { size?: number }) => (
+  <svg className={styles.check} viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
+    <circle cx="10" cy="10" r="9" />
+    <path d="M6 10.300l2.700 2.700L14 7.500" />
+  </svg>
+);
+
+/** Beside a mistake that was answered right since. */
+export const Fixed = () => <span className={styles.fixed}>Fixed</span>;

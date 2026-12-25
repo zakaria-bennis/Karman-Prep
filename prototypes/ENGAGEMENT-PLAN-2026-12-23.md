@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 built, waiting for his word |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -130,6 +130,16 @@ He went through a page of before and after pictures. Everything not named here h
     wants (spun and struck were built in the mockup).
   - The mockups' source, the house included, stays in `prototypes/skill-cards/`. The house is not being built.
 - **Next:** step 5, the Mistake Log and exams.
+
+## What step 5 does
+
+- **56.** One button on top of the Mistake Log, "Fix 5 mistakes", with about how long (`MistakeLogFix.tsx`). It starts the
+  review that was already there, on just the questions it counts: those whose last answer was wrong, newest first, ten at a
+  time ("34 left to fix"). It follows the three menus. A mistake answered right since has a green check and "Fixed"; in a
+  sitting's own list it keeps its cross, since that is how it went that day. With none left: "All 12 mistakes fixed". Not
+  offered once Free's questions are used up. A review is called "Mistake review" in the log (it was named a skill set).
+- Next: 57 (the empty log and empty bookmarks), 58 (exam results), 59 (exams used up for the week), 51 ("You got it back").
+- The 80 items in full: `engagement-80-list.html`, in the coordinating session's shared notes folder.
 
 ## The streak is a flame (his word, 2026-12-23)
 

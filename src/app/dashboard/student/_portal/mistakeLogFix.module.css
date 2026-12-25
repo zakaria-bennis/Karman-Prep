@@ -1,0 +1,75 @@
+/* The Mistake Log's one main button, and the check on what is fixed (MistakeLogFix.tsx). */
+/* a row of its own, so the views and the menus under it stay where they were */
+.fix,
+.done {
+  grid-column: 1 / -1;
+}
+
+.fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* across a narrow log it takes the whole width, for the thumb */
+.fix button {
+  flex: 1 1 100%;
+}
+
+.fix small {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.fix p {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+@container (min-width: 560px) {
+  .fix button {
+    flex: none;
+  }
+
+  .fix p {
+    font-size: 16px;
+    text-align: left;
+  }
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.check {
+  flex: none;
+}
+
+.check circle {
+  fill: var(--up);
+}
+
+.check path {
+  fill: none;
+  stroke: var(--on-mark);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fixed {
+  color: var(--up);
+  font-size: 13px;
+  font-weight: 600;
+}

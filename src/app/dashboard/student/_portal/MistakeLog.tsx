@@ -3,10 +3,11 @@
 // The Mistake Log (founder, 2026-11-15 and 2026-11-16). It began as History, a page inside Progress;
 // he renamed it and gave it its own place in the menu.
 //   Sessions    every sitting, newest first, by day: skill sets, the Daily 10, full-length exams,
-//               challenge questions, time trials and endless mode.
-//   Missed      every missed question, newest first.
+//               challenge questions, time trials, endless mode and reviews of mistakes.
+//   Missed      every missed question, newest first. One answered right since has a check.
 //   Bookmarks   every question the student kept. A Cohort or Private student can also flag a question
 //               for their tutor; a flagged question is a bookmark that carries a small flag.
+// On top, one button starts a review of the mistakes still to put right (MistakeLogFix.tsx).
 // Three menus narrow all three: activities, domains, skills, each taking several choices
 // (MistakeLogSift.tsx). Never by difficulty.
 // Nothing is open until it is picked (founder, 2026-11-16: "we don't just have questions populating
@@ -26,6 +27,7 @@ import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
 import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
+import { FixMistakes } from "./MistakeLogFix";
 import {
   MODES,
   NO_SIFT,
@@ -33,6 +35,7 @@ import {
   fromReal,
   sifted,
   sittingsOf,
+  toFix,
   type Asked,
   type Sift,
 } from "./mistakeLogData";
@@ -55,7 +58,9 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
-import { useSkills } from "./portalData";
+import { usePortalData, useSkills } from "./portalData";
+import { DAILY } from "./play/demo-questions";
+import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
 import { useStill } from "@/lib/painting/useStill";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -95,6 +100,7 @@ export default function MistakeLog({
 }) {
   const still = useStill();
   const skills = useSkills();
+  const portal = usePortalData();
   const sessions = useMemo(
     () =>
       student.sittings
@@ -127,6 +133,7 @@ export default function MistakeLog({
     () => sessions.flatMap((s) => s.asked).filter((q) => fits(q, sift)),
     [sessions, sift]
   );
+  const mistakes = useMemo(() => toFix(questions), [questions]);
   const listed = useMemo(() => {
     const markOf = (q: Asked) => marks[q.id] ?? q;
     return lens === "Missed"
@@ -222,6 +229,22 @@ export default function MistakeLog({
       {!deep && (
         <section ref={setLogPane} className={`${lib.glass} ${styles.log}`} aria-label="Log">
           <div className={styles.top}>
+            <FixMistakes
+              {...mistakes}
+              locked={!!portal && isLocked("questions", portal.planId, portal.access)}
+              onFix={(questionIds, from) =>
+                more.play(
+                  student.sittings
+                    ? { kind: "review", questionIds }
+                    : {
+                        kind: "demo",
+                        title: "Mistakes",
+                        questions: DAILY.slice(0, questionIds.length),
+                      },
+                  from
+                )
+              }
+            />
             <div className={`${lib.filter} ${styles.lenses}`} role="group" aria-label="Shown">
               {LENSES.map((name) => (
                 <button
@@ -353,6 +376,7 @@ export default function MistakeLog({
                           marked={markOf(q)}
                           flags={flags}
                           current={rail && question?.id === q.id}
+                          checks={lens === "Missed"}
                           onOpen={() => pick(() => setOpenQuestion(q.id))}
                         />
                       ))}

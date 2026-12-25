@@ -36,9 +36,11 @@ const KIND_MODE: Record<string, Mode> = {
 
 /** What a quiz run was, for the log. An endless run is saved as a practice set that carries
  *  `form.play.mode: "endless"` (src/lib/play/server/play-runs.ts): the log calls it Endless mode,
- *  not a skill set named after its first question (walk, 2026-12-01). Null: not shown in the log. */
+ *  not a skill set named after its first question (walk, 2026-12-01). So is a review of mistakes
+ *  (`review`). Null: not shown in the log. */
 export function modeOfRun(kind: string, form: { play?: { mode?: string } } | null): Mode | null {
   if (kind === "practice-set" && form?.play?.mode === "endless") return "endless";
+  if (kind === "practice-set" && form?.play?.mode === "review") return "review";
   return KIND_MODE[kind] ?? null;
 }
 
