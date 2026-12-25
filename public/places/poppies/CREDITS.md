@@ -5,4 +5,4 @@
 - **The sky by day**: "Wasteland Clouds (Pure Sky)", Poly Haven, CC0.
 - **The sky and the light in the evening**: "Qwantani Dusk 2 (Pure Sky)", Poly Haven, CC0; its colour shifted a little.
 - **Ground and grass**: Dry Ground Rocks, Sandy Gravel 02, Aerial Grass Rock, Grass Medium 01 and 02 (Poly Haven, CC0).
-- **The poppies, the lupines and the brush**: made in code (`scripts/dev/deserts-poppy.py`, `scripts/dev/poppies-scene.py`). Where they stand is made up, after a wet spring there.
+- **The poppies, the lupines, the brush, the wind and the shadows of clouds**: made in code (`scripts/dev/deserts-poppy.py`, `scripts/dev/poppies-scene.py`). Where they stand is made up, after a wet spring there.
