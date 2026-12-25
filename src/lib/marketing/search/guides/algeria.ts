@@ -267,7 +267,7 @@ export const ALGERIA_GUIDE: Guide = {
             APPLY_SOON,
             "**Prepare in English.** You need [enough English for your course](https://www.ecfr.gov/current/title-22/chapter-I/subchapter-E/part-41/subpart-G/section-41.61), and the officer may want to hear it.",
             "**The visa bond isn't for students.** It's for [people on visitor visas](https://www.govinfo.gov/content/pkg/FR-2026-08-03/html/2026-15726.htm). A parent from Algeria who wants to travel with you could be asked for $10,000 to $20,000.",
-            "**If you'll be under 19 when you fly, you're still a minor at the border.** If you travel alone, you need [an authorization from your father or legal guardian](https://www.algerie360.com/voyage-des-mineurs-en-algerie-la-paf-rappelle-les-conditions/). Ask at your town hall how to get it legalized.",
+            "**If you'll be under 19 when you fly, you're still a minor at the border.** If you travel alone, you need [an authorization from the parent who is your legal guardian](https://www.algerie360.com/autorisation-parentale-algerie-enfant-mineur/). That's usually your father, but it can be your mother, for example after a divorce. Your town hall or a police station can legalize it.",
             "**If you're a man, keep your military service papers in order.** You [register at your commune](https://www.mdn.dz/site_principal/sommaire/service/recensement29_fr.php) in the year you turn 17. From 19, students can ask to put service off, and renew that each year with proof of enrollment.",
             SOCIAL_MEDIA,
             FOUR_YEARS,

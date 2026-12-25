@@ -162,6 +162,8 @@ Not repeated: SAT dates, the one Algiers center, Open Doors counts, state schola
 5. **Apostille since July 2026**: family advice about legalization is out of date.
 6. Very few people have done it: 470 students in the U.S. (local file). Most families will compare with France or Canada, where the rules differ.
 
+**Under 19 and flying alone.** Still a minor in Algeria until 19. Needs an authorization from the parent with legal guardianship (_tutelle légale_): the father by default, the mother if he has died, the parent with custody after a divorce. Legalized at the town hall, a police station or a consulate (medium, two press guides that agree; the first links the Interior Ministry's page, which I didn't open). https://www.algerie360.com/autorisation-parentale-algerie-enfant-mineur/ (October 18, 2026) and https://zoomalgerie.com/autorisation-parentale-voyage-enfant-algerien/ (August 2026)
+
 **Military service.** Every Algerian man of 19 or over is liable. Students can ask for a _sursis_, renewed with proof of enrollment. Registration happens around 17 to 18. Someone out of order may be stopped when **leaving** Algeria (medium). https://zoomalgerie.com/service-national-algerien-diaspora-binational-obligations/ Settle it before the visa, and keep the paper for trips home.
 
 ## 9. Calendar
@@ -193,4 +195,3 @@ Not repeated: SAT dates, the one Algiers center, Open Doors counts, state schola
 - That the visa interview can be held in Arabic or French.
 - How the Algerian bac average is worked out, and if school marks count in it. Don't explain the formula.
 - The 2027 bac and result dates.
-- Whether a student under 19 needs a parent's permission to leave the country.
