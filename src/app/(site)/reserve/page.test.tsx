@@ -19,6 +19,7 @@ vi.mock("@/components/site/SitePage", () => ({
 }));
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
 vi.mock("@/components/site/reserve/ReserveForm", () => ({ default: () => null }));
+import { RESERVE } from "@/lib/marketing/reserve-copy";
 import ReservePage from "./page";
 
 beforeEach(() => {
@@ -47,10 +48,10 @@ it("sends a visitor who is not signed in to Get started, and back here after", a
 it("does not send a signed-in account with no email to Get started, which would loop", async () => {
   mocks.profile.mockResolvedValue(null);
   mocks.auth.mockResolvedValue({ userId: "user_no_email" });
-  await expect(ReservePage()).rejects.toThrow("the signed-in account has no email");
+  const page = await ReservePage();
+  expect(page.props).toMatchObject({ headline: RESERVE.noEmail.headline });
   expect(mocks.redirect).not.toHaveBeenCalled();
   expect(mocks.open).not.toHaveBeenCalled();
-  expect(console.error).toHaveBeenCalledTimes(1);
 });
 
 it("shows the form to a signed-in account with an email", async () => {

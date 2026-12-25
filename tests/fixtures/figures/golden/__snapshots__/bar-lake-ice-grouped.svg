@@ -93,24 +93,24 @@
 </path>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Days per Winter That Lakes Have Surface Ice</text>
 <g>
-<rect x="106.5" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="91.5" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="106.5" y="434" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="91.5" y="434" width="22" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
 </rect>
 </g>
-<text x="124.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">Lake Kegonsa</text>
+<text x="119.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">Lake Kegonsa</text>
 <g>
-<rect x="250.5" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="245.5" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="250.5" y="434" width="12" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
+<rect x="245.5" y="434" width="22" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
 </rect>
 </g>
-<text x="268.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">Oulujärvi</text>
+<text x="273.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">Oulujärvi</text>
 <g>
-<rect x="360" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
+<rect x="365" y="434" width="22" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="360" y="434" width="12" height="12" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="365" y="434" width="22" height="12" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
 </rect>
 </g>
-<text x="378" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">Lake Neusiedl</text>
+<text x="393" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">Lake Neusiedl</text>
 </svg>

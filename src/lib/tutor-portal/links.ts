@@ -6,6 +6,7 @@
 // below) AND the server can store tokens encrypted (TUTOR_SECRETS_KEY, ./secrets.ts). Until then
 // the setting shows "Coming soon" and nothing is stored. The steps to register each app are in
 // prototypes/portals/tutor-REPORT.md.
+import { giveUp } from "@/lib/integrations/outside";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -62,6 +63,12 @@ function endpoints(service: LinkService): Endpoints | null {
 /** Whether this link can be offered at all on this server. */
 export const linkReady = (service: LinkService) => !!endpoints(service) && canStoreSecrets();
 
+/** Whether a tutor of this kind can connect Zoom. Until Zoom has reviewed and published Karman's app, only
+ *  people in Karman's own Zoom account can use it, so an outside tutor is offered it once
+ *  ZOOM_APP_PUBLISHED is "on". */
+export const zoomOpenTo = (kind: "staff" | "affiliate") =>
+  linkReady("zoom") && (kind === "staff" || process.env.ZOOM_APP_PUBLISHED === "on");
+
 export function redirectUri(origin: string, service: LinkService) {
   return `${origin}/api/tutor/link/${service}/callback`;
 }
@@ -93,7 +100,7 @@ async function tokenCall(service: LinkService, body: Record<string, string>): Pr
     form.set("client_id", e.id);
     form.set("client_secret", e.secret);
   }
-  const res = await fetch(e.token, { method: "POST", headers, body: form });
+  const res = await fetch(e.token, { signal: giveUp(), method: "POST", headers, body: form });
   const json = (await res.json()) as {
     refresh_token?: string;
     access_token?: string;
@@ -154,6 +161,7 @@ export async function finishLink(
 
 async function zoomUserId(access: string): Promise<string | null> {
   const res = await fetch("https://api.zoom.us/v2/users/me", {
+    signal: giveUp(),
     headers: { authorization: `Bearer ${access}` },
   });
   return res.ok ? (((await res.json()) as { id?: string }).id ?? null) : null;
@@ -164,7 +172,10 @@ async function whoIs(service: "google" | "microsoft", access: string): Promise<s
     service === "google"
       ? "https://openidconnect.googleapis.com/v1/userinfo"
       : "https://graph.microsoft.com/v1.0/me";
-  const res = await fetch(url, { headers: { authorization: `Bearer ${access}` } });
+  const res = await fetch(url, {
+    signal: giveUp(),
+    headers: { authorization: `Bearer ${access}` },
+  });
   const j = (await res.json()) as { email?: string; mail?: string; userPrincipalName?: string };
   return j.email ?? j.mail ?? j.userPrincipalName ?? null;
 }

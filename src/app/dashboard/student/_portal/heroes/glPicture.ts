@@ -1,7 +1,7 @@
 // One full-stage picture drawn by a shader, on its own canvas at the foot of the box. It finds for itself how many points
 // the device can draw in time: every so often a picture is timed, and the next are drawn softer or sharper to suit.
 import { keepCanvas, letCanvasGo, makeProgram } from "@/lib/flight/gl";
-import { VERT } from "@/lib/valley/shader";
+import { VERT } from "./landShader";
 
 export interface Pace {
   /** Points to begin with, and the most and least it may come to. */

@@ -25,6 +25,27 @@ const impact = localFont({
   preload: false,
 });
 
+/** The valley's photograph for this screen and this hour (SiteValley.module.css), asked for with the page: found
+ *  in the styles alone it came a second after the words, and the fog lifted off an empty sky. */
+const VALLEY_FIRST = (
+  <>
+    {(["day", "dusk"] as const).flatMap((hour) =>
+      (["", "-tall"] as const).map((shape) => (
+        <link
+          key={hour + shape}
+          rel="preload"
+          as="image"
+          href={`/valley/still-${hour}${shape}.webp`}
+          media={`(orientation: ${shape ? "portrait" : "landscape"}) and ${
+            hour === "day" ? "(prefers-color-scheme: light)" : "(prefers-color-scheme: dark)"
+          }`}
+          fetchPriority="high"
+        />
+      ))
+    )}
+  </>
+);
+
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
  *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. */
 const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
@@ -127,6 +148,7 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.privacy, "privacy link"],
       [ROUTES.refunds, "refunds link"],
       [ROUTES.cookies, "cookies link"],
+      [ROUTES.credits, "credits link"],
     ],
   ],
 ];
@@ -206,7 +228,7 @@ export default function SitePage({
               {SITE["sign in link"]}
             </a>
             <a className="cta when-out" href={ROUTES.signUp}>
-              {SITE["start free"]}
+              {SITE["sign up link"]}
             </a>
             <AccountSpot label={SITE["portal link"]} />
             <button className="menu" type="button" aria-expanded="false" aria-controls="menu">
@@ -229,7 +251,10 @@ export default function SitePage({
         </div>
       )}
       {lit && valley ? (
-        <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+        <>
+          {VALLEY_FIRST}
+          <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
+        </>
       ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>
@@ -264,7 +289,7 @@ export default function SitePage({
               </span>
               {lit ? (
                 <span className="credit">
-                  <button className="motion" type="button" aria-pressed="false">
+                  <button className="motion" type="button">
                     {SITE.pause}
                   </button>
                 </span>

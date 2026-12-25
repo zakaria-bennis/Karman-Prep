@@ -79,11 +79,19 @@ const post = <T>(url: string, body: unknown) =>
 const oldestFirst = <T extends { created_at: string }>(rows: T[]) =>
   [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
+/** The server's own copy of a message stopped here: it keeps those too, under its own id. */
+const sameStopped = (kept: Msg, here: Msg) =>
+  here.state === "blocked" &&
+  kept.state === "blocked" &&
+  kept.text === here.text &&
+  kept.at > here.at - 2000;
 /** What was typed here and the server does not hold (still going, or stopped) stays on the page. */
 const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => [
   ...fresh,
   ...(old ?? []).filter(
-    (m) => (m.state === "sending" || m.state === "blocked") && !fresh.some((x) => x.id === m.id)
+    (m) =>
+      (m.state === "sending" || m.state === "blocked") &&
+      !fresh.some((x) => x.id === m.id || sameStopped(x, m))
   ),
 ];
 
@@ -118,12 +126,15 @@ const shown = (m: Common, from: string, read = false): Msg => ({
 
 /** Fills the store from the live chat and keeps it fresh. Returns how to stop, or null when there is
  *  no live chat to show (signed out, or neither a class chat nor a tutor), in which case nothing is
- *  touched. */
-export async function connectLive(): Promise<(() => void) | null | "failed"> {
+ *  touched. `gone` says the page that asked has been left: a first read still on its way then takes
+ *  nothing from the page that came after it. */
+export async function connectLive(
+  gone: () => boolean = () => false
+): Promise<(() => void) | null | "failed"> {
   const first = await json<Me>("/api/chat/me").catch(() => null);
   // the read itself failed (the network, or the server): said as such, never "No chats yet"
   if (!first || (!first.ok && first.status >= 500)) return "failed";
-  if (!first.ok || !first.body.selfUuid) return null;
+  if (gone() || !first.ok || !first.body.selfUuid) return null;
   let me = first.body;
   if (!me.classes?.length && !me.tutor && !me.staff) return null;
   const selfUuid = first.body.selfUuid;
@@ -146,14 +157,14 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
   let stopped = false;
   const own = {
     set: (patch: Parameters<typeof store.set>[0]) => {
-      if (!stopped) store.set(patch);
+      if (!stopped && !gone()) store.set(patch);
     },
     change: (...args: Parameters<typeof store.change>) => {
-      if (!stopped) store.change(...args);
+      if (!stopped && !gone()) store.change(...args);
     },
   };
   const know = (...args: Parameters<typeof meet>) => {
-    if (!stopped) meet(...args);
+    if (!stopped && !gone()) meet(...args);
   };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
@@ -225,7 +236,8 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
       json<{ threads?: ThreadEntry[] }>("/api/chat/dm/threads"),
     ]);
 
-    const before = begun ? store.get().threads : [];
+    // on a first read, live chats already here are this account's own (chat.account lets others' go)
+    const before = begun || store.get().live ? store.get().threads : [];
     const kept = (id: string) => before.find((t) => t.id === id);
     const threads: Thread[] = [];
 
@@ -486,7 +498,9 @@ export async function connectLive(): Promise<(() => void) | null | "failed"> {
               paused: !!sent.body.paused || store.get().paused,
             });
         } catch (error) {
-          mark({ state: "blocked", note: error instanceof Error ? error.message : "Not sent." });
+          // a photo that can't be used says why itself; a lost connection has only the browser's words
+          const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
+          mark({ state: "blocked", note: why || "That didn't send. Try again in a minute." });
         }
       })();
     },

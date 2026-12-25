@@ -35,10 +35,6 @@ const STORAGE: [string, string][] = [
   ["karman-visit", "A random id for the current visit and when it was last active."],
   ["karman-site-theme", "Your light or dark choice on the website, if you picked one."],
   ["karman-portal-mode", "Your light or dark choice in the portal, copied from your account."],
-  [
-    "karman-place",
-    "Which place your last visit to the portal opened on, so the next opens on another.",
-  ],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
@@ -88,8 +84,9 @@ export default function CookiesPage() {
           <h2>Cookies</h2>
           <Table rows={COOKIES} />
           <p>
-            Payments happen on Stripe&apos;s own checkout pages, which set Stripe&apos;s cookies
-            there under Stripe&apos;s policy, not on karmanprep.com.
+            Our payment pages use a form from Stripe. On those pages Stripe sets its own cookies on
+            karmanprep.com, <code>__stripe_mid</code> and <code>__stripe_sid</code>, to catch fraud,
+            under Stripe&apos;s policy.
           </p>
         </section>
 

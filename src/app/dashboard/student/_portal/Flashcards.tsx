@@ -103,7 +103,7 @@ function Back({ card }: { card: Flashcard }) {
         <p className={styles.cue}>{card.front}</p>
         <p className={styles.type}>
           <b>{card.group}</b>
-          {card.type && <span>{card.type}</span>}
+          <span>{card.type}</span>
         </p>
         <p className={styles.example}>{card.example}</p>
       </div>

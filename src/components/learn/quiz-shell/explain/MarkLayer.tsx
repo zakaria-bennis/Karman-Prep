@@ -1,17 +1,89 @@
 "use client";
-// The explanation's marks on the question itself: the exact words that settle it, lit in the passage,
-// and the table's cells or the graph's bars it reads. They are painted behind the text, like the
-// highlighter's (AnnotationLayer.tsx), a line at a time as a marker would. While the full steps are open
-// the current step's marks stand out and the others wait.
+// The explanation's light on the question itself (founder, 2026-12-23): the pieces a step talks about take a
+// color, in the passage, the question, the choices, the table and the graph. It is painted behind the words,
+// like the highlighter's (AnnotationLayer.tsx), so the question's own DOM is never changed. What can be
+// skipped goes gray, a name can stand over a word ("singular"), and a word can be tapped for its meaning.
 import { motion } from "framer-motion";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { Tone } from "@/lib/explanations/guide";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
-import { valueBoxes, wordBoxes, type Box } from "./lit-places";
+import {
+  cellOf,
+  linesOf,
+  rangesOf,
+  slideTo,
+  swatchOf,
+  valueBoxes,
+  withMarks,
+  type Box,
+} from "./lit-places";
 import styles from "./marks.module.css";
+import { onlyMarksDiffer, slanted } from "./choice-words";
+import { MeaningButtons } from "./Meanings";
 import { whenMoved } from "./when-moved";
 
-type Lit = { key: string; quote: string | null; stop: number | null; cell: boolean; boxes: Box[] };
+type Lit = {
+  id: string;
+  host: Element | null;
+  cell: boolean;
+  ranges: Range[];
+  boxes: Box[];
+  /** A bar's square in the legend. */
+  swatch?: ReturnType<typeof swatchOf>;
+};
+
+type Name = {
+  key: string;
+  text: string;
+  left: number;
+  top: number;
+  bad: boolean;
+  /** Under its word, where the room over it is taken. */
+  foot?: boolean;
+};
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** Two names on one line never run into each other: the second moves right a little, and where that is not
+ *  enough it goes under its word. */
+export function apart(names: readonly Name[], room: number): Name[] {
+  const wide = (n: Name) => n.text.length * 7 + 6;
+  const out: Name[] = [];
+  for (const n of [...names].sort((a, b) => a.top - b.top || a.left - b.left)) {
+    // where the name stands once it is kept inside the pane
+    const left = Math.min(n.left, room - wide(n));
+    const hit = out.find(
+      (o) =>
+        !o.foot && Math.abs(o.top - n.top) < 8 && left < o.left + wide(o) && o.left < left + wide(n)
+    );
+    const moved = hit ? hit.left + wide(hit) : n.left;
+    const fits = moved - n.left < 30 && moved + wide(n) < room;
+    out.push(hit && !fits ? { ...n, foot: true } : { ...n, left: moved });
+  }
+  return out;
+}
+
+/** Words that step back: drawn by the browser itself, on the letters, where it can. The color is worked out
+ *  here, since inside a highlight "the text's own color" is not the text's. */
+function useGray(ranges: Range[], pane: () => HTMLElement | null) {
+  const name = `kp-gray-${useId().replace(/\W/g, "")}`;
+  const [css, setCss] = useState("");
+  useEffect(() => {
+    if (!ranges.length || typeof Highlight === "undefined" || !CSS.highlights) return;
+    const el = pane();
+    const ink = el ? getComputedStyle(el).color : "gray";
+    setCss(`::highlight(${name}) { color: color-mix(in srgb, ${ink} 34%, transparent); }`);
+    CSS.highlights.set(name, new Highlight(...ranges));
+    return () => {
+      CSS.highlights.delete(name);
+      setCss("");
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the pane is the same one for as long as this is
+  }, [ranges, name]);
+  return css;
+}
 
 export function MarkLayer() {
   const explained = useExplained();
@@ -20,92 +92,229 @@ export function MarkLayer() {
   const [tick, setTick] = useState(0);
   const { reduced } = useShellMotion();
   const pane = () => holder.current?.parentElement ?? null;
-  const view = explained?.view;
+  const guide = explained?.guide;
+  const now = explained?.now;
+  const was = explained?.was;
 
   useLayoutEffect(() => {
     const el = pane();
-    if (el && view) return whenMoved(el, holder.current, () => setTick((t) => t + 1));
-  }, [view]);
+    if (el && guide) return whenMoved(el, holder.current, () => setTick((t) => t + 1));
+  }, [guide]);
 
+  // room for the names is kept from the start, so no line moves when one appears
+  const labeled = !!guide && [...guide.steps, ...Object.values(guide.wrong)].some((s) => s.labels);
   useLayoutEffect(() => {
     const el = pane();
-    if (!el || !explained) return setLit([]);
-    const { view: v, q, correct } = explained;
+    if (!el || !labeled) return;
+    el.dataset.labeled = "";
+    return () => void delete el.dataset.labeled;
+  }, [labeled]);
+
+  // where every part is: only the ones in this pane come back with a place
+  const q = explained?.q;
+  const marksOnly = !!q && onlyMarksDiffer(q.answer_choices.map((c) => c.choice_text));
+  useLayoutEffect(() => {
+    const el = pane();
+    // nothing is lit until the page has come to rest: a table still drawing itself in moves the words
+    if (!el || !guide || !q || !tick) return setLit([]);
     setLit(
-      [
-        ...v.words.map((w, i) => ({
-          key: `w${i}`,
-          quote: w.quote,
-          stop: w.stop,
-          cell: false,
-          boxes: wordBoxes(el, w, correct),
-        })),
-        ...v.values.map((value, i) => ({
-          key: `v${i}`,
-          quote: null,
-          stop: value.stop,
-          cell: true,
-          boxes: valueBoxes(el, q, value),
-        })),
-      ].filter((m) => m.boxes.length)
+      Object.entries(guide.parts)
+        .map(([id, part]): Lit => {
+          if ("row" in part)
+            return {
+              id,
+              host: null,
+              cell: true,
+              ranges: [],
+              boxes: valueBoxes(el, q, part),
+              swatch: swatchOf(el, q, part),
+            };
+          const ranges = rangesOf(el, part);
+          // a choice has a background of its own, so its light lies inside it
+          const host = /^[A-D]$/.test(part.in)
+            ? el.querySelector(`[data-ink-choice="${part.in}"] [data-choice-marks]`)
+            : null;
+          return { id, host, cell: false, ranges, boxes: linesOf(host ?? el, ranges) };
+        })
+        .filter((m) => m.boxes.length)
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- where things are, not which step is on
-  }, [view, tick]);
+  }, [guide, q, tick, now?.fill]);
 
-  // The words of the step a student moves to, or of the quote they press, are brought into sight.
-  const stop = explained?.stop ?? null;
-  const asked = explained?.asked ?? null;
-  const last = useRef({ stop, asked });
+  // a table too wide for the page slides to the numbers this step is about: the new ones first, and of
+  // those the last column, since the names of the rows stay in sight at the left
+  const ready = tick > 0;
   useEffect(() => {
-    const before = last.current;
-    last.current = { stop, asked };
-    if (before.stop === stop && before.asked === asked) return;
-    const quote = asked !== before.asked ? asked?.quote : undefined;
-    // on one page with its explanation, moving to a step must not carry the student away from it
-    const page = holder.current?.closest("[data-quiz-scroll]");
-    const apart = !!page && !page.querySelector('[data-ink-block="explanation"]');
-    if (!quote && !apart) return;
-    const at = lit.findIndex((m) =>
-      quote ? m.quote?.startsWith(quote) : stop !== null && m.stop === stop
+    const el = pane();
+    if (!el || !ready || !guide || !q || !now?.tint) return;
+    const tint = now.tint;
+    const cells = Object.keys(tint).flatMap((id) => {
+      const part = guide.parts[id];
+      const cell = part && "row" in part ? cellOf(el, q, part) : null;
+      return cell ? [{ cell, old: tint[id] === was?.[id] }] : [];
+    });
+    const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
+    cells.sort((a, b) => +a.old - +b.old || column(b.cell) - column(a.cell));
+    slideTo(
+      cells.map((c) => c.cell),
+      !reduced
     );
-    if (at < 0) return;
-    holder.current
-      ?.querySelector(`[data-lit="${lit[at].key}"]`)
-      ?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
-  }, [stop, asked, lit, reduced]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a step: a student may then swipe away
+  }, [now, ready]);
 
-  const anyHere = lit.some((m) => m.stop !== null && m.stop === stop);
-  const marks = (over: boolean) =>
-    lit.map((m) =>
-      m.boxes.map(({ over: bar = false, ...b }, i) =>
-        bar !== over ? null : (
-          <motion.span
-            // a quote pressed again is drawn again
-            key={`${m.key}-${i}-${asked && m.quote?.startsWith(asked.quote) ? asked.n : 0}`}
-            data-lit={m.key}
-            className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
-            style={
-              m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }
-            }
-            initial={
-              reduced ? false : bar ? { scaleY: 0 } : m.cell ? { opacity: 0 } : { scaleX: 0 }
-            }
-            // while a step is being read, its own marks are the bright ones
-            animate={{ opacity: anyHere && m.stop !== stop ? 0.35 : 1, scaleX: 1, scaleY: 1 }}
-            transition={{ duration: 0.3, delay: 0.12 + i * 0.09, ease: [0.16, 1, 0.3, 1] }}
-          />
-        )
+  // What is lit is brought into sight: first a number, then what decides, then what is new since the
+  // step before. A page that holds its own explanation stays where the student is reading.
+  const last = useRef(now);
+  const touched = explained?.touched ?? false;
+  useEffect(() => {
+    if (last.current === now && !lit.length) return;
+    last.current = now;
+    const page = holder.current?.closest("[data-quiz-scroll]");
+    if (!page || page.querySelector('[data-ink-block="explanation"]')) return;
+    const on = lit.filter((m) => now?.tint?.[m.id]);
+    const best =
+      on.find((m) => m.cell) ??
+      on.find((m) => now?.tint?.[m.id] === "good" || now?.tint?.[m.id] === "bad") ??
+      on.find((m) => now?.tint?.[m.id] !== was?.[m.id]) ??
+      on[0];
+    const box = page.getBoundingClientRect();
+    const o = pane()?.getBoundingClientRect().top ?? 0;
+    const at = best
+      ? (best.ranges[0]?.getBoundingClientRect() ?? {
+          top: o + best.boxes[0].top,
+          bottom: o + best.boxes[0].top + best.boxes[0].height,
+        })
+      : // a step with nothing lit is one that draws on the figure
+        touched && pane()?.querySelector("[data-stage]")?.getBoundingClientRect();
+    if (!at) return;
+    if (at.top > box.top + 40 && at.bottom < box.bottom - 40) return;
+    page.scrollBy?.({
+      top: (at.top + at.bottom) / 2 - (box.top + box.bottom) / 2,
+      behavior: reduced ? "auto" : "smooth",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when what is lit changes, not each redraw
+  }, [now, touched, lit.length > 0]);
+
+  const [gray, setGray] = useState<Range[]>([]);
+  useEffect(() => {
+    const names = now?.gray ?? [];
+    setGray(
+      names.length
+        ? lit.filter((m) => names.includes(m.id)).flatMap((m) => m.ranges.map(withMarks))
+        : []
+    );
+  }, [now, lit]);
+  const css = useGray(gray, pane);
+
+  const stroke = (m: Lit, tone: Tone, over: boolean) =>
+    m.boxes.map(({ over: bar = false, ...b }, i) =>
+      bar !== over ? null : (
+        <motion.span
+          key={`${m.id}-${tone}-${i}`}
+          data-lit={m.id}
+          data-tone={tone}
+          data-struck={
+            tone === "no" && !!m.host && !marksOnly
+              ? slanted(m.ranges.map(String).join(""))
+                ? "slant"
+                : ""
+              : undefined
+          }
+          className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
+          style={
+            m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }
+          }
+          initial={reduced ? false : bar ? { scaleY: 0 } : m.cell ? { opacity: 0 } : { scaleX: 0 }}
+          animate={{ opacity: 1, scaleX: 1, scaleY: 1 }}
+          transition={{ duration: 0.3, delay: i * 0.05, ease: EASE }}
+        />
       )
     );
+  const on = lit.flatMap((m) => {
+    const tone = now?.tint?.[m.id];
+    return tone ? [{ m, tone }] : [];
+  });
+  // bars that are not lit step back, or one that is blue by itself would look lit
+  const bars = on.some(({ m }) => m.boxes[0].over);
+  useLayoutEffect(() => {
+    const el = pane();
+    if (!el || !bars) return;
+    el.dataset.barsLit = "";
+    return () => void delete el.dataset.barsLit;
+  }, [bars]);
+  // the legend's square takes the color of its bars
+  const squares = on.flatMap(({ m, tone }) => {
+    const { swatch } = m;
+    if (!swatch) return [];
+    const same = on.filter((o) => o.m.swatch?.series === swatch.series);
+    const tones = [...new Set(same.map((o) => o.tone))];
+    if (same.find((o) => o.tone === tone)?.m !== m) return [];
+    // lit in two colors, the square is shared by the two
+    const width = swatch.box.width / tones.length;
+    const left = swatch.box.left + width * tones.indexOf(tone);
+    return [{ series: `${swatch.series} ${tone}`, tone, box: { ...swatch.box, left, width } }];
+  });
+  const tag = ({ key, text, left, top, foot, bad }: Name) => (
+    <span
+      key={key}
+      className={styles.tag}
+      data-bad={bad || undefined}
+      data-foot={foot || undefined}
+      // near the right edge the name moves left, so that it stays inside the pane
+      style={{ top, left: `min(${left}px, 100% - ${text.length + 2}ch)` }}
+    >
+      {text}
+    </span>
+  );
+  const fill = labeled && now?.labels?.blank ? blankBox(pane()) : null;
+  const names: Name[] = lit.flatMap((m) => {
+    const text = now?.labels?.[m.id];
+    const { left, top, width } = m.boxes[0];
+    // over a short word the name stands in the middle; over a phrase, where the phrase starts
+    const over = text ? Math.min(0, (width - text.length * 7) / 2) : 0;
+    return text
+      ? [{ key: m.id, text, left: Math.max(0, left + over), top, bad: now?.tint?.[m.id] === "bad" }]
+      : [];
+  });
+  if (fill)
+    names.push({ ...fill, key: "blank", text: now!.labels!.blank, bad: explained?.stop === 0 });
   return (
     <div
       ref={holder}
       className={styles.holder}
-      data-explanation-marks={lit.length}
-      aria-hidden="true"
+      data-explanation-marks={on.length}
+      aria-hidden={guide?.meanings.length ? undefined : "true"}
     >
-      <div className={styles.layer}>{marks(false)}</div>
-      <div className={`${styles.layer} ${styles.over}`}>{marks(true)}</div>
+      {css && <style>{css}</style>}
+      <div className={styles.layer}>
+        {on.filter(({ m }) => !m.host).map(({ m, tone }) => stroke(m, tone, false))}
+      </div>
+      {on
+        .filter(({ m }) => m.host)
+        .map(({ m, tone }) => createPortal(stroke(m, tone, false), m.host!, `${m.id}-${tone}`))}
+      <div className={`${styles.layer} ${styles.over}`}>
+        {on.map(({ m, tone }) => stroke(m, tone, true))}
+        {squares.map(({ series, box, tone }) => (
+          <span key={series} data-tone={tone} className={styles.bar} style={box} />
+        ))}
+        {(on.length > 0 || fill) && apart(names, pane()?.clientWidth ?? 0).map(tag)}
+        {!!guide?.meanings.length && (
+          <MeaningButtons pane={pane} meanings={guide.meanings} at={`${tick} ${now?.fill}`} />
+        )}
+      </div>
     </div>
   );
+}
+
+/** Where the blank stands, empty or filled. */
+function blankBox(pane: HTMLElement | null): Pick<Box, "left" | "top"> | null {
+  const blank = pane?.querySelector("[data-blank-fill], [data-blank]");
+  if (!pane || !blank) return null;
+  const o = pane.getBoundingClientRect();
+  // words that run onto a second line are named where they start
+  const b = blank.getClientRects()[0] ?? blank.getBoundingClientRect();
+  // an empty blank is only its line, so its name goes where the top of a word on that line would be
+  const top = blank.matches("[data-blank]")
+    ? b.bottom - parseFloat(getComputedStyle(blank).fontSize)
+    : b.top;
+  return { left: b.left - o.left, top: top - o.top };
 }

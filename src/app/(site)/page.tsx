@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import ClaimPill from "@/components/site/home/ClaimPill";
 import AskBar from "@/components/site/ask/AskBar";
 import Flock from "@/components/site/home/Flock";
@@ -75,6 +76,7 @@ export default async function HomePage() {
   /* the full stop after the number stays with the pill, so it can never start a line */
   const mark = /^[.,!?]/.test(after) ? after[0] : "";
   const rest = after.slice(mark.length).trim();
+  const words = before.split(" ").length;
   const gain = String(TRACK_RECORD.averageGain);
   const proof = section(9);
   const offer = section(10);
@@ -97,16 +99,15 @@ export default async function HomePage() {
           <h1>
             <HeadWords text={before} />{" "}
             {number ? (
-              <span className="keep">
+              <span className="keep" style={{ "--i": words + 1 } as CSSProperties}>
                 <ClaimPill>
                   <span className="num">{gain}</span> points
                 </ClaimPill>
                 {mark}
               </span>
             ) : null}{" "}
-            <HeadWords text={rest} from={before.split(" ").length + 3} />
+            <HeadWords text={rest} from={words + 2} />
           </h1>
-          <p className="lede">{claim.text}</p>
           <div className="go-row">
             <Btn label={claim.button} href={ROUTES.start} />
           </div>

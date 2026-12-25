@@ -39,7 +39,7 @@
   }
 }
 
-/* ---------- the opening's sum (SeatSum.tsx, TutorMath.tsx): a slider, then two tiles of what it costs ---------- */
+/* ---------- the opening's sum (SeatSum.tsx): a slider, then two tiles of what it costs ---------- */
 .ks .au-sum {
   display: grid;
   gap: 18px;
@@ -137,10 +137,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
-}
-/* a sum with one tile (the tutors page): it takes the whole row */
-.ks .au-tiles > :only-child {
-  grid-column: 1 / -1;
 }
 .ks .au-tile {
   margin: 0;
@@ -460,4 +456,303 @@
   .ks .au-hero .pg-close .go-row {
     justify-content: flex-start;
   }
+}
+
+/* ---------- A MacBook Pro (MacFrame.tsx): the screen lies under the picture of the body, whose own screen
+   is clear, at the place measured from its render ---------- */
+.ks .mac {
+  position: relative;
+  width: 100%;
+}
+/* it stands on something: a soft shadow under the base */
+.ks .mac::before {
+  content: "";
+  position: absolute;
+  inset: auto 3% -2.2%;
+  height: 6%;
+  border-radius: 50%;
+  background: rgb(12 10 24 / 0.42);
+  filter: blur(14px);
+}
+.ks .mac-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+/* a hair wider than the clear part on every side: the screen runs under the bezel, which gives it its
+   rounded corners, so nothing of the page shows round it */
+.ks .mac-screen {
+  position: absolute;
+  top: 1.9%;
+  left: 4.07%;
+  display: grid;
+  width: 91.86%;
+  height: 87.9%;
+  overflow: hidden;
+  background: #000;
+}
+.ks .mac-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* ---------- For tutors: the portal on a MacBook beside the offer, and the status on a phone in front of its
+   bottom right corner, low enough that the line across the top of the portal is whole ---------- */
+.ks .au-set {
+  --pw: clamp(120px, min(17.4vw, 30svh), 300px);
+  --out: calc(var(--pw) * 0.36);
+  display: grid;
+  width: 100%;
+}
+.ks .au-set > * {
+  grid-area: 1 / 1;
+}
+.ks .au-set .mac {
+  align-self: start;
+  width: calc(100% - var(--out));
+}
+.ks .au-set .iphone {
+  --pw: inherit;
+  justify-self: end;
+  margin-top: calc((100% - var(--out)) * 0.2);
+}
+/* the portal's own screens are dark, so the time over them is light */
+.ks :is(.au-set, .pt-phone) .scr-host {
+  position: relative;
+  color: #fff;
+}
+.ks.ks :is(.au-set, .pt-phone) .home {
+  background: rgba(255, 255, 255, 0.8);
+}
+.ks .au-set .scr-host img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+@media (min-width: 961px) {
+  .ks .au-hero .pg-two:has(.au-set) {
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
+    column-gap: 48px;
+    width: min(1620px, 100%);
+  }
+  /* beside so wide a picture the words stand in three lines */
+  .ks.lit .au-hero .pg-two:has(.au-set) h1 {
+    font-size: clamp(36px, 3.75vw, 62px);
+  }
+}
+
+/* ---------- For tutors: the five points beside their own screens (PortalTour.tsx) ---------- */
+.ks .au-tour {
+  width: min(1480px, 100%);
+  display: grid;
+  gap: clamp(18px, 2.2vw, 30px);
+  justify-items: start;
+}
+.ks .au-under {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.ks .pt {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 2.6vw, 44px);
+}
+.ks .pt-list {
+  display: grid;
+  gap: 4px;
+}
+.ks .pt-list button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 12px 16px 12px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.4s ease;
+}
+.ks .pt-list button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--cream) 82%, transparent);
+}
+.ks .pt-say {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ks .pt-list b {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(20px, 1.5vw, 23px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.ks .pt-list small {
+  font-size: clamp(15px, 1.1vw, 16.5px);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+/* a menu icon from the portals, as it is there */
+.ks .pt-sym {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.ks .pt-sym svg {
+  width: 100%;
+  height: 100%;
+}
+/* the clock: it shows nothing, and the next point comes when it ends (PortalTour.tsx) */
+.ks .pt-clock {
+  position: absolute;
+  animation: pt-clock 7s linear both;
+}
+.ks .pt[data-hold] .pt-clock {
+  animation-play-state: paused;
+}
+@keyframes pt-clock {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+.ks.lit .au-tour h2 {
+  max-width: none;
+}
+/* the screens lie on one another, so the page keeps its height; one shows */
+.ks .pt-screen .scr-host {
+  display: grid;
+}
+.ks .pt-screen :is(.mac-screen, .scr-host) img {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.ks .pt-screen :is(.mac-screen, .scr-host) img[data-on] {
+  opacity: 1;
+}
+.ks .pt-phone {
+  display: none;
+}
+.ks .pt-list button:focus-visible {
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: var(--ring-gap);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .pt-list button:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--cream) 42%, transparent);
+  }
+  .ks.lit[data-mode="dark"] .pt-list button:not([aria-selected="true"]):hover {
+    background: rgba(255, 250, 243, 0.07);
+  }
+}
+.ks.lit[data-mode="dark"] .pt-list button[aria-selected="true"] {
+  background: rgba(255, 250, 243, 0.13);
+}
+.ks.lit[data-mode="dark"] .pt-list small {
+  color: color-mix(in srgb, var(--cream-night) 86%, #8e8aa6);
+}
+.ks.lit[data-mode="dark"] .pt-list button:focus-visible {
+  outline-color: var(--cream);
+}
+
+/* a tablet: the points over the screen, two across */
+@media (max-width: 1080px) {
+  .ks .pt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .pt-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .ks .au-set {
+    --pw: clamp(132px, 38vw, 240px);
+    max-width: 680px;
+    margin-inline: auto;
+  }
+}
+/* a phone: the five symbols in a row, the chosen one's words under them, then the portal on a phone */
+@media (max-width: 640px) {
+  .ks .pt {
+    gap: 26px;
+  }
+  .ks .pt-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding-bottom: 150px;
+    position: relative;
+  }
+  .ks .pt-list button {
+    grid-template-columns: 44px;
+    justify-content: center;
+    padding: 6px 0;
+  }
+  .ks .pt-list button,
+  .ks .pt-list button[aria-selected="true"] {
+    background: none !important;
+  }
+  .ks .pt-sym {
+    transition: opacity 0.3s ease;
+  }
+  .ks .pt-list button:not([aria-selected="true"]) .pt-sym {
+    opacity: 0.6;
+  }
+  .ks .pt-say {
+    position: absolute;
+    top: 76px;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .ks .pt-list [aria-selected="true"] .pt-say {
+    opacity: 1;
+  }
+  .ks .pt-screen .pt-desk {
+    display: none;
+  }
+  .ks .pt-phone {
+    display: grid;
+    justify-items: center;
+  }
+  .ks .pt-phone .iphone {
+    --pw: min(300px, 78vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .pt-clock {
+    display: none;
+  }
+  .ks .pt-screen :is(.mac-screen, .scr-host) img {
+    transition: none;
+  }
+}
+.ks.still-motion .pt-clock {
+  display: none;
 }

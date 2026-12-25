@@ -308,6 +308,7 @@ async function loadChild(
     upcoming,
     past,
     hours: data.schedule ? hoursLedger(data.schedule.account) : null,
+    booking: data.schedule ?? null,
     notes,
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,

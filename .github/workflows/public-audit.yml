@@ -46,6 +46,9 @@ jobs:
 
     env:
       NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      # One stamp for the build and the server that shows it, as on the Worker. Without it `next start` makes a
+      # new one, and the browser fetches every font twice (found 2026-12-23).
+      KP_BUILD_ID: ${{ github.sha }}
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
       # Launched: the marketing pages skip Clerk (src/middleware.ts), as on karmanprep.com.

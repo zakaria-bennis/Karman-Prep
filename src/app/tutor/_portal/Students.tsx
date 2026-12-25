@@ -1,8 +1,8 @@
 "use client";
 
 // Students: where every student stands, in the groups the tutor teaches them in. Private students
-// first with their next session, then each class, whose name opens its own page; an affiliate tutor's
-// students are one group, under their code's seats. In each group the ones to look at come first:
+// first, then each class, whose name opens its own page; an affiliate tutor's students are one group,
+// under their code's seats. Each has their next session. In each group the ones to look at come first:
 // slipping, then a flagged question, then the soonest session.
 import { useEffect, useState } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
@@ -13,7 +13,7 @@ import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
 import type { Go } from "./go";
-import { Face, ago, clock, dayWord, useTutor } from "./tutorData";
+import { Face, clock, dayWord, useTutor } from "./tutorData";
 import s from "./students.module.css";
 import t from "./tutor.module.css";
 
@@ -32,12 +32,13 @@ const satDay = (iso: string) =>
 
 function Row({
   student,
-  sub,
+  next,
   onGo,
   flagged,
 }: {
   student: RosterStudent;
-  sub?: string;
+  /** Their next session, or their class's (ISO). */
+  next: string | null;
   onGo: Go;
   /** "Possible academic dishonesty" on the student's page (dishonesty-actions.ts). */
   flagged: boolean;
@@ -50,7 +51,6 @@ function Row({
       <Face name={student.name} />
       <span className={s.name}>
         <b>{student.name}</b>
-        {sub && <small>{sub}</small>}
       </span>
       <span className={s.score}>{student.predicted ?? ""}</span>
       <span className={s.cell} data-wide>
@@ -63,7 +63,7 @@ function Row({
         {student.week} {student.week === 1 ? "question" : "questions"}
       </span>
       <span className={s.cell} data-wide>
-        {mounted ? ago(student.lastActive) : ""}
+        {!mounted ? "" : next ? `${dayWord(next)}, ${clock(next)}` : "None"}
       </span>
       <span className={s.end}>
         {student.flags > 0 && <Pill>{student.flags} flagged</Pill>}
@@ -85,7 +85,6 @@ function Row({
 
 export default function Students({ onGo }: { onGo: Go }) {
   const data = useTutor();
-  const mounted = useMounted();
   const [only, setOnly] = useState<"all" | "slipping">("all");
   // which students' pages show "Possible academic dishonesty detected"; nothing while the switch
   // is off, while it loads, or when it fails
@@ -103,6 +102,11 @@ export default function Students({ onGo }: { onGo: Go }) {
   }, [ids]);
 
   const { seats } = data;
+  /** Each class's next session. */
+  const soon = new Map<string, string>();
+  for (const x of data.sessions)
+    if (x.cohortId && !soon.has(x.cohortId) && Date.parse(x.end) > Date.parse(data.now))
+      soon.set(x.cohortId, x.start);
   const slipping = data.students.filter((x) => x.slip).length;
   const show = (list: RosterStudent[]) =>
     list.filter((x) => only === "all" || x.slip !== null).sort(byNeed);
@@ -201,20 +205,14 @@ export default function Students({ onGo }: { onGo: Go }) {
                 <span data-wide>SAT</span>
                 <span>Homework</span>
                 <span>This week</span>
-                <span data-wide>Last on</span>
+                <span data-wide>Next session</span>
               </div>
               <ul>
                 {g.students.map((x, i) => (
                   <li key={x.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
                     <Row
                       student={x}
-                      sub={
-                        x.track !== "private" || !mounted
-                          ? undefined
-                          : x.nextAt
-                            ? `${dayWord(x.nextAt)}, ${clock(x.nextAt)}`
-                            : "Nothing booked"
-                      }
+                      next={x.nextAt ?? (x.cohortId ? (soon.get(x.cohortId) ?? null) : null)}
                       onGo={onGo}
                       flagged={flagged.has(x.clerkId)}
                     />

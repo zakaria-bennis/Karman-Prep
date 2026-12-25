@@ -424,6 +424,10 @@
 }
 
 @media (max-width: 520px) {
+  /* the first question has no Back: its empty place would push Continue off center */
+  .ks .rs-nav > span:empty {
+    display: none;
+  }
   .ks .rs-nav .btn {
     flex: 1;
     justify-content: center;

@@ -158,6 +158,22 @@ const TAUGHT: Partial<Record<SampleCase, Partial<ChildView>>> = {
     tutor: "Elena",
     exam: null,
     hours: { total: 20, used: 7, booked: 2, left: 11 },
+    booking: {
+      account: {
+        pack: "private-20",
+        bought: 20,
+        bonusMinutes: 0,
+        latePass: true,
+        moves: [],
+        sessions: [
+          { id: "s0", start: Date.parse(at(-3)), minutes: 60, focus: [], state: "done" },
+          { id: "s1", start: Date.parse(at(0, 3)), minutes: 60, focus: [], state: "booked" },
+          { id: "s2", start: Date.parse(at(4)), minutes: 60, focus: [], state: "booked" },
+        ],
+      },
+      tutor: { name: "Elena", clerkId: "sample-tutor", eventTypeId: 1 },
+      satDay: null,
+    },
     upcoming: [session("s1", "1:1", at(0, 3)), session("s2", "1:1", at(4))],
     past: [session("s0", "1:1", at(-3))],
     notes: [
@@ -215,6 +231,7 @@ function childOf(key: SampleCase): ChildView {
     upcoming: [],
     past: [],
     hours: null,
+    booking: null,
     notes: [],
     tutor: null,
     chat: [],

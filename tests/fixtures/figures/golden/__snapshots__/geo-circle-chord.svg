@@ -17,11 +17,11 @@
 </path>
 <path d="M197 40.75 A3 3 0 1 0 203 40.75 A3 3 0 1 0 197 40.75 Z" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="C">
 </path>
-<text x="192.82" y="141.26" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="O">O</text>
-<text x="103.86" y="229.92" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="A">A</text>
-<text x="294.58" y="235.54" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="B">B</text>
-<text x="200" y="236.55" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="M">M</text>
-<text x="200" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="C">C</text>
+<text x="192.82" y="141.26" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="O">O</text>
+<text x="103.86" y="229.92" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="A">A</text>
+<text x="294.58" y="235.54" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="B">B</text>
+<text x="200" y="236.55" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="M">M</text>
+<text x="200" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="C">C</text>
 <text x="254.33" y="174.23" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="OB">10</text>
 <text x="243.7" y="236.55" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="AB">8</text>
 </svg>

@@ -30,9 +30,9 @@ export async function masteryBySkill(
   const { data } = await createAdminClient()
     .from("quiz_run_responses" as never)
     .select(
-      `question_id, skill_id, difficulty, is_correct, answered_at, run_id, quiz_runs!inner(student_id), ${QUESTION_ORIGIN}`
+      `question_id, skill_id, difficulty, is_correct, answered_at, run_id, ${QUESTION_ORIGIN}`
     )
-    .eq("quiz_runs.student_id", clerkId)
+    .eq("student_id", clerkId)
     .order("answered_at", { ascending: false })
     .limit(800);
   const bySkill = new Map<string, { correct: boolean; difficulty: number; ageDays: number }[]>();

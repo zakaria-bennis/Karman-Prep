@@ -234,8 +234,11 @@ export function choices(
       t <= last &&
       !taken(t) &&
       !mine.some((s) => t < endOf(s) && t + STEP * MIN > s.start);
-    const fits = startsOn(day);
     const calendar = calendarOpen?.get(minutes);
+    // a real tutor's open times are all shown, at a quarter past or before 8 in the morning too
+    const end = addDays(d, 1).getTime();
+    const theirs = calendar ? [...calendar].filter((t) => t >= day && t < end) : [];
+    const fits = [...new Set([...startsOn(day), ...theirs])].sort((a, b) => a - b);
     const free = (t: number) => {
       // a real tutor's calendar says which starts have room for the whole session
       if (calendarOpen)

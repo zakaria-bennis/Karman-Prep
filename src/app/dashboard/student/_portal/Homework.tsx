@@ -335,8 +335,9 @@ export default function Homework({
   const next = [...weekFor(0), ...weekFor(1)].find(
     (d) =>
       d.class &&
-      (d.classAt ? d.classAt + CLASS.minutes * 60_000 : new Date(d.date).setHours(20, 30, 0, 0)) >
-        now
+      (d.classAt
+        ? d.classAt + (d.session ?? CLASS.minutes) * 60_000
+        : new Date(d.date).setHours(20, 30, 0, 0)) > now
   );
   // what today asks for next is made ready while the student is still looking at the list
   useWarm(
@@ -383,7 +384,7 @@ export default function Homework({
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             `${left} ${day.from < 0 ? "missed" : day.from === 0 && !day.work.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
-            ...(day.class ? [`Class at ${day.class}`] : []),
+            ...(day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : []),
           ];
   // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
   // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
@@ -480,7 +481,11 @@ export default function Homework({
           {!planned && <HomeworkReinforce />}
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
-          {planned ? <NextWorkshop where="side" /> : next && <ClassButton day={next} now={now} />}
+          {next && (!planned || next.session) ? (
+            <ClassButton day={next} now={now} />
+          ) : (
+            planned && <NextWorkshop where="side" />
+          )}
         </section>
       )}
 

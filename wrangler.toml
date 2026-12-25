@@ -94,6 +94,12 @@ binding = "R2"
 bucket_name = "karmanprep-question-images"
 preview_bucket_name = "karmanprep-question-images-preview"
 
+# ── Speech for the tutor (src/lib/voice) ──────────────────────
+# Cloudflare's own Whisper (hearing) and Aura (speaking). Costs nothing until it is used, and it is not
+# used unless QUESTION_VOICE=on. No key: the Worker calls it directly.
+[ai]
+binding = "AI"
+
 # ── Rate limits (src/lib/security/rate-limit.ts) ──────────────
 # Per visitor per minute. FORM_LIMITER: the public forms (stay in touch, book a call, schools, reserve
 # a seat) and typed codes, keyed by the visitor's address or account. AI_LIMITER: calls that ask an AI

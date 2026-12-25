@@ -11,6 +11,7 @@ function plainChar(c: string): string {
   if (/[“”„«»]/.test(c)) return '"';
   if (/[‘’‛`]/.test(c)) return "'";
   if (/[‐‑–—−]/.test(c)) return "-";
+  if (c === "∘") return "°"; // how typeset math draws a degree sign
   return c.toLowerCase();
 }
 
@@ -24,7 +25,19 @@ export function comparable(text: string): { plain: string; at: number[] } {
       i += hidden[0].length;
       continue;
     }
-    if (text[i] === "\u2060" || text[i] === "\u200b") {
+    // a degree sign as math writes it
+    const degree = /^\^\s?(?:\\circ|\{\s?\\circ\s?\})/.exec(text.slice(i, i + 9));
+    if (degree) {
+      plain += "°";
+      at.push(i + degree[0].length - 1);
+      i += degree[0].length;
+      continue;
+    }
+    // nor the marks that raise a power ("8x^2" is on the page as "8x2"), nor the one before a money or percent sign
+    if (
+      "\u2060\u200b^{}".includes(text[i]) ||
+      (text[i] === "\\" && /[$%]/.test(text[i + 1] ?? ""))
+    ) {
       i++;
       continue;
     }
@@ -49,26 +62,83 @@ export type Span = { start: number; end: number };
 
 const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
 
+/** Typeset math is drawn with its spaces as gaps, not letters ("sin 24°" is stored on the page as
+ *  "sin24°"), so a quote with math in it may differ by its spaces. */
+const MATH_LIKE = /[\d=+<>≤≥^°()]/;
+const tight = ({ plain, at }: { plain: string; at: number[] }) => {
+  const kept = at.filter((_, i) => plain[i] !== " ");
+  return { plain: plain.replace(/ /g, ""), at: kept };
+};
+
 /** Where the words stand in the text, whole words only, or null. A quote with its middle left out
  *  ("the walls ... were thick") is found as the pieces on each side. */
 export function findQuote(text: string, quote: string): Span[] | null {
-  const pieces = quote
+  const copied = quote
     .split(/\s*(?:\u2026|\.\s?\.\s?\.)\s*/)
-    .map((p) => comparable(p).plain.replace(/^[\s"'.,;:]+|[\s"',;:.]+$/g, ""))
     .filter((p) => /[\p{L}\p{N}]/u.test(p));
+  const pieces = copied
+    // the period that ends "a.m." is part of the word
+    .map((p) =>
+      comparable(p).plain.replace(/^[\s"'.,;:]+|(?:[\s"',;:]|(?<!\b[a-z]\.[a-z])\.)+$/g, "")
+    );
   if (!pieces.length) return null;
-  const { plain, at } = comparable(text);
-  const out: Span[] = [];
+  const spaced = comparable(text);
+  const spans =
+    place(text, spaced, pieces) ??
+    (MATH_LIKE.test(quote)
+      ? place(
+          text,
+          tight(spaced),
+          pieces.map((p) => p.replace(/ /g, ""))
+        )
+      : null);
+  // "the grains'" ends with a mark that is part of the word
+  return (
+    spans?.map((s, k) =>
+      /s['’]\s*$/i.test(copied[k]) && /['’]/.test(text[s.end] ?? "") ? { ...s, end: s.end + 1 } : s
+    ) ?? null
+  );
+}
+
+function place(
+  text: string,
+  { plain, at }: { plain: string; at: number[] },
+  pieces: readonly string[]
+): Span[] | null {
+  // read in the text itself: a quote may start on a minus sign right after a word
+  const cuts = (piece: string, i: number) =>
+    (isWord(piece[0]) && isWord(text[at[i] - 1])) ||
+    (isWord(piece[piece.length - 1]) && isWord(text[at[i + piece.length - 1] + 1]));
+  const found: number[] = [];
   let from = 0;
   for (const piece of pieces) {
     let i = plain.indexOf(piece, from);
-    while (i >= 0 && (isWord(plain[i - 1]) || isWord(plain[i + piece.length])))
-      i = plain.indexOf(piece, i + 1);
+    while (i >= 0 && cuts(piece, i)) i = plain.indexOf(piece, i + 1);
     if (i < 0) return null;
-    out.push({ start: at[i], end: at[i + piece.length - 1] + 1 });
+    found.push(i);
     from = i + piece.length;
   }
-  return out;
+  // "x ... years after" means the x beside "years", not the first one on the page
+  for (let k = pieces.length - 2; k >= 0; k--) {
+    const piece = pieces[k];
+    let i = plain.lastIndexOf(piece, found[k + 1] - piece.length);
+    while (i > found[k] && cuts(piece, i)) i = plain.lastIndexOf(piece, i - 1);
+    found[k] = Math.max(i, found[k]);
+  }
+  return pieces.map((piece, k) => {
+    const i = found[k];
+    // "sin x" takes its degree sign with it, "V" its prime ("V′" is another point than V), "A" the angle sign before it, and a quotation that opens in the
+    // words the mark that closes it
+    const from = text[at[i] - 1] === "∠" ? at[i] - 1 : at[i];
+    const end = at[i + piece.length - 1] + 1;
+    const own = text.slice(from, end);
+    const marks = (own.match(/["“”]/g) ?? []).length;
+    // words that begin a quotation and hold the mark that closes it take in the mark that opens it
+    const opened = marks % 2 === 1 && /["“]/.test(text[from - 1] ?? "");
+    const start = opened ? from - 1 : from;
+    const more = marks % 2 && !opened ? /^[.,]?["”]/ : /^(?:[°∘]|[\s\u200b\u2060]{0,2}′+)/;
+    return { start, end: end + (more.exec(text.slice(end, end + 5))?.[0].length ?? 0) };
+  });
 }
 
 /** Everything a question prints that can be quoted: the passage, both texts,

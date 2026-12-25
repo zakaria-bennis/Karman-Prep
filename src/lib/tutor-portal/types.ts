@@ -31,26 +31,27 @@ export interface RosterStudent {
   homeworkOpen: number;
   homeworkLate: number;
   slip: Slip;
-  /** Their next session with this tutor (ISO), Private only. */
+  /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
   testDate: string | null;
 }
 
 export interface TutorSession {
-  /** bookings.id for a Private session, sessions.id for a class. */
+  /** bookings.id for a Private session, sessions.id for a class, tutor_own_sessions.id for an outside
+   *  tutor's own. */
   id: string;
-  kind: "private" | "class";
+  kind: "private" | "class" | "own";
   start: string;
   end: string;
   minutes: number;
-  /** The student (Private) or the class's name. */
+  /** The student, or the class's name. */
   who: string;
   studentId: string | null;
   cohortId: string | null;
   joinUrl: string | null;
   /** Cancelled sessions are kept out; this is booked, completed or no_show. */
   status: string;
-  /** The parents' status went out (Private). */
+  /** The parents' status went out (a class has none). */
   noteSent: boolean;
   /** Attendance was taken (a class). */
   marked: boolean;
@@ -153,6 +154,9 @@ export interface StudentView {
   skills: import("@/app/dashboard/student/_portal/skills72").SkillFacts;
   /** The latest full-length exam, as the brief draws it. */
   exam: import("./brief").ExamGlance | null;
+  /** What they missed on the full-length exams of the last two months, newest first, each exam a sitting
+   *  of only its misses: gone through in session mode, and counted nowhere. */
+  examMisses: import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting[];
   /** What to teach next and the habits that cost points. Null: could not be read. */
   findings: import("./findings").Findings | null;
   /** What they flagged and nobody has answered, newest first, with each question as the Mistake Log
@@ -167,7 +171,7 @@ export interface StudentView {
   myNote: string;
   /** SAT dates on offer, and those the student holds (nearest first). */
   sat: { offered: string[]; chosen: string[] };
-  /** "Teach today": the tutor's saved plan, or the brief's own three. */
+  /** The next lesson: the tutor's saved plan, or the brief's own three. */
   plan: import("./brief").PlanItem[];
   /** Minutes in each of the last eight weeks, the last is this week. */
   weeks: number[];
@@ -178,7 +182,23 @@ export interface StudentView {
   notes: { at: string; body: string }[];
   /** The last session held with this tutor, and the next one booked. */
   last: { id: string; at: string } | null;
-  next: { id: string; at: string; joinUrl: string | null } | null;
+  next: {
+    id: string;
+    at: string;
+    joinUrl: string | null;
+    minutes?: number;
+    /** What the family asked to work on when they booked it, and their line to the tutor. */
+    asked?: { skills: string[]; note: string | null };
+  } | null;
   /** Finished sessions still waiting for their parent note. */
   notesDue: { id: string; end: string }[];
+  /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from
+   *  here, whether statuses are written from the tutor's Zoom transcripts, and the sessions of the last two
+   *  weeks, the newest first, each with its status once Zoom's transcript wrote it. */
+  code?: {
+    parentEmail: string;
+    sends: boolean;
+    zoom: boolean;
+    held: { id: string; start: string; minutes: number; written: string | null; sent: boolean }[];
+  };
 }

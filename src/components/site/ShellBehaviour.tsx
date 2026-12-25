@@ -99,9 +99,7 @@ export default function ShellBehaviour() {
     const motion = ks.querySelector<HTMLButtonElement>(".motion");
     if (motion) {
       const label = () => {
-        const p = motionPaused();
-        motion.textContent = p ? SITE.play : SITE.pause;
-        motion.setAttribute("aria-pressed", String(p));
+        motion.textContent = motionPaused() ? SITE.play : SITE.pause;
       };
       motion.hidden = reduce;
       label();

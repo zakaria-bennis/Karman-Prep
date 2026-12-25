@@ -1,289 +1,10 @@
-/* The explanation drawn for its type of question (Explanation.tsx, ShortView.tsx, Walk.tsx). Colours are
-   the shell's --quiz-* roles; sizes are in em, so the text size a student picked carries through. */
-.view {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-:where(.view) :where(p, ol) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-:where(.view) :where(button) {
-  font: inherit;
-  color: inherit;
-  -webkit-tap-highlight-color: transparent;
-}
-.view button:focus-visible {
-  outline: 2px solid var(--quiz-accent);
-  outline-offset: 2px;
-}
+/* An explanation's own figure, and the calculator that works the answer by itself. The panel around them is
+   panel.module.css; what they light on the question is marks.module.css. */
 
-/* The words of the passage, in the light they are lit with there. */
-.lit {
-  padding: 0.08em 0.14em;
-  margin: 0 -0.14em;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--quiz-correct) 20%, transparent);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-/* ---- the short view ---- */
-.short {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.say {
-  font-weight: 600;
-}
-
-/* the question's own sentence, with the answer in its place */
-.sentence {
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--quiz-lens);
-  line-height: 1.75;
-}
-.sentence:has(ruby) {
-  padding-top: 20px;
-}
-.fill {
-  padding: 0.12em 0.3em;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--quiz-correct) 26%, transparent);
-  font-weight: 600;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-/* the word asked about, its meaning written over it */
-.meant {
-  padding: 0 0.2em;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--quiz-correct) 26%, transparent);
-  font-weight: 600;
-}
-.meant rt {
-  padding-bottom: 2px;
-  color: color-mix(in srgb, var(--quiz-correct) 45%, var(--quiz-text));
-  font-size: 0.8125em;
-  font-weight: 600;
-  text-align: center;
-}
-
-/* what the question wants done, over the note or the choice that does it */
-.goal,
-.idea {
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--quiz-lens);
-}
-.goal b,
-.idea b {
-  display: block;
-  color: var(--quiz-text-muted);
-  font-size: 0.8125em;
-  font-weight: 600;
-}
-/* two ideas, and on the line between them what joins the first to the second */
-.ideas {
-  display: flex;
-  flex-direction: column;
-}
-.link {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-  padding: 10px 14px 10px 36px;
-}
-.link::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 22px;
-  width: 1px;
-  background: color-mix(in srgb, var(--quiz-text) 40%, transparent);
-}
-.link strong {
-  padding: 0.1em 0.4em;
-  margin-left: -0.1em;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--quiz-correct) 26%, transparent);
-  font-weight: 600;
-}
-
-/* the passage's words that settle it: pressed, the passage shows them */
-.quotes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.quotes button {
-  min-height: 44px;
-  padding: 6px 2px;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* numbers off a table or a graph, side by side: one grid for all of them, so that every bar starts on
-   the same line and only its length differs */
-.values {
-  display: grid;
-  grid-template-columns: fit-content(50%) minmax(0, 1fr) auto;
-  gap: 14px 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--quiz-lens);
-}
-.group,
-.value {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-.group {
-  row-gap: 2px;
-}
-.group b {
-  grid-column: 1 / -1;
-  font-weight: 600;
-}
-.value {
-  align-items: center;
-}
-.value > span {
-  color: var(--quiz-text-muted);
-  font-size: 0.8125em;
-  font-weight: 500;
-}
-.value > i {
-  display: block;
-  grid-column: 2;
-}
-.value > i i {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--quiz-correct);
-  transform-origin: left center;
-}
-.value strong {
-  grid-column: 3;
-  font-family: var(--font-serif);
-  font-size: 1.25em;
-  font-weight: 400;
-  /* figures that stand on one line, level with their bar */
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1.4;
-}
-
-/* the work, a line at a time, as it is written on a board */
-.work {
-  display: flex;
-  flex-direction: column;
-  padding: 6px 14px;
-  border-radius: 10px;
-  background: var(--quiz-lens);
-}
-.work li + li {
-  border-top: 1px solid var(--quiz-line);
-}
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 16px;
-  padding: 9px 0;
-}
-.tex {
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  font-size: 1.08em;
-}
-.why {
-  color: var(--quiz-text-muted);
-  font-size: 0.875em;
-  font-weight: 500;
-}
-
-/* a typed answer: there is no choice to turn green */
-.answer {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--quiz-correct-soft);
-}
-.answer > span {
-  font-size: 0.8125em;
-  font-weight: 600;
-}
-.answer strong {
-  font-size: 1.25em;
-  font-weight: 600;
-}
-
-/* the student's own answer, answered */
-.missed {
-  display: grid;
-  gap: 4px;
-}
-.missed b {
-  font-size: 0.8125em;
-  font-weight: 600;
-}
-
-/* a figure that builds with the steps: it stays in sight above them, on the pane's own glass with no
-   plate behind it, and the steps fade out just before they reach it (use-step-view.ts). The next
-   stage comes up over the one before, so what they share stays put. */
-.building {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  padding: 8px 0 2px;
-}
-.steps ol {
-  --fade: linear-gradient(
-    transparent var(--under, 0px),
-    #000 calc(var(--under, 0px) + min(var(--under, 0px), 22px)),
-    #000 calc(100% - var(--over, 0px) - min(var(--over, 0px), 22px)),
-    transparent calc(100% - var(--over, 0px))
-  );
-  -webkit-mask-image: var(--fade);
-  mask-image: var(--fade);
-}
-.steps li > button {
-  scroll-margin: calc(var(--figure, 0px) + 24px) 0 calc(var(--foot, 0px) + 24px);
-}
-/* Back and Next stay in reach at the foot of the pane while the steps are read */
-.foot {
-  position: sticky;
-  z-index: 2;
-  bottom: 0;
-}
-.building .stages [data-explanation-figure] {
-  margin: 0;
-}
-.building .stages [data-explanation-figure] svg {
-  max-height: 16rem;
-}
-.building figure {
-  max-width: 24rem;
-}
+/* ---- the figure that builds, where the question's own stands ---- */
 .stages {
   display: grid;
+  margin-bottom: 20px;
 }
 .stages > div {
   grid-area: 1 / 1;
@@ -300,15 +21,8 @@
   visibility: visible;
   transition: opacity 0.3s ease-out;
 }
-/* between two paragraphs the finished figure gives up a little height, so that both are in view with it */
-.short .stages [data-explanation-figure] {
+.stages [data-explanation-figure] {
   margin: 0;
-}
-.short .stages [data-explanation-figure] svg {
-  max-height: 17.5rem;
-}
-.fold {
-  padding-bottom: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
   .stages > div,
@@ -316,181 +30,12 @@
     transition: none;
   }
 }
-@media (max-width: 700px) {
-  .building figure {
-    max-width: 17rem;
-  }
-}
-
-/* ---- the full steps ---- */
-.walk {
-  border-top: 1px solid var(--quiz-line);
-}
-.walk .toggle {
-  display: flex;
-  width: 100%;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.chevron {
-  display: inline-grid;
-  transform: rotate(90deg);
-  transition: transform 0.28s cubic-bezier(0.34, 1.3, 0.64, 1);
-}
-.walk[data-open] .chevron {
-  transform: rotate(-90deg);
-}
-.steps {
-  padding-bottom: 4px;
-}
-.steps li {
-  position: relative;
-}
-/* the glass that rests on the step being read */
-.lens {
-  position: absolute;
-  inset: 0;
-  background: var(--quiz-lens);
-  box-shadow: inset 0 0 0 1px var(--quiz-line);
-}
-.steps li > button {
-  position: relative;
-  display: flex;
-  width: 100%;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 11px 12px;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-.steps li > button > i {
-  flex: none;
-  min-width: 1.1em;
-  color: var(--quiz-text-muted);
-  font-family: var(--font-serif);
-  font-size: 1.25em;
-  font-style: normal;
-  font-variant-numeric: lining-nums;
-  line-height: 1.24;
-  transition: color 0.2s ease;
-}
-.steps li > button[aria-current] > i {
-  color: var(--quiz-text);
-}
-.body {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-}
-.name {
-  font-size: 0.8125em;
-  font-weight: 600;
-}
-.answered {
-  font-weight: 600;
-}
-.display {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-.display :global(.katex-display) {
-  margin: 0;
-  text-align: left;
-}
-.display :global(.katex-display > .katex) {
-  text-align: left;
-}
-.bullets {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.bullets > span {
-  position: relative;
-  padding-left: 16px;
-}
-.bullets > span::before {
-  content: "";
-  position: absolute;
-  top: 0.68em;
-  left: 2px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--quiz-text-muted);
-}
-/* Back and Next, under the steps and under the calculator */
-.move {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0 8px;
-}
-.view .move button {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--quiz-lens);
-  box-shadow: inset 0 0 0 1px var(--quiz-line);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    opacity 0.2s ease,
-    transform 0.15s ease;
-}
-.move button:first-child {
-  padding-left: 11px;
-}
-.move button:last-child {
-  padding-right: 11px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .move button:not(:disabled):hover {
-    background: color-mix(in srgb, var(--quiz-text) 10%, var(--quiz-lens));
-  }
-}
-.move button:not(:disabled):active {
-  transform: scale(0.97);
-}
-.move button:disabled {
-  opacity: 0.38;
-  cursor: default;
-}
 
 /* ---- the calculator ---- */
-.calculator {
-  display: flex;
-  flex-direction: column;
-}
-.calculator .move {
-  padding: 8px 0 12px;
-}
 .screen {
   position: relative;
-  height: clamp(300px, 46vh, 420px);
   overflow: hidden;
-  border-radius: 10px;
-  background: var(--quiz-solid);
-  box-shadow: inset 0 0 0 1px var(--quiz-line);
+  border-radius: 14px;
 }
 /* the calculator's own bar (undo, settings) has no place in a walkthrough */
 .chrome {
@@ -499,9 +44,59 @@
 .reason {
   min-height: 3.1em;
 }
-@media (prefers-reduced-motion: reduce) {
-  .chevron,
-  .move button {
-    transition: none;
+
+.calculator {
+  display: grid;
+  height: 100%;
+  min-height: 360px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}
+.calculator > .screen {
+  grid-column: 1 / -1;
+  height: 100%;
+  min-height: 0;
+}
+@media (min-width: 701px) and (max-height: 800px) {
+  .calculator {
+    min-height: 0;
+    row-gap: 6px;
+  }
+  /* its graph and two of its lines: the pane scrolls to it (CalculatorWalk.tsx) */
+  .calculator > .screen {
+    min-height: 244px;
+  }
+}
+/* a phone is too narrow for a sentence beside a button: the button comes after the calculator */
+@media (max-width: 700px) {
+  .calculator {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .calculator > button {
+    order: 1;
+    justify-self: center;
+  }
+}
+
+/* where the walk presses the calculator's own buttons (press-fit.ts) */
+.press {
+  position: fixed;
+  z-index: 2147482000;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border-radius: 50%;
+  background: rgb(249 181 72 / 0.45);
+  box-shadow: 0 0 0 2px #f9b548;
+  pointer-events: none;
+  animation: press 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
   }
 }

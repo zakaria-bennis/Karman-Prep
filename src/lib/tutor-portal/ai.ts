@@ -1,5 +1,5 @@
-// The tutor portal's one call to a model, on the server only. Used for the status's two summary
-// paragraphs and for choosing homework among the real candidates. With no ANTHROPIC_API_KEY it
+// The tutor portal's one call to a model, on the server only. Used for the status's summary (./status-ai.ts)
+// and for choosing homework among the real candidates. With no ANTHROPIC_API_KEY it
 // answers null at once and costs nothing (the same key the score report reader uses,
 // src/lib/score-reports/check.ts). Never throws.
 import "server-only";
@@ -11,7 +11,9 @@ const MODEL = "claude-opus-5-5";
 export async function askModel(input: {
   system: string;
   user: string;
+  /** Room for the thinking and the answer together. */
   maxTokens: number;
+  effort?: "low" | "medium";
 }): Promise<string | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
@@ -19,9 +21,11 @@ export async function askModel(input: {
     const res = await client.messages.create({
       model: MODEL,
       max_tokens: input.maxTokens,
+      output_config: { effort: input.effort ?? "medium" },
       system: input.system,
       messages: [{ role: "user", content: input.user }],
     });
+    if (res.stop_reason !== "end_turn") return null;
     const out = res.content
       .flatMap((b) => (b.type === "text" ? [b.text] : []))
       .join("")

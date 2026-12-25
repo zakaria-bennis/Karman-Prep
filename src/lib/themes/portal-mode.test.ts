@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { PLACE_NAMES, placeOf } from "@/lib/places/today";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { themeBootstrapScript } from "./palettes";
 import { deviceThemeBootstrapScript } from "./device-mode";
 import {
@@ -33,7 +34,7 @@ const boot = (path: string) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  root.removeAttribute("data-kp-visit");
+  root.removeAttribute("data-kp-place");
   root.className = "dark";
   root.dataset.theme = "observatory";
   root.removeAttribute("data-kp-mode");
@@ -181,21 +182,36 @@ it("a switch made in this tab is kept, so the next screen's head script already 
   expect(root.getAttribute("data-kp-mode")).toBe("light");
 });
 
-it("numbers each visit to a signed-in screen, and keeps it through a reload", () => {
+it("opens every signed-in screen on the place of the day, and on a new one the next day", () => {
   lightDevice();
-  const at = () => root.getAttribute("data-kp-visit");
+  vi.useFakeTimers();
+  const at = () => root.getAttribute("data-kp-place");
+  // the place's days: every one of them once, in order, before any comes again
+  const seen = PLACE_NAMES.map((_, day) => {
+    vi.setSystemTime(new Date(2026, 11, 31 + day, 9));
+    boot("/dashboard/student");
+    expect(at()).toBe(String(placeOf(new Date())));
+    return Number(at());
+  });
+  expect(seen).toEqual(PLACE_NAMES.map((_, day) => day));
+  expect(root.style.getPropertyValue("--still-night-phone")).toContain(
+    `/places/${PLACE_NAMES[PLACE_NAMES.length - 1]}/still-night-phone.webp`
+  );
+  // the day before the first one, and one working past midnight, who stays where they are until four
+  vi.setSystemTime(new Date(2026, 11, 30, 9));
+  boot("/learn/exam");
+  expect(at()).toBe(String(PLACE_NAMES.length - 1));
+  for (const [hour, place] of [
+    [3, 0],
+    [4, 1],
+  ]) {
+    vi.setSystemTime(new Date(2027, 0, 1, hour, 30));
+    boot("/learn/exam");
+    expect(at()).toBe(String(place));
+    expect(placeOf(new Date())).toBe(place);
+  }
+  root.removeAttribute("data-kp-place");
   boot("/pricing");
   expect(at()).toBeNull();
-  boot("/dashboard/student");
-  expect(at()).toBe("1");
-  boot("/learn/exam");
-  expect(at()).toBe("1");
-  // a new tab, or the next day
-  sessionStorage.clear();
-  boot("/dashboard/student");
-  expect(at()).toBe("2");
-  localStorage.setItem("karman-place", "29");
-  sessionStorage.clear();
-  boot("/dashboard/student");
-  expect(at()).toBe("0");
+  vi.useRealTimers();
 });

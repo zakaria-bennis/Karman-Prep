@@ -21,7 +21,7 @@
 }
 
 /* the sky lies under the page by coming first, not below zero, or Safari on an iPhone hides it (stage.module.css) */
-.frame > :has(> :global(.kp-film)) {
+.frame > :has(> :global(.kp-place)) {
   z-index: 0;
 }
 

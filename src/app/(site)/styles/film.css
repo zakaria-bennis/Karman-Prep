@@ -221,13 +221,19 @@
   z-index: 110;
 }
 /* on a phone the cookie note fills the bottom of the screen: the switch waits until the note is answered */
-@media (max-width: 480px) {
+@media (max-width: 699px) {
   body:has(.kc) .ks .theme {
     visibility: hidden;
   }
   /* and the page ends with room under the footer, so its last links can be scrolled clear of the note */
   body:has(.kc:not([data-leaving])) .ks .ft {
     padding-bottom: 360px;
+  }
+}
+/* wider, the note is a strip along the bottom: the same, for a strip */
+@media (min-width: 700px) {
+  body:has(.kc:not([data-leaving])) .ks .ft {
+    padding-bottom: 130px;
   }
 }
 .ks.theming,

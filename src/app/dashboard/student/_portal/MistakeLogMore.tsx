@@ -3,8 +3,8 @@
 // new one like it. Both need the run the answer was given in, which the server checks again; an answer whose
 // run kept no copy of its question has neither. Whether there are any at all is the server's word (the layout).
 import type { ReactNode } from "react";
-import { actionAskAboutQuestion } from "@/app/learn/question-ask-actions";
 import { useAskAbout, type AskAbout } from "@/components/learn/quiz-shell/explain/ask-state";
+import { askFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { RemixButton } from "@/components/learn/remix/RemixButton";
 import { useRemixOn } from "@/components/learn/remix/remix-on";
 import type { Asked } from "./mistakeLogData";
@@ -25,9 +25,7 @@ export function useMistakeMore(q: Asked | null | undefined): {
   const remixOn = useRemixOn();
   const runId = q?.kept ? runOf(q.id) : null;
   const questionId = runId ? q?.questionId : undefined;
-  const ask = useAskAbout(questionId, (id, question, earlier) =>
-    actionAskAboutQuestion({ runId, questionId: id, question, earlier })
-  );
+  const ask = useAskAbout(questionId, askFrom({ runId }));
   return {
     ask,
     after:

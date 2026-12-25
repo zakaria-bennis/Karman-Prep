@@ -6,7 +6,7 @@
 //   Homework      chosen from the session and the last 7 days, ticked. What is ticked is set as the
 //                 status goes out, so the parents are never told of homework that was not
 //   Where         their portal always; Messages and email when the parents have them
-// Under it, the session's notes (StatusNotes.tsx): the draft is made again from them.
+// Under it, the session's transcript when there is one (StatusNotes.tsx).
 // "They didn't come" closes a session with no status at all.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -79,6 +79,8 @@ export default function StatusPage({
   const [absent, setAbsent] = useState<"ask" | "saved" | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
+  /** Why the last edit was not kept; gone once one is. */
+  const [unkept, setUnkept] = useState<string | null>(null);
 
   // the words as last loaded or kept: an edit differing from them is kept after a pause
   const keptWords = useRef("");
@@ -122,8 +124,9 @@ export default function StatusPage({
       actionKeepStatus({ bookingId, subject, text, picks }).then(
         (r) => {
           if (r.ok) keptWords.current = words;
+          setUnkept(r.ok ? null : r.error);
         },
-        () => undefined // kept at the next pause
+        () => setUnkept("Your edits weren't kept. Check the connection.")
       );
     }, 1000);
     return () => window.clearTimeout(id);
@@ -152,7 +155,7 @@ export default function StatusPage({
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
     setPicks(now);
     // the status's homework sentence always names what is ticked
-    setText((was) => withHomework(was, draft.first, now));
+    setText((was) => withHomework(was, draft.first, now, dueOn));
   };
   const toggle = (c: Channel) =>
     setVia((was) => {
@@ -270,8 +273,8 @@ export default function StatusPage({
           <small>
             {draft.edited
               ? "Your edits are kept"
-              : draft.polished || draft.fromTranscript
-                ? "Written from your notes"
+              : draft.fromTranscript
+                ? "Written from the transcript"
                 : "Written from the session"}
           </small>
         </header>
@@ -345,6 +348,7 @@ export default function StatusPage({
                 </div>
               </div>
             )}
+            {unkept && <Say tone="problem">{unkept}</Say>}
             {said && <Say tone={said.tone}>{said.text}</Say>}
             <div className={s.go}>
               <button

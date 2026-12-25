@@ -1,0 +1,99 @@
+{
+  "name": "Grammar again",
+  "title": "Subject and verb",
+  "subject": "reading",
+  "skill": "rw-subject-verb-agreement",
+  "text": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+  "extra": {
+    "passage": "Every November, a string of paper lanterns made by the town's third graders ______ along the river. By nine o'clock, most of the town has walked past to see it.",
+    "passage_intro": null
+  },
+  "choices": ["glow", "are glowing", "glows", "have glowed"],
+  "correct": "C",
+  "picked": "A",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "who": {
+        "in": "text",
+        "words": "a string"
+      },
+      "between": {
+        "in": "text",
+        "words": "of paper lanterns made by the town's third graders"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "“Glow” is a plural verb, but the subject of this sentence, “string,” is singular. The plural nouns “lanterns” and “third graders” come between the subject and the blank, which makes “glow” sound correct, but both nouns are inside phrases that describe the string.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular",
+          "blank": "plural"
+        },
+        "fill": "glow"
+      },
+      {
+        "answer": "B",
+        "say": "“Are glowing” is a plural verb, but the subject of this sentence, “string,” is singular. “Are glowing” would agree with “lanterns,” but “lanterns” is inside the phrase that describes the string.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular",
+          "blank": "plural"
+        },
+        "fill": "are glowing"
+      },
+      {
+        "answer": "D",
+        "say": "“Have glowed” is a plural verb, but the subject of this sentence, “string,” is singular. “Have glowed” would agree with “lanterns,” but “lanterns” is inside the phrase that describes the string.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular",
+          "blank": "plural"
+        },
+        "fill": "have glowed"
+      }
+    ],
+    "steps": [
+      {
+        "say": "First, find the subject, the noun that the verb must agree with. The subject is “string,” which names one object, so the subject is singular.",
+        "tint": {
+          "who": "good"
+        },
+        "labels": {
+          "who": "singular"
+        }
+      },
+      {
+        "say": "The phrase “of paper lanterns” only tells what hangs on the string, and “third graders” only tells who made the lanterns. A noun inside a describing phrase cannot be the subject.",
+        "tint": {
+          "who": "good"
+        },
+        "gray": ["between"],
+        "labels": {
+          "who": "singular"
+        }
+      },
+      {
+        "say": "Without the describing phrases, the sentence reads “A string glows along the river.” A singular subject needs a singular verb, so “glows” is correct.",
+        "tint": {
+          "who": "good"
+        },
+        "gray": ["between"],
+        "labels": {
+          "who": "singular",
+          "blank": "singular"
+        },
+        "fill": "glows"
+      }
+    ],
+    "next": "In a phrase such as “a string of lanterns” or “a box of tools,” the subject is the noun before “of,” not the noun after “of.”"
+  }
+}

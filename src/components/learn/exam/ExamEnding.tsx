@@ -161,6 +161,19 @@ export function ExamEnding({
             )}
           </div>
         )}
+        {!!result.held?.length && (
+          <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "450ms" }}>
+            <h2 className={s.label}>Right this time</h2>
+            <ul className={s.steps}>
+              {result.held.map((skill) => (
+                <li key={skill.skillId} className={s.step}>
+                  <span className={s.stepName}>{skill.name}</span>
+                  <span className={s.note}>{`${skill.total} of ${skill.total}`}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className={s.sections}>

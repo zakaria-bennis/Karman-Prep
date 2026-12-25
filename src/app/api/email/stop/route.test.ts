@@ -4,6 +4,8 @@ import { stopHeaders, stopLink, type EmailKind } from "@/lib/email-stop/link";
 const parent = vi.hoisted(() => vi.fn(async () => {}));
 const student = vi.hoisted(() => vi.fn(async () => {}));
 const sessions = vi.hoisted(() => vi.fn(async () => {}));
+const updates = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/mail/post", () => ({ stopUpdates: updates }));
 vi.mock("@/lib/session-reminders/settings", () => ({ stopSessionReminders: sessions }));
 vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice: parent }));
 vi.mock("@/lib/student-email/settings", () => ({ stopStudentEmail: student }));
@@ -65,4 +67,10 @@ it("says so when it could not be saved", async () => {
 
 it("gives mail apps their own unsubscribe button", () => {
   expect(stopHeaders("https://x.test")["List-Unsubscribe"]).toBe("<https://x.test>");
+});
+
+it("one link stops every progress email", async () => {
+  const done = await post(link("updates"));
+  expect(await done.text()).toContain("booked sessions");
+  expect(updates).toHaveBeenCalledWith(ID);
 });

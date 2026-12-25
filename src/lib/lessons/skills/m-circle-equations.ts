@@ -15,7 +15,7 @@ const lesson: Lesson = {
     draw: [
       { circle: [2, -1, 3], tone: "warm" },
       { segment: [2, -1, 5, -1], label: "r = 3", tone: "gold" },
-      { point: [2, -1], label: "(2, -1)", tone: "blue" },
+      { point: [2, -1], label: "(2, −1)", tone: "blue" },
     ],
   },
   strategy: {

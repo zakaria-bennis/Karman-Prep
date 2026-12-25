@@ -1,12 +1,12 @@
 "use server";
 
-// Teach next: the tutor's plan, saved per tutor and student (or class). The action reads the tutor
+// Next lesson: the tutor's plan, saved per tutor and student (or class). The action reads the tutor
 // again, checks they teach this student or lead this class, and validates its input with Zod.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { leadsClass, mayTeach, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
-import { PLAN_MAX } from "@/lib/tutor-portal/brief";
+import { PLAN_KEEP } from "@/lib/tutor-portal/brief";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -21,7 +21,7 @@ const planSchema = z
   .object({
     studentClerkId: z.string().min(1).max(64).optional(),
     cohortId: z.string().uuid().optional(),
-    items: z.array(item).max(PLAN_MAX),
+    items: z.array(item).max(PLAN_KEEP),
   })
   .refine((v) => !!v.studentClerkId !== !!v.cohortId);
 

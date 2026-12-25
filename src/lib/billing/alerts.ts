@@ -7,7 +7,8 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
-import { captured, tellFounder } from "@/lib/reserve/notify";
+import { captured } from "@/lib/mail/capture";
+import { tellFounder } from "@/lib/reserve/notify";
 import { FROM, resend } from "@/lib/integrations/resend/client";
 import type { AlertText, Buyer } from "./alert-text";
 
@@ -37,6 +38,16 @@ export async function claimOnce(
   if (!error) return true;
   if (error.code !== TAKEN) console.error("[billing] could not record an alert", error.message);
   return false;
+}
+
+/** Gives a key back after a send that failed, so the next try can claim it. */
+export async function releaseClaim(key: string, source: string = SOURCE): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("webhook_events")
+    .delete()
+    .eq("source", source)
+    .eq("external_event_id", key);
+  if (error) console.error("[billing] a claim was not given back", error.message);
 }
 
 /** Sends one alert, once per key. */

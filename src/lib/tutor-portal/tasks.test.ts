@@ -101,9 +101,9 @@ describe("today's tasks", () => {
     expect(offersFor(data, NOW).students.map((s) => s.id)).toEqual(["theo", "jonah"]);
     const [task, ...rest] = tasksOf(data, NOW, {
       students: {
-        "c-theo": { teach: [gap], habits: [], answers: 90 },
-        "c-pri": { teach: [gap], habits: [], answers: 90 },
-        "c-jonah": { teach: [], habits: [], answers: 0 },
+        "c-theo": { teach: [gap], habit: null, answers: 90 },
+        "c-pri": { teach: [gap], habit: null, answers: 90 },
+        "c-jonah": { teach: [], habit: null, answers: 0 },
       },
       classes: {},
     });

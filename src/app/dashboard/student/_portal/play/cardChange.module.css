@@ -161,7 +161,7 @@
   display: block;
   margin-top: 2px;
   color: rgb(244 241 234 / 0.82);
-  font: 500 13.500px/1.25 var(--font-sans);
+  font: 500 13.5px/1.25 var(--font-sans);
   opacity: 0;
   transition: opacity 0.3s var(--out);
 }

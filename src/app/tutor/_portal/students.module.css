@@ -1,8 +1,8 @@
 /* Students (Students.tsx): one panel a group, a row a student. The columns line up from group to
-   group; a narrower screen drops the SAT date and when they were last on, and a phone keeps the name,
+   group; a narrower screen drops the SAT date and their next session, and a phone keeps the name,
    the score and what is wrong. */
 .group {
-  --cols: 36px minmax(0, 1.5fr) 80px 72px 72px 112px 104px minmax(168px, 1fr) 20px;
+  --cols: 36px minmax(0, 1.5fr) 80px 72px 72px 112px 146px minmax(168px, 1fr) 20px;
   display: grid;
   align-content: start;
   gap: 8px;
@@ -114,6 +114,7 @@
 }
 
 .seats b {
+  white-space: nowrap;
   font: 400 24px/1 var(--font-serif);
   font-variant-numeric: lining-nums;
 }

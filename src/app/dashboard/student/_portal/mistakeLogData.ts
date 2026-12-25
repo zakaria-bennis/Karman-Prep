@@ -128,6 +128,8 @@ export type Asked = {
   kept?: boolean;
   /** Its place in its session, counted from 1. */
   number: number;
+  /** A full-length exam's question: its module and its place there, as the exam numbers it. */
+  place?: { module: 1 | 2; number: number };
   day: number;
   mode: Mode;
   session: string;

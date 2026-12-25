@@ -15,6 +15,7 @@ const store = vi.hoisted(() => ({
 }));
 const questions = vi.hoisted(() => ({ loadExamQuestions: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     throw new Error("no database in tests");

@@ -149,59 +149,6 @@
   height: 100%;
   display: block;
 }
-/* The filmed world (PortalFilm, lib/film). The backdrop's own picture is the first frame of the first
-   place, so the film appears over it with no change; it is all there is under Reduce motion, on a
-   data saver, or when the film cannot load. */
-.kp-film {
-  background:
-    url("/film/day-desktop.webp") center / cover no-repeat,
-    var(--bg, #f2efe8);
-}
-:root[data-kp-mode="dark"] .kp-film {
-  background:
-    url("/film/night-desktop.webp") center / cover no-repeat,
-    var(--bg, #06080d);
-}
-@media (max-width: 700px) and (orientation: portrait) {
-  .kp-film {
-    background-image: url("/film/day-phone.webp");
-  }
-  :root[data-kp-mode="dark"] .kp-film {
-    background-image: url("/film/night-phone.webp");
-  }
-}
-.kp-film-stage {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.6s linear;
-}
-.kp-film-stage[data-on] {
-  opacity: 1;
-}
-/* held still: the backdrop's own picture, in the right mode, instead of a stopped frame */
-.kp-film-stage[data-still] {
-  opacity: 0;
-  transition: none;
-}
-.kp-film-stage video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  opacity: 0;
-}
-/* a place filmed from a fixed camera is pushed in slowly, so it travels too */
-.kp-film-stage video[data-push] {
-  animation: kp-film-push 44s linear both;
-}
-@keyframes kp-film-push {
-  to {
-    transform: scale(1.08);
-  }
-}
 .kp-backdrop .kp-drawn {
   will-change: transform;
   opacity: 0;

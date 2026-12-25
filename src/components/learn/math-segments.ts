@@ -78,8 +78,16 @@ export function splitMathText(
     let offset = 0;
     let remaining = seg.value;
     while (true) {
-      const m = remaining.match(/\$((?:\\\$|[^$\n])+?)\$|\\\(([\s\S]+?)\\\)/);
+      const m = remaining.match(/\\\$|\$((?:\\\$|[^$\n])+?)\$|\\\(([\s\S]+?)\\\)/);
       if (!m) break;
+      if (m[0] === "\\$") {
+        // "\$2" in a sentence is money, never the start of math
+        out.push({ kind: "text", value: `${remaining.slice(0, m.index)}$` });
+        const consumed = (m.index ?? 0) + 2;
+        remaining = remaining.slice(consumed);
+        offset += consumed;
+        continue;
+      }
       if (
         m[1] !== undefined &&
         (currencyOffsets.has(offset + (m.index ?? 0)) ||

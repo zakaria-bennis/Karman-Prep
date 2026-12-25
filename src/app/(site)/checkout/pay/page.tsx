@@ -6,6 +6,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
 import { planBullets } from "@/components/site/deal/pricing-data";
 import PayStage from "@/components/site/reserve/PayStage";
+import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { isPackage, planPayment } from "@/lib/checkout/plan-pay";
@@ -19,7 +20,10 @@ import { TRIAL_WORDS, startedLine, trialSteps } from "@/app/dashboard/student/_p
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { planPaid } from "./actions";
 
-export const metadata = { title: "Karman Prep: Payment", robots: { index: false } };
+export const metadata = {
+  title: { absolute: "Karman Prep: Payment" },
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 const W = RESERVE.payPage.paid;
@@ -64,6 +68,7 @@ export default async function PlanPayPage({
     createAdminClient().from("users").select("role").eq("clerk_id", userId).maybeSingle(),
   ]);
   if (!pay) redirect(ROUTES.pricing);
+  if (pay.state === "trouble") return <PayTrouble again={`/checkout/pay?s=${s}`} />;
   // a package this student may not have: back where the buyer came from, told why when a true line
   // exists (on the SAT day itself none does: the offer is simply gone there)
   if (pay.state === "closed") redirect(pay.said ? withNotice(pay.back, pay.said) : pay.back);
@@ -115,10 +120,10 @@ export default async function PlanPayPage({
             price={amount}
             // "$99 a month" without its "$99"; a package is paid once, so nothing
             per={priceLabel(spec).slice(amount.length).trim() || undefined}
-            legal={[
-              { href: ROUTES.terms, label: SITE["terms link"] },
-              { href: ROUTES.privacy, label: SITE["privacy link"] },
-            ]}
+            legal={{
+              terms: { href: ROUTES.terms, label: SITE["terms link"] },
+              privacy: { href: ROUTES.privacy, label: SITE["privacy link"] },
+            }}
             later={null}
             // beside the trial's steps the list keeps to its first three lines
             includes={trialOn ? plan.includes.slice(0, 3) : plan.includes}

@@ -9,16 +9,16 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("./alerts", () => ({
   claimOnce: async (key: string) => (claims.taken.has(key) ? false : (claims.taken.add(key), true)),
 }));
-vi.mock("@/lib/integrations/resend/bank-failed-email", () => ({ sendBankFailedEmail: sent }));
+vi.mock("@/lib/integrations/resend/client", () => ({ FROM: "a@b.c", resend: {} }));
+vi.mock("@/lib/integrations/resend/send-checked-email", () => ({ sendCheckedEmail: sent }));
 
 import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
 
 const props = {
-  firstName: "Pat",
   what: "Private 10",
   amount: "$1,495",
-  payUrl: "https://karmanprep.com/checkout/pay?s=cs_1",
-  pausedPlan: null,
+  url: "https://karmanprep.com/checkout/pay?s=cs_1",
+  paused: null,
 };
 
 beforeEach(() => {
@@ -34,7 +34,14 @@ describe("the buyer's email when a bank payment fails", () => {
     await emailBuyerBankFailed({ checkoutSessionId: "cs_1", to: "pat@example.com", props });
     await emailBuyerBankFailed({ checkoutSessionId: "cs_1", to: "pat@example.com", props });
     expect(sent).toHaveBeenCalledTimes(1);
-    expect(sent).toHaveBeenCalledWith("pat@example.com", props);
+    expect(sent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        to: "pat@example.com",
+        subject: "Your bank payment didn't go through",
+        text: expect.stringContaining("Your bank didn't send the $1,495 for Private 10"),
+      })
+    );
   });
 
   it("is not sent without an address", async () => {
@@ -50,7 +57,7 @@ describe("the buyer's email when a bank payment fails", () => {
     const line = JSON.parse((await readFile(file, "utf8")).trim());
     expect(line.to).toBe("pat@example.com");
     expect(line.subject).toBe("Your bank payment didn't go through");
-    expect(line.lines).toContain(`Choose another way to pay: ${props.payUrl}`);
+    expect(line.lines).toContain(`Pay another way: ${props.url}`);
   });
 
   it("names what was bought the way a family reads it", () => {

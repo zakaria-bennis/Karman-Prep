@@ -36,3 +36,15 @@ export function stretchParens(latex: string): string {
   for (let i = 0; i < latex.length; i++) out += at.get(i) ?? latex[i];
   return out;
 }
+
+/** "|-10|" is the distance of a negative number, not a subtraction, but the typesetter does not know which bar
+ *  opens and leaves room around the sign. Bars come in pairs, so every other one opens. */
+export function signedBars(latex: string): string {
+  if (!/\|\s*-/.test(latex) || latex.includes("{array}")) return latex;
+  let open = false;
+  return latex.replace(/\\(?:[a-zA-Z]+|.)|\|(\s*-)?/g, (all, minus: string | undefined) => {
+    if (all[0] === "\\") return all;
+    open = !open;
+    return open && minus ? "|{-}" : all;
+  });
+}

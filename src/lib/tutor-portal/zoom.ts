@@ -14,6 +14,7 @@
 //   GET  /meetings/{id}/recordings          a session's own meeting's recording files
 //   GET  /users/me/recordings?from&to       recordings by day, for sessions on a personal link
 //   a recording file with file_type "TRANSCRIPT" is the audio transcript (.vtt, "Name: words")
+import { giveUp } from "@/lib/integrations/outside";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -25,25 +26,31 @@ const API = "https://api.zoom.us/v2";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 async function get<T>(access: string, path: string): Promise<T | null> {
-  const res = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${access}` } });
+  const res = await fetch(`${API}${path}`, {
+    signal: giveUp(),
+    headers: { authorization: `Bearer ${access}` },
+  });
   return res.ok ? ((await res.json()) as T) : null;
 }
 
-/** With Zoom connected: a meeting for one session, so Start and Join open it. */
+/** With Zoom connected: a meeting for one session, or one link for a weekly series, so Start and Join
+ *  open it. */
 export async function zoomMeeting(
   tutorUserId: string,
-  session: { topic: string; start: string; minutes: number }
+  session: { topic: string; start: string; minutes: number; weekly?: boolean }
 ): Promise<{ id: string; join: string; start: string } | null> {
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
   const res = await fetch(`${API}/users/me/meetings`, {
+    signal: giveUp(),
     method: "POST",
     headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
     body: JSON.stringify({
       topic: session.topic,
-      type: 2,
-      start_time: session.start,
-      duration: session.minutes,
+      // 2: at its time; 3: a series with no fixed time, whose one link stays good for a year
+      ...(session.weekly
+        ? { type: 3 }
+        : { type: 2, start_time: session.start, duration: session.minutes }),
       settings: { join_before_host: false, waiting_room: true, auto_recording: "cloud" },
     }),
   });
@@ -136,7 +143,10 @@ export async function zoomTranscript(
     (f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing"
   );
   if (!file?.download_url) return null;
-  const res = await fetch(file.download_url, { headers: { authorization: `Bearer ${access}` } });
+  const res = await fetch(file.download_url, {
+    signal: giveUp(30_000),
+    headers: { authorization: `Bearer ${access}` },
+  });
   if (!res.ok) return null;
   const text = transcriptText(parseTranscript(await res.text()));
   return text.length >= 20
@@ -183,13 +193,53 @@ export async function pullZoomTranscript(
   return !error;
 }
 
+/** The same for a class: its transcript belongs to the class (`cohort_id`), not to one student. */
+export async function pullClassTranscript(
+  tutorUserId: string,
+  sessionId: string,
+  held: { cohortId: string; start: string; end: string }
+): Promise<boolean> {
+  if (!linkReady("zoom")) return false;
+  const d = db();
+  const { data: have } = await d
+    .from("session_transcripts")
+    .select("id")
+    .eq("session_id", sessionId)
+    .eq("source", "zoom")
+    .limit(1);
+  if ((have ?? []).length > 0) return true;
+  // found by its time, not its meeting: a weekly class is one meeting with many recordings
+  const got = await zoomTranscript(tutorUserId, {
+    start: held.start,
+    end: held.end,
+    meetingId: null,
+  }).catch(() => null);
+  if (!got) return false;
+  const { error } = await d.from("session_transcripts").insert({
+    tutor_user_id: tutorUserId,
+    cohort_id: held.cohortId,
+    session_id: sessionId,
+    source: "zoom",
+    zoom_meeting_uuid: got.meeting,
+    body: got.text.slice(0, 200_000),
+  });
+  return !error;
+}
+
+type ClassRow = {
+  id: string;
+  cohort_id: string;
+  scheduled_start: string;
+  scheduled_end: string;
+};
+
 /** Zoom's webhook says a transcript is ready: find the tutor by their Zoom user id and the one
- *  session whose window the meeting started in, then pull the transcript. Answers the session it
- *  was kept for, so its status can be drafted, or null. */
+ *  session or class whose window the meeting started in, then pull the transcript. Answers what it
+ *  was kept for, so a 1:1 session's status can be drafted, or null. */
 export async function onTranscriptReady(event: {
   hostId: string;
   startTime: string;
-}): Promise<{ tutorUserId: string; bookingId: string } | null> {
+}): Promise<{ tutorUserId: string; bookingId: string | null } | null> {
   const d = db();
   const { data: s } = await d
     .from("tutor_settings")
@@ -199,22 +249,47 @@ export async function onTranscriptReady(event: {
   const tutorUserId = (s as { tutor_user_id: string } | null)?.tutor_user_id;
   const at = Date.parse(event.startTime);
   if (!tutorUserId || Number.isNaN(at)) return null;
-  const { data } = await d
-    .from("bookings")
-    .select("id, student_id, scheduled_start, scheduled_end, status")
-    .eq("tutor_id", tutorUserId)
-    .gte("scheduled_start", new Date(at - 60 * 60_000).toISOString())
-    .lte("scheduled_start", new Date(at + 60 * 60_000).toISOString())
-    .not("status", "in", "(cancelled,no_show)");
+  const [from, to] = [at - 60 * 60_000, at + 60 * 60_000].map((t) => new Date(t).toISOString());
+  const [{ data }, { data: classes }] = await Promise.all([
+    d
+      .from("bookings")
+      .select("id, student_id, scheduled_start, scheduled_end, status")
+      .eq("tutor_id", tutorUserId)
+      // a seat in a class is a booking too; the class itself is looked for beside it
+      .is("cohort_id", null)
+      .gte("scheduled_start", from)
+      .lte("scheduled_start", to)
+      .not("status", "in", "(cancelled,no_show)"),
+    d
+      .from("sessions")
+      .select("id, cohort_id, scheduled_start, scheduled_end")
+      .eq("tutor_id", tutorUserId)
+      .not("cohort_id", "is", null)
+      .gte("scheduled_start", from)
+      .lte("scheduled_start", to)
+      .neq("status", "cancelled"),
+  ]);
   type Row = { id: string; student_id: string; scheduled_start: string; scheduled_end: string };
-  const rows = ((data ?? []) as Row[]).filter((r) =>
-    inWindow(event.startTime, { start: r.scheduled_start, end: r.scheduled_end })
-  );
+  const fits = (r: { scheduled_start: string; scheduled_end: string }) =>
+    inWindow(event.startTime, { start: r.scheduled_start, end: r.scheduled_end });
+  const rows = ((data ?? []) as Row[]).filter(fits);
+  const held = ((classes ?? []) as ClassRow[]).filter(fits);
   // only a single match is trusted; two sessions both fitting means it can't be told apart
-  if (rows.length !== 1) {
-    if (rows.length > 1)
-      console.warn(`[tutor-zoom] a transcript fits ${rows.length} sessions; none was chosen`);
+  if (rows.length + held.length !== 1) {
+    if (rows.length + held.length > 1)
+      console.warn(
+        `[tutor-zoom] a transcript fits ${rows.length + held.length} sessions; none was chosen`
+      );
     return null;
+  }
+  if (held.length) {
+    const c = held[0];
+    const kept = await pullClassTranscript(tutorUserId, c.id, {
+      cohortId: c.cohort_id,
+      start: c.scheduled_start,
+      end: c.scheduled_end,
+    });
+    return kept ? { tutorUserId, bookingId: null } : null;
   }
   const row = rows[0];
   const kept = await pullZoomTranscript(tutorUserId, row.id, {

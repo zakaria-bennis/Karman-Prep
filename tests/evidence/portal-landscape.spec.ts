@@ -2,9 +2,8 @@
 // home (Today) and a quiz question, in dark and in light, at a laptop (1440x900), an
 // iPad on its side (1180x820) and a phone (390x844); the words' contrast measured on the real pixels;
 // a phone recording of the home scrolled down and back; and how many screen frames came late during
-// that scroll. Run on this branch and on main so the two can be set side by side. The background is
-// the filmed world (PortalFilm); the runner's Chromium plays no H.264, so there it is the film's still
-// picture.
+// that scroll. Run on this branch and on main so the two can be set side by side. The background is a
+// live place (PortalPlace), which a driven browser draws only when asked (LIVE below).
 //
 // Unlike the E2E suite (playwright.config.ts NO_WEBGL), WebGL is on here, drawn in software
 // (SwiftShader): a CI runner has no graphics card. So the frame counts are a floor for a phone, not a
@@ -19,23 +18,25 @@
 // E2E suite plays quizzes to their ending (end-screens.spec.ts).
 //
 // Every picture is saved before anything is checked, and the checks are soft.
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import sharp from "sharp";
 
-/** A browser of its own for each look. A picture that hangs (picture(), below) leaves its browser unable to
- *  open another page, so with one browser for the whole file the next look failed before it began: every
- *  failure of this check on 2026-12-22 and 23, always on main's side. The config's own launch and page
- *  settings still apply: Playwright gives them to any browser it starts. */
-const test = base.extend({
-  page: async ({ playwright }, give) => {
-    const own = await playwright.chromium.launch();
-    await give(await own.newPage());
-    // a stuck browser may never answer; the worker stops what is left of it when it ends
-    await Promise.race([own.close(), new Promise((done) => setTimeout(done, 10_000))]);
+/** A browser for each test. A picture that hangs (`picture` below) can take the whole browser down with it,
+ *  and the shared one then failed the next test before it began ("Failed to find browser context", main's
+ *  quiz in the dark, 2026-12-22 and 23). */
+const test = base.extend<{ own: Browser }>({
+  own: async ({ playwright, launchOptions, headless }, give) => {
+    const own = await playwright.chromium.launch({ headless, ...launchOptions });
+    await give(own);
+    // one that hangs may not close either
+    await Promise.race([own.close().catch(() => {}), new Promise((r) => setTimeout(r, 10_000))]);
+  },
+  page: async ({ own, baseURL }, give) => {
+    const context = await own.newContext({ baseURL });
+    await give(await context.newPage());
   },
 });
-
 test.describe.configure({ retries: 0 });
 
 const OUT = "portal-evidence";
@@ -50,6 +51,11 @@ type Look = (typeof LOOKS)[number];
 const measured: { screen: string; text: string; px: number; ratio: number; need: number }[] = [];
 
 async function signIn(page: Page, look: Look) {
+  // the live place, not its still picture, drawn without a graphics card (lib/places/stage.ts)
+  await page.addInitScript(() => {
+    (window as unknown as Record<string, unknown>).kpPlaceInTests = true;
+    sessionStorage.setItem("karman:valley-soft", "1");
+  });
   await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
     route.continue({
       headers: { ...route.request().headers(), "x-dev-as": "dev_seed_student_mid" },
@@ -60,7 +66,6 @@ async function signIn(page: Page, look: Look) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
     d.getByRole("button", { name: "Decline" }).click()
   );
-  // this spec also runs on main's app (the "before" side), where the Challenge still opens by itself
   await page.addLocatorHandler(
     page.getByRole("dialog", { name: "Today's challenge question" }),
     (d) => d.getByRole("button", { name: "Later" }).click()
@@ -77,7 +82,7 @@ async function signIn(page: Page, look: Look) {
   );
 }
 
-/** The background has drawn: the film's first frame (PortalFilm marks data-painted), or its still
+/** The background has drawn: the live place's first picture (PortalPlace marks data-painted), or its still
  *  picture after the wait. Up to 30 s; software WebGL is slow to compile its first program. */
 async function backgroundIn(page: Page) {
   await page
@@ -219,12 +224,7 @@ async function shoot(page: Page, name: string, measure: boolean) {
 async function startEndless(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/student?page=library");
-  // the "before" pictures are of main, whose sign may open the subject's whole page at once
-  const ready = page.locator("[data-ready]");
-  await expect(ready).toBeVisible();
-  const whole = ready.getByRole("button", { name: "Full library, Math" });
-  if (await whole.isVisible()) await whole.click();
-  else await ready.getByRole("button", { name: /^Math/ }).first().click();
+  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })
@@ -249,8 +249,7 @@ test.afterAll(() => {
 
 for (const look of LOOKS) {
   test(`home and a quiz question, ${look}`, async ({ page }) => {
-    // six pictures drawn in software, each twice: 9 minutes on a slow runner (2026-12-24)
-    test.setTimeout(900_000);
+    test.setTimeout(600_000);
     await signIn(page, look);
     // the home (Today): the plan's own first page
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -278,10 +277,12 @@ for (const look of LOOKS) {
 }
 
 test("the home on a phone, scrolled down and back, recorded, with late frames counted", async ({
-  browser,
+  own,
+  baseURL,
 }) => {
   test.setTimeout(240_000);
-  const context = await browser.newContext({
+  const context = await own.newContext({
+    baseURL,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     hasTouch: true,

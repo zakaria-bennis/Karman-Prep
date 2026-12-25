@@ -8,7 +8,7 @@
   margin: 0;
 }
 /* the student's words, at the right in a pill of glass; the answer is plain text, like the rest */
-.asked {
+.talk .asked {
   align-self: flex-end;
   max-width: 85%;
   padding: 8px 14px;
@@ -17,7 +17,7 @@
   box-shadow: inset 0 0 0 1px var(--quiz-line);
 }
 .end {
-  scroll-margin-bottom: 92px;
+  scroll-margin-bottom: 20px;
 }
 /* three dots that breathe in turn while the answer is on its way */
 .waiting {
@@ -76,6 +76,11 @@
   /* 16px at the least: smaller, and an iPhone zooms the page in on the bar */
   font-size: max(16px, 1em);
 }
+/* the bar draws the one ring. The portal's own, a square inside the round bar, is set by two rules that
+   outrank any here (portal.css, portal-lit.css) */
+.bar input:focus-visible {
+  outline: none !important;
+}
 .bar input::placeholder {
   color: var(--quiz-text-muted);
   opacity: 1;
@@ -103,6 +108,82 @@
 .bar button:disabled {
   opacity: 0.5;
   cursor: progress;
+}
+/* the microphone, stop and cancel: there when wanted, never louder than the words */
+.bar button[data-quiet] {
+  background: none;
+  color: var(--quiz-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bar button[data-quiet]:hover {
+    background: var(--quiz-lens);
+  }
+}
+form.bar:focus {
+  outline: none;
+}
+.bar[data-listening] {
+  padding-left: 4px;
+  box-shadow: inset 0 0 0 2px var(--quiz-accent);
+}
+.voice {
+  min-width: 0;
+  height: 36px;
+  flex: 1;
+  color: var(--quiz-text);
+}
+.seconds {
+  min-width: 2ch;
+  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+.solid {
+  fill: currentColor;
+}
+.back {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--quiz-lens);
+  box-shadow: inset 0 0 0 1px var(--quiz-line);
+  color: var(--quiz-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* after a second miss: the tutor's own words, with the steps to choose from */
+.stuck {
+  display: grid;
+  gap: 10px;
+}
+.stuck p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.stuck > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stuck .back {
+  margin: 0;
+  padding: 8px 16px;
+  line-height: 1.25;
+  text-align: left;
+}
+.back:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+.back:active {
+  scale: 0.98;
 }
 .bar svg {
   width: 22px;

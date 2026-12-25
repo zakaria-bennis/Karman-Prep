@@ -20,7 +20,7 @@ describe.each(SKILLS72.map((s) => s.id))("%s", (id) => {
   });
 
   it("answers every wrong choice for the student who picked it", () => {
-    const view = explanationView(q, sampleReview(s, { parts: true, right: false }), id)!;
+    const view = explanationView(q, sampleReview(s, { parts: true, right: false }))!;
     const wrong = s.choices.length
       ? ["A", "B", "C", "D"].filter((letter) => letter !== s.correct)
       : [s.picked];

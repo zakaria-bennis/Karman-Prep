@@ -1,9 +1,9 @@
 "use client";
-// The rows at the end of an exam and of the level check are mirrored glass (lib/film/mirror.ts), and only
+// The rows at the end of an exam and of the level check are mirrored glass (lib/glass/mirror.ts), and only
 // their number is colored: whole rows of red, orange and yellow pulled the eye off the page's button
 // (founder, 2026-12-25).
 import { useEffect, useRef, useState } from "react";
-import { mirror } from "@/lib/film/mirror";
+import { mirror } from "@/lib/glass/mirror";
 import { prefersStill } from "@/lib/painting/motion";
 import e from "./ending.module.css";
 

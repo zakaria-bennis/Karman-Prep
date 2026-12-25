@@ -76,7 +76,7 @@
 <text x="441.6" y="258" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">2</text>
 <path d="M502.4 237 L502.4 243" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="509.4" y="258" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">3</text>
+<text x="508.4" y="260" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">3</text>
 <path d="M563.2 237 L563.2 243" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
 <text x="563.2" y="258" text-anchor="middle" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
@@ -125,5 +125,6 @@
 <path d="M499.4 240 A3 3 0 1 0 505.4 240 A3 3 0 1 0 499.4 240 Z" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="Q">
 </path>
 <text x="380.8" y="440.2" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="V">(1, −4)</text>
-<text x="521.2" y="21.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="f">y = f(x)</text>
+<text x="521.2" y="21.63" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="f">
+<tspan font-style="italic">y</tspan> = <tspan font-style="italic">f</tspan>(<tspan font-style="italic">x</tspan>)</text>
 </svg>

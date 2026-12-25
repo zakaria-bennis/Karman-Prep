@@ -35,10 +35,8 @@ const examMisses = (clerkId: string) =>
     (from, to) =>
       db()
         .from("exam_responses")
-        .select(
-          "question_id, module, position, exam_sittings!inner(student_id, form, completed_at)"
-        )
-        .eq("exam_sittings.student_id", clerkId)
+        .select("question_id, module, position, exam_sittings!inner(form, completed_at)")
+        .eq("student_id", clerkId)
         .not("exam_sittings.completed_at", "is", null)
         .eq("is_correct", false)
         .order("sitting_id", { ascending: true })
@@ -70,10 +68,8 @@ export async function missedQuestions(clerkId: string): Promise<Missed[]> {
   const quizzes = readAll<Wrong>((from, to) =>
     db()
       .from("quiz_run_responses")
-      .select(
-        `question_id, skill_id, is_correct, answered_at, quiz_runs!inner(student_id), ${QUESTION_ORIGIN}`
-      )
-      .eq("quiz_runs.student_id", clerkId)
+      .select(`question_id, skill_id, is_correct, answered_at, ${QUESTION_ORIGIN}`)
+      .eq("student_id", clerkId)
       .eq("is_correct", false)
       .order("answered_at", { ascending: false })
       .order("id", { ascending: true })
@@ -115,8 +111,8 @@ export async function missedQuestions(clerkId: string): Promise<Missed[]> {
         readAll<{ question_id: string; is_correct: boolean; answered_at: string }>((from, to) =>
           db()
             .from("quiz_run_responses")
-            .select("question_id, is_correct, answered_at, quiz_runs!inner(student_id)")
-            .eq("quiz_runs.student_id", clerkId)
+            .select("question_id, is_correct, answered_at")
+            .eq("student_id", clerkId)
             .eq("is_correct", true)
             .in("question_id", part)
             .order("id", { ascending: true })

@@ -1,5 +1,5 @@
-// Checks the home page in a real browser, in light mode and in dark mode. Words sit straight on the filmed
-// descent here (components/footage), so contrast is
+// Checks the home page in a real browser, in light mode and in dark mode. Words sit straight on the
+// valley here (lib/valley), so contrast is
 // measured from the pixels actually behind each line of text, not from a background colour. Also checked:
 // no sideways scroll, the birds, the phone menu, the still button, and every link.
 // Usage: node scripts/dev/home-journey-check.mjs [baseUrl]
@@ -33,6 +33,8 @@ for (const [size, width, height, mode] of [
   const page = await ctx.newPage();
   await page.addInitScript((m) => {
     localStorage.setItem("karman-site-theme", m);
+    // a browser with no graphics card draws it too, slowly
+    sessionStorage.setItem("karman:valley-soft", "1");
   }, mode);
   await page.addInitScript(() => {
     const s = document.createElement("style");
@@ -49,9 +51,9 @@ for (const [size, width, height, mode] of [
   /* contrast, measured, in every section: hide the words, photograph what is behind them, and compare each
      line's own colour with the darkest and lightest tenth of the pixels under its letters */
   const painted = await page
-    .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 30000 })
+    .waitForSelector("#ks[data-valley='ready']", { state: "attached", timeout: 40000 })
     .catch(() => null);
-  say(!!painted, `${name}: the film is drawn`);
+  say(!!painted, `${name}: the valley is drawn`);
   const bad = [];
   for (const sel of ["#claim", "#proof", "#how", "#offer", "#receipts", "#who", "#ask"]) {
     if (!(await page.locator(sel).count())) continue;

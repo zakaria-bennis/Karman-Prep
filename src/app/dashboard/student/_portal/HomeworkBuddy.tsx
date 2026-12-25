@@ -199,7 +199,7 @@ const safeLink = (url: string | null | undefined): string | null => {
 
 /** Whether the class's door is open: from a little before it begins until it ends. */
 const doorOpen = (day: HomeworkDay, now: number) =>
-  now >= when(day) - CLASS.early * MIN && now < when(day) + CLASS.minutes * MIN;
+  now >= when(day) - CLASS.early * MIN && now < when(day) + (day.session ?? CLASS.minutes) * MIN;
 
 function Board() {
   return (
@@ -238,6 +238,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState<false | "open" | "early" | "none">(false);
   const live = doorOpen(day, now);
+  const word = day.session ? "session" : "class";
   const link = safeLink(day.classJoin);
   useEffect(() => chalk(ref.current), []);
   useEffect(() => {
@@ -251,7 +252,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
       type="button"
       className={styles.classButton}
       data-live={live || undefined}
-      aria-label={`Join class, ${day.class}`}
+      aria-label={`Join ${word}, ${day.class}`}
       onPointerEnter={() =>
         !calm() &&
         gsap.fromTo(
@@ -275,7 +276,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
     >
       <Board />
       <span>
-        <small>{live ? "Class is live" : "Next class"}</small>
+        <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
           {day.class}

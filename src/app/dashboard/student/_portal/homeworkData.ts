@@ -69,6 +69,8 @@ export type HomeworkDay = {
   classAt?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
+  /** It is a session with the student's own outside tutor, not a class: how long it is, in minutes. */
+  session?: number;
   work: Work[];
 };
 
@@ -211,7 +213,13 @@ export function realWeek(
   week: number,
   real: {
     work: readonly (Work & { from: number })[];
-    classes: readonly { from: number; time: string; at: number; joinUrl?: string | null }[];
+    classes: readonly {
+      from: number;
+      time: string;
+      at: number;
+      joinUrl?: string | null;
+      minutes?: number;
+    }[];
   },
   /** Today, from midnight (useToday). */
   today: Date
@@ -220,13 +228,19 @@ export function realWeek(
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(sunday, i);
     const from = daysBetween(today, date);
-    const lesson = real.classes.find((c) => c.from === from);
+    // an outside tutor's session is on the student's own clock; a class keeps to Central, as it is run
+    const lesson = real.classes.find((c) =>
+      c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from
+    );
     return {
       date,
       from,
-      class: lesson?.time,
+      class: lesson?.minutes
+        ? new Date(lesson.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+        : lesson?.time,
       classAt: lesson?.at,
       classJoin: lesson?.joinUrl ?? null,
+      session: lesson?.minutes,
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

@@ -7,7 +7,7 @@
  * It looks like the student's email (src/lib/daily-email/look.ts). Sending lives in ./daily-email-run.ts
  * and is off unless DAILY_PARENT_EMAIL=on. Pure.
  */
-import { button, line, panel, quote, sheet, taskRows, weekBar } from "@/lib/daily-email/look";
+import { button, line, panel, quote, sheet, taskRows, weekBar } from "@/lib/mail/look";
 import type { PortalData } from "@/lib/portal/data";
 import { raised, type MoveRun } from "@/lib/skills/moves";
 import { howLong } from "@/lib/study-plan/summary";
@@ -146,6 +146,7 @@ export function dailyHtml(
         e.note ? quote(`From ${e.note.from ?? "the tutor"}`, brief(e.note.body)) : "",
       ];
   return sheet({
+    picture: "lake-night",
     title,
     over: e.day,
     peek: e.good

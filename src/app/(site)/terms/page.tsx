@@ -23,6 +23,7 @@ import {
   PRO_TRIAL,
   SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN as TA,
+  TERMS_EFFECTIVE,
 } from "@/lib/marketing/offer";
 import { SCHOLARSHIP_TERMS_SECTION } from "@/lib/scholarship/terms-section";
 
@@ -144,7 +145,7 @@ export default function TermsPage() {
     <SitePage kind="lit" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Terms of Service"
-        intro={<p>Effective November 8, 2026. Governing law: Texas, United States.</p>}
+        intro={<p>Effective {TERMS_EFFECTIVE}. Governing law: Texas, United States.</p>}
         contents={SECTIONS}
       >
         {SECTIONS.map((section) => (

@@ -20,6 +20,8 @@
 
 .sheet {
   display: grid;
+  /* the sheet keeps the screen's width: on a phone the wide table moves inside it (.scroll) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   width: min(900px, 100%);
   margin: 0 auto;
@@ -211,6 +213,11 @@
     width: 100%;
     padding: 0;
     box-shadow: none;
+  }
+
+  /* paper does not scroll */
+  .scroll {
+    overflow: visible;
   }
 
   .bar {

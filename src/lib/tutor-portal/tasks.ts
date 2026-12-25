@@ -1,7 +1,8 @@
-// What a Karman tutor has to do now, the most pressing first (Today). Pure, so it is unit-tested
+// What a tutor has to do now, the most pressing first (Today). Pure, so it is unit-tested
 // (tasks.test.ts).
 //   attend    a class began and nobody was marked
-//   status    a Private session ended and the parents have not heard (24 hours, NOTE_HOURS)
+//   status    a session ended and the parents have not heard (a Karman tutor has 24 hours, NOTE_HOURS;
+//             an outside tutor's own sessions have no deadline)
 //   chat      a student wrote
 //   flag      a student flagged a question
 //   homework  a student, or most of a class, has none open: a set is suggested, the tutor confirms
@@ -102,7 +103,7 @@ export function tasksOf(
   tasks.push(
     ...data.sessions
       .flatMap((s): Extract<Task, { kind: "status" }>[] => {
-        if (s.kind !== "private" || s.status === "no_show") return [];
+        if (s.kind === "class" || s.status === "no_show") return [];
         const left = noteDue(s.end, s.noteSent, now);
         return left === null || left < -LOOK_BACK
           ? []

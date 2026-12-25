@@ -92,7 +92,7 @@ describe("a day with work done", () => {
       expect(html).toContain(say);
     // done first, then what waits
     expect(html.indexOf("Slope")).toBeLessThan(html.indexOf("Transitions"));
-    expect(html).not.toMatch(/<img|Remind/);
+    expect(html).not.toContain("Remind");
   });
 
   it("tells one win: the best score, then a skill that reached Platinum that day, then a skill gone well", () => {

@@ -49,7 +49,7 @@
   line-height: 1.2;
 }
 
-/* ---- the bar: 12 tall, squared corners, a soft track, one green ---- */
+/* ---- the bar: 12 tall, squared corners, a soft track ---- */
 .meter {
   position: relative;
   display: block;

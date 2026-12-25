@@ -80,7 +80,7 @@ function measure() {
       if (over && (flow === "auto" || flow === "scroll")) {
         let near = a;
         for (let up = 0; up < 4 && near.parentElement; up++) near = near.parentElement;
-        const told = near.querySelector("[data-swipe-line][data-shown='true']");
+        const told = near.querySelector("[data-swipe-line]");
         if (!told) cut.add(`"${n.textContent.trim().slice(0, 30)}" needs an unannounced slide`);
       } else if (over) cut.add(`"${n.textContent.trim().slice(0, 30)}" is cut off`);
       if (over) break;

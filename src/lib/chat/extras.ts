@@ -3,6 +3,7 @@ import "server-only";
 // question sent with a message, who is typing, who is here, and what has been read. Every table
 // here arrives with migration 20261117050000; until it has run, reads come back empty and nothing
 // breaks.
+import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { SharedQuestion } from "./shared";
 
@@ -114,9 +115,11 @@ export async function pairOf(
 ): Promise<{ ok: boolean; cohortId: string | null; tutorUuid: string | null }> {
   if (sharedCohortId) return { ok: true, cohortId: sharedCohortId, tutorUuid: null };
   const [aTutor, bTutor] = await Promise.all([tutorOf(aUuid), tutorOf(bUuid)]);
-  if (aTutor?.tutorUuid === bUuid) return { ok: true, cohortId: aTutor.cohortId, tutorUuid: bUuid };
-  if (bTutor?.tutorUuid === aUuid) return { ok: true, cohortId: bTutor.cohortId, tutorUuid: aUuid };
-  return { ok: false, cohortId: null, tutorUuid: null };
+  const taught = aTutor?.tutorUuid === bUuid ? aTutor : bTutor?.tutorUuid === aUuid ? bTutor : null;
+  // a tutor who has left is still named on the student's record, and has no chat with them
+  if (!taught || !(await stillTeaches(taught.tutorUuid)))
+    return { ok: false, cohortId: null, tutorUuid: null };
+  return { ok: true, ...taught };
 }
 
 /** How long after the last sign of someone they still count as here, and as typing. */

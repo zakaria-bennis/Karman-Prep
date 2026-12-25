@@ -1,35 +1,17 @@
 /*
  * The bank's plain explanations read into the screen's view (./view.ts). They are written in one house
  * shape (scripts/bank/prompts/explanation-style.md): "What it asks:", numbered steps, "Rule:", "Test:",
- * "Check:", "The answer is ...", "Why the others are wrong:" with a line for each, "Tip:". The short view
- * takes a few of its words; the stops hold every one of them, in order. A text that is not in that shape
+ * "Check:", "The answer is ...", "Why the others are wrong:" with a line for each, "Tip:". The stops
+ * hold every one of its words, in order. A text that is not in that shape
  * gives null, and is shown as it always was (ExplanationBody).
  */
 import { layoutExplanation, type ExplanationBlock } from "@/lib/quiz/explanation-layout";
 import type { StudentQuizQuestion } from "@/types/quiz";
-import {
-  filledSentence,
-  goalOf,
-  notesUsed,
-  askOf,
-  passageTexts,
-  transitionIdeas,
-  wordInSentence,
-} from "./drawings";
+import { askOf, notesUsed, passageTexts } from "./question-texts";
 import { figureValues, plainValue } from "./figure-values";
-import type { ExplanationLayout } from "./layouts";
-import { outside, pieces, sentences, shownLength, texOf } from "./math-spans";
+import { outside, sentences, shownLength } from "./math-spans";
 import { findQuote } from "./quotes";
-import {
-  capital,
-  emptyShort,
-  type ExplanationView,
-  type LitValue,
-  type LitWords,
-  type Slip,
-  type Stop,
-  type WorkLine,
-} from "./view";
+import { capital, type ExplanationView, type LitValue, type LitWords, type Stop } from "./view";
 
 /** What an explanation needs of its question: the words, the figure and the choices as shown. */
 export type ExplainedQuestion = Pick<
@@ -176,21 +158,7 @@ export function choiceNamed(
   return begins.length === 1 ? begins[0].letter : null;
 }
 
-const TRAILS = /(?:;|,\s+(?:which|so|leaving|giving|making)\b|\s+\()/;
-
-/** A reason in a few words: its first sentence, without "this is" in front or the aside behind. */
-export function fewWords(reason: string): string {
-  let s = (sentences(reason)[0] ?? reason).trim().replace(/[.]$/, "");
-  s = s
-    .replace(/^(?:this|that|it)\s+(?:is|comes from|would be|results from)\s+(?=\S)/i, "")
-    .replace(/^this\s+(?=(?!was\b|has\b|choice|answer|option|word|value|number)[a-z]+s\b)/i, "")
-    .replace(/^because\s+/i, "");
-  const cut = outside(s, TRAILS);
-  if (cut > 18 && shownLength(s) > 60) s = s.slice(0, cut);
-  return capital(s.trim());
-}
-
-const slipOf = (reason: string): Slip => ({ few: fewWords(reason), full: capital(reason.trim()) });
+const slipOf = (reason: string): string => capital(reason.trim());
 
 /** "\(17\): this adds 3" or "Faster in cities: the text says": the name, then the reason. */
 function namedReason(line: string): { name: string; why: string } | null {
@@ -204,8 +172,8 @@ function slipsOf(
   q: Question,
   correct: string,
   perChoice: Readonly<Record<string, string | undefined>> | null
-): { slips: Partial<Record<string, Slip>>; unplaced: string[] } {
-  const slips: Partial<Record<string, Slip>> = {};
+): { slips: Partial<Record<string, string>>; unplaced: string[] } {
+  const slips: Partial<Record<string, string>> = {};
   const unplaced: string[] = [];
   const place = (name: string, why: string, line: string) => {
     const letter = choiceNamed(name, q.answer_choices);
@@ -295,70 +263,6 @@ function litValues(stops: readonly Stop[], q: Question): LitValue[] {
   return out.length <= 6 ? out : [];
 }
 
-// ---- the short view ----
-
-const RELATION = /(?:^|[^\\a-z])(?:=|<|>)|\\(?:leq?|geq?|approx|neq?|lt|gt)(?![a-z])|[≤≥≈≠]/;
-
-/** The line of work a math step ends on, and what was done to get it. */
-function workOf(s: Stop): WorkLine | null {
-  const lines = pieces(s.text).filter((p) => p.math && RELATION.test(texOf(p.text)));
-  const own = s.math.filter((m) => RELATION.test(m));
-  const tex = own.length ? own[own.length - 1] : lines.length ? texOf(lines[0].text) : null;
-  if (!tex || tex.length > 90 || /\\begin|\\\\/.test(tex)) return null;
-  const name = s.lead ? s.text.slice(0, s.lead).replace(/[.:]$/, "") : null;
-  return { math: tex, why: name && shownLength(name) <= 44 ? name : null };
-}
-
-/** Where the last step comes out ("$-14 = 7u$, so $u = -2$"), when its line of work stops short of it. */
-function comesOut(s: Stop | undefined, after: WorkLine | undefined): WorkLine[] {
-  if (!s || !after || s.math.length) return [];
-  const math = pieces(s.text).filter((p) => p.math);
-  const end = math.length > 1 ? texOf(math[math.length - 1].text) : "";
-  const letterIs = /^[A-Za-z](?:_\{?\w+\}?)?\s*=\s*\S/;
-  return letterIs.test(end) && end !== after.math && !letterIs.test(after.math)
-    ? [{ math: end, why: null }]
-    : [];
-}
-
-/** A step's own words without its name, as one or two sentences. */
-function sayOf(s: Stop | undefined): string | null {
-  if (!s) return null;
-  const all = sentences(s.text.slice(s.lead).trim() || s.text);
-  let say = "";
-  for (const one of all) {
-    if (say && shownLength(say + one) > 200) break;
-    say += one;
-    if (shownLength(say) > 110) break;
-  }
-  return capital(say.trim()) || null;
-}
-
-/** A step's last sentence: where its reasoning comes out. */
-function closing(s: Stop | undefined): string | null {
-  const all = s ? sentences(s.text.slice(s.lead).trim()) : [];
-  return all.length ? capital(all[all.length - 1].trim()) : null;
-}
-
-/** "Text 1 says ..." and "Text 2 says ...", each in a sentence of its own. */
-function textIdeas(stops: readonly Stop[]) {
-  const all = stops.flatMap((s) =>
-    s.label === "Text 1" || s.label === "Text 2"
-      ? [`${s.label} ${s.text}`]
-      : sentences(s.text.slice(s.lead).trim())
-  );
-  const about = (one: string, other: string) =>
-    all.find((t) => t.includes(one) && !t.includes(other))?.trim() ?? null;
-  const first = about("Text 1", "Text 2");
-  const second = about("Text 2", "Text 1");
-  return first && second && shownLength(first) <= 220 && shownLength(second) <= 220
-    ? {
-        first: { label: "Text 1", text: first },
-        link: { word: null, means: null },
-        second: { label: "Text 2", text: second },
-      }
-    : null;
-}
-
 export function viewFromText(
   q: Question,
   review: {
@@ -366,8 +270,7 @@ export function viewFromText(
     explanation_per_choice?: unknown;
     desmos_strategy?: string | null;
     correct_answer: string;
-  },
-  layout: ExplanationLayout
+  }
 ): ExplanationView | null {
   const source = review.explanation_text?.trim();
   if (!source) return null;
@@ -386,67 +289,9 @@ export function viewFromText(
   const right = q.answer_choices.find((c) => c.letter === review.correct_answer)?.choice_text;
   const words = litWords(stops, q, right);
   const values = litValues(stops, q);
-  const last = numbered[numbered.length - 1];
-  const short = { ...emptyShort };
-  switch (layout) {
-    case "grammar":
-      short.rule = rule ? sayOf(rule) : null;
-      short.sentence = right ? filledSentence(q, right) : null;
-      if (!short.rule) short.say = sayOf(last);
-      break;
-    case "word":
-      short.sentence = right ? (filledSentence(q, right) ?? wordInSentence(q, right)) : null;
-      short.say = sayOf(last ?? rule);
-      break;
-    case "transition":
-      short.ideas = right ? transitionIdeas(q, right) : null;
-      // the two ideas are drawn; what is left to say is how the first step sums them up
-      short.say = short.ideas ? closing(numbered[0]) : sayOf(last);
-      break;
-    case "texts":
-      short.ideas = textIdeas(stops);
-      short.say = sayOf(last);
-      break;
-    case "notes":
-      short.goal = goalOf(q);
-      short.say = sayOf(last);
-      if (right) words.push(...notesUsed(q, right).map((quote) => ({ quote, stop: null })));
-      break;
-    case "data":
-      short.values = values.length > 1 ? values.slice(0, 4) : [];
-      // what the claim needs, then the numbers that show it
-      short.say = sayOf(short.values.length ? numbered[0] : last);
-      break;
-    case "reading":
-      short.quotes = words
-        .map((w) => w.quote.replace(/[.,;:]$/, ""))
-        .filter((quote) => quote.length <= 170)
-        .slice(0, 2);
-      short.say = sayOf(last);
-      break;
-    case "math": {
-      const work = numbered.flatMap((s) => workOf(s) ?? []);
-      if (work.length < 5 && last && workOf(last))
-        work.push(...comesOut(last, work[work.length - 1]));
-      // two lines or more tell the story; one line alone is said in words
-      short.work = work.length > 1 && work.length <= 5 ? work : [];
-      // the last step's words finish what the lines leave open
-      if (!short.work.length || (last && !workOf(last))) short.say = sayOf(last);
-      if (!short.work.length) {
-        short.values = values.length > 1 ? values.slice(0, 4) : [];
-      }
-      break;
-    }
-  }
-  if (q.answer_format !== "multiple_choice") {
-    const said = blocks.find((b) => b.kind === "answer");
-    short.answer = said && said.kind === "answer" ? said.text : review.correct_answer;
-  }
-  // nothing short to say: the whole text is shown instead
-  if (!short.say && !short.rule && !short.work.length) return null;
+  if (right) words.push(...notesUsed(q, right).map((quote) => ({ quote, stop: null })));
   return {
-    layout,
-    short,
+    say: null,
     stops,
     slips,
     words,

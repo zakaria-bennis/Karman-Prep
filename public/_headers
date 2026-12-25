@@ -9,9 +9,20 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
-# The film behind the portals and the quiz (public/film): a place of it is asked for again each time the
-# film comes round, so it must come from the browser's own copy, with no question to the network
-/film/*
+# The valley behind the marketing site (public/valley, src/lib/valley)
+/valley/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The pictures and letters in our emails (public/mail, src/lib/mail). A mail program fetches the letters from
+# its own address, so they are open to any.
+/mail/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+  Access-Control-Allow-Origin: *
+
+# The live places behind the portals and the quiz (public/places, src/lib/places)
+/places/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 

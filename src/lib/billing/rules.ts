@@ -197,3 +197,10 @@ export function schoolSeatEndsAt(school: {
   if (!r || !SCHOOL_PAYING.has(r.status) || !r.currentPeriodEnd) return freeEnd;
   return Date.parse(r.currentPeriodEnd) > Date.parse(freeEnd) ? r.currentPeriodEnd : freeEnd;
 }
+
+/** Stripe answered that it has no such thing (a made-up id, another account's), as opposed to not
+ *  answering at all. */
+export const notAtStripe = (e: unknown): boolean => {
+  const err = e as { code?: string; statusCode?: number } | null;
+  return err?.code === "resource_missing" || err?.statusCode === 404;
+};

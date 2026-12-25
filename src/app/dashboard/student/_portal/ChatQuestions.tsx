@@ -64,6 +64,14 @@ const Whole = ({ children }: { children: ReactNode }) => {
   return frame ? createPortal(children, frame) : null;
 };
 
+/** The way out for a screen reader on a phone, which has no Escape and cannot press outside. Never
+ *  seen, and no Tab stop. */
+const Close = ({ onLeave }: { onLeave: () => void }) => (
+  <button type="button" className={styles.hidden} tabIndex={-1} onClick={onLeave}>
+    Close
+  </button>
+);
+
 export function Card({ q, full = false }: { q: Shared; full?: boolean }) {
   return (
     <span className={styles.card} data-side={q.section === "Math" ? "math" : "rw"}>
@@ -141,6 +149,7 @@ export function QuestionPicker({
               </li>
             ))}
           </ul>
+          <Close onLeave={onLeave} />
         </div>
       </div>
     </Whole>
@@ -177,6 +186,7 @@ export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void })
             ))}
           </ol>
           <p className={styles.hint}>The answer isn&rsquo;t shown here.</p>
+          <Close onLeave={onLeave} />
         </div>
       </div>
     </Whole>

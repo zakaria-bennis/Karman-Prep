@@ -1,5 +1,8 @@
 // The faces of the home page and of every page in its world (SitePage's "lit" frame). Young Serif for headlines, the same face as the portal's greeting, and Caveat
 // for the handwritten promise note. Everything else, numbers included, stays in Hanken Grotesk (SitePage.tsx).
+// Young Serif's own digits hang below the line and differ in height (3, 4 and 9 dropped, 0 and 1 small).
+// The founder wants plain, level ones (2026-12-22), so our copy of the file has the face's level digits
+// as its default; nothing has to ask for them in CSS.
 import localFont from "next/font/local";
 
 export const youngSerif = localFont({

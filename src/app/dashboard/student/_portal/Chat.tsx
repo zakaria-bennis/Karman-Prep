@@ -120,6 +120,7 @@ export default function Chat({
   alone,
   onTrail,
   openWith = null,
+  peer = "Classmate",
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
@@ -128,6 +129,8 @@ export default function Chat({
   /** Open on the private chat with this person (clerk id, and the name to show if the chat is new),
    *  begun if there is none yet: the tutor portal's Message on a student's page. */
   openWith?: { id: string; name: string } | null;
+  /** Who the other person in a private chat is: a tutor's are their students. */
+  peer?: "Classmate" | "Student";
 }) {
   const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
@@ -144,7 +147,8 @@ export default function Chat({
     let stop: (() => void) | null = null;
     let gone = false;
     setFailed(false);
-    void connectLive()
+    setTried(false);
+    void connectLive(() => gone)
       .catch(() => "failed" as const)
       .then((s) => {
         if (s === "failed") {
@@ -309,6 +313,8 @@ export default function Chat({
             presence={presence}
             paused={paused}
             live={live}
+            ready={!live || tried}
+            peer={peer}
           />
         </div>
       )}

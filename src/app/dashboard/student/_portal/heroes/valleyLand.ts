@@ -1,9 +1,9 @@
 // The land behind the Library's two halves (founder, 2026-12-23: "a lot nicer, more interesting, captivating"):
-// the site's own drawn valley (src/lib/valley/shader.ts), seen twice in one picture. Reading and Writing is the
+// a drawn valley (landShader.ts), seen twice in one picture. Reading and Writing is the
 // flower meadow as the sun goes down; Math is the same country at night, a lake under the northern lights, where
 // the observatory stands (observatory.ts). Each point of the picture is only ever one of the two, so it costs what one
 // valley costs.
-import { FRAG } from "@/lib/valley/shader";
+import { FRAG } from "./landShader";
 import { NIGHT_IN_WATER } from "./nightSky";
 
 const swap = (src: string, from: string, to: string) => {

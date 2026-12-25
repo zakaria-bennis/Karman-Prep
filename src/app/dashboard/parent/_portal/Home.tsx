@@ -171,7 +171,7 @@ function Next() {
         <button
           type="button"
           className={`${kit.quiet} ${styles.fill}`}
-          onClick={() => ask({ kind: "book_session" })}
+          onClick={() => ask({ kind: "book" })}
         >
           Book a session
         </button>

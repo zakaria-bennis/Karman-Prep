@@ -10,9 +10,9 @@
 //
 // Usage: node scripts/dev/glass-tints-shots.mjs [baseUrl] [outDir] [tints]
 //   tints: a comma list (default all six). MODES, SIZES narrow the run; CITY=1 measures the
-//   challenge question's thinner glass over its city instead. FILM=03 plays that one place of the
-//   film behind the glass (public/film/<mode>-<size>-03.mp4) with motion left on, so the glass is
-//   measured over every place and not only over the film's still picture. Writes <outDir>/<tint>-<mode>-<size>-<shot>.png and
+//   challenge question's thinner glass over its city instead. PLACE=1 shows that one of the
+//   portal's places (its number in src/lib/places/places.ts), alive, behind the glass, and not only its
+//   still picture. Writes <outDir>/<tint>-<mode>-<size>-<shot>.png and
 //   <outDir>/contrast.json; exits 1 if any line is under WCAG AA.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -21,7 +21,7 @@ import sharp from "sharp";
 const base = process.argv[2] ?? "http://localhost:3466";
 const out = process.argv[3] ?? "tmp/glass-tints";
 const tints = (process.argv[4] ?? "frost,blue,rose,green,purple,teal").split(",");
-const film = process.env.FILM;
+const place = process.env.PLACE;
 mkdirSync(out, { recursive: true });
 
 const SIZES = [
@@ -218,8 +218,8 @@ async function open(page, query) {
   }
   await page.waitForSelector("[data-quiz-shell]", { timeout: 60000 });
   await page.addStyleTag({ content: HIDE_DEV });
-  // the world behind the glass is up: the film's still picture, or with FILM its first frame
-  if (film) await page.waitForSelector(".kp-backdrop[data-painted]", { timeout: 30000 });
+  // the world behind the glass is up: the place's still picture, or with PLACE its first live one
+  if (place) await page.waitForSelector(".kp-backdrop[data-painted]", { timeout: 30000 });
   await page.waitForTimeout(2600);
 }
 
@@ -234,19 +234,22 @@ for (const tint of tints) {
         isMobile: size === "phone",
         deviceScaleFactor: size === "desktop" ? 1 : 2,
         colorScheme: mode,
-        reducedMotion: film ? "no-preference" : "reduce",
+        reducedMotion: place ? "no-preference" : "reduce",
       });
-      // a driven browser keeps the film's still picture unless the page asks (lib/film/stage.ts)
-      if (film) await ctx.addInitScript(() => (window.kpFilmInTests = true));
-      if (film)
-        await ctx.route(/\/film\/(day|night)-(desktop|phone)-\d\d\.mp4/, (route) =>
-          route.continue({
-            url: route
-              .request()
-              .url()
-              .replace(/\d\d\.mp4/, `${film}.mp4`),
-          })
-        );
+      // a driven browser keeps the place's still picture unless the page asks (lib/places/stage.ts)
+      if (place)
+        await ctx.addInitScript((n) => {
+          window.kpPlaceInTests = true;
+          const set = () => document.documentElement?.setAttribute("data-kp-place", n);
+          new MutationObserver((_, o) => (set(), document.body && o.disconnect())).observe(
+            document,
+            {
+              childList: true,
+              subtree: true,
+            }
+          );
+          sessionStorage.setItem("karman:valley-soft", "1");
+        }, place);
       const page = await ctx.newPage();
       const night = mode === "dark" ? "1" : "0";
       // CITY=1: the challenge question's thinner glass over its city, the answering screens only

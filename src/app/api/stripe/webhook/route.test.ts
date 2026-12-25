@@ -42,7 +42,9 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
   },
 }));
-vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
+vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
+const ended = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/mail/billing", () => ({ planEnded: ended }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
 vi.mock("@/lib/reserve/service", () => ({
@@ -98,7 +100,7 @@ vi.mock("@/lib/supabase/server", () => ({
             if (store && updating) {
               const row = store.get(key);
               if (row) store.set(key, { ...row, ...change });
-              return { data: row ? { id: key } : null, error: m.error };
+              return { data: row ? { ...row, id: key } : null, error: m.error };
             }
             if (store) return { data: store.get(key) ?? null, error: null };
             if (updating)
@@ -185,6 +187,15 @@ it.each(events.filter((e) => e !== "customer.subscription.deleted"))(
   }
 );
 describe("a subscription that ends", () => {
+  it("tells the person whose plan it was, once its row says so", async () => {
+    const sub = subscription();
+    const row = { user_id: "clerk_fixture", plan_id: "tutor-affiliate" };
+    m.store = new Map([[String(sub.id), row]]);
+    ended.mockClear();
+    setEvent("customer.subscription.deleted", sub);
+    expect((await POST(request())).status).toBe(200);
+    expect(ended).toHaveBeenCalledWith(expect.objectContaining(row), sub.id);
+  });
   it("a Cohort installment schedule (never a row) is acknowledged, with nothing written or warned", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     setEvent(
@@ -388,9 +399,8 @@ it.each([
   expect(m.welcome).not.toHaveBeenCalled();
 });
 it("welcomes a new student plan by email, and never a tutor's plan", async () => {
-  m.email = "mari@example.com";
   expect((await POST(request())).status).toBe(200);
-  expect(m.welcome).toHaveBeenCalledWith(expect.objectContaining({ to: "mari@example.com" }));
+  expect(m.welcome).toHaveBeenCalledTimes(1);
   m.welcome.mockClear();
   setEvent(
     "customer.subscription.created",

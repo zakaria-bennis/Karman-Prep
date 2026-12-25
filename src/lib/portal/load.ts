@@ -37,7 +37,8 @@ import { loadEntry } from "@/lib/score-reports/entry";
 import { loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { keptDaysRead } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
-import { loadHomework, workshopOf } from "./homework";
+import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
+import { loadHomework, sessionsOf, workshopOf } from "./homework";
 import { loadStudyPlan } from "@/lib/study-plan/store";
 import { loadLessonProgress } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
@@ -320,8 +321,8 @@ export function startPortalReads(
       (from, to) =>
         db
           .from("exam_responses")
-          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(student_id)")
-          .eq("exam_sittings.student_id", clerkId)
+          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(completed_at)")
+          .eq("student_id", clerkId)
           .not("exam_sittings.completed_at", "is", null)
           .not("answer", "is", null)
           .order("sitting_id", { ascending: true })
@@ -402,6 +403,13 @@ export async function loadPortalData(
   const calendarRead = ctx.showCalendar
     ? loadCalendar(ctx, nowMs).catch(() => null)
     : Promise.resolve(null);
+  // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar
+  const ownSessionsRead =
+    plan === "practice"
+      ? ownSessionsOfStudent(ctx.userId, new Date(nowMs - 2 * 3_600_000).toISOString()).catch(
+          () => []
+        )
+      : Promise.resolve([]);
   const scheduleRead =
     plan === "private"
       ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
@@ -554,8 +562,9 @@ export async function loadPortalData(
     proficientNow: Object.values(skills).filter((s) => s.level === TOP_LEVEL).length,
   });
 
-  const [calendar, challengeToday, usage, satDates, settings] = await Promise.all([
+  const [calendar, ownSessions, challengeToday, usage, satDates, settings] = await Promise.all([
     calendarRead,
+    ownSessionsRead,
     early.challengeToday,
     usageRead,
     early.satDates,
@@ -569,11 +578,13 @@ export async function loadPortalData(
     dailyDone: doneToday(daily, nowMs),
     challengeDone: challengeToday >= CHALLENGE_SUBJECTS.length,
   };
-  const [drawSittings, homework, schedule, rewards, generatedAdmin, entry, proGuarantee] =
+  const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
     await Promise.all([
       early.sittings,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
-      plan === "practice" && !ctx.hasTutor
+      plan === "practice" &&
+      !ctx.hasTutor &&
+      (ownSessions.length === 0 || ["pro", "free"].includes(ctx.plan.id))
         ? // Pro and Free have their own study plan; a school seat or a tutor's code has neither
           ctx.plan.id === "pro" || ctx.plan.id === "free"
           ? loadStudyPlan(
@@ -603,6 +614,10 @@ export async function loadPortalData(
         ? loadProGuarantee(ctx.clerkId, new Date(nowMs)).catch(() => null)
         : null,
     ]);
+  const homework = setWork && {
+    ...setWork,
+    classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
+  };
   const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])

@@ -4,7 +4,7 @@ import { madeUp } from "@/lib/student-profile/made-up";
 import { classFindings, findingsOf, homeworkFrom, names, type SkillFinding } from "./findings";
 
 const of = (hidden: Parameters<typeof madeUp>[0], seed = 4) =>
-  findingsOf({ first: "Theo", answers: madeUp(hidden, seed), levels: {} });
+  findingsOf({ answers: madeUp(hidden, seed), levels: {} });
 
 const skill = (over: Partial<SkillFinding>): SkillFinding => ({
   id: "rw-main-idea",
@@ -20,25 +20,21 @@ const skill = (over: Partial<SkillFinding>): SkillFinding => ({
 });
 
 describe("findings", () => {
-  it("names a habit with the student's own numbers and one thing to do", () => {
-    const guess = of("guesses").habits.find((h) => h.id === "guesses");
-    expect(guess?.says).toMatch(/^\d+ of the last \d+ answers look like guesses\.$/);
-    expect(guess?.todo).toBeTruthy();
-    const change = of("changes-hurt").habits.find((h) => h.id === "changes-hurt");
-    expect(change?.pairs[0].value).toBe(1);
-    expect(change?.pairs[1].value).toBeLessThan(1);
+  it("names the habit that costs the most", () => {
+    expect(of("guesses").habit).toBe("guesses");
+    expect(of("changes-hurt").habit).toBe("changes-hurt");
   });
 
-  it("says nothing about habits from a handful of answers", () => {
-    const f = findingsOf({ first: "Theo", answers: madeUp("guesses", 4).slice(0, 20), levels: {} });
-    expect(f.habits).toEqual([]);
+  it("names no habit from a handful of answers", () => {
+    const f = findingsOf({ answers: madeUp("guesses", 4).slice(0, 20), levels: {} });
+    expect(f.habit).toBeNull();
     expect(f.answers).toBe(20);
   });
 
   it("is empty for a student who has not started", () => {
-    expect(findingsOf({ first: "Jonah", answers: [], levels: {} })).toEqual({
+    expect(findingsOf({ answers: [], levels: {} })).toEqual({
       teach: [],
-      habits: [],
+      habit: null,
       answers: 0,
     });
   });
@@ -51,13 +47,6 @@ describe("findings", () => {
       expect(t.says && t.todo).toBeTruthy();
       expect(t.missed).toBeLessThanOrEqual(t.of);
     }
-  });
-
-  it("never writes an em dash or accuses", () => {
-    for (const h of ["guesses", "slips", "fades", "timed-gap", "blanks", "runs-out"] as const)
-      for (const f of of(h).habits) {
-        expect(f.says + f.todo).not.toMatch(/\u2014|cheat/i);
-      }
   });
 });
 
@@ -90,5 +79,32 @@ describe("a class", () => {
     expect(names(["Ada", "Sam"])).toBe("Ada and Sam");
     expect(names(["Ada", "Sam", "Nina"])).toBe("Ada, Sam and Nina");
     expect(names(["Ada", "Sam", "Nina", "Luca", "Jo"])).toBe("Ada, Sam and 3 more");
+  });
+});
+
+describe("what was noticed under a question or in a session", () => {
+  const noted = {
+    id: "1",
+    skillId: "m-circle-equations",
+    kind: "mix-up" as const,
+    note: "uses the diameter where the radius is needed",
+    source: "session" as const,
+    times: 1,
+    lastOn: "2027-01-10",
+  };
+  const of = (notes: (typeof noted)[]) =>
+    findingsOf({ answers: [], levels: {}, notes, today: "2027-01-12" }).teach;
+  it("is the thing to teach, in its own words, even before any answers", () => {
+    expect(of([noted])).toMatchObject([
+      {
+        id: noted.skillId,
+        says: "Uses the diameter where the radius is needed",
+        todo: "Go back over it together",
+      },
+    ]);
+    expect(of([])).toEqual([]);
+  });
+  it("is gone once it is old", () => {
+    expect(of([{ ...noted, lastOn: "2026-11-01" }])).toEqual([]);
   });
 });

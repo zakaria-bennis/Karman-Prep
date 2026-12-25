@@ -15,22 +15,28 @@ import { SPRING, useShellMotion } from "./motion";
 const COLORS: HighlightColor[] = [1, 2, 3];
 /** The pane's width with a note open, for keeping it inside the page. */
 export const MENU_WIDTH = 292;
-/** The pane's height with its one row (colours, Note, Remove): 44 px buttons and 5 px of glass. */
-export const MENU_HEIGHT = 54;
+/** The pane's height with its one row (colours, Note, Remove): 44 px buttons and 5 px of glass; with a line of a note
+ *  under it; and with two. */
+const HEIGHT = { row: 54, line: 102, note: 124 };
+/** Where the pane can go: its foot `over` the highlight, where `room` px are free, or its top `under` the block. */
+export type Place = { room: number; over: number; under: number };
+/** Above the highlight wherever it fits, so the lines read next stay clear. A note takes one line where there is no
+ *  room for two, and goes under the text where there is none for one: never under the top bar (2026-12-24). */
+export function fit({ room, over, under }: Place, noting: boolean) {
+  const below = room < (noting ? HEIGHT.line : HEIGHT.row);
+  return { below, top: below ? under : over, lines: below || room >= HEIGHT.note ? 2 : 1 };
+}
 
 export function HighlightMenu({
   id,
   left,
-  top,
-  below,
+  place,
   byKey,
   onClose,
 }: {
   id: number;
   left: number;
-  top: number;
-  /** Under the whole block of text, when there is no room above the highlight (AnnotationLayer). */
-  below: boolean;
+  place: Place;
   /** Opened from the keyboard: focus goes into the pane. */
   byKey: boolean;
   onClose(): void;
@@ -42,6 +48,7 @@ export function HighlightMenu({
   const wantFocus = useRef(false);
   const highlight = ctx?.highlights.find((h) => h.id === id);
   const [noting, setNoting] = useState(!!highlight?.note);
+  const { below, top, lines } = fit(place, noting);
   // The pane stays on the page's card of glass, which is drawn --pane-gap in from the pane's edges:
   // its real width (the row of colours, Note and Remove, or the note's box) is measured once it is
   // there, and the pane moves left as far as it must.
@@ -143,7 +150,7 @@ export function HighlightMenu({
           className={styles.note}
           aria-label="Note"
           placeholder="Write a note"
-          rows={2}
+          rows={lines}
           maxLength={500}
           value={highlight.note ?? ""}
           onChange={(e) => ctx.note(id, e.target.value)}

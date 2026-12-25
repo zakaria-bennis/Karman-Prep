@@ -33,8 +33,8 @@ The site is live at karmanprep.com on Cloudflare Workers, with no paying users y
 
 - Load the `impeccable` skill first. Use Mobbin for reference screens and 21st.dev for components.
 - The feeling is Studio Ghibli: hand-painted, soft, quietly magical. Behind the marketing site and the
-  guided forms is the drawn valley (`src/lib/valley/`); behind the portals, quizzes and exams is the film
-  (`src/lib/film/`). Details are in `PRODUCT.md`.
+  guided forms is the live 3D valley (`src/lib/valley/`); behind the portals, quizzes and exams are
+  our own live places, made from real scans (`src/lib/places/`). Details are in `PRODUCT.md`.
 - No AI-generated images on the site. Draw in code, or use a real photo, logo or open-licence
   illustration.
 - Watch every animation before showing it (`scripts/dev/motion-sheet.mjs`). Look at full-size

@@ -1,9 +1,9 @@
 "use client";
-// An explanation's own figure, in stages (schema.ts): finished in the short view, and drawn up to the step
-// in hand in the steps (Walk.tsx). Each stage is a whole figure in the same frame. They lie one on another
+// An explanation's own figure, in stages (guide-schema.ts), where the question's figure stands: drawn up to
+// the step in hand. Each stage is a whole figure in the same frame. They lie one on another
 // and the next comes up over the last, so only what is new is seen to arrive.
 import { useRef } from "react";
-import type { ExplanationView } from "@/lib/explanations/view";
+import type { Guide } from "@/lib/explanations/guide";
 import { ExplanationFigure } from "../ExplanationFigure";
 import styles from "./explain.module.css";
 import { useCloseCrop } from "./use-close-crop";
@@ -12,7 +12,7 @@ export function StagedFigure({
   stages,
   stop = null,
 }: {
-  stages: ExplanationView["stages"];
+  stages: Guide["stages"];
   /** The step in hand; null shows the finished figure. */
   stop?: number | null;
 }) {
