@@ -1,5 +1,5 @@
 "use client";
-// The skills tile's picture (founder, 2026-12-21): a sheet of 72 tiles. Each skill the student has
+// The skills tile's picture (founder, 2026-12-21): 72 tiles, one a skill. Each skill the student has
 // proven (every level check question on it right) is a window: the film playing behind the whole
 // page shows through it, sharp, where everything round it is frosted. The rest stay closed tiles.
 // It is a canvas that copies, every frame it is on screen, the part of the film that lies behind
