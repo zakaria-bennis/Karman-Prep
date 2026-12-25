@@ -11,7 +11,7 @@ import numpy as np
 poppy = importlib.import_module("deserts-poppy")
 quiver = importlib.import_module("deserts-quiver")
 desert = importlib.import_module("deserts-kit")
-GREEN, GOLD, STRAW = np.array((0.158, 0.186, 0.106)), np.array((0.26, 0.235, 0.085)), np.array((0.40, 0.285, 0.150))
+GREEN, GOLD, STRAW = np.array((0.182, 0.204, 0.126)), np.array((0.26, 0.235, 0.085)), np.array((0.40, 0.285, 0.150))
 SIDES = 92  # leaflets along each side of a leaf
 
 
