@@ -125,7 +125,7 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
   const line =
     plan === "free"
       ? `Free plan: ${FREE_PLAN.questionLimit} questions, 1 full-length exam and the daily challenge.`
-      : plan === "pro"
+      : PLAN_NAMES[plan] === "Pro"
         ? "You're a pro."
         : `You're on ${PLAN_NAMES[plan]}.`;
   return (

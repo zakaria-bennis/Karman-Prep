@@ -48,11 +48,17 @@ describe("the welcome's SAT question", () => {
 
   it("speaks to a Pro student as a pro, and names any other plan", () => {
     show("2027-05-01");
-    expect(screen.getByText("You're a pro.")).toBeTruthy();
-    cleanup();
-    m.portal = { ...(m.portal as object), planId: "cohort" };
-    render(<Welcome paid={false} onDone={() => {}} />);
-    expect(screen.getByText("You're on Cohort.")).toBeTruthy();
+    const said = {
+      pro: "You're a pro.",
+      practice: "You're a pro.",
+      cohort: "You're on 9-week Cohort.",
+    };
+    for (const [planId, line] of Object.entries(said)) {
+      cleanup();
+      m.portal = { ...(m.portal as object), planId };
+      render(<Welcome paid={false} onDone={() => {}} />);
+      expect(screen.getByText(line)).toBeTruthy();
+    }
   });
 
   it("does not ask on the test day itself (00:30 and 23:30 Central): the date is still theirs", () => {
