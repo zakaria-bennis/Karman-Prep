@@ -45,7 +45,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
-| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56, 57 and 58 approved, 59 built (Dec 25) |
+| 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | 56 to 59 approved (Dec 25), 51 waits for his pick |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
@@ -165,8 +165,8 @@ He went through a page of before and after pictures. Everything not named here h
     that stays: a student can still pass answers on by other means.
   - What a tutor reads about a student is worked out as before, without the exams.
 - The dark mode card of the exam results and the level check is midnight blue, no longer violet (his pick of three,
-  2026-12-25). Its rows are mirrored glass that reflects the sky film (his pick, "the third option"; `Mirror.tsx`,
-  `lib/film/mirror.ts`): color only in the number, since rows full of color pulled the eye off the button. The glass keeps the
+  2026-12-25). Its rows are mirrored glass that reflects the live place behind it (his pick, "the third option"; `Mirror.tsx`,
+  `lib/glass/mirror.ts`): color only in the number, since rows full of color pulled the eye off the button. The glass keeps the
   sky's light but not its pink, so no purple comes back.
 - Found on the way: Safari on an iPhone hid the sky film on every start or ending page long enough to scroll. Fixed in
   `stage.module.css` and `endParts.module.css`.
