@@ -229,20 +229,22 @@ export function ActivityEnd({
   const [begun, setBegun] = useState(!transition);
   const [shown, setShown] = useState(false);
   const [home, setHome] = useState(false);
-  /** The answers light up one after another; `replayed` once the last one has. */
+  /** The answers light up one after another, after the cards' scene when there is one (founder, 2026-12-25);
+   *  `replayed` once the last one has. */
   const [light, setLight] = useState(false);
   const [replayed, setReplayed] = useState(false);
   const { share, big: bigText } = measure(view);
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
   const moves = movesOf(view);
-  /** The cards that changed metal: their scene plays over the ending, and then the pill has the new levels. */
+  /** The cards that changed metal: their scene plays once the score is in, and then the pill takes the new levels,
+   *  the coins fly and the answers light up. */
   const changed = moves.filter((m) => m.to !== m.from);
   const fact = factOf(view);
   const { burst, coins } = useCoins(
     { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },
     corner,
-    2.4,
-    begun
+    changed.length ? 0.8 : 2.4,
+    begun && (!changed.length || shown)
   );
   const next = nextFor(view, share, actions);
   /** The gap between one answer lighting up and the next: all of them within a second and a half. */
@@ -383,7 +385,7 @@ export function ActivityEnd({
         className={`${lib.library} ${hw.homework} ${o.page}`}
         ref={root}
         data-held={!begun || undefined}
-        data-light={light || undefined}
+        data-light={(changed.length ? shown : light) || undefined}
         data-activity={view.activity}
         style={{ "--ring": final } as CSSProperties}
       >

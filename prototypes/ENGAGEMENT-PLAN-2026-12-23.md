@@ -116,7 +116,8 @@ He went through a page of before and after pictures. Everything not named here h
     metal, the best ones, and See in 3D, which opens every card on the whole screen (`cards/SkillCards.tsx`): a ring in
     3D or a page in 2D with a switch, by domain. One card opens close, turns under a finger and shows its four metals. A
     picture of up to five cards can be shared or saved.
-  - A change of level is a scene before the ending (`play/CardChange.tsx`). One card is poured over in its new metal, up
+  - A change of level is a scene of its own (`play/CardChange.tsx`): the score, then the scene, then the coins fly and
+    the questions light up (his word, 2026-12-25; before, they lit up out of sight behind it). One card is poured over in its new metal, up
     or down; the first Bronze turns over once; several from a Daily 10 turn over side by side, the drops first. A press
     or a key skips it, and reduced motion leaves it out. Cards never break apart: he turned that down ("the pieces fell
     too softly").
