@@ -164,7 +164,7 @@ function CardsFlat({ moves, at, onNext }: Scene) {
         .fromTo(name.current, { scale: 0.96 }, { scale: 1.04, duration: 0.3 }, "<");
     else
       line
-        .to([card.current, name.current], { "--lit": 0.45, duration: 0.35 })
+        .fromTo([card.current, name.current], { "--lit": 1 }, { "--lit": 0.45, duration: 0.35 })
         .to(
           card.current,
           { rotationY: 180, y: 10, rotation: -5, scale: 0.92, duration: 0.7 },
@@ -190,7 +190,7 @@ function CardsFlat({ moves, at, onNext }: Scene) {
         <CardPic skill={m.skill} level={m.from} eager />
         <CardPic skill={m.skill} level={m.to} eager />
       </span>
-      <b ref={name} data-from={m.from} data-to={m.to}>
+      <b ref={name} data-from={m.from} data-to={m.to} data-long={m.skill.length > 20 || undefined}>
         {m.skill}
       </b>
     </div>

@@ -66,6 +66,10 @@
   text-wrap: balance;
 }
 
+.flat b[data-long] {
+  font-size: clamp(16px, min(4.4svh, 5vw), 32px);
+}
+
 .flat b[data-from="0"] {
   --old: #76829f;
 }
