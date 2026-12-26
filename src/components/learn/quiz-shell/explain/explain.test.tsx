@@ -134,9 +134,12 @@ describe("the explanation", () => {
     const outs = [["B"], ["B"], ["B", "C"]];
     const steps = guide.steps.map((s, i) => ({ ...s, out: outs[i] }));
     GUIDES.listed = { ...sample, guide: { ...guide, steps } };
-    const lists = stepsOf(showGuide("listed", true)).map((b) => !!b.querySelector("[data-out]"));
+    const shown = stepsOf(showGuide("listed", true));
     delete GUIDES.listed;
-    expect(lists).toEqual([true, false, true]);
+    expect(shown.map((b) => !!b.querySelector("[data-out]"))).toEqual([true, false, true]);
+    // the right choice turns green in the list of the last step, not before
+    const green = shown.map((b) => b.querySelector("[data-right]")?.textContent?.trim()[0] ?? "");
+    expect(green).toEqual(["", "", sample.correct]);
   });
 
   it("lists all four choices whenever it lists any, with the ruled-out ones dimmed", () => {

@@ -5,10 +5,14 @@
 /** "Hall's" and "said" with curly marks, also right after a title in italics. Left alone: feet and inches after a number (5'10"), and f'(x). Markup is
  *  shown as it is typed. */
 function curlyMarks(text: string): string {
-  return text
-    .replace(/(?<=\p{L}\p{L})'|(?<=\p{L})'(?=\p{L})|(?<=\d)'(?=s\b)|^'(?=\s|s\b)/gu, "’")
-    .replace(/(^|[\s([—–])"(?=[\p{L}\p{N}“‘[])/gu, "$1“")
-    .replace(/(?<=[\p{L}.,;:!?…)\]’])"/gu, "”");
+  return (
+    text
+      .replace(/(?<=\p{L}\p{L})'|(?<=\p{L})'(?=\p{L})|(?<=\d)'(?=s\b)|^'(?=\s|s\b)/gu, "’")
+      .replace(/(^|[\s([—–])"(?=[\p{L}\p{N}“‘[])/gu, "$1“")
+      // an opening mark that ends its piece, because the light starts on the next word
+      .replace(/(?<=[\s([—–])"$/u, "“")
+      .replace(/(?<=[\p{L}.,;:!?…)\]’])"/gu, "”")
+  );
 }
 
 const UNITS =
@@ -86,7 +90,8 @@ export function italicsOf(question: readonly (string | null | undefined)[]): str
   const spokenOf =
     terms.length > 1 ? terms : terms.filter((t) => t.startsWith("-") || times(question, t) > 1);
   return all.filter(
-    (t) => (/^\p{Lu}/u.test(t) && t.length > 2 && !both(t)) || spokenOf.includes(t)
+    // "Molloy", and "24 Hours of a Woman's Life"
+    (t) => (/^(?:\d+:? )?\p{Lu}/u.test(t) && t.length > 2 && !both(t)) || spokenOf.includes(t)
   );
 }
 
@@ -109,9 +114,15 @@ const times = (texts: readonly (string | null | undefined)[], word: string): num
 
 export function withItalics(text: string, names: readonly string[]): string {
   if (!names.length) return text;
-  // a guide may write the apostrophe of a title straight, where the question has a curly one
+  // a guide may write the apostrophe of a title straight, where the question has a curly one; and the last two
+  // words of a text are held together by an unbreakable space
   const any = names
-    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]"))
+    .map((n) =>
+      n
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/['’]/g, "['’]")
+        .replace(/[ \u00a0]/g, "[ \\u00a0]")
+    )
     .join("|");
   return text
     .split(/(\\\([\s\S]*?\\\))/)

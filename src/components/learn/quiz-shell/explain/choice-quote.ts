@@ -1,6 +1,6 @@
 // How a long choice is quoted in a step's list on the phone: the lit words, and enough of the words around them
 // to be read as what the choice says. Bare lit words mislead ("… equal to that in the sample …": what is?).
-import { printedLength } from "./choice-words";
+import { printedLength, tidy } from "./choice-words";
 
 /** Without the marks of italics, which are stored in two ways: <i>…</i> and [[i]]…[[/i]]. */
 const bare = (text: string) => text.replace(/<[^>]*>|\[\[\/?\w+\]\]/g, "");
@@ -71,26 +71,6 @@ function near(text: string, room: number, side: "end" | "start"): string {
   return all;
 }
 
-/** Words that promise more: a row that is cut does not end on one of them. "These canals cannot …" would even
- *  read as a denial. */
-const LOOSE = new RegExp(
-  `[\\s,;:]+(?:${[
-    "an?|the|this|that|these|those|its|their|his|her|our|your|my|any|some|no|each|every|such|both|either|neither",
-    "which|who|whose|what|when|where|why|how|whether|while|whereas|than|as|and|or|nor|but|if|because|since",
-    "although|though|unless|until|then|so|rather|more|most|less|very|also|only|even",
-    "of|to|in|on|at|by|for|from|with|without|into|about|between|under|over|during|after|before|among|against",
-    "through|like|is|are|was|were|be|been|has|have|had|do|does|did|can|could|may|might|must|will|would|shall",
-    "should|not|cannot|\\p{L}+n[’']t|he|she|they|we|there",
-  ].join("|")})$`,
-  "iu"
-);
-
-function tidy(words: string): string {
-  let all = words.trimEnd().replace(/[,;:]$/, "");
-  while (LOOSE.test(all)) all = all.replace(LOOSE, "");
-  return all;
-}
-
 /** The start of a stretch, cut off at `words`. A "not" that comes right after the cut stays in, with what it denies:
  *  "Goodall likely \u2026" would say the opposite of "Goodall likely does not share the view". */
 function cutAt(words: string, all: string): string {
@@ -107,6 +87,9 @@ function cutAt(words: string, all: string): string {
   return whole.replace(/[,;:]$/, "");
 }
 
+/** The mark that closes a quotation right after a lit piece, with the period or comma in front of it. */
+const closing = (gap: string) => gap.match(/^[.,;:]?["\u201D]/)?.[0] ?? "";
+
 /** What is printed around the lit pieces of a choice: before each one, and after the last. A row gets about
  *  `most` signs; the words before the first piece come first, since they say what the choice is about. */
 export function around(choice: string, pieces: readonly Span[], most = 110) {
@@ -115,7 +98,8 @@ export function around(choice: string, pieces: readonly Span[], most = 110) {
     if (!hasWords(gap)) return gap || " ";
     if (printedLength(gap) <= SHORT) return gap;
     const kept = reversal(gap);
-    return `\u00a0${DOTS} ${kept}`;
+    // two quotations do not read as one: the first keeps its closing mark, the second its opening mark
+    return `${closing(gap)}\u00a0${DOTS} ${kept || (gap.match(/["\u201C]$/)?.[0] ?? "")}`;
   });
   const front = bare(choice.slice(0, pieces[0].start));
   const back = bare(choice.slice(pieces.at(-1)!.end));
@@ -134,7 +118,9 @@ export function around(choice: string, pieces: readonly Span[], most = 110) {
     if (!words.includes(DOTS) || left <= SHORT / 2) return words;
     const more = near(gaps[i], left, "start");
     left -= more.length;
-    return more === gaps[i] ? more : `${cutAt(more, gaps[i])}${words}`;
+    if (more === gaps[i]) return more;
+    const start = cutAt(more, gaps[i]);
+    return `${start}${start ? words.slice(closing(gaps[i]).length) : words}`;
   });
   return {
     before: [`${cutBefore ? `${DOTS}\u00a0` : ""}${before.trimStart()}`, ...between],

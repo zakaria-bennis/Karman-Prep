@@ -190,7 +190,14 @@ describe("ranges of years", () => {
     expect(displayProse("the winter of 1980-81, 1914-1918, 1999-00")).toBe(
       "the winter of 1980–81, 1914–1918, 1999–00"
     );
-    for (const t of ["Form 990-15", "1995-1980", "1987-65", "555-2010-20", "2010-year"])
+    for (const t of [
+      "PSR J1654-2335",
+      "Form 990-15",
+      "1995-1980",
+      "1987-65",
+      "555-2010-20",
+      "2010-year",
+    ])
       expect(displayProse(t)).toBe(t);
   });
 });

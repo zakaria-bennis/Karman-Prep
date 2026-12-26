@@ -90,6 +90,27 @@ export function joined(words: string, choice: string): string {
   });
 }
 
+/** Words that promise more: a row that is cut does not end on one of them. "These canals cannot …" would even
+ *  read as a denial. */
+const LOOSE = new RegExp(
+  `[\\s,;:]+(?:${[
+    "an?|the|this|that|these|those|its|their|his|her|our|your|my|any|some|no|each|every|such|both|either|neither",
+    "which|who|whose|what|when|where|why|how|whether|while|whereas|than|as|and|or|nor|but|if|because|since",
+    "although|though|unless|until|then|so|rather|more|most|less|very|also|only|even",
+    "of|to|in|on|at|by|for|from|with|without|into|about|between|under|over|during|after|before|among|against",
+    "through|like|is|are|was|were|be|been|has|have|had|do|does|did|can|could|may|might|must|will|would|shall",
+    "should|not|cannot|\\p{L}+n[’']t|he|she|they|we|there",
+  ].join("|")})$`,
+  "iu"
+);
+
+/** Words that were cut off, without the loose ones at their end. */
+export function tidy(words: string): string {
+  let all = words.trimEnd().replace(/[,;:]$/, "");
+  while (LOOSE.test(all)) all = all.replace(LOOSE, "");
+  return all;
+}
+
 /** The first words of a long choice, with dots for the rest. Never cut inside a piece of math or a tag. */
 export function opening(choice: string, most = 90): string {
   if (printedLength(choice) <= most + 12) return choice;
@@ -108,12 +129,14 @@ export function opening(choice: string, most = 90): string {
   }
   return all.trimEnd() === choice.trimEnd()
     ? choice
-    : `${all.trimEnd().replace(/[.,;:]$/, "")}\u00a0…`;
+    : `${tidy(all.trimEnd().replace(/\.$/, ""))}\u00a0…`;
 }
 
-/** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
+/** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one, and the marks of italics
+ *  are not printed. */
 export const printedLength = (choice: string): number =>
-  choice
+  withoutTags(choice)
+    .replace(/\[\[\/?\w+\]\]/g, "")
     .replace(/\\(?:begin|end)\{[a-z]+\*?\}/g, "")
     .replace(/\\(?:left|right|[dt]?frac|text|mathrm|displaystyle|,|;|!|\(|\)|\[|\])/g, "")
     .replace(/\\[a-zA-Z]+/g, "x")

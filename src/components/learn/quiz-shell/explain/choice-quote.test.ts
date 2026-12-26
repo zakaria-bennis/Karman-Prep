@@ -39,6 +39,13 @@ describe("the words around the lit pieces of a long choice", () => {
       /^The crew of the shuttle Columbia and of the Atlas If/
     );
   });
+  it("keeps two quotations apart", () => {
+    const choice =
+      "The baker made the wedding cake to “win a prize” in response to the older and much larger shop across the wide street, one known for “cheap bread.”";
+    const row = quote(choice, "win a prize", "cheap bread");
+    expect(row).toMatch(/“win a prize”.*\u00a0… “cheap bread.”$/);
+    expect(row.match(/[“”]/g)).toHaveLength(4);
+  });
   it("fills a short gap and dots a long one", () => {
     expect(quote(long, "If the water", "in the northern lake is warm")).toContain(
       "If the water in the northern lake is warm"

@@ -90,8 +90,9 @@ export function displayDashes(text: string): string {
   );
 }
 
-/** "1980-81" and "1914-1918" with the dash of a range, as the graphs write it. One character for one. */
-const YEARS = /(?<![\d-])((?:1\d|20)\d\d)-(\d{4}|\d\d)(?![\d-])/g;
+/** "1980-81" and "1914-1918" with the dash of a range, as the graphs write it. One character for one. The
+ *  name of a star, "J1654-2335", is no range. */
+const YEARS = /(?<![\p{L}\d-])((?:1\d|20)\d\d)-(\d{4}|\d\d)(?![\d-])/gu;
 const yearRanges = (text: string): string =>
   text.replace(YEARS, (all, from: string, to: string) => {
     const later = to.length === 4 ? to > from : to > from.slice(2) || to === "00";

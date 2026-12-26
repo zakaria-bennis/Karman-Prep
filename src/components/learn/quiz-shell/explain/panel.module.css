@@ -90,12 +90,16 @@
 .head {
   display: flex;
   min-height: 44px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
 }
+/* never broken inside the word: what stands beside it takes more lines, or goes under it */
 .head h4 {
+  flex: none;
   font: 400 26px/1.15 var(--font-serif);
+  overflow-wrap: normal;
   letter-spacing: -0.01em;
 }
 /* ---- the explanation itself ---- */
@@ -131,6 +135,7 @@
 }
 /* said once, until the first tap */
 .hint {
+  flex: 1 1 150px;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
@@ -229,6 +234,7 @@
   .found [data-sentence] .tinted:is([data-tint="no"], [data-tint="bad"]):not([data-slant]) {
     text-decoration: none;
   }
+  .left [data-right],
   .found [data-right] > b {
     color: var(--quiz-correct, #22c36b);
   }
