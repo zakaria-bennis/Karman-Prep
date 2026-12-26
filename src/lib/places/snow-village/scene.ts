@@ -88,7 +88,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + warm * (noise(vec2(floor(at.x * 60.) * .13 + uTime * .013, floor(at.y * 40.) * .17)) - .5) * .7;
   float all = 0., fine = 0.;
 ${calls(CHIMNEYS, (c, own, much) => `  all += (1. - all) * ${much} * smoke(dir, far, ${c}, ${own});`)}
-  light = mix(light, mix(vec3(.150, .165, .200), vec3(.90, .84, .80), uLight), min(all, 1.) * .80);
+  light = mix(light, mix(vec3(.235, .235, .260), vec3(.90, .84, .80), uLight), min(all, 1.) * .80);
 ${calls(FIRS, (c, _, when) => `  fine = max(fine, powder(dir, far, ${c}, ${when}));`)}
   light = mix(light, mix(vec3(.13, .16, .21), vec3(1.05, .94, .84), uLight), fine * .5);
   light = mix(light, vec3(.090, .112, .158), veil(dir, far) * (1. - uLight)); // the sky has cleared by morning
