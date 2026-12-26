@@ -44,6 +44,8 @@ import { loadStudyPlan } from "@/lib/study-plan/store";
 import { loadLessonProgress } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
 import { readSittings } from "./mistakes";
+import { countsOf } from "./challenge-counts";
+import { readChallengeRuns } from "./challenge-reads";
 import { loadRewards } from "./rewards";
 import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
@@ -58,7 +60,7 @@ import {
   type ExamResponseRow,
 } from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
-import { readStored72 } from "@/lib/play/server/levels72";
+import { readStored72Read, type Stored72 } from "@/lib/play/server/levels72";
 import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -171,6 +173,14 @@ export function startPortalReads(
   // a Progress read that failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
   const lost = () => unread.add("progress");
+  // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished)
+  // are banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never
+  // waited on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
+  const rewards = quiet(
+    (own ? within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0) : Promise.resolve(0)).then(() =>
+      loadRewards(db, clerkId, nowMs)
+    )
+  );
   return {
     clerkId,
     nowMs,
@@ -187,7 +197,12 @@ export function startPortalReads(
     runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers", lost),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
-    saved72: quiet(readStored72(clerkId)),
+    saved72: quiet(
+      readStored72Read(clerkId).then((saved) => {
+        if (!saved) lost();
+        return saved ?? (new Map() as Stored72);
+      })
+    ),
     daily: quiet(dailyTenDays(clerkId)),
     // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and
     // these were cut off unordered, so a busy student's latest exam could drop out of the
@@ -310,14 +325,11 @@ export function startPortalReads(
       db.from("sat_dates").select("test_date").gte("test_date", today).order("test_date")
     ),
     sittings: quiet(readSittings(db, clerkId)),
-    // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished)
-    // are banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never
-    // waited on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
-    rewards: quiet(
-      (own ? within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0) : Promise.resolve(0)).then(() =>
-        loadRewards(db, clerkId, nowMs)
-      )
-    ),
+    rewards,
+    // what only the characters' challenges ask for, and only for the student: no other view shows them
+    challengeRuns: own
+      ? rewards.then((r) => readChallengeRuns(db, clerkId, r.unlocked)).catch(() => [])
+      : Promise.resolve([]),
     // admins only (users.role): original and generated counts per skill for the Library; slower
     // than ADMIN_COUNTS_WAIT_MS, the Library shows its usual counts and the read fills the cache
     // whose counts are null then: the viewer is still an admin (no Generated mark hidden, no student
@@ -613,6 +625,7 @@ export async function loadPortalData(
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, today) : null,
     schedule,
     rewards,
+    challenges: countsOf(await early.challengeRuns, runAnswers, rewards.multiplier.held),
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,

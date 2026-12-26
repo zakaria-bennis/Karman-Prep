@@ -13,6 +13,7 @@ vi.mock("./cards/ring", () => ({ startRing: () => Promise.reject(new Error("no 3
 vi.mock("./RewardsBox", () => ({ default: () => null, Coin: () => null }));
 vi.mock("./RewardsGlass", () => ({ default: () => null }));
 
+const { NO_COUNTS } = await import("@/lib/portal/challenge-counts");
 const { default: Rewards } = await import("./Rewards");
 const { PortalDataProvider } = await import("./portalData");
 const { tabHome } = await import("./tabHome");
@@ -32,8 +33,10 @@ const show = (skills: Record<string, { level: number }>) => {
       lifetime: 0,
       today: 0,
       bestDay: 0,
-      multiplier: { now: 1, top: 1 },
+      multiplier: { now: 1, top: 1, held: 0 },
+      unlocked: [],
     },
+    challenges: NO_COUNTS,
   } as unknown as PortalData;
   render(
     <PortalDataProvider data={data}>

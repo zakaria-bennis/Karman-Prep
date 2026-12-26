@@ -10,6 +10,7 @@ import { keptDaysRead } from "@/lib/student/kept-days";
 import { streaks } from "@/lib/student/streak";
 import { planPlay } from "@/lib/play/server/plan-play";
 import { playOver } from "@/lib/play/server/play-runs";
+import { reachedGold, rememberSoon } from "@/lib/portal/characters-kept";
 import { creditOf } from "@/lib/subskills/map";
 import { recordDiagnosticResult } from "./diagnostic-record";
 import { applyPlan, claimFinish, completeFinish, type FinishPlan } from "./finish-claim";
@@ -57,6 +58,7 @@ export async function finishRun(
   const { result, completedAt } = done.run;
   if (done.won && run.kind === "diagnostic" && result?.predicted && completedAt)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
+  if (done.won && reachedGold(result?.play)) rememberSoon(run.studentId);
   return done;
 }
 

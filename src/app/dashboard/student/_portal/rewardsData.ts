@@ -243,7 +243,7 @@ export const CHARACTERS: Character[] = [
     name: "Barley",
     kind: "Badger",
     story: "Shows up. Every. Single. Day.",
-    challenge: "Hold the 5x multiplier for 30 days",
+    challenge: "Hold the 3x multiplier for 30 days",
     done: 0,
     of: 30,
     face: "badger",

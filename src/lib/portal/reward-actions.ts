@@ -148,9 +148,9 @@ export async function actionSwitchCharacter(input: { face: string }): Promise<{ 
   const { face } = parsed.data;
   const db = createAdminClient() as unknown as SupabaseClient;
   try {
-    const now = (await loadRewardRow(db, clerkId)).face;
-    if (now === face) return { ok: true };
-    if (!(await characterIsUnlocked(clerkId, face, now))) return { ok: false };
+    const row = await loadRewardRow(db, clerkId);
+    if (row.face === face) return { ok: true };
+    if (!(await characterIsUnlocked(clerkId, face, row))) return { ok: false };
   } catch {
     return { ok: false };
   }

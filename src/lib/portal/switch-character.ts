@@ -5,17 +5,21 @@
 import "server-only";
 import { crewOf, isUnlocked } from "@/app/dashboard/student/_portal/characterProgress";
 import { studentContextFor } from "@/lib/student/context";
-import { loadPortalData } from "./load";
+import { keepMet } from "./characters-kept";
+import { loadPortalData, startPortalReads } from "./load";
+import type { RewardRow } from "./rewards";
 
 export async function characterIsUnlocked(
   clerkId: string,
   face: string,
-  now: string
+  row: Pick<RewardRow, "face" | "unlocked">
 ): Promise<boolean> {
-  // everyone has Karman
-  if (face === "fox") return true;
+  // everyone has Karman, and one unlocked before is theirs for good
+  if (face === "fox" || row.unlocked.includes(face)) return true;
   const ctx = await studentContextFor(clerkId);
   if (!ctx) return false;
-  const asked = crewOf(await loadPortalData(ctx), now).find((c) => c.face === face);
+  const data = await loadPortalData(ctx, startPortalReads(clerkId, Date.now(), true));
+  await keepMet(clerkId, data);
+  const asked = crewOf(data, row.face).find((c) => c.face === face);
   return !!asked && isUnlocked(asked);
 }
