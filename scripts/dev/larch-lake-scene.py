@@ -119,7 +119,7 @@ def woods(x, y):
     thick = (1 - smooth(0.30, 0.75, open_)) * np.clip(0.88 + 0.26 * rough(x, y, 65, 44, 3), 0.15, 1)
     dark = smooth(0.15, 1.35, chart(dark_, x, y) * 0.62 + 0.50 * rough(x, y, 230, 47, 3) + 0.46 * rough(x, y, 48, 50, 3) + 0.32)
     age = 0.55 * rough(x, y, 300, 53, 2) + 0.45 * rough(x, y, 70, 56, 2)
-    turn = 0.75 * rough(x, y, 520, 59, 3) + 0.45 * rough(x, y, 90, 62, 2)
+    turn = 0.75 * rough(x, y, 520, 59, 3) + 0.45 * rough(x, y, 90, 62, 2) - 0.45
     return thick.astype("f4"), dark.astype("f4"), age, turn
 
 
@@ -127,7 +127,7 @@ def gold(turn):
     """The colour of a larch, from green gold over lemon and gold to amber and rust."""
     stops = [-2.3, -1.2, -0.2, 0.8, 1.9, 2.9]
     of = np.stack([GREENISH, GREENISH * 0.4 + LEMON * 0.6, LEMON * 0.7 + GOLD * 0.3, GOLD, AMBER, RUST])
-    return np.stack([np.interp(turn, stops, of[:, k]) for k in range(3)], -1).astype("f4")
+    return np.stack([np.interp(turn, stops, of[:, k]) for k in range(3)], -1).astype("f4") * 1.12
 
 
 # ---- the ground
@@ -150,12 +150,12 @@ rim = np.maximum(1 - thick, smooth(34, 10, d) * bog)[..., None]
 c = under * 0.62 * (1 - rim) + bogs * rim
 # far off the ground stands for the wood on it
 canopy = np.clip(1 + 0.34 * rough(X, Y, 45, 83, 3, 0.7), 0.3, 1.9)[..., None]
-wood = (gold(turn + 0.7) * 0.34 * (1 - 0.86 * dark[..., None]) + 0.80 * dark[..., None] * PINE * 0.8) * canopy
+wood = (gold(turn + 0.6) * 0.34 * (1 - 0.86 * dark[..., None]) + 0.80 * dark[..., None] * PINE * 0.8) * canopy
 hides = (smooth(5200, 9000, far) * thick)[..., None]
 c = c * (1 - hides) + wood * hides
 c = c * np.clip(1 + 0.20 * flecks + 0.14 * small * smooth(3000, 900, far), 0.35, 1.8)[..., None]
 # the margin: stones and sand where the shore is steep, black peat where it is soft, all of it dark where it is wet
-stony = (smooth(9, 1.5, d + 1.6 * flecks) * (1 - bog))[..., None]
+stony = (smooth(9, 1.5, d + 1.6 * flecks) * (1 - bog) * smooth(-0.5, 0.9, rough(X, Y, 95, 105, 3, 0.7)))[..., None]
 pebble = np.array((0.155, 0.142, 0.122), "f4") * np.clip(1 + 0.30 * small + 0.2 * flecks, 0.4, 1.8)[..., None]
 c = c * (1 - stony) + pebble * stony
 moist = (smooth(0.42, 0.06, Z - R) * (wet <= 0))[..., None]
@@ -228,13 +228,13 @@ def shades(n, spread, hue=0.05):
 
 if h.ONLY != "land":
     larch, pine, spruce, birch, snag = plants.larches(34), plants.pines(16), plants.kin.spruces(22), plants.birches(14), plants.snags(10)
-    for name, start, end, apart, big in (("near", 560, 1700, 4.7, 1.0), ("middle", 1700, 3800, 5.6, 1.06), ("far", 3800, 9000, 8.8, 1.32), ("farthest", 9000, 14500, 17.0, 2.1)):
+    for name, start, end, apart, big in (("near", 560, 1700, 4.7, 1.0), ("middle", 1700, 3800, 5.6, 1.06), ("far", 3800, 9000, 8.8, 1.32), ("farthest", 9000, 14500, 16.0, 2.0), ("last", 14500, 22000, 24.0, 2.8)):
         x, y = strewn(start, end, apart)
         wet, bog = shape(x, y)[2:]
         ok = wet < -1.2
         x, y, wet, bog = x[ok], y[ok], wet[ok], bog[ok]
         thick, dark, age, turn = woods(x, y)
-        edge = smooth(4 + 34 * bog, 9 + 62 * bog, -wet)  # a bog keeps the wood away from the water, a stony shore does not
+        edge = smooth(1.5 + 34 * bog, 5 + 62 * bog, -wet)  # a bog keeps the wood away from the water, a stony shore does not
         chance = rng.uniform(size=len(x))
         ok = chance < thick * (0.05 + 0.95 * edge)
         x, y, dark, age, turn, edge, thick = x[ok], y[ok], dark[ok], age[ok], turn[ok], edge[ok], thick[ok]
@@ -268,6 +268,15 @@ if h.ONLY != "land":
     x, y, wet = x[ok], y[ok], wet[ok]
     mix = np.clip(0.5 + 0.35 * rough(x, y, 35, 95, 3) + rng.normal(0, 0.2, len(x)), 0, 1)[:, None]
     planted("sedge", sedge, x, y, rng.uniform(0.7, 1.5, len(x)), (STRAW * mix + SEDGE * (1 - mix)) * 1.15 * shades(len(x), 0.20), (1.2, 2.4), 0.02, 0.05, 2)
+    # dwarf birch and willow, knee high, over the open bogs and along the wood's edge
+    x, y = strewn(560, 3000, 2.4)
+    wet = shape(x, y)[2]
+    thick = woods(x, y)[0]
+    ok = (wet < -3) & (rng.uniform(size=len(x)) < smooth(0.75, 0.2, thick) * smooth(-0.5, 0.9, rough(x, y, 19, 109, 3, 0.75) + 0.4 * rough(x, y, 80, 112, 2)))
+    x, y = x[ok], y[ok]
+    which = rng.uniform(size=len(x))[:, None] + 0.18 * rough(x, y, 50, 115, 2)[:, None]
+    tones = np.where(which < 0.35, RUST, np.where(which < 0.6, SEDGE, np.where(which < 0.8, GOLD * 0.7, GREENISH * 0.6)))
+    planted("dwarf birch", plants.kin.shrubs("dwarf", 12, 260, 0.20), x, y, np.clip(rng.lognormal(math.log(0.85), 0.42, len(x)), 0.3, 2.6), tones * shades(len(x), 0.22), (0.9, 1.7), 0.08, 0.05, 2)
     x, y = strewn(560, 4200, 2.6)
     wet, bog = shape(x, y)[2:]
     group = rough(x, y, 42, 99, 3, 0.7)
@@ -301,7 +310,12 @@ def calm_mirror(asset):
     dot = a.shape[1] / 360
     top = np.log(np.maximum(a[: len(a) // 2], 1e-4))
     round_ = np.concatenate([top[:, -400:], top, top[:, :400]], 1)
+    # waves turn their near sides up to us: from afar the lake shows the sky some way above the one it would mirror if it were flat
+    lifts = int((10 if light == "day" else 3) * dot)
+    round_ = round_[np.clip(np.arange(len(round_)) - lifts, 0, None)]
     a[: len(a) // 2] = np.exp(cv2.GaussianBlur(round_, (0, 0), 26 * dot, sigmaY=9 * dot, borderType=cv2.BORDER_REPLICATE))[:, 400:-400]
+    if light == "day":
+        a += (a.mean(-1, keepdims=True) - a) * 0.28  # a lake is never as blue as the sky it shows
     file = kept[:-4] + "-calm.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(a, "f2")}).write(file)
     tree = bpy.context.scene.world.node_tree
