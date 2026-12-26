@@ -1,12 +1,14 @@
 """The moving clouds of a place: a long strip of its real sky, so that new ones come up behind the land (lib/places/sky.ts).
 
-    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees]
+    python scripts/dev/places/sky.py <name> <hdri> [day|night] [--span 180] [--turn degrees] [--fine] [--glare 11]
 
 <hdri>: the Poly Haven sky the picture was made with (its slug; 8k, fetched into the assets folder). The strip is found by
 turning and lifting that sky until its clouds lie on the picture's own; "--turn" and "--lift" give the angles instead, for a
 picture whose sky is a flat photograph (it has no more to it than one sees): its own clouds come first, then the other sky's. Writes public/places/<name>/sky-<light>.webp, what the clouds add to
 the sky's own light (a half: nothing), and sky-<light>-base.webp, that light alone; and tells plate.json where they lie.
 Then take the stills again (scripts/dev/place-stills.mjs).
+"--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
+(more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 """
 import argparse
 import json
@@ -68,10 +70,11 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("name"), a.add_argument("hdri"), a.add_argument("light", nargs="?", default="day")
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
+    a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
-    file = os.path.join(ASSETS, o.hdri, o.hdri + ".hdr")
+    file = os.path.join(os.path.dirname(ASSETS) if o.fine else ASSETS, o.hdri, o.hdri + ".hdr")
     if not os.path.exists(file):
         fetch = [sys.executable, os.path.join(HERE, "assets.py"), "8k", o.hdri]
         subprocess.run(fetch, check=True, env={**os.environ, "PLACE_ASSETS": ASSETS})
@@ -126,7 +129,7 @@ def main():
 
     # the strip: from a little before the picture's left edge on, away from the sun
     high, low = up[~land].max() + 1, max(up[~land].min() - 1, -3)
-    per = sky.shape[1] / 360
+    per = min(sky.shape[1] / 360, 4096 / o.span)  # no wider than a phone can hold
     size = (int(round(o.span * per)), int(round((high - low) * per)))
     left, wide = right.min() - 2, right.max() - right.min() + 4
     seam = 14.  # degrees over which its end becomes its beginning
@@ -146,7 +149,7 @@ def main():
             shown = much(c) * force * o.strength
         # the sun and its glare belong to the light that stays: they never sail along
         away = np.hypot((az[None] + best - sun_right + 180) % 360 - 180, el[:, None] + lift - sun_up)
-        calm = np.clip((away - 11) / 14, 0, 1)[..., None].astype(np.float32) if glare else np.ones(away.shape + (1,), np.float32)
+        calm = np.clip((away - o.glare) / (o.glare * 14 / 11), 0, 1)[..., None].astype(np.float32) if glare else np.ones(away.shape + (1,), np.float32)
         clouds = (shown - soft(shown, 18 * per, 6 * per, .02 + calm[..., 0])) * calm
         if o.turn is not None:
             clouds = np.maximum(clouds, -.25 * o.strength)  # between white clouds lies this picture's blue, not a black one
@@ -188,7 +191,7 @@ def main():
         own = cv2.remap(np.where(land[..., None], 0, still - base).astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)
         sure = cv2.remap(inside.astype(np.float32), *at, cv2.INTER_LINEAR, borderValue=0)[..., None]
         band = meet(own, sure ** 2, band, (1 - sure) ** 2)
-    if o.light == "night":  # photographed with little light: its noise would come out as blotches of red and blue in our strong colours
+    if o.light == "night" and not o.fine:  # photographed with little light: its noise would come out as blotches of red and blue in our strong colours
         round_ = np.concatenate([band[:, -96:], band, band[:, :96]], 1)  # its end runs into its beginning
         grey, wide = (round_ @ GREY)[..., None], cv2.GaussianBlur(round_, (0, 0), 16)
         band = (wide + cv2.GaussianBlur(grey, (0, 0), 5)[..., None] - (wide @ GREY)[..., None])[:, 96:-96]
