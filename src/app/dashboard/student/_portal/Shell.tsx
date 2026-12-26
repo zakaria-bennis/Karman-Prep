@@ -54,6 +54,7 @@ import { LEVELS as LEVEL_NAMES } from "./skills72";
 import type { OpenSkill } from "./SkillPage";
 import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
+import { bringAhead } from "./bringAhead";
 import { useEntryAsk } from "./entryAsk";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
@@ -208,6 +209,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   // speed: a menu tab is on screen once the browser has painted it
   useEffect(() => speedEndAfterPaint("tab_switch"), [page]);
   useEffect(preloadTabs, []);
+  useEffect(bringAhead, []);
   const go = useCallback(
     (item: Page) => {
       if (item !== page) speedStart("tab_switch");
