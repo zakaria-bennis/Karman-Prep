@@ -217,38 +217,6 @@ const FACES: Record<
       <Smile y={-5} />
     </>
   ),
-
-  // orange with dark stripes on the brow and cheeks, round ears, a pale muzzle
-  tiger: (
-    <>
-      <circle cx="-29" cy="-52" r="13" fill="#e88a2a" />
-      <circle cx="-29" cy="-52" r="6.500" fill="#fbe6cc" />
-      <circle cx="29" cy="-52" r="13" fill="#cf7420" />
-      <circle cx="29" cy="-52" r="6.500" fill="#efd4b4" />
-      <path d="M-36 -48L0 -58L0 10L-24 6L-42 -20Z" fill="#f29a38" />
-      <path d="M36 -48L0 -58L0 10L24 6L42 -20Z" fill="#dc8226" />
-      <path d="M-42 -20L-24 -14L-10 6L-24 6Z" fill="#fff6e6" />
-      <path d="M42 -20L24 -14L10 6L24 6Z" fill="#f3e6cf" />
-      <path d="M-14 -14L0 -20L14 -14L9 4L0 8L-9 4Z" fill="#fff6e6" />
-      <path
-        d="M0 -58L-4 -44L0 -40L4 -44ZM-12 -55L-12 -44L-8 -47ZM12 -55L12 -44L8 -47Z"
-        fill="#2b2622"
-      />
-      <path
-        d="M-42 -20L-30 -22L-36 -14ZM-38 -6L-27 -10L-31 -1ZM42 -20L30 -22L36 -14ZM38 -6L27 -10L31 -1Z"
-        fill="#2b2622"
-      />
-      <Eyes x={16} y={-30} />
-      <path d="M-5 -15L5 -15L0 -9Z" fill="#d9777a" />
-      <path
-        d="M0 -9V-5M-5 -3Q0 1 5 -3"
-        stroke={INK}
-        strokeWidth="1.700"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
 };
 
 const NOTHING = {};
