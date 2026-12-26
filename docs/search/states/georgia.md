@@ -1,6 +1,7 @@
 # Georgia: sources
 
-Read on December 25, 2026. Not built yet.
+Read on December 25, 2026. The page is `/sat-scores/georgia`: its words are in `georgia.ts`, the index in
+`georgia-index.ts` (`src/lib/marketing/search/states/`). It waits for the founder's yes (`HELD_PAGES`).
 
 ## The idea
 
@@ -70,11 +71,17 @@ The page must not sell the 1200 as a big scholarship.
 
 - Georgia College, [admitted for fall 2026](https://www.gcsu.edu/admissions/satact-test-information): 1110 (25th), 1270 (75th).
   Its 1196 is an average, not the middle. It keeps the best sections.
-- Kennesaw State, [enrolled in fall 2025](https://campus.kennesaw.edu/offices-services/data-strategy/institutional-research/publications/common-data-set/cds-2025-2026.php):
-  1010, 1100, 1210. **Read the page again by eye before using these.**
+- Georgia Tech, [enrolled in fall 2025](https://irp.gatech.edu/sites/default/files/CDS/CDS_2025-2026_FINAL_R4_03JUN2026.pdf):
+  1370 to 1530.
+- Kennesaw State's 2025-26 data set was only read through a summary, so its range is not on the page.
 
 ## Still to find
 
 - Published scholarships by SAT score (Georgia Southern's go by GPA alone), and SAT ranges at Georgia State, Georgia
   Southern, Augusta and North Georgia. Georgia State's site and Georgia Southern's library refuse automated reading.
 - Whether juniors take the SAT in school in spring 2027.
+
+## Logos
+
+UGA, Georgia State, Augusta, Georgia Southern and Kennesaw State are from Wikimedia Commons, public domain, listed in
+`public/site/schools/SOURCES.json`. Commons has only small pictures for Georgia College, so its name is set in type.

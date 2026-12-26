@@ -40,7 +40,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 
 ## What waits for the founder
 
-- The verdict on West Virginia.
+- The verdict on Georgia (West Virginia is approved, December 25).
 - The word to merge and to deploy, for the whole stack.
 - WVU's pages, opened by hand: WVU's site turns away automated readers, so its numbers came from search results of its
   own pages. The list is in `docs/search/states/west-virginia.md`. Do not try to get around the block.

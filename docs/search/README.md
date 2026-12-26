@@ -50,8 +50,10 @@ opening onto Karman's own valley, where the free practice test is.
   (founder, 2026-12-25). In Florida the visitor's score is the water: the universities it reaches are under it.
   In South Carolina it is money: four bars, one a year, with what the next score would add in outline.
   In West Virginia it is one year's bill at WVU: what the state pays of it, what WVU pays, and what is left.
+  In Georgia it is the Freshman Index, the one number the state makes from a GPA and a score, and the score each
+  university takes with that GPA.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Nothing is held now.
+  `notFound()`: it is on no list, and its address is not found. Georgia is held now.
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device
