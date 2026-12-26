@@ -46,7 +46,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | 3 | One streak | 8, 26 | Built |
 | 4 | One clear first thing to start | 23, 38, 39, 32, 41 | Built |
 | 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | Approved, with the cards' scene (Dec 25) |
-| 6 | The other dead ends | 54, 55, 60 to 68 | |
+| 6 | The other dead ends | 54, 55, 60 to 68 | 54, 55 and 60 built; 61 next; 68 needs his word |
 | 7 | What Karman knows about them | 70, 71, 72, 77, 75, 76 | 72, 75, 76 need his word |
 | 8 | Characters and rewards | 6, 7, 44 to 50, 52, 53, 73, 74, 28 | 44, 45, 47, 49, 53, 73, 74 need his word |
 | 9 | Emails and reminders | 2, 10 to 22 | 12, 13, 18 need his word |
@@ -235,6 +235,8 @@ is safe. One missed day a week is okay." Then Start the Daily 10, or Later.
 
 ## Karman's sixteen feelings (his yes, 2026-12-25)
 
+The finished sixteen are approved for the shared copy, and sixteen is no limit: a new one where a moment asks for it.
+
 His word: one face with the same feeling everywhere makes Karman "almost like a sticker on everything". Now he acts
 sixteen, each once, on the screen it belongs to, and then rests at his everyday face. Face and ears only: hands and arms
 were drawn and turned down. The face is younger (eyes lower and larger, small nose and mouth, short soft brows, corners a
@@ -258,8 +260,9 @@ as it was.
 | Sleepy | Today, with everything done, from 9 at night |
 
 Files: `src/components/portal/karman/`. Never during a question. Asked for less motion, or pinched in, a student sees the
-feeling held still. The other fifteen characters keep their four simple moods (`play/moods.css`) and come next, each
-checked on its own face.
+feeling held still. The other fifteen characters keep their four simple moods (`play/moods.css`) for now. His
+new word (2026-12-25): each gets the same care as Karman, and what it wears must fit it. The owl is drawn first, outside
+the site; the rest wait for his yes to it.
 
 ## Items to weigh against SAT prep before building
 
