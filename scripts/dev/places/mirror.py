@@ -6,6 +6,7 @@ Water is drawn with the clouds of one moment in it. For these to sail as the one
 packed pictures here (calm), and a place's scene.ts lays them back where they stand by now (rice-terraces). How much of a
 point of water shows sky is kept in depth.webp: its blue goes from .8, none, to 1. Run it once after each plate.py and
 places/sky.py, whose turn of the sky it uses: what is taken out once must not be taken out again, so it then refuses.
+"--drawn-calm": the water was drawn under a sky without clouds (red-tundra), and the pictures stay as they are.
 Writes public/places/<name>/mirror.webp: 360 degrees around, straight ahead in its middle, from the horizon up; by day in its
 upper half, in the evening in its lower one; a half is the sky's own light, more is a cloud. And tells plate.json how high it goes.
 """
@@ -83,7 +84,8 @@ def calm(folder, info, halves):
 
 
 def main():
-    name, *skies = sys.argv[1:]
+    drawn = "--drawn-calm" in sys.argv
+    name, *skies = [a for a in sys.argv[1:] if a != "--drawn-calm"]
     folder = os.path.join(sky.HERE, "../../../public/places", name)
     told = os.path.join(folder, "plate.json")
     info = json.load(open(told))
@@ -103,7 +105,8 @@ def main():
         print(f"  {light}: clouds of {np.abs(light_there - own).mean():.2f}, {(np.abs(light_there - own) > DEEPEST).mean():.1%} deeper than it holds")
     to = os.path.join(folder, "mirror.webp")
     cv2.imwrite(to, (np.concatenate(halves)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 94])
-    calm(folder, info, halves)
+    if not drawn:
+        calm(folder, info, halves)
     json.dump({**info, "mirror": HIGH}, open(told, "w"))
     print(f"  {to}: {os.path.getsize(to) // 1000} KB")
 
