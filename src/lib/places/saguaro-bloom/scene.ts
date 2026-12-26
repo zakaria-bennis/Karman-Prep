@@ -6,9 +6,39 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
+// what sways: the mask says it, but only below the horizon. Above it the mask holds how much of a dot is open sky, in the
+// evening (its upper four bits) and by day (the lower four)
+float swaying(vec2 at) { return mask(at) * step(look(at).z, -.002); }
+vec2 opened(ivec2 p) {
+  int code = int(texelFetch(uDepth, clamp(p, ivec2(0), textureSize(uDepth, 0) - 1), 0).b * 255. + .5);
+  return vec2(code >> 4, code & 15) / 15.;
+}
+vec2 opened(vec2 at) {
+  vec2 q = at * vec2(textureSize(uDepth, 0)) - .5, f = fract(q);
+  ivec2 p = ivec2(floor(q)), x = ivec2(1, 0), y = ivec2(0, 1);
+  return mix(mix(opened(p), opened(p + x), f.x), mix(opened(p + y), opened(p + x + y), f.x), f.y);
+}
+// The moving sky stops up to two dots before a plant's edge, and there the packed sky stood still as a pale rim. a: how
+// much of this dot is sky; that much of its light is changed from the packed sky to the sky as it is now
+vec3 edged(vec3 light, sampler2D pic, sampler2D strip, sampler2D own, vec4 lies, float top, vec2 at, float a) {
+  vec3 sky = vec3(0.);
+  float n = 0.;
+  for (int i = 1; i <= 24; i++) {
+    float turn = float(i) * 2.39996, r = .0006 * sqrt(float(i));
+    vec2 to = at + vec2(cos(turn), sin(turn) * 1.6) * r;
+    vec2 open_ = opened(ivec2(to * vec2(textureSize(uDepth, 0))));
+    float w = step(1.99, open_.x + open_.y) / float(i);
+    vec3 c = texture(pic, to).rgb;
+    sky += c * c * w;
+    n += w;
+  }
+  if (n <= 0.) return light;
+  vec3 c = texture(pic, at).rgb, now = max(texture(own, at).rgb + passing(strip, lies, at) - .5, 0.);
+  return max(c * c + a * (now * now - sky / n), 0.) * top;
+}
 // a lean when a gust comes by, and a nod about once a second; the same sway looks smaller the farther off it is
 vec2 stir(vec2 at, float far) {
-  float plant = mask(at);
+  float plant = swaying(at);
   if (far > 110. || plant <= .02) return at;
   float nod = sin(uTime * 6. - at.x * 50. + noise(at * 3.) * 9.) * (.3 + noise(vec2(at.x * .8 - uTime * .05, at.y)));
   vec2 lean = (breeze(at, far, 110.) - at) * 1.5 + vec2(nod * .0008, 0.) * smoothstep(110., 25., far);
@@ -43,6 +73,16 @@ float behind(vec2 at, float one) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, one = exact(at, share), land = 1. - step(50000., far);
+#if defined(CLOUDS_BY_DAY) && defined(CLOUDS_BY_NIGHT)
+  vec2 open_ = dir.z > .001 && one < 3000. ? opened(at) : vec2(0.);
+  if (max(open_.x, open_.y) > .01) {
+    vec3 day = vec3(0.), night = vec3(0.);
+    if (uLight > 0.) day = edged(light, uDay, uCloudsDay, uSkyDay, uStripDay, uTopDay, at, open_.y);
+    if (uLight < 1.) night = edged(light, uNight, uCloudsNight, uSkyNight, uStripNight, uTopNight, at, open_.x);
+    light = mix(night, day, uLight);
+    share *= 1. - mix(open_.x, open_.y, uLight);
+  }
+#endif
   vec2 p = ground(dir, smoothFar(at), 0.);
   // seen so flat, the steps of the stored distance tore every shadow on the valley floor into level dashes. The floor
   // lies 200 m below us and is even: reckon from that
@@ -51,7 +91,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. - land * shadows(p, 9.) * .34 * uLight * smoothstep(60., 300., far);
   // where a gust passes, flowers turn their paler side; soil does not
   float wave = noise(vec2(p.x - uTime * 3., p.y * .8) * .012) * .6 + noise(vec2(p.x - uTime * 3.4, p.y) * .034) * .4;
-  light *= 1. + land * mask(at) * (smoothstep(.44, .72, wave) - .3) * .16 * smoothstep(6., 30., far) * smoothstep(900., 300., far);
+  light *= 1. + land * swaying(at) * (smoothstep(.44, .72, wave) - .3) * .16 * smoothstep(6., 30., far) * smoothstep(900., 300., far);
   // the valley under the storm: its light comes and goes in wide patches, as the cloud lets it through
   float under = noise(vec2(p.x - uTime * 14., p.y * .7) * .000045) * .6 + noise(vec2(p.x - uTime * 14., p.y * .8) * .00013) * .4;
   // (by the distance of the single point: a mixed one drew a thin dark line round every spine)

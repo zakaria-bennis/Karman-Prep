@@ -13,6 +13,7 @@ public/places/saguaro-bloom/CREDITS.md names what it is made of.
         python scripts/dev/deserts-plate.py saguaro-bloom /tmp/saguaro 2.3 1.2 26 1.2 1.1
     python scripts/dev/places/sky.py saguaro-bloom kloofendal_48d_partly_cloudy_puresky day --fine --span 150 --way right
     python scripts/dev/places/sky.py saguaro-bloom belfast_sunset_puresky night --fine --span 112 --glare 5 --way right
+    python scripts/dev/saguaro-bloom-mask.py sky public/places/saguaro-bloom /tmp/saguaro/saguaro-bloom-day.exr /tmp/saguaro/saguaro-bloom-night.exr
 """
 import importlib
 import os
