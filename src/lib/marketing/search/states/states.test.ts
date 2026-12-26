@@ -7,6 +7,7 @@ import { llmsText } from "@/lib/marketing/llms";
 import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { GEORGIA_PAGE } from "./georgia";
+import { LOUISIANA_PAGE } from "./louisiana";
 import { CAROLINA_PAGE } from "./south-carolina";
 import { WEST_VIRGINIA_PAGE } from "./west-virginia";
 import { BUILT_STATES, STATES, statePath } from "./index";
@@ -86,7 +87,13 @@ describe("Florida", () => {
 
 it("a page's words are only words: the server cannot hand a function to the visitor's browser", () => {
   // one that tried stopped the whole site from building (2026-12-25)
-  for (const words of [FLORIDA_PAGE, CAROLINA_PAGE, WEST_VIRGINIA_PAGE, GEORGIA_PAGE])
+  for (const words of [
+    FLORIDA_PAGE,
+    CAROLINA_PAGE,
+    WEST_VIRGINIA_PAGE,
+    GEORGIA_PAGE,
+    LOUISIANA_PAGE,
+  ])
     expect(JSON.parse(JSON.stringify(words))).toEqual(words);
 });
 

@@ -29,6 +29,9 @@ const LOGOS = {
   wvu: {},
   marshall: { flip: true },
   gatech: {},
+  lsu: {},
+  ullafayette: {},
+  latech: { keep: ["#003087"] },
   /* these four carry their own light edge, so nothing in them has to change */
   uga: { keep: ["#2c2a29", "#ba0c2f"] },
   augusta: { keep: ["#003252", "#a5acaf"] },

@@ -4,6 +4,7 @@ import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
 import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
+import { LOUISIANA, LOUISIANA_CARD, LOUISIANA_PAGE } from "./louisiana";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
 
@@ -44,6 +45,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "how the Freshman Index adds a GPA and an SAT score, the score needed with each GPA at Georgia State, Augusta, Kennesaw State and Georgia Southern, SAT ranges at UGA, Georgia Tech and Georgia College, and what the Zell Miller Scholarship asks for",
     card: GEORGIA_CARD,
+  },
+  {
+    facts: LOUISIANA,
+    headline: LOUISIANA_PAGE.headline,
+    holds:
+      "the scores for the four TOPS awards, what each pays over four years at LSU, UL Lafayette and Louisiana Tech, what a score from May or June costs, and the scholarships that UL Lafayette, Louisiana Tech and LSU New Orleans give by score",
+    card: LOUISIANA_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;

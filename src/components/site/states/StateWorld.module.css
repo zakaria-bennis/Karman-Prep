@@ -87,6 +87,22 @@
     background-image: url("/states/georgia-night-tall.webp");
   }
 }
+.louisiana::before {
+  background-color: #dfe5dc;
+  background-image: url("/states/louisiana-day.webp");
+}
+:global(.ks[data-mode="dark"]) .louisiana::before {
+  background-color: #0d1a2c;
+  background-image: url("/states/louisiana-night.webp");
+}
+@media (orientation: portrait) {
+  .louisiana::before {
+    background-image: url("/states/louisiana-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .louisiana::before {
+    background-image: url("/states/louisiana-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;

@@ -24,6 +24,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 | `/sat-scores/south-carolina`                                                | 742                  | Approved                                                   |
 | `/sat-scores/west-virginia`                                                 | 742                  | Approved December 25 ("Yes, it's good"), with the corrected bill                        |
 | `/sat-scores/georgia` | 742 | Approved December 25 ("Yes, next state") |
+| `/sat-scores/louisiana` | 742 | Built, held back, waits for his verdict |
 
 ## What the founder said
 
@@ -41,6 +42,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 
 ## What waits for the founder
 
+- The verdict on Louisiana.
 - The word to merge and to deploy, for the whole stack.
 - WVU's pages, opened by hand: WVU's site turns away automated readers, so its numbers came from search results of its
   own pages. The list is in `docs/search/states/west-virginia.md`. Do not try to get around the block.
@@ -52,7 +54,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 ## Next step
 
 1. In the cloud, repeat the Florida check below and write its result beside the Mac's. Stop there.
-2. Next: Louisiana. After it: Tennessee, Arkansas, Kentucky, Mississippi,
+2. Louisiana is built and waits for his yes. After it: Tennessee, Arkansas, Kentucky, Mississippi,
    Alabama, Texas, Alaska, Nevada. The survey of 49 states is `other-states.md` in the kit; open every source again first.
 
 ## How a state page is made

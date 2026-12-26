@@ -1,0 +1,328 @@
+/* Louisiana's page (components/site/states/Louisiana.tsx): the marsh's own colors, a TOPS award as a line of
+   pelicans, the four awards paid early and late, and what three universities add. What all the state pages share is
+   in state.css and state-pays.css. */
+
+.ks .st-louisiana .sp {
+  --sp-soft: #47534f;
+  --sp-pane: rgb(253 252 246 / 0.88);
+  --la-paid: #2f6a68;
+  --la-late: #b0653a;
+}
+.ks[data-mode="dark"] .st-louisiana .sp {
+  --sp-soft: #bccbd2;
+  --sp-pane: rgb(14 25 40 / 0.84);
+  --la-paid: #8ccac3;
+  --la-late: #efa679;
+}
+.ks:has(.st-louisiana):not([data-above]) {
+  --wash: #eceadd;
+}
+.ks .st-louisiana {
+  --haze: #f3efe3;
+}
+.ks[data-mode="dark"] .st-louisiana {
+  --haze: #0d1a2c;
+}
+.ks[data-mode="dark"]:has(.st-louisiana):not([data-above]) {
+  --wash: #0d1a2c;
+}
+/* the marsh is right behind the words that have no glass under them */
+.ks .st-louisiana :is(h1, h2, .sp-lede, .sp-say p, .sp-source) {
+  position: relative;
+}
+.ks .st-louisiana .sp:not(:last-child) :is(h1, h2, .sp-lede, .sp-say p, .sp-source)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px -34px;
+  border-radius: 50px;
+  background: color-mix(in srgb, var(--haze) 78%, transparent);
+  filter: blur(20px);
+}
+.ks .st-louisiana {
+  position: relative;
+  isolation: isolate;
+}
+.ks .st-louisiana::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(color-mix(in srgb, var(--haze) 82%, transparent) 45%, transparent);
+  pointer-events: none;
+}
+
+/* ---- the award, payment by payment ---- */
+.ks .la-tops .st-gets {
+  grid-area: 1 / 2 / span 2;
+}
+.ks .la-tops .st-total span {
+  display: block;
+  color: var(--sp-soft);
+}
+.ks .la-tops .st-total b {
+  font-size: 40px;
+}
+.ks .la-line {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin: 18px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.ks .la-line li > div {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+.ks .la-line svg {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 104px;
+  overflow: visible;
+  fill: var(--la-paid);
+  stroke: var(--la-paid);
+  stroke-width: 1.5;
+}
+/* each one flies a little higher than the one in front */
+.ks .la-line svg:nth-child(2) {
+  margin-bottom: 12px;
+}
+.ks .la-line svg:nth-child(3) {
+  margin-bottom: 24px;
+}
+.ks .la-line svg[data-lost] {
+  fill: transparent;
+  stroke: var(--la-late);
+  stroke-width: 2;
+  stroke-dasharray: 4 3.5;
+}
+.ks .la-line[data-none] svg {
+  stroke: var(--sp-soft);
+}
+.ks .la-line span {
+  color: var(--sp-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ks .la-tops .st-gets > p + p {
+  margin-top: 10px;
+}
+.ks .la-note {
+  align-self: end;
+  padding: 0 32px 28px;
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* ---- by April, or in May or June ---- */
+.ks .la-late {
+  width: 100%;
+  padding: 26px 32px 24px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .la-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.ks .la-key .st-logo {
+  width: 96px;
+  height: auto;
+  margin-inline-start: auto;
+}
+.ks .la-key span {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .la-key span::before {
+  content: "";
+  width: 22px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--la-paid);
+}
+.ks .la-key [data-when="june"]::before {
+  background: var(--la-late);
+}
+.ks .la-late ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .la-late li {
+  display: grid;
+  grid-template-columns: 15em minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--sp-line);
+}
+.ks .la-late li > p {
+  font-size: 17px;
+  font-weight: 600;
+}
+.ks .la-late li > p b {
+  margin-inline-end: 8px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ks .la-late dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.ks .la-late dd {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 17px;
+}
+.ks .la-late i {
+  flex: none;
+  width: calc((100% - 5.6em) * var(--share));
+  height: 24px;
+  border-radius: 7px;
+  background: var(--la-paid);
+}
+.ks .la-late [data-when="june"] i {
+  background: var(--la-late);
+}
+.ks .la-late > p:last-child {
+  padding-top: 16px;
+  border-top: 1px solid var(--sp-line);
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+/* ---- the universities' own money ---- */
+.ks .la-own {
+  width: 100%;
+  padding: 24px 32px 22px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .la-own ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .la-own li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  min-height: 108px;
+  border-top: 1px solid var(--sp-line);
+}
+.ks .st .la-own li > a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 64px;
+}
+.ks .la-own .st-name {
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+}
+.ks .la-own li b {
+  display: block;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.ks .la-own li p {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ks .la-own li p span,
+.ks .la-own li > p:last-child {
+  color: var(--sp-soft);
+}
+.ks .la-own li > p:last-child {
+  text-align: end;
+}
+.ks .la-own > p {
+  padding-top: 16px;
+  border-top: 1px solid var(--sp-line);
+  color: var(--sp-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ks .la-own input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .ks .la-tops .st-gets {
+    grid-area: auto;
+  }
+}
+@media (max-width: 640px) {
+  .ks .la-note {
+    padding: 0 20px 22px;
+  }
+  .ks .la-line {
+    gap: 12px 16px;
+  }
+  .ks .la-late {
+    padding: 20px 20px 18px;
+  }
+  .ks .la-key {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ks .la-key .st-logo {
+    grid-area: 1 / 2 / span 2;
+    width: 76px;
+  }
+  .ks .la-late li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px 0;
+  }
+  .ks .la-own {
+    padding: 18px 20px 16px;
+  }
+  .ks .la-own li {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 4px 18px;
+    padding: 16px 0;
+  }
+  .ks .st .la-own li > a {
+    grid-row: 1 / span 2;
+  }
+  .ks .la-own .st-logo {
+    max-width: 92px;
+    height: auto;
+  }
+  .ks .la-own .st-name {
+    font-size: 17px;
+  }
+  .ks .la-own li b {
+    font-size: 28px;
+  }
+  .ks .la-own li p {
+    font-size: 16px;
+    text-wrap: balance;
+  }
+  .ks .la-own li > p:last-child {
+    text-align: start;
+  }
+}
