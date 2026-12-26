@@ -46,8 +46,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float veil = running(vec2(p.x * windward(), p.y), reach) * low * smoothstep(2200., 700., reach);
   float level = dot(light, vec3(.3, .5, .2));
   // sand in the air is the colour of the sand below it, a little brighter than that sand and duller than sunlit chalk
-  vec3 dust = mix(vec3(level) * vec3(1.16, 1.02, .98) + vec3(.012, .009, .010), vec3(level * .72 + .16) * vec3(1.20, .98, .72), uLight);
-  light = mix(light, dust, veil * mix(.42, .55, uLight));
+  vec3 dust = mix(vec3(level) * vec3(1.22, 1.08, 1.06) + vec3(.036, .027, .026), vec3(level * .72 + .16) * vec3(1.20, .98, .72), uLight);
+  light = mix(light, dust, veil * mix(.85, .62, uLight));
   vec3 glow = mix(vec3(.105, .085, .120), vec3(.56, .53, .52), uLight);
   return mix(light, airlight(light, dir, near, mix(38000., 42000., uLight), glow), share);
 }
