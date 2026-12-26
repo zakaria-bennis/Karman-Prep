@@ -115,7 +115,29 @@ def shape(x, y):
     return true + (z - true) * known - far**2 / 14.9e6, river - far**2 / 14.9e6, inside, wet, known
 
 
-if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK, white where the river shows, gray where plants grow, black on gravel and rock
+if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK, gray where plants grow, black on gravel and rock; where the river shows, .7 to 1: which way it runs there (scene.ts, runs())
+    # the water finds its way through the true channel as a current through a wire: round every bend, past every bar, still in a dead end
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import cg
+
+    ease = 0.0005 + np.clip(to_water / 25 + 0.45, 0, 1.6)
+    n, cell = ease.size, np.arange(ease.size).reshape(ease.shape)
+    pairs = []
+    for a, b in ((cell[:-1], cell[1:]), (cell[:, :-1], cell[:, 1:])):
+        k = 2 / (1 / ease.ravel()[a.ravel()] + 1 / ease.ravel()[b.ravel()])
+        pairs += [(a.ravel(), b.ravel(), k), (b.ravel(), a.ravel(), k)]
+    row, col, k = (np.concatenate(v) for v in zip(*pairs))
+    links = coo_matrix((k, (row, col)), shape=(n, n)).tocsr()
+    ends = np.zeros(ease.shape)
+    ends[:8], ends[-8:] = 50, 50
+    head = np.where(gy < Y0 + 80, 1.0, 0.0)
+    total = np.asarray(links.sum(1)).ravel() + ends.ravel()
+    start = 1 - (gy - Y0) / (gy.max() - Y0)
+    head, told = cg(diags(total) - links, (ends * head).ravel(), x0=start.ravel(), rtol=1e-7, maxiter=6000, M=diags(1 / total))
+    down_y, down_x = np.gradient(-head.reshape(ease.shape))
+    share = np.clip(to_water / 10 + 0.5, 0, 1) + 1e-6
+    down_x, down_y = (gaussian_filter(v * ease * share, 1.2) for v in (down_x, down_y))
+    print("current found" if told == 0 else f"current not settled: {told}")
     at = {}
     for part in OpenEXR.File(out).parts:
         for key, channel in part.channels.items():
@@ -127,7 +149,10 @@ if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK, white whe
     bed[land_], river[land_], inside[land_] = shape(x[land_], y[land_])[:3]
     flowing = land_ & (np.abs(z - river) < 0.35 + np.hypot(x, y) / 9000) & (bed < river - 0.01) & (inside > -70)
     grows = land_ & ~flowing & ((inside < -2) | (z > bed + 0.5))
-    soft = gaussian_filter(np.where(flowing, 1.0, np.where(grows, 0.45, 0.0)), 0.7)
+    soft = gaussian_filter(np.where(grows, 0.45, 0.0), 0.7)
+    way = np.arctan2(chart(down_x, x[flowing], y[flowing]), chart(down_y, x[flowing], y[flowing]))  # from straight ahead to the right
+    soft = np.minimum(soft, 0.45)
+    soft[flowing] = 0.70 + 0.30 * np.clip((np.degrees(way) + 60) / 200, 0, 1)
     cv2.imwrite(out[:-4] + "-mask.png", (soft * 255).astype("u1"))
     sys.exit(print("water", flowing.mean().round(3), "plants", grows.mean().round(3)))
 
