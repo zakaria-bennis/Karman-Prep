@@ -20,10 +20,11 @@ import numpy as np
 from numba import njit, prange
 from scipy import fft
 
-WEST, EAST, NEAR, FAR, HIGH = -100.0, 112.0, 205.0, 352.0, 96.0  # metres, as the camera sees them
+WEST, EAST, NEAR, FAR, HIGH = -100.0, 128.0, 205.0, 352.0, 96.0  # metres, as the camera sees them
 WIND = (3.3, 2.9)  # the trade wind, from the east south east: to the right and away from us
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
 HOT = 0.12  # the strongest light of the lava that a film can hold
+STRONG = {7: 0.74}  # a mouth that steams more than its lava is wide: the small one at the right, or its steam is a loose puff
 FIRST = 236  # the film begins at this picture: its best one is the still
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
 BOX = (0.17, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
@@ -87,7 +88,8 @@ def sim(render, folder, cell):
     v += WIND[1] * prof / cell
     # where it comes from: every mouth of the lava, broken into puffs as the waves reach it
     mouths = []
-    for ex, ey, wide in scene["entries"]:
+    for k_, (ex, ey, wide) in enumerate(scene["entries"]):
+        wide = STRONG.get(k_, wide)
         for _ in range(4):
             mouths.append((ex + 1.5 + gen.normal(0, 2.2), ey - 2 + gen.normal(0, 1.6), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
     # noise that rolls through itself, its turns laid over one another
@@ -95,7 +97,7 @@ def sim(render, folder, cell):
 
     tile = (int(48 / cell),) * 3
     rolls = []
-    for metres, much in ((3.6, 1.0), (1.7, 0.8)):
+    for metres, much in ((3.2, 0.9), (1.5, 1.15)):
         q = [gaussian_filter(gen.normal(size=tile), metres / cell, mode="wrap") for _ in range(3)]
         d_ = lambda a, axis: np.roll(a, -1, axis) - np.roll(a, 1, axis)  # noqa: E731
         curl = [d_(q[2], 1) - d_(q[1], 0), d_(q[0], 0) - d_(q[2], 2), d_(q[1], 2) - d_(q[0], 1)]
@@ -110,6 +112,8 @@ def sim(render, folder, cell):
             got = got + field[which][np.ix_(z_, y_, x_)]
         return got
 
+    # the wind that meets a wall climbs it: nothing at its foot turns back and creeps against the wind for long
+    by_wall = (np.clip(gaussian_filter(solid.astype("f4"), 5.0 / cell) * 2.4, 0, 1) * ~solid).astype("f4")
     steps = int((SETTLE + LONG + OVER + 1) / STEP) + 1
     began = time.time()
     for n in range(steps):
@@ -134,7 +138,7 @@ def sim(render, folder, cell):
         # the sea it boils off is never still, nor is the air in a cloud: turns of 3 to 14 m that live a second or two
         busy = np.clip(steam * 5, 0, 1)
         for q, which in ((u, 0), (v, 1), (w, 2)):
-            q += busy * swirl(t, which) * (STEP * 1.6 / cell)
+            q += busy * swirl(t, which) * (STEP * 2.5 / cell)
         # it rises, and cools; its drops dry up
         w += heat * (3.0 / cell * STEP)
         heat *= math.exp(-STEP / 9.0)
@@ -149,11 +153,14 @@ def sim(render, folder, cell):
         size = np.sqrt(a * a + b_ * b_ + c_ * c_)
         gx, gy, gz = g(size, 2), g(size, 1), g(size, 0)
         long = np.sqrt(gx * gx + gy * gy + gz * gz) + 1e-3
-        keep = 0.20 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
+        keep = 0.07 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
         u += keep * (gy * c_ - gz * b_)
         v += keep * (gz * a - gx * c_)
         w += keep * (gx * b_ - gy * a)
         # the wind at the sides, with gusts that come in from the east
+        blown = WIND[0] / cell * prof
+        u += np.maximum(0.35 * blown - u, 0) * (1.6 * STEP) + (blown - u) * (0.10 * STEP)
+        w += np.maximum(2.6 / cell - w, 0) * by_wall * (0.9 * STEP)
         gust = 1 + 0.16 * math.sin(t / 3.1) + 0.12 * math.sin(t / 1.27 + 1)
         turn = 0.25 * np.sin(Y[None] / 17 + t / 2.3) * np.cos(z[:, None, None] / 13 - t / 3.7)
         u += (WIND[0] / cell * prof * (gust + turn) - u) * calm
@@ -238,19 +245,31 @@ def read(q, x, y, z):
         (q[c + 1, b, a] * (1 - fx) + q[c + 1, b, a + 1] * fx) * (1 - fy) + (q[c + 1, b + 1, a] * (1 - fx) + q[c + 1, b + 1, a + 1] * fx) * fy) * fz
 
 
+@njit(fastmath=True)
+def grain(c, px, py, pz):
+    """The crumbs at a place, their pattern running round."""
+    n = c.shape[0]
+    a, b, k = int(np.floor(px)), int(np.floor(py)), int(np.floor(pz))
+    fx, fy, fz = px - a, py - b, pz - k
+    a, b, k = a % n, b % n, k % n
+    a1, b1, k1 = (a + 1) % n, (b + 1) % n, (k + 1) % n
+    return ((c[k, b, a] * (1 - fx) + c[k, b, a1] * fx) * (1 - fy) + (c[k, b1, a] * (1 - fx) + c[k, b1, a1] * fx) * fy) * (1 - fz) + (
+        (c[k1, b, a] * (1 - fx) + c[k1, b, a1] * fx) * (1 - fy) + (c[k1, b1, a] * (1 - fx) + c[k1, b1, a1] * fx) * fy) * fz
+
+
 @njit(parallel=True, fastmath=True)
-def march(d, sun, up, ember, ways, stop, eye, west, near, cell, thick, crumbs, shift):
-    """Through the steam from the eye, as far as the land: how much covers, how sunlit, how lit by the lava."""
+def march(d, sun, up, ember, ways, stop, eye, west, near, cell, thick, crumbs, gone, share, to_sun):
+    """Through the steam from the eye, as far as the land: how much covers, how sunlit, how lit by the lava. What is smaller than a
+    cell goes along with the steam: `gone` says how far the air has carried every place, counted from two moments in turn."""
     nz, ny, nx = d.shape
     h, w = stop.shape
-    n4 = crumbs.shape[0]
     out = np.zeros((3, h, w), np.float32)
     for r in prange(h):
         for c in range(w):
             dx, dy, dz = ways[r, c]
             through, s, e = 1.0, 0.0, 0.0
             t = near / dy + cell * ((r * 0.7548 + c * 0.5698) % 1.0)
-            pace = 0.8 * cell
+            pace = 0.6 * cell
             while t < stop[r, c] and through > 0.004:
                 x, y, z = (dx * t - west) / cell - 0.5, (dy * t - near) / cell - 0.5, (dz * t + eye) / cell - 0.5
                 if y > ny - 2 or z > nz - 2:
@@ -259,22 +278,28 @@ def march(d, sun, up, ember, ways, stop, eye, west, near, cell, thick, crumbs, s
                     zz = max(z, 0.0)
                     q = read(d, x, y, zz)
                     if q > 0.0008:
-                        # smaller than a cell: the edge of a cloud is broken by crumbs that go along with it
-                        px, py, pz = (x * cell - shift[0]) * 0.62, (y * cell - shift[1]) * 0.62, (z * cell - shift[2]) * 0.62
-                        a, b, k = int(np.floor(px)), int(np.floor(py)), int(np.floor(pz))
-                        fx, fy, fz = px - a, py - b, pz - k
-                        a, b, k = a % n4, b % n4, k % n4
-                        a1, b1, k1 = (a + 1) % n4, (b + 1) % n4, (k + 1) % n4
-                        g = ((crumbs[k, b, a] * (1 - fx) + crumbs[k, b, a1] * fx) * (1 - fy) + (crumbs[k, b1, a] * (1 - fx) + crumbs[k, b1, a1] * fx) * fy) * (1 - fz) + (
-                            (crumbs[k1, b, a] * (1 - fx) + crumbs[k1, b, a1] * fx) * (1 - fy) + (crumbs[k1, b1, a] * (1 - fx) + crumbs[k1, b1, a1] * fx) * fy) * fz
-                        q = max(q * (1 + 0.95 * g) - 0.005 - 0.012 * g * g, 0.0)
+                        g, turned = 0.0, 0.0
+                        hx, hy, hz = min(x / 2, gone.shape[4] - 2.0), min(y / 2, gone.shape[3] - 2.0), min(zz / 2, gone.shape[2] - 2.0)
+                        for i in range(2):
+                            px = (x * cell - read(gone[i, 0], hx, hy, hz) + 31.0 * i) * 0.80
+                            py = (y * cell - read(gone[i, 1], hx, hy, hz) + 17.0 * i) * 0.80
+                            pz = (z * cell - read(gone[i, 2], hx, hy, hz)) * 0.80
+                            here = grain(crumbs, px, py, pz) + 0.60 * grain(crumbs, px * 2.6 + 9, py * 2.6, pz * 2.6)
+                            # the side of a crumb that is turned to the sun is bright, the other dim
+                            sunny = grain(crumbs, px + to_sun[0], py + to_sun[1], pz + to_sun[2]) + 0.60 * grain(crumbs, px * 2.6 + 9 + to_sun[0], py * 2.6 + to_sun[1], pz * 2.6 + to_sun[2])
+                            g += share[i] * here
+                            turned += share[i] * (here - sunny)
+                        # dense steam is only dented; what is thin is torn, and thins out to nothing: no smooth rim
+                        thin = np.exp(-q / 0.16)
+                        q = max(q * (1 + (0.55 + 0.75 * thin) * g) - 0.004 - 0.034 * thin * (1.0 - min(g, 1.0)), 0.0)
                         lost = 1 - np.exp(-q * thick * pace)
                         ts, tu = read(sun, x, y, zz), read(up, x, y, zz)
                         # light goes on through steam: it is never black inside
-                        lit = 0.62 * np.exp(-1.5 * ts) + 0.25 * np.exp(-0.35 * ts) + 0.13 * np.exp(-0.06 * ts)
+                        lit = 0.60 * np.exp(-1.5 * ts) + 0.26 * np.exp(-0.35 * ts) + 0.14 * np.exp(-0.06 * ts)
                         air = 0.6 * np.exp(-0.7 * tu) + 0.4 * np.exp(-0.12 * tu)
-                        s += through * lost * (0.68 * lit + 0.32 * air)
-                        e += through * lost * read(ember, x, y, zz)
+                        relief = min(max(1 + 0.30 * turned, 0.45), 1.45)
+                        s += through * lost * (0.68 * lit + 0.32 * air) * relief
+                        e += through * lost * read(ember, x, y, zz) * (0.75 + 0.25 * relief)
                         through *= 1 - lost
                 t += pace
             out[0, r, c] = 1 - through
@@ -307,7 +332,7 @@ def see(render, folder, wide, which=None):
 
     stop = np.where(stop > 8e4, stop, median_filter(stop, 7))  # a ledge is no reason for a hole in the steam
 
-    crumbs = sum((lambda q: q / q.std())(gaussian_filter(gen.normal(size=(96,) * 3), s_, mode="wrap")) * a for s_, a in ((2.6, 0.6), (1.2, 0.35), (0.6, 0.22))).astype("f4")
+    crumbs = sum((lambda q: q / q.std())(gaussian_filter(gen.normal(size=(96,) * 3), s_, mode="wrap")) * a for s_, a in ((2.4, 0.55), (1.2, 0.42), (0.65, 0.26))).astype("f4")
     left, high = math.radians(106), math.radians(38)
     sun = np.array([math.sin(left) * math.cos(high), -math.cos(left) * math.cos(high), -math.sin(high)])  # the way it travels
     land = np.load(render + ".land.npz")
@@ -336,8 +361,33 @@ def see(render, folder, wide, which=None):
         return held[m]
 
     one, two, lo, hi = (None,) * 4
+    half_ = tuple(k // 2 for k in (nz_, ny_, nx_))
+    gone, fresh = (np.zeros((2, 3, *half_), "f4") for _ in range(2))
+    a_, b_ = np.empty(half_, "f4"), np.empty(half_, "f4")
+    last, LIVES = -1, 2.4  # seconds: then the crumbs are pulled out of shape, and new ones have taken over
+    if which is not None:
+        last = None
+
+    def carried(i):
+        """One picture on: how far the air has brought what is here now."""
+        _, u, v, w_ = state(int(i / FPS / STEP + 1e-6))
+        speed = [q[: half_[0] * 2, : half_[1] * 2, : half_[2] * 2].reshape(half_[0], 2, half_[1], 2, half_[2], 2).mean((1, 3, 5)) / 2 for q in (u, v, w_)]
+        for k in range(2):
+            if (i + k * int(LIVES * FPS) // 2) % int(LIVES * FPS) == 0:
+                gone[k] = 0
+            for axis in range(3):
+                carry(gone[k, axis], *speed, 1 / FPS, fresh[k, axis], a_, b_)
+                fresh[k, axis] += speed[axis] * (2 * cell / FPS)
+        gone[:] = fresh
+
     for n, i in enumerate(frames):
         t = i / FPS
+        for k in range(max(0, i - int(LIVES * FPS)) if last is None or i - last > 60 else last + 1, i + 1):
+            carried(k)
+        last = i
+        ages = [((i + k * int(LIVES * FPS) // 2) % int(LIVES * FPS)) / int(LIVES * FPS) for k in range(2)]
+        share = np.array([1 - abs(a * 2 - 1) for a in ages]) + 1e-3
+        share /= np.sqrt((share**2).sum())
         m = int(t / STEP + 1e-6)
         part = t / STEP - m
         d, u, v, w_ = state(m)
@@ -357,7 +407,7 @@ def see(render, folder, wide, which=None):
         em = zoom(embers(small, lamps, cell * 4, thick * cell * 4), 4, order=1, grid_mode=True, mode="nearest")
         full = np.zeros_like(d)
         full[:nz, :ny, :nx] = em
-        got[n] = march(d, ts, tu, full, ways, stop, eye, WEST, NEAR, cell, thick, crumbs, (WIND[0] * t, WIND[1] * t, 2.4 * t))
+        got[n] = march(d, ts, tu, full, ways, stop, eye, WEST, NEAR, cell, thick, crumbs, gone, share, -sun * 1.1)
         if n % 24 == 0:
             print(n, "of", len(frames), round(time.time() - began), "s", flush=True)
     np.savez(f"{folder}/see.npz", got=got)

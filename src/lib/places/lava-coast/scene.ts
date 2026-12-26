@@ -32,7 +32,7 @@ vec3 steam(vec2 at, float day) {
   return f;
 }
 vec3 coloured(vec3 f, float day) {
-  if (day > .5) return mix(vec3(.16, .20, .27), vec3(1.22, 1.16, 1.07), pow(f.y, 1.25));
+  if (day > .5) return mix(vec3(.17, .19, .235), vec3(1.24, 1.15, 1.02), pow(f.y, 1.25));
   float hot = f.z * f.z;
   return vec3(.036, .036, .046) + vec3(.070, .062, .070) * f.y + vec3(1., .205, .025) * hot * 2.3;
 }
@@ -129,6 +129,9 @@ vec3 sea(vec3 light, vec2 at, float water) {
   // what the sea is there in the large stays: how light, how green
   vec3 there = running(light, open_, p);
   light = mix(light, there, smoothstep(700., 420., p.y) * roomy);
+  // by day the steam hides the lava from the sea too: no orange lies on it. Clean water has two thirds as much red as green here
+  vec3 clean = vec3(min(light.r, light.g * .66), min(light.g, light.b * .745), light.b);
+  light = mix(light, clean, uLight * roomy * (1. - white) * smoothstep(.0, .10, light.r - light.g * .60 + .05));
   light = mix(light, alive(light, at, 5., .040), 1. - .6 * white);
   // the foam: every ten seconds a swell runs in, washes up white, and draws back torn, the water showing through it
   float along_ = p.x * .045 + p.y * .021 + 4. * noise(p / 170.), run_ = .5 + .5 * sin(uTime * .63 - along_ * 2.2);
