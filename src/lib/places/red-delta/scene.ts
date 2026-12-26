@@ -1,5 +1,5 @@
 /* The delta of the Betsiboka, Madagascar, from 4000 m (scripts/dev/red-delta-scene.py).
-   Wind: 8 m/s at the height of the clouds, to the left, light on the water. Low clouds sail between the camera and the land and by
+   Wind: 11 m/s at the height of the clouds, to the left, light on the water. Low clouds sail between the camera and the land and by
    day drop their shadows where the sun puts them; the river creeps toward the bay, every arm its own way (mirror.webp holds
    the current, red-delta-maps.py), and the last sun glitters only under itself. Nothing on land stirs: no leaf is seen from here. */
 import { HEIGHTS } from "@/lib/places/heights";
@@ -8,23 +8,19 @@ import { loadPlate } from "@/lib/places/plate";
 /** The low clouds, the farthest first: metres to the right at the start, metres ahead, size (1: 1500 m of picture), which of the
  *  eight in front.webp. They stand in loose flocks, as over real shores, and leave the river's fork open. */
 const FLOCK: [number, number, number, number][] = [
-  [21000, 88000, 3.6, 4],
-  [27500, 86000, 4.6, 2],
-  [34500, 83000, 3.4, 5],
-  [-38000, 80000, 4.0, 0],
-  [-31500, 78000, 2.6, 6],
-  [16500, 70000, 2.0, 7],
-  [24000, 66000, 3.6, 3],
-  [29500, 62000, 2.2, 1],
+  [-27500, 74000, 1.9, 6],
+  [2500, 69000, 2.1, 3],
+  [6800, 67500, 1.2, 1],
+  [27500, 64000, 2.6, 5],
   [-25500, 58000, 3.0, 5],
   [-21000, 54500, 1.7, 7],
-  [-23500, 50000, 2.4, 2],
-  [19800, 45500, 3.1, 0],
+  [-23500, 50000, 2.4, 4],
+  [20800, 45500, 2.7, 3],
   [15200, 43000, 1.3, 4],
   [17800, 37500, 1.9, 6],
   [-15400, 35500, 2.1, 3],
   [-5200, 31500, 1.1, 1],
-  [12900, 26500, 2.2, 4],
+  [12900, 26500, 2.2, 2],
   [-9200, 21500, 1.3, 7],
   [8100, 17000, 1.6, 0],
   [6900, 15200, 0.8, 6],
@@ -46,7 +42,7 @@ float reach(vec3 dir) {
 /** Where a cloud is now, metres to the right: once out of sight it comes in again at the other side. */
 float sailed(vec4 c) {
   float side = c.y * .62 + 1500.;
-  return mod(c.x + DOWNWIND * 8. * uTime + side, 2. * side) - side;
+  return mod(c.x + DOWNWIND * 11. * uTime + side, 2. * side) - side;
 }
 /** How much of the sun the low clouds take from a spot on the ground. */
 float shaded(vec2 p) {
@@ -80,7 +76,7 @@ vec3 sailing(vec3 behind, vec3 dir, vec3 air) {
     vec3 a = texture(uFront, tile).rgb, b = texture(uFront, tile + vec2(0., 1. / 3.)).rgb;
     a = mix(a, vec3(dot(a, vec3(.3, .4, .3))) * vec3(.98, 1., 1.03), .75); // the camera makes much of the sun's little yellow
     vec3 cloud = mix(mix(b * b, vec3(dot(b * b, vec3(.3, .5, .2))), .3) * 3. * .5, a * a * 3. * .92, uLight);
-    cloud = airlight(cloud, dir, length(to) * .42, 140000., mix(air, vec3(.82, .87, .92), uLight));
+    cloud = airlight(cloud, dir, length(to) * mix(.55, .42, uLight), 140000., mix(vec3(.42, .27, .21), vec3(.82, .87, .92), uLight));
     behind = mix(behind, cloud, cover);
   }
   return behind;
@@ -104,7 +100,7 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   // where sea and sky meet, 226 km off, both are lost in the same bright air: no camera sees a line there
   vec3 low = mix(vec3(.70, .40, .17), vec3(.80, .86, .88), uLight);
   if (isSky(far) > .5) {
-    light = mix(light, low, exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .92);
+    light = mix(light, low, exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .98);
     return dir.z < .01 ? sailing(light, dir, air) : light;
   }
   float way = reach(dir);
@@ -115,8 +111,10 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + wet * near * streaks(p, run) * mix(.6, .9, uLight);
     // breaths of wind go over the water: ruffled it shows less of the sky, smooth it shines
     vec2 gone = vec2(DOWNWIND * 6. * uTime, 2. * uTime);
-    float breath = noise((p - gone) / vec2(9000., 6400.)) * .32 + noise((p - gone * 1.15) / vec2(3300., 2500.)) * .32 + noise((p - gone * 1.3) / vec2(1500., 1150.)) * .36 - .5;
+    float breath = noise((p - gone) / vec2(9000., 6400.)) * .32 + noise((p - gone * vec2(1.1, -1.5)) / vec2(3300., 2500.)) * .32 + noise((p - gone * vec2(.6, 2.4)) / vec2(1500., 1150.)) * .36 - .5;
     light *= 1. + wet * mix(2.1, .8, uLight) * breath * smoothstep(90000., 16000., way);
+    // and by day the silty river takes a pale sheen of sky where the wind has smoothed it
+    light += wet * uLight * smoothstep(-.05, .22, breath) * smoothstep(60000., 12000., way) * vec3(.016, .021, .024);
     light = mix(light, max(mix(vec3(dot(light, vec3(.3, .5, .2))), light, 1.25), 0.), wet * (1. - uLight));
     // glitter: under the sun alone, 9 degrees left of the middle
     float off = degrees(atan(dir.x, dir.y)) + 9., path = exp(-off * off / 60.) * (1. - uLight) * wet;
@@ -130,6 +128,9 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   // after the sun the land keeps little of its red: what lights it is the blue overhead
   light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.86, .92, 1.04), (1. - uLight) * (1. - wet) * .5);
   light *= 1.09 - mix(.30, .37, uLight) * veiled(p) * smoothstep(120000., 40000., way);
+  // leaves in the sun are yellow green, and the air over them is not that blue
+  light *= mix(vec3(1.), mix(vec3(1.06, 1.09, 1.04), vec3(1.26, 1.16, .84), smoothstep(.95, 1.3, light.g / max(light.r, .001))), uLight * (1. - wet) * smoothstep(60000., 15000., way));
+  light *= mix(1., 1.10, uLight * wet);
   if (uLight > 0.) light *= 1. - uLight * .58 * shaded(p) * smoothstep(90000., 40000., way);
   // most of the air lies below 2000 m: the look down passes through less of it than the way is long
   // and the bay is green with the earth in it, however blue the sky it mirrors
@@ -138,7 +139,7 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 bay = mix(light, vec3(dot(light, vec3(.3, .5, .2))), .22) * vec3(.94, 1.01, .88);
   light = mix(light, mix(earth, bay, green), uLight * wet);
   light = airlight(light, dir, way * .42, 140000., air);
-  light = mix(light, low, smoothstep(75000., 226000., way) * .92);
+  light = mix(light, low, smoothstep(75000., 215000., way) * .98);
   return sailing(light, dir, air);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) { return held(seen(light, at, dir, far)); }

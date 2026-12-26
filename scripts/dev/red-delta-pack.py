@@ -52,9 +52,25 @@ if what == "land":
     _, spots, about, _ = cv2.connectedComponentsWithStats(dark)
     small = (about[spots, cv2.CC_STAT_AREA] < 2500) & (about[spots, cv2.CC_STAT_AREA] > 12) & (spots > 0)  # a headland is larger
     spot = cv2.dilate(small.astype("f4"), np.ones((7, 15)))
-    clean = ((spot == 0) & land).astype("f4")
+    spot *= np.clip((p[..., 0] / np.maximum(p[..., 1], 1) + 0.15) / 0.05, 0, 1)  # left of there the coast itself is as thin
+    clean = ((spot < 0.01) & land).astype("f4")
     around = cv2.GaussianBlur(light * clean[..., None], (0, 0), 40, sigmaY=4) / np.maximum(cv2.GaussianBlur(clean, (0, 0), 40, sigmaY=4), 1e-3)[..., None]
     light += (around - light) * cv2.GaussianBlur(spot, (0, 0), 2)[..., None]
+    # past the edge of the finest map a few trees were set down in open water: they go, and their mirror pictures with them
+    root = f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/betsiboka"
+    at, seen = json.load(open(f"{root}/space.json")), np.load(f"{root}/space.npy", mmap_mode="r")
+    full = where(every)
+    x, y = full[..., 0], full[..., 1]
+    e, n = EAST + y * math.sin(FACE) + x * math.cos(FACE), NORTH + y * math.cos(FACE) - x * math.sin(FACE)
+    g, short = np.asarray(seen[..., 1]), np.asarray(seen[..., 4])
+    water = map_coordinates(((g - short) / (g + short + 1e-3) > 0).astype("f4"), [(at["north"] + at["half"] - n) / 10 - 0.5, (e - at["east"] + at["half"]) / 10 - 0.5], order=1, mode="constant") > 0.5
+    lost = land & (y > 11000) & ((e < 639500) | (e > 661500) | (n > 8250500)) & (full[..., 2] + (x * x + y * y) / 14.9e6 > 0.6)
+    drowned = cv2.GaussianBlur((lost & water).astype("f4"), (0, 0), 9) > 0.02  # where any stand, the whole of that water is made anew
+    clean = (water & land & ~cv2.dilate((lost & water).astype("u1"), np.ones((3, 3), "u1")).astype(bool)).astype("f4")
+    even = cv2.GaussianBlur(light * clean[..., None], (0, 0), 16, sigmaY=3) / np.maximum(cv2.GaussianBlur(clean, (0, 0), 16, sigmaY=3), 1e-3)[..., None]
+    over = cv2.GaussianBlur((drowned & (water | lost)).astype("f4"), (0, 0), 0.8)[..., None] * (cv2.GaussianBlur(clean, (0, 0), 16, sigmaY=3) > 0.05)[..., None]
+    light += (even - light) * over
+    print("trees out of the water", round(float(over.mean()), 4))
     print("mended", round(float(spot.mean()), 4))
     keep = {"Combined": np.ascontiguousarray(light)}
     keep |= {"Position." + a: np.ascontiguousarray(p[..., k]) for k, a in enumerate("XYZ")}
