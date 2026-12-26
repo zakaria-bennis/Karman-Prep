@@ -42,6 +42,8 @@ describe("the italics of a question, in its explanation", () => {
 
 it("keeps a number and its unit on one line", () => {
   expect(printedMarks("' characters")).toBe("’ characters"); // after a title in italics
+  expect(printedMarks('he called it "')).toBe("he called it “"); // the light starts on the next word
+  expect(printedMarks('"')).toBe('"');
   expect(printedMarks("8 cm tall, 5 mice")).toBe("8\u00a0cm tall, 5 mice");
 });
 
@@ -157,6 +159,8 @@ it("keeps the italics and the hyphens of words from another language", () => {
   expect(italicsOf(["a <i>mingei</i> bowl, and <i>mingei</i> is"])).toEqual(["mingei"]);
   expect(italicsOf(["not a <i>secret</i> at all"])).toEqual([]);
   expect(withItalics("The Bird's Nest", ["The Bird’s Nest"])).toContain("<i>");
+  expect(withItalics("the strip Mo\u00a0Bay.", ["Mo Bay"])).toBe("the strip <i>Mo\u00a0Bay</i>.");
+  expect(italicsOf(["<i>24 Hours at Sea</i>, <i>1984</i>"])).toEqual(["24 Hours at Sea"]);
   expect(keptPieces("misip-lin")).toContain("misip-lin");
   expect(keptPieces("the word “lataf-kan,” too")).toContain("lataf-kan");
   expect(printedMarks("3 billion years")).toContain("3\u00a0billion");
