@@ -35,6 +35,8 @@ vec3 mirrored(vec3 dir, float tilt) {
   float up = asin(clamp(-dir.z + tilt, .004, .54)), gone = -windward() * radians(.075) * uTime;
   vec3 there = vec3(0.);
   for (int i = 0; i < 5; i++) there += overhead(vec2(atan(dir.x, dir.y) + gone, up + (float(i) - 2.) * .012)) * .2;
+  float most = max(there.r, max(there.g, there.b)), all = mix(1.45, 1.9, uLight);
+  there = mix(there, vec3(dot(there, vec3(.3, .5, .2))), .35 * uLight) * min(1., all / most); // held back as a whole, or its colour turns
   float back = .02 + .98 * pow(1. - sin(up), 5.);
   return mix(vec3(1.), there, back / (back + mix(.05, .11, uLight)));
 }
@@ -71,6 +73,8 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
     float ruffle = (noise(q * vec2(.0042, .017)) - .5) * .8 + ((noise(q * vec2(.013, .049) + .3) - .5) * .7 + (noise(q * vec2(.031, .11) + .6) - .5) * .5) * seen;
     float gust = noise(vec2(p.x - windward() * 4. * uTime, p.y) * vec2(.0011, .0016) + .2);
     vec3 above = mirrored(dir, ruffle * .05);
+    // in the evening the low sky ahead is gold and rose, and the river lies under it
+    above *= mix(vec3(1.10, .97, .92), vec3(1.), uLight);
     light *= mix(vec3(1.), above * (1. + ruffle * .42 * (.5 + gust)), wet);
   } else {
     if (share > .6) reach = mix(reach, smoothFar(at), smoothstep(700., 1500., near)); // the kept distances go in steps
