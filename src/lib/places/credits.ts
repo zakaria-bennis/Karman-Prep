@@ -229,6 +229,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "arctic",
     also: ["europe"],
   },
+  "saguaro-bloom": {
+    name: "The flowering cactus desert",
+    where: "The Tucson Mountains and the Avra Valley, Arizona. The plants are grown in code",
+    survey: "usgs",
+  },
   "tulip-fields": {
     name: "The tulip fields",
     where: "The polders of Holland. The tulips and the windmill are grown in code",
