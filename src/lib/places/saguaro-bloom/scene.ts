@@ -67,7 +67,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= mix(vec3(1.), clamp(near_ * near_ / max(own * own, .0004), .6, 1.6), smoothstep(4500., 6500., one) * .85 * share * smoothstep(-.012, -.020, dir.z));
   // its scrub is as green at dusk as it was in the morning, only darker
   light *= mix(vec3(1.), vec3(.93, .97, .95), floor_ * share * (1. - uLight));
-  light = desertAir(light, at, dir, mix(70000., 110000., uLight));
+  float clear = mix(70000., 110000., uLight);
+  // a dot on the far skyline is half sky, and half its haze left it dark: a fringe of dashes along the mountains
+  light = share > .3 && share < .7 && one > 12000.
+    ? airlight(light, dir, one, clear, mix(vec3(.016, .020, .027), vec3(.42, .50, .62), uLight))
+    : desertAir(light, at, dir, clear);
   // the photograph's haze is lilac, which belongs to an earlier hour: at half past ten it is white and blue
   light *= mix(vec3(1.), vec3(.90, 1.02, 1.), (1. - share) * uLight * mix(.45, 1., smoothstep(.30, .10, dir.z)));
   if (uLight < 1.) {
