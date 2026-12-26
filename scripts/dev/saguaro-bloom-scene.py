@@ -4,8 +4,15 @@ measured (USGS); the plants are grown here (deserts-saguaro.py, deserts-brush.py
 public/places/saguaro-bloom/CREDITS.md names what it is made of.
 
     python scripts/dev/deserts-kit.py land saguaro-bloom
-    python scripts/dev/places/assets.py 2k kloofendal_48d_partly_cloudy_puresky belfast_sunset_puresky grass_medium_01
+    python scripts/dev/places/assets.py 2k sandy_gravel_02 dry_ground_rocks marble_cliff_02 gray_rocks      (and both skies: 8k to draw, 16k to pack)
     for l in day night; do python scripts/dev/saguaro-bloom-scene.py $l /tmp/saguaro/saguaro-bloom-$l.exr 2560 1600 192; done
+    MAP=1 python scripts/dev/saguaro-bloom-scene.py day /tmp/saguaro/map.exr 1920 1200 1
+    python scripts/dev/saguaro-bloom-mask.py /tmp/saguaro/map.exr /tmp/saguaro/mask.png
+    PLACE_MASK=/tmp/saguaro/mask.png PLACE_CALM=0.88:0.72:0.75:0.8 PLACE_SKY=<16k kloofendal_48d_partly_cloudy_puresky.hdr>:168:0:0.42 \\
+        PLACE_DUSK_SKY=<16k belfast_sunset_puresky.hdr>:28:0:0.14:0.74,0.98,1.12 \\
+        python scripts/dev/deserts-plate.py saguaro-bloom /tmp/saguaro 2.3 1.2 26 1.2 1.1
+    python scripts/dev/places/sky.py saguaro-bloom kloofendal_48d_partly_cloudy_puresky day --fine --span 150 --way right
+    python scripts/dev/places/sky.py saguaro-bloom belfast_sunset_puresky night --fine --span 112 --glare 5 --way right
 """
 import importlib
 import os

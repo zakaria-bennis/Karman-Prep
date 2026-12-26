@@ -26,7 +26,7 @@ float storm(vec3 dir) {
 // rain that falls out of that storm and dries up before it lands: long soft threads, drawn out by the wind below
 float rain(vec3 dir) {
   float x = dir.x / dir.y, up = dir.z / dir.y;
-  float lies = x + up * .55 - uTime * .00012;
+  float lies = x - up * .55 - uTime * .00012;
   float thread = noise(vec2(lies * 1.9, up * .22 + uTime * .0011)) * .6 + noise(vec2(lies * 6.1 + .3, up * .35 + uTime * .0021)) * .4;
   float where = smoothstep(-.47, -.36, x) * smoothstep(-.10, -.26, x);
   return where * smoothstep(.25, .75, thread) * smoothstep(.004, .035, up) * smoothstep(.13, .075, up);
@@ -44,6 +44,10 @@ float behind(vec2 at, float one) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, one = exact(at, share), land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), 0.);
+  // seen so flat, the steps of the stored distance tore every shadow on the valley floor into level dashes. The floor
+  // lies 200 m below us and is even: reckon from that
+  float floor_ = smoothstep(1800., 3200., one) * smoothstep(-.004, -.010, dir.z);
+  p = mix(p, dir.xy * 200. / max(-dir.z, .008), floor_);
   light *= 1. - land * shadows(p, 9.) * .34 * uLight * smoothstep(60., 300., far);
   // where a gust passes, flowers turn their paler side; soil does not
   float wave = noise(vec2(p.x - uTime * 3., p.y * .8) * .012) * .6 + noise(vec2(p.x - uTime * 3.4, p.y) * .034) * .4;
@@ -54,7 +58,18 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. - share * (1. - uLight) * smoothstep(1500., 5000., behind(at, one)) * mix(.72, .30, smoothstep(.40, .66, under));
   // the last light is warm: pale soil under a violet cloud would pass for snow
   light *= mix(vec3(1.), vec3(1.05, .95, .80), share * (1. - uLight) * smoothstep(1500., 300., one));
+  // and the survey's own hair-thin bands there run together, as they do in a lens
+  vec3 near_ = vec3(0.), own = mix(texture(uNight, at).rgb, texture(uDay, at).rgb, uLight);
+  for (int i = -2; i <= 2; i++) {
+    vec2 to = at + vec2(0., float(i) * .0011);
+    near_ += mix(texture(uNight, to).rgb, texture(uDay, to).rgb, uLight) / 5.;
+  }
+  light *= mix(vec3(1.), clamp(near_ * near_ / max(own * own, .0004), .6, 1.6), smoothstep(4500., 6500., one) * .85 * share * smoothstep(-.012, -.020, dir.z));
+  // its scrub is as green at dusk as it was in the morning, only darker
+  light *= mix(vec3(1.), vec3(.93, .97, .95), floor_ * share * (1. - uLight));
   light = desertAir(light, at, dir, mix(70000., 110000., uLight));
+  // the photograph's haze is lilac, which belongs to an earlier hour: at half past ten it is white and blue
+  light *= mix(vec3(1.), vec3(.90, 1.02, 1.), (1. - share) * uLight * mix(.45, 1., smoothstep(.30, .10, dir.z)));
   if (uLight < 1.) {
     float sky = (1. - share) * (1. - uLight), cloud = dot(light, vec3(.3, .5, .2));
     light *= 1. - sky * rain(dir) * .55;
