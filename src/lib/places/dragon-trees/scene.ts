@@ -66,7 +66,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = edged(light, at);
   if (uLight > 0. && far > 1400. && far < 50000.) light = mix(light, filled(light, at), uLight);
   if (far < 50000.) {
-    float reach = smoothFar(at);
+    float part, own = exact(at, part), reach = smoothFar(at);
+    if (abs(reach - own) > own * .05) reach = own; // on an edge the mean lies between near and far, where no shadow falls: a pale line
     vec2 p = ground(dir, reach, .3);
     // by day the shadows of the clouds cross the plateau; after sunset nothing throws one
     light *= 1. + uLight * smoothstep(25., 140., far) * mix(.35, 1., smoothstep(12000., 5000., reach)) * (.07 - .46 * shadows(p, 8.));
