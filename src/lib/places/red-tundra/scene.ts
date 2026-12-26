@@ -29,8 +29,8 @@ float river(vec2 at, out vec2 runs) {
 float carried(vec2 p, vec2 runs, float size, float seed) {
   float sum = 0., turn = noise(p / 900. + seed) * 3.;
   for (int k = 0; k < 2; k++) {
-    float beat = uTime / 14. + turn + float(k) * .5, part = fract(beat), much = 1. - abs(part * 2. - 1.);
-    vec2 q = p - runs * 2. * 14. * (part - .5) + vec2(floor(beat) * 377., seed * 991. + float(k) * 211.);
+    float beat = uTime / 22. + turn + float(k) * .5, part = fract(beat), much = 1. - abs(part * 2. - 1.);
+    vec2 q = p - runs * 2. * 22. * (part - .5) + vec2(floor(beat) * 377., seed * 991. + float(k) * 211.);
     float n = 0.;
     for (int i = 0; i < 4; i++) n += noise((q + runs * (float(i) - 1.5) * size * .8) / (size * 16.));
     sum += (n * .25 - .5) * much;
@@ -100,7 +100,7 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
     float seen = smoothstep(7000., 1500., reach) * mix(.35, 1., step(.6, slack));
     float ruffle = carried(p, runs, 26., .1) * 1.5 + (carried(p, runs, 9., .5) * 1.7 + carried(p, runs, 3.6, .8) * 1.3 * smoothstep(3000., 900., reach)) * seen;
     float gust = noise(vec2(p.x - windward() * 4. * uTime, p.y) * vec2(.0011, .0016) + .2);
-    vec3 above = mirrored(dir, ruffle * .05);
+    vec3 above = mirrored(dir, ruffle * .016);
     // in the evening the low sky ahead is gold and rose, and the river lies under it
     above *= mix(vec3(1.10, .97, .92), vec3(1.), uLight);
     light *= mix(vec3(1.), above * (1. + ruffle * .42 * (.5 + gust)), wet);

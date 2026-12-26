@@ -6,6 +6,12 @@ later, and everything finer than ten metres is ours. Shrubs and spruces are grow
     python scripts/dev/places/assets.py 16k kloppenheim_06_puresky belfast_sunset_puresky
     (the evening's sky is turned round, left for right, by cv2, photo[:, ::-1], and kept as belfast_sunset_turned)
     for l in day night; do python scripts/dev/red-tundra-scene.py $l /tmp/$l.exr 2560 1600 192; done
+    python scripts/dev/red-tundra-scene.py mask /tmp/day.exr 2560 1600 1
+    python scripts/dev/red-tundra-mend.py /tmp/day.exr /tmp/d.exr; python scripts/dev/red-tundra-mend.py /tmp/night.exr /tmp/n.exr evening
+    PLACE_DUSK=1 PLACE_QUALITY="86 90" PLACE_MASK=/tmp/day-mask.png python scripts/dev/places/plate.py red-tundra /tmp/d.exr /tmp/n.exr 280 -8.2 27 1 1
+    python scripts/dev/places/sky.py red-tundra kloppenheim_06_puresky day --fine --span 128 --way right --glare 5
+    python scripts/dev/places/sky.py red-tundra belfast_sunset_turned night --fine --span 128 --way right --glare 5
+    python scripts/dev/places/mirror.py red-tundra kloppenheim_06_puresky belfast_sunset_turned --drawn-calm
 """
 import importlib
 import math
