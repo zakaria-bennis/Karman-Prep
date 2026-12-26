@@ -29,7 +29,7 @@ import {
   slanted,
   startsWithNumeral,
 } from "./choice-words";
-import { around } from "./choice-quote";
+import { around, edged } from "./choice-quote";
 import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
@@ -347,6 +347,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
                 math={math}
                 pieces={litIn(letter)}
                 crossed={crossed}
+                marks={marks}
               />
             </span>
           );
@@ -364,7 +365,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           >
             <b>{letter}</b>
             {inFull ? (
-              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} />
+              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} marks={marks} />
             ) : told.length ? (
               <Quoted choice={choice_text} told={told} />
             ) : (
@@ -398,7 +399,7 @@ function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
             data-tint={n.tone}
             data-slant={slanted(n.words) || undefined}
           >
-            {print(asMath(joined(n.words, choice), choice))}
+            {print(asMath(edged(joined(n.words, choice), choice, n.at), choice))}
           </mark>
         </span>
       ))}

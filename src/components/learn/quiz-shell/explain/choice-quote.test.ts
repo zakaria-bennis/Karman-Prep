@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { around, reversal } from "./choice-quote";
+import { findQuote } from "@/lib/explanations/quotes";
+import { around, edged, reversal } from "./choice-quote";
 
 describe("the words before a quoted piece", () => {
   it("keeps a not that belongs to the piece", () => {
@@ -57,11 +58,56 @@ describe("the words around the lit pieces of a long choice", () => {
     expect(row).toMatch(/\p{L}{4,}\u00a0\u2026$/u);
     expect(row).not.toMatch(/\b(?:the|of|and|that|in|is)\u00a0\u2026$/);
   });
+  it("does not break off on a cannot, which would read as a denial", () => {
+    const row = quote(
+      "\u201cThe value of the old canals in the valley today cannot be put too high, since every farm there still takes nearly all of its water in the dry months from the canals.\u201d",
+      "in the valley today",
+      "nearly all of its water in the dry months from the canals"
+    );
+    expect(row).toMatch(/today/);
+    expect(row).not.toMatch(/cannot\s*\u2026/);
+  });
+  it("keeps a not that comes right after the cut, and what it denies", () => {
+    const study =
+      "the study of the first group is a sound one, but the study of the second group likely";
+    const row = quote(
+      `${study} does not reliably show how the animals lived in the wild.`,
+      "a sound one"
+    );
+    expect(row).toMatch(/likely does not reliably(?: show)?\u00a0\u2026$/);
+    const short =
+      "The young ones swim up to the warm water right after hatching, whereas the ones of the south";
+    expect(quote(`${short} do not.`, "right after hatching")).toMatch(/do not\.$/);
+  });
+  it("keeps a verb that turns the lit words around", () => {
+    expect(reversal("than the small ones, but they avoid some of the ")).toBe("avoid some of the ");
+    expect(reversal("The later drafts lacked ")).toBe("lacked ");
+  });
   it("stays in the sentence of the lit words, and keeps math whole", () => {
     expect(
       quote(`${"The day was very long, and ".repeat(5)}it was cold. ${long}`, "the water")
     ).toMatch(/^\u2026\u00a0If the water/);
     const math = `${"The slope of the first line is ".repeat(4)}\\(\\frac{1}{2}x + 3\\) or more`;
     expect(quote(math, "or more")).toBe("\u2026\u00a0or more");
+  });
+});
+
+describe("the marks at the edges of lit words", () => {
+  const printed = (choice: string, words: string) => {
+    const [{ start, end }] = findQuote(choice, words)!;
+    return choice.slice(0, start) + edged(words, choice, { start, end }) + choice.slice(end);
+  };
+  it("prints each mark once", () => {
+    const quoted = "\u201cThe old songs join sorrow and reflection.\u201d";
+    expect(printed(quoted, "sorrow and reflection.\u201d")).toBe(quoted);
+    const term = "The term \u201cbuzz,\u201d which is short, is old.";
+    expect(printed(term, "\u201cbuzz,\u201d")).toBe(term);
+    expect(printed(term, "buzz")).toBe(term);
+  });
+  it("keeps the marks that belong to the words", () => {
+    const early = "It opens at 7 a.m. on most days.";
+    expect(printed(early, "at 7 a.m.")).toBe(early);
+    const owned = "It names the farmers\u2019 songs.";
+    expect(printed(owned, "the farmers\u2019")).toBe(owned);
   });
 });

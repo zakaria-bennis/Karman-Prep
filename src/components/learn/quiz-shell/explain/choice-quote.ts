@@ -6,7 +6,7 @@ import { printedLength } from "./choice-words";
 const bare = (text: string) => text.replace(/<[^>]*>|\[\[\/?\w+\]\]/g, "");
 
 const REVERSES =
-  /(?<![\p{L}\p{N}])(?:not|never|no|nor|neither|cannot|without|unlike|unless|except|rather than|instead of|nothing|none|hardly|barely|fail(?:s|ed)?|(?<!\ba )few|\p{L}+n[’']t)(?![\p{L}\p{N}’'])/iu;
+  /(?<![\p{L}\p{N}])(?:not|never|no|nor|neither|cannot|without|unlike|unless|except|rather than|instead of|nothing|none|hardly|barely|fail(?:s|ed)?|(?:avoid|lack|prevent|reject|refute|contradict|den(?:y|ie))(?:s|d|ed|ing)?|(?<!\ba )few|\p{L}+n[’']t)(?![\p{L}\p{N}’'])/iu;
 
 /** The end of the words left out before a quoted piece, from a "not" that belongs to the piece: "… did not
  *  account for [the goods]". Without them the quote would say the opposite of the choice. */
@@ -24,6 +24,18 @@ export function reversal(gap: string): string {
 }
 
 type Span = { start: number; end: number };
+
+const EDGE = "[\\s\"\u201C\u201D'\u2018\u2019.,;:]+";
+const LEAD = new RegExp(`^${EDGE}`);
+const TAIL = new RegExp(`${EDGE}$`);
+
+/** The lit words with only those marks at their edges that stand inside the lit stretch of the choice. The marks
+ *  just outside are printed with the words around it, and a mark in both prints twice ("reflection.\u201D.\u201D"). */
+export function edged(words: string, choice: string, { start, end }: Span): string {
+  const own = bare(choice.slice(start, end));
+  const inner = words.replace(LEAD, "").replace(TAIL, "");
+  return `${own.match(LEAD)?.[0] ?? ""}${inner}${own.match(TAIL)?.[0] ?? ""}`;
+}
 
 const hasWords = (text: string) => /[\p{L}\p{N}]/u.test(text);
 /** Math is never cut, so a stretch that holds some is kept whole or left out. */
@@ -47,14 +59,40 @@ function near(text: string, room: number, side: "end" | "start"): string {
   return all;
 }
 
-/** Words that promise more: a row that is cut does not end on one of them. */
-const LOOSE =
-  /[\s,;:]+(?:an?|the|this|that|these|those|which|who|whose|when|where|while|whereas|than|as|and|or|but|if|because|since|although|though|of|to|in|on|at|by|for|from|with|into|about|between|under|over|its|their|his|her|is|are|was|were|be|been|has|have|had|any|some|not)$/i;
+/** Words that promise more: a row that is cut does not end on one of them. "These canals cannot …" would even
+ *  read as a denial. */
+const LOOSE = new RegExp(
+  `[\\s,;:]+(?:${[
+    "an?|the|this|that|these|those|its|their|his|her|our|your|my|any|some|no|each|every|such|both|either|neither",
+    "which|who|whose|what|when|where|why|how|whether|while|whereas|than|as|and|or|nor|but|if|because|since",
+    "although|though|unless|until|then|so|rather|more|most|less|very|also|only|even",
+    "of|to|in|on|at|by|for|from|with|without|into|about|between|under|over|during|after|before|among|against",
+    "through|like|is|are|was|were|be|been|has|have|had|do|does|did|can|could|may|might|must|will|would|shall",
+    "should|not|cannot|\\p{L}+n[’']t|he|she|they|we|there",
+  ].join("|")})$`,
+  "iu"
+);
 
 function tidy(words: string): string {
   let all = words.trimEnd().replace(/[,;:]$/, "");
   while (LOOSE.test(all)) all = all.replace(LOOSE, "");
   return all;
+}
+
+/** The start of a stretch, cut off at `words`. A "not" that comes right after the cut stays in, with what it denies:
+ *  "Goodall likely \u2026" would say the opposite of "Goodall likely does not share the view". */
+function cutAt(words: string, all: string): string {
+  const kept = tidy(words);
+  const next = all.slice(kept.length).match(/^(?:\s+[^\s,;:.!?\u2014]+){1,4}/)?.[0] ?? "";
+  const not = holdsMath(next) ? null : REVERSES.exec(next);
+  if (!kept || !not) return kept;
+  let whole = kept + next.slice(0, not.index + not[0].length);
+  for (const word of all.slice(whole.length).match(/\s*\S+/g) ?? []) {
+    if (holdsMath(word)) break;
+    whole += word;
+    if (/[,;:.!?][\u201D"]?$/.test(word) || tidy(whole) === whole) break;
+  }
+  return whole.replace(/[,;:]$/, "");
 }
 
 /** What is printed around the lit pieces of a choice: before each one, and after the last. A row gets about
@@ -76,17 +114,18 @@ export function around(choice: string, pieces: readonly Span[], most = 110) {
   const fits = near(front, room - after.length, "end");
   const before = fits.length < least.length ? least : fits;
   const cutBefore = hasWords(front.slice(0, front.length - before.length));
-  const cutAfter = hasWords(back.slice(after.length));
+  const cut = hasWords(back.slice(after.length)) ? cutAt(after, back) : null;
+  const more = cut !== null && hasWords(back.slice(cut.length));
   // two pieces that stand far apart: what room is left goes to the words between them
   let left = room - before.length - after.length;
   const between = said.map((words, i) => {
     if (!words.includes(DOTS) || left <= SHORT / 2) return words;
     const more = near(gaps[i], left, "start");
     left -= more.length;
-    return more === gaps[i] ? more : `${tidy(more)}${words}`;
+    return more === gaps[i] ? more : `${cutAt(more, gaps[i])}${words}`;
   });
   return {
     before: [`${cutBefore ? `${DOTS}\u00a0` : ""}${before.trimStart()}`, ...between],
-    after: cutAfter ? `${tidy(after)}\u00a0${DOTS}` : after,
+    after: cut === null ? after : more ? `${cut}\u00a0${DOTS}` : back,
   };
 }
