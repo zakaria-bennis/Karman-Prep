@@ -38,17 +38,17 @@ vec2 stir(vec2 at, float far) {
   float down = max(-d.z, .0006);
   vec2 p = d.xy / down * uEye;
   float r = length(p), much = .30 + 1.1 * touched(p);
-  vec2 slope = tilt(to, 1.5, .0085).xy;
+  vec2 slope = tilt(to, 1.5, .0042).xy;
   vec2 by = vec2(slope.x * down / length(d), slope.y) / uHalf * vec2(1., uPlate.x / uPlate.y);
   // farther off, where one looks along it, the mirror breaks into fine level rows of uneven length
   float rows = noise(vec2(p.x / r * 17. + uTime * .012, log(r) * 5.3 - uTime * .021)) - .5 + .6 * (noise(vec2(p.x / r * 41. - uTime * .02, log(r) * 13. + uTime * .03)) - .5);
-  by.y += rows * .0075 * smoothstep(9., 45., r) * smoothstep(900., 200., r);
+  by.y += rows * .0055 * smoothstep(16., 70., r) * smoothstep(900., 200., r);
   by = clamp(by * much, -.02, .02);
   return to + by * w * wet(to + by) * wet(to + by * 2.);
 }
 // the sky low down over that side of the lake, without its clouds: what lights the mist there
 vec3 glowing(vec2 to) {
-  vec2 up = clamp(onPicture(vec3(to, .135)), .002, .998);
+  vec2 up = clamp(onPicture(vec3(to, .135)), .05, .95);
   vec3 a = texture(uSkyDay, up).rgb, b = texture(uNight, up).rgb;
   return mix(b * b * uTopNight, a * a * uTopDay, uLight);
 }
@@ -65,11 +65,28 @@ float curtains(vec2 to, float rise, float reach, float wetAt, float give) {
     float fine = noise(vec2(x / wide * 1.9 - h * .05 + n * .19, h / (2.2 + r * .012) * .33 - uTime * .0110));
     float body = smoothstep(.30, .82, clump * .62 + wisp * .30 + fine * .14);
     float top = (.55 + 2.6 * clump * clump + r * .0052) * (.7 + .8 * wisp);
-    float thick = body * exp(-h * h / (top * top) * .55) * mix(.05, .40, smoothstep(20., 300., r)) * smoothstep(r * .86, r * 1.10, reach);
+    float thick = body * exp(-h * h / (top * top) * .55) * mix(.10, .40, smoothstep(20., 300., r)) * smoothstep(r * .86, r * 1.10, reach);
     left *= 1. - thick * (r > wetAt ? give : 1.);
     r *= 1.70;
   }
   return left;
+}
+const vec3 LUMA = vec3(.2126, .7152, .0722);
+// Packed pictures know only 255 steps of a colour, and in dark smooth water each step showed as a blotch of red or green. So the
+// colour there is the mean of what lies around; how light it is stays the point's own
+vec3 evened(vec3 light, vec2 at) {
+  vec3 sum = light * .5;
+  float all = .5;
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 2.39996, far = .0042 * sqrt(float(i) + .7);
+    vec2 by = at + vec2(cos(a), sin(a) * 1.1) * far;
+    float ok = open(by);
+    vec3 c = texture(uDay, by).rgb, b = texture(uNight, by).rgb;
+    sum += mix(b * b * uTopNight, c * c * uTopDay, uLight) * ok;
+    all += ok;
+  }
+  sum /= all;
+  return sum * dot(light, LUMA) / max(dot(sum, LUMA), 1e-5);
 }
 float away(vec2 at) { return far(at); }
 // What a point of the water mirrors of the far shores: where that stands in the picture, and how far off. The water sees a tree from
@@ -78,16 +95,20 @@ vec4 mirrored(vec2 to, float down) {
   vec2 sky = clamp(onPicture(vec3(to, down)), .001, .999);
   for (int i = 0; i < 4; i++) {
     float shore = i == 0 ? 248. : i == 1 ? 500. : i == 2 ? 1100. : 2600.;
-    vec2 over = clamp(onPicture(vec3(to, max(down - 2. * uEye / shore, .0002))), .001, .999);
+    // under its lowest boughs a shore is solid: earth, stones and brush, up to a man's height
+    vec2 foot = clamp(onPicture(vec3(to, -.45 * uEye / shore)), .001, .999);
+    float ground = away(foot);
+    if (down < 4.6 / shore && ground > shore * .70 && ground < shore * 1.38 && mask(foot) < .3) return vec4(foot, ground, 0.);
+    vec2 over = clamp(onPicture(vec3(to, max(down - 2. * uEye / shore, -.55 * uEye / shore))), .001, .999);
     float there = away(over);
-    if (there > shore * .70 && there < shore * 1.38) return vec4(over, there, 0.);
+    if (there > shore * .70 && there < shore * 1.38 && mask(over) < .3) return vec4(over, there, 0.);
   }
   return vec4(sky, away(sky) > 3500. ? 1e5 : away(sky), 0.);
 }
 // how much of the light of a point so far off is lost in the damp air, thick low down over the lake
 float lostIn(float reach, float rise) {
-  float path = 55. / max(rise, .002) * (1. - exp(-min(reach, 6000.) * rise / 55.));
-  return 1. - exp(-path / mix(1500., 950., uLight));
+  float path = 34. / max(rise, .002) * (1. - exp(-min(reach, 6000.) * rise / 34.));
+  return 1. - exp(-path / mix(1400., 850., uLight));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 d = look(at);
@@ -101,12 +122,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec4 seen = mirrored(d.xy, down);
     vec2 over = seen.xy;
     float n = min(min(skyAt(over), skyAt(over + vec2(.0016, .0024))), skyAt(over + vec2(-.0016, .0024)));
-    // the clouds sail in the water as they do over it
+    light = mix(light, evened(light, at), o);
+    // the clouds sail in the water as they do over it: the light the water was drawn with says how much of the sky it gives back there
+    n *= smoothstep(.002, .035, over.y);
     if (o * n > 0.) {
       vec3 was = texture(uDay, over).rgb, is = clouds(uCloudsDay, uSkyDay, uStripDay, was, over);
       vec3 dusk = texture(uNight, over).rgb, thin = stars(dusk, over);
-      vec3 more = mix(thin * thin / max(dusk * dusk, .0004), is * is / max(was * was, .002), uLight);
-      light *= mix(vec3(1.), clamp(more, .4, 2.4), o * n);
+      vec3 then = mix(dusk * dusk * uTopNight, was * was * uTopDay, uLight), now = mix(thin * thin * uTopNight, is * is * uTopDay, uLight);
+      light = mix(light, now * clamp(dot(light, LUMA) / max(dot(then, LUMA), 1e-4), .02, 1.05), o * n);
     }
     depth = mix(lies + 4., seen.z, o);
     // a breath dulls the mirror a little, and shows the light of the whole sky
@@ -132,7 +155,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, low * mix(.84, 1.02, uLight), brim);
   float left = curtains(d.xy, d.z, w > 0. ? depth : far, lies, give);
   light = mix(low * mix(.80, 1.10, uLight), light, left);
-  return lifted(light, .030 * uLight); // words stand here: the deepest shade by day is opened a little
+#ifdef SMALL
+  return lifted(light, .063 * uLight); // a phone sees little but the boat and her dark image
+#endif
+  return lifted(light, .035 * uLight); // words stand here: the deepest shade by day is opened a little
 }
 `;
 

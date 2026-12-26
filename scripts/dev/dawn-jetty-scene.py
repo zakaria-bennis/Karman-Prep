@@ -18,10 +18,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from PIL import Image
+from scipy.ndimage import minimum_filter
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import camera  # noqa: E402
 import lakes_boat as boats  # noqa: E402
 import lakes_trees  # noqa: E402
 import lakes_water as water  # noqa: E402
@@ -135,7 +137,13 @@ def mask(path, w=1920, h=1200):
                 continue
             on = Vector((q[0] * far, q[1] * far, 1e-4))
             out[i, j] = 140 if tree.ray_cast(on, Vector((q[0], q[1], -q[2])), 60)[0] is not None else 255
-    Image.fromarray(out).save(path)
+    # a rope is two dots thin: what is no water counts one dot wider, or the ripples would break it up
+    dry = minimum_filter(out, 3) == 0
+    # the far shores lie lower than the horizon too: only the drawing itself says where the water ends
+    high = camera.read(path[:-4])[1][..., 2]
+    y, x = (np.arange(h) * high.shape[0] // h), (np.arange(w) * high.shape[1] // w)
+    dry |= np.abs(high[y][:, x]) > 0.02
+    Image.fromarray(np.where(dry, 0, out).astype("u1")).save(path)
 
 
 def seen(p):
@@ -149,7 +157,7 @@ def seen(p):
 for what, q in (("bow", (2.15, 0)), ("stern near", (-2.15, 0.45)), ("stern far", (-2.15, -0.45))):
     at = np.array((X + q[0] * c - q[1] * s, Y + q[0] * s + q[1] * c))
     print(what, "at the water", seen((*at, 0)), "at the rail", seen((*at, 0.6)), flush=True)
+kit.render(*picture, EYE, PITCH, HALF)
 if light == "day":
     mask(picture[0] + ".png")
-kit.render(*picture, EYE, PITCH, HALF)
 lakes.memory()
