@@ -229,6 +229,7 @@
   .found [data-sentence] .tinted:is([data-tint="no"], [data-tint="bad"]):not([data-slant]) {
     text-decoration: none;
   }
+  .left [data-right],
   .found [data-right] > b {
     color: var(--quiz-correct, #22c36b);
   }

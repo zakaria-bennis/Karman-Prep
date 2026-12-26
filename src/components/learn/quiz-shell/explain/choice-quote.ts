@@ -87,6 +87,9 @@ function cutAt(words: string, all: string): string {
   return whole.replace(/[,;:]$/, "");
 }
 
+/** The mark that closes a quotation right after a lit piece, with the period or comma in front of it. */
+const closing = (gap: string) => gap.match(/^[.,;:]?["\u201D]/)?.[0] ?? "";
+
 /** What is printed around the lit pieces of a choice: before each one, and after the last. A row gets about
  *  `most` signs; the words before the first piece come first, since they say what the choice is about. */
 export function around(choice: string, pieces: readonly Span[], most = 110) {
@@ -95,7 +98,8 @@ export function around(choice: string, pieces: readonly Span[], most = 110) {
     if (!hasWords(gap)) return gap || " ";
     if (printedLength(gap) <= SHORT) return gap;
     const kept = reversal(gap);
-    return `\u00a0${DOTS} ${kept}`;
+    // two quotations do not read as one: the first keeps its closing mark, the second its opening mark
+    return `${closing(gap)}\u00a0${DOTS} ${kept || (gap.match(/["\u201C]$/)?.[0] ?? "")}`;
   });
   const front = bare(choice.slice(0, pieces[0].start));
   const back = bare(choice.slice(pieces.at(-1)!.end));
@@ -114,7 +118,9 @@ export function around(choice: string, pieces: readonly Span[], most = 110) {
     if (!words.includes(DOTS) || left <= SHORT / 2) return words;
     const more = near(gaps[i], left, "start");
     left -= more.length;
-    return more === gaps[i] ? more : `${cutAt(more, gaps[i])}${words}`;
+    if (more === gaps[i]) return more;
+    const start = cutAt(more, gaps[i]);
+    return `${start}${start ? words.slice(closing(gaps[i]).length) : words}`;
   });
   return {
     before: [`${cutBefore ? `${DOTS}\u00a0` : ""}${before.trimStart()}`, ...between],

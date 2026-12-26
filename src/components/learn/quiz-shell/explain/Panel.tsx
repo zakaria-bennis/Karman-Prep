@@ -276,7 +276,11 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           const left = !out.includes(c.letter);
           const Word = left ? "b" : marks ? "span" : "s";
           return (
-            <span key={c.letter} data-out={!left || undefined}>
+            <span
+              key={c.letter}
+              data-right={(stop === steps.length - 1 && c.letter === e.correct) || undefined}
+              data-out={!left || undefined}
+            >
               {c.letter} <Word data-slant={slanted(c.choice_text) || undefined}>{words}</Word>
             </span>
           );
