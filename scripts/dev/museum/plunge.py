@@ -481,12 +481,27 @@ def in_the_hall():
     return e
 
 
+def through_the_hole(e, high, power=1.0):
+    """The light of the sky, as it falls in where the ceiling was."""
+    d = bpy.data.lights.new("hole", "AREA")
+    d.energy, d.color, d.size = (60 * power, (0.5, 0.65, 1.0), 2.4) if NIGHT else (420 * power, (0.9, 0.95, 1.0), 2.4)
+    o = bpy.data.objects.new("hole", d)
+    bpy.context.scene.collection.objects.link(o)
+    o.matrix_world = e.matrix_world @ Matrix.Translation((0, 0, high))
+
+
+# what a piece is made of, for the grain the page lays on it (paint.ts)
+KIND = {"board": 1, "beam": 1, "cross": 1, "plaster": 2, "crumb": 2, "copper": 3, "rosette": 4}
+
+
 def rubble():
     e = in_the_hall()
     parts = pieces()
+    through_the_hole(e, 4.12, 0.35)
+    kind = np.array([KIND[o.name.split(".")[0]] for o in parts], np.float32) / 255
     t = np.load(os.path.join(B.OUT, "trackfall.npz"))["track"]
     best, uv = None, None
-    for f in (9, len(t) - 1):
+    for f in (12, 17, len(t) - 1):
         pose(parts, t, f)
         for o in parts:
             o.hide_render = True
@@ -506,10 +521,10 @@ def rubble():
                 q = np.array((e.matrix_world.inverted() @ o.matrix_world).inverted())
                 w = part == i
                 local[w] = co[w] @ q[:3, :3].T + q[:3, 3]
-            B.save_mesh(b, "rubble", local, part=part, grow=np.zeros(len(part), np.float32))
+            B.save_mesh(b, "rubble", local, part=part, grow=kind[part])
         else:
             b.data.uv_layers.new(name="light").data.foreach_set("uv", uv)
-        c = B.bake(b, SIZE, 40, "MATT")
+        c = B.bake(b, SIZE, 40)
         best = c if best is None else np.maximum(best, c)
         bpy.data.objects.remove(b)
     B.keep("rubble", best)
@@ -520,7 +535,7 @@ def still_(objs, name, size, back=None, samples=48):
     for o in objs:
         o.hide_render = True
     B.unwrap(b, size, name)
-    B.keep(name, B.bake(b, size, samples, "MATT"))
+    B.keep(name, B.bake(b, size, samples))
     B.save_mesh(b, name)
 
 
@@ -530,12 +545,7 @@ def rim():
     for o in parts:
         o.matrix_world = e.matrix_world @ o.matrix_basis
     bpy.context.view_layer.update()
-    # the light of the sky falls in through the hole
-    d = bpy.data.lights.new("hole", "AREA")
-    d.energy, d.color, d.size = (60, (0.5, 0.65, 1.0), 2.4) if NIGHT else (420, (0.9, 0.95, 1.0), 2.4)
-    o = bpy.data.objects.new("hole", d)
-    bpy.context.scene.collection.objects.link(o)
-    o.matrix_world = e.matrix_world @ Matrix.Translation((0, 0, 6.2))
+    through_the_hole(e, 6.2)
     still_(parts, "rim", SIZE, e.matrix_world.inverted())
 
 

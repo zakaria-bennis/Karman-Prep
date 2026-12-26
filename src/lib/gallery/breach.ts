@@ -93,6 +93,7 @@ export class Breach {
   private frame = { value: 0 };
   private poses = { value: null as Texture | null };
   private under = { value: null as Texture | null };
+  private grain = { value: null as Texture | null };
   private age = { value: -1 };
   private floor = { value: -1 };
   private rim: Mesh | null = null;
@@ -167,19 +168,22 @@ export class Breach {
     const { lent } = this;
     this.pieces ??= (async () => {
       const [stays, moves] = [lent.lit(), lent.lit()];
-      const [a, b, under] = await Promise.all([
+      const [a, b, under, grain] = await Promise.all([
         solid("rim", lent.signal),
         solid("rubble", lent.signal),
         sheet("rubble-under"),
+        sheet("rubble-grain"),
         lent.light("rim", stays),
         lent.light("rubble", moves),
       ]);
       this.under.value = under;
+      grain.wrapS = grain.wrapT = RepeatWrapping;
+      this.grain.value = grain;
       this.rim = lent.stand(a, { ...stays, uCasts: { value: 0 } }, { BREACH: "" });
       this.rubble = lent.stand(
         b,
-        { ...moves, uPoses: this.poses, uFrame: this.frame },
-        { MOVES: "" }
+        { ...moves, uPoses: this.poses, uFrame: this.frame, uGrain: this.grain },
+        { MOVES: "", GRAIN: "" }
       );
       this.group.add(this.rim, this.rubble);
     })();
@@ -225,6 +229,7 @@ export class Breach {
     for (const t of [
       this.noise,
       this.under.value,
+      this.grain.value,
       this.tracks.fall?.poses,
       this.tracks.burst?.poses,
     ])

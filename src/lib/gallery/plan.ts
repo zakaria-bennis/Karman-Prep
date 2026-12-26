@@ -162,6 +162,8 @@ const KNEES = 0.6;
 /** The crouch before the jump, and from there to the roof. */
 const CROUCH = 0.16;
 const JUMP = 0.42;
+/** The ceiling bursts as the head comes this near. */
+const HEAD = UNDER - 0.4;
 /** How long the pieces take to float back and close the ceiling. */
 export const MEND = 1.9;
 
@@ -216,20 +218,21 @@ export function landing(t: number, pose: Pose): Passage {
 /** `t` seconds after setting off: a short crouch, one jump through the ceiling, and up through the clouds. */
 export function rising(t: number, pose: Pose): Passage {
   const up = t - CROUCH;
-  const broken = up - JUMP;
+  const out = up - JUMP;
+  const broken = up - JUMP * Math.pow((HEAD - pose.y) / (ROOF - pose.y), 1 / 1.6);
   let y: number;
   if (up < 0) y = pose.y - 0.16 * Math.sin((Math.PI * t) / CROUCH);
-  else if (broken < 0) y = pose.y + (ROOF - pose.y) * Math.pow(up / JUMP, 1.6);
+  else if (out < 0) y = pose.y + (ROOF - pose.y) * Math.pow(up / JUMP, 1.6);
   else {
     /* the speed of the jump grows into the speed of the sky */
     const from = (1.6 * (ROOF - pose.y)) / JUMP;
-    const u = Math.min(broken, SKY.out);
+    const u = Math.min(out, SKY.out);
     y = ROOF + from * u + ((SKY.pace * 1.7 - from) * u * u) / (2 * SKY.out);
   }
   const e = 1 - smooth(t / (CROUCH + JUMP));
   return {
     pose: facing(pose, y, e),
-    sky: broken >= 0,
+    sky: out >= 0,
     broken,
     floor: -1,
     page: clamp((t - risen(pose) + PAGE) / PAGE),

@@ -18,30 +18,40 @@ uniform vec3 uEye;
 uniform float uDay;
 varying vec3 vWay;
 ${FILM}
+/* where between two steps to begin: evenly spread among neighbors, so that it does not sparkle (Jimenez) */
+float even(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+/* the flat noise read as a solid one: two slices of it, one over the other */
+float puffs(vec3 p, float size) {
+  p /= size;
+  float i = floor(p.y), f = p.y - i;
+  vec2 q = p.xz / 8.0;
+  return mix(texture2D(uNoise, q + i * vec2(0.371, 0.173)).r, texture2D(uNoise, q + (i + 1.0) * vec2(0.371, 0.173)).r, f * f * (3.0 - 2.0 * f));
+}
 /* how thick the cloud is at a point of a layer from lo to hi: a flat foot and heaped tops, with gaps between the heaps */
-float thick(vec3 p, float lo, float hi, float cover, float wide) {
+float thick(vec3 p, float lo, float hi, float cover, float wide, bool near) {
   float h = (p.y - lo) / (hi - lo);
   if (h < 0.0 || h > 1.0) return 0.0;
   vec2 q = p.xz / wide + vec2(lo * 0.013, 0.31);
   float big = (texture2D(uNoise, q).r - 0.48) * 2.6 + 0.5;
-  float fine = texture2D(uNoise, q * 4.3 + vec2(h * 0.42, 0.37 - h * 0.2)).r * 0.6 + texture2D(uNoise, q * 13.1 + vec2(0.71 - h * 0.5, h * 0.8)).r * 0.4;
+  /* the light's way through it needs no more than its shape */
+  float fine = near ? puffs(p, wide * 0.030) * 0.62 + puffs(p, wide * 0.0085) * 0.38 : texture2D(uNoise, q * 4.2).r;
   float top = clamp((big - 1.0 + cover) * 2.4, 0.0, 1.0);
-  return clamp((top - h * 0.85 - (fine - 0.3) * 0.75 * (0.25 + h)) * 6.0, 0.0, 1.0) * smoothstep(0.0, 0.12, h);
+  return clamp((top - h * 0.85 - (fine - 0.3) * 0.75 * (0.25 + h)) * 4.0, 0.0, 1.0) * smoothstep(0.0, 0.12, h);
 }
 /* adds one layer to what is in front of it: rgb and how much still shines through */
 void layer(inout vec4 seen, vec3 way, float lo, float hi, float cover, float wide, float solid_, vec3 lit, vec3 dim) {
   float a = (hi - uEye.y) / way.y, b = (lo - uEye.y) / way.y;
   float from = max(0.0, min(a, b)), to = max(a, b);
   if (to <= from) return;
-  float step_ = (to - from) / float(STEPS), t = from + step_ * grainy(gl_FragCoord.xy);
+  float step_ = (to - from) / float(STEPS), t = from + step_ * even(gl_FragCoord.xy);
   vec3 sun = normalize(vec3(0.72, 0.42, 0.5)) * (hi - lo);
   for (int i = 0; i < STEPS; i++) {
     vec3 p = uEye + way * t;
-    float d = thick(p, lo, hi, cover, wide);
+    float d = thick(p, lo, hi, cover, wide, true);
     if (d > 0.01) {
-      float shade = thick(p + sun * 0.22, lo, hi, cover, wide) + thick(p + sun * 0.6, lo, hi, cover, wide);
+      float shade = thick(p + sun * 0.3, lo, hi, cover, wide, false) + thick(p + sun * 0.9, lo, hi, cover, wide, false);
       float h = (p.y - lo) / (hi - lo);
-      float bright = exp(-1.35 * shade) * (0.55 + 0.45 * h) + 0.22 * h;
+      float bright = exp(-1.9 * shade) * (0.6 + 0.4 * h) + 0.16 * h;
       float gone = exp(-d * step_ * length(way) * solid_);
       seen.rgb += seen.a * (1.0 - gone) * mix(dim, lit, min(1.0, bright));
       seen.a *= gone;
@@ -58,13 +68,13 @@ void main() {
   vec3 way = vWay;
   way.y = min(way.y, -0.02);
 #ifdef OVER
-  layer(seen, way, 50.0, 62.0, 0.50, 120.0, 0.34, lit, dim);
-  layer(seen, way, 20.0, 29.0, 0.42, 90.0, 0.34, lit, dim);
+  layer(seen, way, 52.0, 60.0, 0.50, 120.0, 0.45, lit, dim);
+  layer(seen, way, 21.0, 28.0, 0.42, 90.0, 0.45, lit, dim);
   float a = 1.0 - seen.a;
   if (a < 0.004) discard;
   gl_FragColor = vec4(film(seen.rgb / a), a);
 #else
-  layer(seen, way, -26.0, -3.0, 0.74, 190.0, 0.30, lit, dim);
+  layer(seen, way, -13.0, -3.0, 0.70, 150.0, 0.55, lit, dim);
   gl_FragColor = vec4(film(seen.rgb + seen.a * deep) + (grainy(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 #endif
 }

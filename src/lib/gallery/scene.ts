@@ -121,6 +121,7 @@ export class Museum {
     this.shared = {
       uEye: { value: new Vector3() },
       uHole: { value: new Vector4() },
+      uAbove: { value: 0 },
       uSettled: { value: 0 },
       uDay: { value: 1 },
       uRaw: { value: 0 },
@@ -428,9 +429,11 @@ export class Museum {
     shared.uEye.value.copy(camera.position);
     shared.uDay.value = day;
     this.breach.show(broken ?? null, (broken?.turn ?? 0) - round * BAY, broken?.out ?? 0);
-    this.hall.visible = !broken?.sky;
+    /* from above, the hall is seen through the hole alone */
+    this.hall.visible = !broken?.sky || broken.film > 0;
+    shared.uAbove.value = broken?.sky ? 1 : 0;
     if (broken?.sky) {
-      /* the clouds fill the picture; nothing of the hall is seen from up here */
+      /* the clouds fill the picture; the hall below stands as it was last drawn */
       renderer.setRenderTarget(null);
       renderer.setClearColor(0x000000, 1);
       renderer.render(this.scene, camera);
