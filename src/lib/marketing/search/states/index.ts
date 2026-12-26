@@ -55,6 +55,11 @@ export const BUILT_STATES: readonly StateEntry[] = [
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
+/** The line that leads on from a state (components/site/states/OtherStates.tsx). */
+export const MORE_STATES = {
+  states: "What a score is worth in other states:",
+  colleges: "Average SAT scores at U.S. colleges",
+} as const;
 /** The ones a visitor can open. */
 export const STATES = BUILT_STATES.filter(
   ({ facts }) => !HELD_PAGES.includes(statePath(facts.slug))

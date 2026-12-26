@@ -47,6 +47,12 @@ export function LanguageSwitch({ lang, at }: { lang: Lang; at?: Record<string, s
   );
 }
 
+/** The page's language, for Bing, which reads this and not the language links that Google does. The site's own
+ *  <html> says English on every page. React moves it into the page's head. */
+export function SpokenLanguage({ lang }: { lang: Lang }) {
+  return <meta httpEquiv="content-language" content={lang} />;
+}
+
 /** `lang` is for a page in another language than the site's own. */
 export function Opening({ lang = "en", children }: { lang?: Lang; children: ReactNode }) {
   return (
