@@ -59,7 +59,7 @@ vec2 stir(vec2 at, float far) {
   return at - vec2(WIND * (lean * 1.5 + tremble * .30), abs(lean) * -.35) * size;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(far > 45000. ? 1.16 : 1., .86, uLight));
+  light = calm(light, mix(far > 45000. ? 1.16 : 1.22, .86, uLight));
   // the photograph of the sky was taken late, its clouds came out yellow and gray: summer clouds are white
   float l = dot(light, vec3(.2126, .7152, .0722)), blue = (light.b - light.r) / (light.b + light.r + .01);
   float cloud = smoothstep(.20, .02, blue) * smoothstep(.10, .45, l) * step(45000., far) * uLight;
@@ -67,7 +67,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 45000.) return light * mix(vec3(1.), vec3(1., .985, 1.1), (1. - cloud) * uLight); // its photograph is greenish low down
   // in the evening the pale wheat in the shade shone blue like snow: an eye there still sees it as straw
   float cold = smoothstep(-.06, .22, (light.b - light.r) / (light.b + light.r + .01)) * (1. - uLight);
-  light = mix(light, dot(light, vec3(.2126, .7152, .0722)) * vec3(1.16, .99, .80), cold * .62);
+  light = mix(light, dot(light, vec3(.2126, .7152, .0722)) * vec3(1.16, .99, .80), cold * .55);
+  // beside photographs the fields wanted deeper shade between the lit ears
+  light *= pow(clamp(dot(light, vec3(.2126, .7152, .0722)) / mix(.13, .30, uLight), .2, 2.5), mix(.30, .20, uLight));
   float grain = mask(at), z = grain > .01 ? reach(at, dir, far) : far;
   // laid over, the ears show their paler side to the light
   float lean = laid(spot(dir, z), z) * grain * smoothstep(4500., 900., z);
