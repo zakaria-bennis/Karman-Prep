@@ -92,9 +92,10 @@ describe("LessonFilm", () => {
     const track = { mode: "", addEventListener() {}, removeEventListener() {} };
     Object.defineProperty(video(), "textTracks", { value: [track] });
     fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    // it may only open once the film's length is known
-    expect(enter).not.toHaveBeenCalled();
+    // it may only open once the film is under way
     fireEvent.loadedMetadata(video());
+    expect(enter).not.toHaveBeenCalled();
+    fireEvent.timeUpdate(video());
     expect(enter).toHaveBeenCalledTimes(1);
     fireEvent(video(), new Event("webkitbeginfullscreen"));
     expect(track.mode).toBe("showing");

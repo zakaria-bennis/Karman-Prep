@@ -93,8 +93,9 @@ export function LessonFilm({
         // it plays on in the page
       }
     };
-    if (v.readyState > 0) enter();
-    else v.addEventListener("loadedmetadata", enter, { once: true });
+    // opened before its first picture, Safari's player leaves the film small, in a corner
+    if (at > 0) enter();
+    else v.addEventListener("timeupdate", enter, { once: true });
   };
 
   // in and out of the phone's own player: it draws the captions there, and hands the film back still playing

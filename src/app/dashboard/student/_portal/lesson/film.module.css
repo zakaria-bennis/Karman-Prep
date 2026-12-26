@@ -75,8 +75,9 @@
   transform: scale(0.95);
 }
 
+/* .film before a button: the portal clears the ground and the color of a plain one */
 .length,
-.corner {
+.film .corner {
   position: absolute;
   bottom: 10px;
   display: grid;
@@ -326,7 +327,7 @@
   min-height: 28px;
 }
 
-.close {
+.film .close {
   position: absolute;
   top: 12px;
   right: max(12px, env(safe-area-inset-right));
