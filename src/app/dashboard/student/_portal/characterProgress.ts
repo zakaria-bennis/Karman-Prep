@@ -3,8 +3,9 @@
 // coins. A challenge the portal cannot count yet (time trials, endless runs, perfect Daily 10s,
 // missed questions looked back at, the multiplier) shows no progress rather than a made-up number.
 import { STRONG_LEVEL } from "@/lib/play/mastery";
-import type { Character } from "./rewardsData";
-import type { Domain, Section } from "./skills72";
+import type { PortalData } from "@/lib/portal/data";
+import { CHARACTERS, type Character } from "./rewardsData";
+import { buildSkills, type Domain, type Section } from "./skills72";
 import type { Exam } from "./progressData";
 
 export type Facts = {
@@ -42,3 +43,22 @@ export function withProgress(c: Character, f: Facts): Character {
   if (c.name === "Rowan" && best) return { ...c, done: Math.min(best.n, best.of), of: best.of };
   return { ...c, done: Math.min(done[c.name] ?? 0, c.of) };
 }
+
+/** All 16 with a signed-in student's own progress. The one they have now counts as unlocked, whatever
+ *  has happened to its challenge since. The page and the server's check (switch-character.ts) both ask here. */
+export function crewOf(
+  data: Pick<PortalData, "skills" | "student" | "bestStreak" | "rewards">,
+  now: string
+) {
+  const facts: Facts = {
+    skills: buildSkills(data.skills),
+    exams: data.student.exams,
+    bestStreak: data.bestStreak,
+    lifetimeCoins: data.rewards.lifetime,
+  };
+  return CHARACTERS.map((c) => {
+    const own = withProgress(c, facts);
+    return c.face === now ? { ...own, done: own.of } : own;
+  });
+}
+export const isUnlocked = (c: Character) => c.done >= c.of;

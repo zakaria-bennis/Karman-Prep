@@ -92,6 +92,11 @@
   content: none;
 }
 
+/* the current one: its square is a tone deeper, whichever face is pressed */
+.face[data-now] {
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
 /* the one pressed: a dark line just inside the ring, so the two never run together */
 .cell[aria-pressed="true"] .face::after {
   content: "";
@@ -122,9 +127,11 @@
 
 .card {
   display: grid;
-  align-content: start;
+  /* its last line, the challenge or the button, stands at the foot; the button's height is always kept, so
+     pressing another face moves nothing */
+  grid-template-rows: auto 1fr minmax(44px, auto);
   gap: 4px;
-  min-height: 132px;
+  min-height: 140px;
   padding: 12px 14px;
   border-radius: var(--r-lens);
   background: var(--hover);
@@ -147,6 +154,7 @@
 }
 
 .how {
+  align-self: center;
   font-weight: 600;
 }
 
@@ -182,7 +190,6 @@
   }
 
   .card {
-    min-height: 112px;
     padding: 10px 12px;
   }
 }
@@ -202,7 +209,6 @@
   }
 
   .card {
-    min-height: 124px;
     padding: 8px 12px;
   }
 }
