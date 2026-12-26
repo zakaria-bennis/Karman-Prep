@@ -125,20 +125,20 @@ def sim(render, folder, cell):
         u[:], v[:], w[:], steam[:], heat[:] = fresh
         # new steam
         for ex, ey, r, wide, slow, a, quick, b_ in mouths:
-            much = np.clip(0.75 + 0.25 * math.sin(2 * math.pi * t / slow + a) + 0.22 * math.sin(2 * math.pi * t / quick + b_), 0.2, 1.3)
+            much = 0.85 + 0.12 * math.sin(2 * math.pi * t / slow + a) + 0.10 * math.sin(2 * math.pi * t / quick + b_)
             i0, i1, j0, j1 = np.searchsorted(x, ex - 2 * r), np.searchsorted(x, ex + 2 * r) + 1, np.searchsorted(y, ey - 2 * r), np.searchsorted(y, ey + 2 * r) + 1
             k1 = int(3.5 / cell) + 1
             blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0))
-            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.06 + 1.05 * wide**1.4)).astype("f4")
-            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.30 + 1.0 * wide)).astype("f4")
+            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.03 + 1.9 * wide**2.0)).astype("f4")
+            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.25 + 1.25 * wide)).astype("f4")
         # the sea it boils off is never still, nor is the air in a cloud: turns of 3 to 14 m that live a second or two
         busy = np.clip(steam * 5, 0, 1)
         for q, which in ((u, 0), (v, 1), (w, 2)):
-            q += busy * swirl(t, which) * (STEP * 2.1 / cell)
+            q += busy * swirl(t, which) * (STEP * 1.6 / cell)
         # it rises, and cools; its drops dry up
         w += heat * (3.0 / cell * STEP)
         heat *= math.exp(-STEP / 9.0)
-        steam *= math.exp(-STEP / 20.0)
+        steam *= math.exp(-STEP / 15.0)
         steam -= steam * np.exp(-steam / 0.02) * (STEP / 5.0)  # what is thin goes first
         for q in (u, v, w):  # a little is lost at the scale of single cells, or they would fall out of step with one another
             for axis in (0, 1, 2):
@@ -260,14 +260,14 @@ def march(d, sun, up, ember, ways, stop, eye, west, near, cell, thick, crumbs, s
                     q = read(d, x, y, zz)
                     if q > 0.0008:
                         # smaller than a cell: the edge of a cloud is broken by crumbs that go along with it
-                        px, py, pz = (x * cell - shift[0]) * 0.42, (y * cell - shift[1]) * 0.42, (z * cell - shift[2]) * 0.42
+                        px, py, pz = (x * cell - shift[0]) * 0.62, (y * cell - shift[1]) * 0.62, (z * cell - shift[2]) * 0.62
                         a, b, k = int(np.floor(px)), int(np.floor(py)), int(np.floor(pz))
                         fx, fy, fz = px - a, py - b, pz - k
                         a, b, k = a % n4, b % n4, k % n4
                         a1, b1, k1 = (a + 1) % n4, (b + 1) % n4, (k + 1) % n4
                         g = ((crumbs[k, b, a] * (1 - fx) + crumbs[k, b, a1] * fx) * (1 - fy) + (crumbs[k, b1, a] * (1 - fx) + crumbs[k, b1, a1] * fx) * fy) * (1 - fz) + (
                             (crumbs[k1, b, a] * (1 - fx) + crumbs[k1, b, a1] * fx) * (1 - fy) + (crumbs[k1, b1, a] * (1 - fx) + crumbs[k1, b1, a1] * fx) * fy) * fz
-                        q = max(q * (1 + 0.75 * g) - 0.022 - 0.02 * g * g, 0.0)
+                        q = max(q * (1 + 0.95 * g) - 0.005 - 0.012 * g * g, 0.0)
                         lost = 1 - np.exp(-q * thick * pace)
                         ts, tu = read(sun, x, y, zz), read(up, x, y, zz)
                         # light goes on through steam: it is never black inside
@@ -315,7 +315,7 @@ def see(render, folder, wide, which=None):
         for up_, much in ((1.0, 1.0), (6.0, 0.5), (13.0, 0.35)):
             lamps.append(((ex + 1.5 * (up_ > 2) - WEST) / cell / 4, (ey + 2.0 * (up_ > 2) - NEAR) / cell / 4, up_ / cell / 4, much * q))
     lamps = np.array(lamps)
-    thick = 0.8
+    thick = 1.1
     frames = which if which is not None else range(int((LONG + OVER) * FPS))
     got = np.zeros((len(frames), 3, tall, wide), "f2")
     began = time.time()
