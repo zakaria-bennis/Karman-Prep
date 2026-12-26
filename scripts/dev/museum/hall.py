@@ -952,12 +952,13 @@ def camera(fov=52):
 def engine(w, h, samples):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
-    p = bpy.context.preferences.addons["cycles"].preferences
-    p.compute_device_type = "METAL"
-    p.get_devices()
-    for d in p.devices:
-        d.use = d.type == "METAL"
-    s.cycles.device = os.environ.get("MUSEUM_DEVICE", "GPU")
+    s.cycles.device = os.environ.get("MUSEUM_DEVICE", "GPU")  # CPU on a computer that is not a Mac
+    if s.cycles.device == "GPU":
+        p = bpy.context.preferences.addons["cycles"].preferences
+        p.compute_device_type = "METAL"
+        p.get_devices()
+        for d in p.devices:
+            d.use = d.type == "METAL"
     s.cycles.samples = samples
     s.cycles.use_adaptive_sampling = True
     s.cycles.adaptive_threshold = 0.03
