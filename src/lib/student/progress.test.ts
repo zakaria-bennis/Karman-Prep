@@ -73,8 +73,8 @@ describe("what moved this week", () => {
         // a: New before the week, then a run of 3 this week -> Learning.
         ...answers("a", "0", NOW - 10 * DAY),
         ...answers("a", "111", NOW - 2 * DAY),
-        // b: Learning long ago, idle since -> decays during the week.
-        ...answers("b", "0111", NOW - (DECAY_DAYS + 3) * DAY),
+        // b: Understanding long ago, idle since -> decays during the week.
+        ...answers("b", "01111111", NOW - (DECAY_DAYS + 3) * DAY),
         // c: unchanged.
         ...answers("c", "0", NOW - 20 * DAY),
       ],
@@ -83,7 +83,7 @@ describe("what moved this week", () => {
     );
     expect(moved.map((m) => [m.label, m.from, m.to])).toEqual([
       ["Transitions", 1, 2],
-      ["Circles", 2, 1],
+      ["Circles", 3, 2],
     ]);
   });
 

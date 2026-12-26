@@ -11,6 +11,7 @@
 //                      explanation. There is no retry here (founder, 2026-11-15). He likes this
 //                      layout and means to build the quiz engine on it (2026-11-16).
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
+import { standOf } from "@/lib/play/mastery";
 import { motion } from "framer-motion";
 import { useMemo, type ReactNode } from "react";
 import { CardMark } from "./cards/CardMark";
@@ -301,7 +302,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <CardMark level={one.skill.level} size={26} label />
+            <CardMark {...standOf(one.skill)} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -314,7 +315,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <CardMark level={found.skill.level} size={26} label />
+                    <CardMark {...standOf(found.skill)} size={26} label />
                     <Chevron />
                   </button>
                 </li>

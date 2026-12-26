@@ -235,9 +235,9 @@ export function ActivityEnd({
   const { share, big: bigText } = measure(view);
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
   const moves = movesOf(view);
-  /** The cards that changed metal: their scene plays once the score is in, and then the pill takes the new levels,
+  /** The cards that changed metal, or are at risk or safe again: their scene plays once the score is in, and then the pill takes the new levels,
    *  the coins fly and the answers light up. */
-  const changed = moves.filter((m) => m.to !== m.from);
+  const changed = moves.filter((m) => m.to !== m.from || m.risk);
   const fact = factOf(view);
   const { burst, coins } = useCoins(
     { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },

@@ -1,7 +1,7 @@
 // A finished run said as an ending (end-view.ts). Pure, so it can be tested and shared.
 import type { RunView } from "@/lib/assembler/run-types";
 import { TRIAL_MODULE } from "@/lib/student/time-trial";
-import type { EndAnswer, EndView, Level } from "./end-view";
+import type { EndAnswer, EndView, LevelMove } from "./end-view";
 
 /** The ending's facts for a finished run. `wallet` is the balance to start the counter from when
  *  the run could not say it (the coin ledger not there yet); `worked` is each question's time. */
@@ -41,6 +41,12 @@ export function endFromRun(
     multiplier: coins?.multiplier ?? 1,
     ...(coins?.unpaid ? { unpaid: true } : {}),
   };
+  const risks: LevelMove[] = (play?.risks ?? []).map((r) => ({
+    skill: r.skill,
+    from: r.level,
+    to: r.level,
+    risk: r.now,
+  }));
   const mode =
     play?.mode ??
     (view.kind === "daily-ten" ? "daily" : view.kind === "time-trial" ? "trial" : "set");
@@ -49,7 +55,10 @@ export function endFromRun(
       ...base,
       activity: "daily",
       title: "Daily 10",
-      moves: (play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
+      moves: [
+        ...(play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
+        ...risks,
+      ],
       streak: play?.streak ?? (view.result?.streak ? { days: view.result.streak } : undefined),
     };
   if (mode === "endless") {
@@ -105,7 +114,12 @@ export function endFromRun(
     // all on the one skill the title names, so its answers are circles alone
     answers: answers.map((a) => ({ ...a, skill: undefined })),
     level: level
-      ? { skill: level.skill, from: level.from as Level, to: level.to as Level }
+      ? {
+          skill: level.skill,
+          from: level.from,
+          to: level.to,
+          ...(risks[0] && { risk: risks[0].risk }),
+        }
       : undefined,
   };
 }

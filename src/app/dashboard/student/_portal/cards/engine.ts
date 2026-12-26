@@ -13,17 +13,19 @@ export interface Pose {
   dim?: number;
 }
 
-/** One card's change of level, and the one it follows on the screen. */
+/** One card's change of level, or a level put at risk or saved, and the one it follows on the screen. */
 export interface Change {
   id: string;
   from: number;
   to: number;
+  /** With `from` and `to` the same: the level is at risk now, or safe again. */
+  risk?: "at" | "saved";
   before?: Omit<Change, "before">;
 }
 
 export interface CardEngine {
   /** Seconds until a change has landed, and until it is over. */
-  beats: Record<"up" | "down", { land: number; over: number }>;
+  beats: Record<"up" | "down" | "risk" | "saved", { land: number; over: number }>;
   begin(width: number, height: number): void;
   want(id: string, level: number, full?: boolean, front?: boolean): Promise<boolean>;
   forget(): void;
