@@ -193,7 +193,7 @@
   gap: 4px;
 }
 
-/* in one column, the lesson comes first while it is the thing to do */
+/* in one column, the lesson comes first while it is the thing to do, and always with a film */
 .lesson[data-lead] {
   order: -1;
 }
@@ -264,6 +264,13 @@
   /* with a row of the lesson open, the short list stays short instead of stretching beside it */
   .page:has(.lesson [aria-expanded="true"]) .more {
     align-self: start;
+  }
+}
+
+/* the film is the largest thing on the page */
+@media (min-width: 1200px) and (hover: hover) {
+  .page[data-film] {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   }
 }
 

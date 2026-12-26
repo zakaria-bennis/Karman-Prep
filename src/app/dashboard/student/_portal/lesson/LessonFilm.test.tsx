@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+// The film on a skill's page: one large play button, full screen on a computer and in an iPhone's own
+// player, its place kept through both and through a new pass.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+const askUpgrade = vi.hoisted(() => vi.fn());
+vi.mock("../upgradeStore", () => ({ askUpgrade }));
+
+import { LessonFilm } from "./LessonFilm";
+
+const watch = { video: "/film.mp4", captions: "/film.vtt" };
+const ask = vi.fn(async () => {});
+const onSeen = vi.fn();
+const film = (over = {}) => ({
+  seconds: 398,
+  open: { still: "/s.jpg", watch },
+  failed: false,
+  ask,
+  ...over,
+});
+const show = (over = {}) =>
+  render(<LessonFilm film={film(over)} name="Percentages" main onSeen={onSeen} />);
+const video = () => document.querySelector("video")!;
+const play = () => fireEvent.click(screen.getByRole("button", { name: "Play the video lesson" }));
+
+let touch = false;
+let paused = true;
+beforeEach(() => {
+  touch = false;
+  paused = true;
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: q.includes("coarse") && touch,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const proto = HTMLMediaElement.prototype;
+  vi.spyOn(proto, "play").mockImplementation(async function (this: HTMLMediaElement) {
+    paused = false;
+    fireEvent.play(this);
+  });
+  vi.spyOn(proto, "pause").mockImplementation(function (this: HTMLMediaElement) {
+    paused = true;
+    fireEvent.pause(this);
+  });
+  vi.spyOn(proto, "paused", "get").mockImplementation(() => paused);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  ask.mockClear();
+  askUpgrade.mockClear();
+});
+
+describe("LessonFilm", () => {
+  it("starts from its one large button, then shows its controls, and pauses", () => {
+    show();
+    expect(screen.getByText("6:38")).toBeTruthy();
+    expect(screen.queryByRole("slider")).toBeNull();
+    play();
+    expect(screen.queryByRole("button", { name: "Play the video lesson" })).toBeNull();
+    expect(screen.getByRole("slider")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  });
+
+  it("asks for Pro on a plan without films, and gives no file away", () => {
+    show({ open: { still: "/s.jpg", watch: null } });
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+    play();
+    expect(askUpgrade).toHaveBeenCalledWith("video");
+    expect(video().getAttribute("src")).toBeNull();
+  });
+
+  it("fills a computer's screen with the picture and its controls", () => {
+    const full = vi.fn(async () => {});
+    HTMLElement.prototype.requestFullscreen = full;
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(paused).toBe(false);
+    expect(full.mock.contexts[0]).toBe(video().parentElement!.parentElement);
+  });
+
+  it("uses an iPhone's own player, with its captions, and plays on after it", () => {
+    vi.useFakeTimers();
+    touch = true;
+    show();
+    const enter = vi.fn();
+    Object.assign(video(), { webkitEnterFullscreen: enter });
+    const track = { mode: "", addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(video(), "textTracks", { value: [track] });
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    // it may only open once the film's length is known
+    expect(enter).not.toHaveBeenCalled();
+    fireEvent.loadedMetadata(video());
+    expect(enter).toHaveBeenCalledTimes(1);
+    fireEvent(video(), new Event("webkitbeginfullscreen"));
+    expect(track.mode).toBe("showing");
+    video().pause(); // Safari pauses as it closes
+    fireEvent(video(), new Event("webkitendfullscreen"));
+    expect(track.mode).toBe("hidden");
+    act(() => void vi.advanceTimersByTime(400));
+    expect(paused).toBe(false);
+  });
+
+  it("asks for a new pass once when the film stops, and goes on from the same place", () => {
+    const { rerender } = show();
+    play();
+    video().currentTime = 200;
+    fireEvent.error(video());
+    expect(ask).toHaveBeenCalledTimes(1);
+    const fresh = { still: "/s.jpg", watch: { ...watch, video: "/new.mp4" } };
+    video().currentTime = 0;
+    rerender(<LessonFilm film={film({ open: fresh })} name="Percentages" main onSeen={onSeen} />);
+    fireEvent.loadedMetadata(video());
+    expect(video().currentTime).toBe(200);
+    fireEvent.error(video());
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert").textContent).toContain("didn’t load");
+  });
+
+  it("offers itself again at the end", () => {
+    show();
+    play();
+    fireEvent.ended(video());
+    expect(onSeen).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Play the video lesson again" })).toBeTruthy();
+  });
+});
