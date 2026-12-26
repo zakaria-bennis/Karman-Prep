@@ -1,15 +1,9 @@
 import type { PlaneItem } from "../figures";
 import type { Part } from "../steps";
 
-/** The graph of y = |x - h| from its corner out to `reach` on both sides. A straight piece is drawn dashed, so
- *  the V is made of pieces shorter than one dash, and it reads as one solid line. */
+/** The graph of y = |x - h| from its corner out to `reach` on both sides. */
 const vee = (h: number, reach: number): PlaneItem[] =>
-  Array.from({ length: reach * 12 }, (_, i): PlaneItem => {
-    const side = i % 2 ? 1 : -1;
-    const from = Math.floor(i / 2) / 6;
-    const to = from + 1 / 6;
-    return { segment: [h + side * from, from, h + side * to, to], tone: "blue" };
-  });
+  [-reach, reach].map((x) => ({ segment: [h, 0, h + x, reach], tone: "blue", solid: true }));
 
 const parts: Part[] = [
   {

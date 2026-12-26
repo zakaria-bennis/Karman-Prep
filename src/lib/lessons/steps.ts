@@ -139,6 +139,8 @@ export type Scene =
       y: [number, number];
       from: [number, number];
       to: [number, number][];
+      /** The point is the far corner of a square that starts at 0, and the square grows with it. */
+      square?: boolean;
       draw?: PlaneItem[];
     }
   /** y = a(x - h)^2 + k, by its vertex. */

@@ -6,11 +6,13 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { Fragment, useMemo, type ReactNode } from "react";
+import { signedBars } from "@/components/learn/stretch-parens";
 import { runsOf, type Run } from "./words";
 import styles from "./lessonText.module.css";
 
 function tex(value: string, display: boolean): string {
-  return katex.renderToString(display ? `\\displaystyle ${value}` : value, {
+  const line = signedBars(value);
+  return katex.renderToString(display ? `\\displaystyle ${line}` : line, {
     throwOnError: false,
     output: "htmlAndMathml",
   });
