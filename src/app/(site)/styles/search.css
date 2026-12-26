@@ -5,6 +5,8 @@
   --sp-pane: rgb(255 251 244 / 0.84);
   --sp-tray: rgb(29 26 34 / 0.06);
   --sp-line: rgb(29 26 34 / 0.2);
+  /* where the visitor's own score stands: the pane's own color, one clear step on from it */
+  --sp-you: #c9d2e7;
   --sp-good: #0b6b43;
   --ink: #1d1a22;
   color: var(--ink);
@@ -14,6 +16,7 @@
   --sp-pane: rgb(18 20 42 / 0.78);
   --sp-tray: rgb(255 255 255 / 0.09);
   --sp-line: rgb(255 250 243 / 0.24);
+  --sp-you: #3d3f66;
   --sp-good: #7fe0b0;
   --ink: #f3eee6;
 }
@@ -273,8 +276,9 @@
 .ks .spc-rows thead th {
   position: sticky;
   z-index: 1;
-  top: 0;
-  padding-block: 9px;
+  /* two pixels past the edge, or a scrolled row shows in the part of a pixel above it */
+  top: -2px;
+  padding-block: 11px 9px;
   background: #f8f4ee;
   font-size: 14.5px;
   font-weight: 650;
@@ -306,13 +310,13 @@
 }
 .ks .spc-rows .spc-mark :is(th, td) {
   height: 46px;
-  background: var(--ink);
-  color: #fffaf3;
+  background: var(--sp-you);
   font-size: 18px;
   font-weight: 750;
 }
-.ks[data-mode="dark"] .spc-rows .spc-mark :is(th, td) {
-  color: #17151c;
+/* the row is one piece: each cell reaches over the hairline before the next */
+.ks .spc-rows .spc-mark > :not(:last-child) {
+  box-shadow: 1px 0 0 var(--sp-you);
 }
 .ks .spc-mark > :first-child {
   border-radius: 12px 0 0 12px;
@@ -495,14 +499,10 @@
   left: var(--you);
   padding: 2px 9px;
   border-radius: 9px;
-  background: var(--ink);
-  color: #fffaf3;
+  background: var(--sp-you);
   font-size: 15px;
   font-variant-numeric: lining-nums tabular-nums;
   transform: translateX(-50%);
-}
-.ks[data-mode="dark"] .spp-you b {
-  color: #17151c;
 }
 .ks .spp li {
   border-top: 1px solid var(--sp-line);
@@ -570,7 +570,7 @@
   left: var(--you);
   width: 2px;
   margin-left: -1px;
-  background: var(--ink);
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
 }
 .ks .spp li[data-on] .spp-name b {
   text-decoration: underline;
@@ -679,12 +679,11 @@
   border-top: 1px solid var(--sp-line);
 }
 .ks .spm-award tr[data-on] :is(th, td) {
-  background: var(--ink);
-  color: #fffaf3;
+  background: var(--sp-you);
   font-weight: 750;
 }
-.ks[data-mode="dark"] .spm-award tr[data-on] :is(th, td) {
-  color: #17151c;
+.ks .spm-award tr[data-on] th {
+  box-shadow: 1px 0 0 var(--sp-you);
 }
 .ks .spm-award tr[data-on] th {
   border-start-start-radius: 10px;
