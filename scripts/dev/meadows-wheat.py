@@ -1,9 +1,9 @@
 """Wheat, grown in code since no free scan of it exists: a stem, a nodding ear with its awns, two or three leaves that dry from
-below. Made to be seen from thirty metres and more, where an ear is a few dots: what counts there is that no two square
+below. Made to be seen from seven metres and more: what counts there is that no two square
 metres are alike, that the ears lean with the wind, and that light comes through them.
 
     wheat = importlib.import_module("meadows-wheat")
-    wheat.patch(m, name, material, wide, thick, close, seed)      # close: 1 near, 2 from a hundred metres, 3 far off
+    wheat.patch(m, name, material, wide, thick, close, seed)      # close: 0 at our feet, 1 from thirty metres, 2 from a hundred, 3 far off
 """
 import math
 
@@ -51,10 +51,64 @@ def stalk(r, close):
     return np.array(quads), np.array(marks), np.array(kinds)
 
 
+def finest(r):
+    """A plant for the first thirty metres: an ear of single grains in two rows on a bent neck, an awn on each, long bent leaves."""
+    tall, nod, turn = r.uniform(0.74, 1.04), float(np.clip(r.normal(0.95, 0.50), 0.05, 2.0)), r.normal(0, 0.55)
+    lean = np.array([math.cos(turn), math.sin(turn), 0])
+    side = np.array([-lean[1], lean[0], 0])
+    quads, marks, kinds = [], [], []
+
+    def strip(points, widths, across, kind):
+        for i in range(len(points) - 1):
+            a, b = across * widths[i], across * widths[i + 1]
+            quads.append([points[i] - a, points[i] + a, points[i + 1] + b, points[i + 1] - b])
+            marks.append([points[i][2], points[i][2], points[i + 1][2], points[i + 1][2]])
+            kinds.append([kind] * 4)
+
+    # the stem and the ear are one curve: straight, then over more and more, as heavy ears hang
+    long, bend = r.uniform(0.080, 0.125), r.uniform(0.02, 0.10)
+    steps = np.concatenate([[0, 0.4, 0.75], np.linspace(0.86, 1, 5)]) * (tall - 0.05)
+    spine = [np.array([0, 0, 0.0])]
+    for i in range(1, len(steps)):
+        a = bend * steps[i] / tall + nod * 0.45 * max(0, (steps[i] / (tall - 0.05) - 0.80) / 0.20) ** 1.5
+        spine.append(spine[-1] + (lean * math.sin(a) + np.array([0, 0, math.cos(a)])) * (steps[i] - steps[i - 1]))
+    for across in (side, lean):
+        strip(spine, np.linspace(0.0021, 0.0011, len(spine)), across, 0)
+    n = int(long / 0.0088)
+    at, a0 = spine[-1], bend + nod * 0.45
+    flat = r.uniform(0, math.pi)  # which way the two rows look
+    for i in range(n):
+        a = a0 + nod * 0.55 * i / n
+        way = lean * math.sin(a) + np.array([0, 0, math.cos(a)])
+        up = np.cross(way, side)
+        row = (side * math.cos(flat) + up * math.sin(flat)) * (1 if i % 2 else -1)
+        other = np.cross(way, row)
+        size = (0.62 + 0.38 * math.sin(math.pi * min((i + 1.2) / n, 1) ** 0.8)) * r.uniform(0.9, 1.1)
+        out = way * 0.93 + row * 0.36
+        base = at + row * 0.0012
+        tip, mid = base + out * 0.0165 * size, base + out * 0.0072 * size + row * 0.0034
+        for across in (other, row * 0.8 + way * -0.2):
+            strip([base, mid, tip], [0.0022, 0.0056 * size, 0.0009], across, 1)
+        if r.uniform() < 0.30:  # its awn
+            hair = way + row * r.uniform(0.10, 0.34) + other * r.normal(0, 0.10)
+            l = r.uniform(0.025, 0.060)
+            strip([tip, tip + hair * l * 0.5, tip + hair * l + np.array([0, 0, -0.006])], [0.00055, 0.00042, 0.0002], other, 2)
+        at = at + way * 0.0088
+    for k in range(4):
+        a, high = r.uniform(0, math.tau), tall * r.uniform(0.25, 0.86)
+        out, across = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
+        l, up, twist = r.uniform(0.13, 0.27), r.uniform(0.2, 1.0), r.normal(0, 0.9)
+        t = np.linspace(0, 1, 7)
+        points = [np.array([0, 0, high]) + out * l * u * 0.75 + np.array([0, 0, l * (up * u - 1.25 * u * u)]) for u in t]
+        for i in range(6):
+            strip(points[i : i + 2], 0.0058 * np.sqrt(1 - t[i : i + 2] ** 2 * 0.97), across * math.cos(twist * t[i]) + np.array([0, 0, 1]) * math.sin(twist * t[i]), 0)
+    return np.array(quads), np.array(marks), np.array(kinds)
+
+
 def patch(m, name, material, wide, thick, close, seed=0, rows=0.0):
     """A round patch, `wide` metres in radius, `thick` plants to a square metre, thinner at the rim so that patches melt together."""
     r = np.random.default_rng(seed * 13 + close)
-    kinds = [stalk(r, close) for _ in range((90, 50, 24)[close - 1])]
+    kinds = [stalk(r, close) if close else finest(r) for _ in range((120, 90, 50, 24)[close])]
     n = int(thick * math.pi * wide**2)
     out, a = wide * np.sqrt(r.uniform(0, 1, n)), r.uniform(0, math.tau, n)
     ok = r.uniform(size=n) < np.clip((1.02 - out / wide) / 0.30, 0, 1)

@@ -20,9 +20,9 @@ m = importlib.import_module("meadows-kit")
 wheat = importlib.import_module("meadows-wheat")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 4.3, -5.0, 20.0
+EYE, PITCH, HALF = 3.0, -5.0, 20.0
 kit.start()
-land = m.Truth(46.9703, -117.1809, 303.9, ["11/T/MN/2024/7/S2A_11TMN_20240712_0_L2A"], 24000)
+land = m.Truth(46.97028, -117.18085, 303.9, ["11/T/MN/2024/7/S2A_11TMN_20240712_0_L2A"], 24000)
 land.sharpen(["WA_6County_A24"], 11, (-2600, 2600, -60, 7000), 2.0)
 broad, blot, small, tiny = m.soft(60, 4), m.soft(9, 6), m.soft(5, 7), m.soft(2, 8)
 BASE = float(land(np.array([0.0]), np.array([0.0]))[0])
@@ -101,12 +101,12 @@ def picture(name, a, wide):
 fields = picture("fields", shown, BOX)
 np.savez(f"{kit.ASSETS}/truth/wheat-crop.npz", crop=crop.astype("f2"), z=z.astype("f4"), at=np.array([BOX[0], BOX[2], STEP]))  # for wheat-waves-mask.py
 # the wheels' own lines, fine enough for the near hill: two bare tracks, never quite straight
-FINE = (-420.0, 420.0, 5.0, 1000.0)
+FINE = (-420.0, 420.0, 0.0, 1000.0)
 fx, fy = np.meshgrid(np.arange(FINE[0], FINE[1], 0.30) + 0.15, np.arange(FINE[2], FINE[3], 0.30) + 0.15)
 at = [(fy - BOX[2]) / STEP - 0.5, (fx - BOX[0]) / STEP - 0.5]
 round_ = map_coordinates(rounds, at, order=1) + 0.16 * m.over(blot, fx, fy, 800)
 off = np.abs(round_ / 33.0 - np.round(round_ / 33.0)) * 33.0
-wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * (m.over(small, fx, fy, 35) > -1.5)
+wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * (fy > 36)  # the brow in front was sown across them
 tracks = picture("tracks", wheel.astype("f4"), FINE)
 np.savez(f"{kit.ASSETS}/truth/wheat-tracks.npz", wheel=wheel.astype("f2"), at=np.array([FINE[0], FINE[2], 0.30]))
 
@@ -116,7 +116,7 @@ if os.environ.get("PLACE_MAPS"):  # look at the fields from above, without drawi
     Image.fromarray((np.clip(shown[::-3, ::3] * 2, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save("/tmp/w/fields.jpg")
     Image.fromarray((np.clip(wheel[::-4, ::4], 0, 1) * 255).astype("u1")).save("/tmp/w/tracks.jpg")
     sys.exit()
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(4, 1200, 1050), np.geomspace(1203, 7000, 1500), np.geomspace(7020, 23500, 300)]), np.linspace(-1, 1, 1500), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(1.5, 1200, 1100), np.geomspace(1203, 7000, 1500), np.geomspace(7020, 23500, 300)]), np.linspace(-1, 1, 1500), indexing="ij")
 side = across * (ahead * math.tan(math.radians(HALF)) * 1.07 + 12)
 turf = m.sheet("land", side, ahead, ground(side, ahead), [("on", np.clip((ahead - 700) / 500, 0, 1))])
 p = m.Paint("land")
@@ -158,12 +158,12 @@ def grown(px, py, least=0.5):
     return map_coordinates(crop, [(py - BOX[2]) / STEP - 0.5, (px - BOX[0]) / STEP - 0.5], order=1, mode="nearest") > least
 
 
-for start, end, wide, thick, close, size in ((6, 95, 1.5, 270, 1, 1.0), (93, 230, 2.4, 190, 2, 1.0), (227, 620, 4.5, 95, 3, 1.05), (612, 1500, 9.0, 38, 3, 1.3)):
+for start, end, wide, thick, close, size in ((2, 34, 0.9, 165, 0, 1.0), (33, 95, 1.5, 290, 1, 1.0), (93, 230, 2.4, 190, 2, 1.0), (227, 620, 4.5, 95, 3, 1.05), (612, 1500, 9.0, 38, 3, 1.3)):
     x, y = m.places(start, end, wide * 0.9, HALF, wide)
     ok = grown(x, y)
     ok &= m.seen(x, y, ground, EYE, 1.2, 0.5) if end > 95 else True
     x, y = x[ok], y[ok]
-    kinds = [wheat.patch(m, f"wheat {start} {k}", ears, wide, thick, close, k) for k in range(4)]
+    kinds = [wheat.patch(m, f"wheat {start} {k}", ears, wide, thick, close, k) for k in range(4 if close else 8)]
     m.spread(f"wheat {start}", kinds, x, y, ground, size * np.clip(1 + 0.07 * m.over(small, x, y, 140) + 0.05 * m.over(blot, x, y, 500), 0.8, 1.2), None, 0.02, 1.0, 0.0, wide=wide * 0.7, turn=rng.normal(0, 0.35, len(x)))
 
 # ---- trees: round the farms and down in the river's valley, where the satellite saw woods
@@ -180,7 +180,7 @@ for k, tree in enumerate(round_trees):  # three kinds, each its own share, none 
     m.spread(f"farm {k}", [tree], x[me], y[me], ground, rng.uniform(5.5, 13.0, me.sum()) / tree.dimensions.z, None, (1.5, 0.5, 0.5)[k], 0.0, 0.06)
 
 if light == "night":
-    m.photographed(os.environ.get("SKY", "industrial_sunset_02_puresky"), float(os.environ.get("LEFT", -25)), 5, 2.2, (1, 0.50, 0.28), 0.40, face=float(os.environ.get("FACE", 0.529)), shown=0.75, angle=5)
+    m.photographed(os.environ.get("SKY", "industrial_sunset_02_puresky"), float(os.environ.get("LEFT", -25)), 5, 3.0, (1, 0.50, 0.28), 0.40, face=float(os.environ.get("FACE", 0.529)), shown=0.75, angle=5)
 else:
     m.photographed(os.environ.get("SKY", "table_mountain_1_puresky"), float(os.environ.get("LEFT", -68)), 15, 6.5, (1, 0.93, 0.82), 0.6, face=float(os.environ.get("FACE", 0.45)), shown=1.7)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

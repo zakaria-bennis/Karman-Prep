@@ -7,12 +7,13 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 // where the wheat stands that is seen here, in metres. The kept distances go in steps of a few metres, and waves laid on them
-// would come out in blocks. So the field at our feet is taken as the smooth bowl it is (fitted to the picture's own points),
+// would come out in blocks. So the field below the brow is taken as the smooth bowl it is (fitted to the picture's own points),
 // and the hills behind it are eased over a few dots above and below, but never across the brow of a hill
 float reach(vec2 at, vec3 dir, float far) {
   vec2 d = dir.xy;
-  float a = 1.0928e-3 * d.y * d.y + 1.790e-4 * d.x * d.y + 4.713e-4 * d.x * d.x, b = -.11334 * d.x - .35013 * d.y - dir.z;
-  float bowl = (-b + sqrt(max(b * b - 4. * a * .085, 0.))) / (2. * a);
+  if (far < 45.) return far; // the brow in front of us: its steps are smaller than an ear is long
+  float a = 9.575e-4 * d.y * d.y - 5.853e-4 * d.x * d.y + 3.014e-4 * d.x * d.x, b = .00367 * d.x - .31873 * d.y - dir.z;
+  float bowl = (-b + sqrt(max(b * b + 4. * a * .0131, 0.))) / (2. * a);
   if (far < 180.) return bowl;
   float sum = far, all = 1.;
   for (int i = -5; i <= 5; i++) {
@@ -40,10 +41,10 @@ vec2 stir(vec2 at, float far) {
   float grain = mask(at);
   if (grain < .02) return at;
   vec3 dir = normalize(look(at));
-  float z = reach(at, dir, far), lean = laid(spot(dir, z), z);
+  float near = soft(at), z = near < 45. ? near : reach(at, dir, far), lean = laid(spot(dir, z), z);
   float own = noise(at * vec2(.9, .7)) * 40.;
   float tremble = (sin(uTime * 6.1 + own) * .6 + sin(uTime * 8.7 + own * 1.7) * .4) * (.25 + max(lean, 0.));
-  float size = grain * smoothstep(0., .02, at.x) * smoothstep(1., .98, at.x) * min(.16 / max(z, 25.) / uHalf * .5, .0034);
+  float size = grain * smoothstep(0., .02, at.x) * smoothstep(1., .98, at.x) * min(.16 / max(z, 8.) / uHalf * .5, .0050);
   return at - vec2(WIND * (lean * 1.5 + tremble * .30), abs(lean) * -.35) * size;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
