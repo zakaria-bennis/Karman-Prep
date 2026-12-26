@@ -262,10 +262,10 @@ export function face(p: Pose, swing: Swing = [0, 0]): Parts {
     ry: n(o * 0.36),
     opacity: parted,
   };
-  const [dx, dy0] = at([34, -46, -4]);
+  const [dx, dy0] = at([28, -43, 0]);
   const dy = dy0 + p.sweat * 9;
   out.sweat = {
-    d: `M${n(dx)} ${n(dy - 5)}L${n(dx + 3)} ${n(dy + 1)}L${n(dx)} ${n(dy + 4)}L${n(dx - 3)} ${n(dy + 1)}Z`,
+    d: `M${n(dx)} ${n(dy - 5.6)}C${n(dx + 1.6)} ${n(dy - 2.6)} ${n(dx + 3)} ${n(dy - 0.8)} ${n(dx + 3)} ${n(dy + 1)}A3 3 0 0 1 ${n(dx - 3)} ${n(dy + 1)}C${n(dx - 3)} ${n(dy - 0.8)} ${n(dx - 1.6)} ${n(dy - 2.6)} ${n(dx)} ${n(dy - 5.6)}Z`,
     opacity: n(p.sweat > 0 && p.sweat < 1 ? Math.sin(p.sweat * Math.PI) : 0),
   };
   // what he wears goes where the crown of his head goes

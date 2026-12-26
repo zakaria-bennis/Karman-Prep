@@ -141,7 +141,7 @@ export function FaceArt({
         )}
         <path className="m-mouth" {...line} strokeWidth="1.9" {...at("mouth")} />
       </g>
-      {id && <path fill="#9FD4F5" {...at("sweat")} />}
+      {id && <path fill="#7CC4F0" {...at("sweat")} />}
       {children && <g {...at("wear")}>{children}</g>}
     </g>
   );

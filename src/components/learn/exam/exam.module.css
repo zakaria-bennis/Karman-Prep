@@ -196,6 +196,11 @@
 .calm > * {
   grid-area: 1 / 1;
 }
+/* the light is behind him, never over his face */
+.calm > svg {
+  position: relative;
+  z-index: 1;
+}
 .breath {
   width: 228px;
   height: 228px;
