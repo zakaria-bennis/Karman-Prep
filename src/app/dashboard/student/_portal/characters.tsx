@@ -69,12 +69,6 @@ function Eyes({ x = 15, y = -28, r = 6 }: { x?: number; y?: number; r?: number }
     </g>
   );
 }
-const Blush = ({ x = 27, y = -15 }: { x?: number; y?: number }) => (
-  <>
-    <ellipse className="m-blush" cx={-x} cy={y} rx="6" ry="3.400" fill="#F28B7E" opacity="0.5" />
-    <ellipse className="m-blush" cx={x} cy={y} rx="6" ry="3.400" fill="#F28B7E" opacity="0.5" />
-  </>
-);
 const Smile = ({ y = -6 }: { y?: number }) => (
   <path
     className="m-mouth"
@@ -103,39 +97,10 @@ const FACES: Record<
     | "hedgehog"
     | "bear"
     | "otter"
+    | "squirrel"
   >,
   ReactNode
 > = {
-  // tufted ears, round full cheeks, a small smile over two front teeth, and an acorn at its chin
-  squirrel: (
-    <>
-      <path d="M-28 -44L-34 -82L-12 -56Z" fill="#b9722b" />
-      <path d="M-34 -82L-31 -69L-24 -73Z" fill="#7a4416" />
-      <path d="M28 -44L34 -82L12 -56Z" fill="#a05f20" />
-      <path d="M34 -82L31 -69L24 -73Z" fill="#6a3a12" />
-      <path d="M-34 -48L0 -58L0 6L-22 2L-40 -22Z" fill="#d08a3e" />
-      <path d="M34 -48L0 -58L0 6L22 2L40 -22Z" fill="#b9722b" />
-      <circle cx="-22" cy="-9" r="15" fill="#f8e8cc" />
-      <circle cx="22" cy="-9" r="15" fill="#efdab6" />
-      <path d="M-10 -18L0 -24L10 -18L7 -2L0 2L-7 -2Z" fill="#fbf0dc" />
-      <Eyes x={15} y={-32} />
-      <Blush x={27} y={-6} />
-      <path d="M-4.500 -18L4.500 -18L0 -12.500Z" fill="#5a3414" />
-      <path
-        d="M0 -12.500V-10M-6 -9Q-3 -6 0 -9.500Q3 -6 6 -9"
-        stroke="#5a3414"
-        strokeWidth="1.700"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M-3 -8.300H3V-3.500H-3Z" fill="#fff" stroke="#d9c7a6" strokeWidth="0.700" />
-      <path d="M0 -8.300V-3.500" stroke="#d9c7a6" strokeWidth="0.700" />
-      <path d="M-8 3H8L6 8H-6Z" fill="#7a4416" />
-      <path d="M-6 8H6L0 16Z" fill="#d9a25a" />
-    </>
-  ),
-
   // wide pale ears, a rust head, white brows and cheeks, and dark marks under the eyes
   redpanda: (
     <>
