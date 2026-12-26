@@ -51,7 +51,7 @@ vec4 plume(vec3 dir, float reaches) {
   float step_ = (end - start) / float(STEPS), hides = 0.;
   float t = start + step_ * (.3 + .4 * sensor(gl_FragCoord.xy + fract(uTime) * 91.).x);
   vec3 sum = vec3(0.), sun = mix(normalize(vec3(-.5, 1., .16)), normalize(vec3(-.25, -.6, 1.)), uLight);
-  vec3 lit = mix(vec3(.265, .222, .205), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.120, .122, .140), vec3(.50, .55, .60), uLight);
+  vec3 lit = mix(vec3(.262, .240, .236), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.140, .145, .162), vec3(.50, .55, .60), uLight);
   for (int i = 0; i < STEPS; i++) {
     vec3 p = vec3(0., 0., uEye) + dir * t;
     float much = steam(p) * smoothstep(0., 20., reaches - t);
@@ -141,7 +141,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   if (water > 0. && uLight < 1.) {
     // milky water throws back the light of the whole sky long after sunset: turquoise of its own, lightest at the far end and under the glow
-    float level = dot(light, GREY), open = smoothstep(.030, .085, level), right = degrees(atan(dir.x, dir.y));
+    float level = dot(light, GREY), lamp = smoothstep(.85, 1.15, light.r / max(light.b, 1e-4)), open = smoothstep(.030, .085, level) * (1. - lamp), right = degrees(atan(dir.x, dir.y));
     vec3 milk = texture(uDay, at).rgb;
     milk *= milk;
     float swirl = clamp(dot(milk, GREY) / .42, .75, 1.3), ahead = smoothstep(.50, .19, -dir.z), side = exp(-(right + 14.) * (right + 14.) / 900.);
@@ -159,6 +159,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     }
     float bends = pow(1. - max(-dir.z, 0.), 5.) * .92 + .05;
     vec3 lake = own * (1. - bends * .7) + sky * bends * mix(.12, 1., open) * 1.95;
+    lake += light * vec3(.42, .22, .10) * lamp; // and the lit slope over it, faintly
     lake *= 1. + .07 * crest;
     light = mix(light, mix(lake, light, uLight), water);
   }

@@ -77,6 +77,12 @@ def dusk(path):
     warm = (np.clip((toward - 0.04) / 0.52, 0, 1) * near)[..., None]
     dry = (near & (np.abs(where[..., 2]) > 0.1))[..., None]
     lit = c * (np.array([1.02, 1.06, 1.16]) * (1 - 0.35 * warm) + np.array([1.75, 1.12, 0.74]) * warm)
+    # an afterglow is weaker than the sky it comes from, and fades over a wide stretch
+    gray = (lit @ np.array([0.2126, 0.7152, 0.0722]))[..., None]
+    lit = gray + (lit - gray) * (1 - 0.38 * np.clip((gray - 0.05) / 0.12, 0, 1))
+    held = np.where(dry, gray, 0)[..., 0]
+    around = (gaussian_filter(held, 45) / np.maximum(gaussian_filter(dry[..., 0].astype("f4"), 45), 1e-3))[..., None]  # by what lies round it: a dot by itself would lose its relief
+    lit = lit * 0.12 * (1 - np.exp(-around / 0.12)) / np.maximum(around, 1e-5)
     c = np.where(dry, lit, c)
     return np.where(bare[..., None], sky, c).astype("f4"), where, land
 
