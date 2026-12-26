@@ -10,6 +10,7 @@ Then take the stills again (scripts/dev/place-stills.mjs).
 "--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
 (more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 "--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
+"--held": the sky was drawn with its sun taken out (meadows-kit.py, photographed) and glows in the picture: its light is held the same way here.
 "--way": the side the clouds sail to, where an evening has to follow the wind of its day; without it, away from the sun.
 """
 import argparse
@@ -72,7 +73,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("name"), a.add_argument("hdri"), a.add_argument("light", nargs="?", default="day")
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
-    a.add_argument("--way", choices=("left", "right")), a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
+    a.add_argument("--way", choices=("left", "right")), a.add_argument("--fine", action="store_true"), a.add_argument("--held", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
     a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
     o = a.parse_args()
@@ -88,6 +89,9 @@ def main():
     depth = cv2.resize(depth, (w, h), interpolation=cv2.INTER_NEAREST)
     land = cv2.dilate((depth < 254).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
     sky = cv2.imread(file, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32)
+    if o.held:
+        most = sky.max(-1)
+        sky *= np.minimum(1, np.percentile(most[::4, ::4], 99.0) * 1.6 / np.maximum(most, 1e-6))[..., None]
     right, up = look(info, w, h)
 
     # turn the sky until its clouds lie on the picture's

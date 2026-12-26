@@ -54,12 +54,12 @@ def noise(shape, *octaves, seed=1):
     return n
 
 
-MILK = np.median(seen[600:800, 900:1100], (0, 1)) * np.array([1.90, 1.42, 1.40])  # from above one sees it through the glare of the air
+MILK = np.median(seen[600:800, 900:1100], (0, 1)) * np.array([1.95, 1.42, 1.50])  # from above one sees it through the glare of the air
 print("milk", MILK.round(3), flush=True)
 
 
 def crater(z, seen):
-    """The crater at a metre a dot: (heights over the lake, light thrown back, steepness)."""
+    """The crater at a metre a dot: (heights over the lake, light thrown back, steepness, how far out in the lake)."""
     ya, xa = np.mgrid[0 : z.shape[0], 0 : z.shape[1]] * STEP
     xa, ya = xa + NEAR[0], ya + NEAR[2]
     # the lake is what the measurement found level; its true outline is where the colour changes from turquoise to ash
@@ -77,6 +77,13 @@ def crater(z, seen):
     # lava lies in beds, some hard and some soft: rain leaves the hard ones standing as bands and ledges
     steep = np.hypot(*np.gradient(gaussian_filter(z, 8), STEP))
     z = z + noise(z.shape, (80, 1.0), (36, 0.8), (16, 0.35), (7, 0.12), seed=2) * np.clip(steep, 0.12, 0.9) * 2.4 * ~lake * np.clip(np.hypot(xa, ya) / 90 - 0.3, 0, 1)
+    # the first runnels, straight down into the lake, more of them the higher one looks; the rain then finds its way in them
+    round_ = np.arctan2(xa, ya - 640) * 430 + 14 * noise(z.shape, (110, 1.0), (40, 0.6), seed=41)
+    reach_ = off * np.clip(steep * 1.6 - 0.35, 0, 1)
+    for wide, deep, seed in ((52, 8.0, 42), (23, 4.0, 43), (10, 1.5, 44)):
+        line = round_ / wide + 0.55 * noise(z.shape, (wide * 2.2, 1.0), (wide * 0.8, 0.5), seed=seed)
+        each = np.random.default_rng(seed).uniform(0.25, 1.25, 4096)[np.floor(line).astype(int) % 4096]  # no two of them alike
+        z = z - deep * each * (1 - np.abs(line % 1 * 2 - 1)) ** 1.5 * np.clip(reach_ / (wide * 1.2), 0, 1) * np.clip(np.hypot(xa, ya) / 90 - 1, 0, 1)
     beds = z + 5 * noise(z.shape, (300, 1.0), (100, 0.3), seed=5)
     bands = np.interp(beds / 9.0 % 23, np.arange(24), np.append(b := np.random.default_rng(3).uniform(0, 1, 23) ** 1.6, b[0]))
     here = np.clip(1.5 - np.hypot(xa, ya) / 80, 0, 0.98)  # where one stands the ash lies trodden and firm
@@ -86,13 +93,13 @@ def crater(z, seen):
     hard = np.maximum(hard, np.clip(1.6 - rim / 50, 0, 1))  # at the map's edge the rain would run off and dig without end
     before = z.copy()
     z, flow = volcano.rained(z, STEP, np.where(lake, 0.99, hard), 2_500_000, life=160, brush=3, carry=8.0, drop=0.12)
-    z = before + 16 * np.tanh((z - before) / 16) * np.clip((np.hypot(xa, ya) - 70) / 130, 0, 1)  # the measured shape stays
+    z = before + 12 * np.tanh((z - before) / 12) * np.clip((np.hypot(xa, ya) - 70) / 130, 0, 1)  # the measured shape stays
     # what stands alone on the slope crumbles
     z = gaussian_filter(median_filter(z, 5), 0.9)
     z = np.where(lake, LEVEL + bed, np.clip(z, LOW, np.maximum(before + 0.6 + off * 0.12, LOW))) - LEVEL
     # the last metres run out flat into the water
     bank = off + 2.5 * noise(z.shape, (30, 1.0), (9, 0.6), seed=17)
-    z = np.where(lake, z, np.minimum(gaussian_filter(np.where(lake, 0, z), 1.2), 0.03 + 0.30 * off + 0.05 * np.clip(bank, 0, 40) ** 1.6))
+    z = np.where(lake, z, np.minimum(gaussian_filter(np.where(lake, 0, z), 1.2), 0.03 + 0.30 * off + 0.05 * np.clip(bank, 0, 40) ** 1.6 + 4 * np.maximum(off - 14, 0)))
     run = np.clip(np.log1p(gaussian_filter(flow, 0.8)) / np.log(1500), 0, 1)
     gy, gx = np.gradient(z, STEP)
     steep = np.hypot(gx, gy)
@@ -113,7 +120,7 @@ def crater(z, seen):
     # finer than space can see: pale ash in the runnels, dark lava where it is steep and hard, stains in bands along the beds
     ash = noise(z.shape, (28, 0.6), (10, 0.5), (4, 0.4), seed=9)
     tone = np.interp(beds / 5.0 % 31, np.arange(32), np.append(b := np.random.default_rng(7).normal(0, 1, 31), b[0]))
-    c *= (1 + 0.27 * np.clip(tone, -1.2, 2) * np.clip(steep * 1.8 - 0.5, 0, 1) + 0.16 * ash - 0.20 * np.clip(hard * steep, 0, 0.8) + 0.24 * run * np.clip(steep * 2, 0, 1) - 0.22 * np.clip(hollow, 0, 1) + 0.12 * np.clip(-hollow, 0, 1))[..., None]
+    c *= (1 + 0.20 * np.clip(tone, -1.2, 2) * np.clip(0.45 + 0.6 * noise(z.shape, (90, 1.0), (28, 0.7), seed=23), 0, 1.4) * np.clip(steep * 1.8 - 0.5, 0, 1) + 0.16 * ash - 0.20 * np.clip(hard * steep, 0, 0.8) + 0.24 * run * np.clip(steep * 2, 0, 1) - 0.22 * np.clip(hollow, 0, 1) + 0.12 * np.clip(-hollow, 0, 1))[..., None]
     rust = np.clip(noise(z.shape, (180, 1.0), (44, 0.5), seed=12) - 0.5, 0, 1)[..., None] * np.clip(steep * 1.6 - 0.3, 0, 1)[..., None]
     c = c * (1 + rust * (np.array([0.18, 0.0, -0.14]) * 0.8))
     # sulphur: where the gas comes out on the southern shore, and thin along the water's edge there
@@ -122,15 +129,21 @@ def crater(z, seen):
     seams = noise(z.shape, (60, 0.6), (21, 0.8), (7, 0.7), (2.5, 0.5), seed=14)
     yellow = np.clip(near_vent * 1.1 + 0.42 * seams - 0.75, 0, 1) * np.clip(near_vent * 5, 0, 1) * ~lake
     c = c + (np.array([0.56, 0.50, 0.25]) * (0.8 + 0.25 * np.clip(noise(z.shape, (5, 1.0), (2, 0.6), seed=15), -1.5, 1.5))[..., None] - c) * np.clip(yellow * 1.2, 0, 0.62)[..., None]
+    # hollows of every size hold shade and damp, ribs are bleached
+    for wide, deep, much in ((2.5, 0.35, 0.10), (7, 1.0, 0.14), (22, 3.0, 0.12)):
+        c = c * (1 - much * np.clip((gaussian_filter(z, wide) - z) / deep, -1.2, 1.8))[..., None]
+    middle = np.array([0.255, 0.235, 0.205])
+    c = c + ((c @ np.array([0.2126, 0.7152, 0.0722]))[..., None] * np.array([1.05, 1.0, 0.93]) - c) * 0.38  # weathered to gray
+    c = 0.90 * middle * (np.maximum(c, 0.004) / middle) ** 1.05
     c = 0.62 * c / (0.62 + 0.45 * c)  # nothing there is whiter than dry ash
     c = np.clip(c, 0.012, 0.6)
-    return z.astype("f4"), c.astype("f4"), steep.astype("f4")
+    return z.astype("f4"), c.astype("f4"), steep.astype("f4"), inside.astype("f4")
 
 
 KEPT = f"{kit.ASSETS}/crater_{hashlib.md5((inspect.getsource(crater) + repr((SPOT, BEARING, NEAR, STEP, DAYS))).encode()).hexdigest()[:10]}.npz"
 if not os.path.exists(KEPT):
     np.savez(KEPT, *crater(z, seen))
-z, c, steep = np.load(KEPT).values()
+z, c, steep, out = np.load(KEPT).values()
 
 
 def at(field, x, y, box, step, order=1):
@@ -165,31 +178,40 @@ haze = colour.mean(-1, keepdims=True)
 colour = colour + (haze - colour) * 0.30 * (1 - near)  # one sees woods paler from the side than from above
 beyond = np.clip(np.maximum(np.abs(side) - FAR[1], ahead - FAR[3]) / 900 + 1, 0, 1)[..., None]
 fields = noise((400, 400), (30, 0.8), (9, 0.6), (3, 0.5), seed=31)
-green = np.array([0.050, 0.068, 0.036]) * (1 + 0.35 * at(fields, side, ahead, (-60000, 60000, -60, 78000), 300))[..., None]
+green = np.array([0.034, 0.048, 0.030]) * (1 + 0.35 * at(fields, side, ahead, (-60000, 60000, -60, 78000), 300))[..., None]
 sea = at(low, side, ahead, WIDEST, 100)[..., None] < 1.5
 colour = colour * (1 - beyond) + np.where(sea, np.array([0.02, 0.045, 0.065]), np.clip(green, 0.01, 0.2)) * beyond
 colour = np.where((ahead > 1700)[..., None], np.maximum(colour, [0.030, 0.042, 0.022]), colour)
 slope = at(steep, side, ahead, NEAR, STEP) * edge[..., 0]
 # the walls: a scan laid along their face, so that they stand out in blocks and crumbs; here broken, there smooth with ash
-wall, high = side + ahead * 0.35, h * 1.25 + ahead * 0.25
 rock = np.clip(slope * 1.7 - 0.55, 0, 1) * (h > 1)
 broken = np.clip(0.55 + 0.55 * at(fields, side, ahead, (-1000, 1000, 0, 2000), 5.0), 0.08, 1.3) * np.clip((1700 - ahead) / 200, 0, 1)
-blocks, cliff, crumb = (q - gaussian_filter(q, 200, mode="wrap") for q in map(lakes.height_picture, ("aerial_rocks_02", "marble_cliff_04", "gray_rocks")))
-relief = 9.0 * lakes.lay(cliff, wall, high, 130) + 4.0 * lakes.lay(blocks, high, wall, 47) + 1.5 * lakes.lay(crumb, wall, high, 13)
-h = h + broken * np.clip(slope * 1.5 - 0.1, 0.10, 1) * np.clip(h / 4, 0, 1) * relief
-pit = np.clip(-relief / 3, -0.6, 1) * broken * np.clip(slope * 1.5, 0.3, 1)
+blocks, cliff, crumb = ((q := p - gaussian_filter(p, 200, mode="wrap")) / q.std() for p in map(lakes.height_picture, ("aerial_rocks_02", "marble_cliff_04", "gray_rocks")))
+gy, gx = (at(gaussian_filter(g, 3), side, ahead, NEAR, STEP) * edge[..., 0] for g in np.gradient(z, STEP))
+long = np.sqrt(1 + gx * gx + gy * gy)
+# laid on from the front, from the side and from above, each as far as the wall faces that way, so that it is never drawn out
+faces = np.stack([gy**2, gx**2, np.ones_like(gx)]) ** 1.5
+faces /= faces.sum(0)
+every = lambda q, metres, k: sum(f * lakes.lay(q, u + k, v, metres) for f, u, v in zip(faces, (side, ahead, side), (h, h, ahead), strict=True))  # noqa: E731
+relief = 1.5 * every(cliff, 130, 0) + 0.8 * every(blocks, 47, 9) + 0.30 * every(crumb, 13, 5)
+# it stands out from the face of the wall, not up from it: straight up, every crumb on a steep wall is drawn out into a streak
+push = broken * np.clip(slope * 1.5 - 0.1, 0.10, 1) * np.clip(h / 4, 0, 1) * relief
+pit = np.clip(-relief / 2.2, -0.7, 1.4) * broken * np.clip(slope * 1.5, 0.3, 1)
 colour = colour * (1 - 0.42 * pit * np.clip((1700 - ahead) / 200, 0, 1))[..., None]
 foot = np.clip(1.4 - ahead / 90, 0.45, 1) * np.clip(6 - ahead / 60, 0, 1) * np.clip(1.6 - slope, 0, 1)
 lumps = sum(k * (q := gaussian_filter(np.random.default_rng(33 + s).normal(size=(512, 512)), s, mode="wrap")) / q.std() for s, k in ((40, 0.5), (15, 0.3), (6, 0.15)))
 crust = lakes.lay(lakes.height_picture("aerial_rocks_02"), side, ahead, 9.0) - 0.5
 h = h + foot * (0.5 * lakes.lay(lumps, side, ahead, 60) + 0.15 * crust + 0.20 * (lakes.lay(lakes.height_picture("rocky_trail"), side * 0.8 + ahead * 0.6, ahead * 0.8 - side * 0.6, 17.0) - 0.5) + 0.07 * (lakes.lay(lakes.height_picture("gray_rocks"), side, ahead, 3.1) - 0.5))
-o = lakes.sheet("land", side, ahead, h, [("red", colour[..., 0]), ("green", colour[..., 1]), ("blue", colour[..., 2]), ("rock", rock), ("far", np.clip((ahead - 1500) / 1500, 0, 1))])
+o = lakes.sheet("land", side - gx / long * push, ahead - gy / long * push, h + push / long, [("red", colour[..., 0]), ("green", colour[..., 1]), ("blue", colour[..., 2]), ("rock", rock), ("far", np.clip((ahead - 1500) / 1500, 0, 1))])
 p = lakes.Paint("ash")
 base = p.node("ShaderNodeCombineColor", *(p.number(k) for k in ("red", "green", "blue"))).outputs[0]
 grit, stone = p.scan("aerial_rocks_02", "disp", 9.0), p.scan("marble_cliff_04", "disp", 21.0)
-grain = p.mix(p.number("far"), p.mix(p.number("rock"), p.mix(0.5, p.mix(0.5, grit, p.scan("aerial_rocks_04", "disp", 37.0, 0.9)), p.scan("gray_rocks", "disp", 3.1, 0.4)), stone), 0.5)
-c1 = p.mix(1.0, base, p.ramp(grain, (0.28, 0.72), (0.58, 1.34)), "MULTIPLY")
-c1 = p.mix(p.number("rock"), c1, p.mix(1.0, c1, p.ramp(p.scan("marble_cliff_05", "disp", 7.5, 0.6), (0.25, 0.70), (0.62, 1.34)), "MULTIPLY"))
+crowns = p.ramp(p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 0.03, 9.0, 0.72).outputs[0], (0.38, 0.0), (0.62, 1.0))  # woods seen from afar
+grain = p.mix(p.number("far"), p.mix(p.number("rock"), p.mix(0.5, p.mix(0.5, grit, p.scan("aerial_rocks_04", "disp", 37.0, 0.9)), p.scan("gray_rocks", "disp", 3.1, 0.4)), stone), crowns)
+c1 = p.mix(1.0, base, p.ramp(grain, (0.38, 0.60), (0.62, 1.32)), "MULTIPLY")
+stony = p.node("ShaderNodeHueSaturation", None, 0.0, 1.0, 1.0, p.mix(0.5, p.scan("aerial_rocks_02", "diff", 27, 0.8), p.scan("aerial_rocks_04", "diff", 64, 2.0))).outputs[0]
+c1 = p.mix(p.sum("SUBTRACT", 1.0, p.number("far")), c1, p.mix(1.0, c1, p.ramp(stony, (0.12, 0.60), (0.42, 1.36)), "MULTIPLY"))
+c1 = p.mix(p.number("rock"), c1, p.mix(1.0, c1, p.ramp(p.scan("marble_cliff_05", "disp", 7.5, 0.6), (0.36, 0.62), (0.64, 1.30)), "MULTIPLY"))
 level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
 wet = p.ramp(p.sum("DIVIDE", p.sum("ADD", level, p.sum("MULTIPLY", grain, 0.9)), 3.0), (0.22, 1.0), (0.62, 0.0))
 p.put(p.mix(p.sum("MULTIPLY", wet, 0.55), c1, p.mix(1.0, c1, (0.62, 0.59, 0.53, 1), "MULTIPLY")), p.body.inputs["Base Color"])
@@ -203,35 +225,40 @@ o.data.materials.append(p.m)
 
 # blocks that fell from the walls: many small ones, few large, most of them where a slope runs out
 drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05", "boulder_01")
-lakes.tone(drop, 0.30, 1.15, (1.05, 1.0, 0.94))
-n = 90000
+lakes.tone(drop, 0.12, 2.1, (1.04, 1.0, 0.93))
+n = 420000
 y, x = rng.uniform(150, 1500, n), rng.uniform(-1, 1, n)
 x = x * np.minimum(y * 0.70, 900)
 h, lean = Ground.at(None, x, y), at(steep, x, y, NEAR, STEP)
 keep = (h > 0.35) & (rng.uniform(size=n) < np.clip(1.25 - h / 90, 0.12, 1) * np.clip(1.5 - lean, 0.05, 1) * np.clip(0.3 + 0.8 * at(fields, x, y, (-1000, 1000, 0, 2000), 5.0), 0.04, 1))
 x, y, h = x[keep], y[keep], h[keep]
-size = 0.35 + 6.5 * rng.uniform(size=len(x)) ** 11
-kit.scatter("stones", drop, np.stack([x, y, h - size * 0.25], -1), size, [1] * len(drop), 0.4)
+size = 0.3 + 5.5 * rng.uniform(size=len(x)) ** 14
+kit.scatter("stones", drop, np.stack([x, y, h - size * 0.36], -1), size, [1] * len(drop), 0.4)
 
 # sulphur and clay float in the lake, so its colour is that of milk and not of depth
 milk = lakes.Paint("milk")
-yy, xx = np.meshgrid(np.linspace(60, 1152, 300), np.linspace(-800, 800, 300), indexing="ij")
-swirl = noise((300, 300), (60, 1.0), (22, 0.6), (9, 0.3), seed=21)
-floor = lakes.sheet("milk", xx, yy, np.full(xx.shape, -0.5), [("swirl", swirl * 0.5 + 0.5)])
-milk.put(milk.mix(milk.ramp(milk.number("swirl"), (0.0, 0.0), (1.0, 1.0)), (*(MILK * 0.88), 1), (*(MILK * 1.10), 1)), milk.body.inputs["Base Color"])
+yy, xx = np.meshgrid(np.linspace(60, 1152, 900), np.linspace(-800, 800, 900), indexing="ij")
+swirl = noise((900, 900), (180, 1.0), (66, 0.7), (27, 0.4), (9, 0.2), seed=21)
+deep = at(out, xx, yy, NEAR, STEP)
+shallow = 0.75 * np.exp(-deep / (9 + 5 * np.clip(swirl, -1, 2)))
+sulphur = 0.55 * np.exp(-np.hypot((xx + 205) / 60, (yy - 500) / 75) * (1.1 - 0.35 * swirl)).clip(0, 1)
+floor = lakes.sheet("milk", xx, yy, np.full(xx.shape, -0.5), [("swirl", swirl * 0.5 + 0.5), ("shallow", shallow), ("sulphur", sulphur)])
+cloudy = milk.mix(milk.ramp(milk.number("swirl"), (0.0, 0.0), (1.0, 1.0)), (*(MILK * 0.84), 1), (*(MILK * 1.12), 1))
+cloudy = milk.mix(milk.number("shallow"), cloudy, (0.44, 0.60, 0.56, 1))  # paler where the bank is near under it
+milk.put(milk.mix(milk.number("sulphur"), cloudy, (0.52, 0.60, 0.36, 1)), milk.body.inputs["Base Color"])
 milk.body.inputs["Roughness"].default_value = 1.0
 milk.body.inputs["Specular IOR Level"].default_value = 0.0
 floor.data.materials.append(milk.m)
 water.still(EYE, HALF, 40, wind=0.0030, longest=9.0, breath=140.0, calm=0.25, far=11.0)  # it ends behind the low gap, whose far side falls away below it
 bpy.context.scene.cycles.caustics_reflective = bpy.context.scene.cycles.caustics_refractive = False
 if light == "night":  # January: the sun has just gone behind Raung
-    meadow.photographed("industrial_sunset_puresky", 26, 4, 0.5, (1, 0.55, 0.38), 1.0, face=0.672, angle=12)
-else:  # January, a quarter past ten
-    meadow.photographed("kloppenheim_05_puresky", 154, 60, 5.0, (1, 0.94, 0.86), 0.9, face=0.66)
-    world = bpy.context.scene.world  # shade between pale walls is lit by the walls as much as by the blue sky
-    p, back = lakes.Paint("", world), world.node_tree.nodes["Background"]
-    path = p.node("ShaderNodeLightPath").outputs["Is Diffuse Ray"]
-    blue = back.inputs[0].links[0].from_socket
-    p.put(p.mix(path, blue, p.mix(1.0, blue, (1.12, 1.0, 0.80, 1), "MULTIPLY")), back.inputs[0])
+    meadow.photographed("industrial_sunset_puresky", 26, 5, 0.35, (1, 0.55, 0.38), 0.42, face=0.672, angle=12, shown=0.42)
+else:  # January, half past nine
+    meadow.photographed("kloppenheim_05_puresky", 161, 51, 6.0, (1, 0.94, 0.86), 0.62, face=0.66, shown=1.25)
+# shade between pale walls is lit by the walls as much as by the blue sky
+world = bpy.context.scene.world
+p, back = lakes.Paint("", world), world.node_tree.nodes["Background"]
+blue = back.inputs[0].links[0].from_socket
+p.put(p.mix(p.node("ShaderNodeLightPath").outputs["Is Diffuse Ray"], blue, p.mix(1.0, blue, (1.12, 1.0, 0.80, 1) if light == "day" else (1.30, 1.0, 0.86, 1), "MULTIPLY")), back.inputs[0])
 kit.render(*picture, EYE, PITCH, HALF, clear=False)
 lakes.memory()
