@@ -10,9 +10,9 @@ const shader =
   WATER +
   /* glsl */ `
 #ifdef SMALL
-#define STEPS 14
+#define STEPS 20
 #else
-#define STEPS 28
+#define STEPS 30
 #endif
 const vec2 WIND = vec2(1.9, .55); // metres a second
 const vec3 GREY = vec3(.3, .5, .2);
@@ -40,7 +40,7 @@ float steam(vec3 p) {
   float puff = big * .46 + mid * .35 + fine * .19, gust = noise(vec2(s / 620. - uTime * .0031, .67)) - .5;
   // the farther it has gone, the more of it has dried away, from its thin places on
   float left = core * 1.05 + (puff - .5) * 1.8 + gust * .3 - .46 - .30 * smoothstep(30., 460., s) + .22 * exp(-past / 45.);
-  return smoothstep(-.06, .85, left) * smoothstep(-30., 6., s) * smoothstep(520., 260., s);
+  return smoothstep(-.16, 1.05, left) * smoothstep(-30., 6., s) * smoothstep(520., 260., s);
 }
 // the light of the steam along one look, and how much it hides
 vec4 plume(vec3 dir, float reaches) {
@@ -49,7 +49,7 @@ vec4 plume(vec3 dir, float reaches) {
   float right = dir.x / dir.y;
   if (end <= start || right < -.72 || right > .75) return vec4(0.);
   float step_ = (end - start) / float(STEPS), hides = 0.;
-  float t = start + step_ * sensor(gl_FragCoord.xy + fract(uTime) * 91.).x;
+  float t = start + step_ * (.3 + .4 * sensor(gl_FragCoord.xy + fract(uTime) * 91.).x);
   vec3 sum = vec3(0.), sun = mix(normalize(vec3(-.5, 1., .16)), normalize(vec3(-.25, -.6, 1.)), uLight);
   vec3 lit = mix(vec3(.200, .172, .182), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.105, .100, .125), vec3(.50, .55, .60), uLight);
   for (int i = 0; i < STEPS; i++) {
@@ -91,7 +91,13 @@ vec3 ember(vec3 light, vec3 dir) {
   float lit = exp(-right * right / 380.);
   light -= vec3(.95, .26, -.03) * max(light.r - 1.22 * level, 0.) * (1. - lit) * .85;
   vec3 fire = vec3(.50, .165, .028) * exp(-right * right / 95. - (up - 3.6) * (up - 3.6) / 9.);
+  fire += vec3(.42, .24, .055) * exp(-right * right / 26. - (up - 3.4) * (up - 3.4) / 2.2); // its heart is the lightest
   return light + max(fire - light, 0.) * .85;
+}
+// behind the gap the damp of the night still lies in the valley, thin toward its top, and goes with the wind
+vec3 valley(vec3 light, vec2 at, vec3 glow) {
+  float torn = noise(vec2(at.x * 1.1 - uTime * .0011, at.y * 2.3)) * .6 + noise(vec2(at.x * 3.1 - uTime * .0016, at.y * 6. + .4)) * .4 - .5;
+  return mix(light, glow * mix(.95, 1.04, uLight), .90 * smoothstep(.34, .48, at.y + .11 * torn));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, water = mask(at), own = exact(at, share), slope = smoothFar(at);
@@ -117,9 +123,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec3 aired = airlight(light, dir, reaches, clear, glow);
     if (behind > reaches * 1.6) aired = mix(aired, airlight(light, dir, behind, clear, glow), .9);
     light = mix(light, aired, share);
-    // behind the gap the damp of the night still lies in the valley, thin toward its top, and goes with the wind
-    float torn = noise(vec2(at.x * 1.1 - uTime * .0011, at.y * 2.3)) * .6 + noise(vec2(at.x * 3.1 - uTime * .0016, at.y * 6. + .4)) * .4 - .5;
-    light = mix(light, glow * mix(.95, 1.04, uLight), share * smoothstep(1180., 1330., reaches) * .90 * smoothstep(.34, .48, at.y + .11 * torn));
+    light = mix(light, valley(light, at, glow), share * smoothstep(1180., 1330., reaches));
     if (reaches < 1300.) {
       vec3 mist = mix(vec3(.135, .125, .150), vec3(.76, .82, .84), uLight);
       light = mix(light, mist, clamp(veil(dir, reaches), 0., .6) * smoothstep(100., 350., reaches) * smoothstep(1300., 1000., reaches));
@@ -130,9 +134,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec2 dot_ = 1. / vec2(textureSize(uDepth, 0)), under = at + vec2(0., 9. / uPlate.y);
   float ground_ = texture(uDepth, under).r, sum = 0.;
   if (ground_ > .76 && ground_ < .98) {
-    for (int i = 0; i < 9; i++) sum += skyAt(at + dot_ * 1.1 * vec2(i % 3 - 1, i / 3 - 1)) / 9.;
+    for (int i = 0; i < 9; i++) sum += skyAt(at + dot_ * 1.7 * vec2(i % 3 - 1, i / 3 - 1)) / 9.;
     if (sum > 0. && sum < 1.) {
       vec3 ridge = airlight(heaven(under), dir, NEAR * exp(ground_ * log(FAR / NEAR)), mix(70000., 52000., uLight), glow);
+      ridge = valley(ridge, at, glow);
       vec3 above = heaven(at - vec2(0., 9. / uPlate.y));
       light = mix(ridge, mix(ember(above, dir), above, uLight), smoothstep(.1, .9, sum));
     }
