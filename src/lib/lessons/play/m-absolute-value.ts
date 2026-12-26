@@ -25,7 +25,7 @@ const parts: Part[] = [
       },
       {
         do: "fill",
-        say: "To find a value, work out the **inside** first. Then drop its minus sign.",
+        say: "To find a value, work out the **inside** first. If the inside is negative, drop the minus sign.",
         text: "$f(x) = 3|x - 4| - 10$, so $f(-1) = 3 \\cdot$ [] $-\\,10$",
         tiles: ["$-5$", "$5$", "$3$"],
         right: 1,
