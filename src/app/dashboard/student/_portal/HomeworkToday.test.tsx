@@ -39,12 +39,13 @@ vi.mock("./equipped", () => ({
   setEquipped: vi.fn(),
 }));
 vi.mock("./play/warm", () => ({ useWarm: warm }));
+const firstToday = vi.hoisted(() => vi.fn(() => false));
 vi.mock("./HomeworkChallenge", () => ({
-  ChallengeBanner: () => null,
+  ChallengeBanner: () => <div>Challenge banner</div>,
   ChallengeCard: ({ quiet }: { quiet: boolean }) => (
     <div>Challenge {quiet ? "quiet" : "bright"}</div>
   ),
-  firstToday: () => false,
+  firstToday,
 }));
 vi.mock("./homeworkMotion", async (actual) => ({
   ...(await actual<typeof import("./homeworkMotion")>()),
@@ -59,6 +60,7 @@ vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
+import { markTourDone, restartTour } from "./tour/tourStore";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
 
@@ -92,6 +94,19 @@ afterEach(() => {
 });
 
 describe("Today", () => {
+  it("keeps the challenge's banner back until a new student's tour is over", () => {
+    data = student();
+    restartTour();
+    firstToday.mockReturnValue(true);
+    render(<Homework examOpen={false} intro={0} tours onTrail={() => {}} planned />);
+    // the day is not used up either: a reload in the middle of the tour still brings the banner
+    expect(firstToday).not.toHaveBeenCalled();
+    expect(screen.queryByText("Challenge banner")).toBeNull();
+    act(() => markTourDone());
+    expect(screen.getByText("Challenge banner")).toBeTruthy();
+    firstToday.mockReturnValue(false);
+  });
+
   it("counts the Daily 10 and the Challenge with the plan's tasks", () => {
     data = student();
     show();

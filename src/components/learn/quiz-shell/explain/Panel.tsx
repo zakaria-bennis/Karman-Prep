@@ -5,7 +5,13 @@
 // is a tap away. "Try one like it" and the tutor stay in reach under it.
 import { motion } from "framer-motion";
 import { Fragment, useCallback, useMemo, useRef, type ReactNode } from "react";
-import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explanations/guide";
+import {
+  coloredBits,
+  type Guide,
+  type GuideStep,
+  type Part,
+  type Tone,
+} from "@/lib/explanations/guide";
 import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
@@ -17,11 +23,13 @@ import {
   joined,
   mathOf,
   onlyMarksDiffer,
+  opening,
   printedLength,
   shortMath,
   slanted,
   startsWithNumeral,
 } from "./choice-words";
+import { around } from "./choice-quote";
 import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
@@ -201,12 +209,8 @@ function Why({ e }: { e: Explained }) {
 const inChoice = (p: Part | undefined, letter: string): p is Extract<Part, { words: string }> =>
   !!p && "in" in p && p.in === letter;
 
-/** How far into the choice some words start. */
-/** What stands between two pieces of a choice: its own comma or space, or dots for words left out. */
-const between = (gap: string) =>
-  /[\p{L}\p{N}]/u.test(gap.replace(/<[^>]*>/g, ""))
-    ? "\u00a0… "
-    : gap.replace(/<[^>]*>/g, "") || " ";
+/** Words of a choice that are lit, and where in the choice they stand. */
+type Lit = { id: string; words: string; tone: Tone; at: { start: number; end: number } };
 
 /** Where these words begin and end in a choice. */
 const placeOf = (e: Explained, letter: string, words: string) => {
@@ -220,11 +224,14 @@ const asMath = (words: string, choice: string): string => {
   return math ? `\\(${math}\\)` : words;
 };
 
-/** On a phone the choices are out of sight while this is read, so a step brings them: what is left of short
- *  ones in a line, or the words of the long ones that this step is about. */
+/** How many signs all the choices of a question may have together to be printed in full inside a step. */
+const ROOM = 440;
+
+/** On a phone the choices are out of sight while this is read, so a step brings them: always all of them, A to D.
+ *  A list that skips a letter looks like a question with a choice missing (founder, 2026-12-25). */
 function Left({ e, stop }: { e: Explained; stop: number }) {
   const { steps, parts, kinds } = e.guide;
-  const { out = [], tint } = steps[stop];
+  const { out = [] } = steps[stop];
   const math = e.q.subject === "math";
   const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
   // tables and graphs are stored under a name of their own, and the letters are shuffled: "A Table C" says nothing
@@ -236,14 +243,17 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
   const gone = steps[stop - 1]?.out;
   const was = steps[stop - 1]?.tint;
-  const newsOf = (letter: string) => {
-    const news = Object.entries(parts).flatMap(([id, p]) =>
-      inChoice(p, letter) && tint?.[id] && tint[id] !== was?.[id]
-        ? [{ id, words: p.words, tone: tint[id], at: placeOf(e, letter, p.words) }]
-        : []
-    );
-    return news.sort((a, b) => a.at.start - b.at.start); // as the choice says them
-  };
+  /** Every piece that is lit in a choice at a step, this one unless said, as the choice says them. */
+  const litIn = (letter: string, step = stop): Lit[] =>
+    Object.entries(parts)
+      .flatMap(([id, p]) => {
+        const tone = steps[step].tint?.[id];
+        return inChoice(p, letter) && tone
+          ? [{ id, words: p.words, tone, at: placeOf(e, letter, p.words) }]
+          : [];
+      })
+      .sort((a, b) => a.at.start - b.at.start);
+  const newsOf = (letter: string) => litIn(letter).filter(({ id, tone }) => tone !== was?.[id]);
   // nothing in a choice is new, but some leave: then too, what is left
   const leaves =
     out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
@@ -281,70 +291,118 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const whole = rest.every((c) =>
     marks ? c.choice_text.length < 48 : shortMath(c.choice_text, 48)
   );
-  // of whole choices, the ones this step rules out are shown even when nothing in them is lit
   const last = stop === steps.length - 1;
-  /** Every piece that is lit in a choice now, not only the new ones. */
-  const litIn = (letter: string) =>
-    Object.entries(parts).flatMap(([id, p]) =>
-      inChoice(p, letter) && tint?.[id] ? [{ id, words: p.words, tone: tint[id] }] : []
-    );
-  const shown = rest.some((c) => newsOf(c.letter).length)
-    ? rest.filter((c) => newsOf(c.letter).length || (whole && (out.includes(c.letter) || last)))
-    : [];
+  /** What the list says of a long choice: what is new. Of the right one, at the end, all that is lit. */
+  const toldOf = (letter: string) =>
+    last && letter === e.correct ? litIn(letter) : newsOf(letter);
+  if (!rest.some((c) => newsOf(c.letter).length)) return null;
   // the same words for every choice tell nothing about any of them
-  const said = shown.map((c) =>
-    newsOf(c.letter)
+  const said = rest.map((c) =>
+    toldOf(c.letter)
       .map((n) => n.words)
       .join()
   );
-  if (!whole && said.length > 1 && said.length === rest.length && new Set(said).size === 1)
-    return null;
+  if (!whole && said.length > 1 && said[0] && new Set(said).size === 1) return null;
   const fails = (letter: string) => newsOf(letter).some((n) => n.tone === "no" || n.tone === "bad");
-  // a choice crossed out whole is dim, but not beside one with its words in red: both are out
-  const red = shown.some((c) => out.includes(c.letter) && fails(c.letter));
+  // in full while the four together are short enough to read here; longer ones are quoted
+  const full = choices.reduce((sum, c) => sum + printedLength(c.choice_text), 0) <= ROOM;
+  /** The words quoted of a long choice: this step's, or else those that ruled it out. */
+  const quoted = (letter: string) => {
+    if (toldOf(letter).length) return toldOf(letter);
+    if (litIn(letter).length) return litIn(letter);
+    const when = steps.findIndex((s) => s.out?.includes(letter));
+    return when >= 0 && when < stop ? litIn(letter, when) : [];
+  };
+  /** What a long choice comes down to in the list. Two that come down to the same words look like one choice
+   *  printed twice, so those are printed in full. */
+  const short = choices.map((c) => {
+    const told = quoted(c.letter);
+    if (!told.length) return opening(choiceAsPrinted(c.choice_text, math));
+    const { before, after } = around(
+      c.choice_text,
+      told.map((n) => n.at)
+    );
+    return told.map((n, i) => before[i] + n.words).join("") + after;
+  });
+  const twice = (at: number) => short.some((s, i) => i !== at && s === short[at]);
   return (
     <span className={styles.found}>
-      {shown.map(({ letter, choice_text }) => {
-        const failing = fails(letter);
-        const news = newsOf(letter);
+      {choices.map(({ letter, choice_text }, at) => {
+        const gone = out.includes(letter);
+        const right = (last && letter === e.correct) || undefined;
         if (whole || shortMath(choice_text)) {
-          const pieces = litIn(letter);
           // ruled out: crossed out, also with the words that fail in red. Not where the marks are tested, and not
           // "II only", which a line makes another number of
-          const crossed = out.includes(letter) && !marks && !startsWithNumeral(choice_text);
+          const crossed = gone && !marks && !startsWithNumeral(choice_text);
           return (
-            <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
+            <span
+              key={letter}
+              data-choice={letter}
+              data-right={right}
+              data-out={(gone && !fails(letter)) || undefined}
+            >
               <b>{letter}</b>
-              <WholeChoice text={choice_text} math={math} pieces={pieces} crossed={crossed} />
+              <WholeChoice
+                text={choice_text}
+                math={math}
+                pieces={litIn(letter)}
+                crossed={crossed}
+              />
             </span>
           );
         }
-        // "a secret." is quoted without its period
-        const italics = italicWords([choice_text]).map((w) => w.replace(/[.,;:]$/, ""));
-        // ruled out: crossed out whole, unless the step marks which of the words fail
-        const Word = out.includes(letter) && !failing ? "s" : "span";
+        // a sentence stays readable when it is out: it only steps back, as its card in the question does
+        const inFull = full || twice(at);
+        const told = inFull ? [] : quoted(letter);
         return (
-          <span key={letter} data-out={(Word === "s" && !red) || undefined}>
+          <span
+            key={letter}
+            data-choice={letter}
+            data-right={right}
+            data-out={gone || undefined}
+            data-sentence=""
+          >
             <b>{letter}</b>
-            <Word data-slant={news.some((n) => slanted(n.words)) || undefined}>
-              {news.map((n, i) => (
-                <span key={n.id}>
-                  {i > 0 && between(choice_text.slice(news[i - 1].at.end, n.at.start))}
-                  <mark
-                    className={styles.tinted}
-                    data-tint={n.tone}
-                    data-slant={slanted(n.words) || undefined}
-                  >
-                    <MathText
-                      text={withItalics(asMath(joined(n.words, choice_text), choice_text), italics)}
-                    />
-                  </mark>
-                </span>
-              ))}
-            </Word>
+            {inFull ? (
+              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} />
+            ) : told.length ? (
+              <Quoted choice={choice_text} told={told} />
+            ) : (
+              <span>
+                <MathText text={opening(choiceAsPrinted(choice_text, math))} />
+              </span>
+            )}
           </span>
         );
       })}
+    </span>
+  );
+}
+
+/** The lit words of a long choice and the words around them, with dots wherever words are left out. */
+function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
+  // "a secret." is quoted without its period
+  const italics = italicWords([choice]).map((w) => w.replace(/[.,;:]$/, ""));
+  const print = (words: string) => <MathText text={withItalics(words, italics)} />;
+  const { before, after } = around(
+    choice,
+    told.map((n) => n.at)
+  );
+  return (
+    <span data-slant={told.some((n) => slanted(n.words)) || undefined}>
+      {told.map((n, i) => (
+        <span key={n.id}>
+          {print(before[i])}
+          <mark
+            className={styles.tinted}
+            data-tint={n.tone}
+            data-slant={slanted(n.words) || undefined}
+          >
+            {print(asMath(joined(n.words, choice), choice))}
+          </mark>
+        </span>
+      ))}
+      {print(after)}
     </span>
   );
 }
