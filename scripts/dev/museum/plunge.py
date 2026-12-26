@@ -226,7 +226,7 @@ def timber(a, b_, w, h, m, name, split=(True, True), tear=0.16):
             f += [(at_(0, j, k), at_(0, j, k + 1), at_(0, j + 1, k + 1), at_(0, j + 1, k)), (at_(nx, j, k), at_(nx, j + 1, k), at_(nx, j + 1, k + 1), at_(nx, j, k + 1))]
     o = put(mesh(name, v, f))
     o.data.materials.append(m)
-    o.data.materials.append(wood("oak_veneer_04", 0.5, (1.5, 1.35, 1.1), 0.85, (0, math.pi / 2, 0)))
+    o.data.materials.append(wood("oak_veneer_04", 0.5, (1.30, 1.55, 1.85), 0.85, (0, math.pi / 2, 0)))
     for i, p in enumerate(o.data.polygons):
         p.material_index = int(i >= torn)
     return o
@@ -253,7 +253,7 @@ def pieces():
     """Every part of the broken ceiling where it was before it broke. The rosettes come down whole."""
     paint = plaster((0.030, 0.062, 0.066) if NIGHT else (0.84, 0.79, 0.70), 0.4)
     raw = plaster((0.62, 0.58, 0.52) if NIGHT else (0.86, 0.83, 0.77), 1.6)
-    oak, board = limed(), wood("oak_veneer_04", 0.9, (0.62, 0.50, 0.38) if NIGHT else (1.05, 0.86, 0.64), 0.8, (0, math.pi / 2, 0))
+    oak, board = limed(), wood("oak_veneer_04", 0.9, (0.50, 0.50, 0.50) if NIGHT else (0.92, 0.97, 1.02), 0.8, (0, math.pi / 2, 0))
     out = []
 
     def set_(o, x, y, z, turn=0.0):
@@ -307,7 +307,7 @@ def edge():
     """What stays: the torn rim of the hole, plaster, laths and copper one behind the other."""
     paint = plaster((0.030, 0.062, 0.066) if NIGHT else (0.84, 0.79, 0.70), 0.4)
     raw = plaster((0.62, 0.58, 0.52) if NIGHT else (0.86, 0.83, 0.77), 1.6)
-    board = wood("oak_veneer_04", 0.9, (0.62, 0.50, 0.38) if NIGHT else (1.05, 0.86, 0.64), 0.8, (0, math.pi / 2, 0))
+    board = wood("oak_veneer_04", 0.9, (0.50, 0.50, 0.50) if NIGHT else (0.92, 0.97, 1.02), 0.8, (0, math.pi / 2, 0))
     out, n = [], 220
     for z0, z1, in_, wide, m, wild in ((4.285, 4.36, 1.44, 0.16, raw, 0.07), (4.36, 4.40, 1.50, 0.2, paint, 0.05), (4.60, 4.625, 1.40, 0.4, copper(), 0.10)):
         w = np.convolve(rng.normal(0, 1, n * 3), np.ones(3) / 3, "same")[n : 2 * n] * wild
