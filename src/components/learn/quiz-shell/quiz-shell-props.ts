@@ -27,7 +27,9 @@ export type QuizShellProps = {
   /** How a question was answered (time worked, time away, changes of mind and so on), each time
    *  there is more to keep. The host saves it; nothing waits on it. */
   onSignals?(signals: NoteSignals): void;
-  onSubmit?(questionId: string, answer: string): void | Promise<void>;
+  /** "close": a typed answer that is right but not as the SAT takes it. It was not graded, and the box
+   *  asks for it again (src/lib/quiz-session.ts, isCloseAnswer). */
+  onSubmit?(questionId: string, answer: string): void | Promise<void | "close">;
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
   /** The last button's words once a question graded in front of the student is the run's last, in place

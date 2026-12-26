@@ -5,6 +5,7 @@ import { z } from "zod";
 import { studentId } from "@/lib/play/server/student-id";
 import { answerRemix, openRemix, reportRemix, type RemixToPlay } from "@/lib/remix/remix";
 import { remixAnswerInput, remixProblemInput } from "@/lib/remix/settings";
+import type { CloseAnswer } from "@/lib/quiz-session";
 import type { StudentQuizReview } from "@/types/quiz";
 
 export async function actionOpenRemix(input: unknown): Promise<RemixToPlay | null> {
@@ -19,7 +20,9 @@ export async function actionOpenRemix(input: unknown): Promise<RemixToPlay | nul
   }
 }
 
-export async function actionAnswerRemix(input: unknown): Promise<StudentQuizReview | null> {
+export async function actionAnswerRemix(
+  input: unknown
+): Promise<StudentQuizReview | CloseAnswer | null> {
   const parsed = remixAnswerInput.safeParse(input);
   const student = await studentId().catch(() => null);
   if (!parsed.success || !student) return null;

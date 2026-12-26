@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
@@ -152,8 +153,10 @@ function InstantPlay({
           saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
           saved.limit
         );
-      setExtra((old) => ({ ...old, [questionId]: saved.value.review }));
-      setAfter(saved.value.view);
+      const graded = saved.value;
+      if (isClose(graded)) return "close";
+      setExtra((old) => ({ ...old, [questionId]: graded.review }));
+      setAfter(graded.view);
       keepFeedback(shown.id, questionId);
     } catch {
       onError("We could not reach Karman. Check your connection and try again.");

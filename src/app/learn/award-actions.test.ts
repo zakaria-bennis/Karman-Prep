@@ -51,17 +51,21 @@ vi.mock("@/lib/lessons", () => ({
   ],
 }));
 
+import { isClose } from "@/lib/quiz-session";
 import { actionReviewDailyAnswer } from "./daily-challenge-actions";
 import { actionFinishStrategy } from "./play-actions";
 
 const DAY = new Date().toISOString().slice(0, 10);
-const answer = (a: string, subject = "math") =>
-  actionReviewDailyAnswer({
+const answer = async (a: string, subject = "math") => {
+  const result = await actionReviewDailyAnswer({
     subject,
     day: DAY,
     questionId: "00000000-0000-4000-8000-000000000001",
     answer: a,
   });
+  if (isClose(result)) throw new Error("handed back as close");
+  return result;
+};
 const points = () =>
   (t.tables.student_point_awards ?? []) as { student_id: string; points: number }[];
 const coins = () => (t.tables.student_coin_awards ?? []) as { student_id: string; coins: number }[];
