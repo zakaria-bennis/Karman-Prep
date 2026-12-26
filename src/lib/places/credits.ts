@@ -77,7 +77,7 @@ export const SURVEYS = {
     changed: "With our own water, ice and mist added",
   },
   glo30: {
-    land: "Kilimanjaro, and the land farther off in other places",
+    land: "Kilimanjaro, the hills of Munnar in India, and the land farther off in other places",
     by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -238,6 +238,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The rice terraces",
     where: "The ridges of Yuanyang, Yunnan. The terraces before them are our own",
     survey: "glo30",
+  },
+  "tea-hills": {
+    name: "The tea hills",
+    where: "Munnar, Kerala, India. The tea, the trees and the houses are made in code",
+    survey: "glo30",
+    also: ["sentinel"],
   },
   "tulip-fields": {
     name: "The tulip fields",
