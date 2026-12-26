@@ -12,6 +12,7 @@ import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { examName } from "@/lib/exams/placement";
 import { loadExamQuestions } from "@/lib/exams/questions";
+import { reinforceOfToday } from "@/lib/exams/reinforce";
 import { findSitting } from "@/lib/exams/store";
 import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
