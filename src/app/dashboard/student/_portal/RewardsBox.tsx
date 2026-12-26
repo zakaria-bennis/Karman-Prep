@@ -192,7 +192,7 @@ const SHAFTS = [
   { turn: 52, long: 160, wide: 24, lag: 0.9 },
   { turn: 70, long: 132, wide: 16, lag: 1.6 },
 ];
-/** Small stars that come and go round the prize, and drift off the resting box. */
+/** Soft glints of light that come and go round the prize, and drift off the resting box. */
 const TWINKLES = [
   { x: -96, y: -60, lag: 0, size: 12 },
   { x: 88, y: -84, lag: 0.5, size: 16 },
@@ -363,7 +363,13 @@ export default function MysteryBox({
               transition={{ type: "spring", stiffness: 280, damping: 14, delay: still ? 0 : 0.12 }}
             >
               <span className={box.bob}>
-                <Dressed face="fox" outfit={{ ...outfit, [prize.slot]: prize.id }} size={124} />
+                <Dressed
+                  face="fox"
+                  outfit={{ ...outfit, [prize.slot]: prize.id }}
+                  size={150}
+                  narrow={140}
+                  feeling="amazed"
+                />
               </span>
             </motion.div>
           )}

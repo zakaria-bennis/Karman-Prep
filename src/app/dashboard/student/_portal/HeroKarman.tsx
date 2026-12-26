@@ -10,16 +10,16 @@
 import { useEffect, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { Fox } from "@/components/portal/Fox";
+import { RESTING } from "@/components/portal/karman/face";
 import { calm } from "./homeworkMotion";
 import styles from "./heroKarman.module.css";
 
 export const HERO_STILL = "/scenes/hero/karman-still.webp";
 export const HERO_FLIGHT = "/scenes/hero/karman-flight.webp";
 
-const FACE = "M-40 -32L0 -58L40 -32L30 0L0 8L-30 0Z";
 /** Half of the mask, with its eyehole; the other half is this one turned over. */
 const HALF =
-  "M-46 -36C-34 -45 -13 -45.500 .2 -38.500L.2 -24.500C-7 -17.500 -17 -16 -26 -18C-33 -19.500 -39 -22.500 -46 -27ZM-15 -36.200a7.600 8.200 0 1 0 0 16.400a7.600 8.200 0 1 0 0-16.400Z";
+  "M-46 -36C-34 -45 -13 -45.500 .2 -38.500L.2 -22.500C-7 -14.900 -17 -13.400 -26 -15.400C-33 -16.900 -39 -19.900 -46 -24.400ZM-16.400 -34.600a8.500 9.200 0 1 0 0 18.400a8.500 9.200 0 1 0 0-18.400Z";
 const BROW = "M-46 -36C-34 -45 -13 -45.500 .2 -38.500L.2 -36.300C-13 -42.800 -33 -42.300 -46 -33Z";
 
 export function HeroKarman() {
@@ -57,21 +57,14 @@ export function HeroKarman() {
         onLoad={() => setHere(true)}
       />
       <span className={styles.head}>
-        {/* the roots of his ears, behind his head: on the sky, the mark's gap there reads as a cut */}
-        <svg className={styles.over} viewBox="-60 -112 120 128">
-          <path
-            d="M-30.200 -44L-10 -57.600L-6 -54.100L-6 -51L-28 -37L-29.600 -38.700ZM30.200 -44L10 -57.600L6 -54.100L6 -51L28 -37L29.600 -38.700Z"
-            fill="#E89A2C"
-          />
-        </svg>
         <Fox size={260} />
         <svg className={styles.over} viewBox="-60 -112 120 128">
           <clipPath id="karman-hero-face">
-            <path d={FACE} />
+            <path d={String(RESTING.rim.d)} />
           </clipPath>
           <g clipPath="url(#karman-hero-face)" fillRule="evenodd">
             <path
-              d="M-46 -27C-39 -22.500 -33 -19.500 -26 -18C-17 -16 -7 -17.500 0 -26C7 -17.500 17 -16 26 -18C33 -19.500 39 -22.500 46 -27L46 -25C39 -20.500 33 -17.500 26 -16C17 -14 7 -15.500 0 -22.500C-7 -15.500 -17 -14 -26 -16C-33 -17.500 -39 -20.500 -46 -25Z"
+              d="M-46 -24.400C-39 -19.900 -33 -16.900 -26 -15.400C-17 -13.400 -7 -14.900 0 -23.500C7 -14.900 17 -13.400 26 -15.400C33 -16.900 39 -19.900 46 -24.400L46 -22.400C39 -17.900 33 -14.900 26 -13.400C17 -11.400 7 -12.900 0 -20.500C-7 -12.900 -17 -11.400 -26 -13.400C-33 -14.900 -39 -17.900 -46 -22.400Z"
               data-shade
             />
             <path d={HALF} data-near />
