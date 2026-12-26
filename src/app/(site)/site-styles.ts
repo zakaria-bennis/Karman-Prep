@@ -31,6 +31,8 @@ import "./styles/state.css";
 import "./styles/state-pays.css";
 import "./styles/state-carolina.css";
 import "./styles/state-west-virginia.css";
+import "./styles/state-georgia.css";
+import "./styles/state-louisiana.css";
 import "./styles/reserve.css";
 import "./styles/pay.css";
 import "./styles/pay-trial.css";

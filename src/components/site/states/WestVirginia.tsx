@@ -7,6 +7,7 @@ import {
   WEST_VIRGINIA_PAGE as W,
 } from "@/lib/marketing/search/states/west-virginia";
 import { Answers, Opening, Part, TestButton } from "../search/pieces";
+import OtherStates from "./OtherStates";
 import { RISE_ID } from "./StateWorld";
 import { WestVirginiaBill, WestVirginiaOpens, WestVirginiaScore } from "./WestVirginiaBill";
 
@@ -46,6 +47,7 @@ export default function WestVirginia() {
             </a>
           ))}
         </p>
+        <OtherStates here={F.slug} />
       </Part>
 
       <div id={RISE_ID} className="st-rise" />

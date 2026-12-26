@@ -256,7 +256,8 @@ If any of these fail, the most common causes are:
 
 ## After every deploy that changes a public page
 
-Run `npm run search:tell`. It tells Bing (which DuckDuckGo and others draw on) that the pages changed. Google is told through
+Run `npm run search:check` first: it reads every page in the live sitemap as a search engine does, sends nothing,
+and names what is wrong. Then run `npm run search:tell`. It tells Bing (which DuckDuckGo and others draw on) that the pages changed. Google is told through
 Search Console: it reads `sitemap.xml` by itself once the site is verified there.
 
 ---

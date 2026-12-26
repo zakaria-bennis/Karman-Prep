@@ -151,6 +151,38 @@
     "file": "File:Marshall Thundering Herd logo.svg",
     "licence": "Public domain"
   },
+  "uga": {
+    "file": "File:Georgia Athletics logo.svg",
+    "licence": "Public domain"
+  },
+  "gsu": {
+    "file": "File:Georgia State University Logo.svg",
+    "licence": "Public domain"
+  },
+  "augusta": {
+    "file": "File:Augusta Jaguars logo.svg",
+    "licence": "Public domain"
+  },
+  "georgiasouthern": {
+    "file": "File:Georgia Southern Eagles wordmark.svg",
+    "licence": "Public domain"
+  },
+  "lsu": {
+    "file": "File:LSU Athletics logo.svg",
+    "licence": "Public domain"
+  },
+  "ullafayette": {
+    "file": "File:UL Lafayette Athletics wordmark.svg",
+    "licence": "Public domain"
+  },
+  "latech": {
+    "file": "File:Louisiana Tech Athletics wordmark.svg",
+    "licence": "Public domain"
+  },
+  "kennesaw": {
+    "file": "File:Kennesaw State Owls logo.svg",
+    "licence": "Public domain"
+  },
   "_night": {
     "note": "The files in night/ are the same logos with colours changed for dark mode by scripts/dev/night-logos.mjs (dark type becomes cream, the school's colour stays). Nothing is redrawn. One-colour logos have no file: the page shows them in white.",
     "files": [
@@ -170,7 +202,16 @@
       "southcarolina",
       "clemson",
       "wvu",
-      "marshall"
+      "marshall",
+      "gatech",
+      "uga",
+      "gsu",
+      "augusta",
+      "georgiasouthern",
+      "kennesaw",
+      "lsu",
+      "ullafayette",
+      "latech"
     ]
   }
 }

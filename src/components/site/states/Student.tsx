@@ -3,28 +3,60 @@
 import { SCORE } from "@/lib/marketing/search/college-scores";
 import type { useScore } from "../search/ScoreAsk";
 
-/** The one score the whole page reads, large, with a slider beside it. */
+/** One number, large, with a slider beside it. */
+export function Slide({
+  id,
+  label,
+  says,
+  onSlide,
+  ...range
+}: {
+  id: string;
+  label: string;
+  says: string;
+  onSlide: (value: string) => void;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+}) {
+  return (
+    <div className="st-slide">
+      <label htmlFor={id}>{label}</label>
+      <output htmlFor={id}>{says}</output>
+      <input
+        id={id}
+        type="range"
+        {...range}
+        aria-valuetext={says}
+        onChange={(e) => onSlide(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/** The one score the whole page reads. */
 export function ScoreSlide({
+  id = "st-slide",
   state: { score, type },
   label,
 }: {
+  /** Its own where the page has a second one (StateColleges). */
+  id?: string;
   state: ReturnType<typeof useScore>;
   label: string;
 }) {
   return (
-    <div className="st-slide">
-      <label htmlFor="st-slide">{label}</label>
-      <output htmlFor="st-slide">{score}</output>
-      <input
-        id="st-slide"
-        type="range"
-        min={800}
-        max={SCORE.max}
-        step={SCORE.step}
-        value={Math.max(800, score)}
-        onChange={(e) => type(e.target.value)}
-      />
-    </div>
+    <Slide
+      id={id}
+      label={label}
+      says={String(score)}
+      min={800}
+      max={SCORE.max}
+      step={SCORE.step}
+      value={Math.max(800, score)}
+      onSlide={type}
+    />
   );
 }
 
