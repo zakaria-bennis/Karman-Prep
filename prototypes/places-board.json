@@ -1,5 +1,5 @@
 {
-  "about": "How far the live places are. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (under 60 passes, and two judges must agree). now: being rebuilt at this moment. What is still to come is read from PLACES-NEXT-2026-12-24.md.",
+  "about": "The places that are finished. goal: how many the founder wants. rebuilt: how sure a judge was that it is a computer picture, by day and by night (a new one joins at 93 and 88 or less, two judges each; on December 25 the founder let through places that miss only this test: the olive plain and the tulip fields). What is still to come is read from PLACES-NEXT-2026-12-24.md, what is being made from the work folder (scripts/dev/places-board.mjs).",
   "goal": 120,
   "rebuilt": {
     "savanna": [
@@ -221,8 +221,82 @@
     "bluebell-wood": [
       88,
       77
+    ],
+    "olive-grove": [
+      93,
+      93
+    ],
+    "tulip-fields": [
+      96,
+      93
+    ],
+    "blossom-volcano": [
+      93,
+      93
+    ],
+    "lily-bridge": [
+      97,
+      96
+    ],
+    "palm-oasis": [
+      96,
+      93
+    ],
+    "poppies": [
+      96,
+      96
+    ],
+    "salt-flat": [
+      87,
+      90
+    ],
+    "black-sand": [
+      93,
+      88
+    ],
+    "saguaro-bloom": [
+      96,
+      96
+    ],
+    "rice-terraces": [
+      96,
+      93
+    ],
+    "tea-hills": [
+      96,
+      95
+    ],
+    "dragon-trees": [
+      96,
+      96
+    ],
+    "snow-village": [
+      97,
+      96
+    ],
+    "dawn-jetty": [
+      93,
+      90
+    ],
+    "red-tundra": [
+      93,
+      85
+    ],
+    "wheat-waves": [
+      95,
+      93
+    ],
+    "red-delta": [
+      93,
+      90
+    ],
+    "blue-crater": [
+      97,
+      96
+    ],
+    "lava-coast": [
+      93,
+      93
     ]
-  },
-  "passed": [],
-  "now": []
+  }
 }

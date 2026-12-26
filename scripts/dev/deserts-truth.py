@@ -25,6 +25,8 @@ PLACES = {
     "dunes": (["13/S/DB/2022/6/S2A_13SDB_20220615_0_L2A"], 444000, 4177000, 460000, 4196000, 134, 71),
     "white-sands": (["13/S/CS/2022/6/S2B_13SCS_20220607_0_L2A"], 340000, 3612000, 384000, 3652000, 119, 71),
     "red-arches": (["12/S/WH/2022/6/S2A_12SWH_20220621_0_L2A", "12/S/XH/2022/6/S2A_12SXH_20220608_0_L2A"], 594000, 4236000, 640000, 4272000, 135, 70),
+    "poppies": (["11/S/LU/2019/4/S2A_11SLU_20190414_0_L2A"], 364000, 3830000, 380000, 3852000, 143, 60),  # the great bloom
+    "dragon-trees": (["39/P/ZP/2021/2/S2A_39PZP_20210212_1_L2A"], 150000, 1364000, 192000, 1404000, 138, 56),
 }
 
 AERIAL = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={0},{1},{2},{3}&bboxSR={4}&imageSR={4}&size={5},{5}&format=jpg&f=image"
