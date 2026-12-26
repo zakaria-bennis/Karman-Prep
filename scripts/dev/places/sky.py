@@ -11,6 +11,7 @@ Then take the stills again (scripts/dev/place-stills.mjs).
 (more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 "--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
 "--quality": how finely the strip is packed, to 100: more for pale violet clouds, whose colours came out in blotches (the misty jetty).
+"--same": with "--turn" and "--lift", the picture's own sky at angles that are known; for a picture with too little sky to find them.
 "--way": the side the clouds sail to, where an evening has to follow the wind of its day; without it, away from the sun.
 """
 import argparse
@@ -75,7 +76,7 @@ def main():
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
     a.add_argument("--way", choices=("left", "right")), a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
-    a.add_argument("--quality", type=int)
+    a.add_argument("--quality", type=int), a.add_argument("--same", action="store_true")
     a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
@@ -118,6 +119,8 @@ def main():
             sys.exit("  not the picture's sky, or a clear one: give --turn to use its clouds all the same")
     else:
         best = o.turn
+        if o.same:
+            o.turn = None
 
     # how this picture shows that light
     pick = np.flatnonzero(free)

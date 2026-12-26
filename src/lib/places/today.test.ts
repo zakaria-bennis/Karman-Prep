@@ -48,6 +48,7 @@ const LOOKS: Record<Name, string[]> = {
   "red-arches": ["red rock"],
   "red-buttes": ["red rock"],
   "red-tundra": ["grass", "water"],
+  "red-delta": ["islands", "water"],
   redwoods: ["wood"],
   "reed-pond": ["water"],
   "rice-terraces": ["mountains", "water"],

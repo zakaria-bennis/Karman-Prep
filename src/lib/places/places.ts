@@ -58,6 +58,7 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   lake: () => import("./lake/scene"),
   "great-canyon": () => import("./great-canyon/scene"),
   redwoods: () => import("./redwoods/scene"),
+  "red-delta": () => import("./red-delta/scene"),
   "red-buttes": () => import("./red-buttes/scene"),
   "frost-meadow": () => import("./frost-meadow/scene"),
   "glow-lagoon": () => import("./glow-lagoon/scene"),
