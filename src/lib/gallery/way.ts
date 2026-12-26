@@ -26,6 +26,8 @@ const LEFT = "karman-way-from";
 const HALL = "karman-way-hall";
 const VALLEY = "karman-way-valley";
 const PAGE = "karman-way-page";
+/** The links down that scroll with the page. */
+const LINKS = `:is(main, footer) a[href^="${MUSEUM}"]`;
 /** A note older than this belongs to another visit. */
 const STALE_MS = 9000;
 /** A press waits this long for the hall below; then the page simply changes. */
@@ -40,11 +42,17 @@ interface From {
   y: number;
   /** Where on the screen they pressed. */
   at?: Point;
+  /** The link they pressed, counted among LINKS, and how far down the screen it stood. The page may be shorter or longer
+   *  when it opens again (its scripts finish some sections), so a number of pixels alone is not the same place. */
+  nth?: number;
+  top?: number;
 }
 
 /** The page above the hall, on the way out. */
 export interface Above {
   box: HTMLElement;
+  /** Painted, still out of sight, so that nothing has to wait for it on the way up. */
+  ready: () => Promise<void>;
   /** How much of it is there: 1 all, 0 none. */
   show: (page: number) => void;
 }
@@ -54,8 +62,8 @@ export interface Above {
 export const WAY_BOOT = `try{var S=sessionStorage,n=JSON.parse(S.getItem("${NOTE}")||"null");S.removeItem("${NOTE}");var f=JSON.parse(S.getItem("${LEFT}")||"null"),v=performance.getEntriesByType("navigation")[0],P=location.pathname,w=P==="${MUSEUM}"?n&&Date.now()-n.at<${STALE_MS}&&S.getItem("${HALL}")&&"in":f&&f.path===P&&(n&&Date.now()-n.at<${STALE_MS}||v&&v.type==="back_forward")&&"back";if(w){var k=document.getElementById("ks"),u=S.getItem(w==="in"?"${HALL}":"${VALLEY}");k.dataset.way=w;if(u)k.style.setProperty("--way-still","url("+u+")");setTimeout(function(){if(k.dataset.way===w)delete k.dataset.way},${STALE_MS})}}catch(e){}`;
 
 /** Runs at the end of the page, still before it is painted: back above, it stands where it was left, with everything that
- *  had already come into view. */
-export const WAY_PLACE = `try{var k=document.getElementById("ks");if(k.dataset.way==="back"){scrollTo({top:JSON.parse(sessionStorage.getItem("${LEFT}")).y,behavior:"instant"});k.querySelectorAll(".rv,.kin").forEach(function(e){if(e.getBoundingClientRect().top<innerHeight)e.classList.add("on")})}}catch(e){}`;
+ *  had already come into view. The browser's own memory of the place is a plain number, and it would glide there. */
+export const WAY_PLACE = `try{var k=document.getElementById("ks");if(k.dataset.way==="back"){history.scrollRestoration="manual";var f=JSON.parse(sessionStorage.getItem("${LEFT}")),a=document.querySelectorAll('${LINKS}')[f.nth];scrollTo({top:f.y,behavior:"instant"});if(a)scrollBy({top:a.getBoundingClientRect().top-f.top,behavior:"instant"});k.querySelectorAll(".rv,.kin").forEach(function(e){if(e.getBoundingClientRect().top<innerHeight)e.classList.add("on")})}}catch(e){}`;
 
 const put = (key: string, value: string) => {
   try {
@@ -89,7 +97,7 @@ const from = (): From | null => {
 };
 
 /** The page as it stands, without its scripts: what lies above the museum. */
-function keepPage(at: Point) {
+function keepPage(at: Point, link: Element) {
   const kept: Kept = [];
   document.dispatchEvent(new CustomEvent("karman:keep", { detail: kept }));
   const valley = kept.find(Boolean);
@@ -100,7 +108,9 @@ function keepPage(at: Point) {
     .querySelectorAll("script, noscript, iframe, video, canvas, .way, .kc, link[rel=preload]")
     .forEach((el) => el.remove());
   if (!put(PAGE, `<!doctype html>${copy.outerHTML}`)) forget(PAGE);
-  put(LEFT, JSON.stringify({ path: location.pathname, y: scrollY, at } satisfies From));
+  const nth = [...document.querySelectorAll(LINKS)].indexOf(link);
+  const { top } = link.getBoundingClientRect();
+  put(LEFT, JSON.stringify({ path: location.pathname, y: scrollY, at, nth, top } satisfies From));
 }
 
 /** In the museum: puts the page the visitor came from above the hall, out of sight, and returns it. One who came from
@@ -137,12 +147,18 @@ export function pageAbove(ks: HTMLElement, came: boolean): Above {
     const { clientWidth: w, clientHeight: h } = box;
     const at = was?.at ?? { x: w / 2, y: h / 2 };
     const { scale, round } = hole(page, at, w, h);
-    box.style.visibility = page > 0 ? "visible" : "";
+    box.style.visibility = "visible";
     box.style.maskImage = page < 1 ? round : "none";
     whole.style.transformOrigin = `${at.x}px ${at.y}px`;
     whole.style.scale = scale.toFixed(4);
   };
-  return { box, show };
+  const ready = async () => {
+    show(0);
+    /* the graphics card takes it up at the size it ends with */
+    whole.style.scale = "1";
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  };
+  return { box, ready, show };
 }
 
 /** Out of the museum. `steps`: how far back the page they came from is, or 0 for a visitor who came from elsewhere.
@@ -199,9 +215,10 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (!link(e) || !walks() || ks.dataset.way) return;
+      const a = link(e);
+      if (!a || !walks() || ks.dataset.way) return;
       pressed = { x: e.clientX, y: e.clientY };
-      keepPage(pressed);
+      keepPage(pressed, a);
       kept = scrollY;
     },
     { passive: true, signal }
@@ -228,7 +245,7 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
     if (down) {
       const { left, top, width, height } = a.getBoundingClientRect();
       const at = (kept === scrollY && pressed) || { x: left + width / 2, y: top + height / 2 };
-      if (kept !== scrollY) keepPage(at);
+      if (kept !== scrollY) keepPage(at, a);
       ks.dataset.way = "fall";
       const stop = WORKS.indexOf(a.hash.slice(1) as (typeof WORKS)[number]) + 1;
       const hall = await down.fall(stop, at);
@@ -272,7 +289,23 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
 
 /** Back above, on a page that loaded anew: at the same place, and the picture gives way to the live landscape. */
 function arrive(ks: HTMLElement, was: From | null, signal: AbortSignal) {
-  if (was && Math.abs(scrollY - was.y) > 1) scrollTo({ top: was.y, behavior: "instant" });
+  const same = was && document.querySelectorAll(LINKS)[was.nth ?? -1];
+  const place = () => {
+    if (!was) return;
+    const off = same ? same.getBoundingClientRect().top - (was.top ?? 0) : was.y - scrollY;
+    if (Math.abs(off) > 1) scrollTo({ top: scrollY + off, behavior: "instant" });
+  };
+  place();
+  /* and it stays there while the page takes its full height, until the visitor moves it */
+  const settling = new ResizeObserver(place);
+  settling.observe(document.body);
+  const free = () => settling.disconnect();
+  signal.addEventListener("abort", free);
+  /* the browser remembers places by itself again */
+  const own = () => void (history.scrollRestoration = "auto");
+  addEventListener("pagehide", own, { signal });
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, free, { passive: true, once: true, signal });
   const since = performance.now();
   const wait = () => {
     if (signal.aborted) return;
@@ -280,6 +313,8 @@ function arrive(ks: HTMLElement, was: From | null, signal: AbortSignal) {
       return void setTimeout(wait, 100);
     /* its landscape fades in over the picture */
     setTimeout(() => {
+      free();
+      own();
       delete ks.dataset.way;
       ks.style.removeProperty("--way-still");
     }, 1200);

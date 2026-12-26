@@ -24,6 +24,7 @@
 .ks .way-above > div {
   width: 100%;
   height: 100%;
+  will-change: scale;
   background: #dfe9f5 url("/valley/still-day.webp") center / cover;
 }
 .ks[data-mode="dark"] .way-above > div {

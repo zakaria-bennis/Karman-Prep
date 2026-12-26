@@ -152,6 +152,8 @@ void main() {
 #endif
 #ifdef HALL
   if (uHole.z > 0.0 && vAt.y > ${UNDER} && (uAbove > 0.5 || torn(0.0))) discard;
+  /* and the top of the wall, which is higher than the gutter, stays under the roof's slope */
+  if (uHole.z > 0.0 && uAbove > 0.5 && vAt.y > 3.6 + 0.27 * max(0.0, 16.3 - length(vWorld.xz))) discard;
 #endif
 #ifdef FLOOR
   /* the floor is not in its own picture */

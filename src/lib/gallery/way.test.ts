@@ -25,6 +25,8 @@ const left = { "karman-way-from": JSON.stringify({ path: "/about", y: 1200 }) };
 describe("the way into the museum and back", () => {
   let still = false;
   let ac = new AbortController();
+  /** Tells whoever watches the page that it changed its height. */
+  let grown: (() => void)[] = [];
   beforeEach(() => {
     vi.useFakeTimers();
     still = false;
@@ -36,6 +38,20 @@ describe("the way into the museum and back", () => {
     dispose.mockClear();
     vi.stubGlobal("matchMedia", () => ({ matches: still }));
     vi.stubGlobal("scrollTo", vi.fn());
+    vi.stubGlobal("scrollBy", vi.fn());
+    grown = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private tell: () => void) {
+          grown.push(tell);
+        }
+        observe() {}
+        disconnect() {
+          grown = grown.filter((t) => t !== this.tell);
+        }
+      }
+    );
   });
   afterEach(() => {
     ac.abort();
@@ -64,6 +80,24 @@ describe("the way into the museum and back", () => {
     /* used up: a later Back to the same page is an ordinary one */
     expect(boot("/about")).toBeUndefined();
     back.mockRestore();
+  });
+
+  it("puts the link they pressed back where it stood, and keeps it there until they scroll", () => {
+    const from = { path: "/about", y: 1200, nth: 0, top: 377 };
+    boot("/about", { ...note(), "karman-way-from": JSON.stringify(from) });
+    const ks = document.getElementById("ks")!;
+    ks.innerHTML = '<a href="/research">menu</a><main><a href="/research">The research</a></main>';
+    let top = 130;
+    ks.querySelector("main a")!.getBoundingClientRect = () => ({ top }) as DOMRect;
+    new Function(WAY_PLACE)();
+    expect(scrollBy).toHaveBeenCalledWith({ top: -247, behavior: "instant" });
+    startWay(ks, ac.signal);
+    /* the page above it grows as its scripts start */
+    top = 477;
+    grown.forEach((tell) => tell());
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 100, behavior: "instant" });
+    dispatchEvent(new Event("wheel"));
+    expect(grown).toEqual([]);
   });
 
   it("shows at once what had already come into view", () => {

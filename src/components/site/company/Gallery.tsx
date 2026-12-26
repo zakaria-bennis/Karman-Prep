@@ -239,6 +239,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
           if (ks.dataset.way === "rise") return new Promise(() => {});
           above ??= pageAbove(ks, cameFromHere());
           ks.dataset.way = "rise";
+          await above.ready();
           await walk.rise();
         };
         later = window.setTimeout(() => {
