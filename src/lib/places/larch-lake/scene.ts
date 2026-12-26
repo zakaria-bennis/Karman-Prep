@@ -48,9 +48,11 @@ vec3 overhead(vec2 to) {
 vec3 mirrored(vec3 dir, float tilt) {
   float up = asin(clamp(-dir.z, .004, .54)) + mix(.05, .10, uLight) + tilt, gone = -windward() * radians(.075) * uTime;
   vec3 there = vec3(0.);
-  for (int i = 0; i < 7; i++) there += overhead(vec2(atan(dir.x, dir.y) + gone, up + (float(i) - 3.) * .016)) / 7.;
+  // from 13 spots around, or the few dots of the kept clouds would show on the water as upright bands
+  for (int i = 0; i < 13; i++) there += overhead(vec2(atan(dir.x, dir.y) + gone + (mod(float(i) * 5., 13.) - 6.) * .0032, up + (float(i) - 6.) * .009)) / 13.;
   float most = max(there.r, max(there.g, there.b)), all = mix(1.4, 1.7, uLight);
   there = mix(there, vec3(dot(there, vec3(.3, .5, .2))), .35 * uLight) * min(1., all / most); // held back as a whole, or its color turns
+  there = mix(vec3(1.), there, mix(1., .6, uLight)); // by day the wind breaks them up: the lake stays deep blue
   float back = .02 + .98 * pow(1. - clamp(-dir.z, 0., 1.), 5.);
   return mix(vec3(1.), there, back / (back + mix(.05, .10, uLight)));
 }
@@ -91,7 +93,7 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
     vec3 lies = mirrored(dir, ripple * .02 + blown * .03);
     lies *= 1. + ripple * mix(.05, .17, blown);
     // ruffled water turns to the higher, darker sky; the calm between lies pale and smooth
-    lies *= mix(vec3(1.07, 1.05, 1.03), mix(vec3(.80, .83, .88), vec3(.80, .84, .87), uLight), blown);
+    lies *= mix(mix(vec3(1.07, 1.05, 1.03), vec3(.94, 1.04, 1.01), uLight), mix(vec3(.80, .83, .88), vec3(.74, .84, .86), uLight), blown);
     light *= mix(vec3(1.), lies, wet);
   } else {
     if (share > .6) reach = mix(reach, smoothFar(at), smoothstep(700., 1500., near)); // the kept distances go in steps
@@ -100,7 +102,7 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
   // by day the shadows of the clouds cross the land and the lake; a low evening sun throws none
   if (uLight > 0.) {
     float dark = shade(p) * smoothstep(26000., 10000., reach);
-    light *= mix(vec3(1.), mix(vec3(1.06), vec3(.47, .50, .56), dark), uLight * mix(1., .45, wet));
+    light *= mix(vec3(1.), mix(vec3(1.06), vec3(.55, .58, .63), dark), uLight * mix(1., .45, wet));
   }
   // a gust turns the soft needles over, and their paler side shows: on what grows only
   float grows = plant(at) * smoothstep(5200., 1200., reach) * (1. - wet);
@@ -109,9 +111,12 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
     float gust = noise(by * vec2(.0034, .0021)) * .55 + noise(by * vec2(.011, .0083)) * .45;
     light *= 1. + grows * (smoothstep(.42, .66, gust) - .42) * mix(.17, .15, uLight);
   }
+  light *= mix(mix(vec3(1.41, 1.28, 1.16), vec3(1.), wet), vec3(1.), uLight); // the last sun stays on the gold while the sky fades
+  // the nearest larches are further turned: gold, where the drawing left them a little green
+  light *= mix(vec3(1.), vec3(1.07, .97, .88), plant(at) * smoothstep(3200., 900., reach) * (1. - wet) * uLight);
   // clear northern air, blue between the hills; in the evening it holds the rose of the low sky, gold at the right
   float right = smoothstep(-.15, .55, dir.x);
-  vec3 glow = mix(mix(vec3(.30, .235, .30), vec3(.52, .33, .22), right), vec3(.44, .50, .60), uLight);
+  vec3 glow = mix(mix(vec3(.23, .175, .23), vec3(.40, .25, .17), right), mix(vec3(.38, .43, .53), vec3(.29, .345, .46), right), uLight);
   return airlight(light, dir, reach, mix(80000., 105000., uLight), glow);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float reach) {

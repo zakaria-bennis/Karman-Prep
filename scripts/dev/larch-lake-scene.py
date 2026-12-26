@@ -6,7 +6,7 @@ than ten metres, are ours. The plants are grown in larch_lake_plants.py.
     python scripts/dev/places/assets.py 16k kloofendal_48d_partly_cloudy_puresky industrial_sunset_puresky
     for l in day night; do python scripts/dev/larch-lake-scene.py $l /tmp/$l.exr 2560 1600 192; done
     python scripts/dev/larch-lake-scene.py mask /tmp/day.exr 2560 1600 1
-    PLACE_DUSK=1 PLACE_QUALITY="86 90" PLACE_MASK=/tmp/day-mask.png python scripts/dev/places/plate.py larch-lake /tmp/day.exr /tmp/night.exr 365 -9.6 27 1 1
+    PLACE_DUSK=1 PLACE_QUALITY="86 90" PLACE_MASK=/tmp/day-mask.png python scripts/dev/places/plate.py larch-lake /tmp/day.exr /tmp/night.exr 365 -9.6 27 1.215 0.75
     python scripts/dev/places/sky.py larch-lake kloofendal_48d_partly_cloudy_puresky day --fine --span 128 --way right --glare 5
     python scripts/dev/places/sky.py larch-lake industrial_sunset_puresky night --fine --span 128 --way right --glare 5
     python scripts/dev/places/mirror.py larch-lake kloofendal_48d_partly_cloudy_puresky industrial_sunset_puresky --drawn-calm
@@ -149,7 +149,7 @@ if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK: black on 
     far = np.hypot(x, y)
     wet = on & (np.abs(z - lies) < 0.25 + far / 9000) & (bed < lies - 0.01)
     grows = on & ~wet & ((z > bed + 0.5 + far / 9000) | (thick > 0.4))
-    cv2.imwrite(out[:-4] + "-mask.png", (np.where(wet, 1.0, np.minimum(gaussian_filter(np.where(grows, 0.45, 0.0), 0.7), 0.45)) * 255).astype("u1"))
+    cv2.imwrite(out[:-4] + "-mask.png", (np.where(wet, 1.0, 0.45 * (cv2.medianBlur(grows.astype("u1"), 15) & ~wet)) * 255).astype("u1"))
     sys.exit(print("water", wet.mean().round(3), "plants", grows.mean().round(3)))
 
 # ---- the ground
