@@ -369,6 +369,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["glo30", "sentinel", "naip"],
   },
+  "wheat-waves": {
+    name: "The wheat hills",
+    where: "The Palouse, with Steptoe Butte, Washington. The wheat is grown in code",
+    survey: "usgs",
+    also: ["glo30", "sentinel"],
+  },
   "sharp-peak": {
     name: "The sharp peak",
     where: "Mount Huntington, the Alaska Range",
