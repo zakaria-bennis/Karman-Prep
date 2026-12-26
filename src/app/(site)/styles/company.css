@@ -177,34 +177,20 @@
   }
 }
 
-/* 3. how we teach: four steps in a card, with a dotted path that runs from the last back to the first */
-.ks .ab-loop {
-  padding-left: clamp(58px, 6vw, 74px);
+/* 3. how we teach: the words, then three of the home page's pictures (.ways), side by side */
+.ks .ab-how {
+  max-width: 860px;
 }
-.ks .ab-loop > svg {
-  position: absolute;
-  left: clamp(14px, 1.6vw, 22px);
-  top: 44px;
-  width: 34px;
-  height: calc(100% - 108px);
-  overflow: visible;
+.ks .co-stack > .ways > li:nth-child(n) {
+  grid-column: span 4;
 }
-.ks .ab-loop > svg path {
-  fill: none;
-  stroke: var(--a);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 1 9;
-  vector-effect: non-scaling-stroke;
-  animation: ab-march 1.6s linear infinite;
+.ks .co-stack > .more {
+  justify-self: start;
 }
-@keyframes ab-march {
-  to {
-    stroke-dashoffset: -20;
+@media (max-width: 760px) {
+  .ks .co-stack > .ways > li:nth-child(n) {
+    grid-column: span 12;
   }
-}
-.ks .ab-loop .pg-moves {
-  gap: 18px;
 }
 
 /* 4. the rules: the program page's terms card, one rule to a line */
@@ -396,283 +382,16 @@
   }
 }
 
-/* ---------- Research: 1. the reading list, as a shelf of seven books; each book opens its study ---------- */
-.ks .rs-shelf {
-  gap: 12px;
-}
-.ks.lit .rs-shelf h2 {
-  font-size: var(--h-card);
-  line-height: 1.15;
-  max-width: none;
-}
-.ks .rs-books {
-  --tall: clamp(190px, 21vw, 270px);
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0 clamp(4px, 1vw, 12px);
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(6px, 1vw, 12px);
-  min-height: var(--tall);
-}
-.ks .rs-books li {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  align-items: flex-end;
-}
-.ks .rs-books li:nth-child(1) {
-  --b: #2f6e4c;
-  --h: 0.92;
-}
-.ks .rs-books li:nth-child(2) {
-  --b: #2d5a96;
-  --h: 0.8;
-}
-.ks .rs-books li:nth-child(3) {
-  --b: #8a5a12;
-  --h: 1;
-}
-.ks .rs-books li:nth-child(4) {
-  --b: #a8442e;
-  --h: 0.86;
-}
-.ks .rs-books li:nth-child(5) {
-  --b: #5a4797;
-  --h: 0.95;
-}
-.ks .rs-books li:nth-child(6) {
-  --b: #1f6f74;
-  --h: 0.78;
-}
-.ks .rs-books li:nth-child(7) {
-  --b: #8a3560;
-  --h: 0.88;
-}
-.ks .rs-tap {
-  display: none;
-}
-@media (hover: none) {
-  .ks .rs-click {
-    display: none;
-  }
-  .ks .rs-tap {
-    display: inline;
-  }
-}
-.ks .rs-books a {
-  width: 100%;
-  height: calc(var(--tall) * var(--h));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 0;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--b);
-  color: #fffaf3;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  text-decoration: none;
-  box-shadow:
-    inset -5px 0 0 rgba(255, 255, 255, 0.16),
-    inset 6px 0 0 rgba(0, 0, 0, 0.14);
-  transition: translate 0.5s var(--spring);
-  animation: rs-book 0.8s var(--spring) backwards;
-  animation-delay: calc(0.25s + var(--k) * 0.09s);
-}
-@keyframes rs-book {
-  from {
-    opacity: 0;
-    translate: 0 -30px;
-  }
-}
-.ks .rs-books em {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-style: normal;
-  font-size: clamp(15px, 1.4vw, 19px);
-  line-height: 1;
-}
-.ks .rs-books small {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  opacity: 0.85;
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .rs-books a:hover {
-    translate: 0 -14px;
-  }
-}
-.ks .rs-books a:focus-visible {
-  translate: 0 -14px;
-  outline-offset: var(--ring-gap);
-}
-.ks .rs-plank {
-  height: 12px;
-  margin-top: -12px;
-  border-radius: 999px;
-  background: #6b4a33;
-  box-shadow: 0 12px 18px -10px rgba(29, 26, 34, 0.6);
-}
-.ks.lit[data-mode="dark"] .rs-plank {
-  background: #a07c5c;
-}
-
-/* 2. the seven ways: the home page's cards (.ways in painted.css), laid out as one row per way, with the
-   picture, the reason and the studies side by side */
-.ks .ways.rs-ways {
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(16px, 2vw, 24px);
-}
-.ks .ways.rs-ways li,
-.ks .ways.rs-ways li:nth-child(n) {
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 300px) minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(16px, 2.2vw, 30px);
-  align-items: start;
-  padding: clamp(12px, 1.4vw, 18px);
-  border-radius: 28px;
-}
-.ks .rs-ways .way-art svg {
-  height: auto;
-  aspect-ratio: 320 / 220;
-}
-.ks .rs-say {
-  display: grid;
-  gap: 8px;
-  padding: 6px 0;
-}
-.ks .rs-say h3 {
-  margin: 0;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.012em;
-  font-size: var(--h-card);
-  line-height: 1.1;
-}
-.ks .rs-line {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: color-mix(in srgb, var(--i) 82%, transparent);
-}
-/* named apart from the reserve form's .rs-why, which loads later and shrank these to 14.5 px */
-.ks .rs-reason {
-  margin: 4px 0 0;
-  font-size: clamp(16.5px, 1.35vw, 19px);
-  font-weight: 600;
-  line-height: 1.4;
-}
-.ks .rs-studies {
-  display: grid;
-  gap: 10px;
-}
-.ks .rs-label {
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--a) 55%, var(--i));
-}
-.ks .rs-study {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 14px 16px 10px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--a) 10%, var(--p));
-}
-.ks .rs-study h4 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.ks .rs-study p {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-}
-.ks .rs-src {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 14px;
-}
-.ks .rs-src cite {
-  font-style: normal;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: color-mix(in srgb, var(--i) 74%, transparent);
-}
-.ks .rs-src a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  font-size: 14.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  text-decoration-color: color-mix(in srgb, var(--a) 70%, var(--i));
-}
-.ks .rs-src a svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.4s var(--spring);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .rs-src a:hover svg {
-    transform: translate(2px, -2px);
-  }
-}
-@media (max-width: 1100px) {
-  .ks .ways.rs-ways li,
-  .ks .ways.rs-ways li:nth-child(n) {
-    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-  }
-  .ks .rs-studies {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  }
-  .ks .rs-label {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 640px) {
-  .ks .ways.rs-ways li,
-  .ks .ways.rs-ways li:nth-child(n) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* ---------- held still, or reduced motion: everything rests finished ---------- */
-.ks.still-motion :is(.ab-stat, .ab-loop, .rs-books, .fa) * {
+.ks.still-motion :is(.ab-stat, .fa) * {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks :is(.ab-stat, .ab-loop, .rs-books, .fa) * {
+  .ks :is(.ab-stat, .fa) * {
     animation: none !important;
   }
   .ks .ab-refuse li,
-  .ks .ab-refuse s,
-  .ks .rs-books a {
+  .ks .ab-refuse s {
     transition: none !important;
   }
   .ks .pg-in.rv:not(.on) .ab-refuse li {
@@ -681,11 +400,5 @@
   }
   .ks .ab-refuse s {
     background-size: 100% 5px;
-  }
-}
-@media (max-width: 420px) {
-  .ks .rs-books {
-    gap: 2px;
-    padding: 0;
   }
 }

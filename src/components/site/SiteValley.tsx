@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
 import { HELLO_AT } from "@/app/onboarding/_steps/shared";
+import type { Kept } from "@/lib/gallery/way";
 import { motionPaused } from "./live/motion";
 import styles from "./SiteValley.module.css";
 
@@ -99,10 +100,14 @@ export default function SiteValley({
         const mode = new MutationObserver(wake);
         mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
         document.addEventListener("karman:motion", wake);
+        /* a page that is about to be left for the museum keeps what is behind its words (lib/gallery/way.ts) */
+        const onKeep = (e: Event) => (e as CustomEvent<Kept>).detail.push(flight.picture());
+        document.addEventListener("karman:keep", onKeep);
         reduce.addEventListener("change", wake);
         dispose = () => {
           mode.disconnect();
           document.removeEventListener("karman:motion", wake);
+          document.removeEventListener("karman:keep", onKeep);
           document.removeEventListener("karman:fly", onFly);
           reduce.removeEventListener("change", wake);
           flight.dispose();

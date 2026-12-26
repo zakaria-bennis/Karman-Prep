@@ -178,6 +178,14 @@ export class Flight {
     if (!this.raf && this.scene) this.raf = requestAnimationFrame(this.frame);
   }
 
+  /** What is on the screen now, or null before the first picture (lib/gallery/way.ts keeps it for the way back). */
+  picture(): string | null {
+    if (!this.scene || !this.ready) return null;
+    const { p, night, down } = this.shown;
+    this.draw(p, night, performance.now() / 1000, 0, down);
+    return this.canvas.toDataURL("image/jpeg", 0.86);
+  }
+
   dispose() {
     this.stop.abort();
     cancelAnimationFrame(this.raf);

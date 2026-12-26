@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import { TEXT_SIZE_BOOT } from "./text-size";
@@ -185,7 +186,10 @@ export default function SitePage({
   opening,
   world,
   next,
+  leave,
 }: {
+  /** A page the visitor drops into: the word on its way out, beside the logo (company/Gallery.tsx). */
+  leave?: string;
   /** A world of the page's own, over the valley until the page's end gives way to it (states/StateWorld.tsx). */
   world?: ReactNode;
   /** Which page this is, for the two pages it leads on to (NextPages.tsx), so none ends in a dead end. */
@@ -221,6 +225,7 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: WAY_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
       {opening}
       <noscript>
@@ -233,6 +238,14 @@ export default function SitePage({
         <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
           <KarmanLogo tone="site" />
         </a>
+        {leave ? (
+          <a className="leave" href={ROUTES.home}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19V5.5M5.8 11.5 12 5.3l6.2 6.2" />
+            </svg>
+            {leave}
+          </a>
+        ) : null}
         {bare ? null : (
           <nav aria-label="Main">
             <a className="nl" href={ROUTES.program}>
@@ -322,6 +335,7 @@ export default function SitePage({
           </div>
         </footer>
       )}
+      <script dangerouslySetInnerHTML={{ __html: WAY_PLACE }} />
       <ShellBehaviour />
     </div>
   );
