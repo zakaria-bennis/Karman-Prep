@@ -99,8 +99,7 @@ p.put(p.mix(p.sum("MULTIPLY", p.number("sand"), thin), color, drift), p.body.inp
 patch = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 patch.inputs["Scale"].default_value, patch.inputs["Detail"].default_value = 0.11, 3.0
 strong = p.sum("MULTIPLY", p.number("sand"), p.ramp(patch.outputs[0], (0.38, 0.10), (0.62, 0.95)))
-rippled = p.bump(p.ripples("plain", WIND, times=1.25), 0.012, strong, relief)
-p.put(p.bump(p.scan("aerial_beach_01", "disp", 23, WIND + 1.5), 0.05, p.number("sand"), rippled), p.body.inputs["Normal"])
+p.put(p.bump(p.ripples("plain", WIND, times=1.25), 0.012, strong, relief), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
 
 # the true edge of the Farafra depression, eight to fifteen kilometres to the north (NASA SRTM), two hundred metres high
