@@ -13,7 +13,7 @@
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { animalIn } from "@/components/portal/animals/AnimalArt";
-import { Dressed, actsItself, type Acting } from "./accessories";
+import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
@@ -36,8 +36,7 @@ export function Buddy({
 } & Acting) {
   const mine = useEquipped();
   const { face, outfit } = look ?? mine;
-  // one that shows its feelings itself does so; any other cheers with its whole body instead
-  const acts = actsItself(face) && !!acting.feeling;
+  const acts = !!acting.feeling;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);

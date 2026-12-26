@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-// Who stands in an ending's ring: Karman and the owl act what they feel about the result (founder, 2026-12-25); any
-// other character keeps its moods until it learns to act too.
+// Who stands in an ending's ring: every character acts what it feels about the result (founder, 2026-12-25).
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tone } from "./endParts";
@@ -17,7 +16,7 @@ afterEach(() => {
   worn.face = "fox";
 });
 
-describe.each(["fox", "owl"])("the %s", (face) =>
+describe.each(["fox", "owl", "redpanda"])("the %s", (face) =>
   it.each<[Tone, string]>([
     ["perfect", "joy"],
     ["strong", "proud"],
@@ -27,13 +26,5 @@ describe.each(["fox", "owl"])("the %s", (face) =>
     worn.face = face;
     const { container } = render(<EndCharacter tone={tone} />);
     expect(container.querySelector("[data-feeling]")!.getAttribute("data-feeling")).toBe(feeling);
-    expect(container.querySelector("[data-mood]")).toBeNull();
   })
 );
-
-it("another character still shows its mood", () => {
-  worn.face = "redpanda";
-  const { container } = render(<EndCharacter tone="perfect" />);
-  expect(container.querySelector("[data-mood]")).not.toBeNull();
-  expect(container.querySelector("[data-feeling]")).toBeNull();
-});

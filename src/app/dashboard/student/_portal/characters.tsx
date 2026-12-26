@@ -1,10 +1,6 @@
-// The characters' faces, drawn here in code on the fox's own grid and in the fox's manner: flat
-// facets, a lighter left side and a darker right, the same dark eyes with a point of light, a little
-// blush. The fox itself is the approved mark (Fox.tsx). The founder wants each of the others drawn as an animal of its
-// own (2026-12-25): those that are stand in components/portal/animals, and leave this file as they go there, one at a
-// time. All are seen from the front, so anything worn sits the same way on each (accessories.tsx). A heron, a crane and a
-// phoenix were tried and he did not like them: they are now the frog, the koala and the tiger.
-import type { ReactNode } from "react";
+// The sixteen characters. The fox is the approved mark (Fox.tsx), and acts as Karman (components/portal/karman); the
+// others are animals of their own (components/portal/animals; founder, 2026-12-25). A heron, a crane and a phoenix were
+// tried and he did not like them: they are now the frog, the koala and the tiger.
 import { AnimalArt } from "@/components/portal/animals/AnimalArt";
 import { ANIMALS } from "@/components/portal/animals/animals";
 import { Fox } from "@/components/portal/Fox";
@@ -27,118 +23,10 @@ export type FaceKind =
   | "stag"
   | "tiger";
 
-const INK = "#24180F";
-function Eyes({ x = 15, y = -28, r = 6 }: { x?: number; y?: number; r?: number }) {
-  // the eyes as drawn, then what a mood can show instead (hidden until a mood asks for it, see
-  // play/moods.css): happy closed eyes, worried brows, determined brows
-  const brow = (inner: number, outer: number) =>
-    `M${-x - r * 1.3} ${y - r * outer}L${-x + r * 1.1} ${y - r * inner}M${x + r * 1.3} ${y - r * outer}L${x - r * 1.1} ${y - r * inner}`;
-  return (
-    <g className="m-eyes">
-      <g className="m-lid">
-        <ellipse cx={-x} cy={y} rx={r} ry={r * 1.13} fill={INK} />
-        <ellipse cx={x} cy={y} rx={r} ry={r * 1.13} fill={INK} />
-        <circle cx={-x + r * 0.4} cy={y - r * 0.47} r={r * 0.38} fill="#fff" />
-        <circle cx={x + r * 0.4} cy={y - r * 0.47} r={r * 0.38} fill="#fff" />
-      </g>
-      <path
-        className="m-eH"
-        d={`M${-x - r} ${y + 1}Q${-x} ${y - r * 1.4} ${-x + r} ${y + 1}M${x - r} ${y + 1}Q${x} ${y - r * 1.4} ${x + r} ${y + 1}`}
-        stroke={INK}
-        strokeWidth={r * 0.5}
-        fill="none"
-        strokeLinecap="round"
-        opacity="0"
-      />
-      <path
-        className="m-bS"
-        d={brow(2.5, 1.7)}
-        stroke={INK}
-        strokeWidth={r * 0.42}
-        strokeLinecap="round"
-        opacity="0"
-      />
-      <path
-        className="m-bD"
-        d={brow(2, 2.35)}
-        stroke={INK}
-        strokeWidth={r * 0.42}
-        strokeLinecap="round"
-        opacity="0"
-      />
-    </g>
-  );
-}
-const Smile = ({ y = -6 }: { y?: number }) => (
-  <path
-    className="m-mouth"
-    d={`M-4 ${y}Q0 ${y + 3} 4 ${y}`}
-    stroke={INK}
-    strokeWidth="1.800"
-    fill="none"
-    strokeLinecap="round"
-  />
-);
-
-const FACES: Record<
-  Exclude<
-    FaceKind,
-    | "fox"
-    | "owl"
-    | "frog"
-    | "rabbit"
-    | "deer"
-    | "badger"
-    | "lynx"
-    | "wolf"
-    | "koala"
-    | "stag"
-    | "tiger"
-    | "hedgehog"
-    | "bear"
-    | "otter"
-    | "squirrel"
-  >,
-  ReactNode
-> = {
-  // wide pale ears, a rust head, white brows and cheeks, and dark marks under the eyes
-  redpanda: (
-    <>
-      <path d="M-30 -42L-50 -72L-14 -58Z" fill="#fbf3e6" />
-      <path d="M-31 -48L-43 -66L-21 -57Z" fill="#b85a22" />
-      <path d="M30 -42L50 -72L14 -58Z" fill="#efe4d2" />
-      <path d="M31 -48L43 -66L21 -57Z" fill="#9c4a1a" />
-      <path d="M-40 -44L0 -56L0 12L-28 6L-46 -18Z" fill="#cf6a2c" />
-      <path d="M40 -44L0 -56L0 12L28 6L46 -18Z" fill="#b85a22" />
-      <path d="M-46 -18L-22 -16L-10 6L-28 6Z" fill="#fbf3e6" />
-      <path d="M46 -18L22 -16L10 6L28 6Z" fill="#efe4d2" />
-      <circle cx="-15" cy="-43" r="4.500" fill="#fbf3e6" />
-      <circle cx="15" cy="-43" r="4.500" fill="#efe4d2" />
-      <path d="M-19 -22L-13 -8L-24 -8Z" fill="#8a3f16" />
-      <path d="M19 -22L13 -8L24 -8Z" fill="#7a3612" />
-      <ellipse cx="0" cy="-7" rx="13" ry="10.500" fill="#fbf3e6" />
-      <Eyes x={16} y={-29} />
-      <ellipse cx="0" cy="-12" rx="5.500" ry="3.800" fill="#2a1c12" />
-      <Smile y={-5} />
-    </>
-  ),
-};
-
 const NOTHING = {};
 
+/** A character's face at rest, wearing nothing. */
 export function Face({ kind, size }: { kind: FaceKind; size: number }) {
   if (kind === "fox") return <Fox size={size} />;
-  const animal = ANIMALS[kind];
-  if (animal) return <AnimalArt animal={animal} size={size} solids={NOTHING} flats={NOTHING} />;
-  return (
-    <svg
-      viewBox="-60 -112 120 128"
-      width={size}
-      height={(size * 128) / 120}
-      aria-hidden="true"
-      focusable="false"
-    >
-      {FACES[kind as keyof typeof FACES]}
-    </svg>
-  );
+  return <AnimalArt animal={ANIMALS[kind]} size={size} solids={NOTHING} flats={NOTHING} />;
 }
