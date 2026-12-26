@@ -217,27 +217,7 @@ const FACES: Record<
       <Smile y={-5} />
     </>
   ),
-  // the deer grown: a full head of antlers
-  stag: (
-    <>
-      <path
-        d="M-13 -56L-26 -90L-18 -110M-23 -82L-42 -92M-26 -90L-44 -106M13 -56L26 -90L18 -110M23 -82L42 -92M26 -90L44 -106"
-        stroke="#6a4c30"
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path d="M-32 -46L-58 -58L-40 -30Z" fill="#8f5f30" />
-      <path d="M32 -46L58 -58L40 -30Z" fill="#784e26" />
-      <path d="M-30 -52L0 -60L0 12L-16 6L-34 -28Z" fill="#a9743f" />
-      <path d="M30 -52L0 -60L0 12L16 6L34 -28Z" fill="#8f5f30" />
-      <path d="M-12 -12L0 -18L12 -12L8 6L0 10L-8 6Z" fill="#f6e6cf" />
-      <Eyes x={16} y={-30} />
-      <path d="M-6 -11L6 -11L0 -4Z" fill="#3a2a1c" />
-      <Smile y={0} />
-    </>
-  ),
+
   // orange with dark stripes on the brow and cheeks, round ears, a pale muzzle
   tiger: (
     <>
