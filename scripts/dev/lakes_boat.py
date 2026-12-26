@@ -104,7 +104,7 @@ class Timber:
         return o
 
 
-def painted(name, colour, worn=0.68, wet=0.06):
+def painted(name, colour, worn=0.80, wet=0.06):
     """Old paint over gray wood, laid as `wood` lays it: flaked off along the grain, most of it where boards lap, at the rail and at the
     waterline. Each board has faded its own way (`tone`), and lake water has left a dull green rim."""
     m = wood(name, "rough_wood", (0.95, 0.93, 0.90), 1.0, 0.7, "v", 0.75, wet=wet)
@@ -158,7 +158,7 @@ def rowing_boat(x, y, turn, deep=0.10, long=4.3, beam=1.42, colour=(0.150, 0.042
 
     paint = painted("boat paint", colour)
     inside = wood("boat inside", tint=(1.0, 0.90, 0.78), value=0.85, shine=0.75)
-    rail = painted("boat rail", (0.36, 0.33, 0.27), 0.95, wet=0.0)
+    rail = painted("boat rail", (0.17, 0.145, 0.11), 1.05, wet=0.0)
     outer, inner, trim, iron = Timber("hull", paint, 3), Timber("lining", inside, 4), Timber("trim", rail, 5), Timber("iron", lakes.plain("iron", (0.045, 0.028, 0.020), look=dict(left=((0.0, 1.0), (1.0, 1.0)), own=((0.0, 0.0), (1.0, 0.0)))), 6)
     u = np.linspace(-1, 1, 90)
     strakes = 7
@@ -193,7 +193,7 @@ def rowing_boat(x, y, turn, deep=0.10, long=4.3, beam=1.42, colour=(0.150, 0.042
         trim.round(p + (0, 0, 0.008), 0.044, 8, edge=0.8)
         for q in (0.10, 0.17):  # the pins an oar turns between
             a = shape(np.array(q), np.array(1.0), s) * (1, s, 1)
-            iron.round([a, a + (0.01, 0, 0.075), a + (0.012, 0, 0.13)], 0.017, 7)
+            iron.round([a, a + (0.01, 0, 0.055), a + (0.012, 0, 0.095)], 0.020, 7)
     vv = np.linspace(0, 1, 12)
     end = shape(np.full(12, -1.0), vv)
     across = np.linspace(-1, 1, 14)

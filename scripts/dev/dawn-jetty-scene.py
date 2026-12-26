@@ -33,8 +33,8 @@ EYE, PITCH, HALF = 2.0, -0.6, 31.0
 DARK = dict(left=((0.0, (0.8, 0.8, 0.8)), (0.03, (0.40, 0.30, 0.18)), (0.10, (0.06, 0.035, 0.012)), (0.2, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.12, (0.0035, 0.0040, 0.0030)), (1.0, (0.0035, 0.0045, 0.0042))))
 
 # ---- the jetty goes out on the left, the boat lies on its right
-near, posts, deck = boats.jetty((-5.7, 3.0), (-4.35, 14.6))
-X, Y, TURN = -1.75, 10.6, 2.52
+near, posts, deck = boats.jetty((-5.15, 3.0), (-3.55, 14.6))
+X, Y, TURN = -0.58, 10.1, 2.30
 near += boats.rowing_boat(X, Y, TURN)
 c, s = np.cos(TURN), np.sin(TURN)
 tied = min(posts, key=lambda q: np.hypot(q[0] - (X + 2.3 * c), q[1] - (Y + 2.3 * s) - 1.2))
@@ -48,11 +48,12 @@ lamp = kit.grab("wooden_lantern_01", ["wooden_lantern_01", "wooden_lantern_01_do
 for o, part in zip(lamp, ((0, 0, 0), (0.0625, -0.0891, 0.1713), (0, 0, 0.3529))):  # where each belongs in the scan
     bpy.context.scene.collection.objects.link(o)
     o.matrix_world = Matrix.Translation(stand + (0, 0, 0.026)) @ Matrix.Rotation(0.6, 4, "Z") @ Matrix.Translation(part) @ Matrix.Diagonal((*o.scale, 1))
+lakes.tone(lamp, 0.62, 0.55)
 near += lamp
 
 # ---- stones the ice has pushed about
 stones = lakes.stones("boulder_01", look=DARK) + lakes.stones("namaqualand_boulder_05", look=DARK)
-for k, x, y, z, size, turn in ((0, 4.7, 12.4, -0.40, 1.15, 0.4), (1, 5.9, 13.1, -0.30, 0.75, 2.0), (0, 3.55, 14.9, -0.22, 0.50, 4.1), (1, 7.9, 17.5, -0.42, 1.30, 5.2), (0, 6.6, 9.9, -0.26, 0.46, 1.1)):
+for k, x, y, z, size, turn in ((0, 4.7, 12.4, -0.24, 1.15, 0.4), (0, 5.75, 12.9, -0.20, 0.62, 3.3), (0, 8.3, 18.5, -0.30, 1.40, 5.2)):
     near.append(lakes.place(stones[k % len(stones)], x, y, z, size, turn))
 
 # ---- the woods: an islet, a point, and the far shore with a ridge behind it, each softer in the mist
@@ -70,6 +71,12 @@ for name, kinds, n, start, reach, x0, x1, high, size, seed, spread, bushes in (
     land.trees(kinds, n, size, spread, 0.0 if name == "islet" else 0.32)
     if bushes:
         land.brush(bushes)
+        x, y, z = land.spots(int(bushes * 0.35), 1.0, -0.30, 6)  # stones along the water, washed bare
+        size = np.clip(np.exp(land.r.normal(-0.1, 0.55, len(x))), 0.3, 3.0) * (0.55 + 0.45 * start / 430)
+        kit.scatter(name + " stones", stones, np.stack([x, y, np.maximum(z, 0) - 0.2 * size], -1), size, [1] * len(stones), 0.3)
+for m in bpy.data.materials:
+    if m.name.endswith(" ground"):  # seen so flat, any shine would be a white line along the water
+        lakes.Paint("", m).body.inputs["Specular IOR Level"].default_value = 0.0
 
 lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 4000, -1.6)
 water.still(EYE, HALF, 23, wind=0)
@@ -92,7 +99,6 @@ if light == "night":
 else:
     kit.sky("belfast_sunset_puresky", -43, 7, 2.6, (1, 0.70, 0.46), 1.0)
 scene = bpy.context.scene
-scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
 
 
 def mask(path, w=1920, h=1200):
@@ -132,6 +138,17 @@ def mask(path, w=1920, h=1200):
     Image.fromarray(out).save(path)
 
 
+def seen(p):
+    """Where a point of the world falls on the picture, 0 to 1 from its left and from its top (scene.ts has the boat's)."""
+    a = np.radians(PITCH)
+    ahead, up = p[1] * np.cos(a) + (p[2] - EYE) * np.sin(a), (p[2] - EYE) * np.cos(a) - p[1] * np.sin(a)
+    t = np.tan(np.radians(HALF))
+    return round(float(0.5 + p[0] / ahead / t / 2), 4), round(float(0.5 - up / ahead / t / 2 * 1.6), 4)
+
+
+for what, q in (("bow", (2.15, 0)), ("stern near", (-2.15, 0.45)), ("stern far", (-2.15, -0.45))):
+    at = np.array((X + q[0] * c - q[1] * s, Y + q[0] * s + q[1] * c))
+    print(what, "at the water", seen((*at, 0)), "at the rail", seen((*at, 0.6)), flush=True)
 if light == "day":
     mask(picture[0] + ".png")
 kit.render(*picture, EYE, PITCH, HALF)
