@@ -14,9 +14,8 @@ import {
 import { DOMAINS72, target72 } from "@/lib/school/skills72";
 import { skill72 } from "@/lib/skills/ids72";
 import type { AssignKit, DomainList } from "./assignKit";
-import { agoIn, today as dayToday } from "./dates";
+import { today as dayToday } from "./dates";
 import type { PieceView } from "./Pieces";
-import type { StudentCard } from "./StudentOpen";
 
 export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<SchoolRead> {
   return loadClasses(ctx.school.id, await visibleClasses(ctx), now);
@@ -80,51 +79,6 @@ export function assignKit(read: SchoolRead, now: Date): AssignKit {
       })),
     })),
   };
-}
-
-const lineOf = (st: ClassView["students"][number], now: Date): string => {
-  if (st.stuck) return st.stuck.name;
-  if (!st.lastPracticedAt) return "Not started";
-  return st.need === "steady"
-    ? `Practiced ${agoIn(st.lastPracticedAt, now)}`
-    : `No practice since ${agoIn(st.lastPracticedAt, now)}`;
-};
-
-/** A class's students as their rows show them, whoever needs the teacher first. */
-export function cardsFor(view: ClassView, now: Date): StudentCard[] {
-  const order = { stuck: 0, idle: 1, new: 2, steady: 3 } as const;
-  const today = dayToday(now);
-  return [...view.students]
-    .sort((a, b) => order[a.need] - order[b.need] || a.name.localeCompare(b.name))
-    .map((st) => {
-      const last = [...st.exams].reverse().find((e) => e.completedAt && e.total !== null);
-      return {
-        seatId: st.seatId,
-        classId: view.cls.id,
-        className: view.cls.name,
-        name: st.name,
-        firstName: st.firstName,
-        need: st.need,
-        line: lineOf(st, now),
-        week: st.week,
-        stuck: st.stuck,
-        domains: st.domains.map((d) => ({
-          math: d.section === "Math",
-          skills: d.skills.map((k) => ({ name: k.name, level: k.level })),
-        })),
-        homework: view.assignments
-          .filter((a) => a.id in st.done)
-          .map((a) => ({
-            id: a.id,
-            title: plainTitle(a.title),
-            due: capital(dueWords(a.due_on, today)),
-            state: st.done[a.id] ? "done" : a.due_on < today ? "late" : "open",
-          })),
-        exam: last ? { total: last.total!, when: agoIn(last.completedAt, now) } : null,
-        nudged: st.nudgedAt ? agoIn(st.nudgedAt, now) : null,
-        canNudge: canNudge(st.nudgedAt, now),
-      };
-    });
 }
 
 /** The side of the SAT a piece of homework is on, which gives it its color, as the student sees it. */

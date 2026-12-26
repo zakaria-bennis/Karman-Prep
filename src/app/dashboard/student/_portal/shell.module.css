@@ -96,7 +96,6 @@
 
 /* glass on glass: the lens, a chosen switch */
 .lens,
-.look button[aria-pressed="true"],
 .demo button[aria-pressed="true"] {
   background: var(--lens);
   box-shadow:
@@ -797,7 +796,7 @@
 }
 
 .whereText small {
-  color: color-mix(in srgb, var(--ink) 66%, transparent);
+  color: color-mix(in srgb, var(--ink) 84%, transparent);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
@@ -822,6 +821,11 @@
 
 .crumbs:empty {
   display: none;
+}
+
+/* a page that covers the whole screen has its own name and way back (cards/SkillCards.tsx) */
+.main:has([data-covers]) .crumbs {
+  visibility: hidden;
 }
 
 /* The menus while the screen is not known (every portal, navForms.ts): the rail's list and the bar's are both
@@ -964,18 +968,15 @@
   transform: scale(0.985);
 }
 
+/* light or dark: its name, and the switch at the end of the line */
 .look {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-lens);
-  background: var(--hover);
-}
-
-.look button {
-  height: 44px;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 0 10px 0 12px;
+  font-weight: 600;
 }
 
 /* ---- with a mouse and room: a narrow rail of icons at the left that opens over the page on hover

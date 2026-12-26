@@ -10,6 +10,10 @@ const clerk = vi.hoisted(() => ({ ready: true, who: "user_a" }));
 const portal = vi.hoisted(() => ({
   viewer: "user_a" as string | undefined,
   rewards: { coins: 0 },
+  planId: "pro",
+  access: { questionsLeft: null },
+  today: { dailyDone: true, challengeDone: true, kept: true },
+  homework: null,
 }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal, useStreak: () => 0 }));
 const open = vi.hoisted(() => vi.fn());

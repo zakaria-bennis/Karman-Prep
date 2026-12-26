@@ -11,11 +11,12 @@
  *   weeklySeries  active students and questions per week, for the school page
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { LEVEL_NAMES } from "@/lib/play/mastery";
 import { skill72 } from "@/lib/skills/ids72";
 import { addDays, centralDay } from "@/lib/student/homework-model";
 import { DOMAINS72, target72, type Domain72Levels } from "./skills72";
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 /** The one of the 72 an answer counts toward, or null when the bridge files it nowhere. */
 export function skillOfAnswer(a: PracticeAnswer): string | null {
@@ -69,12 +70,10 @@ export interface Stuck {
   name: string;
   right: number;
   total: number;
-  /** The latest tries on it, right or missed, the newest last (at most ten). */
-  tries: boolean[];
 }
 
 /** Tries on each of the 72 since a time: right and total. */
-function tally(answers: readonly PracticeAnswer[], since: number) {
+export function tally(answers: readonly PracticeAnswer[], since: number) {
   const out = new Map<string, { right: number; total: number; last: number }>();
   for (const a of answers) {
     const t = Date.parse(a.at);
@@ -110,17 +109,9 @@ export function stuckOn(
         name: skill72(skillId)?.name ?? skillId,
         right: t.right,
         total: t.total,
-        tries: [],
       };
     }
   }
-  if (!best) return null;
-  const since = now.getTime() - days * DAY;
-  best.tries = answers
-    .filter((a) => Date.parse(a.at) >= since && skillOfAnswer(a) === best!.skillId)
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .slice(-10)
-    .map((a) => a.correct);
   return best;
 }
 
@@ -143,9 +134,9 @@ export function needOf(
 export interface SkillCell {
   id: string;
   name: string;
-  /** Students at Not started, Learning, Understanding and Proficient. */
-  counts: [number, number, number, number];
-  /** 0 to 3: the class's mean level. */
+  /** Students at each level, Not started to Platinum. */
+  counts: number[];
+  /** 0 to 4: the class's mean level. */
   mean: number;
 }
 
@@ -163,7 +154,7 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
     label: d.label,
     section: d.section,
     skills: d.skills.map((k) => {
-      const counts: [number, number, number, number] = [0, 0, 0, 0];
+      const counts = LEVEL_NAMES.map(() => 0);
       for (const s of students) {
         const level = s.domains
           .find((x) => x.id === d.id)
@@ -171,7 +162,7 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
         counts[level ?? 0] += 1;
       }
       const n = students.length;
-      const mean = n ? (counts[1] + counts[2] * 2 + counts[3] * 3) / n : 0;
+      const mean = n ? counts.reduce((sum, c, level) => sum + c * level, 0) / n : 0;
       return { id: k.id, name: k.name, counts, mean };
     }),
   }));
@@ -184,7 +175,7 @@ export interface Suggestion {
   /** Why: the class's recent tries on it, when that is the reason. */
   right: number;
   total: number;
-  /** Students still below Understanding on it. */
+  /** Students still below Silver on it. */
   below: number;
 }
 

@@ -13,6 +13,7 @@ import {
   cellOf,
   linesOf,
   rangesOf,
+  saysValue,
   slideTo,
   swatchOf,
   valueBoxes,
@@ -142,8 +143,8 @@ export function MarkLayer() {
     );
   }, [guide, q, tick, now?.fill, marksOnly]);
 
-  // a table too wide for the page slides to the numbers this step is about: the new ones first, and of
-  // those the last column, since the names of the rows stay in sight at the left
+  // a table too wide for the page slides to the numbers this step is about: those that its words say first, then
+  // the new ones, and of those the last column, since the names of the rows stay in sight at the left
   const ready = tick > 0;
   useEffect(() => {
     const el = pane();
@@ -152,10 +153,12 @@ export function MarkLayer() {
     const cells = Object.keys(tint).flatMap((id) => {
       const part = guide.parts[id];
       const cell = part && "row" in part ? cellOf(el, q, part) : null;
-      return cell ? [{ cell, old: tint[id] === was?.[id] }] : [];
+      return cell && "row" in part
+        ? [{ cell, told: saysValue(now.say ?? "", part.value), old: tint[id] === was?.[id] }]
+        : [];
     });
     const column = (c: Element) => (c as HTMLTableCellElement).cellIndex;
-    cells.sort((a, b) => +a.old - +b.old || column(b.cell) - column(a.cell));
+    cells.sort((a, b) => +b.told - +a.told || +a.old - +b.old || column(b.cell) - column(a.cell));
     slideTo(
       cells.map((c) => c.cell),
       !reduced
@@ -322,7 +325,7 @@ export function MarkLayer() {
         {squares.map(({ series, box, tone }) => (
           <span key={series} data-tone={tone} className={styles.bar} style={box} />
         ))}
-        {(on.length > 0 || fill) && apart(names, pane()?.clientWidth ?? 0).map(tag)}
+        {apart(names, pane()?.clientWidth ?? 0).map(tag)}
         {!!guide?.meanings.length && (
           <MeaningButtons pane={pane} meanings={guide.meanings} at={`${tick} ${now?.fill}`} />
         )}

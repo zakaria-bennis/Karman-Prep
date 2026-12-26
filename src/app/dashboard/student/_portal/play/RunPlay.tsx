@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
@@ -73,8 +74,11 @@ export type RunPlayProps = {
   onFinished(view: RunView): void;
   /** Every answer is in and the finish is still being saved: the layer waits for it. */
   onFinishing(view: RunView): void;
+  /** How many of its questions are answered (activities graded one at a time). */
+  onProgress?(answered: number, total: number): void;
   onExit(): void;
-  onError(text: string): void;
+  /** `limit`: the plan's questions are used up, so trying again would only fail again. */
+  onError(text: string, limit?: boolean): void;
 };
 
 export function RunPlay(props: RunPlayProps) {
@@ -87,6 +91,7 @@ function InstantPlay({
   secondChances = 0,
   onFinished,
   onFinishing,
+  onProgress,
   onExit,
   onError,
 }: RunPlayProps) {
@@ -124,6 +129,12 @@ function InstantPlay({
   const endless = isEndless(shown);
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const remix = useRemixHere(shown.id);
+  const answered = Object.keys(reviews).length;
+  const tell = useRef(onProgress);
+  useEffect(() => {
+    tell.current = onProgress;
+  });
+  useEffect(() => tell.current?.(answered, section.total), [answered, section.total]);
 
   async function submit(questionId: string, answer: string) {
     if (busy.current || after || !answer.trim()) return;
@@ -136,9 +147,16 @@ function InstantPlay({
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
         usedHint: hints.used(questionId),
       });
-      if (!saved.ok) return onError(saved.error);
-      setExtra((old) => ({ ...old, [questionId]: saved.value.review }));
-      setAfter(saved.value.view);
+      if (!saved.ok)
+        return onError(
+          // an endless run left at the limit is still open: it goes on from here on Pro
+          saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
+          saved.limit
+        );
+      const graded = saved.value;
+      if (isClose(graded)) return "close";
+      setExtra((old) => ({ ...old, [questionId]: graded.review }));
+      setAfter(graded.view);
       keepFeedback(shown.id, questionId);
     } catch {
       onError("We could not reach Karman. Check your connection and try again.");
@@ -316,7 +334,7 @@ function TimedPlay({
           ])
         ),
       });
-      if (!done.ok) return onError(done.error);
+      if (!done.ok) return onError(done.error, done.limit);
       clearWorkspaces(attemptKey);
       answers.forget();
       if (done.value.completedAt) onFinished(done.value);

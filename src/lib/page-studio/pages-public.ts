@@ -1,5 +1,6 @@
 // The marketing site, sign-up and start, the student portal, and its quizzes and tests: half of the
 // Page Studio's page list (see inventory.ts for what each field means).
+import { HELD_PAGES } from "@/components/site/routes";
 import type { StudioPage } from "./inventory";
 
 const S = "src/app/(site)";
@@ -13,7 +14,7 @@ function site(id: string, title: string, path: string, dir: string, hint?: strin
     path,
     file: `${S}${dir}/page.tsx`,
     as: "visitor",
-    hint,
+    hint: HELD_PAGES.includes(path) ? "Not open to visitors yet" : hint,
   };
 }
 
@@ -36,11 +37,64 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("private", "Private tutoring", "/private-tutoring", "/private-tutoring"),
   site("pricing", "Pricing", "/pricing", "/pricing"),
   site("guarantee", "Guarantee", "/guarantee", "/guarantee"),
+  site("free-test", "Free practice test", "/free-practice-test", "/free-practice-test"),
+  site(
+    "college-scores",
+    "College SAT scores",
+    "/sat-scores-for-colleges",
+    "/sat-scores-for-colleges"
+  ),
+  site(
+    "sat-scores-florida",
+    "What a score is worth in Florida",
+    "/sat-scores/florida",
+    "/sat-scores/florida"
+  ),
+  site(
+    "sat-scores-south-carolina",
+    "What a score is worth in South Carolina",
+    "/sat-scores/south-carolina",
+    "/sat-scores/south-carolina"
+  ),
+  site(
+    "sat-scores-west-virginia",
+    "What a score is worth in West Virginia",
+    "/sat-scores/west-virginia",
+    "/sat-scores/west-virginia"
+  ),
+  site("sat-prep", "SAT prep outside the U.S.", "/sat-prep", "/sat-prep"),
+  site(
+    "sat-prep-country",
+    "SAT prep in a country (Kenya shown)",
+    "/sat-prep/kenya",
+    "/sat-prep/[country]",
+    "The same page for each country: its facts are its own"
+  ),
+  site(
+    "sat-prep-language",
+    "SAT prep in a country, in its own language (Bangla shown)",
+    "/sat-prep/bangladesh/bn",
+    "/sat-prep/[country]/[lang]"
+  ),
+  site(
+    "us-universities-guide",
+    "Admissions guide for a country (Pakistan shown)",
+    "/sat-prep/pakistan/us-universities",
+    "/sat-prep/[country]/us-universities"
+  ),
+  site(
+    "us-universities-guide-language",
+    "Admissions guide for a country, in its own language (Bangla shown)",
+    "/sat-prep/bangladesh/bn/us-universities",
+    "/sat-prep/[country]/[lang]/us-universities"
+  ),
   site("faq", "FAQ", "/faq", "/faq"),
   site("about", "About", "/about", "/about"),
   site("research", "Research", "/research", "/research"),
   site("schools", "For schools", "/schools", "/schools"),
   site("tutors", "For tutors", "/for-tutors", "/for-tutors"),
+  site("teach", "Teach at Karman", "/teach", "/teach"),
+  site("contact", "Contact", "/contact", "/contact"),
   site("call", "Book a free call", "/call", "/call"),
   site("reserve", "Reserve a cohort seat", "/reserve", "/reserve"),
   site(
@@ -91,6 +145,14 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/auth/sign-up/[[...sign-up]]/page.tsx",
     as: "visitor",
     hint: "Signed in, it may send you on to your portal",
+  },
+  {
+    id: "start.first-test",
+    area: "start",
+    title: "Your first test (after the free test page's sign-up)",
+    path: "/onboarding/first-test",
+    file: "src/app/onboarding/first-test/page.tsx",
+    as: "student",
   },
   {
     id: "start.onboarding",

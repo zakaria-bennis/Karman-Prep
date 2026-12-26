@@ -10,7 +10,7 @@ import { PLACE_NAMES } from "@/lib/places/today";
 
 export const metadata = pageMeta(
   ROUTES.credits,
-  "Karman Prep: Picture credits",
+  "Picture credits | Karman Prep",
   "Where the landscapes in Karman's portal come from, and who made the pictures on the website."
 );
 
@@ -28,7 +28,7 @@ const surveys: [string, Survey][] = Object.entries(SURVEYS).filter(([k]) =>
 
 export default function CreditsPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="credits" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Picture credits"
         intro={

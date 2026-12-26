@@ -125,7 +125,7 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
                 <li key={s.label}>
                   <span>{s.label}</span>
                   <span className={styles.rowEnd}>
-                    {raised.has(s.label) && <Pill tone="good">Proficient</Pill>}
+                    {raised.has(s.label) && <Pill tone="good">Platinum</Pill>}
                     {/* one question on its own is never shown right or wrong */}
                     <b className={styles.rowCount}>
                       {s.answered >= COUNTED

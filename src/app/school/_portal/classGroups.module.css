@@ -1,0 +1,238 @@
+/* The class standing in groups, and what a name or an area opens (ClassGroups.tsx). */
+.look {
+  gap: 20px;
+}
+
+.said {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.said.said h2 {
+  font: 400 clamp(32px, 4vw, 56px) / 1.08 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.said p {
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.groups {
+  display: grid;
+  gap: 24px;
+}
+
+.groups section {
+  min-width: 0;
+}
+
+.groups h3 {
+  margin-bottom: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.groups h3 span {
+  margin-left: 4px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.groups ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.groups li,
+.groups li button {
+  height: 100%;
+}
+
+.groups[data-by="skills"] ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.groups button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--r-lens);
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  transition: transform var(--t-press) var(--out);
+}
+
+.groups button:active {
+  transform: scale(0.97);
+}
+
+.groups button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.groups b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* on a phone two stand side by side, the number under the name */
+@media (max-width: 719px) {
+  .groups button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+  .groups b {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 960px) {
+  .groups {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .groups section {
+    grid-column: span var(--wide);
+  }
+  .groups section + section {
+    padding-left: 12px;
+  }
+  .groups ul {
+    grid-template-columns: none;
+    grid-template-rows: repeat(var(--tall), auto);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+.work {
+  justify-self: start;
+}
+
+/* ---- a student, an area: in their sheet ---- */
+.facts {
+  display: grid;
+  margin: 0 0 20px;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--track);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.facts div:first-child {
+  border-top: 0;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.skills {
+  /* yellow is for buttons: a bar takes the skills' own colour */
+  --go: var(--p1);
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 104px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-top: 1px solid var(--track);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.skills li:first-child {
+  border-top: 0;
+}
+
+.skills small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.does {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.does .last {
+  margin-left: auto;
+}
+
+@media (max-width: 479px) {
+  .skills li {
+    grid-template-columns: minmax(0, 1fr) 48px 88px;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .groups button:active {
+    transform: none;
+  }
+}
+
+/* on a phone the name and the two buttons share one line, so the answer comes sooner; a name longer
+   than two lines ends in "…" (it is whole in Settings). The smallest phones have no room for that */
+@media (min-width: 375px) and (max-width: 719px) {
+  .page > header {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .page > header > :last-child {
+    flex: none;
+  }
+
+  .page.page > header h1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* and there the four questions share the width, so none is out of sight */
+@media (max-width: 374px) {
+  .look > [role="group"] {
+    justify-self: stretch;
+  }
+
+  .look > [role="group"] > button {
+    flex: 1 1 auto;
+    padding-inline: 2px;
+  }
+}

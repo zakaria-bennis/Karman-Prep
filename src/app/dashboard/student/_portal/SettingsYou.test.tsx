@@ -20,9 +20,11 @@ vi.mock("@/lib/portal/sat-dates-actions", () => ({
   actionSatDates: m.read,
   actionSaveSatDates: m.save,
 }));
-vi.mock("./portalData", () => ({
-  usePortalData: () => ({ satDates: ["2026-12-05", "2027-03-06", "2027-05-01"] }),
-}));
+vi.mock("./portalData", () => {
+  // the same student at every redraw, as in the app: a new one each time read the old dates over the saved ones
+  const student = { satDates: ["2026-12-05", "2027-03-06", "2027-05-01"] };
+  return { usePortalData: () => student };
+});
 vi.mock("./SettingsScores", () => ({ ScoreReports: () => null }));
 vi.mock("./shellBits", () => ({ Me: () => null }));
 vi.mock("./settingsStore", async (real) => ({

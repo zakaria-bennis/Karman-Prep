@@ -58,9 +58,8 @@ type Props = {
   guided: boolean;
   welcome: boolean;
   entering: boolean;
-  /** The first-run tour is this student's: the challenge's banner waits until it is over. */
+  /** The first-run tour is this student's: the challenge's opening waits until it is over. */
   tours: boolean;
-  intro: number;
   examOpen: boolean;
   extraTime: ComponentProps<typeof Progress>["extraTime"];
   free: boolean;
@@ -106,7 +105,6 @@ export const ShellPage = memo(function ShellPage({
   welcome,
   entering,
   tours,
-  intro,
   examOpen,
   extraTime,
   free,
@@ -211,12 +209,21 @@ export const ShellPage = memo(function ShellPage({
           </button>
         )}
       </div>
-      {!welcome && !entering && <StreakSaverAsk />}
+      {!welcome && !entering && <StreakSaverAsk tours={tours} />}
       {page === "library" && !section && (
-        <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
+        <LibraryHero
+          onPick={setSection}
+          onSkill={(from, next) => {
+            dir.current = 1;
+            setSection(from);
+            setDomain(next.domain);
+            setSkill(next);
+          }}
+          onReady={() => setHeld(null)}
+        />
       )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
-        <LibraryChallenge intro={intro} tours={tours} />
+        <LibraryChallenge tours={tours} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (
@@ -310,14 +317,15 @@ export const ShellPage = memo(function ShellPage({
         {view === "homework" && !welcome && !entering && mounted && (
           <Homework
             examOpen={examOpen}
-            intro={intro}
             tours={tours}
             onTrail={setTrail}
             planned={menu.today === true}
           />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
-        {view === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}
+        {view === "rewards" && !unread && (
+          <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
+        )}
         {view === "account" && (
           <Settings
             rail={railNow}

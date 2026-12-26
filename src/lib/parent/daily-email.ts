@@ -40,7 +40,7 @@ type Read = Pick<PortalData, "homework" | "today" | "prefs" | "skills" | "streak
 
 /** Right on this many of ten, over this many questions, is worth telling. */
 const GOOD_SKILL = { right: 0.8, questions: 5 };
-/** Days in a row of the Challenge that count as a win. */
+/** A streak this long counts as a win. */
 const STREAK = 3;
 
 function winOf(
@@ -57,14 +57,14 @@ function winOf(
   if (exam?.best) return `${exam.score} on today's exam, the best score yet. ${mended}`.trim();
   if (mended) return mended;
   const up = raised(runs, (name) => data.skills[name]?.level).filter((r) => r.day === report.day);
-  if (up.length === 1) return `${up[0].name} is now Proficient.`;
-  if (up.length > 1) return `${up.length} skills are now Proficient.`;
+  if (up.length === 1) return `${up[0].name} reached Platinum, the top level.`;
+  if (up.length > 1) return `${up.length} skills reached Platinum, the top level.`;
   const best = report.skills
     .filter((s) => s.answered >= GOOD_SKILL.questions && s.correct / s.answered >= GOOD_SKILL.right)
     .sort((a, b) => b.correct / b.answered - a.correct / a.answered || b.answered - a.answered)[0];
   if (best) return `${best.correct} of ${best.answered} right on ${best.label}.`;
-  if (report.isToday && data.today.challengeDone && data.streak >= STREAK)
-    return `The Challenge, ${data.streak} days in a row.`;
+  if (report.isToday && data.today.kept && data.streak >= STREAK)
+    return `A ${data.streak} day streak.`;
   return null;
 }
 

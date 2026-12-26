@@ -8,8 +8,10 @@
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
+import { streaks } from "@/lib/student/streak";
 import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
 import { addDayKey } from "@/lib/dates/calendar-days";
+import { examDays, predictionOf, type ScoredExam } from "./predicted";
 
 export interface ProgressAnswer {
   at: string | number;
@@ -27,17 +29,9 @@ export interface ProgressInput {
   counted?: readonly ProgressAnswer[];
   /** Full-length exams and diagnostics that gave a predicted score. `right` and `asked` are added to
    *  the day only for an exam whose answers are not in `counted` (an old run or a diagnostic). */
-  exams: readonly {
-    at: string;
-    total: number;
-    rw?: number;
-    math?: number;
-    right?: number;
-    asked?: number;
-    /** Its number in exam_forms, for an exam taken from the forms. */
-    form?: number;
-    mended?: Exam["mended"];
-  }[];
+  exams: readonly ScoredExam[];
+  /** The days that count for the streak (src/lib/student/kept-days.ts). */
+  kept: readonly string[];
   /** Days (YYYY-MM-DD) with a finished Daily 10. */
   dailyDays: readonly string[];
   /** Days with a challenge question answered. */
@@ -48,9 +42,9 @@ export interface ProgressInput {
   bursts: readonly string[];
   /** The test date the student entered (YYYY-MM-DD), if any. */
   testDate: string | null;
-  /** Proficient skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
+  /** Platinum skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
   proficientAt: (answers: readonly ProgressAnswer[], atMs: number) => number;
-  /** Proficient skills today, as the Library counts them. */
+  /** Platinum skills today, as the Library counts them. */
   proficientNow: number;
 }
 
@@ -122,24 +116,25 @@ export function buildStudent(input: ProgressInput): Student {
   for (const at of input.bursts) if (log[indexOf(at)]) log[indexOf(at)].fives++;
 
   const examList: Exam[] = [];
-  for (const e of exams) {
+  for (const e of examDays(exams, input.nowMs)) {
     const day = indexOf(e.at);
-    if (!log[day]) continue;
     const exam: Exam = { day, score: e.total };
     if (e.rw !== undefined && e.math !== undefined) Object.assign(exam, { rw: e.rw, math: e.math });
     if (e.form !== undefined) exam.form = e.form;
     if (e.mended) exam.mended = e.mended;
-    // two on one day: the later one stands
-    const same = examList.findIndex((x) => x.day === day);
-    if (same >= 0) examList[same] = exam;
-    else examList.push(exam);
+    examList.push(exam);
     log[day].exam = examList.length;
     log[day].examForm = e.form;
-    log[day].questions += e.asked ?? 0;
-    log[day].correct += e.right ?? 0;
+  }
+  // every exam's questions were answered, also those of the earlier one of a day
+  for (const e of exams) {
+    const l = log[indexOf(e.at)];
+    if (!l) continue;
+    l.questions += e.asked ?? 0;
+    l.correct += e.right ?? 0;
   }
 
-  // Proficient skills at the end of each day, worked out again only on days with answers
+  // Platinum skills at the end of each day, worked out again only on days with answers
   let upTo = 0;
   let count = 0;
   for (const l of log) {
@@ -160,9 +155,10 @@ export function buildStudent(input: ProgressInput): Student {
     // the day this record counts to, read for this request: the portal dates every day of the log
     // from it (progressData.ts todayOf), so the server's page and the browser agree
     today,
+    streak: streaks(input.kept, today),
     exams: examList,
-    // a prediction needs two exams (progressData.ts); until then there is none to show
-    now: examList.length >= 2 ? examList[examList.length - 1].score : 0,
+    // a prediction needs two exams (predicted.ts); until then there is none to show
+    now: predictionOf(exams, input.nowMs).now ?? 0,
     testIn,
     blank:
       answers.length === 0 && !input.counted?.length && examList.length === 0 ? true : undefined,

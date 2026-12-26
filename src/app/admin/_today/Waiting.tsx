@@ -40,6 +40,7 @@ const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "start",
   "seat",
   "tutor",
+  "apply",
   "chat",
 ]);
 

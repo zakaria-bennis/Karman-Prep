@@ -212,35 +212,13 @@
   transform: scale(0.96);
   transition-duration: var(--t-press);
 }
-/* the light and dark switch: one round, frosted button pinned to the bottom right corner of every page, so
-   it is always at hand and the bar stays clear (founder, 2026-11-13) */
-.ks .theme {
+/* the light and dark switch (SunMoonSwitch.tsx), in the bottom right corner of every page, so it is always at
+   hand and the bar stays clear (founder, 2026-11-13) */
+.ks .theme.theme.theme {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 110;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border-radius: 50%;
-  color: #1d1a22;
-  background: rgba(255, 250, 243, 0.78);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(29, 26, 34, 0.2),
-    0 6px 18px rgba(0, 0, 0, 0.16);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  cursor: pointer;
-}
-.ks[data-mode="dark"] .theme {
-  color: #fffaf3;
-  background: rgba(29, 26, 34, 0.66);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 250, 243, 0.3),
-    0 6px 18px rgba(0, 0, 0, 0.3);
 }
 /* on a phone the cookie note fills the bottom of the screen: the switch waits until the note is answered */
 @media (max-width: 699px) {
@@ -696,87 +674,6 @@
   .ks .turn .iphone {
     --pw: min(62vw, 280px);
   }
-}
-
-/* footer */
-.ks .ft {
-  position: relative;
-  z-index: 1;
-  background: var(--night);
-  color: #c9c4ba;
-  padding: 72px var(--gutter) 40px;
-}
-.ks .ft .mark {
-  color: #fff;
-}
-.ks .ft .cols {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 32px;
-  max-width: var(--max);
-  margin: 0 auto;
-}
-.ks .ft nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 32px 56px;
-}
-.ks .ft .col {
-  display: grid;
-  align-content: start;
-}
-.ks .ft .col .h {
-  color: #fff;
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-.ks .ft .col a {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: 15px;
-  transition: color 0.2s;
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .ft .col a:hover {
-    color: var(--marigold);
-  }
-}
-/* the bottom row: the email, Karman's pages elsewhere and, on the home page, the switch and the still button */
-.ks .ft .ft-in {
-  max-width: var(--max);
-  margin: 0 auto;
-}
-.ks .ft .ft-base {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 34px;
-  margin-top: 40px;
-  padding-top: 20px;
-  border-top: 1px solid #222;
-  font-size: 15px;
-}
-.ks .ft .ft-base a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-.ks .ft .ft-social {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 22px;
-}
-/* the trademark line, in fine print at the very bottom of every page */
-.ks .ft .ft-fine {
-  margin: 10px 0 0;
-  padding: 0 58px 0 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: #8c877e;
 }
 
 /* ---------- one reveal everywhere: rise a little and fade in, once ---------- */

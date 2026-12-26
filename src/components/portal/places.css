@@ -5,7 +5,8 @@
  * scripts/dev/place-stills.mjs. The page's root names today's four pictures before the first paint
  * (lib/themes/portal-mode.ts, `--still-*`); with none, the first place's.
  */
-.kp-place {
+/* both names, so it wins over the plain .kp-backdrop color (portal.css) whichever file the page loads last */
+.kp-backdrop.kp-place {
   --place-day: var(--still-day, url("/places/winter-valley/still-day.webp"));
   --place-night: var(--still-night, url("/places/winter-valley/still-night.webp"));
   background: var(--place-day) center / cover no-repeat;
@@ -15,7 +16,7 @@
   background-image: var(--place-night);
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  .kp-place {
+  .kp-backdrop.kp-place {
     --place-day: var(--still-day-phone, url("/places/winter-valley/still-day-phone.webp"));
     --place-night: var(--still-night-phone, url("/places/winter-valley/still-night-phone.webp"));
   }

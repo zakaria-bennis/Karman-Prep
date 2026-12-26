@@ -166,6 +166,34 @@
     inset 0 0 0 1px var(--glass-edge);
 }
 
+/* a class's settings: a word, and on a phone its picture, beside the class's name */
+.gear svg {
+  display: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+@media (max-width: 719px) {
+  .frame .gear {
+    width: 44px;
+    padding: 0;
+  }
+
+  .gear svg {
+    display: block;
+  }
+
+  .gear span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* a page with one thing to say: a small panel in the middle of the sky, not a sheet of empty glass */
 .frame .hollow {
   align-content: center;
@@ -236,12 +264,6 @@
 .inline .input {
   flex: 1 1 200px;
   width: auto;
-}
-
-.center {
-  display: flex;
-  justify-content: center;
-  padding-top: 12px;
 }
 
 /* ---- words ---- */
@@ -333,70 +355,6 @@
 .chev {
   opacity: 0.75;
   transition: transform var(--t-ui) var(--bounce);
-}
-
-/* ---- the seven days: the squares of the student's own calendar, darker the more they did ---- */
-.days {
-  display: flex;
-  gap: 4px;
-}
-
-.days > span {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-
-.days small {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.days i {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  background: var(--track);
-}
-
-.days i[data-heat="1"] {
-  background: var(--p1);
-}
-
-.days i[data-heat="2"] {
-  background: var(--p2);
-}
-
-.days i[data-heat="3"] {
-  background: var(--p3);
-}
-
-.days:has(small) {
-  gap: 6px;
-}
-
-.days:has(small) i {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-}
-
-/* ---- right or missed, a square each ---- */
-.tries {
-  display: flex;
-  gap: 4px;
-}
-
-.tries i {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  background: var(--down);
-}
-
-.tries i[data-right="true"] {
-  background: var(--p2);
 }
 
 /* ---- how many have done it: a small ring round the number ---- */

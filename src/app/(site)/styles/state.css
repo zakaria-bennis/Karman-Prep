@@ -1,0 +1,438 @@
+/* The state pages (components/site/states): what an SAT score is worth in one state. The glass, ink and type are
+   the search pages' (search.css); what is here is the layout that leaves the state's own world in view, the
+   class switch, the universities and the water line and the empty stretch where the page rises into Karman's valley. */
+
+/* the scene carries the words itself: the valley's mist would only gray the water */
+.ks .st .pg-hero > .mist,
+.ks .st .pg-sect:not(:has(.sp-end)) > .mist {
+  display: none;
+}
+.ks .st .sp {
+  --sp-soft: #2f4a4d;
+  --sp-pane: rgb(247 255 253 / 0.86);
+  --st-sea: rgb(24 140 150 / 0.2);
+  --st-edge: #12808a;
+}
+.ks[data-mode="dark"] .st .sp {
+  --sp-soft: #bdd6e2;
+  --sp-pane: rgb(9 27 45 / 0.8);
+  --st-sea: rgb(74 176 200 / 0.24);
+  --st-edge: #a9ecf5;
+}
+
+/* the wash behind the menu (painted.css) is the scene's own color until the page comes out of it */
+.ks:has(.st-florida):not([data-above]) {
+  --wash: #92d6d4;
+}
+.ks .st-florida {
+  --haze: #92d6d4;
+}
+.ks[data-mode="dark"] .st-florida {
+  --haze: #1b3c5e;
+}
+.ks[data-mode="dark"]:has(.st-florida):not([data-above]) {
+  --wash: #1b3c5e;
+}
+
+/* a soft haze of the same color behind the words that stand in the open scene */
+.ks .st :is(.sp-say, .sp-source, .sp-open > :is(h1, .sp-lede), section > h2) {
+  text-shadow:
+    0 0 3px var(--haze),
+    0 0 10px var(--haze),
+    0 0 20px color-mix(in srgb, var(--haze) 85%, transparent),
+    0 0 38px color-mix(in srgb, var(--haze) 60%, transparent);
+}
+.ks .st :is(.sp-say, p.sp-source) {
+  position: relative;
+  text-wrap: balance;
+}
+.ks .st :is(.sp-say, p.sp-source)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -26px -40px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 90%, transparent);
+  filter: blur(26px);
+}
+
+/* the opening keeps to the left, and the right side belongs to the scene */
+.ks .st .sp-open {
+  justify-items: start;
+}
+.ks .st .sp-open h1 {
+  max-width: 11.5em;
+  text-align: start;
+}
+.ks .st .sp-lede {
+  max-width: 30em;
+  text-align: start;
+  text-wrap: pretty;
+}
+.ks .st .spa {
+  width: min(500px, 100%);
+  gap: 10px;
+  padding: 22px 28px 14px;
+}
+.ks .st .spa-score {
+  gap: 0;
+}
+.ks .st .spa-score input:not([type="range"]) {
+  font-size: clamp(60px, 5vw, 76px);
+}
+.ks .st .spa > p {
+  min-height: 4.5em;
+  text-wrap: pretty;
+}
+.ks .st-class {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ks .st-class legend {
+  float: left;
+  margin-inline-end: 10px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .st-class input {
+  position: absolute;
+  opacity: 0;
+}
+.ks .st-class span {
+  display: grid;
+  place-items: center;
+  min-width: 78px;
+  min-height: 44px;
+  border-radius: 13px;
+  background: var(--sp-tray);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.ks .st-class input:checked + span {
+  background: var(--ink);
+  color: #fffaf3;
+}
+.ks[data-mode="dark"] .st-class input:checked + span {
+  color: #17151c;
+}
+.ks .st-class input:focus-visible + span {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---- the two scholarships ---- */
+.ks .st-table {
+  width: 100%;
+  padding: 14px 32px 28px;
+}
+.ks .st-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .st-table :is(th, td) {
+  width: 34%;
+  padding: 15px 20px 15px 0;
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+}
+.ks .st-table thead th {
+  font-size: 21px;
+  font-weight: 750;
+}
+.ks .st-table tbody th {
+  width: 32%;
+  color: var(--sp-soft);
+}
+.ks .st-table tbody tr {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .st-table tbody tr:nth-child(-n + 3) td {
+  font-size: 21px;
+  font-weight: 750;
+}
+.ks .st-table > p {
+  max-width: 46em;
+  margin-top: 16px;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+/* ---- the universities: the water is the score ---- */
+.ks .st-reach {
+  width: 100%;
+  overflow: hidden;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .st-mine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 17.5em;
+  grid-template-areas: "label label says" "score slide plan";
+  column-gap: 36px;
+  align-items: center;
+  padding: 26px 32px 18px;
+}
+.ks .st-mine label {
+  grid-area: label;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .st-mine output {
+  grid-area: score;
+  min-width: 2.35em;
+  /* the big digits start under the words, not a hair to their right */
+  margin-left: -0.05em;
+  font-size: clamp(56px, 5vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.ks .st-mine input {
+  grid-area: slide;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.ks .st-mine input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.ks .st-mine > p {
+  grid-area: says;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.ks .st .st-mine .spa-row {
+  display: inline-flex;
+  align-items: center;
+  grid-area: plan;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.ks .st-mine .spa-row svg {
+  width: 17px;
+  height: 17px;
+}
+.ks .st-water {
+  --row: 4.4rem;
+  --gap: 4.5rem;
+  position: relative;
+  overflow: hidden;
+  padding: 10px 0 8px;
+}
+.ks .st-water ul {
+  position: relative;
+  height: calc(var(--row) * var(--of) + var(--gap));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks .st-water li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8em 9.5em;
+  gap: 20px;
+  align-items: center;
+  height: var(--row);
+  padding: 0 32px;
+  font-size: 17px;
+}
+/* the rows the score has reached make room for the line, and sit under it */
+.ks .st-water li[data-under] {
+  transform: translateY(var(--gap));
+}
+.ks .st .st-water li > a {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-self: start;
+  text-decoration: none;
+}
+.ks .st-name {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.ks .st-logo {
+  display: block;
+  width: calc(var(--wide) * 1px);
+  height: auto;
+}
+.ks:not([data-mode="dark"]) .st-logo.at-night,
+.ks[data-mode="dark"] .st-logo.by-day {
+  display: none;
+}
+.ks .st-water li > b {
+  font-weight: 750;
+}
+.ks .st-water li > span {
+  color: var(--sp-soft);
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks .st-water li[data-under] > span {
+  color: var(--ink);
+}
+.ks .st-line {
+  position: absolute;
+  inset: 10px 0 auto;
+  height: 200%;
+  transform: translateY(calc(var(--row) * var(--above)));
+}
+.ks .st-line > span {
+  display: flex;
+  align-items: flex-end;
+  height: 2.6rem;
+  padding: 0 32px 0.5rem;
+  font-size: 17px;
+  font-weight: 750;
+}
+/* the water, and its moving edge */
+.ks .st-line > i {
+  position: absolute;
+  inset: 2.6rem 0 0;
+  background: var(--st-sea);
+}
+.ks .st-line > i::before,
+.ks .st-line > i::after {
+  content: "";
+  position: absolute;
+  inset: -8px -120px auto 0;
+  height: 8px;
+  background: var(--st-sea);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8'%3E%3Cpath d='M0 5C20 5 30 2 50 2S95 6 120 5V8H0Z'/%3E%3C/svg%3E")
+    0 0 / 120px 8px repeat-x;
+}
+.ks .st-line > i::after {
+  background: var(--st-edge);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8'%3E%3Cpath d='M0 5C20 5 30 2 50 2S95 6 120 5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks .st-line,
+  .ks .st-water li {
+    transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .ks:not(.still-motion) .st-line > i::before,
+  .ks:not(.still-motion) .st-line > i::after {
+    animation: st-swell 7s linear infinite;
+  }
+}
+@keyframes st-swell {
+  to {
+    transform: translateX(-120px);
+  }
+}
+.ks .st .sp-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-end: 18px;
+}
+
+/* the page's empty stretch: the water line comes down over it, and the valley stands above */
+.ks .st-rise {
+  height: 105svh;
+}
+/* the last words come up out of the water as the valley opens, not after it */
+.ks .st-rise + section {
+  margin-top: -46svh;
+}
+
+@media (max-width: 900px) {
+  .ks .st-mine {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "label label" "score slide" "says says" "plan plan";
+    column-gap: 22px;
+  }
+}
+/* a tablet held upright: the opening fills the screen, and the manatee swims under the score box */
+@media (min-width: 641px) and (max-width: 1100px) and (orientation: portrait) {
+  .ks .st .pg-hero {
+    align-content: start;
+    min-height: 100svh;
+  }
+}
+@media (max-width: 640px) {
+  /* the words come first, then a clear view of the scene, then the score */
+  .ks .st .pg-hero .spa {
+    margin-top: 40svh;
+  }
+  .ks .st-mine {
+    padding: 18px 20px 8px;
+  }
+  .ks .st-mine output {
+    font-size: 52px;
+  }
+  /* the numbers stand under the logo, clear of the light switch in the corner of the screen */
+  .ks .st-water {
+    --row: 6.4rem;
+  }
+  .ks .st-water li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    padding: 10px 20px;
+  }
+  .ks .st .st-water li > a {
+    grid-column: 1 / -1;
+    align-items: flex-end;
+  }
+  .ks .st-water .st-logo {
+    width: calc(var(--wide) * 0.86px);
+  }
+  .ks .st-line > span {
+    padding-inline: 20px;
+  }
+  .ks .st-table {
+    padding: 10px 18px 22px;
+  }
+  .ks .st-table :is(th, td) {
+    padding: 13px 10px 13px 0;
+    font-size: 16px;
+  }
+  .ks .st-table thead th {
+    font-size: 17px;
+  }
+  .ks .st-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ks .st-table thead tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ks .st-table thead td {
+    display: none;
+  }
+  .ks .st-table tbody :is(th, td),
+  .ks .st-table thead th {
+    width: auto;
+  }
+  .ks .st-table tbody th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    font-size: 15px;
+  }
+  .ks .st-table tbody td {
+    padding-top: 4px;
+  }
+  .ks .st-table tbody tr:nth-child(-n + 3) td {
+    font-size: 19px;
+  }
+}

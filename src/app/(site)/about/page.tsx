@@ -6,7 +6,7 @@ import { ROUTES } from "@/components/site/routes";
 
 export const metadata = pageMeta(
   ROUTES.about,
-  "Karman Prep: About",
+  "About Karman Prep: SAT tutoring parents can follow",
   "Karman prints every rule of its guarantee where you can read it, and shows parents and tutors every answer a student gives."
 );
 
@@ -14,7 +14,7 @@ export const metadata = pageMeta(
    flies the stretch after the SAT Program's, from the last of the valleys into the late afternoon. */
 export default function AboutPage() {
   return (
-    <SitePage kind="lit" className={litFonts}>
+    <SitePage kind="lit" next="about" className={litFonts}>
       <AboutSections />
     </SitePage>
   );

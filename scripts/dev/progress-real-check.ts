@@ -11,7 +11,7 @@
  */
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { activity, streak } from "@/app/dashboard/student/_portal/progressData";
+import { activity, streakOf } from "@/app/dashboard/student/_portal/progressData";
 import { ledger, clock, minSec } from "@/app/dashboard/student/_portal/progressStats";
 import { buildStudent, type ProgressInput } from "@/lib/portal/progress";
 import {
@@ -104,6 +104,7 @@ async function main() {
       seconds: p.response_time_seconds ?? 0,
     })),
     exams: [],
+    kept: [],
     dailyDays: [],
     challengeDays: [],
     sets: [],
@@ -159,14 +160,14 @@ async function main() {
       String(last("exams")),
       `${card.questions} questions`,
       `${clock(card.minutes)} invested`,
-      `${streak(log)} day streak`,
+      `${streakOf(s, log).current} day streak`,
       card.challenge ? "yes" : "no",
     ];
   };
   const names = [
     "Time invested",
     "Questions answered",
-    "Skills Proficient",
+    "Platinum skills",
     "Pacing",
     "Days practiced",
     "Exams taken",

@@ -1,6 +1,6 @@
 "use client";
 
-// The challenge question's picture, the whole of its banner: the fox as a hero, flying through the
+// The challenge question's picture, the whole of its way in: the fox as a hero, flying through the
 // city with his cape streaming behind him (founder, 2026-11-16). By night the city is lit under a
 // moon and stars; by day it stands in a bright sky. The city is four depths that slide past at four
 // speeds, the nearest (the rooftops he skims) passing in front of him, so he is in among the
