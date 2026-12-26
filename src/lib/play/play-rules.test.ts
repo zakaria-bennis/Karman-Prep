@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { answerCoins, coinsFor, COIN_STAND_INS } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
-import { aimed, bestRun, dailyMoves, setAnswersOf, setMove } from "./mastery";
+import {
+  aimed,
+  bestRun,
+  dailyMoves,
+  setAnswersOf,
+  setMove,
+  standingCounts,
+  standingOf,
+} from "./mastery";
 import type { Level72 } from "./types";
 
 const oks = (pattern: string) => [...pattern].map((c) => ({ ok: c === "1" }));
@@ -63,28 +71,69 @@ describe("the study plan's easier and harder sets", () => {
 describe("Daily 10 moves", () => {
   const levels: Record<string, Level72> = { a: 0, b: 1, c: 2, d: 3, e: 4 };
   const of = (id: string) => levels[id] ?? 0;
-  it("all right moves a skill up one; any miss moves it down one, never below Bronze", () => {
-    const moves = dailyMoves(of, [
-      { skillId: "a", ok: true },
-      { skillId: "b", ok: false },
-      { skillId: "c", ok: false },
-      { skillId: "d", ok: true },
-      { skillId: "d", ok: true },
+  const risky = { atRisk: () => true };
+  const one = (skillId: string, ok: boolean) => [{ skillId, ok }];
+
+  it("all right moves a skill up one, to Gold at most: Platinum is a set's alone", () => {
+    expect(dailyMoves(of, one("b", true))).toEqual([{ skillId: "b", from: 1, to: 2 }]);
+    expect(dailyMoves(of, one("d", true))).toEqual([]);
+    expect(dailyMoves(of, one("e", true))).toEqual([]);
+  });
+  it("warns first: a miss keeps Silver, Gold and Platinum and puts them at risk (founder, 2026-12-25)", () => {
+    for (const [id, level] of [
+      ["c", 2],
+      ["d", 3],
+      ["e", 4],
+    ] as const)
+      expect(dailyMoves(of, one(id, false))).toEqual([
+        { skillId: id, from: level, to: level, risk: "at" },
+      ]);
+    expect(dailyMoves(of, one("b", false))).toEqual([]);
+  });
+  it("a miss at risk takes the level down one, and the lower level starts safe", () => {
+    expect(dailyMoves(of, one("e", false), risky)).toEqual([{ skillId: "e", from: 4, to: 3 }]);
+    expect(dailyMoves(of, one("c", false), risky)).toEqual([{ skillId: "c", from: 2, to: 1 }]);
+  });
+  it("a right answer at risk only clears the warning", () => {
+    expect(dailyMoves(of, one("c", true), risky)).toEqual([
+      { skillId: "c", from: 2, to: 2, risk: "saved" },
     ]);
-    expect(moves).toEqual([
+  });
+  it("two misses in one ten are one warning", () => {
+    expect(dailyMoves(of, [...one("e", false), ...one("e", false)])).toEqual([
+      { skillId: "e", from: 4, to: 4, risk: "at" },
+    ]);
+  });
+  it("Bronze takes 3 right in a row here too, with the answers before this ten counted", () => {
+    expect(dailyMoves(of, one("a", true))).toEqual([]);
+    expect(dailyMoves(of, one("a", false), { earned: () => true })).toEqual([]);
+    expect(dailyMoves(of, one("a", true), { earned: () => true })).toEqual([
       { skillId: "a", from: 0, to: 1 },
-      { skillId: "c", from: 2, to: 1 },
     ]);
   });
-  it("never makes Platinum, and a miss takes Platinum down to Gold", () => {
-    expect(dailyMoves(of, [{ skillId: "d", ok: true }])).toEqual([]);
-    expect(dailyMoves(of, [{ skillId: "e", ok: true }])).toEqual([]);
-    expect(dailyMoves(of, [{ skillId: "e", ok: false }])).toEqual([
-      { skillId: "e", from: 4, to: 3 },
-    ]);
+});
+
+describe("a set and a level at risk", () => {
+  it("clears it with the run that earns the level, or with a level up", () => {
+    expect(setMove(4, oks("11111100"), true).clears).toBe(true);
+    expect(setMove(4, oks("11111011"), true).clears).toBe(false);
+    expect(setMove(2, oks("11110000"), true).clears).toBe(true);
+    expect(setMove(2, oks("11111000"), true)).toMatchObject({ to: 3, clears: true });
+    // half a set, or an easier one for Gold, clears nothing
+    expect(setMove(4, oks("111111"), false).clears).toBe(false);
+    expect(setMove(3, oks("11111111"), true, "easier").clears).toBe(false);
   });
-  it("a Not started skill stays put on a miss", () => {
-    expect(dailyMoves(of, [{ skillId: "a", ok: false }])).toEqual([]);
+});
+
+describe("where a skill stands, in words", () => {
+  it("tells Not started, In progress and a level at risk apart", () => {
+    expect(standingOf({ level: 0 })).toBe("Not started");
+    expect(standingOf({ level: 0, tried: true })).toBe("In progress");
+    expect(standingOf({ level: 1, tried: true })).toBe("Bronze");
+    expect(standingOf({ level: 4, atRisk: true })).toBe("Platinum, at risk");
+    expect(standingCounts([{ level: 0 }, { level: 0, tried: true }, { level: 4 }])).toEqual([
+      1, 1, 0, 0, 0, 1,
+    ]);
   });
 });
 

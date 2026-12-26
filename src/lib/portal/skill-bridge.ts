@@ -153,30 +153,39 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
 export type PortalLevel = Level72;
 
 /**
- * The stored five (Not started, New, Learning, Understanding, Conquered) said in the portal's.
- * New and Learning are both Bronze; Conquered is Gold. Only a skill set or a Daily 10 makes Platinum. The rule that moves a skill up is
- * unchanged (src/lib/levels/rules.ts).
+ * The stored five (Not started, New, Learning, Understanding, Conquered) said in the portal's. New is one answer, right
+ * or wrong, and earns nothing yet: Bronze is 3 right in a row, which is Learning (founder, 2026-12-25). Conquered is
+ * Gold; only a skill set makes Platinum. The rule that moves a skill up is unchanged (src/lib/levels/rules.ts).
  */
-export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 1, 1, 2, 3] as const)[level];
+export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 0, 1, 2, 3] as const)[level];
+
+type Subs = ReadonlyMap<string, SkillLevel> | Readonly<Record<string, SkillLevel>>;
+const practicedOf = (subSkillIds: readonly string[], levels: Subs): SkillLevel[] =>
+  subSkillIds
+    .map((id) =>
+      levels instanceof Map ? levels.get(id) : (levels as Record<string, SkillLevel>)[id]
+    )
+    .filter((l): l is SkillLevel => l !== undefined && l > 0);
+
+/** Whether the student has answered anything in these sub-skills. */
+export const triedFromSubs = (subSkillIds: readonly string[], levels: Subs): boolean =>
+  practicedOf(subSkillIds, levels).length > 0;
 
 /**
- * One skill's level from the levels of its sub-skills: the average of the ones the student has
- * practiced, rounded down, so practicing one corner of a skill does not make the whole of it
- * Gold. Not started while none is practiced.
+ * A skill's level from the levels of its sub-skills: the average of the ones the student has practiced, rounded down, so
+ * practicing one corner of a skill does not make the whole of it Gold. Bronze as soon as any of them has its 3 right in
+ * a row; 0 until then.
  */
-export function bridgedLevel(
-  skillId: string,
-  levels: ReadonlyMap<string, SkillLevel> | Readonly<Record<string, SkillLevel>>
-): PortalLevel {
-  const get = (id: string) =>
-    levels instanceof Map ? levels.get(id) : (levels as Record<string, SkillLevel>)[id];
-  const practiced = (BRIDGE[skillId] ?? [])
-    .map(get)
-    .filter((l): l is SkillLevel => l !== undefined && l > 0)
-    .map(toPortalLevel);
-  if (practiced.length === 0) return 0;
-  return Math.floor(practiced.reduce<number>((a, b) => a + b, 0) / practiced.length) as PortalLevel;
+export function levelFromSubs(subSkillIds: readonly string[], levels: Subs): PortalLevel {
+  const practiced = practicedOf(subSkillIds, levels).map(toPortalLevel);
+  if (!practiced.some((l) => l > 0)) return 0;
+  const average = practiced.reduce<number>((a, b) => a + b, 0) / practiced.length;
+  return Math.max(1, Math.floor(average)) as PortalLevel;
 }
+
+/** One skill's level from the levels of its sub-skills. */
+export const bridgedLevel = (skillId: string, levels: Subs): PortalLevel =>
+  levelFromSubs(BRIDGE[skillId] ?? [], levels);
 
 /** How many skills read each sub-skill (a few are shared by two). */
 const SHARERS = new Map<string, number>();

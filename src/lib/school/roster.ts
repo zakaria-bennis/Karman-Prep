@@ -89,14 +89,16 @@ type UserRow = {
   email: string | null;
 };
 
-type Saved72Row = { student_id: string; skill_id: string; level: number };
+type Saved72Row = { student_id: string; skill_id: string; level: number; at_risk: boolean };
+
+type SavedLevel = { level: number; atRisk: boolean };
 
 /** The saved Library skill levels, by student Clerk id, then by skill id. */
-export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<string, number>> {
-  const out = new Map<string, Map<string, number>>();
+export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<string, SavedLevel>> {
+  const out = new Map<string, Map<string, SavedLevel>>();
   for (const r of rows) {
-    const one = out.get(r.student_id) ?? new Map<string, number>();
-    one.set(r.skill_id, r.level);
+    const one = out.get(r.student_id) ?? new Map<string, SavedLevel>();
+    one.set(r.skill_id, { level: r.level, atRisk: r.at_risk });
     out.set(r.student_id, one);
   }
   return out;
@@ -220,7 +222,7 @@ export async function loadClasses(
           (from, to) =>
             supabase
               .from("student_skill72_levels")
-              .select("student_id, skill_id, level")
+              .select("student_id, skill_id, level, at_risk")
               .in("student_id", clerkIds)
               .order("student_id", { ascending: true })
               .order("skill_id", { ascending: true })

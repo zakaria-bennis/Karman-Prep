@@ -3,9 +3,10 @@
 // the cards leave the stack and each takes its place in its own row. The motion is in motion.ts.
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { standingOf } from "@/lib/play/mastery";
 import { inFolders, nameInFolder } from "@/lib/skills/folders";
 import { CardPic } from "../cards/CardPic";
-import { LEVELS, TOP, type Domain, type Skill } from "../skills72";
+import { TOP, type Domain, type Skill } from "../skills72";
 import { runFolders, type Folders } from "./motion";
 import { keepOpen, leftOpen } from "./left-open";
 import s from "./skillFolders.module.css";
@@ -87,7 +88,7 @@ export function SkillFolders({
                       <span className={s.slot} />
                       <span className={s.text} data-part="fade">
                         <b>{nameInFolder(f.name, x.name)}</b>
-                        <small>{LEVELS[x.level]}</small>
+                        <small>{standingOf(x)}</small>
                       </span>
                     </button>
                     <span data-part="fade">
@@ -112,7 +113,7 @@ export function SkillFolders({
                   data-part="card"
                   style={{ zIndex: f.skills.length - i }}
                 >
-                  <CardPic skill={x.name} level={x.level} />
+                  <CardPic skill={x.name} level={x.level} atRisk={x.atRisk} />
                 </span>
               ))}
             </div>

@@ -8,10 +8,9 @@
  *   parents       for a skill, the old skills that gave it half or more of its questions, or ended in it
  *   bridgeBefore  the sub-skills each old skill read its level from when none was saved
  */
-import { toPortalLevel, type PortalLevel } from "@/lib/portal/skill-bridge";
+import { levelFromSubs, type PortalLevel } from "@/lib/portal/skill-bridge";
 import { ENDED_SKILLS, SKILLS72, currentSkillId, endedInto } from "@/lib/skills/ids72";
 import { level72, type SubLevels } from "@/lib/skills/level72";
-import type { SkillLevel } from "@/components/portal/skill-levels";
 
 export interface MoveList {
   moves: { id: string; from: string; to: string }[];
@@ -86,15 +85,7 @@ function seenBefore(
 ): { level: number; at_risk: boolean } {
   const row = saved.get(id);
   if (row) return { level: row.level, at_risk: row.at_risk };
-  const get = (s: string) =>
-    subs instanceof Map ? subs.get(s) : (subs as Record<string, SkillLevel>)[s];
-  const practiced = (list.bridgeBefore[id] ?? [])
-    .map(get)
-    .filter((l): l is SkillLevel => l !== undefined && l > 0)
-    .map(toPortalLevel);
-  if (!practiced.length) return { level: 0, at_risk: false };
-  const sum = practiced.reduce<number>((a, b) => a + b, 0);
-  return { level: Math.floor(sum / practiced.length), at_risk: false };
+  return { level: levelFromSubs(list.bridgeBefore[id] ?? [], subs), at_risk: false };
 }
 
 /**

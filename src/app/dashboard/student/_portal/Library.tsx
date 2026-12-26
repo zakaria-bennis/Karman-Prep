@@ -10,6 +10,7 @@
 // A level is one of four shades of blue in both modes (its card alone is metal), and every mark has a
 // thin edge so it stands clear of the glass. Bands are cut clean where two levels meet: no blending.
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
+import { IN_PROGRESS, STANDINGS, placeName, standOf, standingCounts } from "@/lib/play/mastery";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
@@ -21,7 +22,16 @@ import { GrammarLessons } from "./GrammarLessons";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
-import { LEVELS, SECTIONS, TOP, TOP_DOWN, type Domain, type Section, type Skill } from "./skills72";
+import {
+  LEVELS,
+  PLACES,
+  SECTIONS,
+  TOP,
+  TOP_DOWN,
+  type Domain,
+  type Section,
+  type Skill,
+} from "./skills72";
 import { useOriginCount, useSkills } from "./portalData";
 import { buzz } from "./buzz";
 import { panel } from "./panels";
@@ -40,7 +50,8 @@ const share = (skills: Skill[]) => ((tally(skills)[TOP] / skills.length) * 100).
 
 const FILTERS = {
   all: { label: "All", keep: () => true },
-  todo: { label: "Not started", keep: (s: Skill) => s.level === 0 },
+  todo: { label: STANDINGS[0], keep: (s: Skill) => s.level === 0 && !s.tried },
+  progress: { label: IN_PROGRESS, keep: (s: Skill) => s.level === 0 && !!s.tried },
   bronze: { label: LEVELS[1], keep: (s: Skill) => s.level === 1 },
   silver: { label: LEVELS[2], keep: (s: Skill) => s.level === 2 },
   gold: { label: LEVELS[3], keep: (s: Skill) => s.level === 3 },
@@ -78,24 +89,24 @@ function Band({ skills }: { skills: Skill[] }) {
   );
 }
 
-/** The key: each level's name, its mark, and how many skills are there. */
-function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) => void }) {
-  const counts = tally(skills);
+/** The key: each place a skill can stand, its mark, and how many skills are there. */
+function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (standing: string) => void }) {
+  const counts = standingCounts(skills);
   return (
     <ul className={styles.key}>
-      {TOP_DOWN.map((level) => {
+      {PLACES.map(({ name, at, level }) => {
         const inner = (
           <>
             {/* the level's own small card: a blue square beside the word Gold "looks weird" (founder, 2026-12-24) */}
             <CardMark level={level} size={20} />
-            {LEVELS[level]}
-            <b>{counts[level]}</b>
+            {name}
+            <b>{counts[at]}</b>
           </>
         );
         return (
-          <li key={level}>
+          <li key={name}>
             {onLevel ? (
-              <button type="button" disabled={!counts[level]} onClick={() => onLevel(level)}>
+              <button type="button" disabled={!counts[at]} onClick={() => onLevel(name)}>
                 {inner}
               </button>
             ) : (
@@ -217,12 +228,7 @@ export default function Library({
               </p>
             </div>
             <div className={styles.standingWords}>
-              <Key
-                skills={all}
-                onLevel={(level) => {
-                  onDomain(LEVELS[level]);
-                }}
-              />
+              <Key skills={all} onLevel={onDomain} />
               <p className={styles.bank}>
                 {bank.toLocaleString("en-US")} total{" "}
                 {section === "Math" ? "math" : "reading and writing"} questions
@@ -356,18 +362,15 @@ export function DomainPage({
                 onClick={() => {
                   buzz(8);
                   onOpen({
-                    name: skill.name,
-                    level: skill.level,
+                    ...skill,
                     domain: domain.name,
-                    tests: skill.tests,
-                    questions: skill.questions,
                   });
                 }}
               >
                 <span className={styles.label}>{skill.name}</span>
                 <Qty name={skill.name} questions={skill.questions} />
                 <span className={styles.mini}>
-                  <CardPic skill={skill.name} level={skill.level} label />
+                  <CardPic skill={skill.name} {...standOf(skill)} label />
                 </span>
                 <svg
                   className={styles.go}
@@ -388,20 +391,21 @@ export function DomainPage({
   );
 }
 
-/** Every skill at one level, across the side's domains. It has no share or filter of its own: it is
+/** Every skill at one level (or in progress), across the side's domains. It has no share or filter of its own: it is
  *  already one level, so those would say nothing (founder, 2026-11-15). */
 export function LevelPage({
   section,
-  level,
+  standing,
   onOpen,
 }: {
   section: Section;
-  level: number;
+  /** One of STANDINGS (src/lib/play/mastery.ts). */
+  standing: string;
   onOpen: (skill: OpenSkill) => void;
 }) {
   const skills = useSkills();
   const groups = skills[section]
-    .map((domain) => ({ domain, skills: domain.skills.filter((sk) => sk.level === level) }))
+    .map((domain) => ({ domain, skills: domain.skills.filter((sk) => placeName(sk) === standing) }))
     .filter((g) => g.skills.length > 0);
   const count = groups.reduce((n, g) => n + g.skills.length, 0);
   return (
@@ -421,18 +425,15 @@ export function LevelPage({
                   onClick={() => {
                     buzz(8);
                     onOpen({
-                      name: skill.name,
-                      level: skill.level,
-                      domain: LEVELS[level],
-                      tests: skill.tests,
-                      questions: skill.questions,
+                      ...skill,
+                      domain: standing,
                     });
                   }}
                 >
                   <span className={styles.label}>{skill.name}</span>
                   <Qty name={skill.name} questions={skill.questions} />
                   <span className={styles.mini}>
-                    <CardPic skill={skill.name} level={skill.level} label />
+                    <CardPic skill={skill.name} {...standOf(skill)} label />
                   </span>
                   <svg
                     className={styles.go}

@@ -54,7 +54,8 @@ vi.mock("@/lib/supabase/server", () => ({
 import { missedQuestions } from "./missed";
 import { answeredInRuns } from "@/lib/assembler/run-store";
 import { loadRunAnswers } from "@/lib/student/skill-levels-server";
-import { loadLevels72 } from "./levels72";
+import { loadLevels72, threeInARow } from "./levels72";
+import { BRIDGE } from "@/lib/portal/skill-bridge";
 import { SKILLS72 } from "@/lib/skills/ids72";
 
 const qid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -141,6 +142,22 @@ describe("a run's level before it finishes (data audit, 2026-12-04)", () => {
     m.tables.quiz_run_responses = [...fourRight("run-before", 0), ...fourRight("run-now", 10)];
     const before = await loadLevels72("student", "run-now");
     expect([...before.levels].filter(([, level]) => level > 0).length).toBeGreaterThan(0);
+  });
+
+  it("3 right in a row earn Bronze whichever of the skill's corners they fall in (2026-12-25)", () => {
+    const id = Object.keys(BRIDGE).find((k) => BRIDGE[k].length >= 3)!;
+    const row = (marks: string) =>
+      [...marks].map((mark, i) => ({
+        subSkillId: BRIDGE[id][i % 3],
+        correct: mark !== "0",
+        hint: mark === "h",
+        at: at(i),
+      }));
+    expect(threeInARow(row("111")).has(id)).toBe(true);
+    expect(threeInARow(row("0111")).has(id)).toBe(true);
+    expect(threeInARow(row("111").reverse()).has(id)).toBe(true);
+    for (const marks of ["11", "11011", "11h1"])
+      expect(threeInARow(row(marks)).has(id), marks).toBe(false);
   });
 
   it("a saved level stands beside a left-out run", async () => {

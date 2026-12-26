@@ -170,8 +170,14 @@ async function applyRescue(
           kept: base.lines,
           day: runCoins.unpaid?.day ?? challengeDayKey(new Date(run.completedAt!)),
         };
+    // a level up is safe: it is at no risk
     await saveLevels72(clerkId, [
-      { skillId, level: move.to as Level72, sets: now.stored.get(skillId)?.sets ?? 1 },
+      {
+        skillId,
+        level: move.to as Level72,
+        sets: now.stored.get(skillId)?.sets ?? 1,
+        atRisk: false,
+      },
     ]);
   }
   return changeRunResult(run.id, clerkId, (r) =>

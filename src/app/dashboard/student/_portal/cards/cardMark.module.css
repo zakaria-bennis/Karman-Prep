@@ -37,3 +37,9 @@
   --lit: #a9d6ff;
   --rim: #e3ebf6;
 }
+
+/* at risk: it leans, as the card itself does (cardPic.module.css) */
+.mark[data-risk] {
+  transform: rotate(8deg);
+  filter: brightness(0.78);
+}

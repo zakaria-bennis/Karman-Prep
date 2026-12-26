@@ -59,7 +59,7 @@ import {
 } from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72 } from "@/lib/play/server/levels72";
-import { level72 } from "@/lib/skills/level72";
+import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
@@ -444,6 +444,8 @@ export async function loadPortalData(
       name,
       {
         level: level72(ID_OF.get(name) ?? "", saved72, levels),
+        tried: tried72(ID_OF.get(name) ?? "", saved72, levels),
+        atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
           bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)
         ),
@@ -573,7 +575,7 @@ export async function loadPortalData(
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
-  const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
+  const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.events ?? [])
     // workshops, and the office hours those plans may drop in on
     .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));

@@ -51,7 +51,8 @@ describe("too few coins", () => {
   it("starts the Daily 10, and counts the coins again once it is finished", () => {
     data = student(false, false);
     render(<EarnCoins />);
-    press("Earn them: Daily 10");
+    expect(screen.getByRole("button").textContent).toBe("You're broke, go study");
+    press("You're broke, go study. Starts your Daily 10.");
     expect(play).toHaveBeenCalledWith({ kind: "daily" });
     act(() => closed(false));
     expect(refresh).not.toHaveBeenCalled();
@@ -62,11 +63,11 @@ describe("too few coins", () => {
   it("goes on to what today still has, then to Endless mode in the subject with more to learn", () => {
     data = student(true, false);
     const { rerender } = render(<EarnCoins />);
-    press("Earn them: Challenge");
+    press("You're broke, go study. Starts your Challenge.");
     expect(startAtHome).toHaveBeenCalledWith("challenge");
     data = student(true, true);
     rerender(<EarnCoins />);
-    press("Earn them: Endless mode");
+    press("You're broke, go study. Starts Endless mode.");
     expect(play).toHaveBeenCalledWith({
       kind: "endless",
       scope: { kind: "section", section: "Reading and Writing" },
@@ -76,7 +77,7 @@ describe("too few coins", () => {
   it("offers nothing that asks for a question once Free's are used up", () => {
     data = student(false, false, 0);
     const { rerender } = render(<EarnCoins />);
-    expect(screen.getByRole("button").textContent).toBe("Earn them: Challenge");
+    expect(screen.getByRole("button", { name: /Starts your Challenge/ })).toBeTruthy();
     data = student(false, true, 0);
     rerender(<EarnCoins />);
     expect(screen.queryByRole("button")).toBeNull();

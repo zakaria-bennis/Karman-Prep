@@ -271,7 +271,8 @@ function Clock({ ms }: { ms: number }) {
   );
 }
 
-/** The week's full-length exam: a banner of its own, with the student's character in a cap. It
+/** The week's full-length exam: a banner of its own. The student's character stands on it in a cap only
+ *  where the page has no other (`character`): never two of one on a screen (founder, 2026-12-23). It
  *  can be started on any day of its week but the day of a class or session (founder, 2026-12-19):
  *  then a clock counts down to the day it opens, as it does to a week still ahead. Otherwise a
  *  Start exam button shows. `open` shows that state now, to look at it. */
@@ -282,7 +283,9 @@ export function ExamBanner({
   number,
   open: forced,
   due,
+  character,
 }: {
+  character: boolean;
   /** On a study plan: the day it is due. It can be started before then too. */
   due?: Date;
   /** When the exam may be started: the start of its week, or of the day after a class or session
@@ -324,13 +327,15 @@ export function ExamBanner({
     <section className={styles.exam} data-open={open || undefined} aria-label="Full-length exam">
       {/* the scene: a beach, drawn and moved in code (HomeworkShore.tsx) */}
       <Shore day={mode === "day"} />
-      <span className={styles.examFox} aria-hidden="true">
-        <Dressed
-          face={face}
-          outfit={{ ...outfit, head: wearing("Graduation cap").head }}
-          size={84}
-        />
-      </span>
+      {character && (
+        <span className={styles.examFox} aria-hidden="true">
+          <Dressed
+            face={face}
+            outfit={{ ...outfit, head: wearing("Graduation cap").head }}
+            size={84}
+          />
+        </span>
+      )}
       {/* a phone has room for the short name only */}
       <div className={styles.examWords}>
         <h2>

@@ -1,6 +1,7 @@
 // The free day's moment, drawn: the ground its light falls on, the sparks a breath throws off, the character's face as
 // it blows, and where everything stands on each screen (FreeDay.tsx runs it). Everything is worked out from the second
 // it is, so any instant can be looked at on its own. Pure but for the elements it is handed.
+import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { breathAt, inhaleAt, pulse, ramp } from "./freeDayTime";
 
 /** How tall a character is for its width, down to its chin. */
@@ -54,8 +55,9 @@ export function poseAt(t: number, s: Stage) {
 }
 
 const INK = "#24180F";
-/** The face at a second: worried over the ember, cheeks full, blowing, startled, then glad. Every one of the sixteen
- *  faces is drawn in the same parts (Fox.tsx, characters.tsx); one without a part does without it. `here` is how much
+/** The face at a second: worried over the ember, cheeks full, blowing, startled, then glad. A flat face is
+ *  drawn in the same parts as the others (Fox.tsx, characters.tsx), and one without a part does without it; an animal
+ *  of its own blows in its own way (components/portal/animals). `here` is how much
  *  of this it wears: 0 is its everyday face, as in its circle. */
 export function faceAt(root: Element, t: number, here: number) {
   const breath = breathAt(t),
@@ -63,6 +65,20 @@ export function faceAt(root: Element, t: number, here: number) {
     glad = ramp(t, 4.55, 4.75) * here,
     startled = pulse(t, 3.82, 3.92, 4.35, 4.5),
     blink = pulse(t, 0.72, 0.77, 0.79, 0.86);
+  const animal = animalIn(root);
+  if (animal)
+    return animal.blow(
+      here > 0
+        ? {
+            inhale: inhale * here,
+            breath: breath * here,
+            worried: ramp(t, 0.35, 0.6) * (1 - ramp(t, 0.9, 1.1)) * here,
+            startled: startled * here,
+            glad,
+            blink: blink * here,
+          }
+        : null
+    );
   const part = (name: string) => root.querySelector<SVGGraphicsElement>(name);
   part(".m-eyes")?.setAttribute(
     "transform",

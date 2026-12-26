@@ -9,13 +9,24 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { level72 } from "@/lib/skills/level72";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { loadSkillLevels, type AnswerReads } from "@/lib/student/skill-levels-server";
-import { clampLevel72 } from "../mastery";
+import {
+  loadSkillLevels,
+  startAnswerReads,
+  type AnswerReads,
+  type SkillAnswer,
+} from "@/lib/student/skill-levels-server";
+import { BRIDGE } from "@/lib/portal/skill-bridge";
+import { RUN_TO_REACH, clampLevel72 } from "../mastery";
 import type { Level72 } from "../types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-export type Stored72 = Map<string, { level: Level72; sets: number }>;
+/** The skills that read a sub-skill (a few are shared by two). */
+const SKILLS_OF = new Map<string, string[]>();
+for (const s of SKILLS72)
+  for (const sub of BRIDGE[s.id] ?? []) SKILLS_OF.set(sub, [...(SKILLS_OF.get(sub) ?? []), s.id]);
+
+export type Stored72 = Map<string, { level: Level72; sets: number; atRisk: boolean }>;
 
 /** Only the rows: the Library skills this student has a level saved for. A failed read reads as none
  *  (for screens); anything that writes a level reads with readStored72Read. */
@@ -28,7 +39,7 @@ export async function readStored72Read(clerkId: string): Promise<Stored72 | null
   const out: Stored72 = new Map();
   const { data, error } = await db()
     .from("student_skill72_levels")
-    .select("skill_id, level, sets")
+    .select("skill_id, level, sets, at_risk")
     .eq("student_id", clerkId)
     .limit(200)
     .then(
@@ -36,8 +47,17 @@ export async function readStored72Read(clerkId: string): Promise<Stored72 | null
       () => ({ data: null, error: true })
     );
   if (error || !data) return null;
-  for (const r of data as { skill_id: string; level: number; sets: number }[])
-    out.set(r.skill_id, { level: clampLevel72(r.level), sets: r.sets ?? 0 });
+  for (const r of data as {
+    skill_id: string;
+    level: number;
+    sets: number;
+    at_risk: boolean | null;
+  }[])
+    out.set(r.skill_id, {
+      level: clampLevel72(r.level),
+      sets: r.sets ?? 0,
+      atRisk: r.at_risk === true,
+    });
   return out;
 }
 
@@ -51,22 +71,50 @@ export async function loadLevels72(
   clerkId: string,
   exceptRun?: string,
   /** Answer reads already started for this student, shared (startAnswerReads). */
-  reads?: AnswerReads
-): Promise<{ levels: Map<string, Level72>; stored: Stored72; ok: boolean }> {
+  reads: AnswerReads = startAnswerReads(clerkId)
+): Promise<{
+  levels: Map<string, Level72>;
+  stored: Stored72;
+  ok: boolean;
+  /** The skills with 3 right in a row by the student's answers, that run's own among them. */
+  earned: Set<string>;
+}> {
   let ok = true;
-  const [read, subs] = await Promise.all([
+  const none = (e: unknown) => {
+    console.error("[play] skill levels could not be read:", (e as Error)?.message);
+    ok = false;
+    return new Map();
+  };
+  const [read, subs, answers] = await Promise.all([
     readStored72Read(clerkId),
-    loadSkillLevels(clerkId, exceptRun, reads).catch((e: unknown) => {
-      console.error("[play] skill levels could not be read:", (e as Error)?.message);
-      ok = false;
-      return new Map();
-    }),
+    loadSkillLevels(clerkId, exceptRun, reads).catch(none),
+    // a failed read is told by loadSkillLevels; here it only means that nothing is earned by it
+    Promise.all([reads.practice, reads.runs]).then(
+      (both) => both.flat(),
+      () => []
+    ),
   ]);
   const stored = read ?? new Map();
   if (!read) ok = false;
   const levels = new Map<string, Level72>();
   for (const s of SKILLS72) levels.set(s.id, level72(s.id, stored, subs));
-  return { levels, stored, ok };
+  return { levels, stored, ok, earned: threeInARow(answers) };
+}
+
+/** The skills with 3 right in a row, without a hint, in whichever of their sub-skills the three fell. */
+export function threeInARow(
+  answers: readonly Pick<SkillAnswer, "subSkillId" | "correct" | "hint" | "at">[]
+): Set<string> {
+  const inOrder = [...answers].sort((a, b) => +new Date(a.at) - +new Date(b.at));
+  const run = new Map<string, number>();
+  const earned = new Set<string>();
+  for (const a of inOrder)
+    for (const id of SKILLS_OF.get(a.subSkillId) ?? []) {
+      const now = a.correct && !a.hint ? (run.get(id) ?? 0) + 1 : 0;
+      run.set(id, now);
+      if (now >= RUN_TO_REACH[1]) earned.add(id);
+    }
+  return earned;
 }
 
 /** Saves levels (and, for a finished skill set, one more set) for some Library skills. Throws when the
@@ -74,7 +122,7 @@ export async function loadLevels72(
  *  finished later (second-chance.ts), never half saved without a trace. */
 export async function saveLevels72(
   clerkId: string,
-  rows: { skillId: string; level: Level72; sets: number }[]
+  rows: { skillId: string; level: Level72; sets: number; atRisk: boolean }[]
 ): Promise<void> {
   if (!rows.length) return;
   const now = new Date().toISOString();
@@ -86,6 +134,7 @@ export async function saveLevels72(
         skill_id: r.skillId,
         level: r.level,
         sets: r.sets,
+        at_risk: r.atRisk,
         updated_at: now,
       })),
       { onConflict: "student_id,skill_id" }
