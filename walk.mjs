@@ -48,6 +48,7 @@ async function open(kind, person, { gl = true, seen = true } = {}) {
   if (seen) await context.addCookies([{ name: "karman_replay_consent", value: "no", url: BASE }]);
   if (person) await context.addCookies([{ name: "kp-dev-as", value: person, url: BASE }]);
   await context.addInitScript(({ look, big, gl, seen }) => {
+    if (top !== self) return; // not inside Stripe's frames
     try {
       localStorage.setItem("karman-portal-mode", look);
       if (seen) localStorage.setItem("kp:tour-done", "1");
