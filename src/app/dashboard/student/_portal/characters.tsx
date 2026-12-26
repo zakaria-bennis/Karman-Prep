@@ -86,7 +86,10 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer">, ReactNode> = {
+const FACES: Record<
+  Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger">,
+  ReactNode
+> = {
   // round ears, a wide head and a pale muzzle
   bear: (
     <>
@@ -190,24 +193,6 @@ const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer"
     </>
   ),
 
-  // a white face with two dark stripes running down through the eyes
-  badger: (
-    <>
-      <circle cx="-31" cy="-48" r="9.500" fill="#2b2622" />
-      <circle cx="-31" cy="-48" r="4.500" fill="#f7f3ea" />
-      <circle cx="31" cy="-48" r="9.500" fill="#1f1b18" />
-      <circle cx="31" cy="-48" r="4.500" fill="#e9e3d6" />
-      <path d="M-38 -46L0 -56L0 12L-18 6L-44 -16Z" fill="#f7f3ea" />
-      <path d="M38 -46L0 -56L0 12L18 6L44 -16Z" fill="#e9e3d6" />
-      <path d="M-32 -50L-9 -54L-9 -6L-22 2L-40 -18Z" fill="#2b2622" />
-      <path d="M32 -50L9 -54L9 -6L22 2L40 -18Z" fill="#1f1b18" />
-      <circle cx="-19" cy="-28" r="6.500" fill="#4a423c" />
-      <circle cx="19" cy="-28" r="6.500" fill="#3d3631" />
-      <Eyes x={19} y={-28} r={5} />
-      <path d="M-7 -6L7 -6L0 3Z" fill="#2b2622" />
-      <Smile y={5} />
-    </>
-  ),
   // a wide cat's face: long dark ear tufts, ragged ruffs at the cheeks, stripes on the brow
   lynx: (
     <>
