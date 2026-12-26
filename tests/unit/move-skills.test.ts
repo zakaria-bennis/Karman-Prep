@@ -46,6 +46,7 @@ const row = (student_id: string, skill_id: string, level: number, sets = 1): Lev
   skill_id,
   level,
   sets,
+  updated_at: "2026-12-01T10:00:00Z",
 });
 const review = (student_id: string, skill_id: string, step: number, due_on: string): ReviewRow => ({
   student_id,

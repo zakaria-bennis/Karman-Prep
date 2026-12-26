@@ -92,10 +92,7 @@ const store: Store = {
   },
   rows: async (student) => {
     const [levels, reviews] = await Promise.all([
-      ok(
-        "the levels",
-        db.from(LEVELS).select("student_id, skill_id, level, sets").eq("student_id", student)
-      ),
+      ok("the levels", db.from(LEVELS).select("*").eq("student_id", student)),
       ok("the reviews", db.from(REVIEWS).select("*").eq("student_id", student)),
     ]);
     return { levels: levels as LevelRow[], reviews: reviews as ReviewRow[] };
@@ -111,12 +108,7 @@ const store: Store = {
       await ok(
         "the levels",
         db.from(LEVELS).upsert(
-          levels.map(({ student_id, skill_id, level, sets }) => ({
-            student_id,
-            skill_id,
-            level,
-            sets,
-          })),
+          levels.map((row) => ({ ...row, updated_at: row.updated_at ?? new Date().toISOString() })),
           { onConflict: "student_id,skill_id" }
         )
       );

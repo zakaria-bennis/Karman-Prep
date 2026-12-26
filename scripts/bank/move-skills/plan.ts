@@ -59,6 +59,8 @@ export interface LevelRow {
   skill_id: string;
   level: number;
   sets: number;
+  /** Kept so the way back is exact; a row this move makes is stamped when it is written. */
+  updated_at?: string;
 }
 export interface ReviewRow {
   student_id: string;
