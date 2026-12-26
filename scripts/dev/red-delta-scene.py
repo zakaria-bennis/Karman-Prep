@@ -43,7 +43,7 @@ def river(land):
 near = Above(root, EAST, NORTH, FACE, (639500, 661500, 8228000, 8250500), FINER)
 wide = Above(root, EAST, NORTH, FACE)
 river(near), river(wide)
-RUST, TEAL = np.array((0.235, 0.112, 0.058), "f4"), np.array((0.048, 0.104, 0.092), "f4")
+RUST, TEAL = np.array((0.245, 0.106, 0.052), "f4"), np.array((0.050, 0.118, 0.082), "f4")
 
 
 def painted(seen, leaf, water):
@@ -52,12 +52,12 @@ def painted(seen, leaf, water):
     light = c.mean(-1)
     red = smooth(0.62, 1.32, c[..., 0] / (c[..., 1] + 0.01))[..., None] ** 1.25
     mean = 0.12 + 0.07 * red[..., 0]
-    run = (TEAL * (1 - red) + RUST * red) * np.clip(light / mean, 0.55, 1.5)[..., None] ** 1.4
+    run = (TEAL * (1 - red) + RUST * red) * np.clip(light / mean, 0.45, 1.6)[..., None] ** 1.9
     # the flats: red mud, thinly grown over
     grown = smooth(0.10, 0.42, leaf)[..., None]
     grey = light[..., None]
     earth = (grey + (c - grey) * 0.75) * np.array((0.60, 0.56, 0.46), "f4")
-    dry = earth * (1 - grown) + grown * grey * np.array((0.42, 0.52, 0.30), "f4")
+    dry = earth * (1 - grown) + grown * grey * np.array((0.44, 0.52, 0.26), "f4")
     return np.maximum(dry, 0.004), np.maximum(run, 0.004)
 
 
@@ -100,6 +100,8 @@ shore = near.edge(near.water)
 wet = smooth(-5, 5, near.larger(shore))
 leaf = near.larger(near.leaf)
 dry, run = painted(near.seen, near.leaf, near.water)
+under = smooth(0.38, 0.55, near.leaf)[..., None]
+dry *= 1 - 0.38 * under  # the floor under the trees, in their shade
 dry = near.grained(np.stack([near.larger(dry[..., k]) for k in range(3)], -1), 24, 0.8, 0.07)
 run = np.stack([near.larger(cv2.GaussianBlur(run[..., k], (0, 0), 0.9)) for k in range(3)], -1)
 # the creeks of a falling tide are finer than the satellite saw: dark threads, one feeding the next
@@ -108,7 +110,7 @@ for size, much in ((46, 0.42), (19, 0.26)):
     dry *= (1 - much * smooth(0.09, 0.015, creeks) * smooth(0.62, 0.30, leaf))[..., None]
 # where the tide has just been the mud is dark and wet
 dry *= (1 - 0.45 * np.exp(-np.maximum(-near.larger(shore), 0) / 14))[..., None]
-run *= np.exp(np.clip(0.105 * veils, -0.35, 0.35))[..., None] * (1 + 0.05 * veils[..., None] * np.array((1, 0, -0.5), "f4"))
+run *= np.exp(np.clip(0.17 * veils, -0.5, 0.5))[..., None] * (1 + 0.07 * np.clip(veils, -2, 2)[..., None] * np.array((-0.2, 0.5, 1), "f4"))  # clearer water beside thicker
 near.lay(np.maximum(dry, 0.003) * (1 - wet[..., None]) + np.maximum(run, 0.003) * wet[..., None], wet)
 dry = run = creeks = veils = None
 d, r = painted(wide.seen, wide.leaf, wide.water)
@@ -173,7 +175,7 @@ if h.ONLY != "land":
         d = -near.look(shore, x, y)
         hem = 0.16 * smooth(150, 30, d) * smooth(-1.2, 0.4, patches(x, y, 420, 21))
         on = smooth(0.36, 0.52, near.look(near.leaf, x, y, 1) + hem + 0.07 * patches(x, y, 70, 5) + 0.05 * patches(x, y, 240, 6))
-        return on * smooth(2, 16, d)
+        return on * smooth(2, 16, d) * smooth(25000, 14000, y)
 
     greens = ((0.036, 0.060, 0.024), (0.060, 0.088, 0.034), (0.030, 0.050, 0.023), (0.078, 0.102, 0.040))
     dark = ((0.021, 0.036, 0.018), (0.032, 0.052, 0.022), (0.026, 0.042, 0.023))
@@ -182,7 +184,7 @@ if h.ONLY != "land":
     stand = lambda x, y: smooth(-0.5, 0.7, patches(x, y, 330, 9) + 0.5 * patches(x, y, 90, 10))  # noqa: E731
     swell = lambda x, y: np.clip(1 + 0.30 * patches(x, y, 130, 8) + 0.18 * patches(x, y, 30, 7), 0.4, 1.8)  # noqa: E731
     wide_ = 1.04 * math.tan(math.radians(HALF)) + 0.01
-    for name, start, end, apart in (("near", 5300, 8500, 9.0), ("mid", 8500, 13500, 13.0)):
+    for name, start, end, apart in (("near", 5300, 8500, 9.0), ("mid", 8500, 13500, 13.0), ("far", 13500, 25000, 21.0)):
         big = apart / 9
         for kinds, share in ((old, lambda x, y, z: wood(x, y) * stand(x, y)), (young, lambda x, y, z: wood(x, y) * (1 - stand(x, y)))):
             got = h.grow(near, name + kinds[0].name, kinds, [1] * len(kinds), start, end, apart, 0.55 * big, 1.35 * big, HALF, EYE, share, 14, 0.8, 0.06, wide_)
