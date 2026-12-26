@@ -1,29 +1,31 @@
 /* Designs for "Teach this week" (Looks.tsx), on the school portal's own glass. */
 .three {
   display: grid;
-  gap: 24px;
+  gap: 8px;
 }
+/* each skill on its own sunk piece of glass, as "next to assign" is on the school's Today */
 .three > li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  align-content: start;
+  justify-items: start;
   gap: 12px;
   min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-lens);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
 }
 .three h3 {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
   text-wrap: balance;
-}
-.three > li > button {
-  margin-top: auto;
 }
 .says {
   max-width: 44ch;
   font-size: 16px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 .many {
@@ -36,17 +38,16 @@
   font-weight: 500;
 }
 .many b {
-  font: 400 32px/1 var(--font-serif);
+  font: 400 30px/1 var(--font-serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .many span {
   display: grid;
-  grid-template-columns: repeat(12, 16px);
+  grid-template-columns: repeat(12, minmax(0, 16px));
   gap: 4px;
 }
 .many i {
-  width: 16px;
-  height: 16px;
+  aspect-ratio: 1;
   border-radius: 5px;
   background: var(--track);
 }
@@ -65,7 +66,7 @@
 }
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, auto);
   gap: 6px;
 }
 .tabs button {
@@ -100,7 +101,7 @@
   margin-top: 4px !important;
   font-size: 20px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 .picks {
@@ -150,6 +151,9 @@
   font-size: 13px;
   font-weight: 600;
 }
+.lesson .says {
+  max-width: 60ch;
+}
 .acts {
   display: flex;
   flex-wrap: wrap;
@@ -160,6 +164,7 @@
 .faces {
   display: flex;
   flex-wrap: wrap;
+  align-content: start;
   gap: 6px;
 }
 .faces li {
@@ -202,11 +207,18 @@
   font-weight: 600;
 }
 
-@media (max-width: 699px) {
-  .three > li + li {
-    padding-top: 20px;
-    border-top: 1px solid var(--lens-edge);
+/* one column: what to teach comes first, the week after it */
+@media (max-width: 1199px), (hover: none) {
+  .two > :first-child,
+  .groups > :first-child {
+    order: 1;
   }
+  .two > :last-child,
+  .groups > :last-child {
+    order: 2;
+  }
+}
+@media (max-width: 699px) {
   .three > li > button {
     width: 100%;
   }
@@ -221,18 +233,28 @@
   }
 }
 @media (min-width: 700px) {
+  /* the four rows run across the three, so names, words and buttons share their lines */
   .three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    gap: 12px 8px;
+  }
+  .three > li {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
   }
 }
 @media (min-width: 1200px) and (hover: hover) {
   .two {
-    grid-template-columns: 260px minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr) 464px;
   }
   .groups {
     grid-template-columns: 300px minmax(0, 1fr);
   }
   .groups > :last-child {
     grid-column: 1 / -1;
+  }
+  .groups .pieces > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -9,6 +9,7 @@ import { Pieces } from "@/app/school/_portal/Pieces";
 import s from "@/app/school/_portal/school.module.css";
 import t from "@/app/school/_portal/today.module.css";
 import {
+  ANSWERED,
   CLASS,
   DAYS,
   GROUPS,
@@ -29,7 +30,7 @@ const start = (p: Problem, seatIds?: string[]) => ({ classId: "p2", skillId: p.s
 function Week() {
   return (
     <Panel label="This week" className={`${t.side} ${s.now}`}>
-      <Ring value={20 / 24} label="20 of 24 practiced this week">
+      <Ring value={ANSWERED / CLASS.length} label="20 of 24 practiced this week">
         <b>
           20<small> of 24</small>
         </b>
@@ -49,7 +50,9 @@ const Needs = () => (
 );
 const Homework = () => (
   <Panel title="Homework">
-    <Pieces pieces={PIECES} />
+    <div className={l.pieces}>
+      <Pieces pieces={PIECES} />
+    </div>
   </Panel>
 );
 
@@ -116,7 +119,7 @@ function Two() {
               data-right={c.right}
               data-most={(!c.right && c.picked > 5) || undefined}
             >
-              <u style={{ width: `${(c.picked / 24) * 100}%` }} />
+              <u style={{ width: `${(c.picked / ANSWERED) * 100}%` }} />
               <i>{"ABCD"[i]}</i>
               <span>{c.text}</span>
               <small>
