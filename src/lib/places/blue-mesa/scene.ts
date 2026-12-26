@@ -23,7 +23,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (abs(reach - near) > near * .05) reach = near; // on an edge the mean lies between near and far
   vec2 p = ground(dir, reach, .3);
   // it starts where the great hill stands in the sun; far out on the plain the kept distances are too coarse for a shadow's edge
-  float cloud = shadows(p + vec2(windward() * -START, 0.), 8.) * smoothstep(20., 160., reach) * smoothstep(9000., 3000., reach);
+  float cloud = shadows(p + vec2(windward() * -START, 700. * (1. - uLight)), 8.) * smoothstep(20., 160., reach) * smoothstep(2700., 1300., reach);
+  // a cloud takes the sun away, and little from ground that lies in shade already: bright by day, warm in the evening
+  float sunlit = mix(smoothstep(-.02, .05, light.r - light.b), smoothstep(.10, .34, dot(light, vec3(.3, .5, .2))), uLight);
+  cloud *= mix(mix(.75, .38, uLight), 1., sunlit);
   light *= mix(vec3(1.), mix(vec3(1.12), vec3(.54, .575, .635), cloud), uLight);
   // the last sun is weak and low: what the clouds take from the land in the evening is soft, and only a little
   light *= 1. + (1. - uLight) * (.13 - .36 * cloud);
