@@ -17,16 +17,19 @@ def waves(wind, shortest, longest, toward, count=260, seed=5):
     way = toward + r.normal(0, 0.35 + 0.35 * np.clip(np.log(longest / length) / 3, 0, 1))
     high = length**0.95 * np.abs(r.normal(size=count)) * np.minimum(1, (longest * 0.6 / length) ** 1.3)
     k = 2 * np.pi / length
-    high *= np.sqrt(wind / np.sum((k * high) ** 2 / 2))
+    high *= np.sqrt(max(wind, 1e-12) / np.sum((k * high) ** 2 / 2))
     return np.stack([k * np.sin(way), k * np.cos(way), high, r.uniform(0, 2 * np.pi, count), length], 1)
 
 
 def still(eye, half, steepest, wind=0.0012, shortest=0.25, longest=14.0, toward=0.6, breath=60.0, calm=0.05, rows=1100, cols=1100, far=0.004, murk=None):
     """The surface at z = 0. `steepest`: how far below level the view reaches, in degrees; `breath`: how wide the patches are in which
     the wind touches the water, in metres, with lanes as smooth as `calm` between them. `murk`:
-    (colour, share, from, to) what floats in it shows its own colour, more of it from one distance to another."""
+    (colour, share, from, to) what floats in it shows its own colour, more of it from one distance to another.
+    `wind=0`: a perfect mirror, for a place whose shader breaks it live (`broken` in lib/places/lake/water.ts)."""
     r = np.radians
     down = np.concatenate([np.linspace(r(steepest), r(steepest * 0.12), rows * 2 // 3), np.geomspace(r(steepest * 0.12), r(far), rows // 3 + 1)[1:]])
+    if far > steepest * 0.12:  # a lake that ends well below the horizon
+        down = np.linspace(r(steepest), r(far), rows)
     ahead = eye / np.tan(down)
     y = np.repeat(ahead[:, None], cols, 1)
     x = np.linspace(-1.15, 1.15, cols)[None] * np.tan(r(half)) * y
@@ -47,7 +50,7 @@ def still(eye, half, steepest, wind=0.0012, shortest=0.25, longest=14.0, toward=
         if len(some):
             s = slice(some[0], some[-1] + 1)
             z[s] += np.cos(kx * x[s] + ky * y[s] + phase) * high * keep[s]
-    rough = np.clip(np.sqrt(np.sqrt(np.maximum(lost, 1e-9)) * np.sqrt(gust)) * 0.75, 0.010, 0.22)
+    rough = np.clip(np.sqrt(np.sqrt(np.maximum(lost, 1e-9)) * np.sqrt(gust)) * 0.75, 0.010 if wind else 0.0, 0.22 if wind else 0.0)
     colour, share, start, end = murk or ((0, 0, 0), 0, 0, 1)
     thick = share * np.clip((y - start) / (end - start), 0, 1) * np.clip(1 - 0.30 * patch, 0.45, 1.3)
     water = lakes.sheet("water", x, y, z * gust, [("rough", rough), ("murk", thick)])

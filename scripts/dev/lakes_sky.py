@@ -10,6 +10,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pla
 import camera  # noqa: E402
 
 
+DIP = 0.0  # degrees by which the horizon lies under the level of the eye: from a mountain over a lowland or the sea, 1 or 2
+
+
 def smooth(low, high, x):
     t = np.clip((x - low) / (high - low), 0, 1)
     return t * t * (3 - 2 * t)
@@ -21,7 +24,7 @@ def laid(shape, half, pitch, spec, night=False):
     comes out as it was photographed."""
     photo, flip, light, keep, used, moon = [*spec.split(":"), "1", ""][:6] if spec.count(":") == 3 else [*spec.split(":"), ""][:6]
     h, w = shape
-    foot = int(np.clip(h / 2 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * w / 2, h * 0.2, h)) + 8
+    foot = int(np.clip(h / 2 + np.tan(np.radians(pitch + DIP)) / np.tan(np.radians(half)) * w / 2, h * 0.2, h)) + 8
     im = Image.open(f"{os.environ['PLACE_ASSETS']}/skies/{photo}.jpg").convert("RGB")
     im = im.crop((0, 0, im.width, int(im.height * float(used))))
     k = max(w / im.width, foot / im.height)
@@ -51,7 +54,7 @@ def moonrise(shape, half, pitch, right, up):
     disc = np.clip((0.262 - off) / dot + 0.5, 0, 1)
     seas = 0.86 + 0.14 * np.sin(np.degrees(np.arctan2(x, ahead) - r) * 13 + 0.6) * np.cos(np.degrees(np.arctan2(high, ahead) - u) * 11 + 0.4)
     glow = 0.10 * np.exp(-off / 1.3) + 0.045 * np.exp(-off / 5.5)
-    return ((1.9 * disc * seas + glow * (1 - disc))[..., None] * np.array((1.0, 0.66, 0.30))).astype("f4")
+    return ((2.6 * disc * seas + glow * (1 - disc))[..., None] * np.array((1.0, 0.66, 0.30))).astype("f4")
 
 
 def by_night(shape, half, pitch, stars, glow=None):
