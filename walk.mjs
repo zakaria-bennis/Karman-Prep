@@ -39,7 +39,7 @@ async function browser(which) {
   if (b && !(await b).isConnected()) { if (live[which] === b) live[which] = undefined; return browser(which); }
   return (live[which] ??= which === "safari" ? webkit.launch() : chromium.launch(GL));
 }
-const END = Date.now() + Number(process.env.WALK_MINUTES ?? 55) * 60_000;
+const END = Date.now() + Number(process.env.WALK_MINUTES ?? 70) * 60_000;
 let left = 0;
 
 async function open(kind, person, { gl = true, seen = true } = {}) {
@@ -140,9 +140,9 @@ async function look(kind, name, at, person, opts = {}, again = false) {
   say(`${Math.round((Date.now() - t) / 1000)}s ${kind} ${name} ${row.status ?? "-"} ${row.failed ?? ""} ${row.errors.join(" | ")} ${row.bad.join(" | ")}`);
   await context?.close().catch(() => {});
 }
-async function pool(jobs, n) {
+async function pool(jobs, n, until = END) {
   const queue = [...jobs];
-  await Promise.all(Array.from({ length: n }, async () => { for (let j = queue.shift(); j; j = queue.shift()) { if (Date.now() > END) { left += queue.length + 1; queue.length = 0; break; } await j().catch((e) => say(`job: ${e.message.split("\n")[0]}`)); save(); } }));
+  await Promise.all(Array.from({ length: n }, async () => { for (let j = queue.shift(); j; j = queue.shift()) { if (Date.now() > until) { left += queue.length + 1; queue.length = 0; break; } await j().catch((e) => say(`job: ${e.message.split("\n")[0]}`)); save(); } }));
 }
 
 /** Presses every button and link of a screen, one at a time, each on a freshly opened page when the last one changed it. */
@@ -237,6 +237,9 @@ async function play(kind, person) {
   await context.close().catch(() => {});
 }
 
+// The country, state and college pages are one design with other words: all of them by day on laptop and phone, and
+// three of them (one written from right to left) in every other way.
+const alike = (at) => /^\/sat-(prep|scores)\/./.test(at) && !["/sat-prep/india", "/sat-prep/pakistan/ur", "/sat-scores/florida"].includes(at);
 const slug = (at) => at.replace(/^\//, "").replace(/[/?=&#]+/g, "-") || "home";
 let screens;
 if (visitor) screens = (await visitorPages(BASE)).map((at) => ({ name: slug(at), at }));
@@ -244,7 +247,7 @@ else screens = people[who].flatMap(({ id, pages }) => pages.map((at) => ({ name:
 writeFileSync(`${OUT}/screens.json`, JSON.stringify(screens, null, 1));
 say(`${screens.length} screens`);
 if (!visitor) for (const s of screens) await look("laptop-day", s.name, s.at, s.person); // one by one: the first visit compiles
-await pool(Object.keys(KINDS).filter((k) => visitor || k !== "laptop-day").flatMap((k) => screens.map((s) => () => look(k, s.name, s.at, s.person))), 3);
+await pool(Object.keys(KINDS).filter((k) => visitor || k !== "laptop-day").flatMap((k) => screens.filter((s) => !visitor || KINDS[k].full || !alike(s.at)).map((s) => () => look(k, s.name, s.at, s.person))), 3, Date.now() + (END - Date.now()) * 0.65);
 // the first visit of all: the cookie note, and a new student's welcome and tour
 await pool(["laptop-day", "phone-day"].map((k) => () => look(k, "first-visit", visitor ? "/" : "/dashboard/student", who === "student" ? "dev_seed_student_fresh" : null, { seen: false })), 2);
 if (who === "student") for (const k of ["laptop-day", "phone-day"]) await play(k, k === "laptop-day" ? "dev_seed_student_mid" : "dev_seed_student_stuck");
