@@ -7,6 +7,7 @@ import { loadPlate } from "@/lib/places/plate";
 const shader = /* glsl */ `
 ${DESERT}
 vec2 stir(vec2 at, float far) { return at; }
+// The map (depth.webp, blue): 1 what stands up from the floor and the calm behind it, where no sand runs (scripts/dev/chalk-desert-mask.py).
 // how much of a point is sky: along the skyline it is a mixture, and there the sailing sky would stop in hard steps
 float open(vec2 at) {
   vec2 one = 1. / vec2(textureSize(uDepth, 0));
@@ -23,7 +24,7 @@ float streams(vec2 p, float reach) {
     q.y += (noise(q / 420.) - .5) * 14. + (noise(q / 130. + .4) - .5) * 4.;
     float gust = smoothstep(.40, .66, noise(q / vec2(760., 330.) + vec2(uTime * .0012, .3 * float(k))));
     float snake = smoothstep(.46, .78, noise(q / vec2(210., 9.5))), sheet = smoothstep(.42, .74, noise(q / vec2(420., 60.) + .3));
-    sum += gust * mix(snake * (.45 + noise(q / vec2(46., 3.1))), sheet, smoothstep(70., 260., reach)) * (.85 - .25 * float(k));
+    sum += gust * mix(snake * (.25 + noise(q / vec2(46., 3.1)) * .8 + (noise(q / vec2(9., 1.1)) - .2) * .9), sheet, smoothstep(70., 260., reach)) * (.85 - .25 * float(k));
   }
   return clamp(sum, 0., 1.);
 }
@@ -62,10 +63,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + uLight * smoothstep(30., 160., near) * smoothstep(7000., 2500., near) * (.06 - .26 * thin);
   }
   float low = 1. - smoothstep(.35, 1.1, high); // over the floor, never up a rock
-  float veil = streams(vec2(p.x * windward(), p.y), reach) * low * smoothstep(2200., 700., reach);
+  float veil = streams(vec2(p.x * windward(), p.y), reach) * low * (1. - mask(at)) * smoothstep(2200., 700., reach);
   float level = dot(light, vec3(.3, .5, .2));
   // sand in the air is the colour of the sand below it, a little brighter than that sand and duller than sunlit chalk
-  vec3 dust = mix(vec3(level) * vec3(1.22, 1.08, 1.06) + vec3(.050, .037, .034), vec3(.62 * (1. - exp(-level * 3.3))) * vec3(1.16, .98, .76), uLight);
+  vec3 dust = mix(vec3(level) * vec3(1.16, 1.08, 1.03) + vec3(.044, .037, .033), vec3(level * 1.2 + .15 * smoothstep(.2, .4, level) - .42 * smoothstep(.45, .8, level)) * vec3(1.16, .98, .76), uLight);
   light = mix(light, dust, veil * mix(.95, .85, uLight));
   vec3 glow = mix(vec3(.078, .082, .104), vec3(.56, .54, .50), uLight);
   return mix(light, airlight(light, dir, near, mix(75000., 62000., uLight), glow), share);
