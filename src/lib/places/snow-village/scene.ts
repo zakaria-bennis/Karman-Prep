@@ -57,7 +57,7 @@ float powder(vec3 dir, float far, vec3 top, float own) {
   if (t > 12.) return 0.;
   vec3 p = dir / dir.y * top.y - top;
   float down = -p.z, front = 1.6 * t;
-  float x = (p.x * DOWNWIND - 1.2 - .5 * t) / (.9 + .16 * t);
+  float x = (p.x * DOWNWIND - .5 - .25 * t) / (.9 + .16 * t);
   float torn = noise(vec2(p.x * .07 + own, down * .030 - uTime * .030)) * .6 + noise(vec2(p.x * .21, down * .09 - uTime * .12)) * .4;
   return exp(-x * x) * smoothstep(-.5, 1.5, down) * smoothstep(front + .5, front - 2.5, down) * smoothstep(13., 8., down) * smoothstep(.30, .68, torn) * smoothstep(12., 4., t);
 }
@@ -89,7 +89,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 ${calls(CHIMNEYS, (c, own, much) => `  all += (1. - all) * ${much} * smoke(dir, far, ${c}, ${own});`)}
   light = mix(light, mix(vec3(.205, .228, .285), vec3(.90, .84, .80), uLight), min(all, 1.) * .80);
 ${calls(FIRS, (c, _, when) => `  fine = max(fine, powder(dir, far, ${c}, ${when}));`)}
-  light = mix(light, mix(vec3(.13, .16, .21), vec3(1.05, .94, .84), uLight), fine * .5);
+  light = mix(light, mix(vec3(.13, .16, .21), vec3(.68, .73, .86), uLight), fine * .5);
   light = mix(light, vec3(.090, .112, .158), veil(dir, far) * (1. - uLight)); // the sky has cleared by morning
   if (uLight >= 1.) return light;
   float flakes = snowfall(dir, far, 1.);
