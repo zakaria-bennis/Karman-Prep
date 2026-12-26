@@ -42,7 +42,7 @@ it("shows one card at a time, the ones that dropped first", async () => {
   await open();
   expect(name(container)?.textContent).toBe("Probability");
   expect(pictures(container)).toHaveLength(2);
-  expect(pictures(container)[0]).toMatch(/radian.*-3\.webp/);
+  expect(pictures(container)[0]).toMatch(/probability.*-3\.webp/);
   fireEvent.click(screen.getByRole("dialog"));
   expect(pictures(container)).toHaveLength(2);
   expect(pictures(container)[0]).toMatch(/percent.*-1\.webp/);

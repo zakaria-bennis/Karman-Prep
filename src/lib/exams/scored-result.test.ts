@@ -24,7 +24,7 @@ describe("scoredResult", () => {
     expect(told.messages).toEqual([]);
   });
 
-  it("names the skills to reinforce as the site does today, and adds up two that became one", () => {
+  it("names the skills to reinforce as the site does today, and adds up two that became one, in tens", () => {
     const skill = (skillId: string, points: number) => ({
       skillId,
       name: "Its old name",
@@ -37,8 +37,15 @@ describe("scoredResult", () => {
       reinforce: [skill("m-percentages", 25), skill("m-circles", 20), skill("m-radians", 10)],
     } as unknown as ExamResult;
     expect(scoredResult(old, at(1))?.reinforce).toEqual([
-      { skillId: "m-circles", name: skill72("m-circles")!.name, points: 30, missed: 2, total: 4 },
-      { ...skill("m-percentages", 25), name: skill72("m-percentages")!.name },
+      {
+        skillId: "m-circles",
+        name: skill72("m-circles")!.name,
+        points: 30,
+        exact: 30,
+        missed: 2,
+        total: 4,
+      },
+      { ...skill("m-percentages", 30), name: skill72("m-percentages")!.name, exact: 25 },
     ]);
   });
 
