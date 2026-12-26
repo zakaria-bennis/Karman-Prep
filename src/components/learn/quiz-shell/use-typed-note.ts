@@ -3,19 +3,29 @@
 // practice, that it is right but not typed the way the SAT takes it. Then nothing was graded, and the
 // student types it again (founder, Dec 25, 2026).
 import { useCallback, useRef, useState } from "react";
-import { closeNote, isCutPiece, unreadyNote, type Typed } from "@/lib/quiz/answer-box";
+import { answerLimit, closeNote, isCutPiece, unreadyNote, type Typed } from "@/lib/quiz/answer-box";
 import type { StudentQuizQuestion } from "@/types/quiz";
 
 type Sent = void | "close";
+
+/** The cursor goes back to the box (and a phone's keys come up), so the next key types. */
+const backToBox = () => document.getElementById("quiz-numeric-answer")?.focus();
 
 export function useTypedNote(
   q: Pick<StudentQuizQuestion, "id" | "answer_format"> | undefined,
   answer: string | null
 ) {
-  // `of`: the note holds only while the answer is still this one (null: until the next one is sent)
-  const [note, setNote] = useState<{ id: string; of: string | null; text: string } | null>(null);
-  const shown =
-    note && note.id === q?.id && (note.of === null || note.of === answer) ? note.text : null;
+  // The note holds while the answer is still the one it was said of. "Close" stays while the student
+  // types again, until the box is full: it asked for no more than that.
+  const [note, setNote] = useState<{ id: string; of: string; stays: boolean; text: string } | null>(
+    null
+  );
+  const typing = answer ?? "";
+  const holds =
+    !!note &&
+    note.id === q?.id &&
+    (note.of === typing || (note.stays && typing.length < answerLimit(typing)));
+  const shown = holds ? note.text : null;
 
   const last = useRef<Typed | null>(null);
   const heard = useCallback((typed: Typed) => {
@@ -31,13 +41,18 @@ export function useTypedNote(
     if (q?.answer_format === "numeric_entry") {
       const cut = last.current?.value === picked && isCutPiece(last.current);
       const unready = cut ? last.current!.note : unreadyNote(picked);
-      if (unready) return setNote({ id, of: picked, text: unready });
+      if (unready) {
+        setNote({ id, of: picked, stays: false, text: unready });
+        return backToBox();
+      }
     }
     setNote(null);
     const sent = submit();
     if (!(sent instanceof Promise)) return;
     return sent.then((back) => {
-      if (back === "close") setNote({ id, of: null, text: closeNote(picked) });
+      if (back !== "close") return;
+      setNote({ id, of: picked, stays: true, text: closeNote(picked) });
+      backToBox();
     });
   }
   return { note: shown, send, heard };

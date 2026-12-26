@@ -96,7 +96,7 @@ export function NumericEntry({
   };
   // the words make the box taller: with the keys up, its foot is brought back over them
   useEffect(() => {
-    if (note && up) box.current?.parentElement?.scrollIntoView({ block: "nearest" });
+    if (note && up) box.current?.closest("[data-answer-box]")?.scrollIntoView({ block: "nearest" });
   }, [note, up]);
   // "7/2" as it is typed: an optional minus, the top, the bar, the bottom
   const fraction = /^(-?)(\d*)\/(\d*)$/.exec(value);

@@ -39,6 +39,8 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+// jsdom has no scrolling
+Element.prototype.scrollIntoView = () => {};
 
 describe("the typed-answer box", () => {
   it("says at once when a key does not fit, and falls silent when the answer is typed anew", () => {
@@ -67,16 +69,20 @@ describe("the typed-answer box", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it("asks again when the answer comes back as close, until the next one is sent", async () => {
+  it("asks again when the answer comes back as close, until the box is full", async () => {
     sent.mockResolvedValueOnce("close");
     render(<Box />);
     type("0.74");
     await submit();
     expect(said()).toBe("Close. The SAT wants more digits: fill the box.");
+    expect(document.activeElement).toBe(box());
     clear();
     type(".73");
     expect(said()).toBe("Close. The SAT wants more digits: fill the box.");
-    type("68");
+    type("6");
+    expect(said()).toBe("Close. The SAT wants more digits: fill the box.");
+    type("8");
+    expect(said()).toBe("");
     await submit();
     expect(sent).toHaveBeenLastCalledWith(".7368");
     expect(said()).toBe("");
