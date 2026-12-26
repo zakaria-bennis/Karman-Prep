@@ -12,7 +12,8 @@
 // All of the motion is GSAP's.
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import { Dressed, type Acting } from "./accessories";
+import { animalIn } from "@/components/portal/animals/AnimalArt";
+import { Dressed, actsItself, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
@@ -35,8 +36,8 @@ export function Buddy({
 } & Acting) {
   const mine = useEquipped();
   const { face, outfit } = look ?? mine;
-  // Karman shows a feeling himself; any other character cheers with its whole body instead
-  const acts = face === "fox" && !!acting.feeling;
+  // one that shows its feelings itself does so; any other cheers with its whole body instead
+  const acts = actsItself(face) && !!acting.feeling;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
@@ -81,6 +82,8 @@ export function Buddy({
       ey?.(ly * 3.4);
       hx?.(lx * 1.6);
       hy?.(ly * 1.2);
+      // an animal of its own turns its head
+      animalIn(el)?.look(lx, -ly);
     };
     const press = (e: PointerEvent) => {
       if (body.current?.contains(e.target as Node)) return;
@@ -154,8 +157,8 @@ export function Buddy({
       tl.to(el, { rotate: 360, duration: 0.6, ease: "back.inOut(1.4)" }).set(el, { rotate: 0 });
     }
   };
-  // when a piece of work is finished, it cheers. Karman's feeling takes the cheer's place, but a day's last
-  // cheer still comes before he gets sleepy.
+  // when a piece of work is finished, it cheers. A feeling takes the cheer's place, but a day's last
+  // cheer still comes before it gets sleepy.
   useEffect(() => {
     if (cheer === 0 || (acts && acting.feeling !== "sleepy")) return;
     stars();

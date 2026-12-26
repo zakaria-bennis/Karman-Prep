@@ -1,10 +1,12 @@
 // The characters' faces, drawn here in code on the fox's own grid and in the fox's manner: flat
 // facets, a lighter left side and a darker right, the same dark eyes with a point of light, a little
-// blush. The fox itself is the approved mark (Fox.tsx). The other fifteen are drawings for the
-// founder to judge (2026-11-16). All are seen from the front, so anything worn sits the same way on
+// blush. The fox itself is the approved mark (Fox.tsx). The founder wants each of the others drawn as an animal of its
+// own (2026-12-25): the owl is (components/portal/animals); these fourteen are next, one at a time. All are seen from the front, so anything worn sits the same way on
 // each (accessories.tsx). A heron, a crane and a phoenix were tried and he did not like them: they
 // are now the frog, the koala and the tiger.
 import type { ReactNode } from "react";
+import { AnimalArt } from "@/components/portal/animals/AnimalArt";
+import { ANIMALS } from "@/components/portal/animals/animals";
 import { Fox } from "@/components/portal/Fox";
 
 export type FaceKind =
@@ -84,23 +86,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
-  // ear tufts set wide apart, two great pale discs round the eyes, and a small beak
-  owl: (
-    <>
-      <path d="M-36 -48L-44 -78L-14 -58Z" fill="#6f5238" />
-      <path d="M36 -48L44 -78L14 -58Z" fill="#5c4330" />
-      <path d="M-38 -52L0 -62L0 10L-28 3L-42 -24Z" fill="#a8845e" />
-      <path d="M38 -52L0 -62L0 10L28 3L42 -24Z" fill="#8a6a4a" />
-      <circle cx="-17" cy="-27" r="18" fill="#f6ead6" />
-      <circle cx="17" cy="-27" r="18" fill="#ecdcc2" />
-      <path d="M-8 -52L0 -40L8 -52L0 -58Z" fill="#6f5238" />
-      <Eyes x={17} y={-27} r={8} />
-      <path d="M-6 -15L6 -15L0 -3Z" fill="#e3a21a" />
-      <path d="M0 -15L6 -15L0 -3Z" fill="#c4860d" />
-      <path d="M-12 2L-6 6L0 2L6 6L12 2" stroke="#6f5238" strokeWidth="1.800" fill="none" />
-    </>
-  ),
+const FACES: Record<Exclude<FaceKind, "fox" | "owl">, ReactNode> = {
   // two tall ears, a pale muzzle and two front teeth
   rabbit: (
     <>
@@ -441,8 +427,12 @@ const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
   ),
 };
 
+const NOTHING = {};
+
 export function Face({ kind, size }: { kind: FaceKind; size: number }) {
   if (kind === "fox") return <Fox size={size} />;
+  const animal = ANIMALS[kind];
+  if (animal) return <AnimalArt animal={animal} size={size} solids={NOTHING} flats={NOTHING} />;
   return (
     <svg
       viewBox="-60 -112 120 128"
@@ -451,7 +441,7 @@ export function Face({ kind, size }: { kind: FaceKind; size: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      {FACES[kind]}
+      {FACES[kind as keyof typeof FACES]}
     </svg>
   );
 }
