@@ -128,6 +128,48 @@ describe("finished homework", () => {
     expect(read.classes[0].students[0].done.a1).toBe("1500");
   });
 
+  it("asks only the students it was sent to, and counts the rest out", async () => {
+    const student = (n: number) => ({
+      ...seat(n, `u${n}`),
+      joined_at: "2026-11-01T00:00:00Z",
+      student: { id: `u${n}`, clerk_id: `k${n}`, first_name: `S${n}`, last_name: "", email: null },
+    });
+    tables.school_seats = [student(1), student(2), student(3)];
+    const work = (id: string, only: string[] | null) => ({
+      id,
+      class_id: "c1",
+      kind: "skill_practice",
+      target_id: "m-linear-functions",
+      title: "Linear functions",
+      due_on: "2026-12-10",
+      created_at: "2026-11-01T00:00:00Z",
+      cancelled_at: null,
+      student_user_ids: only,
+    });
+    // the third went to a student who has since left the class
+    tables.school_assignments = [
+      work("all", null),
+      work("two", ["u1", "u2"]),
+      work("gone", ["u9"]),
+    ];
+    failing.add("school_nudges");
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    const view = (await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"))).classes[0];
+    expect(view.assignments.map((a) => [a.id, a.of])).toEqual([
+      ["all", 3],
+      ["two", 2],
+    ]);
+    const third = view.students.find((s) => s.userId === "u3")!;
+    expect(Object.keys(third.done)).toEqual(["all"]);
+  });
+
   it("a failed practice read fails the page, never files the class as idle", async () => {
     tables.school_seats = [
       {

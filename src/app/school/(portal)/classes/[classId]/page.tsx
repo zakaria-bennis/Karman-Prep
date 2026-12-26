@@ -1,38 +1,30 @@
 /*
- * One class, simply (founder, 2026-11-30): its students first, each with one colored status and what
- * they are stuck on; the class by the SAT's eight Domains as eight bars, opening to skills on a tap;
- * and its homework as four rows at most, the rest under All. The code, the classroom screen, the
- * report, the name and the teacher are in Settings.
+ * One class: who is stuck, and how the class is doing. The students down the left, whoever needs the
+ * teacher first, each opening in place; on the right the class on the 72 skills, and its homework. The
+ * code, the report, the name and the teacher are in Settings.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
-import { classMap } from "@/lib/school/insights";
+import { classMap, weekDays } from "@/lib/school/insights";
 import { loadClasses } from "@/lib/school/roster";
 import { loadMembers } from "@/lib/school/teachers";
-import { outOf } from "@/components/portal-kit/format";
-import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
-import { AssignButton } from "../../../_portal/Buttons";
+import { Empty, Panel } from "@/components/portal-kit/kit";
+import { AssignButton, AssignRoom } from "../../../_portal/AssignRoom";
 import { ClassSheet, JoinCard } from "../../../_portal/ClassTools";
-import SkillMap from "../../../_portal/SkillMap";
-import Students from "../../../_portal/Students";
-import { Art, Chevron, Head } from "../../../_portal/bits";
-import { QUIET } from "../../../_portal/btn";
-import { due, today } from "../../../_portal/dates";
-import {
-  DOMAIN_LIST,
-  EXAM_NOTE,
-  cardsFor,
-  joinLink,
-  suggestionFor,
-  why,
-} from "../../../_portal/load";
+import People from "../../../_portal/People";
+import { Pieces } from "../../../_portal/Pieces";
+import Skills from "../../../_portal/Skills";
+import { Way } from "../../../_portal/Way";
+import { Head } from "../../../_portal/bits";
+import { ON_SKY, QUIET } from "../../../_portal/btn";
+import { letterOf, today } from "../../../_portal/dates";
+import { assignKit, cardsFor, joinLink, pieceOf } from "../../../_portal/load";
+import { isUuid } from "../../../_portal/uuid";
+import c from "../../../_portal/class.module.css";
 import s from "../../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Class" };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function ClassPage({
   params,
@@ -43,7 +35,7 @@ export default async function ClassPage({
 }) {
   const ctx = await requireSchoolContext();
   const [{ classId }, { student }] = await Promise.all([params, searchParams]);
-  if (!UUID.test(classId)) notFound();
+  if (!isUuid(classId)) notFound();
   const cls = await classForMember(ctx, classId);
   if (!cls) notFound();
   const now = new Date();
@@ -53,114 +45,93 @@ export default async function ClassPage({
   ]);
   const view = read.classes[0];
   const n = view.students.length;
-  const sg = suggestionFor(view, read, now);
-  const assign = {
-    classes: [
-      {
-        id: cls.id,
-        name: cls.name,
-        suggestion: sg ? { skillId: sg.skillId, name: sg.name, why: why(sg, n) } : null,
-      },
-    ],
-    domains: DOMAIN_LIST,
-    picked: [cls.id],
-    examNote: EXAM_NOTE,
-  };
   const link = joinLink(cls.joinCode);
   const day = today(now);
   const open = view.assignments.filter((a) => a.due_on >= day);
   const past = view.assignments.filter((a) => a.due_on < day).reverse();
-  const every = [...open, ...past];
-  const homework = every.slice(0, 4);
+  const homework = [...open, ...past];
+  const settings = (
+    <ClassSheet
+      classId={cls.id}
+      name={cls.name}
+      code={cls.joinCode}
+      link={link}
+      teacherUserId={cls.teacherUserId}
+      teachers={members ? members.map((m) => ({ userId: m.userId, name: m.name })) : null}
+      empty={n === 0}
+    />
+  );
+  const back = { href: "/school/classes", label: "Classes" };
 
-  return (
-    <div className={s.page}>
-      <Head
-        title={cls.name}
-        back={{ href: "/school/classes", label: "Classes" }}
-        actions={
-          <>
-            <ClassSheet
-              classId={cls.id}
-              name={cls.name}
-              code={cls.joinCode}
-              link={link}
-              teacherUserId={cls.teacherUserId}
-              teachers={members ? members.map((m) => ({ userId: m.userId, name: m.name })) : null}
-              empty={n === 0}
-            />
-            {n > 0 && <AssignButton {...assign} />}
-          </>
-        }
-      />
-
-      {n === 0 ? (
-        <Panel title="Join code">
+  if (n === 0)
+    return (
+      <div className={s.page}>
+        <Head title={cls.name} back={back} actions={settings} />
+        <Panel label="Join code" className={s.hollow}>
           <JoinCard classId={cls.id} code={cls.joinCode} link={link} />
         </Panel>
-      ) : (
-        <>
-          <div className={s.duo}>
-            <Panel
-              title="Students"
-              action={<span className={s.count}>{n}</span>}
-              className={s.module}
-            >
-              <Students
-                classId={cls.id}
-                className={cls.name}
-                students={cardsFor(view, now)}
-                openFirst={student ?? null}
-              />
-            </Panel>
-            <Panel title="Skills" className={s.module}>
-              <SkillMap rows={classMap(view.students)} students={n} assign={assign} />
-            </Panel>
-          </div>
+      </div>
+    );
 
+  return (
+    <AssignRoom kit={assignKit(read, now)}>
+      <div className={s.page}>
+        <Head
+          title={cls.name}
+          back={back}
+          actions={
+            <>
+              <Way className={ON_SKY} href={`/school/board/${cls.id}`}>
+                Board
+              </Way>
+              {settings}
+              <AssignButton start={{ classId: cls.id }} />
+            </>
+          }
+        />
+        <div className={c.class}>
+          <Panel
+            title="Students"
+            action={<span className={s.count}>{n}</span>}
+            className={`${s.reach} ${c.people}`}
+          >
+            <div className={s.scroll}>
+              <People
+                people={cardsFor(view, now)}
+                letters={weekDays(now).map(letterOf)}
+                openFirst={student ?? null}
+                inClass
+                first={30}
+              />
+            </div>
+          </Panel>
+          <Panel title="Skills" className={c.skills}>
+            <Skills rows={classMap(view.students)} classId={cls.id} students={n} />
+          </Panel>
           <Panel
             title="Homework"
+            className={c.homework}
             action={
-              every.length > homework.length ? (
-                <Link href={`/school/homework?class=${cls.id}`} className={QUIET}>
-                  All
-                </Link>
+              homework.length > 4 ? (
+                <Way href={`/school/homework?class=${cls.id}`} className={QUIET}>
+                  All {homework.length}
+                </Way>
               ) : undefined
             }
           >
             {homework.length ? (
-              <ul className={s.rows}>
-                {homework.map((a) => {
-                  const late = a.due_on < day && a.done < n;
-                  return (
-                    <li key={a.id}>
-                      <Link href={`/school/homework/${a.id}`} className={`${s.row} ${s.plain}`}>
-                        <span className={s.rowText}>
-                          <b>{a.title}</b>
-                          <small className={late ? s.late : undefined}>{due(a.due_on, now)}</small>
-                          <Meter
-                            value={a.done / n}
-                            label={`${outOf(a.done, n)} finished`}
-                            tone={late ? "late" : undefined}
-                          />
-                        </span>
-                        <span className={s.rowEnd}>
-                          {outOf(a.done, n)}
-                          <Chevron />
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <Pieces pieces={homework.slice(0, 4).map((a) => pieceOf(a, view, now))} />
             ) : (
-              <Empty art={<Art name="homework" />} title="No homework yet">
-                Assign something. It reports back by itself.
+              <Empty
+                title="No homework yet"
+                action={<AssignButton tone="quiet" start={{ classId: cls.id }} />}
+              >
+                It reports back by itself. Nothing to grade.
               </Empty>
             )}
           </Panel>
-        </>
-      )}
-    </div>
+        </div>
+      </div>
+    </AssignRoom>
   );
 }

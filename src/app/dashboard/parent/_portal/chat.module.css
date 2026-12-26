@@ -1,0 +1,278 @@
+/*
+ * The parent's Chat, in the student Chat's own look (iMessage: what the open side wrote blue at the right,
+ * everyone else gray at the left): the notes, the conversations and the box to write in.
+ */
+.chat {
+  --mine: #1f8bff;
+  --theirs: #e9e9eb;
+  --theirs-ink: #1d1a22;
+  /* the page's title, the bar and the gaps round them, taken from the window: the thread fills the rest */
+  --off: 178px;
+  display: grid;
+  gap: var(--pad);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.chat[data-switch] {
+  --off: 242px;
+}
+
+:global([data-kp-mode="dark"]) .chat {
+  --theirs: #3a3a3e;
+  --theirs-ink: #ffffff;
+}
+
+.views {
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.unread {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #e5484d;
+  vertical-align: 1px;
+}
+
+/* ---- the notes: whole, newest first ---- */
+/* as wide as the words are read, not as wide as the page */
+.notesPiece {
+  max-width: 720px;
+}
+
+.notes {
+  display: grid;
+  gap: 16px;
+}
+
+.notes li {
+  display: grid;
+  gap: 8px;
+}
+
+.notes li + li {
+  padding-top: 16px;
+  border-top: 1px solid var(--track);
+}
+
+.notes p {
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notes footer {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- a conversation ---- */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(var(--win-h, 100dvh) - var(--off));
+  min-height: 340px;
+}
+
+/* nothing said yet: its line sits in the middle of the room */
+.thread > div {
+  flex: 1 1 auto;
+}
+
+.bubbles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* a short conversation stands on the box, as any chat does */
+.bubbles > li:first-child {
+  margin-top: auto;
+}
+
+.bubbles li {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.bubbles li[data-mine] {
+  justify-items: end;
+}
+
+.portal .day {
+  justify-self: center;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.portal .who {
+  margin: 8px 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bubble {
+  max-width: min(78%, 520px);
+  padding: 8px 14px;
+  border-radius: 19px 19px 19px 6px;
+  background: var(--theirs);
+  color: var(--theirs-ink);
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubbles li[data-mine] .bubble {
+  border-radius: 19px 19px 6px 19px;
+  background: var(--mine);
+  color: #fff;
+}
+
+.bubble[data-extra] {
+  font-style: italic;
+}
+
+.bubble[data-sending] {
+  opacity: 0.6;
+}
+
+.kindTag {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.portal .threadFoot {
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* under the line just sent, on its side */
+.portal .bubbles .threadFoot {
+  justify-items: end;
+  padding: 0 4px 4px;
+}
+
+/* ---- the box to write in: one line that grows as it is written, with Send inside it ---- */
+.write {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+/* the whole glass to its edge starts the typing, 44 tall for a thumb */
+.write label {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: -4px 0 -4px -4px;
+  padding: 4px 0 4px 4px;
+}
+
+.write:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.write textarea {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  max-height: 160px;
+  padding: 7px 12px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 16px/22px var(--font-sans);
+  resize: none;
+  field-sizing: content;
+}
+
+/* the glass round it wears the ring: the portal's own, a square inside it, is off as in the student's Chat */
+.write textarea:focus-visible {
+  outline: none !important;
+}
+
+.write textarea::placeholder {
+  color: var(--soft);
+}
+
+.portal .sendBtn {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--mine);
+  color: #fff;
+  transition:
+    transform 0.15s var(--out),
+    opacity 0.2s var(--out);
+}
+
+.sendBtn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.portal .sendBtn:disabled {
+  opacity: 0.4;
+}
+
+.portal .sendBtn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+@media (pointer: coarse) {
+  .sendBtn::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+/* the desktop has no bar at its foot */
+@media (min-width: 960px) and (hover: hover) {
+  .chat {
+    --off: 92px;
+  }
+
+  .chat[data-switch] {
+    --off: 156px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal .sendBtn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .portal .sendBtn:active:not(:disabled) {
+  transform: none;
+}

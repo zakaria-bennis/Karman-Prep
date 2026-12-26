@@ -25,21 +25,20 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
     return { ok: false, message: "You’re previewing this student, so spots can’t be saved." };
   }
   if (!canUse(ctx.plan, "live:workshops")) {
-    return { ok: false, message: "Workshops and office hours come with every paid plan." };
+    return { ok: false, message: "Workshops come with Pro, the Cohort and Private." };
   }
 
   // live_events is newer than the generated database types, so this client is untyped.
   const db = createAdminClient() as unknown as SupabaseClient;
   const { data: event, error } = await db
     .from("live_events")
-    .select("id, ends_at, cancelled_at, capacity")
+    .select("id, ends_at, cancelled_at")
     .eq("id", eventId)
     .maybeSingle();
   const row = event as {
     id: string;
     ends_at: string;
     cancelled_at: string | null;
-    capacity: number | null;
   } | null;
   if (error || !row) return { ok: false, message: "That event couldn’t be found." };
   if (row.cancelled_at || Date.parse(row.ends_at) < Date.now()) {
@@ -57,19 +56,15 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
     return { ok: true, saved: false };
   }
 
-  if (row.capacity !== null) {
-    const { count } = await db
-      .from("live_event_rsvps")
-      .select("user_id", { count: "exact", head: true })
-      .eq("event_id", eventId)
-      .neq("user_id", ctx.userId);
-    if ((count ?? 0) >= row.capacity) return { ok: false, message: "This one is full." };
-  }
-
-  const { error: saveError } = await db
-    .from("live_event_rsvps")
-    .upsert({ event_id: eventId, user_id: ctx.userId }, { onConflict: "event_id,user_id" });
+  // counted and saved in one step in the database, so the last seat goes to one student
+  // (live_event_save_spot, migration 20261222208000)
+  const { data: spot, error: saveError } = await db.rpc("live_event_save_spot", {
+    p_event: eventId,
+    p_user: ctx.userId,
+  });
   if (saveError) return { ok: false, message: "That didn’t save. Try again." };
+  if (spot === "full") return { ok: false, message: "This one is full." };
+  if (spot !== "saved") return { ok: false, message: "This one has ended or was called off." };
   revalidatePath("/dashboard/student?page=schedule");
   return { ok: true, saved: true };
 }

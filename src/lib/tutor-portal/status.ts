@@ -1,23 +1,28 @@
-// A status: the recap a parent reads after a session, in the founder's own format (his past status
-// emails, 2026-10-26; adapted to Karman 2026-11-30). Pure, so it is unit-tested (status.test.ts).
+// A status: the recap a parent reads after a session, written the way the founder writes his (his sent
+// status emails, read 2026-12-22 for their layout, length and phrasing; none of their words, names or
+// scores are kept here). Pure, so it is unit-tested (status.test.ts).
 //
 //   Subject   "<FirstName> Status (M/D)", the session's date, no year, no leading zeros
-//   Body      plain text, no greeting:
+//   Body      plain text, no greeting, about 200 words:
 //               Session Duration
-//               <Weekday, Month D>, <h-h PM> <Zone> (<length>)
+//               <h-h PM> <zone> (<length>)
 //               Session Summary
-//               two short paragraphs, third person, past tense, naming topics and strategies,
-//               never question numbers or passages; the last sentence says what remains the
-//               priority
+//               where the student stands: the last exam with both halves, the homework finished, and
+//               where the points went, so why the session covered what it did
+//               In Math, each skill by name with the method taught for it (./methods.ts)
+//               In Reading and Writing, the same
+//               what is improving, what remains the priority, and the SAT ahead
 //               Next Steps
-//               the homework assigned, then the next session's date and time
+//               the homework set in the portal and when it is due, what the next session does, and when
 //               Best regards,
 //               <tutor's name>
 //
-// Every time is in the family's time zone. The drafter never invents: it uses only what the portal
-// knows (the plan, what was marked covered, homework set, the next booking) and, with no AI key,
-// the 72 skills a transcript names.
+// "We" is the tutor and the student. Every time is in the family's time zone. The draft never invents:
+// it uses only what the portal knows (./status-facts.ts), and with a key configured the same facts are
+// written out by a model held to them (./status-ai.ts).
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { METHODS } from "./methods";
+import type { StatusFacts } from "./status-facts";
 
 export interface StatusInput {
   first: string;
@@ -31,14 +36,14 @@ export interface StatusInput {
   covered: readonly string[];
   /** Missed practice questions gone through together. */
   reviewed: number;
-  /** What is still weak after today, the most important first. */
-  priority: readonly string[];
+  /** What the portal knows of how they are doing. */
+  facts: StatusFacts;
   /** The homework card's picks for before the next session: skill names. */
   homework: readonly string[];
+  /** The day it is due (YYYY-MM-DD). */
+  due: string | null;
   /** The next session (ISO), if booked. */
   next: { start: string; end: string } | null;
-  /** The tutor's own words on how it went, kept as written (a sentence or two). */
-  remark?: string | null;
 }
 
 export interface Status {
@@ -55,7 +60,7 @@ const parts = (iso: string, zone: string) => {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-    timeZoneName: "longGeneric",
+    timeZoneName: "short",
   }).formatToParts(new Date(iso));
   const get = (t: Intl.DateTimeFormatPartTypes) => p.find((x) => x.type === t)?.value ?? "";
   return {
@@ -65,19 +70,19 @@ const parts = (iso: string, zone: string) => {
     hour: get("hour"),
     minute: get("minute"),
     ampm: get("dayPeriod").toUpperCase(),
-    zoneName: get("timeZoneName").replace(/ Time$/, ""),
+    zoneName: get("timeZoneName"),
   };
 };
 
 const clock = (p: ReturnType<typeof parts>) =>
   p.minute === "00" ? p.hour : `${p.hour}:${p.minute}`;
 
-/** "7-8 PM Pacific", "11 AM-12 PM Eastern", "4:30-5:30 PM Central". */
+/** "7–8 PM PST", "11 AM–12 PM EST", "4:30–5:30 PM CST". */
 export function timeRange(start: string, end: string, zone: string): string {
   const a = parts(start, zone);
   const b = parts(end, zone);
   const from = a.ampm === b.ampm ? clock(a) : `${clock(a)} ${a.ampm}`;
-  return `${from}-${clock(b)} ${b.ampm} ${a.zoneName}`;
+  return `${from}–${clock(b)} ${b.ampm} ${a.zoneName}`;
 }
 
 /** "1 hour", "90 minutes", "2 hours". */
@@ -128,72 +133,182 @@ const NUMBER = [
 ];
 const count = (n: number) => NUMBER[n] ?? String(n);
 
+/** A skill as the founder writes it in a sentence: "Circle Equations", "Transitions (Contrast)". */
+export function skillTitle(name: string): string {
+  const small = new Set(["a", "an", "and", "of", "to", "in", "the", "with"]);
+  const [head, tail] = name.split(": ");
+  const cap = (words: string) =>
+    words
+      .split(" ")
+      .map((w, i) => (i > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+      .join(" ")
+      .replace(/-([a-z])/g, (_, c: string) => `-${c.toUpperCase()}`);
+  return tail ? `${cap(head)} (${cap(tail)})` : cap(head);
+}
+/** Skills named in a row. Two whose own names hold an "and" are kept apart by a comma. */
+const titles = (names: readonly string[]) => {
+  const all = names.map(skillTitle);
+  return all.length === 2 && all.some((n) => n.includes(" and "))
+    ? `${all[0]}, and ${all[1]}`
+    : list(all);
+};
+
+/** "Sunday, December 27", from a calendar day. */
+const dueWords = (day: string) => dayWords(`${day}T12:00:00Z`, "UTC");
+
 /** The homework sentence of Next Steps: exactly the skills on the homework card. */
-export function homeworkSentence(first: string, skills: readonly string[]): string {
+export function homeworkSentence(
+  first: string,
+  skills: readonly string[],
+  due: string | null = null
+): string {
   if (skills.length === 0)
-    return `For homework, ${first} should keep up the Daily 10 in the Karman portal.`;
-  return skills.length === 1
-    ? `For homework, ${first} was assigned a ${skills[0]} practice set in the Karman portal.`
-    : `For homework, ${first} was assigned practice sets on ${list(skills)} in the Karman portal.`;
+    return `For homework, ${first} should keep up with the study plan in the Karman portal.`;
+  const sets = skills.length === 1 ? "a practice set" : "practice sets";
+  return `For homework, ${first} was assigned ${sets} on ${titles(skills)} in the Karman portal${due ? `, due ${dueWords(due)}` : ""}.`;
 }
 
-const HOMEWORK = /For homework, [^\n]*?\.(?=\s+The next session|\n|$)/;
+const HOMEWORK = /For homework, [^\n]*?\.(?=\s+[A-Z]|\n|$)/;
 
 /** The status with its homework sentence swapped for the card's current picks. Text the tutor has
  *  rewritten so that no homework sentence is left stays as it is. */
-export function withHomework(text: string, first: string, skills: readonly string[]): string {
-  return text.replace(HOMEWORK, () => homeworkSentence(first, skills));
+export function withHomework(
+  text: string,
+  first: string,
+  skills: readonly string[],
+  due: string | null = null
+): string {
+  return text.replace(HOMEWORK, () => homeworkSentence(first, skills, due));
+}
+
+const SECTION = new Map(SKILLS72.map((s) => [s.name, s.section]));
+
+/** Where they stand and why the session covered what it did. */
+function standing(i: StatusInput): string {
+  const { exam, done, week } = i.facts;
+  const out: string[] = [];
+  if (exam) {
+    const halves = `(${exam.reading} Reading and Writing, ${exam.math} Math)`;
+    const moved =
+      exam.change === null || exam.change === 0
+        ? ""
+        : exam.change > 0
+          ? `, ${exam.change} points higher than on the exam before`
+          : `, ${-exam.change} points lower than on the exam before`;
+    out.push(
+      exam.fresh
+        ? `${i.first} completed a full practice exam since our last session and scored a ${exam.total} ${halves}${moved}.`
+        : `On the most recent practice exam, ${i.first} scored a ${exam.total} ${halves}${moved}.`
+    );
+    const focus = exam.costly.filter((c) => i.covered.includes(c)).slice(0, 2);
+    if (focus.length > 0)
+      out.push(
+        `${focus.length === 1 ? `${titles(focus)} was one of the skills` : `${titles(focus)} were the skills`} that cost the most points, so we made ${focus.length === 1 ? "it" : "them"} a focus of this session.`
+      );
+    else if (exam.costly.length > 0)
+      out.push(`Most of the missed points came from ${titles(exam.costly.slice(0, 2))}.`);
+  }
+  if (done.length > 0)
+    out.push(`${i.first} ${exam ? "also " : ""}finished the homework on ${titles(done)}.`);
+  if (week)
+    out.push(
+      `Over the past week, ${i.first} answered ${week.answered} questions in the portal and got ${week.right} percent of them right.`
+    );
+  return out.join(" ");
+}
+
+/** One section's skills, each with the method taught for it. */
+function taught(i: StatusInput, section: "Math" | "Reading and Writing", first: boolean): string {
+  const skills = i.covered.filter((c) => SECTION.get(c) === section);
+  if (skills.length === 0) return "";
+  const weak = new Map(i.facts.weak.map((w) => [w.skill, w]));
+  const out = skills.map((skill, n) => {
+    const name = skillTitle(skill);
+    const how = METHODS[skill];
+    const said =
+      n === 0
+        ? `In ${section}, we ${first ? "covered" : "reviewed"} ${name}, ${how}.`
+        : n === 1
+          ? `We also worked on ${name}, ${how}.`
+          : `Finally, we went over ${name}, ${how}.`;
+    const w = weak.get(skill);
+    return n === 0 && w && w.missed >= 2
+      ? `${said} ${i.first} had missed ${count(w.missed)} of the last ${count(w.of)} questions on this skill.`
+      : said;
+  });
+  return out.join(" ");
+}
+
+/** What is improving, what is left, and what it is for. */
+function outlook(i: StatusInput): string {
+  const { improving, weak, habit, sat } = i.facts;
+  const out: string[] = [];
+  if (improving.length > 0) {
+    const [a, b] = improving;
+    out.push(
+      `${i.first} is improving in ${skillTitle(a.skill)}, where accuracy has gone from ${a.from} to ${a.to} percent${b ? `, and in ${skillTitle(b.skill)}, from ${b.from} to ${b.to} percent` : ""}.`
+    );
+  }
+  const left = weak.map((w) => w.skill).filter((s) => !i.covered.includes(s));
+  const priority = (left.length > 0 ? left : i.covered).slice(0, 2);
+  if (habit) out.push(`One habit we are working on is ${habit}.`);
+  if (priority.length > 0)
+    out.push(
+      `Building consistency in ${titles(priority)} remains the priority going forward${sat ? ` as we prepare for the SAT on ${dueWords(sat)}` : ""}.`
+    );
+  else if (sat) out.push(`We are preparing for the SAT on ${dueWords(sat)}.`);
+  return out.join(" ");
+}
+
+function nextSteps(i: StatusInput): string {
+  const out = [homeworkSentence(i.first, i.homework, i.due)];
+  const open = i.facts.open.filter((o) => !i.homework.includes(o));
+  if (open.length > 0) out.push(`The earlier homework on ${titles(open)} is still open.`);
+  const then = i.facts.weak.map((w) => w.skill).filter((s) => !i.covered.includes(s))[0];
+  out.push(
+    `In our next session, we will go over any missed questions from the homework${then ? ` and continue with ${skillTitle(then)}` : ""}.`
+  );
+  if (i.next)
+    out.push(
+      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone)}.`
+    );
+  return out.join(" ");
+}
+
+/** The parts of a status that frame the summary, so that a rewritten one keeps them word for word. */
+export function wrapStatus(i: StatusInput, summary: string): Status {
+  const text = [
+    "Session Duration",
+    `${timeRange(i.start, i.end, i.zone)} (${lengthWords(i.start, i.end)})`,
+    "Session Summary",
+    summary,
+    "Next Steps",
+    nextSteps(i),
+    `Best regards,\n${i.tutorName}`,
+  ].join("\n\n");
+  return { subject: statusSubject(i.first, i.start, i.zone), text };
 }
 
 export function draftStatus(i: StatusInput): Status {
-  const covered = i.covered.length > 0 ? i.covered : i.priority.slice(0, 2);
-  const one: string[] = [];
-  if (covered.length > 0)
-    one.push(
-      `In this session, ${i.first} worked on ${list(covered)}, building the method for each step by step and applying it to SAT-style questions.`
+  const math = taught(i, "Math", true);
+  const reading = taught(i, "Reading and Writing", math === "");
+  const reviewed =
+    i.reviewed > 0
+      ? `We also went back through ${i.reviewed === 1 ? "a question" : `${count(i.reviewed)} questions`} ${i.first} had missed in practice and worked out where ${i.reviewed === 1 ? "it" : "each one"} went wrong.`
+      : "";
+  const paragraphs = [
+    standing(i),
+    math,
+    reading,
+    [reviewed, outlook(i)].filter(Boolean).join(" "),
+  ].filter(Boolean);
+  if (i.covered.length === 0)
+    paragraphs.splice(
+      standing(i) ? 1 : 0,
+      0,
+      `In this session, ${i.first} and I worked through SAT practice together.`
     );
-  else one.push(`In this session, ${i.first} worked through SAT practice with ${i.tutorName}.`);
-  if (i.reviewed > 0)
-    one.push(
-      i.reviewed === 1
-        ? `${i.first} also went back over one question missed in practice since the last session, working out where the approach went wrong and how to avoid that trap next time.`
-        : `${i.first} also went back over ${count(i.reviewed)} questions missed in practice since the last session, working out where each approach went wrong and how to avoid those traps next time.`
-    );
-  const two: string[] = [];
-  if (i.remark?.trim()) two.push(i.remark.trim().replace(/\s+/g, " "));
-  const priority = i.priority.filter((p) => !covered.includes(p)).slice(0, 2);
-  two.push(
-    priority.length > 0
-      ? `Building consistency in ${list(priority)} remains the priority going forward.`
-      : covered.length > 0
-        ? `Building consistency in ${list(covered.slice(0, 2))} remains the priority going forward.`
-        : "Building steady daily practice remains the priority going forward."
-  );
-  const next: string[] = [];
-  next.push(homeworkSentence(i.first, i.homework));
-  if (i.next)
-    next.push(
-      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone)}.`
-    );
-  const text = [
-    "Session Duration",
-    "",
-    `${dayWords(i.start, i.zone)}, ${timeRange(i.start, i.end, i.zone)} (${lengthWords(i.start, i.end)})`,
-    "",
-    "Session Summary",
-    "",
-    one.join(" "),
-    "",
-    two.join(" "),
-    "",
-    "Next Steps",
-    "",
-    next.join(" "),
-    "",
-    "Best regards,",
-    i.tutorName,
-  ].join("\n");
-  return { subject: statusSubject(i.first, i.start, i.zone), text };
+  return wrapStatus(i, paragraphs.join("\n\n"));
 }
 
 /** The 72 skills a transcript or notes name, in the order first named. A cheap, private reading

@@ -17,20 +17,25 @@ export const PAGES = Object.keys(LABEL) as Page[];
 
 type Facts = Pick<ChildView, "guaranteed" | "pro" | "private" | "tutor" | "notes" | "daily"> | null;
 
+/** Whether this child is taught: a Cohort, a Private plan, or a tutor of their own. */
+export const isTaught = (child: NonNullable<Facts>) =>
+  child.guaranteed || child.private || !!child.tutor || child.notes.length > 0;
+
 /** The rail (desktop): every page the family has. */
 export function railOf(child: Facts): Page[] {
   if (!child) return ["home", "account"];
   const pages: Page[] = ["home", "progress"];
   if (child.guaranteed || child.pro) pages.push("guarantee");
-  // the tutor chat, the tutor's notes and the family's own messages: every taught plan, and any
-  // student with a tutor or a note
-  if (child.guaranteed || child.tutor || child.notes.length) pages.push("chat");
-  if (child.private) pages.push("schedule");
+  // sessions and classes: every taught plan
+  if (child.guaranteed || child.private) pages.push("schedule");
+  // every paying family writes to the team here and reads the answer; a taught one also has the tutor's
+  // notes and the student's chat with their tutor
+  if (child.daily || isTaught(child)) pages.push("chat");
   pages.push("account");
   return pages;
 }
 
-/** The phone's bar holds five at most: Private families reach the Guarantee from Home. */
+/** The phone's bar holds five at most: a taught family reaches the Guarantee from Home. */
 export function barOf(child: Facts): Page[] {
   const rail = railOf(child);
   return rail.length <= 5 ? rail : rail.filter((p) => p !== "guarantee");

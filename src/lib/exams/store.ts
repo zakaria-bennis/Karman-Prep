@@ -3,6 +3,7 @@
  * every answer with its time (migration 20261122030000_exams.sql). Service role; every caller has already
  * checked who the student is.
  */
+import type { ExamPath } from "@/lib/quiz/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formItemsFrom } from "./form-items";
@@ -207,12 +208,18 @@ export type ResponseRow = {
   seconds: number;
   changes: number;
   flagged: boolean;
+  /** How it was answered (signals.ts ExamPath). Sent with a save only: grading leaves it as it is. */
+  path?: ExamPath | null;
+  /** When the student gave this answer: the later one is kept when two devices differ (answers.ts). */
+  answered_at?: string | null;
 };
 
 export async function readResponses(sittingId: string): Promise<ResponseRow[]> {
   const { data, error } = await db()
     .from("exam_responses")
-    .select("module, position, question_id, answer, is_correct, trial, seconds, changes, flagged")
+    .select(
+      "module, position, question_id, answer, is_correct, trial, seconds, changes, flagged, answered_at"
+    )
     .eq("sitting_id", sittingId)
     .limit(200);
   if (error) throw new Error("Exam answers could not be loaded");
@@ -252,7 +259,7 @@ export async function saveOpenAnswers(input: {
     p_sitting: input.sittingId,
     p_module: input.module,
     p_rows: input.rows.map(
-      ({ position, question_id, answer, trial, seconds, changes, flagged }) => ({
+      ({ position, question_id, answer, trial, seconds, changes, flagged, path, answered_at }) => ({
         position,
         question_id,
         answer,
@@ -260,6 +267,8 @@ export async function saveOpenAnswers(input: {
         seconds,
         changes,
         flagged,
+        path: path ?? null,
+        answered_at: answered_at ?? null,
       })
     ),
     p_now: input.now.toISOString(),

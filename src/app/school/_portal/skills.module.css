@@ -1,0 +1,182 @@
+/* The class on the 72 skills (Skills.tsx): the level colors are the student's own blues. */
+.all {
+  display: grid;
+  gap: 2px 32px;
+}
+
+.all h3 {
+  margin: 0;
+  padding-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.all h3:not(:first-child) {
+  padding-top: 16px;
+}
+
+@container (min-width: 620px) {
+  .all {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .all > * {
+    order: var(--at);
+  }
+
+  .all h3:not(:first-child) {
+    padding-top: 0;
+  }
+
+  .all .list {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+}
+
+.all .domain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 6px 12px;
+  width: calc(100% + 16px);
+  min-height: 56px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--r-lens);
+  text-align: left;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.all .domain[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.all .domain:active {
+  transform: scale(0.985);
+}
+
+.domain > svg {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .all .domain:hover {
+    background: var(--hover);
+  }
+
+  .domain:not([aria-expanded="true"]):hover > svg {
+    transform: translateY(2px);
+  }
+}
+
+.domain[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.squares {
+  display: flex;
+  gap: 4px;
+}
+
+.squares i {
+  flex: 0 1 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--sq-edge);
+  animation: come 0.3s var(--out) both;
+}
+
+.squares i:not([data-level="0"]),
+.key i {
+  box-shadow: none;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* ---- a Domain, opened to its skills ---- */
+.all .list {
+  display: grid;
+  overflow: hidden;
+  margin: 2px -8px 6px;
+  padding: 0 12px;
+  border-radius: var(--r-lens);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 0;
+}
+
+.list li > span:nth-child(2) {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+
+.list b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.list small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.key i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squares i {
+    animation: none;
+  }
+
+  .all .domain:active {
+    transform: none;
+  }
+}
+
+:global([data-kp-still]) .squares i {
+  animation: none;
+}

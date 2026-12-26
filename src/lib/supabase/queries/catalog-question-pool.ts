@@ -59,8 +59,8 @@ const chunks = <T>(list: readonly T[], size = CHUNK): T[][] => {
 export async function fetchCatalogQuestionPool(
   input: unknown,
   lane: "practice" | "whole-bank" = "practice",
-  /** Server only, from the student's plan: core plans (Free, Practice, school seats) read only the
-   *  Practice plan's fixed set (quiz_questions.practice_plan; founder, 2026-11-13), and never above
+  /** Server only, from the student's plan: core plans (Free) read only the
+   *  fixed set Free reads (quiz_questions.practice_plan; founder, 2026-11-13), and never above
    *  level 6 (`servedMaxDifficulty`: level 7 is Pro's, founder 2026-11-29). `onlyIds`
    *  limits the read to these questions (a pool that samples first, src/lib/play/server/pool72.ts):
    *  the same checks, on a few dozen rows instead of the whole skill. */

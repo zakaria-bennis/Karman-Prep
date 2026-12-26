@@ -50,7 +50,7 @@ export default async function PracticeSetPage({ params, searchParams }: Params) 
     console.error("[practice set] levels could not be read:", e);
     return 0;
   });
-  // The skill's written lesson (no videos exist yet): the first legacy lesson it covers.
+  // The skill's older lesson: the first legacy lesson it covers.
   const lesson = getCoveredLegacyNodes(skill.id)[0];
   return (
     <PracticeSetFlow

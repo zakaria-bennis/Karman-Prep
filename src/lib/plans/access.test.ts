@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   FREE_PLAN,
   PLAN_IDS,
-  PRACTICE_PLAN,
   PRO_PLAN,
   QUESTION_BANK,
   TUTOR_AFFILIATE_PLAN,
@@ -39,14 +38,6 @@ const PRO_LEVEL = {
   tutorAdmin: false,
 } satisfies PlanEntitlements;
 const TAUGHT = { ...PRO_LEVEL, fullLengthTestLimit: null } satisfies PlanEntitlements;
-const PRACTICE_LEVEL = {
-  pool: "core",
-  explanations: ["written"],
-  questionLimit: null,
-  fullLengthTestLimit: 5,
-  tutorAdmin: false,
-} satisfies PlanEntitlements;
-
 describe("plan catalog", () => {
   it.each<[PlanId, PlanEntitlements]>([
     [
@@ -60,12 +51,12 @@ describe("plan catalog", () => {
         tutorAdmin: false,
       },
     ],
-    ["practice", PRACTICE_LEVEL],
+    ["practice", PRO_LEVEL],
     ["pro", PRO_LEVEL],
     ["cohort", TAUGHT],
     ["private-10", TAUGHT],
     ["private-20", TAUGHT],
-    ["school", PRACTICE_LEVEL],
+    ["school", PRO_LEVEL],
     ["tutor-affiliate", { ...PRO_LEVEL, tutorAdmin: true, maxSponsoredStudents: 40 }],
   ])("%s opens the right pool, explanations and limits", (id, expected) => {
     expect(PLAN_ENTITLEMENTS[id]).toEqual(expected);
@@ -79,10 +70,9 @@ describe("plan catalog", () => {
     expect(PLAN_ENTITLEMENTS.free.questionLimit).toBe(FREE_PLAN.questionLimit);
     // Free's one full-length exam is the placement exam, which is outside every plan's count
     expect(PLAN_ENTITLEMENTS.free.fullLengthTestLimit).toBe(FREE_PLAN.fullLengthTests - 1);
-    expect(PLAN_ENTITLEMENTS.practice.fullLengthTestLimit).toBe(QUESTION_BANK.practiceTests);
-    expect(PLAN_ENTITLEMENTS.school.fullLengthTestLimit).toBe(QUESTION_BANK.practiceTests);
+    expect(PLAN_ENTITLEMENTS.practice.fullLengthTestLimit).toBe(QUESTION_BANK.proTests);
+    expect(PLAN_ENTITLEMENTS.school.fullLengthTestLimit).toBe(QUESTION_BANK.proTests);
     expect(PLAN_ENTITLEMENTS.pro.fullLengthTestLimit).toBe(QUESTION_BANK.proTests);
-    expect(PLAN_ENTITLEMENTS.practice.pool).toBe(PRACTICE_PLAN.pool);
     expect(PLAN_ENTITLEMENTS.pro.pool).toBe(PRO_PLAN.pool);
     expect(PLAN_ENTITLEMENTS["tutor-affiliate"].maxSponsoredStudents).toBe(
       TUTOR_AFFILIATE_PLAN.maxStudents
@@ -111,12 +101,12 @@ describe("plan catalog", () => {
 
   it("merges plans into the union of their access", () => {
     expect(mergeEntitlements([])).toEqual(PLAN_ENTITLEMENTS.free);
-    expect(mergeEntitlements(["practice"])).toEqual(PRACTICE_LEVEL);
+    expect(mergeEntitlements(["practice"])).toEqual(PRO_LEVEL);
     expect(mergeEntitlements(["practice", "tutor-affiliate"])).toEqual(
       PLAN_ENTITLEMENTS["tutor-affiliate"]
     );
     // the higher exam limit wins, and no limit beats any number
-    expect(mergeEntitlements(["practice", "pro"]).fullLengthTestLimit).toBe(20);
+    expect(mergeEntitlements(["free", "pro"]).fullLengthTestLimit).toBe(20);
     expect(mergeEntitlements(["pro", "cohort"]).fullLengthTestLimit).toBeNull();
   });
 });
@@ -163,9 +153,9 @@ describe("canAccess", () => {
     }
   });
 
-  it("opens the mastery pool and video explanations at pro level only", () => {
+  it("opens the mastery pool and video explanations on every plan but Free", () => {
     for (const id of PLAN_IDS) {
-      const proLevel = planRank(id) === 2;
+      const proLevel = id !== "free";
       expect(canAccess(plan(id), "pool:core")).toBe(true);
       expect(canAccess(plan(id), "explanations:written")).toBe(true);
       expect(canAccess(plan(id), "pool:mastery")).toBe(proLevel);
@@ -187,15 +177,14 @@ describe("canSeeQuestion", () => {
     expect(canSeeQuestion(plan("free"), 3, usage(50), { alreadyAnswered: true })).toBe(true);
   });
 
-  it("keeps the mastery pool closed below pro level", () => {
+  it("keeps the mastery pool closed on Free", () => {
     expect(canSeeQuestion(plan("free"), 7, usage(0))).toBe(false);
-    expect(canSeeQuestion(plan("practice"), 7)).toBe(false);
-    expect(canSeeQuestion(plan("school"), 7, undefined, { alreadyAnswered: true })).toBe(false);
-    expect(canSeeQuestion(plan("practice"), 6)).toBe(true);
+    expect(canSeeQuestion(plan("free"), 7, usage(0), { alreadyAnswered: true })).toBe(false);
+    expect(canSeeQuestion(plan("free"), 6, usage(0))).toBe(true);
   });
 
-  it("opens every question at pro level", () => {
-    for (const id of ["pro", "cohort", "private-10", "private-20", "tutor-affiliate"] as const) {
+  it("opens every question at pro level, and to a student of a school or a tutor", () => {
+    for (const id of PLAN_IDS.filter((x) => x !== "free")) {
       expect(canSeeQuestion(plan(id), 7)).toBe(true);
       expect(canSeeQuestion(plan(id), "mastery")).toBe(true);
     }
@@ -203,12 +192,10 @@ describe("canSeeQuestion", () => {
 });
 
 describe("level 7 is Pro's (founder, 2026-11-29)", () => {
-  it("reads only the Practice set, levels 1 to 6, on Free, Practice and a school seat", () => {
-    for (const id of ["free", "practice", "school"] as const) {
-      expect(usesPracticeSet(plan(id))).toBe(true);
-      expect(difficultyRangeFor(plan(id)).maximumDifficulty).toBe(6);
-    }
-    for (const id of ["pro", "cohort", "private-10", "private-20", "tutor-affiliate"] as const) {
+  it("reads only the fixed set, levels 1 to 6, on Free", () => {
+    expect(usesPracticeSet(plan("free"))).toBe(true);
+    expect(difficultyRangeFor(plan("free")).maximumDifficulty).toBe(6);
+    for (const id of PLAN_IDS.filter((x) => x !== "free")) {
       expect(usesPracticeSet(plan(id))).toBe(false);
       expect(difficultyRangeFor(plan(id)).maximumDifficulty).toBe(7);
     }
@@ -221,21 +208,19 @@ describe("level 7 is Pro's (founder, 2026-11-29)", () => {
   });
 
   it("never opens level 7 to a core plan, even a skill with nothing easier", () => {
-    expect(canSeeQuestion(plan("practice"), 7)).toBe(false);
-    expect(canSeeQuestion(plan("school"), "7")).toBe(false);
     expect(canSeeQuestion(plan("free"), 7, usage(10))).toBe(false);
   });
 });
 
 describe("explanations, ranges and counts", () => {
   it("lists explanation types in display order", () => {
-    expect(explanationTypes(plan("practice"))).toEqual(["written"]);
+    expect(explanationTypes(plan("free"))).toEqual(["written"]);
     expect(explanationTypes(plan("cohort"))).toEqual(["written", "video"]);
   });
 
   it("returns a copy, so callers cannot change the catalog", () => {
-    explanationTypes(plan("practice")).push("video");
-    expect(PLAN_ENTITLEMENTS.practice.explanations).toEqual(["written"]);
+    explanationTypes(plan("free")).push("video");
+    expect(PLAN_ENTITLEMENTS.free.explanations).toEqual(["written"]);
   });
 
   it("gives the difficulty range to query", () => {

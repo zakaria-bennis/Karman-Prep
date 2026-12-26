@@ -9,54 +9,17 @@
 // (student-invites.ts, invites.ts).
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
-import { motion } from "framer-motion";
 import { useState, useTransition } from "react";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
+import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
+import { DayRing } from "./TodayCard";
 import styles from "./styles";
-
-/** Two lights joined by a line that draws itself: the parent and the student, connected. */
-function Joined() {
-  const { still } = useParent();
-  const draw = still
-    ? { duration: 0 }
-    : { duration: 1.4, ease: [0.16, 1, 0.3, 1] as const, delay: 0.2 };
-  return (
-    <svg className={styles.joined} viewBox="0 0 240 90" aria-hidden="true">
-      <motion.path
-        d="M40 60 C 90 6, 150 6, 200 60"
-        pathLength={1}
-        initial={still ? false : { pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={draw}
-      />
-      <motion.circle
-        cx="40"
-        cy="60"
-        r="13"
-        initial={still ? false : { scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={still ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 16 }}
-      />
-      <motion.circle
-        cx="200"
-        cy="60"
-        r="13"
-        data-far
-        initial={still ? false : { scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={
-          still ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 16, delay: 1.3 }
-        }
-      />
-    </svg>
-  );
-}
 
 /** The code from a student's "Invite a parent" email. */
 export function CodeForm() {
@@ -67,7 +30,7 @@ export function CodeForm() {
   const [busy, start] = useTransition();
   if (!open)
     return (
-      <button type="button" className={styles.quiet} onClick={() => setOpen(true)}>
+      <button type="button" className={kit.quiet} onClick={() => setOpen(true)}>
         I have a code
       </button>
     );
@@ -105,10 +68,11 @@ export function CodeForm() {
       </label>
       <button
         type="submit"
-        className={styles.go}
+        className={kit.go}
+        aria-busy={busy || undefined}
         disabled={busy || code.replace(/[^A-Z0-9]/g, "").length < 8}
       >
-        {busy ? "Checking" : "Link"}
+        Link
       </button>
       {answer && (
         <p
@@ -130,7 +94,8 @@ function SeatBilling({ id }: { id: string }) {
   return (
     <button
       type="button"
-      className={styles.quiet}
+      className={kit.quiet}
+      aria-busy={opening || undefined}
       disabled={opening}
       onClick={() =>
         start(async () => {
@@ -140,7 +105,7 @@ function SeatBilling({ id }: { id: string }) {
         })
       }
     >
-      {opening ? "Opening" : "Card and invoices"}
+      Card and invoices
     </button>
   );
 }
@@ -151,7 +116,7 @@ type Seat = { name: string | null; path: string | null; asked: boolean; billingI
  *  the parent who paid. Also on Account, for a parent who already follows another student. */
 export function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
-  const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
+  const [state, setState] = useState<"idle" | "sent" | "copied" | "ready">("idle");
   const { name, path } = seat;
   const who = name ?? "your student";
   if (!path)
@@ -172,7 +137,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       </p>
       <button
         type="button"
-        className={styles.go}
+        className={kit.go}
         onClick={async () => {
           const url = `${window.location.origin}${path}`;
           try {
@@ -183,17 +148,27 @@ export function SeatLink({ seat }: { seat: Seat }) {
               await navigator.clipboard.writeText(url);
               setState("copied");
             }
-          } catch {
-            /* the share sheet was closed */
+          } catch (error) {
+            // the share sheet was closed: nothing went wrong. Anything else shows the link itself
+            if ((error as Error)?.name !== "AbortError") setState("ready");
           }
         }}
       >
         Send {who} their link
       </button>
-      {state !== "idle" && (
+      {(state === "sent" || state === "copied") && (
         <p className={styles.small} role="status">
           {state === "sent" ? "Sent." : "Link copied."}
         </p>
+      )}
+      {state === "ready" && (
+        <input
+          className={styles.input}
+          readOnly
+          aria-label={W.link}
+          value={`${window.location.origin}${path}`}
+          onFocus={(e) => e.currentTarget.select()}
+        />
       )}
       {seat.billingId && <SeatBilling id={seat.billingId} />}
     </Piece>
@@ -217,7 +192,8 @@ export function LinkFirst() {
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
       {!seatLinkWaiting(data.seats) && (
         <Piece className={styles.firstPiece} label="Link your student">
-          <Joined />
+          {/* Today's own ring, with nothing in it yet: the first thing that fills once they join */}
+          <DayRing share={0} look={{ face: "fox", outfit: {} }} label="Your student's day" />
           <h2 className={styles.firstTitle}>Your student</h2>
           <p className={styles.lead}>
             Send them a link. They make their account, connect it to yours and take the free test.
@@ -235,11 +211,12 @@ export function LinkFirst() {
             <>
               <button
                 type="button"
-                className={`${styles.go} ${styles.goBig}`}
+                className={`${kit.go} ${styles.fill}`}
+                aria-busy={state.kind === "busy" || undefined}
                 disabled={state.kind === "busy"}
                 onClick={() => void send().then(refresh)}
               >
-                {state.kind === "busy" ? W.busy : W.send}
+                {W.send}
               </button>
               {(state.kind === "sent" || state.kind === "copied" || state.kind === "error") && (
                 <p className={styles.small} role={state.kind === "error" ? "alert" : "status"}>

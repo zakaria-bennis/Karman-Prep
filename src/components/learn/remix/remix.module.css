@@ -1,0 +1,72 @@
+/* "Try one like it" under a missed question's explanation (AgainButton.tsx): a pane of the page's own glass
+   in green, in the quiz's colours where it sits in the quiz and the portal's where it sits in the mistakes. */
+.place {
+  min-width: 0;
+}
+.place .again {
+  --ink: var(--quiz-text, var(--kp-ink, currentColor));
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, #22c36b 34%, var(--quiz-panel, transparent));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 2px 8px rgb(24 28 58 / 0.12),
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  perspective: 500px;
+  transition: background-color 160ms ease-out;
+}
+.place .again[aria-busy] {
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .place .again:not([aria-busy]):hover {
+    background: color-mix(in srgb, #22c36b 46%, var(--quiz-panel, transparent));
+  }
+}
+.place .again:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.card {
+  display: grid;
+  flex: none;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
+}
+.words {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.words b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.words small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+.note,
+.failed {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--quiet, inherit);
+}
+.failed {
+  font-size: 16px;
+  color: inherit;
+}

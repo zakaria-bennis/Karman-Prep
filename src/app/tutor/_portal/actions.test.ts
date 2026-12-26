@@ -29,6 +29,8 @@ vi.mock("@/lib/supabase/server", () => {
 });
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorCaller: vi.fn(),
+  tutorWriter: vi.fn(),
+  userIdOf: vi.fn(async () => null),
   mayTeach: vi.fn(),
   teachable: vi.fn(),
   leadsClass: vi.fn(),
@@ -41,6 +43,7 @@ vi.mock("@/lib/tutor-portal/assign", () => ({
   loadAssignView: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
+vi.mock("@/lib/student/sat-dates", () => ({ MAX_SAT_DATES: 8, saveSatDates: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
 
@@ -49,8 +52,10 @@ import {
   mayTeach,
   ownsBooking,
   tutorCaller,
+  tutorWriter,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
+import { saveSatDates } from "@/lib/student/sat-dates";
 import { loadClassView } from "@/lib/tutor-portal/class";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
@@ -60,9 +65,9 @@ import {
   actionAssignClass,
   actionCancelHomework,
   actionClassView,
-  actionMarkAttendance,
   actionStudentView,
 } from "./actions";
+import { actionSaveAttendance, actionSaveNote, actionSaveStudentDates } from "./teach-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ID2 = "22222222-2222-4222-8222-222222222222";
@@ -83,6 +88,7 @@ const later = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(tutorCaller).mockResolvedValue(tutor);
+  vi.mocked(tutorWriter).mockResolvedValue(tutor);
   vi.mocked(mayTeach).mockResolvedValue(false);
   vi.mocked(leadsClass).mockResolvedValue(false);
   vi.mocked(ownsBooking).mockResolvedValue(null);
@@ -107,6 +113,9 @@ describe("refusals", () => {
 
   it("refuses every change while an admin is viewing as the tutor", async () => {
     vi.mocked(tutorCaller).mockResolvedValue({ ...tutor, readOnly: true });
+    vi.mocked(tutorWriter).mockResolvedValue(
+      "You're viewing as this tutor, so nothing can be changed."
+    );
     vi.mocked(mayTeach).mockResolvedValue(true);
     vi.mocked(leadsClass).mockResolvedValue(true);
     const results = await Promise.all([
@@ -114,7 +123,9 @@ describe("refusals", () => {
       actionAssignClass({ cohortId: ID, skillIds: [SKILL], dueOn: later }),
       actionCancelHomework({ id: ID }),
       actionAnswerFlag({ flagId: ID }),
-      actionMarkAttendance({ sessionId: ID, studentUserId: ID2, present: true }),
+      actionSaveAttendance({ sessionId: ID, missed: [ID2] }),
+      actionSaveNote({ studentClerkId: "s1", body: "Likes examples" }),
+      actionSaveStudentDates({ studentClerkId: "s1", dates: ["2027-03-06"] }),
     ]);
     for (const r of results)
       expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/viewing/) });
@@ -129,8 +140,30 @@ describe("refusals", () => {
     expect(
       await actionAssign({ studentClerkId: "someone-else", skillIds: [SKILL], dueOn: later })
     ).toMatchObject({ ok: false });
+    expect((await actionSaveNote({ studentClerkId: "someone-else", body: "x" })).ok).toBe(false);
+    expect(
+      (await actionSaveStudentDates({ studentClerkId: "someone-else", dates: ["2027-03-06"] })).ok
+    ).toBe(false);
     expect(loadStudentView).not.toHaveBeenCalled();
+    expect(saveSatDates).not.toHaveBeenCalled();
     nothingWritten();
+  });
+
+  it("changes a student's SAT dates in the tutor's own name", async () => {
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    vi.mocked(saveSatDates).mockResolvedValue({
+      ok: true,
+      chosen: ["2027-03-06"],
+      next: "2027-03-06",
+    });
+    const r = await actionSaveStudentDates({ studentClerkId: "s1", dates: ["2027-03-06"] });
+    expect(r).toEqual({ ok: true, value: { chosen: ["2027-03-06"], next: "2027-03-06" } });
+    expect(saveSatDates).toHaveBeenCalledWith(
+      "s1",
+      ["2027-03-06"],
+      expect.any(Number),
+      tutor.userId
+    );
   });
 
   it("refuses a class this tutor does not lead", async () => {
@@ -179,9 +212,12 @@ describe("refusals", () => {
     expect(
       (await actionAssign({ studentClerkId: "s1", skillIds: ["not-a-skill"], dueOn: later })).ok
     ).toBe(false);
-    expect(
-      (await actionMarkAttendance({ sessionId: "x", studentUserId: ID2, present: true })).ok
-    ).toBe(false);
+    expect((await actionSaveAttendance({ sessionId: "x", missed: [] })).ok).toBe(false);
+    expect((await actionSaveNote({ studentClerkId: "s1", body: "a".repeat(4001) })).ok).toBe(false);
+    expect((await actionSaveStudentDates({ studentClerkId: "s1", dates: ["March"] })).ok).toBe(
+      false
+    );
+    expect(saveSatDates).not.toHaveBeenCalled();
     nothingWritten();
   });
 });

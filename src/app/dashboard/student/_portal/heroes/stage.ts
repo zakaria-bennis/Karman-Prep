@@ -24,9 +24,9 @@ export interface Hero {
   /** Split sky only: the pointer is dragging at this point, or (null) was let go; `back` lets go
    *  without choosing (a pinch took over), and the seam goes home. */
   drag?(at: { x: number; y: number } | null, back?: boolean): Side | null;
-  /** Split sky, tall stage: the free room for the upper subject, in CSS pixels from the stage's top
-   *  (under the heading, above its sign). The subject fits itself inside it, never under the sign. */
-  room?(top: number, bottom: number): void;
+  /** The seam slides all the way over and that half stays, behind its skills; null brings it home. */
+  fill(side: Side | null): void;
+  dispose(): void;
 }
 
 export interface Stage {
@@ -40,6 +40,8 @@ export interface Stage {
   onFrame(fn: (time: number, dt: number) => void): void;
   toWorld(clientX: number, clientY: number): { x: number; y: number };
   start(): void;
+  /** Held still, a change asks for its picture. */
+  redraw(): void;
   dispose(): void;
 }
 
@@ -51,7 +53,12 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.localClippingEnabled = true;
-  Object.assign(renderer.domElement.style, { display: "block", width: "100%", height: "100%" });
+  Object.assign(renderer.domElement.style, {
+    position: "relative",
+    display: "block",
+    width: "100%",
+    height: "100%",
+  });
   box.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -156,6 +163,7 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
       if (still) tick();
       else gsap.ticker.add(tick);
     },
+    redraw: () => tick(),
     dispose: () => {
       gsap.ticker.remove(tick);
       sized.disconnect();

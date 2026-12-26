@@ -5,6 +5,7 @@
 // student is always the signed-in account, never a submitted id.
 
 import { revalidatePath } from "next/cache";
+import { TOO_MANY_TRIES, withinLimit } from "@/lib/security/rate-limit";
 import { affiliateDeps, requireClerkId } from "@/lib/tutor-affiliate/server";
 import { dismissNoticeSchema, redeemCodeSchema } from "@/lib/tutor-affiliate/schemas";
 import {
@@ -20,6 +21,8 @@ export async function redeemCodeAction(input: {
   try {
     const parsed = redeemCodeSchema.parse(input);
     const clerkId = await requireClerkId();
+    if (!(await withinLimit("form", clerkId)))
+      return { ok: false, reason: "error", message: TOO_MANY_TRIES };
     const result = await redeemAffiliateCode(affiliateDeps, {
       studentClerkId: clerkId,
       rawCode: parsed.code,

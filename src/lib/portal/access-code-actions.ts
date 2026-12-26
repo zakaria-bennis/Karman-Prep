@@ -3,19 +3,21 @@
 // Settings, Access code: the signed-in account types a code the founder gave out and gets its plan
 // (src/lib/access-codes/redeem.ts). The account is always the signed-in one, never a submitted id.
 import { revalidatePath } from "next/cache";
+import { TOO_MANY_TRIES, withinLimit } from "@/lib/security/rate-limit";
 import { requireClerkId } from "@/lib/tutor-affiliate/server";
 import { redeemAccessCode, redeemAccessCodeSchema } from "@/lib/access-codes/redeem";
 import { accessCodeDeps } from "@/lib/access-codes/server";
 
 export type AccessCodeAnswer = { ok: true; text: string } | { ok: false; text: string };
 
-const PLAN_NAME = { practice: "Practice", pro: "Pro" } as const;
+const PLAN_NAME = { practice: "Pro", pro: "Pro" } as const;
 
 export async function actionRedeemAccessCode(input: { code: string }): Promise<AccessCodeAnswer> {
   const parsed = redeemAccessCodeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, text: "That code didn't work. Check it and try again." };
   try {
     const userId = await requireClerkId();
+    if (!(await withinLimit("form", userId))) return { ok: false, text: TOO_MANY_TRIES };
     const r = await redeemAccessCode(accessCodeDeps(), { userId, code: parsed.data.code });
     if (!r.ok)
       return {

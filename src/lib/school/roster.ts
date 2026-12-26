@@ -4,7 +4,8 @@ import "server-only";
  * students with their levels on the 72 skills (the levels they see in their own portal), their last
  * seven days, the skill they are stuck on, their group, which homework they finished, their exams and
  * the last nudge; and each class's homework with how many finished. One read of practice serves every
- * class on the page, so a student in two classes is read once. Never question-level detail.
+ * class on the page, so a student in two classes is read once. No question reaches here: what a class
+ * missed on its homework, question by question, is review.ts.
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 import type { SkillLevel } from "@/components/portal/skill-levels";
@@ -14,7 +15,9 @@ import { levelsBySubSkill, withStored } from "@/lib/student/skill-levels-server"
 import { untypedAdmin } from "@/lib/school/db";
 import type { ClassRecord } from "./access";
 import {
+  ASSIGNMENT_COLUMNS,
   completionFor,
+  isFor,
   finishedExams,
   finishedRuns,
   type AssignmentRow,
@@ -36,20 +39,24 @@ export interface RosterStudent {
   firstName: string;
   joinedAt: string;
   domains: Domain72Levels[];
-  /** 0 to 100: the way to Proficient across the 72. */
+  /** 0 to 100: the way to Platinum across the 72. */
   percent: number;
   week: Week;
   stuck: Stuck | null;
   need: Need;
   lastPracticedAt: string | null;
-  /** When each of the class's assignments was finished, by assignment id (null while open). */
+  /** When each of their assignments was finished, by assignment id (null while open). An assignment
+   *  sent only to others is not in it. */
   done: Record<string, string | null>;
   exams: ExamSitting[];
   nudgedAt: string | null;
 }
 
 export interface ClassAssignment extends AssignmentRow {
+  /** How many of the students it is for finished it. */
   done: number;
+  /** How many students it is for: the class, or the few it was sent to who are still in it. */
+  of: number;
 }
 
 export interface ClassView {
@@ -140,7 +147,7 @@ export async function loadClasses(
     ),
     supabase
       .from("school_assignments")
-      .select("id, class_id, kind, target_id, title, due_on, created_at")
+      .select(ASSIGNMENT_COLUMNS)
       .in("class_id", ids)
       .is("cancelled_at", null)
       .order("due_on", { ascending: true }),
@@ -285,7 +292,9 @@ export async function loadClasses(
       .map((s) => {
         const { clerkId, ...b } = base.get(s.user.id)!;
         const finished = finishedBy.get(clerkId) ?? [];
-        const done = Object.fromEntries(mine.map((a) => [a.id, completionFor(a, finished)]));
+        const done = Object.fromEntries(
+          mine.filter((a) => isFor(a, s.user.id)).map((a) => [a.id, completionFor(a, finished)])
+        );
         return {
           ...b,
           seatId: s.seatId,
@@ -294,10 +303,14 @@ export async function loadClasses(
           need: needOf({ ...b, joinedAt: s.joinedAt }, now),
         };
       });
-    const assignments = mine.map((a) => ({
-      ...a,
-      done: students.filter((s) => s.done[a.id]).length,
-    }));
+    const assignments = mine
+      .map((a) => ({
+        ...a,
+        done: students.filter((s) => s.done[a.id]).length,
+        of: students.filter((s) => a.id in s.done).length,
+      }))
+      // work sent to a few who have all left the class is nobody's now
+      .filter((a) => !a.student_user_ids || a.of > 0);
     return { cls, students, assignments };
   });
   return { classes: views, answers };

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { toSettings } from "@/lib/portal/settings-redirects";
+import { withinLimit } from "@/lib/security/rate-limit";
 import { redeemCodeSchema } from "@/lib/tutor-affiliate/schemas";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { redeemAffiliateCode } from "@/lib/tutor-affiliate/service";
@@ -17,6 +18,8 @@ export const dynamic = "force-dynamic";
 async function joinOnArrival(clerkId: string, code: string): Promise<boolean> {
   const parsed = redeemCodeSchema.safeParse({ code });
   if (!parsed.success) return false;
+  // too many codes in a minute: Settings opens with this one filled in, and says so when it is sent
+  if (!(await withinLimit("form", clerkId))) return false;
   try {
     await ensureUserRow(clerkId);
     const result = await redeemAffiliateCode(affiliateDeps, {

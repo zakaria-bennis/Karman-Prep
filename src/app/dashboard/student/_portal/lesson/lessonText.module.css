@@ -1,0 +1,21 @@
+/* Math and marks inside a lesson's text (LessonText.tsx). */
+.math :global(.katex) {
+  font-size: 1.06em;
+}
+
+.whole {
+  white-space: nowrap;
+}
+
+.blank {
+  display: inline-block;
+  width: 4em;
+  margin: 0 0.2em;
+  border-bottom: 0.12em solid currentColor;
+  vertical-align: baseline;
+}
+
+.under {
+  text-underline-offset: 0.16em;
+  text-decoration-thickness: 0.08em;
+}

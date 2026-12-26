@@ -1,5 +1,6 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { PayRow } from "./pay";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
  *  on a code). Each sees only what applies to them. */
@@ -30,27 +31,30 @@ export interface RosterStudent {
   homeworkOpen: number;
   homeworkLate: number;
   slip: Slip;
-  /** Their next session with this tutor (ISO), Private only. */
+  /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
   testDate: string | null;
 }
 
 export interface TutorSession {
-  /** bookings.id for a Private session, sessions.id for a class. */
+  /** bookings.id for a Private session, sessions.id for a class, tutor_own_sessions.id for an outside
+   *  tutor's own. */
   id: string;
-  kind: "private" | "class";
+  kind: "private" | "class" | "own";
   start: string;
   end: string;
   minutes: number;
-  /** The student (Private) or the class's name. */
+  /** The student, or the class's name. */
   who: string;
   studentId: string | null;
   cohortId: string | null;
   joinUrl: string | null;
   /** Cancelled sessions are kept out; this is booked, completed or no_show. */
   status: string;
-  /** The parent's note went out. */
+  /** The parents' status went out (a class has none). */
   noteSent: boolean;
+  /** Attendance was taken (a class). */
+  marked: boolean;
 }
 
 export interface TutorClass {
@@ -68,6 +72,22 @@ export interface FlaggedQuestion {
   at: string;
 }
 
+/** Messages from one student the tutor has not read. */
+export interface UnreadChat {
+  studentId: string;
+  count: number;
+  last: string;
+  at: string;
+}
+
+/** What a Karman tutor sets up once. False: still to do. */
+export interface TutorSetup {
+  /** Cal.com connected, and the event students book chosen. */
+  calendar: boolean;
+  /** Stripe can pay them. */
+  payouts: boolean;
+}
+
 export interface AffiliateSeats {
   code: string | null;
   used: number;
@@ -81,15 +101,6 @@ export interface AffiliateSeats {
   unread?: boolean;
 }
 
-export interface PayMonth {
-  /** YYYY-MM */
-  month: string;
-  hours: number;
-  sessions: number;
-  /** Dollars, from the tutor's rate. Null when no rate is set. */
-  amount: number | null;
-}
-
 export interface TutorData {
   kind: TutorKind;
   name: string;
@@ -101,8 +112,12 @@ export interface TutorData {
   sessions: TutorSession[];
   classes: TutorClass[];
   flags: FlaggedQuestion[];
+  /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
+  unread: UnreadChat[];
+  /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
+  setup: TutorSetup | null;
   /** Staff only. */
-  pay: { rate: number | null; months: PayMonth[]; ready: number } | null;
+  pay: { rate: number | null; rows: PayRow[] } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
   /** The first-visit tour (tutor_settings): "new" until the welcome is answered, "offered" until the
@@ -139,12 +154,25 @@ export interface StudentView {
   skills: import("@/app/dashboard/student/_portal/skills72").SkillFacts;
   /** The latest full-length exam, as the brief draws it. */
   exam: import("./brief").ExamGlance | null;
-  /** Skills missed most since the last session (flagged misses counted). */
-  missed: import("./brief").MissedSkill[];
-  /** "Teach today": the tutor's saved plan, or the brief's own three. */
+  /** What they missed on the full-length exams of the last two months, newest first, each exam a sitting
+   *  of only its misses: gone through in session mode, and counted nowhere. */
+  examMisses: import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting[];
+  /** What to teach next and the habits that cost points. Null: could not be read. */
+  findings: import("./findings").Findings | null;
+  /** What they flagged and nobody has answered, newest first, with each question as the Mistake Log
+   *  draws it, however long ago it was. A flag whose question is gone has none. */
+  flagged: {
+    flag: FlaggedQuestion;
+    question:
+      | import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting["asked"][number]
+      | null;
+  }[];
+  /** The tutor's own private words on this student. */
+  myNote: string;
+  /** SAT dates on offer, and those the student holds (nearest first). */
+  sat: { offered: string[]; chosen: string[] };
+  /** The next lesson: the tutor's saved plan, or the brief's own three. */
   plan: import("./brief").PlanItem[];
-  /** The tutor chose "always assign after each session" for this student. */
-  autoHomework: boolean;
   /** Minutes in each of the last eight weeks, the last is this week. */
   weeks: number[];
   brief: import("./rules").Brief;
@@ -154,7 +182,23 @@ export interface StudentView {
   notes: { at: string; body: string }[];
   /** The last session held with this tutor, and the next one booked. */
   last: { id: string; at: string } | null;
-  next: { id: string; at: string; joinUrl: string | null } | null;
+  next: {
+    id: string;
+    at: string;
+    joinUrl: string | null;
+    minutes?: number;
+    /** What the family asked to work on when they booked it, and their line to the tutor. */
+    asked?: { skills: string[]; note: string | null };
+  } | null;
   /** Finished sessions still waiting for their parent note. */
   notesDue: { id: string; end: string }[];
+  /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from
+   *  here, whether statuses are written from the tutor's Zoom transcripts, and the sessions of the last two
+   *  weeks, the newest first, each with its status once Zoom's transcript wrote it. */
+  code?: {
+    parentEmail: string;
+    sends: boolean;
+    zoom: boolean;
+    held: { id: string; start: string; minutes: number; written: string | null; sent: boolean }[];
+  };
 }

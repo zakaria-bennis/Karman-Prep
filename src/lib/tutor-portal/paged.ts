@@ -1,7 +1,9 @@
 // Two small helpers the tutor portal's reads share (overnight review, 2026-11-30):
 //   allPages   the database hands back at most 1,000 rows per read (supabase/config.toml), and asking
 //              for more does not lift it, so a long list is read a page at a time until a short
-//              page comes back. A failed read counts as empty, as before.
+//              page comes back. A failed read is asked once more, since a list cut short tells a tutor
+//              something false (a student who practiced today read as "Quiet"); then it counts as
+//              the end.
 //   dayIn      today's date in a time zone ("YYYY-MM-DD"), so "due today" and "late" follow the
 //              tutor's own clock, not London's.
 // Pure, so it is unit-tested (paged.test.ts).
@@ -13,21 +15,26 @@ export async function allPages<T>(
   max = 50_000
 ): Promise<T[]> {
   const out: T[] = [];
-  for (let from = 0; from < max; from += PAGE) {
+  const read = async (from: number) => {
     try {
       const { data, error } = await page(from, from + PAGE - 1);
-      if (error || !Array.isArray(data)) break;
-      out.push(...(data as T[]));
-      if (data.length < PAGE) break;
+      return error || !Array.isArray(data) ? null : (data as T[]);
     } catch {
-      break;
+      return null;
     }
+  };
+  for (let from = 0; from < max; from += PAGE) {
+    const got = (await read(from)) ?? (await read(from));
+    if (!got) break;
+    out.push(...got);
+    if (got.length < PAGE) break;
   }
   return out;
 }
 
-/** Splits a long list of ids so each read's address stays short. */
-export function chunks<T>(items: readonly T[], size = 300): T[][] {
+/** Splits a long list of ids so each read's address stays short. 300 ids made an address the database
+ *  refuses (414, over 8 KB), and the refused part read as no practice at all; 100 is under 4 KB. */
+export function chunks<T>(items: readonly T[], size = 100): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;

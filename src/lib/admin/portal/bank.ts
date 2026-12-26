@@ -162,23 +162,16 @@ export interface Reported {
 }
 
 /** Questions students reported (not yet resolved), and generated questions reported in the portal. */
-export async function loadReports(): Promise<Reported[]> {
+/** Null when the students' reports could not be read: never shown as none. */
+export async function loadReports(): Promise<Reported[] | null> {
   const db = adb();
   const [flags, gen] = await Promise.all([
-    rows<{
-      id: string;
-      question_id: string;
-      flag_note: string | null;
-      created_at: string;
-      student_id: string | null;
-    }>(
-      db
-        .from("flagged_questions")
-        .select("id, question_id, flag_note, created_at, student_id")
-        .eq("resolved", false)
-        .order("created_at", { ascending: false })
-        .limit(200)
-    ),
+    db
+      .from("flagged_questions")
+      .select("id, question_id, flag_note, created_at, student_id")
+      .eq("resolved", false)
+      .order("created_at", { ascending: false })
+      .limit(200),
     rows<{ question_id: string; reason: string; created_at: string }>(
       db
         .from("generated_question_reports")
@@ -187,11 +180,19 @@ export async function loadReports(): Promise<Reported[]> {
         .limit(100)
     ),
   ]);
+  if (flags.error) return null;
+  type Flag = {
+    id: string;
+    question_id: string;
+    flag_note: string | null;
+    created_at: string;
+    student_id: string | null;
+  };
   return [
-    ...flags.map((f) => ({
+    ...((flags.data ?? []) as Flag[]).map((f) => ({
       id: f.id,
       questionId: f.question_id,
-      note: f.flag_note || "No note",
+      note: f.flag_note?.trim() || "Something is wrong with this one",
       at: f.created_at,
       who: f.student_id,
       kind: "student" as const,

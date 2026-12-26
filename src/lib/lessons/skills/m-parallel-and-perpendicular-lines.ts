@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-parallel-and-perpendicular-lines",
-  tests:
-    "Using how the slopes of parallel and perpendicular lines relate to find a slope, an equation or an intercept.",
   spot: "The words parallel or perpendicular, a given line, and often a point the new line passes through.",
-  idea: [
-    "**Parallel** lines never meet, so they rise at the same rate. They have **equal slopes** and different intercepts.",
-    "**Perpendicular** lines meet at a right angle. Their slopes are **negative reciprocals**: flip the fraction and change the sign. A slope of 2 pairs with $-\\frac{1}{2}$.",
-    "First find the given line's slope. If it is in $Ax + By = C$ form, get $y$ alone.",
-  ],
   rules: [
     "Parallel: $m_2 = m_1$",
     "Perpendicular: $m_2 = -\\frac{1}{m_1}$",
@@ -21,8 +14,8 @@ const lesson: Lesson = {
     y: [-5, 5],
     draw: [
       { line: [2, 1], label: "slope 2", tone: "blue" },
-      { line: [2, -3], label: "parallel: slope 2", tone: "green", dashed: true },
-      { line: [-0.5, 1], label: "perpendicular: slope -1/2", tone: "gold" },
+      { line: [2, -3], label: "slope 2", tone: "green", dashed: true },
+      { line: [-0.5, 1], label: "slope −1/2", tone: "gold" },
     ],
   },
   strategy: {
@@ -34,82 +27,39 @@ const lesson: Lesson = {
       "Solve for $y$, or read off what the question asks.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Perpendicular line",
-      problem:
-        "Line $k$ is perpendicular to the line $3x + 4y = 8$ and passes through $(6, 2)$. What is the $y$-intercept of line $k$?",
-      steps: [
-        {
-          say: "Get $y$ alone to find the given slope.",
-          show: "$4y = -3x + 8$, so $y = -\\frac{3}{4}x + 2$",
-        },
-        {
-          say: "Perpendicular: flip the fraction and change its sign.",
-          show: "$m = \\frac{4}{3}$",
-        },
-        {
-          say: "Put the new slope and the point into point-slope form.",
-          show: "$y - 2 = \\frac{4}{3}(x - 6)$",
-        },
-        {
-          say: "Distribute and add 2. The constant is the $y$-intercept.",
-          show: "$y = \\frac{4}{3}x - 6$",
-        },
-      ],
-      answer: "$(0, -6)$",
-      checkIn: {
-        text: "Line $k$ is perpendicular to the line $x + 2y = 6$ and passes through $(3, 5)$. What is the $y$-intercept of line $k$?",
-        choices: ["$(0, 11)$", "$(0, 8)$", "$(0, -1)$", "$(0, 3)$"],
-        right: 2,
-        why: "Get $y$ alone: $y = -\\frac{1}{2}x + 3$. Flip and change the sign, so the new slope is 2. Then $y - 5 = 2(x - 3)$ gives $y = 2x - 1$, and the $y$-intercept is $(0, -1)$. $(0, 11)$ is the **Half the flip** trap: it uses $-2$ and forgets to change the sign.",
-        twin: {
-          text: "Line $k$ is perpendicular to the line $2x + 5y = 10$ and passes through $(2, 3)$. What is the $y$-intercept of line $k$?",
-          choices: ["$(0, -2)$", "$(0, 8)$", "$(0, 4)$", "$(0, 2)$"],
-          right: 0,
-          why: "Get $y$ alone: $y = -\\frac{2}{5}x + 2$. Flip and change the sign, so the new slope is $\\frac{5}{2}$. Then $y - 3 = \\frac{5}{2}(x - 2)$ gives $y = \\frac{5}{2}x - 2$, and the $y$-intercept is $(0, -2)$. $(0, 8)$ is the **Half the flip** trap: it uses $-\\frac{5}{2}$.",
-        },
+      text: "Line $k$ is perpendicular to the line $x + 2y = 6$ and passes through $(3, 5)$. What is the $y$-intercept of line $k$?",
+      choices: ["$(0, 11)$", "$(0, 8)$", "$(0, -1)$", "$(0, 3)$"],
+      right: 2,
+      why: "Get $y$ alone: $y = -\\frac{1}{2}x + 3$. Flip and change the sign, so the new slope is 2. Then $y - 5 = 2(x - 3)$ gives $y = 2x - 1$, and the $y$-intercept is $(0, -1)$. $(0, 11)$ is the **Half the flip** trap: it uses $-2$ and forgets to change the sign.",
+      twin: {
+        text: "Line $k$ is perpendicular to the line $2x + 5y = 10$ and passes through $(2, 3)$. What is the $y$-intercept of line $k$?",
+        choices: ["$(0, -2)$", "$(0, 8)$", "$(0, 4)$", "$(0, 2)$"],
+        right: 0,
+        why: "Get $y$ alone: $y = -\\frac{2}{5}x + 2$. Flip and change the sign, so the new slope is $\\frac{5}{2}$. Then $y - 3 = \\frac{5}{2}(x - 2)$ gives $y = \\frac{5}{2}x - 2$, and the $y$-intercept is $(0, -2)$. $(0, 8)$ is the **Half the flip** trap: it uses $-\\frac{5}{2}$.",
       },
     },
     {
-      title: "Parallel line",
-      problem: "Which line is parallel to $y = -3x + 5$ and passes through $(2, 4)$?",
+      text: "Which line is parallel to $y = 2x - 3$ and passes through $(3, 1)$?",
       choices: [
-        "$y = -3x - 2$",
-        "$y = -3x + 4$",
-        "$y = -3x + 10$",
-        "$y = \\frac{1}{3}x + \\frac{10}{3}$",
+        "$y = 2x - 3$",
+        "$y = 2x + 1$",
+        "$y = -\\frac{1}{2}x + \\frac{5}{2}$",
+        "$y = 2x - 5$",
       ],
-      right: 2,
-      steps: [
-        { say: "Read the given slope: the number in front of $x$.", show: "$m = -3$" },
-        { say: "Parallel lines keep the same slope, so the new slope is $-3$ too." },
-        { say: "Use point-slope form with $(2, 4)$.", show: "$y - 4 = -3(x - 2)$" },
-        { say: "Distribute and add 4. Check: $-3(2) + 10 = 4$.", show: "$y = -3x + 10$" },
-      ],
-      answer: "$y = -3x + 10$",
-      tryFrom: 2,
-      checkIn: {
-        text: "Which line is parallel to $y = 2x - 3$ and passes through $(3, 1)$?",
+      right: 3,
+      why: "Parallel lines keep the same slope, 2. Then $y - 1 = 2(x - 3)$ gives $y = 2x - 5$. Check: $2(3) - 5 = 1$. $y = 2x - 3$ is the **Same line, not parallel** trap: it is the given line itself.",
+      twin: {
+        text: "Which line is parallel to $y = -4x + 1$ and passes through $(1, 6)$?",
         choices: [
-          "$y = 2x - 3$",
-          "$y = 2x + 1$",
-          "$y = -\\frac{1}{2}x + \\frac{5}{2}$",
-          "$y = 2x - 5$",
+          "$y = -4x + 1$",
+          "$y = -4x + 10$",
+          "$y = -4x + 6$",
+          "$y = \\frac{1}{4}x + \\frac{23}{4}$",
         ],
-        right: 3,
-        why: "Parallel lines keep the same slope, 2. Then $y - 1 = 2(x - 3)$ gives $y = 2x - 5$. Check: $2(3) - 5 = 1$. $y = 2x - 3$ is the **Same line, not parallel** trap: it is the given line itself.",
-        twin: {
-          text: "Which line is parallel to $y = -4x + 1$ and passes through $(1, 6)$?",
-          choices: [
-            "$y = -4x + 1$",
-            "$y = -4x + 10$",
-            "$y = -4x + 6$",
-            "$y = \\frac{1}{4}x + \\frac{23}{4}$",
-          ],
-          right: 1,
-          why: "Parallel lines keep the same slope, $-4$. Then $y - 6 = -4(x - 1)$ gives $y = -4x + 10$. Check: $-4(1) + 10 = 6$. $y = -4x + 1$ is the **Same line, not parallel** trap: it is the given line itself.",
-        },
+        right: 1,
+        why: "Parallel lines keep the same slope, $-4$. Then $y - 6 = -4(x - 1)$ gives $y = -4x + 10$. Check: $-4(1) + 10 = 6$. $y = -4x + 1$ is the **Same line, not parallel** trap: it is the given line itself.",
       },
     },
   ],
@@ -137,12 +87,6 @@ const lesson: Lesson = {
     ],
     type: ["3x+4y=8", "y=(4/3)(x-6)+2"],
     note: "By hand is faster here. The graph is a check, not the method.",
-  },
-  check: {
-    text: "Line $p$ is perpendicular to the line $y = \\frac{2}{3}x - 1$. What is the slope of line $p$?",
-    choices: ["$-\\frac{3}{2}$", "$-\\frac{2}{3}$", "$\\frac{2}{3}$", "$\\frac{3}{2}$"],
-    right: 0,
-    why: "Flip $\\frac{2}{3}$ to $\\frac{3}{2}$, then change the sign: $-\\frac{3}{2}$. The two slopes multiply to $-1$. $\\frac{3}{2}$ is the **Half the flip** trap: flipped, but the sign kept. $-\\frac{2}{3}$ changes the sign without flipping. $\\frac{2}{3}$ is the same slope, which would make the lines parallel.",
   },
   quiz: [
     {

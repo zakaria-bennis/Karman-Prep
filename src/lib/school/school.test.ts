@@ -10,6 +10,7 @@ const {
   finishedRuns,
   homeworkHref,
   homeworkTitle,
+  isFor,
 } = await import("./homework");
 const { PLAN_ENTITLEMENTS } = await import("@/lib/plans/catalog");
 const {
@@ -67,6 +68,12 @@ describe("school homework", () => {
     expect(homeworkHref("skill_practice", "ma-skill-percentages")).toBe(page);
     expect(homeworkHref("domain_quiz", "algebra")).toBe("/learn/domain/algebra");
     expect(homeworkHref("full_length_test", null)).toBe("/learn/tests");
+  });
+
+  it("is the whole class's, or only the students' it was sent to", () => {
+    expect(isFor({ student_user_ids: null }, "u1")).toBe(true);
+    expect(isFor({ student_user_ids: ["u1", "u2"] }, "u1")).toBe(true);
+    expect(isFor({ student_user_ids: ["u2"] }, "u1")).toBe(false);
   });
 
   it("counts a skill set on the skill finished after the assignment", () => {

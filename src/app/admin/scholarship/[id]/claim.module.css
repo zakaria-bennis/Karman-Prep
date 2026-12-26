@@ -1,0 +1,72 @@
+/* One scholarship claim (page.tsx, Decision.tsx). */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.score > b {
+  font: 400 56px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.score > span:first-of-type {
+  display: grid;
+  flex: 1 1 160px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.score small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.reasons {
+  display: grid;
+  gap: 10px;
+}
+
+.reasons li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+
+.report {
+  width: 100%;
+  height: min(76vh, 860px);
+  border: 0;
+  border-radius: var(--r-lens);
+  background: var(--lens);
+}
+
+/* one column: the decision, what the check says, then the report itself */
+@media (max-width: 1099px) {
+  .page > * {
+    display: contents;
+  }
+
+  .last {
+    order: 1;
+  }
+
+  .report {
+    height: min(64vh, 640px);
+  }
+}
+
+@media (min-width: 1100px) {
+  .page {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

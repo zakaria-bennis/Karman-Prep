@@ -77,25 +77,9 @@ export const POST = withWebhookInstrumentation("slack", async (req: Request) => 
   }
 
   const raw = await req.text();
-  let parsed: SlackInbound;
-  try {
-    parsed = JSON.parse(raw) as SlackInbound;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
 
-  // 1. URL verification challenge — Slack expects a plaintext
-  //    response with the challenge token to confirm the URL.
-  //    No signature on this request (Slack hasn't recorded the
-  //    secret as ours yet).
-  if (parsed.type === "url_verification") {
-    return new NextResponse(parsed.challenge, {
-      status: 200,
-      headers: { "content-type": "text/plain" },
-    });
-  }
-
-  // 2. Real event — verify signature.
+  // 1. Every request is checked first, the URL verification included: Slack signs that one with the
+  //    app's signing secret too.
   const ts = req.headers.get("x-slack-request-timestamp");
   const sig = req.headers.get("x-slack-signature");
   if (!ts || !sig) {
@@ -103,6 +87,22 @@ export const POST = withWebhookInstrumentation("slack", async (req: Request) => 
   }
   if (!verifySlackSignature(raw, ts, sig, secret)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  }
+
+  let parsed: SlackInbound;
+  try {
+    parsed = JSON.parse(raw) as SlackInbound;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  // 2. URL verification challenge — Slack expects a plaintext
+  //    response with the challenge token to confirm the URL.
+  if (parsed.type === "url_verification") {
+    return new NextResponse(String(parsed.challenge ?? ""), {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    });
   }
 
   if (parsed.type === "event_callback") {

@@ -43,6 +43,9 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
   actionReportProblem: vi.fn(),
   actionSetBookmark: vi.fn(),
 }));
+vi.mock("@/app/learn/remix-actions", () => ({}));
+vi.mock("@/app/learn/question-ask-actions", () => ({}));
+vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
 vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance }));
 vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
 
@@ -158,6 +161,40 @@ describe("a time trial's clock", () => {
   });
 });
 
+describe("a time trial's answers (reliability A10)", () => {
+  const net = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+  beforeEach(() => vi.stubGlobal("fetch", net));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("each is saved on the server as it is given, and nothing waits for it", async () => {
+    render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    expect(net).toHaveBeenCalledOnce();
+    const [url, init] = net.mock.calls[0];
+    expect(url).toBe("/api/play/answers");
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      runId,
+      answers: [{ questionId: "q1", answer: "B" }],
+    });
+    expect(runs.submit).not.toHaveBeenCalled();
+  });
+
+  it("opened on another device, the answers are there and are submitted", async () => {
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    const at = "2026-12-08T18:01:00+00:00";
+    const view = {
+      ...(trial(new Date().toISOString()) as object),
+      picked: { q1: { answer: "C", at } },
+    };
+    render(<RunPlay view={view as never} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onFinish());
+    expect(runs.submit.mock.calls[0][0]).toMatchObject({
+      answers: { q1: "C" },
+      given: { q1: at },
+    });
+  });
+});
+
 describe("a skill set after a reload", () => {
   it("a Second chance already used shows put right, and none is offered again", () => {
     render(<RunPlay view={set({ rescued: "q1" })} seed="s" secondChances={2} {...handlers()} />);
@@ -192,5 +229,29 @@ describe("a skill set after a reload", () => {
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBe("q2");
     await act(async () => shell.props.onFinish());
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBeNull();
+  });
+});
+
+describe("leaving a set, and the plan's limit", () => {
+  it("says how many are answered: those from before, and each one as it is given", async () => {
+    const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
+    runs.answer.mockResolvedValue({ ok: true, value: { review: review("q2", true), view: after } });
+    const onProgress = vi.fn();
+    render(<RunPlay view={set()} seed="s" onProgress={onProgress} {...handlers()} />);
+    expect(onProgress).toHaveBeenLastCalledWith(1, 2);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(onProgress).toHaveBeenLastCalledWith(2, 2);
+  });
+
+  it("out of free questions in Endless: says so as the limit, and that the run is saved", async () => {
+    runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    const h = handlers();
+    render(<RunPlay view={set({ scope: "endless:section:Math" })} seed="s" {...h} />);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).toHaveBeenLastCalledWith("No more. Your run is saved.", true);
+    cleanup();
+    render(<RunPlay view={set()} seed="s" {...h} />);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).toHaveBeenLastCalledWith("No more.", true);
   });
 });

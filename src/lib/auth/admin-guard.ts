@@ -9,6 +9,7 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAccount } from "./account-read";
 
 export class AdminRequiredError extends Error {
   constructor(message = "Admin role required") {
@@ -23,14 +24,14 @@ export interface AdminUser {
   userId: string;
 }
 
+/** The admin, or a throw. A role that could not be read is tried once more and then throws too
+ *  (AccountReadError): nobody is let in on it, and an admin is not told they are not one. */
 export async function requireAdmin(): Promise<AdminUser> {
   const { userId: clerkId } = await safeAuth();
   if (!clerkId) throw new AdminRequiredError("Not signed in");
-  const { data } = await createAdminClient()
-    .from("users")
-    .select("id, role")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
+  const data = await readAccount<{ id: string; role: string }>(() =>
+    createAdminClient().from("users").select("id, role").eq("clerk_id", clerkId).maybeSingle()
+  );
   if (!data || data.role !== "admin") throw new AdminRequiredError();
   return { clerkId, userId: data.id };
 }

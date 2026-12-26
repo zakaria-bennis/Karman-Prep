@@ -9,8 +9,11 @@
 // Posture decisions (locked):
 //   - Opt-in by default in EU/EEA/UK + US-CA only.
 //   - Binary consent (no granular categories).
-//   - A small card in the bottom corner (founder, 2026-11-12: short, friendly, one big
-//     "Allow all", with "Essentials only" beside it as the real way to decline).
+//   - Small and friendly, one big "Allow all", with "Essentials only" beside it as the real
+//     way to decline (founder, 2026-11-12). A slim strip in the bottom left, with the light
+//     and dark switch across from it on the right (founder, 2026-12-23); on a phone, a small
+//     card. It waits until the page's opening has been scrolled past: that corner is where
+//     the pages keep their own buttons, and the tall card before it lay on the guarantee.
 //   - Choice persists "forever" (cookie max-age 100y) — see
 //     /api/consent/route.ts.
 //
@@ -25,7 +28,7 @@
 // ============================================================
 
 import { Fox } from "@/components/portal/Fox";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import "./consent.css";
 
@@ -77,6 +80,17 @@ export function cardHiddenOn(pathname: string | null): boolean {
   return NO_CARD.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** The note is asked once the visitor has scrolled this share of the screen. */
+const SCROLL_WAIT = 0.4;
+
+/** True once the page's opening has been scrolled past, and on a page too short to scroll that far. */
+function openingSeen(): boolean {
+  if (typeof window === "undefined") return false;
+  const far = window.innerHeight * SCROLL_WAIT;
+  const room = document.documentElement.scrollHeight - window.innerHeight;
+  return window.scrollY >= far || room < far;
+}
+
 interface Props {
   /** Whether the banner should render. Server-rendered to avoid
    *  a flash of the banner for visitors who don't need it. */
@@ -89,9 +103,26 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
   const [dismissed, setDismissed] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [seen, setSeen] = useState(openingSeen);
   const pathname = usePathname();
 
-  if (!show || dismissed || cardHiddenOn(pathname)) return null;
+  useEffect(() => {
+    if (!show || seen) return;
+    const look = () => {
+      if (openingSeen()) setSeen(true);
+    };
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
+    // the answer can arrive after the visitor has scrolled past the opening and stopped: look once now
+    const once = requestAnimationFrame(look);
+    return () => {
+      cancelAnimationFrame(once);
+      window.removeEventListener("scroll", look);
+      window.removeEventListener("resize", look);
+    };
+  }, [show, seen]);
+
+  if (!show || !seen || dismissed || cardHiddenOn(pathname)) return null;
 
   async function submit(choice: "yes" | "no") {
     setSubmitting(true);
@@ -155,8 +186,13 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
         <div>
           <h2 id="replay-consent-title">Cookie Monster would be so disappointed.</h2>
           <p id="replay-consent-body">
-            Ours have zero chocolate chips. They just help us make Karman Prep better for every
-            student. We never share, lend or sell your data. No matter what.{" "}
+            {/* a small screen keeps the first and the last word of it, so the card stays low */}
+            Ours have zero chocolate chips.{" "}
+            <span className="kc-more">
+              They just help us make Karman Prep better for every student.{" "}
+            </span>
+            We never share, lend or sell your data.{" "}
+            <span className="kc-more">No matter what. </span>
             <a href={privacyHref}>Details</a>
           </p>
         </div>

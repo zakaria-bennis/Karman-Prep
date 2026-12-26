@@ -44,13 +44,13 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
     d.from("student_skill_levels").select("level, answered").eq("student_id", clerkId).limit(500),
     conqueredCount(clerkId),
   ]);
-  const rows = ((levels.data ?? []) as { level: number; answered: number }[]) ?? [];
+  const rows = (levels.data ?? []) as { level: number; answered: number }[];
   return {
     dailyTenDays: days,
     fullTests: tests.count ?? 0,
     trialBeaten: (trials.count ?? 0) > 0,
     answered: rows.reduce((n, r) => n + (r.answered ?? 0), 0),
-    // the 72 skills at Proficient, their top level: the old store's top level, which the portal
+    // the 72 skills at Gold, their top level: the old store's top level, which the portal
     // never writes, once decided this (data audit review, 2026-12-04)
     conquered: levels72,
   };
@@ -58,8 +58,8 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
 
 const SKILL72_IDS = SKILLS72.map((s) => s.id);
 
-/** The 72 skills at Proficient, by the one rule every screen reads (src/lib/skills/level72.ts). Only
- *  whether it is above 0 is read (the cat), so a saved row at Proficient settles it without the
+/** The 72 skills at Gold, by the one rule every screen reads (src/lib/skills/level72.ts). Only
+ *  whether it is above 0 is read (the cat), so a saved row at Gold settles it without the
  *  answer reads (a saved level is what the rule reads first); only with none are they read. */
 async function conqueredCount(clerkId: string): Promise<number> {
   const { count } = await db()

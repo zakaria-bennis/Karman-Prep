@@ -198,6 +198,17 @@ export function Graph({
     ? Math.abs(ends[0] - goal.value) > Math.abs(ends[1] - goal.value)
     : false;
   const goalBelow = goal ? y(ends[goalAtStart ? 0 : 1]) < y(goal.value) : false;
+  // an exam's score stands over its point. The first, at the graph's left edge, is moved in to fit, and
+  // over a line that climbs from there it would lie on the line: it goes under the point, or, down among
+  // the dates, is left out
+  const scoreY = (mark: Dot): number | null => {
+    const top = y(mark.value);
+    const climbs = points.some(
+      (p) => p.day > mark.day && x(p.day) <= pad.left + 40 && y(p.value) < top
+    );
+    if (x(mark.day) >= pad.left + 16 || !climbs) return top - 11;
+    return top + 21 <= floor - 4 ? top + 21 : null;
+  };
   // up the side, a mark is written only if it clears the one above it by 16 pixels: on a low graph
   // every second one is left as a line alone, and the top mark is always written
   const written = new Set<number>();
@@ -352,11 +363,11 @@ export function Graph({
                 r="3.500"
               />
               <circle className={styles.exam} cx={x(mark.day)} cy={y(mark.value)} r="3.500" />
-              {marked.length <= 6 && (
+              {marked.length <= 6 && scoreY(mark) !== null && (
                 <text
                   className={styles.examScore}
                   x={Math.max(pad.left + 16, x(mark.day))}
-                  y={y(mark.value) - 11}
+                  y={scoreY(mark) ?? undefined}
                   textAnchor="middle"
                 >
                   {format(mark.value)}

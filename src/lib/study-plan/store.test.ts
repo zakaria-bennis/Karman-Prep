@@ -1,0 +1,238 @@
+// What the store and its answers reader make of the account's rows, over a stand-in for the database.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/exams/store", () => ({ paceNorms: async () => new Map() }));
+vi.mock("@/lib/play/server/pool72", () => ({
+  skills72Of: async (asked: { questionId: string }[]) =>
+    new Map(asked.map((a) => [a.questionId, { id: a.questionId.split("|")[0] }])),
+}));
+import { loadPlanAnswers } from "./answers";
+import { loadStudyPlan } from "./store";
+
+type Rows = Record<string, unknown[]>;
+let rows: Rows;
+let writes: { table: string; how: string; value: Record<string, unknown> }[];
+/** Answers every query with the table's rows, and keeps what is written. */
+const db = {
+  from(table: string) {
+    const data = rows[table] ?? [];
+    let written: unknown[] | null = null;
+    const q: Record<string, unknown> = {
+      maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
+      then: (ok: (r: unknown) => unknown) => ok({ data: written ?? data, error: null }),
+    };
+    for (const how of ["select", "eq", "gte", "gt", "lte", "in", "not", "order", "limit"])
+      q[how] = () => q;
+    for (const how of ["upsert", "update"])
+      q[how] = (value: Record<string, unknown>) => {
+        writes.push({ table, how, value });
+        written = [value];
+        return q;
+      };
+    return q;
+  },
+} as unknown as SupabaseClient;
+
+const NOW = Date.parse("2026-12-30T18:00:00Z"); // a Wednesday
+const quiz = (n: number, over: Record<string, unknown> = {}) => ({
+  run_id: "r1",
+  ordinal: n,
+  section_key: "main",
+  student_answer: "A",
+  quiz_runs: { kind: "practice-set" },
+  question_id: `m-circles|${n}`,
+  skill_id: "",
+  difficulty: 3,
+  is_correct: false,
+  used_hint: false,
+  response_time_seconds: 80,
+  answered_at: `2026-12-2${n}T18:00:00Z`,
+  ...over,
+});
+const load = (own = true, over: Partial<Parameters<typeof loadStudyPlan>[1]> = {}) =>
+  loadStudyPlan(
+    db,
+    {
+      userId: "u",
+      clerkId: "c",
+      own,
+      free: false,
+      satDate: null,
+      levels: {},
+      scores: [],
+      exams: [],
+      prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 6] } },
+      done: { dailyDone: false, challengeDone: false },
+      ...over,
+    },
+    NOW
+  );
+
+beforeEach(() => {
+  rows = {};
+  writes = [];
+});
+
+describe("the answers", () => {
+  it("are newest first, know a changed answer, and leave out a hint", async () => {
+    rows = {
+      quiz_run_responses: [quiz(5), quiz(4, { is_correct: true, used_hint: true })],
+      quiz_response_signals: [
+        {
+          run_id: "r1",
+          question_id: "m-circles|5",
+          active_ms: 61_000,
+          first_action_ms: 9000,
+          picks: [
+            { choice: "B", at: 40_000 },
+            { choice: "A", at: 60_000 },
+          ],
+          crossed: [
+            { choice: "C", on: true, at: 10_000 },
+            { choice: "D", on: true, at: 11_000 },
+            { choice: "D", on: false, at: 12_000 },
+          ],
+        },
+      ],
+      quiz_questions: [
+        { id: "m-circles|5", correct_answer: "B", difficulty_level: 3 },
+        { id: "rw-main-idea|1", correct_answer: "A", difficulty_level: 6 },
+      ],
+      exam_responses: [
+        {
+          sitting_id: "s1",
+          module: "rw1",
+          position: 4,
+          answer: "A",
+          path: null,
+          question_id: "rw-main-idea|1",
+          is_correct: true,
+          seconds: 50,
+          exam_sittings: { completed_at: "2026-12-26T18:00:00Z" },
+        },
+      ],
+    };
+    const { answers, toReview } = await loadPlanAnswers(db, "c", "2026-11-01");
+    expect(answers.map((a) => [a.skillId, a.ok, a.changed, a.difficulty])).toEqual([
+      ["rw-main-idea", true, false, 6],
+      ["m-circles", false, true, 3],
+      ["m-circles", false, false, 3],
+    ]);
+    expect(answers.every((a) => a.expected > 0)).toBe(true);
+    expect(toReview).toEqual(["m-circles"]);
+    // the way to the answer, with what was crossed out in the end, and the time really worked
+    expect(answers[1]).toMatchObject({
+      seconds: 61,
+      key: "B",
+      path: { crossed: ["C"] },
+      sitting: { place: 1, of: 2, timed: false },
+    });
+    expect(answers[0].sitting).toEqual({ id: "s1:rw1", place: 4, of: 1, timed: true });
+  });
+
+  it("know a typed answer's likely slip, and a blank", async () => {
+    rows = {
+      quiz_run_responses: [
+        quiz(5, { student_answer: "-12", quiz_runs: { kind: "time-trial" } }),
+        quiz(4, { student_answer: "" }),
+      ],
+      quiz_response_signals: [
+        {
+          run_id: "r1",
+          question_id: "m-circles|5",
+          active_ms: 50_000,
+          first_action_ms: 1,
+          // typing "12" passes through "1": not a change of mind
+          picks: [
+            { choice: "-", at: 1 },
+            { choice: "-12", at: 2 },
+          ],
+          crossed: [],
+        },
+      ],
+      quiz_questions: [
+        { id: "m-circles|5", correct_answer: "12", answer_format: "numeric_entry" },
+        { id: "m-circles|4", correct_answer: "3", answer_format: "numeric_entry" },
+      ],
+    };
+    const { answers } = await loadPlanAnswers(db, "c", "2026-11-01");
+    expect(answers[0]).toMatchObject({ typed: true, mistake: "sign", changed: false });
+    expect(answers[0].sitting?.timed).toBe(true);
+    expect(answers[1]).toMatchObject({ blank: true, ok: false });
+    expect(answers[1].mistake).toBeUndefined();
+  });
+});
+
+describe("the plan on the account", () => {
+  it("builds today once, keeps it with the week's focus, and shows both", async () => {
+    const plan = await load();
+    expect(plan.failed).toBeUndefined();
+    const today = plan.work.filter((w) => w.from === 0);
+    expect(today).toHaveLength(2);
+    expect(plan.plan?.focus).toHaveLength(3);
+    const kept = writes.find((w) => w.table === "study_plan_days");
+    expect(kept?.value.day).toBe("2026-12-30");
+    const focus = writes.find((w) => w.how === "update")?.value.focus as { week: string };
+    expect(focus.week).toBe("2026-12-27");
+    // the same focus is not written again
+    rows = { study_plans: [{ started_on: "2026-12-30", focus }] };
+    writes = [];
+    await load();
+    expect(writes.some((w) => w.how === "update")).toBe(false);
+  });
+
+  it("writes nothing for a parent looking on", async () => {
+    expect((await load(false)).work.length).toBeGreaterThan(0);
+    expect(writes).toEqual([]);
+  });
+
+  it("leaves out the Endless tasks the first version of the plan kept", async () => {
+    const day = "2026-12-30";
+    const old = {
+      id: `endless:m-circles:${day}`,
+      type: "endless",
+      skillId: "m-circles",
+      since: day,
+    };
+    rows = { study_plan_days: [{ day, tasks: [old] }] };
+    const plan = await load();
+    expect(plan.failed).toBeUndefined();
+    expect(plan.work.filter((w) => w.from === 0)).toEqual([]);
+  });
+
+  it("calls a review done when nothing is left to put right", async () => {
+    const day = "2026-12-30";
+    const id = `review:m-circles:${day}`;
+    const task = { id, type: "review", skillId: "m-circles", why: "A quick refresh", since: day };
+    rows = { study_plan_days: [{ day, tasks: [task] }] };
+    expect((await load()).work.find((w) => w.from === 0)?.state).toBe("done");
+    rows.quiz_run_responses = [quiz(9)];
+    expect((await load()).work.find((w) => w.from === 0)?.state).toBe("todo");
+  });
+
+  it("does not give tomorrow what was done ahead of it today", async () => {
+    const day = "2026-12-30";
+    const levels = {};
+    const tomorrow = async () => (await load(true, { levels })).work.filter((w) => w.from === 1);
+    rows = { study_plan_days: [{ day, tasks: [] }] };
+    const [first] = await tomorrow();
+    const { type, skillId } = first.task!;
+    const ahead = {
+      id: `${type}:${skillId}:${day}`,
+      type,
+      skillId,
+      why: "",
+      since: day,
+      done: true,
+    };
+    rows = { study_plan_days: [{ day, tasks: [ahead] }] };
+    const after = await tomorrow();
+    expect(after.length).toBeGreaterThan(0);
+    // a lesson done is followed by its set; the same piece never comes twice
+    expect(after.map((w) => `${w.task!.type}:${w.task!.skillId}`)).not.toContain(
+      `${type}:${skillId}`
+    );
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ErrorEvent } from "@sentry/nextjs";
-import { scrubBreadcrumb, scrubEvent, scrubText, scrubUrl } from "./sentry-scrub";
+import { scrubBreadcrumb, scrubEvent, scrubText, scrubTransaction, scrubUrl } from "./sentry-scrub";
 
 describe("scrubText", () => {
   it("drops URL query strings and keeps the path", () => {
@@ -84,5 +84,52 @@ describe("Page Studio invite secrets", () => {
       breadcrumbs: [{ category: "navigation", data: { to: `/studio/join/${SECRET}` } }],
     } as never);
     expect(JSON.stringify(event)).not.toContain(SECRET);
+  });
+});
+
+describe("addresses that are themselves a key", () => {
+  const SECRET = "aB3_-".repeat(8) + "abc";
+  const PATHS = [
+    `/join/student/${SECRET}`,
+    `/join/parent/${SECRET}`,
+    `/api/calendar/feed/${SECRET}.ics`,
+  ];
+
+  it("lose the key in a URL and in free text, and keep a route's own name", () => {
+    for (const path of PATHS) {
+      expect(scrubUrl(`https://karmanprep.com${path}`)).not.toContain(SECRET);
+      expect(scrubText(`GET ${path} failed`)).not.toContain(SECRET);
+    }
+    expect(scrubText(`/join/student/${SECRET}/start`)).toBe("/join/student/[secret]/start");
+    expect(scrubText("GET /join/student/[token]")).toBe("GET /join/student/[token]");
+  });
+
+  it("lose it in what an error carries beside its text", () => {
+    const event = scrubEvent({
+      type: undefined,
+      contexts: { nextjs: { request_path: `${PATHS[0]}?r=${SECRET}`, route_type: "render" } },
+      extra: { tried: [{ url: `/reserve/welcome?r=${SECRET}` }] },
+      request: { headers: { Authorization: `Bearer ${SECRET}`, cookie: SECRET, accept: "*/*" } },
+    } as never);
+    expect(JSON.stringify(event)).not.toContain(SECRET);
+    expect(event.contexts?.nextjs?.route_type).toBe("render");
+    expect(event.request?.headers).toEqual({ accept: "*/*" });
+  });
+
+  it("lose it in a timed page load", () => {
+    const event = scrubTransaction({
+      type: "transaction",
+      transaction: `GET ${PATHS[1]}`,
+      request: { url: `https://karmanprep.com${PATHS[2]}`, query_string: `r=${SECRET}` },
+      contexts: { trace: { data: { "http.query": `?r=${SECRET}`, "http.method": "GET" } } },
+      spans: [
+        {
+          description: `GET https://karmanprep.com${PATHS[0]}`,
+          data: { "url.full": `https://karmanprep.com/reserve/welcome?r=${SECRET}` },
+        },
+      ],
+    } as never);
+    expect(JSON.stringify(event)).not.toContain(SECRET);
+    expect(event.contexts?.trace?.data).toEqual({ "http.method": "GET" });
   });
 });

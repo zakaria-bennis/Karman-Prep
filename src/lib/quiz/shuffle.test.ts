@@ -246,4 +246,23 @@ describe("reviewForDisplay", () => {
     expect(shown.explanation_per_choice).toBeNull();
     expect(shown.desmos_strategy).toBeNull();
   });
+
+  it("moves the few words on each choice of an explanation in parts, and nothing it quotes", () => {
+    const parts = {
+      v: 1,
+      short: "Choice C matches.",
+      steps: [{ title: "Read", text: "Not choice A.", math: "A = 3" }],
+      marks: [{ quote: "Choice A of the menu" }],
+      wrong: { A: "Too broad", B: "Off topic", D: "The reverse of choice C" },
+    };
+    const shown = reviewForDisplay({ ...review, explanation_parts: parts }, map);
+    expect(shown.explanation_parts).toEqual({
+      v: 1,
+      short: "Choice A matches.",
+      steps: [{ title: "Read", text: "Not choice B.", math: "A = 3" }],
+      marks: [{ quote: "Choice A of the menu" }],
+      wrong: { B: "Too broad", D: "Off topic", C: "The reverse of choice A" },
+    });
+    expect("explanation_parts" in reviewForDisplay(review, map)).toBe(false);
+  });
 });

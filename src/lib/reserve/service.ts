@@ -21,7 +21,7 @@ import * as Sentry from "@sentry/nextjs";
 import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
-import { bankFailed } from "@/lib/billing/rules";
+import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   appUrl,
@@ -33,6 +33,7 @@ import {
   welcomeFamily,
 } from "./notify";
 import { UNDECIDED, allPrograms, seatSale } from "./programs";
+import type { Buyer, Reservation } from "./types";
 import { savedTestDate, testDateOpen } from "@/lib/dates/test-day";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { saveSatDate } from "@/lib/student/save-sat-date";
@@ -42,33 +43,7 @@ export type ReserveResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: "invalid" | "closed" | "server" | "role" };
 
-/** The account that is making a reservation. */
-export interface Buyer {
-  clerkId: string;
-  email: string;
-}
-
-export interface Reservation {
-  id: string;
-  status: "started" | "paid" | "placed" | "cancelled";
-  parent_name: string | null;
-  parent_email: string;
-  parent_phone: string | null;
-  student_first_name: string | null;
-  filled_by: "parent" | "student";
-  start_score: number | null;
-  program_id: string | null;
-  payment_option: "full" | "installments" | null;
-  claim_token: string;
-  details: Record<string, unknown> | null;
-  registered_at: string | null;
-  paid_at: string | null;
-  stripe_customer_id: string | null;
-  stripe_checkout_session_id: string | null;
-  clerk_user_id: string | null;
-  parent_token: string;
-  parent_clerk_ids: string[];
-}
+export type { Buyer, Reservation };
 
 const TABLE = "seat_reservations";
 export { referenceOf };
@@ -159,8 +134,11 @@ export async function openReservation(clerkId: string): Promise<Reservation | nu
   return (data as Reservation | null) ?? null;
 }
 
-/** The names step: added to the saved reservation, so a follow-up can use them. */
-export async function saveDetails(input: unknown): Promise<ReserveResult<null>> {
+/** The names step: added to the buyer's own saved reservation, so a follow-up can use them. */
+export async function saveDetails(
+  input: unknown,
+  buyer: Pick<Buyer, "clerkId">
+): Promise<ReserveResult<null>> {
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const d = parsed.data;
@@ -173,6 +151,7 @@ export async function saveDetails(input: unknown): Promise<ReserveResult<null>> 
       updated_at: new Date().toISOString(),
     })
     .eq("id", d.reservationId)
+    .eq("details->>buyer", buyer.clerkId)
     .eq("status", "started")
     .select("id")
     .maybeSingle();
@@ -180,11 +159,16 @@ export async function saveDetails(input: unknown): Promise<ReserveResult<null>> 
     console.error("[reserve] could not save the details", error);
     return { ok: false, error: "server" };
   }
-  // no row: the id came from the bot trap, or the seat is already paid; either way nothing to do
+  // no row: the id came from the bot trap or another account's reservation, or the seat is already paid;
+  // either way nothing to do
   return data ? { ok: true, value: null } : { ok: false, error: "invalid" };
 }
 
-export async function checkoutReservation(input: unknown): Promise<ReserveResult<{ url: string }>> {
+/** Opens the payment for the buyer's own reservation. */
+export async function checkoutReservation(
+  input: unknown,
+  buyer: Pick<Buyer, "clerkId">
+): Promise<ReserveResult<{ url: string }>> {
   const parsed = seatSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const s = parsed.data;
@@ -197,7 +181,8 @@ export async function checkoutReservation(input: unknown): Promise<ReserveResult
   const db = createAdminClient();
   const { data: row } = await db.from(TABLE).select("*").eq("id", s.reservationId).maybeSingle();
   const r = row as Reservation | null;
-  if (!r || r.status !== "started" || !r.parent_name || !r.student_first_name)
+  if (!r || buyerOf(r) !== buyer.clerkId) return { ok: false, error: "invalid" };
+  if (r.status !== "started" || !r.parent_name || !r.student_first_name)
     return { ok: false, error: "invalid" };
   try {
     const customerId =
@@ -356,6 +341,8 @@ export async function paymentFor(
       retried?: boolean;
     }
   | { state: "paid" | "clearing"; seat: Reservation }
+  /** Stripe could not be asked: the family may have just paid, so they are not sent to start again. */
+  | { state: "trouble"; seat: Reservation }
   | null
 > {
   if (!/^[0-9a-f-]{36}$/i.test(reservationId)) return null;
@@ -428,7 +415,7 @@ export async function paymentFor(
     };
   } catch (e) {
     console.error("[reserve] could not open the payment", e);
-    return null;
+    return notAtStripe(e) ? null : { state: "trouble", seat };
   }
 }
 

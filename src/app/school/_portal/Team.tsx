@@ -1,0 +1,307 @@
+"use client";
+// The school's people, for its admin: each opens in place to their classes and what can be done, a new
+// one is added by email, and a class with nobody on it is handed to one of them where it stands.
+import { AnimatePresence, motion } from "framer-motion";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { changeRole, handClass, inviteMember, removeMember, revokeInvite } from "../admin-actions";
+import { Problem, useAct } from "./act";
+import { Ask } from "./Ask";
+import { Chevron, Who } from "./bits";
+import { GO, QUIET } from "./btn";
+import Sheet from "./Sheet";
+import { Tray } from "./Tray";
+import { useCalm } from "./useCalm";
+import { Way } from "./Way";
+import p from "./people.module.css";
+import s from "./school.module.css";
+
+export interface TeamMember {
+  userId: string;
+  name: string;
+  email: string | null;
+  role: "admin" | "teacher";
+  you: boolean;
+  classes: { id: string; name: string; students: number }[];
+}
+
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+
+export function Team({ members }: { members: TeamMember[] }) {
+  const still = useCalm();
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <ul className={p.list}>
+      {members.map((m) => {
+        const on = open === m.userId;
+        const students = m.classes.reduce((n, c) => n + c.students, 0);
+        return (
+          <li key={m.userId} data-open={on || undefined} className={p.one}>
+            <button
+              type="button"
+              className={p.row}
+              aria-expanded={on}
+              onClick={() => setOpen(on ? null : m.userId)}
+            >
+              <Who name={m.name} />
+              <span className={s.rowText}>
+                <b>
+                  {m.name}
+                  {m.you && <span className={s.aside}>You</span>}
+                </b>
+                <small>
+                  {[
+                    m.role === "admin" ? "Admin" : null,
+                    m.classes.length
+                      ? `${many(m.classes.length, "class", "classes")}, ${many(students, "student")}`
+                      : "no classes yet",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")
+                    .replace(/^no/, "No")}
+                </small>
+              </span>
+              <Chevron down />
+            </button>
+            <AnimatePresence initial={false}>
+              {on && (
+                <motion.div
+                  className={p.more}
+                  initial={still ? false : { height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={still ? undefined : { height: 0, opacity: 0 }}
+                  transition={still ? STILL : OPEN}
+                >
+                  <div className={p.open}>
+                    {m.email && <p className={s.says}>{m.email}</p>}
+                    {m.classes.length > 0 && (
+                      <ul className={p.work}>
+                        {m.classes.map((c) => (
+                          <li key={c.id}>
+                            <Way href={`/school/classes/${c.id}`} className={p.workRow}>
+                              <span>{c.name}</span>
+                              <small>{many(c.students, "student")}</small>
+                            </Way>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!m.you && <MemberTools m={m} onGone={() => setOpen(null)} />}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
+  const first = m.name.split(" ")[0];
+  const admin = m.role === "admin";
+  return (
+    <div className={p.does}>
+      <Ask
+        title={admin ? `Make ${first} a teacher?` : `Make ${first} an admin?`}
+        yes={admin ? "Make teacher" : "Make admin"}
+        no="Cancel"
+        danger={false}
+        act={() => changeRole({ userId: m.userId, role: admin ? "teacher" : "admin" })}
+        trigger={(ask) => (
+          <button type="button" className={QUIET} onClick={ask}>
+            {admin ? "Make teacher" : "Make admin"}
+          </button>
+        )}
+      >
+        {admin
+          ? `${first} will see only their own classes, and no billing.`
+          : `${first} will see every class, the teachers and billing.`}
+      </Ask>
+      <Ask
+        title={`Remove ${first}?`}
+        yes="Remove"
+        no={`Keep ${first}`}
+        act={() => removeMember({ userId: m.userId })}
+        after={onGone}
+        trigger={(ask) => (
+          <button type="button" className={`${s.minor} ${p.last}`} data-tone="danger" onClick={ask}>
+            Remove
+          </button>
+        )}
+      >
+        {first} can no longer open your school.
+        {m.classes.length > 0 &&
+          ` ${m.classes.length === 1 ? "Their class keeps its students and waits" : `Their ${m.classes.length} classes keep their students and wait`} for a new teacher.`}
+      </Ask>
+    </div>
+  );
+}
+
+const ROLES = [
+  { id: "teacher", label: "Teacher" },
+  { id: "admin", label: "Admin" },
+] as const;
+
+export function AddTeacher() {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"teacher" | "admin">("teacher");
+  const [sent, setSent] = useState<string | null>(null);
+  const act = useAct();
+  const show = () => {
+    setSent(null);
+    setEmail("");
+    act.clear();
+    setOpen(true);
+  };
+  return (
+    <>
+      <button type="button" className={GO} onClick={show}>
+        Add a teacher
+      </button>
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={sent ? "Invited" : "Add a teacher"}
+        small
+      >
+        {sent ? (
+          <>
+            <p className={s.says} role="status">
+              {sent}
+            </p>
+            <div className={s.askEnd}>
+              <button type="button" className={QUIET} onClick={show}>
+                Add another
+              </button>
+              <button type="button" className={GO} data-first onClick={() => setOpen(false)}>
+                Done
+              </button>
+            </div>
+          </>
+        ) : (
+          <form
+            className={s.stack}
+            onSubmit={(e) => {
+              e.preventDefault();
+              act.run(
+                () => inviteMember({ email, role }),
+                (r) => r.ok && setSent(r.message)
+              );
+            }}
+          >
+            <label className={s.field}>
+              <span>Their school email</span>
+              <input
+                className={s.input}
+                data-first
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                required
+                maxLength={254}
+                placeholder="teacher@school.org"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <Tray label="Role" id="add-role" options={ROLES} value={role} onChange={setRole} />
+            <p className={s.says}>
+              {role === "teacher"
+                ? "Sees and runs their own classes."
+                : "Sees every class, the teachers and billing."}
+            </p>
+            <Problem of={act} />
+            <button
+              type="submit"
+              className={GO}
+              disabled={!email.trim()}
+              aria-busy={act.pending || undefined}
+            >
+              Send invite
+            </button>
+          </form>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+/** A class with no teacher: pick one here and it is theirs. */
+export function HandOn({
+  classId,
+  name,
+  teachers,
+}: {
+  classId: string;
+  name: string;
+  teachers: { userId: string; name: string }[];
+}) {
+  const act = useAct();
+  return (
+    <li className={p.hand}>
+      <Way href={`/school/classes/${classId}`} className={p.handName}>
+        {name}
+      </Way>
+      <select
+        className={s.input}
+        aria-label={`Teacher for ${name}`}
+        value=""
+        aria-busy={act.pending || undefined}
+        onChange={(e) => act.run(() => handClass({ classId, teacherUserId: e.target.value }))}
+      >
+        <option value="" disabled>
+          {act.pending ? "Handing over" : "Pick a teacher"}
+        </option>
+        {teachers.map((t) => (
+          <option key={t.userId} value={t.userId}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      <Problem of={act} />
+    </li>
+  );
+}
+
+export function Invited({ id, email, line }: { id: string; email: string; line: string }) {
+  return (
+    <li className={p.hand}>
+      <span className={s.rowText}>
+        <b>{email}</b>
+        <small>{line}</small>
+      </span>
+      <Ask
+        title="Cancel this invite?"
+        yes="Cancel invite"
+        act={() => revokeInvite({ inviteId: id })}
+        trigger={(ask) => (
+          <button type="button" className={s.minor} aria-label={`Cancel ${email}`} onClick={ask}>
+            Cancel
+          </button>
+        )}
+      >
+        {email} can no longer join your school with it. You can invite them again.
+      </Ask>
+    </li>
+  );
+}
+
+/** Reads the page again after a part of it could not be read. */
+export function RetryButton() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={QUIET}
+      aria-busy={pending || undefined}
+      onClick={() => start(() => router.refresh())}
+    >
+      Try again
+    </button>
+  );
+}

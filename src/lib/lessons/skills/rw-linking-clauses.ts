@@ -5,14 +5,7 @@ const ASK =
 
 const lesson: Lesson = {
   id: "rw-linking-clauses",
-  tests:
-    "Choosing the punctuation that joins a main clause to a dependent clause, the kind that starts with a word such as although, because, when or which.",
   spot: "One part of the sentence starts with although, because, when, while, if or which, and the choices differ in the mark between that part and the rest.",
-  idea: [
-    "A **main clause** can stand alone. A **dependent clause** starts with a word such as although, because or when, and it cannot stand alone.",
-    "When the dependent clause comes first, put a **comma** after it. When it comes last, you usually need no mark at all.",
-    "Never put a period or a semicolon between a dependent clause and its main clause. A period leaves a fragment, and a semicolon needs two full sentences.",
-  ],
   rules: [
     "Dependent first: add a comma",
     "Dependent last: usually no mark",
@@ -36,81 +29,42 @@ const lesson: Lesson = {
       "Cross off any choice with a period or semicolon between the two.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Dependent first",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "Because the old stadium's lights were too dim for night ______ the city replaced them with brighter bulbs that also use far less power than the old ones did.",
-      problem: ASK,
-      choices: ["games;", "games,", "games.", "games, and"],
-      right: 1,
-      steps: [
-        { say: "Main clause: the city replaced them with brighter bulbs. It can stand alone." },
-        {
-          say: "Dependent clause: Because the old stadium's lights were too dim for night games. It starts with because.",
-        },
-        { say: "The dependent clause comes **first**, so a comma ends it." },
-        {
-          say: "A semicolon or period would cut off the because part as a fragment. Adding and leaves no main clause.",
-        },
-      ],
-      answer: "games,",
-      checkIn: {
+        "Although the trail to the waterfall is steep and ______ hundreds of hikers make the climb every weekend in the summer.",
+      choices: ["rocky;", "rocky.", "rocky, and", "rocky,"],
+      right: 3,
+      why: '"Although the trail to the waterfall is steep and rocky" cannot stand alone, so a comma joins it to the main sentence. A semicolon or period would cut it off as a fragment, the **Cut-off fragment** trap, and adding and is the **Extra and** trap.',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "Although the trail to the waterfall is steep and ______ hundreds of hikers make the climb every weekend in the summer.",
-        choices: ["rocky;", "rocky.", "rocky, and", "rocky,"],
-        right: 3,
-        why: '"Although the trail to the waterfall is steep and rocky" cannot stand alone, so a comma joins it to the main sentence. A semicolon or period would cut it off as a fragment, the **Cut-off fragment** trap, and adding and is the **Extra and** trap.',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "When the power went out during the ______ the students finished the test by the light of the windows.",
-          choices: ["storm,", "storm;", "storm.", "storm, and"],
-          right: 0,
-          why: '"When the power went out during the storm" depends on the rest of the sentence, so a comma joins it. A semicolon or period would leave it as a fragment, the **Cut-off fragment** trap, and and is the **Extra and** trap.',
-        },
+          "When the power went out during the ______ the students finished the test by the light of the windows.",
+        choices: ["storm,", "storm;", "storm.", "storm, and"],
+        right: 0,
+        why: '"When the power went out during the storm" depends on the rest of the sentence, so a comma joins it. A semicolon or period would leave it as a fragment, the **Cut-off fragment** trap, and and is the **Extra and** trap.',
       },
     },
     {
-      title: "Dependent last",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "Farmers in the valley wait to plant their corn until late ______ the soil is still too cold for the seeds to sprout any earlier in the spring.",
-      problem: ASK,
-      choices: ["May. Because", "May; because", "May because", "May, and because"],
-      right: 2,
-      steps: [
-        { say: "Main clause: Farmers in the valley wait to plant their corn until late May." },
-        {
-          say: "Dependent clause: because the soil is still too cold. It starts with because.",
-        },
-        { say: "The dependent clause comes **last**, so no mark is needed." },
-        {
-          say: "A period or semicolon would cut off the because part as a fragment. Adding and leaves it with no main clause.",
-        },
-      ],
-      answer: "May because",
-      tryFrom: 2,
-      checkIn: {
+        "The hikers turned back before reaching the ______ a storm was moving in from the west.",
+      choices: ["summit, and because", "summit because", "summit. Because", "summit; because"],
+      right: 1,
+      why: '"Because a storm was moving in" depends on the first part and comes last, so it joins with no mark at all. A semicolon there is the **Semicolon with dependent** trap, and a period cuts it off as a fragment, the **Cut-off fragment** trap.',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The hikers turned back before reaching the ______ a storm was moving in from the west.",
-        choices: ["summit, and because", "summit because", "summit. Because", "summit; because"],
-        right: 1,
-        why: '"Because a storm was moving in" depends on the first part and comes last, so it joins with no mark at all. A semicolon there is the **Semicolon with dependent** trap, and a period cuts it off as a fragment, the **Cut-off fragment** trap.',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The library stays open late on ______ many students study there for Friday tests.",
-          choices: [
-            "Thursdays. Since",
-            "Thursdays; since",
-            "Thursdays, and since",
-            "Thursdays since",
-          ],
-          right: 3,
-          why: '"Since many students study there for Friday tests" depends on the first part and comes last, so no mark goes before it. A semicolon there is the **Semicolon with dependent** trap, and a period leaves a fragment, the **Cut-off fragment** trap.',
-        },
+          "The library stays open late on ______ many students study there for Friday tests.",
+        choices: [
+          "Thursdays. Since",
+          "Thursdays; since",
+          "Thursdays, and since",
+          "Thursdays since",
+        ],
+        right: 3,
+        why: '"Since many students study there for Friday tests" depends on the first part and comes last, so no mark goes before it. A semicolon there is the **Semicolon with dependent** trap, and a period leaves a fragment, the **Cut-off fragment** trap.',
       },
     },
   ],
@@ -136,14 +90,6 @@ const lesson: Lesson = {
       "If that part opens the sentence, the comma goes where it ends and the main clause begins.",
       "If it comes after the main clause, usually leave the mark out.",
     ],
-  },
-  check: {
-    passage:
-      "When the first snow of the year fell on the ______ the children ran outside to catch the flakes on their tongues before the morning bell.",
-    text: ASK,
-    choices: ["playground,", "playground;", "playground.", "playground, and"],
-    right: 0,
-    why: "The main clause is the children ran outside to catch the flakes. The dependent clause, When the first snow of the year fell on the playground, comes first, so a comma ends it. The semicolon is the **Semicolon with dependent** trap, since the When part is not a full sentence. The period leaves that part as a Cut-off fragment. Adding and is the **Extra and** trap: it leaves no main clause.",
   },
   quiz: [
     {

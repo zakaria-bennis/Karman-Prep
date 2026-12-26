@@ -4,27 +4,32 @@
 // Pure types, safe on the client and the server.
 import type { CoinActivity } from "@/lib/coins/earn";
 
-/** The portal's four levels: 0 Not started, 1 Learning, 2 Understanding, 3 Proficient. */
-export type Level72 = 0 | 1 | 2 | 3;
+/** A skill's level: 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+export type Level72 = 0 | 1 | 2 | 3 | 4;
 
 export type PlayMode = "set" | "daily" | "endless" | "review" | "trial";
 
-/** Where an endless run or a time trial draws from. */
+/** Where an endless run draws from. */
 export type PlayScope =
   | { kind: "skill"; skillId: string }
   | { kind: "domain"; domain: string }
   | { kind: "section"; section: "Reading and Writing" | "Math" };
 
+/** What a time trial is on: any of those, or two or three skills of one section together. */
+export type TrialScope = PlayScope | { kind: "skills"; skillIds: string[] };
+
 export type PlayForm = {
   mode: PlayMode;
   /** The 72-skill a skill set or a skill's endless run, trial or review is on. */
   skillId?: string;
-  scope?: PlayScope;
+  scope?: TrialScope;
+  /** Skill set: started easier or harder than the level asks, by the study plan. */
+  aim?: "easier" | "harder";
   /** Endless: misses that end the run. */
   hearts?: number;
   /** Each question's 72-skill (and domain), for the levels, the coins and endless's picking. */
   skills?: Record<string, { s: string; d: string }>;
-  /** From the student's plan: core plans read only the Practice set (no generated questions). */
+  /** From the student's plan: core plans read only the fixed set (no generated questions). */
   practiceSet?: boolean;
   /** Daily 10: the questions that are spaced reviews of due skills (src/lib/play/reviews.ts). */
   reviews?: string[];
@@ -43,6 +48,9 @@ export type PlayAnswer = {
   rescued?: boolean;
   /** A spaced review of a due skill (Daily 10). */
   review?: boolean;
+  /** The student's last answer to it before this run was a miss, given then. Absent when it was right, or there was
+   *  none. */
+  missedAt?: string;
   seconds: number;
 };
 
@@ -65,6 +73,9 @@ export type PlayCoins = {
     /** A Daily 10 whose streak could not be read: its streak line is worked out for this day when
      *  the coins are paid. */
     streakDay?: string;
+    /** The questions answered before could not be read: each right answer at its full coins, shrunk
+     *  for the repeats when the coins are paid. `lines` then has no line for right answers. */
+    right?: { questionId: string; coins: number }[];
   };
 };
 
@@ -78,8 +89,8 @@ export type PlayResult = {
   moves?: { skillId: string; skill: string; from: Level72; to: Level72 }[];
   /** Endless: right answers in the run, and the best run before it. */
   endless?: { run: number; best: number; hearts: number };
-  /** Daily 10: days in a row with today, and the best. */
-  streak?: { days: number; best: number };
+  /** Daily 10: the streak with today in it (src/lib/student/streak.ts). */
+  streak?: { days: number };
   /** Skill set: the question a Second chance put right, once its level and coins are in this result
    *  (play/server/second-chance.ts). */
   rescued?: string;

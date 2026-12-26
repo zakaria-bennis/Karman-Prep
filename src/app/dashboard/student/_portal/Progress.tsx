@@ -1,6 +1,6 @@
 "use client";
 
-// Progress (Free, Practice and Pro students; the same page for Cohort and Private). Built one step at a
+// Progress (Free and Pro students; the same page for Cohort and Private). Built one step at a
 // time with the founder (2026-11-15); the plan and his answers are in the handover.
 //   1. The predicted score, first and centered (ProgressScore.tsx).
 //   2. The seven numbers, each opening its own page (ProgressStat.tsx), and the calendar with its

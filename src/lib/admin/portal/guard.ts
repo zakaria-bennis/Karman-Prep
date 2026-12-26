@@ -11,8 +11,9 @@ export async function adminPage(): Promise<AdminUser> {
   try {
     return await requireAdmin();
   } catch (err) {
-    if (err instanceof AdminRequiredError && err.message === "Not signed in")
-      redirect("/auth/sign-in");
+    // the role could not be read: the page says it did not load, and offers to try again
+    if (!(err instanceof AdminRequiredError)) throw err;
+    if (err.message === "Not signed in") redirect("/auth/sign-in");
     redirect("/dashboard/student");
   }
 }

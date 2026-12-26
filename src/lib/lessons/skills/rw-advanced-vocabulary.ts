@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-advanced-vocabulary",
-  tests:
-    "Choosing the right less common word for a blank, from the context and what you know about word meanings. You do not need to know every choice.",
   spot: "A blank in the text and a question asking for the most logical and precise word, but the choices are harder words, such as tenuous, candid or lucid.",
-  idea: [
-    "Start the usual way: predict a **plain word** for the blank from the clue in the text.",
-    "Then decide the **charge**. Does the blank need a positive or a negative word, a strong one or a mild one? That alone often cuts two choices.",
-    "Cross out every choice you know is wrong. If the word left is one you don't know, it can still be right: **elimination** is enough.",
-  ],
   rules: ["Predict a plain word", "Positive or negative?", "Unknown is not wrong"],
   figure: {
     kind: "words",
@@ -31,76 +24,37 @@ const lesson: Lesson = {
       "Keep what is left, even a word you don't know.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Positive charge",
+      text: "Which choice completes the text with the most logical and precise word or phrase?",
       passage:
-        "Most of the scientist's early experiments failed, and colleagues urged her to give up. She refused, repeating the work for six more years until it finally succeeded. Her friends admired her ______.",
-      problem: "Which choice completes the text with the most logical and precise word or phrase?",
-      choices: ["tenacity", "obstinacy", "apathy", "erudition"],
-      right: 0,
-      steps: [
-        {
-          say: "Predict a plain word. She kept going for six more years, so the blank means sticking with it.",
-        },
-        { say: "Decide the charge. Her friends admired it, so the word is positive." },
-        {
-          say: "Cross out apathy, which means not caring, and obstinacy, which means stubbornness, an insult. Erudition means deep learning, the wrong idea.",
-        },
-        { say: "Tenacity, refusing to give up, is left, and it matches the prediction." },
-      ],
-      answer: "tenacity",
-      checkIn: {
+        "Even when the bridge project faced storms, delays and budget cuts, the chief engineer never lost hope and kept the crews working. The town later honored her for her ______.",
+      choices: ["obstinacy", "perseverance", "indifference", "frivolity"],
+      right: 1,
+      why: "She kept going through storms and budget cuts, and the town honored her, so the word must be positive and mean not giving up: perseverance. Obstinacy also means not giving up, but it is negative (stubbornness), the **Wrong charge** trap.",
+      twin: {
         text: "Which choice completes the text with the most logical and precise word or phrase?",
         passage:
-          "Even when the bridge project faced storms, delays and budget cuts, the chief engineer never lost hope and kept the crews working. The town later honored her for her ______.",
-        choices: ["obstinacy", "perseverance", "indifference", "frivolity"],
-        right: 1,
-        why: "She kept going through storms and budget cuts, and the town honored her, so the word must be positive and mean not giving up: perseverance. Obstinacy also means not giving up, but it is negative (stubbornness), the **Wrong charge** trap.",
-        twin: {
-          text: "Which choice completes the text with the most logical and precise word or phrase?",
-          passage:
-            "For thirty years, the librarian answered every question with care and never turned a reader away. Visitors often thanked her for her ______.",
-          choices: ["dedication", "officiousness", "lethargy", "audacity"],
-          right: 0,
-          why: "Thirty years of careful help, never turning a reader away, earns thanks, so the word is positive: dedication. Officiousness sounds similar but means being pushy and meddling, the **Wrong charge** trap.",
-        },
+          "For thirty years, the librarian answered every question with care and never turned a reader away. Visitors often thanked her for her ______.",
+        choices: ["dedication", "officiousness", "lethargy", "audacity"],
+        right: 0,
+        why: "Thirty years of careful help, never turning a reader away, earns thanks, so the word is positive: dedication. Officiousness sounds similar but means being pushy and meddling, the **Wrong charge** trap.",
       },
     },
     {
-      title: "Negative charge",
+      text: "Which choice completes the text with the most logical and precise word or phrase?",
       passage:
-        "The museum's claim that the vase was 3,000 years old rested on one faded label of unknown origin. Most experts therefore considered the claim ______.",
-      problem: "Which choice completes the text with the most logical and precise word or phrase?",
-      choices: ["irrefutable", "dubious", "venerable", "meticulous"],
-      right: 1,
-      steps: [
-        {
-          say: "Predict a plain word. One faded label of unknown origin is weak support, so the word is doubtful.",
-        },
-        { say: "Decide the charge: negative." },
-        {
-          say: "Cross out irrefutable, which is positive, and meticulous, which means careful. Venerable means old and respected: it fits the vase, not the claim.",
-        },
-        { say: "Dubious, meaning doubtful, is left, and it matches." },
-      ],
-      answer: "dubious",
-      tryFrom: 2,
-      checkIn: {
+        "The company said its new drink could cure colds, but it offered no studies or test results to back up the claim. Doctors called the promise ______.",
+      choices: ["persuasive", "authoritative", "unfounded", "scrupulous"],
+      right: 2,
+      why: "With no studies or test results behind it, the promise has no support, so the word must be negative: unfounded. Persuasive and authoritative praise the claim, the **Wrong charge** trap.",
+      twin: {
         text: "Which choice completes the text with the most logical and precise word or phrase?",
         passage:
-          "The company said its new drink could cure colds, but it offered no studies or test results to back up the claim. Doctors called the promise ______.",
-        choices: ["persuasive", "authoritative", "unfounded", "scrupulous"],
-        right: 2,
-        why: "With no studies or test results behind it, the promise has no support, so the word must be negative: unfounded. Persuasive and authoritative praise the claim, the **Wrong charge** trap.",
-        twin: {
-          text: "Which choice completes the text with the most logical and precise word or phrase?",
-          passage:
-            "The witness said she saw the thief clearly, but it was midnight, the street had no lights, and she was standing a block away. The detective found her account ______.",
-          choices: ["credible", "implausible", "eloquent", "meticulous"],
-          right: 1,
-          why: "Midnight, no streetlights and a block away all make a clear view unlikely, so the word must be negative: implausible. Credible says the opposite, the **Wrong charge** trap.",
-        },
+          "The witness said she saw the thief clearly, but it was midnight, the street had no lights, and she was standing a block away. The detective found her account ______.",
+        choices: ["credible", "implausible", "eloquent", "meticulous"],
+        right: 1,
+        why: "Midnight, no streetlights and a block away all make a clear view unlikely, so the word must be negative: implausible. Credible says the opposite, the **Wrong charge** trap.",
       },
     },
   ],
@@ -126,14 +80,6 @@ const lesson: Lesson = {
       "A part can show the charge of a word you don't know: malicious is negative, benevolent is positive.",
       "Use parts to cross out, not to choose. The clue in the text still decides.",
     ],
-  },
-  check: {
-    passage:
-      "The guidebook warned that the mountain road is ______ in winter: ice and fog make every curve a hazard, and several cars slide off it each year.",
-    text: "Which choice completes the text with the most logical and precise word or phrase?",
-    choices: ["picturesque", "serene", "treacherous", "ostentatious"],
-    right: 2,
-    why: "Predict: ice, fog and sliding cars mean the road is dangerous, a negative word. Treacherous means full of hidden danger, so it matches. Serene, meaning calm and peaceful, has the wrong charge. Picturesque means pretty to look at; it fits mountain roads but not the warning. Ostentatious means showy, a fancy-word pull that cannot describe a road's danger.",
   },
   quiz: [
     {

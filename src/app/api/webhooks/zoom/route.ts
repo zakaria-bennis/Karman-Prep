@@ -91,7 +91,8 @@ export const POST = withWebhookInstrumentation("zoom", async (req: Request) => {
         const match = await findBookingForParticipant(meetingId, p.email, p.user_name);
         if (!match) {
           console.warn(
-            `[zoom-webhook] participant_joined: no booking match for meeting=${meetingId} email=${p.email ?? "(none)"} name=${p.user_name ?? "(none)"}`
+            // a child's name and email stay out of the logs
+            `[zoom-webhook] participant_joined: no booking match for meeting=${meetingId} email=${p.email ? "given" : "none"} name=${p.user_name ? "given" : "none"}`
           );
           return NextResponse.json({ received: true, note: "no matching booking" });
         }
@@ -117,7 +118,8 @@ export const POST = withWebhookInstrumentation("zoom", async (req: Request) => {
         const match = await findBookingForParticipant(meetingId, p.email, p.user_name);
         if (!match) {
           console.warn(
-            `[zoom-webhook] participant_left: no booking match for meeting=${meetingId} email=${p.email ?? "(none)"} name=${p.user_name ?? "(none)"}`
+            // a child's name and email stay out of the logs
+            `[zoom-webhook] participant_left: no booking match for meeting=${meetingId} email=${p.email ? "given" : "none"} name=${p.user_name ? "given" : "none"}`
           );
           return NextResponse.json({ received: true, note: "no matching booking" });
         }

@@ -69,7 +69,8 @@ export const POST = withWebhookInstrumentation(
     const rawBody = await request.text();
     let event: Stripe.Event;
     try {
-      event = stripe().webhooks.constructEvent(rawBody, signature, secret);
+      // the async check uses Web Crypto, which the Worker has; the plain one may refuse there
+      event = await stripe().webhooks.constructEventAsync(rawBody, signature, secret);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "unknown";
       console.error("[stripe-connect] signature verification failed:", msg);
@@ -220,8 +221,10 @@ async function processEvent(event: Stripe.Event, supabase: Supabase) {
 // account.updated → refresh users.stripe_payouts_enabled
 // ──────────────────────────────────────────────────────────
 async function handleAccountUpdated(event: Stripe.Event, supabase: Supabase) {
-  const acct = event.data.object as Stripe.Account;
-  const accountId = acct.id;
+  const accountId = (event.data.object as Stripe.Account).id;
+  // the account as it is now, not as this event saw it: events arrive out of order, and a late older
+  // one must not switch payouts back (a failed read throws, and Stripe sends the event again)
+  const acct = await stripe().accounts.retrieve(accountId);
   const payoutsEnabled = acct.payouts_enabled === true;
 
   const { error } = await supabase
@@ -247,6 +250,9 @@ async function handlePayoutPaid(event: Stripe.Event, supabase: Supabase) {
     .maybeSingle();
   if (reqErr) throw new Error(`payout_requests select failed: ${reqErr.message}`);
   if (!req) return; // unknown payout — log via webhook_events but no action
+  // Stripe can call a payout paid and later failed, never the other way: a paid event that arrives
+  // after the failed one is the older news
+  if (req.status === "failed") return;
 
   if (req.status !== "paid") {
     const { error: updErr } = await supabase

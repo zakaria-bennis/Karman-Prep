@@ -1,0 +1,362 @@
+import "server-only";
+/*
+ * Everything that waits on the founder, one item at a time, for Today (./needs-types.ts). Each list is
+ * read on its own: one that fails is named on the page and the others still show. A call, a failed
+ * payment, a tutor or something broken has no "settled" of its own in its table, so those leave when he
+ * marks them done (admin_activity), and come back if the thing happens again after that.
+ */
+import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { adminReports } from "@/lib/score-reports/store";
+import { listClaimsForAdmin } from "@/lib/scholarship/queries";
+import { listFamilies } from "@/lib/parent/messages";
+import { adminClaims } from "@/lib/pro-guarantee/store";
+import { settledAt } from "./activity";
+import { listClasses } from "./classes";
+import { doubtedAnswers } from "./ai";
+import { adb, DAY } from "./db";
+import { inboxOf, type InboxTriage } from "./inbox";
+import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
+import { inOrder, type Need, type Needs } from "./needs-types";
+import { applications, broken, chats, newPeople, payments, tutors } from "./needs-work";
+import { slotWords } from "./slot";
+import { loadStartsToSet } from "./start-choices";
+import { leadWords } from "./today";
+import { seatsToPlace } from "./to-place";
+import { NEED_WORDS, needOf } from "./workshop-rules";
+import { workshopsToSet } from "./workshops";
+
+/** "America/New_York": "New York time". */
+const cityTime = (zone: string) => `${(zone.split("/").pop() ?? zone).replace(/_/g, " ")} time`;
+
+/* ---- each list ---- */
+
+/** People who asked for a call, about Private or for their school, and have not had one. */
+async function calls(now: number): Promise<Need[]> {
+  const leads = await must<{
+    id: string;
+    email: string;
+    name: string | null;
+    source: string;
+    details: Record<string, unknown> | null;
+    updated_at: string;
+  }>(
+    adb()
+      .from("marketing_leads")
+      .select("id, email, name, source, details, updated_at")
+      .or(`source.eq.private,source.eq.${SCHOOL_CALL_SOURCE},source.like.cohort-%`)
+      .gte("updated_at", new Date(now - LOOK_BACK).toISOString())
+      .order("updated_at", { ascending: false })
+      .limit(200)
+  );
+  return leads.flatMap((l): Need[] => {
+    const d = l.details ?? {};
+    const base = { email: l.email, phone: text(d.phone), at: l.updated_at };
+    if (l.source === SCHOOL_CALL_SOURCE) {
+      // a school made from the request settles it (Schools)
+      if (d.schoolId) return [];
+      return [
+        {
+          ...base,
+          kind: "school",
+          id: `school:${l.id}`,
+          title: text(d.school) ?? l.name ?? l.email,
+          detail: [l.name, text(d.schoolRole)].filter(Boolean).join(", ") || l.email,
+          facts: facts([
+            ["Students", d.students],
+            ["Starting", d.starting],
+            ["Best time", d.callTime],
+          ]),
+          page: "/admin/schools",
+        },
+      ];
+    }
+    const slot = slotWords(text(d.slot), now);
+    return [
+      {
+        ...base,
+        kind: "call",
+        id: `call:${l.id}`,
+        title: l.name ?? l.email,
+        detail: slot
+          ? `Call ${slot.words}`
+          : l.source === "private"
+            ? "Asked for a call"
+            : leadWords(l.source),
+        late: slot?.passed,
+        facts: facts([
+          ["About", d.plan],
+          ["They live on", d.zone && d.zone !== TZ ? cityTime(String(d.zone)) : null],
+          ["Asked", day(l.updated_at)],
+        ]),
+        page: `/admin/crm/l-${l.id}`,
+      },
+    ];
+  });
+}
+
+async function messages(): Promise<Need[]> {
+  const [families, triage] = await Promise.all([
+    listFamilies(),
+    must<InboxTriage>(
+      adb()
+        .from("family_message_triage")
+        .select("parent_user_id, student_user_id, state, summary, asking, updated_at")
+        .limit(2000)
+    ),
+  ]);
+  const last = new Map(families.map((f) => [`${f.parentUserId}:${f.studentUserId}`, f]));
+  return inboxOf(families, triage)
+    .filter((r) => r.state === "needs_you")
+    .map((r) => {
+      const key = `${r.parentUserId}:${r.studentUserId}`;
+      return {
+        kind: "message",
+        id: `message:${key}`,
+        title: r.parentName,
+        detail: r.detail ?? `About ${r.studentName}`,
+        at: last.get(key)?.lastAt ?? r.at,
+        parentId: r.parentUserId,
+        studentId: r.studentUserId,
+        said: last.get(key)?.lastBody ?? r.detail ?? "",
+        page: `/admin/messages/${r.parentUserId}/${r.studentUserId}`,
+      };
+    });
+}
+
+const VERDICT: Record<string, string> = {
+  pass: "Passed",
+  warn: "Look closely",
+  fail: "Failed",
+};
+
+async function scholarship(): Promise<Need[]> {
+  return (await listClaimsForAdmin())
+    .filter((c) => c.status === "submitted" || c.status === "approved")
+    .map((c) => ({
+      kind: "claim",
+      id: `claim:${c.id}`,
+      title: c.studentName,
+      decided: c.status === "approved",
+      detail:
+        c.status === "approved"
+          ? `Approved, ${c.payout_status === "refunded" ? "bank transfer" : "refund"} next`
+          : `${c.cohortName}, scored ${c.extracted_total_score ?? c.declared_total_score ?? "not read"}`,
+      at: c.submitted_at,
+      claimId: c.id,
+      facts: facts([
+        ["On the report", c.extracted_total_score ?? "Not read"],
+        ["They typed", c.declared_total_score],
+        ["Test day", c.extracted_test_date ? day(c.extracted_test_date) : null],
+        ["Check", c.check_verdict ? VERDICT[c.check_verdict] : "Not run"],
+      ]),
+      report: `/admin/scholarship/${c.id}/report`,
+      page: `/admin/scholarship/${c.id}`,
+      needsNote: c.check_verdict !== "pass",
+    }));
+}
+
+async function pro(): Promise<Need[]> {
+  return (await adminClaims())
+    .filter((c) => c.status === "submitted")
+    .map((c) => ({
+      kind: "pro",
+      id: `pro:${c.id}`,
+      title: c.studentName ?? c.email ?? "A student",
+      detail: `${c.startScore} to ${c.finalScore}, wants ${c.remedy === "refund" ? "money back" : "more months"}`,
+      at: c.sentAt,
+      claimId: c.id,
+      facts: facts([
+        ["Started at", c.startScore],
+        ["Finished at", c.finalScore],
+        ["Target", c.target],
+        ["Wants", c.remedy === "refund" ? "Money back" : "More months"],
+      ]),
+      page: "/admin/claims?tab=pro",
+    }));
+}
+
+async function scores(): Promise<Need[]> {
+  return (await adminReports())
+    .filter((r) => !r.reviewVerdict)
+    .map((r) => ({
+      kind: "score",
+      id: `score:${r.id}`,
+      title: r.studentName ?? r.readName ?? "A student",
+      detail: `${r.kind === "before" ? "Starting" : "Final"} score${r.total ? `, ${r.total}` : ", not read"}`,
+      at: r.uploadedAt,
+      reportId: r.id,
+      facts: facts([
+        ["Total", r.total ?? "Not read"],
+        ["Name on it", r.readName],
+        ["Look at", r.flags[0]?.say],
+      ]),
+      link: r.link,
+      total: r.total ?? null,
+    }));
+}
+
+const WHY = {
+  voided: "Their start was voided, with nothing in its place",
+  real: "Their report is real, but no start was saved",
+  missing: "Their exam counted, but no start was saved",
+  bad_total: "Their placement exam's total could not be read",
+} as const;
+
+async function starts(): Promise<Need[]> {
+  const list = await loadStartsToSet();
+  if (!list) throw new Error("starts could not be read");
+  return list.map((s) => ({
+    kind: "start",
+    id: `start:${s.clerkId ?? s.seatId ?? s.name}`,
+    title: s.name,
+    detail: WHY[s.why],
+    at: s.since,
+    who: s.clerkId ? { clerkId: s.clerkId } : { seatId: s.seatId ?? "" },
+    choices: s.choices,
+    person: s.userId,
+  }));
+}
+
+async function seats(now: number): Promise<Need[]> {
+  const waiting = await seatsToPlace();
+  if (!waiting) throw new Error("seats could not be read");
+  if (!waiting.length) return [];
+  const open = (await listClasses(now)).filter((c) => !c.ended && c.filled < c.seats);
+  return waiting.map((s) => {
+    const fits = open.filter((c) => !s.band || !c.band || c.band === s.band);
+    return {
+      kind: "seat",
+      id: `seat:${s.id}`,
+      title: s.who,
+      detail: ["Paid, no class yet", s.startScore ? `scored ${s.startScore}` : null]
+        .filter(Boolean)
+        .join(", "),
+      at: s.paidAt ?? new Date(now).toISOString(),
+      late: !!s.paidAt && now - Date.parse(s.paidAt) > 2 * DAY,
+      userId: s.userId,
+      classes: (fits.length ? fits : open).map((c) => ({
+        id: c.id,
+        name: c.name,
+        left: c.seats - c.filled,
+      })),
+    };
+  });
+}
+
+async function workshops(now: number): Promise<Need[]> {
+  const { list, hosts } = await workshopsToSet(now);
+  return list.map((w) => ({
+    kind: "workshop",
+    id: `workshop:${w.id ?? w.key}`,
+    title: w.title,
+    detail: `${day(w.startsAt)}, ${NEED_WORDS[needOf(w, now)].toLowerCase()}`,
+    at: w.startsAt,
+    late: Date.parse(w.startsAt) < now + 3 * DAY,
+    which: w.id ? { id: w.id } : { key: w.key ?? "" },
+    topic: w.title,
+    startsAt: w.startsAt,
+    hostId: w.hostId,
+    joinUrl: w.joinUrl,
+    hosts,
+    signedUp: w.people.length,
+  }));
+}
+
+async function questions(): Promise<Need[]> {
+  const db = adb();
+  const flags = await must<{
+    id: string;
+    question_id: string;
+    flag_note: string | null;
+    created_at: string;
+  }>(
+    db
+      .from("flagged_questions")
+      .select("id, question_id, flag_note, created_at")
+      .eq("resolved", false)
+      .order("created_at", { ascending: false })
+      .limit(200)
+  );
+  if (!flags.length) return [];
+  return flags.map((f) => ({
+    kind: "question",
+    id: `question:${f.id}`,
+    title: f.flag_note?.trim() || "Something is wrong with this one",
+    detail: "A student reported it",
+    at: f.created_at,
+    reportId: f.id,
+    questionId: f.question_id,
+  }));
+}
+
+/** Remixes a student reported. Each is already out of use; he decides whether it stays out. */
+async function remixes(): Promise<Need[]> {
+  const db = adb();
+  const told = await must<{ remix_id: string; problem: string; given_at: string }>(
+    db
+      .from("question_remix_tries")
+      .select("remix_id, problem, given_at")
+      .not("problem", "is", null)
+      .order("given_at", { ascending: false })
+      .limit(200)
+  );
+  if (!told.length) return [];
+  const pulled = await must<{ id: string; question: { question_text?: string } | null }>(
+    db
+      .from("question_remixes")
+      .select("id, question")
+      .eq("status", "pulled")
+      .in("id", [...new Set(told.map((t) => t.remix_id))])
+  );
+  return pulled.flatMap((r): Need[] => {
+    const t = told.find((x) => x.remix_id === r.id);
+    if (!t) return [];
+    return [
+      {
+        kind: "remix",
+        id: `remix:${r.id}`,
+        title: t.problem,
+        detail: "A student reported a remix",
+        at: t.given_at,
+        remixId: r.id,
+        note: t.problem,
+        stem: r.question?.question_text ?? null,
+        page: `/admin/bank/remixes?id=${r.id}`,
+      },
+    ];
+  });
+}
+
+/* ---- all of them ---- */
+
+export async function loadNeeds(now = Date.now()): Promise<Needs> {
+  const settled = await settledAt(now);
+  const lists: Array<[name: string, read: Promise<Need[]>]> = [
+    ["Problems", broken(now)],
+    ["Payments", payments(now)],
+    ["Messages", messages()],
+    ["Calls", calls(now)],
+    ["Scholarship claims", scholarship()],
+    ["Guarantee claims", pro()],
+    ["Score reports", scores()],
+    ["Guarantee starts", starts()],
+    ["Seats", seats(now)],
+    ["Workshops", workshops(now)],
+    ["AI answers", doubtedAnswers()],
+    ["Reported questions", questions()],
+    ["Reported remixes", remixes()],
+    ["Tutors", tutors(now)],
+    ["Applications", applications()],
+    ["Chat", chats()],
+    ["Sign-ups", newPeople(now, settled.get("people:new"))],
+  ];
+  const read = await Promise.allSettled(lists.map(([, r]) => r));
+  const unread: string[] = [];
+  const list = read.flatMap((r, i) => {
+    if (r.status === "fulfilled") return r.value;
+    console.error("[admin] today:", lists[i][0], "could not be read:", r.reason);
+    unread.push(lists[i][0]);
+    return [];
+  });
+  return { list: inOrder(list, settled), unread };
+}

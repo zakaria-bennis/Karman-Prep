@@ -20,6 +20,8 @@ Major technical choices and why we made them. Read these before deciding to do s
 ## Operations & deployment
 
 - **[Deployment — Cloudflare](./deployment-cloudflare.md)** — how the app ships to Cloudflare Workers via OpenNext (build, deploy, secrets, custom domains)
+- **[If the site is down](./IF-THE-SITE-IS-DOWN.md)** — for the founder: how to tell, how to undo the last update, who to ask
+- **[When a family asks for their money back](./HOW-TO-REFUND.md)** — for the founder: what each plan gets back, how to send it, what happens by itself
 - **[Reconciliation](./reconciliation.md)** — billing / data reconciliation procedures
 - **[Bugs](./bugs.md)** — known issues + reproduction notes
 

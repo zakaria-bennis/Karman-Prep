@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-mean-median-and-spread",
-  tests:
-    "Finding the mean and median of a data set, seeing how they change when a value is added, removed or replaced, and comparing spread.",
   spot: "The words mean, average, median, range or standard deviation, often with a value that is added, removed or changed.",
-  idea: [
-    "The **mean** is the sum divided by the count. The **median** is the middle value once the data are in order; with an even count, it is the mean of the two middle values.",
-    "A value far from the rest, an **outlier**, pulls the mean toward it. The median barely moves.",
-    "Range is the largest value minus the smallest. **Standard deviation** measures how far values typically sit from the mean: bunched data have a small one, spread-out data a large one.",
-  ],
   rules: [
     "$\\text{mean} = \\frac{\\text{sum}}{\\text{count}}$",
     "$\\text{sum} = \\text{mean} \\cdot \\text{count}$",
@@ -32,63 +25,29 @@ const lesson: Lesson = {
       "When a value changes, update the sum and the count, then divide again.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Removing a value",
-      problem:
-        "A data set is 12, 15, 15, 18, 20, 22, 45. If the value 45 is removed, by how much does the mean decrease?",
-      figure: { kind: "data", chart: "dot", values: [12, 15, 15, 18, 20, 22, 45], showMean: true },
-      steps: [
-        {
-          say: "Find the sum, then the mean of all 7 values.",
-          show: "$147 \\div 7 = 21$",
-        },
-        {
-          say: "Remove 45: take it off the sum, and take 1 off the count.",
-          show: "$147 - 45 = 102, \\quad 7 - 1 = 6$",
-        },
-        { say: "Divide again for the new mean.", show: "$102 \\div 6 = 17$" },
-        {
-          say: "Compare. The mean drops 4, while the median only moves from 18 to 16.5.",
-          show: "$21 - 17 = 4$",
-        },
-      ],
-      answer: "$4$",
-      checkIn: {
-        text: "A data set is 8, 10, 11, 13, 14, 16, 33. If the value 33 is removed, by how much does the mean decrease?",
-        choices: ["$3$", "$1$", "$12$", "$15$"],
-        right: 0,
-        why: "The sum is 105, so the mean is $105 \\div 7 = 15$. Without 33, the sum is 72 and the count is 6, so the new mean is 12. It drops $15 - 12 = 3$. 12 is the new mean, not how much it dropped.",
-        twin: {
-          text: "A data set is 6, 7, 9, 10, 13, 33. If the value 33 is removed, by how much does the mean decrease?",
-          choices: ["$0.5$", "$9$", "$4$", "$13$"],
-          right: 2,
-          why: "The sum is 78, so the mean is $78 \\div 6 = 13$. Without 33, the sum is 45 and the count is 5, so the new mean is 9. It drops $13 - 9 = 4$. 9 is the new mean, not how much it dropped.",
-        },
+      text: "A data set is 8, 10, 11, 13, 14, 16, 33. If the value 33 is removed, by how much does the mean decrease?",
+      choices: ["$3$", "$1$", "$12$", "$15$"],
+      right: 0,
+      why: "The sum is 105, so the mean is $105 \\div 7 = 15$. Without 33, the sum is 72 and the count is 6, so the new mean is 12. It drops $15 - 12 = 3$. 12 is the new mean, not how much it dropped.",
+      twin: {
+        text: "A data set is 6, 7, 9, 10, 13, 33. If the value 33 is removed, by how much does the mean decrease?",
+        choices: ["$0.5$", "$9$", "$4$", "$13$"],
+        right: 2,
+        why: "The sum is 78, so the mean is $78 \\div 6 = 13$. Without 33, the sum is 45 and the count is 5, so the new mean is 9. It drops $13 - 9 = 4$. 9 is the new mean, not how much it dropped.",
       },
     },
     {
-      title: "A missing value",
-      problem:
-        "The mean of five test scores is 84. Four of the scores are 78, 85, 90 and 81. What is the fifth score?",
-      steps: [
-        { say: "Turn the mean into a sum: mean times count.", show: "$84 \\cdot 5 = 420$" },
-        { say: "Add the four scores you know.", show: "$78 + 85 + 90 + 81 = 334$" },
-        { say: "The rest of the sum is the missing score.", show: "$420 - 334 = 86$" },
-      ],
-      answer: "$86$",
-      tryFrom: 1,
-      checkIn: {
-        text: "The mean of four test scores is 80. Three of the scores are 72, 90 and 81. What is the fourth score?",
-        choices: ["$81$", "$77$", "$80$", "$157$"],
-        right: 1,
-        why: "Turn the mean into a sum: $80 \\cdot 4 = 320$. The three known scores add to 243, so the fourth is $320 - 243 = 77$. 157 uses 5 as the count, the **Wrong count** trap.",
-        twin: {
-          text: "The mean of five numbers is 30. Four of the numbers are 24, 35, 28 and 37. What is the fifth number?",
-          choices: ["$31$", "$30$", "$56$", "$26$"],
-          right: 3,
-          why: "Turn the mean into a sum: $30 \\cdot 5 = 150$. The four known numbers add to 124, so the fifth is $150 - 124 = 26$. 56 uses 6 as the count, the **Wrong count** trap.",
-        },
+      text: "The mean of four test scores is 80. Three of the scores are 72, 90 and 81. What is the fourth score?",
+      choices: ["$81$", "$77$", "$80$", "$157$"],
+      right: 1,
+      why: "Turn the mean into a sum: $80 \\cdot 4 = 320$. The three known scores add to 243, so the fourth is $320 - 243 = 77$. 157 uses 5 as the count, the **Wrong count** trap.",
+      twin: {
+        text: "The mean of five numbers is 30. Four of the numbers are 24, 35, 28 and 37. What is the fifth number?",
+        choices: ["$31$", "$30$", "$56$", "$26$"],
+        right: 3,
+        why: "Turn the mean into a sum: $30 \\cdot 5 = 150$. The four known numbers add to 124, so the fifth is $150 - 124 = 26$. 56 uses 6 as the count, the **Wrong count** trap.",
       },
     },
   ],
@@ -116,17 +75,6 @@ const lesson: Lesson = {
     ],
     type: ["A=[12,15,15,18,20,22,45]", "mean(A)", "median(A)", "B=[12,15,15,18,20,22]", "mean(B)"],
     note: "The screen shows 21, 18 and then 17. The median of a short sorted list is faster by hand. For the mean of six or more numbers, the list is safer. Curly braces do not make a list.",
-  },
-  check: {
-    text: "The data set 4, 7, 7, 9, 13 gets one more value, 16. What happens to the mean and the median?",
-    choices: [
-      "The mean and the median both increase.",
-      "Only the mean increases; the median stays the same.",
-      "Only the median increases; the mean stays the same.",
-      "Neither the mean nor the median changes.",
-    ],
-    right: 0,
-    why: "Before, the sum is 40, so the mean is 8, and the median is 7. After adding 16, the sum is 56 over 6 values, a mean of about 9.33. With 6 values, the median is the mean of 7 and 9, which is 8. Both rise. Picking only the mean is the **Wrong count** trap: the count changed, so the middle moved.",
   },
   quiz: [
     {

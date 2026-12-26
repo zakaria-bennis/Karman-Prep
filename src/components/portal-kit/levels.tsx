@@ -1,28 +1,30 @@
 // The level marks every portal shares: the student Library's own band, ring and key, with its
-// four names and the gem's three colours. The classes are the Library's (library.module.css), so there is one
+// five names and four shades of blue. The classes are the Library's (library.module.css), so there is one
 // definition of each mark. They need the Library's `library` class on an ancestor (kitRoot in kit.tsx).
 import type { ReactNode } from "react";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
+import { LEVELS, TOP, TOP_DOWN } from "@/app/dashboard/student/_portal/skills72";
 import kit from "./kit.module.css";
 
-export { LEVELS };
-/** The top level's place in LEVELS. */
-export const TOP = LEVELS.length - 1;
+export { LEVELS, TOP };
 
-/** A ring cut clean by level: Proficient first, then down the levels. Where two levels meet there is a
+/** Each level's color: none for Not started, then the four blues (src/app/level-colors.css). */
+const SHADE = ["--p0", "--level-bronze", "--level-silver", "--level-gold", "--level-platinum"];
+
+/** A ring cut clean by level: Platinum first, then down the levels. Where two levels meet there is a
  *  hairline in the same colour as the ring's edge. */
 export function ringOf(counts: number[]): string {
   const total = counts.reduce((a, b) => a + b, 0) || 1;
   const line = 1.4;
   let at = 0;
   const stops: string[] = [];
-  [3, 2, 1, 0].forEach((level) => {
+  TOP_DOWN.forEach((level) => {
     if (!counts[level]) return;
     const end = at + (counts[level] / total) * 360;
     stops.push(
       `var(--sq-edge) ${at}deg ${at + line}deg`,
-      `var(${level ? `--lv${level}` : "--p0"}) ${at + line}deg ${end}deg`
+      `var(${SHADE[level]}) ${at + line}deg ${end}deg`
     );
     at = end;
   });
@@ -30,13 +32,13 @@ export function ringOf(counts: number[]): string {
 }
 
 const said = (counts: number[]) =>
-  [3, 2, 1, 0].map((level) => `${counts[level] ?? 0} ${LEVELS[level]}`).join(", ");
+  TOP_DOWN.map((level) => `${counts[level] ?? 0} ${LEVELS[level]}`).join(", ");
 
-/** One band cut by level, Proficient first. `counts` runs from Not started to Proficient. */
+/** One band cut by level, Platinum first. `counts` runs from Not started to Platinum. */
 export function LevelBand({ counts }: { counts: number[] }) {
   return (
     <span className={lib.band} role="img" aria-label={said(counts)}>
-      {[3, 2, 1, 0].map((level) => (
+      {TOP_DOWN.map((level) => (
         <i key={level} data-level={level} style={{ flexGrow: counts[level] ?? 0 }} />
       ))}
     </span>
@@ -53,14 +55,14 @@ export function LevelRing({ counts, children }: { counts: number[]; children: Re
   );
 }
 
-/** What each green means, with its count. `only` keeps some levels (top first). */
-export function LevelKey({ counts, only = [3, 2, 1, 0] }: { counts: number[]; only?: number[] }) {
+/** Each level's mark, with its name and its count. `only` keeps some levels (top first). */
+export function LevelKey({ counts, only = TOP_DOWN }: { counts: number[]; only?: number[] }) {
   return (
     <ul className={lib.key}>
       {only.map((level) => (
         <li key={level}>
           <span>
-            <i data-level={level} />
+            <CardMark level={level} size={20} />
             {LEVELS[level]}
             <b>{counts[level] ?? 0}</b>
           </span>

@@ -2,12 +2,13 @@
 // student, saving each change with their account.
 import { useEffect } from "react";
 import { STILL_ATTR, setStillChosen, stillChosen } from "@/lib/painting/motion";
-import { actionSavePrefs } from "@/lib/portal/settings-actions";
+import { actionKeepTimeZone, actionSavePrefs } from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
 import { flushSettings, saveSettingsWith, type Settings } from "./settingsStore";
 
 export function useSettingsEffects(s: Settings) {
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
 
   // a signed-in student's changes go to their account, and whatever is waiting is sent when the page
   // is hidden or left
@@ -23,6 +24,23 @@ export function useSettingsEffects(s: Settings) {
       saveSettingsWith(null);
     };
   }, [real]);
+
+  // the account learns which time zone the student is in, once in each browser
+  const viewer = data?.viewer;
+  useEffect(() => {
+    if (!viewer) return;
+    const key = `karman-zone:${viewer}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      actionKeepTimeZone(zone).then(
+        (r) => r.ok && localStorage.setItem(key, zone),
+        () => undefined
+      );
+    } catch {
+      /* storage blocked: the next visit tries again */
+    }
+  }, [viewer]);
 
   // Reduce motion is the site's own switch, kept on this device: the account's choice is put on it
   // when the portal opens here. The root's mark is set every time, since nothing else puts it back

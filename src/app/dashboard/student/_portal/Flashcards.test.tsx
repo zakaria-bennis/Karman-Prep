@@ -50,18 +50,42 @@ describe("the portal's flashcards", () => {
     expect(card()).toHaveAccessibleName(/Turn over$/);
   });
 
-  it("shows a transition's type, meaning and example, and goes on to the next pack", () => {
+  it("shows a transition's type and example, and goes on to the next pack", () => {
     render(<FlashcardsPage />);
     fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
     const first = deckCards("transitions")[0] as TransitionCard;
     expect(screen.getAllByText(first.front).length).toBeGreaterThan(0);
-    for (const line of ["Continuing", "Example", first.meaning, first.example])
+    for (const line of ["Continuing", "Scope narrowing", first.example])
       expect(screen.getByText(line)).toBeInTheDocument();
-    expect(screen.getByText("Pack 1 of 5")).toBeInTheDocument();
+    // nothing about packs until this one is done
+    expect(screen.queryByText(/pack/i)).toBeNull();
     for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(screen.getByRole("heading", { name: "You finished the pack." })).toHaveFocus();
+    expect(screen.getAllByRole("button", { name: /^Pack \d$/ })).toHaveLength(7);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Finish" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     fireEvent.click(screen.getByRole("button", { name: "Next pack" }));
-    expect(screen.getByText("Pack 2 of 5")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Pack before" }));
-    expect(screen.getByText("Pack 1 of 5")).toBeInTheDocument();
+    const cards = deckCards("transitions");
+    expect(screen.getAllByText(cards[20].front).length).toBeGreaterThan(0);
+    // Back stays inside the pack
+    expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
+  });
+
+  it("goes again, or to any other pack, from a pack's end", () => {
+    render(<FlashcardsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
+    const finish = () => {
+      for (let i = 0; i < 19; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    };
+    const cards = deckCards("transitions");
+    finish();
+    fireEvent.click(screen.getByRole("button", { name: "Go again" }));
+    expect(screen.getAllByText(cards[0].front).length).toBeGreaterThan(0);
+    finish();
+    fireEvent.click(screen.getByRole("button", { name: "Pack 4" }));
+    expect(screen.getAllByText(cards[60].front).length).toBeGreaterThan(0);
   });
 });

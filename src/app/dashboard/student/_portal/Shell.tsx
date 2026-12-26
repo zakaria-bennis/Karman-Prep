@@ -23,7 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import type { Section } from "./Library";
@@ -34,8 +34,9 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
-import { useEndlessTrail } from "./EndlessStart";
-import { closeEndless } from "./endless";
+import { closeStudy, useStudyTrail } from "./study";
+import { tabHome } from "./tabHome";
+import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
 import { hasCohort, hasGuarantee } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
@@ -105,7 +106,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const drawRail = railNow !== false;
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
-  /* a Practice student seated in a school class has a Homework tab for their teachers' work */
+  /* a student seated in a school class has a Homework tab for their teachers' work */
   /* Pro and Free land on their study plan; ?today=1 shows it on the design page */
   const planned = real ? Boolean(real.homework?.plan) : q.get("today") === "1";
   const planMenu = menuOf(plan, real?.school ?? false, planned);
@@ -149,11 +150,11 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   );
   const shownTrail = trail ?? named?.trail ?? null;
   const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
-  const endless = useEndlessTrail(setTrail);
-  /* an open endless run or time trial belongs to the page it was opened on: leaving that page, or
+  const study = useStudyTrail(setTrail);
+  /* the flashcards or Word Line belong to the page it was opened on: leaving that page, or
      picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
      time trial left open earlier, with no way out) */
-  useEffect(() => closeEndless(), [page, section]);
+  useEffect(() => closeStudy(), [page, section]);
   /* where the phone's five are taken, the Mistake Log can also be opened from Progress, and then it
      goes back there */
   const [viaProgress, setViaProgress] = useState(false);
@@ -163,7 +164,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* demo only: the exam's banner as it is once open, and the challenge's banner asked for again */
   const [examOpen, setExamOpen] = useState(false);
   useChatPlan(plan, real !== null);
-  const [intro, setIntro] = useState(0);
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
@@ -218,6 +218,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       // pressed item (aim) while the page loads, and a resize meanwhile keeps them there.
       // a press on the page already shown clears an aim still left from a tap a moment before
       setAim(item === page ? null : item);
+      tabHome(item);
       startTransition(() => {
         setAim(null);
         setPage(item);
@@ -230,6 +231,13 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     },
     [page, setAim, setPage, setViaProgress, setSkill, setSection, setDomain, setStat]
   );
+
+  /* an ending somewhere in the portal leads on to a task of the day: the home page opens and starts it */
+  const task = useAskedTask();
+  useEffect(() => {
+    if (task) go(real?.homework ? "homework" : planMenu.home);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task]);
 
   /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
      history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
@@ -283,6 +291,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
      the same while the menu alone changes. */
   const mistakesOnMenu = items.includes("mistakes");
   const homeIsLibrary = planMenu.home === "library";
+  /* the first-run tour is this student's: the day's challenge waits for it (tour/tourStore.ts) */
+  const tours = real !== null && !viewingAs && !guided;
   const pageArea = (
     <ShellPage
       page={page}
@@ -296,7 +306,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setDomain={setDomain}
       openDomain={openDomain}
       openLevel={openLevel}
-      endless={endless}
+      study={study}
       stat={stat}
       setStat={setStat}
       shownTrail={shownTrail}
@@ -310,7 +320,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       guided={guided && (real ? real.planId === "free" : free)}
       welcome={welcome}
       entering={entering}
-      intro={intro}
+      tours={tours}
       examOpen={examOpen}
       extraTime={extraTime}
       free={free}
@@ -333,7 +343,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
-      <PortalFilm />
+      <PortalPlace />
 
       <StudentNav
         railNow={railNow}
@@ -366,6 +376,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         welcome={welcome}
         paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
         entering={entering}
+        still={still}
         onEntered={entered}
         onWelcomed={() => {
           setWelcome(false);
@@ -383,10 +394,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
           enabled={(real ? real.planId === "free" && !viewingAs : free) && !welcome && !entering}
         />
       ) : (
-        <Tour
-          enabled={real !== null && !viewingAs && !welcome && !entering}
-          showTrial={real?.planId === "free"}
-        />
+        <Tour enabled={tours && !welcome && !entering} showTrial={real?.planId === "free"} />
       )}
 
       {!real && q.get("demo") !== "0" && (
@@ -400,7 +408,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
           onFree={setFree}
           examOpen={examOpen}
           onExamOpen={setExamOpen}
-          onIntro={() => setIntro(intro + 1)}
         />
       )}
     </div>

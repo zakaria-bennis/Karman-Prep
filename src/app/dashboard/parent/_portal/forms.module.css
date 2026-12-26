@@ -5,14 +5,17 @@
   max-width: 720px;
 }
 
-.pillState {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  /* full ink: in the softer grey it measured 3.5:1 (2026-12-02) */
-  color: var(--ink);
-  font-size: 13px;
+/* asked once before a student is disconnected: what it means, then the two answers */
+.sure {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.sure > p {
+  flex: 1 1 100%;
 }
 
 .payments {
@@ -88,9 +91,7 @@
 .first {
   display: grid;
   gap: var(--pad);
-  justify-items: center;
   width: 100%;
-  padding-top: 4vh;
 }
 
 .first > * {
@@ -99,40 +100,14 @@
 }
 
 .firstPiece {
-  gap: 14px;
-  padding: 28px 24px 24px;
+  gap: 16px;
+  padding: 24px;
   justify-items: start;
 }
 
 .firstTitle {
   font: 400 40px/1.05 var(--font-serif);
   letter-spacing: -0.015em;
-}
-
-.joined {
-  width: 200px;
-  height: 75px;
-  overflow: visible;
-}
-
-.joined path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-
-.joined circle {
-  fill: var(--near);
-  transform-box: fill-box;
-  transform-origin: center;
-  filter: drop-shadow(0 0 10px var(--near));
-}
-
-.joined circle[data-far] {
-  fill: var(--ok);
-  filter: drop-shadow(0 0 10px var(--ok));
 }
 
 /* ---- the message sheet ---- */
@@ -156,11 +131,11 @@
 
 .sheet {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
   max-width: 560px;
-  padding: 18px;
-  border-radius: 22px;
+  padding: 24px;
+  border-radius: 16px;
   background: var(--sheet);
   -webkit-backdrop-filter: blur(28px) saturate(1.6);
   backdrop-filter: blur(28px) saturate(1.6);
@@ -169,86 +144,35 @@
     inset 0 0 0 1px var(--glass-edge);
 }
 
-.sheetTo {
-  font-weight: 700;
+/* the calendar, with its times beside it on a wide screen; it scrolls inside itself on a short one */
+.sheet[data-wide] {
+  max-width: 860px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.sheet:focus {
+  outline: none;
 }
 
-.chips > button {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 14px;
+.sheetForm {
+  display: grid;
+  gap: 16px;
+}
+
+.sheetTitle {
+  font-size: 20px;
   font-weight: 600;
-  opacity: 0.78;
-  transition:
-    opacity 0.15s,
-    transform 0.15s var(--out);
-}
-
-.chips > button[aria-checked="true"] {
-  opacity: 1;
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-.chips > button:active {
-  transform: scale(0.95);
-}
-
-/* pressed, an unchosen chip darkens a step: the sign of a press that stays under reduced motion */
-.chips > button:active:not([aria-checked="true"]) {
-  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
-}
-
-/* in dark mode the glass is dark, so a press lifts it toward white instead (the portal root carries both
-   kp-shell and data-mode, as .portal[data-mode] in parent.module.css) */
-:global(.kp-shell)[data-mode="dark"] .chips > button:active:not([aria-checked="true"]) {
-  background: color-mix(in srgb, #fff 18%, var(--lens));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chips > button:active {
-    transform: none;
-  }
-}
-
-:global(:root[data-kp-still]) .chips > button:active {
-  transform: none;
-}
-
-/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing else moves.
-   Wrapped rows sit 8px apart there (6px with a mouse), so the area reaches half that gap (4px) above
-   and below: 44 tall, the chip's full width, and two rows' areas never overlap */
-@media (pointer: coarse) {
-  .chips {
-    row-gap: 8px;
-  }
-
-  .chips > button {
-    position: relative;
-  }
-
-  .chips > button::after {
-    content: "";
-    position: absolute;
-    inset: -4px min(0px, calc(50% - 22px));
-  }
+  line-height: 1.2;
 }
 
 .field textarea {
   width: 100%;
   min-height: 112px;
-  padding: 12px 14px;
+  padding: 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
@@ -262,7 +186,7 @@
 
 .sheetError {
   color: var(--ruby);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -279,7 +203,9 @@
   left: 50%;
   bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
   translate: -50% 0;
-  max-width: calc(100vw - 32px);
+  /* its own width: from the middle of the screen it would have half, and stand tall over the page */
+  width: max-content;
+  max-width: min(calc(100vw - 32px), 440px);
   padding: 12px 18px;
   border-radius: 16px;
   background: var(--ink);

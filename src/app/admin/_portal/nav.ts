@@ -1,5 +1,5 @@
 // The admin portal's menu and page names (pure, so it can be unit-tested).
-// Ten places; the phone's bar holds the four he opens most and More (founder's order in the brief:
+// Thirteen places; the phone's bar holds the four he opens most and More (founder's order in the brief:
 // Today, People, then money and the question bank he checks daily).
 
 export type AdminPlace =
@@ -7,11 +7,14 @@ export type AdminPlace =
   | "people"
   | "money"
   | "classes"
+  | "workshops"
   | "private"
   | "schools"
   | "questions"
   | "claims"
   | "leads"
+  | "emails"
+  | "ai"
   | "settings";
 
 export interface AdminNavItem {
@@ -25,11 +28,14 @@ export const ADMIN_MENU: readonly AdminNavItem[] = [
   { place: "people", href: "/admin/people", label: "People" },
   { place: "money", href: "/admin/money", label: "Money" },
   { place: "classes", href: "/admin/cohorts", label: "Classes" },
+  { place: "workshops", href: "/admin/workshops", label: "Workshops" },
   { place: "private", href: "/admin/private", label: "Private" },
   { place: "schools", href: "/admin/schools", label: "Schools" },
   { place: "questions", href: "/admin/bank", label: "Questions" },
   { place: "claims", href: "/admin/claims", label: "Claims" },
   { place: "leads", href: "/admin/leads", label: "Leads" },
+  { place: "emails", href: "/admin/emails", label: "Emails" },
+  { place: "ai", href: "/admin/ai", label: "AI" },
   { place: "settings", href: "/admin/settings", label: "Settings" },
 ];
 
@@ -39,8 +45,10 @@ export const PHONE_BAR: readonly AdminPlace[] = ["today", "people", "questions",
 /** Every older admin URL, and the place it belongs to now. Longest prefix wins. */
 const PLACE_OF: Array<[string, AdminPlace]> = [
   ["/admin/people", "people"],
+  ["/admin/applications", "people"],
   ["/admin/money", "money"],
   ["/admin/cohorts", "classes"],
+  ["/admin/workshops", "workshops"],
   ["/admin/private", "private"],
   ["/admin/schools", "schools"],
   ["/admin/bank", "questions"],
@@ -52,6 +60,8 @@ const PLACE_OF: Array<[string, AdminPlace]> = [
   ["/admin/crm", "leads"],
   ["/admin/messages", "leads"],
   ["/admin/leads", "leads"],
+  ["/admin/emails", "emails"],
+  ["/admin/ai", "ai"],
   ["/admin/settings", "settings"],
   ["/admin/jobs", "settings"],
   ["/admin/moderation", "settings"],
@@ -68,9 +78,11 @@ export function placeOf(pathname: string): AdminPlace {
 const TITLES: Array<[string, string]> = [
   ["/admin/bank/review", "Review"],
   ["/admin/bank/reports", "Reports"],
-  ["/admin/questions", "Workshop"],
+  ["/admin/bank/remixes", "Remixes"],
+  ["/admin/questions", "Tools"],
   ["/admin/curriculum", "Curriculum"],
   ["/admin/pdf-pipeline", "Imports"],
+  ["/admin/applications", "Applications"],
   ["/admin/jobs", "Jobs"],
   ["/admin/scholarship", "Claim"],
   ["/admin/crm", "Contact"],
@@ -89,17 +101,11 @@ export function titleOf(pathname: string): string {
 
 /** The older question-pipeline and operations tools, kept as they were (their own workbench look,
  *  inside a pane of glass) until each is rebuilt. */
-const WORKSHOP = [
-  "/admin/questions",
-  "/admin/curriculum",
-  "/admin/pdf-pipeline",
-  "/admin/jobs",
-  "/admin/moderation",
-  "/admin/scholarship",
-  "/admin/crm",
-  "/admin/messages",
-];
+// a lesson's own page is still one; the list of lessons is not
+const OLD_TOOLS = ["/admin/questions", "/admin/curriculum/", "/admin/pdf-pipeline", "/admin/jobs"];
 
-export function isWorkshop(pathname: string): boolean {
-  return WORKSHOP.some((p) => pathname === p || pathname.startsWith(p + "/"));
+export function isOldTool(pathname: string): boolean {
+  return OLD_TOOLS.some(
+    (p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`)
+  );
 }

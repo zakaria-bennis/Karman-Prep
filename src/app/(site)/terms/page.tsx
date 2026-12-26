@@ -17,12 +17,13 @@ import {
   guaranteeBandLabel,
   MARCH_PROGRAM as MP,
   PLAN_RENEWAL,
-  PRACTICE_PLAN,
+  GIVEN_PRO,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   PRO_TRIAL,
   SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN as TA,
+  TERMS_EFFECTIVE,
 } from "@/lib/marketing/offer";
 import { SCHOLARSHIP_TERMS_SECTION } from "@/lib/scholarship/terms-section";
 
@@ -39,7 +40,7 @@ const targets = (track: GuaranteeTrack) =>
 
 export const metadata = pageMeta(
   ROUTES.terms,
-  "Karman Prep: Terms of Service",
+  "Terms of Service | Karman Prep",
   "Karman's Terms of Service covering plans and billing, school licenses, tutor affiliates, cancellation, sessions, the guarantee, and acceptable use."
 );
 
@@ -57,10 +58,10 @@ const SECTIONS = [
       `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no card); ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month, ${$(PRO_PLAN.threeMonths)} every 3 months, or ${$(PRO_PLAN.year)} for 12 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; ${SCHOOL_PLAN.name}, ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, the first year free; ${TA.name}, ${$(TA.monthly)} a month per tutor. A first ${PRO_PLAN.name} plan starts with a ${PRO_TRIAL.days}-day free trial. Unless it is cancelled before the trial ends, the plan is then charged at the price shown at checkout.`,
       "The amount and the charge date are shown at checkout before you pay.",
       `The monthly and 3-month ${PRO_PLAN.name} plans renew until cancelled. ${PLAN_RENEWAL} The 12-month ${PRO_PLAN.name} plan is one payment for twelve months and does not renew. The ${MP.planName} and the private packages are one-time payments and do not renew.`,
-      `The ${PRACTICE_PLAN.name} plan is not sold on its own. A school license or a tutor's code gives it to each student.`,
+      `A school license or a tutor's code gives each student ${GIVEN_PRO.name}. ${GIVEN_PRO.without}`,
       `The ${MP.planName} is paid in full, or with a ${$(MP.depositAmount)} refundable deposit and ${MP.installments.count} payments of ${$(MP.installments.amount)}. The deposit is part of the ${$(MP.price)}, not extra. Private packages are paid in full before the first session.`,
-      `A school license gives every enrolled student a ${PRACTICE_PLAN.name} plan of their own. It is not a shared pool of questions or seats. The first year is free; after that the school is invoiced ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.`,
-      `A ${TA.name} subscription comes with one code. Up to ${TA.maxStudents} students who redeem it get the ${PRACTICE_PLAN.name} plan free while the tutor's subscription is active; when it ends, those students move to the ${FREE_PLAN.name} plan unless they buy a plan of their own. The tutor can see each redeemed student's progress, assign work, manage the roster and remove a student. A student can leave a tutor's roster at any time.`,
+      `A school license gives every enrolled student ${GIVEN_PRO.name} on an account of their own. It is not a shared pool of questions or seats. The first year is free; after that the school is invoiced ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.`,
+      `A ${TA.name} subscription comes with one code. Up to ${TA.maxStudents} students who redeem it get ${GIVEN_PRO.name} free while the tutor's subscription is active; when it ends, those students move to the ${FREE_PLAN.name} plan unless they buy a plan of their own. The tutor can see each redeemed student's progress, assign work, manage the roster and remove a student. A student can leave a tutor's roster at any time.`,
       "All prices are in USD and inclusive of applicable taxes where required.",
       "We reserve the right to change pricing with 30 days' advance notice by email. Continued use after the notice period constitutes acceptance of the new price.",
     ],
@@ -90,7 +91,7 @@ const SECTIONS = [
   {
     id: "guarantee",
     title: "5. The Karman Guarantee",
-    content: `The ${MP.planName}, ${P10.name} and ${P20.name} carry the Karman guarantee. The target depends on the baseline score and the plan. On ${P20.name}: ${targets("private")}. On the ${MP.planName} and ${P10.name}: ${targets("cohort")}. From a baseline of ${G.noGuaranteeFrom} or higher there is no points target: the promise is that the score rises, and if it does not, the student receives ${G.highStartProMonths} months of Pro at no charge. A ${G.topScore} always counts. If every requirement is met and the SAT falls short, the family gets the remedy shown at karmanprep.com/guarantee, on every plan that carries the guarantee: with half the target or more, half of the price back; with less than half the target, all of the price back. Instead of money, the family may choose the next cohort free on the ${MP.planName}, ${G.private.packages[P10.id].freeSessions} free sessions on ${P10.name}, or ${G.private.packages[P20.id].freeSessions} free sessions on ${P20.name}. On private tutoring the requirements are: ${G.private.requirements.map((r) => r.charAt(0).toLowerCase() + r.slice(1, -1)).join("; ")}. ${PRACTICE_PLAN.name}, ${PRO_PLAN.name}, ${FREE_PLAN.name}, school licenses and ${TA.name} plans carry no guarantee. The baseline is ${G.baseline}; a PSAT score is not accepted. The requirements, eligibility and how to claim are listed in full on the guarantee page, and for private tutoring on the private tutoring page. Before a claim is paid:`,
+    content: `The ${MP.planName}, ${P10.name} and ${P20.name} carry the Karman guarantee. The target depends on the baseline score and the plan. On ${P20.name}: ${targets("private")}. On the ${MP.planName} and ${P10.name}: ${targets("cohort")}. From a baseline of ${G.noGuaranteeFrom} or higher there is no points target: the guarantee is a higher score, and if the score does not rise, the student receives ${G.highStartProMonths} months of Pro at no charge. A ${G.topScore} always counts. If every requirement is met and the SAT falls short, the family gets the remedy shown at karmanprep.com/guarantee, on every plan that carries the guarantee: with half the target or more, half of the price back; with less than half the target, all of the price back. Instead of money, the family may choose the next cohort free on the ${MP.planName}, ${G.private.packages[P10.id].freeSessions} free sessions on ${P10.name}, or ${G.private.packages[P20.id].freeSessions} free sessions on ${P20.name}. On private tutoring the requirements are: ${G.private.requirements.map((r) => r.charAt(0).toLowerCase() + r.slice(1, -1)).join("; ")}. ${FREE_PLAN.name}, school licenses and ${TA.name} plans carry no guarantee. ${PRO_PLAN.name} has a guarantee of its own, in section 5a. The baseline is ${G.baseline}; a PSAT score is not accepted. The requirements, eligibility and how to claim are listed in full on the guarantee page, and for private tutoring on the private tutoring page. Before a claim is paid:`,
     list: [...G.proof],
   },
   { id: "pro-guarantee", title: `5a. ${PRO_TERMS.title}`, content: PRO_TERMS.content },
@@ -109,7 +110,7 @@ const SECTIONS = [
   {
     id: "intellectual-property",
     title: "7. Intellectual Property",
-    content: `All content on the Karman platform, including lesson videos, diagnostic questions, curriculum materials, graphics, and software, is the exclusive property of Karman or its licensors. Nothing in these Terms grants you ownership or a license to use Karman's intellectual property outside of your personal, non-commercial educational use on the platform.`,
+    content: `All content on the Karman platform, including lessons, diagnostic questions, curriculum materials, graphics, and software, is the exclusive property of Karman or its licensors. Nothing in these Terms grants you ownership or a license to use Karman's intellectual property outside of your personal, non-commercial educational use on the platform.`,
   },
   {
     id: "disclaimers",
@@ -141,10 +142,10 @@ const SECTIONS = [
 
 export default function TermsPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="terms" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Terms of Service"
-        intro={<p>Effective November 8, 2026. Governing law: Texas, United States.</p>}
+        intro={<p>Effective {TERMS_EFFECTIVE}. Governing law: Texas, United States.</p>}
         contents={SECTIONS}
       >
         {SECTIONS.map((section) => (

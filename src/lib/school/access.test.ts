@@ -1,6 +1,7 @@
 // Who takes up a school invite: only the account's primary email, once Clerk has verified it; never
 // an expired or revoked invite, never twice, and never while a Karman admin is only viewing as them.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { verifiedPrimaryEmail } from "@/lib/auth/account-email";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
@@ -71,7 +72,7 @@ function query(table: string) {
 }
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
 
-const { acceptInvite, loadSchoolContext, verifiedPrimaryEmail } = await import("./access");
+const { acceptInvite, loadSchoolContext } = await import("./access");
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const INVITE = { id: "inv-1", school_id: "school-1", role: "teacher" };

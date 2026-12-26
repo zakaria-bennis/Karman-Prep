@@ -6,14 +6,7 @@ const INTRO = "While researching a topic, a student has taken the following note
 
 const lesson: Lesson = {
   id: "rw-notes-presenting-a-study",
-  tests:
-    "Choosing the sentence that uses a student's notes to introduce a study: its aim, its method or its findings.",
   spot: "Notes about a piece of research, then a goal such as present the study and its findings, emphasize the aim, or introduce the research to an unfamiliar audience.",
-  idea: [
-    "The goal names the part of the study you need. **Findings** means what the study showed. **Aim** means what the researchers wanted to learn. **Method** means how they did it.",
-    "Turn the goal into a short checklist, then cross out any choice that misses an item. Most wrong choices are true but give the wrong part, or only part of what the goal asks.",
-    "If the goal names an audience that does not know the work, the sentence must say **who or what** something is: chemist Ana Ruiz, not just Ruiz.",
-  ],
   rules: [
     "Findings = what it showed",
     "Aim = what they wanted to learn",
@@ -39,106 +32,57 @@ const lesson: Lesson = {
       "Use the notes only to confirm.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "The findings",
-      passage: `${INTRO}\n• In 2022, psychologist Mara Lindqvist studied how music affects focus.\n• Her team gave 120 students a reading test.\n• Half the students heard quiet music; half worked in silence.\n• Scores were about the same in both groups.`,
-      problem: `The student wants to present the study's findings. ${ASK}`,
+      text: "The student wants to present the study's findings. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      passage:
+        "While researching a topic, a student has taken the following notes:\n• In 2020, biologist Tomas Ferro studied how noise affects songbirds.\n• His team recorded robins in quiet parks and next to busy roads.\n• Robins near roads sang at a higher pitch.\n• Higher notes are easier to hear over low traffic noise.",
       choices: [
-        "In 2022, psychologist Mara Lindqvist studied how music affects focus.",
-        "Lindqvist's team gave 120 students a reading test, with half hearing quiet music and half working in silence.",
-        "Many students listen to music while they study.",
-        "In a 2022 study of 120 students, Mara Lindqvist found that reading test scores were about the same with quiet music as in silence.",
+        "In 2020, biologist Tomas Ferro studied how noise affects songbirds.",
+        "Ferro's team recorded robins in quiet parks and next to busy roads.",
+        "In a 2020 study, Tomas Ferro found that robins living next to busy roads sang at a higher pitch than robins in quiet parks.",
+        "Higher notes are easier to hear over low traffic noise.",
       ],
-      right: 3,
-      steps: [
-        { say: "Turn the goal into a checklist: the study and its **findings**, what it showed." },
-        { say: "The first choice names the study and its topic but no result: partial." },
-        {
-          say: "The second choice gives the method, how the test was run, not what it found: the wrong part. The third is not in the notes.",
-        },
-        {
-          say: "Only the last choice names the study and says what it found: scores were about the same.",
-        },
-      ],
-      answer:
-        "In a 2022 study of 120 students, Mara Lindqvist found that reading test scores were about the same with quiet music as in silence.",
-      checkIn: {
+      right: 2,
+      why: "Findings are what the study found: robins near roads sang higher. The first choice gives the aim and the second the method, the **Wrong part** trap, and the last is background.",
+      twin: {
         text: "The student wants to present the study's findings. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
         passage:
-          "While researching a topic, a student has taken the following notes:\n• In 2020, biologist Tomas Ferro studied how noise affects songbirds.\n• His team recorded robins in quiet parks and next to busy roads.\n• Robins near roads sang at a higher pitch.\n• Higher notes are easier to hear over low traffic noise.",
+          "While researching a topic, a student has taken the following notes:\n• In 2019, nutrition scientist Asha Rao studied snacks and attention.\n• She gave 80 students either an apple or a candy bar before class.\n• She then timed how long each student stayed on task.\n• Students who ate apples stayed on task about ten minutes longer.",
         choices: [
-          "In 2020, biologist Tomas Ferro studied how noise affects songbirds.",
-          "Ferro's team recorded robins in quiet parks and next to busy roads.",
-          "In a 2020 study, Tomas Ferro found that robins living next to busy roads sang at a higher pitch than robins in quiet parks.",
-          "Higher notes are easier to hear over low traffic noise.",
+          "Rao gave 80 students either an apple or a candy bar before class.",
+          "In a 2019 study of 80 students, Asha Rao found that students who ate apples stayed on task about ten minutes longer than those who ate candy bars.",
+          "In 2019, nutrition scientist Asha Rao studied snacks and attention.",
+          "Many students eat snacks before class.",
         ],
-        right: 2,
-        why: "Findings are what the study found: robins near roads sang higher. The first choice gives the aim and the second the method, the **Wrong part** trap, and the last is background.",
-        twin: {
-          text: "The student wants to present the study's findings. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
-          passage:
-            "While researching a topic, a student has taken the following notes:\n• In 2019, nutrition scientist Asha Rao studied snacks and attention.\n• She gave 80 students either an apple or a candy bar before class.\n• She then timed how long each student stayed on task.\n• Students who ate apples stayed on task about ten minutes longer.",
-          choices: [
-            "Rao gave 80 students either an apple or a candy bar before class.",
-            "In a 2019 study of 80 students, Asha Rao found that students who ate apples stayed on task about ten minutes longer than those who ate candy bars.",
-            "In 2019, nutrition scientist Asha Rao studied snacks and attention.",
-            "Many students eat snacks before class.",
-          ],
-          right: 1,
-          why: "Only the second choice gives the result: apple eaters stayed on task longer. The first gives the method and the third the aim, the **Wrong part** trap.",
-        },
+        right: 1,
+        why: "Only the second choice gives the result: apple eaters stayed on task longer. The first gives the method and the third the aim, the **Wrong part** trap.",
       },
     },
     {
-      title: "A new audience",
-      passage: `${INTRO}\n• Ji-woo Han is an archaeologist.\n• Han studies ancient fishing tools.\n• In 2021, she tested copies of 3,000-year-old bone hooks.\n• The copies caught as many fish as modern steel hooks.`,
-      problem: `The student wants to introduce Han's research to an audience unfamiliar with Han. ${ASK}`,
+      text: "The student wants to introduce Moreno's research to an audience unfamiliar with Moreno. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      passage:
+        "While researching a topic, a student has taken the following notes:\n• Lucia Moreno is a marine biologist.\n• Moreno studies how octopuses solve problems.\n• In 2022, she gave octopuses jars with crabs sealed inside.\n• Most octopuses learned to twist the lids open.",
       choices: [
-        "Han found that the copies caught as many fish as modern steel hooks.",
-        "Archaeologist Ji-woo Han studies ancient fishing tools, such as 3,000-year-old bone hooks.",
-        "Some bone hooks are 3,000 years old.",
-        "In 2021, Han tested copies of the hooks.",
+        "Moreno found that most octopuses learned to twist the lids open.",
+        "In 2022, Moreno gave octopuses jars with crabs inside.",
+        "Marine biologist Lucia Moreno studies how octopuses solve problems, such as opening sealed jars.",
+        "Octopuses live in oceans around the world.",
       ],
-      right: 1,
-      steps: [
-        {
-          say: "Turn the goal into a checklist: a new audience needs **who Han is** and **what she studies**.",
-        },
-        {
-          say: "Cross out the choices that just say Han, with no word on who she is: missing context.",
-        },
-        { say: "The choice about the hooks' age names no researcher and no research: partial." },
-        { say: "Only the choice that begins Archaeologist Ji-woo Han ticks both boxes." },
-      ],
-      answer:
-        "Archaeologist Ji-woo Han studies ancient fishing tools, such as 3,000-year-old bone hooks.",
-      tryFrom: 2,
-      checkIn: {
-        text: "The student wants to introduce Moreno's research to an audience unfamiliar with Moreno. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      right: 2,
+      why: "A new audience needs to know who Moreno is and what she studies, and only the third choice says both. The first two use her last name alone with no introduction, the **Missing context** trap.",
+      twin: {
+        text: "The student wants to introduce Mensah's research to an audience unfamiliar with Mensah. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
         passage:
-          "While researching a topic, a student has taken the following notes:\n• Lucia Moreno is a marine biologist.\n• Moreno studies how octopuses solve problems.\n• In 2022, she gave octopuses jars with crabs sealed inside.\n• Most octopuses learned to twist the lids open.",
+          "While researching a topic, a student has taken the following notes:\n• Kofi Mensah is an astronomer.\n• Mensah studies planets around other stars.\n• In 2023, he measured the light from a distant star.\n• He found signs of a planet about the size of Earth.",
         choices: [
-          "Moreno found that most octopuses learned to twist the lids open.",
-          "In 2022, Moreno gave octopuses jars with crabs inside.",
-          "Marine biologist Lucia Moreno studies how octopuses solve problems, such as opening sealed jars.",
-          "Octopuses live in oceans around the world.",
+          "Astronomer Kofi Mensah studies planets around other stars, such as one about the size of Earth.",
+          "Mensah found signs of a planet about the size of Earth.",
+          "In 2023, Mensah measured the light from a distant star.",
+          "Some stars are very far from Earth.",
         ],
-        right: 2,
-        why: "A new audience needs to know who Moreno is and what she studies, and only the third choice says both. The first two use her last name alone with no introduction, the **Missing context** trap.",
-        twin: {
-          text: "The student wants to introduce Mensah's research to an audience unfamiliar with Mensah. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
-          passage:
-            "While researching a topic, a student has taken the following notes:\n• Kofi Mensah is an astronomer.\n• Mensah studies planets around other stars.\n• In 2023, he measured the light from a distant star.\n• He found signs of a planet about the size of Earth.",
-          choices: [
-            "Astronomer Kofi Mensah studies planets around other stars, such as one about the size of Earth.",
-            "Mensah found signs of a planet about the size of Earth.",
-            "In 2023, Mensah measured the light from a distant star.",
-            "Some stars are very far from Earth.",
-          ],
-          right: 0,
-          why: "Readers who do not know Mensah need his full name, his field and his topic, and only the first choice gives all three. The others jump to a result or a method with no introduction, the **Missing context** trap.",
-        },
+        right: 0,
+        why: "Readers who do not know Mensah need his full name, his field and his topic, and only the first choice gives all three. The others jump to a result or a method with no introduction, the **Missing context** trap.",
       },
     },
   ],
@@ -164,18 +108,6 @@ const lesson: Lesson = {
       "Aim: look for wanted to learn, set out to or sought to.",
       "Method: look for measured, tracked, tested or counted.",
     ],
-  },
-  check: {
-    passage: `${INTRO}\n• Botanist Rafael Ortiz wanted to learn whether traffic noise affects how often bees visit flowers.\n• He placed potted sunflowers beside a busy road and in a quiet park.\n• Bees visited the park flowers about twice as often.`,
-    text: `The student wants to emphasize the aim of the research. ${ASK}`,
-    choices: [
-      "Botanist Rafael Ortiz set out to learn whether traffic noise affects how often bees visit flowers.",
-      "Ortiz placed potted sunflowers beside a busy road and in a quiet park.",
-      "Bees visited sunflowers in the park about twice as often as those beside the road.",
-      "Sunflowers are popular with many kinds of bees.",
-    ],
-    right: 0,
-    why: "The aim is what the researcher wanted to learn, and only the set out to learn choice says it. Placing sunflowers by a road and in a park is the method, and twice as often is the finding: both are the wrong part. Sunflowers being popular with bees is not in the notes and says nothing about the study.",
   },
   quiz: [
     {

@@ -2,7 +2,7 @@
  * When the parent's daily email goes out (founder, 2026-11-12: "a brief on progress of the student
  * at like probably 7 to 8 p.m. They can also adjust when they get their daily email in their own
  * portal settings"). A parent picks a local time on the half hour from 5 PM to 10 PM, or off; with
- * nothing saved it is 7:30 PM in the parent's time zone. Pure, so the cron and the settings page
+ * nothing saved it is 8 PM in the parent's time zone (founder, 2026-12-22). Pure, so the cron and the settings page
  * agree, and so the dry-run default can be tested.
  */
 import { safeTimeZone } from "@/lib/daily-ten/day";
@@ -21,7 +21,7 @@ export const DAILY_EMAIL_TIMES = [
   "22:00",
 ] as const;
 export type DailyEmailTime = (typeof DAILY_EMAIL_TIMES)[number];
-export const DEFAULT_DAILY_EMAIL_TIME: DailyEmailTime = "19:30";
+export const DEFAULT_DAILY_EMAIL_TIME: DailyEmailTime = "20:00";
 
 /** A saved choice: a time, or null for off. `undefined` (no row yet) means the default. */
 export type DailyEmailChoice = DailyEmailTime | null;

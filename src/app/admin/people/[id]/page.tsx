@@ -10,6 +10,7 @@ import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/por
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
+import { DeletePerson } from "./DeletePerson";
 import { StartSet } from "./StartSet";
 import { StartVoid } from "./StartVoid";
 import {
@@ -44,6 +45,7 @@ export const metadata: Metadata = { title: "Person | Karman admin" };
 export const dynamic = "force-dynamic";
 
 const KIND: Record<string, string> = {
+  first: "First payment",
   renewal: "Renewal",
   one_time: "Purchase",
   deposit: "Deposit",
@@ -107,7 +109,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     hasFamily ? "Family" : null,
     p.students.length > 0 ? "Students" : null,
     "Notes",
-    "Role",
+    "Account",
   ]
     .filter(Boolean)
     .join(", ");
@@ -196,7 +198,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 </p>
               ) : g.none || !g.needed ? (
                 <p className={ui.note}>
-                  Started at {g.baseline}: no points target. The promise is a higher score.
+                  Started at {g.baseline}: no points target. The guarantee is a higher score.
                 </p>
               ) : (
                 <p className={ui.note}>
@@ -485,8 +487,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               )}
             </div>
             <div className={ui.stack}>
-              <h3 className={ui.sub3}>Role</h3>
+              <h3 className={ui.sub3}>Account</h3>
               <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
+              {hasFamily && p.email && (
+                <DeletePerson userId={p.id} name={p.name} email={p.email} student={student} />
+              )}
             </div>
           </div>
         </Fold>

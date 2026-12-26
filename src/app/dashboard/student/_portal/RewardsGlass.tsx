@@ -18,6 +18,7 @@ import { actionBuyTint } from "@/lib/portal/reward-actions";
 import { heldWith, markBought } from "./glassStore";
 import styles from "./rewardsGlass.module.css";
 import { setSetting, useSettings } from "./settingsStore";
+import { say } from "./say";
 
 export default function RewardsGlass({
   coins,
@@ -58,11 +59,11 @@ export default function RewardsGlass({
           return put(id);
         }
         onCoins(coins);
-        window.alert(r.error);
+        say(r.error);
       })
       .catch(() => {
         onCoins(coins);
-        window.alert("That didn't go through. No coins were spent. Try again.");
+        say("That didn't go through. No coins were spent. Try again.");
       })
       .finally(() => setBuying(null));
   };

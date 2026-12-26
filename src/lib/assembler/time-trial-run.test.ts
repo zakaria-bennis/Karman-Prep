@@ -16,9 +16,15 @@ const m = vi.hoisted(() => ({
   stored: null as null | Record<string, unknown>,
   changeRunResult: vi.fn(),
   loadAdmittedBank: vi.fn(),
+  skills72Of: vi.fn(),
   loadQuizAccess: vi.fn(),
   skillAnswers: vi.fn(),
-  runAnswers: [] as { skill_id: string; is_correct: boolean; answered_at: string }[],
+  runAnswers: [] as {
+    question_id?: string;
+    skill_id: string;
+    is_correct: boolean;
+    answered_at: string;
+  }[],
   inserts: [] as { table: string; row: Record<string, unknown> }[],
   updates: [] as { table: string; row: Record<string, unknown> }[],
   assigned: [] as { id: string }[],
@@ -34,7 +40,11 @@ vi.mock("./run-store", () => ({
   updateRun: m.updateRun,
   getOwnedRun: m.getOwnedRun,
 }));
-vi.mock("@/lib/play/server/pool72", () => ({ pool72: m.loadAdmittedBank }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/play/server/pool72", () => ({
+  pool72: m.loadAdmittedBank,
+  skills72Of: m.skills72Of,
+}));
 vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
 vi.mock("./plan-gate", async () => {
   class PlanLimitError extends Error {}
@@ -79,9 +89,12 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { PlanLimitError } from "./plan-gate";
+import { TRIAL_GRACE_MS } from "@/lib/student/time-trial";
 import {
-  TRIAL_GRACE_MS,
+  abandonStaleTrial,
+  beginTrial,
   finishTimeTrial,
+  loadBaselineAnswers,
   loadTrialStatus,
   startTimeTrial,
   trialRoundOf,
@@ -113,7 +126,7 @@ const run = (over: Partial<RunRecord> = {}): RunRecord => ({
   form: {
     title: "Time trial",
     grading: "end",
-    trial: { round: 2, multiplier: 1.2, baseline: { accuracy: 0.8, basis: "default", sample: 0 } },
+    trial: { round: 2, multiplier: 1, baseline: { accuracy: 0.8, basis: "default", sample: 0 } },
     sections: [
       {
         key: "rw1",
@@ -179,21 +192,21 @@ beforeEach(() => {
 });
 
 describe("startTimeTrial", () => {
-  it("starts round one at 1.25 times one real module", async () => {
+  it("starts round one at the time of one real module", async () => {
     const view = await startTimeTrial("student-1", "reading");
     const input = m.insertRun.mock.calls[0][0];
     expect(input).toMatchObject({ kind: "time-trial", scope: "reading" });
     expect(input.form.trial).toEqual({
       round: 1,
-      multiplier: 1.25,
+      multiplier: 1,
       baseline: { accuracy: 0.8, basis: "default", sample: 0 },
     });
     expect(input.form.grading).toBe("end");
     expect(input.form.sections[0].questionIds).toHaveLength(27);
-    expect(input.form.sections[0].seconds).toBe(2400);
+    expect(input.form.sections[0].seconds).toBe(1920);
     expect(view.sections[0]).toMatchObject({
       title: "Reading and Writing, round 1",
-      seconds: 2400,
+      seconds: 1920,
     });
   });
 
@@ -207,12 +220,12 @@ describe("startTimeTrial", () => {
       tokens: 0,
       trial: trialRoundOf(done, [], 0)!,
     };
-    done.result.trial = { ...done.result.trial!, nextMultiplier: 1.15 };
+    done.result.trial = { ...done.result.trial!, nextMultiplier: 0.9 };
     m.latestFinishedRun.mockResolvedValue(done);
     await startTimeTrial("student-1", "reading");
     const input = m.insertRun.mock.calls[0][0];
-    expect(input.form.trial).toMatchObject({ round: 3, multiplier: 1.15 });
-    expect(input.form.sections[0].seconds).toBe(2208);
+    expect(input.form.trial).toMatchObject({ round: 3, multiplier: 0.9 });
+    expect(input.form.sections[0].seconds).toBe(1728);
   });
 
   it("resumes an open round while its time lasts, with the time that is left", async () => {
@@ -238,7 +251,7 @@ describe("startTimeTrial", () => {
     // round that really finished (none here: round one)
     expect(m.changeRunResult).not.toHaveBeenCalled();
     expect(m.inserts.filter((i) => i.table === "time_trial_runs")).toHaveLength(0);
-    expect(m.insertRun.mock.calls[0][0].form.trial).toMatchObject({ round: 1, multiplier: 1.25 });
+    expect(m.insertRun.mock.calls[0][0].form.trial).toMatchObject({ round: 1, multiplier: 1 });
   });
 
   it("draws the next round from questions not in the round just set aside", async () => {
@@ -279,7 +292,7 @@ describe("startTimeTrial", () => {
     await startTimeTrial("student-1", "reading");
     const section = m.insertRun.mock.calls[0][0].form.sections[0];
     expect(section.questionIds).toHaveLength(9);
-    expect(section.seconds).toBe(800);
+    expect(section.seconds).toBe(640);
   });
 
   it("stops at the end of the Free plan and rejects unknown sections", async () => {
@@ -300,6 +313,38 @@ describe("a round's time, by the server's clock", () => {
     const untimed = run();
     untimed.form.sections[0].seconds = null;
     expect(trialTimeIsUp(untimed, started + 86_400_000)).toBe(false);
+  });
+});
+
+describe("a round made ready behind its placard", () => {
+  it("is not timed until Start, which sets the real start once", async () => {
+    await startTimeTrial("student-1", "reading", true);
+    const form = m.insertRun.mock.calls[0][0].form;
+    expect(form.waiting).toBe(true);
+    const made = { ...run(), form, startedAt: "2026-12-22T08:00:00.000Z" };
+    expect(trialTimeIsUp(made, Date.parse("2026-12-22T20:00:00Z"))).toBe(false);
+    m.getOwnedRun.mockResolvedValue(made);
+    const { startedAt } = await beginTrial("student-1", "run-1");
+    const row = m.updates.at(-1)!.row as { started_at: string; form: { waiting?: true } };
+    expect(row.started_at).toBe(startedAt);
+    expect(row.form.waiting).toBeUndefined();
+    expect(Date.now() - Date.parse(startedAt)).toBeLessThan(5000);
+    // pressed again (another tab): the round keeps its own start
+    const count = m.updates.length;
+    m.getOwnedRun.mockResolvedValue({ ...made, form: { ...form, waiting: undefined } });
+    expect(await beginTrial("student-1", "run-1")).toEqual({ startedAt: made.startedAt });
+    expect(m.updates).toHaveLength(count);
+  });
+
+  it("never started, it is kept for an hour and then made again", async () => {
+    const at = Date.parse("2026-12-22T08:00:00Z");
+    const made = { ...run(), form: { ...run().form, waiting: true as const } };
+    made.startedAt = new Date(at).toISOString();
+    expect(await abandonStaleTrial(made, [], at + 30 * 60_000)).toBeNull();
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
+    // nobody saw its questions, so none counts as seen
+    expect(await abandonStaleTrial(made, [], at + 61 * 60_000)).toEqual(new Set());
+    expect(m.abandonOpenRun).toHaveBeenCalledOnce();
   });
 });
 
@@ -333,6 +378,19 @@ describe("the accuracy baseline", () => {
     expect(trial.baseline).toEqual({ accuracy: 0.6, basis: "history", sample: 40 });
   });
 
+  it("files answers under the 72 skills when asked, and does without when that fails", async () => {
+    m.runAnswers = [
+      { question_id: "q1", skill_id: skill("math"), is_correct: true, answered_at: "2026-12-20" },
+    ];
+    m.skillAnswers.mockResolvedValue([]);
+    m.skills72Of.mockResolvedValueOnce(new Map([["q1", { id: "circles" }]]));
+    expect(await loadBaselineAnswers("student-1", true)).toMatchObject([{ skill72: "circles" }]);
+    m.skills72Of.mockRejectedValueOnce(new Error("offline"));
+    const [plain] = await loadBaselineAnswers("student-1", true);
+    expect(plain).toMatchObject({ section: "math", correct: true });
+    expect(plain.skill72).toBeUndefined();
+  });
+
   it("judges the round by the frozen baseline minus 5 points", async () => {
     const r = run({
       completedAt: "2026-11-12T08:40:00.000Z",
@@ -340,7 +398,7 @@ describe("the accuracy baseline", () => {
     });
     r.form.trial = {
       round: 2,
-      multiplier: 1.2,
+      multiplier: 1,
       baseline: { accuracy: 0.6, basis: "history", sample: 40 },
     };
     const ids = r.form.sections[0].questionIds;
@@ -350,8 +408,8 @@ describe("the accuracy baseline", () => {
         ids.map((id, i) => answer(id, i < n)),
         600
       )!;
-    expect(at(6)).toMatchObject({ bar: 0.55, held: true, nextMultiplier: 1.15 });
-    expect(at(5)).toMatchObject({ held: false, nextMultiplier: 1.2 });
+    expect(at(6)).toMatchObject({ bar: 0.55, held: true, nextMultiplier: 0.9 });
+    expect(at(5)).toMatchObject({ held: false, nextMultiplier: 1 });
   });
 });
 
@@ -359,8 +417,8 @@ describe("loadTrialStatus", () => {
   it("shows round one for both sections with no history", async () => {
     const status = await loadTrialStatus("student-1");
     expect(status.map((s) => [s.section, s.start.round, s.start.multiplier, s.open])).toEqual([
-      ["reading", 1, 1.25, false],
-      ["math", 1, 1.25, false],
+      ["reading", 1, 1, false],
+      ["math", 1, 1, false],
     ]);
   });
   it("a round whose time is up is not offered as open: Start begins the next one", async () => {
@@ -390,10 +448,10 @@ describe("finishTimeTrial", () => {
     const out = await finishTimeTrial(finished(), rows, 600);
     expect(out.result?.trial).toMatchObject({
       round: 2,
-      multiplier: 1.2,
+      multiplier: 1,
       accuracy: 0.8,
       held: true,
-      nextMultiplier: 1.15,
+      nextMultiplier: 0.9,
       elapsedSeconds: 600,
       timeUp: false,
     });
@@ -403,8 +461,8 @@ describe("finishTimeTrial", () => {
     expect(history).toMatchObject({
       section: "reading",
       target_seconds: 853,
-      goal_seconds: 533,
-      next_target_seconds: 818,
+      goal_seconds: 569,
+      next_target_seconds: 640,
       beat: true,
       reason: "beat",
       assignment_id: "33333333-3333-4333-8333-333333333333",
@@ -423,7 +481,7 @@ describe("finishTimeTrial", () => {
       elapsedSeconds: 853,
       timeUp: true,
       held: false,
-      nextMultiplier: 1.2,
+      nextMultiplier: 1,
     });
     expect(m.inserts[0].row).toMatchObject({ reason: "unfinished", finished: false });
   });

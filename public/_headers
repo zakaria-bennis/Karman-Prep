@@ -9,9 +9,20 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
-# The film behind the portals and the quiz (public/film): a place of it is asked for again each time the
-# film comes round, so it must come from the browser's own copy, with no question to the network
-/film/*
+# The valley behind the marketing site (public/valley, src/lib/valley)
+/valley/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# The pictures and letters in our emails (public/mail, src/lib/mail). A mail program fetches the letters from
+# its own address, so they are open to any.
+/mail/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+  Access-Control-Allow-Origin: *
+
+# The live places behind the portals and the quiz (public/places, src/lib/places)
+/places/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
@@ -19,6 +30,14 @@
 # pictures: named files that rarely change, so the same day-long rule as the site's photos. Without a
 # rule, Cloudflare asks the browser to check each one again on every visit (launch checklist, 2026-12-10).
 /scenes/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/library/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+/skill-cards/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 

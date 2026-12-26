@@ -8,7 +8,6 @@ import {
   FREE_PLAN,
   MARCH_PROGRAM,
   PLAN_IDS,
-  PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   QUESTION_BANK,
@@ -19,7 +18,7 @@ import {
 
 export { PLAN_IDS, type PlanId };
 
-/** `core` = the Practice plan's set, difficulty 1 to 6. `mastery` = every question, difficulty 7 included. */
+/** `core` = the fixed set Free reads, difficulty 1 to 6. `mastery` = every question, difficulty 7 included. */
 export type QuestionPool = "core" | "mastery";
 export type ExplanationType = "written" | "video";
 
@@ -40,8 +39,8 @@ export interface PlanEntitlements {
   maxSponsoredStudents?: number;
 }
 
-/** Plans Stripe bills as a subscription (rows in `public.subscriptions`). Practice is not among them
- *  (founder, 2026-12-20): it is never sold, only given by a school or a tutor's code. */
+/** Plans Stripe bills as a subscription (rows in `public.subscriptions`). "practice" is not among them:
+ *  it is the Pro a school or a tutor's code gives (GIVEN_PRO), never sold. */
 export const SUBSCRIPTION_PLAN_IDS = ["pro", "tutor-affiliate"] as const;
 export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
 
@@ -56,21 +55,13 @@ export type OneTimePlanId = (typeof ONE_TIME_PLAN_IDS)[number];
 export const GRANT_PLAN_IDS = ["practice", "pro", ...ONE_TIME_PLAN_IDS] as const;
 export type GrantPlanId = (typeof GRANT_PLAN_IDS)[number];
 
-/** Highest difficulty in the core pool: the Practice plan's fixed set reaches level 6 (founder,
+/** Highest difficulty in the core pool: the fixed set reaches level 6 (founder,
  *  2026-11-13: every level 7 question is Pro's), and core plans read only that set
  *  (`usesPracticeSet`). Difficulty runs 1 to 7. */
 export const CORE_MAX_DIFFICULTY = 6;
 export const MAX_DIFFICULTY = 7;
 
-const practice: PlanEntitlements = {
-  pool: PRACTICE_PLAN.pool,
-  explanations: [PRACTICE_PLAN.explanations],
-  questionLimit: null,
-  fullLengthTestLimit: QUESTION_BANK.practiceTests,
-  tutorAdmin: false,
-};
-
-/** Pro shows video explanations as well as written ones. */
+/** Pro may show video explanations as well as written ones, once there are any. */
 const pro: PlanEntitlements = {
   pool: PRO_PLAN.pool,
   explanations: ["written", PRO_PLAN.explanations],
@@ -79,9 +70,13 @@ const pro: PlanEntitlements = {
   tutorAdmin: false,
 };
 
-/** The cohort and the private packages: Pro, with every exam (as before the Practice and Pro exam
- *  limits, founder 2026-11-29). */
+/** The cohort and the private packages: Pro, with every exam (as before Pro's exam limit, founder
+ *  2026-11-29). */
 const proAllExams: PlanEntitlements = { ...pro, fullLengthTestLimit: null };
+
+/** Pro from a school or a tutor's code opens the same questions and exams. What it leaves out (workshops,
+ *  the parent portal, the guarantee) is gated where each of those lives, by plan id (GIVEN_PRO). */
+const practice: PlanEntitlements = pro;
 
 /** The plan a school or a tutor-affiliate code gives each student. */
 const STUDENT_PLAN = { practice, pro } as const;
@@ -103,7 +98,7 @@ export const PLAN_ENTITLEMENTS: Readonly<Record<PlanId, PlanEntitlements>> = {
   cohort: proAllExams,
   "private-10": proAllExams,
   "private-20": proAllExams,
-  // A school buys each student a Practice plan of their own.
+  // A school buys each student Pro, without the extras (GIVEN_PRO).
   school: STUDENT_PLAN[SCHOOL_PLAN.studentPlan],
   // Decision (2026-11-08): the tutor gets Pro for themselves, plus admin rights
   // over the students who redeem their code.
@@ -114,7 +109,7 @@ export const PLAN_ENTITLEMENTS: Readonly<Record<PlanId, PlanEntitlements>> = {
   },
 };
 
-/** free 0 < practice and school 1 < pro, cohort, private and tutor-affiliate 2. */
+/** free 0 < practice (Pro from a school or tutor) and school 1 < pro, cohort, private and tutor-affiliate 2. */
 const RANK: Readonly<Record<PlanId, number>> = {
   free: 0,
   practice: 1,
@@ -145,7 +140,7 @@ export function isPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && (PLAN_IDS as readonly string[]).includes(value);
 }
 
-/** How generous a plan's platform access is: 0 (free), 1 (practice level), 2 (pro level). */
+/** How generous a plan's platform access is: 0 (free), 1 (Pro from a school or tutor), 2 (a family's own Pro, and up). */
 export function planRank(planId: PlanId): number {
   return RANK[planId];
 }

@@ -87,7 +87,23 @@
   text-wrap: pretty;
 }
 
-.later {
+/* the student's other way in: their parent pays on a page of their own. [type]: the portal clears every
+   button (shell.module.css), and whichever sheet loads last would win */
+.parent[type] {
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid rgb(255 255 255 / 0.36);
+  border-radius: 22px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.parent[type]:active {
+  transform: scale(0.98);
+}
+
+.later[type] {
   display: inline-grid;
   place-items: center;
   min-height: 44px;
@@ -100,8 +116,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .later:hover {
+  .later[type]:hover {
     color: #fff;
+  }
+  .parent[type]:hover {
+    background: rgb(255 255 255 / 0.12);
   }
 }
 
@@ -153,11 +172,13 @@
   text-wrap: balance;
 }
 
-.bar button {
+/* [type]: the portal clears every button's own look (.shell button), and which of two equal rules wins
+   would hang on the order the files arrive in */
+.bar button[type] {
   flex: none;
   min-height: 36px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--go);
   color: var(--on-go);
   font-size: 14.5px;
@@ -167,8 +188,26 @@
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-.bar button:active {
+.bar button[type]:active {
   transform: scale(0.96);
+}
+
+/* where there is room, it moves to the right of a page inside another, whose name can be long */
+@media (min-width: 1200px) {
+  :global(.kp-shell):has(> main h1[data-long]) > .bar {
+    left: auto;
+    right: 16px;
+    translate: none;
+  }
+}
+
+/* the bar has a row of its own where it would lie on the page's name and its way back; the page is that
+   much shorter, so nothing that fills the window runs off its foot */
+@media (max-width: 1199px) {
+  :global(.kp-shell):has(> .bar) > main {
+    --win-h: calc(100dvh / var(--text-k, 1) - 58px);
+    padding-top: 58px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -189,7 +228,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar button {
+  .bar button[type] {
     transition: none;
   }
 }

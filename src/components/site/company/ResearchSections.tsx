@@ -1,6 +1,6 @@
 // The Research page, in the home page's world. The home page's "Seven ways we make a skill stick" links here,
 // so the page is organised by those seven ways (founder, 2026-11-11: each method cited "if parents want to see
-// it"). 1: the heading, beside the reading list as a shelf of six books, each a link to its study. 2: the seven
+// it"). 1: the heading, beside the reading list as a shelf of seven books, each a link to its study. 2: the seven
 // ways, each with the home page's own moving picture (WayArt.tsx), why we do it, and the studies behind it.
 // 3: the close. Words: site-copy.ts, sections 81 to 83, and section 6 for the ways themselves. Styles:
 // company.css, with the pictures' own styles from painted.css (.ways).
@@ -11,7 +11,7 @@ import { ROUTES } from "@/components/site/routes";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Close } from "./parts";
 
-/** Each study's copy key in section 82, and where to read it (its DOI, checked 2026-10-26). */
+/** Each study's copy key in section 82, and where to read it (its DOI, checked 2026-10-26; the last one 2026-12-22). */
 export const STUDIES = [
   ["retrieval", "https://doi.org/10.1111/j.1467-9280.2006.01693.x"],
   ["spacing", "https://doi.org/10.1111/j.1467-9280.2008.02209.x"],
@@ -19,6 +19,7 @@ export const STUDIES = [
   ["mixed", "https://doi.org/10.1037/edu0000367"],
   ["feedback", "https://doi.org/10.3102/003465430298487"],
   ["tutoring", "https://doi.org/10.3386/w27476"],
+  ["steps", "https://doi.org/10.1037/apl0001040"],
 ] as const;
 
 type StudyKey = (typeof STUDIES)[number][0];
@@ -29,7 +30,7 @@ export const BACKED_BY: StudyKey[][] = [
   ["retrieval"], // skill practice: answering, not rereading
   ["feedback"], // written explanations: what went wrong and what to do next
   ["spacing", "mixed"], // the Daily 10: misses come back later, mixed with other skills
-  ["spacing"], // the Challenge: a little every day, not crammed
+  ["steps", "spacing"], // the Challenge: a small ask every day, not crammed
   ["review"], // time trials: practice testing
   ["review", "retrieval"], // full-length practice tests
   ["tutoring", "feedback"], // live teaching
@@ -56,6 +57,8 @@ export default function ResearchSections() {
   const ways = pairs(how.ways);
   const why = list(f.why);
   const words = artWords(how["art words"]);
+  // "{Click} on one": a mouse clicks and a finger taps (company.css)
+  const [before, after = ""] = open["shelf note"].split("{Click}");
   return (
     <>
       {/* 1. The claim, beside the reading list */}
@@ -67,7 +70,7 @@ export default function ResearchSections() {
             <p className="lede">{open.text}</p>
             <div className="pg-close">
               <div className="go-row">
-                <Btn label={open.button} href={ROUTES.signUp} />
+                <Btn label={open.button} href={ROUTES.start} />
                 <a className="more" href="#ways">
                   {open["second button"]}
                   <Arrow />
@@ -98,7 +101,12 @@ export default function ResearchSections() {
               })}
             </ul>
             <div className="rs-plank" aria-hidden="true" />
-            <p className="pg-small">{open["shelf note"]}</p>
+            <p className="pg-small">
+              {before}
+              <span className="rs-click">Click</span>
+              <span className="rs-tap">Tap</span>
+              {after}
+            </p>
           </div>
         </div>
       </section>

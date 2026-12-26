@@ -1,200 +1,240 @@
 "use client";
 
-// Home: a ten-second read (founder, 2026-11-30: "less is more ... less scattering"). First, across
-// the page, the practice line (StudyTime.tsx, the student's own Progress graph: minutes a day, green
-// when more than the span before and red when less, on the ground on a day with no practice). Under
-// it three even modules, each one figure from the portals' shared kit:
-//   Score      the predicted score, the road from the start to the target, and the guarantee in a line
-//   Skills     the 72 skills as the Library's ring
-//   Tutor      the next session on its painted photo, the latest note, and Write
-import type { ReactNode } from "react";
-import { Pill, Stat, glass } from "@/components/portal-kit/kit";
-import { startMissingLine } from "@/lib/guarantee/start-words";
+// Home: read in five seconds, on a phone, in the evening. In order:
+//   What needs the parent   a line or two, only when there is something (attention.ts)
+//   Today                   the child's own Today: how much is done, what is waiting (TodayCard.tsx)
+//   Score and Skills        two numbers with their small lines, as the student's Progress draws them
+//   Next                    the sessions, the exam and the SAT, by day (nextUp.ts)
+//   The tutor               the latest note, and Write
+//   Practice time           the line that touches the ground on a day with no practice (StudyTime.tsx)
+import { motion } from "framer-motion";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
+import { Spark, thin } from "@/app/dashboard/student/_portal/ProgressActivity";
+import cells from "@/app/dashboard/student/_portal/progressActivity.module.css";
+import { dateOf, predict, short } from "@/app/dashboard/student/_portal/progressData";
+import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { glass, kit } from "@/components/portal-kit/kit";
 import { signed } from "@/components/portal-kit/format";
+import { joinOpen } from "@/lib/parent/join-window";
 import { scoreOf } from "@/lib/parent/view";
-import { Empty, NextSession, Piece } from "./bits";
+import { raisedLately } from "@/lib/skills/moves";
+import { attentionOf } from "./attention";
+import { Empty, More, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
-import { STATE_TONE, STATE_WORD, alertsOf } from "./Guarantee";
-import { RoadFact, ScoreRoad, SkillRing, StateMark } from "./figures";
+import { StateMark, levelsOf } from "./figures";
+import { guaranteeState } from "./Guarantee";
+import { inDays, nextUp, type Upcoming } from "./nextUp";
 import { StudyTime } from "./StudyTime";
-import { roadOf } from "@/lib/parent/guarantee";
+import { TodayCard } from "./TodayCard";
 import styles from "./styles";
 
-function Module({
-  title,
-  action,
-  children,
-  label,
-}: {
-  title: ReactNode;
-  action?: ReactNode;
-  children: ReactNode;
-  label?: string;
-}) {
-  return (
-    <Piece title={title} action={action} label={label} className={styles.module}>
-      {children}
-    </Piece>
-  );
-}
-
-const ARROW = (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+const CHEVRON = (
+  <svg className={cells.chev} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
     <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
   </svg>
 );
 
-function More({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/** What needs the parent, each line the way to it. */
+function Attention() {
+  const child = useChild();
+  const { go, still } = useParent();
+  const lines = attentionOf(child);
+  if (!lines.length) return null;
   return (
-    <button type="button" className={styles.more} onClick={onClick}>
-      {children}
-      {ARROW}
-    </button>
+    <ul className={`${glass} ${styles.attention}`} aria-label="Needs you">
+      {lines.map((l, i) => (
+        <motion.li
+          key={l.say}
+          initial={still ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={still ? STILL : { ...SLIDE, delay: 0.05 * i }}
+        >
+          <button type="button" className={styles.attend} onClick={() => go(l.page)}>
+            <StateMark tone={l.tone} size={22} />
+            <span>{l.say}</span>
+            {CHEVRON}
+          </button>
+        </motion.li>
+      ))}
+    </ul>
+  );
+}
+
+/** The two numbers that say whether it is working, and where the guarantee stands. */
+function Figures() {
+  const child = useChild();
+  const { go } = useParent();
+  const { student } = child;
+  const score = scoreOf(student);
+  const line = predict(student).map((p) => p.total);
+  const first = student.exams.length
+    ? short(dateOf(student, Math.min(...student.exams.map((e) => e.day))))
+    : "";
+  const gained = score.now !== null && score.first !== null ? score.now - score.first : null;
+  const proficient = levelsOf(child)[3];
+  const lately = raisedLately(child.raised, student.today ?? "", 7).length;
+  const guarantee = guaranteeState(child);
+  if (child.failed.includes("progress")) return <DidntLoad />;
+  return (
+    <section className={`${glass} ${styles.figures}`} aria-label="Progress">
+      <button type="button" className={cells.stat} onClick={() => go("progress")}>
+        <span className={cells.name}>{score.now === null ? "First exam" : "Predicted score"}</span>
+        <span className={cells.value}>{score.now ?? score.first ?? "None yet"}</span>
+        <span className={cells.tick} data-way={!gained ? "flat" : gained > 0 ? "up" : "down"}>
+          {gained === null ? "" : gained ? `${signed(gained)} since ${first}` : `Same as ${first}`}
+        </span>
+        {line.length > 1 && (
+          <Spark values={thin(line)} way={gained !== null && gained < 0 ? "down" : "up"} />
+        )}
+        {CHEVRON}
+      </button>
+      <button type="button" className={cells.stat} onClick={() => go("progress")}>
+        <span className={cells.name}>Skills at Platinum</span>
+        <span className={cells.value}>
+          {proficient}
+          <small>of 72</small>
+        </span>
+        <span className={cells.tick} data-way={lately ? "up" : "flat"}>
+          {lately ? `+${lately} this week` : ""}
+        </span>
+        {proficient > 0 && child.proficient.length > 1 && (
+          <Spark values={thin(child.proficient)} way="up" />
+        )}
+        {CHEVRON}
+      </button>
+      {guarantee && (
+        <button type="button" className={styles.promise} onClick={() => go("guarantee")}>
+          <StateMark tone={guarantee.tone} size={22} />
+          <span>Guarantee</span>
+          <b>{guarantee.word}</b>
+          {CHEVRON}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** A day as a leaf from a calendar. */
+function Leaf({ on }: { on: Date }) {
+  return (
+    <time className={styles.leaf} aria-hidden="true">
+      <small>{on.toLocaleDateString("en-US", { month: "short" })}</small>
+      <b>{on.getDate()}</b>
+    </time>
+  );
+}
+
+function NextRow({ item }: { item: Upcoming }) {
+  const s = item.kind === "session" ? item.session : null;
+  const live = s?.joinUrl && joinOpen(s.startsAt, s.endsAt);
+  return (
+    <li>
+      <Leaf on={item.on} />
+      <span>
+        {item.name}
+        <small>{s ? `${dayWord(s.startsAt)}, ${timeOf(s.startsAt)}` : inDays(item.on)}</small>
+      </span>
+      {live && s?.joinUrl ? (
+        <a className={kit.go} href={s.joinUrl} target="_blank" rel="noreferrer">
+          Join
+        </a>
+      ) : null}
+    </li>
+  );
+}
+
+function Next() {
+  const child = useChild();
+  const { ask, go } = useParent();
+  const items = nextUp(child);
+  const failed = child.failed.includes("sessions");
+  // a family with nothing taught and no date set has nothing to wait for
+  if (!items.length && !failed && !child.private) return null;
+  return (
+    <Piece
+      title="Next"
+      action={
+        child.private || child.guaranteed ? (
+          <More onClick={() => go("schedule")}>Schedule</More>
+        ) : undefined
+      }
+    >
+      {items.length > 0 && (
+        <ul className={styles.comingUp}>
+          {items.map((i) => (
+            <NextRow key={i.key} item={i} />
+          ))}
+        </ul>
+      )}
+      {failed && <DidntLoad inline />}
+      {child.private && !child.upcoming.length && !failed && (
+        <button
+          type="button"
+          className={`${kit.quiet} ${styles.fill}`}
+          onClick={() => ask({ kind: "book" })}
+        >
+          Book a session
+        </button>
+      )}
+    </Piece>
+  );
+}
+
+/** The tutor's latest words to the family. */
+function Tutor() {
+  const child = useChild();
+  const { go, ask } = useParent();
+  const note = child.notes[0];
+  const failed = child.failed.includes("notes");
+  const name = child.tutor ?? note?.from ?? "Tutor";
+  return (
+    <Piece
+      title={name}
+      className={styles.tutor}
+      action={<More onClick={() => go("chat")}>Chat</More>}
+    >
+      {failed ? (
+        <DidntLoad inline />
+      ) : note ? (
+        <blockquote className={styles.word}>
+          <p>{note.body}</p>
+          <footer>{dayWord(note.at)}</footer>
+        </blockquote>
+      ) : (
+        <Empty>A note after each session</Empty>
+      )}
+      <button
+        type="button"
+        className={`${kit.quiet} ${styles.fill}`}
+        onClick={() => ask({ kind: "message" })}
+      >
+        Write to {name}
+      </button>
+    </Piece>
   );
 }
 
 export function Home() {
   const child = useChild();
-  const { go, ask } = useParent();
-  const score = scoreOf(child.student);
-  const next = child.upcoming[0];
-  const note = child.notes[0];
-  const g = child.guarantee;
-  // the gain beside the predicted score is measured from the guarantee's official start, or not shown
-  // (one start on the card, never the first exam beside the start)
-  const road = roadOf(g ?? null);
-  const gain = g?.baseline != null && score.now !== null ? score.now - g.baseline : null;
-  const p = child.guaranteed ? child.promise : null;
-  const alert = p ? alertsOf(p)[0] : undefined;
-
+  // a student who has not begun has no time to draw: Today says so already
+  const begun = child.student.log?.some((l) => l.minutes > 0);
+  const taught = !!child.tutor || child.notes.length > 0 || child.failed.includes("notes");
   return (
-    <div className={styles.homeStack}>
-      {child.start === "none" ? (
-        // the guarantee has no official start yet: said first, until the placement exam or a score
-        // report is in (founder, 2026-12-08)
-        <button
-          type="button"
-          className={`${glass} ${styles.startLine}`}
-          onClick={() => go("guarantee")}
-        >
-          <StateMark tone="calm" size={20} />
-          <span>{startMissingLine(child.firstName)}</span>
-          {ARROW}
-        </button>
-      ) : null}
-      <StudyTime child={child} onToday={child.daily ? () => go("day") : undefined} />
-      <div className={styles.modules}>
-        <Module
-          label="Score"
-          title={
-            <span className={styles.titled}>
-              Score
-              {p ? <Pill tone={STATE_TONE[p.state]}>{STATE_WORD[p.state]}</Pill> : null}
-            </span>
-          }
-          action={<More onClick={() => go("progress")}>Progress</More>}
-        >
-          {score.now !== null && score.first !== null ? (
-            <>
-              <Stat
-                hero
-                value={
-                  <>
-                    {score.now}
-                    {gain ? (
-                      <small className={styles.change} data-tone={gain > 0 ? "good" : "bad"}>
-                        {signed(gain)}
-                      </small>
-                    ) : null}
-                  </>
-                }
-                label="Predicted"
-              />
-              {road ? (
-                // the guarantee's official start to its target, the predicted score between
-                <ScoreRoad start={road.start} now={score.now} target={road.target} />
-              ) : g?.baseline != null ? (
-                // an official start with no points target: the start as a plain fact, no bar
-                <RoadFact name="Start" value={g.baseline} />
-              ) : (
-                // no official start yet: nothing that reads as progress toward a guarantee
-                <RoadFact name="First exam" value={score.first} />
-              )}
-            </>
-          ) : (
-            <>
-              <Stat
-                hero
-                value={score.first ?? "None yet"}
-                label={score.first ? "First exam" : "Predicted"}
-              />
-              <p className={styles.foot}>
-                {score.first !== null
-                  ? "One more exam for a prediction"
-                  : "Starts after the first full exam"}
-              </p>
-            </>
-          )}
-          {p ? (
-            <button type="button" className={styles.promiseLine} onClick={() => go("guarantee")}>
-              {alert ? <StateMark tone={alert.tone} size={18} /> : null}
-              <span>{alert ? alert.say : "Guarantee"}</span>
-              {ARROW}
-            </button>
-          ) : null}
-        </Module>
-
-        <Module title="Skills" action={<More onClick={() => go("progress")}>All</More>}>
-          <SkillRing child={child} />
-        </Module>
-
-        <Module
-          title={child.tutor ?? "Tutor"}
-          action={
-            child.guaranteed || child.tutor ? (
-              <More onClick={() => go("chat")}>Chat</More>
-            ) : undefined
-          }
-        >
-          {next ? (
-            <NextSession
-              session={next}
-              actions={
-                child.private ? (
-                  <button
-                    type="button"
-                    className={styles.glassBtn}
-                    onClick={() => ask({ kind: "move_session", sessionId: next.id })}
-                  >
-                    Move
-                  </button>
-                ) : null
-              }
-            />
-          ) : null}
-          {note ? (
-            <blockquote className={styles.note2}>
-              <p>{note.body}</p>
-            </blockquote>
-          ) : next ? null : (
-            <Empty>
-              {child.guaranteed ? "A note after each session" : "Questions? We answer within a day"}
-            </Empty>
-          )}
-          {!next && child.private ? (
-            <button
-              type="button"
-              className={styles.go}
-              onClick={() => ask({ kind: "book_session" })}
-            >
-              Book a session
-            </button>
-          ) : (
-            <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
-              {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
-            </button>
-          )}
-        </Module>
+    <div className={styles.home}>
+      <Attention />
+      <div className={styles.board}>
+        <TodayCard />
+        <div className={styles.beside}>
+          <Figures />
+          {!taught && <Next />}
+        </div>
+        {taught && (
+          <div className={styles.beside}>
+            <Next />
+            <Tutor />
+          </div>
+        )}
+        {begun && !child.failed.includes("progress") && <StudyTime child={child} />}
       </div>
     </div>
   );

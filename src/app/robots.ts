@@ -16,7 +16,12 @@ export default function robots(): MetadataRoute.Robots {
         "/dashboard",
         "/learn",
         "/onboarding",
-        "/tutor",
+        // the school portal, and not the public /schools page
+        "/school$",
+        "/school/",
+        // the tutor portal, and not a public page whose name starts the same way
+        "/tutor$",
+        "/tutor/",
       ],
     },
     sitemap: `${siteOrigin()}/sitemap.xml`,

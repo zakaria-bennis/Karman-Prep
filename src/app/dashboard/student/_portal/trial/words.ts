@@ -73,6 +73,13 @@ export const TRIAL_WORDS = {
   under: "$0 today. Cancel any time.",
   /** Under the offer's card: closes it. */
   later: "Not now",
+  /** Beside the student's own button: a link their parent pays on (/join/pay). */
+  parent: "Ask a parent to pay",
+  /** The text that goes with the link. */
+  parentText: `Can you start my free trial of Karman ${PRO_PLAN.name}?`,
+  parentCopied: "Copied. Paste it in a text to your parent.",
+  parentSent: "Sent",
+  parentReady: "Send the link",
   /** Under the charge line: one link to the Pricing page, for the plans with a tutor. */
   more: "Want a tutor? See Cohort and Private",
   /** The bar across the portal for a student on the free plan. */

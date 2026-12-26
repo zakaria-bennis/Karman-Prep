@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-radical-and-rational-equations",
-  tests:
-    "Solving equations with a square root or with $x$ in a fraction's bottom, and throwing out answers that do not really work.",
   spot: "An equation with $x$ under a square root, or $x$ in the bottom of a fraction. Questions often ask for all solutions, or say a value is extraneous.",
-  idea: [
-    "To solve a **radical equation**, get the root alone on one side, then square both sides.",
-    "To solve a **rational equation**, multiply every term by the common bottom. The fractions disappear.",
-    "Both moves can add **false solutions**, also called extraneous solutions. They solve the new equation but fail the original one.",
-    "So **check every answer** in the original. Cross out any that makes a square root equal a negative number, or makes a bottom equal 0.",
-  ],
   rules: [
     "Root alone, then square",
     "Clear fractions: multiply by the bottom",
@@ -38,67 +30,29 @@ const lesson: Lesson = {
       "Check every answer in the original. Cross out any that fails.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A radical",
-      problem: "What is the solution to $\\sqrt{x + 1} + 1 = x$?",
-      steps: [
-        { say: "Get the root alone first: subtract 1.", show: "$\\sqrt{x + 1} = x - 1$" },
-        {
-          say: "Square both sides. The right side is $(x - 1)(x - 1)$.",
-          show: "$x + 1 = x^2 - 2x + 1$",
-        },
-        {
-          say: "Move every term to one side and factor.",
-          show: "$0 = x(x - 3)$, so $x = 0$ or $x = 3$",
-        },
-        {
-          say: "Check both in the original. $x = 3$ works: $\\sqrt{4} + 1 = 3$. $x = 0$ fails: $\\sqrt{1} + 1 = 2$, not 0.",
-        },
-      ],
-      answer: "$x = 3$",
-      checkIn: {
-        text: "What is the solution to $\\sqrt{x + 2} + 4 = x$?",
-        choices: ["$x = 7$", "$x = 2$", "$x = 2$ or $x = 7$", "No solution"],
-        right: 0,
-        why: "Get the root alone: $\\sqrt{x + 2} = x - 4$. Squaring gives $x^2 - 9x + 14 = 0$, so $x = 2$ or $x = 7$. Only 7 checks: $\\sqrt{9} + 4 = 7$. $x = 2$ gives $\\sqrt{4} + 4 = 6$, not 2: the **Skipping the check** trap.",
-        twin: {
-          text: "What is the solution to $\\sqrt{x + 3} + 3 = x$?",
-          choices: ["$x = 1$", "$x = 1$ or $x = 6$", "$x = 6$", "No solution"],
-          right: 2,
-          why: "Get the root alone: $\\sqrt{x + 3} = x - 3$. Squaring gives $x^2 - 7x + 6 = 0$, so $x = 1$ or $x = 6$. Only 6 checks: $\\sqrt{9} + 3 = 6$. $x = 1$ gives $\\sqrt{4} + 3 = 5$, not 1: the **Skipping the check** trap.",
-        },
+      text: "What is the solution to $\\sqrt{x + 2} + 4 = x$?",
+      choices: ["$x = 7$", "$x = 2$", "$x = 2$ or $x = 7$", "No solution"],
+      right: 0,
+      why: "Get the root alone: $\\sqrt{x + 2} = x - 4$. Squaring gives $x^2 - 9x + 14 = 0$, so $x = 2$ or $x = 7$. Only 7 checks: $\\sqrt{9} + 4 = 7$. $x = 2$ gives $\\sqrt{4} + 4 = 6$, not 2: the **Skipping the check** trap.",
+      twin: {
+        text: "What is the solution to $\\sqrt{x + 3} + 3 = x$?",
+        choices: ["$x = 1$", "$x = 1$ or $x = 6$", "$x = 6$", "No solution"],
+        right: 2,
+        why: "Get the root alone: $\\sqrt{x + 3} = x - 3$. Squaring gives $x^2 - 7x + 6 = 0$, so $x = 1$ or $x = 6$. Only 6 checks: $\\sqrt{9} + 3 = 6$. $x = 1$ gives $\\sqrt{4} + 3 = 5$, not 1: the **Skipping the check** trap.",
       },
     },
     {
-      title: "A rational",
-      problem: "What is the solution to $\\frac{x}{x - 4} = \\frac{4}{x - 4} + x$?",
-      steps: [
-        {
-          say: "The common bottom is $x - 4$, so $x$ cannot be 4. Multiply every term by $x - 4$.",
-          show: "$x = 4 + x(x - 4)$",
-        },
-        {
-          say: "Move every term to one side and factor.",
-          show: "$x^2 - 5x + 4 = (x - 1)(x - 4) = 0$",
-        },
-        {
-          say: "$x = 4$ makes the bottom 0, so cross it out. $x = 1$ works: $-\\frac{1}{3} = -\\frac{4}{3} + 1$.",
-        },
-      ],
-      answer: "$x = 1$",
-      tryFrom: 1,
-      checkIn: {
-        text: "What is the solution to $\\frac{x}{x - 3} = \\frac{3}{x - 3} + x$?",
-        choices: ["$x = 3$", "$x = 1$", "$x = 1$ or $x = 3$", "No solution"],
-        right: 1,
-        why: "Multiply every term by $x - 3$: $x = 3 + x(x - 3)$, so $x^2 - 4x + 3 = 0$ and $x = 1$ or $x = 3$. $x = 3$ makes the bottom 0, so only $x = 1$ works. Keeping 3 is the **A zero bottom** trap.",
-        twin: {
-          text: "What is the solution to $\\frac{2x}{x - 5} = \\frac{10}{x - 5} + x$?",
-          choices: ["$x = 5$", "$x = 2$ or $x = 5$", "No solution", "$x = 2$"],
-          right: 3,
-          why: "Multiply every term by $x - 5$: $2x = 10 + x(x - 5)$, so $x^2 - 7x + 10 = 0$ and $x = 2$ or $x = 5$. $x = 5$ makes the bottom 0, so only $x = 2$ works. Keeping 5 is the **A zero bottom** trap.",
-        },
+      text: "What is the solution to $\\frac{x}{x - 3} = \\frac{3}{x - 3} + x$?",
+      choices: ["$x = 3$", "$x = 1$", "$x = 1$ or $x = 3$", "No solution"],
+      right: 1,
+      why: "Multiply every term by $x - 3$: $x = 3 + x(x - 3)$, so $x^2 - 4x + 3 = 0$ and $x = 1$ or $x = 3$. $x = 3$ makes the bottom 0, so only $x = 1$ works. Keeping 3 is the **A zero bottom** trap.",
+      twin: {
+        text: "What is the solution to $\\frac{2x}{x - 5} = \\frac{10}{x - 5} + x$?",
+        choices: ["$x = 5$", "$x = 2$ or $x = 5$", "No solution", "$x = 2$"],
+        right: 3,
+        why: "Multiply every term by $x - 5$: $2x = 10 + x(x - 5)$, so $x^2 - 7x + 10 = 0$ and $x = 2$ or $x = 5$. $x = 5$ makes the bottom 0, so only $x = 2$ works. Keeping 5 is the **A zero bottom** trap.",
       },
     },
   ],
@@ -126,12 +80,6 @@ const lesson: Lesson = {
     ],
     type: ["y = sqrt(x + 7)", "y = x - 5"],
     note: "The graphs cross only at (9, 4), so $x = 9$, and the false answer 2 never appears. The graph does the check for you, so here the calculator is often faster than by hand.",
-  },
-  check: {
-    text: "What is the solution to $\\sqrt{3x + 4} = x$?",
-    choices: ["$-1$", "$1$", "$4$", "$-1$ and $4$"],
-    right: 2,
-    why: "Square both sides: $3x + 4 = x^2$, so $x^2 - 3x - 4 = (x - 4)(x + 1) = 0$. Check: $\\sqrt{16} = 4$ works, but $x = -1$ gives $\\sqrt{1} = -1$, which is false. So only 4 works. Keeping both is the **Skipping the check** trap, $-1$ alone keeps the false one, and 1 comes from factoring with the signs flipped.",
   },
   quiz: [
     {

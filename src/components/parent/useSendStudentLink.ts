@@ -1,7 +1,7 @@
 "use client";
 /*
- * A parent sends their student the invite link: the server makes a fresh single-use link for the
- * signed-in parent, then the phone's share sheet opens (Messages, mail), or, where there is none,
+ * A link one family member sends another: a parent's invite to their student, and a student's link for a
+ * parent to pay. The server makes it, then the phone's share sheet opens (Messages, mail), or, where there is none,
  * the link is copied. Some browsers refuse to share or copy after waiting on the server, because
  * the tap is no longer "fresh"; then the link is shown with a button that sends it on a new tap.
  */
@@ -26,14 +26,20 @@ async function shareOrCopy(message: string, url: string): Promise<"sent" | "copi
   return "copied";
 }
 
-export function useSendStudentLink(message: string) {
+type Make = () => Promise<{ ok: true; path: string } | { ok: false; error: string }>;
+
+/** A parent's invite to their student. */
+export const useSendStudentLink = (message: string) =>
+  useSendLink(makeStudentInviteAction, message);
+
+export function useSendLink(make: Make, message: string) {
   const [state, setState] = useState<SendState>({ kind: "idle" });
 
   async function send() {
     if (state.kind === "busy") return;
     if (state.kind === "ready") return sendAgain(state.url);
     setState({ kind: "busy" });
-    const made = await makeStudentInviteAction().catch(() => null);
+    const made = await make().catch(() => null);
     if (!made || !made.ok) {
       setState({ kind: "error", text: made?.error ?? "The link didn't save. Try again." });
       return;

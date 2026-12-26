@@ -5,7 +5,7 @@
 // their own Daily 10s, exams and subscription; nothing here is typed in by the student. The
 // starting and the final score reports use the same upload as the Cohort's (ScoreReportUpload).
 // Words: src/lib/pro-guarantee/words.ts. The design page (no student) shows a stand-in.
-// A Free or Practice student is shown the advertisement (GuaranteeAds.tsx).
+// A student on Free, or on Pro from a school or a tutor, is shown the advertisement (GuaranteeAds.tsx).
 //   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid, sell
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";

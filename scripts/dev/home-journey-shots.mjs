@@ -9,7 +9,7 @@ const base = process.argv[3] ?? "http://localhost:3320";
 const only = process.argv[4];
 mkdirSync(out, { recursive: true });
 const SIZES = { desk: [1440, 900], ipad: [820, 1180], phone: [440, 956] };
-const STOPS = ["#claim", "#proof", "#offer", "#who", "#how", "#ask"];
+const STOPS = ["#claim", "#proof", "#how", "#offer", "#receipts", "#who", "#ask"];
 
 // The installed Chrome by default; PW_BUNDLED=1 uses Playwright's own browser.
 const browser = await chromium.launch(process.env.PW_BUNDLED ? {} : { channel: "chrome" });
@@ -29,7 +29,7 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}/${name}-${scheme}-0-opening.jpg`, quality: 70 });
     await page
-      .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 30000 })
+      .waitForSelector("#ks[data-valley='ready']", { state: "attached", timeout: 40000 })
       .catch(() => errors.push("the film was not drawn in 30 s"));
     await page.waitForTimeout(1500);
     let i = 1;

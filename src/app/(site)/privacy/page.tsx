@@ -10,8 +10,8 @@ import { ROUTES } from "@/components/site/routes";
 
 export const metadata = pageMeta(
   ROUTES.privacy,
-  "Karman Prep: Privacy Policy",
-  "How Karman collects, uses, and protects your personal information. GDPR and CCPA compliant."
+  "Privacy Policy | Karman Prep",
+  "How Karman collects, uses and protects your personal information, and the rights you have over it."
 );
 
 const SECTIONS = [
@@ -39,6 +39,8 @@ const SECTIONS = [
         items: [
           "Diagnostic assessment answers and scores",
           "Practice quiz responses and concept progress",
+          "What you write, type or say when you ask for help with a question",
+          "Short notes on the skills you are working on, drawn from your practice, your questions and your sessions",
           "Session attendance and scheduling history",
           "Login timestamps and session duration",
           "How you use your account: pages opened, time spent, buttons pressed, questions viewed and the calculator opened. This is product-essential: it paces your practice and shows you, your parent and your tutor how practice is going.",
@@ -57,6 +59,9 @@ const SECTIONS = [
           "Email address for transactional emails (receipts, session reminders, progress reports)",
           "Email address for marketing communications (only with your explicit consent)",
           "Support messages sent to Karman",
+          "A parent's email address typed in by a student's own tutor, used only to send that parent the tutor's updates after a session",
+          "If you apply to teach at Karman: your name, email, phone if you give it, your answers, your resume and your video. They are kept in private storage that only Karman's admins can open, and used only to decide on your application.",
+          "When tutoring sessions are held and, if the tutor has connected Zoom, the transcript of the session, used to write the update to the parents",
         ],
       },
       {
@@ -79,6 +84,8 @@ const SECTIONS = [
       "Create and manage your Karman account",
       "Personalize your diagnostic results and study path",
       "Deliver and schedule tutoring sessions",
+      "Provide study help, safety checks and progress updates, some of it with AI",
+      "Alert our team when something a student sends us suggests they may be in danger",
       "Send transactional emails (receipts, reminders, progress reports)",
       "Send marketing emails (only if you opted in; unsubscribe at any time)",
       "Process payments and manage your subscription via Stripe",
@@ -112,6 +119,12 @@ const SECTIONS = [
         link: "https://supabase.com/privacy",
       },
       {
+        service: "Zoom",
+        purpose:
+          "Video: runs live classes and tutoring sessions, and gives us a session's transcript when the tutor has connected Zoom",
+        link: "https://www.zoom.com/en/trust/privacy/privacy-statement/",
+      },
+      {
         service: "Resend",
         purpose: "Email delivery: sends transactional and marketing emails",
         link: "https://resend.com/legal/privacy-policy",
@@ -121,11 +134,12 @@ const SECTIONS = [
         purpose: "Error monitoring: captures anonymized crash reports to fix platform bugs",
         link: "https://sentry.io/privacy/",
       },
+      // a kind of company, not a name: that is all the law asks for (founder, 2026-12-24)
       {
-        service: "Anthropic",
+        service: "AI providers",
         purpose:
-          "AI: answers questions typed into the question bar on our home page and questions sent to the after-hours assistant in a tutor's chat. It also checks chat messages before they are delivered, reads uploaded SAT score reports, drafts replies our staff review before sending, and writes the summaries and homework picks in a tutor's portal. We do not store the text of questions typed into the question bar.",
-        link: "https://www.anthropic.com/legal/privacy",
+          "AI: help us answer questions, check work, review messages and prepare updates, using what students, families and tutors send us",
+        link: null,
       },
     ],
   },
@@ -149,7 +163,9 @@ const SECTIONS = [
       "After cancellation, your data is retained for 90 days to allow reactivation, then deleted.",
       "Payment records are retained for 7 years as required by financial regulations.",
       "Raw usage records (pages, time and buttons) are deleted after 13 months.",
+      "We do not keep voice recordings or pictures of handwriting after we answer you. Our AI providers may hold them for a limited time.",
       "Our records of families and schools are kept while you are a customer or in touch with us.",
+      "An application to teach, with its resume and video, is kept until we delete it. Ask us at any time and we delete it.",
       "You may request earlier deletion at any time. See Your Rights below.",
     ],
   },
@@ -190,7 +206,7 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="privacy" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Privacy Policy"
         intro={
@@ -252,9 +268,13 @@ export default function PrivacyPage() {
                     {section.table.map((row) => (
                       <tr key={row.service}>
                         <td>
-                          <a href={row.link} target="_blank" rel="noopener noreferrer">
-                            {row.service}
-                          </a>
+                          {row.link ? (
+                            <a href={row.link} target="_blank" rel="noopener noreferrer">
+                              {row.service}
+                            </a>
+                          ) : (
+                            row.service
+                          )}
                         </td>
                         <td>{row.purpose}</td>
                       </tr>

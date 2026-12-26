@@ -35,7 +35,7 @@ export default async function PeoplePage({
 
   return (
     <div className={ui.stack}>
-      <Pane label="Find people">
+      <Pane title="Find people" more={["/admin/applications", "Applications to teach"]}>
         <SearchBox placeholder="Search by name or email" label="Search people" />
         <nav className={ui.seg} aria-label="Who">
           {(["all", ...ROLES] as RoleFilter[]).map((r) => (

@@ -11,14 +11,22 @@ const tutor = vi.hoisted(() => ({
   students: [{ id: "u1", clerkId: "c1", first: "Maya" }] as unknown[],
   sessions: [] as unknown[],
   flags: [] as unknown[],
+  classes: [] as unknown[],
+  unread: [] as unknown[],
+  setup: null,
 }));
 vi.mock("./actions", () => ({
   actionClassView: calls.classView,
+  actionAssign: vi.fn(),
   actionAssignClass: vi.fn(),
-  actionMarkAttendance: vi.fn(),
 }));
-vi.mock("./ClassBrief", () => ({ ClassPlanView: () => null }));
-vi.mock("./NextCard", () => ({ NextCard: () => null }));
+vi.mock("./teach-actions", () => ({ actionSaveAttendance: vi.fn() }));
+vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
+vi.mock("./own-session-actions", () => ({
+  actionAddOwnSession: vi.fn(),
+  actionCancelOwnSession: vi.fn(),
+}));
+vi.mock("./NextBanner", () => ({ NextBanner: () => null }));
 vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -52,14 +60,14 @@ const session = (studentId: string) => ({
 describe("a session row", () => {
   it("opens the student's page for a student on the roster", () => {
     const go = vi.fn();
-    render(<SessionRow s={session("u1") as never} onGo={go} now={Date.now()} />);
+    render(<SessionRow of={session("u1") as never} onGo={go} now={Date.now()} />);
     fireEvent.click(screen.getByRole("button"));
     expect(go).toHaveBeenCalledWith({ student: "c1" });
   });
 
   it("reads but does not press for a student no longer on the roster", () => {
     const go = vi.fn();
-    render(<SessionRow s={session("gone") as never} onGo={go} now={Date.now()} />);
+    render(<SessionRow of={session("gone") as never} onGo={go} now={Date.now()} />);
     expect(screen.getByRole("button")).toBeDisabled();
   });
 });
@@ -75,11 +83,11 @@ describe("the class page", () => {
 });
 
 describe("Today for a brand-new tutor", () => {
-  it("shows the Students empty state, not 0 on track, 0 slipping, 0 late", async () => {
+  it("shows the Students empty state, not a list of nothing", async () => {
     tutor.students = [];
     render(<Today onGo={() => {}} />);
     expect(await screen.findByText("No students yet")).toBeInTheDocument();
-    expect(screen.queryByText("on track")).not.toBeInTheDocument();
+    expect(screen.queryByText("Slipping")).not.toBeInTheDocument();
     tutor.students = [{ id: "u1", clerkId: "c1", first: "Maya" }];
   });
 });

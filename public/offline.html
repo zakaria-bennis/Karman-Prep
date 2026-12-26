@@ -149,6 +149,13 @@
         pointer-events: none;
         text-shadow: 0 1px 16px rgb(0 0 0 / 0.4);
       }
+      /* at gold dusk the words sit on the sun's glare: a darker halo keeps them readable */
+      :root[data-mode="light"] .say {
+        text-shadow:
+          0 0 3px rgb(11 10 24 / 0.75),
+          0 0 12px rgb(11 10 24 / 0.85),
+          0 0 28px rgb(11 10 24 / 0.85);
+      }
       .say h1 {
         margin: 0 0 8px;
         font: 400 clamp(30px, 3.2vw, 40px) / 1.2 var(--serif);
@@ -282,10 +289,10 @@
     <!-- Karman's logo, as drawn by src/lib/brand/logo.ts (logoSvg) -->
     <p class="mark"><svg xmlns="http://www.w3.org/2000/svg" class="k-logo" data-tone="dark" viewBox="-14 -181.5 656 199" role="img" aria-label="Karman"><style>.k-logo{--kl-ink:#E88E1A;--kl-shade:#A9570A;--kl-tip:#2A2A2A;display:block;width:auto;aspect-ratio:656 / 199}.k-logo[data-tone="dark"],.ks[data-mode="dark"] .k-logo[data-tone="site"],:root.dark .k-logo[data-tone="app"],:root[data-kp-mode="dark"] .k-logo[data-tone="portal"]{--kl-ink:#F9B548;--kl-shade:#B4690F;--kl-tip:#5A4335}@media (prefers-color-scheme:dark){.k-logo[data-tone="device"],:root:not([data-kp-mode="light"]) .k-logo[data-tone="portal"]{--kl-ink:#F9B548;--kl-shade:#B4690F;--kl-tip:#5A4335}}</style><g fill="none" style="stroke:var(--kl-ink,#E88E1A)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0.00 0)"><path d="M13.0,-151.0 V-13.0"/><path d="M73,-91.0 L17.0,-46"/><path d="M36,-61 L75,-13.0"/></g><g transform="translate(94.00 0)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g><g transform="translate(207.00 0)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0"/></g><g transform="translate(271.00 0)"><path d="M13.0,-13.0 V-60.79 C13.0,-77.47 25.76,-91.0 41.5,-91.0 C57.24,-91.0 70.0,-77.47 70.0,-60.79 V-13.0"/><path d="M70.0,-13.0 V-60.79 C70.0,-77.47 82.76,-91.0 98.5,-91.0 C114.24,-91.0 127.0,-77.47 127.0,-60.79 V-13.0"/></g><g transform="translate(420.00 0)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g><g transform="translate(534.00 0)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0 C65.78,-91.0 81.0,-74.86 81.0,-54.96 V-13.0"/></g></g><mask id="kl-offline" maskUnits="userSpaceOnUse" x="-20" y="-140" width="160" height="170"><rect x="-20" y="-140" width="160" height="170" fill="#000"/><g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g><circle cx="52" cy="-52" r="40" fill="#fff"/></mask><g transform="translate(94.00 0)"><circle cx="52" cy="-52" r="40" style="fill:var(--kl-ink,#E88E1A)"/><g mask="url(#kl-offline)"><path d="M-34 -80L-8 -56L0 -58L8 -56L34 -80L30 -42L40 -32L30 0L0 8L-30 0L-40 -32L-30 -42Z" transform="translate(2.5 5) translate(50.5 -23.5) scale(1.17)" style="fill:var(--kl-shade,#A9570A);stroke:var(--kl-shade,#A9570A)" stroke-width="4.5" stroke-linejoin="round" opacity=".8"/></g><g transform="translate(50.5 -23.5) scale(1.17)"><g><path d="M-30 -42 L-34 -80 L-8 -56Z" fill="#E89A2C"/><path d="M-34 -80 L-32 -68 L-22 -72Z" style="fill:var(--kl-tip,#2A2A2A)"/><path d="M-28 -48 L-30 -68 L-16 -56Z" fill="#FFF0DA"/></g><g><path d="M30 -42 L34 -80 L8 -56Z" fill="#E89A2C"/><path d="M34 -80 L32 -68 L22 -72Z" style="fill:var(--kl-tip,#2A2A2A)"/><path d="M28 -48 L30 -68 L16 -56Z" fill="#FFF0DA"/></g><path d="M-40 -32 L0 -58 L40 -32 L0 -26Z" fill="#F6B652"/><path d="M-40 -32 L0 -26 L-4 8 L-30 0Z" fill="#E89A2C"/><path d="M40 -32 L0 -26 L4 8 L30 0Z" fill="#CC8020"/><path d="M-40 -32 L-16 -14 L0 8 L-30 0Z M40 -32 L16 -14 L0 8 L30 0Z" fill="#FFF8EE"/><g><path d="M-16 -14 L0 -24 L16 -14 L0 8Z" fill="#FFF8EE"/><path d="M-40 -32 L0 -58" stroke="#fff" stroke-width="1" opacity=".28"/><g><g><g><ellipse cx="-15" cy="-28" rx="6.0" ry="6.8" fill="#24180F"/><ellipse cx="15" cy="-28" rx="6.0" ry="6.8" fill="#24180F"/><g><circle cx="-12.6" cy="-30.8" r="2.3" fill="#fff"/><circle cx="17.4" cy="-30.8" r="2.3" fill="#fff"/><circle cx="-17" cy="-25" r="1" fill="#fff" opacity=".7"/><circle cx="13" cy="-25" r="1" fill="#fff" opacity=".7"/></g></g></g></g><ellipse cx="-26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/><ellipse cx="26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/><path d="M-5 -15 L5 -15 L0 -10Z" fill="#24180F"/><path d="M-4 -7 Q0 -4 4 -7" stroke="#24180F" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></g></g></svg></p>
     <button class="quiet" id="again" type="button">Try again</button>
-    <div class="say">
+    <main class="say">
       <h1>You're offline.</h1>
       <p>This page will come back on its own when your connection does.</p>
-    </div>
+    </main>
     <p class="tally" aria-live="polite">
       <span><b id="you">0</b>You</span>
       <span><b id="kar">0</b>Karman</span>

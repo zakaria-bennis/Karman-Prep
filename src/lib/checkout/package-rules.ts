@@ -31,6 +31,7 @@ import { packageSaleEnds } from "./sale-window";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
 
 export { holdsCohort } from "./cohort-now";
@@ -128,7 +129,7 @@ async function billing(
       .list({ customer, status: "all", limit: 100 })
       .autoPagingToArray({ limit: 1000 })
       .catch((e: unknown) => {
-        if (stripeMissing(e)) return [] as Stripe.Subscription[];
+        if (notAtStripe(e)) return [] as Stripe.Subscription[];
         throw e;
       });
     for (const sub of listed) {
@@ -200,10 +201,6 @@ export interface PaidPackage {
   /** A parent who paid for the student (metadata.buyerId), for the receipt's wording. */
   buyerId?: string | null;
 }
-
-const stripeMissing = (e: unknown) =>
-  (e as { code?: string; statusCode?: number })?.code === "resource_missing" ||
-  (e as { statusCode?: number })?.statusCode === 404;
 
 /** Whether "Stripe does not know this checkout" can be trusted: always for a test checkout (a test row,
  *  on whichever database), for a live one only when Stripe was asked with a live key. */
@@ -321,7 +318,7 @@ async function settle(
       sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
     } catch (error) {
       // Stripe does not know it (a test-mode row, a deleted plan): it bills no one
-      if (!stripeMissing(error)) throw error;
+      if (!notAtStripe(error)) throw error;
       await markEnded(row);
       continue;
     }
@@ -341,21 +338,15 @@ async function settle(
         const now = await stripe.subscriptions
           .retrieve(row.stripe_subscription_id)
           .then((s) => s.status)
-          .catch((e: unknown) => (stripeMissing(e) ? "canceled" : null));
+          .catch((e: unknown) => (notAtStripe(e) ? "canceled" : null));
         if (!now || !ENDED.has(now)) {
           const why = error instanceof Error ? error.message : String(error);
           console.error(`[package] could not cancel ${row.stripe_subscription_id}: ${why}`);
-          // after a new SAT date no webhook is sent again: endKeptPlans tells the founder what is true
+          // the caller tells the founder, after its last try only (review of PR 406): the webhook's
+          // endPlanOrAlert, a guest claim's endLater, endKeptPlans; the payment page leaves it to
+          // the webhook. One email here would go out even when a retry then succeeds.
           if (from === "kept")
             throw new Error(`Stripe would not cancel ${row.stripe_subscription_id}: ${why}`);
-          await alertUntilSent(`plan-cancel:${row.stripe_subscription_id}`, "plan-cancel-failed", {
-            subject: `A plan to cancel after a ${bought} purchase`,
-            lines: [
-              `A student bought ${bought}, but their ${row.plan_id} plan could not be cancelled in Stripe.`,
-              "They keep every feature. Stripe will send the payment again and it will be retried.",
-              `Subscription ${row.stripe_subscription_id}. ${why}`,
-            ],
-          }).catch(() => {});
           throw error;
         }
       }
@@ -474,7 +465,7 @@ export async function endKeptPlans(studentClerkId: string): Promise<string[]> {
       counts ??= getPlan(studentClerkId, undefined, undefined, PAID_ONLY).then((p) => p.planIds);
       if (!(await counts).includes(g.plan_id as PlanId)) continue;
       const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
-        if (stripeMissing(e)) return null;
+        if (notAtStripe(e)) return null;
         throw e;
       });
       if (!session) {
@@ -552,7 +543,7 @@ export async function endClaimedPlan(
   for (const g of grants) {
     if (!g.source_ref?.startsWith("cs_") || !plan.planIds.includes(g.plan_id as PlanId)) continue;
     const session = await stripe.checkout.sessions.retrieve(g.source_ref).catch((e: unknown) => {
-      if (stripeMissing(e)) return null;
+      if (notAtStripe(e)) return null;
       throw e;
     });
     if (!session) continue;

@@ -1,0 +1,102 @@
+/* An explanation's own figure, and the calculator that works the answer by itself. The panel around them is
+   panel.module.css; what they light on the question is marks.module.css. */
+
+/* ---- the figure that builds, where the question's own stands ---- */
+.stages {
+  display: grid;
+  margin-bottom: 20px;
+}
+.stages > div {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  /* the last one stays until the next has come up over it */
+  transition:
+    opacity 0.12s linear 0.3s,
+    visibility 0s linear 0.42s;
+}
+.stages > div[data-on] {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s ease-out;
+}
+.stages [data-explanation-figure] {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stages > div,
+  .stages > div[data-on] {
+    transition: none;
+  }
+}
+
+/* ---- the calculator ---- */
+.screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+/* the calculator's own bar (undo, settings) has no place in a walkthrough */
+.chrome {
+  display: none;
+}
+.reason {
+  min-height: 3.1em;
+}
+
+.calculator {
+  display: grid;
+  height: 100%;
+  min-height: 360px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}
+.calculator > .screen {
+  grid-column: 1 / -1;
+  height: 100%;
+  min-height: 0;
+}
+@media (min-width: 701px) and (max-height: 800px) {
+  .calculator {
+    min-height: 0;
+    row-gap: 6px;
+  }
+  /* its graph and two of its lines: the pane scrolls to it (CalculatorWalk.tsx) */
+  .calculator > .screen {
+    min-height: 244px;
+  }
+}
+/* a phone is too narrow for a sentence beside a button: the button comes after the calculator */
+@media (max-width: 700px) {
+  .calculator {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .calculator > button {
+    order: 1;
+    justify-self: center;
+  }
+}
+
+/* where the walk presses the calculator's own buttons (press-fit.ts) */
+.press {
+  position: fixed;
+  z-index: 2147482000;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border-radius: 50%;
+  background: rgb(249 181 72 / 0.45);
+  box-shadow: 0 0 0 2px #f9b548;
+  pointer-events: none;
+  animation: press 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}

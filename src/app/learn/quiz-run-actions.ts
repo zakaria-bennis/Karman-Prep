@@ -15,6 +15,7 @@ import {
   submitSection,
 } from "@/lib/assembler/runs";
 import { PlanLimitError } from "@/lib/assembler/plan-gate";
+import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
 import { startTimeTrial, trialSectionSchema } from "@/lib/assembler/time-trial-run";
 import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
@@ -75,10 +76,8 @@ async function wrap<T>(work: () => Promise<T>): Promise<RunActionResult<T>> {
   }
 }
 
-const zone = z.string().max(64).optional();
-
-export async function actionOpenDailyTen(input: { timeZone?: string }) {
-  return wrap(async () => openDailyTen(await studentId(), zone.parse(input.timeZone) ?? ""));
+export async function actionOpenDailyTen() {
+  return wrap(async () => openDailyTen(await studentId()));
 }
 
 export async function actionStartPracticeSet(input: { skillId: string }) {
@@ -108,13 +107,20 @@ export async function actionStartTimeTrial(input: { section: string }) {
   );
 }
 
-export async function actionStartDiagnostic() {
+/** `ahead`: made ready before the student presses Start (components/level-check/ahead.ts). */
+export async function actionStartDiagnostic(input: { ahead?: boolean } = {}) {
   return wrap(async () => {
+    const { ahead } = z.object({ ahead: z.boolean().optional() }).strict().parse(input);
     const id = await studentId();
     const view = await startDiagnostic(id);
-    await trackServer("test_started", id, { kind: "diagnostic" }); // analytics funnel step
+    if (!ahead) await trackServer("test_started", id, { kind: "diagnostic" });
     return view;
   });
+}
+
+/** Start was pressed on a level check made ready ahead: the analytics funnel's step. */
+export async function actionDiagnosticBegun() {
+  return wrap(async () => trackServer("test_started", await studentId(), { kind: "diagnostic" }));
 }
 
 export async function actionResumeRun(input: { runId: string }) {
@@ -142,6 +148,11 @@ export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema
     if (pace.status === "rejected") throw pace.reason;
     return answerQuestion(userId, answerSchema.parse(input));
   });
+}
+
+/** A press of Hint, before the question is answered. */
+export async function actionTakeHint(input: z.input<typeof hintSchema>) {
+  return wrap(async () => takeHint(await studentId(), hintSchema.parse(input)));
 }
 
 export async function actionSubmitRunSection(

@@ -12,11 +12,12 @@
 //                      layout and means to build the quiz engine on it (2026-11-16).
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
 import { motion } from "framer-motion";
-import { LevelGem } from "./LevelGem";
+import { useMemo, type ReactNode } from "react";
+import { CardMark } from "./cards/CardMark";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
-import { MODES, type Asked, type Session } from "./mistakeLogData";
+import { MODES, wordsOf, type Asked, type Session } from "./mistakeLogData";
 import calc from "./mistakeLogCalculator.module.css";
 import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
@@ -25,13 +26,23 @@ import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
-import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
+import type { AskAbout } from "@/components/learn/quiz-shell/explain/ask-state";
+import { Explanation } from "@/components/learn/quiz-shell/Explanation";
+import {
+  ExplainedProvider,
+  useExplainedQuestion,
+} from "@/components/learn/quiz-shell/explain/explained";
+import { MarkLayer } from "@/components/learn/quiz-shell/explain/MarkLayer";
+import { StagedFigure } from "@/components/learn/quiz-shell/explain/StagedFigure";
+import { ChoiceGuide, useRuledOut } from "@/components/learn/quiz-shell/explain/ChoiceGuide";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
+import { questionOf } from "./mistakeExplained";
 import { useGenerated } from "./play/useGenerated";
+import { Check, Fixed } from "./MistakeLogFix";
 import { useStill } from "@/lib/painting/useStill";
+import { gradedNote } from "@/lib/quiz/answer-box";
 import kit from "@/components/portal-kit/kit.module.css";
-import { raisePowers } from "@/lib/quiz/tidy-math";
 
 export const dayName = (student: Student, day: number) =>
   day === student.days
@@ -126,6 +137,7 @@ export function QuestionRow({
   marked,
   flags,
   current,
+  checks,
   onOpen,
 }: {
   q: Asked;
@@ -135,6 +147,9 @@ export function QuestionRow({
   /** Whether this student can flag questions for a tutor (Cohort and Private). */
   flags: boolean;
   current: boolean;
+  /** Among the missed, a fixed one wears the check in place of its cross. In a sitting's own list it
+   *  keeps the cross, since that is how it went that day. */
+  checks?: boolean;
   onOpen: () => void;
 }) {
   return (
@@ -146,12 +161,13 @@ export function QuestionRow({
         aria-current={current || undefined}
         onClick={onOpen}
       >
-        <Mark right={q.right} />
+        {checks && q.fixed ? <Check /> : <Mark right={q.right} />}
         <span className={styles.what}>
           <b>{name}</b>
           {small && <small>{small}</small>}
         </span>
         <span className={styles.signs}>
+          {q.fixed && <Fixed />}
           {flags && marked.flagged && (
             <span role="img" aria-label="Sent to your tutor">
               <Hand />
@@ -286,7 +302,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <LevelGem level={one.skill.level} size={26} label />
+            <CardMark level={one.skill.level} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -299,7 +315,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <LevelGem level={found.skill.level} size={26} label />
+                    <CardMark level={found.skill.level} size={26} label />
                     <Chevron />
                   </button>
                 </li>
@@ -404,6 +420,25 @@ export function SessionQuestions({
   );
 }
 
+/** One choice of a past question. Its explanation can rule it out, and it says why when it is tapped. */
+function PastChoice({
+  letter,
+  is,
+  children,
+}: {
+  letter: string;
+  is: "right" | "missed" | undefined;
+  children: ReactNode;
+}) {
+  const out = useRuledOut(letter);
+  return (
+    <li data-is={is} data-ink-choice={letter} data-ruled-out={out}>
+      {children}
+      <ChoiceGuide letter={letter} />
+    </li>
+  );
+}
+
 export function QuestionView({
   student,
   q,
@@ -415,6 +450,8 @@ export function QuestionView({
   onStep,
   onSkill,
   calculator,
+  ask,
+  after,
 }: {
   student: Student;
   q: Asked;
@@ -429,154 +466,191 @@ export function QuestionView({
   onSkill: (found: Found) => void;
   /** Takes the place where a bookmarked question's kept calculator puts its button. */
   calculator?: (slot: HTMLElement | null) => void;
+  /** The ask bar at the foot of the explanation, and what goes under it (MistakeLogMore.tsx). */
+  ask?: AskAbout;
+  after?: ReactNode;
 }) {
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
+  // the math was right and only the typing cost the point (answer-box.ts)
+  const typedNote = sample.typed && gradedNote(sample.typed.given, sample.typed.correct, q.right);
   const drawn = useDrawnChoices(sample.figure);
   // a math question looks as it does in the quiz: equations whole, division stacked
   const math = q.found.section === "Math";
+  // the explanation is the quiz's own, and lights the question's words as it does there
+  const { asked, review } = useMemo(() => questionOf(q), [q]);
+  const explained = useExplainedQuestion(q.id, asked, review);
+  const stages = explained?.guide.stages.length ? explained.guide.stages : null;
   return (
     <MathFractions.Provider value={math}>
-      {ways.back && <BackIn back={ways.back} />}
-      <header className={styles.qhead}>
-        <div className={styles.head}>
-          {!named && <h2>Question {q.number}</h2>}
-          <p className={styles.when}>
-            {q.mode === "skill" ? MODES.skill : q.sessionName}, {dayName(student, q.day)}
-            {/* admins only: a question the generator made (checked on the server) */}
-            {q.questionId && made[q.questionId] && <GeneratedMark questionId={q.questionId} />}
-          </p>
-        </div>
-        <div className={styles.tools}>
-          <span ref={calculator} className={calc.calc} />
-          {flags && (
+      <ExplainedProvider value={explained}>
+        {ways.back && <BackIn back={ways.back} />}
+        <header className={styles.qhead}>
+          <div className={styles.head}>
+            {!named && <h2>Question {q.number}</h2>}
+            <p className={styles.when}>
+              {q.mode === "skill" ? MODES.skill : q.sessionName}, {dayName(student, q.day)}
+              {/* admins only: a question the generator made (checked on the server) */}
+              {q.questionId && made[q.questionId] && <GeneratedMark questionId={q.questionId} />}
+            </p>
+          </div>
+          <div className={styles.tools}>
+            <span ref={calculator} className={calc.calc} />
+            {flags && (
+              <button
+                type="button"
+                className={styles.tool}
+                aria-label="Send to tutor"
+                title={marked.flagged ? "Sent to your tutor" : "Send to tutor"}
+                aria-pressed={marked.flagged}
+                onClick={() => {
+                  // a flag keeps the question as a bookmark too
+                  onMark(
+                    marked.flagged
+                      ? { ...marked, flagged: false }
+                      : { bookmarked: true, flagged: true }
+                  );
+                }}
+              >
+                <Hand size={20} />
+              </button>
+            )}
             <button
               type="button"
               className={styles.tool}
-              aria-label="Send to tutor"
-              title={marked.flagged ? "Sent to your tutor" : "Send to tutor"}
-              aria-pressed={marked.flagged}
+              aria-label="Bookmark"
+              title="Bookmark"
+              aria-pressed={marked.bookmarked}
               onClick={() => {
-                // a flag keeps the question as a bookmark too
                 onMark(
-                  marked.flagged
-                    ? { ...marked, flagged: false }
-                    : { bookmarked: true, flagged: true }
+                  marked.bookmarked
+                    ? { bookmarked: false, flagged: false }
+                    : { ...marked, bookmarked: true }
                 );
               }}
             >
-              <Hand size={20} />
+              <Bookmark size={20} />
             </button>
+            <button
+              type="button"
+              className={styles.tool}
+              aria-label="Question before"
+              disabled={!onStep.before}
+              onClick={onStep.before}
+            >
+              <Chevron back />
+            </button>
+            <button
+              type="button"
+              className={styles.tool}
+              aria-label="Question after"
+              disabled={!onStep.after}
+              onClick={onStep.after}
+            >
+              <Chevron />
+            </button>
+            {ways.close && <Close close={ways.close} />}
+          </div>
+        </header>
+        <p className={styles.verdict} data-right={q.right}>
+          <Mark right={q.right} />
+          <b>{q.right ? "Correct" : "Missed"}</b>
+          <span>{minSecWords(q.seconds)}</span>
+          {q.fixed && (
+            <span className={styles.since}>
+              <Check />
+              <Fixed />
+            </span>
           )}
-          <button
-            type="button"
-            className={styles.tool}
-            aria-label="Bookmark"
-            title="Bookmark"
-            aria-pressed={marked.bookmarked}
-            onClick={() => {
-              onMark(
-                marked.bookmarked
-                  ? { bookmarked: false, flagged: false }
-                  : { ...marked, bookmarked: true }
-              );
-            }}
-          >
-            <Bookmark size={20} />
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            aria-label="Question before"
-            disabled={!onStep.before}
-            onClick={onStep.before}
-          >
-            <Chevron back />
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            aria-label="Question after"
-            disabled={!onStep.after}
-            onClick={onStep.after}
-          >
-            <Chevron />
-          </button>
-          {ways.close && <Close close={ways.close} />}
-        </div>
-      </header>
-      <p className={styles.verdict} data-right={q.right}>
-        <Mark right={q.right} />
-        <b>{q.right ? "Correct" : "Missed"}</b>
-        <span>{minSecWords(q.seconds)}</span>
-      </p>
-      <button type="button" className={styles.skill} onClick={() => onSkill(q.found)}>
-        {q.found.skill.name}
-        <Chevron />
-      </button>
-      {/* the figure leads the words, as it does in the quiz */}
-      {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
-      <div className={styles.prompt}>
-        <MathText text={sample.prompt} serializedFunctionLines={math} equationLines={math} />
-      </div>
-      {sample.typed && (
-        <ol className={styles.choices}>
-          <li data-is={q.right ? "right" : "missed"}>
-            <i>=</i>
-            <span>{sample.typed.given || "No answer"}</span>
-            <b>Your answer</b>
-          </li>
-          {!q.right && (
-            <li data-is="right">
-              <i>=</i>
-              <span>{sample.typed.correct}</span>
-              <b>Right answer</b>
-            </li>
-          )}
-        </ol>
-      )}
-      {drawn.grid ? (
-        <FigureChoices
-          choices={drawn.choices}
-          selected={drawn.choices[q.picked]?.letter ?? null}
-          submitted
-          correctLetter={drawn.choices[sample.answer]?.letter}
-          serializedFunctionLines={sample.figure?.subject === "math"}
-          className={styles.figureChoices}
-        />
-      ) : (
-        <ol className={styles.choices} hidden={sample.choices.length === 0}>
-          {sample.choices.map((choice, i) => {
-            const mine = i === q.picked;
-            const answer = i === sample.answer;
-            const table = drawn.choices[i]?.choice_table_data;
-            return (
-              <li key={i} data-is={answer ? "right" : mine ? "missed" : undefined}>
-                <i>{"ABCD"[i]}</i>
-                <span>
-                  {table ? (
-                    <QuestionTable
-                      data={table}
-                      ariaLabel={`Choice ${"ABCD"[i]} table`}
-                      className="my-1 w-auto max-w-full shadow-none"
-                    />
-                  ) : (
-                    <MathText text={choice} serializedFunctionLines={math} />
-                  )}
-                </span>
-                {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
+        </p>
+        <button type="button" className={styles.skill} onClick={() => onSkill(q.found)}>
+          {q.found.skill.name}
+          <Chevron />
+        </button>
+        {/* the question and its choices are one pane to the explanation, which lights both */}
+        <div className={styles.lit} data-ink-pane="">
+          <div>
+            {/* the figure leads the words, as it does in the quiz */}
+            {stages ? (
+              <StagedFigure
+                stages={stages}
+                stop={Math.max(0, (explained?.stop ?? 1) - 1)}
+                words={explained?.words}
+              />
+            ) : (
+              sample.figure && <FigureSlot q={sample.figure} calculator={false} />
+            )}
+            <div className={styles.prompt} data-ink-block="passage">
+              <MathText
+                text={wordsOf(sample)}
+                serializedFunctionLines={math}
+                equationLines={math}
+              />
+            </div>
+          </div>
+          {sample.typed && (
+            <ol className={styles.choices}>
+              <li data-is={q.right ? "right" : "missed"}>
+                <i>=</i>
+                <span>{sample.typed.given || "No answer"}</span>
+                <b>Your answer</b>
               </li>
-            );
-          })}
-        </ol>
-      )}
-      <div className={styles.why}>
-        <h3>Explanation</h3>
-        <ExplanationFigure spec={sample.whyFigure} />
-        <div>
-          <MathText text={raisePowers(sample.why)} />
+              {!q.right && (
+                <li data-is="right">
+                  <i>=</i>
+                  <span>{sample.typed.correct}</span>
+                  <b>Right answer</b>
+                </li>
+              )}
+            </ol>
+          )}
+          {typedNote && <p className={styles.typedNote}>{typedNote}</p>}
+          {drawn.grid ? (
+            <FigureChoices
+              choices={drawn.choices}
+              selected={drawn.choices[q.picked]?.letter ?? null}
+              submitted
+              correctLetter={drawn.choices[sample.answer]?.letter}
+              serializedFunctionLines={sample.figure?.subject === "math"}
+              className={styles.figureChoices}
+            />
+          ) : (
+            <ol className={styles.choices} hidden={sample.choices.length === 0}>
+              {sample.choices.map((choice, i) => {
+                const mine = i === q.picked;
+                const answer = i === sample.answer;
+                const table = drawn.choices[i]?.choice_table_data;
+                return (
+                  <PastChoice
+                    key={i}
+                    letter={"ABCD"[i]}
+                    is={answer ? "right" : mine ? "missed" : undefined}
+                  >
+                    <i>{"ABCD"[i]}</i>
+                    <span>
+                      {table ? (
+                        <QuestionTable
+                          data={table}
+                          ariaLabel={`Choice ${"ABCD"[i]} table`}
+                          className="my-1 w-auto max-w-full shadow-none"
+                        />
+                      ) : (
+                        <span data-choice-words="">
+                          <span data-choice-marks="" className={styles.choiceMarks} />
+                          <MathText text={choice} serializedFunctionLines={math} />
+                        </span>
+                      )}
+                    </span>
+                    {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
+                  </PastChoice>
+                );
+              })}
+            </ol>
+          )}
+          <MarkLayer />
         </div>
-      </div>
+        <Explanation q={asked} review={review} ask={ask} after={after} />
+      </ExplainedProvider>
     </MathFractions.Provider>
   );
 }

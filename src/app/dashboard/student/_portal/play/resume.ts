@@ -14,7 +14,7 @@
 // cleared the moment it is read back to reopen (take), and written again only once the activity is on
 // screen, so a reopen that crashes can never repeat on every reload.
 import { z } from "zod";
-import { scopeSchema } from "@/lib/play/scope-schema";
+import { scopeSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import type { PlayRequest } from "./usePlay";
 
 const KEY = "karman-play-open";
@@ -63,7 +63,12 @@ const localQuestion = z.object({
   subject: z.enum(["math", "reading", "reading_writing"]).optional(),
 });
 const requestSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("set"), skillId: id, skill: z.string() }),
+  z.object({
+    kind: z.literal("set"),
+    skillId: id,
+    skill: z.string(),
+    aim: z.enum(["easier", "harder"]).optional(),
+  }),
   z.object({ kind: z.literal("daily") }),
   z.object({ kind: z.literal("endless"), scope: scopeSchema }),
   z.object({
@@ -72,7 +77,7 @@ const requestSchema = z.discriminatedUnion("kind", [
     questionIds: z.array(id).max(200).optional(),
     setId: id.optional(),
   }),
-  z.object({ kind: z.literal("trial"), scope: scopeSchema }),
+  z.object({ kind: z.literal("trial"), scope: trialScopeSchema }),
   z.object({ kind: z.literal("challenge"), noWorld: z.boolean().optional() }),
   z.object({
     kind: z.literal("strategy"),

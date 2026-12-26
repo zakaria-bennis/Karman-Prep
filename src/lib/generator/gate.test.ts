@@ -16,7 +16,6 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/generator/persist.ts": "writes generated rows; serving goes through serve.ts",
   "src/lib/generator/switch.ts": "the admin's count of graded questions",
   "src/lib/exams/calibration.ts": "difficulty calibration writes",
-  "src/lib/supabase/queries/quiz/flags.ts": "the admin's flagged-question list (embedded read)",
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
@@ -27,6 +26,8 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/supabase/queries/quiz/geometry.ts": "the admin's geometry review",
   "src/lib/integrity/load.ts":
     "Possible academic dishonesty: the tutor's read of questions a student already answered; serves nothing",
+  "src/lib/study-plan/answers.ts":
+    "the study plan's read of questions the student already answered (difficulty, and whether a right first pick was changed); serves nothing",
 };
 const ORIGIN_ONLY =
   "the answered question's origin and generator checks on a history read (variant-source.ts QUESTION_ORIGIN), to file a variant's credit; serves nothing";
@@ -64,7 +65,17 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
     why: ORIGIN_ONLY,
   },
   {
+    file: "src/lib/assembler/time-trial-run.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
     file: "src/lib/play/server/missed.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
+    file: "src/lib/school/review.ts",
     read: "${QUESTION_ORIGIN}",
     why: ORIGIN_ONLY,
   },

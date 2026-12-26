@@ -1,6 +1,6 @@
 "use server";
 
-// After a session: the status (draft, send), the session's transcript or notes, and Zoom's Start.
+// After a session: the status (draft, send), the session's transcript, and Zoom's Start.
 // Each action reads the tutor again, checks the session is theirs (ownsBooking), validates its
 // input with Zod, and refuses while an admin is only viewing as the tutor. Transcripts are private:
 // they are read only here, by the session's tutor, and never reach a student or parent.
@@ -18,7 +18,7 @@ import {
   type Channel,
   type StatusDraft,
 } from "@/lib/tutor-portal/status-server";
-import { parseTranscript, transcriptText } from "@/lib/tutor-portal/transcript";
+import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
 import { pullZoomTranscript, zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
@@ -104,52 +104,40 @@ export async function actionSendStatus(
   return res.ok ? { ok: true, value: res.sent } : res;
 }
 
-// ---------------------------------------------------------------------------------------------
-// A session's transcript or notes, from any notetaker
+const absentSchema = z.object({ bookingId, undo: z.boolean() });
 
-const transcriptSchema = z.object({
-  bookingId,
-  body: z.string().trim().min(20).max(200_000),
-  source: z.enum(["paste", "upload"]),
-});
-
-export async function actionSaveTranscript(input: z.infer<typeof transcriptSchema>): Promise<Done> {
-  const parsed = transcriptSchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: "Paste the transcript or notes (a few lines at least)." };
+/** The student never came: the session is marked missed, as the Zoom webhook does on its own
+ *  (finalizeAttendanceForMeeting), so nobody is asked for a status. `undo` puts it back as held. */
+export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise<Done> {
+  const parsed = absentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
+  const { bookingId: id, undo } = parsed.data;
+  const booking = await ownsBooking(caller, id);
   if (!booking) return { ok: false, error: NOT_YOURS };
-  return keep(
-    caller.userId,
-    parsed.data.bookingId,
-    booking.studentId,
-    parsed.data.source,
-    transcriptText(parseTranscript(parsed.data.body))
-  );
+  if (Date.parse(booking.start) > Date.now())
+    return { ok: false, error: "This session hasn't begun yet." };
+  const { data, error } = await db()
+    .from("bookings")
+    .update({ status: undo ? "completed" : "no_show" })
+    .eq("id", id)
+    .in("status", undo ? ["no_show"] : ["scheduled", "completed"])
+    // a session whose status went out was held, and is on its way to being paid
+    .or("recap_email_sent.is.null,recap_email_sent.eq.false")
+    .select("id");
+  if (error) return { ok: false, error: "That didn't save. Try again." };
+  if ((data ?? []).length === 0)
+    return { ok: false, error: "This session's status already went out." };
+  if (!undo)
+    await consumeTokenForBooking({ bookingId: id, reason: "no_show" }).catch((e: unknown) =>
+      console.error("[tutor] a missed session's token was not marked used:", e)
+    );
+  return { ok: true, value: undefined };
 }
 
-async function keep(
-  tutorUserId: string,
-  booking: string,
-  studentUserId: string,
-  source: "paste" | "upload" | "fireflies" | "zoom",
-  body: string
-): Promise<Done> {
-  const { error } = await db()
-    .from("session_transcripts")
-    .insert({
-      tutor_user_id: tutorUserId,
-      student_user_id: studentUserId,
-      booking_id: booking,
-      source,
-      body: body.slice(0, 200_000),
-    });
-  return error
-    ? { ok: false, error: "That didn't save. Try again." }
-    : { ok: true, value: undefined };
-}
+// ---------------------------------------------------------------------------------------------
+// A session's transcript, fetched from the tutor's own Zoom or Fireflies
 
 const fetchSchema = z.object({ bookingId, from: z.enum(["fireflies", "zoom"]) });
 
@@ -174,7 +162,18 @@ export async function actionFetchTranscript(input: z.infer<typeof fetchSchema>):
   if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
   const text = await firefliesNear(key, booking.start).catch(() => null);
   if (!text) return { ok: false, error: none };
-  return keep(caller.userId, parsed.data.bookingId, booking.studentId, "fireflies", text);
+  const { error } = await db()
+    .from("session_transcripts")
+    .insert({
+      tutor_user_id: caller.userId,
+      student_user_id: booking.studentId,
+      booking_id: parsed.data.bookingId,
+      source: "fireflies",
+      body: text.slice(0, 200_000),
+    });
+  return error
+    ? { ok: false, error: "That didn't save. Try again." }
+    : { ok: true, value: undefined };
 }
 
 // ---------------------------------------------------------------------------------------------

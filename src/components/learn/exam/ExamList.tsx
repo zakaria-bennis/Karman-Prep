@@ -3,20 +3,24 @@
 // you much"). One wide card holds the next exam: its name, Easy, Medium or Hard, how long it is, and when
 // it opens: any day, three at most in any 7 days, and for Cohort and Private not on a class or session
 // day (founder, 2026-12-19; src/lib/exams/start-rule.ts). The card says how many of the week's three
-// are left and, when one is held back, when it opens. Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
-// (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
+// are left and, when one is held back, when it opens; with the three used up its button brings back what the
+// last exam cost (item 59; founder, 2026-12-25). Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
+// (Pro has 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
 // The logo's yellow is the only accent. For an admin or development there is a test switch.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";
+import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { examName, examPath, isPlacement, LEVEL_NAME, shownNumber } from "@/lib/exams/placement";
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
-import type { ExamList as ExamListData, ExamListItem } from "@/lib/exams/service";
+import type { ExamsPage } from "@/lib/exams/left-to-fix";
+import type { ExamListItem } from "@/lib/exams/service";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
 import { offersPro } from "@/lib/portal/locks";
+import { ExamFix } from "./ExamFix";
 import { ExamIntro } from "./ExamIntro";
 import { ClockIcon, CupIcon, ListIcon, LockIcon } from "./exam-icons";
 import { browserZone, dayDate, until, untilParts } from "./format";
@@ -90,11 +94,11 @@ export function ExamList({
 }: {
   canTest: boolean;
   /** The list as the server read it, so the page never says it is loading. */
-  initial: ExamListData | null;
+  initial: ExamsPage | null;
   /** A made-up list (/dev/exam-list): never read again from the server. */
   fixed?: boolean;
 }) {
-  const [data, setData] = useState<ExamListData | null>(initial);
+  const [data, setData] = useState<ExamsPage | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   /** "See plans" or "See Pro" was pressed: show the upgrade prompt. */
@@ -106,6 +110,15 @@ export function ExamList({
     if (res.ok) setData(res.value);
     else setError(res.error);
   }, []);
+
+  // the last exam's mistakes open over the page; however that was left, what is still to fix is read again
+  const { layer, play } = usePlay(undefined, () => {
+    if (!fixed)
+      actionExamList({ timeZone: browserZone() }).then(
+        (r) => r.ok && setData(r.value),
+        () => undefined
+      );
+  });
 
   useEffect(() => {
     if (!fixed) void load();
@@ -126,7 +139,7 @@ export function ExamList({
       </div>
     );
 
-  const { hold, week, zone } = data;
+  const { hold, week, zone, fix } = data;
   const item = (form: number) => data.exams.find((e) => e.form === form);
   // the exam the big card is about: one still running, or else the next in order
   const form = data.running ?? data.next;
@@ -207,7 +220,7 @@ export function ExamList({
                       : "Session today"}
               </p>
               {held && hold.why === "week" ? (
-                <Countdown ms={waiting} label={`Opens in ${until(waiting)}`} />
+                <Countdown ms={waiting} label={`Opens in ${until(waiting)}, ${opens}`} />
               ) : (
                 <p className={s.week}>
                   <b>
@@ -236,6 +249,17 @@ export function ExamList({
                   <span className={s.note}>Open by the test switch.</span>
                 )}
               </>
+            ) : hold.why === "week" && fix ? (
+              <div className={s.until}>
+                <p>
+                  Until then, from{" "}
+                  {isPlacement(fix.form) ? "the placement exam" : examName(fix.form, true)}
+                </p>
+                <ExamFix
+                  left={fix.left}
+                  onFix={(from) => play({ kind: "review", exam: fix.form }, from)}
+                />
+              </div>
             ) : (
               <>
                 <span className={s.wait}>
@@ -317,6 +341,7 @@ export function ExamList({
       )}
 
       {weekly && <ExamIntro tutored={tutored} />}
+      {layer}
     </div>
   );
 }

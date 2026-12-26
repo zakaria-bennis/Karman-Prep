@@ -2,11 +2,13 @@
 // The score report for a full-length practice test (the level check has its own, LevelCheckReport):
 // one predicted total and
 // one number per section (never a range, never called official), then every question with the
-// student's answer, the right answer and its written explanation.
+// student's answer, the right answer and its explanation.
 import Link from "next/link";
-import MathText from "@/components/learn/MathText";
+import { useState } from "react";
+import { ReviewedQuestion } from "@/components/learn/quiz-shell/ReviewedQuestion";
 import { Card, Cta, Num, SectionHeader } from "@/components/portal";
-import type { RunView } from "@/lib/assembler/run-types";
+import type { RunReview, RunView } from "@/lib/assembler/run-types";
+import type { StudentQuizQuestion } from "@/types/quiz";
 import { AnswerShapes } from "./LevelBanner";
 import { FlowFrame } from "./FlowFrame";
 import { SkillsMoved, weakestSkill } from "./RunEnd";
@@ -83,7 +85,7 @@ export function TestReport({
   );
 }
 
-/** Every question of each section, folded: the student's answer, the right one and the method. */
+/** Every question of each section, folded: opened, a question is drawn whole with its explanation. */
 export function SectionReviews({ run }: { run: RunView }) {
   return (
     <>
@@ -102,55 +104,46 @@ export function SectionReviews({ run }: { run: RunView }) {
                 />
               </summary>
               <ol className={s.reviewList}>
-                {section.questions.map((q, i) => {
-                  const review = run.reviews[q.id];
-                  return (
-                    <li key={q.id}>
-                      <p className={s.reviewHead}>
-                        Question <Num>{i + 1}</Num>
-                        {section.topics[q.id] ? ` · ${section.topics[q.id]}` : ""} ·{" "}
-                        {review?.isCorrect
-                          ? "Right"
-                          : review?.studentAnswer
-                            ? "Missed"
-                            : "Not answered"}
-                      </p>
-                      {q.passage && (
-                        <MathText text={q.passage} className={`block ${s.reviewText}`} />
-                      )}
-                      <MathText
-                        text={q.question_text}
-                        equationLines={q.subject === "math"}
-                        className={`block ${s.reviewText}`}
-                      />
-                      {review && (
-                        <>
-                          <p>
-                            Your answer:{" "}
-                            {review.studentAnswer ? (
-                              <MathText text={review.studentAnswer} />
-                            ) : (
-                              "none"
-                            )}
-                          </p>
-                          <p>
-                            Right answer: <MathText text={review.correct_answer} />
-                          </p>
-                          {review.explanation_text && (
-                            <MathText
-                              text={review.explanation_text}
-                              className={`block ${s.reviewText}`}
-                            />
-                          )}
-                        </>
-                      )}
-                    </li>
-                  );
-                })}
+                {section.questions.map((q, i) => (
+                  <Reviewed
+                    key={q.id}
+                    q={q}
+                    number={i + 1}
+                    topic={section.topics[q.id]}
+                    review={run.reviews[q.id]}
+                  />
+                ))}
               </ol>
             </details>
           </Card>
         ))}
     </>
+  );
+}
+
+function Reviewed({
+  q,
+  number,
+  topic,
+  review,
+}: {
+  q: StudentQuizQuestion;
+  number: number;
+  topic: string | undefined;
+  review: RunReview | undefined;
+}) {
+  // a test holds dozens: each is drawn when it is opened
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className={s.reviewHead}>
+          Question <Num>{number}</Num>
+          {topic ? ` · ${topic}` : ""} ·{" "}
+          {review?.isCorrect ? "Right" : review?.studentAnswer ? "Missed" : "Not answered"}
+        </summary>
+        {open && review && <ReviewedQuestion q={q} number={number} review={review} />}
+      </details>
+    </li>
   );
 }

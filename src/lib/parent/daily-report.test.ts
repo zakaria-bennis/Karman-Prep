@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dailyHtml, dailyLines, dailySubject } from "./daily-email";
+import { BRIDGE } from "@/lib/portal/skill-bridge";
 import {
   buildDailyReport,
   hasDailyReport,
   isDayKey,
   resolveReportDay,
   shiftDay,
+  skillName,
   type DailyReportRows,
   type ReportAnswerRow,
 } from "./daily-report-build";
@@ -19,13 +20,13 @@ const SUB = "ma-skill-area-and-volume--area";
 function answer(
   at: string,
   correct: boolean,
-  extra: Partial<ReportAnswerRow> = {}
+  over: Partial<ReportAnswerRow> = {}
 ): ReportAnswerRow {
-  return { skillId: SKILL, subSkillId: SUB, correct, at, seconds: 60, ...extra };
+  return { skillId: SKILL, subSkillId: SUB, correct, at, seconds: 60, ...over };
 }
 
 function rows(over: Partial<DailyReportRows> = {}): DailyReportRows {
-  return { answers: [], homework: [], scores: [], notes: [], ...over };
+  return { answers: [], homework: [], notes: [], ...over };
 }
 
 const build = (r: DailyReportRows, day = "2026-11-12") =>
@@ -46,95 +47,43 @@ describe("daily report builder", () => {
         ],
       })
     );
-    expect(report.answered).toBe(3);
-    expect(report.correct).toBe(2);
-    expect(report.accuracy).toBe(67);
-    expect(report.minutes).toBe(4);
+    expect(report).toMatchObject({ answered: 3, correct: 2, accuracy: 67, minutes: 4 });
     expect(report.isToday).toBe(true);
-    expect(report.quiet).toBe(false);
-    expect(report.skills).toHaveLength(1);
-    expect(report.skills[0].answered).toBe(3);
-    expect(report.skills[0].firstTry).toBe(false);
+    expect(report.skills).toEqual([{ label: expect.any(String), answered: 3, correct: 2 }]);
   });
 
-  it("names a level-up when a run of right answers moves a skill up", () => {
-    // First answer on Nov 11 makes the skill New; three right in a row on Nov 12 reach Learning.
-    const report = build(
-      rows({
-        answers: [
-          answer("2026-11-11T15:00:00Z", false),
-          answer("2026-11-12T15:00:00Z", true),
-          answer("2026-11-12T15:01:00Z", true),
-          answer("2026-11-12T15:02:00Z", true),
-        ],
-      })
-    );
-    expect(report.skills[0].levelUp).toEqual({ from: 1, to: 2 });
-    expect(report.skills[0].label).toMatch(/Area/);
+  it("calls a skill what the rest of the portal calls it", () => {
+    expect(skillName("m-circles", "m-circles")).toBe("Circle theorems");
+    // every sub-skill one of the 72 alone reads goes by that skill's name
+    const [name, subs] = Object.entries(BRIDGE).find(
+      ([, list]) =>
+        list.length > 0 &&
+        Object.values(BRIDGE).filter((other) => other.includes(list[0])).length === 1
+    )!;
+    expect(skillName(subs[0], subs[0].split("--")[0])).toBe(name);
+    expect(skillName("nothing", "nothing")).toBe("A skill");
   });
 
-  it("does not count a first try or a hinted run as a level-up", () => {
-    const first = build(rows({ answers: [answer("2026-11-12T15:00:00Z", true)] }));
-    expect(first.skills[0]).toMatchObject({ firstTry: true, levelUp: null });
-    const hinted = build(
-      rows({
-        answers: [
-          answer("2026-11-11T15:00:00Z", true),
-          answer("2026-11-12T15:00:00Z", true, { usedHint: true }),
-          answer("2026-11-12T15:01:00Z", true, { usedHint: true }),
-          answer("2026-11-12T15:02:00Z", true, { usedHint: true }),
-        ],
-      })
-    );
-    expect(hinted.skills[0].levelUp).toBeNull();
-  });
-
-  it("sorts homework into finished, due and past due as of the day's end", () => {
+  it("lists what a tutor set that was finished today though due on another day", () => {
     const report = build(
       rows({
         homework: [
-          { title: "Done today", dueOn: "2026-11-13", completedAt: "2026-11-12T20:00:00Z" },
-          { title: "Due today", dueOn: "2026-11-12", completedAt: null },
-          { title: "Due tomorrow", dueOn: "2026-11-13", completedAt: null },
-          { title: "Late", dueOn: "2026-11-10", completedAt: null },
+          { title: "Ahead", dueOn: "2026-11-13", completedAt: "2026-11-12T20:00:00Z" },
+          { title: "Due today", dueOn: "2026-11-12", completedAt: "2026-11-12T20:00:00Z" },
+          { title: "Open", dueOn: "2026-11-13", completedAt: null },
           { title: "Done later", dueOn: "2026-11-11", completedAt: "2026-11-14T15:00:00Z" },
-          { title: "Done before", dueOn: "2026-11-09", completedAt: "2026-11-09T15:00:00Z" },
         ],
       })
     );
-    expect(report.homework.completed.map((h) => h.title)).toEqual(["Done today"]);
-    expect(report.homework.dueToday.map((h) => h.title)).toEqual(["Due today"]);
-    expect(report.homework.dueTomorrow.map((h) => h.title)).toEqual(["Due tomorrow"]);
-    expect(report.homework.pastDue.map((h) => h.title)).toEqual(["Late", "Done later"]);
+    expect(report.early).toEqual([{ title: "Ahead", dueOn: "2026-11-13" }]);
   });
 
-  it("shows one predicted score as of the day, never a later one", () => {
-    const scores = [
-      { takenAt: "2026-11-01T15:00:00Z", low: 1180, high: 1240 },
-      { takenAt: "2026-11-12T15:00:00Z", low: 1260, high: 1300 },
-    ];
-    const today = build(rows({ scores }));
-    expect(today.score).toEqual({ current: 1280, measuredThatDay: true, previous: 1210 });
-    const before = build(rows({ scores }), "2026-11-05");
-    expect(before.score).toEqual({ current: 1210, measuredThatDay: false, previous: null });
-  });
-
-  it("takes the tutor's note last edited that day", () => {
+  it("takes the note the tutor wrote for the family that day", () => {
     const report = build(
       rows({
         notes: [
-          {
-            body: "Old note",
-            from: "Zak",
-            createdAt: "2026-11-01T15:00:00Z",
-            updatedAt: "2026-11-10T15:00:00Z",
-          },
-          {
-            body: " Strong work on transitions. ",
-            from: "Zak",
-            createdAt: "2026-11-02T15:00:00Z",
-            updatedAt: "2026-11-12T16:00:00Z",
-          },
+          { body: "Old note", from: "Zak", at: "2026-11-10T15:00:00Z" },
+          { body: " Strong work on transitions. ", from: "Zak", at: "2026-11-12T16:00:00Z" },
         ],
       })
     );
@@ -142,11 +91,8 @@ describe("daily report builder", () => {
     expect(build(rows(), "2026-11-11").tutorNote).toBeNull();
   });
 
-  it("marks an empty day as quiet instead of a wall of zeros", () => {
-    const report = build(rows());
-    expect(report.quiet).toBe(true);
-    expect(report.accuracy).toBeNull();
-    expect(report.skills).toEqual([]);
+  it("has no share right on a day with no answers", () => {
+    expect(build(rows())).toMatchObject({ answered: 0, accuracy: null, skills: [] });
   });
 });
 
@@ -187,49 +133,5 @@ describe("daily report plan gate", () => {
     expect(hasDailyReport([], { tier: "group", status: "trialing" })).toBe(true);
     expect(hasDailyReport(["free"], { tier: "pro", status: "canceled" })).toBe(false);
     expect(hasDailyReport(["free"], { tier: "practice", status: "active" })).toBe(false);
-  });
-});
-
-describe("daily report email", () => {
-  const report = build(
-    rows({
-      answers: [answer("2026-11-12T15:00:00Z", true), answer("2026-11-12T15:01:00Z", false)],
-      homework: [{ title: "Practice: Percentages", dueOn: "2026-11-12", completedAt: null }],
-      scores: [{ takenAt: "2026-11-01T15:00:00Z", low: 1180, high: 1240 }],
-      notes: [
-        {
-          body: "Keep going <3",
-          from: "Zak",
-          createdAt: "2026-11-12T16:00:00Z",
-          updatedAt: null,
-        },
-      ],
-    })
-  );
-  const input = {
-    childFirstName: "Maya",
-    parentFirstName: "Rachel",
-    report,
-    portalUrl: "http://localhost:3201/dashboard/parent/x/report",
-  };
-
-  it("is a short brief: headline counts, the score, the note and a link", () => {
-    expect(dailySubject(input)).toBe("Maya's Thursday at Karman");
-    const lines = dailyLines(input);
-    expect(lines).toEqual([
-      "2 minutes of practice, 2 questions, 50% right.",
-      "Homework: 1 due soon.",
-      "Predicted score: 1210.",
-    ]);
-    const html = dailyHtml(input);
-    expect(html).toContain("Keep going &lt;3");
-    expect(html).toContain("See the full report");
-    expect(html).toContain("/dashboard/parent/x/report");
-    expect(html).not.toMatch(/question_id|student_answer|is_correct/);
-  });
-
-  it("says a quiet day in one line", () => {
-    const quiet = { ...input, report: build(rows(), "2026-11-10") };
-    expect(dailyLines(quiet)).toEqual(["Maya didn't practice that day."]);
   });
 });

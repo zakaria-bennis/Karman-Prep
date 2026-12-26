@@ -18,8 +18,15 @@ vi.mock("./_steps/Guide", () => ({
   Guide: ({ say }: { say: string }) => <p data-testid="say">{say}</p>,
 }));
 // the last screen's own button, without its pop-ups
+const push = vi.fn();
+const router = { push, prefetch: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const startCheck = vi.fn();
+vi.mock("@/app/learn/quiz-run-actions", () => ({
+  actionStartDiagnostic: (input: unknown) => startCheck(input),
+  actionDiagnosticBegun: async () => ({ ok: true }),
+}));
 vi.mock("./_steps/RecommendationStep", () => ({
-  LEVEL_CHECK: "/learn/diagnostic",
   RecommendationStep: ({ onContinue }: { onContinue: (href: string) => void }) => (
     <>
       <button type="button" onClick={() => onContinue("/learn/diagnostic")}>
@@ -32,17 +39,31 @@ vi.mock("./_steps/RecommendationStep", () => ({
   ),
 }));
 vi.mock("./_steps/AccountStep", () => ({
-  AccountStep: ({ forPlan, onBack }: { forPlan: boolean; onBack: () => void }) => (
+  AccountStep: ({
+    forPlan,
+    onBack,
+    onSigned,
+  }: {
+    forPlan: boolean;
+    onBack: () => void;
+    onSigned?: () => void;
+  }) => (
     <div data-testid="account" data-for-plan={String(forPlan)}>
       <button type="button" onClick={onBack}>
         Back
       </button>
+      {onSigned && (
+        <button type="button" onClick={onSigned}>
+          Account made
+        </button>
+      )}
     </div>
   ),
 }));
 
 import OnboardingClient from "./OnboardingClient";
 import { FINDER, ONBOARDING_STEPS } from "./_steps/shared";
+import { handOver } from "@/lib/onboarding/from-page";
 
 const PLAN = ONBOARDING_STEPS.indexOf("plan");
 const answers = (role: "student" | "parent") => ({
@@ -66,6 +87,9 @@ beforeEach(() => {
   localStorage.clear();
   went.length = 0;
   saveAnswers.mockClear();
+  push.mockClear();
+  router.prefetch.mockClear();
+  startCheck.mockReset().mockResolvedValue({ ok: true, value: { id: "r1", completedAt: null } });
   fetched.mockClear();
   vi.stubGlobal("fetch", fetched);
   // jsdom cannot change pages: where the flow tries to go is written down instead
@@ -101,25 +125,54 @@ describe("a signed-out student at the last screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "See the plan" }));
     expect(await screen.findByTestId("account")).toHaveAttribute("data-for-plan", "true");
     expect(went).toEqual([]);
+    // a plan is not the level check: the page is loaded again signed in, as before
+    expect(screen.queryByRole("button", { name: "Account made" })).toBeNull();
+  });
+
+  it("the account made, starts the level check in place, ready before it is pressed", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Find my score" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Account made" }));
+    // the account is finished first, then the questions and their page are fetched, with no press
+    await waitFor(() =>
+      expect(router.prefetch).toHaveBeenCalledWith("/learn/diagnostic", { kind: "full" })
+    );
+    expect(saveAnswers).toHaveBeenCalledWith({ satDate: "2027-03-13", goal: "1400" });
+    expect(startCheck).toHaveBeenCalledExactlyOnceWith({ ahead: true });
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: FINDER.ready.start }));
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/learn/diagnostic"));
+    expect(localStorage.getItem("karman:level-check:begun")).toBe("r1");
+    expect(went).toEqual([]);
+  });
+
+  it("goes to the level check's own page when it could not be made ready", async () => {
+    startCheck.mockResolvedValue({ ok: false, error: "no" });
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Find my score" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Account made" }));
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.ready.start }));
+    await waitFor(() => expect(went).toEqual(["/learn/diagnostic"]));
   });
 });
 
 describe("back signed in, the account just made", () => {
-  it("says so at once, keeps what the old trip kept, and opens the level check", async () => {
+  it("keeps what the old trip kept, and has the level check ready to start", async () => {
     sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
     sessionStorage.setItem("karman:finder:next", "/learn/diagnostic");
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
     // no welcome and no last screen in between
-    expect(screen.getByTestId("say")).toHaveTextContent(FINDER.account.done);
     expect(screen.queryByRole("button", { name: "Find my score" })).toBeNull();
-    await waitFor(() => expect(went).toEqual(["/learn/diagnostic"]));
+    expect(await screen.findByRole("button", { name: FINDER.ready.start })).toBeInTheDocument();
+    await waitFor(() => expect(startCheck).toHaveBeenCalledOnce());
+    expect(went).toEqual([]);
     // the SAT date and the goal go onto the account, and the account is a student's
     expect(saveAnswers).toHaveBeenCalledWith({ satDate: "2027-03-13", goal: "1400" });
     expect(fetched).toHaveBeenCalledWith(
       "/api/auth/sync-user",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ role: "student" }) })
     );
-    expect(sessionStorage.getItem("karman:finder")).toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem("karman:finder:next")).toBeNull());
     expect(sessionStorage.getItem("karman:finder:next")).toBeNull();
   });
 
@@ -146,5 +199,39 @@ describe("the return from Google and Microsoft", () => {
     const page = readFileSync("src/app/onboarding/sso-callback/page.tsx", "utf8");
     expect(page).toMatch(/<SitePage kind="lit" bare noTheme drive="steps"/);
     expect(readFileSync("src/middleware.ts", "utf8")).toContain('"/onboarding(.*)"');
+  });
+});
+
+// The search pages lead into this flow (founder, 2026-12-24) and nothing is asked twice (2026-11-25).
+describe("a visitor who gave a score and a goal on a public page", () => {
+  const says = () => screen.getByTestId("say").textContent;
+  const open = () =>
+    render(
+      <OnboardingClient satDates={["2027-03-06"]} signedIn={false} call={call} who="student" />
+    );
+
+  it("is not asked for either again, and hears how many points there are to go", async () => {
+    handOver({ score: 1180, goal: 1400 });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    await waitFor(() => expect(says()).toMatch(/From 1180 to 1400. That's 220 points/));
+    expect(screen.queryByText(FINDER.score.headline)).toBeNull();
+  });
+
+  it("is asked for the goal when the page only had a score", async () => {
+    handOver({ score: 1180 });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    expect(await screen.findByText(FINDER.goal.headline)).toBeInTheDocument();
+  });
+
+  it("is asked as always when nothing was given, or what was kept is not a score", async () => {
+    sessionStorage.setItem("karman:finder:from", JSON.stringify({ score: "9999", goal: "<b>" }));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    expect(await screen.findByText(FINDER.score.headline)).toBeInTheDocument();
   });
 });

@@ -260,6 +260,18 @@
 .ks .gq-steps li {
   gap: 8px;
 }
+/* five steps: three, then two in the middle, so no gap is left at the end of the second row */
+@media (min-width: 861px) {
+  .ks .gq-steps:has(> li:nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ks .gq-steps:has(> li:nth-child(5):last-child) > li {
+    grid-column: span 2;
+  }
+  .ks .gq-steps:has(> li:nth-child(5):last-child) > li:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}
 .ks.lit .gq-steps .num {
   font-size: 40px;
   line-height: 1;
@@ -292,7 +304,7 @@
   justify-content: space-between;
   gap: 14px;
   min-height: 60px;
-  padding: 0 clamp(20px, 2.4vw, 30px);
+  padding: 10px clamp(20px, 2.4vw, 30px);
   font-size: 17.5px;
   font-weight: 600;
   cursor: pointer;

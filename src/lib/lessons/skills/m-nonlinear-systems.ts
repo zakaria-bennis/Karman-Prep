@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-nonlinear-systems",
-  tests:
-    "Finding where a line meets a parabola or a circle, and telling how many points they share.",
   spot: "Two equations, one with $x^2$ or $y^2$ in it, or a line and a curve drawn together. The question asks for a solution $(x, y)$, a sum of values, or how many solutions there are.",
-  idea: [
-    "A **nonlinear system** pairs a line with a curve, such as a parabola or a circle. Its solutions are the points where the two graphs **cross**.",
-    "To solve one, **substitute**: put the line's expression for $y$ into the other equation. You get one equation in $x$, usually a quadratic.",
-    "A line can cross a curve twice, touch it once, or miss it. The quadratic's **discriminant**, $b^2 - 4ac$, tells which.",
-  ],
   rules: [
     "Substitute $y$ from the line",
     "$b^2 - 4ac > 0$: two points",
@@ -21,9 +14,9 @@ const lesson: Lesson = {
     x: [-2, 7],
     y: [-5, 9],
     draw: [
-      { parabola: [1, 2, -3], label: "y = x^2 - 4x + 1", tone: "warm" },
-      { line: [2, -4], label: "y = 2x - 4", tone: "blue" },
-      { point: [1, -2], label: "(1, -2)", tone: "green" },
+      { parabola: [1, 2, -3], label: "y = x² − 4x + 1", tone: "warm" },
+      { line: [2, -4], label: "y = 2x − 4", tone: "blue" },
+      { point: [1, -2], label: "(1, −2)", tone: "green" },
       { point: [5, 6], label: "(5, 6)", tone: "green" },
     ],
   },
@@ -37,63 +30,29 @@ const lesson: Lesson = {
       "Asked only how many? Find $b^2 - 4ac$ of that quadratic.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Line and parabola",
-      problem:
-        "The system $y = x^2 - 2x - 3$ and $y = x + 1$ has a solution $(x, y)$ with $x > 0$. What is the value of $y$?",
-      steps: [
-        { say: "Both equations give $y$, so set them equal.", show: "$x^2 - 2x - 3 = x + 1$" },
-        { say: "Move every term to one side.", show: "$x^2 - 3x - 4 = 0$" },
-        {
-          say: "Factor. Keep both answers for now.",
-          show: "$(x - 4)(x + 1) = 0$, so $x = 4$ or $x = -1$",
-        },
-        {
-          say: "The question wants $x > 0$, so use 4. Plug it into the line to get $y$.",
-          show: "$y = 4 + 1 = 5$",
-        },
-      ],
-      answer: "$y = 5$",
-      checkIn: {
-        text: "The system $y = x^2 - 4x + 1$ and $y = x - 3$ has a solution $(x, y)$ with $x > 1$. What is the value of $y$?",
-        choices: ["$4$", "$-2$", "$1$", "$5$"],
-        right: 2,
-        why: "Set them equal: $x^2 - 4x + 1 = x - 3$, so $x^2 - 5x + 4 = 0$ and $(x - 1)(x - 4) = 0$. Use $x = 4$, then $y = 4 - 3 = 1$. 4 is the **Wrong coordinate** trap: it is $x$, not $y$.",
-        twin: {
-          text: "The system $y = x^2 + 2x - 5$ and $y = 3x + 1$ has a solution $(x, y)$ with $x > 0$. What is the value of $y$?",
-          choices: ["$10$", "$3$", "$-5$", "$13$"],
-          right: 0,
-          why: "Set them equal: $x^2 + 2x - 5 = 3x + 1$, so $x^2 - x - 6 = 0$ and $(x - 3)(x + 2) = 0$. Use $x = 3$, then $y = 3(3) + 1 = 10$. 3 is the **Wrong coordinate** trap: it is $x$, not $y$.",
-        },
+      text: "The system $y = x^2 - 4x + 1$ and $y = x - 3$ has a solution $(x, y)$ with $x > 1$. What is the value of $y$?",
+      choices: ["$4$", "$-2$", "$1$", "$5$"],
+      right: 2,
+      why: "Set them equal: $x^2 - 4x + 1 = x - 3$, so $x^2 - 5x + 4 = 0$ and $(x - 1)(x - 4) = 0$. Use $x = 4$, then $y = 4 - 3 = 1$. 4 is the **Wrong coordinate** trap: it is $x$, not $y$.",
+      twin: {
+        text: "The system $y = x^2 + 2x - 5$ and $y = 3x + 1$ has a solution $(x, y)$ with $x > 0$. What is the value of $y$?",
+        choices: ["$10$", "$3$", "$-5$", "$13$"],
+        right: 0,
+        why: "Set them equal: $x^2 + 2x - 5 = 3x + 1$, so $x^2 - x - 6 = 0$ and $(x - 3)(x + 2) = 0$. Use $x = 3$, then $y = 3(3) + 1 = 10$. 3 is the **Wrong coordinate** trap: it is $x$, not $y$.",
       },
     },
     {
-      title: "Line and circle",
-      problem:
-        "The system $x^2 + y^2 = 25$ and $y = x + 1$ has a solution with $x > 0$. What is that solution $(x, y)$?",
-      steps: [
-        { say: "Put $x + 1$ in place of $y$ in the circle.", show: "$x^2 + (x + 1)^2 = 25$" },
-        {
-          say: "Expand: $(x + 1)^2 = x^2 + 2x + 1$. Move every term to one side and divide by 2.",
-          show: "$x^2 + x - 12 = 0$",
-        },
-        { say: "Factor, and keep the positive one.", show: "$(x + 4)(x - 3) = 0$, so $x = 3$" },
-        { say: "Plug 3 into the line to get $y$.", show: "$y = 3 + 1 = 4$" },
-      ],
-      answer: "$(3, 4)$",
-      tryFrom: 2,
-      checkIn: {
-        text: "The system $x^2 + y^2 = 25$ and $y = x - 1$ has a solution with $x > 0$. What is that solution $(x, y)$?",
-        choices: ["$(-3, -4)$", "$(3, 4)$", "$(4, 5)$", "$(4, 3)$"],
-        right: 3,
-        why: "Put $x - 1$ in for $y$: $x^2 + (x - 1)^2 = 25$. That gives $2x^2 - 2x - 24 = 0$, or $x^2 - x - 12 = 0$, so $x = 4$ or $x = -3$. With $x = 4$, $y = 4 - 1 = 3$. $(-3, -4)$ is the other crossing, but its $x$ is not positive.",
-        twin: {
-          text: "The system $x^2 + y^2 = 100$ and $y = x + 2$ has a solution with $x > 0$. What is that solution $(x, y)$?",
-          choices: ["$(-8, -6)$", "$(6, 8)$", "$(8, 6)$", "$(6, 4)$"],
-          right: 1,
-          why: "Put $x + 2$ in for $y$: $x^2 + (x + 2)^2 = 100$. That gives $2x^2 + 4x - 96 = 0$, or $x^2 + 2x - 48 = 0$, so $x = 6$ or $x = -8$. With $x = 6$, $y = 6 + 2 = 8$. $(-8, -6)$ is the other crossing, but its $x$ is not positive.",
-        },
+      text: "The system $x^2 + y^2 = 25$ and $y = x - 1$ has a solution with $x > 0$. What is that solution $(x, y)$?",
+      choices: ["$(-3, -4)$", "$(3, 4)$", "$(4, 5)$", "$(4, 3)$"],
+      right: 3,
+      why: "Put $x - 1$ in for $y$: $x^2 + (x - 1)^2 = 25$. That gives $2x^2 - 2x - 24 = 0$, or $x^2 - x - 12 = 0$, so $x = 4$ or $x = -3$. With $x = 4$, $y = 4 - 1 = 3$. $(-3, -4)$ is the other crossing, but its $x$ is not positive.",
+      twin: {
+        text: "The system $x^2 + y^2 = 100$ and $y = x + 2$ has a solution with $x > 0$. What is that solution $(x, y)$?",
+        choices: ["$(-8, -6)$", "$(6, 8)$", "$(8, 6)$", "$(6, 4)$"],
+        right: 1,
+        why: "Put $x + 2$ in for $y$: $x^2 + (x + 2)^2 = 100$. That gives $2x^2 + 4x - 96 = 0$, or $x^2 + 2x - 48 = 0$, so $x = 6$ or $x = -8$. With $x = 6$, $y = 6 + 2 = 8$. $(-8, -6)$ is the other crossing, but its $x$ is not positive.",
       },
     },
   ],
@@ -121,12 +80,6 @@ const lesson: Lesson = {
     ],
     type: ["y = x^2 - 4x + 1", "y = 2x - 4"],
     note: "Dots appear at (1, -2) and (5, 6). Setting the two equal and factoring, $x^2 - 6x + 5 = 0$, is about as fast by hand. A line that only touches a curve may get no dot, so check that case with $b^2 - 4ac$.",
-  },
-  check: {
-    text: "The system $y = x^2 - 5$ and $y = 4x$ has two solutions. What is the sum of the x-coordinates of the solutions?",
-    choices: ["$-4$", "$4$", "$5$", "$16$"],
-    right: 1,
-    why: "Set them equal: $x^2 - 5 = 4x$, so $x^2 - 4x - 5 = (x - 5)(x + 1) = 0$, and $x = 5$ or $x = -1$. The sum is 4. 5 is the **Missing a solution** trap, and 16 adds the y-coordinates, 20 and $-4$, which is the **Wrong coordinate** trap. $-4$ comes from factoring with the signs flipped.",
   },
   quiz: [
     {

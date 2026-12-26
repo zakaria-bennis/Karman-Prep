@@ -54,7 +54,7 @@ export type AskBody = z.infer<typeof askBody>;
 export function guaranteeByPlan(): string {
   const rows = GUARANTEE.bands.map(
     (b, i) =>
-      `Starting score ${guaranteeBandLabel(i)}: the cohort and Private 10 promise +${b.cohort} points; Private 20 promises +${b.private}.`
+      `Starting score ${guaranteeBandLabel(i)}: the cohort and Private 10 guarantee +${b.cohort} points; Private 20 guarantees +${b.private}.`
   );
   const [, half, under] = GUARANTEE.outcomes;
   const p10 = GUARANTEE.private.packages["private-10"].freeSessions;
@@ -63,10 +63,10 @@ export function guaranteeByPlan(): string {
     `If the score falls short of the target: ${half.result.toLowerCase()}, half the price back; ${under.result.toLowerCase()}, the full price back. Instead of money the family may choose the next cohort free (cohort), ${p10} free sessions (Private 10) or ${p20} free sessions (Private 20).`
   );
   rows.push(
-    `Starting score ${GUARANTEE.noGuaranteeFrom} or higher: no points target on the cohort or private tutoring. The promise is that the score rises, or ${GUARANTEE.highStartProMonths} months of ${PRO_PLAN.name} free.`
+    `Starting score ${GUARANTEE.noGuaranteeFrom} or higher: no points target on the cohort or private tutoring. We guarantee a higher score, or ${GUARANTEE.highStartProMonths} months of ${PRO_PLAN.name} free.`
   );
   rows.push(
-    `${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} Practice and Free have no guarantee.`
+    `${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} Free, and Pro from a school or a tutor's code, have no guarantee.`
   );
   return rows.join("\n");
 }

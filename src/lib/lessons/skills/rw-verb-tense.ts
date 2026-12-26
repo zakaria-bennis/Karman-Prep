@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-verb-tense",
-  tests:
-    "Choosing the verb tense that fits the timeline of the text: past, present, future, or a perfect tense with has, have or had.",
   spot: "The choices are one verb in different tenses, such as floods, flooded, has flooded, had flooded and will flood.",
-  idea: [
-    "A verb's tense tells **when** something happens. The right tense fits the timeline the rest of the text sets up.",
-    "**Time words** set that timeline. <i>In 1920</i> means past, <i>now</i> means present, and <i>next year</i> means future. The other verbs nearby help too.",
-    "Perfect tenses need a reason. Has or have links the past to now, often with **since**. Had marks the **earlier** of two past events, often with <i>by the time</i> or <i>before</i>.",
-  ],
   rules: [
     "Past: landed",
     "Past up to now: has studied",
@@ -34,80 +27,37 @@ const lesson: Lesson = {
       "Cross out every choice that jumps to the wrong time.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Up to now",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "Ms. Okafor opened her bakery on Main Street in 2009. Since then, she ______ more than a dozen kinds of bread, from rye to sourdough, and she now sells loaves to three nearby cafes.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["develops", "has developed", "had developed", "will develop"],
-      right: 1,
-      steps: [
-        { say: "Find the time words: since then, and now near the end." },
-        {
-          say: "Since means from a past moment, 2009, **up to now**. The baking of new breads stretches across that whole time.",
-        },
-        { say: "Past up to now takes has or have, so has developed fits." },
-        {
-          say: "Develops is present only. Had developed would need an earlier past event. Will develop is future.",
-        },
-      ],
-      answer: "has developed",
-      checkIn: {
+        "Mr. Lee started teaching piano in 2012. Since then, he ______ more than two hundred students, and several of them now play in the city orchestra.",
+      choices: ["teaches", "had taught", "has taught", "will teach"],
+      right: 2,
+      why: "Since then runs from a past moment up to now, so it calls for has taught. Had taught would place it before some other past event, the **Wrong timeline** trap, and teaches ignores the time word, the **Missed time word** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "Mr. Lee started teaching piano in 2012. Since then, he ______ more than two hundred students, and several of them now play in the city orchestra.",
-        choices: ["teaches", "had taught", "has taught", "will teach"],
-        right: 2,
-        why: "Since then runs from a past moment up to now, so it calls for has taught. Had taught would place it before some other past event, the **Wrong timeline** trap, and teaches ignores the time word, the **Missed time word** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The town began recycling glass in 2018. Since that year, it ______ enough bottles to fill two swimming pools.",
-          choices: ["has collected", "collects", "had collected", "will collect"],
-          right: 0,
-          why: "Since that year runs from 2018 up to now, so it calls for has collected. Had collected would place it before another past event, the **Wrong timeline** trap.",
-        },
+          "The town began recycling glass in 2018. Since that year, it ______ enough bottles to fill two swimming pools.",
+        choices: ["has collected", "collects", "had collected", "will collect"],
+        right: 0,
+        why: "Since that year runs from 2018 up to now, so it calls for has collected. Had collected would place it before another past event, the **Wrong timeline** trap.",
       },
     },
     {
-      title: "Two past events",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "When the explorers finally reached the top of the pass in late October, they found that snow ______ the trail down the other side, so they turned back and waited for spring.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["will block", "had blocked", "blocks", "has blocked"],
-      right: 1,
-      steps: [
-        {
-          say: "Find the time words and verbs: in late October, reached, found, turned. The timeline is the past.",
-        },
-        {
-          say: "The snow blocked the trail before the explorers found it. That is two past events, one earlier.",
-        },
-        { say: "The earlier of two past events takes had, so had blocked fits." },
-        {
-          say: "Blocks is present, has blocked reaches up to now, and will block is future.",
-        },
-      ],
-      answer: "had blocked",
-      tryFrom: 2,
-      checkIn: {
+        "By the time the firefighters arrived at the barn, the rain ______ the fire out, so they only had to check for smoke.",
+      choices: ["puts", "has put", "will put", "had put"],
+      right: 3,
+      why: "The rain put out the fire before the firefighters arrived, an earlier past event, so it takes had put. Has put would tie it to the present, the **Wrong timeline** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "By the time the firefighters arrived at the barn, the rain ______ the fire out, so they only had to check for smoke.",
-        choices: ["puts", "has put", "will put", "had put"],
-        right: 3,
-        why: "The rain put out the fire before the firefighters arrived, an earlier past event, so it takes had put. Has put would tie it to the present, the **Wrong timeline** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "When Maria opened her locker after lunch, she saw that someone ______ a birthday card inside it.",
-          choices: ["had left", "leaves", "has left", "will leave"],
-          right: 0,
-          why: "Someone left the card before Maria opened her locker, an earlier past event, so it takes had left. Has left would tie it to the present, the **Wrong timeline** trap.",
-        },
+          "When Maria opened her locker after lunch, she saw that someone ______ a birthday card inside it.",
+        choices: ["had left", "leaves", "has left", "will leave"],
+        right: 0,
+        why: "Someone left the card before Maria opened her locker, an earlier past event, so it takes had left. Has left would tie it to the present, the **Wrong timeline** trap.",
       },
     },
   ],
@@ -133,14 +83,6 @@ const lesson: Lesson = {
       "Underline the other verbs in the text and say their time: past, now or future.",
       "Pick the plain tense that fits, unless a time word or a second past event asks for has, have or had.",
     ],
-  },
-  check: {
-    passage:
-      "The city's new bike-share program is still being tested on two streets. If the test goes well, the program ______ to every neighborhood next spring, adding about 500 bikes.",
-    text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-    choices: ["expanded", "has expanded", "will expand", "had expanded"],
-    right: 2,
-    why: "Follow the timeline. The test is happening now, and next spring points to the future, so will expand fits. Expanded and had expanded put the growth in the past, which is the **Wrong timeline** trap, since the program is still being tested. Has expanded says the growth has already happened up to now.",
   },
   quiz: [
     {

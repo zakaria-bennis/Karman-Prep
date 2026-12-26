@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-expanding-and-factoring",
-  tests:
-    "Rewriting a polynomial in an equivalent form: multiplying out a product, or factoring an expression back into a product.",
   spot: "The words which expression is equivalent to, with choices in a different form. Or an equation true for all values of $x$ with a missing constant.",
-  idea: [
-    "**Expanding** multiplies every term in one factor by every term in the other. An area model keeps track: each box is its row times its column.",
-    "**Factoring** runs the other way. For $x^2 + bx + c$, find two numbers that **multiply to $c$ and add to $b$**.",
-    "Always pull out a **common factor** first. Then watch for the special forms in the chips below.",
-  ],
   rules: [
     "$(a + b)(c + d) = ac + ad + bc + bd$",
     "$a^2 - b^2 = (a - b)(a + b)$",
@@ -33,92 +26,34 @@ const lesson: Lesson = {
       "Combine the boxes with the same power of $x$. To factor, find the row and column that rebuild every box.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Expand and combine",
-      problem: "Which expression is equivalent to $(3x + 2)(x - 4) - 2x(x - 1)$?",
-      figure: {
-        kind: "grid",
-        rows: ["$3x$", "$2$"],
-        cols: ["$x$", "$-4$"],
-        cells: [
-          ["$3x^2$", "$-12x$"],
-          ["$2x$", "$-8$"],
-        ],
-      },
-      steps: [
-        {
-          say: "Fill the boxes for the first product, then add them.",
-          show: "$3x^2 - 12x + 2x - 8 = 3x^2 - 10x - 8$",
-        },
-        { say: "Multiply out the second product.", show: "$2x(x - 1) = 2x^2 - 2x$" },
-        {
-          say: "Subtract the whole product: the minus sign reaches both terms.",
-          show: "$3x^2 - 10x - 8 - 2x^2 + 2x$",
-        },
-        { say: "Combine like terms.", show: "$x^2 - 8x - 8$" },
-      ],
-      answer: "$x^2 - 8x - 8$",
-      checkIn: {
-        text: "Which expression is equivalent to $(2x + 3)(x - 5) - x(x - 2)$?",
-        choices: ["$x^2 - 9x - 15$", "$x^2 + 2x - 15$", "$x^2 - 5x - 15$", "$3x^2 - 9x - 15$"],
-        right: 2,
-        why: "The first product is $2x^2 - 7x - 15$. Subtracting $x(x - 2)$ subtracts both terms, which adds $-x^2 + 2x$. That leaves $x^2 - 5x - 15$. $x^2 - 9x - 15$ is the **Dropping the minus** trap.",
-        twin: {
-          text: "Which expression is equivalent to $(x + 4)(3x - 1) - 2x(x + 3)$?",
-          choices: ["$x^2 + 5x - 4$", "$x^2 + 17x - 4$", "$x^2 - 6x - 4$", "$5x^2 + 17x - 4$"],
-          right: 0,
-          why: "The first product is $3x^2 + 11x - 4$. Subtracting $2x(x + 3)$ subtracts both terms, which adds $-2x^2 - 6x$. That leaves $x^2 + 5x - 4$. $x^2 + 17x - 4$ is the **Dropping the minus** trap.",
-        },
+      text: "Which expression is equivalent to $(2x + 3)(x - 5) - x(x - 2)$?",
+      choices: ["$x^2 - 9x - 15$", "$x^2 + 2x - 15$", "$x^2 - 5x - 15$", "$3x^2 - 9x - 15$"],
+      right: 2,
+      why: "The first product is $2x^2 - 7x - 15$. Subtracting $x(x - 2)$ subtracts both terms, which adds $-x^2 + 2x$. That leaves $x^2 - 5x - 15$. $x^2 - 9x - 15$ is the **Dropping the minus** trap.",
+      twin: {
+        text: "Which expression is equivalent to $(x + 4)(3x - 1) - 2x(x + 3)$?",
+        choices: ["$x^2 + 5x - 4$", "$x^2 + 17x - 4$", "$x^2 - 6x - 4$", "$5x^2 + 17x - 4$"],
+        right: 0,
+        why: "The first product is $3x^2 + 11x - 4$. Subtracting $2x(x + 3)$ subtracts both terms, which adds $-2x^2 - 6x$. That leaves $x^2 + 5x - 4$. $x^2 + 17x - 4$ is the **Dropping the minus** trap.",
       },
     },
     {
-      title: "Factor fully",
-      problem: "Factor $3x^2 - 6x - 72$ completely.",
-      figure: {
-        kind: "grid",
-        rows: ["$x$", "$4$"],
-        cols: ["$x$", "$-6$"],
-        cells: [
-          ["$x^2$", "$-6x$"],
-          ["$4x$", "$-24$"],
-        ],
-      },
-      steps: [
-        { say: "Every term is a multiple of 3. Pull it out first.", show: "$3(x^2 - 2x - 24)$" },
-        {
-          say: "Find two numbers that multiply to $-24$ and add to $-2$.",
-          show: "$4 \\cdot (-6) = -24$ and $4 + (-6) = -2$",
-        },
-        { say: "Write the factors, keeping the 3 in front.", show: "$3(x + 4)(x - 6)$" },
-        {
-          say: "Check with the boxes: $x^2 - 6x + 4x - 24$ rebuilds the inside.",
-          show: "$3(x^2 - 2x - 24) = 3x^2 - 6x - 72$",
-        },
-      ],
-      answer: "$3(x + 4)(x - 6)$",
-      tryFrom: 2,
-      checkIn: {
-        text: "Factor $2x^2 + 4x - 30$ completely.",
+      text: "Factor $2x^2 + 4x - 30$ completely.",
+      choices: ["$(x + 5)(x - 3)$", "$2(x - 5)(x + 3)$", "$2(x + 5)(x + 3)$", "$2(x + 5)(x - 3)$"],
+      right: 3,
+      why: "Pull out the 2 first: $2(x^2 + 2x - 15)$. Then 5 and $-3$ multiply to $-15$ and add to 2, so it is $2(x + 5)(x - 3)$. $(x + 5)(x - 3)$ is the **Skipping the common factor** trap: without the 2, it is a different expression.",
+      twin: {
+        text: "Factor $4x^2 - 4x - 48$ completely.",
         choices: [
-          "$(x + 5)(x - 3)$",
-          "$2(x - 5)(x + 3)$",
-          "$2(x + 5)(x + 3)$",
-          "$2(x + 5)(x - 3)$",
+          "$(x - 4)(x + 3)$",
+          "$4(x - 4)(x + 3)$",
+          "$4(x + 4)(x - 3)$",
+          "$4(x - 4)(x - 3)$",
         ],
-        right: 3,
-        why: "Pull out the 2 first: $2(x^2 + 2x - 15)$. Then 5 and $-3$ multiply to $-15$ and add to 2, so it is $2(x + 5)(x - 3)$. $(x + 5)(x - 3)$ is the **Skipping the common factor** trap: without the 2, it is a different expression.",
-        twin: {
-          text: "Factor $4x^2 - 4x - 48$ completely.",
-          choices: [
-            "$(x - 4)(x + 3)$",
-            "$4(x - 4)(x + 3)$",
-            "$4(x + 4)(x - 3)$",
-            "$4(x - 4)(x - 3)$",
-          ],
-          right: 1,
-          why: "Pull out the 4 first: $4(x^2 - x - 12)$. Then $-4$ and 3 multiply to $-12$ and add to $-1$, so it is $4(x - 4)(x + 3)$. $(x - 4)(x + 3)$ is the **Skipping the common factor** trap.",
-        },
+        right: 1,
+        why: "Pull out the 4 first: $4(x^2 - x - 12)$. Then $-4$ and 3 multiply to $-12$ and add to $-1$, so it is $4(x - 4)(x + 3)$. $(x - 4)(x + 3)$ is the **Skipping the common factor** trap.",
       },
     },
   ],
@@ -146,12 +81,6 @@ const lesson: Lesson = {
     ],
     type: ["y=(3x+2)(x-4)-2x(x-1)", "y=x^2-8x-8"],
     note: "Graphs that only cross at one point are not a match. Expanding two binomials by hand is quick once the boxes are a habit, so use the overlap as a backup check.",
-  },
-  check: {
-    text: "Which expression is equivalent to $(x - 7)^2$?",
-    choices: ["$x^2 - 49$", "$x^2 - 7x + 49$", "$x^2 - 14x + 49$", "$x^2 - 14x - 49$"],
-    right: 2,
-    why: "Write it as $(x - 7)(x - 7)$ and fill four boxes: $x^2$, $-7x$, $-7x$ and $+49$. Together they make $x^2 - 14x + 49$. $x^2 - 49$ leaves out the middle boxes. $x^2 - 7x + 49$ counts only one of them. $x^2 - 14x - 49$ misses that $-7$ times $-7$ is positive.",
   },
   quiz: [
     {

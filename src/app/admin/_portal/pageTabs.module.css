@@ -1,0 +1,28 @@
+/* The pages of one place, as a choice on its own strip of glass over the picture (PageTabs.tsx).
+   The strip and the chosen one's lens are the student Library's filter; these are links, not buttons. */
+.tabs a {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-lens);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tabs a[aria-current="page"] {
+  font-weight: 600;
+}
+
+.tabs a > span:last-child {
+  position: relative;
+}
+
+@media (max-width: 699px) {
+  .tabs a {
+    flex: 1 0 auto;
+    padding: 0 10px;
+  }
+}

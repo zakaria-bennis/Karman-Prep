@@ -7,6 +7,7 @@ import "server-only";
  * turned into a parent.
  */
 import { currentUser } from "@clerk/nextjs/server";
+import { accountEmail } from "@/lib/auth/account-email";
 import { getPlan } from "@/lib/plans";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
@@ -17,7 +18,7 @@ async function clerkProfile() {
     const u = await currentUser();
     if (!u) return null;
     return {
-      email: u.emailAddresses[0]?.emailAddress ?? "",
+      email: accountEmail(u),
       firstName: u.firstName || null,
       lastName: u.lastName || null,
       avatarUrl: u.imageUrl || null,

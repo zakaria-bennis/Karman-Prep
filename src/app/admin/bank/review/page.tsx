@@ -17,6 +17,7 @@ import {
 import { gradedShown } from "@/lib/generator/switch";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import BankTabs from "../BankTabs";
 import {
   Chip,
   Empty,
@@ -103,7 +104,8 @@ export default async function ReviewPage({
 
   return (
     <div className={ui.stack}>
-      <Pane title="Review" more={["/admin/bank", "Questions"]}>
+      <BankTabs here="/admin/bank/review" />
+      <Pane title="Review">
         <Figures n={4}>
           <Figure
             label="Generated"
@@ -174,15 +176,15 @@ export default async function ReviewPage({
             })}
           </Rows>
         )}
+        <p className={ui.note}>
+          Your decisions are kept for you; they do not show or hide anything for students. Only
+          graded questions can reach students, and only while the switch in{" "}
+          <Link className={ui.link} href="/admin/settings">
+            Settings
+          </Link>{" "}
+          is on.
+        </p>
       </Pane>
-      <p className={ui.note}>
-        Your decisions are kept for you; they do not show or hide anything for students. Only graded
-        questions can reach students, and only while the switch in{" "}
-        <Link className={ui.link} href="/admin/settings">
-          Settings
-        </Link>{" "}
-        is on.
-      </p>
     </div>
   );
 }

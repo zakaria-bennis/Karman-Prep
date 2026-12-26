@@ -11,6 +11,7 @@ import type { Shown } from "@/lib/integrity/signals";
 import { actionDishonesty, actionDismissDishonesty } from "./dishonesty-actions";
 import { Sheet } from "./Bits";
 import { useTutor } from "./tutorData";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 import d from "./dishonesty.module.css";
 
@@ -80,11 +81,11 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
           ))}
         </ul>
         <div className={d.actions}>
-          <button type="button" className={t.go} onClick={() => setOpen(true)}>
+          <button type="button" className={kit.quiet} onClick={() => setOpen(true)}>
             See the questions
           </button>
           {!data.readOnly && (
-            <button type="button" className={t.plain} onClick={dismiss}>
+            <button type="button" className={kit.quiet} onClick={dismiss}>
               Not an issue
             </button>
           )}

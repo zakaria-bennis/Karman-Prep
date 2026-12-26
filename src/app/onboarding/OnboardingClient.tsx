@@ -30,6 +30,9 @@ import { okScore } from "@/lib/marketing/lead-rules";
 import { track } from "@/lib/analytics/client";
 import {
   FINDER,
+  GO_NEXT,
+  KEEP,
+  NOT_SURE,
   FINDER_PARENT,
   ONBOARDING_STEPS,
   flownAt,
@@ -38,20 +41,19 @@ import {
   type Role,
 } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
+import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress, ScoreWheel } from "./_steps/Parts";
 import { AccountStep } from "./_steps/AccountStep";
-import { LEVEL_CHECK, RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
+import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead";
+import { ReadyStep } from "./_steps/ReadyStep";
+import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
-const KEEP = "karman:finder";
-/** Where the tap before the account was headed (a path on this site). */
-const GO_NEXT = "karman:finder:next";
-const NOT_SURE = "not_sure";
 const STEPS = ONBOARDING_STEPS;
 type StepName = (typeof STEPS)[number];
 /** The fox's own moments: no question, so no segment and Back steps over them. */
@@ -114,6 +116,8 @@ export default function OnboardingClient({
   const [score, setScore] = useState("");
   const [noScore, setNoScore] = useState(false);
   const [goal, setGoal] = useState("");
+  /** Questions a public page already answered (lib/onboarding/from-page.ts): stepped over on the way on. */
+  const [told, setTold] = useState<StepName[]>([]);
   const [hours, setHours] = useState<number | null>(null);
   const [study, setStudy] = useState<Independence | null>(null);
   const [miss, setMiss] = useState<LearningPace | null>(null);
@@ -130,6 +134,8 @@ export default function OnboardingClient({
   /** The account step is open, and this is where the tap that opened it was headed. */
   const [account, setAccount] = useState<string | null>(null);
   const [landing, setLanding] = useState(saved && signedIn);
+  /** The account was just made on the way to the level check: one press starts it. */
+  const [made, setMade] = useState(false);
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
   const [picking, setPicking] = useState(false);
@@ -176,7 +182,16 @@ export default function OnboardingClient({
         setMiss(k.miss);
         setPrior(k.prior);
         setStep(Math.min(k.step, STEPS.length - 1));
+        setTold(k.told ?? []);
       }
+      const page = takeOver();
+      if (page.score) {
+        setScore(page.score);
+        setNoScore(false);
+      }
+      if (page.goal) setGoal(page.goal);
+      if (page.score || page.goal)
+        setTold([page.score && "score", page.goal && "goal"].filter(Boolean) as StepName[]);
     } catch {
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
@@ -187,7 +202,10 @@ export default function OnboardingClient({
     try {
       sessionStorage.setItem(
         KEEP,
-        JSON.stringify({ step, role, satDate, score, noScore, goal, hours, study, miss, prior })
+        JSON.stringify({
+          ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
+          told,
+        })
       );
     } catch {
       // see above
@@ -201,7 +219,7 @@ export default function OnboardingClient({
       goal: okScore(goal, 400) ? goal : undefined,
       hours: hours ?? undefined,
     });
-  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior]);
+  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior, told]);
 
   // each step is measured (never what was answered)
   useEffect(() => {
@@ -266,6 +284,12 @@ export default function OnboardingClient({
     setDir(to > step ? 1 : -1);
     setStep(to);
   };
+  /** The next question that has no answer yet. */
+  const onward = () => {
+    let to = step + 1;
+    while (told.includes(STEPS[to])) to += 1;
+    return to;
+  };
   const beParent = (to = step + 1) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
@@ -288,7 +312,7 @@ export default function OnboardingClient({
     apply();
     setBad("");
     setPicking(true);
-    window.setTimeout(() => (parent ? beParent() : move(step + 1)), 200);
+    window.setTimeout(() => (parent ? beParent() : move(onward())), 200);
   };
   function next() {
     if (!answered[at]) return;
@@ -299,18 +323,31 @@ export default function OnboardingClient({
     if (at === "role" && role === "parent") return void beParent();
     // who they are is already known: the question after the opening is not asked
     if (at === "hello" && sure && role) return move(step + 2);
-    if (step < STEPS.length - 1) move(step + 1);
+    if (step < STEPS.length - 1) move(onward());
   }
   function back() {
     let to = step - 1;
     while (to > 0 && (MOMENTS.includes(STEPS[to]) || (sure && STEPS[to] === "role"))) to -= 1;
+    // going back is how to change an answer, so the ones a page gave can be changed too
+    setTold([]);
     if (step > 0) move(Math.max(0, to));
   }
 
   /** Signed in: opens the plan's next step. Signed out: the answers are already kept, so the account
    *  comes first. A student makes it on the next step of this flow; a parent on the sign-up page, and
    *  comes straight back to this plan. */
+  // already signed in at the last screen: "Find my score" opens the level check, ready behind it
+  const ahead = useLevelCheckAhead(
+    ready && signedIn && role !== "parent" && at === "plan" && !landing && !made,
+    () =>
+      fetch("/api/auth/sync-user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "student" }),
+      })
+  );
   async function continueTo(href: string) {
+    if (signedIn && role !== "parent" && href === LEVEL_CHECK) return ahead.go();
     if (!signedIn) {
       track("form_step", { form: "onboarding", step: "plan", kind: "choice", value: "sign_up" });
       // where they were going is kept, so the new account lands there with no second tap
@@ -365,6 +402,10 @@ export default function OnboardingClient({
     if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//"))
       return setLanding(false);
     resumed.current = true;
+    if (next === LEVEL_CHECK) {
+      setLanding(false);
+      return setMade(true);
+    }
     void continueTo(next);
     // continueTo reads only what this effect already waits on
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -388,7 +429,7 @@ export default function OnboardingClient({
   const askWho = at === "hello" && (!sure || chose);
   const isLast = at === "plan";
 
-  // The valley is flown on with each answer (SiteValley), from the home page's haze down to the sea.
+  // The valley is flown on with each answer (SiteValley), from where the home page opens to its far end.
   const flown = flownAt(step, STEPS.length);
   useEffect(() => {
     const ks = document.getElementById("ks");
@@ -416,7 +457,7 @@ export default function OnboardingClient({
   return (
     <div className="ob">
       {/* no bars and no Back at the welcome, nor once the plan is on screen */}
-      {at === "hello" || isLast || landing ? null : (
+      {at === "hello" || isLast || landing || made ? null : (
         <Progress
           total={QUESTIONS.length}
           at={progressAt}
@@ -427,8 +468,11 @@ export default function OnboardingClient({
       <div className="ob-in">
         {landing ? (
           <Guide say={FINDER.account.done} />
+        ) : made ? (
+          <ReadyStep />
         ) : account ? (
           <AccountStep
+            onSigned={account === LEVEL_CHECK ? () => setMade(true) : undefined}
             forPlan={account !== LEVEL_CHECK}
             total={QUESTIONS.length}
             onBack={() => {
@@ -601,7 +645,7 @@ export default function OnboardingClient({
                     <RecommendationStep
                       recommendation={recommendation}
                       onContinue={continueTo}
-                      submitting={submitting}
+                      submitting={submitting || ahead.busy}
                       parent={role === "parent"}
                       signedIn={signedIn}
                       call={call}

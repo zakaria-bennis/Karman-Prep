@@ -1,0 +1,753 @@
+/*
+ * The founder's Today (page.tsx, Waiting.tsx, Days.tsx): the student's Today with his work in it. The
+ * ring, the arrows and the week are the student page's own shapes at the same sizes.
+ */
+.today,
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+}
+
+/* ---- the left: the ring, the line that changes, what is next ---- */
+.side.side {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 12px;
+  padding: calc(var(--pad) * 2);
+}
+
+.left {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.left > p {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+}
+
+.ring > svg:first-child {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--track);
+}
+
+.fill {
+  stroke: var(--p2);
+  transition: stroke-dashoffset var(--t-figure) var(--out);
+}
+
+/* nothing done yet: a round cap alone would draw a dot */
+.fill[data-none] {
+  opacity: 0;
+}
+
+.ring .rolling b {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.tick {
+  fill: none;
+  stroke: var(--up);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick path {
+  stroke-dasharray: 1;
+  animation: draw var(--t-figure) var(--out) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.rolling {
+  display: grid;
+  justify-items: start;
+}
+
+.ring .rolling {
+  justify-items: center;
+}
+
+.rolling b {
+  font: 400 30px/1.1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.next {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.next a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-lens);
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  transition: background var(--t-ui) var(--out);
+}
+
+.next small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.next b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.next em {
+  align-self: end;
+  font: 400 16px/1.25 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* ---- the right: what needs him ---- */
+.main.main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: calc(var(--pad) + 4px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.unread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-lens);
+  background: var(--hover);
+}
+
+.unread p {
+  font-weight: 600;
+}
+
+.clear {
+  display: grid;
+  flex: 1 1 auto;
+  place-content: center;
+  min-height: 160px;
+  font: 400 24px/1.2 var(--font-serif);
+}
+
+.clear b {
+  font-weight: 400;
+}
+
+.more.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--r-lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.more.more:active {
+  transform: scale(0.985);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: auto;
+}
+
+.foot:empty {
+  display: none;
+}
+
+.finished {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.finished ul {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.completed.completed {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.completed:active {
+  transform: scale(0.96);
+}
+
+.completed svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--t-ui) var(--out);
+}
+
+.completed[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.said {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.said.said button {
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* ---- a day at a time ---- */
+.days.days {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: calc(var(--pad) + 4px);
+}
+
+.daysHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.daysHead h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 8px;
+  min-width: 190px;
+  text-align: center;
+}
+
+.daysHead h2 small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.daysHead .views {
+  margin-left: auto;
+  background: var(--lens);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.arrow.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrow.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.arrow.arrow:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.dayBody {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.facts > * {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--r-lens);
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  transition: background var(--t-ui) var(--out);
+}
+
+/* what the money is made of */
+.facts small {
+  font-size: 13px;
+}
+
+.facts .unknown {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 33px;
+}
+
+.quiet {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.feed {
+  display: grid;
+  gap: 2px;
+}
+
+.feed li > * {
+  display: grid;
+  grid-template-columns: 72px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: var(--r-lens);
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.feed a:active {
+  transform: scale(0.985);
+}
+
+.feed time {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.feedWords {
+  display: grid;
+  min-width: 0;
+}
+
+.feedWords b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feedWords small {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed em {
+  font: 400 20px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.feed em[data-down] {
+  color: var(--down);
+}
+
+/* ---- the week: the tile that is chosen is what the seven bars show ---- */
+.pick.pick {
+  /* the chosen tile is the filled one: twice the glass of an ordinary lens */
+  --lens-strong: color-mix(in srgb, var(--ink) 16%, transparent);
+  position: relative;
+  background: none;
+  font-size: 13px;
+  text-align: left;
+}
+
+.pick > :not(.lens) {
+  position: relative;
+}
+
+.pick .lens {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lens-strong);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.week button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--r-lens);
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.week button:active {
+  transform: scale(0.985);
+}
+
+.week li[data-today] button {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.weekDay {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.weekDay b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.weekDay i {
+  font: 400 18px/1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.column {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 100%;
+  height: 112px;
+}
+
+.column i {
+  display: block;
+  width: 40px;
+  height: max(3px, calc(var(--v) * 100%));
+  border-radius: 8px 8px 0 0;
+  background: var(--p2);
+  transform-origin: 50% 100%;
+  animation: grow-up var(--t-figure) var(--out) both;
+}
+
+/* nothing that day: the line the bars stand on */
+.column i[data-none] {
+  border-radius: 2px;
+  background: var(--track);
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+
+@keyframes grow-out {
+  from {
+    transform: scaleX(0.05);
+  }
+}
+
+.weekValue {
+  font: 400 20px/1.1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .next a:hover,
+  .facts > a:hover,
+  .pick.pick:hover,
+  .feed a:hover,
+  .more.more:hover,
+  .completed.completed:hover,
+  .arrow.arrow:hover:not(:disabled),
+  .week button:hover {
+    background: var(--hover);
+  }
+}
+
+@media (min-width: 960px) {
+  .today {
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* a long list goes by; the ring stays to be filled */
+  .side.side {
+    position: sticky;
+    top: var(--pad);
+  }
+}
+
+@media (max-width: 959px) {
+  /* the ring at the left, what is next at its right */
+  .side.side {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: var(--pad);
+  }
+
+  .ring {
+    zoom: 0.62;
+  }
+
+  .next {
+    margin: 0;
+  }
+}
+
+@media (max-width: 699px) {
+  /* a phone says the first one only, so what needs him starts higher */
+  .next li + li {
+    display: none;
+  }
+
+  .main.main,
+  .days.days {
+    padding: var(--pad);
+  }
+
+  .daysHead {
+    flex-wrap: wrap;
+  }
+
+  .daysHead h2 {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .daysHead .views {
+    flex: 1 1 100%;
+    margin: 4px 0 0;
+  }
+
+  .views button {
+    flex: 1 1 0;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .feed li > * {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding: 8px;
+  }
+
+  /* the time over the words, not beside them: a name needs the width */
+  .feed time {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .feed li > * > :global([data-role]),
+  .feed li > * > span:first-of-type {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+
+  .feedWords {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .feed em {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+
+  /* a day under a day: its name and date, its bar lying down, the one number */
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .week button {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: 12px;
+    min-height: 48px;
+  }
+
+  .column {
+    justify-content: start;
+    height: 12px;
+  }
+
+  .column i {
+    width: max(3px, calc(var(--v) * 100%));
+    height: 100%;
+    border-radius: 0 6px 6px 0;
+    transform-origin: 0 50%;
+    animation-name: grow-out;
+  }
+
+  .weekValue {
+    min-width: 56px;
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick path,
+  .column i {
+    animation: none;
+  }
+
+  .fill,
+  .completed svg {
+    transition: none;
+  }
+
+  .more.more:active,
+  .completed:active,
+  .arrow.arrow:active:not(:disabled),
+  .feed a:active,
+  .week button:active,
+  .pick.pick:active {
+    transform: none;
+  }
+}
+
+:global([data-kp-still]) :is(.tick path, .column i) {
+  animation: none;
+}
+
+/* ---- while it is read: the same shapes, breathing ---- */
+.ringSoon {
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 10px var(--track);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+.rowSoon {
+  height: 64px;
+  border-radius: var(--r-lens);
+  background: var(--lens);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+.daysSoon {
+  min-height: 320px;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 959px) {
+  .ringSoon {
+    zoom: 0.62;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringSoon,
+  .rowSoon {
+    animation: none;
+  }
+}

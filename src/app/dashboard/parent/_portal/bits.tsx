@@ -4,7 +4,7 @@
 // state, and the next session laid on a living painted photograph (the Schedule
 // tab's own scenes, src/app/dashboard/student/_portal/scenes).
 import type { ReactNode } from "react";
-import { Empty as KitEmpty, Panel } from "@/components/portal-kit/kit";
+import { Empty as KitEmpty, Panel, kit } from "@/components/portal-kit/kit";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
@@ -58,8 +58,14 @@ export function Empty({ children }: { children: ReactNode }) {
   return <KitEmpty>{children}</KitEmpty>;
 }
 
-/** A plain button that reads as ink on the glass. */
-export function Link({
+const CHEVRON = (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+  </svg>
+);
+
+/** The way to more, beside a panel's heading: plain words and a chevron. */
+export function More({
   children,
   onClick,
   href,
@@ -68,22 +74,17 @@ export function Link({
   onClick?: () => void;
   href?: string;
 }) {
-  const arrow = (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-    </svg>
-  );
   if (href)
     return (
       <a className={styles.more} href={href} target="_blank" rel="noreferrer">
         {children}
-        {arrow}
+        {CHEVRON}
       </a>
     );
   return (
     <button type="button" className={styles.more} onClick={onClick}>
       {children}
-      {arrow}
+      {CHEVRON}
     </button>
   );
 }
@@ -127,13 +128,7 @@ export function NextSession({
         </p>
         <div className={styles.overActions}>
           {live && session.joinUrl ? (
-            <a
-              className={styles.go}
-              data-go
-              href={session.joinUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className={kit.go} data-go href={session.joinUrl} target="_blank" rel="noreferrer">
               Join now
             </a>
           ) : null}

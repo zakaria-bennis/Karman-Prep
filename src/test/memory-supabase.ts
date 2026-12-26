@@ -58,6 +58,12 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "question_id",
     remote: "id",
   },
+  "exam_sittings.exam_responses": {
+    table: "exam_responses",
+    many: true,
+    local: "id",
+    remote: "sitting_id",
+  },
   "exam_responses.exam_sittings": {
     table: "exam_sittings",
     many: false,
@@ -82,12 +88,23 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "student_id",
     remote: "student_id",
   },
+  "lesson_progress.users": { table: "users", many: false, local: "user_id", remote: "id" },
+  "study_plan_days.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "integrity_dismissals.users": {
     table: "users",
     many: false,
     local: "dismissed_by",
     remote: "id",
   },
+};
+
+/** Answers know their student: the database copies it from the quiz or exam each answer is in (migration
+ *  20261223170000), so a test's rows need not say it. */
+const OWNER: Record<string, string> = {
+  quiz_run_responses: "quiz_runs",
+  exam_responses: "exam_sittings",
+  catalog_practice_responses: "catalog_practice_sessions",
+  question_responses: "quiz_attempts",
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
@@ -180,6 +197,10 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         const other = rows(embed.table).find((r) => r[embed.remote] === row[embed.local]);
         return other ? other[column.slice(dot + 1)] : undefined;
       }
+      if (column === "student_id" && row.student_id === undefined && OWNER[table]) {
+        const embed = embedOf(OWNER[table])!;
+        return rows(embed.table).find((r) => r[embed.remote] === row[embed.local])?.student_id;
+      }
       return valueAt(row, column);
     };
     const cond = (column: string, op: string, value: unknown): Filter => {
@@ -232,7 +253,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           out[embed[1]] = join.many ? match.map(pick) : match[0] ? pick(match[0]) : null;
           continue;
         }
-        const [name, value] = column(row, item);
+        const [name, value] = item === "student_id" ? [item, read(row, item)] : column(row, item);
         out[name] = value;
       }
       return out;

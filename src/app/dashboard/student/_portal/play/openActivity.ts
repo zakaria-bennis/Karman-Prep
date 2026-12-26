@@ -10,9 +10,13 @@ import {
   type ChallengeToday,
 } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
+import { actionOpenRemix } from "@/app/learn/remix-actions";
+import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
+import { takeWarm } from "./warm";
 import type { LocalQuestion } from "./LocalPlay";
 import type { Kept } from "./resume";
 import type { PlayRequest } from "./usePlay";
@@ -23,6 +27,7 @@ export type Opened =
    *  time trial counts down from the server's start. */
   | { kind: "run"; view: RunView; seed: string; chances: number; offset: number }
   | { kind: "challenge"; today: ChallengeToday }
+  | { kind: "remix"; remix: RemixToPlay }
   /** `key`: where its answers and place are kept for this tab (resume.ts); none for a made-up play. */
   | { kind: "local"; questions: LocalQuestion[]; title: string; seed?: string; key?: string };
 
@@ -40,13 +45,23 @@ export type Failed = {
 
 export type Opening = Promise<Opened | Failed>;
 
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 /** How far the server's clock is ahead of this device's, from the server's own "now" sent with the
  *  view (0 when it sent none). Read the moment the view arrives. */
 export function clockOffset(view: Pick<RunView, "serverNow">, now = Date.now()): number {
   const server = view.serverNow ? Date.parse(view.serverNow) : NaN;
   return Number.isFinite(server) ? server - now : 0;
+}
+
+/** A start's answer, whichever way it was asked for (an action, or ahead of the press: warm.ts). */
+export type StartAnswer =
+  | { ok: true; value: { view: RunView; seed: string } }
+  | { ok: false; error: string; limit?: boolean };
+
+export async function runOpened(start: Promise<StartAnswer>): Opening {
+  const r = await start;
+  if (!r.ok) return { error: r.error, limit: r.limit };
+  const view = r.value.view;
+  return { kind: "run", view, seed: r.value.seed, chances: 0, offset: clockOffset(view) };
 }
 
 /** Calls the request's start action. A skill set's second chances are not asked here: actions run
@@ -58,30 +73,30 @@ export async function openActivity(
   who?: string | null
 ): Opening {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
-  const run = async (
-    start: Promise<
-      | { ok: true; value: { view: RunView; seed: string } }
-      | { ok: false; error: string; limit?: boolean }
-    >
-  ): Opening => {
-    const r = await start;
-    if (!r.ok) return fail(r);
-    const view = r.value.view;
-    return { kind: "run", view, seed: r.value.seed, chances: 0, offset: clockOffset(view) };
-  };
+  const run = runOpened;
+  // made ready before it was pressed; one that failed is asked for again here
+  const ahead = await takeWarm(request, who)?.catch(() => null);
+  if (ahead && !("error" in ahead)) return ahead;
   switch (request.kind) {
     case "set":
-      return run(actionStartSkillSet({ skillId: request.skillId }));
+      return run(actionStartSkillSet({ skillId: request.skillId, aim: request.aim }));
     case "daily":
       // the start page's read of today's ten, when it made one (dailyMix.ts)
-      return run(takeDailyMix(timeZone(), who));
+      return run(takeDailyMix(who));
     case "endless":
       return run(actionStartEndless({ scope: request.scope }));
     case "review":
       if (request.setId) return run(actionStartReviewSet({ setId: request.setId }));
-      return run(actionStartReview({ skillId: request.skillId, questionIds: request.questionIds }));
+      return run(
+        actionStartReview({
+          skillId: request.skillId,
+          questionIds: request.questionIds,
+          exam: request.exam,
+        })
+      ).then((r) => ("error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r));
     case "trial":
-      return run(actionStartTrial({ scope: request.scope }));
+      // its clock waits for the placard's Start
+      return run(actionStartTrial({ scope: request.scope, wait: true }));
     case "challenge": {
       const r = await actionChallengeToday();
       if (!r.ok) return fail(r);
@@ -96,6 +111,12 @@ export async function openActivity(
       if (!today.questions.some((q) => today.open.includes(q.subject)))
         return { error: "Today's challenge isn't ready yet. Try again in a little while." };
       return { kind: "challenge", today };
+    }
+    case "remix": {
+      const remix = await actionOpenRemix(request.remixId);
+      return remix
+        ? { kind: "remix", remix }
+        : { error: "We couldn't open that question. Try again." };
     }
     case "strategy":
       return {

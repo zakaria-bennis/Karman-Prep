@@ -1,6 +1,6 @@
-// /dev/lessons: every skill's lesson and video on the skill page's glass, one at a time, with a switch
-// for light and dark, for checking the lessons by eye. ?skill=m-circles opens one; ?night=0 is light; ?gallery=all (or m, rw) shows every picture.
-// Production builds return 404.
+// /dev/lessons: every lesson in its player, with a switch for light and dark, for checking them by eye.
+// ?open=grammar-1 (or a skill's id) picks one; &step=g1-two:0 shows one step alone; ?night=0 is light;
+// ?gallery=all (or m, rw) shows every lesson's picture. Production builds return 404.
 import { notFound } from "next/navigation";
 import LessonsLab from "./LessonsLab";
 
@@ -11,12 +11,13 @@ export default async function LessonsDevPage({
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const q = await searchParams;
-  const skill = typeof q.skill === "string" ? q.skill : "m-circles";
+  const one = (key: string) => (typeof q[key] === "string" ? (q[key] as string) : null);
   return (
     <LessonsLab
-      skill={skill}
+      first={one("open") ?? "grammar-1"}
+      step={one("step")}
       night={q.night !== "0"}
-      gallery={typeof q.gallery === "string" ? q.gallery : null}
+      gallery={one("gallery")}
     />
   );
 }

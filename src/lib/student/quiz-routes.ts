@@ -36,7 +36,7 @@ export const domainQuiz = (domainId: string): QuizRoute => ({
   ready: true,
 });
 
-/** Time trials: one section against the clock, from 1.25 times the real SAT time down to 0.75.
+/** Time trials: one section against the clock, from the real SAT time down to 0.8 of it.
  *  `?section=reading` or `?section=math` goes straight to that section's next round. */
 export const TIME_TRIAL: QuizRoute = { path: "/learn/time-trial", ready: true };
 
@@ -46,6 +46,10 @@ export const fullLengthTest = (_form: number): QuizRoute => ({
   path: "/learn/tests",
   ready: true,
 });
+
+/** The level check: one timed part a section, which ends in a score and starts the study plan. Left half
+ *  way, it opens where the student was. */
+export const LEVEL_CHECK: QuizRoute = { path: "/learn/diagnostic", ready: true };
 
 /** A strategy quiz: the compass, at most five questions on one skill's strategy, opened from the
  *  end of that skill's lesson (overnight build, 2026-11-22). */

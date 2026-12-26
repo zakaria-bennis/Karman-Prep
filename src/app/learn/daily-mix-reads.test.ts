@@ -43,11 +43,11 @@ describe("the portal's Daily 10", () => {
       view: { runId: "run-today" },
       run: { id: "run-today", form: { sections: [{ questionIds: [] }] }, snapshots: [] },
     });
-    const r = await actionDailyMix({ timeZone: "America/Chicago" });
+    const r = await actionDailyMix();
     expect(r.ok).toBe(true);
     expect(m.started).toHaveBeenCalledTimes(1);
     expect(m.levels.mock.calls[0][2]).toBe(m.reads);
-    expect(m.open.mock.calls[0][2]).toBe(m.reads);
+    expect(m.open.mock.calls[0][1]).toBe(m.reads);
   });
 
   it("a short Daily 10 shows the timed-out start's words, not 'Try another skill'", async () => {
@@ -57,9 +57,9 @@ describe("the portal's Daily 10", () => {
     m.levels.mockResolvedValue({ levels: new Map(), stored: new Map() });
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     m.open.mockRejectedValueOnce(new ShortDailyBankError());
-    const short = await actionDailyMix({ timeZone: "America/Chicago" });
+    const short = await actionDailyMix();
     m.open.mockRejectedValueOnce(new StartTimeoutError());
-    const late = await actionDailyMix({ timeZone: "America/Chicago" });
+    const late = await actionDailyMix();
     expect(short).toEqual({
       ok: false,
       error: "We could not finish that. Your saved answers are safe. Try again.",

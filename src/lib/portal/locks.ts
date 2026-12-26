@@ -1,8 +1,8 @@
 /*
  * The portal's plan gates, as the student sees them (founder, 2026-11-14): a locked thing says
  * Upgrade when it is tapped. Pro is the one plan a student can buy from the portal (founder,
- * 2026-12-20): Free moves up to Pro, and so does a student whose school or tutor gave them the
- * Practice plan. The server still enforces every limit (src/lib/plans,
+ * 2026-12-20): Free moves up to Pro, and a student whose school or tutor gave them Pro can move to
+ * their own, which adds the workshops, the parent portal and the guarantee. The server still enforces every limit (src/lib/plans,
  * src/lib/assembler/plan-gate.ts); this file only decides what the portal shows as locked and what
  * the Upgrade sheet says. Pure, safe on the client. Every figure comes from
  * src/lib/marketing/offer.ts.
@@ -23,9 +23,9 @@ import { planHasParentPortal } from "@/lib/parent/plan-rule";
 export type Locked =
   /** Free's 50 questions are used. */
   | "questions"
-  /** A full-length exam beyond the plan: Free has the placement exam, Practice 5, Pro 20. */
+  /** A full-length exam beyond the plan: Free has the placement exam, Pro 20. */
   | "exam"
-  /** Level 7 questions (the hardest) are Pro's: a core plan's practice set has none here. */
+  /** Level 7 questions (the hardest) are Pro's: Free's set has none here. */
   | "hardest"
   /** Free has no predicted score. */
   | "score"
@@ -33,6 +33,8 @@ export type Locked =
   | "workshops"
   /** A parent portal is for Pro, Cohort and Private (founder, 2026-12-05). */
   | "parent"
+  /** The video lessons (canAccess "explanations:video"). */
+  | "video"
   /** Opened from Settings, with nothing locked. */
   | "plan";
 
@@ -41,7 +43,7 @@ export interface Access {
 }
 
 /** Whether a student on `planId` can move up to Pro from the portal: Free can, and so can a student
- *  on the Practice plan a school or a tutor's code gave them. Nothing is offered beyond Pro. */
+ *  on the Pro a school or a tutor's code gave them. Nothing is offered beyond Pro. */
 export function offersPro(planId: PlanId): boolean {
   return planId === "free" || planId === "practice" || planId === "school";
 }
@@ -53,7 +55,8 @@ export function isLocked(what: Locked, planId: PlanId, access: Access): boolean 
       return access.questionsLeft === 0;
     case "exam":
     case "hardest":
-      // shown where it happens: the exam list and the practice set read the server's answer
+    case "video":
+      // shown where it happens: the exam list, the practice set and the film read the server's answer
       return false;
     case "score":
       return planId === "free";
@@ -65,6 +68,9 @@ export function isLocked(what: Locked, planId: PlanId, access: Access): boolean 
       return false;
   }
 }
+
+/** Pro from a school or a tutor's code: they have Pro already, so the words say "your own". */
+const given = (planId: PlanId) => planId === "practice" || planId === "school";
 
 /** The sheet's heading and, where it adds something, one line under it, for each reason. The exam
  *  line depends on the plan the student is on. */
@@ -89,13 +95,22 @@ export function upgradeWords(what: Locked, planId: PlanId): { title: string; say
       };
     case "workshops":
       return {
-        title: "Workshops come with Pro",
+        title: given(planId) ? "Workshops come with your own Pro plan" : "Workshops come with Pro",
         say: "Live sessions on the skills students miss most.",
       };
     case "parent":
       return {
-        title: "A parent portal comes with Pro",
+        title: given(planId)
+          ? "A parent portal comes with your own Pro plan"
+          : "A parent portal comes with Pro",
         say: "Your parent can follow your progress from their own account.",
+      };
+    case "video":
+      return {
+        title: given(planId)
+          ? "Video lessons come with your own Pro plan"
+          : "Video lessons come with Pro",
+        say: "Watch a skill taught, then practice it.",
       };
     case "plan":
       return { title: "Upgrade", say: "" };
@@ -104,15 +119,15 @@ export function upgradeWords(what: Locked, planId: PlanId): { title: string; say
 
 /** What the exam list and the server say when an exam is beyond the student's plan. */
 export function examLimitWords(planId: PlanId): { title: string; say: string } {
-  const { practiceTests, proTests } = QUESTION_BANK;
+  const { proTests } = QUESTION_BANK;
   if (planId === "free")
     return {
       title: "Full-length exams come with Pro",
       say: `Free includes the placement exam. Pro has ${proTests} full-length exams.`,
     };
   return {
-    title: `Exams ${practiceTests + 1} to ${proTests} come with Pro`,
-    say: `Practice includes ${practiceTests} full-length exams. Pro has ${proTests}.`,
+    title: `Pro has ${proTests} full-length exams`,
+    say: "Finish or review one of those first.",
   };
 }
 
@@ -147,7 +162,6 @@ export function proCard(term: Term): {
     per: PER[chosen.term],
     lines: [
       `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
-      "Video explanations as they're recorded",
       `${QUESTION_BANK.proTests} full-length exams`,
       "Your predicted score",
     ],

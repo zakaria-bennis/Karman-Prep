@@ -42,7 +42,8 @@ describe("plan gates", () => {
   it("names the plan and shows Calendar only when something can be booked", () => {
     expect(studentPlan("cohort").name).toBe("9-week Cohort");
     expect(showsCalendar(studentPlan("free"))).toBe(false);
-    expect(showsCalendar(studentPlan("practice"))).toBe(true);
+    expect(showsCalendar(studentPlan("practice"))).toBe(false);
+    expect(showsCalendar(studentPlan("pro"))).toBe(true);
     expect(canUse(studentPlan("private-10"), "live:private")).toBe(true);
     expect(canUse(studentPlan("cohort"), "live:private")).toBe(false);
   });
@@ -51,8 +52,11 @@ describe("plan gates", () => {
     const free = studentPlan("free");
     const practice = studentPlan("practice");
     expect(canUse(free, "live:workshops")).toBe(false);
-    expect(canUse(practice, "live:workshops")).toBe(true);
-    expect(canUse(practice, "pool:mastery")).toBe(false);
+    // open to Pro, Cohort and Private (founder, 2026-12-22)
+    expect(canUse(practice, "live:workshops")).toBe(false);
+    expect(canUse(studentPlan("cohort"), "live:workshops")).toBe(true);
+    expect(canUse(free, "pool:mastery")).toBe(false);
+    expect(canUse(practice, "pool:mastery")).toBe(true);
     expect(canUse(free, "question:new", { questionsAnswered: 50 })).toBe(false);
     expect(questionsLeft(free, { questionsAnswered: 40 })).toBe(10);
     expect(questionsLeft(practice, { questionsAnswered: 40 })).toBeNull();

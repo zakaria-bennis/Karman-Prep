@@ -92,12 +92,16 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
                 </li>
               ))}
             </ol>
+            <a className="more" href={ROUTES.freeTest}>
+              {climb.link}
+              <Arrow />
+            </a>
           </div>
           <ScoreClimb
             start={G.bands[0].upTo - 50}
             gain={G.bands[0].cohort}
             weeks={MP.weeks}
-            words={{ start: climb.start, goal: climb.goal, test: climb.test, note: climb.note }}
+            words={{ start: climb.start, goal: climb.goal, test: climb.test }}
           />
         </div>
       </section>
@@ -178,6 +182,10 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
             </p>
             <a className="more" href={ROUTES.guarantee}>
               {promise.link}
+              <Arrow />
+            </a>
+            <a className="more" href={ROUTES.collegeScores}>
+              {promise["colleges link"]}
               <Arrow />
             </a>
           </div>

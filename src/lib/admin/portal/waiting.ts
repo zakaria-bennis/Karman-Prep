@@ -5,8 +5,10 @@ import "server-only";
  * him only what needs him"). A count that cannot be read is null and shows as a dash.
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
 import { seatsToPlace } from "./to-place";
+import { workshopsToSet } from "./workshops";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
 
 export interface Waiting {
@@ -25,12 +27,38 @@ export interface Waiting {
   chatFlags: number | null;
   /** School call requests with no school made from them. */
   schoolRequests: number | null;
-  /** Private call requests and cohort applications from the last 14 days. */
+  /** Private call requests and cohort applications he has not marked done, the last 30 days. */
   newLeads: number | null;
   /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
   /** Emails that gave up and webhooks that failed. */
   broken: number | null;
+  /** Guarantee claims sent in and not decided. */
+  proClaims: number | null;
+  /** Remixes a student reported, taken out and not looked at. */
+  remixes: number | null;
+  /** Workshops of the next two weeks with no host or no link. */
+  workshops: number | null;
+  /** The tutor's answers a student said look wrong, not decided. */
+  answers: number | null;
+}
+
+/** Rows he has not marked done on Today since they happened (admin_activity), or null when unread. */
+async function unsettled(
+  query: PromiseLike<{ data: unknown; error: unknown }>,
+  front: string,
+  settled: Promise<ReadonlyMap<string, string>>
+): Promise<number | null> {
+  try {
+    const [{ data, error }, done] = await Promise.all([query, settled]);
+    if (error || !Array.isArray(data)) return null;
+    return (data as Array<{ id: string; at: string }>).filter((r) => {
+      const at = done.get(`${front}${r.id}`);
+      return !at || Date.parse(r.at) > Date.parse(at);
+    }).length;
+  } catch {
+    return null;
+  }
 }
 
 /** Parent conversations waiting on him: the ones the assistant marked "needs you", and any with an
@@ -69,7 +97,8 @@ async function messagesWaiting(): Promise<number | null> {
 
 export async function loadWaiting(now = Date.now()): Promise<Waiting> {
   const db = adb();
-  const since14 = new Date(now - 14 * 86_400_000).toISOString();
+  const since30 = new Date(now - 30 * 86_400_000).toISOString();
+  const settled = settledAt(now);
   const [
     messages,
     claims,
@@ -82,7 +111,11 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     toPlace,
     failedEmails,
     failedHooks,
+    proClaims,
+    remixes,
+    workshops,
     startsToSet,
+    answers,
   ] = await Promise.all([
     messagesWaiting(),
     count(
@@ -112,32 +145,68 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     rows<{ details: Record<string, unknown> | null }>(
       db.from("marketing_leads").select("details").eq("source", SCHOOL_CALL_SOURCE).limit(500)
     ),
-    count(
+    unsettled(
       db
         .from("marketing_leads")
-        .select("*", { count: "exact", head: true })
+        .select("id, at:updated_at")
         .or("source.eq.private,source.like.cohort-%")
-        .gte("updated_at", since14)
+        .gte("updated_at", since30)
+        .limit(500),
+      "call:",
+      settled
     ),
     // the same list Classes shows under "To place": paid seats and Cohort plans with no class
     seatsToPlace().then((r) => (r ? r.length : null)),
-    count(
+    unsettled(
       db
         .from("failed_emails")
-        .select("*", { count: "exact", head: true })
+        .select("id, at:given_up_at")
         .not("given_up_at", "is", null)
         .is("succeeded_at", null)
+        .limit(500),
+      "broken:email-",
+      settled
+    ),
+    unsettled(
+      db
+        .from("webhook_events")
+        .select("id, at:received_at")
+        .not("error_message", "is", null)
+        .eq("processed", false)
+        .limit(500),
+      "broken:hook-",
+      settled
     ),
     count(
       db
-        .from("webhook_events")
+        .from("pro_guarantee_claims")
         .select("*", { count: "exact", head: true })
-        .not("error_message", "is", null)
-        .eq("processed", false)
+        .eq("status", "submitted")
+    ),
+    // one row a remix: a second student's report of the same one is the same thing to look at
+    unsettled(
+      db
+        .from("question_remixes")
+        .select("id, at:created_at, question_remix_tries!inner(problem)")
+        .eq("status", "pulled")
+        .not("question_remix_tries.problem", "is", null)
+        .limit(200),
+      "remix:",
+      settled
+    ),
+    workshopsToSet(now).then(
+      (w) => w.list.length,
+      () => null
     ),
     Promise.resolve(db.rpc("guarantee_needs_start"))
       .then(({ data, error }) => (error || !Array.isArray(data) ? null : data.length))
       .catch(() => null),
+    count(
+      db
+        .from("ai_answer_reports")
+        .select("*", { count: "exact", head: true })
+        .eq("state", "waiting")
+    ),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -152,6 +221,10 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     newLeads,
     toPlace,
     broken: add(failedEmails, failedHooks),
+    proClaims,
+    remixes,
+    workshops,
+    answers,
   };
 }
 
@@ -160,10 +233,12 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
   const n = (...xs: Array<number | null>) => xs.reduce<number>((t, x) => t + (x ?? 0), 0);
   return {
     leads: n(w.messages, w.newLeads),
-    claims: n(w.claims, w.scoreReports, w.startsToSet),
-    questions: n(w.reports),
+    claims: n(w.claims, w.proClaims, w.scoreReports, w.startsToSet),
+    questions: n(w.reports, w.remixes),
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),
+    workshops: n(w.workshops),
+    ai: n(w.answers),
     settings: n(w.chatFlags, w.broken),
   };
 }

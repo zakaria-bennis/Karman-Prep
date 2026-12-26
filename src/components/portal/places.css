@@ -1,0 +1,37 @@
+/*
+ * The places behind the portals and the quizzes (PortalPlace, lib/places). Each backdrop's own picture is today's
+ * place at its first moment, so the live place appears over it with no change; it is all there is under
+ * Reduce motion, on a data saver, or where the place cannot be drawn. The pictures are taken by
+ * scripts/dev/place-stills.mjs. The page's root names today's four pictures before the first paint
+ * (lib/themes/portal-mode.ts, `--still-*`); with none, the first place's.
+ */
+/* both names, so it wins over the plain .kp-backdrop color (portal.css) whichever file the page loads last */
+.kp-backdrop.kp-place {
+  --place-day: var(--still-day, url("/places/winter-valley/still-day.webp"));
+  --place-night: var(--still-night, url("/places/winter-valley/still-night.webp"));
+  background: var(--place-day) center / cover no-repeat;
+  background-color: var(--bg, #f2efe8);
+}
+:root[data-kp-mode="dark"] .kp-place {
+  background-image: var(--place-night);
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .kp-backdrop.kp-place {
+    --place-day: var(--still-day-phone, url("/places/winter-valley/still-day-phone.webp"));
+    --place-night: var(--still-night-phone, url("/places/winter-valley/still-night-phone.webp"));
+  }
+}
+.kp-place-stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s linear;
+}
+.kp-place-stage[data-on] {
+  opacity: 1;
+}
+/* held still: the backdrop's own picture, in the right mode, instead of a stopped one */
+.kp-place-stage[data-still] {
+  opacity: 0;
+  transition: none;
+}

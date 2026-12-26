@@ -16,6 +16,7 @@ import {
   BASELINE_WINDOW_DAYS,
   DEFAULT_BASELINE,
   TRIAL_FLOOR,
+  TRIAL_GRACE_MS,
   baselineAccuracy,
   nextStanding,
   scoreRound,
@@ -27,9 +28,10 @@ import {
   type TrialStart,
 } from "@/lib/student/time-trial";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { pool72 } from "@/lib/play/server/pool72";
+import { pool72, skills72Of } from "@/lib/play/server/pool72";
 import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
+import { QUESTION_ORIGIN, sourceOfAnswer, type WithQuestionOrigin } from "./variant-source";
 import { PlanLimitError, loadQuizAccess } from "./plan-gate";
 import {
   abandonOpenRun,
@@ -41,6 +43,7 @@ import {
   loadResponses,
 } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
+import { openView } from "./run-picks";
 import { buildView, sectionQuestionIds } from "./run-view";
 
 export const trialSectionSchema = z.enum(["reading", "math"]);
@@ -68,15 +71,21 @@ const sectionOfSkill = new Map(
 /** Questions sampled from each of a section's skills for a round. */
 const TRIAL_SAMPLE_PER_SKILL = 8;
 
-/** The student's recent answers outside time trials, by section, for the accuracy baseline. */
-export async function loadBaselineAnswers(clerkId: string): Promise<BaselineAnswer[]> {
+/** The student's recent answers outside time trials, by section, for the accuracy baseline; `bySkill`
+ *  files the newest of them under the 72 skills too. */
+export async function loadBaselineAnswers(
+  clerkId: string,
+  bySkill = false
+): Promise<BaselineAnswer[]> {
   const since = new Date(Date.now() - BASELINE_WINDOW_DAYS * 86_400_000).toISOString();
   const db = createAdminClient() as unknown as SupabaseClient;
   const [runs, catalog] = await Promise.all([
     db
       .from("quiz_run_responses")
-      .select("skill_id, is_correct, answered_at, quiz_runs!inner(student_id, kind)")
-      .eq("quiz_runs.student_id", clerkId)
+      .select(
+        `question_id, skill_id, is_correct, answered_at, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`
+      )
+      .eq("student_id", clerkId)
       .in("quiz_runs.kind", BASELINE_RUN_KINDS)
       .gte("answered_at", since)
       .order("answered_at", { ascending: false })
@@ -84,20 +93,49 @@ export async function loadBaselineAnswers(clerkId: string): Promise<BaselineAnsw
     loadSkillAnswers(clerkId).catch(() => []),
   ]);
   const out: BaselineAnswer[] = [];
-  const rows = (runs.data ?? []) as {
+  const rows = (runs.data ?? []) as unknown as ({
+    question_id: string;
     skill_id: string;
     is_correct: boolean;
     answered_at: string;
-  }[];
+  } & WithQuestionOrigin)[];
+  const filed = bySkill ? await filedSkills(rows.slice(0, 2 * SKILL_LOOKUP)) : new Map();
   for (const r of rows) {
     const section = sectionOfSkill.get(r.skill_id);
-    if (section) out.push({ section, correct: r.is_correct, at: r.answered_at });
+    if (section) {
+      const skill72 = filed.get(r.question_id)?.id;
+      out.push({
+        section,
+        correct: r.is_correct,
+        at: r.answered_at,
+        ...(skill72 && { skill72 }),
+      });
+    }
   }
   for (const a of catalog) {
     const section = sectionOfSkill.get(a.skillId);
     if (section) out.push({ section, correct: a.correct, at: a.at });
   }
   return out;
+}
+
+/** Questions looked up at once. */
+const SKILL_LOOKUP = 150;
+/** The rows' 72 skills. A failed lookup leaves the section's accuracy to judge by. */
+async function filedSkills(
+  rows: readonly ({ question_id: string; skill_id: string } & WithQuestionOrigin)[]
+) {
+  const asked = rows.map((r) => ({
+    questionId: r.question_id,
+    catalogSkillId: r.skill_id,
+    sourceId: sourceOfAnswer(r),
+  }));
+  const parts = await Promise.all(
+    [asked.slice(0, SKILL_LOOKUP), asked.slice(SKILL_LOOKUP)]
+      .filter((part) => part.length)
+      .map((part) => skills72Of(part))
+  ).catch(() => []);
+  return new Map(parts.flatMap((part) => [...part]));
 }
 
 /** Each section's next round, for the start screen. */
@@ -120,16 +158,35 @@ export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
   );
 }
 
-/** Late answers still land: a round counts as over this long after its limit (a submit sent at
- *  0:00 that is still on its way). */
-export const TRIAL_GRACE_MS = 5_000;
-
 /** Whether an open round's time is up (its limit and the grace), by the server's clock. A time
  *  trial's clock is the server's: the round started when the server made it. */
 export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = Date.now()) {
+  if (run.form.waiting) return false; // its clock has not started
   const seconds = run.form.sections[0]?.seconds;
   const started = Date.parse(run.startedAt);
   return !!seconds && Number.isFinite(started) && now - started > seconds * 1000 + TRIAL_GRACE_MS;
+}
+
+/** How long a round made ready and never started is kept. */
+const WAITING_MS = 60 * 60_000;
+
+/** Start was pressed on a round that was made ready behind its placard: its clock starts now. A round
+ *  already under way keeps its own start. Returns when it started. */
+export async function beginTrial(clerkId: string, runId: string): Promise<{ startedAt: string }> {
+  const run = await getOwnedRun(runId, clerkId);
+  if (!run || run.kind !== "time-trial" || run.completedAt)
+    throw new Error("Practice session is unavailable");
+  if (!run.form.waiting) return { startedAt: run.startedAt };
+  const { waiting: _, ...form } = run.form;
+  const startedAt = new Date().toISOString();
+  const { error } = await (createAdminClient() as unknown as SupabaseClient)
+    .from("quiz_runs")
+    .update({ form, started_at: startedAt })
+    .eq("id", run.id)
+    .eq("student_id", clerkId)
+    .is("completed_at", null);
+  if (error) throw new Error("Run could not be saved");
+  return { startedAt };
 }
 
 /** An open round whose time is up with nothing submitted (Exit does not submit; a tab can come
@@ -141,14 +198,27 @@ export async function abandonStaleTrial(
   responses: readonly RunResponse[],
   now = Date.now()
 ): Promise<ReadonlySet<string> | null> {
-  if (responses.length || !trialTimeIsUp(run, now)) return null;
+  if (responses.length) return null;
+  if (run.form.waiting) {
+    // made ready behind its placard and never started: good for an hour (the pace, the accuracy and the
+    // questions are the student's of then), and nobody saw its questions
+    if (now - Date.parse(run.startedAt) < WAITING_MS) return null;
+    await abandonOpenRun(run);
+    return new Set();
+  }
+  if (!trialTimeIsUp(run, now)) return null;
   await abandonOpenRun(run);
   return new Set(run.form.sections.flatMap((s) => s.questionIds));
 }
 
 /** Starts the section's next round, resumes the open one while its time lasts, or sets an
  *  expired, unsubmitted one aside and starts the next. */
-export async function startTimeTrial(clerkId: string, rawSection: string): Promise<RunView> {
+export async function startTimeTrial(
+  clerkId: string,
+  rawSection: string,
+  /** Made ready behind its placard: the clock waits for Start (beginTrial). */
+  wait = false
+): Promise<RunView> {
   const section = trialSectionSchema.parse(rawSection);
   // what does not wait on the plan is read beside the open run (speed pass, 2026-12-03); the open
   // run still wins, and the plan's limit is met only after it
@@ -165,7 +235,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
   if (open) {
     const responses = await loadResponses(open.id);
     const setAside = await abandonStaleTrial(open, responses);
-    if (!setAside) return buildView(open, responses);
+    if (!setAside) return openView(open, responses);
     looked = setAside;
   }
   const access = await accessRead;
@@ -210,6 +280,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
       title: "Time trial",
       grading: "end",
       trial: standing,
+      ...(wait ? { waiting: true as const } : {}),
       // the portal's coins and ending (src/lib/play)
       play: {
         mode: "trial",
@@ -301,7 +372,7 @@ async function recordRound(run: RunRecord, trial: TrialRoundResult) {
     .order("scheduled_for", { ascending: true })
     .limit(1);
   const assignmentId = (assigned?.[0]?.id as string | undefined) ?? null;
-  // time_trial_runs keeps "goal" as the tightest pace the trials aim for (0.75x), so its
+  // time_trial_runs keeps "goal" as the tightest pace the trials aim for (0.8x), so its
   // next_target >= goal check holds for every round.
   const { error } = await db.from("time_trial_runs").insert({
     student_id: run.studentId,

@@ -1,8 +1,9 @@
 /*
  * The parent portal's Messages, as plain data (founder, 2026-11-12): the tutor's notes read like
  * an inbox, each with a glance at that week's practice so a parent can compare one session's note
- * with the last, and one conversation with the Karman Prep team for questions and requests (miss
- * a class, move a session, book a 1:1). Pure, so it is unit-tested; the database lives in
+ * with the last, and one conversation with the Karman Prep team for questions and a class that will
+ * be missed. A Private session is booked, moved and canceled in the tutor's calendar instead
+ * (src/app/dashboard/parent/_portal/BookSheet.tsx). Pure, so it is unit-tested; the database lives in
  * ./messages.ts.
  */
 import { z } from "zod";
@@ -10,20 +11,16 @@ import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 
 export const MESSAGE_KINDS = ["message", "miss_class", "move_session", "book_session"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+/** What a parent sends now. The other two are requests from before parents booked for themselves
+ *  (2026-12-23), still read in old conversations. */
+export const SEND_KINDS = ["message", "miss_class"] as const satisfies readonly MessageKind[];
+export type SendKind = (typeof SEND_KINDS)[number];
 
 export const KIND_LABEL: Record<MessageKind, string> = {
   message: "Message",
-  miss_class: "Can't make a class",
+  miss_class: "Can't make it",
   move_session: "Move a session",
-  book_session: "Book a 1:1",
-};
-
-/** What the parent picks in the form, and the hint under it. */
-export const KIND_HINT: Record<MessageKind, string> = {
-  message: "Anything about your student's prep, plan or billing.",
-  miss_class: "Tell us which class your student will miss. The recording stays in Sessions.",
-  move_session: "Pick the session and tell us when would work better.",
-  book_session: "Tell us the days and times that suit you. We'll find a tutor and confirm.",
+  book_session: "Book a session",
 };
 
 /** The team's assistant (a paid model call) reads a family's thread after each parent message, at most
@@ -35,12 +32,12 @@ export const ASSISTANT_READS_PER_DAY = 12;
 export const assistantMayRead = (sentToday: number) => sentToday <= ASSISTANT_READS_PER_DAY;
 
 /** The kinds that are about one booked session. */
-export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class", "move_session"]);
+export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class"]);
 
 export const sendMessageInput = z
   .object({
     studentId: z.string().uuid(),
-    kind: z.enum(MESSAGE_KINDS),
+    kind: z.enum(SEND_KINDS),
     sessionId: z
       .string()
       .uuid()

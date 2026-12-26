@@ -1,0 +1,472 @@
+/*
+ * Today (Today.tsx, NextBanner.tsx, AttendSheet.tsx). The page is the student's Homework
+ * (homework.module.css): its banner, its ring, its tinted rows. Here is only what a tutor's day adds:
+ * a color for each sort of work, the painted place in the banner, and the class register.
+ */
+.today {
+  --attend: #22c36b;
+  --status: #8b7bff;
+  --chat: #2f8bff;
+  --flag: #ff3d9a;
+  --work: #ff8a1f;
+  --setup: #8d8a96;
+  display: grid;
+  gap: 12px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* the list's name starts where its rows do: there are no arrows to center it between */
+.today section > header {
+  justify-content: flex-start;
+  padding-left: 6px;
+  text-align: left;
+}
+
+/* where the banner will be, before the tutor's clock is known */
+.blank {
+  grid-column: 1 / -1;
+  min-height: 176px;
+}
+
+/* ---- the banner: the session's own painted place ---- */
+.today .next.next {
+  min-height: 176px;
+  padding: 20px 24px;
+  color: #fffdf8;
+  background: #2b3260;
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+
+/* the same shade by day and by night: the words are always light, the picture is what changes */
+.today .next.next::after {
+  background: linear-gradient(
+    90deg,
+    rgb(6 8 24 / 0.76),
+    rgb(6 8 24 / 0.42) 46%,
+    rgb(6 8 24 / 0.62)
+  );
+}
+
+.scene {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nextWords {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.today .next.next h2 {
+  font: 400 32px/1.1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.01em;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.nextWords p {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* the skills to teach: their place is kept while they are read, so nothing moves when they arrive */
+.lessons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 30px;
+  margin-top: 4px;
+}
+
+.lessons li {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--kind) 44%, rgb(10 12 34 / 0.5));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
+  font-size: 13px;
+  font-weight: 600;
+  animation: rise 0.34s var(--out) both;
+}
+
+.lessons li:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.lessons li:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.nextEnd {
+  display: grid;
+  justify-items: end;
+  gap: 14px;
+}
+
+.nextEnd .nextGo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* a quiet button on the picture: light in both modes, as its words are */
+.today .nextGo .onPicture {
+  background: rgb(10 12 34 / 0.34);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
+  color: #fffdf8;
+}
+
+.today .nextEnd [class*="clock"] > span {
+  background: rgb(10 12 34 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
+}
+
+.nowOn {
+  font: 400 26px/1.1 var(--font-serif);
+}
+
+/* ---- the ring's number, and its check once the day is done ---- */
+.ringN {
+  font: 400 60px/1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+  animation: rise 0.34s var(--out) both;
+}
+
+/* in the ring's middle: the ring's own drawing lies over the whole of it (homework.module.css) */
+.today .ringTick {
+  position: static;
+  fill: none;
+  stroke: var(--mixed);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ringTick path {
+  stroke-dasharray: 1;
+  animation: draw 0.6s var(--out) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- the sessions after the next, and students who are slipping ---- */
+.coming,
+.slips {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+
+.coming {
+  margin-top: 8px;
+}
+
+.slips {
+  margin-top: 6px;
+}
+
+.coming h3,
+.slips h3 {
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.today .soon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background var(--t-ui, 0.2s) var(--out);
+}
+
+.soon > span:not([aria-hidden]) {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.soon b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soon small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.week {
+  align-self: end;
+  justify-self: stretch;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* the sessions hang from the ring; Schedule sits at the panel's foot */
+@media (min-width: 960px) and (hover: hover) {
+  .today .glance {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+}
+
+/* no day before and day after beside it here, as a student's Homework has: the name sits at the left */
+.today .waitHead h2 {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* ---- a piece of work ---- */
+.today .task {
+  --kind: var(--setup);
+}
+
+.today .task[data-task="attend"] {
+  --kind: var(--attend);
+}
+
+.today .task[data-task="status"] {
+  --kind: var(--status);
+}
+
+.today .task[data-task="chat"] {
+  --kind: var(--chat);
+}
+
+.today .task[data-task="flag"] {
+  --kind: var(--flag);
+}
+
+.today .task[data-task="homework"] {
+  --kind: var(--work);
+}
+
+.task small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+}
+
+.left {
+  flex: none;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.left[data-late] {
+  padding: 5px 10px;
+  border-radius: 13px;
+  background: #e5484d;
+  color: #fff;
+}
+
+.taskGo {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* each picture's one moving part, when its row is pointed at */
+@media (hover: hover) and (pointer: fine) {
+  .today .soon:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  .task:hover [data-icon] [data-part] {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: nudge 0.5s var(--out);
+  }
+
+  .task:hover [data-icon="flag"] [data-part] {
+    transform-origin: 0 50%;
+    animation-name: wave;
+  }
+}
+
+@keyframes nudge {
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes wave {
+  35% {
+    transform: scaleX(0.82) skewY(4deg);
+  }
+
+  70% {
+    transform: scaleX(1.05) skewY(-2deg);
+  }
+}
+
+/* ---- the class register, in its sheet ---- */
+.sheetLine {
+  font-size: 16px;
+}
+
+.who {
+  display: grid;
+  gap: 6px;
+}
+
+.who button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #22c36b 26%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  text-align: left;
+  transition: background var(--t-ui, 0.2s) var(--out);
+}
+
+.who button[aria-pressed="true"] {
+  background: color-mix(in srgb, #e5484d 38%, transparent);
+}
+
+.who button > span:not([aria-hidden]) {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.who b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.who small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.who i {
+  flex: none;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.sheetGo {
+  width: 100%;
+}
+
+/* ---- a phone ---- */
+@media (max-width: 959px) {
+  .today .next.next {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .today .next.next::after {
+    background: linear-gradient(180deg, rgb(6 8 24 / 0.7), rgb(6 8 24 / 0.6));
+  }
+
+  .today .next.next h2 {
+    font-size: 26px;
+  }
+
+  /* what is waiting comes right under the ring: the week is a press away in the bar */
+  .glance .coming,
+  .today .glance .week {
+    display: none;
+  }
+
+  .nextEnd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .today .nextEnd [class*="clock"] {
+    margin-left: 0;
+  }
+
+  .today .nextEnd [class*="clock"] > span {
+    min-width: 46px;
+  }
+
+  .today .ringN {
+    font-size: 76px;
+  }
+}
+
+@media (max-width: 619px) {
+  /* the words keep the row's width; the buttons sit under them, at the right */
+  .today .task[data-two] {
+    flex-wrap: wrap;
+  }
+
+  .today .task[data-two] > span {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .today .task[data-two] .taskGo {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lessons li,
+  .ringN,
+  .ringTick path {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .task:hover [data-icon] [data-part] {
+    animation: none;
+  }
+}

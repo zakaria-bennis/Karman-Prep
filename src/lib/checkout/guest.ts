@@ -23,9 +23,10 @@ import { alertUntilSent } from "@/lib/billing/alerts";
 import type Stripe from "stripe";
 import { z } from "zod";
 import { trackServer } from "@/lib/analytics/server";
-import { FROM, resend } from "@/lib/integrations/resend/client";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { isSubscriptionPlan } from "@/lib/integrations/stripe/prices";
+import { finishSetup } from "@/lib/mail/parent";
+import { sendMail } from "@/lib/mail/send";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { ONE_TIME_PLAN_IDS, SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -203,23 +204,9 @@ async function endLater(checkoutId: string, end: () => Promise<string[]>): Promi
  */
 export async function sendFinishEmail(session: Stripe.Checkout.Session): Promise<void> {
   const to = session.customer_details?.email;
-  if (!to || !process.env.RESEND_API_KEY || session.metadata?.claimedBy) return;
+  if (!to || session.metadata?.claimedBy) return;
   try {
-    await resend.emails.send({
-      from: FROM,
-      to,
-      subject: "Your Karman plan is paid. One step left",
-      text: [
-        "Thank you. Your payment went through.",
-        "",
-        "One step is left: make your account, or sign in, so your plan opens. This link is yours:",
-        `${appUrl()}${donePath(session.id)}`,
-        "",
-        "It works for one account. If you already finished, you can ignore this email.",
-        "",
-        "Karman Prep",
-      ].join("\n"),
-    });
+    await sendMail(to, finishSetup({ url: `${appUrl()}${donePath(session.id)}` }));
   } catch (e) {
     console.error("[checkout] finish email failed", e);
   }

@@ -8,100 +8,42 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
-import { KINDS, SORTS, type Sort, type Work } from "./homeworkData";
-import { calm, cut, finish, stir, two } from "./homeworkMotion";
+import { KINDS, SORTS, type Work } from "./homeworkData";
+import { calm, cut, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
+import { BIG, LeadStart, TIME } from "./LeadStart";
+import { DAILY_MINUTES } from "./nextTask";
+import { StartArrow } from "./StartArrow";
+import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
 import { usePortalData } from "./portalData";
+import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
+import { openTrialOffer } from "./trial/offerStore";
 import { fullLengthTest } from "@/lib/student/quiz-routes";
-
-/** A small picture for each sort of work, so its name need not be written. */
-export function SortIcon({ sort }: { sort: Sort }) {
-  return (
-    <svg
-      className={styles.sort}
-      fill="none"
-      stroke="currentColor"
-      data-move={sort}
-      viewBox="0 0 28 28"
-      width="28"
-      height="28"
-      aria-hidden="true"
-    >
-      {sort === "skill" && (
-        // the four squares of a skill's level
-        <>
-          <rect x="4" y="4" width="8.500" height="8.500" rx="2.500" data-fill />
-          <rect x="15.500" y="4" width="8.500" height="8.500" rx="2.500" data-fill />
-          <rect x="4" y="15.500" width="8.500" height="8.500" rx="2.500" data-fill />
-          <rect x="15.500" y="15.500" width="8.500" height="8.500" rx="2.500" />
-        </>
-      )}
-      {sort === "cards" && (
-        <>
-          <rect x="8" y="4" width="14" height="18" rx="3" transform="rotate(10 15 13)" />
-          <g data-part="card">
-            <rect x="5" y="6" width="14" height="18" rx="3" data-fill />
-            <path d="M9 12h6M9 16h4" />
-          </g>
-        </>
-      )}
-      {sort === "trial" && (
-        <>
-          <circle cx="14" cy="16" r="9" />
-          <path d="M11 3.500h6M14 3.500V7" />
-          <path d="M14 16V10.500" data-part="hand" />
-        </>
-      )}
-      {sort === "lesson" && (
-        // an open book
-        <path d="M14 8C11 5.500 7.500 5 4 5.500V21c3.500-.5 7 0 10 2.500C17 21 20.500 20.500 24 21V5.500C20.500 5 17 5.500 14 8ZM14 8v15.500" />
-      )}
-      {sort === "endless" && (
-        <path d="M14 14c-2.500-3.500-4.500-5-6.500-5a5 5 0 0 0 0 10c2 0 4-1.500 6.500-5s4.500-5 6.500-5a5 5 0 0 1 0 10c-2 0-4-1.500-6.500-5Z" />
-      )}
-      {sort === "strategy" && (
-        <>
-          {/* a compass, for a strategy quiz: marks round its edge for the eight directions (the four
-              main ones longer) */}
-          <circle cx="14" cy="14" r="11" />
-          <path d="M14 3v3M14 22v3M3 14h3M22 14h3" />
-          <path
-            d="M6.200 6.200l1.300 1.300M21.800 6.200l-1.300 1.300M6.200 21.800l1.300-1.300M21.800 21.800l-1.300-1.300"
-            strokeWidth="1.200"
-          />
-          {/* the needle: two arrowheads joined at the middle, red toward north, blue toward south */}
-          <g data-part="needle">
-            <g transform="rotate(28 14 14)" stroke="none">
-              <path d="M14 5.500L16.800 14H11.200Z" fill="#ff5a4f" />
-              <path d="M14 22.500L11.200 14H16.800Z" fill="#4f9dff" />
-            </g>
-          </g>
-        </>
-      )}
-    </svg>
-  );
-}
-
-/** Where the plan's locked tasks lead: the plans, where a first Pro plan starts with its free trial. */
-const TRIAL = "/dashboard/student?page=account&folder=plan";
+import { about } from "@/lib/study-plan/summary";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
- *  Start button. Until each activity has a screen of its own, Start finishes the piece, so the
- *  finishing can be looked at. The week's small pieces have no button. */
+ *  Start button. Started and left, it stays where it was and says how far they got. It leaves the list
+ *  only once it is done (Homework.tsx, `settle`). The week's small pieces have no button. */
 export function Item({
   work,
   small = false,
   quiet = false,
-  onFinish,
+  begun,
+  midway = false,
+  onStart,
 }: {
   work: Work;
   small?: boolean;
   /** Something else comes first today: its Start is the plain button. */
   quiet?: boolean;
-  onFinish?: (id: string) => void;
+  /** Started and left: how far they got. */
+  begun?: Begun;
+  /** Started and left, with nothing to count (a lesson). */
+  midway?: boolean;
+  onStart?: (id: string) => void;
 }) {
   const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[work.state];
   // a signed-in student's piece with nowhere to go yet (scheduled by the tutor, not unlocked) waits:
@@ -109,7 +51,7 @@ export function Item({
   const real = usePortalData() !== null;
   const task = work.task;
   // a day still to come on the study plan is a forecast: nothing to press yet
-  const planned = task && !onFinish;
+  const planned = task && !onStart;
   const waits = real && !work.review && !(work as Partial<RealWork>).href && (!task || planned);
   const open = (work.state === "todo" || work.state === "missing") && !waits;
   const done = work.state === "done";
@@ -120,12 +62,13 @@ export function Item({
         data-kind={work.kind}
         data-state={work.state}
         data-small={small || undefined}
+        data-work={work.id}
         onPointerEnter={(e) => e.pointerType === "mouse" && stir(e.currentTarget)}
       >
         <SortIcon sort={work.sort} />
         <span>
           <b>{work.name}</b>
-          {!small && <small>{work.much}</small>}
+          {!small && <small>{begun ? `${begun.answered} of ${begun.total}` : work.much}</small>}
           <span className={styles.said}>
             {SORTS[work.sort]}, {KINDS[work.kind]}
             {state && `, ${state}`}
@@ -172,29 +115,28 @@ export function Item({
         )}
         {/* on Free, after the plan's first days: the trial opens the rest */}
         {open && !small && task?.locked && (
-          <a
-            className={`${kit.quiet} ${styles.begin}`}
-            href={TRIAL}
-            aria-label={`Unlock ${work.name}`}
-          >
-            Unlock
-          </a>
-        )}
-        {open && !small && onFinish && !task?.locked && (
           <button
             type="button"
-            className={quiet ? kit.quiet : kit.go}
-            aria-label={`Start ${work.name}`}
+            className={`${kit.quiet} ${styles.begin}`}
+            aria-label={`Unlock ${work.name}`}
+            onClick={() => openTrialOffer("lock")}
+          >
+            Unlock
+          </button>
+        )}
+        {open && !small && onStart && !task?.locked && (
+          <button
+            type="button"
+            className={quiet ? kit.quiet : `${kit.go} ${kit.start}`}
+            aria-label={`${begun || midway ? "Keep going with" : "Start"} ${work.name}`}
             onClick={(e) => {
-              const piece = e.currentTarget.closest<HTMLElement>("[data-kind]");
-              if (!piece) return;
-              stir(piece);
-              e.currentTarget.disabled = true;
-              e.currentTarget.setAttribute("aria-busy", "true");
-              finish(piece, () => onFinish(work.id));
+              const piece = e.currentTarget.closest("[data-kind]");
+              if (piece) stir(piece);
+              onStart(work.id);
             }}
           >
-            Start
+            {begun || midway ? "Keep going" : "Start"}
+            {!quiet && <StartArrow />}
           </button>
         )}
         {/* a finished piece can be gone over again: its mistakes are looked at from here */}
@@ -217,13 +159,23 @@ export function Item({
 
 /** Today's Daily 10, when it is not yet done: a card of its own at the head of the day, glowing
  *  orange like hot metal, with embers rising through it (his reference: the Nuclear Fallout finish
- *  in Call of Duty: Mobile), ten dots that light in a wave, and Start on it. */
-export function DailyTen({ onStart }: { onStart: () => void }) {
+ *  in Call of Duty: Mobile), ten dots that light in a wave, and Start on it. Left half way, the dots
+ *  already answered stay lit and it says how many. */
+export function DailyTen({
+  onStart,
+  begun,
+  big = false,
+}: {
+  onStart: () => void;
+  begun?: Begun;
+  /** It is the first thing left today: the big card, with the one bright Start (LeadStart.tsx). */
+  big?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current || calm()) return;
     // ten dots light in a wave, one after another, once, and rest
-    const wave = gsap.to(ref.current.querySelectorAll("[data-dot]"), {
+    const wave = gsap.to(ref.current.querySelectorAll("[data-dot]:not([data-lit])"), {
       keyframes: [
         { y: -6, scale: 1.25, opacity: 1, duration: 0.3, ease: "power2.out" },
         { y: 0, scale: 1, opacity: 0.55, duration: 0.5, ease: "bounce.out" },
@@ -256,8 +208,9 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
       rises.forEach((r) => r.kill());
     };
   }, []);
+  const begin = begun ? "Keep going with the Daily 10" : "Start the Daily 10";
   return (
-    <div ref={ref} className={styles.daily} data-in>
+    <div ref={ref} className={`${styles.daily} ${big ? BIG : ""}`} data-work="daily" data-in>
       {/* molten light that flows, and embers that rise through it */}
       <span className={styles.molten} aria-hidden="true" />
       {Array.from({ length: 9 }, (_, n) => (
@@ -270,25 +223,29 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
         />
       ))}
       <p>
-        <b>Daily 10</b>
+        <b>
+          Daily 10{" "}
+          {(begun || big) && (
+            <small className={big ? TIME : undefined}>
+              {begun ? `${begun.answered} of ${begun.total}` : `${about(DAILY_MINUTES)} min`}
+            </small>
+          )}
+        </b>
         <span className={styles.dots} aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} data-dot />
+          {Array.from({ length: begun?.total ?? 10 }, (_, i) => (
+            <i key={i} data-dot data-lit={(begun && i < begun.answered) || undefined} />
           ))}
         </span>
       </p>
-      <button
-        type="button"
-        className={kit.go}
-        aria-label="Start the Daily 10"
-        onClick={(e) => {
-          e.currentTarget.disabled = true;
-          if (ref.current) finish(ref.current, onStart);
-          else onStart();
-        }}
-      >
-        Start
-      </button>
+      {big ? (
+        <LeadStart label={begin} onStart={onStart}>
+          {begun ? "Keep going" : "Start"}
+        </LeadStart>
+      ) : (
+        <button type="button" className={kit.quiet} aria-label={begin} onClick={onStart}>
+          {begun ? "Keep going" : "Start"}
+        </button>
+      )}
     </div>
   );
 }
@@ -375,18 +332,24 @@ export function ExamBanner({
         />
       </span>
       {/* a phone has room for the short name only */}
-      <h2>
-        <span className={styles.long}>Full-length exam</span>
-        <span className={styles.short}>Exam</span> {number}
-      </h2>
+      <div className={styles.examWords}>
+        <h2>
+          <span className={styles.long}>Full-length exam</span>
+          <span className={styles.short}>Exam</span> {number}
+        </h2>
+        {early && <ExamDue due={due} now={now} />}
+      </div>
       {early ? (
-        <ExamDue
-          due={due}
-          now={now}
-          onStart={() => {
+        // an exam on the plan is never locked: it can be started before its day
+        <button
+          type="button"
+          className={`${kit.quiet} ${styles.early}`}
+          onClick={() => {
             if (real) window.location.assign(fullLengthTest(number).path);
           }}
-        />
+        >
+          Start anyway
+        </button>
       ) : over ? (
         <p className={styles.over}>Done</p>
       ) : open ? (

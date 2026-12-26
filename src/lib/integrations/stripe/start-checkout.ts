@@ -21,6 +21,8 @@ import {
 } from "./client";
 import { findStripePrice, isSubscriptionPlan } from "./prices";
 import { createCheckoutBodySchema } from "./schemas";
+import { isPayer } from "@/lib/billing-portal/stripe";
+import { openRenewal } from "@/lib/checkout/one-checkout";
 import { isPackage, planPayPath, planPayReturnUrl } from "@/lib/checkout/plan-pay";
 import { createAdminClient } from "@/lib/supabase/server";
 import { trackServer } from "@/lib/analytics/server";
@@ -264,9 +266,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     };
   }
 
+  // the customer an earlier plan was billed to, when it is this account's own: one a parent paid for
+  // (checkout/parent-pay.ts) is the parent's customer, and their card is never offered to the student
+  const billed = subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id ?? null;
+  const own = billed ? await isPayer(billed, { clerkId: userId, email }).catch(() => false) : false;
   const customerId =
-    subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id ??
-    (await getOrCreateCustomer(userId, email, customerSearch, nameOf(me))).id;
+    billed && own
+      ? billed
+      : (await getOrCreateCustomer(userId, email, customerSearch, nameOf(me))).id;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const plan = spec.planId;
@@ -274,7 +281,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A student's renewing plan is paid on our own page, like a cohort seat (founder, 2026-11-26), not
   // on Stripe's, and so is a private package bought without a call (founder, 2026-11-28). The
   // address is a path on this site.
+  // free days once, on an account's first plan: one that held a plan before pays today
+  const trialDays = plan === PRO_PLAN.id && !subs?.length ? PRO_TRIAL.days : 0;
+  // a renewing plan already open in another tab is paid there or here, never twice (one-checkout.ts)
+  const already = isSubscriptionPlan(plan)
+    ? await openRenewal({ customerId, userId, spec, trialDays })
+    : null;
   if ((isSubscriptionPlan(plan) && !forTutors) || isPackage(plan)) {
+    if (already) return { ok: true, url: planPayPath(already.id) };
     const own = await createPlanPaySession({
       customerId,
       spec,
@@ -283,12 +297,12 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       receiptEmail: email,
       returnUrl: planPayReturnUrl(appUrl),
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
-      // free days once, on an account's first plan: one that held a plan before pays today
-      ...(plan === PRO_PLAN.id && !subs?.length ? { trialDays: PRO_TRIAL.days } : {}),
+      ...(trialDays ? { trialDays } : {}),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };
   }
+  if (already?.url) return { ok: true, url: already.url };
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
   // read says nothing rather than stop the payment (the plan still ends once it is paid)
   const notice = await endsOnPaymentLine(student, plan).catch(() => null);

@@ -1,0 +1,141 @@
+/* The next workshop, over the list (Workshops.tsx): what it is, the clock to it, who is coming. */
+.next.next {
+  display: grid;
+  gap: 16px 40px;
+  align-items: center;
+  padding: calc(var(--pad) * 1.5);
+}
+
+.what {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.what small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.what h2 {
+  font: 400 30px/1.15 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+
+.what p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.count {
+  display: flex;
+  gap: 8px;
+}
+
+.count > div {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 72px;
+  height: 84px;
+  padding: 0 12px;
+  border-radius: var(--r-lens);
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.count dd {
+  font: 400 36px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.count dt {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  justify-content: start;
+  gap: 4px 8px;
+}
+
+.who > b {
+  font: 400 36px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.who > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.who ul {
+  display: flex;
+  grid-column: 1 / -1;
+}
+
+/* letters laid over each other, each with a rim of the glass so they stay apart */
+.who li + li {
+  margin-left: -8px;
+}
+
+.names {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.names > ul {
+  width: 100%;
+}
+
+.names h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.reads {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.next ~ * span[data-off] {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+/* a tablet: the clock and who is coming at the right of what it is */
+@media (min-width: 700px) and (max-width: 959px) {
+  .next.next {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .what {
+    grid-row: 1 / 3;
+  }
+}
+
+@media (min-width: 960px) {
+  .next.next {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+
+@media (max-width: 699px) {
+  .what h2 {
+    font-size: 24px;
+  }
+
+  .count > div {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

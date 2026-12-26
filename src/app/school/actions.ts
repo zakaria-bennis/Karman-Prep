@@ -137,10 +137,27 @@ const assignSchema = z
     kind: z.enum(SCHOOL_HOMEWORK_KINDS),
     targetId: z.string().trim().max(120).nullable(),
     dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date."),
+    /** Only these students of the one class picked; left out, the whole class. */
+    seatIds: z.array(uuid).min(1, "Pick a student.").max(200).nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => !v.seatIds || v.classIds.length === 1, "Pick students from one class.");
 
-/** Assigns one piece of work to one or more classes at once. */
+/** The students in these active seats of one class (users.id), or null when any seat is not in it. */
+async function studentsIn(classId: string, seatIds: readonly string[]): Promise<string[] | null> {
+  const want = [...new Set(seatIds)];
+  const { data, error } = await untypedAdmin()
+    .from("school_seats")
+    .select("id, student_user_id")
+    .eq("class_id", classId)
+    .in("id", want)
+    .is("removed_at", null);
+  if (error) throw error;
+  const rows = (data ?? []) as { id: string; student_user_id: string }[];
+  return rows.length === want.length ? [...new Set(rows.map((r) => r.student_user_id))] : null;
+}
+
+/** Assigns one piece of work to one or more classes at once, or to a few students of one class. */
 export async function assignWork(input: z.input<typeof assignSchema>): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
@@ -156,6 +173,16 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
   const mine = new Map((await visibleClasses(ctx)).map((c) => [c.id, c]));
   const classes = [...new Set(classIds)].map((id) => mine.get(id));
   if (classes.some((c) => !c)) return fail("That class was not found.");
+  let few: string[] | null = null;
+  if (parsed.data.seatIds) {
+    try {
+      few = await studentsIn(classes[0]!.id, parsed.data.seatIds);
+    } catch (e) {
+      console.error("[school] assign could not read the students", e);
+      return fail("We couldn't assign it. Try again.");
+    }
+    if (!few) return fail("Those students are not in this class.");
+  }
   const { error } = await untypedAdmin()
     .from("school_assignments")
     .insert(
@@ -167,6 +194,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
         target_id: targetId,
         title,
         due_on: dueOn,
+        ...(few ? { student_user_ids: few } : {}),
       }))
     );
   if (error) {
@@ -174,10 +202,14 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
     return fail("We couldn't assign it. Try again.");
   }
   refresh();
-  const to = classes.length === 1 ? classes[0]!.name : `${classes.length} classes`;
+  const to = few
+    ? `${few.length} ${few.length === 1 ? "student" : "students"}`
+    : classes.length === 1
+      ? classes[0]!.name
+      : `${classes.length} classes`;
   return {
     ok: true,
-    message: `${title} is on ${to}'s Homework, due ${formatLongDate(dueOn).replace(/, \d{4}$/, "")}.`,
+    message: `Sent to ${to}, due ${formatLongDate(dueOn).replace(/, \d{4}$/, "")}.`,
   };
 }
 
@@ -244,7 +276,7 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
   } | null;
   // The seat is removed, so the student has left: that is what the teacher is told. The two steps
   // after it are reported truthfully in the logs, never as a failed removal: ending the school's
-  // Practice plan (if it fails, the plan still ends at the school's paid-until date: plan-bridge.ts),
+  // Pro (if it fails, the plan still ends at the school's paid-until date: plan-bridge.ts),
   // and the yearly seat count in Stripe (if it fails, the removed seat is not billed: nothing
   // prorates, and the renewal notice syncs the count again before any charge: seat-sync.ts).
   if (student) {
@@ -322,7 +354,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   );
   const skipped = new Set(rows.map((r) => r.student_user_id).filter((id) => !claimed.has(id)));
   const go = rows.filter((r) => claimed.has(r.student_user_id));
-  if (!go.length) return { ok: true, message: "Already nudged today. One a day keeps it kind." };
+  if (!go.length) return { ok: true, message: "Already nudged today. You can send one a day." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
     ? `${a.title} is due ${formatLongDate(a.due_on).replace(/, \d{4}$/, "")}.`

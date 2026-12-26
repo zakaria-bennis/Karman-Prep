@@ -1,6 +1,6 @@
 /*
  * The flashcards (Flashcards.tsx), on the Library's glass (library.module.css). One column, like Quizlet's:
- * the set picker, the pack, one big card (a lens on the glass, lit from
+ * the set picker, one big card (a lens on the glass, lit from
  * above, turned over in 3D), then Back, the count and Next. On a computer it fits the screen.
  */
 .page {
@@ -11,7 +11,7 @@
 
 .stage {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 16px;
   width: min(100%, 880px);
   min-height: 0;
@@ -60,42 +60,67 @@
   opacity: 1;
 }
 
-/* ---- the pack, an arrow either side ---- */
-.packs {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.packs p {
-  min-width: 13ch;
-  margin: 0;
-  font-size: 17px;
-  font-weight: 650;
+/* ---- the end of a pack, in the card's place ---- */
+.over {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 28px;
+  min-height: 340px;
+  padding: 24px;
   text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
-.packs button {
+.over h2 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* it only takes the focus so a keyboard goes on from here */
+.over h2:focus,
+.over h2:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 620px);
+}
+
+.others p {
+  flex: 1 0 100%;
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.others button {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 22px;
+  border-radius: 14px;
+  background: var(--hover);
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
-.packs button:disabled {
-  cursor: default;
-  opacity: 0.3;
-}
-
-.packs svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.others button[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--go);
 }
 
 /* ---- the card ---- */
@@ -233,14 +258,14 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
-  font-size: 15px;
+  gap: 8px;
+  font-size: 22px;
 }
 
 .type b,
 .type span {
-  padding: 5px 12px;
-  border-radius: 14px;
+  padding: 8px 18px;
+  border-radius: 22px;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-weight: 600;
 }

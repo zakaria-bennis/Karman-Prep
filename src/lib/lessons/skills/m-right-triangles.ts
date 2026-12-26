@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-right-triangles",
-  tests:
-    "Finding a missing side of a right triangle with the Pythagorean theorem or the special right triangle patterns.",
   spot: "A right-angle square in a figure, a ladder, ramp or diagonal, or angles of 45° or 30° and 60° with one side given.",
-  idea: [
-    "The **hypotenuse** is the longest side of a right triangle. It sits across from the right angle. The other two sides are the legs.",
-    "The **Pythagorean theorem** says leg squared plus leg squared equals hypotenuse squared. To find the hypotenuse, add the squares. To find a leg, subtract.",
-    "Two **special right triangles** have fixed side patterns, given on the reference sheet. With 45-45-90 or 30-60-90 angles, one side gives you the other two with no squaring.",
-  ],
   rules: [
     "$a^2 + b^2 = c^2$",
     "45-45-90: $x,\\ x,\\ x\\sqrt{2}$",
@@ -30,76 +23,29 @@ const lesson: Lesson = {
       "Take the square root, and match the form of the choices.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Missing leg",
-      problem:
-        "A 13-foot ladder leans against a wall. Its foot is 5 feet from the wall. How high up the wall does the ladder reach?",
-      figure: {
-        kind: "triangle",
-        angles: [22.62, 67.38, 90],
-        sides: ["5", "h", "13"],
-        highlight: [2],
-      },
-      steps: [
-        {
-          say: "The wall meets the ground at a right angle. The ladder is across from it, so the ladder is $c$.",
-          show: "$c = 13$",
-        },
-        {
-          say: "The height is a leg, so subtract the squares.",
-          show: "$h^2 = 13^2 - 5^2 = 169 - 25 = 144$",
-        },
-        { say: "Take the square root.", show: "$h = 12$" },
-      ],
-      answer: "$12$ feet",
-      checkIn: {
-        text: "A 17-foot ladder leans against a wall. Its foot is 8 feet from the wall. How high up the wall does the ladder reach, in feet?",
-        choices: ["$15$", "$\\sqrt{353}$", "$225$", "$9$"],
-        right: 0,
-        why: "The ladder is across from the right angle, so it is $c$. The height is a leg: $h^2 = 17^2 - 8^2 = 289 - 64 = 225$, so $h = 15$. 225 is the **Forgetting the root** trap, and $\\sqrt{353}$ adds the squares, the **Adding for a leg** trap.",
-        twin: {
-          text: "A 10-foot ladder leans against a wall. Its foot is 6 feet from the wall. How high up the wall does the ladder reach, in feet?",
-          choices: ["$\\sqrt{136}$", "$64$", "$8$", "$4$"],
-          right: 2,
-          why: "The ladder is across from the right angle, so it is $c$. The height is a leg: $h^2 = 10^2 - 6^2 = 100 - 36 = 64$, so $h = 8$. 64 is the **Forgetting the root** trap, and $\\sqrt{136}$ adds the squares, the **Adding for a leg** trap.",
-        },
+      text: "A 17-foot ladder leans against a wall. Its foot is 8 feet from the wall. How high up the wall does the ladder reach, in feet?",
+      choices: ["$15$", "$\\sqrt{353}$", "$225$", "$9$"],
+      right: 0,
+      why: "The ladder is across from the right angle, so it is $c$. The height is a leg: $h^2 = 17^2 - 8^2 = 289 - 64 = 225$, so $h = 15$. 225 is the **Forgetting the root** trap, and $\\sqrt{353}$ adds the squares, the **Adding for a leg** trap.",
+      twin: {
+        text: "A 10-foot ladder leans against a wall. Its foot is 6 feet from the wall. How high up the wall does the ladder reach, in feet?",
+        choices: ["$\\sqrt{136}$", "$64$", "$8$", "$4$"],
+        right: 2,
+        why: "The ladder is across from the right angle, so it is $c$. The height is a leg: $h^2 = 10^2 - 6^2 = 100 - 36 = 64$, so $h = 8$. 64 is the **Forgetting the root** trap, and $\\sqrt{136}$ adds the squares, the **Adding for a leg** trap.",
       },
     },
     {
-      title: "Special triangle",
-      problem:
-        "A right triangle has a $30^\\circ$ angle and a hypotenuse of 14. What is the length of the side across from the $60^\\circ$ angle?",
-      figure: {
-        kind: "triangle",
-        angles: [30, 60, 90],
-        sides: ["", "?", "14"],
-        angleLabels: ["30°", "60°", ""],
-      },
-      steps: [
-        {
-          say: "The angles are 30, 60 and 90, so use the pattern instead of squaring.",
-          show: "$x,\\ x\\sqrt{3},\\ 2x$",
-        },
-        { say: "The hypotenuse is $2x$.", show: "$2x = 14$, so $x = 7$" },
-        {
-          say: "The side across from 60° is the long leg, $x\\sqrt{3}$.",
-          show: "$7\\sqrt{3}$",
-        },
-      ],
-      answer: "$7\\sqrt{3}$",
-      tryFrom: 1,
-      checkIn: {
-        text: "A right triangle has a $30^\\circ$ angle and a hypotenuse of 10. What is the length of the side across from the $60^\\circ$ angle?",
-        choices: ["$5$", "$5\\sqrt{3}$", "$10\\sqrt{3}$", "$5\\sqrt{2}$"],
-        right: 1,
-        why: "The hypotenuse is $2x = 10$, so $x = 5$. The side across from 60° is the long leg, $x\\sqrt{3} = 5\\sqrt{3}$. 5 is the short leg, across from 30°: the **Swapped special sides** trap.",
-        twin: {
-          text: "A right triangle has a $30^\\circ$ angle and a hypotenuse of 18. What is the length of the side across from the $60^\\circ$ angle?",
-          choices: ["$9$", "$18\\sqrt{3}$", "$9\\sqrt{2}$", "$9\\sqrt{3}$"],
-          right: 3,
-          why: "The hypotenuse is $2x = 18$, so $x = 9$. The side across from 60° is the long leg, $x\\sqrt{3} = 9\\sqrt{3}$. 9 is the short leg, across from 30°: the **Swapped special sides** trap.",
-        },
+      text: "A right triangle has a $30^\\circ$ angle and a hypotenuse of 10. What is the length of the side across from the $60^\\circ$ angle?",
+      choices: ["$5$", "$5\\sqrt{3}$", "$10\\sqrt{3}$", "$5\\sqrt{2}$"],
+      right: 1,
+      why: "The hypotenuse is $2x = 10$, so $x = 5$. The side across from 60° is the long leg, $x\\sqrt{3} = 5\\sqrt{3}$. 5 is the short leg, across from 30°: the **Swapped special sides** trap.",
+      twin: {
+        text: "A right triangle has a $30^\\circ$ angle and a hypotenuse of 18. What is the length of the side across from the $60^\\circ$ angle?",
+        choices: ["$9$", "$18\\sqrt{3}$", "$9\\sqrt{2}$", "$9\\sqrt{3}$"],
+        right: 3,
+        why: "The hypotenuse is $2x = 18$, so $x = 9$. The side across from 60° is the long leg, $x\\sqrt{3} = 9\\sqrt{3}$. 9 is the short leg, across from 30°: the **Swapped special sides** trap.",
       },
     },
   ],
@@ -127,12 +73,6 @@ const lesson: Lesson = {
     ],
     type: ["sqrt(7^2 + 9^2)", "8sqrt(2)"],
     note: "Legs of 7 and 9 give 11.40175, but $8\\sqrt{2}$ shows 11.31371: close, and wrong. With 45-45-90 or 30-60-90 angles, the side patterns are faster by hand.",
-  },
-  check: {
-    text: "A right triangle has legs of 9 and 12. What is the length of its hypotenuse?",
-    choices: ["$3\\sqrt{7}$", "$15$", "$21$", "$225$"],
-    right: 1,
-    why: "Both sides given are legs, so add the squares: $81 + 144 = 225$, and $\\sqrt{225} = 15$. 225 is the **Forgetting the root** trap. 21 adds the legs without squaring. $3\\sqrt{7}$ subtracts the squares, which is only for finding a leg.",
   },
   quiz: [
     {

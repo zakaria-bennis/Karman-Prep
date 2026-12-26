@@ -7,9 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 let data: unknown = null;
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./portalData", () => ({
+  useSkills: () => ({ Math: [], "Reading and Writing": [] }),
   usePortalData: () => data,
+  useStreak: () => 0,
   useToday: () => new Date(2026, 11, 9),
 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
@@ -32,13 +35,17 @@ vi.mock("./equipped", () => ({
   useEquipped: () => ({ face: "fox", outfit: {} }),
   setEquipped: vi.fn(),
 }));
-vi.mock("./DailyStart", () => ({ DailyStart: () => null }));
+vi.mock("./play/warm", () => ({ useWarm: () => () => {} }));
 vi.mock("./HomeworkChallenge", () => ({
-  ChallengeBanner: () => null,
-  ChallengeCard: () => null,
   firstToday: () => false,
+  ChallengeFlight: () => null,
+  ChallengeCard: () => null,
 }));
-vi.mock("./homeworkMotion", () => ({ arrive: vi.fn(), useClock: () => Date.now() }));
+vi.mock("./homeworkMotion", () => ({
+  arrive: vi.fn(),
+  useClock: () => Date.now(),
+  useLate: () => false,
+}));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
@@ -54,6 +61,9 @@ const piece = {
   from: 0,
 };
 const homework = (work: unknown[], failed: boolean) => ({
+  planId: "cohort",
+  access: { questionsLeft: null },
+  today: { dailyDone: true, challengeDone: true, kept: null },
   homework: {
     work,
     classes: [],
@@ -65,7 +75,7 @@ const homework = (work: unknown[], failed: boolean) => ({
   },
   placementPending: false,
 });
-const draw = () => render(<Homework examOpen={false} intro={0} onTrail={() => {}} />);
+const draw = () => render(<Homework examOpen={false} onTrail={() => {}} />);
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

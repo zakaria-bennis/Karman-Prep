@@ -1,4 +1,4 @@
-// The admin portal's ten most-used pages (admin sweep, 2026-12-09), on a laptop (1440 wide) and on a
+// The admin portal's most-used pages (admin sweep, 2026-12-09), on a laptop (1440 wide) and on a
 // phone (390 wide, touch), as the seeded admin (playwright.config.ts: dev_seed_admin, in CI's own
 // database). Each page: shows its heading, scrolls no way sideways and logs no console error.
 // Read only: nothing here presses a button that writes, sends or charges.
@@ -8,6 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 const PAGES: Array<[string, string]> = [
   ["/admin", "Today"],
   ["/admin/people", "People"],
+  ["/admin/applications", "Applications"],
   ["/admin/money", "Money"],
   ["/admin/cohorts", "Classes"],
   ["/admin/private", "Private"],
@@ -16,7 +17,7 @@ const PAGES: Array<[string, string]> = [
   ["/admin/leads", "Leads"],
   ["/admin/settings", "Settings"],
 ];
-// the tenth: one person's page (the seeded Private student, "Mid Student")
+// and one person's page (the seeded Private student, "Mid Student")
 const PERSON_EMAIL = "dev-seed-mid@karman.local";
 
 // Console lines this check ignores, each impossible for a real admin on the live site:

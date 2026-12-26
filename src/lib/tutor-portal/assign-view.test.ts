@@ -23,7 +23,7 @@ const student = (
   open: [],
   ...over,
 });
-const weak = (id: string) => ({ id, name: "x", level: 1, students: null });
+const weak = (id: string) => ({ id, name: "x", students: null });
 
 describe("two letters for a person", () => {
   it("takes the first and the last name", () => {
@@ -42,18 +42,14 @@ describe("a student's weak spots", () => {
     const got = weakSpots({
       reinforce: [{ skillId: B.id }, { skillId: "not-a-skill" }],
       weakest: [{ skill: A.name }, { skill: B.name }, { skill: "Unknown" }],
-      levels: { [A.name]: { level: 2 } },
     });
     expect(got.map((s) => s.id)).toEqual([B.id, A.id]);
-    expect(got[1].level).toBe(2);
-    expect(got[0].level).toBeNull();
   });
 
   it("stops at the most it lists", () => {
     const got = weakSpots({
       reinforce: SKILLS72.slice(0, 9).map((s) => ({ skillId: s.id })),
       weakest: [],
-      levels: {},
     });
     expect(got).toHaveLength(5);
   });

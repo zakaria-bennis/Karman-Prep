@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-reading-data-displays",
-  tests:
-    "Reading values from dot plots, frequency tables, histograms and box plots, and using them to find a mean, a median or a range, or to compare two sets.",
   spot: "A chart or table of data: dots stacked over numbers, bars over ranges of values, or a box with whiskers, with a question about the mean, median, range or how many.",
-  idea: [
-    "In a **dot plot** or a frequency table, each value counts as many times as it appears. The number of data points is the number of dots, not the number of different values.",
-    "To find a mean, **weight** each value: multiply it by its count, add the products, and divide by the total count. For the median, count to the middle data point.",
-    "A **box plot** shows five numbers: minimum, first quartile, median, third quartile and maximum. It does not show the mean.",
-    "A **histogram** shows how many values fall in each bin, but not the exact values.",
-  ],
   rules: [
     "Mean: multiply, add, divide by the count",
     "Median: the middle data point, by count",
@@ -32,115 +24,59 @@ const lesson: Lesson = {
       "Mean: multiply each value by its count, add, and divide by the total.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Weighted mean",
-      problem:
-        "The dot plot shows how many books each student in a club read last month. What is the mean number of books read?",
+      text: "The dot plot shows how many goals each player on a team scored this season. What is the mean number of goals scored?",
       figure: {
         kind: "data",
         chart: "dot",
-        values: [0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4],
+        values: [0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4],
       },
-      steps: [
-        {
-          say: "Count the dots above each value. Each dot is one student.",
-          show: "$2 + 5 + 6 + 4 + 3 = 20$",
-        },
-        {
-          say: "Weight each value by its count, then add.",
-          show: "$0(2) + 1(5) + 2(6) + 3(4) + 4(3) = 41$",
-        },
-        { say: "Divide by the number of students.", show: "$\\frac{41}{20} = 2.05$" },
-      ],
-      answer: "$2.05$",
-      checkIn: {
-        text: "The dot plot shows how many goals each player on a team scored this season. What is the mean number of goals scored?",
-        figure: {
-          kind: "data",
-          chart: "dot",
-          values: [0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4],
-        },
-        choices: ["$2$", "$4$", "$2.5$", "$3$"],
-        right: 2,
-        why: "There are $1 + 3 + 5 + 7 + 4 = 20$ players. Weight each value by its count: $0(1) + 1(3) + 2(5) + 3(7) + 4(4) = 50$, and $\\frac{50}{20} = 2.5$. 2 is the **Averaging the labels** trap: it averages 0 to 4 and ignores the counts.",
-        twin: {
-          text: "The dot plot shows how many times each student in a group visited the library last week. What is the mean number of visits?",
-          figure: { kind: "data", chart: "dot", values: [1, 1, 2, 3, 3, 4, 4, 4, 4, 5] },
-          choices: ["$3.1$", "$3$", "$2$", "$4$"],
-          right: 0,
-          why: "There are $2 + 1 + 2 + 4 + 1 = 10$ students. Weight each value by its count: $1(2) + 2(1) + 3(2) + 4(4) + 5(1) = 31$, and $\\frac{31}{10} = 3.1$. 3 is the **Averaging the labels** trap: it averages 1 to 5 and ignores the counts.",
-        },
+      choices: ["$2$", "$4$", "$2.5$", "$3$"],
+      right: 2,
+      why: "There are $1 + 3 + 5 + 7 + 4 = 20$ players. Weight each value by its count: $0(1) + 1(3) + 2(5) + 3(7) + 4(4) = 50$, and $\\frac{50}{20} = 2.5$. 2 is the **Averaging the labels** trap: it averages 0 to 4 and ignores the counts.",
+      twin: {
+        text: "The dot plot shows how many times each student in a group visited the library last week. What is the mean number of visits?",
+        figure: { kind: "data", chart: "dot", values: [1, 1, 2, 3, 3, 4, 4, 4, 4, 5] },
+        choices: ["$3.1$", "$3$", "$2$", "$4$"],
+        right: 0,
+        why: "There are $2 + 1 + 2 + 4 + 1 = 10$ students. Weight each value by its count: $1(2) + 2(1) + 3(2) + 4(4) + 5(1) = 31$, and $\\frac{31}{10} = 3.1$. 3 is the **Averaging the labels** trap: it averages 1 to 5 and ignores the counts.",
       },
     },
     {
-      title: "Median by count",
-      problem:
-        "The table shows how many pets each of several families owns. What is the median number of pets?",
+      text: "The table shows how many siblings each student in a class has. What is the median number of siblings?",
       figure: {
         kind: "data",
         chart: "table",
-        head: ["Pets", "Families"],
+        head: ["Siblings", "Students"],
         rows: [
-          ["0", "4"],
-          ["1", "5"],
+          ["0", "1"],
+          ["1", "2"],
           ["2", "3"],
-          ["3", "2"],
-          ["4", "1"],
-        ],
-        highlight: [
-          [1, 0],
-          [1, 1],
+          ["3", "4"],
+          ["4", "6"],
         ],
       },
-      steps: [
-        {
-          say: "Add the counts to find how many families there are.",
-          show: "$4 + 5 + 3 + 2 + 1 = 15$",
-        },
-        { say: "With 15 data points, the median is the 8th.", show: "$\\frac{15 + 1}{2} = 8$" },
-        {
-          say: "Count up: the 4 zeros fill spots 1 to 4, and the 5 ones fill spots 5 to 9. The 8th is a 1.",
-          show: "$\\text{median} = 1$",
-        },
-      ],
-      answer: "$1$",
-      tryFrom: 1,
-      checkIn: {
-        text: "The table shows how many siblings each student in a class has. What is the median number of siblings?",
+      choices: ["$4$", "$2$", "$8$", "$3$"],
+      right: 3,
+      why: "There are $1 + 2 + 3 + 4 + 6 = 16$ students, so the median is the average of the 8th and 9th. Counting up, spots 1 to 6 hold 0, 1 or 2 siblings, and spots 7 to 10 hold 3. Both middle spots are 3. 4 is the **Tallest stack** trap: it is the mode.",
+      twin: {
+        text: "The table shows how many cars each of several families owns. What is the median number of cars?",
         figure: {
           kind: "data",
           chart: "table",
-          head: ["Siblings", "Students"],
+          head: ["Cars", "Families"],
           rows: [
-            ["0", "1"],
-            ["1", "2"],
-            ["2", "3"],
-            ["3", "4"],
-            ["4", "6"],
+            ["0", "6"],
+            ["1", "3"],
+            ["2", "4"],
+            ["3", "5"],
+            ["4", "1"],
           ],
         },
-        choices: ["$4$", "$2$", "$8$", "$3$"],
-        right: 3,
-        why: "There are $1 + 2 + 3 + 4 + 6 = 16$ students, so the median is the average of the 8th and 9th. Counting up, spots 1 to 6 hold 0, 1 or 2 siblings, and spots 7 to 10 hold 3. Both middle spots are 3. 4 is the **Tallest stack** trap: it is the mode.",
-        twin: {
-          text: "The table shows how many cars each of several families owns. What is the median number of cars?",
-          figure: {
-            kind: "data",
-            chart: "table",
-            head: ["Cars", "Families"],
-            rows: [
-              ["0", "6"],
-              ["1", "3"],
-              ["2", "4"],
-              ["3", "5"],
-              ["4", "1"],
-            ],
-          },
-          choices: ["$0$", "$2$", "$10$", "$4$"],
-          right: 1,
-          why: "There are $6 + 3 + 4 + 5 + 1 = 19$ families, so the median is the 10th. The 6 zeros fill spots 1 to 6, the 3 ones fill spots 7 to 9, and the 2s start at spot 10. 0 is the **Tallest stack** trap: it is the mode.",
-        },
+        choices: ["$0$", "$2$", "$10$", "$4$"],
+        right: 1,
+        why: "There are $6 + 3 + 4 + 5 + 1 = 19$ families, so the median is the 10th. The 6 zeros fill spots 1 to 6, the 3 ones fill spots 7 to 9, and the 2s start at spot 10. 0 is the **Tallest stack** trap: it is the mode.",
       },
     },
   ],
@@ -168,12 +104,6 @@ const lesson: Lesson = {
     ],
     type: ["v=[0,1,2,3,4]", "c=[2,5,6,4,3]", "D=repeat(v,c)", "mean(D)", "median(D)"],
     note: "The screen shows 2.05 and 2. Box plots and histograms are read by eye, so the calculator does not help there. It helps most with a weighted mean.",
-  },
-  check: {
-    text: "A box plot of test scores shows a minimum of 52, a first quartile of 68, a median of 75, a third quartile of 84 and a maximum of 97. What is the range of the scores?",
-    choices: ["$16$", "$22$", "$45$", "$75$"],
-    right: 2,
-    why: "The range is the maximum minus the minimum: $97 - 52 = 45$. $16$ is $84 - 68$, the width of the box, which holds the middle half of the scores. $22$ runs from the median to the maximum, and $75$ is the median itself.",
   },
   quiz: [
     {

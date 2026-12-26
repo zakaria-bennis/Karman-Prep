@@ -1,0 +1,97 @@
+{
+  "name": "Punctuation",
+  "title": "A used press",
+  "subject": "reading",
+  "skill": "rw-sentence-boundaries",
+  "text": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+  "extra": {
+    "passage": "When Marisol Etxeberria could not find anyone to print posters for her band, she bought a used press and set it up in the back of her father's ______ within three years the press was printing posters for every concert hall in the city.",
+    "passage_intro": null
+  },
+  "choices": ["bakery,", "bakery and", "bakery", "bakery, and"],
+  "correct": "D",
+  "picked": "B",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "when": {
+        "in": "text",
+        "words": "When Marisol Etxeberria could not find anyone to print posters for her band,"
+      },
+      "one": {
+        "in": "text",
+        "words": "she bought a used press and set it up in the back of her father's"
+      },
+      "two": {
+        "in": "text",
+        "words": "within three years the press was printing posters for every concert hall in the city"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "A comma alone cannot join two complete sentences. The {1:words before the blank} and the {2:words after the blank} can each stand alone, so the comma needs a joining word such as “and.”",
+        "tint": {
+          "one": 1,
+          "two": 2
+        },
+        "fill": "bakery,"
+      },
+      {
+        "answer": "B",
+        "say": "“And” needs a comma when the word joins two complete sentences. The {1:words before the blank} and the {2:words after the blank} can each stand alone, and choice B has no comma.",
+        "tint": {
+          "one": 1,
+          "two": 2
+        },
+        "fill": "bakery and"
+      },
+      {
+        "answer": "C",
+        "say": "Choice C puts nothing between two complete sentences. The {1:words before the blank} and the {2:words after the blank} can each stand alone, so the two sentences run together.",
+        "tint": {
+          "one": 1,
+          "two": 2
+        },
+        "fill": "bakery"
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Check the words before the blank",
+        "say": "The {1:words before the blank} have a subject, “she,” and the verbs “bought” and “set.” With “bakery” at the end, the words are a complete sentence. The opening “When” clause cannot stand alone and only tells why she bought the press.",
+        "tint": {
+          "one": 1
+        },
+        "gray": ["when"]
+      },
+      {
+        "lead": "Check the words after the blank",
+        "say": "The {2:words after the blank} have a subject, “the press,” and a verb, “was printing.” The words are also a complete sentence.",
+        "tint": {
+          "one": 1,
+          "two": 2
+        },
+        "gray": ["when"]
+      },
+      {
+        "lead": "Join the two complete sentences",
+        "say": "A comma with a joining word such as “and” can join two complete sentences. A comma alone, “and” alone, or nothing at all is an error, so choices A, B, and C are out and choice D is correct.",
+        "out": ["A", "B", "C"],
+        "tint": {
+          "one": 1,
+          "two": 2
+        },
+        "gray": ["when"],
+        "fill": "bakery, and"
+      }
+    ],
+    "next": "Check whether the words on each side of the punctuation can stand alone. If both sides can, look for a period, a semicolon, or a comma with a joining word such as “and.” A colon or a dash also works when the second sentence explains the first.",
+    "kinds": {
+      "A": "comma",
+      "B": "“and”",
+      "C": "nothing",
+      "D": "comma + “and”"
+    }
+  }
+}

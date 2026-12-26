@@ -111,7 +111,7 @@ describe("public.catalog_pool_rows admits what the checks allow", () => {
     expect(admitted.has(id(CASES.secondKeyOtherSkill))).toBe(false);
     for (const kept of [CASES.numeric, CASES.generatedEnvelope, CASES.stableIdOnly])
       expect(admitted.has(id(kept)), `case ${kept}`).toBe(true);
-    // level 7 is Pro's: never in the Practice plan's set
+    // level 7 is Pro's: never in the fixed set
     expect(admitted.has(id(CASES.levelSeven))).toBe(false);
     const numeric = one.questions.find((q) => q.id === id(CASES.numeric))!;
     expect(numeric.reviewed_numeric_answers).toEqual(["12", "36"]);

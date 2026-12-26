@@ -164,7 +164,7 @@ export function studyRead(student: Student, m: StudyModel, at: number | null) {
         ? `Same as ${beside.slice(3)}`
         : `${signedTime(change)} ${beside}`
       : point
-        ? "Nothing to set it beside yet"
+        ? "Nothing earlier to compare with yet"
         : m.span.key === "all" || m.span.days > today + 1
           ? `Since ${short(dateOf(student, 0))}`
           : `${m.span.said[0].toUpperCase()}${m.span.said.slice(1)}`;

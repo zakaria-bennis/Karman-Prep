@@ -1,0 +1,128 @@
+"use client";
+
+// A workshop's topic, host and Zoom link, and Save: on the Workshops page and in Today's list. Save
+// lights up once something changed. A pasted Zoom invitation is fine: the link is taken out of it.
+import { useEffect, useState } from "react";
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
+import { kit } from "@/components/portal-kit/kit";
+import { op, usePress } from "../_portal/opens";
+import ui from "../_portal/admin.module.css";
+import { saveWorkshop } from "./actions";
+
+export type Host = { id: string; name: string };
+
+export function HostField({
+  value,
+  hosts,
+  onChange,
+}: {
+  value: string;
+  hosts: Host[];
+  onChange: (id: string) => void;
+}) {
+  return (
+    <label className={ui.field}>
+      <span>Host</span>
+      <select className={ui.select} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Nobody yet</option>
+        {hosts.map((h) => (
+          <option key={h.id} value={h.id}>
+            {h.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export default function WorkshopFields({
+  which,
+  title,
+  hostId,
+  joinUrl,
+  hosts,
+  onSaved,
+  children,
+}: {
+  which: { id: string } | { key: string };
+  title: string;
+  hostId: string | null;
+  joinUrl: string | null;
+  hosts: Host[];
+  /** Told whether it now has both a host and a link. */
+  onSaved?: (ready: boolean) => void;
+  /** Other buttons beside Save. */
+  children?: React.ReactNode;
+}) {
+  const [topic, setTopic] = useState(title);
+  const [host, setHost] = useState(hostId ?? "");
+  const [link, setLink] = useState(joinUrl ?? "");
+  const { busy, problem, press } = usePress();
+  const [saved, setSaved] = useState(false);
+  // what was saved, as it was kept (the link out of a pasted invitation)
+  useEffect(() => {
+    setTopic(title);
+    setHost(hostId ?? "");
+    setLink(joinUrl ?? "");
+  }, [title, hostId, joinUrl]);
+  const changed = topic !== title || host !== (hostId ?? "") || link !== (joinUrl ?? "");
+  const edit = (set: (v: string) => void) => (v: string) => {
+    setSaved(false);
+    set(v);
+  };
+  return (
+    <form
+      className={ui.stack}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void press(
+          "save",
+          () => saveWorkshop({ which, title: topic, hostId: host || null, joinUrl: link }),
+          () => {
+            setSaved(true);
+            onSaved?.(!!host && !!link.trim());
+          }
+        );
+      }}
+    >
+      <div className={op.fields}>
+        <label className={ui.field} data-wide>
+          <span>Topic</span>
+          <input
+            className={ui.input}
+            value={topic}
+            maxLength={140}
+            onChange={(e) => edit(setTopic)(e.target.value)}
+          />
+        </label>
+        <HostField value={host} hosts={hosts} onChange={edit(setHost)} />
+        <label className={ui.field}>
+          <span>Zoom link</span>
+          <input
+            className={ui.input}
+            value={link}
+            inputMode="url"
+            autoComplete="off"
+            placeholder="Paste it here"
+            onChange={(e) => edit(setLink)(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className={op.buttons}>
+        <button
+          className={kit.go}
+          disabled={!changed || !topic.trim()}
+          aria-busy={busy === "save" || undefined}
+        >
+          Save
+        </button>
+        {children}
+      </div>
+      {problem ? (
+        <Say tone="problem">{problem}</Say>
+      ) : saved && !changed ? (
+        <Say tone="done">Saved.</Say>
+      ) : null}
+    </form>
+  );
+}

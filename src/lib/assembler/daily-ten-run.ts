@@ -8,7 +8,7 @@ import { effective, type LevelState } from "@/lib/levels/rules";
 import { skillStateOf } from "@/lib/levels/server";
 import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
-import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
+import { dailyTenDay } from "@/lib/daily-ten/day";
 import {
   DAILY_TEN_PER_SECTION,
   selectDailyTen,
@@ -35,23 +35,22 @@ async function view(run: RunRecord): Promise<RunView> {
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
 const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
 
-/** Today's Daily 10: the same ten all day (saved), counted in the streak once finished. */
-export async function openDailyTen(clerkId: string, timeZone: string): Promise<RunView> {
-  return (await openDailyTenRun(clerkId, timeZone)).view;
+/** Today's Daily 10: the same ten all day (saved), kept for the streak once finished. */
+export async function openDailyTen(clerkId: string): Promise<RunView> {
+  return (await openDailyTenRun(clerkId)).view;
 }
 
 /** Today's Daily 10 as `openDailyTen` gives it, with its saved run, so a caller that needs the run
  *  does not read it a second time. */
 export async function openDailyTenRun(
   clerkId: string,
-  timeZone: string,
   /** The student's answer reads, when the caller reads them too (startAnswerReads): read once.
    *  Without them they start only once no ten is saved for today (data audit review, 2026-12-04:
    *  every revisit read every answer for nothing). */
   reads?: AnswerReads
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
-  const day = dayKeyIn(now, safeTimeZone(timeZone));
+  const day = dailyTenDay(now);
   const runKey = `daily-ten:${day}`;
   // a new day's ten needs the plan, the levels and the answers: read beside today's saved run
   // (speed pass, 2026-12-03); the saved run still wins, and the plan's limit is met only after it

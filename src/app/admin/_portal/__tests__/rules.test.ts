@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { isWorkshop, placeOf, titleOf } from "../nav";
+import { isOldTool, placeOf, titleOf } from "../nav";
 import { attendanceRisk, bandInName, bandOf } from "@/lib/admin/portal/classes";
 import { shortfall } from "@/lib/admin/portal/bank";
-import { alertKind, amountIn, leadWords } from "@/lib/admin/portal/today";
+import { alertKind, leadWords } from "@/lib/admin/portal/today";
 
 describe("the menu", () => {
   it("lights the place an older URL belongs to", () => {
@@ -30,9 +30,12 @@ describe("the menu", () => {
     expect(titleOf("/admin/bank/review")).toBe("Review");
   });
   it("keeps the older tools in their own look", () => {
-    expect(isWorkshop("/admin/questions/preview")).toBe(true);
-    expect(isWorkshop("/admin/bank")).toBe(false);
-    expect(isWorkshop("/admin/people")).toBe(false);
+    expect(isOldTool("/admin/questions/preview")).toBe(true);
+    expect(isOldTool("/admin/curriculum/rw-00")).toBe(true);
+    expect(isOldTool("/admin/curriculum")).toBe(false);
+    expect(isOldTool("/admin/crm/u-1")).toBe(false);
+    expect(isOldTool("/admin/bank")).toBe(false);
+    expect(isOldTool("/admin/people")).toBe(false);
   });
 });
 
@@ -60,10 +63,6 @@ describe("the bank", () => {
 });
 
 describe("today", () => {
-  it("reads the dollars in a sale alert", () => {
-    expect(amountIn("SALE: Private 20, $2,495, Rachel Johnson")).toBe(2495);
-    expect(amountIn("Refund: Pro")).toBe(0);
-  });
   it("sorts alerts", () => {
     expect(alertKind("sale", "SALE: Pro")).toBe("sale");
     expect(alertKind("installment", "Cohort PAUSED: installment not paid")).toBe("failed");

@@ -4,11 +4,12 @@
 // setting it up for tutors easy"). One step a card, in order; each has a picture
 // (ZoomPictures.tsx), two short lines at most and one action. A step ticks itself off when the
 // set-up check sees it done (src/lib/tutor-portal/zoom-setup.ts); before Zoom is connected the
-// tutor goes through them with Next. Opened from Account's Zoom tile and from a session's notes.
+// tutor goes through them with Next. Opened from Account in a sheet; any step can be opened from the list.
 import { useState } from "react";
+import kit from "@/components/portal-kit/kit.module.css";
 import type { SetupKey, SetupLine } from "@/lib/tutor-portal/zoom-setup";
 import { ZoomPicture } from "./ZoomPictures";
-import t from "./tutor.module.css";
+import s from "./guide.module.css";
 
 const COPY: Record<SetupKey, { title: string; lines: [string, string?]; alt: string }> = {
   plan: {
@@ -46,6 +47,12 @@ const COPY: Record<SetupKey, { title: string; lines: [string, string?]; alt: str
   },
 };
 
+const Check = () => (
+  <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+    <path d="M4.500 10.500l3.500 3.500 7.500-8" />
+  </svg>
+);
+
 export function SetupGuide({
   lines,
   ready,
@@ -56,81 +63,68 @@ export function SetupGuide({
   ready: boolean;
   onClose: () => void;
 }) {
-  const first = Math.max(
-    0,
-    lines.findIndex((l) => l.state !== "ready")
+  const [at, setAt] = useState(() =>
+    Math.max(
+      0,
+      lines.findIndex((l) => l.state !== "ready")
+    )
   );
-  const [at, setAt] = useState(first);
   const line = lines[at];
   const copy = COPY[line.key];
-  const done = lines.filter((l) => l.state === "ready").length;
-  const go = (n: number) => {
-    setAt(Math.min(lines.length - 1, Math.max(0, n)));
-  };
+  const last = at === lines.length - 1;
   const soon = line.key === "connected" && !ready;
 
   return (
-    <section className={`${t.glass} ${t.wide} ${t.guide}`} aria-labelledby="guide">
-      <h2 id="guide">
-        Zoom set-up
-        <small>
-          {done} of {lines.length} done
-        </small>
-      </h2>
-      <div className={t.guideBar} aria-hidden>
-        <span style={{ width: `${((at + 1) / lines.length) * 100}%` }} />
-      </div>
-      <div className={t.guideStep} key={line.key}>
+    <div className={s.guide}>
+      <ol aria-label="Steps">
+        {lines.map((l, i) => (
+          <li key={l.key}>
+            <button
+              type="button"
+              aria-current={i === at ? "step" : undefined}
+              data-done={l.state === "ready" || undefined}
+              onClick={() => setAt(i)}
+            >
+              <i>{l.state === "ready" ? <Check /> : i + 1}</i>
+              <span>{l.label}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className={s.step} key={line.key}>
         <ZoomPicture step={line.key} alt={copy.alt} />
-        <div className={t.guideText}>
-          <p className={t.mute}>
-            Step {at + 1} of {lines.length}
-            {line.state === "ready" && (
-              <span className={t.tag} data-tone="good">
-                Done
-              </span>
-            )}
-            {line.state === "off" && (
-              <span className={t.tag} data-tone="warn">
-                Not yet
-              </span>
-            )}
-          </p>
-          <h3>{copy.title}</h3>
-          {copy.lines.map((l) => (
-            <p key={l}>{l}</p>
-          ))}
-          <div className={t.actions}>
-            {soon ? (
-              <span className={t.tag} data-tone="accent">
-                Coming soon
-              </span>
-            ) : line.state !== "ready" && line.fix ? (
-              <a
-                className={t.go}
-                href={line.fix.href}
-                {...(line.fix.href.startsWith("http")
-                  ? { target: "_blank", rel: "noreferrer" }
-                  : {})}
-              >
-                {line.fix.label}
-              </a>
-            ) : null}
-          </div>
-        </div>
+        <h3>{copy.title}</h3>
+        {copy.lines.map((l) => (
+          <p key={l}>{l}</p>
+        ))}
       </div>
-      <div className={t.guideNav}>
-        <button type="button" className={t.plain} onClick={at === 0 ? onClose : () => go(at - 1)}>
-          {at === 0 ? "Close" : "Back"}
-        </button>
-        <button
-          type="button"
-          className={t.soft}
-          onClick={at === lines.length - 1 ? onClose : () => go(at + 1)}
-        >
-          {at === lines.length - 1 ? "Finish" : "Next"}
-        </button>
+      <div className={s.nav}>
+        {at > 0 && (
+          <button type="button" className={kit.quiet} onClick={() => setAt(at - 1)}>
+            Back
+          </button>
+        )}
+        <span>
+          {soon ? (
+            <b>Coming soon</b>
+          ) : line.state !== "ready" && line.fix ? (
+            <a
+              className={kit.go}
+              href={line.fix.href}
+              {...(line.fix.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+            >
+              {line.fix.label}
+            </a>
+          ) : null}
+          <button
+            type="button"
+            className={kit.quiet}
+            onClick={() => (last ? onClose() : setAt(at + 1))}
+          >
+            {last ? "Finish" : "Next"}
+          </button>
+        </span>
       </div>
-    </section>
+    </div>
   );
 }

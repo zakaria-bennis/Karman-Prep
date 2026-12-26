@@ -32,7 +32,7 @@ export const SCHOOL_HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_len
 export type SchoolHomeworkKind = (typeof SCHOOL_HOMEWORK_KINDS)[number];
 
 /** Full-length exams a school seat's plan opens; null for no limit. Read from the plan catalog, so
- *  a new limit on Practice reaches school homework with no change here. */
+ *  a new limit on their plan reaches school homework with no change here. */
 export const SCHOOL_EXAM_LIMIT: number | null =
   PLAN_ENTITLEMENTS[SCHOOL_PLAN.studentPlan].fullLengthTestLimit;
 
@@ -83,7 +83,17 @@ export interface AssignmentRow {
   title: string;
   due_on: string;
   created_at: string;
+  /** The students it is for (users.id); null for the whole class. */
+  student_user_ids?: string[] | null;
 }
+
+/** Every column an assignment is read with. */
+export const ASSIGNMENT_COLUMNS =
+  "id, class_id, kind, target_id, title, due_on, created_at, student_user_ids";
+
+/** Whether an assignment is this student's: the whole class's, or one sent to them. */
+export const isFor = (a: Pick<AssignmentRow, "student_user_ids">, userId: string): boolean =>
+  !a.student_user_ids || a.student_user_ids.includes(userId);
 
 export interface FinishedPractice {
   /** The skill (a skill set's scope, one of the 72 or an old sub-skill) or the Domain (Domain quiz)
@@ -122,7 +132,10 @@ export const finishedRuns = (
   }));
 
 /** Whether finished work is the work an assignment asks for (kind and target; not the time). */
-function matches(a: AssignmentRow, p: FinishedPractice): boolean {
+export function matches(
+  a: Pick<AssignmentRow, "kind" | "target_id">,
+  p: FinishedPractice
+): boolean {
   if ((p.kind ?? "skill_practice") !== a.kind) return false;
   if (a.kind === "full_length_test") return true;
   if (a.kind === "domain_quiz") return p.skill_id === a.target_id;
@@ -173,7 +186,7 @@ export async function listSchoolHomeworkForStudent(
   const [{ data: rows, error }, finished, runs, exams] = await Promise.all([
     supabase
       .from("school_assignments")
-      .select("id, class_id, kind, target_id, title, due_on, created_at")
+      .select(ASSIGNMENT_COLUMNS)
       .in("class_id", [...classes.keys()])
       .is("cancelled_at", null),
     readAll<FinishedPractice>((from, to) =>
@@ -209,6 +222,7 @@ export async function listSchoolHomeworkForStudent(
   if (error) throw error;
   const done: FinishedPractice[] = [...finished, ...finishedRuns(runs), ...finishedExams(exams)];
   return ((rows ?? []) as AssignmentRow[])
+    .filter((a) => isFor(a, student.userId))
     .map((a) => {
       const completedAt = completionFor(a, done);
       return {

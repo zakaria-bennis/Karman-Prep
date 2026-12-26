@@ -8,8 +8,8 @@ import {
   TRIAL_MODULE,
   accuracyBar,
   formatClock,
-  formatMultiplier,
   formatPercent,
+  trialLevel,
   trialSeconds,
   trialSectionTitle,
 } from "@/lib/student/time-trial";
@@ -21,17 +21,16 @@ export function TrialPicker({ status, exitHref }: { status: TrialStatus[]; exitH
       <section className={s.message} aria-labelledby="trial-pick">
         <SectionHeader title="Time trials" />
         <p className="kp-meta" id="trial-pick">
-          One section against the clock. Round one gives you 1.25 times the real SAT time. Every
-          round you keep your usual accuracy, the clock gets 5% tighter, down to 0.75. Your bar
-          comes from your own untimed accuracy in that section, so going faster never costs you
-          points.
+          One section against the clock. Level 1 is at the real SAT time. Finish a round in time
+          with your usual accuracy and the next level gives you less. Your bar comes from your own
+          untimed accuracy in that section, so going faster never costs you points.
         </p>
         <div>
           {status.map(({ section, start, open, last }) => (
             <Row
               key={section}
               title={trialSectionTitle(section)}
-              sub={`Round ${start.round}: ${formatClock(trialSeconds(section, start.multiplier))} for ${TRIAL_MODULE[section].questions} questions, ${formatMultiplier(start.multiplier)} the SAT time. Keep at least ${formatPercent(accuracyBar(start.baseline))} right${last ? `. Last round ${last.correct} of ${last.questions}` : ""}`}
+              sub={`Level ${trialLevel(start.multiplier)}: ${formatClock(trialSeconds(section, start.multiplier))} for ${TRIAL_MODULE[section].questions} questions. Keep at least ${formatPercent(accuracyBar(start.baseline))} right${last ? `. Last round ${last.correct} of ${last.questions}` : ""}`}
               href={`${TIME_TRIAL.path}?section=${section}`}
               right={open ? "Resume" : "Start"}
             />

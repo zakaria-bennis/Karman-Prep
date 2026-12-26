@@ -1,0 +1,188 @@
+"use server";
+
+// Settling what waits on Today. Things whose own table says when they are dealt with (a claim, a score
+// report, a seat, a reported question) go through that action, which checks and writes as it always
+// did; a call, a failed payment, a tutor or something broken is marked done in the founder's log. Every
+// one leaves a line there, which is what the ring counts. Zod first, then the real admin role.
+// Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
+// for them again itself. Doing it here would hold the answer until the whole page was drawn.
+import { z } from "zod";
+import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
+import { adminClaims } from "@/lib/pro-guarantee/store";
+import { refundForAdmin, type RefundForAdmin } from "@/lib/pro-guarantee/pay";
+import { actionReviewReport } from "@/lib/score-reports/actions";
+import { failedFor, saidFor } from "@/lib/score-reports/review-words";
+import { decideAnswer } from "./ai/actions";
+import { resolveStudentReport } from "./bank/reports/actions";
+import { putRemixBack } from "./bank/remixes/actions";
+import { addNote, placeInClass } from "./people/actions";
+import { crmAddNote } from "./crm/actions";
+import { actionApproveScholarship, actionRejectScholarship } from "./scholarship/actions";
+
+export type SettleResult = { ok: true; message?: string } | { ok: false; error: string };
+
+const uuid = z.string().uuid("That was not found.");
+const subject = z
+  .string()
+  .regex(/^(call|school|payment|tutor|broken|people|remix):[\w@.:+-]{1,150}$/, "Unknown row.");
+
+const input = z.object({
+  /** The row's id, and its name for the log. */
+  id: z.string().min(3).max(200),
+  title: z.string().trim().max(200),
+  how: z.discriminatedUnion("do", [
+    z.object({
+      do: z.literal("done"),
+      /** How it went: kept on the person's card in Leads (a call), or on the tutor's own page. */
+      note: z.string().trim().max(2000, "Keep the note under 2,000 letters.").optional(),
+      email: z.string().trim().toLowerCase().email().optional(),
+      person: uuid.optional(),
+    }),
+    z.object({ do: z.literal("approve"), claimId: uuid, note: z.string().max(2000) }),
+    z.object({ do: z.literal("reject"), claimId: uuid, reason: z.string().max(2000) }),
+    z.object({
+      do: z.literal("score"),
+      reportId: uuid,
+      verdict: z.enum(["real", "fake"]),
+      shownTotal: z.number().int().nullable(),
+    }),
+    z.object({ do: z.literal("place"), userId: uuid, cohortId: uuid }),
+    z.object({
+      do: z.literal("answer"),
+      reportId: uuid,
+      karmanWas: z.enum(["wrong", "right"]),
+      words: z.string().max(2000),
+    }),
+    z.object({ do: z.literal("question"), reportId: uuid }),
+    z.object({ do: z.literal("remix-back"), remixId: uuid }),
+  ]),
+});
+type How = z.output<typeof input>["how"];
+
+/** What the log says for each, before the row's own name. */
+const WORDS: Record<How["do"], string> = {
+  done: "Done with",
+  approve: "Approved the scholarship claim",
+  reject: "Rejected the scholarship claim",
+  score: "Checked the score report",
+  place: "Placed in a class",
+  answer: "Checked an AI answer",
+  question: "Dealt with a reported question",
+  "remix-back": "Put a remix back",
+};
+
+/** The same for a "done", by the kind of row it was. */
+const DONE: Record<string, string> = {
+  call: "Called",
+  school: "Called",
+  payment: "Dealt with the payment",
+  tutor: "Told the tutor",
+  broken: "Cleared",
+  people: "Saw",
+  remix: "Kept a remix out",
+};
+const wordsFor = (id: string, how: How["do"], title: string) => {
+  const front = how === "done" ? (DONE[id.split(":")[0]] ?? WORDS.done) : WORDS[how];
+  // "Called Rebecca Okafor", "Saw 3 new people"; the others name the row after a colon
+  return /^(Called|Saw|Done with)$/.test(front) ? `${front} ${title}` : `${front}: ${title}`;
+};
+
+async function work(id: string, how: How): Promise<SettleResult> {
+  switch (how.do) {
+    case "done": {
+      if (!subject.safeParse(id).success) return { ok: false, error: "Unknown row." };
+      if (!how.note) return { ok: true };
+      if (how.person) return addNote({ userId: how.person, body: how.note });
+      return how.email ? crmAddNote({ key: how.email, body: how.note }) : { ok: true };
+    }
+    case "approve":
+      return actionApproveScholarship({ claimId: how.claimId, note: how.note });
+    case "reject":
+      return actionRejectScholarship({ claimId: how.claimId, reason: how.reason });
+    case "score": {
+      const r = await actionReviewReport({
+        id: how.reportId,
+        verdict: how.verdict,
+        shownTotal: how.shownTotal,
+      });
+      return r.ok
+        ? { ok: true, message: saidFor(how.verdict, r) }
+        : { ok: false, error: failedFor(r) };
+    }
+    case "place":
+      return placeInClass({ userId: how.userId, cohortId: how.cohortId });
+    case "answer":
+      return decideAnswer({ reportId: how.reportId, karmanWas: how.karmanWas, words: how.words });
+    case "question":
+      return resolveStudentReport({ reportId: how.reportId });
+    case "remix-back":
+      return putRemixBack({ remixId: how.remixId });
+  }
+}
+
+export async function settleNeed(raw: unknown): Promise<SettleResult> {
+  const v = input.safeParse(raw);
+  if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
+  let admin: AdminUser;
+  try {
+    admin = await requireAdmin();
+  } catch (err) {
+    if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };
+    throw err;
+  }
+  const { id, title, how } = v.data;
+  const r = await work(id, how);
+  if (!r.ok) return r;
+  const kept = await logAdmin(
+    admin,
+    how.do === "done" ? SETTLED : how.do,
+    id,
+    wordsFor(id, how.do, title)
+  );
+  // a "done" lives only in the log: if it was not kept, the row would be back on the next visit
+  if (how.do === "done" && !kept)
+    return { ok: false, error: "That did not save. Try again in a minute." };
+  return r;
+}
+
+/** Undo: the row comes back to the list. */
+export async function unsettleNeed(raw: unknown): Promise<SettleResult> {
+  const v = z.object({ id: subject }).safeParse(raw);
+  if (!v.success) return { ok: false, error: "Unknown row." };
+  try {
+    await requireAdmin();
+  } catch {
+    return { ok: false, error: "Only admins can do this." };
+  }
+  if (!(await unsettle(v.data.id))) return { ok: false, error: "That did not go through." };
+  return { ok: true };
+}
+
+export interface ProClaimToDecide {
+  id: string;
+  who: string;
+  remedy: "refund" | "pro-months";
+  /** What Stripe says a refund sends back; null when it is entered by hand. */
+  auto: RefundForAdmin | null;
+}
+
+/** A guarantee claim with its refund read from Stripe, asked for only when he opens the row. */
+export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide | null> {
+  const v = z.object({ claimId: uuid }).safeParse(raw);
+  if (!v.success) return null;
+  try {
+    await requireAdmin();
+    const claim = (await adminClaims()).find((c) => c.id === v.data.claimId);
+    if (!claim || claim.status !== "submitted") return null;
+    return {
+      id: claim.id,
+      who: claim.studentName ?? claim.email ?? "this student",
+      remedy: claim.remedy,
+      auto: claim.remedy === "refund" ? await refundForAdmin(claim) : null,
+    };
+  } catch (err) {
+    if (!(err instanceof AdminRequiredError)) console.error("[admin] claim:", err);
+    return null;
+  }
+}

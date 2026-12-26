@@ -1,47 +1,41 @@
-# School portal: state (2026-11-30, overnight)
+# School portal: state (2026-12-22)
 
-Branch `claude/school-portal-ccbd81`. Plan: `school-PLAN.md`. Screenshots: `prototypes/shots/school-2026-11-30/`.
+Rebuilt on the student portal's own pieces: its glass, springs, level squares and gem, homework colors and
+day squares. Every page answers one question first. The plan from November is `school-PLAN.md`.
 
-## Done (built, real data, checked in a headless browser)
+## The pages (`src/app/school/`)
 
-- Frame: live landscape, the student shell's glass rail (desktop) and bar (phone), account menu (light or
-  dark, sign out), toasts, sounds, reduced motion. `src/app/school/_portal/Frame.tsx`.
-- Today `/school`, Classes `/school/classes`, Class `/school/classes/[id]` (skill map, next skill in one
-  tap, students by need with a sheet each, homework, join code, settings and hand-over), Homework
-  `/school/homework`, Assignment `/school/homework/[id]` (finished, not yet, nudge, live test board),
-  School `/school/overview`, Teachers `/school/teachers`, Billing `/school/billing`, Board
-  `/school/board/[id]`, Report `/school/report/[id]`. Loading, error and not-found pages.
-- Actions with Zod and role and ownership checks: `src/app/school/actions.ts` (teacher),
-  `src/app/school/admin-actions.ts` (admin). Tests: `actions.test.ts` (every refusal),
-  `src/lib/school/insights.test.ts`, `_portal/board.test.ts`.
-- Teacher invites (taken up on first sign-in with that email, `access.ts`), nudges by email (one a day),
-  seat sync to Stripe on join, removal, billing page view and Stripe's `invoice.upcoming`.
-- Migration `supabase/migrations/20261130100000_school_invites_nudges.sql` (applied to the local Docker
-  database only). Seed `supabase/seeds/overnight/school-portal.sql`.
+- **Today** `/school`: who needs me, and what is due. The week's ring and days, what to assign next,
+  students who are stuck or quiet (each opens in place), the homework that is out.
+- **Classes** `/school/classes`: each class as its students, lit when they practiced this week.
+- **A class** `/school/classes/[classId]`: students by group, the class on the 72 skills, its homework.
+  Settings has the join code, name, teacher, report, a new code and closing it.
+- **Homework** `/school/homework`: out now, and past.
+- **An assignment** `/school/homework/[assignmentId]`: who is done, the questions the class missed with who
+  picked what, and who is not done. A full-length test shows the class by Domain and scores, never its
+  questions.
+- **School** `/school/overview`, **Teachers** `/school/teachers`, **Billing** `/school/billing`: admins only.
+- **Board** `/school/board/[classId]`, for a projector: the code with a square to scan, homework and tests
+  filling with names. Nobody is named for what they have not done, and no score is shown.
+- **Report** `/school/report/[classId]`: one sheet to print.
+
+## How it is put together (`src/app/school/_portal/`)
+
+- `load.ts` reads what pages share; `src/lib/school/` has the sums (`insights.ts`), the missed questions
+  (`review.ts`), a piece of homework in its student's words (`piece.ts`) and the QR code (`qr.ts`).
+- `AssignRoom.tsx` holds a page's one Assign sheet; any button opens it on its own choice.
+- `Ask.tsx` is "are you sure?". `act.tsx` runs an action and says what went wrong beside the button.
+- Homework can go to some of a class: `school_assignments.student_user_ids` (null is everyone).
+- Who may open a class is `visibleClasses` and `classForMember` in `src/lib/school/access.ts`, held by
+  `src/lib/school/walls.test.ts`.
+
+## To look at it
+
+`node scripts/dev/seed-school.mjs` fills a local database with made-up schools (the people to sign in as are
+at the top of that file). Then `/dev/as?who=dev_seed_riverton_teacher&to=/school`, or
+`dev_seed_riverton_admin` for the admin.
 
 ## Left
 
-- The image viewer was blocked by a failing hook all night. Screens were checked by text, clicks and
-  measurements (no sideways scroll, overlaps or console errors on phone and desktop, dark and light),
-  but nobody has looked at the 40 screenshots yet. Look at them first.
-- CSV roster import, Clever or ClassLink, parent letters: not built (see the plan's Next).
-
-## How to run
-
-1. `cp /Users/zakariabennis/Karman-Prep-wt/overnight.env.local .env.local`, set `NEXT_PUBLIC_APP_URL` to
-   `http://localhost:3110` and `DEV_IMPERSONATE_CLERK_ID=dev_seed_teacher` (school admin; Elena Park,
-   `dev_seed_school_teacher_2`, is a plain teacher).
-2. `docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < supabase/seeds/overnight/school-portal.sql`
-3. `npx next dev --webpack -p 3110`, open `/school`.
-4. Screens: `node scripts/dev/school-portal-shots.mjs prototypes/shots/school-2026-11-30 http://localhost:3110 /school ...`
-
-## Simplicity pass (2026-11-29 morning, after the founder's verdict)
-
-- Today answers three questions only: Practiced (one ring), Needs you (at most five names with a
-  colored status, one Nudge), Assign next (one skill, one button, a small celebration).
-- Class opens on Students (name, one status: green on track, amber quiet, red stuck, and the stuck
-  skill), Skills as the eight Domains in bars (tap opens the skills), Homework as one short list.
-  Code, board, report, name and teacher are in Settings.
-- Menu: Today, Classes, Homework, and School for admins (Teachers and Billing open from School).
-- KARMAN on the rail, no floating light switch on /school, room for the phone bar.
-- Before shots: prototypes/shots/school-2026-11-30/before/. After: the same names one folder up.
+- CSV roster import, Clever or ClassLink, parent letters: not built.
+- A school's call request shows in the admin's Schools page. Nothing emails anyone about it.

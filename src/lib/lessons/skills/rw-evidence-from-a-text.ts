@@ -2,13 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-evidence-from-a-text",
-  tests: "Choosing the quotation from a story, poem or speech that best supports a claim about it.",
   spot: "The question asks which quotation most effectively illustrates the claim. The claim is usually the last sentence before the question.",
-  idea: [
-    "Claims often have **two parts**: two feelings at once, a feeling and its cause, or a change over time.",
-    "All four quotations come from the same work, so they all sound related. Only one proves **every part** of the claim.",
-    "Split the claim first. Then test each quotation against each part, and keep the one that **checks every box**.",
-  ],
   rules: [
     "Split the claim into parts",
     "One quote must prove every part",
@@ -33,110 +27,57 @@ const lesson: Lesson = {
       "Test each quotation against every part, and keep the one that proves them all.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Two feelings",
+      text: "Which quotation from the story most effectively illustrates the claim?",
       passage:
-        "In a short story, a girl named Ines moves with her family to a new city. The story suggests that Ines misses her old home even as she begins to enjoy her new one.",
-      problem: "Which quotation from the story most effectively illustrates the claim?",
+        "In a short story, a boy named Theo starts his first job at a busy restaurant. The story suggests that Theo is nervous about the job but also proud to have it.",
       choices: [
-        "“Ines unpacked her boxes slowly, one each evening.”",
-        "“She laughed with her new friends at the market, then went home and reread her grandmother's letters until the ink blurred.”",
-        "“Ines loved the bright stalls of the new market and the friends she met there.”",
-        "“Her brother said he would never miss their old town.”",
+        "“Theo's hands shook as he carried the first plates to the tables.”",
+        "“The restaurant was always busy on Friday nights.”",
+        "“Theo tied his apron with shaking hands, yet he smiled each time he caught sight of the name tag pinned to his shirt.”",
+        "“His manager said she was proud of how fast he learned.”",
       ],
-      right: 1,
-      steps: [
-        { say: "Find the claim: Ines misses her old home while she enjoys her new one." },
-        {
-          say: "Split it. Part 1: she **misses** her old home. Part 2: she **enjoys** the new one.",
-        },
-        {
-          say: "Test each quote. Laughing with new friends proves part 2. Rereading her grandmother's letters until the ink blurs proves part 1.",
-        },
-        {
-          say: "Cross off the rest. The market quote proves only part 2 (half the claim). The boxes quote shows no feeling (same topic, wrong point). The brother is the wrong person.",
-        },
-      ],
-      answer:
-        "“She laughed with her new friends at the market, then went home and reread her grandmother's letters until the ink blurred.”",
-      checkIn: {
-        text: "Which quotation from the story most effectively illustrates the claim?",
+      right: 2,
+      why: "The claim has two feelings, nervous and proud, so the quotation must show both. Shaking hands show nerves, and smiling at his name tag shows pride. The plates quotation shows only nerves, the **Half the claim** trap, and the manager's pride is the **Wrong person** trap.",
+      twin: {
+        text: "Which quotation from the novel most effectively illustrates the claim?",
         passage:
-          "In a short story, a boy named Theo starts his first job at a busy restaurant. The story suggests that Theo is nervous about the job but also proud to have it.",
+          "In a novel, a girl named June leaves her small town to attend college in a big city. The novel suggests that June is excited about the city but also lonely there.",
         choices: [
-          "“Theo's hands shook as he carried the first plates to the tables.”",
-          "“The restaurant was always busy on Friday nights.”",
-          "“Theo tied his apron with shaking hands, yet he smiled each time he caught sight of the name tag pinned to his shirt.”",
-          "“His manager said she was proud of how fast he learned.”",
+          "“June's roommate said the city felt too loud.”",
+          "“June walked the bright streets every evening, thrilled by the crowds, and then ate dinner alone in her quiet room.”",
+          "“June was thrilled by the crowds and the bright lights of the streets.”",
+          "“The college's library stayed open until midnight.”",
         ],
-        right: 2,
-        why: "The claim has two feelings, nervous and proud, so the quotation must show both. Shaking hands show nerves, and smiling at his name tag shows pride. The plates quotation shows only nerves, the **Half the claim** trap, and the manager's pride is the **Wrong person** trap.",
-        twin: {
-          text: "Which quotation from the novel most effectively illustrates the claim?",
-          passage:
-            "In a novel, a girl named June leaves her small town to attend college in a big city. The novel suggests that June is excited about the city but also lonely there.",
-          choices: [
-            "“June's roommate said the city felt too loud.”",
-            "“June walked the bright streets every evening, thrilled by the crowds, and then ate dinner alone in her quiet room.”",
-            "“June was thrilled by the crowds and the bright lights of the streets.”",
-            "“The college's library stayed open until midnight.”",
-          ],
-          right: 1,
-          why: "The claim pairs excitement with loneliness, and only the second quotation shows both: thrilled by the crowds, then dinner alone. The third shows only excitement, the **Half the claim** trap, and the roommate's view is the **Wrong person** trap.",
-        },
+        right: 1,
+        why: "The claim pairs excitement with loneliness, and only the second quotation shows both: thrilled by the crowds, then dinner alone. The third shows only excitement, the **Half the claim** trap, and the roommate's view is the **Wrong person** trap.",
       },
     },
     {
-      title: "Praise and sorrow",
+      text: "Which quotation from the poem most effectively illustrates the claim?",
       passage:
-        "In a poem, the speaker describes an old fishing boat that no longer sails. The speaker admires the boat's long years of work but feels sad that those years are over.",
-      problem: "Which quotation from the poem most effectively illustrates the claim?",
+        "In a poem, the speaker describes an old oak tree that was cut down. The speaker admires how long the tree stood but grieves that it is gone.",
       choices: [
-        "“For forty years you fought the waves and fed the town; how quiet you sit now, and how I mourn your empty deck.”",
-        "“The harbor wakes at five, and gulls cry over the water.”",
-        "“How proudly you sailed through every storm, the bravest boat in the bay.”",
-        "“The old fisherman sighs as he locks the boat shed for the last time.”",
+        "“The road crew came on Monday with their saws.”",
+        "“Three hundred winters you stood against the wind; now only a stump remains, and I miss your shade.”",
+        "“How tall and strong you stood, the proudest tree on the hill.”",
+        "“The neighbors said the tree's roots had cracked the sidewalk.”",
       ],
-      right: 0,
-      steps: [
-        { say: "Find the claim: the speaker admires the boat's work and is sad it is over." },
-        { say: "Split it. Part 1: **admires** the years of work. Part 2: **sad** they are over." },
-        {
-          say: "Test each quote. Forty years fighting waves proves part 1, and how I mourn your empty deck proves part 2.",
-        },
-        {
-          say: "Cross off the rest. The proud-sailing quote proves only part 1 (half the claim). The harbor quote names no feeling about the boat. The fisherman's sigh is the wrong person.",
-        },
-      ],
-      answer:
-        "“For forty years you fought the waves and fed the town; how quiet you sit now, and how I mourn your empty deck.”",
-      tryFrom: 2,
-      checkIn: {
+      right: 1,
+      why: 'The claim has admiration and grief, so the line must show both. "Three hundred winters you stood" admires the tree, and "I miss your shade" grieves. The proud-tree line has only admiration, the **Half the claim** trap.',
+      twin: {
         text: "Which quotation from the poem most effectively illustrates the claim?",
         passage:
-          "In a poem, the speaker describes an old oak tree that was cut down. The speaker admires how long the tree stood but grieves that it is gone.",
+          "In a poem, the speaker describes an old movie theater that has closed. The speaker praises the joy the theater once brought but is saddened that it has closed.",
         choices: [
-          "“The road crew came on Monday with their saws.”",
-          "“Three hundred winters you stood against the wind; now only a stump remains, and I miss your shade.”",
-          "“How tall and strong you stood, the proudest tree on the hill.”",
-          "“The neighbors said the tree's roots had cracked the sidewalk.”",
+          "“How grand you were, the brightest marquee on Main Street.”",
+          "“The owner sold the building to a bank last spring.”",
+          "“Children lined up for tickets on Saturday mornings.”",
+          "“You filled a thousand summer nights with laughter; now your doors are chained, and the street is dark without you.”",
         ],
-        right: 1,
-        why: 'The claim has admiration and grief, so the line must show both. "Three hundred winters you stood" admires the tree, and "I miss your shade" grieves. The proud-tree line has only admiration, the **Half the claim** trap.',
-        twin: {
-          text: "Which quotation from the poem most effectively illustrates the claim?",
-          passage:
-            "In a poem, the speaker describes an old movie theater that has closed. The speaker praises the joy the theater once brought but is saddened that it has closed.",
-          choices: [
-            "“How grand you were, the brightest marquee on Main Street.”",
-            "“The owner sold the building to a bank last spring.”",
-            "“Children lined up for tickets on Saturday mornings.”",
-            "“You filled a thousand summer nights with laughter; now your doors are chained, and the street is dark without you.”",
-          ],
-          right: 3,
-          why: "The claim pairs praise for the joy the theater gave with sadness that it closed. Only the last line has both: laughter on summer nights, then chained doors and a dark street. The marquee line is only praise, the **Half the claim** trap.",
-        },
+        right: 3,
+        why: "The claim pairs praise for the joy the theater gave with sadness that it closed. Only the last line has both: laughter on summer nights, then chained doors and a dark street. The marquee line is only praise, the **Half the claim** trap.",
       },
     },
   ],
@@ -162,19 +103,6 @@ const lesson: Lesson = {
       "For each quotation, check only the boxes it truly proves.",
       "The right quotation checks every box. One box only means half the claim.",
     ],
-  },
-  check: {
-    passage:
-      "In a story, the narrator remembers visiting her uncle Ravi's house when she was a child. The story suggests that Uncle Ravi is generous but forgetful.",
-    text: "Which quotation from the story most effectively illustrates the claim?",
-    choices: [
-      "“Uncle Ravi always had a gift ready for every child in the family.”",
-      "“My aunt laughed at how often she lost her own glasses.”",
-      "“Uncle Ravi gave his last coat to a stranger on the bus, then spent an hour hunting for keys that were in his hand.”",
-      "“Uncle Ravi lived in a small blue house near the train station.”",
-    ],
-    right: 2,
-    why: "Split the claim: generous, and forgetful. Giving away his coat proves generous, and hunting for keys in his hand proves forgetful. The gift quote proves only generous (half the claim). The aunt losing her glasses is the wrong person. The blue house is about Ravi but shows neither trait.",
   },
   quiz: [
     {

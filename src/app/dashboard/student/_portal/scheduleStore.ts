@@ -1,7 +1,8 @@
 // Schedule's sessions and hours, kept in one place so the page's parts read the same thing. On the
 // design page it is a stand-in held in memory. For a real student (`schedule.load`) every booking,
 // move and cancel also goes to the booking endpoints (/api/bookings/*, through Cal.com), and is put
-// back if the server refuses it, with the server's own sentence said to the student.
+// back if the server refuses it, with the server's own sentence said to the student. A parent books, moves
+// and cancels for their child with the same store (`schedule.load(real, child)`).
 import { useSyncExternalStore } from "react";
 import type { RealSchedule } from "@/lib/portal/schedule";
 import {
@@ -18,6 +19,7 @@ import {
   type Pack,
   type Session,
 } from "./scheduleData";
+import { say } from "./say";
 
 export type Sync = "ask" | "apple" | "google" | "later";
 type State = {
@@ -37,6 +39,11 @@ type State = {
   /** The tutor's name; null for a real student with no tutor yet. */
   tutorName: string | null;
   satDay: number | null;
+  /** The student a parent is booking for (their id); null when the student is here themselves. */
+  child: string | null;
+  /** The tutor's open times: being asked for, here, or not to be had just now. "none" where nothing is
+   *  asked (the design page, or a tutor with no booking calendar). */
+  times: "none" | "loading" | "ready" | "failed";
 };
 
 const SYNC_KEY = "kp-schedule-sync";
@@ -49,6 +56,8 @@ let state: State = {
   real: false,
   tutorName: TUTOR,
   satDay: null,
+  child: null,
+  times: "none",
 };
 const listeners = new Set<() => void>();
 const set = (next: State) => {
@@ -79,10 +88,13 @@ export const schedule = {
       real: false,
       tutorName: TUTOR,
       satDay: null,
+      child: null,
+      times: "none",
     });
   },
-  /** Starts the page for a real student, and asks their tutor's calendar for open times. */
-  load: (real: RealSchedule) => {
+  /** Starts the page for a real student, and asks their tutor's calendar for open times. `child`: a
+   *  parent is here, booking for this student. */
+  load: (real: RealSchedule, child: string | null = null) => {
     const t = real.tutor;
     const live =
       t && t.eventTypeId !== null ? { eventTypeId: t.eventTypeId, tutorClerkId: t.clerkId } : null;
@@ -96,6 +108,8 @@ export const schedule = {
       real: true,
       tutorName: t?.name ?? null,
       satDay: real.satDay,
+      child,
+      times: live ? "loading" : "none",
     });
     // with no booking calendar yet, nothing can be booked
     setCalendarTimes(new Map());
@@ -124,6 +138,9 @@ export const schedule = {
         start: new Date(wanted.start).toISOString(),
         timeZone: zone(),
         minutes: wanted.minutes,
+        focus: wanted.focus,
+        note: wanted.note,
+        ...(state.child ? { studentId: state.child } : {}),
       },
       before
     );
@@ -224,7 +241,10 @@ let toldBlocked = false;
 export function sayBlocked(): void {
   if (toldBlocked || !state.real || state.live || state.tutorName === null) return;
   toldBlocked = true;
-  fetch("/api/bookings/setup-needed", { method: "POST" })
+  fetch("/api/bookings/setup-needed", {
+    method: "POST",
+    ...(state.child ? { body: JSON.stringify({ studentId: state.child }) } : {}),
+  })
     .then((res) => {
       if (!res.ok) toldBlocked = false;
     })
@@ -237,11 +257,17 @@ export function sayBlocked(): void {
  *  from here, and the page says so instead of pretending. */
 function cannot(): boolean {
   if (!state.real || state.live) return false;
-  window.alert(
-    "Your tutor's calendar is not set up yet. Message your tutor to book or change a session."
-  );
+  tell("Your tutor's calendar is not set up yet. Message your tutor to book or change a session.");
   return true;
 }
+
+/** Says a sentence. The tutor is the student's: to a parent it is "the tutor". */
+const tell = (text: string) =>
+  say(
+    state.child
+      ? text.replace(/\b(y)our tutor/gi, (_, y: string) => `${y === "Y" ? "The" : "the"} tutor`)
+      : text
+  );
 
 /** Sends a change to the booking endpoints. If it is refused, the page goes back to how it was and
  *  says the server's own sentence (every refusal is one short plain sentence). */
@@ -261,7 +287,7 @@ async function send(path: string, body: unknown, before: Account): Promise<unkno
   } catch (e) {
     console.error(`[schedule] ${path} failed`, e);
     set({ ...state, account: before, fresh: [] });
-    window.alert(
+    tell(
       e instanceof Refused && e.plain
         ? e.message
         : "That change did not go through. Nothing was booked or changed. Please try again, or message your tutor."
@@ -280,7 +306,9 @@ class Refused extends Error {
 
 /** The tutor's open times for the next four weeks, from their booking calendar: for each length the
  *  package books, the starts with room for the whole session. */
+let asked = 0;
 async function openTimes(eventTypeId: number, lengths: readonly Length[]) {
+  const mine = ++asked;
   const from = new Date();
   const to = new Date(from.getTime() + (RULES.aheadDays + 1) * 86_400_000);
   const open = new Map<number, Set<number>>();
@@ -292,19 +320,23 @@ async function openTimes(eventTypeId: number, lengths: readonly Length[]) {
         dateTo: to.toISOString(),
         timeZone: zone(),
         ...(minutes === 60 ? {} : { duration: String(minutes) }),
+        ...(state.child ? { student: state.child } : {}),
       });
       try {
         const res = await fetch(`/api/availability?${q}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as { slots?: { start: string }[] };
         open.set(minutes, new Set((json.slots ?? []).map((s) => Date.parse(s.start))));
       } catch (e) {
+        // a length the calendar does not take is only not offered
         console.error("[schedule] availability failed", e);
-        open.set(minutes, new Set());
       }
     })
   );
+  // another student's page was opened meanwhile: these times are not theirs
+  if (mine !== asked) return;
   setCalendarTimes(open);
-  set({ ...state });
+  set({ ...state, times: open.size > 0 ? "ready" : "failed" });
 }
 
 /** Whether the student has a tutor the page can name. */

@@ -1,0 +1,291 @@
+/*
+ * The lesson's side of a skill's page (SkillLesson.tsx): a picture from the lesson beside what it goes
+ * through, the way in, then the strategy quiz, the strategy and the tip as rows. Sizes 13, 16 and 20, and
+ * the page's own glass, inset and greens (library.module.css, skill.module.css).
+ */
+.panel {
+  display: grid;
+  gap: 8px;
+}
+
+.waiting {
+  min-height: 420px;
+}
+
+.missing {
+  padding: 12px;
+  opacity: 0.8;
+}
+
+.top {
+  display: grid;
+  gap: 24px;
+  padding: 12px;
+}
+
+.figure {
+  display: grid;
+  place-items: center;
+  width: min(100%, 320px);
+  margin: 0 auto;
+}
+
+.way {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+}
+
+/* ---- what it goes through ---- */
+.parts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts button {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  text-wrap: pretty;
+  cursor: pointer;
+  transition: background-color var(--t-ui, 200ms) var(--out, ease-out);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+}
+
+.tick svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick[data-state="done"] {
+  background: #3dbf86;
+  box-shadow: none;
+  color: #0b2a1b;
+}
+
+.tick[data-state="next"] {
+  background: var(--brand-go);
+  box-shadow: none;
+  color: var(--brand-on-go);
+}
+
+.tick[data-state="next"] svg {
+  fill: currentColor;
+  stroke-width: 1.5;
+}
+
+.start {
+  width: 100%;
+}
+
+/* ---- the rows under it ---- */
+.rest {
+  display: grid;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--t-ui, 200ms) var(--out, ease-out);
+}
+
+.row b {
+  font-weight: 600;
+}
+
+.row > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover,
+  .parts button:hover {
+    background: var(--hover);
+  }
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #4f8fd9 34%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.mark[data-tone="notes"] {
+  background: color-mix(in srgb, #3dbf86 32%, transparent);
+}
+
+.mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inside {
+  display: grid;
+  gap: 16px;
+  max-width: 62ch;
+  padding: 4px 12px 20px 72px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.inside p {
+  margin: 0;
+}
+
+.inside h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: n;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  counter-increment: n;
+}
+
+.steps li::before {
+  content: counter(n);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps li > * {
+  grid-column: 2;
+}
+
+.traps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.traps b {
+  display: block;
+  color: var(--warm);
+  font-weight: 600;
+}
+
+/* the terms inside a trap's text stay in the line */
+.traps li > :not(b:first-child) b {
+  display: inline;
+  color: inherit;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keys li {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.keys code {
+  font-size: 16px;
+}
+
+/* beside the skill's level and its other ways to practice: the lesson takes the room there is, and its rows
+   stand level with theirs */
+@media (min-width: 960px) and (hover: hover) {
+  .panel {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .rest {
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .top {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: center;
+    padding: 20px 16px 24px;
+  }
+}
+
+/* under its film, the lesson is its button and its rows */
+.panel .top[data-under] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 0 4px;
+}
+
+@media (max-width: 520px) {
+  .inside {
+    padding-left: 12px;
+  }
+}

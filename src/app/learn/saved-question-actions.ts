@@ -71,6 +71,9 @@ export async function actionReportProblem(input: {
     .object({ questionId, nodeId, note: z.string().trim().min(1).max(2000) })
     .parse(input);
   const userId = await student();
+  // loaded here, like the alert below: quiz screens import this file, and the limit is server only
+  const { withinLimit } = await import("@/lib/security/rate-limit");
+  if (!(await withinLimit("form", userId))) throw new Error("Too many reports in a minute");
   const id = await flagQuestion({
     question_id: parsed.questionId,
     student_id: userId,

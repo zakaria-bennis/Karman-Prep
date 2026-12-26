@@ -1,15 +1,11 @@
 /*
  * The school portal's pages, on the student portal's materials. The frame's tokens (--glass, --frost,
  * --lift, --ink, --lens, --hover) come from the student shell (shell.module.css, .shell). Every figure
- * (bar, ring, bars, big number, pill, level squares, empty state, panel, main button) and every color
- * of a level or a tone comes from the portals' shared kit (src/components/portal-kit), whose root
- * class sits on the page (Frame.tsx) and on every sheet (Sheet.tsx). Here: only the page's layout,
- * its rows and its fields. No colored edges on any card: flat glass.
+ * (bar, ring, day bars, big number, pill, empty state, panel, buttons) and every color of a level or a
+ * tone comes from the portals' shared kit (src/components/portal-kit), whose root class sits on the page
+ * (Frame.tsx) and on every sheet (Sheet.tsx). Here: what every school page is laid out with, its words
+ * and its fields. Each page's own pieces have a sheet beside this one.
  */
-.frame {
-  --soft: color-mix(in srgb, var(--ink) 72%, transparent);
-}
-
 .frame h1,
 .frame h2,
 .frame h3,
@@ -31,8 +27,7 @@
 }
 
 .frame input,
-.frame select,
-.frame textarea {
+.frame select {
   font: inherit;
   color: inherit;
 }
@@ -72,7 +67,7 @@
 .initialFace {
   width: 34px;
   height: 34px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .accountWho {
@@ -96,27 +91,42 @@
 }
 
 /* ---- the page ---- */
+/* what a page's panels reach down to on a desktop: the window, less the title and the edge */
 .main {
+  --reach: calc(var(--win-h, 100dvh) - 104px);
+}
+
+.turn,
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
+  min-width: 0;
 }
 
 .page {
-  display: grid;
-  gap: var(--pad);
-  width: 100%;
-  max-width: 1240px;
-  min-width: 0;
-  justify-self: center;
+  /* a flat ring, with no glow round it */
+  --pglow: transparent;
   font-size: 16px;
-  animation: page 0.42s var(--out) both;
 }
 
-@keyframes page {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-    filter: blur(6px);
-  }
+/* small words in a color: by day they lean on the ink, so they read on any part of the picture */
+.frame {
+  --say: 42%;
+}
+
+:global([data-kp-mode="dark"]) .frame {
+  --say: 100%;
+}
+
+/* bars over time in one green, now the brightest */
+.now ul > li > i:not([data-none]) {
+  background: var(--p2);
+}
+
+.now ul > li:last-child > i:not([data-none]) {
+  background: var(--up);
 }
 
 /* the page's name on the sky, and its actions at the far end of the same line */
@@ -124,8 +134,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding-top: 20px;
+  gap: 12px;
+  min-height: 56px;
+  padding-top: 16px;
+}
+
+.head > :first-child {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* a class is named by its teacher, up to 80 letters: the name takes more lines, inside its own glass */
+.frame .head h1 {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .head .actions {
@@ -135,70 +157,61 @@
   margin-left: auto;
 }
 
-@media (min-width: 960px) and (hover: hover) {
-  .head {
-    padding-top: 16px;
-  }
-}
-
-/* a page inside another: a round way back, and the page it came from in small words */
-.where {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
-  min-width: 0;
-  padding: 6px 20px 6px 6px;
-  border-radius: 28px;
+.frame .onSky {
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
-  animation: page 0.3s var(--out) both;
 }
 
-.whereBack {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
+/* a page with one thing to say: a small panel in the middle of the sky, not a sheet of empty glass */
+.frame .hollow {
+  align-content: center;
+  justify-items: center;
+  justify-self: center;
+  width: min(560px, 100%);
+  margin-top: clamp(16px, 12vh, 120px);
+  padding: 40px 24px;
 }
 
-.whereBack:active {
-  transform: scale(0.92);
+.hollow > div:has(> b) > b {
+  font-size: 20px;
 }
 
-.whereBack svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.hollow > div:has(> b) > p {
+  max-width: 40ch;
+  font-size: 16px;
+  line-height: 1.45;
 }
 
-.whereText {
-  display: grid;
+/* a panel as tall as what is in it, up to the foot of the window; from there it scrolls inside */
+.frame .reach {
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll {
   min-width: 0;
 }
 
-.whereText small {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-}
+@media (min-width: 960px) and (hover: hover) {
+  .frame .reach {
+    max-height: max(var(--reach), 560px);
+  }
 
-.whereText h1 {
-  overflow: hidden;
-  font: 700 18px/1.2 var(--font-sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  .scroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    /* the rows' wash and the focus ring keep their room inside the edge */
+    margin: 0 -8px -8px;
+    padding: 2px 8px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+  }
 }
 
 .count {
@@ -210,324 +223,8 @@
 
 .stack {
   display: grid;
-  gap: var(--pad);
+  gap: 16px;
   min-width: 0;
-}
-
-/* ---- rows ---- */
-.rows {
-  display: grid;
-  gap: 2px;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 10px;
-  margin: 0 -10px;
-  border-radius: var(--r-lens);
-  text-align: left;
-  transition: background 0.2s var(--out);
-}
-
-.row.plain {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  a.row:hover,
-  button.row:hover {
-    background: var(--hover);
-  }
-}
-
-a.row:active,
-button.row:active {
-  background: var(--lens);
-}
-
-.frame button.row {
-  width: calc(100% + 20px);
-}
-
-.rowText {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.rowText b {
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rowText small {
-  overflow: hidden;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rowEnd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rowEnd svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
-/* a bar under a row's words */
-.rowText > [role="img"] {
-  margin-top: 6px;
-}
-
-.late {
-  color: var(--down);
-}
-
-/* a person: their initial in a small round piece of glass */
-.who {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.who[data-need="stuck"] {
-  background: color-mix(in srgb, var(--down) 22%, transparent);
-}
-
-.who[data-need="idle"] {
-  background: color-mix(in srgb, var(--warm) 22%, transparent);
-}
-
-.who[data-need="steady"] {
-  background: color-mix(in srgb, var(--p2) 30%, transparent);
-}
-
-/* ---- buttons: the kit's main button and its quiet partner (btn.ts). Here only what the kit cannot
-   know: a quiet button beside the page's name sits on the sky and takes the title's glass; and the
-   small words that do a rare thing (remove, cancel, keep). ---- */
-.frame .onSky {
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
-}
-
-.ico {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.frame .minor {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  color: var(--soft);
-  font: 600 13px/1 var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    transform 0.2s var(--out),
-    color 0.2s var(--out);
-}
-
-/* 36px to look at, 44px to press: the button takes the 4px above and below it */
-.frame .minor {
-  position: relative;
-}
-
-.frame .minor::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
-}
-
-.frame .minor[data-tone="danger"] {
-  color: var(--down);
-}
-
-.minor:active {
-  transform: scale(0.95);
-}
-
-.minor:disabled {
-  cursor: default;
-  opacity: 0.55;
-  transform: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .frame .minor:hover {
-    color: var(--ink);
-  }
-}
-
-/* ---- chips: small choices ---- */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 14px;
-  font-weight: 600;
-  transition:
-    background 0.2s var(--out),
-    transform 0.25s cubic-bezier(0.3, 1.5, 0.45, 1);
-}
-
-.chip:active {
-  transform: scale(0.95);
-}
-
-.frame .chip[aria-pressed="true"],
-.frame .chip[aria-checked="true"] {
-  background: var(--ink);
-  color: var(--on-ink);
-  box-shadow: none;
-}
-
-/* ---- the join code, set large ---- */
-.code {
-  font: 400 40px/1 var(--font-serif);
-  letter-spacing: 0.16em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* an empty state's small drawing, and the one button under it */
-.art {
-  width: 96px;
-  height: 72px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
-}
-
-.center {
-  display: flex;
-  justify-content: center;
-  padding-bottom: var(--pad);
-}
-
-/* ---- toasts ---- */
-.toasts {
-  position: fixed;
-  z-index: 8;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  width: min(92vw, 440px);
-  translate: -50% 0;
-  pointer-events: none;
-}
-
-@media (min-width: 960px) and (hover: hover) {
-  .toasts {
-    bottom: 24px;
-  }
-}
-
-.toast {
-  padding: 12px 18px;
-  border-radius: 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(26px) saturate(1.6);
-  backdrop-filter: blur(26px) saturate(1.6);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: center;
-  --glass: rgb(255 251 244 / 0.82);
-}
-
-.frame[data-mode="dark"] .toast {
-  --glass: rgb(20 22 42 / 0.86);
-}
-
-.toast[data-tone="error"] {
-  color: var(--down);
-}
-
-/* ---- fields ---- */
-.field {
-  display: grid;
-  gap: 6px;
-}
-
-.field > span {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 16px;
-  font-weight: 500;
-  outline: none;
-  transition: box-shadow 0.2s var(--out);
-}
-
-.input:focus {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
-.input::placeholder {
-  color: var(--soft);
 }
 
 .inline {
@@ -537,7 +234,64 @@ button.row:active {
 }
 
 .inline .input {
-  flex: 1 1 220px;
+  flex: 1 1 200px;
+  width: auto;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+/* ---- words ---- */
+/* a name over a second line, in any row */
+.rowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowText b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* in a list every row is a name and one line */
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowText small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.rowText small[data-late] {
+  color: color-mix(in srgb, var(--warm) var(--say), var(--ink));
+  font-weight: 600;
+}
+
+/* a quiet word after a name: the class, or "You" */
+.aside {
+  margin-left: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.says {
+  max-width: 46ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .note {
@@ -546,168 +300,324 @@ button.row:active {
   font-weight: 500;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .page,
-  .where {
-    animation: none;
-  }
-
-  .minor {
-    transition: none;
-  }
+.problem {
+  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
+  font-size: 13px;
+  font-weight: 600;
 }
 
-/* on a phone the last piece of a page always clears the bar: the bar is 72 tall, 12 from the
-   bottom, above the home line */
-@media not ((min-width: 960px) and (hover: hover)) {
-  .main {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px + 12px + 32px) !important;
-  }
-}
-
-/* a long title wraps rather than being cut off */
-.rowText b,
-.whereText h1 {
-  overflow-wrap: anywhere;
-  white-space: normal;
-  text-overflow: clip;
-}
-
-.whereText h1 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* ---- the simple layout (founder, 2026-11-30): a few equal modules, aligned top and bottom ---- */
-.trio,
-.duo {
+/* a person: their initials in a small round piece of glass */
+.who {
   display: grid;
-  gap: var(--pad);
-  align-items: stretch;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-@media (min-width: 900px) {
-  .trio {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .duo {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.chev,
+.ico {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* a module: a panel whose last piece (its button) rests on the bottom edge */
-.frame .module {
+.chev {
+  opacity: 0.75;
+  transition: transform var(--t-ui) var(--bounce);
+}
+
+/* ---- the seven days: the squares of the student's own calendar, darker the more they did ---- */
+.days {
   display: flex;
-  flex-direction: column;
+  gap: 4px;
 }
 
-@media (min-width: 900px) {
-  .trio > .module,
-  .duo > .module {
-    min-height: 280px;
+.days > span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.days small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.days i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--track);
+}
+
+.days i[data-heat="1"] {
+  background: var(--p1);
+}
+
+.days i[data-heat="2"] {
+  background: var(--p2);
+}
+
+.days i[data-heat="3"] {
+  background: var(--p3);
+}
+
+.days:has(small) {
+  gap: 6px;
+}
+
+.days:has(small) i {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+/* ---- right or missed, a square each ---- */
+.tries {
+  display: flex;
+  gap: 4px;
+}
+
+.tries i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--down);
+}
+
+.tries i[data-right="true"] {
+  background: var(--p2);
+}
+
+/* ---- how many have done it: a small ring round the number ---- */
+.done {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.done svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+}
+
+.done circle + circle {
+  stroke: var(--ink);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--v));
+  animation: sweep 0.7s var(--out) both;
+}
+
+.done b {
+  position: relative;
+  font: 400 16px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@keyframes sweep {
+  from {
+    stroke-dashoffset: 1;
   }
 }
 
-.moduleFoot {
+/* ---- the small words that do a rare thing: remove, cancel, close ---- */
+.frame .minor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  color: var(--soft);
+  font: 600 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.frame .minor[data-tone="danger"] {
+  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
+}
+
+.frame .minor:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.frame .minor:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .frame .minor:hover:not(:disabled) {
+    background: var(--hover);
+  }
+}
+
+.rare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 -12px;
+}
+
+/* ---- small choices ---- */
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
 }
 
-/* a figure alone in its module: centered in the room left */
-.figure {
+.frame .chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.frame .chip:active {
+  transform: scale(0.96);
+}
+
+/* chosen: brighter glass with a ring of ink inside its edge (DESIGN.md section 6) */
+.frame .chip[aria-checked="true"] {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font-weight: 600;
+}
+
+/* the student Library's tray of choices, laid on a panel instead of the sky */
+.frame .tray {
+  flex: none;
+  align-self: flex-start;
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--hover);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.trayCount {
+  margin-left: 8px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* ---- fields ---- */
+.field {
   display: grid;
-  place-items: center;
-  flex: 1;
-  padding: 8px 0;
+  gap: 8px;
+}
+
+.field > :is(span, label):first-child {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.frame .input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.frame .input::placeholder {
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+.frame .input option {
+  color: #1d1a22;
+}
+
+:global([data-kp-mode="dark"]) .frame .input {
+  color-scheme: dark;
+}
+
+/* ---- the way into a class ---- */
+.join {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
   text-align: center;
 }
 
-/* a ring beside what it counts; under it on a phone */
-.beside {
-  display: grid;
-  gap: 16px;
-  align-items: center;
-  justify-items: center;
-  min-width: 0;
-}
-
-.beside > :not(:first-child) {
-  justify-self: stretch;
-  min-width: 0;
-}
-
-@media (min-width: 560px) {
-  .beside {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 24px;
-  }
-}
-
-/* in half of a desktop page there is no room for both side by side until the page is wide */
-@media (min-width: 900px) and (max-width: 1239px) {
-  .duo .beside {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* what is rarely needed, a tap away */
-.fold > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-size: 16px;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.fold > summary::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-right: 1.8px solid currentColor;
-  border-bottom: 1.8px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 0.2s var(--out);
-}
-
-.fold[open] > summary::after {
-  transform: rotate(-135deg);
-}
-
-.fold > summary + * {
-  margin-top: 4px;
-}
-
-.codeSmall {
-  color: var(--ink);
-  font: 400 18px/1 var(--font-serif);
+.code {
+  font: 400 clamp(44px, 12vw, 72px) / 1 var(--font-serif);
   letter-spacing: 0.12em;
+  /* the space after the last letter is taken back, so the code sits in the middle */
+  margin-right: -0.12em !important;
+  font-variant-numeric: lining-nums;
 }
 
-.sheetHead {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--soft);
+.join .inline {
+  justify-content: center;
 }
 
-/* on a touch screen anything pressed is at least 44 tall (DESIGN.md section 13); with a mouse the quiet
-   buttons and the chips keep their smaller look */
-@media (pointer: coarse) {
-  .frame .minor,
-  .frame .chip {
-    min-height: 44px;
+/* a dialog's two ways out */
+.askEnd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 719px) {
+  .askEnd > button {
+    flex: 1 1 auto;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done circle + circle {
+    animation: none;
+  }
+
+  .frame .minor:active:not(:disabled),
+  .frame .chip:active {
+    transform: none;
+  }
+}
+
+:global([data-kp-still]) .done circle + circle {
+  animation: none;
 }

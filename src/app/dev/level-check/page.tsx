@@ -1,6 +1,6 @@
 // /dev/level-check: the level check's real result screen (LevelCheckReport.tsx) with a made-up
-// student, for pictures and for clicking through without taking the 22 questions. Invented numbers
-// only: the repository is public, so no question is shown.
+// student, for pictures and for clicking through without taking the 22 questions. The numbers are
+// invented, and so are the few questions its review shows (../explanation-layouts/samples.ts).
 //   ?score=1280        the estimated total (400 to 1600; 1280 is the default)
 //   ?plan=free|paid    a Free student sees the free trial (the default); a paying one does not
 // The goal comes from the plan questions, kept in the browser.
@@ -11,6 +11,8 @@ import { z } from "zod";
 import { LevelCheckReport } from "@/components/quiz-flows/LevelCheckReport";
 import type { RunView, SkillMove } from "@/lib/assembler/run-types";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { sampleQuestion, sampleReview } from "../explanation-layouts/sample";
+import { LAYOUT_SAMPLES, SAMPLE_KEYS } from "../explanation-layouts/samples";
 
 export const metadata: Metadata = {
   title: "Level check (dev)",
@@ -42,6 +44,9 @@ const RW72 = SKILLS72.filter((x) => x.section === "Reading and Writing")
 const MATH72 = SKILLS72.filter((x) => x.section === "Math")
   .filter((_, i) => i % 6 === 0)
   .map((x) => x.id);
+
+const asked = (subject: "reading" | "math") =>
+  SAMPLE_KEYS.filter((key) => LAYOUT_SAMPLES[key].subject === subject);
 
 function fixture(score: number): RunView {
   // the two halves split the total, Math a little ahead; right answers follow each half's score
@@ -94,10 +99,17 @@ function fixture(score: number): RunView {
       breakBefore: false,
       done: true,
       topics: {},
-      questions: [],
+      questions: asked(x.subject).map((key) => sampleQuestion(key, LAYOUT_SAMPLES[key])),
     })),
     current: null,
-    reviews: {},
+    reviews: Object.fromEntries(
+      SAMPLE_KEYS.map((key, i) => {
+        const sample = LAYOUT_SAMPLES[key];
+        const questionId = sampleQuestion(key, sample).id;
+        const review = sampleReview(sample, { parts: true, right: i % 3 === 0 });
+        return [questionId, { ...review, questionId }];
+      })
+    ),
     answered: 22,
     total: 22,
     result: {
@@ -122,7 +134,7 @@ export default async function LevelCheckDevPage({
   if (!p.success) notFound();
   return (
     <LevelCheckReport
-      user={{ name: "Maya", email: null, streak: 0, free: p.data.plan === "free" }}
+      user={{ name: "Maya", email: null, free: p.data.plan === "free" }}
       run={fixture(p.data.score)}
       exitHref="/dashboard/student"
     />

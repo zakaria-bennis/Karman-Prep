@@ -148,9 +148,7 @@ export async function actionRefreshAccountStatus(): Promise<{
     })
     .eq("id", caller.id);
 
-  revalidatePath("/tutor/settings/payment");
-  revalidatePath("/tutor/payouts");
-  revalidatePath("/tutor/earnings");
+  revalidatePath("/tutor");
   return {
     payouts_enabled: status.payouts_enabled,
     charges_enabled: status.charges_enabled,

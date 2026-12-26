@@ -4,6 +4,7 @@ import "server-only";
  * browser. Tests pass a fake AssistantClient instead, so no test calls the API.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { noteClaude } from "@/lib/ai/ledger";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import {
   ASSISTANT_MODEL,
@@ -36,6 +37,7 @@ export function claudeAssistant(): AssistantClient {
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: buildAssistantPrompt(input) }],
         });
+        await noteClaude("message-drafts", response);
         if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
           console.error("[assistant] no answer:", response.stop_reason);
           return null;

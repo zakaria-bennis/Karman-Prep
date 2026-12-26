@@ -4,12 +4,16 @@
 //   ?kind=staff|affiliate    a Karman tutor (the default) or a Tutor plan tutor
 //   ?tour=new|offered|done   new shows the welcome (the default); offered puts it on Account
 //   ?night=0                 light mode (dark is the default)
+//   ?sample=1                a tutor with ten students on the way up, every page filled (sample.ts):
+//                            the For tutors page's pictures (scripts/dev/tutor-page-shots.mjs)
+//   ?sample=1&after=1        the same just after a session with the first one, its status to send
 // Production builds return 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import TutorPortal from "@/app/tutor/_portal/Shell";
+import SamplePortal from "./SamplePortal";
 
 export const metadata: Metadata = {
   title: "Tutor tour (dev)",
@@ -19,6 +23,8 @@ export const metadata: Metadata = {
 const Params = z.object({
   kind: z.enum(["staff", "affiliate"]).default("staff"),
   tour: z.enum(["new", "offered", "done"]).default("new"),
+  sample: z.literal("1").optional(),
+  after: z.literal("1").optional(),
 });
 
 export default async function TutorTourDevPage({
@@ -29,6 +35,7 @@ export default async function TutorTourDevPage({
   if (process.env.NODE_ENV === "production") notFound();
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
+  if (p.data.sample) return <SamplePortal now={Date.now()} after={!!p.data.after} />;
   const staff = p.data.kind === "staff";
   const data: TutorData = {
     kind: p.data.kind,
@@ -40,7 +47,9 @@ export default async function TutorTourDevPage({
     sessions: [],
     classes: [],
     flags: [],
-    pay: staff ? { rate: null, months: [], ready: 0 } : null,
+    unread: [],
+    setup: staff ? { calendar: false, payouts: false } : null,
+    pay: staff ? { rate: null, rows: [] } : null,
     seats: staff
       ? null
       : { code: "K7MX-4QPD", used: 0, limit: 10, active: true, status: "active", renews: null },

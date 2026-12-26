@@ -26,6 +26,7 @@ const READERS: Record<string, string[]> = {
   "components/site/program/ProgramSections.tsx": ["/program"],
   "components/site/private/PrivateSections.tsx": ["/private-tutoring"],
   "components/site/deal/pricing-data.ts": ["/pricing", "/billing"],
+  "components/site/company/FaqSections.tsx": ["/faq"],
 };
 
 const pageFile = (path: string) => `app/(site)${path === "/" ? "" : path}/page.tsx`;

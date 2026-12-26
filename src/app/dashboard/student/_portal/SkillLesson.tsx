@@ -1,103 +1,235 @@
 "use client";
 
-// The lesson on a skill's page (SkillPage.tsx): written or video, switched at the top. Both come from
-// src/lib/lessons, one file per skill, loaded when the page opens. The written lesson ends with the
-// skill's strategy quiz (founder, 2026-11-20: "the strategy quiz actually lives at the end of the
-// lesson"). The video is drawn in code and narrated (LessonVideo.tsx).
-import { Say } from "./settingsControls";
+// The lesson's side of a skill's page (SkillPage.tsx). The lesson itself is done in its player
+// (lesson/LessonPlayer.tsx); here is a picture from it, what it goes through with a tick at each part done,
+// and the way in. A skill with a film shows the film there instead. The strategy quiz ends it (founder, 2026-11-20). Underneath, folded, is what a student
+// comes back for: the strategy and its traps, and the calculator or reading tip.
+import kit from "@/components/portal-kit/kit.module.css";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import {
-  lessonFor,
-  skillIdForName,
-  videoFor,
-  type LessonVideo,
-  type SkillLessonData,
-} from "@/lib/lessons";
-import { Lesson } from "./lesson/Lesson";
-import { LessonVideoPlayer } from "./lesson/LessonVideo";
-import lessonStyles from "./lesson/lesson.module.css";
-import { Icon } from "./practice";
-import styles from "./skill.module.css";
-import { useStill } from "@/lib/painting/useStill";
+import Link from "next/link";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { lessonFor, type SkillLessonData } from "@/lib/lessons";
+import { partsDone, stateOf } from "@/lib/lessons/place";
+import { playableFor } from "@/lib/lessons/playable";
+import type { Playable } from "@/lib/lessons/steps";
+import { strategyQuiz } from "@/lib/student/quiz-routes";
+import { Figure } from "./lesson/figures/Figure";
+import { LessonText } from "./lesson/LessonText";
+import { useLessons } from "./lesson/lessonStore";
+import { useSprings } from "./lesson/steps/kit";
+import { useLessonPlayer } from "./lesson/useLessonPlayer";
+import s from "./lesson/panel.module.css";
+import { Icon, Tile } from "./practice";
+import { Say } from "./settingsControls";
 
-const LESSONS = { written: "Written", video: "Video" } as const;
-type Kind = keyof typeof LESSONS;
+type Loaded = { id: string; data: SkillLessonData | null; play: Playable | null; failed?: boolean };
 
-type Loaded<T> = { id: string; data: T | null; failed?: boolean };
-
-function Waiting() {
+function Tick({ state }: { state: "done" | "next" | "ahead" }) {
   return (
-    <div className={lessonStyles.waiting} aria-label="Loading the lesson" role="status">
-      <i />
-      <i />
-      <i />
-      <i />
+    <span className={s.tick} data-state={state} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16">
+        {state === "done" && <path d="M5 12.500l4.500 4.500L19 7.500" />}
+        {state === "next" && <path d="M9.500 7v10l7.500-5z" />}
+      </svg>
+    </span>
+  );
+}
+
+/** A row that opens under itself. */
+function Fold({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+  const { still, slide } = useSprings();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={s.fold}>
+      <button
+        type="button"
+        className={s.row}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        {icon}
+        <b>{title}</b>
+        <motion.svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          aria-hidden="true"
+          initial={false}
+          animate={{ rotate: open ? 90 : 0 }}
+          transition={slide}
+        >
+          <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+        </motion.svg>
+      </button>
+      {open && (
+        <motion.div
+          id={id}
+          className={s.inside}
+          initial={still ? false : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={slide}
+        >
+          {children}
+        </motion.div>
+      )}
     </div>
   );
 }
 
-export function SkillLesson({ name }: { name: string }) {
-  const still = useStill();
-  const [kind, setKind] = useState<Kind>("written");
-  const id = skillIdForName(name) ?? "";
-  const [lesson, setLesson] = useState<Loaded<SkillLessonData> | null>(null);
-  const [video, setVideo] = useState<Loaded<LessonVideo> | null>(null);
+const Steps = ({ steps }: { steps: string[] }) => (
+  <ol className={s.steps}>
+    {steps.map((step, i) => (
+      <li key={i}>
+        <LessonText text={step} />
+      </li>
+    ))}
+  </ol>
+);
+
+/** The drawing on the tip's tile: a small keypad, or an open page. */
+const TipMark = ({ math }: { math: boolean }) => (
+  <span className={s.mark} aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26">
+      {math ? (
+        <path d="M6 3.500h12v17H6zM9 7h6v3H9zM9 13.500h.01M12 13.500h.01M15 13.500h.01M9 17h.01M12 17h.01M15 17h.01" />
+      ) : (
+        <path d="M12 6.500C10 5 7 4.500 4 5v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500v13" />
+      )}
+    </svg>
+  </span>
+);
+
+const NotesMark = () => (
+  <span className={s.mark} data-tone="notes" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26">
+      <path d="M6 4h12v16H6zM9 8.500h6M9 12h6M9 15.500h3.500" />
+    </svg>
+  </span>
+);
+
+export function SkillLesson({
+  id,
+  name,
+  lead,
+  underFilm,
+}: {
+  id: string;
+  name: string;
+  /** The skill's film stands above it (lesson/LessonFilm.tsx), and says what the picture and the parts do. */
+  underFilm: boolean;
+  /** It is the page's one main button (SkillPage.tsx). */
+  lead: boolean;
+}) {
+  const [now, setNow] = useState<Loaded | null>(null);
+  const { all } = useLessons();
+  const { layer, open, failed } = useLessonPlayer();
+  const { still, slide } = useSprings();
 
   useEffect(() => {
     let live = true;
-    lessonFor(id)
-      .then((data) => live && setLesson({ id, data }))
-      .catch(() => live && setLesson({ id, data: null, failed: true }));
-    videoFor(id)
-      .then((data) => live && setVideo({ id, data }))
-      .catch(() => live && setVideo({ id, data: null, failed: true }));
+    Promise.all([lessonFor(id), playableFor(id)])
+      .then(([data, play]) => live && setNow({ id, data, play }))
+      .catch(() => live && setNow({ id, data: null, play: null, failed: true }));
     return () => {
       live = false;
     };
   }, [id]);
 
-  const written = lesson?.id === id ? lesson : null;
-  const film = video?.id === id ? video : null;
+  if (now?.id !== id) return <div className={s.waiting} aria-busy="true" />;
+  if (now.failed || failed)
+    return <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>;
+  const { data, play } = now;
+  if (!data || !play) return <p className={s.missing}>No lesson for {name} yet</p>;
 
+  const state = stateOf(play, all);
+  const done = partsDone(all);
+  const next = state === "done" ? -1 : play.parts.findIndex((p) => !done.includes(p.id));
+  const math = data.skill.section === "Math";
+  const tip = data.tip;
   return (
-    <>
-      <div className={styles.toggle} role="group" aria-label="Lesson">
-        {(Object.keys(LESSONS) as Kind[]).map((key) => (
-          <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)}>
-            {kind === key && (
-              <motion.span
-                layoutId="lesson-toggle"
-                className={styles.lens}
-                transition={
-                  still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                }
-              />
-            )}
-            <span>
-              <Icon name={key} size={18} />
-              {LESSONS[key]}
-            </span>
+    <motion.article
+      className={s.panel}
+      aria-label={`Lesson: ${name}`}
+      initial={still ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={slide}
+    >
+      <div className={s.top} data-under={underFilm || undefined}>
+        {!underFilm && <Figure fig={data.figure} className={s.figure} />}
+        <div className={s.way}>
+          {!underFilm && (
+            <ol className={s.parts}>
+              {play.parts.map((p, i) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => open(id, p.id)}>
+                    <Tick state={done.includes(p.id) ? "done" : i === next ? "next" : "ahead"} />
+                    <span>
+                      <LessonText text={p.title} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <button
+            type="button"
+            className={`${lead ? kit.go : kit.quiet} ${s.start}`}
+            onClick={() => open(id)}
+          >
+            {state === "new" ? "Start lesson" : state === "going" ? "Keep going" : "Do it again"}
           </button>
-        ))}
+        </div>
       </div>
-      {kind === "written" ? (
-        !written ? (
-          <Waiting />
-        ) : written.failed ? (
-          <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>
-        ) : written.data ? (
-          <Lesson lesson={written.data} />
-        ) : (
-          <p className={lessonStyles.missing}>No lesson for {name} yet</p>
-        )
-      ) : !film ? (
-        <Waiting />
-      ) : film.failed ? (
-        <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>
-      ) : (
-        <LessonVideoPlayer video={film.data} name={name} />
-      )}
-    </>
+
+      <div className={s.rest}>
+        <Link className={s.row} href={strategyQuiz(id).path}>
+          <Tile name="strategy" />
+          <b>Strategy quiz</b>
+          <Icon name="go" size={20} />
+        </Link>
+        <Fold icon={<NotesMark />} title="Strategy">
+          <h3>{data.strategy.name}</h3>
+          <Steps steps={data.strategy.steps} />
+          {data.rules && (
+            <ul className={s.keys} aria-label="Rules">
+              {data.rules.map((r, i) => (
+                <li key={i}>
+                  <LessonText text={r} display />
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul className={s.traps}>
+            {data.traps.map((t) => (
+              <li key={t.name}>
+                <b>{t.name}</b>
+                <LessonText text={t.text} />
+              </li>
+            ))}
+          </ul>
+        </Fold>
+        <Fold icon={<TipMark math={math} />} title={math ? "Calculator tip" : "Reading tip"}>
+          <h3>{tip.title}</h3>
+          <Steps steps={tip.steps} />
+          {tip.type && tip.type.length > 0 && (
+            <ol className={s.keys} aria-label="What to type">
+              {tip.type.map((line, i) => (
+                <li key={i}>
+                  <code>{line}</code>
+                </li>
+              ))}
+            </ol>
+          )}
+          {tip.note && (
+            <p>
+              <LessonText text={tip.note} />
+            </p>
+          )}
+        </Fold>
+      </div>
+      {layer}
+    </motion.article>
   );
 }

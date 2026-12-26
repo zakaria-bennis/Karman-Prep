@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: a word of our own in place of the underlined one, then the match.
 const checks: LessonChecks = {
-  examples: [
-    // the theory did not hold below freezing, where "her predictions failed": stay true
-    { index: 2 },
-    // "no surprise and no strong feeling": lacking excitement
-    { index: 1 },
-  ],
-  // "both wanted ... both backed the same site": a point of agreement
-  check: { index: 3 },
   quiz: [
     // "flat voice", "no pictures, no stories and no jokes": dull
     { index: 2 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 2 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 1 }, { index: 2 }],
     [{ index: 1 }, { index: 2 }],
   ],

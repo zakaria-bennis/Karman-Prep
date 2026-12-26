@@ -16,6 +16,7 @@ import { actionStatusList } from "./status-actions";
 import StatusPage from "./StatusPage";
 import { Face } from "./tutorData";
 import st from "./statuses.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 
 const HOUR = 3_600_000;
@@ -38,8 +39,7 @@ function fromWords(i: StatusItem, list: "review" | "waiting" | "sent"): string {
   if (list === "sent") return "Sent";
   if (list === "waiting") return "Waiting for Zoom's transcript";
   if (i.draft === "tutor") return "Your edits are kept";
-  if (i.draft === "auto")
-    return i.fromTranscript ? "Written from Zoom" : "Written from the session";
+  if (i.draft === "auto") return i.fromTranscript ? "Written from Zoom" : "Draft ready";
   return "Not written yet";
 }
 
@@ -99,25 +99,31 @@ export default function Statuses({
 }) {
   const [lists, setLists] = useState<StatusLists | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [justSent, setJustSent] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    actionStatusList().then((r) => {
-      if (r.ok) {
-        setLists(r.value);
-        setError(null);
-      } else setError(r.error);
-    });
+    actionStatusList().then(
+      (r) => {
+        if (r.ok) {
+          setLists(r.value);
+          setError(null);
+        } else setError(r.error);
+      },
+      () => setError("Check the connection and try again.")
+    );
   }, []);
   useEffect(load, [load]);
 
-  const pick = (id: string | null) =>
+  const pick = (id: string | null) => {
+    setJustSent(null);
     onGo({ page: "chat", view: "statuses", status: id ?? undefined });
+  };
 
   if (error && !lists)
     return (
       <section className={t.glass}>
         <Empty title="Your statuses didn't load" line={error}>
-          <button type="button" className={t.soft} onClick={load}>
+          <button type="button" className={kit.quiet} onClick={load}>
             Try again
           </button>
         </Empty>
@@ -125,26 +131,31 @@ export default function Statuses({
     );
 
   const all = lists ? [...lists.review, ...lists.waiting, ...lists.sent] : [];
-  // on a desktop the first to review is open until another is chosen
-  const shown = open ?? (wide ? (lists?.review[0]?.id ?? null) : null);
+  // on a desktop the first to review (or with none, the last sent) is open until another is chosen;
+  // one just sent stays, so its "Sent" and what comes next are seen
+  const shown =
+    open ?? (wide ? (justSent ?? lists?.review[0]?.id ?? lists?.sent[0]?.id ?? null) : null);
+
+  /** Whose status is owed after the one open. */
+  const after = lists?.review.find((r) => r.id !== shown);
 
   const status = shown ? (
     <StatusPage
       key={shown}
       bookingId={shown}
       reviewed={shown === open ? reviewed : 0}
-      stacked
       title={all.find((i) => i.id === shown)?.who}
-      onSent={load}
-      onDone={() => {
-        const next = lists?.review.find((r) => r.id !== shown);
-        pick(wide ? (next?.id ?? null) : null);
+      onSent={() => {
+        setJustSent(shown);
+        load();
       }}
+      next={after?.who.split(" ")[0]}
+      onDone={() => (after ? pick(after.id) : onGo({ page: "today" }))}
     />
   ) : null;
 
   // a phone with a status open: the status alone (Chat's heading leads back)
-  if (!wide && open) return status;
+  if (!wide && open) return <div className={st.side}>{status}</div>;
 
   const total = all.length;
   const section = (list: "review" | "waiting" | "sent", items: StatusItem[]) =>
@@ -159,10 +170,14 @@ export default function Statuses({
   const list = !lists ? (
     <div className={t.skeleton} style={{ height: 420 }} />
   ) : (
-    <section className={t.glass} aria-labelledby="to-review">
-      <h2 id="to-review">
-        To review{" "}
-        {lists.review.length > 0 && <span className={t.count}>{lists.review.length}</span>}
+    <section className={`${t.glass} ${st.list}`} aria-labelledby="statuses">
+      {/* the first list there is names the panel: what is owed, or, with none owed, what went out */}
+      <h2 id="statuses">
+        {lists.review.length > 0 || total === 0
+          ? "To review"
+          : lists.waiting.length > 0
+            ? "Waiting"
+            : "Sent"}
       </h2>
       {total === 0 ? (
         <Empty
@@ -171,19 +186,16 @@ export default function Statuses({
         />
       ) : (
         <>
-          {lists.review.length === 0 && (
-            <p className={t.mute}>Nothing to review. Every status has gone out.</p>
-          )}
           {section("review", lists.review)}
-          {lists.waiting.length > 0 && <h3 className={st.sub}>Waiting</h3>}
+          {lists.review.length > 0 && lists.waiting.length > 0 && <h3>Waiting</h3>}
           {section("waiting", lists.waiting)}
           {lists.waiting.length > 0 && (
-            <p className={t.mute}>
+            <p>
               The draft writes itself when Zoom sends the transcript, usually within an hour. Open
               it to write one now.
             </p>
           )}
-          {lists.sent.length > 0 && <h3 className={st.sub}>Sent</h3>}
+          {lists.review.length + lists.waiting.length > 0 && lists.sent.length > 0 && <h3>Sent</h3>}
           {section("sent", lists.sent)}
         </>
       )}

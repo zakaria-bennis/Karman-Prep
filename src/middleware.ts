@@ -63,10 +63,14 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/webhooks(.*)", // Slack/Zoom/etc.
   "/api/cron(.*)", // CF cron triggers (self-auth via CRON_SECRET)
   "/api/email/subscribe", // Coming-soon notify form posts here
+  "/api/email/stop", // the link in an email that stops it; its signature is the credential
   "/api/consent", // the session-replay consent banner, shown to signed-out visitors too
   "/api/ask", // the home page's question bar; the route caps how often it answers
   "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
+  "/api/up", // asked every half hour from outside: do the site and its database answer
   "/api/track", // first-party usage events; the route applies the consent rules itself
+  "/photo", // a phone that scanned the code beside a student's work; the code is the credential
+  "/api/photo", // where that phone sends the photo
   "/api/calendar/feed/(.*)", // Calendar apps fetch it; the secret token is the credential
 ]);
 
@@ -86,13 +90,20 @@ const isPublicRoute = createRouteMatcher([
   "/private-tutoring",
   "/pricing",
   "/guarantee",
+  "/free-practice-test",
+  "/sat-scores-for-colleges",
+  "/sat-scores/(.*)", // the state pages (src/lib/marketing/search/states)
+  "/sat-prep(.*)", // the country pages (src/lib/marketing/search/countries)
   "/faq",
   "/about",
+  "/teach", // apply to teach at Karman; its uploads are checked by the page's own actions
+  "/contact",
   "/research",
   "/privacy",
   "/terms",
   "/refunds",
   "/cookies",
+  "/credits",
   "/preview/home", // the next home page, hidden for the founder to judge (2026-12-04)
   // old marketing addresses, redirected in next.config.mjs
   "/free-diagnostic",
@@ -101,6 +112,7 @@ const isPublicRoute = createRouteMatcher([
   "/blog(.*)",
   "/sitemap.xml",
   "/robots.txt",
+  "/llms.txt",
   "/coming-soon",
   "/auth/sign-in(.*)",
   "/auth/sign-up(.*)",
@@ -109,12 +121,17 @@ const isPublicRoute = createRouteMatcher([
   ...CAL_OAUTH_ROUTES,
   "/api/webhooks(.*)",
   "/api/email/subscribe",
+  "/api/email/stop",
   "/api/consent",
   "/api/ask",
   "/api/build",
+  "/api/up",
   "/api/track",
   "/api/cron(.*)",
+  "/photo",
+  "/api/photo",
   "/api/calendar/feed/(.*)",
+  "/api/lessons/film/(.*)", // the signed pass in the address opens it (src/lib/lessons/film-door.ts)
 ]);
 
 const LAUNCHED = process.env.NEXT_PUBLIC_KARMAN_LAUNCHED === "true";
@@ -142,8 +159,10 @@ export const CLERK_SKIP_PATHS: readonly string[] = [
   ...SITE_PAGES,
   "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
   "/private-tutoring/start",
+  "/photo", // opened by scanning a code: no account, so no sign-in handshake on the way
   "/robots.txt",
   "/sitemap.xml",
+  "/llms.txt",
 ].filter((page) => !PAGES_WITH_ACCOUNT.includes(page));
 
 const isMarketingPage = createRouteMatcher([...CLERK_SKIP_PATHS]);
@@ -233,7 +252,7 @@ export default async function middleware(request: NextRequest, event: NextFetchE
 export const config = {
   matcher: [
     // Skip Next.js internals and static assets
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|mp4)).*)",
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|mp4|bin)).*)",
     "/(api|trpc)(.*)",
   ],
 };

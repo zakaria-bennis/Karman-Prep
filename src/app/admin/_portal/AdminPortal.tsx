@@ -12,7 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -23,7 +23,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 // the kit before anything that loads the admin styles, so they come after its glass and tokens
 import { glass, kitRoot } from "@/components/portal-kit/kit";
-import { ADMIN_MENU, PHONE_BAR, isWorkshop, placeOf, titleOf, type AdminPlace } from "./nav";
+import { ADMIN_MENU, PHONE_BAR, isOldTool, placeOf, titleOf, type AdminPlace } from "./nav";
 import { AdminIcon } from "./icons";
 import CommandBar from "./CommandBar";
 import ui from "./admin.module.css";
@@ -153,7 +153,7 @@ export default function AdminPortal({
       data-admin-root=""
     >
       <KeptModeScript />
-      <PortalFilm />
+      <PortalPlace />
       <motion.nav
         className={shell.nav}
         aria-label="Admin"
@@ -337,7 +337,7 @@ export default function AdminPortal({
             <kbd className={fr.kbd}>⌘K</kbd>
           </button>
         </div>
-        {isWorkshop(pathname) ? (
+        {isOldTool(pathname) ? (
           <div className={`${glass} ${ui.workshop}`}>
             <div className="kp-admin">{children}</div>
           </div>

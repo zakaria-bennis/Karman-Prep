@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-volume-and-surface-area",
-  tests:
-    "Finding the volume or surface area of prisms, cylinders, cones, pyramids and spheres, or working back from a volume to a missing length.",
   spot: "A box, can, cone or ball, and the words volume, holds, capacity, or surface area. The formulas are on the reference sheet, so the work is choosing and solving.",
-  idea: [
-    "**Volume** is the space inside, in cubic units. For a prism or a cylinder, it is the **base area times the height**.",
-    "A cone or a pyramid holds **one third** of the cylinder or prism with the same base and height.",
-    "**Surface area** is the total area of every face, in square units. Picture the solid unfolded flat, then add the faces.",
-    "To work backward, put the known volume into the formula and solve for the missing length.",
-  ],
   rules: [
     "Prism: $V = Bh$",
     "Cylinder: $V = \\pi r^2 h$",
@@ -27,63 +19,29 @@ const lesson: Lesson = {
       "Check the units: cubic for volume, square for surface area.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Cylinder volume",
-      problem:
-        "A can shaped like a cylinder has a radius of 3 inches and a height of 10 inches. What is its volume, in cubic inches?",
-      figure: { kind: "solid", shape: "cylinder", labels: { r: "3", h: "10" } },
-      steps: [
-        {
-          say: "It is a cylinder, so its volume is the base area times the height.",
-          show: "$V = \\pi r^2 h$",
-        },
-        { say: "Put in the radius and the height.", show: "$V = \\pi (3)^2 (10)$" },
-        { say: "Square first, then multiply.", show: "$V = 9\\pi \\cdot 10 = 90\\pi$" },
-      ],
-      answer: "$90\\pi$",
-      checkIn: {
-        text: "A can shaped like a cylinder has a radius of 4 inches and a height of 5 inches. What is its volume, in cubic inches?",
-        choices: ["$20\\pi$", "$80\\pi$", "$40\\pi$", "$72\\pi$"],
-        right: 1,
-        why: "The volume of a cylinder is $\\pi r^2 h = \\pi (4)^2 (5) = 16\\pi \\cdot 5 = 80\\pi$. $72\\pi$ is the surface area, the **Inside or outside** trap, and $20\\pi$ forgets to square the radius.",
-        twin: {
-          text: "A can shaped like a cylinder has a radius of 5 inches and a height of 6 inches. What is its volume, in cubic inches?",
-          choices: ["$30\\pi$", "$60\\pi$", "$110\\pi$", "$150\\pi$"],
-          right: 3,
-          why: "The volume of a cylinder is $\\pi r^2 h = \\pi (5)^2 (6) = 25\\pi \\cdot 6 = 150\\pi$. $110\\pi$ is the surface area, the **Inside or outside** trap, and $30\\pi$ forgets to square the radius.",
-        },
+      text: "A can shaped like a cylinder has a radius of 4 inches and a height of 5 inches. What is its volume, in cubic inches?",
+      choices: ["$20\\pi$", "$80\\pi$", "$40\\pi$", "$72\\pi$"],
+      right: 1,
+      why: "The volume of a cylinder is $\\pi r^2 h = \\pi (4)^2 (5) = 16\\pi \\cdot 5 = 80\\pi$. $72\\pi$ is the surface area, the **Inside or outside** trap, and $20\\pi$ forgets to square the radius.",
+      twin: {
+        text: "A can shaped like a cylinder has a radius of 5 inches and a height of 6 inches. What is its volume, in cubic inches?",
+        choices: ["$30\\pi$", "$60\\pi$", "$110\\pi$", "$150\\pi$"],
+        right: 3,
+        why: "The volume of a cylinder is $\\pi r^2 h = \\pi (5)^2 (6) = 25\\pi \\cdot 6 = 150\\pi$. $110\\pi$ is the surface area, the **Inside or outside** trap, and $30\\pi$ forgets to square the radius.",
       },
     },
     {
-      title: "Cone, backward",
-      problem:
-        "A cone has a volume of $96\\pi$ cubic centimeters and a height of 8 centimeters. What is the radius of its base, in centimeters?",
-      figure: { kind: "solid", shape: "cone", labels: { r: "r", h: "8" } },
-      steps: [
-        {
-          say: "Write the cone formula with the numbers you know.",
-          show: "$96\\pi = \\frac{1}{3}\\pi r^2 (8)$",
-        },
-        {
-          say: "Divide both sides by $\\pi$, then multiply both sides by 3.",
-          show: "$288 = 8r^2$",
-        },
-        { say: "Divide by 8, then take the square root.", show: "$r^2 = 36$, so $r = 6$" },
-      ],
-      answer: "$r = 6$",
-      tryFrom: 1,
-      checkIn: {
-        text: "A cone has a volume of $12\\pi$ cubic centimeters and a height of 4 centimeters. What is the radius of its base, in centimeters?",
-        choices: ["$\\sqrt{3}$", "$9$", "$3$", "$6$"],
-        right: 2,
-        why: "Write $12\\pi = \\frac{1}{3}\\pi r^2 (4)$. Divide by $\\pi$ and multiply by 3: $36 = 4r^2$, so $r^2 = 9$ and $r = 3$. $\\sqrt{3}$ is the **Missing one third** trap, and 9 forgets the square root.",
-        twin: {
-          text: "A cone has a volume of $36\\pi$ cubic centimeters and a height of 3 centimeters. What is the radius of its base, in centimeters?",
-          choices: ["$6$", "$2\\sqrt{3}$", "$36$", "$12$"],
-          right: 0,
-          why: "Write $36\\pi = \\frac{1}{3}\\pi r^2 (3)$. Divide by $\\pi$ and multiply by 3: $108 = 3r^2$, so $r^2 = 36$ and $r = 6$. $2\\sqrt{3}$ is the **Missing one third** trap, and 36 forgets the square root.",
-        },
+      text: "A cone has a volume of $12\\pi$ cubic centimeters and a height of 4 centimeters. What is the radius of its base, in centimeters?",
+      choices: ["$\\sqrt{3}$", "$9$", "$3$", "$6$"],
+      right: 2,
+      why: "Write $12\\pi = \\frac{1}{3}\\pi r^2 (4)$. Divide by $\\pi$ and multiply by 3: $36 = 4r^2$, so $r^2 = 9$ and $r = 3$. $\\sqrt{3}$ is the **Missing one third** trap, and 9 forgets the square root.",
+      twin: {
+        text: "A cone has a volume of $36\\pi$ cubic centimeters and a height of 3 centimeters. What is the radius of its base, in centimeters?",
+        choices: ["$6$", "$2\\sqrt{3}$", "$36$", "$12$"],
+        right: 0,
+        why: "Write $36\\pi = \\frac{1}{3}\\pi r^2 (3)$. Divide by $\\pi$ and multiply by 3: $108 = 3r^2$, so $r^2 = 36$ and $r = 6$. $2\\sqrt{3}$ is the **Missing one third** trap, and 36 forgets the square root.",
       },
     },
   ],
@@ -111,12 +69,6 @@ const lesson: Lesson = {
     ],
     type: ["3pi x^2=150"],
     note: "For a cone of volume 150 and height 9, lines appear at about $x = \\pm 3.99$, so the radius is about 4. Use x, not r, because the calculator reads r as a polar letter. With clean numbers, like $96\\pi$, by hand is faster.",
-  },
-  check: {
-    text: "A sphere has a radius of 3. What is its volume?",
-    choices: ["$12\\pi$", "$27\\pi$", "$36\\pi$", "$108\\pi$"],
-    right: 2,
-    why: "Use the sphere formula: $\\frac{4}{3}\\pi (3)^3 = \\frac{4}{3}\\pi \\cdot 27 = 36\\pi$. $12\\pi$ squares the radius instead of cubing it. $27\\pi$ leaves out the $\\frac{4}{3}$. $108\\pi$ multiplies by 4 but forgets to divide by 3.",
   },
   quiz: [
     {

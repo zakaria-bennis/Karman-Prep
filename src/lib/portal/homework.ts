@@ -10,6 +10,7 @@ import type { CalendarData } from "@/components/student-portal/calendar/load";
 import type { StudentContext } from "@/lib/student/context";
 import { loadStudentHomework, type StudentHomeworkItem } from "@/lib/student/homework";
 import { dayKey } from "@/lib/student/streak";
+import { pieceLine } from "@/lib/school/piece";
 import { SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Kind, Sort, Work } from "@/app/dashboard/student/_portal/homeworkData";
 import { sessionStarts } from "@/lib/exams/store";
@@ -24,7 +25,14 @@ export type RealWork = Work & { from: number; href: string | null };
 export interface RealHomework {
   work: RealWork[];
   /** Live classes and 1:1 sessions ahead and just past: days from today, the time, the start. */
-  classes: { from: number; time: string; at: number; joinUrl: string | null }[];
+  classes: {
+    from: number;
+    time: string;
+    at: number;
+    joinUrl: string | null;
+    /** An outside tutor's own session, drawn on the student's own clock: how long it is. */
+    minutes?: number;
+  }[];
   dailyDone: boolean;
   challengeDone: boolean;
   /** The cohort's week now, and how many it has; a Private student has no count of weeks. */
@@ -34,8 +42,8 @@ export interface RealHomework {
    *  one (YYYY-MM-DD, the student's own calendar). Null when today is free (lib/exams/start-rule.ts). */
   examOpensOn: string | null;
   /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
-   *  full-length exam is due (YYYY-MM-DD), and which one it is. */
-  plan?: { examDue: string | null; examNumber: number };
+   *  full-length exam is due (YYYY-MM-DD), which one it is, and the names of the week's focus skills. */
+  plan?: { examDue: string | null; examNumber: number; focus?: string[] };
   /** The tutor's work or review sets could not be read: Homework says so, never "Nothing due". */
   failed?: boolean;
 }
@@ -92,6 +100,28 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
   };
 }
 
+/**
+ * A school student's open work, also on Today, with the day it is due in its line ("8 questions, due
+ * Friday"). A teacher sets work days ahead, so on the day a student looks there is often nothing due:
+ * Today said "Nothing due" while work waited. Work due today is there already. Missed work leads, then
+ * the soonest due.
+ */
+export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: string): RealWork[] {
+  return items
+    .filter((i) => i.source === "school" && i.state === "open" && i.dueOn && i.dueOn !== todayKey)
+    .sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))
+    .flatMap((i) => {
+      const work = workOf(i, todayKey);
+      if (!work || work.state === "closed") return [];
+      return {
+        ...work,
+        from: 0,
+        waits: true,
+        much: i.size ? pieceLine(i.size.questions, i.dueOn!, todayKey) : work.much,
+      };
+    });
+}
+
 /** A sent review set as Homework shows it: Mixed work, due on the Friday of its week. */
 export function reviewWorkOf(
   r: { id: string; dueOn: string; size: number; done: boolean },
@@ -116,6 +146,19 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZone: "America/Chicago",
 });
+
+/** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
+export const sessionsOf = (
+  own: readonly { start: string; end: string; join: string | null }[],
+  todayKey: string
+): RealHomework["classes"] =>
+  own.map((s) => ({
+    from: between(todayKey, dayKey(s.start)),
+    time: timeFormat.format(new Date(s.start)),
+    at: Date.parse(s.start),
+    joinUrl: s.join,
+    minutes: Math.round((Date.parse(s.end) - Date.parse(s.start)) / 60_000),
+  }));
 
 export async function loadHomework(
   db: SupabaseClient,
@@ -168,6 +211,7 @@ export async function loadHomework(
 
   const work = [
     ...(homework?.items ?? []).map((i) => workOf(i, today)),
+    ...waitingToday(homework?.items ?? [], today),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);
@@ -248,7 +292,7 @@ export type RealWorkshop = {
   time: string;
   fits: boolean;
   saved: boolean;
-  /** Office hours are open to every paid plan, with no spot to save. */
+  /** Office hours are open to Pro, Cohort and Private, with no spot to save. */
   kind: "workshop" | "office_hours";
   start: string;
   end: string;

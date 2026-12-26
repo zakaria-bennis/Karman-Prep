@@ -7,7 +7,8 @@
 // request Next.js's own links make for its data.
 // locked: the site password still stands in front of the built pages.
 import { spawn } from "node:child_process";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { indexNowKey } from "../site/tell-search-engines.mjs";
 
 const side = process.argv[2] === "locked" ? "locked" : "open";
 const PORT = 8787;
@@ -28,10 +29,18 @@ if (existsSync(".dev.vars")) throw new Error(".dev.vars is already here; move it
 const vars = [`CLERK_SECRET_KEY=${process.env.CLERK_SECRET_KEY ?? "sk_test_placeholder"}`];
 if (side === "locked") vars.push("SITE_PASSWORD=made-up-for-this-check");
 writeFileSync(".dev.vars", vars.join("\n") + "\n");
-const server = spawn("npx", ["opennextjs-cloudflare", "preview", "--port", String(PORT)], {
-  stdio: ["ignore", "inherit", "inherit"],
-  detached: true,
-});
+// Cloudflare's own AI (the tutor's voice) has no local copy: with its binding the preview asks for a Cloudflare
+// login before it starts. No page here uses it, so this check runs without it.
+const CONFIG = "wrangler.check.toml";
+const whole = readFileSync("wrangler.toml", "utf8");
+const without = whole.replace(/^\[ai\]\nbinding = "AI"\n/m, "");
+if (/^\[ai\]/m.test(without)) throw new Error("wrangler.toml's [ai] has changed; update this check");
+writeFileSync(CONFIG, without);
+const server = spawn(
+  "npx",
+  ["opennextjs-cloudflare", "preview", "--config", CONFIG, "--port", String(PORT)],
+  { stdio: ["ignore", "inherit", "inherit"], detached: true }
+);
 try {
   let up = false;
   for (let i = 0; i < 90 && !up; i++) {
@@ -74,6 +83,18 @@ try {
       res.status === 200 && type.startsWith("text/x-component") && body.length > 500,
       `/refunds answers a link's request for its data (${res.status} ${type}, ${body.length} letters)`
     );
+    // what search engines and AI assistants ask for: each answers by itself, never with the sign-in page
+    const key = indexNowKey();
+    for (const [path, says] of [
+      ["/robots.txt", "Sitemap: https://karmanprep.com/sitemap.xml"],
+      ["/sitemap.xml", "<loc>https://karmanprep.com/pricing</loc>"],
+      ["/llms.txt", "# Karman Prep"],
+      [`/${key}.txt`, key],
+    ]) {
+      const file = await fetch(BASE + path, { redirect: "manual" });
+      const text = await file.text();
+      check(file.status === 200 && text.includes(says), `${path} answers (${file.status})`);
+    }
     const consent = await fetch(`${BASE}/api/consent`);
     check(consent.status === 200, `/api/consent answers (${consent.status})`);
   }
@@ -87,6 +108,7 @@ try {
     // already gone
   }
   rmSync(".dev.vars", { force: true });
+  rmSync(CONFIG, { force: true });
 }
 console.log(failures.length ? `\n${failures.length} failed` : "\nall passed");
 process.exit(failures.length ? 1 : 0);

@@ -1,6 +1,6 @@
 /*
- * Server only. A run whose challenge multiplier (or Daily 10 streak) could not be read when it
- * finished keeps its coins as unpaid in its result (coins.ts, runCoinsOf). The student's next own
+ * Server only. A run whose challenge multiplier (or Daily 10 streak, or repeated questions) could not
+ * be read when it finished keeps its coins as unpaid in its result (coins.ts, runCoinsOf). The student's next own
  * portal load, or their next finished run, banks them once under the run's own key at the
  * multiplier of the day it finished, then clears them (data audit review, 2026-12-05). The same
  * load finishes any paid Second chance whose result was never written (second-chance.ts). Never
@@ -9,12 +9,13 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { dailyTenDaysRead } from "@/lib/assembler/run-store";
 import type { RunResult } from "@/lib/assembler/run-types";
-import { streakDays } from "@/lib/daily-ten/day";
-import { streakLine, withMultiplier, type CoinActivity } from "@/lib/coins/earn";
+import { keptDaysRead } from "@/lib/student/kept-days";
+import { streaks } from "@/lib/student/streak";
+import { rightLine, streakLine, withMultiplier, type CoinActivity } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
 import type { PlayCoins } from "../types";
+import { answeredBefore } from "./answered-before";
 import { bankCoins, coinsBanked, multiplierFacts } from "./coins";
 import { changeRunResult } from "./run-result";
 import { finishPaidRescues } from "./second-chance";
@@ -24,7 +25,7 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 /** How far back a finished run's unpaid coins are looked for. */
 export const UNPAID_DAYS = 14;
 
-type Row = { id: string; result: RunResult | null };
+type Row = { id: string; completed_at: string; result: RunResult | null };
 type Line = { label: string; coins: number };
 type Unpaid = NonNullable<PlayCoins["unpaid"]>;
 
@@ -50,7 +51,7 @@ async function settle(clerkId: string, now: Date): Promise<{ paid: number; rescu
     const [{ data, error }, applied] = await Promise.all([
       db()
         .from("quiz_runs")
-        .select("id, result")
+        .select("id, completed_at, result")
         .eq("student_id", clerkId)
         .gte("completed_at", since)
         .not("result->play->coins->unpaid", "is", null)
@@ -66,7 +67,7 @@ async function settle(clerkId: string, now: Date): Promise<{ paid: number; rescu
     if (!facts) return { paid: 0, rescued };
     // a Daily 10's streak, worked out for its own day; read once, only when one waits on it
     const days = runs.some((r) => r.result!.play!.coins.unpaid!.streakDay)
-      ? await dailyTenDaysRead(clerkId)
+      ? await keptDaysRead(clerkId)
       : null;
     let paid = 0;
     for (const run of runs) {
@@ -99,9 +100,20 @@ async function payRun(
   let paid = 0;
   const unpaid = run.result!.play!.coins.unpaid!;
   if (unpaid.streakDay && !days) return 0;
+  // the repeats as they stood when the run finished; still unreadable: the next try
+  const before = unpaid.right?.length
+    ? await answeredBefore(
+        clerkId,
+        run.id,
+        unpaid.right.map((r) => r.questionId),
+        run.completed_at
+      )
+    : new Map<string, number>();
+  if (!before) return 0;
+  const right = rightLine(unpaid.right ?? [], before);
   const multiplier = multiplierOn(facts.days, unpaid.day, facts.saved);
   const done: Paid[] = [];
-  for (const part of partsOf(run.id, unpaid, days)) {
+  for (const part of partsOf(run.id, unpaid, days, right)) {
     const earned = withMultiplier(part.lines, multiplier);
     const banked = earned.total > 0 && (await bankCoins(clerkId, part.key, part.source, earned));
     // not banked now and not held (a failed write): kept for the next try. Held already (another
@@ -118,15 +130,21 @@ type Part = "run" | "secondChance";
 type Paid = { part: Part; earned: ReturnType<typeof withMultiplier> };
 
 /** What an unpaid run still owes, each part under its own one-time key. */
-function partsOf(runId: string, unpaid: Unpaid, days: readonly string[] | null) {
+function partsOf(
+  runId: string,
+  unpaid: Unpaid,
+  days: readonly string[] | null,
+  right: Line | null
+) {
   const streak =
-    unpaid.streakDay && days ? streakDays([...days, unpaid.streakDay], unpaid.streakDay) : 0;
+    unpaid.streakDay && days ? streaks([...days, unpaid.streakDay], unpaid.streakDay).current : 0;
+  const lines = right ? [right, ...unpaid.lines] : unpaid.lines;
   const parts: { part: Part; key: string; source: CoinActivity; lines: Line[] }[] = [
     {
       part: "run",
       key: `run:${runId}`,
       source: unpaid.source,
-      lines: streak > 0 ? [...unpaid.lines, streakLine(streak)] : unpaid.lines,
+      lines: streak > 0 ? [...lines, streakLine(streak)] : lines,
     },
   ];
   if (unpaid.secondChance)
@@ -150,8 +168,8 @@ export function afterPaid(result: RunResult, done: readonly Paid[]): RunResult |
   let next = { ...coins };
   let changed = false;
   for (const { part, earned } of done) {
-    if (part === "run" && (left.lines.length || left.streakDay)) {
-      const { streakDay: _streak, ...rest } = left;
+    if (part === "run" && (left.lines.length || left.streakDay || left.right)) {
+      const { streakDay: _streak, right: _right, ...rest } = left;
       left = { ...rest, lines: [] };
       next = {
         ...next,
@@ -173,6 +191,6 @@ export function afterPaid(result: RunResult, done: readonly Paid[]): RunResult |
     }
   }
   if (!changed) return null;
-  const owed = left.lines.length > 0 || !!left.secondChance || !!left.streakDay;
+  const owed = left.lines.length > 0 || !!left.secondChance || !!left.streakDay || !!left.right;
   return { ...result, play: { ...play, coins: owed ? { ...next, unpaid: left } : next } };
 }

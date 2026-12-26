@@ -1,0 +1,224 @@
+import "server-only";
+/*
+ * What happened, a day at a time, for Today's second panel: money, new people, answers, sessions and
+ * workshops, the last two weeks. The money is the same ledger Money reads; a number that could not be
+ * read is null and is said, never shown as 0.
+ */
+import { ledger, type ChargeKind } from "@/lib/admin/money/ledger";
+import { loadRevenueOrNull } from "@/lib/admin/money/load";
+import { partsOf, type Parts } from "@/lib/admin/money/made-of";
+import { isReal, REAL_SIGN_IN } from "@/lib/admin/money/made-up";
+import { PLAN_LABEL } from "@/lib/admin/plans";
+import { didSince } from "./activity";
+import { answersPerDay } from "./answers-per-day";
+import { adb, DAY, fullName, rows } from "./db";
+import { leadWords } from "./today";
+
+export const DAYS_BACK = 14;
+
+export interface DayItem {
+  at: string;
+  kind: "money" | "back" | "person" | "lead" | "session" | "workshop";
+  title: string;
+  detail: string;
+  /** What it was worth, for money. */
+  worth?: number;
+  /** Which kind of payment it was. */
+  charge?: ChargeKind;
+  href: string | null;
+}
+
+export interface AdminDay {
+  /** "2026-12-22", in Central. */
+  key: string;
+  money: number | null;
+  /** What the money is made of; null when it could not be read. */
+  parts: Parts | null;
+  people: number;
+  answers: number | null;
+  sessions: number;
+  items: DayItem[];
+  /** What he settled that day, newest first. */
+  did: string[];
+}
+
+const TZ = "America/Chicago";
+export const dayOf = (at: string | number) =>
+  new Date(at).toLocaleDateString("en-CA", { timeZone: TZ });
+
+type Person = {
+  id: string;
+  clerk_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  role: string;
+  created_at: string;
+};
+const PERSON = "id, clerk_id, first_name, last_name, email, role, created_at";
+const KIND: Record<string, string> = {
+  renewal: "renewed",
+  deposit: "deposit",
+  installment: "installment",
+};
+
+/** The last two weeks, the oldest first and today last. */
+export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
+  const db = adb();
+  const from = now - DAYS_BACK * DAY;
+  const since = new Date(from).toISOString();
+  const [revenue, joined, leads, booked, events, answers, did] = await Promise.all([
+    loadRevenueOrNull(now),
+    rows<Person>(
+      db
+        .from("users")
+        .select(PERSON)
+        .like(...REAL_SIGN_IN)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(1000)
+    ),
+    rows<{ id: string; email: string; name: string | null; source: string; updated_at: string }>(
+      db
+        .from("marketing_leads")
+        .select("id, email, name, source, updated_at")
+        .gte("updated_at", since)
+        .limit(500)
+    ),
+    rows<{ id: string; student_id: string; tutor_id: string | null; scheduled_start: string }>(
+      db
+        .from("bookings")
+        .select("id, student_id, tutor_id, scheduled_start")
+        .is("cohort_id", null)
+        .in("status", ["scheduled", "completed"])
+        .gte("scheduled_start", since)
+        .lte("scheduled_start", new Date(now + DAY).toISOString())
+        .limit(1000)
+    ),
+    rows<{ id: string; title: string; starts_at: string }>(
+      db
+        .from("live_events")
+        .select("id, title, starts_at")
+        .is("cancelled_at", null)
+        .gte("starts_at", since)
+        .lte("starts_at", new Date(now + DAY).toISOString())
+        .limit(50)
+    ),
+    answersPerDay(db, since),
+    didSince(since),
+  ]);
+
+  const charges = revenue
+    ? ledger(revenue.subs, revenue.purchases, now).filter((c) => c.at >= from)
+    : [];
+  const refunds = (revenue?.refunds ?? []).filter((r) => Date.parse(r.issuedAt) >= from);
+  const people = new Map<string, Person>();
+  const missing = async (column: "id" | "clerk_id", keys: Array<string | null>) => {
+    const all = [...new Set(keys)].filter((k): k is string => !!k);
+    for (let i = 0; i < all.length; i += 200)
+      for (const u of await rows<Person>(
+        db
+          .from("users")
+          .select(PERSON)
+          .in(column, all.slice(i, i + 200))
+      ))
+        people.set(u[column], u);
+  };
+  await Promise.all([
+    missing(
+      "clerk_id",
+      charges.map((c) => c.userId)
+    ),
+    missing(
+      "id",
+      booked.flatMap((b) => [b.student_id, b.tutor_id])
+    ),
+  ]);
+
+  // a made-up student's sessions are no business; one whose name could not be read stays
+  const taught = booked.filter((b) => isReal(people.get(b.student_id)?.clerk_id ?? null));
+
+  const items: DayItem[] = [
+    ...charges.map((c): DayItem => {
+      const u = people.get(c.userId);
+      const plan = PLAN_LABEL[c.planId as keyof typeof PLAN_LABEL] ?? c.planId;
+      return {
+        at: new Date(c.at).toISOString(),
+        kind: "money",
+        title: u ? fullName(u) : "Someone",
+        detail: KIND[c.kind] ? `${plan}, ${KIND[c.kind]}` : plan,
+        worth: c.amount,
+        charge: c.kind,
+        href: u ? `/admin/people/${u.id}` : "/admin/money?tab=ledger",
+      };
+    }),
+    ...refunds.map(
+      (r): DayItem => ({
+        at: r.issuedAt,
+        kind: "back",
+        title: "Refund",
+        detail: r.reason ?? "",
+        worth: -r.amountCents / 100,
+        href: "/admin/money?tab=ledger",
+      })
+    ),
+    ...joined.map(
+      (u): DayItem => ({
+        at: u.created_at,
+        kind: "person",
+        title: fullName(u),
+        detail: `New ${u.role.replace("_", " ")}`,
+        href: `/admin/people/${u.id}`,
+      })
+    ),
+    ...leads.map(
+      (l): DayItem => ({
+        at: l.updated_at,
+        kind: "lead",
+        title: l.name || l.email,
+        detail: leadWords(l.source),
+        href: `/admin/crm/l-${l.id}`,
+      })
+    ),
+    ...taught.map(
+      (b): DayItem => ({
+        at: b.scheduled_start,
+        kind: "session",
+        title: fullName(people.get(b.student_id)),
+        detail: b.tutor_id ? `Session with ${fullName(people.get(b.tutor_id))}` : "Session",
+        href: `/admin/people/${b.student_id}`,
+      })
+    ),
+    ...events.map(
+      (e): DayItem => ({
+        at: e.starts_at,
+        kind: "workshop",
+        title: e.title,
+        detail: "Workshop",
+        href: "/admin/workshops",
+      })
+    ),
+  ];
+
+  // by noon of each day, so a clock change never gives one day twice
+  const noon = Date.parse(`${dayOf(now)}T18:00:00Z`);
+  return Array.from({ length: DAYS_BACK }, (_, i) => {
+    const key = dayOf(noon - (DAYS_BACK - 1 - i) * DAY);
+    const mine = items.filter((x) => dayOf(x.at) === key);
+    return {
+      key,
+      money: revenue ? mine.reduce((t, x) => t + (x.worth ?? 0), 0) : null,
+      parts: revenue
+        ? partsOf(
+            mine.flatMap((x) => (x.charge ? [{ kind: x.charge }] : [])),
+            mine.filter((x) => x.kind === "back").length
+          )
+        : null,
+      people: mine.filter((x) => x.kind === "person").length,
+      answers: answers ? (answers.get(key) ?? 0) : null,
+      sessions: mine.filter((x) => x.kind === "session").length,
+      items: mine.sort((a, b) => b.at.localeCompare(a.at)),
+      did: did.filter((d) => dayOf(d.at) === key).map((d) => d.words),
+    };
+  });
+}

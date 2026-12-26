@@ -10,6 +10,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank } from "@/lib/assembler/bank";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
+import { examName } from "@/lib/exams/placement";
+import { loadExamQuestions } from "@/lib/exams/questions";
+import { findSitting } from "@/lib/exams/store";
 import { SET_POOL_LIMIT, practiceSetPool } from "@/lib/assembler/set-pool";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
 import type {
@@ -22,13 +25,14 @@ import type {
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
+import { aimed } from "@/lib/play/mastery";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
 import { ENDLESS_POOL, endlessShare } from "./endless-share";
 import { makeMath } from "./generated";
-import { missedQuestions } from "./missed";
+import { missedQuestions, type Missed } from "./missed";
 
 /** A skill set is 8 questions (founder, 2026-11-18). */
 export const SET_SIZE = 8;
@@ -39,7 +43,7 @@ const REVIEW_SIZE = 10;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 /** The old engine's five levels for a portal level, to pick a starting difficulty. */
-const OLD_LEVEL = [0, 2, 3, 4] as const;
+const OLD_LEVEL = [0, 2, 3, 4, 4] as const;
 const subjectOf = (section: Section72): "math" | "reading" =>
   section === "Math" ? "math" : "reading";
 
@@ -76,6 +80,16 @@ export function scopeName(scope: PlayScope): string {
   return scope.kind === "domain" ? scope.domain : scope.section;
 }
 
+/** How long a run made ready ahead (the portal guesses what comes next, play/warm.ts) and never answered is
+ *  kept: after that it may no longer fit the student's level. */
+const UNTOUCHED_MS = 12 * 60 * 60_000;
+/** An open run with no answer that should give way to a new one: made too long ago, or (`other`) for
+ *  another aim than the one asked for now. */
+async function untouched(open: RunRecord, other = false): Promise<boolean> {
+  if (!other && Date.now() - Date.parse(open.startedAt) < UNTOUCHED_MS) return false;
+  return (await loadResponses(open.id)).length === 0;
+}
+
 /**
  * A skill set of 8 on one of the 72 skills, adaptive within the set (up one difficulty after a right
  * answer, down one after a miss). Resumes the open one. The 72-skill's level moves when it finishes.
@@ -83,7 +97,9 @@ export function scopeName(scope: PlayScope): string {
 export async function startSkillSet(
   clerkId: string,
   skillId: string,
-  serveNext: ServeNext
+  serveNext: ServeNext,
+  /** The study plan's step back or push on: two levels of difficulty either way. */
+  aim?: "easier" | "harder"
 ): Promise<RunView> {
   const skill = skill72(skillId);
   if (!skill) throw new Error("Practice session is unavailable");
@@ -95,7 +111,7 @@ export async function startSkillSet(
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const open = await openRead;
-  if (open) return view(open);
+  if (open && !(await untouched(open, open.form.play?.aim !== aim))) return view(open);
   const access = await accessRead;
   // a set of eight steps through difficulties: the set's pool (practiceSetPool) and a few more
   const asked = { answered: heard, student: clerkId, wanted: SET_POOL_LIMIT + 6 };
@@ -105,7 +121,8 @@ export async function startSkillSet(
     pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, asked),
   ]);
   const level = levels.get(skill.id) ?? 0;
-  const startDifficulty = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
+  const usual = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
+  const { startDifficulty, maxDifficulty } = aimed(usual, access.maxDifficulty, aim);
   // a Math skill short of eight fresh questions is filled up with questions made on demand
   const fresh = pool.items.filter((i) => !history.has(i.id)).length;
   if (fresh < SET_SIZE)
@@ -144,9 +161,9 @@ export async function startSkillSet(
       size,
       skillId: pool.items[0].skillId,
       startDifficulty,
-      maxDifficulty: access.maxDifficulty,
+      maxDifficulty,
     },
-    play: { mode: "set", skillId: skill.id },
+    play: { mode: "set", skillId: skill.id, ...(aim ? { aim } : {}) },
   };
   const run = await insertRun({
     studentId: clerkId,
@@ -185,7 +202,7 @@ export async function startEndless(
   const perSkill = Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3);
   const asked = { answered: heard, student: clerkId, wanted: endlessShare(skills.length) + 2 };
   const open = await openRead;
-  if (open) return view(open);
+  if (open && !(await untouched(open))) return view(open);
   const access = await accessRead;
   const [{ levels }, history, pool] = await Promise.all([
     levelsRead,
@@ -207,9 +224,10 @@ export async function startEndless(
     }
   }
   if (!pool.items.length) throw new Error("No distinct approved questions are available");
-  // a domain run leans on the skills the student knows least (Not started 4 to Proficient 1)
+  // a domain run leans on the skills the student knows least (Not started 4, Gold and Platinum 1)
   const weights: Record<string, number> = {};
-  for (const s of skills) weights[s.id] = scope.kind === "domain" ? 4 - (levels.get(s.id) ?? 0) : 1;
+  for (const s of skills)
+    weights[s.id] = scope.kind === "domain" ? Math.max(1, 4 - (levels.get(s.id) ?? 0)) : 1;
   // the run's questions: spread over the skills, never-answered first
   const bySkill = new Map<string, typeof pool.items>();
   for (const item of pool.items)
@@ -337,14 +355,16 @@ export function nextEndless(
 
 /**
  * A review of mistakes: the student's misses on one 72-skill (from the skill's page), or the
- * questions picked in the Mistake Log. Up to ten, newest first, graded as they go.
+ * questions picked in the Mistake Log. Up to ten, newest first, graded as they go. `exam`: what they missed
+ * in that finished full-length exam, the skill that cost the most points first (founder, 2026-12-24).
  */
 export async function startReview(
   clerkId: string,
-  input: { skillId?: string; questionIds?: string[] }
+  input: { skillId?: string; questionIds?: string[]; exam?: number }
 ): Promise<RunView> {
+  const { exam } = input;
   const skill = input.skillId ? skill72(input.skillId) : undefined;
-  const scope = `review:${skill?.id ?? "log"}`;
+  const scope = exam !== undefined ? `review:exam:${exam}` : `review:${skill?.id ?? "log"}`;
   // the open run, the misses and the plan are read at the same time (speed pass, 2026-12-03); an
   // open run still wins, and "nothing to review" still comes before the plan's limit
   const openRead = findOpenRun(clerkId, "practice-set", scope);
@@ -354,26 +374,44 @@ export async function startReview(
   if (open && !input.questionIds?.length) return view(open);
   const missed = await missedRead;
   const filed = await skills72Of(missed);
-  const picked = missed
-    .filter((m) =>
-      input.questionIds?.length
+  const asked = missed.filter((m) =>
+    exam !== undefined
+      ? m.exam === exam
+      : input.questionIds?.length
         ? input.questionIds.includes(m.questionId)
         : !skill || filed.get(m.questionId)?.id === skill.id
-    )
-    .slice(0, REVIEW_SIZE);
+  );
+  const picked = (
+    exam !== undefined && asked.length
+      ? await costliestFirst(clerkId, exam, asked, (m) => filed.get(m.questionId)?.id)
+      : asked
+  ).slice(0, REVIEW_SIZE);
   if (!picked.length) throw new Error("Nothing to review");
   const access = await accessRead;
-  // the student's own misses, so not only the Practice set; but level 7 stays Pro's (a Practice
+  // the student's own misses, so not only the fixed set; but level 7 stays Pro's (a Practice
   // student may have missed one in the daily challenge, which is free on every plan)
   // the student's own misses are looked up, never dropped by the load's variant rule; the rule runs
   // among the picks instead, so the set never holds a miss beside a variant of it (variant-family.ts)
   // only the picked questions are read and checked, not their skills' whole pools
   const only = new Map<string, string[]>();
   for (const m of picked)
-    only.set(m.catalogSkillId, [...(only.get(m.catalogSkillId) ?? []), m.questionId]);
-  const bank = await loadAdmittedBank([...only.keys()], access.maxDifficulty, false, only, {
-    separate: false,
-  });
+    if (m.exam === undefined)
+      only.set(m.catalogSkillId, [...(only.get(m.catalogSkillId) ?? []), m.questionId]);
+  // an exam's questions are in no practice pool, so they are read as the exam read them, at every level:
+  // the student has already sat them
+  const [practice, sat] = await Promise.all([
+    only.size
+      ? loadAdmittedBank([...only.keys()], access.maxDifficulty, false, only, { separate: false })
+      : { items: [], snapshots: new Map() },
+    loadExamQuestions(picked.flatMap((m) => (m.exam === undefined ? [] : [m.questionId]))),
+  ]);
+  const bank = {
+    items: [...practice.items, ...[...sat.values()].map((q) => q.engine)],
+    snapshots: new Map([
+      ...practice.snapshots,
+      ...[...sat].map(([id, q]) => [id, q.snapshot] as const),
+    ]),
+  };
   const familyOf = new Map(bank.items.map((i) => [i.id, i.family]));
   const ids = oneOfEachVariantFamily(
     picked
@@ -383,7 +421,7 @@ export async function startReview(
   ).map((m) => m.id);
   if (!ids.length) throw new Error("Nothing to review");
   const subject = bank.items.find((i) => i.id === ids[0])?.section ?? "reading";
-  const title = skill?.name ?? "Mistakes";
+  const title = exam !== undefined ? examName(exam) : (skill?.name ?? "Mistakes");
   const skills: Record<string, { s: string; d: string }> = {};
   for (const id of ids) {
     const s = filed.get(id);
@@ -406,6 +444,20 @@ export async function startReview(
       items: bank.items,
     })
   );
+}
+
+/** An exam's misses in the order its results list the skills: by the points each skill cost. A question
+ *  whose skill the results do not list (an unscored trial question) comes last. */
+async function costliestFirst(
+  clerkId: string,
+  exam: number,
+  misses: readonly Missed[],
+  skillOf: (m: Missed) => string | undefined
+): Promise<Missed[]> {
+  const listed = (await findSitting(clerkId, exam))?.result?.reinforce ?? [];
+  const place = new Map(listed.map((s, i) => [s.skillId, i]));
+  const of = (m: Missed) => place.get(skillOf(m) ?? "") ?? listed.length;
+  return [...misses].sort((a, b) => of(a) - of(b));
 }
 
 /** The best endless run before this one, on the same scope. */

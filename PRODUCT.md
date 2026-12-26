@@ -8,10 +8,12 @@ web
 
 ## Users
 
-- **Parents (primary visitor of every marketing page).** Parents of high-school
+- **Parents (they pay).** Parents of high-school
   students, mostly 11th grade, deciding whether to pay for SAT prep and which
-  test date to aim at. They buy. The landing page is written for them first.
-- **Students (primary user of the product).** Aged roughly 15 to 18. They use
+  test date to aim at. The guarantee, pricing, program and private tutoring pages speak
+  to them ("your student").
+- **Students (the home page speaks to them, and they use the product).** The home page
+  says "you" and sells to the student (founder, 2026-12-22). Aged roughly 15 to 18. They use
   the question bank, practice, daily tools, classes and chat. Free tools (Daily
   Question, vocab game, diagnostic) pull them in on their own.
 - **Tutors.** Today only Zakaria; trained Karman tutors from 2028. They use the
@@ -23,7 +25,7 @@ web
 
 Karman Prep helps students raise their SAT scores, measurably. It sells a
 ladder of plans (founder, 2026-11-08; `docs/business/plan-ladder-2026-11-08.md`):
-Free (100 questions and one full-length test), Pro, the one self-study plan a
+Free (50 questions and one full-length test), Pro, the one self-study plan a
 family buys (founder, 2026-12-20: $99 a month, $199 every 3 months, or $399 for
 12 months, one payment that does not renew; the 3-month term is the one chosen
 by default), a 9-week live Cohort ($995,
@@ -34,15 +36,15 @@ Private packages carry the guarantee, and Pro carries a smaller one of its own
 (founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
 starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
 missed target returns the Pro payments or three more months; not yet read by a
-lawyer). Practice is no longer sold and has no price (founder, 2026-12-20): it
-is the plan a school license or a tutor's code gives each student, and one an
-admin can grant. Practice and Free carry no guarantee. The taught guarantee is tiered by starting score (founder,
-2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 promises +200 up to a
+lawyer). A school license or a tutor's code gives each student Pro without the extras (founder,
+2026-12-22, in place of the old Practice plan; `GIVEN_PRO` in `offer.ts`): every question and all 20
+exams, without the live workshops, the parent portal or the guarantee. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
+2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 guarantees +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
-promise +160, +120, +80 and +40 for the same bands; from 1460 the promise is a higher score, or three
+guarantee +160, +120, +80 and +40 for the same bands; from 1460 the guarantee is a higher score, or three
 months of Pro free. Every plan that carries it has the same three outcomes (founder, 2026-11-29, for
-Private; the Terms wording has not been re-read by the lawyer since): the target or more, the promise was
-kept; half the target or more, half the price back; under half, the full price back. Instead of money the
+Private; the Terms wording has not been re-read by the lawyer since): the target or more, nothing
+back; half the target or more, half the price back; under half, the full price back. Instead of money the
 family may take the next cohort free (Cohort) or free sessions (5 on Private 10, 10 on Private 20). A
 claim is a score report uploaded in the portal (Settings, New scores), or emailed. Success is an SAT score that went up, and a family that understood what
 it was buying.
@@ -51,7 +53,7 @@ it was buying.
 
 A platform with a method, not a lone tutor. Classes teach the skills most of
 the group missed, each student practices them at their own difficulty, and
-every missed question comes back in Your Daily 10 after 2, 7 and 21 days.
+every missed question comes back in Your Daily 10 on days 2, 5 and 12.
 Private 1:1 sessions go through every mistake on the latest full-length test.
 The question bank, the daily tools and the parent updates all serve the
 student's SAT date.
@@ -75,7 +77,7 @@ student's SAT date.
 ## Capabilities and Constraints
 
 Live today (wired to data): practice across the portal's 72 skills
-(`src/lib/skills/ids72.ts`), with a written lesson and a narrated video for each;
+(`src/lib/skills/ids72.ts`), with a lesson for each;
 the Daily 10 spaced review; the daily Challenge; endless mode, flashcards and
 Word Line; 20 full-length exams plus the placement exam; the Mistake Log;
 rewards; the score report upload and its check; chat; Private bookings; student,
@@ -87,9 +89,13 @@ carries over. Every other day one of them is a pack of flashcards. Each day's li
 full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
 are open for its first three days.
 
+**One streak** (founder, 2026-12-23; `src/lib/student/streak.ts`): one finished task a day keeps it, whichever it
+is. A few quick questions do not. The Pro guarantee counts full Daily 10s on its own, and the coin multiplier
+asks for the Challenge.
+
 Not built yet, must be labeled "coming" with a season when shown: Score Plan
-test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (5
-on Practice, 20 on Pro) are not enforced yet.
+test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (20
+on Pro, and on the Pro a school or a tutor gives) are enforced.
 
 Question bank (counted 2026-11-29 for the site review): 7,478 real questions
 open for practice and 3,087 held back for exams. Generated questions are hidden.
@@ -102,36 +108,48 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
 
 - Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear, and
   neither may the former partner's name.
-- Voice (founder, 2026-11-09, updated 2026-12-21): direct and clear, not whimsical,
-  but still warm and with personality, never giving orders. Offer-first sales language
-  in the manner of Alex Hormozi. Karman speaks as "we" and "our", straight to the
-  student as "you" ("we are talking to students, not parents, on this website").
-  Nothing on the page may be boring. Short sentences, active voice. No invented
-  claims, testimonials or scarcity.
-- The main action on every marketing page is **Start free**: sign up and go straight
-  into the free student portal. A sign-in link for existing students must be easy to
-  find.
+- Voice (founder, 2026-12-21 and 22: "Clarity is first, and then personality comes afterward"):
+  say plainly what a thing is, then add personality only where it stays clear. Direct and warm, not
+  whimsical, never boring and never giving orders, with offer-first sales language in the manner of
+  Alex Hormozi. No line that tells the reader what they can already see, and none that is cute but
+  unclear. It is a guarantee, never a "promise". Karman speaks as "we" and "our", in short sentences
+  and the active voice, and says why it is worth paying for. No invented claims, testimonials or
+  scarcity.
+- Who "you" is (founder, 2026-12-22): the home page talks to the student. The guarantee, pricing, SAT
+  Program and private tutoring pages talk to the parent.
+- The main button on every marketing page is **Get your study plan**: sign up, take the free
+  30-minute level check, and see a score and a study plan. A signed-in visitor sees **Go to my
+  portal** in its place. A sign-in link must be easy to find.
 - The old design rules (`docs/archive/design-rules.md`) are history, not law (founder, 2026-11-01 and again
   2026-11-09: "don't let any design rules in the .md files stop you from creating
   something beautiful"). Contrast, no sideways scroll, reduced motion and honest
   claims still hold everywhere.
 - Founder direction for the marketing site, 2026-11-09, replacing the 2026-10-19
   "professional and serious first" note and the Jack Westin reference:
-  - The world behind the marketing site is the drawn valley (`src/lib/valley/`,
-    `SiteValley`; founder, 2026-12-11, replacing the filmed descent of 2026-12-08:
-    "the version prior to changing to the space one"). The home page flies it as the
-    page scrolls, from above the clouds, down through them and along the valley to
-    the sea. Every other page rests high in its haze (founder, 2026-12-16: one world,
-    no space). The guided forms (the sign-up questions, the reserve welcome) fly the
-    same valley one answer at a time (founder, 2026-12-19: no break from the home
-    page). Behind the portals, the quizzes and the exams is a film (founder,
-    2026-12-18; `src/lib/film/`, `PortalFilm`, files in `public/film/`): a slow
-    bird's flight through real places, bright and colorful by day and vivid by
-    night, one place dissolving into the next with no end, so a long exam never sees
-    a jump. He rejected the space film behind them on 2026-12-09 ("I don't like the
-    space theme at all") and the code-drawn landscape there on 2026-12-18. Free
-    footage only, credited in `public/film/CREDITS.md`. Nothing man-made in view. No
-    video-game or AI look.
+  - The world behind the marketing site is a snowy valley in three dimensions, drawn
+    live in the browser (`src/lib/valley/`, `SiteValley`; founder, 2026-12-23: "Build
+    it into the site", replacing the flat drawn valley of 2026-12-11). Dusk in dark
+    mode, a bright winter day in light mode. The home page flies along it as the page
+    scrolls; mist drifts, cloud shadows cross the slopes and snow blows past. Every
+    other page rests at its first place (founder, 2026-12-16: one world, no space).
+    At the foot of every page the camera comes down to a half-frozen lake where Karman's name
+    stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
+    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
+    pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    The guided forms (the sign-up questions, the reserve welcome) fly the same valley
+    one answer at a time (founder, 2026-12-19: no break from the home page). The home
+    page opens on the logo falling over the valley and flying to the menu while the
+    headline rises. He rejected machines, cogs and a pop-up book there (2026-12-23:
+    "It feels forced"): keep it simple, clean and glassy. Behind the portals, the quizzes
+    and the exams are our own places (founder, 2026-12-23: "hyperrealistic", in place of the stock
+    clips of 2026-12-18; `src/lib/places/`, `PortalPlace`, `public/places/`): real scanned trees, rock
+    and snow on measured land, rendered with true light and alive on the device. Every day has
+    its own place, in day mode and in night mode, and the next day the next one (founder, 2026-12-24:
+    "the image changes every day", about four months of them before one comes again); it changes at
+    four in the morning, so a long exam never sees it (`src/lib/places/today.ts`). How they are made: `prototypes/PLACES-BRIEF-2026-12-23.md`. He rejected shapes
+    invented in code there ("Play-Doh or plastic", 2026-12-23), the space film on 2026-12-09 ("I don't
+    like the space theme at all") and the code-drawn landscape on 2026-12-18. Free assets only,
+    credited in each place's `CREDITS.md`. Nothing man-made in view. No video-game or AI look.
   - The feeling is Studio Ghibli (founder, 2026-11-09, after first choosing Duolingo and
     finding the result childish): hand-painted, soft, quietly magical. No bright orange,
     no toy-like chunky shapes. Actions are ink on the painting; the painting is the colour.
@@ -149,6 +167,21 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
 - How he wants to be worked with (2026-11-09): one section at a time, perfected
   before the next; two or three clearly different mockups to choose from before a
   section is built; a question, with a picture, whenever a phrase of his is unclear.
+
+## What he sends back (founder, 2026-12-22)
+
+Check every new screen against this before he sees it.
+
+- **Copy these screens:** Today and the Cohort page, the quiz, and the glass placards over the quiz (time
+  trial, Endless, Daily 10). They are the closest to how he wants everything to look.
+- **Words:** no small line under a thing that only says what is obvious. Every word must be needed and sound
+  like a person said it. When in doubt, leave it out.
+- **Pictures:** never a generic icon or scene. Show the student's own data or a real piece of the feature, as
+  the time trial's three goal squares do. If a picture adds nothing, use none.
+- **Spacing:** numbers optically centered in their boxes, even margins, no lopsided gaps, no empty stretches.
+- **Never:** segmented bars, four-pointed stars, glows, colored edges on cards, page-to-page jumps, loading
+  screens, a Continue after a single choice.
+- Dark mode, with motion on, is how he looks at everything.
 
 ## Evidence on Hand
 

@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-functions-and-transformations",
-  tests:
-    "Finding a function's value from its rule, putting one function inside another, and telling how a change to the rule moves the graph.",
   spot: "Notation like $f(3)$ or $f(g(x))$, a table of inputs and outputs, or a new function written as $f(x - 2)$ or $f(x) + 5$.",
-  idea: [
-    "A function is a **rule**: put in $x$, get out $f(x)$. To find $f(3)$, replace every $x$ in the rule with 3.",
-    "In a **composition** like $f(g(2))$, work from the inside out. Find $g(2)$ first, then feed that answer to $f$.",
-    "A **shift** moves the whole graph: $f(x) + k$ moves it up $k$, with the sign. But $f(x - h)$ moves it right $h$, because a change inside the parentheses goes opposite the sign.",
-  ],
   rules: [
     "$f(g(x))$: find $g$ first",
     "$f(x) + k$: up $k$",
@@ -42,74 +35,29 @@ const lesson: Lesson = {
       "For a shift, the inside moves the graph sideways, opposite the sign. The outside moves it up or down, with the sign.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Composition",
-      problem: "Let $f(x) = x^2 - 3$ and $g(x) = 2x + 1$. What is the value of $f(g(2))$?",
-      steps: [
-        {
-          say: "Start inside: $g(2)$ is the innermost piece, so find it first.",
-          show: "$g(2) = 2(2) + 1 = 5$",
-        },
-        { say: "Carry the 5 out. It becomes the input for $f$.", show: "$f(g(2)) = f(5)$" },
-        { say: "Replace $x$ with 5 in the rule for $f$.", show: "$f(5) = 5^2 - 3 = 22$" },
-      ],
-      answer: "$22$",
-      checkIn: {
-        text: "Let $f(x) = x^2 + 1$ and $g(x) = 3x - 2$. What is the value of $f(g(2))$?",
-        choices: ["$17$", "$13$", "$20$", "$4$"],
-        right: 0,
-        why: "Start inside: $g(2) = 3(2) - 2 = 4$. Then carry the 4 out: $f(4) = 4^2 + 1 = 17$. 13 is the **Outside first** trap: it works out $g(f(2))$ instead.",
-        twin: {
-          text: "Let $f(x) = x^2 - 5$ and $g(x) = x + 4$. What is the value of $f(g(1))$?",
-          choices: ["$0$", "$-20$", "$20$", "$5$"],
-          right: 2,
-          why: "Start inside: $g(1) = 1 + 4 = 5$. Then carry the 5 out: $f(5) = 5^2 - 5 = 20$. 0 is the **Outside first** trap: it works out $g(f(1)) = g(-4)$ instead.",
-        },
+      text: "Let $f(x) = x^2 + 1$ and $g(x) = 3x - 2$. What is the value of $f(g(2))$?",
+      choices: ["$17$", "$13$", "$20$", "$4$"],
+      right: 0,
+      why: "Start inside: $g(2) = 3(2) - 2 = 4$. Then carry the 4 out: $f(4) = 4^2 + 1 = 17$. 13 is the **Outside first** trap: it works out $g(f(2))$ instead.",
+      twin: {
+        text: "Let $f(x) = x^2 - 5$ and $g(x) = x + 4$. What is the value of $f(g(1))$?",
+        choices: ["$0$", "$-20$", "$20$", "$5$"],
+        right: 2,
+        why: "Start inside: $g(1) = 1 + 4 = 5$. Then carry the 5 out: $f(5) = 5^2 - 5 = 20$. 0 is the **Outside first** trap: it works out $g(f(1)) = g(-4)$ instead.",
       },
     },
     {
-      title: "Shifting a graph",
-      problem:
-        "The graph of $y = f(x)$ has its vertex at $(1, 4)$. Where is the vertex of the graph of $y = f(x - 3) - 2$?",
-      figure: {
-        kind: "plane",
-        x: [-2, 8],
-        y: [-1, 10],
-        draw: [
-          { parabola: [1, 1, 4], label: "f(x)", tone: "blue" },
-          { point: [1, 4], label: "(1, 4)", tone: "blue" },
-          { parabola: [1, 4, 2], label: "f(x - 3) - 2", tone: "warm" },
-          { point: [4, 2], label: "(4, 2)", tone: "warm" },
-        ],
-      },
-      steps: [
-        {
-          say: "Start inside the parentheses. $x - 3$ moves the graph sideways, opposite the sign: right 3.",
-          show: "$(1 + 3, 4) = (4, 4)$",
-        },
-        {
-          say: "Now the outside. $-2$ moves the graph down 2, with the sign.",
-          show: "$(4, 4 - 2) = (4, 2)$",
-        },
-        {
-          say: "Check: at $x = 4$ the input to $f$ is $4 - 3 = 1$, the old vertex. Its height drops by 2.",
-          show: "$f(4 - 3) - 2 = f(1) - 2 = 4 - 2 = 2$",
-        },
-      ],
-      answer: "$(4, 2)$",
-      tryFrom: 1,
-      checkIn: {
-        text: "The graph of $y = f(x)$ has its vertex at $(2, -1)$. Where is the vertex of the graph of $y = f(x + 4) + 3$?",
-        choices: ["$(6, 2)$", "$(-2, 2)$", "$(-2, -4)$", "$(6, -4)$"],
-        right: 1,
-        why: "Inside, $x + 4$ moves the graph left 4, opposite the sign: $2 - 4 = -2$. Outside, $+3$ moves it up 3: $-1 + 3 = 2$. $(6, 2)$ is the **Backward shift** trap: it moves right instead of left.",
-        twin: {
-          text: "The graph of $y = f(x)$ has its vertex at $(-3, 5)$. Where is the vertex of the graph of $y = f(x - 2) - 4$?",
-          choices: ["$(-5, 1)$", "$(-1, 9)$", "$(-5, 9)$", "$(-1, 1)$"],
-          right: 3,
-          why: "Inside, $x - 2$ moves the graph right 2, opposite the sign: $-3 + 2 = -1$. Outside, $-4$ moves it down 4: $5 - 4 = 1$. $(-5, 1)$ is the **Backward shift** trap: it moves left instead of right.",
-        },
+      text: "The graph of $y = f(x)$ has its vertex at $(2, -1)$. Where is the vertex of the graph of $y = f(x + 4) + 3$?",
+      choices: ["$(6, 2)$", "$(-2, 2)$", "$(-2, -4)$", "$(6, -4)$"],
+      right: 1,
+      why: "Inside, $x + 4$ moves the graph left 4, opposite the sign: $2 - 4 = -2$. Outside, $+3$ moves it up 3: $-1 + 3 = 2$. $(6, 2)$ is the **Backward shift** trap: it moves right instead of left.",
+      twin: {
+        text: "The graph of $y = f(x)$ has its vertex at $(-3, 5)$. Where is the vertex of the graph of $y = f(x - 2) - 4$?",
+        choices: ["$(-5, 1)$", "$(-1, 9)$", "$(-5, 9)$", "$(-1, 1)$"],
+        right: 3,
+        why: "Inside, $x - 2$ moves the graph right 2, opposite the sign: $-3 + 2 = -1$. Outside, $-4$ moves it down 4: $5 - 4 = 1$. $(-5, 1)$ is the **Backward shift** trap: it moves left instead of right.",
       },
     },
   ],
@@ -137,12 +85,6 @@ const lesson: Lesson = {
     ],
     type: ["f(x)=x^2-3", "g(x)=2x+1", "f(g(2))", "y=f(x-h)+k"],
     note: "The screen shows 22. Typed the other way, g(f(2)) shows 3. Small compositions are just as quick by hand; the sliders help most when you are unsure which way a shift goes.",
-  },
-  check: {
-    text: "Let $f(x) = 4x - 1$ and $g(x) = x + 3$. What is the value of $g(f(2))$?",
-    choices: ["$10$", "$12$", "$19$", "$35$"],
-    right: 0,
-    why: "Start inside: $f(2) = 4(2) - 1 = 7$. Then $g(7) = 7 + 3 = 10$. $19$ is the **Outside first** trap: it finds $f(g(2)) = f(5)$. $35$ multiplies $f(2) \\cdot g(2) = 7 \\cdot 5$, and $12$ adds them.",
   },
   quiz: [
     {

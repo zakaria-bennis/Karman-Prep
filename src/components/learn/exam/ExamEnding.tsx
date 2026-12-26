@@ -2,15 +2,19 @@
 // The end of a full-length exam (founder: exams are "very important and special"; laid out again
 // 2026-11-28). The pane is dark space glass with thin gold whispers drawn in it. At the top left the
 // score, rising to its total, how it moved since the last exam, and first of all what went well; at the
-// top right the Reinforce skills, the three whose misses cost the most points, with See all. Then the
+// top right the three skills whose misses cost the most points, with See all, and the page's one main
+// button under them, which brings those questions back (ExamFix.tsx; founder, 2026-12-24). Then the
 // two section scores, and what to do next, the goal, the colleges in reach and one plan (ExamNext.tsx).
-// Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28).
+// Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28). The skills'
+// rows are mirrored glass with only their number colored (Mirror.tsx; his pick, 2026-12-25).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
+import { ExamFix } from "./ExamFix";
 import { ExamNext, type ExamStudent } from "./ExamNext";
+import { Cost, Mirror } from "./Mirror";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
@@ -71,10 +75,21 @@ function Section({ name, data, delay }: { name: string; data: SectionSummary; de
   );
 }
 
-/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+/** How badly something went, from its share of the worst: red, orange or yellow. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
-export function ExamEnding({ result, student }: { result: ExamResult; student: ExamStudent }) {
+export function ExamEnding({
+  result,
+  student,
+  left,
+  onFix,
+}: {
+  result: ExamResult;
+  student: ExamStudent;
+  /** How many of its missed questions are still to put right; null when that could not be read. */
+  left: number | null;
+  onFix: (from: Element) => void;
+}) {
   const { value: shown, landed } = useRise(result.total);
   const gain = result.improvement;
   const [all, setAll] = useState(false);
@@ -113,29 +128,50 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
 
         {result.reinforce.length > 0 && (
           <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "350ms" }}>
-            <h2 className={s.label}>Reinforce</h2>
+            <h2 className={s.label}>What cost you the most points</h2>
             <ul className={s.steps}>
-              {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill) => (
+              {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill, i) => (
                 <li key={skill.skillId}>
                   <Link
-                    className={s.step}
+                    className={`${s.step} ${e.glass}`}
                     data-sev={severity(skill.points / (result.reinforce[0]?.points || 1))}
                     href={`/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`}
                   >
-                    <span className={s.stepName}>{skill.name}</span>
-                    <span className={s.note}>
-                      {skill.points} points, {skill.missed} missed of {skill.total}
+                    <Mirror />
+                    <span className={e.what}>
+                      <span className={s.stepName}>{skill.name}</span>
+                      <span className={s.note}>
+                        {skill.missed} missed of {skill.total}
+                      </span>
                     </span>
-                    <span className={e.press}>Reinforce</span>
+                    {/* near 800 fewer tens may be lost than skills missed: such a skill shows only what was missed */}
+                    {skill.points > 0 && (
+                      <Cost n={skill.points} unit="points" wait={i < 3 ? 450 + i * 120 : 0} />
+                    )}
                   </Link>
                 </li>
               ))}
             </ul>
+            {/* Free's questions used up: a review asks some, so it is not offered (as in the Mistake Log) */}
+            {(left === 0 || !student.out) && <ExamFix left={left} onFix={onFix} />}
             {result.reinforce.length > 3 && (
               <button type="button" className={s.quiet} onClick={() => setAll(!all)}>
                 {all ? "Show 3" : `See all ${result.reinforce.length}`}
               </button>
             )}
+          </div>
+        )}
+        {!!result.held?.length && (
+          <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "450ms" }}>
+            <h2 className={s.label}>Right this time</h2>
+            <ul className={s.steps}>
+              {result.held.map((skill) => (
+                <li key={skill.skillId} className={s.step}>
+                  <span className={s.stepName}>{skill.name}</span>
+                  <span className={s.note}>{`${skill.total} of ${skill.total}`}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>

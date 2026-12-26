@@ -3,9 +3,8 @@
  * Daily 10 until it's done for the day, then the next assignment leads).
  *
  * The quiz flows (claude/overnight-quiz-7856ae) save each Daily 10 as a `quiz_runs` row with
- * kind 'daily-ten' and run_key 'daily-ten:<YYYY-MM-DD>', the student's own day. The table is
- * read when it exists; before that merge, the Daily 10 simply counts as not done. Days are
- * compared in Central time, the quiz flows' default when a device sends no time zone.
+ * kind 'daily-ten' and run_key 'daily-ten:<YYYY-MM-DD>', the Central day (daily-ten/day.ts). The table is
+ * read when it exists; before that merge, the Daily 10 simply counts as not done.
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";

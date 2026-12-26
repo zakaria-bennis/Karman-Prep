@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import { classMap, examMonths, needOf, stuckOn, weakest, weekOf, weeklySeries } from "./insights";
+import { classMap, examMonths, needOf, stuckOn, suggest, weekOf, weeklySeries } from "./insights";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
 
 const NOW = new Date("2026-11-29T18:00:00Z");
@@ -26,7 +26,13 @@ describe("a student's week", () => {
       ...answers(LINEAR, "TF", 3),
       ...answers(LINEAR, "TTTT", 9),
     ];
-    expect(weekOf(a, NOW)).toEqual({ answered: 5, right: 3, days: 2 });
+    expect(weekOf(a, NOW)).toEqual({
+      answered: 5,
+      right: 3,
+      days: 2,
+      // each of the seven days, today last
+      byDay: [0, 0, 0, 2, 0, 3, 0],
+    });
   });
 });
 
@@ -36,6 +42,8 @@ describe("stuck", () => {
     expect(skill).toBeDefined();
     const s = stuckOn(answers(LINEAR, "FTFFF", 2), NOW);
     expect(s).toMatchObject({ skillId: LINEAR, right: 1, total: 5 });
+    // the tries themselves, the newest last (the pattern runs back in time)
+    expect(s?.tries).toEqual([false, false, false, true, false]);
   });
 
   it("is not stuck at half right, on three tries, or on old misses", () => {
@@ -52,7 +60,7 @@ describe("stuck", () => {
     expect(
       needOf(
         {
-          stuck: { skillId: LINEAR, name: "x", right: 0, total: 4 },
+          stuck: { skillId: LINEAR, name: "x", right: 0, total: 4, tries: [] },
           lastPracticedAt: daysAgo(1),
           joinedAt: daysAgo(30),
         },
@@ -72,7 +80,7 @@ describe("the class map and the next skill", () => {
       { domains: levelsWith({ [a]: 1 }) },
     ]);
     const cell = map.flatMap((d) => d.skills).find((k) => k.id === a)!;
-    expect(cell.counts).toEqual([0, 1, 0, 1]);
+    expect(cell.counts).toEqual([0, 1, 0, 1, 0]);
     expect(cell.mean).toBe(2);
     expect(map).toHaveLength(8);
     expect(map.flatMap((d) => d.skills)).toHaveLength(72);
@@ -81,14 +89,14 @@ describe("the class map and the next skill", () => {
   it("suggests the skill the class misses most lately, skipping open homework", () => {
     const map = classMap([{ domains: levelsWith({}) }]);
     const tries = [answers(LINEAR, "FFTFFTF", 2)];
-    expect(weakest(map, tries, NOW)?.skillId).toBe(LINEAR);
-    expect(weakest(map, tries, NOW, new Set([LINEAR]))).toBeNull();
+    expect(suggest(map, tries, NOW)[0].skillId).toBe(LINEAR);
+    expect(suggest(map, tries, NOW, new Set([LINEAR]))).toEqual([]);
   });
 
   it("falls back to the lowest started skill, and to nothing with no practice", () => {
     const map = classMap([{ domains: levelsWith({ [a]: 1, [b]: 2 }) }]);
-    expect(weakest(map, [[]], NOW)?.skillId).toBe(a);
-    expect(weakest(classMap([{ domains: levelsWith({}) }]), [[]], NOW)).toBeNull();
+    expect(suggest(map, [[]], NOW).map((x) => x.skillId)).toEqual([a, b]);
+    expect(suggest(classMap([{ domains: levelsWith({}) }]), [[]], NOW)).toEqual([]);
   });
 });
 
@@ -97,6 +105,7 @@ describe("the school page's sums", () => {
     const pts = weeklySeries([answers(LINEAR, "TT", 0), answers(LINEAR, "T", 8)], NOW, 3);
     expect(pts.map((p) => p.active)).toEqual([0, 1, 1]);
     expect(pts[2].answered).toBe(2);
+    // the seven days that end today (Nov 29), as a student's own week
     expect(pts[2].start).toBe("2026-11-23");
   });
 

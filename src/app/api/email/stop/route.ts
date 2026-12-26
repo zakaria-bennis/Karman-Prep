@@ -1,0 +1,73 @@
+// GET  /api/email/stop?k=&u=&s=   asks once, since mail scanners open every link by themselves
+// POST the same address            stops that email; the mail app's own Unsubscribe button posts here too
+// The signature in the link is the credential (src/lib/email-stop/link.ts).
+import { readStopLink, type EmailKind } from "@/lib/email-stop/link";
+import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
+import { stopUpdates } from "@/lib/mail/post";
+import { stopSessionReminders } from "@/lib/session-reminders/settings";
+import { stopStudentEmail } from "@/lib/student-email/settings";
+
+export const runtime = "nodejs";
+
+const page = (body: string, status = 200) =>
+  new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Karman emails</title></head><body style="margin:0;background:#f5f5f4;color:#1c1917;font:16px/24px 'Hanken Grotesk',Arial,sans-serif"><main style="max-width:420px;margin:96px auto;padding:0 24px">${body}</main></body></html>`,
+    {
+      status,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      },
+    }
+  );
+const title = (text: string) =>
+  `<h1 style="margin:0 0 16px;font:400 28px/36px 'Young Serif',Georgia,serif">${text}</h1>`;
+
+const STOP: Record<EmailKind, (userId: string) => Promise<void>> = {
+  "student-daily": stopStudentEmail,
+  "parent-daily": (userId) => saveDailyEmailChoice(userId, null),
+  "session-reminder": stopSessionReminders,
+  updates: stopUpdates,
+};
+/** What the page calls it: "Stop the daily email?" */
+const NAME: Record<EmailKind, string> = {
+  "student-daily": "daily email",
+  "parent-daily": "daily email",
+  "session-reminder": "session reminder",
+  updates: "progress email",
+};
+const BACK: Record<EmailKind, string> = {
+  "student-daily": "Your study plan is still in your portal every day.",
+  "parent-daily": "You can turn it back on in your parent portal, under Account.",
+  "session-reminder": "Your sessions are still in your portal.",
+  updates:
+    "You still get the ones about payments and booked sessions. Want these back? Reply to any of our emails.",
+};
+
+const read = (req: Request) => readStopLink(new URL(req.url).searchParams, process.env.CRON_SECRET);
+const broken = () =>
+  page(`${title("This link doesn&rsquo;t work")}<p>Open it again from the email.</p>`, 400);
+
+export async function GET(req: Request) {
+  const who = read(req);
+  if (!who) return broken();
+  return page(
+    `${title(`Stop the ${NAME[who.kind]}?`)}<form method="post"><button style="min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#1c1917;color:#fff;font:600 16px 'Hanken Grotesk',Arial,sans-serif;cursor:pointer">Stop the email</button></form>`
+  );
+}
+
+export async function POST(req: Request) {
+  const who = read(req);
+  if (!who) return broken();
+  try {
+    await STOP[who.kind](who.userId);
+  } catch (error) {
+    console.error("[email-stop] could not save", error);
+    return page(
+      `${title("That didn&rsquo;t save")}<p>Go back and press the button again.</p>`,
+      500
+    );
+  }
+  return page(`${title(`The ${NAME[who.kind]} is off`)}<p>${BACK[who.kind]}</p>`);
+}

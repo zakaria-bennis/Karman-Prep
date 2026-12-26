@@ -50,7 +50,7 @@ export const QUESTION_BANK = {
    *  names a skill count reads it here (founder, 2026-11-29). */
   skills: 72,
   difficultyLevels: 7,
-  /** What each self-study plan holds (founder, 2026-11-13): Practice is a fixed set of 5,000 at levels 1
+  /** What each self-study plan holds (founder, 2026-11-13): Free draws from a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice
    *  question. Counted in production on 2026-11-22 by the Exams stream: 5,000 in the set and 2,467 more
    *  live practice questions (the 2,940 held for the 20 exams are in neither). Counted again on
@@ -60,10 +60,9 @@ export const QUESTION_BANK = {
    *  src/lib/plans) and never serves level 7 to it (servedMaxDifficulty). */
   practiceCount: 5000,
   proExtraCount: 2400,
-  /** Full-length exams in each plan (founder, 2026-11-13, again 2026-11-29): the first 5 or 20 in exam
-   *  order, the placement exam outside the count. Enforced where a sitting starts (src/lib/plans/catalog.ts
+  /** Full-length exams in Pro (founder, 2026-11-13, again 2026-11-29; students of a school or a tutor too,
+   *  2026-12-22): the first 20 in exam order, the placement exam outside the count. Enforced where a sitting starts (src/lib/plans/catalog.ts
    *  fullLengthTestLimit, src/lib/exams/plan-exams.ts). */
-  practiceTests: 5,
   proTests: 20,
 } as const;
 
@@ -125,7 +124,7 @@ export const MARCH_PROGRAM = {
     },
     {
       title: "Everything in Pro",
-      detail: `10,000+ original practice questions across all ${QUESTION_BANK.skills} SAT skills, the hard mastery questions included, with video explanations added as they're recorded.`,
+      detail: `10,000+ original practice questions across all ${QUESTION_BANK.skills} SAT skills, the hard mastery questions included.`,
     },
     {
       title: "Your cohort, between classes",
@@ -192,7 +191,7 @@ export const PRIVATE_INCLUDES: ProgramInclusion[] = [
   {
     title: "Everything in Pro",
     detail:
-      "Practice tests, Daily 10 and 10,000+ original questions, the mastery questions included, with video explanations added as they're recorded.",
+      "Practice tests, Daily 10 and 10,000+ original questions, the mastery questions included.",
   },
   {
     title: "The weekly live session",
@@ -230,17 +229,18 @@ export const FREE_PLAN = {
   includes: [`${FREE_QUESTIONS} practice questions in total`, "One full-length practice test"],
 } as const;
 
-/** The core question pool with written explanations. No guarantee. Not sold to families (founder,
- *  2026-12-20: Pro is the one self-study product): it is the plan a school or a tutor's code gives
- *  each student, so it has no price of its own. */
-export const PRACTICE_PLAN = {
+/** Pro as a school or a tutor's code gives it (founder, 2026-12-22: "Pro without the extras", in place of
+ *  the old Practice plan): every question and all 20 exams. The live workshops, the parent portal and the
+ *  guarantee stay with a family's own Pro. It has no price of its own. Its id is still "practice": that is
+ *  what `plan_grants` stores and its check constraint allows, so no stored row had to change. */
+export const GIVEN_PRO = {
   id: "practice",
-  name: "Practice",
-  pool: "core",
-  explanations: "written",
+  name: "Pro",
+  without:
+    "Live workshops, the parent portal and the score guarantee come with a family's own Pro plan.",
 } as const;
 
-/** Every question, the hard mastery pool included, with video explanations. Carries the Pro
+/** Every question, the hard mastery pool included. Carries the Pro
  *  guarantee (PRO_GUARANTEE below). The one self-study plan families buy. Prices set 2026-12-20
  *  (founder's go-ahead on the market comparison): at or under OnePrep Pro on every term, a third
  *  under Acely. */
@@ -293,7 +293,7 @@ export function proLaunchOn(now: Date): boolean {
  *  runs to the end of the time paid for. The 12-month plan is one payment and never renews. The site says it in three words (founder, 2026-11-09). */
 export const PLAN_RENEWAL = "Cancel any time.";
 
-/** School licenses: every student gets a Practice plan of their own, not a shared pool. */
+/** School licenses: every student gets Pro (GIVEN_PRO) on an account of their own. */
 export const SCHOOL_PLAN = {
   id: "school",
   name: "Schools",
@@ -302,14 +302,14 @@ export const SCHOOL_PLAN = {
   firstYearFree: true,
   studentPlan: "practice",
   includes: [
-    "A Practice plan for every student, their own, not a shared pool",
-    "The core question pool with written explanations",
-    "The Daily 10 and full-length practice tests",
+    "Pro for every student, on an account of their own",
+    "Every question, with written explanations",
+    "The Daily 10 and 20 full-length practice tests",
     "A school view of every student's progress",
   ],
 } as const;
 
-/** For tutors who sell on marketplaces like Leland. Shown only on /for-tutors, never with the
+/** For independent tutors. Shown only on /for-tutors, never with the
  *  family plans (founder, 2026-11-09). maxStudents counts students at the same time. */
 export const TUTOR_AFFILIATE_PLAN = {
   id: "tutor-affiliate",
@@ -319,12 +319,14 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "$199 a month gives up to 40 concurrent students the Practice plan for free, with their progress and assignments in one place for you to view at any time.",
+    "Know what to teach each student next, go over what they missed, and send their parents an update. $199 a month for up to 40 students.",
   includes: [
     "One code for up to 40 students at a time",
-    "A Practice plan for each student, free while your subscription is active",
-    "See each student's progress",
-    "Assign work",
+    "Pro for each student, free while your subscription is active",
+    "What to teach each student next, and why they miss it",
+    "Their missed questions, ready to go over together",
+    "Homework and full-length tests, set in one press",
+    "The update to their parents, drafted for you to send",
     "Manage your roster and remove a student",
   ],
 } as const;
@@ -345,11 +347,6 @@ export const FREE_PRACTICE_TEST = {
     "A domain-by-domain breakdown",
     "An optional 20-minute results call with a Karman tutor",
   ],
-} as const;
-
-export const DIAGNOSTIC = {
-  questionCount: 35,
-  durationLabel: "About 35 minutes",
 } as const;
 
 /**
@@ -415,7 +412,10 @@ export const GUARANTEE = {
   ],
   /** What the family gets, by SAT result. The family chooses money or a seat. */
   outcomes: [
-    { result: "The target or more, or a 1600", remedy: "Nothing back. The promise was kept." },
+    {
+      result: "The target or more, or a 1600",
+      remedy: "Nothing back. The student got the score we guaranteed.",
+    },
     {
       result: "Half the target or more",
       remedy: "Half the price back, or the next cohort free. You choose.",
@@ -495,7 +495,7 @@ export function guaranteeBandLabel(i: number): string {
 /**
  * The Pro guarantee (founder, 2026-12-19: "for pro, not necessarily practice"). Self-study, so every
  * requirement is something the portal counts by itself, and the targets sit below the Cohort's.
- * Practice and Free carry no guarantee. NOT yet read by a lawyer: the Terms section built from this
+ * Free, and Pro from a school or a tutor, carry no guarantee. NOT yet read by a lawyer: the Terms section built from this
  * (src/lib/pro-guarantee/words.ts) is flagged for that.
  *
  * - Start: an official SAT only (never the placement exam: nobody supervises it), from the last
@@ -554,7 +554,7 @@ export function proGuaranteeBandLabel(i: number): string {
 export const INTAKE = { scoreFrom: 1500, minWeeks: 4 } as const;
 
 export const INTAKE_NOTE =
-  "If you're already scoring 1500 or higher, or your SAT is less than four weeks away, we'll tell you honestly that a program probably isn't the best use of your money.";
+  "Students at every score, 1500 and higher included: at that level a few small weaknesses are left, and the study plan in Pro or a private tutor works on those. If your SAT is less than four weeks away, a program can't finish in time, so start with Pro.";
 
 /**
  * The cohort scholarship (founder decision 2026-11-08): one award to the
@@ -602,6 +602,10 @@ export const ENROLL_LINKS = {
   /** Cal.com (or similar) link for a free private-tutoring strategy call. */
   strategyCallUrl: process.env.NEXT_PUBLIC_STRATEGY_CALL_URL || null,
 } as const;
+
+/** The day the Terms of Service in force took effect: said on the page, and kept on every payment
+ *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
+export const TERMS_EFFECTIVE = "November 8, 2026";
 
 /** Every value the public lead form may send as `source`. */
 export const LEAD_SOURCES = [

@@ -3,14 +3,6 @@ import type { LessonChecks } from "./types";
 // Solved blind by a second reader: does the detail say which one (no commas) or add to a named one (a
 // pair of matching marks)?
 const checks: LessonChecks = {
-  examples: [
-    // "the town's only mechanic" is extra: it needs the closing comma before "fixes"
-    { index: 2 },
-    // "geologist Ines Marsh" is a title before a name: no commas, none before the verb
-    { index: 1 },
-  ],
-  // "that shows a sleeping fox" says which one: no commas at all
-  check: { index: 0 },
   quiz: [
     // "chef Theo Grant" is a title before a name: no commas
     { index: 3 },
@@ -24,7 +16,7 @@ const checks: LessonChecks = {
     { index: 1 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 0 }, { index: 3 }],
     [{ index: 1 }, { index: 3 }],
   ],

@@ -39,6 +39,10 @@ vi.mock("./run-store", () => ({
   insertRun: async () => null,
   latestRunOfKind: async () => null,
 }));
+vi.mock("./run-picks", async (real) => ({
+  ...(await real<object>()),
+  loadPicks: async () => ({}),
+}));
 vi.mock("./finish-run", () => ({
   finishIfDue: async (r: unknown) => r,
   finishRun: async (r: unknown) => (m.finished++, { run: r, won: true }),

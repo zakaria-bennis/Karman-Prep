@@ -1,8 +1,8 @@
 /*
- * Which full-length exams a plan opens (founder, 2026-11-29: "make 5 exams for practice, 20 exams for
- * pro"). The placement exam is outside the count and open on every plan. The numbered exams are taken
+ * Which full-length exams a plan opens (founder, 2026-11-29: "20 exams for
+ * pro"; 2026-12-22: students of a school or a tutor too). The placement exam is outside the count and open on every plan. The numbered exams are taken
  * in order of the number shown (placement.ts), so a plan with a limit of N opens the first N of them
- * (Practice: Exam 1 to Exam 5). The limit is
+ * (Pro: Exam 1 to Exam 20). The limit is
  * the plan's `fullLengthTestLimit` (src/lib/plans/catalog.ts, from offer.ts). Only a new sitting is
  * checked: an exam already started can always be finished and reviewed, whatever the plan is now.
  * Pure, safe anywhere.

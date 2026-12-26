@@ -1,13 +1,10 @@
-// ============================================================
-// /admin/scholarship/:id — one claim: the score report, what the
-// automatic check found, the cohort ranking, the decision and
-// the Stripe test-mode payout.
-// ============================================================
-
+// /admin/scholarship/[id]: one scholarship claim. The decision and its money come first, beside what the
+// report says and what the automatic check found; the report itself is under them.
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { fullName } from "@/lib/admin/portal/db";
+import { adminPage } from "@/lib/admin/portal/guard";
 import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
 import { centsToDollars, computePayoutSplit } from "@/lib/scholarship/payout-split";
 import {
@@ -19,50 +16,40 @@ import {
   toRankInput,
 } from "@/lib/scholarship/queries";
 import { canApprove, rankClaims } from "@/lib/scholarship/ranking";
-import {
-  WbPage,
-  WbPill,
-  WbSection,
-  WbTable,
-  formatDate,
-  formatDateTime,
-} from "@/components/admin/workbench";
+import { Avatar, Chip, Facts, Fold, Pane, Row, Rows, day, ui, when } from "../../_portal/ui";
+import op from "../../_portal/opens.module.css";
 import {
   EVENT_LABEL,
   REASON_LABEL,
   REASON_TONE,
   STATUS_LABEL,
   STATUS_TONE,
-  claimStage,
   VERDICT_LABEL,
   VERDICT_TONE,
+  claimStage,
 } from "../labels";
-import ReviewPanel from "./ReviewPanel";
-import { adminPage } from "@/lib/admin/portal/guard";
+import Decision from "./Decision";
+import s from "./claim.module.css";
+import { Pill } from "@/components/portal-kit/kit";
 
 export const metadata: Metadata = { title: "Scholarship claim | Karman admin" };
 export const dynamic = "force-dynamic";
 
-function fullName(
+const nameOf = (
   u: { firstName: string | null; lastName: string | null; email: string | null } | null
-) {
-  if (!u) return "Unknown student";
-  return [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email || "Unknown student";
-}
+) =>
+  u ? fullName({ first_name: u.firstName, last_name: u.lastName, email: u.email }) : "A student";
 
-function meta(m: Record<string, unknown>, key: string): string {
+/** One fact about the file, or null when the file does not say. */
+function about(m: Record<string, unknown>, key: string): string | null {
   const v = m[key];
-  if (v === null || v === undefined || v === "") return "—";
-  if (Array.isArray(v)) return v.length ? v.join(", ") : "None";
-  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v)) return formatDateTime(v);
+  if (v === null || v === undefined || v === "") return null;
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "Nothing";
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v)) return when(v);
   return String(v);
 }
 
-export default async function ScholarshipClaimPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function ClaimPage({ params }: { params: Promise<{ id: string }> }) {
   await adminPage();
   const id = z.guid().safeParse((await params).id);
   if (!id.success) notFound();
@@ -75,11 +62,13 @@ export default async function ScholarshipClaimPage({
     listEvents(claim.id),
     cohortClaims(claim.cohort_id),
   ]);
-  const ranked = rankClaims(siblings.map(toRankInput));
+  const ranked = rankClaims(siblings.map(toRankInput)).sort(
+    (a, b) => (a.rank ?? 999) - (b.rank ?? 999)
+  );
   const mine = ranked.find((r) => r.id === claim.id);
   const people = new Map(
     await Promise.all(
-      siblings.map(async (s) => [s.id, fullName(await getUserById(s.user_id))] as const)
+      siblings.map(async (x) => [x.id, nameOf(await getUserById(x.user_id))] as const)
     )
   );
   // The claim's share: set at approval, or what approving it now would give (a tie splits it).
@@ -92,196 +81,157 @@ export default async function ScholarshipClaimPage({
     paidCents: COHORT_SCHOLARSHIP.refund * 100,
     refundedElsewhereCents: 0,
   });
+  const stage = claimStage(claim);
   const stageOf = new Map(siblings.map((x) => [x.id, claimStage(x)]));
-  const name = fullName(student);
+  const name = nameOf(student);
+  const report = `/admin/scholarship/${claim.id}/report`;
+  const typed =
+    claim.declared_total_score !== null &&
+    `${claim.declared_total_score}${claim.declared_test_date ? `, ${day(claim.declared_test_date)}` : ""}`;
   const m = claim.check_metadata;
+  const file = (
+    [
+      ["Made with", [about(m, "producer"), about(m, "creator")].filter(Boolean).join(", ") || null],
+      ["Created", about(m, "creationDate")],
+      ["Changed", about(m, "modDate")],
+      ["Pages", about(m, "pageCount")],
+      ["Times saved", about(m, "eofCount")],
+      ["Drawn on top", about(m, "annotationSubtypes")],
+      ["Fingerprint", claim.report_sha256.slice(0, 16)],
+    ] as const
+  ).flatMap(([label, value]) => (value ? [{ label, value }] : []));
 
   return (
-    <WbPage
-      title={name}
-      summary={`${cohort?.name ?? "Unknown cohort"} · uploaded ${formatDate(claim.submitted_at)}`}
-      actions={
-        <Link className="kp-link" href="/admin/scholarship">
-          Back to the queue
-        </Link>
-      }
-    >
-      <div className="wb-toolbar">
-        <WbPill tone={STATUS_TONE[claimStage(claim)]}>{STATUS_LABEL[claimStage(claim)]}</WbPill>
-        {claim.check_verdict && (
-          <WbPill tone={VERDICT_TONE[claim.check_verdict]}>
-            Check: {VERDICT_LABEL[claim.check_verdict]}
-          </WbPill>
-        )}
-        {mine?.rank === 1 && (
-          <WbPill tone="ok">
-            {mine.tied ? "Tied for the top score" : "Top score in the cohort"}
-          </WbPill>
-        )}
-        {mine?.tied && <WbPill tone="warn">Tied score</WbPill>}
-      </div>
-
-      <div className="wb-grid">
-        <div className="wb-grid">
-          <ReviewPanel
+    <div className={s.page}>
+      <div className={ui.stack}>
+        <Pane title={name} action={<Pill tone={STATUS_TONE[stage]}>{STATUS_LABEL[stage]}</Pill>}>
+          <div className={s.score}>
+            <b>{claim.extracted_total_score ?? claim.declared_total_score ?? "?"}</b>
+            <span>
+              {cohort?.name ?? "A class that is gone"}
+              <small>Sent {when(claim.submitted_at)}</small>
+            </span>
+            {mine?.rank === 1 && (
+              <Pill tone="good">{mine.tied ? "Tied for top" : "Top of the class"}</Pill>
+            )}
+          </div>
+          <Decision
             claimId={claim.id}
             status={claim.status}
             verdict={claim.check_verdict}
             payoutStatus={claim.payout_status}
             payoutError={claim.payout_error}
             reviewReason={claim.review_reason}
-            isTop={mine?.rank === 1}
             approveBlock={approval.ok ? null : approval.reason}
-            shareLabel={centsToDollars(shareCents)}
+            share={centsToDollars(shareCents)}
             tiedWith={approval.ok ? approval.tiedWith : 0}
-            refundLabel={centsToDollars(claim.refund_amount_cents ?? split.refundCents)}
-            bonusLabel={centsToDollars(claim.bonus_amount_cents ?? split.bonusCents)}
+            refund={centsToDollars(claim.refund_amount_cents ?? split.refundCents)}
+            bonus={centsToDollars(claim.bonus_amount_cents ?? split.bonusCents)}
             refundId={claim.stripe_refund_id}
             transfer={
               claim.bonus_paid_on
                 ? {
-                    paidOn: formatDate(claim.bonus_paid_on),
+                    paidOn: day(claim.bonus_paid_on),
                     reference: claim.bonus_transfer_reference ?? "",
                   }
                 : null
             }
-            paidAt={claim.paid_at ? formatDateTime(claim.paid_at) : null}
+            paidAt={claim.paid_at ? when(claim.paid_at) : null}
           />
+        </Pane>
 
-          <WbSection title="Automatic check">
-            {claim.check_reasons.length === 0 ? (
-              <p className="wb-note">The check hasn&apos;t run yet.</p>
-            ) : (
-              <ul className="wb-reasons">
-                {claim.check_reasons.map((r) => (
-                  <li key={r.code}>
-                    <WbPill tone={REASON_TONE[r.level]}>{REASON_LABEL[r.level]}</WbPill>
-                    <span>{r.message}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </WbSection>
-
-          <WbSection title="Score report">
-            <iframe
-              className="wb-frame"
-              src={`/admin/scholarship/${claim.id}/report`}
-              title={`Score report uploaded by ${name}`}
-            />
-            <p className="wb-note">
-              {claim.report_file_name} ·{" "}
-              <a
-                className="kp-link"
-                href={`/admin/scholarship/${claim.id}/report`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open in a new tab
+        <div className={s.last}>
+          <Pane
+            title="Score report"
+            action={
+              <a className={ui.link} href={report} target="_blank" rel="noreferrer">
+                Open it alone
               </a>
-            </p>
-          </WbSection>
-          <WbSection title="What the report says">
-            <dl className="wb-dl">
-              <dt>Name</dt>
-              <dd>{claim.extracted_name ?? "Not read"}</dd>
-              <dt>Test date</dt>
-              <dd>
-                {claim.extracted_test_date ? formatDate(claim.extracted_test_date) : "Not read"}
-              </dd>
-              <dt>Total</dt>
-              <dd>{claim.extracted_total_score ?? "Not read"}</dd>
-              <dt>Reading and Writing</dt>
-              <dd>{claim.extracted_rw_score ?? "Not read"}</dd>
-              <dt>Math</dt>
-              <dd>{claim.extracted_math_score ?? "Not read"}</dd>
-              <dt>Student typed</dt>
-              <dd>
-                {claim.declared_total_score ?? "—"} on{" "}
-                {claim.declared_test_date ? formatDate(claim.declared_test_date) : "—"}
-              </dd>
-            </dl>
-          </WbSection>
-
-          <WbSection title="File details">
-            <dl className="wb-dl">
-              <dt>Made with</dt>
-              <dd>
-                {[meta(m, "producer"), meta(m, "creator")].filter((x) => x !== "—").join(" · ") ||
-                  "—"}
-              </dd>
-              <dt>Created</dt>
-              <dd>{meta(m, "creationDate")}</dd>
-              <dt>Changed</dt>
-              <dd>{meta(m, "modDate")}</dd>
-              <dt>Pages</dt>
-              <dd>{meta(m, "pageCount")}</dd>
-              <dt>Saves</dt>
-              <dd>{meta(m, "eofCount")}</dd>
-              <dt>Drawn on top</dt>
-              <dd>{meta(m, "annotationSubtypes")}</dd>
-              <dt>File fingerprint</dt>
-              <dd>{claim.report_sha256.slice(0, 16)}…</dd>
-            </dl>
-          </WbSection>
+            }
+          >
+            <iframe className={s.report} src={report} title={`Score report from ${name}`} />
+          </Pane>
         </div>
       </div>
 
-      <WbSection title="Cohort ranking">
-        <WbTable
-          caption="Claims in this cohort, top score first"
-          rows={ranked.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999))}
-          rowKey={(r) => r.id}
-          empty="No other claims in this cohort."
-          columns={[
-            { key: "rank", label: "Rank", cell: (r) => (r.rank ? `#${r.rank}` : "Out") },
-            {
-              key: "who",
-              label: "Student",
-              cell: (r) =>
-                r.id === claim.id ? (
-                  <b>{people.get(r.id)}</b>
-                ) : (
-                  <Link href={`/admin/scholarship/${r.id}`}>{people.get(r.id)}</Link>
-                ),
-            },
-            {
-              key: "score",
-              label: "Score",
-              numeric: true,
-              cell: (r) => (
-                <>
-                  {r.score ?? "—"}
-                  {!r.scoreVerified && <small>typed, not read</small>}
-                </>
-              ),
-            },
-            {
-              key: "status",
-              label: "Status",
-              cell: (r) => {
-                const stage = stageOf.get(r.id) ?? "submitted";
-                return <WbPill tone={STATUS_TONE[stage]}>{STATUS_LABEL[stage]}</WbPill>;
+      <div className={ui.stack}>
+        <Pane
+          title="Check"
+          action={
+            claim.check_verdict ? (
+              <Pill tone={VERDICT_TONE[claim.check_verdict]}>
+                {VERDICT_LABEL[claim.check_verdict]}
+              </Pill>
+            ) : (
+              <Chip>Not run</Chip>
+            )
+          }
+        >
+          <Facts
+            items={[
+              { label: "Name on it", value: claim.extracted_name ?? "Not read" },
+              {
+                label: "Test day",
+                value: claim.extracted_test_date ? day(claim.extracted_test_date) : "Not read",
               },
-            },
-          ]}
-        />
-      </WbSection>
+              { label: "Total", value: claim.extracted_total_score ?? "Not read" },
+              { label: "Reading and Writing", value: claim.extracted_rw_score ?? "Not read" },
+              { label: "Math", value: claim.extracted_math_score ?? "Not read" },
+              ...(typed ? [{ label: "They typed", value: typed }] : []),
+            ]}
+          />
+          {claim.check_reasons.length > 0 && (
+            <ul className={s.reasons}>
+              {claim.check_reasons.map((r) => (
+                <li key={r.code}>
+                  <Pill tone={REASON_TONE[r.level]}>{REASON_LABEL[r.level]}</Pill>
+                  <span>{r.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Pane>
 
-      <WbSection title="History">
-        <ul className="wb-timeline">
-          {events.map((e) => (
-            <li key={e.id}>
-              <time dateTime={e.created_at}>{formatDateTime(e.created_at)}</time>
-              {EVENT_LABEL[e.kind] ?? e.kind}
-              {typeof e.detail.reason === "string" && `: ${e.detail.reason}`}
-              {typeof e.detail.error === "string" && `: ${e.detail.error}`}
-              {typeof e.detail.verdict === "string" &&
-                ` (${VERDICT_LABEL[e.detail.verdict] ?? e.detail.verdict})`}
-            </li>
-          ))}
-        </ul>
-      </WbSection>
-    </WbPage>
+        {ranked.length > 1 && (
+          <Pane title="This class">
+            <Rows label="Claims in this class, the top score first">
+              {ranked.map((r) => {
+                const at = stageOf.get(r.id) ?? "submitted";
+                return (
+                  <Row
+                    key={r.id}
+                    href={r.id === claim.id ? undefined : `/admin/scholarship/${r.id}`}
+                    lead={<Avatar name={people.get(r.id) ?? "?"} />}
+                    title={people.get(r.id)}
+                    detail={`${r.score ?? "No score"}${r.score && !r.scoreVerified ? ", typed, not read" : ""}`}
+                    end={<Pill tone={STATUS_TONE[at]}>{STATUS_LABEL[at]}</Pill>}
+                  />
+                );
+              })}
+            </Rows>
+          </Pane>
+        )}
+
+        <Fold title="History" hint={events.length || undefined}>
+          <dl className={op.facts}>
+            {events.map((e) => (
+              <div key={e.id}>
+                <dt>{when(e.created_at)}</dt>
+                <dd>
+                  {EVENT_LABEL[e.kind] ?? e.kind}
+                  {typeof e.detail.reason === "string" && `: ${e.detail.reason}`}
+                  {typeof e.detail.error === "string" && `: ${e.detail.error}`}
+                  {typeof e.detail.verdict === "string" &&
+                    `: ${VERDICT_LABEL[e.detail.verdict] ?? e.detail.verdict}`}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Fold>
+        <Fold title="The file">
+          <Facts items={file} />
+        </Fold>
+      </div>
+    </div>
   );
 }

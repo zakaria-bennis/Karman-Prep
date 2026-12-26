@@ -306,7 +306,12 @@ Known faults and gaps:
      - **A domain's squares are one row**, furthest along first (he disliked the stacked shape).
      - **The main button has all six states** (`GoButton` in `practice.tsx`): resting, hovered,
        focused, pressed, loading, disabled. It is filled with the progress colour and has an arrow.
-     - **The lesson has a switch: Written lesson (shown first) and Video lesson.**
+     - **The lesson is done, not read** (2026-12-22; `_portal/lesson/`, `src/lib/lessons/`). One idea, then
+       the student does it: nine kinds of step (`steps.ts`), one on the screen at a time, the place kept
+       after each. A skill's lesson is its grammar rules, its own steps (`play/<id>.ts`) and two questions
+       alone (`skills/<id>.ts`). The ten grammar lessons are listed in the Library under Standard English
+       Conventions; a rule done in one place is done in the other. See every lesson at `/dev/lessons`.
+       The narrated videos were removed the same day, so better ones can be made later.
      - **No rule sentence on the skill page** ("an unnecessary detail").
    - **Fourth round (2026-11-15, 23 notes), applied; awaiting his verdict.** Library pages:
      - **Green is the colour.** The same way round in both modes: **dark for Proficient, light for
@@ -1026,9 +1031,8 @@ booky". By day the Daily 10 fades from orange into light, not
 dark. A finished piece shows Review with no check beside it. **Prices are his now:** mystery box 250,
 second chance 500, streak saver 1,500 (`rewardsData.ts`; the exam pass, 3,000, was removed 2026-12-19). **Next, by his word: Chat.**
 
-**Icons and last Homework touches (2026-11-16).** The challenge's banner shows **once a day** (the
-first time Homework opens that day; `kp-challenge-day` in this browser; the demo bar's "Challenge intro"
-shows it again). The flying fox's body is rebuilt in a Funko Pop's proportions: short arms, a fist with
+**Icons and last Homework touches (2026-11-16).** The challenge's banner showed once a day until
+2026-12-23; now the challenge never opens by itself (ENGAGEMENT-PLAN-2026-12-23.md, 35). The flying fox's body is rebuilt in a Funko Pop's proportions: short arms, a fist with
 fingers and an open gloved hand, a blue suit with a gold shield and belt, red gloves and boots; the
 mask's stitching is gone. The beach has no dry sand: all the sand in view is wet. **Menu icons**
 (`stickers.tsx`): Homework's check is green; the trophy is redrawn with a bright yellow star; the
@@ -1113,8 +1117,8 @@ He is especially worried about pictures, because most students are under 18.
 wave. In: a robot, a nervous face, a scared face, a cool face, a cross (drawn in stroke by stroke). The
 tick bursts confetti; the target has a real arrow that flies in and quivers. Class chat faces are 28 px
 again (the fan-out had left them shrunk). The message box's focus ring is drawn inside it; Enter sends,
-and a question can be sent with no words. The warning is frosted glass with Karman frowning and wagging
-a finger (`ChatScold.tsx`). **Next, by his word: the real moderation.**
+and a question can be sent with no words. The warning is frosted glass with Karman frowning and shaking
+his head (the stern feeling, `components/portal/karman`). **Next, by his word: the real moderation.**
 
 ## Live chat moderation: first changes (2026-11-16). NOT live until merged.
 

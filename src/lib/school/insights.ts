@@ -3,22 +3,32 @@
  * practice answers (skill ids, right or wrong, times) and each student's levels on the 72 skills; no
  * question ids or text ever reach here.
  *
- *   weekOf      a student's last seven days: questions answered, right, days practiced
+ *   weekOf      a student's last seven days: questions answered, right, days practiced, each day
  *   stuckOn     the one of the 72 a student keeps missing lately (at least 4 tries, under half right)
  *   needOf      the group a student is in: stuck, not practicing, new, on track
  *   classMap    each of the 72 across a class: how many students at each level
- *   weakest     the skill to assign next: the class's lowest recent accuracy, else its lowest level
+ *   suggest     the skills to assign next: the class's lowest recent accuracy, then its lowest levels
  *   weeklySeries  active students and questions per week, for the school page
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { LEVEL_NAMES } from "@/lib/play/mastery";
 import { skill72 } from "@/lib/skills/ids72";
+import { addDays, centralDay } from "@/lib/student/homework-model";
 import { DOMAINS72, target72, type Domain72Levels } from "./skills72";
 
 const DAY = 86_400_000;
 
 /** The one of the 72 an answer counts toward, or null when the bridge files it nowhere. */
 export function skillOfAnswer(a: PracticeAnswer): string | null {
-  return (a.subSkillId && target72(a.subSkillId)) || target72(a.skillId);
+  return (a.subSkillId && filed(a.subSkillId)) || filed(a.skillId);
+}
+
+// a class's answers repeat a few hundred ids thousands of times: each is looked up once
+const FILED = new Map<string, string | null>();
+function filed(raw: string): string | null {
+  let id = FILED.get(raw);
+  if (id === undefined) FILED.set(raw, (id = target72(raw)));
+  return id;
 }
 
 export interface Week {
@@ -26,21 +36,33 @@ export interface Week {
   right: number;
   /** Distinct days with an answer, 0 to 7. */
   days: number;
+  /** Questions answered on each of the seven days, today last. */
+  byDay: number[];
+}
+
+/** The seven Central calendar days that end today (YYYY-MM-DD), today last. */
+export function weekDays(now: Date): string[] {
+  const today = centralDay(now.getTime());
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
 }
 
 export function weekOf(answers: readonly PracticeAnswer[], now: Date): Week {
-  const since = now.getTime() - 7 * DAY;
-  const days = new Set<string>();
+  const days = weekDays(now);
+  // a day more than the seven, so only the few answers near the edge are placed on a calendar day
+  const since = now.getTime() - 8 * DAY;
+  const byDay = days.map(() => 0);
   let answered = 0;
   let right = 0;
   for (const a of answers) {
     const t = Date.parse(a.at);
     if (!(t >= since && t <= now.getTime())) continue;
+    const i = days.indexOf(centralDay(a.at));
+    if (i < 0) continue;
+    byDay[i] += 1;
     answered += 1;
     if (a.correct) right += 1;
-    days.add(a.at.slice(0, 10));
   }
-  return { answered, right, days: days.size };
+  return { answered, right, days: byDay.filter(Boolean).length, byDay };
 }
 
 export interface Stuck {
@@ -48,6 +70,8 @@ export interface Stuck {
   name: string;
   right: number;
   total: number;
+  /** The latest tries on it, right or missed, the newest last (at most ten). */
+  tries: boolean[];
 }
 
 /** Tries on each of the 72 since a time: right and total. */
@@ -82,9 +106,22 @@ export function stuckOn(
     const share = t.right / t.total;
     const bestShare = best ? best.right / best.total : 2;
     if (share < bestShare || (share === bestShare && best && t.total > best.total)) {
-      best = { skillId, name: skill72(skillId)?.name ?? skillId, right: t.right, total: t.total };
+      best = {
+        skillId,
+        name: skill72(skillId)?.name ?? skillId,
+        right: t.right,
+        total: t.total,
+        tries: [],
+      };
     }
   }
+  if (!best) return null;
+  const since = now.getTime() - days * DAY;
+  best.tries = answers
+    .filter((a) => Date.parse(a.at) >= since && skillOfAnswer(a) === best!.skillId)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .slice(-10)
+    .map((a) => a.correct);
   return best;
 }
 
@@ -107,9 +144,9 @@ export function needOf(
 export interface SkillCell {
   id: string;
   name: string;
-  /** Students at Not started, Learning, Understanding and Proficient. */
-  counts: [number, number, number, number];
-  /** 0 to 3: the class's mean level. */
+  /** Students at each level, Not started to Platinum. */
+  counts: number[];
+  /** 0 to 4: the class's mean level. */
   mean: number;
 }
 
@@ -127,7 +164,7 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
     label: d.label,
     section: d.section,
     skills: d.skills.map((k) => {
-      const counts: [number, number, number, number] = [0, 0, 0, 0];
+      const counts = LEVEL_NAMES.map(() => 0);
       for (const s of students) {
         const level = s.domains
           .find((x) => x.id === d.id)
@@ -135,7 +172,7 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
         counts[level ?? 0] += 1;
       }
       const n = students.length;
-      const mean = n ? (counts[1] + counts[2] * 2 + counts[3] * 3) / n : 0;
+      const mean = n ? counts.reduce((sum, c, level) => sum + c * level, 0) / n : 0;
       return { id: k.id, name: k.name, counts, mean };
     }),
   }));
@@ -148,21 +185,23 @@ export interface Suggestion {
   /** Why: the class's recent tries on it, when that is the reason. */
   right: number;
   total: number;
-  /** Students still below Understanding on it. */
+  /** Students still below Silver on it. */
   below: number;
 }
 
 /**
- * The skill to assign next. First choice: the lowest share right across the class over the last 21
- * days, among skills with at least 6 class tries and under 70% right. Otherwise the lowest mean level
- * among skills someone has started. Skills with open homework are skipped. Null with no practice.
+ * The skills to assign next, the first one first. Ahead: the lowest shares right across the class over
+ * the last 21 days, among skills with at least 6 class tries and under 70% right. After them: the
+ * lowest mean levels among skills someone has started. Skills with open homework are skipped. None with
+ * no practice.
  */
-export function weakest(
+export function suggest(
   map: readonly DomainRow[],
   answersByStudent: readonly (readonly PracticeAnswer[])[],
   now: Date,
-  skip: ReadonlySet<string> = new Set()
-): Suggestion | null {
+  skip: ReadonlySet<string> = new Set(),
+  most = 3
+): Suggestion[] {
   const cells = new Map(map.flatMap((d) => d.skills.map((k) => [k.id, { k, d }] as const)));
   const all = new Map<string, { right: number; total: number }>();
   for (const answers of answersByStudent) {
@@ -173,72 +212,57 @@ export function weakest(
       all.set(id, row);
     }
   }
-  const make = (id: string, right: number, total: number): Suggestion | null => {
-    const cell = cells.get(id);
-    if (!cell) return null;
-    const c = cell.k.counts;
+  const share = (id: string) => all.get(id)!.right / all.get(id)!.total;
+  const missed = [...all.entries()]
+    .filter(([id, t]) => cells.has(id) && !skip.has(id) && t.total >= 6 && share(id) < 0.7)
+    .sort(([x, a], [y, b]) => share(x) - share(y) || b.total - a.total)
+    .map(([id]) => id);
+  const low = [...cells.values()]
+    .filter(({ k }) => !skip.has(k.id) && k.mean > 0 && k.mean < 3 && !missed.includes(k.id))
+    // a sort keeps the Library's order where two are level
+    .sort((x, y) => x.k.mean - y.k.mean)
+    .map(({ k }) => k.id);
+  return [...missed, ...low].slice(0, most).map((id) => {
+    const { k, d } = cells.get(id)!;
     return {
       skillId: id,
-      name: cell.k.name,
-      domain: cell.d.label,
-      right,
-      total,
-      below: c[0] + c[1],
+      name: k.name,
+      domain: d.label,
+      right: all.get(id)?.right ?? 0,
+      total: all.get(id)?.total ?? 0,
+      below: k.counts[0] + k.counts[1],
     };
-  };
-  let pick: { id: string; share: number; total: number } | null = null;
-  for (const [id, t] of all) {
-    if (skip.has(id) || t.total < 6 || t.right / t.total >= 0.7) continue;
-    const share = t.right / t.total;
-    if (!pick || share < pick.share || (share === pick.share && t.total > pick.total))
-      pick = { id, share, total: t.total };
-  }
-  if (pick) {
-    const t = all.get(pick.id)!;
-    return make(pick.id, t.right, t.total);
-  }
-  let low: SkillCell | null = null;
-  for (const d of map)
-    for (const k of d.skills) {
-      if (skip.has(k.id) || k.counts[0] === k.counts.reduce((a, b) => a + b, 0)) continue;
-      if (k.mean >= 3) continue;
-      if (!low || k.mean < low.mean) low = k;
-    }
-  return low ? make(low.id, all.get(low.id)?.right ?? 0, all.get(low.id)?.total ?? 0) : null;
+  });
 }
 
 export interface WeekPoint {
-  /** YYYY-MM-DD, the Monday the week starts (UTC). */
+  /** YYYY-MM-DD, the first of the week's seven days (Central). */
   start: string;
   active: number;
   answered: number;
 }
 
-/** Monday 00:00 UTC of the week holding `t`. */
-function mondayOf(t: number): number {
-  const d = new Date(t);
-  const day = (d.getUTCDay() + 6) % 7;
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
-}
-
-/** The last `weeks` weeks, oldest first: students with at least one answer, and questions answered. */
+/**
+ * The last `weeks` weeks, oldest first: students with at least one answer, and questions answered.
+ * The last week is the seven days that end today, as weekOf's is, so it says the same number.
+ */
 export function weeklySeries(
   answersByStudent: readonly (readonly PracticeAnswer[])[],
   now: Date,
   weeks = 8
 ): WeekPoint[] {
-  const thisWeek = mondayOf(now.getTime());
-  const starts = Array.from({ length: weeks }, (_, i) => thisWeek - (weeks - 1 - i) * 7 * DAY);
-  const points = starts.map((s) => ({
-    start: new Date(s).toISOString().slice(0, 10),
+  const today = centralDay(now.getTime());
+  const points = Array.from({ length: weeks }, (_, i) => ({
+    start: addDays(today, (i - weeks + 1) * 7 - 6),
     active: 0,
     answered: 0,
   }));
   for (const answers of answersByStudent) {
     const seen = new Set<number>();
     for (const a of answers) {
-      const i = starts.indexOf(mondayOf(Date.parse(a.at)));
-      if (i < 0) continue;
+      const day = centralDay(a.at);
+      if (day > today || day < points[0].start) continue;
+      const i = points.findLastIndex((p) => p.start <= day);
       points[i].answered += 1;
       seen.add(i);
     }

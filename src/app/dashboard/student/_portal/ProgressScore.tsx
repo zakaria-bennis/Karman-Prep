@@ -23,7 +23,7 @@
 // Every number is a stand-in (progressData.ts). The demo bar switches between four made-up students so
 // the scaling can be seen.
 import { addDays } from "@/lib/dates/calendar-days";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
 import styles from "./progress.module.css";
@@ -51,13 +51,25 @@ import { takenExamName } from "@/lib/exams/placement";
 /** How near the test is, for the badge's color: within a week, within a month, or farther off. */
 const nearness = (days: number) => (days <= 7 ? "week" : days <= 31 ? "month" : "far");
 
-function Countdown({ days }: { days: number }) {
+/** Whose SAT the badge counts to: the student's own page says "your". */
+type Whose = "your" | "the";
+
+function Countdown({
+  days,
+  testDate,
+  today,
+  whose,
+}: {
+  days: number;
+  testDate: string | null;
+  today: Date;
+  whose: Whose;
+}) {
   // the days are counted once, on the server, from the Central day of this request
   // (src/lib/portal/progress.ts): the server and the browser show the same count, whatever the
   // browser's time zone or how long the page has been open. A real student's SAT is shown as written
   // ("2027-03-13"), so it never moves a day either.
-  const written = usePortalData()?.testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const today = useToday();
+  const written = testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const on = written ? new Date(+written[1], +written[2] - 1, +written[3]) : addDays(today, days);
   // the SAT is behind them: no countdown at all, never "-1 days"
   if (days < 0) return null;
@@ -67,10 +79,10 @@ function Countdown({ days }: { days: number }) {
     <p className={styles.countdown} data-near={nearness(days)}>
       <span>
         {days === 0 ? (
-          "Your SAT is today"
+          `${whose === "your" ? "Your" : "The"} SAT is today`
         ) : (
           <>
-            <b>{days}</b> {days === 1 ? "day" : "days"} to your SAT
+            <b>{days}</b> {days === 1 ? "day" : "days"} to {whose} SAT
           </>
         )}
       </span>
@@ -183,16 +195,48 @@ export default function ProgressScore({
   onSpan: (span: SpanKey) => void;
 }) {
   const student: Student = useStudent(key);
+  const testDate = usePortalData()?.testDate ?? null;
+  return (
+    <ScorePane
+      key={key}
+      student={student}
+      testDate={testDate}
+      today={useToday()}
+      wanted={wanted}
+      onSpan={onSpan}
+      waiting={<Waiting student={student} answered={answered} free={free} />}
+    />
+  );
+}
+
+/** The score itself, from what it is given: the student's own page and their parent's draw this one. */
+export function ScorePane({
+  student,
+  testDate,
+  today,
+  whose = "your",
+  goal,
+  wanted,
+  onSpan,
+  waiting,
+}: {
+  student: Student;
+  /** The SAT's date as written ("2027-03-13"). */
+  testDate: string | null;
+  today: Date;
+  whose?: Whose;
+  /** A total to aim at, as a dashed line on the total's own graph (the guarantee's target). */
+  goal?: number | null;
+  wanted: SpanKey | null;
+  onSpan: (span: SpanKey) => void;
+  /** What stands in the score's place before there is one. */
+  waiting: ReactNode;
+}) {
   const all = useMemo(() => predict(student), [student]);
   const [series, setSeries] = useState<Series>("total");
   // an exam with only a total has no section scores: the total alone, never a made-up split
   const sections = sectionsKnown(student);
   const [at, setAt] = useState<number | null>(null);
-  const [was, setWas] = useState(key);
-  if (was !== key) {
-    setWas(key);
-    setAt(null);
-  }
 
   // a span is offered only once the student has studied that long: the choices grow with them. The
   // line never starts before the first exam, whatever the span.
@@ -214,6 +258,7 @@ export default function ProgressScore({
   const fell = latest ? latest[series] < first[series] : false;
   // which full-length exam, counted from 1, was taken on the day pointed at (0 for none)
   const examOn = past ? student.exams.findIndex((e) => e.day === shown.day) + 1 : 0;
+  const aim = series === "total" ? goal : null;
   const since = first ? `since ${short(dateOf(student, first.day))}` : "";
   const choose = (next: Series) => {
     setSeries(next);
@@ -226,7 +271,9 @@ export default function ProgressScore({
       aria-label="Predicted score"
       data-trend={fell ? "down" : "up"}
     >
-      {student.testIn !== null && <Countdown days={student.testIn} />}
+      {student.testIn !== null && (
+        <Countdown days={student.testIn} testDate={testDate} today={today} whose={whose} />
+      )}
 
       {latest ? (
         <>
@@ -279,12 +326,13 @@ export default function ProgressScore({
             from={from}
             points={points.map((p) => ({ day: p.day, value: p[series] }))}
             ticks={niceMarks(
-              [...points, ...exams].map((p) => p[series]),
+              [...[...points, ...exams].map((p) => p[series]), ...(aim ? [aim] : [])],
               series === "total"
                 ? { least: 400, most: 1600, finest: 10 }
                 : { least: 200, most: 800, finest: 10 }
             )}
             marked={exams.map((e) => ({ day: e.day, value: e[series] }))}
+            goal={aim ? { value: aim, label: `Target ${aim}` } : undefined}
             label={NAMES[series]}
             // the sections are read aloud only when they are known, never a made-up split
             say={(i) =>
@@ -297,7 +345,7 @@ export default function ProgressScore({
           />
         </>
       ) : (
-        <Waiting student={student} answered={answered} free={free} />
+        waiting
       )}
     </section>
   );

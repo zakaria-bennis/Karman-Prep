@@ -48,9 +48,10 @@ export const LIVE_PAGES: Record<string, { shown: readonly number[]; live: readon
 export const ALSO_DRAWS_LIVE: Record<string, readonly number[]> = {
   "/preview/home": [1, 12, 13],
   "/billing": [58],
+  "/faq": [13],
 };
 
-const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds"];
+const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds", "/credits"];
 const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 54, 55, 56];
 const CLAIM_SECTIONS = [9, 14];
 
@@ -100,7 +101,8 @@ const slotMatches = (pattern: string, slot: Slot) => {
 
 export const REASONS = {
   legal: "Legal pages change only through Claude.",
-  guarantee: "The guarantee's words change only through Claude, so every promise stays checked.",
+  guarantee:
+    "The guarantee's words change only through Claude, so every one of them stays checked.",
   claims: "Results and testimonials change only through Claude.",
   builtOnce:
     "This page is built once when the site is published, so its words change through Claude.",
@@ -112,7 +114,7 @@ export const REASONS = {
   filled:
     "These words hold a price, a date or a number from the offer, so they change through Claude.",
   token: "These words fill in a date or a name by themselves, so they change through Claude.",
-  claimWords: "These words make a promise or a results claim, so they change through Claude.",
+  claimWords: "These words make a guarantee or a results claim, so they change through Claude.",
   site: "The header, menu and footer are on every page, so they change through Claude.",
   outOfDate: "These words changed since the note was made. Look at the page again and retype them.",
   founderOnly:

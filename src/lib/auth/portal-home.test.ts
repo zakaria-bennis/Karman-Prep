@@ -17,6 +17,7 @@ describe("where Go to your portal leads", () => {
     expect(safeNext("https://karmanprep.com/dashboard/student")).toBe("/dashboard/student");
     expect(safeNext("/tutor?x=1")).toBe("/tutor?x=1");
     expect(safeNext("https://evil.example/x")).toBe("/portal");
+    expect(safeNext("https://karmanprep.com//x")).toBe("/portal");
     expect(safeNext("/auth/sign-in")).toBe("/portal");
     expect(safeNext(null)).toBe("/portal");
   });

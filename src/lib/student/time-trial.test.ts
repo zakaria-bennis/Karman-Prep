@@ -12,9 +12,10 @@ import {
   barLine,
   baselineAccuracy,
   formatClock,
-  formatMultiplier,
   nextStanding,
   scoreRound,
+  skillsStanding,
+  trialLevel,
   trialSeconds,
   type TrialBaseline,
   type TrialStart,
@@ -28,13 +29,13 @@ describe("TRIAL_MODULE", () => {
 });
 
 describe("trialSeconds", () => {
-  it("starts at 1.25 times the real module time", () => {
-    expect(trialSeconds("reading", 1.25)).toBe(2400);
-    expect(trialSeconds("math", 1.25)).toBe(2625);
+  it("starts at the real module time", () => {
+    expect(trialSeconds("reading", 1)).toBe(1920);
+    expect(trialSeconds("math", 1)).toBe(2100);
   });
-  it("ends at 0.75 times", () => {
-    expect(trialSeconds("reading", 0.75)).toBe(1440);
-    expect(trialSeconds("math", 0.75)).toBe(1575);
+  it("ends at 0.8 times", () => {
+    expect(trialSeconds("reading", 0.8)).toBe(1536);
+    expect(trialSeconds("math", 0.8)).toBe(1680);
   });
   it("keeps the real per-question pace for a shorter round", () => {
     expect(trialSeconds("math", 1, 11)).toBe(1050);
@@ -59,7 +60,18 @@ describe("baselineAccuracy", () => {
     const b = baselineAccuracy("math", history("math", 18, 40), NOW);
     expect(b).toMatchObject({ basis: "history", sample: 40 });
     expect(b.accuracy).toBeCloseTo(0.45);
-    expect(accuracyBar(b)).toBe(0.4);
+    // but never under half (founder, 2026-12-22)
+    expect(accuracyBar(b)).toBe(0.5);
+  });
+  it("is the accuracy on the trial's own skills once there are ten answers on them", () => {
+    const on = (skill72: string, right: number, total: number) =>
+      history("math", right, total).map((a) => ({ ...a, skill72 }));
+    const answers = [...on("a", 9, 10), ...on("b", 10, 40)];
+    expect(baselineAccuracy("math", answers, NOW, ["a"])).toMatchObject({
+      accuracy: 0.9,
+      sample: 10,
+    });
+    expect(baselineAccuracy("math", answers.slice(1), NOW, ["a"]).sample).toBe(49);
   });
   it("counts only the section asked for", () => {
     const answers = [...history("reading", 40, 40), ...history("math", 10, 20)];
@@ -118,28 +130,31 @@ function round(start: TrialStart, correct: number, answered = 27, elapsed = 1800
 const first: TrialStart = { ...FIRST_STANDING, baseline: fromHistory(0.6) };
 
 describe("scoreRound", () => {
-  it("tightens by 0.05 when accuracy holds", () => {
+  it("goes a tenth faster when accuracy holds", () => {
     const r = round(first, 15); // 56%, bar 55%
     expect(r).toMatchObject({
       round: 1,
-      multiplier: 1.25,
+      multiplier: 1,
       held: true,
-      nextMultiplier: 1.2,
+      nextMultiplier: 0.9,
       bar: 0.55,
     });
   });
   it("keeps the pace when accuracy slips under the bar", () => {
-    const r = round({ round: 3, multiplier: 1.15, baseline: fromHistory(0.6) }, 14); // 52%
-    expect(r).toMatchObject({ held: false, nextMultiplier: 1.15 });
+    const r = round({ round: 3, multiplier: 0.9, baseline: fromHistory(0.6) }, 14); // 52%
+    expect(r).toMatchObject({ held: false, nextMultiplier: 0.9 });
   });
-  it("never goes below 0.75", () => {
+  it("never goes below 0.8", () => {
     const r = round({ round: 11, multiplier: TRIAL_FLOOR, baseline: fromHistory(0.6) }, 25);
-    expect(r).toMatchObject({ held: true, nextMultiplier: 0.75 });
+    expect(r).toMatchObject({ held: true, nextMultiplier: 0.8 });
   });
   it("scores what was answered at time-up; unanswered count as missed", () => {
     const r = round(first, 13, 17, 2600);
     expect(r).toMatchObject({ answered: 17, elapsedSeconds: 2400, timeUp: true, held: false });
     expect(r.accuracy).toBeCloseTo(13 / 27);
+  });
+  it("is not passed when the clock runs out first, however accurate", () => {
+    expect(round(first, 24, 24, 2600)).toMatchObject({ timeUp: true, held: false });
   });
   it("is not time-up when every question was answered", () => {
     expect(round(first, 20, 27, 2400).timeUp).toBe(false);
@@ -151,25 +166,43 @@ describe("scoreRound", () => {
 });
 
 describe("nextStanding", () => {
-  it("starts at round one, 1.25", () => {
-    expect(nextStanding(null)).toEqual({ round: 1, multiplier: 1.25 });
+  it("starts at round one, the SAT's own time", () => {
+    expect(nextStanding(null)).toEqual({ round: 1, multiplier: 1 });
   });
-  it("walks from 1.25 to 0.75 in ten held rounds, without float drift", () => {
+  it("walks from 1 to 0.9 to 0.8, one pass at a time, and stays there", () => {
     let standing = nextStanding(null);
     const seen = [standing.multiplier];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 4; i++) {
       standing = nextStanding(round({ ...standing, baseline: DEFAULT_BASELINE }, 27));
       seen.push(standing.multiplier);
     }
-    expect(seen.slice(0, 11)).toEqual([1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.95, 0.9, 0.85, 0.8, 0.75]);
-    expect(seen.slice(11)).toEqual([0.75, 0.75]);
-    expect(standing.round).toBe(13);
+    expect(seen).toEqual([1, 0.9, 0.8, 0.8, 0.8]);
+    expect(standing.round).toBe(5);
+  });
+  it("takes the slower step for a pace kept before the three steps", () => {
+    const at = (nextMultiplier: number) => nextStanding({ round: 2, nextMultiplier }).multiplier;
+    expect([1.15, 0.95, 0.9, 0.85, 0.75].map(at)).toEqual([1, 1, 0.9, 0.9, 0.8]);
+  });
+});
+
+describe("skillsStanding", () => {
+  const past = [
+    { skillIds: ["a", "b"], trial: { round: 2, nextMultiplier: 0.8 } },
+    { skillIds: ["a"], trial: { round: 1, nextMultiplier: 0.9 } },
+  ];
+  it("gives a skill the pace of the newest trial it was in", () => {
+    expect(skillsStanding(["a"], past)).toEqual({ round: 3, multiplier: 0.8 });
+    expect(skillsStanding(["c"], past)).toEqual({ round: 1, multiplier: 1 });
+  });
+  it("runs a group at its slowest skill's pace", () => {
+    expect(skillsStanding(["a", "b"], past).multiplier).toBe(0.8);
+    expect(skillsStanding(["a", "c"], past).multiplier).toBe(1);
   });
 });
 
 describe("formatting", () => {
   it("formats the multiplier and the clock", () => {
-    expect(formatMultiplier(1.2)).toBe("1.20×");
+    expect([1, 0.9, 0.8].map(trialLevel)).toEqual([1, 2, 3]);
     expect(formatClock(2465)).toBe("41:05");
   });
 });

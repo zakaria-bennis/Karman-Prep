@@ -1,20 +1,29 @@
 "use client";
 
-// Pay: the hours taught and what they pay, the last three months, from the sessions held and the
-// tutor's rate. Payouts are set up in Account.
-import { useState } from "react";
+// Pay: what can be paid out now, and every session of the last three months with where its pay
+// stands (src/lib/tutor-portal/pay.ts). A session's pay is made by sending its status, so one still
+// owed says so and opens it. Payouts are set up in Account.
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { actionPayOut } from "./payout-actions";
-import { DayBars, Stat, Stats } from "@/components/portal-kit/kit";
-import { useTutor } from "./tutorData";
+import { calm } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
+import { glass } from "@/components/portal-kit/kit";
+import kit from "@/components/portal-kit/kit.module.css";
+import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
 import { Empty, Head } from "./Bits";
-import { Mark } from "./marks";
+import type { Go } from "./go";
+import { actionPayOut } from "./payout-actions";
+import { clock, useTutor } from "./tutorData";
+import s from "./pay.module.css";
 import t from "./tutor.module.css";
 
 const money = (n: number) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const monthName = (key: string) =>
-  new Date(`${key}-15T12:00:00`).toLocaleDateString("en-US", { month: "long" });
+  n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+  });
 
 /** What a refused payout means, in plain words. */
 const WHY: Record<string, string> = {
@@ -25,81 +34,174 @@ const WHY: Record<string, string> = {
   viewing: "You're viewing as this tutor, so nothing can be changed.",
 };
 
-export default function Pay() {
-  const { pay, readOnly } = useTutor();
+/** The amount runs to its new value, as when a payout leaves. It is right at once under reduced
+ *  motion, and never counts up on opening. */
+function useRun(to: number): number {
+  const [shown, setShown] = useState(to);
+  const at = useRef(to);
+  useEffect(() => {
+    const from = at.current;
+    at.current = to;
+    if (from === to) return;
+    if (calm()) return setShown(to);
+    let frame = 0;
+    const begun = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, (now - begun) / 700);
+      setShown(p === 1 ? to : Math.round(from + (to - from) * (1 - (1 - p) ** 3)));
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [to]);
+  return shown;
+}
+
+export default function Pay({ onGo }: { onGo: Go }) {
+  const { pay, readOnly, setup } = useTutor();
   const router = useRouter();
+  const mounted = useMounted();
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  /** Paid out on this page, before the next read. */
+  const [sent, setSent] = useState<string[]>([]);
+  const rows = (pay?.rows ?? []).map((r) =>
+    r.step === "ready" && sent.includes(r.id) ? { ...r, step: "sending" as const } : r
+  );
+  const ready = payAt(rows, "ready");
+  const shown = useRun(ready);
   if (!pay) return null;
-  const months = [...pay.months].reverse();
-  const now = months.at(-1)!;
-  const any = months.some((m) => m.sessions > 0);
+  const waits = (["waiting", "held", "sending"] as const)
+    .map((step) => ({ step, amount: payAt(rows, step) }))
+    .filter((w) => w.amount > 0);
+  // newest first, so the first one owed is the latest session's
+  const owed = rows.filter((r) => r.step === "status");
+  const needsBank = setup !== null && !setup.payouts;
+
+  const payOut = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await actionPayOut("standard").catch(() => ({ ok: false as const, code: "" }));
+    setBusy(false);
+    if (!r.ok)
+      return setSaid({
+        tone: "problem",
+        text: WHY[r.code] ?? "The payout didn't go through. Try again later.",
+      });
+    setSaid({
+      tone: "done",
+      text: `${money(r.value.net_amount)} is on its way. It arrives ${r.value.arrival_estimate}.`,
+    });
+    setSent(rows.filter((x) => x.step === "ready").map((x) => x.id));
+    router.refresh();
+  };
+
   return (
     <div className={t.page}>
       <Head title="Pay" />
-      <div className={t.split}>
-        <section className={t.glass} aria-labelledby="month">
-          <h2 id="month">{monthName(now.month)}</h2>
-          <Stats n={3}>
-            <Stat value={now.hours} label="hours" />
-            <Stat value={now.sessions} label={now.sessions === 1 ? "session" : "sessions"} />
-            <Stat value={now.amount === null ? "No rate" : money(now.amount)} label="earned" />
-          </Stats>
-          {any ? (
-            <DayBars
-              tall
-              label="Hours each month"
-              bars={months.map((m) => ({
-                name: monthName(m.month).slice(0, 3),
-                value: m.hours,
-                say: String(m.hours),
-              }))}
-            />
-          ) : (
-            <Empty
-              art={<Mark name="pay" size={40} />}
-              title="No sessions held yet"
-              line="Hours and pay fill in as you teach."
-            />
-          )}
-        </section>
-        <section className={t.glass} aria-labelledby="ready">
-          <h2 id="ready">Payout</h2>
-          <Stat hero value={money(pay.ready)} label="Ready" />
-          {pay.ready > 0 && !readOnly && (
-            <button
-              type="button"
-              className={t.go}
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setSaid(null);
-                const r = await actionPayOut("standard").catch(() => ({
-                  ok: false as const,
-                  code: "",
-                }));
-                if (r.ok) {
-                  setSaid(
-                    `${money(r.value.net_amount)} is on its way. It arrives ${r.value.arrival_estimate}.`
-                  );
-                  router.refresh();
-                } else setSaid(WHY[r.code] ?? "The payout didn't go through. Try again later.");
-                setBusy(false);
-              }}
-            >
+      <div className={s.pay}>
+        <section className={`${glass} ${s.ready}`} aria-labelledby="ready">
+          <h2 id="ready">Ready</h2>
+          <p className={s.sum}>{money(shown)}</p>
+          {needsBank ? (
+            <button type="button" className={kit.go} onClick={() => onGo({ page: "account" })}>
+              Set up payouts
+            </button>
+          ) : readOnly ? null : ready > 0 ? (
+            <button type="button" className={kit.go} disabled={busy} onClick={() => void payOut()}>
               {busy ? "Paying out" : "Pay out"}
             </button>
+          ) : owed[0]?.bookingId ? (
+            <button
+              type="button"
+              className={kit.go}
+              onClick={() =>
+                onGo({ page: "chat", view: "statuses", status: owed[0].bookingId ?? undefined })
+              }
+            >
+              Write status
+            </button>
+          ) : null}
+          {said && <Say tone={said.tone}>{said.text}</Say>}
+          <dl>
+            {waits.map((w) => (
+              <div key={w.step}>
+                <dt>{PAY_STEP_WORDS[w.step]}</dt>
+                <dd>{money(w.amount)}</dd>
+              </div>
+            ))}
+            {owed.length > 0 && (
+              <div>
+                <dt>Statuses owed</dt>
+                <dd>{owed.length}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Your rate</dt>
+              <dd>{pay.rate === null ? "Not set" : `${money(pay.rate)} an hour`}</dd>
+            </div>
+          </dl>
+        </section>
+        <section className={`${glass} ${s.sessions}`} aria-label="Sessions">
+          {/* the days and months are the reader's own, so they are drawn once their clock is known */}
+          {mounted &&
+            payMonths(rows).map((m) => (
+              <div key={`${m.name}${m.rows[0].start}`} className={s.month}>
+                <header>
+                  <h2>{m.name}</h2>
+                  <p>
+                    {m.hours} {m.hours === 1 ? "hour" : "hours"}
+                  </p>
+                </header>
+                <ul>
+                  {m.rows.map((r, i) => (
+                    <li key={r.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
+                      <Row r={r} onGo={onGo} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          {mounted && rows.length === 0 && (
+            <Empty title="No sessions yet" line="Each session you teach shows here with its pay." />
           )}
-          {said && (
-            <p className={t.mute} role="status" style={{ padding: "0 4px" }}>
-              {said}
-            </p>
-          )}
-          <p className={t.mute} style={{ padding: "0 4px", marginTop: "auto" }}>
-            {pay.rate === null ? "No rate set yet. Karman sets it." : `${money(pay.rate)} an hour`}
-          </p>
         </section>
       </div>
+    </div>
+  );
+}
+
+function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
+  const d = new Date(r.start);
+  const inside = (
+    <>
+      <span className={s.date}>
+        <small>{d.toLocaleDateString("en-US", { weekday: "short" })}</small>
+        <b>{d.getDate()}</b>
+      </span>
+      <span className={s.who}>
+        <b>{r.who}</b>
+        <small>
+          {clock(r.start)}, {r.hours} {r.hours === 1 ? "hour" : "hours"}
+        </small>
+      </span>
+      <span className={s.step}>{r.bookingId ? "Send status" : PAY_STEP_WORDS[r.step]}</span>
+      <span className={s.amount}>{r.amount === null ? "" : money(r.amount)}</span>
+    </>
+  );
+  const { bookingId } = r;
+  return bookingId ? (
+    <button
+      type="button"
+      className={s.row}
+      data-step={r.step}
+      onClick={() => onGo({ page: "chat", view: "statuses", status: bookingId })}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div className={s.row} data-step={r.step}>
+      {inside}
     </div>
   );
 }

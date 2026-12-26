@@ -12,6 +12,7 @@ const GOLD = "#e3a21a";
 const BLUE = "#4f7fc4";
 const RED = "#c8553d";
 const PURPLE = "#7a5cc4";
+const ORANGE = "#d9772b";
 const TEAL = "#2a9d9a";
 
 const ART: Partial<Record<AdminPlace, ReactNode>> = {
@@ -70,6 +71,17 @@ const ART: Partial<Record<AdminPlace, ReactNode>> = {
       <circle cx="17" cy="7.5" r="2" />
     </>
   ),
+  // a lesson on a screen, with someone in it teaching
+  workshops: (
+    <>
+      <rect x="3.5" y="4.500" width="17" height="12" rx="2.4" {...WASH} />
+      <path d="M8.500 20h7M12 16.500V20" />
+      <g data-move="pop">
+        <circle cx="12" cy="8.900" r="1.900" fill={ORANGE} fillOpacity="0.3" stroke={ORANGE} />
+        <path d="M8.600 14.200a3.400 3.400 0 0 1 6.800 0" stroke={ORANGE} />
+      </g>
+    </>
+  ),
   // one chair facing one chair: 1:1
   private: (
     <>
@@ -118,6 +130,24 @@ const ART: Partial<Record<AdminPlace, ReactNode>> = {
       <rect x="3.5" y="6" width="17" height="12.5" rx="2.6" {...WASH} />
       <path d="m4 7.5 8 6 8-6" />
       <circle data-move="pop" cx="19" cy="6" r="2.6" fill={RED} stroke="none" />
+    </>
+  ),
+  // the tutor's answer, with the switch that turns it on
+  ai: (
+    <>
+      <path
+        d="M6 4h12a2.500 2.500 0 0 1 2.500 2.500v8A2.500 2.500 0 0 1 18 17h-6l-4 3.500V17H6a2.500 2.500 0 0 1-2.500-2.500v-8A2.500 2.500 0 0 1 6 4Z"
+        {...WASH}
+      />
+      <rect x="7.500" y="7.900" width="9" height="5.200" rx="2.600" stroke={TEAL} />
+      <circle data-move="pop" cx="13.900" cy="10.500" r="1.300" fill={TEAL} stroke={TEAL} />
+    </>
+  ),
+  // a paper plane on its way
+  emails: (
+    <>
+      <path d="M3.500 11.500 20.500 4 15 20l-3.800-6.700Z" {...WASH} />
+      <path data-move="pop" d="M11.200 13.300 20.500 4" stroke={BLUE} strokeWidth="1.900" />
     </>
   ),
 };

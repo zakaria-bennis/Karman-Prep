@@ -5,6 +5,7 @@
  * with Zod; the student is the signed-in student (or an admin trying it on their own account). The test
  * switch that lifts the limits on starting works only for an admin or in development.
  */
+import { examPathSchema } from "@/lib/quiz/signals";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { TEST_COOKIE, examAccess, mayTest, userIdOf } from "@/lib/exams/access";
@@ -21,9 +22,9 @@ import {
   sittingState,
   startExam,
   submitModule,
-  type ExamList,
   type SittingView,
 } from "@/lib/exams/service";
+import { examToFix, type ExamsPage } from "@/lib/exams/left-to-fix";
 import { deleteSitting, findSitting, storeTimeZone } from "@/lib/exams/store";
 
 export type ExamActionResult<T> =
@@ -81,18 +82,21 @@ const answersSchema = z
       seconds: z.number().min(0).max(86400),
       changes: z.number().int().min(0).max(999),
       flagged: z.boolean(),
+      path: examPathSchema.nullish(),
+      answeredAt: z.string().datetime({ offset: true }).nullish(),
     })
   )
   .max(40);
 
 export async function actionExamList(input: {
   timeZone: string | null;
-}): Promise<ExamActionResult<ExamList>> {
+}): Promise<ExamActionResult<ExamsPage>> {
   return wrap(async () => {
     const id = await student();
     const zone = zoneSchema.parse(input.timeZone);
     if (zone) await storeTimeZone(id, zone);
-    return examList(id, await examAccess(id), new Date());
+    const list = await examList(id, await examAccess(id), new Date());
+    return { ...list, fix: list.hold?.why === "week" ? await examToFix(id, list.exams) : null };
   });
 }
 

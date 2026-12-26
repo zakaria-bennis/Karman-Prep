@@ -1,15 +1,18 @@
 "use client";
 
-// Schedule (Private 10 and Private 20; founder, 2026-11-16: parents book and move sessions too).
-//   1. The next session, large, on its living painted photograph, with Move and Can't make it.
-//   2. Hours: how many are left, and the package as one band cut into used, booked and left.
-//   3. Sessions, upcoming and past, with recordings where there are some.
-// Book and move go to the tutor and the team as a request tonight, answered in Messages; booking
-// straight into the tutor's calendar from the parent's side is next.
+// Schedule, for every taught plan: a Private child's sessions, a Cohort child's classes.
+//   1. What is next, large, on its living painted photograph, with what a parent can do about it.
+//   2. Hours (Private): how many are left, and the package as one bar.
+//   3. The rest, upcoming and past, with recordings where there are some.
+// Booking, moving and canceling are Private only (founder, 2026-11-16) and go straight into the tutor's
+// calendar (BookSheet.tsx). A class that will be missed is told to the tutor and the team.
 import { motion } from "framer-motion";
 import { useState } from "react";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { Pill, Split, Stat } from "@/components/portal-kit/kit";
+import { Meter, Pill, Stat, kit } from "@/components/portal-kit/kit";
+import { joinOpen } from "@/lib/parent/join-window";
+import type { SessionView } from "@/lib/parent/view";
 import { Empty, NextSession, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
@@ -17,83 +20,114 @@ import styles from "./styles";
 const half = (n: number) => Math.round(n * 2) / 2;
 
 function Hours() {
-  const child = useChild();
-  const h = child.hours;
+  const { hours: h } = useChild();
   if (!h) return null;
   return (
     <Piece title="Hours">
-      <Stat hero value={half(h.left)} unit={`of ${half(h.total)}`} label="Left" />
-      <Split
-        label={`${half(h.used)} used, ${half(h.booked)} booked, ${half(h.left)} left`}
-        parts={[
-          { name: "Used", value: half(h.used) },
-          { name: "Booked", value: half(h.booked) },
-          { name: "Left", value: half(h.left) },
-        ]}
+      <Stat hero value={half(h.left)} unit={`of ${half(h.total)} left`} />
+      <Meter
+        value={h.total ? h.used / h.total : 0}
+        label={`${half(h.used)} of ${half(h.total)} hours used`}
       />
+      <p className={styles.barEnds}>
+        <span>
+          Used <b>{half(h.used)}</b>
+        </span>
+        <span>
+          Booked <b>{half(h.booked)}</b>
+        </span>
+      </p>
     </Piece>
   );
+}
+
+/** What a parent can do about one still to come: move or cancel a session, or say a class is missed. */
+function Change({ session, next = false }: { session: SessionView; next?: boolean }) {
+  const { ask } = useParent();
+  const look = next ? styles.glassBtn : kit.quiet;
+  if (session.kind !== "1:1")
+    return (
+      <button
+        type="button"
+        className={look}
+        onClick={() => ask({ kind: "miss_class", sessionId: session.id })}
+      >
+        Can&rsquo;t make it
+      </button>
+    );
+  return (
+    <span className={styles.changes}>
+      <button
+        type="button"
+        className={look}
+        onClick={() => ask({ kind: "move", sessionId: session.id })}
+      >
+        Move
+      </button>
+      <button
+        type="button"
+        className={look}
+        onClick={() => ask({ kind: "cancel", sessionId: session.id })}
+      >
+        Cancel
+      </button>
+    </span>
+  );
+}
+
+function After({ session }: { session: SessionView }) {
+  if (session.recordingUrl)
+    return (
+      <a className={kit.quiet} href={session.recordingUrl} target="_blank" rel="noreferrer">
+        Recording
+      </a>
+    );
+  const missed = session.status === "no_show";
+  return <Pill tone={missed ? "bad" : "good"}>{missed ? "Missed" : "Done"}</Pill>;
 }
 
 export function Schedule() {
   const child = useChild();
   const { ask, still } = useParent();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
-  const next = child.upcoming[0];
-  const list = tab === "upcoming" ? child.upcoming : child.past;
+  const [next, ...later] = child.upcoming;
+  const list = tab === "upcoming" ? later : child.past;
+  const what = child.private ? "Sessions" : "Classes";
+  if (child.failed.includes("sessions")) return <DidntLoad />;
 
   return (
-    <div className={styles.grid}>
+    <div className={styles.schedule} data-hours={child.hours ? "" : undefined}>
       {next ? (
         <NextSession
           big
           session={next}
-          actions={
-            <>
-              <button
-                type="button"
-                className={styles.glassBtn}
-                onClick={() => ask({ kind: "move_session", sessionId: next.id })}
-              >
-                Move
-              </button>
-              <button
-                type="button"
-                className={styles.glassBtn}
-                data-tone="ruby"
-                onClick={() => ask({ kind: "miss_class", sessionId: next.id })}
-              >
-                Can&rsquo;t make it
-              </button>
-            </>
-          }
+          // while it runs there is nothing to move: Join is the one thing to press
+          actions={joinOpen(next.startsAt, next.endsAt) ? null : <Change session={next} next />}
         />
       ) : (
-        <Piece title="Next session" className={styles.wide}>
-          <Empty>Nothing booked</Empty>
+        <Piece title="Next">
+          <Empty>
+            {child.private ? "Nothing booked" : `${child.firstName}'s next class shows here`}
+          </Empty>
         </Piece>
       )}
 
       <Hours />
 
       <Piece
-        title="Sessions"
+        title={what}
+        className={styles.sessions}
         action={
-          <button type="button" className={styles.go} onClick={() => ask({ kind: "book_session" })}>
-            Book
-          </button>
+          child.private ? (
+            <button type="button" className={kit.go} onClick={() => ask({ kind: "book" })}>
+              Book
+            </button>
+          ) : undefined
         }
       >
-        <div className={`${lib.filter} ${styles.views}`} role="group" aria-label="Sessions">
+        <div className={`${lib.filter} ${styles.views}`} role="group" aria-label={what}>
           {(["upcoming", "past"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={tab === t}
-              onClick={() => {
-                setTab(t);
-              }}
-            >
+            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
               {tab === t && (
                 <motion.span
                   layoutId="kp-parent-sessions"
@@ -103,9 +137,7 @@ export function Schedule() {
                   }
                 />
               )}
-              <span>
-                {t === "upcoming" ? `Upcoming ${child.upcoming.length || ""}`.trim() : "Past"}
-              </span>
+              <span>{t === "upcoming" ? "Upcoming" : "Past"}</span>
             </button>
           ))}
         </div>
@@ -120,35 +152,12 @@ export function Schedule() {
                     {s.with ? `, with ${s.with}` : ""}
                   </small>
                 </span>
-                {tab === "past" ? (
-                  s.recordingUrl ? (
-                    <a
-                      className={styles.glassBtn}
-                      href={s.recordingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Recording
-                    </a>
-                  ) : (
-                    <Pill tone={s.status === "no_show" ? "bad" : "good"}>
-                      {s.status === "no_show" ? "Missed" : "Done"}
-                    </Pill>
-                  )
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.glassBtn}
-                    onClick={() => ask({ kind: "move_session", sessionId: s.id })}
-                  >
-                    Move
-                  </button>
-                )}
+                {tab === "past" ? <After session={s} /> : <Change session={s} />}
               </li>
             ))}
           </ul>
         ) : (
-          <Empty>{tab === "upcoming" ? "Nothing booked" : "None yet"}</Empty>
+          <Empty>{tab === "past" ? "None yet" : next ? "Only the one above" : "None booked"}</Empty>
         )}
       </Piece>
     </div>

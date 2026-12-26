@@ -241,6 +241,52 @@ describe("bad input is refused before any write", () => {
   });
 });
 
+describe("homework for some of a class", () => {
+  const SEAT = "66666666-6666-4666-8666-666666666666";
+  const few = (over: object = {}) =>
+    actions.assignWork({
+      classIds: [MINE],
+      kind: "skill_practice",
+      targetId: "m-linear-functions",
+      dueOn: SOON,
+      seatIds: [SEAT],
+      ...over,
+    });
+
+  it("goes to the students whose seats are in the class", async () => {
+    lists.school_seats = [{ id: SEAT, student_user_id: OTHER_USER }];
+    const r = await few();
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/^Sent to 1 student, due /);
+    expect(writes).toEqual([{ table: "school_assignments", op: "insert" }]);
+  });
+
+  it("refuses a seat that is not in the class, and writes nothing", async () => {
+    // the read is held to the class, so another class's seat does not come back
+    lists.school_seats = [];
+    expect(await few()).toEqual({
+      ok: false,
+      message: "Those students are not in this class.",
+    });
+    expect(writes).toEqual([]);
+  });
+
+  it("refuses more than one class, an empty pick and another teacher's class", async () => {
+    lists.school_seats = [{ id: SEAT, student_user_id: OTHER_USER }];
+    expect((await few({ classIds: [MINE, THEIRS] })).message).toBe("Pick students from one class.");
+    expect((await few({ seatIds: [] })).message).toBe("Pick a student.");
+    expect(await few({ classIds: [THEIRS] })).toEqual(NOT_FOUND);
+    expect(writes).toEqual([]);
+  });
+
+  it("assigns nothing when the students cannot be read", async () => {
+    failing.add("school_seats");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await few()).ok).toBe(false);
+    expect(writes).toEqual([]);
+  });
+});
+
 describe("admin actions refuse teachers", () => {
   const ONLY = { ok: false, message: "Only a school admin can do that." };
   it("every one of them", async () => {
@@ -437,7 +483,7 @@ describe("one nudge a day, held by the database", () => {
     vi.mocked(sendNudgeEmail).mockClear();
     expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
       ok: true,
-      message: "Already nudged today. One a day keeps it kind.",
+      message: "Already nudged today. You can send one a day.",
     });
     expect(sendNudgeEmail).not.toHaveBeenCalled();
   });
@@ -466,7 +512,7 @@ describe("one nudge a day, held by the database", () => {
     ]);
     expect(sendNudgeEmail).toHaveBeenCalledTimes(1);
     expect([one.message, two.message].sort()).toEqual([
-      "Already nudged today. One a day keeps it kind.",
+      "Already nudged today. You can send one a day.",
       "Nudged 1 student.",
     ]);
     vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);

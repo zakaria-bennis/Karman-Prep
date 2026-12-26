@@ -15,6 +15,7 @@ import Assign from "./Assign";
 import { Confetti, Initials } from "./AssignParts";
 import { Head } from "./Bits";
 import a from "./assign.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 import s from "./tour.module.css";
 
@@ -28,10 +29,10 @@ const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = 
     ["calendar", "Schedule", "Your sessions and your open hours."],
   ],
   affiliate: [
-    ["students", "Students", "Each class and student."],
-    ["homework", "Assign", "Pick a student, see their weak spots, assign."],
+    ["students", "Students", "What each one needs next."],
+    ["calendar", "Schedule", "Your sessions, with the link to join."],
+    ["homework", "Homework", "Pick a student, see their weak spots, assign."],
     ["code", "Code", "The link that brings your students in."],
-    ["settings", "Account", "Your plan and your details."],
   ],
 };
 
@@ -48,9 +49,16 @@ export function Welcome({
   onSkip: () => void;
 }) {
   const start = useRef<HTMLButtonElement>(null);
+  const skip = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     start.current?.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onSkip();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onSkip();
+      if (e.key !== "Tab") return;
+      // Tab stays on the card, between its two answers: the page behind is not to be used yet
+      e.preventDefault();
+      (document.activeElement === start.current ? skip : start).current?.focus();
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onSkip]);
@@ -81,10 +89,10 @@ export function Welcome({
             </li>
           ))}
         </ul>
-        <button ref={start} type="button" className={t.go} onClick={onStart}>
+        <button ref={start} type="button" className={kit.go} onClick={onStart}>
           Show me around
         </button>
-        <button type="button" className={t.soft} onClick={onSkip}>
+        <button ref={skip} type="button" className={kit.quiet} onClick={onSkip}>
           I&apos;ll look around myself
         </button>
       </div>
@@ -117,12 +125,12 @@ export function Guide({
       <h2>{title}</h2>
       <p>{line}</p>
       {button && (
-        <button type="button" className={t.go} onClick={button.go}>
+        <button type="button" className={kit.go} onClick={button.go}>
           {button.name}
         </button>
       )}
       {onEnd && (
-        <button type="button" className={t.plain} onClick={onEnd}>
+        <button type="button" className={kit.quiet} onClick={onEnd}>
           End tour
         </button>
       )}
@@ -149,10 +157,9 @@ const LINEAR = named("Linear equations");
 const BOUNDARIES = named("Boundaries");
 const CENTRAL = named("Central ideas");
 const E3 = formOfShown(3);
-const skill = (id: string, level: number | null, students: number | null): AssignSkill => ({
+const skill = (id: string, students: number | null): AssignSkill => ({
   id,
   name: byId(id).name,
-  level,
   students,
 });
 const practice = (name: string, total: number, start: number, weak: string[]): AssignStudent => ({
@@ -162,7 +169,7 @@ const practice = (name: string, total: number, start: number, weak: string[]): A
   first: name.split(" ")[0],
   last: { total, form: E3 },
   start,
-  weak: weak.map((id, i) => skill(id, i === 0 ? 1 : 2, null)),
+  weak: weak.map((id) => skill(id, null)),
   weakFrom: E3,
   taken: [formOfShown(1), formOfShown(2), E3],
   locked: [],
@@ -183,17 +190,13 @@ const PRACTICE: AssignView = {
     lastForm: E3,
     average: 1280,
     finished: 6,
-    weak: [
-      skill(TRANSITIONS.id, null, 3),
-      skill(RATIOS.id, null, 3),
-      skill(BOUNDARIES.id, null, 3),
-    ],
+    weak: [skill(TRANSITIONS.id, 3), skill(RATIOS.id, 3), skill(BOUNDARIES.id, 3)],
     next: formOfShown(4),
     taken: [formOfShown(1), formOfShown(2), E3],
   },
 };
 const CLASS = "Tuesday class";
-/** The practice class meets the coming Tuesday at 7:00 pm on the tutor's own clock. */
+/** The practice class meets the coming Tuesday at 7:00 PM on the tutor's own clock. */
 const nextTuesday = () => {
   const d = new Date();
   d.setDate(d.getDate() + ((9 - d.getDay()) % 7 || 7));

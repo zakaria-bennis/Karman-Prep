@@ -1,0 +1,180 @@
+/* The admin's own pages: School, Teachers and Billing. */
+.school {
+  display: grid;
+  align-items: start;
+  gap: var(--pad);
+}
+
+.practiced.practiced {
+  justify-items: center;
+  gap: 24px;
+}
+
+.practiced > header,
+.practiced > ul,
+.practiced > header ~ div:last-child {
+  width: 100%;
+}
+
+.stack {
+  display: grid;
+  align-content: start;
+  gap: var(--pad);
+  min-width: 0;
+}
+
+.stack .card {
+  display: grid;
+  align-content: space-between;
+  gap: 16px;
+  min-height: 176px;
+  padding: 20px 24px;
+  transition: transform var(--t-press) var(--out);
+}
+
+.stack .card:active {
+  transform: scale(0.985);
+}
+
+.card[data-going] {
+  background: color-mix(in srgb, var(--ink) 6%, var(--glass));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stack .card:hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--glass));
+  }
+
+  .card:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardHead b {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.big {
+  font: 400 56px/0.95 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.line {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+@media (min-width: 720px) {
+  .school {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .school .stack {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) and (hover: hover) {
+  .school {
+    grid-template-columns: 340px minmax(0, 1fr) 320px;
+  }
+
+  .school .stack {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- billing ---- */
+.bill.bill {
+  justify-items: center;
+  gap: 24px 48px;
+  padding: 24px;
+}
+
+.sum {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.total {
+  font: 400 56px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.total small {
+  font: 500 20px/1 var(--font-sans);
+}
+
+.sum > button {
+  margin-top: 4px;
+}
+
+.how {
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.how li {
+  max-width: 44ch;
+}
+
+@media (max-width: 719px) {
+  .sum {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .sum > button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 720px) {
+  .bill.bill {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    padding: 40px;
+  }
+
+  .how {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .bill.bill {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .how {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack .card:active {
+    transform: none;
+  }
+}

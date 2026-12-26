@@ -1,19 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
 
 const actions = vi.hoisted(() => ({
   set: vi.fn(),
   endless: vi.fn(),
   chances: vi.fn(),
   resume: vi.fn(),
+  review: vi.fn(),
   challenge: vi.fn(),
 }));
 vi.mock("@/app/learn/play-actions", () => ({
   actionStartSkillSet: actions.set,
   actionStartEndless: actions.endless,
-  actionStartReview: vi.fn(),
+  actionStartReview: actions.review,
   actionStartTrial: vi.fn(),
   actionChallengeToday: actions.challenge,
 }));
+vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: actions.resume }));
 vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn() }));
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
@@ -47,6 +50,21 @@ describe("opening an activity", () => {
       limit: true,
     });
     expect(actions.endless).toHaveBeenCalledWith({ scope });
+  });
+});
+
+describe("a review with every mistake put right since", () => {
+  it("is the end of the matter, with nothing to try again", async () => {
+    actions.review.mockResolvedValue({ ok: false, error: NOTHING_TO_REVIEW });
+    await expect(openActivity({ kind: "review", skillId: "k" })).resolves.toEqual({
+      error: NOTHING_TO_REVIEW,
+      limit: undefined,
+      done: true,
+    });
+    actions.review.mockResolvedValue({ ok: false, error: "We could not finish that." });
+    await expect(openActivity({ kind: "review", skillId: "k" })).resolves.not.toHaveProperty(
+      "done"
+    );
   });
 });
 

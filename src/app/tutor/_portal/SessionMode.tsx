@@ -1,53 +1,35 @@
 "use client";
 
-// Session mode: Start on Zoom, the plan to tick off as it is taught, and the student's missed
-// questions one at a time in the Mistake Log's own question view (the one the student knows), large
-// enough to share on screen. "End session" opens the session's status in Chat's Statuses
-// (Statuses.tsx).
+// Session mode, to teach from and to share on screen. The student's mistakes run down the left by domain; a
+// domain opens to its skills, each with every place it was missed (src/lib/tutor-portal/steps.ts), what
+// they flagged first. The question is at the right as the quiz draws it (TeachQuestion.tsx) with its answer
+// hidden, over a bar like the quiz's: Back, where they are, and one button that carries the whole session:
+// Show answer, Next mistake, End session. A planned skill is marked covered once its last mistake is done.
+// Ending opens the session's status in Chat's Statuses.
 //   ?student=<clerk id>&session=<booking id>   a Private session
-//   ?student=<clerk id>&session=review          going through misses with no booking
-import { useEffect, useMemo, useState } from "react";
-import { QuestionView } from "@/app/dashboard/student/_portal/MistakeLogViews";
+//   ?student=<clerk id>&session=review          the same questions with no booking
+import { useMemo, useState } from "react";
 import { fromReal, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
+import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
-import lib from "@/app/dashboard/student/_portal/library.module.css";
-import mlog from "@/app/dashboard/student/_portal/mistakeLog.module.css";
-import { Empty, Head } from "./Bits";
-import type { Go } from "./go";
-import { usePlan } from "./BriefTiles";
-import { StartZoom } from "./StartZoom";
-import { useStudentView } from "./useStudentView";
+import { glass } from "@/components/portal-kit/kit";
+import kit from "@/components/portal-kit/kit.module.css";
+import { mistakesOf } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
+import { actionAnswerFlag } from "./actions";
+import { Chev, Empty, Head } from "./Bits";
+import { markDone } from "./doneToday";
+import type { Go } from "./go";
+import { StartZoom } from "./StartZoom";
+import { TeachQuestion } from "./TeachQuestion";
+import { WhereFrom } from "./WhereFrom";
+import { DOOR_MS, useTutor } from "./tutorData";
+import { usePlan } from "./usePlan";
+import { useStudentView } from "./useStudentView";
+import s from "./session.module.css";
 import t from "./tutor.module.css";
 
-function PlanChips({ clerkId, view }: { clerkId: string; view: StudentView }) {
-  const [plan, save, error] = usePlan(view.plan, { studentClerkId: clerkId });
-  if (plan.length === 0) return null;
-  return (
-    <nav className={`${t.glass} ${t.queue}`} aria-label="Teach today">
-      {/* a failed save puts the chip back; say so, as the brief does */}
-      {error && (
-        <span className={t.err} role="status">
-          {error}
-        </span>
-      )}
-      {plan.map((p, i) => (
-        <button
-          key={p.skill}
-          type="button"
-          className={t.planChip}
-          aria-pressed={p.covered}
-          onClick={() => {
-            save(plan.map((x, k) => (k === i ? { ...x, covered: !x.covered } : x)));
-          }}
-        >
-          {p.covered ? "✓ " : ""}
-          {p.skill}
-        </button>
-      ))}
-    </nav>
-  );
-}
+type Question = Asked & { skill: string; domain: string };
 
 export default function SessionMode({
   clerkId,
@@ -59,131 +41,306 @@ export default function SessionMode({
   onGo: Go;
 }) {
   const [got, again] = useStudentView(clerkId);
-  const [at, setAt] = useState(0);
-  const [seen, setSeen] = useState<Set<string>>(new Set());
   const real = bookingId !== "review";
-
-  const view = got.state === "ready" ? got.view : null;
-  const queue: Asked[] = useMemo(() => {
-    if (!view) return [];
-    const all = fromReal(view.student.sittings ?? [], buildSkills(view.skills)).flatMap(
-      (s) => s.asked
-    );
-    const byId = new Map(all.map((q) => [q.id, q]));
-    const picked = view.brief.queue.map((id) => byId.get(id)).filter((q): q is Asked => !!q);
-    return picked.length > 0
-      ? picked
-      : all.filter((q) => !q.right && view.student.days - q.day <= 14).slice(0, 12);
-  }, [view]);
-  const q = queue[at];
-  useEffect(() => {
-    if (q) setSeen((s) => (s.has(q.id) ? s : new Set(s).add(q.id)));
-  }, [q]);
-
-  const back = { label: view?.first ?? "Student", go: () => onGo({ student: clerkId }) };
+  const title = real ? "Session" : "Mistakes";
+  const back = {
+    label: got.state === "ready" ? got.view.first : "Student",
+    go: () => onGo({ student: clerkId }),
+  };
   if (got.state === "loading")
     return (
       <div className={t.page}>
-        <Head title="Session" back={back} />
-        <div className={t.skeleton} style={{ height: 420 }} />
+        <Head title={title} back={back} />
       </div>
     );
-  if (got.state === "error" || !view)
+  if (got.state === "error")
     return (
       <div className={t.page}>
-        <Head title="Session" back={back} />
-        <section className={t.glass}>
-          <Empty title="This session didn't open" line={got.state === "error" ? got.error : ""}>
-            <button type="button" className={t.soft} onClick={again}>
+        <Head title={title} back={back} />
+        <section className={`${glass} ${s.pane}`}>
+          <Empty title="This session didn't open" line={got.error}>
+            <button type="button" className={kit.go} onClick={again}>
               Try again
             </button>
           </Empty>
         </section>
       </div>
     );
+  return <Teach view={got.view} bookingId={real ? bookingId : null} back={back} onGo={onGo} />;
+}
 
-  const coveredQs = queue.filter((x) => seen.has(x.id));
-  const step = (to: number) => () => {
-    setAt(to);
+function Tick() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M5.500 12.500l4.500 4.500 8.500-10" />
+    </svg>
+  );
+}
+
+/** "42 min left", from ten minutes before a session to its end. */
+function Left({ start, end }: { start: string; end: string }) {
+  const now = useClock();
+  const from = Date.parse(start);
+  const to = Date.parse(end);
+  if (now < from - DOOR_MS || now > to) return null;
+  return (
+    <span className={s.leftNow} role="timer">
+      {now < from
+        ? `Starts in ${Math.ceil((from - now) / 60_000)} min`
+        : `${Math.ceil((to - now) / 60_000)} min left`}
+    </span>
+  );
+}
+
+function Teach({
+  view,
+  bookingId,
+  back,
+  onGo,
+}: {
+  view: StudentView;
+  bookingId: string | null;
+  back: { label: string; go: () => void };
+  onGo: Go;
+}) {
+  const data = useTutor();
+  const [plan, save, planError] = usePlan(view.plan, { studentClerkId: view.clerkId });
+  /** Flags answered on this page. */
+  const [answered, setAnswered] = useState<string[]>([]);
+  const [flagError, setFlagError] = useState<string | null>(null);
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  const asked = useMemo(
+    (): Question[] =>
+      fromReal([...(view.student.sittings ?? []), ...view.examMisses], buildSkills(view.skills))
+        .flatMap((x) => x.asked)
+        .map((q) => ({ ...q, skill: q.found.skill.name, domain: q.found.domain })),
+    [view]
+  );
+  const flags = useMemo(() => {
+    // the flagged questions, drawn as the rest are: one made-up sitting of their own
+    const [sitting] = fromReal(
+      [
+        {
+          id: "flagged",
+          day: view.student.days,
+          mode: "skill",
+          name: "Flagged",
+          at: 0,
+          asked: view.flagged.flatMap((f) => (f.question ? [f.question] : [])),
+        },
+      ],
+      buildSkills(view.skills)
+    );
+    return view.flagged
+      .filter((f) => !answered.includes(f.flag.id))
+      .map(({ flag, question }) => {
+        const q = question && sitting?.asked.find((x) => x.id === question.id);
+        return {
+          flag,
+          q: q ? { ...q, skill: q.found.skill.name, domain: q.found.domain } : null,
+        };
+      });
+  }, [view, answered]);
+  const groups = mistakesOf({
+    asked,
+    plan,
+    flags,
+    queue: [
+      ...view.brief.queue,
+      ...(view.examMisses[0]?.asked ?? []).map((q) => q.id), // the last exam's
+    ],
+  });
+  /** Every mistake, in the list's own order. */
+  const all = groups.flatMap((g) => g.questions.map((q) => ({ q, group: g })));
+  // opened to go through questions with some flagged, it opens on those; else on what is not covered yet
+  const [at, setAt] = useState<string | null>(() => {
+    const covered = new Set(plan.filter((p) => p.covered).map((p) => p.skill));
+    const first = bookingId
+      ? all.find((x) => x.group.id !== "flagged" && !covered.has(x.q.skill))
+      : (all.find((x) => x.group.id === "flagged") ?? all.find((x) => !covered.has(x.q.skill)));
+    return (first ?? all[0])?.q.id ?? null;
+  });
+  const place = Math.max(
+    0,
+    all.findIndex((x) => x.q.id === at)
+  );
+  const here = all[place];
+  const q = here?.q;
+  const [opened, setOpened] = useState<string | undefined>(() => here?.group.id);
+  const open = !!q && shown.has(q.id);
+  const flagged = groups.find((g) => g.id === "flagged");
+  const flag = flagged?.flags.find((f) => f.question === q?.id)?.flag;
+  /** Flags on questions no longer in the bank. */
+  const lost = flagged?.flags.filter((f) => f.question === null) ?? [];
+  const session = data.sessions.find((x) => x.id === bookingId);
+
+  const goTo = (to: { q: Question; group: { id: string } }) => {
+    setAt(to.q.id);
+    setOpened(to.group.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const next = all[place + 1];
+  /** Its planned skill is covered once there is no mistake on it left to go through. */
+  const leave = () => {
+    const i = q && next?.q.skill !== q.skill ? plan.findIndex((p) => p.skill === q.skill) : -1;
+    if (i >= 0 && !data.readOnly && !plan[i].covered)
+      save(plan.map((p, k) => (k === i ? { ...p, covered: true } : p)));
+  };
+  const end = () =>
+    bookingId
+      ? onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size })
+      : back.go();
+  const answer = async (id: string) => {
+    setFlagError(null);
+    const r = await actionAnswerFlag({ flagId: id }).catch(() => null);
+    if (!r?.ok) return setFlagError(r?.error ?? "That didn't save. Try again.");
+    setAnswered((was) => [...was, id]);
+    setAt(null);
+    markDone({ id: `flag ${id}`, kind: "flag", name: `${view.first}'s flagged question` });
+  };
+
+  const last = !next;
+  const main =
+    q && !open
+      ? { name: "Show answer", go: () => setShown((was) => new Set(was).add(q.id)) }
+      : {
+          name: next ? "Next mistake" : bookingId ? "End session" : "Done",
+          go: () => {
+            leave();
+            if (next) goTo(next);
+            else end();
+          },
+        };
 
   return (
-    <div className={`${t.page} ${t.session}`}>
-      <Head title={real ? "Session" : "Misses"} back={back}>
-        {real ? (
-          <>
-            <StartZoom bookingId={bookingId} />
-            <button
-              type="button"
-              className={t.soft}
-              onClick={() =>
-                // the status is written and sent in Chat's Statuses (founder, 2026-12-20)
-                onGo({
-                  page: "chat",
-                  view: "statuses",
-                  status: bookingId,
-                  reviewed: coveredQs.length,
-                })
-              }
-            >
-              End session
-            </button>
-          </>
-        ) : (
-          <button type="button" className={t.soft} onClick={back.go}>
-            Done
+    <div className={t.page}>
+      <Head title={bookingId ? "Session" : "Mistakes"} back={back}>
+        {session && <Left start={session.start} end={session.end} />}
+        {bookingId && <StartZoom bookingId={bookingId} quiet />}
+        {!(last && open) && (
+          <button type="button" className={kit.quiet} onClick={end}>
+            {bookingId ? "End session" : "Done"}
           </button>
         )}
       </Head>
-      <>
-        {real && <PlanChips clerkId={clerkId} view={view} />}
-        {queue.length === 0 ? (
-          <section className={t.glass}>
-            <Empty
-              title="Nothing missed since last time"
-              line={`${view.first}'s missed questions line up here, flagged ones first.`}
-            />
-          </section>
-        ) : (
-          <>
-            <nav className={`${t.glass} ${t.queue}`} aria-label="Questions">
-              {queue.map((x, i) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  aria-current={i === at}
-                  aria-label={`Question ${i + 1}, ${x.found.skill.name}${seen.has(x.id) ? ", covered" : ""}`}
-                  data-covered={(seen.has(x.id) && i !== at) || undefined}
-                  onClick={step(i)}
-                >
-                  {i + 1}
-                </button>
+      {groups.length === 0 ? (
+        <section className={`${glass} ${s.pane}`}>
+          <Empty
+            title="Nothing to go through yet"
+            line={`What ${view.first} misses in practice lines up here, flagged questions too.`}
+          />
+        </section>
+      ) : (
+        <div className={s.session}>
+          <nav className={`${glass} ${s.steps}`} aria-label={`${view.first}'s mistakes`}>
+            <h2>
+              {view.first}&apos;s mistakes <small>{all.length}</small>
+            </h2>
+            <ol>
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    className={s.domain}
+                    aria-expanded={opened === g.id}
+                    data-kind={
+                      g.id === "flagged"
+                        ? "other"
+                        : g.questions[0]?.found.section === "Math"
+                          ? "math"
+                          : "rw"
+                    }
+                    onClick={() => setOpened(opened === g.id ? undefined : g.id)}
+                  >
+                    <i aria-hidden="true" />
+                    <b>{g.title}</b>
+                    <small>{g.questions.length}</small>
+                  </button>
+                  {opened === g.id && (
+                    <ul>
+                      {[...new Set(g.questions.map((m) => m.skill))].map((skill) => (
+                        <li key={skill}>
+                          <h3>{skill}</h3>
+                          <ul>
+                            {all
+                              .filter((x) => x.group === g && x.q.skill === skill)
+                              .map((x) => (
+                                <li key={x.q.id}>
+                                  <button
+                                    type="button"
+                                    aria-current={x === here ? "true" : undefined}
+                                    onClick={() => goTo(x)}
+                                  >
+                                    <WhereFrom q={x.q} />
+                                    {shown.has(x.q.id) && <Tick />}
+                                  </button>
+                                </li>
+                              ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
               ))}
-            </nav>
-            <div className={`${lib.library} ${mlog.mistakes} ${t.sessionWrap}`}>
-              <div className={`figure-glass ${lib.glass} ${mlog.reading}`}>
-                <div key={q.id} className={mlog.sheet}>
-                  <QuestionView
-                    student={view.student}
-                    q={{ ...q, number: at + 1 }}
-                    marked={{ bookmarked: false, flagged: false }}
-                    flags={false}
-                    named={false}
-                    ways={{}}
-                    onMark={() => undefined}
-                    onStep={{
-                      before: at > 0 ? step(at - 1) : undefined,
-                      after: at < queue.length - 1 ? step(at + 1) : undefined,
-                    }}
-                    onSkill={() => undefined}
-                  />
-                </div>
+            </ol>
+            {planError && (
+              <p className={s.problem} role="alert">
+                {planError}
+              </p>
+            )}
+          </nav>
+
+          <div className={s.work}>
+            {flag && (
+              <div className={s.flag}>
+                <p>
+                  <b>{view.first} asked</b> {flag.note || "for help with this one."}
+                </p>
+                {!data.readOnly && (
+                  <button type="button" className={kit.quiet} onClick={() => void answer(flag.id)}>
+                    Answered
+                  </button>
+                )}
               </div>
-            </div>
-          </>
-        )}
-      </>
+            )}
+            {q && (
+              <TeachQuestion key={q.id} q={q} number={place + 1} first={view.first} shown={open} />
+            )}
+            {lost.map(({ flag: f }) => (
+              <div key={f.id} className={s.flag}>
+                <p>
+                  <b>{view.first} asked</b> {f.note || "about a question that is no longer here."}
+                </p>
+                {!data.readOnly && (
+                  <button type="button" className={kit.quiet} onClick={() => void answer(f.id)}>
+                    Answered
+                  </button>
+                )}
+              </div>
+            ))}
+            {flagError && (
+              <p className={s.problem} role="alert">
+                {flagError}
+              </p>
+            )}
+            <footer className={`${glass} ${s.bar}`}>
+              <button
+                type="button"
+                className={s.back}
+                disabled={place === 0}
+                onClick={() => goTo(all[place - 1])}
+              >
+                <Chev /> Back
+              </button>
+              <p className={s.where}>{all.length > 0 && `Mistake ${place + 1} of ${all.length}`}</p>
+              <button type="button" className={kit.go} onClick={main.go}>
+                {main.name}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

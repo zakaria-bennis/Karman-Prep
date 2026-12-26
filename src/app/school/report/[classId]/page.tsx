@@ -16,31 +16,32 @@ import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
-import { ago, due, today } from "../../_portal/dates";
+import { ago, short, today } from "../../_portal/dates";
+import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
 
 export const metadata: Metadata = { title: "Class report" };
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default async function ReportPage({ params }: { params: Promise<{ classId: string }> }) {
   const ctx = await requireSchoolContext();
   const { classId } = await params;
-  if (!UUID.test(classId)) notFound();
+  if (!isUuid(classId)) notFound();
   const cls = await classForMember(ctx, classId);
   if (!cls) notFound();
   const now = new Date();
   const read = await loadClasses(ctx.school.id, [cls], now);
-  const { students, assignments } = read.classes[0];
+  const { assignments } = read.classes[0];
+  const students = [...read.classes[0].students].sort((a, b) => a.name.localeCompare(b.name));
   const n = students.length;
   const went = students.filter((p) => p.week.answered > 0).length;
   const questions = students.reduce((x, p) => x + p.week.answered, 0);
   const right = students.reduce((x, p) => x + p.week.right, 0);
   const day = today(now);
   const pastDue = assignments.filter((a) => a.due_on < day);
-  const hwShare =
-    pastDue.length && n ? pastDue.reduce((x, a) => x + a.done, 0) / (pastDue.length * n) : null;
+  // of everyone each piece was for: some went to a few students only
+  const asked = pastDue.reduce((x, a) => x + a.of, 0);
+  const hwShare = asked ? pastDue.reduce((x, a) => x + a.done, 0) / asked : null;
   const map = classMap(students);
   return (
     <div className={`${portalFontVars} ${r.paper}`}>
@@ -52,7 +53,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
             <h1>{cls.name}</h1>
             <p>
               {ctx.school.name}
-              {cls.teacherName ? `. ${cls.teacherName}` : ""}
+              {cls.teacherName ? `, ${cls.teacherName}` : ""}
             </p>
           </div>
           <p>{formatLongDate(day)}</p>
@@ -121,7 +122,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                   <th>Last practiced</th>
                   <th>This week</th>
                   <th>Right</th>
-                  <th>Skills at Understanding or above</th>
+                  <th>Skills at Silver or above</th>
                   <th>Homework finished</th>
                   <th>Last full-length</th>
                 </tr>
@@ -143,7 +144,10 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                       <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
                       <td>{outOf(strong, 72)}</td>
                       <td>
-                        {outOf(Object.values(p.done).filter(Boolean).length, assignments.length)}
+                        {outOf(
+                          Object.values(p.done).filter(Boolean).length,
+                          Object.keys(p.done).length
+                        )}
                       </td>
                       <td>{last?.total ?? ""}</td>
                     </tr>
@@ -170,8 +174,8 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                   {assignments.map((a) => (
                     <tr key={a.id}>
                       <td>{a.title}</td>
-                      <td>{due(a.due_on, now).replace(/^(Was due|Due) /, "")}</td>
-                      <td>{outOf(a.done, n)}</td>
+                      <td>{short(a.due_on)}</td>
+                      <td>{outOf(a.done, a.of)}</td>
                     </tr>
                   ))}
                 </tbody>

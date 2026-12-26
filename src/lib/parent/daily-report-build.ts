@@ -1,30 +1,29 @@
 /*
  * The daily report for parents (founder, 2026-11-11, PRODUCT.md "Operating Context"): parents on
- * the Cohort, Private tutoring and Pro plans get the day's work, the predicted score and a note
- * from the tutor. This file is pure: it turns rows the loader read (daily-report.ts) into the
- * report the portal page and the email both show, so the two always match.
+ * the Cohort, Private tutoring and Pro plans get the day's practice and a note from the tutor. This
+ * file is pure: it turns rows the loader read (daily-report.ts) into the report the portal's Day page
+ * and the evening email both show, so the two always match. The day's tasks are today.ts's.
  *
- * Counts, minutes, skill names and homework titles only. Never a question or an answer.
+ * Counts, minutes and skill names only. Never a question or an answer.
  */
-import { clampLevel, type SkillLevel } from "@/components/portal/skill-levels";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
-import { levelFromHistory } from "@/lib/levels/rules";
-import { predictedScore } from "@/lib/progress-glance/levels";
+import { BRIDGE } from "@/lib/portal/skill-bridge";
+import { skill72 } from "@/lib/skills/ids72";
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 
 /** One saved answer, from catalog practice or the quiz flows. */
 export interface ReportAnswerRow {
   skillId: string;
-  /** The question's sub-skill; levels and names follow it. */
+  /** The question's sub-skill; its name follows it. */
   subSkillId: string;
   correct: boolean;
-  usedHint?: boolean;
   /** ISO time it was answered. */
   at: string;
   seconds: number;
 }
 
+/** A piece a tutor or a teacher set, and when it was finished. */
 export interface ReportHomeworkRow {
   title: string;
   /** YYYY-MM-DD */
@@ -33,37 +32,24 @@ export interface ReportHomeworkRow {
   completedAt: string | null;
 }
 
+/** A note the tutor wrote for the family after a session. */
 export interface ReportNoteRow {
   body: string;
   from: string | null;
-  createdAt: string;
-  updatedAt: string | null;
+  at: string;
 }
 
 export interface DailyReportRows {
   answers: readonly ReportAnswerRow[];
   homework: readonly ReportHomeworkRow[];
-  /** Diagnostic ranges, any order. */
-  scores: readonly { takenAt: string; low: number; high: number }[];
   notes: readonly ReportNoteRow[];
 }
 
 export interface ReportSkill {
-  id: string;
+  /** The portal's own name for the skill, one row each. */
   label: string;
   answered: number;
   correct: number;
-  /** The skill's level at the end of the day, from its answers. */
-  level: SkillLevel;
-  /** Set when the skill reached Learning or higher that day. */
-  levelUp: { from: SkillLevel; to: SkillLevel } | null;
-  /** True when the day's answers were the skill's first ever. */
-  firstTry: boolean;
-}
-
-export interface ReportHomeworkItem {
-  title: string;
-  dueOn: string;
 }
 
 export interface DailyReport {
@@ -78,18 +64,11 @@ export interface DailyReport {
   accuracy: number | null;
   /** Most answered first. */
   skills: ReportSkill[];
-  homework: {
-    completed: ReportHomeworkItem[];
-    dueToday: ReportHomeworkItem[];
-    dueTomorrow: ReportHomeworkItem[];
-    pastDue: ReportHomeworkItem[];
-  };
-  /** The latest predicted score as of the end of the day (one number, never a range). */
-  score: { current: number | null; measuredThatDay: boolean; previous: number | null };
+  /** What a tutor or a teacher set that was finished that day though it was due on another: today.ts lists
+   *  only the day's own. */
+  early: { title: string; dueOn: string }[];
   /** The tutor's note last written that day, if any. */
   tutorNote: { body: string; from: string | null; at: string } | null;
-  /** Nothing was practiced, finished, measured or noted that day. */
-  quiet: boolean;
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -135,54 +114,36 @@ export function resolveReportDay(
 
 const CATALOG_LABEL = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
 
-function skillLabel(subSkillId: string, skillId: string): string {
-  return (
-    subSkillTitle(subSkillId) ?? subSkillTitle(skillId) ?? CATALOG_LABEL.get(skillId) ?? "A skill"
-  );
-}
+/** Every sub-skill that one of the portal's 72 skills alone reads, by that skill's name. */
+const PORTAL_NAME = new Map<string, string | null>();
+for (const [name, subs] of Object.entries(BRIDGE))
+  for (const sub of subs) PORTAL_NAME.set(sub, PORTAL_NAME.has(sub) ? null : name);
+
+/** The name the rest of the portal has for it, so a parent never meets two names for one skill. */
+export const skillName = (subSkillId: string, skillId: string): string =>
+  skill72(subSkillId)?.name ??
+  PORTAL_NAME.get(subSkillId) ??
+  subSkillTitle(subSkillId) ??
+  subSkillTitle(skillId) ??
+  CATALOG_LABEL.get(skillId) ??
+  "A skill";
 
 function ms(at: string): number {
   return Date.parse(at);
 }
 
-function skillsOfDay(
-  answers: readonly ReportAnswerRow[],
-  dayOf: (at: string) => string,
-  day: string
-): ReportSkill[] {
-  const bySkill = new Map<string, ReportAnswerRow[]>();
+function skillsOf(answers: readonly ReportAnswerRow[]): ReportSkill[] {
+  const out = new Map<string, ReportSkill>();
   for (const a of answers) {
-    if (dayOf(a.at) > day) continue;
-    const key = a.subSkillId || a.skillId;
-    const list = bySkill.get(key) ?? [];
-    list.push(a);
-    bySkill.set(key, list);
+    const label = skillName(a.subSkillId || a.skillId, a.skillId);
+    const s = out.get(label) ?? { label, answered: 0, correct: 0 };
+    s.answered += 1;
+    s.correct += a.correct ? 1 : 0;
+    out.set(label, s);
   }
-  const out: ReportSkill[] = [];
-  for (const [id, list] of bySkill) {
-    const today = list.filter((a) => dayOf(a.at) === day).sort((x, y) => ms(x.at) - ms(y.at));
-    if (!today.length) continue;
-    const before = list.filter((a) => dayOf(a.at) < day);
-    const toHistory = (a: ReportAnswerRow) => ({
-      correct: a.correct,
-      usedHint: !!a.usedHint,
-      at: a.at,
-    });
-    const from = clampLevel(levelFromHistory(before.map(toHistory), new Date(today[0].at)).level);
-    const to = clampLevel(
-      levelFromHistory([...before, ...today].map(toHistory), new Date(today.at(-1)!.at)).level
-    );
-    out.push({
-      id,
-      label: skillLabel(id, today[0].skillId),
-      answered: today.length,
-      correct: today.filter((a) => a.correct).length,
-      level: to,
-      levelUp: to > from && to >= 2 ? { from, to } : null,
-      firstTry: before.length === 0,
-    });
-  }
-  return out.sort((a, b) => b.answered - a.answered || a.label.localeCompare(b.label));
+  return [...out.values()].sort(
+    (a, b) => b.answered - a.answered || a.label.localeCompare(b.label)
+  );
 }
 
 export function buildDailyReport(
@@ -192,48 +153,13 @@ export function buildDailyReport(
   const timeZone = safeTimeZone(opts.timeZone);
   const { day } = opts;
   const dayOf = (at: string) => dayKeyIn(new Date(at), timeZone);
-  const valid = rows.answers.filter((a) => Number.isFinite(ms(a.at)));
-  const ofDay = valid.filter((a) => dayOf(a.at) === day);
+  const ofDay = rows.answers.filter((a) => Number.isFinite(ms(a.at)) && dayOf(a.at) === day);
   const answered = ofDay.length;
   const correct = ofDay.filter((a) => a.correct).length;
   const seconds = ofDay.reduce((sum, a) => sum + Math.max(0, a.seconds || 0), 0);
-
-  const tomorrow = shiftDay(day, 1);
-  const openAtEnd = rows.homework.filter((h) => !h.completedAt || dayOf(h.completedAt) > day);
-  const byDue = (a: ReportHomeworkItem, b: ReportHomeworkItem) =>
-    a.dueOn.localeCompare(b.dueOn) || a.title.localeCompare(b.title);
-  const item = (h: ReportHomeworkRow): ReportHomeworkItem => ({ title: h.title, dueOn: h.dueOn });
-  const homework = {
-    completed: rows.homework
-      .filter((h) => h.completedAt && dayOf(h.completedAt) === day)
-      .map(item)
-      .sort(byDue),
-    dueToday: openAtEnd.filter((h) => h.dueOn === day).map(item),
-    dueTomorrow: openAtEnd.filter((h) => h.dueOn === tomorrow).map(item),
-    pastDue: openAtEnd
-      .filter((h) => h.dueOn < day)
-      .map(item)
-      .sort(byDue),
-  };
-
-  const measured = rows.scores
-    .filter((s) => Number.isFinite(ms(s.takenAt)) && dayOf(s.takenAt) <= day)
-    .sort((a, b) => ms(a.takenAt) - ms(b.takenAt));
-  const last = measured.at(-1);
-  const prior = measured.at(-2);
-  const score = {
-    current: last ? predictedScore(last.low, last.high) : null,
-    measuredThatDay: !!last && dayOf(last.takenAt) === day,
-    previous: prior ? predictedScore(prior.low, prior.high) : null,
-  };
-
-  const noteOfDay = rows.notes
-    .map((n) => ({ ...n, at: n.updatedAt ?? n.createdAt }))
+  const note = rows.notes
     .filter((n) => n.body.trim() && Number.isFinite(ms(n.at)) && dayOf(n.at) === day)
     .sort((a, b) => ms(b.at) - ms(a.at))[0];
-  const tutorNote = noteOfDay
-    ? { body: noteOfDay.body.trim(), from: noteOfDay.from, at: noteOfDay.at }
-    : null;
 
   return {
     day,
@@ -243,11 +169,12 @@ export function buildDailyReport(
     answered,
     correct,
     accuracy: answered ? Math.round((correct / answered) * 100) : null,
-    skills: skillsOfDay(valid, dayOf, day),
-    homework,
-    score,
-    tutorNote,
-    quiet: !answered && !homework.completed.length && !score.measuredThatDay && !tutorNote,
+    skills: skillsOf(ofDay),
+    early: rows.homework
+      .filter((h) => h.completedAt && dayOf(h.completedAt) === day && h.dueOn !== day)
+      .map(({ title, dueOn }) => ({ title, dueOn }))
+      .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.title.localeCompare(b.title)),
+    tutorNote: note ? { ...note, body: note.body.trim() } : null,
   };
 }
 

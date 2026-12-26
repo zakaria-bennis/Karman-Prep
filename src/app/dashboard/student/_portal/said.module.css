@@ -1,0 +1,31 @@
+/* What the portal says over the page (Said.tsx). */
+.place {
+  position: fixed;
+  z-index: 70;
+  inset: auto 16px calc(max(12px, env(safe-area-inset-bottom)) + 92px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.said {
+  max-width: min(460px, 100%);
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--on-ink, #fff);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-wrap: pretty;
+  cursor: pointer;
+  pointer-events: auto;
+}
+@media (min-width: 960px) and (hover: hover) {
+  .place {
+    bottom: 24px;
+  }
+}

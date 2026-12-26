@@ -6,7 +6,7 @@ import { pageMeta } from "@/components/site/meta";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import ReserveForm from "@/components/site/reserve/ReserveForm";
 import { ROUTES } from "@/components/site/routes";
-import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
+import { CONTACT, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { openPrograms } from "@/lib/reserve/programs";
@@ -14,7 +14,7 @@ import { openReservation } from "@/lib/reserve/service";
 
 export const metadata = pageMeta(
   ROUTES.reserve,
-  "Karman Prep: Reserve a seat",
+  "Reserve a seat in a live SAT class | Karman Prep",
   `Reserve a seat in the ${MP.weeks}-week SAT cohort: ${formatPrice(MP.price)}, or a ${formatPrice(MP.depositAmount)} deposit and ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}.`
 );
 
@@ -30,35 +30,14 @@ export default async function ReservePage() {
     // No account: Get started, then back here.
     if (!(await safeAuth()).userId)
       redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(ROUTES.reserve)}`);
-    // Signed in, but the account has no email to reserve with. Get started would see the session and
-    // send them straight back here, for ever, so the page's error screen (with Try again) shows
-    // instead, until that case has a screen of its own.
-    console.error("[reserve] signed in, but the account has no email: cannot reserve");
-    throw new Error("Reserve a seat: the signed-in account has no email");
+    // Signed in, but the account has no email to send the receipt and the class link to. Get started
+    // would see the session and send them straight back here, for ever.
+    return <Notice {...RESERVE.noEmail} href={`mailto:${CONTACT.general}`} />;
   }
   // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
   // yet", only the way to talk to Karman
   const programs = openPrograms(new Date());
-  if (!programs.length)
-    return (
-      <SitePage kind="lit" noTheme className={litFonts}>
-        <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
-          <div className="mist" aria-hidden="true" />
-          <div className="rs gq-card">
-            <div className="rs-step">
-              <h1 tabIndex={-1}>{RESERVE.closed.headline}</h1>
-              <p className="rs-note">{RESERVE.closed.line}</p>
-              <div className="rs-nav">
-                <span />
-                <Link className="btn" href={RESERVE.closed.href}>
-                  <span className="lb">{RESERVE.closed.button}</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      </SitePage>
-    );
+  if (!programs.length) return <Notice {...RESERVE.closed} />;
   const seat = await openReservation(me.clerkId);
   return (
     <SitePage kind="lit" noTheme className={litFonts}>
@@ -86,6 +65,39 @@ export default async function ReservePage() {
               : null
           }
         />
+      </section>
+    </SitePage>
+  );
+}
+
+/** One card in place of the form: why there is nothing to reserve, and the way on. */
+function Notice({
+  headline,
+  line,
+  button,
+  href,
+}: {
+  headline: string;
+  line: string;
+  button: string;
+  href: string;
+}) {
+  return (
+    <SitePage kind="lit" noTheme className={litFonts}>
+      <section className="pg-hero gq rs-page" id="top" aria-label={RESERVE.title}>
+        <div className="mist" aria-hidden="true" />
+        <div className="rs gq-card">
+          <div className="rs-step">
+            <h1 tabIndex={-1}>{headline}</h1>
+            <p className="rs-note">{line}</p>
+            <div className="rs-nav">
+              <span />
+              <Link className="btn" href={href}>
+                <span className="lb">{button}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
     </SitePage>
   );

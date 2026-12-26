@@ -1,6 +1,6 @@
 "use client";
-// While the join screen is up, it reads again every 20 seconds, so the count of students who joined
-// goes up as they come in.
+// Reads the page again every 20 seconds while it is in view, so a page of things as they happen (the
+// board, a test being taken) moves by itself.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 

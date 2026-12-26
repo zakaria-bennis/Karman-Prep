@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-main-idea",
-  tests:
-    "Finding the central point of a short text: the one idea the whole passage is working to make.",
   spot: "The question asks which choice best states the main idea of the text. The text can be about science or history, or it can come from a story or poem.",
-  idea: [
-    "Every short text has one **main idea**. The other sentences are **details**: facts and examples that back it up.",
-    "A common shape is: many people think one thing, but new work shows another. The main idea comes **after the turn**, at words like but, however, yet or though.",
-    "The right choice **covers the whole text**. A choice that names one detail, or makes a bigger claim than the text, is wrong even if it sounds smart.",
-    "In a story or poem, the main idea is often what a character **feels or comes to realize** by the end.",
-  ],
   rules: [
     "Main idea: what every sentence supports",
     "Look after: but, however, yet, though",
@@ -38,108 +30,57 @@ const lesson: Lesson = {
       "Pick the choice that covers the whole text, then check every word of it.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "After the turn",
+      text: "Which choice best states the main idea of the text?",
       passage:
-        "Many people picture deserts as empty, lifeless places. After a rare heavy rain, though, seeds that have waited in the sand for years sprout within days. Within weeks, the ground can be covered in flowers, and bees and moths arrive to feed on them.",
-      problem: "Which choice best states the main idea of the text?",
+        "Many people think of bats as dirty pests. In fact, many bats help farmers: a single bat can eat hundreds of insects in an hour, including beetles and moths that damage crops. Some farmers now put up bat houses to invite bats onto their land.",
       choices: [
-        "Bees and moths travel long distances to find flowers.",
-        "Seeds can survive in desert sand for many years.",
-        "Deserts, often seen as lifeless, can burst into life after a rare heavy rain.",
-        "Deserts are empty places where few living things can survive.",
+        "Bats are dirty pests that farmers should keep away.",
+        "Bats, often seen as pests, help farmers by eating insects that damage crops.",
+        "Some farmers put up bat houses on their land.",
+        "Many animals help people in surprising ways.",
       ],
-      right: 2,
-      steps: [
-        { say: "Read the whole text. It opens with a common belief: deserts are lifeless." },
-        {
-          say: "Look after the turn word **though**. Every sentence after it shows the desert filling with life after rain.",
-        },
-        { say: "Say it in about ten words: deserts that seem dead come alive after rain." },
-        {
-          say: "Match it. Only the choice about lifeless deserts bursting into life covers the whole text. The seed choice is one detail, the empty-places choice is the old view, and bees traveling long distances is never said.",
-        },
-      ],
-      answer: "Deserts, often seen as lifeless, can burst into life after a rare heavy rain.",
-      checkIn: {
+      right: 1,
+      why: "The text starts with the old view of bats, then turns to its real point: bats help farmers by eating crop-damaging insects. The first choice is the view the text argues against, **The old view** trap, and bat houses are only one detail, the **Too narrow** trap.",
+      twin: {
         text: "Which choice best states the main idea of the text?",
         passage:
-          "Many people think of bats as dirty pests. In fact, many bats help farmers: a single bat can eat hundreds of insects in an hour, including beetles and moths that damage crops. Some farmers now put up bat houses to invite bats onto their land.",
+          "Spiders are often seen as something to sweep away. Yet the spiders in a typical house catch flies, mosquitoes and other pests that can spread germs. Some scientists suggest leaving the harmless ones alone.",
         choices: [
-          "Bats are dirty pests that farmers should keep away.",
-          "Bats, often seen as pests, help farmers by eating insects that damage crops.",
-          "Some farmers put up bat houses on their land.",
-          "Many animals help people in surprising ways.",
+          "Some scientists suggest leaving spiders alone.",
+          "Insects of many kinds live inside homes.",
+          "Spiders are pests that should be swept out of homes.",
+          "House spiders, often swept away, help by catching pests that can spread germs.",
         ],
-        right: 1,
-        why: "The text starts with the old view of bats, then turns to its real point: bats help farmers by eating crop-damaging insects. The first choice is the view the text argues against, **The old view** trap, and bat houses are only one detail, the **Too narrow** trap.",
-        twin: {
-          text: "Which choice best states the main idea of the text?",
-          passage:
-            "Spiders are often seen as something to sweep away. Yet the spiders in a typical house catch flies, mosquitoes and other pests that can spread germs. Some scientists suggest leaving the harmless ones alone.",
-          choices: [
-            "Some scientists suggest leaving spiders alone.",
-            "Insects of many kinds live inside homes.",
-            "Spiders are pests that should be swept out of homes.",
-            "House spiders, often swept away, help by catching pests that can spread germs.",
-          ],
-          right: 3,
-          why: "The text opens with the usual view, then turns: house spiders catch pests that spread germs. Sweeping spiders out is the view the text pushes back on, **The old view** trap, and the scientists' advice is one detail, the **Too narrow** trap.",
-        },
+        right: 3,
+        why: "The text opens with the usual view, then turns: house spiders catch pests that spread germs. Sweeping spiders out is the view the text pushes back on, **The old view** trap, and the scientists' advice is one detail, the **Too narrow** trap.",
       },
     },
     {
-      title: "A story's point",
+      text: "Which choice best states the main idea of the text?",
       passage:
-        "Mara had practiced the piano piece every night for a month. When she sat down on stage, her hands shook and the first notes came out too soft. Then she heard her grandmother humming from the front row, the same tune they sang together in the kitchen, and her playing grew steady and full.",
-      problem: "Which choice best states the main idea of the text?",
+        "Leo had never ridden a bike without training wheels. On his first try, he wobbled and fell twice. Then his older sister ran beside him, one hand on the back of his seat, and told him to look ahead instead of down. By the end of the street, he was riding on his own, and she had already let go.",
       choices: [
-        "Mara practiced the piano every night for a month.",
-        "Hearing her grandmother's familiar humming helps Mara overcome her nerves on stage.",
-        "Mara's grandmother is a better musician than Mara is.",
-        "Performing in public frightens most young musicians.",
+        "Leo fell off his bike twice on his first try.",
+        "Learning to ride a bike is hard for most children.",
+        "With his sister's help and advice, Leo learns to ride on his own.",
+        "Leo's sister is a faster rider than Leo is.",
       ],
-      right: 1,
-      steps: [
-        { say: "Read the whole text. Mara starts out nervous and ends up playing well." },
-        {
-          say: "Find what the story builds to. After **Then**, her grandmother's humming changes how she plays.",
-        },
-        {
-          say: "Say it in about ten words: her grandmother's humming turns Mara's fear into calm.",
-        },
-        {
-          say: "Match it. The choice about the humming helping her overcome her nerves covers the start and the end. Practicing is one detail, most young musicians is too broad, and a better musician is never said.",
-        },
-      ],
-      answer: "Hearing her grandmother's familiar humming helps Mara overcome her nerves on stage.",
-      tryFrom: 2,
-      checkIn: {
+      right: 2,
+      why: "The story moves from Leo falling to Leo riding alone, and his sister's help is what changes things. The falls are one detail, the **Too narrow** trap, and most children goes beyond this one story, the **Too broad** trap.",
+      twin: {
         text: "Which choice best states the main idea of the text?",
         passage:
-          "Leo had never ridden a bike without training wheels. On his first try, he wobbled and fell twice. Then his older sister ran beside him, one hand on the back of his seat, and told him to look ahead instead of down. By the end of the street, he was riding on his own, and she had already let go.",
+          "Priya dreaded giving her speech in front of the class. Her voice cracked on the first line, and she lost her place. Then she spotted her best friend in the back row giving a thumbs-up, took a breath, and finished the speech clearly.",
         choices: [
-          "Leo fell off his bike twice on his first try.",
-          "Learning to ride a bike is hard for most children.",
-          "With his sister's help and advice, Leo learns to ride on his own.",
-          "Leo's sister is a faster rider than Leo is.",
+          "A friend's quiet encouragement helps Priya get through her speech.",
+          "Priya's voice cracked on the first line of her speech.",
+          "Most students are afraid of speaking in front of a class.",
+          "Priya's best friend is a better speaker than Priya is.",
         ],
-        right: 2,
-        why: "The story moves from Leo falling to Leo riding alone, and his sister's help is what changes things. The falls are one detail, the **Too narrow** trap, and most children goes beyond this one story, the **Too broad** trap.",
-        twin: {
-          text: "Which choice best states the main idea of the text?",
-          passage:
-            "Priya dreaded giving her speech in front of the class. Her voice cracked on the first line, and she lost her place. Then she spotted her best friend in the back row giving a thumbs-up, took a breath, and finished the speech clearly.",
-          choices: [
-            "A friend's quiet encouragement helps Priya get through her speech.",
-            "Priya's voice cracked on the first line of her speech.",
-            "Most students are afraid of speaking in front of a class.",
-            "Priya's best friend is a better speaker than Priya is.",
-          ],
-          right: 0,
-          why: "The story turns when Priya sees her friend's thumbs-up and finishes clearly, so the point is the friend's encouragement. The cracked voice is one detail, the **Too narrow** trap, and most students goes beyond the story, the **Too broad** trap.",
-        },
+        right: 0,
+        why: "The story turns when Priya sees her friend's thumbs-up and finishes clearly, so the point is the friend's encouragement. The cracked voice is one detail, the **Too narrow** trap, and most students goes beyond the story, the **Too broad** trap.",
       },
     },
   ],
@@ -166,19 +107,6 @@ const lesson: Lesson = {
       "Check it: does every other sentence support it? If so, that is the main idea.",
       "No turn word? The tip does not help there. Look for the sentence the others explain, often the first or the last.",
     ],
-  },
-  check: {
-    passage:
-      "Octopuses are known for their eight arms, but the arms do more than grab. Each arm holds a large share of the animal's nerve cells, so an arm can taste, touch and even reach for food on its own while the brain handles other tasks.",
-    text: "Which choice best states the main idea of the text?",
-    choices: [
-      "Octopuses have eight arms.",
-      "Octopuses are the smartest animals in the ocean.",
-      "Octopus arms hold so many nerve cells that they can act partly on their own.",
-      "An octopus arm can taste food.",
-    ],
-    right: 2,
-    why: "After the turn word but, the text explains that the arms hold many nerve cells and can act on their own. That covers the whole text. Eight arms is the setup, tasting food is one detail (too narrow), and smartest animals is never claimed (too broad).",
   },
   quiz: [
     {

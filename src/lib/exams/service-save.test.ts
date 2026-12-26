@@ -14,6 +14,8 @@ const store = vi.hoisted(() => ({
   loadForm: vi.fn(),
 }));
 const questions = vi.hoisted(() => ({ loadExamQuestions: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     throw new Error("no database in tests");
@@ -194,6 +196,27 @@ describe("a submit", () => {
     expect(rows.find((r: { question_id: string }) => r.question_id === Q1)).toMatchObject({
       answer: "B",
     });
+  });
+
+  it("grades the answer given last when another device changed it since (reliability A9)", async () => {
+    // this tab still holds A, given at 3:01; the phone saved B, given at 3:05
+    store.readResponses.mockResolvedValue([
+      { ...graded("B"), is_correct: null, answered_at: "2026-12-12T15:05:00+00:00" },
+    ]);
+    store.saveOpenAnswers.mockResolvedValue({ state: "saved", saved: 1 });
+    const send = (at: string) =>
+      submitModule({
+        studentId: "student",
+        userId: null,
+        sittingId: sitting.id,
+        module: "rw1",
+        answers: [{ ...answer(Q1, "A"), answeredAt: at }],
+        now: NOW,
+      });
+    await expect(send("2026-12-12T15:01:00.000Z")).rejects.toThrow("stop after grading");
+    expect(store.writeResponses.mock.calls[0][1][0]).toMatchObject({ answer: "B" });
+    await expect(send("2026-12-12T15:06:00.000Z")).rejects.toThrow("stop after grading");
+    expect(store.writeResponses.mock.calls[1][1][0]).toMatchObject({ answer: "A" });
   });
 
   it("lays nothing over when another tab closed the module meanwhile", async () => {

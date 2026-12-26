@@ -22,6 +22,13 @@ import { studentSettings } from "@/lib/portal/student-settings";
 import { StudentModeScript } from "./_portal/StudentModeScript";
 import { quizGuardOff } from "@/lib/integrity/guard-off";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
+import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
+import { actionSawVerdicts } from "@/app/learn/question-ask-actions";
+import type { AiPart } from "@/lib/ai/parts";
+import { partsFor } from "@/lib/ai/switches";
+import { verdictsFor, type Verdict } from "@/lib/question-ask/doubts";
+import { hasFullTutor } from "@/lib/question-ask/model";
+import { RemixOn } from "@/components/learn/remix/remix-on";
 
 // The portal fills the whole screen of a phone, under the status bar and round the home line, so
 // that its bottom bar can keep clear of them itself (env(safe-area-inset-bottom)).
@@ -30,6 +37,37 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
+
+/** What every quiz inside is told: the account's guard, and what the server has switched on. */
+const quizzesTold = (guardOff: boolean, { has, voice, verdicts }: Told, page: React.ReactNode) => (
+  <QuizGuardOff off={guardOff}>
+    <AskBarOn
+      on={has.has("tutor")}
+      voice={voice}
+      work={has.has("work")}
+      verdicts={verdicts}
+      onSaw={actionSawVerdicts}
+    >
+      <RemixOn on={has.has("remix")}>{page}</RemixOn>
+    </AskBarOn>
+  </QuizGuardOff>
+);
+
+type Told = { has: ReadonlySet<AiPart>; voice: boolean; verdicts: Verdict[] };
+/** The AI parts this student has (/admin/ai). Their plan is read only while talking is on, and what was
+ *  decided about an answer they doubted only while the tutor is. */
+async function aiFor(clerkId: string): Promise<Told> {
+  const has = await partsFor(clerkId);
+  const [voice, verdicts] = await Promise.all([
+    has.has("voice") &&
+      getPlan(clerkId).then(
+        (p) => hasFullTutor(p.planId),
+        () => false
+      ),
+    has.has("tutor") ? verdictsFor(clerkId) : [],
+  ]);
+  return { has, voice, verdicts };
+}
 
 const TAUGHT_PLANS = ["cohort", "private-10", "private-20"] as const;
 
@@ -43,6 +81,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
   const settings = studentSettings(userId);
   // an account the quiz lets off its screenshot guard (guard-off.ts), read beside the account
   const guardOff = quizGuardOff(userId);
+  const ai = aiFor(userId);
   const row = await accountRow(userId);
   const mode = async () => <StudentModeScript dark={startsDark(null, (await settings)?.prefs)} />;
   const user = row
@@ -66,14 +105,14 @@ export default async function StudentDashboardLayout({ children }: { children: R
       <>
         {await mode()}
         <ViewAsBanner />
-        <QuizGuardOff off={await guardOff}>{children}</QuizGuardOff>
+        {quizzesTold(await guardOff, await ai, children)}
       </>
     );
   }
 
   // No row yet (first-time visitor before sync-user fires) — let
   // the page handle that case (it'll likely redirect to /onboarding).
-  // Free, Practice and Pro students go straight in (founder, 2026-11-13). Only a student on a taught plan
+  // Free and Pro students go straight in (founder, 2026-11-13). Only a student on a taught plan
   // (the cohort or private tutoring) is asked for the questionnaire first.
   if (user && user.onboarding_completed_at === null) {
     const plan = await getPlan(userId);
@@ -88,7 +127,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
     <>
       {await mode()}
       <ViewAsBanner />
-      <QuizGuardOff off={await guardOff}>{children}</QuizGuardOff>
+      {quizzesTold(await guardOff, await ai, children)}
     </>
   );
 }

@@ -5,6 +5,8 @@
 //
 // Pure types, safe on the client and the server.
 
+import type { Level72 } from "@/lib/play/types";
+
 export type Activity =
   | "set" // a skill set: 8 questions on one of the 72 skills
   | "daily" // the Daily 10
@@ -14,8 +16,8 @@ export type Activity =
   | "strategy" // a strategy quiz (the compass), at most five questions
   | "review"; // reviewing mistakes
 
-/** The portal's four levels: 0 Not started, 1 Learning, 2 Understanding, 3 Proficient. */
-export type Level = 0 | 1 | 2 | 3;
+/** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+export type Level = Level72;
 
 export type EndAnswer = {
   ok: boolean;
@@ -23,6 +25,8 @@ export type EndAnswer = {
   rescued?: boolean;
   /** A spaced review of a skill that was due (Daily 10). */
   review?: boolean;
+  /** When they last answered it before, if that was a miss: the row shows that day beside today (ThenNow.tsx). */
+  missedAt?: string;
   /** The skill it came from (Daily 10, endless across a domain or section, review). */
   skill?: string;
   /** Seconds spent (time trials; also kept for others). */
@@ -51,19 +55,19 @@ export type EndView = {
    *  stays (play/server/unpaid-coins.ts banks them later). */
   unpaid?: boolean;
 
-  /** Skill set: the skill's level before and after (the level-up plays when to > from). */
+  /** Skill set: the skill's level before and after (its card changes metal when they differ). */
   level?: { skill: string; from: Level; to: Level };
   /** Daily 10: each skill that moved, up or down. */
   moves?: { skill: string; from: Level; to: Level }[];
-  /** Daily 10 and challenge: days in a row, with today, and the best. */
-  streak?: { days: number; best: number };
+  /** The streak with today in it: always on the Daily 10, else on the task that keeps today. */
+  streak?: { days: number };
   /** Endless: right answers in the run, the best run before it, and whether this one beat it. */
   endless?: { run: number; best: number; newBest: boolean; hearts: number };
   /** Time trial: pace and accuracy. Seconds are whole seconds. */
   trial?: {
     kind: "skill" | "domain" | "section";
     round: number;
-    /** This round's time as a share of the real SAT time (1.25 down to 0.75). */
+    /** This round's time as a share of the real SAT time (1, 0.9 or 0.8). */
     multiplier: number;
     /** The next round's share. */
     next: number;
@@ -80,7 +84,7 @@ export type EndView = {
     held: boolean;
     timeUp: boolean;
   };
-  /** Challenge: the multiplier before and after today, and the streak of days. */
+  /** Challenge: the multiplier before and after today. */
   challenge?: { before: number; after: number };
   /** Challenge: each question beside everyone who played it today (challenge-results.ts). */
   results?: ChallengeResultView[];
@@ -101,8 +105,14 @@ export type ChallengeResultView = {
   } | null;
 };
 
+/** A step onto something with a name: the day's next task, or the next skill. */
+export type NextStep = { name: string; minutes?: number; go(): void };
+
 /** What the ending's buttons do. The player passes only the ones that apply. */
 export type EndActions = {
+  /** What is next on the student's day: the main button of nearly every ending. Null when nothing is
+   *  left; left out, the player works it out from the account (nextTask.ts). */
+  next?: NextStep | null;
   /** Back to where the activity was started (the skill page, Homework, the Library). */
   done(): void;
   /** The same activity again (another set, another endless run, the next trial round). */
@@ -113,6 +123,6 @@ export type EndActions = {
   lesson?(): void;
   /** A skill set on this skill (from a strategy quiz or a review). */
   practice?(): void;
-  /** The next skill in the Library. */
-  nextSkill?(): void;
+  /** Another skill of the same section to work on. */
+  nextSkill?: NextStep;
 };

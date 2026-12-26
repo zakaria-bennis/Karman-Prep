@@ -129,10 +129,10 @@ describe("said before paying", () => {
     );
   });
 
-  it("names both plans, in the plural, when two bill", async () => {
+  it("names Pro once when an old Practice subscription bills beside it", async () => {
     m.subs = [pro(), { ...pro("sub_practice"), plan_id: "practice" }];
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
-      "Your Pro and Practice plans end once this is paid, so you won't be billed for them again. The Cohort includes everything in them. Any time left on them isn't refunded."
+      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
     );
   });
 
@@ -187,6 +187,16 @@ describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
     if (real) m.retrieve.mockImplementation(real);
     await endPlanOrAlert(STUDENT, SEAT);
     expect(m.cancel).toHaveBeenCalledTimes(1);
+    expect(m.alert).not.toHaveBeenCalled();
+  });
+
+  it("a cancel Stripe refuses once and then makes sends no email at all", async () => {
+    retryWait.ms = () => 0;
+    m.subs = [pro()];
+    const busy = Object.assign(new Error("Synthetic 503"), { statusCode: 503 });
+    m.cancel.mockRejectedValueOnce(busy);
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.cancel).toHaveBeenCalledTimes(2);
     expect(m.alert).not.toHaveBeenCalled();
   });
 

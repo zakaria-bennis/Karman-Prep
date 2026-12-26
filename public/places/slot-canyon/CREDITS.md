@@ -1,0 +1,2 @@
+- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03 and 04 and Rock Face 03 (surfaces with their own relief), Gravelly Sand; Namaqualand Rocks 01, Namaqualand Boulders 01, Namaqualand Stones 01. The winding of the passage is our own.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 43d Clear (Pure Sky), Qwantani Dusk 2 (Pure Sky).

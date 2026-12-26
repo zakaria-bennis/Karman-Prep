@@ -1,6 +1,6 @@
 "use client";
 
-// What a Free or Practice student sees under Settings, Guarantee (founder, 2026-12-19).
+// What a student on Free, or on Pro from a school or a tutor sees under Settings, Guarantee (founder, 2026-12-19).
 // It copies the screen a student sees when they open their scores online (founder's own
 // screenshot, 2026-12-19): the top bar with "Hi, name", the blue band "Your Latest Test" with the
 // sitting and the test day, and the white card on it: TOTAL SCORE with the big number at the left,
@@ -94,7 +94,7 @@ export function GoChip() {
     const t = window.setInterval(() => setN((x) => (x + 1) % PROGRAMS.length), 3000);
     return () => window.clearInterval(t);
   }, []);
-  // a Free or Practice student; the design page shows it beside the advertisement (?gstate=sell)
+  // a student on Free, or on Pro from a school or a tutor; the design page shows it beside the advertisement (?gstate=sell)
   const real = usePortalData();
   const asked = useSearchParams()?.get("gstate") === "sell";
   if (real ? !sellsGuarantee(real) : !asked) return null;

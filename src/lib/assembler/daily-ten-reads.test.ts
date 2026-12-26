@@ -69,7 +69,7 @@ describe("the Daily 10's start", () => {
       runs: Promise.resolve([]),
       saved: Promise.resolve(new Map()),
     };
-    const opened = await openDailyTenRun("student", "America/Chicago", reads);
+    const opened = await openDailyTenRun("student", reads);
     expect(opened.run).toEqual({ id: "run-today" });
     expect(opened.view).toEqual({ runId: "run-today" });
     // no second read of every answer
@@ -80,7 +80,7 @@ describe("the Daily 10's start", () => {
   it("with today's ten saved and no reads given, never reads every answer", async () => {
     m.saved = { id: "run-today" };
     m.started.mockClear();
-    const opened = await openDailyTenRun("student", "America/Chicago");
+    const opened = await openDailyTenRun("student");
     expect(opened.run).toEqual({ id: "run-today" });
     await new Promise((r) => setTimeout(r, 0));
     expect(m.started).not.toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe("the Daily 10's start", () => {
       runs: Promise.resolve([]),
       saved: Promise.resolve(new Map()),
     };
-    const opened = await openDailyTenRun("student", "America/Chicago", reads as never);
+    const opened = await openDailyTenRun("student", reads as never);
     expect(opened.run).toMatchObject({ id: "run-new" });
     expect(m2.insertRun).toHaveBeenCalledTimes(1);
     expect(quiet).toHaveBeenCalledWith(
@@ -104,6 +104,28 @@ describe("the Daily 10's start", () => {
       "a page failed"
     );
     quiet.mockRestore();
+  });
+
+  it("is one a day by Central time, whatever zone the phone is in (reliability A7)", async () => {
+    m.saved = null;
+    m2.insertRun.mockClear();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const reads = {
+      practice: Promise.resolve([]),
+      runs: Promise.resolve([]),
+      saved: Promise.resolve(new Map()),
+    };
+    // 9 pm Central on December 11: already December 12 in Europe
+    for (const at of ["2026-12-12T03:00:00Z", "2026-12-12T05:59:00Z", "2026-12-12T06:01:00Z"]) {
+      vi.setSystemTime(new Date(at));
+      await openDailyTenRun("student", reads);
+    }
+    vi.useRealTimers();
+    expect(m2.insertRun.mock.calls.map(([r]) => (r as { runKey: string }).runKey)).toEqual([
+      "daily-ten:2026-12-11",
+      "daily-ten:2026-12-11",
+      "daily-ten:2026-12-12",
+    ]);
   });
 
   it("fails, never saves a short ten, when skills of a section share one question's family", async () => {
@@ -117,7 +139,7 @@ describe("the Daily 10's start", () => {
       runs: Promise.resolve([]),
       saved: Promise.resolve(new Map()),
     };
-    await expect(openDailyTenRun("student", "America/Chicago", reads)).rejects.toThrow(
+    await expect(openDailyTenRun("student", reads)).rejects.toThrow(
       "The Daily 10 is short of questions"
     );
     expect(m2.insertRun).not.toHaveBeenCalled();
@@ -142,7 +164,7 @@ describe("the Daily 10's start", () => {
       runs: Promise.resolve([]),
       saved: Promise.resolve(new Map()),
     };
-    await openDailyTenRun("student", "America/Chicago", reads);
+    await openDailyTenRun("student", reads);
     expect(warn).toHaveBeenCalledWith("[daily 10] cache fall-over reason=short-ten");
     const saved = m2.insertRun.mock.calls[0][0] as {
       form: { sections: { questionIds: string[] }[] };

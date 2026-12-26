@@ -1,0 +1,238 @@
+/* Schedule (Schedule.tsx): seven days side by side, as the week on the student's Homework; stacked on
+   a phone. A Private session is blue, a class green. */
+.board {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* before the tutor's clock is known */
+.blank {
+  min-height: calc(var(--win-h, 100dvh) - 104px);
+}
+
+.board > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.board > header h2 {
+  min-width: 168px;
+  text-align: center;
+}
+
+.board > header p {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.back {
+  margin-left: auto;
+}
+
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  transition:
+    background 0.2s var(--out),
+    transform 0.15s var(--out);
+}
+
+.arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrow:disabled {
+  opacity: 0.3;
+}
+
+.arrow:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  /* down to the foot of the screen, as the student's week */
+  min-height: max(420px, calc(var(--win-h, 100dvh) - 190px));
+}
+
+.week[data-empty] {
+  min-height: 0;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 16px;
+}
+
+.day[data-today] {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.day h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.day h3 span {
+  font: 400 20px/1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.board .slot {
+  --kind: #2f8bff;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 72px;
+  align-content: start;
+  padding: 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 36%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.board .slot[data-kind="class"] {
+  --kind: #22c36b;
+}
+
+/* held, with nothing left to do about it */
+.board .slot[data-past] {
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+}
+
+.slot small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.slot b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.slot em {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border-radius: 13px;
+  background: rgb(10 12 34 / 0.44);
+  color: #fffdf8;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---- the sheet ---- */
+.when {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.ends {
+  display: grid;
+  gap: 8px;
+}
+
+.ends > * {
+  width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  .board .slot:hover {
+    background: color-mix(in srgb, var(--kind) 50%, transparent);
+  }
+}
+
+@media (max-width: 959px) {
+  .board {
+    padding: 12px;
+  }
+
+  .board > header h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .board > header p {
+    flex: 1 1 100%;
+    order: 1;
+    margin: 0;
+    text-align: center;
+  }
+
+  .back {
+    flex: 1 1 100%;
+    order: 2;
+    margin: 4px 0 0;
+  }
+
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .day {
+    padding: 0;
+  }
+
+  .day[data-today] {
+    padding: 0 8px 8px;
+  }
+
+  .day[data-none]:not([data-today]) {
+    display: none;
+  }
+
+  .day h3 {
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 4px 4px;
+  }
+
+  .day h3 span {
+    order: -1;
+  }
+
+  .board .slot {
+    min-height: 64px;
+  }
+}

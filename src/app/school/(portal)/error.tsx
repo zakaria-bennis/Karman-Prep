@@ -6,7 +6,6 @@ import s from "../_portal/school.module.css";
 export default function SchoolError({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className={s.page}>
-      <div className={s.head} />
       <ErrorPanel reset={reset} />
     </div>
   );

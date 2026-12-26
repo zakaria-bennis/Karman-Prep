@@ -3,7 +3,7 @@
 // skills as the Library's own ring. Only the state mark is drawn here. Practice time is the student's
 // own Progress graph (StudyTime.tsx).
 import { Meter } from "@/components/portal-kit/kit";
-import { LevelKey, LevelRing } from "@/components/portal-kit/levels";
+import { LEVELS, LevelKey, LevelRing, TOP } from "@/components/portal-kit/levels";
 import type { ChildView } from "@/lib/parent/view";
 import styles from "./styles";
 
@@ -34,37 +34,21 @@ export function ScoreRoad({
   );
 }
 
-/** One plain fact in the bar's own space (the first exam with no official start, or the start when
- *  it carries no points target): no bar and no gain, since there is no target to measure toward, and
- *  the card keeps its size. */
-export function RoadFact({ name, value }: { name: string; value: number }) {
-  return (
-    <div className={styles.road}>
-      <span className={styles.roadSpace} aria-hidden="true" />
-      <p className={styles.roadEnds}>
-        <span>
-          {name} <b>{value}</b>
-        </span>
-      </p>
-    </div>
-  );
-}
-
 /** How many of the 72 skills sit at each level, Not started first. */
 export function levelsOf(child: ChildView): number[] {
-  const levels = [0, 0, 0, 0];
+  const levels = LEVELS.map(() => 0);
   for (const s of child.skills) s.levels.forEach((n, i) => (levels[i] += n));
   return levels;
 }
 
-/** The 72 skills as the Library's ring, Proficient in the middle, with its key. */
+/** The 72 skills as the Library's ring, Platinum in the middle, with its key. */
 export function SkillRing({ child }: { child: ChildView }) {
   const levels = levelsOf(child);
   return (
     <div className={styles.skillRing}>
       <LevelRing counts={levels}>
-        <b>{levels[3]}</b>
-        Proficient
+        <b>{levels[TOP]}</b>
+        Platinum
       </LevelRing>
       <LevelKey counts={levels} />
     </div>

@@ -18,13 +18,13 @@ import { DAILY_EMAIL_TIMES, isTimeZone } from "@/lib/parent/daily-email-schedule
 import { saveDailyEmailChoice, saveParentTimeZone } from "@/lib/parent/daily-email-settings";
 import { claimWithCode } from "@/lib/parent/invites";
 import { LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/parent-invite-model";
-import { parentMessagesToday, postFamilyMessage, saveAlertPrefs } from "@/lib/parent/messages";
 import {
-  assistantMayRead,
-  KIND_LABEL,
-  NEEDS_SESSION,
-  sendMessageInput,
-} from "@/lib/parent/messages-model";
+  markStaffRead,
+  parentMessagesToday,
+  postFamilyMessage,
+  saveAlertPrefs,
+} from "@/lib/parent/messages";
+import { assistantMayRead, NEEDS_SESSION, sendMessageInput } from "@/lib/parent/messages-model";
 import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
@@ -205,7 +205,22 @@ export async function saveAlertsAction(input: {
   return { ok: true, text: "Saved" };
 }
 
-/** A parent writes to the tutor and the team, or asks to miss, move or book a session. */
+/** The team's answers about this student were shown to the parent: they stop counting as unread. An admin
+ *  viewing as the parent reads without marking. */
+export async function markReadAction(id: string): Promise<{ ok: boolean }> {
+  const ctx = await requireParentContext();
+  const child = viewingAs(ctx) ? null : ownChild(ctx, id);
+  if (!child) return { ok: false };
+  try {
+    await markStaffRead(ctx.viewer.userId, child.id);
+  } catch (error) {
+    console.error("[parent] messages could not be marked read", error);
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
+/** A parent writes to the tutor and the team, or says a class will be missed. */
 export async function sendMessageAction(input: {
   studentId: string;
   kind: string;
@@ -229,8 +244,14 @@ export async function sendMessageAction(input: {
   let sessionStartsAt: string | null = null;
   if (parsed.data.sessionId) {
     // Only a session of this child that hasn't ended yet.
-    const { upcoming } = await sessionsFor(untypedAdmin(), child, new Date());
-    const session = upcoming.find((s) => s.id === parsed.data.sessionId);
+    const sessions = await sessionsFor(untypedAdmin(), child, new Date()).catch(
+      (error: unknown) => {
+        console.error("[parent] sessions could not be read", error);
+        return null;
+      }
+    );
+    if (!sessions) return { ok: false, text: "That didn't send. Try again in a minute." };
+    const session = sessions.upcoming.find((s) => s.id === parsed.data.sessionId);
     if (!session) return { ok: false, text: "That session isn't coming up anymore. Pick another." };
     sessionStartsAt = session.startsAt;
   } else if (NEEDS_SESSION.has(parsed.data.kind)) {
@@ -267,9 +288,6 @@ export async function sendMessageAction(input: {
   }
   return {
     ok: true,
-    text:
-      parsed.data.kind === "message"
-        ? "Sent. We usually answer within a day."
-        : `${KIND_LABEL[parsed.data.kind]}: sent. We'll confirm here.`,
+    text: "Sent. The answer comes in Chat.",
   };
 }

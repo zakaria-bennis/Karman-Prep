@@ -1,284 +1,388 @@
 "use client";
 /*
- * Assign, in three taps: what (the suggested skill comes first), which, and when it is due. The
- * classes it goes to are already picked (the class open, or each of the teacher's classes from
- * Homework), and a teacher with several classes can send one piece of work to all of them at once.
+ * Assign: what, to whom, and by when, with the piece itself beside it, drawn as the students will find
+ * it on their Homework. It opens on the class's weakest skill, the whole class and a week from now, so
+ * the usual assignment is one press.
  */
+import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
+import work from "@/app/dashboard/student/_portal/homework.module.css";
+import { addDays } from "@/lib/student/homework-model";
+import { PIECE_QUESTIONS, dayWords, pieceLine, type PieceKind } from "@/lib/school/piece";
 import { assignWork } from "../actions";
-import Sheet from "./Sheet";
-import { celebrate } from "./Celebrate";
-import { useAct } from "./useAct";
+import { Problem, useAct } from "./act";
+import { levelOf, skillPlaces, stillLearning, type AssignKit, type AssignStart } from "./assignKit";
 import { GO } from "./btn";
-import s from "./school.module.css";
+import Sheet from "./Sheet";
+import { Tray } from "./Tray";
+import { useCalm } from "./useCalm";
 import a from "./assign.module.css";
+import s from "./school.module.css";
 
-export interface AssignClass {
-  id: string;
-  name: string;
-  suggestion: { skillId: string; name: string; why: string } | null;
-}
+// the student's own piece of homework, from their Homework page
+const Item = dynamic(() =>
+  import("@/app/dashboard/student/_portal/HomeworkBits").then((m) => m.Item)
+);
 
-export interface DomainList {
-  id: string;
-  label: string;
-  skills: { id: string; name: string }[];
-}
+const WHAT = [
+  { id: "skill_practice", label: "Skill" },
+  { id: "domain_quiz", label: "Domain quiz" },
+  { id: "full_length_test", label: "Test" },
+] as const;
 
-type Kind = "suggested" | "skill_practice" | "domain_quiz" | "full_length_test";
-
-/** YYYY-MM-DD for a local date. */
-const ymd = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-function dueChoices(now = new Date()) {
-  const add = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
-  // the coming Friday, a full day away at least
-  const toFri = (5 - now.getDay() + 7) % 7 || 7;
-  return [
-    { label: "Tomorrow", value: ymd(add(1)) },
-    {
-      label: toFri <= 1 ? "Next Friday" : "Friday",
-      value: ymd(add(toFri <= 1 ? toFri + 7 : toFri)),
-    },
-    { label: "In a week", value: ymd(add(7)) },
-    { label: "In two weeks", value: ymd(add(14)) },
-  ];
-}
+type Whom = "all" | "learning" | "pick";
 
 export default function AssignSheet({
+  kit,
+  start,
   open,
   onClose,
-  classes,
-  domains,
-  picked,
-  examNote,
-  preset,
 }: {
+  kit: AssignKit;
+  start: AssignStart;
   open: boolean;
   onClose: () => void;
-  classes: AssignClass[];
-  domains: DomainList[];
-  /** Classes picked when it opens. */
-  picked: string[];
-  /** A line about full-length tests (the seat's exam limit), or null. */
-  examNote: string | null;
-  /** Opens on one skill (from a stuck student or the skill map). */
-  preset?: { skillId: string; name: string } | null;
 }) {
-  const { run, pending } = useAct();
-  const one = classes.find((c) => c.id === picked[0] && picked.length === 1);
-  const suggested = preset
-    ? { skillId: preset.skillId, name: preset.name, why: "" }
-    : (one?.suggestion ?? null);
-  const [kind, setKind] = useState<Kind>(suggested ? "suggested" : "skill_practice");
-  const [skill, setSkill] = useState<string | null>(null);
+  const act = useAct();
+  const still = useCalm();
+  const first =
+    kit.classes.find((c) => c.id === start.classId) ??
+    (kit.classes.length === 1 ? kit.classes[0] : undefined);
+  const [to, setTo] = useState<string[]>(first ? [first.id] : kit.classes.map((c) => c.id));
+  const picked = kit.classes.filter((c) => to.includes(c.id));
+  const one = picked.length === 1 ? picked[0] : null;
+  const [kind, setKind] = useState<PieceKind>("skill_practice");
+  const [skill, setSkill] = useState<string | null>(
+    start.skillId ?? (first ?? kit.classes[0])?.suggestions[0]?.skillId ?? null
+  );
   const [domain, setDomain] = useState<string | null>(null);
+  const [whom, setWhom] = useState<Whom>(start.seatIds ? "pick" : "all");
+  const [seats, setSeats] = useState<string[]>(start.seatIds ?? []);
+  const [due, setDue] = useState(addDays(kit.today, 7));
   const [find, setFind] = useState("");
-  const choices = useMemo(() => dueChoices(), []);
-  const [dueOn, setDueOn] = useState(choices[2].value);
-  const [to, setTo] = useState<string[]>(picked);
+  const [sent, setSent] = useState(false);
 
-  const shown = useMemo(() => {
-    const q = find.trim().toLowerCase();
-    return domains
-      .map((d) => ({
-        ...d,
-        skills: q
-          ? d.skills.filter(
-              (k) => k.name.toLowerCase().includes(q) || d.label.toLowerCase().includes(q)
-            )
-          : d.skills,
-      }))
-      .filter((d) => d.skills.length);
-  }, [domains, find]);
+  const places = useMemo(() => skillPlaces(kit.domains), [kit.domains]);
+  const names = useMemo(
+    () => new Map(kit.domains.flatMap((d) => d.skills.map((k) => [k.id, { ...k, math: d.math }]))),
+    [kit.domains]
+  );
+  const everyone = picked.flatMap((c) => c.students);
+  const learning =
+    one && kind === "skill_practice" && skill ? stillLearning(one.students, places.get(skill)) : [];
+  // "still learning it" only says something when it is some of the class
+  const some = learning.length > 0 && one !== null && learning.length < one.students.length;
+  const who: Whom = whom === "learning" && !some ? "all" : one ? whom : "all";
+  const only = who === "all" ? null : who === "learning" ? learning.map((x) => x.seatId) : seats;
 
-  const target =
-    kind === "suggested"
-      ? (suggested?.skillId ?? null)
+  const suggestions = one
+    ? one.suggestions
+    : picked
+        .flatMap((c) =>
+          c.suggestions.slice(0, 1).map((x) => ({ ...x, why: `${c.name}, ${x.why}` }))
+        )
+        .filter((x, i, all) => all.findIndex((y) => y.skillId === x.skillId) === i)
+        .slice(0, 3);
+  // the skill the sheet was opened on leads the list, where it can be seen
+  const opened = start.skillId ? names.get(start.skillId) : undefined;
+  const leading = [
+    ...(opened && !suggestions.some((x) => x.skillId === opened.id)
+      ? [{ skillId: opened.id, name: opened.name, why: undefined }]
+      : []),
+    ...suggestions,
+  ];
+  // so do the students it was opened for, then everyone by name
+  const people = [...(one?.students ?? [])].sort(
+    (x, y) =>
+      Number(start.seatIds?.includes(y.seatId) ?? false) -
+        Number(start.seatIds?.includes(x.seatId) ?? false) || x.name.localeCompare(y.name)
+  );
+  const q = find.trim().toLowerCase();
+  const lists = kit.domains
+    .map((d) => ({
+      ...d,
+      skills: q
+        ? d.skills.filter((k) => `${k.name} ${d.label}`.toLowerCase().includes(q))
+        : d.skills,
+    }))
+    .filter((d) => d.skills.length);
+
+  const target = kind === "skill_practice" ? skill : kind === "domain_quiz" ? domain : null;
+  const ready =
+    to.length > 0 && (kind === "full_length_test" || target !== null) && only?.length !== 0;
+  const title =
+    kind === "full_length_test"
+      ? "Full-length practice test"
       : kind === "skill_practice"
-        ? skill
-        : kind === "domain_quiz"
-          ? domain
-          : null;
-  const ready = to.length > 0 && (kind === "full_length_test" || target !== null) && dueOn;
+        ? `Practice: ${names.get(skill ?? "")?.name ?? "pick a skill"}`
+        : `Domain quiz: ${kit.domains.find((d) => d.id === domain)?.label ?? "pick a Domain"}`;
+  const math =
+    kind === "skill_practice"
+      ? names.get(skill ?? "")?.math
+      : kit.domains.find((d) => d.id === domain)?.math;
+  const tint = kind === "full_length_test" || math === undefined ? "mixed" : math ? "math" : "rw";
+  const count = only?.length ?? everyone.length;
 
-  const submit = () =>
-    run(
+  const send = () =>
+    act.run(
       () =>
         assignWork({
           classIds: to,
-          kind: kind === "suggested" ? "skill_practice" : kind,
+          kind,
           targetId: target,
-          dueOn,
+          dueOn: due,
+          ...(only ? { seatIds: only } : {}),
         }),
       (r) => {
         if (!r.ok) return;
-        celebrate();
-        onClose();
+        setSent(true);
+        window.setTimeout(onClose, 900);
       }
     );
 
+  const skillRow = (id: string, name: string, small?: string) => (
+    <li key={id}>
+      <button
+        type="button"
+        className={a.skill}
+        aria-pressed={skill === id}
+        onClick={() => setSkill(id)}
+      >
+        <CardMark level={levelOf(everyone, places.get(id) ?? 0)} size={26} />
+        <span>
+          {name}
+          {small && <small>{small}</small>}
+        </span>
+      </button>
+    </li>
+  );
+
   return (
     <Sheet open={open} onClose={onClose} title="Assign" wide>
-      {classes.length > 1 && (
-        <fieldset className={a.group}>
-          <legend>To</legend>
-          <div className={s.chips}>
-            {classes.map((c) => {
-              const on = to.includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={s.chip}
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => setTo(on ? to.filter((x) => x !== c.id) : [...to, c.id])}
-                >
-                  {c.name}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      <fieldset className={a.group}>
-        <legend>What</legend>
-        <div className={a.kinds} role="radiogroup" aria-label="What">
-          {suggested && (
-            <button
-              type="button"
-              role="radio"
-              aria-checked={kind === "suggested"}
-              className={a.kind}
-              data-first
-              onClick={() => setKind("suggested")}
-            >
-              <b>{suggested.name}</b>
-              <small>{suggested.why || "A practice set on this skill"}</small>
-            </button>
-          )}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={kind === "skill_practice"}
-            className={a.kind}
-            data-first={!suggested || undefined}
-            onClick={() => setKind("skill_practice")}
-          >
-            <b>A skill</b>
-            <small>A practice set on one of the 72</small>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={kind === "domain_quiz"}
-            className={a.kind}
-            onClick={() => setKind("domain_quiz")}
-          >
-            <b>Domain quiz</b>
-            <small>About 12 questions across a Domain</small>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={kind === "full_length_test"}
-            className={a.kind}
-            onClick={() => setKind("full_length_test")}
-          >
-            <b>Full-length test</b>
-            <small>{examNote ?? "Their next practice SAT"}</small>
-          </button>
+      <div className={a.two}>
+        <div className={a.choose}>
+          <section className={a.group} aria-label="What">
+            <Tray
+              label="What"
+              id="assign-what"
+              options={WHAT}
+              value={kind}
+              onChange={(k) => setKind(k)}
+            />
+            {kind === "skill_practice" && (
+              <>
+                <input
+                  className={s.input}
+                  type="search"
+                  placeholder="Find a skill"
+                  aria-label="Find a skill"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                />
+                <div className={a.list} data-lenis-prevent>
+                  {!q && leading.length > 0 && (
+                    <section>
+                      <h3>Suggested</h3>
+                      <ul>{leading.map((x) => skillRow(x.skillId, x.name, x.why))}</ul>
+                    </section>
+                  )}
+                  {lists.map((d) => (
+                    <section key={d.id}>
+                      <h3>{d.label}</h3>
+                      <ul>{d.skills.map((k) => skillRow(k.id, k.name))}</ul>
+                    </section>
+                  ))}
+                  {!lists.length && <p className={s.note}>No skill by that name</p>}
+                </div>
+              </>
+            )}
+            {kind === "domain_quiz" && (
+              <div className={`${a.list} ${a.whole}`}>
+                <ul>
+                  {kit.domains.map((d) => (
+                    <li key={d.id}>
+                      <button
+                        type="button"
+                        className={a.skill}
+                        aria-pressed={domain === d.id}
+                        onClick={() => setDomain(d.id)}
+                      >
+                        <span>{d.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {kind === "full_length_test" && (
+              <p className={s.says}>
+                Their next full-length practice test.{kit.examNote ? ` ${kit.examNote}.` : ""}
+              </p>
+            )}
+          </section>
         </div>
-      </fieldset>
 
-      {kind === "skill_practice" && (
-        <fieldset className={a.group}>
-          <legend>Which skill</legend>
-          <input
-            className={s.input}
-            type="search"
-            placeholder="Find a skill"
-            aria-label="Find a skill"
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-          />
-          <div className={a.skills}>
-            {shown.map((d) => (
-              <div key={d.id} className={a.domain}>
-                <h3>{d.label}</h3>
-                <div className={s.chips}>
-                  {d.skills.map((k) => (
+        <div className={a.choose}>
+          <section className={a.group}>
+            <h3>To</h3>
+            {kit.classes.length > 1 && (
+              <div className={s.chips}>
+                {kit.classes.map((c) => {
+                  const on = to.includes(c.id);
+                  return (
                     <button
-                      key={k.id}
+                      key={c.id}
                       type="button"
                       className={s.chip}
-                      aria-pressed={skill === k.id}
-                      onClick={() => setSkill(k.id)}
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => {
+                        setTo(on ? to.filter((x) => x !== c.id) : [...to, c.id]);
+                        setSeats([]);
+                        setWhom("all");
+                      }}
                     >
-                      {k.name}
+                      {c.name}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            ))}
-            {!shown.length && <p className={s.note}>No skill has that name.</p>}
-          </div>
-        </fieldset>
-      )}
+            )}
+            {one && one.students.length > 0 && (
+              <Tray
+                label="Who"
+                id="assign-who"
+                options={[
+                  { id: "all", label: "Everyone", count: one.students.length },
+                  ...(some
+                    ? [
+                        {
+                          id: "learning",
+                          label: "Still learning it",
+                          count: learning.length,
+                        } as const,
+                      ]
+                    : []),
+                  { id: "pick", label: "Pick" },
+                ]}
+                value={who}
+                onChange={(w: Whom) => setWhom(w)}
+              />
+            )}
+            {one && who === "pick" && (
+              <div className={`${s.chips} ${a.people}`}>
+                {people.map((x) => {
+                  const on = seats.includes(x.seatId);
+                  return (
+                    <button
+                      key={x.seatId}
+                      type="button"
+                      className={s.chip}
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() =>
+                        setSeats(on ? seats.filter((y) => y !== x.seatId) : [...seats, x.seatId])
+                      }
+                    >
+                      {x.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-      {kind === "domain_quiz" && (
-        <fieldset className={a.group}>
-          <legend>Which Domain</legend>
-          <div className={s.chips}>
-            {domains.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                className={s.chip}
-                aria-pressed={domain === d.id}
-                onClick={() => setDomain(d.id)}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
+          <section className={a.group}>
+            <h3>Due</h3>
+            <div className={a.week}>
+              {Array.from({ length: 7 }, (_, i) => addDays(kit.today, i + 1)).map((day) => {
+                const at = new Date(`${day}T12:00:00Z`);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={a.day}
+                    aria-pressed={due === day}
+                    aria-label={at.toLocaleDateString("en-US", {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                      timeZone: "UTC",
+                    })}
+                    onClick={() => setDue(day)}
+                  >
+                    <small>
+                      {at.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}
+                    </small>
+                    <b>{at.getUTCDate()}</b>
+                  </button>
+                );
+              })}
+            </div>
+            <label className={a.later}>
+              Another day
+              <input
+                type="date"
+                className={s.input}
+                value={due}
+                min={kit.today}
+                onChange={(e) => e.target.value && setDue(e.target.value)}
+              />
+            </label>
+          </section>
 
-      <fieldset className={a.group}>
-        <legend>Due</legend>
-        <div className={s.chips}>
-          {choices.map((c) => (
-            <button
-              key={c.label}
-              type="button"
-              className={s.chip}
-              aria-pressed={dueOn === c.value}
-              onClick={() => setDueOn(c.value)}
+          <section className={a.group}>
+            <h3>What they&apos;ll see</h3>
+            {/* the student's own piece, not a picture of it: it cannot be pressed here */}
+            <motion.div
+              className={`${work.homework} ${a.preview}`}
+              inert
+              animate={sent && !still ? { y: -18, scale: 0.97, opacity: 0 } : { y: 0, opacity: 1 }}
+              transition={still ? STILL : OPEN}
             >
-              {c.label}
-            </button>
-          ))}
-          <label className={a.date}>
-            <span className={a.hidden}>Another day</span>
-            <input
-              type="date"
-              className={s.input}
-              value={dueOn}
-              min={ymd(new Date())}
-              onChange={(e) => e.target.value && setDueOn(e.target.value)}
-            />
-          </label>
-        </div>
-      </fieldset>
+              <ul>
+                <Item
+                  key={`${kind} ${target}`}
+                  work={{
+                    id: "preview",
+                    kind: tint,
+                    sort: "skill",
+                    name: title,
+                    much: pieceLine(PIECE_QUESTIONS[kind], due, kit.today),
+                    state: "todo",
+                  }}
+                  onStart={() => undefined}
+                />
+              </ul>
+            </motion.div>
+          </section>
 
-      <div className={a.foot}>
-        <button type="button" className={GO} disabled={!ready || pending} onClick={submit}>
-          {pending ? "Assigning" : to.length ? "Assign" : "Pick a class"}
-        </button>
+          <div className={a.foot}>
+            <Problem of={act} />
+            <button
+              type="button"
+              className={GO}
+              disabled={!ready || sent}
+              aria-busy={(act.pending && !sent) || undefined}
+              onClick={send}
+            >
+              {sent
+                ? "Assigned"
+                : !to.length
+                  ? "Pick a class"
+                  : target === null && kind !== "full_length_test"
+                    ? kind === "domain_quiz"
+                      ? "Pick a Domain"
+                      : "Pick a skill"
+                    : only?.length === 0
+                      ? "Pick a student"
+                      : `Assign to ${count}, due ${dayWords(due, kit.today)}`}
+            </button>
+          </div>
+        </div>
       </div>
     </Sheet>
   );

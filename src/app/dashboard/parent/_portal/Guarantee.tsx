@@ -11,9 +11,9 @@
 //      until asked for.
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
-import { Empty, Link, Piece } from "./bits";
+import { Empty, More, Piece } from "./bits";
 import { useChild, useParent } from "./context";
-import { Pill, Stat, glass } from "@/components/portal-kit/kit";
+import { Pill, Stat, glass, kit } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
 import {
   START_STEP,
@@ -21,7 +21,7 @@ import {
   startMissingLine,
   startReviewLineFor,
 } from "@/lib/guarantee/start-words";
-import { scoreOf } from "@/lib/parent/view";
+import { scoreOf, type ChildView } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
 import type { Standing } from "@/lib/pro-guarantee/rules";
 import { PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
@@ -64,29 +64,48 @@ export function alertsOf(
 /** What a claim's state reads as, for the parent. */
 const CLAIM_WORD = { submitted: "In review", paid: "Paid", refused: "Refused" } as const;
 
+/** Where the Pro guarantee stands, in a word. */
+function proState(s: Standing): { word: string; tone: Tone } {
+  if (s.claim)
+    return {
+      word: CLAIM_WORD[s.claim.status],
+      tone: s.claim.status === "paid" ? "good" : s.claim.status === "refused" ? "bad" : "calm",
+    };
+  switch (s.phase) {
+    case "ready":
+      return { word: "Ready", tone: "good" };
+    case "working":
+      return { word: "Working", tone: "calm" };
+    case "no-start":
+    case "review":
+      return { word: "Starts soon", tone: "calm" };
+    case "no-target":
+      return { word: "No target", tone: "calm" };
+    case "lapsed":
+    case "missed":
+    case "closed":
+      return { word: "Ended", tone: "bad" };
+    default:
+      return { word: "Ended", tone: "calm" };
+  }
+}
+
+/** The guarantee in a word, for Home: the state this page opens with. Null without one. */
+export function guaranteeState(
+  child: Pick<ChildView, "guarantee" | "promise" | "pro">
+): { word: string; tone: Tone } | null {
+  if (child.guarantee && child.promise)
+    return { word: STATE_WORD[child.promise.state], tone: STATE_TONE[child.promise.state] };
+  return child.pro ? proState(child.pro) : null;
+}
+
 /* The Pro guarantee, read only: the same standing the student sees in Settings, counted on the
    server from the student's own Daily 10s, exams and subscription. The student sends the reports
    and the claim from their own portal. */
 function ProGuarantee({ s }: { s: Standing }) {
   const W = PRO_WORDS;
   const live = s.phase === "working" || s.phase === "ready" || s.phase === "claimed";
-  const tone: Tone =
-    s.phase === "ready" || s.claim?.status === "paid"
-      ? "good"
-      : s.phase === "lapsed" || s.phase === "missed" || s.phase === "closed"
-        ? "bad"
-        : "calm";
-  const word = s.claim
-    ? CLAIM_WORD[s.claim.status]
-    : s.phase === "ready"
-      ? "Ready"
-      : s.phase === "working"
-        ? "Working"
-        : s.phase === "no-start" || s.phase === "review"
-          ? "Starts soon"
-          : s.phase === "no-target"
-            ? "No target"
-            : "Ended";
+  const { word, tone } = proState(s);
   const say =
     s.phase === "claimed"
       ? s.claim?.status === "refused"
@@ -214,7 +233,7 @@ export function Guarantee() {
                 <p className={styles.startLead}>{startMissingLine(child.firstName)}</p>
                 <p className={styles.foot}>{START_STEP}</p>
               </div>
-              <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
+              <button type="button" className={kit.go} onClick={() => ask({ kind: "message" })}>
                 {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
               </button>
             </>
@@ -269,7 +288,7 @@ export function Guarantee() {
             </li>
           ))}
         </ul>
-        <Link href="/refunds">Terms</Link>
+        <More href="/refunds">Terms</More>
       </details>
     </div>
   );

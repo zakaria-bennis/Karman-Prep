@@ -8,6 +8,8 @@
   --up: var(--p3);
   --down: #c0392b;
   display: grid;
+  /* never wider than the pane: in a narrow column the dates ran to its right edge */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
   padding: calc(var(--pad) + 6px);
@@ -354,6 +356,13 @@
   position: relative;
 }
 
+/* drawn 42px wide on a narrow phone, pressed on 44 */
+.day::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+}
+
 .day[data-today]::after {
   content: "";
   position: absolute;
@@ -377,10 +386,12 @@
   --metal: #c98a0a, #ffe9a3 38%, #f2b632 55%, #a66f00;
   content: "";
   position: absolute;
-  inset: 0;
+  /* the ring keeps to the square; its clear edge is the finger's 44 */
+  inset: -1px;
+  border: 1px solid transparent;
   padding: 3px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--metal));
+  border-radius: calc(var(--r-lens) + 1px);
+  background: linear-gradient(135deg, var(--metal)) padding-box;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -389,7 +400,6 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  pointer-events: none;
 }
 
 .day[data-mark="sat"]::before {
@@ -452,9 +462,7 @@
 }
 
 .streak {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  --flame: 0.55;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -463,13 +471,6 @@
 .streak b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
-}
-
-.streak svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* that day's numbers (two or three), each over what it counts */

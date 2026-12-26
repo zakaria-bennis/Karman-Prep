@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-verb-forms",
-  tests:
-    "Choosing between a full verb and an -ing, to or having form, so that every sentence has a main verb and every list keeps one form.",
   spot: "The choices are one verb in different forms, such as stretches, stretching, to stretch and having stretched.",
-  idea: [
-    "Every sentence needs a **main verb**: a full verb, like guides or guided, that tells what the subject does.",
-    "Forms with **-ing**, to or having cannot be the main verb on their own. They describe something or name an action, but the sentence still needs a real verb.",
-    "Long subjects hide this. A phrase like <i>built of granite</i> only describes the subject, so look past it and ask whether the subject ever gets its verb.",
-    "In a list or a pair, every item takes the **same form**: to plan, to build and to test.",
-  ],
   rules: [
     "Main verb: guides, guided",
     "Never alone: guiding, to guide, having guided",
@@ -39,79 +31,35 @@ const lesson: Lesson = {
       "Already has one: pick a describing form, or match the other items in a list.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Lost subject",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The glass sculpture in the museum's front hall, made by a local artist from more than two thousand pieces of recycled bottles, ______ blue and green light across the floor every afternoon.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["casting", "casts", "to cast", "having cast"],
-      right: 1,
-      steps: [
-        { say: "Find the subject: the glass sculpture." },
-        {
-          say: "Look past the phrase that starts with made. It only describes the sculpture, so it is not the main verb.",
-        },
-        {
-          say: "The sculpture still has no main verb, so the blank needs a **full verb**.",
-        },
-        {
-          say: "Casts is the only full verb. Casting, to cast and having cast cannot be a main verb on their own.",
-        },
-      ],
-      answer: "casts",
-      checkIn: {
+        "The old clock tower in the center of town, built more than a century ago by the town's first mayor, ______ every hour from morning until night.",
+      choices: ["ringing", "to ring", "rings", "having rung"],
+      right: 2,
+      why: "The subject, the old clock tower, still needs its main verb after the long description between the commas. Only rings can do that job. Ringing or to ring leaves the sentence without a main verb, the **Lost subject** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The old clock tower in the center of town, built more than a century ago by the town's first mayor, ______ every hour from morning until night.",
-        choices: ["ringing", "to ring", "rings", "having rung"],
-        right: 2,
-        why: "The subject, the old clock tower, still needs its main verb after the long description between the commas. Only rings can do that job. Ringing or to ring leaves the sentence without a main verb, the **Lost subject** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The new bridge over the river, designed by engineers to stand up to strong winds and floods, ______ two parts of the city that were once an hour apart.",
-          choices: ["linking", "links", "to link", "having linked"],
-          right: 1,
-          why: "The subject, the new bridge, needs a main verb after the description between the commas, and links is the only choice that works. Linking or to link leaves the sentence without one, the **Lost subject** trap.",
-        },
+          "The new bridge over the river, designed by engineers to stand up to strong winds and floods, ______ two parts of the city that were once an hour apart.",
+        choices: ["linking", "links", "to link", "having linked"],
+        right: 1,
+        why: "The subject, the new bridge, needs a main verb after the description between the commas, and links is the only choice that works. Linking or to link leaves the sentence without one, the **Lost subject** trap.",
       },
     },
     {
-      title: "Verb already there",
-      passage:
-        "______ by two hikers in a mountain cave, the paintings show horses and deer drawn in red and black. Scientists think the paintings are at least 20,000 years old.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["They were discovered", "Discovering", "Discovered", "Were discovered"],
-      right: 2,
-      steps: [
-        { say: "Find the subject and its verb: the paintings show." },
-        {
-          say: "The sentence already has its main verb, so the blank needs a describing form, not a second verb.",
-        },
-        { say: "The hikers found the paintings, so the paintings were discovered: discovered." },
-        {
-          say: "They were discovered would join two full sentences with only a comma. Were discovered is a verb with no subject. Discovering would mean the paintings did the finding.",
-        },
-      ],
-      answer: "Discovered",
-      tryFrom: 2,
-      checkIn: {
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      passage: "______ in 1872, Yellowstone was the first national park in the United States.",
+      choices: ["Established", "It was established", "Establishing", "Was established"],
+      right: 0,
+      why: "The sentence already has its subject and verb: Yellowstone was. The opening only needs a describing phrase, Established in 1872. It was established adds a second sentence with no joining word, and Establishing would mean the park did the establishing.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-        passage: "______ in 1872, Yellowstone was the first national park in the United States.",
-        choices: ["Established", "It was established", "Establishing", "Was established"],
-        right: 0,
-        why: "The sentence already has its subject and verb: Yellowstone was. The opening only needs a describing phrase, Established in 1872. It was established adds a second sentence with no joining word, and Establishing would mean the park did the establishing.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "______ by a storm last spring, the old barn is now being rebuilt by volunteers.",
-          choices: ["It was damaged", "Damaging", "Was damaged", "Damaged"],
-          right: 3,
-          why: "The sentence already has its subject and verb: the old barn is being rebuilt. The opening only needs a describing phrase, Damaged by a storm. It was damaged adds a second sentence with no joining word, and Damaging would mean the barn did the damage.",
-        },
+        passage: "______ by a storm last spring, the old barn is now being rebuilt by volunteers.",
+        choices: ["It was damaged", "Damaging", "Was damaged", "Damaged"],
+        right: 3,
+        why: "The sentence already has its subject and verb: the old barn is being rebuilt. The opening only needs a describing phrase, Damaged by a storm. It was damaged adds a second sentence with no joining word, and Damaging would mean the barn did the damage.",
       },
     },
   ],
@@ -137,14 +85,6 @@ const lesson: Lesson = {
       "Read what is left: the subject and the blank.",
       "If what is left is not yet a full sentence, the blank needs a full verb.",
     ],
-  },
-  check: {
-    passage:
-      "To prepare for the camping trip, the students learned to read a compass, to build a small fire, and ______ a tent in under ten minutes.",
-    text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-    choices: ["pitching", "to pitch", "pitches", "having pitched"],
-    right: 1,
-    why: "The sentence already has its main verb, learned, and the blank is the last item in a list: to read, to build, and to pitch. The list needs one form, so to pitch fits. Pitching is the **Broken list** trap. Pitches is a full verb that does not match the students or the list. Having pitched breaks the list too.",
   },
   quiz: [
     {

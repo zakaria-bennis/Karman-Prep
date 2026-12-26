@@ -5,15 +5,19 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
-import type { PlayScope } from "@/lib/play/types";
+import type { PlayScope, TrialScope } from "@/lib/play/types";
+import { skill72 } from "@/lib/skills/ids72";
+import { useLessonPlayer } from "../lesson/useLessonPlayer";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
 import type { Kept } from "./resume";
+import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
+import { forgetWarm } from "./warm";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
@@ -31,27 +35,34 @@ export function preloadPlay() {
 let holder: object | null = null;
 
 export type PlayRequest =
-  | { kind: "set"; skillId: string; skill: string }
+  /** `aim`: the study plan starts it easier or harder than the skill's level would. */
+  | { kind: "set"; skillId: string; skill: string; aim?: "easier" | "harder" }
   | { kind: "daily" }
   | { kind: "endless"; scope: PlayScope }
-  /** Mistakes to review, or (`setId`) a curated review set the tutor sent. */
-  | { kind: "review"; skillId?: string; questionIds?: string[]; setId?: string }
-  | { kind: "trial"; scope: PlayScope }
+  /** Mistakes to review, those of one finished full-length exam (`exam`, the stored exam), or (`setId`) a
+   *  curated review set the tutor sent. */
+  | { kind: "review"; skillId?: string; questionIds?: string[]; exam?: number; setId?: string }
+  | { kind: "trial"; scope: TrialScope }
   | { kind: "challenge"; noWorld?: boolean }
   | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[] }
+  /** A new question like one that was missed (src/lib/remix), from the Mistake Log. */
+  | { kind: "remix"; remixId: string }
   /** The design page (no student signed in): made-up questions, a made-up ending. */
-  | { kind: "demo"; title: string; questions: LocalQuestion[] };
+  | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
+
+/** The design page's placard, with made-up numbers. */
+export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
 
 /** A start page's player: `play(request, startButton)` opens an activity over the portal. */
 export function usePlay(
   actions?: Omit<EndActions, "done">,
-  /** Called when the layer closes; `finished` when the activity reached its ending. */
-  onClosed?: (finished: boolean) => void
+  /** Called when the layer closes; `finished` when the activity reached its ending, else `at` is how far
+   *  into it they were. */
+  onClosed?: (finished: boolean, at?: Begun) => void
 ) {
   const [now, setNow] = useState<{
     request: PlayRequest;
     from: DOMRect | null;
-    intro?: (start: (from?: Element | null) => void) => ReactNode;
     starting?: Opening;
     resume?: Kept;
   } | null>(null);
@@ -72,22 +83,17 @@ export function usePlay(
   // a page that leaves with its layer open lets the others play again
   useEffect(() => release, [release]);
   const play = useCallback(
-    (
-      request: PlayRequest,
-      from?: Element | null,
-      intro?: (start: (from?: Element | null) => void) => ReactNode
-    ) => {
+    (request: PlayRequest, from?: Element | null) => {
       if (!take()) return;
-      // with a start page shown first (intro), nothing starts until its own Start is pressed
       let starting: Opening | undefined;
-      if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
+      if (clerk.ready || !waitsForClerk(request.kind)) {
         speedStart("quiz_start");
         speedStart("quiz_fetch");
         starting = openActivity(request, clerk.who);
         // the layer reports a failure; an unhandled rejection here would only be noise
         starting.catch(() => undefined);
       }
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
+      setNow({ request, from: from?.getBoundingClientRect() ?? null, starting });
     },
     [clerk.ready, clerk.who, take]
   );
@@ -101,26 +107,44 @@ export function usePlay(
     },
     [take]
   );
+  const shut = (finished: boolean, at?: Begun) => {
+    release();
+    // what was made ready was for the student as they were before this
+    if (finished) forgetWarm();
+    setNow(null);
+    onClosed?.(finished, at);
+  };
+  // a tough set's next step is its skill's lesson, opened over the page the set was started from
+  const lesson = useLessonPlayer();
+  const skillId = now && "skillId" in now.request ? now.request.skillId : undefined;
+  const toLesson =
+    skillId && skill72(skillId)
+      ? () => {
+          shut(true);
+          void lesson.open(skillId);
+        }
+      : undefined;
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
-  const layer = now
+  const quiz = now
     ? createPortal(
         <LazyPlayLayer
           key={JSON.stringify(now.request)}
           request={now.request}
           from={now.from}
-          intro={now.intro}
           starting={now.starting}
           resume={now.resume}
-          actions={actions}
-          onClose={(finished) => {
-            release();
-            setNow(null);
-            onClosed?.(finished);
-          }}
+          actions={{ lesson: toLesson, ...actions }}
+          onClose={shut}
         />,
         document.body
       )
     : null;
+  const layer = (
+    <>
+      {quiz}
+      {lesson.layer}
+    </>
+  );
   return {
     layer,
     play,

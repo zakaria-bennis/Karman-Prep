@@ -132,9 +132,12 @@ Lighthouse, mobile:
 - Best practices is 96 everywhere because Clerk's placeholder host does not resolve in the build; on the
   Worker that error should not occur.
 - Home a11y 96: the tutor photos on the turning arc (`.arc-dot`) overlap, so they are smaller tap targets than
-  Lighthouse wants.
-- /program and /private-tutoring LCP 8.9 s: the headline waits in the fog until the page has loaded and its
-  reveal has played (`HeroLab`). The painted reveal is a design choice, so it is left as it is.
+  Lighthouse wants. Since 2026-12-25 phones show one large face at a time instead (`TutorMoon.tsx`).
+- /program and /private-tutoring LCP 8.9 s: fixed 2026-12-23. The headline waited for the page's code; now it plays
+  from the page's styles (`HeroLab`) and is readable about 4 s into a slow 4G load, filmed frame by frame. The same
+  day: fonts for the portals no longer load on public pages (17 preloaded, 560 KB, now 3), the landscape's photograph
+  comes with the page, no black screen before it, and lighter school logos. Pricing went from 1,480 to 860 KB. In
+  Europe Lighthouse still says about 8 s: it times the cookie card, which opens last.
 - /reserve sends a signed-out visitor to `/auth/sign-up`, which robots.txt keeps out of search (SEO 63) and
   which waits on Clerk (TBT).
 - Home performance moved between 60 and 95 across runs on the same build; the middle run is shown.

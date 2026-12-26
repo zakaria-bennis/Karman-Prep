@@ -1,50 +1,217 @@
 "use client";
 
-// Today (a Karman tutor's home): be ready for the next session. The next session on its painted
-// place with the brief one press away, then what needs the tutor (notes owed to parents within the
-// 24 hours the Private page promises, questions students flagged, students slipping), then the
-// rest of the week.
-import { useEffect, useMemo, useState } from "react";
-import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
-import { SLIP_WORDS, noteDue } from "@/lib/tutor-portal/rules";
-import type { TutorSession } from "@/lib/tutor-portal/types";
+// Today, a tutor's home, laid out as the student's Homework is.
+//   The banner   the next session, on the painted place its student sees for it, with a clock
+//                counting down, the skills to teach, and one button (NextBanner.tsx).
+//   The left     a ring that fills as the day's work is done, with what is left inside it, and the
+//                sessions coming after the next one.
+//   The right    what is waiting, the most pressing first (src/lib/tutor-portal/tasks.ts): attendance
+//                to take, statuses to write, messages, flagged questions, homework to confirm, and
+//                anything still to set up. Only the first has the bright button. Under them, students
+//                who are slipping, and at the foot what was finished today.
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import hw from "@/app/dashboard/student/_portal/homework.module.css";
+import { finish, useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { Ticker } from "@/app/dashboard/student/_portal/HomeworkBuddy";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
+import kit from "@/components/portal-kit/kit.module.css";
+import { glass } from "@/components/portal-kit/kit";
+import { useStill } from "@/lib/painting/useStill";
+import { names } from "@/lib/tutor-portal/findings";
+import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { offersFor, tasksOf, type Task } from "@/lib/tutor-portal/tasks";
+import type { TutorSession } from "@/lib/tutor-portal/types";
+import { actionAssign, actionAssignClass } from "./actions";
+import Assign from "./Assign";
+import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Chev, Empty, Head } from "./Bits";
-import { Mark } from "./marks";
-import { NextCard } from "./NextCard";
-import { StartZoom } from "./StartZoom";
+import { markDone, useDoneToday, type DoneTask } from "./doneToday";
 import type { Go } from "./go";
-import { Face, clock, dayIn, dayWord, until, useStudentById, useTutor } from "./tutorData";
+import { NextBanner, type Lesson } from "./NextBanner";
+import { JoinNext } from "./OwnSession";
+import { StartZoom } from "./StartZoom";
+import { TaskIcon } from "./TaskIcon";
+import { DOOR_MS, Face, ago, clock, dayIn, dayWord, useStudentById, useTutor } from "./tutorData";
+import { useFindings } from "./useFindings";
+import s from "./today.module.css";
 import t from "./tutor.module.css";
 
-/** Ten minutes before, the door opens. */
-const DOOR_MS = 10 * 60_000;
+const NOBODY: string[] = [];
+/** The session is the main thing this long before it. */
+const SOON_MS = 2 * 3_600_000;
 
-function useNow(every = 30_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), every);
-    return () => window.clearInterval(id);
-  }, [every]);
-  return now;
+/** What a task is called on its row, and once it is done. */
+function wordsOf(task: Task, now: number): { name: string; line: string } {
+  switch (task.kind) {
+    case "attend":
+      return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
+    case "status":
+      return {
+        name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
+        line: `Session ${dayIn(task.session.start, now)}`,
+      };
+    case "chat":
+      return { name: `${task.student.first} wrote`, line: task.chat.last };
+    case "flag":
+      return {
+        name: `${task.student.first} flagged a question`,
+        line: task.flag.note || ago(task.flag.at, now),
+      };
+    case "homework":
+      return {
+        name: `Homework for ${task.who}`,
+        line: `${names(task.skills.map((k) => k.name))}, due ${dayIn(`${task.dueOn}T12:00:00`, now)}`,
+      };
+    case "setup":
+      return task.what === "calendar"
+        ? { name: "Connect your calendar", line: "Students book the times open on it." }
+        : { name: "Set up payouts", line: "So your pay reaches your bank." };
+  }
 }
 
-export function SessionRow({ s, onGo, now }: { s: TutorSession; onGo: Go; now: number }) {
+const DO: Record<Task["kind"], string> = {
+  attend: "Take",
+  status: "Write",
+  chat: "Reply",
+  flag: "Open",
+  homework: "Assign",
+  setup: "Set up",
+};
+
+function Row({
+  task,
+  first,
+  busy,
+  problem,
+  now,
+  onDo,
+  onChange,
+  hold,
+}: {
+  task: Task;
+  /** The most pressing one has the bright button. */
+  first: boolean;
+  busy: boolean;
+  problem: string | null;
+  now: number;
+  onDo: () => void;
+  onChange?: () => void;
+  hold: (el: HTMLDivElement | null) => void;
+}) {
+  const { name, line } = wordsOf(task, now);
+  // an outside tutor's status is already written
+  const word = task.kind === "status" && task.session.kind === "own" ? "Review" : DO[task.kind];
+  return (
+    <li data-in>
+      <div
+        ref={hold}
+        className={`${hw.work} ${s.task}`}
+        data-task={task.kind}
+        data-two={onChange ? "" : undefined}
+      >
+        <TaskIcon kind={task.kind === "setup" ? task.what : task.kind} />
+        <span>
+          <b>{name}</b>
+          <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+        </span>
+        {task.kind === "status" && task.session.kind !== "own" && (
+          <em className={s.left} data-late={task.left < 0 || undefined}>
+            {task.left < 0 ? "Late" : `${Math.max(1, Math.round(task.left / 3_600_000))}h left`}
+          </em>
+        )}
+        {task.kind === "chat" && task.chat.count > 1 && (
+          <em className={s.left}>{task.chat.count} new</em>
+        )}
+        <div className={s.taskGo}>
+          {onChange && (
+            <button type="button" className={kit.quiet} disabled={busy} onClick={onChange}>
+              Change
+            </button>
+          )}
+          <button
+            type="button"
+            className={first ? kit.go : kit.quiet}
+            disabled={busy}
+            aria-label={`${word}: ${name}`}
+            onClick={onDo}
+          >
+            {word}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** What was finished today, folded away at the foot, as on the student's Homework. */
+function Completed({ done }: { done: DoneTask[] }) {
+  const still = useStill();
+  const [open, setOpen] = useState(false);
+  if (done.length === 0) return null;
+  return (
+    <>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.ul
+            className={hw.list}
+            initial={still ? false : { y: -6, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={still ? undefined : { y: -6, opacity: 0, transition: { duration: 0.16 } }}
+            transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {done.map((d) => (
+              <li key={d.id}>
+                <div className={`${hw.work} ${s.task}`} data-task={d.kind} data-state="done">
+                  <TaskIcon kind={d.kind === "setup" ? "calendar" : d.kind} />
+                  <span>
+                    <b>{d.name}</b>
+                  </span>
+                  <Tick />
+                </div>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+      <div className={hw.done}>
+        <button
+          type="button"
+          className={hw.completed}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          Completed <b>{done.length}</b>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6.500 14.500L12 9l5.500 5.500" />
+          </svg>
+        </button>
+      </div>
+    </>
+  );
+}
+
+const Tick = () => (
+  <svg className={hw.sign} viewBox="0 0 24 24" width="22" height="22" aria-label="Done">
+    <path d="M5.500 12.500l4.500 4.500 8.500-10" />
+  </svg>
+);
+
+/** One of the sessions after the next. */
+export function SessionRow({ of, onGo, now }: { of: TutorSession; onGo: Go; now: number }) {
   const find = useStudentById();
-  const clerk = find(s.studentId)?.clerkId;
+  const clerk = find(of.studentId)?.clerkId;
   // a session of a student no longer on the roster has nowhere to go: it reads, but does not press
   const to =
-    s.kind === "class" && s.cohortId ? { class: s.cohortId } : clerk ? { student: clerk } : null;
+    of.kind === "class" && of.cohortId ? { class: of.cohortId } : clerk ? { student: clerk } : null;
   return (
     <li>
-      <button type="button" className={t.row} disabled={!to} onClick={() => to && onGo(to)}>
-        <Face name={s.who} />
-        <span className={t.rowText}>
-          <b>{s.who}</b>
-          <span>
-            {dayWord(s.start, now)}, {clock(s.start)}
-            {s.kind === "class" ? ", class" : ""}
-          </span>
+      <button type="button" className={s.soon} disabled={!to} onClick={() => to && onGo(to)}>
+        <span>
+          <b>{of.who}</b>
+          <small>
+            {dayWord(of.start, now)}, {clock(of.start)}
+          </small>
         </span>
         {to && <Chev />}
       </button>
@@ -52,291 +219,362 @@ export function SessionRow({ s, onGo, now }: { s: TutorSession; onGo: Go; now: n
   );
 }
 
-/** The next seven days, one column each, with how many sessions fall on it. */
-function WeekStrip({ now }: { now: number }) {
-  const { sessions } = useTutor();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now + i * 86_400_000);
-    const key = d.toDateString();
-    return {
-      key,
-      name: d.toLocaleDateString("en-US", { weekday: "short" }),
-      date: d.getDate(),
-      count: sessions.filter(
-        (s) => s.status === "scheduled" && new Date(s.start).toDateString() === key
-      ).length,
-    };
-  });
+const R = 74;
+const ROUND = 2 * Math.PI * R;
+
+function Ring({ left, done }: { left: number; done: number }) {
+  const all = left + done;
   return (
-    <ol className={t.weekStrip} aria-label="Sessions each day">
-      {days.map((d, i) => (
-        <li key={d.key} data-today={i === 0 || undefined} data-busy={d.count > 0 || undefined}>
-          <span>{d.name}</span>
-          <b>{d.date}</b>
-          <i aria-label={`${d.count} ${d.count === 1 ? "session" : "sessions"}`}>{d.count || ""}</i>
-        </li>
-      ))}
-    </ol>
+    <div className={hw.ring}>
+      <svg viewBox="0 0 168 168" width="168" height="168" aria-hidden="true">
+        <circle cx="84" cy="84" r={R} className={hw.track} />
+        <circle
+          cx="84"
+          cy="84"
+          r={R}
+          className={hw.fill}
+          strokeDasharray={ROUND}
+          strokeDashoffset={ROUND * (all === 0 ? 0 : left / all)}
+          transform="rotate(-90 84 84)"
+        />
+      </svg>
+      {left === 0 ? (
+        <svg className={s.ringTick} viewBox="0 0 48 48" width="72" height="72" aria-hidden="true">
+          <path d="M11 25l9 9 17-20" pathLength={1} />
+        </svg>
+      ) : (
+        <b className={s.ringN} key={left}>
+          {left}
+        </b>
+      )}
+    </div>
   );
 }
 
 export default function Today({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const mounted = useMounted();
-  const now = useNow();
+  const now = useClock();
   const find = useStudentById();
+  const doneList = useDoneToday();
+  /** The class whose attendance is being taken. */
+  const [attend, setAttend] = useState<AttendClass | null>(null);
+  /** The homework being changed before it is set: the Assign screen, with the skills chosen. */
+  const [change, setChange] = useState<Extract<Task, { kind: "homework" }> | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+  const rows = useRef(new Map<string, HTMLDivElement>());
 
+  const own = data.kind === "affiliate";
+  const minute = Math.floor(now / 60_000) * 60_000;
   const next = useMemo(
-    () => data.sessions.find((s) => s.status === "scheduled" && Date.parse(s.end) > now) ?? null,
-    [data.sessions, now]
+    () => data.sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
+    [data.sessions, minute]
   );
-  const coming = data.sessions.filter(
-    (s) =>
-      s !== next &&
-      s.status === "scheduled" &&
-      Date.parse(s.start) > now &&
-      Date.parse(s.start) < now + 7 * 86_400_000
+  const nextStudent = next?.studentId ? find(next.studentId) : undefined;
+  const offers = useMemo(() => offersFor(data, minute), [data, minute]);
+  const readStudents = useMemo(
+    () => [
+      ...new Set([
+        ...(nextStudent ? [nextStudent.clerkId] : NOBODY),
+        ...offers.students.map((x) => x.clerkId),
+      ]),
+    ],
+    [nextStudent, offers]
   );
-  const owed = data.sessions
-    .filter((s) => s.kind === "private" && s.status !== "no_show")
-    .map((s) => ({ s, left: noteDue(s.end, s.noteSent, now) }))
+  const readClasses = useMemo(
+    () => [
+      ...new Set([...(next?.cohortId ? [next.cohortId] : []), ...offers.classes.map((c) => c.id)]),
+    ],
+    [next, offers]
+  );
+  const found = useFindings(readStudents, readClasses);
+
+  const doneIds = new Set(doneList.map((d) => d.id));
+  const tasks = tasksOf(data, minute, found).filter((x) => !doneIds.has(x.id));
+  const slipping = data.students.filter((x) => x.slip);
+  const coming = data.sessions
     .filter(
-      (x): x is { s: TutorSession; left: number } => x.left !== null && x.left > -7 * 86_400_000
+      (x) =>
+        x !== next &&
+        x.status === "scheduled" &&
+        Date.parse(x.start) > minute &&
+        Date.parse(x.start) < minute + 7 * 86_400_000
     )
-    .sort((a, b) => a.left - b.left);
-  const slipping = data.students.filter((s) => s.slip);
-  // only flags from students on the roster are listed, so only those are counted
-  const flags = data.flags.filter((f) => find(f.studentId));
-  const needs = owed.length + flags.length + slipping.length;
+    .slice(0, 6);
+
+  useEffect(() => {
+    if (change) window.scrollTo({ top: 0 });
+  }, [change]);
 
   if (!mounted)
     return (
       <div className={t.page}>
         <Head title="Today" />
-        <div className={t.skeleton} />
+        {/* the days are the tutor's own, so the words wait for their clock; the glass does not */}
+        <div className={`${hw.homework} ${s.today}`} aria-busy="true">
+          <section className={`${glass} ${s.blank}`} />
+          <section className={`${glass} ${hw.side} ${s.glance}`} />
+          <section className={`${glass} ${hw.main}`} />
+        </div>
       </div>
     );
 
-  const nextStudent = next?.studentId ? find(next.studentId) : undefined;
-  const open = next ? Date.parse(next.start) - now < DOOR_MS : false;
+  /** Its check is drawn and it slips away, then it is in Completed. */
+  const complete = (task: Task) => {
+    const then = () => markDone({ id: task.id, kind: task.kind, name: wordsOf(task, minute).name });
+    const el = rows.current.get(task.id);
+    if (el) finish(el, then);
+    else then();
+  };
 
-  const onTrack = data.students.length - slipping.length;
-  const late = data.students.reduce((n, s) => n + s.homeworkLate, 0);
+  const assign = async (task: Extract<Task, { kind: "homework" }>) => {
+    setBusy(task.id);
+    setProblem(null);
+    const work = { skillIds: task.skills.map((k) => k.id), dueOn: task.dueOn };
+    const r = await (
+      "cohortId" in task.to
+        ? actionAssignClass({ cohortId: task.to.cohortId, ...work })
+        : actionAssign({ studentClerkId: task.to.clerkId, ...work })
+    ).catch(() => null);
+    setBusy(null);
+    if (!r?.ok)
+      return setProblem({ id: task.id, text: r?.error ?? "That didn't send. Try again." });
+    complete(task);
+  };
+
+  const start = (task: Task) => {
+    switch (task.kind) {
+      case "attend": {
+        const k = data.classes.find((c) => c.id === task.session.cohortId);
+        return setAttend({
+          id: task.session.id,
+          start: task.session.start,
+          name: task.session.who,
+          members: data.students.filter((x) => k?.memberIds.includes(x.id)),
+        });
+      }
+      case "status":
+        return onGo(
+          task.session.kind === "own"
+            ? { page: "statuses", status: task.session.id }
+            : { page: "chat", view: "statuses", status: task.session.id }
+        );
+      case "chat":
+        // opening the chat reads it
+        markDone({ id: task.id, kind: "chat", name: wordsOf(task, minute).name });
+        return onGo({ page: "chat", chatWith: task.student.clerkId });
+      case "flag":
+        return onGo({ student: task.student.clerkId, session: "review" });
+      case "homework":
+        return void assign(task);
+      case "setup":
+        return onGo({ page: "account" });
+    }
+  };
+
+  if (change)
+    return (
+      <Assign
+        title="Assign"
+        back={{ label: "Today", go: () => setChange(null) }}
+        source={"cohortId" in change.to ? change.to : { clerkIds: [change.to.clerkId] }}
+        start={
+          "cohortId" in change.to
+            ? "all"
+            : (data.students.find((x) => "clerkId" in change.to && x.clerkId === change.to.clerkId)
+                ?.id ?? "all")
+        }
+        picked={change.skills.map((k) => k.id)}
+        onChanged={() =>
+          markDone({ id: change.id, kind: "homework", name: `Homework for ${change.who}` })
+        }
+      />
+    );
+
+  const lessons: Lesson[] | null = !next
+    ? []
+    : next.cohortId
+      ? next.cohortId in found.classes
+        ? (found.classes[next.cohortId] ?? []).slice(0, 3)
+        : found.ready
+          ? []
+          : null
+      : nextStudent
+        ? nextStudent.clerkId in found.students
+          ? (found.students[nextStudent.clerkId]?.teach ?? []).slice(0, 3)
+          : found.ready
+            ? []
+            : null
+        : [];
+  const open = next ? Date.parse(next.start) - now < DOOR_MS : false;
+  const brief: (() => void) | null = !next
+    ? null
+    : next.cohortId
+      ? () => onGo({ class: next.cohortId! })
+      : nextStudent
+        ? () => onGo({ student: nextStudent.clerkId })
+        : null;
+  // one gold button: the session's in its last two hours, before that the first thing waiting
+  const soon = !!next && Date.parse(next.start) - now < SOON_MS;
+  const lines =
+    tasks.length === 0
+      ? ["All done", ...(next ? [`Next: ${next.who.split(" ")[0]}`] : [])]
+      : [tasks.length === 1 ? "One thing left" : "Left today"];
+
+  let zoom: ReactNode = null;
+  if (next && open)
+    zoom =
+      next.kind === "private" ? (
+        <StartZoom bookingId={next.id} />
+      ) : next.kind === "own" ? (
+        <JoinNext url={next.joinUrl} onGo={onGo} />
+      ) : next.joinUrl ? (
+        <a className={kit.go} href={next.joinUrl} target="_blank" rel="noreferrer">
+          Start on Zoom
+        </a>
+      ) : null;
 
   return (
     <div className={t.page}>
       <Head title="Today" />
-      {/* one even grid: the next session beside the week, what needs you beside the students */}
-      <div className={t.split} data-today>
-        {next ? (
-          <NextCard
-            at={Date.parse(next.start)}
-            title={next.who}
-            when={`${dayWord(next.start, now)}, ${clock(next.start)} to ${clock(next.end)}${
-              Date.parse(next.start) - now < 12 * 3_600_000 ? `. ${until(next.start, now)}` : ""
-            }`}
-          >
-            {next.kind === "private" && nextStudent ? (
-              <>
-                <button
-                  type="button"
-                  className={t.go}
-                  onClick={() => onGo({ student: nextStudent.clerkId })}
-                >
-                  Open brief
-                </button>
-                <button
-                  type="button"
-                  className={t.soft}
-                  onClick={() => onGo({ student: nextStudent.clerkId, session: next.id })}
-                >
-                  Start session
-                </button>
-              </>
-            ) : next.cohortId ? (
-              <button
-                type="button"
-                className={t.go}
-                onClick={() => onGo({ class: next.cohortId! })}
-              >
-                Open class
-              </button>
-            ) : null}
-            {next.kind === "private" ? (
-              <StartZoom bookingId={next.id} />
-            ) : (
-              next.joinUrl && (
-                <a
-                  className={`${t.go} ${t.join}`}
-                  href={next.joinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {open ? "Start on Zoom" : "Zoom link"}
-                </a>
-              )
-            )}
-          </NextCard>
-        ) : (
-          <NextCard
-            at={now}
-            title="Nothing booked"
-            when="Sessions appear here as students book them."
-          />
-        )}
-
-        <section className={t.glass} aria-labelledby="week">
-          <h2 id="week">This week</h2>
-          <WeekStrip now={now} />
-          {coming.length === 0 ? (
-            <Empty
-              title="A quiet week"
-              line="Sessions and classes for the next seven days show up here."
-            />
-          ) : (
-            <ul className={t.rows}>
-              {coming.slice(0, 8).map((s) => (
-                <SessionRow key={s.id} s={s} onGo={onGo} now={now} />
-              ))}
-            </ul>
-          )}
-          {coming.length > 0 && (
-            <button type="button" className={t.plain} onClick={() => onGo({ page: "schedule" })}>
-              Whole week
+      <div className={`${hw.homework} ${s.today}`}>
+        <NextBanner next={next} now={now} lessons={lessons}>
+          {brief && (
+            <button
+              type="button"
+              className={
+                zoom || (tasks.length > 0 && !soon) ? `${kit.quiet} ${s.onPicture}` : kit.go
+              }
+              onClick={brief}
+            >
+              {next?.cohortId ? "Open class" : "Open brief"}
             </button>
           )}
+          {zoom}
+        </NextBanner>
+
+        <section className={`${glass} ${hw.side} ${s.glance}`} aria-label="At a glance">
+          <Ring left={tasks.length} done={doneList.length} />
+          <Ticker lines={lines} />
+          <div className={s.coming}>
+            {coming.length > 0 && (
+              <>
+                <h3>Coming up</h3>
+                <ul>
+                  {coming.map((x) => (
+                    <SessionRow key={x.id} of={x} onGo={onGo} now={minute} />
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            className={`${kit.quiet} ${s.week}`}
+            onClick={() => onGo({ page: "schedule" })}
+          >
+            Schedule
+          </button>
         </section>
-        <section className={t.glass} aria-labelledby="needs">
-          <h2 id="needs">Needs you {needs > 0 && <span className={t.count}>{needs}</span>}</h2>
-          {needs === 0 ? (
-            <Empty
-              art={<Mark name="today" size={40} />}
-              title="All caught up"
-              line="Notes owed to parents, flagged questions and students who slip show up here."
-            />
-          ) : (
-            <ul className={t.rows}>
-              {owed.map(({ s, left }) => (
-                <li key={`n${s.id}`}>
-                  <button
-                    type="button"
-                    className={t.row}
-                    onClick={() => onGo({ page: "chat", view: "statuses", status: s.id })}
-                  >
-                    <Face name={s.who} />
-                    <span className={t.rowText}>
-                      <b>Note for {s.who.split(" ")[0]}&apos;s parents</b>
-                      <span>Session {dayIn(s.start, now)}</span>
-                    </span>
-                    <span className={t.rowEnd}>
-                      <Pill tone={left < 0 ? "bad" : left < 6 * 3_600_000 ? "warn" : "calm"}>
-                        {left < 0 ? "Late" : `${Math.max(1, Math.round(left / 3_600_000))}h left`}
-                      </Pill>
-                      <Chev />
-                    </span>
+
+        <section className={`${glass} ${hw.main}`} aria-label="Waiting for you">
+          <header className={s.waitHead}>
+            <h2>
+              Waiting for you
+              <small>
+                {new Date(minute).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              </small>
+            </h2>
+          </header>
+          <div className={hw.dayBody}>
+            {tasks.length > 0 ? (
+              <ul className={hw.list}>
+                {tasks.map((task, i) => (
+                  <Row
+                    key={task.id}
+                    task={task}
+                    first={i === 0 && !soon && !data.readOnly}
+                    busy={busy === task.id}
+                    problem={problem?.id === task.id ? problem.text : null}
+                    now={minute}
+                    onDo={() => start(task)}
+                    onChange={
+                      task.kind === "homework" && !data.readOnly ? () => setChange(task) : undefined
+                    }
+                    hold={(el) => {
+                      if (el) rows.current.set(task.id, el);
+                      else rows.current.delete(task.id);
+                    }}
+                  />
+                ))}
+              </ul>
+            ) : data.students.length === 0 ? (
+              <Empty
+                title="No students yet"
+                line={
+                  own
+                    ? "Send your code to a student, and what they need shows here."
+                    : "Your students and classes appear here once you are matched."
+                }
+              >
+                {own && (
+                  <button type="button" className={kit.go} onClick={() => onGo({ page: "code" })}>
+                    Share your code
                   </button>
-                </li>
-              ))}
-              {flags.map((f) => {
-                const st = find(f.studentId);
-                return st ? (
-                  <li key={`f${f.id}`}>
-                    <button
-                      type="button"
-                      className={t.row}
-                      onClick={() => onGo({ student: st.clerkId })}
-                    >
-                      <Face name={st.name} />
-                      <span className={t.rowText}>
-                        <b>{st.first} flagged a question</b>
-                        <span>{f.note || dayWord(f.at, now)}</span>
-                      </span>
-                      <Chev />
-                    </button>
-                  </li>
-                ) : null;
-              })}
-              {slipping.map((st) => (
-                <li key={`s${st.id}`}>
-                  <button
-                    type="button"
-                    className={t.row}
-                    onClick={() => onGo({ student: st.clerkId })}
-                  >
-                    <Face name={st.name} />
-                    <span className={t.rowText}>
-                      <b>{st.name}</b>
-                      <span>{st.track === "cohort" ? "Class" : "Private"}</span>
-                    </span>
-                    <span className={t.rowEnd}>
-                      <Pill tone="warn">{SLIP_WORDS[st.slip!]}</Pill>
-                      <Chev />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className={t.glass} aria-labelledby="glance">
-          <h2 id="glance">
-            Students
-            <small>{data.students.length}</small>
-          </h2>
-          {data.students.length === 0 ? (
-            // a new tutor: the Students page's own empty state, not three zeros and an empty list
-            <Empty
-              art={<Mark name="students" size={40} />}
-              title="No students yet"
-              line="Your Private students and classes appear here once you are matched."
-            />
-          ) : (
-            <>
-              <Stats n={3}>
-                <Stat value={onTrack} label="on track" tone="good" />
-                <Stat
-                  value={slipping.length}
-                  label="slipping"
-                  tone={slipping.length ? "warn" : undefined}
-                />
-                <Stat value={late} label="homework late" tone={late ? "bad" : undefined} />
-              </Stats>
-              <ul className={t.rows}>
-                {[...data.students]
-                  .sort((a, b) => b.week - a.week || (b.predicted ?? 0) - (a.predicted ?? 0))
-                  .slice(0, 4)
-                  .map((st) => (
+                )}
+              </Empty>
+            ) : (
+              <Empty
+                title="Nothing waiting"
+                line={
+                  next
+                    ? `Next is ${next.who}, ${dayIn(next.start, minute)} at ${clock(next.start)}.`
+                    : own
+                      ? "Statuses to send, flagged questions and homework to set show up here."
+                      : "Attendance, statuses, messages and homework to set show up here."
+                }
+              />
+            )}
+            {slipping.length > 0 && (
+              <div className={s.slips}>
+                <h3>Slipping</h3>
+                <ul>
+                  {slipping.map((st) => (
                     <li key={st.id}>
                       <button
                         type="button"
-                        className={t.row}
+                        className={s.soon}
                         onClick={() => onGo({ student: st.clerkId })}
                       >
                         <Face name={st.name} />
-                        <span className={t.rowText}>
+                        <span>
                           <b>{st.name}</b>
-                          <span>
-                            {st.predicted ? `${st.predicted} predicted, ` : ""}
-                            {st.week} answered this week
-                          </span>
+                          <small>
+                            {SLIP_WORDS[st.slip!]}. Last practice{" "}
+                            {st.lastActive ? ago(st.lastActive, minute).toLowerCase() : "not yet"}
+                          </small>
                         </span>
-                        <span className={t.rowEnd}>
-                          <Pill tone={st.slip ? "warn" : "good"}>
-                            {st.slip ? SLIP_WORDS[st.slip] : "On track"}
-                          </Pill>
-                          <Chev />
-                        </span>
+                        <Chev />
                       </button>
                     </li>
                   ))}
-              </ul>
-              <button type="button" className={t.plain} onClick={() => onGo({ page: "students" })}>
-                All students
-              </button>
-            </>
-          )}
+                </ul>
+              </div>
+            )}
+            <Completed done={doneList} />
+          </div>
         </section>
       </div>
+      <AttendSheet
+        of={attend}
+        readOnly={data.readOnly}
+        onClose={() => setAttend(null)}
+        onSaved={() => {
+          const task = tasks.find((x) => x.kind === "attend" && x.session.id === attend?.id);
+          if (task) complete(task);
+        }}
+      />
     </div>
   );
 }

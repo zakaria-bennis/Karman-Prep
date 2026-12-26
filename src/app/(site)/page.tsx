@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import ClaimPill from "@/components/site/home/ClaimPill";
-import AskBar from "@/components/site/home/AskBar";
+import AskBar from "@/components/site/ask/AskBar";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
 import HomeIntro from "@/components/site/home/intro/HomeIntro";
@@ -9,16 +10,17 @@ import Receipts from "@/components/site/home/Receipts";
 import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
+import TutorMoon from "@/components/site/home/TutorMoon";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
-import { Arrow, Btn, TextLink } from "@/components/site/parts";
+import { Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import { CONTACT, GUARANTEE, TRACK_RECORD } from "@/lib/marketing/offer";
+import { CONTACT, GUARANTEE, MARCH_PROGRAM, TRACK_RECORD, SOCIALS } from "@/lib/marketing/offer";
 import { siteOrigin } from "@/lib/marketing/public-pages";
-import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
+import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
-import { tutorsShown } from "@/lib/marketing/tutors";
+import { FOUNDER_AT, tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
 
@@ -28,21 +30,46 @@ import { liveWords } from "@/lib/live-words/load";
    visit was measured on the built Worker (PR 328). */
 export const dynamic = "force-dynamic";
 
+/** What Karman is, for a search result and the page's own description. */
+const ABOUT = `Online SAT prep with a score guarantee: live classes of up to ${MARCH_PROGRAM.paidSeats}, private tutoring and self-study. Start with a free level check and your own study plan.`;
+
 export const metadata = pageMeta(
   ROUTES.home,
-  "Karman Prep: SAT prep with a score guarantee",
-  "SAT prep taught by PhD students, medical students and university professors, with a score guarantee and tutors who see every answer. Start free: the student portal opens the moment you sign up."
+  "SAT prep and tutoring with a score guarantee | Karman Prep",
+  ABOUT
 );
 
-/** Built per visit, after the live words are read, so the description matches the page. */
-const org = () => ({
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "Karman Prep",
-  url: siteOrigin(),
-  email: CONTACT.general,
-  description: section(1).text,
-});
+/** The other ways people type the name, so a search for one of them finds the same company. */
+const OTHER_NAMES = ["KarmanPrep", "Karman", "Karman SAT Prep"];
+
+const org = () => {
+  const url = siteOrigin();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        "@id": `${url}/#karman`,
+        name: "Karman Prep",
+        alternateName: OTHER_NAMES,
+        url,
+        // the picture beside the name in a search, and the pages that are ours elsewhere
+        logo: `${url}/brand/icon-512.png`,
+        sameAs: Object.values(SOCIALS),
+        email: CONTACT.general,
+        description: ABOUT,
+      },
+      // the name a search shows above the address
+      {
+        "@type": "WebSite",
+        name: "Karman Prep",
+        alternateName: OTHER_NAMES,
+        url,
+        publisher: { "@id": `${url}/#karman` },
+      },
+    ],
+  };
+};
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {
@@ -58,6 +85,7 @@ export default async function HomePage() {
   /* the full stop after the number stays with the pill, so it can never start a line */
   const mark = /^[.,!?]/.test(after) ? after[0] : "";
   const rest = after.slice(mark.length).trim();
+  const words = before.split(" ").length;
   const gain = String(TRACK_RECORD.averageGain);
   const proof = section(9);
   const offer = section(10);
@@ -65,9 +93,8 @@ export default async function HomePage() {
   const tutors = tutorsShown(pairs(who.credentials));
   const how = section(6);
   const askWords = section(13);
-  /* the conversation opens on a parent's real situation and its answer, so the bar never sits empty */
+  /* the conversation opens on a student's real situation and its answer, so the bar never sits empty */
   const askSample = pairs(askWords.opener)[0];
-  /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
     <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
@@ -81,28 +108,19 @@ export default async function HomePage() {
           <h1>
             <HeadWords text={before} />{" "}
             {number ? (
-              <span className="keep">
+              <span className="keep" style={{ "--i": words + 1 } as CSSProperties}>
                 <ClaimPill>
                   <span className="num">{gain}</span> points
                 </ClaimPill>
                 {mark}
               </span>
             ) : null}{" "}
-            <HeadWords text={rest} from={before.split(" ").length + 3} />
+            <HeadWords text={rest} from={words + 2} />
           </h1>
-          <p className="lede">{claim.text}</p>
           <div className="go-row">
-            <Btn label={claim.button} href="/onboarding?as=student" />
-            <a className="more" href="/onboarding?as=parent">
-              {claim["parent link"]}
-              <Arrow />
-            </a>
-            <a className="more" href={ROUTES.guarantee}>
-              {SITE["guarantee link"]}
-              <Arrow />
-            </a>
+            <Btn label={claim.button} href={ROUTES.start} />
           </div>
-          <p className="fine">{claim["button note"]}</p>
+          <p className="fine when-out">{claim["button note"]}</p>
         </div>
       </section>
 
@@ -112,6 +130,7 @@ export default async function HomePage() {
         <div className="inner rv">
           <h2 id="proof-h">{nums(proof.headline)}</h2>
           <p className="lede">{proof.text}</p>
+          <TextLink label={proof.link} href={ROUTES.collegeScores} />
         </div>
         <ul className="sr">
           {SCHOOLS.map((x) => (
@@ -121,7 +140,22 @@ export default async function HomePage() {
         <Lanterns schools={SCHOOLS} />
       </section>
 
-      {/* 3. The offer */}
+      {/* 3. The seven ways */}
+      <section className="sect how" id="how" aria-labelledby="how-h">
+        <div className="mist" aria-hidden="true" />
+        <div className="inner">
+          <h2 className="rv" id="how-h">
+            {nums(how.headline)}
+          </h2>
+          <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
+          <div className="lk-row">
+            <TextLink label={how["test link"]} href={ROUTES.freeTest} />
+            <TextLink label={how["research link"]} href={ROUTES.research} />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. The guarantee */}
       <section className="sect offer" id="offer" aria-labelledby="offer-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
@@ -132,6 +166,7 @@ export default async function HomePage() {
             outcomes={pairs(offer.outcomes)}
             words={{
               line: offer.text,
+              example: offer.example,
               signed: SITE.logo,
               stamp: `+${GUARANTEE.bands[0].private}`,
               stampUnit: offer["stamp unit"],
@@ -142,7 +177,18 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. Who teaches */}
+      {/* 5. The receipts: what students scored, and the texts behind it. Hidden on the live site until
+          the rows are real students (receipts.ts) */}
+      {SHOW_RECEIPTS ? (
+        <section className="sect receipts" id="receipts" aria-labelledby="receipts-h">
+          <div className="mist" aria-hidden="true" />
+          <div className="inner">
+            <Receipts headline={receipts.headline} headingId="receipts-h" rows={RECEIPTS} />
+          </div>
+        </section>
+      ) : null}
+
+      {/* 6. The tutors */}
       <section className="sect who" id="who" aria-labelledby="who-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
@@ -150,35 +196,11 @@ export default async function HomePage() {
             {who.headline}
           </h2>
           <TutorArc tutors={tutors} />
+          <TutorMoon tutors={tutors} first={FOUNDER_AT} />
         </div>
       </section>
 
-      {/* 5. How we teach */}
-      <section className="sect how" id="how" aria-labelledby="how-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <h2 className="rv" id="how-h">
-            {nums(how.headline)}
-          </h2>
-          <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
-          <TextLink label={how["research link"]} href={ROUTES.research} />
-        </div>
-      </section>
-
-      {/* The receipts: what students scored, and the texts behind it */}
-      <section className="sect receipts" id="receipts" aria-labelledby="receipts-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <Receipts
-            headline={receipts.headline}
-            note={RECEIPTS_ARE_SAMPLES ? receipts["sample note"] : undefined}
-            headingId="receipts-h"
-            rows={RECEIPTS}
-          />
-        </div>
-      </section>
-
-      {/* 6. Ask: one message bar across the page, answered like a text */}
+      {/* 7. The FAQ: one message bar across the page, answered like a text */}
       <section className="sect ask" id="ask" aria-labelledby="ask-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">

@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-exponential-functions",
-  tests:
-    "Writing and reading models that grow or shrink by the same percent each step, and saying what each number in them means.",
   spot: "A percent that repeats (each year, every hour), the words doubles, triples, half-life, growth or decay, or a function like $a(b)^t$.",
-  idea: [
-    "An exponential function multiplies by the **same factor** every step: $y = a \\cdot b^x$.",
-    "$a$ is the **starting value**, the value when $x = 0$. $b$ is the **growth factor**, what you multiply by at each step.",
-    "If $b > 1$, it grows: $b = 1.05$ means 5% growth. If $b < 1$, it shrinks: $b = 0.8$ keeps 80%, so it loses 20%.",
-    "To build one, turn the percent into a factor: $1 + r$ for growth and $1 - r$ for decay.",
-  ],
   rules: [
     "$y = a \\cdot b^x$",
     "$a$: the value at $x = 0$",
@@ -22,8 +14,8 @@ const lesson: Lesson = {
     x: [-4, 5],
     y: [-1, 20],
     draw: [
-      { exp: [4, 1.5], label: "growth, b = 1.5", tone: "green" },
-      { exp: [4, 0.5], label: "decay, b = 0.5", tone: "red" },
+      { exp: [4, 1.5], label: "b = 1.5", tone: "green" },
+      { exp: [4, 0.5], label: "b = 0.5", tone: "red" },
       { point: [0, 4], label: "start, a = 4", tone: "gold" },
     ],
   },
@@ -36,57 +28,29 @@ const lesson: Lesson = {
       "Reading a model? $a$ is the start, and $b$ tells the percent kept or gained each step.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Build the model",
-      problem:
-        "A herd has 600 deer. The herd grows by 5% each year. Which function gives the number of deer $t$ years from now?",
-      choices: ["$600(0.05)^t$", "$600(0.95)^t$", "$600(1.05)^t$", "$600(1.5)^t$"],
-      right: 2,
-      steps: [
-        { say: "The start is the number of deer now, at $t = 0$.", show: "$a = 600$" },
-        { say: "It grows, so add the percent to 1.", show: "$b = 1 + 0.05 = 1.05$" },
-        {
-          say: "Each year multiplies by 1.05 again, so $t$ goes in the exponent.",
-          show: "$600(1.05)^t$",
-        },
-      ],
-      answer: "$600(1.05)^t$",
-      checkIn: {
-        text: "A town has 2,000 people. Its population grows by 3% each year. Which function gives the population $t$ years from now?",
-        choices: ["$2000(1.03)^t$", "$2000(0.03)^t$", "$2000(0.97)^t$", "$2000(1.3)^t$"],
-        right: 0,
-        why: "It grows, so add the percent to 1: $1 + 0.03 = 1.03$. Each year multiplies by 1.03 again, so $t$ goes in the exponent. $2000(1.3)^t$ is the **Percent as factor** trap: 1.3 means 30% growth, not 3%.",
-        twin: {
-          text: "A colony has 500 bacteria. It grows by 8% each hour. Which function gives the number of bacteria $t$ hours from now?",
-          choices: ["$500(0.08)^t$", "$500(0.92)^t$", "$500(1.08)^t$", "$500(1.8)^t$"],
-          right: 2,
-          why: "It grows, so add the percent to 1: $1 + 0.08 = 1.08$. Each hour multiplies by 1.08 again, so $t$ goes in the exponent. $500(1.8)^t$ is the **Percent as factor** trap: 1.8 means 80% growth.",
-        },
+      text: "A town has 2,000 people. Its population grows by 3% each year. Which function gives the population $t$ years from now?",
+      choices: ["$2000(1.03)^t$", "$2000(0.03)^t$", "$2000(0.97)^t$", "$2000(1.3)^t$"],
+      right: 0,
+      why: "It grows, so add the percent to 1: $1 + 0.03 = 1.03$. Each year multiplies by 1.03 again, so $t$ goes in the exponent. $2000(1.3)^t$ is the **Percent as factor** trap: 1.3 means 30% growth, not 3%.",
+      twin: {
+        text: "A colony has 500 bacteria. It grows by 8% each hour. Which function gives the number of bacteria $t$ hours from now?",
+        choices: ["$500(0.08)^t$", "$500(0.92)^t$", "$500(1.08)^t$", "$500(1.8)^t$"],
+        right: 2,
+        why: "It grows, so add the percent to 1: $1 + 0.08 = 1.08$. Each hour multiplies by 1.08 again, so $t$ goes in the exponent. $500(1.8)^t$ is the **Percent as factor** trap: 1.8 means 80% growth.",
       },
     },
     {
-      title: "Read the model",
-      problem:
-        "The value of a car, in dollars, $t$ years after it is bought is $V(t) = 18000(0.85)^t$. By what percent does the car's value drop each year?",
-      steps: [
-        { say: "Match the model to $a \\cdot b^t$.", show: "$a = 18000,\\ b = 0.85$" },
-        { say: "Since $b < 1$, the value shrinks. Each year it keeps 85% of the year before." },
-        { say: "What it keeps and what it loses add to 100%.", show: "$1 - 0.85 = 0.15$" },
-      ],
-      answer: "$15\\%$",
-      tryFrom: 1,
-      checkIn: {
-        text: "The value of a boat, in dollars, $t$ years after it is bought is $V(t) = 24000(0.92)^t$. By what percent does the boat's value drop each year?",
-        choices: ["$92\\%$", "$8\\%$", "$0.08\\%$", "$0.92\\%$"],
-        right: 1,
-        why: "The factor 0.92 means the boat keeps 92% of its value each year. Keep and lose add to 100%, so it loses $1 - 0.92 = 0.08$, which is 8%. 92% is the **Keep, not lose** trap.",
-        twin: {
-          text: "The amount of a medicine in the blood, in milligrams, $t$ hours after a dose is $M(t) = 400(0.75)^t$. By what percent does the amount drop each hour?",
-          choices: ["$75\\%$", "$0.25\\%$", "$0.75\\%$", "$25\\%$"],
-          right: 3,
-          why: "The factor 0.75 means 75% of the medicine stays each hour. Keep and lose add to 100%, so it loses $1 - 0.75 = 0.25$, which is 25%. 75% is the **Keep, not lose** trap.",
-        },
+      text: "The value of a boat, in dollars, $t$ years after it is bought is $V(t) = 24000(0.92)^t$. By what percent does the boat's value drop each year?",
+      choices: ["$92\\%$", "$8\\%$", "$0.08\\%$", "$0.92\\%$"],
+      right: 1,
+      why: "The factor 0.92 means the boat keeps 92% of its value each year. Keep and lose add to 100%, so it loses $1 - 0.92 = 0.08$, which is 8%. 92% is the **Keep, not lose** trap.",
+      twin: {
+        text: "The amount of a medicine in the blood, in milligrams, $t$ hours after a dose is $M(t) = 400(0.75)^t$. By what percent does the amount drop each hour?",
+        choices: ["$75\\%$", "$0.25\\%$", "$0.75\\%$", "$25\\%$"],
+        right: 3,
+        why: "The factor 0.75 means 75% of the medicine stays each hour. Keep and lose add to 100%, so it loses $1 - 0.75 = 0.25$, which is 25%. 75% is the **Keep, not lose** trap.",
       },
     },
   ],
@@ -114,12 +78,6 @@ const lesson: Lesson = {
     ],
     type: ["y1 ~ a b^x1"],
     note: "A machine worth 8,000 dollars after 1 year and 4,096 dollars after 4 years gives $a = 10000$ and $b = 0.8$: it cost 10,000 dollars and loses 20% a year. When the start and the percent are given in words, by hand is faster.",
-  },
-  check: {
-    text: "A colony of 400 bacteria triples every hour. How many bacteria are in the colony after 4 hours?",
-    choices: ["3,600", "25,600", "32,400", "97,200"],
-    right: 2,
-    why: "The start is 400 and the factor is 3, so after 4 hours there are $400 \\cdot 3^4 = 400 \\cdot 81 = 32400$. 3,600 adds the first hour's gain of 800 every hour, Treating it as linear. 25,600 swaps the base and the exponent, $400 \\cdot 4^3$. 97,200 multiplies by 3 one time too many.",
   },
   quiz: [
     {

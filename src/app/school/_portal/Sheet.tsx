@@ -9,18 +9,25 @@ import { kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import c from "./sheet.module.css";
 
+/** The sheets open now, the top one last: a question asked over Settings is answered first, so its
+ *  Escape and Tab are not Settings' as well. */
+const OPENED: object[] = [];
+
 export default function Sheet({
   open,
   title,
   onClose,
   children,
   wide,
+  small,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  /** A question or one field. */
+  small?: boolean;
 }) {
   const still = useCalm();
   const id = useId();
@@ -36,7 +43,10 @@ export default function Sheet({
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
+    const me = {};
+    OPENED.push(me); // the one under it listens first, and lets the key pass
     const key = (e: KeyboardEvent) => {
+      if (OPENED.at(-1) !== me) return;
       if (e.key === "Escape") closing.current();
       if (e.key !== "Tab" || !box.current) return;
       const f = box.current.querySelectorAll<HTMLElement>(
@@ -68,7 +78,8 @@ export default function Sheet({
     return () => {
       window.removeEventListener("keydown", key);
       window.clearTimeout(t);
-      document.documentElement.style.overflow = "";
+      OPENED.splice(OPENED.indexOf(me), 1);
+      if (!OPENED.length) document.documentElement.style.overflow = "";
       before?.focus?.();
     };
   }, [open]);
@@ -89,6 +100,7 @@ export default function Sheet({
             ref={box}
             className={c.sheet}
             data-wide={wide || undefined}
+            data-small={small || undefined}
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}

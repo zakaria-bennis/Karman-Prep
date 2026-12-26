@@ -6,14 +6,7 @@ const ASK =
 
 const lesson: Lesson = {
   id: "rw-notes-writing-for-a-goal",
-  tests:
-    "Choosing the sentence that uses a student's notes to do one stated job, such as emphasize a point, explain a fact, or introduce a topic to new readers.",
   spot: "A list of notes, then a question that starts with The student wants to and names a goal.",
-  idea: [
-    "Every notes question gives a **goal**. The goal is the whole question: the right sentence does that job, and the notes only supply the facts.",
-    "Mark the goal's **verb** and the words after it. Emphasize means that point is the main idea of the sentence. Introduce means you first say what the thing is.",
-    "Most wrong choices are **true but off goal**. They state real facts from the notes but do a different job. So test each choice against the goal, not against the notes.",
-  ],
   rules: [
     "Emphasize X: X is the main point",
     "Generalize: a broad claim about a group",
@@ -41,107 +34,57 @@ const lesson: Lesson = {
       "Check the notes only to confirm a fact the goal needs.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Emphasize a point",
-      passage: `${NOTES}\n· Dragon fruit grows on a climbing cactus.\n· Its flowers open only at night.\n· Each flower lasts a single night.\n· Bats and moths carry its pollen from flower to flower.`,
-      problem: `The student wants to emphasize how short a time a dragon fruit flower is open. ${ASK}`,
+      text: "The student wants to emphasize how fast a hummingbird's heart can beat. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      passage:
+        "While researching a topic, a student has taken these notes:\n· The ruby-throated hummingbird weighs about as much as a penny.\n· Its heart can beat over 1,000 times a minute while it flies.\n· It drinks nectar from tube-shaped flowers.\n· It spends winters in Central America.",
       choices: [
-        "Dragon fruit grows on a climbing cactus, and bats and moths carry its pollen.",
-        "The dragon fruit flower, which opens at night, is visited by bats and moths.",
-        "Each dragon fruit flower opens after dark and lasts only that one night.",
-        "Dragon fruit flowers are pollinated by bats and moths, two animals active at night.",
+        "The ruby-throated hummingbird drinks nectar and spends winters in Central America.",
+        "The ruby-throated hummingbird, which weighs about as much as a penny, drinks nectar from tube-shaped flowers.",
+        "Weighing about as much as a penny, the ruby-throated hummingbird spends its winters in Central America.",
+        "While it flies, a ruby-throated hummingbird's heart can beat over 1,000 times a minute.",
       ],
-      right: 2,
-      steps: [
-        {
-          say: "The goal's verb is **emphasize**, and the point is how short a time the flower is open.",
-        },
-        { say: "Predict: the main part of the sentence must say the flower lasts only one night." },
-        { say: "Test the choices. Only the third makes the single night its main point." },
-        {
-          say: "The first and last are true but off goal. The second tucks night into a side clause and never says how long the flower lasts.",
-        },
-      ],
-      answer: "Each dragon fruit flower opens after dark and lasts only that one night.",
-      checkIn: {
-        text: "The student wants to emphasize how fast a hummingbird's heart can beat. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      right: 3,
+      why: "Only the last choice is about the heartbeat, which is the goal. The others are true and come from the notes, but they are about food, weight or winter, the **True but off goal** trap.",
+      twin: {
+        text: "The student wants to emphasize how long a Greenland shark can live. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
         passage:
-          "While researching a topic, a student has taken these notes:\n· The ruby-throated hummingbird weighs about as much as a penny.\n· Its heart can beat over 1,000 times a minute while it flies.\n· It drinks nectar from tube-shaped flowers.\n· It spends winters in Central America.",
+          "While researching a topic, a student has taken these notes:\n· The Greenland shark lives in cold, deep Arctic waters.\n· It swims at less than 2 miles per hour.\n· Scientists estimate that some live for more than 250 years.\n· It can grow over 20 feet long.",
         choices: [
-          "The ruby-throated hummingbird drinks nectar and spends winters in Central America.",
-          "The ruby-throated hummingbird, which weighs about as much as a penny, drinks nectar from tube-shaped flowers.",
-          "Weighing about as much as a penny, the ruby-throated hummingbird spends its winters in Central America.",
-          "While it flies, a ruby-throated hummingbird's heart can beat over 1,000 times a minute.",
+          "Scientists estimate that some Greenland sharks live for more than 250 years.",
+          "The Greenland shark swims at less than 2 miles per hour in cold, deep Arctic waters.",
+          "The Greenland shark can grow over 20 feet long.",
+          "A slow swimmer, the Greenland shark can grow over 20 feet long.",
         ],
-        right: 3,
-        why: "Only the last choice is about the heartbeat, which is the goal. The others are true and come from the notes, but they are about food, weight or winter, the **True but off goal** trap.",
-        twin: {
-          text: "The student wants to emphasize how long a Greenland shark can live. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
-          passage:
-            "While researching a topic, a student has taken these notes:\n· The Greenland shark lives in cold, deep Arctic waters.\n· It swims at less than 2 miles per hour.\n· Scientists estimate that some live for more than 250 years.\n· It can grow over 20 feet long.",
-          choices: [
-            "Scientists estimate that some Greenland sharks live for more than 250 years.",
-            "The Greenland shark swims at less than 2 miles per hour in cold, deep Arctic waters.",
-            "The Greenland shark can grow over 20 feet long.",
-            "A slow swimmer, the Greenland shark can grow over 20 feet long.",
-          ],
-          right: 0,
-          why: "The goal is how long the shark lives, and only the first choice gives its life span. The other choices are true, but they are about speed and size, the **True but off goal** trap.",
-        },
+        right: 0,
+        why: "The goal is how long the shark lives, and only the first choice gives its life span. The other choices are true, but they are about speed and size, the **True but off goal** trap.",
       },
     },
     {
-      title: "A generalization",
-      passage: `${NOTES}\n· Some animals store food to survive the winter.\n· The red squirrel hides pine cones in piles.\n· The acorn woodpecker drills holes in trees and fills each one with an acorn.\n· The pika dries grass and flowers in piles among rocks.`,
-      problem: `The student wants to make a generalization about how some animals prepare for winter. ${ASK}`,
+      text: "The student wants to make a generalization about how some plants spread their seeds. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      passage:
+        "While researching a topic, a student has taken these notes:\n· Some plants spread their seeds far from the parent plant.\n· Dandelion seeds float away on the wind.\n· Burdock seeds hook onto animal fur.\n· Coconuts can float across the ocean to new beaches.",
       choices: [
-        "The pika dries grass and flowers in piles among rocks to eat later.",
-        "Some animals, such as squirrels, woodpeckers and pikas, store food to get through the winter.",
-        "The acorn woodpecker drills holes in trees and fills each hole with an acorn.",
-        "The red squirrel hides pine cones, while the pika dries grass among rocks.",
+        "Dandelion seeds float away on the wind.",
+        "Burdock seeds hook onto fur, while coconuts float across the ocean.",
+        "Some plants, such as dandelions, burdock and coconut palms, spread their seeds far from the parent plant.",
+        "Coconuts can float across the ocean and land on new beaches.",
       ],
-      right: 1,
-      steps: [
-        {
-          say: "The goal's verb is **generalize**, so the sentence must be a broad claim about a group.",
-        },
-        { say: "Predict: some animals store food to get through the winter." },
-        {
-          say: "Test: three choices describe specific animals and make no broad claim. Naming two animals is still specific.",
-        },
-        {
-          say: "Only the second makes the broad claim, with the animals named as members of the group.",
-        },
-      ],
-      answer:
-        "Some animals, such as squirrels, woodpeckers and pikas, store food to get through the winter.",
-      tryFrom: 2,
-      checkIn: {
-        text: "The student wants to make a generalization about how some plants spread their seeds. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+      right: 2,
+      why: "A generalization speaks about plants in general, with the examples as support. The other choices each describe one or two plants, the **Wrong level** trap: they are too specific for the goal.",
+      twin: {
+        text: "The student wants to make a generalization about how some animals use tools. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
         passage:
-          "While researching a topic, a student has taken these notes:\n· Some plants spread their seeds far from the parent plant.\n· Dandelion seeds float away on the wind.\n· Burdock seeds hook onto animal fur.\n· Coconuts can float across the ocean to new beaches.",
+          "While researching a topic, a student has taken these notes:\n· Some animals use objects as tools.\n· Sea otters crack open shellfish with rocks.\n· Chimpanzees fish for termites with sticks.\n· Some crows bend twigs into hooks to pull out insects.",
         choices: [
-          "Dandelion seeds float away on the wind.",
-          "Burdock seeds hook onto fur, while coconuts float across the ocean.",
-          "Some plants, such as dandelions, burdock and coconut palms, spread their seeds far from the parent plant.",
-          "Coconuts can float across the ocean and land on new beaches.",
+          "Sea otters crack open shellfish by hitting them with rocks.",
+          "Chimpanzees use sticks, while crows bend twigs into hooks.",
+          "Some crows bend twigs into hooks to pull insects out of holes.",
+          "Some animals, including sea otters, chimpanzees and crows, use objects as tools.",
         ],
-        right: 2,
-        why: "A generalization speaks about plants in general, with the examples as support. The other choices each describe one or two plants, the **Wrong level** trap: they are too specific for the goal.",
-        twin: {
-          text: "The student wants to make a generalization about how some animals use tools. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
-          passage:
-            "While researching a topic, a student has taken these notes:\n· Some animals use objects as tools.\n· Sea otters crack open shellfish with rocks.\n· Chimpanzees fish for termites with sticks.\n· Some crows bend twigs into hooks to pull out insects.",
-          choices: [
-            "Sea otters crack open shellfish by hitting them with rocks.",
-            "Chimpanzees use sticks, while crows bend twigs into hooks.",
-            "Some crows bend twigs into hooks to pull insects out of holes.",
-            "Some animals, including sea otters, chimpanzees and crows, use objects as tools.",
-          ],
-          right: 3,
-          why: "Only the last choice makes a general claim about animals, with three examples behind it. The others describe one or two animals, the **Wrong level** trap.",
-        },
+        right: 3,
+        why: "Only the last choice makes a general claim about animals, with three examples behind it. The others describe one or two animals, the **Wrong level** trap.",
       },
     },
   ],
@@ -167,18 +110,6 @@ const lesson: Lesson = {
       "Read each choice and ask: would this sentence do the job for a reader who never saw the notes?",
       "Keep the one that does. Look at the notes only if two choices still seem to work.",
     ],
-  },
-  check: {
-    passage: `${NOTES}\n· The kora is a string instrument from West Africa.\n· It has 21 strings.\n· Its body is made from a large gourd covered with cow skin.\n· Players pluck it with the thumbs and first fingers of both hands.`,
-    text: `The student wants to introduce the kora to an audience unfamiliar with it. ${ASK}`,
-    choices: [
-      "The kora has 21 strings and a body made from a large gourd.",
-      "The kora, a string instrument from West Africa, has a body made from a large gourd.",
-      "Players of the kora use the thumbs and first fingers of both hands.",
-      "The kora's large gourd body is covered with cow skin.",
-    ],
-    right: 1,
-    why: "To introduce something to readers who have never heard of it, the sentence must first say what it is. Only the choice calling the kora a string instrument from West Africa does that. The others give true details about its strings, its players or its cow skin, but a new reader still would not learn what the kora is or where it comes from. They are true but off goal.",
   },
   quiz: [
     {

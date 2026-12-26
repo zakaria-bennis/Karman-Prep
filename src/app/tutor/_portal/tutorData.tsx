@@ -23,6 +23,8 @@ export function useStudentById(): (id: string | null) => RosterStudent | undefin
 }
 
 const DAY = 86_400_000;
+/** A session's door opens ten minutes before it: Start on Zoom becomes the main button. */
+export const DOOR_MS = 10 * 60_000;
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
 /** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */
@@ -41,6 +43,11 @@ export function dayWord(iso: string, now = Date.now()): string {
   if (d > 1 && d < 7) return new Date(iso).toLocaleDateString("en-US", { weekday: "long" });
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+
+/** "Today at 5 PM", "Thursday at 2:30 PM". */
+export const dayAt = (iso: string, now = Date.now()) =>
+  // the hour and its PM never part at the end of a line
+  `${dayWord(iso, now)} at ${clock(iso).replace(":00", "").replace(/\s/, "\u00a0")}`;
 
 /** The day word inside a sentence: "due today", "due Saturday", "due Dec 5". */
 export function dayIn(iso: string, now = Date.now()): string {

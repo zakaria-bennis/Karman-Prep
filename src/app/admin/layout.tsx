@@ -5,6 +5,7 @@
 // ============================================================
 
 import { redirect } from "next/navigation";
+import { readAccount } from "@/lib/auth/account-read";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { badgesOf, loadWaiting } from "@/lib/admin/portal/waiting";
@@ -15,11 +16,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { userId } = await safeAuth();
   if (!userId) redirect("/auth/sign-in");
 
-  const { data: me } = await createAdminClient()
-    .from("users")
-    .select("role, first_name, email")
-    .eq("clerk_id", userId)
-    .maybeSingle();
+  // a read that fails shows the error screen with Try again; it never says "not an admin"
+  const me = await readAccount<{ role: string; first_name: string | null; email: string | null }>(
+    () =>
+      createAdminClient()
+        .from("users")
+        .select("role, first_name, email")
+        .eq("clerk_id", userId)
+        .maybeSingle()
+  );
   if (me?.role !== "admin") redirect("/dashboard/student");
 
   const badges = badgesOf(await loadWaiting());

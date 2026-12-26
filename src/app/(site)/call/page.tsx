@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
+import { pageMeta } from "@/components/site/meta";
+import { ROUTES } from "@/components/site/routes";
 import CallForm, { type CallMe } from "@/components/site/private/CallForm";
 import { callWords } from "@/components/site/private/PrivateSections";
 import { CALL_MINUTES, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
@@ -7,8 +10,12 @@ import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { centralDay } from "@/lib/dates/test-day";
 
-export const metadata = {
-  title: `Karman Prep: Book a free ${CALL_MINUTES}-minute call`,
+export const metadata: Metadata = {
+  ...pageMeta(
+    ROUTES.call,
+    `Book a free ${CALL_MINUTES}-minute SAT tutoring call | Karman Prep`,
+    `Pick a time for a free ${CALL_MINUTES}-minute call about private SAT tutoring with Karman.`
+  ),
   robots: { index: false },
 };
 // the date is read per request, so the calendar always starts from today

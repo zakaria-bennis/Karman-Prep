@@ -1,0 +1,342 @@
+/* Session mode (SessionMode.tsx): the student's mistakes down the left, the question at the right on the
+   quiz's own two panes, and a bar like the quiz's under it. The question's own marks are the quiz's
+   (components/learn/quiz-shell); only its place on the page is set here. */
+.session {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.leftNow {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.steps {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  max-height: calc(100dvh - 104px);
+  padding: 14px 10px 10px;
+}
+
+.steps h2 {
+  padding: 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.steps h2 small {
+  margin-left: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.steps ol {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.steps ol > li > ul {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 12px 14px;
+  padding-left: 9px;
+  box-shadow: inset 1px 0 0 var(--lens-edge);
+}
+
+.steps h3 {
+  padding: 4px 10px 2px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.steps .domain {
+  --kind: var(--rw);
+  min-height: 48px;
+  padding: 6px 10px 6px 8px;
+}
+
+.steps .domain[data-kind="math"] {
+  --kind: var(--math);
+}
+
+.steps .domain[data-kind="other"] {
+  --kind: #8d8a96;
+}
+
+.steps .domain[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--kind) 30%, transparent);
+}
+
+/* the domain's section, as a dot */
+.steps i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+.steps li li button > svg {
+  flex: none;
+  margin-left: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.steps b {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.steps .domain small {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.steps li li button {
+  min-height: 44px;
+  padding: 6px 10px;
+}
+
+.steps li li [aria-current] {
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.problem {
+  color: var(--down);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- the question, on the quiz's panes ---- */
+.work {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pane {
+  padding: 20px 24px 24px;
+}
+
+.quiz.quiz {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: grid;
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  background: none;
+  font-size: 17px;
+}
+
+.quiz.quiz[data-panes="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.paper {
+  min-width: 0;
+  min-height: min(560px, calc(100dvh - 190px));
+  padding: 20px 24px 28px;
+  border-radius: 12px;
+  background: var(--quiz-panel);
+  box-shadow: inset 0 0 0 1px var(--quiz-edge);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+  overflow-wrap: anywhere;
+}
+
+.quiz[data-panes="2"] .paper:first-child {
+  padding-top: 76px;
+}
+
+/* the portal clears every button's edge and a heading's air: an answer here keeps the quiz's own */
+.paper h3 {
+  margin-bottom: 28px;
+}
+
+.paper [role="radio"]:not([aria-checked="true"]) {
+  border: 1px solid var(--quiz-choice-edge);
+  background: var(--quiz-lens);
+}
+
+/* where a question was missed: its picture and a few words, in the list and over the question */
+.from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.from svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.paper .from {
+  font-size: 15px;
+}
+
+.paper .typed {
+  display: grid;
+  gap: 4px;
+  margin-top: 18px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---- the bar under it ---- */
+.bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.back svg {
+  transform: scaleX(-1);
+}
+
+.back:disabled {
+  opacity: 0.4;
+}
+
+.where {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.flag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #ff3d9a 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  line-height: 1.4;
+}
+
+.flag b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .steps button:not([aria-current], [aria-expanded="true"]):hover,
+  .back:hover:not(:disabled) {
+    background: var(--hover);
+  }
+}
+
+/* on a laptop each pane scrolls on its own, as the quiz's do, so the bar never covers a word */
+@media (min-width: 1120px) {
+  .paper {
+    height: calc(100dvh - 172px);
+    min-height: 420px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* narrower than a laptop: the passage over the question, as the quiz stacks them */
+@media (max-width: 1119px) {
+  .quiz.quiz[data-panes="2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paper {
+    min-height: 0;
+  }
+
+  .quiz[data-panes="2"] .paper:first-child {
+    padding-top: 20px;
+  }
+}
+
+/* on a narrow screen the mistakes are a short list over the question */
+@media (max-width: 959px) {
+  .session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps {
+    position: static;
+    max-height: 264px;
+    min-width: 0;
+  }
+
+  .paper {
+    padding: 16px;
+  }
+
+  /* the bar stays in reach of a thumb while the question scrolls */
+  .bar {
+    bottom: calc(var(--bar-h, 72px) + 12px);
+    flex-wrap: wrap;
+  }
+
+  .bar > :last-child {
+    flex: 1 1 auto;
+  }
+}

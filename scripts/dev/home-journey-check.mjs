@@ -1,5 +1,5 @@
-// Checks the home page in a real browser, in light mode and in dark mode. Words sit straight on the filmed
-// descent here (components/footage), so contrast is
+// Checks the home page in a real browser, in light mode and in dark mode. Words sit straight on the
+// valley here (lib/valley), so contrast is
 // measured from the pixels actually behind each line of text, not from a background colour. Also checked:
 // no sideways scroll, the birds, the phone menu, the still button, and every link.
 // Usage: node scripts/dev/home-journey-check.mjs [baseUrl]
@@ -33,6 +33,8 @@ for (const [size, width, height, mode] of [
   const page = await ctx.newPage();
   await page.addInitScript((m) => {
     localStorage.setItem("karman-site-theme", m);
+    // a browser with no graphics card draws it too, slowly
+    sessionStorage.setItem("karman:valley-soft", "1");
   }, mode);
   await page.addInitScript(() => {
     const s = document.createElement("style");
@@ -49,11 +51,11 @@ for (const [size, width, height, mode] of [
   /* contrast, measured, in every section: hide the words, photograph what is behind them, and compare each
      line's own colour with the darkest and lightest tenth of the pixels under its letters */
   const painted = await page
-    .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 30000 })
+    .waitForSelector("#ks[data-valley='ready']", { state: "attached", timeout: 40000 })
     .catch(() => null);
-  say(!!painted, `${name}: the film is drawn`);
+  say(!!painted, `${name}: the valley is drawn`);
   const bad = [];
-  for (const sel of ["#claim", "#proof", "#offer", "#who", "#how", "#receipts", "#ask"]) {
+  for (const sel of ["#claim", "#proof", "#how", "#offer", "#receipts", "#who", "#ask"]) {
     if (!(await page.locator(sel).count())) continue;
     await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), sel);
     await page.waitForTimeout(1900);
@@ -68,14 +70,6 @@ for (const [size, width, height, mode] of [
         /* text on its own solid surface is checked by colour pair below, not by the painting */
         /* the phone's screen is a picture of Messages in Apple's own colours, and it pans */
         if (el.closest(".btn, .claim-pill, .chat-q, .txt, .sr, [hidden]")) continue;
-        /* a cloud fading in at the bottom of its sky, or out at the top, is not yet meant to be read */
-        const cloud = el.closest(".cloud");
-        if (cloud) {
-          const sky = cloud.closest(".sky").getBoundingClientRect();
-          const c = cloud.getBoundingClientRect();
-          const at = (c.top + c.height / 2 - sky.top) / sky.height;
-          if (at < 0.24 || at > 0.76) continue;
-        }
         const range = document.createRange();
         range.selectNodeContents(n);
         const cs = getComputedStyle(el);
@@ -150,14 +144,6 @@ for (const [size, width, height, mode] of [
   say(gua.stamp === 1, `${name}: the guarantee's stamp is on the page`);
   say(gua.cards === 3, `${name}: the three outcomes have arrived (${gua.cards})`);
   say(gua.sig > 150, `${name}: the signature is drawn (${Math.round(gua.sig)} px wide)`);
-  /* a doubt opens into its answer */
-  await page.evaluate(() => document.querySelector("#ask").scrollIntoView({ block: "center" }));
-  await page.locator(".cloud", { hasText: "try it first" }).evaluate((el) => el.click());
-  await page.waitForTimeout(6500);
-  say(
-    (await page.locator(".chat-view").innerText()).includes("Start free"),
-    `${name}: picking a cloud sends its question and Karman answers`
-  );
   await page.evaluate(() => scrollTo(0, 0));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.evaluate(() => scrollTo(0, 0));
@@ -215,7 +201,8 @@ for (const [size, width, height, mode] of [
     await page.waitForTimeout(1500);
     const before = await page.evaluate(() => scrollY);
     await page.locator("#ks > .theme").click();
-    await page.waitForTimeout(1900);
+    // the page follows when the switch's sun is covered (src/components/shared/skyTime.ts)
+    await page.waitForTimeout(4500);
     const after = await page.evaluate(() => ({
       y: scrollY,
       mode: document.getElementById("ks").dataset.mode,
@@ -225,7 +212,7 @@ for (const [size, width, height, mode] of [
       `${name}: the switch flips the mode and the page stays put (${before} to ${after.y})`
     );
     await page.locator("#ks > .theme").click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(4500);
   }
   if (size === "desktop" && mode === "light") {
     say(

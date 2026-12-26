@@ -193,14 +193,10 @@
     0 0 14px rgb(8 10 30 / 0.65),
     0 2px 36px rgb(8 10 30 / 0.6);
 }
-/* when the sky behind is bright (data-light "day": always in light mode, and in dark mode once the valley
-   reaches its dawn by the sea, set by SiteValley.tsx as the form flies on), the words are dark, in either
-   look, with a pale halo strong enough for the dark hills under them (founder, 2026-12-02, from the UX
-   audit). In the dark look, in space ("night"), the ivory words above stay */
+/* by day the words are dark, with a pale halo strong enough for the dark rock under them (founder, 2026-12-02,
+   from the UX audit) */
 .ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
-.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment .ob-say,
-.ks.lit:not([data-mode="dark"]) .ob-moment ~ .ob-fix,
-.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment ~ .ob-fix {
+.ks.lit:not([data-mode="dark"]) .ob-moment ~ .ob-fix {
   color: rgb(29 26 34);
   text-shadow:
     0 0 2px rgb(255 250 240 / 0.95),
@@ -209,15 +205,15 @@
     0 0 28px rgb(255 250 240 / 0.65),
     0 2px 44px rgb(255 250 240 / 0.5);
 }
-/* by day the valley behind a moment can be dark rock or forest, where dark words do not read (measured on
-   the real pixels with the glow above left out, 2026-12-19: 1.5 to 2.8 on a phone). A calm patch of mist
-   behind the words, brightest where they are and gone before any edge could show: the home page's own way
-   (painted.css, .claim .mist). The night needs none (3.9 and up with its ivory words). */
-.ks.lit:not([data-mode="dark"]) :is(.ob-moment, .ob-moment ~ .ob-fix) {
+/* the valley behind a moment can be dark rock under dark words, or bright snow under ivory ones. A calm patch
+   of mist behind the words, in the light of the hour, brightest where they are and gone before any edge could
+   show: the home page's own way (painted.css, .claim .mist). Measured with the glow above left out
+   (tests/unit/valley/onboarding-rest.test.ts). */
+.ks.lit :is(.ob-moment, .ob-moment ~ .ob-fix) {
   position: relative;
   isolation: isolate;
 }
-.ks.lit:not([data-mode="dark"]) :is(.ob-moment, .ob-moment ~ .ob-fix)::before {
+.ks.lit :is(.ob-moment, .ob-moment ~ .ob-fix)::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -230,8 +226,17 @@
   );
   pointer-events: none;
 }
-.ks.lit:not([data-mode="dark"]) .ob-moment ~ .ob-fix::before {
+.ks.lit .ob-moment ~ .ob-fix::before {
   inset: -22px -46px;
+}
+/* the dusk's own snow is brighter than the day's rock is dark, so less mist is enough */
+.ks.lit[data-mode="dark"] .ob-moment::before {
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    color-mix(in srgb, var(--mist) 66%, transparent),
+    color-mix(in srgb, var(--mist) 46%, transparent) 50%,
+    transparent 100%
+  );
 }
 /* while the intake is read (IntakeWaiting.tsx): soft blocks of the words' colour where the welcome's two
    lines will be, and the button's place, dimmed as a button that cannot be pressed yet */
@@ -768,4 +773,74 @@
   text-align: center;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
+}
+
+/* the two tests to choose from (first-test/FirstTest.tsx): a picture over the words, and beside them on a
+   phone so both cards are on the screen at once */
+.ks .ob-in:has(.ob-tests) {
+  width: min(100%, 800px);
+}
+.ks .ob-moment .ob-tests {
+  gap: 18px;
+  width: 100%;
+}
+.ks .ob-moment .ob-tests button {
+  align-content: start;
+  gap: 0;
+  min-height: 0;
+  padding: 10px 10px 22px;
+  border-radius: 28px;
+}
+.ks .ob-tests img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 19px;
+  object-fit: cover;
+}
+.ks .ob-moment .ob-tests .ob-test {
+  display: grid;
+  gap: 4px;
+  padding: 16px 12px 0;
+  font-size: 17px;
+  opacity: 1;
+}
+.ks .ob-tests .ob-test b {
+  margin-bottom: 2px;
+  font-size: 26px;
+}
+.ks .ob-tests .ob-test strong {
+  font-weight: 700;
+}
+.ks .ob-tests .ob-test span {
+  font-size: inherit;
+  opacity: 1;
+  text-wrap: balance;
+}
+@media (max-width: 600px) {
+  .ks .ob-moment .ob-tests {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ks .ob-moment .ob-tests button {
+    grid-template-columns: 138px minmax(0, 1fr);
+    align-items: center;
+    padding: 8px;
+    border-radius: 24px;
+    text-align: left;
+  }
+  .ks .ob-tests img {
+    height: 138px;
+    aspect-ratio: auto;
+    border-radius: 17px;
+  }
+  .ks .ob-moment .ob-tests .ob-test {
+    gap: 3px;
+    padding: 0 8px 0 14px;
+    font-size: 15.5px;
+  }
+  .ks .ob-tests .ob-test b {
+    font-size: 22px;
+  }
 }

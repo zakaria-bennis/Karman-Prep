@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-slope-and-rate-of-change",
-  tests:
-    "Finding the slope of a line from two points, a table or a graph, and saying what it means in a real situation.",
   spot: "Two points, a table, or a story where something changes at a constant rate, and words like slope, rate, per or each.",
-  idea: [
-    "**Slope** is the change in $y$ over the change in $x$: rise over run. It tells how steep a line is and which way it goes.",
-    "Subtract in the **same order** on top and bottom. A line that falls from left to right has a **negative** slope.",
-    "In a story, slope is a **rate**: $y$ units for each one $x$ unit. A slope of $-3$ in centimeters per hour means 3 centimeters lost each hour.",
-  ],
   rules: ["$m = \\frac{y_2 - y_1}{x_2 - x_1}$", "Falling line: $m < 0$", "Units: $y$ per $x$"],
   figure: {
     kind: "plane",
@@ -32,71 +25,29 @@ const lesson: Lesson = {
       "Say it in context: $y$ units per one $x$ unit.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Two points",
-      problem: "A line passes through $(-2, 7)$ and $(4, -2)$. What is its slope?",
-      steps: [
-        { say: "Label the points.", show: "$(x_1, y_1) = (-2, 7)$, $(x_2, y_2) = (4, -2)$" },
-        { say: "Find the change in $y$, second minus first.", show: "$-2 - 7 = -9$" },
-        { say: "Find the change in $x$, in the same order.", show: "$4 - (-2) = 6$" },
-        {
-          say: "Divide, and keep the sign. The line falls, so the slope is negative.",
-          show: "$\\frac{-9}{6} = -\\frac{3}{2}$",
-        },
-      ],
-      answer: "$-\\frac{3}{2}$",
-      checkIn: {
-        text: "A line passes through $(-1, 8)$ and $(3, -2)$. What is its slope?",
-        choices: ["$-\\frac{2}{5}$", "$\\frac{5}{2}$", "$-\\frac{5}{2}$", "$\\frac{2}{5}$"],
-        right: 2,
-        why: "Change in $y$: $-2 - 8 = -10$. Change in $x$, in the same order: $3 - (-1) = 4$. So the slope is $\\frac{-10}{4} = -\\frac{5}{2}$. $-\\frac{2}{5}$ is the **Upside-down slope** trap.",
-        twin: {
-          text: "A line passes through $(-4, -1)$ and $(2, 3)$. What is its slope?",
-          choices: ["$\\frac{2}{3}$", "$\\frac{3}{2}$", "$-\\frac{2}{3}$", "$-\\frac{3}{2}$"],
-          right: 0,
-          why: "Change in $y$: $3 - (-1) = 4$. Change in $x$, in the same order: $2 - (-4) = 6$. So the slope is $\\frac{4}{6} = \\frac{2}{3}$. $\\frac{3}{2}$ is the **Upside-down slope** trap.",
-        },
+      text: "A line passes through $(-1, 8)$ and $(3, -2)$. What is its slope?",
+      choices: ["$-\\frac{2}{5}$", "$\\frac{5}{2}$", "$-\\frac{5}{2}$", "$\\frac{2}{5}$"],
+      right: 2,
+      why: "Change in $y$: $-2 - 8 = -10$. Change in $x$, in the same order: $3 - (-1) = 4$. So the slope is $\\frac{-10}{4} = -\\frac{5}{2}$. $-\\frac{2}{5}$ is the **Upside-down slope** trap.",
+      twin: {
+        text: "A line passes through $(-4, -1)$ and $(2, 3)$. What is its slope?",
+        choices: ["$\\frac{2}{3}$", "$\\frac{3}{2}$", "$-\\frac{2}{3}$", "$-\\frac{3}{2}$"],
+        right: 0,
+        why: "Change in $y$: $3 - (-1) = 4$. Change in $x$, in the same order: $2 - (-4) = 6$. So the slope is $\\frac{4}{6} = \\frac{2}{3}$. $\\frac{3}{2}$ is the **Upside-down slope** trap.",
       },
     },
     {
-      title: "Melting snow",
-      problem:
-        "After 2 hours of sun, the snow on a roof is 34 centimeters deep. After 6 hours, it is 22 centimeters deep. The depth changes at a constant rate. Which statement best describes the slope?",
-      choices: [
-        "The depth drops by $\\frac{1}{3}$ centimeter each hour.",
-        "The depth drops by 3 centimeters each hour.",
-        "The depth rises by 3 centimeters each hour.",
-        "The depth drops by 12 centimeters each hour.",
-      ],
-      right: 1,
-      steps: [
-        {
-          say: "Write the two readings as points: (hours, depth).",
-          show: "$(2, 34)$ and $(6, 22)$",
-        },
-        {
-          say: "Find both changes, in the same order.",
-          show: "$22 - 34 = -12$ and $6 - 2 = 4$",
-        },
-        { say: "Divide, and keep the sign.", show: "$\\frac{-12}{4} = -3$" },
-        {
-          say: "Say it in context: $-3$ centimeters per hour means the depth drops 3 centimeters each hour.",
-        },
-      ],
-      answer: "The depth drops by 3 centimeters each hour.",
-      tryFrom: 2,
-      checkIn: {
-        text: "After 1 hour, the water in a tank is 50 centimeters deep. After 5 hours, it is 34 centimeters deep. The depth changes at a constant rate. What is the rate of change of the depth, in centimeters per hour?",
-        choices: ["$4$", "$-\\frac{1}{4}$", "$-16$", "$-4$"],
-        right: 3,
-        why: "The readings are the points $(1, 50)$ and $(5, 34)$. The changes are $34 - 50 = -16$ and $5 - 1 = 4$, so the rate is $\\frac{-16}{4} = -4$: the depth drops 4 centimeters each hour. 4 is the **Lost the sign** trap.",
-        twin: {
-          text: "After 3 days, a plant is 14 centimeters tall. After 8 days, it is 24 centimeters tall. The height changes at a constant rate. What is the rate of change of the height, in centimeters per day?",
-          choices: ["$-2$", "$2$", "$\\frac{1}{2}$", "$10$"],
-          right: 1,
-          why: "The readings are the points $(3, 14)$ and $(8, 24)$. The changes are $24 - 14 = 10$ and $8 - 3 = 5$, so the rate is $\\frac{10}{5} = 2$: the plant grows 2 centimeters each day. $\\frac{1}{2}$ is the **Upside-down slope** trap.",
-        },
+      text: "After 1 hour, the water in a tank is 50 centimeters deep. After 5 hours, it is 34 centimeters deep. The depth changes at a constant rate. What is the rate of change of the depth, in centimeters per hour?",
+      choices: ["$4$", "$-\\frac{1}{4}$", "$-16$", "$-4$"],
+      right: 3,
+      why: "The readings are the points $(1, 50)$ and $(5, 34)$. The changes are $34 - 50 = -16$ and $5 - 1 = 4$, so the rate is $\\frac{-16}{4} = -4$: the depth drops 4 centimeters each hour. 4 is the **Lost the sign** trap.",
+      twin: {
+        text: "After 3 days, a plant is 14 centimeters tall. After 8 days, it is 24 centimeters tall. The height changes at a constant rate. What is the rate of change of the height, in centimeters per day?",
+        choices: ["$-2$", "$2$", "$\\frac{1}{2}$", "$10$"],
+        right: 1,
+        why: "The readings are the points $(3, 14)$ and $(8, 24)$. The changes are $24 - 14 = 10$ and $8 - 3 = 5$, so the rate is $\\frac{10}{5} = 2$: the plant grows 2 centimeters each day. $\\frac{1}{2}$ is the **Upside-down slope** trap.",
       },
     },
   ],
@@ -124,12 +75,6 @@ const lesson: Lesson = {
     ],
     type: ["(22-34)/(6-2)", "y1~mx1+b"],
     note: "With two clean points, one line of arithmetic by hand is faster. The fit helps when a table has three or more rows or messy decimals.",
-  },
-  check: {
-    text: "A line passes through $(3, 5)$ and $(7, 3)$. What is its slope?",
-    choices: ["$-2$", "$-\\frac{1}{2}$", "$\\frac{1}{2}$", "$2$"],
-    right: 1,
-    why: "Change in $y$ over change in $x$, in the same order: $\\frac{3 - 5}{7 - 3} = \\frac{-2}{4} = -\\frac{1}{2}$. $-2$ is the Upside-down slope: change in $x$ over change in $y$. $\\frac{1}{2}$ loses the sign, but the line falls from left to right. 2 makes both mistakes at once.",
   },
   quiz: [
     {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Writes src/lib/lessons/registry.ts: one loader per lesson file in src/lib/lessons/skills/ and per
-// video file in src/lib/lessons/videos/, in the Library's order (src/lib/skills/ids72.ts). Each loader is
-// a dynamic import, so a skill's page loads only its own lesson. Run after adding a lesson or a video:
+// Writes src/lib/lessons/registry.ts: one loader per lesson file in src/lib/lessons/skills/ and one per
+// file of steps in src/lib/lessons/play/, in the Library's order (src/lib/skills/ids72.ts). Each loader is
+// a dynamic import, so a skill's page loads only its own lesson. Run after adding either:
 //   node scripts/lessons/build-registry.mjs          (write)
 //   node scripts/lessons/build-registry.mjs --check  (fail if the file is out of date)
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -22,12 +22,12 @@ const present = (dir) =>
       )
     : new Set();
 const skills = present("skills");
-const videos = present("videos");
+const play = present("play");
 const entry = (dir) => (id) => `  "${id}": () => import("./${dir}/${id}"),`;
 
-const raw = `// Made by scripts/lessons/build-registry.mjs from the files in skills/ and videos/. Do not edit by hand.
+const raw = `// Made by scripts/lessons/build-registry.mjs from the files in skills/ and play/. Do not edit by hand.
+import type { Part } from "./steps";
 import type { Lesson } from "./types";
-import type { VideoTiming } from "./videoScript";
 
 export const LESSON_LOADERS: Record<string, () => Promise<{ default: Lesson }>> = {
 ${ids
@@ -36,10 +36,10 @@ ${ids
   .join("\n")}
 };
 
-export const VIDEO_LOADERS: Record<string, () => Promise<{ default: VideoTiming }>> = {
+export const PLAY_LOADERS: Record<string, () => Promise<{ default: Part[] }>> = {
 ${ids
-  .filter((id) => videos.has(id))
-  .map(entry("videos"))
+  .filter((id) => play.has(id))
+  .map(entry("play"))
   .join("\n")}
 };
 `;
@@ -54,8 +54,8 @@ if (process.argv.includes("--check")) {
     );
     process.exit(1);
   }
-  console.log(`registry ok: ${skills.size} lessons, ${videos.size} videos`);
+  console.log(`registry ok: ${skills.size} lessons, ${play.size} with steps`);
 } else {
   writeFileSync(file, out);
-  console.log(`wrote registry: ${skills.size} lessons, ${videos.size} videos`);
+  console.log(`wrote registry: ${skills.size} lessons, ${play.size} with steps`);
 }

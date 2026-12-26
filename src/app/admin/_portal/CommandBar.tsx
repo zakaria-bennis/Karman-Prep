@@ -37,6 +37,20 @@ const DOING: Choice[] = [
     group: "Do",
   },
   {
+    key: "do-workshops",
+    title: "Set up a workshop",
+    detail: "Workshops",
+    href: "/admin/workshops",
+    group: "Do",
+  },
+  {
+    key: "do-remixes",
+    title: "Look at the remixes",
+    detail: "Questions",
+    href: "/admin/bank/remixes",
+    group: "Do",
+  },
+  {
     key: "do-messages",
     title: "Answer parents",
     detail: "Leads, messages",

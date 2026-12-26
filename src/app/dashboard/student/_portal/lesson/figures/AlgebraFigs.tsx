@@ -14,7 +14,8 @@ import type {
   TapeFigure,
   Tone,
 } from "@/lib/lessons/figures";
-import { LessonText, plainOf } from "../LessonText";
+import { LessonText } from "../LessonText";
+import { plainOf } from "../words";
 import a from "./algebra.module.css";
 import s from "./figure.module.css";
 

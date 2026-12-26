@@ -12,16 +12,21 @@
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
 //   Look       light or dark; sign out
+// A child on Free has one button the others do not: Get Pro, to the page a student's own link opens.
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Group, Row, Seg, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
+import { Pill, kit } from "@/components/portal-kit/kit";
+import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
+import { SkySwitch } from "@/components/shared/SkySwitch";
+import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
-import { CONTACT, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
+  DEFAULT_DAILY_EMAIL_TIME,
   DAILY_EMAIL_ZONES,
   dailyEmailTimeLabel,
   timeZoneLabel,
@@ -70,7 +75,7 @@ function WhoFor() {
     <Group title="Who are the hours for?">
       {open.map((c) => (
         <Row key={c.id} name={c.name} note={pkg.name}>
-          <a className={styles.go} href={buyHref(pkg.id, c.id)}>
+          <a className={kit.quiet} href={buyHref(pkg.id, c.id)}>
             Choose
           </a>
         </Row>
@@ -90,7 +95,9 @@ function Plan() {
   // the parent who pays: Karman's own billing rows for a renewing plan, and the payments and
   // Stripe's link for anything else (a Cohort seat, Private hours)
   const own = b.canManage && !data.parent.isAdmin;
-  const billing = (
+  const billing = child.failed.includes("billing") ? (
+    <Say tone="problem">{UNREAD_WORDS}</Say>
+  ) : (
     <>
       {b.payments.length > 0 && (
         <ul className={styles.payments} aria-label="Payments">
@@ -105,7 +112,7 @@ function Plan() {
                 {p.refunded && <small>Refunded</small>}
               </b>
               {p.receiptUrl && (
-                <a className={styles.glassBtn} href={p.receiptUrl} target="_blank" rel="noreferrer">
+                <a className={kit.quiet} href={p.receiptUrl} target="_blank" rel="noreferrer">
                   Receipt
                 </a>
               )}
@@ -116,7 +123,8 @@ function Plan() {
       {b.canManage ? (
         <button
           type="button"
-          className={styles.go}
+          className={`${kit.quiet} ${styles.fill}`}
+          aria-busy={opening || undefined}
           disabled={opening}
           onClick={() =>
             start(async () => {
@@ -126,7 +134,7 @@ function Plan() {
             })
           }
         >
-          {opening ? "Opening" : "Card and invoices"}
+          Card and invoices
         </button>
       ) : (
         <p className={styles.small}>
@@ -137,7 +145,16 @@ function Plan() {
   );
   const planRow = (
     <Row name={child.planName} note={child.firstName}>
-      <b className={styles.pillState}>{b.status ? (STATUS[b.status] ?? b.status) : "Active"}</b>
+      {child.pay ? (
+        // on Free: the same page a student's own link opens (/join/pay), on this parent's card
+        <a className={kit.go} href={child.pay}>
+          Get {PRO_PLAN.name}
+        </a>
+      ) : (
+        <Pill tone={b.status === "past_due" || b.status === "incomplete" ? "bad" : "good"}>
+          {b.status ? (STATUS[b.status] ?? b.status) : "Active"}
+        </Pill>
+      )}
     </Row>
   );
   const hoursOpen =
@@ -163,7 +180,7 @@ function Plan() {
             name={p.name}
             note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
           >
-            <a className={styles.go} href={buyHref(p.id, child.id)}>
+            <a className={kit.quiet} href={buyHref(p.id, child.id)}>
               Buy
             </a>
           </Row>
@@ -200,43 +217,67 @@ function Plan() {
   );
 }
 
+/** One connected student. Disconnecting is asked once, as everywhere in Settings. */
+function Student({ id, name }: { id: string; name: string }) {
+  const { say, refresh } = useParent();
+  const [sure, setSure] = useState(false);
+  const [busy, start] = useTransition();
+  const disconnect = () =>
+    start(async () => {
+      const r = await disconnectStudentAction(id).catch(failed);
+      // the address no longer names the child just disconnected, so the page that follows does not
+      // say they aren't connected
+      if (r.ok) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("child");
+        window.history.replaceState(null, "", url);
+      }
+      say(r.text, r.ok);
+      setSure(false);
+      refresh();
+    });
+  return (
+    <>
+      <Row name={name}>
+        {!sure && (
+          <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
+            Disconnect
+          </button>
+        )}
+      </Row>
+      {sure && (
+        <div className={styles.sure}>
+          <Say>You stop seeing {name}&rsquo;s practice.</Say>
+          <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
+            Keep
+          </button>
+          <button
+            type="button"
+            className={kit.danger}
+            aria-busy={busy || undefined}
+            disabled={busy}
+            onClick={disconnect}
+          >
+            Disconnect
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Students() {
   const { data, say, refresh } = useParent();
   const W = FINDER_PARENT.plan;
   const { state, send } = useSendStudentLink(W.message);
-  const [sure, setSure] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
   if (data.parent.isAdmin) return null;
+  const many = data.children.length > 0;
   return (
     <Group title="Students">
       {data.children.map((c) => (
-        <Row key={c.id} name={c.name}>
-          <button
-            type="button"
-            className={styles.quiet}
-            data-tone={sure === c.id ? "ruby" : undefined}
-            disabled={busy}
-            onClick={() => {
-              if (sure !== c.id) return setSure(c.id);
-              start(async () => {
-                const r = await disconnectStudentAction(c.id).catch(failed);
-                // the address no longer names the child just disconnected, so the page that
-                // follows does not say they aren't connected
-                if (r.ok) {
-                  const url = new URL(window.location.href);
-                  url.searchParams.delete("child");
-                  window.history.replaceState(null, "", url);
-                }
-                say(r.text, r.ok);
-                setSure(null);
-                refresh();
-              });
-            }}
-          >
-            {sure === c.id ? "Tap again to disconnect" : "Disconnect"}
-          </button>
-        </Row>
+        <Student key={c.id} id={c.id} name={c.name} />
       ))}
       {data.waiting.map((w) => (
         <Row
@@ -249,7 +290,7 @@ function Students() {
         <Row key={i.id} name="Link sent" note={`Works until ${dateOf(i.expiresAt)}`}>
           <button
             type="button"
-            className={styles.quiet}
+            className={kit.quiet}
             disabled={busy}
             onClick={() =>
               start(async () => {
@@ -263,24 +304,21 @@ function Students() {
           </button>
         </Row>
       ))}
+      {data.failed.includes("links") && <Say tone="problem">{UNREAD_WORDS}</Say>}
       <div className={styles.stack}>
         <button
           type="button"
-          className={styles.go}
+          className={many ? kit.quiet : kit.go}
+          aria-busy={state.kind === "busy" || undefined}
           disabled={state.kind === "busy"}
           onClick={() => void send().then(refresh)}
         >
-          {state.kind === "busy"
-            ? W.busy
-            : data.children.length
-              ? "Send a link to another student"
-              : W.send}
+          {many ? "Add another student" : W.send}
         </button>
-        {(state.kind === "sent" || state.kind === "copied" || state.kind === "error") && (
-          <p className={styles.small} role={state.kind === "error" ? "alert" : "status"}>
-            {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}
-          </p>
+        {(state.kind === "sent" || state.kind === "copied") && (
+          <Say tone="done">{state.kind === "sent" ? W.shared : W.sent}</Say>
         )}
+        {state.kind === "error" && <Say tone="problem">{state.text}</Say>}
         {state.kind === "ready" && (
           <input
             className={styles.input}
@@ -299,15 +337,19 @@ function Students() {
 function Parents() {
   const { child } = useParent();
   if (!child) return null;
+  const room = child.parents.length < MAX_PARENTS;
   return (
     <Group title="Parents">
-      {child.parents.map((p) => (
-        <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
-      ))}
-      <p className={styles.small}>
-        {child.parents.length} of {MAX_PARENTS}.{" "}
-        {child.parents.length < MAX_PARENTS ? `Add one from ${child.firstName}'s Settings` : ""}
-      </p>
+      {child.failed.includes("parents") ? (
+        <Say tone="problem">{UNREAD_WORDS}</Say>
+      ) : (
+        <>
+          {child.parents.map((p) => (
+            <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
+          ))}
+          {room && <Say>{child.firstName} can invite another in their Settings.</Say>}
+        </>
+      )}
     </Group>
   );
 }
@@ -315,6 +357,8 @@ function Parents() {
 function Updates() {
   const { data, child, say } = useParent();
   const [time, setTime] = useState<string>(data.settings.dailyTime ?? "off");
+  // switched off and on again, it goes back to the time they had
+  const [had, setHad] = useState<string>(data.settings.dailyTime ?? DEFAULT_DAILY_EMAIL_TIME);
   const [zone, setZone] = useState(data.settings.zone);
   const [alerts, setAlerts] = useState(data.settings.alerts);
   const zones: string[] = (DAILY_EMAIL_ZONES as readonly string[]).includes(zone)
@@ -337,16 +381,23 @@ function Updates() {
     say(r.text, r.ok);
     if (!r.ok) setAlerts(before);
   };
+  // the choices shown would be a guess, and saving one would keep it
+  if (data.failed.includes("settings"))
+    return (
+      <Group title="Updates">
+        <Say tone="problem">{UNREAD_WORDS}</Say>
+      </Group>
+    );
   return (
     <Group title="Updates">
       {(!child || child.daily) && (
         <>
-          <Row name="Daily email" note="The day's practice and the tutor's note">
+          <Row name="Daily email" note="On study days">
             <Toggle
               label="Daily email"
               on={time !== "off"}
               onChange={(on) => {
-                const next = on ? "19:30" : "off";
+                const next = on ? had : "off";
                 setTime(next);
                 void saveEmail({ time: next, zone });
               }}
@@ -360,6 +411,7 @@ function Updates() {
                   value={time}
                   onChange={(e) => {
                     setTime(e.target.value);
+                    setHad(e.target.value);
                     void saveEmail({ time: e.target.value, zone });
                   }}
                 >
@@ -415,18 +467,16 @@ function Look() {
     <Group title="You">
       <Row name={data.parent.firstName ?? "Parent"} note={data.parent.email ?? undefined} />
       <Row name="Appearance">
-        <Seg
-          label="Appearance"
-          value={dark ? "dark" : "light"}
-          options={[
-            { value: "light", label: "Light" },
-            { value: "dark", label: "Dark" },
-          ]}
-          onChange={(v) => setDark(v === "dark")}
-        />
+        <SkySwitch dark={dark} onDark={setDark} />
       </Row>
-      <button type="button" className={styles.quiet} disabled={leaving} onClick={signOut}>
-        {leaving ? "Signing out" : "Sign out"}
+      <button
+        type="button"
+        className={`${kit.quiet} ${styles.fill}`}
+        aria-busy={leaving || undefined}
+        disabled={leaving}
+        onClick={signOut}
+      >
+        Sign out
       </button>
     </Group>
   );
@@ -435,7 +485,7 @@ function Look() {
 /** Why a purchase was refused, when checkout sent the parent back here (?said=). */
 function Said() {
   const said = noticeOf(useSearchParams().get("said"));
-  return said ? <p className={styles.small}>{said}</p> : null;
+  return said ? <Say tone="problem">{said}</Say> : null;
 }
 
 export function Account() {
@@ -447,12 +497,17 @@ export function Account() {
         {/* a paid seat whose student is not connected: with no student at all, Home shows it */}
         <WhoFor />
         {child && data.seats.map((s, i) => <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />)}
+        {data.failed.includes("seats") && (
+          <Group title="Seats">
+            <Say tone="problem">{UNREAD_WORDS}</Say>
+          </Group>
+        )}
         {child && <Plan />}
-        <Students />
-        {child && <Parents />}
+        <Updates />
       </div>
       <div className={styles.accountCol}>
-        <Updates />
+        <Students />
+        {child && <Parents />}
         <Look />
       </div>
     </div>

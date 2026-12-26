@@ -1,7 +1,7 @@
 /*
  * 168 four-year colleges with the average SAT score of their admitted students and the share of
  * applicants they admit, lowest score first: every college in the source with 12,000 students or more,
- * or that admits 35% of applicants or fewer.
+ * or with 4,000 or more that admits 35% of applicants or fewer.
  * Source: U.S. Department of Education, College Scorecard (collegescorecard.ed.gov), fields
  * latest.admissions.sat_scores.average.overall and latest.admissions.admission_rate.overall, read
  * 2026-11-28. `id` is the college's Scorecard id, so a figure can be checked or refreshed. Colleges that

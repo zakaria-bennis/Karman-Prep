@@ -50,7 +50,7 @@ async function accessFor(
   return affiliateAccess(await deps.billing.subscriptionFor(affiliate.tutorUserId));
 }
 
-/** End a link and take back the Practice grant it carried. */
+/** End a link and take back the Pro grant it carried. */
 async function endLinkAndGrant(
   deps: AffiliateDeps,
   link: AffiliateLink,

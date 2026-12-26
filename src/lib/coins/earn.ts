@@ -29,7 +29,7 @@ export const COIN_STAND_INS = {
   /** A right answer; a hard one (difficulty 5 to 7) pays more. */
   right: 5,
   rightHard: 7,
-  /** By the skill's level when it was answered: Not started, Learning, Understanding, Proficient. */
+  /** By the skill's level when it was answered: Not started, Bronze, Silver, Gold (Platinum pays as Gold). */
   weak: [1.5, 1.5, 1.25, 1] as readonly number[],
   /** The same question answered again: the first time pays in full, then a half, a quarter, a tenth. */
   repeat: [1, 0.5, 0.25, 0.1] as readonly number[],
@@ -47,7 +47,7 @@ export const COIN_STAND_INS = {
   endlessFinishFrom: 10,
   /** Each level a skill gains. */
   levelUp: 60,
-  /** The Daily 10's streak: this much a day in a row, up to the cap. */
+  /** The streak, paid with the Daily 10: this much a day, up to the cap. */
   streakPerDay: 2,
   streakCap: 20,
 } as const;
@@ -69,7 +69,7 @@ export type EarnInput = {
   answers: readonly EarnAnswer[];
   /** Levels gained by skills (a skill set's level-up, a Daily 10's moves up). */
   levelsUp: number;
-  /** Daily 10: days in a row, today included. */
+  /** Daily 10: the streak, today included. */
   streakDays?: number;
   /** The challenge multiplier, 1 to 3. */
   multiplier: number;
@@ -83,21 +83,40 @@ export type Earned = {
 
 const round = (n: number) => Math.round(n);
 
+/** The line every right answer of an activity is added into. */
+export const RIGHT_LABEL = "Right answers";
+
+/** The share a question pays when it was answered `before` times already (the repeat rule). */
+export function repeatShare(before: number): number {
+  const repeats = COIN_STAND_INS.repeat;
+  return repeats[Math.min(repeats.length - 1, Math.max(0, Math.floor(before)))] ?? 0.1;
+}
+
 /** What one right answer pays, before the multiplier. */
 export function answerCoins(a: EarnAnswer): number {
   if (!a.ok) return 0;
   const base = a.difficulty >= 5 ? COIN_STAND_INS.rightHard : COIN_STAND_INS.right;
   const weak = COIN_STAND_INS.weak[Math.max(0, Math.min(3, Math.round(a.level)))] ?? 1;
-  const repeats = COIN_STAND_INS.repeat;
-  const shrink = repeats[Math.min(repeats.length - 1, Math.max(0, Math.floor(a.before)))] ?? 0.1;
-  return base * weak * shrink;
+  return base * weak * repeatShare(a.before);
+}
+
+/** The right answers' line for a run whose repeats could not be read when it finished: each
+ *  answer's full coins, shrunk by how often it was answered before. Null when it comes to nothing. */
+export function rightLine(
+  right: readonly { questionId: string; coins: number }[],
+  before: ReadonlyMap<string, number>
+): { label: string; coins: number } | null {
+  const coins = round(
+    right.reduce((n, r) => n + r.coins * repeatShare(before.get(r.questionId) ?? 0), 0)
+  );
+  return coins > 0 ? { label: RIGHT_LABEL, coins } : null;
 }
 
 /** Every coin an activity earns, line by line, multiplied at the end. */
 export function coinsFor(input: EarnInput): Earned {
   const lines: { label: string; coins: number }[] = [];
   const right = round(input.answers.reduce((n, a) => n + answerCoins(a), 0));
-  if (right > 0) lines.push({ label: "Right answers", coins: right });
+  if (right > 0) lines.push({ label: RIGHT_LABEL, coins: right });
   const finishes =
     input.activity !== "endless" || input.answers.length >= COIN_STAND_INS.endlessFinishFrom;
   if (finishes && input.answers.length > 0)
@@ -108,7 +127,7 @@ export function coinsFor(input: EarnInput): Earned {
   return withMultiplier(lines, input.multiplier);
 }
 
-/** The Daily 10's streak line, before the multiplier. */
+/** The streak's line on a Daily 10, before the multiplier. */
 export function streakLine(days: number): { label: string; coins: number } {
   return {
     label: `${days}-day streak`,

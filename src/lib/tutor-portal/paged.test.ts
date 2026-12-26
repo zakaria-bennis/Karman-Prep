@@ -13,7 +13,19 @@ describe("allPages", () => {
     expect(calls).toEqual([0, PAGE, 2 * PAGE]);
   });
 
-  it("stops at a failed read, keeping what came before", async () => {
+  it("asks again when a read fails once, so the list is whole", async () => {
+    let failed = false;
+    const got = await allPages<number>((from, to) => {
+      if (from === PAGE && !failed) {
+        failed = true;
+        return Promise.reject(new Error("timeout"));
+      }
+      return read(from, to);
+    });
+    expect(got).toHaveLength(2350);
+  });
+
+  it("stops at a read that fails twice, keeping what came before", async () => {
     const got = await allPages<number>((from, to) =>
       from === 0 ? read(from, to) : Promise.resolve({ data: null, error: { message: "x" } })
     );
@@ -24,6 +36,13 @@ describe("allPages", () => {
 describe("chunks and dayIn", () => {
   it("splits ids into short reads", () => {
     expect(chunks([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+
+  it("keeps each read's address well under the 8 KB the database takes", () => {
+    const ids = Array.from({ length: 504 }, () => "11111111-1111-4111-8111-111111111111");
+    const parts = chunks(ids);
+    expect(parts.flat()).toHaveLength(504);
+    for (const part of parts) expect(part.join(",").length).toBeLessThan(4000);
   });
 
   it("gives today in the tutor's time zone, not London's", () => {

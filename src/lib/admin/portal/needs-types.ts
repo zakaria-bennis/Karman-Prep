@@ -1,0 +1,194 @@
+/*
+ * What waits on the founder, one item each, as Today lists it and settles it in place. Plain data, safe
+ * to hand to the browser; read by ./needs.ts.
+ */
+import type { StartChoice } from "./start-choices";
+
+export type NeedKind =
+  | "broken"
+  | "payment"
+  | "message"
+  | "call"
+  | "claim"
+  | "pro"
+  | "score"
+  | "start"
+  | "seat"
+  | "workshop"
+  | "answer"
+  | "question"
+  | "remix"
+  | "tutor"
+  | "apply"
+  | "school"
+  | "chat"
+  | "people";
+
+/** The word on the item's pill. */
+export const KIND_WORD: Record<NeedKind, string> = {
+  broken: "Broken",
+  payment: "Payment",
+  message: "Message",
+  call: "Call",
+  claim: "Scholarship",
+  pro: "Guarantee",
+  score: "Score report",
+  start: "Guarantee",
+  seat: "Seat",
+  workshop: "Workshop",
+  answer: "AI answer",
+  question: "Question",
+  remix: "Remix",
+  tutor: "Tutor",
+  apply: "Application",
+  school: "School",
+  chat: "Chat",
+  people: "New",
+};
+
+/** The same, said of several ("4 more calls"). */
+export const KIND_MANY: Record<NeedKind, string> = {
+  broken: "that broke",
+  payment: "failed payments",
+  message: "messages",
+  call: "calls",
+  claim: "scholarship claims",
+  pro: "guarantee claims",
+  score: "score reports",
+  start: "starts to set",
+  seat: "seats to place",
+  workshop: "workshops",
+  answer: "AI answers to check",
+  question: "reported questions",
+  remix: "reported remixes",
+  tutor: "tutors",
+  apply: "applications to teach",
+  school: "schools",
+  chat: "chat messages",
+  people: "sign-ups",
+};
+
+/** The order he would deal with them in: what is broken or costs money or a family's patience first. */
+export const KIND_ORDER = Object.keys(KIND_WORD) as NeedKind[];
+
+interface Base {
+  /** "call:<uuid>": the row's key, and what a "done" is written against. */
+  id: string;
+  /** What the row is called: a person's name, or the thing. */
+  title: string;
+  /** One line under it. */
+  detail: string;
+  at: string;
+  /** Late, or money is stuck: the pill turns warm. */
+  late?: boolean;
+}
+
+export type Fact = [name: string, value: string];
+
+export type Need = Base &
+  (
+    | {
+        kind: "call" | "school";
+        facts: Fact[];
+        email: string;
+        phone: string | null;
+        /** The person's own page in Leads, or Schools. */
+        page: string;
+      }
+    | {
+        kind: "payment";
+        lines: string[];
+        email: string | null;
+        stripe: string | null;
+        person: string | null;
+      }
+    | { kind: "message"; parentId: string; studentId: string; said: string; page: string }
+    | {
+        kind: "claim";
+        claimId: string;
+        facts: Fact[];
+        report: string;
+        page: string;
+        /** The automatic check did not pass: approving needs what he checked by hand. */
+        needsNote: boolean;
+        /** Approved already: what is left is sending the money, on the claim's own page. */
+        decided: boolean;
+      }
+    | { kind: "pro"; claimId: string; facts: Fact[]; page: string }
+    | {
+        kind: "score";
+        reportId: string;
+        facts: Fact[];
+        link: string | null;
+        total: number | null;
+      }
+    | {
+        kind: "start";
+        who: { clerkId: string } | { seatId: string };
+        choices: StartChoice[];
+        person: string | null;
+      }
+    | {
+        kind: "seat";
+        userId: string | null;
+        classes: Array<{ id: string; name: string; left: number }>;
+      }
+    | {
+        kind: "workshop";
+        which: { id: string } | { key: string };
+        topic: string;
+        startsAt: string;
+        hostId: string | null;
+        joinUrl: string | null;
+        hosts: Array<{ id: string; name: string }>;
+        signedUp: number;
+      }
+    | {
+        kind: "answer";
+        reportId: string;
+        asked: string;
+        reply: string;
+        questionId: string;
+        /** When it was about a remix; questionId is then the one the remix was made from. */
+        remixId: string | null;
+      }
+    | { kind: "question"; reportId: string; questionId: string }
+    | { kind: "remix"; remixId: string; note: string; stem: string | null; page: string }
+    | {
+        kind: "tutor";
+        facts: Fact[];
+        email: string | null;
+        person: string;
+      }
+    | { kind: "apply"; facts: Fact[]; email: string; page: string }
+    | { kind: "chat"; from: "chat" | "dm"; messageId: string; said: string; why: string | null }
+    | { kind: "broken"; said: string; page: string }
+    | {
+        kind: "people";
+        people: Array<{ id: string; name: string; role: string; at: string }>;
+        /** How many there are, when more than the list holds. */
+        all: number;
+      }
+  );
+
+export interface Needs {
+  list: Need[];
+  /** Lists that could not be read, in plain words: said on the page, never shown as nothing. */
+  unread: string[];
+}
+
+/** Without what he marked done (unless it happened again since), the most pressing kind first; within a
+ *  kind the late ones, then the one that has waited longest. */
+export function inOrder(list: readonly Need[], settled: ReadonlyMap<string, string>): Need[] {
+  return list
+    .filter((n) => {
+      const done = settled.get(n.id);
+      return !done || Date.parse(n.at) > Date.parse(done);
+    })
+    .sort(
+      (a, b) =>
+        KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+        Number(!!b.late) - Number(!!a.late) ||
+        a.at.localeCompare(b.at)
+    );
+}

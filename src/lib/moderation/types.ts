@@ -2,8 +2,11 @@
 // Moderation pipeline — TypeScript types.
 // ============================================================
 
-/** Three-state outcome of running a message through the pipeline. */
-export type ModerationOutcome =
+/** Three-state outcome of running a message through the pipeline. `danger`: its sender may be in danger,
+ *  whatever becomes of the message, and the caller tells the team at once (chat-assistant/alert.ts). */
+export type ModerationOutcome = { danger?: true } & ModerationDecision;
+
+type ModerationDecision =
   /** Layer 1 (keyword) matched, Layer 2 returned high severity, OR
    *  Layer 2.5 (Karman bullying classifier) flagged. Either way,
    *  the message must NOT be delivered to Slack. The

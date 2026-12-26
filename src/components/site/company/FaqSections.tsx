@@ -1,11 +1,11 @@
-// The FAQ page, in the home page's world (founder, 2026-11-11: the questions float, and when you click one it
-// "texts you", exactly like the home page's question clouds). 1: the heading and the clouds (Doubts.tsx, the
-// home page's own component, fed from this page's questions). 2: every answer in one place, by topic, for the
-// parent who would rather read than chase clouds, and for search engines and screen readers. 3: the close.
-// Words: site-copy.ts, section 71. Styles: company.css.
-import Doubts from "@/components/site/home/Doubts";
-import { list, pairs, section } from "@/lib/marketing/site-copy";
+// The FAQ page, in the home page's world: a chat that answers the questions people ask most, and any other
+// (AskPage.tsx; founder, 2026-12-22), then the close. Words: site-copy.ts, section 71, with the message box's
+// own from section 13. Styles: company.css.
+import AskPage from "@/components/site/ask/AskPage";
+import { ROUTES } from "@/components/site/routes";
+import { CONTACT } from "@/lib/marketing/offer";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
+import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { openPrograms } from "@/lib/reserve/programs";
 import { Close } from "./parts";
 
@@ -23,57 +23,30 @@ export function faqItems(now: Date): [string, string][] {
 
 export default function FaqSections({ now }: { now: Date }) {
   const f = section(71);
+  const w = section(13);
   const names = list(f.groups);
   return (
     <>
-      {/* 1. Ask us anything: the questions drift up the sky, and a picked one is texted and answered */}
-      <section className="pg-hero fq-hero" id="top">
+      <section className="pg-hero fa-hero" id="top">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in co-in fq-in">
-          <div className="pg-say">
-            <h1>{f.headline}</h1>
-            <p className="lede">{f.text}</p>
-          </div>
-          <Doubts
-            items={faqItems(now)}
+        <div className="pg-in co-in">
+          <AskPage
+            headline={f.headline}
+            topics={TOPICS.map((t, i) => ({ name: names[i], items: topic(t, now) }))}
+            email={CONTACT.general}
+            person={{ ask: f.person, link: f["person link"], href: ROUTES.contact }}
             words={{
               label: f.label,
               box: f.box,
-              typing: f.typing,
-              delivered: f.delivered,
-              read: f.read,
+              send: w.send,
+              typing: w.typing,
+              busy: w.busy,
+              broke: w.broke,
+              note: w.note,
             }}
           />
         </div>
       </section>
-
-      {/* 2. Every answer, by topic */}
-      <section className="sect pg-sect co-tall" id="answers" aria-labelledby="answers-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="pg-in co-in co-stack">
-          <div className="pg-say rv">
-            <h2 id="answers-h">{f["all headline"]}</h2>
-            <p className="lede">{f["all text"]}</p>
-          </div>
-          <div className="fq-groups">
-            {TOPICS.map((t, k) => (
-              <article className="co-card fq-group rv" key={t}>
-                <h3>{names[k]}</h3>
-                {topic(t, now).map(([q, a]) => (
-                  <details key={q}>
-                    <summary>
-                      {q}
-                      <i aria-hidden="true" />
-                    </summary>
-                    <p>{a}</p>
-                  </details>
-                ))}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <Close id="start" headline={f["close headline"]} text={f["close text"]} button={f.button} />
     </>
   );

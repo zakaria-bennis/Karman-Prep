@@ -13,7 +13,7 @@
  * fetchCatalogQuestionPool, so they pass the same filters and the generated-question gate
  * (src/lib/generator/gate.ts). Exams read their own questions by id (src/lib/exams/).
  *
- * The Practice plan's fixed set of 5,000 (founder, 2026-11-13: levels 1 to 6, never an exam question;
+ * The fixed set Free reads of 5,000 (founder, 2026-11-13: levels 1 to 6, never an exam question;
  * Pro gets everything else) is marked in quiz_questions.practice_plan (migration 20261122030000). The plan
  * gate adds `practicePlanOnly` for students on a core plan.
  */
@@ -33,7 +33,7 @@ export function practiceOnly<T extends Filterable<T>>(query: T): T {
   return query.filter("pool", "eq", PRACTICE_POOL);
 }
 
-/** Keeps only the Practice plan's fixed set of 5,000 (add it after `practiceOnly` for core plans). */
+/** Keeps only the fixed set Free reads of 5,000 (add it after `practiceOnly` for core plans). */
 export function practicePlanOnly<T extends Filterable<T>>(query: T): T {
   return query.filter("practice_plan", "eq", true);
 }

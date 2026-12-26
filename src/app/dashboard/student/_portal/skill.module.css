@@ -2,7 +2,7 @@
  * One skill's page (SkillPage.tsx, SkillLesson.tsx). It takes the Library's glass, inset (--pad, 12),
  * row height (--cell, 48), corner (16 inside, 28 outside), text sizes (13, 16, 20) and level greens
  * (--p1 to --p3) from library.module.css. Calm and focused, with a little warmth: the lesson's two
- * accents, amber (--warm) and gold (--gold), set here for lesson/lesson.module.css, and the greens for
+ * accents, amber (--warm) and gold (--gold), set here for lesson/panel.module.css, and the greens for
  * where the student stands.
  */
 .page {
@@ -22,7 +22,7 @@
   opacity: 0.8;
 }
 
-/* ---- the right: the character, the trail of level gems, the last set, Start ---- */
+/* ---- the right: the character, the skill's cards, the last set, Start ---- */
 .level {
   display: grid;
   align-content: start;
@@ -69,55 +69,59 @@
   stroke: currentColor;
 }
 
-/* four stops, Karman at each: the ones passed in full color, his own big and lit, the ones ahead dim
-   and waiting */
+/* the skill's card in each of its metals: the ones held in full color, the one they have now larger and lit, the ones
+   ahead out of the light; under them, what earns the next one */
+.stand {
+  display: grid;
+  gap: 14px;
+}
+
+.stand > p {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 550;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .page .trail {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  column-gap: 6px;
+  column-gap: 10px;
   align-items: end;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* on a phone the four names sat touching ("LearningUnderstandingProficient") */
-@media (max-width: 480px) {
-  .trail small {
-    font-size: 12px;
-  }
-}
-
 .trail li {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   text-align: center;
 }
 
 .stop {
-  display: grid;
-  place-items: end center;
-  height: 76px;
-}
-
-.trail li[data-ahead] .stop {
-  opacity: 0.38;
-  filter: grayscale(0.85);
+  display: block;
+  width: 74%;
 }
 
 .trail li[data-here] .stop {
-  filter: drop-shadow(0 0 14px var(--pglow));
+  width: 100%;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.34));
+}
+
+.trail li[data-ahead] .stop {
+  filter: grayscale(0.85) brightness(0.6);
+}
+
+.trail small {
+  font-size: 13.5px;
 }
 
 .trail li[data-here] small {
   font-weight: 700;
-  opacity: 1;
-}
-
-.trail li[data-ahead] small {
-  opacity: 0.55;
 }
 
 .facts {
@@ -181,7 +185,7 @@
   width: 100%;
 }
 
-/* ---- the lesson: a switch between the written lesson and the video ---- */
+/* ---- the lesson ---- */
 .lesson,
 .more {
   display: grid;
@@ -193,52 +197,9 @@
   gap: 4px;
 }
 
-.toggle {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  justify-self: start;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.toggle button {
-  position: relative;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.toggle button[aria-pressed="true"] {
-  font-weight: 600;
-}
-
-.toggle button > span:last-child {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.toggle svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.lens {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--lens);
-  box-shadow:
-    var(--lens-shade),
-    inset 0 0 0 1px var(--lens-edge);
+/* in one column, the lesson comes first while it is the thing to do, and always with a film */
+.lesson[data-lead] {
+  order: -1;
 }
 
 /* ---- the other ways to practice it ---- */
@@ -268,8 +229,13 @@
   transform: scale(0.985);
 }
 
-.chev {
-  opacity: 0.5;
+.row .chev {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
   transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.45, 1);
 }
 
@@ -291,17 +257,24 @@
   .lesson {
     grid-column: 1;
     grid-row: 1 / span 2;
+    align-content: stretch;
   }
 
   .level,
   .more {
     grid-column: 2;
   }
+
+  /* with a row of the lesson open, the short list stays short instead of stretching beside it */
+  .page:has(.lesson [aria-expanded="true"]) .more {
+    align-self: start;
+  }
 }
 
-@media (max-width: 520px) {
-  .stop {
-    height: 64px;
+/* the film is the largest thing on the page */
+@media (min-width: 1200px) and (hover: hover) {
+  .page[data-film] {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   }
 }
 

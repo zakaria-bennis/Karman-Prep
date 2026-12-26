@@ -1,0 +1,149 @@
+/*
+ * The Guarantee page: its state and the road to the target, the requirements, and what the family gets at
+ * each result. The state mark is Home's too. Meaning is carried by a pill, a mark or a bar's own color, on
+ * plain glass.
+ */
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* a module's name with its state beside it */
+.titled {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.foot {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* what needs the parent: a mark and a few words, the words in ink */
+.alerts {
+  display: grid;
+  gap: 6px;
+}
+
+.alerts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- the state mark ---- */
+.stateMark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stateMark[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.stateMark[data-tone="warn"] {
+  color: var(--tone-warn);
+}
+
+.stateMark[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.stateMark[data-tone="calm"] {
+  color: var(--soft);
+}
+
+.stateMark circle {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
+/* ---- the road from start to target: the shared bar over its two ends ---- */
+.road {
+  display: grid;
+  gap: 8px;
+}
+
+.roadEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.roadEnds b {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the footnote under a card: on a phone a grey sentence is 15 px; times and chips keep 13 px
+   (founder, 2026-12-02, from the UX audit) */
+@media (max-width: 699px) {
+  .foot {
+    font-size: 16px;
+  }
+}
+
+/* the guarantee's start and road, the same size whether the start is in or not (founder, cards
+   never jump): the figure on top, the road or its one step under it */
+.startFrame {
+  display: grid;
+  grid-template-rows: auto minmax(56px, auto);
+  align-content: start;
+  gap: 14px;
+}
+
+/* no start yet, or in review: the card takes the height of its words (these states change between
+   visits, never while the page is open, so nothing jumps; 2026-12-09) */
+.startFrame[data-state="prompt"] {
+  grid-template-rows: none;
+}
+
+.startFrame > .foot {
+  align-self: end;
+  line-height: 1.5;
+}
+
+/* no start yet, or in review: a sentence in ink at reading size (never a giant word), what starts it
+   in grey under it, and the button at the frame's foot where the road would be */
+.startLead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.startPrompt {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.startPrompt > .foot {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.startFrame > button {
+  margin-top: 4px;
+}
+
+@media (max-width: 699px) {
+  .startLead {
+    font-size: 18px;
+  }
+}

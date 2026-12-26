@@ -324,6 +324,7 @@
 /* a bubble: round, with its corner toward the speaker turned in a little */
 .chat .bubble {
   position: relative;
+  isolation: isolate;
   display: grid;
   gap: 6px;
   min-height: 36px;
@@ -338,6 +339,14 @@
   overflow-wrap: anywhere;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* a one-line bubble is 37px tall: it is pressed on 44, under what is in it, so a question still opens */
+.chat .bubble::before {
+  position: absolute;
+  z-index: -1;
+  inset: -4px 0;
+  content: "";
 }
 
 .line[data-mine] .bubble {
@@ -622,35 +631,6 @@
   margin: 0;
   font-size: 16px;
   line-height: 1.45;
-}
-
-/* Karman, cross, wagging a finger */
-.scold {
-  position: relative;
-  display: grid;
-  width: 132px;
-  height: 132px;
-  place-items: center;
-}
-
-.scold svg {
-  stroke: none;
-}
-
-/* his head, and over it the picture of his brows, mouth and paw, on the same grid */
-.scold [data-head] {
-  display: grid;
-  place-items: center;
-}
-
-.scold > svg {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 112px;
-  height: 119.5px;
-  margin: -59.75px 0 0 -56px;
-  overflow: visible;
 }
 
 /* ---- where a message is written ---- */

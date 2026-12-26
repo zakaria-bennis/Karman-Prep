@@ -25,7 +25,7 @@ export type PlanId = (typeof PLAN_IDS)[number];
 
 export const PLAN_LABEL: Readonly<Record<PlanId, string>> = {
   free: "Free",
-  practice: "Practice",
+  practice: "Pro from a school or tutor",
   pro: "Pro",
   cohort: "Cohort",
   "private-10": "Private 10",
@@ -46,8 +46,8 @@ const GENEROSITY: readonly PlanId[] = [
   "free",
 ];
 
-/** The plans a subscription can give. Practice is not sold (founder, 2026-12-20), so a Practice
- *  subscription row from before then gives nothing, as in src/lib/plans/resolve.ts; it still shows
+/** The plans a subscription can give. "practice" is not sold (founder, 2026-12-20), so a
+ *  subscription row with it from before then gives nothing, as in src/lib/plans/resolve.ts; it still shows
  *  in a person's history under its own name. */
 const SUBSCRIPTION_PLANS: ReadonlySet<PlanId> = new Set(["pro", "tutor-affiliate"]);
 

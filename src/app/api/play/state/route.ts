@@ -10,7 +10,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { scopeSchema } from "@/lib/play/scope-schema";
+import { scopeSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { readForPage, type PageRead } from "@/lib/play/server/page-reads";
 import { studentId } from "@/lib/play/server/student-id";
 
@@ -20,7 +20,7 @@ const readSchema: z.ZodType<PageRead> = z.discriminatedUnion("what", [
   z.object({ what: z.literal("saver-offer") }).strict(),
   z.object({ what: z.literal("second-chances") }).strict(),
   z.object({ what: z.literal("endless-best"), scope: scopeSchema }).strict(),
-  z.object({ what: z.literal("trial-standing"), scope: scopeSchema }).strict(),
+  z.object({ what: z.literal("trial-standing"), scope: trialScopeSchema }).strict(),
 ]);
 
 const NO_STORE = { "Cache-Control": "private, no-store" };

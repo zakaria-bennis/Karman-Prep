@@ -1,8 +1,9 @@
 "use client";
 // One client entry per flow, so each page passes plain data and the right server action is bound
 // here (server actions cannot be wrapped in closures across the server/client boundary).
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import {
+  actionDiagnosticBegun,
   actionOpenDailyTen,
   actionStartDiagnostic,
   actionStartDomainQuiz,
@@ -12,23 +13,28 @@ import {
 import {
   barLine,
   formatClock,
-  formatMultiplier,
+  trialLevel,
   trialSeconds,
   trialSectionTitle,
   type TrialSection,
   type TrialStart,
 } from "@/lib/student/time-trial";
-import { Message } from "./FlowFrame";
+import { markBegun, wasBegun } from "@/components/level-check/ahead";
+import type { RunView } from "@/lib/assembler/run-types";
+import { FlowFrame, Message } from "./FlowFrame";
 import { RunPlayer } from "./RunPlayer";
 import { SetStart } from "./SetScreens";
 import type { ShellUser } from "./types";
 
 export function DailyTenFlow({ user }: { user: ShellUser }) {
-  const open = useCallback(
-    () => actionOpenDailyTen({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
-    []
+  return (
+    <RunPlayer
+      user={user}
+      title="Daily 10"
+      open={actionOpenDailyTen}
+      exitHref="/dashboard/student"
+    />
   );
-  return <RunPlayer user={user} title="Daily 10" open={open} exitHref="/dashboard/student" />;
 }
 
 export function PracticeSetFlow({
@@ -139,8 +145,8 @@ export function TimeTrialFlow({
           ? undefined
           : (begin, pending) => (
               <Message
-                title={`${name}, round ${start.round}`}
-                text={`One module against the clock: ${formatClock(trialSeconds(section, start.multiplier))} for the module, ${formatMultiplier(start.multiplier)} the real SAT time. The clock starts when you do. At zero the round ends and scores what you answered. ${barLine(start.baseline)} Hold it and the next round gets 5% faster.`}
+                title={`${name}, Level ${trialLevel(start.multiplier)}`}
+                text={`One module against the clock: ${formatClock(trialSeconds(section, start.multiplier))} for the module. The clock starts when you do. At zero the round ends and scores what you answered. ${barLine(start.baseline)} Hold it and the next level is yours.`}
                 action={{ onClick: begin, label: pending ? "Loading" : "Start the round" }}
                 back={{ href: exitHref, label: "Back" }}
               />
@@ -150,42 +156,63 @@ export function TimeTrialFlow({
   );
 }
 
+/** Counted once the student begins, not when it is made ready ahead. */
+const begun = (run: RunView) => {
+  markBegun(run.id);
+  void actionDiagnosticBegun().catch(() => undefined);
+};
+
 export function DiagnosticFlow({
   user,
-  resumable,
+  saved,
   retake = false,
 }: {
   user: ShellUser;
-  resumable: boolean;
+  /** The level check as it stands, when there is one: begun, finished, or only made ready ahead. */
+  saved: RunView | null;
   /** An admin granted a retake of a finished level check: ask before it begins. */
   retake?: boolean;
 }) {
-  const open = useCallback(() => actionStartDiagnostic(), []);
+  // one made ready ahead asks for its press here, unless it was pressed on the screen before, or this is a
+  // reload; only this browser knows which, so nothing shows until it has said
+  const underway = !!saved && (!!saved.completedAt || saved.answered > 0);
+  const [on, setOn] = useState<RunView | null | undefined>(underway || !saved ? saved : undefined);
+  useLayoutEffect(() => {
+    if (saved && !underway) setOn(wasBegun(saved.id) ? saved : null);
+  }, [saved, underway]);
+  const open = useCallback(() => actionStartDiagnostic({ ahead: true }), []);
+  const ahead = useCallback(
+    async () => (saved ? ({ ok: true, value: saved } as const) : open()),
+    [saved, open]
+  );
+  if (on === undefined) return <FlowFrame user={user}>{null}</FlowFrame>;
   return (
     <RunPlayer
+      key={on ? "on" : "intro"}
       user={user}
       title="Level check"
       open={open}
+      initial={on}
+      // a retake is only used up once it is asked for
+      ahead={retake ? undefined : ahead}
+      onBegin={begun}
       exitHref="/dashboard/student"
-      intro={
-        resumable
-          ? undefined
-          : (start, pending) =>
-              retake ? (
-                <Message
-                  title="Start your retake"
-                  text="A new level check, timed like your first: Reading and Writing, a break, then Math."
-                  action={{ onClick: start, label: pending ? "Loading" : "Start your retake" }}
-                  back={{ href: "/dashboard/student", label: "Back" }}
-                />
-              ) : (
-                <Message
-                  title="Let's find your score"
-                  text="You'll answer 22 questions in about 30 minutes: Reading and Writing first, then a short break, then Math. At the end you see your estimated SAT score and the skills costing you points."
-                  action={{ onClick: start, label: pending ? "Loading" : "Start my level check" }}
-                  back={{ href: "/dashboard/student", label: "Not now" }}
-                />
-              )
+      intro={(start, pending) =>
+        retake ? (
+          <Message
+            title="Start your retake"
+            text="A new level check, timed like your first: Reading and Writing, a break, then Math."
+            action={{ onClick: start, label: pending ? "Loading" : "Start your retake" }}
+            back={{ href: "/dashboard/student", label: "Back" }}
+          />
+        ) : (
+          <Message
+            title="Let's find your score"
+            text="You'll answer 22 questions in about 30 minutes: Reading and Writing first, then a short break, then Math. At the end you see your estimated SAT score and the skills costing you points."
+            action={{ onClick: start, label: pending ? "Loading" : "Start my level check" }}
+            back={{ href: "/dashboard/student", label: "Not now" }}
+          />
+        )
       }
     />
   );

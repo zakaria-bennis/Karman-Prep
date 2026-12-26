@@ -1,0 +1,31 @@
+/* A finished question on a test's report (ReviewedQuestion.tsx): the quiz's parts in the report's own
+   colors (components/quiz-flows/frame.module.css). */
+.reviewed {
+  --quiz-bg: var(--sky);
+  --quiz-text: var(--ink);
+  --quiz-text-muted: var(--soft);
+  --quiz-line: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-choice-edge: color-mix(in srgb, var(--ink) 40%, transparent);
+  --quiz-lens: var(--card);
+  --quiz-solid: var(--sky);
+  --quiz-panel: var(--card);
+  --quiz-accent: var(--ink);
+  --quiz-pick: var(--ink);
+  --quiz-correct: var(--right);
+  --quiz-correct-soft: color-mix(in srgb, var(--right) 18%, transparent);
+  --quiz-wrong: var(--miss);
+  --quiz-frost: none;
+  /* what an explanation's calculator is drawn with */
+  --quiz-ink: var(--ink);
+  --quiz-grid-major: color-mix(in srgb, var(--ink) 42%, transparent);
+  --quiz-grid-minor: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-switch: var(--quiz-correct);
+  position: relative;
+  isolation: isolate;
+  max-width: 760px;
+  padding: 8px 0 28px;
+}
+.reviewed [data-ink-block^="passage"] + [data-ink-block="stem"],
+.reviewed article + [data-ink-block="stem"] {
+  margin-top: 20px;
+}

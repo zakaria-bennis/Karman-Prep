@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: cover the mark and test whether each side could stand alone.
 const checks: LessonChecks = {
-  examples: [
-    // "The zoo opened in 1870" | "it held only a few deer...": two full sentences, so a semicolon
-    { index: 1 },
-    // "the moment when the sun broke through" renames sunrise: no verb of its own, so a comma
-    { index: 2 },
-  ],
-  // "lay their own eggs" | "Some swim hundreds of miles": two full sentences, so a period
-  check: { index: 1 },
   quiz: [
     // "a three-story structure built by..." renames the mill: a comma
     { index: 0 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 2 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 3 }, { index: 0 }],
     [{ index: 1 }, { index: 3 }],
   ],

@@ -1,80 +1,164 @@
 /*
- * The daily report email for parents (founder, 2026-11-11: "the work done, the predicted score
- * and a note from the tutor"). Plain HTML
- * from the same report object the portal page shows. It is a short brief for the evening (founder,
- * 2026-11-12: "almost like a brief on progress"); the Report tab is the full, visual version.
- * Sending lives in ./daily-email-run.ts and is off unless DAILY_PARENT_EMAIL=on.
+ * The parent's daily email at 8 PM (founder, 2026-11-11 and 2026-12-22): on a good day, what got done and
+ * one real win; on a day with nothing done, kindly, what is waiting and one small thing the parent can do.
+ * It is a short brief for the evening; the portal's Day page, which its button opens, has the rest. The
+ * tasks are today.ts's, so the email, the portal and the student's own page name the same work.
+ *
+ * It looks like the student's email (src/lib/daily-email/look.ts). Sending lives in ./daily-email-run.ts
+ * and is off unless DAILY_PARENT_EMAIL=on. Pure.
  */
+import { button, line, panel, quote, sheet, taskRows, weekBar } from "@/lib/mail/look";
+import type { PortalData } from "@/lib/portal/data";
+import { raised, type MoveRun } from "@/lib/skills/moves";
+import { howLong } from "@/lib/study-plan/summary";
 import { dayLabel, type DailyReport } from "./daily-report-build";
-import { esc } from "./esc";
+import { dayView, examOn, mendedLine, withEarly, type DayTask, type DayView } from "./today";
+import { scoreOf } from "./view";
 
-export interface DailyEmailInput {
-  childFirstName: string;
-  parentFirstName: string | null;
-  report: DailyReport;
-  portalUrl: string;
+export interface DailyEmail {
+  name: string;
+  /** "Tuesday, December 22". */
+  day: string;
+  /** Something was done or practiced. */
+  good: boolean;
+  tasks: DayTask[];
+  done: number;
+  of: number;
+  minutes: number;
+  /** One real thing from today, the biggest; null when there is none. */
+  win: string | null;
+  /** On a day with nothing done: the smallest piece waiting. */
+  small: DayTask | null;
+  week: DayView["week"];
+  score: number | null;
+  note: { from: string | null; body: string } | null;
 }
 
-export function dailySubject(input: DailyEmailInput): string {
-  const day = dayLabel(input.report.day).split(",")[0];
-  return `${input.childFirstName}'s ${day} at Karman`;
+type Read = Pick<PortalData, "homework" | "today" | "prefs" | "skills" | "streak"> & {
+  student: Pick<PortalData["student"], "log" | "exams" | "days" | "now">;
+};
+
+/** Right on this many of ten, over this many questions, is worth telling. */
+const GOOD_SKILL = { right: 0.8, questions: 5 };
+/** A streak this long counts as a win. */
+const STREAK = 3;
+
+function winOf(
+  name: string,
+  data: Read,
+  report: DailyReport,
+  runs: readonly MoveRun[],
+  today: string
+): string | null {
+  const exam = examOn(data.student, today, report.day);
+  const mended = exam?.mended ? mendedLine(name, exam.mended) : "";
+  if (exam && exam.before === null)
+    return `${exam.score} on the first full-length exam. ${mended}`.trim();
+  if (exam?.best) return `${exam.score} on today's exam, the best score yet. ${mended}`.trim();
+  if (mended) return mended;
+  const up = raised(runs, (name) => data.skills[name]?.level).filter((r) => r.day === report.day);
+  if (up.length === 1) return `${up[0].name} reached Platinum, the top level.`;
+  if (up.length > 1) return `${up.length} skills reached Platinum, the top level.`;
+  const best = report.skills
+    .filter((s) => s.answered >= GOOD_SKILL.questions && s.correct / s.answered >= GOOD_SKILL.right)
+    .sort((a, b) => b.correct / b.answered - a.correct / a.answered || b.answered - a.answered)[0];
+  if (best) return `${best.correct} of ${best.answered} right on ${best.label}.`;
+  if (report.isToday && data.today.kept && data.streak >= STREAK)
+    return `A ${data.streak} day streak.`;
+  return null;
 }
 
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
+/** The report's day as an email. `today` is the Central day the student's own page counts from. */
+export function dailyEmail(
+  name: string,
+  data: Read,
+  report: DailyReport,
+  runs: readonly MoveRun[],
+  today: string
+): DailyEmail {
+  const view = dayView(data, today, report.day);
+  const tasks = withEarly(view.tasks, report.early);
+  const done = tasks.filter((t) => t.state === "done").length;
+  const good = done > 0 || report.answered > 0;
+  const waiting = tasks.filter((t) => t.state === "todo");
+  return {
+    name,
+    day: dayLabel(report.day),
+    good,
+    tasks,
+    done,
+    of: tasks.filter((t) => t.state !== "late").length,
+    minutes: report.minutes,
+    win: good ? winOf(name, data, report, runs, today) : null,
+    small: good
+      ? null
+      : (waiting.find((t) => t.sort === "challenge") ??
+        waiting.find((t) => t.sort === "daily") ??
+        waiting[0] ??
+        null),
+    week: view.week,
+    score: scoreOf(data.student).now,
+    note: report.tutorNote,
+  };
 }
 
-/**
- * The brief: at most four headline lines (work, level-ups, homework, score). Skill names, titles
- * and everything else live on the portal's Report tab, which the email links to.
- */
-export function dailyLines(input: DailyEmailInput): string[] {
-  const { report: r, childFirstName: name } = input;
-  const lines: string[] = [];
-  lines.push(
-    r.answered
-      ? `${plural(r.minutes, "minute")} of practice, ${plural(r.answered, "question")}, ${r.accuracy}% right.`
-      : `${name} didn't practice ${r.isToday ? "today" : "that day"}.`
-  );
-  const ups = r.skills.filter((s) => s.levelUp).length;
-  if (ups) lines.push(`${plural(ups, "skill")} moved up a level.`);
-  const hw = r.homework;
-  const due = hw.dueToday.length + hw.dueTomorrow.length;
-  const parts = [
-    hw.completed.length ? `${hw.completed.length} finished` : "",
-    due ? `${due} due soon` : "",
-    hw.pastDue.length ? `${hw.pastDue.length} past due` : "",
-  ].filter(Boolean);
-  if (parts.length) lines.push(`Homework: ${parts.join(", ")}.`);
-  if (r.score.current !== null) lines.push(`Predicted score: ${r.score.current}.`);
-  return lines;
+/** The heading, and the subject: the answer to "did they work today" before the email is opened. */
+export function dailySubject(e: DailyEmail): string {
+  if (!e.good) return `${e.name} hasn't practiced today`;
+  if (e.done === 0) return `${e.name} practiced ${howLong(Math.max(1, e.minutes))} today`;
+  if (e.done === e.of) return `${e.name} finished everything for today`;
+  return `${e.name} did ${e.done} of ${e.of} today`;
 }
 
-/** A long tutor note is cut to its first 280 characters; the report shows it whole. */
-function brief(text: string): string {
-  return text.length > 280 ? `${text.slice(0, 279).trimEnd()}\u2026` : text;
+/** The one small thing: "Ask Maya to do just the Challenge tonight. It's 2 questions, about 5 minutes." */
+function ask(name: string, t: DayTask): string {
+  const what =
+    t.sort === "challenge"
+      ? "just the Challenge tonight. It's 2 questions, about 5 minutes."
+      : t.sort === "daily"
+        ? "just the Daily 10 tonight. It takes about 15 minutes."
+        : `just ${t.name} tonight.`;
+  return `Ask ${name} to do ${what}`;
 }
 
-export function dailyHtml(input: DailyEmailInput): string {
-  const greeting = input.parentFirstName ? `Hi ${esc(input.parentFirstName)},` : "Hello,";
-  const items = dailyLines(input)
-    .map((l) => `<li style="margin:0 0 8px">${esc(l)}</li>`)
-    .join("");
-  const note = input.report.tutorNote;
-  const noteBlock = note
-    ? `<div style="margin:0 0 20px;padding:14px 16px;background:#f5f5f4;border-radius:4px">
-<p style="margin:0 0 6px;font-size:13px;color:#57534e">From ${esc(note.from ?? "the tutor")}</p>
-<p style="margin:0;font-size:16px;line-height:1.5;white-space:pre-line">${esc(brief(note.body))}</p>
-</div>`
-    : "";
-  return `<!doctype html><html><body style="margin:0;background:#f5f5f4;font-family:'Hanken Grotesk',Arial,sans-serif;color:#1c1917">
-<div style="max-width:560px;margin:0 auto;padding:28px 22px;background:#ffffff">
-<p style="margin:0 0 6px;font-size:13px;color:#57534e">${esc(dayLabel(input.report.day))}</p>
-<h1 style="margin:0 0 16px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px">${esc(input.childFirstName)}&rsquo;s day</h1>
-<p style="margin:0 0 14px;font-size:16px">${greeting}</p>
-<ul style="margin:0 0 18px;padding-left:20px;font-size:16px;line-height:1.5">${items}</ul>
-${noteBlock}
-<p style="margin:0 0 22px"><a href="${esc(input.portalUrl)}" style="display:inline-block;padding:12px 18px;background:#1c1917;color:#ffffff;text-decoration:none;border-radius:4px;font-weight:600">See the full report</a></p>
-<p style="margin:0;font-size:13px;color:#57534e">You get this because ${esc(input.childFirstName)} linked your account at Karman. It shows counts and skills, never single questions.</p>
-</div></body></html>`;
+/** A long note is cut at its first 280 characters; the portal shows it whole. */
+const brief = (text: string) =>
+  text.length > 280 ? `${text.slice(0, 279).trimEnd()}\u2026` : text;
+
+export function dailyHtml(
+  e: DailyEmail,
+  { day, home, stop }: { day: string; home: string; stop: string }
+): string {
+  const title = dailySubject(e);
+  const rows = taskRows(e.tasks);
+  const body = e.good
+    ? [
+        e.win ? panel(e.win, "win") : "",
+        e.minutes > 0 && e.done > 0 ? line(`${howLong(e.minutes)} of practice.`) : "",
+        rows,
+        weekBar(e.week),
+        e.score === null ? "" : line(`Predicted score ${e.score}.`),
+        e.note ? quote(`From ${e.note.from ?? "the tutor"}`, brief(e.note.body)) : "",
+        button(`See ${e.name}'s day`, day),
+      ]
+    : [
+        line("That happens. Here is what's waiting."),
+        rows,
+        e.small ? panel(ask(e.name, e.small), "do") : "",
+        button(`Remind ${e.name}`, home),
+        e.week.done > 0 ? weekBar(e.week) : "",
+        e.note ? quote(`From ${e.note.from ?? "the tutor"}`, brief(e.note.body)) : "",
+      ];
+  return sheet({
+    picture: "lake-night",
+    title,
+    over: e.day,
+    peek: e.good
+      ? (e.win ?? `${e.week.done} of ${e.week.given} tasks done this week.`)
+      : e.small
+        ? ask(e.name, e.small)
+        : "Here is what's waiting.",
+    body: body.filter(Boolean).join("\n"),
+    stop,
+  });
 }

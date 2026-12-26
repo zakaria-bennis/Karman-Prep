@@ -38,7 +38,7 @@ type SeatRow = {
 export const paidBy = (row: Pick<SeatRow, "details" | "stripe_customer_id">, clerkId: string) =>
   !!row.stripe_customer_id && row.details?.buyer === clerkId;
 
-/** Soonest paid first. An unreadable table reads as no seats, so the portal still opens. */
+/** Soonest paid first. A failed read throws; the portal still opens and says so (view-server.ts). */
 export async function parentSeats(
   parent: { clerkId: string; userId: string },
   /** Students already connected to this parent: their seats show on the student's own page. */
@@ -52,10 +52,7 @@ export async function parentSeats(
     .in("status", ["paid", "placed"])
     .contains("parent_clerk_ids", [parent.clerkId])
     .order("paid_at", { ascending: true });
-  if (error) {
-    console.error("[parent] seats could not be read", error.message);
-    return [];
-  }
+  if (error) throw error;
   const rows = ((data ?? []) as SeatRow[]).filter(
     (r) => !r.clerk_user_id || !linkedClerkIds.includes(r.clerk_user_id)
   );

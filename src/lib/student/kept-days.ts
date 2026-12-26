@@ -1,0 +1,159 @@
+import "server-only";
+/*
+ * The days that count for a student's streak: a finished task, or a day kept with a Streak saver. The rule
+ * is in streak.ts. One read for everything that shows, pays or saves the streak, so no two places can
+ * disagree about it.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "@/lib/db/read-all";
+import { CHALLENGE_SUBJECTS } from "@/lib/plans/access";
+import { createAdminClient } from "@/lib/supabase/server";
+import { dayKey, keepsStreak, type Finished } from "./streak";
+
+type Run = {
+  kind: string;
+  run_key: string;
+  scope: string | null;
+  completed_at: string;
+  /** How many questions were answered: read only for a review and a time trial, the two that need it. */
+  total?: number | null;
+};
+type PlanDay = { day: string; tasks: { type?: string; done?: boolean }[] | null };
+
+export type Kept = {
+  runs: readonly Run[];
+  /** One a question answered, by the challenge's own day. */
+  challenges: readonly { day: string }[];
+  /** When an exam, a lesson or an older practice set was finished. */
+  times: readonly (string | null)[];
+  plan: readonly PlanDay[];
+  saved: readonly { day: string }[];
+};
+
+function sortOf({ kind, scope }: Run): Finished {
+  if (kind === "daily-ten") return "daily";
+  if (kind === "time-trial") return "trial";
+  if (kind !== "practice-set") return kind === "domain-quiz" ? "set" : "exam";
+  if (scope?.startsWith("endless:")) return "endless";
+  return /^review(-set)?:/.test(scope ?? "") ? "review" : "set";
+}
+
+/** The days, oldest first. Pure. */
+export function keptDaysOf({ runs, challenges, times, plan, saved }: Kept): string[] {
+  const days = new Set<string>();
+  for (const r of runs)
+    if (keepsStreak(sortOf(r), r.total ?? 0))
+      // a Daily 10 belongs to its own day, though it was finished past midnight
+      days.add(/^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1] ?? dayKey(r.completed_at));
+  const answered = new Map<string, number>();
+  for (const { day } of challenges) answered.set(day, (answered.get(day) ?? 0) + 1);
+  for (const [day, n] of answered) if (n >= CHALLENGE_SUBJECTS.length) days.add(day);
+  for (const at of times) if (at) days.add(dayKey(at));
+  // the plan keeps only a lesson's and a pack's own "done"; its quizzes are runs, read above
+  for (const { day, tasks } of plan)
+    if (tasks?.some((t) => t.done && (t.type === "lesson" || t.type === "cards"))) days.add(day);
+  for (const { day } of saved) days.add(day);
+  return [...days].sort();
+}
+
+/** A table that is not there yet (Postgres and PostgREST's codes) holds nothing; any other failure counts. */
+const NO_TABLE = new Set(["42P01", "PGRST205", "PGRST200"]);
+type Answer<T> = PromiseLike<{
+  data: T[] | null;
+  error: { code?: string; message: string } | null;
+}>;
+type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+async function some<T>(read: Answer<unknown>): Promise<T[]> {
+  const { data, error } = await read;
+  if (error && !NO_TABLE.has(String(error.code))) throw new Error(error.message);
+  return (data ?? []) as T[];
+}
+
+/** The days that count, or null when they could not be read: the Daily 10 pays for the streak once, so a
+ *  failed read must pay nothing rather than a one-day streak for good. */
+export async function keptDaysRead(clerkId: string): Promise<string[] | null> {
+  try {
+    const db = createAdminClient() as unknown as SupabaseClient;
+    // a run's result is large, so it is opened only for the few whose length matters
+    const finished = (columns: string) =>
+      db
+        .from("quiz_runs")
+        .select(columns)
+        .eq("student_id", clerkId)
+        .not("completed_at", "is", null)
+        .order("id", { ascending: true });
+    const [runs, sized, challenges, exams, sessions, lessons, plan, saved] = await Promise.all([
+      readAll<Run>(
+        (from, to) =>
+          finished("kind, run_key, scope, completed_at").range(from, to) as unknown as Page<Run>
+      ),
+      readAll<Run>(
+        (from, to) =>
+          finished("kind, run_key, scope, completed_at, total:result->total")
+            .or("kind.eq.time-trial,scope.like.review%")
+            .range(from, to) as unknown as Page<Run>
+      ),
+      readAll<{ day: string }>((from, to) =>
+        db
+          .from("daily_challenge_answers")
+          .select("day")
+          .eq("student_id", clerkId)
+          .order("day", { ascending: true })
+          .order("subject", { ascending: true })
+          .range(from, to)
+      ),
+      some<{ completed_at: string }>(
+        db
+          .from("exam_sittings")
+          .select("completed_at")
+          .eq("student_id", clerkId)
+          .not("completed_at", "is", null)
+          .limit(1000)
+      ),
+      readAll<{ completed_at: string }>((from, to) =>
+        db
+          .from("catalog_practice_sessions")
+          .select("completed_at")
+          .eq("student_id", clerkId)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      // a lesson and a plan are kept under the account's own id
+      some<{ done_at: string }>(
+        db
+          .from("lesson_progress")
+          .select("done_at, users!inner(clerk_id)")
+          .eq("users.clerk_id", clerkId)
+          .not("done_at", "is", null)
+          .limit(1000)
+      ),
+      some<PlanDay>(
+        db
+          .from("study_plan_days")
+          .select("day, tasks, users!inner(clerk_id)")
+          .eq("users.clerk_id", clerkId)
+          .order("day", { ascending: false })
+          .limit(1000)
+      ),
+      some<{ day: string }>(
+        db.from("student_streak_saves").select("day").eq("student_id", clerkId).limit(1000)
+      ),
+    ]);
+    return keptDaysOf({
+      // a review or a trial is in both lists; without its size it counts for nothing
+      runs: [...runs, ...sized],
+      challenges,
+      times: [
+        ...exams.map((x) => x.completed_at),
+        ...sessions.map((s) => s.completed_at),
+        ...lessons.map((l) => l.done_at),
+      ],
+      plan,
+      saved,
+    });
+  } catch (error) {
+    console.error("[streak] kept days not read", error instanceof Error ? error.message : error);
+    return null;
+  }
+}

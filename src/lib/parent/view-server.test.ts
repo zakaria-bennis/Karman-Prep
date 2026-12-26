@@ -4,7 +4,13 @@ vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () 
 vi.mock("@/lib/checkout/package-rules", () => ({ packageSaleEndsFor: vi.fn(async () => null) }));
 vi.mock("@/lib/portal/load", () => ({ loadPortalData: vi.fn() }));
 vi.mock("@/lib/student/context", () => ({ studentContextFor: vi.fn() }));
-vi.mock("@/lib/chat/extras", () => ({ tutorOf: vi.fn() }));
+vi.mock("@/lib/chat/extras", () => ({
+  // the parent's page asks for a failed lookup to be thrown, never read as "no tutor"
+  tutorOf: vi.fn(async (_id: string, how?: { strict?: boolean }) => {
+    if (how?.strict) throw new Error("no database in this test");
+    return null;
+  }),
+}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
 vi.mock("@/lib/billing-portal/stripe", () => ({
   isPayer: vi.fn(),
@@ -132,15 +138,17 @@ describe("a Cohort purchase in the parent view", () => {
       testDate: sat,
       student: {
         label: "Sofia",
-        days: [],
+        days: 0,
         exams: [],
-        now: null,
+        now: 0,
         testIn: null,
         blank: true,
         log: [],
       },
       streak: 0,
-      today: null,
+      today: { dailyDone: false, challengeDone: false, kept: false },
+      rewards: { face: "fox", outfit: {} },
+      prefs: {},
       skills: {},
       reinforce: [],
       homework: null,
@@ -149,6 +157,14 @@ describe("a Cohort purchase in the parent view", () => {
     } as never);
     return loadParentView(ctx, ctx.children[0]!, {}, now);
   }
+
+  it("names every part that did not load, so a screen never says there is nothing", async () => {
+    const view = await viewWithSat("2027-03-06");
+    expect(view.child?.failed).toEqual(
+      expect.arrayContaining(["sessions", "notes", "messages", "chat", "parents", "raised"])
+    );
+    expect(view.failed).toEqual(expect.arrayContaining(["settings", "seats"]));
+  });
 
   it("is guaranteed, not Private, while the SAT is still ahead", async () => {
     const view = await viewWithSat("2027-01-05");

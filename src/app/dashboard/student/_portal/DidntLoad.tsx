@@ -26,7 +26,8 @@ export default function DidntLoad({
       <b>{UNREAD_WORDS}</b>
       <button
         type="button"
-        className={kit.go}
+        // inside a panel it is one piece of a page that has its own main button
+        className={inline ? kit.quiet : kit.go}
         disabled={busy}
         aria-busy={busy || undefined}
         onClick={() => (onRetry ? onRetry() : start(() => router.refresh()))}

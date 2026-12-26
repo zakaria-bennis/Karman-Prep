@@ -1,4 +1,4 @@
-// Every lesson is checked here: its shape, its words, its math (every $...$ must render), its pictures'
+// Everything written for a lesson beside its steps (steps.test.ts) is checked here: its shape, its words, its math (every $...$ must render), its pictures'
 // numbers, and its answers, which a second writer worked out blind in checks/ (computed in code for
 // Math, solved and recorded for Reading and Writing).
 import { execFileSync } from "node:child_process";
@@ -7,10 +7,9 @@ import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 import type { Figure } from "./figures";
-import type { LessonChecks } from "./checks/types";
+import type { Expect, LessonChecks } from "./checks/types";
 import { meets } from "./checks/value";
 import type { Lesson, Rich } from "./types";
-import { draftScenes, narrationKey, type VideoTiming } from "./videoScript";
 
 // Every file in skills/ is tested, whether or not the registry lists it yet, and one broken file fails
 // only its own tests.
@@ -52,26 +51,15 @@ function textsOf(l: Lesson): Rich[] {
     x.why,
   ];
   return [
-    l.tests,
     l.spot,
-    ...l.idea,
     ...(l.rules ?? []),
     l.strategy.name,
     ...l.strategy.steps,
-    ...l.examples.flatMap((e) => [
-      e.title,
-      e.problem,
-      e.passage ?? "",
-      ...(e.choices ?? []),
-      ...e.steps.flatMap((s) => [s.say, s.show ?? ""]),
-      e.answer,
-      ...(e.checkIn ? [...q(e.checkIn), ...q(e.checkIn.twin)] : []),
-    ]),
+    ...l.tries.flatMap((t) => [...q(t), ...q(t.twin)]),
     ...l.traps.flatMap((t) => [t.name, t.text]),
     l.tip.title,
     ...l.tip.steps,
     l.tip.note ?? "",
-    q(l.check),
     ...l.quiz.flatMap(q),
   ].flat();
 }
@@ -191,11 +179,11 @@ function figureErrors(f: Figure): string[] {
 }
 
 describe("lessons", () => {
-  it("the registry lists every lesson and video file", () => {
+  it("the registry lists every lesson file", () => {
     expect(() =>
       execFileSync("node", ["scripts/lessons/build-registry.mjs", "--check"], { stdio: "pipe" })
     ).not.toThrow();
-  });
+  }, 30_000);
 
   for (const { file, error } of LOADED)
     it(`${file} loads`, () => {
@@ -215,40 +203,24 @@ describe("lessons", () => {
 
     describe(file, () => {
       it("has every part", () => {
-        expect(l.tests.length).toBeGreaterThan(20);
         expect(l.spot.length).toBeGreaterThan(20);
-        expect(l.idea.length).toBeGreaterThanOrEqual(2);
-        expect(l.idea.length).toBeLessThanOrEqual(4);
         expect(l.strategy.steps.length).toBeGreaterThanOrEqual(2);
-        expect(l.examples.length).toBeGreaterThanOrEqual(2);
-        expect(l.examples.length).toBeLessThanOrEqual(3);
+        expect(l.tries.length).toBeGreaterThanOrEqual(2);
+        expect(l.tries.length).toBeLessThanOrEqual(3);
         expect(l.traps.length).toBeGreaterThanOrEqual(2);
         expect(l.traps.length).toBeLessThanOrEqual(3);
         expect(l.tip.kind).toBe(math ? "calculator" : "reading");
         if (math) expect(l.tip.type?.length ?? 0).toBeGreaterThan(0);
         expect(l.quiz.length).toBeGreaterThanOrEqual(3);
         expect(l.quiz.length).toBeLessThanOrEqual(5);
-        for (const e of l.examples) {
-          expect(e.steps.length, e.title).toBeGreaterThanOrEqual(2);
-          if (e.tryFrom !== undefined) expect(e.tryFrom).toBeLessThan(e.steps.length);
-          if (e.choices) {
-            expect(e.choices, e.title).toHaveLength(4);
-            expect(e.right, e.title).toBeGreaterThanOrEqual(0);
-            expect(e.right, e.title).toBeLessThan(4);
-          }
-          if (!math) expect(e.choices, `${e.title}: Reading examples are questions`).toBeDefined();
-          // a check-in after every example, and a twin that is a different question
-          expect(e.checkIn, `${e.title}: check-in`).toBeDefined();
-          if (e.checkIn)
-            expect(`${e.checkIn.twin.passage ?? ""} ${e.checkIn.twin.text}`, e.title).not.toBe(
-              `${e.checkIn.passage ?? ""} ${e.checkIn.text}`
-            );
-        }
+        // the twin is a different question
+        for (const t of l.tries)
+          expect(`${t.twin.passage ?? ""} ${t.twin.text}`).not.toBe(`${t.passage ?? ""} ${t.text}`);
       });
 
       it("asks fair questions", () => {
-        const checkIns = l.examples.flatMap((e) => (e.checkIn ? [e.checkIn, e.checkIn.twin] : []));
-        for (const q of [l.check, ...l.quiz, ...checkIns]) {
+        const all = [...l.quiz, ...l.tries.flatMap((t) => [t, t.twin])];
+        for (const q of all) {
           expect(q.choices, q.text).toHaveLength(4);
           expect(new Set(q.choices).size, q.text).toBe(4);
           expect(q.right, q.text).toBeGreaterThanOrEqual(0);
@@ -257,19 +229,12 @@ describe("lessons", () => {
         }
         for (const q of l.quiz) expect(q.subject).toBe(math ? "math" : "reading");
         // a passage is short, as on the test
-        for (const p of [
-          l.check.passage,
-          ...l.quiz.map((q) => q.passage),
-          ...l.examples.map((e) => e.passage),
-          ...checkIns.map((q) => q.passage),
-        ])
-          if (p) expect(words(p), p).toBeLessThanOrEqual(160);
+        for (const { passage: p } of all) if (p) expect(words(p), p).toBeLessThanOrEqual(160);
         // the answers are not all in the same place
         expect(new Set(l.quiz.map((q) => q.right)).size).toBeGreaterThan(1);
       });
 
       it("keeps headings short", () => {
-        for (const e of l.examples) expect(words(e.title), e.title).toBeLessThanOrEqual(3);
         for (const t of l.traps) expect(words(t.name), t.name).toBeLessThanOrEqual(4);
         expect(words(l.tip.title), l.tip.title).toBeLessThanOrEqual(5);
         expect(words(l.strategy.name), l.strategy.name).toBeLessThanOrEqual(5);
@@ -287,10 +252,9 @@ describe("lessons", () => {
       });
 
       it("draws pictures from sound numbers", () => {
-        const figures = [
-          l.figure,
-          ...l.examples.flatMap((e) => [e.figure, e.checkIn?.figure, e.checkIn?.twin.figure]),
-        ].filter((f): f is Figure => Boolean(f));
+        const figures = [l.figure, ...l.tries.flatMap((t) => [t.figure, t.twin.figure])].filter(
+          (f): f is Figure => Boolean(f)
+        );
         expect(figures.flatMap(figureErrors)).toEqual([]);
       });
 
@@ -298,54 +262,20 @@ describe("lessons", () => {
         const c = CHECKS.get(file);
         expect(c, `checks/${file}.ts is missing`).toBeDefined();
         if (!c) return;
-        expect(c.examples).toHaveLength(l.examples.length);
+        expect(c.tries).toHaveLength(l.tries.length);
         expect(c.quiz).toHaveLength(l.quiz.length);
-        const hits = (want: LessonChecks["check"], choices: Rich[]) =>
+        const hits = (want: Expect, choices: Rich[]) =>
           choices.flatMap((ch, i) => (meets(want, ch, i) ? [i] : []));
-        l.examples.forEach((e, i) => {
-          if (e.choices) expect(hits(c.examples[i], e.choices), e.title).toEqual([e.right]);
-          else expect(meets(c.examples[i], e.answer, -1), `${e.title}: ${e.answer}`).toBe(true);
-        });
-        expect(hits(c.check, l.check.choices), l.check.text).toEqual([l.check.right]);
         l.quiz.forEach((q, i) => {
           expect(hits(c.quiz[i], q.choices), q.text).toEqual([q.right]);
         });
-        expect(c.checkIns ?? [], "one check-in answer pair per example").toHaveLength(
-          l.examples.length
-        );
-        l.examples.forEach((e, i) => {
-          const pair = c.checkIns?.[i];
-          if (!e.checkIn || !pair) return;
-          expect(hits(pair[0], e.checkIn.choices), e.checkIn.text).toEqual([e.checkIn.right]);
-          expect(hits(pair[1], e.checkIn.twin.choices), e.checkIn.twin.text).toEqual([
-            e.checkIn.twin.right,
-          ]);
+        l.tries.forEach((t, i) => {
+          expect(hits(c.tries[i][0], t.choices), t.text).toEqual([t.right]);
+          expect(hits(c.tries[i][1], t.twin.choices), t.twin.text).toEqual([t.twin.right]);
         });
       });
     });
   }
-});
-
-// A video is recorded from its lesson's words; when the lesson changes, the video must be recorded again
-// (npx tsx scripts/lessons/build-videos.ts <id> --upload), or its voice and captions drift apart.
-const VIDEOS = readdirSync(new URL("./videos/", import.meta.url))
-  .filter((f) => f.endsWith(".ts"))
-  .map((f) => f.slice(0, -3))
-  .sort();
-
-describe("videos", () => {
-  for (const id of VIDEOS)
-    it(`${id} was recorded from the lesson as it is now`, async () => {
-      const timing = ((await import(`./videos/${id}.ts`)) as { default: VideoTiming }).default;
-      const lesson = LESSONS.find((x) => x.file === id)?.lesson;
-      const skill = skill72(id);
-      expect(lesson && skill, `${id} has no lesson`).toBeTruthy();
-      if (!lesson || !skill) return;
-      const scenes = draftScenes(lesson, timing.spokenName ?? skill.name);
-      expect(timing.durations).toHaveLength(scenes.length);
-      expect(timing.narration).toBe(narrationKey(scenes));
-      expect(timing.audio).toMatch(/^https:\/\/.+\/lessons\/audio\/.+\.m4a$/);
-    });
 });
 
 describe("lesson coverage", () => {

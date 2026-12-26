@@ -8,6 +8,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { buildRevenue } from "@/lib/admin/money/metrics";
 import { PERIODS, type PeriodId } from "@/lib/admin/money/types";
+import PageTabs from "../_portal/PageTabs";
 import {
   BarChart,
   Empty,
@@ -47,6 +48,8 @@ const PERIOD_WORD: Record<PeriodId, string> = {
   "12m": "12 months",
 };
 
+const hrefOf = (k: Tab) => (k === "overview" ? "/admin/money" : `/admin/money?tab=${k}`);
+
 export default async function MoneyPage({
   searchParams,
 }: {
@@ -62,18 +65,11 @@ export default async function MoneyPage({
 
   return (
     <div className={ui.stack}>
-      <nav className={ui.seg} aria-label="Money" style={{ justifySelf: "start", maxWidth: "100%" }}>
-        {TABS.map(([k, label]) => (
-          <Link
-            key={k}
-            href={k === "overview" ? "/admin/money" : `/admin/money?tab=${k}`}
-            aria-current={tab === k ? "page" : undefined}
-            scroll={false}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <PageTabs
+        label="Money"
+        here={hrefOf(tab)}
+        tabs={TABS.map(([k, label]) => [hrefOf(k), label] as const)}
+      />
       {tab === "pay" ? (
         <TutorPay now={now} />
       ) : tab === "ledger" ? (
@@ -125,7 +121,10 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
           hero
           label="Net revenue"
           value={money(k.net.value ?? 0)}
-          note={change(k.net.value, k.net.prior) ?? "After refunds"}
+          note={
+            [p.madeOf, change(k.net.value, k.net.prior)].filter(Boolean).join(". ") ||
+            "After refunds"
+          }
         />
         {anyMoney ? (
           <BarChart

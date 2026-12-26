@@ -1,3 +1,4 @@
+import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { describe, expect, it } from "vitest";
 import { MARCH_PROGRAM, PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { isRenewingPlan, monthlyValue, paymentFor, planBreakdown, renewingMrr } from "./economics";
@@ -176,6 +177,10 @@ describe("cohort deposits vs paid in full vs instalments", () => {
     // Once all three are due, the seat has paid the full price.
     const later = purchaseCharges(seat("installments"), Date.parse("2027-04-01T00:00:00Z"));
     expect(later.reduce((s, c) => s + c.amount, 0)).toBe(MARCH_PROGRAM.price);
+  });
+  it("starts a seat bought after January's registration closed when the next cohort starts", () => {
+    const [first] = installmentDates(Date.parse("2026-12-30T15:00:00Z"));
+    expect(new Date(first).toISOString().slice(0, 10)).toBe(NEXT_PROGRAMS[0].startDate);
   });
 
   it("charges a full seat once, and marks a seat with no recorded option as booked", () => {

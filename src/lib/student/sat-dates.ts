@@ -67,13 +67,16 @@ export type SatDatesSave =
 /**
  * Saves the full list of dates the student holds. Each must be an SAT date still ahead; the nearest
  * becomes users.sat_test_date. An empty list is "not sure yet", refused by the one writer once the
- * saved date's SAT day has begun. Never throws.
+ * saved date's SAT day has begun. `tutor` (users.id) is set when their tutor makes the change, and is
+ * kept on every row added or removed. Never throws.
  */
 export async function saveSatDates(
   clerkId: string,
   dates: readonly string[],
-  now: Date | number = Date.now()
+  now: Date | number = Date.now(),
+  tutor?: string
 ): Promise<SatDatesSave> {
+  const source = tutor ? "tutor" : "student";
   const db = untypedAdmin();
   const { data: me, error: meError } = await db
     .from("users")
@@ -98,15 +101,19 @@ export async function saveSatDates(
   }
   if (today) {
     // it stays next through its day: only the list changes, the saved date does not
-    await keepTestDate(db, (me as { id: string }).id, today, "student", [...chosen, today]);
+    const id = (me as { id: string }).id;
+    const all = [...chosen, today];
+    if (tutor) await keepTestDate(db, id, today, source, all, false, tutor);
+    else await keepTestDate(db, id, today, source, all);
     return { ok: true, chosen: [...chosen, today].sort(), next: today };
   }
   const next = nearestTestDate(chosen, now);
   const saved = await saveSatDate(clerkId, {
     testType: "sat",
     testDate: next,
-    source: "student",
+    source,
     chosen,
+    ...(tutor ? { by: tutor } : {}),
   });
   if (!saved.ok) return saved;
   return { ok: true, chosen, next };

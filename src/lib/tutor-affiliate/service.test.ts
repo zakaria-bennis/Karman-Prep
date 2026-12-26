@@ -148,7 +148,7 @@ describe("redeeming a tutor code", () => {
     expect(grantFor(deps, student.id)).toBeNull();
   });
 
-  it("undoes the link when the Practice grant can't be written", async () => {
+  it("undoes the link when the Pro grant can't be written", async () => {
     const { deps, affiliate } = setup();
     const [student] = addStudents(deps, 1);
     deps.grants.grant = async () => {

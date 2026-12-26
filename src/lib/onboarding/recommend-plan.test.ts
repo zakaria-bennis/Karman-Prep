@@ -52,10 +52,10 @@ describe("recommendPlan", () => {
     expect(pick({ weeksToTest: 6, baselineScore: 1300, goalScore: 1350 })).toBe("pro");
   });
 
-  it("tells a student at 1500, or under four weeks out, that a program isn't worth it", () => {
+  it("gives a student at 1500, or under four weeks out, Pro", () => {
     const high = recommendPlan({ ...base, baselineScore: 1520, goalScore: 1560 });
     expect(high.planId).toBe("pro");
-    expect(high.why).toContain("isn't worth your money");
+    expect(high.why).toContain("a few small weaknesses");
     expect(pick({ weeksToTest: 3 })).toBe("pro");
   });
 

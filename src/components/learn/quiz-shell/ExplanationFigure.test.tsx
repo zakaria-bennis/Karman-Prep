@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { Explanation } from "./Explanation";
 import { ExplanationFigure } from "./ExplanationFigure";
+import { loadFigureEngine } from "@/components/learn/figures/engine-loader";
+
+// the figure engine loads lazily; loaded first, every figure renders at once
+await loadFigureEngine();
 
 // A made-up table (not bank content) in the question figure's own format.
 const table = {
@@ -33,7 +37,7 @@ const review = (over: Partial<StudentQuizReview> = {}): StudentQuizReview => ({
 describe("ExplanationFigure", () => {
   it("draws the figure with the figure engine, a caret power raised", async () => {
     const { container } = render(<ExplanationFigure spec={table} />);
-    await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector("table")).not.toBeNull(), { timeout: 4000 });
     expect(container.querySelector("[data-explanation-figure]")).not.toBeNull();
     expect(container.textContent).toContain("n²");
     expect(container.textContent).not.toContain("^");
@@ -61,10 +65,10 @@ describe("Explanation", () => {
       <Explanation q={q} review={review({ explanation_figure: table })} />
     );
     await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
-    const section = container.querySelector("section")!;
-    const kids = [...section.children];
-    expect(kids[0].tagName).toBe("H3");
-    expect(kids[1].hasAttribute("data-explanation-figure")).toBe(true);
-    expect(kids[2].textContent).toContain("A made-up reason.");
+    const text = container.querySelector("section")!.textContent!;
+    const figure = container.querySelector("[data-explanation-figure]")!;
+    const title = screen.getByRole("heading", { name: "Explanation" });
+    expect(title.compareDocumentPosition(figure)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(text.indexOf("A made-up reason.")).toBeGreaterThan(text.indexOf(figure.textContent!));
   });
 });

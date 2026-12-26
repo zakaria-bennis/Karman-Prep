@@ -373,22 +373,3 @@ export function recommendedNextNode(
   const anyOpen = nodes.find((n) => n.id !== nodeId && isOpen(n));
   return anyOpen ?? null;
 }
-
-/** Group nodes for the admin browser: subject → tier → topic_cluster → nodes */
-export function groupNodesForAdmin(): Record<
-  Subject,
-  Record<Tier, Record<string, CurriculumNode[]>>
-> {
-  const result: Record<Subject, Record<Tier, Record<string, CurriculumNode[]>>> = {
-    reading: { 1: {}, 2: {}, 3: {} },
-    math: { 1: {}, 2: {}, 3: {} },
-  };
-  for (const n of [...RW_NODES, ...MATH_NODES]) {
-    const cluster = n.topic_cluster;
-    const tier = n.tier as Tier;
-    const subj = n.subject;
-    if (!result[subj][tier][cluster]) result[subj][tier][cluster] = [];
-    result[subj][tier][cluster].push(n);
-  }
-  return result;
-}

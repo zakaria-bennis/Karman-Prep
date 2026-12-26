@@ -1,0 +1,43 @@
+/* Account (Account.tsx): the student's Settings, laid out for a tutor. What it adds: a row that opens
+   another page, and the choice of a Cal.com event. */
+.account .to {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+}
+
+.account .to b {
+  font-weight: 600;
+}
+
+.events {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.events legend {
+  float: left;
+  width: 100%;
+  padding: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.events > div {
+  clear: both;
+}
+
+/* on a phone Sign out comes last, under everything set up here */
+@media (max-width: 959px), (hover: none) {
+  .account > :first-child:not(:only-child) {
+    display: contents;
+  }
+
+  .account > :first-child:not(:only-child) > :last-child {
+    order: 1;
+  }
+}

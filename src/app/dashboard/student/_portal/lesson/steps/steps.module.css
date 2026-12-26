@@ -1,0 +1,800 @@
+/*
+ * The pieces a lesson's steps are made of: the big sentence, its gap, the tiles, the choices, the two trays,
+ * the line of tiles and the worked lines. Colors come from the player (player.module.css). Only transform,
+ * opacity and color move; places are kept so nothing around them jumps.
+ */
+
+/* ---- the sentence ---- */
+.sentence {
+  max-width: 25em;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.sentence[data-long] {
+  max-width: 33em;
+  font-size: 21px;
+  line-height: 1.7;
+}
+
+/* a passage to read: from the left, like a page */
+.sentence[data-read] {
+  max-width: 36em;
+  font-size: 18px;
+  line-height: 1.75;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* ---- the gap in it, and what lands there ---- */
+.hole {
+  display: inline-block;
+  position: relative;
+  margin: 0 0.08em;
+  border-radius: 9px;
+  line-height: 1.3;
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    box-shadow var(--t-ui, 200ms) var(--out),
+    color var(--t-ui, 200ms) var(--out);
+}
+
+.hole[data-empty] {
+  padding: 0 0.4em;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+}
+
+.hole[data-marks][data-empty] {
+  width: 1.5em;
+  height: 1.3em;
+  margin-left: 0.18em;
+  padding: 0;
+  vertical-align: -0.22em;
+}
+
+.hole[data-good] {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.hole[data-bad] {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.hole[data-bad][data-empty] {
+  background: var(--bad-wash);
+  box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+
+/* the empty gap is as wide as its longest tile, so the line holds still when one lands */
+.holeRoom {
+  visibility: hidden;
+}
+
+.inside {
+  display: inline-block;
+}
+
+/* ---- tiles ---- */
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.spot {
+  position: relative;
+  display: inline-grid;
+}
+
+.spot > * {
+  grid-area: 1 / 1;
+}
+
+.tile {
+  display: inline-grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 6px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+  color: var(--ink);
+  font: 600 20px/1.3 var(--font-hanken, system-ui);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    opacity var(--t-ui, 200ms) var(--out);
+}
+
+.spot[data-mark] .tile {
+  width: 68px;
+  min-height: 68px;
+  padding: 0 0 6px;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* where a tile was: a shallow well that keeps its place */
+.tile[data-ghost] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--hover);
+  color: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+
+.tile[data-ghost] * {
+  visibility: hidden;
+}
+
+.tile[data-spent] {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.tile[data-hold] {
+  cursor: grab;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 10%, var(--lens));
+  }
+}
+
+.none {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.spot:not([data-mark]) .none {
+  white-space: nowrap;
+}
+
+/* ---- a mark being carried to its place ---- */
+/* the room around it stays once the mark is in: without it the lines would break in other places */
+.sentence[data-carry] {
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+.sentence[data-carry="on"] {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.landed {
+  display: inline-block;
+  color: var(--good);
+  font-weight: 700;
+}
+
+.ghost {
+  position: absolute;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.ghost[data-bad] {
+  color: var(--bad);
+}
+
+.carried {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1.5px var(--lens-edge),
+    0 14px 30px -12px rgb(0 0 0 / 0.6);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* ---- words and pieces to tap ---- */
+.piece {
+  margin: 0 -0.02em;
+  padding: 0.16em 0.1em;
+  border-radius: 8px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    box-shadow var(--t-ui, 200ms) var(--out),
+    color var(--t-ui, 200ms) var(--out);
+}
+
+.sentence[data-tap] {
+  line-height: 1.95;
+}
+
+.sentence[data-tap][data-read] {
+  line-height: 1.9;
+}
+
+.sentence[data-tap="pieces"] .piece {
+  padding-inline: 0.22em;
+  background: var(--hover);
+}
+
+.sentence[data-done] .piece {
+  cursor: default;
+}
+
+.sentence[data-done] .piece:not([data-state]) {
+  background: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sentence:not([data-done]) .piece:not([data-state]):hover {
+    background: color-mix(in srgb, var(--ink) 15%, transparent);
+  }
+}
+
+.piece[data-state="right"] {
+  background: var(--good-wash);
+  color: var(--good);
+  font-weight: 600;
+}
+
+.piece[data-state="wrong"] {
+  background: var(--bad-wash);
+  color: var(--bad);
+}
+
+/* lifted out: nothing of it is left in the line */
+.sentence .piece[data-gone] {
+  margin: 0;
+  padding: 0;
+}
+
+/* ---- choices ---- */
+.choose,
+.answer {
+  display: contents;
+}
+
+@media (min-width: 760px) {
+  .choose[data-beside] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: 36px;
+    width: 100%;
+  }
+
+  .choose[data-beside] .figure {
+    justify-self: center;
+    width: min(100%, 340px);
+  }
+
+  .choose[data-beside] .answer {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .choose[data-beside] .sentence {
+    font-size: 22px;
+    text-align: left;
+  }
+
+  .choose[data-beside] .options {
+    width: 100%;
+  }
+}
+
+.options {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 560px);
+}
+
+.options[data-short] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.option {
+  display: grid;
+  align-items: center;
+  min-height: 58px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+  color: inherit;
+  font: 500 18px/1.35 var(--font-hanken, system-ui);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    box-shadow var(--t-ui, 200ms) var(--out),
+    opacity var(--t-ui, 200ms) var(--out);
+}
+
+.options[data-short] .option {
+  min-width: 112px;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .option:not(:disabled):hover,
+  .letter:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 8%, var(--lens));
+  }
+}
+
+.option[data-state="right"],
+.letter[data-state="right"] {
+  background: var(--good-wash);
+  box-shadow: inset 0 0 0 2px var(--good);
+  opacity: 1;
+}
+
+.option[data-state="wrong"],
+.letter[data-state="wrong"] {
+  background: var(--bad-wash);
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+
+.option[data-state="out"] {
+  opacity: 0.36;
+}
+
+.option:disabled,
+.letter:disabled {
+  cursor: default;
+}
+
+.figure {
+  display: grid;
+  place-items: center;
+  width: min(100%, 250px);
+  cursor: pointer;
+}
+
+/* a table needs the room for its columns */
+.figure:has(table) {
+  width: min(100%, 420px);
+}
+
+/* ---- two trays and a card ---- */
+.sort {
+  display: grid;
+  grid-template-rows: minmax(120px, auto) auto;
+  gap: 24px;
+  width: min(100%, 700px);
+}
+
+.sort[data-closed] {
+  grid-template-rows: auto;
+}
+
+.sort[data-closed] .deck {
+  display: none;
+}
+
+.deck {
+  display: grid;
+  place-items: center;
+}
+
+.deck > * {
+  grid-area: 1 / 1;
+}
+
+.card {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  max-width: 460px;
+  padding: 18px 28px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 1.5px var(--lens-edge),
+    0 18px 34px -20px rgb(0 0 0 / 0.55);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: balance;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.card[data-bad] {
+  box-shadow:
+    inset 0 0 0 2px var(--bad),
+    0 18px 34px -20px rgb(0 0 0 / 0.55);
+}
+
+.bins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bin {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 168px;
+  padding: 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+  color: inherit;
+  font: 500 15px/1.35 var(--font-hanken, system-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    box-shadow var(--t-ui, 200ms) var(--out);
+}
+
+.bin b {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.bin ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bin li {
+  color: var(--soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bin:not(:disabled):hover {
+    background: var(--well);
+  }
+}
+
+.bin[data-near] {
+  background: var(--good-wash);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.bin[data-bad] {
+  background: var(--bad-wash);
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+
+.bin:disabled {
+  cursor: default;
+}
+
+/* ---- tiles in a line ---- */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 80px;
+  max-width: 100%;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    box-shadow var(--t-ui, 200ms) var(--out);
+}
+
+.line[data-good] {
+  background: var(--good-wash);
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+
+.line[data-bad] {
+  background: var(--bad-wash);
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+
+.well {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--well);
+}
+
+.set {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 22px/1.3 var(--font-hanken, system-ui);
+  cursor: pointer;
+}
+
+.set:disabled {
+  cursor: default;
+}
+
+/* ---- a problem worked line by line ---- */
+.work {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 560px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 40px;
+  text-align: left;
+}
+
+.work li[data-open] {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+
+.workSay {
+  color: var(--soft);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.work li[data-open] .workSay {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.workShow {
+  display: inline-block;
+  font-size: 22px;
+}
+
+/* ---- a question like the test's ---- */
+.try,
+.about,
+.asked {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.about .figure {
+  justify-self: center;
+  width: min(100%, 320px);
+}
+
+@media (min-width: 760px) {
+  .try[data-about] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: start;
+    gap: 36px;
+  }
+
+  /* it stays in sight while the reason scrolls */
+  .try[data-about] .about {
+    position: sticky;
+    top: 0;
+  }
+}
+
+.passage {
+  display: grid;
+  gap: 12px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.passage p {
+  margin: 0;
+}
+
+.question {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.letters {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px 10px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1.5px var(--lens-edge);
+  color: inherit;
+  font: 500 17px/1.4 var(--font-hanken, system-ui);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui, 200ms) var(--out),
+    box-shadow var(--t-ui, 200ms) var(--out),
+    opacity var(--t-ui, 200ms) var(--out);
+}
+
+.letter > i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.letter[data-state="out"] {
+  opacity: 0.45;
+}
+
+.reason {
+  font-size: 17px;
+  line-height: 1.55;
+  scroll-margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+  .sentence {
+    font-size: 22px;
+  }
+
+  .sentence[data-long] {
+    font-size: 19px;
+  }
+
+  .sentence[data-read] {
+    font-size: 17px;
+  }
+
+  .tray {
+    gap: 10px;
+  }
+
+  .tile {
+    padding: 6px 16px;
+    font-size: 18px;
+  }
+
+  .spot[data-mark] .tile {
+    width: 64px;
+    min-height: 64px;
+  }
+
+  .option {
+    padding: 10px 16px;
+    font-size: 17px;
+  }
+
+  /* a picture, a line of text and three choices fit one screen */
+  .figure {
+    width: min(100%, 250px, 25vh);
+  }
+
+  .options[data-short] .option {
+    min-width: 92px;
+    font-size: 18px;
+  }
+
+  .sort {
+    gap: 16px;
+  }
+
+  .card {
+    padding: 16px 18px;
+    font-size: 19px;
+  }
+
+  .bins {
+    gap: 10px;
+  }
+
+  .bin {
+    min-height: 150px;
+    padding: 12px 10px;
+    font-size: 14px;
+  }
+
+  .bin b {
+    font-size: 17px;
+  }
+
+  .work {
+    gap: 16px;
+  }
+
+  .work li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+
+  .workShow {
+    font-size: 21px;
+  }
+
+  .set {
+    padding: 4px 5px;
+    font-size: 20px;
+  }
+
+  .well {
+    width: 38px;
+  }
+
+  .passage,
+  .letter {
+    font-size: 16px;
+  }
+}

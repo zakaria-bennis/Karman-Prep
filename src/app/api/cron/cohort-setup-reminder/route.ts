@@ -22,6 +22,7 @@ import { NextResponse } from "next/server";
 import { listCohortsNeedingSetup } from "@/lib/supabase/queries/cohorts";
 import { resend, FROM } from "@/lib/integrations/resend/client";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 import { tierLabelOf } from "@/lib/scheduling/tiers";
 
 export const runtime = "nodejs";
@@ -32,8 +33,7 @@ function daysSince(iso: string): number {
 }
 
 export const POST = withCronInstrumentation("cohort-setup-reminder", async (req: Request) => {
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== expected) {
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -23,28 +23,35 @@ describe("the parent menu", () => {
     expect(railOf(child({ guaranteed: true }))).toContain("guarantee");
   });
 
-  it("shows Schedule for a Private child (who is also guaranteed)", () => {
-    const rail = railOf(child({ guaranteed: true, private: true }));
-    expect(rail).toContain("schedule");
-    expect(rail).toContain("guarantee");
+  it("shows Schedule for every taught plan: a Private child's sessions, a Cohort child's classes", () => {
+    for (const plan of [{ guaranteed: true, private: true }, { guaranteed: true }])
+      expect(railOf(child({ ...plan, daily: true }))).toEqual([
+        "home",
+        "progress",
+        "guarantee",
+        "schedule",
+        "chat",
+        "account",
+      ]);
   });
 
-  it("gives a Cohort child the Guarantee without Schedule", () => {
-    const rail = railOf(child({ guaranteed: true }));
-    expect(rail).toEqual(["home", "progress", "guarantee", "chat", "account"]);
-    expect(rail).not.toContain("schedule");
+  it("gives a Pro family Chat, where the answer to what they wrote is read", () => {
+    expect(railOf(child({ pro: NO_STANDING, daily: true }))).toEqual([
+      "home",
+      "progress",
+      "guarantee",
+      "chat",
+      "account",
+    ]);
   });
 
-  it("gives a Free child neither", () => {
-    const rail = railOf(child());
-    expect(rail).toEqual(["home", "progress", "account"]);
+  it("gives a Free child Home, Progress and Account", () => {
+    expect(railOf(child())).toEqual(["home", "progress", "account"]);
   });
 
-  it("drops the Guarantee from a phone's five-item bar for a Private family, never Schedule", () => {
-    const bar = barOf(child({ guaranteed: true, private: true }));
-    expect(bar).toHaveLength(5);
-    expect(bar).toContain("schedule");
-    expect(bar).not.toContain("guarantee");
+  it("drops the Guarantee from a phone's five-item bar for a taught family, never Schedule", () => {
+    const bar = barOf(child({ guaranteed: true, daily: true }));
+    expect(bar).toEqual(["home", "progress", "schedule", "chat", "account"]);
   });
 
   it("shows only Home and Account before a child is linked", () => {

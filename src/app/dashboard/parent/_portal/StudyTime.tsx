@@ -9,8 +9,7 @@
 //   - The foot of the graph is 0, so a day with no practice touches the ground.
 //   - Today is not over: its piece of line is dotted, to a hollow point.
 //   - Pointing at, dragging along or arrowing through the line turns the number into that day's (or
-//     that week's, on the long spans), with its questions, right and wrong, and what it was made of.
-//     The lines below the number are always there, so nothing moves.
+//     that week's, on the long spans). What was done on a day is the Day page's.
 // Only time on questions is recorded: a lesson read or watched leaves no row yet, so the name says
 // "Practice", never "Study" (src/app/dashboard/student/_portal/progressData.ts, DayLog.minutes).
 import { useState } from "react";
@@ -23,7 +22,7 @@ import type { ChildView } from "@/lib/parent/view";
 import { NO_SPANS, minuteMark, minuteMarks, studyModel, studyRead, way } from "./studyLine";
 import styles from "./styles";
 
-export function StudyTime({ child, onToday }: { child: ChildView; onToday?: () => void }) {
+export function StudyTime({ child }: { child: ChildView }) {
   const student = child.student;
   const [wanted, setWanted] = useState<SpanKey | null>(null);
   const [at, setAt] = useState<number | null>(null);
@@ -35,24 +34,15 @@ export function StudyTime({ child, onToday }: { child: ChildView; onToday?: () =
   }
   const m = studyModel(student, wanted);
   const today = student.days;
-  const { title, minutes, change, ticker, first, second } = studyRead(student, m, at);
+  const { title, minutes, change, ticker } = studyRead(student, m, at);
 
   return (
-    <div className={progress.progress} data-single="">
+    <div className={`${progress.progress} ${styles.study}`} data-single="">
       <section
-        className={`${lib.glass} ${progress.score} ${styles.study}`}
+        className={`${lib.glass} ${progress.score}`}
         aria-label="Practice time"
         data-trend={m.change !== null && m.change < 0 ? "down" : "up"}
       >
-        {onToday && (
-          // the day's own page (the one the daily email opens), in a corner
-          <button type="button" className={`${styles.more} ${styles.studyDay}`} onClick={onToday}>
-            Today
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-            </svg>
-          </button>
-        )}
         <div className={progress.head}>
           <h2>{title}</h2>
           {/* always the long size, so the number never changes the piece's height */}
@@ -61,10 +51,6 @@ export function StudyTime({ child, onToday }: { child: ChildView; onToday?: () =
           </p>
           <p className={progress.ticker} data-way={way(change)}>
             {ticker}
-          </p>
-          <p className={styles.studyFacts} aria-live="polite">
-            <span>{first}</span>
-            <span>{second}</span>
           </p>
         </div>
 

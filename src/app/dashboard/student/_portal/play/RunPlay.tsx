@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
+import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
   clearWorkspaces,
@@ -13,7 +15,6 @@ import {
   keepIndex,
   keptFeedback,
   keptIndex,
-  loadWorkspaces,
 } from "@/lib/quiz/workspace";
 import {
   actionAnswerRunQuestion,
@@ -29,8 +30,11 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
+import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
+import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
+import { useRunHints } from "@/components/quiz-flows/use-run-hints";
 import type { NoteSignals } from "@/lib/quiz/signals";
 
 type Saved = Record<string, "bookmark" | "tutor_flag">;
@@ -70,8 +74,11 @@ export type RunPlayProps = {
   onFinished(view: RunView): void;
   /** Every answer is in and the finish is still being saved: the layer waits for it. */
   onFinishing(view: RunView): void;
+  /** How many of its questions are answered (activities graded one at a time). */
+  onProgress?(answered: number, total: number): void;
   onExit(): void;
-  onError(text: string): void;
+  /** `limit`: the plan's questions are used up, so trying again would only fail again. */
+  onError(text: string, limit?: boolean): void;
 };
 
 export function RunPlay(props: RunPlayProps) {
@@ -84,6 +91,7 @@ function InstantPlay({
   secondChances = 0,
   onFinished,
   onFinishing,
+  onProgress,
   onExit,
   onError,
 }: RunPlayProps) {
@@ -107,8 +115,7 @@ function InstantPlay({
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
-  // questions whose hint was opened: their answers do not count toward a skill's level
-  const hinted = useRef(new Set<string>());
+  const hints = useRunHints(shown.id);
   const section = shown.sections[0];
   const questions = section.questions;
   const reviews = { ...shown.reviews, ...extra };
@@ -121,6 +128,13 @@ function InstantPlay({
   const generated = useGenerated(ids);
   const endless = isEndless(shown);
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
+  const remix = useRemixHere(shown.id);
+  const answered = Object.keys(reviews).length;
+  const tell = useRef(onProgress);
+  useEffect(() => {
+    tell.current = onProgress;
+  });
+  useEffect(() => tell.current?.(answered, section.total), [answered, section.total]);
 
   async function submit(questionId: string, answer: string) {
     if (busy.current || after || !answer.trim()) return;
@@ -131,11 +145,18 @@ function InstantPlay({
         questionId,
         answer,
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
-        usedHint: hinted.current.has(questionId),
+        usedHint: hints.used(questionId),
       });
-      if (!saved.ok) return onError(saved.error);
-      setExtra((old) => ({ ...old, [questionId]: saved.value.review }));
-      setAfter(saved.value.view);
+      if (!saved.ok)
+        return onError(
+          // an endless run left at the limit is still open: it goes on from here on Pro
+          saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
+          saved.limit
+        );
+      const graded = saved.value;
+      if (isClose(graded)) return "close";
+      setExtra((old) => ({ ...old, [questionId]: graded.review }));
+      setAfter(graded.view);
       keepFeedback(shown.id, questionId);
     } catch {
       onError("We could not reach Karman. Check your connection and try again.");
@@ -168,6 +189,8 @@ function InstantPlay({
   const current = questions[currentIndex];
   const daily = shown.kind === "daily-ten";
   const isSet = shown.kind === "practice-set" && !endless && shown.scope?.startsWith("set72:");
+  if (remix.open) return remix.open;
+  const onScreen = questions[index]?.id;
   return (
     <QuizShell
       mode={modeFor(daily ? "daily" : "skill", { hasTutor: student.hasTutor })}
@@ -184,7 +207,13 @@ function InstantPlay({
       hasCalculator={(current?.subject ?? section.subject) === "math"}
       shuffleSeed={seed}
       generated={generated}
-      onHint={(id) => hinted.current.add(id)}
+      onHint={hints.take}
+      hintsOpen={shown.hints}
+      onAsk={askFrom({ runId: shown.id, seed })}
+      onCheckWork={checkWorkFrom({ runId: shown.id })}
+      explanationAfter={
+        onScreen && reviews[onScreen]?.isCorrect === false ? remix.under(onScreen) : undefined
+      }
       endless={endless ? { hearts: 3, lost: Math.min(3, misses) } : undefined}
       rescued={rescued}
       rescue={
@@ -246,14 +275,22 @@ function TimedPlay({
   // the question on screen survives a reload (Safari killing the page): it reopens there
   const [index, setIndex] = useState(() => keptIndex(attemptKey, section.questions.length));
   useEffect(() => keepIndex(attemptKey, index), [attemptKey, index]);
-  // the answers picked before a reload are known from the first render: the clock can run out
-  // before the quiz screen reports them
-  const answers = useRef<Record<string, string> | null>(null);
-  answers.current ??= Object.fromEntries(
-    Object.entries(loadWorkspaces(attemptKey))
-      .filter(([, ws]) => !!ws?.answer)
-      .map(([id, ws]) => [id, ws.answer as string])
-  );
+  // each answer is saved on the server as it is given (kept-answers.ts). The answers picked before a
+  // reload, here or on another device, are known from the first render: the clock can run out before
+  // the quiz screen reports them
+  const kept = useRef<KeptAnswers | null>(null);
+  kept.current ??= keepAnswers({
+    runId: view.id,
+    attemptKey,
+    questionIds: section.questions.map((q) => q.id),
+    picked: view.picked,
+    offset: clockOffset,
+  });
+  const answers = kept.current;
+  useEffect(() => {
+    answers.flush();
+    return answers.stop;
+  }, [answers]);
   // a time trial's clock is the server's: the round started when the server made it (a trial is
   // one round), read on this device's clock through the offset measured as the run arrived, so a
   // reload never gives back time and a device clock that is off never takes any
@@ -277,7 +314,7 @@ function TimedPlay({
 
   async function finish(timeUp: boolean) {
     if (busy.current) return;
-    const picked = answers.current ?? {};
+    const picked = answers.answers();
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
     if (timeUp && !Object.keys(picked).length) return onExit();
@@ -288,6 +325,7 @@ function TimedPlay({
         runId: view.id,
         sectionKey: section.key,
         answers: picked,
+        given: answers.given(),
         seconds: Math.min(86400, Math.round((Date.now() - startedAt) / 1000)),
         times: Object.fromEntries(
           Object.entries(spent.current).map(([id, ms]) => [
@@ -296,8 +334,9 @@ function TimedPlay({
           ])
         ),
       });
-      if (!done.ok) return onError(done.error);
+      if (!done.ok) return onError(done.error, done.limit);
       clearWorkspaces(attemptKey);
+      answers.forget();
       if (done.value.completedAt) onFinished(done.value);
       else onFinishing(done.value);
     } catch {
@@ -330,11 +369,7 @@ function TimedPlay({
         leave();
         setIndex(next);
       }}
-      onSelectAnswer={(id, answer) => {
-        const picked = (answers.current ??= {});
-        if (answer) picked[id] = answer;
-        else delete picked[id];
-      }}
+      onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={(why) => void finish(why === "time")}
       onExit={onExit}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}

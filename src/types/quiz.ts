@@ -213,6 +213,10 @@ export interface QuizQuestion {
    *  own format (one FigureSpec or an ordered list), unvalidated as stored. A student gets it
    *  only with the review, never before answering. */
   explanation_figure?: unknown;
+  /** quiz_questions.explanation_parts: the explanation in parts (src/lib/explanations/schema.ts),
+   *  unvalidated as stored. Without it the screen lays out explanation_text by itself. A student
+   *  gets it only with the review, never before answering. */
+  explanation_parts?: unknown;
 }
 
 /** Admin-supplied overrides for a node's textbook + video.
@@ -267,6 +271,7 @@ export type StudentQuizReview = Pick<
   | "explanation_per_choice"
   | "desmos_strategy"
   | "explanation_figure"
+  | "explanation_parts"
 > & {
   isCorrect: boolean;
   studentAnswer: string;
@@ -305,18 +310,6 @@ export interface QuestionResponse {
   flagged: boolean;
   flag_note: string | null;
   answered_at: string;
-}
-
-export interface FlaggedQuestion {
-  id: string;
-  question_id: string;
-  student_id: string;
-  node_id: string;
-  flag_note: string | null;
-  created_at: string;
-  resolved: boolean;
-  resolved_by: string | null;
-  resolved_at: string | null;
 }
 
 export interface TutorNodeOverride {

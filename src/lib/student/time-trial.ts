@@ -1,7 +1,7 @@
 /*
- * Time trials: one section against the clock (founder, site-copy section 6 and the 2026-11-09
- * handover). "It starts at 1.25 times the real SAT time and tightens by 5% a round, down to
- * 0.75, as long as accuracy holds." Pure, so the server, the result screen and the tests share
+ * Time trials: one to three skills, a domain or a section against the clock (founder, 2026-12-22).
+ * The first round is at the real SAT's time; passed, the next is at 0.9 of it, then 0.8, one after
+ * another. A round is passed only when accuracy holds and every question is answered in time. Pure, so the server, the result screen and the tests share
  * one rule.
  */
 import { SECTION_SHAPE, type Section } from "@/lib/assembler/forms";
@@ -18,14 +18,23 @@ export const TRIAL_MODULE: Record<TrialSection, { questions: number; seconds: nu
   math: { questions: SECTION_SHAPE.math.perModule, seconds: SECTION_SHAPE.math.minutes * 60 },
 };
 
-export const TRIAL_START = 1.25;
-export const TRIAL_STEP = 0.05;
-export const TRIAL_FLOOR = 0.75;
+/** Questions in a trial of one, two or three skills, and of a domain (founder, 2026-12-22: "at least 15 to
+ *  20"). A section's is a whole module. */
+export const TRIAL_QUESTIONS = { skills: [15, 16, 18], domain: 20 } as const;
+
+/** Late answers still land: a round counts as over this long after its limit (a submit sent at 0:00
+ *  that is still on its way). */
+export const TRIAL_GRACE_MS = 5_000;
+
+export const TRIAL_START = 1;
+export const TRIAL_STEP = 0.1;
+export const TRIAL_FLOOR = 0.8;
 
 /*
  * "Accuracy holds" (founder, 2026-11-12): faster must not cost accuracy, judged against the
  * student's own accuracy, not a fixed bar ("you're not gonna have 80% accuracy if you're scoring
- * 1100"). The baseline is the student's accuracy in that section when untimed (catalog practice,
+ * 1100"), and never under half right. The baseline is the student's accuracy on the trial's own
+ * skills (2026-12-22), or in the section until there are enough answers on them, when untimed (catalog practice,
  * Daily 10, practice sets, Domain quizzes) and on the diagnostic and full-length tests. With thin
  * history it is 80%. A round holds at the baseline minus a small tolerance. A miss keeps the pace.
  */
@@ -37,16 +46,23 @@ export const BASELINE_MIN_ANSWERS = 30;
 export const BASELINE_WINDOW_ANSWERS = 100;
 /** ...from the last this-many days. */
 export const BASELINE_WINDOW_DAYS = 90;
+/** Answers in the trial's own skills that are enough to judge it by those skills alone. */
+export const BASELINE_MIN_SKILL_ANSWERS = 10;
+/** FOUNDER DECISION, 2026-12-22: "a hard bottom": no round is passed with less than half right. */
+export const ACCURACY_LEAST = 0.5;
 /** FOUNDER DECISION: a round holds at the baseline minus this many points. */
 export const ACCURACY_TOLERANCE = 0.05;
 
-/** Two decimals, so repeated 0.05 steps never drift (1.2000000000000002). */
+/** Two decimals, so repeated steps never drift (0.7999999999999999). */
 const two = (n: number) => Math.round(n * 100) / 100;
 
 export const trialSectionTitle = (section: TrialSection) => SECTION_SHAPE[section].title;
 
-/** "1.20×" for the screen. */
-export const formatMultiplier = (multiplier: number) => `${two(multiplier).toFixed(2)}×`;
+/** What a student sees of the pace (founder, 2026-12-22: "never tell them 1×, 0.9×, 0.8×"): Level 1 at
+ *  the SAT's own time, Level 2 and Level 3 each with less time a question. */
+export const TRIAL_LEVELS = Math.round((TRIAL_START - TRIAL_FLOOR) / TRIAL_STEP) + 1;
+export const trialLevel = (multiplier: number) =>
+  Math.min(TRIAL_LEVELS, Math.max(1, Math.round((TRIAL_START - multiplier) / TRIAL_STEP) + 1));
 
 /** "68%" for the screen. */
 export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
@@ -70,29 +86,39 @@ export type TrialBaseline = {
   sample: number;
 };
 
-export type BaselineAnswer = { section: TrialSection; correct: boolean; at: string | number };
+export type BaselineAnswer = {
+  section: TrialSection;
+  correct: boolean;
+  at: string | number;
+  /** One of the 72 skills, where it was looked up. */
+  skill72?: string;
+};
 
-/** The newest BASELINE_WINDOW_ANSWERS answers in the section from the last BASELINE_WINDOW_DAYS. */
+/** From the newest BASELINE_WINDOW_ANSWERS answers of the last BASELINE_WINDOW_DAYS: those on `skillIds`
+ *  when there are enough of them, else the section's. */
 export function baselineAccuracy(
   section: TrialSection,
   answers: readonly BaselineAnswer[],
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  skillIds: readonly string[] = []
 ): TrialBaseline {
   const since = nowMs - BASELINE_WINDOW_DAYS * 86_400_000;
   const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
-  const recent = answers
+  const inTime = answers
     .filter((a) => a.section === section && time(a.at) >= since && time(a.at) <= nowMs)
-    .sort((a, b) => time(b.at) - time(a.at))
-    .slice(0, BASELINE_WINDOW_ANSWERS);
-  if (recent.length < BASELINE_MIN_ANSWERS)
+    .sort((a, b) => time(b.at) - time(a.at));
+  const own = inTime.filter((a) => a.skill72 && skillIds.includes(a.skill72));
+  const enough = own.length >= BASELINE_MIN_SKILL_ANSWERS;
+  const recent = (enough ? own : inTime).slice(0, BASELINE_WINDOW_ANSWERS);
+  if (!enough && recent.length < BASELINE_MIN_ANSWERS)
     return { accuracy: BASELINE_DEFAULT, basis: "default", sample: recent.length };
   const right = recent.filter((a) => a.correct).length;
   return { accuracy: right / recent.length, basis: "history", sample: recent.length };
 }
 
-/** The accuracy a round needs to hold: the baseline minus the tolerance. */
+/** The accuracy a round needs to hold: the baseline minus the tolerance, and at least half. */
 export const accuracyBar = (baseline: TrialBaseline) =>
-  two(Math.max(0, baseline.accuracy - ACCURACY_TOLERANCE));
+  two(Math.max(ACCURACY_LEAST, baseline.accuracy - ACCURACY_TOLERANCE));
 
 /** One plain line naming the bar, for the intro and the result. */
 export function barLine(baseline: TrialBaseline): string {
@@ -140,7 +166,7 @@ export type TrialRoundResult = {
 };
 
 /** Scores a round. Unanswered questions count as missed, so a round cut short by time-up
- *  scores what was answered. Held: 0.05 faster (never below 0.75). Missed: the same pace. */
+ *  scores what was answered, and is never passed. Held: the next pace. Missed: the same pace. */
 export function scoreRound(input: {
   section: TrialSection;
   start: TrialStart;
@@ -155,8 +181,9 @@ export function scoreRound(input: {
   const correct = Math.min(questions, Math.max(0, Math.round(input.correct)));
   const answered = Math.min(questions, Math.max(correct, Math.round(input.answered)));
   const accuracy = questions ? correct / questions : 0;
-  const held = questions > 0 && accuracyHolds(accuracy, start.baseline);
   const elapsed = Math.min(input.limitSeconds, Math.max(0, Math.round(input.elapsedSeconds)));
+  const timeUp = answered < questions && elapsed >= input.limitSeconds;
+  const held = questions > 0 && !timeUp && accuracyHolds(accuracy, start.baseline);
   return {
     section: input.section,
     round: start.round,
@@ -170,12 +197,16 @@ export function scoreRound(input: {
     questions,
     accuracy,
     held,
-    timeUp: answered < questions && elapsed >= input.limitSeconds,
+    timeUp,
     nextMultiplier: held
       ? Math.max(TRIAL_FLOOR, two(start.multiplier - TRIAL_STEP))
       : two(start.multiplier),
   };
 }
+
+/** A round kept before 2026-12-22 can hold a pace between today's three: it takes the slower one. */
+const pace = (multiplier: number) =>
+  Math.min(TRIAL_START, Math.max(TRIAL_FLOOR, Math.ceil(two(multiplier) * 10 - 1e-9) / 10));
 
 /** The standing for the next round, from the latest finished round in the section. */
 export function nextStanding(
@@ -184,7 +215,26 @@ export function nextStanding(
   if (!latest) return FIRST_STANDING;
   return {
     round: latest.round + 1,
-    multiplier: Math.min(TRIAL_START, Math.max(TRIAL_FLOOR, two(latest.nextMultiplier))),
+    multiplier: pace(latest.nextMultiplier),
+  };
+}
+
+/** The standing of one to three skills together: each skill has its own pace, from the newest trial it
+ *  was in, and a group runs at the slowest of them, so no skill skips a step. */
+export function skillsStanding(
+  skillIds: readonly string[],
+  /** Finished trials, newest first. */
+  past: readonly {
+    skillIds: readonly string[];
+    trial: Pick<TrialRoundResult, "round" | "nextMultiplier">;
+  }[]
+): TrialStanding {
+  const each = skillIds.map((id) =>
+    nextStanding(past.find((p) => p.skillIds.includes(id))?.trial ?? null)
+  );
+  return {
+    round: Math.max(1, ...each.map((e) => e.round)),
+    multiplier: Math.max(TRIAL_FLOOR, ...each.map((e) => e.multiplier)),
   };
 }
 

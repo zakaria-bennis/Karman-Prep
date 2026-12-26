@@ -53,7 +53,16 @@ const alerts = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
+const ended = vi.hoisted(() => ({ early: vi.fn(async () => false) }));
+vi.mock("./installments-ended", () => ({ endedEarly: ended.early }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
+const mails = vi.hoisted(() => ({
+  installmentDeclined: vi.fn(async () => {}),
+  installmentComing: vi.fn(async () => {}),
+  renewalDeclined: vi.fn(async () => {}),
+  refunded: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/mail/billing", () => mails);
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
 const buyerMail = vi.hoisted(() => vi.fn(async (_input: { props: Record<string, unknown> }) => {}));
 vi.mock("./buyer-email", async (real) => ({
@@ -221,6 +230,15 @@ describe("a cohort installment", () => {
     );
   });
 
+  it("a late 'paid' for an older installment never turns a plan canceled early back on", async () => {
+    ended.early.mockResolvedValueOnce(true);
+    await onInstallmentInvoice(invoice(), true);
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent[0].lines).not.toContain(
+      "The Cohort plan was paused for this payment. It is back on."
+    );
+  });
+
   it("ignores an invoice that is not an installment", async () => {
     stripe.subscriptions.retrieve.mockResolvedValue({
       id: "sub_pro",
@@ -352,11 +370,10 @@ describe("a bank payment that failed", () => {
         checkoutSessionId: "cs_bank",
         to: "pat@example.com",
         props: expect.objectContaining({
-          firstName: "Pat",
           what: "Pro",
           amount: "$199",
-          pausedPlan: "Pro",
-          payUrl: expect.stringMatching(/\/checkout\/pay\?s=cs_bank$/),
+          paused: "Pro",
+          url: expect.stringMatching(/\/checkout\/pay\?s=cs_bank$/),
         }),
       })
     );
@@ -375,7 +392,7 @@ describe("a bank payment that failed", () => {
     expect(alerts.sent[0].lines[1]).toBe("Nothing had been given yet, so nothing was taken back.");
     expect(buyerMail.mock.calls.at(-1)?.[0]?.props).toMatchObject({
       what: "Private 10",
-      pausedPlan: null,
+      paused: null,
     });
   });
 });

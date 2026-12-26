@@ -4,6 +4,7 @@
 // role, are left exactly as they are. Server only.
 import { currentUser } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { accountEmail } from "./account-email";
 
 /** The `users.id` for this Clerk account, creating a student record if there is none. Null if it could
  *  not be read or made (no Clerk session in this request, or the database refused). */
@@ -23,7 +24,7 @@ export async function ensureUserRow(clerkId: string): Promise<string | null> {
   const { error } = await db.from("users").upsert(
     {
       clerk_id: clerkId,
-      email: clerk.emailAddresses[0]?.emailAddress || "",
+      email: accountEmail(clerk),
       role: "student",
       first_name: clerk.firstName || null,
       last_name: clerk.lastName || null,

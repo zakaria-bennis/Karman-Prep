@@ -7,14 +7,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const clerk = vi.hoisted(() => ({ ready: false, who: undefined as string | null | undefined }));
 const open = vi.hoisted(() => vi.fn());
+const begin = vi.hoisted(() => vi.fn());
 vi.mock("./useClerkWho", () => ({
   useClerkWho: () => clerk,
   waitsForClerk: (kind: string) => kind === "daily",
 }));
 vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
-vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
+vi.mock("@/app/learn/play-actions", () => ({
+  actionFinishStrategy: vi.fn(),
+  actionBeginTrial: begin,
+}));
 const resume = vi.hoisted(() => vi.fn());
+vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
+vi.mock("@/app/learn/question-ask-actions", () => ({ actionAskAboutQuestion: vi.fn() }));
+vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: resume }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("gsap", () => ({
@@ -30,33 +37,206 @@ vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn(), speedEnd: vi.fn()
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 vi.mock("./LocalPlay", () => ({
-  LocalPlay: ({ topic }: { topic: string }) => <p>{`playing ${topic}`}</p>,
+  LocalPlay: ({
+    topic,
+    onProgress,
+    onExit,
+    onFinished,
+  }: {
+    topic: string;
+    onProgress(answered: number, total: number): void;
+    onExit(): void;
+    onFinished(right: boolean[], answers: null[]): void;
+  }) => (
+    <>
+      <p>{`playing ${topic}`}</p>
+      <button type="button" onClick={() => onProgress(4, 10)}>
+        answer four
+      </button>
+      <button type="button" onClick={onExit}>
+        leave
+      </button>
+      <button type="button" onClick={() => onFinished([true], [null])}>
+        finish
+      </button>
+    </>
+  ),
 }));
 vi.mock("./RunPlay", () => ({
-  RunPlay: ({ onFinishing }: { onFinishing(view: unknown): void }) => (
-    <button type="button" onClick={() => onFinishing({ id: "r1" })}>
+  RunPlay: ({ view, onFinishing }: { view: unknown; onFinishing(view: unknown): void }) => (
+    <button
+      type="button"
+      data-view={JSON.stringify(view)}
+      onClick={() => onFinishing({ id: "r1" })}
+    >
       playing run
     </button>
   ),
 }));
 vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
-vi.mock("./ActivityEnd", () => ({ ActivityEnd: () => null }));
+vi.mock("./ActivityEnd", () => ({
+  ActivityEnd: ({
+    view,
+    actions,
+  }: {
+    view: { streak?: { days: number } };
+    actions: { review?(): void; next?: { name: string; go(): void } | null };
+  }) => (
+    <>
+      <output>streak {view.streak?.days ?? "not said"}</output>
+      <button type="button" onClick={actions.review}>
+        review
+      </button>
+      {actions.next && (
+        <button type="button" onClick={actions.next.go}>
+          {`next ${actions.next.name}`}
+        </button>
+      )}
+    </>
+  ),
+}));
+
+const portal = vi.hoisted(() => ({ now: null as object | null }));
+vi.mock("../portalData", () => ({ usePortalData: () => portal.now, useStreak: () => 6 }));
 
 const { PlayLayer } = await import("./PlayLayer");
+const { closeUpgrade, useUpgrade } = await import("../upgradeStore");
+const { tookTask, useAskedTask } = await import("../nextTask");
+
+/** A signed-in student with nothing done today, and no list of their own but the Daily 10. */
+const account = (over: object = {}) => ({
+  planId: "pro",
+  viewer: "u",
+  access: { questionsLeft: null, maxDifficulty: 7 },
+  today: { dailyDone: false, challengeDone: false, kept: false as boolean | null },
+  streak: 6,
+  homework: { work: [] },
+  reinforce: [],
+  skills: {},
+  ...over,
+});
 
 const daily = { kind: "daily" } as const;
+const press = async (name: string) => act(async () => screen.getByRole("button", { name }).click());
 const opened = (title: string) => Promise.resolve({ kind: "local" as const, questions: [], title });
 
 beforeEach(() => {
   clerk.ready = false;
   clerk.who = undefined;
   open.mockReset();
+  begin.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  portal.now = null;
+});
+
+it("says how far they got when it is left early, and that it was done once its ending came", async () => {
+  const onClose = vi.fn();
+  render(<PlayLayer request={daily} starting={opened("ten")} onClose={onClose} />);
+  await press("Start Daily 10");
+  await press("answer four");
+  await press("leave");
+  expect(onClose).toHaveBeenLastCalledWith(false, { answered: 4, total: 10 });
+  // done, then a review of it left half way: the Daily 10 is still done
+  await press("finish");
+  open.mockReturnValue(opened("its mistakes"));
+  await press("review");
+  expect(screen.getByText("playing its mistakes")).toBeTruthy();
+  await press("leave");
+  expect(onClose.mock.lastCall![0]).toBe(true);
+});
+
+it("says the new streak on the first task finished today, whatever it is, and only then", async () => {
+  const says = async (kept: boolean | null) => {
+    portal.now = account({ today: { dailyDone: false, challengeDone: false, kept } });
+    render(
+      <PlayLayer
+        request={{ kind: "set", skillId: "k", skill: "K" }}
+        starting={opened("a set")}
+        onClose={() => {}}
+      />
+    );
+    await act(async () => {});
+    await press("finish");
+    const line = screen.getByText(/^streak/).textContent;
+    cleanup();
+    return line;
+  };
+  expect(await says(false)).toBe("streak 7");
+  expect(await says(true)).toBe("streak not said");
+  // unread: nothing is made up
+  expect(await says(null)).toBe("streak not said");
+});
+
+it("leads on from an ending: closes this one, then opens the next, as the page or the account says", async () => {
+  const order: string[] = [];
+  const next = { name: "Percentages", go: () => order.push("next") };
+  const onClose = () => order.push("closed");
+  const set = { kind: "set", skillId: "k", skill: "K" } as const;
+  render(
+    <PlayLayer request={set} starting={opened("a set")} actions={{ next }} onClose={onClose} />
+  );
+  await act(async () => {});
+  await press("finish");
+  await press("next Percentages");
+  expect(order).toEqual(["closed", "next"]);
+  cleanup();
+  // started from the Library: the account knows the day
+  portal.now = account();
+  const Asked = () => <output>{useAskedTask() ?? "nothing"}</output>;
+  render(
+    <>
+      <PlayLayer request={set} starting={opened("a set")} onClose={onClose} />
+      <Asked />
+    </>
+  );
+  await act(async () => {});
+  await press("finish");
+  await press("next Challenge");
+  expect(screen.getByText("challenge")).toBeTruthy();
+  act(() => tookTask());
+  cleanup();
+  // the page that knows nothing is left has the last word
+  render(
+    <PlayLayer
+      request={set}
+      starting={opened("a set")}
+      actions={{ next: null }}
+      onClose={onClose}
+    />
+  );
+  await act(async () => {});
+  await press("finish");
+  expect(screen.queryByRole("button", { name: /^next/ })).toBeNull();
+});
+
+it("offers the free trial at the plan's limit, never a Try again that fails again", async () => {
+  const onClose = vi.fn();
+  portal.now = account({ planId: "free" });
+  const limit = { error: "You have used the Free plan's 50 questions.", limit: true };
+  const Sheet = () => <output>{useUpgrade() ?? "shut"}</output>;
+  render(
+    <>
+      <PlayLayer
+        request={{ kind: "set", skillId: "k", skill: "K" }}
+        starting={Promise.resolve(limit)}
+        onClose={onClose}
+      />
+      <Sheet />
+    </>
+  );
+  await act(async () => {});
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  await press("Start my free trial");
+  expect(onClose).toHaveBeenCalled();
+  expect(screen.getByText("questions")).toBeTruthy();
+  act(() => closeUpgrade());
+});
 
 it("plays a Daily 10 read handed in by its start page at once, before Clerk has loaded", async () => {
   render(<PlayLayer request={daily} starting={opened("handed in")} onClose={() => {}} />);
-  await act(async () => {});
+  await press("Start Daily 10");
   expect(screen.getByText("playing handed in")).toBeTruthy();
   expect(open).not.toHaveBeenCalled();
 });
@@ -72,6 +252,8 @@ it("holds a Daily 10 with nothing handed in until Clerk has loaded", async () =>
   view.rerender(<PlayLayer request={daily} onClose={() => {}} />);
   await act(async () => {});
   expect(open).toHaveBeenCalledExactlyOnceWith(daily, "user_a");
+  expect(screen.queryByText(/playing/)).toBeNull();
+  await press("Start Daily 10");
   expect(screen.getByText("playing read here")).toBeTruthy();
 });
 
@@ -165,5 +347,92 @@ describe("the bad moments: a slow start and a lost connection", () => {
     await act(async () => {});
     expect(screen.getByRole("alert").textContent).toContain("We could not reach Karman.");
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+describe("under its placard", () => {
+  const math = { kind: "section", section: "Math" } as const;
+  const trial = { kind: "trial", scope: math } as const;
+  const view = (over: object = {}) => ({
+    id: "11111111-1111-4111-8111-111111111111",
+    completedAt: null,
+    grading: "end",
+    current: 0,
+    reviews: {},
+    startedAt: "2026-12-22T08:00:00.000Z",
+    total: 18,
+    sections: [{ seconds: 1546 }],
+    trial: { multiplier: 0.9, bar: 0.7, waiting: true },
+    ...over,
+  });
+  const run = (v: object) =>
+    Promise.resolve({ kind: "run" as const, view: v, seed: "s", offset: 0 });
+  const shownView = () =>
+    JSON.parse(screen.getByText("playing run").getAttribute("data-view")!) as { startedAt: string };
+
+  it("a time trial says its level and its goal, and its clock starts on Start", async () => {
+    open.mockReturnValue(run(view()));
+    begin.mockResolvedValue({ ok: true, value: { startedAt: "" } });
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await act(async () => {});
+    const placard = screen.getByRole("dialog", { name: "Time trial" });
+    expect(screen.getByLabelText("Level 2 of 3")).toBeTruthy();
+    expect([...placard.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      "18questions",
+      "25:46minutes",
+      "70%accuracy",
+    ]);
+    expect(placard.textContent).not.toContain("×");
+    expect(screen.queryByText("playing run")).toBeNull();
+    expect(begin).not.toHaveBeenCalled();
+    const before = Date.now();
+    await press("Start time trial");
+    expect(Date.parse(shownView().startedAt)).toBeGreaterThanOrEqual(before);
+    expect(begin).toHaveBeenCalledExactlyOnceWith({ runId: view().id });
+  });
+
+  it("Start pressed before the questions are here goes on by itself when they are", async () => {
+    let arrive!: (o: unknown) => void;
+    open.mockReturnValue(new Promise((r) => (arrive = r)));
+    begin.mockResolvedValue({ ok: true, value: { startedAt: "" } });
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await press("Start time trial");
+    expect(screen.getByRole("button", { name: "One moment" })).toBeTruthy();
+    expect(screen.queryByText("Getting your questions ready")).toBeNull();
+    await act(async () => arrive(await run(view())));
+    expect(screen.getByText("playing run")).toBeTruthy();
+    expect(begin).toHaveBeenCalledOnce();
+  });
+
+  it("a round whose clock is already running goes straight on", async () => {
+    open.mockReturnValue(run(view({ trial: { multiplier: 1, bar: 0.7 } })));
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await act(async () => {});
+    expect(shownView().startedAt).toBe("2026-12-22T08:00:00.000Z");
+    expect(begin).not.toHaveBeenCalled();
+  });
+
+  it("one left half done waits for Start too: the placard never leaves by itself", async () => {
+    const half = { trial: undefined, grading: "instant", reviews: { q1: {} } };
+    open.mockReturnValue(run(view(half)));
+    render(<PlayLayer request={{ kind: "endless", scope: math }} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.queryByText("playing run")).toBeNull();
+    await press("Start endless");
+    expect(screen.getByText("playing run")).toBeTruthy();
+  });
+
+  it("endless shows three hearts, no best run when there is none, and Escape leaves", async () => {
+    open.mockReturnValue(run(view({ trial: undefined, grading: "instant" })));
+    const onClose = vi.fn();
+    render(<PlayLayer request={{ kind: "endless", scope: math }} onClose={onClose} />);
+    await act(async () => {});
+    expect(screen.getByRole("img", { name: "Three hearts" })).toBeTruthy();
+    expect(screen.getByText(/^Endless questions\./)).toBeTruthy();
+    expect(screen.queryByText(/best run/)).toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined);
   });
 });

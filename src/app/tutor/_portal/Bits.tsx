@@ -60,20 +60,18 @@ export const Chev = () => (
   </svg>
 );
 
-/** An empty state, drawn by the kit: a small drawing, what will appear here, a first step if any. */
+/** An empty state, drawn by the kit: what will appear here, and a first step if there is one. */
 export function Empty({
-  art,
   title,
   line,
   children,
 }: {
-  art?: ReactNode;
   title: string;
   line: string;
   children?: ReactNode;
 }) {
   return (
-    <KitEmpty art={art} title={title} action={children}>
+    <KitEmpty title={title} action={children}>
       {line}
     </KitEmpty>
   );
@@ -148,11 +146,14 @@ const noShell = () => null;
 export function Sheet({
   open,
   title,
+  wide,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  /** Room for a picture beside a list. */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -226,6 +227,7 @@ export function Sheet({
             <motion.div
               ref={box}
               className={t.sheet}
+              data-wide={wide || undefined}
               role="dialog"
               aria-modal="true"
               aria-label={title}

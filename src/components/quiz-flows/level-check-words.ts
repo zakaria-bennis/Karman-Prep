@@ -16,7 +16,7 @@ export const LEVEL_CHECK_WORDS = {
   parent: "Ask a parent",
   parentSent: "Sent to your parent.",
   parentCopied: "Copied. Paste it in a message to your parent.",
-  portal: "Check out your portal",
+  portal: "Go to my portal",
   library: "Practice in the Library",
   review: "Review every question",
 } as const;

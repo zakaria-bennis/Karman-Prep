@@ -23,6 +23,8 @@ export function safeNext(next: string | null | undefined, fallback = "/portal"):
   try {
     const url = new URL(next, "https://karmanprep.com");
     if (url.origin !== "https://karmanprep.com") return fallback;
+    // a path that begins with two slashes would be read as another site's address when followed
+    if (url.pathname.startsWith("//")) return fallback;
     if (url.pathname.startsWith("/auth/")) return fallback;
     return url.pathname + url.search;
   } catch {

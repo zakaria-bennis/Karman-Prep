@@ -52,8 +52,8 @@ describe("the home page's question bar", () => {
   it("spells out each plan's guarantee target, with Private 10 on the cohort's numbers", () => {
     const table = guaranteeByPlan();
     const at1380 = table.split("\n").find((l) => l.includes("1310 to 1400"));
-    expect(at1380).toContain(`Private 10 promise +${guaranteedGain(1380, "cohort")} points`);
-    expect(at1380).toContain(`Private 20 promises +${guaranteedGain(1380, "private")}`);
+    expect(at1380).toContain(`Private 10 guarantee +${guaranteedGain(1380, "cohort")} points`);
+    expect(at1380).toContain(`Private 20 guarantees +${guaranteedGain(1380, "private")}`);
     expect(table).toContain(`${GUARANTEE.noGuaranteeFrom} or higher`);
     expect(buildSiteAskPrompt("F")).toContain(table);
   });
@@ -139,7 +139,7 @@ describe("the home page's question bar", () => {
       for (const honest of [
         "Starting at 1150, we guarantee +160 points. If she falls short, you choose: money back or 5 free sessions.",
         "Under half the target, the full price comes back. Half the target or more, half the price back.",
-        "Private 20 promises +200 points from 1200. Or take five free sessions instead of money.",
+        "Private 20 guarantees +200 points from 1200. Or take five free sessions instead of money.",
         "From 1460 the promise is that the score rises, or 3 months of Pro free.",
         "Your student needs to do 90% of the weekly practice.",
         "We don't offer discounts, but the free plan costs nothing.",

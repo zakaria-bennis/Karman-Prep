@@ -8,6 +8,11 @@
   inset: 0;
   z-index: 70;
   isolation: isolate;
+  /* it stands on the page's body, outside the portal, so it brings the portal's two faces with it */
+  --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
+  --font-serif: var(--font-young-serif), "Young Serif", Georgia, serif;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums;
   /* it takes focus when it opens (hold-focus.ts); the ring belongs to the controls inside it */
   outline: none;
 }
@@ -38,6 +43,20 @@
   background: rgb(8 10 28 / 0.55);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
+}
+
+/* the portal steps back behind what the card has to say, as behind its other pop-ups */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 12 24 / 0.45);
+  animation: veil-in 0.2s ease-out both;
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Held by its top edge, about where a centered spinner card would start, so when the slow line or an
@@ -138,20 +157,4 @@
   .slow {
     animation: none;
   }
-}
-
-/* a start page shown inside the layer (the Daily 10's, from the Library): the landscape behind it,
-   the page centered with the portal's own margins */
-.intro {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  padding: 16px;
-  display: grid;
-  align-items: center;
-}
-
-.intro > * {
-  width: min(1180px, 100%);
-  margin-inline: auto;
 }

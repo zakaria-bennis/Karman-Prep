@@ -1,5 +1,6 @@
 /*
- * The Mistake Log's sittings for a real student: each practice session and quiz run, newest first,
+ * The Mistake Log's sittings for a real student: each practice session, quiz run and finished full-length
+ * exam (founder, 2026-12-24), newest first,
  * with every question as it was asked (the frozen copy each session keeps), the student's answer,
  * the right answer and the explanation. Bookmarks and tutor flags come from
  * student_saved_questions, the quiz engine's own table.
@@ -11,20 +12,35 @@ import { servableOnly } from "@/lib/generator/gate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { examName } from "@/lib/exams/placement";
+import { MODULE_ORDER, type ModuleKey } from "@/lib/exams/plan";
+import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 import { creditOf } from "@/lib/subskills/map";
 import {
   QUESTION_ORIGIN,
   sourceOfAnswer,
   type WithQuestionOrigin,
 } from "@/lib/assembler/variant-source";
-import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
-import type { Mode, RealSitting, Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
+import type { Mode, RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { skillOfSubSkill } from "./skill-bridge";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
-import { drawnFigure, type QuestionFigure } from "@/lib/figures/question-figure";
+import { sampleOf } from "./mistake-sample";
+import { isExam } from "./still-missed";
 
 export const MAX_QUESTIONS = 600;
+/** The newest full-length exams sent, a week's worth. They are not counted among MAX_QUESTIONS: at 98
+ *  questions each, a few exams would push the student's practice out of the log. */
+export const MAX_EXAMS = EXAMS_PER_WEEK;
+
+/** QUESTION_ORIGIN and the question's pool, which tells an exam's question (reviewed in a quiz run) from a
+ *  practice one. */
+const ORIGIN_AND_POOL = "quiz_questions(origin, pool, checks:generator->checks)";
+const inExamPool = (a: Answer) => {
+  const q = Array.isArray(a.quiz_questions) ? a.quiz_questions[0] : a.quiz_questions;
+  const pool = (q as { pool?: string | null } | null | undefined)?.pool;
+  return pool === "test" || pool === "tryout";
+};
 
 const KIND_MODE: Record<string, Mode> = {
   "daily-ten": "daily",
@@ -37,9 +53,11 @@ const KIND_MODE: Record<string, Mode> = {
 
 /** What a quiz run was, for the log. An endless run is saved as a practice set that carries
  *  `form.play.mode: "endless"` (src/lib/play/server/play-runs.ts): the log calls it Endless mode,
- *  not a skill set named after its first question (walk, 2026-12-01). Null: not shown in the log. */
+ *  not a skill set named after its first question (walk, 2026-12-01). So is a review of mistakes
+ *  (`review`). Null: not shown in the log. */
 export function modeOfRun(kind: string, form: { play?: { mode?: string } } | null): Mode | null {
   if (kind === "practice-set" && form?.play?.mode === "endless") return "endless";
+  if (kind === "practice-set" && form?.play?.mode === "review") return "review";
   return KIND_MODE[kind] ?? null;
 }
 
@@ -61,67 +79,6 @@ type Sitting = {
   catalogSkill: string | null;
   score?: number;
 };
-
-/** A question as the Mistake Log shows it: one block of text, its choices, the key, the why. */
-export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
-  const q = snap.student;
-  const passage = [
-    q.passage_intro,
-    q.passage_a && `Text 1\n${q.passage_a}`,
-    q.passage_b && `Text 2\n${q.passage_b}`,
-    q.passage,
-  ]
-    .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
-    .join("\n\n");
-  const prompt = tidyMath([passage, q.question_text].filter(Boolean).join("\n\n"));
-  const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
-  const correct = snap.answer.correctAnswer;
-  const why = tidyMath(snap.review.explanation_text ?? "");
-  const figure = {
-    ...figureOf(q, choices),
-    ...(snap.review.explanation_figure != null
-      ? { whyFigure: snap.review.explanation_figure }
-      : {}),
-  };
-  if (choices.length === 0)
-    return { prompt, choices: [], answer: -1, why, typed: { given, correct }, ...figure };
-  return {
-    prompt,
-    choices: choices.map((c) => tidyMath(c.choice_text)),
-    answer: choices.findIndex((c) => c.letter === correct),
-    why,
-    ...figure,
-  };
-}
-
-/** The question's figure fields, only when it has a figure or figure or table choices to draw. */
-function figureOf(
-  q: CatalogDeliverySnapshot["student"],
-  choices: CatalogDeliverySnapshot["student"]["answer_choices"]
-): { figure?: QuestionFigure } {
-  const drawnChoices = choices.some((c) => c.choice_table_data || c.choice_figure_spec != null);
-  if (!drawnChoices && !drawnFigure(q)) return {};
-  return {
-    figure: {
-      id: q.id,
-      subject: q.subject,
-      image_url: q.image_url,
-      image_alt: q.image_alt,
-      figure_kind: q.figure_kind,
-      figure_table_data: q.figure_table_data,
-      figure_chart_data: q.figure_chart_data,
-      figure_geometry_data: q.figure_geometry_data,
-      figure_svg: q.figure_svg,
-      figure_spec: q.figure_spec,
-      answer_choices: choices.map((c) => ({
-        letter: c.letter,
-        choice_text: c.choice_text,
-        choice_table_data: c.choice_table_data,
-        choice_figure_spec: c.choice_figure_spec,
-      })),
-    },
-  };
-}
 
 const minutesOf = (iso: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -165,7 +122,7 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
   };
   // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
   // keeps a copy of every question it might ask, up to 400, and the log draws only those answered
-  const [catalog, runs, saved] = await Promise.all([
+  const [catalog, runs, saved, exams] = await Promise.all([
     safe<{
       id: string;
       skill_id: string;
@@ -194,7 +151,7 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
       db
         .from("quiz_runs")
         .select(
-          `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${QUESTION_ORIGIN})`
+          `id, kind, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
         )
         .eq("student_id", clerkId)
         .order("started_at", { ascending: false })
@@ -206,6 +163,31 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         .select("question_id, source")
         .eq("student_id", clerkId)
         .limit(5000)
+    ),
+    // finished ones only: an exam being taken never shows an answer
+    safe<{
+      id: string;
+      form: number;
+      started_at: string;
+      total: number | null;
+      exam_responses: {
+        question_id: string;
+        module: ModuleKey;
+        position: number;
+        answer: string | null;
+        is_correct: boolean | null;
+        seconds: number;
+      }[];
+    }>(
+      db
+        .from("exam_sittings")
+        .select(
+          "id, form, started_at, total:result->total, exam_responses(question_id, module, position, answer, is_correct, seconds)"
+        )
+        .eq("student_id", clerkId)
+        .not("completed_at", "is", null)
+        .order("started_at", { ascending: false })
+        .limit(MAX_EXAMS)
     ),
   ]);
   const marks = new Map(saved.map((s) => [s.question_id, s.source]));
@@ -232,6 +214,23 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         catalogSkill: null,
         score: r.result?.predicted?.total,
       })),
+    ...exams.map((x) => ({
+      id: `e:${x.id}`,
+      mode: "exam" as Mode,
+      name: examName(x.form),
+      startedAt: x.started_at,
+      snapshots: [],
+      answers: (x.exam_responses ?? []).map((a) => ({
+        question_id: a.question_id,
+        student_answer: a.answer ?? "",
+        is_correct: a.is_correct === true,
+        response_time_seconds: a.seconds,
+        answered_at: x.started_at,
+        ordinal: MODULE_ORDER.indexOf(a.module) * 100 + a.position,
+      })),
+      catalogSkill: null,
+      score: x.total ?? undefined,
+    })),
   ]
     .filter((s) => s.answers.length > 0)
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
@@ -286,7 +285,7 @@ function drawSittings(
   const out: RealSitting[] = [];
   let sent = 0;
   for (const s of all) {
-    if (sent >= MAX_QUESTIONS) break;
+    if (sent >= MAX_QUESTIONS && !isExam(s.id)) continue;
     const snaps = new Map(s.snapshots.filter(frozen).map((x) => [x.student.id, x]));
     const asked: RealSitting["asked"] = [];
     for (const a of [...s.answers].sort((x, y) => x.ordinal - y.ordinal)) {
@@ -303,6 +302,7 @@ function drawSittings(
       asked.push({
         id: `${s.id}:${a.ordinal}`,
         questionId: a.question_id,
+        kept: snaps.has(a.question_id),
         skill,
         right: a.is_correct,
         seconds: a.response_time_seconds,
@@ -314,15 +314,16 @@ function drawSittings(
         sample,
         bookmarked: mark !== undefined,
         flagged: mark === "tutor_flag",
+        ...(isExam(s.id) || inExamPool(a) ? { exam: true as const } : {}),
       });
     }
     if (!asked.length) continue;
-    sent += asked.length;
+    if (!isExam(s.id)) sent += asked.length;
     const name =
       s.mode === "skill"
         ? s.name || asked[0].skill
-        : s.mode === "exam"
-          ? MODES.exam
+        : s.name && isExam(s.id)
+          ? s.name
           : MODES[s.mode];
     out.push({
       id: s.id,
@@ -334,22 +335,28 @@ function drawSittings(
       asked,
     });
   }
-  // a day's sittings are numbered as they were sat: exams count up from the first
-  const exams = out.filter((s) => s.mode === "exam").reverse();
+  // the full tests from before the numbered exams have no number of their own: they count up from the first
+  const exams = out.filter((s) => s.mode === "exam" && !isExam(s.id)).reverse();
   exams.forEach((s, i) => (s.name = `${MODES.exam} ${i + 1}`));
   return out;
 }
 
 /** A question read from the bank, in the frozen copy's shape (only what the log reads). */
-function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
+export function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   return {
     student: { ...q, answer_choices: q.answer_choices ?? [] },
     answer: { correctAnswer: q.correct_answer },
-    review: { explanation_text: q.explanation_text, explanation_figure: q.explanation_figure },
+    review: {
+      explanation_text: q.explanation_text,
+      explanation_per_choice: q.explanation_per_choice,
+      explanation_figure: q.explanation_figure,
+      explanation_parts: q.explanation_parts,
+      desmos_strategy: q.desmos_strategy,
+    },
   } as unknown as CatalogDeliverySnapshot;
 }
 
-function letterIndex(snap: CatalogDeliverySnapshot, given: string): number {
+export function letterIndex(snap: CatalogDeliverySnapshot, given: string): number {
   const letters = [...(snap.student.answer_choices ?? [])].map((c) => c.letter).sort();
   return letters.indexOf(given.trim().toUpperCase() as (typeof letters)[number]);
 }

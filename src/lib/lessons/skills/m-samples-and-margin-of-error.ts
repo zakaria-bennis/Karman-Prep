@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-samples-and-margin-of-error",
-  tests:
-    "Deciding what a sample's result says about the whole population: the estimate, the range a margin of error gives, and which group the result applies to.",
   spot: "A survey or sample of some people or things, a percent or a mean, and the words margin of error, estimate, plausible, or population.",
-  idea: [
-    "A **random sample** lets you estimate the whole group it was drawn from. A sample that is not random, such as volunteers, may be biased.",
-    "The **margin of error** gives a range: the estimate minus the margin, up to the estimate plus the margin. The true value is likely, not certain, to be inside.",
-    "A result applies only to the **population sampled**. A survey of one town says nothing sure about another town.",
-    "A **larger** random sample gives a smaller margin of error.",
-  ],
   rules: [
     "Range: estimate $\\pm$ margin",
     "Count: rate $\\times$ population",
@@ -26,91 +18,39 @@ const lesson: Lesson = {
       "Keep the claim inside the range and inside the group sampled. Exactly, all and certainly are too strong.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Plausible range",
-      problem:
-        "A random sample of 400 voters in Pine City found that 56% support a new park. The margin of error is 4 percentage points. Which conclusion is best supported?",
+      text: "A random sample of 500 adults in Elm Town found that 40% walk to work. The margin of error is 3 percentage points. Which conclusion is best supported?",
       choices: [
-        "Exactly 56% of all Pine City voters support the park.",
-        "It is plausible that between 54% and 58% of all Pine City voters support the park.",
-        "It is plausible that between 52% and 60% of all Pine City voters support the park.",
-        "It is plausible that between 52% and 60% of all voters in the state support the park.",
+        "Exactly 40% of all Elm Town adults walk to work.",
+        "It is plausible that between 38.5% and 41.5% of all Elm Town adults walk to work.",
+        "It is plausible that between 37% and 43% of all Elm Town adults walk to work.",
+        "It is plausible that between 37% and 43% of all adults in the state walk to work.",
       ],
       right: 2,
-      figure: {
-        kind: "sample",
-        random: true,
-        estimate: "56%",
-        margin: "±4%",
-        label: "400 voters",
-      },
-      steps: [
-        {
-          say: "Check the sample. It is random and drawn from Pine City voters, so it can speak for Pine City voters, and only for them.",
-        },
-        {
-          say: "Build the range: take the margin off the estimate, then add it on.",
-          show: "$56\\% - 4\\% = 52\\%$ and $56\\% + 4\\% = 60\\%$",
-        },
-        {
-          say: "Cross out the rest. Exactly is too sure, 54% to 58% uses only half the margin, and the state is outside the group sampled.",
-        },
-      ],
-      answer: "Between 52% and 60% of all Pine City voters",
-      checkIn: {
-        text: "A random sample of 500 adults in Elm Town found that 40% walk to work. The margin of error is 3 percentage points. Which conclusion is best supported?",
+      why: "The sample is random and drawn from Elm Town adults, so it speaks for them. The range is $40\\% - 3\\% = 37\\%$ to $40\\% + 3\\% = 43\\%$. The state choice is the **Wrong population** trap: the sample speaks only for Elm Town.",
+      twin: {
+        text: "A random sample of 300 students at Lake High School found that 65% take the bus. The margin of error is 5 percentage points. Which conclusion is best supported?",
         choices: [
-          "Exactly 40% of all Elm Town adults walk to work.",
-          "It is plausible that between 38.5% and 41.5% of all Elm Town adults walk to work.",
-          "It is plausible that between 37% and 43% of all Elm Town adults walk to work.",
-          "It is plausible that between 37% and 43% of all adults in the state walk to work.",
+          "It is plausible that between 60% and 70% of all Lake High School students take the bus.",
+          "Exactly 65% of all Lake High School students take the bus.",
+          "It is plausible that between 62.5% and 67.5% of all Lake High School students take the bus.",
+          "It is plausible that between 60% and 70% of all high school students in the country take the bus.",
         ],
-        right: 2,
-        why: "The sample is random and drawn from Elm Town adults, so it speaks for them. The range is $40\\% - 3\\% = 37\\%$ to $40\\% + 3\\% = 43\\%$. The state choice is the **Wrong population** trap: the sample speaks only for Elm Town.",
-        twin: {
-          text: "A random sample of 300 students at Lake High School found that 65% take the bus. The margin of error is 5 percentage points. Which conclusion is best supported?",
-          choices: [
-            "It is plausible that between 60% and 70% of all Lake High School students take the bus.",
-            "Exactly 65% of all Lake High School students take the bus.",
-            "It is plausible that between 62.5% and 67.5% of all Lake High School students take the bus.",
-            "It is plausible that between 60% and 70% of all high school students in the country take the bus.",
-          ],
-          right: 0,
-          why: "The sample is random and drawn from Lake High School, so it speaks for its students. The range is $65\\% - 5\\% = 60\\%$ to $65\\% + 5\\% = 70\\%$. Exactly 65% is the **Too sure** trap: an estimate is never exact.",
-        },
+        right: 0,
+        why: "The sample is random and drawn from Lake High School, so it speaks for its students. The range is $65\\% - 5\\% = 60\\%$ to $65\\% + 5\\% = 70\\%$. Exactly 65% is the **Too sure** trap: an estimate is never exact.",
       },
     },
     {
-      title: "Estimate a count",
-      problem:
-        "A random sample of 250 of the 3,000 students at a college found that 18% walk to class. Based on the sample, about how many of the college's students walk to class?",
-      steps: [
-        {
-          say: "Check the sample. It is random and drawn from this college, so its rate can stand for all 3,000 students.",
-        },
-        {
-          say: "Multiply the sample's rate by the population's size, not the sample's size.",
-          show: "$0.18 \\times 3000 = 540$",
-        },
-        {
-          say: "Say it as an estimate: about 540 students, not exactly 540.",
-          show: "$\\approx 540$",
-        },
-      ],
-      answer: "$540$",
-      tryFrom: 1,
-      checkIn: {
-        text: "A random sample of 200 of the 2,500 employees at a company found that 12% bike to work. Based on the sample, about how many of the company's employees bike to work?",
-        choices: ["$24$", "$2200$", "$30$", "$300$"],
-        right: 3,
-        why: "The sample is random, so its rate can stand for all 2,500 employees: $0.12 \\times 2500 = 300$. 24 is 12% of the 200 people in the sample, the **Wrong population** trap: multiply by the population.",
-        twin: {
-          text: "A random sample of 150 of the 6,000 residents of a town found that 35% own a dog. Based on the sample, about how many of the town's residents own a dog?",
-          choices: ["$52.5$", "$2100$", "$3900$", "$210$"],
-          right: 1,
-          why: "The sample is random, so its rate can stand for all 6,000 residents: $0.35 \\times 6000 = 2100$. 52.5 is 35% of the 150 people in the sample, the **Wrong population** trap: multiply by the population.",
-        },
+      text: "A random sample of 200 of the 2,500 employees at a company found that 12% bike to work. Based on the sample, about how many of the company's employees bike to work?",
+      choices: ["$24$", "$2200$", "$30$", "$300$"],
+      right: 3,
+      why: "The sample is random, so its rate can stand for all 2,500 employees: $0.12 \\times 2500 = 300$. 24 is 12% of the 200 people in the sample, the **Wrong population** trap: multiply by the population.",
+      twin: {
+        text: "A random sample of 150 of the 6,000 residents of a town found that 35% own a dog. Based on the sample, about how many of the town's residents own a dog?",
+        choices: ["$52.5$", "$2100$", "$3900$", "$210$"],
+        right: 1,
+        why: "The sample is random, so its rate can stand for all 6,000 residents: $0.35 \\times 6000 = 2100$. 52.5 is 35% of the 150 people in the sample, the **Wrong population** trap: multiply by the population.",
       },
     },
   ],
@@ -137,12 +77,6 @@ const lesson: Lesson = {
     ],
     type: ["56-4", "56+4", "0.18*3000"],
     note: "This skill is about reading the setup, so by hand is usually faster. The calculator saves a little time only on a count, such as 18% of 3,000.",
-  },
-  check: {
-    text: "A random sample of a town's adults found that 62% recycle every week. The margin of error is 3 percentage points. Which is a plausible value for the percent of all the town's adults who recycle every week?",
-    choices: ["$3\\%$", "$56\\%$", "$64\\%$", "$68\\%$"],
-    right: 2,
-    why: "Build the range: $62 - 3 = 59$ and $62 + 3 = 65$, so plausible values run from 59% to 65%. Only 64% is inside. 56% and 68% take the margin twice on one side. 3% is the margin itself, not a value for the town.",
   },
   quiz: [
     {

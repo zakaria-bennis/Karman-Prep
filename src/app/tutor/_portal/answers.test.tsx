@@ -3,18 +3,18 @@
 // covered with Chat in ChatOpenWith.test.tsx), a held class with nobody in it says so on Attendance,
 // and an affiliate tutor with no plan can start one from Code.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 
 const calls = vi.hoisted(() => ({ classView: vi.fn() }));
 const tutor = vi.hoisted(() => ({
   readOnly: false,
   students: [] as unknown[],
+  classes: [] as unknown[],
   seats: null as unknown,
 }));
 vi.mock("./actions", () => ({
   actionClassView: calls.classView,
   actionAssignClass: vi.fn(),
-  actionMarkAttendance: vi.fn(),
 }));
 vi.mock("../affiliate-actions", () => ({
   openBillingPortalAction: vi.fn(),
@@ -22,7 +22,8 @@ vi.mock("../affiliate-actions", () => ({
   removeStudentAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("./ClassBrief", () => ({ ClassPlanView: () => null }));
+vi.mock("./teach-actions", () => ({ actionSaveAttendance: vi.fn() }));
+vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -37,28 +38,34 @@ import Code from "./Code";
 afterEach(cleanup);
 
 describe("Attendance for a class with nobody in it", () => {
-  it("says so, in the Students tab's words", async () => {
+  it("says so, in the Students panel's words", async () => {
     calls.classView.mockResolvedValue({
       ok: true,
       value: {
         id: "c1",
         name: "Saturday class",
         members: [],
+        teach: [],
+        work: [],
+        plan: [],
+        spread: null,
         sessions: [
           { id: "s1", start: "2026-12-01T16:00:00Z", end: "2026-12-01T17:00:00Z", marks: {} },
         ],
       },
     });
     render(<ClassPage cohortId="c1" onGo={() => {}} />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Attendance" }));
-    expect(screen.getByText("Nobody in this class yet")).toBeInTheDocument();
+    const held = await screen.findByRole("region", { name: "Attendance" });
+    expect(within(held).getByText("Nobody in this class yet")).toBeInTheDocument();
+    // with nobody to mark, there is nothing to take
+    expect(within(held).queryByRole("button")).not.toBeInTheDocument();
   });
 });
 
 describe("Code for an affiliate tutor with no plan", () => {
   it("offers the tutor plan's checkout, the same link as /for-tutors", () => {
     tutor.seats = { code: null, used: 0, limit: 40, active: false, status: null, renews: null };
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.getByRole("link", { name: "Start the tutor plan" })).toHaveAttribute(
       "href",
       "/checkout/start?plan=tutor-affiliate"
@@ -76,7 +83,7 @@ describe("Code for an affiliate tutor with no plan", () => {
       renews: null,
       unread: true,
     };
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
     expect(screen.queryByText("No tutor plan yet.")).not.toBeInTheDocument();
     expect(
@@ -87,7 +94,7 @@ describe("Code for an affiliate tutor with no plan", () => {
   it("offers nothing to an admin viewing as the tutor", () => {
     tutor.seats = { code: null, used: 0, limit: 40, active: false, status: null, renews: null };
     tutor.readOnly = true;
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
     tutor.readOnly = false;
   });
@@ -101,7 +108,7 @@ describe("Code for an affiliate tutor with no plan", () => {
       status: "active",
       renews: null,
     };
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.getByRole("button", { name: "Billing" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
   });

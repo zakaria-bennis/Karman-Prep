@@ -2,15 +2,15 @@
 // real moving diagrams, specific to each method, no people, one accent colour each). Drawn in code. Each
 // is a 320 by 220 scene; the motion is in painted.css (g1 to g7) and plays while the card is on screen.
 // Every label is passed in from site-copy.ts. No numbers are shown except ones that are true for every
-// student: three in a row, days 2, 7 and 21, and the pace steps 1.25, 1 and 0.75.
+// student: three in a row, the days a missed skill comes back, and a time trial's three levels.
 import type { CSSProperties, ReactNode } from "react";
 import { list } from "@/lib/marketing/site-copy";
 
 export interface ArtWords {
   today: string;
-  day2: string;
-  day7: string;
-  day21: string;
+  back1: string;
+  back2: string;
+  back3: string;
   row: string;
   right: string;
   wrong: string;
@@ -27,9 +27,9 @@ export interface ArtWords {
 export function artWords(line: string | undefined): ArtWords {
   const [
     today,
-    day2,
-    day7,
-    day21,
+    back1,
+    back2,
+    back3,
     row,
     right,
     wrong,
@@ -43,9 +43,9 @@ export function artWords(line: string | undefined): ArtWords {
   ] = list(line);
   return {
     today,
-    day2,
-    day7,
-    day21,
+    back1,
+    back2,
+    back3,
     row,
     right,
     wrong,
@@ -166,7 +166,7 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           <path className="g-accline g2-note" pathLength={1} d="M276 114v58" />
         </>
       );
-    /* 3. The Daily 10: today's ten, and a missed question coming back on days 2, 7 and 21 */
+    /* 3. The Daily 10: today's ten, and a missed question coming back on the days it really does (comesBack, lib/play/reviews.ts) */
     case 2:
       return (
         <>
@@ -187,9 +187,9 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           <path className="g-line" d="M34 150h256" />
           {[
             [50, w.today],
-            [110, w.day2],
-            [186, w.day7],
-            [274, w.day21],
+            [110, w.back1],
+            [186, w.back2],
+            [274, w.back3],
           ].map(([x, label], i) => (
             <g key={label}>
               <path className="g-thin" d={`M${x} 143v14`} />
@@ -358,7 +358,7 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           </text>
           {Array.from({ length: 11 }, (_, n) => (
             <text key={n} className={`g-big g5-pace g5-p${n}`} x="259" y="98">
-              {(1.25 - n * 0.05).toFixed(2)}×
+              {Math.floor(n / 4) + 1}
             </text>
           ))}
           <text className="g-small" x="212" y="146">

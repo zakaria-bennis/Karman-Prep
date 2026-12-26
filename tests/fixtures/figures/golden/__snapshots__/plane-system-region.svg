@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the line y = x - 2 through (0, -2) and (2, 0); the line y = -2x + 4 through (0, 4) and (2, 0); the shaded region where y is greater than x minus 2, y is less than minus 2x plus 4." data-figure-view="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="A coordinate plane with x from -5 to 5 and y from -5 to 5: the dashed line through (0, -2) and (2, 0); the dashed line through (0, 4) and (2, 0); a shaded region with corners (-5, -5), (-3, -5), (2, 0), (-0.5, 5) and (-5, 5)." data-figure-view="">
 <defs>
 <marker id="figure-arrow-_R_0_" viewBox="0 0 8 6" refX="8" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">
@@ -96,7 +96,7 @@
 <text x="314" y="379.4" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−3</text>
 <path d="M317 329.6 L323 329.6" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="314" y="325.6" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−2</text>
+<text x="309" y="330.6" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−2</text>
 <path d="M317 284.8 L323 284.8" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
 <text x="314" y="289.8" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−1</text>
@@ -122,5 +122,5 @@
 </path>
 <path d="M289.6 16 L593.6 464" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" stroke-dasharray="9 6" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="b2">
 </path>
-<text x="181.84" y="212.04" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="R">R</text>
+<text x="181.84" y="212.04" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic" data-part="R">R</text>
 </svg>

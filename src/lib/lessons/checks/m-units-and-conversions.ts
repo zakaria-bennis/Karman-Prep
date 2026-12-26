@@ -1,8 +1,6 @@
 import type { LessonChecks } from "./types";
 
 const checks: LessonChecks = {
-  examples: [(22 * 3600) / 5280, 540 / (0.2 * 1000)],
-  check: 6 * 12 ** 2,
   quiz: [
     1380 / (1.5 * 1000),
     {
@@ -13,7 +11,7 @@ const checks: LessonChecks = {
     (54 * 1000) / 18 / 60,
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [(44 * 3600) / 5280, (66 * 3600) / 5280],
     [750 / (0.3 * 1000), 960 / (0.4 * 1000)],
   ],

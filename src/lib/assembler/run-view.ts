@@ -2,7 +2,8 @@
  * Pure helpers for runs: grading against the sealed snapshot, the student-safe view, the
  * adaptive next question of a practice set, and the result summary.
  */
-import { evaluateQuizAnswer } from "@/lib/quiz-session";
+import { accuracyBar, DEFAULT_BASELINE } from "@/lib/student/time-trial";
+import { evaluateQuizAnswer, isCloseAnswer } from "@/lib/quiz-session";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import {
   toCatalogStudentQuestion,
@@ -11,21 +12,28 @@ import {
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
+import { hintsOpen } from "@/lib/hints/of-run";
 import type { RunRecord, RunResponse, RunResult, RunReview, RunView, SkillMove } from "./run-types";
 
 const skillLabel = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
 /** A sub-skill's or catalog skill's name for results. */
 export const labelForSkill = (id: string) => subSkillTitle(id) ?? skillLabel.get(id) ?? "Skill";
 
-export function gradeAgainst(answer: string, snapshot: CatalogDeliverySnapshot): boolean {
-  if (!answer.trim()) return false;
-  return evaluateQuizAnswer(answer, {
+const keyed = (snapshot: CatalogDeliverySnapshot) =>
+  ({
     ...snapshot.student,
     correct_answer: snapshot.answer.correctAnswer,
     numeric_tolerance: snapshot.answer.numericTolerance,
     reviewed_numeric_answers: snapshot.answer.reviewedNumericAnswers ?? undefined,
-  } as QuizQuestionWithChoices);
+  }) as QuizQuestionWithChoices;
+
+export function gradeAgainst(answer: string, snapshot: CatalogDeliverySnapshot): boolean {
+  return !!answer.trim() && evaluateQuizAnswer(answer, keyed(snapshot));
 }
+
+/** Right, but typed too short or as a mixed number: practice asks for it again. */
+export const isCloseTo = (answer: string, snapshot: CatalogDeliverySnapshot): boolean =>
+  isCloseAnswer(answer, keyed(snapshot));
 
 export function reviewOf(
   snapshot: CatalogDeliverySnapshot,
@@ -116,6 +124,9 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     const snap = snapshots.get(response.questionId);
     if (snap) reviews[response.questionId] = reviewOf(snap, response);
   }
+  const asked = current === null ? undefined : sections[current].questions.at(-1)?.id;
+  const askedSnap = asked && !answered.has(asked) ? snapshots.get(asked) : undefined;
+  const hints = askedSnap && hintsOpen(run, askedSnap);
   return {
     id: run.id,
     kind: run.kind,
@@ -130,7 +141,17 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     answered: responses.length,
     total: sections.reduce((n, s) => n + s.total, 0),
     result: run.result,
+    ...(run.form.trial
+      ? {
+          trial: {
+            multiplier: run.form.trial.multiplier,
+            bar: accuracyBar(run.form.trial.baseline ?? DEFAULT_BASELINE),
+            ...(run.form.waiting ? { waiting: true as const } : {}),
+          },
+        }
+      : {}),
     ...(run.form.play?.rescued ? { rescued: run.form.play.rescued } : {}),
+    ...(asked && hints ? { hints: { [asked]: hints } } : {}),
   };
 }
 

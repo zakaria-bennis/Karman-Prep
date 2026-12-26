@@ -12,9 +12,8 @@ import { timedStart, timedStep } from "@/lib/perf/start-timing";
 import { previewSlice, type CatalogPreviewPage } from "@/lib/catalog-practice/preview";
 
 /** Read-only pool preview. Starting/saving a canonical attempt is a separate scoped lane.
- *  The student's plan decides the pool on the server (src/lib/plans): core plans (Free,
- *  Practice, school and tutor-code students) see the Practice plan's set, levels 1 to 6, and
- *  never level 7, even for a skill with nothing below it (founder, 2026-11-29); Pro and up see
+ *  The student's plan decides the pool on the server (src/lib/plans): a core plan (Free)
+ *  sees the fixed set, levels 1 to 6, and never level 7, even for a skill with nothing below it (founder, 2026-11-29); Pro and up see
  *  every question. */
 export async function actionCatalogPracticePool(input: unknown) {
   return (await practicePool(input)).map(toStudentQuizQuestion);

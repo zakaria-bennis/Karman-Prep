@@ -1,0 +1,93 @@
+/*
+ * One email, as its words and pieces: written once, drawn twice (the page a mail program shows, and the plain
+ * text it falls back to, which also helps an email reach the inbox). Pure.
+ */
+import {
+  button,
+  facts,
+  figure,
+  line,
+  panel,
+  quote,
+  sheet,
+  steps,
+  taskRows,
+  ticket,
+  type EmailRow,
+  type Picture,
+} from "./look";
+
+export type Piece =
+  | string
+  | { rows: readonly EmailRow[] }
+  | { session: { day: string; time: string; who: string; was?: string } }
+  | { figure: { label: string; value: string; note?: string } }
+  | { facts: readonly (readonly [string, string])[] }
+  | { steps: readonly { do: string; why?: string; href?: string }[] }
+  | { panel: string; kind?: "win" | "do" }
+  | { quote: string; from: string }
+  | { button: string; href: string };
+
+export interface Mail {
+  subject: string;
+  /** Beside the subject in an inbox: says something the subject does not. */
+  peek: string;
+  title: string;
+  over?: string;
+  picture?: Picture;
+  body: readonly (Piece | null | false | "" | undefined)[];
+  foot?: string;
+}
+
+export const ASK = "Questions? Reply to this email. A person answers.";
+
+const pieces = (m: Mail) => m.body.filter((p): p is Piece => !!p);
+
+function draw(p: Piece): string {
+  if (typeof p === "string") return line(p);
+  if ("rows" in p) return taskRows(p.rows);
+  if ("session" in p) return ticket(p.session);
+  if ("figure" in p) return figure(p.figure);
+  if ("facts" in p) return facts(p.facts);
+  if ("steps" in p) return steps(p.steps);
+  if ("panel" in p) return panel(p.panel, p.kind ?? "win");
+  if ("quote" in p) return quote(p.from, p.quote);
+  return button(p.button, p.href);
+}
+
+function say(p: Piece): string {
+  if (typeof p === "string") return p;
+  if ("rows" in p) return p.rows.map((r) => `- ${r.name}${r.much ? `, ${r.much}` : ""}`).join("\n");
+  if ("session" in p)
+    return [p.session.day, p.session.time, p.session.who, p.session.was && `Was: ${p.session.was}`]
+      .filter(Boolean)
+      .join("\n");
+  if ("figure" in p)
+    return `${p.figure.label}: ${p.figure.value}${p.figure.note ? ` (${p.figure.note})` : ""}`;
+  if ("facts" in p) return p.facts.map(([k, v]) => `${k}: ${v}`).join("\n");
+  if ("steps" in p)
+    return p.steps
+      .map((s, i) => [`${i + 1}. ${s.do}`, s.why, s.href].filter(Boolean).join("\n   "))
+      .join("\n");
+  if ("panel" in p) return p.panel;
+  if ("quote" in p) return `${p.from}: "${p.quote}"`;
+  return `${p.button}: ${p.href}`;
+}
+
+/** What a mail program needs. `stop` is where this reader turns these emails off, when they can. */
+export function drawMail(
+  m: Mail,
+  { stop }: { stop?: string } = {}
+): { subject: string; html: string; text: string } {
+  const body = pieces(m);
+  return {
+    subject: m.subject,
+    html: sheet({ ...m, body: body.map(draw).join("\n"), stop }),
+    text: [m.title, m.over, ...body.map(say), m.foot, stop && `Stop these emails: ${stop}`]
+      .filter(Boolean)
+      .join("\n\n"),
+  };
+}
+
+/** "the placement exam" where a line starts with it. */
+export const capital = (s: string) => s.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase());

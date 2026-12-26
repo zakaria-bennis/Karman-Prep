@@ -130,7 +130,7 @@ async function applyRescue(
   const clerkId = run.studentId;
   const skillId = run.form.play!.skillId!;
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
-  const move = setMove(level.from, setAnswersOf(rows, questionId), true);
+  const move = setMove(level.from, setAnswersOf(rows, questionId), true, run.form.play!.aim);
   let coins: ChanceCoins = null;
   const key = `run:${run.id}:second-chance`;
   // the skill's saved level now, read before any write (a failed read writes nothing)

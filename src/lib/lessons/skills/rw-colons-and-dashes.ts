@@ -5,14 +5,7 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-colons-and-dashes",
-  tests:
-    "Using a colon, or a single dash that does a colon's job, to introduce a list, an example or an explanation.",
   spot: "The choices differ in the mark before a list or an explanation, and at least one choice has a colon.",
-  idea: [
-    "A colon says: here comes what I promised. What follows can be a **list**, an example, or an **explanation** of the first part.",
-    "The words before a colon must be a **full sentence**. Cover everything after the mark. If what is left can stand alone, a colon can work.",
-    "So a colon never comes right after such as, including, or a verb like are or include. A single dash can do a colon's job, and a pair of dashes works like a pair of commas.",
-  ],
   rules: [
     "Full sentence, then a colon",
     "No colon after such as or are",
@@ -35,78 +28,37 @@ const lesson: Lesson = {
       "No, or it ends in such as, including or a verb? No colon.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Before a list",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "After the storm, the volunteers asked for three kinds of ______ bottled water, warm blankets, and batteries for flashlights. Within a day, the town hall was full of boxes.",
-      problem: STEM,
-      choices: ["donations;", "donations:", "donations, including:", "donations"],
-      right: 1,
-      steps: [
-        {
-          say: "Cover what follows and read: After the storm, the volunteers asked for three kinds of donations. That is a **full sentence**.",
-        },
-        { say: "What follows is a list: the three kinds of donations." },
-        { say: "A full sentence followed by a list takes a colon." },
-        {
-          say: "A semicolon needs a full sentence on both sides, and a list is not one. Including followed by a colon is an unfinished start. No mark runs the list into the sentence.",
-        },
-      ],
-      answer: "donations:",
-      checkIn: {
+        "For the camping trip, each scout had to pack three ______ a flashlight, a sleeping bag, and a water bottle. The leaders checked every pack before the bus left.",
+      choices: ["items;", "items", "items, such as:", "items:"],
+      right: 3,
+      why: '"Each scout had to pack three items" is a full sentence, and the list that follows spells out the items, so a colon fits. A semicolon must join two full sentences, the **Semicolon before a list** trap, and "such as:" puts the colon in the middle of a phrase, the **Colon too soon** trap.',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "For the camping trip, each scout had to pack three ______ a flashlight, a sleeping bag, and a water bottle. The leaders checked every pack before the bus left.",
-        choices: ["items;", "items", "items, such as:", "items:"],
-        right: 3,
-        why: '"Each scout had to pack three items" is a full sentence, and the list that follows spells out the items, so a colon fits. A semicolon must join two full sentences, the **Semicolon before a list** trap, and "such as:" puts the colon in the middle of a phrase, the **Colon too soon** trap.',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The bakery's new menu features two seasonal ______ pumpkin bread and apple pie. Both sell out by noon most days.",
-          choices: ["treats:", "treats;", "treats, like:", "treats"],
-          right: 0,
-          why: '"The bakery\'s new menu features two seasonal treats" is a full sentence, and the two treats follow, so a colon fits. A semicolon needs a full sentence after it, the **Semicolon before a list** trap, and "like:" puts the colon too soon, the **Colon too soon** trap.',
-        },
+          "The bakery's new menu features two seasonal ______ pumpkin bread and apple pie. Both sell out by noon most days.",
+        choices: ["treats:", "treats;", "treats, like:", "treats"],
+        right: 0,
+        why: '"The bakery\'s new menu features two seasonal treats" is a full sentence, and the two treats follow, so a colon fits. A semicolon needs a full sentence after it, the **Semicolon before a list** trap, and "like:" puts the colon too soon, the **Colon too soon** trap.',
       },
     },
     {
-      title: "After a verb",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The reason the museum closed its east wing ______ its roof had started to leak during the spring rains. Workers expect the repairs to last until early fall.",
-      problem: STEM,
-      choices: ["was: that", "was that", "was, that", "was; that"],
-      right: 1,
-      steps: [
-        { say: "Cover what follows the mark: The reason the museum closed its east wing was." },
-        {
-          say: "That cannot stand alone. It stops at the verb, was, and leaves you waiting for the reason.",
-        },
-        {
-          say: "No full sentence before the mark, so no colon. Nothing goes between a verb and what follows it.",
-        },
-        {
-          say: "The comma and the semicolon split the verb from what follows too, so was that is right.",
-        },
-      ],
-      answer: "was that",
-      tryFrom: 2,
-      checkIn: {
+        "The main reason the game was delayed ______ lightning had been seen near the stadium. Fans waited in the parking lot for over an hour.",
+      choices: ["was: that", "was, that", "was that", "was; that"],
+      right: 2,
+      why: "The verb was leads straight into what it names, so nothing goes between was and that. A colon right after a verb is the **Colon too soon** trap, and a comma or semicolon there breaks the sentence for no reason.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The main reason the game was delayed ______ lightning had been seen near the stadium. Fans waited in the parking lot for over an hour.",
-        choices: ["was: that", "was, that", "was that", "was; that"],
-        right: 2,
-        why: "The verb was leads straight into what it names, so nothing goes between was and that. A colon right after a verb is the **Colon too soon** trap, and a comma or semicolon there breaks the sentence for no reason.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The best part of the class trip, most students agreed, ______ they got to watch a real rocket launch.",
-          choices: ["was that", "was: that", "was; that", "was, that"],
-          right: 0,
-          why: "The verb was leads straight into what the best part was, so no mark goes between was and that. A colon after a verb is the **Colon too soon** trap.",
-        },
+          "The best part of the class trip, most students agreed, ______ they got to watch a real rocket launch.",
+        choices: ["was that", "was: that", "was; that", "was, that"],
+        right: 0,
+        why: "The verb was leads straight into what the best part was, so no mark goes between was and that. A colon after a verb is the **Colon too soon** trap.",
       },
     },
   ],
@@ -132,14 +84,6 @@ const lesson: Lesson = {
       "Read the words that are left out loud. Do they make a complete thought?",
       "If they leave you waiting, as in The kit has or The tools include, the colon must go.",
     ],
-  },
-  check: {
-    passage:
-      "Maya's vegetable garden produced almost nothing this ______ had eaten every bean plant before it could flower. Next spring, she plans to build a tall fence around it.",
-    text: STEM,
-    choices: ["summer: deer", "summer, deer", "summer deer", "summer, because: deer"],
-    right: 0,
-    why: "Cover what follows: Maya's vegetable garden produced almost nothing this summer. That is a full sentence, and the next part explains why, so a colon fits. A comma alone joins two full sentences, which is a comma splice. No mark runs them together, and because followed by a colon is an unfinished start.",
   },
   quiz: [
     {

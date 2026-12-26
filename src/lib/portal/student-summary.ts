@@ -16,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { studentContextFor } from "@/lib/student/context";
 import type { PortalData } from "./data";
 import { loadPortalData } from "./load";
+import { isExam } from "./still-missed";
 import { weakestSkills, type Weak } from "./tutor-view";
 
 export type LastExam = {
@@ -92,6 +93,11 @@ export async function loadStudentSummary(clerkId: string): Promise<StudentSummar
     trend: scored.map((s) => ({ at: s.completed_at, total: s.result.total })),
     weeks: minutesByWeek(student.log ?? [], student.days),
     streak: data.streak,
-    weakest: weakestSkills(student.sittings ?? [], data.skills, student.days),
+    // from practice: the exam's own weak skills are `lastExam.reinforce`
+    weakest: weakestSkills(
+      (student.sittings ?? []).filter((s) => !isExam(s.id)),
+      data.skills,
+      student.days
+    ),
   };
 }

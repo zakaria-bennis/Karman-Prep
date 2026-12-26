@@ -1,89 +1,95 @@
 "use client";
 
-// Students: where every student stands, without a spreadsheet. Each row is the student's predicted
-// score, what they answered this week, when they were last on, and whether they are slipping. A
-// Karman tutor's classes sit above, each opening its own page. An affiliate tutor sees the code's
-// seats here too, since the roster is their home.
+// Students: where every student stands, in the groups the tutor teaches them in. Private students
+// first, then each class, whose name opens its own page; an affiliate tutor's students are one group,
+// under their code's seats. Each has their next session. In each group the ones to look at come first:
+// slipping, then a flagged question, then the soonest session.
 import { useEffect, useState } from "react";
-import { Meter, Pill } from "@/components/portal-kit/kit";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
+import { Meter, Pill, glass } from "@/components/portal-kit/kit";
+import kit from "@/components/portal-kit/kit.module.css";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
-import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
-import { Mark } from "./marks";
 import type { Go } from "./go";
-import { Face, ago, dayWord, useTutor } from "./tutorData";
+import { Face, clock, dayWord, useTutor } from "./tutorData";
+import s from "./students.module.css";
 import t from "./tutor.module.css";
 
-type Filter = "all" | "slipping" | "private" | "cohort";
+const byNeed = (a: RosterStudent, b: RosterStudent) =>
+  Number(!!b.slip) - Number(!!a.slip) ||
+  Number(b.flags > 0) - Number(a.flags > 0) ||
+  (a.nextAt ?? "9").localeCompare(b.nextAt ?? "9") ||
+  a.name.localeCompare(b.name);
 
-export function StudentRow({
-  s,
+/** The saved SAT date is a calendar day, so it is read at noon: midnight could fall a day early. */
+const satDay = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+
+function Row({
+  student,
+  next,
   onGo,
-  flagged = false,
+  flagged,
 }: {
-  s: RosterStudent;
+  student: RosterStudent;
+  /** Their next session, or their class's (ISO). */
+  next: string | null;
   onGo: Go;
   /** "Possible academic dishonesty" on the student's page (dishonesty-actions.ts). */
-  flagged?: boolean;
+  flagged: boolean;
 }) {
   const mounted = useMounted();
-  const sub =
-    s.track === "private"
-      ? s.nextAt && mounted
-        ? `Private, next ${dayWord(s.nextAt)}`
-        : "Private"
-      : s.track === "cohort"
-        ? "Class"
-        : "On your code";
+  const { homeworkOpen: open, homeworkLate: late } = student;
+  const started = student.lastActive !== null;
   return (
-    <li>
-      <button
-        type="button"
-        className={`${t.row} ${t.rosterRow}`}
-        onClick={() => onGo({ student: s.clerkId })}
-      >
-        <span className={t.who}>
-          <Face name={s.name} />
-          <span className={t.rowText}>
-            <b>{s.name}</b>
-            <span>{sub}</span>
-          </span>
-        </span>
-        <span className={t.cell} data-label="Predicted">
-          {s.predicted ?? "None yet"}
-        </span>
-        <span className={t.cell} data-label="This week">
-          {s.week} {s.week === 1 ? "question" : "questions"}
-        </span>
-        <span className={t.cell} data-label="Last on">
-          {mounted ? ago(s.lastActive) : ""}
-        </span>
-        <span className={t.cellEnd}>
-          {s.flags > 0 && <Pill>{s.flags} flagged</Pill>}
-          {/* it outranks how they are doing, which stays on their page */}
-          {flagged ? (
-            <Pill tone="warn">Possible dishonesty</Pill>
-          ) : s.slip ? (
-            <Pill tone="warn">{SLIP_WORDS[s.slip]}</Pill>
-          ) : (
-            <Pill tone="good">On track</Pill>
-          )}
-          <Chev />
-        </span>
-      </button>
-    </li>
+    <button type="button" className={s.row} onClick={() => onGo({ student: student.clerkId })}>
+      <Face name={student.name} />
+      <span className={s.name}>
+        <b>{student.name}</b>
+      </span>
+      <span className={s.score}>{student.predicted ?? ""}</span>
+      <span className={s.cell} data-wide>
+        {student.testDate ? satDay(student.testDate) : "No date"}
+      </span>
+      <span className={s.cell}>
+        {late > 0 ? `${late} late` : open > 0 ? `${open} open` : "None"}
+      </span>
+      <span className={s.cell}>
+        {student.week} {student.week === 1 ? "question" : "questions"}
+      </span>
+      <span className={s.cell} data-wide>
+        {!mounted ? "" : next ? `${dayWord(next)}, ${clock(next)}` : "None"}
+      </span>
+      <span className={s.end}>
+        {student.flags > 0 && <Pill>{student.flags} flagged</Pill>}
+        {/* it outranks how they are doing, which stays on their page */}
+        {flagged ? (
+          <Pill tone="warn">Possible dishonesty</Pill>
+        ) : student.slip ? (
+          <Pill tone="warn">{SLIP_WORDS[student.slip]}</Pill>
+        ) : started ? (
+          <Pill tone="good">On track</Pill>
+        ) : (
+          <Pill>Not started</Pill>
+        )}
+      </span>
+      <Chev />
+    </button>
   );
 }
 
 export default function Students({ onGo }: { onGo: Go }) {
   const data = useTutor();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [only, setOnly] = useState<"all" | "slipping">("all");
   // which students' pages show "Possible academic dishonesty detected"; nothing while the switch
   // is off, while it loads, or when it fails
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
-  const ids = data.students.map((s) => s.clerkId).join(",");
+  const ids = data.students.map((x) => x.clerkId).join(",");
   useEffect(() => {
     if (!ids) return;
     let live = true;
@@ -94,78 +100,74 @@ export default function Students({ onGo }: { onGo: Go }) {
       live = false;
     };
   }, [ids]);
-  const has = (track: RosterStudent["track"]) => data.students.some((s) => s.track === track);
-  const options: { id: Filter; name: string }[] = [
-    { id: "all", name: "All" },
-    { id: "slipping", name: "Slipping" },
-    ...(has("private") && has("cohort")
-      ? ([
-          { id: "private", name: "Private" },
-          { id: "cohort", name: "Class" },
-        ] as const)
-      : []),
-  ];
-  const shown = data.students.filter((s) =>
-    filter === "all" ? true : filter === "slipping" ? s.slip !== null : s.track === filter
-  );
-  const seats = data.seats;
+
+  const { seats } = data;
+  /** Each class's next session. */
+  const soon = new Map<string, string>();
+  for (const x of data.sessions)
+    if (x.cohortId && !soon.has(x.cohortId) && Date.parse(x.end) > Date.parse(data.now))
+      soon.set(x.cohortId, x.start);
+  const slipping = data.students.filter((x) => x.slip).length;
+  const show = (list: RosterStudent[]) =>
+    list.filter((x) => only === "all" || x.slip !== null).sort(byNeed);
+  const groups = [
+    {
+      id: "private",
+      name: "Private",
+      open: null as string | null,
+      students: show(data.students.filter((x) => x.track === "private")),
+    },
+    ...data.classes.map((c) => ({
+      id: c.id,
+      name: c.name,
+      open: c.id as string | null,
+      students: show(data.students.filter((x) => c.memberIds.includes(x.id))),
+    })),
+    {
+      id: "code",
+      name: "On your code",
+      open: null,
+      students: show(data.students.filter((x) => x.track === "code")),
+    },
+  ].filter((g) => g.students.length > 0 || (g.open && only === "all"));
 
   return (
     <div className={t.page}>
       <Head title="Students">
-        {data.students.length > 0 && (
-          <Seg label="Show" options={options} value={filter} onChange={setFilter} />
+        {slipping > 0 && (
+          <Seg
+            label="Show"
+            options={[
+              { id: "all", name: "All" },
+              { id: "slipping", name: "Slipping" },
+            ]}
+            value={only}
+            onChange={setOnly}
+          />
         )}
       </Head>
 
       {seats && (
         <button
           type="button"
-          className={`${t.glass} ${t.seatsRow}`}
+          className={`${glass} ${s.seats}`}
           onClick={() => onGo({ page: "code" })}
         >
-          <span className={t.rowText}>
-            <b>{seats.code ?? "No code yet"}</b>
-            <span>
-              {seats.used} of {seats.limit} seats
-            </span>
-          </span>
-          <span style={{ flex: 1, maxWidth: 220 }}>
-            <Meter
-              value={seats.limit ? seats.used / seats.limit : 0}
-              label={`${seats.used} of ${seats.limit} seats used`}
-            />
+          <b>{seats.code ?? "No code yet"}</b>
+          <Meter
+            value={seats.limit ? seats.used / seats.limit : 0}
+            label={`${seats.used} of ${seats.limit} seats used`}
+          />
+          <span>
+            {seats.used} of {seats.limit} seats
           </span>
           <Chev />
         </button>
       )}
 
-      {data.classes.length > 0 && filter !== "private" && (
-        <section className={t.glass} aria-labelledby="classes">
-          <h2 id="classes">Classes</h2>
-          <ul className={t.rows}>
-            {data.classes.map((c) => (
-              <li key={c.id}>
-                <button type="button" className={t.row} onClick={() => onGo({ class: c.id })}>
-                  <Face name={c.name} />
-                  <span className={t.rowText}>
-                    <b>{c.name}</b>
-                    <span>
-                      {c.memberIds.length} {c.memberIds.length === 1 ? "student" : "students"}
-                    </span>
-                  </span>
-                  <Chev />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className={t.glass} aria-label="Roster">
-        {data.students.length === 0 ? (
+      {data.students.length === 0 && data.classes.length === 0 && (
+        <section className={`${glass} ${s.group}`} aria-label="Roster">
           <Empty
-            art={<Mark name="students" size={44} />}
             title="No students yet"
             line={
               data.kind === "affiliate"
@@ -174,33 +176,53 @@ export default function Students({ onGo }: { onGo: Go }) {
             }
           >
             {data.kind === "affiliate" && (
-              <button type="button" className={t.go} onClick={() => onGo({ page: "code" })}>
+              <button type="button" className={kit.go} onClick={() => onGo({ page: "code" })}>
                 Share your code
               </button>
             )}
           </Empty>
-        ) : shown.length === 0 ? (
-          <Empty
-            title="Nobody is slipping"
-            line="Students who go quiet, fall behind on homework or miss classes show up here."
-          />
-        ) : (
-          <>
-            <div className={t.rosterHead} aria-hidden="true">
-              <span>Student</span>
-              <span>Predicted</span>
-              <span>This week</span>
-              <span>Last on</span>
-              <span />
-            </div>
-            <ul className={t.rows}>
-              {shown.map((s) => (
-                <StudentRow key={s.id} s={s} onGo={onGo} flagged={flagged.has(s.clerkId)} />
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+        </section>
+      )}
+
+      {groups.map((g) => (
+        <section key={g.id} className={`${glass} ${s.group}`} aria-labelledby={`g-${g.id}`}>
+          <header>
+            <h2 id={`g-${g.id}`}>{g.name}</h2>
+            {g.open && (
+              <button type="button" className={kit.quiet} onClick={() => onGo({ class: g.open! })}>
+                Open class
+              </button>
+            )}
+          </header>
+          {g.students.length === 0 ? (
+            <p className={s.none}>Nobody has joined this class yet.</p>
+          ) : (
+            <>
+              <div className={s.names} aria-hidden="true">
+                <span />
+                <span />
+                <span>Predicted</span>
+                <span data-wide>SAT</span>
+                <span>Homework</span>
+                <span>This week</span>
+                <span data-wide>Next session</span>
+              </div>
+              <ul>
+                {g.students.map((x, i) => (
+                  <li key={x.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
+                    <Row
+                      student={x}
+                      next={x.nextAt ?? (x.cohortId ? (soon.get(x.cohortId) ?? null) : null)}
+                      onGo={onGo}
+                      flagged={flagged.has(x.clerkId)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      ))}
     </div>
   );
 }

@@ -35,13 +35,13 @@ export function stepsFor(total: number, near: readonly string[], promise = false
       key: "cohort",
       score: cap(total + band.cohort),
       title: `+${band.cohort}`,
-      promise: `Promised on the ${MARCH_PROGRAM.planName}`,
+      promise: `Guaranteed on the ${MARCH_PROGRAM.planName}`,
     });
     marks.push({
       key: "private",
       score: cap(total + band.private),
       title: `+${band.private}`,
-      promise: `Promised on ${p20?.name ?? "private tutoring"}`,
+      promise: `Guaranteed on ${p20?.name ?? "private tutoring"}`,
     });
   } else marks.push({ key: "200", score: cap(total + 200), title: "+200" });
   marks.push({

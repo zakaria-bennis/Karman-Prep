@@ -1,16 +1,29 @@
 "use server";
-/* A lesson on the study plan counts as done once the student opens it from the plan, and a pack of
- * flashcards once its last card is reached: neither keeps a record of its own. Everything else on the plan is done when its run is finished (work.ts). */
+/* A lesson on the study plan counts as done once the student finishes it, and a pack of flashcards once its
+ * last card is reached: neither keeps a run of its own. Everything else on the plan is done when its run is
+ * finished (work.ts). Work done ahead of its day is said here too, whatever it is, to join today's list. */
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { untypedAdmin } from "@/lib/school/db";
-import { dayKey } from "@/lib/student/streak";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
-import type { PlanTask } from "./engine";
+import { dayKey } from "@/lib/student/streak";
+import { addDayKey } from "@/lib/dates/calendar-days";
+import { skill72 } from "@/lib/skills/ids72";
+import { deckPack } from "@/lib/vocabulary/packs";
+import { ALL_MISTAKES, type TaskType } from "./engine";
+import { finishAhead, finishPlanTask } from "./finish";
 
 const input = z.object({
-  taskId: z.string().regex(/^(lesson|cards):[a-z0-9-]{1,80}:\d{4}-\d{2}-\d{2}$/),
+  taskId: z.string().regex(/^(lesson|cards|set|review|trial):[a-z0-9-]{1,80}:\d{4}-\d{2}-\d{2}$/),
+  /** A time trial's skills. */
+  skills: z.array(z.string().max(80)).min(1).max(3).optional(),
 });
+
+/** The page steps no further than the end of next week. */
+const DAYS_AHEAD = 13;
+
+const known = (type: TaskType, id: string) =>
+  type === "cards" ? !!deckPack(id) : !!skill72(id) || (type === "review" && id === ALL_MISTAKES);
 
 export async function planTaskDoneAction(raw: unknown): Promise<{ ok: boolean }> {
   const parsed = input.safeParse(raw);
@@ -21,16 +34,18 @@ export async function planTaskDoneAction(raw: unknown): Promise<{ ok: boolean }>
   const db = untypedAdmin();
   const { data: me } = await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle();
   if (!me) return { ok: false };
-  const day = dayKey(Date.now());
-  const row = db.from("study_plan_days");
-  const { data } = await row.select("tasks").eq("user_id", me.id).eq("day", day).maybeSingle();
-  const tasks = (data?.tasks ?? []) as PlanTask[];
-  if (!tasks.some((t) => t.id === parsed.data.taskId)) return { ok: false };
-  const { error } = await db
-    .from("study_plan_days")
-    .update({ tasks: tasks.map((t) => (t.id === parsed.data.taskId ? { ...t, done: true } : t)) })
-    .eq("user_id", me.id)
-    .eq("day", day);
-  if (error) console.error("[study-plan] could not mark a task", error);
-  return { ok: !error };
+  const { taskId, skills } = parsed.data;
+  const [type, skillId, day] = taskId.split(":") as [TaskType, string, string];
+  const today = dayKey(Date.now());
+  if (day > today) {
+    if (
+      day > addDayKey(today, DAYS_AHEAD) ||
+      ![skillId, ...(skills ?? [])].every((id) => known(type, id))
+    )
+      return { ok: false };
+    return { ok: await finishAhead(db, me.id as string, { type, skillId, skills }) };
+  }
+  // on today's own list a set, a review or a trial is done by its run alone
+  if (type !== "lesson" && type !== "cards") return { ok: false };
+  return { ok: await finishPlanTask(db, me.id as string, (t) => t.id === taskId) };
 }

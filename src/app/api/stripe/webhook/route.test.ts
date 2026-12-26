@@ -28,6 +28,7 @@ const m = vi.hoisted(() => ({
     onRefund: vi.fn(),
     onSchoolSubscription: vi.fn(async () => false),
   },
+  installments: vi.fn(async (_id: string) => false),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -41,7 +42,9 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
   },
 }));
-vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
+vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
+const ended = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/mail/billing", () => ({ planEnded: ended }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
 vi.mock("@/lib/reserve/service", () => ({
@@ -52,6 +55,7 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   endPlanOrAlert: m.endPlans,
@@ -96,7 +100,7 @@ vi.mock("@/lib/supabase/server", () => ({
             if (store && updating) {
               const row = store.get(key);
               if (row) store.set(key, { ...row, ...change });
-              return { data: row ? { id: key } : null, error: m.error };
+              return { data: row ? { ...row, id: key } : null, error: m.error };
             }
             if (store) return { data: store.get(key) ?? null, error: null };
             if (updating)
@@ -183,6 +187,15 @@ it.each(events.filter((e) => e !== "customer.subscription.deleted"))(
   }
 );
 describe("a subscription that ends", () => {
+  it("tells the person whose plan it was, once its row says so", async () => {
+    const sub = subscription();
+    const row = { user_id: "clerk_fixture", plan_id: "tutor-affiliate" };
+    m.store = new Map([[String(sub.id), row]]);
+    ended.mockClear();
+    setEvent("customer.subscription.deleted", sub);
+    expect((await POST(request())).status).toBe(200);
+    expect(ended).toHaveBeenCalledWith(expect.objectContaining(row), sub.id);
+  });
   it("a Cohort installment schedule (never a row) is acknowledged, with nothing written or warned", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     setEvent(
@@ -203,6 +216,19 @@ describe("a subscription that ends", () => {
     expect(m.writes.mock.calls.filter((c) => c[1] !== "update")).toEqual([]);
     expect(warn.mock.calls.flat().join(" ")).not.toContain("no saved row");
     warn.mockRestore();
+  });
+
+  it("a Cohort installment plan's end goes to its own handler, and stops there", async () => {
+    m.installments.mockResolvedValueOnce(true);
+    setEvent("customer.subscription.deleted");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.installments).toHaveBeenCalledWith("sub_fixture");
+    expect(m.writes).not.toHaveBeenCalled();
+    m.installments.mockResolvedValueOnce(true);
+    setEvent("customer.subscription.updated");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.installments).toHaveBeenCalledTimes(2);
+    expect(m.writes).not.toHaveBeenCalled();
   });
 
   it("a known plan is still canceled", async () => {
@@ -373,9 +399,8 @@ it.each([
   expect(m.welcome).not.toHaveBeenCalled();
 });
 it("welcomes a new student plan by email, and never a tutor's plan", async () => {
-  m.email = "mari@example.com";
   expect((await POST(request())).status).toBe(200);
-  expect(m.welcome).toHaveBeenCalledWith(expect.objectContaining({ to: "mari@example.com" }));
+  expect(m.welcome).toHaveBeenCalledTimes(1);
   m.welcome.mockClear();
   setEvent(
     "customer.subscription.created",

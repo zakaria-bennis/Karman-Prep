@@ -14,7 +14,8 @@
 // The same tick also runs the parent daily email (src/lib/parent/
 // daily-email-run.ts): it only works on the first tick of each half
 // hour, and it is a dry run (counts logged, nothing sent or written)
-// unless DAILY_PARENT_EMAIL=on. It also runs the instant parent
+// unless DAILY_PARENT_EMAIL=on. It sends the student's daily email
+// (src/lib/student-email, off unless STUDENT_DAILY_EMAIL=on). It also runs the instant parent
 // alerts (hourly, a dry run unless PARENT_ALERTS=on) and the message
 // assistant's catch-up (off unless MESSAGE_ASSISTANT=on; it drafts,
 // never sends).
@@ -34,36 +35,41 @@ import {
 } from "@/lib/integrations/resend/booking-emails";
 import { updateBooking } from "@/lib/supabase/queries/bookings";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
+import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
+import { runMails } from "@/lib/mail/runs/run";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
 
 export const runtime = "nodejs";
 
 const BATCH_SIZE = 20;
-/** The most the dishonesty job may hold this request (its own runs stop at 15 seconds). */
-const INTEGRITY_LIMIT_MS = 20_000;
+/** The most the last two jobs may hold this request (their own runs stop at 15 seconds). */
+const LAST_LIMIT_MS = 20_000;
 
 export const POST = withCronInstrumentation("retry-failed-emails", async (req: Request) => {
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== expected) {
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // Never throws; a dry run unless DAILY_PARENT_EMAIL=on.
   await runDailyParentEmailsNow();
+  // Never throws; off unless STUDENT_DAILY_EMAIL=on.
+  await runStudentEmailsNow();
   // Never throw: a dry run unless PARENT_ALERTS=on; off unless MESSAGE_ASSISTANT=on.
   await Promise.all([runParentAlertsNow(), runAssistantSweepNow()]);
 
   const counts = await retryFailedEmails();
-  // Last, after the emails, and never longer than its own limit: the dishonesty results, only
+  // Last, and never longer than their own limit: the emails switched on in Admin, Emails (it never
+  // throws and stops itself sooner), and the dishonesty results, only
   // from 07:00 to 09:00 UTC and not at all while its switch is off. A database call that never
   // answers stops waiting here; the emails above are already done.
   let limit: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    runIntegrityJobNow(),
-    new Promise((done) => (limit = setTimeout(done, INTEGRITY_LIMIT_MS))),
+    Promise.all([runMails(), runIntegrityJobNow()]),
+    new Promise((done) => (limit = setTimeout(done, LAST_LIMIT_MS))),
   ]);
   clearTimeout(limit);
   return NextResponse.json(counts);

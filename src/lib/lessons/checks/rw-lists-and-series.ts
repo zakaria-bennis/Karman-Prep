@@ -3,14 +3,6 @@ import type { LessonChecks } from "./types";
 // Solved blind by a second reader: commas between simple items, semicolons when items hold commas, and
 // no mark between the last item and the verb.
 const checks: LessonChecks = {
-  examples: [
-    // items hold commas ("coding, which starts in January"), so a semicolon, as after March
-    { index: 1 },
-    // "potatoes" is the last item of the subject: no mark before the verb "grow"
-    { index: 2 },
-  ],
-  // no mark after "such as"; a comma between simple items
-  check: { index: 2 },
   quiz: [
     // "raccoons" ends the subject: no mark before "hunt"
     { index: 1 },
@@ -24,7 +16,7 @@ const checks: LessonChecks = {
     { index: 3 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 0 }, { index: 2 }],
     [{ index: 1 }, { index: 3 }],
   ],

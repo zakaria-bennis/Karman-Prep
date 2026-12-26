@@ -56,7 +56,9 @@ function toMessage(r: MessageRow): FamilyMessage {
 export async function loadFamilyThread(
   parentUserId: string,
   studentUserId: string,
-  supabase: UntypedAdmin = untypedAdmin()
+  supabase: UntypedAdmin = untypedAdmin(),
+  /** The parent's own page says when this didn't load, so there a failed read throws. */
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<FamilyMessage[]> {
   const { data, error } = await supabase
     .from("family_messages")
@@ -66,34 +68,23 @@ export async function loadFamilyThread(
     .order("created_at", { ascending: true })
     .limit(200);
   if (error) {
-    // Quiet where the Messages migration is not applied yet, like tutor homework.
+    if (strict) throw error;
     console.error("[parent] messages could not be read", error.message);
     return [];
   }
   return ((data ?? []) as MessageRow[]).map(toMessage);
 }
 
-/** Team replies the parent hasn't opened yet. */
-export async function unreadStaffCount(parentUserId: string, studentUserId: string) {
-  const { count, error } = await untypedAdmin()
-    .from("family_messages")
-    .select("id", { count: "exact", head: true })
-    .eq("parent_user_id", parentUserId)
-    .eq("student_user_id", studentUserId)
-    .eq("author_role", "staff")
-    .is("read_at", null);
-  return error ? 0 : (count ?? 0);
-}
-
 /** Marks the team's replies as seen when the parent opens Messages. */
 export async function markStaffRead(parentUserId: string, studentUserId: string): Promise<void> {
-  await untypedAdmin()
+  const { error } = await untypedAdmin()
     .from("family_messages")
     .update({ read_at: new Date().toISOString() })
     .eq("parent_user_id", parentUserId)
     .eq("student_user_id", studentUserId)
     .eq("author_role", "staff")
     .is("read_at", null);
+  if (error) throw error;
 }
 
 export async function postFamilyMessage(row: {
@@ -246,9 +237,9 @@ export async function readAlertPrefs(parentUserId: string): Promise<AlertPrefs> 
     .select("alert_late_homework, alert_missed_session")
     .eq("parent_user_id", parentUserId)
     .maybeSingle();
-  const row = error
-    ? null
-    : (data as { alert_late_homework: boolean; alert_missed_session: boolean } | null);
+  // never read as the default: that would write to a parent who switched an alert off
+  if (error) throw error;
+  const row = data as { alert_late_homework: boolean; alert_missed_session: boolean } | null;
   return {
     lateHomework: row?.alert_late_homework ?? true,
     missedSession: row?.alert_missed_session ?? true,
@@ -336,15 +327,24 @@ export async function listFamilies(): Promise<FamilySummary[]> {
   );
 }
 
-/** The team marks a family's open messages as handled. */
+/** The team marks a family's open messages as handled, and the assistant's reading of them too: a
+ *  conversation it had marked "needs you" would otherwise go on waiting. */
 export async function markFamilyHandled(parentUserId: string, studentUserId: string) {
-  const { error } = await untypedAdmin()
+  const now = new Date().toISOString();
+  const db = untypedAdmin();
+  const { error } = await db
     .from("family_messages")
-    .update({ status: "handled", handled_at: new Date().toISOString() })
+    .update({ status: "handled", handled_at: now })
     .eq("parent_user_id", parentUserId)
     .eq("student_user_id", studentUserId)
     .eq("status", "open");
   if (error) throw error;
+  const read = await db
+    .from("family_message_triage")
+    .update({ state: "handled", updated_at: now })
+    .eq("parent_user_id", parentUserId)
+    .eq("student_user_id", studentUserId);
+  if (read.error) throw read.error;
 }
 
 /** Names for the admin's family header. */

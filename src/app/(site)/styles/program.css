@@ -884,18 +884,12 @@
 .ks .sc-chip[data-end]::after {
   left: 82%;
 }
-.ks .sc figcaption {
-  margin: 2px 8px 0;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink2);
-}
 .ks.lit[data-mode="dark"] .sc {
+  --a: #8fb0ff;
   background: var(--card-night);
 }
-.ks.lit[data-mode="dark"] .sc :is(text, figcaption) {
+.ks.lit[data-mode="dark"] .sc text {
   fill: #cdc7d6;
-  color: #cdc7d6;
 }
 .ks.lit[data-mode="dark"] .sc .y {
   fill: var(--cream);

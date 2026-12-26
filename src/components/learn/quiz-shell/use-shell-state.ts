@@ -99,6 +99,14 @@ export function useShellState({
     return () => clearTimeout(t);
   }, [pickOffer, ws?.ink]);
 
+  /** The first Undo of a squared-up shape gives back what was drawn; the next takes that away. */
+  const undoInk = () => {
+    const last = ws?.undo.at(-1);
+    const drawn =
+      last?.kind === "add" ? ws?.ink.strokes.find((s) => s.id === last.stroke.id) : undefined;
+    act(drawn?.shape && !drawn.keep ? { type: "keepInk", id: drawn.id } : { type: "undo" });
+  };
+
   const pencil = useMemo<PencilContextValue>(
     () => ({
       pencilOn,
@@ -107,7 +115,7 @@ export function useShellState({
       routing,
       ink: ws?.ink ?? { strokes: [] },
       apply: (op) => q && dispatch({ questionId: q.id, action: { type: "inkOp", op } }),
-      undo: () => q && dispatch({ questionId: q.id, action: { type: "undo" } }),
+      undo: undoInk,
       offerPick: setPickOffer,
       allowPick: !locked && q?.answer_format === "multiple_choice",
       setDrawing: (d) => {
@@ -115,7 +123,7 @@ export function useShellState({
         setPenSeen(routing.current.penSeen);
       },
     }),
-    [pencilOn, tool, pen, ws?.ink, q, locked]
+    [pencilOn, tool, pen, ws?.ink, ws?.undo, q, locked] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const annotations = useMemo<AnnotationContextValue>(

@@ -148,7 +148,19 @@ export async function isTutorOfChannel(tutorUuid: string, channelId: string): Pr
     .maybeSingle();
   type ChannelTutorJoin = { cohort_id: string; cohorts: { tutor_user_id: string } | null } | null;
   const tj = channel as ChannelTutorJoin;
-  return tj?.cohorts?.tutor_user_id === tutorUuid;
+  return tj?.cohorts?.tutor_user_id === tutorUuid && (await stillTeaches(tutorUuid));
+}
+
+/** Whether this person is a tutor (or admin) today. A class or a student can still name a tutor who has
+ *  left: they lose the students' chats the moment their role changes. */
+export async function stillTeaches(userUuid: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("users")
+    .select("role")
+    .eq("id", userUuid)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.role === "tutor" || data?.role === "admin";
 }
 
 /** Active mute on (student, channel)? */

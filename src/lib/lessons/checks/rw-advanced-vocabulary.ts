@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: the meaning and the charge the blank needs, then the hard word.
 const checks: LessonChecks = {
-  examples: [
-    // friends "admired" her refusal to quit: positive persistence, not obstinacy
-    { index: 0 },
-    // rests on "one faded label of unknown origin": doubtful
-    { index: 1 },
-  ],
-  // "every curve a hazard", cars slide off: dangerous
-  check: { index: 2 },
   quiz: [
     // eight customers, all employees: weak evidence
     { index: 3 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 0 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 1 }, { index: 0 }],
     [{ index: 2 }, { index: 1 }],
   ],

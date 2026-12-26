@@ -35,6 +35,12 @@ export function nextReview(
   return { skillId, step, dueOn: addDays(today, REVIEW_GAPS[step]) };
 }
 
+/** The first `n` days a skill missed on day 1 is asked again, each answer after the miss being right. */
+export function comesBack(n: number): number[] {
+  let day = 1;
+  return REVIEW_GAPS.slice(0, n).map((gap) => (day += gap));
+}
+
 /** Each skill an activity touched, and whether every answer on it was right. */
 export function outcomesOf(answers: readonly { skillId: string; ok: boolean }[]) {
   const out = new Map<string, boolean>();

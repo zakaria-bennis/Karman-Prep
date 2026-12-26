@@ -1,0 +1,233 @@
+import "server-only";
+/*
+ * The real pieces of the session reminders (reminders.ts), called from the hourly cron
+ * (/api/cron/trial-reminders). Off, and nothing is read or written, unless SESSION_REMINDERS=on.
+ * Never throws.
+ */
+import { appUrl } from "@/lib/billing-portal/stripe";
+import { readAll } from "@/lib/db/read-all";
+import { stopLink } from "@/lib/email-stop/link";
+import { sendMail } from "@/lib/mail/send";
+import { untypedAdmin } from "@/lib/school/db";
+import {
+  reminderMail,
+  runReminders,
+  type Coming,
+  type Reader,
+  type ReminderDeps,
+} from "./reminders";
+
+type User = {
+  id: string;
+  email: string | null;
+  first_name: string | null;
+  time_zone: string | null;
+};
+type Tutor = { first_name: string | null } | null;
+type Booking = {
+  id: string;
+  plan_tier: string;
+  scheduled_start: string;
+  session_id: string | null;
+  tutor: Tutor;
+  student: (User & { parents: { parent: User | null }[] }) | null;
+};
+type Class = { id: string; cohort_id: string; scheduled_start: string; tutor: Tutor };
+type Event = { id: string; title: string; starts_at: string };
+
+const USER = "id, email, first_name, time_zone";
+/** The end of tomorrow is never further off than this once a reader's afternoon has begun. */
+const AHEAD_MS = 36 * 3_600_000;
+const withTutor = (what: string, tutor: Tutor) =>
+  tutor?.first_name ? `${what} with ${tutor.first_name}` : what;
+const reader = (u: User, child: User | null, coming: Coming): Reader => ({
+  userId: u.id,
+  email: u.email,
+  timeZone: u.time_zone,
+  child: child && { id: child.id, firstName: child.first_name },
+  coming,
+});
+
+export const deps: ReminderDeps = {
+  async coming(now) {
+    const db = untypedAdmin();
+    const [from, to] = [now, new Date(now.getTime() + AHEAD_MS)].map((d) => d.toISOString());
+    const [bookings, classes, events, seen, stopped] = await Promise.all([
+      readAll<Booking>((a, b) =>
+        db
+          .from("bookings")
+          .select(
+            `id, plan_tier, scheduled_start, session_id, tutor:users!bookings_tutor_id_fkey (first_name), student:users!bookings_student_id_fkey (${USER}, parents:parent_student_links!parent_student_links_student_user_id_fkey (parent:users!parent_student_links_parent_user_id_fkey (${USER})))`
+          )
+          .eq("status", "scheduled")
+          .gt("scheduled_start", from)
+          .lt("scheduled_start", to)
+          .order("id")
+          .range(a, b)
+          .returns<Booking[]>()
+      ),
+      readAll<Class>((a, b) =>
+        db
+          .from("sessions")
+          .select("id, cohort_id, scheduled_start, tutor:users!sessions_tutor_id_fkey (first_name)")
+          .not("cohort_id", "is", null)
+          .eq("status", "scheduled")
+          .gt("scheduled_start", from)
+          .lt("scheduled_start", to)
+          .order("id")
+          .range(a, b)
+          .returns<Class[]>()
+      ),
+      readAll<Event>((a, b) =>
+        db
+          .from("live_events")
+          .select("id, title, starts_at")
+          .is("cancelled_at", null)
+          .gt("starts_at", from)
+          .lt("starts_at", to)
+          .order("id")
+          .range(a, b)
+      ),
+      readAll<{ user_id: string; item: string; starts_at: string }>((a, b) =>
+        db
+          .from("session_reminder_log")
+          .select("user_id, item, starts_at")
+          .gt("starts_at", from)
+          .order("user_id")
+          .order("item")
+          .order("starts_at")
+          .range(a, b)
+      ),
+      readAll<{ user_id: string }>((a, b) =>
+        db.from("session_reminder_stops").select("user_id").order("user_id").range(a, b)
+      ),
+    ]);
+    const [members, spots] = await Promise.all([
+      classes.length
+        ? readAll<{ cohort_id: string; user: User | null }>((a, b) =>
+            db
+              .from("cohort_members")
+              .select(`cohort_id, user:users!cohort_members_user_id_fkey (${USER})`)
+              .in("cohort_id", [...new Set(classes.map((c) => c.cohort_id))])
+              .is("left_at", null)
+              .order("cohort_id")
+              .order("user_id")
+              .range(a, b)
+              .returns<{ cohort_id: string; user: User | null }[]>()
+          )
+        : [],
+      events.length
+        ? readAll<{ event_id: string; user: User | null }>((a, b) =>
+            db
+              .from("live_event_rsvps")
+              .select(`event_id, user:users!live_event_rsvps_user_id_fkey (${USER})`)
+              .in(
+                "event_id",
+                events.map((e) => e.id)
+              )
+              .order("event_id")
+              .order("user_id")
+              .range(a, b)
+              .returns<{ event_id: string; user: User | null }[]>()
+          )
+        : [],
+    ]);
+    const classIds = new Set(classes.map((c) => c.id));
+    const readers = [
+      ...bookings.flatMap((b) => {
+        // a class someone also holds a booking for is reminded of once, as the class
+        if (!b.student || (b.session_id && classIds.has(b.session_id))) return [];
+        const { student } = b;
+        const oneToOne = b.plan_tier === "private" || b.plan_tier === "elite";
+        const coming = {
+          item: `booking:${b.id}`,
+          what: withTutor(oneToOne ? "1:1 session" : "Group session", b.tutor),
+          startsAt: b.scheduled_start,
+        };
+        return [
+          reader(student, null, coming),
+          ...student.parents.flatMap((p) => (p.parent ? [reader(p.parent, student, coming)] : [])),
+        ];
+      }),
+      ...classes.flatMap((c) =>
+        members.flatMap((m) =>
+          m.user && m.cohort_id === c.cohort_id
+            ? [
+                reader(m.user, null, {
+                  item: `class:${c.id}`,
+                  what: withTutor("Live class", c.tutor),
+                  startsAt: c.scheduled_start,
+                }),
+              ]
+            : []
+        )
+      ),
+      ...events.flatMap((e) =>
+        spots.flatMap((s) =>
+          s.user && s.event_id === e.id
+            ? [
+                reader(s.user, null, {
+                  item: `event:${e.id}`,
+                  what: e.title,
+                  startsAt: e.starts_at,
+                }),
+              ]
+            : []
+        )
+      ),
+    ];
+    const out = new Set(stopped.map((s) => s.user_id));
+    const key = (user: string, item: string, at: string) => `${user} ${item} ${Date.parse(at)}`;
+    const told = new Set(seen.map((s) => key(s.user_id, s.item, s.starts_at)));
+    return readers.filter(
+      (r) => !out.has(r.userId) && !told.has(key(r.userId, r.coming.item, r.coming.startsAt))
+    );
+  },
+  async claim(reminder) {
+    const { data, error } = await untypedAdmin()
+      .from("session_reminder_log")
+      .upsert(
+        reminder.coming.map((c) => ({
+          user_id: reminder.userId,
+          item: c.item,
+          starts_at: c.startsAt,
+        })),
+        { onConflict: "user_id,item,starts_at", ignoreDuplicates: true }
+      )
+      .select("item");
+    if (error) throw error;
+    const mine = new Set((data as { item: string }[]).map((r) => r.item));
+    return reminder.coming.filter((c) => mine.has(c.item));
+  },
+  async send(reminder) {
+    const secret = process.env.CRON_SECRET as string;
+    const stop = stopLink(appUrl(), "session-reminder", reminder.userId, secret);
+    const open = reminder.child
+      ? `${appUrl()}/dashboard/parent/${reminder.child.id}`
+      : `${appUrl()}/dashboard/student`;
+    if (!(await sendMail(reminder.email, reminderMail(reminder, open), { stop })))
+      throw new Error("email is off");
+  },
+  async mark(reminder, status) {
+    const { error } = await untypedAdmin()
+      .from("session_reminder_log")
+      .update({ status })
+      .eq("user_id", reminder.userId)
+      .in(
+        "item",
+        reminder.coming.map((c) => c.item)
+      )
+      .eq("status", "sending");
+    if (error) throw error;
+  },
+  log: (message, data) => console.info(message, data),
+};
+
+export async function runRemindersNow(now: Date = new Date()) {
+  try {
+    return await runReminders(deps, now);
+  } catch (error) {
+    console.error("[session-reminders] run failed", error);
+    return null;
+  }
+}

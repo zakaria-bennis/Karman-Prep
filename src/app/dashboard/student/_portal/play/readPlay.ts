@@ -2,11 +2,11 @@
 // page's actions one at a time, and a Start tapped behind one waited for it).
 import type { PlayActionResult } from "@/app/learn/play-actions";
 import type { PageReads } from "@/lib/play/server/page-reads";
-import type { PlayScope } from "@/lib/play/types";
+import type { PlayScope, TrialScope } from "@/lib/play/types";
 
 export async function readPlay<K extends keyof PageReads>(
   what: K,
-  scope?: PlayScope
+  scope?: K extends "trial-standing" ? TrialScope : PlayScope
 ): Promise<PlayActionResult<PageReads[K]>> {
   const query = new URLSearchParams({ what });
   if (scope) query.set("scope", JSON.stringify(scope));

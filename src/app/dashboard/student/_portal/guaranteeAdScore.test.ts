@@ -70,7 +70,7 @@ describe("who is shown the advertisement in the Guarantee folder", () => {
   const who = (planId: PortalData["planId"], covered?: boolean) =>
     ({ planId, proGuarantee: covered === undefined ? null : { covered } }) as PortalData;
 
-  it("is a Free or Practice student of their own", () => {
+  it("is a student on Free, or on Pro from a school or a tutor of their own", () => {
     expect(sellsGuarantee(who("free"))).toBe(true);
     expect(sellsGuarantee(who("practice", false))).toBe(true);
     expect(hasGuarantee(who("free"), "practice")).toBe(true);

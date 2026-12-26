@@ -22,7 +22,6 @@ import {
   quizDifficultySchema,
   reorderQuestionsInputSchema,
   saveVideoURLInputSchema,
-  searchBankQuestionsInputSchema,
   setUserRoleInputSchema,
   updateQuestionInputSchema,
 } from "./schemas";
@@ -358,22 +357,6 @@ describe("impersonateRoleSchema", () => {
 
   it("rejects unknown roles", () => {
     expect(impersonateRoleSchema.safeParse("guest").success).toBe(false);
-  });
-});
-
-describe("searchBankQuestionsInputSchema", () => {
-  it("accepts a 2-char query", () => {
-    const r = searchBankQuestionsInputSchema.safeParse({ query: "ab" });
-    expect(r.success).toBe(true);
-  });
-
-  it("rejects a 1-char query (the existing 'noisy' threshold)", () => {
-    const r = searchBankQuestionsInputSchema.safeParse({ query: "a" });
-    expect(r.success).toBe(false);
-  });
-
-  it("rejects an empty query", () => {
-    expect(searchBankQuestionsInputSchema.safeParse({ query: "" }).success).toBe(false);
   });
 });
 

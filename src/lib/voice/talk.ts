@@ -1,0 +1,72 @@
+import "server-only";
+/*
+ * One spoken turn: the student's words are written out and asked as if they had typed them (the ask bar's
+ * own checks, limits and memory: question-ask/ask.ts), and the reply waits to be read out.
+ */
+import { aiOn } from "@/lib/ai/switches";
+import { getPlan } from "@/lib/plans";
+import { askAboutQuestion, type AskResult } from "@/lib/question-ask/ask";
+import { MAX_ASK, type AskInput } from "@/lib/question-ask/model";
+import { speech, type Speech } from "./cloudflare";
+import { aloud, monthlySeconds, secondsForEveryone, spokenSeconds } from "./settings";
+import { keepReply, takeReply, takeTurn } from "./turns";
+
+export type TalkResult =
+  | {
+      ok: true;
+      /** What was heard. */
+      heard: string;
+      reply: string;
+      left: number;
+      gotIt?: boolean;
+      urgent?: true;
+      /** Fetches the reply's sound, once; null when there will be none. */
+      say: string | null;
+    }
+  /** "minutes": the month's are used up. "quiet": nothing was heard. */
+  | { ok: false; why: Exclude<AskResult, { ok: true }>["why"] | "minutes" | "quiet" };
+
+/** What Whisper writes when nobody spoke. */
+const NOTHING = /^[\s.…,!?-]*$|^\W*(?:thank you|thanks for watching|you|bye)\W*$/i;
+
+export async function talk(
+  studentId: string,
+  input: Omit<AskInput, "question">,
+  sound: { wav: Uint8Array; seconds: number },
+  deps: { speech?: Speech; ask?: typeof askAboutQuestion } = {}
+): Promise<TalkResult> {
+  if (!(await aiOn("voice", studentId))) return { ok: false, why: "off" };
+  const { speech: s = speech, ask = askAboutQuestion } = deps;
+  // a plan that could not be read counts as Free
+  const plan = await getPlan(studentId)
+    .then((p) => p.planId)
+    .catch(() => "free" as const);
+  const most = { student: monthlySeconds(plan), everyone: secondsForEveryone(process.env) };
+  const turn = await takeTurn(studentId, sound.seconds, most);
+  if (!turn.ok) return { ok: false, why: turn.why === "limit" ? "minutes" : "error" };
+
+  const heard = (await s.hear(sound.wav))?.slice(0, MAX_ASK) ?? null;
+  if (heard === null || NOTHING.test(heard)) {
+    await turn.giveBack();
+    return { ok: false, why: heard === null ? "error" : "quiet" };
+  }
+  const answer = await ask(studentId, { ...input, question: heard });
+  if (!answer.ok) {
+    await turn.giveBack();
+    return answer;
+  }
+  const seconds = Math.ceil(sound.seconds) + spokenSeconds(answer.reply);
+  const kept = await keepReply(turn.id, answer.reply.slice(0, 1200), Math.min(600, seconds));
+  return { ...answer, heard, say: kept ? turn.id : null };
+}
+
+/** The sound of a reply the student was just given. */
+export async function sayReply(
+  studentId: string,
+  id: string,
+  s: Speech = speech
+): Promise<ReadableStream | null> {
+  if (!(await aiOn("voice", studentId))) return null;
+  const reply = await takeReply(studentId, id);
+  return reply ? s.say(aloud(reply)) : null;
+}

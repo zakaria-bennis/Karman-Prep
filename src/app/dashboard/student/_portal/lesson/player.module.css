@@ -1,0 +1,550 @@
+/*
+ * The lesson player (LessonPlayer.tsx): one pane of the placards' glass (play/placard.module.css) over the
+ * page, out of focus behind it. The pane keeps one size through a whole lesson, so nothing jumps from step
+ * to step: the idea at the top, the thing to do in the middle, what happened and Next at the foot. The
+ * colors a step uses (steps/steps.module.css, steps/scene.module.css) are set here.
+ */
+.layer {
+  --ink: #171a2c;
+  --glass: rgb(255 253 249 / 0.9);
+  --edge: rgb(20 24 50 / 0.16);
+  --lens: rgb(255 255 255 / 0.62);
+  --lens-edge: rgb(20 24 50 / 0.2);
+  --hover: rgb(20 24 50 / 0.07);
+  --well: rgb(20 24 50 / 0.09);
+  --track: rgb(20 24 50 / 0.14);
+  --soft: rgb(23 26 44 / 0.86);
+  --good: #12834a;
+  --good-wash: rgb(18 131 74 / 0.14);
+  --bad: #c9302c;
+  --bad-wash: rgb(201 48 44 / 0.13);
+  --warm: #b8620c;
+  --gold: #a87a00;
+  --paper: #ffffff;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  background: rgb(226 228 240 / 0.5);
+  -webkit-backdrop-filter: blur(26px) saturate(1.15);
+  backdrop-filter: blur(26px) saturate(1.15);
+  color: var(--ink);
+  font: 500 17px/1.45 var(--font-hanken, system-ui);
+  outline: none;
+  animation: come 0.28s ease-out both;
+}
+
+:global(html[data-kp-mode="dark"]) .layer {
+  --ink: #f6f1e8;
+  --glass: rgb(23 25 49 / 0.86);
+  --edge: rgb(255 255 255 / 0.22);
+  --lens: rgb(255 255 255 / 0.1);
+  --lens-edge: rgb(255 255 255 / 0.26);
+  --hover: rgb(255 255 255 / 0.07);
+  --well: rgb(255 255 255 / 0.1);
+  --track: rgb(255 255 255 / 0.16);
+  --soft: rgb(246 241 232 / 0.86);
+  --good: #57e09a;
+  --good-wash: rgb(87 224 154 / 0.16);
+  --bad: #ff8576;
+  --bad-wash: rgb(255 133 118 / 0.17);
+  --warm: #ffb054;
+  --gold: #ffd35e;
+  --paper: #14162c;
+  background: rgb(9 11 26 / 0.55);
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+
+.layer :focus-visible {
+  outline: var(--ring-w, 2px) solid var(--ink);
+  outline-offset: var(--ring-gap, 2px);
+}
+
+.layer button,
+.layer [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* the keyboard starts on the pane itself, which needs no ring */
+.layer .card:focus-visible {
+  outline: none;
+}
+
+/* ---- the top: the way out, the lesson's name, how far ---- */
+.top {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 8px;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform var(--t-press, 160ms) var(--out),
+    background-color var(--t-ui, 200ms) var(--out);
+}
+
+.close svg {
+  width: 20px;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.close:active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    background: var(--hover);
+  }
+}
+
+.where {
+  display: grid;
+  gap: 8px;
+  justify-self: center;
+  width: min(100%, 460px);
+}
+
+.where p {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* on a phone a long name is whole at the small size, on two lines if it must */
+@media (max-width: 520px) {
+  .where p {
+    font-size: 13px;
+    text-wrap: balance;
+    white-space: normal;
+  }
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--brand-go);
+  transform-origin: 0 50%;
+}
+
+/* ---- the pane ---- */
+.stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.card {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 860px);
+  height: min(100%, 640px);
+  border-radius: 28px;
+  background: var(--glass);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 30px 70px -24px rgb(0 0 0 / 0.7);
+  outline: none;
+}
+
+.scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 40px 48px 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  text-align: center;
+}
+
+.scroll > * {
+  flex: none;
+}
+
+.say {
+  margin: 0;
+  max-width: 26em;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.say b {
+  color: var(--warm);
+  font-weight: 600;
+}
+
+.ask {
+  margin: 0;
+  max-width: 38em;
+  color: var(--soft);
+  font-size: 18px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* the thing to do sits in the middle of what is left */
+.scroll > .piece {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+  padding: 16px 0;
+}
+
+/* a question like the test's reads from the left, as the quiz does */
+.scroll[data-try] {
+  align-items: stretch;
+  gap: 16px;
+  padding: 32px 48px 16px;
+  text-align: left;
+}
+
+.own {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---- the foot: what happened, the way back, Next ---- */
+.foot {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 96px;
+  padding: 12px 24px 20px;
+}
+
+.said {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  margin: 0;
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.said > span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.said[data-tone="say"] > span {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.said svg {
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.said[data-tone="wrong"] svg {
+  stroke: var(--bad);
+}
+
+.back {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform var(--t-press, 160ms) var(--out),
+    background-color var(--t-ui, 200ms) var(--out);
+}
+
+.back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back:disabled {
+  visibility: hidden;
+}
+
+.back:active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    background: var(--hover);
+  }
+}
+
+.next {
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-grid;
+  place-items: center;
+  min-width: 148px;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--brand-go);
+  color: var(--brand-on-go);
+  font: 700 18px/1 var(--font-hanken, system-ui);
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter var(--t-ui, 200ms) var(--out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .next:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* ---- the end ---- */
+.end {
+  height: auto;
+  max-height: 100%;
+  width: min(100%, 520px);
+}
+
+.endBody {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  padding: 44px 32px 8px;
+  overflow: hidden auto;
+}
+
+.endBody h2 {
+  margin: 0;
+  font:
+    400 40px/1.05 var(--font-young-serif),
+    Georgia,
+    serif;
+}
+
+.endBody ul {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.endBody li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.endBody li svg {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.endFoot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 24px;
+}
+
+.endFoot .next {
+  grid-column: 2;
+  width: 100%;
+}
+
+.quiet {
+  min-height: 54px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: inherit;
+  font: 600 17px/1 var(--font-hanken, system-ui);
+  cursor: pointer;
+  transition: transform var(--t-press, 160ms) var(--out);
+}
+
+.quiet:active {
+  transform: scale(0.96);
+}
+
+/* ---- a phone: the pane takes the screen, and Next the whole foot ---- */
+@media (max-width: 640px) {
+  .top {
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 8px 6px;
+  }
+
+  .stage {
+    padding: 4px 8px max(8px, env(safe-area-inset-bottom));
+  }
+
+  .card {
+    height: 100%;
+    border-radius: 24px;
+  }
+
+  .scroll {
+    gap: 8px;
+    padding: 28px 18px 8px;
+  }
+
+  .scroll[data-try] {
+    padding: 22px 16px 12px;
+  }
+
+  .say {
+    font-size: 23px;
+  }
+
+  .ask {
+    font-size: 17px;
+  }
+
+  .scroll > .piece {
+    gap: 16px;
+    padding: 8px 0;
+  }
+
+  .foot {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 14px 14px;
+  }
+
+  .said {
+    grid-column: 1 / -1;
+    min-height: 72px;
+    padding: 0 4px;
+    font-size: 16px;
+  }
+
+  .back,
+  .next {
+    grid-row: 2;
+  }
+
+  .next {
+    grid-column: 2;
+    width: 100%;
+  }
+
+  .end {
+    height: auto;
+  }
+
+  .endFoot .next {
+    grid-row: 1;
+  }
+
+  .endBody {
+    padding: 36px 20px 8px;
+  }
+
+  .endFoot {
+    padding: 20px 16px 16px;
+  }
+}
+
+/* a short, wide screen (a phone on its side) */
+@media (max-height: 520px) {
+  .scroll {
+    padding-top: 18px;
+  }
+
+  .say {
+    font-size: 20px;
+  }
+
+  .foot {
+    min-height: 0;
+    padding-block: 8px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    animation: none;
+  }
+}
+
+:global(html[data-kp-still]) .layer {
+  animation: none;
+}

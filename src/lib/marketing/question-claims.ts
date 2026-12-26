@@ -7,7 +7,7 @@ export interface QuestionClaimInput {
   proExtraCount: number;
 }
 export interface LiveQuestionCounts {
-  /** Live original questions in the Practice plan's fixed set. */
+  /** Live original questions in the fixed set Free reads. */
   practiceSet: number;
   /** Every live original question in the practice pool (what Pro reaches). */
   allPractice: number;
@@ -25,7 +25,7 @@ export function questionClaimGaps(
 ): QuestionClaimGap[] {
   const rows: Array<[string, number, number]> = [
     ["Original practice questions (the 10,000+ line)", bank.claimedMinimum, live.allPractice],
-    ["Practice plan set", bank.practiceCount, live.practiceSet],
+    ["Free's question set", bank.practiceCount, live.practiceSet],
     ["Pro's extra questions", bank.proExtraCount, live.allPractice - live.practiceSet],
   ];
   return rows.map(([claim, claimed, n]) => ({ claim, claimed, live: n, ok: n >= claimed }));

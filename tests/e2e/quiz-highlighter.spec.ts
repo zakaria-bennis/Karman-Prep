@@ -42,7 +42,7 @@ async function startQuiz(page: Page, look: "dark" | "light", tap = false) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/dashboard/student?page=library&night=${look === "dark" ? 1 : 0}`);
   const press = (l: ReturnType<Page["locator"]>) => (tap ? l.tap() : l.click());
-  await press(page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first());
+  await press(page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }));
   await press(page.getByRole("button", { name: "Practice", exact: true }));
   await press(page.getByRole("button", { name: /^Endless/ }).first());
   await press(page.getByRole("button", { name: /^Start endless/ }).first());
@@ -257,7 +257,7 @@ for (const look of ["light", "dark"] as const) {
         await page.mouse.click((w.x0 + w.x1) / 2, w.y);
         await expect(menu(page)).toBeVisible();
         await page.waitForTimeout(400);
-        const m = (await menu(page).boundingBox())!;
+        const m = (await menu(page).boundingBox({ timeout: 5000 }))!;
         const above = m.y + m.height <= w.top + 1;
         const underBlock = m.y >= w.blockBottom - 1;
         expect(
@@ -284,6 +284,39 @@ for (const look of ["light", "dark"] as const) {
     });
   }
 }
+
+test("a page that changes size takes an open menu along, and a note being written stays open", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await startQuiz(page, "light");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: "Highlight", exact: true }).click();
+  const w = await twoWords(page);
+  await drag(page, { x: w.x0 + 1, y: w.y }, { x: w.x1 - 1, y: w.y });
+  await expect.poll(() => highlights(page)).toBe("1");
+  await page.mouse.click((w.x0 + w.x1) / 2, w.y);
+  await menu(page).getByRole("button", { name: "Note" }).click();
+  const note = menu(page).getByRole("textbox", { name: "Note" });
+  await note.pressSequentially("half a");
+  // a picture that comes late pushes the words down (2026-12-24: the menu closed under the student)
+  await stem(page).evaluate((el) => {
+    const late = document.createElement("div");
+    late.style.height = "120px";
+    el.prepend(late);
+  });
+  await expect.poll(async () => (await twoWords(page)).y).toBeGreaterThan(w.y + 60);
+  await page.waitForTimeout(400);
+  await note.pressSequentially(" note");
+  await expect(note).toHaveValue("half a note");
+  const [m, now] = [(await menu(page).boundingBox({ timeout: 5000 }))!, await twoWords(page)];
+  const bar = (await page.locator("[data-quiz-bar='top']").boundingBox())!;
+  expect(m.y, "clear of the top bar").toBeGreaterThanOrEqual(bar.y + bar.height);
+  const [above, under] = [now.y - (m.y + m.height), m.y - now.y];
+  expect(Math.max(above, under), "clear of the words it belongs to").toBeGreaterThan(8);
+  if (above > 0) expect(above, "right above them").toBeLessThan(40);
+});
 
 test("with the highlighter off nothing can be selected; on, words cannot be copied or dragged out", async ({
   page,
@@ -435,7 +468,7 @@ test.describe("a phone (touch)", () => {
     const mark = (await pane(page).locator("[data-highlights] span").first().boundingBox())!;
     await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
     await expect(menu(page)).toBeVisible();
-    const box = (await menu(page).boundingBox())!;
+    const box = (await menu(page).boundingBox({ timeout: 5000 }))!;
     const block = (await stem(page).boundingBox())!;
     // above the highlight, or under the whole question: never over the line after it
     expect(box.y + box.height <= mark.y + 1 || box.y >= block.y + block.height - 1).toBe(true);

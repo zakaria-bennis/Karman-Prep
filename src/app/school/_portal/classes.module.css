@@ -1,0 +1,111 @@
+/* Classes: a piece of glass for each. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  /* a class with less to say ends sooner */
+  align-items: start;
+  gap: var(--pad);
+}
+
+.grid[data-few] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+}
+
+.grid > li {
+  display: grid;
+}
+
+.grid .card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 24px;
+  transition: transform var(--t-press) var(--out);
+}
+
+.grid .card:active {
+  transform: scale(0.985);
+}
+
+.card[data-going] {
+  background: color-mix(in srgb, var(--ink) 6%, var(--glass));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--glass));
+  }
+}
+
+.name {
+  display: grid;
+  gap: 4px;
+}
+
+.name b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.name small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.name small[data-late] {
+  color: color-mix(in srgb, var(--warm) var(--say), var(--ink));
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.foot b {
+  font: 400 30px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* the homework due next, in its own color (pieces.module.css) */
+.next {
+  --kind: #22c36b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 16px;
+  border-radius: var(--r-lens);
+  background: color-mix(in srgb, var(--kind) 34%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.next[data-kind="rw"] {
+  --kind: #ff3d9a;
+}
+
+.next[data-kind="math"] {
+  --kind: #2f8bff;
+}
+
+.next small {
+  color: var(--ink);
+}
+
+.code {
+  align-self: center;
+  font: 400 44px/1 var(--font-serif);
+  letter-spacing: 0.12em;
+  font-variant-numeric: lining-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid .card:active {
+    transform: none;
+  }
+}

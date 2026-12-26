@@ -1,0 +1,42 @@
+/*
+ * A question on the page as the quiz draws it (AsStudent.tsx). The quiz's shell takes the whole screen;
+ * here it is a sheet of its glass among other things, so only its place is changed, never its look.
+ */
+.card.card {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-lens, 10px);
+  background: var(--quiz-panel);
+  box-shadow: inset 0 0 0 1px var(--quiz-edge);
+  overflow-wrap: anywhere;
+}
+
+.typed {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.typed b {
+  font: 400 24px/1.2 var(--font-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.why {
+  margin-top: 16px;
+}
+
+.why > summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.why > summary::-webkit-details-marker {
+  display: none;
+}

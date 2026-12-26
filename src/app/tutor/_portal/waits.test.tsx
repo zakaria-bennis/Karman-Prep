@@ -8,12 +8,21 @@ import { useState } from "react";
 
 const calls = vi.hoisted(() => ({
   writer: vi.fn(),
+  owns: vi.fn(),
+  booking: vi.fn(),
+  cancel: vi.fn(),
   token: vi.fn(),
   list: vi.fn(),
   set: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/tutor-portal/access", () => ({ tutorWriter: calls.writer }));
+vi.mock("@/lib/tutor-portal/access", () => ({
+  tutorWriter: calls.writer,
+  ownsBooking: calls.owns,
+}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/queries/bookings", () => ({ findBookingById: calls.booking }));
+vi.mock("@/lib/bookings/cancel", () => ({ carryOutCancel: calls.cancel }));
 vi.mock("@/lib/supabase/queries/cal-oauth", () => ({
   getValidCalAccessToken: calls.token,
   setCalEventType: calls.set,
@@ -24,7 +33,7 @@ vi.mock("@/app/dashboard/student/_portal/Where", () => ({
 }));
 
 import { Seg, Sheet } from "./Bits";
-import { pickCalEventTypeAction } from "./booking-actions";
+import { actionCancelSession, pickCalEventTypeAction } from "./booking-actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -144,6 +153,53 @@ describe("the calendar pick", () => {
       tutorUserId: "tutor-1",
       eventTypeId: 7,
       eventTypeTitle: "Karman session",
+    });
+  });
+});
+
+describe("the tutor canceling a session", () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const booked = {
+    id: ID,
+    status: "scheduled",
+    scheduled_start: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+  };
+
+  it("never costs the student, even inside 24 hours", async () => {
+    calls.writer.mockResolvedValue({ userId: "tutor-1", kind: "staff" });
+    calls.owns.mockResolvedValue({ studentId: "s1" });
+    calls.booking.mockResolvedValue(booked);
+    calls.cancel.mockResolvedValue({ ok: true, booking: booked });
+    expect(await actionCancelSession({ bookingId: ID })).toEqual({ ok: true, value: undefined });
+    expect(calls.cancel).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ by: "tutor-1", byTutor: true, late: true, usesPass: false })
+    );
+  });
+
+  it("is refused for someone else's session, one that has begun, and while only viewing", async () => {
+    calls.writer.mockResolvedValue({ userId: "tutor-1", kind: "staff" });
+    calls.owns.mockResolvedValue(null);
+    expect((await actionCancelSession({ bookingId: ID })).ok).toBe(false);
+    calls.owns.mockResolvedValue({ studentId: "s1" });
+    calls.booking.mockResolvedValue({
+      ...booked,
+      scheduled_start: new Date(Date.now() - 60_000).toISOString(),
+    });
+    expect((await actionCancelSession({ bookingId: ID })).ok).toBe(false);
+    calls.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
+    expect((await actionCancelSession({ bookingId: ID })).ok).toBe(false);
+    expect(calls.cancel).not.toHaveBeenCalled();
+  });
+
+  it("says it is still booked when the calendar does not answer", async () => {
+    calls.writer.mockResolvedValue({ userId: "tutor-1", kind: "staff" });
+    calls.owns.mockResolvedValue({ studentId: "s1" });
+    calls.booking.mockResolvedValue(booked);
+    calls.cancel.mockResolvedValue({ ok: false, calendar: new Error("down") });
+    expect(await actionCancelSession({ bookingId: ID })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/still booked/),
     });
   });
 });

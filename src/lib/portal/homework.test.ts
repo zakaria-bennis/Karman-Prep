@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { StudentHomeworkItem } from "@/lib/student/homework-model";
-import { workOf } from "./homework";
+import { sessionsOf, waitingToday, workOf } from "./homework";
 
 const item = (over: Partial<StudentHomeworkItem>): StudentHomeworkItem => ({
   key: "k",
@@ -36,5 +36,58 @@ describe("workOf", () => {
 
   it("still drops done work with no date at all", () => {
     expect(workOf(item({ state: "done" }), "2026-11-22")).toBeNull();
+  });
+});
+
+describe("waitingToday: a teacher's work shows before its day", () => {
+  const today = "2026-12-22";
+  const school = (key: string, over: Partial<StudentHomeworkItem>) =>
+    item({ key, source: "school", ...over });
+
+  it("puts open work on today with the day it is due, missed work first, then the soonest", () => {
+    const list = waitingToday(
+      [
+        school("later", { dueOn: "2026-12-31" }),
+        school("friday", { dueOn: "2026-12-25" }),
+        school("missed", { dueOn: "2026-12-19" }),
+      ],
+      today
+    );
+    expect(list.map((w) => [w.id, w.from, w.state, w.much, w.waits])).toEqual([
+      ["missed", 0, "missing", "8 questions, was due Dec 19", true],
+      ["friday", 0, "todo", "8 questions, due Friday", true],
+      ["later", 0, "todo", "8 questions, due Dec 31", true],
+    ]);
+  });
+
+  it("leaves out what is due today (it is there already), done, closed, or not a school's", () => {
+    expect(
+      waitingToday(
+        [
+          school("today", { dueOn: today }),
+          school("done", { dueOn: "2026-12-25", state: "done" }),
+          school("closed", { dueOn: "2026-12-10" }),
+          item({ key: "tutor", source: "tutor", dueOn: "2026-12-25" }),
+        ],
+        today
+      )
+    ).toEqual([]);
+  });
+});
+
+describe("sessionsOf: an outside tutor's own sessions", () => {
+  it("keeps the start, how long it is and the way in", () => {
+    const [s] = sessionsOf(
+      [
+        {
+          start: "2026-12-23T23:00:00.000Z",
+          end: "2026-12-24T00:30:00.000Z",
+          join: "https://zoom.us/j/1",
+        },
+      ],
+      "2026-12-22"
+    );
+    expect(s).toMatchObject({ from: 1, minutes: 90, joinUrl: "https://zoom.us/j/1" });
+    expect(s.at).toBe(Date.parse("2026-12-23T23:00:00.000Z"));
   });
 });

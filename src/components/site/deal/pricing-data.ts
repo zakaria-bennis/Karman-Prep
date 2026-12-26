@@ -114,6 +114,15 @@ export function planBullets(id: keyof typeof BULLETS): string[] {
   return list(section(58)[BULLETS[id]]);
 }
 
+/** The same Pro facts, said to the parent who pays (/join/pay): each line that speaks to the student
+ *  gives way, in order, to the one written for a parent. */
+export function proForParents(): string[] {
+  const said = list(section(58)["pro bullets for a parent"]);
+  return planBullets("pro").map((line) =>
+    /\byour?\b/i.test(line) ? (said.shift() ?? line) : line
+  );
+}
+
 /** A cohort whose enrollment has closed by `now` (through its close day, Central) is left out, as on
  *  Reserve and the Program page (openPrograms). */
 export function pricingData(now: Date): PriceProps {

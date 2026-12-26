@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-systems-in-context",
-  tests:
-    "Writing a system from a word problem and solving it, and telling when a system has no solution or infinitely many.",
   spot: "Two unknown amounts and two facts, such as a total count and a total cost. Or the words no solution, infinitely many solutions, or for what value of $k$.",
-  idea: [
-    "Most word problems give two facts about two unknowns. Name each unknown with a letter, then write **one equation per fact**: usually a count equation and a value equation.",
-    "Solve the system as usual. Then check which letter the question asks about, because each letter is a different group.",
-    "Two lines can also miss each other. **Same slope, different intercept** means parallel lines that never meet, so there is **no solution**.",
-    "If one equation is just a multiple of the other, both are the same line. Every point on it works, so there are **infinitely many solutions**.",
-  ],
   rules: [
     "Count: $x + y = \\text{total}$",
     "Value: $ax + by = \\text{total value}$",
@@ -38,72 +30,29 @@ const lesson: Lesson = {
       "Asked about no solution or infinitely many? Line the equations up and compare their parts instead of solving.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Count and value",
-      problem:
-        "A food truck sold 80 meals in one day. Tacos cost 6 dollars and bowls cost 9 dollars. The truck took in 570 dollars. How many tacos did it sell?",
-      steps: [
-        { say: "Name the unknowns.", show: "$x$ = tacos, $y$ = bowls" },
-        { say: "The count fact: 80 meals in all.", show: "$x + y = 80$" },
-        { say: "The value fact: 570 dollars in all.", show: "$6x + 9y = 570$" },
-        {
-          say: "Multiply the count equation by 6 and subtract it from the value equation. The $x$ terms cancel.",
-          show: "$3y = 90 \\Rightarrow y = 30$",
-        },
-        { say: "The question asks for tacos, which is $x$.", show: "$x = 80 - 30 = 50$" },
-      ],
-      answer: "$50$ tacos",
-      checkIn: {
-        text: "A theater sold 120 tickets. Child tickets cost 5 dollars and adult tickets cost 8 dollars. The theater took in 840 dollars. How many child tickets did it sell?",
-        choices: ["$80$", "$40$", "$105$", "$168$"],
-        right: 1,
-        why: "Let $x$ be child tickets and $y$ adult tickets: $x + y = 120$ and $5x + 8y = 840$. Subtract 5 times the first: $3y = 240$, so $y = 80$ and $x = 40$. 80 is the **Mixed-up letters** trap: it is the adult tickets.",
-        twin: {
-          text: "A store sold 50 shirts. Plain shirts cost 10 dollars and printed shirts cost 15 dollars. The store took in 620 dollars. How many plain shirts did it sell?",
-          choices: ["$24$", "$62$", "$25$", "$26$"],
-          right: 3,
-          why: "Let $x$ be plain shirts and $y$ printed shirts: $x + y = 50$ and $10x + 15y = 620$. Subtract 10 times the first: $5y = 120$, so $y = 24$ and $x = 26$. 24 is the **Mixed-up letters** trap: it is the printed shirts.",
-        },
+      text: "A theater sold 120 tickets. Child tickets cost 5 dollars and adult tickets cost 8 dollars. The theater took in 840 dollars. How many child tickets did it sell?",
+      choices: ["$80$", "$40$", "$105$", "$168$"],
+      right: 1,
+      why: "Let $x$ be child tickets and $y$ adult tickets: $x + y = 120$ and $5x + 8y = 840$. Subtract 5 times the first: $3y = 240$, so $y = 80$ and $x = 40$. 80 is the **Mixed-up letters** trap: it is the adult tickets.",
+      twin: {
+        text: "A store sold 50 shirts. Plain shirts cost 10 dollars and printed shirts cost 15 dollars. The store took in 620 dollars. How many plain shirts did it sell?",
+        choices: ["$24$", "$62$", "$25$", "$26$"],
+        right: 3,
+        why: "Let $x$ be plain shirts and $y$ printed shirts: $x + y = 50$ and $10x + 15y = 620$. Subtract 10 times the first: $5y = 120$, so $y = 24$ and $x = 26$. 24 is the **Mixed-up letters** trap: it is the printed shirts.",
       },
     },
     {
-      title: "No solution",
-      problem:
-        "For what value of $k$ does the system $3x + ky = 7$ and $6x + 4y = 10$ have no solution?",
-      figure: {
-        kind: "plane",
-        x: [-2, 4],
-        y: [-3, 7],
-        draw: [
-          { line: [-1.5, 3.5], label: "3x + 2y = 7", tone: "blue" },
-          { line: [-1.5, 2.5], label: "3x + 2y = 5", tone: "warm" },
-        ],
-      },
-      steps: [
-        {
-          say: "No solution means parallel lines. The $x$ and $y$ parts must match, while the numbers on the right differ.",
-        },
-        { say: "Halve the second equation so its $x$ term matches $3x$.", show: "$3x + 2y = 5$" },
-        { say: "Now match the $y$ terms.", show: "$k = 2$" },
-        {
-          say: "Check the numbers: 7 and 5 differ, so the lines never meet.",
-          show: "$3x + 2y = 7$ and $3x + 2y = 5$",
-        },
-      ],
-      answer: "$k = 2$",
-      tryFrom: 2,
-      checkIn: {
-        text: "For what value of $k$ does the system $2x + ky = 5$ and $4x + 6y = 9$ have no solution?",
-        choices: ["$6$", "$12$", "$3$", "$1.5$"],
-        right: 2,
-        why: "No solution means the $x$ and $y$ parts match while the right sides differ. Halve the second equation so its $x$ term is $2x$: $2x + 3y = 4.5$. So $k = 3$, and 5 and 4.5 differ. 6 skips the halving.",
-        twin: {
-          text: "For what value of $k$ does the system $kx + 5y = 4$ and $9x + 15y = 6$ have no solution?",
-          choices: ["$3$", "$9$", "$27$", "$1$"],
-          right: 0,
-          why: "No solution means the $x$ and $y$ parts match while the right sides differ. Divide the second equation by 3 so its $y$ term is $5y$: $3x + 5y = 2$. So $k = 3$, and 4 and 2 differ. 9 skips the dividing.",
-        },
+      text: "For what value of $k$ does the system $2x + ky = 5$ and $4x + 6y = 9$ have no solution?",
+      choices: ["$6$", "$12$", "$3$", "$1.5$"],
+      right: 2,
+      why: "No solution means the $x$ and $y$ parts match while the right sides differ. Halve the second equation so its $x$ term is $2x$: $2x + 3y = 4.5$. So $k = 3$, and 5 and 4.5 differ. 6 skips the halving.",
+      twin: {
+        text: "For what value of $k$ does the system $kx + 5y = 4$ and $9x + 15y = 6$ have no solution?",
+        choices: ["$3$", "$9$", "$27$", "$1$"],
+        right: 0,
+        why: "No solution means the $x$ and $y$ parts match while the right sides differ. Divide the second equation by 3 so its $y$ term is $5y$: $3x + 5y = 2$. So $k = 3$, and 4 and 2 differ. 9 skips the dividing.",
       },
     },
   ],
@@ -131,12 +80,6 @@ const lesson: Lesson = {
     ],
     type: ["x+y=80", "6x+9y=570"],
     note: "The crossing is $(50, 30)$, so 50 tacos. For no solution or infinitely many, comparing the equations by hand is faster and safer than the graph.",
-  },
-  check: {
-    text: "A theater sold 200 tickets. Adult tickets cost 8 dollars and student tickets cost 5 dollars. Ticket sales totaled 1,360 dollars. How many student tickets were sold?",
-    choices: ["$80$", "$100$", "$120$", "$272$"],
-    right: 0,
-    why: "Let $a$ be adult tickets and $s$ student tickets. Then $a + s = 200$ and $8a + 5s = 1360$. Multiply the first by 8 and subtract: $3s = 240$, so $s = 80$. 120 is the number of adult tickets, the mixed-up letters trap. 100 just splits 200 in half. 272 is $1360 \\div 5$, as if every ticket were a student ticket.",
   },
   quiz: [
     {

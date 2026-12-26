@@ -28,17 +28,15 @@ const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b
 type Line = { what: string; color: number[]; x: number; y: number; w: number; h: number };
 
 async function toGapLine(page: Page, look: "dark" | "light") {
-  // reads only, against the live database; the one write let through is the cookie note's answer, which
-  // only sets a cookie (api/consent)
+  // reads only, against the live database
   await page.route("**/*", (r) =>
-    ["GET", "HEAD"].includes(r.request().method()) ||
-    new URL(r.request().url()).pathname === "/api/consent"
-      ? r.continue()
-      : r.abort()
+    ["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.abort()
   );
   await page.addInitScript((m) => {
     try {
       sessionStorage.setItem("karman:intro-seen", "1");
+      // the real valley, even with no graphics card: a still picture shows only its first place
+      sessionStorage.setItem("karman:valley-soft", "1");
       localStorage.setItem("karman-site-theme", m);
     } catch {
       // storage blocked: the page falls back to the colour scheme set below
@@ -47,17 +45,8 @@ async function toGapLine(page: Page, look: "dark" | "light") {
   await page.goto("/dev/registration?score=1");
   // the page's own handlers run; only the browser's native form navigation is stopped
   await page.evaluate(() => document.addEventListener("submit", (e) => e.preventDefault(), true));
-  // a first-time visitor's cookie note: on a phone it sits over the form's button and the link under the
-  // line, so it is answered first, as a visitor would and as portals-mvp.spec.ts does (Essentials only)
-  const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
-  const shown = await note
-    .waitFor({ state: "visible", timeout: 10_000 })
-    .then(() => true)
-    .catch(() => false);
-  if (shown) {
-    await note.getByRole("button", { name: "Essentials only" }).click();
-    await expect(note).toHaveCount(0);
-  }
+  // the form has started: its own code leaves its place on the route (OnboardingClient), so a press counts
+  await expect(page.locator("#ks")).toHaveAttribute("data-flown", /./, { timeout: 30_000 });
   const say = page.locator(".ob-moment .ob-say");
   // hello, score (filled in), goal (filled in), the gap line
   for (let k = 0; k < 3; k++) {
@@ -67,7 +56,8 @@ async function toGapLine(page: Page, look: "dark" | "light") {
     await expect(say).not.toHaveText(before, { timeout: 10_000 });
   }
   await expect(say).toHaveText(/^From/);
-  await expect(note).toHaveCount(0);
+  // the cookie note never shows on a guided form (NO_CARD in ReplayConsentBanner), so nothing covers the words
+  await expect(page.getByRole("dialog").filter({ hasText: "Cookie Monster" })).toHaveCount(0);
   await expect(page.locator("#ks")).toHaveAttribute("data-mode", look);
   // resting exactly at its point
   await page.waitForFunction(

@@ -4,17 +4,26 @@
 // the tutor's personal link (status-actions.ts, actionStartLink). The window opens at the press so
 // browsers don't block it, then goes to the meeting.
 import { useState } from "react";
+import kit from "@/components/portal-kit/kit.module.css";
 import { actionStartLink } from "./status-actions";
 import t from "./tutor.module.css";
 
-export function StartZoom({ bookingId }: { bookingId: string }) {
+export function StartZoom({
+  bookingId,
+  quiet,
+  label = "Start on Zoom",
+}: {
+  bookingId: string;
+  quiet?: boolean;
+  label?: string;
+}) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
     <>
       <button
         type="button"
-        className={`${t.go} ${t.join}`}
+        className={quiet ? kit.quiet : kit.go}
         // one press, one tab: a second press while the link is fetched opens nothing more
         disabled={busy}
         onClick={async () => {
@@ -36,7 +45,7 @@ export function StartZoom({ bookingId }: { bookingId: string }) {
           }
         }}
       >
-        Start on Zoom
+        {label}
       </button>
       {msg && (
         <span className={t.err} role="status">

@@ -81,7 +81,14 @@ export function fakeDb(tables: Tables, clock: () => Date) {
         op = "delete";
         return q;
       },
-      eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
+      // "details->>buyer" reads inside a JSON column, as the database does
+      eq: (c: string, v: unknown) => (
+        filters.push((r) => {
+          const [column, key] = c.split("->>");
+          return key ? (r[column] as Row | null)?.[key] === v : r[c] === v;
+        }),
+        q
+      ),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), q),
       is: (c: string, v: null) => (filters.push((r) => (r[c] ?? null) === v), q),
       gt: (c: string, v: string) => (filters.push((r) => String(r[c]) > v), q),

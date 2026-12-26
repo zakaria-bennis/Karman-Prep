@@ -6,12 +6,14 @@
 //   10, a full-length exam, the challenge question, a time trial or a run of endless mode.
 //   The question shown for a past answer is one of eight samples, one for each domain: the bank's
 //   own questions take their place once the Mistake Log reads real answers.
+import { canReview, missedSince } from "@/lib/portal/still-missed";
 import type { QuestionFigure } from "@/lib/figures/question-figure";
+import type { StudentQuizReview } from "@/types/quiz";
 import { everySkill, type Found } from "./progressBreakdowns";
 import type { DayLog, Student } from "./progressData";
 import { SECTIONS, type Section, type Skill } from "./skills72";
 
-export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless";
+export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless" | "review";
 export const MODES: Record<Mode, string> = {
   skill: "Skill set",
   daily: "Daily 10",
@@ -19,13 +21,22 @@ export const MODES: Record<Mode, string> = {
   challenge: "Challenge question",
   trial: "Time trial",
   endless: "Endless mode",
+  review: "Mistake review",
 };
 
 export type Sample = {
+  /** The question's own words. */
   prompt: string;
+  /** What stands above them: the passage, or the two texts. Only what the question has. */
+  above?: Partial<Record<"passage_intro" | "passage_a" | "passage_b" | "passage", string>>;
   choices: string[];
   answer: number;
   why: string;
+  /** What else its explanation holds: a line for each choice, its parts, the calculator's way. Only
+   *  what the question has. */
+  more?: Partial<
+    Pick<StudentQuizReview, "explanation_per_choice" | "explanation_parts" | "desmos_strategy">
+  >;
   /** The explanation's own figure (a FigureSpec or a list, as stored): only when it has one. */
   whyFigure?: unknown;
   /** A typed answer (no choices): what the student entered and what was right. */
@@ -34,6 +45,19 @@ export type Sample = {
    * question that has one. Its choices are in letter order, as `choices` are. */
   figure?: QuestionFigure;
 };
+
+/** Everything the question says, in one piece. */
+export const wordsOf = ({ prompt, above }: Pick<Sample, "prompt" | "above">): string =>
+  [
+    above?.passage_intro,
+    above?.passage_a && `Text 1\n${above.passage_a}`,
+    above?.passage_b && `Text 2\n${above.passage_b}`,
+    above?.passage,
+    prompt,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
 /** One sample question for each domain (stand-ins written for this page, not from the bank). */
 const SAMPLES: Record<string, Sample> = {
   "Information and Ideas": {
@@ -100,14 +124,20 @@ export type Asked = {
   id: string;
   /** The bank's question, for a real answer: bookmarks and flags are saved against it. */
   questionId?: string;
+  /** Its session kept the question as it was asked, which asking about it or for one like it needs. */
+  kept?: boolean;
   /** Its place in its session, counted from 1. */
   number: number;
+  /** A full-length exam's question: its module and its place there, as the exam numbers it. */
+  place?: { module: 1 | 2; number: number };
   day: number;
   mode: Mode;
   session: string;
   sessionName: string;
   found: Found;
   right: boolean;
+  /** A miss a review can bring back: whether it was answered right since. Nothing on any other answer. */
+  fixed?: boolean;
   seconds: number;
   /** The choice the student gave, counted from 0. */
   picked: number;
@@ -115,6 +145,8 @@ export type Asked = {
   bookmarked: boolean;
   /** Flagged for the tutor (Cohort and Private students). A flagged question is bookmarked too. */
   flagged: boolean;
+  /** A full-length exam's question. Everyone sits the same exams, so it is never sent in Chat. */
+  exam?: true;
 };
 
 export type Session = {
@@ -153,6 +185,7 @@ export function fromReal(
       )
     : everySkill;
   const byName = new Map(found.map((f) => [f.skill.name, f]));
+  const missed = missedSince(sittings);
   return sittings.map((s) => {
     const asked = s.asked.map(
       ({ skill, ...q }, i): Asked => ({
@@ -163,6 +196,9 @@ export function fromReal(
         session: s.id,
         sessionName: s.name,
         found: byName.get(skill) ?? found[0],
+        ...(!q.right && q.questionId && canReview(s.id)
+          ? { fixed: missed.get(q.questionId)?.fixed }
+          : {}),
       })
     );
     return {
@@ -255,6 +291,7 @@ export function sittingsOf(student: Student, logs: DayLog[]): Session[] {
           sessionName: draft.name,
           found,
           right: ok,
+          ...(ok ? {} : { fixed: noise(day, 24, at) < (day < student.days - 3 ? 0.97 : 0.3) }),
           seconds: Math.max(
             12,
             Math.round(
@@ -321,4 +358,16 @@ export const MODES_MANY: Record<Mode, string> = {
   challenge: "Challenge questions",
   trial: "Time trials",
   endless: "Endless mode",
+  review: "Mistake reviews",
 };
+
+/** The questions still to put right among `asked` (newest first), each once, newest miss first. */
+export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number } {
+  const seen = new Map<string, boolean>();
+  for (const q of asked) {
+    const id = q.questionId ?? q.id;
+    if (q.fixed !== undefined && !seen.has(id)) seen.set(id, q.fixed);
+  }
+  const left = [...seen].filter(([, fixed]) => !fixed).map(([id]) => id);
+  return { left, fixed: seen.size - left.length };
+}

@@ -1,46 +1,65 @@
 "use client";
 
-// After a Private session: the status to the parents, in four even tiles (founder, 2026-11-30).
-//   Status         drafted in the founder's format (src/lib/tutor-portal/status.ts), edited freely
-//   Send           to their portal and Messages, by email from Karman (replies come to the tutor) or
-//                  from the tutor's own linked email; or copied, or opened in the tutor's email app
-//   Homework       chosen from the session and the last 7 days, confirmed in one press; with
-//                  "Always assign after each session" it is set as the status goes out
-//   Session notes  the session's transcript, word for word; the draft is made again from it
-// The draft is kept on the session as it is written (by the webhook when Zoom's transcript
-// arrives, or on first open), and the tutor's edits are kept as they type, so a refresh or another
-// device shows the same words.
-// The lower two tiles are in StatusTiles.tsx.
+// After a Private session: the status to the parents, sent in one press.
+//   The words     drafted in the founder's format (src/lib/tutor-portal/status.ts), edited freely; kept
+//                 as they are typed, so a refresh or another device shows the same words
+//   Homework      chosen from the session and the last 7 days, ticked. What is ticked is set as the
+//                 status goes out, so the parents are never told of homework that was not
+//   Where         their portal always; Messages and email when the parents have them
+// Under it, the session's transcript when there is one (StatusNotes.tsx).
+// "They didn't come" closes a session with no status at all.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
+import { glass } from "@/components/portal-kit/kit";
+import kit from "@/components/portal-kit/kit.module.css";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { Empty } from "./Bits";
+import { dueFor } from "@/lib/tutor-portal/tasks";
 import { actionAssign } from "./actions";
-import { actionDraftStatus, actionKeepStatus, actionSendStatus } from "./status-actions";
-import { HomeworkTile, inAWeek, NotesTile, skillIds } from "./StatusTiles";
-import { useTutor } from "./tutorData";
+import { Empty, Sheet } from "./Bits";
+import { markDone } from "./doneToday";
+import {
+  actionDraftStatus,
+  actionKeepStatus,
+  actionNoShow,
+  actionSendStatus,
+} from "./status-actions";
+import { StatusNotes } from "./StatusNotes";
+import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
-import t from "./tutor.module.css";
+import s from "./student.module.css";
 
 type Channel = "portal" | "chat" | "email" | "linked";
+const WHERE: Record<Channel, string> = {
+  portal: "Their portal",
+  chat: "Messages",
+  email: "Email from Karman",
+  linked: "Email from me",
+};
+const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
+const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
+/** Skills offered as homework before "Show more", and the most set at once. */
+const SHOW = 3;
+const MOST = 3;
 
 export default function StatusPage({
   bookingId,
   reviewed,
   onDone,
   onSent,
-  stacked = false,
   title,
+  next,
 }: {
   bookingId: string;
   reviewed: number;
   onDone: () => void;
   /** Told once it has gone out, so Chat's lists move it to Sent. */
   onSent?: () => void;
-  /** One column, beside Chat's list of statuses (Statuses.tsx), not the page's two. */
-  stacked?: boolean;
   /** The student's name, heading the status beside Chat's list. */
   title?: string;
+  /** Whose status is next, for the button once this one has gone. */
+  next?: string | null;
 }) {
   const { readOnly } = useTutor();
   const [draft, setDraft] = useState<StatusDraft | null>(null);
@@ -49,34 +68,49 @@ export default function StatusPage({
   // the email's subject is always the portal's own ("Maya Status (12/18)"): not edited (founder,
   // 2026-12-20)
   const subject = draft?.subject ?? "";
-  const [via, setVia] = useState<Set<Channel>>(new Set(["portal", "chat"]));
-  const [busy, setBusy] = useState<string | null>(null);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [all, setAll] = useState(false);
+  const [via, setVia] = useState<ReadonlySet<Channel>>(new Set(["portal"]));
+  const [busy, setBusy] = useState(false);
+  const [ways, setWays] = useState(false);
+  /** Homework set from here: never set twice when Send is pressed again after an error. */
+  const [set, setSet] = useState(false);
   const [sent, setSent] = useState<Channel[] | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [absent, setAbsent] = useState<"ask" | "saved" | null>(null);
+  const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  const problem = (words: string) => setSaid({ tone: "problem", text: words });
+  /** Why the last edit was not kept; gone once one is. */
+  const [unkept, setUnkept] = useState<string | null>(null);
 
   // the words as last loaded or kept: an edit differing from them is kept after a pause
   const keptWords = useRef("");
 
+  /** The newest read. An answer to an earlier one never lands over what the tutor has changed. */
+  const newest = useRef(0);
+
   const load = useCallback(
     (fresh = false) => {
-      actionDraftStatus({ bookingId, reviewed, fresh }).then((r) => {
-        if (!r.ok) return setError(r.error);
-        keptWords.current = `${r.value.subject}\n${r.value.text}`;
-        setDraft(r.value);
-        setText(r.value.text);
-        setVia(
-          new Set<Channel>([
-            "portal",
-            ...(r.value.can.chat ? (["chat"] as const) : []),
-            ...(r.value.can.linked
-              ? (["linked"] as const)
-              : r.value.can.email
-                ? (["email"] as const)
-                : []),
-          ])
-        );
-        if (r.value.alreadySent) setSent(["portal"]);
-      });
+      const mine = ++newest.current;
+      setError(null);
+      actionDraftStatus({ bookingId, reviewed, fresh })
+        .then((r) => {
+          if (mine !== newest.current) return;
+          if (!r.ok) return setError(r.error);
+          const d = r.value;
+          keptWords.current = `${d.subject}\n${d.text}`;
+          setDraft(d);
+          setText(d.text);
+          setPicks(d.picks.map((p) => p.skill));
+          setVia(
+            new Set<Channel>([
+              "portal",
+              ...(d.can.chat ? (["chat"] as const) : []),
+              ...(d.can.linked ? (["linked"] as const) : d.can.email ? (["email"] as const) : []),
+            ])
+          );
+          if (d.alreadySent) setSent(["portal"]);
+        })
+        .catch(() => mine === newest.current && setError("Check the connection and try again."));
     },
     [bookingId, reviewed]
   );
@@ -87,197 +121,303 @@ export default function StatusPage({
     const words = `${subject}\n${text}`;
     if (!draft || sent || readOnly || words === keptWords.current) return;
     const id = window.setTimeout(() => {
-      actionKeepStatus({ bookingId, subject, text }).then((r) => {
-        if (r.ok) keptWords.current = words;
-      });
+      actionKeepStatus({ bookingId, subject, text, picks }).then(
+        (r) => {
+          if (r.ok) keptWords.current = words;
+          setUnkept(r.ok ? null : r.error);
+        },
+        () => setUnkept("Your edits weren't kept. Check the connection.")
+      );
     }, 1000);
     return () => window.clearTimeout(id);
-  }, [subject, text, draft, sent, readOnly, bookingId]);
+  }, [subject, text, picks, draft, sent, readOnly, bookingId]);
 
   if (error)
     return (
-      <section className={t.glass}>
-        <Empty title="The status didn't open" line={error} />
+      <section className={`${glass} ${s.panel}`}>
+        <Empty title="The status didn't open" line={error}>
+          <button type="button" className={kit.go} onClick={() => load()}>
+            Try again
+          </button>
+        </Empty>
       </section>
     );
-  if (!draft)
-    return (
-      <div className={stacked ? st.stack : t.split}>
-        <div className={t.skeleton} />
-        <div className={t.skeleton} />
-      </div>
-    );
+  if (!draft) return <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true" />;
 
-  const toggle = (c: Channel) => {
-    setVia((v) => {
-      const next = new Set(v);
-      if (next.has(c)) next.delete(c);
-      else {
-        next.add(c);
-        if (c === "linked") next.delete("email");
-        if (c === "email") next.delete("linked");
-      }
-      next.add("portal");
-      return next;
-    });
+  const offered = [...draft.picks, ...draft.others];
+  const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
+  const dueOn = dueFor(draft.nextAt, Date.now());
+  const channels = (Object.keys(WHERE) as Channel[]).filter(
+    (c) => c === "portal" || !!draft.can[c]
+  );
+
+  const flip = (skill: string) => {
+    const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
+    setPicks(now);
+    // the status's homework sentence always names what is ticked
+    setText((was) => withHomework(was, draft.first, now, dueOn));
   };
+  const toggle = (c: Channel) =>
+    setVia((was) => {
+      const now = new Set(was);
+      if (!now.delete(c)) {
+        now.add(c);
+        // one email, from one of the two
+        if (c === "linked") now.delete("email");
+        if (c === "email") now.delete("linked");
+      }
+      return now;
+    });
 
-  const send = async (channels: Channel[]) => {
-    setBusy("send");
+  const send = async (to: Channel[]) => {
+    setBusy(true);
     setSaid(null);
-    const res = await actionSendStatus({ bookingId, subject, text, via: channels });
-    setBusy(null);
-    if (!res.ok) return setSaid(res.error);
-    setSent(res.value);
-    onSent?.();
-    if (draft.autoHomework && draft.picks.length > 0) {
+    if (picks.length > 0 && !set) {
       const a = await actionAssign({
         studentClerkId: draft.studentClerkId,
-        skillIds: skillIds(draft.picks.map((p) => p.skill)),
-        dueOn: inAWeek(),
-      });
-      setSaid(a.ok ? "Homework set too, as you asked for every session." : a.error);
+        skillIds: picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x),
+        dueOn,
+      }).catch(() => null);
+      if (!a?.ok) {
+        setBusy(false);
+        return problem(`${a?.error ?? "The homework wasn't set."} Nothing was sent.`);
+      }
+      setSet(true);
     }
+    const r = await actionSendStatus({ bookingId, subject, text, via: to }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    setSent(r.value);
+    markDone({ id: `status ${bookingId}`, kind: "status", name: `Status for ${draft.first}` });
+    onSent?.();
   };
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${subject}\n\n${text}`);
-      setSaid("Copied. Paste it into a text or an email.");
+      setSaid({ tone: "done", text: "Copied." });
     } catch {
-      setSaid("Copying isn't allowed here. Select the text and copy it.");
+      problem("Copying isn't allowed here. Select the words and copy them.");
     }
   };
 
+  const missed = async (undo: boolean) => {
+    setBusy(true);
+    setSaid(null);
+    const r = await actionNoShow({ bookingId, undo }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) {
+      setAbsent(undo ? "saved" : null);
+      return problem(r?.error ?? "That didn't save. Try again.");
+    }
+    setAbsent(undo ? null : "saved");
+    if (!undo)
+      markDone({ id: `status ${bookingId}`, kind: "status", name: `${draft.first} didn't come` });
+    onSent?.();
+  };
+
+  const onward = (
+    <button type="button" className={kit.go} onClick={onDone}>
+      {next ? `Next: ${next}` : "Done"}
+    </button>
+  );
+  const tick = (
+    <svg className={st.tick} viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
+      <path d="M11 25l9 9 17-20" pathLength={1} />
+    </svg>
+  );
+
+  if (absent === "saved")
+    return (
+      <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
+        {tick}
+        <h2>{draft.first} missed this one</h2>
+        <p>No status goes out. Their parents see the session as missed.</p>
+        {said && <Say tone={said.tone}>{said.text}</Say>}
+        <div className={s.go}>
+          {onward}
+          <button
+            type="button"
+            className={kit.quiet}
+            disabled={busy}
+            onClick={() => void missed(true)}
+          >
+            Undo
+          </button>
+        </div>
+      </section>
+    );
+
   return (
-    <div className={stacked ? st.stack : t.split}>
-      <section className={stacked ? t.glass : `${t.glass} ${t.tall}`} aria-labelledby="status">
-        <h2 id="status">
-          {title ?? "Status"}
+    <div className={st.stack}>
+      {sent && (
+        <section className={`${glass} ${s.panel} ${st.gone}`} role="status">
+          {tick}
+          <h2>{draft.first}&apos;s parents have it</h2>
+          <p>
+            {[
+              "In their portal",
+              sent.includes("chat") ? "in Messages" : null,
+              sent.includes("email") || sent.includes("linked") ? "by email" : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            .{set && ` Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`}
+          </p>
+          <div className={s.go}>{onward}</div>
+        </section>
+      )}
+      <section className={`${glass} ${s.panel}`} aria-labelledby="status">
+        <header>
+          <h2 id="status">{title ?? `${draft.first}'s status`}</h2>
           <small>
             {draft.edited
               ? "Your edits are kept"
-              : draft.polished
-                ? "Written from your notes"
-                : draft.fromTranscript
-                  ? "Uses your notes"
-                  : "From the session"}
+              : draft.fromTranscript
+                ? "Written from the transcript"
+                : "Written from the session"}
           </small>
-        </h2>
-        <label className={t.field}>
-          Status
-          <textarea
-            className={stacked ? `${t.statusText} ${st.text}` : t.statusText}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={3800}
-            disabled={!!sent}
-          />
-        </label>
-      </section>
-
-      <section className={t.glass} aria-labelledby="send">
-        <h2 id="send">{sent ? "Sent" : `Send to ${draft.first}'s parents`}</h2>
-        {sent ? (
-          <div className={t.done}>
-            <b>{draft.first}&apos;s parents have it</b>
-            <p className={t.mute}>
-              {[
-                "In their portal",
-                sent.includes("chat") ? "in Messages" : null,
-                sent.includes("email") ? "by email" : null,
-                sent.includes("linked") ? "from your email" : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              .
-            </p>
-            <button type="button" className={t.go} onClick={onDone}>
-              Done
-            </button>
-          </div>
-        ) : (
+        </header>
+        <textarea
+          className={st.words}
+          value={text}
+          aria-label="Status"
+          onChange={(e) => setText(e.target.value)}
+          maxLength={3800}
+          readOnly={readOnly || !!sent}
+        />
+        {!sent && (
           <>
-            <div className={t.channels} role="group" aria-label="Send by">
-              <button type="button" aria-pressed disabled>
-                Their portal
-              </button>
-              <button
-                type="button"
-                aria-pressed={via.has("chat")}
-                disabled={!draft.can.chat}
-                onClick={() => toggle("chat")}
-              >
-                Messages
-              </button>
-              <button
-                type="button"
-                aria-pressed={via.has("email")}
-                disabled={!draft.can.email}
-                onClick={() => toggle("email")}
-              >
-                Email from Karman
-              </button>
-              <button
-                type="button"
-                aria-pressed={via.has("linked")}
-                disabled={!draft.can.linked}
-                onClick={() => toggle("linked")}
-                title={draft.can.linked ? undefined : "Link your email in Account"}
-              >
-                From my email
-              </button>
-            </div>
-            {!draft.can.email && !draft.can.linked && (
-              <p className={t.mute}>
-                {draft.to.length === 0
-                  ? "No parent email on file, so it goes to their portal."
-                  : "Email is off on this server, so it goes to their portal."}
-              </p>
+            {offered.length > 0 && (
+              <div className={st.part}>
+                <h3>Homework, due {dayIn(`${dueOn}T12:00:00`)}</h3>
+                <ul className={s.picks}>
+                  {shown.map((p) => {
+                    const on = picks.includes(p.skill);
+                    return (
+                      <li key={p.skill}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          data-kind={SECTION.get(p.skill) === "Math" ? "math" : "rw"}
+                          disabled={readOnly || busy || set || (!on && picks.length >= MOST)}
+                          onClick={() => flip(p.skill)}
+                        >
+                          <i aria-hidden="true">
+                            {on && (
+                              <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M5.500 12.500l4.500 4.500 8.500-10" />
+                              </svg>
+                            )}
+                          </i>
+                          <span>
+                            <b>{p.skill}</b>
+                            <small>{p.why}</small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {shown.length < offered.length && (
+                  <button type="button" className={s.more} onClick={() => setAll(true)}>
+                    Show {offered.length - shown.length} more
+                  </button>
+                )}
+              </div>
             )}
-            <div className={t.actions}>
+            {channels.length > 1 && (
+              <div className={st.part}>
+                <h3>Goes to</h3>
+                <div className={st.via} role="group" aria-label="Goes to">
+                  {channels.map((c) =>
+                    c === "portal" ? (
+                      <span key={c}>{WHERE[c]}</span>
+                    ) : (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={via.has(c)}
+                        disabled={readOnly || busy}
+                        onClick={() => toggle(c)}
+                      >
+                        {WHERE[c]}
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+            {unkept && <Say tone="problem">{unkept}</Say>}
+            {said && <Say tone={said.tone}>{said.text}</Say>}
+            <div className={s.go}>
               <button
                 type="button"
-                className={t.go}
-                disabled={readOnly || busy !== null}
-                onClick={() => send([...via])}
+                className={kit.go}
+                disabled={readOnly || busy}
+                onClick={() => void send([...via])}
               >
-                {busy === "send" ? "Sending" : "Send"}
+                {picks.length > 0 && !set ? "Send and set homework" : "Send"}
               </button>
-              <button type="button" className={t.soft} onClick={copy}>
-                Copy
+              <button
+                type="button"
+                className={kit.quiet}
+                aria-expanded={ways}
+                onClick={() => setWays(!ways)}
+              >
+                Other ways
               </button>
-              {draft.to.length > 0 && (
-                <a className={t.soft} href={mailtoLink(draft.to, { subject, text })}>
-                  Open in my email app
-                </a>
-              )}
             </div>
-            <button
-              type="button"
-              className={t.plain}
-              disabled={readOnly || busy !== null}
-              onClick={() => send(["portal"])}
-            >
-              I sent it myself: save it to their portal
-            </button>
+            {ways && (
+              <div className={`${s.go} ${st.ways}`}>
+                <button type="button" className={kit.quiet} onClick={() => void copy()}>
+                  Copy it
+                </button>
+                {draft.to.length > 0 && (
+                  <a className={kit.quiet} href={mailtoLink(draft.to, { subject, text })}>
+                    Open in my email app
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  disabled={readOnly || busy}
+                  onClick={() => void send(["portal"])}
+                >
+                  Only put it in their portal
+                </button>
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  disabled={readOnly || busy}
+                  onClick={() => setAbsent("ask")}
+                >
+                  {draft.first} didn&apos;t come
+                </button>
+              </div>
+            )}
           </>
         )}
-        {said && (
-          <p className={t.mute} role="status">
-            {said}
-          </p>
-        )}
       </section>
-
-      <HomeworkTile
-        key={draft.picks.map((p) => p.skill).join()}
-        draft={draft}
-        readOnly={readOnly || !!sent}
-        onPicks={(skills) => setText((now) => withHomework(now, draft.first, skills))}
-      />
-
-      <NotesTile draft={draft} readOnly={readOnly || !!sent} onSaved={() => load(true)} />
+      {!sent && <StatusNotes draft={draft} readOnly={readOnly} onSaved={() => load(true)} />}
+      <Sheet
+        open={absent === "ask"}
+        title={`${draft.first} didn't come?`}
+        onClose={() => setAbsent(null)}
+      >
+        <p className={s.sheetLine}>
+          The session is marked as missed, no status goes out, and it isn&apos;t counted in your
+          pay.
+        </p>
+        <button
+          type="button"
+          className={`${kit.go} ${s.wide}`}
+          disabled={busy}
+          onClick={() => void missed(false)}
+        >
+          Mark as missed
+        </button>
+      </Sheet>
     </div>
   );
 }

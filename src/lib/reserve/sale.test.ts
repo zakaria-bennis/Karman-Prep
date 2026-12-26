@@ -38,7 +38,7 @@ vi.mock("./notify", () => ({
 }));
 
 import { fakeDb } from "@/lib/parent/fake-db.testkit";
-import { checkoutReservation, claimReservation, paymentFor } from "./service";
+import { checkoutReservation, claimReservation, paymentFor, saveDetails } from "./service";
 
 const SEAT = "11111111-1111-4111-8111-111111111111";
 const CLAIM = "22222222-2222-4222-8222-222222222222";
@@ -97,32 +97,53 @@ afterEach(() => vi.useRealTimers());
 
 describe("the first payment for a seat", () => {
   const seat = (programId: string) => ({ reservationId: SEAT, programId, payment: "full" });
+  const KID = { clerkId: "c-kid" };
+
+  it("opens only for the account that made the reservation", async () => {
+    at(MARCH_ENDS - 25 * H);
+    const someone = { clerkId: "c-someone" };
+    expect(await checkoutReservation(seat(MARCH), someone)).toEqual({
+      ok: false,
+      error: "invalid",
+    });
+    const names = { reservationId: SEAT, parentName: "Mari O'Neil", studentFirst: "Amira" };
+    const details = { ...names, phone: "(512) 555-0142" };
+    expect(await saveDetails(details, someone)).toEqual({ ok: false, error: "invalid" });
+    expect(m.tables.seat_reservations[0].student_first_name).toBe("Maya");
+    expect(m.create).not.toHaveBeenCalled();
+    // and the account itself is not stopped
+    expect(await saveDetails(details, KID)).toMatchObject({ ok: true });
+    expect(m.tables.seat_reservations[0].student_first_name).toBe("Amira");
+  });
 
   it("25 hours before registration closes: opened with Stripe's own 24 hours", async () => {
     at(MARCH_ENDS - 25 * H);
-    expect(await checkoutReservation(seat(MARCH))).toMatchObject({ ok: true });
+    expect(await checkoutReservation(seat(MARCH), KID)).toMatchObject({ ok: true });
     expect(m.create.mock.calls[0][0]).not.toHaveProperty("expiresAt");
   });
 
   it("10 hours before: opened, and it stops taking payment at the close", async () => {
     at(MARCH_ENDS - 10 * H);
-    expect(await checkoutReservation(seat(MARCH))).toMatchObject({ ok: true });
+    expect(await checkoutReservation(seat(MARCH), KID)).toMatchObject({ ok: true });
     expect(m.create.mock.calls[0][0]).toMatchObject({ expiresAt: MARCH_ENDS / 1000 });
   });
 
   it("20 minutes before, and after: closed (the words the form already has)", async () => {
     at(MARCH_ENDS - 20 * 60_000);
-    expect(await checkoutReservation(seat(MARCH))).toEqual({ ok: false, error: "closed" });
+    expect(await checkoutReservation(seat(MARCH), KID)).toEqual({ ok: false, error: "closed" });
     at(MARCH_ENDS + 30 * 60_000); // Dec 29, 00:30 Central
-    expect(await checkoutReservation(seat(MARCH))).toEqual({ ok: false, error: "closed" });
+    expect(await checkoutReservation(seat(MARCH), KID)).toEqual({ ok: false, error: "closed" });
     expect(m.create).not.toHaveBeenCalled();
   });
 
   it('"Not sure yet" sells while a cohort is open, never once the last has closed', async () => {
     at(MARCH_ENDS + H); // March closed; May and June open
-    expect(await checkoutReservation(seat("undecided"))).toMatchObject({ ok: true });
+    expect(await checkoutReservation(seat("undecided"), KID)).toMatchObject({ ok: true });
     at(Date.parse("2027-03-30T05:30:00Z")); // June closed at midnight Central (CDT): none open
-    expect(await checkoutReservation(seat("undecided"))).toEqual({ ok: false, error: "closed" });
+    expect(await checkoutReservation(seat("undecided"), KID)).toEqual({
+      ok: false,
+      error: "closed",
+    });
     expect(m.create).toHaveBeenCalledTimes(1);
   });
 });

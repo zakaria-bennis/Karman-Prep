@@ -7,13 +7,15 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useId,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import type { RoadFigure, SentenceFigure, Tone } from "@/lib/lessons/figures";
-import { LessonText, plainOf } from "../LessonText";
+import { LessonText } from "../LessonText";
+import { plainOf } from "../words";
 import s from "./figure.module.css";
 import t from "./text.module.css";
 
@@ -207,6 +209,8 @@ interface Geo {
   /** The items on the row the link is drawn over (they get `space` above them). */
   inLane: string;
   space: number;
+  /** The rows between the two blocks: the curve passes behind them, never through their words. */
+  behind: { x: number; y: number; w: number; h: number }[];
 }
 
 /** The gap between a block and the end of the arc. */
@@ -232,6 +236,7 @@ function boxIn(el: HTMLElement | null, root: HTMLElement) {
  *  above the lower row. Null until the blocks have a layout (never in jsdom). */
 function linkGeometry(root: HTMLElement, from: number, to: number, labeled: boolean): Geo | null {
   const rows = new Map<string, number>();
+  const boxes = new Map<string, { x: number; y: number; w: number; h: number }>();
   let row = -1;
   let top = Number.NEGATIVE_INFINITY;
   for (const item of root.querySelectorAll<HTMLElement>("[data-item]")) {
@@ -242,13 +247,14 @@ function linkGeometry(root: HTMLElement, from: number, to: number, labeled: bool
       top = b.y;
     }
     rows.set(item.dataset.item ?? "", row);
+    boxes.set(item.dataset.item ?? "", b);
   }
   const a = boxIn(root.querySelector<HTMLElement>(`[data-box="${from}"]`), root);
   const b = boxIn(root.querySelector<HTMLElement>(`[data-box="${to}"]`), root);
   if (!a || !b) return null;
   const ra = rows.get(`p${from}`) ?? 0;
   const rb = rows.get(`p${to}`) ?? 0;
-  let geo: Omit<Geo, "inLane" | "space">;
+  let geo: Omit<Geo, "inLane" | "space" | "behind">;
   let lane: number;
   if (ra === rb) {
     const x1 = f(a.x + a.w / 2);
@@ -278,13 +284,17 @@ function linkGeometry(root: HTMLElement, from: number, to: number, labeled: bool
     // the label sits in the room kept above the lower row, beside the end of the curve, so it never
     // lands on a row the curve passes over; turned to the left near the right edge
     const left = x2 > root.offsetWidth * 0.55;
+    // far apart, the curve keeps to the top of that room and drops at the end, clear of the label
+    const far = Math.abs(x2 - x1) > 90;
     geo = {
-      d: `M${x1} ${y1}C${x1} ${y1 + k} ${x2} ${y2 - k} ${x2} ${y2}`,
+      d: far
+        ? `M${x1} ${y1}C${x1} ${y1 + 8} ${x2} ${y1} ${x2} ${y2}`
+        : `M${x1} ${y1}C${x1} ${y1 + k} ${x2} ${y2 - k} ${x2} ${y2}`,
       ends: [
         [x1, y1],
         [x2, y2],
       ],
-      label: [f(x2 + (left ? -8 : 8)), f(y2 - 10)],
+      label: [f(x2 + (left ? -1 : 1) * (far ? 24 : 8)), f(y2 - (far ? 6 : 10))],
       anchor: left ? "end" : "start",
     };
     lane = rows.get(`p${low}`) ?? 0;
@@ -293,7 +303,11 @@ function linkGeometry(root: HTMLElement, from: number, to: number, labeled: bool
     .filter(([, r]) => r === lane)
     .map(([key]) => key)
     .join(",");
-  return { ...geo, inLane, space: labeled ? 34 : 24 };
+  const behind = [...boxes].flatMap(([key, box]) => {
+    const r = rows.get(key) ?? 0;
+    return r > Math.min(ra, rb) && r < Math.max(ra, rb) ? [box] : [];
+  });
+  return { ...geo, inLane, space: labeled ? 34 : 24, behind };
 }
 
 /** The parts as blocks that wrap like a sentence, each role tinted and tagged under it; the joints as
@@ -301,6 +315,7 @@ function linkGeometry(root: HTMLElement, from: number, to: number, labeled: bool
  *  blocks, measured once they are laid out and again whenever they move. */
 export function SentenceFig({ fig }: { fig: SentenceFigure }) {
   const root = useRef<HTMLDivElement>(null);
+  const maskId = useId();
   const [geo, setGeo] = useState<Geo | null>(null);
   const n = fig.parts.length;
   const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < n;
@@ -403,12 +418,22 @@ export function SentenceFig({ fig }: { fig: SentenceFigure }) {
     >
       {geo && link && (
         <svg className={t.links} aria-hidden="true" focusable="false">
-          <path
-            d={geo.d}
-            className={cx(t.arc, tone, !link.ok && s.dashed)}
-            data-draw
-            data-at={n + 1}
-          />
+          {geo.behind.length > 0 && (
+            <mask id={maskId} maskUnits="userSpaceOnUse" x={-20} y={-20} width={2000} height={2000}>
+              <rect x={-20} y={-20} width={2000} height={2000} fill="#fff" />
+              {geo.behind.map((b, k) => (
+                <rect key={k} x={b.x} y={b.y} width={b.w} height={b.h} rx={6} fill="#000" />
+              ))}
+            </mask>
+          )}
+          <g mask={geo.behind.length > 0 ? `url(#${maskId})` : undefined}>
+            <path
+              d={geo.d}
+              className={cx(t.arc, tone, !link.ok && s.dashed)}
+              data-draw
+              data-at={n + 1}
+            />
+          </g>
           {geo.ends.map(([x, y], k) => (
             <circle
               key={k}

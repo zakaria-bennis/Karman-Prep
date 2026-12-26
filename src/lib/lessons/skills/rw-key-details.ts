@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-key-details",
-  tests:
-    "Finding what the text states directly about one person, cause, result or time, and matching it to a choice in new words.",
   spot: "The question starts with According to the text, or asks Based on the text, what is true about something.",
-  idea: [
-    "A key detail question has its answer **in one line** of the text. You do not need to guess or add anything.",
-    "The right choice is usually a **paraphrase**: the same meaning in different words.",
-    "Wrong choices often **reuse the text's words** but change who did what. Match the meaning, not the words.",
-  ],
   rules: ["The answer is in the text", "Same meaning, new words", "Check the who and the what"],
   figure: {
     kind: "passage",
@@ -28,105 +21,57 @@ const lesson: Lesson = {
       "Pick the choice that means the same. Check its subject and verb against the text.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A reason",
+      text: "According to the text, why do honeybees beat their wings at the hive's entrance?",
       passage:
-        "Sea otters often rest together in groups called rafts. To keep from drifting apart while they sleep, otters sometimes wrap themselves in strands of kelp, a tall seaweed that is rooted to the sea floor.",
-      problem: "According to the text, why do sea otters wrap themselves in kelp?",
+        "Honeybees sometimes gather at the hive's entrance on hot days and beat their wings together. The moving air flows into the hive and keeps the wax combs inside from getting too warm and melting.",
       choices: [
-        "To hide from sharks while they hunt",
-        "To keep from floating away while they sleep",
-        "To help the kelp stay rooted to the sea floor",
-        "To form the groups called rafts",
+        "To warn other bees of danger",
+        "To dry the honey stored in the combs",
+        "To keep the wax combs from melting",
+        "To gather at the entrance on hot days",
       ],
-      right: 1,
-      steps: [
-        { say: "Note what the question asks: the **reason** otters wrap themselves in kelp." },
-        {
-          say: "Find the line: to keep from drifting apart while they sleep, otters wrap themselves in kelp.",
-        },
-        { say: "Say it plainly: the kelp keeps them from floating away as they sleep." },
-        {
-          say: "Match the meaning. Floating away while they sleep says the same thing in new words. Rooted to the sea floor describes the kelp, not the otters' reason. Rafts and sharks do not answer why.",
-        },
-      ],
-      answer: "To keep from floating away while they sleep",
-      checkIn: {
-        text: "According to the text, why do honeybees beat their wings at the hive's entrance?",
+      right: 2,
+      why: "The text says the moving air keeps the wax combs from getting too warm and melting. Drying honey may be true of bees, but this text never says it, the **Outside fact** trap, and gathering at the entrance is what they do, not why.",
+      twin: {
+        text: "According to the text, what protects the frogs' cells while they are frozen?",
         passage:
-          "Honeybees sometimes gather at the hive's entrance on hot days and beat their wings together. The moving air flows into the hive and keeps the wax combs inside from getting too warm and melting.",
+          "In winter, some frogs let parts of their bodies freeze solid. A sugar in their blood protects their cells from damage, so when spring comes, the frogs thaw out and hop away.",
         choices: [
-          "To warn other bees of danger",
-          "To dry the honey stored in the combs",
-          "To keep the wax combs from melting",
-          "To gather at the entrance on hot days",
+          "A sugar in their blood",
+          "The warm mud at the bottom of ponds",
+          "Thawing out in the spring",
+          "A thick layer of fat under the skin",
         ],
-        right: 2,
-        why: "The text says the moving air keeps the wax combs from getting too warm and melting. Drying honey may be true of bees, but this text never says it, the **Outside fact** trap, and gathering at the entrance is what they do, not why.",
-        twin: {
-          text: "According to the text, what protects the frogs' cells while they are frozen?",
-          passage:
-            "In winter, some frogs let parts of their bodies freeze solid. A sugar in their blood protects their cells from damage, so when spring comes, the frogs thaw out and hop away.",
-          choices: [
-            "A sugar in their blood",
-            "The warm mud at the bottom of ponds",
-            "Thawing out in the spring",
-            "A thick layer of fat under the skin",
-          ],
-          right: 0,
-          why: "The text says a sugar in the frogs' blood protects their cells. Warm mud and fat are never mentioned, the **Outside fact** trap, and thawing in spring is what happens later, not what protects them.",
-        },
+        right: 0,
+        why: "The text says a sugar in the frogs' blood protects their cells. Warm mud and fat are never mentioned, the **Outside fact** trap, and thawing in spring is what happens later, not what protects them.",
       },
     },
     {
-      title: "A result",
+      text: "According to the text, what happened to the one-room schoolhouse after the factory opened?",
       passage:
-        "In 1850, the new railroad reached the river town of Millbrook. Within ten years, the town's population had tripled. The old ferry company, which had carried goods across the river for decades, lost most of its business and closed.",
-      problem:
-        "According to the text, what happened to the ferry company after the railroad arrived?",
+        "In 1920, a large factory opened in the farming town of Elm Grove. Over the next decade, many young people left their family farms to take factory jobs. The town's one-room schoolhouse, which had taught farm children for fifty years, was replaced by a brick school with eight classrooms.",
       choices: [
-        "It tripled in size within ten years.",
-        "It began carrying goods by rail.",
-        "It lost most of its customers and shut down.",
-        "It moved to a larger town upriver.",
+        "It was turned into a factory.",
+        "It taught farm children for fifty more years.",
+        "It moved to a nearby farm.",
+        "It was replaced by a larger brick school.",
       ],
-      right: 2,
-      steps: [
-        { say: "Note what the question asks: what happened to the **ferry company**." },
-        { say: "Find the line: the ferry company lost most of its business and closed." },
-        { say: "Say it plainly: the ferry lost its customers and went out of business." },
-        {
-          say: "Match the meaning. Lost its customers and shut down is the same idea. Tripled is about the town's population (word match). Carrying goods by rail mixes two facts (mash-up), and moving upriver is not in the text.",
-        },
-      ],
-      answer: "It lost most of its customers and shut down.",
-      tryFrom: 2,
-      checkIn: {
-        text: "According to the text, what happened to the one-room schoolhouse after the factory opened?",
+      right: 3,
+      why: "The text says the schoolhouse was replaced by a brick school with eight classrooms. Fifty years is how long it had already taught, moved into the wrong place, the **Mash-up** trap.",
+      twin: {
+        text: "According to the text, what happened to Clearwater's main street after the highway opened?",
         passage:
-          "In 1920, a large factory opened in the farming town of Elm Grove. Over the next decade, many young people left their family farms to take factory jobs. The town's one-room schoolhouse, which had taught farm children for fifty years, was replaced by a brick school with eight classrooms.",
+          "When a new highway opened north of Clearwater in 1965, trucks stopped using the town's main street. Within a few years, the gas station and diner on that street had closed, and the town turned the old main street into a park.",
         choices: [
-          "It was turned into a factory.",
-          "It taught farm children for fifty more years.",
-          "It moved to a nearby farm.",
-          "It was replaced by a larger brick school.",
+          "It was widened to carry more trucks.",
+          "It was turned into a park.",
+          "It got a new gas station and diner.",
+          "It became part of the new highway.",
         ],
-        right: 3,
-        why: "The text says the schoolhouse was replaced by a brick school with eight classrooms. Fifty years is how long it had already taught, moved into the wrong place, the **Mash-up** trap.",
-        twin: {
-          text: "According to the text, what happened to Clearwater's main street after the highway opened?",
-          passage:
-            "When a new highway opened north of Clearwater in 1965, trucks stopped using the town's main street. Within a few years, the gas station and diner on that street had closed, and the town turned the old main street into a park.",
-          choices: [
-            "It was widened to carry more trucks.",
-            "It was turned into a park.",
-            "It got a new gas station and diner.",
-            "It became part of the new highway.",
-          ],
-          right: 1,
-          why: "The text says the town turned the old main street into a park. The gas station and diner closed rather than opened, so that choice mixes up the details, the **Mash-up** trap.",
-        },
+        right: 1,
+        why: "The text says the town turned the old main street into a park. The gas station and diner closed rather than opened, so that choice mixes up the details, the **Mash-up** trap.",
       },
     },
   ],
@@ -152,19 +97,6 @@ const lesson: Lesson = {
       "Check who does what in that sentence.",
       "Cross off any choice that changes the who or the what, even if it uses the text's words.",
     ],
-  },
-  check: {
-    passage:
-      "Honeybees that find a good patch of flowers return to the hive and perform a waggle dance. The angle of the dance shows other bees the direction of the flowers, and the length of the waggle shows how far away they are.",
-    text: "Based on the text, what does the length of the waggle show?",
-    choices: [
-      "The direction of the flowers",
-      "How many flowers are in the patch",
-      "Which bee found the flowers first",
-      "How far away the flowers are",
-    ],
-    right: 3,
-    why: "Find the line: the length of the waggle shows how far away the flowers are. The direction is a word match: it is in the text, but the angle shows it, not the length. How many flowers and which bee came first are never said.",
   },
   quiz: [
     {

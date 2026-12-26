@@ -4,6 +4,8 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import type { PlayForm, PlayResult } from "@/lib/play/types";
 import type { SkillLevel } from "@/lib/levels/rules";
 import type { TrialRoundResult, TrialStart } from "@/lib/student/time-trial";
+import type { TimedAnswer } from "@/lib/quiz/answer-times";
+import type { HintsGiven } from "@/lib/hints/hints";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
 export type RunKind =
@@ -37,6 +39,9 @@ export type RunForm = {
   adaptive?: { size: number; skillId: string; startDifficulty: number; maxDifficulty: number };
   /** Time trial: the round, pace and accuracy baseline this run was started with. */
   trial?: TrialStart;
+  /** A time trial whose questions are ready behind its placard: its clock has not started. Start puts
+   *  the real start on the run and takes this away (time-trial-run.ts, beginTrial). */
+  waiting?: true;
   /** Started from the portal (src/lib/play): what it is and how it ends. */
   play?: PlayForm;
   /** Each generated variant in the run and the real question it counts for (variant-source.ts);
@@ -112,6 +117,8 @@ export type RunRecord = {
   startedAt: string;
   completedAt: string | null;
   result: RunResult | null;
+  /** Hints opened, by question id. */
+  hintsTaken?: Record<string, number>;
 };
 
 export type RunReview = StudentQuizReview & { questionId: string };
@@ -144,12 +151,18 @@ export type RunView = {
    *  failed): the client shows it is busy and asks again (finish-run.ts, viewAfterFinish). */
   finishing?: true;
   reviews: Record<string, RunReview>;
+  /** A timed section under way, opened again: the answers kept so far, not graded (run-picks.ts). */
+  picked?: Record<string, TimedAnswer>;
   answered: number;
   total: number;
   result: RunResult | null;
   /** A skill set's question put right by a Second chance (form.play.rescued): a set reopened
    *  after a reload shows it put right and never offers another. */
   rescued?: string;
+  /** The open question's hints, when the student has opened any (run-hints.ts): still open after a reload. */
+  hints?: Record<string, HintsGiven>;
+  /** Time trial: the round's pace and the accuracy it asks for, for its placard; `waiting` until Start. */
+  trial?: { multiplier: number; bar: number; waiting?: true };
   /** The server's clock when this view was sent (a time trial's start and resume): the device
    *  measures its offset from it once, so the countdown runs from the server's start. */
   serverNow?: string;

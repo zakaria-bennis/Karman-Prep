@@ -106,7 +106,7 @@ function Parents({ round }: { round: number }) {
   );
 }
 
-/** Free and Practice have no parent portal (founder, 2026-12-05): the invite shows locked, and
+/** Free, and Pro from a school or a tutor, have no parent portal (founder, 2026-12-05): the invite shows locked, and
  *  Upgrade opens the sheet with Pro. The server refuses an invite on these plans too. */
 function ParentLocked() {
   return (
@@ -325,8 +325,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           name={tutor.state === "active" ? `You're in ${name}'s group` : `${name}'s plan has ended`}
           note={
             tutor.state === "active"
-              ? "Your Practice plan comes from your tutor."
-              : "You're on Free. Your work is saved. Practice returns if they restart."
+              ? "Your Pro plan comes from your tutor."
+              : "You're on Free. Your work is saved. Pro returns if they restart."
           }
         >
           {!sure && (
@@ -412,7 +412,7 @@ function SchoolClass({ state, onChange }: { state: PeopleState | null; onChange:
     if (!r.ok) return setSaid({ tone: "problem", text: r.error });
     setSaid({
       tone: "done",
-      text: `You joined ${r.joined}. Your Practice plan from the school is on.`,
+      text: `You joined ${r.joined}. Your Pro plan from the school is on.`,
     });
     onChange();
   };

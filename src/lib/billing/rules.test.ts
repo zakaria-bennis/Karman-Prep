@@ -5,6 +5,7 @@ import {
   installmentRule,
   refundRule,
   schoolSeatEndsAt,
+  installmentsEnd,
 } from "./rules";
 
 describe("a refund", () => {
@@ -112,5 +113,110 @@ describe("a bank payment that never arrived", () => {
         payment_intent: { status: "succeeded" },
       })
     ).toBe(false);
+  });
+});
+
+describe("installmentsEnd: an installment plan that ends before every installment is paid", () => {
+  const WEEK = 7 * 24 * 3600;
+  const T = 1_800_000_000; // the end of the fortnight now running
+  const base = {
+    count: 3,
+    everyWeeks: 2,
+    paid: 1,
+    billed: 1,
+    latestPaid: true,
+    periodEnd: T,
+    status: "active",
+    cancelAt: null as number | null,
+    cancelAtPeriodEnd: false,
+    endedAt: null as number | null,
+    depositRefunded: false,
+  };
+
+  it("the parent's Cancel plan after the first installment: 2 unpaid, pauses when the fortnight runs out", () => {
+    expect(installmentsEnd({ ...base, cancelAt: T })).toEqual({
+      early: true,
+      unpaid: 2,
+      endsAt: T,
+      pauseAt: T,
+    });
+    expect(installmentsEnd({ ...base, cancelAtPeriodEnd: true })).toMatchObject({ unpaid: 2 });
+    // and once Stripe has ended it at that time
+    expect(installmentsEnd({ ...base, status: "canceled", cancelAt: T, endedAt: T })).toMatchObject(
+      {
+        early: true,
+        pauseAt: T,
+      }
+    );
+  });
+
+  it("a schedule set to end after its last installment is not early, at any point", () => {
+    expect(installmentsEnd({ ...base, cancelAt: T + 4 * WEEK })).toEqual({ early: false });
+    expect(installmentsEnd({ ...base, paid: 2, billed: 2, cancelAt: T + 2 * WEEK })).toEqual({
+      early: false,
+    });
+    expect(installmentsEnd({ ...base, paid: 3, billed: 3, cancelAt: T })).toEqual({ early: false });
+  });
+
+  it("a failed installment Stripe is still trying is not a cancel: the failed-payment pause has it", () => {
+    // the second installment is billed and owed; the schedule still ends after the third
+    expect(
+      installmentsEnd({
+        ...base,
+        billed: 2,
+        latestPaid: false,
+        status: "past_due",
+        cancelAt: T + 2 * WEEK,
+      })
+    ).toEqual({ early: false });
+    // Stripe gives up and ends the plan over it: the third is never billed, so it is early
+    expect(
+      installmentsEnd({
+        ...base,
+        billed: 2,
+        latestPaid: false,
+        status: "canceled",
+        endedAt: T - WEEK,
+      })
+    ).toEqual({ early: true, unpaid: 2, endsAt: T - WEEK, pauseAt: T - WEEK });
+  });
+
+  it("never for a family that finished paying, or whose deposit came back", () => {
+    expect(
+      installmentsEnd({ ...base, paid: 3, billed: 3, status: "canceled", endedAt: T })
+    ).toEqual({
+      early: false,
+    });
+    expect(
+      installmentsEnd({ ...base, status: "canceled", endedAt: T - WEEK, depositRefunded: true })
+    ).toEqual({ early: false });
+  });
+
+  it("nothing while the plan is not set to end", () => {
+    expect(installmentsEnd(base)).toEqual({ early: false });
+    expect(installmentsEnd({ ...base, paid: 0 })).toEqual({ early: false });
+  });
+
+  it("an immediate cancel mid-fortnight keeps the days paid for", () => {
+    expect(
+      installmentsEnd({ ...base, paid: 2, billed: 2, status: "canceled", endedAt: T - WEEK })
+    ).toEqual({
+      early: true,
+      unpaid: 1,
+      endsAt: T - WEEK,
+      pauseAt: T,
+    });
+  });
+
+  it("an installment never paid gives no fortnight: it pauses when the plan ends", () => {
+    expect(
+      installmentsEnd({
+        ...base,
+        billed: 2,
+        latestPaid: false,
+        status: "canceled",
+        endedAt: T - WEEK,
+      })
+    ).toMatchObject({ early: true, pauseAt: T - WEEK });
   });
 });

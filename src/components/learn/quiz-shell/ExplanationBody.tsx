@@ -1,12 +1,14 @@
 "use client";
 import { useMemo } from "react";
-import type { StudentQuizQuestion } from "@/types/quiz";
+import type { ExplainedQuestion } from "@/lib/explanations/from-text";
 import MathText from "../MathText";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import { layoutExplanation, type ExplanationBlock } from "@/lib/quiz/explanation-layout";
 import styles from "./explanation.module.css";
 
 const t = (s: string) => raisePowers(s);
+
+type Question = Pick<ExplainedQuestion, "answer_choices">;
 
 /** TeX with no delimiters of its own (what a boxed answer holds), so it needs a pair. */
 const bareTex = (s: string) => /[\\^_{}]/.test(s) && !/\\\(|\$/.test(s);
@@ -16,12 +18,12 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The answer a block names, in words: a letter becomes its choice's words when the question has
  *  them ("A" → "Contrasting"); a typed answer stays as written. */
-function answerWords(q: StudentQuizQuestion, letter: string | undefined) {
+function answerWords(q: Question, letter: string | undefined) {
   if (!letter) return null;
   return q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? null;
 }
 
-function Block({ b, q }: { b: ExplanationBlock; q: StudentQuizQuestion }) {
+function Block({ b, q }: { b: ExplanationBlock; q: Question }) {
   switch (b.kind) {
     case "heading":
       return <h4 className={styles.heading}>{b.text}</h4>;
@@ -115,7 +117,7 @@ function Block({ b, q }: { b: ExplanationBlock; q: StudentQuizQuestion }) {
 }
 
 /** An explanation's text laid out in parts (explanation-layout.ts). */
-export function ExplanationBody({ q, text }: { q: StudentQuizQuestion; text: string }) {
+export function ExplanationBody({ q, text }: { q: Question; text: string }) {
   const blocks = useMemo(() => layoutExplanation(text), [text]);
   return (
     <div className={styles.body}>

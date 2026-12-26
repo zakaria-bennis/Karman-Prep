@@ -152,7 +152,7 @@ async function bankFrom(loaded: readonly Loaded[], options: LoadOptions): Promis
 export async function loadAdmittedBank(
   skillIds: readonly string[],
   maxDifficulty: number,
-  /** Core plans read only the Practice plan's fixed set (QuizAccess.practiceSet). */
+  /** Core plans read only the fixed set Free reads (QuizAccess.practiceSet). */
   practiceSet = false,
   /** Only these questions of each skill (a sampled pool, src/lib/play/server/pool72.ts). */
   onlyIds?: ReadonlyMap<string, readonly string[]>,

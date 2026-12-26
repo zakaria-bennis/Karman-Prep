@@ -1,7 +1,7 @@
 # Tutor affiliate plan and tutor homework
 
-A tutor (for example on Leland) pays $199 a month. They get one code. Up to 50
-students who join with it get the Practice plan free while the tutor's plan is
+A tutor (for example on Leland) pays $199 a month. They get one code. Up to 40
+students who join with it get Pro free while the tutor's plan is
 active, and the tutor can see their progress, assign work, manage the roster
 and remove a student.
 
@@ -51,6 +51,34 @@ One row in `public.tutor_homework` is one piece of work for one student:
 - Rows are never deleted; cancelling keeps history. Removing a student from a
   tutor's group cancels that tutor's open homework for them.
 
+## The status to the parents
+
+Written the way the founder writes his (2026-12-22). It is about one session (`tutor_own_sessions`, below), and
+the email is already there when the tutor opens it (`src/app/tutor/_portal/CodeStatus.tsx`):
+
+- With the tutor's Zoom connected, it is written once from the session's transcript, held to the student's own
+  record (`src/lib/tutor-portal/own-status.ts`, `status-ai.ts`, `status-check.ts`). It needs
+  `ANTHROPIC_API_KEY` and costs a few cents. There is no second try: the tutor edits it.
+- Otherwise it is drafted from the record alone: the last exam with both halves, what is improving, what is weak,
+  the homework done and the homework being set (`code-status.ts`, `status-facts.ts`, `status.ts`; how each skill
+  is taught is in `methods.ts`). The tutor says what they taught.
+
+Send sets the homework, then emails the parents from Karman's sender with the tutor's name on it and the
+tutor's address to reply to (`code-status-actions.ts`). The address is typed once and kept on
+`tutor_affiliate_redemptions.parent_email`. The tutor can also open it in their own email or copy it. What went
+out is kept in `parent_session_notes`, so it shows under Statuses.
+
+## Their own sessions
+
+`tutor_own_sessions` (migration 20261222209300) keeps when an outside tutor meets each student. They are never
+`bookings`, which are paid Karman hours. The tutor adds one, or one a week until the student's SAT, on Schedule or
+on the student's page (`OwnSession.tsx`, `own-session-actions.ts`, `src/lib/tutor-portal/own-sessions.ts`). Both
+see it with its link: the student on Homework. The link is a Zoom meeting when the tutor's Zoom is connected, else
+the personal link they saved in Account.
+
+Connecting Zoom is offered to outside tutors only when `ZOOM_APP_PUBLISHED=on`: until Zoom has reviewed and
+published Karman's app, only people in Karman's own Zoom account can use it.
+
 ## Rights (`service.ts`)
 
 `resolveAffiliateManagement(deps, { actorClerkId, studentClerkId })` is the one
@@ -65,6 +93,6 @@ submitted one or an admin's impersonation target.
 - Rules (pure, tested): `rules.ts`, `service.ts`, `homework.ts` (skill levels come from `src/lib/levels/rules.ts`)
 - Database: `store.ts`, `homework-store.ts`, `plan-bridge.ts`, `progress.ts`
 - Server actions: `src/app/tutor/affiliate-actions.ts`, `src/app/join/actions.ts`
-- Screens: the tutor portal (`src/app/tutor/_portal/`: Students and Code), `/join`, `/join/[code]`,
+- Screens: the tutor portal (`src/app/tutor/_portal/`: Today, Students, Schedule, Homework, Statuses and Code), `/join`, `/join/[code]`,
   `/tutors/welcome`. Seats: 40 since 2026-11-30 (`TUTOR_AFFILIATE_PLAN.maxStudents`).
 - Local test data: `supabase/seeds/overnight/tutor-affiliate.sql`

@@ -1,21 +1,32 @@
-// One class's page: who is in it, every live class with who came, the class's homework, and a
-// glance at each student. The caller has checked leadsClass first.
+// One class's page: who is in it, every live class with who came, the class's homework with who has
+// done it, what the class still misses and who, and a glance at each student. The caller has checked leadsClass first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadStudentSummary } from "@/lib/portal/student-summary";
-import { dayKey } from "@/lib/student/streak";
-import { between } from "@/lib/portal/progress";
-import { classMissed, spread, startPlan, type ClassSkill, type PlanItem } from "./brief";
-import { glance, people } from "./load";
-import type { BriefAnswer } from "./rules";
+import type { ExamResult } from "@/lib/exams/result";
+import { scoredResult } from "@/lib/exams/scored-result";
+import { spread, startPlan, type PlanItem } from "./brief";
+import { classFindings, names, type ClassFinding, type SkillFinding } from "./findings";
+import { classMembersFindings } from "./findings-server";
+import { finishedAt } from "./homework-done";
+import { attendanceOf, glance, people } from "./load";
+import { allPages } from "./paged";
 import type { RosterStudent } from "./types";
+
+/** Homework set for the class: one row for each thing set on one day, with who has done it. */
+export interface ClassWork {
+  title: string;
+  dueOn: string | null;
+  done: number;
+  of: number;
+}
 
 export interface ClassView {
   id: string;
   name: string;
   status: string;
-  members: (RosterStudent & { absent: number; present: number })[];
+  /** `needs`: what to teach this student first. */
+  members: (RosterStudent & { absent: number; present: number; needs: SkillFinding | null })[];
   sessions: {
     id: string;
     start: string;
@@ -25,17 +36,17 @@ export interface ClassView {
     /** users.id to present (true) or absent (false); unmarked students are missing. */
     marks: Record<string, boolean>;
   }[];
-  homework: { id: string; title: string; dueAt: string | null }[];
-  /** The skills the class missed most since the last class, by how many students missed each. */
-  missed: ClassSkill[];
+  work: ClassWork[];
+  /** The skills the most students still miss, with who. */
+  teach: ClassFinding[];
   /** Each student's latest full-length exam, low to high. */
   spread: ReturnType<typeof spread>;
-  /** "Teach today" for the class. */
+  /** "Next lesson" for the class. */
   plan: PlanItem[];
 }
 
-/** Most students a class brief reads one by one (each read is the student portal's own loader). */
-const BRIEF_MAX = 30;
+/** Homework older than this has left the class's page. */
+const WORK_DAYS = 30;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -60,7 +71,7 @@ export async function loadClassView(
     .eq("id", cohortId)
     .maybeSingle();
   if (!cohort) return null;
-  const [members, sessions, homework] = await Promise.all([
+  const [members, sessions, needs] = await Promise.all([
     rows<{ user_id: string }>(
       d.from("cohort_members").select("user_id").eq("cohort_id", cohortId).is("left_at", null)
     ),
@@ -78,26 +89,9 @@ export async function loadClassView(
         .neq("status", "cancelled")
         .order("scheduled_start")
     ),
-    rows<{ id: string; title: string; due_at: string | null }>(
-      d
-        .from("cohort_homework")
-        .select("id, title, due_at")
-        .eq("cohort_id", cohortId)
-        .order("assigned_at", { ascending: false })
-        .limit(30)
-    ),
+    classMembersFindings(cohortId).catch(() => []),
   ]);
-  const marks = sessions.length
-    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
-        d
-          .from("class_attendance")
-          .select("session_id, student_user_id, present")
-          .in(
-            "session_id",
-            sessions.map((s) => s.id)
-          )
-      )
-    : [];
+  const marks = await attendanceOf(sessions.map((s) => s.id));
   const absent = new Map<string, number>();
   const present = new Map<string, number>();
   for (const m of marks) {
@@ -114,36 +108,39 @@ export async function loadClassView(
     absent,
     new Map()
   );
-  // the class's brief: every student's answers since the last class, and their latest exam
-  const lastClass = sessions.filter((x) => Date.parse(x.scheduled_end) <= nowMs).at(-1);
-  const today = dayKey(nowMs);
-  const summaries = await Promise.all(
-    roster.slice(0, BRIEF_MAX).map((r) => loadStudentSummary(r.clerkId).catch(() => null))
+  const clerkIds = roster.map((r) => r.clerkId);
+  const teach = classFindings(
+    needs.map((n) => ({ first: n.first, teach: n.findings?.teach ?? [] }))
   );
-  const answers: BriefAnswer[][] = summaries.map((sum) => {
-    if (!sum) return [];
-    const st = sum.data.student;
-    const from = lastClass
-      ? st.days - between(dayKey(lastClass.scheduled_start), today)
-      : st.days - 14;
-    return (st.sittings ?? [])
-      .filter((x) => x.day >= from)
-      .flatMap((x) =>
-        x.asked.map((q) => ({
-          id: q.id,
-          day: x.day,
-          skill: q.skill,
-          right: q.right,
-          flagged: q.flagged,
-          seconds: q.seconds,
-        }))
-      );
+  const [exams, work] = await Promise.all([
+    allPages<{ student_id: string; completed_at: string; result: ExamResult | null }>((from, to) =>
+      d
+        .from("exam_sittings")
+        .select("student_id, completed_at, result")
+        .in("student_id", clerkIds)
+        .not("completed_at", "is", null)
+        .order("completed_at", { ascending: false })
+        .range(from, to)
+    ),
+    classWork(roster, nowMs),
+  ]);
+  const totals = roster.flatMap((r) => {
+    const last = exams.find((x) => x.student_id === r.clerkId && x.result);
+    const result =
+      last &&
+      scoredResult(last.result, {
+        form: last.result?.form ?? null,
+        at: last.completed_at,
+        where: "tutor",
+      });
+    return result ? [{ name: r.first, total: result.total }] : [];
   });
-  const missed = classMissed(answers, -Infinity);
-  const saved = await rows<{ items: PlanItem[] }>(
+  // a plan saved before the last class was for that class: the next one starts fresh
+  const lastClass = sessions.filter((x) => Date.parse(x.scheduled_end) <= nowMs).at(-1);
+  const saved = await rows<{ items: PlanItem[]; updated_at: string }>(
     d
       .from("tutor_session_plans")
-      .select("items")
+      .select("items, updated_at")
       .eq("tutor_user_id", tutorUserId)
       .eq("cohort_id", cohortId)
       .limit(1)
@@ -157,6 +154,7 @@ export async function loadClassView(
       ...r,
       absent: absent.get(r.id) ?? 0,
       present: present.get(r.id) ?? 0,
+      needs: needs.find((n) => n.clerkId === r.clerkId)?.findings?.teach[0] ?? null,
     })),
     sessions: sessions.map((s) => ({
       id: s.id,
@@ -168,19 +166,70 @@ export async function loadClassView(
         marks.filter((m) => m.session_id === s.id).map((m) => [m.student_user_id, m.present])
       ),
     })),
-    homework: homework.map((h) => ({ id: h.id, title: h.title, dueAt: h.due_at })),
-    missed,
-    spread: spread(
-      summaries.flatMap((sum, i) =>
-        sum?.lastExam ? [{ name: roster[i].first, total: sum.lastExam.total }] : []
-      )
-    ),
+    work,
+    teach,
+    spread: spread(totals),
     plan: startPlan(
-      saved[0]?.items ?? null,
-      missed.slice(0, 3).map((m) => ({
-        skill: m.skill,
-        why: `${m.students} ${m.students === 1 ? "student" : "students"} missed it`,
-      }))
+      saved[0] && (!lastClass || saved[0].updated_at > lastClass.scheduled_start)
+        ? saved[0].items
+        : null,
+      teach.slice(0, 3).map((x) => ({ skill: x.name, why: names(x.who) }))
     ),
   };
+}
+
+/** What was set for the class, the newest first: one row for the same thing with the same day due. */
+async function classWork(roster: RosterStudent[], nowMs: number): Promise<ClassWork[]> {
+  if (roster.length === 0) return [];
+  const d = db();
+  const since = new Date(nowMs - WORK_DAYS * 86_400_000).toISOString();
+  const [set, runs] = await Promise.all([
+    allPages<{
+      student_user_id: string;
+      title: string;
+      kind: string;
+      target_id: string | null;
+      due_on: string | null;
+      status: string;
+      created_at: string;
+    }>((from, to) =>
+      d
+        .from("tutor_homework")
+        .select("student_user_id, title, kind, target_id, due_on, status, created_at")
+        .in(
+          "student_user_id",
+          roster.map((r) => r.id)
+        )
+        .neq("status", "cancelled")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .range(from, to)
+    ),
+    allPages<{ student_id: string; scope: string | null; completed_at: string | null }>(
+      (from, to) =>
+        d
+          .from("quiz_runs")
+          .select("student_id, scope, completed_at")
+          .in(
+            "student_id",
+            roster.map((r) => r.clerkId)
+          )
+          .like("scope", "set72:%")
+          .gte("completed_at", since)
+          .order("completed_at")
+          .range(from, to)
+    ),
+  ]);
+  const clerkOf = new Map(roster.map((r) => [r.id, r.clerkId]));
+  const by = new Map<string, ClassWork>();
+  for (const h of set) {
+    const key = `${h.title} ${h.due_on}`;
+    const w = by.get(key) ?? { title: h.title, dueOn: h.due_on, done: 0, of: 0 };
+    const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
+    w.of++;
+    if (h.status === "completed" || finishedAt(h, mine)) w.done++;
+    by.set(key, w);
+  }
+  // one student's own homework is on that student's page, not the class's
+  return [...by.values()].filter((w) => w.of > 1 || roster.length === 1).slice(0, 8);
 }

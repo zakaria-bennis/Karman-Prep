@@ -234,8 +234,11 @@ export function choices(
       t <= last &&
       !taken(t) &&
       !mine.some((s) => t < endOf(s) && t + STEP * MIN > s.start);
-    const fits = startsOn(day);
     const calendar = calendarOpen?.get(minutes);
+    // a real tutor's open times are all shown, at a quarter past or before 8 in the morning too
+    const end = addDays(d, 1).getTime();
+    const theirs = calendar ? [...calendar].filter((t) => t >= day && t < end) : [];
+    const fits = [...new Set([...startsOn(day), ...theirs])].sort((a, b) => a - b);
     const free = (t: number) => {
       // a real tutor's calendar says which starts have room for the whole session
       if (calendarOpen)
@@ -322,7 +325,7 @@ export interface Pick {
   skill: string;
   /** Reading and Writing, Math, how the test is taken (pacing), or a full-length exam's review. */
   subject: Subject;
-  /** 0 Not started, 1 Learning, 2 Understanding, 3 Proficient. Only a skill has a level. */
+  /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. Only a skill has a level. */
   level?: number;
   /** What is shown in place of a level. */
   value?: string;

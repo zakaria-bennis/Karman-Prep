@@ -3,7 +3,7 @@
 // Workshops in the Library (founder, 2026-11-16). They are live, opt-in sessions that come with Pro,
 // so Cohort and Private students have them too.
 //   WorkshopBanner     for Cohort and Private students, in each side of the Library, where Free,
-//                      Practice and Pro students have the Daily 10 and the challenge question (those
+//                      Pro students have the Daily 10 and the challenge question (those
 //                      two are on Homework for a taught student). It shows that side's next
 //                      workshop, says when it covers a skill the student is working on, and has the
 //                      button to sign up.

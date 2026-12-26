@@ -1,15 +1,16 @@
 "use client";
-// The classroom screen: the live landscape and nothing else around the content, no menu, set large.
+// The class board's frame: the live landscape and nothing else around the content, no menu, set large.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
+import { QUIET } from "./btn";
 import s from "./school.module.css";
 import b from "./boardPage.module.css";
 
@@ -24,10 +25,10 @@ export default function BoardFrame({ back, children }: { back: string; children:
       suppressHydrationWarning
     >
       <KeptModeScript />
-      <PortalFilm />
+      <PortalPlace />
       <main className={`${kitRoot} ${b.main}`}>
-        <Link href={back} className={b.exit}>
-          Done
+        <Link href={back} className={`${QUIET} ${b.exit}`}>
+          Close
         </Link>
         {children}
       </main>

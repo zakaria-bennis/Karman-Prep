@@ -4,6 +4,7 @@
 
 import Stripe from "stripe";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
+import { TERMS_EFFECTIVE } from "@/lib/marketing/offer";
 import { type CohortPayment } from "./cohort-installments";
 import {
   cohortInstallmentSpecs,
@@ -112,12 +113,22 @@ async function fetchCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> 
 /** The expiry every dated payment page gets (Unix seconds, from sale-window.ts pageExpiry): a seat
  *  or package page stops taking payment at its cutoff. None means Stripe's own 24 hours. */
 const expiry = (expiresAt?: number) => (expiresAt ? { expires_at: expiresAt } : {});
-/** A line above Stripe's Pay button (Stripe allows 1,200 characters). */
-const said = (notice?: string | null) =>
-  notice ? { custom_text: { submit: { message: notice.slice(0, 1200) } } } : {};
+/** Kept on every payment: which terms the buyer agreed to. The sentence is above Stripe's own Pay
+ *  button (said, below), or under ours (PayStage, reserve-copy.ts payPage.agree). */
+const AGREED = { terms: TERMS_EFFECTIVE } as const;
+const AGREE_LINE =
+  "By paying, you agree to Karman's Terms of Service (karmanprep.com/terms) and Privacy Policy (karmanprep.com/privacy).";
+/** The lines at Stripe's Pay button (Stripe allows 1,200 characters): what this payment ends, when it
+ *  ends something, then the terms. */
+const said = (notice?: string | null) => ({
+  custom_text: {
+    submit: { message: [notice, AGREE_LINE].filter(Boolean).join(" ").slice(0, 1200) },
+  },
+});
 
 export async function createCheckoutSession({
   customerId,
+  customerEmail,
   spec,
   userId,
   cohortId,
@@ -126,8 +137,15 @@ export async function createCheckoutSession({
   cancelUrl,
   expiresAt,
   notice,
+  trialDays,
 }: {
-  customerId: string;
+  /** The payer's Stripe customer. Left out for a parent paying from a student's link with no account of
+   *  their own (checkout/parent-pay.ts): Stripe makes one from the email they give it. */
+  customerId?: string;
+  /** Fills in that email when it is known. */
+  customerEmail?: string | null;
+  /** Free days before a renewing plan's first payment (PRO_TRIAL). */
+  trialDays?: number;
   spec: StripePriceSpec;
   userId: string;
   /** Said above Stripe's Pay button: a Pro plan this payment ends (endsOnPaymentLine). */
@@ -148,7 +166,13 @@ export async function createCheckoutSession({
   // $300 payments, two weeks apart, that the webhook schedules from the cohort's start.
   if (spec.planId === "cohort" && payment === "installments") {
     const deposit = await getCheckoutPrice(cohortInstallmentSpecs().deposit);
-    const metadata = { userId, planId: spec.planId, term: "installments", ...cohort };
+    const metadata = {
+      ...AGREED,
+      userId,
+      planId: spec.planId,
+      term: "installments",
+      ...cohort,
+    };
     return stripe.checkout.sessions.create({
       customer: customerId,
       mode: "payment",
@@ -168,9 +192,13 @@ export async function createCheckoutSession({
   }
 
   const price = await getCheckoutPrice(spec);
-  const metadata = { userId, planId: spec.planId, term: spec.term, ...cohort };
+  const metadata = { ...AGREED, userId, planId: spec.planId, term: spec.term, ...cohort };
   const shared: Stripe.Checkout.SessionCreateParams = {
-    customer: customerId,
+    ...(customerId
+      ? { customer: customerId }
+      : customerEmail
+        ? { customer_email: customerEmail }
+        : {}),
     payment_method_types: [...CARD_METHODS],
     line_items: [{ price: price.id, quantity: 1 }],
     success_url: successUrl,
@@ -185,7 +213,12 @@ export async function createCheckoutSession({
     return stripe.checkout.sessions.create({
       ...shared,
       mode: "subscription",
-      subscription_data: { metadata: { userId, planId: spec.planId, term: spec.term } },
+      // the way to pay is kept and nothing is charged until the free days are up
+      ...(trialDays ? { metadata: { ...metadata, trial: String(trialDays) } } : {}),
+      subscription_data: {
+        metadata: { ...AGREED, userId, planId: spec.planId, term: spec.term },
+        ...(trialDays ? { trial_period_days: trialDays } : {}),
+      },
     });
   }
   return stripe.checkout.sessions.create({
@@ -198,7 +231,7 @@ export async function createCheckoutSession({
     // The admin scholarship payout refunds the cohort price by cohort_id.
     payment_intent_data: {
       description: PLAN_NAMES[spec.planId],
-      metadata: { userId, planId: spec.planId, ...cohort },
+      metadata: { ...AGREED, userId, planId: spec.planId, ...cohort },
     },
   });
 }
@@ -243,6 +276,7 @@ export async function createReservationCheckoutSession({
   tap?: boolean;
 }) {
   const metadata = {
+    ...AGREED,
     reservationId,
     planId: "cohort",
     term: payment,
@@ -340,6 +374,7 @@ export async function createPlanPaySession({
 }) {
   const price = await getCheckoutPrice(spec);
   const metadata = {
+    ...AGREED,
     userId,
     planId: spec.planId,
     term: spec.term,
@@ -378,7 +413,7 @@ export async function createPlanPaySession({
     payment_intent_data: {
       ...(receiptEmail ? { receipt_email: receiptEmail } : {}),
       description: PLAN_NAMES[spec.planId],
-      metadata: { userId, planId: spec.planId, ...(buyerId ? { buyerId } : {}) },
+      metadata: { ...AGREED, userId, planId: spec.planId, ...(buyerId ? { buyerId } : {}) },
     },
   });
 }

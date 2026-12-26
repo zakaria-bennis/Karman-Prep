@@ -1,70 +1,106 @@
 /*
- * Classes: every class at a glance (its students, how many practiced this week, its code) and a new
- * class. Admins see every class of the school, with its teacher; a class with no teacher says so.
+ * Classes: each class as the students in it, a piece of glass for each class and a round one for each
+ * student, lit when they practiced this week, over the homework due next. How a class is doing is seen
+ * before a word is read.
+ * Admins see every class of the school with its teacher; a class with no teacher says so.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
-import { requireSchoolContext } from "@/lib/school/access";
+import { Empty, Panel, glass } from "@/components/portal-kit/kit";
 import { outOf } from "@/components/portal-kit/format";
-import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
-import { NewClass } from "../../_portal/Buttons";
-import { Art, Chevron, Head } from "../../_portal/bits";
-import { loadMine } from "../../_portal/load";
+import { requireSchoolContext } from "@/lib/school/access";
+import { NewClass } from "../../_portal/NewClass";
+import { Seats } from "../../_portal/Seats";
+import { Way } from "../../_portal/Way";
+import { Done, Head } from "../../_portal/bits";
+import { today } from "../../_portal/dates";
+import { loadMine, pieceOf } from "../../_portal/load";
+import c from "../../_portal/classes.module.css";
 import s from "../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Classes" };
 
 export default async function ClassesPage() {
   const ctx = await requireSchoolContext();
-  const read = await loadMine(ctx);
+  const now = new Date();
+  const day = today(now);
+  const read = await loadMine(ctx, now);
   const admin = ctx.role === "admin";
+  if (!read.classes.length)
+    return (
+      <div className={s.page}>
+        <Head title="Classes" />
+        <Panel label="Classes" className={s.hollow}>
+          <Empty title="No classes yet" action={<NewClass label="New class" />}>
+            Make one for each period. Each gets its own code.
+          </Empty>
+        </Panel>
+      </div>
+    );
   return (
     <div className={s.page}>
-      <Head title="Classes" actions={<NewClass />} />
-      <Panel label="Classes">
-        {read.classes.length ? (
-          <ul className={s.rows}>
-            {read.classes.map(({ cls, students }) => {
-              const n = students.length;
-              const went = students.filter((p) => p.week.answered > 0).length;
-              const sub = [
-                admin ? (cls.teacherName ?? "No teacher") : null,
-                n ? `${n} ${n === 1 ? "student" : "students"}` : "No students yet",
-              ]
-                .filter(Boolean)
-                .join(". ");
-              return (
-                <li key={cls.id}>
-                  <Link href={`/school/classes/${cls.id}`} className={`${s.row} ${s.plain}`}>
-                    <span className={s.rowText}>
-                      <b>{cls.name}</b>
-                      <small className={admin && !cls.teacherName ? s.late : undefined}>
-                        {sub}
-                      </small>
-                      {n > 0 && (
-                        <Meter value={went / n} label={`${outOf(went, n)} practiced this week`} />
+      <Head title="Classes" actions={<NewClass label="New class" />} />
+      <ul className={c.grid} data-few={read.classes.length < 3 || undefined}>
+        {read.classes.map((view) => {
+          const { cls, students, assignments } = view;
+          const n = students.length;
+          const went = students.filter((p) => p.week.answered > 0).length;
+          // the homework due soonest, as its piece shows it
+          const next = assignments.find((a) => a.due_on >= day);
+          const piece = next && pieceOf(next, view, now);
+          const stuck = students.filter((p) => p.need === "stuck").length;
+          return (
+            <li key={cls.id}>
+              <Way href={`/school/classes/${cls.id}`} className={`${glass} ${c.card}`}>
+                <span className={c.name}>
+                  <b>{cls.name}</b>
+                  {admin && (
+                    <small data-late={!cls.teacherName || undefined}>
+                      {cls.teacherName ?? "No teacher"}
+                    </small>
+                  )}
+                </span>
+                {n > 0 ? (
+                  <Seats
+                    people={students.map((p) => ({
+                      id: p.seatId,
+                      name: p.name,
+                      on: p.week.answered > 0,
+                    }))}
+                    label={`${outOf(went, n)} practiced this week`}
+                  />
+                ) : (
+                  <span className={c.code}>{cls.joinCode}</span>
+                )}
+                <span className={c.foot}>
+                  {n > 0 ? (
+                    <>
+                      <span>
+                        <b>{went}</b> of {n} practiced
+                      </span>
+                      {stuck > 0 && (
+                        <span>
+                          <b>{stuck}</b> stuck
+                        </span>
                       )}
+                    </>
+                  ) : (
+                    <span>No students yet</span>
+                  )}
+                </span>
+                {piece && (
+                  <span className={c.next} data-kind={piece.kind}>
+                    <span className={s.rowText}>
+                      <b>{piece.title}</b>
+                      <small>{piece.line}</small>
                     </span>
-                    <span className={s.rowEnd}>
-                      {n > 0 && `${outOf(went, n)} practiced`}
-                      <Chevron />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <>
-            <Empty art={<Art name="classes" />} title="No classes yet">
-              Make one for each period. Each gets its own join code.
-            </Empty>
-            <div className={s.center}>
-              <NewClass tone="ghost" label="Make a class" />
-            </div>
-          </>
-        )}
-      </Panel>
+                    <Done done={piece.done} of={piece.of} />
+                  </span>
+                )}
+              </Way>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

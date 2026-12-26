@@ -2,12 +2,10 @@
 // the list, their weak spots, and the exam to take next. Pure; read on the server by assign.ts.
 import { SKILLS72, isSkill72Id, skill72 } from "@/lib/skills/ids72";
 
-/** A skill offered as homework: one of the 72, with the student's level when it is one student's. */
+/** A skill offered as homework: one of the 72. */
 export interface AssignSkill {
   id: string;
   name: string;
-  /** 0 to 3 (src/components/portal-kit/levels.tsx); null for a whole class. */
-  level: number | null;
   /** A whole class: how many students have it as a weak spot. */
   students: number | null;
 }
@@ -65,7 +63,6 @@ export const WEAK_MAX = 5;
 export function weakSpots(input: {
   reinforce: readonly { skillId: string }[];
   weakest: readonly { skill: string }[];
-  levels: Readonly<Record<string, { level: number }>>;
   max?: number;
 }): AssignSkill[] {
   const ids: string[] = [];
@@ -74,10 +71,11 @@ export function weakSpots(input: {
     const found = SKILLS72.find((s) => s.name === w.skill);
     if (found) ids.push(found.id);
   }
-  return [...new Set(ids)].slice(0, input.max ?? WEAK_MAX).map((id) => {
-    const name = skill72(id)!.name;
-    return { id, name, level: input.levels[name]?.level ?? null, students: null };
-  });
+  return [...new Set(ids)].slice(0, input.max ?? WEAK_MAX).map((id) => ({
+    id,
+    name: skill72(id)!.name,
+    students: null,
+  }));
 }
 
 /** What the whole-class view shows, from its students. */
@@ -96,7 +94,7 @@ export function groupOf(
   const weak = [...count]
     .sort((a, b) => b[1] - a[1])
     .slice(0, WEAK_MAX)
-    .map(([id, n]) => ({ id, name: skill72(id)!.name, level: null, students: n }));
+    .map(([id, n]) => ({ id, name: skill72(id)!.name, students: n }));
   const anyone = new Set(students.flatMap((s) => s.taken));
   return {
     lastForm,

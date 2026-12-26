@@ -311,9 +311,10 @@ async function main() {
       "  ! scripts/seed-dev.mjs stopped early (error above). The overnight personas are seeded anyway."
     );
   // seed-dev adds four fake "DEV FIXTURE" questions for CI. The real bank is
-  // loaded here, so drop them: QA must never meet a fake question.
+  // loaded here, so drop them: QA must never meet a fake question. A copy with no real bank
+  // (a cloud session) keeps them with KEEP_FIXTURES=1, or there would be nothing to practice.
   const fixtures = await sb("quiz_questions?source_pdf=eq.dev-fixture&select=id");
-  if (fixtures.length > 0) {
+  if (fixtures.length > 0 && process.env.KEEP_FIXTURES !== "1") {
     const ids = fixtures.map((f) => f.id);
     // in batches: seed-dev now adds fixtures for every skill, and one list of them all makes an
     // address too long for the server (414)

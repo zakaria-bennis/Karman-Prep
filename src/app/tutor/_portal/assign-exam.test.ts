@@ -107,11 +107,15 @@ describe("an exam for one student", () => {
   });
 
   it("refuses an exam beyond the student's plan", async () => {
-    vi.mocked(getPlan).mockResolvedValue({
-      planId: "practice",
-      entitlements: PLAN_ENTITLEMENTS.practice,
-    } as Awaited<ReturnType<typeof getPlan>>);
-    expect(await ask(5)).toMatchObject({ ok: true });
+    const on = (planId: "practice" | "free") =>
+      vi.mocked(getPlan).mockResolvedValue({
+        planId,
+        entitlements: PLAN_ENTITLEMENTS[planId],
+      } as Awaited<ReturnType<typeof getPlan>>);
+    // Pro from a tutor's code opens them all (founder, 2026-12-22); Free has only the placement exam
+    on("practice");
+    expect(await ask(6)).toMatchObject({ ok: true });
+    on("free");
     expect(await ask(6)).toEqual({ ok: false, error: "Leo's plan doesn't include Exam 6." });
   });
 

@@ -117,7 +117,8 @@ export async function GET(request: Request) {
     .limit(1)
     .maybeSingle();
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[source-pdf] lookup failed:", error.message);
+    return NextResponse.json({ error: "That file could not be looked up." }, { status: 500 });
   }
   if (!data || !data.pdf_storage_path) {
     return NextResponse.json(

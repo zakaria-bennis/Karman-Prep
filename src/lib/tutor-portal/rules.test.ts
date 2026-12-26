@@ -84,7 +84,7 @@ describe("buildBrief", () => {
   });
   it("plans what was promised, then the most missed, then the exam, three at most", () => {
     expect(brief.focus).toEqual([
-      { skill: "Circles", why: "Promised last time" },
+      { skill: "Circles", why: "Planned last time" },
       { skill: "Boundaries", why: "Missed 2 of 3" },
       { skill: "Ratios", why: "Cost 30 points on the exam" },
     ]);

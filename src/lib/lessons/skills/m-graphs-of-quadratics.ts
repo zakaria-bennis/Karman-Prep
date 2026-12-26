@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-graphs-of-quadratics",
-  tests:
-    "Reading a parabola's vertex, intercepts and maximum or minimum from its equation or graph, and matching the three forms to what they show.",
   spot: "A quadratic function or its graph, and the words vertex, maximum, minimum, x-intercept, y-intercept or axis of symmetry.",
-  idea: [
-    "The graph of a quadratic is a parabola. It opens up when $a > 0$ and down when $a < 0$. Its turning point is the **vertex**, the lowest or highest point.",
-    "Each form shows one thing at a glance. **Vertex form** shows the vertex. **Factored form** shows the x-intercepts. **Standard form** shows the y-intercept.",
-    "The vertex sits halfway between the x-intercepts. From standard form, it is at $x = -\\frac{b}{2a}$.",
-  ],
   rules: [
     "$y = a(x - h)^2 + k$: vertex $(h, k)$",
     "$y = a(x - p)(x - q)$: x-intercepts $p$ and $q$",
@@ -22,11 +15,11 @@ const lesson: Lesson = {
     y: [-6, 8],
     draw: [
       { vertical: 3, label: "x = 3", tone: "ink", dashed: true },
-      { parabola: [1, 3, -4], label: "y = (x - 1)(x - 5)", tone: "warm" },
+      { parabola: [1, 3, -4], label: "y = (x − 1)(x − 5)", tone: "warm" },
       { point: [1, 0], label: "(1, 0)", tone: "blue" },
       { point: [5, 0], label: "(5, 0)", tone: "blue" },
       { point: [0, 5], label: "(0, 5)", tone: "gold" },
-      { point: [3, -4], label: "vertex (3, -4)", tone: "green" },
+      { point: [3, -4], label: "vertex (3, −4)", tone: "green" },
     ],
   },
   strategy: {
@@ -39,62 +32,29 @@ const lesson: Lesson = {
       "Answer what is asked: a maximum or minimum is the y-value.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Maximum value",
-      problem:
-        "The function $f$ is defined by $f(x) = -3x^2 + 18x - 20$. What is the maximum value of $f$?",
-      steps: [
-        { say: "Here $a = -3$, so the parabola opens down. Its vertex is the highest point." },
-        {
-          say: "The form is standard, so find the vertex's x-value.",
-          show: "$x = -\\frac{18}{2(-3)} = 3$",
-        },
-        {
-          say: "Plug in 3 to get the y-value.",
-          show: "$f(3) = -3(9) + 18(3) - 20 = -27 + 54 - 20 = 7$",
-        },
-        { say: "The maximum value is the y-value, 7. The 3 only says where it happens." },
-      ],
-      answer: "$7$",
-      checkIn: {
-        text: "The function $f$ is defined by $f(x) = -2x^2 + 12x - 5$. What is the maximum value of $f$?",
-        choices: ["$13$", "$3$", "$-5$", "$6$"],
-        right: 0,
-        why: "The parabola opens down, so the vertex is the top. Its x-value is $-\\frac{12}{2(-2)} = 3$, and $f(3) = -18 + 36 - 5 = 13$. 3 is the **Where, not what** trap: it only says where the maximum happens.",
-        twin: {
-          text: "The function $f$ is defined by $f(x) = -x^2 + 10x - 9$. What is the maximum value of $f$?",
-          choices: ["$5$", "$-9$", "$16$", "$10$"],
-          right: 2,
-          why: "The parabola opens down, so the vertex is the top. Its x-value is $-\\frac{10}{2(-1)} = 5$, and $f(5) = -25 + 50 - 9 = 16$. 5 is the **Where, not what** trap: it only says where the maximum happens.",
-        },
+      text: "The function $f$ is defined by $f(x) = -2x^2 + 12x - 5$. What is the maximum value of $f$?",
+      choices: ["$13$", "$3$", "$-5$", "$6$"],
+      right: 0,
+      why: "The parabola opens down, so the vertex is the top. Its x-value is $-\\frac{12}{2(-2)} = 3$, and $f(3) = -18 + 36 - 5 = 13$. 3 is the **Where, not what** trap: it only says where the maximum happens.",
+      twin: {
+        text: "The function $f$ is defined by $f(x) = -x^2 + 10x - 9$. What is the maximum value of $f$?",
+        choices: ["$5$", "$-9$", "$16$", "$10$"],
+        right: 2,
+        why: "The parabola opens down, so the vertex is the top. Its x-value is $-\\frac{10}{2(-1)} = 5$, and $f(5) = -25 + 50 - 9 = 16$. 5 is the **Where, not what** trap: it only says where the maximum happens.",
       },
     },
     {
-      title: "From intercepts",
-      problem:
-        "The graph of $y = 2(x + 1)(x - 7)$ is a parabola. What is the y-coordinate of its vertex?",
-      steps: [
-        {
-          say: "Factored form shows the x-intercepts. The sign inside flips.",
-          show: "$x = -1 \\text{ and } x = 7$",
-        },
-        { say: "The vertex is halfway between them.", show: "$x = \\frac{-1 + 7}{2} = 3$" },
-        { say: "Plug in 3 to get the y-value.", show: "$y = 2(3 + 1)(3 - 7) = 2(4)(-4) = -32$" },
-      ],
-      answer: "$-32$",
-      tryFrom: 1,
-      checkIn: {
-        text: "The graph of $y = 3(x + 2)(x - 4)$ is a parabola. What is the y-coordinate of its vertex?",
-        choices: ["$1$", "$-27$", "$-9$", "$-15$"],
-        right: 1,
-        why: "The graph crosses at $x = -2$ and $x = 4$, so the vertex is halfway, at $x = 1$. Then $y = 3(1 + 2)(1 - 4) = 3(3)(-3) = -27$. 1 is only the vertex's x-value, the **Where, not what** trap.",
-        twin: {
-          text: "The graph of $y = 2(x + 5)(x - 1)$ is a parabola. What is the y-coordinate of its vertex?",
-          choices: ["$-2$", "$-9$", "$14$", "$-18$"],
-          right: 3,
-          why: "The graph crosses at $x = -5$ and $x = 1$, so the vertex is halfway, at $x = -2$. Then $y = 2(-2 + 5)(-2 - 1) = 2(3)(-3) = -18$. $-2$ is only the vertex's x-value, the **Where, not what** trap.",
-        },
+      text: "The graph of $y = 3(x + 2)(x - 4)$ is a parabola. What is the y-coordinate of its vertex?",
+      choices: ["$1$", "$-27$", "$-9$", "$-15$"],
+      right: 1,
+      why: "The graph crosses at $x = -2$ and $x = 4$, so the vertex is halfway, at $x = 1$. Then $y = 3(1 + 2)(1 - 4) = 3(3)(-3) = -27$. 1 is only the vertex's x-value, the **Where, not what** trap.",
+      twin: {
+        text: "The graph of $y = 2(x + 5)(x - 1)$ is a parabola. What is the y-coordinate of its vertex?",
+        choices: ["$-2$", "$-9$", "$14$", "$-18$"],
+        right: 3,
+        why: "The graph crosses at $x = -5$ and $x = 1$, so the vertex is halfway, at $x = -2$. Then $y = 2(-2 + 5)(-2 - 1) = 2(3)(-3) = -18$. $-2$ is only the vertex's x-value, the **Where, not what** trap.",
       },
     },
   ],
@@ -122,12 +82,6 @@ const lesson: Lesson = {
     ],
     type: ["f(x) = -3x^2 + 18x - 20"],
     note: "The top dot reads (3, 7), so the maximum is 7. In vertex form you can read $(h, k)$ by hand faster than you can type.",
-  },
-  check: {
-    text: "What are the coordinates of the vertex of the graph of $y = x^2 - 8x + 12$?",
-    choices: ["$(-4, 60)$", "$(0, 12)$", "$(4, -4)$", "$(6, 0)$"],
-    right: 2,
-    why: "The vertex is at $x = -\\frac{-8}{2(1)} = 4$, and $y = 16 - 32 + 12 = -4$, so it is $(4, -4)$. $(-4, 60)$ drops the minus in $-\\frac{b}{2a}$. $(0, 12)$ is the y-intercept, and $(6, 0)$ is one of the x-intercepts, since $x^2 - 8x + 12 = (x - 2)(x - 6)$.",
   },
   quiz: [
     {

@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-units-and-conversions",
-  tests:
-    "Changing a measurement from one unit to another, including rates such as speed and density.",
   spot: "Two different units in one question, such as feet and miles, or a rate like miles per hour, grams per cubic centimeter or dollars per pound.",
-  idea: [
-    "A **conversion factor** is a fraction equal to 1, like $\\frac{12 \\text{ in}}{1 \\text{ ft}}$. Multiplying by it changes the units, not the amount.",
-    "Write the units on every number, and set each factor so the unit you want to lose sits on the opposite side. Then it **cancels**.",
-    "A **rate** has a top unit and a bottom unit, like feet per second, so convert each one in turn. Density is mass over volume, and speed is distance over time.",
-  ],
   rules: [
     "1 mile = 5,280 feet",
     "1 hour = 3,600 seconds",
@@ -34,67 +27,29 @@ const lesson: Lesson = {
       "Multiply the tops, then divide by the bottoms.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Speed",
-      problem:
-        "A runner moves at 22 feet per second. What is this speed in miles per hour? (1 mile = 5,280 feet)",
-      steps: [
-        { say: "Write the rate with its units.", show: "$\\frac{22 \\text{ ft}}{1 \\text{ s}}$" },
-        {
-          say: "Seconds are on the bottom, so use a factor with seconds on top. They cancel.",
-          show: "$\\frac{22 \\text{ ft}}{1 \\text{ s}} \\cdot \\frac{3600 \\text{ s}}{1 \\text{ hr}} = \\frac{79{,}200 \\text{ ft}}{1 \\text{ hr}}$",
-        },
-        {
-          say: "Feet are on top, so use a factor with feet on the bottom.",
-          show: "$\\frac{79{,}200 \\text{ ft}}{1 \\text{ hr}} \\cdot \\frac{1 \\text{ mi}}{5280 \\text{ ft}} = 15 \\text{ mi/hr}$",
-        },
-      ],
-      answer: "$15$ miles per hour",
-      checkIn: {
-        text: "A cyclist moves at 44 feet per second. What is this speed in miles per hour? (1 mile = 5,280 feet)",
-        choices: ["$0.5$", "$158400$", "$\\frac{1}{120}$", "$30$"],
-        right: 3,
-        why: "Change seconds to hours, then feet to miles: $44 \\cdot 3600 = 158{,}400$ feet per hour, and $158{,}400 \\div 5280 = 30$. 0.5 uses 60 seconds in an hour, but an hour has 3,600. $\\frac{1}{120}$ is miles per second, the **Half a rate** trap.",
-        twin: {
-          text: "A car moves at 66 feet per second. What is this speed in miles per hour? (1 mile = 5,280 feet)",
-          choices: ["$0.75$", "$45$", "$237600$", "$\\frac{1}{80}$"],
-          right: 1,
-          why: "Change seconds to hours, then feet to miles: $66 \\cdot 3600 = 237{,}600$ feet per hour, and $237{,}600 \\div 5280 = 45$. 0.75 uses 60 seconds in an hour, but an hour has 3,600. $\\frac{1}{80}$ is miles per second, the **Half a rate** trap.",
-        },
+      text: "A cyclist moves at 44 feet per second. What is this speed in miles per hour? (1 mile = 5,280 feet)",
+      choices: ["$0.5$", "$158400$", "$\\frac{1}{120}$", "$30$"],
+      right: 3,
+      why: "Change seconds to hours, then feet to miles: $44 \\cdot 3600 = 158{,}400$ feet per hour, and $158{,}400 \\div 5280 = 30$. 0.5 uses 60 seconds in an hour, but an hour has 3,600. $\\frac{1}{120}$ is miles per second, the **Half a rate** trap.",
+      twin: {
+        text: "A car moves at 66 feet per second. What is this speed in miles per hour? (1 mile = 5,280 feet)",
+        choices: ["$0.75$", "$45$", "$237600$", "$\\frac{1}{80}$"],
+        right: 1,
+        why: "Change seconds to hours, then feet to miles: $66 \\cdot 3600 = 237{,}600$ feet per hour, and $237{,}600 \\div 5280 = 45$. 0.75 uses 60 seconds in an hour, but an hour has 3,600. $\\frac{1}{80}$ is miles per second, the **Half a rate** trap.",
       },
     },
     {
-      title: "Density",
-      problem:
-        "A block of metal has a mass of 540 grams and a volume of 0.2 liters. What is its density in grams per cubic centimeter? (1 liter = 1,000 cubic centimeters)",
-      steps: [
-        {
-          say: "The answer needs cubic centimeters, so change the volume first.",
-          show: "$0.2 \\text{ L} \\cdot \\frac{1000 \\text{ cm}^3}{1 \\text{ L}} = 200 \\text{ cm}^3$",
-        },
-        {
-          say: "Density is mass over volume.",
-          show: "$\\frac{540 \\text{ g}}{200 \\text{ cm}^3}$",
-        },
-        {
-          say: "Divide. The units left are grams per cubic centimeter.",
-          show: "$2.7 \\text{ g/cm}^3$",
-        },
-      ],
-      answer: "$2.7$ grams per cubic centimeter",
-      tryFrom: 1,
-      checkIn: {
-        text: "A stone has a mass of 750 grams and a volume of 0.3 liters. What is its density in grams per cubic centimeter? (1 liter = 1,000 cubic centimeters)",
-        choices: ["$2.5$", "$2500$", "$0.4$", "$225$"],
-        right: 0,
-        why: "Change the volume first: $0.3 \\cdot 1000 = 300$ cubic centimeters. Density is mass over volume: $\\frac{750}{300} = 2.5$. 2500 is grams per liter, the **Half a rate** trap: it never changes the liters.",
-        twin: {
-          text: "A block of wood has a mass of 960 grams and a volume of 0.4 liters. What is its density in grams per cubic centimeter? (1 liter = 1,000 cubic centimeters)",
-          choices: ["$2400$", "$\\frac{5}{12}$", "$2.4$", "$384$"],
-          right: 2,
-          why: "Change the volume first: $0.4 \\cdot 1000 = 400$ cubic centimeters. Density is mass over volume: $\\frac{960}{400} = 2.4$. 2400 is grams per liter, the **Half a rate** trap: it never changes the liters.",
-        },
+      text: "A stone has a mass of 750 grams and a volume of 0.3 liters. What is its density in grams per cubic centimeter? (1 liter = 1,000 cubic centimeters)",
+      choices: ["$2.5$", "$2500$", "$0.4$", "$225$"],
+      right: 0,
+      why: "Change the volume first: $0.3 \\cdot 1000 = 300$ cubic centimeters. Density is mass over volume: $\\frac{750}{300} = 2.5$. 2500 is grams per liter, the **Half a rate** trap: it never changes the liters.",
+      twin: {
+        text: "A block of wood has a mass of 960 grams and a volume of 0.4 liters. What is its density in grams per cubic centimeter? (1 liter = 1,000 cubic centimeters)",
+        choices: ["$2400$", "$\\frac{5}{12}$", "$2.4$", "$384$"],
+        right: 2,
+        why: "Change the volume first: $0.4 \\cdot 1000 = 400$ cubic centimeters. Density is mass over volume: $\\frac{960}{400} = 2.4$. 2400 is grams per liter, the **Half a rate** trap: it never changes the liters.",
       },
     },
   ],
@@ -122,12 +77,6 @@ const lesson: Lesson = {
     ],
     type: ["22*3600/5280"],
     note: "The screen shows 15. The setup is the real work; the calculator only does the arithmetic, which helps with big numbers like 5,280 and 3,600.",
-  },
-  check: {
-    text: "A rug has an area of 6 square feet. What is its area in square inches? (1 foot = 12 inches)",
-    choices: ["$0.5$", "$72$", "$144$", "$864$"],
-    right: 3,
-    why: "Each square foot is 12 inches by 12 inches, so it holds $12 \\cdot 12 = 144$ square inches. Then $6 \\cdot 144 = 864$. $72$ is the **Squared units** trap: it multiplies by 12 only once. $144$ is just one square foot, and $0.5$ divides by 12 instead of multiplying.",
   },
   quiz: [
     {

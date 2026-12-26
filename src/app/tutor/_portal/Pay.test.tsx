@@ -4,7 +4,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const calls = vi.hoisted(() => ({ payOut: vi.fn() }));
+const calls = vi.hoisted(() => ({ payOut: vi.fn(), bank: true }));
+const row = (id: string, step: string) => ({
+  id,
+  bookingId: step === "status" ? id : null,
+  who: "Ana Reyes",
+  start: "2026-12-15T20:00:00Z",
+  hours: 2,
+  amount: 70,
+  step,
+});
 vi.mock("./payout-actions", () => ({ actionPayOut: calls.payOut }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
@@ -14,21 +23,27 @@ vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => ({
     readOnly: false,
-    pay: { months: [{ month: "2026-12", hours: 2, sessions: 2, amount: 70 }], ready: 70, rate: 35 },
+    setup: { calendar: true, payouts: calls.bank },
+    pay: { rate: 35, rows: [row("s1", "ready"), row("b1", "status")] },
   }),
 }));
 
 import Pay from "./Pay";
 
-beforeEach(() => vi.clearAllMocks());
+const go = vi.fn();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  calls.bank = true;
+});
 afterEach(cleanup);
 
 describe("Pay out", () => {
   it("tells a tutor with no bank why the payout was refused", async () => {
     calls.payOut.mockResolvedValue({ ok: false, code: "not_onboarded" });
-    render(<Pay />);
+    render(<Pay onGo={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Set up payouts in Account first.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Set up payouts in Account first.");
   });
 
   it("says when a payout arrives, as a sentence", async () => {
@@ -36,7 +51,7 @@ describe("Pay out", () => {
       ok: true,
       value: { net_amount: 70, arrival_estimate: "in 1 to 2 business days" },
     });
-    render(<Pay />);
+    render(<Pay onGo={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "$70 is on its way. It arrives in 1 to 2 business days."
@@ -45,10 +60,28 @@ describe("Pay out", () => {
 
   it("falls back to plain words when the call itself fails", async () => {
     calls.payOut.mockRejectedValue(new Error("network"));
-    render(<Pay />);
+    render(<Pay onGo={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "The payout didn't go through. Try again later."
     );
+  });
+});
+
+describe("Each session", () => {
+  it("opens the status that makes its pay, and says the rest is ready", () => {
+    render(<Pay onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: /Ana Reyes.*Send status/ }));
+    expect(go).toHaveBeenCalledWith({ page: "chat", view: "statuses", status: "b1" });
+    // the owed one is not in what can be paid out
+    expect(screen.getByRole("region", { name: "Ready" })).toHaveTextContent("$70");
+  });
+
+  it("sends a tutor with no bank to set one up, instead of a payout that is refused", () => {
+    calls.bank = false;
+    render(<Pay onGo={go} />);
+    expect(screen.queryByRole("button", { name: "Pay out" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
+    expect(go).toHaveBeenCalledWith({ page: "account" });
   });
 });

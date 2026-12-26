@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-area-and-perimeter",
-  tests:
-    "Finding the area or perimeter of flat shapes, including shapes built from rectangles, triangles and parts of circles, or working back to a missing side.",
   spot: "A drawn shape with side lengths, often a garden, room, window or frame, and the words area, perimeter, fencing, border or tile.",
-  idea: [
-    "**Area** is the space inside, in square units. **Perimeter** is the distance around the outside, in plain units.",
-    "Split a **composite** shape into simple pieces: rectangles, triangles and half circles. Add their areas, or subtract a piece that is cut out.",
-    "For perimeter, walk the **outside edge** only. A side where two pieces meet is inside the shape, so it does not count.",
-  ],
   rules: [
     "Rectangle: $A = lw$",
     "Triangle: $A = \\frac{1}{2}bh$",
@@ -26,71 +19,29 @@ const lesson: Lesson = {
       "Halve any diameter before you use a circle formula.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Window area",
-      problem:
-        "A window is a rectangle 8 feet wide and 5 feet tall with a half circle on top. The half circle's diameter is the rectangle's top side. What is the area of the window, in square feet?",
-      figure: { kind: "shape", shape: "rect-with-semicircle", labels: ["8", "5"] },
-      steps: [
-        {
-          say: "Split it into a rectangle and a half circle. The diameter is 8, so the radius is half of it.",
-          show: "$r = \\frac{8}{2} = 4$",
-        },
-        { say: "Find the rectangle's area.", show: "$8 \\times 5 = 40$" },
-        {
-          say: "Find the half circle's area: half of $\\pi r^2$.",
-          show: "$\\frac{1}{2}\\pi (4)^2 = 8\\pi$",
-        },
-        { say: "Add the two pieces.", show: "$40 + 8\\pi$" },
-      ],
-      answer: "$40 + 8\\pi$",
-      checkIn: {
-        text: "A window is a rectangle 12 feet wide and 7 feet tall with a half circle on top. The half circle's diameter is the rectangle's top side. What is the area of the window, in square feet?",
-        choices: ["$84 + 18\\pi$", "$84 + 72\\pi$", "$84 + 36\\pi$", "$26 + 6\\pi$"],
-        right: 0,
-        why: "The radius is half of 12, which is 6, so the half circle is $\\frac{1}{2}\\pi (6)^2 = 18\\pi$. The rectangle is $12 \\times 7 = 84$. $84 + 72\\pi$ is the **Diameter for radius** trap: it uses 12 as the radius.",
-        twin: {
-          text: "A window is a rectangle 4 feet wide and 9 feet tall with a half circle on top. The half circle's diameter is the rectangle's top side. What is the area of the window, in square feet?",
-          choices: ["$36 + 8\\pi$", "$36 + 4\\pi$", "$36 + 2\\pi$", "$22 + 2\\pi$"],
-          right: 2,
-          why: "The radius is half of 4, which is 2, so the half circle is $\\frac{1}{2}\\pi (2)^2 = 2\\pi$. The rectangle is $4 \\times 9 = 36$. $36 + 8\\pi$ uses 4 as the radius, the **Diameter for radius** trap.",
-        },
+      text: "A window is a rectangle 12 feet wide and 7 feet tall with a half circle on top. The half circle's diameter is the rectangle's top side. What is the area of the window, in square feet?",
+      choices: ["$84 + 18\\pi$", "$84 + 72\\pi$", "$84 + 36\\pi$", "$26 + 6\\pi$"],
+      right: 0,
+      why: "The radius is half of 12, which is 6, so the half circle is $\\frac{1}{2}\\pi (6)^2 = 18\\pi$. The rectangle is $12 \\times 7 = 84$. $84 + 72\\pi$ is the **Diameter for radius** trap: it uses 12 as the radius.",
+      twin: {
+        text: "A window is a rectangle 4 feet wide and 9 feet tall with a half circle on top. The half circle's diameter is the rectangle's top side. What is the area of the window, in square feet?",
+        choices: ["$36 + 8\\pi$", "$36 + 4\\pi$", "$36 + 2\\pi$", "$22 + 2\\pi$"],
+        right: 2,
+        why: "The radius is half of 4, which is 2, so the half circle is $\\frac{1}{2}\\pi (2)^2 = 2\\pi$. The rectangle is $4 \\times 9 = 36$. $36 + 8\\pi$ uses 4 as the radius, the **Diameter for radius** trap.",
       },
     },
     {
-      title: "Fence around",
-      problem:
-        "A garden is shaped like an L. Its bottom side is 12 feet, its left side is 9 feet, its top side is 5 feet, and its short right side is 4 feet. How many feet of fencing go all the way around it?",
-      figure: {
-        kind: "shape",
-        shape: "l-shape",
-        labels: ["12", "4", "", "", "5", "9"],
-        perimeter: true,
-      },
-      steps: [
-        {
-          say: "List the outside edges. There are six, and two are missing: the inner flat edge and the inner tall edge.",
-        },
-        {
-          say: "Find each missing edge from the long side it matches.",
-          show: "$12 - 5 = 7$ and $9 - 4 = 5$",
-        },
-        { say: "Add all six outside edges.", show: "$12 + 4 + 7 + 5 + 5 + 9 = 42$" },
-      ],
-      answer: "$42$",
-      tryFrom: 1,
-      checkIn: {
-        text: "A garden is shaped like an L. Its bottom side is 10 feet, its left side is 8 feet, its top side is 4 feet, and its short right side is 3 feet. How many feet of fencing go all the way around it?",
-        choices: ["$25$", "$36$", "$50$", "$31$"],
-        right: 1,
-        why: "The two missing edges are $10 - 4 = 6$ and $8 - 3 = 5$. All six edges add to $10 + 3 + 6 + 5 + 4 + 8 = 36$. 25 adds only the four sides that were given, and 50 is the area, not the fence.",
-        twin: {
-          text: "A garden is shaped like an L. Its bottom side is 14 feet, its left side is 10 feet, its top side is 6 feet, and its short right side is 5 feet. How many feet of fencing go all the way around it?",
-          choices: ["$35$", "$100$", "$40$", "$48$"],
-          right: 3,
-          why: "The two missing edges are $14 - 6 = 8$ and $10 - 5 = 5$. All six edges add to $14 + 5 + 8 + 5 + 6 + 10 = 48$. 35 adds only the four sides that were given, and 100 is the area, not the fence.",
-        },
+      text: "A garden is shaped like an L. Its bottom side is 10 feet, its left side is 8 feet, its top side is 4 feet, and its short right side is 3 feet. How many feet of fencing go all the way around it?",
+      choices: ["$25$", "$36$", "$50$", "$31$"],
+      right: 1,
+      why: "The two missing edges are $10 - 4 = 6$ and $8 - 3 = 5$. All six edges add to $10 + 3 + 6 + 5 + 4 + 8 = 36$. 25 adds only the four sides that were given, and 50 is the area, not the fence.",
+      twin: {
+        text: "A garden is shaped like an L. Its bottom side is 14 feet, its left side is 10 feet, its top side is 6 feet, and its short right side is 5 feet. How many feet of fencing go all the way around it?",
+        choices: ["$35$", "$100$", "$40$", "$48$"],
+        right: 3,
+        why: "The two missing edges are $14 - 6 = 8$ and $10 - 5 = 5$. All six edges add to $14 + 5 + 8 + 5 + 6 + 10 = 48$. 35 adds only the four sides that were given, and 100 is the area, not the fence.",
       },
     },
   ],
@@ -118,12 +69,6 @@ const lesson: Lesson = {
     ],
     type: ["8*5+0.5pi*4^2", "40+8pi"],
     note: "Both lines show 65.13274, so $40 + 8\\pi$ matches. Typing 1/2pi puts pi under the 2, so use 0.5. When the answer stays in terms of $\\pi$, by hand is usually faster.",
-  },
-  check: {
-    text: "A rectangular poster is 20 inches by 14 inches. A circle with a diameter of 6 inches is cut out of it. What is the area of the poster that is left, in square inches?",
-    choices: ["$280 - 36\\pi$", "$280 - 9\\pi$", "$280 - 6\\pi$", "$280 + 9\\pi$"],
-    right: 1,
-    why: "The rectangle is $20 \\times 14 = 280$. The circle's radius is 3, so its area is $9\\pi$, and the hole is subtracted: $280 - 9\\pi$. $280 - 36\\pi$ uses the diameter as the radius. $280 - 6\\pi$ subtracts the circle's circumference, a length. $280 + 9\\pi$ adds the hole instead of taking it away.",
   },
   quiz: [
     {

@@ -1,0 +1,326 @@
+/* What happened on one assignment (Review.tsx) and one missed question (Question.tsx). */
+.questions {
+  display: grid;
+  gap: 4px;
+}
+
+.questions > li {
+  border-radius: var(--r-lens);
+}
+
+.questions > li[data-open] {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.questions .question {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 8px;
+  border-radius: var(--r-lens);
+  text-align: left;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.questions .question:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .questions .question:hover {
+    background: var(--hover);
+  }
+
+  li[data-open] > .question:hover {
+    background: none;
+  }
+}
+
+li[data-open] > .question > svg {
+  transform: rotate(180deg);
+}
+
+/* how many missed it */
+.many {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.many b {
+  font: 400 30px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.many small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.stem {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stem > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.stem small {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* opened, the question's own words are just below: its row keeps the count and the way to close */
+li[data-open] > .question .stem > span {
+  opacity: 0;
+}
+
+.opened {
+  overflow: hidden;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  padding: 0 16px 20px;
+}
+
+.prompt {
+  max-width: 68ch;
+  white-space: pre-line;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.choices {
+  display: grid;
+  gap: 6px;
+}
+
+.choices li,
+.picks li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: var(--r-lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.picks {
+  display: grid;
+  gap: 6px;
+}
+
+.choices i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font: 600 13px/1 var(--font-sans);
+}
+
+.choices li[data-right] {
+  background: color-mix(in srgb, var(--p2) 30%, transparent);
+}
+
+.choices li[data-right] i {
+  background: var(--p1);
+  box-shadow: none;
+  color: #0d241c;
+}
+
+/* who picked it */
+.names {
+  max-width: 34ch;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.why {
+  max-width: 68ch;
+  padding-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+@media (max-width: 699px) {
+  .choices li {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .names {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+/* ---- the students ---- */
+.doers {
+  display: grid;
+}
+
+.doers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 60px;
+  padding: 8px;
+}
+
+.doers li > :nth-child(2) {
+  flex: 1 1 160px;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.marks i,
+.marks button {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--p2);
+}
+
+.doers .marks [data-right="false"] {
+  background: var(--down);
+}
+
+/* a square is small to look at and takes the gap round it to press */
+.marks button::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.marks button:active {
+  transform: scale(0.9);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marks button:hover {
+    filter: brightness(1.12);
+  }
+}
+
+@media (pointer: coarse) {
+  .marks {
+    gap: 8px;
+  }
+
+  .marks i,
+  .marks button {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.end {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 56px;
+}
+
+.end b {
+  font: 400 24px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.end small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* a phone: the score ends the name's line, the answers have the next */
+@media (max-width: 699px) {
+  .doers li {
+    padding: 12px 0;
+  }
+
+  .doers li > :nth-child(2) {
+    flex: 1 1 0;
+  }
+
+  .end {
+    order: 1;
+  }
+
+  .marks {
+    flex: 1 0 100%;
+    order: 2;
+  }
+}
+
+/* ---- a test, by Domain ---- */
+.domains {
+  display: grid;
+  gap: 4px;
+}
+
+.domains li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+}
+
+.domains b {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.domains li > span:last-child {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (max-width: 699px) {
+  .domains li {
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 6px 16px;
+    padding: 6px 0;
+  }
+
+  .domains li > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

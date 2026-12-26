@@ -1,0 +1,156 @@
+// What a tutor has to do now, the most pressing first (Today). Pure, so it is unit-tested
+// (tasks.test.ts).
+//   attend    a class began and nobody was marked
+//   status    a session ended and the parents have not heard (a Karman tutor has 24 hours, NOTE_HOURS;
+//             an outside tutor's own sessions have no deadline)
+//   chat      a student wrote
+//   flag      a student flagged a question
+//   homework  a student, or most of a class, has none open: a set is suggested, the tutor confirms
+//   setup     the booking calendar and payouts, until they are connected
+// A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
+// apart (slipping).
+import { homeworkFrom, type ClassFinding, type Findings } from "./findings";
+import { noteDue } from "./rules";
+import type { FlaggedQuestion, RosterStudent, TutorData, TutorSession, UnreadChat } from "./types";
+
+const DAY = 86_400_000;
+/** Anything older than this is left alone: it is no longer today's work. */
+const LOOK_BACK = 7 * DAY;
+/** The most students homework is suggested for at once. */
+export const OFFERS_MAX = 6;
+
+/** A skill to set, with why where one student is meant. */
+export interface OfferSkill {
+  id: string;
+  name: string;
+  section: string;
+  says?: string;
+}
+
+export type Task =
+  | { kind: "attend"; id: string; session: TutorSession }
+  | { kind: "status"; id: string; session: TutorSession; left: number }
+  | { kind: "chat"; id: string; student: RosterStudent; chat: UnreadChat }
+  | { kind: "flag"; id: string; student: RosterStudent; flag: FlaggedQuestion }
+  | {
+      kind: "homework";
+      id: string;
+      who: string;
+      to: { clerkId: string } | { cohortId: string };
+      skills: OfferSkill[];
+      /** YYYY-MM-DD */
+      dueOn: string;
+    }
+  | { kind: "setup"; id: string; what: "calendar" | "payouts" };
+
+const local = (ms: number) => {
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+};
+
+/** The day homework is due: the day of the next session within two weeks, never today, else a week
+ *  from now. */
+export function dueFor(next: string | null, now: number): string {
+  if (next) {
+    const at = Date.parse(next);
+    if (at - now < 14 * DAY && local(at) > local(now)) return local(at);
+  }
+  return local(now + 7 * DAY);
+}
+
+/** Whom to read the findings of, for the homework to suggest: students and classes with none open. */
+export function offersFor(data: Pick<TutorData, "students" | "classes" | "sessions">, now: number) {
+  const soon = (s: RosterStudent) => (s.nextAt ? Date.parse(s.nextAt) : Infinity);
+  const students = data.students
+    .filter((s) => !s.cohortId && s.homeworkOpen === 0)
+    .sort((a, b) => soon(a) - soon(b))
+    .slice(0, OFFERS_MAX);
+  const classes = data.classes.filter((c) => {
+    const members = data.students.filter((s) => c.memberIds.includes(s.id));
+    const none = members.filter((m) => m.homeworkOpen === 0).length;
+    const running = data.sessions.some(
+      (s) => s.cohortId === c.id && Math.abs(Date.parse(s.start) - now) < 14 * DAY
+    );
+    return running && members.length > 0 && none * 2 > members.length;
+  });
+  return { students, classes: classes.slice(0, 4) };
+}
+
+export function tasksOf(
+  data: Pick<
+    TutorData,
+    "students" | "classes" | "sessions" | "flags" | "unread" | "setup" | "readOnly"
+  >,
+  now: number,
+  found: {
+    students: Readonly<Record<string, Findings | null>>;
+    classes: Readonly<Record<string, ClassFinding[] | null>>;
+  }
+): Task[] {
+  const by = new Map(data.students.map((s) => [s.id, s]));
+  const tasks: Task[] = [];
+  // begun, not older than a week, with someone to mark, and nobody marked
+  for (const s of data.sessions)
+    if (
+      s.kind === "class" &&
+      !s.marked &&
+      Date.parse(s.start) <= now &&
+      now - Date.parse(s.start) < LOOK_BACK &&
+      (data.classes.find((c) => c.id === s.cohortId)?.memberIds.length ?? 0) > 0
+    )
+      tasks.push({ kind: "attend", id: `attend ${s.id}`, session: s });
+  tasks.push(
+    ...data.sessions
+      .flatMap((s): Extract<Task, { kind: "status" }>[] => {
+        if (s.kind === "class" || s.status === "no_show") return [];
+        const left = noteDue(s.end, s.noteSent, now);
+        return left === null || left < -LOOK_BACK
+          ? []
+          : [{ kind: "status", id: `status ${s.id}`, session: s, left }];
+      })
+      .sort((a, b) => a.left - b.left)
+  );
+  for (const chat of data.unread) {
+    const student = by.get(chat.studentId);
+    if (student) tasks.push({ kind: "chat", id: `chat ${student.id} ${chat.at}`, student, chat });
+  }
+  for (const flag of data.flags) {
+    const student = by.get(flag.studentId);
+    if (student) tasks.push({ kind: "flag", id: `flag ${flag.id}`, student, flag });
+  }
+  const offers = offersFor(data, now);
+  for (const c of offers.classes) {
+    const skills = (found.classes[c.id] ?? []).slice(0, 2);
+    const next = data.sessions.find((s) => s.cohortId === c.id && Date.parse(s.start) > now);
+    if (skills.length > 0)
+      tasks.push({
+        kind: "homework",
+        id: `homework ${c.id}`,
+        who: c.name,
+        to: { cohortId: c.id },
+        skills: skills.map(({ id, name, section }) => ({ id, name, section })),
+        dueOn: dueFor(next?.start ?? null, now),
+      });
+  }
+  for (const s of offers.students) {
+    const f = found.students[s.clerkId];
+    const skills = f ? homeworkFrom(f, []) : [];
+    if (skills.length > 0)
+      tasks.push({
+        kind: "homework",
+        id: `homework ${s.id}`,
+        who: s.first,
+        to: { clerkId: s.clerkId },
+        skills: skills.map(({ id, name, section, says }) => ({ id, name, section, says })),
+        dueOn: dueFor(s.nextAt, now),
+      });
+  }
+  const setup = data.setup
+    ? (["calendar", "payouts"] as const)
+        .filter((what) => !data.setup![what])
+        .map((what): Task => ({ kind: "setup", id: `setup ${what}`, what }))
+    : [];
+  // with nothing on yet, setting up is the work
+  return data.sessions.length === 0 ? [...setup, ...tasks] : [...tasks, ...setup];
+}

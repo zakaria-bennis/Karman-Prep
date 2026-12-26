@@ -4,14 +4,7 @@ const ASK = "Which choice completes the text with the most logical transition?";
 
 const lesson: Lesson = {
   id: "rw-transitions-cause-and-sequence",
-  tests:
-    "Choosing the transition that shows the next sentence is a result of the one before, or that places it earlier, later or at the same time in a series of events.",
   spot: "A blank at the start of a sentence, a question about the most logical transition, and choices such as Therefore, As a result, Then, Previously and Finally.",
-  idea: [
-    "A **cause** transition says the first sentence made the second one happen. A **sequence** transition says when the second event happens compared with the first.",
-    "To test for cause, say **so** between the two sentences. If so fits, pick a result word such as therefore. If it does not, the link may only be time.",
-    "For a sequence, put the events in order. Later calls for then or subsequently, earlier for previously, the same time for meanwhile, and last for finally.",
-  ],
   rules: [
     "Result: therefore, thus, as a result, consequently",
     "Later: then, next, subsequently",
@@ -34,76 +27,37 @@ const lesson: Lesson = {
       "Pick the word that matches, then reread both sentences with it.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A clear result",
+      text: "Which choice completes the text with the most logical transition?",
       passage:
-        "The town's only bridge was closed for repairs all summer. ______ drivers heading into the city had to take a back road that added 20 minutes to the trip.",
-      problem: ASK,
-      choices: ["Previously,", "For example,", "Consequently,", "However,"],
-      right: 2,
-      steps: [
-        { say: "The first sentence: the only bridge was closed." },
-        { say: "The second sentence: drivers had to take a longer road." },
-        {
-          say: "Say so: the bridge was closed, so drivers took a longer road. It fits, so the link is a **result**.",
-        },
-        {
-          say: "Consequently fits. Previously puts the detour earlier, For example gives a case, and However turns.",
-        },
-      ],
-      answer: "Consequently,",
-      checkIn: {
+        "Heavy rain fell on the valley for three days straight. ______ the river rose over its banks and flooded the park.",
+      choices: ["Previously,", "Consequently,", "For instance,", "Even so,"],
+      right: 1,
+      why: "The flood happened because of the rain, so the second sentence is a result: Consequently. Previously would place the flood before the rain, the **Timeline flip** trap.",
+      twin: {
         text: "Which choice completes the text with the most logical transition?",
         passage:
-          "Heavy rain fell on the valley for three days straight. ______ the river rose over its banks and flooded the park.",
-        choices: ["Previously,", "Consequently,", "For instance,", "Even so,"],
-        right: 1,
-        why: "The flood happened because of the rain, so the second sentence is a result: Consequently. Previously would place the flood before the rain, the **Timeline flip** trap.",
-        twin: {
-          text: "Which choice completes the text with the most logical transition?",
-          passage:
-            "The school's heating system broke on Monday morning. ______ classes moved to the warm gym until it was fixed.",
-          choices: ["As a result,", "Before that,", "In contrast,", "For example,"],
-          right: 0,
-          why: "Classes moved because the heat broke, so the second sentence is a result: As a result. Before that would put the move ahead of the breakdown, the **Timeline flip** trap.",
-        },
+          "The school's heating system broke on Monday morning. ______ classes moved to the warm gym until it was fixed.",
+        choices: ["As a result,", "Before that,", "In contrast,", "For example,"],
+        right: 0,
+        why: "Classes moved because the heat broke, so the second sentence is a result: As a result. Before that would put the move ahead of the breakdown, the **Timeline flip** trap.",
       },
     },
     {
-      title: "Order in time",
+      text: "Which choice completes the text with the most logical transition?",
       passage:
-        "To make paper by hand, workers first soak plant fibers in water until they break down into a soft pulp. ______ they spread the pulp in a thin layer on a screen and leave it to dry.",
-      problem: ASK,
-      choices: ["Previously,", "Meanwhile,", "Therefore,", "Next,"],
+        "To plant a tree, first dig a hole twice as wide as the tree's roots. ______ set the tree in the hole and fill it back in with soil.",
+      choices: ["Therefore,", "Meanwhile,", "Previously,", "Then,"],
       right: 3,
-      steps: [
-        { say: "The first sentence: workers soak the fibers into pulp." },
-        { say: "The second sentence: they spread the pulp on a screen." },
-        {
-          say: "Say so: soaking does not make the workers spread the pulp. It is just the next step, so the link is **time**, and the second event comes later.",
-        },
-        {
-          say: "Next fits. Previously puts it earlier, Meanwhile puts it at the same time, and Therefore claims a cause.",
-        },
-      ],
-      answer: "Next,",
-      tryFrom: 2,
-      checkIn: {
+      why: "The steps happen in order: dig first, then set the tree in. Then shows the next step. Therefore would make the planting a result of the digging, the **Time is not cause** trap, and Previously flips the order, the **Timeline flip** trap.",
+      twin: {
         text: "Which choice completes the text with the most logical transition?",
         passage:
-          "To plant a tree, first dig a hole twice as wide as the tree's roots. ______ set the tree in the hole and fill it back in with soil.",
-        choices: ["Therefore,", "Meanwhile,", "Previously,", "Then,"],
-        right: 3,
-        why: "The steps happen in order: dig first, then set the tree in. Then shows the next step. Therefore would make the planting a result of the digging, the **Time is not cause** trap, and Previously flips the order, the **Timeline flip** trap.",
-        twin: {
-          text: "Which choice completes the text with the most logical transition?",
-          passage:
-            "To change a bike tire, first let all the air out of the old tube. ______ pry the tire off the wheel with a tire lever.",
-          choices: ["Next,", "As a result,", "Earlier,", "Meanwhile,"],
-          right: 0,
-          why: "Letting the air out comes first and prying the tire off comes after, so Next fits. As a result would make the second step a result of the first, the **Time is not cause** trap, and Earlier flips the order.",
-        },
+          "To change a bike tire, first let all the air out of the old tube. ______ pry the tire off the wheel with a tire lever.",
+        choices: ["Next,", "As a result,", "Earlier,", "Meanwhile,"],
+        right: 0,
+        why: "Letting the air out comes first and prying the tire off comes after, so Next fits. As a result would make the second step a result of the first, the **Time is not cause** trap, and Earlier flips the order.",
       },
     },
   ],
@@ -129,14 +83,6 @@ const lesson: Lesson = {
       "Ask whether the first event made the second happen. If yes, choose a result word.",
       "If not, ask whether the second is later, earlier or at the same time, and choose that time word.",
     ],
-  },
-  check: {
-    passage:
-      "The team's best player sprained her ankle early in the first half of the final game. ______ she spent the rest of the game on the bench with her ankle wrapped in ice.",
-    text: ASK,
-    choices: ["Previously,", "As a result,", "For instance,", "Similarly,"],
-    right: 1,
-    why: "Say so between the sentences: she sprained her ankle, so she sat on the bench. It fits, so the link is a result, and As a result is right. Previously would put the bench time before the injury: the **Timeline flip** trap. For instance would make the bench time an example of the sprain. Similarly needs a second matching case, and there is none.",
   },
   quiz: [
     {

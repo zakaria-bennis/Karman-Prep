@@ -27,7 +27,8 @@ vi.mock("@/lib/tutor-portal/status-server", () => ({
   buildStatusDraft: vi.fn(),
   sendStatus: vi.fn(),
 }));
-vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false }));
+vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
+vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false, zoomOpenTo: () => false }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({
   zoomMeeting: vi.fn(),
   pullZoomTranscript: vi.fn(),
@@ -50,7 +51,7 @@ import {
 } from "@/lib/tutor-portal/access";
 import { buildStatusDraft, sendStatus } from "@/lib/tutor-portal/status-server";
 import { pullZoomTranscript, zoomMeeting, zoomSetup } from "@/lib/tutor-portal/zoom";
-import { actionAutoHomework, actionSavePlan } from "./plan-actions";
+import { actionSavePlan } from "./plan-actions";
 import {
   actionSaveFirefliesKey,
   actionSaveZoomLink,
@@ -60,7 +61,7 @@ import {
 import {
   actionDraftStatus,
   actionFetchTranscript,
-  actionSaveTranscript,
+  actionNoShow,
   actionSendStatus,
   actionStartLink,
 } from "./status-actions";
@@ -111,11 +112,10 @@ describe("refusals", () => {
     const results = await Promise.all([
       actionDraftStatus({ bookingId: ID }),
       actionSendStatus(status),
-      actionSaveTranscript({ bookingId: ID, body: "a".repeat(40), source: "paste" }),
       actionFetchTranscript({ bookingId: ID, from: "zoom" }),
       actionStartLink({ bookingId: ID }),
       actionSavePlan(plan),
-      actionAutoHomework({ studentClerkId: "s1", on: true }),
+      actionNoShow({ bookingId: ID, undo: false }),
       actionSaveZoomLink({ link: "https://us02web.zoom.us/j/123" }),
       actionSaveFirefliesKey({ key: "ff-0123456789" }),
       actionTutorLinks(),
@@ -132,10 +132,9 @@ describe("refusals", () => {
     );
     const results = await Promise.all([
       actionSendStatus(status),
-      actionSaveTranscript({ bookingId: ID, body: "a".repeat(40), source: "paste" }),
       actionFetchTranscript({ bookingId: ID, from: "fireflies" }),
       actionSavePlan(plan),
-      actionAutoHomework({ studentClerkId: "s1", on: true }),
+      actionNoShow({ bookingId: ID, undo: false }),
       actionSaveZoomLink({ link: "https://zoom.us/j/123" }),
       actionUnlink({ service: "zoom" }),
     ]);
@@ -148,9 +147,9 @@ describe("refusals", () => {
     const results = await Promise.all([
       actionDraftStatus({ bookingId: ID }),
       actionSendStatus(status),
-      actionSaveTranscript({ bookingId: ID, body: "a".repeat(40), source: "paste" }),
       actionFetchTranscript({ bookingId: ID, from: "zoom" }),
       actionStartLink({ bookingId: ID }),
+      actionNoShow({ bookingId: ID, undo: false }),
     ]);
     for (const r of results)
       expect(r).toEqual({ ok: false, error: "This session isn't one of yours." });
@@ -167,7 +166,6 @@ describe("refusals", () => {
       ok: false,
       error: "This class isn't one of yours.",
     });
-    expect((await actionAutoHomework({ studentClerkId: "s1", on: true })).ok).toBe(false);
     nothingWritten();
   });
 
@@ -200,9 +198,11 @@ describe("refusals", () => {
     nothingWritten();
   });
 
-  it("refuses an affiliate tutor's Zoom and Fireflies settings", async () => {
+  it("keeps an outside tutor's own Zoom link, but not a notetaker's key", async () => {
     vi.mocked(tutorWriter).mockResolvedValue({ ...tutor, kind: "affiliate" });
-    expect((await actionSaveZoomLink({ link: "https://zoom.us/j/1" })).ok).toBe(false);
+    expect((await actionSaveZoomLink({ link: "https://zoom.us/j/1" })).ok).toBe(true);
+    expect(writes.upsert).toHaveBeenCalledOnce();
+    writes.upsert.mockClear();
     expect((await actionSaveFirefliesKey({ key: "ff-0123456789" })).ok).toBe(false);
     nothingWritten();
   });
@@ -220,7 +220,6 @@ describe("refusals", () => {
       actionDraftStatus({ bookingId: "not-a-uuid" }),
       actionSendStatus({ ...status, text: "too short" }),
       actionSendStatus({ ...status, via: [] }),
-      actionSaveTranscript({ bookingId: ID, body: "short", source: "paste" }),
       actionSavePlan({ studentClerkId: "s1", cohortId: ID, items: [] }),
       actionSavePlan({
         studentClerkId: "s1",
@@ -249,24 +248,6 @@ describe("transcripts", () => {
     minutes: 60,
     status: "completed",
   };
-
-  it("keeps a dropped Zoom file word for word, with who said what and when", async () => {
-    vi.mocked(ownsBooking).mockResolvedValue(mine);
-    const vtt =
-      "WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.000\nDana Reyes: Let's do probability.\n\n2\n00:00:04.000 --> 00:00:06.000\nMaya Chen: OK, ready.";
-    expect(await actionSaveTranscript({ bookingId: ID, body: vtt, source: "upload" })).toEqual({
-      ok: true,
-      value: undefined,
-    });
-    expect(writes.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tutor_user_id: ID,
-        booking_id: ID,
-        source: "upload",
-        body: "[0:00:01] Dana Reyes: Let's do probability.\n[0:00:04] Maya Chen: OK, ready.",
-      })
-    );
-  });
 
   it("fetches from the tutor's own Zoom only for the tutor's own session", async () => {
     vi.mocked(ownsBooking).mockResolvedValue(mine);

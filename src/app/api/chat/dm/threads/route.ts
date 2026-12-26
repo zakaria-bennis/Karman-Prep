@@ -13,6 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
+import { peerNames } from "@/lib/chat/extras";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 
@@ -130,10 +131,6 @@ export async function GET() {
   for (const [otherUuid, { lastRow, unread }] of byOther.entries()) {
     const u = userById.get(otherUuid);
     if (!u || !u.clerk_id) continue; // can't DM a user without a Clerk id
-    const first = (u.first_name ?? "").trim() || u.email.split("@")[0];
-    const last = (u.last_name ?? "").trim();
-    const lastInitial = last ? `${last[0].toUpperCase()}.` : "";
-    const realFull = [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || u.email;
     const preview = (() => {
       // held for review: the other person's words are not shown until someone has looked
       if (lastRow.moderation_status === "flagged" && lastRow.sender_id !== callerUuid) return null;
@@ -145,8 +142,7 @@ export async function GET() {
     })();
     threads.push({
       otherClerkId: u.clerk_id,
-      displayName: lastInitial ? `${first} ${lastInitial}` : first,
-      realName: realFull,
+      ...peerNames(u),
       lastMessagePreview: preview,
       lastFromMe: lastRow.sender_id === callerUuid,
       lastMessageAt: lastRow.created_at,

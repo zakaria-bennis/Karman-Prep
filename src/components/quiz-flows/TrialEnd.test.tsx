@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { RunView } from "@/lib/assembler/run-types";
 import { scoreRound, type TrialRoundResult } from "@/lib/student/time-trial";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));
@@ -19,10 +20,10 @@ const trial = (correct: number, answered = 27, elapsed = 1700): TrialRoundResult
     section: "reading",
     start: {
       round: 2,
-      multiplier: 1.2,
+      multiplier: 1,
       baseline: { accuracy: 0.73, basis: "history", sample: 100 },
     },
-    limitSeconds: 2304,
+    limitSeconds: 1920,
     elapsedSeconds: elapsed,
     correct,
     answered,
@@ -45,7 +46,7 @@ const view = (t: TrialRoundResult): RunView => ({
   result: { right: t.correct, total: 27, sections: [], skills: [], tokens: 0, trial: t },
 });
 
-const user = { name: "Sam", email: null, streak: 0 };
+const user = { name: "Sam", email: null };
 
 describe("TrialEnd", () => {
   it("shows accuracy, time used, this round's and next round's pace, and one main action", () => {
@@ -61,9 +62,9 @@ describe("TrialEnd", () => {
     expect(screen.getByText("89%")).toBeInTheDocument();
     expect(screen.getByText("68%")).toBeInTheDocument();
     expect(screen.getByText("28:20")).toBeInTheDocument();
-    expect(screen.getByText("38:24")).toBeInTheDocument();
-    expect(screen.getByText("1.20×")).toBeInTheDocument();
-    expect(screen.getByText("1.15×")).toBeInTheDocument();
+    expect(screen.getByText("32:00")).toBeInTheDocument();
+    expect(screen.getByText("Level 1")).toBeInTheDocument();
+    expect(screen.getByText("Level 2")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Next round" })).toHaveAttribute(
       "href",
       "/learn/time-trial?section=reading&again=1"
@@ -83,10 +84,13 @@ describe("TrialEnd", () => {
 describe("trialVerdict", () => {
   it("explains the next pace", () => {
     expect(trialVerdict(trial(24))).toBe(
-      "Your bar was 68% (your untimed accuracy is 73%). You kept it, so the clock gets 5% tighter next round."
+      "Your bar was 68% (your untimed accuracy is 73%). You kept it, so Level 2 is next."
     );
     expect(trialVerdict(trial(18))).toBe(
-      "Your bar was 68% (your untimed accuracy is 73%). Next round stays at this pace until you get 68% or more right."
+      "Your bar was 68% (your untimed accuracy is 73%). Next round stays at this level until you get 68% or more right."
+    );
+    expect(trialVerdict(trial(20, 22, 1920))).toBe(
+      "Your bar was 68% (your untimed accuracy is 73%). The clock ran out first, so next round stays at this level."
     );
   });
 });

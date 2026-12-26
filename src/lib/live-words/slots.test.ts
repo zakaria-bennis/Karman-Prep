@@ -101,7 +101,7 @@ describe("matching a clicked text to its slot", () => {
       ok: true,
       slot: { section: 58, label: "pro bullets", item: 4, part: -1 },
     });
-    expect(find("/", "Research by day. Your student's algebra by night.")).toMatchObject({
+    expect(find("/", "Research by day. Your algebra by night.")).toMatchObject({
       ok: true,
       slot: { section: 12, label: "credentials", item: 0, part: 1 },
     });
@@ -125,7 +125,7 @@ describe("matching a clicked text to its slot", () => {
   });
 
   it("refuses the header and footer", () => {
-    expect(find("/pricing", "Get started")).toEqual({ ok: false, reason: REASONS.site });
+    expect(find("/pricing", "Get your study plan")).toEqual({ ok: false, reason: REASONS.site });
   });
 
   it("refuses words filled from offer.ts, a {token}, the guarantee, claims and shared sections", () => {
@@ -150,8 +150,8 @@ describe("matching a clicked text to its slot", () => {
       ok: false,
       reason: REASONS.claims,
     });
-    // the opening's text promises "our money on the line"
-    expect(find("/", WRITTEN_COPY.sections[1].text)).toEqual({
+    // the opening's small line says where the average comes from
+    expect(find("/", WRITTEN_COPY.sections[1]["button note"])).toEqual({
       ok: false,
       reason: REASONS.claimWords,
     });

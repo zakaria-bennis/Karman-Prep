@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-radians",
-  tests:
-    "Changing angles between degrees and radians, and using a radian angle to find an arc or a point on the unit circle.",
   spot: "An angle written with $\\pi$ and no degree sign, the word radians, or a circle with a radius of 1.",
-  idea: [
-    "A **radian** measures an angle by its arc. One radian opens an arc as long as the radius. A full turn is $2\\pi$ radians, so **$\\pi$ radians is 180°**.",
-    "To change radians to degrees, replace $\\pi$ with 180 and simplify. To change degrees to radians, divide by 180 and attach $\\pi$.",
-    "With the angle in radians, an arc's length is simply the radius times the angle. On the **unit circle**, radius 1, the point at angle $\\theta$ is $(\\cos\\theta, \\sin\\theta)$.",
-  ],
   rules: [
     "$\\pi \\text{ radians} = 180^\\circ$",
     "$\\text{radians} = \\text{degrees} \\cdot \\frac{\\pi}{180}$",
@@ -24,58 +17,29 @@ const lesson: Lesson = {
       "For an arc, change the angle to radians, then use $s = r\\theta$.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "To degrees",
-      problem: "What is the measure of an angle of $\\frac{5\\pi}{6}$ radians, in degrees?",
-      figure: { kind: "circle", angle: 150, show: "unit", radians: true },
-      steps: [
-        {
-          say: "$\\pi$ radians is 180°, so replace $\\pi$ with 180.",
-          show: "$\\frac{5 \\cdot 180}{6}$",
-        },
-        { say: "Simplify.", show: "$\\frac{900}{6} = 150$" },
-      ],
-      answer: "$150^\\circ$",
-      checkIn: {
-        text: "What is the measure of an angle of $\\frac{7\\pi}{4}$ radians, in degrees?",
-        choices: ["$45^\\circ$", "$630^\\circ$", "$315^\\circ$", "$1.75^\\circ$"],
-        right: 2,
-        why: "$\\pi$ radians is 180°, so replace $\\pi$ with 180: $\\frac{7 \\cdot 180}{4} = \\frac{1260}{4} = 315$. 630° uses 360 for $\\pi$, but $\\pi$ radians is only half a turn.",
-        twin: {
-          text: "What is the measure of an angle of $\\frac{2\\pi}{3}$ radians, in degrees?",
-          choices: ["$120^\\circ$", "$60^\\circ$", "$240^\\circ$", "$270^\\circ$"],
-          right: 0,
-          why: "$\\pi$ radians is 180°, so replace $\\pi$ with 180: $\\frac{2 \\cdot 180}{3} = \\frac{360}{3} = 120$. 240° uses 360 for $\\pi$, but $\\pi$ radians is only half a turn.",
-        },
+      text: "What is the measure of an angle of $\\frac{7\\pi}{4}$ radians, in degrees?",
+      choices: ["$45^\\circ$", "$630^\\circ$", "$315^\\circ$", "$1.75^\\circ$"],
+      right: 2,
+      why: "$\\pi$ radians is 180°, so replace $\\pi$ with 180: $\\frac{7 \\cdot 180}{4} = \\frac{1260}{4} = 315$. 630° uses 360 for $\\pi$, but $\\pi$ radians is only half a turn.",
+      twin: {
+        text: "What is the measure of an angle of $\\frac{2\\pi}{3}$ radians, in degrees?",
+        choices: ["$120^\\circ$", "$60^\\circ$", "$240^\\circ$", "$270^\\circ$"],
+        right: 0,
+        why: "$\\pi$ radians is 180°, so replace $\\pi$ with 180: $\\frac{2 \\cdot 180}{3} = \\frac{360}{3} = 120$. 240° uses 360 for $\\pi$, but $\\pi$ radians is only half a turn.",
       },
     },
     {
-      title: "Arc length",
-      problem:
-        "A circle has a radius of 8. What is the length of the arc cut off by a central angle of $135^\\circ$?",
-      figure: { kind: "circle", angle: 135, show: "arc", r: "8" },
-      steps: [
-        {
-          say: "$s = r\\theta$ needs radians, so change 135° first: divide by 180 and attach $\\pi$.",
-          show: "$\\frac{135}{180}\\pi = \\frac{3\\pi}{4}$",
-        },
-        { say: "Arc length is the radius times the angle in radians.", show: "$s = r\\theta$" },
-        { say: "Multiply.", show: "$8 \\cdot \\frac{3\\pi}{4} = 6\\pi$" },
-      ],
-      answer: "$6\\pi$",
-      tryFrom: 1,
-      checkIn: {
-        text: "A circle has a radius of 6. What is the length of the arc cut off by a central angle of $120^\\circ$?",
-        choices: ["$720$", "$12\\pi$", "$\\frac{2\\pi}{3}$", "$4\\pi$"],
-        right: 3,
-        why: "Change 120° to radians first: $\\frac{120}{180}\\pi = \\frac{2\\pi}{3}$. Then $s = r\\theta = 6 \\cdot \\frac{2\\pi}{3} = 4\\pi$. 720 is the **Degrees in the formula** trap: it uses 120 for $\\theta$.",
-        twin: {
-          text: "A circle has a radius of 10. What is the length of the arc cut off by a central angle of $54^\\circ$?",
-          choices: ["$540$", "$3\\pi$", "$15\\pi$", "$\\frac{3\\pi}{10}$"],
-          right: 1,
-          why: "Change 54° to radians first: $\\frac{54}{180}\\pi = \\frac{3\\pi}{10}$. Then $s = r\\theta = 10 \\cdot \\frac{3\\pi}{10} = 3\\pi$. 540 is the **Degrees in the formula** trap: it uses 54 for $\\theta$.",
-        },
+      text: "A circle has a radius of 6. What is the length of the arc cut off by a central angle of $120^\\circ$?",
+      choices: ["$720$", "$12\\pi$", "$\\frac{2\\pi}{3}$", "$4\\pi$"],
+      right: 3,
+      why: "Change 120° to radians first: $\\frac{120}{180}\\pi = \\frac{2\\pi}{3}$. Then $s = r\\theta = 6 \\cdot \\frac{2\\pi}{3} = 4\\pi$. 720 is the **Degrees in the formula** trap: it uses 120 for $\\theta$.",
+      twin: {
+        text: "A circle has a radius of 10. What is the length of the arc cut off by a central angle of $54^\\circ$?",
+        choices: ["$540$", "$3\\pi$", "$15\\pi$", "$\\frac{3\\pi}{10}$"],
+        right: 1,
+        why: "Change 54° to radians first: $\\frac{54}{180}\\pi = \\frac{3\\pi}{10}$. Then $s = r\\theta = 10 \\cdot \\frac{3\\pi}{10} = 3\\pi$. 540 is the **Degrees in the formula** trap: it uses 54 for $\\theta$.",
       },
     },
   ],
@@ -103,17 +67,6 @@ const lesson: Lesson = {
     ],
     type: ["225/180", "sin(pi/6)"],
     note: "225/180 shows 1.25, which the fraction button turns into 5/4, so 225° is $\\frac{5\\pi}{4}$. In radian mode, sin(pi/6) shows 0.5. By hand is often faster: $\\frac{5\\pi}{6}$ becomes $\\frac{5 \\cdot 180}{6} = 150^\\circ$.",
-  },
-  check: {
-    text: "Which of the following is equivalent to $240^\\circ$?",
-    choices: [
-      "$\\frac{2\\pi}{3}$ radians",
-      "$\\frac{3\\pi}{4}$ radians",
-      "$\\frac{4\\pi}{3}$ radians",
-      "$\\frac{3\\pi}{2}$ radians",
-    ],
-    right: 2,
-    why: "Divide by 180 and attach $\\pi$: $\\frac{240}{180} = \\frac{4}{3}$, so 240° is $\\frac{4\\pi}{3}$ radians. $\\frac{2\\pi}{3}$ divides by 360 instead of 180. $\\frac{3\\pi}{4}$ is a Flipped factor: it uses $\\frac{180}{240}$. $\\frac{3\\pi}{2}$ is 270°.",
   },
   quiz: [
     {

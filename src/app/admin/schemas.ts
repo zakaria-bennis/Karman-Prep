@@ -249,10 +249,6 @@ export const removeQuestionImageInputSchema = z.object({
   storagePath: z.string().nullable(),
 });
 
-export const resolveFlaggedQuestionInputSchema = z.object({
-  flagId: nonEmptyString,
-});
-
 export const acceptFlaggedQuestionInputSchema = z.object({
   questionId: nonEmptyString,
   opts: z
@@ -317,13 +313,6 @@ export const setImpersonationInputSchema = z.object({
 
 export const impersonateUserInputSchema = z.object({
   userId: nonEmptyString,
-});
-
-// ── curriculum/search-actions.ts ──────────────────────────
-export const searchBankQuestionsInputSchema = z.object({
-  // 1-char hits are noisy and the action filters them anyway, but
-  // gating at the schema makes the contract explicit.
-  query: z.string().min(2, "query must be at least 2 chars"),
 });
 
 // ── cohorts/actions.ts ────────────────────────────────────

@@ -261,61 +261,7 @@
   }
 }
 
-/* the one green button of a piece, in the kit's shape (44 tall, corner 22, 16/600), and the quiet
-   one beside it */
-.portal .go {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 22px;
-  background: var(--go);
-  color: var(--on-go);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    transform 0.15s var(--out),
-    opacity 0.2s;
-}
-
-.portal .go:active {
-  transform: scale(0.96);
-}
-
-/* pressed, its own fill darkens a step (dark green in light mode, mint in dark mode, the label keeping
-   its contrast in both): the sign of a press that stays under reduced motion */
-.portal .go:active:not(:disabled) {
-  background: color-mix(in srgb, var(--go) 80%, #000);
-}
-
-.portal .go:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.portal .goBig {
-  min-height: 52px;
-  padding: 0 26px;
-  font-size: 17px;
-}
-
-.portal .quiet {
-  justify-self: start;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-}
-
-.portal .quiet[data-tone="ruby"] {
-  color: var(--ruby);
-}
-
+/* glass on the photograph and the Day page's arrows */
 .portal .glassBtn {
   display: inline-flex;
   align-items: center;
@@ -371,22 +317,6 @@
   opacity: 0.7;
 }
 
-.quote {
-  display: grid;
-  gap: 8px;
-}
-
-.quote p {
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.quote footer {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 /* every page sits centered, its title above it at the same left edge */
 .crumbs,
 .page {
@@ -398,11 +328,11 @@
 /* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
    changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
 @media (pointer: coarse) {
-  .portal :is(.switchItem, .more, .quiet, .glassBtn) {
+  .portal :is(.switchItem, .more, .glassBtn) {
     position: relative;
   }
 
-  .portal :is(.switchItem, .more, .quiet, .glassBtn)::after {
+  .portal :is(.switchItem, .more, .glassBtn)::after {
     content: "";
     position: absolute;
     inset: min(0px, calc(50% - 22px));
@@ -420,7 +350,7 @@
 /* reduced motion, from the device or Settings (data-kp-still): no press shrink and no arrow nudge; a
    press shows by its color alone (the :active fills above) */
 @media (prefers-reduced-motion: reduce) {
-  .portal :is(.go, .glassBtn):active {
+  .portal .glassBtn:active {
     transform: none;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -430,7 +360,7 @@
   }
 }
 
-:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active {
+:global(:root[data-kp-still]) .portal .glassBtn:active {
   transform: none;
 }
 

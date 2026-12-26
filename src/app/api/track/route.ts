@@ -2,9 +2,10 @@
 // POST /api/track — Karman's own usage events (src/lib/analytics/client.ts sends them).
 //
 // Validated with Zod (src/lib/analytics/events.ts), at most 16 KB and 25 events a request,
-// rate-limited per visit, and gated per event by src/lib/analytics/consent.ts: public-site
-// events need the visitor's analytics consent and no Do Not Track / Global Privacy Control
-// signal; portal events need a signed-in user. The IP address is never read or stored.
+// rate-limited per visit and per address, and gated per event by src/lib/analytics/consent.ts:
+// public-site events need the visitor's analytics consent and no Do Not Track / Global Privacy
+// Control signal; portal events need a signed-in user. The IP address only counts a signed-out
+// visitor's requests for the minute (src/lib/security/rate-limit.ts): it is never written down.
 // Answers 200 whether or not anything was kept, so the browser learns nothing about the gate.
 // ============================================================
 
@@ -15,6 +16,7 @@ import { CONSENT_COOKIE, getVisitorRegion } from "@/lib/consent/server";
 import { ingest } from "@/lib/analytics/ingest";
 import { insertRows, pruneOldEvents } from "@/lib/analytics/server";
 import { MAX_BODY_BYTES } from "@/lib/analytics/shared";
+import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -30,12 +32,16 @@ export async function POST(req: Request) {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return NextResponse.json({ ok: false }, { status: 413 });
 
-  const body = await req.text();
   const h = await headers();
+  const userId = await signedInUser();
+  // the visit's id comes from the browser, so on its own it holds nobody back
+  if (!userId && !(await withinLimit("track", clientIp(h)))) return NextResponse.json({ ok: true });
+
+  const body = await req.text();
   const c = await cookies();
   const result = ingest({
     body,
-    userId: await signedInUser(),
+    userId,
     consentCookie: c.get(CONSENT_COOKIE)?.value ?? null,
     region: await getVisitorRegion(),
     dnt: h.get("dnt"),

@@ -1,14 +1,15 @@
 import "server-only";
 /*
  * The parent's daily email time, in public.parent_email_settings (migration
- * 20261112200000_parent_daily_email.sql). No row means the default (7:30 PM); a NULL time means off.
+ * 20261112200000_parent_daily_email.sql). No row means the default (8 PM); a NULL time means off.
  * The time zone it is counted in is the parent's own users.time_zone.
  * Callers pass the signed-in parent's own users.id.
  */
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { effectiveDailyEmailTime, type DailyEmailChoice } from "./daily-email-schedule";
 
-/** The saved time: a string, null for off, undefined when nothing is saved (or unreadable). */
+/** The saved times: a string, null for off, no entry when nothing is saved. A failed read throws: read as
+ *  "nothing saved" it would email a parent who switched the email off. */
 export async function readDailyEmailTimes(
   parentUserIds: readonly string[],
   supabase: UntypedAdmin = untypedAdmin()
@@ -19,10 +20,7 @@ export async function readDailyEmailTimes(
     .from("parent_email_settings")
     .select("parent_user_id, daily_email_time")
     .in("parent_user_id", [...parentUserIds]);
-  if (error) {
-    console.error("[parent] daily email settings could not be read", error.message);
-    return out;
-  }
+  if (error) throw error;
   for (const row of (data ?? []) as { parent_user_id: string; daily_email_time: string | null }[])
     out.set(row.parent_user_id, row.daily_email_time);
   return out;

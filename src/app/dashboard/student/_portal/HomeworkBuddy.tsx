@@ -12,16 +12,31 @@
 // All of the motion is GSAP's.
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
-import { Dressed } from "./accessories";
-import { useEquipped } from "./equipped";
+import { Dressed, type Acting } from "./accessories";
+import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
 const MIN = 60_000;
 
-export function Buddy({ size, cheer }: { size: number; cheer: number }) {
-  const { face, outfit } = useEquipped();
+export function Buddy({
+  size,
+  cheer,
+  look,
+  label = "Your character",
+  ...acting
+}: {
+  size: number;
+  cheer: number;
+  /** Another student's character: a parent sees their child's, in what it has on. */
+  look?: Equipped;
+  label?: string;
+} & Acting) {
+  const mine = useEquipped();
+  const { face, outfit } = look ?? mine;
+  // Karman shows a feeling himself; any other character cheers with its whole body instead
+  const acts = face === "fox" && !!acting.feeling;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
@@ -90,7 +105,7 @@ export function Buddy({ size, cheer }: { size: number; cheer: number }) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", press);
     };
-  }, [face]);
+  }, [face, acts]);
 
   const stars = () => {
     if (!burst.current) return;
@@ -139,9 +154,10 @@ export function Buddy({ size, cheer }: { size: number; cheer: number }) {
       tl.to(el, { rotate: 360, duration: 0.6, ease: "back.inOut(1.4)" }).set(el, { rotate: 0 });
     }
   };
-  // when a piece of work is finished, it cheers
+  // when a piece of work is finished, it cheers. Karman's feeling takes the cheer's place, but a day's last
+  // cheer still comes before he gets sleepy.
   useEffect(() => {
-    if (cheer === 0) return;
+    if (cheer === 0 || (acts && acting.feeling !== "sleepy")) return;
     stars();
     trick(4);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,12 +173,12 @@ export function Buddy({ size, cheer }: { size: number; cheer: number }) {
       <button
         ref={body}
         type="button"
-        aria-label="Your character"
+        aria-label={label}
         onClick={() => {
           trick(presses.current++);
         }}
       >
-        <Dressed face={face} outfit={outfit} size={size} />
+        <Dressed face={face} outfit={outfit} size={size} {...acting} />
       </button>
     </span>
   );
@@ -187,7 +203,7 @@ const safeLink = (url: string | null | undefined): string | null => {
 
 /** Whether the class's door is open: from a little before it begins until it ends. */
 const doorOpen = (day: HomeworkDay, now: number) =>
-  now >= when(day) - CLASS.early * MIN && now < when(day) + CLASS.minutes * MIN;
+  now >= when(day) - CLASS.early * MIN && now < when(day) + (day.session ?? CLASS.minutes) * MIN;
 
 function Board() {
   return (
@@ -226,6 +242,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState<false | "open" | "early" | "none">(false);
   const live = doorOpen(day, now);
+  const word = day.session ? "session" : "class";
   const link = safeLink(day.classJoin);
   useEffect(() => chalk(ref.current), []);
   useEffect(() => {
@@ -239,7 +256,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
       type="button"
       className={styles.classButton}
       data-live={live || undefined}
-      aria-label={`Join class, ${day.class}`}
+      aria-label={`Join ${word}, ${day.class}`}
       onPointerEnter={() =>
         !calm() &&
         gsap.fromTo(
@@ -263,7 +280,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
     >
       <Board />
       <span>
-        <small>{live ? "Class is on" : "Next class"}</small>
+        <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
           {day.class}

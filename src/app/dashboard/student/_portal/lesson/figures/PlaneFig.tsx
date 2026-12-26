@@ -5,11 +5,14 @@
 // gives, one after another.
 import { useId, type ReactElement } from "react";
 import type { PlaneFigure, PlaneItem, Tone } from "@/lib/lessons/figures";
+import type { Box, P } from "./geometryParts";
+import { halfOf, placeLabels, type PlaneLabel } from "./planeLabels";
 import s from "./figure.module.css";
 
-const W = 240;
-const H = 240;
-const PAD = 14;
+/** The drawing's own size, so a handle laid over it lands on the same spot (steps/PlaneScene.tsx). */
+export const W = 240;
+export const H = 240;
+export const PAD = 14;
 
 function niceStep(range: number): number {
   const raw = range / 8;
@@ -20,7 +23,8 @@ function niceStep(range: number): number {
 
 const tone = (t: Tone | undefined, fallback: Tone) => s[t ?? fallback];
 
-export function PlaneFig({ fig }: { fig: PlaneFigure }) {
+/** `clear`: a handle may stand on an axis, so the axes' numbers keep out of its way (steps/PlaneScene.tsx). */
+export function PlaneFig({ fig, clear = false }: { fig: PlaneFigure; clear?: boolean }) {
   const clip = useId().replace(/:/g, "");
   const [x0, x1] = fig.x ?? [-10, 10];
   const [y0, y1] = fig.y ?? [-10, 10];
@@ -44,15 +48,32 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
     return d;
   };
 
-  /** Where to put a curve's label: the last point from the right that is inside the window. */
-  const labelAt = (g: (x: number) => number): [number, number] | null => {
-    for (let i = 0; i <= 40; i++) {
-      const x = x1 - (x1 - x0) * (0.08 + i * 0.02);
+  /** The part of y = g(x) that shows, as points about 2 apart, however steep it is. */
+  const seen = (g: (x: number) => number): P[] => {
+    const ps: P[] = [];
+    for (let i = 0; i <= 1600; i++) {
+      const x = x0 + ((x1 - x0) * i) / 1600;
       const y = g(x);
-      if (Number.isFinite(y) && y > y0 + (y1 - y0) * 0.08 && y < y1 - (y1 - y0) * 0.08)
-        return [X(x), Y(y)];
+      if (!(y >= y0 && y <= y1)) continue;
+      const p: P = [X(x), Y(y)];
+      const last = ps.at(-1);
+      if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2) ps.push(p);
     }
-    return null;
+    return ps;
+  };
+  /** The points of a straight piece, about 2 apart. */
+  const between = (a: P, b: P): P[] => {
+    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+    return Array.from({ length: n + 1 }, (_, i) => [
+      a[0] + ((b[0] - a[0]) * i) / n,
+      a[1] + ((b[1] - a[1]) * i) / n,
+    ]);
+  };
+
+  /** With a handle about, a steep line's label sits at its foot, past the axis: the handles stay above. */
+  const lowEnd = (m: number, b: number): [number, number] => {
+    const y = y0 + (y1 - y0) * 0.06;
+    return [Math.max(X((y - b) / m) + 8, ax + 4), Y(y) + 8];
   };
 
   const step = niceStep(Math.max(x1 - x0, y1 - y0));
@@ -64,24 +85,51 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
   const ay = y0 <= 0 && y1 >= 0 ? Y(0) : Y(y0);
 
   const notes: ReactElement[] = [];
+  const note = (k: number, x: number, y: number, anchor: "start" | "middle" | "end", t: string) => {
+    const item = fig.draw[k];
+    notes.push(
+      <text
+        key={`n${k}`}
+        x={f2(x)}
+        y={f2(y)}
+        textAnchor={anchor}
+        className={`${s.toneText} ${t}`}
+        data-pop
+        data-at={k + 1}
+      >
+        {"label" in item ? item.label : ""}
+      </text>
+    );
+  };
+  const waiting: (PlaneLabel & { t: string })[] = [];
+  const strokes: { k: number; ps: P[] }[] = [];
+  const dots: P[] = [];
+
   const items = fig.draw.map((item: PlaneItem, k) => {
     const at = k + 1;
-    // labels sit outside the clipped plot, turned inward near the right edge, so none is cut off
-    const label = (pos: [number, number] | null, text: string | undefined, t: string) => {
-      if (!pos || !text) return null;
+    /** Takes a line's or a point's label. Under a handle the picture moves, and the label with it; in a
+     *  still one it waits until everything is drawn (planeLabels.ts). */
+    const label = (
+      from: { dot?: P; along?: P[]; live?: P },
+      text: string | undefined,
+      t: string
+    ) => {
+      if (from.along) strokes.push({ k, ps: from.along });
+      if (from.dot) dots.push(from.dot);
+      if (!text) return null;
+      if (!clear) {
+        waiting.push({ k, text, t, dot: from.dot, along: from.along });
+        return null;
+      }
+      const pos = from.live ?? from.dot;
+      if (!pos) return null;
       const right = pos[0] > W * 0.55;
-      notes.push(
-        <text
-          key={`n${k}`}
-          x={f2(Math.min(W - 2, Math.max(2, pos[0] + (right ? -6 : 6))))}
-          y={f2(Math.min(H - PAD - 4, Math.max(PAD + 10, pos[1] - 8)))}
-          textAnchor={right ? "end" : "start"}
-          className={`${s.toneText} ${t}`}
-          data-pop
-          data-at={at}
-        >
-          {text}
-        </text>
+      note(
+        k,
+        Math.min(W - 2, Math.max(2, pos[0] + (right ? -6 : 6))),
+        Math.min(H - PAD - 4, Math.max(PAD + 10, pos[1] - 8)),
+        right ? "end" : "start",
+        t
       );
       return null;
     };
@@ -92,6 +140,7 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
       const edge = item.side === "above" ? hi : lo;
       const d = `${curve(g)} L${f2(X(x1))} ${f2(Y(edge))} L${f2(X(x0))} ${f2(Y(edge))}Z`;
       const t = tone(item.tone, "blue");
+      label({ along: seen(g) }, undefined, t);
       return (
         <g key={k}>
           <path d={d} className={`${s.area} ${t}`} data-pop data-at={at} />
@@ -116,7 +165,7 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
             data-draw
             data-at={at}
           />
-          {label(labelAt(g), item.label, t)}
+          {label({ along: seen(g), live: lowEnd(m, b) }, item.label, t)}
         </g>
       );
     }
@@ -133,7 +182,14 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
             data-draw
             data-at={at}
           />
-          {label([X(item.vertical), Y(y1 - (y1 - y0) * 0.1)], item.label, t)}
+          {label(
+            {
+              along: between([X(item.vertical), Y(y0)], [X(item.vertical), Y(y1)]),
+              live: [X(item.vertical), Y(y1 - (y1 - y0) * 0.1)],
+            },
+            item.label,
+            t
+          )}
         </g>
       );
     }
@@ -148,7 +204,7 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
       return (
         <g key={k}>
           <path d={curve(g)} className={`${s.line} ${t}`} data-draw data-at={at} />
-          {label(labelAt(g), item.label, t)}
+          {label({ along: seen(g) }, item.label, t)}
         </g>
       );
     }
@@ -168,7 +224,17 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
             data-draw
             data-at={at}
           />
-          {label([X(h) + rx * 0.7, Y(kk) - ry * 0.7], item.label, t)}
+          {label(
+            {
+              along: Array.from({ length: 121 }, (_, i): P => {
+                const a = (i / 60) * Math.PI + Math.PI / 4;
+                return [X(h) + rx * Math.cos(a), Y(kk) - ry * Math.sin(a)];
+              }),
+              live: [X(h) + rx * 0.7, Y(kk) - ry * 0.7],
+            },
+            item.label,
+            t
+          )}
         </g>
       );
     }
@@ -186,7 +252,14 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
             data-draw
             data-at={at}
           />
-          {label([(X(ax1) + X(ax2)) / 2, (Y(ay1) + Y(ay2)) / 2], item.label, t)}
+          {label(
+            {
+              along: between([X(ax1), Y(ay1)], [X(ax2), Y(ay2)]),
+              live: [(X(ax1) + X(ax2)) / 2, (Y(ay1) + Y(ay2)) / 2],
+            },
+            item.label,
+            t
+          )}
         </g>
       );
     }
@@ -202,15 +275,37 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
           data-pop
           data-at={at}
         />
-        {label([X(px), Y(py)], item.label, t)}
+        {label({ dot: [X(px), Y(py)] }, item.label, t)}
       </g>
     );
   });
 
+  const numbered = (v: number) => v !== 0 && Math.abs(v) % (step * 2) < 1e-9;
+  const tickX = clear ? ay + 21 : Math.min(ay + 14, H - 2);
+  const tickY = clear ? ax - 13 : Math.max(ax - 5, 10);
+  // the x-axis's name goes under its numbers when the axis runs along the bottom, clear of every line
+  const under = !!fig.xLabel && !clear && ay > H - PAD - 4;
+  const nameX = under ? H + 12 : Math.min(ay - 6, H - PAD - 4);
+  if (waiting.length) {
+    const wide = (text: string | number) => 2 * halfOf(String(text)) * (12 / 14);
+    const words: Box[] = [
+      ...xs.filter(numbered).map((v): Box => {
+        const w = wide(v) / 2;
+        return [X(v) - w, tickX - 10, X(v) + w, tickX + 1];
+      }),
+      ...ys.filter(numbered).map((v): Box => [tickY - wide(v), Y(v) - 6, tickY, Y(v) + 5]),
+    ];
+    if (fig.xLabel) words.push([W - PAD - wide(fig.xLabel), nameX - 10, W - PAD, nameX + 3]);
+    if (fig.yLabel) words.push([ax + 6, PAD, ax + 6 + wide(fig.yLabel), PAD + 13]);
+    const edge: Box = [2, PAD - 2, W - 2, H - 2];
+    for (const p of placeLabels(waiting, { strokes, dots, words, axes: { x: ax, y: ay }, edge }))
+      note(p.k, p.at[0], p.at[1] + 5, "middle", waiting.find((w) => w.k === p.k)!.t);
+  }
+
   return (
     <svg
       className={s.fig}
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox={`0 0 ${W} ${under ? H + 16 : H}`}
       role="img"
       aria-label="A graph on the coordinate plane"
     >
@@ -227,39 +322,30 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
       ))}
       <line x1={PAD} y1={f2(ay)} x2={W - PAD} y2={f2(ay)} className={s.thin} />
       <line x1={f2(ax)} y1={PAD} x2={f2(ax)} y2={H - PAD} className={s.thin} />
-      {xs
-        .filter((v) => v !== 0 && Math.abs(v) % (step * 2) < 1e-9)
-        .map((v) => (
-          <text
-            key={`tx${v}`}
-            x={f2(X(v))}
-            y={f2(Math.min(ay + 14, H - 2))}
-            className={`${s.label} ${s.small}`}
-            textAnchor="middle"
-          >
-            {v}
-          </text>
-        ))}
-      {ys
-        .filter((v) => v !== 0 && Math.abs(v) % (step * 2) < 1e-9)
-        .map((v) => (
-          <text
-            key={`ty${v}`}
-            x={f2(Math.max(ax - 5, 10))}
-            y={f2(Y(v) + 4)}
-            className={`${s.label} ${s.small}`}
-            textAnchor="end"
-          >
-            {v}
-          </text>
-        ))}
-      {fig.xLabel && (
+      {xs.filter(numbered).map((v) => (
         <text
-          x={W - PAD}
-          y={f2(Math.min(ay - 6, H - PAD - 4))}
+          key={`tx${v}`}
+          x={f2(X(v))}
+          y={f2(tickX)}
+          className={`${s.label} ${s.small}`}
+          textAnchor="middle"
+        >
+          {v}
+        </text>
+      ))}
+      {ys.filter(numbered).map((v) => (
+        <text
+          key={`ty${v}`}
+          x={f2(tickY)}
+          y={f2(Y(v) + 4)}
           className={`${s.label} ${s.small}`}
           textAnchor="end"
         >
+          {v}
+        </text>
+      ))}
+      {fig.xLabel && (
+        <text x={W - PAD} y={f2(nameX)} className={`${s.label} ${s.small}`} textAnchor="end">
           {fig.xLabel}
         </text>
       )}

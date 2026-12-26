@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
+import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
@@ -26,6 +28,7 @@ import type { LevelChange } from "./LevelBanner";
 import { FlowFrame, Message } from "./FlowFrame";
 import { UpgradePrompt } from "./UpgradePrompt";
 import { RunEnd } from "./RunEnd";
+import { useRunHints } from "./use-run-hints";
 import type { ShellUser } from "./types";
 
 type Change = LevelChange | null;
@@ -35,6 +38,8 @@ export function RunPlayer({
   open,
   initial = null,
   intro,
+  ahead,
+  onBegin,
   bare = false,
   exitHref,
   lessonHref = null,
@@ -49,6 +54,10 @@ export function RunPlayer({
   initial?: RunView | null;
   /** Shown before a timed run starts; the player opens the run when the student continues. */
   intro?: (start: () => void, pending: boolean) => ReactNode;
+  /** Makes the run ready while the intro is read, so its button opens the first question. */
+  ahead?: () => Promise<RunActionResult<RunView>>;
+  /** The student pressed the intro's button, and the run is here. */
+  onBegin?: (run: RunView) => void;
   /** The intro is a whole screen of its own (FlowStage), not a card inside the old shell. */
   bare?: boolean;
   exitHref: string;
@@ -84,14 +93,23 @@ export function RunPlayer({
     }
   }, []);
 
+  const made = useRef<Promise<RunActionResult<RunView>> | null>(null);
   const begin = useCallback(async () => {
     setStarted(true);
-    const next = await call(open);
-    if (next) setRun(next);
-  }, [call, open]);
+    const early = made.current;
+    made.current = null;
+    const next = await call(async () => {
+      const r = await early?.catch(() => null);
+      return r?.ok ? r : open();
+    });
+    if (!next) return;
+    onBegin?.(next);
+    setRun(next);
+  }, [call, open, onBegin]);
 
   useEffect(() => {
     if (!run && started) void begin();
+    else if (!run && ahead) made.current = ahead();
     // Open once on arrival; later opens come from the student's own action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -147,7 +165,12 @@ export function RunPlayer({
             back={{ href: exitHref, label: "Back" }}
           />
         ) : (
-          <Message title="Getting your questions ready" text="One moment." busy />
+          <Message
+            title="Getting your questions ready"
+            text="One moment."
+            busy
+            feeling="thinking"
+          />
         )}
       </FlowFrame>
     );
@@ -244,8 +267,7 @@ function InstantRun({
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const startedAt = useRef(Date.now());
-  // questions whose hint was opened: their answers do not count toward a skill's level
-  const hinted = useRef(new Set<string>());
+  const hints = useRunHints(run.id);
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
@@ -253,16 +275,17 @@ function InstantRun({
 
   function submit(questionId: string, answer: string) {
     if (after || !answer.trim()) return;
-    return void call(() =>
+    return call(() =>
       actionAnswerRunQuestion({
         runId: run.id,
         questionId,
         answer,
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
-        usedHint: hinted.current.has(questionId),
+        usedHint: hints.used(questionId),
       })
     ).then((saved) => {
       if (!saved) return;
+      if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
       setAfter({ view: saved.view, change: saved.change });
       if (saved.change && run.kind !== "practice-set") onChange(saved.change);
@@ -312,7 +335,8 @@ function InstantRun({
       reviews={reviews}
       saved={student.saved}
       hasCalculator={subject === "math"}
-      onHint={(id) => hinted.current.add(id)}
+      onHint={hints.take}
+      hintsOpen={shown.hints}
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
         setReviewIndex(i === currentIndex ? null : i);
@@ -357,17 +381,40 @@ function TimedRun({
   const router = useRouter();
   const sectionIndex = run.current ?? 0;
   const section = run.sections[sectionIndex];
-  const [index, setIndex] = useState(0);
   const [breakDone, setBreakDone] = useState<string | null>(null);
-  const answers = useRef<Record<string, string>>({});
+  // each answer is saved on the server as it is given (kept-answers.ts), one section at a time
+  const attemptKey = `${run.id}:${section.key}`;
+  const kept = useRef<{ key: string; answers: KeptAnswers } | null>(null);
+  if (kept.current?.key !== attemptKey)
+    kept.current = {
+      key: attemptKey,
+      answers: keepAnswers({
+        runId: run.id,
+        attemptKey,
+        questionIds: section.questions.map((q) => q.id),
+        picked: run.picked,
+      }),
+    };
+  const answers = kept.current.answers;
+  /** A section left part way opens on the first question with no answer yet, not back at its start. */
+  const opensAt = () => {
+    const given = answers.answers();
+    const open = section.questions.findIndex((q) => !given[q.id]);
+    return open < 0 ? section.questions.length - 1 : open;
+  };
+  const [index, setIndex] = useState(opensAt);
+  useEffect(() => {
+    answers.flush();
+    return answers.stop;
+  }, [answers]);
   const startedAt = useRef(Date.now());
   const student = useStudentState(section.questions.map((q) => q.id).join(","));
   const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
 
   useEffect(() => {
-    setIndex(0);
-    answers.current = {};
+    setIndex(opensAt());
     startedAt.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key]);
 
   function finish() {
@@ -375,12 +422,14 @@ function TimedRun({
       actionSubmitRunSection({
         runId: run.id,
         sectionKey: section.key,
-        answers: answers.current,
+        answers: answers.answers(),
+        given: answers.given(),
         seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
       })
     ).then((view) => {
       if (!view) return;
-      clearWorkspaces(`${run.id}:${section.key}`);
+      clearWorkspaces(attemptKey);
+      answers.forget();
       setRun(view);
     });
   }
@@ -407,7 +456,7 @@ function TimedRun({
       })}
       questions={section.questions}
       total={section.total}
-      attemptKey={`${run.id}:${section.key}`}
+      attemptKey={attemptKey}
       onSignals={(signals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section={section.title}
@@ -416,10 +465,7 @@ function TimedRun({
       saved={student.saved}
       hasCalculator={section.subject === "math"}
       onNavigate={setIndex}
-      onSelectAnswer={(id, answer) => {
-        if (answer) answers.current[id] = answer;
-        else delete answers.current[id];
-      }}
+      onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={() => finish()}
       onExit={() => router.push(exitHref)}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}

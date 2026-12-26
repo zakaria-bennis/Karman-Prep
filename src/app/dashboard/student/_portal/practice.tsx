@@ -11,17 +11,23 @@
 //   Endless      a marigold light that never stops going round the sideways 8.
 //   Strategy     a compass: red to north, blue to south. It spins wildly, then settles north.
 import kit from "@/components/portal-kit/kit.module.css";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { StreakLine } from "./flame/StreakFlame";
 import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
+import { workOn } from "@/lib/skills/work-on";
+import { strategyQuiz } from "@/lib/student/quiz-routes";
 import { askUpgrade } from "./upgradeStore";
 import lib from "./library.module.css";
 import styles from "./practice.module.css";
 import { GoButton } from "./GoButton";
 import { UpcomingWorkshops } from "./Workshops";
-import { openEndless, openFlashcards, openTrial, openWordline } from "./endless";
-import { DailyStart } from "./DailyStart";
+import { openStudy } from "./study";
+import { requestOf } from "./play/requestOf";
+import { knowOf } from "./knowOf";
+import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -153,38 +159,10 @@ const ICONS = {
       <path d="M16.800 18h1.700" stroke="#3b3442" strokeWidth="1.100" />
     </>
   ),
-  // a flame with fire in it
-  flame: (
-    <>
-      <path
-        data-a="flick"
-        d="M12 2.500c1.600 4.200 6.300 5.800 6.300 11.600a6.300 6.300 0 0 1-12.600 0c0-3.200 2.100-4.800 2.900-7.400 1.300 1.900 1.700 3.200 2.100 4.800 1-2.700 1.600-5.800 1.300-9z"
-        fill="#ee5a24"
-        stroke="none"
-      />
-      <path
-        d="M12 11c.9 2 3 3 3 5.700a3 3 0 0 1-6 0c0-1.500 1-2.300 1.500-3.500.5.800.8 1.400 1 2.100.4-1.400.6-2.800.5-4.300z"
-        fill="#ffd24a"
-        stroke="none"
-      />
-    </>
-  ),
   check: <path d="M5 12.500l4.500 4.500L19 7.500" strokeWidth="2.200" />,
   go: <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" strokeWidth="2" />,
-  written: <path d="M5 6.500h14M5 11h14M5 15.500h9" />,
-  video: <path d="M9 6.500v11l9-5.500z" fill="currentColor" fillOpacity="0.14" />,
 } satisfies Record<string, ReactNode>;
 export type IconName = keyof typeof ICONS | "trial" | "endless" | "word";
-
-/** The tile behind each practice icon takes a little of this colour. */
-const TINTS: Partial<Record<IconName, string>> = {
-  daily: "#f2a93b",
-  challenge: "#ffb81f",
-  cards: "#e6c65a",
-  word: "#6aaa64",
-  exam: "#8a93c9",
-  strategy: "#c9862e",
-};
 
 /** The home page's racing stopwatch, flames streaming off its back, made small. */
 function TrialWatch({ size }: { size: number }) {
@@ -378,7 +356,7 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 /** An icon on its tile, in its own colour. */
 export function Tile({ name }: { name: IconName }) {
   return (
-    <span className={styles.tile} style={{ "--tint": TINTS[name] ?? "#d9a441" } as CSSProperties}>
+    <span className={styles.tile}>
       <Icon name={name} size={name === "trial" ? 44 : 28} />
     </span>
   );
@@ -392,14 +370,12 @@ const TASKS = [
     icon: "daily",
     name: "Daily 10",
     what: "10 questions",
-    streak: null,
   },
   {
     key: "challenge",
     icon: "challenge",
     name: "Challenge question",
-    what: "1 hard question",
-    streak: true,
+    what: "1 hard question per section",
   },
 ] as const;
 
@@ -451,13 +427,21 @@ export function Today() {
   });
   const playTask = (key: string) => {
     playingKey.current = key;
-    if (key === "daily")
-      play({ kind: "daily" }, null, (start) => <DailyStart onStart={() => start()} onGo={start} />);
-    else play({ kind: "challenge" }, null);
+    play({ kind: key === "daily" ? "daily" : "challenge" }, null);
   };
   return (
     <section className={`${lib.glass} ${styles.today}`} aria-label="Today">
-      <h2>Today</h2>
+      <div className={styles.todayHead}>
+        <h2>Today</h2>
+        <p className={styles.streak}>
+          <StreakLine
+            days={streak}
+            kept={real ? real.today.kept !== false : Object.values(done).some(Boolean)}
+          >
+            {streak > 0 ? `${streak} day streak` : "Start a streak today"}
+          </StreakLine>
+        </p>
+      </div>
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
         {TASKS.map((task) => (
@@ -472,12 +456,6 @@ export function Today() {
             <span className={styles.taskWords}>
               <b>{task.name}</b>
               <span>{done[task.key] ? "Done for today" : task.what}</span>
-              {task.streak && (
-                <span className={styles.streak}>
-                  <Icon name="flame" size={18} />
-                  {streak > 0 ? `${streak} day streak` : "Start a streak today"}
-                </span>
-              )}
             </span>
             {!done[task.key] && (
               <GoButton
@@ -532,9 +510,24 @@ export function Modes({
 }) {
   const real = usePortalData();
   const gate = real && { planId: real.planId, access: real.access };
-  /* workshops are for Pro and the taught plans; Free and Practice see them locked (founder,
+  /* workshops are for Pro and the taught plans; Free, and Pro from a school or a tutor, see them locked (founder,
      2026-11-14); a taught student finds them in Today's place instead */
   const showWorkshops = real ? real.plan === "practice" : workshops;
+  const router = useRouter();
+  const { layer, play } = usePlay();
+  const warm = useWarm(real ? [] : null);
+  // Free's 50 questions used up: what asks new questions opens the Upgrade sheet
+  const out = gate !== null && isLocked("questions", gate.planId, gate.access);
+  /** The whole section's endless run or time trial, for the two rows that start one. */
+  const startOf = (icon: string) =>
+    section && (icon === "endless" || icon === "trial")
+      ? requestOf(icon, { kind: "section", name: section }, real !== null)
+      : null;
+  // asked for as the pointer or the finger arrives, a moment before the press
+  const ahead = (icon: string) => {
+    const start = startOf(icon);
+    if (start && !out) warm(start);
+  };
   const lockedWorkshops = real !== null && isLocked("workshops", real.planId, real.access);
   return (
     <section className={`${lib.glass} ${styles.modes}`} aria-label="More practice">
@@ -563,25 +556,21 @@ export function Modes({
             <button
               type="button"
               className={styles.mode}
-              onClick={() => {
-                // Free's 50 questions used up: what asks new questions opens the Upgrade sheet
-                const out = gate !== null && isLocked("questions", gate.planId, gate.access);
-                if (mode.icon === "endless" && section)
-                  return out
-                    ? askUpgrade("questions")
-                    : openEndless({ kind: "section", name: section });
-                // a time trial on the whole section opens its start page (TrialStart.tsx)
-                if (mode.icon === "trial" && section)
-                  return out
-                    ? askUpgrade("questions")
-                    : openTrial({ kind: "section", name: section });
+              onPointerEnter={() => ahead(mode.icon)}
+              onFocus={() => ahead(mode.icon)}
+              onClick={(e) => {
+                const start = startOf(mode.icon);
+                if (start) return out ? askUpgrade("questions") : play(start, e.currentTarget);
                 // the flashcards and Word Line ask nothing of the bank, so no plan locks them
-                if (mode.icon === "cards") return openFlashcards(section ?? "Library");
-                if (mode.icon === "word") return openWordline(section ?? "Library");
+                if (mode.icon === "cards") return openStudy("flashcards", section ?? "Library");
+                if (mode.icon === "word") return openStudy("wordline", section ?? "Library");
                 if (!real) return;
                 // the list of full-length exams, which knows which one is next and what the plan
                 // still opens
                 if (mode.icon === "exam") window.location.assign("/learn/tests");
+                // the five questions on the strategy of the skill to work on here
+                if (mode.icon === "strategy" && section)
+                  router.push(strategyQuiz(workOn(section, knowOf(real)).id).path);
               }}
             >
               <Tile name={mode.icon} />
@@ -590,23 +579,8 @@ export function Modes({
           </li>
         ))}
       </ul>
+      {layer}
     </section>
-  );
-}
-
-/** A time trial on one domain, as a row like the modes above (DomainPage). */
-export function TrialButton({ kind, name }: { kind: "skill" | "domain"; name: string }) {
-  return (
-    <button
-      type="button"
-      className={styles.mode}
-      onClick={() => {
-        openTrial({ kind, name });
-      }}
-    >
-      <Tile name="trial" />
-      <b>Time trial</b>
-    </button>
   );
 }
 
@@ -620,18 +594,40 @@ export function Lock({ size = 16 }: { size?: number }) {
   );
 }
 
-/** Endless mode for one skill or one domain, as a row like the modes above (SkillPage, DomainPage). */
-export function EndlessButton({ kind, name }: { kind: "skill" | "domain"; name: string }) {
+/** Endless mode, or a time trial, on one domain, as a row like the modes above (DomainPage). Its questions
+ *  are asked for as the pointer or the finger arrives, a moment before the press. */
+function OnOne({
+  mode,
+  label,
+  on,
+}: {
+  mode: "endless" | "trial";
+  label: string;
+  on: { kind: "skill" | "domain"; name: string };
+}) {
+  const real = usePortalData() !== null;
+  const { layer, play } = usePlay();
+  const warm = useWarm(real ? [] : null);
+  const request = requestOf(mode, on, real);
   return (
-    <button
-      type="button"
-      className={styles.mode}
-      onClick={() => {
-        openEndless({ kind, name });
-      }}
-    >
-      <Tile name="endless" />
-      <b>Endless mode</b>
-    </button>
+    <>
+      <button
+        type="button"
+        className={styles.mode}
+        onPointerEnter={() => warm(request)}
+        onFocus={() => warm(request)}
+        onClick={(e) => play(request, e.currentTarget)}
+      >
+        <Tile name={mode} />
+        <b>{label}</b>
+      </button>
+      {layer}
+    </>
   );
 }
+export const TrialButton = (on: { kind: "skill" | "domain"; name: string }) => (
+  <OnOne mode="trial" label="Time trial" on={on} />
+);
+export const EndlessButton = (on: { kind: "skill" | "domain"; name: string }) => (
+  <OnOne mode="endless" label="Endless mode" on={on} />
+);

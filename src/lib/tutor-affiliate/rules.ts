@@ -2,7 +2,7 @@
 // Tutor affiliate plan — pure rules (no I/O).
 //
 // A tutor pays $199 a month. Their code gives up to 40 students (TUTOR_AFFILIATE_PLAN.maxStudents)
-// the Practice plan free while the subscription is active. The
+// Pro free while the subscription is active. The
 // database enforces each tutor's seat cap race-safely
 // (supabase/migrations/20261108043000_tutor_affiliate.sql; 40 since
 // 20261130300100); these

@@ -2,7 +2,8 @@ import type { InkAnchor, InkPoint, InkStroke } from "./types";
 
 /** Live positions of anchor targets, in pane-content pixels. */
 export interface AnchorLayout {
-  /** Figure origin plus pixels per viewBox unit. */
+  /** Figure origin plus pixels per unit: a viewBox unit, or a hundredth of what an engine figure
+   *  draws, whose viewBox changes with the pane's width. */
   figure(id: string): { left: number; top: number; scaleX: number; scaleY: number } | null;
   /** The character's box origin and the font size (px per em) at that character. */
   char(blockId: string, offset: number): { left: number; top: number; em: number } | null;
@@ -15,7 +16,8 @@ export type AnchorHit = InkAnchor;
 
 type Frame = { left: number; top: number; sx: number; sy: number };
 
-function frameFor(anchor: InkAnchor, layout: AnchorLayout): Frame | null {
+/** Where an anchor is on screen now, and how large its units are. */
+export function frameFor(anchor: InkAnchor, layout: AnchorLayout): Frame | null {
   switch (anchor.kind) {
     case "figure": {
       const f = layout.figure(anchor.figureId);
@@ -36,7 +38,7 @@ function frameFor(anchor: InkAnchor, layout: AnchorLayout): Frame | null {
   }
 }
 
-/** Converts pane points into the anchor's own units: viewBox units for figures, em elsewhere.
+/** Converts pane points into the anchor's own units: the figure's own units for figures, em elsewhere.
  *  A stroke is kept only against something that can be found on screen now: when what the pointer
  *  started on cannot (a text anchor's character, say), the stroke is attached to that text's block,
  *  then to `fallback` (the pane itself), so it is never stored against nothing and lost on lift. */

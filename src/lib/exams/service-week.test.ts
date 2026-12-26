@@ -20,6 +20,8 @@ const store = vi.hoisted(() => ({
   findSitting: vi.fn(),
 }));
 const questions = vi.hoisted(() => ({ unservableIds: vi.fn(), loadExamQuestions: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
     throw new Error("no database in tests");
@@ -41,11 +43,9 @@ const plan = (planId: Access["planId"], testSwitch = false): Access => ({
   limit:
     planId === "free"
       ? 0
-      : planId === "practice"
-        ? QUESTION_BANK.practiceTests
-        : planId === "pro"
-          ? QUESTION_BANK.proTests
-          : null,
+      : planId === "practice" || planId === "pro"
+        ? QUESTION_BANK.proTests
+        : null,
 });
 
 const part = (prefix: string, n: number) => ({

@@ -13,8 +13,6 @@ import { expect, test } from "@playwright/test";
 
 test.describe("admin CRM", () => {
   test("leads by stage, contact page and a saved note", async ({ page }) => {
-    page.on("dialog", (dialog) => dialog.accept());
-
     await page.goto("/admin/leads?stage=enrolled");
     await expect(page.getByRole("heading", { name: "Leads", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Stage" })).toBeVisible();
@@ -26,13 +24,16 @@ test.describe("admin CRM", () => {
     await card.click();
     await expect(page).toHaveURL(/\/admin\/crm\/u-[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { name: "Mid Student" }).first()).toBeVisible();
-    await expect(page.getByRole("radiogroup", { name: "Stage" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Stage" })).toBeVisible();
 
     // ── Add a note; it is saved, so it survives a reload ──
     const text = `E2E note ${Date.now()}`;
     await page.getByLabel("New note").fill(text);
     await page.getByRole("button", { name: "Save note" }).click();
-    const note = page.locator(".crm-notes li", { hasText: text });
+    // the card's timeline tells of it too; the note itself is the one that can be deleted
+    const note = page
+      .getByRole("listitem")
+      .filter({ hasText: text, has: page.getByRole("button") });
     await expect(note).toBeVisible();
     await expect(page.getByLabel("New note")).toHaveValue("");
 
@@ -41,6 +42,7 @@ test.describe("admin CRM", () => {
 
     // ── Clean up ──────────────────────────────────────────
     await note.getByRole("button", { name: "Delete" }).click();
+    await note.getByRole("button", { name: "Delete it?" }).click();
     await expect(note).toHaveCount(0);
   });
 });

@@ -6,6 +6,7 @@ import "server-only";
  */
 import { clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { verifiedPrimaryEmail } from "@/lib/auth/account-email";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { AccountReadError, readAccount } from "@/lib/auth/account-read";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
@@ -118,17 +119,6 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
   };
 }
 
-type ClerkEmailOwner = {
-  primaryEmailAddressId: string | null;
-  emailAddresses: { id: string; emailAddress: string; verification: { status: string } | null }[];
-};
-
-/** The account's primary email, only once Clerk has verified it; otherwise null. */
-export function verifiedPrimaryEmail(user: ClerkEmailOwner | null | undefined): string | null {
-  const primary = user?.emailAddresses.find((e) => e.id === user.primaryEmailAddressId);
-  return primary?.verification?.status === "verified" ? primary.emailAddress : null;
-}
-
 /** The verified primary email of a Clerk account, read from Clerk itself. Null if unreadable. */
 async function verifiedEmailOf(clerkId: string): Promise<string | null> {
   try {
@@ -219,7 +209,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
   const { data, error } = await query;
   if (error) throw error;
   type Teacher = { first_name: string | null; last_name: string | null };
-  return (
+  const classes = (
     (data ?? []) as {
       id: string;
       name: string;
@@ -240,6 +230,8 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       createdAt: c.created_at,
     };
   });
+  // by name, as a teacher keeps them: Period 2 before Period 10
+  return classes.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
 }
 
 /** The class if this member may manage it, else null. */

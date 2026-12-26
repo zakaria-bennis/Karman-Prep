@@ -122,9 +122,9 @@ export function difficultyRangeFor(plan: PlanAccess): {
 }
 
 /**
- * Whether the plan reads only the Practice plan's fixed set of 5,000 (quiz_questions.practice_plan,
- * levels 1 to 6, never an exam question; founder, 2026-11-13): every core plan (Free, Practice, a
- * school seat). Pro and up read every practice question.
+ * Whether the plan reads only the fixed set of 5,000 (quiz_questions.practice_plan,
+ * levels 1 to 6, never an exam question; founder, 2026-11-13): every core plan, today only
+ * Free. Pro and up, and Pro from a school or a tutor, read every practice question.
  */
 export function usesPracticeSet(plan: PlanAccess): boolean {
   return plan.entitlements.pool === "core";

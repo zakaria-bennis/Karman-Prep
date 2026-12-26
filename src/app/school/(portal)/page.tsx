@@ -1,24 +1,41 @@
 /*
- * Today: a teacher's ten seconds, three questions and nothing else (founder, 2026-11-30: "very simple
- * ... look at it for 10 seconds and understand"). Who practiced this week (one ring), who needs me
- * (a handful of names, one nudge), and what to assign next (one suggestion, one button). Every figure
- * is the portals' shared kit's.
+ * Today: who needs me, and what is due (founder, 2026-11-30: "look at it for 10 seconds and
+ * understand"). In the student's own Today layout: the week at a glance down the left with what to
+ * assign next at its foot, whoever needs the teacher in the middle, and the homework that is out on the
+ * right. A student opens where they stand; nothing here needs another page to be understood.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireSchoolContext } from "@/lib/school/access";
+import { weekDays } from "@/lib/school/insights";
 import type { RosterStudent } from "@/lib/school/roster";
 import { outOf } from "@/components/portal-kit/format";
-import { Empty, Panel, Ring, Stat } from "@/components/portal-kit/kit";
-import { NewClass, NudgeButton, QuickAssign } from "../_portal/Buttons";
-import { Art, Chevron, Head, Status, shareTone } from "../_portal/bits";
-import { inDays } from "../_portal/dates";
-import { loadMine, suggestionFor } from "../_portal/load";
+import { DayBars, Empty, Panel, Ring } from "@/components/portal-kit/kit";
+import { AssignButton, AssignRoom } from "../_portal/AssignRoom";
+import { JoinCard } from "../_portal/ClassTools";
+import { NewClass } from "../_portal/NewClass";
+import { NudgeButton } from "../_portal/Nudge";
+import People from "../_portal/People";
+import { Pieces } from "../_portal/Pieces";
+import { Way } from "../_portal/Way";
+import { Head, shareTone } from "../_portal/bits";
+import { letterOf, today } from "../_portal/dates";
+import {
+  assignKit,
+  canNudge,
+  cardsFor,
+  joinLink,
+  loadMine,
+  pieceOf,
+  suggestionsFor,
+  why,
+} from "../_portal/load";
 import s from "../_portal/school.module.css";
+import t from "../_portal/today.module.css";
 
 export const metadata: Metadata = { title: "Today" };
 
-type Person = RosterStudent & { classId: string; className: string };
+/** Homework past its day stays on Today for a week while someone still owes it. */
+const LATE_DAYS = 7;
 
 export default async function TodayPage() {
   const ctx = await requireSchoolContext();
@@ -30,80 +47,83 @@ export default async function TodayPage() {
     return (
       <div className={s.page}>
         <Head title="Today" />
-        <Panel label="Classes">
-          <Empty art={<Art name="classes" />} title="Make your first class">
-            Each class gets a code. Students type it and they&apos;re in.
+        <Panel label="Classes" className={s.hollow}>
+          <Empty title="Make your first class" action={<NewClass label="New class" />}>
+            It gets a code. Students type it and they&apos;re in.
           </Empty>
-          <div className={s.center}>
-            <NewClass />
-          </div>
         </Panel>
       </div>
     );
 
-  const people = new Map<string, Person>();
+  // a student in two of the classes is one person
+  const people = new Map<string, RosterStudent>();
   for (const v of views)
-    for (const st of v.students)
-      if (!people.has(st.userId))
-        people.set(st.userId, { ...st, classId: v.cls.id, className: v.cls.name });
+    for (const st of v.students) if (!people.has(st.userId)) people.set(st.userId, st);
   const all = [...people.values()];
 
   if (!all.length)
     return (
       <div className={s.page}>
         <Head title="Today" />
-        <Panel label="Classes">
-          <Empty art={<Art name="people" />} title="Fill your classes">
-            Put the code on the board. Students type it.
-          </Empty>
-          <ul className={s.rows}>
-            {views.map((v) => (
-              <li key={v.cls.id}>
-                <Link href={`/school/board/${v.cls.id}`} className={`${s.row} ${s.plain}`}>
-                  <span className={s.rowText}>
-                    <b>{v.cls.name}</b>
-                  </span>
-                  <span className={s.rowEnd}>
-                    <span className={s.codeSmall}>{v.cls.joinCode}</span>
-                    <Chevron />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <Panel title={views[0].cls.name} className={s.hollow}>
+          <JoinCard
+            classId={views[0].cls.id}
+            code={views[0].cls.joinCode}
+            link={joinLink(views[0].cls.joinCode)}
+          />
         </Panel>
       </div>
     );
 
-  const went = all.filter((p) => p.week.answered > 0).length;
-  // stuck first, then quiet; a handful at most
-  const order = { stuck: 0, idle: 1, new: 2, steady: 3 } as const;
-  const needs = all
-    .filter((p) => p.need !== "steady")
-    .sort((a, b) => order[a.need] - order[b.need]);
-  const gap = now.getTime() - 20 * 3600_000;
   const many = views.length > 1;
-  const nudges = views
+  const went = all.filter((p) => p.week.answered > 0).length;
+  const days = weekDays(now);
+  const seen = new Set<string>();
+  const needs = views.flatMap((v) => {
+    const user = new Map(v.students.map((x) => [x.seatId, x.userId]));
+    return cardsFor(v, now).filter((x) => {
+      const id = user.get(x.seatId)!;
+      if (x.need === "steady" || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  });
+  // a nudge is to practice: it goes to those who have not been
+  const quiet = views
     .map((v) => ({
-      v,
-      ids: needs
-        .filter((p) => p.classId === v.cls.id && (!p.nudgedAt || Date.parse(p.nudgedAt) < gap))
+      classId: v.cls.id,
+      seatIds: v.students
+        .filter((p) => (p.need === "idle" || p.need === "new") && canNudge(p.nudgedAt, now))
         .map((p) => p.seatId),
     }))
-    .filter((x) => x.ids.length);
+    .filter((x) => x.seatIds.length);
+  const quietCount = quiet.reduce((n, x) => n + x.seatIds.length, 0);
+
   // one suggestion: the class with the clearest weak spot
-  const picks = views
-    .map((v) => ({ v, sg: suggestionFor(v, read, now) }))
-    .filter((x) => x.sg && x.v.students.length)
-    .sort((a, b) => b.sg!.below / b.v.students.length - a.sg!.below / a.v.students.length);
-  const pick = picks[0];
+  const pick = views
+    .flatMap((v) =>
+      suggestionsFor(v, read, now)
+        .slice(0, 1)
+        .map((sg) => ({ v, sg }))
+    )
+    .filter((x) => x.v.students.length)
+    .sort((a, b) => b.sg.below / b.v.students.length - a.sg.below / a.v.students.length)[0];
+
+  const day = today(now);
+  const lateFrom = new Date(Date.parse(`${day}T12:00:00Z`) - LATE_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const out = views
+    .flatMap((v) => v.assignments.map((a) => ({ a, v })))
+    .filter(({ a }) => (a.due_on >= day ? true : a.due_on >= lateFrom && a.done < a.of))
+    .sort((x, y) => x.a.due_on.localeCompare(y.a.due_on));
 
   return (
-    <div className={s.page}>
-      <Head title="Today" />
-      <div className={s.trio}>
-        <Panel title="Practiced" className={s.module}>
-          <div className={s.figure}>
+    <AssignRoom kit={assignKit(read, now)}>
+      <div className={s.page}>
+        <Head title="Today" />
+        <div className={t.today}>
+          <Panel label="This week" className={`${t.side} ${s.now}`}>
             <Ring
               value={went / all.length}
               label={`${outOf(went, all.length)} practiced this week`}
@@ -113,93 +133,86 @@ export default async function TodayPage() {
                 {went}
                 <small> of {all.length}</small>
               </b>
-              this week
+              practiced
             </Ring>
-          </div>
-        </Panel>
-
-        <Panel
-          title="Needs you"
-          action={<span className={s.count}>{needs.length}</span>}
-          className={s.module}
-        >
-          {needs.length ? (
-            <>
-              <ul className={s.rows}>
-                {needs.slice(0, 5).map((p) => (
-                  <li key={p.userId}>
-                    <Link
-                      href={`/school/classes/${p.classId}?student=${p.seatId}`}
-                      className={`${s.row} ${s.plain}`}
-                    >
-                      <span className={s.rowText}>
-                        <b>{p.name}</b>
-                        <small>
-                          {p.stuck
-                            ? p.stuck.name
-                            : p.need === "new"
-                              ? "Not started"
-                              : "No practice in 7 days"}
-                        </small>
-                      </span>
-                      <Status need={p.need} />
-                    </Link>
+            <DayBars
+              label="Students who practiced on each of the last seven days"
+              bars={days.map((d, i) => ({
+                name: letterOf(d),
+                value: all.filter((p) => p.week.byDay[i] > 0).length,
+              }))}
+            />
+            {many && (
+              <ul className={t.classes}>
+                {views.map((v) => (
+                  <li key={v.cls.id}>
+                    <Way href={`/school/classes/${v.cls.id}`} className={t.class}>
+                      <span>{v.cls.name}</span>
+                      <small>
+                        {v.students.length
+                          ? outOf(
+                              v.students.filter((p) => p.week.answered > 0).length,
+                              v.students.length
+                            )
+                          : "No students yet"}
+                      </small>
+                    </Way>
                   </li>
                 ))}
               </ul>
-              {needs.length > 5 && <p className={s.note}>And {needs.length - 5} more in Classes</p>}
-              <div className={s.moduleFoot}>
-                {nudges.map(({ v, ids }) => (
-                  <NudgeButton
-                    key={v.cls.id}
-                    classId={v.cls.id}
-                    seatIds={ids}
-                    label={
-                      nudges.length > 1
-                        ? `Nudge ${v.cls.name}`
-                        : ids.length === 1
-                          ? "Nudge"
-                          : `Nudge all ${ids.length}`
-                    }
-                  />
-                ))}
+            )}
+            {pick && (
+              <div className={t.next}>
+                <small>Assign next</small>
+                <b>{pick.sg.name}</b>
+                <span>
+                  {why(pick.sg, pick.v.students.length)}
+                  {many ? `, ${pick.v.cls.name}` : ""}
+                </span>
+                <AssignButton
+                  start={{ classId: pick.v.cls.id, skillId: pick.sg.skillId }}
+                  hears={`Assign ${pick.sg.name}`}
+                />
               </div>
-            </>
-          ) : (
-            <Empty art={<Art name="calm" />} title="All good">
-              Everyone practiced this week.
-            </Empty>
-          )}
-        </Panel>
+            )}
+          </Panel>
 
-        <Panel title="Assign next" className={s.module}>
-          {pick ? (
-            <>
-              <div className={s.figure}>
-                <Stat
-                  value={pick.sg!.name}
-                  label={`${outOf(pick.sg!.below, pick.v.students.length)} still learning it${
-                    many ? `, ${pick.v.cls.name}` : ""
-                  }`}
+          <Panel
+            title="Needs you"
+            className={s.reach}
+            action={
+              quietCount > 0 ? (
+                <NudgeButton
+                  classId={quiet[0].classId}
+                  seatIds={quiet[0].seatIds}
+                  more={quiet.slice(1)}
+                  label={`Nudge ${quietCount} quiet ${quietCount === 1 ? "student" : "students"}`}
                 />
+              ) : undefined
+            }
+          >
+            {needs.length ? (
+              <div className={s.scroll}>
+                <People people={needs} letters={days.map(letterOf)} byClass={many} first={12} />
               </div>
-              <div className={s.moduleFoot}>
-                <QuickAssign
-                  classId={pick.v.cls.id}
-                  skillId={pick.sg!.skillId}
-                  name={pick.sg!.name}
-                  dueOn={inDays(7, now)}
-                  label="Assign"
-                />
+            ) : (
+              <Empty title="Nobody, today">Everyone practiced this week and no one is stuck.</Empty>
+            )}
+          </Panel>
+
+          <Panel title="Homework" className={s.reach}>
+            {out.length ? (
+              <div className={s.scroll}>
+                <Pieces pieces={out.map(({ a, v }) => pieceOf(a, v, now, { withClass: many }))} />
               </div>
-            </>
-          ) : (
-            <Empty art={<Art name="homework" />} title="Nothing yet">
-              A suggestion shows once students practice.
-            </Empty>
-          )}
-        </Panel>
+            ) : (
+              <Empty title="Nothing out" action={<AssignButton tone="quiet" />}>
+                What you assign shows here with who has done it.
+              </Empty>
+            )}
+          </Panel>
+        </div>
       </div>
-    </div>
+    </AssignRoom>
   );
 }

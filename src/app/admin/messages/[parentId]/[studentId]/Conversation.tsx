@@ -1,0 +1,279 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
+import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { Empty, glass, kit } from "@/components/portal-kit/kit";
+import { KIND_LABEL, type FamilyMessage } from "@/lib/parent/messages-model";
+import { useStill } from "@/lib/painting/useStill";
+import { Avatar } from "../../../_portal/ui";
+import { op, usePress } from "../../../_portal/opens";
+import ui from "../../../_portal/admin.module.css";
+import { markHandled, putDraftAway, redraft, sendReply } from "../../actions";
+import c from "./conversation.module.css";
+
+interface Draft {
+  id: string;
+  text: string;
+  status: string;
+  by: string | null;
+  edited: boolean;
+  asked: string | null;
+  at: string;
+}
+
+const part = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
+const dayOf = (iso: string) => part(iso, { weekday: "long", month: "short", day: "numeric" });
+const clock = (iso: string) => part(iso, { hour: "numeric", minute: "2-digit" });
+
+export default function Conversation({
+  who,
+  parent,
+  student,
+  messages,
+  assistant,
+  read,
+  drafts,
+}: {
+  who: { parentId: string; studentId: string };
+  parent: string;
+  student: string;
+  messages: FamilyMessage[];
+  assistant: boolean;
+  read: { asking: string | null; summary: string } | null;
+  drafts: Draft[];
+}) {
+  const router = useRouter();
+  const still = useStill();
+  const draft = drafts.find((d) => d.status === "drafted") ?? null;
+  // what he typed, until it is sent; before he types, the assistant's draft
+  const [typed, setTyped] = useState<string | null>(null);
+  const [ask, setAsk] = useState("");
+  const [said, setSaid] = useState<string | null>(null);
+  const { busy, problem, press } = usePress();
+  const text = typed ?? draft?.text ?? "";
+  const blanks = /\[[^\]]+\]/.test(text);
+  const open = messages.filter((m) => m.from === "parent" && m.status === "open").length;
+  const done = (message?: string) => {
+    setSaid(message ?? null);
+    router.refresh();
+  };
+  return (
+    <div className={c.page}>
+      <section className={`${glass} ${c.chat}`} aria-label={`Conversation with ${parent}`}>
+        <header className={c.head}>
+          <Avatar name={parent} role="parent" />
+          <h2>
+            {parent}
+            <small>About {student}</small>
+          </h2>
+          {open > 0 && (
+            <button
+              type="button"
+              className={kit.quiet}
+              aria-busy={busy === "handled" || undefined}
+              onClick={() => press("handled", () => markHandled(who), done)}
+            >
+              No reply needed
+            </button>
+          )}
+        </header>
+        {messages.length === 0 ? (
+          <Empty title="No messages yet">Write the first one below.</Empty>
+        ) : (
+          <ol className={c.thread} aria-label="Messages">
+            <AnimatePresence initial={false}>
+              {messages.map((m, i) => {
+                const mine = m.from === "staff";
+                const newDay = i === 0 || dayOf(messages[i - 1].createdAt) !== dayOf(m.createdAt);
+                return (
+                  <motion.li
+                    key={m.id}
+                    data-mine={mine || undefined}
+                    initial={still ? false : { opacity: 0, y: 14, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={still ? STILL : POP}
+                  >
+                    {newDay && <time dateTime={m.createdAt}>{dayOf(m.createdAt)}</time>}
+                    <p className={c.bubble}>
+                      {m.kind !== "message" && (
+                        <b>
+                          {KIND_LABEL[m.kind]}
+                          {m.sessionStartsAt
+                            ? `, ${dayOf(m.sessionStartsAt)} ${clock(m.sessionStartsAt)}`
+                            : ""}
+                        </b>
+                      )}
+                      {m.body}
+                    </p>
+                    <small>
+                      {mine && m.authorName ? `${m.authorName}, ` : ""}
+                      {clock(m.createdAt)}
+                    </small>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ol>
+        )}
+        <form
+          className={c.reply}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void press(
+              "send",
+              () => sendReply({ ...who, body: text, draftId: draft?.id ?? null }),
+              () => {
+                setTyped("");
+                done("Sent. They see it in their portal.");
+              }
+            );
+          }}
+        >
+          <label className={ui.field}>
+            <span>{draft && typed === null ? "Suggested reply" : `Your reply to ${parent}`}</span>
+            <textarea
+              className={ui.textarea}
+              rows={Math.min(9, Math.max(3, text.split("\n").length + 1))}
+              value={text}
+              maxLength={4000}
+              onChange={(e) => {
+                setSaid(null);
+                setTyped(e.target.value);
+              }}
+            />
+          </label>
+          <div className={op.buttons}>
+            <button
+              className={kit.go}
+              disabled={!text.trim() || blanks}
+              aria-busy={busy === "send" || undefined}
+            >
+              Send
+            </button>
+            {draft && (
+              <button
+                type="button"
+                className={kit.quiet}
+                aria-busy={busy === "away" || undefined}
+                onClick={() =>
+                  press(
+                    "away",
+                    () => putDraftAway({ ...who, draftId: draft.id }),
+                    (m) => {
+                      setTyped("");
+                      done(m);
+                    }
+                  )
+                }
+              >
+                Put the draft away
+              </button>
+            )}
+          </div>
+          {problem ? (
+            <Say tone="problem">{problem}</Say>
+          ) : blanks ? (
+            <Say tone="problem">Fill in the parts in square brackets first.</Say>
+          ) : said ? (
+            <Say tone="done">{said}</Say>
+          ) : null}
+        </form>
+      </section>
+
+      <div className={c.side}>
+        <section className={`${glass} ${c.card}`} aria-label="Who">
+          <h2>Family</h2>
+          <ul className={op.names} data-one>
+            {(
+              [
+                [who.parentId, parent, "parent"],
+                [who.studentId, student, "student"],
+              ] as const
+            ).map(([id, name, role]) => (
+              <li key={id}>
+                <Link href={`/admin/people/${id}`}>
+                  <Avatar name={name} role={role} />
+                  <span>
+                    <b>{name}</b>
+                    <small>{role === "parent" ? "Parent" : "Student"}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {read && (
+          <section className={`${glass} ${c.card}`} aria-label="In short">
+            <h2>In short</h2>
+            {read.asking && (
+              <p>
+                <b>{read.asking}</b>
+              </p>
+            )}
+            <p>{read.summary}</p>
+          </section>
+        )}
+        {assistant && (
+          <form
+            className={`${glass} ${c.card}`}
+            aria-label="Ask for a draft"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void press(
+                "draft",
+                () => redraft({ ...who, instruction: ask }),
+                (m) => {
+                  setTyped(null);
+                  setAsk("");
+                  done(m);
+                }
+              );
+            }}
+          >
+            <h2>Ask for a draft</h2>
+            <label className={ui.field}>
+              <span>What it should say</span>
+              <input
+                className={ui.input}
+                value={ask}
+                maxLength={2000}
+                onChange={(e) => setAsk(e.target.value)}
+              />
+            </label>
+            <div className={op.buttons}>
+              <button className={kit.quiet} aria-busy={busy === "draft" || undefined}>
+                Write a new draft
+              </button>
+            </div>
+          </form>
+        )}
+        {drafts.some((d) => d.status !== "drafted") && (
+          <details className={`${glass} ${c.card} ${c.log}`}>
+            <summary>Older drafts</summary>
+            <ul>
+              {drafts
+                .filter((d) => d.status !== "drafted")
+                .map((d) => (
+                  <li key={d.id}>
+                    <b>
+                      {d.status === "sent"
+                        ? `Sent by ${d.by ?? "someone"}${d.edited ? ", edited" : ""}`
+                        : "Put away"}
+                    </b>
+                    <small>{dayOf(d.at)}</small>
+                    {d.asked && <small>Asked: {d.asked}</small>}
+                    <p>{d.text}</p>
+                  </li>
+                ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -23,17 +23,19 @@ export { PlanLimitError } from "./plan-limit";
 export type QuizAccess = {
   /** Highest difficulty the plan opens (6 for core plans, 7 with the mastery pool). */
   maxDifficulty: number;
-  /** Questions left on a limited plan; null when there is no limit. */
+  /** Questions left on a limited plan; null when there is no limit, or the usage was not read. */
   questionsLeft: number | null;
-  /** Core plans read only the Practice plan's fixed set of 5,000 (levels 1 to 6). */
+  /** Core plans read only the fixed set Free reads of 5,000 (levels 1 to 6). */
   practiceSet: boolean;
 };
 
-/** Pure: the quiz-flow view of a resolved plan and its usage (usage only matters with limits). */
+/** Pure: the quiz-flow view of a resolved plan and its usage (usage only matters with limits). A
+ *  limited plan whose usage is not known says so with null, never a full 50: Today shows its counter
+ *  only with a number (human audit 12). What answers a question always reads it (loadQuizAccess). */
 export function quizAccessFor(plan: PlanAccess, usage?: PlanUsage): QuizAccess {
   return {
     maxDifficulty: difficultyRangeFor(plan).maximumDifficulty,
-    questionsLeft: questionsLeft(plan, usage ?? { questionsAnswered: 0 }),
+    questionsLeft: usage ? questionsLeft(plan, usage) : null,
     practiceSet: usesPracticeSet(plan),
   };
 }
@@ -64,7 +66,7 @@ export async function assertQuestionsLeft(clerkId: string): Promise<QuizAccess> 
 }
 
 /**
- * Call when a practice read for a core plan (Free, Practice, a school seat) came back empty. When Pro's
+ * Call when a practice read for a core plan (Free) came back empty. When Pro's
  * wider pool has questions there (`proHas`, read only then), throws the Pro lock (HARDEST_MESSAGE), so
  * the student sees the upgrade sheet rather than an empty or broken set. Otherwise returns, and the
  * caller says there are not enough questions, as it would on any plan.

@@ -18,29 +18,20 @@ export function ago(iso: string | null, now: Date = new Date()): string {
   if (d <= 0) return "Today";
   if (d === 1) return "Yesterday";
   if (d < 7) return `${d} days ago`;
-  return short(iso);
+  return short(dayKey(Date.parse(iso)));
 }
 
-/** "Dec 4" */
-export const short = (iso: string): string =>
-  formatLongDate(iso)
+/** "Dec 4", for a calendar day ("2026-12-04"). */
+export const short = (day: string): string =>
+  formatLongDate(day)
     .replace(/, \d{4}$/, "")
     .replace(/^(\w{3})\w*/, "$1");
 
-/** "Due today", "Due tomorrow", "Due Fri", "Due Dec 4", "Was due Dec 1". */
-export function due(dueOn: string, now: Date = new Date()): string {
-  const d = count(dueOn) - dayOf(now.getTime());
-  if (d < 0) return `Was due ${short(dueOn)}`;
-  if (d === 0) return "Due today";
-  if (d === 1) return "Due tomorrow";
-  if (d < 7)
-    return `Due ${new Date(`${dueOn}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}`;
-  return `Due ${short(dueOn)}`;
-}
+/** The day's first letter, for a week drawn as seven: "M". */
+export const letterOf = (day: string): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" });
 
 export const today = (now: Date = new Date()) => dayKey(now);
-export const inDays = (n: number, now: Date = new Date()) =>
-  new Date((dayOf(now.getTime()) + n) * DAY).toISOString().slice(0, 10);
 
 /** As `ago`, inside a sentence: "today", "yesterday", "3 days ago", "Oct 4", "not yet". */
 export function agoIn(iso: string | null, now: Date = new Date()): string {

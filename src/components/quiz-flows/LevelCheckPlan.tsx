@@ -9,12 +9,18 @@
 //     day, rest days too, with its weekday and date on top and its work under it. About three are
 //     on screen and the next fades at the edge; a swipe or the arrows slide on through the days,
 //     and the heading says which week it is.
+//   - A free student sees the first two weeks; the last card says what the rest of the plan holds and
+//     opens the trial (founder, 2026-12-22: "it should end at 2 weeks, and if they want to see more,
+//     they can pay for it as they scroll").
+//   - Every piece of work has the time it really takes (lib/study-plan/minutes.ts).
 // Squares are rounded squares, as on the portal's calendar (founder, 2026-12-21: no circles).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "@/components/learn/exam/exam.module.css";
 import e from "@/components/learn/exam/ending.module.css";
 import { prefersStill } from "@/lib/painting/motion";
 import {
+  FREE_WEEKS,
+  afterFree,
   buildPlan,
   dateOf,
   dayTitle,
@@ -23,7 +29,8 @@ import {
   planIcs,
   type KnownSkill,
   type PlanDay,
-} from "./level-check-plan";
+} from "@/lib/study-plan/level-check-plan";
+import { Go } from "./FlowStage";
 import p from "./level-check-plan.module.css";
 import art from "./plan-art.module.css";
 import { DaySquares } from "./PlanArt";
@@ -38,27 +45,42 @@ export const PLAN_WORDS = {
   after: "Later days",
   rest: "Rest",
   satLabel: "Your SAT",
+  work: {
+    daily: "Daily 10",
+    challenge: "Challenge",
+    lesson: "Lesson",
+    set: "Practice set",
+    review: "Review your mistakes",
+    exam: "Full-length exam",
+  },
+  /** The end of what a free student sees. */
+  more: {
+    from: "From",
+    weeks: "more weeks",
+    exams: "full-length exams",
+    exam: "full-length exam",
+    skills: "new skills",
+  },
 } as const;
 
 /** One piece of work on a day: what the portal's list shows for it. */
 interface Piece {
   key: string;
-  sort: "skill" | "exam" | "review" | "sat";
+  sort: "daily" | "skill" | "exam" | "review" | "sat";
   name: string;
+  /** What to do on it, for a skill: its lesson or a practice set. */
+  how?: string;
   minutes: number;
 }
 function pieces(d: PlanDay): Piece[] {
-  if (d.kind === "practice") {
-    const each = Math.max(5, Math.round(d.minutes / Math.max(1, d.skills.length) / 5) * 5);
-    return d.skills.map((k) => ({
-      key: k.id,
-      sort: "skill",
-      name: k.name,
-      minutes: each,
-    }));
-  }
-  const sort = d.kind === "exam" ? "exam" : d.kind === "sat" ? "sat" : "review";
-  return [{ key: d.kind, sort, name: dayTitle(d), minutes: d.minutes }];
+  if (d.kind === "sat") return [{ key: "sat", sort: "sat", name: dayTitle(d), minutes: 0 }];
+  return d.work.map(({ type, skill, minutes }) => ({
+    key: skill ? `${type}-${skill.id}` : type,
+    sort: skill ? "skill" : type === "exam" || type === "review" ? type : "daily",
+    name: skill?.name ?? PLAN_WORDS.work[type],
+    ...(skill ? { how: PLAN_WORDS.work[type] } : {}),
+    minutes,
+  }));
 }
 
 /** The small picture of a piece of work, drawn as the portal's Homework list draws them. */
@@ -71,6 +93,12 @@ function PieceIcon({ sort }: { sort: Piece["sort"] }) {
           <rect x="15.500" y="4" width="8.500" height="8.500" rx="2.500" data-fill />
           <rect x="4" y="15.500" width="8.500" height="8.500" rx="2.500" data-fill />
           <rect x="15.500" y="15.500" width="8.500" height="8.500" rx="2.500" />
+        </>
+      )}
+      {sort === "daily" && (
+        <>
+          <rect x="4" y="4" width="20" height="20" rx="6" data-fill />
+          <path d="M9.500 14.500l3 3 6-6.500" />
         </>
       )}
       {sort === "exam" && (
@@ -141,6 +169,8 @@ export function LevelCheckPlan({
   goal,
   onPlan,
   onDays,
+  onMore,
+  more,
 }: {
   known: readonly KnownSkill[];
   satDate: string | null;
@@ -150,6 +180,10 @@ export function LevelCheckPlan({
   onPlan?: (size: { days: number; exams: number }) => void;
   /** Told the days they study, at first and after each change, so they can be kept with the account. */
   onDays?: (days: number[]) => void;
+  /** Given for a free student: the schedule ends after two weeks, and its last card opens this. */
+  onMore?: () => void;
+  /** That card's button. */
+  more?: string;
 }) {
   const W = PLAN_WORDS;
   const [studyDays, setStudyDays] = useState<number[]>(() => defaultStudyDays(hours));
@@ -212,11 +246,14 @@ export function LevelCheckPlan({
       return next;
     });
   }
-  // every day of the plan in one row; the heading follows the first day on screen
-  const days = useMemo(
-    () => plan.weeks.flatMap((w) => w.days.map((d) => ({ d, week: w.n }))),
-    [plan]
+  // every day a student may see in one row; the heading follows the first day on screen
+  const rest = useMemo(() => afterFree(plan), [plan]);
+  const ends = !!onMore && rest.weeks > 0;
+  const shown = useMemo(
+    () => (ends ? plan.weeks.slice(0, FREE_WEEKS) : plan.weeks),
+    [ends, plan.weeks]
   );
+  const days = useMemo(() => shown.flatMap((w) => w.days.map((d) => ({ d, week: w.n }))), [shown]);
   const step = () => {
     const el = rail.current;
     const [one, two] = [el?.children[0], el?.children[1]] as (HTMLElement | undefined)[];
@@ -263,7 +300,7 @@ export function LevelCheckPlan({
     now.el.scrollBy({ left: by * whole * now.wide, behavior: prefersStill() ? "auto" : "smooth" });
   }
   function save() {
-    const file = new Blob([planIcs(plan, window.location.origin)], { type: "text/calendar" });
+    const file = new Blob([planIcs(shown, window.location.origin)], { type: "text/calendar" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);
     link.download = "karman-study-plan.ics";
@@ -403,7 +440,12 @@ export function LevelCheckPlan({
                     <PieceIcon sort={piece.sort} />
                     <span className={p.what}>
                       <b>{piece.name}</b>
-                      {piece.minutes ? <small>{minutesText(piece.minutes)}</small> : null}
+                      {piece.minutes ? (
+                        <small>
+                          {piece.how ? `${piece.how}, ` : ""}
+                          {minutesText(piece.minutes)}
+                        </small>
+                      ) : null}
                     </span>
                   </li>
                 ))}
@@ -411,6 +453,28 @@ export function LevelCheckPlan({
             )}
           </li>
         ))}
+        {ends ? (
+          <li data-kind="more">
+            <p className={p.when}>
+              <span>
+                {W.more.from}{" "}
+                {fmt(plan.weeks[FREE_WEEKS].days[0].day, { month: "short", day: "numeric" })}
+              </span>
+              <b>
+                {rest.weeks} {W.more.weeks}
+              </b>
+            </p>
+            <div className={p.beyond}>
+              <p>
+                <b>{rest.exams}</b> {rest.exams === 1 ? W.more.exam : W.more.exams}
+              </p>
+              <p>
+                <b>{rest.skills}</b> {W.more.skills}
+              </p>
+              <Go onClick={onMore}>{more}</Go>
+            </div>
+          </li>
+        ) : null}
       </ul>
 
       <div className={p.acts}>

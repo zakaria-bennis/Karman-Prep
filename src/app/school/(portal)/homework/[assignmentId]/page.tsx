@@ -1,28 +1,33 @@
 /*
- * One assignment, in one module: how many finished (the kit's ring) beside who has not, with one nudge
- * for them; the finished are folded underneath. A full-length test also shows its live board while it
- * is live (still open, or someone is mid-test), which keeps itself up to date and can go on the
- * classroom screen.
+ * One assignment: who has done it, and what they missed, down to the question. How many are done and
+ * the one nudge down the left; on the right the questions the class missed, the most missed first, who
+ * is done with each of their answers, and who is not yet. A full-length test shows the class by Domain
+ * and its scores instead: a test's questions are never shown.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireSchoolContext, visibleClasses } from "@/lib/school/access";
 import { untypedAdmin } from "@/lib/school/db";
+import { dueWords } from "@/lib/school/piece";
+import { loadReview, loadTestReview } from "@/lib/school/review";
 import { loadClasses } from "@/lib/school/roster";
 import { outOf } from "@/components/portal-kit/format";
 import { Panel, Ring } from "@/components/portal-kit/kit";
-import { NudgeButton } from "../../../_portal/Buttons";
-import LiveBoard from "../../../_portal/LiveBoard";
-import { testBoard } from "../../../_portal/board";
-import { TakeOff } from "../../../_portal/TakeOff";
-import { Head, Who } from "../../../_portal/bits";
+import { AssignmentTools } from "../../../_portal/AssignmentTools";
+import { BoardRefresh } from "../../../_portal/BoardRefresh";
+import { NudgeButton } from "../../../_portal/Nudge";
+import { Review, type Doer } from "../../../_portal/Review";
+import { testBoard } from "../../../_portal/board-rows";
+import { Way } from "../../../_portal/Way";
+import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";
-import { agoIn, due, today } from "../../../_portal/dates";
+import { agoIn, today } from "../../../_portal/dates";
+import { canNudge, plainTitle } from "../../../_portal/load";
+import { isUuid } from "../../../_portal/uuid";
+import h from "../../../_portal/homework.module.css";
 import s from "../../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Homework" };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function AssignmentPage({
   params,
@@ -31,127 +36,114 @@ export default async function AssignmentPage({
 }) {
   const ctx = await requireSchoolContext();
   const { assignmentId } = await params;
-  if (!UUID.test(assignmentId)) notFound();
-  const { data: row } = await untypedAdmin()
+  if (!isUuid(assignmentId)) notFound();
+  const { data: row, error } = await untypedAdmin()
     .from("school_assignments")
     .select("id, class_id")
     .eq("id", assignmentId)
     .eq("school_id", ctx.school.id)
     .is("cancelled_at", null)
     .maybeSingle();
+  if (error) throw error;
   if (!row) notFound();
   const cls = (await visibleClasses(ctx)).find((c) => c.id === row.class_id);
   if (!cls) notFound();
   const now = new Date();
-  const read = await loadClasses(ctx.school.id, [cls], now);
-  const view = read.classes[0];
+  const view = (await loadClasses(ctx.school.id, [cls], now)).classes[0];
   const a = view.assignments.find((x) => x.id === assignmentId);
   if (!a) notFound();
-  const n = view.students.length;
-  const finished = view.students.filter((p) => p.done[a.id]);
-  const waiting = view.students.filter((p) => !p.done[a.id]);
-  const gap = now.getTime() - 20 * 3600_000;
-  const nudgeable = waiting.filter((p) => !p.nudgedAt || Date.parse(p.nudgedAt) < gap);
+
+  const theirs = view.students.filter((p) => a.id in p.done);
   const test = a.kind === "full_length_test";
-  const board = test && n > 0 ? testBoard(view.students, a.created_at) : [];
-  const score = new Map(board.map((r) => [r.seatId, r.total]));
-  const open = a.due_on >= today(now);
-  const live = board.length > 0 && (open || board.some((r) => r.state === "going"));
-  const late = !open && finished.length < n;
+  const [review, scores] = await Promise.all([loadReview(a, theirs), loadTestReview(a, theirs)]);
+  const marks = new Map(review.students.map((x) => [x.seatId, x]));
+  const score = new Map(scores.students.map((x) => [x.seatId, x]));
+  const begun = new Map(
+    test
+      ? testBoard(theirs, a.created_at)
+          .filter((r) => r.state === "going")
+          .map((r) => [r.seatId, r.at])
+      : review.started.map((seat) => [seat, null])
+  );
+  const doers: Doer[] = theirs.map((p) => {
+    const at = p.done[a.id];
+    const m = marks.get(p.seatId);
+    const t = score.get(p.seatId);
+    return {
+      seatId: p.seatId,
+      name: p.name,
+      firstName: p.firstName,
+      done: Boolean(at),
+      line: at
+        ? `Done ${agoIn(at, now)}`
+        : begun.has(p.seatId)
+          ? "Started"
+          : p.nudgedAt
+            ? `Nudged ${agoIn(p.nudgedAt, now)}`
+            : p.lastPracticedAt
+              ? `Practiced ${agoIn(p.lastPracticedAt, now)}`
+              : "Not started",
+      right: m?.right ?? null,
+      marks: m?.marks ?? [],
+      score: t ? { total: t.total, reading: t.reading, math: t.math } : null,
+    };
+  });
+  const waiting = theirs.filter((p) => !p.done[a.id]);
+  const nudge = waiting.filter((p) => canNudge(p.nudgedAt, now)).map((p) => p.seatId);
+  const day = today(now);
+  const late = a.due_on < day && waiting.length > 0;
+  const due = dueWords(a.due_on, day);
 
   return (
     <div className={s.page}>
       <Head
-        title={a.title}
+        title={plainTitle(a.title)}
         back={{ href: "/school/homework", label: "Homework" }}
         actions={
-          test ? (
-            <a className={ON_SKY} href={`/school/board/${cls.id}`}>
-              Show on the board
-            </a>
-          ) : undefined
+          <Way className={ON_SKY} href={`/school/board/${cls.id}?show=${a.id}`}>
+            Board
+          </Way>
         }
       />
-      <Panel title="Not yet" action={<span className={s.count}>{waiting.length}</span>}>
-        <div className={s.beside}>
+      {test && begun.size > 0 && <BoardRefresh />}
+      <div className={h.one}>
+        <Panel label="How many are done" className={h.side}>
           <Ring
-            value={n ? finished.length / n : 0}
-            label={`${outOf(finished.length, n)} finished. ${due(a.due_on, now)}`}
+            value={a.of ? a.done / a.of : 0}
+            label={`${outOf(a.done, a.of)} done, ${due}`}
             tone={late ? "late" : undefined}
           >
             <b>
-              {finished.length}
-              <small> of {n}</small>
+              {a.done}
+              <small> of {a.of}</small>
             </b>
-            finished
+            done
           </Ring>
-          <div className={s.stack}>
-            <p className={late ? `${s.note} ${s.late}` : s.note}>{due(a.due_on, now)}</p>
-            {waiting.length ? (
-              <>
-                <ul className={s.rows}>
-                  {waiting.map((p) => (
-                    <li key={p.seatId} className={s.row}>
-                      <Who name={p.name} need={p.need} />
-                      <span className={s.rowText}>
-                        <b>{p.name}</b>
-                        <small>
-                          {p.lastPracticedAt
-                            ? `Practiced ${agoIn(p.lastPracticedAt, now)}`
-                            : "Not started yet"}
-                          {p.nudgedAt ? `. Nudged ${agoIn(p.nudgedAt, now)}` : ""}
-                        </small>
-                      </span>
-                      <span />
-                    </li>
-                  ))}
-                </ul>
-                <div>
-                  <NudgeButton
-                    classId={cls.id}
-                    assignmentId={a.id}
-                    seatIds={nudgeable.map((p) => p.seatId)}
-                    label={
-                      nudgeable.length
-                        ? `Nudge ${nudgeable.length === 1 ? nudgeable[0].firstName : `all ${nudgeable.length}`}`
-                        : "Nudged today"
-                    }
-                    tone="go"
-                  />
-                </div>
-              </>
-            ) : (
-              <p className={s.note}>
-                {n ? "Everyone finished." : "No students in this class yet."}
-              </p>
-            )}
-          </div>
-        </div>
-        {finished.length > 0 && (
-          <details className={s.fold}>
-            <summary>
-              Finished <span className={s.count}>{finished.length}</span>
-            </summary>
-            <ul className={s.rows}>
-              {finished.map((p) => (
-                <li key={p.seatId} className={s.row}>
-                  <Who name={p.name} need="steady" />
-                  <span className={s.rowText}>
-                    <b>{p.name}</b>
-                    <small>Finished {agoIn(p.done[a.id], now)}</small>
-                  </span>
-                  <span className={s.rowEnd}>{score.get(p.seatId) ?? ""}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </Panel>
-
-      {live && <LiveBoard rows={board} />}
-
-      <div>
-        <TakeOff assignmentId={a.id} />
+          <p className={h.due} data-late={late || undefined}>
+            {due[0].toUpperCase() + due.slice(1)}
+          </p>
+          <Way href={`/school/classes/${cls.id}`} className={h.class}>
+            {cls.name}
+          </Way>
+          {waiting.length > 0 && (
+            <NudgeButton
+              tone="go"
+              classId={cls.id}
+              assignmentId={a.id}
+              seatIds={nudge}
+              label={
+                waiting.length === 1
+                  ? `Nudge ${waiting[0].firstName}`
+                  : `Nudge the ${nudge.length} not done`
+              }
+              sent={nudge.length ? undefined : "Nudged today"}
+            />
+          )}
+          <AssignmentTools assignmentId={a.id} title={plainTitle(a.title)} />
+        </Panel>
+        <Panel label="What happened" className={`${s.reach} ${h.main}`}>
+          <Review doers={doers} questions={review.questions} domains={scores.domains} test={test} />
+        </Panel>
       </div>
     </div>
   );

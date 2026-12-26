@@ -59,6 +59,8 @@ export type BriefAnswer = {
   seconds: number;
 };
 
+const PROMISED = "Planned last time";
+
 /** Something to teach today, and the reason in a few words. */
 export type Focus = { skill: string; why: string };
 
@@ -117,7 +119,7 @@ export function buildBrief(input: {
   const promised = (input.promised ?? "").toLowerCase();
   if (promised)
     for (const skill of new Set(input.answers.map((a) => a.skill)))
-      if (promised.includes(skill.toLowerCase())) add(skill, "Promised last time");
+      if (promised.includes(skill.toLowerCase())) add(skill, PROMISED);
   // 2. the most missed since last time
   const missedMost = [...misses.entries()]
     .filter(([, t]) => t.missed > 0)
@@ -144,6 +146,17 @@ export function buildBrief(input: {
     queue,
     focus,
   };
+}
+
+/** The three to teach when the tutor has saved no plan: what they promised last time, then the
+ *  findings (what is worth the most points), then whatever else the brief found. */
+export function focusFrom(
+  brief: readonly Focus[],
+  teach: readonly { name: string; says: string }[]
+): Focus[] {
+  const promised = brief.filter((f) => f.why === PROMISED);
+  const all = [...promised, ...teach.map((t) => ({ skill: t.name, why: t.says })), ...brief];
+  return all.filter((f, i) => all.findIndex((x) => x.skill === f.skill) === i).slice(0, 3);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -9,6 +9,22 @@ Written at the end of a very long session, so a new one can start cold. The foun
 Read with `prototypes/HANDOVER-portal-2026-11-14.md` (every screen's detail) and the memory notes
 `feedback_quiz_engine_nov17.md`, `project_quiz_engine_open_items.md`, `project_student_portal_spec.md`.
 
+## December 22, 2026: one large pull request waits for the founder (PR 707)
+
+Read this part first; the rest of the page is older. PR 707 holds the launch work: the study plan and student
+profile, "Try one like it" (the remix), "Ask about this question", an explanation for each type of question,
+lessons without videos, the tutor, parent, school and admin portals, weekly workshops, reliability and
+security fixes, and his home page in a new order. The sales-funnel mock page was dropped (December 22). He edits it before it goes live: do not merge or deploy it without his word.
+
+- **What it covers and what needs him** is in the pull request's description. The ship list
+  (`SHIP-LIST-2026-12-31.md`) marks each line it covers "Built Dec 22, not live".
+- **Switched off** until he turns each on: `QUESTION_REMIX`, `QUESTION_ASK`, `STUDENT_DAILY_EMAIL`,
+  `DAILY_PARENT_EMAIL`, `SESSION_REMINDERS` (exactly `on`; see `.env.example`). He wants the first two on
+  at launch (2026-12-22): set them when he says to deploy, because the new words promise both.
+- **The remix** (`src/lib/remix/`) keeps its questions in `question_remixes`, never in the bank, and checks
+  each one in code, with a blind solver and with a judge. It has not run against the paid API yet.
+- **His answers** of that night are in `docs/superpowers/specs/2026-12-22-founder-answers.md`.
+
 ## What is live on karmanprep.com
 
 - PR 302 (merged 2026-11-17): the new portal's code at `/dev/shell`, chat, schedule, the frosted quiz engine,

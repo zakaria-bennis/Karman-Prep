@@ -3,14 +3,6 @@ import type { LessonChecks } from "./types";
 // Solved blind by a second reader: the exact claim being answered, then what the other author's
 // evidence says about it.
 const checks: LessonChecks = {
-  examples: [
-    // Text 2 "Many students ... fall behind without a teacher checking in"
-    { index: 2 },
-    // Text 2 "one does not always cause the other ... other habits"
-    { index: 0 },
-  ],
-  // Text 2 "sharpen how quickly players notice ... do not appear to make players any better at schoolwork"
-  check: { index: 1 },
   quiz: [
     // Text 2 "also lowered the speed limit ... painted new crosswalks": other changes may explain it
     { index: 3 },
@@ -24,7 +16,7 @@ const checks: LessonChecks = {
     { index: 2 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 3 }, { index: 0 }],
     [{ index: 1 }, { index: 3 }],
   ],

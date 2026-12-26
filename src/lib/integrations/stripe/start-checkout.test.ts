@@ -29,7 +29,14 @@ const rules = vi.hoisted(() => ({
   asked: [] as unknown[],
 }));
 
+/** The checkout already open in another tab, if any (checkout/one-checkout.ts). */
+const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
+
+/** Whose Stripe customer an earlier plan was billed to. */
+const payer = vi.hoisted(() => ({ is: true }));
+vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => payer.is }));
 vi.mock("./client", () => client);
+vi.mock("@/lib/checkout/one-checkout", () => one);
 vi.mock("@clerk/nextjs/server", () => ({
   currentUser: async () => ({ primaryEmailAddress: { emailAddress: "mari@example.com" } }),
 }));
@@ -93,6 +100,7 @@ beforeEach(() => {
   client.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/x" });
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
   getPlan.mockResolvedValue({ sources: [] });
+  one.openRenewal.mockResolvedValue(null);
   rules.cohort = new Set();
   rules.saleEnds = new Map();
   db.seat = null;
@@ -261,6 +269,50 @@ describe("the tutor plan", () => {
     db.subs = [{ stripe_customer_id: "cus_9", status: "canceled" }];
     expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
     expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("trialDays");
+  });
+
+  it("a second tab gets the checkout already open, not another one (reliability B3)", async () => {
+    db.me = { id: "u1", role: "student" };
+    one.openRenewal.mockResolvedValue({ id: "cs_test_first123456" });
+    expect(await startCheckout("user_1", PRO)).toEqual({
+      ok: true,
+      url: "/checkout/pay?s=cs_test_first123456",
+    });
+    expect(one.openRenewal.mock.calls[0][0]).toMatchObject({
+      customerId: "cus_1",
+      spec: { planId: "pro", term: "month" },
+      trialDays: PRO_TRIAL.days,
+    });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    // the tutor plan, on Stripe's own page
+    db.me = { id: "t1", role: "affiliate_tutor" };
+    one.openRenewal.mockResolvedValue({ id: "cs_t", url: "https://checkout.stripe.com/first" });
+    expect(await startCheckout("user_t", TUTOR)).toEqual({
+      ok: true,
+      url: "https://checkout.stripe.com/first",
+    });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("another private package is a real purchase: always its own checkout", async () => {
+    db.me = { id: "u1", role: "student" };
+    one.openRenewal.mockResolvedValue({ id: "cs_test_first123456" });
+    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+    expect(one.openRenewal).not.toHaveBeenCalled();
+    expect(client.createPlanPaySession).toHaveBeenCalledTimes(1);
+  });
+
+  it("never puts a student's own plan on the parent's card that paid for the last one", async () => {
+    db.me = { id: "u1", role: "student" };
+    db.subs = [{ stripe_customer_id: "cus_mum", status: "canceled" }];
+    client.getOrCreateCustomer.mockResolvedValue({ id: "cus_own" });
+    payer.is = false;
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ customerId: "cus_own" });
+    payer.is = true;
+    client.createPlanPaySession.mockClear();
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ customerId: "cus_mum" });
   });
 
   it("gives a private package no free days", async () => {

@@ -7,29 +7,34 @@
 // from a plan with skills in hand. Assigning ends on the stamp and confetti (AssignParts.tsx).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { examName } from "@/lib/exams/placement";
 import type { AssignSkill, AssignView } from "@/lib/tutor-portal/assign-view";
+import { names } from "@/lib/tutor-portal/findings";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
 import { actionAssign, actionAssignClass, actionAssignView } from "./actions";
-import { dateLong, dayIn, useTutor } from "./tutorData";
+import { clock, dateLong, dayIn, useTutor } from "./tutorData";
+import { useFindings } from "./useFindings";
 import a from "./assign.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 
 const MAX = 3;
+/** Skills listed before any search. */
+const SHOW = 8;
+/** Found by its name or its domain's. */
+const named = (s: (typeof SKILLS72)[number], q: string) =>
+  s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q);
 type When = "next" | "three" | "week";
 const ALL = "all";
+const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const inDays = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 
-/** "Tuesday, December 22, 7:00 pm": the day and the hour, as the tutor's own clock reads them. */
-export const whenLong = (iso: string) =>
-  `${dateLong(iso)}, ${new Date(iso)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    .toLowerCase()}`;
+/** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
+export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -43,11 +48,12 @@ export default function Assign({
   demo,
 }: {
   title: string;
-  back: { label: string; go: () => void };
+  /** Absent when it is a page of its own (Homework). */
+  back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
   /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. */
   start: string;
-  /** Skills in hand on arrival (from "Teach today"). */
+  /** Skills in hand on arrival (from "Next lesson"). */
   picked?: string[];
   onChanged?: () => void;
   /** The first-visit tour (Tour.tsx): practice students held in the page and never saved. Nothing is
@@ -90,6 +96,13 @@ export default function Assign({
     void load();
   }, [load]);
 
+  // why the chosen student, or the class, misses what they miss (nothing on the tour's practice class)
+  const chosen = view?.group && who === ALL ? null : view?.students.find((x) => x.id === who);
+  const read = useFindings(
+    chosen && !demo ? [chosen.clerkId] : [],
+    view?.group && who === ALL && cohortId && !demo ? [cohortId] : []
+  );
+
   const choose = (id: string) => {
     setWho(id);
     setDetail(true);
@@ -121,7 +134,7 @@ export default function Assign({
           <Empty title="This page didn't open" line={error}>
             <button
               type="button"
-              className={t.soft}
+              className={kit.quiet}
               onClick={() => {
                 setError(null);
                 void load();
@@ -152,7 +165,7 @@ export default function Assign({
 
   const group = view.group;
   const whole = who === ALL && group !== null;
-  const student = whole ? null : (view.students.find((s) => s.id === who) ?? view.students[0]);
+  const student = whole ? null : (chosen ?? view.students[0]);
   const weak: AssignSkill[] = whole ? group.weak : (student?.weak ?? []);
   const weakFrom = whole ? group.lastForm : (student?.weakFrom ?? null);
   const taken = whole ? group.taken : (student?.taken ?? []);
@@ -174,17 +187,35 @@ export default function Assign({
         ? inDays(7)
         : inDays(3);
 
+  // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
+  // missed goes under its name, and those the exam did not show come after the ones it did
+  const hard = whole
+    ? (cohortId ? (read.classes[cohortId] ?? []) : []).map((f) => ({
+        id: f.id,
+        name: f.name,
+        why: names(f.who),
+      }))
+    : (student ? (read.students[student.clerkId]?.teach ?? []) : []).map((f) => ({
+        id: f.id,
+        name: f.name,
+        why: `${f.says}, ${f.missed} of ${f.of} missed`,
+      }));
+  const why = new Map(hard.map((f) => [f.id, f.why]));
+  const also = hard
+    .filter((f) => !weak.some((w) => w.id === f.id))
+    .slice(0, Math.max(0, SHOW - weak.length));
+
   const q = find.trim().toLowerCase();
   const found = q
-    ? SKILLS72.filter(
-        (s) =>
-          !weak.some((w) => w.id === s.id) &&
-          (s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q))
-      ).slice(0, 8)
+    ? SKILLS72.filter((s) => ![...weak, ...also].some((w) => w.id === s.id) && named(s, q)).slice(
+        0,
+        8
+      )
     : [];
+
   // a skill found by name stays in view once ticked, after the search is cleared
   const extra = skills
-    .filter((id) => !weak.some((w) => w.id === id) && !found.some((f) => f.id === id))
+    .filter((id) => ![...weak, ...also, ...found].some((x) => x.id === id))
     .map((id) => SKILLS72.find((s) => s.id === id))
     .filter((s) => !!s);
 
@@ -229,18 +260,24 @@ export default function Assign({
     onChanged?.();
   };
 
-  const skillRow = (s: { id: string; name: string; domain?: string }, end?: React.ReactNode) => (
+  const skillRow = (
+    s: { id: string; name: string; domain?: string; why?: string },
+    end?: React.ReactNode
+  ) => (
     <li key={s.id}>
       <button
         type="button"
         className={a.row}
+        data-kind={SECTION.get(s.id) === "Math" ? "math" : "rw"}
         aria-pressed={skills.includes(s.id)}
         onClick={() => flip(s.id)}
       >
         <Tick on={skills.includes(s.id)} />
         <span>
           <b>{s.name}</b>
-          <small>{s.domain ?? SKILLS72.find((x) => x.id === s.id)?.domain}</small>
+          <small>
+            {s.why ?? why.get(s.id) ?? s.domain ?? SKILLS72.find((x) => x.id === s.id)?.domain}
+          </small>
         </span>
         {end ? <span>{end}</span> : <span />}
       </button>
@@ -294,7 +331,7 @@ export default function Assign({
         <section className={`${t.glass} ${a.detail}`} aria-label={whole ? "Whole class" : whom}>
           <button
             type="button"
-            className={`${t.soft} ${a.toList}`}
+            className={`${kit.quiet} ${a.toList}`}
             onClick={() => setDetail(false)}
           >
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -361,7 +398,7 @@ export default function Assign({
                   </>
                 )}
                 <div className={a.fact}>
-                  <b data-long>{nextAt ? whenLong(nextAt) : "Not scheduled"}</b>
+                  <b>{nextAt ? whenLong(nextAt) : "Not scheduled"}</b>
                   <span>{nextName}</span>
                 </div>
               </div>
@@ -384,15 +421,9 @@ export default function Assign({
                 </h3>
                 <ul className={a.who}>
                   {weak.map((s) =>
-                    skillRow(
-                      s,
-                      s.students !== null ? (
-                        count(s.students, "student")
-                      ) : s.level !== null ? (
-                        <LevelGem level={s.level} size={26} label />
-                      ) : undefined
-                    )
+                    skillRow(s, s.students !== null ? count(s.students, "student") : undefined)
                   )}
+                  {also.map((s) => skillRow(s))}
                   {extra.map((s) => skillRow(s!))}
                   {found.map((s) => skillRow(s))}
                 </ul>
@@ -403,17 +434,25 @@ export default function Assign({
                   placeholder="Find any skill"
                   aria-label="Find any skill"
                 />
+                {q && !SKILLS72.some((s) => named(s, q)) && (
+                  <p className={a.now} role="status">
+                    No skill by that name.
+                  </p>
+                )}
               </div>
 
               <div className={a.part}>
                 <h3>Exam</h3>
                 {examForm === null ? (
-                  <p className={a.now}>Every exam is taken</p>
+                  <p className={a.now}>
+                    {taken.length > 0 ? "Every exam is taken" : "No exams yet"}
+                  </p>
                 ) : (
                   <div className={a.examRow}>
                     <button
                       type="button"
                       className={a.row}
+                      data-kind="exam"
                       aria-pressed={examOn}
                       onClick={() => setExamOn((on) => !on)}
                     >
@@ -425,7 +464,7 @@ export default function Assign({
                       </span>
                       <span />
                     </button>
-                    <button type="button" className={t.soft} onClick={() => setPicking(true)}>
+                    <button type="button" className={kit.quiet} onClick={() => setPicking(true)}>
                       Change
                     </button>
                   </div>
@@ -450,7 +489,7 @@ export default function Assign({
               )}
               <button
                 type="button"
-                className={`${t.go} ${a.send}`}
+                className={`${kit.go} ${a.send}`}
                 disabled={busy || what.length === 0}
                 onClick={submit}
               >

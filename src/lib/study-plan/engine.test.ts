@@ -1,149 +1,301 @@
 import { describe, expect, it } from "vitest";
-import { SKILLS72 } from "@/lib/skills/ids72";
-import { addDayKey } from "@/lib/dates/calendar-days";
+import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
+import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 import {
-  MOST_THINGS,
-  DAILY_THINGS,
-  PLAN_PACKS,
+  ALL_MISTAKES,
   buildDay,
+  DAILY_THINGS,
   examDue,
+  lean,
+  MOST_THINGS,
+  packOrder,
   planOpenOnFree,
+  weekFocus,
   type PlanTask,
-  type SkillState,
   type StoredDay,
+  type Student,
 } from "./engine";
+import type { SkillNow } from "./read";
 
 const DAY = "2026-12-22"; // a Tuesday
+const YESTERDAY = "2026-12-21";
 const RW = "rw-main-idea";
-const MATH = SKILLS72.find((s) => s.section === "Math")!.id;
-const build = (over: Partial<Parameters<typeof buildDay>[0]> = {}) =>
-  buildDay({ day: DAY, skills: {}, history: [], satDate: null, ...over });
-const task = (skillId: string, since: string, done = false, type: PlanTask["type"] = "set") => ({
-  id: `${type}:${skillId}:${since}`,
-  type,
-  skillId,
-  why: "",
-  since,
-  done,
+const now = (over: Partial<SkillNow> = {}): SkillNow => ({
+  level: 0,
+  reading: "unknown",
+  answered: 0,
+  missed: 0,
+  gain: 1,
+  flat: 0,
+  lastSet: null,
+  ...over,
 });
-const ids = SKILLS72.map((s) => s.id);
+const every = (over: Partial<SkillNow> = {}, special: Record<string, Partial<SkillNow>> = {}) =>
+  Object.fromEntries(SKILLS72.map((s) => [s.id, now({ ...over, ...special[s.id] })]));
+/** Only these skills have anything left in them. */
+const only = (special: Record<string, Partial<SkillNow>>) =>
+  Object.fromEntries(
+    SKILLS72.map((s) => [
+      s.id,
+      special[s.id] ? now({ gain: 9, ...special[s.id] }) : now({ level: 3, reading: "fine" }),
+    ])
+  );
+const student = (over: Partial<Student> = {}): Student => ({
+  skills: every(),
+  satDate: null,
+  size: 2,
+  studyDays: [0, 1, 2, 3, 4, 5, 6],
+  strong: { "Reading and Writing": false, Math: false },
+  ...over,
+});
+const build = (
+  over: Partial<Student> = {},
+  history: StoredDay[] = [],
+  day = DAY,
+  focus: string[] = []
+) =>
+  buildDay({ day, student: student(over), history, focus: { week: "2026-12-20", skills: focus } });
+const task = (over: Partial<PlanTask> = {}): PlanTask => {
+  const t = { type: "set" as const, skillId: RW, why: "", since: YESTERDAY, ...over };
+  return { ...t, id: `${t.type}:${t.skillId}:${t.since}` };
+};
+const strong = { "Reading and Writing": true, Math: true };
 
-describe("the study plan's day", () => {
-  it("starts a new student on two lessons, one in each section", () => {
-    const day = build();
-    expect(day.map((t) => t.type)).toEqual(["lesson", "lesson"]);
-    expect(new Set(day.map((t) => SKILLS72.find((s) => s.id === t.skillId)!.section)).size).toBe(2);
+describe("what mends a skill", () => {
+  const work = (now: Partial<SkillNow>, over: Partial<Student> = {}, history: StoredDay[] = []) =>
+    build({ skills: only({ [RW]: now }), ...over }, history).find((t) => t.type !== "cards");
+
+  it("a skill not known: its lesson, then an easier set", () => {
+    const gap = { reading: "gap" as const, answered: 6, missed: 5, level: 1 };
+    expect(work(gap)).toMatchObject({ type: "lesson", skillId: RW });
+    const learnt = [{ day: YESTERDAY, tasks: [task({ type: "lesson", done: true })] }];
+    expect(work(gap, {}, learnt)).toMatchObject({ type: "set", aim: "easier", skillId: RW });
   });
 
-  it("puts what they keep missing first, with the true count", () => {
-    const day = build({ skills: { [MATH]: { level: 1, right: 1, total: 4 } } });
-    expect(day[0]).toMatchObject({
-      skillId: MATH,
-      type: "lesson",
-      why: "You missed 3 of 4 lately",
+  it("the basics known, the hard ones missed: a harder set", () => {
+    expect(work({ reading: "ceiling", level: 2, answered: 9 })).toMatchObject({ aim: "harder" });
+  });
+
+  it("right but slow: a time trial; rushing: a set taken slower", () => {
+    expect(work({ reading: "slow", level: 2, answered: 9 })?.type).toBe("trial");
+    expect(work({ reading: "rushing", level: 1, answered: 9 })).toMatchObject({
+      type: "set",
+      why: "Let's take this one slower",
     });
   });
 
-  it("does not treat one slip as a weakness", () => {
-    const day = build({ skills: { [MATH]: { level: 1, right: 0, total: 1 } } });
-    expect(day.map((t) => t.skillId)).not.toContain(MATH);
+  it("times what is known, two or three skills of a kind together, never one still being learned", () => {
+    const known = { reading: "fine" as const, level: 3, answered: 12 };
+    const skills = only({
+      "m-circles": { reading: "slow", level: 2, answered: 9, gain: 20 },
+      "m-radians": known,
+      "m-triangles": known,
+      "m-percentages": known,
+      "m-right-triangles": { reading: "gap", level: 1, answered: 9 },
+    });
+    const trial = (over: typeof skills) =>
+      build({ skills: { ...skills, ...over }, size: 3 }).find((t) => t.type === "trial");
+    expect(trial({})?.skills).toEqual(["m-circles", "m-triangles", "m-radians"]);
+    // passed at the fastest pace: timed no more
+    const rest = trial({ "m-triangles": now({ ...known, fastest: true }) })?.skills;
+    expect(rest).toEqual(["m-circles", "m-radians", "m-percentages"]);
   });
 
-  it("follows a finished lesson with its set", () => {
-    const history = [{ day: "2026-12-21", tasks: [task(RW, "2026-12-21", true, "lesson")] }];
-    expect(build({ history })[0]).toMatchObject({ skillId: RW, type: "set" });
+  it("forgotten: a review, unless there is nothing left to put right", () => {
+    const forgot = { reading: "forgot" as const, level: 2, answered: 12 };
+    expect(work(forgot)?.type).toBe("review");
+    expect(work(forgot, { toReview: [] })?.type).toBe("set");
   });
 
-  it("gives a third task only to a student who finished yesterday's", () => {
-    const yesterday = (done: boolean) => [
-      { day: "2026-12-21", tasks: [task(RW, "2026-12-21", true), task(MATH, "2026-12-21", done)] },
-    ];
-    expect(build({ history: yesterday(true) })).toHaveLength(3);
-    // two new, one carried
-    expect(build({ history: yesterday(false) })).toHaveLength(3);
-    expect(build({ history: yesterday(false) }).filter((t) => t.since === DAY)).toHaveLength(2);
+  it("gives a strong student questions, not a first lesson", () => {
+    expect(work({})?.type).toBe("lesson");
+    expect(work({}, { strong })?.type).toBe("set");
   });
 
-  it("starts afresh after three days away", () => {
-    const history = [{ day: "2026-12-19", tasks: [task(RW, "2026-12-19")] }];
-    const day = build({ history });
-    expect(day).toHaveLength(2);
-    expect(day.every((t) => t.since === DAY)).toBe(true);
+  it("leaves a mastered skill alone until it slips", () => {
+    expect(build({ skills: only({}) })).toEqual([]);
+    expect(work({ level: 3, reading: "forgot", answered: 12 })?.type).toBe("review");
   });
 
-  it("never passes eight things, however long nothing is done", () => {
-    const history: StoredDay[] = [];
-    let day = DAY;
-    for (let i = 0; i < 30; i++) {
-      const tasks = build({ day, history });
-      expect(tasks.length + DAILY_THINGS).toBeLessThanOrEqual(MOST_THINGS);
-      expect(tasks.some((t) => t.since === day)).toBe(true);
-      expect(new Set(tasks.map((t) => t.skillId)).size).toBe(tasks.length);
-      history.push({ day, tasks });
-      day = addDayKey(day, 1);
-    }
+  it("never tells the student how many they missed", () => {
+    for (const reading of [
+      "gap",
+      "ceiling",
+      "slow",
+      "rushing",
+      "doubting",
+      "forgot",
+      "shaky",
+    ] as const)
+      for (const flat of [0, 2, 3])
+        for (const t of build({ skills: every({ reading, flat, level: 1, answered: 9 }) }))
+          expect(t.why).not.toMatch(/\d|miss|wrong|fail|stuck/i);
+  });
+});
+
+describe("a skill that stops moving", () => {
+  const stuck = { reading: "gap" as const, level: 1, answered: 12, flat: 2 };
+  const id = "m-solving-quadratics";
+  const day = (now: Partial<SkillNow>, over: Partial<Student> = {}) =>
+    build({ skills: { ...only({ [id]: { ...stuck, ...now } }), ...under }, ...over });
+  const under = { "m-expanding-and-factoring": now({ level: 1, gain: 0 }) };
+
+  it("sends a struggling student to the skill under it, then back to an easier set", () => {
+    expect(day({ lastSet: YESTERDAY })[0]).toMatchObject({
+      type: "lesson",
+      skillId: "m-expanding-and-factoring",
+    });
+    expect(day({ lastSet: "2026-12-18" })[0]).toMatchObject({ skillId: id, aim: "easier" });
   });
 
-  it("leaves out Proficient skills, and has nothing left when all are", () => {
-    const all = Object.fromEntries(ids.map((id): [string, SkillState] => [id, { level: 3 }]));
-    expect(build({ skills: all })).toEqual([]);
+  it("gives a strong student harder ones, spread out", () => {
+    expect(day({ lastSet: YESTERDAY }, { strong }).some((t) => t.skillId === id)).toBe(false);
+    expect(day({ lastSet: "2026-12-19" }, { strong })[0]).toMatchObject({
+      skillId: id,
+      aim: "harder",
+    });
   });
 
-  it("adds nothing in the last two days before the SAT", () => {
+  it("rests two weeks after four sets with no gain", () => {
+    expect(day({ flat: 4, lastSet: "2026-12-12" }).some((t) => t.skillId === id)).toBe(false);
+    expect(day({ flat: 4, lastSet: "2026-12-08" })[0]).toMatchObject({
+      type: "lesson",
+      skillId: id,
+    });
+  });
+});
+
+describe("the day", () => {
+  it("is the size their hours give, in both sections, focus skills first", () => {
+    expect(build()).toHaveLength(2);
+    expect(build({ size: 1 })).toHaveLength(1);
+    expect(new Set(build().map((t) => skill72(t.skillId)?.section)).size).toBe(2);
+    const ids = build({}, [], DAY, ["m-radians", RW]).map((t) => t.skillId);
+    expect(ids.sort()).toEqual(["m-radians", RW]);
+  });
+
+  it("has nothing new on a day they do not study", () => {
+    expect(build({ studyDays: [1, 3] })).toEqual([]);
+  });
+
+  it("adds one after a day all done, and takes one off when most is left", () => {
+    const at = (day: string, done: boolean, ids: string[]) => ({
+      day,
+      tasks: ids.map((skillId) => task({ skillId, since: day, done })),
+    });
+    const ids = ["m-circles", "m-radians", "m-probability"];
+    const fresh = (h: StoredDay[]) => build({}, h).filter((t) => t.since === DAY).length;
+    expect(fresh([at(YESTERDAY, true, ids)])).toBe(3);
+    expect(fresh([at(YESTERDAY, false, ids)])).toBe(1);
+  });
+
+  it("carries work over for three days, and starts afresh after three away", () => {
+    const left = (day: string) => [{ day, tasks: [task({ since: day })] }];
+    expect(build({}, left(YESTERDAY)).some((t) => t.since === YESTERDAY)).toBe(true);
+    expect(build({}, left("2026-12-19")).every((t) => t.since === DAY)).toBe(true);
+  });
+
+  it("tries a lesson the day after it", () => {
+    const history = [{ day: YESTERDAY, tasks: [task({ type: "lesson", done: true })] }];
+    expect(build({}, history)[0]).toMatchObject({ type: "set", skillId: RW });
+  });
+
+  it("starts nothing new in the SAT's last week, and nothing in its last two days", () => {
+    expect(build({ satDate: "2026-12-28" }).some((t) => t.type === "lesson")).toBe(false);
     expect(build({ satDate: "2026-12-24" })).toEqual([]);
-    expect(build({ satDate: "2026-12-25" })).toHaveLength(2);
-    // a date already behind them does not stop the plan
     expect(build({ satDate: "2026-12-05" })).toHaveLength(2);
+  });
+
+  it("holds at every size, done or not: eight things, one of a skill, something new", () => {
+    for (const size of [1, 2, 3])
+      for (const done of [true, false]) {
+        const history: StoredDay[] = [];
+        for (let i = 0, day = DAY; i < 40; i++, day = addDayKey(day, 1)) {
+          const tasks = build({ size }, history, day).map((t) => ({ ...t, done }));
+          expect(tasks.length + DAILY_THINGS).toBeLessThanOrEqual(MOST_THINGS);
+          expect(tasks.filter((t) => t.since === day).length).toBeLessThanOrEqual(3);
+          expect(tasks.some((t) => t.since === day)).toBe(true);
+          expect(new Set(tasks.map((t) => t.skillId)).size).toBe(tasks.length);
+          expect(tasks.filter((t) => t.type === "cards").length).toBeLessThanOrEqual(1);
+          history.push({ day, tasks });
+        }
+      }
+  });
+});
+
+describe("the first week", () => {
+  const opening: Student["opening"] = [
+    { day: YESTERDAY, kind: "rest", skills: [] },
+    {
+      day: DAY,
+      kind: "practice",
+      skills: [
+        { id: "m-circles", was: "missed" },
+        { id: RW, was: "untested" },
+        { id: "m-radians", was: "right" },
+      ],
+    },
+    { day: "2026-12-23", kind: "review", skills: [] },
+  ];
+  it("is the skills the result page named, whatever has most to gain", () => {
+    expect(build({ opening }, [], YESTERDAY)).toEqual([]);
+    expect(build({ opening, size: 1 }).map((t) => [t.type, t.skillId])).toEqual([
+      ["lesson", "m-circles"],
+      ["lesson", RW],
+      ["set", "m-radians"],
+    ]);
+    expect(build({ opening }, [], "2026-12-23")[0]).toMatchObject({
+      type: "review",
+      skillId: ALL_MISTAKES,
+    });
+  });
+});
+
+describe("the week's focus", () => {
+  it("is three or four skills with the most to gain, in both sections", () => {
+    const skills = every(
+      {},
+      { "m-radians": { gain: 9 }, [RW]: { gain: 8 }, "m-circles": { gain: 7 } }
+    );
+    const focus = (size: number) => weekFocus(DAY, student({ skills, size }), []);
+    expect(focus(2).week).toBe("2026-12-20");
+    expect(focus(2).skills).toHaveLength(3);
+    expect(focus(3).skills).toHaveLength(4);
+    expect(focus(3).skills.slice(0, 3)).toEqual(["m-radians", RW, "m-circles"]);
+  });
+  it("leans to the section with more to gain, never past 70%", () => {
+    expect(lean(every())).toBeCloseTo(34 / 72);
+    const math = Object.fromEntries(
+      SKILLS72.map((s) => [s.id, now({ gain: s.section === "Math" ? 9 : 0.1 })])
+    );
+    expect(lean(math)).toBeCloseTo(0.3);
   });
 });
 
 describe("the plan's flashcards", () => {
-  /** Days in a row, everything done or nothing done. */
-  const run = (count: number, done: boolean, packs: string[] = []) => {
+  const run = (size: number, packs: string[] = []) => {
     const history: StoredDay[] = [];
-    for (let i = 0, day = DAY; i < count; i++, day = addDayKey(day, 1))
-      history.push({ day, tasks: build({ day, history, packs }).map((t) => ({ ...t, done })) });
-    return history.map((d) => d.tasks.filter((t) => t.type === "cards" && t.since === d.day));
+    for (let i = 0, day = DAY; i < 6; i++, day = addDayKey(day, 1))
+      history.push({
+        day,
+        tasks: build({ size, packs }, history, day).map((t) => ({ ...t, done: true })),
+      });
+    return history.map((d) => d.tasks.find((t) => t.type === "cards")?.skillId);
   };
-
-  it("are the transitions, then vocabulary in turn with prefixes and roots, each pack once", () => {
-    expect(PLAN_PACKS.slice(0, 9)).toEqual([
-      ...[1, 2, 3, 4, 5].map((n) => `transitions-${n}`),
+  it("are the transitions first, or the words for a student who misses words; each pack once", () => {
+    expect(packOrder().slice(0, 9)).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => `transitions-${n}`),
       "words-1",
       "prefixes-1",
-      "words-2",
-      "prefixes-2",
     ]);
-    expect(new Set(PLAN_PACKS).size).toBe(PLAN_PACKS.length);
+    expect(packOrder("words")[0]).toBe("words-1");
+    expect(new Set(packOrder("words")).size).toBe(packOrder().length);
   });
-
-  it("come every other day from the second day, the next pack each time", () => {
-    expect(run(6, true).map((d) => d[0]?.skillId)).toEqual([
-      undefined,
-      "transitions-1",
-      undefined,
-      "transitions-2",
-      undefined,
-      "transitions-3",
-    ]);
-    expect(run(2, true, ["transitions-1"])[1][0].skillId).toBe("transitions-2");
-  });
-
-  it("take one of the day's places, and never leave a day without a skill", () => {
-    const history = [{ day: "2026-12-21", tasks: [task(RW, "2026-12-21", true)] }];
-    const day = build({ history });
-    expect(day).toHaveLength(3);
-    expect(day.filter((t) => t.type === "cards")).toHaveLength(1);
-  });
-
-  it("do not pile up on a student who leaves a pack undone", () => {
-    const history: StoredDay[] = [];
-    for (let i = 0, day = DAY; i < 12; i++, day = addDayKey(day, 1)) {
-      const tasks = build({ day, history });
-      expect(tasks.filter((t) => t.type === "cards").length).toBeLessThanOrEqual(1);
-      expect(tasks.length + DAILY_THINGS).toBeLessThanOrEqual(MOST_THINGS);
-      history.push({ day, tasks });
-    }
+  it("come every other day from the second day, and more rarely on a small plan", () => {
+    const [a, b, c] = [1, 2, 3].map((n) => `transitions-${n}`);
+    expect(run(2)).toEqual([undefined, a, undefined, b, undefined, c]);
+    expect(run(2, [a])[1]).toBe(b);
+    expect(run(1).filter(Boolean)).toHaveLength(1);
   });
 });
 
@@ -154,10 +306,11 @@ describe("the exam that is due", () => {
     expect(due()).toBe("2026-12-26");
     expect(due({ today: "2026-12-25", startedOn: "2026-12-25" })).toBe("2027-01-02");
   });
-  it("moves on a week when its Saturday passes", () => {
-    expect(due({ today: "2026-12-27" })).toBe("2027-01-02");
+  it("is on their last study day when Saturday is not one", () => {
+    expect(dayStart(due({ weekday: 4 })!).getDay()).toBe(4);
   });
-  it("comes every second week", () => {
+  it("moves on a week when its Saturday passes, and comes every second week", () => {
+    expect(due({ today: "2026-12-27" })).toBe("2027-01-02");
     expect(due({ today: "2026-12-27", taken: ["2026-12-26"] })).toBe("2027-01-09");
   });
   it("is one only on Free", () => {

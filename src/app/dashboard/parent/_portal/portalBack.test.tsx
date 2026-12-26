@@ -5,10 +5,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   usePathname: () => "/dashboard/parent",
-  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, prefetch: () => {} }),
+  useRouter: () => ({ push, replace: () => {}, refresh: () => {}, prefetch: () => {} }),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@clerk/nextjs", () => ({
@@ -91,5 +92,17 @@ describe("Back in the parent portal", () => {
     expect(window.history.length).toBe(start + 2);
     await step(() => window.history.back());
     expect(current()).toBe(a);
+  });
+
+  it("leaves a day's step to the server's own navigation, so the day arrives", async () => {
+    window.history.replaceState(null, "", "/dashboard/parent");
+    const start = window.history.length;
+    render(<Portal data={sampleView("usual", undefined)} asked={null} />);
+    await act(
+      async () => void fireEvent.click(screen.getAllByRole("button", { name: /Details/ })[0])
+    );
+    expect(push).toHaveBeenCalledWith("/dashboard/parent?page=day", { scroll: false });
+    expect(window.history.length).toBe(start);
+    expect(window.location.search).toBe("");
   });
 });

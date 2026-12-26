@@ -14,11 +14,12 @@ import { reservationExpired, settleReservation } from "@/lib/reserve/service";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { scheduleCohortInstallments } from "@/lib/integrations/stripe/installment-schedule";
+import { onInstallmentsChange } from "@/lib/billing/installments-ended";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
 import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
-import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
+import { welcomeStudent } from "@/lib/billing/welcome";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
@@ -36,7 +37,9 @@ import {
   onInstallmentInvoice,
   onRefund,
   onSchoolSubscription,
+  onUpcomingInvoice,
 } from "@/lib/billing/stripe-events";
+import { planEnded } from "@/lib/mail/billing";
 import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import Stripe from "stripe";
 import * as Sentry from "@sentry/nextjs";
@@ -73,10 +76,13 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.created":
         case "customer.subscription.updated": {
           const sent = event.data.object as Stripe.Subscription;
-          // A school's yearly renewal: its seats' Practice plans follow it (billing/stripe-events.ts)
+          // A school's yearly renewal: its seats' Pro follows it (billing/stripe-events.ts)
           if (await onSchoolSubscription(sent)) break;
+          // The Cohort's installments, canceled or set to end early, or the cancel undone: the
+          // founder is told and access pauses when the paid time runs out (installments-ended.ts)
+          if (await onInstallmentsChange(sent.id)) break;
           // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
-          // late older one must never put Pro back to Practice (review of PR 406, 2026-12-17)
+          // late older one must never put a newer plan back to an older one (review of PR 406, 2026-12-17)
           const sub = await stripe.subscriptions.retrieve(sent.id);
           const parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.
@@ -111,29 +117,12 @@ export const POST = withWebhookInstrumentation(
           const becameLive =
             event.type === "customer.subscription.created" ||
             !!(event.data.previous_attributes as { status?: string } | undefined)?.status;
-          if (becameLive && ["active", "trialing"].includes(sub.status))
+          if (becameLive && ["active", "trialing"].includes(sub.status)) {
             await trackServer("paid", parsed.userId, { plan: parsed.row.plan_id });
-
-          // A tutor's plan is not a student's: no student welcome for it. The tutor's code and
-          // link are on /tutor, where /tutors/welcome sends them after paying.
-          if (
-            event.type === "customer.subscription.created" &&
-            parsed.row.plan_id !== "tutor-affiliate"
-          ) {
-            const { data: user, error: userError } = await supabase
-              .from("users")
-              .select("email")
-              .eq("clerk_id", parsed.userId)
-              .maybeSingle();
-            if (userError) throw userError;
-
-            if (user?.email) {
-              await sendWelcomeEmail({
-                to: user.email,
-                firstName: user.email.split("@")[0],
-                role: "student",
-              });
-            }
+            // A tutor's plan is not a student's: no student welcome for it. The tutor's code and
+            // link are on /tutor, where /tutors/welcome sends them after paying.
+            if (parsed.row.plan_id !== "tutor-affiliate")
+              await welcomeStudent(parsed.userId, sub.id);
           }
           break;
         }
@@ -142,6 +131,9 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
           if (await onSchoolSubscription(sub)) break;
+          // the Cohort's installments ended: early (before every installment was paid) pauses
+          // access and tells the founder; after the last one, nothing changes
+          if (await onInstallmentsChange(sub.id)) break;
           // No row is not an error: a Cohort installment schedule or an unclaimed guest plan never
           // has one, and a 500 would make Stripe retry for days. Any other miss is logged once.
           const { data: saved, error: saveError } = await supabase
@@ -156,6 +148,7 @@ export const POST = withWebhookInstrumentation(
             const { markProLapse } = await import("@/lib/pro-guarantee/store");
             await markProLapse(saved.user_id);
           }
+          if (saved?.user_id && saved.plan_id) await planEnded(saved, sub.id);
           if (saved || hasNoRowByDesign(sub)) break;
           // Its created event never landed, or has not landed yet: save the plan as canceled so a
           // late one cannot start it again (the guard above), and tell Sentry, by Stripe id only.
@@ -303,6 +296,7 @@ export const POST = withWebhookInstrumentation(
           // loaded only here, like the school tables in stripe-events.ts
           const { syncSchoolForInvoice } = await import("@/lib/school/seat-sync");
           await syncSchoolForInvoice(event.data.object as Stripe.Invoice);
+          await onUpcomingInvoice(event.data.object as Stripe.Invoice);
           break;
         }
 
@@ -367,7 +361,8 @@ export const POST = withWebhookInstrumentation(
             if (!saved) throw new Error("Refund was not persisted");
           }
           // a full refund takes the plan back; the founder is told either way (billing/rules.ts)
-          await onRefund(charge);
+          const was = event.data.previous_attributes as { amount_refunded?: number } | undefined;
+          await onRefund(charge, was?.amount_refunded ?? 0);
           break;
         }
 

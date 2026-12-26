@@ -4,17 +4,18 @@
 // Second chance; and the admin-only "Generated" mark. Answers to runs go through the existing
 // actionAnswerRunQuestion and actionResumeRun (quiz-run-actions.ts). Every input is checked with Zod.
 // What a page reads when it opens is not here: GET /api/play/state (actions run one at a time).
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
+import { beginTrial } from "@/lib/assembler/time-trial-run";
 import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
+import { CLOSE } from "@/lib/quiz-session";
 import { spendStreakSaver } from "@/lib/play/server/saver";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import {
@@ -27,7 +28,6 @@ import { coinsFor } from "@/lib/coins/earn";
 import { challengeDaysOf, multiplierOn } from "@/lib/coins/multiplier";
 import { challengeCoinKey, strategyCoinKey } from "@/lib/coins/award-keys";
 import { skill72 } from "@/lib/skills/ids72";
-import { streaks } from "@/lib/student/streak";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
   bankCoins,
@@ -45,10 +45,12 @@ import { startEndless, startReview, startSkillSet } from "@/lib/play/server/play
 import { spendSecondChance } from "@/lib/play/server/second-chance";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial } from "@/lib/play/server/trials";
-import type { Level72, PlayScope } from "@/lib/play/types";
+import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import type { Level72, PlayScope, TrialScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { timedStart, timedStep } from "@/lib/perf/start-timing";
-import { scopeSchema, skill72IdSchema } from "@/lib/play/scope-schema";
+import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { studentId } from "@/lib/play/server/student-id";
 
 export type PlayActionResult<T> =
@@ -72,7 +74,7 @@ const SAY: Record<string, string> = {
   "Student access required": "Sign in with a student account to practice.",
   "No distinct approved questions are available":
     "Not enough questions here yet. Try another skill.",
-  "Nothing to review": "No mistakes to review here yet.",
+  "Nothing to review": NOTHING_TO_REVIEW,
   "No second chances left": "No Second chances left. Buy one on Rewards.",
   "No second chance here": "A Second chance can't be used here.",
   "There is no missed day to save.": "No missed day to save.",
@@ -101,19 +103,20 @@ async function wrap<T>(work: () => Promise<T>): Promise<PlayActionResult<T>> {
 
 const skillId = skill72IdSchema;
 
-/** A short value fixed per student that orders their answer choices (the same order every time). */
-function seedOf(clerkId: string): string {
-  return createHash("sha256").update(`karman-shuffle:${clerkId}`).digest("hex").slice(0, 16);
-}
-
 export type Started = { view: RunView; seed: string };
 
-export async function actionStartSkillSet(input: { skillId: string }) {
+export async function actionStartSkillSet(input: { skillId: string; aim?: "easier" | "harder" }) {
   return wrap(() =>
     timedStart("set", async (): Promise<Started> => {
       const id = await startingStudentId();
-      const parsed = z.object({ skillId }).strict().parse(input);
-      return { view: await startSkillSet(id, parsed.skillId, serveNext), seed: seedOf(id) };
+      const parsed = z
+        .object({ skillId, aim: z.enum(["easier", "harder"]).optional() })
+        .strict()
+        .parse(input);
+      return {
+        view: await startSkillSet(id, parsed.skillId, serveNext, parsed.aim),
+        seed: seedOf(id),
+      };
     })
   );
 }
@@ -129,7 +132,11 @@ export async function actionStartEndless(input: { scope: PlayScope }) {
   );
 }
 
-export async function actionStartReview(input: { skillId?: string; questionIds?: string[] }) {
+export async function actionStartReview(input: {
+  skillId?: string;
+  questionIds?: string[];
+  exam?: number;
+}) {
   return wrap(() =>
     timedStart("review", async (): Promise<Started> => {
       const id = await studentId();
@@ -137,6 +144,7 @@ export async function actionStartReview(input: { skillId?: string; questionIds?:
         .object({
           skillId: skillId.optional(),
           questionIds: z.array(z.string().uuid()).max(50).optional(),
+          exam: z.number().int().min(1).max(99).optional(),
         })
         .strict()
         .parse(input);
@@ -145,16 +153,29 @@ export async function actionStartReview(input: { skillId?: string; questionIds?:
   );
 }
 
-export async function actionStartTrial(input: { scope: PlayScope }) {
+/** `wait`: its questions are made ready behind its placard, and the clock waits for Start. */
+export async function actionStartTrial(input: { scope: TrialScope; wait?: boolean }) {
   return wrap(() =>
     timedStart("trial", async (): Promise<Started> => {
       const id = await startingStudentId();
-      const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
+      const { scope, wait } = z
+        .object({ scope: trialScopeSchema, wait: z.boolean().optional() })
+        .strict()
+        .parse(input);
       // the server's clock beside the round: its countdown runs from the server's start
-      const view = await startTrial(id, scope);
+      const view = await startTrial(id, scope, wait);
       return { view: { ...view, serverNow: new Date().toISOString() }, seed: seedOf(id) };
     })
   );
+}
+
+/** Start was pressed on a trial made ready behind its placard: its clock starts now. */
+export async function actionBeginTrial(input: { runId: string }) {
+  return wrap(async () => {
+    const id = await studentId();
+    const { runId } = z.object({ runId: z.string().uuid() }).strict().parse(input);
+    return beginTrial(id, runId);
+  });
 }
 
 export async function actionUseSecondChance(input: { runId: string; questionId: string }) {
@@ -178,21 +199,17 @@ export type DailyPick = {
 };
 
 /** Today's Daily 10 (opened, the same ten all day) and the skills its ten come from. */
-export async function actionDailyMix(input: { timeZone?: string }) {
+export async function actionDailyMix() {
   return wrap(() =>
     timedStart("daily10", async () => {
       const id = await studentId();
-      const zone = z
-        .object({ timeZone: z.string().max(64).optional() })
-        .strict()
-        .parse(input);
       // the student's levels are read beside the run, and the run is not read a second time
       // (speed pass, 2026-12-03)
       // every answer is read once for both (it was read twice; data audit review, 2026-12-04)
       const reads = startAnswerReads(id);
       const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "", reads);
+      const { view, run } = await openDailyTenRun(id, reads);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
@@ -235,7 +252,6 @@ export type ChallengeToday = {
   /** Subjects the student may still answer today (Free: one of the two). */
   open: ("reading" | "math")[];
   multiplier: number;
-  streak: number;
   seed: string;
 };
 
@@ -289,7 +305,6 @@ export async function actionChallengeToday() {
         answered,
         open,
         multiplier: multiplierOn(days, day, saved),
-        streak: streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), day).current,
         seed: seedOf(id),
       };
     })
@@ -318,7 +333,6 @@ export type ChallengeResult = {
 
 export type ChallengeDone = {
   multiplier: { before: number; after: number };
-  streak: { days: number; best: number };
   coins: { total: number; lines: { label: string; coins: number }[]; walletBefore: number };
   results: ChallengeResult[];
 };
@@ -371,12 +385,13 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     const savedRead = await savedDaysRead(id);
     const saved = savedRead ?? [];
     const before = multiplierOn(await challengeDays(id), parsed.day, saved);
-    const { review } = await reviewDailyAnswer(
+    const { review, close } = await reviewDailyAnswer(
       parsed.subject,
       parsed.day,
       parsed.questionId,
       parsed.answer
     );
+    if (close) return CLOSE;
     const kept = await recordChallengeAnswer({
       day: parsed.day,
       subject: parsed.subject,
@@ -415,10 +430,8 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     const inWallet =
       banked || (earned.total > 0 && (await coinsBanked(id, challengeCoinKey(id, parsed.day).key)));
     const walletBefore = inWallet ? Math.max(0, balance - earned.total) : balance;
-    const run = streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), parsed.day);
     const done: ChallengeDone = {
       multiplier: { before, after },
-      streak: { days: run.current, best: run.longest },
       coins: { total: earned.total, lines: earned.lines, walletBefore },
       results: await challengeResults(id, parsed.day),
     };
@@ -457,7 +470,7 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
         ok: parsed.answers[i] === "ABCD"[q.right],
         difficulty: 3,
         level: 1,
-        before,
+        before: before ?? 0,
       })),
       levelsUp: 0,
       multiplier: multiplierRead ?? 1,
@@ -465,10 +478,12 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
     const multiplier = multiplierRead ?? 1;
     const day = new Date().toISOString().slice(0, 10);
     const { key, oldKey } = strategyCoinKey(id, parsed.skillId, day);
-    // the multiplier unread: nothing banked now, so the key stays free and taking the quiz again
-    // today banks it in full (data audit review, 2026-12-05)
+    // the multiplier or the earlier days unread: nothing banked now, so the key stays free and
+    // taking the quiz again today banks what it is worth (data audit review, 2026-12-05)
     const banked =
-      multiplierRead !== null && (await bankCoins(id, key, "strategy", earned, oldKey));
+      multiplierRead !== null &&
+      before !== null &&
+      (await bankCoins(id, key, "strategy", earned, oldKey));
     return {
       coins: banked ? earned.total : 0,
       lines: banked ? earned.lines : [],

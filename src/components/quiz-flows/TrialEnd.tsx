@@ -6,8 +6,8 @@ import { Card, Cta, Num } from "@/components/portal";
 import type { RunView } from "@/lib/assembler/run-types";
 import {
   formatClock,
-  formatMultiplier,
   formatPercent,
+  trialLevel,
   trialSectionTitle,
   type TrialRoundResult,
 } from "@/lib/student/time-trial";
@@ -29,9 +29,10 @@ export function trialVerdict(trial: TrialRoundResult): string {
       : "that's our starting bar until we know your untimed accuracy";
   const why = `Your bar was ${bar} (${source}).`;
   if (trial.held && trial.nextMultiplier < trial.multiplier)
-    return `${why} You kept it, so the clock gets 5% tighter next round.`;
-  if (trial.held) return `${why} You kept it at the fastest pace. Keep it there.`;
-  return `${why} Next round stays at this pace until you get ${bar} or more right.`;
+    return `${why} You kept it, so Level ${trialLevel(trial.nextMultiplier)} is next.`;
+  if (trial.held) return `${why} You kept it at the last level. Keep it there.`;
+  if (trial.timeUp) return `${why} The clock ran out first, so next round stays at this level.`;
+  return `${why} Next round stays at this level until you get ${bar} or more right.`;
 }
 
 export function TrialEnd({
@@ -73,15 +74,13 @@ export function TrialEnd({
               </p>
               <p className={s.facts}>
                 <span>
-                  This round <Num>{formatMultiplier(trial.multiplier)}</Num>
+                  This round <Num>Level {trialLevel(trial.multiplier)}</Num>
                 </span>
                 <span>
-                  Next round <Num>{formatMultiplier(trial.nextMultiplier)}</Num>
+                  Next round <Num>Level {trialLevel(trial.nextMultiplier)}</Num>
                 </span>
               </p>
-              <p className="kp-meta">
-                {trialVerdict(trial)} The pace is a multiple of the real SAT time.
-              </p>
+              <p className="kp-meta">{trialVerdict(trial)}</p>
             </>
           )}
           {result.tokens > 0 && (

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dueSkills, nextReview, outcomesOf, REVIEW_GAPS, withReviews } from "./reviews";
+import {
+  addDays,
+  comesBack,
+  dueSkills,
+  nextReview,
+  outcomesOf,
+  REVIEW_GAPS,
+  withReviews,
+} from "./reviews";
 
 const T = "2026-11-22";
 
@@ -15,6 +23,17 @@ describe("nextReview", () => {
     }
     expect(seen).toEqual([1, 3, 7, 14, 30, 30]);
     expect(REVIEW_GAPS).toEqual([1, 3, 7, 14, 30]);
+  });
+
+  it("names the days a missed skill comes back, as the home page's picture shows them", () => {
+    let s = nextReview(undefined, "s", false, T);
+    const days = [0, 1, 2].map(() => {
+      const on = s.dueOn;
+      s = nextReview(s, "s", true, on);
+      return 1 + Math.round((Date.parse(on) - Date.parse(T)) / 86_400_000);
+    });
+    expect(days).toEqual([2, 5, 12]);
+    expect(comesBack(3)).toEqual(days);
   });
 
   it("brings a miss back tomorrow, from any step", () => {

@@ -1,38 +1,45 @@
 "use client";
 
 // One skill's page, and the start of its skill set. Opening a skill slides this in over the Library
-// (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left, written or video
-// (SkillLesson.tsx), and everything else at the right, made livelier:
+// (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
+// (SkillLesson.tsx, done in its own player), and everything else at the right, made livelier:
 //   the student's own character, dressed as they have it, looking round
-//   where they stand, as the level's gem: no sides lit, two, four, six (LevelGem.tsx)
+//   where they stand: the skill's card in each of its four metals, theirs lit, and what earns the next one
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
-//   one green Start, glowing; then, small, Endless mode, Time trial and Review mistakes
-// What moves a skill up is never said here: the level-up is a surprise. No timer, difficulty or
+//   Start; then, small, Endless mode, Time trial and Review mistakes
+// One button on the page is the main one: the lesson's until it is done or the skill has moved, then Start.
+// What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
 // eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
+import { clampLevel72 } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { LevelGem } from "./LevelGem";
+import { nextMetal } from "./cards/card";
+import { CardPic } from "./cards/CardPic";
 import { CIRCLES } from "./play/demo-questions";
+import { LEVELS } from "./skills72";
 import { usePlay } from "./play/usePlay";
-import { openEndless, openTrial } from "./endless";
+import { requestOf } from "./play/requestOf";
+import { useWarm } from "./play/warm";
 import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
+import { LessonFilm } from "./lesson/LessonFilm";
+import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
+import { useLessons } from "./lesson/lessonStore";
 import { usePortalData, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
+import { stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
-
-const LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
 
 export interface OpenSkill {
   name: string;
@@ -52,23 +59,26 @@ const COINS = 120;
 const DUE = "Thursday";
 const TO_REVIEW = 3;
 
-function Trail({ level }: { level: number }) {
+function Trail({ name: skill, level }: { name: string; level: number }) {
   return (
     <ol className={styles.trail} aria-label={`Your level: ${LEVELS[level]}`}>
-      {LEVELS.map((name, i) => (
-        <li
-          key={name}
-          data-stop
-          data-past={i < level || undefined}
-          data-here={i === level || undefined}
-          data-ahead={i > level || undefined}
-        >
-          <span className={styles.stop}>
-            <LevelGem level={i} size={i === level ? 76 : 48} />
-          </span>
-          <small>{name}</small>
-        </li>
-      ))}
+      {LEVELS.map(
+        (name, i) =>
+          i > 0 && (
+            <li
+              key={name}
+              data-stop
+              data-past={i < level || undefined}
+              data-here={i === level || undefined}
+              data-ahead={i > level || undefined}
+            >
+              <span className={styles.stop}>
+                <CardPic skill={skill} level={i} eager />
+              </span>
+              <small>{name}</small>
+            </li>
+          )
+      )}
     </ol>
   );
 }
@@ -79,10 +89,14 @@ function useSkillFacts(name: string) {
   const real = usePortalData();
   const today = useToday();
   if (!real)
-    return { last: LAST, lastWhen: LAST_WHEN, due: DUE as string | null, toReview: TO_REVIEW };
+    return {
+      last: LAST,
+      lastWhen: LAST_WHEN,
+      due: DUE as string | null,
+      ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
+    };
   const sittings = real.student.sittings ?? [];
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
-  const missed = sittings.flatMap((s) => s.asked).filter((q) => q.skill === name && !q.right);
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
@@ -90,9 +104,14 @@ function useSkillFacts(name: string) {
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
-    toReview: missed.length,
+    ...reviewOf(stillMissed(sittings, name)),
   };
 }
+/** How many mistakes are left to put right, and how the button says it. */
+const reviewOf = ({ left, fixed }: { left: number; fixed: number }) => ({
+  toReview: left,
+  reviewSays: left === 0 && fixed > 0 ? "All fixed" : `${left} to review`,
+});
 const daysAgo = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
 /** When homework is due, `from` Central days after the student's today (useToday): the weekday is
  *  stepped on the calendar, never from this browser's clock or by 24-hour steps. */
@@ -106,23 +125,37 @@ const dueWord = (from: number, today: Date) =>
 export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
-  const level = Math.max(0, Math.min(3, skill.level));
-  const real = usePortalData() !== null;
+  const level = clampLevel72(skill.level);
+  const data = usePortalData();
+  const real = data !== null;
   const {
     last: LAST,
     lastWhen: LAST_WHEN,
     due: DUE,
     toReview: TO_REVIEW,
+    reviewSays,
   } = useSkillFacts(skill.name);
   const skillId = SKILLS72.find((s) => s.name === skill.name)?.id ?? null;
   const { layer, play } = usePlay();
+  // one main button on the page: the lesson, until it is done or the skill has moved
+  const lessons = useLessons().all;
+  const learned = level > 0 || !skillId || lessons[skillId]?.done === true;
+  // a skill's film comes first, and the lesson under it (founder, 2026-12-25). Until it is seen, playing it
+  // is the main thing to do; a plan without films keeps the lesson as that
+  const film = useSkillFilm(skillId);
+  const [seen, setSeen] = useState<string | null>(null);
+  // (Free has none: known before the server's answer, so the main button never moves)
+  const shut = film?.open ? film.open.watch === null : data?.planId === "free";
+  const filmLeads = !learned && !!film && !shut && seen !== skillId;
+  // the set this page is for is ready before Start
+  useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>
     real && skillId
       ? play({ kind: "set", skillId, skill: skill.name }, from)
       : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
   const other = (icon: "endless" | "trial" | "review", from: Element) => {
-    if (icon === "endless") return openEndless({ kind: "skill", name: skill.name });
-    if (icon === "trial") return openTrial({ kind: "skill", name: skill.name });
+    if (icon !== "review")
+      return play(requestOf(icon, { kind: "skill", name: skill.name }, real), from);
     if (real && skillId) return play({ kind: "review", skillId }, from);
     play({ kind: "demo", title: `${skill.name}: review`, questions: CIRCLES.slice(0, 3) }, from);
   };
@@ -173,7 +206,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   }, [skill.name]);
 
   return (
-    <div ref={page} className={`${lib.library} ${styles.page}`}>
+    <div ref={page} className={`${lib.library} ${styles.page}`} data-film={!!film || undefined}>
       {/* where the student stands, and the one thing to do */}
       <section className={`${lib.glass} ${styles.level}`}>
         <div className={styles.hello} data-rise>
@@ -191,7 +224,13 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
           </div>
         </div>
 
-        <Trail level={level} />
+        <div className={styles.stand}>
+          <Trail name={skill.name} level={level} />
+          <p>
+            {level === 0 && `${LEVELS[0]}. `}
+            {nextMetal(level)}
+          </p>
+        </div>
 
         <div className={styles.facts} data-rise>
           <div className={styles.last}>
@@ -225,7 +264,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
         <button
           type="button"
-          className={`${kit.go} ${styles.start}`}
+          className={`${learned ? `${kit.go} ${kit.start}` : kit.quiet} ${styles.start}`}
           data-rise
           ref={startRef}
           onClick={() => start(startRef.current)}
@@ -235,9 +274,28 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
         </button>
       </section>
 
-      {/* the lesson: written or video, with the strategy quiz at its end */}
-      <section className={`${lib.glass} ${styles.lesson}`}>
-        <SkillLesson name={skill.name} />
+      {/* the lesson, with the strategy quiz at its end */}
+      <section
+        className={`${lib.glass} ${styles.lesson}`}
+        data-lead={!learned || !!film || undefined}
+      >
+        {film && (
+          <LessonFilm
+            key={skillId}
+            film={film}
+            name={skill.name}
+            main={filmLeads}
+            onSeen={() => setSeen(skillId)}
+          />
+        )}
+        {skillId && (
+          <SkillLesson
+            id={skillId}
+            name={skill.name}
+            lead={!learned && !filmLeads}
+            underFilm={!!film}
+          />
+        )}
       </section>
 
       {/* other ways to practice this one skill */}
@@ -246,7 +304,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
           [
             ["endless", "Endless mode", null],
             ["trial", "Time trial", null],
-            ["review", "Review mistakes", `${TO_REVIEW} to review`],
+            ["review", "Review mistakes", reviewSays],
           ] as const
         ).map(([icon, name, note]) => (
           <button

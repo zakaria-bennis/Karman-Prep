@@ -1,0 +1,165 @@
+/* Today: the week down the left, who needs the teacher in the middle, the homework that is out on the
+   right. The student's Today, one column more. */
+.today {
+  display: grid;
+  align-items: start;
+  gap: var(--pad);
+}
+
+.side.side {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+/* every heading on one line across the panels, button or not */
+.today header {
+  min-height: 44px;
+}
+
+/* each class, with how many of it practiced */
+.classes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* a phone goes straight to who needs them: the classes are one press away in the bar */
+@media (max-width: 719px) {
+  .side .classes {
+    display: none;
+  }
+}
+
+.classes .class {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: var(--r-lens);
+  font-size: 16px;
+  font-weight: 500;
+  transition: background var(--t-ui) var(--out);
+}
+
+.class span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.class small {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .classes .class:hover {
+    background: var(--hover);
+  }
+}
+
+/* the next thing to assign */
+.next {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--r-lens);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.next small,
+.next span {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.next b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.next button {
+  margin-top: 8px;
+}
+
+@media (max-width: 959px) {
+  .side > :first-child {
+    width: 132px;
+    height: 132px;
+  }
+
+  .side > :first-child b {
+    font-size: 34px;
+  }
+
+  .next button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .today {
+    grid-template-columns: 300px minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .side.side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-height: max(var(--reach), 560px);
+    padding: 24px;
+  }
+
+  /* many classes scroll in the room between the week and what to assign next */
+  .side .classes {
+    flex: 0 1 auto;
+    min-height: 88px;
+    margin: 0 -8px;
+    padding: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .side > ul,
+  .side > .next {
+    width: 100%;
+  }
+
+  .side > .classes {
+    width: auto;
+    align-self: stretch;
+  }
+}
+
+/* a narrow laptop: the week goes across the top, the two lists under it */
+@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+  .today {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .side.side {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .classes.classes {
+    display: none;
+  }
+
+  .next {
+    grid-column: auto;
+  }
+}

@@ -7,29 +7,27 @@
 // confirmation_email_sent / cancellation_email_sent flags on
 // the booking row).
 //
-// Email is the webhook's responsibility, NOT the API routes —
-// this keeps emails consistent regardless of whether the
-// cancel/reschedule was triggered from our UI, Cal's native UI,
-// or out-of-band tooling.
+// The cancel email is sent here, whichever side canceled. The booked and
+// moved emails are sent by whichever of our route and this handler gets
+// there first, once (src/lib/bookings/emails.ts).
 // ============================================================
 
 import { NextResponse } from "next/server";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import crypto from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { alertOnce } from "@/lib/billing/alerts";
+import { decidedCancel } from "@/lib/bookings/cancel";
+import { emailBooked, emailMoved, fullName, loadBookingPeople } from "@/lib/bookings/emails";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   findBookingByCalUid,
   isWithinCancellationWindow,
   shouldForfeitCredit,
   updateBooking,
-  type BookingRow,
 } from "@/lib/supabase/queries/bookings";
 import { enqueueFailedEmail, serializeEmailArgs } from "@/lib/integrations/resend/email-queue";
-import {
-  sendBookingConfirmation,
-  sendBookingCancellation,
-  sendBookingReschedule,
-} from "@/lib/integrations/resend/booking-emails";
+import { sendBookingCancellation } from "@/lib/integrations/resend/booking-emails";
 import { extractZoomMeetingId } from "@/lib/integrations/zoom/url";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
 
@@ -55,19 +53,16 @@ interface CalBookingPayload {
   eventTypeId?: number;
   cancellationReason?: string;
   rescheduleReason?: string;
+  /** On a cancel: the email of whoever canceled, when Cal says it. */
+  cancelledBy?: string;
+  /** On a move: the id the session had before. */
+  rescheduleUid?: string;
 }
 
 interface CalWebhookEvent {
   triggerEvent: string;
   payload: CalBookingPayload;
   createdAt?: string;
-}
-
-interface UserRow {
-  id: string;
-  email: string;
-  first_name: string | null;
-  last_name: string | null;
 }
 
 function verifySignature(rawBody: string, signature: string, secret: string): boolean {
@@ -80,53 +75,6 @@ function verifySignature(rawBody: string, signature: string, secret: string): bo
   }
 }
 
-function fullName(u: UserRow): string {
-  const joined = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
-  return joined || u.email || "Karman user";
-}
-
-async function loadBookingPeople(booking: BookingRow): Promise<{
-  student: UserRow;
-  tutor: UserRow;
-  parentEmails: string[];
-} | null> {
-  const supa = createAdminClient();
-
-  const [{ data: student }, { data: tutor }, { data: parentLinks }] = await Promise.all([
-    supa
-      .from("users")
-      .select("id, email, first_name, last_name")
-      .eq("id", booking.student_id)
-      .maybeSingle(),
-    supa
-      .from("users")
-      .select("id, email, first_name, last_name")
-      .eq("id", booking.tutor_id)
-      .maybeSingle(),
-    supa
-      .from("parent_student_links")
-      .select("parent_user_id")
-      .eq("student_user_id", booking.student_id),
-  ]);
-
-  if (!student || !tutor) return null;
-
-  const parentEmails: string[] = [];
-  if (parentLinks && parentLinks.length > 0) {
-    const parentIds = parentLinks.map((l) => l.parent_user_id);
-    const { data: parents } = await supa.from("users").select("email").in("id", parentIds);
-    for (const p of parents ?? []) {
-      if (p.email) parentEmails.push(p.email);
-    }
-  }
-
-  return {
-    student: student as UserRow,
-    tutor: tutor as UserRow,
-    parentEmails,
-  };
-}
-
 function resolveStudentTimeZone(payload: CalBookingPayload, studentEmail: string): string {
   const direct = payload.attendees?.find((a) => a.email === studentEmail)?.timeZone;
   if (direct) return direct;
@@ -135,7 +83,7 @@ function resolveStudentTimeZone(payload: CalBookingPayload, studentEmail: string
   return "America/New_York";
 }
 
-export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   const secret = process.env.CAL_WEBHOOK_SECRET;
   if (!secret) {
     console.error("[cal-webhook] CAL_WEBHOOK_SECRET is not set");
@@ -166,7 +114,12 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
     return NextResponse.json({ error: "Missing booking uid" }, { status: 400 });
   }
 
-  const booking = await findBookingByCalUid(uid);
+  // a moved session arrives under its new id, with the one we know in rescheduleUid
+  const booking =
+    (await findBookingByCalUid(uid)) ??
+    (trigger === "BOOKING_RESCHEDULED" && p.rescheduleUid
+      ? await findBookingByCalUid(p.rescheduleUid)
+      : null);
   if (!booking) {
     // Out-of-band booking (created via Cal native UI, no metadata
     // we can use to attribute it). Acknowledge so Cal doesn't retry.
@@ -201,48 +154,33 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
             zoom_meeting_id: zoomId,
           });
         }
-        if (!booking.confirmation_email_sent) {
-          const confirmationArgs = {
-            uid,
-            studentEmail: student.email,
-            studentFirstName,
-            studentFullName,
-            parentEmails,
-            tutorName,
-            start: new Date(booking.scheduled_start),
-            end: new Date(booking.scheduled_end),
-            meetingUrl: booking.zoom_join_url ?? p.location ?? null,
-            timeZone: tz,
-          };
-          try {
-            await sendBookingConfirmation(confirmationArgs);
-            await updateBooking(booking.id, { confirmation_email_sent: true });
-          } catch (err) {
-            // Resend down? Queue + return 200 so Cal doesn't retry —
-            // we own the retry budget now (cron at /api/cron/retry-failed-emails).
-            console.error("[cal-webhook] confirmation email failed, queueing:", err);
-            await enqueueFailedEmail({
-              kind: "booking_confirmation",
-              payload: serializeEmailArgs(confirmationArgs),
-              dedupeKey: `${uid}:booking_confirmation`,
-              bookingId: booking.id,
-              error: err,
-            });
-          }
-        }
+        await emailBooked({ ...booking, zoom_join_url: joinUrl }, people, tz);
         break;
       }
 
       case "BOOKING_CANCELLED": {
         // Already cancelled by /api/bookings/cancel, which decided the window and the credit
         // (the late pass included): use its decision, for the tokens and for the email.
-        const decided = booking.status === "cancelled";
-        const withinWindow = decided
-          ? booking.cancelled_within_window === true
-          : isWithinCancellationWindow(booking.scheduled_start);
-        const forfeit = decided
-          ? booking.credit_forfeited
-          : shouldForfeitCredit(booking.plan_tier, withinWindow);
+        // This can arrive before the site has marked the booking: the decision is then read from
+        // where it was written down before Cal was told (src/lib/bookings/cancel.ts). With none,
+        // the session was canceled on Cal itself.
+        const decided =
+          booking.status === "cancelled"
+            ? {
+                withinWindow: booking.cancelled_within_window === true,
+                forfeit: booking.credit_forfeited,
+              }
+            : await decidedCancel(createAdminClient() as unknown as SupabaseClient, booking);
+        const withinWindow =
+          decided?.withinWindow ?? isWithinCancellationWindow(booking.scheduled_start);
+        // On Cal itself the 24-hour rule holds for the student and their parents. A tutor's cancel never
+        // costs the student, so when Cal says it was anyone else, or does not say, the hour goes back
+        // and the founder is told of a late one, to look at it himself.
+        const by = p.cancelledBy?.trim().toLowerCase();
+        const byFamily =
+          !!by && [student.email, ...parentEmails].some((email) => email.toLowerCase() === by);
+        const forfeit =
+          decided?.forfeit ?? (byFamily && shouldForfeitCredit(booking.plan_tier, withinWindow));
         if (booking.status !== "cancelled") {
           await updateBooking(booking.id, {
             status: "cancelled",
@@ -259,9 +197,19 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
             bookingId: booking.id,
             reason: "forfeited_within_window",
           });
-        } else if (!withinWindow) {
+        } else if (!forfeit) {
           await releaseTokenFromBooking(booking.id);
         }
+        if (!decided && withinWindow && !byFamily)
+          await alertOnce(`cal-late-cancel:${booking.id}`, "late-cancel", {
+            subject: `Late cancel on Cal.com: ${studentFullName} with ${tutorName}`,
+            lines: [
+              `The session of ${booking.scheduled_start} was canceled on Cal.com with less than 24 hours to go.`,
+              by
+                ? `Canceled by ${by}, so the student kept the hour.`
+                : "Cal.com did not say who canceled, so the student kept the hour.",
+            ],
+          });
         if (!booking.cancellation_email_sent) {
           const cancellationArgs = {
             uid,
@@ -300,52 +248,27 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
         const newEnd = p.endTime ? new Date(p.endTime) : null;
         const oldStart = new Date(booking.scheduled_start);
 
-        // Apply new times if Cal's payload differs from what we
-        // have. The API route may have already updated; in that
-        // case the times match and we skip the email (treat as
-        // a redelivery rather than a fresh reschedule).
-        const isFreshChange =
-          newStart != null &&
-          newEnd != null &&
-          Math.abs(newStart.getTime() - oldStart.getTime()) > 1000;
-
-        if (isFreshChange && newStart && newEnd) {
-          await updateBooking(booking.id, {
-            rescheduled_from: booking.scheduled_start,
-            scheduled_start: newStart.toISOString(),
-            scheduled_end: newEnd.toISOString(),
-            zoom_join_url: p.location ?? booking.zoom_join_url,
-          });
-
-          const rescheduleArgs = {
-            uid,
-            studentEmail: student.email,
-            studentFirstName,
-            studentFullName,
-            parentEmails,
-            tutorName,
-            start: newStart,
-            end: newEnd,
-            meetingUrl: p.location ?? booking.zoom_join_url ?? null,
-            timeZone: tz,
-            oldStart,
-          };
-          try {
-            await sendBookingReschedule(rescheduleArgs);
-          } catch (err) {
-            // Reschedule has no `*_email_sent` flag (the start-time
-            // freshness check above is the dedupe), so a queue retry
-            // is the only safety net.
-            console.error("[cal-webhook] reschedule email failed, queueing:", err);
-            await enqueueFailedEmail({
-              kind: "booking_reschedule",
-              payload: serializeEmailArgs(rescheduleArgs),
-              dedupeKey: `${uid}:booking_reschedule:${newStart.toISOString()}`,
-              bookingId: booking.id,
-              error: err,
-            });
-          }
-        }
+        if (!newStart || !newEnd) break;
+        // Cal gives a moved session a new id: kept, or every later message about it (and our own
+        // cancel button) would look for a session that is gone. A move made on our site may already
+        // be saved; then only the email is left to send, once (emails.ts).
+        const isFreshChange = Math.abs(newStart.getTime() - oldStart.getTime()) > 1000;
+        const change = {
+          cal_booking_uid: uid,
+          ...(isFreshChange
+            ? {
+                rescheduled_from: booking.scheduled_start,
+                scheduled_start: newStart.toISOString(),
+                scheduled_end: newEnd.toISOString(),
+                zoom_join_url: p.location ?? booking.zoom_join_url,
+                zoom_meeting_id: extractZoomMeetingId(p.location) ?? booking.zoom_meeting_id,
+              }
+            : {}),
+        };
+        if (isFreshChange || booking.cal_booking_uid !== uid)
+          await updateBooking(booking.id, change);
+        const from = isFreshChange ? booking.scheduled_start : booking.rescheduled_from;
+        if (from) await emailMoved({ ...booking, ...change }, people, tz, new Date(from));
         break;
       }
 
@@ -363,4 +286,8 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
   }
 
   return NextResponse.json({ received: true });
-});
+}
+
+// a throw outside the switch (the booking could not be read) answers 500, not 200: every step is safe
+// to repeat, and a 200 would drop the event
+export const POST = withWebhookInstrumentation("cal", handle, { retryOnError: true });

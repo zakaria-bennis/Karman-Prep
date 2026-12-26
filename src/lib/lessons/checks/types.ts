@@ -5,7 +5,7 @@
 
 /** What the right answer must be. */
 export type Expect =
-  /** The answer's value (compared with the right choice's value, or with the example's answer line). */
+  /** The answer's value, compared with the right choice's value. */
   | number
   /** A pair, such as a point (x, y) or two solutions in order. */
   | readonly [number, number]
@@ -18,11 +18,8 @@ export type Expect =
   | { index: number };
 
 export interface LessonChecks {
-  /** One per worked example, in order. */
-  examples: Expect[];
-  check: Expect;
   /** One per strategy-quiz question, in order. */
   quiz: Expect[];
-  /** One per worked example, in order: the check-in, then its twin. */
-  checkIns?: (readonly [Expect, Expect])[];
+  /** One per question at the lesson's end, in order: the question, then its twin. */
+  tries: (readonly [Expect, Expect])[];
 }

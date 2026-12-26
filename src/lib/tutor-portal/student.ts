@@ -4,16 +4,24 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
+import { ownSessions, writesFromZoom } from "./own-sessions";
+import { loadExamMisses } from "./exam-misses";
 import { finishedAt } from "./homework-done";
-import { examGlance, missedSkills, startPlan, type PlanItem } from "./brief";
+import { examGlance, startPlan, type PlanItem } from "./brief";
+import { loadFindings } from "./findings-server";
+import { loadFlagged } from "./flagged";
 import { dayIn } from "./paged";
-import { buildBrief, noteDue, trackFor, type BriefAnswer } from "./rules";
+import { buildBrief, focusFrom, noteDue, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
+import { isExam } from "@/lib/portal/still-missed";
+import { readSatDates } from "@/lib/student/sat-dates";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import type { HomeworkRow, StudentView, Track } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -38,6 +46,8 @@ type Booking = {
   zoom_join_url: string | null;
   recap_email_sent: boolean | null;
   status_draft: { subjects_to_cover_next_session?: string } | null;
+  work_on: string[] | null;
+  note: string | null;
 };
 
 export async function loadStudentView(
@@ -72,7 +82,20 @@ export async function loadStudentView(
     "Student";
   const first = person.first_name?.trim() || name.split(" ")[0];
 
-  const [membership, bookings, homework, runs, notes, exams, saved, prefs] = await Promise.all([
+  const [
+    membership,
+    bookings,
+    homework,
+    runs,
+    notes,
+    exams,
+    saved,
+    findings,
+    myNote,
+    satDays,
+    satHeld,
+    flagged,
+  ] = await Promise.all([
     d
       .from("cohort_members")
       .select("cohort_id")
@@ -86,7 +109,7 @@ export async function loadStudentView(
           d
             .from("bookings")
             .select(
-              "id, scheduled_start, scheduled_end, status, zoom_start_url, zoom_join_url, recap_email_sent, status_draft"
+              "id, scheduled_start, scheduled_end, status, zoom_start_url, zoom_join_url, recap_email_sent, status_draft, work_on, note"
             )
             .eq("student_id", userId)
             .eq("tutor_id", caller.userId)
@@ -157,22 +180,38 @@ export async function loadStudentView(
         .eq("student_user_id", userId)
         .limit(1)
     ),
-    rows<{ auto_homework: boolean }>(
+    loadFindings(clerkId, nowMs),
+    rows<{ body: string }>(
       d
-        .from("tutor_student_prefs")
-        .select("auto_homework")
+        .from("tutor_private_notes")
+        .select("body")
         .eq("tutor_user_id", caller.userId)
         .eq("student_user_id", userId)
         .limit(1)
     ),
+    rows<{ test_date: string }>(
+      d
+        .from("sat_dates")
+        .select("test_date")
+        .gte("test_date", dayIn(caller.zone, nowMs))
+        .order("test_date")
+    ),
+    readSatDates(userId, nowMs).catch(() => null),
+    loadFlagged(d, { clerkId, userId }),
   ]);
 
+  // an outside tutor's own sessions with this student, never a Karman booking
+  const own =
+    caller.kind === "affiliate"
+      ? await ownSessions(caller.userId, [userId], nowMs).catch(() => [])
+      : null;
   const track: Track = trackFor(caller.kind, bookings.length > 0, membership);
   const student = summary.data.student;
   const today = dayKey(nowMs);
   const dayIndex = (iso: string) => student.days - between(dayKey(iso), today);
 
-  // sessions with this tutor: Private bookings, or the class's sessions for a cohort student
+  // sessions with this tutor: Private bookings, the class's sessions for a cohort student, or the ones an
+  // outside tutor set
   type Held = {
     id: string;
     start: string;
@@ -189,6 +228,15 @@ export async function loadStudentView(
     sent: !!b.recap_email_sent,
     join: b.zoom_start_url ?? b.zoom_join_url,
   }));
+  if (own)
+    held = own.map((s) => ({
+      id: s.id,
+      start: s.start,
+      end: s.end,
+      status: "scheduled",
+      sent: s.sent,
+      join: s.join,
+    }));
   if (track === "cohort" && membership)
     held = (
       await rows<{
@@ -217,6 +265,11 @@ export async function loadStudentView(
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
   const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  const booked = next && bookings.find((b) => b.id === next.id);
+  const asked =
+    booked && (booked.work_on?.length || booked.note)
+      ? { skills: booked.work_on ?? [], note: booked.note }
+      : null;
   const lastPromise =
     [...bookings]
       .reverse()
@@ -225,8 +278,18 @@ export async function loadStudentView(
           Date.parse(b.scheduled_end) <= nowMs && b.status_draft?.subjects_to_cover_next_session
       )?.status_draft?.subjects_to_cover_next_session ?? null;
 
-  // the student's answers, kept for two months
-  const sittings = (student.sittings ?? []).filter((s) => student.days - s.day <= KEEP_DAYS);
+  const examMisses = await loadExamMisses(
+    d,
+    clerkId,
+    nowMs - KEEP_DAYS * 86_400_000,
+    dayIndex
+  ).catch(() => []);
+
+  // the student's practice answers, kept for two months. An exam reaches the brief as its costliest skills
+  // (`reinforce` below), so its answers are not counted here a second time
+  const sittings = (student.sittings ?? []).filter(
+    (s) => !isExam(s.id) && student.days - s.day <= KEEP_DAYS
+  );
   const answers: BriefAnswer[] = sittings.flatMap((s) =>
     s.asked.map((q) => ({
       id: q.id,
@@ -246,6 +309,8 @@ export async function loadStudentView(
     reinforce: summary.lastExam?.reinforce ?? [],
     weakest: summary.weakest,
   });
+  // with nothing saved, the plan starts from what was promised last time, then what is worth most
+  const focus = focusFrom(brief.focus, findings?.teach ?? []);
 
   const todayIso = dayIn(caller.zone, nowMs);
   const work: HomeworkRow[] = homework.map((h) => {
@@ -265,6 +330,20 @@ export async function loadStudentView(
     };
   });
 
+  const parentEmail =
+    caller.kind === "affiliate"
+      ? await rows<{ parent_email: string | null }>(
+          d
+            .from("tutor_affiliate_redemptions")
+            .select("parent_email")
+            .eq("student_user_id", userId)
+            .is("removed_at", null)
+            .limit(1)
+        )
+      : null;
+
+  const writes = parentEmail ? await writesFromZoom(caller.userId) : false;
+
   return {
     id: userId,
     clerkId,
@@ -274,18 +353,57 @@ export async function loadStudentView(
     cohortId: membership,
     testDate: person.sat_test_date,
     student: { ...student, sittings },
+    examMisses,
     skills: summary.data.skills,
     exam: glanceOf(exams),
-    missed: missedSkills(answers, last ? dayIndex(last.start) : student.days - 14),
-    plan: startPlan(saved[0]?.items ?? null, brief.focus),
-    autoHomework: !!prefs[0]?.auto_homework,
+    findings,
+    flagged,
+    myNote: myNote[0]?.body ?? "",
+    sat: {
+      offered: upcomingSatDates(
+        satDays.map((x) => x.test_date),
+        nowMs
+      ),
+      chosen: satHeld?.chosen ?? (person.sat_test_date ? [person.sat_test_date.slice(0, 10)] : []),
+    },
+    plan: startPlan(saved[0]?.items ?? null, focus),
     weeks: summary.weeks,
     brief,
     promised: lastPromise,
     homework: work,
     notes: notes.map((n) => ({ at: n.created_at, body: n.body })),
     last: last ? { id: last.id, at: last.start } : null,
-    next: next ? { id: next.id, at: next.start, joinUrl: next.join } : null,
+    next: next
+      ? {
+          id: next.id,
+          at: next.start,
+          joinUrl: next.join,
+          minutes: Math.round((Date.parse(next.end) - Date.parse(next.start)) / 60_000),
+          ...(asked ? { asked } : {}),
+        }
+      : null,
+    ...(parentEmail
+      ? {
+          code: {
+            parentEmail: parentEmail[0]?.parent_email ?? "",
+            sends: EMAIL_ON,
+            zoom: writes,
+            held: (own ?? [])
+              .filter((s) => {
+                const end = Date.parse(s.end);
+                return end <= nowMs && end > nowMs - 14 * 86_400_000;
+              })
+              .map(({ id, start, minutes, written, sent }) => ({
+                id,
+                start,
+                minutes,
+                written,
+                sent,
+              }))
+              .reverse(),
+          },
+        }
+      : {}),
     notesDue:
       track === "private"
         ? past

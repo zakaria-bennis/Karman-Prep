@@ -1,0 +1,66 @@
+/* Code (Code.tsx), on Pay's two panels (pay.module.css). */
+.code {
+  font: 400 40px/1.1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.seats {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lens-edge);
+}
+
+.seats p:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.seats span {
+  font-weight: 500;
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 0;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.student > button:first-child {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.student b {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .student > button:first-child:hover {
+    background: var(--hover);
+  }
+}

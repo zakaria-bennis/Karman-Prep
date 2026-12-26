@@ -42,8 +42,9 @@ export type SatDateSave =
 
 /** Where the date came from, kept on its row in student_test_dates. The student chose it on the
  *  account page or in the questionnaire; "reserve" is the cohort's own SAT, set when a reservation is
- *  claimed, which nobody chose for this account. */
-export type SatDateSource = "student" | "onboarding" | "reserve";
+ *  claimed, which nobody chose for this account; "tutor" is their tutor changing it in the tutor
+ *  portal, and the row names that tutor. */
+export type SatDateSource = "student" | "onboarding" | "reserve" | "tutor";
 
 /**
  * Saves the student's test and date (null: not registered yet) with any other columns of theirs in
@@ -58,6 +59,8 @@ export async function saveSatDate(
     /** Every date the student holds (My SAT), `testDate` being the nearest. Absent: the one date
      *  is added to those the student holds. Each one is checked by the caller (sat-dates.ts). */
     chosen?: readonly string[];
+    /** users.id of who made the change, when it was not the student (their tutor). */
+    by?: string;
   },
   also: Record<string, unknown> = {}
 ): Promise<SatDateSave> {
@@ -95,7 +98,7 @@ export async function saveSatDate(
     return { ok: false, why: "write" };
   }
   const userId = ((saved ?? []) as { id?: string }[])[0]?.id ?? null;
-  await keepTestDate(db, userId, testDate, source, chosen, addOnly);
+  await keepTestDate(db, userId, testDate, source, chosen, addOnly, change.by);
   let ended: string[] = [];
   if (testDate && testDateOpen(testDate))
     ended = await endKeptPlans(clerkId).catch((e: unknown) => {
@@ -149,9 +152,10 @@ async function heldDates(
  * Makes the student's live rows in student_test_dates match the date just saved: any other live date
  * is marked removed, and the saved one is added if it is not there. With `chosen` (My SAT, several
  * dates) the live rows match that list instead, and a date whose test day has passed is left as it
- * is: it was the student's, and is never listed or chosen again. `id` is the account the save updated (null: it matched none). added_by and
- * removed_by name who acted: the student for their own choice, nobody for the cohort's date set at a
- * claim. Never throws: a failure is logged and the D-5 reconcile repairs it.
+ * is: it was the student's, and is never listed or chosen again. `id` is the account the save
+ * updated (null: it matched none). added_by and removed_by name who acted: the student for their own
+ * choice, their tutor when the tutor changed it (`by`), nobody for the cohort's date set at a claim.
+ * Never throws: a failure is logged and the D-5 reconcile repairs it.
  */
 export async function keepTestDate(
   db: ReturnType<typeof untypedAdmin>,
@@ -160,11 +164,13 @@ export async function keepTestDate(
   source: SatDateSource,
   chosen?: readonly string[],
   /** Add the dates in `chosen` and remove none (a one-date save, the roll). */
-  addOnly = false
+  addOnly = false,
+  /** users.id of who acted, when it was not the student. */
+  by?: string
 ): Promise<void> {
   try {
     if (!id) throw new Error("no account");
-    const actor = source === "reserve" ? null : id;
+    const actor = by ?? (source === "reserve" ? null : id);
     const table = () => db.from("student_test_dates");
     const { data: live, error: liveError } = await table()
       .select("id, test_date")

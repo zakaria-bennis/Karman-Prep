@@ -83,6 +83,12 @@ function composeChannelName(input: CreateChannelInput): string {
   return sanitizeChannelName(`karman-${slug}-${suffix}`);
 }
 
+/** Someone's own words as Slack text: Slack reads &, < and > as its own marks (a call to the whole
+ *  channel, a link under other words), so in a person's message they are written out. */
+export function slackText(words: string): string {
+  return words.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 // ─────────────────────────────────────────────────────────────
 // Public surface
 // ─────────────────────────────────────────────────────────────
@@ -115,7 +121,7 @@ export async function createCohortChannel(input: CreateChannelInput): Promise<Cr
  *  image MIME types inline. */
 export async function postMessage(input: PostMessageInput): Promise<PostMessageResult> {
   const startedAt = logCall("postMessage", { channel: input.channelId });
-  const lines: string[] = [`*${input.displayName}:* ${input.content}`];
+  const lines: string[] = [`*${slackText(input.displayName)}:* ${slackText(input.content)}`];
   for (const url of input.imageUrls ?? []) {
     lines.push(url);
   }

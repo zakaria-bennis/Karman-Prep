@@ -10,7 +10,7 @@ import {
   GUARANTEE as G,
   MARCH_PROGRAM as MP,
   PLAN_RENEWAL,
-  PRACTICE_PLAN,
+  GIVEN_PRO,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   PRO_TRIAL,
@@ -20,7 +20,7 @@ import {
 
 export const metadata = pageMeta(
   ROUTES.refunds,
-  "Karman Prep: Refund Policy",
+  "Refund Policy | Karman Prep",
   `Refunds and cancellation at Karman Prep: ${PRO_PLAN.name}, the ${$(MP.price)} cohort and its deposit, private tutoring, school licenses and tutor affiliates.`
 );
 
@@ -42,7 +42,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function RefundsPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="refunds" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Refund and cancellation information"
         intro={
@@ -68,9 +68,8 @@ export default function RefundsPage() {
           </p>
           <p>
             {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}
-            <a href={`${ROUTES.guarantee}#pro`}>What your student does for it</a>. The{" "}
-            {PRACTICE_PLAN.name} plan, which a school or a tutor&apos;s code gives a student, is not
-            sold on its own and has no guarantee.
+            <a href={`${ROUTES.guarantee}#pro`}>What your student does for it</a>. {GIVEN_PRO.name}{" "}
+            that a school or a tutor&apos;s code gives a student has no guarantee.
           </p>
         </section>
 
@@ -107,8 +106,8 @@ export default function RefundsPage() {
           <h2>School licenses</h2>
           <p>
             The first year is free. After that, a school is billed{" "}
-            {$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, and every student gets a{" "}
-            {PRACTICE_PLAN.name} plan of their own.
+            {$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, and every student gets{" "}
+            {GIVEN_PRO.name} on an account of their own.
           </p>
         </section>
 
@@ -116,8 +115,8 @@ export default function RefundsPage() {
           <h2>{TA.name}</h2>
           <p>
             {$(TA.monthly)} a month per tutor. Cancel any time from Billing; the plan runs to the
-            end of the month you paid for, and then your students&apos; free {PRACTICE_PLAN.name}{" "}
-            plans end too.
+            end of the month you paid for, and then your students&apos; free {GIVEN_PRO.name} plans
+            end too.
           </p>
         </section>
 

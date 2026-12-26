@@ -19,7 +19,7 @@ export interface StudentPlan {
 
 export const PLAN_NAMES: Readonly<Record<PlanId, string>> = {
   free: "Free",
-  practice: "Practice",
+  practice: "Pro",
   pro: "Pro",
   cohort: "9-week Cohort",
   "private-10": "Private 10",
@@ -52,6 +52,9 @@ export type PortalFeature =
   /** Workshops and office hours. */
   | "live:workshops";
 
+/** Workshops and office hours are open to Pro, the Cohort and Private (founder, 2026-12-22). */
+const WORKSHOP_PLANS: ReadonlySet<PlanId> = new Set(["pro", "cohort", "private-10", "private-20"]);
+
 /** Whether the plan opens a feature. Pools, explanations and limits are `canAccess`'s answers. */
 export function canUse(plan: StudentPlan, feature: PortalFeature, usage?: PlanUsage): boolean {
   switch (feature) {
@@ -64,7 +67,7 @@ export function canUse(plan: StudentPlan, feature: PortalFeature, usage?: PlanUs
     case "live:cohort":
       return plan.id === "cohort";
     case "live:workshops":
-      return plan.id !== "free";
+      return WORKSHOP_PLANS.has(plan.id);
   }
 }
 
@@ -78,10 +81,10 @@ export function upgradeFor(feature: PortalFeature): { plan: string; href: string
   switch (feature) {
     case "pool:mastery":
     case "explanations:video":
+    case "live:workshops":
       return { plan: "Pro", href: "/pricing" };
     case "question:new":
-    case "live:workshops":
-      return { plan: "Practice", href: "/pricing" };
+      return { plan: "Pro", href: "/pricing" };
     case "live:private":
       return { plan: "Private 10", href: "/private-tutoring" };
     case "live:cohort":

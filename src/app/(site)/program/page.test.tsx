@@ -30,8 +30,6 @@ import ReservePage from "../reserve/page";
 import { faqItems } from "@/components/site/company/FaqSections";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { karmanFacts } from "@/lib/chat-assistant/facts";
-import { nextCohortAnswers } from "@/lib/marketing/next-cohort";
-import { answerAt } from "@/lib/marketing/timed-answer";
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
@@ -68,6 +66,7 @@ describe("the Program page names the cohort still open", () => {
     expect(ld.hasCourseInstance).toEqual({
       "@type": "CourseInstance",
       courseMode: "Online",
+      courseWorkload: "PT18H",
       startDate: "2027-03-01",
       endDate: "2027-05-02",
     });
@@ -120,9 +119,6 @@ it("names the same cohort as Reserve, Pricing, the home page, the FAQ and the as
     const week = sold.starts.replace(/, \d{4}$/, ""); // "the week of January 4"
     expect(html).toContain(`Classes start ${week}.`);
     const first = `The ${week.replace(/^the /, "")}.`; // "The week of January 4."
-    // the home page is built once (here, on December 9) and picks in the browser at this instant
-    const home = answerAt(nextCohortAnswers(new Date("2026-12-09T12:00:00Z")), Date.now());
-    expect(home.startsWith(first)).toBe(true);
     const faq = faqItems(new Date()).find(([q]) => q === "When does the next cohort start?")?.[1];
     expect(faq?.startsWith(first)).toBe(true);
     expect(karmanFacts(new Date())).toContain(`A: ${first}`);

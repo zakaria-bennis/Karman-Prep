@@ -27,7 +27,7 @@ export const SORTS = {
   cards: "Flashcards",
   trial: "Time trial",
   lesson: "Lesson",
-  endless: "Endless mode",
+  review: "Review",
 } as const;
 export type Sort = keyof typeof SORTS;
 
@@ -41,13 +41,20 @@ export type Work = {
   state: "todo" | "done" | "missing" | "closed";
   /** A real piece: where Start (or Review, once done) opens it. */
   href?: string | null;
+  /** A teacher's work shown on Today although it is due another day (or was): what is waiting is seen
+   *  without stepping to its day. The week lays it on its own day alone. */
+  waits?: boolean;
   /** A curated review set the tutor sent (review_sets): Start opens it here, not by a link. */
   review?: string;
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
-    type: "lesson" | "set" | "trial" | "endless" | "cards";
-    /** The skill; for cards, the pack (src/lib/vocabulary/packs.ts). */
+    type: "lesson" | "set" | "trial" | "review" | "cards";
+    /** The skill; for cards, the pack (src/lib/vocabulary/packs.ts); "mistakes" for all of them. */
     skillId: string;
+    /** Where a set starts, against the skill's level. */
+    aim?: "easier" | "harder";
+    /** A time trial's skills, one to three. */
+    skills?: string[];
     id: string;
     locked: boolean;
   };
@@ -62,8 +69,20 @@ export type HomeworkDay = {
   classAt?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
+  /** It is a session with the student's own outside tutor, not a class: how long it is, in minutes. */
+  session?: number;
   work: Work[];
 };
+
+/** "Today", "Tomorrow", "Friday". */
+export const dayName = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
+  from === 0
+    ? "Today"
+    : from === 1
+      ? "Tomorrow"
+      : from === -1
+        ? "Yesterday"
+        : date.toLocaleDateString("en-US", { weekday: "long" });
 
 /** The same "random" number every time for the same place. */
 const noise = (a: number, b: number) => {
@@ -168,14 +187,26 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
       .slice(0, 3)
       .map((w, n) => ({
         ...w,
-        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. New skill." } : {}),
-        ...(n === 1 ? { much: "8 questions. You missed 3 of 4 lately." } : {}),
+        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson" } : {}),
+        ...(w.sort === "trial"
+          ? {
+              much: "Time trial",
+              task: {
+                type: "trial" as const,
+                skillId: "m-solving-systems",
+                skills: ["m-solving-systems", "m-linear-functions", "m-linear-inequalities"],
+                id: w.id,
+                locked: false,
+              },
+            }
+          : {}),
+        ...(n === 1 ? { much: "8 questions" } : {}),
         ...(n === 1 && d.from % 2 === 0
           ? {
               kind: "rw" as const,
               sort: "cards" as const,
               name: "Transitions",
-              much: "20 cards. Pack 1 of 5.",
+              much: "20 flashcards",
               task: { type: "cards" as const, skillId: "transitions-1", id: w.id, locked: false },
             }
           : {}),
@@ -192,7 +223,13 @@ export function realWeek(
   week: number,
   real: {
     work: readonly (Work & { from: number })[];
-    classes: readonly { from: number; time: string; at: number; joinUrl?: string | null }[];
+    classes: readonly {
+      from: number;
+      time: string;
+      at: number;
+      joinUrl?: string | null;
+      minutes?: number;
+    }[];
   },
   /** Today, from midnight (useToday). */
   today: Date
@@ -201,13 +238,19 @@ export function realWeek(
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(sunday, i);
     const from = daysBetween(today, date);
-    const lesson = real.classes.find((c) => c.from === from);
+    // an outside tutor's session is on the student's own clock; a class keeps to Central, as it is run
+    const lesson = real.classes.find((c) =>
+      c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from
+    );
     return {
       date,
       from,
-      class: lesson?.time,
+      class: lesson?.minutes
+        ? new Date(lesson.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+        : lesson?.time,
       classAt: lesson?.at,
       classJoin: lesson?.joinUrl ?? null,
+      session: lesson?.minutes,
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

@@ -2,7 +2,7 @@
 // piece of work. No suffixes, and grammar is taught in lessons, not on cards.
 //   Prefixes, Roots  front the part, back its meaning and example words
 //   Vocabulary       the 400 hard words (src/data/vocabulary/hard-words.ts): front the word, back its meaning, prefix and root
-//   Transitions      front the transition, back its type, its meaning and an example, most frequent first
+//   Transitions      front the transition, back its type and an example, most frequent first
 // The sets' names and their packs are in packs.ts. Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
 // /learn/daily is src/components/vocabulary/Flashcards.tsx).
 import { HARD_WORDS } from "@/data/vocabulary/hard-words";
@@ -51,9 +51,8 @@ export interface TransitionCard {
   front: string;
   /** "Continuing", "Contrast" or "Cause and effect". */
   group: string;
-  /** The type inside the group, or null for contrast, which has none. */
-  type: string | null;
-  meaning: string;
+  /** The subclass inside the group: "Scope narrowing". */
+  type: string;
   example: string;
 }
 
@@ -130,7 +129,6 @@ export function transitionCard(t: Transition): TransitionCard {
     front: t.text,
     group,
     type: label,
-    meaning: t.meaning,
     example: t.example,
   };
 }

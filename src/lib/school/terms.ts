@@ -1,7 +1,7 @@
 /*
  * The school plan's terms as the school portal shows and bills them. The price and the plan each
  * student gets are SCHOOL_PLAN's in src/lib/marketing/offer.ts (the founder's decision, 2026-11-08:
- * the first year is free, then a price per student a year, and every student gets a Practice plan
+ * the first year is free, then a price per student a year, and every student gets Pro
  * of their own, never a shared pool).
  */
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";
@@ -24,6 +24,13 @@ export function planStatusLine(freeUntil: string): string {
 /** What the first paid year costs for this many students, in dollars. */
 export function yearlyCost(students: number): number {
   return Math.max(0, students) * SCHOOL_PLAN.pricePerStudentPerYear;
+}
+
+/** The bill as the school reads it: this many students' year, or one student's while there are none. */
+export function yearlyBill(students: number): { dollars: number; per: string } {
+  return students > 0
+    ? { dollars: yearlyCost(students), per: "a year" }
+    : { dollars: SCHOOL_PLAN.pricePerStudentPerYear, per: "a student each year" };
 }
 
 /** Join codes: six letters and digits without look-alikes (no I, O, 0 or 1). */

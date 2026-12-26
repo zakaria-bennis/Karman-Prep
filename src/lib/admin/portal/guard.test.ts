@@ -1,7 +1,7 @@
 // Every admin page calls adminPage(): signed out goes to sign-in, anyone else goes to their portal.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ who: "admin" as "admin" | "student" | "out" }));
+const state = vi.hoisted(() => ({ who: "admin" as "admin" | "student" | "out" | "unread" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -13,6 +13,7 @@ vi.mock("@/lib/auth/admin-guard", () => {
   return {
     AdminRequiredError,
     requireAdmin: async () => {
+      if (state.who === "unread") throw new Error("The account could not be read");
       if (state.who === "out") throw new AdminRequiredError("Not signed in");
       if (state.who !== "admin") throw new AdminRequiredError();
       return { clerkId: "c", userId: "u" };
@@ -33,6 +34,10 @@ describe("adminPage", () => {
   it("sends a student to their own portal", async () => {
     state.who = "student";
     await expect(adminPage()).rejects.toThrow("redirect:/dashboard/student");
+  });
+  it("says the page did not load when the role could not be read, never sending him away", async () => {
+    state.who = "unread";
+    await expect(adminPage()).rejects.toThrow("The account could not be read");
   });
   it("sends someone signed out to sign in", async () => {
     state.who = "out";

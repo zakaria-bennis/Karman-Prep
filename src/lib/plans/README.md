@@ -5,14 +5,17 @@ Server-side rules for what each plan opens. Prices and plan facts come from
 
 ## What each plan sees
 
-| Plan                                  | Questions                    | Explanations    | Limits                               | Tutor admin    |
-| ------------------------------------- | ---------------------------- | --------------- | ------------------------------------ | -------------- |
-| free                                  | core                         | written         | 100 questions, the placement exam    | no             |
-| practice, school seat, affiliate seat | core                         | written         | the placement exam and exams 1 to 5  | no             |
-| pro, tutor-affiliate (the tutor)      | every question (level 7 too) | written + video | the placement exam and exams 1 to 20 | tutor: yes, 50 |
-| cohort, private-10, private-20        | every question (level 7 too) | written + video | every exam                           | no             |
+| Plan                                                                                                | Questions                    | Explanations    | Limits                               | Tutor admin    |
+| --------------------------------------------------------------------------------------------------- | ---------------------------- | --------------- | ------------------------------------ | -------------- |
+| free                                                                                                | core                         | written         | 50 questions, the placement exam     | no             |
+| pro, tutor-affiliate (the tutor), and `practice` and `school` (Pro from a school or a tutor's code) | every question (level 7 too) | written + video | the placement exam and exams 1 to 20 | tutor: yes, 50 |
+| cohort, private-10, private-20                                                                      | every question (level 7 too) | written + video | every exam                           | no             |
 
-Core = the Practice plan's fixed set of 5,000 (`quiz_questions.practice_plan`,
+`practice` is the stored id of the Pro a school or a tutor's code gives (founder, 2026-12-22, in place of the
+old Practice plan): the same questions and exams as Pro. The live workshops, the parent portal and the
+guarantee are left out, each gated where it lives (`GIVEN_PRO` in offer.ts).
+
+Core = the fixed set of 5,000 that Free reads (`quiz_questions.practice_plan`,
 levels 1 to 6, never an exam question): `usesPracticeSet`, and the read caps the
 difficulty at 6 too (`fetchCatalogQuestionPool`). Level 7 is only on mastery
 plans (founder, 2026-11-13 and 2026-11-29). The legacy label "mastery" maps to 6. An unreadable difficulty counts as mastery. When a core plan's set has no
@@ -24,8 +27,8 @@ the plan opens; the placement exam is outside it. The check is
 `examsOnPlan` in `src/lib/exams/plan-exams.ts`, run where a sitting starts. An
 exam already started can always be finished and reviewed.
 
-Videos: none are recorded yet. Pro's video explanations appear as they're
-recorded; the site says so ("video explanations, added as they're recorded").
+Videos: there are none, and nothing on the site promises them (founder, 2026-12-22). The `video`
+explanation type stays in the entitlements for when there are.
 
 ## API
 
@@ -55,7 +58,7 @@ rules (`./access`, `./catalog`) are safe anywhere.
 - `public.subscriptions` (Stripe): pro, tutor-affiliate. Active and trialing
   count; past_due counts until `current_period_end`. Pro's `billing_term` is
   `month`, `quarter` or `year`; `year` is one payment for 12 months that does not
-  renew. Practice is not sold (founder, 2026-12-20): it comes only from a grant
+  renew. `practice` is not sold (founder, 2026-12-20): it comes only from a grant
   (a school seat, a tutor's code, an admin), and a `practice` subscription row
   from before then is ignored.
 - `public.plan_grants` (migration `20261108110000_plan_grants.sql`): one-time
@@ -69,7 +72,7 @@ rules (`./access`, `./catalog`) are safe anywhere.
   private, tutor-affiliate).
 - The testing switch (`tester.ts`, table `public.tester_plans`; founder,
   2026-11-23): while the site lock is on (`SITE_PASSWORD` set), a student may
-  pick Free, Practice, Pro, Cohort or Private (Private 10) in Settings, Plan, and
+  pick Free, Pro, Cohort or Private (Private 10) in Settings, Plan, and
   `getPlan` returns exactly that plan, replacing everything above. With the lock
   off the table is ignored. `getActiveSubscription` (bookings, tutor times,
   class placement) leaves it out, so a picked plan never books a real tutor or
@@ -81,7 +84,7 @@ rules (`./access`, `./catalog`) are safe anywhere.
 // Stripe webhook, after a one-time payment. Safe to retry.
 await recordPurchaseGrant({ userId, planId: "cohort", checkoutSessionId: session.id });
 
-// School portal: one Practice plan per student. Pass the license end.
+// School portal: Pro for each student. Pass the license end.
 await grantPlan({ userId, planId: "practice", source: "school", sourceRef: licenseId, expiresAt });
 
 // Tutor portal: a student redeems the code. Throws PlanGrantError when the

@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: the goal's key words, then the choice whose main point meets them.
 const checks: LessonChecks = {
-  examples: [
-    // "how short a time": only C says the flower lasts only one night
-    { index: 2 },
-    // "generalization": B states the group claim (some animals store food) with examples
-    { index: 1 },
-  ],
-  // "introduce ... unfamiliar": B says what the kora is (a string instrument from West Africa)
-  check: { index: 1 },
   quiz: [
     // "generalization about seeds that travel by wind": D names the group, the others give cases
     { index: 3 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 1 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 3 }, { index: 0 }],
     [{ index: 2 }, { index: 3 }],
   ],

@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: find the main clause, then join the dependent clause to it.
 const checks: LessonChecks = {
-  examples: [
-    // "Because ... night games" opens the sentence, so a comma before the main clause
-    { index: 1 },
-    // a "because" clause after the main clause needs no mark
-    { index: 2 },
-  ],
-  // "When ... playground" opens the sentence, so a comma before "the children ran"
-  check: { index: 0 },
   quiz: [
     // "because" clause after the main clause: no mark
     { index: 3 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 0 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 3 }, { index: 0 }],
     [{ index: 1 }, { index: 3 }],
   ],

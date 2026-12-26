@@ -3,6 +3,7 @@ import "server-only";
 // question sent with a message, who is typing, who is here, and what has been read. Every table
 // here arrives with migration 20261117050000; until it has run, reads come back empty and nothing
 // breaks.
+import { stillTeaches } from "@/lib/supabase/queries/chat";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { SharedQuestion } from "./shared";
 
@@ -77,27 +78,31 @@ export function questionOf(value: unknown): SharedQuestion | null {
 
 /** A student's tutor: the tutor of their class, or their private tutor. */
 export async function tutorOf(
-  studentUuid: string
+  studentUuid: string,
+  /** The parent's page says when this didn't load, so there a failed read throws. */
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<{ tutorUuid: string; cohortId: string | null } | null> {
   const supa = createAdminClient();
-  const { data: memberships } = await supa
+  const { data: memberships, error: classError } = await supa
     .from("cohort_members")
     .select("cohort_id, cohorts(tutor_user_id)")
     .eq("user_id", studentUuid)
     .is("left_at", null)
     .order("joined_at", { ascending: false })
     .limit(1);
+  if (strict && classError) throw classError;
   const first = (memberships ?? [])[0] as
     | { cohort_id: string; cohorts: { tutor_user_id: string | null } | null }
     | undefined;
   if (first?.cohorts?.tutor_user_id)
     return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
-  const { data: own } = await supa
+  const { data: own, error: ownError } = await supa
     .from("tutor_assignments")
     .select("tutor_user_id")
     .eq("student_user_id", studentUuid)
     .is("ended_at", null)
     .maybeSingle();
+  if (strict && ownError) throw ownError;
   return own?.tutor_user_id ? { tutorUuid: own.tutor_user_id, cohortId: null } : null;
 }
 
@@ -110,9 +115,11 @@ export async function pairOf(
 ): Promise<{ ok: boolean; cohortId: string | null; tutorUuid: string | null }> {
   if (sharedCohortId) return { ok: true, cohortId: sharedCohortId, tutorUuid: null };
   const [aTutor, bTutor] = await Promise.all([tutorOf(aUuid), tutorOf(bUuid)]);
-  if (aTutor?.tutorUuid === bUuid) return { ok: true, cohortId: aTutor.cohortId, tutorUuid: bUuid };
-  if (bTutor?.tutorUuid === aUuid) return { ok: true, cohortId: bTutor.cohortId, tutorUuid: aUuid };
-  return { ok: false, cohortId: null, tutorUuid: null };
+  const taught = aTutor?.tutorUuid === bUuid ? aTutor : bTutor?.tutorUuid === aUuid ? bTutor : null;
+  // a tutor who has left is still named on the student's record, and has no chat with them
+  if (!taught || !(await stillTeaches(taught.tutorUuid)))
+    return { ok: false, cohortId: null, tutorUuid: null };
+  return { ok: true, ...taught };
 }
 
 /** How long after the last sign of someone they still count as here, and as typing. */
@@ -199,6 +206,17 @@ export async function channelUnread(
   };
   const [chat, announcements] = await Promise.all([count("chat"), count("announcements")]);
   return { chat, announcements };
+}
+
+/** The two names a list of people to write to shows for one of them. The email is never one: a
+ *  classmate reads this. */
+export function peerNames(user: Parameters<typeof shortName>[0]): {
+  displayName: string;
+  realName: string;
+} {
+  const displayName = shortName(user);
+  const full = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  return { displayName, realName: full || displayName };
 }
 
 /** A name as classmates see it: first name and last initial. */

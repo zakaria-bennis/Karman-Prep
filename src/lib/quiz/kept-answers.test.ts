@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+// A timed section's answers are saved as they are given, in the background, and the newer of two
+// devices' answers is the one shown and sent (reliability A10). Invented ids only.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keepAnswers, type SentAnswer } from "./kept-answers";
+import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "./workspace";
+
+const KEY = "run:m1";
+const IDS = ["q1", "q2", "q3"];
+const NOW = Date.parse("2026-12-12T15:10:00Z");
+const flush = () => vi.advanceTimersByTimeAsync(0);
+
+function start(over: Partial<Parameters<typeof keepAnswers>[0]> = {}) {
+  const sent: SentAnswer[][] = [];
+  const send = vi.fn(async (a: SentAnswer[]) => (sent.push(a), true));
+  const kept = keepAnswers({ runId: "run", attemptKey: KEY, questionIds: IDS, send, ...over });
+  return { kept, sent, send };
+}
+
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+});
+afterEach(() => vi.useRealTimers());
+
+describe("a timed section's answers", () => {
+  it("go to the server as each is given, changed or cleared", async () => {
+    const { kept, sent } = start();
+    kept.pick("q1", "A");
+    await flush();
+    kept.pick("q1", "B");
+    await flush();
+    kept.pick("q1", null);
+    await flush();
+    expect(sent.map((batch) => batch.map((a) => a.answer))).toEqual([["A"], ["B"], [null]]);
+    expect(kept.answers()).toEqual({});
+    expect(Object.keys(kept.given())).toEqual(["q1"]);
+  });
+
+  it("the same answer reported again is not a new one", async () => {
+    const { kept, send } = start();
+    kept.pick("q1", "A");
+    kept.pick("q1", "A");
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("one save at a time, and what was picked meanwhile goes in the next", async () => {
+    let done = (_ok: boolean) => undefined as void;
+    const send = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<boolean>((r) => (done = r)))
+      .mockResolvedValue(true);
+    const { kept } = start({ send });
+    kept.pick("q1", "A");
+    kept.pick("q2", "B");
+    kept.pick("q3", "C");
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+    done(true);
+    await flush();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0].map((a: SentAnswer) => a.questionId)).toEqual(["q2", "q3"]);
+  });
+
+  it("one that fails is sent again, the newer answer standing over it", async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(true);
+    const { kept } = start({ send });
+    kept.pick("q1", "A");
+    await flush();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0]).toEqual([
+      { questionId: "q1", answer: "A", at: new Date(NOW).toISOString() },
+    ]);
+  });
+
+  it("opened on another device, starts from what the server kept", () => {
+    const { kept, send } = start({
+      picked: {
+        q1: { answer: "C", at: "2026-12-12T15:05:00+00:00" },
+        q2: { answer: null, at: "2026-12-12T15:06:00+00:00" },
+      },
+    });
+    expect(kept.answers()).toEqual({ q1: "C" });
+    // the quiz screen reads these as it opens
+    expect(loadWorkspaces(KEY).q1.answer).toBe("C");
+    kept.flush();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("back in the first tab, the answer given last stands, and one the server lacks is sent", async () => {
+    const first = start().kept;
+    first.pick("q1", "A");
+    vi.setSystemTime(NOW + 60_000);
+    first.pick("q2", "B");
+    // what the tab shows is in its memory (the quiz screen writes it there)
+    saveWorkspaces(KEY, {
+      q1: { ...emptyWorkspace(), answer: "A", crossedOut: ["D"] },
+      q2: { ...emptyWorkspace(), answer: "B" },
+    });
+    const { kept, sent } = start({
+      picked: {
+        // changed on a phone after this tab's A
+        q1: { answer: "D", at: new Date(NOW + 30_000).toISOString() },
+        // older than this tab's B
+        q2: { answer: "C", at: new Date(NOW + 30_000).toISOString() },
+      },
+    });
+    expect(kept.answers()).toEqual({ q1: "D", q2: "B" });
+    expect(loadWorkspaces(KEY).q1).toMatchObject({ answer: "D", crossedOut: ["D"] });
+    kept.flush();
+    await flush();
+    expect(sent).toEqual([[expect.objectContaining({ questionId: "q2", answer: "B" })]]);
+  });
+
+  it("times are on the server's clock", async () => {
+    const { kept, sent } = start({ offset: 120_000 });
+    kept.pick("q1", "A");
+    await flush();
+    expect(sent[0][0].at).toBe("2026-12-12T15:12:00.000Z");
+  });
+
+  it("nothing is sent again once the section is submitted", async () => {
+    const send = vi.fn().mockResolvedValue(false);
+    const { kept } = start({ send });
+    kept.pick("q1", "A");
+    await flush();
+    kept.forget();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});

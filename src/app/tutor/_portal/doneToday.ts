@@ -1,0 +1,56 @@
+"use client";
+
+// What the tutor has finished today, for Today's ring and its Completed list: kept in this browser for
+// the day, since a flag answered or homework confirmed leaves nothing on the page behind it.
+import { useSyncExternalStore } from "react";
+import type { Task } from "@/lib/tutor-portal/tasks";
+
+export interface DoneTask {
+  id: string;
+  kind: Task["kind"];
+  name: string;
+}
+
+const KEY = "karman-tutor-done";
+const NONE: DoneTask[] = [];
+let list: DoneTask[] | null = null;
+let day = "";
+const hears = new Set<() => void>();
+const today = () => new Date().toDateString();
+
+function read(): DoneTask[] {
+  if (list && day === today()) return list;
+  day = today();
+  try {
+    const was = JSON.parse(window.localStorage.getItem(KEY) ?? "null") as {
+      day: string;
+      list: DoneTask[];
+    } | null;
+    list = was?.day === day && Array.isArray(was.list) ? was.list : NONE;
+  } catch {
+    list = NONE;
+  }
+  return list;
+}
+
+export function markDone(task: DoneTask) {
+  const now = read();
+  if (now.some((d) => d.id === task.id)) return;
+  list = [...now, task];
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify({ day, list }));
+  } catch {
+    // nothing kept: it still counts for this visit
+  }
+  hears.forEach((f) => f());
+}
+
+export const useDoneToday = () =>
+  useSyncExternalStore(
+    (f) => {
+      hears.add(f);
+      return () => void hears.delete(f);
+    },
+    read,
+    () => NONE
+  );

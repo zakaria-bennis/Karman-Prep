@@ -15,6 +15,8 @@ import type { RealRewards } from "./rewards";
 import type { RealSchedule } from "./schedule";
 import type { GeneratedAdminView } from "@/lib/generator/admin";
 import type { EntryState } from "@/lib/score-reports/rules";
+import type { LessonProgress } from "@/lib/lessons/place";
+import type { BegunMap } from "./begun";
 
 /** The portal's three menus (src/app/dashboard/student/_portal/plans.ts). */
 export type PortalPlan = "practice" | "cohort" | "private";
@@ -28,7 +30,7 @@ export interface PortalData {
    *  (play/resume.ts). */
   viewer: string;
   plan: PortalPlan;
-  /** The exact plan (Free, Practice, Pro, a school seat...): the menus share three shapes, the locks
+  /** The exact plan (Free, Pro, a school seat...): the menus share three shapes, the locks
    *  do not. */
   planId: PlanId;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
@@ -49,22 +51,26 @@ export interface PortalData {
   welcomed: boolean;
   /** Onboarding could not place them with a tutor or cohort yet: "We're matching you with a tutor". */
   placementPending: boolean;
-  /** Whether today's Daily 10 and challenge are done. */
-  today: { dailyDone: boolean; challengeDone: boolean };
+  /** Whether today's Daily 10 and challenge are done, and whether any finished task has kept the streak
+   *  today (null when that could not be read: no streak is shown then). */
+  today: { dailyDone: boolean; challengeDone: boolean; kept: boolean | null };
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
   /** Each of the 72 skills: the student's level (0 to 3) and the questions behind it. */
   skills: SkillFacts;
   /** Progress and the Mistake Log: exams, the test date and a log of every day. */
   student: Student;
-  /** Homework, for Cohort and Private students, and a Practice student a teacher or tutor can set
+  /** Homework, for Cohort and Private students, and a student a teacher or tutor can set
    *  work for. */
   homework: RealHomework | null;
-  /** Seated in a school class: the Practice menu then has a Homework tab (plans.ts, menuOf). */
+  /** Seated in a school class: the menu then has a Homework tab (plans.ts, menuOf). */
   school: boolean;
-  /** Days in a row with the challenge question answered. */
+  /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;
+  /** The missed day (YYYY-MM-DD) the week's free one kept the streak through, the first time it ever does: Today
+   *  introduces it (flame/FreeDay.tsx). Null at any other time. */
+  freeDay?: string | null;
   /** Schedule, for Private students. */
   schedule: RealSchedule | null;
   rewards: RealRewards;
@@ -81,6 +87,10 @@ export interface PortalData {
   /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
    *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
   heldCohort?: boolean;
+  /** Where the student is in each lesson they have opened, by lesson id. */
+  lessons?: Record<string, LessonProgress>;
+  /** What they started and have not finished: today's Daily 10, sets, reviews and the level check. */
+  begun?: BegunMap;
   /** The parts whose read failed (absent when everything was read). */
   unread?: Unread[];
 }

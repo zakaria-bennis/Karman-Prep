@@ -5,26 +5,61 @@
 // phone, in the middle on a wide screen. Its term bar picks monthly, 3 months or 12 months, its
 // button goes straight to checkout, and under it one line says what is paid today (nothing) and
 // what is charged on which day. Then one link to the Pricing page for the plans with a tutor
-// (founder, 2026-12-22, after a row, a deck and a column of all the plans), and "Not now".
+// (founder, 2026-12-22, after a row, a deck and a column of all the plans), and "Not now". Between them,
+// a link the student sends a parent to pay on (/join/pay/[token]).
 // A locked thing opens it too, with the reason above the card (`why`).
 // Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
 // outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "@/components/site/deal/plan-cards.css";
+import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { hanken } from "@/components/site/hanken-font";
 import { youngSerif } from "@/components/site/home/fonts";
+import { useSendLink } from "@/components/parent/useSendStudentLink";
 import { ROUTES } from "@/components/site/routes";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
+import { payLinkAction } from "@/lib/checkout/pay-link-action";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./trial.module.css";
 import { PRO_DEFAULT_TERM, TRIAL_WORDS as W, chargeLine, type ProTerm } from "./words";
 
 const UP = { type: "spring", stiffness: 420, damping: 38, mass: 1 } as const;
 const STILL = { duration: 0 } as const;
+
+/** A student under 18 rarely pays: their parent does, on a page of their own that needs no account. */
+function AskParent() {
+  const { state, send } = useSendLink(payLinkAction, W.parentText);
+  const said =
+    state.kind === "copied"
+      ? W.parentCopied
+      : state.kind === "sent"
+        ? W.parentSent
+        : state.kind === "error"
+          ? state.text
+          : null;
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.parent}
+        aria-busy={state.kind === "busy" || undefined}
+        disabled={state.kind === "busy"}
+        onClick={() => void send()}
+      >
+        {state.kind === "ready" ? W.parentReady : W.parent}
+      </button>
+      {said && (
+        <p className={styles.charge} role="status">
+          {said}
+        </p>
+      )}
+    </>
+  );
+}
 
 export default function TrialOffer({
   open,
@@ -132,6 +167,7 @@ export default function TrialOffer({
             <p className={styles.charge} aria-live="polite">
               {chargeLine(term, now)}
             </p>
+            <AskParent />
             <a className={styles.more} href={ROUTES.pricing}>
               {W.more}
             </a>

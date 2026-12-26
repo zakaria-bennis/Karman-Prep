@@ -4,9 +4,9 @@
 //
 // Rules, in order, over real data only; only the 72 skills can be set, and a skill with homework
 // still open is never set twice:
-//   1. taught today and still missed this week      "Taught today; 3 of 8 right this week"
+//   1. taught today and still missed this week      "Just taught; 3 of 8 right this week"
 //   2. missed most this week (at least 3 answered, under 70% right)   "4 of 11 right this week"
-//   3. taught today                                 "Taught today"
+//   3. taught today                                 "Just taught"
 //   4. slow this week (well over the SAT's pace)    "Slow this week: 2 min a question"
 //   5. cost the most points on the last exam        "Cost 30 points on the last exam"
 // Overdue homework comes first for the student, so each overdue set leaves room for one fewer new
@@ -92,12 +92,12 @@ export function homeworkCandidates(input: {
     return !!w && w.all >= 3 && w.right / w.all < 0.7;
   };
 
-  input.taught.filter(weak).forEach((s) => take(s, `Taught today; ${score(s)}`));
+  input.taught.filter(weak).forEach((s) => take(s, `Just taught; ${score(s)}`));
   [...week.entries()]
     .filter(([s]) => weak(s))
     .sort(([, a], [, b]) => a.right / a.all - b.right / b.all || b.all - a.all)
     .forEach(([s]) => take(s, score(s)!));
-  input.taught.forEach((s) => take(s, "Taught today"));
+  input.taught.forEach((s) => take(s, "Just taught"));
   [...week.entries()]
     .map(([s, w]) => ({ s, avg: w.timed >= 3 ? w.seconds / w.timed : 0 }))
     .filter(({ s, avg }) => {
@@ -125,3 +125,8 @@ export function choosePicks(
   );
   return (valid.length > 0 ? valid.map((i) => candidates[i]) : candidates).slice(0, room);
 }
+
+/** The picks of a draft kept earlier: exactly what was ticked then, none included, less what has been
+ *  set since. The kept words name them, so what is ticked must never differ from them. */
+export const keptPicks = (candidates: readonly Pick[], kept: readonly string[]): Pick[] =>
+  kept.flatMap((skill) => candidates.find((c) => c.skill === skill) ?? []);

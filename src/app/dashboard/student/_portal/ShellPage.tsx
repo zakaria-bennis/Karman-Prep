@@ -16,8 +16,8 @@ import DidntLoad from "./DidntLoad";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
-import { EndlessStart } from "./EndlessStart";
-import type { EndlessRun } from "./endless";
+import { StudyPage } from "./StudyPage";
+import type { Study } from "./study";
 import { Heading } from "./Heading";
 import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
@@ -42,7 +42,7 @@ type Props = {
   setDomain: (domain: string | null) => void;
   openDomain: ComponentProps<typeof DomainPage>["domain"] | undefined;
   openLevel: number;
-  endless: EndlessRun | null;
+  study: Study | null;
   stat: StatKey | null;
   setStat: (stat: StatKey | null) => void;
   shownTrail: Trail | null;
@@ -58,7 +58,8 @@ type Props = {
   guided: boolean;
   welcome: boolean;
   entering: boolean;
-  intro: number;
+  /** The first-run tour is this student's: the challenge's opening waits until it is over. */
+  tours: boolean;
   examOpen: boolean;
   extraTime: ComponentProps<typeof Progress>["extraTime"];
   free: boolean;
@@ -89,7 +90,7 @@ export const ShellPage = memo(function ShellPage({
   setDomain,
   openDomain,
   openLevel,
-  endless,
+  study,
   stat,
   setStat,
   shownTrail,
@@ -103,7 +104,7 @@ export const ShellPage = memo(function ShellPage({
   guided,
   welcome,
   entering,
-  intro,
+  tours,
   examOpen,
   extraTime,
   free,
@@ -145,7 +146,7 @@ export const ShellPage = memo(function ShellPage({
   return (
     <main className={styles.main}>
       <div className={styles.crumbs}>
-        {view === "library" && (inSkill || section) && !endless && (
+        {view === "library" && (inSkill || section) && !study && (
           <button
             type="button"
             className={styles.back}
@@ -208,26 +209,35 @@ export const ShellPage = memo(function ShellPage({
           </button>
         )}
       </div>
-      {!welcome && !entering && <StreakSaverAsk />}
+      {!welcome && !entering && <StreakSaverAsk tours={tours} />}
       {page === "library" && !section && (
-        <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
+        <LibraryHero
+          onPick={setSection}
+          onSkill={(from, next) => {
+            dir.current = 1;
+            setSection(from);
+            setDomain(next.domain);
+            setSkill(next);
+          }}
+          onReady={() => setHeld(null)}
+        />
       )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
-        <LibraryChallenge intro={intro} />
+        <LibraryChallenge tours={tours} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (
         <AnimatePresence mode="wait" initial={false} custom={dir.current}>
           <motion.div
-            key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? section)}
+            key={study ? "study" : skill ? `skill ${skill.name}` : (domain ?? section)}
             custom={dir.current}
             variants={SLIDE_OVER}
             initial={still ? false : "from"}
             animate="here"
             exit={still ? undefined : "gone"}
           >
-            {endless ? (
-              <EndlessStart run={endless} />
+            {study ? (
+              <StudyPage study={study} />
             ) : skill ? (
               <SkillPage skill={skill} />
             ) : section && openLevel >= 0 ? (
@@ -307,14 +317,15 @@ export const ShellPage = memo(function ShellPage({
         {view === "homework" && !welcome && !entering && mounted && (
           <Homework
             examOpen={examOpen}
-            intro={intro}
+            tours={tours}
             onTrail={setTrail}
             planned={menu.today === true}
-            onSkill={openSkill}
           />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
-        {view === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}
+        {view === "rewards" && !unread && (
+          <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
+        )}
         {view === "account" && (
           <Settings
             rail={railNow}

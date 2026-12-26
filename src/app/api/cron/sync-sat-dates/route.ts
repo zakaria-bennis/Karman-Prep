@@ -20,9 +20,15 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { fetchSatDatesFromCollegeBoard, SAT_DATES_SOURCE_URL } from "@/lib/sat-dates-source";
 import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
+import { dropOldAsks } from "@/lib/question-ask/limit";
+import { dropOldCodes } from "@/lib/quiz/check-work/by-phone";
+import { dropOldDoubts } from "@/lib/question-ask/doubts";
+import { dropOldTurns } from "@/lib/voice/turns";
+import { keepWeeklyWorkshops } from "@/lib/workshops/weekly";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Force Node runtime — we use `@supabase/supabase-js` with the
@@ -33,10 +39,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request) => {
-  // Only Vercel Cron (or the dev operator with the secret) can run this.
-  const authHeader = req.headers.get("authorization");
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || authHeader !== expected) {
+  // Only our own scheduled job (or the dev operator with the secret) can run this.
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -85,6 +89,38 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
   } catch (err) {
     console.error("[sync-sat-dates] deleting old question-bar rows threw:", err);
   }
+  // the same for the ask bar in an explanation (src/lib/question-ask/limit.ts)
+  try {
+    await dropOldAsks(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old ask-bar rows threw:", err);
+  }
+  // the codes a phone scanned to send a photo of paper work (src/lib/quiz/check-work/by-phone.ts)
+  try {
+    await dropOldCodes(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old photo codes threw:", err);
+  }
+  // and for what was said to the tutor out loud (src/lib/voice/turns.ts)
+  try {
+    await dropOldTurns(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old spoken turns threw:", err);
+  }
+
+  // and for answers a student said looked wrong (src/lib/question-ask/doubts.ts)
+  try {
+    await dropOldDoubts(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old doubted answers threw:", err);
+  }
+
+  // The next four Sundays' workshops are on the calendar (src/lib/workshops/weekly.ts)
+  try {
+    await keepWeeklyWorkshops(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] adding the weekly workshops threw:", err);
+  }
 
   // 2. Try the live scraper. Failure is non-fatal: the seed above
   //    keeps the table populated. We still return 200 so Cloudflare
@@ -120,7 +156,7 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
   const { error } = await supabase.from("sat_dates").upsert(rows, { onConflict: "test_date" });
   if (error) {
     console.error("[sync-sat-dates] Supabase upsert error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not save the SAT dates." }, { status: 500 });
   }
 
   return NextResponse.json({

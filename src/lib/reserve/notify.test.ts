@@ -58,17 +58,28 @@ describe("the family's confirmation email", () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_unused");
     await welcomeFamily(seat(), "$895");
     expect(sent().to).toBe("pat@example.com");
-    expect(sent().text).toContain("You paid $895 in full.");
+    expect(sent().text).toContain("Paid today: $895 in full");
     expect(sent().text).not.toContain("$995");
   });
 
   it("falls back to the plan's own prices when the amount is not known", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_unused");
     await welcomeFamily(seat());
-    expect(sent().text).toContain("You paid $995 in full.");
+    expect(sent().text).toContain("Paid today: $995 in full");
     send.mockClear();
     await welcomeFamily(seat({ payment_option: "installments" }));
-    expect(sent().text).toContain("You paid the $95 deposit today. The 3 payments of $300 follow");
+    expect(sent().text).toContain(
+      "Paid today: $95 deposit\nStill to come: 3 payments of $300, every two weeks"
+    );
+  });
+
+  it("names the cohort the family paid for, not always the first one", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_unused");
+    await welcomeFamily(seat({ program_id: "cohort-may-2027" }));
+    expect(sent().text).toContain(
+      "What: 9-week Cohort for the May 1 SAT, from the week of March 1"
+    );
+    expect(sent().text).not.toContain("January");
   });
 
   it("is written to DEV_MAIL_LOG in local testing and never sent", async () => {
@@ -80,7 +91,7 @@ describe("the family's confirmation email", () => {
     const line = JSON.parse((await readFile(file, "utf8")).trim());
     expect(line).toMatchObject({
       to: "pat@example.com",
-      subject: "Robin's seat at Karman is reserved",
+      subject: "Robin's seat is saved",
     });
   });
 });

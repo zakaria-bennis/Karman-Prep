@@ -18,12 +18,15 @@ export const LOCK_PATH = "/site-lock";
 const LABEL = "karman-site-lock-v1";
 const MONTH_SECONDS = 60 * 60 * 24 * 30;
 
-/** Addresses called by other services, never by a visitor's browser. Each one checks its own secret. */
+/** Addresses called by other services, never by a visitor's browser. Each one checks its own secret, but the
+ *  last, which only says whether the site is up. */
 const MACHINE_PATHS = [
   /^\/api\/stripe\/webhook$/,
   /^\/api\/webhooks(\/|$)/,
   /^\/api\/cron(\/|$)/,
   /^\/api\/calendar\/feed\//,
+  /^\/api\/email\/stop$/, // the link in an email that stops it; signed
+  /^\/api\/up$/,
 ];
 
 function hex(bytes: ArrayBuffer): string {
@@ -52,9 +55,14 @@ export function sameText(a: string, b: string): boolean {
 
 /** Where to go after unlocking: only a path on this site, never another site. */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  if (next.startsWith(LOCK_PATH)) return "/";
-  return next;
+  if (!next || !next.startsWith("/")) return "/";
+  // read the way a browser reads it, then followed only when it is still on this site
+  const here = "https://karmanprep.com";
+  if (!URL.canParse(next, here)) return "/";
+  const to = new URL(next, here);
+  if (to.origin !== here || to.pathname.startsWith("//")) return "/";
+  if (to.pathname.startsWith(LOCK_PATH)) return "/";
+  return to.pathname + to.search + to.hash;
 }
 
 export function isMachinePath(pathname: string): boolean {

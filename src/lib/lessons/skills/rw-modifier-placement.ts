@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-modifier-placement",
-  tests:
-    "Putting a describing phrase right next to the person or thing it describes, most often by naming that person or thing right after an opening phrase and its comma.",
   spot: "The sentence opens with a describing phrase and a comma, such as <i>Built in 1888,</i> or <i>Hoping to win,</i> and the choices finish the sentence in different ways.",
-  idea: [
-    "A **modifier** is a describing phrase. When a sentence opens with one, it describes whatever comes **right after the comma**.",
-    "So the noun after the comma must be the one the phrase is about. If the wrong noun lands there, the sentence says something silly: <i>Walking to school, the rain soaked Maya.</i>",
-    "Watch for **possessives**. In <i>Trained in Paris, the chef's dishes ...</i>, the noun after the comma is dishes, and the dishes were not trained.",
-  ],
   rules: [
     "Opening phrase, comma, then the noun it describes",
     "The chef's dishes is not the chef",
@@ -34,106 +27,57 @@ const lesson: Lesson = {
       "Read the whole sentence back to check that it makes sense.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Who trained?",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The race through the desert covers 150 miles in six days, and few people who start it reach the end. Having trained for months in the hot hills near her home, ______",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
+        "The spelling bee lasted for eleven rounds. Having studied the dictionary every night for a year, ______",
       choices: [
-        "the desert heat did not slow Amira down.",
-        "Amira's pace stayed steady through all six days.",
-        "Amira kept a steady pace through all six days.",
-        "a steady pace was kept by Amira through all six days.",
+        "Marcus's confidence never wavered.",
+        "the hardest words did not trip up Marcus.",
+        "every word was spelled correctly by Marcus.",
+        "Marcus spelled every word correctly.",
       ],
-      right: 2,
-      steps: [
-        { say: "Read the opening phrase: having trained for months. Ask who trained." },
-        { say: "Amira did the training, so Amira must come **right after the comma**." },
-        {
-          say: "Cross out the heat and the steady pace, which did no training. Cross out Amira's pace too: the possessive puts pace first, not Amira.",
-        },
-        { say: "Only the choice that starts with Amira kept puts Amira right after the comma." },
-      ],
-      answer: "Amira kept a steady pace through all six days.",
-      checkIn: {
+      right: 3,
+      why: "The opening phrase describes whoever studied, so Marcus himself must come right after the comma. Marcus's confidence did not study, the **Possessive dangler** trap, and the passive version puts the words first, the **Passive dodge** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The spelling bee lasted for eleven rounds. Having studied the dictionary every night for a year, ______",
+          "The new bridge connects the two halves of the city. Designed by a young engineer named Eva Ruiz, ______",
         choices: [
-          "Marcus's confidence never wavered.",
-          "the hardest words did not trip up Marcus.",
-          "every word was spelled correctly by Marcus.",
-          "Marcus spelled every word correctly.",
+          "the bridge opened to traffic in 2015.",
+          "Eva Ruiz used steel cables to hold up the road.",
+          "the city held a parade when it opened.",
+          "traffic began crossing it in 2015.",
         ],
-        right: 3,
-        why: "The opening phrase describes whoever studied, so Marcus himself must come right after the comma. Marcus's confidence did not study, the **Possessive dangler** trap, and the passive version puts the words first, the **Passive dodge** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The new bridge connects the two halves of the city. Designed by a young engineer named Eva Ruiz, ______",
-          choices: [
-            "the bridge opened to traffic in 2015.",
-            "Eva Ruiz used steel cables to hold up the road.",
-            "the city held a parade when it opened.",
-            "traffic began crossing it in 2015.",
-          ],
-          right: 0,
-          why: "The opening phrase describes what was designed, so the bridge must come right after the comma. Eva Ruiz, the city and traffic were not designed by her, the **Wrong noun first** trap.",
-        },
+        right: 0,
+        why: "The opening phrase describes what was designed, so the bridge must come right after the comma. Eva Ruiz, the city and traffic were not designed by her, the **Wrong noun first** trap.",
       },
     },
     {
-      title: "What was built?",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The town's clock tower is the tallest building on Main Street, and its bell can be heard for miles. Built in 1888 by a team of local stonemasons, ______",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
+        "The old lighthouse stands on a rocky point above the harbor. Painted red and white so ships could see it in fog, ______",
       choices: [
-        "the stonemasons used granite from a nearby quarry.",
-        "the tower's bell still rings every hour.",
-        "two earthquakes and a fire have not damaged the tower.",
-        "the tower has survived two earthquakes and a fire.",
+        "sailors could spot the lighthouse from miles away.",
+        "the lighthouse could be seen from miles away.",
+        "the lighthouse's beam guided ships for a century.",
+        "the keepers climbed its stairs every night.",
       ],
-      right: 3,
-      steps: [
-        { say: "Read the opening phrase: built in 1888 by stonemasons. Ask what was built." },
-        { say: "The tower was built, so the tower must come right after the comma." },
-        {
-          say: "Cross out the stonemasons and the earthquakes, which were not built. Cross out the tower's bell: the possessive puts bell first.",
-        },
-        {
-          say: "Only the choice that starts with the tower has survived puts the tower right after the comma.",
-        },
-      ],
-      answer: "the tower has survived two earthquakes and a fire.",
-      tryFrom: 2,
-      checkIn: {
+      right: 1,
+      why: "The opening phrase describes what was painted red and white, so the lighthouse must come right after the comma. Sailors and keepers were not painted, the **Wrong noun first** trap, and the beam is the **Possessive dangler** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The old lighthouse stands on a rocky point above the harbor. Painted red and white so ships could see it in fog, ______",
+          "The park's oldest oak shades the whole playground. Planted by the town's founders in 1820, ______",
         choices: [
-          "sailors could spot the lighthouse from miles away.",
-          "the lighthouse could be seen from miles away.",
-          "the lighthouse's beam guided ships for a century.",
-          "the keepers climbed its stairs every night.",
+          "the founders chose a spot near the river.",
+          "children have climbed its branches for generations.",
+          "the oak's branches now reach over the swings.",
+          "the oak now stands over eighty feet tall.",
         ],
-        right: 1,
-        why: "The opening phrase describes what was painted red and white, so the lighthouse must come right after the comma. Sailors and keepers were not painted, the **Wrong noun first** trap, and the beam is the **Possessive dangler** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The park's oldest oak shades the whole playground. Planted by the town's founders in 1820, ______",
-          choices: [
-            "the founders chose a spot near the river.",
-            "children have climbed its branches for generations.",
-            "the oak's branches now reach over the swings.",
-            "the oak now stands over eighty feet tall.",
-          ],
-          right: 3,
-          why: "The opening phrase describes what was planted, so the oak must come right after the comma. The founders and the children were not planted, the **Wrong noun first** trap, and the oak's branches is the **Possessive dangler** trap.",
-        },
+        right: 3,
+        why: "The opening phrase describes what was planted, so the oak must come right after the comma. The founders and the children were not planted, the **Wrong noun first** trap, and the oak's branches is the **Possessive dangler** trap.",
       },
     },
   ],
@@ -159,19 +103,6 @@ const lesson: Lesson = {
       "Say the answer out loud before you look at the choices.",
       "Check the first noun of each choice, and keep only the one that matches your answer.",
     ],
-  },
-  check: {
-    passage:
-      "Leo and his aunt drove to the coast to watch gray whales swim south for the winter. Peering through binoculars from the top of a cliff, ______",
-    text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-    choices: [
-      "the whales were easy for Leo to spot.",
-      "Leo spotted three whales before noon.",
-      "Leo's eyes picked out three whales before noon.",
-      "three whales were spotted by Leo before noon.",
-    ],
-    right: 1,
-    why: "Leo is the one peering through binoculars, so Leo must come right after the comma, as in Leo spotted three whales. The whales were easy is the **Wrong noun first** trap, since the whales were not peering. Leo's eyes is the Possessive dangler: it puts eyes first. Three whales were spotted by Leo is the Passive dodge, naming Leo too late.",
   },
   quiz: [
     {

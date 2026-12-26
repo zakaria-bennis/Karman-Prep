@@ -8,17 +8,15 @@
  * stand without an extra wait on a normal finish.
  */
 import "server-only";
-import { dailyTenDays } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult } from "@/lib/assembler/run-types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
-import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
+import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coins/earn";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
-import { streaks } from "@/lib/student/streak";
 import { dailyMoves, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
-import { answeredBefore } from "./answered-before";
-import { coinBalance, currentMultiplierRead, runCoinsOf, savedDays, type RunBank } from "./coins";
+import { historyBefore } from "./answered-before";
+import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
 import { bestEndless, HEARTS, SET_SIZE } from "./play-runs";
 import { skills72Of } from "./pool72";
@@ -67,9 +65,10 @@ export async function planPlay(
     const reads = () => readAll(run, rows, play);
     let read = await reads();
     if (await settling) read = await reads();
-    // levels unread: read once more before finishing without them
-    if (!read[1].ok) read = await reads();
-    const [filed, { levels, stored, ok }, before, multiplier, walletBefore] = read;
+    // levels or repeats unread: read once more before finishing without them
+    if (!read[1].ok || !read[2].times) read = await reads();
+    const [filed, { levels, stored, ok }, { times: before, missedAt }, multiplier, walletBefore] =
+      read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) =>
       skill72(play.skills?.[r.questionId]?.s ?? "") ??
@@ -82,6 +81,7 @@ export async function planPlay(
       ok: r.isCorrect,
       rescued: play.rescued === r.questionId,
       ...(play.reviews?.includes(r.questionId) ? { review: true } : {}),
+      ...(missedAt.has(r.questionId) ? { missedAt: missedAt.get(r.questionId) } : {}),
       seconds: r.seconds,
     }));
     const out: PlayResult = {
@@ -101,7 +101,7 @@ export async function planPlay(
       const from = levels.get(skill.id) ?? 0;
       const complete = rows.length >= (run.form.adaptive?.size ?? SET_SIZE);
       // an answer given with the hint open does not count toward the run (mastery.ts)
-      const move = setMove(from, setAnswersOf(rows, play.rescued), complete);
+      const move = setMove(from, setAnswersOf(rows, play.rescued), complete, play.aim);
       levelsUp = move.to - move.from;
       out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
       if (complete)
@@ -126,15 +126,9 @@ export async function planPlay(
           before: was(m.skillId),
           after: { level: m.to, sets: was(m.skillId)?.sets ?? 0 },
         });
-      const [days, saved] = await Promise.all([
-        dailyTenDays(clerkId).catch(() => [] as string[]),
-        savedDays(clerkId),
-      ]);
-      const today = run.scope ?? "";
-      const run_ = streaks([...new Set([...days, ...saved, today])].filter(Boolean).sort(), today);
-      // the Daily 10 days unread when the run finished (finishRun): no streak shown, coins kept unpaid
+      // the days unread when the run finished (finishRun): no streak shown, coins kept unpaid
       if (result.streak === undefined) streakUnread = run.scope ?? challengeDayKey(new Date());
-      else out.streak = { days: result.streak, best: run_.longest };
+      else out.streak = { days: result.streak };
     }
     // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
     writes.reviews = await reviewRowsFor(
@@ -149,14 +143,22 @@ export async function planPlay(
         hearts: play.hearts ?? HEARTS,
       };
     }
+    const paying = rows.map((r) => ({
+      ok: r.isCorrect,
+      difficulty: r.difficulty,
+      level: levels.get(skillOf(r)?.id ?? "") ?? 0,
+      before: before?.get(r.questionId) ?? 0,
+    }));
+    // repeats unread: the right answers' full coins are kept beside the unpaid lines and shrunk when
+    // they are paid, so a repeat never pays in full (reliability A8)
+    const repeatsUnread = before
+      ? []
+      : rows
+          .map((r, i) => ({ questionId: r.questionId, coins: answerCoins(paying[i]) }))
+          .filter((r) => r.coins > 0);
     const earned = coinsFor({
       activity: ACTIVITY[play.mode],
-      answers: rows.map((r) => ({
-        ok: r.isCorrect,
-        difficulty: r.difficulty,
-        level: levels.get(skillOf(r)?.id ?? "") ?? 0,
-        before: before.get(r.questionId) ?? 0,
-      })),
+      answers: paying,
       levelsUp,
       streakDays: out.streak?.days,
       multiplier: multiplier ?? 1,
@@ -165,10 +167,14 @@ export async function planPlay(
       `run:${run.id}`,
       ACTIVITY[play.mode],
       earned,
-      streakUnread ? null : multiplier,
+      streakUnread || repeatsUnread.length ? null : multiplier,
       challengeDayKey(new Date())
     );
     if (shown.unpaid && streakUnread) shown.unpaid.streakDay = streakUnread;
+    if (shown.unpaid && repeatsUnread.length) {
+      shown.unpaid.lines = shown.unpaid.lines.filter((l) => l.label !== RIGHT_LABEL);
+      shown.unpaid.right = repeatsUnread;
+    }
     out.coins = { ...shown, multiplier: multiplier ?? 1, walletBefore };
     writes.coins = bank;
     return { play: out, writes };
@@ -194,10 +200,11 @@ function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
         ),
     // the levels before this run: its own answers, saved already, must not move them twice
     loadLevels72(clerkId, run.id),
-    answeredBefore(
+    historyBefore(
       clerkId,
       run.id,
-      rows.map((r) => r.questionId)
+      rows.map((r) => r.questionId),
+      play.mode === "review"
     ),
     currentMultiplierRead(clerkId),
     coinBalance(clerkId),

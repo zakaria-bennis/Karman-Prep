@@ -2,19 +2,23 @@
 
 // The Reserve a seat form's calls, before and after payment. Each is checked again on the server
 // (src/lib/reserve/schemas.ts). A reservation is made by an account (founder, 2026-11-25: nobody pays
-// before they have one), so the calls that start one or open a payment need the visitor signed in.
-import { reserveBuyer } from "@/lib/reserve/buyer";
+// before they have one), so the calls that start one, fill it in or open its payment need the visitor
+// signed in, and touch only that account's own reservation.
+import { reservingAccount } from "@/lib/reserve/buyer";
 import {
   checkoutReservation,
   saveDetails,
   saveRegistration,
   startReservation,
 } from "@/lib/reserve/service";
+import { actionIp, withinLimit } from "@/lib/security/rate-limit";
+
+const REFUSED = { ok: false as const, error: "server" as const };
 
 /** The first step: keep the lead and tell the founder. A parent's email is their account's. */
 export async function saveEmail(input: unknown) {
-  const buyer = await reserveBuyer();
-  if (!buyer) return { ok: false as const, error: "server" as const };
+  const buyer = await reservingAccount();
+  if (!buyer) return REFUSED;
   const result = await startReservation(input, buyer);
   return result.ok
     ? { ok: true as const, id: result.value.id }
@@ -23,13 +27,18 @@ export async function saveEmail(input: unknown) {
 
 /** The names step: add them to the saved reservation. */
 export async function saveNames(input: unknown) {
-  const result = await saveDetails(input);
+  const buyer = await reservingAccount();
+  if (!buyer) return REFUSED;
+  const result = await saveDetails(input, buyer);
   return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
 }
 
 /** The last step: add the cohort and the way of paying, and open our payment page. */
 export async function payForSeat(input: unknown) {
-  const result = await checkoutReservation(input);
+  const buyer = await reservingAccount();
+  // each payment opened is made at Stripe: one account cannot open a stream of them
+  if (!buyer || !(await withinLimit("form", buyer.clerkId))) return REFUSED;
+  const result = await checkoutReservation(input, buyer);
   return result.ok
     ? { ok: true as const, url: result.value.url }
     : { ok: false as const, error: result.error };
@@ -46,6 +55,8 @@ export async function seatPaid(reservationId: string, session: string) {
 
 /** Right after paying: the answers that get the student started. */
 export async function saveStart(input: unknown) {
+  // the seat's link is the key here, and every save emails the founder
+  if (!(await withinLimit("form", await actionIp()))) return REFUSED;
   const result = await saveRegistration(input);
   return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
 }

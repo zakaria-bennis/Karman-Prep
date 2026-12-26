@@ -1,70 +1,88 @@
 /*
- * The classroom screen for one class: the join code, huge, with the two steps to get in; and on a test
- * day, the live board of who has started and who has finished. No menu; "Done" goes back to the class.
+ * The class board, for a projector: the join code, or the homework and tests that are out, filling with
+ * names as students finish (Board.tsx). It opens on what fits the moment: a test someone is taking,
+ * else what the link asked for, else the code. No menu; "Close" goes back to the class.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
-import { today as dayToday } from "../../_portal/dates";
-import { loadClasses } from "@/lib/school/roster";
+import { dueWords } from "@/lib/school/piece";
+import { qr, qrPath } from "@/lib/school/qr";
+import { loadClasses, type ClassAssignment } from "@/lib/school/roster";
+import { Board, type BoardPiece } from "../../_portal/Board";
 import BoardFrame from "../../_portal/BoardFrame";
-import LiveBoard from "../../_portal/LiveBoard";
-import { testBoard } from "../../_portal/board";
-import { BoardRefresh } from "../../_portal/BoardRefresh";
-import b from "../../_portal/boardPage.module.css";
+import { boardNames, testBoard } from "../../_portal/board-rows";
+import { today as dayToday } from "../../_portal/dates";
+import { joinLink, siteHost } from "../../_portal/load";
+import { isUuid } from "../../_portal/uuid";
 
 export const metadata: Metadata = { title: "Board" };
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = 86_400_000;
+/** At most this many pieces beside Join, so the tray stays readable. */
+const MOST = 3;
 
-export default async function BoardPage({ params }: { params: Promise<{ classId: string }> }) {
+export default async function BoardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ classId: string }>;
+  searchParams: Promise<{ show?: string }>;
+}) {
   const ctx = await requireSchoolContext();
-  const { classId } = await params;
-  if (!UUID.test(classId)) notFound();
+  const [{ classId }, { show }] = await Promise.all([params, searchParams]);
+  if (!isUuid(classId)) notFound();
   const cls = await classForMember(ctx, classId);
   if (!cls) notFound();
   const now = new Date();
-  const read = await loadClasses(ctx.school.id, [cls], now);
-  const view = read.classes[0];
+  const view = (await loadClasses(ctx.school.id, [cls], now)).classes[0];
   const today = dayToday(now);
-  // the latest full-length test still open, or assigned in the last three days
-  const test = [...view.assignments]
-    .filter(
-      (a) =>
-        a.kind === "full_length_test" &&
-        (a.due_on >= today || Date.parse(a.created_at) > now.getTime() - 3 * DAY)
+  const names = boardNames(view.students.map((p) => p.name));
+  const nameOf = new Map(view.students.map((p, i) => [p.seatId, names[i]]));
+  const named = (p: { seatId: string }) => ({ seatId: p.seatId, name: nameOf.get(p.seatId)! });
+
+  // what is out, soonest first; a piece a link asks for is there even once it is past
+  const open = view.assignments
+    .filter((a) => a.due_on >= today || a.id === show)
+    .sort(
+      (a, b) => Number(b.id === show) - Number(a.id === show) || a.due_on.localeCompare(b.due_on)
     )
-    .sort((x, y) => y.created_at.localeCompare(x.created_at))[0];
-  const host = (process.env.NEXT_PUBLIC_APP_URL || "https://karmanprep.com")
-    .replace(/^https?:\/\//, "")
-    .replace(/\/$/, "");
-  const n = view.students.length;
+    .slice(0, MOST);
+  const piece = (a: ClassAssignment): BoardPiece => {
+    const theirs = view.students.filter((p) => a.id in p.done);
+    const due = dueWords(a.due_on, today);
+    const title = a.title.replace(/^(Practice|Domain quiz): /, "");
+    return {
+      id: a.id,
+      title,
+      tab: a.kind === "full_length_test" ? "Test" : title.replace(/ \(.*$/, ""),
+      due: due[0].toUpperCase() + due.slice(1),
+      of: a.of,
+      done: theirs
+        .filter((p) => p.done[a.id])
+        .sort((x, y) => x.done[a.id]!.localeCompare(y.done[a.id]!))
+        .map(named),
+      test:
+        a.kind === "full_length_test"
+          ? testBoard(theirs, a.created_at).map((r) => ({ ...r, ...named(r) }))
+          : null,
+    };
+  };
+  const pieces = open.map(piece);
+  const live = pieces.find((x) => x.test?.some((r) => r.state === "going"));
+  const code = qr(joinLink(cls.joinCode));
+
   return (
-    <BoardFrame back={`/school/classes/${cls.id}`}>
-      <section className={b.join} aria-label="Join this class">
-        <h1>{cls.name}</h1>
-        <p className={b.code} aria-label={`Join code ${cls.joinCode.split("").join(" ")}`}>
-          {cls.joinCode}
-        </p>
-        <ol className={b.steps}>
-          <li>
-            <b>1</b>Sign in at {host}
-          </li>
-          <li>
-            <b>2</b>Go to {host}/join/class and type the code
-          </li>
-        </ol>
-        <p className={b.count}>
-          {n} {n === 1 ? "student" : "students"} in the class
-        </p>
-      </section>
-      {test && n > 0 ? (
-        <LiveBoard rows={testBoard(view.students, test.created_at)} big />
-      ) : (
-        <BoardRefresh />
-      )}
+    <BoardFrame back={show ? `/school/homework/${show}` : `/school/classes/${cls.id}`}>
+      <Board
+        name={cls.name}
+        code={cls.joinCode}
+        host={siteHost()}
+        square={code && { path: qrPath(code), size: code.length }}
+        students={view.students.map(named)}
+        pieces={pieces}
+        first={pieces.some((x) => x.id === show) ? show! : (live?.id ?? "join")}
+      />
     </BoardFrame>
   );
 }

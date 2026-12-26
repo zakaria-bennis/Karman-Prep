@@ -1,0 +1,67 @@
+/* A class's page (ClassPage.tsx): what its panels hold that a student's page has not. */
+.held,
+.members {
+  display: grid;
+  gap: 2px;
+}
+
+.held button,
+.members button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.2s var(--out);
+}
+
+.held button > span:not([aria-hidden]),
+.members button > span:not([aria-hidden]) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.held button > span:not([aria-hidden]),
+.members button > span:nth-child(2) {
+  flex: 1 1 auto;
+}
+
+.held b,
+.members b {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.held small,
+.members small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* who has done a piece of homework */
+.did {
+  display: grid;
+  flex: 0 0 148px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .held button:hover,
+  .members button:hover {
+    background: var(--hover);
+  }
+}
+
+@media (max-width: 619px) {
+  .did {
+    flex-basis: 112px;
+  }
+}

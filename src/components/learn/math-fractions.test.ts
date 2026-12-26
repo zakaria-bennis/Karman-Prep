@@ -1,6 +1,12 @@
 // Division drawn as a stacked fraction (math-fractions.ts). Every question here is invented.
 import { describe, expect, it } from "vitest";
-import { fullSizeFractions, processLatex, slashesDrawn, stackFractions } from "./math-fractions";
+import {
+  fullSizeFractions,
+  processLatex,
+  slashesDrawn,
+  stackFractions,
+  stackSegments,
+} from "./math-fractions";
 import { splitMathText, type MathSegment } from "./math-segments";
 
 const shown = (segments: MathSegment[]) =>
@@ -170,4 +176,15 @@ describe("review of 2026-12-18", () => {
     expect(fullSizeFractions("\\frac{\\frac{1}{2}}{3}")).toBe("\\dfrac{\\frac{1}{2}}{3}");
     expect(fullSizeFractions("e^\\frac{1}{2}")).toBe("e^\\frac{1}{2}");
   });
+});
+
+it("keeps the slash of what is typed, and draws a stored fraction full size beside it", () => {
+  const [, stored, , slash] = stackSegments([
+    { kind: "text", value: "The value is " },
+    { kind: "inline", latex: "\\frac{3}{4}" },
+    { kind: "text", value: ", which you can type as " },
+    { kind: "inline", latex: "3/4" },
+  ]);
+  expect(stored).toMatchObject({ latex: "\\dfrac{3}{4}" });
+  expect(slash).toMatchObject({ latex: "3/4" });
 });

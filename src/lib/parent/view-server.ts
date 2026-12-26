@@ -24,7 +24,7 @@ import { guaranteeFor } from "./guarantee";
 import { isPromisePlan, promiseStatus, weeklyTestTimes, withClassAttendance } from "./promise";
 import { loadFamilyThread, readAlertPrefs } from "./messages";
 import { readDailyEmailChoice } from "./daily-email-settings";
-import { loadDailyReport, parentTimeZone } from "./daily-report";
+import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
 import { hasDailyReport } from "./daily-report-build";
 import { claimsWaiting } from "./invites";
 import { connectedParents, listStudentInvites } from "./student-invites";
@@ -33,23 +33,39 @@ import { sessionsFor, type Child, type ParentContext } from "./server";
 import {
   scoreOf,
   type ChatLine,
+  type ChildPart,
   type ChildView,
   type ParentView,
   type Payment,
   type SessionView,
 } from "./view";
+import { payPath, payToken } from "@/lib/checkout/pay-link";
+import { offersPro } from "@/lib/portal/locks";
+import { dayView, type DayView } from "./today";
+import { LEVEL_NAMES, TOP_LEVEL, clampLevel72 } from "@/lib/play/mastery";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { proficientEachDay, raised } from "@/lib/skills/moves";
+import { readMoves } from "@/lib/skills/moves-server";
+import { dayKey } from "@/lib/student/streak";
 import { loadOfficialStart, NO_START, UNKNOWN_START } from "@/lib/guarantee/official-start";
 
 type Db = UntypedAdmin;
 type One<T> = T | T[] | null;
 const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-/** A read that may fail (a table not there yet, a service down) and then counts as empty. */
-async function quiet<T>(work: PromiseLike<T>, empty: T, what: string): Promise<T> {
+/** A read that may fail (a table not there yet, a service down) and then counts as empty; `lost` hears of
+ *  it, so the screen says it didn't load rather than that there is nothing. */
+async function quiet<T>(
+  work: PromiseLike<T>,
+  empty: T,
+  what: string,
+  lost?: () => void
+): Promise<T> {
   try {
     return await work;
   } catch (error) {
     console.error(`[parent] ${what} could not be read`, error);
+    lost?.();
     return empty;
   }
 }
@@ -62,7 +78,9 @@ export async function loadParentView(
 ): Promise<ParentView> {
   const db = untypedAdmin();
   const me = ctx.viewer.userId;
-  const [childView, seats, dailyTime, zone, alerts, invites, waiting, day] = await Promise.all([
+  const failed = new Set<ParentView["failed"][number]>();
+  const lost = (part: ParentView["failed"][number]) => () => failed.add(part);
+  const [opened, seats, dailyTime, zone, alerts, invites, waiting, day] = await Promise.all([
     child ? loadChild(ctx, child, now) : null,
     quiet(
       parentSeats(
@@ -70,17 +88,28 @@ export async function loadParentView(
         ctx.children.map((c) => c.clerkId)
       ),
       [],
-      "seats"
+      "seats",
+      lost("seats")
     ),
-    quiet(readDailyEmailChoice(me), null, "daily email time"),
+    quiet(readDailyEmailChoice(me), null, "daily email time", lost("settings")),
     quiet(parentTimeZone(db, me), null, "time zone"),
-    quiet(readAlertPrefs(me), { lateHomework: true, missedSession: true }, "alerts"),
-    ctx.isAdmin ? [] : quiet(listStudentInvites(me), [], "invites"),
-    ctx.isAdmin ? [] : quiet(claimsWaiting(me), [], "waiting claims"),
+    quiet(
+      readAlertPrefs(me),
+      { lateHomework: true, missedSession: true },
+      "alerts",
+      lost("settings")
+    ),
+    ctx.isAdmin ? [] : quiet(listStudentInvites(me), [], "invites", lost("links")),
+    ctx.isAdmin ? [] : quiet(claimsWaiting(me), [], "waiting claims", lost("links")),
     child && want.page === "day"
-      ? quiet(loadDailyReport(me, child, want.day ?? null, now), null, "daily report")
+      ? quiet<DailyReportPage | "failed">(
+          loadDailyReport(me, child, want.day ?? null, now),
+          "failed",
+          "daily report"
+        )
       : null,
   ]);
+  const childView = opened?.view ?? null;
   // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
   // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
   // with; unsure means no offer, as checkout would
@@ -116,31 +145,60 @@ export async function loadParentView(
       studentName: i.studentName,
     })),
     waiting: waiting.map((w) => ({ studentFirstName: w.studentFirstName, expiresAt: w.expiresAt })),
-    day: childView?.daily ? day : null,
+    day:
+      !opened || !opened.view.daily || !day
+        ? null
+        : day === "failed"
+          ? day
+          : { ...day, work: opened.dayOn(day.report.day) },
+    failed: [...failed],
   };
 }
+
+/** What each skill asks, in one plain line. */
+const MEANS = new Map(SKILLS72.map((s) => [s.name, s.tests]));
 
 const NAMES_BY_SECTION = SECTIONS.map((section) => ({
   section,
   names: SKILLS[section].flatMap((d) => d.skills.map((k) => k.name)),
 }));
 
-async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<ChildView | null> {
+/** The open child, and their work on any day of their record (the Day page's). */
+async function loadChild(
+  ctx: ParentContext,
+  child: Child,
+  now: Date
+): Promise<{ view: ChildView; dayOn: (day: string) => DayView } | null> {
   const db = untypedAdmin();
   const studentCtx = await studentContextFor(child.clerkId);
   if (!studentCtx) return null;
-  const [data, sessions, notes, thread, chat, parents, tests, marks] = await Promise.all([
+  const failed = new Set<ChildPart>();
+  const lost = (part: ChildPart) => () => failed.add(part);
+  const today = dayKey(now.getTime());
+  const [data, sessions, notes, thread, chat, parents, tests, marks, moves] = await Promise.all([
     loadPortalData(studentCtx),
-    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions"),
-    quiet(tutorNotes(db, child.id), [], "tutor notes"),
+    quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+    quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
     ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
       ? []
-      : quiet(loadFamilyThread(ctx.viewer.userId, child.id, db), [], "family thread"),
-    quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat"),
-    quiet(connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }), [], "parents"),
+      : quiet(
+          loadFamilyThread(ctx.viewer.userId, child.id, db, { strict: true }),
+          [],
+          "family thread",
+          lost("messages")
+        ),
+    quiet(tutorChat(db, child.id), { tutor: null, lines: [] }, "tutor chat", lost("chat")),
+    quiet(
+      connectedParents(child.id, db, { parentUserId: ctx.viewer.userId }),
+      [],
+      "parents",
+      lost("parents")
+    ),
     quiet(weeklyTestsOf(db, child.clerkId), [], "weekly tests"),
     quiet(attendanceOf(db, child.id), [], "class attendance"),
+    quiet(readMoves(db, child.clerkId), [], "level moves", lost("raised")),
   ]);
+  if (data.unread?.includes("progress")) failed.add("progress");
   const official = isPromisePlan(data.planId as PlanId)
     ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
     : NO_START;
@@ -184,14 +242,8 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
   });
   const upcoming = sessions.upcoming.map(toView);
   const past = sessions.past.map(toView);
-  const homework =
-    data.homework?.work.map((w) => ({
-      id: w.id,
-      name: w.name,
-      much: w.much,
-      state: w.state,
-      from: w.from,
-    })) ?? null;
+  const day = dayView(data, today);
+  if (day.failed) failed.add("day");
 
   const firstAt =
     [...past, ...upcoming]
@@ -210,7 +262,9 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
         ),
         firstAt,
         exams: tests,
-        due: (homework ?? []).filter((w) => w.from <= 0).map((w) => ({ done: w.state === "done" })),
+        due: (data.homework?.work ?? [])
+          .filter((w) => w.from <= 0)
+          .map((w) => ({ done: w.state === "done" })),
         baseline: start,
       })
     : null;
@@ -218,10 +272,17 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
   const billing = await quiet(
     billingOf(db, child, planId, ctx.viewer),
     { status: null, canManage: false, payments: [] },
-    "billing"
+    "billing",
+    lost("billing")
   );
+  const token = payToken(child.id, process.env.CRON_SECRET);
+  const proficientNow = Object.values(data.skills).filter((k) => k.level === TOP_LEVEL).length;
+  // a study plan's skills for the week, or what cost the most on the last exam
+  const working = data.homework?.plan?.focus?.length
+    ? data.homework.plan.focus
+    : data.reinforce.map((r) => r.name);
 
-  return {
+  const view: ChildView = {
     id: child.id,
     firstName: child.firstName,
     name: child.name,
@@ -231,18 +292,23 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     private: planId === "private-10" || planId === "private-20",
     testDate: data.testDate,
     student,
-    streak: data.streak,
-    today: data.today,
+    day,
     skills: NAMES_BY_SECTION.map(({ section, names }) => {
-      const levels: [number, number, number, number] = [0, 0, 0, 0];
-      for (const n of names) levels[Math.max(0, Math.min(3, data.skills[n]?.level ?? 0))]++;
+      const levels = LEVEL_NAMES.map(() => 0);
+      for (const n of names) levels[clampLevel72(data.skills[n]?.level ?? 0)]++;
       return { section, levels };
     }),
-    reinforce: data.reinforce.map((r) => r.name),
-    homework,
+    raised: raised(moves, (name) => data.skills[name]?.level),
+    proficient: proficientEachDay(moves, proficientNow, today, s.days + 1),
+    working: working.map((name) => ({ name, means: MEANS.get(name) ?? "" })),
+    exam: data.homework?.plan?.examDue
+      ? { due: data.homework.plan.examDue, number: data.homework.plan.examNumber }
+      : null,
+    look: { face: data.rewards.face, outfit: data.rewards.outfit },
     upcoming,
     past,
     hours: data.schedule ? hoursLedger(data.schedule.account) : null,
+    booking: data.schedule ?? null,
     notes,
     tutor: chat.tutor ?? data.schedule?.tutor?.name ?? null,
     chat: chat.lines,
@@ -253,12 +319,14 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
+    pay: offersPro(planId) && !ctx.isAdmin && token ? payPath(token) : null,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),
     daily: hasDailyReport([planId], null),
+    failed: [...failed],
   };
+  return { view, dayOn: (on) => dayView(data, today, on) };
 }
 
-/** Notes the tutor wrote for the family after each session, newest first. */
 /** Every finished full-length exam with its real finish time (promise.ts, weeklyTestTimes). */
 async function weeklyTestsOf(db: Db, clerkId: string) {
   const [sittings, runs] = await Promise.all([
@@ -295,6 +363,7 @@ async function attendanceOf(db: Db, studentUserId: string) {
   return (data ?? []) as { session_id: string; present: boolean }[];
 }
 
+/** Notes the tutor wrote for the family after each session, newest first. */
 async function tutorNotes(db: Db, studentUserId: string) {
   const { data, error } = await db
     .from("parent_session_notes")
@@ -329,7 +398,7 @@ export async function tutorChat(
   db: Db,
   studentUserId: string
 ): Promise<{ tutor: string | null; lines: ChatLine[] }> {
-  const found = await tutorOf(studentUserId);
+  const found = await tutorOf(studentUserId, { strict: true });
   if (!found) return { tutor: null, lines: [] };
   const [{ data: person }, { data, error }] = await Promise.all([
     db.from("users").select("first_name").eq("id", found.tutorUuid).maybeSingle(),

@@ -17,7 +17,7 @@ vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 const COHORT = "11111111-1111-4111-8111-111111111111";
-// 7:00 pm on Tuesday, December 22, on this computer's own clock
+// 7:00 PM on Tuesday, December 22, on this computer's own clock
 const CLASS_AT = new Date(2026, 11, 22, 19, 0).toISOString();
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
@@ -33,10 +33,9 @@ vi.mock("./tutorData", async (real) => ({
 import Assign, { whenLong } from "./Assign";
 
 const [A, B, C, D] = SKILLS72;
-const skill = (s: { id: string; name: string }, level: number | null, students: number | null) => ({
+const skill = (s: { id: string; name: string }, students: number | null) => ({
   id: s.id,
   name: s.name,
-  level,
   students,
 });
 const student = (over: Partial<AssignStudent>): AssignStudent => ({
@@ -46,7 +45,7 @@ const student = (over: Partial<AssignStudent>): AssignStudent => ({
   first: "Leo",
   last: { total: 1190, form: E(3) },
   start: 1050,
-  weak: [skill(A, 1, null), skill(B, 2, null), skill(C, 0, null), skill(D, 1, null)],
+  weak: [skill(A, null), skill(B, null), skill(C, null), skill(D, null)],
   weakFrom: E(3),
   taken: [E(1), E(2), E(3)],
   locked: [],
@@ -65,7 +64,7 @@ const view = (): AssignView => ({
     lastForm: E(3),
     average: 1280,
     finished: 2,
-    weak: [skill(A, null, 2)],
+    weak: [skill(A, 2)],
     next: E(4),
     taken: [E(1), E(2), E(3)],
   },
@@ -101,7 +100,7 @@ beforeEach(() => {
 
 describe("the Assign screen", () => {
   it("writes the next class as the day, the date and the hour, with no time zone", () => {
-    expect(whenLong(CLASS_AT)).toBe("Tuesday, December 22, 7:00 pm");
+    expect(whenLong(CLASS_AT)).toBe("Tuesday, December 22, 7:00 PM");
   });
 
   it("opens on the whole class with nothing ticked", async () => {
@@ -110,7 +109,7 @@ describe("the Assign screen", () => {
     expect(screen.getByText("1280")).toBeTruthy();
     expect(screen.getByText("Exam 3 average")).toBeTruthy();
     expect(screen.getByText("2 of 2")).toBeTruthy();
-    expect(screen.getByText("Tuesday, December 22, 7:00 pm")).toBeTruthy();
+    expect(screen.getByText("Tuesday, December 22, 7:00 PM")).toBeTruthy();
     expect(pressed()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Assign" })).toBeDisabled();
   });
@@ -150,6 +149,28 @@ describe("the Assign screen", () => {
     for (const row of skills.slice(0, 4)) fireEvent.click(row);
     expect(screen.getByRole("alert")).toHaveTextContent("3 skills at most");
     expect(skills[3]).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("finds any skill by its name, and keeps it once ticked and the search is cleared", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    const other = SKILLS72[40];
+    fireEvent.change(field, { target: { value: other.name } });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${other.name}`) }));
+    fireEvent.change(field, { target: { value: "" } });
+    expect(screen.getByRole("button", { name: new RegExp(`^${other.name}`) })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("says when no skill has the name typed, and nothing once one does", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    fireEvent.change(field, { target: { value: "zzzz" } });
+    expect(screen.getByText("No skill by that name.")).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: SKILLS72[40].name } });
+    expect(screen.queryByText("No skill by that name.")).toBeNull();
   });
 
   it("lets the tutor pick another exam, but not one already taken", async () => {
