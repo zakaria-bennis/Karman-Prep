@@ -21,7 +21,7 @@ from numba import njit, prange
 from scipy import fft
 
 WEST, EAST, NEAR, FAR, HIGH = -100.0, 112.0, 205.0, 352.0, 96.0  # metres, as the camera sees them
-WIND = (1.9, 3.9)  # the trade wind, from the east: to the right and away from us
+WIND = (2.5, 3.6)  # the trade wind, from the east: to the right and away from us
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
 HOT = 0.12  # the strongest light of the lava that a film can hold
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
@@ -89,6 +89,26 @@ def sim(render, folder, cell):
     for ex, ey, wide in scene["entries"]:
         for _ in range(3):
             mouths.append((ex + 2.0 + gen.normal(0, 1.4), ey - 1 + gen.normal(0, 1.4), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
+    # noise that rolls through itself, its turns laid over one another
+    from scipy.ndimage import gaussian_filter
+
+    tile = (int(48 / cell),) * 3
+    rolls = []
+    for metres, much in ((3.6, 1.0), (1.7, 0.8)):
+        q = [gaussian_filter(gen.normal(size=tile), metres / cell, mode="wrap") for _ in range(3)]
+        d_ = lambda a, axis: np.roll(a, -1, axis) - np.roll(a, 1, axis)  # noqa: E731
+        curl = [d_(q[2], 1) - d_(q[1], 0), d_(q[0], 0) - d_(q[2], 2), d_(q[1], 2) - d_(q[0], 1)]
+        size_ = np.sqrt(sum((c_**2).mean() for c_ in curl) / 3)
+        rolls.append([(c_ / size_ * much).astype("f4") for c_ in curl])
+    index = [np.arange(n_) for n_ in shape]
+
+    def swirl(t, which):
+        got = 0
+        for k, (field, (a, b_, c_)) in enumerate(zip(rolls, ((2.2, 3.1, 1.6), (3.4, 3.6, 2.6)))):  # carried up and along, near enough as the steam is
+            z_, y_, x_ = ((index[i] - int(m * t / cell)) % tile[0] for i, m in enumerate((a, b_, c_)))
+            got = got + field[which][np.ix_(z_, y_, x_)]
+        return got
+
     steps = int((SETTLE + LONG + OVER + 1) / STEP) + 1
     began = time.time()
     for n in range(steps):
@@ -104,12 +124,16 @@ def sim(render, folder, cell):
         u[:], v[:], w[:], steam[:], heat[:] = fresh
         # new steam
         for ex, ey, r, wide, slow, a, quick, b_ in mouths:
-            much = np.clip(0.55 + 0.35 * math.sin(2 * math.pi * t / slow + a) + 0.25 * math.sin(2 * math.pi * t / quick + b_), 0.05, 1.2)
+            much = np.clip(0.75 + 0.25 * math.sin(2 * math.pi * t / slow + a) + 0.22 * math.sin(2 * math.pi * t / quick + b_), 0.2, 1.3)
             i0, i1, j0, j1 = np.searchsorted(x, ex - 2 * r), np.searchsorted(x, ex + 2 * r) + 1, np.searchsorted(y, ey - 2 * r), np.searchsorted(y, ey + 2 * r) + 1
             k1 = int(3.5 / cell) + 1
             blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0))
             steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.08 + 1.05 * wide**1.4)).astype("f4")
             heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.30 + 1.0 * wide)).astype("f4")
+        # the sea it boils off is never still, nor is the air in a cloud: turns of 3 to 14 m that live a second or two
+        busy = np.clip(steam * 5, 0, 1)
+        for q, which in ((u, 0), (v, 1), (w, 2)):
+            q += busy * swirl(t, which) * (STEP * 2.1 / cell)
         # it rises, and cools; its drops dry up
         w += heat * (3.0 / cell * STEP)
         heat *= math.exp(-STEP / 9.0)
@@ -124,7 +148,7 @@ def sim(render, folder, cell):
         size = np.sqrt(a * a + b_ * b_ + c_ * c_)
         gx, gy, gz = g(size, 2), g(size, 1), g(size, 0)
         long = np.sqrt(gx * gx + gy * gy + gz * gz) + 1e-3
-        keep = 0.13 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
+        keep = 0.20 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
         u += keep * (gy * c_ - gz * b_)
         v += keep * (gz * a - gx * c_)
         w += keep * (gx * b_ - gy * a)
@@ -241,11 +265,11 @@ def march(d, sun, up, ember, ways, stop, eye, west, near, cell, thick, crumbs, s
                         a1, b1, k1 = (a + 1) % n4, (b + 1) % n4, (k + 1) % n4
                         g = ((crumbs[k, b, a] * (1 - fx) + crumbs[k, b, a1] * fx) * (1 - fy) + (crumbs[k, b1, a] * (1 - fx) + crumbs[k, b1, a1] * fx) * fy) * (1 - fz) + (
                             (crumbs[k1, b, a] * (1 - fx) + crumbs[k1, b, a1] * fx) * (1 - fy) + (crumbs[k1, b1, a] * (1 - fx) + crumbs[k1, b1, a1] * fx) * fy) * fz
-                        q = max(q * (1 + 0.9 * g) - 0.02 * max(-g, 0.0), 0.0)
+                        q = max(q * (1 + 0.75 * g) - 0.022 - 0.02 * g * g, 0.0)
                         lost = 1 - np.exp(-q * thick * pace)
                         ts, tu = read(sun, x, y, zz), read(up, x, y, zz)
                         # light goes on through steam: it is never black inside
-                        lit = 0.55 * np.exp(-ts) + 0.30 * np.exp(-0.25 * ts) + 0.15 * np.exp(-0.06 * ts)
+                        lit = 0.62 * np.exp(-1.5 * ts) + 0.25 * np.exp(-0.35 * ts) + 0.13 * np.exp(-0.06 * ts)
                         air = 0.6 * np.exp(-0.7 * tu) + 0.4 * np.exp(-0.12 * tu)
                         s += through * lost * (0.68 * lit + 0.32 * air)
                         e += through * lost * read(ember, x, y, zz)
