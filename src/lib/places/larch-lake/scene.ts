@@ -64,9 +64,11 @@ float open(vec2 at) {
   return sum;
 }
 vec3 moment(vec3 a, vec3 b) { return mix(b * b * uTopNight, a * a * uTopDay, uLight); }
+// the yellow round a low sun must not turn green in our strong colors
+vec3 ripe(vec3 c) { return vec3(c.r, mix(c.g, min(c.g, c.r * .74), smoothstep(1.3, 1.9, c.r / max(c.b, .001)) * (1. - uLight)), c.b); }
 vec3 heaven(vec2 at) { // the sky as it stands now, with its clouds
   vec3 a = texture(uDay, at).rgb, b = texture(uNight, at).rgb;
-  return moment(clouds(uCloudsDay, uSkyDay, uStripDay, a, at), clouds(uCloudsNight, uSkyNight, uStripNight, b, at));
+  return ripe(moment(clouds(uCloudsDay, uSkyDay, uStripDay, a, at), clouds(uCloudsNight, uSkyNight, uStripNight, b, at)));
 }
 // shadows of large clouds: a kilometer across, torn at their edges, sailing at 9 meters a second
 float shade(vec2 p) {
@@ -74,11 +76,22 @@ float shade(vec2 p) {
   float v = noise(p * .000105 + .61) * .62 + noise(p * .00031 + .23) * .28 + noise(p * .0011) * .10;
   return smoothstep(.50, .62, v);
 }
+// Lumps of a size in metres, longer across the wind by so much. The kept noise begins again after five lumps: three layers, turned each its
+// own way and of sizes that never meet, leave no grid to see
+float lumps(vec2 p, float size, float across) {
+  p.y /= across;
+  float sum = 0.;
+  for (int i = 0; i < 3; i++) {
+    float a = float(i) * 1.13 + .4, c = cos(a), n = sin(a), k = float(i);
+    sum += noise(vec2(c * p.x - n * p.y, n * p.x + c * p.y) / (size * 5. * (1. + .37 * k + .11 * k * k)) + .31 * k) - .5;
+  }
+  return .5 + sum * .62;
+}
 // breaths of wind on the lake: broad patches with torn rims, longer across the wind than along it, that travel and slowly change
 float breath(vec2 p) {
   vec2 q = vec2(p.x - windward() * 4. * uTime, p.y + uTime * .5);
-  float wide = noise(q * vec2(.00062, .00041) + vec2(0., uTime * .0004)), torn = noise(q * vec2(.0023, .0014) + .4), fine = noise(q * vec2(.0078, .0036) + .7);
-  return smoothstep(.40, .66, wide * .55 + torn * .30 + fine * .15);
+  float wide = noise(q * vec2(.00062, .00041) + vec2(0., uTime * .0004));
+  return smoothstep(.40, .66, wide * .55 + lumps(q, 90., 1.6) * .30 + lumps(q + 700., 30., 2.) * .15);
 }
 vec3 land(vec3 light, vec2 at, vec3 dir) {
   float share, near = exact(at, share), wet = water(at), reach = near;
@@ -89,7 +102,8 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
     float blown = breath(p);
     // ripples run before the wind, finest close by; where they are too small to see the patch alone is left
     vec2 q = vec2(p.x - windward() * 2.2 * uTime, p.y);
-    float ripple = (noise(q * vec2(.031, .0125)) - .5) * smoothstep(5200., 1800., reach) + (noise(vec2(q.x + uTime * windward() * .8, q.y) * vec2(.092, .036) + .3) - .5) * smoothstep(2600., 800., reach);
+    float ripple = (lumps(q, 15., 2.4) - .5) * smoothstep(5200., 1800., reach)
+                 + (lumps(vec2(q.x + uTime * windward() * .8, q.y), 6., 2.4) - .5) * smoothstep(2000., 800., reach);
     vec3 lies = mirrored(dir, ripple * .02 + blown * .03);
     lies *= 1. + ripple * mix(.05, .17, blown);
     // ruffled water turns to the higher, darker sky; the calm between lies pale and smooth
@@ -108,7 +122,7 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
   float grows = plant(at) * smoothstep(5200., 1200., reach) * (1. - wet);
   if (grows > 0.) {
     vec2 by = vec2(p.x - windward() * 4. * uTime, p.y);
-    float gust = noise(by * vec2(.0034, .0021)) * .55 + noise(by * vec2(.011, .0083)) * .45;
+    float gust = noise(by * vec2(.0021, .0013)) * .5 + lumps(by, 22., 1.4) * .5;
     light *= 1. + grows * (smoothstep(.42, .66, gust) - .42) * mix(.17, .15, uLight);
   }
   light *= mix(mix(vec3(1.41, 1.28, 1.16), vec3(1.), wet), vec3(1.), uLight); // the last sun stays on the gold while the sky fades
@@ -121,7 +135,7 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float reach) {
   float sky = open(at);
-  if (sky >= .999) return light;
+  if (sky >= .999) return ripe(light);
   if (sky <= .001) return land(light, at, dir);
   // on the skyline: the clean sky from just above it and the clean land from just below, as much of each as the point holds
   vec2 up = at - vec2(0., 3.5 / 1200.), down = at + vec2(0., 3. / 1200.);
