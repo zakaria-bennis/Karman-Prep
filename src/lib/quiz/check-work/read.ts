@@ -5,7 +5,13 @@
  */
 import { z } from "zod";
 
+/** Where the top of the writing points in the picture. */
+export const TOPS = ["up", "right", "down", "left"] as const;
+export type Top = (typeof TOPS)[number];
+
 export const readOutput = z.object({
+  /** Not "up": nothing was read, and the photo is to be turned and sent again. */
+  top: z.enum(TOPS).catch("up"),
   pieces: z
     .array(
       z.object({
@@ -22,14 +28,17 @@ export const readOutput = z.object({
 export type ReadOutput = z.infer<typeof readOutput>;
 
 export const READ_SHAPE =
-  '{"pieces":[{"math":"4x=16","from":"writing","sure":true},{"math":"BC=8","from":"figure","sure":true}],"drawing":null,"urgent":false}';
+  '{"top":"up","pieces":[{"math":"4x=16","from":"writing","sure":true},{"math":"BC=8","from":"figure","sure":true}],"drawing":null,"urgent":false}';
 
 export const READ_SYSTEM = `You read a student's handwritten work on one SAT math question and write down what it says. You are not asked whether it is right.
 
 THE PICTURE
 It is one of two kinds.
 Writing on a screen, black on plain white. Black: what the student wrote and drew, often with a mouse, so it may be shaky, crooked, scattered, in any order and at any size. Gray: the question's own figure, when they wrote on it. Below a line marked ERASED: what they erased or took back; letters there may lie on top of each other.
-A photo of paper: a notebook, a loose sheet or a printed page, in pencil or pen, perhaps tilted, sideways, in shadow or cut off at an edge. Read only the handwriting that belongs to this question. Work on other questions, printed text, page and question numbers, names, dates and anything in the room around the paper are left out. When you cannot tell whether a piece belongs to this question, leave it out. Never describe a person.
+A photo of paper: a notebook, a loose sheet or a printed page, in pencil or pen, perhaps tilted, in shadow or cut off at an edge. Read only the handwriting that belongs to this question. Work on other questions, printed text, page and question numbers, names, dates and anything in the room around the paper are left out. When you cannot tell whether a piece belongs to this question, leave it out. Never describe a person.
+
+WHICH WAY IT LIES
+"top" says where the top of the handwriting points in the picture. "up": it stands upright, or only leans. A photo of paper may lie on its side or upside down: then "top" is "right", "left" or "down", as you see it. When it is not "up", stop there: "pieces" stays empty, and the photo is turned and shown to you again.
 
 HOW YOU READ
 - Write down exactly what is there. Never correct it, finish it or simplify it. A wrong number is the most important thing on the page: if it says 4x = 16, write 4x=16, even when the question makes 28 look right.

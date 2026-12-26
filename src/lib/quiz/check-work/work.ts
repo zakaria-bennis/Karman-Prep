@@ -21,7 +21,7 @@ import { bareFigure } from "@/lib/remix/brief";
 import { cleanNote } from "@/lib/student-memory/notes";
 import { keepNotes, takeBack, WORK_ON } from "@/lib/student-memory/store";
 import { judgePieces, type Piece, type WorkFound } from "./pieces";
-import { READ_SHAPE, READ_SYSTEM, readOutput, type ReadOutput } from "./read";
+import { READ_SHAPE, READ_SYSTEM, readOutput, type ReadOutput, type Top } from "./read";
 import { slipOf } from "./slip";
 import { truthOf } from "./truth";
 
@@ -63,7 +63,9 @@ export type WorkResult =
       /** They may be in danger: this is shown in place of everything else. */
       urgent: string | null;
     }
-  | { ok: false; why: "off" | "closed" | "error" };
+  | { ok: false; why: "off" | "closed" | "error" }
+  /** The photo lies on its side or upside down: it is to be turned and sent again. */
+  | { ok: false; why: "turned"; top: Turned };
 
 export type ReadWork = (question: string, picture: string) => Promise<ReadOutput | null>;
 
@@ -86,7 +88,17 @@ const readWithKarman: ReadWork = (question, picture) =>
     timeoutMs: 40_000,
   });
 
-const NOTHING = { read: [] as Piece[], unsure: new Set<string>(), drawing: null, urgent: null };
+type Turned = Exclude<Top, "up">;
+type Seen = {
+  read: Piece[];
+  unsure: ReadonlySet<string>;
+  drawing: string | null;
+  urgent: string | null;
+  unread: "limit" | "error" | "blank" | null;
+  /** Nothing was read: the photo is to be turned first. */
+  top?: Turned;
+};
+const NOTHING = { read: [], unsure: new Set<string>(), drawing: null, urgent: null };
 
 async function readPicture(
   studentId: string,
@@ -94,7 +106,7 @@ async function readPicture(
   picture: string,
   picked: string,
   read: ReadWork
-) {
+): Promise<Seen> {
   // a plan that could not be read counts as Free: the lower limit, never none
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
@@ -114,6 +126,10 @@ async function readPicture(
       "What they wrote is not stored or copied here. They were told to call or text 988, or 911 in an emergency, and to tell a trusted adult.",
     ]);
     return { ...NOTHING, unread: null, urgent: DANGER_REPLY };
+  }
+  if (said.top !== "up" && picture.startsWith("data:image/jpeg")) {
+    await taken.giveBack(); // the upright one counts
+    return { ...NOTHING, unread: null, top: said.top };
   }
   // a lone number left from a half-erased line, or one that is hardly legible, says nothing by itself:
   // unless it is the answer they gave
@@ -167,11 +183,12 @@ export async function checkStudentWork(
   const question = [q.question_text, figure ? `Its figure, as data: ${JSON.stringify(figure)}` : ""]
     .filter(Boolean)
     .join("\n\n");
-  const seen = !input.picture
+  const seen: Seen = !input.picture
     ? { ...NOTHING, unread: null }
     : aiReady(process.env, "work")
       ? await readPicture(studentId, question, input.picture, textOf(given.answer), read)
       : { ...NOTHING, unread: "error" as const };
+  if (seen.top) return { ok: false, why: "turned", top: seen.top };
   const written = seen.urgent ? [] : [...(input.pieces ?? []), ...seen.read];
 
   const typed = input.calculator.map(

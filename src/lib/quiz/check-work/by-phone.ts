@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { aiOn } from "@/lib/ai/switches";
 import { untypedAdmin } from "@/lib/school/db";
+import type { Top } from "./read";
 import { checkStudentWork, workInput, type WorkResult } from "./work";
 
 const LASTS_MS = 15 * 60_000;
@@ -24,9 +25,11 @@ type About = z.infer<typeof phoneInput>;
 export type PhoneLook =
   | { state: "waiting" | "open" | "reading" | "gone" }
   | { state: "done"; result: Extract<WorkResult, { ok: true }> };
-/** What the phone is told. "again": it could not be read, so take another. */
+/** What the phone is told. "again": it could not be read, so take another. "turned": the phone turns the
+ *  photo upright by itself and sends it once more. */
 export type PhoneSaid = {
-  state: "open" | "done" | "limit" | "blank" | "again" | "gone";
+  state: "open" | "done" | "limit" | "blank" | "again" | "gone" | "turned";
+  top?: Top;
   /** They may be in danger: shown in place of everything else. */
   urgent?: string;
 };
@@ -128,6 +131,8 @@ export async function photoFrom(
   await put(db, row.id, { state: "reading" });
   const picture = `data:image/jpeg;base64,${Buffer.from(jpeg).toString("base64")}`;
   const result = await check(row.student_id, { ...about.data, picture }).catch(() => null);
+  // the computer goes on saying that it is being read
+  if (result && !result.ok && result.why === "turned") return { state: "turned", top: result.top };
   // not read: the code stays good for another try
   const again = !result || (result.ok ? result.unread === "error" : result.why === "error");
   if (again || (result.ok && result.unread === "blank")) {

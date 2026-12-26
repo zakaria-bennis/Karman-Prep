@@ -3,6 +3,7 @@
 // new fact, a shape this cannot read) it says nothing about that line, because telling a student that right
 // work is wrong is the worst thing this could do.
 import { readLine, type At, type Line, type Link, type Sign } from "./line";
+import { triedOut } from "./typed";
 import { among, reduced, rootsOf, rowOf, trueAlong, type Roots } from "./solve";
 
 export type Verdict = "follows" | "wrong" | "unsure";
@@ -30,7 +31,7 @@ type Judged = { verdict: Verdict; should?: number | null; from?: Known | null };
 const UNSURE: Judged = { verdict: "unsure" };
 
 /** 5·8 = 40 is right or wrong by itself. "4 = 6" is not judged: it is how a student finds that an equation
- *  has no solution. */
+ *  has no solution. Nor is 37 < 36: it is how a point is found not to be in a region. */
 function byItself(line: Line): Judged {
   let verdict: Verdict = "follows";
   for (const l of line.links) {
@@ -38,8 +39,8 @@ function byItself(line: Line): Judged {
     const gap = l.gap({});
     if (!Number.isFinite(gap)) verdict = "unsure";
     else if (!holds(gap, l.sign, line.slack)) {
-      if (l.sides.every((s) => s.bare)) verdict = "unsure";
-      else return { verdict: "wrong", should: l.sign === "=" ? l.left({}) : null, from: null };
+      if (l.sign !== "=" || l.sides.every((s) => s.bare)) verdict = "unsure";
+      else return { verdict: "wrong", should: l.left({}), from: null };
     }
   }
   return { verdict };
@@ -63,6 +64,14 @@ function oneLetter(line: Line, known: Known[]): Judged {
   const mine = rootsOf(line, letter);
   if (mine === null) return UNSURE;
   if (mine === "all") return { verdict: "follows" };
+  // "x = 0" beside an equation that 0 and 3 both solve is only one of its cases: a line that shares the 0 may
+  // still be wrong about the 3
+  const oneOfMore = (roots: number[]) =>
+    known.some((k) => {
+      const all = k.letters.join() === letter ? rootsOf(k, letter) : null;
+      return !!all && all !== "all" && within(roots, all, k.slack) && !within(all, roots, k.slack);
+    });
+  let partly = false;
   let against: { k: Known; roots: number[] } | null = null;
   for (const k of [...known].reverse()) {
     if (k.letters.length !== 1 || k.letters[0] !== letter) continue;
@@ -73,10 +82,13 @@ function oneLetter(line: Line, known: Known[]): Judged {
     const slack = Math.max(line.slack, k.slack);
     // the same numbers; some of them (one of two cases); or more (after squaring both sides)
     if (mine.length && within(mine, theirs, slack)) return { verdict: "follows" };
-    if (within(theirs, mine, slack)) return { verdict: "follows" };
+    if (within(theirs, mine, slack)) {
+      if (!oneOfMore(theirs)) return { verdict: "follows" };
+      partly = true;
+    }
     if (theirs.length && !against) against = { k, roots: theirs };
   }
-  if (!against) return UNSURE;
+  if (!against || partly) return UNSURE;
   const { k, roots } = against;
   const should =
     roots.length === 1 && numberOnRight(line, line.links[0], line.letters)
@@ -98,6 +110,9 @@ function byRows(line: Line, known: Known[]): Judged {
   for (const link of line.links) {
     const row = rowOf(link, letters);
     if (!row) return UNSURE;
+    // 5x + 3 = 5x + 7 may be the question's own point; 3(x + 2) = 3x + 2 is a slip
+    if (row.slice(0, -1).every((n) => Math.abs(n) < 1e-9) && !line.latex.includes("("))
+      return UNSURE;
     const left = reduced(row, rows);
     if (left.slice(0, -1).some((n) => n !== 0)) verdict = "unsure";
     else if (Math.abs(left.at(-1)!) > Math.max(1e-6, line.slack * Math.max(...row.map(Math.abs)))) {
@@ -148,9 +163,10 @@ function judge(line: Line, known: Known[]): Judged {
     const also = byRows(line, known);
     return also.verdict === "follows" ? also : one;
   }
-  // 3(x² + 2) = 3x² + 8 is true for no number at all
+  // 3(x² + 2) = 3x² + 8 is true for no number at all. 5x + 3 = 5x + 7 may be the question's own point
   if (
     !known.length &&
+    line.latex.includes("(") &&
     line.letters.length === 1 &&
     line.links.every((l) => l.sides.every((p) => p.letters.length))
   )
@@ -200,7 +216,12 @@ export type Truth = {
   choices?: string[];
 };
 
-type Facts = { known: Known[]; copied: Known[] };
+type Facts = {
+  known: Known[];
+  copied: Known[];
+  /** What the solution says of a letter that is more than one number in it: y at x = 0, then y at x = 1. */
+  several: Known[];
+};
 /** Working out what a question gives is most of a check, and each piece is checked against the same one. */
 const worked = new WeakMap<Truth, Facts>();
 
@@ -209,6 +230,7 @@ function factsOf(truth: Truth): Facts {
   if (before) return before;
   const { givens = [], solution = [], choices = [] } = truth;
   const known: Known[] = [];
+  const others: Known[] = [];
   const facts = (all: string[], of: "given" | "solution", only?: Set<string>) =>
     all.forEach((g, index) => {
       for (const part of partsOf(g)) {
@@ -217,23 +239,30 @@ function factsOf(truth: Truth): Facts {
         // that cannot all be true at once are not one set of facts
         if (!line?.links.length || !line.letters.length) continue;
         if (only && line.letters.some((l) => !only.has(l))) continue;
-        if (judge(line, known).verdict !== "wrong") known.push({ ...line, of, index });
+        const fact = { ...line, of, index };
+        if (judge(line, known).verdict !== "wrong") known.push(fact);
+        else if (of === "solution" && line.letters.length === 1) others.push(fact);
       }
     });
   facts(givens, "given");
   facts(solution, "solution", new Set(givens.flatMap((g) => readLine(g)?.letters ?? [])));
-  // a line of the solution, or of an answer choice, is no mistake even where it is one case of several
-  const copied = [...choices, ...solution.flatMap(partsOf)]
+  const more = new Set(others.map((o) => o.letters[0]));
+  const isSeveral = (k: Known) =>
+    k.of === "solution" && k.letters.length === 1 && more.has(k.letters[0]);
+  const several = [...known.filter(isSeveral), ...others];
+  // a line of the question, of the solution or of an answer choice is no mistake, even where it is one case of
+  // several, or true for no number
+  const copied = [...givens, ...choices, ...solution.flatMap(partsOf)]
     .map(readLine)
     .flatMap((l, index) => (l?.links.length ? [{ ...l, of: "given" as const, index }] : []));
-  const made = { known, copied };
+  const made = { known: known.filter((k) => !isSeveral(k)), copied, several };
   worked.set(truth, made);
   return made;
 }
 
 /** The student's lines, top to bottom. `truth` is not to be changed between calls. */
 export function checkWork(lines: string[], truth: Truth = {}): Checked {
-  const { known: given, copied } = factsOf(truth);
+  const { known: given, copied, several } = factsOf(truth);
   const known = [...given];
   const verdicts: Verdict[] = [];
   let before: Line | null = null;
@@ -254,7 +283,8 @@ export function checkWork(lines: string[], truth: Truth = {}): Checked {
           : judge(line, known);
       if (
         judged.verdict === "wrong" &&
-        copied.some((c) => judge(line!, [c]).verdict === "follows")
+        (copied.some((c) => judge(line!, [c]).verdict === "follows") ||
+          triedOut(part, truth.givens ?? []))
       ) {
         verdict = "unsure";
         continue;
@@ -266,7 +296,8 @@ export function checkWork(lines: string[], truth: Truth = {}): Checked {
           should: judged.should != null && Number.isFinite(judged.should) ? judged.should : null,
           from: judged.from ? { of: judged.from.of, index: judged.from.index } : null,
         };
-      if (judged.verdict === "unsure") verdict = "unsure";
+      const isOne = () => several.some((k) => judge(line!, [k]).verdict === "follows");
+      if (judged.verdict === "unsure" && !(line && !on && isOne())) verdict = "unsure";
       if (line && !(judged.verdict === "unsure" && isCase(line))) read.push(line);
       if (line) last = line;
     }

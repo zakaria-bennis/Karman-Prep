@@ -84,6 +84,8 @@ export function readLine(written: string): Line | null {
   // an angle in radians, or a line that only carries on the one above
   if (/^\s*[+*]|^\s*\\cdot/.test(latex)) return null;
   if (/\\pi/.test(latex) && /\\(sin|cos|tan)|\\circ|°/.test(written)) return null;
+  // p(0) = 204 is a value of a function, whatever its letter
+  if (/(?<![A-Za-z\\])[A-Za-z]\s*(\\left)?\(\s*-?[\d.]+\s*(\\right)?\)/.test(latex)) return null;
   if (/\b[fgh]\s*(\\left)?\(|\\text|\\approx|\\pm|\\Rightarrow|\\triangle/.test(latex)) return null;
   const read = parseLatex(latex);
   if (!read.ok) return null;
