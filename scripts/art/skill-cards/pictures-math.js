@@ -229,112 +229,6 @@ function ma_factor(f) {
   ma_label(f, "x^{2} + 5x + 6", 520, 1020, 118);
 }
 
-/* ---- Rational expressions: a fraction in stone; the matching pair slides out ---- */
-function ma_ratexp(f) {
-  seed = 41;
-  const w = 448,
-    h = 196,
-    xs = 112,
-    off = 352,
-    ys = [112, 320, 622, 830],
-    T = ["x − 3", "x + 2", "x + 2", "x + 5"];
-  const bar = 546;
-  // where the pair stood: an empty bed, scored by the sliding
-  for (const k of [1, 2]) {
-    const y = ys[k];
-    f.lay(ma_rect(xs + 8, y + 8, off + 60, h - 16, 6), {
-      h: 0.05,
-      w: 8,
-      mode: "over",
-      base: 0.02,
-      art: true,
-    });
-    f.lay(
-      (c) => {
-        for (let i = 0; i < 11; i++) {
-          const yy = y + 24 + i * 14.8;
-          if (Math.abs(yy - y - h / 2) > 26)
-            stroke(c, 3.4, [
-              [xs + 40 + ran(0, 70), yy],
-              [xs + off - 6, yy],
-            ]);
-        }
-      },
-      { h: 0.07, w: 2, mode: "cut" }
-    );
-    f.lay(
-      (c) => {
-        c.setLineDash([15, 17]);
-        c.lineWidth = 6;
-        rr(c, xs + 6, y + 6, w - 12, h - 12, 6);
-        c.stroke();
-      },
-      { h: 0.16, w: 3, art: true, ink: "fill" }
-    );
-    f.lay(
-      (c) => {
-        stroke(c, 15, [
-          [xs + 70, y + h / 2],
-          [xs + off - 66, y + h / 2],
-        ]);
-        arrowAt(c, xs + off - 58, y + h / 2, 0, 1.9);
-      },
-      { h: 0.3, w: 8, art: true, ink: "fill" }
-    );
-  }
-  ys.forEach((y, k) => {
-    const m = k === 1 || k === 2,
-      x = xs + (m ? off : 0),
-      b = m ? 0.36 : 0.16;
-    f.lay(ma_rect(x, y, w, h, 8), EDGE(b, 0.2, 14, { inkW: 7 }));
-    f.lay(ma_rect(x + 26, y + 26, w - 52, h - 52, 6), {
-      h: m ? 0.12 : 0.1,
-      w: 9,
-      art: true,
-      ink: m ? "edge" : null,
-      inkW: 2,
-    });
-    f.lay(
-      (c) => {
-        for (let i = 0; i < 74; i++) {
-          const s = i % 4,
-            a = s < 2 ? x + ran(14, w - 14) : x + (s === 2 ? ran(8, 19) : w - ran(8, 19)),
-            q = s < 2 ? y + (s ? ran(8, 19) : h - ran(8, 19)) : y + ran(14, h - 14);
-          stroke(c, 3, [
-            [a, q],
-            s < 2 ? [a + ran(-2, 2), q + ran(-5, 5)] : [a + ran(-5, 5), q + ran(-2, 2)],
-          ]);
-        }
-        for (let i = 0; i < 26; i++) {
-          const a = x + ran(40, w - 56),
-            q = y + (i % 2 ? ran(36, 50) : h - ran(36, 50));
-          stroke(c, 2.6, [
-            [a, q],
-            [a + ran(6, 16), q + ran(-3, 3)],
-          ]);
-        }
-      },
-      { h: 0.06, w: 1.8, mode: "cut" }
-    );
-    ma_label(f, T[k], x + w / 2, y + h / 2 + 38, 128, { h: 0.3, w: 7 });
-  });
-  f.lay(ma_rect(94, bar, w + 36, 46, 6), EDGE(0.3, 0.24, 14));
-  f.lay(
-    (c) => {
-      stroke(c, 4, [
-        [112, bar + 14],
-        [94 + w + 18, bar + 14],
-      ]);
-      stroke(c, 4, [
-        [112, bar + 32],
-        [94 + w + 18, bar + 32],
-      ]);
-    },
-    { h: 0.08, w: 2, mode: "cut", eng: true }
-  );
-  f.lay(ma_rect(94, bar, w + 36, 46, 6), { h: 0, w: 4, ink: "fill", art: true });
-}
-
 /* ---- Radicals: the spiral of Theodorus. Each step adds one unit at a right angle, so the spokes are the roots of 2, 3, 4 ... 17 ---- */
 function ma_radical(f) {
   const N = 16,
@@ -2632,178 +2526,6 @@ function ma_sample(f) {
   );
 }
 
-/* ---- Evaluating statistical claims: a counting glass on a floor of blocks; one block goes the other way ---- */
-function ma_claims(f) {
-  const d3 = [90, 210, 330].map((a) => [Math.cos(a * RAD), Math.sin(a * RAD)]); // a cube seen corner on: three faces, each a plane
-  const cell = (x, y, a, ox, oy) => {
-    const w = Math.sqrt(3) * a,
-      h = 1.5 * a;
-    let b = null;
-    const r0 = Math.round((y - oy) / h);
-    for (let r = r0 - 1; r <= r0 + 1; r++) {
-      const q = Math.round((x - ox) / w - (r & 1) / 2),
-        cxx = ox + (q + (r & 1) / 2) * w,
-        cy = oy + r * h,
-        m = Math.hypot(x - cxx, y - cy);
-      if (!b || m < b.m) b = { m, x: x - cxx, y: y - cy, q, r, cx: cxx, cy };
-    }
-    return b;
-  };
-  const flo = (a, ox, oy, base, odd) => (x, y) => {
-    const c = cell(x, y, a, ox, oy),
-      k = Math.max(...d3.map((d) => c.x * d[0] + c.y * d[1])),
-      k2 = Math.max(...d3.map((d) => -c.x * d[0] - c.y * d[1]));
-    return base + (odd && c.q === 0 && c.r === 0 ? 0.26 * (k2 / a) - 0.02 : 0.26 * (1 - k / a));
-  };
-  const lines = (c, a, ox, oy, box, skip) => {
-    const w = Math.sqrt(3) * a,
-      h = 1.5 * a;
-    for (let r = -Math.ceil((oy - box[1]) / h) - 1; r <= (box[3] - oy) / h + 1; r++)
-      for (let q = -Math.ceil((ox - box[0]) / w) - 1; q <= (box[2] - ox) / w + 1; q++) {
-        const x = ox + (q + (r & 1) / 2) * w,
-          y = oy + r * h,
-          v = range(6).map((i) => [
-            x + a * Math.cos((i * 60 + 30) * RAD),
-            y + a * Math.sin((i * 60 + 30) * RAD),
-          ]);
-        poly(c, v);
-        c.stroke();
-        const odd = skip && q === 0 && r === 0;
-        for (const i of odd ? [1, 3, 5] : [0, 2, 4]) {
-          c.beginPath();
-          c.moveTo(x, y);
-          c.lineTo(...v[i]);
-          c.stroke();
-        }
-      }
-  };
-  const X = 520,
-    Y = 588,
-    a = 47,
-    A = 132,
-    box = [60, 60, 980, 1110];
-  ma_surf(
-    f,
-    (c) => {
-      inField(c);
-      c.beginPath();
-      c.rect(60, 60, 920, 1070);
-      c.fill();
-    },
-    flo(a, X, Y, 0, true)
-  );
-  f.lay(
-    (c) => {
-      inField(c);
-      c.lineWidth = 3;
-      lines(c, a, X, Y, box, true);
-    },
-    { h: 0.05, w: 1.5, mode: "cut", ink: "fill" }
-  );
-  // the glass: a square brass frame, its inner edge ruled, held by four screws
-  const o = 372,
-    i = 284,
-    sq = (r, q) => (c) => {
-      rr(c, X - r, Y - r, 2 * r, 2 * r, q);
-    };
-  f.lay(
-    (c) => {
-      sq(o, 34)(c);
-      c.fill();
-    },
-    EDGE(0.42, 0.26, 18, { inkW: 5 })
-  );
-  f.lay(
-    (c) => {
-      sq(i + 6, 10)(c);
-      c.fill();
-    },
-    { h: 0, w: 4, mode: "over", base: 0.1, art: true }
-  );
-  for (let y = Y - i - 8; y <= Y + i + 8; y++)
-    for (let x = X - i - 8; x <= X + i + 8; x++) f.h[y * W + x] = Math.min(f.h[y * W + x], 0.4);
-  ma_surf(
-    f,
-    (c) => {
-      sq(i, 8)(c);
-      c.fill();
-    },
-    flo(A, X, Y, 0.06, true)
-  );
-  f.lay(
-    (c) => {
-      sq(i, 8)(c);
-      c.clip();
-      c.lineWidth = 6;
-      lines(c, A, X, Y, [X - i, Y - i, X + i, Y + i], true);
-    },
-    { h: 0.05, w: 3, mode: "cut", ink: "fill" }
-  );
-  f.lay(
-    (c) => {
-      poly(
-        c,
-        range(6).map((k) => [
-          X + A * Math.cos((k * 60 + 30) * RAD),
-          Y + A * Math.sin((k * 60 + 30) * RAD),
-        ])
-      );
-      c.lineWidth = 17;
-      c.stroke();
-      for (const k of [1, 3, 5])
-        stroke(c, 13, [
-          [X, Y],
-          [X + A * Math.cos((k * 60 + 30) * RAD), Y + A * Math.sin((k * 60 + 30) * RAD)],
-        ]);
-    },
-    { h: 0.3, w: 8, art: true, ink: "fill" }
-  );
-  f.lay(
-    (c) => {
-      sq(i, 8)(c);
-      c.lineWidth = 9;
-      c.stroke();
-    },
-    { h: 0.2, w: 4.5, art: true, ink: "fill" }
-  );
-  f.lay(
-    (c) => {
-      c.lineCap = "butt";
-      for (let k = -13; k <= 13; k++) {
-        const l = k % 5 === 0 ? 40 : 24,
-          t = k * 20;
-        for (const s of [-1, 1]) {
-          stroke(c, k % 5 ? 4 : 7, [
-            [X + t, Y + s * (i + 10)],
-            [X + t, Y + s * (i + 10 + l)],
-          ]);
-          stroke(c, k % 5 ? 4 : 7, [
-            [X + s * (i + 10), Y + t],
-            [X + s * (i + 10 + l), Y + t],
-          ]);
-        }
-      }
-    },
-    { h: 0.12, w: 2.4, mode: "cut", eng: true, ink: "fill" }
-  );
-  for (const sx of [-1, 1])
-    for (const sy of [-1, 1]) {
-      const x = X + sx * (o - 40),
-        y = Y + sy * (o - 40);
-      f.lay(ma_dots([[x, y]], 24), EDGE(0.62, 0.2, 14, { inkW: 3 }));
-      f.lay(
-        (c) => {
-          const q = sx * sy * 0.7 + 0.2;
-          stroke(c, 7, [
-            [x - 17 * Math.cos(q), y - 17 * Math.sin(q)],
-            [x + 17 * Math.cos(q), y + 17 * Math.sin(q)],
-          ]);
-        },
-        { h: 0.16, w: 3, mode: "cut", ink: "fill" }
-      );
-    }
-}
-
 /* ---- Area and perimeter: 28 stones of wall go round, 48 squares of garden lie inside ---- */
 function ma_area(f) {
   const u = 93,
@@ -3491,314 +3213,119 @@ function ma_circeq(f) {
   ma_label(f, "5", X - 40, M[1] + 19, 58);
   ma_label(f, "(x − 4)^{2} + (y − 5)^{2} = 9", 520, 1068, 78);
 }
-
-/* ---- Radians: lay the radius along the rim once: that turn is 1. Six times, and a little over, goes round ---- */
-function ma_rad(f) {
-  const X = 520,
-    Y = 500,
-    R = 330,
-    rim = 54,
-    at = (q, r) => [X + r * Math.cos(q), Y - r * Math.sin(q)];
-  f.lay(
-    (c) => {
-      c.beginPath();
-      c.arc(X, Y, R + 94, 0, 7);
-      c.arc(X, Y, R - 4, 7, 0, true);
-      c.fill("evenodd");
-    },
-    { h: 0.08, w: 8, mode: "over", base: 0, art: true }
-  );
-  f.lay(
-    (c) => {
-      c.beginPath();
-      c.moveTo(X, Y);
-      c.arc(X, Y, R - rim, 0, -1, true);
-      c.closePath();
-      c.fill();
-    },
-    { h: 0.12, w: 9, mode: "over", base: 0.06, art: true, ink: "edge" }
-  );
-  f.lay(
-    (c) => {
-      c.beginPath();
-      c.moveTo(X, Y);
-      c.arc(X, Y, R - rim, 0, -1, true);
-      c.closePath();
-      c.clip();
-      for (let r = 96; r < R - rim; r += 13) {
-        if (r > 130 && r < 252) continue;
-        c.lineWidth = 3.4;
-        c.beginPath();
-        c.arc(X, Y, r, 0, -1, true);
-        c.stroke();
-      }
-    },
-    { h: 0.06, w: 2, mode: "cut", eng: true }
-  );
-  // the spokes stand 1 radian apart, so the last gap is only 0.283
-  for (let k = 0; k <= 6; k++)
-    f.lay(
-      (c) => {
-        c.save();
-        c.translate(X, Y);
-        c.rotate(-k);
-        c.beginPath();
-        const pr = [
-          [60, 17],
-          [92, 15],
-          [100, 21],
-          [112, 21],
-          [120, 13],
-          [190, 17],
-          [236, 12],
-          [244, 19],
-          [256, 19],
-          [264, 13],
-          [R - rim + 6, 15],
-        ];
-        pr.forEach(([x, w]) => c.lineTo(x, -w));
-        [...pr].reverse().forEach(([x, w]) => c.lineTo(x, w));
-        c.closePath();
-        c.fill();
-        c.restore();
-      },
-      EDGE(0.16, 0.3, 15, { inkW: 2.4 })
-    );
-  f.lay(
-    (c) => {
-      c.beginPath();
-      c.arc(X, Y, R, 0, 7);
-      c.arc(X, Y, R - rim, 7, 0, true);
-      c.fill("evenodd");
-    },
-    EDGE(0.2, 0.26, 17, { inkW: 3.4 })
-  );
-  f.lay(
-    (c) => {
-      for (const r of [R - 15, R - rim + 15]) {
-        c.lineWidth = 3.4;
-        c.beginPath();
-        c.arc(X, Y, r, 0, 7);
-        c.stroke();
-      }
-    },
-    { h: 0.08, w: 2, mode: "cut", eng: true }
-  );
-  f.lay(
-    (c) => {
-      c.lineCap = "butt";
-      for (let k = 0; k <= 62; k++) {
-        const q = k / 10;
-        stroke(c, k % 10 ? 4 : 8, [at(q, R - (k % 10 ? 26 : rim)), at(q, R)]);
-      }
-    },
-    { h: 0.12, w: 2.6, mode: "cut", eng: true, ink: "fill" }
-  );
-  f.lay(ma_dots([[X, Y]], 76), EDGE(0.4, 0.26, 26, { inkW: 3 }));
-  f.lay(
-    (c) => {
-      c.lineWidth = 5;
-      for (const r of [56, 40]) {
-        c.beginPath();
-        c.arc(X, Y, r, 0, 7);
-        c.stroke();
-      }
-    },
-    { h: 0.1, w: 2.6, mode: "cut", eng: true }
-  );
-  // the radius, and the same length bent round the rim
-  f.lay(
-    (c) => {
-      stroke(c, 25, [
-        [X, Y],
-        [X + R - 12, Y],
-      ]);
-    },
-    { h: 0.4, w: 12.5, mode: "over", base: 0.5, art: true, ink: "fill" }
-  );
-  f.lay(
-    (c) => {
-      c.lineWidth = 25;
-      c.beginPath();
-      c.arc(X, Y, R - 1, 0, -1, true);
-      c.stroke();
-    },
-    { h: 0.4, w: 12.5, mode: "over", base: 0.5, art: true, ink: "fill" }
-  );
-  f.lay(ma_dots([[X, Y], at(0, R - 1), at(1, R - 1)], 21), {
-    h: 0.36,
-    w: 21,
-    mode: "over",
-    base: 0.66,
-    art: true,
-    ink: "fill",
-  });
-  ma_label(f, "r", X + 214, Y - 26, 80);
-  {
-    const [x, y] = at(0.5, R + 50);
-    ma_label(f, "r", x + 4, y + 16, 88);
-  }
-  ma_label(f, "1", X + 150, Y - 92, 104);
-  for (let k = 1; k <= 6; k++) {
-    const [x, y] = at(k, R + 48);
-    ma_label(f, String(k), x, y + 20, 60);
-  }
-  ma_slab(f, 520, 1008, 560, 132);
-  ma_label(f, "2π = 6.283…", 520, 1040, 104);
-}
 Object.assign(SKILLS, {
   ma_factor: {
-    name: "Factoring and expanding expressions",
-    domain: "Advanced Math",
+    skill: "m-expanding-and-factoring",
     art: ma_factor,
     c: [412, 428],
     start: [224, 240],
   },
-  ma_ratexp: {
-    name: "Operations with rational expressions",
-    domain: "Advanced Math",
-    art: ma_ratexp,
-    c: [336, 569],
-    start: [94, 569],
-  },
   ma_radical: {
-    name: "Radicals and rational exponents",
-    domain: "Advanced Math",
+    skill: "m-exponents-and-radicals",
     art: ma_radical,
     c: [520, 520],
     start: [520, 520],
   },
   ma_solvequad: {
-    name: "Solving quadratic equations",
-    domain: "Advanced Math",
+    skill: "m-solving-quadratics",
     art: ma_solvequad,
     c: [520, 226],
     start: [245, 704],
   },
   ma_radeq: {
-    name: "Radical and rational equations",
-    domain: "Advanced Math",
+    skill: "m-radical-and-rational-equations",
     art: ma_radeq,
     c: [520, 580],
     start: [520, 200],
   },
   ma_linquad: {
-    name: "Linear and quadratic systems",
-    domain: "Advanced Math",
+    skill: "m-nonlinear-systems",
     art: ma_linquad,
     c: [672, 336],
     start: [180, 944],
   },
   ma_poly: {
-    name: "Polynomial functions and graphs",
-    domain: "Advanced Math",
+    skill: "m-polynomials",
     art: ma_poly,
     c: [287, 394],
     start: [109, 990],
   },
   ma_trans: {
-    name: "Functions and transformations",
-    domain: "Advanced Math",
+    skill: "m-functions-and-transformations",
     art: ma_trans,
     c: [650, 332],
     start: [131, 936],
   },
   ma_ratio: {
-    name: "Ratios, rates, and proportions",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-ratios-and-proportions",
     art: ma_ratio,
     c: [102, 884],
     start: [102, 884],
   },
   ma_unit: {
-    name: "Unit conversion",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-units-and-conversions",
     art: ma_unit,
     c: [520, 632],
     start: [512, 1022],
   },
   ma_center: {
-    name: "Center and spread of data",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-mean-median-and-spread",
     art: ma_center,
     c: [520, 540],
     start: [154, 936],
   },
   ma_datarep: {
-    name: "Data representations",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-reading-data-displays",
     art: ma_datarep,
     c: [406, 268],
     start: [178, 268],
   },
   ma_scatter: {
-    name: "Scatterplots",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-scatterplots",
     art: ma_scatter,
     c: [540, 560],
     start: [160, 900],
   },
   ma_prob: {
-    name: "Probability",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-probability",
     art: ma_prob,
     c: [576, 564],
     start: [294, 846],
   },
   ma_sample: {
-    name: "Samples and margin of error",
-    domain: "Problem-Solving and Data Analysis",
+    skill: "m-samples-and-margin-of-error",
     art: ma_sample,
     c: [520, 214],
     start: [520, 96],
   },
-  ma_claims: {
-    name: "Evaluating statistical claims",
-    domain: "Problem-Solving and Data Analysis",
-    art: ma_claims,
-    c: [520, 588],
-    start: [520, 588],
-  },
   ma_area: {
-    name: "Area and perimeter",
-    domain: "Geometry and Trigonometry",
+    skill: "m-area-and-perimeter",
     art: ma_area,
     c: [561, 624],
     start: [259, 229],
   },
   ma_angles: {
-    name: "Lines and angles",
-    domain: "Geometry and Trigonometry",
+    skill: "m-lines-and-angles",
     art: ma_angles,
     c: [520, 588],
     start: [399, 816],
   },
   ma_tri: {
-    name: "Triangles",
-    domain: "Geometry and Trigonometry",
+    skill: "m-triangles",
     art: ma_tri,
     c: [520, 976],
     start: [196, 985],
   },
   ma_right: {
-    name: "Right triangles",
-    domain: "Geometry and Trigonometry",
+    skill: "m-right-triangles",
     art: ma_right,
     c: [440, 640],
     start: [352, 716],
   },
   ma_circeq: {
-    name: "Circle equations",
-    domain: "Geometry and Trigonometry",
+    skill: "m-circle-equations",
     art: ma_circeq,
     c: [552, 412],
     start: [852, 412],
-  },
-  ma_rad: {
-    name: "Radians",
-    domain: "Geometry and Trigonometry",
-    art: ma_rad,
-    c: [520, 500],
-    start: [520, 500],
   },
 });

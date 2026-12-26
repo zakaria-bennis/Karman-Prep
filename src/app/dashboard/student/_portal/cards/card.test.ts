@@ -11,6 +11,10 @@ it("has a picture for each skill in each metal, but for the ones still to draw",
     LEVELS.some((_, level) => !existsSync(join(process.cwd(), "public", cardPicture(s.id, level))))
   ).map((s) => s.id);
   expect(missing.sort()).toEqual([...NOT_DRAWN].sort());
+  // those show the cards' back
+  LEVELS.forEach((_, level) =>
+    expect(existsSync(join(process.cwd(), "public", cardPicture(null, level)))).toBe(true)
+  );
 });
 
 it("says what earns the next metal, as the level rule has it", () => {

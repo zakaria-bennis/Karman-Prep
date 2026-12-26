@@ -155,6 +155,8 @@ function drawPicture(id, level, o) {
 }
 
 return {
+  /** The skills that have a card. */
+  skills: Object.keys(KEYS),
   /** When a change has landed and when it is over, in seconds, going up and going down. */
   beats: BEAT,
   /** Clears the canvas, at this many pixels. */

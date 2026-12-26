@@ -6,17 +6,14 @@ import { LEVELS } from "../skills72";
 
 const IDS = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
-/** Skills whose card is not drawn yet: they show a plain card in their level's metal, never another
+/** Skills whose card is not drawn yet: they show the cards' back in their level's metal, never another
  *  skill's picture. Must be empty before the 79 skills go live. */
 export const NOT_DRAWN: ReadonlySet<string> = new Set([
   "rw-notes-example",
-  "rw-transition-placement",
   "m-rearranging-formulas",
-  "m-meaning-linear",
   "m-writing-lines",
   "m-inequalities-from-words",
   "m-absolute-value",
-  "m-how-many-quadratic",
   "m-exponential-values",
   "m-meaning-nonlinear",
   "m-function-graphs",
@@ -30,7 +27,9 @@ export function cardId(skill: string): string | null {
 }
 
 export const CARD_FILES = "/skill-cards/";
-export const cardPicture = (id: string, level: number) => `${CARD_FILES}${id}-${level}.webp`;
+/** The picture of a card, or of the cards' back for a skill with none. */
+export const cardPicture = (id: string | null, level: number) =>
+  `${CARD_FILES}${id ?? "back"}-${level}.webp`;
 
 /** What earns each metal, in a few words. */
 export const EARNED_BY = RUN_TO_REACH.map((run) => (run ? `${run} in a row` : ""));

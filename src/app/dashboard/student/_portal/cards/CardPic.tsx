@@ -19,18 +19,16 @@ export function CardPic({
   const at = Math.max(0, Math.min(LEVELS.length - 1, Math.round(level)));
   return (
     <span className={styles.card} data-level={at}>
-      {id && (
-        // eslint-disable-next-line @next/next/no-img-element -- already at its size, and Cloudflare keeps it
-        <img
-          src={cardPicture(id, at)}
-          alt={label ? LEVELS[at] : ""}
-          width={310}
-          height={434}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          draggable={false}
-        />
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- already at its size, and Cloudflare keeps it */}
+      <img
+        src={cardPicture(id, at)}
+        alt={label ? LEVELS[at] : ""}
+        width={310}
+        height={434}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+      />
     </span>
   );
 }
