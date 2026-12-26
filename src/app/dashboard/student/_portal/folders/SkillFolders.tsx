@@ -1,7 +1,7 @@
 "use client";
 // A domain's skills in folders (founder, 2026-12-25). A folder is a stack of its skills' cards beside its name; pressed,
 // the cards leave the stack and each takes its place in its own row. The motion is in motion.ts.
-import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { inFolders, nameInFolder } from "@/lib/skills/folders";
 import { CardPic } from "../cards/CardPic";
@@ -13,15 +13,11 @@ import s from "./skillFolders.module.css";
 export function SkillFolders({
   domain,
   still,
-  scroller,
-  page,
   onStart,
   onSkill,
 }: {
   domain: Domain;
   still: boolean;
-  scroller: RefObject<HTMLElement | null>;
-  page: RefObject<HTMLElement | null>;
   onStart: (skill: Skill, from: Element) => void;
   onSkill: (skill: Skill) => void;
 }) {
@@ -32,15 +28,13 @@ export function SkillFolders({
   const moving = useRef<Folders | null>(null);
 
   useLayoutEffect(() => {
-    if (!host.current || !scroller.current || !page.current) return;
-    const now = runFolders(host.current, {
-      still,
-      scroller: scroller.current,
-      page: page.current,
-    });
+    if (!host.current) return;
+    // looked up here: a ref on something around this one is not filled yet when this first runs
+    const page = host.current.closest<HTMLElement>("[data-page]")!;
+    const now = runFolders(host.current, { still, scroller: page.parentElement!, page });
     moving.current = now;
     return () => now.stop();
-  }, [still, scroller, page]);
+  }, [still]);
 
   const press = (at: number) => {
     const { name } = folders[at];

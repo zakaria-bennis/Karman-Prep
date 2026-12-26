@@ -48,7 +48,6 @@ export function LibrarySkills({
 }) {
   const wide = useSyncExternalStore(onWide, isWide, () => false);
   const box = useRef<HTMLDivElement>(null);
-  const page = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const home = domains.find((d) => d.skills.some((s) => s.name === next.name)) ?? domains[0];
   const [open, setOpen] = useState<string | null>(() => {
@@ -84,8 +83,6 @@ export function LibrarySkills({
       key={d.name}
       domain={d}
       still={still}
-      scroller={box}
-      page={page}
       onStart={onStart}
       onSkill={(s) => onSkill(s, d.name)}
     />
@@ -135,7 +132,7 @@ export function LibrarySkills({
       data-fresh={fresh || undefined}
       onKeyDown={(e) => e.key === "Escape" && onBack()}
     >
-      <div ref={page} className={styles.page}>
+      <div className={styles.page} data-page="">
         {wide ? (
           <>
             <div className={styles.left}>

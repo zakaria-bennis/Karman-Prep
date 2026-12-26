@@ -60,6 +60,20 @@ it.each([true, false])("opens with only the first folder open (computer: %s)", (
   expect(screen.queryByText("Start here")).toBeNull();
 });
 
+it.each([true, false])(
+  "the motion has hold of the folders on arrival (computer: %s)",
+  (computer) => {
+    wide.now = computer;
+    show("Math", "Quadratic graphs");
+    // "Open" and "Close" lie over each other until it runs: each folder shows the one that is true
+    for (const head of document.querySelectorAll('[data-part="head"]')) {
+      const words = [...head.querySelectorAll<HTMLElement>('[data-part="word"]')];
+      const open = head.getAttribute("aria-expanded") === "true";
+      expect(words.map((w) => w.style.opacity)).toEqual(open ? ["0", "1"] : ["1", "0"]);
+    }
+  }
+);
+
 it("opens and closes a folder, and its rows are out of reach while it is closed", () => {
   wide.now = true;
   show("Math", "Quadratic graphs");
