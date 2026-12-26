@@ -19,7 +19,7 @@
  * table counts, and the whole batch about to be written (with the ids it will use), in
  * /Users/zakariabennis/Karman-Prep-wt/generator-backups/<batch>/. Questions go in chunks; each
  * chunk is read back, sealed (catalogQuestionPayloadHash of the stored rows), given its evidence
- * row and its 72-skill binding, then every question of the chunk is run through the same gate the
+ * row and its Library skill binding, then every question of the chunk is run through the same gate the
  * student pools use (buildCatalogDeliverySnapshot). A chunk that fails part way is deleted.
  * Generated questions always go to the practice pool, never an exam pool.
  * --max-db-mb (default 400 for production) stops the run when the database grows past it.

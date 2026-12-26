@@ -18,7 +18,7 @@ import type { SkillLevel } from "@/components/portal/skill-levels";
 import { bridgedLevel, type PortalLevel } from "@/lib/portal/skill-bridge";
 import { currentSkillId, endedInto } from "./ids72";
 
-/** Saved levels by 72-skill id, as stored (0 to 3), or as read with their set counts. */
+/** Saved levels by Library skill id, as stored (0 to 3), or as read with their set counts. */
 export type Saved72 = ReadonlyMap<string, number | { level: number }>;
 
 /** Sub-skill levels by sub-skill id, from the student's answers (absent: not practiced). */

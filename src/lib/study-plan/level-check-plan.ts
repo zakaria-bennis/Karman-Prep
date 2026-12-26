@@ -1,5 +1,5 @@
 // The study plan the level check ends in (founder, 2026-12-21: "truly a real study plan": it starts
-// from the level check, covers all 72 skills, schedules full-length exams, and bends to the days
+// from the level check, covers all the skills, schedules full-length exams, and bends to the days
 // the student can study). Pure: what is known about the student goes in, a day-by-day plan and a
 // calendar file come out. The same function serves the portal later: `known` then carries each
 // skill's level from everything the student has done, not only the level check.
@@ -61,7 +61,7 @@ export interface StudyPlan {
   /** Minutes of a study day on average, exam days counted. */
   average: number;
   exams: number;
-  /** How many of the 72 skills the plan reaches, and how many it had to reach. */
+  /** How many of the skills the plan reaches, and how many it had to reach. */
   covered: number;
   toCover: number;
 }
@@ -103,7 +103,7 @@ export const dateOf = (day: string) => {
 const plus = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 const five = (n: number) => Math.round(n / 5) * 5;
 
-/** The 72 skills in the order the plan takes them, without the ones already Proficient. */
+/** The skills in the order the plan takes them, without the ones already Proficient. */
 export function skillOrder(known: readonly KnownSkill[]): { list: PlanSkill[]; missed: number } {
   const by = new Map(known.map((k) => [k.id, k]));
   const rank = (id: string) => {

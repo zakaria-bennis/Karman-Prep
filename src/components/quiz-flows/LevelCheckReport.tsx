@@ -55,7 +55,7 @@ export function LevelCheckReport({
 }) {
   const result = run.result!;
   const predicted = result.predicted;
-  // skills are named as the Library names them (the 72)
+  // skills are named as the Library names them (the Library's list)
   const tested = useMemo(() => testedSkills(result), [result]);
   const known = useMemo(
     () =>

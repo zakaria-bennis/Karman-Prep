@@ -1,4 +1,4 @@
-// How the 72 skills' levels move (founder, 2026-11-14 and 2026-11-15). Pure, shared by the server and
+// How the skills' levels move (founder, 2026-11-14 and 2026-11-15). Pure, shared by the server and
 // the tests.
 //
 // Skill sets: every skill starts at Not started and moves up one level at a time. Within one skill set

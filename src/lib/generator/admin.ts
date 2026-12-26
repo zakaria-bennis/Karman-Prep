@@ -16,7 +16,7 @@ export type OriginCounts = Record<string, { original: number; generated: number 
 
 /** What an admin sees about generated questions in the portal; null for everyone else. */
 export interface GeneratedAdminView {
-  /** Live practice questions behind each of the 72, by skill name; null when they could not be
+  /** Live practice questions behind each of the skills, by skill name; null when they could not be
    *  read in time (the Library then shows its usual count). */
   counts: OriginCounts | null;
 }

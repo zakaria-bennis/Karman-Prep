@@ -79,7 +79,7 @@ export async function finishPaidRescues(clerkId: string, since: string): Promise
       .eq("student_id", clerkId)
       .gte("completed_at", since)
       .not("form->play->>rescued", "is", null)
-      // a run with no skill (not a 72-skill set) can never be finished: not read again each load
+      // a run with no skill (not a Library skill set) can never be finished: not read again each load
       .not("form->play->>skillId", "is", null)
       .is("result->play->>rescued", null)
       .not("result->play->level", "is", null)

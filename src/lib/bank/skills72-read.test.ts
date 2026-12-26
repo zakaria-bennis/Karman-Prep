@@ -68,7 +68,7 @@ function slowDb() {
   return { db: { from } as unknown as SupabaseClient, select };
 }
 
-describe("72-skill counts kept between pages", () => {
+describe("Library skill counts kept between pages", () => {
   it("keeps the counts in the shared cache, so a fresh server reads them without the database", async () => {
     const cache = sharedCacheStub();
     const first = dbWith(VIEW_ROWS);
@@ -138,7 +138,7 @@ describe("72-skill counts kept between pages", () => {
   });
 });
 
-describe("72-skill counts read", () => {
+describe("Library skill counts read", () => {
   it("spreads the view's one row per skill back into one row per level and set", () => {
     const rows = spreadReachRows([...VIEW_ROWS, { skill_id: "m-empty", cells: null }]);
     expect(rows).toHaveLength(4);

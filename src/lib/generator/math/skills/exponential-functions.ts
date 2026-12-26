@@ -1,5 +1,5 @@
 /*
- * m-exponential-functions: Exponential functions (Advanced Math). Growth, decay and what
+ * m-exponential-functions: Exponential functions: writing the model (Advanced Math). Growth, decay and what
  * each number means: reading a model (start, percent rate, y-intercept, doubling time),
  * interpreting a statement about it, and building a model from words. More templates (forms
  * and rates, finding constants) are in _funcpct-exp-forms.ts. Every check works from the

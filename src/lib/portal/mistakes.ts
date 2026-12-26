@@ -198,7 +198,7 @@ export async function readSittings(db: SupabaseClient, clerkId: string): Promise
         )
       )
     ),
-    // which of the 72 each answered question is tagged with (the bank's real tags); the old
+    // which of the skills each answered question is tagged with (the bank's real tags); the old
     // sub-skill bridge only for a question with no tag yet. A variant is filed by its real
     // question's tag; its origin came on the sittings' read (variant-source.ts)
     loadSkill72OfQuestions(db, [...new Set(all.flatMap((s) => s.answers.map(sourceOfAnswer)))]),

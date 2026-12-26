@@ -1,12 +1,12 @@
 /*
  * What a teacher needs to see in ten seconds, worked out from a class's practice. Pure arithmetic over
- * practice answers (skill ids, right or wrong, times) and each student's levels on the 72 skills; no
+ * practice answers (skill ids, right or wrong, times) and each student's levels on the skills; no
  * question ids or text ever reach here.
  *
  *   weekOf      a student's last seven days: questions answered, right, days practiced, each day
- *   stuckOn     the one of the 72 a student keeps missing lately (at least 4 tries, under half right)
+ *   stuckOn     the one of the skills a student keeps missing lately (at least 4 tries, under half right)
  *   needOf      the group a student is in: stuck, not practicing, new, on track
- *   classMap    each of the 72 across a class: how many students at each level
+ *   classMap    each of the skills across a class: how many students at each level
  *   suggest     the skills to assign next: the class's lowest recent accuracy, then its lowest levels
  *   weeklySeries  active students and questions per week, for the school page
  */
@@ -17,7 +17,7 @@ import { DOMAINS72, target72, type Domain72Levels } from "./skills72";
 
 const DAY = 86_400_000;
 
-/** The one of the 72 an answer counts toward, or null when the bridge files it nowhere. */
+/** The one of the skills an answer counts toward, or null when the bridge files it nowhere. */
 export function skillOfAnswer(a: PracticeAnswer): string | null {
   return (a.subSkillId && filed(a.subSkillId)) || filed(a.skillId);
 }
@@ -73,7 +73,7 @@ export interface Stuck {
   tries: boolean[];
 }
 
-/** Tries on each of the 72 since a time: right and total. */
+/** Tries on each of the skills since a time: right and total. */
 function tally(answers: readonly PracticeAnswer[], since: number) {
   const out = new Map<string, { right: number; total: number; last: number }>();
   for (const a of answers) {
@@ -156,7 +156,7 @@ export interface DomainRow {
   skills: SkillCell[];
 }
 
-/** Each of the 72 across a class, by Domain in the Library's order. */
+/** Each skill across a class, by Domain in the Library's order. */
 export function classMap(students: readonly { domains: readonly Domain72Levels[] }[]): DomainRow[] {
   return DOMAINS72.map((d) => ({
     id: d.id,

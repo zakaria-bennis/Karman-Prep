@@ -86,7 +86,7 @@ export async function loadStudyPlan(
     own: boolean;
     free: boolean;
     satDate: string | null;
-    /** The 72 skills' levels by name (PortalData.skills). */
+    /** The skills' levels by name (PortalData.skills). */
     levels: Readonly<Record<string, number>>;
     /** Every score there is, the level check's too, and the full-length exams finished. */
     scores: readonly PlanScore[];

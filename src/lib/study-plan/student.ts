@@ -97,7 +97,7 @@ export function openingOf(input: {
 
 export function studentOf(input: {
   today: string;
-  /** The 72 skills' levels by name. */
+  /** The skills' levels by name. */
   levels: Readonly<Record<string, number>>;
   answers: readonly PlanAnswer[];
   toReview: readonly string[];

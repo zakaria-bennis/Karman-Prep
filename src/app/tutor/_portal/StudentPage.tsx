@@ -4,7 +4,7 @@
 // (StudentFacts.tsx), then three views:
 //   Plan      the next lesson, picked from what the student most needs (TeachList.tsx), beside
 //             how they work, their homework, their last exam and the tutor's own notes
-//   Skills    every one of the 72, at its level
+//   Skills    every one of the skills, at its level
 //   Statuses  what their parents were told after each session, and any still owed; an outside tutor
 //             writes the next one there (CodeStatus.tsx)
 import { useState } from "react";

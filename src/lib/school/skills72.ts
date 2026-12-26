@@ -1,11 +1,11 @@
 /*
- * The school portal on the 72 skills the student portal uses (src/lib/skills/ids72.ts), in their
- * four Reading and Writing and four Math Domains. A teacher assigns one of the 72, the student
- * practices that skill set, and the roster shows each student's level on each of the 72.
+ * The school portal on the skills the student portal uses (src/lib/skills/ids72.ts), in their
+ * four Reading and Writing and four Math Domains. A teacher assigns one of the skills, the student
+ * practices that skill set, and the roster shows each student's level on each of the skills.
  *
  * Assignments made before 2026-11-29 hold an old sub-skill or catalog skill id. Until the migration
  * 20261129200000_school_assignments_skills72.sql rewrites them, every read goes through `target72`,
- * which turns an old id into the one of the 72 the bridge files it under
+ * which turns an old id into the one of the skills the bridge files it under
  * (src/lib/portal/skill-bridge.ts). After the migration it is a no-op.
  *
  * Pure data and arithmetic.
@@ -33,10 +33,10 @@ export function skills72Of(raw: string): string[] {
   return out;
 }
 
-/** The one of the 72 an assignment's target means: itself, or where the bridge files an old id. */
+/** The one of the skills an assignment's target means: itself, or where the bridge files an old id. */
 export const target72 = (raw: string): string | null => skills72Of(raw)[0] ?? null;
 
-/** Where a student starts one of the 72: its page in the portal's Library, then its skill set. */
+/** Where a student starts one of the skills: its page in the portal's Library, then its skill set. */
 export const skill72Href = (id: string): string =>
   `/dashboard/student?page=library&skill=${encodeURIComponent(id)}`;
 
@@ -68,13 +68,13 @@ export interface Domain72Levels extends Domain72 {
 }
 
 /**
- * A student's level on each of the 72, by Domain, in its four levels (Not started, Learning,
+ * A student's level on each of the skills, by Domain, in its four levels (Not started, Learning,
  * Understanding, Proficient): the one rule the quiz and the student's own portal read
  * (src/lib/skills/level72.ts), the saved level first, else the bridge from the sub-skill levels.
  */
 export function levels72(
   subLevels: ReadonlyMap<string, SkillLevel>,
-  /** The levels the skill set and Daily 10 rules saved, by 72-skill id. */
+  /** The levels the skill set and Daily 10 rules saved, by Library skill id. */
   saved: Saved72 = new Map()
 ): Domain72Levels[] {
   return DOMAINS72.map((d) => ({
@@ -83,7 +83,7 @@ export function levels72(
   }));
 }
 
-/** Share of the way to Proficient across all 72, 0 to 100. */
+/** Share of the way to Proficient across all the skills, 0 to 100. */
 export function percent72(domains: readonly Domain72Levels[]): number {
   const all = domains.flatMap((d) => d.skills.map((k) => k.level));
   if (!all.length) return 0;

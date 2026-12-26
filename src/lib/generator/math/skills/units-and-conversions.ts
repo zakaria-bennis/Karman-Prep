@@ -1,5 +1,5 @@
 /*
- * m-units-and-conversions: Units and conversions (Problem-Solving and Data Analysis).
+ * m-units-and-conversions: Unit conversion (Problem-Solving and Data Analysis).
  * One-factor conversions of amounts and rates, square and cubic units (and a squared time
  * unit), distance, time and density with a unit change, and rates written with letters.
  * Item models after the bank's own question types; every check converts back the other way.

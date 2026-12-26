@@ -1,6 +1,6 @@
 // What is written for each skill's lesson beside its steps (steps.ts): the picture on its page, the strategy
 // and its traps, the calculator or reading tip, the questions at the lesson's end and the strategy quiz.
-// One file per skill of the 72 (src/lib/skills/ids72.ts), read through index.ts.
+// One file per skill (src/lib/skills/ids72.ts), read through index.ts.
 //
 // Text ("Rich") uses the quiz engine's marks, so a question reads the same in a lesson as in a quiz:
 //   $...$ math (KaTeX)   <u>...</u> underlined   <i>...</i> italic   ______ a blank

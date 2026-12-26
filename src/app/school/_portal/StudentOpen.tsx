@@ -1,7 +1,7 @@
 "use client";
 /*
  * One student, opened in their row: their week, the skill they are stuck on with their last tries at
- * it, their homework, and their 72 skills. Then the things a teacher does about it: nudge them, give
+ * it, their homework, and their skills. Then the things a teacher does about it: nudge them, give
  * them the skill alone, or take them out of the class.
  */
 import { pct } from "@/components/portal-kit/format";

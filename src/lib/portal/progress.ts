@@ -47,7 +47,7 @@ export interface ProgressInput {
   bursts: readonly string[];
   /** The test date the student entered (YYYY-MM-DD), if any. */
   testDate: string | null;
-  /** Proficient skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
+  /** Proficient skills (of all the skills) from the answers up to a moment; the last day uses `proficientNow`. */
   proficientAt: (answers: readonly ProgressAnswer[], atMs: number) => number;
   /** Proficient skills today, as the Library counts them. */
   proficientNow: number;

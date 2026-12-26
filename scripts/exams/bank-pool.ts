@@ -132,7 +132,7 @@ export function attachMeta(
 }
 
 /**
- * Each question's skill among the 72 (question_skills72), so exam assembly can place it in its block
+ * Each question's skill among the skills (question_skills72), so exam assembly can place it in its block
  * (src/lib/sat-engine/module-blueprint.ts). Read only. A question without a tag keeps no type and is
  * placed by its catalog skill.
  */

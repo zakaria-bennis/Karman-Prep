@@ -1,7 +1,7 @@
 import "server-only";
 /*
  * Everything the school portal shows about its classes, read once per page: each class's seated
- * students with their levels on the 72 skills (the levels they see in their own portal), their last
+ * students with their levels on the skills (the levels they see in their own portal), their last
  * seven days, the skill they are stuck on, their group, which homework they finished, their exams and
  * the last nudge; and each class's homework with how many finished. One read of practice serves every
  * class on the page, so a student in two classes is read once. No question reaches here: what a class
@@ -39,7 +39,7 @@ export interface RosterStudent {
   firstName: string;
   joinedAt: string;
   domains: Domain72Levels[];
-  /** 0 to 100: the way to Proficient across the 72. */
+  /** 0 to 100: the way to Proficient across all the skills. */
   percent: number;
   week: Week;
   stuck: Stuck | null;
@@ -91,7 +91,7 @@ type UserRow = {
 
 type Saved72Row = { student_id: string; skill_id: string; level: number };
 
-/** The saved 72-skill levels, by student Clerk id, then by skill id. */
+/** The saved Library skill levels, by student Clerk id, then by skill id. */
 export function savedLevelsBy(rows: readonly Saved72Row[]): Map<string, Map<string, number>> {
   const out = new Map<string, Map<string, number>>();
   for (const r of rows) {
@@ -208,7 +208,7 @@ export async function loadClasses(
             .range(from, to)
         ).catch(() => [])
       : [],
-    // the 72 skills' saved levels (student_skill72_levels), read first, as the student's portal does
+    // the skills' saved levels (student_skill72_levels), read first, as the student's portal does
     // (up to 72 rows a student: counted first, then the pages side by side)
     clerkIds.length
       ? readAllCounted<Saved72Row>(

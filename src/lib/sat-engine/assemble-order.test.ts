@@ -17,7 +17,7 @@ const RW_DOMAIN: Record<string, string> = {
   rhetorical_synthesis: "expression_ideas",
 };
 
-/** Made-up Reading and Writing questions: `per` of every rating 1 to 7 for each of the 72-skill types,
+/** Made-up Reading and Writing questions: `per` of every rating 1 to 7 for each of the Library skill types,
  *  except the types in `skip`, blocks capped by `cap` and types capped by `capType` (total questions). */
 function rwPool(
   per: number,

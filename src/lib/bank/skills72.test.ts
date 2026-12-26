@@ -7,7 +7,7 @@ import {
   type Skill72Reach,
 } from "./skills72";
 
-describe("bank 72-skill tags", () => {
+describe("bank Library skill tags", () => {
   it("maps every Library name to its ID and back", () => {
     for (const s of SKILLS72) expect(skill72IdOfName(s.name)).toBe(s.id);
     expect(skill72IdOfName("Not a skill")).toBeNull();

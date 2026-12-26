@@ -71,7 +71,7 @@ const tag72 = (() => {
 
 describe.each([
   ["a catalog skill", { id: MATH.id, kind: "catalog" as const }],
-  ["a 72-skill", { id: tag72, kind: "tag72" as const }],
+  ["a Library skill", { id: tag72, kind: "tag72" as const }],
 ])("a sampled read of %s", (_name, group) => {
   const all = idsOf(group);
 

@@ -312,7 +312,7 @@ export function draftStatus(i: StatusInput): Status {
   return wrapStatus(i, paragraphs.join("\n\n"));
 }
 
-/** The 72 skills a transcript or notes name, in the order first named. A cheap, private reading
+/** The skills a transcript or notes name, in the order first named. A cheap, private reading
  *  that needs no AI: it only matches the skills' own names. */
 export function skillsNamed(transcript: string, max = 4): string[] {
   const text = transcript.toLowerCase();

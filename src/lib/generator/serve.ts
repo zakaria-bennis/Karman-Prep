@@ -3,7 +3,7 @@
  * Math question is written to the bank only when it is served to a student. `nextGeneratedQuestion`
  * builds a fresh one for a skill and difficulty (a template that covers the difficulty and a new seed),
  * stores it as ordinary bank rows (persist.ts: origin 'generated', the generator record that rebuilds
- * it from template and seed, the evidence row, the 72-skill binding) and returns it in the same shape
+ * it from template and seed, the evidence row, the Library skill binding) and returns it in the same shape
  * as pool72's items and snapshots. From then on it is a bank question like any other: it can be
  * answered in a run, sit in the Mistake Log and be redone.
  *
@@ -49,7 +49,7 @@ export interface GeneratedServe {
 }
 
 export interface NextGeneratedInput {
-  /** A Math 72-skill id, such as "m-circles". */
+  /** A Math Library skill id, such as "m-circles". */
   skillId: string;
   /** The difficulty wanted, 1 to 7 (already capped by the student's plan). */
   difficulty: number;

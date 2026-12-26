@@ -230,7 +230,7 @@ export function startPortalReads(
     answers: orNone(loadSkillAnswers(clerkId), [], "practice answers", lost),
     runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers", lost),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
-    // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
+    // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
     saved72: quiet(readStored72(clerkId)),
     daily: quiet(dailyTenDays(clerkId)),
     // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and
@@ -459,7 +459,7 @@ export async function loadPortalData(
     early.examResponses,
     early.reach,
   ]);
-  // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+  // the questions this student can reach behind each of the skills, from the bank's real tags: never a
   // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
   const tagged = reach

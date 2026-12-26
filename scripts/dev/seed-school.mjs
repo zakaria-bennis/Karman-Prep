@@ -424,7 +424,7 @@ period2.slice(6, 9).forEach((s, i) => sit(s, ago(0, 24 + i * 13), true));
 period5.slice(0, 7).forEach((s, i) => sit(s, ago(20 + i * 4, 200)));
 seminar.slice(0, 5).forEach((s, i) => sit(s, ago(35 + i * 3, 200)));
 
-// ---- levels on the 72 skills ---------------------------------------------------------------------
+// ---- levels on the skills ---------------------------------------------------------------------
 const { SKILL_IDS } = await (async () => {
   const text = readFileSync(resolve(here, "../../src/lib/skills/ids72.ts"), "utf8");
   return { SKILL_IDS: [...text.matchAll(/\n {4}id: "([a-z0-9-]+)"/g)].map((m) => m[1]) };

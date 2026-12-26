@@ -109,7 +109,7 @@ export async function recalibrateForm(
 
 /**
  * Expected times learned from real students (pacing.ts): every answered exam question's seconds, from
- * finished sittings, grouped by skill (the 72) and difficulty band; a group's median is written once it has
+ * finished sittings, grouped by skill (the Library's list) and difficulty band; a group's median is written once it has
  * NORM_MIN_ANSWERS answers. Runs after each finished exam.
  */
 export async function learnPaceNorms(): Promise<{ groups: number }> {

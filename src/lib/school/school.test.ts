@@ -51,7 +51,7 @@ describe("school homework", () => {
     created_at: "2026-11-08T10:00:00Z",
   };
 
-  it("titles each kind of work from the 72 skills and the Domains", () => {
+  it("titles each kind of work from the skills and the Domains", () => {
     expect(homeworkTitle("skill_practice", "m-percentages")).toBe("Practice: Percentages");
     expect(homeworkTitle("domain_quiz", "algebra")).toBe("Domain quiz: Algebra");
     expect(homeworkTitle("full_length_test", null)).toBe("Full-length practice test");

@@ -1,7 +1,7 @@
 /*
  * Server only. The portal's activities on the quiz-run machinery (src/lib/assembler/runs.ts): a skill
- * set on one of the 72 skills, endless mode, reviewing mistakes, and what happens when one of them
- * (or a Daily 10) finishes: the 72 skills' levels, the coins, the endless run's best.
+ * set on one of the skills, endless mode, reviewing mistakes, and what happens when one of them
+ * (or a Daily 10) finishes: the skills' levels, the coins, the endless run's best.
  * Grading, saving answers and the answer key stay in runs.ts; nothing here sees a key before an answer.
  */
 import "server-only";
@@ -88,8 +88,8 @@ async function untouched(open: RunRecord, other = false): Promise<boolean> {
 }
 
 /**
- * A skill set of 8 on one of the 72 skills, adaptive within the set (up one difficulty after a right
- * answer, down one after a miss). Resumes the open one. The 72-skill's level moves when it finishes.
+ * A skill set of 8 on one of the skills, adaptive within the set (up one difficulty after a right
+ * answer, down one after a miss). Resumes the open one. The Library skill's level moves when it finishes.
  */
 export async function startSkillSet(
   clerkId: string,
@@ -350,7 +350,7 @@ export function nextEndless(
 }
 
 /**
- * A review of mistakes: the student's misses on one 72-skill (from the skill's page), or the
+ * A review of mistakes: the student's misses on one Library skill (from the skill's page), or the
  * questions picked in the Mistake Log. Up to ten, newest first, graded as they go.
  */
 export async function startReview(

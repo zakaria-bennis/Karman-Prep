@@ -71,7 +71,7 @@ export function LevelKey({ counts, only = [3, 2, 1, 0] }: { counts: number[]; on
   );
 }
 
-/** One square per skill, in the order given: a class's or a student's 72 skills at a glance. */
+/** One square per skill, in the order given: a class's or a student's skills at a glance. */
 export function LevelSquares({ skills }: { skills: { name: string; level: number }[] }) {
   return (
     <ul className={kit.squares}>

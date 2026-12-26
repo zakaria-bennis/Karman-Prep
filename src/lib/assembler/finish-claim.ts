@@ -121,7 +121,7 @@ export async function applyPlan(studentId: string, plan: FinishPlan): Promise<Ru
     : [];
   const unread = [
     plan.levels.length && !levels && "levels",
-    plan.play?.levels72.length && !levels72 && "72-skill levels",
+    plan.play?.levels72.length && !levels72 && "Library skill levels",
     plan.play?.reviews.length && !reviews && "reviews",
   ].filter(Boolean);
   if (unread.length) console.error("[finish] not saved, could not be read:", unread.join(", "));
@@ -129,7 +129,7 @@ export async function applyPlan(studentId: string, plan: FinishPlan): Promise<Ru
     attempt("levels", () =>
       saveLevels(studentId, new Map(levelRows.map((l) => [l.skillId, l.after])))
     ),
-    attempt("72-skill levels", () =>
+    attempt("Library skill levels", () =>
       saveLevels72(
         studentId,
         rows72.map((l) => ({ skillId: l.skillId, ...l.after }))

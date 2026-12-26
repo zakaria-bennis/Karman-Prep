@@ -60,7 +60,7 @@ describe("module blueprint", () => {
     }
   });
 
-  it("places a question by its 72-skill tag before its catalog skill", () => {
+  it("places a question by its Library skill tag before its catalog skill", () => {
     const spec = moduleSpec("reading", "module1");
     const item = {
       id: "q-1",

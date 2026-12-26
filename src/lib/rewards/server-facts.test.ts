@@ -1,4 +1,4 @@
-// The cat joins at the first skill at the top level. That level is the 72 skills' Proficient, read
+// The cat joins at the first skill at the top level. That level is the skills' Proficient, read
 // by the one rule every screen reads (data audit review, 2026-12-04): the old store's top level,
 // which the portal never writes, decided it before. In-memory database. Invented ids only.
 import { describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ import { loadRewardFacts } from "./server";
 const ME = "synthetic_rewards_a";
 
 describe("the companions' facts", () => {
-  it("counts the 72 skills at Proficient, not the old store's top level", async () => {
+  it("counts the skills at Proficient, not the old store's top level", async () => {
     t.tables = memorySupabase({
       student_skill72_levels: [{ student_id: ME, skill_id: SKILLS72[0].id, level: 3, sets: 3 }],
       // an old sub-skill row at its top level counts for nothing now
@@ -42,9 +42,9 @@ describe("the companions' facts", () => {
     expect((await loadRewardFacts(ME)).conquered).toBe(0);
   });
 
-  it("counts only the 72 skills: a saved row under any other id at the top level is none", async () => {
+  it("counts only the skills: a saved row under any other id at the top level is none", async () => {
     t.tables = memorySupabase({
-      student_skill72_levels: [{ student_id: ME, skill_id: "not-a-72-skill", level: 3, sets: 3 }],
+      student_skill72_levels: [{ student_id: ME, skill_id: "not-a-skill", level: 3, sets: 3 }],
     }).tables;
     expect((await loadRewardFacts(ME)).conquered).toBe(0);
   });

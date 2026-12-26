@@ -50,7 +50,7 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
     fullTests: tests.count ?? 0,
     trialBeaten: (trials.count ?? 0) > 0,
     answered: rows.reduce((n, r) => n + (r.answered ?? 0), 0),
-    // the 72 skills at Proficient, their top level: the old store's top level, which the portal
+    // the skills at Proficient, their top level: the old store's top level, which the portal
     // never writes, once decided this (data audit review, 2026-12-04)
     conquered: levels72,
   };
@@ -58,7 +58,7 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
 
 const SKILL72_IDS = SKILLS72.map((s) => s.id);
 
-/** The 72 skills at Proficient, by the one rule every screen reads (src/lib/skills/level72.ts). Only
+/** The skills at Proficient, by the one rule every screen reads (src/lib/skills/level72.ts). Only
  *  whether it is above 0 is read (the cat), so a saved row at Proficient settles it without the
  *  answer reads (a saved level is what the rule reads first); only with none are they read. */
 async function conqueredCount(clerkId: string): Promise<number> {
@@ -66,7 +66,7 @@ async function conqueredCount(clerkId: string): Promise<number> {
     .from("student_skill72_levels")
     .select("skill_id", { count: "exact", head: true })
     .eq("student_id", clerkId)
-    // the 72 skills only: a row under any other id is no skill the rule reads
+    // the skills only: a row under any other id is no skill the rule reads
     .in("skill_id", SKILL72_IDS)
     .gte("level", 3)
     .then(

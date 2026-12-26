@@ -8,7 +8,7 @@ import { level72 } from "./level72";
 const skill = SKILLS72.find((s) => (BRIDGE[s.id] ?? []).length > 0)!;
 const sub = BRIDGE[skill.id][0];
 
-describe("a 72-skill's level, the one rule every screen reads (data audit, 2026-12-04)", () => {
+describe("a Library skill's level, the one rule every screen reads (data audit, 2026-12-04)", () => {
   it("reads the saved level first", () => {
     const answers = new Map([[sub, 4 as const]]);
     expect(level72(skill.id, new Map([[skill.id, 1]]), answers)).toBe(1);

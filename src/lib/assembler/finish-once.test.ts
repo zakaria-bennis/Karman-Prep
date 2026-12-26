@@ -329,7 +329,7 @@ const resume = async (runId: string) =>
 
 /** What a finish counted, in a form that does not depend on which questions were served (some
  *  kinds pick them at random, so a second run of the same kind gets others): every row count, each
- *  coin award by key, each 72-skill's level and sets. The coins awarded must equal the run's own
+ *  coin award by key, each Library skill's level and sets. The coins awarded must equal the run's own
  *  coin total. */
 function counted(view: RunView) {
   expect(view.completedAt).toBeTruthy();

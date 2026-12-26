@@ -1,5 +1,5 @@
 "use client";
-// ?skill=<one of the 72> opens that skill's page in the Library (its lesson, then an 8-question skill
+// ?skill=<one of the skills> opens that skill's page in the Library (its lesson, then an 8-question skill
 // set): the full-length exam's Reinforce links land here (founder, 2026-11-22 round 2).
 import { useEffect } from "react";
 import { skill72 } from "@/lib/skills/ids72";

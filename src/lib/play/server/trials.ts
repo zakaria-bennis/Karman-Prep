@@ -1,7 +1,7 @@
 /*
  * Server only. Time trials on one to three skills, a domain or a section (founder, 2026-11-20 and
  * 2026-12-22). A section trial is a whole module (src/lib/assembler/time-trial-run.ts). The others are
- * the same machinery on 15 to 20 questions from the 72 skills' pools. The first round is at the real SAT's
+ * the same machinery on 15 to 20 questions from the skills' pools. The first round is at the real SAT's
  * time, then 0.9 and 0.8 of it, each after a pass (src/lib/student/time-trial.ts). A skill keeps its own
  * pace, whichever trials it was in; a domain keeps its own rounds.
  */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-/** On the tagged path, a variant tagged for another 72-skill than its real question is filed under
+/** On the tagged path, a variant tagged for another Library skill than its real question is filed under
  *  its real question's tag, so the family is never split between two skills. Invented ids. */
 const t = vi.hoisted(() => ({
   tags: [] as { question_id: string; skill_id: string }[],
@@ -54,7 +54,7 @@ const bank = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/lib/assembler/bank", () => ({
-  // the one-read pool (public.catalog_pool_rows): each question with the 72-skill it was read for;
+  // the one-read pool (public.catalog_pool_rows): each question with the Library skill it was read for;
   // nothing when it finds nothing (the sample and reads behind it)
   loadAdmittedGroups: async (
     groups: { id: string; kind: string }[],
@@ -77,7 +77,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { pool72 } from "./pool72";
 
 describe("a variant tagged for another skill", () => {
-  it("is filed under its real question's 72-skill", async () => {
+  it("is filed under its real question's Library skill", async () => {
     const [home, other] = [SKILLS72[0].id, SKILLS72[1].id];
     t.tags = [
       { question_id: "real", skill_id: home },

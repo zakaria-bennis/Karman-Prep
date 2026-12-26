@@ -1,5 +1,5 @@
 /*
- * Server only. What a portal run (or a Daily 10) does when it finishes: moves the 72 skills' levels
+ * Server only. What a portal run (or a Daily 10) does when it finishes: moves the skills' levels
  * by the founder's rules, works out the coins, and says what happened for the ending. It writes
  * nothing about this run: it returns the writes, as absolute values beside the values they were
  * worked out from, and the request that claims the run applies them once (finish-run.ts, note d,
@@ -33,12 +33,12 @@ const ACTIVITY: Record<PlayForm["mode"], CoinActivity> = {
   trial: "time-trial",
 };
 
-/** A 72-skill's level and set count. */
+/** A Library skill's level and set count. */
 export type Level72Row = { level: Level72; sets: number };
 
 /** A portal run's writes, applied once by the request that claims the run. */
 export type PlayWrites = {
-  /** Each 72-skill's level and set count after the run, and as read before it (null: no row). */
+  /** Each Library skill's level and set count after the run, and as read before it (null: no row). */
   levels72: { skillId: string; before: Level72Row | null; after: Level72Row }[];
   reviews: ReviewRow[];
   /** The run's coins, banked once under `run:<id>`; null when they are kept unpaid. */
@@ -190,7 +190,7 @@ export async function planPlay(
   }
 }
 
-/** What a finish reads: the questions' 72-skills, the levels before this run, the questions answered
+/** What a finish reads: the questions' Library skills, the levels before this run, the questions answered
  *  before, the multiplier and the wallet. */
 function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
   const clerkId = run.studentId;

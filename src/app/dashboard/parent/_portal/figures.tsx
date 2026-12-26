@@ -1,5 +1,5 @@
 // The parent portal's figures, each one the portals' shared kit (src/components/portal-kit) fed with
-// this child's numbers: the road from the starting score to the target as the one bar, and the 72
+// this child's numbers: the road from the starting score to the target as the one bar, and the
 // skills as the Library's own ring. Only the state mark is drawn here. Practice time is the student's
 // own Progress graph (StudyTime.tsx).
 import { Meter } from "@/components/portal-kit/kit";
@@ -34,14 +34,14 @@ export function ScoreRoad({
   );
 }
 
-/** How many of the 72 skills sit at each level, Not started first. */
+/** How many of the skills sit at each level, Not started first. */
 export function levelsOf(child: ChildView): number[] {
   const levels = [0, 0, 0, 0];
   for (const s of child.skills) s.levels.forEach((n, i) => (levels[i] += n));
   return levels;
 }
 
-/** The 72 skills as the Library's ring, Proficient in the middle, with its key. */
+/** The skills as the Library's ring, Proficient in the middle, with its key. */
 export function SkillRing({ child }: { child: ChildView }) {
   const levels = levelsOf(child);
   return (

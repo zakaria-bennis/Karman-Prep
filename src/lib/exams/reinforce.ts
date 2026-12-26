@@ -8,7 +8,7 @@
  * the section is re-scored after each (the same maximum-likelihood estimate as the real score,
  * unrounded), and a miss is charged the rise it brought, averaged over many orders of turning them
  * right. A question the scoring leans on more moves the score more, so it costs more; the costs add
- * up per skill (the 72).
+ * up per skill (the Library's list).
  *
  * The method before this one turned each miss right alone. Near the bottom of the scale that says
  * nothing: one right answer among forty wrong ones does not move the score, so a blank exam read as
@@ -25,7 +25,7 @@ export type ScoredAnswer = {
   item: Parameters<typeof paramsOf>[0];
   correct: boolean;
   trial: boolean;
-  /** The question's skill among the 72, when tagged. */
+  /** The question's skill among the skills, when tagged. */
   skill72: string | null;
 };
 

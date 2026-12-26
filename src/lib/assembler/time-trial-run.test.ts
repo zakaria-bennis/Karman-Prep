@@ -378,7 +378,7 @@ describe("the accuracy baseline", () => {
     expect(trial.baseline).toEqual({ accuracy: 0.6, basis: "history", sample: 40 });
   });
 
-  it("files answers under the 72 skills when asked, and does without when that fails", async () => {
+  it("files answers under the skills when asked, and does without when that fails", async () => {
     m.runAnswers = [
       { question_id: "q1", skill_id: skill("math"), is_correct: true, answered_at: "2026-12-20" },
     ];

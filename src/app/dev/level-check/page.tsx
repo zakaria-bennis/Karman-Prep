@@ -78,7 +78,7 @@ function fixture(score: number): RunView {
     section("rw", "Reading and Writing", "reading", 12),
     section("math", "Math", "math", 10),
   ];
-  // the same answers by the Library's 72 skills, as a real level check keeps them
+  // the same answers by the Library's skills, as a real level check keeps them
   const seen = { reading: 0, math: 0 };
   const tested72 = skills.map((k, i) => {
     const subject = SKILLS[i][1] as "reading" | "math";

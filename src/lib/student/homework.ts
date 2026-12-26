@@ -289,7 +289,7 @@ export async function loadStudentHomework(
 
   const items: StudentHomeworkItem[] = [];
 
-  // Tutor homework on one of the 72 is done once its skill set is finished (tutor portal, 2026-11-30).
+  // Tutor homework on one of the skills is done once its skill set is finished (tutor portal, 2026-11-30).
   const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
     ? await rows(
         client

@@ -1,6 +1,6 @@
 /*
- * Server reads of the bank's 72-skill tags (see ./skills72.ts). A failed read returns an empty map,
- * so callers fall back to what they showed before; the 72-skill counts return null instead.
+ * Server reads of the bank's Library skill tags (see ./skills72.ts). A failed read returns an empty map,
+ * so callers fall back to what they showed before; the Library skill counts return null instead.
  */
 import "server-only";
 import { after } from "next/server";
@@ -109,7 +109,7 @@ export async function loadSkill72Reach(db: SupabaseClient): Promise<Skill72Reach
   return Promise.race([read, late]);
 }
 
-/** The questions this student can reach behind each of the 72, by skill name (the
+/** The questions this student can reach behind each of the skills, by skill name (the
  *  skill72_reachable_counts view, filtered by `rule`). Null when the counts could not be read in
  *  time, so the caller shows its own; a skill missing from a map that was read has none. */
 export async function loadSkill72Counts(

@@ -2,7 +2,7 @@
 // the list, their weak spots, and the exam to take next. Pure; read on the server by assign.ts.
 import { SKILLS72, currentSkillId, isSkill72Id, skill72 } from "@/lib/skills/ids72";
 
-/** A skill offered as homework: one of the 72. */
+/** A skill offered as homework: one of the skills. */
 export interface AssignSkill {
   id: string;
   name: string;

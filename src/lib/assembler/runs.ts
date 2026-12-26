@@ -257,7 +257,7 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
 }
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */
-/** How many questions of each of the 72 skills the level check chooses from. */
+/** How many questions of each of the skills the level check chooses from. */
 const DIAGNOSTIC_SAMPLE_PER_SKILL = 5;
 
 export async function startDiagnostic(clerkId: string): Promise<RunView> {
@@ -270,7 +270,7 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
   // whole section took 3 to 8.5 s against the live database and was cancelled at its 8 s limit, so
   // the check never started; this way took 0.4 to 2.6 s and then 1.0 to 1.6 s (timed 2026-12-21,
   // four runs, from a laptop).
-  // A cold first request can lose some of the 72 small reads, which left too few questions and showed
+  // A cold first request can lose some of the skills small reads, which left too few questions and showed
   // the student an error that a second press cleared (founder, 2026-12-21: "I don't want to face this
   // screen ever"). So a short draw is made again here, up to three times, before anything is said.
   const draw = async () => {
@@ -416,7 +416,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
   // Domain quizzes move levels by the quiz rule when they finish; sets and the Daily 10 by runs.
-  // A portal run moves the 72 skills' levels when it finishes (src/lib/play), not answer by answer.
+  // A portal run moves the skills' levels when it finishes (src/lib/play), not answer by answer.
   const moved =
     run.kind === "domain-quiz" || run.form.play
       ? null
