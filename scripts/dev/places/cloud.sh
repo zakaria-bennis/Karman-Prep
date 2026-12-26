@@ -18,7 +18,7 @@ case $what in
   setup)
     [ -x "$PY" ] || python3 -m venv "$HOME_/py"
     # the versions the places were drawn with: numpy's random numbers place every tree, so another one grows another land
-    "$PY" -m pip install -q bpy==5.3.1 numpy==2.5.5 scipy==1.18.1 pillow==13.0.0 OpenEXR==3.5.5 opencv-python-headless scikit-image rasterio
+    "$PY" -m pip install -q bpy==5.3.1 numpy==2.5.5 numba==0.68.1 scipy==1.18.1 pillow==13.0.0 OpenEXR==3.5.5 opencv-python-headless scikit-image rasterio
     [ -d node_modules ] || npm ci --no-audit --no-fund
     "$PY" -c "import bpy, numpy; print('Blender', bpy.app.version_string, 'numpy', numpy.__version__)"
     ;;
