@@ -88,7 +88,7 @@ export const GUIDE_PAGES = [
 
 /** Built, but waiting for the founder's yes: on no list, and its address is not found. To hold a page, name it here
  *  and have it answer notFound() (states.test.ts checks both). */
-export const HELD_PAGES: readonly string[] = ["/sat-scores/georgia"];
+export const HELD_PAGES: readonly string[] = [];
 
 /** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
 export const STATE_PAGES = (

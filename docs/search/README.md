@@ -53,7 +53,7 @@ opening onto Karman's own valley, where the free practice test is.
   In Georgia it is the Freshman Index, the one number the state makes from a GPA and a score, and the score each
   university takes with that GPA.
 - A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
-  `notFound()`: it is on no list, and its address is not found. Georgia is held now.
+  `notFound()`: it is on no list, and its address is not found. Nothing is held now.
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device

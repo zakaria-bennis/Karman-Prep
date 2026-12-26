@@ -1,7 +1,7 @@
 # Georgia: sources
 
 Read on December 25, 2026. The page is `/sat-scores/georgia`: its words are in `georgia.ts`, the index in
-`georgia-index.ts` (`src/lib/marketing/search/states/`). It waits for the founder's yes (`HELD_PAGES`).
+`georgia-index.ts` (`src/lib/marketing/search/states/`). The founder approved it on December 25, 2026.
 
 ## The idea
 

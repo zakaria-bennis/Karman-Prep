@@ -23,6 +23,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 | `/sat-scores/florida`                                                       | 742                  | Approved, after its first chart was turned down and redone |
 | `/sat-scores/south-carolina`                                                | 742                  | Approved                                                   |
 | `/sat-scores/west-virginia`                                                 | 742                  | Approved December 25 ("Yes, it's good"), with the corrected bill                        |
+| `/sat-scores/georgia` | 742 | Approved December 25 ("Yes, next state") |
 
 ## What the founder said
 
@@ -33,14 +34,13 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 - "I'm going to let you make the decisions per state. Just make sure there's a night and day mode. They're unique."
 - On Florida's first chart: "This part doesn't look right. You have to also make sure that all graphics actually make
   sense and have a purpose, and the site is optimized for both mobile and desktop."
-- Florida, then South Carolina: "Yes, next state", once for each.
+- Florida, South Carolina and Georgia: "Yes, next state", once for each.
 - From the search list: "I'll do 1, 3, 4, and 5." Numbers 2 (plain answers near the top), 6 (count visitors from AI) and
   8 to 14 were not picked. Do not build them.
 - About: "Yes, they're right". The name under the English guides: "Yes, use my name". A new guide needs to be read first.
 
 ## What waits for the founder
 
-- The verdict on Georgia (West Virginia is approved, December 25).
 - The word to merge and to deploy, for the whole stack.
 - WVU's pages, opened by hand: WVU's site turns away automated readers, so its numbers came from search results of its
   own pages. The list is in `docs/search/states/west-virginia.md`. Do not try to get around the block.
@@ -52,7 +52,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 ## Next step
 
 1. In the cloud, repeat the Florida check below and write its result beside the Mac's. Stop there.
-2. Next: Georgia. After it: Louisiana, Tennessee, Arkansas, Kentucky, Mississippi,
+2. Next: Louisiana. After it: Tennessee, Arkansas, Kentucky, Mississippi,
    Alabama, Texas, Alaska, Nevada. The survey of 49 states is `other-states.md` in the kit; open every source again first.
 
 ## How a state page is made
