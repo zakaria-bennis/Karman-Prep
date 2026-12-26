@@ -1,4 +1,4 @@
-- Land: the Blue Mesa in the Petrified Forest, Arizona, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain. The finest rills are cut into it in code.
-- Aerial photographs: NAIP and orthoimagery, USDA and U.S. Geological Survey, public domain.
-- Scans from Poly Haven (polyhaven.com), all CC0: Sandy Gravel 02, Aerial Ground Rock; Namaqualand Stones 01, Namaqualand Rocks 01, Dead Tree Trunk 01 and 02; Grass Medium 01, Shrub 02.
-- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Sunset (Pure Sky).
+- Land: the Blue Mesa in the Petrified Forest, Arizona, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain. The finest runnels are cut into it in code, and the beds of colour are laid in code.
+- Colours from space: contains modified Copernicus Sentinel data 2024, free to use with this notice.
+- Scans from Poly Haven (polyhaven.com), all CC0: Sandy Gravel 02, Aerial Ground Rock; Namaqualand Stones 01, Namaqualand Rocks 01; Grass Medium 01, Shrub 02.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Evening Road 01 (Pure Sky).

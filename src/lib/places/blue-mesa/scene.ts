@@ -1,29 +1,30 @@
-/* The blue mesa (scripts/dev/blue-mesa-scene.py): the shadows of clouds go over the banded hills, the dry grass moves,
- * and in the evening a little haze gathers in the washes. */
+/* The lilac clay hills of Blue Mesa, Arizona (scripts/dev/blue-mesa-scene.py). Wind: gentle, 4 m/s on the ground and 8 where the
+   clouds are, to where they sail. By day their shadows cross the hills; dry dust runs low over the level ground between them, in the
+   evening too, when the light of the bright clouds overhead comes and goes softly. The clay itself lies still: nothing grows on it. */
+import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
-vec2 stir(vec2 at, float far) {
-  float leaf = smoothstep(.08, .36, mask(at));
-  float gust = noise(vec2(uTime * .015, uTime * .006) + at * .3) - .5;
-  return at + leaf / (1. + far * .05) * vec2(gust * .0100 + sin(uTime * 1.4 + at.x * 60. + at.y * 31.) * .0006, 0.);
-}
+${DESERT}
+vec2 stir(vec2 at, float far) { return at; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 40000.) return light;
-  // laid on one level sheet: the depth picture goes in steps
-  vec2 sheet = dir.xy * mix(min(soft(at), 4000.), 6. / max(-dir.z, .012), step(.03, -dir.z));
-  float cloud = noise(sheet / 1500. + vec2(.62 + uTime * .0042, uTime * .0016)) * .75
-    + noise(sheet / 520. + vec2(uTime * .0088, .3)) * .35 - .555;
-  float shade = smoothstep(-.03, .15, cloud) * smoothstep(8., 60., far);
-  light *= mix(vec3(1.), vec3(.60, .64, .74), shade * uLight);
-  vec3 glow = mix(vec3(.082, .064, .098), vec3(.40, .50, .66), uLight);
-  light = airlight(light, dir, far, mix(26000., 42000., uLight), glow);
-  // haze in the washes at dusk, drawn along them
-  vec2 m = dir.xz * vec2(1., 2.6);
-  float mist = noise(m * .55 + vec2(uTime * .0038, uTime * .0007)) * .6 + noise(m * 1.5 + vec2(uTime * .0083, .2)) * .4;
-  float low = smoothstep(6., -16., dir.z * soft(at) + 8.) * smoothstep(60., 200., far);
-  return mix(light, glow * 1.5, low * smoothstep(.36, .72, mist) * mix(.55, .06, uLight));
+  float share, near = exact(at, share);
+  if (share <= 0.) return light;
+  vec3 own = light;
+  float reach = smoothFar(at);
+  if (abs(reach - near) > near * .05) reach = near; // on an edge the mean lies between near and far
+  vec2 p = ground(dir, reach, .3);
+  float cloud = shadows(p, 8.) * smoothstep(20., 160., reach);
+  light *= mix(vec3(1.), mix(vec3(1.10), vec3(.50, .55, .64), cloud), uLight);
+  // after sunset nothing throws a shadow: what lights the land then are the clouds that still glow, and they go by
+  light *= 1. + (1. - uLight) * (.13 - .36 * cloud);
+  vec2 low = ground(dir, reach, 0.);
+  float veil = running(vec2(low.x * windward(), low.y), reach) * mask(at) * smoothstep(60., 140., reach) * smoothstep(1500., 700., reach);
+  light = drifting(light, veil * mix(.9, 1.3, uLight));
+  vec3 glow = mix(vec3(.150, .140, .165), vec3(.44, .51, .63), uLight);
+  light = airlight(light, dir, reach, mix(52000., 70000., uLight), glow);
+  return mix(own, light, share);
 }
 `;
 
-export const load = loadPlate("blue-mesa", { shader, drift: [0.22, 0.22, 0.09] });
+export const load = loadPlate("blue-mesa", { shader, drift: [1.6, 1.4, 0.5] });

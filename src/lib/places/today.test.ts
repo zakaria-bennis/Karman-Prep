@@ -10,6 +10,7 @@ const LOOKS: Record<Name, string[]> = {
   "blossom-volcano": ["mountains", "water", "flowers"],
   "blue-crater": ["mountains", "water"],
   "bluebell-wood": ["wood", "flowers"],
+  "blue-mesa": ["desert", "canyon"],
   "arctic-bay": ["mountains", "snow"],
   "autumn-brook": ["wood"],
   "autumn-wood": ["wood"],

@@ -260,6 +260,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "glo30",
     also: ["sentinel"],
   },
+  "blue-mesa": {
+    name: "The lilac clay hills",
+    where: "Blue Mesa, Petrified Forest, Arizona. The finest runnels are cut in code",
+    survey: "usgs",
+    also: ["sentinel"],
+  },
   "dragon-trees": {
     name: "The dragon trees",
     where: "The plateau of Firmihin, Socotra, Yemen. The trees are grown in code",
