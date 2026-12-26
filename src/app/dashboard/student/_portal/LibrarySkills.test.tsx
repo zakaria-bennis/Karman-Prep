@@ -110,6 +110,37 @@ it.each([true, false])(
   }
 );
 
+it("measures the folders for a new width, never for a list that only grew taller", () => {
+  type Mark = { target: Element };
+  let sized: (marks: Mark[]) => void = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(fn: (marks: Mark[]) => void) {
+        sized = fn;
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  wide.now = true;
+  show("Math", "Quadratic graphs");
+  const head = folder("Quadratics");
+  const host = head.closest("[data-part=folder]")!.parentElement!;
+  const width = vi.spyOn(host, "clientWidth", "get").mockReturnValue(400);
+  sized([{ target: host }]);
+  const measured = vi.spyOn(window, "getComputedStyle");
+  sized([{ target: host }]);
+  expect(measured).not.toHaveBeenCalled();
+  width.mockReturnValue(360);
+  sized([{ target: host }]);
+  expect(measured).toHaveBeenCalledTimes(1);
+  // a larger text size makes a row taller without a new width
+  sized([{ target: head }]);
+  expect(measured).toHaveBeenCalledTimes(2);
+  measured.mockRestore();
+});
+
 it("shows every skill of both subjects once, by its own name", () => {
   wide.now = false;
   for (const section of SECTIONS) {

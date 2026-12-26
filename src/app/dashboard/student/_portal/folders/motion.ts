@@ -247,12 +247,16 @@ export function runFolders(
   measure();
   folders.forEach(draw);
   /* a turned phone, a larger text size, a font that arrives late */
-  const sized = new ResizeObserver(() => {
+  let wide = 0;
+  const sized = new ResizeObserver((marks) => {
+    // the whole list grows with every frame of a folder that opens: only its width asks for new sizes
+    if (host.clientWidth === wide && marks.every((m) => m.target === host)) return;
+    wide = host.clientWidth;
     measure();
     folders.forEach(draw);
   });
   sized.observe(host);
-  for (const f of folders) sized.observe(f.list);
+  for (const f of folders) for (const el of [f.head, f.list]) sized.observe(el);
 
   /* a finger has nothing to rest on a stack with: each one slides out once as it comes up the screen, then settles */
   const timers = new Set<number>();
