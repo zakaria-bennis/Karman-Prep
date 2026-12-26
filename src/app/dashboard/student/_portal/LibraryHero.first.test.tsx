@@ -13,7 +13,13 @@ vi.mock("server-only", () => ({}));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => false }));
 const dispose = vi.fn();
-vi.mock("./heroes/stage", () => ({ createStage: () => ({ start: vi.fn(), dispose }) }));
+const card = vi.hoisted(() => ({ none: false }));
+vi.mock("./heroes/stage", () => ({
+  createStage: () => {
+    if (card.none) throw new Error("no graphics card");
+    return { start: vi.fn(), dispose };
+  },
+}));
 const scene = vi.hoisted(() => ({ takePages: vi.fn(() => new Promise(() => {})), build: vi.fn() }));
 vi.mock("./heroes/splitSky", () => scene);
 const stop = vi.fn();
@@ -39,6 +45,25 @@ it("opens a subject while the scene is still being built, and puts away what was
   expect(dispose).toHaveBeenCalledOnce();
   expect(stop).toHaveBeenCalledOnce();
   expect(behind("page")).toBe(false);
+});
+
+it("with no graphics card the still picture stays, uncovered, and every choice opens at once", async () => {
+  card.none = true;
+  stop.mockClear();
+  const pick = vi.fn();
+  const { container, unmount } = render(
+    <PortalDataProvider data={{ skills: {}, reinforce: [] } as unknown as PortalData}>
+      <LibraryHero onPick={pick} onSkill={vi.fn()} />
+    </PortalDataProvider>
+  );
+  await waitFor(() => expect(container.querySelector('[data-ready="still"]')).toBeTruthy());
+  expect(container.querySelector("[data-covered]")).toBeNull();
+  // the book is not printed for nobody
+  expect(stop).toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
+  expect(pick).toHaveBeenCalledWith("Math");
+  unmount();
+  card.none = false;
 });
 
 it("never hides the name or the signs, or refuses a press, until the scene is ready", () => {

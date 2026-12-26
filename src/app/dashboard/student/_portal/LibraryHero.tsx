@@ -11,7 +11,7 @@
 // Reduced motion holds the scene still and skips the exit.
 // The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a small still
 // picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
-// opens over it. A browser that cannot draw WebGL keeps the still picture.
+// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, keeps the still picture.
 import { useEffect, useRef, useState } from "react";
 import { loadMotion, loadPress, loadScene, loadStage } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
@@ -49,7 +49,8 @@ export default function LibraryHero({
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
-  const [ready, setReady] = useState(false);
+  /* nothing more is coming: the live scene stands, or the still picture stays */
+  const [ready, setReady] = useState<"scene" | "still" | null>(null);
   const [leavingNow, setLeavingNow] = useState(false);
   /* from the first paint this page fills the screen: the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
@@ -115,12 +116,16 @@ export default function LibraryHero({
         made.start();
         const stands = hero!;
         live.current = { hero: stands, stage: made, run: (fn) => all.add(fn) };
-        setReady(true);
+        setReady("scene");
         const side = insideNow.current;
         if (side !== null) all.add(() => stands.fill(side));
       } catch {
-        // a browser that cannot draw WebGL: choosing opens the subject at once (choose() with no scene)
-        if (!gone) drop();
+        // a browser that cannot draw WebGL, or only without a graphics card (heroes/stage.ts): choosing opens the
+        // subject at once (choose() with no scene)
+        if (gone) return;
+        stop();
+        drop();
+        setReady("still");
       }
     })();
     return () => {
@@ -128,7 +133,7 @@ export default function LibraryHero({
       stop();
       uncover.current();
       drop();
-      setReady(false);
+      setReady(null);
     };
   }, [still]);
 
@@ -193,14 +198,14 @@ export default function LibraryHero({
       <div
         className={styles.hero}
         data-leaving={leavingNow || undefined}
-        data-ready={ready || undefined}
+        data-ready={ready ?? undefined}
         data-inside={inside ?? undefined}
         {...seam.handlers}
       >
         <div
           className={firstSky.sky}
           data-inside={inside ?? undefined}
-          data-covered={ready || undefined}
+          data-covered={ready === "scene" || undefined}
           data-gone={leavingNow || undefined}
           aria-hidden="true"
         />

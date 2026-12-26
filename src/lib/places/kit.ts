@@ -72,7 +72,7 @@ export function makeRenderer(
 /** True where the browser only pretends to have a graphics card and draws on the main processor instead (an
  *  old computer, a remote desktop): seconds a picture. The browser's own switch for this
  *  (failIfMajorPerformanceCaveat) lets Chrome's imitation through (measured 2026-12-23), so ask its name. */
-function imitation(renderer: WebGLRenderer): boolean {
+export function imitation(renderer: WebGLRenderer): boolean {
   const gl = renderer.getContext();
   const names = gl.getExtension("WEBGL_debug_renderer_info");
   const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));

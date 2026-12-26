@@ -5,6 +5,8 @@ import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { behind, onZoom, zoomed } from "@/lib/flight/hold";
+import { softAsked } from "@/lib/flight/sharpness";
+import { imitation } from "@/lib/places/kit";
 
 /** 0 is Reading and Writing, 1 is Math. */
 export type Side = 0 | 1;
@@ -49,6 +51,13 @@ const FOV = 30;
 
 export function createStage(box: HTMLElement, still: boolean): Stage {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  // As behind every other page: with no graphics card the still picture stays (LibraryHero.tsx). Drawn on the main
+  // processor, each picture of the book held the whole page for 4 seconds, one after another (2026-12-26).
+  if (!softAsked() && imitation(renderer)) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw new Error("no graphics card");
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
