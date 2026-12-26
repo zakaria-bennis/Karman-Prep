@@ -57,15 +57,17 @@ export function furEye(
       lash(x + side * w, y + 1.4, 5, 0.5)
     );
   }
+  // on its way down a lid is round and lower at the outer corner: a flat one looks cross (`soft`: nothing open or shut)
   const ex = x + p.lookX * 1.5 * turned,
     ey = y - p.lookY * 1.3,
     up = ey - ry - 1 + lid * (ry * 2 + 0.4),
-    sl = p.lean * side,
+    soft = 4 * lid * (1 - lid),
+    sl = (p.lean + 2 * soft) * side,
     q = rx + 2.4,
     lo = ey + ry + 1 - p.low * ry * 1.5,
     cut = ey + ry * 0.6,
     upY = Math.min(up, cut),
-    bow = lid > 0.85 ? 3.8 : 1.2 - lid * 1.2;
+    bow = lid > 0.85 ? 3.8 : 1.2 - lid * 1.2 - 3.4 * soft;
   let s = `<clipPath id="${id}"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx + 0.6)}" ry="${n(ry + 0.6)}"/></clipPath><g clip-path="url(#${id})"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx)}" ry="${n(ry)}" fill="${INK}"/>${iris ? color(ex, ey, rx, ry, p, iris) : ""}<ellipse cx="${n(ex + p.lookX * 0.8)}" cy="${n(ey + ry * 0.68)}" rx="${n(rx * 0.74)}" ry="${n(ry * 0.4)}" fill="${glow}" opacity="${iris ? 0.3 : 0.8}"/>`;
   s +=
     `<circle cx="${n(ex + (rx0 * 0.34 + p.lookX * 1.6) * turned)}" cy="${n(ey - ry * 0.4 - p.lookY * 1.2)}" r="${n(ry * 0.31)}" fill="#fff"/><circle cx="${n(ex - (rx0 * 0.32 - p.lookX * 1.2) * turned)}" cy="${n(ey + ry * 0.36 - p.lookY)}" r="${n(ry * (0.15 + 0.08 * p.well))}" fill="#fff" opacity=".9"/>` +

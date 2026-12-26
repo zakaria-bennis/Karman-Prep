@@ -162,7 +162,8 @@ function draw(
   const stripe = (d: number, pts: V3[]) => {
     const k = p.glow > 0.01 ? clamp(p.glow * (1 + 0.42 * Math.sin(lit++ * 2.3 + p.flick))) : 0;
     if (k < 0.03 || d * area(pts) <= 0) return seen(d, pts, BAR);
-    const heart: V3 = [0, 1, 2].map((i) => pts.reduce((t, v) => t + v[i], 0) / pts.length) as V3,
+    const mean = (i: number) => pts.reduce((t, v) => t + v[i], 0) / pts.length,
+      heart: V3 = [mean(0), mean(1), mean(2)],
       core = (far: number, fill: string) =>
         flat(
           pts.map((v) => mix3(heart, v, far)),

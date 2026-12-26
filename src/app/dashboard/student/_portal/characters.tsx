@@ -89,7 +89,17 @@ const Smile = ({ y = -6 }: { y?: number }) => (
 const FACES: Record<
   Exclude<
     FaceKind,
-    "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger" | "lynx" | "wolf" | "koala"
+    | "fox"
+    | "owl"
+    | "frog"
+    | "rabbit"
+    | "deer"
+    | "badger"
+    | "lynx"
+    | "wolf"
+    | "koala"
+    | "stag"
+    | "tiger"
   >,
   ReactNode
 > = {
