@@ -68,6 +68,8 @@ def calm(folder, info, halves):
             share = shows[here] * (cv2.dilate((pools[here] == k).astype("u1"), np.ones((5, 5), "u1")) > 0)
             # seedlings and ripples are finer than any cloud: they stay, on the sheen of the whole pool
             fine = np.clip((c[here] / np.maximum(soften(c[here], share, 5, 5), 1e-4)).mean(-1, keepdims=True), .25, 1.15)
+            off = fine - 1
+            fine = 1 + np.sign(off) * np.maximum(np.abs(off) - .06, 0)  # fainter than that is the drawn sky's own: an edge that would stay
             sheen = soften(bare[here], share, 160, 60) * fine
             bare[here] += (sheen - bare[here]) * (share[..., None] > 0)
         c = c + (bare - c) * shows[..., None]
