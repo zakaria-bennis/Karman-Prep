@@ -79,7 +79,7 @@ def firs(name, each, cards=7):
 def church(m, polder, ground, light, x, y, face):
     """A small Mosel church: a white nave under slate, a round choir, a square tower with a pointed helm."""
     b = polder.Built()
-    a, w, wall, top = 10.5, 4.8, 8.0, 14.6
+    a, w, wall, top = 13.0, 5.6, 9.5, 17.0
     for s in (-1, 1):
         b.quad("plaster", (-a * s, -w * s, 0), (a * s, -w * s, 0), (a * s, -w * s, wall), (-a * s, -w * s, wall))
         b.quad("slate", (-(a + 0.4) * s, -(w + 0.5) * s, wall - 0.5), ((a + 0.4) * s, -(w + 0.5) * s, wall - 0.5), ((a + 0.4) * s, 0, top), (-(a + 0.4) * s, 0, top))
@@ -91,12 +91,12 @@ def church(m, polder, ground, light, x, y, face):
     for p, q in zip(ring, ring[1:]):
         b.quad("plaster", (*p, 0), (*q, 0), (*q, 6.5), (*p, 6.5))
         b.quad("slate", (*p, 6.4), (*q, 6.4), (a, 0, 10.8), (a, 0, 10.8))
-    c, h = -a - 2.6, 19.0
-    b.box("plaster", (c - 2.7, -2.7, 0), (c + 2.7, 2.7, h))
+    c, h = -a - 3.2, 27.0
+    b.box("plaster", (c - 3.3, -3.3, 0), (c + 3.3, 3.3, h))
     for s in (-1, 1):
-        polder.window(b, c - 0.6, 2.7 * s, 14.4, 1.2, 2.6, s, False)
-    square = [(-3.0, -3.0), (3.0, -3.0), (3.0, 3.0), (-3.0, 3.0)]
-    eight = [(1.7 * math.cos(q), 1.7 * math.sin(q)) for q in np.arange(8) * math.tau / 8 + math.pi / 8]
+        polder.window(b, c - 0.8, 3.3 * s, 21.0, 1.6, 3.4, s, False)
+    square = [(-3.7, -3.7), (3.7, -3.7), (3.7, 3.7), (-3.7, 3.7)]
+    eight = [(2.2 * math.cos(q), 2.2 * math.sin(q)) for q in np.arange(8) * math.tau / 8 + math.pi / 8]
     for k in range(4):  # the helm: broad eaves, then steep and eight-sided
         (p, q), (r, s) = square[k], square[(k + 1) % 4]
         i = (2 * k + 4) % 8
@@ -104,7 +104,7 @@ def church(m, polder, ground, light, x, y, face):
         b.quad("slate", (c + r, s, h), (c + r, s, h), (c + eight[(i + 2) % 8][0], eight[(i + 2) % 8][1], h + 3.6), (c + eight[(i + 1) % 8][0], eight[(i + 1) % 8][1], h + 3.6))
     for k in range(8):
         p, q = eight[k], eight[(k + 1) % 8]
-        b.quad("slate", (c + p[0], p[1], h + 3.6), (c + q[0], q[1], h + 3.6), (c, 0, h + 14.5), (c, 0, h + 14.5))
-    b.bar("dark", (c, 0, h + 14.2), (c + 0.01, 0, h + 16.6), 0.12)
-    b.bar("dark", (c, -0.6, h + 15.7), (c + 0.01, 0.6, h + 15.7), 0.12)
+        b.quad("slate", (c + p[0], p[1], h + 3.6), (c + q[0], q[1], h + 3.6), (c, 0, h + 17.5), (c, 0, h + 17.5))
+    b.bar("dark", (c, 0, h + 17.2), (c + 0.01, 0, h + 19.8), 0.12)
+    b.bar("dark", (c, -0.6, h + 18.8), (c + 0.01, 0.6, h + 18.8), 0.12)
     b.stand(m, ground, light, "church", x, y, face)

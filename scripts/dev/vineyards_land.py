@@ -41,6 +41,7 @@ def lumps(metres, seed, times=4, fall=0.55):
 class Valley:
     def __init__(self, truth, village):
         self.truth, self.village = truth, village
+        self.age = lumps(75, 19, 3)
         self.r = r = np.random.default_rng(77)
         self.gx, self.gy = gx, gy = np.meshgrid(np.arange(X0, X1, STEP), np.arange(Y0, Y1, STEP))
         self.high = gaussian_filter(truth(gx, gy, 1) + truth.sea, 1.2).astype("f4")
@@ -237,6 +238,10 @@ class Valley:
         ok = (w == q[:, 3]) & (np.abs(along) > 3.4) & (across > np.where(lane, 2.6, 0.9)) & (self.look(self.vines, q[:, 0], q[:, 1]) > 0.5)
         return q[ok]
 
+    def kept_up(self, x, y):
+        """How much of a wall still stands: high here, fallen and grown over there."""
+        return smooth(-0.9, 0.9, self.age(x, y))
+
     def ground(self, x, y):
         """Metres above the sea of the bare ground, with the walls that hold the tracks on the steep parts."""
         x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
@@ -254,7 +259,7 @@ class Valley:
         h = np.where(t < 0, self.level + np.maximum(0.45 * t, -4), h)
         which, along, across, lane = self.plot(a, b)
         steep, vines = self.look(self.steep, a, b), self.look(self.vines, a, b)
-        much = smooth(0.22, 0.5, steep) * smooth(0.3, 0.7, vines)
+        much = smooth(0.22, 0.5, steep) * smooth(0.3, 0.7, vines) * self.kept_up(a, b)
         h = h + much * 2.0 * np.where(along > 1.7, np.exp(-np.maximum(along - 1.7, 0) / 14), 0)
         rim = np.minimum(np.minimum(a - X0, X1 - a), Y1 - b) - 50
         z[inside] += (h - z[inside]) * smooth(0, 500, rim)

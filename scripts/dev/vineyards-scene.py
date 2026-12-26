@@ -54,6 +54,31 @@ def sheet(name, points, fields=(), keep=None):
     return o
 
 
+if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK. 0 what lies still, .45 what grows, .7 to 1 the river, and which way it runs there
+    at = {}
+    for part in OpenEXR.File(out).parts:
+        for key, channel in part.channels.items():
+            if "Position" in f"{part.name() or ''}.{key}":
+                at[key[-1]] = channel.pixels.astype("f8")
+    x, y, z = (at[k] for k in "XYZ") if "X" in at else np.moveaxis(channel.pixels.astype("f8"), -1, 0)
+    on = np.abs(x) + np.abs(y) > 1
+    bend = (x**2 + y**2) / 14.9e6
+    water = on & (np.abs(z + bend - R) < 0.25 + np.hypot(x, y) / 15000) & (v.look(v.t, x, y) < 0.5) & (y < 11000)
+    bare = v.ground(x, y) - bend
+    grows = on & ~water & (z - bare > 0.6)
+    way = np.gradient(v.path, axis=0)
+    k = np.abs(v.path[:, 1] - 1500).argmin()  # north, away from us, at the village
+    way = way * np.sign(way[np.hypot(v.path[:, 0] - 60, v.path[:, 1] - 1500).argmin(), 1])
+    near = np.clip((v.look(v.s, x[water], y[water]) / 4).astype(int), 0, len(way) - 1)
+    turn = np.degrees(np.arctan2(way[near, 0], way[near, 1]))
+    mask = np.where(grows, 0.45, 0.0)
+    mask[water] = 0.70 + 0.30 * np.clip((turn + 60) / 200, 0, 1)
+    cv2.imwrite(out[:-4] + "-mask.png", (mask * 255).astype("u1"))
+    print("turns", np.percentile(turn, (0, 5, 50, 95, 100)).round(), "river at", R)
+    ahead = v.path[(v.path[:, 1] > -200) & (np.abs(v.path[:, 0]) < 0.6 * v.path[:, 1] + 500)]
+    print("middle", ahead[::75].round().astype(int).tolist())
+    sys.exit(print("water", water.mean().round(3), "plants", grows.mean().round(3)))
+
 # ---- the ground, as fine as the picture
 y = np.concatenate([np.geomspace(230, 11500, int(2150 * fine)), np.geomspace(11550, 29000, int(400 * fine))])
 Y, U = np.meshgrid(y, np.linspace(-1, 1, int(2500 * fine)) * WIDE, indexing="ij")
@@ -66,7 +91,7 @@ own = v.own[which]
 patch, small, tiny, wide_ = lumps(70, 21)(X, Y), lumps(16, 22, 3)(X, Y), lumps(4, 23, 2)(X, Y), lumps(400, 24)(X, Y)
 t, steep = v.look(v.t, X, Y), v.look(v.steep, X, Y)
 wood, field, vines, town = (v.look(q, X, Y) for q in (v.wood, v.field, v.vines, v.town))
-SLATE, EARTH, GRASS, DRY = (np.array(c, "f4") for c in ((0.105, 0.098, 0.092), (0.120, 0.092, 0.066), (0.060, 0.084, 0.022), (0.175, 0.150, 0.066)))
+SLATE, EARTH, GRASS, DRY = (np.array(c, "f4") for c in ((0.105, 0.098, 0.092), (0.120, 0.092, 0.066), (0.068, 0.081, 0.031), (0.170, 0.148, 0.072)))
 one = lambda a: np.asarray(a, "f4")[..., None]  # noqa: E731
 mix = lambda a, b, f: a + (b - a) * one(np.clip(f, 0, 1))  # noqa: E731
 turf = mix(GRASS, DRY, 0.30 + 0.22 * patch + 0.16 * small) * one(np.clip(1 + 0.16 * tiny + 0.10 * small, 0.5, 1.6))
@@ -83,7 +108,7 @@ GRAVEL = np.array((0.235, 0.215, 0.180), "f4")
 path = mix(turf * 0.95, GRAVEL * one(np.clip(1 + 0.18 * small + 0.1 * tiny, 0.5, 1.5)), wheel * np.clip(0.72 + 0.25 * patch, 0.1, 1))
 bed = mix(bed, path, smooth(3.2, 2.4, way))
 # walls of slate over the tracks where the hill is steep
-wall = smooth(1.5, 1.9, along) * smooth(3.0, 2.5, along) * smooth(0.24, 0.5, steep)
+wall = smooth(1.5, 1.9, along) * smooth(3.0, 2.5, along) * smooth(0.24, 0.5, steep) * v.kept_up(X, Y)
 bed = mix(bed, SLATE * one(np.clip(0.75 + 0.3 * tiny + 0.2 * small, 0.2, 1.5)), wall * 0.9)
 # rock breaks through where nothing holds on
 bed = mix(bed, SLATE * one(np.clip(0.95 + 0.4 * small + 0.25 * tiny, 0.3, 1.8)), smooth(0.85, 1.15, steep + 0.12 * patch) * 0.8)
@@ -94,12 +119,17 @@ c = mix(c, true * one(np.clip(1 + 0.10 * patch + 0.08 * small, 0.5, 1.5)) * np.a
 # under the trees: leaves on the ground; far off, the tops of the woods themselves
 FLOOR = np.array((0.062, 0.040, 0.020), "f4")
 c = mix(c, FLOOR * one(np.clip(1 + 0.3 * small, 0.3, 1.8)), wood * inside)
-c = mix(c, turf * 0.9, town)
+# the village: streets of pale stone along the river and lanes down to it, yards, and gardens behind
+along_, STONE = v.look(v.s, X, Y) - v.s0, np.array((0.200, 0.186, 0.166), "f4")
+lanes = np.min([np.abs(t + 2.2 * patch - q) / w for q, w in ((73, 1.0), (136, 0.8), (203, 0.7))] + [np.abs(along_ + 5 * patch - q) / 0.65 for q in (-215, -118, -22, 84, 190)], 0)
+yards = smooth(0.1, 1.0, small + 0.5 * tiny) * smooth(22, 5, lanes)
+c = mix(c, mix(mix(turf * 0.9, soil * 0.9, smooth(0.3, 1.2, patch - 0.5 * small)), STONE * 0.72, yards * 0.7), town)
+c = mix(c, STONE * one(np.clip(1 + 0.12 * small + 0.08 * tiny, 0.6, 1.3)), smooth(3.4, 2.5, lanes) * smooth(0.2, 0.6, town))
 # the banks: rough grass, pale broken stones along the water, dark where they are wet
 edge = t + 1.6 * small + 0.8 * tiny
 c = mix(c, turf * 1.05, smooth(34, 26, t) * (t > 0))
 STONES = np.array((0.150, 0.140, 0.122), "f4")
-c = mix(c, STONES * one(np.clip(1 + 0.35 * tiny + 0.25 * small, 0.3, 1.9)), smooth(4.6, 3.2, edge) * smooth(-0.6, 0.6, patch + 0.7))
+c = mix(c, STONES * one(np.clip(1 + 0.35 * tiny + 0.25 * small, 0.3, 1.9)), smooth(4.6, 2.6, edge) * smooth(-0.5, 1.1, patch + 0.3 * small) * 0.85)
 c = mix(c, STONES * 0.30, smooth(1.5, 0.4, edge))
 # beyond the mapped valley: the satellite's own land, its woods in the colour of the season
 shade = true.mean(-1)
@@ -200,7 +230,7 @@ if os.environ.get("ONLY") != "land":
     vx, vy = VILLAGE
     r = np.random.default_rng(8)
     s0 = v.s0
-    polder.PLAIN.update(cream=(0.50, 0.42, 0.28), ochre=(0.40, 0.26, 0.11), rose=(0.44, 0.29, 0.22), sand=(0.40, 0.36, 0.29), stone=(0.150, 0.135, 0.118), white=(0.56, 0.55, 0.51))
+    polder.PLAIN.update(cream=(0.50, 0.45, 0.35), ochre=(0.40, 0.31, 0.19), rose=(0.44, 0.34, 0.29), sand=(0.40, 0.36, 0.29), stone=(0.150, 0.135, 0.118), white=(0.56, 0.55, 0.51))
     cy, cx = np.nonzero(v.town > 0.1)
     spots = np.stack([v.gx[cy, cx], v.gy[cy, cx], v.s[cy, cx], v.t[cy, cx]], -1)
     church_at = None
@@ -216,7 +246,7 @@ if os.environ.get("ONLY") != "land":
             if row == 2 and church_at is None and at > s0 - 20:
                 church_at = (x, y)
                 continue
-            if church_at and math.hypot(x - church_at[0], y - church_at[1]) < 24 or any(math.hypot(x - a, y - b) < 0.45 * (long + wide) + 0.3 for a, b in homes):
+            if church_at and math.hypot(x - church_at[0], y - church_at[1]) < 27 or any(math.hypot(x - a, y - b) < 0.45 * (long + wide) + 0.3 for a, b in homes):
                 continue
             if r.uniform() < 0.10:
                 continue
@@ -231,8 +261,9 @@ if os.environ.get("ONLY") != "land":
     # ---- the woods over the vines: beech, oak and hornbeam turning, dark firs in stands of their own
     BEECH, OAK, HORN, LATE, ASH, FIR, LARCH = ((0.125, 0.078, 0.034), (0.088, 0.072, 0.031), (0.185, 0.145, 0.036), (0.056, 0.066, 0.024), (0.120, 0.118, 0.040), (0.018, 0.027, 0.016), (0.165, 0.115, 0.036))
     broad, slim, fir = plants.crowns("wood", 20, 1500, 0.062), plants.crowns("slim", 9, 1000, 0.055, 0.55, 0.3), plants.firs("fir", 12)
+    close = plants.crowns("close", 14, 9000, 0.024) + plants.crowns("close slim", 5, 5000, 0.024, 0.55, 0.3)
     stand = lumps(330, 61, 3)
-    for name, start, end, apart in (("near", 300, 2300, 7.0), ("middle", 2300, 4300, 8.6), ("far", 4300, 7400, 12.5), ("farthest", 7400, 11200, 19.0)):
+    for name, start, end, apart in (("closest", 300, 1250, 7.0), ("near", 1250, 2300, 7.0), ("middle", 2300, 4300, 8.6), ("far", 4300, 7400, 12.5), ("farthest", 7400, 11200, 19.0)):
         x, y = m.places(start, end, apart, HALF, 20)
         here = v.look(v.wood, x, y) + 0.10 * rng.normal(size=len(x))
         ok = (here > 0.5) & (rng.uniform(size=len(x)) < 0.93)
@@ -240,7 +271,7 @@ if os.environ.get("ONLY") != "land":
         dark = stand(x, y) + 0.25 * rng.normal(size=len(x)) + 0.5 * smooth(0.45, 0.2, v.look(v.steep, x, y)) > 0.95
         tall = np.clip(rng.lognormal(math.log(17), 0.24, len(x)), 6, 29) * (0.55 + 0.45 * smooth(0.5, 0.95, here)) * (1 + 0.12 * lumps(90, 64, 2)(x, y)) * {"far": 1.15, "farthest": 1.35}.get(name, 1.0)
         tones = dyed((BEECH, OAK, HORN, LATE, ASH), (0.30, 0.27, 0.13, 0.20, 0.10), x, y, 70, 75, 0.22)
-        planted("woods " + name, broad + slim[:4], x[~dark], y[~dark], tall[~dark], tones[~dark], (0.95, 1.6))
+        planted("woods " + name, close if name == "closest" else broad + slim[:4], x[~dark], y[~dark], tall[~dark], tones[~dark], (0.95, 1.6))
         tones = np.where(rng.uniform(size=(dark.sum(), 1)) < 0.10, LARCH, FIR) * np.exp(rng.normal(0, 0.25, dark.sum()))[:, None]
         planted("firs " + name, fir, x[dark], y[dark], tall[dark] * 1.2, tones, (0.85, 1.25))
 
@@ -250,10 +281,12 @@ if os.environ.get("ONLY") != "land":
     ok = (t > 2) & (t < 27)
     x, y, t = x[ok], y[ok], t[ok]
     gap = lumps(85, 81, 3)(x, y)
-    ok = rng.uniform(size=len(x)) < smooth(-0.75, 0.65, gap) * np.where(t < 15, 0.70, 0.26)
+    ok = rng.uniform(size=len(x)) < smooth(-1.3, 0.2, gap) * np.where(t < 16, 0.86, 0.36)
     x, y, t = x[ok], y[ok], t[ok]
     tones = dyed(((0.150, 0.140, 0.034), LEMON, (0.075, 0.084, 0.024), GOLD * 0.8, (0.110, 0.082, 0.028)), (0.34, 0.18, 0.28, 0.10, 0.10), x, y, 90, 40)
-    planted("bank", broad + slim, x, y, np.clip(rng.lognormal(math.log(8.0), 0.42, len(x)), 2.2, 19), tones, (0.8, 1.7), 0.08)
+    tall, near = np.clip(rng.lognormal(math.log(7.5), 0.45, len(x)), 2.0, 19) * (0.75 + 0.35 * smooth(-1, 1, gap[ok])), np.hypot(x, y) < 1500
+    for name, kinds, on in (("bank close", close, near), ("bank", broad + slim, ~near)):
+        planted(name, kinds, x[on], y[on], tall[on], tones[on], (0.8, 1.7), 0.08)
     x, y = m.places(300, 4500, 3.2, HALF, 10)
     t = v.look(v.t, x, y)
     ok = (t > 0.8) & (t < 9) & (rng.uniform(size=len(x)) < 0.42 * smooth(-0.6, 1.1, lumps(50, 83, 3)(x, y)))
@@ -273,8 +306,10 @@ if os.environ.get("ONLY") != "land":
     chance = np.where(town > 0.25, np.where(clear > 11, 0.40, 0), chance) + field * 0.012 * smooth(0.6, 1.3, lumps(140, 87, 2)(x, y))
     ok = (rng.uniform(size=len(x)) < chance) & (clear > 10)
     x, y = x[ok], y[ok]
-    tones = dyed(((0.150, 0.075, 0.022), LEMON * 0.85, (0.080, 0.085, 0.024), (0.205, 0.070, 0.022), (0.110, 0.090, 0.032)), (0.2, 0.2, 0.32, 0.10, 0.18), x, y, 97, 40)
-    planted("single", broad + slim, x, y, np.clip(rng.lognormal(math.log(4.6), 0.42, len(x)), 1.5, 12), tones, (0.85, 1.5), 0.05)
+    tones = dyed(((0.120, 0.078, 0.034), LEMON * 0.75, (0.074, 0.080, 0.028), (0.150, 0.074, 0.032), (0.102, 0.090, 0.036)), (0.17, 0.18, 0.40, 0.03, 0.22), x, y, 97, 40)
+    tall, near = np.clip(rng.lognormal(math.log(4.2), 0.55, len(x)), 1.0, 14), np.hypot(x, y) < 1500
+    for name, kinds, on in (("single close", close, near), ("single", broad + slim, ~near)):
+        planted(name, kinds, x[on], y[on], tall[on], tones[on], (0.8, 1.7), 0.09)
 
 # ---- the light
 def wine(asset, to):
@@ -286,7 +321,7 @@ def wine(asset, to):
     os.makedirs(os.path.dirname(file), exist_ok=True)
     photo = cv2.imread(f"{kit.ASSETS}/{asset}/{asset}.hdr", cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[:, ::-1]
     up = np.clip(90 - np.arange(len(photo)) / len(photo) * 180, 0, 90)[:, None, None]
-    low, high = np.array((0.86, 0.66, 1.30), "f4"), np.array((1.18, 0.78, 0.92), "f4")  # blue, green, red
+    low, high = np.array((0.90, 0.70, 1.20), "f4"), np.array((1.12, 0.78, 0.92), "f4")  # blue, green, red
     share = np.exp(-up / 11).astype("f4")
     cv2.imwrite(file, photo * (high * (1 - share) + low * share))
     return to
@@ -294,16 +329,16 @@ def wine(asset, to):
 
 if light == "night":  # some minutes after sunset: it went down far to the left, out of the picture
     SKY = wine("drackenstein_quarry_puresky", "vineyards-dusk")
-    m.photographed(SKY, get("SIDE", 114), get("SUN", 9), get("LAMP", 1.0), (1, 0.50, 0.40), get("AIR", 0.8), shown=get("SHOWN", 0.8), angle=22)
-else:  # half past nine in the morning: the sun in the south-east, over the right shoulder
+    m.photographed(SKY, get("SIDE", 114), get("SUN", 9), get("LAMP", 1.0), (1, 0.50, 0.40), get("AIR", 0.8), shown=get("SHOWN", 0.62), angle=22)
+else:  # a quarter to eleven in the morning: the sun south-east of south, behind the right shoulder
     SKY = "kloofendal_48d_partly_cloudy_puresky"
-    m.photographed(SKY, get("SIDE", -118), get("SUN", 24), get("LAMP", 7.0), (1, 0.89, 0.72), get("AIR", 0.9), angle=0.6)
+    m.photographed(SKY, get("SIDE", -138), get("SUN", 26), get("LAMP", 7.0), (1, 0.90, 0.75), get("AIR", 1.15), angle=0.6)
 if light == "night" and homes:
     lamp = bpy.data.materials.get("glass lit")
     if lamp:
         g = m.Paint("", lamp)
         lit = g.body.inputs["Emission Strength"]
-        g.put(g.sum("MULTIPLY", lit.links[0].from_socket, get("WINDOWS", 5.0)), lit)
+        g.put(g.sum("MULTIPLY", lit.links[0].from_socket, get("WINDOWS", 13.0)), lit)
 
 
 def calm_mirror(asset):
