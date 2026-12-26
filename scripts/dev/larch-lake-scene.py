@@ -5,6 +5,11 @@ than ten metres, are ours. The plants are grown in larch_lake_plants.py.
 
     python scripts/dev/places/assets.py 16k kloofendal_48d_partly_cloudy_puresky industrial_sunset_puresky
     for l in day night; do python scripts/dev/larch-lake-scene.py $l /tmp/$l.exr 2560 1600 192; done
+    python scripts/dev/larch-lake-scene.py mask /tmp/day.exr 2560 1600 1
+    PLACE_DUSK=1 PLACE_QUALITY="86 90" PLACE_MASK=/tmp/day-mask.png python scripts/dev/places/plate.py larch-lake /tmp/day.exr /tmp/night.exr 365 -9.6 27 1 1
+    python scripts/dev/places/sky.py larch-lake kloofendal_48d_partly_cloudy_puresky day --fine --span 128 --way right --glare 5
+    python scripts/dev/places/sky.py larch-lake industrial_sunset_puresky night --fine --span 128 --way right --glare 5
+    python scripts/dev/places/mirror.py larch-lake kloofendal_48d_partly_cloudy_puresky industrial_sunset_puresky --drawn-calm
 """
 import importlib
 import math
@@ -129,6 +134,23 @@ def gold(turn):
     of = np.stack([GREENISH, GREENISH * 0.4 + LEMON * 0.6, LEMON * 0.7 + GOLD * 0.3, GOLD, AMBER, RUST])
     return np.stack([np.interp(turn, stops, of[:, k]) for k in range(3)], -1).astype("f4") * 1.12
 
+
+if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK: black on bare ground and stones, gray (.45) where plants grow, white on water
+    at = {}
+    for part in OpenEXR.File(out).parts:
+        for key, channel in part.channels.items():
+            if "Position" in f"{part.name() or ''}.{key}":
+                at[key[-1]] = channel.pixels.astype("f8")
+    x, y, z = (at[k] for k in "XYZ") if "X" in at else np.moveaxis(channel.pixels.astype("f8"), -1, 0)
+    on = np.abs(x) + np.abs(y) > 1
+    bed, lies, thick = (np.zeros(x.shape) for _ in range(3))
+    bed[on], lies[on] = shape(x[on], y[on])[:2]
+    thick[on] = woods(x[on], y[on])[0]
+    far = np.hypot(x, y)
+    wet = on & (np.abs(z - lies) < 0.25 + far / 9000) & (bed < lies - 0.01)
+    grows = on & ~wet & ((z > bed + 0.5 + far / 9000) | (thick > 0.4))
+    cv2.imwrite(out[:-4] + "-mask.png", (np.where(wet, 1.0, np.minimum(gaussian_filter(np.where(grows, 0.45, 0.0), 0.7), 0.45)) * 255).astype("u1"))
+    sys.exit(print("water", wet.mean().round(3), "plants", grows.mean().round(3)))
 
 # ---- the ground
 START = 540
