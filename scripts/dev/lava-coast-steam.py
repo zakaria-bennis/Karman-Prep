@@ -21,11 +21,11 @@ from numba import njit, prange
 from scipy import fft
 
 WEST, EAST, NEAR, FAR, HIGH = -100.0, 112.0, 205.0, 352.0, 96.0  # metres, as the camera sees them
-WIND = (2.5, 3.6)  # the trade wind, from the east: to the right and away from us
+WIND = (3.3, 2.9)  # the trade wind, from the east south east: to the right and away from us
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
 HOT = 0.12  # the strongest light of the lava that a film can hold
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
-BOX = (0.20, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
+BOX = (0.17, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
 
 
 @njit(parallel=True, fastmath=True)
@@ -128,7 +128,7 @@ def sim(render, folder, cell):
             i0, i1, j0, j1 = np.searchsorted(x, ex - 2 * r), np.searchsorted(x, ex + 2 * r) + 1, np.searchsorted(y, ey - 2 * r), np.searchsorted(y, ey + 2 * r) + 1
             k1 = int(3.5 / cell) + 1
             blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0))
-            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.08 + 1.05 * wide**1.4)).astype("f4")
+            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.06 + 1.05 * wide**1.4)).astype("f4")
             heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.30 + 1.0 * wide)).astype("f4")
         # the sea it boils off is never still, nor is the air in a cloud: turns of 3 to 14 m that live a second or two
         busy = np.clip(steam * 5, 0, 1)
@@ -175,6 +175,7 @@ def sim(render, folder, cell):
             w[1:] -= p[1:] - p[:-1]
             w[0] = 0
         steam[solid] = 0
+        steam *= (0.6 + 0.4 * np.clip((x + 92) / 14, 0, 1))[None, None].astype("f4")  # what an eddy carries out against the wind dries up
         np.clip(steam, 0, None, out=steam)
         if t >= SETTLE:
             m = n - int(SETTLE / STEP)

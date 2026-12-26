@@ -1,5 +1,5 @@
 /* Lava running over the black cliffs of Kilauea's shore into the sea, Hawaii (scripts/dev/lava-coast-scene.py). Wind: the
-   trade wind from the east, 4 m/s, away from us and to the right, where the clouds, the steam and the swell all go. The steam is a
+   trade wind from the east south east, 4 m/s, away from us and to the right, where the clouds, the steam and the swell all go. The steam is a
    simulation of our own, played as a film that holds no colours, only how much of it there is, how sunlit it is and how lit by the
    lava (scripts/dev/lava-coast-steam.py): here it gets its colours and its mirror in the sea. The lava creeps and its glow
    breathes slowly; nothing flashes. */
