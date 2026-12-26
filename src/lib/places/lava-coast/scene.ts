@@ -28,7 +28,7 @@ vec3 steam(vec2 at, float day) {
   vec3 f;
   if (day > .5) f = uFlow.y == 0. ? sheet(uFront, p, 3.) : uFlow.x == 0. ? sheet(uDayA, p, 2.) : mix(sheet(uDayA, p, 2.), sheet(uDayB, p, 2.), uFlow.x);
   else f = uFlow.w == 0. ? sheet(uFront, p, 3.) : uFlow.z == 0. ? sheet(uNightA, p, 3.) : mix(sheet(uNightA, p, 3.), sheet(uNightB, p, 3.), uFlow.z);
-  f.x = smoothstep(.012, 1., f.x) * .97;
+  f.x = smoothstep(.012, .96, f.x); // what is thick hides even the lava
   return f;
 }
 vec3 coloured(vec3 f, float day) {
@@ -107,7 +107,7 @@ vec3 running(vec3 still, vec3 mean, vec2 p) {
     vec2 by = onPicture(vec3(from, -uEye));
     vec3 a = texture(uDay, by).rgb, b = texture(uNight, by).rgb;
     // never a piece of foam, of rock or from beyond the picture
-    much *= smoothstep(.97, 1., mask(by)) * smoothstep(.97, 1., mask(by + vec2(0., .004))) * smoothstep(.97, 1., mask(by - vec2(0., .006))) * smoothstep(.40, .30, dot(a, vec3(.2, .4, .4))) * smoothstep(.0, .02, min(by.x, 1. - by.x)) * smoothstep(1., .985, by.y);
+    much *= smoothstep(.97, 1., mask(by)) * smoothstep(.97, 1., mask(by + vec2(0., .004))) * smoothstep(.97, 1., mask(by - vec2(0., .006))) * smoothstep(.40, .30, dot(a, vec3(.2, .4, .4))) * smoothstep(.0, .10, min(by.x, 1. - by.x)) * smoothstep(1., .985, by.y);
     much = much * much + .0004;
     vec3 c = mix(b * b * uTopNight, a * a * uTopDay, uLight);
     sum += c * much;
@@ -155,7 +155,7 @@ vec3 sea(vec3 light, vec2 at, float water) {
       if (uLight > 0.) { vec3 f = steam(over, 1.); a += (coloured(f, 1.) - vec3(.42, .52, .66)) * f.x / float(DOWN); }
       if (uLight < 1.) { vec3 f = steam(over, 0.); b += (coloured(f, 0.) - vec3(.05, .055, .07)) * f.x / float(DOWN); }
     }
-    float shows = (.16 + .84 * pow(1. - min(down * 1.6, 1.), 5.)) * (1. - .7 * white);
+    float shows = (.16 + .84 * pow(1. - min(down * 1.6, 1.), 5.)) * (1. - .7 * white) * mix(.35, 1., roomy); // hardly any in the strip under the rock
     light += water * shows * smoothstep(AWAY, AWAY - 14., r) * mix(max(b, 0.) * max(.95 + .85 * crest, .06), max(dot(a, vec3(.33)), 0.) * vec3(.34, .39, .42) * (1. + .6 * crest), uLight);
   }
   return max(light, 0.);
