@@ -67,6 +67,7 @@ body:has(.sky) {
 }
 :global(html.intro-on:not(.intro-out, .intro-skip)) body:has(.sky) {
   background-color: #060a18;
+  transition: none;
 }
 /* the hand-off: the sky gives way to the valley's own opening, which starts in the same mist */
 :global(html.intro-out) .sky {

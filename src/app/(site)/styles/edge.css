@@ -35,6 +35,10 @@
   body:has(#ks.lit[data-mode="dark"] > .ft) {
     --edge-foot: #16182b;
   }
+  /* the home page ends over the sea, which is darker */
+  body:has(#ks.lit.page-home > .ft) {
+    --edge-foot: #131529;
+  }
 }
 /* one pixel down for each pixel scrolled */
 @keyframes edge-stay {
