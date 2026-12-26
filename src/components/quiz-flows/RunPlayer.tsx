@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
@@ -164,7 +165,12 @@ export function RunPlayer({
             back={{ href: exitHref, label: "Back" }}
           />
         ) : (
-          <Message title="Getting your questions ready" text="One moment." busy />
+          <Message
+            title="Getting your questions ready"
+            text="One moment."
+            busy
+            feeling="thinking"
+          />
         )}
       </FlowFrame>
     );
@@ -269,7 +275,7 @@ function InstantRun({
 
   function submit(questionId: string, answer: string) {
     if (after || !answer.trim()) return;
-    return void call(() =>
+    return call(() =>
       actionAnswerRunQuestion({
         runId: run.id,
         questionId,
@@ -279,6 +285,7 @@ function InstantRun({
       })
     ).then((saved) => {
       if (!saved) return;
+      if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
       setAfter({ view: saved.view, change: saved.change });
       if (saved.change && run.kind !== "practice-set") onChange(saved.change);
@@ -374,7 +381,6 @@ function TimedRun({
   const router = useRouter();
   const sectionIndex = run.current ?? 0;
   const section = run.sections[sectionIndex];
-  const [index, setIndex] = useState(0);
   const [breakDone, setBreakDone] = useState<string | null>(null);
   // each answer is saved on the server as it is given (kept-answers.ts), one section at a time
   const attemptKey = `${run.id}:${section.key}`;
@@ -390,6 +396,13 @@ function TimedRun({
       }),
     };
   const answers = kept.current.answers;
+  /** A section left part way opens on the first question with no answer yet, not back at its start. */
+  const opensAt = () => {
+    const given = answers.answers();
+    const open = section.questions.findIndex((q) => !given[q.id]);
+    return open < 0 ? section.questions.length - 1 : open;
+  };
+  const [index, setIndex] = useState(opensAt);
   useEffect(() => {
     answers.flush();
     return answers.stop;
@@ -399,8 +412,9 @@ function TimedRun({
   const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
 
   useEffect(() => {
-    setIndex(0);
+    setIndex(opensAt());
     startedAt.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key]);
 
   function finish() {

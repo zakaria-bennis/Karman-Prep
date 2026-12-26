@@ -59,3 +59,21 @@ describe("scoredResult", () => {
     expect(scoredResult(noTotal, at(3))).toBeNull();
   });
 });
+
+it("shows an older result's points in tens, as the SAT moves", () => {
+  const skill = (skillId: string, points: number) => ({
+    skillId,
+    name: skillId,
+    points,
+    missed: 1,
+    total: 2,
+  });
+  const old = {
+    ...full,
+    total: 1530,
+    reading: { ...section, score: 770 },
+    math: { ...section, score: 760 },
+    reinforce: [skill("rw-main-idea", 28), skill("m-circles", 27), skill("m-percentages", 14)],
+  } as unknown as ExamResult;
+  expect(scoredResult(old, at(1))?.reinforce.map((s) => s.points)).toEqual([30, 30, 10]);
+});

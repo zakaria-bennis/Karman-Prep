@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { reviewDailyAnswer } from "@/lib/daily-challenge/server";
+import { CLOSE } from "@/lib/quiz-session";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { awardForAnswer, type AwardPoints } from "@/lib/quiz/points";
@@ -37,6 +38,7 @@ async function reviewAnswer(parsed: z.infer<typeof answerSchema>, studentId: str
     parsed.questionId,
     parsed.answer
   );
+  if (graded.close) return CLOSE;
   let points: AwardPoints = 0;
   if (studentId) {
     const first = await recordChallengeAnswer({

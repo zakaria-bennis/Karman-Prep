@@ -536,7 +536,7 @@ for (const s of [
     const ease = Math.sin(i * 1.7) * 0.6 + Math.cos(i * 0.12) * 1.1;
     const level = Math.max(
       0,
-      Math.min(3, Math.round(1.1 + ease + lift[profile.get(s.id)] + (rnd() - 0.5)))
+      Math.min(4, Math.round(1.1 + ease + lift[profile.get(s.id)] + (rnd() - 0.5)))
     );
     if (level > 0)
       levels.push({

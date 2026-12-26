@@ -11,6 +11,7 @@
  *   weeklySeries  active students and questions per week, for the school page
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { LEVEL_NAMES } from "@/lib/play/mastery";
 import { skill72 } from "@/lib/skills/ids72";
 import { addDays, centralDay } from "@/lib/student/homework-model";
 import { DOMAINS72, target72, type Domain72Levels } from "./skills72";
@@ -133,9 +134,9 @@ export function needOf(
 export interface SkillCell {
   id: string;
   name: string;
-  /** Students at Not started, Learning, Understanding and Proficient. */
-  counts: [number, number, number, number];
-  /** 0 to 3: the class's mean level. */
+  /** Students at each level, Not started to Platinum. */
+  counts: number[];
+  /** 0 to 4: the class's mean level. */
   mean: number;
 }
 
@@ -153,7 +154,7 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
     label: d.label,
     section: d.section,
     skills: d.skills.map((k) => {
-      const counts: [number, number, number, number] = [0, 0, 0, 0];
+      const counts = LEVEL_NAMES.map(() => 0);
       for (const s of students) {
         const level = s.domains
           .find((x) => x.id === d.id)
@@ -161,7 +162,7 @@ export function classMap(students: readonly { domains: readonly Domain72Levels[]
         counts[level ?? 0] += 1;
       }
       const n = students.length;
-      const mean = n ? (counts[1] + counts[2] * 2 + counts[3] * 3) / n : 0;
+      const mean = n ? counts.reduce((sum, c, level) => sum + c * level, 0) / n : 0;
       return { id: k.id, name: k.name, counts, mean };
     }),
   }));
@@ -174,7 +175,7 @@ export interface Suggestion {
   /** Why: the class's recent tries on it, when that is the reason. */
   right: number;
   total: number;
-  /** Students still below Understanding on it. */
+  /** Students still below Silver on it. */
   below: number;
 }
 

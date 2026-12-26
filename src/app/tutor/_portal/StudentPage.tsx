@@ -11,7 +11,7 @@ import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LevelBand } from "@/components/portal-kit/levels";
 import { glass } from "@/components/portal-kit/kit";
-import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { toTeach } from "@/lib/tutor-portal/brief";
@@ -68,7 +68,7 @@ function Skills({ v }: { v: StudentView }) {
                 <ul className={s.gems}>
                   {skills.map((k) => (
                     <li key={k.id}>
-                      <LevelGem level={level(k.name)} size={26} label />
+                      <CardMark level={level(k.name)} size={26} label />
                       {k.name}
                     </li>
                   ))}

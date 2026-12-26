@@ -6,10 +6,11 @@
  *   score      moved up, about the same, went down since the first exam (none before two exams)
  *   practice   days with practice, of the last seven
  *   homework   one piece of homework, done or not
- *   skills     the eight areas, strong to weak, by the way to Proficient on their skills
+ *   skills     the eight areas, strong to weak, by the way to Gold on their skills
  */
 import { outOf, signed } from "@/components/portal-kit/format";
 import { round10 } from "@/app/dashboard/student/_portal/progressData";
+import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { Prediction } from "@/lib/portal/predicted";
 import { classMap } from "./insights";
 import type { ClassAssignment } from "./roster";
@@ -19,7 +20,7 @@ export type By = "score" | "practice" | "homework" | "skills";
 
 /** Under 30 points is the same score: two exams of one student differ that much by chance. */
 const SAME = 30;
-/** Strong, coming along or weak, from 0 to 100 of the way to Proficient. */
+/** Strong, coming along or weak, from 0 to 100 of the way to Gold. */
 const STRONG = 65;
 const WEAK = 35;
 
@@ -34,7 +35,7 @@ export const STRENGTH: Record<Strength, string> = {
 export interface Standing {
   id: string;
   name: string;
-  /** 0 to 100: the way to Proficient. */
+  /** 0 to 100: the way to Gold, where a skill counts as known; Platinum adds nothing here. */
   share: number;
   strength: Strength;
 }
@@ -69,7 +70,8 @@ export interface Glance {
  *  called anything: what nobody has tried yet is not weak. */
 function standing(id: string, name: string, levels: readonly number[]): Standing {
   const n = levels.length;
-  const share = n ? Math.round((levels.reduce((a, b) => a + b, 0) / (n * 3)) * 100) : 0;
+  const toGold = levels.reduce((sum, l) => sum + Math.min(l, STRONG_LEVEL), 0);
+  const share = n ? Math.round((toGold / (n * STRONG_LEVEL)) * 100) : 0;
   const early = levels.filter((l) => l > 0).length * 2 < n || !n;
   return {
     id,

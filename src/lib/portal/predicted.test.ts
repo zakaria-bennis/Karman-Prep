@@ -32,6 +32,7 @@ const progress = (rows: Partial<ScoreRows>) =>
     nowMs: NOW,
     answers: [],
     exams: scoredExams({ ...none, ...rows }),
+    kept: [],
     dailyDays: [],
     challengeDays: [],
     sets: [],

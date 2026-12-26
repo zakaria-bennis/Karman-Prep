@@ -3,15 +3,22 @@
 // name, so the sites that keep a copy of a link's picture fetch the new one).
 import type { Metadata } from "next";
 
-/** The picture a shared link shows, on every page. */
-export const SHARE_PICTURE = {
+export type SharePicture = { url: string; width: number; height: number; alt: string };
+
+/** The picture a shared link shows. The country pages and guides have their own (lib/marketing/search/share.ts). */
+export const SHARE_PICTURE: SharePicture = {
   url: "/site/share-logo.jpg",
   width: 1200,
   height: 630,
   alt: "Karman Prep",
-} as const;
+};
 
-export function pageMeta(path: string, title: string, description: string): Metadata {
+export function pageMeta(
+  path: string,
+  title: string,
+  description: string,
+  picture: SharePicture = SHARE_PICTURE
+): Metadata {
   return {
     title: { absolute: title },
     description,
@@ -22,9 +29,14 @@ export function pageMeta(path: string, title: string, description: string): Meta
       url: path,
       title,
       description,
-      images: [SHARE_PICTURE],
+      images: [picture],
     },
-    twitter: { card: "summary_large_image", title, description, images: [SHARE_PICTURE.url] },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [{ url: picture.url, alt: picture.alt }],
+    },
     /* The site draws its own light and dark. "darkreader-lock" tells the Dark Reader extension to leave
        the page alone, and declaring both colour schemes stops a browser's forced dark mode from
        inverting the painting (founder, 2026-11-11). */

@@ -8,7 +8,6 @@ import { Arrow, Btn } from "@/components/site/parts";
 import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
-import { CONTACT } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { TickCard } from "./bits";
 import PortalTour from "./PortalTour";
@@ -106,10 +105,7 @@ export default function TutorsSections({ start }: { start: string }) {
             </div>
             <p className="au-teach">
               {teach.text}{" "}
-              <a
-                className="more"
-                href={`mailto:${CONTACT.general}?subject=${encodeURIComponent("Tutor application")}`}
-              >
+              <a className="more" href={ROUTES.teach}>
                 {teach.link}
                 <Arrow />
               </a>

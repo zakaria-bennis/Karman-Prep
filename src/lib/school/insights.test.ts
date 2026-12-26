@@ -78,7 +78,7 @@ describe("the class map and the next skill", () => {
       { domains: levelsWith({ [a]: 1 }) },
     ]);
     const cell = map.flatMap((d) => d.skills).find((k) => k.id === a)!;
-    expect(cell.counts).toEqual([0, 1, 0, 1]);
+    expect(cell.counts).toEqual([0, 1, 0, 1, 0]);
     expect(cell.mean).toBe(2);
     expect(map).toHaveLength(8);
     expect(map.flatMap((d) => d.skills)).toHaveLength(72);

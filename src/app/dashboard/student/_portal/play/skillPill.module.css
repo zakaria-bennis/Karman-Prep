@@ -1,0 +1,195 @@
+/* The pill a skill's change plays in (SkillPill.tsx). It keeps its size whatever it says, so nothing under
+   it moves from one skill to the next. */
+.holder {
+  --up: #12834a;
+  --down: #c9302c;
+  position: relative;
+  width: 100%;
+}
+
+:global([data-kp-mode="dark"]) .holder {
+  --up: #3ddc84;
+  --down: #ff7b6c;
+}
+
+.pill.pill {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 18px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  text-align: left;
+  transition:
+    background 0.5s var(--out),
+    box-shadow 0.5s var(--out);
+}
+
+.pill.pill[data-way="up"] {
+  background: color-mix(in srgb, var(--up) 14%, var(--hover));
+}
+
+.pill.pill[data-way="down"] {
+  background: color-mix(in srgb, var(--down) 11%, var(--hover));
+}
+
+.face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 78px;
+  padding: 0 15px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 36px;
+  transform-style: preserve-3d;
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.skill {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+/* the line at the foot takes its room from the words above it */
+.face:has(+ .parts) {
+  padding-bottom: 7px;
+}
+
+/* the level's word, turned over like a counter: up, the new one rises in; down, it drops in */
+.level {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* as wide as the word it ends on, so the double arrow stands right beside it */
+.reel {
+  position: relative;
+  display: grid;
+  overflow: visible clip;
+  height: 22px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.reel > span {
+  white-space: nowrap;
+  grid-area: 1 / 1;
+}
+
+.reel[data-way="up"] {
+  --from: 110%;
+  --to: -110%;
+}
+
+.reel[data-way="down"] {
+  --from: -110%;
+  --to: 110%;
+}
+
+.reel > [data-old] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  animation: leave 0.42s cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+.reel > [data-new] {
+  animation: arrive 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) 0.24s both;
+}
+
+@keyframes leave {
+  from {
+    visibility: visible;
+  }
+
+  to {
+    visibility: visible;
+    transform: translateY(var(--to));
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(var(--from));
+  }
+}
+
+/* one part a skill, along the foot; the one on show fills while it plays */
+.parts {
+  position: absolute;
+  right: 16px;
+  bottom: 7px;
+  left: 16px;
+  display: flex;
+  gap: 4px;
+}
+
+.parts i {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.parts i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink) 74%, transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.parts [data-full]::after,
+.parts [data-now]::after {
+  transform: none;
+}
+
+.parts [data-now]::after {
+  animation: fill linear backwards;
+  animation-duration: inherit;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.pill.pill:hover {
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel > span,
+  .parts [data-now]::after {
+    animation: none;
+  }
+}

@@ -12,7 +12,7 @@ student stands by name in a group. Practice, Homework and Skills move the same n
 - **Moved up** is 30 points or more, **went down** is 30 or more the other way. Less is "about the same": two exams of
   one student differ that much by chance.
 - A student with one exam has no score yet ("1 of 2 exams taken"). A class without scores opens on Practice.
-- **An area** is strong from 65% of the way to Proficient on its skills, weak under 35%, coming along between. Until half
+- **An area** is strong from 65% of the way to Gold on its skills, weak under 35%, coming along between. Until half
   of its skill levels are started it says "Too early to say", not "Weak".
 - **The predicted score** is the student's own: teacher and student read it by one rule (`src/lib/portal/predicted.ts`),
   none before 2 exams, then the latest. The class average holds only students with a score, in tens.

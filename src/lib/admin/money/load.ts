@@ -2,7 +2,8 @@
 // Reads the raw rows for /admin/revenue from Supabase: what the
 // Stripe webhook writes (subscriptions, plan_grants purchases,
 // refunds), plus bookings, schools, the Free count and the MRR
-// snapshots. Server only (service-role client).
+// snapshots. Server only (service-role client). Made-up accounts are
+// left out of all of it (./made-up.ts).
 //
 // Not in Supabase today, so null here: whether a Cohort seat was
 // paid in full or on the deposit plan (see the page's setup note).
@@ -13,6 +14,7 @@ import { NOT_ERASED } from "@/lib/account/erased";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ReadFailed, readAll } from "@/lib/db/read-all";
+import { REAL_SIGN_IN, readMadeUp } from "./made-up";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
 import type { RawBooking, RawSchool, RevenueInput } from "./metrics";
 
@@ -34,7 +36,12 @@ type GrantRow = {
   created_at: string;
   expires_at: string | null;
 };
-type RefundRow = { amount_cents: number; issued_at: string; reason: string | null };
+type RefundRow = {
+  user_id: string | null;
+  amount_cents: number;
+  issued_at: string;
+  reason: string | null;
+};
 type BookingRow = {
   plan_tier: string;
   tutor_id: string;
@@ -64,66 +71,86 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
 
   // Every list is read in full (readAll pages past Supabase's 1,000-row cap) and a failed read throws
   // ReadFailed, so the pages say the money could not be read instead of showing $0.
-  const [subRows, grants, refundRows, bookingRows, snapsRes, schoolRows, seatRows, students] =
-    await Promise.all([
-      readAll<SubRow>((f, t) =>
-        db
-          .from("subscriptions")
-          .select("id, user_id, plan_id, billing_term, status, created_at, canceled_at, trial_end")
-          .order("id")
-          .range(f, t)
-      ),
-      readAll<GrantRow>((f, t) =>
-        db
-          .from("plan_grants")
-          .select("id, user_id, plan_id, source, created_at, expires_at")
-          .is("revoked_at", null)
-          .order("id")
-          .range(f, t)
-      ),
-      readAll<RefundRow>((f, t) =>
-        db.from("refunds").select("id, amount_cents, issued_at, reason").order("id").range(f, t)
-      ),
-      readAll<BookingRow>((f, t) =>
-        db
-          .from("bookings")
-          .select("id, plan_tier, tutor_id, student_id, duration_minutes, scheduled_start, status")
-          .gte("scheduled_start", since)
-          .in("status", ["scheduled", "completed"])
-          .order("id")
-          .range(f, t)
-      ),
+  const [
+    isMadeUp,
+    allSubs,
+    allGrants,
+    allRefunds,
+    allBookings,
+    snapsRes,
+    schoolRows,
+    seatRows,
+    students,
+  ] = await Promise.all([
+    readMadeUp(db),
+    readAll<SubRow>((f, t) =>
       db
-        .from("revenue_snapshots")
-        .select("captured_at, mrr_cents")
-        .order("captured_at", { ascending: false })
-        .limit(400),
-      readAll<SchoolRow>((f, t) =>
-        schoolDb
-          .from("schools")
-          .select("id, name, free_until, billing_status")
-          .order("id")
-          .range(f, t)
-      ),
-      readAll<{ school_id: string }>((f, t) =>
-        schoolDb
-          .from("school_seats")
-          .select("id, school_id")
-          .is("removed_at", null)
-          .order("id")
-          .range(f, t)
-      ),
-      readAll<{ clerk_id: string }>((f, t) =>
-        db
-          .from("users")
-          .select("id, clerk_id")
-          .eq("role", "student")
-          .not(...NOT_ERASED)
-          .order("id")
-          .range(f, t)
-      ),
-    ]);
+        .from("subscriptions")
+        .select("id, user_id, plan_id, billing_term, status, created_at, canceled_at, trial_end")
+        .order("id")
+        .range(f, t)
+    ),
+    readAll<GrantRow>((f, t) =>
+      db
+        .from("plan_grants")
+        .select("id, user_id, plan_id, source, created_at, expires_at")
+        .is("revoked_at", null)
+        .order("id")
+        .range(f, t)
+    ),
+    readAll<RefundRow>((f, t) =>
+      db
+        .from("refunds")
+        .select("id, user_id, amount_cents, issued_at, reason")
+        .order("id")
+        .range(f, t)
+    ),
+    readAll<BookingRow>((f, t) =>
+      db
+        .from("bookings")
+        .select("id, plan_tier, tutor_id, student_id, duration_minutes, scheduled_start, status")
+        .gte("scheduled_start", since)
+        .in("status", ["scheduled", "completed"])
+        .order("id")
+        .range(f, t)
+    ),
+    db
+      .from("revenue_snapshots")
+      .select("captured_at, mrr_cents")
+      .order("captured_at", { ascending: false })
+      .limit(400),
+    readAll<SchoolRow>((f, t) =>
+      schoolDb
+        .from("schools")
+        .select("id, name, free_until, billing_status")
+        .order("id")
+        .range(f, t)
+    ),
+    readAll<{ school_id: string }>((f, t) =>
+      schoolDb
+        .from("school_seats")
+        .select("id, school_id")
+        .is("removed_at", null)
+        .order("id")
+        .range(f, t)
+    ),
+    readAll<{ clerk_id: string }>((f, t) =>
+      db
+        .from("users")
+        .select("id, clerk_id")
+        .eq("role", "student")
+        .like(...REAL_SIGN_IN)
+        .not(...NOT_ERASED)
+        .order("id")
+        .range(f, t)
+    ),
+  ]);
   if (snapsRes.error) throw new ReadFailed(snapsRes.error.message);
+
+  const subRows = allSubs.filter((s) => !isMadeUp(s.user_id));
+  const grants = allGrants.filter((g) => !isMadeUp(g.user_id));
+  const refundRows = allRefunds.filter((r) => !isMadeUp(r.user_id));
+  const bookingRows = allBookings.filter((b) => !isMadeUp(b.student_id) && !isMadeUp(b.tutor_id));
 
   // Names: past-due subscribers (for the dunning list), tutors and booked students.
   const pastDue = subRows.filter((s) => s.status === "past_due").map((s) => s.user_id);

@@ -12,7 +12,7 @@ import ConsentChoice from "@/components/consent/ConsentChoice";
 
 export const metadata = pageMeta(
   ROUTES.cookies,
-  "Karman Prep: Cookie Policy",
+  "Cookie Policy | Karman Prep",
   "The cookies and browser storage karmanprep.com uses: sign-in, your consent choice, counting visits and your display settings. No advertising cookies."
 );
 
@@ -35,6 +35,10 @@ const STORAGE: [string, string][] = [
   ["karman-visit", "A random id for the current visit and when it was last active."],
   ["karman-site-theme", "Your light or dark choice on the website, if you picked one."],
   ["karman-portal-mode", "Your light or dark choice in the portal, copied from your account."],
+  [
+    "karman-apply",
+    "Your answers while you fill in an application to teach, so a refresh doesn't lose them. Gone when you send it or close the tab.",
+  ],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
@@ -66,7 +70,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function CookiesPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="cookies" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Cookie Policy"
         intro={

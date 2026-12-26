@@ -5,12 +5,12 @@ import type { RunView } from "@/lib/assembler/run-types";
 import { SetEnd, SetStart, toneOf, verdictOf } from "./SetScreens";
 
 // the ending is tested as it stands once its stages are over
-vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
 
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("./CoinBurst", () => ({ CoinBurst: () => null }));
 vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 const run = (from: number, to: number, right: number) =>
   ({
@@ -55,7 +55,7 @@ describe("the skill set's screens", () => {
     expect(screen.getByText(/Geometry and Trigonometry/)).toBeTruthy();
     expect(screen.getByText("Questions")).toBeTruthy();
     expect(screen.getByText("13 minutes")).toBeTruthy();
-    expect(screen.getAllByText("Understanding").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Silver").length).toBeGreaterThan(0);
     expect(screen.getByText(/Calculator/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Start/ })).toBeTruthy();
   });
@@ -64,8 +64,8 @@ describe("the skill set's screens", () => {
     render(<SetEnd run={run(2, 3, 6)} exitHref="/learn/math" againHref="/again" />);
     expect(screen.getByLabelText("6 of 8 right")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Another set/ }).getAttribute("href")).toBe("/again");
-    expect(screen.getAllByText("Understanding").length).toBeGreaterThan(0);
-    expect(screen.getByText("Up from Learning")).toBeTruthy();
+    expect(screen.getAllByText("Silver").length).toBeGreaterThan(0);
+    expect(screen.getByText("Up from Bronze")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Strong set" })).toBeTruthy();
     expect(screen.getByText("6:00")).toBeTruthy();
     expect(screen.getByText("0:45")).toBeTruthy();

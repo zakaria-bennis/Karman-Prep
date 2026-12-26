@@ -90,8 +90,14 @@ const isPublicRoute = createRouteMatcher([
   "/private-tutoring",
   "/pricing",
   "/guarantee",
+  "/free-practice-test",
+  "/sat-scores-for-colleges",
+  "/sat-scores/(.*)", // the state pages (src/lib/marketing/search/states)
+  "/sat-prep(.*)", // the country pages (src/lib/marketing/search/countries)
   "/faq",
   "/about",
+  "/teach", // apply to teach at Karman; its uploads are checked by the page's own actions
+  "/contact",
   "/research",
   "/privacy",
   "/terms",
@@ -106,6 +112,7 @@ const isPublicRoute = createRouteMatcher([
   "/blog(.*)",
   "/sitemap.xml",
   "/robots.txt",
+  "/llms.txt",
   "/coming-soon",
   "/auth/sign-in(.*)",
   "/auth/sign-up(.*)",
@@ -124,6 +131,7 @@ const isPublicRoute = createRouteMatcher([
   "/photo",
   "/api/photo",
   "/api/calendar/feed/(.*)",
+  "/api/lessons/film/(.*)", // the signed pass in the address opens it (src/lib/lessons/film-door.ts)
 ]);
 
 const LAUNCHED = process.env.NEXT_PUBLIC_KARMAN_LAUNCHED === "true";
@@ -154,6 +162,7 @@ export const CLERK_SKIP_PATHS: readonly string[] = [
   "/photo", // opened by scanning a code: no account, so no sign-in handshake on the way
   "/robots.txt",
   "/sitemap.xml",
+  "/llms.txt",
 ].filter((page) => !PAGES_WITH_ACCOUNT.includes(page));
 
 const isMarketingPage = createRouteMatcher([...CLERK_SKIP_PATHS]);

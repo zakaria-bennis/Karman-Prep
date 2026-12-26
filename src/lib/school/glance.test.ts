@@ -16,6 +16,7 @@ import {
   type Glance,
   type GlanceStudent,
 } from "./glance";
+import type { Level72 } from "@/lib/play/types";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
 
 const student = (name: string, over: Partial<GlanceStudent> = {}): GlanceStudent => ({
@@ -42,7 +43,7 @@ const glance = (students: GlanceStudent[], over: Partial<Glance> = {}): Glance =
   work: null,
   ...over,
 });
-const levels = (at: (area: number, skill: number) => 0 | 1 | 2 | 3): Domain72Levels[] =>
+const levels = (at: (area: number, skill: number) => Level72): Domain72Levels[] =>
   DOMAINS72.map((d, i) => ({
     ...d,
     skills: d.skills.map((k, j) => ({ ...k, level: at(i, j) })),
@@ -164,13 +165,21 @@ describe("practice and homework", () => {
 });
 
 describe("skills", () => {
-  it("are strong, coming along or weak by the way to Proficient", () => {
+  it("are strong, coming along or weak by the way to Gold", () => {
     const areas = areasOf([{ domains: levels((i) => (i === 0 ? 3 : i === 1 ? 2 : 1)) }]);
     expect(areas.map((a) => a.strength).slice(0, 3)).toEqual(["strong", "strong", "weak"]);
     expect(areas).toHaveLength(DOMAINS72.length);
     const of = glance([], { areas });
     expect(said(of, "skills").head).toBe(`Strong in 2 of ${DOMAINS72.length} areas`);
     expect(endsOf(areas)?.strongest).toBe(DOMAINS72[0].label);
+  });
+
+  it("are as strong at Gold as at Platinum, which never hides a weak half", () => {
+    const [gold] = areasOf([{ domains: levels(() => 3) }]);
+    const [top] = areasOf([{ domains: levels(() => 4) }]);
+    expect([gold.share, top.share]).toEqual([100, 100]);
+    const half = areasOf([{ domains: levels(() => 4) }, { domains: levels(() => 0) }]);
+    expect(half[0].share).toBe(50);
   });
 
   it("are never called weak before half of them are started", () => {
@@ -182,7 +191,7 @@ describe("skills", () => {
   });
 
   it("say every area when all are alike, and no strongest among equals", () => {
-    const all = (level: 1 | 2 | 3) => areasOf([{ domains: levels(() => level) }]);
+    const all = (level: Level72) => areasOf([{ domains: levels(() => level) }]);
     expect(said(glance([], { areas: all(3) }), "skills").head).toBe(
       `Strong in all ${DOMAINS72.length} areas`
     );

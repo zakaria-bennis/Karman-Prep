@@ -12,6 +12,13 @@ import {
   type CatalogSession,
   type CatalogSessionStore,
 } from "./session";
+import { isClose, type CloseAnswer } from "@/lib/quiz-session";
+
+/** The answer as graded: a test whose answer was handed back as close fails here. */
+function graded<T>(answer: T): Exclude<T, CloseAnswer> {
+  if (isClose(answer)) throw new Error("handed back as close");
+  return answer as Exclude<T, CloseAnswer>;
+}
 
 const ids = [
   "00000000-0000-4000-8000-000000000001",
@@ -177,13 +184,17 @@ describe("canonical practice session", () => {
       /correct_answer|correctAnswer|explanation_text|reviewedNumericAnswers/
     );
     expect((await service.start(startInput, "student-1")).id).toBe(started.id);
-    const first = await service.submit(
-      { sessionId: started.id, questionId: ids[0], answer: "B", responseTimeSeconds: 3 },
-      "student-1"
+    const first = graded(
+      await service.submit(
+        { sessionId: started.id, questionId: ids[0], answer: "B", responseTimeSeconds: 3 },
+        "student-1"
+      )
     );
-    const repeat = await service.submit(
-      { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 5 },
-      "student-1"
+    const repeat = graded(
+      await service.submit(
+        { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 5 },
+        "student-1"
+      )
     );
     expect(repeat).toEqual(first);
     expect(first.isCorrect).toBe(false);
@@ -217,9 +228,11 @@ describe("canonical practice session", () => {
     expect(fetchPoolWithEvidence).toHaveBeenCalledTimes(1);
     expect(fetchPoolWithEvidence.mock.calls[0][1]).toBeUndefined();
     fetchPoolWithEvidence.mockClear();
-    const first = await quick.submit(
-      { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 3 },
-      "student-1"
+    const first = graded(
+      await quick.submit(
+        { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 3 },
+        "student-1"
+      )
     );
     expect(fetchPoolWithEvidence).toHaveBeenCalledTimes(1);
     expect(fetchPoolWithEvidence.mock.calls[0][1]).toEqual(ids.slice(0, 2));
@@ -228,9 +241,11 @@ describe("canonical practice session", () => {
     expect(first.session).toEqual(await quick.resume(started.id, "student-1"));
     expect(first.session.question?.id).toBe(ids[1]);
     expect(JSON.stringify(first.session)).not.toMatch(/correctAnswer|reviewedNumericAnswers/);
-    const last = await quick.submit(
-      { sessionId: started.id, questionId: ids[1], answer: "B", responseTimeSeconds: 3 },
-      "student-1"
+    const last = graded(
+      await quick.submit(
+        { sessionId: started.id, questionId: ids[1], answer: "B", responseTimeSeconds: 3 },
+        "student-1"
+      )
     );
     // the set is done: no question, not yet completed, so the quiz completes it next
     expect(last.session.question).toBeNull();
@@ -421,14 +436,33 @@ describe("canonical practice session", () => {
     expect(served.size).toBe(25);
   });
 
+  it("hands back an answer that is right but typed as a mixed number or cut short, keeping nothing", async () => {
+    const one = fixture(0, true);
+    Object.assign(one.question, { correct_answer: "7/3", reviewed_numeric_answers: ["7/3"] });
+    one.evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(one.question);
+    const { service, writes } = harness([one]);
+    const started = await service.start({ ...startInput, minimumDifficulty: 1 }, "student-1");
+    const send = (answer: string) =>
+      service.submit(
+        { sessionId: started.id, questionId: questionId(0), answer, responseTimeSeconds: 3 },
+        "student-1"
+      );
+    for (const close of ["2.33", "2 1/3", "21/3"])
+      expect(await send(close)).toEqual({ close: true });
+    expect(writes()).toBe(0);
+    expect(graded(await send("2.333")).isCorrect).toBe(true);
+    expect(writes()).toBe(1);
+  });
   it("accepts reviewed numeric equivalents and retains an old session when a new question joins", async () => {
     const { service, setItems } = harness([fixture(0, true)]);
     const started = await service.start(startInput, "student-1");
     setItems([fixture(0, true), fixture(1)]);
     expect((await service.resume(started.id, "student-1")).total).toBe(1);
-    const result = await service.submit(
-      { sessionId: started.id, questionId: ids[0], answer: "0.5", responseTimeSeconds: 2 },
-      "student-1"
+    const result = graded(
+      await service.submit(
+        { sessionId: started.id, questionId: ids[0], answer: "0.5", responseTimeSeconds: 2 },
+        "student-1"
+      )
     );
     expect(result.isCorrect).toBe(true);
   });
@@ -483,9 +517,11 @@ describe("canonical practice session", () => {
       { sessionId: started.id, questionId: ids[0], answer: "B", responseTimeSeconds: 3 },
       "student-1"
     );
-    const second = await service.submit(
-      { sessionId: started.id, questionId: ids[1], answer: "A", responseTimeSeconds: 4 },
-      "student-1"
+    const second = graded(
+      await service.submit(
+        { sessionId: started.id, questionId: ids[1], answer: "A", responseTimeSeconds: 4 },
+        "student-1"
+      )
     );
     expect(award).toHaveBeenLastCalledWith(
       expect.objectContaining({

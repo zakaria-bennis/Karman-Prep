@@ -8,6 +8,7 @@
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
+import { streaks } from "@/lib/student/streak";
 import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { examDays, predictionOf, type ScoredExam } from "./predicted";
@@ -29,6 +30,8 @@ export interface ProgressInput {
   /** Full-length exams and diagnostics that gave a predicted score. `right` and `asked` are added to
    *  the day only for an exam whose answers are not in `counted` (an old run or a diagnostic). */
   exams: readonly ScoredExam[];
+  /** The days that count for the streak (src/lib/student/kept-days.ts). */
+  kept: readonly string[];
   /** Days (YYYY-MM-DD) with a finished Daily 10. */
   dailyDays: readonly string[];
   /** Days with a challenge question answered. */
@@ -39,9 +42,9 @@ export interface ProgressInput {
   bursts: readonly string[];
   /** The test date the student entered (YYYY-MM-DD), if any. */
   testDate: string | null;
-  /** Proficient skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
+  /** Platinum skills (of the 72) from the answers up to a moment; the last day uses `proficientNow`. */
   proficientAt: (answers: readonly ProgressAnswer[], atMs: number) => number;
-  /** Proficient skills today, as the Library counts them. */
+  /** Platinum skills today, as the Library counts them. */
   proficientNow: number;
 }
 
@@ -131,7 +134,7 @@ export function buildStudent(input: ProgressInput): Student {
     l.correct += e.right ?? 0;
   }
 
-  // Proficient skills at the end of each day, worked out again only on days with answers
+  // Platinum skills at the end of each day, worked out again only on days with answers
   let upTo = 0;
   let count = 0;
   for (const l of log) {
@@ -152,6 +155,7 @@ export function buildStudent(input: ProgressInput): Student {
     // the day this record counts to, read for this request: the portal dates every day of the log
     // from it (progressData.ts todayOf), so the server's page and the browser agree
     today,
+    streak: streaks(input.kept, today),
     exams: examList,
     // a prediction needs two exams (predicted.ts); until then there is none to show
     now: predictionOf(exams, input.nowMs).now ?? 0,

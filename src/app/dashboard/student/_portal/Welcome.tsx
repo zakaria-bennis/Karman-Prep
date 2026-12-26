@@ -2,7 +2,7 @@
 
 // The welcome a new student sees once (student_settings.welcomed_at), the first time the portal opens:
 // after paying (/checkout/done sends them here with ?welcome=1) or after making a free account. Their
-// character says hello by name, one line says what their plan opens, and, if they have not given it
+// character says hello by name (Karman with a hop and a wave of his ear), one line says what their plan opens, and, if they have not given it
 // yet, they pick the month of their SAT (founder, 2026-11-14: ask the SAT month, not the day; SAT
 // only). One press and they are in: tapping a month is that press (founder, 2026-11-25: no Continue
 // after a choice; the month pops, then the portal opens), and "Let's go" shows only when there is nothing
@@ -137,7 +137,7 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
         aria-labelledby="welcome-title"
       >
         <div className={styles.buddy} data-in>
-          <Buddy size={small ? 84 : 124} cheer={paid ? 1 : 0} />
+          <Buddy size={small ? 124 : 150} cheer={paid ? 1 : 0} feeling="glad" />
         </div>
         <h2 id="welcome-title" data-in>
           {name ? `Welcome, ${name}` : "Welcome to Karman"}

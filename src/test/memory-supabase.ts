@@ -58,6 +58,12 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "question_id",
     remote: "id",
   },
+  "exam_sittings.exam_responses": {
+    table: "exam_responses",
+    many: true,
+    local: "id",
+    remote: "sitting_id",
+  },
   "exam_responses.exam_sittings": {
     table: "exam_sittings",
     many: false,
@@ -82,6 +88,8 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "student_id",
     remote: "student_id",
   },
+  "lesson_progress.users": { table: "users", many: false, local: "user_id", remote: "id" },
+  "study_plan_days.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "integrity_dismissals.users": {
     table: "users",
     many: false,

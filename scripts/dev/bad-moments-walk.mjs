@@ -84,8 +84,8 @@ for (const [device, { who, context }] of Object.entries(DEVICES)) {
     }
     return false;
   };
-  // today's challenge opens from its card or, once the card was seen, from its banner
-  const startChallenge = () => press("Take it on", "Start the challenge question");
+  // today's challenge opens from its card
+  const startChallenge = () => press("Start the challenge question");
 
   try {
     // 1. the portal, with the offline page kept on the device

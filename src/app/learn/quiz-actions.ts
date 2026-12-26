@@ -27,7 +27,13 @@ import type {
   QuestionResponse,
 } from "@/types/quiz";
 import { toStudentQuizQuestion, toStudentQuizReview } from "@/lib/student-quiz-payload";
-import { evaluateQuizAnswer, prepareQuizSession } from "@/lib/quiz-session";
+import {
+  CLOSE,
+  evaluateQuizAnswer,
+  isCloseAnswer,
+  prepareQuizSession,
+  type CloseAnswer,
+} from "@/lib/quiz-session";
 import type { Subject } from "@/data/curriculum";
 import {
   quizNodeIdSchema,
@@ -97,7 +103,7 @@ export async function actionRecordResponse(input: {
    *  string (e.g. "42", "1/2") for SAT math grid-ins. */
   student_answer: string;
   response_time_seconds: number;
-}): Promise<StudentQuizReview | PlanLimitResult> {
+}): Promise<StudentQuizReview | CloseAnswer | PlanLimitResult> {
   return withPlanLimit(() => recordResponse(input));
 }
 
@@ -106,7 +112,7 @@ async function recordResponse(input: {
   question_id: string;
   student_answer: string;
   response_time_seconds: number;
-}): Promise<StudentQuizReview> {
+}): Promise<StudentQuizReview | CloseAnswer> {
   const { userId } = await safeAuth();
   if (!userId) throw new Error("Not authenticated");
   input = recordQuizResponseSchema.parse(input);
@@ -120,6 +126,8 @@ async function recordResponse(input: {
     const plan = prepareQuizSession(questions, responses);
     if (plan.next?.id !== input.question_id) throw new Error("Question is not next in this quiz");
     await assertQuestionsLeft(userId);
+    // right, but not as the SAT takes it: nothing is kept, and the student types it again
+    if (isCloseAnswer(input.student_answer, question)) return CLOSE;
   }
   const stored = await recordQuestionResponse({
     ...input,

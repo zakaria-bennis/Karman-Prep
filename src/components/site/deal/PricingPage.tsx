@@ -10,12 +10,15 @@ export default function PricingPage({
   headline,
   start,
   top,
+  after,
   ...plans
 }: PriceProps & {
   /** Where to open (/billing): which side, and one plan's term already picked. */
   start?: { side: "self" | "tutor"; plan?: string | null; term?: number };
   /** Shown between the headline and the switch (/billing: the plan the account already has). */
   top?: ReactNode;
+  /** Shown under the cards (/pricing: a question to try, and the pages for students abroad). */
+  after?: ReactNode;
 }) {
   return (
     <section className="pg-hero pz" id="top">
@@ -24,6 +27,7 @@ export default function PricingPage({
         <h1>{headline}</h1>
         {top}
         <PlanCards {...plans} start={start} />
+        {after}
       </div>
     </section>
   );
