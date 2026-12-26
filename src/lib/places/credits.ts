@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, Puglia, Mount Fuji, Bolivia, South Africa, Kilimanjaro, Queensland and western Washington",
+    land: "Serbia, Puglia, Mount Fuji, Bolivia, South Africa, Kilimanjaro, Queensland, Socotra and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -243,6 +243,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The tea hills",
     where: "Munnar, Kerala, India. The tea, the trees and the houses are made in code",
     survey: "glo30",
+    also: ["sentinel"],
+  },
+  "dragon-trees": {
+    name: "The dragon trees",
+    where: "The plateau of Firmihin, Socotra, Yemen. The trees are grown in code",
+    survey: "srtm",
     also: ["sentinel"],
   },
   "tulip-fields": {
