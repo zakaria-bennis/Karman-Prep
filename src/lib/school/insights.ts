@@ -69,8 +69,6 @@ export interface Stuck {
   name: string;
   right: number;
   total: number;
-  /** The latest tries on it, right or missed, the newest last (at most ten). */
-  tries: boolean[];
 }
 
 /** Tries on each of the 72 since a time: right and total. */
@@ -110,17 +108,9 @@ export function stuckOn(
         name: skill72(skillId)?.name ?? skillId,
         right: t.right,
         total: t.total,
-        tries: [],
       };
     }
   }
-  if (!best) return null;
-  const since = now.getTime() - days * DAY;
-  best.tries = answers
-    .filter((a) => Date.parse(a.at) >= since && skillOfAnswer(a) === best!.skillId)
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .slice(-10)
-    .map((a) => a.correct);
   return best;
 }
 

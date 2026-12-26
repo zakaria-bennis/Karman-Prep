@@ -1,0 +1,201 @@
+// One class at a glance: who stands in which group and in what order, and a headline that is true and
+// kind whatever happened.
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+import {
+  areasOf,
+  averageOf,
+  endsOf,
+  groupsOf,
+  homeworkShown,
+  said,
+  scoreOf,
+  type By,
+  type Glance,
+  type GlanceStudent,
+} from "./glance";
+import { DOMAINS72, type Domain72Levels } from "./skills72";
+
+const student = (name: string, over: Partial<GlanceStudent> = {}): GlanceStudent => ({
+  seatId: name,
+  name,
+  score: null,
+  taken: 0,
+  days: 0,
+  homework: null,
+  ...over,
+});
+const by = (name: string, change: number, now = 1200) =>
+  student(name, { score: { now, change }, taken: 2 });
+const glance = (students: GlanceStudent[], over: Partial<Glance> = {}): Glance => ({
+  students,
+  average: averageOf(
+    students.map((x) => ({
+      taken: x.taken,
+      now: x.score?.now ?? null,
+      first: x.score ? x.score.now - x.score.change : null,
+    }))
+  ),
+  areas: [],
+  work: null,
+  ...over,
+});
+const levels = (at: (area: number, skill: number) => 0 | 1 | 2 | 3): Domain72Levels[] =>
+  DOMAINS72.map((d, i) => ({
+    ...d,
+    skills: d.skills.map((k, j) => ({ ...k, level: at(i, j) })),
+  }));
+const stand = (of: Glance, q: By) =>
+  Object.fromEntries(groupsOf(of, q).map((g) => [g.name, g.pieces.map((p) => p.name)]));
+
+describe("the score", () => {
+  it("is in tens, and so is the change", () => {
+    expect(scoreOf({ taken: 2, now: 1184, first: 1096 })).toEqual({ now: 1180, change: 80 });
+    expect(scoreOf({ taken: 1, now: null, first: null })).toBeNull();
+    const average = averageOf([
+      { taken: 2, now: 1180, first: 1100 },
+      { taken: 3, now: 1210, first: 1150 },
+      { taken: 1, now: null, first: null },
+    ]);
+    // 1195 and 1125, each to the ten: the two numbers shown always differ by the change shown
+    expect(average).toEqual({ now: 1200, change: 70 });
+    expect(averageOf([])).toBeNull();
+  });
+
+  it("puts the largest rise first, and among those who fell the largest fall", () => {
+    const of = glance([
+      by("up30", 30),
+      by("up90", 90),
+      by("same20", 20),
+      by("same-20", -20),
+      by("down30", -30),
+      by("down50", -50),
+      by("down40", -40),
+      student("none"),
+      student("one", { taken: 1 }),
+    ]);
+    expect(stand(of, "score")).toEqual({
+      "Moved up": ["up90", "up30"],
+      "About the same": ["same20", "same-20"],
+      "Went down": ["down50", "down40", "down30"],
+      "No score yet": ["one", "none"],
+    });
+    expect(groupsOf(of, "score")[2].pieces[0].says).toBe("−50");
+    expect(groupsOf(of, "score")[3].pieces.map((p) => p.says)).toEqual(["1 exam", "No exam"]);
+  });
+
+  it.each([
+    [[by("a", 90), by("b", 0), by("c", -40)], "1 of 3 students moved up"],
+    [[by("a", 90), by("b", 40), by("c", 30)], "All 3 students moved up"],
+    [[by("a", 90), by("b", 40)], "Both students moved up"],
+    [[by("a", 90)], "1 student moved up"],
+    [[by("a", 20), by("b", -20)], "Scores are holding steady"],
+    [[by("a", 0), by("b", -60)], "No one has moved up yet"],
+    [[student("a", { taken: 1 }), student("b")], "No scores yet"],
+  ])("says what is true, and kindly (%#)", (students, head) => {
+    expect(said(glance(students), "score").head).toBe(head);
+  });
+
+  it("says the average with its change, and one student's score as theirs", () => {
+    expect(said(glance([by("a", 90, 1200), by("b", 50, 1100)]), "score").line).toBe(
+      "Average predicted score 1150, +70 since the first exam."
+    );
+    expect(said(glance([by("a", 0, 1200)]), "score").line).toBe(
+      "Predicted score 1200, the same as at the first exam."
+    );
+  });
+});
+
+describe("practice and homework", () => {
+  const of = glance(
+    [
+      student("six", { days: 6, homework: true }),
+      student("four", { days: 4, homework: false }),
+      student("one", { days: 1, homework: false }),
+      student("none", { homework: null }),
+    ],
+    { work: { title: "Linear functions", due: "due tomorrow" } }
+  );
+  it("groups by the days of the last seven", () => {
+    expect(stand(of, "practice")).toEqual({
+      "4 days or more": ["six", "four"],
+      "1 to 3 days": ["one"],
+      "Not this week": ["none"],
+    });
+    expect(said(of, "practice").head).toBe("3 of 4 students practiced");
+    expect(said(glance([student("a")]), "practice").head).toBe("No practice this week");
+  });
+
+  it("leaves out who the homework was not for", () => {
+    expect(stand(of, "homework")).toEqual({ Done: ["six"], "Not done": ["four", "one"] });
+    expect(said(of, "homework")).toEqual({
+      head: "1 of 3 students did the homework",
+      line: "Linear functions, due tomorrow.",
+    });
+  });
+
+  it("never opens with a zero", () => {
+    const undone = { ...of, students: [student("a", { homework: false })] };
+    expect(said(undone, "homework").head).toBe("No one has done the homework yet");
+    expect(said({ ...of, work: null }, "homework").head).toBe("No homework yet");
+  });
+
+  it("speaks of the class's homework that is due next, else the last one", () => {
+    const a = (due_on: string, of = 9, few = false) => ({
+      due_on,
+      of,
+      student_user_ids: few ? ["u1"] : null,
+    });
+    const today = "2026-12-18";
+    const [past, soon, later, sent] = [
+      a("2026-12-10"),
+      a("2026-12-19"),
+      a("2026-12-28"),
+      a("2026-12-18", 1, true),
+    ];
+    expect(homeworkShown([later, past, soon, sent], today)).toBe(soon);
+    expect(homeworkShown([a("2026-12-01"), past, sent], today)).toBe(past);
+    expect(homeworkShown([sent], today)).toBe(sent);
+    expect(homeworkShown([a("2026-12-19", 0)], today)).toBeNull();
+    expect(homeworkShown([], today)).toBeNull();
+  });
+});
+
+describe("skills", () => {
+  it("are strong, coming along or weak by the way to Proficient", () => {
+    const areas = areasOf([{ domains: levels((i) => (i === 0 ? 3 : i === 1 ? 2 : 1)) }]);
+    expect(areas.map((a) => a.strength).slice(0, 3)).toEqual(["strong", "strong", "weak"]);
+    expect(areas).toHaveLength(DOMAINS72.length);
+    const of = glance([], { areas });
+    expect(said(of, "skills").head).toBe(`Strong in 2 of ${DOMAINS72.length} areas`);
+    expect(endsOf(areas)?.strongest).toBe(DOMAINS72[0].label);
+  });
+
+  it("are never called weak before half of them are started", () => {
+    const areas = areasOf([{ domains: levels((_, j) => (j === 0 ? 1 : 0)) }]);
+    expect(new Set(areas.map((a) => a.strength))).toEqual(new Set(["early"]));
+    expect(said(glance([], { areas }), "skills").head).toBe("Skills are just starting");
+    expect(stand(glance([], { areas }), "skills")).toHaveProperty("Too early to say");
+    expect(endsOf(areas)).toBeNull();
+  });
+
+  it("say every area when all are alike, and no strongest among equals", () => {
+    const all = (level: 1 | 2 | 3) => areasOf([{ domains: levels(() => level) }]);
+    expect(said(glance([], { areas: all(3) }), "skills").head).toBe(
+      `Strong in all ${DOMAINS72.length} areas`
+    );
+    expect(said(glance([], { areas: all(1) }), "skills").head).toBe("No strong area yet");
+    expect(endsOf(all(2))).toBeNull();
+  });
+
+  it("open on the weakest skill first", () => {
+    const [first] = areasOf([
+      { domains: levels((_, j) => (j === 1 ? 1 : 3)) },
+      { domains: levels((_, j) => (j === 1 ? 1 : 3)) },
+    ]);
+    expect(first.skills[0].id).toBe(DOMAINS72[0].skills[1].id);
+    expect(first.skills[0].strength).toBe("weak");
+  });
+});

@@ -8,9 +8,12 @@
  *                   dev_seed_riverton_teacher_2  Nadia Brooks: Junior Seminar (9), a long name (3)
  *                   dev_seed_riverton_teacher_3  Omar Reyes: Morning Group (6), all missing one skill
  *                   dev_seed_riverton_teacher_4  Ines Moreau: Period 7 (8), joined today, nothing practiced
+ *                   dev_seed_riverton_teacher_5  Grace Liu: Period 1 (35), One to One (1), Period 3 (0)
  *                   After-school SAT             no teacher and no students yet
  *   On Today: Period 5 shares a mistake on its homework, Period 2 has no single lesson and one
  *   student who is slipping, the Morning Group has a lesson without homework.
+ *   On a class's page: Period 2 has scores that rose and fell and a student who left; in Period 5 nobody
+ *   moved up; in the Morning Group everyone did; Period 7 is new.
  *   Oakdale         dev_seed_oakdale_teacher     Sam Whitfield, one class of 4: the wall between schools
  *   Newbridge       dev_seed_newbridge_admin     a new school with nothing in it
  *
@@ -95,6 +98,7 @@ const nadia = person("dev_seed_riverton_teacher_2", "Nadia", "Brooks", "tutor");
 const sam = person("dev_seed_oakdale_teacher", "Sam", "Whitfield", "tutor");
 const omar = person("dev_seed_riverton_teacher_3", "Omar", "Reyes", "tutor");
 const ines = person("dev_seed_riverton_teacher_4", "Ines", "Moreau", "tutor");
+const grace = person("dev_seed_riverton_teacher_5", "Grace", "Liu", "tutor");
 const joan = person("dev_seed_newbridge_admin", "Joan", "Pike", "tutor");
 
 const names = (list) =>
@@ -182,6 +186,13 @@ const period7 = students([
   "Maya Quist",
   "Nils Berg",
 ]);
+const period1 = students(
+  "Ada Bo Cy Di Ed Flo Gil Hal Ida Jo Kai Lou Mae Ned Oz Pia Ray Sue Ty Una Val Wes Xia Yan Zed Abe Bea Cal Dee Eve Fay Gus Hew Ivy Jan"
+    .split(" ")
+    .map((first, i) => `${first} ${["Archer", "Bellweather", "Castellanos", "Dunn"][i % 4]}`)
+);
+const alone = students(["Nico Park"]);
+const left = students(["Wren Hollis"]);
 
 // ---- schools and classes -------------------------------------------------------------------------
 const RIVERTON = id(2, 1);
@@ -198,6 +209,7 @@ const members = [
   { school_id: RIVERTON, user_id: nadia.id, role: "teacher" },
   { school_id: RIVERTON, user_id: omar.id, role: "teacher" },
   { school_id: RIVERTON, user_id: ines.id, role: "teacher" },
+  { school_id: RIVERTON, user_id: grace.id, role: "teacher" },
   { school_id: OAKDALE, user_id: sam.id, role: "admin" },
   { school_id: NEWBRIDGE, user_id: joan.id, role: "admin" },
 ];
@@ -227,7 +239,10 @@ const AFTER = cls(5, RIVERTON, null, "After-school SAT", "RVAFTR", []);
 const OAK = cls(6, OAKDALE, sam, "Oakdale Period 1", "QAKDP2", oakdale);
 const MORNING = cls(7, RIVERTON, omar, "Morning Group", "RVMRNG", morning);
 const P7 = cls(8, RIVERTON, ines, "Period 7 SAT Prep", "RVP7QX", period7);
-const classes = [P2, P5, JS, LONG, AFTER, OAK, MORNING, P7];
+const P1 = cls(9, RIVERTON, grace, "Period 1 SAT Prep", "RVP3QX", period1);
+const ONE = cls(10, RIVERTON, grace, "One to One", "RVQNEX", alone);
+const P3 = cls(11, RIVERTON, grace, "Period 3 SAT Prep", "RVP4QX", []);
+const classes = [P2, P5, JS, LONG, AFTER, OAK, MORNING, P7, P1, ONE, P3];
 
 // ---- work ----------------------------------------------------------------------------------------
 const tags = await must(
@@ -366,6 +381,41 @@ morning.forEach((s, i) => {
   set(s, SLOPE, 3, i < 4 ? 0.2 : 0.9);
 });
 period7.forEach((s) => profile.set(s.id, "new"));
+[...period1, ...alone, ...left].forEach((s, i) => {
+  profile.set(s.id, kinds[(i * 3) % kinds.length]);
+  for (let d = i % 9; d < 12; d += 3) set(s, SOLVE, d + 0.1, 0.8);
+});
+
+// ---- scores: older full tests, which count in a predicted score as the exams from the forms do ----
+const scored = (student, ...tests) =>
+  tests.forEach(([daysAgo, total]) => {
+    const n = runs.length + 1;
+    const math = Math.round((total * 0.51) / 10) * 10;
+    runs.push({
+      id: id(4, n),
+      student_id: student.clerk_id,
+      kind: "full-test",
+      run_key: `school-seed-${n}`,
+      scope: "full-test",
+      form: { title: "Practice test" },
+      snapshots: [frozen(bySkill.get(LINEAR)[0])],
+      started_at: ago(daysAgo, 140),
+      completed_at: ago(daysAgo),
+      result: { right: 60, total: 90, predicted: { total, math, reading: total - math } },
+    });
+  });
+const CHANGES = [130, 100, 130, 10, 100, 10, 130, 80, 110, -50, 150, 70, 130, 90, 80, 90, -40, 140];
+period2.slice(6).forEach((s, i) => {
+  if (i === 16) return; // no exam at all
+  const first = 900 + ((i * 70) % 420);
+  if (i === 12) return scored(s, [20, first]);
+  scored(s, [50, first], [22, first + 20], [6, first + CHANGES[i]]);
+});
+period5.forEach((s, i) => scored(s, [80, 1100 + i * 10], [3, 1100 + i * 10 - (i % 3) * 20]));
+morning.forEach((s, i) => scored(s, [45, 1000 + i * 40], [4, 1060 + i * 50]));
+period1.forEach((s, i) => scored(s, [48, 980 + i * 10], [5, 980 + i * 10 + ((i * 50) % 170) - 50]));
+scored(alone[0], [40, 1150], [4, 1210]);
+scored(left[0], [40, 800], [4, 1500]);
 
 // ---- homework ------------------------------------------------------------------------------------
 const work = [];
@@ -471,10 +521,19 @@ const { SKILL_IDS } = await (async () => {
 })();
 const levels = [];
 const lift = { strong: 1.25, steady: 0.5, stuck: 0.05, quiet: 0.1, new: -9 };
-for (const s of [...period2, ...period5, ...seminar, ...longClass, ...oakdale])
+for (const s of [
+  ...period2,
+  ...period5,
+  ...seminar,
+  ...longClass,
+  ...oakdale,
+  ...morning,
+  ...period1,
+  ...alone,
+])
   SKILL_IDS.forEach((skill, i) => {
     // every skill has its own ease, so a class has clear strong and weak places
-    const ease = Math.sin(i * 1.7) * 0.8 + Math.cos(i * 0.45) * 0.5;
+    const ease = Math.sin(i * 1.7) * 0.6 + Math.cos(i * 0.12) * 1.1;
     const level = Math.max(
       0,
       Math.min(3, Math.round(1.1 + ease + lift[profile.get(s.id)] + (rnd() - 0.5)))
@@ -528,6 +587,17 @@ await insert(
     }))
   )
 );
+await insert("school_seats", [
+  {
+    id: id(7, 9999),
+    school_id: RIVERTON,
+    class_id: P2.row.id,
+    student_user_id: left[0].id,
+    joined_at: ago(58),
+    removed_at: ago(3),
+    removed_by_user_id: tom.id,
+  },
+]);
 await insert("school_assignments", work);
 await insert("school_invites", [
   {

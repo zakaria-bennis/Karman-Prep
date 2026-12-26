@@ -12,8 +12,6 @@ import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeAnsweredCount } from "@/lib/daily-ten/challenge";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { dailyTenDays, doneToday } from "@/lib/student/daily-ten";
-import { predictedFromRange } from "@/lib/student/progress";
-import { mendedOf } from "@/lib/exams/held";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import {
@@ -46,7 +44,8 @@ import { loadRewards } from "./rewards";
 import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
-import { between, buildStudent, type ProgressInput } from "./progress";
+import { SCORED_KINDS, scoredExams } from "./predicted";
+import { between, buildStudent } from "./progress";
 import {
   challengeCounted,
   challengeDaysCentral,
@@ -76,7 +75,6 @@ const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
   NAMES.filter((name) => bridgedLevel(name, levels) === 3).length;
 
 /** The runs whose saved result holds a predicted score. */
-const SCORED_KINDS = ["full-test", "diagnostic"];
 
 type RunRow = {
   kind: string;
@@ -488,50 +486,8 @@ export async function loadPortalData(
     ])
   );
 
-  // A diagnostic taken as a quiz run also writes a diagnostic_results row at the same moment; keep only
-  // the run, which has the real section scores (the old row has only a score range).
-  const diagnosticRuns = new Set(
-    runs.filter((r) => r.kind === "diagnostic").map((r) => Date.parse(r.completed_at))
-  );
   const examCounted = examAnswersCounted(examResponses, examSittings);
-  const exams: ProgressInput["exams"][number][] = [
-    ...runs
-      .filter((r) => (r.kind === "full-test" || r.kind === "diagnostic") && r.result?.predicted)
-      .map((r) => ({
-        at: r.completed_at,
-        total: r.result!.predicted!.total,
-        rw: r.result!.predicted!.reading,
-        math: r.result!.predicted!.math,
-        right: r.result!.right,
-        asked: r.result!.total,
-      })),
-    // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
-    ...examSittings.flatMap((x) => {
-      // a sitting whose answers are read counts them one by one (examCounted), not as a total
-      const own = examCounted.answered.has(x.id);
-      const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" });
-      return r
-        ? [
-            {
-              at: x.completed_at,
-              total: r.total,
-              rw: r.reading.score,
-              math: r.math.score,
-              ...(own ? {} : { right: r.reading.right + r.math.right }),
-              ...(own ? {} : { asked: r.reading.scored + r.math.scored }),
-              form: x.form,
-              mended: mendedOf(r.held),
-            },
-          ]
-        : [];
-    }),
-    ...diagnostics
-      .filter((d) => !diagnosticRuns.has(Date.parse(d.taken_at)))
-      .map((d) => ({
-        at: d.taken_at,
-        total: predictedFromRange(d.score_range_low, d.score_range_high),
-      })),
-  ];
+  const exams = scoredExams({ runs, sittings: examSittings, diagnostics }, examCounted.answered);
   const student = buildStudent({
     nowMs,
     answers: every,

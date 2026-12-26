@@ -42,8 +42,6 @@ describe("stuck", () => {
     expect(skill).toBeDefined();
     const s = stuckOn(answers(LINEAR, "FTFFF", 2), NOW);
     expect(s).toMatchObject({ skillId: LINEAR, right: 1, total: 5 });
-    // the tries themselves, the newest last (the pattern runs back in time)
-    expect(s?.tries).toEqual([false, false, false, true, false]);
   });
 
   it("is not stuck at half right, on three tries, or on old misses", () => {
@@ -60,7 +58,7 @@ describe("stuck", () => {
     expect(
       needOf(
         {
-          stuck: { skillId: LINEAR, name: "x", right: 0, total: 4, tries: [] },
+          stuck: { skillId: LINEAR, name: "x", right: 0, total: 4 },
           lastPracticedAt: daysAgo(1),
           joinedAt: daysAgo(30),
         },

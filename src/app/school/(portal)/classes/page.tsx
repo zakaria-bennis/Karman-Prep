@@ -47,7 +47,6 @@ export default async function ClassesPage() {
           // the homework due soonest, as its piece shows it
           const next = assignments.find((a) => a.due_on >= day);
           const piece = next && pieceOf(next, view, now);
-          const stuck = students.filter((p) => p.need === "stuck").length;
           return (
             <li key={cls.id}>
               <Way href={`/school/classes/${cls.id}`} className={`${glass} ${c.card}`}>
@@ -73,16 +72,9 @@ export default async function ClassesPage() {
                 )}
                 <span className={c.foot}>
                   {n > 0 ? (
-                    <>
-                      <span>
-                        <b>{went}</b> of {n} practiced
-                      </span>
-                      {stuck > 0 && (
-                        <span>
-                          <b>{stuck}</b> stuck
-                        </span>
-                      )}
-                    </>
+                    <span>
+                      <b>{went}</b> of {n} practiced
+                    </span>
                   ) : (
                     <span>No students yet</span>
                   )}
