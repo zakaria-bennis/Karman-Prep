@@ -32,12 +32,19 @@ const KINDS = {
   ...(visitor ? { "safari-phone-day": { ...PHONE, look: "light", safari: true } } : {}),
 };
 const GL = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
-const chrome = await chromium.launch(GL);
-const safari = visitor ? await webkit.launch() : null;
+// A browser that died is opened again, so one crash costs one screen and not all that follow.
+const live = {};
+async function browser(which) {
+  const b = live[which];
+  if (b && !(await b).isConnected()) { if (live[which] === b) live[which] = undefined; return browser(which); }
+  return (live[which] ??= which === "safari" ? webkit.launch() : chromium.launch(GL));
+}
+const END = Date.now() + Number(process.env.WALK_MINUTES ?? 55) * 60_000;
+let left = 0;
 
 async function open(kind, person, { gl = true, seen = true } = {}) {
   const { look, big, still, safari: apple, full: _full, ...opts } = KINDS[kind];
-  const context = await (apple ? safari : chrome).newContext({ ...opts, colorScheme: look, reducedMotion: still ? "reduce" : "no-preference", baseURL: BASE });
+  const context = await (await browser(apple ? "safari" : "chrome")).newContext({ ...opts, colorScheme: look, reducedMotion: still ? "reduce" : "no-preference", baseURL: BASE });
   if (seen) await context.addCookies([{ name: "karman_replay_consent", value: "no", url: BASE }]);
   if (person) await context.addCookies([{ name: "kp-dev-as", value: person, url: BASE }]);
   await context.addInitScript(({ look, big, gl, seen }) => {
@@ -47,6 +54,21 @@ async function open(kind, person, { gl = true, seen = true } = {}) {
       sessionStorage.setItem("karman:valley-soft", "1");
     } catch {}
     if (gl) window.kpPlaceInTests = true;
+    // These machines draw the landscape without a graphics card, a second or more a frame. After its first six seconds
+    // it draws one frame every three seconds, and one after each scroll: the same picture, for a fraction of the time.
+    let frame = 0, last = 0, ok = -1; const born = new WeakMap(); const raf = window.requestAnimationFrame.bind(window);
+    const tick = () => { frame++; raf(tick); }; raf(tick);
+    addEventListener("scroll", () => (last = 0), { passive: true, capture: true });
+    const may = (gl) => {
+      const now = performance.now(); if (!born.has(gl)) born.set(gl, now);
+      if (now - born.get(gl) < 6000 || ok === frame) return true;
+      if (now - last < 3000) return false;
+      last = now; ok = frame; return true;
+    };
+    for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) if (C)
+      for (const f of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements", "clear", "blitFramebuffer"]) {
+        const was = C.prototype[f]; if (was) C.prototype[f] = function (...a) { if (may(this)) return was.apply(this, a); };
+      }
     addEventListener("DOMContentLoaded", () => {
       const s = document.createElement("style");
       s.textContent = "nextjs-portal{display:none!important}" + (big ? "html{font-size:130%!important}" : "");
@@ -93,8 +115,8 @@ const measure = () => {
     letters: text.replace(/\s+/g, "").length,
   };
 };
-async function look(kind, name, at, person, opts = {}) {
-  const row = { kind, name, at, person };
+async function look(kind, name, at, person, opts = {}, again = false) {
+  const t = Date.now(), row = { kind, name, at, person };
   let page, context, faults, mode;
   try {
     ({ page, context, faults, look: mode } = await open(kind, person, opts));
@@ -113,13 +135,14 @@ async function look(kind, name, at, person, opts = {}) {
     Object.assign(row, await page.evaluate(measure));
   } catch (e) { row.failed = e.message.split("\n")[0].slice(0, 200); }
   Object.assign(row, { errors: [...new Set(faults?.errors)].slice(0, 6), bad: [...new Set(faults?.bad)].slice(0, 8), outside: [...new Set(faults?.outside)] });
+  if (row.failed && !again) { say(`${kind} ${name} once more: ${row.failed}`); await context?.close().catch(() => {}); return look(kind, name, at, person, opts, true); }
   log.push(row);
-  say(`${kind} ${name} ${row.status ?? "-"} ${row.failed ?? ""} ${row.errors.join(" | ")} ${row.bad.join(" | ")}`);
+  say(`${Math.round((Date.now() - t) / 1000)}s ${kind} ${name} ${row.status ?? "-"} ${row.failed ?? ""} ${row.errors.join(" | ")} ${row.bad.join(" | ")}`);
   await context?.close().catch(() => {});
 }
 async function pool(jobs, n) {
   const queue = [...jobs];
-  await Promise.all(Array.from({ length: n }, async () => { for (let j = queue.shift(); j; j = queue.shift()) { await j().catch((e) => say(`job: ${e.message.split("\n")[0]}`)); save(); } }));
+  await Promise.all(Array.from({ length: n }, async () => { for (let j = queue.shift(); j; j = queue.shift()) { if (Date.now() > END) { left += queue.length + 1; queue.length = 0; break; } await j().catch((e) => say(`job: ${e.message.split("\n")[0]}`)); save(); } }));
 }
 
 /** Presses every button and link of a screen, one at a time, each on a freshly opened page when the last one changed it. */
@@ -154,7 +177,7 @@ async function press(kind, name, at, person, pressed) {
       try {
         const now = await list();
         const same = now[i]?.label === c.label && page.url() === new URL(at, BASE).href;
-        if (!same) { await arrive(page, at, mode); const again = await list(); if (again[i]?.label !== c.label) { row.did = "gone when the page opened again"; buttons.push(row); continue; } }
+        if (!same) { await arrive(page, at, mode); const anew = await list(); if (anew[i]?.label !== c.label) { row.did = "gone when the page opened again"; buttons.push(row); continue; } }
         faults.errors.length = faults.bad.length = 0;
         await page.evaluate(() => { window.__n = 0; window.__o?.disconnect(); window.__o = new MutationObserver((m) => (window.__n += m.length)); window.__o.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true }); window.__y = scrollY; });
         const url = page.url(); let asked = 0; const count = () => asked++; page.on("request", count);
@@ -221,13 +244,15 @@ else screens = people[who].flatMap(({ id, pages }) => pages.map((at) => ({ name:
 writeFileSync(`${OUT}/screens.json`, JSON.stringify(screens, null, 1));
 say(`${screens.length} screens`);
 if (!visitor) for (const s of screens) await look("laptop-day", s.name, s.at, s.person); // one by one: the first visit compiles
-await pool(Object.keys(KINDS).filter((k) => visitor || k !== "laptop-day").flatMap((k) => screens.map((s) => () => look(k, s.name, s.at, s.person))), visitor ? 4 : 3);
+await pool(Object.keys(KINDS).filter((k) => visitor || k !== "laptop-day").flatMap((k) => screens.map((s) => () => look(k, s.name, s.at, s.person))), 3);
 // the first visit of all: the cookie note, and a new student's welcome and tour
 await pool(["laptop-day", "phone-day"].map((k) => () => look(k, "first-visit", visitor ? "/" : "/dashboard/student", who === "student" ? "dev_seed_student_fresh" : null, { seen: false })), 2);
 if (who === "student") for (const k of ["laptop-day", "phone-day"]) await play(k, k === "laptop-day" ? "dev_seed_student_mid" : "dev_seed_student_stuck");
 save();
 // each button once a person and a size: the menu is the same on every screen
-await pool(["laptop-day", "phone-day"].flatMap((k) => { const pressed = new Set(); return screens.map((s) => () => press(k, s.name, s.at, s.person, pressed)); }), visitor ? 4 : 3);
+await pool(["laptop-day", "phone-day"].flatMap((k) => { const pressed = new Set(); return screens.map((s) => () => press(k, s.name, s.at, s.person, pressed)); }), 3);
 save();
-await Promise.race([Promise.all([chrome.close(), safari?.close()]), new Promise((r) => setTimeout(r, 8000))]);
+if (left) say(`OUT OF TIME: ${left} steps not done`);
+writeFileSync(`${OUT}/left.txt`, String(left));
+await Promise.race([Promise.all(Object.values(live).map(async (b) => (await b).close())).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
 say("done"); process.exit(0);

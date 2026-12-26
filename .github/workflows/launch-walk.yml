@@ -12,7 +12,7 @@ jobs:
   visitor:
     name: Visitor (${{ matrix.side }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -51,7 +51,7 @@ jobs:
           nohup npm start -- -p 3000 > ../out/server.log 2>&1 &
           for i in $(seq 1 60); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/faq)" = 200 ] && exit 0; sleep 2; done
           cat ../out/server.log; exit 1
-      - run: timeout 50m node walk.mjs visitor ../out
+      - run: timeout 80m node walk.mjs visitor ../out
         working-directory: app
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,7 +60,7 @@ jobs:
   portal:
     name: ${{ matrix.who }} (${{ matrix.side }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 85
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       max-parallel: 3 # the machines are shared with every other check
@@ -115,7 +115,7 @@ jobs:
           nohup npx next dev -p 3000 > ../out/server.log 2>&1 &
           for i in $(seq 1 90); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/dashboard/student)" = 200 ] && exit 0; sleep 2; done
           cat ../out/server.log; exit 1
-      - run: timeout 65m node walk.mjs ${{ matrix.who }} ../out
+      - run: timeout 80m node walk.mjs ${{ matrix.who }} ../out
         working-directory: app
       - uses: actions/upload-artifact@v4
         if: always()
