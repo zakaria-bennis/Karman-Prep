@@ -207,7 +207,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float reach) {
   float grey = dot(c, vec3(.2126, .7152, .0722)), up = skyAt(at);
   vec3 calm = mix(vec3(grey), c, mix(.86, .80, up)) * mix(vec3(1.), vec3(1.05, 1.13, 1.09), up);
   // and the shaded slope on the right is opened, as a photographer opens it: with light, not with haze
-  calm *= mix(1. + mix(1., .40, smoothstep(.24, .44, abs(at.x - .5))) * exp(-grey / .075), 1., up);
+  calm *= mix(1. + mix(1.1, .45, smoothstep(.34, .50, abs(at.x - .5))) * exp(-grey / .075), 1., up);
   // after sunset the gold of the vines still shows
   c *= mix(1.20, 1.05, up);
   return max(mix(c, calm, uLight), 0.);
