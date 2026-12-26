@@ -97,6 +97,15 @@ describe("the cookie card and the page's opening", () => {
     expect(card()).not.toBeNull();
   });
 
+  it("asks when the answer arrives after the visitor has scrolled past and stopped", async () => {
+    nav.path = "/faq";
+    at(0);
+    const { rerender } = render(<ReplayConsentBanner show={false} />);
+    at(400);
+    rerender(<ReplayConsentBanner show />);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Allow all");
+  });
+
   it("asks at once on a page too short to scroll", () => {
     at(0, 900);
     render(<ReplayConsentBanner show />);

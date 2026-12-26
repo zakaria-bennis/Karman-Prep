@@ -3,6 +3,9 @@
 // graphics card) shows the drawn logo in its place, never an empty gap.
 import { expect, test } from "@playwright/test";
 
+// the cookie strip is asked where the law wants opt-in
+test.use({ extraHTTPHeaders: { "cf-ipcountry": "DE" } });
+
 for (const [width, height] of [
   [1440, 900],
   [390, 844],
@@ -32,16 +35,24 @@ for (const [width, height] of [
     /* nothing lies over a link that is on the screen; the dev server's own badge, which no visitor has, sits over
        the social links */
     await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
-    const covered = await page.locator(".ft a").evaluateAll((links) =>
-      links
-        .map((a) => {
-          const r = a.getBoundingClientRect();
-          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return r.top < 0 || (top && (a === top || a.contains(top))) ? "" : a.getAttribute("href");
+    /* the cookie strip comes up over the foot of the page, which grows by as much: at its new end every link is free */
+    await expect(page.locator(".kc")).toBeVisible();
+    await expect
+      .poll(() =>
+        page.locator(".ft a").evaluateAll((links) => {
+          scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+          return links
+            .map((a) => {
+              const r = a.getBoundingClientRect();
+              const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return r.top < 0 || (top && (a === top || a.contains(top)))
+                ? ""
+                : a.getAttribute("href");
+            })
+            .filter(Boolean);
         })
-        .filter(Boolean)
-    );
-    expect(covered).toEqual([]);
+      )
+      .toEqual([]);
 
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expect(ks).not.toHaveAttribute("data-foot", "");
