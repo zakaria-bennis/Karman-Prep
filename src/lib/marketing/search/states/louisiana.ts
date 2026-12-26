@@ -49,7 +49,7 @@ const full = (at: number, when: When) => dollars(termsOf(at, "lsu", when).total)
 export const LOUISIANA_PAGE = {
   title: "What an SAT score is worth in Louisiana | Karman Prep",
   description:
-    "Your SAT score sets your TOPS award. See what 1030, 1130, 1260 and 1390 pay over four years at LSU, UL Lafayette and Louisiana Tech, and what a score from May or June costs.",
+    "Your SAT score sets your TOPS award. See what 1030, 1130, 1260 and 1390 pay over four years at LSU and two more universities, and what a June score costs.",
   headline: "What your SAT score is worth in Louisiana",
   lede: "TOPS, the state's scholarship, pays you by your score and your GPA. It pays for eight semesters if the score comes by April of your senior year, and for seven if it comes in May or June.",
   pays: {
