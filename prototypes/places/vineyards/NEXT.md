@@ -49,7 +49,9 @@ the leaves on the trees up to 1.5 km. Half a day of work. It was not done.
 
 ## The code
 
-CODE
+Types, lint, format and file sizes pass, and so does the site's build (`cf:build`, with the stand-in keys of `ci.yml`). The whole test set ran once on
+the final files: 16,027 passed; five files about mail and payments could not start without the stand-in payment key. They ran again
+with the keys of `ci.yml`: all that can run passed, none failed (two of the five need a database and skip themselves). All tests of the places pass.
 
 In the order of days it stands between the sharp peak and the sea stacks: 6 days after the river bend, 25 after the red tundra, 38 after the
 tea hills and 35 after the jungle river. Lavender rows comes 21 days after it.
