@@ -21,8 +21,13 @@ export function publicPages() {
     if (!first) throw new Error(`${name} not found in routes.ts`);
     pages.push(first[1]);
   }
-  const states = src.match(/export const STATE_PAGES = \[([^\]]*)\]/);
+  const states = src.match(/export const STATE_PAGES = \(?\s*\[([^\]]*)\]/);
+  const held = src.match(/export const HELD_PAGES[^=]*= \[([^\]]*)\]/)?.[1] ?? "";
   if (!states) throw new Error("STATE_PAGES not found in routes.ts");
-  pages.push(...[...states[1].matchAll(/"([^"]+)"/g)].map(([, at]) => at));
+  pages.push(
+    ...[...states[1].matchAll(/"([^"]+)"/g)]
+      .map(([, at]) => at)
+      .filter((at) => !held.includes(`"${at}"`))
+  );
   return pages;
 }

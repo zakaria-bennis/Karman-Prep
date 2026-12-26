@@ -22,7 +22,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 | Tutors on a phone (the moonrise), "he" and "she" in the tutors' lines       | 742                  | Approved, not merged                                       |
 | `/sat-scores/florida`                                                       | 742                  | Approved, after its first chart was turned down and redone |
 | `/sat-scores/south-carolina`                                                | 742                  | Approved                                                   |
-| `/sat-scores/west-virginia`                                                 | 742                  | Built and shown. **No verdict yet**                        |
+| `/sat-scores/west-virginia`                                                 | 742                  | Built and shown. **No verdict yet**, held back: `HELD_PAGES` in `src/components/site/routes.ts`                        |
 
 ## What the founder said
 

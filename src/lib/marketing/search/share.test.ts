@@ -8,7 +8,7 @@ import { COUNTRIES } from "./countries";
 import { LANGUAGES, type Lang } from "./countries/languages";
 import { guideAt } from "./guides";
 import { countryCard, guideCard, sharePicture } from "./share";
-import { STATES } from "./states";
+import { BUILT_STATES } from "./states";
 
 // only Next's own build can load the fonts
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "" }) }));
@@ -26,7 +26,7 @@ it("every page's picture is drawn, and says what the page says now", () => {
   const drawn = readdirSync(join(process.cwd(), "public/site/share")).sort();
   const wanted = [
     ...PAGES.map((p) => sharePicture(p.kind, p.slug, p.lang)),
-    ...STATES.map((s) => sharePicture("state", s.facts.slug, "en")),
+    ...BUILT_STATES.map((s) => sharePicture("state", s.facts.slug, "en")),
   ]
     .map((p) => p.url.split("/").pop())
     .sort();

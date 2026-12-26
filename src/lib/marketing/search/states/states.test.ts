@@ -1,12 +1,14 @@
 // The state pages: every number has a source, no university is measured by a score the SAT can't give, and what
 // the score box says is true at each edge.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { STATE_PAGES } from "@/components/site/routes";
+import { HELD_PAGES, SITE_PAGES, STATE_PAGES } from "@/components/site/routes";
+import { llmsText } from "@/lib/marketing/llms";
+import { PUBLIC_SITEMAP_PATHS } from "@/lib/marketing/public-pages";
 import { FLORIDA, FLORIDA_PAGE } from "./florida";
 import { CAROLINA_PAGE } from "./south-carolina";
 import { WEST_VIRGINIA_PAGE } from "./west-virginia";
-import { STATES, statePath } from "./index";
+import { BUILT_STATES, STATES, statePath } from "./index";
 import { reach, says, standing } from "./measure";
 import type { ClassOf } from "./types";
 
@@ -14,14 +16,24 @@ const YEARS: readonly ClassOf[] = [2027, 2028];
 
 it("every state is listed, and has its scene's still pictures", () => {
   expect([...STATE_PAGES]).toEqual(STATES.map((s) => statePath(s.facts.slug)));
-  for (const { facts } of STATES)
+  for (const { facts } of BUILT_STATES)
     for (const hour of ["day", "night", "day-tall", "night-tall"])
       expect(existsSync(`public/states/${facts.slug}-${hour}.webp`), `${facts.slug} ${hour}`).toBe(
         true
       );
 });
 
-it.each(STATES)("$facts.name: every source is an official page", ({ facts }) => {
+it("a page that waits for a yes is on no list, and its address is not found", () => {
+  for (const at of HELD_PAGES) {
+    expect(SITE_PAGES as readonly string[]).not.toContain(at);
+    expect(PUBLIC_SITEMAP_PATHS as readonly string[]).not.toContain(at);
+    expect(llmsText(new Date("2026-12-25"))).not.toContain(at);
+    expect(STATES.map((s) => statePath(s.facts.slug))).not.toContain(at);
+    expect(readFileSync(`src/app/(site)${at}/page.tsx`, "utf8")).toContain("notFound()");
+  }
+});
+
+it.each(BUILT_STATES)("$facts.name: every source is an official page", ({ facts }) => {
   expect(facts.sources.length).toBeGreaterThan(0);
   // the two that end otherwise are the states' own: Florida's student aid office, and West Virginia's
   // Higher Education Policy Commission, which runs cfwv.com
