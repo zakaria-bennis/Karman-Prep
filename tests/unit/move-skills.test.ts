@@ -46,6 +46,7 @@ const row = (student_id: string, skill_id: string, level: number, sets = 1): Lev
   skill_id,
   level,
   sets,
+  at_risk: false,
   updated_at: "2026-12-01T10:00:00Z",
 });
 const review = (student_id: string, skill_id: string, step: number, due_on: string): ReviewRow => ({
@@ -192,6 +193,35 @@ describe("a student's levels on the new list", () => {
           if (from.includes(old))
             expect(level72(child, after, new Map()), child).toBeGreaterThanOrEqual(level);
       }
+  });
+
+  it('takes a level\'s "at risk" with it, and a safe one of the same level keeps it safe', () => {
+    const risky = (id: string, level: number) => ({ ...row("any", id, level), at_risk: true });
+    const plan = (rows: LevelRow[]) =>
+      new Map(planStudent("any", rows, [], new Map(), list).levels.map((r) => [r.skill_id, r]));
+    // one that ended, and one cut out of an old skill
+    expect(plan([risky("m-radians", 3)]).get("m-circles")).toMatchObject({
+      level: 3,
+      at_risk: true,
+    });
+    expect(plan([risky("m-solving-quadratics", 4)]).get("m-how-many-quadratic")).toMatchObject({
+      level: 4,
+      at_risk: true,
+    });
+    // two become one: the higher level comes with its own; on a tie the safe one counts
+    const joined = (a: LevelRow, b: LevelRow) => plan([a, b]).get("m-circles");
+    expect(joined(risky("m-radians", 3), row("any", "m-circles", 2))).toMatchObject({
+      level: 3,
+      at_risk: true,
+    });
+    expect(joined(row("any", "m-radians", 3), risky("m-circles", 2))).toMatchObject({
+      level: 3,
+      at_risk: false,
+    });
+    expect(joined(risky("m-radians", 3), row("any", "m-circles", 3))).toMatchObject({
+      level: 3,
+      at_risk: false,
+    });
   });
 
   it("writes nothing for a student whose skills did not change", async () => {

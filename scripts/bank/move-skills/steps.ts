@@ -128,7 +128,7 @@ export async function undoStudents(store: Store, all: SavedStudent[], keep: () =
   for (const s of all) {
     const now = await store.rows(s.student);
     const same = (a: LevelRow | undefined, b: LevelRow) =>
-      a?.level === b.level && a.sets === b.sets;
+      a?.level === b.level && a.sets === b.sets && a.at_risk === b.at_risk;
     const level = (rows: LevelRow[], id: string) => rows.find((r) => r.skill_id === id);
     const review = (rows: ReviewRow[], id: string) => rows.find((r) => r.skill_id === id);
     // rows the student has not moved since

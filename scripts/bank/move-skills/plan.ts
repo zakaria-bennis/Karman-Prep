@@ -59,6 +59,8 @@ export interface LevelRow {
   skill_id: string;
   level: number;
   sets: number;
+  /** One miss in the Daily 10 has put this level at risk; it goes wherever the level goes. */
+  at_risk: boolean;
   /** Kept so the way back is exact; a row this move makes is stamped when it is written. */
   updated_at?: string;
 }
@@ -75,29 +77,31 @@ export interface StudentPlan {
   gone: { levels: string[]; reviews: string[] };
 }
 
-/** The level the student saw on a skill of the old list. */
+/** The level the student saw on a skill of the old list, and whether it was at risk. */
 function seenBefore(
   id: string,
   saved: ReadonlyMap<string, LevelRow>,
   subs: SubLevels,
   list: MoveList
-) {
+): { level: number; at_risk: boolean } {
   const row = saved.get(id);
-  if (row) return row.level;
+  if (row) return { level: row.level, at_risk: row.at_risk };
   const get = (s: string) =>
     subs instanceof Map ? subs.get(s) : (subs as Record<string, SkillLevel>)[s];
   const practiced = (list.bridgeBefore[id] ?? [])
     .map(get)
     .filter((l): l is SkillLevel => l !== undefined && l > 0)
     .map(toPortalLevel);
-  if (!practiced.length) return 0;
-  return Math.floor(practiced.reduce<number>((a, b) => a + b, 0) / practiced.length);
+  if (!practiced.length) return { level: 0, at_risk: false };
+  const sum = practiced.reduce<number>((a, b) => a + b, 0);
+  return { level: Math.floor(sum / practiced.length), at_risk: false };
 }
 
 /**
  * One student's rows on the new list. A skill's level is the highest of the level the student saw on it
  * and on each old skill it mostly comes from, so nobody loses a level; a skill cut from several old ones
- * with no main one starts at Not started. Run again, it finds nothing left to do.
+ * with no main one starts at Not started. The level takes its "at risk" with it; where two old skills give the
+ * same level, one that is safe keeps it safe. Run again, it finds nothing left to do.
  */
 export function planStudent(
   student: string,
@@ -110,7 +114,8 @@ export function planStudent(
   const out: StudentPlan = { levels: [], reviews: [], gone: { levels: [], reviews: [] } };
   for (const { id } of SKILLS72) {
     const sources = new Set([id, ...(list.parents[id] ?? []), ...endedInto(id)]);
-    const want = Math.max(0, ...[...sources].map((s) => seenBefore(s, saved, subs, list)));
+    const seen = [...sources].map((s) => seenBefore(s, saved, subs, list));
+    const want = Math.max(...seen.map((s) => s.level));
     const folded = endedInto(id).filter((old) => saved.has(old));
     if (folded.length || level72(id, saved, subs) < want) {
       const sets = [id, ...folded].map((s) => saved.get(s)?.sets ?? 0);
@@ -119,6 +124,7 @@ export function planStudent(
         skill_id: id,
         level: want as PortalLevel,
         sets: Math.max(...sets),
+        at_risk: seen.filter((s) => s.level === want).every((s) => s.at_risk),
       });
     }
     out.gone.levels.push(...folded);
