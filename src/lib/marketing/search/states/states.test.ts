@@ -23,8 +23,12 @@ it("every state is listed, and has its scene's still pictures", () => {
 
 it.each(STATES)("$facts.name: every source is an official page", ({ facts }) => {
   expect(facts.sources.length).toBeGreaterThan(0);
+  // the two that end otherwise are the states' own: Florida's student aid office, and West Virginia's
+  // Higher Education Policy Commission, which runs cfwv.com
   for (const [, url] of facts.sources)
-    expect(url).toMatch(/^https:\/\/([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org)\//);
+    expect(url).toMatch(
+      /^https:\/\/([^/]+\.)?(gov|edu|floridastudentfinancialaidsg\.org|cfwv\.com)\//
+    );
 });
 
 describe("Florida", () => {
