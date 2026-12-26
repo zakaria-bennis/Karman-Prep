@@ -50,7 +50,7 @@ What is left, all weak:
 ## The code
 
 Types, lint (0 errors), format, file sizes and the site's build pass. All 307 tests of the places pass on the final files. The whole set ran
-once: 16,028 passed; five files needed the stand-in keys of `ci.yml` and pass with them.
+once: 16,028 passed; five files needed the stand-in keys of `ci.yml` and pass with them, as the build does.
 In the order of days it stands between the bluebell wood and the fjord: 18 days from the white sands, 21 from the salt flat, 20 from the
 dunes, 18 from the red buttes, 35 from the pale towers.
 
