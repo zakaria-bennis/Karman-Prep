@@ -225,6 +225,9 @@ export function binding(face: Face, seed = 7): Binding {
   const bump = new ImageData(w, h);
   const orm = new ImageData(w, h);
   const c = colour.data;
+  /* written a number at a time: a small list for each of the 860,000 points took most of a second on a phone */
+  const bumps = bump.data;
+  const shine = orm.data;
   for (let i = 0; i < c.length; i += 4) {
     const grain = rnd();
     const gold = goldPx[i] / 255;
@@ -240,9 +243,13 @@ export function binding(face: Face, seed = 7): Binding {
       c[i + k] = leather + (Math.min(255, GOLD[k] * sheen) - leather) * gold * rubbed;
     }
     const height = 150 + (grain - 0.5) * 46 - gold * 70 - pressed * 60;
-    bump.data.set([height, height, height, 255], i);
+    bumps[i] = bumps[i + 1] = bumps[i + 2] = height;
+    bumps[i + 3] = 255;
     const rough = 170 - gold * 95 + (grain - 0.5) * 20;
-    orm.data.set([255, rough, gold * 235 * rubbed, 255], i);
+    shine[i] = 255;
+    shine[i + 1] = rough;
+    shine[i + 2] = gold * 235 * rubbed;
+    shine[i + 3] = 255;
   }
   skin.g.putImageData(colour, 0, 0);
   const b = canvas(w, h);

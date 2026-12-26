@@ -4,10 +4,11 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { boundLeather, MEDALLION_FROM_TOP } from "./bookCover";
+import { boundLeather, MEDALLION_FROM_TOP, type Face } from "./bookCover";
 import { arch, bookLight, FOLD, H, LEAVES, lightBook, OPEN, paper, T, W } from "./bookLight";
 import { buildLetters } from "./bookLetters";
 import type { Stage } from "./stage";
+import { breathe } from "@/lib/perf/breathe";
 
 const SEG = 18;
 /* dark enough to read from the page (founder, 2026-11-15: "somewhat readable") */
@@ -125,6 +126,19 @@ function page(n: number): THREE.CanvasTexture {
   return t;
 }
 
+/** The book's pages, printed one at a time and handed to the graphics card, with a breath after each: printed in one go
+ *  they held a phone for a third of a second. Stops early once `gone` says nobody waits for them. */
+export async function printPages(stage: Stage, gone: () => boolean): Promise<THREE.Texture[]> {
+  const pages: THREE.Texture[] = [];
+  // two that lie open, and the two faces of every leaf that turns
+  for (let n = 0; n < 2 + 2 * LEAVES && !gone(); n++) {
+    pages.push(page(n));
+    stage.renderer.initTexture(pages[n]);
+    await breathe();
+  }
+  return pages;
+}
+
 /** Fine noise, used as the grain of the leather. */
 function grain(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -153,7 +167,7 @@ export interface Book {
   leave(station: THREE.Group): { tl: gsap.core.Timeline; focus: THREE.Vector2 };
 }
 
-export function buildBook(stage: Stage, clip: THREE.Plane): Book {
+export function buildBook(stage: Stage, clip: THREE.Plane, pages: THREE.Texture[]): Book {
   const clippingPlanes = [clip];
   const root = new THREE.Group();
   const book = new THREE.Group();
@@ -175,8 +189,24 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     bumpScale: 0.6,
     clippingPlanes,
   });
-  const front = boundLeather("front", clippingPlanes, 7);
-  const back = boundLeather("back", clippingPlanes, 11);
+  // The outside of the binding faces away until the book closes, and its leather and gold are slow to paint: each face
+  // is dressed once the scene stands, one at a time, or at the latest as the book begins to close.
+  const bare: (() => void)[] = [];
+  const outside = (face: Face, seed: number, geo: THREE.PlaneGeometry) => {
+    const plate = new THREE.Mesh<THREE.PlaneGeometry, THREE.Material>(geo, leather);
+    plate.rotation.y = Math.PI;
+    plate.visible = false;
+    bare.push(() => {
+      const dressed = boundLeather(face, clippingPlanes, seed);
+      for (const t of [dressed.map, dressed.bumpMap, dressed.roughnessMap])
+        if (t) stage.renderer.initTexture(t);
+      plate.material = dressed;
+      plate.visible = true;
+    });
+    return plate;
+  };
+  const dress = () => bare.shift()?.();
+  for (let i = 0; i < 3; i++) gsap.delayedCall(2.5 + i * 0.5, dress);
   let medallion!: THREE.Mesh;
   const hinges: { hinge: THREE.Group; side: number }[] = [];
 
@@ -185,11 +215,11 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     hinge.rotation.y = -side * OPEN;
     hinges.push({ hinge, side });
     // the tooled outside of the cover: the front is the left half, as in any book read left to right
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(W + 0.11, H + 0.13),
-      side < 0 ? front : back
+    const plate = outside(
+      side < 0 ? "front" : "back",
+      side < 0 ? 7 : 11,
+      new THREE.PlaneGeometry(W + 0.11, H + 0.13)
     );
-    plate.rotation.y = Math.PI;
     plate.position.set((side * (W + 0.16)) / 2, 0, -0.0412);
     if (side < 0) medallion = plate;
     // the page that lies open on this side
@@ -204,7 +234,12 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     }
     const lying = new THREE.Mesh(
       geo,
-      paper(light, page(side < 0 ? 0 : 1), { value: side < 0 ? 1 : 0 }, side < 0 ? "back" : "front")
+      paper(
+        light,
+        pages[side < 0 ? 0 : 1],
+        { value: side < 0 ? 1 : 0 },
+        side < 0 ? "back" : "front"
+      )
     );
     lying.position.z = FOLD + 0.004;
     hinge.add(plate, lying);
@@ -212,11 +247,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
   }
   const spine = new THREE.Mesh(new RoundedBoxGeometry(0.2, H + 0.18, 0.13, 3, 0.03), leather);
   spine.position.z = -0.015;
-  const spineFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.17, H + 0.1),
-    boundLeather("spine", clippingPlanes, 3)
-  );
-  spineFace.rotation.y = Math.PI;
+  const spineFace = outside("spine", 3, new THREE.PlaneGeometry(0.17, H + 0.1));
   spineFace.position.z = -0.0655;
   spine.add(spineFace);
   book.add(spine);
@@ -281,8 +312,8 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     const group = new THREE.Group();
     const over = { value: 0 };
     group.add(
-      new THREE.Mesh(geo, paper(light, page(3 + i * 2), over, "front")),
-      new THREE.Mesh(geo, paper(light, page(2 + i * 2), over, "back"))
+      new THREE.Mesh(geo, paper(light, pages[3 + i * 2], over, "front")),
+      new THREE.Mesh(geo, paper(light, pages[2 + i * 2], over, "back"))
     );
     group.position.z = FOLD + 0.012 + i * 0.004;
     book.add(group);
@@ -427,6 +458,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     },
     leave(station) {
       gone = true;
+      while (bare.length) dress();
       // the book comes to the middle of the screen and shuts evenly, both halves at once, in one
       // movement that breathes in first; then it takes you in
       leaves.forEach((leaf) => (leaf.group.visible = false));

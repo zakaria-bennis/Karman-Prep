@@ -50,7 +50,7 @@ export default function LibraryHero({
   const leaving = useRef(false);
   const [ready, setReady] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
-  /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
+  /* from the first paint this page fills the screen: the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
   /* the subject whose skills are open over its half */
   const [inside, setInside] = useState<Side | null>(null);
@@ -65,8 +65,17 @@ export default function LibraryHero({
     const box = host.current;
     if (!box) return;
     let gone = false;
-    let undo = () => {};
+    let stage: Stage | undefined;
+    let hero: Hero | undefined;
+    let ctx: gsap.Context | undefined;
+    const drop = () => {
+      live.current = null;
+      ctx?.revert();
+      hero?.dispose();
+      stage?.dispose();
+    };
     leaving.current = false;
+    uncover.current = cover();
     (async () => {
       const [{ createStage }, { gsap }, scene] = await Promise.all([
         import("./heroes/stage"),
@@ -76,41 +85,37 @@ export default function LibraryHero({
         breathe(),
       ]);
       if (gone) return;
-      let stage: Stage;
-      let hero!: Hero;
-      let ctx: gsap.Context;
       try {
-        stage = createStage(box, still);
-        ctx = gsap.context(() => {
+        // in pieces, so a tap is answered between them
+        const made = (stage = createStage(box, still));
+        await breathe();
+        const pages = await scene.prepare(made, () => gone);
+        if (gone) return;
+        const all = (ctx = gsap.context(() => {
           // how much of Math is Gold or better decides how many constellations are joined up
           const math = tally(mathAtStart.current.flatMap((d) => d.skills));
-          hero = scene.build(stage, {
+          hero = scene.build(made, {
             box,
+            pages,
             mathShare:
               math.slice(STRONG_LEVEL).reduce((a, b) => a + b, 0) / math.reduce((a, b) => a + b, 0),
           });
-        });
+        }));
+        made.start();
+        const stands = hero!;
+        live.current = { hero: stands, stage: made, run: (fn) => all.add(fn) };
+        setReady(true);
+        const side = insideNow.current;
+        if (side !== null) all.add(() => stands.fill(side));
       } catch {
         // a browser that cannot draw WebGL: choosing opens the subject at once (choose() with no scene)
-        return;
+        if (!gone) drop();
       }
-      stage.start();
-      live.current = { hero, stage, run: (fn) => ctx.add(fn) };
-      uncover.current = cover();
-      setReady(true);
-      const side = insideNow.current;
-      if (side !== null) ctx.add(() => hero.fill(side));
-      undo = () => {
-        uncover.current();
-        live.current = null;
-        ctx.revert();
-        hero.dispose();
-        stage.dispose();
-      };
     })();
     return () => {
       gone = true;
-      undo();
+      uncover.current();
+      drop();
       setReady(false);
     };
   }, [still]);

@@ -53,6 +53,8 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.localClippingEnabled = true;
+  // asking after each shader's errors makes the page wait for the graphics card
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   Object.assign(renderer.domElement.style, {
     position: "relative",
     display: "block",

@@ -8,14 +8,20 @@
 // like an iris onto the Library's own page (choose).
 import { gsap } from "gsap";
 import * as THREE from "three";
-import { buildBook } from "./book";
+import { buildBook, printPages } from "./book";
 import { buildConstellations } from "./constellations";
 import { buildObservatory } from "./observatory";
 import type { Hero, Side, Stage } from "./stage";
 import { valleyScene } from "./valleyScene";
 import { SEAM } from "./splitSkyShaders";
 
-export function build(stage: Stage, options: { mathShare: number; box: HTMLElement }): Hero {
+/** What takes longest, made before the rest in small pieces. */
+export const prepare = printPages;
+
+export function build(
+  stage: Stage,
+  options: { mathShare: number; box: HTMLElement; pages: THREE.Texture[] }
+): Hero {
   const { scene } = stage;
   const land = valleyScene(options.box);
   // the stage's own lights are turned down: the book brings its own warm key
@@ -70,7 +76,7 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
       .to(uniforms.uLine, { value: 1, duration: 0.22, ease: "power2.out" })
       .to(uniforms.uReveal, { value: 1, duration: 0.6, ease: "power3.out" }, 0.12)
       .to(shared.uFade, { value: 1, duration: 0.45, ease: "power1.out" }, 0.35);
-  const book = buildBook(stage, reading);
+  const book = buildBook(stage, reading, options.pages);
   stage.stations[0].add(book.root);
   const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const observatory = buildObservatory(stage, night);
