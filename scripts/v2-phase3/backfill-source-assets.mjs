@@ -78,7 +78,8 @@ async function main() {
     process.exit(1);
   }
 
-  // Download from R2
+  // Download from R2: the private storage for import files, never the public picture storage
+  const IMPORTS_BUCKET = "karmanprep-imports";
   const { S3Client, GetObjectCommand } = await import("@aws-sdk/client-s3");
   const r2 = new S3Client({
     region: "auto",
@@ -88,9 +89,9 @@ async function main() {
       secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
     },
   });
-  console.log(`  downloading r2://${process.env.R2_BUCKET_NAME}/${job.pdf_storage_path}…`);
+  console.log(`  downloading r2://${IMPORTS_BUCKET}/${job.pdf_storage_path}…`);
   const r2Resp = await r2.send(
-    new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: job.pdf_storage_path })
+    new GetObjectCommand({ Bucket: IMPORTS_BUCKET, Key: job.pdf_storage_path })
   );
   const chunks = [];
   for await (const ch of r2Resp.Body) chunks.push(ch);

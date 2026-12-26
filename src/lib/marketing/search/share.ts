@@ -9,7 +9,7 @@ import type { Lang } from "./countries/languages";
 import { guideAt } from "./guides";
 import { CHANCES } from "./guides/chances";
 import { GUIDE_PAGE } from "./guides/words";
-import { STATES } from "./states";
+import { BUILT_STATES } from "./states";
 
 type Words = Partial<Record<Lang, string>> & { en: string };
 export type ShareCard = {
@@ -222,7 +222,7 @@ export function guideCard(slug: string, lang: Lang): ShareCard | undefined {
 
 /** What a state's page says at a glance, in the state's own words. */
 export function stateCard(slug: string): ShareCard | undefined {
-  const state = STATES.find((s) => s.facts.slug === slug);
+  const state = BUILT_STATES.find((s) => s.facts.slug === slug);
   if (!state) return undefined;
   return { title: state.headline, ...state.card };
 }

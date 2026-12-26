@@ -55,3 +55,34 @@ export function mistyped(
   }
   return null;
 }
+
+/** −3, (4) and (−3) as one sign each. */
+const wholeNumbers = (latex: string) =>
+  signsOf(latex)
+    .join(" ")
+    .replace(/\( (-)? ?([\d.]+) \)/g, "$1$2")
+    .split(" ");
+const PUT_IN = /^-?[\d.]+$/;
+
+/** An answer choice or a point tried out: numbers put in place of the letters of an equation the question
+ *  gives, or of the line's own left side (x − 3y = 0 − 3(−3)). That it does not come out is no mistake. */
+export function triedOut(line: string, givens: string[]): boolean {
+  const fits = (from: string[], to: string[]) =>
+    from.length >= 3 &&
+    from.length === to.length &&
+    from.some((s, i) => s !== to[i]) &&
+    from.every((s, i) => s === to[i] || (LETTER.test(s) && PUT_IN.test(to[i])));
+  const signs = wholeNumbers(line);
+  const [left, right = []] = signs
+    .join(" ")
+    .split(" = ")
+    .map((s) => s.split(" "));
+  if (left.length >= 3 && fits(left, right)) return true;
+  return givens.some((g) => {
+    const from = wholeNumbers(g);
+    if (!/[=<>]|\\[lg]e/.test(g)) return false;
+    // "= 20" may come after it
+    const next = signs[from.length];
+    return (next === undefined || next === "=") && fits(from, signs.slice(0, from.length));
+  });
+}

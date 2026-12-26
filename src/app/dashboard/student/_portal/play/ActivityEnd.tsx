@@ -19,7 +19,6 @@ import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
-import { Buddy } from "../HomeworkBuddy";
 import hw from "../homework.module.css";
 import lib from "../library.module.css";
 import { StreakLine } from "../flame/StreakFlame";
@@ -28,7 +27,7 @@ import { Numeral } from "@/components/portal-kit/Numeral";
 import { ChallengeResults, MultiplierRoll } from "./ChallengeResults";
 import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
-import { Frame, Go, Mood, Others, ringColor, toneOf, useCoins } from "./endParts";
+import { EndCharacter, Frame, Go, Others, ringColor, toneOf, useCoins } from "./endParts";
 import { Intro, type IntroKind } from "./intro/Intro";
 import { unfold } from "./intro/unfold";
 import { CardChange } from "./CardChange";
@@ -402,9 +401,7 @@ export function ActivityEnd({
               </svg>
               {begun && (
                 <span className={o.pop} data-pop>
-                  <Mood tone={tone} start={home}>
-                    <Buddy size={104} cheer={0} />
-                  </Mood>
+                  <EndCharacter tone={tone} start={home} />
                 </span>
               )}
             </div>

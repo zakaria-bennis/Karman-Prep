@@ -94,10 +94,26 @@ export function judgePieces(
       )
         p.is = "wrong";
 
+  // the question's own equation, copied with one sign wrong: with two solutions one of them may still be right
+  const oneLetter = (l: string) => readLine(l)?.letters.length === 1;
+  const copies = new Map<Judged, string>();
+  for (const p of judged)
+    if (p.is === "unsure" && !IN_CALCULATOR.has(p.from) && !doubtful.has(p.math)) {
+      if (!oneLetter(p.math)) continue;
+      const others = [...truth.solution, ...truth.choices];
+      const slip = mistyped([p.math], truth.givens.filter(oneLetter), others);
+      const right =
+        slip && judged.some((o) => signsOf(o.math).join() === signsOf(slip.given).join());
+      if (!slip || right) continue;
+      p.is = "wrong";
+      copies.set(p, slip.given);
+    }
+
   const wrong = judged.filter((p) => p.is === "wrong");
   // The one the others came from. Wrong lines often agree with each other (4x = 16, x = 4, 2x = 8), and
   // which was read first says nothing in scattered work: the solution's earliest step is where it began.
-  const at = new Map(wrong.map((p) => [p, stepOf(p.math, steps)]));
+  // Copying the question comes before all of them.
+  const at = new Map(wrong.map((p) => [p, copies.has(p) ? -1 : stepOf(p.math, steps)]));
   const first = wrong.filter(
     (p) =>
       !wrong.some(
@@ -118,7 +134,8 @@ export function judgePieces(
       const same = follows(root.math, p.math) || follows(p.math, root.math);
       if (p !== root) p.is = same ? "after" : "unsure";
     }
-    Object.assign(root, onWrong(root.math, truth, steps));
+    const given = copies.get(root);
+    Object.assign(root, given ? { should: { given } } : onWrong(root.math, truth, steps));
   } else {
     const rows = judged.filter((p) => IN_CALCULATOR.has(p.from));
     const slip = mistyped(

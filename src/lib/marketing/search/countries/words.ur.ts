@@ -1,5 +1,5 @@
 // words.ts in Urdu, name for name: the words Pakistan's page shares with every other country's.
-import { nextGoal, reachOf, usd, whoIs } from "../programs";
+import { nextGoal, pointsTo, reachOf, usd, whoIs } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import type { CountryWords } from "./words";
 
@@ -76,7 +76,7 @@ export const UR: CountryWords = {
     const goal = nextGoal(p, score);
     const who = whoIs(p, UR.programNames[p.name] ?? p.name, UR.comma);
     if (score < reachOf(p)) {
-      const gap = reachOf(p) - score;
+      const gap = pointsTo(reachOf(p), score);
       return p.range
         ? `${who}: رینج شروع ہونے میں ${gap} پوائنٹس باقی ہیں۔`
         : `${who}: ${gap} پوائنٹس باقی ہیں۔`;

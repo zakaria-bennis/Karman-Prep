@@ -1,4 +1,5 @@
-/** Every state with a page (/sat-scores/<state>). */
+/** The states with a page (/sat-scores/<state>). */
+import { HELD_PAGES } from "@/components/site/routes";
 import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
@@ -13,7 +14,8 @@ export type StateEntry = {
   /** What its share picture says under the headline (search/share.ts). */
   card: Omit<ShareCard, "title">;
 };
-export const STATES: readonly StateEntry[] = [
+/** All that are built, the ones that wait for a yes too. */
+export const BUILT_STATES: readonly StateEntry[] = [
   {
     facts: FLORIDA,
     headline: FLORIDA_PAGE.headline,
@@ -37,3 +39,7 @@ export const STATES: readonly StateEntry[] = [
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
+/** The ones a visitor can open. */
+export const STATES = BUILT_STATES.filter(
+  ({ facts }) => !HELD_PAGES.includes(statePath(facts.slug))
+);

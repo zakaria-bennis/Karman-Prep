@@ -71,6 +71,12 @@ writes into a photo (where it was taken) goes with it. It is read once by the sa
 screen, counts as one of the day's readings, and is kept nowhere. A photo with no math in it, or one that could
 not be read, says so and leaves what was there. Lines read on the screen before it stay beside it.
 
+**A photo on its side** (`work/photo.ts` sendUpright). The reader first says where the top of the writing
+points. When that is not up, it reads nothing: the student's own browser turns the photo and sends it once more,
+and only the upright one counts. On two real photos, 18 readings of upright or turned pages: every line of
+the question's work was read right, but for one line of faint pencil left out in two of them. Read on its side,
+2 to 4 lines of 7 were lost.
+
 **The code** (`src/lib/quiz/check-work/by-phone.ts`). Good for a quarter of an hour, for one question of one
 student and one photo that could be read. The phone needs no account. Only a fingerprint of the code is stored
 (`work_photo_codes`), with what was found, until the computer picks it up; the daily job deletes the row.

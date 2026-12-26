@@ -208,10 +208,13 @@ export const PROGRAMS: Record<Field, readonly Program[]> = {
 /** The score that puts someone in reach: the minimum, the last cutoff, the average, or the bottom of the range. */
 export const reachOf = (p: Program): number => p.least ?? p.cut ?? p.average ?? p.range![0];
 
+/** Points still to go. The SAT moves in tens, and an average or a rule like 1451 doesn't, so it counts to the first
+ *  score the SAT can give that is high enough. */
+export const pointsTo = (needs: number, score: number) => Math.ceil(needs / 10) * 10 - score;
+
 /** What to aim for from here: the bottom of the range first, then its top; nothing once past both. */
 export function nextGoal(p: Program, score: number): number | null {
-  // the SAT moves in tens, and an average doesn't
-  if (score < reachOf(p)) return Math.ceil(reachOf(p) / 10) * 10;
+  if (score < reachOf(p)) return score + pointsTo(reachOf(p), score);
   return p.range && score < p.range[1] ? p.range[1] : null;
 }
 

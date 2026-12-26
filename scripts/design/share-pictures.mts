@@ -17,7 +17,7 @@ const { logoSvg, LOGO_TONES } = whole(brandModule);
 const { countryCard, guideCard, stateCard, shareFile } = whole(shareModule);
 const { COUNTRIES } = whole(countriesModule);
 const { LANGUAGES } = whole(languagesModule);
-const { STATES } = whole(statesModule);
+const { BUILT_STATES } = whole(statesModule);
 type Lang = keyof typeof LANGUAGES;
 type Card = NonNullable<ReturnType<typeof countryCard>>;
 
@@ -140,7 +140,7 @@ for (const { slug } of COUNTRIES)
       const card = (kind === "guide" ? guideCard : countryCard)(slug, lang);
       if (card) await draw(kind, slug, lang, card);
     }
-for (const { facts } of STATES)
+for (const { facts } of BUILT_STATES)
   await draw("state", facts.slug, "en", stateCard(facts.slug)!, `states/${facts.slug}-day.webp`);
 await browser.close();
 for (const old of readdirSync(OUT)) if (!drawn.has(old)) unlinkSync(`${OUT}/${old}`);

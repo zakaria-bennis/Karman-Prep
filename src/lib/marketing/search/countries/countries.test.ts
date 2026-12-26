@@ -5,7 +5,7 @@ import { GUIDE_PAGES, ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { COUNTRIES, countryAt, languagesOf, otherLangOf, pathOf } from "./index";
 import { LANGUAGES, OTHER_LANGS, type Lang } from "./languages";
 import type { CountryPage } from "./types";
-import { nextGoal } from "../programs";
+import { ALABAMA, MISSISSIPPI, nextGoal, PROGRAMS } from "../programs";
 import { SAT_TESTS } from "../sat-tests";
 import { WORDS } from "./words";
 
@@ -56,6 +56,22 @@ describe("the country pages", () => {
       // a goal is always a score the SAT can give, even when a rule says 1451
       expect(nextGoal(p, 800)! % 10, p.at).toBe(0);
     }
+  });
+
+  // the founder's own rule (2026-12-25): points only ever move in tens, in every language
+  it.each(PAGES)("$at counts every gap to the goal, so in tens", ({ lang, page }) => {
+    const programs = [...(page.home?.programs ?? []), ...Object.values(PROGRAMS).flat()];
+    for (const p of programs)
+      for (const score of [900, 1200, 1450, 1550]) {
+        const goal = nextGoal(p, score);
+        if (!goal) continue;
+        expect((goal - score) % 10, `${p.at} ${score}`).toBe(0);
+        expect(WORDS[lang].aim(p, score), `${p.at} ${score}`).toMatch(
+          new RegExp(`(^|\\D)${goal - score}(\\D|$)`)
+        );
+      }
+    for (const { tiers } of [ALABAMA, MISSISSIPPI])
+      for (const [from] of tiers) expect(from % 10).toBe(0);
   });
 
   it.each(PAGES)("$at says what is on around every test day that is still to come", ({ page }) => {

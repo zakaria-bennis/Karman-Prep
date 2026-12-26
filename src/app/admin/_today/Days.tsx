@@ -11,6 +11,7 @@ import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { count, money as cents } from "@/components/portal-kit/format";
 import { glass } from "@/components/portal-kit/kit";
+import { addParts, madeOf } from "@/lib/admin/money/made-of";
 import type { AdminDay, DayItem } from "@/lib/admin/portal/days";
 import { useStill } from "@/lib/painting/useStill";
 import { Avatar } from "../_portal/ui";
@@ -134,6 +135,7 @@ export default function Days({ days }: { days: AdminDay[] }) {
 
 function Day({ day }: { day: AdminDay }) {
   const [all, setAll] = useState(false);
+  const made = day.parts && madeOf(day.parts);
   const facts: Array<[string, number | null, string | undefined, string]> = [
     [
       "Money in",
@@ -158,6 +160,7 @@ function Day({ day }: { day: AdminDay }) {
           <Link key={label} href={href}>
             {n === null ? <b className={t.unknown}>Not read</b> : <Rolling value={n} say={words} />}
             <span>{label}</span>
+            {label === "Money in" && made && <small>{made}</small>}
           </Link>
         ))}
       </div>
@@ -224,6 +227,7 @@ function Week({
   const total = (m: Measure) =>
     days.some((d) => d[m] === null) ? null : days.reduce((n, d) => n + (d[m] ?? 0), 0);
   const name = MEASURES.find(([m]) => m === shows)![1];
+  const made = madeOf(addParts(days.flatMap((d) => d.parts ?? [])));
   return (
     <div className={t.dayBody}>
       <div className={t.facts} role="group" aria-label="What the bars show" data-in>
@@ -250,6 +254,7 @@ function Week({
               </span>
             )}
             <span>{label}</span>
+            {m === "money" && made && total(m) !== null && <small>{made}</small>}
           </button>
         ))}
       </div>

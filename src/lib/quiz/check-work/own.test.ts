@@ -109,3 +109,55 @@ describe("work as a real student writes it", () => {
     expect(judge(algebra, ["2x=24"], "", "", ["2x=24"]).pieces[0].is).toBe("unsure");
   });
 });
+
+// found on 4,615 real solutions and two real photos of paper (2026-12-25)
+describe("what is no mistake, and what only looks right", () => {
+  const is = (text: string, solution: string[], math: string, choices: string[] = []) => {
+    const steps = solution.map((m) => ({ math: m, say: "" }));
+    const truth = truthOf({ text, choices, steps });
+    const answers = { picked: "", correct: "" };
+    return judgePieces([{ math, from: "writing" }], truth, steps, answers).pieces[0];
+  };
+  it.each([
+    ["a point that is not in the region", "$y < -6x + 36$", ["43<42"], "37<-6(0)+36"],
+    ["an answer choice tried out", "$x - 3y = -9$", ["x-3y=0-3(3)=-9"], "x-3y=0-3(-3)"],
+    ["a number tried in the equation", "$3x + 7 = 31$", ["x=8"], "3(9)+7=31"],
+    ["a point of the graph", "$y=2^{x}+12$", ["y=2^0+12", "=13"], "y=2^3+12=20"],
+    ["a function by any letter", "$p$", ["p(0)=204", "p(1)=192"], "p(2)=180"],
+    ["the question's own equation", "$5(x + 3) = 5x + 7$ has how many?", ["15=7"], "5(x+3)=5x+7"],
+    ["an equation with no solution", "For which $r$?", ["r=5", "3=7"], "5x+3=5x+7"],
+  ])("%s", (_, text, solution, math) => expect(is(text, solution, math).is).not.toBe("wrong"));
+
+  it("a letter that is two numbers in the solution is right as either, and wrong as neither is not said", () => {
+    const solution = ["k=3+5=8", "k=3-5=-2"];
+    expect(["k=8", "k=-2", "k=5"].map((m) => is("$k$", solution, m).is)).toEqual([
+      "right",
+      "right",
+      "unsure",
+    ]);
+  });
+
+  it("a line that shares one of two solutions is not right for that", () => {
+    const text = "For which $x$ is $6x^5-10x^4=0$?";
+    const solution = ["2x^4(3x-5)=0", "x=0", "3x-5=0", "x=\\frac{5}{3}"];
+    expect(is(text, solution, "6x^5-15x^4=0")).toMatchObject({
+      is: "wrong",
+      should: { given: "6x^5-10x^4=0" },
+    });
+    expect(is(text, solution, "x^4(6x-15)=0").is).toBe("unsure");
+    expect(is(text, solution, "x=0").is).toBe("right");
+    expect(is(text, solution, "x=\\frac{15}{6}").is).toBe("wrong");
+    // and what came from the wrong copy is not where it began
+    const steps = solution.map((math) => ({ math, say }));
+    const all = ["x=\\frac{15}{6}", "6x^5-15x^4=0"].map((math) => ({
+      math,
+      from: "writing" as const,
+    }));
+    const truth = truthOf({ text, choices: [], steps });
+    const { pieces } = judgePieces(all, truth, steps, { picked: "", correct: "" });
+    expect(Object.fromEntries(pieces.map((p) => [p.math, p.is]))).toEqual({
+      "x=\\frac{15}{6}": "after",
+      "6x^5-15x^4=0": "wrong",
+    });
+  });
+});
