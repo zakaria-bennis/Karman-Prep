@@ -30,6 +30,27 @@ function stored(seed: number) {
 }
 
 describe("stored generated questions", () => {
+  it("are filed under their source's catalog skill when one is given (2026-12-04)", () => {
+    const base = stored(1);
+    const q = { ...base.q, catalogSkillId: "ma-skill-linear-functions" };
+    expect(q.skill72).not.toBe("");
+    const ids = {
+      question: "00000000-0000-4000-8000-000000000009",
+      choices: base.rows.choices.map((c) => String(c.id)),
+    };
+    const rows = rowsFor(q, "gen-test", ids);
+    expect(rows.question.skill_id).toBe("ma-skill-linear-functions");
+    expect(rows.question.skill_id).not.toBe(base.rows.question.skill_id);
+    const row = {
+      ...rows.question,
+      answer_choices: rows.choices,
+    } as unknown as QuizQuestionWithChoices;
+    const evidence = evidenceFor(q, "gen-test", batchManifestSha("gen-test", [q]), sealOf(row));
+    expect(readCatalogQuestionScope(evidence).skill.id).toBe("ma-skill-linear-functions");
+    expect(() => buildCatalogDeliverySnapshot(row, evidence)).not.toThrow();
+    expect(batchManifestSha("gen-test", [q])).not.toBe(batchManifestSha("gen-test", [base.q]));
+  });
+
   it("pass the catalog gate and the delivery seal", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const { row, evidence, q } = stored(seed);
