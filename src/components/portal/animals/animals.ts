@@ -1,10 +1,11 @@
 // The characters that are drawn as animals of their own, and what is made as a solid for them. Karman has his own folder
 // (components/portal/karman); a character that is not here yet is still the flat drawing in characters.tsx.
 import type { Animal, Make } from "./kinds";
+import { FROG } from "./frog";
 import { OWL } from "./owl";
 import { glasses, hat, scarf } from "./wear";
 
-export const ANIMALS: Partial<Record<string, Animal>> = { owl: OWL };
+export const ANIMALS: Partial<Record<string, Animal>> = { owl: OWL, frog: FROG };
 
 /** By its name in the wardrobe (accessories.tsx). */
 export const SOLIDS: Partial<Record<string, Make>> = {

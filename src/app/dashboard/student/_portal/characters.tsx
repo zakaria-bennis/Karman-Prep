@@ -1,9 +1,9 @@
 // The characters' faces, drawn here in code on the fox's own grid and in the fox's manner: flat
 // facets, a lighter left side and a darker right, the same dark eyes with a point of light, a little
 // blush. The fox itself is the approved mark (Fox.tsx). The founder wants each of the others drawn as an animal of its
-// own (2026-12-25): the owl is (components/portal/animals); these fourteen are next, one at a time. All are seen from the front, so anything worn sits the same way on
-// each (accessories.tsx). A heron, a crane and a phoenix were tried and he did not like them: they
-// are now the frog, the koala and the tiger.
+// own (2026-12-25): those that are stand in components/portal/animals, and leave this file as they go there, one at a
+// time. All are seen from the front, so anything worn sits the same way on each (accessories.tsx). A heron, a crane and a
+// phoenix were tried and he did not like them: they are now the frog, the koala and the tiger.
 import type { ReactNode } from "react";
 import { AnimalArt } from "@/components/portal/animals/AnimalArt";
 import { ANIMALS } from "@/components/portal/animals/animals";
@@ -86,7 +86,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox" | "owl">, ReactNode> = {
+const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog">, ReactNode> = {
   // two tall ears, a pale muzzle and two front teeth
   rabbit: (
     <>
@@ -234,29 +234,7 @@ const FACES: Record<Exclude<FaceKind, "fox" | "owl">, ReactNode> = {
       <path d="M-6 8H6L0 16Z" fill="#d9a25a" />
     </>
   ),
-  // two great eyes set on top of a wide green head, and a wide smile
-  frog: (
-    <>
-      <path d="M-44 -34L0 -42L0 12L-26 8L-46 -10Z" fill="#7cc46a" />
-      <path d="M44 -34L0 -42L0 12L26 8L46 -10Z" fill="#5fa851" />
-      <circle cx="-21" cy="-46" r="16" fill="#7cc46a" />
-      <circle cx="21" cy="-46" r="16" fill="#5fa851" />
-      <circle cx="-21" cy="-46" r="11" fill="#fbf9ee" />
-      <circle cx="21" cy="-46" r="11" fill="#f0eddc" />
-      <Eyes x={21} y={-46} r={6} />
-      <path d="M-30 -8L0 -2L30 -8L24 6L0 12L-24 6Z" fill="#d9eeb8" />
-      <Blush x={33} y={-18} />
-      <circle cx="-5" cy="-24" r="1.600" fill="#3d7a35" />
-      <circle cx="5" cy="-24" r="1.600" fill="#3d7a35" />
-      <path
-        d="M-26 -10Q0 4 26 -10"
-        stroke="#2f5f2a"
-        strokeWidth="2.200"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
+
   // a white face with two dark stripes running down through the eyes
   badger: (
     <>
