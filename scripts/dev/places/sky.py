@@ -10,6 +10,7 @@ Then take the stills again (scripts/dev/place-stills.mjs).
 "--fine" is for an evening sky photographed in good light: the 16k one the picture was made with, unblurred; the narrower the "--span"
 (more than 110: sky.test.ts), the sharper. "--glare": how near the sun, in degrees, the clouds stand still; less where the sun itself is out of sight.
 "--fray": a cloud that ends as if cut: where its middle stands and how wide it is, in degrees. The wind draws it out along the horizon there.
+"--quality": how finely the strip is packed, to 100: more for pale violet clouds, whose colours came out in blotches (the misty jetty).
 "--way": the side the clouds sail to, where an evening has to follow the wind of its day; without it, away from the sun.
 """
 import argparse
@@ -74,6 +75,7 @@ def main():
     a.add_argument("--span", type=float, default=180), a.add_argument("--turn", type=float)
     a.add_argument("--way", choices=("left", "right")), a.add_argument("--fine", action="store_true"), a.add_argument("--glare", type=float, default=11)
     a.add_argument("--lift", type=float, default=0), a.add_argument("--strength", type=float, default=1)
+    a.add_argument("--quality", type=int)
     a.add_argument("--fray", type=lambda t: [float(v) for v in t.split(",")])
     o = a.parse_args()
     folder = os.path.join(HERE, "../../../public/places", o.name)
@@ -209,7 +211,7 @@ def main():
     grain = np.random.default_rng(1).random(band.shape[:2] + (1,)) - .5
     out = np.clip((np.clip(band, -.49, .49) + .5) * 255 + grain + .5, 0, 255).astype(np.uint8)
     to = os.path.join(folder, f"sky-{o.light}.webp")
-    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 96 if o.light == "night" or o.fray else 84])
+    cv2.imwrite(to, out[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, o.quality or (96 if o.light == "night" or o.fray else 84)])
 
     # the picture's own light, without its clouds, everywhere (behind the land too)
     u = np.mod((right - start) / o.span, 1) * size[0]
