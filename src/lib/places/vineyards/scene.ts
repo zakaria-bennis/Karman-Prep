@@ -117,33 +117,33 @@ float off(vec2 p) {
   }
   return sqrt(best);
 }
-// Mist on the river: a real body of it, thick over the water, thin up the banks, gathered here and torn open there. It goes with the wind
-// and lifts a little. What hides a point is all of it between the eye and there; .y says how much of that lies high up, in the light
+// Mist on the river: a blanket with a soft, level top that follows the bend, thickest over the water, thin up the slopes and toward us,
+// parted into a few slow banks. What hides a point is all of it between the eye and there; .y says how much of that lies in the light
 vec2 mist(vec3 dir, float reach, vec2 pixel) {
-  const float TOP = 130.;
+  const float TOP = 120.;
   if (dir.z > -.004) return vec2(0.);
   float a = (uEye - RIVER - TOP) / -dir.z, b = min(reach, (uEye - RIVER) / -dir.z);
   if (b <= a) return vec2(0.);
   // nothing beside the valley: three looks at the line through the layer tell
-  if (min(off(dir.xy * a), min(off(dir.xy * (a + b) * .5), off(dir.xy * b))) > 520.) return vec2(0.);
+  if (min(off(dir.xy * a), min(off(dir.xy * (a + b) * .5), off(dir.xy * b))) > 700.) return vec2(0.);
   float through = 1., bright = 0., part = (b - a) / 18.;
   float shift = .5 + .30 * (fract(52.9829189 * fract(dot(pixel, vec2(.06711056, .00583715)))) - .5);
   vec2 blown = vec2(-windward() * 1.3, .5) * uTime;
   for (int i = 0; i < 18; i++) {
     vec3 p = dir * (a + part * (float(i) + shift));
     p.z += uEye - RIVER;
-    vec2 q = p.xy + blown;
-    float bank = noise(q / 3600. + .13) * .62 + noise(q / 1500. + .4) * .38; // where it gathers
-    float curl = noise((q + p.z * vec2(1.4, -.9)) / 1500. - vec2(0., uTime * .0004)) * .50
-      + noise((q.yx * vec2(1., -1.) + p.z * vec2(2.1, 1.6)) / 610. + vec2(uTime * .0007, 0.)) * .32
-      + noise((q + p.z * vec2(-2.4, 1.9)) / 250. - uTime * .0012) * .18;
-    float far = smoothstep(1500., 5200., p.y); // the farther reaches still lie full of it
-    float lot = smoothstep(.45 - .10 * far, .66 - .10 * far, bank) * mix(.5, 1., smoothstep(1300., 3000., p.y)); // near us only wisps
-    float wide = mix(70., 210., lot) + mix(110., 240., far) * (curl - .5) + 80. * far;
-    float high = mix(7., 52., lot) * (.18 + 1.9 * smoothstep(.38, .66, curl));
-    float thick = smoothstep(wide, wide * .25, off(p.xy)) * exp(-max(p.z, 0.) / high) * pow(smoothstep(.36, .70, curl + .12 * lot), 1.5) * smoothstep(TOP, TOP * .6, p.z) * smoothstep(7600., 5600., p.y);
-    float lost = exp(-thick * part * mix(.0040, .0066, lot) * mix(.62, 1., uLight));
-    bright += through * (1. - lost) * (.55 * smoothstep(.40, .62, curl) + .45 * smoothstep(5., 60., p.z));
+    // seen this flat, a round lump would be a level streak: its lumps are long, up and down the valley, as the valley draws them out
+    vec2 q = (p.xy + blown) * vec2(1., .30);
+    float bank = noise(q / 2300. + .13) * .65 + noise(q / 900. + .4) * .35;
+    float curl = noise((q + p.z * vec2(.9, .6)) / 1050. - vec2(0., uTime * .0004)) * .60
+      + noise((q + p.z * vec2(-1.3, .9)) / 430. + vec2(uTime * .0006, 0.)) * .40;
+    float gone = smoothstep(1250., 3600., p.y); // near us only a breath of it
+    float lot = mix(.10, 1., gone) * mix(.22, 1., smoothstep(.36, .62, bank));
+    float d = off(p.xy) / mix(130., 250., gone) + .9 * (curl - .5);
+    float high = mix(16., 46., gone) + 50. * (curl - .5);
+    float thick = lot * exp(-d * d * step(0., d)) * smoothstep(high + 26., high - 18., p.z) * smoothstep(7900., 5200., p.y);
+    float lost = exp(-thick * part * .0046 * mix(.75, 1., uLight));
+    bright += through * (1. - lost) * (.45 * smoothstep(.36, .64, curl) + .55 * smoothstep(-6., 58., p.z));
     through *= lost;
   }
   return vec2(1. - through, bright);
@@ -154,7 +154,7 @@ vec3 veiled(vec3 light, vec3 dir, float reach, vec2 pixel) {
   float high = m.y / m.x;
   // by day the sun is on its tops and its foot is blue with shade; after sunset it holds the rose of the sky
   vec3 white = mix(mix(vec3(.205, .150, .205), vec3(.345, .225, .270), high), mix(vec3(.36, .40, .47), vec3(.88, .85, .79), high), uLight);
-  return mix(light, white, m.x * .92);
+  return mix(light, white, m.x * .84);
 }
 vec3 land(vec3 light, vec2 at, vec3 dir) {
   float share, near = exact(at, share);
@@ -187,11 +187,11 @@ vec3 land(vec3 light, vec2 at, vec3 dir) {
     light *= 1. + grows * (smoothstep(.42, .66, gust) - .42) * mix(.17, .13, uLight);
   }
   // the damp air of an October valley, blue by day; in the evening it holds the rose of the sky
-  vec3 glow = mix(vec3(.225, .125, .155), vec3(.40, .42, .53), uLight);
+  vec3 glow = mix(vec3(.225, .125, .155), vec3(.42, .47, .54), uLight);
   light = airlight(light, dir, reach, mix(70000., 74000., uLight), glow);
   return veiled(light, dir, reach, gl_FragCoord.xy);
 }
-vec3 live(vec3 light, vec2 at, vec3 dir, float reach) {
+vec3 valley(vec3 light, vec2 at, vec3 dir) {
   float sky = open(at);
   if (sky >= .999) return light;
   if (sky <= .001) return land(light, at, dir);
@@ -200,6 +200,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float reach) {
   if (far(down) < .7 * far(at)) down = at; // a thin far ridge over a near hill: never the hill's own color
   vec3 below = land(moment(texture(uDay, down).rgb, texture(uNight, down).rgb), down, normalize(look(down)));
   return mix(below, heaven(up), smoothstep(.12, .88, sky));
+}
+// By day the photographed sky leans to violet and the full autumn to neon under the shared camera (camera.ts): both are calmed a little
+vec3 live(vec3 light, vec2 at, vec3 dir, float reach) {
+  vec3 c = valley(light, at, dir);
+  float grey = dot(c, vec3(.2126, .7152, .0722)), up = skyAt(at);
+  vec3 calm = mix(vec3(grey), c, mix(.86, .80, up)) * mix(vec3(1.), vec3(1.05, 1.13, 1.09), up);
+  return max(mix(c, calm, uLight), 0.);
 }
 `;
 

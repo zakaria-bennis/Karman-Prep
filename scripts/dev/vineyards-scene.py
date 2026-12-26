@@ -253,7 +253,7 @@ if os.environ.get("ONLY") != "land":
             homes.append((x, y))
             face = math.atan2(float(v.look(v.up_y, np.array([x]), np.array([y]))[0]), float(v.look(v.up_x, np.array([x]), np.array([y]))[0])) + (0 if gable else math.pi / 2) + r.normal(0, 0.13)
             barn = row > 1 and r.uniform() < 0.18
-            polder.house(m, ground, light, x, y, face, long * (1.25 if barn else 1), wide, r.uniform(3.4, 4.4) if barn else r.uniform(4.6, 7.6), wide * r.uniform(0.42, 0.72), skin=str(r.choice(("white", "plaster", "cream", "sand", "ochre", "rose", "stone"), p=(0.27, 0.26, 0.16, 0.09, 0.06, 0.05, 0.11))), cover=str(r.choice(("slate", "old", "tiles"), p=(0.78, 0.15, 0.07))), kind="barn" if barn else "house", lit=0.42, seed=300 + len(homes), hip=float(r.choice((0, 0, 0, 0.3, 0.45))))
+            polder.house(m, ground, light, x, y, face, long * (1.25 if barn else 1), wide, r.uniform(3.4, 4.4) if barn else r.uniform(4.6, 7.6), wide * r.uniform(0.42, 0.72), skin=str(r.choice(("white", "plaster", "cream", "sand", "ochre", "rose", "stone"), p=(0.27, 0.26, 0.16, 0.09, 0.06, 0.05, 0.11))), cover=str(r.choice(("slate", "old", "tiles"), p=(0.78, 0.15, 0.07))), kind="barn" if barn else "house", lit=0.24, seed=300 + len(homes), hip=float(r.choice((0, 0, 0, 0.3, 0.45))))
     print("houses", len(homes), "church", church_at, flush=True)
     x, y = church_at
     plants.church(m, polder, ground, light, x, y, math.atan2(float(v.look(v.up_y, np.array([x]), np.array([y]))[0]), float(v.look(v.up_x, np.array([x]), np.array([y]))[0])) + math.pi / 2)
@@ -329,7 +329,7 @@ def wine(asset, to):
 
 if light == "night":  # some minutes after sunset: it went down far to the left, out of the picture
     SKY = wine("drackenstein_quarry_puresky", "vineyards-dusk")
-    m.photographed(SKY, get("SIDE", 114), get("SUN", 9), get("LAMP", 1.0), (1, 0.50, 0.40), get("AIR", 0.8), shown=get("SHOWN", 0.62), angle=22)
+    m.photographed(SKY, get("SIDE", 114), get("SUN", 9), get("LAMP", 1.9), (1, 0.66, 0.38), get("AIR", 0.8), shown=get("SHOWN", 0.62), angle=22)
 else:  # a quarter to eleven in the morning: the sun south-east of south, behind the right shoulder
     SKY = "kloofendal_48d_partly_cloudy_puresky"
     m.photographed(SKY, get("SIDE", -138), get("SUN", 26), get("LAMP", 7.0), (1, 0.90, 0.75), get("AIR", 1.15), angle=0.6)
@@ -338,7 +338,7 @@ if light == "night" and homes:
     if lamp:
         g = m.Paint("", lamp)
         lit = g.body.inputs["Emission Strength"]
-        g.put(g.sum("MULTIPLY", lit.links[0].from_socket, get("WINDOWS", 13.0)), lit)
+        g.put(g.sum("MULTIPLY", lit.links[0].from_socket, get("WINDOWS", 20.0)), lit)
 
 
 def calm_mirror(asset):
