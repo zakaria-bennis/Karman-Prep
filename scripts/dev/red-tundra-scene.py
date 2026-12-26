@@ -3,7 +3,8 @@ comes apart into many strands. The shape of the land, every arm of the river, ev
 they truly stand (Copernicus GLO-30 and a Sentinel-2 picture of September 3, 2025); the height of autumn, which came a few days
 later, and everything finer than ten metres is ours. Shrubs and spruces are grown here (red_tundra_plants.py).
 
-    python scripts/dev/places/assets.py 16k <the two skies named at the end>
+    python scripts/dev/places/assets.py 16k kloppenheim_06_puresky belfast_sunset_puresky
+    (the evening's sky is turned round, left for right, by cv2, photo[:, ::-1], and kept as belfast_sunset_turned)
     for l in day night; do python scripts/dev/red-tundra-scene.py $l /tmp/$l.exr 2560 1600 192; done
 """
 import importlib
@@ -14,6 +15,7 @@ import sys
 import bpy
 import cv2
 import numpy as np
+import OpenEXR
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +115,23 @@ def shape(x, y):
     return true + (z - true) * known - far**2 / 14.9e6, river - far**2 / 14.9e6, inside, wet, known
 
 
+if light == "mask":  # <finished day.exr>: for plate.py's $PLACE_MASK, white where the river shows, gray where plants grow, black on gravel and rock
+    at = {}
+    for part in OpenEXR.File(out).parts:
+        for key, channel in part.channels.items():
+            if "Position" in f"{part.name() or ''}.{key}":
+                at[key[-1]] = channel.pixels.astype("f8")
+    x, y, z = (at[k] for k in "XYZ") if "X" in at else np.moveaxis(channel.pixels.astype("f8"), -1, 0)
+    land_ = np.abs(x) + np.abs(y) > 1
+    bed, river, inside = (np.zeros(x.shape) for _ in range(3))
+    bed[land_], river[land_], inside[land_] = shape(x[land_], y[land_])[:3]
+    flowing = land_ & (np.abs(z - river) < 0.35 + np.hypot(x, y) / 9000) & (bed < river - 0.01) & (inside > -70)
+    grows = land_ & ~flowing & ((inside < -2) | (z > bed + 0.5))
+    soft = gaussian_filter(np.where(flowing, 1.0, np.where(grows, 0.45, 0.0)), 0.7)
+    cv2.imwrite(out[:-4] + "-mask.png", (soft * 255).astype("u1"))
+    sys.exit(print("water", flowing.mean().round(3), "plants", grows.mean().round(3)))
+
+
 # ---- autumn: which plant grows where is read off the true colours, and each has its own September colour
 CRIMSON, RUST, OCHRE, GOLD, STRAW, MOSS, LICHEN, DARK = (np.array(c, "f4") for c in ((0.118, 0.038, 0.022), (0.150, 0.070, 0.034), (0.175, 0.105, 0.045), (0.235, 0.155, 0.048), (0.185, 0.146, 0.088), (0.060, 0.062, 0.034), (0.200, 0.185, 0.145), (0.020, 0.024, 0.016)))
 gx, gy = m.places(500, 9000, 60, HALF, 50)
@@ -145,7 +164,7 @@ def autumn(x, y):
     mixed = weights @ np.stack([CRIMSON, RUST, OCHRE, GOLD, STRAW, MOSS, LICHEN])
     mixed = mixed * np.clip(1 + 0.75 * np.clip((shade - SHADE[2]) / SHADE[2], -0.8, 1.2) + 0.10 * mid, 0.40, 1.7)[..., None]
     bare = smooth(0.60, 0.42, leaf)[..., None]  # rock and scree on the hills keep the colours they truly have
-    mixed = mixed * (1 - bare) + bare * (0.7 * c + 0.3 * shade[..., None]) * 1.15
+    mixed = mixed * (1 - bare) + bare * (0.40 * mixed + 0.60 * np.minimum(0.6 * c + 0.4 * shade[..., None], 0.09))
     wood = smooth(0.45, -0.45, pale) * smooth(-0.6, 0.25, lush + 0.35 * mid)
     return mixed.astype("f4"), wood
 
@@ -160,16 +179,16 @@ grown = smooth(2.0, -5.0, inside) * known + (1 - known)
 above = Z - R  # metres over the water
 # gravel: gray stones, silt in the lows, dark where it is wet; a few plants on what the last floods spared
 tone = np.clip(1 + 0.17 * combed(X, Y, 30, 83) + 0.13 * combed(X, Y, 9, 86, 2) + 0.10 * rough(X, Y, 4, 88, 2), 0.5, 1.6)[..., None]
-stone = np.array((0.150, 0.142, 0.130), "f4") * tone
+stone = np.array((0.130, 0.124, 0.114), "f4") * tone
 silt = smooth(0.2, 1.3, combed(X, Y, 60, 90))[..., None]
-stone = stone * (1 - 0.5 * silt) + 0.5 * silt * np.array((0.205, 0.190, 0.166), "f4")
+stone = stone * (1 - 0.5 * silt) + 0.5 * silt * np.array((0.180, 0.168, 0.148), "f4")
 stone = stone * (1 - 0.55 * smooth(0.22, 0.02, above))[..., None]
-herb = (smooth(0.45, 1.0, above) * smooth(0.1, 1.2, rough(X, Y, 34, 93, 4, 0.7)) * 0.8)[..., None]
+herb = (smooth(0.45, 1.0, above) * smooth(0.1, 1.2, rough(X, Y, 34, 93, 4, 0.7)) * 0.6)[..., None]
 stone = stone * (1 - herb) + herb * (0.55 * colour + 0.45 * np.array((0.21, 0.085, 0.035), "f4"))
 under = colour * np.array((0.50, 0.50, 0.50), "f4") * np.clip(1 + 0.34 * rough(X, Y, 7, 96, 3, 0.8), 0.35, 1.8)[..., None]
 under += (colour - under) * smooth(1200, 3200, far)[..., None]  # far off the ground is what the shrubs on it look like
 clumps = np.clip(1 + 0.42 * rough(X, Y, 26, 99, 4, 0.8) * smooth(900, 2600, far), 0.35, 1.8)[..., None]
-forest = (wood * smooth(3500, 7000, far) * 0.75)[..., None]
+forest = (wood * smooth(2200, 6000, far) * 0.80)[..., None]
 plain = under * clumps * (1 - forest) + forest * DARK
 c = stone * (1 - grown[..., None]) + plain * grown[..., None]
 fields = [(k, c[..., i]) for i, k in enumerate(("red", "green", "blue"))] + [("grown", grown)]
@@ -246,7 +265,7 @@ if h.ONLY != "land":
     x, y = m.places(520, 8200, 7.0, HALF, 12)
     side = shape(x, y)[2]
     wood = autumn(x, y)[1]
-    thick = (0.014 + 0.52 * wood**1.5 * smooth(-0.5, 1.1, rough(x, y, 85, 128, 4, 0.75))) * np.clip(2600 / np.hypot(x, y), 0.45, 1)
+    thick = (0.006 + 0.75 * smooth(0.42, 0.95, wood + 0.30 * rough(x, y, 120, 128, 4, 0.75))) * np.clip(2600 / np.hypot(x, y), 0.45, 1)
     ok = (rng.uniform(size=len(x)) < thick) & (side < -6)
     x, y = x[ok], y[ok]
     size = np.clip(rng.lognormal(math.log(7.6), 0.40, len(x)), 1.6, 14.5) * (1 + 0.15 * rough(x, y, 120, 131, 2))
@@ -254,8 +273,38 @@ if h.ONLY != "land":
     planted("spruces", spruce, x, y, size, tones, (0.75, 1.35), 0.02, 0.045, 8.0)
 
 SKY = os.environ.get("SKY")
+SKIES = {"day": "kloppenheim_06_puresky", "night": "belfast_sunset_turned"}
 if light == "night":
-    m.photographed(SKY or "belfast_sunset_turned", 26, 4, 0.5, (1, 0.50, 0.28), float(os.environ.get("AIR", 0.40)), angle=20)
+    m.photographed(SKY or SKIES[light], 26, 4, 0.5, (1, 0.50, 0.28), float(os.environ.get("AIR", 0.40)), shown=0.8, angle=20)
 else:  # four in the afternoon: the sun low in the west south west, at the left
-    m.photographed(SKY or "kloppenheim_06_puresky", 82, 21, 6.5, (1, 0.90, 0.74), float(os.environ.get("AIR", 1.0)), angle=0.6)
+    m.photographed(SKY or SKIES[light], 82, 21, 6.5, (1, 0.90, 0.74), float(os.environ.get("AIR", 1.0)), angle=0.6)
+
+
+def calm_mirror(asset):
+    """The river is drawn with a sky without clouds in it: scene.ts lays them back where they stand by then (places/mirror.py)."""
+    kept = f"{kit.ASSETS}/{asset}/{asset}-still-small.exr"
+    a = np.array(next(iter(OpenEXR.File(kept).parts[0].channels.values())).pixels[..., :3], "f4")
+    dot = a.shape[1] / 360
+    top = np.log(np.maximum(a[: len(a) // 2], 1e-4))
+    round_ = np.concatenate([top[:, -400:], top, top[:, :400]], 1)
+    a[: len(a) // 2] = np.exp(cv2.GaussianBlur(round_, (0, 0), 26 * dot, sigmaY=9 * dot, borderType=cv2.BORDER_REPLICATE))[:, 400:-400]
+    file = kept[:-4] + "-calm.exr"
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(a, "f2")}).write(file)
+    tree = bpy.context.scene.world.node_tree
+    into = tree.nodes["Background"].inputs[0]
+    photo = next(n for n in tree.nodes if n.type == "TEX_ENVIRONMENT")
+    calm = tree.nodes.new("ShaderNodeTexEnvironment")
+    calm.image = bpy.data.images.load(file)
+    calm.image.colorspace_settings.name = "Linear Rec.709"
+    mixed, path = tree.nodes.new("ShaderNodeMix"), tree.nodes.new("ShaderNodeLightPath")
+    mixed.data_type = "RGBA"
+    drawn = into.links[0].from_socket
+    tree.links.new(photo.inputs[0].links[0].from_socket, calm.inputs[0])
+    tree.links.new(path.outputs["Is Glossy Ray"], mixed.inputs[0])
+    tree.links.new(drawn, mixed.inputs[6])
+    tree.links.new(calm.outputs[0], mixed.inputs[7])
+    tree.links.new(mixed.outputs[2], into)
+
+
+calm_mirror(SKY or SKIES[light])
 m.shoot(out, width, height, samples, EYE + base, PITCH, HALF)
