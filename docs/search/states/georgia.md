@@ -46,12 +46,35 @@ From [the University System's requirements, fall 2027 to summer 2028](https://px
 - It pays the standard tuition for up to 15 hours a term. No fees, housing or books.
 - HOPE: a 3.0, no score.
 - Apply: the FAFSA or the GSFAPP.
-- **A 1200 is not much more money.** At UGA in 2026–27, by [the state's own chart](https://apps.gsfc.org/SecureNextGen/dsp_award_amounts.cfm),
-  a semester of 15 hours pays $5,067 with Zell Miller and $5,017 with HOPE. At 12 hours it is $5,067 and $4,013.64,
-  because Zell pays the same from 7 hours up. The page must not sell the 1200 as a big scholarship.
+- **A 1200 is not much more money.** What a semester pays in 2026–27, from [the state's own chart](https://apps.gsfc.org/SecureNextGen/dsp_award_amounts.cfm):
+
+| University                                         | HOPE, 15 hours | Zell, 15 hours | HOPE, 12 hours | Zell, 12 hours |
+| -------------------------------------------------- | -------------- | -------------- | -------------- | -------------- |
+| UGA                                                | $5,017         | $5,067         | $4,013.64      | $5,067         |
+| Georgia Tech                                       | $5,256         | $5,309         | $4,204.80      | $5,309         |
+| Georgia State                                      | $4,590         | $4,635         | $3,672         | $3,708         |
+| Augusta (Health Sciences)                          | $4,542         | $4,587         | $3,636         | $4,587         |
+| Augusta (Summerville)                              | $3,532         | $3,567         | $2,820         | $3,567         |
+| Georgia College                                    | $3,848         | $3,886         | $3,078.48      | $3,886         |
+| North Georgia (bachelor's)                         | $2,865         | $2,895         | $2,292         | $2,316         |
+| Kennesaw State                                     | $2,850         | $2,880         | $2,280         | $2,304         |
+| Georgia Southern, West Georgia, Valdosta, Columbus | $2,805         | $2,835         | $2,244         | $2,268         |
+
+At a full 15 hours the gap is $30 to $53. It is large only where tuition is flat and the student takes fewer hours.
+The page must not sell the 1200 as a big scholarship.
+
+- **An SAT taken at school: not settled.** The rules take a "National or State/District" ACT, but only a "National" SAT.
+  No page read names SAT School Day. Say only: ask your counselor, or take one national SAT.
+
+## SAT ranges
+
+- Georgia College, [admitted for fall 2026](https://www.gcsu.edu/admissions/satact-test-information): 1110 (25th), 1270 (75th).
+  Its 1196 is an average, not the middle. It keeps the best sections.
+- Kennesaw State, [enrolled in fall 2025](https://campus.kennesaw.edu/offices-services/data-strategy/institutional-research/publications/common-data-set/cds-2025-2026.php):
+  1010, 1100, 1210. **Read the page again by eye before using these.**
 
 ## Still to find
 
-- What Zell pays above HOPE at the other universities, from the same chart.
-- Published scholarships by SAT score, and the newest classes' SAT ranges at the other universities.
+- Published scholarships by SAT score (Georgia Southern's go by GPA alone), and SAT ranges at Georgia State, Georgia
+  Southern, Augusta and North Georgia. Georgia State's site and Georgia Southern's library refuse automated reading.
 - Whether juniors take the SAT in school in spring 2027.
