@@ -55,10 +55,10 @@ def rained(z, cell, rounds=16, power=0.075, seed=3, keep=2.6):
     first = z.copy()
     # clay is not the same everywhere: soft and hard patches, so no two slopes are cut alike
     soft = sum(gaussian_filter(rng.normal(size=z.shape).astype("f4"), s / cell) * s for s in (2.0, 7.0, 22.0))
-    soft = np.exp(0.85 * soft / soft.std())
+    soft = np.exp(0.7 * soft / soft.std())
     # and water must gather before it cuts: here from a single square metre, there from thirty
     least = sum(gaussian_filter(rng.normal(size=z.shape).astype("f4"), s / cell) * s for s in (5.0, 16.0))
-    least = 3.5 * np.exp(1.0 * least / least.std()).ravel().astype("f4")
+    least = 1.5 * np.exp(0.6 * least / least.std()).ravel().astype("f4")
     rough = sum(gaussian_filter(rng.normal(size=z.shape).astype("f4"), s) * s * k for s, k in ((0.8, 0.10), (2.4, 0.22), (6, 0.30)))
     z = z + rough * cell / 0.25 * 0.5
     for k in range(rounds):
@@ -79,7 +79,7 @@ class Clay:
     def __init__(self, name, survey, box, whole, cell=0.25, **how):
         """`survey`: heights at 1 m over `whole` (west, south, east, north)."""
         root = os.path.join(os.path.realpath(os.environ["PLACE_ASSETS"]), "land")
-        kept = f"{root}/{name}-{hashlib.md5(repr((box, cell, how, 3)).encode()).hexdigest()[:8]}.npz"
+        kept = f"{root}/{name}-{hashlib.md5(repr((box, cell, how, 5)).encode()).hexdigest()[:8]}.npz"
         self.box, self.cell = box, cell
         if not os.path.exists(kept):
             shape = round((box[3] - box[1]) / cell), round((box[2] - box[0]) / cell)
