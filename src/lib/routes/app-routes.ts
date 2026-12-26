@@ -99,6 +99,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/cron/trial-reminders",
   "/api/email/stop",
   "/api/email/subscribe",
+  "/api/lessons/film/[pass]",
   "/api/onboarding/submit",
   "/api/play/answers",
   "/api/play/remix",
