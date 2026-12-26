@@ -3,9 +3,10 @@
 import type { Animal, Make } from "./kinds";
 import { FROG } from "./frog";
 import { OWL } from "./owl";
+import { RABBIT } from "./rabbit";
 import { glasses, hat, scarf } from "./wear";
 
-export const ANIMALS: Partial<Record<string, Animal>> = { owl: OWL, frog: FROG };
+export const ANIMALS: Partial<Record<string, Animal>> = { owl: OWL, frog: FROG, rabbit: RABBIT };
 
 /** By its name in the wardrobe (accessories.tsx). */
 export const SOLIDS: Partial<Record<string, Make>> = {

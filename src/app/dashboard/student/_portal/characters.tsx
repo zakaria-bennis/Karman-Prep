@@ -86,25 +86,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog">, ReactNode> = {
-  // two tall ears, a pale muzzle and two front teeth
-  rabbit: (
-    <>
-      <path d="M-26 -48L-32 -108L-12 -102L-8 -54Z" fill="#ece5da" />
-      <path d="M-23 -56L-27 -98L-16 -95L-13 -58Z" fill="#f2b9b1" />
-      <path d="M26 -48L32 -108L12 -102L8 -54Z" fill="#d5cbbc" />
-      <path d="M23 -56L27 -98L16 -95L13 -58Z" fill="#e3a59d" />
-      <path d="M-34 -48L0 -58L0 10L-24 4L-38 -22Z" fill="#ece5da" />
-      <path d="M34 -48L0 -58L0 10L24 4L38 -22Z" fill="#d5cbbc" />
-      <path d="M-14 -14L0 -20L14 -14L10 3L0 7L-10 3Z" fill="#fffaf2" />
-      <Eyes />
-      <Blush />
-      <path d="M-4 -14L4 -14L0 -9Z" fill="#d98a8a" />
-      <path d="M0 -9V-5" stroke={INK} strokeWidth="1.600" strokeLinecap="round" />
-      <path d="M-3.500 -5H3.500V1H-3.500Z" fill="#fff" stroke="#cfc5b6" strokeWidth="0.800" />
-      <path d="M0 -5V1" stroke="#cfc5b6" strokeWidth="0.800" />
-    </>
-  ),
+const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit">, ReactNode> = {
   // small antlers, ears out to the sides, pale spots on the brow and a dark nose
   deer: (
     <>
