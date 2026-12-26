@@ -34,7 +34,7 @@ vec3 steam(vec2 at, float day) {
 vec3 coloured(vec3 f, float day) {
   if (day > .5) return mix(vec3(.17, .19, .235), vec3(1.24, 1.15, 1.02), pow(f.y, 1.25));
   float hot = f.z * f.z;
-  return vec3(.036, .036, .046) + vec3(.070, .062, .070) * f.y + vec3(1., .205, .025) * hot * 2.3;
+  return vec3(.036, .036, .046) + vec3(.070, .062, .070) * f.y + vec3(1., .205, .025) * hot * 2.8;
 }
 vec3 steamed(vec3 light, vec2 at) {
   vec3 a = light, b = light;

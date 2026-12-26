@@ -25,7 +25,8 @@ WIND = (3.3, 2.9)  # the trade wind, from the east south east: to the right and 
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
 HOT = 0.12  # the strongest light of the lava that a film can hold
 STRONG = {7: 0.74}  # a mouth that steams more than its lava is wide: the small one at the right, or its steam is a loose puff
-FIRST = 236  # the film begins at this picture: its best one is the still
+SHOWN = 800  # dots across the film: more would weigh more than a phone may load
+FIRST = 250  # the film begins at this picture: its best one is the still
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
 BOX = (0.17, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
 
@@ -427,6 +428,12 @@ def film(folder, quality=(25, 25)):
     patch = gaussian_filter(np.random.default_rng(3).normal(size=(h, w)), 34)
     patch = np.argsort(np.argsort(patch, None)).reshape(h, w) / patch.size  # 0 to 1, evenly
 
+    # between the two columns no lava reaches the sea: what an eddy leaves lying at the wall's foot there dries up
+    gy, gx = np.meshgrid((np.arange(h) + 0.5) / h, (np.arange(w) + 0.5) / w, indexing="ij")
+    loose = 1 - np.hypot((gx - 0.436) / 0.052, (gy - 0.88) / 0.17)
+    loose = np.clip(loose * 2.2, 0, 1)
+    loose = (loose * loose * (3 - 2 * loose)).astype("f4")
+
     def picture(k):
         i = (k + FIRST) % n
         f = got[i].astype("f4")
@@ -434,6 +441,7 @@ def film(folder, quality=(25, 25)):
             t = np.clip(i / over * 1.9 - 0.9 * patch, 0, 1)  # one patch after another, or the whole cloud would look exposed twice
             t = t * t * (3 - 2 * t)
             f = f * t + got[i + n].astype("f4") * (1 - t)
+        f *= 1 - loose
         much = f[0]
         wide = [gaussian_filter(q, 5) for q in f]
         lit, hot = ((f[j] + 0.08 * wide[j]) / (much + 0.08 * wide[0] + 1e-3) for j in (1, 2))  # as bright as the steam itself is, to beyond its edge
@@ -446,7 +454,7 @@ def film(folder, quality=(25, 25)):
 
     makers = []
     for light, planes, crf in (("day", 2, quality[0]), ("night", 3, quality[1])):
-        makers.append((planes, subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{w}x{h * planes}", "-r", str(FPS), "-i", "-", "-an", "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "veryslow", "-crf", str(crf), "-x264-params", "keyint=infinite:scenecut=0", "-movflags", "+faststart", f"{out}/water-{light}.mp4"], stdin=subprocess.PIPE)))
+        makers.append((planes, subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{w}x{h * planes}", "-r", str(FPS), "-i", "-", "-an", "-vf", f"scale={SHOWN}:{round(h * SHOWN / w / 2) * 2 * planes}:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "veryslow", "-crf", str(crf), "-x264-params", "keyint=infinite:scenecut=0", "-movflags", "+faststart", f"{out}/water-{light}.mp4"], stdin=subprocess.PIPE)))
     for k in range(n + int(1.2 * FPS)):
         f = picture(k)
         sheet = (np.concatenate(f) * 255 + 0.5).astype("u1")
