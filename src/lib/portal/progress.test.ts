@@ -87,6 +87,18 @@ describe("a real student's Progress record", () => {
     expect(activity(s)[10]).toMatchObject({ exam: 2, questions: 98, correct: 80 });
   });
 
+  it("carries the old mistake an exam showed gone", () => {
+    const mended = { name: "Circle equations", total: 2 };
+    const exams = [
+      { at: at("2026-11-11"), total: 1200 },
+      { at: at("2026-11-21"), total: 1300, mended },
+    ];
+    expect(buildStudent({ ...base, exams }).exams.map((e) => e.mended)).toEqual([
+      undefined,
+      mended,
+    ]);
+  });
+
   it("names the day's exam by its form, never by how many exams came before", () => {
     const s = buildStudent({
       ...base,

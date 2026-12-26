@@ -85,11 +85,11 @@
   inset: -22px calc(var(--gutter) * -1) -118px;
   pointer-events: none;
   background: linear-gradient(
-    var(--mist) calc(100% - 110px),
-    color-mix(in srgb, var(--mist) 92%, transparent) calc(100% - 88px),
-    color-mix(in srgb, var(--mist) 72%, transparent) calc(100% - 62px),
-    color-mix(in srgb, var(--mist) 45%, transparent) calc(100% - 38px),
-    color-mix(in srgb, var(--mist) 18%, transparent) calc(100% - 16px),
+    var(--wash, var(--mist)) calc(100% - 110px),
+    color-mix(in srgb, var(--wash, var(--mist)) 92%, transparent) calc(100% - 88px),
+    color-mix(in srgb, var(--wash, var(--mist)) 72%, transparent) calc(100% - 62px),
+    color-mix(in srgb, var(--wash, var(--mist)) 45%, transparent) calc(100% - 38px),
+    color-mix(in srgb, var(--wash, var(--mist)) 18%, transparent) calc(100% - 16px),
     transparent
   );
 }
@@ -748,6 +748,19 @@ html.claim-go .ks .claim .fine {
   .ks .sect .lk:hover svg {
     transform: translateX(5px);
   }
+}
+/* two quiet links side by side, one under the other where they don't fit */
+.ks .lk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(24px, 3vw, 44px);
+}
+.ks .pz .lk-row {
+  justify-content: center;
+}
+.ks .how .lk-row {
+  justify-self: start;
 }
 /* a soft cream surface for the few things that need one: rounded, lightly lifted, never a hard box */
 .ks.lit {
@@ -1607,7 +1620,7 @@ html.claim-go .ks .claim .fine {
 }
 
 /* ---------- 4. who teaches ---------- */
-/* the tutors' photos on a turning arc (TutorArc.tsx): each photo is placed by the script; the name of
+/* the tutors' photos on a turning arc (TutorArc.tsx; phones have the moonrise, tutor-moon.css): each photo is placed by the script; the name of
    whoever is at the top pops up in the middle */
 .ks .arc {
   position: relative;
@@ -1654,6 +1667,19 @@ html.claim-go .ks .claim .fine {
 .ks .arc-title[data-live] {
   opacity: 1;
 }
+/* a breath of the section's own mist behind the words, with no edge: the painting shows between the photos, and
+   the line under the name was just too faint on it at night (public audit, 2026-12-25) */
+.ks .arc-title::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -34px -12%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--mist) 62%, transparent) 40%,
+    transparent
+  );
+}
 .ks .arc-title b {
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
@@ -1681,23 +1707,6 @@ html.claim-go .ks .claim .fine {
     filter: blur(0);
   }
 }
-@media (max-width: 760px) {
-  .ks .arc {
-    aspect-ratio: 1.42 / 1;
-    --arc-below: 0.27;
-  }
-  .ks .arc-title {
-    width: 68%;
-    bottom: 0;
-  }
-  .ks .arc-title b {
-    font-size: clamp(24px, 7.4vw, 38px);
-  }
-  .ks .arc-title span {
-    font-size: 15.5px;
-  }
-}
-
 /* ---------- 5. how: seven ways, each with a detailed picture that moves (Ways.tsx, WayArt.tsx). Ink and
    cream with one accent colour per method. Laid out as a wall of tiles, the everyday methods largest (founder's pick, 2026-11-11). ---------- */
 .ks .ways {
@@ -2972,21 +2981,6 @@ html.claim-go .ks .claim .fine {
   .ks .chat-a {
     max-width: 84%;
   }
-}
-
-/* ---------- the footer's line about the painting, with the still button ---------- */
-.ks .ft .credit .motion {
-  display: inline;
-  min-height: 0;
-  padding: 12px 0;
-  color: #c9c4ba;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.ks .ft .credit .motion[hidden] {
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

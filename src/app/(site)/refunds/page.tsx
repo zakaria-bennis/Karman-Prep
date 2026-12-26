@@ -20,7 +20,7 @@ import {
 
 export const metadata = pageMeta(
   ROUTES.refunds,
-  "Karman Prep: Refund Policy",
+  "Refund Policy | Karman Prep",
   `Refunds and cancellation at Karman Prep: ${PRO_PLAN.name}, the ${$(MP.price)} cohort and its deposit, private tutoring, school licenses and tutor affiliates.`
 );
 
@@ -42,7 +42,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function RefundsPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="refunds" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Refund and cancellation information"
         intro={

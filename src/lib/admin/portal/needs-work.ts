@@ -306,3 +306,37 @@ export async function newPeople(now: number, seen: string | undefined): Promise<
     },
   ];
 }
+
+/** People who sent an application to teach and have no answer yet. One leaves when he decides on it. */
+export async function applications(): Promise<Need[]> {
+  const sent = await must<{
+    id: string;
+    name: string;
+    email: string;
+    occupation: string | null;
+    subjects: string | null;
+    sat_score: number | null;
+    submitted_at: string;
+  }>(
+    adb()
+      .from("tutor_applications")
+      .select("id, name, email, occupation, subjects, sat_score, submitted_at")
+      .eq("status", "new")
+      .order("submitted_at", { ascending: false })
+      .limit(100)
+  );
+  return sent.map((a) => ({
+    kind: "apply",
+    id: `apply:${a.id}`,
+    title: a.name,
+    detail: "Applied to teach, with a video",
+    at: a.submitted_at,
+    facts: facts([
+      ["Now", a.occupation],
+      ["Wants to teach", a.subjects],
+      ["SAT score", a.sat_score],
+    ]),
+    email: a.email,
+    page: `/admin/applications/${a.id}`,
+  }));
+}

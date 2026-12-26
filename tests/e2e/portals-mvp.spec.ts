@@ -24,6 +24,8 @@ const SITE_PAGES = [
   "/research",
   "/schools",
   "/for-tutors",
+  "/teach",
+  "/contact",
   "/terms",
   "/refunds",
   "/privacy",

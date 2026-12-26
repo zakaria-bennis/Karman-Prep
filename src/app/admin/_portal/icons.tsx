@@ -132,6 +132,17 @@ const ART: Partial<Record<AdminPlace, ReactNode>> = {
       <circle data-move="pop" cx="19" cy="6" r="2.6" fill={RED} stroke="none" />
     </>
   ),
+  // the tutor's answer, with the switch that turns it on
+  ai: (
+    <>
+      <path
+        d="M6 4h12a2.500 2.500 0 0 1 2.500 2.500v8A2.500 2.500 0 0 1 18 17h-6l-4 3.500V17H6a2.500 2.500 0 0 1-2.500-2.500v-8A2.500 2.500 0 0 1 6 4Z"
+        {...WASH}
+      />
+      <rect x="7.500" y="7.900" width="9" height="5.200" rx="2.600" stroke={TEAL} />
+      <circle data-move="pop" cx="13.900" cy="10.500" r="1.300" fill={TEAL} stroke={TEAL} />
+    </>
+  ),
   // a paper plane on its way
   emails: (
     <>

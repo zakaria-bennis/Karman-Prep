@@ -31,6 +31,9 @@ export const REACTIONS = [
 
 /** A question sent with a message, kept as it looked when it was sent. */
 export const sharedQuestionSchema = z.object({
+  /** The bank's question. The after-hours assistant looks its checked answer up by this
+   *  (chat-assistant/sent-question.ts); the answer itself is never kept on a message. */
+  id: z.string().uuid().optional().catch(undefined),
   skill: z.string().min(1).max(120),
   section: z.enum(["Reading and Writing", "Math"]),
   from: z.string().max(120),

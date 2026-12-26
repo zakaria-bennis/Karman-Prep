@@ -134,6 +134,18 @@ export default function ShellBehaviour() {
     );
     offs.push(() => away.disconnect());
 
+    /* ---------- the foot of the page: the top bar steps aside (foot.css), so it never covers the footer's
+       links, and there is one Karman on the screen ---------- */
+    const room = ks.querySelector(".ft-lake");
+    if (room) {
+      const foot = new IntersectionObserver(
+        ([e]) => ks.toggleAttribute("data-foot", e.isIntersecting),
+        { threshold: 0.75 }
+      );
+      foot.observe(room);
+      offs.push(() => foot.disconnect());
+    }
+
     /* ---------- phone menu ---------- */
     const sheet = ks.querySelector<HTMLElement>("#menu");
     const mbtn = ks.querySelector<HTMLButtonElement>(".hd .menu");

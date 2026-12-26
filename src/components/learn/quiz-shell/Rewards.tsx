@@ -111,6 +111,7 @@ export function ProgressDots({
       className={styles.dots}
       role="group"
       aria-label="Questions"
+      data-run=""
       data-endless={endless ? "" : undefined}
       data-still={reduced || undefined}
     >

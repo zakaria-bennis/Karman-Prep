@@ -3,8 +3,10 @@ import "server-only";
  * A student asks for a new question like the one they missed, answers it, and reads its explanation. The
  * same rule as the ask bar decides who may ask (src/lib/question-ask/ask.ts): the question is in their own
  * run, they have answered it, and they may already read its explanation. So a remix can never be used to
- * look into a test still open. One that another student was given is used again before a new one is written.
+ * look into a test still open. Each is written for one mistake and one step of difficulty (aim.ts); one that
+ * another student was given for the same is used again before a new one is written.
  */
+import { aiOn } from "@/lib/ai/switches";
 import { getPlan } from "@/lib/plans";
 import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -14,6 +16,7 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { aimOf } from "./aim";
 import { canRemix, type RemixSource } from "./brief";
 import { askClaude } from "./claude";
 import { askKarman } from "./karman";
@@ -24,7 +27,6 @@ import {
   dailyRemixes,
   FAILED_MOST,
   remixesForEveryone,
-  remixOn,
   type RemixInput,
 } from "./settings";
 import { remixStore, type KeptRemix, type RemixStore } from "./store";
@@ -50,6 +52,7 @@ export function sourceOf(snap: CatalogDeliverySnapshot, skill72: string): RemixS
     explanation_text: snap.review.explanation_text,
     explanation_per_choice: snap.review.explanation_per_choice,
     desmos_strategy: snap.review.desmos_strategy,
+    explanation_parts: snap.review.explanation_parts,
     answer_choices: q.answer_choices.map((c) => ({
       letter: c.letter,
       choice_text: c.choice_text,
@@ -65,7 +68,7 @@ export async function startRemix(
   input: RemixInput,
   deps: { store?: RemixStore; ask?: RemixAsk; now?: Date } = {}
 ): Promise<RemixStart> {
-  if (!remixOn(process.env)) return { state: "off" };
+  if (!(await aiOn("remix", studentId))) return { state: "off" };
   const store = deps.store ?? remixStore();
   const now = deps.now ?? new Date();
   const run = await getOwnedRun(input.runId, studentId);
@@ -78,15 +81,11 @@ export async function startRemix(
     store.tries(studentId, input.questionId),
     store.ofSource(studentId, input.questionId, now),
   ]);
-  // one they have and did not answer yet comes first, then one they have never seen
-  const waiting = tries.find((t) => t.answer === null && made.ready.includes(t.remixId));
+  // one they have and did not answer yet comes first
+  const waiting = tries.find(
+    (t) => t.answer === null && made.ready.some((r) => r.id === t.remixId)
+  );
   if (waiting) return { state: "ready", remixId: waiting.remixId };
-  const seen = new Set(tries.map((t) => t.remixId));
-  const unseen = made.ready.find((id) => !seen.has(id));
-  if (unseen) {
-    await store.give(studentId, unseen, input.questionId);
-    return { state: "ready", remixId: unseen };
-  }
   if (made.making) return { state: "making" };
 
   const names = await loadSkill72OfQuestions(createAdminClient(), [input.questionId]);
@@ -94,6 +93,18 @@ export async function startRemix(
   if (!skill) return { state: "closed" };
   const source = sourceOf(snap, skill);
   if (!canRemix(source)) return { state: "closed" };
+
+  // then one they have never seen, written for the same mistake and as hard as they are ready for
+  const last = tries.find((t) => t.answer !== null);
+  const aim = aimOf(source, answered.studentAnswer, last);
+  const seen = new Set(tries.map((t) => t.remixId));
+  const unseen = made.ready.filter((r) => !seen.has(r.id));
+  const giveOne = async (remixId: string): Promise<RemixStart> => {
+    await store.give(studentId, remixId, input.questionId);
+    return { state: "ready", remixId };
+  };
+  const fits = unseen.find((r) => r.slip === aim.slip && r.level === aim.level);
+  if (fits) return giveOne(fits.id);
 
   // a plan that could not be read counts as Free: the lower limit, never none
   const plan = await getPlan(studentId)
@@ -104,14 +115,21 @@ export async function startRemix(
     failed: FAILED_MOST,
     everyone: remixesForEveryone(process.env),
   };
-  const id = await store.take(studentId, source, most, now);
-  if (!id) return { state: "limit" };
+  const id = await store.take(studentId, source, aim, most, now);
+  if (!id) {
+    // no new one today: the nearest there is costs nothing, and beats none
+    const near = unseen.sort(
+      (a, b) => Math.abs(a.level - aim.level) - Math.abs(b.level - aim.level)
+    );
+    return near[0] ? giveOne(near[0].id) : { state: "limit" };
+  }
   return {
     state: "write",
     write: async () => {
       try {
         const result = await makeRemix(
           source,
+          aim,
           deps.ask ?? (byKarman(process.env) ? askKarman : askClaude)
         );
         if (!result) {

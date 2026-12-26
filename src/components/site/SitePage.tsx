@@ -1,7 +1,7 @@
 // The frame around every marketing page: skip link, header, phone menu, footer and the page's behaviour
 // (ShellBehaviour). Ported from the approved mock's site.js (2026-10-25). Links are plain <a> on purpose:
 // each page is a full load, so the loaders follow the mock's rules exactly.
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -11,6 +11,7 @@ import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
+import NextPages, { type NextFrom } from "./NextPages";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
@@ -68,7 +69,7 @@ const PRESS_BOOT = `try{document.addEventListener("touchstart",function(){},{pas
  *  watch them; if the page's scripts have not started a few seconds in (a failed load, a very slow phone),
  *  this shows everything at once. Without scripts at all, NO_SCRIPT_REVEAL does the same. */
 const REVEAL_FAILSAFE = `setTimeout(function(){var k=document.getElementById("ks");if(!k||k.classList.contains("ready"))return;k.querySelectorAll(".rv,.kin").forEach(function(e){e.classList.add("on")});k.classList.add("ready")},4000)`;
-const NO_SCRIPT_REVEAL = `.ks .rv{opacity:1;transform:none}.ks .w>span{transform:none}`;
+const NO_SCRIPT_REVEAL = `.ks .rv{opacity:1;transform:none}.ks .w>span{transform:none}.ks .ft-lake .k-logo{opacity:1}`;
 
 /** Each platform's own mark, drawn small. */
 const SOCIAL_MARK: Record<keyof typeof SOCIALS, ReactNode> = {
@@ -132,22 +133,38 @@ const FOOTER: [string, [string, string][]][] = [
     ],
   ],
   [
+    "footer guides",
+    [
+      [ROUTES.freeTest, "free test link"],
+      [ROUTES.collegeScores, "college scores link"],
+      [ROUTES.satPrep, "abroad link"],
+    ],
+  ],
+  [
     "footer company",
     [
       [ROUTES.guarantee, "guarantee link"],
-      [ROUTES.about, "about link"],
+      [ROUTES.about, "footer about"],
       [ROUTES.research, "research link"],
+      [ROUTES.teach, "teach link"],
+    ],
+  ],
+  [
+    "footer help",
+    [
       [ROUTES.faq, "faq link"],
+      [ROUTES.contact, "contact link"],
+      [ROUTES.call, "footer call"],
       [ROUTES.signIn, "sign in link"],
     ],
   ],
   [
     "footer legal",
     [
-      [ROUTES.terms, "terms link"],
-      [ROUTES.privacy, "privacy link"],
-      [ROUTES.refunds, "refunds link"],
-      [ROUTES.cookies, "cookies link"],
+      [ROUTES.terms, "footer terms"],
+      [ROUTES.privacy, "footer privacy"],
+      [ROUTES.refunds, "footer refunds"],
+      [ROUTES.cookies, "footer cookies"],
       [ROUTES.credits, "credits link"],
     ],
   ],
@@ -166,7 +183,13 @@ export default function SitePage({
   drive = "scroll",
   className = "",
   opening,
+  world,
+  next,
 }: {
+  /** A world of the page's own, over the valley until the page's end gives way to it (states/StateWorld.tsx). */
+  world?: ReactNode;
+  /** Which page this is, for the two pages it leads on to (NextPages.tsx), so none ends in a dead end. */
+  next?: NextFrom;
   /** The home page's intro (home/intro/HomeIntro.tsx): drawn first, so it covers the page from the first
    *  paint and its buttons come first for a keyboard. */
   opening?: ReactNode;
@@ -247,7 +270,7 @@ export default function SitePage({
               </a>
             ))}
           </nav>
-          <Btn label={SITE["start free"]} href={ROUTES.signUp} />
+          <Btn label={SITE["start free"]} href={ROUTES.start} />
         </div>
       )}
       {lit && valley ? (
@@ -256,45 +279,45 @@ export default function SitePage({
           <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
         </>
       ) : null}
+      {world}
       {lit ? <SiteTouches /> : null}
-      <main id="main">{children}</main>
+      <main id="main">
+        {children}
+        {next ? <NextPages from={next} /> : null}
+      </main>
       {noTheme ? null : <ThemeButton />}
       {bare ? null : (
         <footer className="ft">
-          <div className="ft-in">
-            <div className="cols">
-              <span className="mark rv">
-                <KarmanLogo tone="dark" />
-              </span>
-              <nav aria-label="Footer">
-                {FOOTER.map(([h, links]) => (
-                  <div className="col" key={h}>
-                    <p className="h">{SITE[h]}</p>
-                    {links.map(([href, t]) => (
-                      <a key={t} href={href}>
-                        {SITE[t]}
-                      </a>
-                    ))}
-                  </div>
-                ))}
-              </nav>
-            </div>
-            <div className="ft-base">
-              <span className="ft-social">
-                {(Object.keys(SOCIALS) as (keyof typeof SOCIALS)[]).map((k) => (
-                  <a key={k} href={SOCIALS[k]} rel="noopener" aria-label={SITE[`${k} link`]}>
-                    {SOCIAL_MARK[k]}
+          <nav aria-label="Footer">
+            {FOOTER.map(([h, links], i) => (
+              <div className="col rv" key={h} style={{ "--d": `${i * 0.12}s` } as CSSProperties}>
+                <p className="h">{SITE[h]}</p>
+                {links.map(([href, t]) => (
+                  <a key={t} href={href}>
+                    {SITE[t]}
                   </a>
                 ))}
-              </span>
-              {lit ? (
-                <span className="credit">
-                  <button className="motion" type="button">
-                    {SITE.pause}
-                  </button>
-                </span>
-              ) : null}
-            </div>
+              </div>
+            ))}
+          </nav>
+          {/* room for the word that stands in the lake (SiteValley); the drawn logo shows only where the
+              lake cannot be drawn */}
+          <div className="ft-lake">
+            <KarmanLogo tone="site" />
+          </div>
+          <div className="ft-base">
+            <span className="ft-social">
+              {(Object.keys(SOCIALS) as (keyof typeof SOCIALS)[]).map((k) => (
+                <a key={k} href={SOCIALS[k]} rel="noopener" aria-label={SITE[`${k} link`]}>
+                  {SOCIAL_MARK[k]}
+                </a>
+              ))}
+            </span>
+            {lit ? (
+              <button className="motion" type="button">
+                {SITE.pause}
+              </button>
+            ) : null}
             <p className="ft-fine">{SITE["sat note"]}</p>
           </div>
         </footer>

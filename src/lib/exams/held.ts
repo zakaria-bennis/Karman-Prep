@@ -6,6 +6,13 @@
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentNote } from "@/lib/student-memory/notes";
 
+/** The one a parent hears about: two questions at least, since one right answer can be a guess. */
+export const mendedOf = (held: readonly HeldSkill[] | undefined): Mended | undefined => {
+  const best = held?.find((s) => s.name && s.total >= 2);
+  return best && { name: best.name, total: best.total };
+};
+export type Mended = Pick<HeldSkill, "name" | "total">;
+
 export interface HeldSkill {
   skillId: string;
   name: string;

@@ -12,7 +12,7 @@
 //
 // Sections: 1 to 14 the home page (2 and 3 are Feature.tsx's rows, which no page
 // shows today), 21 to 29 the SAT Program, 31 to 36 private tutoring, 51 to 56 the
-// guarantee, 58 the pricing page, 61 to 65 About, 71 the FAQ, 81 to 83 the
+// guarantee, 58 the pricing page, 61 to 66 About, 71 the FAQ, 81 to 83 the
 // research, 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
 // tutors' page, 90 the photos' alt text. "## Site" holds the header, menu,
 // footer and the loading and form messages ("form ...").
@@ -58,36 +58,9 @@ import {
 import { BOOKING } from "@/lib/bookings/rules";
 import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
+import { numberWord as w, NumberWord as W } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 
-const WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-const WORDS_TEENS = [
-  "eleven",
-  "twelve",
-  "thirteen",
-  "fourteen",
-  "fifteen",
-  "sixteen",
-  "seventeen",
-  "eighteen",
-];
-/** 5 -> "five"; numbers past eighteen stay as digits. */
-const w = (n: number) => WORDS[n] ?? WORDS_TEENS[n - 11] ?? String(n);
-const W = (n: number) => w(n).charAt(0).toUpperCase() + w(n).slice(1);
-/** 5 -> "five" (or "Five" at the start of a sentence). */
-export const numberWord = (n: number, capital = false) => (capital ? W(n) : w(n));
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 /** The days a missed skill is asked again, when each answer is right: "Day 2", "Day 5", "Day 12". */
@@ -145,6 +118,7 @@ feature text: In private tutoring, your student's tutor opens the test they just
 headline: Seven ways we raise your score.
 ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Explanations = Graphics, step-by-step Desmos walkthroughs, a new question to try it again, and an AI tutor that answers whatever is still unclear. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. It's prep in small bites, and small steps are proven to get people to put in more time. | Time trials = Bring your pace down to the speed the SAT needs, without losing accuracy. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello.
 research link: See the research behind it
+test link: Try one hard question
 art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
 
 ## 8 Guarantee
@@ -167,6 +141,7 @@ link: The guarantee, in full
 ## 9 Universities
 headline: We're twelve for twelve.
 text: The top 12 universities in the country have one thing in common: a Karman student on campus. Plenty of the schools right behind them do too.
+link: See average SAT scores by college
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back.
@@ -179,7 +154,7 @@ link: The guarantee, in full
 
 ## 12 Tutors
 headline: Our tutors are overqualified. They're PhD students, medical students and professors.
-credentials: PhD students = Research by day. Your algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
+credentials: PhD students = Research by day. Your algebra by night. | Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in her own field. | Professors = Teaching is already the day job.
 
 ## 13 Ask
 headline: FAQ
@@ -210,6 +185,7 @@ steps: The test = Every week your student sits a full practice test, timed like 
 start: Latest SAT score
 goal: The score we guarantee
 test: Test
+link: Try one hard question
 
 ## 29 Program: the value
 headline: What the seat is worth.
@@ -236,6 +212,7 @@ terms title: What your student does
 terms: Attend ${G.minClassesAttended} of the ${MP.totalClasses} live classes | Take all ${w(MP.fullLengthTests)} practice tests | Do ${G.practicePct}% of the weekly practice | Take the same SAT as their cohort
 grace: One class can be made up at a workshop, and one test can be a week late.
 link: The guarantee, in full
+colleges link: Average SAT scores by college
 
 ## 27 Program: close
 bonus: Reserve now and your student gets ${PRO.name} and a personal prep plan to use before class begins.
@@ -417,6 +394,13 @@ headline: Try Karman for free.
 text: Your student gets ${FREE.questionLimit} practice questions and a full-length practice test. You see exactly how we teach before you spend a dollar. No catch.
 button: Get your study plan
 
+## 66 About: who is behind Karman
+headline: Karman started with one tutor.
+text: {name} taught more than ${TR.studentsTutored.replace("+", "")} students one-on-one for the SAT. They gained ${TR.averageGain} points on average.
+team: Karman is that teaching, now with a team behind it.
+source: ${TR.sourceLabel}
+credentials: Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in her own field. | Professors = Teaching is already the day job.
+
 ## 71 FAQ
 next start: The week of {start}.
 next closes: Registration closes {close}.
@@ -425,6 +409,8 @@ next later one: After that, a cohort starts the week of {start}.
 headline: Ask us anything. We won't leave you on read.
 label: Questions about Karman
 box: Ask anything about Karman
+person: Would you rather talk to a person?
+person link: Contact us
 groups: Price | The guarantee | The classes | Getting started
 money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. You can also book a free call with us first. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, the hardest included, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
 promise: How many points do you guarantee? = It depends on the starting score. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = You get money back. If your student gains at least half of the guaranteed points, you get half the price back. If they gain less than half, you get all of it back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
@@ -529,6 +515,54 @@ headline: Put your students on Karman.
 text: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL} If you stop, your students keep their accounts and move to the Free plan.
 button: Start as a tutor affiliate
 
+## 121 Teach: opening
+headline: Teach the SAT at Karman.
+text: Teach students live and online, one-on-one or in classes of ${w(CLASS)}.
+button: Start your application
+button note: About ten minutes, with your video.
+card title: What you walk into
+rows: You know what to teach = Karman shows you what each student missed and why, before the session starts. | The questions are ready = Every question they got wrong, on the same screen they practice on. | Homework is one step = Set it at the end of the session, from what they still miss. | One student, start to finish = A student keeps the same tutor the whole way through.
+
+## 122 Teach: how applying works
+headline: How to apply.
+steps: Tell us about you = Your background, your teaching and your resume. | Teach one question = Pick any SAT question and teach it to us on video, in two minutes or less. | We watch you teach = A person at Karman reads your application and watches your video. | We talk = If it looks like a fit, we email you to set up a call.
+
+## 123 Teach: the application
+heading: Your application
+prompts: Say your name and what you teach. | Pick one SAT question you like and read it out loud. | Teach it as if a student who got it wrong is on the call.
+done: A person at Karman reads it and watches your video. If it looks like a fit, we email you to set up a call.
+
+## 131 Contact
+headline: Talk to us.
+text: Ask a question now, book a call, or write to us. A person reads every message.
+ask title: Ask a question
+ask text: The common questions are already answered. Ask anything else and you get an answer right away.
+ask link: Go to the FAQ
+call title: Book a free call
+call text: ${CALL_MINUTES} minutes with a person, about private tutoring or which plan fits.
+call link: Pick a time
+write title: Write to us
+write: Anything at all = ${CONTACT.general} | Your account or the portal = ${CONTACT.support} | A payment or a refund = ${CONTACT.billing} | The guarantee = ${G.claimEmail}
+others: Schools = Tell us about your school | Teach at Karman = Apply to teach
+
+## 132 Where to go next
+label: Where to go next
+program: The SAT Program = ${W(MP.classesPerWeek)} live classes a week in a group of ${w(CLASS)}, for ${w(MP.weeks)} weeks.
+private: Private tutoring = One tutor, working around your week.
+pricing: Pricing = Every plan and every price, side by side.
+guarantee: The guarantee = How many points we guarantee, and what you get back if we miss.
+about: About Karman = What we do, and what we refuse to do.
+research: The research = The studies behind how we teach.
+faq: FAQ = Quick answers, or ask a question of your own.
+contact: Contact = Ask a question, book a call or write to us.
+tutors: For tutors = Run your own students on Karman.
+teach: Teach at Karman = Apply with a two-minute video.
+privacy: Privacy Policy = What we collect, and why.
+refunds: Refund Policy = What is refunded, plan by plan.
+cookies: Cookie Policy = What we keep in your browser.
+test link: Try one hard question
+abroad link: SAT prep outside the U.S.
+
 ## 140 Schools: the sum
 ask: How many students?
 unit: students
@@ -549,7 +583,7 @@ screens: A student's page: a predicted 1430, four hours of practice this week, t
 sample: The students are made up. The portal is real.
 
 ## 144 Tutors: teach for us
-text: Want to teach for Karman instead? Send us your resume.
+text: Want to teach for Karman instead?
 link: Apply to tutor
 
 ## 90 Photos
@@ -573,12 +607,17 @@ private link: Private tutoring
 schools link: Schools
 tutors link: For tutors
 pricing link: Pricing
+free test link: Free practice test
+college scores link: College SAT scores
+abroad link: Outside the U.S.
 guarantee link: The guarantee
 faq link: FAQ
 about link: About
 research link: The research
 sign in link: Sign in
 sign up link: Sign up
+teach link: Teach at Karman
+contact link: Contact
 terms link: Terms of Service
 privacy link: Privacy Policy
 cookies link: Cookie Policy
@@ -586,8 +625,16 @@ credits link: Picture credits
 refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs
+footer guides: SAT guides
 footer company: Company
+footer help: Help
 footer legal: Legal
+footer about: About Karman
+footer call: Book a free call
+footer terms: Terms
+footer privacy: Privacy
+footer refunds: Refunds
+footer cookies: Cookies
 footer follow: Follow
 facebook link: Facebook
 instagram link: Instagram

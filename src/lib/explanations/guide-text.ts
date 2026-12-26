@@ -8,7 +8,7 @@ import type { WrittenGuide } from "./guide-schema";
 
 /** A step's work is TeX, or words with math inside. A new row that opens on a bracket ("\\\\(1, 5)") is TeX. */
 export const holdsWords = (math: string) => /(?:^|[^\\])\\\(/.test(math);
-const work = (math: string) => (holdsWords(math) ? uncolored(math) : `\\(${math}\\)`);
+export const work = (math: string) => (holdsWords(math) ? uncolored(math) : `\\(${math}\\)`);
 
 export function guideText(g: WrittenGuide, answer: string): string {
   const typed = !/^[A-D]$/.test(answer);

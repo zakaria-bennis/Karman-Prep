@@ -15,9 +15,11 @@ export type NeedKind =
   | "start"
   | "seat"
   | "workshop"
+  | "answer"
   | "question"
   | "remix"
   | "tutor"
+  | "apply"
   | "school"
   | "chat"
   | "people";
@@ -34,9 +36,11 @@ export const KIND_WORD: Record<NeedKind, string> = {
   start: "Guarantee",
   seat: "Seat",
   workshop: "Workshop",
+  answer: "AI answer",
   question: "Question",
   remix: "Remix",
   tutor: "Tutor",
+  apply: "Application",
   school: "School",
   chat: "Chat",
   people: "New",
@@ -54,9 +58,11 @@ export const KIND_MANY: Record<NeedKind, string> = {
   start: "starts to set",
   seat: "seats to place",
   workshop: "workshops",
+  answer: "AI answers to check",
   question: "reported questions",
   remix: "reported remixes",
   tutor: "tutors",
+  apply: "applications to teach",
   school: "schools",
   chat: "chat messages",
   people: "sign-ups",
@@ -137,6 +143,15 @@ export type Need = Base &
         hosts: Array<{ id: string; name: string }>;
         signedUp: number;
       }
+    | {
+        kind: "answer";
+        reportId: string;
+        asked: string;
+        reply: string;
+        questionId: string;
+        /** When it was about a remix; questionId is then the one the remix was made from. */
+        remixId: string | null;
+      }
     | { kind: "question"; reportId: string; questionId: string }
     | { kind: "remix"; remixId: string; note: string; stem: string | null; page: string }
     | {
@@ -145,6 +160,7 @@ export type Need = Base &
         email: string | null;
         person: string;
       }
+    | { kind: "apply"; facts: Fact[]; email: string; page: string }
     | { kind: "chat"; from: "chat" | "dm"; messageId: string; said: string; why: string | null }
     | { kind: "broken"; said: string; page: string }
     | {

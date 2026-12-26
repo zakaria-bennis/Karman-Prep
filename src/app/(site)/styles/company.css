@@ -332,6 +332,20 @@
     background-color 0.18s,
     transform 0.16s var(--out);
 }
+/* the way to a person, under the questions */
+.ks .fa-person {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ks .fa-person a {
+  display: inline-block;
+  padding: 10px 4px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .ks .fa-list button[aria-disabled] {
   cursor: default;
 }

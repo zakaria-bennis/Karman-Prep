@@ -3,6 +3,25 @@ import "server-only";
 import { resend, FROM } from "@/lib/integrations/resend/client";
 import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
 
+/** A chat message whose sender may be in danger, sent or stopped (moderation/pipeline.ts). */
+export const alertChatDanger = (
+  clerkId: string,
+  message: "sent" | "stopped" | "not kept"
+): Promise<void> =>
+  alertUrgent([
+    "A student wrote something in a Karman chat that may mean they are in danger.",
+    "",
+    `Student account: ${clerkId}`,
+    message === "sent"
+      ? "Read it in their chat, or in the admin portal under Moderation if it was held. It is not copied here."
+      : [
+          message === "stopped"
+            ? "The chat's filter stopped the message, so nobody else has seen it. Read it in the admin portal, under Moderation."
+            : "Their chats are paused, so the message was not sent or kept. Reach the student or a parent directly.",
+          "They were told to call or text 988, or 911 in an emergency, and to tell an adult they trust.",
+        ].join(" "),
+  ]);
+
 export async function alertUrgent(lines: string[]): Promise<void> {
   const to = process.env.MODERATION_ALERT_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to) {

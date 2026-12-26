@@ -18,14 +18,14 @@ export function Close({
   headline,
   text,
   button,
-  href = ROUTES.signUp,
+  href = ROUTES.start,
   second,
 }: {
   id: string;
   headline: string;
   text: string;
   button: string;
-  /** Where the main button goes: sign-up, unless the page's close asks for something else. */
+  /** Where the main button goes: the study plan questions, unless the page's close asks for something else. */
   href?: string;
   second?: { label: string; href: string };
 }) {

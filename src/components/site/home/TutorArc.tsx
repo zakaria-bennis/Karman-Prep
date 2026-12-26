@@ -1,6 +1,7 @@
 "use client";
 
-// Who teaches: the tutors' photos on a slowly turning arc (founder, 2026-11-10). The photos wait in a stack
+// Who teaches: the tutors' photos on a slowly turning arc (founder, 2026-11-10). On a phone the moonrise is
+// shown in its place (TutorMoon.tsx). The photos wait in a stack
 // at the left end; when the section arrives they fan out along a half circle, which then turns like a wheel
 // whose lower half is out of sight: a photo rises at the left, crosses the top and sets at the right, and
 // comes round again. The name of whoever is at the top pops up in the middle of the arc. Pointing at a
@@ -14,9 +15,8 @@ import { useEffect, useRef, useState } from "react";
 /** Seconds for the wheel to move one photo along. */
 const STEP_S = 3.8;
 const FAN_MS = 1500;
-/** The half circle inside its box. Its centre sits on the "horizon": the bottom of the box, or higher when
- *  the stylesheet keeps room below it for the title (--arc-below, a share of the height; phones). The radius
- *  is the largest that fits both ways, so it is a true circle at every size. */
+/** The half circle inside its box, with its centre on the bottom edge. The radius is the largest that fits both
+ *  ways, so it is a true circle at every size. */
 const RX = 0.44;
 const RY = 0.86;
 
@@ -77,7 +77,6 @@ export default function TutorArc({
     let W = 0;
     let H = 0;
     let R = 0;
-    let horizon = 0;
     let raf = 0;
     let last = performance.now();
     let turn = gap / 2;
@@ -89,8 +88,7 @@ export default function TutorArc({
     const measure = () => {
       W = el.clientWidth;
       H = el.clientHeight;
-      horizon = H * (1 - (parseFloat(getComputedStyle(el).getPropertyValue("--arc-below")) || 0));
-      R = Math.min(RX * W, RY * horizon);
+      R = Math.min(RX * W, RY * H);
     };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -113,7 +111,7 @@ export default function TutorArc({
         const onWheel = Math.min(1, Math.max(0, (up + 0.02) / 0.34));
         const opacity = first ? Math.max(onWheel, 1 - fan) : onWheel * fan;
         const x = W * 0.5 + R * Math.cos(a) + (first ? (1 - fan) * i * 9 : 0);
-        const y = horizon - R * up - (first ? (1 - fan) * i * 6 : 0) - (1 - fan) * H * 0.12;
+        const y = H - R * up - (first ? (1 - fan) * i * 6 : 0) - (1 - fan) * H * 0.12;
         const scale = 0.74 + 0.46 * Math.max(0, up) ** 1.4;
         dot.style.opacity = opacity.toFixed(3);
         dot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)}) rotate(${((1 - fan) * (i - n / 2) * 4).toFixed(2)}deg)`;

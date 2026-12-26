@@ -1,0 +1,240 @@
+/* The admissions guides (components/site/search/Guide.tsx): an article on one pane, in one readable column,
+   with its parts beside it. The glass and ink are the search pages' (search.css). */
+.ks .gd-hero {
+  min-height: 0;
+  padding-bottom: clamp(16px, 3svh, 36px);
+}
+/* a shorter opening than the others: its second line would stand on the brightest strip of the dusk */
+.ks[data-mode="dark"] .gd-hero .mist {
+  bottom: -160px; /* it fades out behind the panes, never in a line above them */
+  background: radial-gradient(
+    56% 50% at 50% 50%,
+    rgb(26 16 40 / 0.64),
+    rgb(26 16 40 / 0.56) 55%,
+    transparent
+  );
+}
+.ks .gd-hero h1 {
+  max-width: 17em;
+}
+.ks .sect.gd {
+  min-height: 0;
+  padding-top: 20px;
+}
+.ks .gd-in {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  width: min(1120px, 100%);
+}
+.ks .gd-parts {
+  position: sticky;
+  top: 104px;
+  padding: 14px 20px;
+}
+.ks .sp .gd-parts a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.ks .gd-parts li:not(:first-child) {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .gd-text {
+  padding: clamp(24px, 4.4vw, 56px);
+  background: rgb(255 251 244 / 0.93);
+}
+.ks[data-mode="dark"] .gd-text {
+  background: rgb(18 20 42 / 0.9);
+}
+.ks .gd-text > section {
+  scroll-margin-top: 150px;
+}
+.ks .gd-text > section + section {
+  margin-top: 60px;
+}
+.ks .gd-text h2 {
+  margin-bottom: 18px;
+  font-size: clamp(27px, 2.7vw, 38px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.ks .gd-text :is(p, li, dd) {
+  font-size: 18px;
+  font-weight: 450;
+  line-height: 1.65;
+}
+.ks .gd-text :is(p, ul, dl) {
+  max-width: 38em;
+}
+.ks .gd-text section > * + * {
+  margin-top: 18px;
+}
+.ks .gd-text strong {
+  font-weight: 750;
+}
+.ks .gd-text ul {
+  display: grid;
+  gap: 12px;
+  padding-inline-start: 1.15em;
+  list-style: disc;
+}
+.ks .gd-text li::marker {
+  color: var(--sp-soft);
+}
+.ks .gd-text dl {
+  display: grid;
+  gap: 22px;
+}
+.ks .gd-text dt {
+  margin-bottom: 4px;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.ks .gd-text table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .gd-text :is(th, td) {
+  padding-block: 13px;
+  padding-inline: 0 20px;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: start;
+  vertical-align: top;
+}
+.ks .gd-text tr > :last-child {
+  padding-inline-end: 0;
+}
+.ks .gd-text tbody tr {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .gd-text tbody th {
+  font-weight: 700;
+}
+.ks .gd-table thead th {
+  padding-top: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--sp-soft);
+}
+.ks .gd-table tbody :is(th, td) {
+  font-weight: 500;
+}
+.ks .gd-table tbody th {
+  font-weight: 700;
+}
+.ks .gd-rate {
+  width: 27%;
+}
+.ks .gd-table .gd-rate b {
+  font-size: 19px;
+  font-weight: 800;
+}
+.ks .gd-table td span {
+  display: block;
+  color: var(--sp-soft);
+}
+.ks .gd-table td b {
+  font-weight: 700;
+}
+.ks .gd-rate i {
+  display: block;
+  height: 6px;
+  margin: 5px 0 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--sp-good) var(--rate), var(--sp-tray) var(--rate));
+}
+.ks [dir="rtl"] .gd-rate i {
+  background: linear-gradient(270deg, var(--sp-good) var(--rate), var(--sp-tray) var(--rate));
+}
+.ks .gd-text figcaption {
+  max-width: 44em;
+  padding-top: 12px;
+  border-top: 1px solid var(--sp-line);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .gd-text .gd-when :is(th, td) {
+  line-height: 1.6;
+}
+.ks .gd-text .gd-when td {
+  font-size: 17px;
+}
+.ks .gd-text .gd-when th {
+  width: 12.5em;
+  font-size: 17px;
+}
+.ks .gd-text .gd-test {
+  margin-top: 26px;
+}
+.ks .gd-text .gd-checked {
+  margin-top: 52px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sp-line);
+  font-size: 15.5px;
+}
+.ks .gd-checked .gd-back {
+  display: block;
+  width: fit-content;
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .ks .gd-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .gd-parts {
+    position: static;
+  }
+}
+@media (max-width: 700px) {
+  .ks .gd-text {
+    padding: 26px 20px 30px;
+  }
+  .ks .gd-text :is(p, li, dd) {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  /* each university, then what is known about it, line by line */
+  .ks .gd-text :is(table, tbody, tr, tbody th, td) {
+    display: block;
+    width: auto;
+  }
+  .ks .gd-table thead {
+    display: none;
+  }
+  .ks .gd-text tbody tr {
+    padding: 14px 0;
+  }
+  .ks .gd-text tbody :is(th, td) {
+    padding: 0;
+  }
+  .ks .gd-table tbody th {
+    font-size: 18px;
+  }
+  .ks .gd-table td[data-label] {
+    margin-top: 3px;
+  }
+  .ks .gd-table td[data-label] span {
+    display: inline;
+  }
+  .ks .gd-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--sp-soft);
+  }
+  .ks [lang="fr"] .gd-table td[data-label]::before {
+    content: attr(data-label) "\00a0: ";
+  }
+  .ks .gd-text .gd-checked {
+    font-size: 15.5px;
+  }
+}

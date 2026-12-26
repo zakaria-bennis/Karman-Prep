@@ -37,6 +37,7 @@ export interface ProgressInput {
     asked?: number;
     /** Its number in exam_forms, for an exam taken from the forms. */
     form?: number;
+    mended?: Exam["mended"];
   }[];
   /** The days that count for the streak (src/lib/student/kept-days.ts). */
   kept: readonly string[];
@@ -130,6 +131,7 @@ export function buildStudent(input: ProgressInput): Student {
     const exam: Exam = { day, score: e.total };
     if (e.rw !== undefined && e.math !== undefined) Object.assign(exam, { rw: e.rw, math: e.math });
     if (e.form !== undefined) exam.form = e.form;
+    if (e.mended) exam.mended = e.mended;
     // two on one day: the later one stands
     const same = examList.findIndex((x) => x.day === day);
     if (same >= 0) examList[same] = exam;
