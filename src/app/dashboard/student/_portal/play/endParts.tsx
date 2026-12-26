@@ -8,7 +8,10 @@ import { Coin } from "@/components/portal/Coin";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { CoinBurst } from "@/components/quiz-flows/CoinBurst";
+import type { Feeling } from "@/components/portal/karman/Karman";
 import { prefersStill } from "@/lib/painting/motion";
+import { Buddy } from "../HomeworkBuddy";
+import { useEquipped } from "../equipped";
 import lib from "../library.module.css";
 import shell from "../shell.module.css";
 import p from "./endParts.module.css";
@@ -192,10 +195,42 @@ const SOON: Record<Tone, [number, string][]> = {
   ],
 };
 
+/** What Karman feels about a result. */
+const FEELS: Record<Tone, Feeling> = {
+  perfect: "joy",
+  strong: "proud",
+  middle: "again",
+  tough: "okay",
+};
+
+/** The student's character at the end of a set. Karman acts his feeling (components/portal/karman); each of the
+ *  others changes its face and moves its body (Mood). */
+export function EndCharacter({ tone, start }: { tone: Tone; start?: boolean }) {
+  const { face } = useEquipped();
+  if (face !== "fox")
+    return (
+      <Mood tone={tone} start={start}>
+        <Buddy size={104} cheer={0} />
+      </Mood>
+    );
+  // with nothing to wait for, he lets the score count up first
+  return (
+    <span className={p.mood}>
+      <Buddy
+        size={104}
+        cheer={0}
+        feeling={FEELS[tone]}
+        start={start}
+        wait={start === undefined ? 1.5 : 0.1}
+      />
+    </span>
+  );
+}
+
 /** The student's character (`children`, the dressed one) with a face for the result and a body
  *  that moves with it: a hop and a spin for a great set, a nod for a middling one, a slump and then
  *  a firm nod for a tough one. */
-export function Mood({
+function Mood({
   tone,
   start,
   children,

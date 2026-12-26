@@ -165,7 +165,12 @@ export function RunPlayer({
             back={{ href: exitHref, label: "Back" }}
           />
         ) : (
-          <Message title="Getting your questions ready" text="One moment." busy />
+          <Message
+            title="Getting your questions ready"
+            text="One moment."
+            busy
+            feeling="thinking"
+          />
         )}
       </FlowFrame>
     );
