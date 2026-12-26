@@ -1,7 +1,7 @@
 "use client";
 // The level check's result. It is built from the pieces of the full-length exam's ending (founder,
 // 2026-12-21: "take elements from that and put them here"; ExamEnding.tsx, ExamNext.tsx): the same
-// space glass, the score that climbs and slams, the Reinforce rows tinted by how much they cost, the
+// space glass, the score that climbs and slams, the mirrored glass rows with how much each skill cost, the
 // two section cards with their colored bars, the fox's short talk, the colleges the score reaches,
 // their study plan (LevelCheckPlan.tsx), and the card with the light that travels round it. The whole
 // screen leads to that card (founder, 2026-12-21: "a sales pitch"): here it is the free trial (TrialOffer,
@@ -14,6 +14,7 @@ import { markStartDone } from "@/app/dashboard/student/_portal/start/startStore"
 import TrialOffer from "@/app/dashboard/student/_portal/trial/TrialOffer";
 import { useRise } from "@/components/learn/exam/ExamEnding";
 import { ExamReach } from "@/components/learn/exam/ExamReach";
+import { Mirror } from "@/components/learn/exam/Mirror";
 import s from "@/components/learn/exam/exam.module.css";
 import e from "@/components/learn/exam/ending.module.css";
 import { Fox } from "@/components/portal/Fox";
@@ -37,7 +38,7 @@ import l from "./level-check.module.css";
 
 const LIBRARY = { href: "/dashboard/student?page=library", label: "Library" };
 
-/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+/** How badly something went, from its share of the worst: red, orange or yellow. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
 export function LevelCheckReport({
@@ -164,7 +165,7 @@ export function LevelCheckReport({
                 {weak.map((skill) => (
                   <li key={skill.skillId}>
                     <Link
-                      className={s.step}
+                      className={`${s.step} ${e.glass}`}
                       data-sev={severity((skill.total - skill.right) / worst)}
                       href={
                         tested.of72
@@ -172,9 +173,12 @@ export function LevelCheckReport({
                           : `/learn/set/${encodeURIComponent(skill.skillId)}`
                       }
                     >
-                      <span className={s.stepName}>{skill.label}</span>
-                      <span className={s.note}>
-                        {skill.total - skill.right} missed of {skill.total}
+                      <Mirror />
+                      <span className={e.what}>
+                        <span className={s.stepName}>{skill.label}</span>
+                        <span className={e.cost}>
+                          <b>{skill.total - skill.right}</b> missed of {skill.total}
+                        </span>
                       </span>
                       <span className={e.press}>{W.press}</span>
                     </Link>

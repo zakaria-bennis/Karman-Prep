@@ -4,7 +4,8 @@
 // founder, 2026-12-19) said once. Invented scores only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ExamList as Data, ExamListItem } from "@/lib/exams/service";
+import type { ExamsPage as Data } from "@/lib/exams/left-to-fix";
+import type { ExamListItem } from "@/lib/exams/service";
 
 const actions = vi.hoisted(() => ({
   actionExamList: vi.fn(),
@@ -12,6 +13,13 @@ const actions = vi.hoisted(() => ({
   actionExamTestSwitch: vi.fn(),
 }));
 vi.mock("@/app/learn/exam-actions", () => actions);
+const player = vi.hoisted(() => ({ play: vi.fn(), closed: () => {} }));
+vi.mock("@/app/dashboard/student/_portal/play/usePlay", () => ({
+  usePlay: (_: unknown, closed: () => void) => {
+    player.closed = closed;
+    return { layer: null, play: player.play };
+  },
+}));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 
@@ -50,6 +58,7 @@ function data(over: Partial<Data> & { done: number; limit: number }): Data {
     opensWith: "open",
     access: { testSwitch: false, planId: limit === 20 ? "pro" : "practice", limit },
     running: null,
+    fix: null,
     ...rest,
   };
 }
@@ -131,7 +140,9 @@ describe("the Exams page", () => {
     const hero = screen.getByRole("region", { name: "Full-length exam 4" });
     expect(hero.textContent).toContain("Opens Thursday at 4:10 pm");
     expect(hero.textContent).toContain("3 of 3 started this week");
-    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Opens in 1 day 5 h");
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe(
+      "Opens in 1 day 5 h, Thursday at 4:10 pm"
+    );
     expect(screen.getByRole("timer").textContent).toBe("01day05hours10min");
     expect(screen.queryByRole("link", { name: /Start/ })).toBeNull();
   });
@@ -240,5 +251,49 @@ describe("the Exams page", () => {
     expect(screen.getByRole("link", { name: "Start the placement exam" })).toBeTruthy();
     expect(screen.queryByText("left this week")).toBeNull();
     expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled();
+  });
+});
+
+describe("the week's exams used up (item 59)", () => {
+  const used = {
+    done: 3,
+    limit: 5,
+    week: { limit: 3, used: 3, left: 0 },
+    hold: { why: "week" as const, opensAt: "2026-12-24T22:10:00Z", say: "" },
+  };
+
+  it("offers what the last exam cost in place of the lock, and starts that exam's review", () => {
+    const fix = { form: formOfShown(3), left: 27 };
+    show(data({ ...used, fix }));
+    const hero = screen.getByRole("region", { name: "Full-length exam 4" });
+    expect(hero.textContent).toContain("Until then, from Exam 3");
+    expect(hero.textContent).not.toContain("Opens Thursday");
+    expect(screen.getByRole("timer")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Fix what cost you the most points: 10 questions, 15 min",
+      })
+    );
+    expect(player.play).toHaveBeenCalledWith({ kind: "review", exam: fix.form }, expect.anything());
+  });
+
+  it("names the placement exam in words", () => {
+    show(data({ ...used, fix: { form: formOfShown(99), left: 4 } }));
+    expect(screen.getByText("Until then, from the placement exam")).toBeTruthy();
+  });
+
+  it("counts again when the review closes, and with nothing left to fix says when the exam opens", async () => {
+    show(data({ ...used, fix: { form: formOfShown(3), left: 2 } }));
+    actions.actionExamList.mockResolvedValue({ ok: true, value: data({ ...used, fix: null }) });
+    player.closed();
+    expect(await screen.findByText("Opens Thursday at 4:10 pm")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Fix what/ })).toBeNull();
+  });
+
+  it("offers nothing once the wait is over: the exam itself is the button", () => {
+    const over = { ...used.hold, opensAt: "2026-12-23T16:00:00Z" };
+    show(data({ ...used, hold: over, fix: { form: formOfShown(3), left: 27 } }));
+    expect(screen.getByRole("link", { name: "Start Exam 4" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Fix what/ })).toBeNull();
   });
 });

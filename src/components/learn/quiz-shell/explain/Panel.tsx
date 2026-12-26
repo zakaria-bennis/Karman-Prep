@@ -29,7 +29,7 @@ import {
   slanted,
   startsWithNumeral,
 } from "./choice-words";
-import { around } from "./choice-quote";
+import { around, edged } from "./choice-quote";
 import { onlySums } from "./only-sums";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
@@ -347,6 +347,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
                 math={math}
                 pieces={litIn(letter)}
                 crossed={crossed}
+                marks={marks}
               />
             </span>
           );
@@ -364,7 +365,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           >
             <b>{letter}</b>
             {inFull ? (
-              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} />
+              <WholeChoice text={choice_text} math={math} pieces={litIn(letter)} marks={marks} />
             ) : told.length ? (
               <Quoted choice={choice_text} told={told} />
             ) : (
@@ -398,7 +399,7 @@ function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
             data-tint={n.tone}
             data-slant={slanted(n.words) || undefined}
           >
-            {print(asMath(joined(n.words, choice), choice))}
+            {print(asMath(edged(joined(n.words, choice), choice, n.at), choice))}
           </mark>
         </span>
       ))}
@@ -524,6 +525,7 @@ export function Panel({
   flow,
   figure,
   action,
+  work,
   again,
   ask,
   footer,
@@ -535,6 +537,8 @@ export function Panel({
   figure?: ReactNode;
   /** The second chance, after a miss. */
   action?: ReactNode;
+  /** What the student did (work/YourWork.tsx). */
+  work?: ReactNode;
   /** "Try one like it". */
   again?: ReactNode;
   ask?: ReactNode;
@@ -581,6 +585,7 @@ export function Panel({
         </header>
         <div className={styles.body}>
           {ways && action}
+          {work}
           {children}
           {e && (
             // a sentence quoted here with its blank keeps the blank: the choice stands only in the question

@@ -4,14 +4,14 @@ import { useMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { ExamList } from "@/components/learn/exam/ExamList";
 import { EXAM_INTRO_SEEN } from "@/components/learn/exam/ExamIntro";
 import { FlowStage } from "@/components/quiz-flows/FlowStage";
-import type { ExamList as ExamListData } from "@/lib/exams/service";
+import type { ExamsPage } from "@/lib/exams/left-to-fix";
 
 export default function ExamListDev({
   data,
   night,
   first,
 }: {
-  data: ExamListData;
+  data: ExamsPage;
   night: boolean;
   /** Forget that the first-visit card was seen, so it shows again. */
   first: boolean;

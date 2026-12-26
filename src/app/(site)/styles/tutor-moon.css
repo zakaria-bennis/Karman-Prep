@@ -1,0 +1,215 @@
+/* Who teaches, on a phone: each tutor rises out of the mist like the moon (TutorMoon.tsx; founder's pick out of
+   six, 2026-12-25). Only position and opacity change, so a phone draws it smoothly. Wider screens show the
+   turning arc in painted.css instead. */
+.ks .moon {
+  display: none;
+}
+@media (max-width: 760px) {
+  .ks .arc {
+    display: none;
+  }
+  .ks .moon {
+    --face: 204px;
+    /* the mist between the mountains, the color the faces sink into */
+    --fog: rgb(214, 214, 236);
+    --halo: 255, 246, 226;
+    position: relative;
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .ks.lit[data-mode="dark"] .moon {
+    --fog: rgb(97, 74, 126);
+    --halo: 255, 214, 192;
+  }
+  /* the piece of sky they cross: as wide as the screen, and gone at the bottom, where the mist lies */
+  .ks .mo-sky {
+    position: absolute;
+    top: -114px;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 390px;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent 98%);
+    mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent 98%);
+  }
+  .ks .mo-face {
+    position: absolute;
+    top: 122px;
+    left: calc(50% - var(--face) / 2);
+    width: var(--face);
+    height: var(--face);
+    transform: translate3d(-26px, 268px, 0);
+  }
+  /* the glow round the face */
+  .ks .mo-face::before {
+    content: "";
+    position: absolute;
+    inset: -88px;
+    background: radial-gradient(
+      closest-side,
+      rgba(var(--halo), 0.74) 50%,
+      rgba(var(--halo), 0.24) 72%,
+      rgba(var(--halo), 0)
+    );
+    animation: mo-breathe 4.2s ease-in-out infinite alternate;
+  }
+  .ks .mo-face img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 4px solid var(--cream);
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 50% 22%;
+    background: var(--soft);
+  }
+  /* down into the mist first, then the next one up out of it */
+  .ks .mo-face[data-at="gone"] {
+    transform: translate3d(26px, 268px, 0);
+    transition: transform 0.75s cubic-bezier(0.5, 0, 0.85, 0.5);
+  }
+  .ks .mo-face[data-at="up"] {
+    transform: translate3d(var(--drag, 0px), 0, 0);
+    transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.68s;
+  }
+  /* a visitor who swipes or taps gets an answer at once */
+  .ks .moon[data-by="hand"] .mo-face[data-at="gone"] {
+    transition-duration: 0.34s;
+  }
+  .ks .moon[data-by="hand"] .mo-face[data-at="up"] {
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.24s;
+  }
+  .ks .moon[data-held] .mo-face[data-at="up"] {
+    transition: none;
+  }
+  .ks .mo-fog {
+    position: absolute;
+    z-index: 1;
+    width: 116vw;
+    height: 128px;
+    background: radial-gradient(closest-side, var(--fog), transparent);
+    animation: mo-drift 11s ease-in-out infinite alternate;
+  }
+  .ks .mo-fog:nth-of-type(1) {
+    top: 288px;
+    left: -46vw;
+    opacity: 0.72;
+  }
+  .ks .mo-fog:nth-of-type(2) {
+    top: 294px;
+    left: 28vw;
+    opacity: 0.72;
+    animation-duration: 14s;
+    animation-direction: alternate-reverse;
+  }
+  .ks .mo-fog:nth-of-type(3) {
+    top: 306px;
+    left: -8vw;
+    opacity: 0.95;
+    animation-duration: 17s;
+  }
+  /* a finger may still scroll the page from here: only sideways moves are ours */
+  .ks .mo-touch {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(var(--face) + 20px);
+    padding: 0;
+    border: 0;
+    border-radius: 28px;
+    background: none;
+    touch-action: pan-y;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* every name keeps its place in one cell, so the page never moves when a longer line comes up */
+  .ks .mo-names {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding-top: 260px;
+    text-align: center;
+  }
+  .ks .mo-names p {
+    grid-area: 1 / 1;
+    margin: 0;
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 0.3s ease,
+      transform 0s 0.3s;
+  }
+  .ks .mo-names p[data-up] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.55s ease 0.95s,
+      transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.95s;
+  }
+  .ks .moon[data-by="hand"] .mo-names p[data-up] {
+    transition-delay: 0.36s;
+  }
+  .ks .mo-names b {
+    display: block;
+    font-family: var(--font-young-serif), Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(30px, 8.8vw, 40px);
+    line-height: 1.08;
+    letter-spacing: -0.012em;
+  }
+  .ks .mo-names span {
+    display: block;
+    max-width: 18.5em;
+    margin: 7px auto 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.42;
+    text-wrap: balance;
+  }
+  .ks.still-motion .mo-face::before,
+  .ks.still-motion .mo-fog {
+    animation: none;
+  }
+  .ks.still-motion .moon .mo-face,
+  .ks.still-motion .moon .mo-names p {
+    transition: none !important;
+  }
+}
+@keyframes mo-breathe {
+  from {
+    opacity: 0.8;
+  }
+}
+@keyframes mo-drift {
+  from {
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    transform: translate3d(22px, 0, 0);
+  }
+}
+/* no rising or sinking for a visitor who asked for less motion: one fades into the next */
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .ks .mo-face,
+  .ks .moon .mo-face[data-at] {
+    transform: none;
+    opacity: 0;
+    transition: opacity 0.3s ease !important;
+  }
+  .ks .moon .mo-face[data-at="up"] {
+    opacity: 1;
+  }
+  .ks .mo-face::before,
+  .ks .mo-fog {
+    animation: none;
+  }
+  .ks .moon .mo-names p {
+    transform: none;
+    transition: opacity 0.3s ease !important;
+  }
+}

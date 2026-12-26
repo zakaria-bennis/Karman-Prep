@@ -36,6 +36,7 @@ type Props = {
   parts: boolean;
   right: boolean;
   twice: boolean;
+  told: boolean;
   ask: "0" | "1" | "limit" | "error";
   night: boolean;
   bar: boolean;
@@ -77,7 +78,7 @@ function askedOf(key: SampleKey, s: LayoutSample, how: { parts: boolean; right: 
 const madeUpAnswer = (how: Props["ask"]): AskHost | undefined => {
   if (process.env.NODE_ENV === "production" || how === "0") return undefined;
   let left = 3;
-  return async (_id, said) => {
+  const host: AskHost = async (_id, said) => {
     const question = "text" in said ? said.text : "Why does the sentence turn there?";
     await new Promise((done) => setTimeout(done, 1400));
     if (how === "error") return { ok: false, why: "error" };
@@ -102,7 +103,22 @@ const madeUpAnswer = (how: Props["ask"]): AskHost | undefined => {
         : "Your choice fits the topic, but not what the sentence is doing. Read the sentence again and stop at the green words: they point the other way. The right answer has to agree with them.",
     };
   };
+  host.looksWrong = async () => {
+    await new Promise((done) => setTimeout(done, 600));
+    return how !== "error";
+  };
+  return host;
 };
+
+/** What a student is told once an answer they doubted has been checked. */
+const VERDICTS = [
+  {
+    id: "sample",
+    asked: "Why is the radius 12?",
+    karmanWas: "wrong" as const,
+    words: "The radius is 6. The 12 in the question is the diameter, so it is halved first.",
+  },
+];
 
 function Switches(props: Props) {
   const { sample, given, view, parts, right, ask, night } = props;
@@ -165,7 +181,7 @@ export default function ExplanationLayouts(props: Props) {
   );
   const onAsk = useMemo(() => madeUpAnswer(ask), [ask]);
   return (
-    <AskBarOn on={ask !== "0"} voice>
+    <AskBarOn on={ask !== "0"} voice verdicts={props.told ? VERDICTS : undefined}>
       {view === "quiz" && !mounted ? null : view === "quiz" ? (
         // Inside the portal's own type (kp-shell), as the quiz is when a student opens it there.
         <div className={`kp-shell ${portalFontVars}`}>

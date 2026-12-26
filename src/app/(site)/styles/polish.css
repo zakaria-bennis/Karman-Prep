@@ -311,8 +311,7 @@
       .au-proof li,
       .rs-study p,
       .gq-note,
-      .hero .proof,
-      .ft .col a
+      .hero .proof
     ) {
     font-size: 16px;
   }

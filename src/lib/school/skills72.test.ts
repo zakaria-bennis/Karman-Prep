@@ -50,15 +50,15 @@ describe("the school portal on the student skills", () => {
     const levels = levels72(new Map([["ma-skill-percentages--change", 4]]));
     const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");
     expect(pct?.level).toBe(3);
-    expect(percent72(levels)).toBe(Math.round((3 / (SKILLS72.length * 3)) * 100));
+    expect(percent72(levels)).toBe(Math.round((3 / (SKILLS72.length * 4)) * 100));
     const pd = levels.find((d) => d.skills.some((k) => k.id === "m-percentages"))!;
     expect(strong72(pd)).toBe(1);
-    expect([0, 1, 2, 3].map((l) => squareLevel(l as 0 | 1 | 2 | 3))).toEqual([0, 2, 3, 4]);
+    expect(([0, 1, 2, 3, 4] as const).map(squareLevel)).toEqual([0, 2, 3, 4, 4]);
   });
 
   it("reads a skill's saved level first, as the student's portal does (data audit, 2026-12-04)", () => {
     const bridged = new Map([["ma-skill-percentages--change", 4 as const]]);
-    // the set rule saved Learning for Percentages; the old answers alone would read Proficient
+    // the set rule saved Bronze for Percentages; the old answers alone would read Gold
     const levels = levels72(bridged, new Map([["m-percentages", 1]]));
     const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");
     expect(pct?.level).toBe(1);

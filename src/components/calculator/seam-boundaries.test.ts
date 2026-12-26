@@ -169,6 +169,13 @@ function sourceFiles(root: string, dir = "src"): { path: string; source: string 
     .map((path) => ({ path, source: readFileSync(join(root, path), "utf8") }));
 }
 
+/** The one reader of the calculator's math outside it: it checks a student's written work on the server. It is
+ *  let through only while it says "server-only", so none of this can reach a page. */
+const SERVER_READER = "src/lib/quiz/check-work/line.ts";
+const CORE = "src/lib/calculator/core";
+const readsOnServer = (path: string, source: string, target: string) =>
+  path === SERVER_READER && source.includes('import "server-only";') && isUnder(target, CORE);
+
 /** One `<importer> imports <specifier>` message per import that AR-1 forbids. */
 function importViolations(files: readonly { path: string; source: string }[]): string[] {
   const violations: string[] = [];
@@ -180,7 +187,9 @@ function importViolations(files: readonly { path: string; source: string }[]): s
       const target = resolveSpecifier(path, ref.specifier);
       if (target === null) continue;
       const allowed = isLazy(target)
-        ? inLazyDir || (ref.kind === "dynamic" && path === loader)
+        ? inLazyDir ||
+          (ref.kind === "dynamic" && path === loader) ||
+          readsOnServer(path, source, target)
         : target !== CLIPBOARD || isLazy(path, LAZY_COMPONENT_PATHS);
       if (!allowed) violations.push(`${path} imports ${ref.specifier}`);
     }
@@ -203,6 +212,15 @@ const LAZY_IMPORTS = [
   'const app = require("@/components/calculator/ui/App");',
   'import { readClipboard } from "@/lib/calculator-transfer/clipboard";',
 ].join("\n");
+
+it("AR-1 the work checker may read the calculator's math, and only on the server", () => {
+  const read = 'import { parseLatex } from "@/lib/calculator/core/latex";';
+  const ui = 'import { App } from "@/components/calculator/ui/App";';
+  expect(v(SERVER_READER, `import "server-only";\n${read}`)).toEqual([]);
+  expect(v(SERVER_READER, read)).toHaveLength(1);
+  expect(v(SERVER_READER, `import "server-only";\n${ui}`)).toHaveLength(1);
+  expect(v("src/lib/quiz/check-work/other.ts", `import "server-only";\n${read}`)).toHaveLength(1);
+});
 
 it("AR-1 the import scan flags every importer outside the allowed set in synthetic sources", () => {
   expect(

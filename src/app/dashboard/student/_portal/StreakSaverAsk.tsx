@@ -10,9 +10,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionSpendSaver } from "@/app/learn/play-actions";
 import { readPlay } from "./play/readPlay";
+import { StreakFlame } from "./flame/StreakFlame";
 import lib from "./library.module.css";
-import { Icon } from "./practice";
-import { usePortalData } from "./portalData";
+import { usePortalData, useStreak } from "./portalData";
 import s from "./streakSaver.module.css";
 
 const askedKey = (day: string) => `kp-saver-asked:${day}`;
@@ -33,6 +33,7 @@ const markAsked = (day: string) => {
 
 export function StreakSaverAsk() {
   const real = usePortalData() !== null;
+  const run = useStreak();
   const router = useRouter();
   const [offer, setOffer] = useState<{ day: string; held: number } | null>(null);
   const [state, setState] = useState<"ask" | "busy" | "kept" | "error">("ask");
@@ -95,7 +96,8 @@ export function StreakSaverAsk() {
         data-kept={state === "kept" || undefined}
       >
         <span className={s.flame} aria-hidden="true">
-          <Icon name="flame" size={64} />
+          {/* the missed day has burned it down to its ember; the saver brings the flame back */}
+          <StreakFlame days={state === "kept" ? Math.max(run, 3) : 0} kept />
         </span>
         <h2 id="saver-title">{state === "kept" ? "Streak kept" : "Keep your streak?"}</h2>
         {state !== "kept" && (

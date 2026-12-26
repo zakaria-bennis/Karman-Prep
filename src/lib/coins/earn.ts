@@ -29,7 +29,7 @@ export const COIN_STAND_INS = {
   /** A right answer; a hard one (difficulty 5 to 7) pays more. */
   right: 5,
   rightHard: 7,
-  /** By the skill's level when it was answered: Not started, Learning, Understanding, Proficient. */
+  /** By the skill's level when it was answered: Not started, Bronze, Silver, Gold (Platinum pays as Gold). */
   weak: [1.5, 1.5, 1.25, 1] as readonly number[],
   /** The same question answered again: the first time pays in full, then a half, a quarter, a tenth. */
   repeat: [1, 0.5, 0.25, 0.1] as readonly number[],
@@ -47,7 +47,7 @@ export const COIN_STAND_INS = {
   endlessFinishFrom: 10,
   /** Each level a skill gains. */
   levelUp: 60,
-  /** The Daily 10's streak: this much a day in a row, up to the cap. */
+  /** The streak, paid with the Daily 10: this much a day, up to the cap. */
   streakPerDay: 2,
   streakCap: 20,
 } as const;
@@ -69,7 +69,7 @@ export type EarnInput = {
   answers: readonly EarnAnswer[];
   /** Levels gained by skills (a skill set's level-up, a Daily 10's moves up). */
   levelsUp: number;
-  /** Daily 10: days in a row, today included. */
+  /** Daily 10: the streak, today included. */
   streakDays?: number;
   /** The challenge multiplier, 1 to 3. */
   multiplier: number;
@@ -127,7 +127,7 @@ export function coinsFor(input: EarnInput): Earned {
   return withMultiplier(lines, input.multiplier);
 }
 
-/** The Daily 10's streak line, before the multiplier. */
+/** The streak's line on a Daily 10, before the multiplier. */
 export function streakLine(days: number): { label: string; coins: number } {
   return {
     label: `${days}-day streak`,

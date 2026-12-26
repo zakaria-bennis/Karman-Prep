@@ -113,7 +113,10 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     };
     window.addEventListener("scroll", look, { passive: true });
     window.addEventListener("resize", look);
+    // the answer can arrive after the visitor has scrolled past the opening and stopped: look once now
+    const once = requestAnimationFrame(look);
     return () => {
+      cancelAnimationFrame(once);
       window.removeEventListener("scroll", look);
       window.removeEventListener("resize", look);
     };

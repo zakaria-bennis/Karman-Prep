@@ -25,7 +25,7 @@
 #   SLACK_BOT_TOKEN=...
 #   SLACK_SIGNING_SECRET=...
 #   OPENAI_API_KEY=...    (chat moderation — Layer 2)
-#   ANTHROPIC_API_KEY=... (chat moderation — Layer 2.5, Claude Haiku; the after-hours assistant)
+#   ANTHROPIC_API_KEY=... (chat moderation — Layer 2.5, Claude Haiku; the after-hours assistant; the AI tutor)
 #   PRIVATE_HOURS_SALES=on (only once the founder says: lets the Schedule tab sell extra tutoring
 #                           hours on the live Stripe key; unset, a live key refuses)
 #   R2_ACCOUNT_ID=...
@@ -78,9 +78,11 @@ binding = "ASSETS"
 #                     cohorts still needing Cal/Zoom setup (#4).
 #   "0 * * * *"     — every hour, email the free trial's reminder a day
 #                     before its first payment.
+#   "0 7 * * *"     — 07:00 UTC daily, pause a Cohort whose installments
+#                     were canceled early (installments-ended.ts).
 # Each schedule is dispatched to a route by scripts/build/patch-cf-worker.mjs.
 [triggers]
-crons = ["0 6 * * *", "*/2 * * * *", "0 14 * * *", "0 * * * *"]
+crons = ["0 6 * * *", "*/2 * * * *", "0 14 * * *", "0 * * * *", "0 7 * * *"]
 
 # ── R2 binding for question-image storage ─────────────────────
 # When code runs INSIDE the worker, you can use this binding
@@ -94,9 +96,16 @@ preview_bucket_name = "karmanprep-question-images-preview"
 
 # ── Speech for the tutor (src/lib/voice) ──────────────────────
 # Cloudflare's own Whisper (hearing) and Aura (speaking). Costs nothing until it is used, and it is not
-# used unless QUESTION_VOICE=on. No key: the Worker calls it directly.
+# used unless talking is on at /admin/ai. No key: the Worker calls it directly.
 [ai]
 binding = "AI"
+
+# ── R2 binding for import files (private) ────────────────────
+# Source PDFs and CSVs of old question imports. This bucket has no public address and must never get one;
+# the bucket above is public. Read only by /api/admin/source-pdf, behind the admin check.
+[[r2_buckets]]
+binding = "IMPORTS"
+bucket_name = "karmanprep-imports"
 
 # ── Rate limits (src/lib/security/rate-limit.ts) ──────────────
 # Per visitor per minute. FORM_LIMITER: the public forms (stay in touch, book a call, schools, reserve

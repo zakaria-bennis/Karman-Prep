@@ -389,12 +389,17 @@ describe("the ask bar", () => {
   };
 
   it("is not there while the server has it off, or with nowhere to send a question", () => {
-    show("word", { onAsk: vi.fn() }, false);
+    show("word", { onAsk: vi.fn<AskHost>() }, false);
     expect(bar()).toBeNull();
   });
   it("is not there without a host", () => {
     show("word");
     expect(bar()).toBeNull();
+  });
+  it("says under the bar that its answers are automated", () => {
+    show("word", { onAsk: vi.fn<AskHost>() });
+    expect(bar()).not.toBeNull();
+    expect(screen.getByText("Answers here are automated, not from a person.")).toBeInTheDocument();
   });
 
   it("sends the question with what was said before, and puts the answer above the bar", async () => {
@@ -446,7 +451,7 @@ describe("the ask bar", () => {
   });
 
   it("has no microphone unless the server says so and the browser can record", async () => {
-    show("word", { onAsk: vi.fn() });
+    show("word", { onAsk: vi.fn<AskHost>() });
     expect(screen.queryByRole("button", { name: "Ask out loud" })).toBeNull();
   });
 
@@ -462,8 +467,84 @@ describe("the ask bar", () => {
   });
 
   it("keeps the next question over it", () => {
-    const pane = show("word", { onAsk: vi.fn(), explanationAfter: <button>One like it</button> });
+    const pane = show("word", {
+      onAsk: vi.fn<AskHost>(),
+      explanationAfter: <button>One like it</button>,
+    });
     const after = within(pane).getByRole("button", { name: "One like it" });
     expect(bar()!.compareDocumentPosition(after)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+});
+
+describe("this looks wrong", () => {
+  const host = (sent: boolean, urgent?: true): AskHost =>
+    Object.assign(
+      vi.fn(async () => ({ ok: true as const, reply: "The radius is 12.", left: 5, urgent })),
+      { looksWrong: vi.fn(async () => sent) }
+    );
+  const ask = async (words: string) => {
+    fireEvent.change(screen.getByLabelText("Ask about this question"), {
+      target: { value: words },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    // written out word by word, so it is read as a whole
+    await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("The radius is 12."));
+  };
+
+  it("sends the question and the answer, says a person will check it, and is not offered twice", async () => {
+    const onAsk = host(true);
+    show("word", { onAsk });
+    expect(screen.queryByRole("button", { name: "This looks wrong" })).toBeNull();
+    await ask("Why 12?");
+    fireEvent.click(screen.getByRole("button", { name: "This looks wrong" }));
+    await screen.findByText("Thank you. A person will check this answer.");
+    expect(onAsk.looksWrong).toHaveBeenCalledWith("explained-word", "Why 12?", "The radius is 12.");
+    expect(screen.queryByRole("button", { name: "This looks wrong" })).toBeNull();
+  });
+
+  it("can be pressed again when it did not go through", async () => {
+    const onAsk = host(false);
+    show("word", { onAsk });
+    await ask("Why 12?");
+    fireEvent.click(screen.getByRole("button", { name: "This looks wrong" }));
+    fireEvent.click(await screen.findByRole("button", { name: /did not go through/ }));
+    await waitFor(() => expect(onAsk.looksWrong).toHaveBeenCalledTimes(2));
+  });
+
+  it("is not under an answer to a student in danger", async () => {
+    show("word", { onAsk: host(true, true) });
+    await ask("Words");
+    expect(screen.queryByRole("button", { name: "This looks wrong" })).toBeNull();
+  });
+
+  it("what was decided is told under the first explanation opened, and marked as seen once", async () => {
+    const onSaw = vi.fn(async () => {});
+    const verdicts = [
+      { id: "v1", asked: "Why is r 6?", karmanWas: "wrong" as const, words: "The radius is 6." },
+    ];
+    const sample = LAYOUT_SAMPLES.word;
+    const q = sampleQuestion("word", sample);
+    const draw = (attempt: string) => (
+      <AskBarOn on verdicts={verdicts} onSaw={onSaw}>
+        <QuizShell
+          key={attempt}
+          mode={modeFor("skill", { hasTutor: false })}
+          questions={[q]}
+          attemptKey={attempt}
+          index={0}
+          section="Practice"
+          onNavigate={vi.fn()}
+          onSubmit={vi.fn()}
+          onAsk={host(true)}
+          reviews={{ [q.id]: sampleReview(sample, { parts: true, right: false }) }}
+        />
+      </AskBarOn>
+    );
+    const { rerender } = render(draw("a"));
+    expect(await screen.findByText("The radius is 6.")).toBeInTheDocument();
+    expect(screen.getByText(/You were right to question this answer/)).toBeInTheDocument();
+    rerender(draw("b"));
+    expect(onSaw).toHaveBeenCalledTimes(1);
+    expect(onSaw).toHaveBeenCalledWith(["v1"]);
   });
 });

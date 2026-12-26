@@ -14,17 +14,22 @@ const m = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
-    const q = {
-      select: () => q,
-      eq: () => q,
-      in: () => q,
-      order: () => q,
-      limit: () => q,
-      // the misses are read a page at a time (read-all.ts): one short page holds them all
-      range: () => Promise.resolve({ data: m.misses, error: null }),
-      then: (done: (v: unknown) => unknown) => Promise.resolve(done({ data: m.misses })),
+    const reads = (table: string) => {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        not: () => q,
+        in: () => q,
+        order: () => q,
+        limit: () => q,
+        // the misses are read a page at a time (read-all.ts): one short page holds them all
+        range: () =>
+          Promise.resolve({ data: table === "exam_responses" ? [] : m.misses, error: null }),
+        then: (done: (v: unknown) => unknown) => Promise.resolve(done({ data: m.misses })),
+      };
+      return q;
     };
-    return { from: () => q };
+    return { from: reads };
   },
 }));
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({

@@ -244,8 +244,8 @@ clouds (`Doubts.tsx`); he spoke only of the home page.
   is picked, and on Escape. The separate Close button and the full-screen menu are gone.
 - **Less forehead:** on phones the headline starts close under the bar and sections have less air between
   them.
-- **Tutor arc:** a true half circle at every size (it was taller than wide on phones). On phones the title
-  sits partly below the circle's centre line (`--arc-below`).
+- **Tutor arc:** a true half circle at every size (it was taller than wide on phones). On phones, since
+  2026-12-25, the moonrise takes its place (`TutorMoon.tsx`).
 - **Footer:** the big Karman is always one word, sized to the screen. The calculator is not a free tool
   (founder: it is for paying members) and is out of the footer.
 - **School lanterns:** a finger on a lantern moves it in any direction (`touch-action: none` on the

@@ -4,8 +4,8 @@
  *   mix-up   the wrong idea behind a miss: "uses the diameter where the radius is needed"
  *   gap      a part of the skill they do not have yet
  *   taught   it was taught in a tutoring session or a class
- * Notes come from the ask bar, from a student saying an idea back in their own words, and from the
- * transcripts of sessions and classes. Nobody types one. They are read by the tutor under a question, the
+ * Notes come from the ask bar, from a student saying an idea back in their own words, from their work when
+ * it was checked ("Check my work"), and from the transcripts of sessions and classes. Nobody types one. They are read by the tutor under a question, the
  * study plan, the Daily 10, the tutor's page and the end of an exam.
  *
  * Whether a mix-up is over is worked out from the student's answers since, never from what they said. Pure.
@@ -16,7 +16,7 @@ import { addDayKey } from "@/lib/dates/calendar-days";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
 
 export type NoteKind = "mix-up" | "gap" | "taught";
-export type NoteSource = "ask" | "say-back" | "session" | "class";
+export type NoteSource = "ask" | "say-back" | "session" | "class" | "work";
 
 export interface StudentNote {
   id: string;
@@ -66,8 +66,13 @@ export function cleanNote(text: string, names: readonly string[] = []): string |
 const words = (note: string) =>
   new Set((note.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).filter((w) => w.length > 3));
 
-/** Whether two notes on one skill say the same thing: most of the shorter one's words are in the other. */
+/** Opens a note that names a step of the question's own solution (check-work/slip.ts). */
+export const AT_STEP = "goes wrong at the step: ";
+
+/** Whether two notes on one skill say the same thing: most of the shorter one's words are in the other.
+ *  "Add 6 to both sides" and "Divide both sides by 4" are nearly the same words, so two steps must be equal. */
 export function sameNote(a: string, b: string): boolean {
+  if (a.startsWith(AT_STEP) || b.startsWith(AT_STEP)) return a.toLowerCase() === b.toLowerCase();
   const [x, y] = [words(a), words(b)];
   const least = Math.min(x.size, y.size);
   if (!least) return a.toLowerCase() === b.toLowerCase();

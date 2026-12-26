@@ -25,7 +25,7 @@ import { closeTrialOffer } from "./trial/offerStore";
 const open = (free = false, tours = true) =>
   render(
     <>
-      <LibraryChallenge intro={0} tours={tours} />
+      <LibraryChallenge tours={tours} />
       <Tour enabled={tours} showTrial={free} />
     </>
   );

@@ -11,7 +11,7 @@
 //   a way to keep a streak through a missed day (he has seen the Streak saver and said it is fine),
 //   and a second chance inside a skill set: after a miss the student corrects it and pays coins so
 //   the run of right answers still counts and the skill can still level up (his example: three
-//   right, one wrong, corrected and paid for, and on to Understanding). Second chances are bought
+//   right, one wrong, corrected and paid for, and on to Silver). Second chances are bought
 //   here ahead of time and used inside a skill set; they cannot be bought in the middle of one.
 //   Each is priced so it cannot be abused.
 //   Themes and skins are off the page: he is rethinking them (perhaps places, such as countries) and
@@ -126,7 +126,7 @@ export const CHARACTERS: Character[] = [
     name: "Juniper",
     kind: "Owl",
     story: "Reads by moonlight and has never once lost her place.",
-    challenge: "Bring 5 Reading and Writing skills to Proficient",
+    challenge: "Bring 5 Reading and Writing skills to Gold",
     done: 4,
     of: 5,
     face: "owl",
@@ -153,7 +153,7 @@ export const CHARACTERS: Character[] = [
     name: "Thistle",
     kind: "Hedgehog",
     story: "Has counted every one of his spines. Twice, to be sure.",
-    challenge: "Bring 5 Math skills to Proficient",
+    challenge: "Bring 5 Math skills to Gold",
     done: 3,
     of: 5,
     face: "hedgehog",
@@ -162,7 +162,7 @@ export const CHARACTERS: Character[] = [
     name: "Bruno",
     kind: "Bear",
     story: "Two weeks without a miss. He will hibernate after the SAT.",
-    challenge: "Answer the challenge question 14 days in a row",
+    challenge: "Keep a 14 day streak",
     done: 6,
     of: 14,
     face: "bear",
@@ -216,7 +216,7 @@ export const CHARACTERS: Character[] = [
     name: "Rowan",
     kind: "Stag",
     story: "Learns a whole territory before moving on to the next.",
-    challenge: "Bring every skill in one domain to Proficient",
+    challenge: "Bring every skill in one domain to Gold",
     done: 5,
     of: 9,
     face: "stag",
@@ -254,7 +254,7 @@ export const CHARACTERS: Character[] = [
     name: "Saffron",
     kind: "Red panda",
     story: "Calm at the very top of the tree.",
-    challenge: `Bring all ${SKILLS72.length} skills to Proficient`,
+    challenge: `Bring all ${SKILLS72.length} skills to Gold`,
     done: 25,
     of: SKILLS72.length,
     face: "redpanda",

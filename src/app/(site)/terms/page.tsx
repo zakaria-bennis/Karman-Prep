@@ -40,7 +40,7 @@ const targets = (track: GuaranteeTrack) =>
 
 export const metadata = pageMeta(
   ROUTES.terms,
-  "Karman Prep: Terms of Service",
+  "Terms of Service | Karman Prep",
   "Karman's Terms of Service covering plans and billing, school licenses, tutor affiliates, cancellation, sessions, the guarantee, and acceptable use."
 );
 
@@ -142,7 +142,7 @@ const SECTIONS = [
 
 export default function TermsPage() {
   return (
-    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="terms" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Terms of Service"
         intro={<p>Effective {TERMS_EFFECTIVE}. Governing law: Texas, United States.</p>}

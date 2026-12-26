@@ -88,6 +88,28 @@ export const tutorPlanEnded = (p: { students: number; url: string }): Mail => ({
 
 // ---------- Karman's own tutors ----------
 
+/** To someone who applied to teach (/teach). Promises only what happens: a person looks. */
+export const applicationReceived = (p: { first: string | null; reference: string }): Mail => ({
+  subject: "We have your application",
+  peek: "Your resume and your video both arrived.",
+  picture: "clouds-day",
+  title: p.first ? `Thanks, ${p.first}` : "Thanks for applying",
+  body: [
+    "Your application to teach at Karman is in, with your resume and your video.",
+    {
+      steps: [
+        {
+          do: "We watch you teach",
+          why: "A person at Karman reads your application and watches your video.",
+        },
+        { do: "We talk", why: "If it looks like a fit, we email you to set up a call." },
+      ],
+    },
+    { figure: { label: "Your reference", value: p.reference } },
+  ],
+  foot: "Something to add or correct? Reply to this email.",
+});
+
 export const welcomeKarmanTutor = (p: { first: string; url: string }): Mail => ({
   subject: `Welcome to the team, ${p.first}`,
   peek: "Three things to connect before your first session.",

@@ -53,6 +53,8 @@ const alerts = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
+const ended = vi.hoisted(() => ({ early: vi.fn(async () => false) }));
+vi.mock("./installments-ended", () => ({ endedEarly: ended.early }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
 const mails = vi.hoisted(() => ({
   installmentDeclined: vi.fn(async () => {}),
@@ -224,6 +226,15 @@ describe("a cohort installment", () => {
     expect(db.writes[0].values).toEqual({ revoked_at: null });
     expect(alerts.sent[0].subject).toBe("Cohort installment 2 of 3 paid, $300, Pat Lee");
     expect(alerts.sent[0].lines).toContain(
+      "The Cohort plan was paused for this payment. It is back on."
+    );
+  });
+
+  it("a late 'paid' for an older installment never turns a plan canceled early back on", async () => {
+    ended.early.mockResolvedValueOnce(true);
+    await onInstallmentInvoice(invoice(), true);
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent[0].lines).not.toContain(
       "The Cohort plan was paused for this payment. It is back on."
     );
   });

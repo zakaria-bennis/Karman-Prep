@@ -30,7 +30,7 @@ describe("the level check's study plan", () => {
     expect(list).toHaveLength(SKILLS72.length);
   });
 
-  it("leaves out a skill that is already Proficient", () => {
+  it("leaves out a skill that is already Gold", () => {
     expect(skillOrder([{ id: "rw-main-idea", level: 3 }]).list).toHaveLength(SKILLS72.length - 1);
   });
 

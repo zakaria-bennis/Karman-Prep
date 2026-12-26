@@ -15,6 +15,7 @@ export function WholeChoice({
   math,
   pieces,
   crossed = false,
+  marks = false,
 }: {
   text: string;
   /** Of a math question: stored in pieces ("\\(x\\) = 2\\(y\\)"), it is printed as one. */
@@ -22,6 +23,8 @@ export function WholeChoice({
   pieces: readonly Piece[];
   /** Ruled out: a line runs through it, over the lights. */
   crossed?: boolean;
+  /** The choices test punctuation: a light takes in the choice's last mark, as in the question. */
+  marks?: boolean;
 }) {
   const holder = useRef<HTMLElement>(null);
   // the choice itself is the cell of the row: inside another element its size would not be watched
@@ -35,7 +38,7 @@ export function WholeChoice({
     const measure = () =>
       setLit(
         pieces.flatMap(({ id, tone, words: quote }) =>
-          linesOf(el, rangesIn(words, quote) ?? []).map((box) => ({ ...box, id, tone }))
+          linesOf(el, rangesIn(words, quote, marks) ?? []).map((box) => ({ ...box, id, tone }))
         )
       );
     measure();
@@ -50,7 +53,7 @@ export function WholeChoice({
       watch?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds all of the pieces
-  }, [text, key, crossed]);
+  }, [text, key, crossed, marks]);
   return (
     <Holder
       ref={holder}

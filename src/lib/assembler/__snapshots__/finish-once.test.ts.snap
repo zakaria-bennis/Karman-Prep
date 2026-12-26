@@ -4634,6 +4634,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
     "play": {
       "answers": [
         {
+          "missedAt": "2026-12-05T15:00:00.000Z",
           "ok": false,
           "questionId": "<id 3>",
           "rescued": false,
@@ -4641,6 +4642,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           "skill": "Linear functions",
         },
         {
+          "missedAt": "2026-12-05T15:00:00.000Z",
           "ok": true,
           "questionId": "<id 5>",
           "rescued": false,
@@ -4648,6 +4650,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           "skill": "Linear functions",
         },
         {
+          "missedAt": "2026-12-05T15:00:00.000Z",
           "ok": true,
           "questionId": "<id 7>",
           "rescued": false,
@@ -5649,6 +5652,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
           "play": {
             "answers": [
               {
+                "missedAt": "2026-12-05T15:00:00.000Z",
                 "ok": false,
                 "questionId": "<id 3>",
                 "rescued": false,
@@ -5656,6 +5660,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
                 "skill": "Linear functions",
               },
               {
+                "missedAt": "2026-12-05T15:00:00.000Z",
                 "ok": true,
                 "questionId": "<id 5>",
                 "rescued": false,
@@ -5663,6 +5668,7 @@ exports[`one normal finish of every quiz type writes what it wrote before > a re
                 "skill": "Linear functions",
               },
               {
+                "missedAt": "2026-12-05T15:00:00.000Z",
                 "ok": true,
                 "questionId": "<id 7>",
                 "rescued": false,
@@ -12270,7 +12276,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > the 
         },
       ],
       "streak": {
-        "best": 1,
         "days": 1,
       },
     },
@@ -12719,7 +12724,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > the 
               },
             ],
             "streak": {
-              "best": 1,
               "days": 1,
             },
           },

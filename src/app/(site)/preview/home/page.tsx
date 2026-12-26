@@ -15,6 +15,7 @@ import Receipts from "@/components/site/home/Receipts";
 import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
+import TutorMoon from "@/components/site/home/TutorMoon";
 import { litFonts } from "@/components/site/home/fonts";
 import DayClock from "@/components/site/preview/DayClock";
 import FlyFallback from "@/components/site/preview/FlyFallback";
@@ -27,7 +28,7 @@ import { ROUTES } from "@/components/site/routes";
 import { CONTACT, TRACK_RECORD } from "@/lib/marketing/offer";
 import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
-import { tutorsShown } from "@/lib/marketing/tutors";
+import { FOUNDER_AT, tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
 import "./preview.css";
@@ -154,6 +155,7 @@ export default async function PreviewHomePage() {
           </h2>
           <div className="fly pv-block">
             <TutorArc tutors={tutors} />
+            <TutorMoon tutors={tutors} first={FOUNDER_AT} />
           </div>
         </div>
       </section>

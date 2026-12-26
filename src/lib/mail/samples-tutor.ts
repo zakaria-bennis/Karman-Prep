@@ -158,6 +158,14 @@ export const TUTOR_ROWS: Row[] = [
   ],
   [
     "tutor",
+    "Karman tutors",
+    "application-received",
+    "Someone applies to teach",
+    "(site)/teach/actions.ts",
+    tutor.applicationReceived({ first: "Dana", reference: "A1B2C3D4" }),
+  ],
+  [
+    "tutor",
     "Schools",
     "school-invite",
     "A school adds a teacher",

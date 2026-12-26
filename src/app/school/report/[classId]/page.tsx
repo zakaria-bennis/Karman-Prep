@@ -123,7 +123,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                   <th>Last practiced</th>
                   <th>This week</th>
                   <th>Right</th>
-                  <th>Skills at Understanding or above</th>
+                  <th>Skills at Silver or above</th>
                   <th>Homework finished</th>
                   <th>Last full-length</th>
                 </tr>

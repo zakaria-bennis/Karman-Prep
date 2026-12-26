@@ -72,6 +72,7 @@ export async function writeStatus(i: StatusInput, notes: string | null): Promise
   const facts = factLines(i);
   const said = notes?.trim().slice(0, 30_000) ?? "";
   const out = await askModel({
+    job: "status",
     maxTokens: 6000,
     system: STYLE,
     user: [

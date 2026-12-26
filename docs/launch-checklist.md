@@ -132,7 +132,7 @@ Lighthouse, mobile:
 - Best practices is 96 everywhere because Clerk's placeholder host does not resolve in the build; on the
   Worker that error should not occur.
 - Home a11y 96: the tutor photos on the turning arc (`.arc-dot`) overlap, so they are smaller tap targets than
-  Lighthouse wants.
+  Lighthouse wants. Since 2026-12-25 phones show one large face at a time instead (`TutorMoon.tsx`).
 - /program and /private-tutoring LCP 8.9 s: fixed 2026-12-23. The headline waited for the page's code; now it plays
   from the page's styles (`HeroLab`) and is readable about 4 s into a slow 4G load, filmed frame by frame. The same
   day: fonts for the portals no longer load on public pages (17 preloaded, 560 KB, now 3), the landscape's photograph

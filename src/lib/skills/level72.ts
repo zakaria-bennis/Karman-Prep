@@ -16,9 +16,10 @@
  */
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import { bridgedLevel, type PortalLevel } from "@/lib/portal/skill-bridge";
+import { clampLevel72 } from "@/lib/play/mastery";
 import { currentSkillId, endedInto } from "./ids72";
 
-/** Saved levels by Library skill id, as stored (0 to 3), or as read with their set counts. */
+/** Saved levels by Library skill id, as stored (0 to 4), or as read with their set counts. */
 export type Saved72 = ReadonlyMap<string, number | { level: number }>;
 
 /** Sub-skill levels by sub-skill id, from the student's answers (absent: not practiced). */
@@ -32,7 +33,6 @@ export function level72(skillId: string, saved: Saved72, subLevels: SubLevels): 
     .map((from) => saved.get(from))
     .map((row) => (typeof row === "number" ? row : row?.level))
     .filter((level): level is number => typeof level === "number" && Number.isFinite(level));
-  if (levels.length)
-    return Math.max(0, Math.min(3, Math.round(Math.max(...levels)))) as PortalLevel;
+  if (levels.length) return clampLevel72(Math.max(...levels));
   return bridgedLevel(id, subLevels);
 }

@@ -4,6 +4,7 @@
  * it, their homework, and their skills. Then the things a teacher does about it: nudge them, give
  * them the skill alone, or take them out of the class.
  */
+import type { Level72 } from "@/lib/play/types";
 import { pct } from "@/components/portal-kit/format";
 import { Stat, Stats } from "@/components/portal-kit/kit";
 import { LevelSquares } from "@/components/portal-kit/levels";
@@ -29,7 +30,7 @@ export interface StudentCard {
   line: string;
   week: Week;
   stuck: Stuck | null;
-  domains: { math: boolean; skills: { name: string; level: 0 | 1 | 2 | 3 }[] }[];
+  domains: { math: boolean; skills: { name: string; level: Level72 }[] }[];
   homework: { id: string; title: string; due: string; state: "done" | "open" | "late" }[];
   exam: { total: number; when: string } | null;
   nudged: string | null;

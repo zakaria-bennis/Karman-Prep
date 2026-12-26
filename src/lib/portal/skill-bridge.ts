@@ -10,6 +10,7 @@
  * Pure data and arithmetic, safe on the client.
  */
 import type { SkillLevel } from "@/components/portal/skill-levels";
+import type { Level72 } from "@/lib/play/types";
 
 const RW = (id: string) => `rw-skill-${id}`;
 const MA = (id: string) => `ma-skill-${id}`;
@@ -148,12 +149,12 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
   "m-scaling-shapes": [AV("scale")],
 };
 
-/** The portal's four levels: Not started, Learning, Understanding, Proficient. */
-export type PortalLevel = 0 | 1 | 2 | 3;
+/** The portal's levels: Not started, Bronze, Silver, Gold, Platinum (src/lib/play/mastery.ts). */
+export type PortalLevel = Level72;
 
 /**
- * The stored five (Not started, New, Learning, Understanding, Conquered) said in the portal's four.
- * New and Learning are both Learning; Conquered is Proficient. The rule that moves a skill up is
+ * The stored five (Not started, New, Learning, Understanding, Conquered) said in the portal's.
+ * New and Learning are both Bronze; Conquered is Gold. Only a skill set or a Daily 10 makes Platinum. The rule that moves a skill up is
  * unchanged (src/lib/levels/rules.ts).
  */
 export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 1, 1, 2, 3] as const)[level];
@@ -161,7 +162,7 @@ export const toPortalLevel = (level: SkillLevel): PortalLevel => ([0, 1, 1, 2, 3
 /**
  * One skill's level from the levels of its sub-skills: the average of the ones the student has
  * practiced, rounded down, so practicing one corner of a skill does not make the whole of it
- * Proficient. Not started while none is practiced.
+ * Gold. Not started while none is practiced.
  */
 export function bridgedLevel(
   skillId: string,

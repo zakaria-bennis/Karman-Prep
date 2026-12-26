@@ -10,6 +10,8 @@ import { ExplainedProvider, useExplained, useExplainedQuestion } from "./explain
 import { Panel } from "./explain/Panel";
 import { ExplanationBody } from "./ExplanationBody";
 import { ExplanationFigure } from "./ExplanationFigure";
+import { YourWork } from "./work/YourWork";
+import type { WorkCheck } from "./work/work-state";
 import styles from "./pane.module.css";
 
 /** What an explanation needs of its question: a quiz's, or the Mistake Log's. */
@@ -24,6 +26,7 @@ export function Explanation({
   beside = false,
   action,
   ask,
+  work,
   twice = false,
   after,
   footer,
@@ -33,6 +36,8 @@ export function Explanation({
   beside?: boolean;
   action?: ReactNode;
   ask?: AskAbout;
+  /** "Check my work", when there is work to check. */
+  work?: WorkCheck;
   /** This is their second miss on the same idea: the tutor speaks first. */
   twice?: boolean;
   after?: ReactNode;
@@ -54,6 +59,7 @@ export function Explanation({
             )
           }
           action={action}
+          work={work && <YourWork key={`work-${q.id}`} work={work} explained={!!explained} />}
           again={after}
           ask={
             ask && (

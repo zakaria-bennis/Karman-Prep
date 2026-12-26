@@ -19,7 +19,9 @@ export default function robots(): MetadataRoute.Robots {
         // the school portal, and not the public /schools page
         "/school$",
         "/school/",
-        "/tutor",
+        // the tutor portal, and not a public page whose name starts the same way
+        "/tutor$",
+        "/tutor/",
       ],
     },
     sitemap: `${siteOrigin()}/sitemap.xml`,

@@ -273,6 +273,24 @@ export function viewOf(cell: Element): { frame: HTMLElement; left: number; right
   };
 }
 
+/** Whether a step says this number of the table: "1,670" and "{1:\\(1670\\)}" are the same one, 5 and 50 are not. */
+export function saysValue(say: string, value: string): boolean {
+  const plain = (s: string) =>
+    s
+      .replace(/\{\w+:/g, " ")
+      .replace(/\\[()]|[\\${}%,]/g, "")
+      .replace(/[\u2212\u2013]/g, "-")
+      .trim()
+      .toLowerCase();
+  const [all, one] = [plain(say), plain(value)];
+  if (!one) return false;
+  for (let i = all.indexOf(one); i >= 0; i = all.indexOf(one, i + 1)) {
+    const [before, after] = [all.slice(0, i), all.slice(i + one.length)];
+    if (!/[\p{L}\p{N}]$|\d\.$/u.test(before) && !/^(?:[\p{L}\p{N}]|\.\d)/u.test(after)) return true;
+  }
+  return false;
+}
+
 /** Slides a wide table sideways until the cells a step talks about are in sight: the first of them always,
  *  the others as far as there is room. */
 export function slideTo(cells: readonly Element[], smooth: boolean) {

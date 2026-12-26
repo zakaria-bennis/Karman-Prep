@@ -178,7 +178,7 @@
   flex: none;
   min-height: 36px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--go);
   color: var(--on-go);
   font-size: 14.5px;

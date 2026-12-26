@@ -6,6 +6,9 @@
 // snow carry on. The guided forms (the sign-up questions, the reserve welcome) fly the same valley one answer
 // at a time (`drive="steps"`, founder, 2026-12-19: no break from the home page): they send `karman:fly` with a
 // place on the route, from 0 to 1, and leave it on the page as data-flown.
+// At the foot of a page the camera comes down to a half-frozen lake where Karman's name stands in solid letters
+// (lib/valley/lake; founder, 2026-12-24). The footer keeps an empty place for it (.ft-lake) with the drawn logo in
+// it, which shows only where the lake cannot be drawn (data-lake="no" on #ks, foot.css).
 // It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
 // reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
 // is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
@@ -28,6 +31,7 @@ export default function SiteValley({
   /** "steps" when the page flies the valley itself, one answer at a time (a guided form). */
   drive?: "scroll" | "steps";
 }) {
+  const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState(false);
 
@@ -52,47 +56,63 @@ export default function SiteValley({
     };
     let dispose: (() => void) | null = null;
     const steps = drive === "steps";
+    const room = steps ? null : ks.querySelector<HTMLElement>(".ft-lake");
+    const lake = (drawn: boolean) => {
+      ks.dataset.lake = drawn ? "up" : "no";
+    };
+    if (!room) lake(false);
     /* where a guided form is now: its last word (data-flown), or its hello until it has spoken */
     const flownNow = () => {
       const p = Number(ks.dataset.flown);
       return ks.dataset.flown && Number.isFinite(p) ? p : HELLO_AT;
     };
-    void import("@/lib/valley/engine").then(({ Flight }) => {
-      if (gone) return;
-      const flight = new Flight(el, {
-        still,
-        night: () => ks.dataset.mode === "dark",
-        onReady: () => {
-          setPainted(true);
+    void import("@/lib/valley/engine").then(
+      ({ Flight }) => {
+        if (gone) return;
+        const flight = new Flight(el, {
+          still,
+          night: () => ks.dataset.mode === "dark",
+          onReady: () => {
+            setPainted(true);
+            ready();
+          },
+          rest: rest ? REST_AT : undefined,
+          room,
+          onLake: lake,
+          onDown: (down) => stage.current?.style.setProperty("--veil", String(1 - down)),
+        });
+        if (steps) flight.fly(flownNow());
+        void flight.start().then((drawn) => {
+          if (drawn || gone) return;
+          lake(false);
           ready();
-        },
-        rest: rest ? REST_AT : undefined,
-      });
-      if (steps) flight.fly(flownNow());
-      void flight.start().then((drawn) => {
-        if (!drawn && !gone) ready();
-      });
-      const onFly = (e: Event) => {
-        const p = (e as CustomEvent<number>).detail;
-        flight.fly(typeof p === "number" && Number.isFinite(p) ? p : flownNow());
-      };
-      if (steps) document.addEventListener("karman:fly", onFly);
-      const wake = () => {
-        mark();
-        flight.wake();
-      };
-      const mode = new MutationObserver(wake);
-      mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
-      document.addEventListener("karman:motion", wake);
-      reduce.addEventListener("change", wake);
-      dispose = () => {
-        mode.disconnect();
-        document.removeEventListener("karman:motion", wake);
-        document.removeEventListener("karman:fly", onFly);
-        reduce.removeEventListener("change", wake);
-        flight.dispose();
-      };
-    }, ready);
+        });
+        const onFly = (e: Event) => {
+          const p = (e as CustomEvent<number>).detail;
+          flight.fly(typeof p === "number" && Number.isFinite(p) ? p : flownNow());
+        };
+        if (steps) document.addEventListener("karman:fly", onFly);
+        const wake = () => {
+          mark();
+          flight.wake();
+        };
+        const mode = new MutationObserver(wake);
+        mode.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
+        document.addEventListener("karman:motion", wake);
+        reduce.addEventListener("change", wake);
+        dispose = () => {
+          mode.disconnect();
+          document.removeEventListener("karman:motion", wake);
+          document.removeEventListener("karman:fly", onFly);
+          reduce.removeEventListener("change", wake);
+          flight.dispose();
+        };
+      },
+      () => {
+        lake(false);
+        ready();
+      }
+    );
     return () => {
       gone = true;
       dispose?.();
@@ -102,6 +122,7 @@ export default function SiteValley({
 
   return (
     <div
+      ref={stage}
       className={rest ? `${styles.stage} ${styles.rest}` : styles.stage}
       data-painted={painted || undefined}
       data-backdrop=""

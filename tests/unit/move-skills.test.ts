@@ -61,6 +61,10 @@ const LEVELS = [
   row("two-into-one", "m-circles", 2, 5),
   row("split", "m-solving-quadratics", 3, 6),
   row("split", "m-how-many-quadratic", 1),
+  // Platinum, the top of five: on a skill that splits, and on one of two that join
+  row("split-platinum", "m-solving-quadratics", 4, 9),
+  row("join-platinum", "m-radians", 4, 7),
+  row("join-platinum", "m-circles", 2, 3),
   row("untouched", "m-percentages", 2),
   row("ahead", "m-triangles", 1),
   row("ahead", "m-lines-and-angles", 3),
@@ -158,6 +162,36 @@ describe("a student's levels on the new list", () => {
     // no row is left under an ended id, and the sets are kept
     expect(db.levels.filter((r) => r.skill_id in ENDED_SKILLS)).toEqual([]);
     expect(db.levels.find((r) => r.student_id === "ended-only")).toMatchObject({ sets: 4 });
+  });
+
+  it("keeps every Platinum, on a skill that split and on one of two that joined", async () => {
+    const { db, store } = memory();
+    const of = (s: string) => db.levels.filter((r) => r.student_id === s);
+    const platinums = () =>
+      SKILLS72.filter((k) => seen("split-platinum", of("split-platinum"), k.id) === 4);
+    expect(platinums().map((k) => k.id)).toEqual(["m-solving-quadratics"]);
+    await moveStudents(store, await planStudents(store, list), nothing);
+    // the old skill keeps it, and the one cut from it starts there too
+    expect(platinums().map((k) => k.id)).toEqual(["m-solving-quadratics", "m-how-many-quadratic"]);
+    expect(seen("join-platinum", of("join-platinum"), "m-circles")).toBe(4);
+    expect(of("join-platinum")).toHaveLength(1);
+    expect(of("join-platinum")[0].sets).toBe(7);
+  });
+
+  it("no level a student sees goes down, whatever they hold on whatever skill", async () => {
+    // every old skill at every level, saved or from answers alone
+    const olds = [...new Set([...Object.keys(bridgeBefore), ...Object.values(parents).flat()])];
+    for (const old of olds)
+      for (const level of [1, 2, 3, 4]) {
+        const id = currentSkillId(old);
+        const plan = planStudent("any", [row("any", old, level)], [], new Map(), list);
+        const after = new Map([row("any", old, level), ...plan.levels].map((r) => [r.skill_id, r]));
+        for (const gone of plan.gone.levels) after.delete(gone);
+        expect(level72(id, after, new Map()), `${old} at ${level}`).toBeGreaterThanOrEqual(level);
+        for (const [child, from] of Object.entries(parents))
+          if (from.includes(old))
+            expect(level72(child, after, new Map()), child).toBeGreaterThanOrEqual(level);
+      }
   });
 
   it("writes nothing for a student whose skills did not change", async () => {

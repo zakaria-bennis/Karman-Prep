@@ -10,7 +10,17 @@ const m = vi.hoisted(() => ({
   rows: [] as { id: number; student_id: string; day: string }[],
   countFails: false,
   notes: [] as unknown[],
+  /** What their answers were; null when they cannot be read. */
+  answers: null as unknown[] | null,
   keep: vi.fn(async () => {}),
+  on: true,
+  doubted: false,
+  rightThings: [] as string[],
+}));
+vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => m.on }));
+vi.mock("./doubts", () => ({
+  doubted: async () => m.doubted,
+  rightThingsOn: async () => m.rightThings,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/plans", () => ({ getPlan: m.plan }));
@@ -28,6 +38,12 @@ vi.mock("@/lib/student-memory/store", () => ({
   userIdOf: async () => "user-1",
   readNotes: async () => m.notes,
   keepNotes: m.keep,
+}));
+vi.mock("@/lib/study-plan/answers", () => ({
+  loadPlanAnswers: async () => {
+    if (!m.answers) throw new Error("down");
+    return { answers: m.answers, toReview: [] };
+  },
 }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
 
@@ -95,15 +111,7 @@ vi.mock("@/lib/remix/store", () => ({
 import { askAboutQuestion } from "./ask";
 import { answerAsk } from "./tutor";
 import { takeAsk } from "./limit";
-import {
-  ASK_SYSTEM,
-  askInput,
-  askMessages,
-  askOutput,
-  dailyAsks,
-  questionAskOn,
-  questionBrief,
-} from "./model";
+import { ASK_SYSTEM, askInput, askMessages, askOutput, dailyAsks, questionBrief } from "./model";
 import { shuffleQuestion } from "@/lib/quiz/shuffle";
 
 const Q = "3f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -137,13 +145,16 @@ const input = {
 const good = async () => ({ reply: "A comma alone can't join two sentences.", urgent: false });
 
 beforeEach(() => {
-  vi.stubEnv("QUESTION_ASK", "on");
-  vi.stubEnv("AI_API_KEY", "test");
+  m.on = true;
+  m.doubted = false;
+  m.rightThings = [];
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
   m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
   m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
   m.rows = [];
   m.countFails = false;
   m.notes = [];
+  m.answers = null;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -153,10 +164,7 @@ afterEach(() => {
 
 describe("the switch and the day's limit", () => {
   it("is off until the founder turns it on, and asks nothing while it is", async () => {
-    expect(questionAskOn({ AI_API_KEY: "k" })).toBe(false);
-    expect(questionAskOn({ QUESTION_ASK: "true", AI_API_KEY: "k" })).toBe(false);
-    expect(questionAskOn({ QUESTION_ASK: "on" })).toBe(false);
-    vi.stubEnv("QUESTION_ASK", "");
+    m.on = false;
     const ask = vi.fn(good);
     expect(await askAboutQuestion("s", input, ask)).toEqual({ ok: false, why: "off" });
     expect(ask).not.toHaveBeenCalled();
@@ -371,4 +379,158 @@ it("never leaves words of danger with 'try again' when no answer came", async ()
 it("takes an answer whose note is out of form, without the note", () => {
   const read = askOutput.parse({ reply: "Yes.", urgent: false, got_it: "maybe", noticed: "comma" });
   expect(read).toMatchObject({ reply: "Yes.", got_it: null, noticed: null });
+});
+
+it("answers words of danger past the day's limit, and tells the team", async () => {
+  m.plan.mockResolvedValue({ planId: "free" });
+  for (let i = 0; i < 3; i++) await askAboutQuestion("s", input, good);
+  const ask = vi.fn(good);
+  const r = await askAboutQuestion("s", { ...input, question: "i want to die" }, ask);
+  expect(r).toMatchObject({ ok: true, left: 0 });
+  expect(r.ok && r.reply).toContain("988");
+  expect(ask).not.toHaveBeenCalled();
+  expect(m.alert).toHaveBeenCalledTimes(1);
+  m.plan.mockResolvedValue({ planId: "pro" });
+});
+
+it("sends a curve as its formula, not as its hundreds of points", () => {
+  const figure_spec = {
+    version: "figure-spec/1",
+    type: "plane",
+    parts: [
+      {
+        kind: "function",
+        id: "f",
+        latex: "y=2x+1",
+        samples: [Array.from({ length: 300 }, (_, i) => [i / 100, 2 * (i / 100) + 1])],
+      },
+    ],
+    labels: [],
+    marks: [],
+    frame: {
+      x: [-6, 6],
+      y: [-6, 6],
+      step: 1,
+      labelStep: 2,
+      equalUnits: true,
+      xLabel: "x",
+      yLabel: "y",
+      originLabel: "O",
+      arrows: true,
+    },
+  };
+  const drawn = { ...snap, student: { ...snap.student, figure_spec } } as unknown as typeof snap;
+  const brief = questionBrief(drawn, { answer: "A", correct: false });
+  expect(brief).toContain("y=2x+1");
+  expect(brief).not.toContain("samples");
+});
+
+describe("the explanation on their screen", () => {
+  const parts = {
+    v: 2,
+    steps: [
+      { lead: "Read each side", say: "{1:The tide rose} can stand alone.", out: ["D"] },
+      { lead: "Join them", say: "Choice B joins two sentences with a semicolon." },
+    ],
+    wrong: [{ answer: "A", say: "A comma cannot join two sentences." }],
+    next: "Test each side first.",
+    kinds: { A: "comma", B: "semicolon" },
+  };
+  const written = {
+    ...snap,
+    review: { ...(snap as { review: object }).review, explanation_parts: parts },
+  } as unknown as typeof snap;
+
+  it("is told by the numbers and letters the student sees", () => {
+    const brief = questionBrief(written, { answer: "A", correct: false });
+    expect(brief).toContain(
+      "Step 1. Read each side. The tide rose can stand alone. (Ruled out so far: D.)"
+    );
+    expect(brief).toContain("Step 2. Join them.");
+    expect(brief).toContain("A: A comma cannot join two sentences.");
+    expect(brief).toContain("Next time: Test each side first.");
+    const seed = Array.from({ length: 50 }, (_, i) => `s${i}`).find(
+      (s) => shuffleQuestion(snap.student, s).map?.display.A !== "A"
+    )!;
+    const { display } = shuffleQuestion(snap.student, seed).map!;
+    const moved = questionBrief(written, { answer: "A", correct: false }, seed);
+    expect(moved).toContain(`The student answered ${display.A},`);
+    expect(moved).toContain(`${display.A}: A comma cannot join two sentences.`);
+    expect(moved).toContain(`Choice ${display.B} joins two sentences`);
+  });
+});
+
+it("is told how they came to it, and no mix-up they have since got over", async () => {
+  const skillId = "rw-main-idea";
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const right = (n: number) => ({
+    skillId,
+    day: day(n),
+    difficulty: 4,
+    ok: true,
+    seconds: 60,
+    expected: 60,
+  });
+  m.answers = [
+    {
+      ...right(1),
+      questionId: Q,
+      ok: false,
+      changed: true,
+      seconds: 12,
+      sitting: { id: `${RUN}:x` },
+    },
+    ...[2, 3, 4, 5, 6, 7].map(right),
+  ];
+  const note = { source: "ask", times: 1, kind: "mix-up", skillId };
+  m.notes = [
+    { ...note, id: "1", lastOn: day(20), note: "picks the longest choice" },
+    { ...note, id: "2", lastOn: day(1), note: "joins two sentences with a comma" },
+  ];
+  const ask = vi.fn(good);
+  await askAboutQuestion("s", input, ask);
+  const known = String((ask.mock.calls as unknown as string[][])[0][2]);
+  expect(known).toContain("They first chose the right answer, then changed it.");
+  expect(known).toContain("They took 12 seconds; one like it usually takes about 60.");
+  expect(known).toContain("joins two sentences with a comma");
+  expect(known).not.toContain("longest choice");
+});
+
+describe("an answer that was doubted", () => {
+  const noticing = async () => ({
+    reply: "Two sentences need more than a comma.",
+    urgent: false,
+    noticed: { kind: "gap" as const, note: "does not know what a comma cannot join" },
+  });
+  it("while one waits to be checked, nothing more is noted from that question", async () => {
+    await askAboutQuestion("s", input, noticing);
+    expect(m.keep).toHaveBeenCalledTimes(1);
+    m.doubted = true;
+    await askAboutQuestion("s", input, noticing);
+    expect(m.keep).toHaveBeenCalledTimes(1);
+  });
+  it("what the founder said is right is told to the tutor with the question", async () => {
+    m.rightThings = ["CHECKED: B is right."];
+    const ask = vi.fn(async (_brief: string) => good());
+    await askAboutQuestion("s", input, ask);
+    expect(ask.mock.calls[0][0]).toContain("CHECKED: B is right.");
+  });
+  it("names a choice in it by the letter this student sees", async () => {
+    m.rightThings = ["Choice B is right."];
+    const ask = vi.fn(async (_brief: string) => good());
+    const letters = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      await askAboutQuestion("s", { ...input, seed: `s${i}` }, ask);
+      const brief = ask.mock.lastCall![0];
+      const shown = /Correct answer: ([A-D])/.exec(brief)![1];
+      const told = /Choice ([A-D]) is right\./.exec(brief)![1];
+      expect(told).toBe(shown);
+      letters.add(told);
+    }
+    expect(letters.size).toBeGreaterThan(1);
+  });
+  it("an answer to a student in danger says so, so nothing else is put under it", async () => {
+    const urgent = async () => ({ reply: "Call 988.", urgent: true });
+    expect(await askAboutQuestion("s", input, urgent)).toMatchObject({ ok: true, urgent: true });
+  });
 });

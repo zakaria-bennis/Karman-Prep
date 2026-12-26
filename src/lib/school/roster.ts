@@ -39,7 +39,7 @@ export interface RosterStudent {
   firstName: string;
   joinedAt: string;
   domains: Domain72Levels[];
-  /** 0 to 100: the way to Proficient across all the skills. */
+  /** 0 to 100: the way to Platinum across all the skills. */
   percent: number;
   week: Week;
   stuck: Stuck | null;

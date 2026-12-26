@@ -134,7 +134,7 @@ export default async function LevelCheckDevPage({
   if (!p.success) notFound();
   return (
     <LevelCheckReport
-      user={{ name: "Maya", email: null, streak: 0, free: p.data.plan === "free" }}
+      user={{ name: "Maya", email: null, free: p.data.plan === "free" }}
       run={fixture(p.data.score)}
       exitHref="/dashboard/student"
     />

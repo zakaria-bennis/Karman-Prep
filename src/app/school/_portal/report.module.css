@@ -1,5 +1,5 @@
 /* The class report: a sheet of paper, on screen and printed. Ink on cream; the levels in the
-   gem's three colours (the kit's values, set here because paper sits outside the portal). */
+   cards' four metals (src/app/level-colors.css). */
 .paper {
   --ink: #1d1a22;
   --soft: #5d5866;
@@ -7,9 +7,6 @@
   --p1: #86d0ac;
   --p2: #38a47b;
   --p3: #0a5a43;
-  --lv1: #6ec1ff;
-  --lv2: #5fe0a8;
-  --lv3: #ffc94a;
   min-height: 100dvh;
   padding: 24px 16px 48px;
   background: #ebe6dc;
@@ -119,17 +116,21 @@
   -webkit-print-color-adjust: exact;
 }
 
-/* the four levels: Not started is the paper inside an edge, then the gem's three colours */
+/* the levels: Not started is the paper inside an edge, then four shades of blue */
 .cells i[data-level="1"] {
-  background: var(--lv1);
+  background: var(--level-bronze);
 }
 
 .cells i[data-level="2"] {
-  background: var(--lv2);
+  background: var(--level-silver);
 }
 
 .cells i[data-level="3"] {
-  background: var(--lv3);
+  background: var(--level-gold);
+}
+
+.cells i[data-level="4"] {
+  background: var(--level-platinum);
 }
 
 .key {

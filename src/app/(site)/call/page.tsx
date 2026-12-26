@@ -13,7 +13,7 @@ import { centralDay } from "@/lib/dates/test-day";
 export const metadata: Metadata = {
   ...pageMeta(
     ROUTES.call,
-    `Karman Prep: Book a free ${CALL_MINUTES}-minute call`,
+    `Book a free ${CALL_MINUTES}-minute SAT tutoring call | Karman Prep`,
     `Pick a time for a free ${CALL_MINUTES}-minute call about private SAT tutoring with Karman.`
   ),
   robots: { index: false },

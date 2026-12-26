@@ -1,6 +1,6 @@
 import { addHighlight } from "./annotations/ranges";
 import { applyInkOp, invertInkOp } from "./ink/document";
-import type { InkDocument, InkOp } from "./ink/types";
+import type { InkDocument, InkOp, InkStroke } from "./ink/types";
 
 export type HighlightColor = 1 | 2 | 3;
 export type AnnotationRange = { blockId: string; start: number; end: number };
@@ -18,6 +18,8 @@ export type QuestionWorkspace = {
   ink: InkDocument;
   undo: InkOp[];
   redo: InkOp[];
+  /** Undone and then written over: gone from redo, and still work the student did (Check my work). */
+  undone?: InkStroke[];
   highlights: Highlight[];
 };
 
@@ -26,6 +28,8 @@ export type WorkspaceAction =
   | { type: "toggleCross"; letter: string }
   | { type: "inkOp"; op: InkOp }
   | { type: "undo" }
+  /** Shows a stroke as the student drew it, in place of the shape it was squared up to. */
+  | { type: "keepInk"; id: number }
   | { type: "redo" }
   | { type: "addHighlight"; highlight: Highlight }
   | { type: "updateNote"; id: number; note: string }
@@ -61,6 +65,10 @@ function reduceOne(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWork
     case "undo":
     case "redo":
       return reduceInk(ws, action);
+    case "keepInk": {
+      const strokes = ws.ink.strokes.map((s) => (s.id === action.id ? { ...s, keep: true } : s));
+      return { ...ws, ink: { strokes } };
+    }
     case "addHighlight":
       return { ...ws, highlights: addHighlight(ws.highlights, action.highlight) };
     case "updateNote":
@@ -82,9 +90,20 @@ function reduceOne(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWork
   }
 }
 
+/** Undone strokes kept for a question. */
+const UNDONE = 200;
+
 function reduceInk(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWorkspace {
-  if (action.type === "inkOp")
-    return { ...ws, ink: applyInkOp(ws.ink, action.op), undo: [...ws.undo, action.op], redo: [] };
+  if (action.type === "inkOp") {
+    const lost = ws.redo.flatMap((op) => (op.kind === "add" ? [op.stroke] : []));
+    return {
+      ...ws,
+      ink: applyInkOp(ws.ink, action.op),
+      undo: [...ws.undo, action.op],
+      redo: [],
+      ...(lost.length ? { undone: [...(ws.undone ?? []), ...lost].slice(-UNDONE) } : {}),
+    };
+  }
   if (action.type === "undo") {
     const op = ws.undo.at(-1);
     if (!op) return ws;

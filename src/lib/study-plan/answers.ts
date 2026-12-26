@@ -64,12 +64,13 @@ type Question = {
   answer_format: string | null;
 };
 
+type RemixOf = { skill72: string; level?: number };
 type RemixRow = {
   is_correct: boolean;
   answered_at: string;
-  question_remixes: { skill72: string } | { skill72: string }[];
+  question_remixes: RemixOf | RemixOf[];
 };
-/** A remix is as hard as the question it came from, which is not kept with it. */
+/** A remix is about as hard as the question it came from, which is not read here; its level says how far off. */
 const MIDDLE = 4;
 
 /** The quizzes with a clock running. */
@@ -131,7 +132,7 @@ export async function loadPlanAnswers(
     paceNorms(),
     db
       .from("question_remix_tries")
-      .select("is_correct, answered_at, question_remixes!inner(skill72)")
+      .select("is_correct, answered_at, question_remixes!inner(skill72, level)")
       .eq("student_id", clerkId)
       .gte("answered_at", since)
       .not("is_correct", "is", null)
@@ -195,6 +196,7 @@ export async function loadPlanAnswers(
       ...a,
       at,
       skillId,
+      questionId: id,
       day: dayKey(at),
       expected,
       changed: moved && !a.ok && first === key,
@@ -263,17 +265,16 @@ export async function loadPlanAnswers(
   // a new question like one they missed, answered alone: the plainest sign of whether it is mended. It
   // keeps no time, so it is taken as an ordinary one. Without the table there are none
   for (const r of (remixes.data ?? []) as unknown as RemixRow[]) {
-    const skillId = currentSkillId(
-      (Array.isArray(r.question_remixes) ? r.question_remixes[0] : r.question_remixes)?.skill72 ??
-        ""
-    );
-    if (!skillId || !skill72(skillId)) continue;
-    const expected = expectedSeconds(skillId, MIDDLE, norms);
+    const of = Array.isArray(r.question_remixes) ? r.question_remixes[0] : r.question_remixes;
+    const skillId = currentSkillId(of?.skill72 ?? "");
+    if (!of || !skill72(skillId)) continue;
+    const difficulty = MIDDLE + (of.level ?? 0);
+    const expected = expectedSeconds(skillId, difficulty, norms);
     kept.push({
       at: r.answered_at,
       day: dayKey(r.answered_at),
       skillId,
-      difficulty: MIDDLE,
+      difficulty,
       ok: r.is_correct,
       seconds: expected,
       expected,

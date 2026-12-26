@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StudentNote } from "@/lib/student-memory/notes";
-import { heldSkills } from "./held";
+import { heldSkills, mendedOf } from "./held";
 
 const note = (skillId: string, over: Partial<StudentNote> = {}): StudentNote => ({
   id: skillId,
@@ -35,5 +35,12 @@ describe("right this time", () => {
   it("is not said again on the next exam", () => {
     expect(heldSkills([a(CIRCLES, true)], [note(CIRCLES)], "2027-01-20")).toEqual([]);
     expect(heldSkills([a(CIRCLES, true)], [note(CIRCLES)], "2027-01-05")).toHaveLength(1);
+  });
+  it("is told to a parent only when two questions or more show it", () => {
+    const one = { skillId: IDEAS, name: "Main idea", total: 1 };
+    const two = { skillId: CIRCLES, name: "Circle equations", total: 2 };
+    expect(mendedOf([two, one])).toEqual({ name: "Circle equations", total: 2 });
+    expect(mendedOf([one])).toBeUndefined();
+    expect(mendedOf(undefined)).toBeUndefined();
   });
 });
