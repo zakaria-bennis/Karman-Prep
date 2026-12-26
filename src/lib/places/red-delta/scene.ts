@@ -6,26 +6,25 @@ import { HEIGHTS } from "@/lib/places/heights";
 import { loadPlate } from "@/lib/places/plate";
 
 /** The low clouds, the farthest first: metres to the right at the start, metres ahead, size (1: 1500 m of picture), which of the
- *  eight in front.webp. They stand in loose flocks, as over real shores, and leave the river's fork open. */
+ *  eight in front.webp. They stand in banks, one leaning on the next, as clouds do over warm land, and leave the river's fork open. */
 const FLOCK: [number, number, number, number][] = [
-  [-27500, 74000, 1.9, 6],
-  [2500, 69000, 2.1, 3],
-  [6800, 67500, 1.2, 1],
-  [27500, 64000, 2.6, 5],
-  [-25500, 58000, 3.0, 5],
-  [-21000, 54500, 1.7, 7],
-  [-23500, 50000, 2.4, 4],
-  [20800, 45500, 2.7, 3],
-  [15200, 43000, 1.3, 4],
-  [17800, 37500, 1.9, 6],
-  [-15400, 35500, 2.1, 3],
-  [-5200, 31500, 1.1, 1],
-  [12900, 26500, 2.2, 2],
-  [-9200, 21500, 1.3, 7],
-  [8100, 17000, 1.6, 0],
-  [6900, 15200, 0.8, 6],
-  [-5300, 11300, 1.0, 7],
-  [4350, 9900, 1.1, 1],
+  [-31500, 72000, 3.0, 6],
+  [-27500, 70500, 2.4, 0],
+  [28500, 66000, 3.2, 5],
+  [25000, 64500, 2.2, 7],
+  [22000, 63500, 1.3, 1],
+  [-25300, 56000, 2.8, 4],
+  [-22700, 54500, 1.9, 2],
+  [21000, 47000, 3.0, 3],
+  [18900, 46000, 2.2, 0],
+  [17000, 45200, 1.2, 6],
+  [-17300, 37500, 2.4, 1],
+  [-15700, 36600, 1.4, 7],
+  [12600, 27500, 2.6, 2],
+  [11000, 26900, 1.7, 5],
+  [9900, 26400, 0.9, 6],
+  [7500, 16200, 1.9, 0],
+  [6400, 15700, 1.1, 3],
 ];
 
 const shader = /* glsl */ `
@@ -60,6 +59,18 @@ float veiled(vec2 p) {
   float v = noise((p - gone) / vec2(15000., 11000.)) * .5 + noise((p - gone * 1.1) / vec2(6100., 4700.) + .3) * .32 + noise((p - gone * 1.2) / vec2(2500., 2100.) + .7) * .18;
   return smoothstep(.40, .62, v);
 }
+/** How much a cloud hides at a place in its picture: whole within, and round it the thin torn mist every real one has. */
+float covers(vec2 tile, vec2 q, vec2 world) {
+  float core = texture(uFront, tile).g, thin = 0.;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * .7854 + .4;
+    vec2 by = vec2(cos(a), sin(a) * 1.4) * (i % 2 == 0 ? .020 : .042);
+    vec2 to = clamp(q + by, .01, .99) - q;
+    thin += texture(uFront, tile + to * vec2(.25, 1. / 6.)).g / 8.;
+  }
+  float torn = noise(world * 1.9) * .6 + noise(world * 4.7) * .4;
+  return clamp(mix(core, thin, .45) * smoothstep(.0, .55, thin + (torn - .45) * .7) + thin * (1. - core) * smoothstep(.35, .75, torn) * .35, 0., 1.);
+}
 /** Low clouds over what lies behind them. */
 vec3 sailing(vec3 behind, vec3 dir, vec3 air) {
   vec3 eye = uCam + vec3(0., 0., uEye);
@@ -71,12 +82,12 @@ vec3 sailing(vec3 behind, vec3 dir, vec3 air) {
     vec2 q = vec2((dir.x / dir.y * to.y - to.x) / size + .5, .5 - (up - atan(to.z, way)) * length(to) / size * 2.);
     if (q != clamp(q, .004, .996)) continue;
     vec2 tile = (vec2(mod(c.w, 4.), floor(c.w / 4.)) + q) * vec2(.25, 1. / 6.);
-    float cover = texture(uFront, tile + vec2(0., 2. / 3.)).g;
+    float cover = covers(tile + vec2(0., 2. / 3.), q, q + c.w * .37);
     if (cover < .004) continue;
     vec3 a = texture(uFront, tile).rgb, b = texture(uFront, tile + vec2(0., 1. / 3.)).rgb;
     a = mix(a, vec3(dot(a, vec3(.3, .4, .3))) * vec3(.98, 1., 1.03), .75); // the camera makes much of the sun's little yellow
-    vec3 cloud = mix(mix(b * b, vec3(dot(b * b, vec3(.3, .5, .2))), .3) * 3. * .5, a * a * 3. * .92, uLight);
-    cloud = airlight(cloud, dir, length(to) * mix(.55, .42, uLight), 140000., mix(vec3(.42, .27, .21), vec3(.82, .87, .92), uLight));
+    vec3 cloud = mix(mix(b * b, vec3(dot(b * b, vec3(.3, .5, .2))), .3) * 3. * .5 * vec3(1.24, 1., .87), a * a * 3. * .92, uLight);
+    cloud = airlight(cloud, dir, length(to) * mix(.75, .70, uLight), 140000., mix(vec3(.42, .27, .21), vec3(.82, .87, .92), uLight));
     behind = mix(behind, cloud, cover);
   }
   return behind;
@@ -100,7 +111,7 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   // where sea and sky meet, 226 km off, both are lost in the same bright air: no camera sees a line there
   vec3 low = mix(vec3(.70, .40, .17), vec3(.80, .86, .88), uLight);
   if (isSky(far) > .5) {
-    light = mix(light, low, exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .98);
+    light = mix(light, low * mix(vec3(1.5, 1.42, 1.3), vec3(1.), uLight), exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .98);
     return dir.z < .01 ? sailing(light, dir, air) : light;
   }
   float way = reach(dir);
@@ -112,7 +123,7 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
     // breaths of wind go over the water: ruffled it shows less of the sky, smooth it shines
     vec2 gone = vec2(DOWNWIND * 6. * uTime, 2. * uTime);
     float breath = noise((p - gone) / vec2(9000., 6400.)) * .32 + noise((p - gone * vec2(1.1, -1.5)) / vec2(3300., 2500.)) * .32 + noise((p - gone * vec2(.6, 2.4)) / vec2(1500., 1150.)) * .36 - .5;
-    light *= 1. + wet * mix(2.1, .8, uLight) * breath * smoothstep(90000., 16000., way);
+    light *= 1. + wet * mix(2.5, .8, uLight) * breath * smoothstep(90000., 16000., way);
     // and by day the silty river takes a pale sheen of sky where the wind has smoothed it
     light += wet * uLight * smoothstep(-.05, .22, breath) * smoothstep(60000., 12000., way) * vec3(.016, .021, .024);
     light = mix(light, max(mix(vec3(dot(light, vec3(.3, .5, .2))), light, 1.25), 0.), wet * (1. - uLight));
@@ -126,7 +137,7 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
     }
   }
   // after the sun the land keeps little of its red: what lights it is the blue overhead
-  light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.86, .92, 1.04), (1. - uLight) * (1. - wet) * .5);
+  light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.86, .92, 1.04), (1. - uLight) * (1. - wet) * .5 * smoothstep(70000., 55000., way));
   light *= 1.09 - mix(.30, .37, uLight) * veiled(p) * smoothstep(120000., 40000., way);
   // leaves in the sun are yellow green, and the air over them is not that blue
   light *= mix(vec3(1.), mix(vec3(1.06, 1.09, 1.04), vec3(1.26, 1.16, .84), smoothstep(.95, 1.3, light.g / max(light.r, .001))), uLight * (1. - wet) * smoothstep(60000., 15000., way));

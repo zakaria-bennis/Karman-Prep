@@ -6,6 +6,16 @@ satellite could not see (streaks of the current, creeks, single trees) is our ow
     python scripts/dev/heights-space.py betsiboka 38/L/PH/2024/3/S2A_38LPH_20240318_0_L2A 651000 8240000 16
     python scripts/dev/red-delta-maps.py
     for l in day night; do scripts/dev/places/cloud.sh draw $l delta-$l scripts/dev/red-delta-scene.py 2560 1600 192; done
+    for l in day night; do python scripts/dev/red-delta-clouds.py draw $l <clouds> 0,1,2,3,4,5,6,7 32; done
+    python scripts/dev/red-delta-clouds.py join <clouds> public/places/red-delta/front.webp
+    python scripts/dev/heights-sky.py delta-day.exr d.exr <8k>/kloofendal_48d_partly_cloudy_puresky.hdr -16 28 -74 4 0.5 1,1,1 0.5
+    python scripts/dev/heights-sky.py delta-night.exr n.exr <8k>/belfast_sunset_puresky.hdr -16 28 46.7 3 0.3 1,1,1 0.4
+    for x in d n; do python scripts/dev/red-delta-pack.py land $x.exr $x.exr; done
+    python scripts/dev/red-delta-pack.py maps delta-day.exr mask.png public/places/red-delta/mirror.webp
+    PLACE_MASK=mask.png PLACE_DUSK=1 PLACE_QUALITY="93 97" python scripts/dev/places/plate.py red-delta d.exr n.exr 4000 -16 28 1.5 0.52
+        (then plate.json gets "mirror": 1 and "front": [0, 0, 1, 1]: scene.ts reads the current and the low clouds from those two files)
+    python scripts/dev/places/sky.py red-delta kloofendal_48d_partly_cloudy_puresky --way left --turn -74 --lift 4 --same
+    python scripts/dev/places/sky.py red-delta belfast_sunset_puresky night --fine --span 112 --glare 5 --way left --turn 46.7 --lift 3 --same
 """
 import importlib
 import json
