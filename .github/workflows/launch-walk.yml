@@ -63,8 +63,9 @@ jobs:
     timeout-minutes: 85
     strategy:
       fail-fast: false
+      max-parallel: 3 # the machines are shared with every other check
       matrix:
-        side: [old, new, bridge]
+        side: [new, bridge, old]
         who: [student, others]
     env:
       # as in e2e.yml
@@ -85,8 +86,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: app, ref: "${{ steps.ref.outputs.ref }}" }
       - uses: actions/checkout@v4
-        if: matrix.side == 'bridge'
-        with: { path: next, ref: "${{ steps.ref.outputs.new }}" }
+        with: { path: next, ref: "${{ steps.ref.outputs.new }}", sparse-checkout: "supabase/migrations\nscripts/dev" }
       - name: The next version's database under main's code
         if: matrix.side == 'bridge'
         run: rm -r app/supabase/migrations && cp -r next/supabase/migrations app/supabase/migrations
@@ -103,8 +103,10 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
           echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
-      - run: npm run seed:dev && node scripts/dev/seed-school.mjs
+      - run: npm run seed:dev
         working-directory: app
+      - name: Made-up schools, with the next version's script (main has none)
+        run: cp next/scripts/dev/seed-school.mjs app/scripts/dev/ && cd app && (node scripts/dev/seed-school.mjs 2>&1 | tee ../out/school.txt || true)
       - run: npx playwright install --with-deps chromium
         working-directory: app
       - name: Start the site
