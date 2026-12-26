@@ -79,15 +79,19 @@ vec3 sea(vec3 light, vec2 at, float water) {
   float r = p.y;
   if (r < AWAY) {
     float crest = rippled(p, r);
+    // every wave face throws it another way: it lies on the water in level dashes, wider and more broken toward us
+    float dash = noise(p / vec2(9., 2.6) + vec2(uTime * .021, -uTime * .083)) * .55 + noise(p / vec2(21., 7.) + vec2(-uTime * .009, -uTime * .046)) * .45;
+    crest = clamp(crest + (dash - .5) * 4.6, -1.3, 1.3);
+    float aside = (noise(p / vec2(6., 1.9) + vec2(.4, -uTime * .071)) - .5) * mix(4., 26., smoothstep(AWAY, 60., r));
     vec3 a = vec3(0.), b = vec3(0.);
     for (int i = 0; i < 9; i++) {
       float up = (float(i) + .5 + .8 * crest) / 9.;
-      vec2 over = onPicture(vec3(d.x / d.y * AWAY + (float(i % 3) - 1.) * 1.6, AWAY, down * AWAY - 2. * uEye + up * up * 62.));
+      vec2 over = onPicture(vec3(d.x / d.y * AWAY + (float(i % 3) - 1.) * 2.2 + aside, AWAY, down * AWAY - 2. * uEye + up * up * 62.));
       if (uLight > 0.) { vec3 f = steam(over, 1.); a += (coloured(f, 1.) - vec3(.42, .52, .66)) * f.x / 9.; }
       if (uLight < 1.) { vec3 f = steam(over, 0.); b += (coloured(f, 0.) - vec3(.05, .055, .07)) * f.x / 9.; }
     }
     float shows = (.16 + .84 * pow(1. - min(down * 1.6, 1.), 5.)) * (1. - .7 * white);
-    light += water * shows * smoothstep(AWAY, AWAY - 14., r) * mix(max(b, 0.) * (1.1 + .5 * crest), a * .30, uLight);
+    light += water * shows * smoothstep(AWAY, AWAY - 14., r) * mix(max(b, 0.) * max(.95 + .85 * crest, .06), a * .30 * (1. + .6 * crest), uLight);
   }
   return max(light, 0.);
 }
@@ -102,7 +106,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + hot * (smoothstep(.32, .62, crust) - .62) * .62;
     if (water > .01) light = mix(light, sea(light, at, water), water);
     light = mix(light, lifted(light, .012), uLight * (1. - water));
-    light = airlight(light, dir, min(far, 9000.), mix(60000., 52000., uLight), mix(vec3(.085, .080, .105), vec3(.40, .50, .62), uLight));
+    light = airlight(light, dir, min(far, 9000.), mix(60000., 52000., uLight), mix(vec3(.085, .080, .105), vec3(.40, .45, .49), uLight));
   }
   // the last light after sunset is rose here, under a violet cloud
   light *= mix(vec3(1.04, .95, 1.05), vec3(1.), uLight);
