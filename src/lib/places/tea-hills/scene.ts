@@ -16,23 +16,33 @@ float beyond(vec2 at, float z) {
     if (o > 50000.) continue; // never the sky
     if (o > most) { next = most; most = o; } else if (o > next) next = o;
   }
-  return min(next, 6800.); // the farthest hill
+  z = min(next, 6800.); // the farthest hill
+  // the file keeps distances in steps of four in a hundred: evened out over the same slope, or each step is a line in the mist
+  float sum = z, n = 1.;
+  for (int i = 0; i < 20; i++) {
+    float a = float(i) * 2.39996, reach = 14. * sqrt((float(i) + .5) / 20.);
+    float o = far(at + vec2(cos(a), sin(a)) * reach / uPlate), same = step(abs(log(o / z)), .085);
+    sum += o * same;
+    n += same;
+  }
+  return sum / n;
 }
 // mist that fills the valleys to one height, so that the hills stand out of it: 0 none, 1 nothing to see behind it. Its banks lie
 // across the view, long and low, and slide with the wind; its top is uneven by a few metres
 float lying(vec3 dir, float far, float low, float thick) {
-  float through = 1., a = 340.;
+  if (far <= 340.) return 0.;
+  // the steps end exactly where the land is, so they change smoothly along a hill and never lie on it as level lines
+  float through = 1., a = 340., longer = pow(far / 340., 1. / 26.);
   float drift = DOWNWIND * uTime * 2.4; // metres
-  for (int i = 0; i < 30; i++) {
-    float b = min(a * 1.12, far);
-    if (b <= a) break;
+  for (int i = 0; i < 26; i++) {
+    float b = a * longer;
     float mid = (a + b) * .5, high = uEye + dir.z * mid;
     vec2 p = vec2(dir.x * mid - drift, dir.y * mid);
     float bank = noise(p / vec2(1500., 420.)) * .62 + noise(p / vec2(520., 210.) + vec2(uTime * .004, .3)) * .38;
-    float torn = noise(vec2(p.x / 170., high / 16. + mid / 240.) + vec2(0., uTime * .012)) - .5;
+    float torn = noise(vec2(p.x / 420., high / 16. + mid / 240.) + vec2(0., uTime * .012)) - .5;
     float v = bank - .5;
     through *= exp(-clamp(.62 + 2.1 * v, .06, 1.7) * thick * under(uEye + dir.z * a, uEye + dir.z * b, low + 46. * v + 17. * torn, 11.) * (b - a));
-    a *= 1.12;
+    a = b;
   }
   return 1. - through;
 }
@@ -58,7 +68,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float near = beyond(at, far);
   light *= mix(1., mix(.42, 1., cloudShade(dir, near, 900.)), uLight);
   vec3 sun = dawn(dir);
-  vec3 air = mix(sun * .72, vec3(.56, .66, .73), uLight), milk = mix(sun * 1.18, vec3(.84, .88, .90), uLight);
+  vec3 air = mix(sun * .72, vec3(.60, .67, .70), uLight), milk = mix(sun * 1.18, vec3(.84, .88, .90), uLight);
   light = airlight(light, dir, near, mix(26000., 34000., uLight), air);
   return mix(light, milk, min(lying(dir, near, -122., .0036), .94));
 }
