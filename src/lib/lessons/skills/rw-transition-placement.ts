@@ -131,7 +131,7 @@ const lesson: Lesson = {
       text: ASK,
       choices: ["noon, however;", "noon; however,", "noon, however,", "noon however,"],
       right: 1,
-      why: "However starts the next sentence: however, hundreds of animals come out. The animals turn against the empty look of the desert. With the semicolon after however, the sentence about noon would have to turn against an earlier sentence, and there is none. Two commas leave a comma splice, the Two full sentences trap. The last choice has no mark before however.",
+      why: "However starts the next sentence: however, hundreds of animals come out. The animals turn against the empty look of the desert. With the semicolon after however, the sentence about noon would have to turn against an earlier sentence, and there is none. Two commas leave a comma splice, the Two full sentences trap. One choice has no mark before however at all.",
       subject: "reading",
     },
     {
@@ -159,7 +159,7 @@ const lesson: Lesson = {
         "drummers however,",
       ],
       right: 0,
-      why: "Take however out: the two drummers met in an empty warehouse every night. One complete sentence is left, so two commas are right. A semicolon on either side would leave the words the two drummers alone, with no main verb. The last choice has no mark before however, the One bare side trap.",
+      why: "Take however out: the two drummers met in an empty warehouse every night. One complete sentence is left, so two commas are right. A semicolon on either side would leave the words the two drummers alone, with no main verb. The choice with no mark before however is the One bare side trap.",
       subject: "reading",
     },
     {
@@ -173,7 +173,7 @@ const lesson: Lesson = {
         "simple though, even",
       ],
       right: 2,
-      why: "Move though to the front: though, every step is simple. That sentence turns against the difficult look of the recipe, so though belongs there and the period comes after though. In the first choice, beginners who finish in an hour would have to turn against simple steps, and they do not. Two commas leave a comma splice. The last choice has no mark before though.",
+      why: "Move though to the front: though, every step is simple. That sentence turns against the difficult look of the recipe, so though belongs there and the period comes after though. With the period before though, beginners who finish in an hour would have to turn against simple steps, and they do not. Two commas leave a comma splice. One choice has no mark before though at all.",
       subject: "reading",
     },
     {

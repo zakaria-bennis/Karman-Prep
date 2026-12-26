@@ -2,11 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-number-of-solutions",
-  spot: "The words no solution, infinitely many solutions, or how many solutions, often with a constant like $k$ or $a$.",
+  spot: "The words no solution, exactly one solution or infinitely many solutions, about one equation or a system of two, often with a constant like $k$ or $a$.",
   rules: [
     "Different $x$ coefficients: one",
     "Same $x$, different constants: none",
     "Same $x$, same constants: infinitely many",
+    "System: parallel lines, none. Same line, infinitely many",
   ],
   figure: {
     kind: "plane",
@@ -25,7 +26,8 @@ const lesson: Lesson = {
       "Distribute and combine so each side reads $ax + b$.",
       "Compare the $x$ coefficients. Different means exactly one solution.",
       "If they match, compare the constants: different means none, the same means infinitely many.",
-      "For a constant like $k$, set equal the parts the question needs.",
+      "For a system, multiply one equation until the $x$ parts match. Then compare the $y$ parts and the numbers.",
+      "For a constant like $k$, set equal the parts that have to match.",
     ],
   },
   tries: [
@@ -53,6 +55,18 @@ const lesson: Lesson = {
         why: "Distribute and combine: $6x + 3 - x = 5x + 3$, so $5x + 3 = ax - 5$. No solution needs the same $x$ coefficient on both sides, so $a = 5$. 6 is the **Comparing too early** trap: it forgets the $-x$.",
       },
     },
+    {
+      text: "For what value of $k$ does the system $2x + ky = 5$ and $4x + 6y = 9$ have no solution?",
+      choices: ["$6$", "$12$", "$3$", "$1.5$"],
+      right: 2,
+      why: "No solution means the $x$ and $y$ parts match while the right sides differ. Halve the second equation so its $x$ term is $2x$: $2x + 3y = 4.5$. So $k = 3$, and 5 and 4.5 differ. 6 skips the halving.",
+      twin: {
+        text: "For what value of $k$ does the system $kx + 5y = 4$ and $9x + 15y = 6$ have no solution?",
+        choices: ["$3$", "$9$", "$27$", "$1$"],
+        right: 0,
+        why: "No solution means the $x$ and $y$ parts match while the right sides differ. Divide the second equation by 3 so its $y$ term is $5y$: $3x + 5y = 2$. So $k = 3$, and 4 and 2 differ. 9 skips the dividing.",
+      },
+    },
   ],
   traps: [
     {
@@ -72,7 +86,7 @@ const lesson: Lesson = {
     kind: "calculator",
     title: "Count the crossings",
     steps: [
-      "Type each side as its own $y =$ line.",
+      "Type each side as its own $y =$ line. For a system, type both equations as given.",
       "One crossing means one solution. Lines that never meet mean none. One line hiding the other means infinitely many.",
       "For a constant like $k$, add the slider, widen its range, and drag until the lines merge or turn parallel.",
     ],
@@ -80,37 +94,6 @@ const lesson: Lesson = {
     note: "Here the lines merge only at $k = -12$, outside the slider's starting range. By hand it is faster: $6x - 12 = 6x + k$, so $k = -12$. Nearly parallel lines can fool the eye, so compare slopes.",
   },
   quiz: [
-    {
-      text: "In the equation $4(2x - 1) + 3 = kx + 9$, $k$ is a constant. The equation has no solution. What is the value of $k$?",
-      choices: ["$-1$", "$2$", "$4$", "$8$"],
-      right: 3,
-      why: "No solution needs the same $x$ coefficient and different constants. Simplify the left: $8x - 4 + 3 = 8x - 1$. So $k = 8$, and the constants $-1$ and 9 differ. The tempting 2 is the **Comparing too early** trap: it reads the 2 inside the parentheses before distributing. 4 takes the number outside the parentheses. $-1$ picks the constant, not the $x$ coefficient.",
-      subject: "math",
-    },
-    {
-      text: "To find how many solutions $2(3x - 5) + 4 = 6x - 6$ has, what should you do first?",
-      choices: [
-        "Compare the 2 on the left with the 6 on the right.",
-        "Distribute the 2 and combine, so the left side reads $ax + b$.",
-        "Plug in $x = 1$ and see if the two sides match.",
-        "Count the $x$ terms: one on each side means one solution.",
-      ],
-      right: 1,
-      why: "Simplify first. The left side becomes $6x - 10 + 4 = 6x - 6$, the same as the right, so there are infinitely many solutions. Comparing the 2 and the 6 is the **Comparing too early** trap: the 2 is not the $x$ coefficient yet. Plugging in one value shows only that it works, not how many do. Counting $x$ terms says nothing about the coefficients.",
-      subject: "math",
-    },
-    {
-      text: "Jon simplifies $5x - 2(x - 4) = 3x + 8$ to $8 = 8$. He says the equation has no solution because $x$ disappeared. Why is he wrong?",
-      choices: [
-        "He made a sign slip; the sides really simplify to $3x + 8 = 3x - 8$.",
-        "When $x$ disappears, the solution is $x = 0$.",
-        "A true line like $8 = 8$ means every $x$ works, so there are infinitely many solutions.",
-        "He should get $x = 8$, so there is exactly one solution.",
-      ],
-      right: 2,
-      why: "Jon fell into True versus false. The left side is $5x - 2x + 8 = 3x + 8$, the same as the right, and $8 = 8$ is true for every $x$. So there are infinitely many solutions. His algebra has no sign slip: $-2$ times $-4$ is $+8$. A vanishing $x$ does not mean $x = 0$, and no single value like 8 is special here.",
-      subject: "math",
-    },
     {
       text: "Which equation has exactly one solution?",
       choices: [
@@ -124,10 +107,36 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
+      text: "Which system has infinitely many solutions?",
+      choices: [
+        "$x + 2y = 6$ and $3x + 6y = 18$",
+        "$x + 2y = 6$ and $3x + 6y = 12$",
+        "$x + 2y = 6$ and $2x + y = 6$",
+        "$x + 2y = 6$ and $x - 2y = 6$",
+      ],
+      right: 0,
+      why: "Line the equations up and compare. Tripling $x + 2y = 6$ gives $3x + 6y = 18$, exactly the second equation, so both are the same line and every point on it works. $3x + 6y = 12$ matches the $x$ and $y$ parts but not the number, so those lines are parallel with no solution. $2x + y = 6$ and $x - 2y = 6$ each have a slope different from the first line, so each of those systems has exactly one solution.",
+      subject: "math",
+    },
+    {
+      text: "For what value of $k$ does the system $2x - 5y = 4$ and $kx - 15y = 9$ have no solution?",
+      choices: ["$2$", "$3$", "$6$", "$12$"],
+      right: 2,
+      why: "No solution means the $x$ and $y$ parts match while the numbers differ. To turn $-5y$ into $-15y$, triple the first equation: $6x - 15y = 12$. So $k = 6$, and the numbers 12 and 9 differ, so the lines are parallel. 2 matches the first equation before scaling it. 3 is the scale factor, not $k$. 12 is the tripled number on the right, not the $x$ coefficient.",
+      subject: "math",
+    },
+    {
       text: "In the equation $a(3x - 2) + 5x = 11x + b$, $a$ and $b$ are constants. The equation has infinitely many solutions. What is the value of $b$?",
       choices: ["$-4$", "$-2$", "$2$", "$4$"],
       right: 0,
       why: "Simplify the left: $(3a + 5)x - 2a$. Infinitely many solutions means both parts match. The $x$ parts give $3a + 5 = 11$, so $a = 2$. The constants give $b = -2a = -4$. The tempting 2 is the value of $a$, not $b$. $-2$ is the **Comparing too early** trap: it reads the $-2$ inside the parentheses without multiplying by $a$. 4 drops the minus sign.",
+      subject: "math",
+    },
+    {
+      text: "The system $\\frac{1}{2}x + \\frac{1}{3}y = 4$ and $ax + 2y = c$ has infinitely many solutions, where $a$ and $c$ are constants. What is the value of $a + c$?",
+      choices: ["$3$", "$7$", "$24$", "$27$"],
+      right: 3,
+      why: "Infinitely many solutions means both equations are the same line. Multiply the first equation by 6 so its $y$ part becomes $2y$: $3x + 2y = 24$. So $a = 3$ and $c = 24$, and $a + c = 27$. 7 multiplies the left side by 6 but leaves the 4 as it was. 3 is only $a$, and 24 is only $c$.",
       subject: "math",
     },
   ],

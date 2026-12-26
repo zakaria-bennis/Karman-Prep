@@ -17,6 +17,7 @@ const lesson: Lesson = {
       "For area, find each piece's area, then add them, or subtract a hole.",
       "For perimeter, list only the outside edges, then add them.",
       "Halve any diameter before you use a circle formula.",
+      "Know the area or the perimeter already? Write the formula, put in what you know, and solve for the missing length.",
     ],
   },
   tries: [

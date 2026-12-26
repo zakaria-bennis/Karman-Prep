@@ -75,7 +75,7 @@ const parts: Part[] = [
         do: "tap",
         say: "With two commas, the transition is an extra.",
         ask: "Tap the part that can come out.",
-        text: "Heavy rain /{, however,}/ delayed the work.",
+        text: "Heavy rain / {, however,} / delayed the work.",
         then: "lift",
         no: "Read the sentence without that part. One complete sentence must be left.",
         why: "Heavy rain delayed the work. One complete sentence is left, so two commas are right.",

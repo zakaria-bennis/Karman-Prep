@@ -103,6 +103,55 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-equations-from-words-kinds",
+    title: "Two kinds of items, one total",
+    steps: [
+      {
+        do: "build",
+        say: "Two kinds of items need two letters. Each letter gets its **own** price.",
+        text: "$n$ notebooks at 3 dollars each and $f$ folders at 2 dollars each cost 46 dollars in all.",
+        ask: "Build the equation.",
+        tiles: ["$3n$", "$+$", "$2f$", "$=$", "$46$", "$3f$", "$2n$"],
+        use: 5,
+        also: [
+          [2, 1, 0, 3, 4],
+          [4, 3, 0, 1, 2],
+          [4, 3, 2, 1, 0],
+        ],
+        at: { n: 10, f: 8 },
+        no: "The 3 dollars belong to the notebooks, $n$. The 2 dollars belong to the folders, $f$.",
+        why: "$3n$ is the money for notebooks, $2f$ is the money for folders, and 46 is both.",
+      },
+      {
+        do: "work",
+        say: "Once one count is known, only one letter is left.",
+        text: "$3n + 2f = 46$ with 6 notebooks. How many folders?",
+        at: { n: 6, f: 14 },
+        lines: [
+          {
+            say: "Put in the 6",
+            show: "$3(6) + 2f = 46$",
+            wrong: ["$3n + 2(6) = 46$"],
+            no: ["6 counts the notebooks, so 6 goes in for $n$."],
+          },
+          {
+            say: "Take 18 from both sides",
+            show: "$2f = 28$",
+            wrong: ["$2f = 64$"],
+            no: ["The 18 is added on the left, so subtract 18."],
+          },
+          {
+            say: "Divide by 2",
+            show: "$f = 14$",
+            wrong: ["$f = 26$"],
+            no: ["The 2 multiplies $f$. Divide by 2, do not subtract."],
+          },
+        ],
+        why: "6 notebooks cost 18 dollars and 14 folders cost 28. Together that is 46.",
+      },
+    ],
+  },
 ];
 
 export default parts;

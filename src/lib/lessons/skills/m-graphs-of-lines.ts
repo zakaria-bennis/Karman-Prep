@@ -2,12 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-graphs-of-lines",
-  spot: "The words $x$-intercept, $y$-intercept, slope, or which equation defines the line, with an equation, a graph or a point and a slope.",
+  spot: "The words $x$-intercept, $y$-intercept, shifted or translated, or a question about which graph fits, with the equation of a line.",
   rules: [
     "$y = mx + b$",
-    "$Ax + By = C$",
-    "$y - y_1 = m(x - x_1)$",
-    "Intercept: set the other to 0",
+    "Intercept: set the other letter to 0",
+    "Up 3: add 3 to the right side",
+    "Right 3: $x$ becomes $x - 3$",
   ],
   figure: {
     kind: "plane",
@@ -22,10 +22,10 @@ const lesson: Lesson = {
   strategy: {
     name: "Name the form first",
     steps: [
-      "Name the form: $y = mx + b$, $Ax + By = C$, or a point and a slope.",
+      "Name the form: $y = mx + b$ or $Ax + By = C$.",
       "For an intercept, set the other letter to 0 and solve.",
-      "For the slope, get $y$ alone: the number in front of $x$ is $m$.",
-      "From a point and a slope, start at $y - y_1 = m(x - x_1)$, then solve for $y$.",
+      "To match a graph, get $y$ alone: $m$ is the slope, and $b$ is the crossing on the $y$-axis.",
+      "To move a line up or down, add or subtract on the right side. To move a line sideways, change every $x$.",
     ],
   },
   tries: [
@@ -42,15 +42,15 @@ const lesson: Lesson = {
       },
     },
     {
-      text: "A line has a slope of 3 and passes through $(2, -1)$. Which equation defines the line?",
-      choices: ["$y = 3x + 5$", "$y = 3x - 1$", "$y = 3x + 7$", "$y = 3x - 7$"],
+      text: "In the $xy$-plane, the graph of $y = 3x - 2$ is shifted 4 units to the right. Which equation defines the new line?",
+      choices: ["$y = 3x + 10$", "$y = 3x - 6$", "$y = 3x + 2$", "$y = 3x - 14$"],
       right: 3,
-      why: "Start from $y + 1 = 3(x - 2)$. Distribute to get $y + 1 = 3x - 6$, then subtract 1: $y = 3x - 7$. Check: $3(2) - 7 = -1$. $y = 3x + 5$ is the **Point sign flip** trap: it uses $x + 2$ instead of $x - 2$.",
+      why: "Right 4 means $x$ becomes $x - 4$: $y = 3(x - 4) - 2 = 3x - 14$. Check: the point $(0, -2)$ moves to $(4, -2)$, and $3(4) - 14 = -2$. $y = 3x + 10$ is the **Sideways sign flip** trap: it uses $x + 4$. $y = 3x + 2$ moves the line up 4, and $y = 3x - 6$ moves the line down 4.",
       twin: {
-        text: "A line has a slope of $-4$ and passes through $(-1, 6)$. Which equation defines the line?",
-        choices: ["$y = -4x + 10$", "$y = -4x + 2$", "$y = -4x + 6$", "$y = -4x - 10$"],
+        text: "In the $xy$-plane, the graph of $y = -2x + 1$ is shifted 3 units to the left. Which equation defines the new line?",
+        choices: ["$y = -2x + 7$", "$y = -2x - 5$", "$y = -2x - 2$", "$y = -2x + 4$"],
         right: 1,
-        why: "Start from $y - 6 = -4(x + 1)$. Distribute to get $y - 6 = -4x - 4$, then add 6: $y = -4x + 2$. Check: $-4(-1) + 2 = 6$. $y = -4x + 10$ is the **Point sign flip** trap: it uses $x - 1$ instead of $x + 1$.",
+        why: "Left 3 means $x$ becomes $x + 3$: $y = -2(x + 3) + 1 = -2x - 5$. Check: the point $(0, 1)$ moves to $(-3, 1)$, and $-2(-3) - 5 = 1$. $y = -2x + 7$ is the **Sideways sign flip** trap: it uses $x - 3$. $y = -2x + 4$ moves the line up 3, and $y = -2x - 2$ moves the line down 3.",
       },
     },
   ],
@@ -64,8 +64,8 @@ const lesson: Lesson = {
       text: "In $Ax + By = C$, the slope is not $A$. Get $y$ alone first: $2x + 5y = 10$ becomes $y = -\\frac{2}{5}x + 2$, so the slope is $-\\frac{2}{5}$.",
     },
     {
-      name: "Point sign flip",
-      text: "Point-slope form subtracts the point. A line through $(-2, 4)$ gives $y - 4 = m(x + 2)$, not $m(x - 2)$.",
+      name: "Sideways sign flip",
+      text: "Right 3 is $x - 3$, not $x + 3$. Check with one point: move the point, then see if the new equation is true there.",
     },
   ],
   tip: {
@@ -81,10 +81,10 @@ const lesson: Lesson = {
   },
   quiz: [
     {
-      text: "A line has a slope of 3 and passes through $(-2, 4)$. Which equation defines the line?",
-      choices: ["$y = 3x - 2$", "$y = 3x + 4$", "$y = 3x + 6$", "$y = 3x + 10$"],
+      text: "In the $xy$-plane, the graph of $y = 4x - 9$ is shifted up 5 units. Which equation defines the new line?",
+      choices: ["$y = 4x - 14$", "$y = 9x - 9$", "$y = 4x + 5$", "$y = 4x - 4$"],
       right: 3,
-      why: "Start from point-slope form: $y - 4 = 3(x + 2)$. Distribute: $y - 4 = 3x + 6$, so $y = 3x + 10$. Check: $3(-2) + 10 = 4$. The tempting $y = 3x - 2$ is the Point sign flip: it writes $x - 2$ for a point whose $x$ is $-2$. $y = 3x + 4$ uses the point's $y$ as the intercept. $y = 3x + 6$ multiplies only the $x$ by 3, not the 2.",
+      why: "Up 5 makes every $y$ greater by 5, so add 5 to the right side: $y = 4x - 9 + 5 = 4x - 4$. $y = 4x - 14$ moves the line down 5. $y = 9x - 9$ adds the 5 to the slope, which tilts the line instead of moving it. $y = 4x + 5$ puts 5 in place of $-9$, but the line has to start from where it was.",
       subject: "math",
     },
     {
@@ -100,15 +100,15 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "Lia says the slope of the line $2x + 5y = 10$ is 2. What is her mistake?",
+      text: "Which statement describes the graph of $2x + 5y = 10$ in the $xy$-plane?",
       choices: [
-        "She read the number in front of $x$ before getting $y$ alone; the slope is $-\\frac{2}{5}$.",
-        "She forgot the sign; the slope is $-2$.",
-        "She should have divided 10 by 2; the slope is 5.",
-        "She flipped the fraction; the slope is $\\frac{5}{2}$.",
+        "The line falls from left to right and crosses the $y$-axis at 2.",
+        "The line rises from left to right and crosses the $y$-axis at 2.",
+        "The line falls from left to right and crosses the $y$-axis at 10.",
+        "The line rises from left to right and crosses the $y$-axis at 5.",
       ],
       right: 0,
-      why: "This is the **A is not slope** trap. Get $y$ alone: $5y = -2x + 10$, so $y = -\\frac{2}{5}x + 2$ and the slope is $-\\frac{2}{5}$. The 2 is only the $x$ coefficient in standard form. $-2$ still ignores the 5 in front of $y$. 10 divided by 2 is 5, the $x$-intercept's value, not a slope. $\\frac{5}{2}$ flips the fraction and drops the sign.",
+      why: "Get $y$ alone: $5y = -2x + 10$, so $y = -\\frac{2}{5}x + 2$. The slope is negative, so the line falls, and the line crosses the $y$-axis at 2. Rising is the **A is not slope** trap: it reads the 2 in front of $x$ as the slope. 10 is the number on the right before dividing by 5. 5 is where the line crosses the $x$-axis, the **Wrong intercept** trap.",
       subject: "math",
     },
     {
@@ -119,10 +119,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "Line $\\ell$ in the $xy$-plane has an $x$-intercept of $(5, 0)$ and a $y$-intercept of $(0, -3)$. Which equation defines line $\\ell$?",
-      choices: ["$3x + 5y = 15$", "$3x - 5y = 15$", "$5x - 3y = 15$", "$y = 5x - 3$"],
+      text: "In the $xy$-plane, the graph of $kx - 3y = 24$ crosses the $x$-axis at $(6, 0)$, where $k$ is a constant. What is the value of $k$?",
+      choices: ["$\\frac{1}{4}$", "$4$", "$8$", "$144$"],
       right: 1,
-      why: "Test each choice by setting one letter to 0. In $3x - 5y = 15$, $y = 0$ gives $x = 5$, and $x = 0$ gives $y = -3$. Both intercepts match. $5x - 3y = 15$ is the Wrong intercept: it swaps them, crossing at $(3, 0)$ and $(0, -5)$. $3x + 5y = 15$ has $y$-intercept $(0, 3)$, so the sign is lost. $y = 5x - 3$ has the right $y$-intercept, but its slope should be $\\frac{3}{5}$, not 5.",
+      why: "The point $(6, 0)$ is on the line, so put in $x = 6$ and $y = 0$: $6k = 24$ and $k = 4$. $\\frac{1}{4}$ divides 6 by 24, upside down. 144 multiplies 24 by 6 instead of dividing. 8 divides 24 by the 3 in front of $y$, but the $y$ term is 0 at this point.",
       subject: "math",
     },
   ],

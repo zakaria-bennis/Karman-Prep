@@ -1,20 +1,20 @@
 import type { LessonChecks } from "./types";
 
-// Similar triangles: matching sides share one scale factor; matching angles are equal.
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    4 * ((5 + 10) / 5),
-    { text: "scale factor $\\frac{6}{9}$" },
-    { text: "Similar sides multiply, not add" },
-    { text: "a $60^\\circ$ angle" },
-    // triangle ABC ~ triangle EDC (vertical angles at C, alternate angles from AB || DE)
-    6 * (10 / 4),
+    22 - 5 - 8, // DF matches AC
+    { index: 1 }, // UV matches RS, so the factor is 6/9
+    { index: 3 }, // the factor is 10/4 = 2.5, so EF = 17.5
+    { index: 0 }, // two equal angles are enough
+    (6 * 10) / 4, // CE matches CA, and DE matches AB
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    [9 * (10 / 6), 15 * (6 / 9)],
-    // the small triangle ADE is similar to ABC with scale AB / AD
-    [6 * ((5 + 10) / 5), 5 * ((2 + 6) / 2)],
+    [(9 * 10) / 6, (15 * 6) / 9],
+    // the big triangle's side is the whole of AB, not DB
+    [(6 * (5 + 10)) / 5, (5 * (2 + 6)) / 2],
+    // the angle must sit between the two known sides
+    [{ text: "$PR$ and $XZ$" }, { text: "$AB$ and $DE$" }],
   ],
 };
 
