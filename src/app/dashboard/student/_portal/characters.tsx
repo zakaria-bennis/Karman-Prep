@@ -1,10 +1,12 @@
 // The characters' faces, drawn here in code on the fox's own grid and in the fox's manner: flat
 // facets, a lighter left side and a darker right, the same dark eyes with a point of light, a little
-// blush. The fox itself is the approved mark (Fox.tsx). The other fifteen are drawings for the
-// founder to judge (2026-11-16). All are seen from the front, so anything worn sits the same way on
-// each (accessories.tsx). A heron, a crane and a phoenix were tried and he did not like them: they
-// are now the frog, the koala and the tiger.
+// blush. The fox itself is the approved mark (Fox.tsx). The founder wants each of the others drawn as an animal of its
+// own (2026-12-25): those that are stand in components/portal/animals, and leave this file as they go there, one at a
+// time. All are seen from the front, so anything worn sits the same way on each (accessories.tsx). A heron, a crane and a
+// phoenix were tried and he did not like them: they are now the frog, the koala and the tiger.
 import type { ReactNode } from "react";
+import { AnimalArt } from "@/components/portal/animals/AnimalArt";
+import { ANIMALS } from "@/components/portal/animals/animals";
 import { Fox } from "@/components/portal/Fox";
 
 export type FaceKind =
@@ -84,68 +86,23 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
-  // ear tufts set wide apart, two great pale discs round the eyes, and a small beak
-  owl: (
-    <>
-      <path d="M-36 -48L-44 -78L-14 -58Z" fill="#6f5238" />
-      <path d="M36 -48L44 -78L14 -58Z" fill="#5c4330" />
-      <path d="M-38 -52L0 -62L0 10L-28 3L-42 -24Z" fill="#a8845e" />
-      <path d="M38 -52L0 -62L0 10L28 3L42 -24Z" fill="#8a6a4a" />
-      <circle cx="-17" cy="-27" r="18" fill="#f6ead6" />
-      <circle cx="17" cy="-27" r="18" fill="#ecdcc2" />
-      <path d="M-8 -52L0 -40L8 -52L0 -58Z" fill="#6f5238" />
-      <Eyes x={17} y={-27} r={8} />
-      <path d="M-6 -15L6 -15L0 -3Z" fill="#e3a21a" />
-      <path d="M0 -15L6 -15L0 -3Z" fill="#c4860d" />
-      <path d="M-12 2L-6 6L0 2L6 6L12 2" stroke="#6f5238" strokeWidth="1.800" fill="none" />
-    </>
-  ),
-  // two tall ears, a pale muzzle and two front teeth
-  rabbit: (
-    <>
-      <path d="M-26 -48L-32 -108L-12 -102L-8 -54Z" fill="#ece5da" />
-      <path d="M-23 -56L-27 -98L-16 -95L-13 -58Z" fill="#f2b9b1" />
-      <path d="M26 -48L32 -108L12 -102L8 -54Z" fill="#d5cbbc" />
-      <path d="M23 -56L27 -98L16 -95L13 -58Z" fill="#e3a59d" />
-      <path d="M-34 -48L0 -58L0 10L-24 4L-38 -22Z" fill="#ece5da" />
-      <path d="M34 -48L0 -58L0 10L24 4L38 -22Z" fill="#d5cbbc" />
-      <path d="M-14 -14L0 -20L14 -14L10 3L0 7L-10 3Z" fill="#fffaf2" />
-      <Eyes />
-      <Blush />
-      <path d="M-4 -14L4 -14L0 -9Z" fill="#d98a8a" />
-      <path d="M0 -9V-5" stroke={INK} strokeWidth="1.600" strokeLinecap="round" />
-      <path d="M-3.500 -5H3.500V1H-3.500Z" fill="#fff" stroke="#cfc5b6" strokeWidth="0.800" />
-      <path d="M0 -5V1" stroke="#cfc5b6" strokeWidth="0.800" />
-    </>
-  ),
-  // small antlers, ears out to the sides, pale spots on the brow and a dark nose
-  deer: (
-    <>
-      <path
-        d="M-15 -56L-21 -86L-15 -98M-20 -76L-32 -86M15 -56L21 -86L15 -98M20 -76L32 -86"
-        stroke="#7a5a3a"
-        strokeWidth="4.500"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path d="M-32 -46L-58 -60L-40 -30Z" fill="#b07840" />
-      <path d="M-37 -44L-52 -53L-42 -36Z" fill="#f3c9a8" />
-      <path d="M32 -46L58 -60L40 -30Z" fill="#96622f" />
-      <path d="M37 -44L52 -53L42 -36Z" fill="#e0b08a" />
-      <path d="M-30 -52L0 -60L0 10L-16 4L-34 -28Z" fill="#c98f5a" />
-      <path d="M30 -52L0 -60L0 10L16 4L34 -28Z" fill="#b07840" />
-      <path d="M-12 -12L0 -18L12 -12L8 4L0 8L-8 4Z" fill="#fff3e0" />
-      <circle cx="-9" cy="-46" r="2.200" fill="#fff3e0" />
-      <circle cx="0" cy="-50" r="2.200" fill="#fff3e0" />
-      <circle cx="9" cy="-46" r="2.200" fill="#fff3e0" />
-      <Eyes x={16} y={-30} />
-      <Blush x={25} y={-17} />
-      <path d="M-6 -11L6 -11L0 -4Z" fill="#3a2a1c" />
-      <Smile y={-1} />
-    </>
-  ),
+const FACES: Record<
+  Exclude<
+    FaceKind,
+    | "fox"
+    | "owl"
+    | "frog"
+    | "rabbit"
+    | "deer"
+    | "badger"
+    | "lynx"
+    | "wolf"
+    | "koala"
+    | "stag"
+    | "tiger"
+  >,
+  ReactNode
+> = {
   // round ears, a wide head and a pale muzzle
   bear: (
     <>
@@ -248,124 +205,7 @@ const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
       <path d="M-6 8H6L0 16Z" fill="#d9a25a" />
     </>
   ),
-  // two great eyes set on top of a wide green head, and a wide smile
-  frog: (
-    <>
-      <path d="M-44 -34L0 -42L0 12L-26 8L-46 -10Z" fill="#7cc46a" />
-      <path d="M44 -34L0 -42L0 12L26 8L46 -10Z" fill="#5fa851" />
-      <circle cx="-21" cy="-46" r="16" fill="#7cc46a" />
-      <circle cx="21" cy="-46" r="16" fill="#5fa851" />
-      <circle cx="-21" cy="-46" r="11" fill="#fbf9ee" />
-      <circle cx="21" cy="-46" r="11" fill="#f0eddc" />
-      <Eyes x={21} y={-46} r={6} />
-      <path d="M-30 -8L0 -2L30 -8L24 6L0 12L-24 6Z" fill="#d9eeb8" />
-      <Blush x={33} y={-18} />
-      <circle cx="-5" cy="-24" r="1.600" fill="#3d7a35" />
-      <circle cx="5" cy="-24" r="1.600" fill="#3d7a35" />
-      <path
-        d="M-26 -10Q0 4 26 -10"
-        stroke="#2f5f2a"
-        strokeWidth="2.200"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-  // a white face with two dark stripes running down through the eyes
-  badger: (
-    <>
-      <circle cx="-31" cy="-48" r="9.500" fill="#2b2622" />
-      <circle cx="-31" cy="-48" r="4.500" fill="#f7f3ea" />
-      <circle cx="31" cy="-48" r="9.500" fill="#1f1b18" />
-      <circle cx="31" cy="-48" r="4.500" fill="#e9e3d6" />
-      <path d="M-38 -46L0 -56L0 12L-18 6L-44 -16Z" fill="#f7f3ea" />
-      <path d="M38 -46L0 -56L0 12L18 6L44 -16Z" fill="#e9e3d6" />
-      <path d="M-32 -50L-9 -54L-9 -6L-22 2L-40 -18Z" fill="#2b2622" />
-      <path d="M32 -50L9 -54L9 -6L22 2L40 -18Z" fill="#1f1b18" />
-      <circle cx="-19" cy="-28" r="6.500" fill="#4a423c" />
-      <circle cx="19" cy="-28" r="6.500" fill="#3d3631" />
-      <Eyes x={19} y={-28} r={5} />
-      <path d="M-7 -6L7 -6L0 3Z" fill="#2b2622" />
-      <Smile y={5} />
-    </>
-  ),
-  // a wide cat's face: long dark ear tufts, ragged ruffs at the cheeks, stripes on the brow
-  lynx: (
-    <>
-      <path
-        d="M-35 -76L-44 -104M35 -76L44 -104"
-        stroke="#2b2622"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <path d="M-30 -44L-36 -80L-12 -56Z" fill="#b89d77" />
-      <path d="M-29 -50L-33 -70L-18 -57Z" fill="#3a2f25" />
-      <path d="M30 -44L36 -80L12 -56Z" fill="#a08660" />
-      <path d="M29 -50L33 -70L18 -57Z" fill="#2b2622" />
-      <path d="M-36 -28L-58 -12L-46 -10L-56 6L-40 2L-34 12L-24 -2Z" fill="#efe3cd" />
-      <path d="M36 -28L58 -12L46 -10L56 6L40 2L34 12L24 -2Z" fill="#e0d1b4" />
-      <path
-        d="M-58 -12L-50 -14L-52 -8ZM-56 6L-48 2L-50 8ZM58 -12L50 -14L52 -8ZM56 6L48 2L50 8Z"
-        fill="#3a2f25"
-      />
-      <path d="M-36 -48L0 -58L0 8L-22 4L-40 -22Z" fill="#cdb48f" />
-      <path d="M36 -48L0 -58L0 8L22 4L40 -22Z" fill="#b89d77" />
-      <path
-        d="M-7 -54L-5 -43M0 -56L0 -44M7 -54L5 -43"
-        stroke="#5c4a32"
-        strokeWidth="2.600"
-        strokeLinecap="round"
-      />
-      <path d="M-14 -14L0 -21L14 -14L9 2L0 6L-9 2Z" fill="#f6ecd9" />
-      <circle cx="-9" cy="-6" r="1.200" fill="#5c4a32" />
-      <circle cx="-13" cy="-10" r="1.200" fill="#5c4a32" />
-      <circle cx="9" cy="-6" r="1.200" fill="#5c4a32" />
-      <circle cx="13" cy="-10" r="1.200" fill="#5c4a32" />
-      <Eyes x={16} y={-30} />
-      <path d="M-4.500 -15L4.500 -15L0 -9.500Z" fill="#c06a6a" />
-      <path
-        d="M0 -9.500V-6M-4 -4Q0 -1 4 -4"
-        stroke={INK}
-        strokeWidth="1.700"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-  // the fox's cousin in gray: taller ears, a longer pale mask
-  wolf: (
-    <>
-      <path d="M-30 -42L-36 -84L-8 -56Z" fill="#8e959c" />
-      <path d="M-29 -48L-33 -72L-16 -57Z" fill="#dfe3e6" />
-      <path d="M30 -42L36 -84L8 -56Z" fill="#6c737b" />
-      <path d="M29 -48L33 -72L16 -57Z" fill="#c9cfd4" />
-      <path d="M-40 -32L0 -58L40 -32L0 -26Z" fill="#a9b0b7" />
-      <path d="M-40 -32L0 -26L-4 10L-30 0Z" fill="#8e959c" />
-      <path d="M40 -32L0 -26L4 10L30 0Z" fill="#737a82" />
-      <path d="M-40 -32L-16 -14L0 10L-30 0ZM40 -32L16 -14L0 10L30 0Z" fill="#f3f3f0" />
-      <path d="M-16 -14L0 -24L16 -14L0 10Z" fill="#f3f3f0" />
-      <Eyes x={15} y={-28} />
-      <path d="M-6 -13L6 -13L0 -6Z" fill="#24180F" />
-      <Smile y={-2} />
-    </>
-  ),
-  // big round fluffy ears and a great dark nose
-  koala: (
-    <>
-      <circle cx="-38" cy="-42" r="19" fill="#a9afb6" />
-      <circle cx="-38" cy="-42" r="11" fill="#f1e9e4" />
-      <circle cx="38" cy="-42" r="19" fill="#8e959d" />
-      <circle cx="38" cy="-42" r="11" fill="#e2d9d3" />
-      <path d="M-36 -46L0 -56L0 10L-26 6L-42 -18Z" fill="#b4bac1" />
-      <path d="M36 -46L0 -56L0 10L26 6L42 -18Z" fill="#9aa1a9" />
-      <path d="M-16 -4L0 -8L16 -4L12 6L0 10L-12 6Z" fill="#e9edf0" />
-      <Eyes x={16} y={-30} r={5} />
-      <Blush x={29} y={-14} />
-      <ellipse cx="0" cy="-17" rx="8.500" ry="12" fill="#2b2622" />
-      <ellipse cx="-2.500" cy="-22" rx="2.500" ry="3.500" fill="#5a534d" />
-      <Smile y={0} />
-    </>
-  ),
+
   // wide pale ears, a rust head, white brows and cheeks, and dark marks under the eyes
   redpanda: (
     <>
@@ -387,62 +227,14 @@ const FACES: Record<Exclude<FaceKind, "fox">, ReactNode> = {
       <Smile y={-5} />
     </>
   ),
-  // the deer grown: a full head of antlers
-  stag: (
-    <>
-      <path
-        d="M-13 -56L-26 -90L-18 -110M-23 -82L-42 -92M-26 -90L-44 -106M13 -56L26 -90L18 -110M23 -82L42 -92M26 -90L44 -106"
-        stroke="#6a4c30"
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path d="M-32 -46L-58 -58L-40 -30Z" fill="#8f5f30" />
-      <path d="M32 -46L58 -58L40 -30Z" fill="#784e26" />
-      <path d="M-30 -52L0 -60L0 12L-16 6L-34 -28Z" fill="#a9743f" />
-      <path d="M30 -52L0 -60L0 12L16 6L34 -28Z" fill="#8f5f30" />
-      <path d="M-12 -12L0 -18L12 -12L8 6L0 10L-8 6Z" fill="#f6e6cf" />
-      <Eyes x={16} y={-30} />
-      <path d="M-6 -11L6 -11L0 -4Z" fill="#3a2a1c" />
-      <Smile y={0} />
-    </>
-  ),
-  // orange with dark stripes on the brow and cheeks, round ears, a pale muzzle
-  tiger: (
-    <>
-      <circle cx="-29" cy="-52" r="13" fill="#e88a2a" />
-      <circle cx="-29" cy="-52" r="6.500" fill="#fbe6cc" />
-      <circle cx="29" cy="-52" r="13" fill="#cf7420" />
-      <circle cx="29" cy="-52" r="6.500" fill="#efd4b4" />
-      <path d="M-36 -48L0 -58L0 10L-24 6L-42 -20Z" fill="#f29a38" />
-      <path d="M36 -48L0 -58L0 10L24 6L42 -20Z" fill="#dc8226" />
-      <path d="M-42 -20L-24 -14L-10 6L-24 6Z" fill="#fff6e6" />
-      <path d="M42 -20L24 -14L10 6L24 6Z" fill="#f3e6cf" />
-      <path d="M-14 -14L0 -20L14 -14L9 4L0 8L-9 4Z" fill="#fff6e6" />
-      <path
-        d="M0 -58L-4 -44L0 -40L4 -44ZM-12 -55L-12 -44L-8 -47ZM12 -55L12 -44L8 -47Z"
-        fill="#2b2622"
-      />
-      <path
-        d="M-42 -20L-30 -22L-36 -14ZM-38 -6L-27 -10L-31 -1ZM42 -20L30 -22L36 -14ZM38 -6L27 -10L31 -1Z"
-        fill="#2b2622"
-      />
-      <Eyes x={16} y={-30} />
-      <path d="M-5 -15L5 -15L0 -9Z" fill="#d9777a" />
-      <path
-        d="M0 -9V-5M-5 -3Q0 1 5 -3"
-        stroke={INK}
-        strokeWidth="1.700"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
 };
+
+const NOTHING = {};
 
 export function Face({ kind, size }: { kind: FaceKind; size: number }) {
   if (kind === "fox") return <Fox size={size} />;
+  const animal = ANIMALS[kind];
+  if (animal) return <AnimalArt animal={animal} size={size} solids={NOTHING} flats={NOTHING} />;
   return (
     <svg
       viewBox="-60 -112 120 128"
@@ -451,7 +243,7 @@ export function Face({ kind, size }: { kind: FaceKind; size: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      {FACES[kind]}
+      {FACES[kind as keyof typeof FACES]}
     </svg>
   );
 }

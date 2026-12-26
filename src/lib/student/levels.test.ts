@@ -46,10 +46,10 @@ describe("skill levels", () => {
     expect(levelFromAnswers(answers, NOW)).toBe(2);
   });
 
-  it("drops a level for each idle stretch, never below New", () => {
+  it("drops a level for each idle stretch, never below Learning", () => {
     expect(decay(4, NOW - (DECAY_DAYS + 1) * DAY, NOW)).toBe(3);
-    expect(decay(4, NOW - (3 * DECAY_DAYS + 1) * DAY, NOW)).toBe(1);
-    expect(decay(4, NOW - 30 * DECAY_DAYS * DAY, NOW)).toBe(1);
+    expect(decay(4, NOW - (3 * DECAY_DAYS + 1) * DAY, NOW)).toBe(2);
+    expect(decay(4, NOW - 30 * DECAY_DAYS * DAY, NOW)).toBe(2);
     expect(decay(1, NOW - 30 * DECAY_DAYS * DAY, NOW)).toBe(1);
     expect(levelFromAnswers(run("111" + "1111", DECAY_DAYS + 2), NOW)).toBe(2);
   });

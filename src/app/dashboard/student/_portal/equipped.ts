@@ -1,5 +1,5 @@
-// What the student's character has on, shared by every page that shows it (Rewards sets it; Homework
-// shows it). Kept in memory for now: nothing is saved yet.
+// The character with the student now, and what it has on, shared by every page that shows it. Rewards
+// changes both and saves them (lib/portal/reward-actions.ts); the Shell fills them in on arrival.
 import { useSyncExternalStore } from "react";
 import type { Outfit } from "./accessories";
 import type { FaceKind } from "./characters";

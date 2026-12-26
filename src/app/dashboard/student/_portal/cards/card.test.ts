@@ -18,5 +18,9 @@ it("says what earns the next metal, as the level rule has it", () => {
   expect(nextMetal(0)).toBe("Get 3 right in a row in one set for Bronze.");
   expect(nextMetal(2)).toBe("Get 5 right in a row in one set for Gold.");
   expect(nextMetal(3)).toBe("Get 6 right in a row in one set for Platinum.");
-  expect(nextMetal(4)).toMatch(/Daily 10 drops it to Gold/);
+  expect(nextMetal(4)).toMatch(/Two misses in a row in the Daily 10 drop it to Gold/);
+  // at risk: the next Daily 10 may not ask it, and a set saves it too
+  expect(nextMetal(3, true)).toBe(
+    "To keep Gold, get it right the next time it is in your Daily 10, or get 5 right in a row in one set."
+  );
 });

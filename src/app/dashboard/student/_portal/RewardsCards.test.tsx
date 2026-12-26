@@ -59,7 +59,7 @@ it("counts the cards at each metal and shows the best ones first", () => {
     within(counts)
       .getAllByRole("listitem")
       .map((li) => li.textContent)
-  ).toEqual(["Platinum1", "Gold0", "Silver1", "Bronze1", "Not started69"]);
+  ).toEqual(["Platinum1", "Gold0", "Silver1", "Bronze1", "In progress0", "Not started69"]);
   const best = section().getByRole("list", { name: "Your cards, best first" });
   expect(
     within(best)

@@ -14,6 +14,12 @@
   vertical-align: middle;
 }
 
+/* In progress: the same outline, partly filled */
+.mark[data-tried] {
+  --part: color-mix(in srgb, currentColor 52%, transparent);
+  background: linear-gradient(to top, var(--part) 46%, transparent 46%);
+}
+
 .mark[data-level="1"] {
   --metal: var(--metal-bronze);
   --lit: #e3ab81;
@@ -36,4 +42,10 @@
   --metal: var(--metal-platinum);
   --lit: #a9d6ff;
   --rim: #e3ebf6;
+}
+
+/* at risk: it leans, as the card itself does (cardPic.module.css) */
+.mark[data-risk] {
+  transform: rotate(8deg);
+  filter: brightness(0.78);
 }

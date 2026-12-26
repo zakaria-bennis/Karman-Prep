@@ -35,3 +35,9 @@
   max-width: none;
   height: 103.34%;
 }
+
+/* a level at risk: the card leans as the ending's scene leaves it, in less light */
+.card[data-risk] {
+  transform: rotate(6deg);
+  filter: brightness(0.74) saturate(0.85);
+}

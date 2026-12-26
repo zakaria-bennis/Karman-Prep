@@ -24,6 +24,7 @@ import box from "./rewardsBox.module.css";
 import { BOX_PRICE } from "./rewardsData";
 import { EarnCoins } from "./EarnCoins";
 import { useStill } from "@/lib/painting/useStill";
+import { useEquipped } from "./equipped";
 
 /** The gradients the box's faces and ribbons are filled with. */
 function BoxPaints() {
@@ -228,6 +229,7 @@ export default function MysteryBox({
   all: number;
 }) {
   const still = useStill();
+  const { face } = useEquipped();
   const [stage, setStage] = useState<"closed" | "shaking" | "open">("closed");
   const [prize, setPrize] = useState<Accessory | null>(null);
   // the price is taken at once: what is short is said only once the box has given its prize
@@ -364,7 +366,7 @@ export default function MysteryBox({
             >
               <span className={box.bob}>
                 <Dressed
-                  face="fox"
+                  face={face}
                   outfit={{ ...outfit, [prize.slot]: prize.id }}
                   size={150}
                   narrow={140}
