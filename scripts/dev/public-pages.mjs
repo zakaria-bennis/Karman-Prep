@@ -14,5 +14,15 @@ export function publicPages() {
     return routes[key];
   });
   if (!pages.length) throw new Error("SITE_PAGES is empty");
+  // every country page is drawn by one file, and every guide by another: the first of each stands for the rest. Each
+  // state's page is its own, so all of them are checked
+  for (const name of ["SAT_PREP_PAGES", "GUIDE_PAGES"]) {
+    const first = src.match(new RegExp(`export const ${name} = \\[\\s*"([^"]+)"`));
+    if (!first) throw new Error(`${name} not found in routes.ts`);
+    pages.push(first[1]);
+  }
+  const states = src.match(/export const STATE_PAGES = \[([^\]]*)\]/);
+  if (!states) throw new Error("STATE_PAGES not found in routes.ts");
+  pages.push(...[...states[1].matchAll(/"([^"]+)"/g)].map(([, at]) => at));
   return pages;
 }

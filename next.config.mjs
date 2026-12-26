@@ -29,7 +29,7 @@ function clerkFrontendApiHost() {
 //   - Sentry (sentry.client.config.ts): error reports to *.sentry.io (no tunnel route).
 //   - Images (images.remotePatterns below): *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
 //   - Uploaded audio and video (the admin video uploader): *.r2.dev and images.karmanprep.com, so
-//     media-src names them.
+//     media-src names them. An applicant's video plays in the admin from Supabase storage.
 //   - Cloudflare Web Analytics: not in the code, but Cloudflare can inject its beacon from the
 //     dashboard, so static.cloudflareinsights.com and cloudflareinsights.com are allowed.
 // Inline scripts and styles (theme bootstrap in src/app/layout.tsx, Next.js data) need 'unsafe-inline'
@@ -45,7 +45,7 @@ const CSP_RULES = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://img.clerk.com https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.karmanprep.com https://*.supabase.co",
   "font-src 'self' data:",
-  "media-src 'self' blob: https://*.r2.dev https://images.karmanprep.com",
+  "media-src 'self' blob: https://*.r2.dev https://images.karmanprep.com https://*.supabase.co",
   `connect-src 'self' ${CLERK_FAPI} https://api.stripe.com https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://cloudflareinsights.com`,
   "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://m.stripe.network",
   "worker-src 'self' blob:",
@@ -76,7 +76,8 @@ const SECURITY_HEADERS = [
     ? []
     : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }]),
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // the microphone is for talking to the tutor (src/lib/voice): our own pages only, and the browser asks
+  // the microphone is for talking to the tutor (src/lib/voice), and both are for the video in an
+  // application to teach (/teach): our own pages only, and the browser asks each time
   {
     key: "Permissions-Policy",
     value: "camera=(self), microphone=(self), geolocation=(), browsing-topics=()",
@@ -212,7 +213,6 @@ const nextConfig = {
         permanent: false,
       },
       { source: "/free-diagnostic", destination: "/auth/sign-up", permanent: false },
-      { source: "/free-practice-test", destination: "/auth/sign-up", permanent: false },
       { source: "/diagnostic", destination: "/learn/diagnostic", permanent: true },
       { source: "/blog", destination: "/", permanent: true },
       { source: "/questions", destination: "/auth/sign-up", permanent: false },

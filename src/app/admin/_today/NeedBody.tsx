@@ -93,6 +93,19 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <RemixBody need={need} onGone={onGone} />;
     case "tutor":
       return <TutorBody need={need} onGone={onGone} />;
+    case "apply":
+      return (
+        <>
+          <Facts facts={need.facts}>
+            <Reach email={need.email} />
+          </Facts>
+          <div className={op.buttons}>
+            <Link className={kit.go} href={need.page}>
+              Watch the video
+            </Link>
+          </div>
+        </>
+      );
     case "chat":
       return <ChatBody need={need} onGone={onGone} />;
     case "broken":

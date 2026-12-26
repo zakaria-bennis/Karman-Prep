@@ -19,6 +19,7 @@ export type NeedKind =
   | "question"
   | "remix"
   | "tutor"
+  | "apply"
   | "school"
   | "chat"
   | "people";
@@ -39,6 +40,7 @@ export const KIND_WORD: Record<NeedKind, string> = {
   question: "Question",
   remix: "Remix",
   tutor: "Tutor",
+  apply: "Application",
   school: "School",
   chat: "Chat",
   people: "New",
@@ -60,6 +62,7 @@ export const KIND_MANY: Record<NeedKind, string> = {
   question: "reported questions",
   remix: "reported remixes",
   tutor: "tutors",
+  apply: "applications to teach",
   school: "schools",
   chat: "chat messages",
   people: "sign-ups",
@@ -157,6 +160,7 @@ export type Need = Base &
         email: string | null;
         person: string;
       }
+    | { kind: "apply"; facts: Fact[]; email: string; page: string }
     | { kind: "chat"; from: "chat" | "dm"; messageId: string; said: string; why: string | null }
     | { kind: "broken"; said: string; page: string }
     | {

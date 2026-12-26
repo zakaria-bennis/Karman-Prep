@@ -45,6 +45,7 @@ export const PHONE_BAR: readonly AdminPlace[] = ["today", "people", "questions",
 /** Every older admin URL, and the place it belongs to now. Longest prefix wins. */
 const PLACE_OF: Array<[string, AdminPlace]> = [
   ["/admin/people", "people"],
+  ["/admin/applications", "people"],
   ["/admin/money", "money"],
   ["/admin/cohorts", "classes"],
   ["/admin/workshops", "workshops"],
@@ -81,6 +82,7 @@ const TITLES: Array<[string, string]> = [
   ["/admin/questions", "Tools"],
   ["/admin/curriculum", "Curriculum"],
   ["/admin/pdf-pipeline", "Imports"],
+  ["/admin/applications", "Applications"],
   ["/admin/jobs", "Jobs"],
   ["/admin/scholarship", "Claim"],
   ["/admin/crm", "Contact"],

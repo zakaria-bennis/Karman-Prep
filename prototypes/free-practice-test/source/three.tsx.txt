@@ -1,0 +1,86 @@
+import "@/app/brand-buttons.css";
+import "@/app/tokens.css";
+import "@/app/touch.css";
+import "@/app/(site)/site-styles";
+import "./mock.css";
+import { renderToStaticMarkup } from "react-dom/server";
+import SitePage from "@/components/site/SitePage";
+import { litFonts } from "@/components/site/home/fonts";
+import { Arrow, Btn } from "@/components/site/parts";
+
+const Go = ({ label = "Start the free test" }) => <Btn label={label} href="/x" />;
+const Sec = ({ n, s, w, d }: { n: string; s: number; w: number; d: [string, number, number][] }) => (
+  <div className="sec"><header><span>{n}</span><b>{s}</b></header><div className="trk"><i style={{ width: `${w}%` }} /></div>
+    <ul>{d.map(([a, r, t]) => <li key={a}><span>{a}</span><span>{r} of {t}</span></li>)}</ul></div>
+);
+export const Report = () => (
+  <figure className="glass rep" aria-label="A sample score report" style={{ margin: 0 }}>
+    <div className="hd1"><span className="big">1280</span><p className="was">Sample report</p></div>
+    <div className="two">
+      <Sec n="Reading and Writing" s={650} w={75} d={[["Information and Ideas", 10, 13], ["Craft and Structure", 11, 14], ["Expression of Ideas", 8, 10], ["Standard English", 10, 13]]} />
+      <Sec n="Math" s={630} w={72} d={[["Algebra", 11, 13], ["Advanced Math", 9, 14], ["Data Analysis", 4, 6], ["Geometry", 6, 7]]} />
+    </div>
+    <h2>Reinforce</h2>
+    <ul className="fix">
+      <li style={{ background: "var(--hi)" }}>Quadratic graphs<small>40 points, 3 missed</small></li>
+      <li style={{ background: "var(--mid)" }}>Transitions: contrast<small>30 points, 2 missed</small></li>
+      <li style={{ background: "var(--low)" }}>Percentages<small>20 points, 2 missed</small></li>
+    </ul>
+  </figure>
+);
+const A = () => (
+  <section className="pg-hero ft1"><div className="mist" /><div className="fa1">
+    <div className="say"><h1>A free SAT practice test that shows you what to fix.</h1>
+      <p className="lede" style={{ textAlign: "left" }}>Take the full digital SAT online. You get your score, and the skills that cost you the most points.</p>
+      <div className="go-row"><Go /></div></div>
+    <Report />
+  </div></section>
+);
+const X = (v: number) => 56 + v * 92, Y = (v: number) => 306 - v * 1.72;
+const Graph = () => (
+  <svg viewBox="0 0 450 350" role="img" aria-label="A line from 0 months, 40 dollars, to 4 months, 140 dollars">
+    {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${X(i)} ${Y(0)}V${Y(160)}`} stroke="currentColor" opacity=".28" />)}
+    {[0, 40, 80, 120, 160].map((i) => <path key={i} d={`M${X(0)} ${Y(i)}H${X(4)}`} stroke="currentColor" opacity=".28" />)}
+    <path d={`M${X(0)} ${Y(168)}V${Y(0)}H${X(4.15)}`} fill="none" stroke="currentColor" strokeWidth="2" />
+    <path d={`M${X(0)} ${Y(40)}L${X(4)} ${Y(140)}`} stroke="currentColor" strokeWidth="2.6" />
+    <circle cx={X(0)} cy={Y(40)} r="5" fill="currentColor" /><circle cx={X(4)} cy={Y(140)} r="5" fill="currentColor" />
+    <text x={X(0) + 12} y={Y(40) + 20}>(0, 40)</text><text x={X(4) - 70} y={Y(140) - 10}>(4, 140)</text>
+    {[1, 2, 3, 4].map((i) => <text key={i} x={X(i)} y={Y(0) + 22} textAnchor="middle">{i}</text>)}
+    {[40, 80, 120, 160].map((i) => <text key={i} x={X(0) - 9} y={Y(i) + 5} textAnchor="end">{i}</text>)}
+    <text x={X(0) - 9} y={Y(0) + 20} textAnchor="end">0</text>
+    <text x={X(2)} y={Y(0) + 44} textAnchor="middle">Months</text>
+    <text transform={`translate(12 ${Y(80)}) rotate(-90)`} textAnchor="middle">Total cost (dollars)</text>
+  </svg>
+);
+const B = () => (
+  <section className="pg-hero ft1"><div className="mist" /><div className="fb1">
+    <h1><span>Take a free SAT practice test.</span> <span>Try one question first.</span></h1>
+    <div className="quiz">
+      <div className="glass p fig"><Graph /></div>
+      <div className="glass p"><span className="no">1</span>
+        <p className="stem">The graph shows the total cost of a gym membership, which has a one-time joining fee and a monthly fee. What is the monthly fee, in dollars?</p>
+        <ol>{["25", "35", "40", "140"].map((v, i) => <li key={v}><button><i>{"ABCD"[i]}</i>{v}</button></li>)}</ol></div>
+    </div>
+    <div className="under"><Go label="Start the full test" /></div>
+  </div></section>
+);
+const M = ({ t, q, m, adapt }: { t: string; q: number; m: number; adapt?: boolean }) => (
+  <div className="m"><b>{t}</b>
+    {adapt ? <svg className="fork" viewBox="0 0 200 44" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><path d="M2 22H40C62 22 56 8 84 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><path d="M40 22C62 22 56 36 84 36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><text x="92" y="13" fill="currentColor" fontSize="14" fontWeight="650">Harder</text><text x="92" y="41" fill="currentColor" fontSize="14" fontWeight="650">Easier</text></svg> : null}
+    <span><span className="big2">{m} min</span><span className="s">{q} questions</span></span></div>
+);
+const C = () => (
+  <section className="pg-hero ft1"><div className="mist" /><div className="fc1">
+    <h1>The full digital SAT practice test, free.</h1>
+    <div className="go-row"><Go /></div>
+    <div className="glass map">
+      <div className="lbl"><span>Reading and Writing</span><span>Math</span></div>
+      <div className="rowx"><M t="Module 1" q={27} m={32} /><M t="Module 2" q={27} m={32} adapt />
+        <div className="m rest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 10.500h1.800a2.600 2.600 0 0 1 0 5.200H16M8 3.200v2.300M12 3.200v2.300" /></svg><span className="s">10 min <br />break</span></div>
+        <M t="Module 1" q={22} m={35} /><M t="Module 2" q={22} m={35} adapt /></div>
+      <div className="clock"><span>Start</span><span>2 hours 24 minutes later: your score</span></div>
+    </div>
+  </div></section>
+);
+const page = (x: React.ReactNode) => renderToStaticMarkup(<SitePage kind="lit" className={litFonts}>{x}</SitePage>);
+export const pages = () => ({ a: page(<A />), b: page(<B />), c: page(<C />) });

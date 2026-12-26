@@ -48,12 +48,14 @@ export const placeFile = (name: string, file: string): string =>
 export function makeRenderer(
   canvas: HTMLCanvasElement,
   small: boolean,
-  soft: boolean
+  soft: boolean,
+  /** True for a picture that lets what is behind the canvas through (lib/states). */
+  clear = false
 ): WebGLRenderer {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: !small,
-    alpha: false,
+    alpha: clear,
     powerPreference: "high-performance",
   });
   if (!soft && imitation(renderer)) {

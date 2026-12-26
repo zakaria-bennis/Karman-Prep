@@ -1,0 +1,124 @@
+{
+  "name": "Free test",
+  "title": "Advanced Math",
+  "subject": "math",
+  "skill": "m-graphs-of-quadratics",
+  "text": "The table shows three values of \\(x\\) and their corresponding values of \\(g(x)\\), where \\(g(x)=f(x)-4x\\) and \\(f\\) is a quadratic function. The equation \\(f(x)=k\\), where \\(k\\) is a constant, has exactly one real solution. What is the value of \\(k\\)?",
+  "extra": {
+    "difficulty": "advanced",
+    "difficulty_level": 6,
+    "figure_kind": "table",
+    "figure_table_data": {
+      "header_row": ["\\(x\\)", "\\(g(x)\\)"],
+      "rows": [
+        ["2", "1"],
+        ["5", "-5"],
+        ["7", "11"]
+      ]
+    }
+  },
+  "choices": ["\\(-7\\)", "\\(3\\)", "\\(7\\)", "\\(9\\)"],
+  "correct": "C",
+  "picked": "A",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "cell01": {
+        "row": "2",
+        "column": "\\(g(x)\\)",
+        "value": "1"
+      },
+      "cell11": {
+        "row": "5",
+        "column": "\\(g(x)\\)",
+        "value": "-5"
+      },
+      "cell21": {
+        "row": "7",
+        "column": "\\(g(x)\\)",
+        "value": "11"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "Choice A is the lowest value of \\(g(x)\\), the function in the table, but the question asks about \\(f\\). Because \\(f(x)=g(x)+4x\\), the lowest value of \\(f(x)\\) is 7, so \\(f(x)=-7\\) has no real solution."
+      },
+      {
+        "answer": "B",
+        "say": "The lowest point of the graph of \\(f\\) is \\((3, 7)\\), and choice B is the \\(x\\)-coordinate of that point. The equation \\(f(x)=3\\) has no real solution, because the lowest value of \\(f(x)\\) is 7."
+      },
+      {
+        "answer": "D",
+        "say": "Choice D is \\(f(2)\\), the smallest of the three values of \\(f(x)\\) found by adding \\(4x\\) to the values in the table. The graph of \\(f\\) goes lower between \\(x=2\\) and \\(x=5\\), so \\(f(x)=9\\) has two solutions, \\(x=2\\) and \\(x=4\\)."
+      }
+    ],
+    "steps": [
+      {
+        "math": "\\begin{aligned}f(2)&=1+4(2)=9\\\\f(5)&=-5+4(5)=15\\\\f(7)&=11+4(7)=39\\end{aligned}",
+        "say": "The table gives values of \\(g(x)\\), but the question asks about \\(f\\). Add \\(4x\\) to both sides of \\(g(x)=f(x)-4x\\) to get \\(f(x)=g(x)+4x\\), and then find three values of \\(f(x)\\).",
+        "tint": {
+          "cell01": "good",
+          "cell11": "good",
+          "cell21": "good"
+        }
+      },
+      {
+        "math": "\\begin{aligned}4a+2b+c&=9\\\\25a+5b+c&=15\\\\49a+7b+c&=39\\end{aligned}",
+        "say": "Every quadratic function can be written as \\(f(x)=ax^2+bx+c\\). Substitute each value of \\(x\\) and the matching value of \\(f(x)\\)."
+      },
+      {
+        "math": "\\begin{aligned}7a+b&=2\\\\12a+b&=12\\end{aligned}",
+        "say": "Subtract each equation from the next to eliminate \\(c\\). Divide the first result, \\(21a+3b=6\\), by 3 and the second result, \\(24a+2b=24\\), by 2."
+      },
+      {
+        "math": "\\begin{aligned}5a&=10,\\; a=2\\\\7(2)+b&=2,\\; b=-12\\\\4(2)+2(-12)+c&=9,\\; c=25\\end{aligned}",
+        "say": "Subtract the first of these equations from the second to find \\(a\\). Substitute \\(a=2\\) into \\(7a+b=2\\) to find \\(b\\), and then substitute \\(a=2\\) and \\(b=-12\\) into \\(4a+2b+c=9\\) to find \\(c\\)."
+      },
+      {
+        "math": "x=\\dfrac{-b}{2a}=\\dfrac{12}{4}=3",
+        "say": "The solutions of \\(f(x)=k\\) are the \\(x\\)-coordinates where the parabola meets the horizontal line \\(y=k\\). A horizontal line meets a parabola exactly once only at the vertex, so find the \\(x\\)-coordinate of the vertex."
+      },
+      {
+        "math": "f(3)=2(3)^2-12(3)+25=7",
+        "say": "Substitute 3 for \\(x\\) to find the \\(y\\)-coordinate of the vertex, which is \\(k\\)."
+      }
+    ],
+    "next": "When \\(f\\) is quadratic and \\(f(x)=k\\) has exactly one real solution, \\(k\\) is the \\(y\\)-coordinate of the vertex of the graph of \\(f\\). Before using a table, check which function the table shows.",
+    "calculator": [
+      {
+        "table": [
+          {
+            "name": "x_1",
+            "values": ["2", "5", "7"]
+          },
+          {
+            "name": "y_1",
+            "values": ["9", "15", "39"]
+          }
+        ],
+        "why": "The table gives \\(g(x)\\), and \\(f(x)=g(x)+4x\\). Add \\(4x\\) to each value, \\(1+8=9\\), \\(-5+20=15\\), and \\(11+28=39\\), and enter the values of \\(f(x)\\).",
+        "view": {
+          "left": -3,
+          "right": 10,
+          "bottom": -8,
+          "top": 48
+        }
+      },
+      {
+        "fit": "Quadratic Regression",
+        "why": "The question says that \\(f\\) is quadratic, so choose Quadratic Regression from the menu."
+      },
+      {
+        "point": [3, 7],
+        "why": "The line \\(y=k\\) meets the curve exactly once only at the vertex. Tap the vertex to read \\((3, 7)\\), so \\(k = 7\\).",
+        "view": {
+          "left": -1,
+          "right": 7,
+          "bottom": -4,
+          "top": 26
+        }
+      }
+    ]
+  }
+}

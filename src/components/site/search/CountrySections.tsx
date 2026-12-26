@@ -1,0 +1,153 @@
+// A country page (/sat-prep/<country>, and its other language). 1: a score against real programs, those at
+// home first. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
+// visitor's own school system to the SAT. 5: taking it there: each test day against the national exams,
+// centers, paying, ID. 6: questions, and the free practice test. Facts and words:
+// lib/marketing/search/countries.
+import { languagesOf } from "@/lib/marketing/search/countries";
+import { guideAt, guidePath } from "@/lib/marketing/search/guides";
+import type { Country, Lang } from "@/lib/marketing/search/countries/types";
+import { WORDS } from "@/lib/marketing/search/countries/words";
+import {
+  CENTER_SEARCH_URL,
+  dayIn,
+  deadlineIn,
+  stageOf,
+  testsFrom,
+  type SatTest,
+} from "@/lib/marketing/search/sat-tests";
+import { Answers, LanguageSwitch, Opening, Part, Rules, TestButton } from "./pieces";
+import Programs from "./Programs";
+import Worth from "./Worth";
+
+export default function CountrySections({
+  country,
+  lang,
+  today,
+}: {
+  country: Country;
+  lang: Lang;
+  today: string;
+}) {
+  const page = country[lang] ?? country.en;
+  const W = WORDS[lang];
+  const tests = testsFrom(today);
+  const guide = guideAt(country.slug, lang);
+  const { taking, use } = page;
+  const by = W.registerBy((lang !== "en" && country.cityIn) || country.city);
+  const hasDate = (t: SatTest) =>
+    !country.without?.includes(t.day) && stageOf(t, today) !== "closed";
+  const closes = (t: SatTest) => {
+    if (country.without?.includes(t.day)) return W.noCenter;
+    const stage = stageOf(t, today);
+    if (stage === "closed") return W.closed;
+    const when = deadlineIn(lang, country.zone, t[stage]);
+    return stage === "late" ? W.late(when) : when;
+  };
+  return (
+    <>
+      <Opening lang={lang}>
+        <LanguageSwitch lang={lang} at={languagesOf(country)} />
+        <h1>{page.headline}</h1>
+        <p className="sp-lede">{page.lede}</p>
+        <Programs slug={country.slug} lang={lang} home={page.home} today={today} />
+        {guide ? (
+          <a className="sp-glass spw-other" href={guidePath(country.slug, lang)}>
+            {guide.door}
+          </a>
+        ) : null}
+      </Opening>
+
+      {use ? (
+        <Part id="spw-use" lang={lang}>
+          <h2 id="spw-use">{use.headline}</h2>
+          <Rules list={use.list} today={today} />
+          {use.ask ? <p className="sp-source">{use.ask}</p> : null}
+        </Part>
+      ) : null}
+
+      <Part id="spw-worth" lang={lang}>
+        <div className="sp-say">
+          <h2 id="spw-worth">{W.worth}</h2>
+          <p>{W.worthText}</p>
+        </div>
+        <Worth lang={lang} />
+        <h3 className="spw-more">{W.money}</h3>
+        <Rules list={page.money} today={today} />
+      </Part>
+
+      <Part id="spw-school" lang={lang}>
+        <h2 id="spw-school">{page.school.headline}</h2>
+        <Answers items={page.school.items} />
+      </Part>
+
+      <Part id="spw-taking" lang={lang}>
+        <h2 id="spw-taking">{taking.headline}</h2>
+        {tests.length ? (
+          <div className="sp-glass spw-when">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{W.testDay}</th>
+                  <th scope="col">{W.clash}</th>
+                  <th scope="col">{by}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tests.map((t) => (
+                  <tr key={t.day}>
+                    <th scope="row">{dayIn(lang, t.day)}</th>
+                    <td>{taking.clash[t.day]}</td>
+                    {/* on a phone the label stands before the date, so it goes when there is none */}
+                    <td data-label={hasDate(t) ? by : undefined}>{closes(t)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {today <= taking.best.until ? <p>{taking.best.text}</p> : null}
+          </div>
+        ) : null}
+        <div className="spw-taking">
+          <div className="sp-glass spw-where">
+            <h3>{W.where}</h3>
+            <p>{taking.centers}</p>
+            <ul>
+              {taking.cities.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+            <a href={CENTER_SEARCH_URL} rel="noopener">
+              {W.find}
+            </a>
+          </div>
+          <div className="sp-glass">
+            <h3>{W.cost}</h3>
+            <p>{W.costText}</p>
+            <p>{taking.pay}</p>
+            <h3>{W.id}</h3>
+            <p>{taking.id}</p>
+          </div>
+        </div>
+        <p className="sp-source">{W.checked}</p>
+      </Part>
+
+      <Part id="spw-questions" lang={lang}>
+        <h2 id="spw-questions">{W.questions}</h2>
+        <Answers items={page.questions} />
+        <p className="sp-source">
+          {page.help.text}{" "}
+          <a href={page.help.link[1]} rel="noopener">
+            {page.help.link[0]}
+          </a>
+        </p>
+      </Part>
+
+      <Part id="spw-start" lang={lang}>
+        <div className="sp-end">
+          <h2 id="spw-start">{W.start.headline}</h2>
+          <p>{W.start.text}</p>
+          <TestButton label={W.test} />
+        </div>
+      </Part>
+    </>
+  );
+}
