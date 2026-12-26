@@ -5,6 +5,7 @@
 import { LOUISIANA as F, LOUISIANA_PAGE as W } from "@/lib/marketing/search/states/louisiana";
 import { Answers, Opening, Part, TestButton } from "../search/pieces";
 import { LouisianaLate, LouisianaOwn, LouisianaScore, LouisianaTops } from "./LouisianaTops";
+import OtherStates from "./OtherStates";
 import { RISE_ID } from "./StateWorld";
 
 export default function Louisiana() {
@@ -51,6 +52,7 @@ export default function Louisiana() {
             </a>
           ))}
         </p>
+        <OtherStates here={F.slug} />
       </Part>
 
       <div id={RISE_ID} className="st-rise" />

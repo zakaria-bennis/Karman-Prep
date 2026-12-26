@@ -64,6 +64,7 @@ export class LouisianaScene implements StateScene {
   private birds: InstancedBufferGeometry;
   private round: Mesh;
   private tall = false;
+  private moon = [0, 0];
 
   private constructor(
     private renderer: WebGLRenderer,
@@ -77,6 +78,7 @@ export class LouisianaScene implements StateScene {
       uGone: { value: 0 },
       uBox: { value: small ? 26 : 36 },
       uCam: { value: this.camera.position },
+      uMoon: { value: new Vector3(0, 0, -1) },
     };
     const add = (g: BufferGeometry, vertexShader: string, fragmentShader: string, more = {}) => {
       const thing = new Mesh(
@@ -122,6 +124,10 @@ export class LouisianaScene implements StateScene {
     this.camera.aspect = width / height;
     this.camera.fov = this.tall ? 58 : 46;
     this.camera.updateProjectionMatrix();
+    // The moon: under the menu and beside the heading, never behind a word. A phone has no room for that: there
+    // it is just out of the picture, and only its light on the water shows.
+    const phone = width / height < 0.65;
+    this.moon = phone ? [0.4, 0.2] : this.tall ? [0.19, 0.2] : [0.41, 0.165];
   }
 
   draw({ time, p, rise, day, lean }: StateMoment) {
@@ -143,6 +149,8 @@ export class LouisianaScene implements StateScene {
     camera.updateMatrixWorld();
     this.round.position.copy(camera.position);
     this.round.updateMatrixWorld();
+    // it keeps its place in the picture while the flight turns
+    u.uMoon.value.set(this.moon[0] + ahead * 0.055, this.moon[1], -1).normalize();
     u.uTime.value = time;
     u.uDay.value = day;
     u.uOpen.value = smooth(0.08, 0.72, rise);

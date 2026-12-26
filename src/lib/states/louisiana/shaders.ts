@@ -11,9 +11,8 @@ import { STARS } from "../stars";
 export const MARSH = /* glsl */ `
 precision highp float;
 uniform float uTime, uDay, uOpen, uGone;
-uniform vec3 uCam;
+uniform vec3 uCam, uMoon;
 const vec3 SUN = normalize(vec3(.46, .25, -.86));
-const vec3 MOON = normalize(vec3(.27, .32, -1.));
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
   q += dot(q, q.yzx + 33.33);
@@ -43,7 +42,7 @@ vec3 air(vec3 d) {
   vec3 day = mix(vec3(.985, .885, .790), vec3(.560, .745, .885), smoothstep(-.02, .46, up));
   day = mix(day, vec3(1., .935, .79), .8 * pow(max(dot(d, SUN), 0.), 7.));
   vec3 night = mix(vec3(.105, .165, .270), vec3(.020, .034, .088), smoothstep(.0, .60, up));
-  night += vec3(.15, .18, .23) * pow(max(dot(d, MOON), 0.), 8.);
+  night += vec3(.15, .18, .23) * pow(max(dot(d, uMoon), 0.), 8.);
   return mix(night, day, uDay);
 }
 float haze(float far) { return 1. - exp(-max(far - 5., 0.) * mix(.019, .0225, uDay)); }
@@ -81,7 +80,7 @@ void main() {
   float straight = 1. - max(-d.y, 0.);
   vec3 deep = mix(vec3(.018, .040, .066), vec3(.30, .43, .43), uDay);
   vec3 water = mix(deep, sky, mix(.30, .93, pow(straight, 1.7)));
-  vec3 light = mix(MOON, SUN, step(.5, uDay));
+  vec3 light = mix(uMoon, SUN, step(.5, uDay));
   float glint = pow(max(dot(normalize(vec3(up.x, up.y * .55, up.z)), normalize(vec3(light.x, light.y * .55, light.z))), 0.), 90.);
   float tiny = noise(vec2(p.x * 11. + uTime * .7, p.y * 27. + uTime * .5)) - .5;
   float spark = smoothstep(.05, .55, r * .35 + fine_ * .8 + tiny * .75 + .12 * calm);
@@ -139,7 +138,7 @@ void main() {
   skin *= .50 + vTip.x * .62 + vTip.y * .16;
   vec3 d = normalize(vP - uCam);
   // the sun is low and ahead: it comes through the tips
-  float back = pow(max(dot(d, SUN), 0.), 3.) * vTip.x, moon = pow(max(dot(d, MOON), 0.), 3.) * vTip.x;
+  float back = pow(max(dot(d, SUN), 0.), 3.) * vTip.x, moon = pow(max(dot(d, uMoon), 0.), 3.) * vTip.x;
   vec3 day = vec3(1.06, .97, .80) + vec3(.62, .46, .20) * back;
   vec3 night = vec3(.17, .23, .32) + vec3(.26, .32, .38) * moon;
   gl_FragColor = done(skin * mix(night, day, uDay), vP);
@@ -233,7 +232,7 @@ void main() {
     thin = .5;
   } else skin = vec3(.05, .045, .04);
   float sun = max(dot(n, SUN), 0.), back = max(dot(-n, SUN), 0.) * thin, sky = n.y * .5 + .5;
-  float moon = max(dot(n, MOON), 0.) + max(dot(-n, MOON), 0.) * thin;
+  float moon = max(dot(n, uMoon), 0.) + max(dot(-n, uMoon), 0.) * thin;
   float edge = pow(1. - abs(dot(n, look)), 3.);
   vec3 day = mix(vec3(.58, .55, .46), vec3(.78, .84, .92), sky) + vec3(1.0, .80, .52) * (sun + back * .8);
   vec3 night = mix(vec3(.13, .165, .22), vec3(.27, .34, .48), sky) + vec3(.52, .60, .74) * moon;
@@ -275,8 +274,8 @@ void main() {
   float sunOff = length(d - SUN);
   c = mix(c, vec3(1., .975, .88), smoothstep(.052, .040, sunOff) * uDay * .95);
   c += vec3(.22, .15, .05) * exp(-sunOff * 6.) * uDay;
-  float off = length(d - MOON), face = smoothstep(.0525, .0500, off);
-  vec3 moon = vec3(.97, .95, .885) * (.90 + .12 * smoothstep(.35, .65, cloud((d.xy - MOON.xy) * 34. + 5.)));
+  float off = length(d - uMoon), face = smoothstep(.0525, .0500, off);
+  vec3 moon = vec3(.97, .95, .885) * (.90 + .12 * smoothstep(.35, .65, cloud((d.xy - uMoon.xy) * 34. + 5.)));
   c = mix(c, moon, face * (1. - uDay));
   c += vec3(.30, .35, .42) * exp(-off * 8.) * (1. - uDay) * (1. - face);
   float a = (1. - uOpen) * (1. - uGone);
