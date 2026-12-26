@@ -6,7 +6,11 @@
  *   Riverton High   dev_seed_riverton_admin      Carmen Ortiz, school admin: every class
  *                   dev_seed_riverton_teacher    Tom Alvarez: Period 2 (24 students), Period 5 (12)
  *                   dev_seed_riverton_teacher_2  Nadia Brooks: Junior Seminar (9), a long name (3)
+ *                   dev_seed_riverton_teacher_3  Omar Reyes: Morning Group (6), all missing one skill
+ *                   dev_seed_riverton_teacher_4  Ines Moreau: Period 7 (8), joined today, nothing practiced
  *                   After-school SAT             no teacher and no students yet
+ *   On Today: Period 5 shares a mistake on its homework, Period 2 has no single lesson and one
+ *   student who is slipping, the Morning Group has a lesson without homework.
  *   Oakdale         dev_seed_oakdale_teacher     Sam Whitfield, one class of 4: the wall between schools
  *   Newbridge       dev_seed_newbridge_admin     a new school with nothing in it
  *
@@ -89,6 +93,8 @@ const carmen = person("dev_seed_riverton_admin", "Carmen", "Ortiz", "tutor");
 const tom = person("dev_seed_riverton_teacher", "Tom", "Alvarez", "tutor");
 const nadia = person("dev_seed_riverton_teacher_2", "Nadia", "Brooks", "tutor");
 const sam = person("dev_seed_oakdale_teacher", "Sam", "Whitfield", "tutor");
+const omar = person("dev_seed_riverton_teacher_3", "Omar", "Reyes", "tutor");
+const ines = person("dev_seed_riverton_teacher_4", "Ines", "Moreau", "tutor");
 const joan = person("dev_seed_newbridge_admin", "Joan", "Pike", "tutor");
 
 const names = (list) =>
@@ -158,6 +164,24 @@ const longClass = students([
   "Christopher Alexander Montgomery-Wellington",
 ]);
 const oakdale = students(["Dana Oakes", "Eli Oakes", "Fern Oakes", "Gus Oakes"]);
+const morning = students([
+  "Anika Rao",
+  "Bruno Keller",
+  "Celia Vance",
+  "Dario Pinto",
+  "Ella Novak",
+  "Felix Grant",
+]);
+const period7 = students([
+  "Gwen Adler",
+  "Hugo Lam",
+  "Iris Bloom",
+  "Jonas Reid",
+  "Kira Stone",
+  "Luca Ferri",
+  "Maya Quist",
+  "Nils Berg",
+]);
 
 // ---- schools and classes -------------------------------------------------------------------------
 const RIVERTON = id(2, 1);
@@ -172,6 +196,8 @@ const members = [
   { school_id: RIVERTON, user_id: carmen.id, role: "admin" },
   { school_id: RIVERTON, user_id: tom.id, role: "teacher" },
   { school_id: RIVERTON, user_id: nadia.id, role: "teacher" },
+  { school_id: RIVERTON, user_id: omar.id, role: "teacher" },
+  { school_id: RIVERTON, user_id: ines.id, role: "teacher" },
   { school_id: OAKDALE, user_id: sam.id, role: "admin" },
   { school_id: NEWBRIDGE, user_id: joan.id, role: "admin" },
 ];
@@ -199,7 +225,9 @@ const LONG = cls(
 );
 const AFTER = cls(5, RIVERTON, null, "After-school SAT", "RVAFTR", []);
 const OAK = cls(6, OAKDALE, sam, "Oakdale Period 1", "QAKDP2", oakdale);
-const classes = [P2, P5, JS, LONG, AFTER, OAK];
+const MORNING = cls(7, RIVERTON, omar, "Morning Group", "RVMRNG", morning);
+const P7 = cls(8, RIVERTON, ines, "Period 7 SAT Prep", "RVP7QX", period7);
+const classes = [P2, P5, JS, LONG, AFTER, OAK, MORNING, P7];
 
 // ---- work ----------------------------------------------------------------------------------------
 const tags = await must(
@@ -326,6 +354,18 @@ for (const s of [...period2, ...period5, ...seminar, ...longClass, ...oakdale]) 
     set(s, SLOPE, 2, 0.3);
   }
 }
+// two weeks that slip: well done, then not
+const slipping = period2[4];
+for (const d of [8.5, 10, 12]) set(slipping, LINEAR, d, 1.2);
+for (const d of [1, 3, 5]) set(slipping, LINEAR, d, 0.45);
+// six who all miss one skill on their own, and one who has gone quiet
+morning.forEach((s, i) => {
+  profile.set(s.id, "steady");
+  if (i === 5) return set(s, SOLVE, 12, 0.8);
+  set(s, SOLVE, 4, 0.9);
+  set(s, SLOPE, 3, i < 4 ? 0.2 : 0.9);
+});
+period7.forEach((s) => profile.set(s.id, "new"));
 
 // ---- homework ------------------------------------------------------------------------------------
 const work = [];
@@ -366,7 +406,7 @@ period2.slice(9, 11).forEach((s) => set(s, LINEAR, 0.05, 0.6, { open: true }));
 assign(P2, 4, "full_length_test", null, "Full-length practice test", 2, 4);
 assign(P2, 5, "skill_practice", "rw-transitions-contrast", "Practice: Transitions: contrast", 1, 6);
 assign(P5, 6, "skill_practice", SLOPE, "Practice: Slope and rate of change", 6, 0);
-does(period5, 0.6, (s) => set(s, SLOPE, 0.1 + rnd() * 5, chance(s)));
+does(period5, 0.8, (s) => set(s, SLOPE, 0.1 + rnd() * 5, 0.3));
 assign(P5, 7, "skill_practice", MANY, "Practice: Number of solutions", 12, -5);
 does(period5, 1, (s) => set(s, MANY, 5 + rnd() * 6, chance(s)));
 assign(JS, 8, "skill_practice", LINEAR, "Practice: Linear functions", 4, 3);

@@ -215,3 +215,24 @@
     grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* ---- one question to teach with (BoardQuestion.tsx): the homework's own drawing, set large ---- */
+.teach {
+  --q: clamp(18px, 1.9vw, 34px);
+  --q-dot: clamp(32px, 3vw, 56px);
+  --q-letter: clamp(16px, 1.5vw, 26px);
+  --q-word: clamp(14px, 1.4vw, 24px);
+  display: grid;
+  flex: 1;
+  align-content: space-between;
+  justify-items: start;
+  gap: clamp(24px, 4vh, 48px);
+  min-width: 0;
+}
+
+.teach > :first-child {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  gap: clamp(16px, 3vh, 32px);
+}

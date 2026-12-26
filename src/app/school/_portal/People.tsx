@@ -21,20 +21,14 @@ export default function People({
   people,
   letters,
   openFirst = null,
-  inClass = false,
   first = 12,
-  byClass = false,
 }: {
   people: StudentCard[];
   letters: readonly string[];
   /** The seat a link opens (?student=). */
   openFirst?: string | null;
-  /** On the class's own page: the rows can be narrowed to one group. */
-  inClass?: boolean;
   /** How many are shown before the rest are asked for. */
   first?: number;
-  /** Students of several classes: each class's under its name. */
-  byClass?: boolean;
 }) {
   const still = useCalm();
   const [open, setOpen] = useState<string | null>(
@@ -72,7 +66,7 @@ export default function People({
   const rows = whole ? shown : shown.slice(0, first);
   return (
     <>
-      {inClass && groups.length > 1 && (
+      {groups.length > 1 && (
         <Tray
           label="Students shown"
           id="people-group"
@@ -87,20 +81,11 @@ export default function People({
       <ul className={p.list} ref={list}>
         {rows.map((x, i) => {
           const on = open === x.seatId;
-          // each group under its name: on the class's own page what they need, elsewhere their class
-          const of = inClass
-            ? at === "all"
-              ? needWord(x.need)
-              : null
-            : byClass
-              ? x.className
-              : null;
-          const prev = rows[i - 1];
-          const starts =
-            of && (!prev || (inClass ? prev.need !== x.need : prev.classId !== x.classId));
+          // each group under its name, when all of them are shown
+          const starts = at === "all" && rows[i - 1]?.need !== x.need;
           return (
             <Fragment key={x.seatId}>
-              {starts && <li className={p.group}>{of}</li>}
+              {starts && <li className={p.group}>{needWord(x.need)}</li>}
               <li
                 data-seat={x.seatId}
                 data-need={x.need}
@@ -132,12 +117,7 @@ export default function People({
                       exit={still ? undefined : { height: 0, opacity: 0 }}
                       transition={still ? STILL : OPEN}
                     >
-                      <StudentOpen
-                        x={x}
-                        letters={letters}
-                        inClass={inClass}
-                        onGone={() => setOpen(null)}
-                      />
+                      <StudentOpen x={x} letters={letters} onGone={() => setOpen(null)} />
                     </motion.div>
                   )}
                 </AnimatePresence>

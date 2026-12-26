@@ -12,7 +12,6 @@ import { removeStudent } from "../actions";
 import { Ask } from "./Ask";
 import { AssignButton } from "./AssignRoom";
 import { Days, Tries } from "./bits";
-import { QUIET } from "./btn";
 import { NudgeButton } from "./Nudge";
 import { Way } from "./Way";
 import p from "./people.module.css";
@@ -41,14 +40,11 @@ const STATE = { done: "Done", open: "Not yet", late: "Late" } as const;
 export function StudentOpen({
   x,
   letters,
-  inClass,
   onGone,
 }: {
   x: StudentCard;
   /** The seven days' first letters, today last. */
   letters: readonly string[];
-  /** On the class's own page: the student can be taken out of it here. Elsewhere, the way to it. */
-  inClass: boolean;
   onGone: () => void;
 }) {
   // the work still to do first, then the latest done
@@ -116,31 +112,25 @@ export function StudentOpen({
           hears={`Assign to ${x.firstName}`}
           start={{ classId: x.classId, skillId: x.stuck?.skillId, seatIds: [x.seatId] }}
         />
-        {inClass ? (
-          <Ask
-            title={`Remove ${x.firstName}?`}
-            yes="Remove"
-            no={`Keep ${x.firstName}`}
-            act={() => removeStudent({ seatId: x.seatId })}
-            after={onGone}
-            trigger={(ask) => (
-              <button
-                type="button"
-                className={`${s.minor} ${p.last}`}
-                data-tone="danger"
-                onClick={ask}
-              >
-                Remove
-              </button>
-            )}
-          >
-            {x.firstName} leaves {x.className} and its homework. Their practice stays theirs.
-          </Ask>
-        ) : (
-          <Way href={`/school/classes/${x.classId}?student=${x.seatId}`} className={QUIET}>
-            Open class
-          </Way>
-        )}
+        <Ask
+          title={`Remove ${x.firstName}?`}
+          yes="Remove"
+          no={`Keep ${x.firstName}`}
+          act={() => removeStudent({ seatId: x.seatId })}
+          after={onGone}
+          trigger={(ask) => (
+            <button
+              type="button"
+              className={`${s.minor} ${p.last}`}
+              data-tone="danger"
+              onClick={ask}
+            >
+              Remove
+            </button>
+          )}
+        >
+          {x.firstName} leaves {x.className} and its homework. Their practice stays theirs.
+        </Ask>
       </div>
     </div>
   );

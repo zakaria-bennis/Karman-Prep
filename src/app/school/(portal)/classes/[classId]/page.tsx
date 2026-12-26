@@ -100,7 +100,6 @@ export default async function ClassPage({
                 people={cardsFor(view, now)}
                 letters={weekDays(now).map(letterOf)}
                 openFirst={student ?? null}
-                inClass
                 first={30}
               />
             </div>

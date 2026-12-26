@@ -1,6 +1,6 @@
 # School portal, Today: one thing to teach (round 2, 2026-12-26)
 
-Made-up class, made-up questions. The page is `/dev/school?week=shared | spread | scattered | small | fresh`.
+Built as `/school` (2026-12-26). These pictures are the drawing: a made-up class, made-up questions.
 
 | Picture | What the teacher sees |
 | --- | --- |

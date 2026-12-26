@@ -104,7 +104,7 @@ li[data-open] > .question .stem > span {
 .prompt {
   max-width: 68ch;
   white-space: pre-line;
-  font-size: 16px;
+  font-size: var(--q, 16px);
   font-weight: 500;
   line-height: 1.55;
 }
@@ -117,14 +117,14 @@ li[data-open] > .question .stem > span {
 .choices li,
 .picks li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: var(--q-dot, 28px) minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
   min-height: 48px;
   padding: 8px 12px;
   border-radius: var(--r-lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 16px;
+  font-size: var(--q, 16px);
   font-weight: 500;
 }
 
@@ -136,11 +136,11 @@ li[data-open] > .question .stem > span {
 .choices i {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--q-dot, 28px);
+  height: var(--q-dot, 28px);
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font: 600 13px/1 var(--font-sans);
+  font: 600 var(--q-letter, 13px) / 1 var(--font-sans);
 }
 
 .choices li[data-right] {
@@ -153,11 +153,16 @@ li[data-open] > .question .stem > span {
   color: #0d241c;
 }
 
+/* the wrong choice many picked */
+.choices li[data-same] {
+  background: color-mix(in srgb, var(--down) 34%, transparent);
+}
+
 /* who picked it */
 .names {
   max-width: 34ch;
   color: var(--soft);
-  font-size: 13px;
+  font-size: var(--q-word, 13px);
   font-weight: 600;
   text-align: right;
 }
@@ -172,7 +177,7 @@ li[data-open] > .question .stem > span {
 
 @media (max-width: 699px) {
   .choices li {
-    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-columns: var(--q-dot, 28px) minmax(0, 1fr);
   }
 
   .names {
