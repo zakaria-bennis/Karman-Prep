@@ -85,8 +85,9 @@ def main():
     if len(sys.argv) > 4:
         from PIL import Image
 
-        up = gaussian_filter(every["ViewLayer.Denoising Normal.Z"].pixels.astype("f4"), 5)
-        flat = np.clip((up - 0.86) / 0.08, 0, 1) * (np.hypot(x, y) > 1)
+        ny, nz = (every[f"ViewLayer.Denoising Normal.{a}"].pixels.astype("f4") for a in "YZ")  # as the camera sees them: it looks down 11.5 degrees
+        up = gaussian_filter(0.98 * ny + 0.2 * nz, 9)
+        flat = np.clip((up - 0.66) / 0.16, 0, 1) * (np.hypot(x, y) > 1)
         Image.fromarray((gaussian_filter(flat, 6) * 255).astype("u1")).save(sys.argv[4])
     print("factor", np.percentile(factor, [2, 50, 98]).round(2))
 

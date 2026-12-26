@@ -6,6 +6,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 ${DESERT}
+const float START = 720.; // metres the clouds have gone when the page opens
 vec2 stir(vec2 at, float far) { return at; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, near = exact(at, share);
@@ -14,15 +15,18 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float reach = smoothFar(at);
   if (abs(reach - near) > near * .05) reach = near; // on an edge the mean lies between near and far
   vec2 p = ground(dir, reach, .3);
-  float cloud = shadows(p, 8.) * smoothstep(20., 160., reach);
-  light *= mix(vec3(1.), mix(vec3(1.10), vec3(.50, .55, .64), cloud), uLight);
+  // it starts where the great hill stands in the sun; far out on the plain the kept distances are too coarse for a shadow's edge
+  float cloud = shadows(p + vec2(windward() * -START, 0.), 8.) * smoothstep(20., 160., reach) * smoothstep(9000., 3000., reach);
+  light *= mix(vec3(1.), mix(vec3(1.12), vec3(.54, .575, .635), cloud), uLight);
   // after sunset nothing throws a shadow: what lights the land then are the clouds that still glow, and they go by
   light *= 1. + (1. - uLight) * (.13 - .36 * cloud);
   vec2 low = ground(dir, reach, 0.);
   float veil = running(vec2(low.x * windward(), low.y), reach) * mask(at) * smoothstep(60., 140., reach) * smoothstep(1500., 700., reach);
   light = drifting(light, veil * mix(.9, 1.3, uLight));
-  vec3 glow = mix(vec3(.150, .140, .165), vec3(.44, .51, .63), uLight);
-  light = airlight(light, dir, reach, mix(52000., 70000., uLight), glow);
+  // the page's camera makes much of pale lilac: under the sun the clay is a little grayer than that
+  light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(1.04, 1., .95), .15 * uLight);
+  vec3 glow = mix(vec3(.150, .140, .165), vec3(.47, .50, .56), uLight);
+  light = airlight(light, dir, reach, mix(80000., 130000., uLight), glow);
   return mix(own, light, share);
 }
 `;
