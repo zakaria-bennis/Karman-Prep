@@ -66,7 +66,8 @@ export interface RawRefund {
   reason: string | null;
 }
 
-export type ChargeKind = "renewal" | "one_time" | "deposit" | "installment" | "booked";
+/** "first" is a subscription's first payment, a new sale; "renewal" is each one after it. */
+export type ChargeKind = "first" | "renewal" | "one_time" | "deposit" | "installment" | "booked";
 
 export interface Charge {
   at: number;
@@ -121,7 +122,7 @@ export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
       planId: sub.planId,
       family: sub.planId,
       userId: sub.userId,
-      kind: "renewal",
+      kind: k === 0 ? "first" : "renewal",
     });
   }
   if (UNPAID_NOW.has(sub.status) && out.length > 1) out.pop();
