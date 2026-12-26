@@ -8,27 +8,26 @@ import { loadPlate } from "@/lib/places/plate";
 /** The low clouds, the farthest first: metres to the right at the start, metres ahead, size (1: 1500 m of picture), which of the
  *  eight in front.webp. They stand in loose flocks, as over real shores, and leave the river's fork open. */
 const FLOCK: [number, number, number, number][] = [
-  [-29000, 72000, 4.2, 3],
-  [-17000, 69000, 3.4, 0],
-  [-6500, 66000, 3.8, 5],
-  [12500, 64000, 4.0, 2],
-  [27500, 61000, 3.6, 6],
-  [-23500, 54000, 3.4, 7],
-  [-19800, 50500, 2.5, 1],
-  [4200, 49500, 2.4, 4],
-  [17200, 47000, 3.5, 0],
-  [21000, 44500, 2.3, 5],
-  [-16800, 38000, 2.7, 6],
-  [-13900, 36000, 1.7, 3],
-  [15300, 34000, 2.6, 1],
-  [-2600, 33000, 1.5, 2],
-  [11700, 27500, 2.3, 4],
-  [13400, 25600, 1.4, 7],
-  [-12100, 25000, 2.1, 0],
-  [-9900, 23200, 1.2, 5],
-  [7900, 16800, 1.7, 3],
-  [9300, 15600, 1.0, 6],
-  [-6900, 13600, 1.5, 2],
+  [21000, 88000, 3.6, 4],
+  [27500, 86000, 4.6, 2],
+  [34500, 83000, 3.4, 5],
+  [-38000, 80000, 4.0, 0],
+  [-31500, 78000, 2.6, 6],
+  [16500, 70000, 2.0, 7],
+  [24000, 66000, 3.6, 3],
+  [29500, 62000, 2.2, 1],
+  [-25500, 58000, 3.0, 5],
+  [-21000, 54500, 1.7, 7],
+  [-23500, 50000, 2.4, 2],
+  [19800, 45500, 3.1, 0],
+  [15200, 43000, 1.3, 4],
+  [17800, 37500, 1.9, 6],
+  [-15400, 35500, 2.1, 3],
+  [-5200, 31500, 1.1, 1],
+  [12900, 26500, 2.2, 4],
+  [-9200, 21500, 1.3, 7],
+  [8100, 17000, 1.6, 0],
+  [6900, 15200, 0.8, 6],
   [-5300, 11300, 1.0, 7],
   [4350, 9900, 1.1, 1],
 ];
@@ -59,6 +58,12 @@ float shaded(vec2 p) {
   }
   return dark;
 }
+/** The softer shade of clouds that stand far higher than the camera and go twice as fast, 0 to 1. */
+float veiled(vec2 p) {
+  vec2 gone = vec2(DOWNWIND * 16. * uTime, 3. * uTime);
+  float v = noise((p - gone) / vec2(15000., 11000.)) * .5 + noise((p - gone * 1.1) / vec2(6100., 4700.) + .3) * .32 + noise((p - gone * 1.2) / vec2(2500., 2100.) + .7) * .18;
+  return smoothstep(.40, .62, v);
+}
 /** Low clouds over what lies behind them. */
 vec3 sailing(vec3 behind, vec3 dir, vec3 air) {
   vec3 eye = uCam + vec3(0., 0., uEye);
@@ -74,8 +79,9 @@ vec3 sailing(vec3 behind, vec3 dir, vec3 air) {
     if (cover < .004) continue;
     vec3 a = texture(uFront, tile).rgb, b = texture(uFront, tile + vec2(0., 1. / 3.)).rgb;
     a = mix(a, vec3(dot(a, vec3(.3, .4, .3))) * vec3(.98, 1., 1.03), .75); // the camera makes much of the sun's little yellow
-    vec3 cloud = mix(b * b * 3. * .5, a * a * 3. * .92, uLight);
-    behind = mix(behind, airlight(cloud, dir, length(to) * .42, 90000., air), cover);
+    vec3 cloud = mix(mix(b * b, vec3(dot(b * b, vec3(.3, .5, .2))), .3) * 3. * .5, a * a * 3. * .92, uLight);
+    cloud = airlight(cloud, dir, length(to) * .42, 140000., mix(air, vec3(.82, .87, .92), uLight));
+    behind = mix(behind, cloud, cover);
   }
   return behind;
 }
@@ -91,9 +97,16 @@ float streaks(vec2 p, vec2 way) {
   }
   return sum;
 }
-vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+/** An evening one can read by: what glows is held back, and keeps its colour. */
+vec3 held(vec3 light) { return light / (1. + (1. - uLight) * 1.1 * dot(light, vec3(.3, .5, .2))); }
+vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 air = mix(vec3(.30, .17, .13), vec3(.50, .56, .59), uLight);
-  if (isSky(far) > .5) return dir.z < .01 ? sailing(light, dir, air) : light;
+  // where sea and sky meet, 226 km off, both are lost in the same bright air: no camera sees a line there
+  vec3 low = mix(vec3(.70, .40, .17), vec3(.80, .86, .88), uLight);
+  if (isSky(far) > .5) {
+    light = mix(light, low, exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .92);
+    return dir.z < .01 ? sailing(light, dir, air) : light;
+  }
   float way = reach(dir);
   vec2 p = dir.xy * way + uCam.xy;
   float wet = mask(at), near = smoothstep(34000., 9000., way);
@@ -101,27 +114,34 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec2 run = texture(uMirror, at).gb * 2. - 1.;
     light *= 1. + wet * near * streaks(p, run) * mix(.6, .9, uLight);
     // breaths of wind go over the water: ruffled it shows less of the sky, smooth it shines
-    vec2 gone = vec2(DOWNWIND * 5. * uTime, 1.4 * uTime);
-    float breath = noise((p - gone) / vec2(9000., 5200.)) * .55 + noise((p - gone * 1.15) / vec2(3300., 1900.)) * .45 - .5;
-    light *= 1. + wet * mix(1.0, .55, uLight) * breath * smoothstep(60000., 12000., way);
+    vec2 gone = vec2(DOWNWIND * 6. * uTime, 2. * uTime);
+    float breath = noise((p - gone) / vec2(9000., 6400.)) * .32 + noise((p - gone * 1.15) / vec2(3300., 2500.)) * .32 + noise((p - gone * 1.3) / vec2(1500., 1150.)) * .36 - .5;
+    light *= 1. + wet * mix(2.1, .8, uLight) * breath * smoothstep(90000., 16000., way);
+    light = mix(light, max(mix(vec3(dot(light, vec3(.3, .5, .2))), light, 1.25), 0.), wet * (1. - uLight));
     // glitter: under the sun alone, 9 degrees left of the middle
     float off = degrees(atan(dir.x, dir.y)) + 9., path = exp(-off * off / 60.) * (1. - uLight) * wet;
     if (path > .02) {
       // single waves, far finer than a dot: only their coming and going shows
       vec2 cell = floor(gl_FragCoord.xy / 1.6);
       float one = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5), two = fract(one * 91.7);
-      light *= 1. + path * near * (smoothstep(.55, 1., sin(uTime * (.8 + one * 1.4) + two * 6.283)) * .30 - .06);
+      light *= 1. + path * near * (smoothstep(.55, 1., sin(uTime * (.8 + one * 1.4) + two * 6.283)) * .15 - .03);
     }
   }
   // after the sun the land keeps little of its red: what lights it is the blue overhead
   light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.86, .92, 1.04), (1. - uLight) * (1. - wet) * .5);
+  light *= 1.09 - mix(.30, .37, uLight) * veiled(p) * smoothstep(120000., 40000., way);
   if (uLight > 0.) light *= 1. - uLight * .58 * shaded(p) * smoothstep(90000., 40000., way);
   // most of the air lies below 2000 m: the look down passes through less of it than the way is long
   // and the bay is green with the earth in it, however blue the sky it mirrors
-  light *= mix(vec3(1.), vec3(.92, 1.03, .85), uLight * wet * smoothstep(-.01, .04, light.b - light.r));
+  float red = smoothstep(.0, .10, light.r - light.g), green = smoothstep(-.01, .04, light.b - light.r);
+  vec3 earth = mix(light, vec3(dot(light, vec3(.3, .5, .2))), mix(.10, .24, red)) * mix(vec3(.90, .93, .70), vec3(.80, .75, .66), red); // rust, no orange
+  vec3 bay = mix(light, vec3(dot(light, vec3(.3, .5, .2))), .22) * vec3(.94, 1.01, .88);
+  light = mix(light, mix(earth, bay, green), uLight * wet);
   light = airlight(light, dir, way * .42, 140000., air);
+  light = mix(light, low, smoothstep(75000., 226000., way) * .92);
   return sailing(light, dir, air);
 }
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) { return held(seen(light, at, dir, far)); }
 `;
 
 export const load = loadPlate("red-delta", { shader, drift: [70, 45, 16] });

@@ -31,11 +31,32 @@ every = channels(source)
 p = where(every)
 land = np.abs(p).sum(-1) > 1e-3
 if what == "land":
+    # the ground was laid a hair too narrow for the picture's lowest corners: they take what lies beside them
+    light = next(v for k, v in every.items() if "Combined" in k).astype("f4")[..., :3].copy()
+    for r in range(land.shape[0] // 2, land.shape[0]):
+        on = np.flatnonzero(land[r])
+        if len(on) < land.shape[1]:
+            first, last = on[0] + 4, on[-1] - 4
+            for side, take in ((slice(0, first), 2 * first - np.arange(first)), (slice(last, None), 2 * last - np.arange(last, land.shape[1]))):
+                light[r, side], p[r, side] = light[r, take], p[r, take]
+    land = np.abs(p).sum(-1) > 1e-3
     way = p - [0, 0, EYE]
     size = np.linalg.norm(way, axis=-1, keepdims=True)
+    true = p[..., 1].copy()
     p = np.where(land[..., None], way * np.minimum(1, LAST / np.maximum(size, 1)) + [0, 0, EYE], 0).astype("f4")
-    light = next(v for k, v in every.items() if "Combined" in k).astype("f4")
-    keep = {"Combined": np.ascontiguousarray(light[..., :3])}
+    # far out at sea the satellite had thin cloud, and what is left of its edges reads as land: dark slashes on the water
+    y = true
+    glow = np.log(light @ np.array((0.3, 0.5, 0.2), "f4") + 1e-4)
+    level = cv2.GaussianBlur(cv2.medianBlur(glow, 5), (0, 0), 70, sigmaY=2.5)
+    dark = ((glow < level - 0.13) & land & (y > 62000)).astype("u1")
+    _, spots, about, _ = cv2.connectedComponentsWithStats(dark)
+    small = (about[spots, cv2.CC_STAT_AREA] < 2500) & (about[spots, cv2.CC_STAT_AREA] > 12) & (spots > 0)  # a headland is larger
+    spot = cv2.dilate(small.astype("f4"), np.ones((7, 15)))
+    clean = ((spot == 0) & land).astype("f4")
+    around = cv2.GaussianBlur(light * clean[..., None], (0, 0), 40, sigmaY=4) / np.maximum(cv2.GaussianBlur(clean, (0, 0), 40, sigmaY=4), 1e-3)[..., None]
+    light += (around - light) * cv2.GaussianBlur(spot, (0, 0), 2)[..., None]
+    print("mended", round(float(spot.mean()), 4))
+    keep = {"Combined": np.ascontiguousarray(light)}
     keep |= {"Position." + a: np.ascontiguousarray(p[..., k]) for k, a in enumerate("XYZ")}
     OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.ZIP_COMPRESSION}, keep).write(out[0])
     sys.exit()
