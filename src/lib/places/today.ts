@@ -47,6 +47,7 @@ export const PLACE_NAMES = [
   "green-hills",
   "black-sand",
   "bluebell-wood",
+  "chalk-desert",
   "fjord",
   "white-beach",
   "dragon-trees",

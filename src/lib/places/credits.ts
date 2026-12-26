@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, Puglia, Mount Fuji, Bolivia, South Africa, Kilimanjaro, Queensland, Socotra and western Washington",
+    land: "Serbia, Puglia, Mount Fuji, Bolivia, South Africa, Kilimanjaro, Queensland, Socotra, Egypt and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -259,6 +259,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Betsiboka, Madagascar. The trees are made in code",
     survey: "glo30",
     also: ["sentinel"],
+  },
+  "chalk-desert": {
+    name: "The white chalk desert",
+    where:
+      "The White Desert near Farafra, Egypt. The rocks are our own, on the true edge of the land",
+    survey: "srtm",
   },
   "dragon-trees": {
     name: "The dragon trees",
