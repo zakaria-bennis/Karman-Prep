@@ -17,6 +17,7 @@ peach and lilac. In the evening a rose and blue dusk with a candle lit in a lant
 
 - Files: 1.56 MB in all (5.5), one visit 1.26 MB on a laptop (2.6), .59 on a phone (1.6).
 - The blind scores are from before the last mends in `scene.ts`, which were made because of them. By the rule of one round it was not judged again.
+- Types, lint (0 errors), format, file sizes and the site build pass. The whole test set passes (16,084), the 283 of the places again on the final files.
 - The judges could see the repository's CLAUDE.md, which says that we draw our own places; one of them said so.
 
 ## What the four judges named, and what was done
