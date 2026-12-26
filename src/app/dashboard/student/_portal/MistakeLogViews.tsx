@@ -41,6 +41,7 @@ import { questionOf } from "./mistakeExplained";
 import { useGenerated } from "./play/useGenerated";
 import { Check, Fixed } from "./MistakeLogFix";
 import { useStill } from "@/lib/painting/useStill";
+import { gradedNote } from "@/lib/quiz/answer-box";
 import kit from "@/components/portal-kit/kit.module.css";
 
 export const dayName = (student: Student, day: number) =>
@@ -471,6 +472,8 @@ export function QuestionView({
 }) {
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
+  // the math was right and only the typing cost the point (answer-box.ts)
+  const typedNote = sample.typed && gradedNote(sample.typed.given, sample.typed.correct, q.right);
   const drawn = useDrawnChoices(sample.figure);
   // a math question looks as it does in the quiz: equations whole, division stacked
   const math = q.found.section === "Math";
@@ -601,6 +604,7 @@ export function QuestionView({
               )}
             </ol>
           )}
+          {typedNote && <p className={styles.typedNote}>{typedNote}</p>}
           {drawn.grid ? (
             <FigureChoices
               choices={drawn.choices}
