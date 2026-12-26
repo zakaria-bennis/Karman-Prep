@@ -54,7 +54,7 @@ import { LEVELS as LEVEL_NAMES } from "./skills72";
 import type { OpenSkill } from "./SkillPage";
 import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
-import { useEntryAsk } from "./Entry";
+import { useEntryAsk } from "./entryAsk";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";

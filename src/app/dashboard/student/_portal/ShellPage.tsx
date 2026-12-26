@@ -22,9 +22,9 @@ import { Heading } from "./Heading";
 import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
 import { STATS, type StatKey } from "./progressStats";
-import SkillPage, { type OpenSkill } from "./SkillPage";
+import type { OpenSkill } from "./SkillPage";
 import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
-import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings } from "./lazyTabs";
+import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, SkillPage } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
 import { TabSkeleton } from "./TabSkeleton";
@@ -219,7 +219,9 @@ export const ShellPage = memo(function ShellPage({
             {study ? (
               <StudyPage study={study} />
             ) : skill ? (
-              <SkillPage skill={skill} />
+              <Suspense fallback={<TabSkeleton tab="library" />}>
+                <SkillPage skill={skill} />
+              </Suspense>
             ) : section && openLevel >= 0 ? (
               <LevelPage
                 section={section}

@@ -4,12 +4,12 @@
 // student's first welcome (Welcome.tsx) and, after it, a Cohort or Private student's way in
 // (Entry.tsx: the score report or the placement exam). And, after a reload, the activity the student
 // was in (play/ResumeIfKept.tsx); and what the portal says when something did not go through (Said.tsx).
-import Entry from "./Entry";
+import { Suspense } from "react";
+import { Entry, Welcome } from "./lazyTabs";
 import { ResumeIfKept } from "./play/ResumeIfKept";
 import { usePortalData } from "./portalData";
 import Said from "./Said";
 import Upgrade from "./Upgrade";
-import Welcome from "./Welcome";
 
 export function ShellOverlays({
   welcome,
@@ -36,8 +36,10 @@ export function ShellOverlays({
       <Upgrade />
       <Said still={still} />
       {real && <ResumeIfKept />}
-      {welcome && <Welcome paid={paid} onDone={onWelcomed} />}
-      {asking && entry && <Entry entry={entry} onDone={onEntered} />}
+      <Suspense>
+        {welcome && <Welcome paid={paid} onDone={onWelcomed} />}
+        {asking && entry && <Entry entry={entry} onDone={onEntered} />}
+      </Suspense>
     </>
   );
 }
