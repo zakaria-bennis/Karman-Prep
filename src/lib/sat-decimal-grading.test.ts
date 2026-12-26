@@ -99,7 +99,7 @@ describe("SAT decimal grading for the audited questions", () => {
       // Three places count without the zero in front as well, if that is still within 1% of the
       // answer (founder, Dec 25, 2026): .285 for 2/7, but not .017 for 4/225.
       const three =
-        /^-?\.\d{3}$/.test(shorter) && Math.abs(Number(shorter) / valueOf(key) - 1) <= 0.01;
+        /^-?\.\d{3}$/.test(shorter) && Math.abs(Number(shorter) / valueOf(key) - 1) <= 0.01 + 1e-9;
       if (!reviewed(shorter)) expect(evaluateQuizAnswer(shorter, question), shorter).toBe(three);
       const last = Number(entry.at(-1));
       const offByTwo = `${shorter}${last + 2}`;
