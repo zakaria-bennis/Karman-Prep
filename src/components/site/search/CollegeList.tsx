@@ -11,6 +11,7 @@ import {
   findColleges,
   goalFor,
   placeOf,
+  searchNote,
   STATES,
 } from "@/lib/marketing/search/college-scores";
 import { RowPlan, ScoreAsk, useScore } from "./ScoreAsk";
@@ -23,6 +24,7 @@ export default function CollegeList() {
   const [chosen, setChosen] = useState<number | null>(null);
   const looked = useDeferredValue(query);
   const list = useMemo(() => findColleges(looked, where), [looked, where]);
+  const note = useMemo(() => searchNote(looked, where), [looked, where]);
   const place = placeOf(score, list);
   const college = COLLEGES.find((c) => c.id === chosen);
 
@@ -80,6 +82,7 @@ export default function CollegeList() {
             </select>
           </label>
         </div>
+        <div aria-live="polite">{note ? <p className="spc-none">{note}</p> : null}</div>
         <div className="spc-rows" ref={box}>
           {list.length ? (
             <table>
@@ -122,9 +125,7 @@ export default function CollegeList() {
                 {place === list.length && mark}
               </tbody>
             </table>
-          ) : (
-            <p className="spc-none">{W.none}</p>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 // The words every country page shares, in each language it is written in. What is particular to one country
 // is in its own file beside this one.
-import { nextGoal, reachOf, usd, whoIs, type Field, type Program } from "../programs";
+import { nextGoal, pointsTo, reachOf, usd, whoIs, type Field, type Program } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import { AR } from "./words.ar";
 import { BN } from "./words.bn";
@@ -62,7 +62,7 @@ const EN = {
     const goal = nextGoal(p, score);
     const who = whoIs(p, p.name);
     if (score < reachOf(p)) {
-      const gap = reachOf(p) - score;
+      const gap = pointsTo(reachOf(p), score);
       return p.range
         ? `${who}: ${gap} points to the start of its range.`
         : `${who}: ${gap} points to go.`;
@@ -180,7 +180,7 @@ const FR: typeof EN = {
     const goal = nextGoal(p, score);
     const who = whoIs(p, FR.programNames[p.name] ?? p.name);
     if (score < reachOf(p)) {
-      const gap = reachOf(p) - score;
+      const gap = pointsTo(reachOf(p), score);
       return p.range
         ? `${who} : encore ${gap} points pour entrer dans sa fourchette.`
         : `${who} : encore ${gap} points.`;
