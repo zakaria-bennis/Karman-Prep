@@ -259,7 +259,8 @@ export function face(p: Pose, swing: Swing = [0, 0]): Parts {
     cx: n(mx),
     cy: n(my + o * 1.02),
     rx: n(w * 0.62),
-    ry: n(o * 0.36),
+    // never under zero: while his mouth closes it can pass a little beyond shut, and a browser calls that an error
+    ry: n(Math.max(0, o * 0.36)),
     opacity: parted,
   };
   const [dx, dy0] = at([28, -43, 0]);

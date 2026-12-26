@@ -41,6 +41,9 @@ afterEach(() => {
 
 it("there are sixteen", () => expect(ALL).toHaveLength(16));
 
+it("his tongue lies flat when his mouth closes a little past shut", () =>
+  expect(face({ ...REST, mouthOpen: -0.4 }).tongue.ry).toBe(0));
+
 describe.each(ALL)("%s", (feeling) => {
   it("starts at his everyday face and comes back to it", () => {
     expect(poseAt(feeling, 0)).toEqual(REST);
@@ -52,6 +55,11 @@ describe.each(ALL)("%s", (feeling) => {
   it("is always a face that can be drawn", () => {
     for (let t = 0; t < lasts(feeling); t += 0.05)
       expect(JSON.stringify(face(poseAt(feeling, t))), `at ${t}`).not.toMatch(/NaN|Infinity|null/);
+  });
+
+  it("never gives his tongue a height under zero, which a browser reports as an error", () => {
+    for (let t = 0; t < lasts(feeling); t += 0.05)
+      expect(Number(face(poseAt(feeling, t)).tongue.ry), `at ${t}`).toBeGreaterThanOrEqual(0);
   });
 
   it("never lets an ear come off his head", () => {
