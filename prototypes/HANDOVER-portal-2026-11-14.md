@@ -1117,8 +1117,8 @@ He is especially worried about pictures, because most students are under 18.
 wave. In: a robot, a nervous face, a scared face, a cool face, a cross (drawn in stroke by stroke). The
 tick bursts confetti; the target has a real arrow that flies in and quivers. Class chat faces are 28 px
 again (the fan-out had left them shrunk). The message box's focus ring is drawn inside it; Enter sends,
-and a question can be sent with no words. The warning is frosted glass with Karman frowning and wagging
-a finger (`ChatScold.tsx`). **Next, by his word: the real moderation.**
+and a question can be sent with no words. The warning is frosted glass with Karman frowning and shaking
+his head (the stern feeling, `components/portal/karman`). **Next, by his word: the real moderation.**
 
 ## Live chat moderation: first changes (2026-11-16). NOT live until merged.
 

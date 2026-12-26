@@ -43,7 +43,7 @@ import {
   useAskedTask,
 } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
-import { arrive, finish, useClock } from "./homeworkMotion";
+import { arrive, finish, useClock, useLate } from "./homeworkMotion";
 import { useTourOver } from "./tour/tourStore";
 import {
   CLASS,
@@ -347,6 +347,8 @@ export default function Homework({
   const all = count.all + things;
   const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
   const left = all - done;
+  // the day's work is done and it is late: Karman is ready for bed
+  const sleepy = useLate(now) && day.from === 0 && all > 0 && left === 0;
   const leftToday =
     todaysWork.filter((w) => w.state !== "done").length +
     (dailyDone ? 0 : 1) +
@@ -502,7 +504,12 @@ export default function Homework({
                 transform="rotate(-90 84 84)"
               />
             </svg>
-            <Buddy size={104} cheer={cheer} />
+            <Buddy
+              size={104}
+              cheer={cheer}
+              feeling={sleepy ? "sleepy" : undefined}
+              wait={cheer ? 1.8 : 0.8}
+            />
           </div>
           <Ticker lines={lines} />
           {/* the plan already leads with what the last exam cost them */}
