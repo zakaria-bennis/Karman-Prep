@@ -74,7 +74,7 @@ export const nextScore = (score: number) =>
 export const GEORGIA_PAGE = {
   title: "What an SAT score is worth in Georgia | Karman Prep",
   description:
-    "Georgia turns your GPA and SAT score into one number, the Freshman Index. See yours, the score you need with your GPA, and the ranges at UGA and Georgia Tech.",
+    "Georgia turns your GPA and SAT score into one Freshman Index number. See yours, and the SAT score you need at four universities with your GPA.",
   headline: "What your SAT score is worth in Georgia",
   lede: "Georgia's public universities turn your GPA and your SAT score into one number, the Freshman Index. 100 more points on the SAT raise it as much as 0.2 on your GPA.",
   index: {
