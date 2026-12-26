@@ -21,12 +21,12 @@ it("the bill follows the score and the grades", () => {
   render(<WestVirginia />);
   slide("1000");
   fireEvent.click(screen.getByLabelText("3.0"));
-  expect(lines()).toEqual(["$0", "$2,500", "About $9,000"]);
+  expect(lines()).toEqual(["$0", "$2,500", "At least $10,200"]);
   slide("1080");
-  expect(lines()).toEqual(["$5,500", "$2,500", "About $3,500"]);
+  expect(lines()).toEqual(["$5,500", "$2,500", "At least $4,700"]);
   slide("1360");
   fireEvent.click(screen.getByLabelText("3.8+"));
-  expect(lines()).toEqual(["$5,500", "$6,000", "About $0"]);
+  expect(lines()).toEqual(["$5,500", "$6,000", "At least $1,200"]);
 });
 
 it("the next score that pays more goes to the plan-finder as the goal", () => {
