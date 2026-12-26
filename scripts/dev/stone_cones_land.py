@@ -137,7 +137,7 @@ class Cones:
     """Crowds of them. No two have one outline: each has its own lobes, lean, waist and foot, and is broken by a few flat faces."""
 
     def __init__(self, seed):
-        self.r = np.random.default_rng(seed)
+        self.seed = seed
 
     def one(self, z, X, Y, u, lines, cx, cy, tall, wide, contact, sharp):
         """Raises one cone out of the grid `z`. contact: how far up it the harder rock begins (0 to 1)."""
@@ -156,6 +156,9 @@ class Cones:
         way = np.arctan2(q, p)
         lobes = sum(r.uniform(0.02, 0.17) / k**0.45 * np.cos(k * way + r.uniform(0, math.tau)) for k in (1, 2, 3, 4, 5, 7, 9))
         out = np.hypot(p, q) / (wide * (1 + lobes))
+        # rain has run down it: narrow flutes, deeper toward the foot, no two alike
+        flutes = sum(r.uniform(0.3, 1.0) * np.abs(np.sin(k * way / 2 + r.uniform(0, math.tau) + 0.5 * np.sin(3 * way + r.uniform(0, math.tau)))) for k in r.integers(7, 27, 3)) / 3
+        out = out * (1 + r.uniform(0.05, 0.22) * (0.6 - flutes) * np.clip(out, 0, 1))
         # its outline from the top down: how wide it is at each height. A blunt or a sharp tip, a belly, often a waist where the rocks meet, a flaring foot
         tip = r.uniform(0.03, 0.10) if sharp else r.uniform(0.14, 0.38)
         waist = contact + r.uniform(-0.03, 0.03)
@@ -182,7 +185,8 @@ class Cones:
         self.foot = z.copy()
         if not hasattr(self, "stands"):
             self.stands = np.zeros(z.shape, "f4")
-        for s in spots:
+        for k, s in enumerate(spots):
+            self.r = np.random.default_rng([self.seed, int(s[0] * 10) % 99991, int(s[1] * 10)])  # the same cone at the same spot, however fine the drawing
             self.one(z, X, Y, u, lines, *s)
         return z
 

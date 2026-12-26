@@ -86,10 +86,13 @@ def stand(cx, cy, tall, wide):
     spots.append((cx, cy, tall, wide, float(begins), rng.uniform() < 0.55))
 
 
-for i in rng.permutation(len(gx)):
-    if rng.uniform() > close[i] * 0.16:
+order, luck = rng.permutation(len(gx)), rng.uniform(size=len(gx))
+steady = rng
+for i in order:
+    rng = np.random.default_rng([12, int(i)])  # each spot has its own luck, however fine the drawing
+    if luck[i] > close[i] * 0.16:
         continue
-    tall = float(np.clip(rng.lognormal(math.log(16.0), 0.42), 5, 33)) * (0.72 + 0.4 * float(np.clip(herd[i], 0, 1.3)))
+    tall = float(np.clip(rng.lognormal(math.log(15.0), 0.55), 5, 36)) * (0.72 + 0.4 * float(np.clip(herd[i], 0, 1.3)))
     wide = tall * float(rng.uniform(0.24, 0.44))
     if any((gx[i] - a) ** 2 + (gy[i] - b) ** 2 < (1.25 * (wide + w)) ** 2 for a, b, w in taken):
         continue
@@ -100,7 +103,10 @@ for i in rng.permutation(len(gx)):
     for k in range(int(rng.choice([0, 1, 2, 3, 5], p=[0.30, 0.28, 0.21, 0.14, 0.07]))):
         away = wide * rng.uniform(0.7, 1.5) * (1 + 0.45 * k) * rng.choice([-1, 1])
         less = float(rng.uniform(0.38, 0.95))
+        if tall * less < 5:
+            continue
         stand(gx[i] + away * math.cos(row_way) + rng.normal(0, 0.25) * wide, gy[i] + away * math.sin(row_way) + rng.normal(0, 0.25) * wide, tall * less, wide * less ** 0.6 * float(rng.uniform(0.7, 1.15)))
+rng = steady
 print("cones", len(spots), flush=True)
 z = crowd.crowd(z.astype("f4"), X, Y, u, lines, spots)
 gx, gy = m.places(1600, 4200, 17.0, HALF, 10)  # and along the true ravines, farther off
@@ -124,12 +130,13 @@ cutaway = start - z
 print("land ready", round(time.time() - begun), "s", flush=True)
 
 # ---- as the camera sees it
+z = z + (gaussian_filter(z, 0.85) - z) * smooth(0.8, 1.8, np.hypot(np.gradient(z, axis=0) / np.gradient(Y, axis=0), np.gradient(z, axis=1) / np.gradient(X, axis=1)))  # no saw teeth where a face steps from one line of sight to the next
 at = tuff.stretched(z, lines, u, EYE, int(5200 * fine), int(2300 * fine))
 rd = lambda f, o=1: tuff.read(np.asarray(f, "f4"), at, o)  # noqa: E731
-x, y, zz = rd(X), rd(Y), rd(z, 3)
+x, y, zz = rd(X), rd(Y), rd(z)
 smoothed = gaussian_filter(z, 1.2 * fine + 0.4)
 slope = rd(np.hypot(np.gradient(smoothed, axis=0) / np.gradient(Y, axis=0), np.gradient(smoothed, axis=1) / np.gradient(X, axis=1)))
-top = rd(smooth(-0.6, 0.6, z - contact))
+top = smooth(-0.7, 0.7, zz - rd(contact) + 0.9 * rough(x, y, 7, 73, 3, 0.7))  # read here, on the fine points: from the coarse ones the border came out as a comb
 lay = zz - rd(contact) + rd(gone) * 0
 wet = rd(np.log10(np.maximum(flow, 1)))
 stand = rd(stands)
@@ -137,16 +144,42 @@ flat = smooth(0.62, 0.34, slope) * (1 - 0.8 * stand)
 # what grows: grass on what is level and gentle, never on the pale rock itself; paths and the stream bed stay bare
 lush = flat * smooth(-0.75, 0.15, rough(x, y, 55, 71, 4, 0.7) + 0.5 * smooth(1.5, 3.5, wet))
 c_true = seen(x, y).astype("f4")
-p = np.stack([x, y, zz], -1)
+p = np.stack([x, y, zz - rd(gone)], -1)
 n = h.facing(p)
 n[np.linalg.norm(n, axis=-1) < 0.5] = (0, 0, 1)  # two points on one spot face nowhere
 # scanned rock stands out of it: the harder rock is pitted and broken, the soft one hardly
 hold = np.clip(smooth(0.5, 1.3, slope) + stand, 0, 1)
 size = np.clip(y / 420, 0.7, 3.0)  # a far cone shows only its larger pieces
-crag = (h.laid(h.relief("rock_face_03"), p, n, 31.0) * 1.5 + h.laid(h.relief("rock_boulder_dry"), p, n, 11.0) * 0.55) * (0.25 + 0.75 * top) * hold * size
+crag = (h.laid(h.relief("rock_face_03"), p, n, 31.0) * 1.5 + h.laid(h.relief("rock_boulder_dry"), p, n, 11.0) * 0.55) * (0.45 + 0.55 * top) * hold * size
 ledge = np.interp((zz - rd(contact) + 0.8 * rough(x, y, 40, 75, 2)) % 37, np.arange(0, 37.5, 0.75), gaussian_filter(np.random.default_rng(11).normal(size=50), 0.7, mode="wrap"))
 crag = crag + 0.34 * ledge * hold * smooth(0.0, 1.0, rough(x, y, 80, 77, 2)) * size  # beds that stand out or back
 p = p + n * (crag * smooth(5200, 2600, y))[..., None].astype("f4")
+
+# people have lived in these cones: a few doors and windows, cut into the rock long ago, a dovecote's row under a tip
+hole, warm, lamps = np.zeros(x.shape, "f4"), np.zeros(x.shape, "f4"), []
+fit = np.argwhere((stand > 0.95) & (slope > 1.9) & (y > 260) & (y < 1500) & (n[..., 1] < -0.45) & (zz - rd(real) > 3))
+dice = np.random.default_rng(77)
+homes = []
+for r, c in fit[dice.permutation(len(fit))][:4000]:
+    here = p[r, c]
+    if len(homes) >= 46 or any(np.hypot(*(here - o)[:2]) < 24 + 0.03 * here[1] for o in homes):
+        continue
+    homes.append(here.copy())
+    side = np.array((-n[r, c, 1], n[r, c, 0], 0)) / np.hypot(n[r, c, 0], n[r, c, 1])
+    reach = int(60 * fine) + 6
+    near_ = (slice(max(r - reach, 0), r + reach), slice(max(c - reach, 0), c + reach))
+    for k in range(int(dice.integers(1, 5))):
+        to = here + side * dice.normal(0, 2.0) * (k > 0) + np.array((0, 0, dice.choice([-2.6, 0, 2.4, 2.6]) * (k > 0)))
+        d = p[near_] - to
+        wide_, high_ = dice.uniform(0.35, 0.75), dice.uniform(0.40, 1.05)
+        across, up = d @ side, d[..., 2]
+        cut = (np.abs(across / wide_) ** 3 + np.abs(up / high_) ** 3 < 1) & (np.abs(d @ n[r, c]) < 2.5)
+        hole[near_] = np.maximum(hole[near_], cut)
+        if here[1] > 480 and len(homes) % 2 == 0 and k < 2:
+            warm[near_] = np.maximum(warm[near_], cut)
+            if k == 0:
+                lamps.append(to + n[r, c] * 1.2)
+p = p - n * (1.1 * hole)[..., None]
 
 CREAM, ROSE, HONEY, WHITE, BROWN = (np.array(v, "f4") for v in ((0.60, 0.525, 0.468), (0.57, 0.455, 0.408), (0.57, 0.475, 0.375), (0.67, 0.62, 0.58), (0.36, 0.295, 0.255)))
 bands = np.interp((lay + 1.6 * rough(x, y, 70, 81, 2)) % 40, np.arange(41), gaussian_filter(np.random.default_rng(4).uniform(-1, 1, 41), 0.8, mode="wrap") * 1.6)
@@ -156,9 +189,9 @@ low = low + (WHITE - low) * smooth(0.2, 1.2, -bands)[..., None] * 0.6
 low = low + (HONEY - low) * smooth(0.5, 1.2, rough(x, y, 60, 87, 2) + 0.5 * bands)[..., None] * 0.4
 high = ROSE * 0.80 + BROWN * 0.12 + (HONEY * 0.85 - ROSE * 0.80 - BROWN * 0.12) * smooth(-0.3, 1.2, rough(x, y, 45, 91, 2) + 0.7 * rough(x, y, 300, 92, 2))[..., None] * 0.7
 rock = low + (high - low) * top[..., None]
-soil = np.array((0.37, 0.30, 0.235), "f4") * (1 + 0.15 * rough(x, y, 20, 94, 3))[..., None]
+soil = np.array((0.355, 0.285, 0.232), "f4") * (1 + 0.15 * rough(x, y, 20, 94, 3))[..., None]
 grass = np.array((0.086, 0.098, 0.052), "f4") * (1 + 0.28 * rough(x, y, 28, 97, 4, 0.7))[..., None] + np.array((0.075, 0.052, 0.024), "f4") * smooth(0.0, 1.3, rough(x, y, 90, 101, 3))[..., None]
-bare = (soil * 0.6 + rock * 0.4) * flat[..., None] + rock * (1 - flat[..., None])
+bare = (soil * (1 + 0.16 * rough(x, y, 9, 95, 4, 0.8))[..., None] * 0.6 + rock * 0.4) * flat[..., None] + rock * (1 - flat[..., None])
 colour = bare + (grass - bare) * (lush * 0.9)[..., None]
 far = smooth(1200, 2200, y)[..., None]
 shade = np.maximum(c_true.mean(-1, keepdims=True), 0.02)
@@ -166,11 +199,14 @@ colour = colour * (1 - 0.65 * far) + 0.65 * far * np.clip((c_true / shade) ** 0.
 # the harder rock goes dark with lichen where the rain falls on it, on tips and shoulders, and in streaks below
 old = top * smooth(-0.5, 0.9, rough(x, y, 24, 105, 3, 0.7) + 1.3 * smooth(2.2, 0.6, slope))
 colour = colour * (1 - 0.30 * old * (1 - lush))[..., None]
-rill = smooth(1.6, 3.2, wet) * smooth(0.3, 0.8, slope)
-colour = colour * (1 - 0.20 * rill)[..., None]
+weather = smooth(-0.2, 1.4, rough(x, y, 17, 107, 4, 0.75) + 0.6 * rough(x, zz, 9, 108, 3)) * hold * (1 - top)
+colour = colour * (1 - 0.26 * weather)[..., None]  # gray crusts on the pale rock too
+rill = smooth(1.2, 3.0, wet) * smooth(0.3, 0.8, slope)
+colour = colour * (1 - 0.32 * rill)[..., None]
 bed = smooth(3.2, 4.3, wet) * flat  # where water runs after rain, the ground is pale and bare
-colour = colour + (np.array((0.52, 0.45, 0.37), "f4") - colour) * (0.75 * bed)[..., None]
-fields = [("red", colour[..., 0]), ("green", colour[..., 1]), ("blue", colour[..., 2]), ("top", top * hold), ("hold", hold), ("grown", lush), ("far", smooth(500, 2200, y))]
+colour = colour + (np.array((0.46, 0.385, 0.32), "f4") - colour) * (0.75 * bed)[..., None]
+colour = colour * (1 - 0.93 * hole)[..., None]
+fields = [("hole", hole), ("warm", warm), ("red", colour[..., 0]), ("green", colour[..., 1]), ("blue", colour[..., 2]), ("top", top * hold), ("hold", hold), ("grown", lush), ("far", smooth(500, 2200, y))]
 ground = h.sheet("ground", p, fields)
 q = h.Paint("ground")
 tint = q.node("ShaderNodeCombineColor", q.number("red"), q.number("green"), q.number("blue")).outputs[0]
@@ -188,20 +224,40 @@ def skin(asset, metres, turn=0.0):
 hard = q.mix(0.5, skin("rock_pitted_mossy", 7.0, 0.4), skin("rock_face_03", 19.0))
 hard = q.mix(q.sum("MULTIPLY", 0.55, q.number("far")), hard, skin("rock_boulder_dry", 46.0, 0.8))
 soft = q.mix(0.45, skin("worn_rock_natural_01", 9.0), skin("rock_boulder_dry", 33.0, 0.5))
-loose = q.mix(0.5, skin("dry_ground_rocks", 8.0), skin("aerial_grass_rock", 60.0, 0.3))
-look = q.mix(q.number("hold"), loose, q.mix(q.number("top"), q.mix(0.6, (1, 1, 1), soft), hard))
+loose = q.mix(0.4, skin("gravelly_sand", 6.0), skin("aerial_grass_rock", 60.0, 0.3))
+look = q.mix(q.number("hold"), q.mix(0.55, (1, 1, 1), loose), q.mix(q.number("top"), soft, hard))
 body = q.mix(1.0, tint, look, "MULTIPLY")
 # thin beds, straight through everything, faint
 beds = q.ramp(q.noise((60, 60, 3.4), 6, 0.62, 5, 0.5), 0.34, 0.66, 0.88, 1.10)
 body = q.mix(q.number("hold"), body, q.mix(1.0, body, beds, "MULTIPLY"))
 drip = q.ramp(q.noise((1.6, 1.6, 26), 4, 0.65, 7), 0.42, 0.66, 1.06, 0.74)
-body = q.mix(q.sum("MULTIPLY", 0.7, q.number("top")), body, q.mix(1.0, body, drip, "MULTIPLY"))
+body = q.mix(q.sum("MULTIPLY", 0.8, q.number("hold")), body, q.mix(1.0, body, drip, "MULTIPLY"))
 turf = q.ramp(q.noise(1.1, 5, 0.8, 9), 0.30, 0.70, 0.62, 1.42)
 body = q.mix(q.number("grown"), body, q.mix(1.0, body, turf, "MULTIPLY"))
 pits = q.sum("MULTIPLY", q.number("top"), q.sum("ADD", q.sum("MULTIPLY", 0.9, q.scan("rock_pitted_mossy", "disp", 7.0, 0.4)), q.sum("MULTIPLY", 2.2, q.scan("rock_face_03", "disp", 19.0))))
 fine_ = q.sum("ADD", q.sum("MULTIPLY", 0.5, q.noise(0.9, 5, 0.75, 3)), q.sum("MULTIPLY", 0.35, q.noise((30, 30, 2.4), 5, 0.6, 5, 0.5)))
 q.finish(body, q.sum("ADD", pits, fine_), 0.95, 0.9, 1.0)
 ground.data.materials.append(q.m)
+if light == "night":  # lamps in some of them
+    q.set(Emission_Color=(1.0, 0.50, 0.16, 1), Emission_Strength=q.sum("MULTIPLY", q.number("warm"), 7.0))
+    q.m.cycles.emission_sampling = "NONE"
+    for k, spot in enumerate(lamps):
+        glow = bpy.data.lights.new(f"lamp {k}", "POINT")
+        glow.energy, glow.color, glow.shadow_soft_size = 400, (1, 0.55, 0.22), 0.4
+        o = bpy.data.objects.new(glow.name, glow)
+        o.location = [float(v) for v in spot]
+        bpy.context.scene.collection.objects.link(o)
+
+# ---- beyond: the plain and the ridges to the horizon, as measured
+b = np.concatenate([np.geomspace(FAR * 0.985, 12000, int(420 * fine)), np.geomspace(12050, 29000, int(420 * fine))])
+b, a = np.meshgrid(b, np.linspace(-1, 1, int(1300 * fine)) * WIDE, indexing="ij")
+a = a * b
+c = seen(a, b)
+c = np.clip((np.maximum(c, 0.02) / np.maximum(c.mean(-1, keepdims=True), 0.03)) ** 0.15 * (0.5 * c.mean(-1, keepdims=True) + 0.13), 0.02, 0.8)
+beyond = h.sheet("beyond", np.stack([a, b, true(a, b) - (a * a + b * b) / 14.9e6 + 4 * rough(a, b, 300, 171, 3) - 5 * smooth(FAR * 1.05, FAR, b)], -1), [(k, c[..., i]) for i, k in enumerate(("red", "green", "blue"))])
+w = h.Paint("beyond")
+w.finish(w.node("ShaderNodeCombineColor", w.number("red"), w.number("green"), w.number("blue")).outputs[0], w.noise(60, 4, 0.7, 2), 0.95, 0.5, 8.0)
+beyond.data.materials.append(w.m)
 
 
 # ---- what grows
@@ -225,7 +281,7 @@ def planted(name, kinds, a, b, size, tones, wide=(0.8, 1.25), sink=0.03, lean=0.
     print(name, len(a), flush=True)
     if not len(a):
         return
-    o = kit.scatter(name, kinds, np.stack([a, b, high - sink * size], -1), size, [1] * len(kinds), lean)
+    o = kit.scatter(name, kinds, np.stack([a, b, high - sink * size - (a * a + b * b) / 14.9e6], -1), size, [1] * len(kinds), lean)
     grown = np.stack([size * rng.uniform(*wide, len(a)), size * rng.uniform(*wide, len(a)), size], -1)
     o.data.attributes["size"].data.foreach_set("vector", grown.astype("f4").ravel())
     o.data.attributes.new("tone", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", tones.astype("f4").ravel())
@@ -235,6 +291,34 @@ def tints(n, *colours, stray=0.16):
     pick = np.array(colours, "f4")[rng.integers(0, len(colours), n)]
     return pick * np.exp(rng.normal(0, stray, n))[:, None]
 
+
+# ---- stones: blocks fallen from the cones, lying at their feet; and here and there a dark slab of the old lava that still caps one
+pieces = [o for k in (2, 3, 4, 5, 6) for o in m.stones(f"namaqualand_boulder_0{k}")]
+dark = [o for k in (2, 4, 5) for o in m.stones(f"namaqualand_boulder_0{k}")]
+for stones_, body_ in ((pieces, (0.44, 0.36, 0.315)), (dark, (0.125, 0.108, 0.098))):
+    for mat in {k for o in stones_ for k in o.data.materials}:
+        v = h.Paint("", mat)
+        old_ = v.body.inputs["Base Color"].links[0].from_socket
+        gray = v.node("ShaderNodeRGBToBW", old_).outputs[0]
+        own_ = v.node("ShaderNodeObjectInfo").outputs["Random"]
+        v.set(Base_Color=v.mix(1.0, v.sum("MULTIPLY", v.sum("ADD", 0.45, v.sum("MULTIPLY", gray, 2.6)), v.sum("ADD", 0.75, v.sum("MULTIPLY", own_, 0.5))), body_, "MULTIPLY"))
+
+
+def lay_down(name, kinds, a, b, size, sink, flat_=0.8, lean=0.25, look=None):
+    high = stands_at(a, b) if look is None else look
+    o = kit.scatter(name, kinds, np.stack([a, b, high - sink * size - (a * a + b * b) / 14.9e6], -1), size, [1] * len(kinds), lean)
+    o.data.attributes["size"].data.foreach_set("vector", np.stack([size * rng.uniform(0.8, 1.2, len(a)), size * rng.uniform(0.7, 1.1, len(a)), size * flat_], -1).astype("f4").ravel())
+
+
+around = field(gaussian_filter(stands, 9 * fine))
+a, b = m.places(150, 1100, 2.1, HALF, 5)
+ok = rng.uniform(size=len(a)) < 0.62 * smooth(0.02, 0.30, around(a, b)) * smooth(1.0, 0.55, tilt_at(a, b)) * (cone_at(a, b) < 0.4) * smooth(-0.6, 1.2, rough(a, b, 30, 151, 3)) + 0.012 * smooth(-0.3, 1.5, rough(a, b, 40, 153, 3))
+a, b = a[ok], b[ok]
+lay_down("rubble", pieces, a, b, np.clip(rng.lognormal(math.log(0.55), 0.62, len(a)), 0.2, 4.0), 0.22)
+caps = [(a, b, t) for a, b, t, wd, k, sharp in spots if not sharp and t > 9 and np.random.default_rng(int(a * 7) % 9973).uniform() < 0.30]
+a, b, t = np.array(caps).T
+tops = np.max([stands_at(a + dx, b + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)], 0)
+lay_down("caps", dark, a, b, np.clip(t * 0.26, 2.2, 6.5), 0.25, 0.55, 0.12, tops)
 
 if h.ONLY != "land":
     woods = orchard.trees()
@@ -251,23 +335,38 @@ if h.ONLY != "land":
         k = (kind >= low_) & (kind < high_)
         planted(name, woods[name], a[k], b[k], size[k], tints(k.sum(), *tone), (0.85, 1.35), 0.03, 0.07)
     # poplars where water is near: a few together, never a fence
-    a, b = m.places(260, 2600, 6.5, HALF, 10)
+    a, b = m.places(390, 2600, 6.5, HALF, 10)
     ok = rng.uniform(size=len(a)) < 0.45 * smooth(1.25, 1.9, rough(a, b, 80, 137, 2)) * (stands_at(a, b) < 45) * smooth(0.35, 0.15, tilt_at(a, b)) * (cone_at(a, b) < 0.1)
     a, b = a[ok], b[ok]
     planted("poplars", woods["poplar"], a, b, np.clip(rng.lognormal(math.log(7.5), 0.28, len(a)), 3.5, 11.5), tints(len(a), (0.22, 0.25, 0.10), (0.26, 0.26, 0.12), (0.18, 0.21, 0.09)), (0.8, 1.4), 0.02, 0.03)
     # bushes: in the gullies, at the foot of the cones, on every ledge that holds a little soil
     low_ones = shrubs.shrubs("bush", 14, 420, 0.16)
-    for start_, end_, apart, big in ((150, 700, 2.6, 0.8), (700, 1900, 5.2, 1.25), (1900, 4200, 12.0, 2.4)):
+    for start_, end_, apart, big in ((150, 420, 1.5, 0.45), (150, 700, 2.4, 0.8), (700, 1900, 4.6, 1.2), (1900, 4200, 12.0, 2.4)):
         a, b = m.places(start_, end_, apart, HALF, 6)
-        thick = 0.30 * smooth(-0.3, 1.4, rough(a, b, 45, 141, 4, 0.75)) + 0.25 * smooth(2.2, 3.4, wet_at(a, b))
+        thick = 0.42 * smooth(-0.5, 1.3, rough(a, b, 45, 141, 4, 0.75)) + 0.25 * smooth(2.2, 3.4, wet_at(a, b))
         ok = rng.uniform(size=len(a)) < thick * smooth(0.95, 0.45, tilt_at(a, b)) * (cone_at(a, b) < 0.3)
         a, b = a[ok], b[ok]
         planted(f"bushes {start_}", low_ones, a, b, np.clip(rng.lognormal(math.log(0.75), 0.45, len(a)), 0.25, 2.4) * big, tints(len(a), (0.115, 0.125, 0.055), (0.150, 0.130, 0.070), (0.085, 0.105, 0.045), (0.19, 0.16, 0.10), (0.17, 0.115, 0.075), stray=0.25), (0.9, 1.6), 0.08)
 
-SKY = os.environ.get("SKY", {"day": "farm_field_turned", "night": "citrus_orchard_puresky"}[light])
+if light == "mask":  # what grows, white, everything else black: for plate.py's $PLACE_MASK (only plants sway)
+    green = {mat for o in bpy.data.objects if o.type == "MESH" and o.name.split()[0] in ("apricot", "leafed", "bare", "poplar", "bush") for mat in o.data.materials if mat}
+    for mat in bpy.data.materials:
+        if not mat.node_tree:
+            continue
+        new = mat.node_tree.nodes.new("ShaderNodeEmission")
+        new.inputs[0].default_value = (1, 1, 1, 1) if mat in green else (0, 0, 0, 1)
+        end = next(k for k in mat.node_tree.nodes if k.type == "OUTPUT_MATERIAL")
+        mat.node_tree.links.new(new.outputs[0], end.inputs[0])
+        mat.cycles.emission_sampling = "NONE"
+    bpy.context.scene.world = bpy.data.worlds.new("dark")
+    bpy.context.scene.world.color = (0, 0, 0)
+    m.shoot(out, width, height, samples, EYE, PITCH, HALF)
+    sys.exit()
+
+SKY = os.environ.get("SKY", {"day": "farm_field_turned", "night": "belfast_sunset_puresky"}[light])
 if light == "night":
-    m.photographed(SKY, -120, 6, 1.0, (1, 0.50, 0.30), 0.5, angle=6)
+    m.photographed(SKY, 122, 5, 0.9, (1, 0.50, 0.33), float(os.environ.get("AIR", 0.5)), shown=0.8, angle=7)
 else:
-    m.photographed(SKY, -62, 40, 4.6, (1, 0.92, 0.79), float(os.environ.get("AIR", 0.42)), angle=0.6)
+    m.photographed(SKY, -88, 42, 4.6, (1, 0.92, 0.79), float(os.environ.get("AIR", 0.42)), angle=0.6)
 print("ready", round(time.time() - begun), "s", flush=True)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
