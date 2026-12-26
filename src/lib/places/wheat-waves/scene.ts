@@ -11,8 +11,8 @@ const shader = /* glsl */ `
 // and the hills behind it are eased over a few dots above and below, but never across the brow of a hill
 float reach(vec2 at, vec3 dir, float far) {
   vec2 d = dir.xy;
-  float a = 1.1419e-3 * d.y * d.y - 2.693e-4 * d.x * d.y + 2.607e-4 * d.x * d.x, b = -.05107 * d.x - .35997 * d.y - dir.z;
-  float bowl = (-b + sqrt(max(b * b - 4. * a * .138, 0.))) / (2. * a);
+  float a = 1.0928e-3 * d.y * d.y + 1.790e-4 * d.x * d.y + 4.713e-4 * d.x * d.x, b = -.11334 * d.x - .35013 * d.y - dir.z;
+  float bowl = (-b + sqrt(max(b * b - 4. * a * .085, 0.))) / (2. * a);
   if (far < 180.) return bowl;
   float sum = far, all = 1.;
   for (int i = -5; i <= 5; i++) {
@@ -43,16 +43,20 @@ vec2 stir(vec2 at, float far) {
   float z = reach(at, dir, far), lean = laid(spot(dir, z), z);
   float own = noise(at * vec2(.9, .7)) * 40.;
   float tremble = (sin(uTime * 6.1 + own) * .6 + sin(uTime * 8.7 + own * 1.7) * .4) * (.25 + max(lean, 0.));
-  float size = grain * min(.16 / max(z, 25.) / uHalf * .5, .0034);
+  float size = grain * smoothstep(0., .02, at.x) * smoothstep(1., .98, at.x) * min(.16 / max(z, 25.) / uHalf * .5, .0034);
   return at - vec2(WIND * (lean * 1.5 + tremble * .30), abs(lean) * -.35) * size;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(.95, .86, uLight));
+  // the photograph of the sky was taken late, its clouds came out yellow and gray: summer clouds are white
+  float l = dot(light, vec3(.2126, .7152, .0722)), blue = (light.b - light.r) / (light.b + light.r + .01);
+  float cloud = smoothstep(.34, .06, blue) * smoothstep(.10, .45, l) * step(45000., far) * uLight;
+  light = mix(light, vec3(.99, 1., 1.02) * l * 1.35, cloud * .8);
   if (far > 45000.) return light;
   float grain = mask(at), z = grain > .01 ? reach(at, dir, far) : far;
   // laid over, the ears show their paler side to the light
   float lean = laid(spot(dir, z), z) * grain * smoothstep(4500., 900., z);
-  light *= 1. + lean * mix(vec3(.36, .33, .26), vec3(.40, .38, .27), uLight);
+  light *= 1. + lean * mix(vec3(.42, .38, .30), vec3(.46, .45, .38), uLight);
   light *= mix(1., shadow(at, dir, 6500., .55, 260., 900.), uLight);
   return airlight(light, dir, far, mix(90000., 130000., uLight), mix(vec3(.20, .115, .10), vec3(.42, .47, .52), uLight));
 }
