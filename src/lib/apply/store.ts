@@ -1,7 +1,7 @@
 import "server-only";
 // Applications to teach: the row, and the resume and video in the private bucket. The files never pass
 // through our server: the browser sends each one straight to storage with a link made here, good for one
-// place only. Migration: 20261224090000_tutor_applications.sql.
+// place only. Migration: 20261224090100_tutor_applications.sql.
 import { untypedAdmin } from "@/lib/school/db";
 import type { ApplyFile, ApplyStatus } from "./rules";
 

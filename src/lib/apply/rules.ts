@@ -68,7 +68,7 @@ export const APPLY_RULES: Record<ApplyField, (v: string) => string> = {
 export type ApplyFile = "resume" | "video";
 
 export const MB = 1024 * 1024;
-/** The bucket's own limit (20261224090000_tutor_applications.sql). */
+/** The bucket's own limit (20261224090100_tutor_applications.sql). */
 export const FILE_MAX = 50 * MB;
 export const RESUME_MAX = 10 * MB;
 /** The longest a video recorded on the page runs, and the shortest that can be sent. */
