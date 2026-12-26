@@ -23,7 +23,7 @@ export const FITS: Record<FaceKind, Fit> = {
   bear: { top: -54, eyeX: 17, eyeY: -30, lens: 10, chin: 12, side: [36, -44] },
   otter: { top: -48, eyeX: 16, eyeY: -30, lens: 10, chin: 4, side: [36, -42] },
   squirrel: { top: -54, eyeX: 15, eyeY: -32, lens: 10, chin: 6, side: [30, -48] },
-  frog: { top: -50, eyeX: 21, eyeY: -46, lens: 12.5, chin: 12, side: [40, -24] },
+  frog: { top: -50, eyeX: 21, eyeY: -43, lens: 12.5, chin: 12, side: [40, -24] },
   lynx: { top: -56, eyeX: 16, eyeY: -30, lens: 10.5, chin: 8, side: [32, -50] },
   koala: { top: -54, eyeX: 16, eyeY: -30, lens: 9.5, chin: 10, side: [30, -52] },
   stag: { top: -58, eyeX: 16, eyeY: -30, lens: 10.5, chin: 12, side: [30, -50] },

@@ -519,12 +519,32 @@
 
 /* a narrow phone: a domain's band drops under its name, and a skill row drops its question count */
 @media (max-width: 599px) {
-  /* five levels in one bar: the names are set a little smaller, so the last is never off the edge */
+  /* All and the six places a skill can stand are too many for one row: the four metals have the second */
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-self: stretch;
+  }
+
   .levels button {
-    flex: 1 1 auto;
-    min-width: 40px;
-    padding: 0 5px;
+    padding: 0;
     font-size: 13px;
+  }
+
+  .levels button:nth-child(4) {
+    grid-column-start: 1;
+  }
+
+  .summary .key {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    gap: 0 20px;
+  }
+
+  .summary .key li > * {
+    grid-template-columns: auto 1fr auto;
+    width: 100%;
   }
 
   .domain {

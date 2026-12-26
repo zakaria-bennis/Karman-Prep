@@ -260,9 +260,13 @@ as it was.
 | Sleepy | Today, with everything done, from 9 at night |
 
 Files: `src/components/portal/karman/`. Never during a question. Asked for less motion, or pinched in, a student sees the
-feeling held still. The other fifteen characters keep their four simple moods (`play/moods.css`) for now. His
-new word (2026-12-25): each gets the same care as Karman, and what it wears must fit it. The owl is drawn first, outside
-the site; the rest wait for his yes to it.
+feeling held still. His new word (2026-12-25): the other animals get
+the same care as Karman, and what they wear must fit them. After the owl: "Yes, like the owl", for all of them.
+
+**The animals** (`src/components/portal/animals/`). Each has its own head, its own way of moving and its own sixteen
+feelings. The owl is in the site. Three things to wear are made solid so far (Wizard hat, Round glasses, Scarf). The
+other 97 are still flat drawings: they sit on a plane at the head's own point, turn with it and cast a soft shadow, and
+the head turns less while one is on. The fourteen animals still to come keep four simple moods (`play/moods.css`).
 
 ## Items to weigh against SAT prep before building
 

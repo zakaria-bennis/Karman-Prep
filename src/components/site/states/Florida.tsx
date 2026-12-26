@@ -4,6 +4,7 @@
 import { FLORIDA as F, FLORIDA_PAGE as W } from "@/lib/marketing/search/states/florida";
 import { Answers, Opening, Part, TestButton } from "../search/pieces";
 import { StateColleges, StateScore } from "./StateScore";
+import OtherStates from "./OtherStates";
 import { RISE_ID } from "./StateWorld";
 
 export default function Florida() {
@@ -69,6 +70,7 @@ export default function Florida() {
             </a>
           ))}
         </p>
+        <OtherStates here={F.slug} />
       </Part>
 
       <div id={RISE_ID} className="st-rise" />

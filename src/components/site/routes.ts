@@ -92,7 +92,12 @@ export const HELD_PAGES: readonly string[] = [];
 
 /** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
 export const STATE_PAGES = (
-  ["/sat-scores/florida", "/sat-scores/south-carolina", "/sat-scores/west-virginia"] as const
+  [
+    "/sat-scores/florida",
+    "/sat-scores/south-carolina",
+    "/sat-scores/west-virginia",
+    "/sat-scores/georgia",
+  ] as const
 ).filter((page) => !HELD_PAGES.includes(page));
 
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */

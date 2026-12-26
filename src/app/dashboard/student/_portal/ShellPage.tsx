@@ -41,7 +41,7 @@ type Props = {
   domain: string | null;
   setDomain: (domain: string | null) => void;
   openDomain: ComponentProps<typeof DomainPage>["domain"] | undefined;
-  openLevel: number;
+  openLevel?: string;
   study: Study | null;
   stat: StatKey | null;
   setStat: (stat: StatKey | null) => void;
@@ -240,10 +240,10 @@ export const ShellPage = memo(function ShellPage({
               <StudyPage study={study} />
             ) : skill ? (
               <SkillPage skill={skill} />
-            ) : section && openLevel >= 0 ? (
+            ) : section && openLevel ? (
               <LevelPage
                 section={section}
-                level={openLevel}
+                standing={openLevel}
                 onOpen={(next) => {
                   dir.current = 1;
                   setSkill(next);

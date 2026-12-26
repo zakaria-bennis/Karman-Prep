@@ -15,12 +15,12 @@
  * Pure: safe on the server and in the browser.
  */
 import type { SkillLevel } from "@/components/portal/skill-levels";
-import { bridgedLevel, type PortalLevel } from "@/lib/portal/skill-bridge";
+import { BRIDGE, bridgedLevel, triedFromSubs, type PortalLevel } from "@/lib/portal/skill-bridge";
 import { clampLevel72 } from "@/lib/play/mastery";
 import { skill72 } from "./ids72";
 
 /** Saved levels by 72-skill id, as stored (0 to 4), or as read with their set counts. */
-export type Saved72 = ReadonlyMap<string, number | { level: number }>;
+export type Saved72 = ReadonlyMap<string, number | { level: number; atRisk?: boolean }>;
 
 /** Sub-skill levels by sub-skill id, from the student's answers (absent: not practiced). */
 export type SubLevels = ReadonlyMap<string, SkillLevel> | Readonly<Record<string, SkillLevel>>;
@@ -32,3 +32,13 @@ export function level72(skillId: string, saved: Saved72, subLevels: SubLevels): 
   if (typeof level === "number" && Number.isFinite(level)) return clampLevel72(level);
   return bridgedLevel(skill72(skillId)?.name ?? "", subLevels);
 }
+
+/** Whether the student has begun a skill: a saved level, or any answer in it. At level 0 it is then In progress. */
+export const tried72 = (skillId: string, saved: Saved72, subLevels: SubLevels): boolean =>
+  saved.has(skillId) || triedFromSubs(BRIDGE[skill72(skillId)?.name ?? ""] ?? [], subLevels);
+
+/** Whether a skill's level is at risk: missed in the last Daily 10 it came up in (src/lib/play/mastery.ts). */
+export const atRisk72 = (skillId: string, saved: Saved72): boolean => {
+  const row = saved.get(skillId);
+  return typeof row === "object" && row.atRisk === true;
+};
