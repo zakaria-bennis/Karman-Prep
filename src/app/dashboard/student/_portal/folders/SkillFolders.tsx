@@ -84,7 +84,12 @@ export function SkillFolders({
               <ul className={s.list} data-part="list">
                 {f.skills.map((x) => (
                   <li key={x.name} data-part="row">
-                    <button type="button" className={s.row} onClick={() => onSkill(x)}>
+                    <button
+                      type="button"
+                      className={s.row}
+                      data-skill={x.name}
+                      onClick={() => onSkill(x)}
+                    >
                       <span className={s.slot} />
                       <span className={s.text} data-part="fade">
                         <b>{nameInFolder(f.name, x.name)}</b>

@@ -24,3 +24,9 @@ export function keepOpen(place: string, open: string[]) {
     // no storage: the next visit starts fresh
   }
 }
+
+/** The skill whose page was opened from the folders, once its way back is pressed: they open where it is. */
+let back: { section: string; skill: string } | null = null;
+export const comeBack = (section: string, skill: string) => void (back = { section, skill });
+export const cameBack = () => back;
+export const settled = () => void (back = null);

@@ -21,6 +21,7 @@ import { useTabHome } from "./tabHome";
 import { useNextSets } from "./useNextSets";
 import { LibrarySkills } from "./LibrarySkills";
 import { NextUp } from "./LibrarySign";
+import { cameBack, keepOpen } from "./folders/left-open";
 import type { OpenSkill } from "./SkillPage";
 import { TOP, TOP_DOWN, type Skill } from "./skills72";
 import { buzz } from "./buzz";
@@ -53,7 +54,12 @@ export default function LibraryHero({
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
   /* the subject whose skills are open over its half */
-  const [inside, setInside] = useState<Side | null>(null);
+  const [inside, setInside] = useState<Side | null>(() => {
+    const at = SECTIONS.findIndex((x) => x === cameBack()?.section);
+    return at < 0 ? null : (at as Side);
+  });
+  const insideNow = useRef(inside);
+  useEffect(() => void (insideNow.current = inside), [inside]);
   const signs = useRef<(HTMLButtonElement | null)[]>([]);
   const readyCall = useRef(onReady);
   useEffect(() => {
@@ -102,6 +108,8 @@ export default function LibraryHero({
       }
       stage.start();
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
+      const at = insideNow.current;
+      if (at !== null) ctx.add(() => hero.fill(at));
       uncover.current = cover();
       setReady(true);
       undo = () => {
@@ -154,8 +162,10 @@ export default function LibraryHero({
     const skill = domain?.skills.find((s) => s.name === set.name);
     if (domain && skill) open(SECTIONS[side], skill, domain.name);
   };
-  const open = (section: Section, skill: Skill, domain: string) =>
-    onSkill(section, { ...skill, domain });
+  const open = (section: Section, skill: Skill, domain: string) => {
+    keepOpen(section, [domain]);
+    onSkill(section, { ...skill, domain, inFolders: true });
+  };
 
   /* the split sky can be dragged: the seam follows one finger, and letting go far enough over
      chooses (seamDrag.ts); a pinch puts it back */

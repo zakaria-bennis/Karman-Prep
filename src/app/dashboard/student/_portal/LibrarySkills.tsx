@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { NextSet } from "@/lib/skills/next-set";
 import { LevelLine } from "./cards/LevelLine";
-import { keepOpen, leftOpen } from "./folders/left-open";
+import { cameBack, keepOpen, leftOpen, settled } from "./folders/left-open";
 import { SkillFolders } from "./folders/SkillFolders";
 import { Chevron, NextUp } from "./LibrarySign";
 import { TOP, type Domain, type Section, type Skill } from "./skills72";
@@ -56,7 +56,16 @@ export function LibrarySkills({
   });
   /* just opened: everything comes up together; after that a domain's folders change in place */
   const [fresh, setFresh] = useState(true);
-  useEffect(() => back.current?.focus({ preventScroll: true }), []);
+  /* back from a skill's page: the folders are as they were, at that skill. Else at the way back */
+  const [from] = useState(() => cameBack()?.skill);
+  useEffect(() => {
+    settled();
+    const row = [...(box.current?.querySelectorAll<HTMLElement>("[data-skill]") ?? [])].find(
+      (x) => x.dataset.skill === from && !x.closest("[inert]")
+    );
+    row?.scrollIntoView?.({ block: "center" });
+    (row ?? back.current)?.focus({ preventScroll: true });
+  }, [from]);
 
   const choose = (name: string, row: HTMLElement) => {
     const to = open === name && !wide ? null : name;

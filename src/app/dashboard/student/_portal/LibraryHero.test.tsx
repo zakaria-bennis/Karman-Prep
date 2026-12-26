@@ -20,6 +20,7 @@ vi.mock("./heroes/splitSky", () => ({ build: vi.fn() }));
 const { default: LibraryHero } = await import("./LibraryHero");
 const { PortalDataProvider } = await import("./portalData");
 const { tabHome } = await import("./tabHome");
+const { comeBack } = await import("./folders/left-open");
 const { act } = await import("react");
 
 const planned = SKILLS72.find((s) => s.name === "Percentages")!;
@@ -90,6 +91,27 @@ it("opens a subject's skills by domain, each with its own Start, and comes back"
   // Library in the menu goes back to the two halves
   act(() => tabHome("library"));
   expect(back()).toBeNull();
+});
+
+it("comes back from a skill to the folders as they were, at that skill", () => {
+  const first = show();
+  fireEvent.click(screen.getByRole("button", { name: "Math skills" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Geometry and Trigonometry/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Circles, 2 skills/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Circles and radians/ }));
+  expect(openSkill.mock.calls[0][1]).toMatchObject({ inFolders: true });
+  first.unmount();
+  comeBack("Math", "Circles and radians");
+  const second = show();
+  expect(screen.getByRole("button", { name: /^Circles, 2 skills/ })).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+  expect(document.activeElement).toHaveTextContent("Circles and radians");
+  second.unmount();
+  // once only: the Library opened again starts at its two halves
+  show();
+  expect(screen.queryByRole("button", { name: /^Circles, 2 skills/ })).toBeNull();
 });
 
 it("opens the full library from the sign, and from a subject's skills", () => {
