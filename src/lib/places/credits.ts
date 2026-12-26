@@ -245,6 +245,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "glo30",
     also: ["sentinel"],
   },
+  "dawn-jetty": {
+    name: "The misty jetty",
+    where: "A lake in Finland, made in code. The boat is built board by board",
+  },
   "dragon-trees": {
     name: "The dragon trees",
     where: "The plateau of Firmihin, Socotra, Yemen. The trees are grown in code",

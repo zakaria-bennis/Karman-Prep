@@ -12,15 +12,17 @@ ${WATER}
 float wet(vec2 at) { return smoothstep(.12, .45, mask(at)); }
 float open(vec2 at) { return smoothstep(.72, .96, mask(at)); }
 
-// The boat hangs on its rope by the bow: the stern swings out and back, and she lifts a finger's breadth. Her mirror picture goes
+const vec3 LUMA = vec3(.2126, .7152, .0722);
+
+// The boat hangs on its rope by the bow, which wanders a little: the stern swings out and back, and she lifts a finger's breadth. Her mirror picture goes
 // with her sideways and against her up and down. All of it ends softly in the open water round her
 vec2 riding(vec2 at) {
-  float from = clamp((at.x - .357) / .225, 0., 1.2);
-  float here = smoothstep(.354, .375, at.x) * smoothstep(.70, .625, at.x) * smoothstep(.595, .640, at.y) * smoothstep(.985, .915, at.y);
+  float from = clamp(.20 + .80 * (at.x - .357) / .225, .1, 1.2);
+  float here = smoothstep(.341, .356, at.x) * smoothstep(.70, .625, at.x) * smoothstep(.595, .640, at.y) * smoothstep(.985, .915, at.y);
   if (here <= 0.) return vec2(0.);
   float swing = sin(uTime * .37) * .6 + sin(uTime * .23 + 1.3) * .5;
   float lift = sin(uTime * 1.25) * .55 + sin(uTime * .83 + .7) * .45;
-  float line = mix(.713, .806, from); // where she meets the water
+  float line = mix(.690, .806, from); // where she meets the water
   float side = clamp((line - at.y) / .012, -1., 1.);
   return vec2(.0034 * swing, side * .0012 * lift + .0010 * swing) * from * here;
 }
@@ -30,6 +32,7 @@ float touched(vec2 p) {
   float n = noise(p * vec2(.0085, .0060)) * .62 + noise(p * vec2(.029, .017) + .3) * .38;
   return smoothstep(.44, .66, n);
 }
+float leans = 0.; // how much the water is tilted at this point, about -1 to 1: for live()
 vec2 stir(vec2 at, float far) {
   vec2 to = at + riding(at);
   float w = wet(to);
@@ -43,7 +46,8 @@ vec2 stir(vec2 at, float far) {
   // farther off, where one looks along it, the mirror breaks into fine level rows of uneven length
   float rows = noise(vec2(p.x / r * 17. + uTime * .012, log(r) * 5.3 - uTime * .021)) - .5 + .6 * (noise(vec2(p.x / r * 41. - uTime * .02, log(r) * 13. + uTime * .03)) - .5);
   by.y += rows * .0055 * smoothstep(16., 70., r) * smoothstep(900., 200., r);
-  by = clamp(by * much, -.02, .02);
+  leans = clamp(slope.y / .0042, -1.5, 1.5) * much * w;
+  by = clamp(by * much, -.02, .02) * mix(.55, 1., smoothstep(5.5, 10., r));
   return to + by * w * wet(to + by) * wet(to + by * 2.);
 }
 // the sky low down over that side of the lake, without its clouds: what lights the mist there
@@ -71,7 +75,6 @@ float curtains(vec2 to, float rise, float reach, float wetAt, float give) {
   }
   return left;
 }
-const vec3 LUMA = vec3(.2126, .7152, .0722);
 // Packed pictures know only 255 steps of a colour, and in dark smooth water each step showed as a blotch of red or green. So the
 // colour there is the mean of what lies around; how light it is stays the point's own
 vec3 evened(vec3 light, vec2 at) {
@@ -88,11 +91,30 @@ vec3 evened(vec3 light, vec2 at) {
   sum /= all;
   return sum * dot(light, LUMA) / max(dot(sum, LUMA), 1e-5);
 }
+// The sky by day behind any point, also behind a tree: as it was drawn, and as it is by now. A cloud that has sailed over to the side
+// away from the sun is no longer lit as it was beside it, so there its light and its colour are held back
+vec3 held(vec3 cloud, vec2 at) {
+  float most, lit = smoothstep(.35, .95, at.x), room = mix(.050, .34, lit);
+  cloud = mix(vec3(dot(cloud, LUMA)), cloud, mix(.45, 1., lit));
+  most = max(max(abs(cloud.r), abs(cloud.g)), abs(cloud.b));
+  return cloud * (most > room ? room * (2. - room / most) / most : 1.);
+}
+vec3 skyThen(vec2 at) {
+  vec3 d = look(at);
+  float up = degrees(atan(d.z, length(d.xy)));
+  vec2 q = vec2((degrees(atan(d.x, d.y)) - uStripDay.x) / abs(uStripDay.y), (uStripDay.w - up) / (uStripDay.w - uStripDay.z));
+  return max(texture(uSkyDay, at).rgb + texture(uCloudsDay, q).rgb - .5, .03);
+}
+vec3 skyNow(vec2 at) {
+  return max(texture(uSkyDay, at).rgb + held(passing(uCloudsDay, uStripDay, at) - .5, at), 0.);
+}
 float away(vec2 at) { return far(at); }
 // What a point of the water mirrors of the far shores: where that stands in the picture, and how far off. The water sees a tree from
 // below the eye, by twice the eye's height, so for each shore (islet, point, far wood, ridge) one looks that much lower on it
 vec4 mirrored(vec2 to, float down) {
-  vec2 sky = clamp(onPicture(vec3(to, down)), .001, .999);
+  vec2 sky = onPicture(vec3(to, down));
+  sky.y = abs(sky.y); // a finger's breadth higher than the picture goes: there its own sky goes on, turned back
+  sky = clamp(sky, .001, .999);
   for (int i = 0; i < 4; i++) {
     float shore = i == 0 ? 248. : i == 1 ? 500. : i == 2 ? 1100. : 2600.;
     // under its lowest boughs a shore is solid: earth, stones and brush, up to a man's height
@@ -124,19 +146,31 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float n = min(min(skyAt(over), skyAt(over + vec2(.0016, .0024))), skyAt(over + vec2(-.0016, .0024)));
     light = mix(light, evened(light, at), o);
     // the clouds sail in the water as they do over it: the light the water was drawn with says how much of the sky it gives back there
-    n *= smoothstep(.002, .035, over.y);
     if (o * n > 0.) {
-      vec3 was = texture(uDay, over).rgb, is = clouds(uCloudsDay, uSkyDay, uStripDay, was, over);
+      vec3 was = skyThen(over), is = skyNow(over);
       vec3 dusk = texture(uNight, over).rgb, thin = stars(dusk, over);
       vec3 then = mix(dusk * dusk * uTopNight, was * was * uTopDay, uLight), now = mix(thin * thin * uTopNight, is * is * uTopDay, uLight);
       light = mix(light, now * clamp(dot(light, LUMA) / max(dot(then, LUMA), 1e-4), .02, 1.05), o * n);
     }
+    else if (o * uLight > 0. && down > .012) { // between the mirrored boughs as well
+      vec3 was = skyThen(over), is = skyNow(over);
+      light *= mix(1., clamp(dot(is * is, LUMA) / dot(was * was, LUMA), .3, 2.), o * uLight);
+    }
+    light *= 1. + .055 * leans * smoothstep(60., 12., lies); // each ripple turns a brighter or a darker side to us
     depth = mix(lies + 4., seen.z, o);
     // a breath dulls the mirror a little, and shows the light of the whole sky
     light = mix(light, glowing(d.xy) * give * .8, w * touched(d.xy * lies) * .16 * smoothstep(4., 30., lies));
   }
   // at dusk the wide blue sky behind one still lights the side of the boat that is turned this way
   light *= 1. + 1.9 * (1. - uLight) * smoothstep(60., 30., far) * (1. - o) * exp(-dot(light, vec3(.3, .55, .15)) * 40.);
+  if (w <= 0. && far > 150. && uLight > 0.) {
+    vec3 is = skyNow(at), was = skyThen(at), still = texture(uDay, at).rgb;
+    // on a treetop and between its boughs a point is part tree, part sky: as much sky as it is bright, and that part changes too
+    float part = clamp(dot(still * still, LUMA) / dot(was * was, LUMA), 0., 1.);
+    vec3 edge = max(still + part * (is - was), 0.);
+    is = mix(edge, is, skyAt(at));
+    light = mix(light, is * is * uTopDay, uLight);
+  }
   vec3 low = glowing(d.xy);
   // damp air over the lake, thick low down: the point is half lost in it, the far shore a shape, the ridge a breath of colour
   // (at the edge of a tree the mean of its neighbours: the picture is soft there, the distances are not)
@@ -149,12 +183,23 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     lost += lostIn(max(there, 150.), rise);
     if (i == 3) lost /= 5.;
   }
+  // the ends of the islet and of the point run out into the mist
+  // (whatever stands there: a leaf at its rim has a distance between the tree's and the sky's)
+  float ends = smoothstep(.030, .010, rise) * smoothstep(.890, .922, at.x) * smoothstep(.985, .945, at.x) * step(200., depth) * .94;
+  ends = max(ends, smoothstep(.045, .010, rise) * smoothstep(.328, .366, at.x) * smoothstep(.40, .37, at.x) * step(380., depth) * .45);
+  lost = 1. - (1. - lost) * (1. - ends);
   light = mix(light, low * mix(.86, .98, uLight), lost * mix(1., give, w));
   // where lake and shore meet no eye finds a line
   float brim = exp(-rise / .0050) * smoothstep(160., 700., min(depth, lies)) * .92;
   light = mix(light, low * mix(.84, 1.02, uLight), brim);
   float left = curtains(d.xy, d.z, w > 0. ? depth : far, lies, give);
   light = mix(low * mix(.80, 1.10, uLight), light, left);
+  // the candle is never quite still, and damp air glows a little round it
+  vec2 off = (at - vec2(.2521, .6085)) * vec2(1., uPlate.y / uPlate.x);
+  float near = dot(off, off), warm = smoothstep(.02, .20, light.r - light.b * 1.7) * smoothstep(.022, .004, near) * step(far, 60.);
+  float flame = .09 * sin(uTime * 5.3) * sin(uTime * 2.9 + 1.) + .10 * (noise(vec2(uTime * .13, .3)) - .5);
+  light *= 1. + (1. - uLight) * warm * flame;
+  light += (1. - uLight) * (1. + 2. * flame) * vec3(1., .47, .15) * (.9 * exp(-near / 1.6e-6) + .05 * exp(-near / 1.1e-4) + .014 * exp(-near / 1.6e-3));
 #ifdef SMALL
   return lifted(light, .063 * uLight); // a phone sees little but the boat and her dark image
 #endif

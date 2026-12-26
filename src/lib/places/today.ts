@@ -75,6 +75,7 @@ export const PLACE_NAMES = [
   "forest-stream",
   "highlands",
   "frost-meadow",
+  "dawn-jetty",
   "pale-towers",
   "cenote",
   "tulip-fields",
