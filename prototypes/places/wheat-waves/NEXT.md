@@ -16,10 +16,17 @@ It passes every check but the blind test, which it misses narrowly. By the guide
 | 5. Phone 390 x 844, wide 1920 x 900 | looked at on the final files, good | the same |
 | 5. Size | 4.24 MB in all; one visit, both lights, 2.57 MB on a laptop (limit 2.6), 1.45 on a phone (limit 1.6) | |
 | 6. Credits; neighbors | complete, all free; the river and the arctic bay look nothing alike | |
+| 7. Types, lint, format, sizes, all tests, the build | pass | |
 
 An earlier physics judge found two small flaws: ears smeared at the left edge, and a dark gap between ears in the evening. Both were mended, and
 a second fresh judge looked at the final files. The blind test was held on the final files too. The judges could see the project's name and rules,
 as every helper here does, but were given only six numbered pictures.
+
+In the whole test set 15,978 tests passed. Five files and the build could not start at first, because this machine has no Stripe key; with the
+placeholder values of our own CI (`ci.yml`) the build passed and so did three of the files. The other two (mail readers, session reminders)
+skip themselves without a local database. They have nothing to do with this place.
+
+Not checked: the place inside the signed-in portal, on a real phone, or for how smoothly it runs on a real graphics card.
 
 ## What gave it away
 
