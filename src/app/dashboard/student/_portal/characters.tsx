@@ -102,39 +102,10 @@ const FACES: Record<
     | "tiger"
     | "hedgehog"
     | "bear"
+    | "otter"
   >,
   ReactNode
 > = {
-  // a wide flat head, small ears, long whiskers, and a pebble held at its chin in both paws
-  otter: (
-    <>
-      <circle cx="-36" cy="-38" r="7" fill="#6f4f37" />
-      <circle cx="36" cy="-38" r="7" fill="#5c4130" />
-      <path d="M-40 -42L0 -52L0 6L-30 2L-46 -18Z" fill="#9a7352" />
-      <path d="M40 -42L0 -52L0 6L30 2L46 -18Z" fill="#84603f" />
-      <path d="M-30 -16L0 -26L30 -16L24 0L0 6L-24 0Z" fill="#f3e4cb" />
-      <path
-        d="M-22 -11L-50 -8M-22 -7L-48 3M22 -11L50 -8M22 -7L48 3"
-        stroke="#5c4130"
-        strokeWidth="1.500"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <Eyes x={16} y={-30} r={5.5} />
-      <ellipse cx="0" cy="-16" rx="8" ry="5" fill="#2a1c12" />
-      <path
-        d="M0 -11V-8M-5 -6Q0 -3 5 -6"
-        stroke="#2a1c12"
-        strokeWidth="1.800"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <ellipse cx="0" cy="9" rx="10" ry="6" fill="#a9adb3" />
-      <ellipse cx="-2" cy="7.500" rx="5" ry="2.200" fill="#d3d6da" />
-      <ellipse cx="-10" cy="8" rx="5.500" ry="4.500" fill="#84603f" />
-      <ellipse cx="10" cy="8" rx="5.500" ry="4.500" fill="#6f4f37" />
-    </>
-  ),
   // tufted ears, round full cheeks, a small smile over two front teeth, and an acorn at its chin
   squirrel: (
     <>
