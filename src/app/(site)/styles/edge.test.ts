@@ -31,6 +31,19 @@ describe("the landscape on an iPhone", () => {
     expect(css).toContain("translateY(100000px)");
   });
 
+  it("colors both the page and the sky behind it at the page's end, or a light line shows there", () => {
+    expect(css).toContain(":is(html, body):has(#ks.lit > .ft)");
+    expect(css).not.toMatch(/(^|\n)\s*body:has\(#ks/);
+  });
+
+  it("ends in the lake's color once the lake is drawn", () => {
+    expect(css).toContain('#ks.lit[data-lake="up"] > .ft');
+    expect(css).toContain('#ks.lit[data-lake="up"][data-mode="dark"] > .ft');
+    expect(read("components/site/SiteValley.tsx")).toContain(
+      'ks.dataset.lake = drawn ? "up" : "no"'
+    );
+  });
+
   it("is loaded with the site's styles", () => {
     expect(read("app/(site)/site-styles.ts")).toContain('"./styles/edge.css"');
   });

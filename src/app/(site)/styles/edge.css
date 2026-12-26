@@ -25,19 +25,28 @@
   }
 
   /* Nothing can be drawn below a page's last line: there Safari shows the body's own color, the portals' cream.
-     It turns into the footer's as the footer comes up. */
-  body:has(#ks.lit > .ft) {
-    --edge-foot: #2b2c3e;
+     It turns into the footer's as the footer comes up. The html does too: a page rarely ends on a whole pixel, and
+     the sky behind it (site.css) showed there as a thin light line. The colors are the footer's last rows, measured
+     on the iPhone's own pixels: the lake's water, or the valley's snow until the lake is drawn or where it cannot be
+     (data-lake, foot.css). */
+  :is(html, body):has(#ks.lit > .ft) {
+    --edge-foot: #e1e7ee;
     animation: edge-foot linear both;
     animation-timeline: scroll(root block);
     animation-range: calc(100% - 400px) 100%;
   }
-  body:has(#ks.lit[data-mode="dark"] > .ft) {
-    --edge-foot: #16182b;
+  :is(html, body):has(#ks.lit[data-mode="dark"] > .ft) {
+    --edge-foot: #5d4971;
   }
-  /* the home page ends over the sea, which is darker */
-  body:has(#ks.lit.page-home > .ft) {
-    --edge-foot: #131529;
+  /* without the lake, the home page's evening ends lighter than the other pages' */
+  :is(html, body):has(#ks.lit.page-home[data-mode="dark"] > .ft) {
+    --edge-foot: #836a99;
+  }
+  :is(html, body):has(#ks.lit[data-lake="up"] > .ft) {
+    --edge-foot: #6792b7;
+  }
+  :is(html, body):has(#ks.lit[data-lake="up"][data-mode="dark"] > .ft) {
+    --edge-foot: #2a1c43;
   }
 }
 /* one pixel down for each pixel scrolled */
