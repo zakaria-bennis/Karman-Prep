@@ -9,10 +9,14 @@
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
 // Reduced motion holds the scene still and skips the exit.
+// The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a small still
+// picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
+// opens over it. A browser that cannot draw WebGL keeps the still picture.
 import { useEffect, useRef, useState } from "react";
 import type { Hero, Side, Stage } from "./heroes/stage";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./hero.module.css";
+import firstSky from "./firstSky.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { NextSet } from "@/lib/skills/next-set";
@@ -27,16 +31,14 @@ import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
+import { breathe } from "@/lib/perf/breathe";
 
 export default function LibraryHero({
   onPick,
   onSkill,
-  onReady,
 }: {
   onPick: (section: Section) => void;
   onSkill: (section: Section, skill: OpenSkill) => void;
-  /** Once the sky is drawn and has faded in: the page that was held under it may go (ShellPage.tsx). */
-  onReady?: () => void;
 }) {
   const still = useStill();
   const DOMAINS = useSkills();
@@ -47,24 +49,17 @@ export default function LibraryHero({
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
   const [ready, setReady] = useState(false);
-  /* no WebGL: the plain night stands in for the scene, and the heading turns pale on it */
-  const [plain, setPlain] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
   /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
   /* the subject whose skills are open over its half */
   const [inside, setInside] = useState<Side | null>(null);
   const signs = useRef<(HTMLButtonElement | null)[]>([]);
-  const readyCall = useRef(onReady);
+  /* what is open now, for a scene that comes up after it was opened */
+  const insideNow = useRef(inside);
   useEffect(() => {
-    readyCall.current = onReady;
+    insideNow.current = inside;
   });
-  /* the canvas fades in over 0.25 s (hero.module.css); the page under it goes once it has */
-  useEffect(() => {
-    if (!ready) return;
-    const t = window.setTimeout(() => readyCall.current?.(), 300);
-    return () => window.clearTimeout(t);
-  }, [ready]);
 
   useEffect(() => {
     const box = host.current;
@@ -77,6 +72,8 @@ export default function LibraryHero({
         import("./heroes/stage"),
         import("gsap"),
         import("./heroes/splitSky"),
+        // the name and the signs are on screen before the building starts
+        breathe(),
       ]);
       if (gone) return;
       let stage: Stage;
@@ -94,16 +91,15 @@ export default function LibraryHero({
           });
         });
       } catch {
-        // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
-        // still show, and choosing opens the subject at once (choose() with no scene)
-        setPlain(true);
-        setReady(true);
+        // a browser that cannot draw WebGL: choosing opens the subject at once (choose() with no scene)
         return;
       }
       stage.start();
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
       uncover.current = cover();
       setReady(true);
+      const side = insideNow.current;
+      if (side !== null) ctx.add(() => hero.fill(side));
       undo = () => {
         uncover.current();
         live.current = null;
@@ -181,10 +177,16 @@ export default function LibraryHero({
         className={styles.hero}
         data-leaving={leavingNow || undefined}
         data-ready={ready || undefined}
-        data-plain={plain || undefined}
         data-inside={inside ?? undefined}
         {...seam.handlers}
       >
+        <div
+          className={firstSky.sky}
+          data-inside={inside ?? undefined}
+          data-covered={ready || undefined}
+          data-gone={leavingNow || undefined}
+          aria-hidden="true"
+        />
         <div ref={host} className={styles.canvas} aria-hidden="true" />
         <h1 className={styles.heading} aria-hidden={inside !== null || undefined}>
           Library

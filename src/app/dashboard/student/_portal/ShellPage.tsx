@@ -5,7 +5,7 @@
 // it again; it draws when something it shows changes (launch checklist, "Unnecessary React re-renders
 // removed", 2026-12-10; shellRenders.test.tsx). Every function Shell gives it is kept the same between
 // draws for that reason.
-import { Suspense, memo, startTransition, useEffect, useState, type ComponentProps } from "react";
+import { Suspense, memo, startTransition, type ComponentProps } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
@@ -75,9 +75,6 @@ type Props = {
   dir: { current: number };
 };
 
-/** The longest the page you came from waits for the Library's sky. */
-const HOLD_MS = 2500;
-
 export const ShellPage = memo(function ShellPage({
   page,
   setPage,
@@ -124,29 +121,13 @@ export const ShellPage = memo(function ShellPage({
   const mounted = useMounted();
   const railNow = useRailNow();
   const rail = railNow === true;
-  /* Opening the Library from another page: its sky takes a moment to build, and until it is drawn
-     the page you were on stays (at most HOLD_MS), so the bare landscape never shows between them.
-     Taps still reach that page; the menu already shows the Library. */
-  const [was, setWas] = useState(page);
-  const [held, setHeld] = useState<Page | null>(null);
-  if (was !== page) {
-    setWas(page);
-    setHeld(page === "library" && !section && was !== "library" ? was : null);
-  }
-  useEffect(() => {
-    if (!held) return;
-    const t = window.setTimeout(() => setHeld(null), HOLD_MS);
-    return () => window.clearTimeout(t);
-  }, [held]);
-  /* the page on screen: the one held, else the one chosen */
-  const view = held ?? page;
-  const inSkill = view === "library" && skill !== null;
-  const inStat = view === "progress" && stat !== null;
+  const inSkill = page === "library" && skill !== null;
+  const inStat = page === "progress" && stat !== null;
 
   return (
     <main className={styles.main}>
       <div className={styles.crumbs}>
-        {view === "library" && (inSkill || section) && !study && (
+        {page === "library" && (inSkill || section) && !study && (
           <button
             type="button"
             className={styles.back}
@@ -174,22 +155,22 @@ export const ShellPage = memo(function ShellPage({
                 else setStat(null);
               },
             }}
-            name={shownTrail?.name ?? (inStat ? STATS[stat].name : labelOf(view, menu))}
-            nameKey={shownTrail?.name ?? (inStat ? stat : view)}
+            name={shownTrail?.name ?? (inStat ? STATS[stat].name : labelOf(page, menu))}
+            nameKey={shownTrail?.name ?? (inStat ? stat : page)}
           />
         ) : (
-          !(view === "library" && !section) && (
+          !(page === "library" && !section) && (
             <Heading
               back={null}
-              name={inLib ?? labelOf(view, menu)}
-              nameKey={inLib ?? view}
-              long={view === "library" && (inSkill || section !== null)}
+              name={inLib ?? labelOf(page, menu)}
+              nameKey={inLib ?? page}
+              long={page === "library" && (inSkill || section !== null)}
               desk={desk}
             />
           )
         )}
         {/* where the phone's five are taken, the Mistake Log is a press away from Progress */}
-        {view === "progress" && !stat && !mistakesOnMenu && (
+        {page === "progress" && !stat && !mistakesOnMenu && (
           <button
             type="button"
             className={`${styles.back} ${styles.forth}`}
@@ -219,10 +200,9 @@ export const ShellPage = memo(function ShellPage({
             setDomain(next.domain);
             setSkill(next);
           }}
-          onReady={() => setHeld(null)}
         />
       )}
-      {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
+      {homeIsLibrary && !guided && page === "library" && !section && !welcome && !entering && (
         <LibraryChallenge tours={tours} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
@@ -278,14 +258,14 @@ export const ShellPage = memo(function ShellPage({
       {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
               their code loads, and until the browser has started the page, the tab's own panels stand
               where it will be (TabSkeleton), so nothing jumps when it arrives */}
-      <Suspense fallback={<TabSkeleton tab={view} />}>
+      <Suspense fallback={<TabSkeleton tab={page} />}>
         {unread && <DidntLoad />}
         {!unread &&
           !mounted &&
-          ["progress", "chat", "homework", "mistakes"].includes(view) &&
-          !welcome && <TabSkeleton tab={view} />}
+          ["progress", "chat", "homework", "mistakes"].includes(page) &&
+          !welcome && <TabSkeleton tab={page} />}
         {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {view === "progress" && mounted && !unread && (
+        {page === "progress" && mounted && !unread && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
             <motion.div
               key={stat ?? "progress"}
@@ -311,10 +291,10 @@ export const ShellPage = memo(function ShellPage({
             </motion.div>
           </AnimatePresence>
         )}
-        {view === "chat" && plan !== "practice" && mounted && (
+        {page === "chat" && plan !== "practice" && mounted && (
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
-        {view === "homework" && !welcome && !entering && mounted && (
+        {page === "homework" && !welcome && !entering && mounted && (
           <Homework
             examOpen={examOpen}
             tours={tours}
@@ -322,11 +302,11 @@ export const ShellPage = memo(function ShellPage({
             planned={menu.today === true}
           />
         )}
-        {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
-        {view === "rewards" && !unread && (
+        {page === "schedule" && plan === "private" && <Schedule onGo={go} />}
+        {page === "rewards" && !unread && (
           <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
         )}
-        {view === "account" && (
+        {page === "account" && (
           <Settings
             rail={railNow}
             folder={folder}
@@ -337,7 +317,7 @@ export const ShellPage = memo(function ShellPage({
             onTrail={setTrail}
           />
         )}
-        {view === "mistakes" && mounted && !unread && (
+        {page === "mistakes" && mounted && !unread && (
           <MistakeLog
             key={student}
             rail={rail}
