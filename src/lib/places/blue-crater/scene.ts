@@ -17,31 +17,35 @@ const shader =
 const vec2 WIND = vec2(1.9, .55); // metres a second
 const vec3 GREY = vec3(.3, .5, .2);
 vec2 stir(vec2 at, float far) { return at + ripple(at, 5., .0035); }
+// the noise through and through, not only on a sheet: from a sheet every puff would be a rod
+float cloudy(vec3 p, float size) {
+  float z = p.z / (size * .13), layer = floor(z), t = smoothstep(0., 1., z - layer);
+  return mix(noise(p.xy / size + layer * vec2(.379, .617)), noise(p.xy / size + (layer + 1.) * vec2(.379, .617)), t);
+}
 // how thick the steam is at a place over the lake: it leaves the rocks at the vent in puffs, rises, leans over and thins out
 float steam(vec3 p) {
   vec2 q = p.xy - vec2(-250., 492.), to = normalize(WIND);
   float s = dot(q, to), aside = dot(q, vec2(-to.y, to.x));
   if (s < -30. || s > 520.) return 0.;
-  float past = max(s, 0.), wide = 22. + .24 * past, high = 9. + 74. * (1. - exp(-past / 105.));
+  float past = max(s, 0.), wide = 22. + .24 * past, high = 9. + 82. * (1. - exp(-past / 58.));
   // the whole of it wavers as gusts come and go
   aside += (noise(vec2(s / 900. - uTime * .0024, .21)) - .5) * 80. * smoothstep(0., 200., s);
   float core = 1. - length(vec2(aside / wide, (p.z - high) / (wide * .62 + 5.))) * .62;
   if (core < .05) return 0.;
   // puffs in puffs, carried along, each turning over slowly as it goes
-  vec3 d = vec3(p.xy - WIND * uTime, p.z - .55 * high - .75 * uTime); // all of it at one speed, or it is drawn out into threads
+  vec3 d = vec3(p.xy - WIND * uTime, p.z - high - .75 * uTime); // along the plume's own slope, and all of it at one speed, or it is drawn out into threads
   float turn = uTime * .0045;
-  float big = noise(vec2(d.x + d.y * .35, d.z * 1.1 + d.y * .5) / 300. + turn * .4);
-  float mid = noise(vec2(d.x - d.y * .5, d.z * 1.2 - d.y * .3) / 118. + vec2(.37, turn));
-  float fine = noise(vec2(d.x + d.y * .7, d.z * 1.3 + d.x * .2) / 41. + vec2(turn * 2., .11));
+  float big = cloudy(d + vec3(turn * 60., 0., 0.), 300.), mid = cloudy(d.yzx + vec3(turn * 45., 0., 90.), 125.);
+  float fine = noise(vec2(d.x + d.y * .7, d.z * 1.3 + d.x * .2) / 47. + vec2(turn * 2., .11));
   float puff = big * .46 + mid * .35 + fine * .19, gust = noise(vec2(s / 620. - uTime * .0031, .67)) - .5;
   // the farther it has gone, the more of it has dried away, from its thin places on
-  float left = core * 1.05 + (puff - .5) * 1.8 + gust * .3 - .46 - .30 * smoothstep(30., 460., s);
+  float left = core * 1.05 + (puff - .5) * 1.8 + gust * .3 - .46 - .30 * smoothstep(30., 460., s) + .22 * exp(-past / 45.);
   return smoothstep(-.06, .85, left) * smoothstep(-30., 6., s) * smoothstep(520., 260., s);
 }
 // the light of the steam along one look, and how much it hides
 vec4 plume(vec3 dir, float reaches) {
-  // it all hangs between two upright planes and below 118 metres
-  float start = max(max((118. - uEye) / min(dir.z, -.0005), 330.), 60.), end = min(reaches, 900.);
+  // it all hangs between two upright planes and below 132 metres
+  float start = max(max((132. - uEye) / min(dir.z, -.0005), 330.), 60.), end = min(reaches, 900.);
   float right = dir.x / dir.y;
   if (end <= start || right < -.72 || right > .75) return vec4(0.);
   float step_ = (end - start) / float(STEPS), hides = 0.;
@@ -97,13 +101,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   } else if (own > 5000. && share > 0. && skyAt(at - vec2(0., 4. / uPlate.y)) > .1) light = heaven(at + vec2(0., 7. / uPlate.y));
   if (abs(slope - own) > own * .05) slope = own;
   float reaches = mix(slope, reach(at), step(.5, water));
+  vec3 glow = mix(vec3(.086, .090, .114), vec3(.49, .495, .555), uLight);
   if (share > 0.) {
     light = mix(light, alive(light, at, 4., .005), .55);
     // by day the shadows of the clouds cross the crater
     vec2 p = dir.xy * reaches - WIND * 3. * uTime;
     float over = smoothstep(.50, .66, noise(p / 5200. + .30) * .7 + noise(p / 1700. + .12) * .3);
     light *= 1. - .30 * over * uLight * smoothstep(50000., 20000., reaches);
-    vec3 glow = mix(vec3(.086, .090, .114), vec3(.49, .495, .555), uLight);
     // a point on the rim of a wall is part wall, part what lies far behind it: it gets most of that air
     float behind = reaches, clear = mix(70000., 52000., uLight);
     for (int i = 0; i < 4 && water < .01 && own < 5000.; i++) {
@@ -115,13 +119,24 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light = mix(light, aired, share);
     // behind the gap the damp of the night still lies in the valley, thin toward its top, and goes with the wind
     float torn = noise(vec2(at.x * 1.1 - uTime * .0011, at.y * 2.3)) * .6 + noise(vec2(at.x * 3.1 - uTime * .0016, at.y * 6. + .4)) * .4 - .5;
-    light = mix(light, glow * mix(.95, 1.04, uLight), share * smoothstep(1180., 1330., reaches) * .78 * smoothstep(.36, .485, at.y + .11 * torn));
+    light = mix(light, glow * mix(.95, 1.04, uLight), share * smoothstep(1180., 1330., reaches) * .90 * smoothstep(.34, .48, at.y + .11 * torn));
     if (reaches < 1300.) {
       vec3 mist = mix(vec3(.135, .125, .150), vec3(.76, .82, .84), uLight);
       light = mix(light, mist, clamp(veil(dir, reaches), 0., .6) * smoothstep(100., 350., reaches) * smoothstep(1300., 1000., reaches));
     }
   } else reaches = FAR;
   if (uLight < 1. && share < 1.) light = mix(light, mix(ember(light, dir), light, uLight), 1. - share);
+  // the far ridge meets the sky softly, not in the steps of the kept distances
+  vec2 dot_ = 1. / vec2(textureSize(uDepth, 0)), under = at + vec2(0., 9. / uPlate.y);
+  float ground_ = texture(uDepth, under).r, sum = 0.;
+  if (ground_ > .76 && ground_ < .98) {
+    for (int i = 0; i < 9; i++) sum += skyAt(at + dot_ * 1.1 * vec2(i % 3 - 1, i / 3 - 1)) / 9.;
+    if (sum > 0. && sum < 1.) {
+      vec3 ridge = airlight(heaven(under), dir, NEAR * exp(ground_ * log(FAR / NEAR)), mix(70000., 52000., uLight), glow);
+      vec3 above = heaven(at - vec2(0., 9. / uPlate.y));
+      light = mix(ridge, mix(ember(above, dir), above, uLight), smoothstep(.1, .9, sum));
+    }
+  }
   if (water > 0. && uLight < 1.) { // the lake carries the colours of the evening sky, each under its own cloud, blurred by the ripples and going with them
     vec3 sky = vec3(0.);
     for (int i = 0; i < 6; i++) {
