@@ -2,6 +2,7 @@
 // The 10-minute break between Reading and Writing and Math. The student may come back early; when the
 // break runs out, Math starts on its own (the clock never waits), as on the real test.
 import { useEffect, useState } from "react";
+import { Karman } from "@/components/portal/karman/Karman";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { clock } from "./format";
 import s from "./exam.module.css";
@@ -37,6 +38,7 @@ export function ExamBreak({
 
   return (
     <section className={`${s.pane} ${s.narrow} ${s.center} ${s.rise}`} aria-labelledby="break">
+      <Karman feeling="stretch" size={130} narrow={124} />
       <div className={s.head}>
         <h1 id="break" className={s.title}>
           Break

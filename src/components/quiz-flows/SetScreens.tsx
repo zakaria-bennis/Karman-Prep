@@ -21,6 +21,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { Fox } from "@/components/portal/Fox";
+import { Karman, type Feeling } from "@/components/portal/karman/Karman";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
 import { CoinBurst } from "./CoinBurst";
@@ -60,14 +61,14 @@ export function toneOf(right: number, total: number): "gold" | "blue" | "rose" {
   return share >= 0.75 ? "gold" : share >= 0.5 ? "blue" : "rose";
 }
 
-/** The character on a slow burst of colour. */
-function Hero({ size }: { size: number }) {
+/** The character on a slow burst of colour, acting a feeling when given one. */
+function Hero({ size, feeling }: { size: number; feeling?: Feeling }) {
   return (
     <div className={e.hero} style={{ "--hero": `${size}px` } as CSSProperties} aria-hidden="true">
       <i className={e.rays} />
       <i className={e.glow} />
       <span className={e.who}>
-        <Fox size={size * 0.62} />
+        {feeling ? <Karman feeling={feeling} size={size * 0.77} /> : <Fox size={size * 0.62} />}
       </span>
     </div>
   );
@@ -153,7 +154,7 @@ export function SetStart({
     <FlowStage back={{ href: exitHref, label: "Back" }}>
       <div className={e.screen} ref={root} data-tone={subject === "math" ? "blue" : "gold"}>
         <div className={e.lead}>
-          <Hero size={220} />
+          <Hero size={220} feeling="focused" />
           <header className={e.name} data-rise>
             <h1>{name}</h1>
             <p>

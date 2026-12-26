@@ -40,7 +40,7 @@ vi.mock("./play/usePlay", () => ({
   },
 }));
 vi.mock("./HomeworkBuddy", () => ({
-  Buddy: () => null,
+  Buddy: ({ feeling }: { feeling?: string }) => <i data-testid="karman">{feeling ?? "rests"}</i>,
   ClassButton: () => null,
   Ticker: ({ lines }: { lines: string[] }) => <p>{lines.join("|")}</p>,
 }));
@@ -81,13 +81,14 @@ vi.mock("./HomeworkChallenge", () => ({
     </button>
   ),
 }));
+const clock = vi.hoisted(() => ({ hour: 11 }));
 vi.mock("./homeworkMotion", async (actual) => ({
   ...(await actual<typeof import("./homeworkMotion")>()),
   arrive: vi.fn(),
   calm: () => true,
   finish: (_: unknown, then: () => void) => then(),
   stir: vi.fn(),
-  useClock: () => new Date(2026, 11, 22, 11).getTime(),
+  useClock: () => new Date(2026, 11, 22, clock.hour).getTime(),
 }));
 vi.mock("./Workshops", () => ({ useWorkshops: () => [], useSpot: vi.fn() }));
 vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
@@ -469,6 +470,22 @@ describe("Today", () => {
       });
       cleanup();
     }
+  });
+
+  it("gets sleepy late in the evening, and only once the day is done", () => {
+    const karman = (over: Parameters<typeof student>[0], hour: number) => {
+      clock.hour = hour;
+      data = student(over);
+      if (over?.dailyDone) (data as ReturnType<typeof student>).homework.work = [];
+      show();
+      const feels = screen.getByTestId("karman").textContent;
+      cleanup();
+      return feels;
+    };
+    expect(karman({ dailyDone: true }, 22)).toBe("sleepy");
+    expect(karman({ dailyDone: true }, 11)).toBe("rests");
+    expect(karman({}, 22)).toBe("rests");
+    clock.hour = 11;
   });
 
   it("puts Free's later days behind the trial", () => {

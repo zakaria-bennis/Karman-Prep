@@ -209,7 +209,7 @@ export const ShellPage = memo(function ShellPage({
           </button>
         )}
       </div>
-      {!welcome && !entering && <StreakSaverAsk />}
+      {!welcome && !entering && <StreakSaverAsk tours={tours} />}
       {page === "library" && !section && (
         <LibraryHero
           onPick={setSection}

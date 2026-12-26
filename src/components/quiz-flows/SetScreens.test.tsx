@@ -5,12 +5,12 @@ import type { RunView } from "@/lib/assembler/run-types";
 import { SetEnd, SetStart, toneOf, verdictOf } from "./SetScreens";
 
 // the ending is tested as it stands once its stages are over
-vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
 
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("./CoinBurst", () => ({ CoinBurst: () => null }));
 vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 const run = (from: number, to: number, right: number) =>
   ({
