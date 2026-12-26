@@ -36,6 +36,8 @@ interface PlateInfo {
   front?: [number, number, number, number];
   /** Its real clouds, for the lights that have any (sky.ts). A night without them is one of stars. */
   clouds?: { day?: Strip; night?: Strip };
+  /** mirror.webp, the clouds its still water shows, up to so many degrees (scripts/dev/places/mirror.py). */
+  mirror?: number;
 }
 
 export interface PlateSettings {
@@ -54,6 +56,9 @@ uniform sampler2D uDay, uNight, uDepth, uNoise;
 uniform vec2 uSize, uPlate;
 uniform float uTime, uLight, uEye, uPitch, uHalf, uTopDay, uTopNight;
 uniform vec3 uCam, uFrame;
+#ifdef MIRROR
+uniform sampler2D uMirror; // MIRROR: how high it goes, in degrees
+#endif
 #ifdef WATER
 uniform sampler2D uDayA, uDayB, uNightA, uNightB;
 uniform vec4 uFlow; // day: second player, shown; night: the same
@@ -164,8 +169,9 @@ export const loadPlate =
     const info: PlateInfo = await fetch(placeFile(name, "plate.json")).then((r) => r.json());
     const sized = small ? "-small" : "";
     const files = [`day${sized}`, `night${sized}`, "depth", "noise"];
+    if (info.mirror) files.push("mirror");
     const images = await Promise.all(files.map((f) => picture(placeFile(name, `${f}.webp`))));
-    const maps = images.map((image, i) => texture(image, i === 3));
+    const maps = images.map((image, i) => texture(image, i >= 3));
     maps.forEach((t) => (t.generateMipmaps = false));
     maps.forEach((t) => (t.minFilter = t.magFilter));
     const skies = await Promise.all(
@@ -192,6 +198,7 @@ export const loadPlate =
       uNight: { value: maps[1] },
       uDepth: { value: maps[2] },
       uNoise: { value: maps[3] },
+      ...(info.mirror && { uMirror: { value: maps[4] } }),
       uSize: { value: size },
       uPlate: { value: new Vector2(info.width, info.height) },
       uTime: { value: 0 },
@@ -224,6 +231,7 @@ export const loadPlate =
         ...(small && { SMALL: 1 }),
         ...(flow && { WATER: 1 }),
         ...(front && { FRONT: 1 }),
+        ...(info.mirror && { MIRROR: info.mirror.toFixed(1) }),
         ...(info.clouds?.day && { CLOUDS_BY_DAY: 1 }),
         ...(info.clouds?.night && { CLOUDS_BY_NIGHT: 1 }),
       },
