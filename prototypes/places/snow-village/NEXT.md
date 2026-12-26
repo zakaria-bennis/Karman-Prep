@@ -1,7 +1,8 @@
-# The snow village: finished, missed the blind test, waiting for the founder
+# The snow village: kept by the founder, the smear mended
 
 Thatched farmhouses in the snow country of Honshu, Japan. In the evening it snows on lit windows. The morning after, the shadows of
-clouds cross the new snow. The founder decides whether it is kept.
+clouds cross the new snow. The founder keeps it, as the session
+that leads passed on: "Keep it, mend the smear". The smear is mended, below.
 
 **Verdict: every check passes but one, the blind test.** All four judges found our picture. The founder's rule of December 25 says a place
 that misses only this test is not drawn again for it.
@@ -12,7 +13,7 @@ that misses only this test is not drawn again for it.
 | Physics | nothing impossible | nothing impossible | see below |
 | Moving after 8 s | 59% | 28% | at least 20%, 12% |
 | Behind the cards, laptop | .088 | .099 | day at least .055, evening at most .42 |
-| Behind the cards, phone | .061 | .132 | the same |
+| Behind the cards, phone | .061 | .130 | the same |
 | One visit, laptop | 1.86 MB | 1.53 MB | 2.6 MB |
 | One visit, phone | 0.97 MB | 0.81 MB | 1.6 MB |
 
@@ -41,7 +42,10 @@ evening and 83 for the morning.
 
 ## Mended after the judges, without a new drawing
 
-- A lantern too near a roof burned a streak into its snow: turned down in packing (`winter-kit.py glow`, last argument).
+- **The smear.** A lantern too near the roof behind the middle house burned an orange streak into its snow, with a patch at its foot. The
+  first mend only dimmed it. Now the lamp's own colour is taken out of that snow in packing (`winter-kit.py glow`, last arguments), so
+  the blue snow is left and the lantern still shines. Looked at enlarged, at 0, 8 and 12 seconds or more, desk and phone: gone.
+- The whole evening picture was searched for others. One faint orange patch beside the upper left tower hut, with no lamp near it, went too.
 - Smoke rose from a house whose pipe cannot be seen: taken out. Five houses smoke.
 - Evening smoke is lighter and blue, and stays joined to its pipe. The far mist goes slower.
 - Snow that slips off a fir stays near it and is cool in the shade.
@@ -49,6 +53,8 @@ evening and 83 for the morning.
 ## What was not checked
 
 - **The blind test saw the pictures before these mends.** It gets one round only.
+- Physics was not judged again after the smear was mended: only still snow changed. Motion, behind the cards, sizes and the places tests
+  were repeated.
 - **The judges were not fully blind.** Each says the project's instructions, which speak of live places, were loaded for them.
 - **Physics was repeated after the mends, but the last one,** the snow off the fir, was only looked at by the session that made it.
 - Not seen on a real phone, nor inside the portal with a graphics card. The frames were drawn without one.
@@ -59,7 +65,8 @@ evening and 83 for the morning.
 ```
 C=scripts/dev/places/cloud.sh
 $C draw night full-night scripts/dev/snow-village-scene.py 2560 1600 192   # then the same for day
-$C py scripts/dev/winter-kit.py glow /tmp/places/out/full-night.exr /tmp/places/out/full-night-glow.exr 0.35 1252,928,25,85,0.25
+$C py scripts/dev/winter-kit.py glow /tmp/places/out/full-night.exr /tmp/places/out/full-night-glow.exr 0.35 \
+  1226,868,1281,966,15,0 1274,964,1296,1016,16,0 690,641,735,636,18,0.15
 PLACE_DUSK=1 $C py scripts/dev/places/plate.py snow-village /tmp/places/out/full-day.exr /tmp/places/out/full-night-glow.exr 2 -7.9 18 1 1
 node scripts/dev/place-stills.mjs snow-village
 ```

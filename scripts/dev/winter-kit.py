@@ -73,10 +73,13 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 
+DUSK, LAMP = np.array([0.095, 0.11, 0.165]), np.array([1, 0.606, 0.262])  # snow under the evening sky; a lantern on it
+
+
 def glow(path, out, above, *dimmed):
     """Lamps brighter than `above` shine a little round themselves, as through a real lens and thin snow. The render's own
     fine texture is given back here (camera.read), for the file this writes no longer holds it. `dimmed`: spots where a
-    lamp hangs too close to snow, each "x,y,wide,high,share" in dots: only this share of its light is left there."""
+    lamp hangs too close to snow, each a line "x,y,x2,y2,wide,share" in dots: only this share of its light is left there."""
     import OpenEXR
 
     sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
@@ -84,12 +87,20 @@ def glow(path, out, above, *dimmed):
 
     light, where, _ = camera.read(path)
     for spot in dimmed:
-        x, y, wide, high, share = map(float, spot.split(","))
+        x, y, x2, y2, wide, share = map(float, spot.split(","))
         down, right = np.mgrid[: light.shape[0], : light.shape[1]]
-        near = np.hypot((right - x) / wide, (down - y) / high)
-        inside = np.clip((1.5 - near) / 0.5, 0, 1)[..., None]  # whole up to the edge, gone half as far again
-        plain = np.percentile(light[near < 1.5], 30, axis=0)  # the snow there without the lamp
-        light = light - inside * (1 - share) * np.clip(light - plain, 0, None)
+        along = np.clip(((right - x) * (x2 - x) + (down - y) * (y2 - y)) / ((x2 - x) ** 2 + (y2 - y) ** 2), 0, 1)
+        near = np.hypot(right - x - along * (x2 - x), down - y - along * (y2 - y)) / wide
+        inside = np.clip((1.7 - near) / 0.7, 0, 1)
+        # every dot is so much dusk and so much lamp: red and blue tell how much, and the snow keeps its own shape
+        warm = (light[..., 0] * DUSK[2] - light[..., 2] * DUSK[0]) / (LAMP[0] * DUSK[2] - LAMP[2] * DUSK[0])
+        warm = np.clip(warm, 0, None)
+        dusk = np.clip(light - warm[..., None] * LAMP, 0, None)
+        # under strong light the grain is lamp grain and would stay as colored specks: there the snow is plain dusk, a little smoothed
+        much = np.clip(gaussian_filter(warm, 2) / 0.12, 0, 1)[..., None]
+        plain = np.clip(gaussian_filter((dusk / DUSK).mean(-1), 1.6), 0, 1)[..., None] * DUSK
+        dusk = dusk + (plain - dusk) * much
+        light = light + inside[..., None] * (dusk + share * warm[..., None] * LAMP - light)
     lamp = np.clip(light - float(above), 0, 6)
     k = light.shape[1] / 1280
     halo = sum(part * np.stack([gaussian_filter(lamp[..., c], wide * k) for c in range(3)], -1) for wide, part in ((1.2, 0.12), (5, 0.10), (20, 0.07)))
