@@ -1,0 +1,319 @@
+/*
+ * How a skills folder moves (founder, 2026-12-25: the cards behind slide out sideways, "just enough to give some
+ * feedback that this is clickable"). One folder has two springs: `open` (0 closed, 1 open) and `slide` (0 at rest,
+ * 1 slid out). Where every card, every row and the folder's edge stand is worked out from those two numbers alone, so
+ * opening and closing run the same path, and either can turn round at any moment without a jump.
+ *
+ * The sizes are in skillFolders.module.css, as custom properties on the list of folders. The rows are measured, so a
+ * long name on a narrow phone moves the cards with it.
+ */
+export interface Spring {
+  x: number;
+  to: number;
+  /** Goes to `to` in about this many seconds, without a bounce. */
+  set(to: number, seconds: number): void;
+  jump(to: number): void;
+  /** Moves on by `dt` ms. True while it moves. */
+  step(dt: number): boolean;
+}
+
+export function spring(from: number): Spring {
+  let v = 0;
+  let stiff = 1;
+  let damp = 1;
+  return {
+    x: from,
+    to: from,
+    set(to, seconds) {
+      this.to = to;
+      stiff = ((2 * Math.PI) / seconds) ** 2;
+      damp = 2 * Math.sqrt(stiff);
+    },
+    jump(to) {
+      this.x = this.to = to;
+      v = 0;
+    },
+    step(dt) {
+      if (this.x === this.to && !v) return false;
+      for (let left = dt; left > 0; left -= 2) {
+        const h = Math.min(2, left) / 1000;
+        v += (stiff * (this.to - this.x) - damp * v) * h;
+        this.x += v * h;
+      }
+      if (Math.abs(this.to - this.x) < 5e-4 && Math.abs(v) < 5e-3) this.jump(this.to);
+      return true;
+    },
+  };
+}
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** How far `t` is through the stretch from a to b. */
+const part = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+
+export interface Sizes {
+  /** A card in the stack, and the same card in its row. */
+  card: number;
+  small: number;
+  pad: number;
+  /** From one card to the next, at rest and slid out, and how far the stack lifts. */
+  rest: number;
+  out: number;
+  lift: number;
+  /** How far the folder's name goes when the cards have left. */
+  shift: number;
+}
+
+export interface Place {
+  x: number;
+  y: number;
+  scale: number;
+  /** How far this card's row shows. */
+  row: number;
+}
+
+/** Where each card stands: `rows` are the middles of the rows, from the folder's top edge. */
+export function places(
+  open: number,
+  slide: number,
+  head: number,
+  rows: readonly number[],
+  z: Sizes
+): Place[] {
+  const out = slide * (1 - part(open, 0, 0.35));
+  const step = mix(z.rest, z.out, out);
+  return rows.map((middle, i) => {
+    // the card in front leaves first; the ones behind are dealt out from under it
+    const gone = part(open, i * 0.07, 1 - (rows.length - 1 - i) * 0.03);
+    return {
+      x: mix(z.pad + z.card / 2 + i * step, z.pad + z.small / 2, gone),
+      y: mix(head / 2 - z.lift * out, middle, gone),
+      scale: mix(1, z.small / z.card, gone),
+      row: part(gone, 0.62, 1),
+    };
+  });
+}
+
+interface Folder {
+  head: HTMLElement;
+  body: HTMLElement;
+  list: HTMLElement;
+  title: HTMLElement;
+  chevron: HTMLElement;
+  words: HTMLElement[];
+  cards: HTMLElement[];
+  fades: HTMLElement[][];
+  open: Spring;
+  slide: Spring;
+  tall: number;
+  headTall: number;
+  rows: number[];
+}
+
+export interface Folders {
+  toggle(at: number, open: boolean): void;
+  stop(): void;
+}
+
+/** Runs the folders inside `host`. `scroller` is what scrolls, `page` is all that is in it. */
+export function runFolders(
+  host: HTMLElement,
+  { still, scroller, page }: { still: boolean; scroller: HTMLElement; page: HTMLElement }
+): Folders {
+  const all = (el: Element, part: string) => [
+    ...el.querySelectorAll<HTMLElement>(`[data-part="${part}"]`),
+  ];
+  const folders: Folder[] = all(host, "folder").map((el) => {
+    const one = (name: string) => all(el, name)[0];
+    const from = one("head").getAttribute("aria-expanded") === "true" ? 1 : 0;
+    return {
+      head: one("head"),
+      body: one("body"),
+      list: one("list"),
+      title: one("title"),
+      chevron: one("chevron"),
+      words: all(el, "word"),
+      cards: all(el, "card"),
+      fades: all(el, "row").map((row) => all(row, "fade")),
+      open: spring(from),
+      slide: spring(0),
+      tall: 0,
+      headTall: 0,
+      rows: [],
+    };
+  });
+  let sizes: Sizes;
+
+  const measure = () => {
+    const css = getComputedStyle(host);
+    const px = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
+    sizes = {
+      card: px("--card"),
+      small: px("--small"),
+      pad: px("--pad"),
+      rest: px("--rest"),
+      out: px("--out-step"),
+      lift: px("--lift"),
+      shift: px("--slot") + px("--gap"),
+    };
+    for (const f of folders) {
+      f.headTall = f.head.offsetHeight;
+      f.tall = f.list.offsetHeight;
+      f.rows = ([...f.list.children] as HTMLElement[]).map(
+        (row) => f.headTall + row.offsetTop + row.offsetHeight / 2
+      );
+    }
+  };
+
+  const draw = (f: Folder) => {
+    const p = f.open.x;
+    f.body.style.height = `${f.tall * p}px`;
+    places(p, f.slide.x, f.headTall, f.rows, sizes).forEach((at, i) => {
+      const x = at.x - sizes.card / 2;
+      const y = at.y - sizes.card * 0.7;
+      f.cards[i].style.transform = `translate3d(${x}px,${y}px,0) scale(${at.scale})`;
+      for (const el of f.fades[i]) {
+        el.style.opacity = `${at.row}`;
+        el.style.transform = at.row < 1 ? `translateY(${(1 - at.row) * -8}px)` : "";
+      }
+    });
+    // the name takes the place the cards leave, once they are out of its way
+    const go = part(p, 0.4, 1);
+    f.title.style.transform = `translateX(${-sizes.shift * go * go * (3 - 2 * go)}px)`;
+    f.chevron.style.transform = `rotate(${p * 180}deg)`;
+    f.words[0].style.opacity = `${1 - part(p, 0.1, 0.5)}`;
+    f.words[1].style.opacity = `${part(p, 0.5, 0.9)}`;
+  };
+
+  /* a folder that opens past the bottom edge takes the page with it, and back again when it is turned round */
+  let follow: { f: Folder; from: number; by: number } | null = null;
+  let frame = 0;
+  let last = 0;
+  const run = () => {
+    if (frame) return;
+    last = performance.now();
+    const next = (now: number) => {
+      const dt = Math.min(40, Math.max(0, now - last));
+      last = now;
+      let on = false;
+      for (const f of folders) {
+        const [a, b] = [f.open.step(dt), f.slide.step(dt)];
+        if (!a && !b) continue;
+        draw(f);
+        on = true;
+      }
+      if (follow) {
+        const { f, from, by } = follow;
+        scroller.scrollTop = from + by * part(f.open.x, 0, 1);
+        if (f.open.x === f.open.to) follow = null;
+      }
+      frame = on ? requestAnimationFrame(next) : 0;
+    };
+    frame = requestAnimationFrame(next);
+  };
+  const slide = (f: Folder, to: 0 | 1) => {
+    if (still) return;
+    f.slide.set(to, to ? 0.26 : 0.46);
+    run();
+  };
+
+  /* a page that gets shorter would slide down under the mouse and put it on another folder: it keeps its length
+     until the reader scrolls */
+  const hold = () => {
+    page.style.minHeight = `${scroller.scrollTop + scroller.clientHeight}px`;
+  };
+
+  const ends = new AbortController();
+  const listen = <K extends keyof HTMLElementEventMap>(
+    el: HTMLElement,
+    type: K,
+    fn: (e: HTMLElementEventMap[K]) => void
+  ) => el.addEventListener(type, fn, { signal: ends.signal, passive: true });
+  listen(scroller, "scroll", () => page.style.minHeight && !frame && hold());
+  for (const type of ["wheel", "touchmove"] as const)
+    listen(scroller, type, () => {
+      follow = null;
+    });
+  for (const f of folders) {
+    listen(f.head, "pointerenter", (e) => e.pointerType === "mouse" && slide(f, 1));
+    listen(f.head, "pointerleave", () => slide(f, 0));
+    // a finger: the stack slides out under it while it presses
+    listen(f.head, "pointerdown", (e) => e.pointerType !== "mouse" && slide(f, 1));
+    for (const type of ["pointerup", "pointercancel"] as const)
+      listen(f.head, type, (e) => e.pointerType !== "mouse" && slide(f, 0));
+    listen(f.head, "focus", () => f.head.matches(":focus-visible") && slide(f, 1));
+    listen(f.head, "blur", () => slide(f, 0));
+  }
+
+  measure();
+  folders.forEach(draw);
+  /* a turned phone, a larger text size, a font that arrives late */
+  const sized = new ResizeObserver(() => {
+    measure();
+    folders.forEach(draw);
+  });
+  sized.observe(host);
+  for (const f of folders) sized.observe(f.list);
+
+  /* a finger has nothing to rest on a stack with: each one slides out once as it comes up the screen, then settles */
+  const timers = new Set<number>();
+  const later = (fn: () => void, ms: number) => {
+    const t = window.setTimeout(() => {
+      timers.delete(t);
+      fn();
+    }, ms);
+    timers.add(t);
+  };
+  let waiting = 0;
+  const seen =
+    !still && matchMedia("(hover: none)").matches
+      ? new IntersectionObserver(
+          (marks) => {
+            for (const m of marks) {
+              if (!m.isIntersecting) continue;
+              seen?.unobserve(m.target);
+              const f = folders.find((x) => x.head === m.target);
+              if (!f || f.open.to) continue;
+              const at = 120 + 110 * waiting++;
+              later(() => slide(f, 1), at);
+              later(() => {
+                slide(f, 0);
+                waiting = 0;
+              }, at + 520);
+            }
+          },
+          { root: scroller, rootMargin: "0px 0px -96px 0px", threshold: 0.9 }
+        )
+      : null;
+  for (const f of folders) seen?.observe(f.head);
+
+  return {
+    toggle(at, open) {
+      const f = folders[at];
+      if (still) {
+        f.open.jump(open ? 1 : 0);
+        draw(f);
+        if (open) f.list.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160 });
+      } else f.open.set(open ? 1 : 0, open ? 0.62 : 0.5);
+      if (!open) hold();
+      if (follow?.f !== f) follow = null;
+      if (open && !follow) {
+        const box = scroller.getBoundingClientRect();
+        const top = f.head.getBoundingClientRect().top - box.top;
+        const foot = parseFloat(getComputedStyle(page).paddingBottom) || 0;
+        const over = top + f.headTall + f.tall - (scroller.clientHeight - foot);
+        const by = Math.min(over, top - 14);
+        if (by > 0 && still) scroller.scrollTop += by;
+        else if (by > 0) follow = { f, from: scroller.scrollTop, by };
+      }
+      if (!still) run();
+    },
+    stop() {
+      ends.abort();
+      sized.disconnect();
+      seen?.disconnect();
+      timers.forEach((t) => clearTimeout(t));
+      cancelAnimationFrame(frame);
+      page.style.minHeight = "";
+    },
+  };
+}
