@@ -14,8 +14,10 @@ vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() 
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => false }));
 const dispose = vi.fn();
 vi.mock("./heroes/stage", () => ({ createStage: () => ({ start: vi.fn(), dispose }) }));
-const scene = vi.hoisted(() => ({ prepare: vi.fn(() => new Promise(() => {})), build: vi.fn() }));
+const scene = vi.hoisted(() => ({ takePages: vi.fn(() => new Promise(() => {})), build: vi.fn() }));
 vi.mock("./heroes/splitSky", () => scene);
+const stop = vi.fn();
+vi.mock("./heroes/press", () => ({ startPress: () => ({ stop }) }));
 
 const { default: LibraryHero } = await import("./LibraryHero");
 const { PortalDataProvider } = await import("./portalData");
@@ -29,12 +31,13 @@ it("opens a subject while the scene is still being built, and puts away what was
   );
   // the portal's landscape rests under it from the first moment
   expect(behind("page")).toBe(true);
-  await waitFor(() => expect(scene.prepare).toHaveBeenCalled());
+  await waitFor(() => expect(scene.takePages).toHaveBeenCalled());
   fireEvent.click(screen.getByRole("button", { name: "Full library, Math" }));
   expect(pick).toHaveBeenCalledWith("Math");
   unmount();
   expect(scene.build).not.toHaveBeenCalled();
   expect(dispose).toHaveBeenCalledOnce();
+  expect(stop).toHaveBeenCalledOnce();
   expect(behind("page")).toBe(false);
 });
 

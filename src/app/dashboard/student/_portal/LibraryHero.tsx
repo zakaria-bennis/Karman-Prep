@@ -13,6 +13,7 @@
 // picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
 // opens over it. A browser that cannot draw WebGL keeps the still picture.
 import { useEffect, useRef, useState } from "react";
+import { loadMotion, loadPress, loadScene, loadStage } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./hero.module.css";
@@ -76,11 +77,20 @@ export default function LibraryHero({
     };
     leaving.current = false;
     uncover.current = cover();
+    let stop = () => {};
     (async () => {
-      const [{ createStage }, { gsap }, scene] = await Promise.all([
-        import("./heroes/stage"),
-        import("gsap"),
-        import("./heroes/splitSky"),
+      // the book's print takes longest: it is under way while the rest arrives
+      const printing = loadPress().then(({ startPress }) => {
+        const press = startPress();
+        stop = press.stop;
+        if (gone) stop();
+        return press;
+      });
+      const [{ createStage }, { gsap }, scene, press] = await Promise.all([
+        loadStage(),
+        loadMotion(),
+        loadScene(),
+        printing,
         // the name and the signs are on screen before the building starts
         breathe(),
       ]);
@@ -89,13 +99,14 @@ export default function LibraryHero({
         // in pieces, so a tap is answered between them
         const made = (stage = createStage(box, still));
         await breathe();
-        const pages = await scene.prepare(made, () => gone);
+        const pages = await scene.takePages(press, made);
         if (gone) return;
         const all = (ctx = gsap.context(() => {
           // how much of Math is Gold or better decides how many constellations are joined up
           const math = tally(mathAtStart.current.flatMap((d) => d.skills));
           hero = scene.build(made, {
             box,
+            press,
             pages,
             mathShare:
               math.slice(STRONG_LEVEL).reduce((a, b) => a + b, 0) / math.reduce((a, b) => a + b, 0),
@@ -114,6 +125,7 @@ export default function LibraryHero({
     })();
     return () => {
       gone = true;
+      stop();
       uncover.current();
       drop();
       setReady(false);
