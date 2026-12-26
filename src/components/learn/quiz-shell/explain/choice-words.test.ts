@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   opening,
+  printedLength,
   joined,
   mathOf,
   onlyMarksDiffer,
@@ -145,8 +146,12 @@ it("counts no command of the math as a word of the choice", () => {
 describe("the opening of a long choice", () => {
   const long =
     "Both texts suggest that people act together when they are reminded of a shared cause.";
-  it("ends between two words, with dots", () => {
-    expect(opening(long, 48)).toBe("Both texts suggest that people act together when\u00a0…");
+  it("ends between two words, with dots, and not on a loose one", () => {
+    expect(opening(long, 48)).toBe("Both texts suggest that people act together\u00a0…");
+  });
+  it("does not count the marks of italics, which are not printed", () => {
+    expect(printedLength("<i>Gothic</i> and [[i]]Vertigo[[/i]]")).toBe("Gothic and Vertigo".length);
+    expect(printedLength("x < 3")).toBe(5);
   });
   it("leaves a choice alone that is hardly longer", () => {
     expect(opening("The author names a bird.")).toBe("The author names a bird.");
