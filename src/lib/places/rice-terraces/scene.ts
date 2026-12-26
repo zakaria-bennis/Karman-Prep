@@ -48,7 +48,7 @@ vec3 overhead(vec2 to) {
   vec2 q = vec2(to.x / 6.2832 + .5, v);
   return exp((mix(texture(uMirror, q + vec2(0., .5)).rgb, texture(uMirror, q).rgb, uLight) * 2. - 1.) * 1.4); // 1.4: mirror.py
 }
-// how many times the light the mirrored clouds give of what they gave at the first moment. The sky's own, 5 degrees up, go .05 degrees a
+// what the clouds up there make of the even sheen the pools are packed with (mirror.py). The sky's own, 5 degrees up, go .05 degrees a
 // second: that is .010 of their height, and those a pool shows are nearer, so faster, the higher the more. That would
 // tear them in the end, so it counts for a minute and a half either way, while the next three minutes take over (sky.ts)
 vec3 mirrored(vec3 dir) {
@@ -57,8 +57,8 @@ vec3 mirrored(vec3 dir) {
   float now = mod(uTime + 90., 180.) - 90., next = now - 90. * sign(now + 1e-4), late = smoothstep(.25, .8, abs(now) / 90.);
   vec2 gone = vec2(-WIND * all * uTime, 0.);
   vec3 there = mix(overhead(to + gone + vec2(-WIND * own * now, 0.)), overhead(to + gone + vec2(-WIND * own * next, 0.)), late);
-  float mud = mix(.36, .60, uLight); // what the bottom gives besides, measured on the drawn pools
-  return (there + mud) / (overhead(to) + mud);
+  float mud = mix(.36, .60, uLight); // what the bottom gives besides, measured on the drawn pools; the same in mirror.py
+  return (there + mud) / (1. + mud);
 }
 vec3 veil(vec3 light, vec3 dir, float far);
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
@@ -77,15 +77,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   float w = wet(at);
   if (w > 0. && dir.z < -.02) {
-    // what a pool shows is the sky up there, where the sight line leaves the water: the clouds drawn in it are taken
-    // out and laid back where they stand by now. Only where it does show sky: under a bank it is brown to the bottom, and
-    // the day tells the two apart for the evening too, whose clouds are orange
-    vec3 noon = texture(uDay, at).rgb;
-    float shows = smoothstep(.62, .80, noon.b * noon.b / max(noon.r * noon.r, 1e-3));
-    light *= mix(vec3(1.), mirrored(dir), w * shows);
-    // the gold rims drawn on the evening's clouds would stay behind when the clouds go: they keep a third of their gold
-    float gold = smoothstep(1.08, 1.5, light.r / max(light.b, 1e-4)) * w * shows * (1. - uLight) * .67;
-    light = mix(light, dot(light, vec3(.25, .60, .15)) * vec3(1.03, 1., .97), gold);
+    // what a pool shows is the sky up there, where the sight line leaves the water: its clouds stand where they are by now.
+    // Only where it does show sky: under a bank it is brown to the bottom (the last fifth of the mask tells, mirror.py)
+    light *= mix(vec3(1.), mirrored(dir), clamp(mask(at) * 5. - 4., 0., 1.));
     // and a breath of wind goes over it, paddy after paddy: rough water shows more of the bright sky low down
     vec2 p = spot(dir, reach(dir));
     float breath = gust(p * vec2(1., .8), 46.) - .35;
