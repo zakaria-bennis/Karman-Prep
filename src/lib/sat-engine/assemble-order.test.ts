@@ -192,11 +192,12 @@ describe("Reading and Writing order", () => {
   });
 
   it("logs a fallback to another type in the same block when a type is too thin", () => {
-    // one question only of the type real Rhetorical synthesis blocks lean on most
+    // one question only of the type real Rhetorical synthesis blocks lean on most, so a module that wants
+    // two of them has to take the second from another type
     const top = "rw-notes-similarities-and-differences";
     const thin = rwPool(3, { capType: { [top]: 1 } });
-    const found = Array.from(
-      { length: 10 },
+    const modules = Array.from(
+      { length: 30 },
       (_, form) =>
         assembleSection(thin, {
           section: "reading",
@@ -204,9 +205,11 @@ describe("Reading and Writing order", () => {
           seed: `rs${form}`,
           pretestPool: trials,
         }).module1
-    ).find((m) => m.blockCounts.rhetorical_synthesis >= 3)!;
-    expect(found.shortfall).toBe(0);
-    const rs = found.fallbacks.filter((f) => f.block === "rhetorical_synthesis");
+    );
+    for (const m of modules) expect(m.shortfall).toBe(0);
+    const rs = modules.flatMap((m) =>
+      m.fallbacks.filter((f) => f.block === "rhetorical_synthesis")
+    );
     expect(rs.length).toBeGreaterThan(0);
     for (const f of rs) {
       expect(f.type).toBe(top);

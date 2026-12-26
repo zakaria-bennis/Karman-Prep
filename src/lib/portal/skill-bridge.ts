@@ -49,8 +49,8 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
   "rw-evidence-from-research": [COE("claim")],
   "rw-reading-tables": [COE("data")],
   "rw-reading-graphs": [COE("data")],
-  "rw-inferring-from-findings": [INF("data")],
   "rw-completing-an-argument": [INF("complete")],
+  "rw-inferring-from-findings": [INF("data")],
   // Craft and Structure
   "rw-precise-word-choice": [WIC("precise")],
   "rw-advanced-vocabulary": [WIC("meaning")],
@@ -93,7 +93,7 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
   "m-solving-linear-equations": [LE1("solve"), LE1("expression")],
   "m-number-of-solutions": [LE1("count")],
   "m-equations-from-words": [LE1("story"), LE2("write")],
-  // slope stands first: work set on the older, wider "Linear functions" was filed there
+  // here, as at quadratics and inferences, the order is the one older saved work was filed by
   "m-slope-and-rate-of-change": [LF("slope"), LE2("context")],
   "m-linear-functions": [LF("evaluate")],
   "m-graphs-of-lines": [LE2("graph"), LF("graph")],
@@ -104,8 +104,8 @@ export const BRIDGE: Readonly<Record<string, readonly string[]>> = {
   // Advanced Math
   "m-expanding-and-factoring": [EQX("factor")],
   "m-exponents-and-radicals": [EQX("poly"), EQX("rational")],
-  "m-radical-and-rational-equations": [NLE("radical"), NLE("rational")],
   "m-solving-quadratics": [NLE("quadratic"), NLE("count")],
+  "m-radical-and-rational-equations": [NLE("radical"), NLE("rational")],
   "m-graphs-of-quadratics": [NLF("quadratic")],
   "m-nonlinear-systems": [NLE("system")],
   "m-exponential-functions": [NLF("exponential")],

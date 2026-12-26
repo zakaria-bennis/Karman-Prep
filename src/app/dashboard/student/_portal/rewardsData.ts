@@ -21,7 +21,6 @@
 //   Not settled, and made up here: every price and amount, and every character's name (but
 //   Karman), story and challenge (he asked for a draft of those; a challenge suits its character
 //   where it can, as he asked: the owl reads, the hedgehog counts, the squirrel saves coins).
-import { SKILLS72 } from "@/lib/skills/ids72";
 import type { FaceKind } from "./characters";
 import type { PassKind } from "./RewardsPassIcon";
 import { SKILLS72 } from "@/lib/skills/ids72";

@@ -61,13 +61,13 @@ function idsOf(group: { id: string; kind: "tag72" | "catalog" }) {
   return (ids as string[]).sort();
 }
 
-const tag72 = bank.question_skills72.find((s) =>
-  bank.answer_key_entries.some(
-    (k) =>
-      k.question_id === s.question_id &&
-      ((k.raw_model_response as Row).approved_tags as Row | undefined)?.catalog_skill_id === MATH.id
-  )
-)!.skill_id as string;
+/** The skill with the most questions filed under it. */
+const tag72 = (() => {
+  const filed = new Map<string, number>();
+  for (const s of bank.question_skills72)
+    filed.set(s.skill_id as string, (filed.get(s.skill_id as string) ?? 0) + 1);
+  return [...filed].sort((a, b) => b[1] - a[1])[0][0];
+})();
 
 describe.each([
   ["a catalog skill", { id: MATH.id, kind: "catalog" as const }],

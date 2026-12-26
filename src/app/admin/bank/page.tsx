@@ -13,7 +13,6 @@ import {
   loadBankCounts,
   shortfall,
 } from "@/lib/admin/portal/bank";
-import { skill72 } from "@/lib/skills/ids72";
 import SearchBox from "../_portal/SearchBox";
 import BankTabs from "./BankTabs";
 import {
@@ -32,7 +31,7 @@ import {
   ui,
 } from "../_portal/ui";
 import t from "./bank.module.css";
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 
 export const metadata: Metadata = { title: "Questions | Karman admin" };
 export const dynamic = "force-dynamic";
