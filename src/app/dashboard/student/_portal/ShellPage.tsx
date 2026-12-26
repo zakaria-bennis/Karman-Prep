@@ -5,7 +5,7 @@
 // it again; it draws when something it shows changes (launch checklist, "Unnecessary React re-renders
 // removed", 2026-12-10; shellRenders.test.tsx). Every function Shell gives it is kept the same between
 // draws for that reason.
-import { Suspense, memo, startTransition, type ComponentProps } from "react";
+import { Suspense, memo, startTransition, useState, type ComponentProps } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
@@ -119,6 +119,9 @@ export const ShellPage = memo(function ShellPage({
   const real = usePortalData();
   const realOrStandIn = useStudent(student);
   const mounted = useMounted();
+  /* The skill the server drew, when the address names one (skillLink.ts). It stands without the panels below: they
+     would take its place again until its code has come. */
+  const [arrived] = useState(mounted ? null : (skill?.name ?? null));
   const railNow = useRailNow();
   const rail = railNow === true;
   const inSkill = page === "library" && skill !== null;
@@ -218,6 +221,8 @@ export const ShellPage = memo(function ShellPage({
           >
             {study ? (
               <StudyPage study={study} />
+            ) : skill && skill.name === arrived ? (
+              <SkillPage skill={skill} drawn={!mounted} />
             ) : skill ? (
               <Suspense fallback={<TabSkeleton tab="library" />}>
                 <SkillPage skill={skill} />

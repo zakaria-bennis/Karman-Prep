@@ -48,7 +48,7 @@ import { speedCancel, speedEndAfterPaint, speedStart } from "@/lib/analytics/spe
 import { useSettingsEffects } from "./useSettingsEffects";
 import { StudentNav, navForm } from "./StudentNav";
 import type { StudentKey } from "./Progress";
-import { useSkillLink, type Found } from "./skillLink";
+import { namesSkill, skillLinked, withLevel, type Found } from "./skillLink";
 import type { StatKey } from "./progressStats";
 import { LEVELS as LEVEL_NAMES } from "./skills72";
 import type { OpenSkill } from "./SkillPage";
@@ -115,7 +115,9 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
   // only a tab this student has: anything else in the address opens their home tab
-  const pageFrom = (raw: string | null): Page => {
+  const pageFrom = (raw: string | null, skillId: string | null): Page => {
+    // a skill's own address: its page is in the Library, whatever else the address says
+    if (namesSkill(skillId)) return "library";
     // Settings is the Account page (older links say ?page=settings)
     const asked = (raw === "settings" ? "account" : raw) as Page | null;
     // a Practice-menu student's tutor homework opens from its link (?page=homework)
@@ -126,16 +128,20 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     ];
     return asked && has.includes(asked) ? asked : planMenu.home;
   };
-  const [page, setPage] = useState<Page>(() => pageFrom(q.get("page")));
-  const [skill, setSkill] = useState<OpenSkill | null>(null);
-  const [section, setSection] = useState<Section | null>(null);
+  const skills = useSkills();
+  const asked = q.get("page");
+  const askedSkill = q.get("skill");
+  /* the address may name one skill (?skill=): its page is what is drawn first, by the server too */
+  const [linked] = useState(() => skillLinked(askedSkill, skills));
+  const [page, setPage] = useState<Page>(() => pageFrom(asked, askedSkill));
+  const [skill, setSkill] = useState<OpenSkill | null>(linked?.skill ?? null);
+  const [section, setSection] = useState<Section | null>(linked?.section ?? null);
   /* the student's settings: text size and the glass follow them */
   const kept = useSettings();
-  const skills = useSkills();
   useSettingsEffects(kept);
   useGlassTint(kept.glass, real?.rewards.passes);
   const inSkill = page === "library" && skill !== null;
-  const [domain, setDomain] = useState<string | null>(null);
+  const [domain, setDomain] = useState<string | null>(linked?.domain ?? null);
   const [student, setStudent] = useState<StudentKey>("weeks9");
   /* the number whose own page is open in Progress, if any */
   const [stat, setStat] = useState<StatKey | null>(null);
@@ -189,17 +195,12 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setPage("library");
       setSection(found.section);
       setDomain(found.domain);
-      // the student's own level, not the stand-in the found skill may carry
-      const mine = skills[found.section]
-        .flatMap((d) => d.skills)
-        .find((k) => k.name === found.skill.name);
-      setSkill({ ...(mine ?? found.skill), domain: found.domain });
+      setSkill(withLevel(found, skills));
       setStat(null);
       window.scrollTo({ top: 0 });
     },
     [skills, setPage, setSection, setDomain, setSkill, setStat]
   );
-  useSkillLink(q.get("skill"), openSkill);
 
   // kept in this browser only for the student's own look: never for ?night=, nor while an admin views
   // as the student (the admin's own portal and the website keep the admin's choice)
@@ -245,7 +246,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
      history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
      A page change from inside a page (Progress opening the Mistake Log) is a step too. */
-  const asked = q.get("page");
   const firstPage = useRef(true);
   useEffect(() => {
     if (firstPage.current) {
@@ -253,28 +253,33 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       return;
     }
     const url = new URL(window.location.href);
-    if (pageFrom(url.searchParams.get("page")) === page) return; // came here by Back or forward
+    const { searchParams: to } = url;
+    if (pageFrom(to.get("page"), to.get("skill")) === page) return; // came here by Back or forward
     // what belonged to the page left behind stays behind
     for (const k of ["page", "folder", "skill", "said", "welcome"]) url.searchParams.delete(k);
     url.searchParams.set("page", page);
     window.history.pushState(null, "", url);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page changes, and only then
   }, [page]);
+  const shownSkill = useRef(askedSkill);
   useEffect(() => {
-    const back = pageFrom(asked);
-    if (back === page) return;
-    // Back or forward moved the address: show its tab, as a press on it would
-    dir.current = -1;
+    const back = pageFrom(asked, askedSkill);
+    const link = askedSkill === shownSkill.current ? null : skillLinked(askedSkill, skills);
+    shownSkill.current = askedSkill;
+    if (back === page && !link) return;
+    // Back, forward or a link moved the address: show its tab, as a press on it would, and its skill if it names one
+    dir.current = link ? 1 : -1;
     startTransition(() => {
       setPage(back);
       setViaProgress(false);
-      setSkill(null);
-      setSection(null);
-      setDomain(null);
+      setSkill(link?.skill ?? null);
+      setSection(link?.section ?? null);
+      setDomain(link?.domain ?? null);
       setStat(null);
     });
+    if (link) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
-  }, [asked]);
+  }, [asked, askedSkill]);
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
