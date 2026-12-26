@@ -69,7 +69,7 @@ def trees(each=14):
     for k in range(each):
         old = k % 3 == 0
         shape = _grow(gen.uniform(0.16, 0.34), int(gen.integers(3, 7)), 3, gen.uniform(0.45, 0.75), gen.uniform(0.55, 1.05), gen.uniform(0.34, 0.5), 0.05)
-        found["blossom"].append(_finish(f"apricot {k:02d}", *shape, int(gen.uniform(3600, 6200) * (0.6 if old else 1)), 0.040, 0.028, [flower, wood]))
+        found["blossom"].append(_finish(f"apricot {k:02d}", *shape, int(gen.uniform(5200, 8200) * (0.6 if old else 1)), 0.040, 0.028, [flower, wood]))
     for k in range(each // 2):
         shape = _grow(gen.uniform(0.14, 0.32), int(gen.integers(4, 7)), 3, gen.uniform(0.45, 0.7), gen.uniform(0.6, 1.1), gen.uniform(0.32, 0.46), 0.03)
         found["leafed"].append(_finish(f"leafed {k:02d}", *shape, int(gen.uniform(2600, 5200)), 0.040, 0.034, [leaf, wood]))

@@ -79,21 +79,27 @@ gx, gy = m.places(150, 1700, 5.0, HALF, 10)
 row, col = np.searchsorted(lines, gy), np.clip(np.searchsorted(u, gx / gy), 0, len(u) - 1)
 foot = smooth(0.03, 0.12, tilt[row, col]) * smooth(0.42, 0.20, tilt[row, col])
 herd = rough(gx, gy, 130, 31, 3)  # they stand in herds, with open ground between
-close = 0.9 * foot * smooth(-0.1, 0.9, herd) + 0.6 * smooth(0.85, 1.6, herd) + 0.008
+close = 0.9 * foot * smooth(0.25, 1.1, herd) + 0.45 * smooth(1.0, 1.7, herd) + 0.003
 def stand(cx, cy, tall, wide):
     r, c = np.searchsorted(lines, cy), int(np.clip(np.searchsorted(u, cx / cy), 0, len(u) - 1))
     begins = np.clip((contact[min(r, len(lines) - 1), c] - z[min(r, len(lines) - 1), c]) / tall, 0.05, 0.9)
-    spots.append((cx, cy, tall, wide, float(begins), rng.uniform() < 0.55))
+    spots.append((cx, cy, tall, wide, float(begins), rng.uniform() < 0.40))
 
 
+# a few great ones in the middle distance: what the eye goes to first
+for a, b, t, wd in ((38, 392, 41, 14.5), (64, 408, 31, 10.5), (17, 412, 27, 9.0), (84, 396, 20, 8.5), (50, 372, 15, 6.5), (-6, 398, 14, 6.5)):
+    taken.append((a, b, wd))
+    stand(a, b, t, wd)
 order, luck = rng.permutation(len(gx)), rng.uniform(size=len(gx))
 steady = rng
 for i in order:
     rng = np.random.default_rng([12, int(i)])  # each spot has its own luck, however fine the drawing
-    if luck[i] > close[i] * 0.16:
+    if luck[i] > close[i] * 0.23:
         continue
-    tall = float(np.clip(rng.lognormal(math.log(15.0), 0.55), 5, 36)) * (0.72 + 0.4 * float(np.clip(herd[i], 0, 1.3)))
-    wide = tall * float(rng.uniform(0.24, 0.44))
+    tall = float(np.clip(rng.lognormal(math.log(15.0), 0.60), 6, 38)) * (0.72 + 0.4 * float(np.clip(herd[i], 0, 1.3)))
+    wide = tall * float(rng.uniform(0.30, 0.58))
+    if (z[row[i], col[i]] + tall - EYE) / gy[i] > -0.034 and luck[i] > 0.02 * close[i]:
+        continue  # the skyline stays calm
     if any((gx[i] - a) ** 2 + (gy[i] - b) ** 2 < (1.25 * (wide + w)) ** 2 for a, b, w in taken):
         continue
     taken.append((gx[i], gy[i], wide))
@@ -111,8 +117,8 @@ print("cones", len(spots), flush=True)
 z = crowd.crowd(z.astype("f4"), X, Y, u, lines, spots)
 gx, gy = m.places(1600, 4200, 17.0, HALF, 10)  # and along the true ravines, farther off
 row, col = np.searchsorted(lines, gy), np.clip(np.searchsorted(u, gx / gy), 0, len(u) - 1)
-ok = (rng.uniform(size=len(gx)) < 0.30 * smooth(0.10, 0.30, tilt[row, col]) * smooth(0.0, 1.0, rough(gx, gy, 260, 41, 2))) & (real[row, col] < 130)
-far_cones = [(a, b, t := float(np.clip(rng.lognormal(math.log(14), 0.4), 6, 30)), t * float(rng.uniform(0.28, 0.5)), float(rng.uniform(0.05, 0.7)), True) for a, b in zip(gx[ok], gy[ok])]
+ok = (rng.uniform(size=len(gx)) < 0.20 * smooth(0.10, 0.30, tilt[row, col]) * smooth(0.4, 1.3, rough(gx, gy, 260, 41, 2))) & (real[row, col] < 130) & ((real[row, col] + 16 - EYE) / gy < -0.026)
+far_cones = [(a, b, t := float(np.clip(rng.lognormal(math.log(14), 0.4), 6, 30)), t * float(rng.uniform(0.40, 0.70)), float(rng.uniform(0.05, 0.7)), rng.uniform() < 0.4) for a, b in zip(gx[ok], gy[ok])]
 print("far cones", len(far_cones), flush=True)
 z = crowd.crowd(z, X, Y, u, lines, far_cones)
 
@@ -142,7 +148,7 @@ wet = rd(np.log10(np.maximum(flow, 1)))
 stand = rd(stands)
 flat = smooth(0.62, 0.34, slope) * (1 - 0.8 * stand)
 # what grows: grass on what is level and gentle, never on the pale rock itself; paths and the stream bed stay bare
-lush = flat * smooth(-0.75, 0.15, rough(x, y, 55, 71, 4, 0.7) + 0.5 * smooth(1.5, 3.5, wet))
+lush = flat * smooth(-0.45, 0.75, rough(x, y, 55, 71, 4, 0.7) + 0.5 * smooth(1.5, 3.5, wet))
 c_true = seen(x, y).astype("f4")
 p = np.stack([x, y, zz - rd(gone)], -1)
 n = h.facing(p)
@@ -181,7 +187,7 @@ for r, c in fit[dice.permutation(len(fit))][:4000]:
                 lamps.append(to + n[r, c] * 1.2)
 p = p - n * (1.1 * hole)[..., None]
 
-CREAM, ROSE, HONEY, WHITE, BROWN = (np.array(v, "f4") for v in ((0.60, 0.525, 0.468), (0.57, 0.455, 0.408), (0.57, 0.475, 0.375), (0.67, 0.62, 0.58), (0.36, 0.295, 0.255)))
+CREAM, ROSE, HONEY, WHITE, BROWN = (np.array(v, "f4") for v in ((0.60, 0.525, 0.468), (0.578, 0.455, 0.411), (0.57, 0.475, 0.375), (0.67, 0.62, 0.58), (0.36, 0.295, 0.255)))
 bands = np.interp((lay + 1.6 * rough(x, y, 70, 81, 2)) % 40, np.arange(41), gaussian_filter(np.random.default_rng(4).uniform(-1, 1, 41), 0.8, mode="wrap") * 1.6)
 area_rose = smooth(-0.6, 0.9, rough(x, y, 380, 84, 2) + 0.6 * bands)[..., None]
 low = CREAM + (ROSE - CREAM) * area_rose * 0.75
@@ -190,12 +196,12 @@ low = low + (HONEY - low) * smooth(0.5, 1.2, rough(x, y, 60, 87, 2) + 0.5 * band
 high = ROSE * 0.80 + BROWN * 0.12 + (HONEY * 0.85 - ROSE * 0.80 - BROWN * 0.12) * smooth(-0.3, 1.2, rough(x, y, 45, 91, 2) + 0.7 * rough(x, y, 300, 92, 2))[..., None] * 0.7
 rock = low + (high - low) * top[..., None]
 soil = np.array((0.355, 0.285, 0.232), "f4") * (1 + 0.15 * rough(x, y, 20, 94, 3))[..., None]
-grass = np.array((0.086, 0.098, 0.052), "f4") * (1 + 0.28 * rough(x, y, 28, 97, 4, 0.7))[..., None] + np.array((0.075, 0.052, 0.024), "f4") * smooth(0.0, 1.3, rough(x, y, 90, 101, 3))[..., None]
+grass = np.array((0.104, 0.122, 0.060), "f4") * (1 + 0.28 * rough(x, y, 28, 97, 4, 0.7))[..., None] + np.array((0.085, 0.060, 0.034), "f4") * smooth(0.0, 1.3, rough(x, y, 90, 101, 3))[..., None]
 bare = (soil * (1 + 0.16 * rough(x, y, 9, 95, 4, 0.8))[..., None] * 0.6 + rock * 0.4) * flat[..., None] + rock * (1 - flat[..., None])
-colour = bare + (grass - bare) * (lush * 0.9)[..., None]
+colour = bare + (grass - bare) * (lush * 0.82)[..., None]
 far = smooth(1200, 2200, y)[..., None]
 shade = np.maximum(c_true.mean(-1, keepdims=True), 0.02)
-colour = colour * (1 - 0.65 * far) + 0.65 * far * np.clip((c_true / shade) ** 0.40 * (0.35 * shade + 0.65 * colour.mean(-1, keepdims=True)) * 1.15, 0, 0.9)
+colour = colour * (1 - 0.65 * far) + 0.65 * far * np.clip((c_true / shade) ** 0.22 * (0.35 * shade + 0.65 * colour.mean(-1, keepdims=True)) * 1.15, 0, 0.9)
 # the harder rock goes dark with lichen where the rain falls on it, on tips and shoulders, and in streaks below
 old = top * smooth(-0.5, 0.9, rough(x, y, 24, 105, 3, 0.7) + 1.3 * smooth(2.2, 0.6, slope))
 colour = colour * (1 - 0.30 * old * (1 - lush))[..., None]
@@ -203,7 +209,7 @@ weather = smooth(-0.2, 1.4, rough(x, y, 17, 107, 4, 0.75) + 0.6 * rough(x, zz, 9
 colour = colour * (1 - 0.26 * weather)[..., None]  # gray crusts on the pale rock too
 rill = smooth(1.2, 3.0, wet) * smooth(0.3, 0.8, slope)
 colour = colour * (1 - 0.32 * rill)[..., None]
-bed = smooth(3.2, 4.3, wet) * flat  # where water runs after rain, the ground is pale and bare
+bed = smooth(2.7, 3.7, wet) * flat  # where water runs after rain, the ground is pale and bare
 colour = colour + (np.array((0.46, 0.385, 0.32), "f4") - colour) * (0.75 * bed)[..., None]
 colour = colour * (1 - 0.93 * hole)[..., None]
 fields = [("hole", hole), ("warm", warm), ("red", colour[..., 0]), ("green", colour[..., 1]), ("blue", colour[..., 2]), ("top", top * hold), ("hold", hold), ("grown", lush), ("far", smooth(500, 2200, y))]
@@ -323,14 +329,26 @@ lay_down("caps", dark, a, b, np.clip(t * 0.26, 2.2, 6.5), 0.25, 0.55, 0.12, tops
 if h.ONLY != "land":
     woods = orchard.trees()
     # apricots: in small gardens on level ground, in crooked rows, no two the same age; some stand alone among the cones
-    a, b = m.places(150, 2600, 5.6, HALF, 10)
-    level = smooth(0.30, 0.14, tilt_at(a, b)) * (cone_at(a, b) < 0.1)
-    garden = smooth(0.35, 0.8, rough(a, b, 150, 131, 2)) * 0.62 + 0.035
-    ok = rng.uniform(size=len(a)) < garden * level * (stands_at(a, b) < 60)
+    gx, gy = m.places(170, 1500, 42.0, HALF, 10)
+    keep = 0.60 * np.exp(-(((gy - 500) / 210) ** 2)) + 0.17 > rng.uniform(size=len(gx))
+    plots = [m.places(150, 2600, 6.0, HALF, 10)]
+    lone = rng.uniform(size=len(plots[0][0])) < 0.030
+    plots = [(plots[0][0][lone], plots[0][1][lone])]
+    for cx, cy in zip(gx[keep], gy[keep]):  # each garden has its own rows, set by eye two generations ago; trees have died since
+        turn_, long_, wide_, step_ = rng.uniform(0, math.pi), rng.uniform(16, 34), rng.uniform(12, 26), rng.uniform(5.6, 7.6)
+        p_, q_ = np.meshgrid(np.arange(-long_, long_, step_), np.arange(-wide_, wide_, step_ * rng.uniform(0.9, 1.2)))
+        p_, q_ = p_.ravel(), q_.ravel()
+        p_, q_ = p_ + rng.normal(0, 0.55, len(p_)), q_ + rng.normal(0, 0.55, len(q_)) + 1.6 * np.sin(p_ / 13 + turn_)
+        alive = (rng.uniform(size=len(p_)) < 0.80) & ((p_ / long_) ** 4 + (q_ / wide_) ** 4 < rng.uniform(0.5, 1.2, len(p_)))
+        plots.append((cx + p_[alive] * math.cos(turn_) - q_[alive] * math.sin(turn_), cy + p_[alive] * math.sin(turn_) + q_[alive] * math.cos(turn_)))
+    a, b = (np.concatenate(v) for v in zip(*plots))
+    ok = (b > 150) & (np.abs(a / b) < WIDE)
+    a, b = a[ok], b[ok]
+    ok = rng.uniform(size=len(a)) < smooth(0.40, 0.22, tilt_at(a, b)) * (cone_at(a, b) < 0.08) * (stands_at(a, b) < 45)
     a, b = a[ok], b[ok]
     kind = rng.uniform(size=len(a)) + 0.12 * rough(a, b, 60, 133, 2)
-    size = np.clip(rng.lognormal(math.log(3.9), 0.30, len(a)), 1.7, 6.2)
-    for name, low_, high_, tone in (("blossom", -9, 0.70, ((0.82, 0.76, 0.745), (0.82, 0.715, 0.715), (0.84, 0.80, 0.78), (0.78, 0.62, 0.635))),
+    size = np.clip(rng.lognormal(math.log(4.3), 0.26, len(a)), 1.8, 6.4)
+    for name, low_, high_, tone in (("blossom", -9, 0.70, ((0.83, 0.785, 0.77), (0.82, 0.735, 0.735), (0.85, 0.82, 0.80), (0.79, 0.66, 0.67))),
                                     ("leafed", 0.70, 0.86, ((0.16, 0.21, 0.06), (0.21, 0.24, 0.08), (0.13, 0.16, 0.07))), ("bare", 0.86, 9, ((0.16, 0.13, 0.08),))):
         k = (kind >= low_) & (kind < high_)
         planted(name, woods[name], a[k], b[k], size[k], tints(k.sum(), *tone), (0.85, 1.35), 0.03, 0.07)
@@ -367,6 +385,6 @@ SKY = os.environ.get("SKY", {"day": "farm_field_turned", "night": "belfast_sunse
 if light == "night":
     m.photographed(SKY, 122, 5, 0.9, (1, 0.50, 0.33), float(os.environ.get("AIR", 0.5)), shown=0.8, angle=7)
 else:
-    m.photographed(SKY, -88, 42, 4.6, (1, 0.92, 0.79), float(os.environ.get("AIR", 0.42)), angle=0.6)
+    m.photographed(SKY, -76, 33, 4.8, (1, 0.925, 0.82), float(os.environ.get("AIR", 0.36)), clouds=-88, angle=0.6)
 print("ready", round(time.time() - begun), "s", flush=True)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
