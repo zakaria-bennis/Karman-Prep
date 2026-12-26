@@ -83,6 +83,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec3 noon = texture(uDay, at).rgb;
     float shows = smoothstep(.62, .80, noon.b * noon.b / max(noon.r * noon.r, 1e-3));
     light *= mix(vec3(1.), mirrored(dir), w * shows);
+    // the gold rims drawn on the evening's clouds would stay behind when the clouds go: they keep a third of their gold
+    float gold = smoothstep(1.08, 1.5, light.r / max(light.b, 1e-4)) * w * shows * (1. - uLight) * .67;
+    light = mix(light, dot(light, vec3(.25, .60, .15)) * vec3(1.03, 1., .97), gold);
     // and a breath of wind goes over it, paddy after paddy: rough water shows more of the bright sky low down
     vec2 p = spot(dir, reach(dir));
     float breath = gust(p * vec2(1., .8), 46.) - .35;
