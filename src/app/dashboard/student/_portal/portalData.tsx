@@ -25,7 +25,7 @@ export function PortalDataProvider({
 /** The student's data, or null on the design page. */
 export const usePortalData = () => useContext(Ctx);
 
-/** The 72 skills in their domains, at the student's own levels (the stand-ins with no student). */
+/** The skills in their domains, at the student's own levels (the stand-ins with no student). */
 export function useSkills(): Record<Section, Domain[]> {
   const data = useContext(Ctx);
   return useMemo(() => (data ? buildSkills(data.skills) : SKILLS), [data]);

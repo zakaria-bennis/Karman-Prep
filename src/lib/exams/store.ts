@@ -429,7 +429,7 @@ export async function otherScoredExams(clerkId: string, userId: string | null) {
   };
 }
 
-/** Each question's skill among the 72 (question_skills72, written by the Bank stream). */
+/** Each question's skill among the skills (question_skills72, written by the Bank stream). */
 export async function skill72Tags(ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (let i = 0; i < ids.length; i += 200) {

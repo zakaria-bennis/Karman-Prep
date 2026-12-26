@@ -16,7 +16,7 @@ const SAMPLE = [
     id: "sample",
     from: 0,
     state: "todo",
-    task: { type: "set", skillId: SKILLS72.find((s) => s.name === "Circle theorems")?.id },
+    task: { type: "set", skillId: SKILLS72.find((s) => s.name === "Circles and radians")?.id },
   },
 ] as unknown as RealWork[];
 

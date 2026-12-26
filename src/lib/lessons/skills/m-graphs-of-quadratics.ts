@@ -12,7 +12,7 @@ const lesson: Lesson = {
   figure: {
     kind: "plane",
     x: [-2, 8],
-    y: [-6, 8],
+    y: [-8, 8],
     draw: [
       { vertical: 3, label: "x = 3", tone: "ink", dashed: true },
       { parabola: [1, 3, -4], label: "y = (x − 1)(x − 5)", tone: "warm" },

@@ -28,7 +28,7 @@ const RW_DOMAIN: Record<string, string> = {
   rhetorical_synthesis: "expression_ideas",
 };
 
-/** `per` made-up Reading and Writing questions of every rating for each 72-skill type. */
+/** `per` made-up Reading and Writing questions of every rating for each Library skill type. */
 function rwPool(per: number, prefix: string): EngineItem[] {
   const items: EngineItem[] = [];
   for (const block of moduleSpec("reading", "module1").blocks)

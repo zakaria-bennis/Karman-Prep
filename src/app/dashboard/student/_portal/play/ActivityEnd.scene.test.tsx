@@ -23,7 +23,7 @@ afterEach(cleanup);
 
 const view = (to: 1 | 2): EndView => ({
   activity: "set",
-  title: "Triangles",
+  title: "Similar and congruent triangles",
   right: 1,
   total: 1,
   answers: [{ ok: true }],
@@ -31,7 +31,7 @@ const view = (to: 1 | 2): EndView => ({
   coinLines: [],
   wallet: 0,
   multiplier: 1,
-  level: { skill: "Triangles", from: 1, to },
+  level: { skill: "Similar and congruent triangles", from: 1, to },
 });
 const lit = (el: HTMLElement) => el.querySelector("[data-activity]")!.hasAttribute("data-light");
 const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));

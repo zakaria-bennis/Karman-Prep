@@ -1231,16 +1231,14 @@ function temple(f) {
 }
 const SKILLS = {
   circle: {
-    name: "Circle theorems",
-    domain: "Geometry and Trigonometry",
+    skill: "m-circles",
     art: circle,
     c: [520, 588],
   },
-  quad: { name: "Quadratic graphs", domain: "Advanced Math", art: parabola, c: [520, 964] },
-  trans: { name: "Transitions", domain: "Expression of Ideas", art: bridge, c: [520, 560] },
+  quad: { skill: "m-graphs-of-quadratics", art: parabola, c: [520, 964] },
+  trans: { skill: "rw-transitions-adding-on", art: bridge, c: [520, 560] },
   detail: {
-    name: "Supporting details",
-    domain: "Information and Ideas",
+    skill: "rw-key-details",
     art: temple,
     c: [520, 330],
   },

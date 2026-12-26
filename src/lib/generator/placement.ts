@@ -1,9 +1,9 @@
 /*
- * Where a generated question sits in the bank: its 72-skill id (the question_skills72 binding,
+ * Where a generated question sits in the bank: its Library skill id (the question_skills72 binding,
  * Bank stream, 2026-11-22), and the 39-skill catalog skill, domain and topic cluster the
  * student pools still filter on (fetchCatalogQuestionPool). The catalog skill comes from the
  * portal's bridge (src/lib/portal/skill-bridge.ts): the catalog skill of the first sub-skill
- * each of the 72 reads, so generated questions land in the same pool as the real ones.
+ * each of the skills reads, so generated questions land in the same pool as the real ones.
  */
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { BRIDGE } from "@/lib/portal/skill-bridge";
@@ -23,9 +23,9 @@ export interface Placement {
 
 export function placementFor(skill72Id: string): Placement {
   const skill = skill72(skill72Id);
-  if (!skill) throw new Error(`unknown 72-skill id ${skill72Id}`);
-  const first = BRIDGE[skill.name]?.[0];
-  if (!first) throw new Error(`no bridge entry for ${skill.name}`);
+  if (!skill) throw new Error(`unknown Library skill id ${skill72Id}`);
+  const first = BRIDGE[skill.id]?.[0];
+  if (!first) throw new Error(`no bridge entry for ${skill.id}`);
   const catalogId = first.split("--")[0];
   const catalog = CATALOG_SKILLS.find((c) => c.id === catalogId);
   if (!catalog) throw new Error(`bridge names unknown catalog skill ${catalogId}`);

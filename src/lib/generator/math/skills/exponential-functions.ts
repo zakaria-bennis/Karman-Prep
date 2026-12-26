@@ -1,5 +1,5 @@
 /*
- * m-exponential-functions: Exponential functions (Advanced Math). Growth, decay and what
+ * m-exponential-functions: Exponential functions: writing the model (Advanced Math). Growth, decay and what
  * each number means: reading a model (start, percent rate, y-intercept, doubling time),
  * interpreting a statement about it, and building a model from words. More templates (forms
  * and rates, finding constants) are in _funcpct-exp-forms.ts. Every check works from the
@@ -14,7 +14,6 @@ import { DECAY, fac, GROW, model, MODELS, startFor } from "./_funcpct-exp-shared
 import { FORM_TEMPLATES } from "./_funcpct-exp-forms";
 
 import { buildModel } from "./_funcpct-exp-build";
-const SKILL = "m-exponential-functions";
 
 /** f(k) for f(t) = a b^t, exactly; throws when it leaves the safe range. */
 const at = (a: Frac, b: Frac, k: number) => a.mul(b.pow(k));
@@ -23,7 +22,7 @@ const pair = (x: Frac | number, y: Frac) => m(`(${dn(x)}, ${dn(y)})`);
 
 export const readModel: Template = {
   id: "exp.read-model",
-  skill: SKILL,
+  skill: "m-exponential-values",
   label: "Read a model: starting value, percent rate, y-intercept, doubling time",
   difficulty: [1, 4],
   formats: ["mc", "spr"],
@@ -283,7 +282,7 @@ function tryAt(a: Frac, b: Frac, k: number): Frac | null {
 
 export const interpret: Template = {
   id: "exp.interpret",
-  skill: SKILL,
+  skill: "m-meaning-nonlinear",
   label: "Interpret a statement about an exponential model",
   difficulty: [1, 4],
   formats: ["mc"],

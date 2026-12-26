@@ -1,5 +1,5 @@
 /*
- * Every Math item model, by skill (one file per 72-skill in skills/). A template id is stable
+ * Every Math item model, by skill (files by topic in skills/; each template names its skill). A template id is stable
  * forever (stored with each question): add templates freely, never rename or reuse an id.
  */
 import type { Template } from "./core/types";

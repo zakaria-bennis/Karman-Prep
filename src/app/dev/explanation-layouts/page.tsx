@@ -1,7 +1,7 @@
 // /dev/explanation-layouts: every way an explanation is drawn, on made-up questions, in the real quiz
 // screen and in the Mistake Log's question view. It reads and writes nothing.
 //   ?sample=word|meaning|...        which question (samples.ts)
-//   ?skill=rw-main-idea|...         one of the 72 skills instead: its own question (skills/<id>.json)
+//   ?skill=rw-main-idea|...         one of the skills instead: its own question (skills/<id>.json)
 //   ?guide=grammar|notes|...        one of the approved explanations (../explain-ways/samples.ts) instead
 //   ?view=quiz|log|report           the quiz, the Mistake Log, or an exam's report
 //   ?parts=0                        the same explanation as plain text, as the bank holds it today

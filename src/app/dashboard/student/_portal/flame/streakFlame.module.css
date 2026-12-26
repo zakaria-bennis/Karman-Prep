@@ -39,6 +39,11 @@
   width: calc(100% + 36px);
   height: calc(100% + 22px);
   translate: -50% 0;
-  background: radial-gradient(closest-side, rgb(255 132 40 / 0.26), rgb(255 110 30 / 0.1) 55%, transparent);
+  background: radial-gradient(
+    closest-side,
+    rgb(255 132 40 / 0.26),
+    rgb(255 110 30 / 0.1) 55%,
+    transparent
+  );
   pointer-events: none;
 }

@@ -113,10 +113,10 @@ const lesson: Lesson = {
     title: "Fit, then evaluate",
     steps: [
       "To find the line yourself, add a table and type the points into $x_1$ and $y_1$.",
-      "On a new line, type the fit with ~ and read m and b under it.",
+      "Press Add Regression on the table and pick Linear Regression. Read $m$ and $b$ under the table.",
       "To predict, type the line as f(x) and then f of the given x.",
     ],
-    type: ["y1~m x1+b", "f(x)=5x+52", "f(6.5)"],
+    type: ["f(x)=5x+52", "f(6.5)"],
     note: "For the practice data, the fit shows m = 5 and b = 52, and f(6.5) shows 84.5. When the line is already given, one multiplication by hand is just as fast.",
   },
   quiz: [

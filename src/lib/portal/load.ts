@@ -59,7 +59,7 @@ import {
 } from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72 } from "@/lib/play/server/levels72";
-import { level72 } from "@/lib/skills/level72";
+import { atRisk72, level72, tried72 } from "@/lib/skills/level72";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { libraryQuestionCount, loadSkill72Reach } from "@/lib/bank/skills72-read";
@@ -70,13 +70,13 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 
-/** Each of the 72 by its name, to its id (saved levels are kept by id). */
+/** Each skill by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
 /** Platinum skills on a past day, from the answers up to then (no saved level says when it was
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
-  NAMES.filter((name) => bridgedLevel(name, levels) === TOP_LEVEL).length;
+  SKILLS72.filter((s) => bridgedLevel(s.id, levels) === TOP_LEVEL).length;
 
 /** The runs whose saved result holds a predicted score. */
 const SCORED_KINDS = ["full-test", "diagnostic"];
@@ -186,7 +186,7 @@ export function startPortalReads(
     answers: orNone(loadSkillAnswers(clerkId), [], "practice answers", lost),
     runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers", lost),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
-    // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
+    // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
     saved72: quiet(readStored72(clerkId)),
     daily: quiet(dailyTenDays(clerkId)),
     // every row, a page at a time: one read stops at 1,000 rows however many are asked for, and
@@ -423,7 +423,7 @@ export async function loadPortalData(
     early.examResponses,
     early.reach,
   ]);
-  // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+  // the questions this student can reach behind each of the skills, from the bank's real tags: never a
   // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
   const tagged = reach
@@ -444,8 +444,10 @@ export async function loadPortalData(
       name,
       {
         level: level72(ID_OF.get(name) ?? "", saved72, levels),
+        tried: tried72(ID_OF.get(name) ?? "", saved72, levels),
+        atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
-          bridgedQuestions(name, subSkillQuestionCount)
+          bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)
         ),
       },
     ])
@@ -573,7 +575,7 @@ export async function loadPortalData(
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
   const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
-  const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
+  const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.events ?? [])
     // workshops, and the office hours those plans may drop in on
     .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));

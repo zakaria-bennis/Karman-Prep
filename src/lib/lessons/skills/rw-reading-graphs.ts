@@ -2,8 +2,8 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-reading-graphs",
-  spot: "A graph sits beside a short text, and the question asks which choice most effectively uses data from the graph.",
-  rules: ["Claim, then axes and key", "Compare the exact points named", "A graph never shows why"],
+  spot: "A table or graph sits beside a text that makes a claim, and the question asks which choice uses the data to support the claim, or to weaken it.",
+  rules: ["Claim first, then the figures", "True is not enough", "Check every part of the claim"],
   figure: {
     kind: "data",
     chart: "line",
@@ -15,15 +15,61 @@ const lesson: Lesson = {
     yLabel: "Loans (thousands)",
   },
   strategy: {
-    name: "Claim, then axes",
+    name: "Claim before figures",
     steps: [
-      "Read the claim first.",
-      "Read the title, both axes, the units and the key.",
-      "Find the exact bars, points or lines the claim names. Compare the start and the end.",
-      "Test each choice: is it true to the graph, and is it about the claim?",
+      "Read the claim first: which group, which measure, compared with what?",
+      "Say what the figures must show to support the claim, or to weaken it.",
+      "Find only the rows, bars or points the claim names.",
+      "Test each choice twice: is it true to the figures, and does it prove the claim?",
     ],
   },
   tries: [
+    {
+      text: "Which choice most effectively uses data from the table to support the ranger's claim?",
+      passage:
+        "A state counted yearly visitors to three of its parks. A park ranger claims that from 2021 to 2023, both smaller parks drew more visitors, even though Lakeside, the largest, drew fewer.",
+      choices: [
+        "Hilltop rose from 8,000 to 12,000 visitors.",
+        "Lakeside had 30,000 visitors in 2021, more than Hilltop and Pinewood combined.",
+        "Pinewood had 9,000 visitors in 2021 and 5,000 in 2023.",
+        "Hilltop rose from 8,000 to 12,000 visitors and Pinewood from 5,000 to 9,000, while Lakeside fell from 30,000 to 26,000.",
+      ],
+      right: 3,
+      why: "The claim has three parts: both small parks rose and Lakeside fell. Only the last choice covers all three. The Hilltop choice covers one part, the **Half the claim** trap, and the Lakeside total is true but shows no change.",
+      figure: {
+        kind: "data",
+        chart: "table",
+        head: ["Park", "Visitors in 2021", "Visitors in 2023"],
+        rows: [
+          ["Lakeside", "30,000", "26,000"],
+          ["Hilltop", "8,000", "12,000"],
+          ["Pinewood", "5,000", "9,000"],
+        ],
+      },
+      twin: {
+        text: "Which choice most effectively uses data from the table to support the manager's claim?",
+        passage:
+          "A store counted how many of three items it sold in two months. The manager claims that from March to May, sales of both fans and sunscreen went up, even though sales of jackets went down.",
+        choices: [
+          "Fans rose from 20 to 90 and sunscreen from 35 to 110, while jackets fell from 120 to 45.",
+          "Fans rose from 20 sold in March to 90 sold in May.",
+          "Jackets sold 120 in March, more than fans and sunscreen combined.",
+          "Sunscreen sold 110 in March and 35 in May.",
+        ],
+        right: 0,
+        why: "The claim needs all three items: fans up, sunscreen up, jackets down. Only the first choice gives all three. The fans choice is the **Half the claim** trap, and the last choice swaps the columns, so that choice is not even true.",
+        figure: {
+          kind: "data",
+          chart: "table",
+          head: ["Item", "Sold in March", "Sold in May"],
+          rows: [
+            ["Jackets", "120", "45"],
+            ["Fans", "20", "90"],
+            ["Sunscreen", "35", "110"],
+          ],
+        },
+      },
+    },
     {
       text: "Which choice most effectively uses data from the graph to support the farmer's claim?",
       passage:
@@ -35,7 +81,7 @@ const lesson: Lesson = {
         "Tomato sales rose because the summer was unusually warm.",
       ],
       right: 2,
-      why: "The claim is about the gap, so the answer must compare both lines at the start and the end: 20 pounds apart in May, 210 in August. Pepper sales alone say nothing about the gap, and the falling-tomatoes choice reads the graph backward, the **Reversed comparison** trap.",
+      why: "The claim is about the gap, so the answer must compare both lines at the start and the end: 20 pounds apart in May, 210 in August. Pepper sales alone say nothing about the gap, and the falling-tomatoes choice reads the graph backward. The warm summer is a reason, and a graph never shows why, the **Overreach** trap.",
       figure: {
         kind: "data",
         chart: "line",
@@ -57,7 +103,7 @@ const lesson: Lesson = {
           "Scooters sold better because they cost less than bikes.",
         ],
         right: 0,
-        why: "Only the first choice compares both lines at the start and the end, showing the gap went from 24 to 2. The bike choice tells about one line only, and the scooter choice reads the graph backward, the **Reversed comparison** trap.",
+        why: "Only the first choice compares both lines at the start and the end, showing the gap went from 24 to 2. The bike choice tells about one line only, the **Half the claim** trap, and the choice about scooter sales falling reads the graph backward. The price of scooters is a reason, and a graph never shows why, the **Overreach** trap.",
         figure: {
           kind: "data",
           chart: "line",
@@ -71,61 +117,58 @@ const lesson: Lesson = {
       },
     },
     {
-      text: "Which choice most effectively uses data from the graph to support the teacher's claim?",
+      text: "Which choice most effectively uses data from the graph to support the student's conclusion?",
       passage:
-        "Two classes recorded how many books their students read each month. A teacher claims that Class A started behind Class B but finished ahead of it.",
+        "A student gave four pots of beans different amounts of water each day. The student concluded that more water made the plants grow taller, but only up to a point.",
       choices: [
-        "Class B read 31 books in December.",
-        "Class A read 15 books in September and 38 in December, while Class B went from 25 to 31.",
-        "Class A went from 38 books in September to 15 in December.",
-        "Class A read more because its teacher gave prizes.",
+        "Plant height grew from 10 cm to 25 cm as daily water went from 50 to 150 mL.",
+        "Plant height grew from 10 cm to 25 cm as daily water went from 50 to 150 mL, then fell to 15 cm at 200 mL.",
+        "The plant that got the most water, 200 mL a day, grew the tallest.",
+        "The plant that got 150 mL of water a day grew to 25 cm.",
       ],
       right: 1,
-      why: "The claim has two parts: Class A starts behind and ends ahead. Only the second choice gives both classes at both ends: 15 against 25 at the start, 38 against 31 at the end. The third choice reads Class A's bars backward, the **Reversed comparison** trap.",
+      why: '"Only up to a point" means the height rises and then drops. Only the second choice shows both: up to 25 cm at 150 mL, then down to 15 cm at 200 mL. The first choice shows only the rise, the **Half the claim** trap.',
       figure: {
         kind: "data",
         chart: "bar",
-        labels: ["Sept.", "Oct.", "Nov.", "Dec."],
-        values: [
-          [15, 22, 30, 38],
-          [25, 27, 29, 31],
-        ],
-        legend: ["Class A", "Class B"],
-        yLabel: "Books read",
+        labels: ["50 mL", "100 mL", "150 mL", "200 mL"],
+        values: [10, 20, 25, 15],
+        yLabel: "Height after 3 weeks (cm)",
       },
       twin: {
-        text: "Which choice most effectively uses data from the graph to support the student's claim?",
+        text: "Which choice most effectively uses data from the table to support the student's conclusion?",
         passage:
-          "A student measured two bean plants each week, one in a sunny window and one in the shade. The student claims that the shaded plant started out taller but ended up shorter.",
+          "A science class tested paper airplanes with wings of different widths. One student concluded that wider wings made the planes fly farther, but only up to a point.",
         choices: [
-          "The sunny plant grew from 4 cm to 15 cm.",
-          "The shaded plant shrank from 10 cm in week 1 to 6 cm in week 4.",
-          "The shaded plant grew more slowly because it got less light.",
-          "The shaded plant was 6 cm and the sunny plant 4 cm in week 1, but by week 4 the shaded plant was 10 cm and the sunny plant 15 cm.",
+          "Distance grew from 5 m to 10 m as wing width went from 4 cm to 8 cm, then fell to 7 m at 10 cm.",
+          "Plane D had the widest wings, 10 cm, and flew the farthest.",
+          "Distance grew from 5 m to 10 m as wing width went from 4 cm to 8 cm.",
+          "Plane B had 6 cm wings and flew 8 m.",
         ],
-        right: 3,
-        why: "The claim compares the two plants at the start and the end, and only the last choice does both: the shaded plant taller in week 1 (6 against 4), shorter in week 4 (10 against 15). The sunny-plant choice gives half the picture, and the shrinking choice reads the line backward, the **Reversed comparison** trap.",
+        right: 0,
+        why: "The conclusion says farther, but only up to a point, so the answer must show a rise and then a drop. Only the first choice does: 5 m up to 10 m, then down to 7 m. The third choice shows only the rise, the **Half the claim** trap.",
         figure: {
           kind: "data",
-          chart: "line",
-          labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
-          series: [
-            { name: "Sunny", values: [4, 7, 11, 15] },
-            { name: "Shade", values: [6, 8, 9, 10] },
+          chart: "table",
+          head: ["Plane", "Wing width (cm)", "Distance flown (m)"],
+          rows: [
+            ["A", "4", "5"],
+            ["B", "6", "8"],
+            ["C", "8", "10"],
+            ["D", "10", "7"],
           ],
-          yLabel: "Height (cm)",
         },
       },
     },
   ],
   traps: [
     {
-      name: "Reversed comparison",
-      text: "The choice says higher when it was lower, or runs the years backward. Check which point comes first on the axis.",
+      name: "True but irrelevant",
+      text: "The choice reads the figures correctly but does not prove the claim. Ask: if this were the only fact, would the claim be shown?",
     },
     {
-      name: "Wrong line or bar",
-      text: "The choice mixes up the groups in the key. Match each color to its name before you read any number.",
+      name: "Half the claim",
+      text: "The choice shows only one side of a comparison, or only the first part of a pattern. Every part of the claim must be there.",
     },
     {
       name: "Overreach",
@@ -134,12 +177,11 @@ const lesson: Lesson = {
   ],
   tip: {
     kind: "reading",
-    title: "Title, axes, key",
+    title: "The claim is a checklist",
     steps: [
-      "Read the title, then each axis and its units.",
-      "Match each color or line in the key to its name.",
-      "Check where the vertical axis starts. If it starts above zero, small changes look big.",
-      "Then find only the points the claim names.",
+      "Underline the group, the measure and the comparison the claim names.",
+      "Look only at those rows, bars or points, and read the units.",
+      "Keep the choice that is true to the figures and checks every box.",
     ],
   },
   quiz: [
@@ -154,63 +196,63 @@ const lesson: Lesson = {
         "Robotics grew because the school bought new kits.",
       ],
       right: 2,
-      why: "The claim compares both clubs at the start and the end. Robotics trailed 18 to 25 in 2021 and led 27 to 21 in 2023, which checks both. Chess had 25 in 2021, not 2023 (wrong line or bar). Going from 27 to 18 runs the years backward (reversed comparison). New kits is a cause the graph cannot show (overreach).",
+      why: "The claim compares both clubs at the start and the end. Robotics trailed 18 to 25 in 2021 and led 27 to 21 in 2023, which checks both. Chess had 25 members in 2021, not in 2023. Going from 27 to 18 runs the years backward. New kits is a cause the graph cannot show: the **Overreach** trap.",
       subject: "reading",
     },
     {
       passage:
-        "A line graph shows monthly visitors to a state park over one year, with one line for weekdays and one for weekends. The vertical axis starts at 2,000 visitors. A writer claims that weekend visits rose faster than weekday visits.",
-      text: "A student has read the claim. What should the student do before testing any choice?",
+        "A table lists four rivers with their length in miles, their average width in feet and their yearly flow. A student must pick the choice that best supports this claim: the longest river in the table does not carry the most water.",
+      text: "What should the student do first?",
       choices: [
-        "Read the key to tell which line shows weekdays and which shows weekends.",
-        "Assume the line that ends highest is the weekend line.",
-        "Look for a choice that explains why weekends are busier.",
-        "Judge which line grew faster by how steep it looks, without reading the axis.",
-      ],
-      right: 0,
-      why: "After the claim come the axes and the key. Reading the key first tells you which line is which, so no number gets pinned on the wrong group. Assuming the highest line is weekends invites the wrong line or bar trap. A choice about why weekends are busier is overreach. With the axis starting at 2,000, steepness alone can mislead.",
-      subject: "reading",
-    },
-    {
-      passage:
-        "A scatter graph shows 20 towns. Each point gives a town's number of trees per street and its average summer temperature. Towns with more trees tend to have lower temperatures. A student wrote: “The graph proves that planting trees will cool any town.”",
-      text: "What is wrong with the student's sentence?",
-      choices: [
-        "It reverses the pattern: towns with more trees were warmer.",
-        "It reads temperature from the wrong axis.",
-        "Nothing is wrong, because it matches the pattern in the graph.",
-        "It claims a cause and a future result, but the graph shows only a pattern among 20 towns.",
+        "Read every number in the table before reading the claim.",
+        "Find the river with the greatest average width.",
+        "Pick the choice with the largest number in it.",
+        "Note what the claim compares: length and yearly flow, not width.",
       ],
       right: 3,
-      why: "This is overreach. The graph shows that towns with more trees tend to be cooler, but it cannot show that trees cause the cooling or that planting trees will cool any town. The sentence does not reverse the pattern: more trees still goes with cooler. It does not misread an axis. It goes beyond the pattern, so something is wrong.",
+      why: "Claim before figures: first note what the claim compares, here length and yearly flow, so you know which columns matter. The widest river does not help, since width is not in the claim. Reading every number first wastes time and invites true but irrelevant facts. The largest number may come from any column.",
       subject: "reading",
     },
     {
       passage:
-        "A line graph shows a city's yearly bus riders from 2019 to 2024: 50,000 in 2019, then 30,000, 34,000, 38,000, 42,000 and 46,000 in 2024.",
-      text: "Which claim does the graph support?",
+        "A table shows the share of seeds that sprouted. By day 7: Type A 40%, Type B 65%, Type C 90%. By day 14: Type A 70%, Type B 75%, Type C 92%. A researcher claims Type A sprouted slowly at first but nearly caught up with Type B by day 14. A student chose: “Type C had the highest share sprouted on both days.”",
+      text: "Why is the student's choice wrong?",
       choices: [
-        "Ridership increased steadily from 2019 to 2024.",
-        "Ridership rose every year from 2020 to 2024 but stayed below its 2019 level.",
-        "Ridership peaked in 2024.",
-        "Ridership fell in 2020 because of a fare increase.",
+        "It misreads the table: Type C did not have the highest share.",
+        "It is true to the table but says nothing about Type A catching up with Type B.",
+        "It uses the day 7 column when the claim is only about day 14.",
+        "It shows only the first part of the claim, not the second.",
       ],
       right: 1,
-      why: "Test the trend words against the exact points. From 30,000 in 2020 to 46,000 in 2024, ridership rose every year, and 46,000 is still below 50,000. Increased steadily from 2019 fails, since 2019 to 2020 dropped and 2024 ends lower than 2019. The peak was 2019, not 2024, a reversed comparison. A fare increase is a cause the graph cannot show (overreach).",
+      why: "This is the true but irrelevant trap. Type C did lead on both days, but the claim is about Type A and Type B: A trailed B by 25 points on day 7 and by only 5 points on day 14. The choice does not misread the table. The claim needs both days, not only day 14. It shows neither part of the claim, not one part.",
       subject: "reading",
     },
     {
       passage:
-        "A researcher graphed the share of a country's electricity that came from wind and from coal in 2010, 2015 and 2020. Wind: 5%, 12% and 24%. Coal: 45%, 36% and 25%. The researcher claims that by 2020, wind had nearly matched coal as a source of electricity.",
-      text: "Which choice most effectively uses data from the graph to support the researcher's claim?",
+        "A bar graph shows how many hours per week four groups of workers spent in meetings in 2019 and in 2023. Designers: 6 and 9. Engineers: 5 and 8. Managers: 14 and 11. Writers: 4 and 7. A business reporter claims that from 2019 to 2023, every group of workers spent more and more time in meetings.",
+      text: "Which choice best describes data from the graph that weaken the reporter's claim?",
       choices: [
-        "Wind rose from 5% to 24% while coal fell from 45% to 25%, leaving them 1 point apart in 2020.",
-        "Coal fell from 45% in 2010 to 36% in 2015.",
-        "Wind supplied 45% of the country's electricity in 2010, and coal supplied 5%.",
-        "Wind grew because new turbines became cheaper to build.",
+        "Managers spent 14 hours per week in meetings in 2019 but only 11 in 2023.",
+        "Managers spent more time in meetings than any other group in both years.",
+        "Designers went from 6 hours per week in meetings in 2019 to 9 in 2023.",
+        "Writers spent less time in meetings than any other group in both years.",
       ],
       right: 0,
-      why: "The claim is about 2020: wind nearly equal to coal. Wind at 24% and coal at 25% in 2020 are 1 point apart, which proves it. Coal from 2010 to 2015 is true but stops before 2020, so it cannot show the near match. Wind at 45% swaps the two lines (wrong line or bar). Cheaper turbines is a cause the graph cannot show (overreach).",
+      why: "The claim says every group, so one group whose time fell is enough to weaken the claim. Managers fell from 14 hours to 11. Designers rose from 6 to 9, which fits the claim instead of weakening the claim. That managers had the most hours in both years, and writers the fewest, is true but irrelevant: the claim is about change over time, not about which group is ahead.",
+      subject: "reading",
+    },
+    {
+      passage:
+        "A table shows average daily scooter rentals in four cities. Portside: 800 on weekdays, 1,400 on weekends. Hill City: 500 and 700. Lakemont: 900 and 1,100. Fairview: 300 and 650. A planner claims that, of the four cities, Portside had the largest weekend gain in daily rentals.",
+      text: "Which choice most effectively uses data from the table to support the planner's claim?",
+      choices: [
+        "Portside averaged 800 rentals a day on weekdays and 1,400 on weekends.",
+        "Fairview more than doubled, from 300 rentals a day on weekdays to 650 on weekends.",
+        "Portside gained 600 rentals a day on weekends, more than Fairview's 350 and the 200 gained in both Hill City and Lakemont.",
+        "Portside averaged 1,400 rentals a day on weekdays and 800 on weekends.",
+      ],
+      right: 2,
+      why: "The claim compares Portside's gain with every other city's. Portside's 600 beats Fairview's 350 and the 200 in Hill City and Lakemont, so only that choice checks every box. Portside's numbers alone are half the claim, with no comparison. Fairview doubling is true but irrelevant: it is about growth by a multiple, not the largest gain. Swapping 1,400 and 800 makes that choice false.",
       subject: "reading",
     },
   ],

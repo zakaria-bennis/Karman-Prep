@@ -2,7 +2,7 @@
 // auto-assigning the homework and just asking for confirmation from the tutor if it makes sense",
 // from what the session shows and "how performance over the last week has been on their portal").
 //
-// Rules, in order, over real data only; only the 72 skills can be set, and a skill with homework
+// Rules, in order, over real data only; only the skills can be set, and a skill with homework
 // still open is never set twice:
 //   1. taught today and still missed this week      "Just taught; 3 of 8 right this week"
 //   2. missed most this week (at least 3 answered, under 70% right)   "4 of 11 right this week"

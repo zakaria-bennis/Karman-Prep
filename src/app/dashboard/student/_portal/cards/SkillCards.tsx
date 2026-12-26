@@ -4,6 +4,7 @@
 // its level. A domain's cards stand in a ring in 3D, or all four domains lie side by side in 2D: whichever the student
 // prefers, kept on the device. What each card needs for its next metal is said under it, with Start. A press on it
 // brings it close.
+import { standingOf } from "@/lib/play/mastery";
 import { useCallback, useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { cover } from "@/lib/flight/hold";
@@ -12,7 +13,7 @@ import type { NextSet } from "@/lib/skills/next-set";
 import { setMinutes } from "@/lib/study-plan/minutes";
 import { Chevron } from "../LibrarySign";
 import { useSkills } from "../portalData";
-import { LEVELS, SECTIONS, TOP, type Domain, type Section, type Skill } from "../skills72";
+import { SECTIONS, TOP, type Domain, type Section, type Skill } from "../skills72";
 import { StartArrow } from "../StartArrow";
 import { useNextSets } from "../useNextSets";
 import { cardId, cardPicture, nextMetal } from "./card";
@@ -134,7 +135,12 @@ function Subject({
   }, [at, flat, close, still]);
 
   // the 2D cards are fetched while the ring is looked at, so the switch shows them at once
-  const pictures = skills.map((s) => cardPicture(cardId(s.name) ?? "", s.level)).join(" ");
+  const pictures = skills
+    .flatMap((s) => {
+      const id = cardId(s.name);
+      return id ? [cardPicture(id, s.level)] : [];
+    })
+    .join(" ");
   useEffect(() => {
     if (flat) return;
     const t = window.setTimeout(() => {
@@ -298,9 +304,9 @@ function Subject({
                 {d.skills.map((s) => (
                   <li key={s.name}>
                     <button type="button" onClick={() => setClose(s.name)}>
-                      <CardPic skill={s.name} level={s.level} />
+                      <CardPic skill={s.name} level={s.level} atRisk={s.atRisk} />
                       <b>{s.name}</b>
-                      <small>{s.name === next.name ? "Start here" : LEVELS[s.level]}</small>
+                      <small>{s.name === next.name ? "Start here" : standingOf(s)}</small>
                     </button>
                   </li>
                 ))}
@@ -333,7 +339,7 @@ function Subject({
                 </button>
               </h3>
               <p>
-                <b>{LEVELS[skill.level]}.</b> {nextMetal(skill.level)}
+                <b>{standingOf(skill)}.</b> {nextMetal(skill.level, skill.atRisk)}
               </p>
             </div>
             <div className={styles.row}>

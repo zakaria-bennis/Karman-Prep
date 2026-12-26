@@ -1,10 +1,10 @@
 // The portal's activities on the quiz-run machinery (overnight build, 2026-11-22, Quiz modes).
 // A run started from the portal carries `form.play` (what it is and how it ends) and, once it
-// finishes, `result.play` (the 72-skill levels it moved, the coins it banked, the endless run).
+// finishes, `result.play` (the Library skill levels it moved, the coins it banked, the endless run).
 // Pure types, safe on the client and the server.
 import type { CoinActivity } from "@/lib/coins/earn";
 
-/** A skill's level: 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+/** A skill's level: 0 Not started (In progress once it was answered), 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
 export type Level72 = 0 | 1 | 2 | 3 | 4;
 
 export type PlayMode = "set" | "daily" | "endless" | "review" | "trial";
@@ -20,20 +20,20 @@ export type TrialScope = PlayScope | { kind: "skills"; skillIds: string[] };
 
 export type PlayForm = {
   mode: PlayMode;
-  /** The 72-skill a skill set or a skill's endless run, trial or review is on. */
+  /** The Library skill a skill set or a skill's endless run, trial or review is on. */
   skillId?: string;
   scope?: TrialScope;
   /** Skill set: started easier or harder than the level asks, by the study plan. */
   aim?: "easier" | "harder";
   /** Endless: misses that end the run. */
   hearts?: number;
-  /** Each question's 72-skill (and domain), for the levels, the coins and endless's picking. */
+  /** Each question's Library skill (and domain), for the levels, the coins and endless's picking. */
   skills?: Record<string, { s: string; d: string }>;
   /** From the student's plan: core plans read only the fixed set (no generated questions). */
   practiceSet?: boolean;
   /** Daily 10: the questions that are spaced reviews of due skills (src/lib/play/reviews.ts). */
   reviews?: string[];
-  /** Endless: how much each skill is leaned on (weaker skills more), by 72-skill id. */
+  /** Endless: how much each skill is leaned on (weaker skills more), by Library skill id. */
   weights?: Record<string, number>;
   /** Skill sets: the question put right with a Second chance (one a set). Set only together with
    *  spending the pass (portal_spend_second_chance), so it always means paid. */
@@ -42,7 +42,7 @@ export type PlayForm = {
 
 export type PlayAnswer = {
   questionId: string;
-  /** The 72-skill's name. */
+  /** The Library skill's name. */
   skill: string;
   ok: boolean;
   rescued?: boolean;
@@ -83,10 +83,12 @@ export type PlayResult = {
   mode: PlayMode;
   answers: PlayAnswer[];
   coins: PlayCoins;
-  /** Skill set: the 72-skill's level before and after. */
+  /** Skill set: the Library skill's level before and after. */
   level?: { skillId: string; skill: string; from: Level72; to: Level72 };
-  /** Daily 10: every 72-skill that moved. */
+  /** Daily 10: every Library skill that moved. */
   moves?: { skillId: string; skill: string; from: Level72; to: Level72 }[];
+  /** The skills whose level is at risk since this run, or safe again with it (src/lib/play/mastery.ts). */
+  risks?: { skillId: string; skill: string; level: Level72; now: "at" | "saved" }[];
   /** Endless: right answers in the run, and the best run before it. */
   endless?: { run: number; best: number; hearts: number };
   /** Daily 10: the streak with today in it (src/lib/student/streak.ts). */

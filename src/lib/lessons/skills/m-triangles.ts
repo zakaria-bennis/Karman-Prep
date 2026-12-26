@@ -2,11 +2,11 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-triangles",
-  spot: "Two triangles that share angles, a line drawn parallel to one side of a triangle, or the words similar or congruent.",
+  spot: "Two triangles that share angles, a line drawn parallel to one side of a triangle, or the words similar or congruent. Some questions ask which fact proves that two triangles are similar or congruent.",
   rules: [
-    "$A + B + C = 180^\\circ$",
-    "Same angles $\\Rightarrow$ similar",
+    "Two pairs of equal angles: similar",
     "$\\text{new side} = k \\cdot \\text{old side}$",
+    "Congruent: matching sides and angles are equal",
   ],
   figure: {
     kind: "triangle",
@@ -19,10 +19,10 @@ const lesson: Lesson = {
   strategy: {
     name: "Match, then scale",
     steps: [
-      "Find any missing angle: the three add to 180°.",
-      "Match the corners with equal angles. The sides across from them match.",
+      "Match the corners by letter order or by equal angles. The sides across from them match.",
       "Find the scale factor from one pair of matching sides you know.",
-      "Multiply the other side by that factor.",
+      "Multiply the other side by that factor. Angles never change.",
+      "Asked for a proof? Two pairs of equal angles prove similar. For congruent you also need sides: three sides, two sides and the angle between them, or two angles and a matching side.",
     ],
   },
   tries: [
@@ -50,6 +50,28 @@ const lesson: Lesson = {
         why: "The triangles share angle $A$ and $DE$ is parallel to $BC$, so they are similar. The big side is the whole $AB = 2 + 6 = 8$, so the scale factor is $\\frac{8}{2} = 4$ and $BC = 4 \\cdot 5 = 20$. 15 is the **Part for whole** trap: it uses $\\frac{6}{2}$.",
       },
     },
+    {
+      text: "In triangle $PQR$ and triangle $XYZ$, sides $PQ$ and $XY$ are each 9 inches long, and angles $P$ and $X$ each measure $50^\\circ$. Which additional fact is enough to prove that the two triangles are congruent?",
+      choices: [
+        "Sides $QR$ and $YZ$ have the same length.",
+        "Angles $P$ and $R$ have the same measure.",
+        "Sides $PR$ and $XZ$ have the same length.",
+        "No additional fact is needed.",
+      ],
+      right: 2,
+      why: "Angle $P$ is between $PQ$ and $PR$, and angle $X$ is between $XY$ and $XZ$. With $PR = XZ$, two sides and the angle between them match, so the triangles are congruent. With $QR = YZ$, the angle is not between the two sides, and two different triangles can fit. Angles $P$ and $R$ are both in triangle $PQR$ and say nothing about $XYZ$. One side and one angle are not enough.",
+      twin: {
+        text: "In triangle $ABC$ and triangle $DEF$, sides $BC$ and $EF$ are each 12 inches long, and angles $B$ and $E$ each measure $70^\\circ$. Which additional fact is enough to prove that the two triangles are congruent?",
+        choices: [
+          "Sides $AB$ and $DE$ have the same length.",
+          "Sides $AC$ and $DF$ have the same length.",
+          "Angles $A$ and $B$ have the same measure.",
+          "No additional fact is needed.",
+        ],
+        right: 0,
+        why: "Angle $B$ is between $BC$ and $AB$, and angle $E$ is between $EF$ and $DE$. With $AB = DE$, two sides and the angle between them match, so the triangles are congruent. With $AC = DF$, the angle is not between the two sides, and two different triangles can fit. Angles $A$ and $B$ are both in triangle $ABC$ and say nothing about $DEF$. One side and one angle are not enough.",
+      },
+    },
   ],
   traps: [
     {
@@ -74,14 +96,14 @@ const lesson: Lesson = {
       "Typing it with fractions is risky: after a slash, everything you type lands in the bottom until you press the right arrow.",
     ],
     type: ["8x = 6*12"],
-    note: "The line lands at $x = 9$. This is usually faster by hand: $\\frac{6}{8} = 0.75$, and $0.75 \\cdot 12 = 9$. Angle sums are mental math.",
+    note: "The line lands at $x = 9$. This is usually faster by hand: $\\frac{6}{8} = 0.75$, and $0.75 \\cdot 12 = 9$.",
   },
   quiz: [
     {
-      text: "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 5$, $DB = 10$ and $DE = 4$. What is $BC$?",
-      choices: ["$2$", "$8$", "$12$", "$14$"],
+      text: "Triangle $ABC$ is congruent to triangle $DEF$, with $A$, $B$ and $C$ matching $D$, $E$ and $F$. $AB = 5$, $BC = 8$, and the perimeter of triangle $ABC$ is 22. What is the length of $DF$?",
+      choices: ["$5$", "$8$", "$9$", "$13$"],
       right: 2,
-      why: "The small and big triangles are similar. $AD$ matches the whole side $AB = 5 + 10 = 15$, so the scale factor is $\\frac{15}{5} = 3$, and $BC = 3 \\cdot 4 = 12$. The tempting 8 is the **Part for whole** trap: it uses $\\frac{10}{5}$. 14 is the **Adding, not multiplying** trap: it adds 10 to $DE$. 2 divides by the piece instead of multiplying.",
+      why: "Congruent triangles have equal matching sides, and by letter order $DF$ matches $AC$. The perimeter gives $AC = 22 - 5 - 8 = 9$, so $DF = 9$. The tempting 8 is the **Mismatched sides** trap: it matches $DF$ with $BC$. 5 matches $DF$ with $AB$. 13 stops at $5 + 8$ and never subtracts from 22.",
       subject: "math",
     },
     {

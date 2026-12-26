@@ -1,4 +1,4 @@
-// Reads the pool of real, live, student-ready questions with level and 72-skill tag. Run from the repo root.
+// Reads the pool of real, live, student-ready questions with level and Library skill tag. Run from the repo root.
 import { writeFileSync } from "node:fs";
 import {
   selectAll,

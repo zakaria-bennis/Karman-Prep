@@ -1,19 +1,19 @@
 import type { LessonChecks } from "./types";
 
+// Solved blind from the questions alone.
 const checks: LessonChecks = {
   quiz: [
-    (1.08 - 1) * 100,
-    { text: "1 - 0.06 = 0.94" },
-    { text: "so it loses 30%" },
-    // a percent of the current balance compounds
-    { text: "3% interest each year on its balance" },
-    (t) => 800 * 1.1 ** (t / 2),
+    (x) => 250 * (1 - 0.04) ** x,
+    { index: 0 }, // a 6% drop keeps 94% each year
+    3, // the exponent t/3 grows by 1 every 3 hours
+    { index: 3 }, // a percent of the balance multiplies; the other three add a fixed amount
+    (t) => 800 * 1.1 ** (t / 2), // one factor of 1.1 every 2 years
   ],
-  // check-ins, worked out blind from the questions alone: [check-in, twin] per example
   tries: [
-    [(t: number) => 2000 * 1.03 ** t, (t: number) => 500 * 1.08 ** t],
-    // the percent drop each year is 1 minus the factor
-    [(1 - 0.92) * 100, (1 - 0.75) * 100],
+    [(t) => 2000 * 1.03 ** t, (t) => 500 * 1.08 ** t],
+    // 30/12 = 75/30 = 2.5 and 60/80 = 45/60 = 0.75, each starting from f(0)
+    [(x) => 12 * (30 / 12) ** x, (x) => 80 * (60 / 80) ** x],
+    [(d) => 640 * 0.5 ** (d / 5), (m) => 90 * 3 ** (m / 4)],
   ],
 };
 

@@ -432,7 +432,7 @@ const fnSlip = (name: string, slope: Frac, b: Frac, why: string): Slip => ({
 
 export const twoValues: Template = {
   id: "lin-fn.two-values",
-  skill: SKILL,
+  skill: "m-writing-lines",
   label: "A linear function from two values or a table",
   difficulty: [2, 5],
   formats: ["mc", "spr"],

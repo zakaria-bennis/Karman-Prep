@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
@@ -74,7 +75,7 @@ describe("the class map and the next skill", () => {
   const ids = DOMAINS72.flatMap((d) => d.skills.map((k) => k.id));
   const [a, b] = ids;
 
-  it("counts students at each level on each of the 72", () => {
+  it("counts students at each level on each skill", () => {
     const map = classMap([
       { domains: levelsWith({ [a]: 3 }) },
       { domains: levelsWith({ [a]: 1 }) },
@@ -83,7 +84,7 @@ describe("the class map and the next skill", () => {
     expect(cell.counts).toEqual([0, 1, 0, 1, 0]);
     expect(cell.mean).toBe(2);
     expect(map).toHaveLength(8);
-    expect(map.flatMap((d) => d.skills)).toHaveLength(72);
+    expect(map.flatMap((d) => d.skills)).toHaveLength(SKILLS72.length);
   });
 
   it("suggests the skill the class misses most lately, skipping open homework", () => {

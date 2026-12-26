@@ -2,7 +2,7 @@
  * Writes generated questions into the question bank, shared by the loader (scripts/generator/load.ts)
  * and the serve-time path (serve.ts). Each question gets its quiz_questions and answer_choices rows,
  * is read back and sealed (catalogQuestionPayloadHash of the stored rows), then gets its evidence row
- * and its 72-skill binding, and goes through the same gate every student pool uses
+ * and its Library skill binding, and goes through the same gate every student pool uses
  * (buildCatalogDeliverySnapshot), then the display check (question-bank/display-check.ts), which
  * refuses a question that would look wrong on the quiz screen. A question either refuses is hidden;
  * a write that fails part way is deleted again. Generated questions always go to the practice pool,

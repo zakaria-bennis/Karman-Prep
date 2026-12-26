@@ -2,18 +2,19 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-volume-and-surface-area",
-  spot: "A box, can, cone or ball, and the words volume, holds, capacity, or surface area. The formulas are on the reference sheet, so the work is choosing and solving.",
+  spot: "A box, can, cone or ball, and the words volume, holds, capacity, or surface area. The volume formulas are on the reference sheet. The surface area formulas are not.",
   rules: [
     "Prism: $V = Bh$",
     "Cylinder: $V = \\pi r^2 h$",
     "Cone: $V = \\frac{1}{3}\\pi r^2 h$",
     "Sphere: $V = \\frac{4}{3}\\pi r^3$",
+    "Cylinder surface: $2\\pi r^2 + 2\\pi rh$",
   ],
   figure: { kind: "solid", shape: "cylinder", labels: { r: "3", h: "10" } },
   strategy: {
     name: "Formula, then solve",
     steps: [
-      "Name the solid and write its formula.",
+      "Name the solid. For a volume, write its formula. For a surface area, list every face.",
       "Put in the numbers you know. Halve a diameter first.",
       "Solve for what is asked, keeping $\\pi$ until the end.",
       "Check the units: cubic for volume, square for surface area.",
@@ -44,6 +45,18 @@ const lesson: Lesson = {
         why: "Write $36\\pi = \\frac{1}{3}\\pi r^2 (3)$. Divide by $\\pi$ and multiply by 3: $108 = 3r^2$, so $r^2 = 36$ and $r = 6$. $2\\sqrt{3}$ is the **Missing one third** trap, and 36 forgets the square root.",
       },
     },
+    {
+      text: "A closed can shaped like a cylinder has a radius of 6 centimeters and a height of 4 centimeters. What is the total surface area of the can, in square centimeters?",
+      choices: ["$48\\pi$", "$84\\pi$", "$120\\pi$", "$144\\pi$"],
+      right: 2,
+      why: "The side unrolls into a rectangle: $2\\pi (6)$ long and 4 tall, so $48\\pi$. The top and the bottom are two circles: $2 \\cdot \\pi (6)^2 = 72\\pi$. Together they make $120\\pi$. $48\\pi$ leaves out both circles, and $84\\pi$ counts only one circle. $144\\pi$ is the volume, the **Inside or outside** trap.",
+      twin: {
+        text: "A closed can shaped like a cylinder has a radius of 3 centimeters and a height of 8 centimeters. What is the total surface area of the can, in square centimeters?",
+        choices: ["$57\\pi$", "$66\\pi$", "$48\\pi$", "$72\\pi$"],
+        right: 1,
+        why: "The side unrolls into a rectangle: $2\\pi (3)$ long and 8 tall, so $48\\pi$. The top and the bottom are two circles: $2 \\cdot \\pi (3)^2 = 18\\pi$. Together they make $66\\pi$. $48\\pi$ leaves out both circles, and $57\\pi$ counts only one circle. $72\\pi$ is the volume, the **Inside or outside** trap.",
+      },
+    },
   ],
   traps: [
     {
@@ -72,10 +85,10 @@ const lesson: Lesson = {
   },
   quiz: [
     {
-      text: "A paper cup shaped like a cone holds $12\\pi$ cubic inches of water. The cup is 4 inches tall. What is the radius of the cup's opening, in inches?",
-      choices: ["$\\sqrt{3}$", "$3$", "$6$", "$9$"],
+      text: "A box shaped like a right rectangular prism is 6 inches long, 4 inches wide and 2 inches tall. What is the surface area of the box, in square inches?",
+      choices: ["$44$", "$88$", "$48$", "$96$"],
       right: 1,
-      why: "Formula, then solve: $12\\pi = \\frac{1}{3}\\pi r^2 (4)$. Divide by $\\pi$ and multiply by 3 to get $36 = 4r^2$, so $r^2 = 9$ and $r = 3$. The tempting $\\sqrt{3}$ is the **Missing one third** trap: $12 = 4r^2$. 9 stops at $r^2$. 6 is the opening's diameter, not its radius.",
+      why: "The faces come in pairs. Three different faces have areas of $6 \\cdot 4 = 24$, $6 \\cdot 2 = 12$ and $4 \\cdot 2 = 8$. They add to 44, and each face has a twin across the box: $2 \\cdot 44 = 88$. The tempting 44 counts only one face of each pair. 48 is the volume, the **Inside or outside** trap. 96 uses four faces of 24 and leaves out the other sizes.",
       subject: "math",
     },
     {

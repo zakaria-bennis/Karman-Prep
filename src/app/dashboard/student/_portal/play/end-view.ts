@@ -8,7 +8,7 @@
 import type { Level72 } from "@/lib/play/types";
 
 export type Activity =
-  | "set" // a skill set: 8 questions on one of the 72 skills
+  | "set" // a skill set: 8 questions on one of the skills
   | "daily" // the Daily 10
   | "endless" // endless mode: three hearts, as long as it lasts
   | "trial" // a time trial (skill, domain or section)
@@ -18,6 +18,9 @@ export type Activity =
 
 /** 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
 export type Level = Level72;
+
+/** What a run did to a skill's level. `risk`, with the level the same: at risk since this run, or safe again. */
+export type LevelMove = { skill: string; from: Level; to: Level; risk?: "at" | "saved" };
 
 export type EndAnswer = {
   ok: boolean;
@@ -56,9 +59,9 @@ export type EndView = {
   unpaid?: boolean;
 
   /** Skill set: the skill's level before and after (its card changes metal when they differ). */
-  level?: { skill: string; from: Level; to: Level };
-  /** Daily 10: each skill that moved, up or down. */
-  moves?: { skill: string; from: Level; to: Level }[];
+  level?: LevelMove;
+  /** Daily 10: each skill that moved, up or down, or whose level is at risk or safe again. */
+  moves?: LevelMove[];
   /** The streak with today in it: always on the Daily 10, else on the task that keeps today. */
   streak?: { days: number };
   /** Endless: right answers in the run, the best run before it, and whether this one beat it. */

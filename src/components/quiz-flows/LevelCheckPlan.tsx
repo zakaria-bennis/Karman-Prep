@@ -2,7 +2,7 @@
 // The study plan on the level check's result (founder, 2026-12-21), drawn from level-check-plan.ts.
 //   - Four tiles say what the plan is, each with its own picture (PlanArt.tsx): the days they study
 //     (seven rounded squares that are also the way to choose them: a press makes a day a rest day),
-//     the time a day, the full-length exams, and how many of the 72 skills it reaches.
+//     the time a day, the full-length exams, and how many of the skills it reaches.
 //   - The SAT has its own piece: the date as a calendar leaf, and the days left, counted.
 //   - The weeks are a row of day cards on a carousel (founder, 2026-12-22: "like a schedule rather
 //     than a list", then "in a card format", no Start buttons, no date range): a card for every
@@ -36,6 +36,7 @@ import art from "./plan-art.module.css";
 import { DaySquares } from "./PlanArt";
 import { SandClock } from "./SandClock";
 import { SkillWindows } from "./SkillWindows";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 export const PLAN_WORDS = {
   label: "Your study plan",
@@ -124,7 +125,7 @@ function PieceIcon({ sort }: { sort: Piece["sort"] }) {
   );
 }
 
-const SKILL_COUNT = 72;
+const SKILL_COUNT = SKILLS72.length;
 const DAYS_KEY = "kp:plan-days";
 const fmt = (day: string, how: Intl.DateTimeFormatOptions) =>
   dateOf(day).toLocaleDateString("en-US", how);

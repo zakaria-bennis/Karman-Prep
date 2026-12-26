@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filmKey, filmPass, readPass, serveFilm, type FilmStore } from "./film-door";
 import { FILMED, filmFor } from "./films";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const SECRET = "a secret for the tests";
 const FILM = { film: "k3v9x2ab", stamp: "0a1b2c3d" };
@@ -17,6 +18,11 @@ describe("the list of lesson films", () => {
       expect(seconds).toBeLessThanOrEqual(7 * 60 + 40);
     }
     expect(new Set(FILMED.map((id) => filmFor(id)!.film)).size).toBe(FILMED.length);
+  });
+
+  it("names only skills of the one list", () => {
+    const ids = SKILLS72.map((s) => s.id);
+    expect(FILMED.filter((id) => !ids.includes(id))).toEqual([]);
   });
 
   it("gives null for a skill with none", () => {

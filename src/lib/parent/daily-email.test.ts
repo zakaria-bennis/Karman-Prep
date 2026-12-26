@@ -23,7 +23,7 @@ const child = (over: object = {}, student: object = {}) =>
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
     today: { dailyDone: true, challengeDone: false, kept: true },
     streak: 0,
-    skills: { "Linear functions": { level: 4 }, "Circle theorems": { level: 4 } },
+    skills: { "Linear functions": { level: 4 }, "Circles and radians": { level: 4 } },
     student: { exams: [], days: 10, now: 0, log: [], ...student },
     homework: {
       work: [task("Slope", 0, { state: "done" }), task("Transitions", 0)],
@@ -78,7 +78,7 @@ describe("a day with work done", () => {
       TUE
     );
     expect(dailySubject(e)).toBe("Maya did 2 of 4 today");
-    expect(e.win).toBe("7 of 8 right on Circle theorems.");
+    expect(e.win).toBe("7 of 8 right on Circles and radians.");
     const html = dailyHtml(e, LINKS);
     for (const say of [
       "Tuesday, January 12",

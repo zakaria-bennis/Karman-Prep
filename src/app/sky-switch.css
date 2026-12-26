@@ -1,8 +1,19 @@
 /* The sky (SkySwitch.tsx): the page's light and dark fade into each other behind the sun and moon switch, which goes
    on moving in front of them. */
-html[data-sky]::view-transition { pointer-events: none; }
+html[data-sky]::view-transition {
+  pointer-events: none;
+}
 html[data-sky]::view-transition-old(root),
-html[data-sky]::view-transition-new(root) { animation-duration: 850ms; animation-timing-function: ease-in-out; }
-html[data-sky]::view-transition-group(sky-switch) { animation: none; }
-html[data-sky]::view-transition-old(sky-switch) { display: none; }
-html[data-sky]::view-transition-new(sky-switch) { animation: none; }
+html[data-sky]::view-transition-new(root) {
+  animation-duration: 850ms;
+  animation-timing-function: ease-in-out;
+}
+html[data-sky]::view-transition-group(sky-switch) {
+  animation: none;
+}
+html[data-sky]::view-transition-old(sky-switch) {
+  display: none;
+}
+html[data-sky]::view-transition-new(sky-switch) {
+  animation: none;
+}

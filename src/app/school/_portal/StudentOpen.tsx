@@ -1,10 +1,10 @@
 "use client";
 /*
  * One student, opened in their row: their week, the skill they are stuck on with their last tries at
- * it, their homework, and their 72 skills. Then the things a teacher does about it: nudge them, give
+ * it, their homework, and their skills. Then the things a teacher does about it: nudge them, give
  * them the skill alone, or take them out of the class.
  */
-import type { Level72 } from "@/lib/play/types";
+import type { Standing } from "@/lib/play/mastery";
 import { pct } from "@/components/portal-kit/format";
 import { Stat, Stats } from "@/components/portal-kit/kit";
 import { LevelSquares } from "@/components/portal-kit/levels";
@@ -30,7 +30,7 @@ export interface StudentCard {
   line: string;
   week: Week;
   stuck: Stuck | null;
-  domains: { math: boolean; skills: { name: string; level: Level72 }[] }[];
+  domains: { math: boolean; skills: ({ name: string } & Standing)[] }[];
   homework: { id: string; title: string; due: string; state: "done" | "open" | "late" }[];
   exam: { total: number; when: string } | null;
   nudged: string | null;

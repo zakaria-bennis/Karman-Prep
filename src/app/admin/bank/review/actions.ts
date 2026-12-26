@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
-import { isSkill72Id } from "@/lib/skills/ids72";
+import { currentSkillId, isSkill72Id } from "@/lib/skills/ids72";
 
 export type ReviewResult = { ok: true } | { ok: false; error: string };
 
@@ -17,7 +17,7 @@ const decideSchema = z.object({
   questionId: z.string().uuid(),
   verdict: z.enum(VERDICTS),
   note: z.string().trim().max(2000, "Keep the note under 2,000 characters.").optional(),
-  skillId: z.string().refine(isSkill72Id, "Unknown skill."),
+  skillId: z.string().refine(isSkill72Id, "Unknown skill.").transform(currentSkillId),
 });
 
 export async function decideGenerated(input: unknown): Promise<ReviewResult> {

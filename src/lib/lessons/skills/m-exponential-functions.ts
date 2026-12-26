@@ -2,7 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-exponential-functions",
-  spot: "A percent that repeats (each year, every hour), the words doubles, triples, half-life, growth or decay, or a function like $a(b)^t$.",
+  spot: "A percent that repeats (each year, every hour), the words doubles, triples, half-life, growth or decay, or a table whose outputs multiply. The choices are functions like $a(b)^t$.",
   rules: [
     "$y = a \\cdot b^x$",
     "$a$: the value at $x = 0$",
@@ -25,7 +25,8 @@ const lesson: Lesson = {
       "Find the start, $a$: the value when time is 0.",
       "Turn the percent into a factor: $1 + r$ to grow, $1 - r$ to shrink.",
       "Raise the factor to the number of steps: $a \\cdot b^t$.",
-      "Reading a model? $a$ is the start, and $b$ tells the percent kept or gained each step.",
+      "A step longer than one unit of time? Divide the time by the length of a step.",
+      "A table or points? Find the value at 0 and the factor for one step, or fit them on the calculator.",
     ],
   },
   tries: [
@@ -42,30 +43,77 @@ const lesson: Lesson = {
       },
     },
     {
-      text: "The value of a boat, in dollars, $t$ years after it is bought is $V(t) = 24000(0.92)^t$. By what percent does the boat's value drop each year?",
-      choices: ["$92\\%$", "$8\\%$", "$0.08\\%$", "$0.92\\%$"],
+      text: "The table shows three values of $x$ and their corresponding values of $f(x)$, where $f$ is an exponential function. Which equation defines $f$?",
+      figure: {
+        kind: "data",
+        chart: "table",
+        head: ["x", "f(x)"],
+        rows: [
+          ["0", "12"],
+          ["1", "30"],
+          ["2", "75"],
+        ],
+      },
+      choices: [
+        "$f(x) = 18x + 12$",
+        "$f(x) = 12(2.5)^x$",
+        "$f(x) = 30(2.5)^x$",
+        "$f(x) = 2.5(12)^x$",
+      ],
       right: 1,
-      why: "The factor 0.92 means the boat keeps 92% of its value each year. Keep and lose add to 100%, so it loses $1 - 0.92 = 0.08$, which is 8%. 92% is the **Keep, not lose** trap.",
+      why: "The start is $f(0) = 12$. One step multiplies by $\\frac{30}{12} = 2.5$, and $30 \\cdot 2.5 = 75$ too. So $f(x) = 12(2.5)^x$. $18x + 12$ is the **Treating it as linear** trap: it fits the first two rows and gives 48 at $x = 2$. $30(2.5)^x$ starts with the value at $x = 1$. $2.5(12)^x$ swaps the start and the factor.",
       twin: {
-        text: "The amount of a medicine in the blood, in milligrams, $t$ hours after a dose is $M(t) = 400(0.75)^t$. By what percent does the amount drop each hour?",
-        choices: ["$75\\%$", "$0.25\\%$", "$0.75\\%$", "$25\\%$"],
-        right: 3,
-        why: "The factor 0.75 means 75% of the medicine stays each hour. Keep and lose add to 100%, so it loses $1 - 0.75 = 0.25$, which is 25%. 75% is the **Keep, not lose** trap.",
+        text: "For the exponential function $f$, the table shows three values of $x$ and their corresponding values of $f(x)$. Which equation defines $f$?",
+        figure: {
+          kind: "data",
+          chart: "table",
+          head: ["x", "f(x)"],
+          rows: [
+            ["0", "80"],
+            ["1", "60"],
+            ["2", "45"],
+          ],
+        },
+        choices: [
+          "$f(x) = 80(0.75)^x$",
+          "$f(x) = 80(0.25)^x$",
+          "$f(x) = 60(0.75)^x$",
+          "$f(x) = -20x + 80$",
+        ],
+        right: 0,
+        why: "The start is $f(0) = 80$. One step multiplies by $\\frac{60}{80} = 0.75$, and $60 \\cdot 0.75 = 45$ too. So $f(x) = 80(0.75)^x$. $-20x + 80$ is the **Treating it as linear** trap: it fits the first two rows and gives 40 at $x = 2$. $80(0.25)^x$ uses the part that is lost, not the part that is kept. $60(0.75)^x$ starts with the value at $x = 1$.",
+      },
+    },
+    {
+      text: "A sample has a mass of 640 grams. Every 5 days, half of its mass is lost. Which function gives the mass of the sample, in grams, after $d$ days?",
+      choices: [
+        "$640(0.5)^{5d}$",
+        "$640(0.5)^d$",
+        "$640(5)^{\\frac{d}{2}}$",
+        "$640(0.5)^{\\frac{d}{5}}$",
+      ],
+      right: 3,
+      why: "The start is 640, and half is kept in each step, so the factor is 0.5. One step takes 5 days, so $d$ days hold $\\frac{d}{5}$ steps. Check: at $d = 5$ the exponent is 1, and the mass is 320 grams. $640(0.5)^{5d}$ and $640(0.5)^d$ are the **Time is not steps** trap: they halve the mass 5 times a day, or once a day. $640(5)^{\\frac{d}{2}}$ swaps the 5 days and the half.",
+      twin: {
+        text: "A newsletter has 90 readers. Every 4 months, the number of readers triples. Which function gives the number of readers after $m$ months?",
+        choices: ["$90(4)^{\\frac{m}{3}}$", "$90(3)^{4m}$", "$90(3)^{\\frac{m}{4}}$", "$90(3)^m$"],
+        right: 2,
+        why: "The start is 90, and each step multiplies by 3. One step takes 4 months, so $m$ months hold $\\frac{m}{4}$ steps. Check: at $m = 4$ the exponent is 1, and there are 270 readers. $90(3)^{4m}$ and $90(3)^m$ are the **Time is not steps** trap: they triple 4 times a month, or once a month. $90(4)^{\\frac{m}{3}}$ swaps the 4 months and the tripling.",
       },
     },
   ],
   traps: [
     {
-      name: "Keep, not lose",
-      text: "$b = 0.85$ means the amount keeps 85% each step, so it loses 15%. Reading 0.85 as an 85% loss is the most common miss.",
-    },
-    {
       name: "Percent as factor",
-      text: "5% growth is the factor 1.05. It is not 0.05, and it is not 1.5.",
+      text: "5% growth is the factor 1.05. It is not 0.05, and it is not 1.5. A 15% loss keeps 85%, so its factor is 0.85, not 0.15.",
     },
     {
       name: "Treating it as linear",
       text: "Growing 5% a year for 3 years is $1.05^3$, not 15%. Each change is taken of a new amount, so the steps go in the exponent.",
+    },
+    {
+      name: "Time is not steps",
+      text: "The exponent counts steps. When the number doubles every 3 hours, $h$ hours hold $\\frac{h}{3}$ steps, not $h$ and not $3h$.",
     },
   ],
   tip: {
@@ -73,18 +121,19 @@ const lesson: Lesson = {
     title: "Fit the points",
     steps: [
       "Add a table and enter the points: time in x1, value in y1.",
-      "On a new line, type the fit. The ~ means fit, not equals.",
+      "Press Add Regression and pick Exponential Regression from the menu.",
       "Read $a$, the start, and $b$, the factor for each step.",
+      "To check, type the rule you found. Its curve passes through the points.",
     ],
-    type: ["y1 ~ a b^x1"],
-    note: "A machine worth 8,000 dollars after 1 year and 4,096 dollars after 4 years gives $a = 10000$ and $b = 0.8$: it cost 10,000 dollars and loses 20% a year. When the start and the percent are given in words, by hand is faster.",
+    type: ["y = 10000(0.8)^x"],
+    note: "A machine worth 8,000 dollars after 1 year, 6,400 after 2 years and 4,096 after 4 years gives $a = 10000$ and $b = 0.8$. When the start and the percent are given in words, by hand is faster.",
   },
   quiz: [
     {
-      text: "The number of visitors to a website $w$ weeks after it opens is modeled by $N(w) = 900(1.08)^w$. By what percent does the number of visitors grow each week?",
-      choices: ["$0.08\\%$", "$8\\%$", "$80\\%$", "$108\\%$"],
-      right: 1,
-      why: "Match the model to $a \\cdot b^w$: $b = 1.08$, and $b > 1$, so it grows by $1.08 - 1 = 0.08$, which is 8%. The tempting 108% reads the whole factor as the change, the same slip as Keep, not lose: 1.08 keeps everything and adds 8%. $0.08\\%$ forgets to turn the decimal into a percent, and 80% slides the decimal point.",
+      text: "When $x = 0$, the value of $y$ is 250. The value of $y$ decreases by 4% for every increase of 1 in the value of $x$. Which equation represents this situation?",
+      choices: ["$y = 250(0.04)^x$", "$y = 250(1.04)^x$", "$y = 0.96(250)^x$", "$y = 250(0.96)^x$"],
+      right: 3,
+      why: "The start is 250. A decrease of 4% keeps 96%, so the factor is $1 - 0.04 = 0.96$. The tempting 0.04 is the **Percent as factor** trap: it keeps only 4% in each step. 1.04 grows by 4%. $0.96(250)^x$ swaps the start and the factor.",
       subject: "math",
     },
     {
@@ -100,15 +149,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "A machine's value, in dollars, $t$ years after it is bought is $V(t) = 5000(0.7)^t$. Lena says the machine loses 70% of its value each year. What is her mistake?",
-      choices: [
-        "0.7 means 7%, so it loses 7% each year.",
-        "It loses 70% only in the first year, then less each year.",
-        "0.7 is the part kept each year, so it loses 30%.",
-        "5000 is the yearly loss, and 0.7 is the starting value.",
-      ],
+      text: "The function $N(t) = 900(1.4)^{\\frac{t}{3}}$ gives the number of bacteria in a dish after $t$ hours. The number of bacteria increases by 40% every $k$ hours. What is the value of $k$?",
+      choices: ["$\\frac{1}{3}$", "$1$", "$3$", "$40$"],
       right: 2,
-      why: "Lena fell for Keep, not lose. Each year the value is multiplied by 0.7, so it keeps 70% and loses $1 - 0.7 = 0.3$, which is 30%, every year. 0.7 is 70%, not 7%. The percent lost is the same each year, even though the dollar amount shrinks. 5000 is the starting value, when $t = 0$, and 0.7 is the factor.",
+      why: "Multiplying by 1.4 once is an increase of 40%. That happens once when the exponent is 1, and $\\frac{t}{3} = 1$ at $t = 3$. So $k = 3$. The tempting $\\frac{1}{3}$ is the exponent after 1 hour, not the length of a step. 1 would need the exponent $t$, the **Time is not steps** trap. 40 is the percent, not a number of hours.",
       subject: "math",
     },
     {

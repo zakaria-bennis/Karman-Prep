@@ -1,3 +1,4 @@
+import { standOf } from "@/lib/play/mastery";
 import "server-only";
 // What several school pages read the same way: the member's classes with their students and homework,
 // what to assign each class next, and the shapes the screens draw.
@@ -110,7 +111,7 @@ export function cardsFor(view: ClassView, now: Date): StudentCard[] {
         stuck: st.stuck,
         domains: st.domains.map((d) => ({
           math: d.section === "Math",
-          skills: d.skills.map((k) => ({ name: k.name, level: k.level })),
+          skills: d.skills.map((k) => ({ name: k.name, ...standOf(k) })),
         })),
         homework: view.assignments
           .filter((a) => a.id in st.done)

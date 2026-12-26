@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 vi.mock("server-only", () => ({}));
 const play = vi.fn();
@@ -53,23 +54,38 @@ beforeEach(() => {
 });
 
 it("counts the cards at each metal and shows the best ones first", () => {
-  show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
+  show({
+    Percentages: { level: 2 },
+    "Circles and radians": { level: 4 },
+    Probability: { level: 1 },
+  });
   const counts = section().getAllByRole("list")[0];
   expect(
     within(counts)
       .getAllByRole("listitem")
       .map((li) => li.textContent)
-  ).toEqual(["Platinum1", "Gold0", "Silver1", "Bronze1", "Not started69"]);
+  ).toEqual([
+    "Platinum1",
+    "Gold0",
+    "Silver1",
+    "Bronze1",
+    "In progress0",
+    `Not started${SKILLS72.length - 3}`,
+  ]);
   const best = section().getByRole("list", { name: "Your cards, best first" });
   expect(
     within(best)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"))
-  ).toEqual(["Circle theorems, Platinum", "Percentages, Silver", "Radians, Bronze"]);
+  ).toEqual(["Circles and radians, Platinum", "Percentages, Silver", "Probability, Bronze"]);
 });
 
 it("turns the carousel by the arrow keys, one Tab stop for all of it", () => {
-  show({ Percentages: { level: 2 }, "Circle theorems": { level: 4 }, Radians: { level: 1 } });
+  show({
+    Percentages: { level: 2 },
+    "Circles and radians": { level: 4 },
+    Probability: { level: 1 },
+  });
   const front = () => {
     const stops = within(section().getByRole("list", { name: "Your cards, best first" }))
       .getAllByRole("button")
@@ -79,10 +95,10 @@ it("turns the carousel by the arrow keys, one Tab stop for all of it", () => {
   };
   expect(front()).toHaveAccessibleName("Percentages, Silver");
   fireEvent.keyDown(front(), { key: "ArrowRight" });
-  expect(front()).toHaveAccessibleName("Radians, Bronze");
+  expect(front()).toHaveAccessibleName("Probability, Bronze");
   expect(front()).toHaveFocus();
   fireEvent.keyDown(front(), { key: "ArrowRight" });
-  expect(front()).toHaveAccessibleName("Radians, Bronze");
+  expect(front()).toHaveAccessibleName("Probability, Bronze");
 });
 
 it("tells a new student how the first card is earned", () => {

@@ -13,7 +13,7 @@ import {
 import { expectedSeconds } from "@/lib/exams/pacing";
 import { paceNorms } from "@/lib/exams/store";
 import { skills72Of } from "@/lib/play/server/pool72";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import type { ExamPath } from "@/lib/quiz/signals";
 import type { Path, PlanAnswer } from "@/lib/student-profile/evidence";
@@ -266,8 +266,8 @@ export async function loadPlanAnswers(
   // keeps no time, so it is taken as an ordinary one. Without the table there are none
   for (const r of (remixes.data ?? []) as unknown as RemixRow[]) {
     const of = Array.isArray(r.question_remixes) ? r.question_remixes[0] : r.question_remixes;
-    const skillId = of?.skill72;
-    if (!skillId || !skill72(skillId)) continue;
+    const skillId = currentSkillId(of?.skill72 ?? "");
+    if (!of || !skill72(skillId)) continue;
     const difficulty = MIDDLE + (of.level ?? 0);
     const expected = expectedSeconds(skillId, difficulty, norms);
     kept.push({

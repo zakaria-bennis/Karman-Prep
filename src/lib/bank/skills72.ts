@@ -1,5 +1,5 @@
 /*
- * The question bank's real 72-skill tags (question_skills72, written by the Bank stream on
+ * The question bank's real Library skill tags (question_skills72, written by the Bank stream on
  * 2026-11-22: two independent classifiers per question, a judge when they disagreed), read for the
  * portal. Pure helpers, safe anywhere; the database reads are in ./skills72-read.ts.
  */
@@ -47,7 +47,7 @@ export function reachableCounts(
   return out;
 }
 
-/** Which of the 72 (by name) each tagged question belongs to; unknown IDs are dropped. */
+/** Which skill (by name) each tagged question belongs to; unknown IDs are dropped. */
 export function skillNamesByQuestion(rows: readonly Skill72Tag[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of rows) {

@@ -6,7 +6,7 @@
  *   A question takes the SAT's own time: 95 seconds in Math, 71 in Reading and Writing, 83 when mixed.
  *   Outside a time trial or an exam, reading the explanation of what was missed adds about 10 more.
  *   A lesson holds 6 to 18 short steps: 4 to 8 minutes with every step right the first time, measured over
- *   the 72, and about half as long again for a student who is still learning it.
+ *   the list, and about half as long again for a student who is still learning it.
  * Each is rounded to five minutes: a student is told about how long, never to the minute.
  */
 import { TRIAL_QUESTIONS } from "@/lib/student/time-trial";

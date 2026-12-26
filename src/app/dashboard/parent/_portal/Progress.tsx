@@ -2,7 +2,7 @@
 
 // Progress, for a parent: the student's own Progress page, with a parent's two pieces in place of the
 // numbers a student studies by. In the middle the predicted score (ProgressScore.tsx, the one the founder
-// approved) with the guarantee's target as a dashed line; at its left the 72 skills by level; at its right
+// approved) with the guarantee's target as a dashed line; at its left the skills by level; at its right
 // the student's own calendar, whose days open the Day page. Under them, in words: what reached Platinum and
 // when, what is being worked on, and the exams. On a phone each is a page, as the student's are.
 // Counts, levels and names only: never a question or an answer.

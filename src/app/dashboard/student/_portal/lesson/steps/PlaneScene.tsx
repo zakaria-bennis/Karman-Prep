@@ -165,16 +165,29 @@ export function PlaneScene({
         (_, dy) => [stand()[0], stand()[1] + dy * by]
       );
   } else if (scene.kind === "point") {
+    const { square } = scene;
+    const side = num(at[0]);
     live = [{ point: [raw[0], raw[1]], tone }];
-    read = `$(${num(at[0])}, ${num(at[1])})$`;
+    if (square) live.unshift({ square: [0, 0, raw[0]], tone });
+    read = square
+      ? `$${side} \\cdot ${side} = ${num(at[0] ** 2)}$`
+      : `$(${num(at[0])}, ${num(at[1])})$`;
+    // a square's corner stays as far to the right as up
+    const even = (x: number, y: number) => {
+      const to = Math.min(x1, y1, Math.max(1, (x + y) / 2));
+      return [to, to];
+    };
     handle(
       "p",
       raw[0],
       raw[1],
-      "The point",
-      `${num(at[0])}, ${num(at[1])}`,
-      (x, y) => [x, y],
-      (dx, dy) => [stand()[0] + dx, stand()[1] + dy]
+      square ? "The corner of the square" : "The point",
+      square ? `side ${side}, area ${num(at[0] ** 2)}` : `${num(at[0])}, ${num(at[1])}`,
+      (x, y) => (square ? even(x, y) : [x, y]),
+      (dx, dy) => {
+        const [x, y] = stand();
+        return square ? even(x + dx + dy, y + dx + dy) : [x + dx, y + dy];
+      }
     );
   } else if (scene.kind === "parabola") {
     live = [{ parabola: [scene.a, raw[0], raw[1]], tone }];

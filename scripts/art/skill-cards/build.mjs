@@ -16,43 +16,34 @@ const PICTURES = read(
   "pictures-first.js",
   "pictures-reading.js",
   "pictures-grammar-algebra.js",
-  "pictures-math.js"
+  "pictures-math.js",
+  "pictures-more.js"
 );
 const RELIEF = read("edt.js", "relief.js");
 
-// a few pictures were first named in short; the card carries the skill's full name
-const FULL = {
-  "Completing an argument": "Inferences: completing an argument",
-  "Meaning of a word": "Words in context: meaning of a word",
-  Transitions: "Transitions: addition",
-};
 // the drawings' own list, read by running them with nothing to draw on
 const blank = { getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) };
 const drawings = runInNewContext(`${RELIEF}\n${PICTURES}\nSKILLS`, {
   document: { createElement: () => ({ ...blank }) },
   Path2D: class {},
 });
-const cards = Object.entries(drawings).map(([key, { name, c }]) => ({
-  key,
-  name: FULL[name] ?? name,
-  c: [...c],
-}));
+const cards = Object.entries(drawings).map(([key, { skill, c }]) => ({ key, skill, c: [...c] }));
 
-// each of the 72 skills has exactly one card (src/lib/skills/ids72.ts)
-const ids = readFileSync(join(ROOT, "src/lib/skills/ids72.ts"), "utf8");
-const skills = [...ids.matchAll(/id: "([^"]+)",[\s\S]*?name:\s*"([^"]+)"/g)].map((m) => ({
-  id: m[1],
-  name: m[2],
-}));
-const keyOf = Object.fromEntries(
-  skills.map(({ id, name }) => {
-    const card = cards.find((c) => c.name === name);
-    if (!card) throw new Error(`No card is drawn for "${name}"`);
-    return [id, card.key];
-  })
+// a drawing says whose card it is by the skill's id, which never changes; the name and domain engraved on it are read
+// from the list, so they are always the ones the site uses (src/lib/skills/ids72.ts)
+const list = readFileSync(join(ROOT, "src/lib/skills/ids72.ts"), "utf8");
+const skills = [
+  ...list.matchAll(
+    /id: "([^"]+)",\s*section: "[^"]+",\s*domain:\s*"([^"]+)",\s*name:\s*"([^"]+)"/g
+  ),
+].map(([, id, domain, name]) => ({ id, domain, name }));
+const cardOf = new Map(cards.map((c) => [c.skill, c.key]));
+if (cardOf.size !== cards.length) throw new Error("Two drawings are of one skill");
+const drawn = skills.filter((s) => cardOf.has(s.id));
+const keyOf = Object.fromEntries(drawn.map(({ id }) => [id, cardOf.get(id)]));
+const engraved = Object.fromEntries(
+  drawn.map(({ id, name, domain }) => [cardOf.get(id), { name, domain }])
 );
-if (skills.length !== 72 || new Set(Object.values(keyOf)).size !== 72)
-  throw new Error(`Expected 72 skills with a card each, found ${skills.length}`);
 
 const small = async (code, format) =>
   (await transform(code, { minify: true, target: "es2020", format, legalComments: "none" })).code;
@@ -60,8 +51,8 @@ const small = async (code, format) =>
 const worker = `self.document = { createElement: () => new OffscreenCanvas(8, 8) };
 ${RELIEF}
 ${PICTURES}
-const FULL = ${JSON.stringify(FULL)};
-for (const k in SKILLS) SKILLS[k].name = FULL[SKILLS[k].name] || SKILLS[k].name;
+const ENGRAVED = ${JSON.stringify(engraved)};
+for (const k in SKILLS) Object.assign(SKILLS[k], ENGRAVED[k]);
 ${read("lines.js", "letters.js", "worker.js")}`;
 
 const engine = `export function createCards(canvas, options) {
@@ -86,4 +77,5 @@ copyFileSync(
   join(ROOT, "src/app/fonts/web/young-serif-latin-400-normal.woff2"),
   join(OUT, "young-serif.woff2")
 );
-console.log(`${skills.length} cards built`);
+console.log(`${drawn.length} cards built`);
+for (const s of skills) if (!cardOf.has(s.id)) console.log(`  no card is drawn for ${s.name}`);

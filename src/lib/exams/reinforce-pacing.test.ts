@@ -44,7 +44,7 @@ describe("Reinforce", () => {
     list[1].correct = false;
     const skills = reinforceSkills(list, { reading: 800, math: roundToTen(score(list)) });
     expect(skills[0].skillId).toBe("m-circles");
-    expect(skills[0].name).toBe("Circle theorems");
+    expect(skills[0].name).toBe("Circles and radians");
   });
 });
 

@@ -89,7 +89,7 @@ export interface RewardFacts {
   trialBeaten: boolean;
   /** Questions answered in the quiz flows. */
   answered: number;
-  /** Skills at Gold, the 72 skills' top level (src/lib/skills/level72.ts). Only whether it is
+  /** Skills at Gold, the skills' top level (src/lib/skills/level72.ts). Only whether it is
    *  above 0 is read; with a saved row at Gold it counts the saved rows only. */
   conquered: number;
 }

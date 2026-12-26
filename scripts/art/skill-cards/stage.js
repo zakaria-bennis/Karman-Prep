@@ -155,7 +155,9 @@ function drawPicture(id, level, o) {
 }
 
 return {
-  /** When a change has landed and when it is over, in seconds, going up and going down. */
+  /** The skills that have a card. */
+  skills: Object.keys(KEYS),
+  /** When a change has landed and when it is over, in seconds: going up, going down, put at risk, and saved. */
   beats: BEAT,
   /** Clears the canvas, at this many pixels. */
   begin,
@@ -191,11 +193,12 @@ return {
     return (await Promise.all([...made, wantName(KEYS[id])])).every(Boolean);
   },
   /** One card's change, `t` seconds in, over the whole canvas; `before` is the change it follows. True once it is over. */
-  change: ({ id, from, to, before }, t, w, h) =>
+  change: ({ id, from, to, risk, before }, t, w, h) =>
     change({
       skill: KEYS[id],
       from,
       to,
+      risk,
       t,
       w,
       h,

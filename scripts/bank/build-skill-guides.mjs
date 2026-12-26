@@ -1,5 +1,5 @@
 // Bank stream (2026-11-22): the two classifiers' guides. Same rules (prompts/skills72-rules.md), the
-// 72 skills listed in a different order, and different real example questions from the bank, so the
+// the skills listed in a different order, and different real example questions from the bank, so the
 // two passes stay independent. Examples come from the old sub-skill map (src/data/curriculum/
 // sub-skill-map.json) through the bridge, with a text check for skills that share a sub-skill.
 // Usage: node scripts/bank/build-skill-guides.mjs <backup-dir> <work-dir>
@@ -14,7 +14,7 @@ const skills = [
     /id: "([^"]+)",\s*section: "([^"]+)",\s*domain: "([^"]+)",\s*name: "([^"]+)",\s*tests: "([^"]+)"/g
   ),
 ].map((m) => ({ id: m[1], section: m[2], domain: m[3], name: m[4], tests: m[5] }));
-if (skills.length !== 72) throw new Error(`expected 72 skills, read ${skills.length}`);
+if (!skills.length) throw new Error("no skills read from the list");
 
 const bridgeSrc = readFileSync("src/lib/portal/skill-bridge.ts", "utf8");
 const map = JSON.parse(readFileSync("src/data/curriculum/sub-skill-map.json", "utf8"));
@@ -68,29 +68,27 @@ for (const m of bridgeSrc.matchAll(/^\s*(?:"([^"]+)"|(\w+)): \[([^\]]*)\]/gm)) {
 }
 
 // "Advanced vocabulary" shares the precise-word blank task; look among those for rare words.
-subsOf["Advanced vocabulary"] = ["rw-skill-words-in-context--precise"];
+subsOf["rw-advanced-vocabulary"] = ["rw-skill-words-in-context--precise"];
 const text = (q) => `${q.question_text ?? ""} ${q.passage ?? ""}`.toLowerCase();
 const refine = {
-  "Reading tables": (q) => q.figure_table_data != null || q.figure_kind === "table",
-  "Reading graphs": (q) => q.figure_kind === "chart" || /graph/.test(text(q)),
-  "Advanced vocabulary": (q) =>
+  "rw-advanced-vocabulary": (q) =>
     /precise word/.test(text(q)) &&
     (choices.get(q.id) ?? []).every((c) => /^[a-z]{10,}$/.test((c.choice_text ?? "").trim())),
-  "Meaning in context": (q) => /most nearly mean/.test(text(q)),
-  "Precise word choice": (q) =>
+  "rw-meaning-in-context": (q) => /most nearly mean/.test(text(q)),
+  "rw-precise-word-choice": (q) =>
     /precise word/.test(text(q)) &&
     (choices.get(q.id) ?? []).every((c) => (c.choice_text ?? "").length <= 9),
-  Radians: (q) => /radian/.test(text(q)),
-  Circles: (q) => !/radian/.test(text(q)) && !/x-?y-plane/.test(text(q)),
+  "m-circles": (q) => !/x-?y-plane/.test(text(q)),
+  "m-absolute-value": (q) => /absolute value|\\left\||\|x/.test(text(q)),
 };
 
 function candidates(skill) {
-  const ids = subsOf[skill.name] ?? [];
+  const ids = subsOf[skill.id] ?? [];
   const out = [];
   for (const sub of ids)
     for (const p of (map.subSkills[sub] || "").split(" ").filter(Boolean)) {
       const q = byPrefix.get(p);
-      if (q && (!refine[skill.name] || refine[skill.name](q))) out.push(q);
+      if (q && (!refine[skill.id] || refine[skill.id](q))) out.push(q);
     }
   return out
     .filter((q) => (q.question_text ?? "").length + (q.passage ?? "").length < 1500)
@@ -120,7 +118,7 @@ function guide(which) {
           ...skills.filter((s) => s.section === "Math"),
           ...skills.filter((s) => s.section !== "Math"),
         ];
-  const out = [rules, "", "## The 72 skills with a real example each", ""];
+  const out = [rules, "", `## The ${skills.length} skills with a real example each`, ""];
   for (const s of ordered) {
     const list = candidates(s);
     const pick = which === "A" ? list[0] : (list[Math.floor(list.length / 2)] ?? list[0]);

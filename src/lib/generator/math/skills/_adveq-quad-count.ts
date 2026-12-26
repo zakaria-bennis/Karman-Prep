@@ -19,7 +19,7 @@ import {
   valueOf,
 } from "./_adveq-common";
 
-const SKILL = "m-solving-quadratics";
+const SKILL = "m-how-many-quadratic";
 const VARS = ["x", "x", "x", "t", "n", "w"];
 
 const COUNTS: Count[] = [0, 1, 2, "inf"];

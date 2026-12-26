@@ -6,7 +6,7 @@ import { F } from "../core/frac";
 import type { Answer, Draft, Template } from "../core/types";
 import { type Core, coreDraft, keyAnswer, keySlip, numSlip, UNITS } from "./_geo1-common";
 
-const SKILL = "m-triangles";
+const SKILL = "m-lines-and-angles";
 
 // ---------------------------------------------------------------- the triangle inequality
 

@@ -1,9 +1,9 @@
 /*
- * Server only. The questions behind one or more of the 72 skills, each filed under one of them.
+ * Server only. The questions behind one or more of the skills, each filed under one of them.
  *
  * When the Bank stream has tagged a skill (question_skills72, migration 20261122010000), its tagged
  * questions are its pool. Until then the bridge decides (src/lib/portal/skill-bridge.ts): a question
- * belongs to every 72-skill that reads its sub-skill. Either way the questions come through the same
+ * belongs to every Library skill that reads its sub-skill. Either way the questions come through the same
  * admission check every practice pool uses (loadAdmittedBank), so held-back exam questions and broken
  * ones stay out exactly as they do elsewhere. Generated questions come in the same way once the
  * Generator stream admits them to practice.
@@ -33,7 +33,7 @@ export type Pool72 = { items: Item72[]; snapshots: Map<string, CatalogDeliverySn
 /** The catalog skill a bridge entry belongs to ("ma-skill-circles--measure" to "ma-skill-circles"). */
 const catalogOf = (sub: string) => sub.split("--")[0];
 
-/** A question's 72-skill by the bridge: the first of `among` that reads its sub-skill. */
+/** A question's Library skill by the bridge: the first of `among` that reads its sub-skill. */
 export function bridged72(
   questionId: string,
   catalogSkillId: string,
@@ -41,7 +41,7 @@ export function bridged72(
 ): Skill72 | null {
   const sub = subSkillOfQuestion(questionId, catalogSkillId);
   const readers = among.filter((s) => {
-    const subs = BRIDGE[s.name] ?? [];
+    const subs = BRIDGE[s.id] ?? [];
     return subs.includes(sub) || subs.includes(catalogSkillId);
   });
   if (!readers.length) return null;
@@ -77,7 +77,7 @@ async function sampleSkill(skillId: string, count: number, from: string): Promis
   return [...first, ...rest].map((r) => r.question_id);
 }
 
-/** A sample of each skill's tagged questions (question id to 72-skill), or null while the Bank has
+/** A sample of each skill's tagged questions (question id to Library skill), or null while the Bank has
  *  tagged none of them. */
 export async function sampleTagged(
   ids: readonly string[],
@@ -116,7 +116,7 @@ async function readChunks<R>(
   return got.flat();
 }
 
-/** Each question's 72-skill tag (question_skills72); a failed read gives none. */
+/** Each question's Library skill tag (question_skills72); a failed read gives none. */
 async function tagsOf(questionIds: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const rows = await readChunks<{ question_id: string; skill_id: string }>(
@@ -132,8 +132,8 @@ async function tagsOf(questionIds: readonly string[]): Promise<Map<string, strin
  *  pool asks for that many; it is `perSkill` unless given). */
 export type Pool72Options = LoadOptions & { wanted?: number };
 
-/** A sampled bank's items filed under their 72-skills: each under its own tag (`tagOf`), a variant
- *  under its real question's, so a family is never split between two 72-skills (its own tag is the
+/** A sampled bank's items filed under their Library skills: each under its own tag (`tagOf`), a variant
+ *  under its real question's, so a family is never split between two Library skills (its own tag is the
  *  skill it was generated for, which can differ). */
 async function filed(
   bank: { items: BankItem[]; snapshots: Map<string, CatalogDeliverySnapshot> },
@@ -153,7 +153,7 @@ async function filed(
   return { items, snapshots: bank.snapshots };
 }
 
-/** Admitted questions behind `skillIds` (72-skill ids), each filed under one of them: a sample of
+/** Admitted questions behind `skillIds` (Library skill ids), each filed under one of them: a sample of
  *  each skill's tagged questions (`perSkill`, never more than POOL72_CAP in all), checked the way
  *  every practice pool is. Until the Bank has tagged them, the bridge decides from whole catalog
  *  skills. */
@@ -195,7 +195,7 @@ export async function pool72(
     return filed(bank, byId, (item) => tags.get(item.id));
   }
   // no tags yet: the bridge, from whole catalog skills
-  const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.name] ?? []).map(catalogOf)));
+  const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.id] ?? []).map(catalogOf)));
   const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
   const items: Item72[] = [];
   for (const item of bank.items) {
@@ -208,7 +208,7 @@ export async function pool72(
   return { items, snapshots: bank.snapshots };
 }
 
-/** A question's 72-skill for results (any of the 72), by its tag when there is one, else the bridge.
+/** A question's Library skill for results (any of the skills), by its tag when there is one, else the bridge.
  *  A variant's is its real question's (`sourceId`, variant-source.ts), so its result counts there. */
 export async function skills72Of(
   questions: readonly { questionId: string; catalogSkillId: string; sourceId?: string }[]

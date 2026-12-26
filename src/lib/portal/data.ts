@@ -56,7 +56,7 @@ export interface PortalData {
   today: { dailyDone: boolean; challengeDone: boolean; kept: boolean | null };
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
-  /** Each of the 72 skills: the student's level (0 to 3) and the questions behind it. */
+  /** Each of the skills: the student's level (0 to 3) and the questions behind it. */
   skills: SkillFacts;
   /** Progress and the Mistake Log: exams, the test date and a log of every day. */
   student: Student;

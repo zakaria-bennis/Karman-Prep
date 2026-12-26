@@ -4,9 +4,10 @@
 // (StudentFacts.tsx), then three views:
 //   Plan      the next lesson, picked from what the student most needs (TeachList.tsx), beside
 //             how they work, their homework, their last exam and the tutor's own notes
-//   Skills    every one of the 72, at its level
+//   Skills    every one of the skills, at its level
 //   Statuses  what their parents were told after each session, and any still owed; an outside tutor
 //             writes the next one there (CodeStatus.tsx)
+import { LEVEL_NAMES, standOf } from "@/lib/play/mastery";
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LevelBand } from "@/components/portal-kit/levels";
@@ -61,14 +62,14 @@ function Skills({ v }: { v: StudentView }) {
                   <h2>{domain}</h2>
                 </header>
                 <LevelBand
-                  counts={[0, 1, 2, 3].map(
-                    (at) => skills.filter((k) => level(k.name) === at).length
+                  counts={LEVEL_NAMES.map(
+                    (_, at) => skills.filter((k) => level(k.name) === at).length
                   )}
                 />
                 <ul className={s.gems}>
                   {skills.map((k) => (
                     <li key={k.id}>
-                      <CardMark level={level(k.name)} size={26} label />
+                      <CardMark {...standOf(v.skills[k.name] ?? { level: 0 })} size={26} label />
                       {k.name}
                     </li>
                   ))}

@@ -101,6 +101,61 @@ const parts: Part[] = [
       },
     ],
   },
+  {
+    id: "m-solving-linear-equations-expression",
+    title: "Asked for an expression? Look for it first",
+    steps: [
+      {
+        do: "choose",
+        say: "Sometimes the expression you need is already in the equation.",
+        text: "$4(x + 6) = 52$. What is the value of $x + 6$?",
+        at: { x: 7 },
+        options: ["$7$", "$13$", "$208$"],
+        right: 1,
+        no: [
+          "That is $x$. The question asks for $x + 6$.",
+          null,
+          "4 multiplies $x + 6$, so divide 52 by 4. Do not multiply.",
+        ],
+        why: "Keep $x + 6$ whole and divide by 4: $x + 6 = 13$. You never need $x$.",
+      },
+      {
+        do: "work",
+        say: "Sometimes one side is a **multiple** of the expression.",
+        text: "If $9x + 15 = 42$, what is the value of $3x + 5$?",
+        at: { x: 3 },
+        lines: [
+          {
+            say: "Find $3x + 5$ inside $9x + 15$",
+            show: "$9x + 15 = 3(3x + 5)$",
+            wrong: ["$9x + 15 = 3(3x + 15)$"],
+            no: ["Take 3 out of both terms: 15 is 3 times 5."],
+          },
+          {
+            say: "Divide both sides by 3",
+            show: "$3x + 5 = 14$",
+            wrong: ["$3x + 5 = 42$", "$3x + 5 = 126$"],
+            no: ["The 42 has to be divided by 3 too.", "Divide 42 by 3. Do not multiply."],
+          },
+        ],
+        why: "One division gives the answer, without finding $x$.",
+      },
+      {
+        do: "fill",
+        say: "A multiple can go up as well.",
+        text: "If $2x - 3 = 8$, then $10x - 15 =$ []",
+        at: { x: 5.5 },
+        tiles: ["$8$", "$13$", "$40$"],
+        right: 2,
+        no: [
+          "$10x - 15$ is 5 times $2x - 3$, so the 8 changes too.",
+          "Multiply 8 by 5. Do not add.",
+          null,
+        ],
+        why: "Every term is multiplied by 5, so the 8 becomes 40.",
+      },
+    ],
+  },
 ];
 
 export default parts;

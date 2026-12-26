@@ -4,7 +4,7 @@ import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import type { StudyChoice } from "@/lib/portal/study-choice";
 import type { OpeningDay, Student } from "./engine";
 import { buildPlan, dateOf, defaultStudyDays, weeklyMinutes } from "./level-check-plan";
-import { exactCost } from "@/lib/exams/reinforce";
+import { exactCost, reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { TRIAL_FLOOR } from "@/lib/student/time-trial";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
@@ -37,7 +37,10 @@ export const planExams = (
       result?.reading?.score != null && result?.math?.score != null
         ? result.reading.score + result.math.score
         : null,
-    reinforce: (result?.reinforce ?? []).map((s) => ({ skillId: s.skillId, points: exactCost(s) })),
+    reinforce: reinforceOfToday(result?.reinforce ?? []).map((s) => ({
+      skillId: s.skillId,
+      points: exactCost(s),
+    })),
   }));
 
 /** Minutes one task takes, and the most a day gets: the same as the result page's plan. */
@@ -97,7 +100,7 @@ export function openingOf(input: {
 
 export function studentOf(input: {
   today: string;
-  /** The 72 skills' levels by name. */
+  /** The skills' levels by name. */
   levels: Readonly<Record<string, number>>;
   answers: readonly PlanAnswer[];
   toReview: readonly string[];

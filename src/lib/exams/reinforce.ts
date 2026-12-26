@@ -8,7 +8,7 @@
  * the section is re-scored after each (the same maximum-likelihood estimate as the real score,
  * unrounded), and a miss is charged the rise it brought, averaged over many orders of turning them
  * right. A question the scoring leans on more moves the score more, so it costs more; the costs add
- * up per skill (the 72).
+ * up per skill (the Library's list).
  *
  * The SAT moves in tens, so a skill never costs 21 or 33 points (founder, 2026-12-25). Each section's gap to
  * 800 is shared out in tens (inTens), and the skills of a section add up to exactly that gap. What ranks skills
@@ -21,7 +21,7 @@
 import { pCorrect, THETA_MAX, THETA_MIN } from "@/lib/sat-engine/irt";
 import { paramsOf } from "@/lib/sat-engine/params";
 import { clampScale, rawScale } from "@/lib/sat-engine/scale";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import type { ExamSection } from "./plan";
 
 export type ScoredAnswer = {
@@ -29,7 +29,7 @@ export type ScoredAnswer = {
   item: Parameters<typeof paramsOf>[0];
   correct: boolean;
   trial: boolean;
-  /** The question's skill among the 72, when tagged. */
+  /** The question's skill among the skills, when tagged. */
   skill72: string | null;
 };
 
@@ -198,4 +198,28 @@ export function reinforceSkills(
       total: s.total,
     }));
   return inTens(missed, scores);
+}
+
+/** Saved skills to reinforce, under the ids and names the site has today: a result is saved once, and
+ *  the list of skills can change after it. Two that became one add up. */
+export function reinforceOfToday(saved: readonly ReinforceSkill[]): ReinforceSkill[] {
+  const out = new Map<string, ReinforceSkill>();
+  for (const s of saved) {
+    const skillId = currentSkillId(s.skillId);
+    const same = out.get(skillId);
+    out.set(skillId, {
+      skillId,
+      name: skill72(skillId)?.name ?? s.name,
+      points: (same?.points ?? 0) + s.points,
+      // only where every part has one: without it the points are shared out again in tens (scored-result.ts)
+      ...(s.exact !== undefined && (!same || same.exact !== undefined)
+        ? { exact: (same?.exact ?? 0) + s.exact }
+        : {}),
+      missed: (same?.missed ?? 0) + s.missed,
+      total: (same?.total ?? 0) + s.total,
+    });
+  }
+  return [...out.values()].sort(
+    (a, b) => b.points - a.points || exactCost(b) - exactCost(a) || b.missed - a.missed
+  );
 }

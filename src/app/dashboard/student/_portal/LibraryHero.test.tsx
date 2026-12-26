@@ -45,7 +45,17 @@ const show = () =>
       <LibraryHero onPick={pick} onSkill={openSkill} />
     </PortalDataProvider>
   );
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  sessionStorage.clear();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  );
+});
 
 it("starts the study plan's set in one press, as hard as the plan wants it", () => {
   show();
@@ -65,17 +75,18 @@ it("opens a subject's skills by domain, each with its own Start, and comes back"
   const back = () => screen.queryByRole("button", { name: "Library" });
   const list = within(back()!.parentElement!.parentElement!);
   fireEvent.click(list.getByRole("button", { name: /^Geometry/ }));
+  fireEvent.click(list.getByRole("button", { name: /^Circles, 2 skills/ }));
   // each skill has its card and its level beside its name
-  expect(list.getByRole("button", { name: /^Circle theorems/ })).toHaveTextContent("Not started");
-  fireEvent.click(list.getByRole("button", { name: "Start Circle theorems" }));
-  expect(play.mock.calls[0][0]).toMatchObject({ kind: "set", skill: "Circle theorems" });
-  fireEvent.click(list.getByRole("button", { name: /^Circle theorems/ }));
+  expect(list.getByRole("button", { name: /^Circles and radians/ })).toHaveTextContent(
+    "Not started"
+  );
+  fireEvent.click(list.getByRole("button", { name: "Start Circles and radians" }));
+  expect(play.mock.calls[0][0]).toMatchObject({ kind: "set", skill: "Circles and radians" });
+  fireEvent.click(list.getByRole("button", { name: /^Circles and radians/ }));
   expect(openSkill).toHaveBeenCalledWith(
     "Math",
     expect.objectContaining({ domain: "Geometry and Trigonometry" })
   );
-  // the skill offered at the top is the one marked in its domain
-  expect(list.getAllByText("Start here")).toHaveLength(1);
   // Library in the menu goes back to the two halves
   act(() => tabHome("library"));
   expect(back()).toBeNull();

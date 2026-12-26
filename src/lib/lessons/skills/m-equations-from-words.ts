@@ -2,8 +2,12 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-equations-from-words",
-  spot: "A short story with a fixed amount and an amount for each item or each hour, and choices that are equations.",
-  rules: ["output = start + rate · input", "Shrinking amount: minus rate"],
+  spot: "A short story with a fixed amount and an amount for each item or each hour, or with two kinds of items and one total, and choices that are equations.",
+  rules: [
+    "output = start + rate · input",
+    "Shrinking amount: minus rate",
+    "Two kinds of items: $ax + by = \\text{total}$",
+  ],
   figure: {
     kind: "plane",
     x: [0, 10],
@@ -24,23 +28,24 @@ const lesson: Lesson = {
       "Find the start: the amount when the variable is 0.",
       "Find the rate: the change for each one, with its sign.",
       "Write output = start + rate times input, then test one number from the story.",
+      "Two kinds of items? Multiply each count by its own price, and add the two amounts to get the total.",
     ],
   },
   tries: [
     {
       text: "A gym charges a 50 dollar sign-up fee plus 30 dollars for each month. Which equation gives the total cost $C$, in dollars, for $m$ months?",
-      choices: ["$C = 50 + 30m$", "$C = 30 + 50m$", "$C = 80m$", "$C = 50m + 30m$"],
+      choices: ["$C = 50 + 30m$", "$C = 30 + 50m$", "$C = 80m$", "$C = 50 - 30m$"],
       right: 0,
       why: "The 50 dollar fee is paid once, so it is the start. Each month adds 30 dollars, so 30 multiplies $m$. $C = 30 + 50m$ is the **Start and rate swapped** trap: test $m = 0$ and you should get the fee, 50.",
       twin: {
         text: "A taxi charges 4 dollars to start a ride plus 2 dollars for each mile. Which equation gives the total fare $F$, in dollars, for a ride of $d$ miles?",
-        choices: ["$F = 2 + 4d$", "$F = 6d$", "$F = 4 + 2d$", "$F = 4d + 2d$"],
+        choices: ["$F = 2 + 4d$", "$F = 6d$", "$F = 4 + 2d$", "$F = 4 - 2d$"],
         right: 2,
         why: "The 4 dollars is paid once, so it is the start. Each mile adds 2 dollars, so 2 multiplies $d$. $F = 2 + 4d$ is the **Start and rate swapped** trap: test $d = 0$ and you should get 4.",
       },
     },
     {
-      text: "A pool holds 900 gallons of water. It drains at 20 gallons per minute. After how many minutes will the pool hold 300 gallons?",
+      text: "A tank holds 900 gallons of water. The tank drains at 20 gallons per minute. After how many minutes will the tank hold 300 gallons?",
       choices: ["$15$", "$30$", "$45$", "$60$"],
       right: 1,
       why: "The amount is $900 - 20t$. Set it equal to 300: $900 - 20t = 300$, so $20t = 600$ and $t = 30$. 15 divides only the 300 gallons left, not the 600 that drained out.",
@@ -111,15 +116,10 @@ const lesson: Lesson = {
       subject: "math",
     },
     {
-      text: "Which situation does the equation $y = 15x + 40$ describe?",
-      choices: [
-        "A bike rental costs 15 dollars, plus 40 dollars for each hour.",
-        "A bike rental costs 55 dollars for each hour.",
-        "A bike rental costs 40 dollars, plus 15 dollars for each hour.",
-        "A bike rental costs 40 dollars, minus 15 dollars for each hour.",
-      ],
+      text: "A drama club sells programs for 4 dollars each and posters for 9 dollars each. One night the club took in a total of 315 dollars from selling $p$ programs and $q$ posters. Which equation represents this situation?",
+      choices: ["$9p + 4q = 315$", "$p + q = 315$", "$4p + 9q = 315$", "$13(p + q) = 315$"],
       right: 2,
-      why: "The number that multiplies $x$ is the rate, and the number alone is the start. So the rental starts at 40 dollars and each hour adds 15. The first choice is the **Start and rate swapped** trap. 55 dollars for each hour folds the start into the rate. The minus version would be $y = 40 - 15x$, which is the **Lost the minus** trap.",
+      why: "Multiply each count by its own price: $4p$ is the money from programs, and $9q$ is the money from posters. Together they make 315 dollars. $9p + 4q$ gives each item the other item's price. $p + q$ is the number of items sold, not the money. $13(p + q)$ charges both prices for every item.",
       subject: "math",
     },
     {

@@ -95,7 +95,7 @@ const RW = [
   "Words in context",
   "Unnecessary punctuation",
   "Transitions",
-  "Quantitative evidence: graphs",
+  "Quantitative evidence: supporting a claim",
   "Central ideas",
   "Verb agreement",
 ];
@@ -104,8 +104,8 @@ const MATH = [
   "Percentages",
   "Quadratic graphs",
   "Unit conversion",
-  "Number of solutions to a linear equation",
-  "Operations with rational expressions",
+  "Number of solutions: linear",
+  "Radicals, exponents, and rational expressions",
   "Circle equations",
 ];
 

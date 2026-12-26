@@ -27,11 +27,11 @@ describe("the level check's study plan", () => {
     expect(list.slice(0, 2).map((x) => x.id)).toEqual(["rw-main-idea", "m-circles"]);
     expect(missed).toBe(2);
     expect(list.at(-1)?.id).toBe("rw-key-details");
-    expect(list).toHaveLength(72);
+    expect(list).toHaveLength(SKILLS72.length);
   });
 
   it("leaves out a skill that is already Gold", () => {
-    expect(skillOrder([{ id: "rw-main-idea", level: 3 }]).list).toHaveLength(71);
+    expect(skillOrder([{ id: "rw-main-idea", level: 3 }]).list).toHaveLength(SKILLS72.length - 1);
   });
 
   it("runs from tomorrow to the SAT, which is its own day, and plans nothing after it", () => {
@@ -88,12 +88,12 @@ describe("the level check's study plan", () => {
     expect(days.filter((d) => d.kind === "light")).toHaveLength(2);
   });
 
-  it("names every practice day's skills and says how many of the 72 it reaches", () => {
+  it("names every practice day's skills and says how many of the skills it reaches", () => {
     const p = plan();
     const practice = all(p).filter((d) => d.kind === "practice");
     expect(practice.every((d) => d.skills.length >= 1)).toBe(true);
     expect(practice[0].skills[0].name).toBe("Central ideas");
-    expect(p.toCover).toBe(72);
+    expect(p.toCover).toBe(SKILLS72.length);
     expect(p.covered).toBeGreaterThan(40);
   });
 

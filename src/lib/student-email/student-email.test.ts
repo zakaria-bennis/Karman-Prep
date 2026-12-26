@@ -85,7 +85,7 @@ describe("what the student's email says", () => {
   });
 
   it("praises only what really happened, and lately", () => {
-    const skills = { "Linear functions": { level: 4 }, "Circle theorems": { level: 4 } };
+    const skills = { "Linear functions": { level: 4 }, "Circles and radians": { level: 4 } };
     const win = (exams: object[], runs: ReturnType<typeof moved>[] = [], streak = 0) =>
       recentWin(
         { student: { exams, days: 10 }, streak, skills } as unknown as PortalData,

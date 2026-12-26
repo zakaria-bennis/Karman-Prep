@@ -7,7 +7,7 @@ import {
   type Skill72Reach,
 } from "./skills72";
 
-describe("bank 72-skill tags", () => {
+describe("bank Library skill tags", () => {
   it("maps every Library name to its ID and back", () => {
     for (const s of SKILLS72) expect(skill72IdOfName(s.name)).toBe(s.id);
     expect(skill72IdOfName("Not a skill")).toBeNull();
@@ -26,14 +26,14 @@ describe("bank 72-skill tags", () => {
   // the admin has shown, so it counts like any other
   it("counts what a Pro student can reach", () => {
     const counts = reachableCounts(rows, { practiceSet: false, maxLevel: 7 });
-    expect(counts.get("Circle theorems")).toBe(520);
+    expect(counts.get("Circles and radians")).toBe(520);
     expect(counts.get("Central ideas")).toBe(7);
     expect(counts.size).toBe(2);
   });
 
   it("keeps a Practice student to the Practice set and levels 1 to 6", () => {
     const counts = reachableCounts(rows, { practiceSet: true, maxLevel: 6 });
-    expect(counts.get("Circle theorems")).toBe(10);
+    expect(counts.get("Circles and radians")).toBe(10);
     expect(counts.get("Central ideas")).toBe(7);
   });
 
@@ -42,7 +42,7 @@ describe("bank 72-skill tags", () => {
       { question_id: "q1", skill_id: "m-radians" },
       { question_id: "q2", skill_id: "nope" },
     ]);
-    expect(names.get("q1")).toBe("Radians");
+    expect(names.get("q1")).toBe("Circles and radians");
     expect(names.has("q2")).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 /*
- * Picks one question for each of the 72 skills, for the tutor's test (./tutor-test.ts): one with a finished
+ * Picks one question for each skill, for the tutor's test (./tutor-test.ts): one with a finished
  * explanation in steps where a skill has one, else one from the live bank. It only reads. The questions are
  * real, so they are written to a folder outside the repository, which is public.
  *

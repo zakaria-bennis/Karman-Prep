@@ -84,7 +84,7 @@ const lesson: Lesson = {
   traps: [
     {
       name: "Wrong noun first",
-      text: "The noun right after the comma is not the one the phrase describes, often because it is a nearby noun from the phrase itself.",
+      text: "The noun right after the comma is not the one the phrase describes. A phrase like that is a **dangling modifier**. The wrong noun is often one named in the phrase or in the sentence before.",
     },
     {
       name: "Possessive dangler",

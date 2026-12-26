@@ -228,8 +228,8 @@
 
 .traps b {
   display: block;
-  color: var(--warm);
-  font-weight: 600;
+  color: var(--key, inherit);
+  font-weight: 700;
 }
 
 /* the terms inside a trap's text stay in the line */

@@ -12,14 +12,14 @@
 // What moves a skill up is said under its cards (founder, 2026-12-23). No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
-// eight questions on this one of the 72 skills, Time trial and Review mistakes too; the design page
+// eight questions on this one of the skills, Time trial and Review mistakes too; the design page
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
-import { clampLevel72 } from "@/lib/play/mastery";
+import { clampLevel72, standingOf } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { nextMetal } from "./cards/card";
 import { CardPic } from "./cards/CardPic";
@@ -44,6 +44,8 @@ import styles from "./skill.module.css";
 export interface OpenSkill {
   name: string;
   level: number;
+  tried?: boolean;
+  atRisk?: boolean;
   domain: string;
   /** What the skill tests, in a line. */
   tests?: string;
@@ -59,9 +61,10 @@ const COINS = 120;
 const DUE = "Thursday";
 const TO_REVIEW = 3;
 
-function Trail({ name: skill, level }: { name: string; level: number }) {
+function Trail({ skill: { name: skill, ...stand } }: { skill: OpenSkill }) {
+  const { level } = stand;
   return (
-    <ol className={styles.trail} aria-label={`Your level: ${LEVELS[level]}`}>
+    <ol className={styles.trail} aria-label={`Your level: ${standingOf(stand)}`}>
       {LEVELS.map(
         (name, i) =>
           i > 0 && (
@@ -73,7 +76,7 @@ function Trail({ name: skill, level }: { name: string; level: number }) {
               data-ahead={i > level || undefined}
             >
               <span className={styles.stop}>
-                <CardPic skill={skill} level={i} eager />
+                <CardPic skill={skill} level={i} atRisk={i === level && stand.atRisk} eager />
               </span>
               <small>{name}</small>
             </li>
@@ -139,7 +142,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const { layer, play } = usePlay();
   // one main button on the page: the lesson, until it is done or the skill has moved
   const lessons = useLessons().all;
-  const learned = level > 0 || !skillId || lessons[skillId]?.done === true;
+  const learned = level > 0 || !!skill.tried || !skillId || lessons[skillId]?.done === true;
   // a skill's film comes first, and the lesson under it (founder, 2026-12-25). Until it is seen, playing it
   // is the main thing to do; a plan without films keeps the lesson as that
   const film = useSkillFilm(skillId);
@@ -225,10 +228,11 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
         </div>
 
         <div className={styles.stand}>
-          <Trail name={skill.name} level={level} />
+          <Trail skill={{ ...skill, level }} />
           <p>
-            {level === 0 && `${LEVELS[0]}. `}
-            {nextMetal(level)}
+            {level === 0 && `${standingOf({ level, tried: skill.tried })}. `}
+            {skill.atRisk && level > 1 && <b>At risk. </b>}
+            {nextMetal(level, skill.atRisk)}
           </p>
         </div>
 

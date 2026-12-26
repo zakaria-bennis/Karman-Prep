@@ -12,7 +12,7 @@ const SKILLS = [
   "Words in context: precise word",
   "Systems of linear equations",
   "Transitions: contrast",
-  "Triangles",
+  "Similar and congruent triangles",
   "Supporting details",
   "Slope and rate of change",
 ];

@@ -41,7 +41,7 @@ export function costliest(skills: readonly SkillMove[], count = 3): SkillMove[] 
     .slice(0, count);
 }
 
-/** The level check's skills as the Library names them (the 72), when the run kept them; an older
+/** The level check's skills as the Library names them (the Library's list), when the run kept them; an older
  *  run names the family its sub-skill belongs to ("Rhetorical Synthesis"), never the sub-skill. */
 export function testedSkills(result: {
   skills: readonly SkillMove[];

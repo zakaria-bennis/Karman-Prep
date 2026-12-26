@@ -43,7 +43,7 @@ export function subSkillOfItem(item: { id: string; family: string }, skillId: st
 /** Where an answer is credited, catalog skill and sub-skill. A generated variant (`sourceId`, its
  *  real question, differs from its id) counts exactly where its real question's answer would: the
  *  map's sub-skill and that sub-skill's catalog skill, which can differ from the variant's own (a
- *  variant is stored under the first catalog skill its 72-skill bridges to). A real question, or a
+ *  variant is stored under the first catalog skill its Library skill bridges to). A real question, or a
  *  variant whose real question is not in the map yet, keeps `skillId`. No read: the map is in memory. */
 export function creditOf(
   questionId: string,

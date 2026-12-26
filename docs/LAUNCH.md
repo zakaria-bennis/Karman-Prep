@@ -32,14 +32,20 @@ Keep a piece small, and bring the launch branch in often: a branch that waits a 
 3. Take the draft mark off 755, then `launch.sh go "<the founder's words>" <the commit the founder saw>`: merges it,
    waits for the database changes, builds, publishes. It refuses another commit than the one named, a draft, a check
    that is not green and a `main` that has moved on. It stops by itself if anything fails; the old site then stays up.
-4. The switches stay off (`QUESTION_ASK`, `QUESTION_REMIX`, the emails) until the founder turns each one on.
-5. Look at the live site: home, sign-up, pricing, one quiz with its explanation, Today, a parent's page, on a phone too.
-6. Write the version and its undo in `deploy/history.txt`.
+4. If the version holds the 79 skills: move the questions to their new skills at once, with the founder's own yes to
+   exactly that (`scripts/bank/move-skills/run.ts`: look first, then `--apply --live`). About two minutes, in small
+   pieces. Until it ends the 12 new skills show fewer or no questions; nothing breaks, and it can stop and go on.
+5. The switches stay off (`QUESTION_ASK`, `QUESTION_REMIX`, the emails) until the founder turns each one on.
+6. Look at the live site: home, sign-up, pricing, one quiz with its explanation, Today, a parent's page, on a phone too.
+7. Write the version and its undo in `deploy/history.txt`.
 
 ## How to undo
 
 `npx wrangler rollback <the version before>` puts the old site back in about a minute. The new tables may stay: the old
 site does not use them. `supabase/rollbacks/` can take each one out again, newest first.
+
+If the questions were moved to the 79 skills, move them back first (`run.ts --undo --live`, same saved file): the old
+site does not know the new skills and would leave those questions out until they are back.
 
 ## Not proven yet
 

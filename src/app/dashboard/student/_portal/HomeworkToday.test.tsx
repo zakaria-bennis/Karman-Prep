@@ -376,7 +376,7 @@ describe("Today", () => {
 
   it("starts a time trial on its skills", () => {
     data = student({ dailyDone: true });
-    const skills = ["m-circles", "m-radians"];
+    const skills = ["m-circles", "m-lines-and-angles"];
     (data as ReturnType<typeof student>).homework.work = [
       workOfTask({ ...task("trial", skills[0]), skills }, TODAY, TODAY, false),
     ];

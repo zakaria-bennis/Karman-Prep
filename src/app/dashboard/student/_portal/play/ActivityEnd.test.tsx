@@ -34,12 +34,12 @@ const daily: EndView = {
   right: 2,
   total: 3,
   answers: [
-    { ok: true, skill: "Triangles" },
+    { ok: true, skill: "Similar and congruent triangles" },
     { ok: false, skill: "Percentages" },
     { ok: true, skill: "Text structure", review: true },
   ],
   moves: [
-    { skill: "Triangles", from: 1, to: 2 },
+    { skill: "Similar and congruent triangles", from: 1, to: 2 },
     { skill: "Percentages", from: 3, to: 2 },
   ],
   streak: { days: 6 },
@@ -53,7 +53,7 @@ const show = (view: EndView) => {
 it("names each answer's skill, and says how it went only to a screen reader", () => {
   const rows = show(daily).getAllByRole("listitem");
   expect(rows.map((r) => r.querySelector("b")?.textContent)).toEqual([
-    "Triangles",
+    "Similar and congruent triangles",
     "Percentages",
     "Text structureReview",
   ]);
@@ -70,7 +70,7 @@ it("shows the day a question was missed beside today, only where it was missed t
   const rows = show({
     ...daily,
     answers: [
-      { ok: true, skill: "Triangles", missedAt },
+      { ok: true, skill: "Similar and congruent triangles", missedAt },
       { ok: false, skill: "Percentages", missedAt },
       { ok: true, skill: "Text structure" },
       { ok: false, skill: "Central ideas" },
@@ -99,7 +99,7 @@ it("plays every skill that moved in the pill, up or down, one press at a time on
   show(daily);
   const said = within(screen.getByRole("list", { name: "Skills" })).getAllByRole("listitem");
   expect(said.map((s) => s.textContent)).toEqual([
-    "Triangles: Bronze to Silver",
+    "Similar and congruent triangles: Bronze to Silver",
     "Percentages: Gold to Silver",
   ]);
   const pill = screen.getByRole("button", { name: "Next skill" });
@@ -120,15 +120,17 @@ it("shows a set's circles alone, its skill and level in the pill", () => {
   const set: EndView = {
     ...base,
     activity: "set",
-    title: "Triangles",
+    title: "Similar and congruent triangles",
     right: 1,
     total: 2,
     answers: [{ ok: true }, { ok: false, rescued: true }],
-    level: { skill: "Triangles", from: 1, to: 1 },
+    level: { skill: "Similar and congruent triangles", from: 1, to: 1 },
   };
   const rows = show(set).getAllByRole("listitem");
   expect(rows.map((r) => r.textContent)).toEqual(["1Correct", "2Put right"]);
-  expect(screen.getByRole("list", { name: "Skills" }).textContent).toBe("Triangles: Bronze");
+  expect(screen.getByRole("list", { name: "Skills" }).textContent).toBe(
+    "Similar and congruent triangles: Bronze"
+  );
   expect(screen.queryByRole("button", { name: "Next skill" })).toBeNull();
 });
 

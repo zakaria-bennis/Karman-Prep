@@ -151,7 +151,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
         ),
         finding("Percentages", "Knows it, but slips", "Check one step together", 3, 9),
         finding("Boundaries: sentences", "Rushes and misses", "Read each one out loud", 3, 10),
-        finding("Inferences: research findings", "Nearly there", "A few more together", 3, 8),
+        finding("Inferences: conclusions", "Nearly there", "A few more together", 3, 8),
         finding(
           "Systems of linear equations",
           "Gets it right, too slowly",
@@ -185,7 +185,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
     homework: [
       {
         id: "h1",
-        title: "Radians",
+        title: "Absolute value",
         dueOn: day(2),
         state: "open",
         doneAt: null,

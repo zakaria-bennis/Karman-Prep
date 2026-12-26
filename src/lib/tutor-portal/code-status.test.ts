@@ -49,7 +49,7 @@ describe("an outside tutor's status", () => {
     expect(s.text.endsWith("Priya Shah")).toBe(true);
   });
 
-  it("ignores a skill that is not one of the 72", () => {
+  it("ignores a skill that is not on the list", () => {
     const s = draftCodeStatus(view, session(["Juggling"], ["Juggling"]), "Priya Shah");
     expect(s.text).not.toContain("Juggling");
   });

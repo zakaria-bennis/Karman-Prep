@@ -1,6 +1,7 @@
 // One skill card seen close: in 3D it can be turned round by hand (ring.ts draws it in `near`), in 2D it is its
 // picture. Beside it stand its four metals, with what earns each, so how a skill moves up is clear before it is
 // started (founder, 2026-12-23). Start begins its set; its lesson and everything else are one press away.
+import { standingOf } from "@/lib/play/mastery";
 import type { RefObject } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LEVELS, type Skill } from "../skills72";
@@ -38,13 +39,13 @@ export function CardClose({
   return (
     <div className={styles.close}>
       <div ref={near} className={styles.near} data-flat={flat || undefined}>
-        {flat && <CardPic skill={skill.name} level={skill.level} eager />}
+        {flat && <CardPic skill={skill.name} level={skill.level} atRisk={skill.atRisk} eager />}
       </div>
       <section className={styles.words} aria-label={skill.name}>
         <small className={styles.domain}>{domain}</small>
         <h2>{skill.name}</h2>
         <p>{skill.tests}</p>
-        <ol className={styles.metals} aria-label={`Now: ${LEVELS[skill.level]}`}>
+        <ol className={styles.metals} aria-label={`Now: ${standingOf(skill)}`}>
           {LEVELS.slice(1).map((name, i) => (
             <li key={name} data-have={skill.level > i || undefined}>
               <CardPic skill={skill.name} level={i + 1} eager />
@@ -54,7 +55,8 @@ export function CardClose({
           ))}
         </ol>
         <p className={styles.next}>
-          {nextMetal(skill.level)}
+          {(skill.level === 0 || skill.atRisk) && `${standingOf(skill)}. `}
+          {nextMetal(skill.level, skill.atRisk)}
           {note && <b>{note}</b>}
         </p>
         <div className={styles.row}>

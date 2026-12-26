@@ -1,4 +1,4 @@
-// Bank stream (2026-11-22): write the 72-skill tags decided by scripts/bank/decide.ts into
+// Bank stream (2026-11-22): write the Library skill tags decided by scripts/bank/decide.ts into
 // question_skills72 (a table only the bank work writes; an upsert per question is safe). Rows go
 // in chunks, and the count is read back at the end.
 // Usage: node scripts/bank/write-tags.mjs <work-dir> <run> [--dry]

@@ -4,13 +4,17 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { LEVELS } from "../skills72";
-import { cardId, cardPicture, EARNED_BY, nextMetal } from "./card";
+import { NOT_DRAWN, cardPicture, EARNED_BY, nextMetal } from "./card";
 
-it("has a picture for each of the 72 skills in each metal", () => {
-  const missing = SKILLS72.flatMap((s) =>
-    LEVELS.map((_, level) => cardPicture(cardId(s.name) ?? "none", level))
-  ).filter((file) => !existsSync(join(process.cwd(), "public", file)));
-  expect(missing).toEqual([]);
+it("has a picture for each skill in each metal, but for the ones still to draw", () => {
+  const missing = SKILLS72.filter((s) =>
+    LEVELS.some((_, level) => !existsSync(join(process.cwd(), "public", cardPicture(s.id, level))))
+  ).map((s) => s.id);
+  expect(missing.sort()).toEqual([...NOT_DRAWN].sort());
+  // those show the cards' back
+  LEVELS.forEach((_, level) =>
+    expect(existsSync(join(process.cwd(), "public", cardPicture(null, level)))).toBe(true)
+  );
 });
 
 it("says what earns the next metal, as the level rule has it", () => {
@@ -18,5 +22,5 @@ it("says what earns the next metal, as the level rule has it", () => {
   expect(nextMetal(0)).toBe("Get 3 right in a row in one set for Bronze.");
   expect(nextMetal(2)).toBe("Get 5 right in a row in one set for Gold.");
   expect(nextMetal(3)).toBe("Get 6 right in a row in one set for Platinum.");
-  expect(nextMetal(4)).toMatch(/Daily 10 drops it to Gold/);
+  expect(nextMetal(4)).toMatch(/Two misses in a row in the Daily 10 drop it to Gold/);
 });

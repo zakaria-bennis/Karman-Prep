@@ -25,7 +25,15 @@ export type PlaneItem =
   | { circle: [h: number, k: number, r: number]; label?: string; tone?: Tone }
   | { point: [x: number, y: number]; label?: string; tone?: Tone }
   /** A straight piece, such as the rise and run of a slope. */
-  | { segment: [x1: number, y1: number, x2: number, y2: number]; label?: string; tone?: Tone }
+  | {
+      segment: [x1: number, y1: number, x2: number, y2: number];
+      label?: string;
+      tone?: Tone;
+      /** Part of the graph itself, not a help line: drawn whole, not dashed. */
+      solid?: boolean;
+    }
+  /** A square by its lower left corner and its side, lightly filled. */
+  | { square: [x: number, y: number, side: number]; label?: string; tone?: Tone }
   /** The region above or below y = m x + b; strict draws the line dashed. */
   | { shade: [m: number, b: number]; side: "above" | "below"; strict?: boolean; tone?: Tone };
 
@@ -91,6 +99,8 @@ export interface SolidFigure {
   shape: "cylinder" | "cone" | "sphere" | "prism" | "pyramid" | "cube";
   /** Labels for radius, height, length, width or side, as needed ("5", "r", "h"). */
   labels?: { r?: string; h?: string; l?: string; w?: string; s?: string };
+  /** A cube cut into this many along each edge, so the small cubes in it can be counted. */
+  cut?: number;
 }
 
 /** A flat shape, labeled; composite shapes are built from simple ones. */

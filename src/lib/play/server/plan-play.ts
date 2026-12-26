@@ -1,5 +1,5 @@
 /*
- * Server only. What a portal run (or a Daily 10) does when it finishes: moves the 72 skills' levels
+ * Server only. What a portal run (or a Daily 10) does when it finishes: moves the skills' levels
  * by the founder's rules, works out the coins, and says what happened for the ending. It writes
  * nothing about this run: it returns the writes, as absolute values beside the values they were
  * worked out from, and the request that claims the run applies them once (finish-run.ts, note d,
@@ -31,12 +31,12 @@ const ACTIVITY: Record<PlayForm["mode"], CoinActivity> = {
   trial: "time-trial",
 };
 
-/** A 72-skill's level and set count. */
-export type Level72Row = { level: Level72; sets: number };
+/** A Library skill's level, set count, and whether the level is at risk. */
+export type Level72Row = { level: Level72; sets: number; atRisk: boolean };
 
 /** A portal run's writes, applied once by the request that claims the run. */
 export type PlayWrites = {
-  /** Each 72-skill's level and set count after the run, and as read before it (null: no row). */
+  /** Each Library skill's level and set count after the run, and as read before it (null: no row). */
   levels72: { skillId: string; before: Level72Row | null; after: Level72Row }[];
   reviews: ReviewRow[];
   /** The run's coins, banked once under `run:<id>`; null when they are kept unpaid. */
@@ -67,8 +67,13 @@ export async function planPlay(
     if (await settling) read = await reads();
     // levels or repeats unread: read once more before finishing without them
     if (!read[1].ok || !read[2].times) read = await reads();
-    const [filed, { levels, stored, ok }, { times: before, missedAt }, multiplier, walletBefore] =
-      read;
+    const [
+      filed,
+      { levels, stored, ok, earned: inARow },
+      { times: before, missedAt },
+      multiplier,
+      walletBefore,
+    ] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) =>
       skill72(play.skills?.[r.questionId]?.s ?? "") ??
@@ -91,6 +96,7 @@ export async function planPlay(
     };
     const writes: PlayWrites = { levels72: [], reviews: [], coins: null };
     const was = (id: string) => stored.get(id) ?? null;
+    const risky = (id: string) => was(id)?.atRisk === true;
     let levelsUp = 0;
     let streakUnread: string | null = null;
     // a Second chance paid before the set finished is counted here, level and all (with the levels
@@ -108,23 +114,36 @@ export async function planPlay(
         writes.levels72.push({
           skillId: skill.id,
           before: was(skill.id),
-          after: { level: move.to, sets: (was(skill.id)?.sets ?? 0) + 1 },
+          after: {
+            level: move.to,
+            sets: (was(skill.id)?.sets ?? 0) + 1,
+            atRisk: risky(skill.id) && !move.clears,
+          },
         });
+      if (complete && risky(skill.id) && move.clears && move.to === from)
+        out.risks = [{ skillId: skill.id, skill: skill.name, level: from, now: "saved" }];
     }
     if (play.mode === "daily") {
       const moves = ok
         ? dailyMoves(
             (id) => levels.get(id) ?? 0,
-            answers.filter((a) => a.skillId).map((a) => ({ skillId: a.skillId, ok: a.ok }))
+            answers.filter((a) => a.skillId).map((a) => ({ skillId: a.skillId, ok: a.ok })),
+            { atRisk: risky, earned: (id) => inARow.has(id) }
           )
         : [];
+      const nameOf = (id: string) => skill72(id)?.name ?? "";
       levelsUp = moves.filter((m) => m.to > m.from).length;
-      out.moves = moves.map((m) => ({ ...m, skill: skill72(m.skillId)?.name ?? "" }));
+      out.moves = moves
+        .filter((m) => m.to !== m.from)
+        .map(({ skillId, from, to }) => ({ skillId, from, to, skill: nameOf(skillId) }));
+      out.risks = moves.flatMap(({ skillId, to, risk }) =>
+        risk ? [{ skillId, skill: nameOf(skillId), level: to, now: risk }] : []
+      );
       for (const m of moves)
         writes.levels72.push({
           skillId: m.skillId,
           before: was(m.skillId),
-          after: { level: m.to, sets: was(m.skillId)?.sets ?? 0 },
+          after: { level: m.to, sets: was(m.skillId)?.sets ?? 0, atRisk: m.risk === "at" },
         });
       // the days unread when the run finished (finishRun): no streak shown, coins kept unpaid
       if (result.streak === undefined) streakUnread = run.scope ?? challengeDayKey(new Date());
@@ -184,7 +203,7 @@ export async function planPlay(
   }
 }
 
-/** What a finish reads: the questions' 72-skills, the levels before this run, the questions answered
+/** What a finish reads: the questions' Library skills, the levels before this run, the questions answered
  *  before, the multiplier and the wallet. */
 function readAll(run: RunRecord, rows: readonly RunResponse[], play: PlayForm) {
   const clerkId = run.studentId;

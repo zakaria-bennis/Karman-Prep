@@ -133,6 +133,8 @@
 .figure {
   display: grid;
   place-items: center;
+  /* the ends of a scarf hang below the character, not over what is under it */
+  padding-bottom: 18px;
 }
 
 .on {
