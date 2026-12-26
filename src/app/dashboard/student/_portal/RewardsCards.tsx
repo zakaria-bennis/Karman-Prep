@@ -4,31 +4,31 @@
 // Bronze, on a carousel that turns without end (cards/CardCarousel.tsx); and Open gallery, which opens every card on
 // the whole screen (cards/SkillCards.tsx). A card pressed on the carousel opens on itself.
 import kit from "@/components/portal-kit/kit.module.css";
+import { standingCounts } from "@/lib/play/mastery";
 import { useStill } from "@/lib/painting/useStill";
 import { nextMetal } from "./cards/card";
 import { CardCarousel } from "./cards/CardCarousel";
 import { CardMark } from "./cards/CardMark";
-import { tally } from "./Library";
 import lib from "./library.module.css";
 import { useSkills } from "./portalData";
 import styles from "./rewardsCards.module.css";
-import { LEVELS, SECTIONS, TOP_DOWN } from "./skills72";
+import { PLACES, SECTIONS } from "./skills72";
 
 export function RewardsCards({ onOpen }: { onOpen: (skill?: string) => void }) {
   const all = useSkills();
   const skills = SECTIONS.flatMap((s) => all[s].flatMap((d) => d.skills));
-  const counts = tally(skills);
+  const counts = standingCounts(skills);
   const still = useStill();
   const best = skills.filter((s) => s.level > 0).sort((a, b) => b.level - a.level);
   return (
     <section className={`${lib.glass} ${styles.cards}`} aria-label="Skill cards">
       <h2>Skill cards</h2>
       <ul className={styles.counts}>
-        {TOP_DOWN.map((level) => (
-          <li key={level}>
+        {PLACES.map(({ name, at, level }) => (
+          <li key={name}>
             <CardMark level={level} size={22} />
-            {LEVELS[level]}
-            <b>{counts[level]}</b>
+            {name}
+            <b>{counts[at]}</b>
           </li>
         ))}
       </ul>

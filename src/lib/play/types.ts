@@ -4,7 +4,7 @@
 // Pure types, safe on the client and the server.
 import type { CoinActivity } from "@/lib/coins/earn";
 
-/** A skill's level: 0 Not started, 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
+/** A skill's level: 0 Not started (In progress once it was answered), 1 Bronze, 2 Silver, 3 Gold, 4 Platinum. */
 export type Level72 = 0 | 1 | 2 | 3 | 4;
 
 export type PlayMode = "set" | "daily" | "endless" | "review" | "trial";
@@ -87,6 +87,8 @@ export type PlayResult = {
   level?: { skillId: string; skill: string; from: Level72; to: Level72 };
   /** Daily 10: every 72-skill that moved. */
   moves?: { skillId: string; skill: string; from: Level72; to: Level72 }[];
+  /** The 72-skills whose level is at risk since this run, or safe again with it (src/lib/play/mastery.ts). */
+  risks?: { skillId: string; skill: string; level: Level72; now: "at" | "saved" }[];
   /** Endless: right answers in the run, and the best run before it. */
   endless?: { run: number; best: number; hearts: number };
   /** Daily 10: the streak with today in it (src/lib/student/streak.ts). */

@@ -1,7 +1,7 @@
 /*
  * Skill levels for the student portal (founder, 2026-11-08). The rule itself (New on the first
  * try; runs of 3, then 4 more, then 5 more right answers without a hint; a level lost for every
- * DECAY_DAYS without practice, never below New) lives in one place, `src/lib/levels/rules.ts`.
+ * DECAY_DAYS without practice, never below Learning) lives in one place, `src/lib/levels/rules.ts`.
  * This module only adapts the portal's answer shape to it and adds display helpers.
  *
  * The level names and colours come from `src/components/portal/skill-levels.ts`.
@@ -48,7 +48,7 @@ export function climbState(answers: readonly LevelAnswer[]): LevelState {
   return foldAnswers(answers.map(toHistory));
 }
 
-/** Levels lost to decay since the last answer, floored at New. */
+/** Levels lost to decay since the last answer, floored at Learning. */
 export function decay(level: SkillLevel, lastAnsweredMs: number | null, nowMs: number): SkillLevel {
   return effective(
     {

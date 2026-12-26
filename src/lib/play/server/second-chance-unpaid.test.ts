@@ -548,7 +548,7 @@ describe("a Second chance and the skill's level now (finish once, 2026-12-05)", 
 
   it("puts the level up from the level saved now, keeping the set count", async () => {
     await tap();
-    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
+    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4, atRisk: false }]);
     expect(saved().play.level.to).toBe(2);
   });
 
@@ -580,14 +580,14 @@ describe("a Second chance and the skill's level now (finish once, 2026-12-05)", 
     await tap();
     quiet.mockRestore();
     expect(t.spent).toBe(1);
-    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
+    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4, atRisk: false }]);
     expect(rescued()).toBe(true);
   });
 
   it("compares with the saved row, not the level shown: a row at 1 shown as 3 is put up to 2", async () => {
     t.shown = 3;
     await tap();
-    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4 }]);
+    expect(t.saved72).toEqual([{ skillId: "m-circles", level: 2, sets: 4, atRisk: false }]);
     expect(labels()).toContain("Second chance level up");
   });
 

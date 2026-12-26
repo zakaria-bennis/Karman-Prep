@@ -109,3 +109,29 @@
 .flat b[data-to="4"] {
   --new: #cfe0f5;
 }
+
+/* under the name, where the level has not moved: why the card was shaken, or that it is safe. It stands clear of a name
+   on two lines (change.js: the card's foot is at 45% and half its height, the name a sixth of it lower). */
+.line {
+  --tall: min(50svh, 112vw);
+
+  position: absolute;
+  top: calc(45% + var(--tall) * 0.86);
+  right: 24px;
+  left: 24px;
+  margin: 0;
+  color: #dfe5f4;
+  font-size: clamp(16px, 2.3svh, 20px);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  animation: said 0.5s var(--out) 0.75s backwards;
+}
+
+@keyframes said {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

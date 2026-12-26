@@ -14,7 +14,7 @@ import type { SkillLevel } from "@/components/portal/skill-levels";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { BRIDGE, type PortalLevel } from "@/lib/portal/skill-bridge";
 import { TOP_LEVEL } from "@/lib/play/mastery";
-import { level72, type Saved72 } from "@/lib/skills/level72";
+import { atRisk72, level72, tried72, type Saved72 } from "@/lib/skills/level72";
 import { SKILLS72, isSkill72Id, type Section72 } from "@/lib/skills/ids72";
 
 /** The prefix the student portal's skill sets store as their scope (src/lib/play/server). */
@@ -70,7 +70,7 @@ export const DOMAINS72: readonly Domain72[] = (() => {
 })();
 
 export interface Domain72Levels extends Domain72 {
-  skills: { id: string; name: string; level: PortalLevel }[];
+  skills: { id: string; name: string; level: PortalLevel; tried?: boolean; atRisk?: boolean }[];
 }
 
 /**
@@ -85,7 +85,12 @@ export function levels72(
 ): Domain72Levels[] {
   return DOMAINS72.map((d) => ({
     ...d,
-    skills: d.skills.map((k) => ({ ...k, level: level72(k.id, saved, subLevels) })),
+    skills: d.skills.map((k) => ({
+      ...k,
+      level: level72(k.id, saved, subLevels),
+      tried: tried72(k.id, saved, subLevels),
+      atRisk: atRisk72(k.id, saved),
+    })),
   }));
 }
 
