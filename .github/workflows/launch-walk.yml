@@ -1,0 +1,137 @@
+name: Launch walk
+on:
+  push:
+    branches: [claude/launch-walk]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: launch-walk
+  cancel-in-progress: true
+jobs:
+  visitor:
+    name: Visitor (${{ matrix.side }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [old, new]
+    env:
+      # as in public-audit.yml: a production build with stand-in keys
+      NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      KP_BUILD_ID: walk
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - id: ref
+        run: echo "ref=$([ '${{ matrix.side }}' = old ] && echo main || cat tool/NEW)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { path: app, ref: "${{ steps.ref.outputs.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: app/.nvmrc, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: cp tool/*.mjs app/ && mkdir -p out && git -C app log -1 --format='%h %s' | tee out/commit.txt
+      - run: npm install --no-audit --no-fund
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: app
+      - name: Start the site
+        working-directory: app
+        run: |
+          nohup npm start -- -p 3000 > ../out/server.log 2>&1 &
+          for i in $(seq 1 60); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/faq)" = 200 ] && exit 0; sleep 2; done
+          cat ../out/server.log; exit 1
+      - run: timeout 50m node walk.mjs visitor ../out
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "visitor-${{ matrix.side }}", path: out, retention-days: 7 }
+
+  portal:
+    name: ${{ matrix.who }} (${{ matrix.side }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [old, new, bridge]
+        who: [student, others]
+    env:
+      # as in e2e.yml
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      DEV_IMPERSONATE_CLERK_ID: dev_seed_admin
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - id: ref
+        run: |
+          echo "new=$(cat tool/NEW)" >> $GITHUB_OUTPUT
+          echo "ref=$([ '${{ matrix.side }}' = new ] && cat tool/NEW || echo main)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { path: app, ref: "${{ steps.ref.outputs.ref }}" }
+      - uses: actions/checkout@v4
+        if: matrix.side == 'bridge'
+        with: { path: next, ref: "${{ steps.ref.outputs.new }}" }
+      - name: The next version's database under main's code
+        if: matrix.side == 'bridge'
+        run: rm -r app/supabase/migrations && cp -r next/supabase/migrations app/supabase/migrations
+      - uses: actions/setup-node@v4
+        with: { node-version-file: app/.nvmrc, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.122.0 }
+      - run: cp tool/*.mjs app/ && mkdir -p out && git -C app log -1 --format='%h %s' | tee out/commit.txt && ls app/supabase/migrations | wc -l | tee -a out/commit.txt
+      - run: npm install --no-audit --no-fund
+        working-directory: app
+      - run: supabase start --workdir app
+      - run: |
+          STATUS=$(supabase status -o json --workdir app)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+      - run: npm run seed:dev && node scripts/dev/seed-school.mjs
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - name: Start the site
+        working-directory: app
+        run: |
+          nohup npx next dev -p 3000 > ../out/server.log 2>&1 &
+          for i in $(seq 1 90); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/dashboard/student)" = 200 ] && exit 0; sleep 2; done
+          cat ../out/server.log; exit 1
+      - run: timeout 65m node walk.mjs ${{ matrix.who }} ../out
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.who }}-${{ matrix.side }}", path: out, retention-days: 7 }
+
+  pairs:
+    name: Side by side
+    needs: [visitor, portal]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - run: npm install --no-save --no-audit --no-fund sharp@0.34
+      - run: node pairs.mjs all result && cat result/summary.md >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with: { name: walk-result, path: result, retention-days: 7 }
