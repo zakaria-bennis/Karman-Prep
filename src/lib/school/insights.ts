@@ -16,7 +16,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { addDays, centralDay } from "@/lib/student/homework-model";
 import { DOMAINS72, target72, type Domain72Levels } from "./skills72";
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 /** The one of the 72 an answer counts toward, or null when the bridge files it nowhere. */
 export function skillOfAnswer(a: PracticeAnswer): string | null {
@@ -70,12 +70,10 @@ export interface Stuck {
   name: string;
   right: number;
   total: number;
-  /** The latest tries on it, right or missed, the newest last (at most ten). */
-  tries: boolean[];
 }
 
 /** Tries on each of the 72 since a time: right and total. */
-function tally(answers: readonly PracticeAnswer[], since: number) {
+export function tally(answers: readonly PracticeAnswer[], since: number) {
   const out = new Map<string, { right: number; total: number; last: number }>();
   for (const a of answers) {
     const t = Date.parse(a.at);
@@ -111,17 +109,9 @@ export function stuckOn(
         name: skill72(skillId)?.name ?? skillId,
         right: t.right,
         total: t.total,
-        tries: [],
       };
     }
   }
-  if (!best) return null;
-  const since = now.getTime() - days * DAY;
-  best.tries = answers
-    .filter((a) => Date.parse(a.at) >= since && skillOfAnswer(a) === best!.skillId)
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .slice(-10)
-    .map((a) => a.correct);
   return best;
 }
 

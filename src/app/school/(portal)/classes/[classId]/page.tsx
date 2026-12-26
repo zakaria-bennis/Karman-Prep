@@ -1,27 +1,24 @@
 /*
- * One class: who is stuck, and how the class is doing. The students down the left, whoever needs the
- * teacher first, each opening in place; on the right the class on the 72 skills, and its homework. The
+ * One class at a glance: how it is doing, and how each student is doing (founder's pick of three,
+ * 2026-12-26). Every student by name, in groups, under the answer in one line (ClassGroups.tsx). The
  * code, the report, the name and the teacher are in Settings.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
-import { classMap, weekDays } from "@/lib/school/insights";
+import { areasOf, averageOf, endsOf, homeworkShown, scoreOf } from "@/lib/school/glance";
+import { dueWords } from "@/lib/school/piece";
 import { loadClasses } from "@/lib/school/roster";
 import { loadMembers } from "@/lib/school/teachers";
-import { Empty, Panel } from "@/components/portal-kit/kit";
+import { Panel } from "@/components/portal-kit/kit";
 import { AssignButton, AssignRoom } from "../../../_portal/AssignRoom";
+import { ClassGroups, type OpenStudent } from "../../../_portal/ClassGroups";
 import { ClassSheet, JoinCard } from "../../../_portal/ClassTools";
-import People from "../../../_portal/People";
-import { Pieces } from "../../../_portal/Pieces";
-import Skills from "../../../_portal/Skills";
-import { Way } from "../../../_portal/Way";
 import { Head } from "../../../_portal/bits";
-import { ON_SKY, QUIET } from "../../../_portal/btn";
-import { letterOf, today } from "../../../_portal/dates";
-import { assignKit, cardsFor, joinLink, pieceOf } from "../../../_portal/load";
+import { agoIn, today } from "../../../_portal/dates";
+import { assignKit, canNudge, joinLink, plainTitle } from "../../../_portal/load";
 import { isUuid } from "../../../_portal/uuid";
-import c from "../../../_portal/class.module.css";
+import g from "../../../_portal/classGroups.module.css";
 import s from "../../../_portal/school.module.css";
 
 export const metadata: Metadata = { title: "Class" };
@@ -46,10 +43,6 @@ export default async function ClassPage({
   const view = read.classes[0];
   const n = view.students.length;
   const link = joinLink(cls.joinCode);
-  const day = today(now);
-  const open = view.assignments.filter((a) => a.due_on >= day);
-  const past = view.assignments.filter((a) => a.due_on < day).reverse();
-  const homework = [...open, ...past];
   const settings = (
     <ClassSheet
       classId={cls.id}
@@ -73,64 +66,54 @@ export default async function ClassPage({
       </div>
     );
 
+  const day = today(now);
+  const work = homeworkShown(view.assignments, day);
+  const students = view.students.map(
+    (p): OpenStudent => ({
+      seatId: p.seatId,
+      name: p.name,
+      firstName: p.firstName,
+      score: scoreOf(p.score),
+      taken: p.score.taken,
+      days: p.week.days,
+      answered: p.week.answered,
+      homework: work && work.id in p.done ? !!p.done[work.id] : null,
+      stuck: p.stuck && {
+        skillId: p.stuck.skillId,
+        name: p.stuck.name,
+        right: p.stuck.right,
+        total: p.stuck.total,
+      },
+      ends: endsOf(areasOf([p])),
+      nudged: p.nudgedAt && !canNudge(p.nudgedAt, now) ? agoIn(p.nudgedAt, now) : null,
+    })
+  );
   return (
     <AssignRoom kit={assignKit(read, now)}>
-      <div className={s.page}>
+      <div className={`${s.page} ${g.page}`}>
         <Head
           title={cls.name}
           back={back}
           actions={
             <>
-              <Way className={ON_SKY} href={`/school/board/${cls.id}`}>
-                Board
-              </Way>
               {settings}
               <AssignButton start={{ classId: cls.id }} />
             </>
           }
         />
-        <div className={c.class}>
-          <Panel
-            title="Students"
-            action={<span className={s.count}>{n}</span>}
-            className={`${s.reach} ${c.people}`}
-          >
-            <div className={s.scroll}>
-              <People
-                people={cardsFor(view, now)}
-                letters={weekDays(now).map(letterOf)}
-                openFirst={student ?? null}
-                inClass
-                first={30}
-              />
-            </div>
-          </Panel>
-          <Panel title="Skills" className={c.skills}>
-            <Skills rows={classMap(view.students)} classId={cls.id} students={n} />
-          </Panel>
-          <Panel
-            title="Homework"
-            className={c.homework}
-            action={
-              homework.length > 4 ? (
-                <Way href={`/school/homework?class=${cls.id}`} className={QUIET}>
-                  All {homework.length}
-                </Way>
-              ) : undefined
-            }
-          >
-            {homework.length ? (
-              <Pieces pieces={homework.slice(0, 4).map((a) => pieceOf(a, view, now))} />
-            ) : (
-              <Empty
-                title="No homework yet"
-                action={<AssignButton tone="quiet" start={{ classId: cls.id }} />}
-              >
-                It reports back by itself. Nothing to grade.
-              </Empty>
-            )}
-          </Panel>
-        </div>
+        <ClassGroups
+          classId={cls.id}
+          className={cls.name}
+          students={students}
+          glance={{
+            students,
+            average: averageOf(view.students.map((p) => p.score)),
+            areas: areasOf(view.students),
+            work: work && { title: plainTitle(work.title), due: dueWords(work.due_on, day) },
+          }}
+          workId={work?.id ?? null}
+          openFirst={student ?? null}
+        />
       </div>
     </AssignRoom>
   );
