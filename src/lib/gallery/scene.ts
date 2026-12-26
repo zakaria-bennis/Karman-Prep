@@ -20,12 +20,14 @@ import {
   Vector4,
   WebGLRenderTarget,
   type IUniform,
+  type Object3D,
   type Texture,
   type WebGLRenderer,
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
 import { Breach, type Broken } from "./breach";
 import { sheet, solid, track, type Solid, type Track } from "./files";
+import { Paintings } from "./paintings";
 import { CAST_FRAG, FRAG, INK_FRAG, INK_VERT, VERT } from "./paint";
 import { BAY, RADIUS, STOPS, WORKS, apart, lap, smooth, type Pose, type WorkKey } from "./plan";
 
@@ -34,8 +36,8 @@ type Uniforms = Record<string, IUniform>;
 
 const HALL = ["wall", "ceiling", "floor", "far"] as const;
 /** From one bay behind the visitor to as far as the round wall can be seen. */
-const BEHIND = 1;
-const AHEAD = 6;
+export const BEHIND = 1;
+export const AHEAD = 6;
 /** The lamp over every exhibit (`lamp` in exhibits.py), in its bay's frame. */
 const LAMP = new Vector3(0.5, 4, 2.6);
 const FPS = 30;
@@ -91,6 +93,9 @@ export class Museum {
   private cast: WebGLRenderTarget;
   private shared: Uniforms;
   private bays: BayPiece[] = [];
+  private paintings: Paintings | null = null;
+  /** Told when something came that the hall should be drawn again for. */
+  onNews = () => {};
   private works = new Map<WorkKey, Work>();
   private shades = new Map<WorkKey, Uniforms>();
   private none = plainShade();
@@ -189,6 +194,12 @@ export class Museum {
       this.bays.push({ group, uniforms });
       this.hall.add(group);
     }
+    const wall = parts[HALL.indexOf("wall")];
+    this.paintings = new Paintings(wall.s, { ...this.shared, ...wall.own }, this.small, (t) => {
+      this.renderer.initTexture(t);
+      this.onNews();
+    });
+    this.hall.add(this.paintings.group);
     await this.renderer.compileAsync(this.scene, this.camera);
   }
 
@@ -392,7 +403,7 @@ export class Museum {
     this.mirror.setSize(Math.max(8, Math.round(w * s)), Math.max(8, Math.round(h * s)));
   }
 
-  private place(group: Group, bay: number) {
+  private place(group: Object3D, bay: number) {
     const a = bay * BAY;
     group.position.set(Math.sin(a) * RADIUS, 0, -Math.cos(a) * RADIUS);
     group.rotation.y = -a;
@@ -466,6 +477,8 @@ export class Museum {
       }
     });
 
+    this.paintings?.show(from, this.bays.length, (what, n) => this.place(what, n));
+
     if (caster && cast > 0.01) {
       this.castScene.clear();
       this.castScene.add(caster.caster);
@@ -525,6 +538,7 @@ export class Museum {
     this.gone.abort();
     for (const w of this.works.values()) w.drop();
     this.breach.dispose();
+    this.paintings?.dispose();
     this.forget("day");
     this.forget("dusk");
     this.mirror.dispose();

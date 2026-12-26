@@ -181,6 +181,10 @@ export class Walk {
         return false;
       }
       this.museum = museum;
+      museum.onNews = () => {
+        this.stale = true;
+        this.wake();
+      };
       if (this.o.below || this.o.landed) await museum.open("fall", !!this.o.below);
       if (this.stop.signal.aborted) return false;
     } catch {

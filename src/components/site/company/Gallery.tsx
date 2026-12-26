@@ -22,6 +22,7 @@ import {
   stacked,
   type Room,
 } from "@/lib/gallery/plan";
+import { ROUNDS } from "@/lib/gallery/collection";
 import { INTRO_SEEN } from "@/components/site/home/intro/boot";
 import { Walk } from "@/lib/gallery/walk";
 import { goBackUp, pageAbove, type Above } from "@/lib/gallery/way";
@@ -325,7 +326,8 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const rest = () => {
       clearTimeout(idle);
       idle = window.setTimeout(() => {
-        const laps = Math.round((scrolled(el) - HOME) / STOPS);
+        /* whole rounds of the paintings, so the ones in view stay the same */
+        const laps = Math.round((scrolled(el) - HOME) / STOPS / ROUNDS) * ROUNDS;
         if (Math.abs(laps) > LAPS / 4)
           scrollBy({ top: -laps * STOPS * step(el), behavior: "instant" });
       }, 900);
