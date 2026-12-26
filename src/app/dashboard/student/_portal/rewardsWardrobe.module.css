@@ -68,10 +68,11 @@
 .wardrobe .thing {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  /* room for a mane or a beard over the name */
+  gap: 8px;
   width: 100%;
   min-height: 100%;
-  padding: 8px 4px 6px;
+  padding: 6px 4px;
   border-radius: var(--r-lens);
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
@@ -134,7 +135,7 @@
   display: grid;
   place-items: center;
   /* the ends of a scarf hang below the character, not over what is under it */
-  padding-bottom: 18px;
+  padding-bottom: 32px;
 }
 
 /* whether it is the current one, and if not, the way to switch to it */

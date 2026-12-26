@@ -189,6 +189,11 @@
     aspect-ratio: 1.35;
   }
 
+  /* a drawing keeps room over the head for a hat: in a low square it sits a little higher */
+  .face > * {
+    transform: translateY(-3px);
+  }
+
   .card {
     padding: 10px 12px;
   }
@@ -201,11 +206,12 @@
   }
 
   .face {
+    min-height: 48px;
     aspect-ratio: 1.75;
   }
 
   .face > * {
-    transform: scale(0.8);
+    transform: translateY(-3px) scale(0.8);
   }
 
   .card {
