@@ -50,7 +50,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // low down the haze takes the clouds in, and glows as the mist below it does
     vec3 low = light;
     vec3 glow = dawn(dir) * 1.25;
-    low = mix(vec3(lum), low, 1.35) * mix(vec3(1.), glow / dot(glow, vec3(.2126, .7152, .0722)), .45);
+    low = mix(vec3(lum), low, 1.22) * mix(vec3(1.), glow / dot(glow, vec3(.2126, .7152, .0722)), .45);
     low = mix(low, glow, exp(-max(dir.z, 0.) / .055) * .62);
     return mix(max(low, 0.), day, uLight);
   }
