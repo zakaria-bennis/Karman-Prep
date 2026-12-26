@@ -2,7 +2,7 @@
 // South Carolina measures a score in dollars: the scholarship it brings with these grades and this class rank, and
 // what that pays in each of four years. Everything here reads the one score the visitor typed (search/ScoreAsk).
 import { useState } from "react";
-import { COLLEGE_SCORES, SCORE } from "@/lib/marketing/search/college-scores";
+import { COLLEGE_SCORES } from "@/lib/marketing/search/college-scores";
 import {
   awardOf,
   nextOf,
@@ -11,11 +11,10 @@ import {
   type Gpa,
   type Rank,
 } from "@/lib/marketing/search/states/carolina-awards";
-import { standing } from "@/lib/marketing/search/states/measure";
+import { dollars, standing } from "@/lib/marketing/search/states/measure";
 import {
   AWARD_NAME,
   CAROLINA_PAGE,
-  dollars,
   moreSays,
   nextScore,
   SCHOOLS,
@@ -23,6 +22,7 @@ import {
 } from "@/lib/marketing/search/states/south-carolina";
 import { RowPlan, ScoreAsk, useScore } from "../search/ScoreAsk";
 import { Logo } from "./Logo";
+import { Pick, ScoreSlide } from "./Student";
 
 const AT = "state-south-carolina";
 const W = CAROLINA_PAGE.pays;
@@ -40,36 +40,10 @@ export function CarolinaScore() {
   );
 }
 
-function Pick<T extends string | number>({
-  name,
-  label,
-  options,
-  value,
-  onPick,
-}: {
-  name: string;
-  label: string;
-  options: readonly (readonly [T, string])[];
-  value: T;
-  onPick: (value: T) => void;
-}) {
-  return (
-    <fieldset className="st-class">
-      <legend>{label}</legend>
-      {options.map(([at, says]) => (
-        <label key={at}>
-          <input type="radio" name={name} checked={value === at} onChange={() => onPick(at)} />
-          <span>{says}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
 /** The four years, each a bar as tall as what it pays, and above it, outlined, what the next score would add. */
 export function CarolinaPays() {
   const state = useScore();
-  const { score, type } = state;
+  const { score } = state;
   // a 4.0 with no class rank: the student for whom the score decides at each of the three numbers
   const [gpa, setGpa] = useState<Gpa>(4);
   const [rank, setRank] = useState<Rank>("other");
@@ -81,21 +55,9 @@ export function CarolinaPays() {
   const goal = next?.score ?? null;
   const then = yearsOf(next?.award ?? null, major);
   return (
-    <div className="sp-glass sc-pays">
-      <div className="sc-you">
-        <div className="sc-score">
-          <label htmlFor="sc-slide">{W.score}</label>
-          <output htmlFor="sc-slide">{score}</output>
-          <input
-            id="sc-slide"
-            type="range"
-            min={800}
-            max={SCORE.max}
-            step={SCORE.step}
-            value={Math.max(800, score)}
-            onChange={(e) => type(e.target.value)}
-          />
-        </div>
+    <div className="sp-glass st-pays">
+      <div className="st-you">
+        <ScoreSlide state={state} label={W.score} />
         <Pick name="sc-gpa" label={W.gpa} options={W.gpas} value={gpa} onPick={setGpa} />
         <Pick name="sc-rank" label={W.rank} options={W.ranks} value={rank} onPick={setRank} />
         <label className="sc-major">
@@ -103,10 +65,10 @@ export function CarolinaPays() {
           {W.major}
         </label>
       </div>
-      <div className="sc-gets">
+      <div className="st-gets">
         <div aria-live="polite">
           <h3>{award ? AWARD_NAME[award] : W.none}</h3>
-          <p className="sc-total">
+          <p className="st-total">
             {W.total[0]} <b>{dollars(totalOf(award, major))}</b>{" "}
             {award === "hope" ? W.once : W.total[1]}
           </p>
@@ -131,7 +93,7 @@ export function CarolinaPays() {
           ))}
         </ol>
         {years[1].extra > 0 && <p className="sc-extra">{W.extra}</p>}
-        <p className={next ? "sc-next" : undefined}>{moreSays(student)}</p>
+        <p className={next ? "st-next" : undefined}>{moreSays(student)}</p>
         <RowPlan at={AT} state={state} goal={goal} label={COLLEGE_SCORES.planFor(goal)} />
       </div>
     </div>

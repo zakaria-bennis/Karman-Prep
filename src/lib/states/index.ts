@@ -6,6 +6,7 @@ import type { StateScene } from "./scene";
 const SCENES = {
   florida: () => import("./florida/scene").then((m) => m.FloridaScene),
   "south-carolina": () => import("./south-carolina/scene").then((m) => m.SouthCarolinaScene),
+  "west-virginia": () => import("./west-virginia/scene").then((m) => m.WestVirginiaScene),
 } satisfies Record<
   string,
   () => Promise<{ load(canvas: HTMLCanvasElement, small: boolean, soft: boolean): StateScene }>

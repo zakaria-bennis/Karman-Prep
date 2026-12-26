@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const slide = (value: string) =>
-  fireEvent.change(document.getElementById("sc-slide")!, { target: { value } });
+  fireEvent.change(document.getElementById("st-slide")!, { target: { value } });
 const years = () => [...document.querySelectorAll(".sc-years li")].map((li) => li.textContent);
 
 it("the four years follow the score, the grades, the rank and the major", () => {
@@ -28,7 +28,7 @@ it("the four years follow the score, the grades, the rank and the major", () => 
   fireEvent.click(screen.getByLabelText("3.5"));
   fireEvent.click(screen.getByLabelText("Top 6%"));
   expect(screen.getByRole("heading", { name: "Palmetto Fellows" })).toBeVisible();
-  expect(document.querySelector(".sc-total")).toHaveTextContent("Up to $36,700 over four years");
+  expect(document.querySelector(".st-total")).toHaveTextContent("Up to $36,700 over four years");
 });
 
 it("the next score that pays more goes to the plan-finder as the goal", () => {
@@ -44,7 +44,7 @@ it("the next score that pays more goes to the plan-finder as the goal", () => {
 it("the score at the top moves the same number everywhere", () => {
   render(<SouthCarolina />);
   fireEvent.change(screen.getAllByLabelText("Your SAT score")[0], { target: { value: "1300" } });
-  expect(document.getElementById("sc-slide")).toHaveValue("1300");
+  expect(document.getElementById("st-slide")).toHaveValue("1300");
   const list = screen.getByRole("list", { name: /Your score at three/ });
   const clemson = within(list)
     .getByRole("link", { name: /^Clemson University/ })

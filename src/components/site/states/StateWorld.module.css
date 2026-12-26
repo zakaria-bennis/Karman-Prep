@@ -55,6 +55,22 @@
     background-image: url("/states/south-carolina-night-tall.webp");
   }
 }
+.west-virginia::before {
+  background-color: #dbe6ea;
+  background-image: url("/states/west-virginia-day.webp");
+}
+:global(.ks[data-mode="dark"]) .west-virginia::before {
+  background-color: #0b1020;
+  background-image: url("/states/west-virginia-night.webp");
+}
+@media (orientation: portrait) {
+  .west-virginia::before {
+    background-image: url("/states/west-virginia-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .west-virginia::before {
+    background-image: url("/states/west-virginia-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;

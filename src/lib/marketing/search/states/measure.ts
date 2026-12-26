@@ -32,3 +32,5 @@ export const reached = (n: number, of: number, score: number) =>
   n === 0
     ? `${score} is below the range at all ${of}.`
     : `${score} reaches the range at ${n === of ? `all ${of}` : `${n} of ${of}`}.`;
+
+export const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;

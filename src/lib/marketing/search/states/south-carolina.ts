@@ -14,6 +14,7 @@ import {
   type Rank,
   type Student,
 } from "./carolina-awards";
+import { dollars } from "./measure";
 import type { StateFacts } from "./types";
 
 const CHE = "https://che.sc.gov/sites/che/files/Documents";
@@ -71,7 +72,6 @@ export const SCHOOLS: readonly School[] = [
   },
 ];
 
-export const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
 export const AWARD_NAME: Readonly<Record<AwardName, string>> = {
   palmetto: "Palmetto Fellows",
   life: "LIFE",

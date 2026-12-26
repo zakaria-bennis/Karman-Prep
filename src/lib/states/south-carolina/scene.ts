@@ -28,9 +28,10 @@ import {
 } from "three";
 import { makeRenderer } from "@/lib/places/kit";
 import { dice, mix, smooth } from "../numbers";
+import { many, type Spot } from "../pieces";
 import type { StateMoment, StateScene } from "../scene";
 import * as S from "./shaders";
-import { bough, egret, fan, many, mound, trunks, type Spot } from "./shapes";
+import { bough, egret, fan, mound, trunks } from "./shapes";
 
 type Tree = { x: number; z: number; r: number; h: number; seed: number; knee?: boolean };
 

@@ -4,14 +4,14 @@
 .ks .st-carolina .sp {
   --sp-soft: #414b38;
   --sp-pane: rgb(251 254 244 / 0.87);
-  --sc-tree: #23482c;
-  --sc-leaf: #5a8a35;
+  --st-bar: #23482c;
+  --st-next: #5a8a35;
 }
 .ks[data-mode="dark"] .st-carolina .sp {
   --sp-soft: #bcd2cc;
   --sp-pane: rgb(8 25 32 / 0.82);
-  --sc-tree: #5f9f86;
-  --sc-leaf: #b9dc78;
+  --st-bar: #5f9f86;
+  --st-next: #b9dc78;
 }
 .ks:has(.st-carolina):not([data-above]) {
   --wash: #cfe0bf;
@@ -41,67 +41,6 @@
 }
 
 /* ---- what the state pays ---- */
-.ks .sc-pays {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  width: 100%;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.ks .sc-you {
-  display: grid;
-  gap: 22px;
-  align-content: start;
-  padding: 28px 32px 30px;
-}
-.ks .sc-gets {
-  display: flex;
-  flex-direction: column;
-  padding: 28px 32px 24px;
-  border-inline-start: 1px solid var(--sp-line);
-}
-.ks .sc-score {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 24px;
-  align-items: center;
-}
-.ks .sc-score label {
-  grid-column: 1 / -1;
-  font-size: 16px;
-  font-weight: 650;
-}
-.ks .sc-score output {
-  min-width: 2.35em;
-  margin-left: -0.05em;
-  font-size: clamp(52px, 4.4vw, 64px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-}
-.ks .sc-score input {
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  accent-color: var(--ink);
-}
-.ks .sc-pays input:focus-visible {
-  outline: 2.5px solid var(--ink);
-  outline-offset: 2px;
-}
-.ks .sc-you .st-class legend {
-  float: none;
-  margin: 0 0 8px;
-}
-.ks .sc-you .st-class label {
-  flex: 1 1 auto;
-}
-.ks .sc-you .st-class span {
-  min-width: 0;
-  padding: 0 14px;
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 .ks .sc-major {
   display: flex;
   gap: 12px;
@@ -119,28 +58,6 @@
   margin: 0;
   accent-color: var(--ink);
 }
-.ks .sc-gets h3 {
-  font-size: 23px;
-  font-weight: 750;
-  line-height: 1.2;
-}
-.ks .sc-total {
-  margin-top: 4px;
-  font-size: 17.5px;
-  font-weight: 600;
-}
-.ks .sc-total b {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.ks .sc-gets > p {
-  font-size: 17px;
-  font-weight: 550;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
 /* a year's money is the height of its bar, and $10,000 is the tallest there is. The outline over it is what the
    next score adds */
 .ks .sc-years {
@@ -167,16 +84,16 @@
 }
 .ks .sc-years div::before {
   height: calc(var(--then) * var(--one));
-  border: 2px dashed var(--sc-leaf);
+  border: 2px dashed var(--st-next);
   border-bottom: 0;
-  background: color-mix(in srgb, var(--sc-leaf) 13%, transparent);
+  background: color-mix(in srgb, var(--st-next) 13%, transparent);
 }
 .ks .sc-years i {
   height: calc(var(--all) * var(--one));
   background: linear-gradient(
     to top,
-    var(--sc-tree) calc(var(--pays) * var(--one)),
-    var(--sc-leaf) 0
+    var(--st-bar) calc(var(--pays) * var(--one)),
+    var(--st-next) 0
   );
 }
 .ks .sc-years b {
@@ -189,44 +106,15 @@
 .ks .sc-years li > span {
   display: block;
   padding-top: 8px;
-  border-top: 2px solid var(--sc-tree);
+  border-top: 2px solid var(--st-bar);
   color: var(--sp-soft);
   font-size: 16px;
   font-weight: 600;
 }
-/* the outline's own mark, beside the sentence that says what it is */
-.ks .sc-next {
-  position: relative;
-  padding-inline-start: 34px;
-}
-.ks .sc-next::before {
-  content: "";
-  position: absolute;
-  inset: 3px auto auto 0;
-  width: 22px;
-  height: 18px;
-  border: 2px dashed var(--sc-leaf);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--sc-leaf) 13%, transparent);
-}
-.ks .sc-gets > .sc-extra {
+.ks .st-gets > .sc-extra {
   margin-bottom: 6px;
   color: var(--sp-soft);
   font-size: 16px;
-}
-.ks .st .sc-pays .spa-row {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  align-self: flex-start;
-  min-height: 44px;
-  margin-top: auto;
-  font-size: 16px;
-  font-weight: 750;
-}
-.ks .sc-pays .spa-row svg {
-  width: 17px;
-  height: 17px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ks .sc-years :is(i, b),
@@ -308,29 +196,12 @@
 }
 
 @media (max-width: 900px) {
-  .ks .sc-pays {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ks .sc-gets {
-    border-top: 1px solid var(--sp-line);
-    border-inline-start: 0;
-  }
   .ks .sc-schools > li {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
 }
 @media (max-width: 640px) {
-  .ks .sc-you {
-    gap: 18px;
-    padding: 20px 20px 16px;
-  }
-  .ks .sc-you .st-class span {
-    padding: 0 10px;
-  }
-  .ks .sc-gets {
-    padding: 20px;
-  }
   .ks .sc-years {
     gap: 0 8px;
   }

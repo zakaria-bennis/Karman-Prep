@@ -215,6 +215,7 @@ export const APP_ROUTES: readonly string[] = [
   "/sat-scores-for-colleges",
   "/sat-scores/florida",
   "/sat-scores/south-carolina",
+  "/sat-scores/west-virginia",
   "/school",
   "/school/billing",
   "/school/board/[classId]",

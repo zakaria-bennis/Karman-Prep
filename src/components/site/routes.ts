@@ -87,7 +87,11 @@ export const GUIDE_PAGES = [
 ] as const;
 
 /** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
-export const STATE_PAGES = ["/sat-scores/florida", "/sat-scores/south-carolina"] as const;
+export const STATE_PAGES = [
+  "/sat-scores/florida",
+  "/sat-scores/south-carolina",
+  "/sat-scores/west-virginia",
+] as const;
 
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [
