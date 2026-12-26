@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { actionAnswerRemix, actionReportRemix } from "@/app/learn/remix-actions";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { askFrom, checkWorkFrom } from "../quiz-shell/explain/send-ask";
@@ -45,6 +46,7 @@ export function RemixPlay({
         setFailed(false);
         const ask = () => actionAnswerRemix({ remixId: question.id, answer }).catch(() => null);
         const graded = (await ask()) ?? (await ask());
+        if (isClose(graded)) return "close";
         if (graded) setReview(graded);
         else setFailed(true);
       }}

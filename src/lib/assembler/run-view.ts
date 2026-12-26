@@ -3,7 +3,7 @@
  * adaptive next question of a practice set, and the result summary.
  */
 import { accuracyBar, DEFAULT_BASELINE } from "@/lib/student/time-trial";
-import { evaluateQuizAnswer } from "@/lib/quiz-session";
+import { evaluateQuizAnswer, isCloseAnswer } from "@/lib/quiz-session";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import {
   toCatalogStudentQuestion,
@@ -19,15 +19,21 @@ const skillLabel = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
 /** A sub-skill's or catalog skill's name for results. */
 export const labelForSkill = (id: string) => subSkillTitle(id) ?? skillLabel.get(id) ?? "Skill";
 
-export function gradeAgainst(answer: string, snapshot: CatalogDeliverySnapshot): boolean {
-  if (!answer.trim()) return false;
-  return evaluateQuizAnswer(answer, {
+const keyed = (snapshot: CatalogDeliverySnapshot) =>
+  ({
     ...snapshot.student,
     correct_answer: snapshot.answer.correctAnswer,
     numeric_tolerance: snapshot.answer.numericTolerance,
     reviewed_numeric_answers: snapshot.answer.reviewedNumericAnswers ?? undefined,
-  } as QuizQuestionWithChoices);
+  }) as QuizQuestionWithChoices;
+
+export function gradeAgainst(answer: string, snapshot: CatalogDeliverySnapshot): boolean {
+  return !!answer.trim() && evaluateQuizAnswer(answer, keyed(snapshot));
 }
+
+/** Right, but typed too short or as a mixed number: practice asks for it again. */
+export const isCloseTo = (answer: string, snapshot: CatalogDeliverySnapshot): boolean =>
+  isCloseAnswer(answer, keyed(snapshot));
 
 export function reviewOf(
   snapshot: CatalogDeliverySnapshot,

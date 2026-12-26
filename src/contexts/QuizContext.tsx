@@ -27,7 +27,7 @@ import type {
   QuestionResponse,
 } from "@/types/quiz";
 import { stepDifficultyLevel, levelToLegacyDifficulty } from "@/types/quiz";
-import { prepareQuizSession, selectNextQuestion, QUIZ_LENGTH } from "@/lib/quiz-session";
+import { isClose, prepareQuizSession, selectNextQuestion, QUIZ_LENGTH } from "@/lib/quiz-session";
 import {
   actionStartQuiz,
   actionRecordResponse,
@@ -298,7 +298,8 @@ interface QuizContextValue {
   planLimit: string | null;
   startQuiz: (nodeId: string, subject: Subject, resumeAttemptId?: string) => Promise<void>;
   selectAnswer: (answer: string) => void;
-  submitAnswer: () => Promise<void>;
+  /** "close": right, but typed too short to be graded; the student types it again. */
+  submitAnswer: () => Promise<void | "close">;
   nextQuestion: () => Promise<void>;
   flagCurrent: (note?: string) => Promise<void>;
   reset: () => void;
@@ -379,6 +380,7 @@ export function QuizProvider({ children }: { children: ReactNode }) {
         setPlanLimit(review.message);
         return;
       }
+      if (isClose(review)) return "close";
       dispatch({ type: "SUBMIT_ANSWER", review, responseTimeSeconds });
     } catch (err) {
       Sentry.captureException(err, {
