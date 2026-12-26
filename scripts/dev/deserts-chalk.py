@@ -134,6 +134,8 @@ def shape(kind, seed, tall, cell, base, long):
     into = (deep - EDGES[bed - 1]) / (EDGES[bed] - EDGES[bed - 1])
     span = (EDGES[bed] - EDGES[bed - 1]).astype("f4")
     edge = np.minimum(into, 1 - into) * span  # metres to the nearest parting
+    soft = cloud(n, 0.35 * tall / cell, seed * 10 + 5)
+    fade = np.clip(0.55 + 0.9 * soft, 0.05, 1.3)  # a bed stands out here and is smooth a few metres on
     field = np.full(n, 9e9, "f4")
     for i, (cx, cy, part, sort) in enumerate(heads):
         own = tall * part
@@ -150,14 +152,13 @@ def shape(kind, seed, tall, cell, base, long):
         shapes = gaussian_filter1d(0.72 * np.minimum(shapes, 1.35) + 0.28, 3, axis=1, mode="wrap")
         way = (np.arctan2(qy, qx) % math.tau) / math.tau * 720
         out = shapes[bed, way.astype("i4") % 720]
-        d = np.hypot(qx, qy) / out - line[None, None] * (1 + (0.03 + 0.10 * plain) * HARD[bed])
+        d = np.hypot(qx, qy) / out - line[None, None] * (1 + (0.03 + 0.10 * plain) * HARD[bed] * fade)
         roof = (z - own * (0.97 + 0.05 * warp[0] / (0.055 * tall))) * 0.8
         field = np.minimum(field, np.maximum(d, roof))
-    soft = cloud(n, 0.35 * tall / cell, seed * 10 + 5)
     # partings weather back into slots, deep in one place and closed in the next; the beds between are rounded a little
     field += (0.05 + 0.13 * plain) * np.exp(-((edge / 0.045) ** 2)) * np.clip(0.45 + soft, 0, 1.1)
     field += 0.05 * plain * np.exp(-((edge / 0.16) ** 2))
-    field += 0.016 * tall * cloud(n, 0.16 * tall / cell, seed * 10 + 6)
+    field += 0.020 * tall * cloud(n, 0.16 * tall / cell, seed * 10 + 6) + 0.036 * tall * cloud(n, 0.30 * tall / cell, seed * 10 + 7)
     crack = np.abs(cloud(n, 0.42 * tall / cell, seed * 10 + 9))
     field += 0.030 * tall * np.exp(-((crack / 0.028) ** 2)) * np.clip(0.3 - soft, 0, 1)
     field = np.maximum(field, -(z + 0.045 * tall))

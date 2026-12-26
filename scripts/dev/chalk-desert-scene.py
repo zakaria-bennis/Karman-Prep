@@ -29,9 +29,9 @@ WIND = 0.35  # radians: the sand runs to the right and a little away
 # x, y, kind, seed, tall, turn: no two alike
 STAND = [
     (-29, 74, "mushroom", 3, 9.0, 0.3), (39, 92, "leaning", 5, 11.0, 0.0), (10, 138, "column", 11, 13.0, 1.0), (-68, 146, "lump", 14, 8.5, 2.0),
-    (-24, 196, "mushroom", 21, 10.0, 4.0), (62, 182, "tent", 8, 9.0, 2.2), (98, 212, "column", 62, 25.0, 0.8), (36, 246, "table", 31, 9.0, 0.5),
+    (-24, 196, "mushroom", 21, 10.0, 4.0), (48, 188, "tent", 8, 9.0, 2.2), (84, 238, "column", 62, 25.0, 0.8), (27, 262, "table", 31, 9.0, 0.5),
     (-104, 238, "mushroom", 17, 26.0, 5.0), (-52, 292, "tent", 25, 20.0, 1.0), (4, 352, "mushroom", 45, 29.0, 3.0), (-148, 372, "table", 47, 19.0, 2.6),
-    (92, 412, "mushroom", 52, 31.0, 1.9), (-62, 455, "column", 57, 30.0, 0.4), (182, 430, "lump", 41, 26.0, 0.2),
+    (92, 412, "mushroom", 52, 31.0, 1.9), (-62, 455, "column", 57, 30.0, 0.4), (206, 430, "lump", 41, 26.0, 0.2),
 ]
 
 
@@ -95,7 +95,12 @@ drift = p.mix(0.7, p.shade(p.scan("aerial_beach_01", "diff", 9, WIND), 0.5, 0.4,
 drift = p.mix(1.0, drift, (1.16, 1.17, 1.20), "MULTIPLY")
 thin = p.ramp(p.number("deep"), (0.0, 0.72), (0.35, 1.0))  # where it lies thin the chalk shows through
 p.put(p.mix(p.sum("MULTIPLY", p.number("sand"), thin), color, drift), p.body.inputs["Base Color"])
-p.put(p.bump(p.ripples("broad", WIND), 0.022, p.number("sand"), relief), p.body.inputs["Normal"])
+# ripples a hand apart, tall in one place, wiped out by a gust in the next
+patch = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
+patch.inputs["Scale"].default_value, patch.inputs["Detail"].default_value = 0.11, 3.0
+strong = p.sum("MULTIPLY", p.number("sand"), p.ramp(patch.outputs[0], (0.38, 0.10), (0.62, 0.95)))
+rippled = p.bump(p.ripples("plain", WIND, times=1.25), 0.012, strong, relief)
+p.put(p.bump(p.scan("aerial_beach_01", "disp", 23, WIND + 1.5), 0.05, p.number("sand"), rippled), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
 
 # the true edge of the Farafra depression, eight to fifteen kilometres to the north (NASA SRTM), two hundred metres high
@@ -132,7 +137,7 @@ size = 0.25 + 1.7 * r.uniform(size=n) ** 2.4 + np.where(r.uniform(size=n) < 0.05
 kit.scatter("rocks far", sorts, np.stack([tx, ty, land.at(tx, ty) - 0.35 * size], -1)[ok], size[ok], [1] * len(sorts), 0.03)
 
 # what has fallen: slabs and blocks at their feet, crumbs over the pavement, iron stones that the wind has left
-white = chalky.skin()
+white = chalky.skin("loose", ground=True)
 blocks = [chalky.rock("lump", 200 + k, 1.0, 0.02, base=3 * k) for k in range(3)] + [desert.clod(70 + k, white, 0.35) for k in range(2)]
 clods = [desert.clod(50 + k, white, 0.5 + 0.08 * (k % 4)) for k in range(9)]
 feet = np.array([[s[0], s[1]] for s in STAND], float)
@@ -157,7 +162,7 @@ if light == "night":
     red, _, blue = p.node("SeparateColor", seen).outputs
     p.put(p.mix(1.0, seen, p.ramp(p.sum("DIVIDE", red, blue), (0.50, (0.70, 0.84, 1.10)), (0.72, (1.02, 0.84, 1.00)), (0.95, (1.30, 0.86, 0.86))), "MULTIPLY"), back.inputs[0])
     # what falls into the shade comes from the whole blue dome overhead, not from those clouds
-    shown = p.mix(p.node("LightPath").outputs[0], p.mix(1.0, seen, (0.90, 0.94, 1.06), "MULTIPLY"), back.inputs[0].links[0].from_socket)
+    shown = p.mix(p.node("LightPath").outputs[0], p.mix(1.0, seen, (0.94, 0.94, 1.02), "MULTIPLY"), back.inputs[0].links[0].from_socket)
     p.put(shown, back.inputs[0])
     # the ground has lost the sun: the low land behind us throws its shadow up to the shoulders of the rocks
     a = math.radians(left)
@@ -170,4 +175,4 @@ if light == "night":
 else:
     meadow.photographed(os.environ.get("SKY", "rocky_ridge_puresky"), 78, 16, 7.5, (1, 0.86, 0.70), 0.52, face=float(os.environ.get("FACE", ".80")), shown=1.0, angle=0.5)
 desert.forget(globals())
-kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=False)
+meadow.shoot(out, width, height, samples, EYE, PITCH, HALF)
