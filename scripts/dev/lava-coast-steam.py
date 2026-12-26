@@ -88,8 +88,8 @@ def sim(render, folder, cell):
     # where it comes from: every mouth of the lava, broken into puffs as the waves reach it
     mouths = []
     for ex, ey, wide in scene["entries"]:
-        for _ in range(3):
-            mouths.append((ex + 2.0 + gen.normal(0, 1.4), ey - 1 + gen.normal(0, 1.4), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
+        for _ in range(4):
+            mouths.append((ex + 1.5 + gen.normal(0, 2.2), ey - 2 + gen.normal(0, 1.6), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
     # noise that rolls through itself, its turns laid over one another
     from scipy.ndimage import gaussian_filter
 
@@ -127,10 +127,10 @@ def sim(render, folder, cell):
         for ex, ey, r, wide, slow, a, quick, b_ in mouths:
             much = 0.85 + 0.12 * math.sin(2 * math.pi * t / slow + a) + 0.10 * math.sin(2 * math.pi * t / quick + b_)
             i0, i1, j0, j1 = np.searchsorted(x, ex - 2 * r), np.searchsorted(x, ex + 2 * r) + 1, np.searchsorted(y, ey - 2 * r), np.searchsorted(y, ey + 2 * r) + 1
-            k1 = int(3.5 / cell) + 1
-            blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0))
-            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.03 + 1.9 * wide**2.0)).astype("f4")
-            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.25 + 1.25 * wide)).astype("f4")
+            k1 = int(9.0 / cell) + 1
+            blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0)) * np.exp(-z[:k1] / 4.0)[:, None, None]
+            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.04 + 2.0 * wide**2.4)).astype("f4")
+            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.18 + 0.85 * wide)).astype("f4")
         # the sea it boils off is never still, nor is the air in a cloud: turns of 3 to 14 m that live a second or two
         busy = np.clip(steam * 5, 0, 1)
         for q, which in ((u, 0), (v, 1), (w, 2)):
@@ -310,12 +310,18 @@ def see(render, folder, wide, which=None):
     crumbs = sum((lambda q: q / q.std())(gaussian_filter(gen.normal(size=(96,) * 3), s_, mode="wrap")) * a for s_, a in ((2.6, 0.6), (1.2, 0.35), (0.6, 0.22))).astype("f4")
     left, high = math.radians(106), math.radians(38)
     sun = np.array([math.sin(left) * math.cos(high), -math.cos(left) * math.cos(high), -math.sin(high)])  # the way it travels
+    land = np.load(render + ".land.npz")
+    nz_, ny_, nx_ = np.load(f"{folder}/0000.npz")["steam"].shape
+    near_ = lambda n_, start, axis: np.clip(np.searchsorted(axis, start + (np.arange(n_) + 0.5) * cell), 0, len(axis) - 1)  # noqa: E731
+    ground = land["z"][near_(ny_, NEAR, land["y"])][:, near_(nx_, WEST, land["x"])]
+    solid = ((np.arange(nz_) + 0.5) * cell)[:, None, None] < np.maximum(ground, 0)[None]
+    free = gaussian_filter((~solid).astype("f4"), 1.6)
     lamps = []
     for ex, ey, q in scene["entries"]:
         for up_, much in ((1.0, 1.0), (6.0, 0.5), (13.0, 0.35)):
             lamps.append(((ex + 1.5 * (up_ > 2) - WEST) / cell / 4, (ey + 2.0 * (up_ > 2) - NEAR) / cell / 4, up_ / cell / 4, much * q))
     lamps = np.array(lamps)
-    thick = 1.1
+    thick = 0.95
     frames = which if which is not None else range(int((LONG + OVER) * FPS))
     got = np.zeros((len(frames), 3, tall, wide), "f2")
     began = time.time()
@@ -342,6 +348,9 @@ def see(render, folder, wide, which=None):
             carry(d, u, v, w_, part * STEP, one, lo, hi)
             carry(e, u2, v2, w2, -(1 - part) * STEP, two, lo, hi)
             d = one * (1 - part) + two * part
+        # the cells of the wall are coarse: the steam beside them reaches on to the rock that is really seen
+        soft_ = gaussian_filter(d, 1.6) / np.maximum(free, 0.12)
+        d = np.where(solid, soft_ * np.clip(free * 2.2, 0, 1), d)
         ts, tu = shade(d, *sun, thick * cell), shade(d, 0.0, 0.0, -1.0, thick * cell)
         nz, ny, nx = (k // 4 * 4 for k in d.shape)
         small = d[:nz, :ny, :nx].reshape(nz // 4, 4, ny // 4, 4, nx // 4, 4).mean((1, 3, 5))
