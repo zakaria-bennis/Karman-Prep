@@ -29,7 +29,8 @@ const FLOCK: [number, number, number, number][] = [
   [7900, 16800, 1.7, 3],
   [9300, 15600, 1.0, 6],
   [-6900, 13600, 1.5, 2],
-  [5700, 10200, 1.25, 1],
+  [-5300, 11300, 1.0, 7],
+  [4350, 9900, 1.1, 1],
 ];
 
 const shader = /* glsl */ `
@@ -98,7 +99,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float wet = mask(at), near = smoothstep(34000., 9000., way);
   if (wet > .01) {
     vec2 run = texture(uMirror, at).gb * 2. - 1.;
-    light *= 1. + wet * near * streaks(p, run) * mix(.9, 1.1, uLight);
+    light *= 1. + wet * near * streaks(p, run) * mix(.6, .9, uLight);
     // breaths of wind go over the water: ruffled it shows less of the sky, smooth it shines
     vec2 gone = vec2(DOWNWIND * 5. * uTime, 1.4 * uTime);
     float breath = noise((p - gone) / vec2(9000., 5200.)) * .55 + noise((p - gone * 1.15) / vec2(3300., 1900.)) * .45 - .5;
@@ -106,14 +107,18 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // glitter: under the sun alone, 9 degrees left of the middle
     float off = degrees(atan(dir.x, dir.y)) + 9., path = exp(-off * off / 60.) * (1. - uLight) * wet;
     if (path > .02) {
-      vec2 cell = gl_FragCoord.xy / 260.;
-      float spark = noise(cell + vec2(uTime * .021, 0.)) * noise(cell * 1.31 - vec2(uTime * .017, .3));
-      light *= 1. + path * smoothstep(.30, .52, spark) * .8;
+      vec2 cell = p * vec2(1., .22) / 5200.; // single waves, far finer than a dot: only their coming and going shows
+      float spark = noise(cell * 9. + vec2(uTime * .013, 0.)) * noise(cell * 13.7 - vec2(uTime * .011, .3));
+      light *= 1. + path * near * (smoothstep(.30, .46, spark) * .5 - .08);
     }
   }
+  // after the sun the land keeps little of its red: what lights it is the blue overhead
+  light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(.86, .92, 1.04), (1. - uLight) * (1. - wet) * .5);
   if (uLight > 0.) light *= 1. - uLight * .58 * shaded(p) * smoothstep(90000., 40000., way);
   // most of the air lies below 2000 m: the look down passes through less of it than the way is long
-  light = airlight(light, dir, way * .42, 105000., air);
+  // and the bay is green with the earth in it, however blue the sky it mirrors
+  light *= mix(vec3(1.), vec3(.88, 1.06, .80), uLight * wet * smoothstep(-.01, .04, light.b - light.r));
+  light = airlight(light, dir, way * .42, 140000., air);
   return sailing(light, dir, air);
 }
 `;

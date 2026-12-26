@@ -44,7 +44,7 @@ def river(land):
 near = Above(root, EAST, NORTH, FACE, (639500, 661500, 8228000, 8250500), FINER)
 wide = Above(root, EAST, NORTH, FACE)
 river(near), river(wide)
-RUST, TEAL = np.array((0.285, 0.130, 0.055), "f4"), np.array((0.052, 0.140, 0.082), "f4")
+RUST, TEAL = np.array((0.244, 0.114, 0.040), "f4"), np.array((0.052, 0.140, 0.082), "f4")
 
 
 def painted(seen, leaf, water):
@@ -89,8 +89,12 @@ def drawn(field, fe, fn, steps, long_):
     return total / total.std()
 
 
+# where the river turns and arms meet, thick water folds into clear in slow curls
+curl = cloudy((near.seen.shape[0] * 2, near.seen.shape[1] * 2), 150, 2, 0.5)
 half = (near.seen.shape[0] * 2, near.seen.shape[1] * 2)  # 5 m
 fe, fn, _ = current(near, half, 5)
+gy, gx = np.gradient(cv2.GaussianBlur(curl, (0, 0), 12))
+fe, fn = fe + 0.9 * gy / gy.std() * 0.22, fn + 0.9 * gx / gx.std() * 0.22
 veils = 0.62 * drawn(cloudy(half, 26, 4, 0.7), fe, fn, 22, 6.0) + 0.38 * drawn(cloudy(half, 7, 3, 0.8), fe, fn, 14, 3.0)
 veils *= np.clip(0.55 + 0.55 * cloudy(half, 260, 3, 0.6), 0, 1.6)  # strong here, gone there
 full = (near.seen.shape[0] * FINER, near.seen.shape[1] * FINER)
@@ -106,9 +110,9 @@ dry *= 1 - 0.38 * under  # the floor under the trees, in their shade
 dry = near.grained(np.stack([near.larger(dry[..., k]) for k in range(3)], -1), 24, 0.8, 0.07)
 run = np.stack([near.larger(cv2.GaussianBlur(run[..., k], (0, 0), 0.9)) for k in range(3)], -1)
 # the creeks of a falling tide are finer than the satellite saw: dark threads, one feeding the next
-for size, much in ((46, 0.42), (19, 0.26)):
+for size, much in ((120, 0.50), (46, 0.42), (19, 0.26)):
     creeks = np.abs(cloudy(wet.shape, size, 3, 0.55))
-    dry *= (1 - much * smooth(0.09, 0.015, creeks) * smooth(0.62, 0.30, leaf))[..., None]
+    dry *= (1 - much * smooth(0.09 * min(1, 60 / size), 0.015 * min(1, 60 / size), creeks) * smooth(0.62, 0.30, leaf))[..., None]
 # where the tide has just been the mud is dark and wet
 dry *= (1 - 0.45 * np.exp(-np.maximum(-near.larger(shore), 0) / 14))[..., None]
 run *= np.exp(np.clip(0.17 * veils, -0.5, 0.5))[..., None] * (1 + 0.07 * np.clip(veils, -2, 2)[..., None] * np.array((-0.2, 0.5, 1), "f4"))  # clearer water beside thicker
@@ -137,7 +141,7 @@ c3, w3 = p.above(far)
 inside, middle, known_ = p.number("inside"), p.number("middle"), p.number("known")
 c = p.mix(inside, p.mix(middle, p.mix(known_, (0.018, 0.075, 0.085), c3), c2), c1)
 w = p.blend(inside, p.blend(middle, p.blend(known_, 1.0, w3), w2), w1)
-wind = p.ramp(p.noise((1500, 420, 300), 5, 0.62, 13, 0.8), 0.36, 0.64)  # ruffled here, smooth there
+wind = p.ramp(p.noise((1300, 1000, 300), 6, 0.66, 13, 1.4), 0.36, 0.64)  # ruffled here, smooth there
 tuft = p.sum("ADD", p.sum("MULTIPLY", 3.0, p.noise(32, 6, 0.68, 5)), p.sum("MULTIPLY", 1.5, p.noise(9, 4, 0.65, 6)))
 c = p.mix(p.sum("SUBTRACT", 1.0, w), c, p.mix(1.0, c, p.ramp(p.noise(16, 6, 0.75, 8), 0.28, 0.72, 0.62, 1.34), "MULTIPLY"))
 p.finish(c, p.blend(w, tuft, 0.0), p.blend(w, 0.95, p.blend(wind, 0.20, 0.34)), 0.6, 1.0)
@@ -178,8 +182,8 @@ if h.ONLY != "land":
         on = smooth(0.36, 0.52, near.look(near.leaf, x, y, 1) + hem + 0.07 * patches(x, y, 70, 5) + 0.05 * patches(x, y, 240, 6))
         return on * smooth(2, 16, d) * smooth(25000, 14000, y)
 
-    greens = ((0.036, 0.060, 0.024), (0.060, 0.088, 0.034), (0.030, 0.050, 0.023), (0.078, 0.102, 0.040))
-    dark = ((0.021, 0.036, 0.018), (0.032, 0.052, 0.022), (0.026, 0.042, 0.023))
+    greens = ((0.042, 0.061, 0.020), (0.069, 0.089, 0.028), (0.035, 0.051, 0.019), (0.088, 0.104, 0.034))
+    dark = ((0.024, 0.037, 0.015), (0.037, 0.053, 0.018), (0.030, 0.043, 0.019))
     old = h.canopy("old mangrove", dark, tall=14, wide=0.46, each=16, leaves=900, leaf=1.0, deep=2.2, flat=1.0)
     young = h.canopy("mangrove", greens, tall=9, wide=0.62, each=16, leaves=700, leaf=0.85, deep=2.2, flat=0.95)
     stand = lambda x, y: smooth(-0.5, 0.7, patches(x, y, 330, 9) + 0.5 * patches(x, y, 90, 10))  # noqa: E731
@@ -198,7 +202,13 @@ if h.ONLY != "land":
 if day:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -108, 40, 4.6, (1, 0.93, 0.82), 0.75)
 else:
-    kit.sky(os.environ.get("DUSK", "belfast_sunset_puresky"), 9, get("SUN", 4), get("LAMP", 0.35), (1, 0.42, 0.16), get("GLOW", 0.8))
+    # the river mirrors the evening's colours, but none of its clouds: they would lie in it for ever while the real ones sail
+    sky, plain = os.environ.get("DUSK", "belfast_sunset_puresky"), "red-delta-dusk"
+    os.makedirs(f"{kit.ASSETS}/{plain}", exist_ok=True)
+    photo = cv2.resize(cv2.imread(f"{kit.ASSETS}/{sky}/{sky}.hdr", cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR), (1024, 512), interpolation=cv2.INTER_AREA)
+    photo = cv2.GaussianBlur(np.hstack([photo] * 3), (0, 0), 26, sigmaY=11)[:, 1024:2048]
+    cv2.imwrite(f"{kit.ASSETS}/{plain}/{plain}.hdr", photo)
+    kit.sky(plain, 9, get("SUN", 4), get("LAMP", 0.35), (1, 0.42, 0.16), get("GLOW", 0.8))
 
 
 @bpy.app.handlers.persistent
