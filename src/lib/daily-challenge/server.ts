@@ -6,7 +6,7 @@ import {
 import { loadCatalogQuestionEvidence } from "@/lib/catalog-practice/supabase-store";
 import { admitCatalogPool } from "@/lib/catalog-practice/session";
 import { toStudentQuizQuestion, toStudentQuizReview } from "@/lib/student-quiz-payload";
-import { evaluateQuizAnswer } from "@/lib/quiz-session";
+import { evaluateQuizAnswer, isCloseAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import {
@@ -232,7 +232,13 @@ export async function reviewDailyAnswer(
   day: string,
   questionId: string,
   answer: string
-): Promise<{ review: StudentQuizReview; difficulty: number; skillId: string | null }> {
+): Promise<{
+  review: StudentQuizReview;
+  /** Right, but not as the SAT takes it: a new answer is asked for again, and nothing is kept. */
+  close: boolean;
+  difficulty: number;
+  skillId: string | null;
+}> {
   if (day !== challengeDayKey(new Date()))
     throw new Error("A new daily question is available. Refresh the page.");
   const found = await loadDailyQuestion(subject, day);
@@ -252,6 +258,7 @@ export async function reviewDailyAnswer(
   // points are the caller's: only a student's first answer of the day earns (daily-challenge-actions)
   return {
     review: { ...toStudentQuizReview(question, isCorrect, answer), points: 0 },
+    close: isCloseAnswer(answer, question),
     difficulty: question.difficulty_level,
     skillId,
   };

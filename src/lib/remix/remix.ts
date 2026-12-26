@@ -14,7 +14,7 @@ import { skill72IdOfName } from "@/lib/bank/skills72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
-import { evaluateQuizAnswer } from "@/lib/quiz-session";
+import { CLOSE, evaluateQuizAnswer, isCloseAnswer, type CloseAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { aimOf } from "./aim";
 import { canRemix, type RemixSource } from "./brief";
@@ -148,16 +148,15 @@ export async function startRemix(
   };
 }
 
-function isRight(remix: KeptRemix, answer: string): boolean {
-  return evaluateQuizAnswer(answer, {
+const keyed = (remix: KeptRemix) =>
+  ({
     ...remix.question,
     correct_answer: remix.answer,
     numeric_tolerance: null,
     ...(remix.question.answer_format === "numeric_entry"
       ? { reviewed_numeric_answers: [remix.answer, ...remix.alsoRight] }
       : {}),
-  } as unknown as QuizQuestionWithChoices);
-}
+  }) as unknown as QuizQuestionWithChoices;
 
 export interface RemixToPlay {
   question: StudentQuizQuestion;
@@ -187,11 +186,13 @@ export async function answerRemix(
   remixId: string,
   answer: string,
   store: RemixStore = remixStore()
-): Promise<StudentQuizReview | null> {
+): Promise<StudentQuizReview | CloseAnswer | null> {
   const [mine, remix] = await Promise.all([store.tryOf(studentId, remixId), store.read(remixId)]);
   if (!mine || !remix) return null;
   if (mine.answer !== null) return remixReview(remix, mine.answer, mine.correct === true);
-  const correct = isRight(remix, answer);
+  // right, but not as the SAT takes it: nothing is kept, and the student types it again
+  if (isCloseAnswer(answer, keyed(remix))) return CLOSE;
+  const correct = evaluateQuizAnswer(answer, keyed(remix));
   await store.answer(studentId, remixId, answer, correct);
   return remixReview(remix, answer, correct);
 }

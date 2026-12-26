@@ -1,6 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { hasTable } from "@/lib/figures/question-figure";
+import { gradedNote, type Typed } from "@/lib/quiz/answer-box";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -48,6 +49,9 @@ export type QuestionContentProps = {
   explanationAfter?: ReactNode;
   /** The admin-only "Generated" mark (the host checked the viewer is an admin). */
   generated?: boolean;
+  /** What the quiz has to say about the typed answer, in the box itself. */
+  typedNote?: string | null;
+  onTyped?(typed: Typed): void;
   onAnswer(value: string | null): void;
   onCross(letter: string): void;
   onToggleBookmark(): void;
@@ -102,10 +106,17 @@ export function QuestionContent(p: QuestionContentProps) {
       )}
       {q.answer_format === "numeric_entry" ? (
         <NumericEntry
+          key={q.id}
           value={choiceState.answer ?? ""}
           onChange={(v) => p.onAnswer(v.trim() ? v : null)}
           locked={locked}
           verdict={graded ? (review!.isCorrect ? "correct" : "wrong") : null}
+          say={
+            graded
+              ? gradedNote(review!.studentAnswer ?? "", review!.correct_answer, !!review!.isCorrect)
+              : p.typedNote
+          }
+          onTyped={p.onTyped}
         />
       ) : (
         <Choices

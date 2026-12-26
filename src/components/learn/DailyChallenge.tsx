@@ -10,6 +10,7 @@ import type { DailySubject } from "@/lib/daily-challenge/selection";
 import type { StudentQuizReview } from "@/types/quiz";
 import { makeQuestionKey } from "@/components/calculator/question-key";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
@@ -121,6 +122,7 @@ function DailyQuestion({ value }: { value: Extract<DailySlot, { state: "ready" }
     setError(null);
     try {
       const result = await actionReviewDailyAnswer({ subject, day, questionId: q.id, answer });
+      if (isClose(result)) return "close";
       if (isPlanLimit(result)) setLimit(result.message);
       else setReview(result);
     } catch {
