@@ -87,7 +87,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
 );
 
 const FACES: Record<
-  Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger">,
+  Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger" | "lynx">,
   ReactNode
 > = {
   // round ears, a wide head and a pale muzzle
@@ -193,49 +193,6 @@ const FACES: Record<
     </>
   ),
 
-  // a wide cat's face: long dark ear tufts, ragged ruffs at the cheeks, stripes on the brow
-  lynx: (
-    <>
-      <path
-        d="M-35 -76L-44 -104M35 -76L44 -104"
-        stroke="#2b2622"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <path d="M-30 -44L-36 -80L-12 -56Z" fill="#b89d77" />
-      <path d="M-29 -50L-33 -70L-18 -57Z" fill="#3a2f25" />
-      <path d="M30 -44L36 -80L12 -56Z" fill="#a08660" />
-      <path d="M29 -50L33 -70L18 -57Z" fill="#2b2622" />
-      <path d="M-36 -28L-58 -12L-46 -10L-56 6L-40 2L-34 12L-24 -2Z" fill="#efe3cd" />
-      <path d="M36 -28L58 -12L46 -10L56 6L40 2L34 12L24 -2Z" fill="#e0d1b4" />
-      <path
-        d="M-58 -12L-50 -14L-52 -8ZM-56 6L-48 2L-50 8ZM58 -12L50 -14L52 -8ZM56 6L48 2L50 8Z"
-        fill="#3a2f25"
-      />
-      <path d="M-36 -48L0 -58L0 8L-22 4L-40 -22Z" fill="#cdb48f" />
-      <path d="M36 -48L0 -58L0 8L22 4L40 -22Z" fill="#b89d77" />
-      <path
-        d="M-7 -54L-5 -43M0 -56L0 -44M7 -54L5 -43"
-        stroke="#5c4a32"
-        strokeWidth="2.600"
-        strokeLinecap="round"
-      />
-      <path d="M-14 -14L0 -21L14 -14L9 2L0 6L-9 2Z" fill="#f6ecd9" />
-      <circle cx="-9" cy="-6" r="1.200" fill="#5c4a32" />
-      <circle cx="-13" cy="-10" r="1.200" fill="#5c4a32" />
-      <circle cx="9" cy="-6" r="1.200" fill="#5c4a32" />
-      <circle cx="13" cy="-10" r="1.200" fill="#5c4a32" />
-      <Eyes x={16} y={-30} />
-      <path d="M-4.500 -15L4.500 -15L0 -9.500Z" fill="#c06a6a" />
-      <path
-        d="M0 -9.500V-6M-4 -4Q0 -1 4 -4"
-        stroke={INK}
-        strokeWidth="1.700"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
   // the fox's cousin in gray: taller ears, a longer pale mask
   wolf: (
     <>
