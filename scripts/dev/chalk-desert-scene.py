@@ -19,7 +19,7 @@ import scene_kit as kit  # noqa: E402
 
 desert, chalky = importlib.import_module("deserts-kit"), importlib.import_module("deserts-chalk")
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "13:-5.6:26").split(":"))
+EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "17:-6.6:26").split(":"))
 SPREAD = math.tan(math.radians(HALF)) * 1.10
 kit.start()
 r = np.random.default_rng(71)
@@ -29,9 +29,9 @@ WIND = 0.35  # radians: the sand runs to the right and a little away
 # x, y, kind, seed, tall, turn: no two alike
 STAND = [
     (-29, 74, "mushroom", 3, 9.0, 0.3), (39, 92, "leaning", 5, 11.0, 0.0), (10, 138, "column", 11, 13.0, 1.0), (-68, 146, "lump", 14, 8.5, 2.0),
-    (-24, 196, "mushroom", 21, 10.0, 4.0), (62, 182, "tent", 8, 9.0, 2.2), (98, 212, "column", 62, 21.0, 0.8), (36, 246, "table", 31, 9.0, 0.5),
-    (-104, 238, "mushroom", 17, 22.0, 5.0), (-52, 292, "tent", 25, 17.0, 1.0), (4, 352, "mushroom", 45, 24.0, 3.0), (-148, 372, "table", 47, 19.0, 2.6),
-    (92, 412, "mushroom", 52, 27.0, 1.9), (-62, 455, "column", 57, 24.0, 0.4), (182, 430, "lump", 41, 23.0, 0.2),
+    (-24, 196, "mushroom", 21, 10.0, 4.0), (62, 182, "tent", 8, 9.0, 2.2), (98, 212, "column", 62, 25.0, 0.8), (36, 246, "table", 31, 9.0, 0.5),
+    (-104, 238, "mushroom", 17, 26.0, 5.0), (-52, 292, "tent", 25, 20.0, 1.0), (4, 352, "mushroom", 45, 29.0, 3.0), (-148, 372, "table", 47, 19.0, 2.6),
+    (92, 412, "mushroom", 52, 31.0, 1.9), (-62, 455, "column", 57, 30.0, 0.4), (182, 430, "lump", 41, 26.0, 0.2),
 ]
 
 
@@ -80,7 +80,7 @@ class Floor:
 
 land = Floor()
 fine = 1.0 if width > 2000 else 0.7 if width > 1200 else 0.5
-rows = np.concatenate([np.geomspace(1.75 * EYE, 700, int(2500 * fine)), np.geomspace(703, 8000, int(500 * fine))])
+rows = np.concatenate([np.geomspace(1.75 * EYE, 700, int(2500 * fine)), np.geomspace(703, 6000, int(500 * fine))])
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(2500 * fine)), indexing="ij")
 x = across * (y * SPREAD + 4)
 broad, chalk, sand = land.broad(x, y), land.chalk(x, y), land.level(x, y)
@@ -98,20 +98,22 @@ p.put(p.mix(p.sum("MULTIPLY", p.number("sand"), thin), color, drift), p.body.inp
 p.put(p.bump(p.ripples("broad", WIND), 0.022, p.number("sand"), relief), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
 
-# the edge of the depression, ten kilometres off: a pale tableland cut by gullies
-q = np.linspace(-SPREAD * 1.1, SPREAD * 1.1, 2400)
-t = np.linspace(0, 1, 60)[:, None]
-edge = lambda f, k: np.interp(np.arange(2400) / f, np.arange(3000), desert.soft((3000,), 1.0, k))
-top = 100 + 30 * edge(420, 5) + 5 * edge(60, 6)
-gully = 260 * edge(45, 8) + 110 * edge(13, 12) + 60 * edge(4.5, 14)
-back = 11500 + 1300 * edge(260, 7)
-far = back[None] + gully[None] * (1 - 0.35 * t) + t * 1100
-rise = top[None] * np.where(t < 0.6, 0.55 * (t / 0.6) ** 1.6, 0.55 + 0.45 * np.clip((t - 0.6) / 0.12, 0, 1)) + 1.5 * edge(2.2, 15)[None] * t
-scarp = desert.sheet("scarp", q[None] * far, far, rise - (far / 1000) ** 2 * 0.067 - 3, [])
-p = desert.Paint("scarp")
-p.put(p.mix(0.5, p.shade(p.scan("marble_cliff_01", "diff", 260, 0.3, True), 0.5, 0.35, 1.3), (0.66, 0.56, 0.44)), p.body.inputs["Base Color"])
+# the true edge of the Farafra depression, eight to fifteen kilometres to the north (NASA SRTM), two hundred metres high
+measured = desert.Land("chalk-desert", 650400, 3012400, 5)
+ridge, across = np.meshgrid(np.concatenate([np.linspace(4200, 18000, int(1500 * fine)), np.linspace(18050, 38000, int(160 * fine))]), np.linspace(-1, 1, int(1900 * fine)), indexing="ij")
+fx = across * ridge * SPREAD * 1.04
+stands = measured.at(fx, ridge)
+steep = np.clip(measured.slope(fx, ridge, 60) / 14, 0, 1)
+stands = stands - np.percentile(stands[ridge < 6500], 60) - 2
+# thirty metres apart is too coarse for a cliff: gullies and buttresses down its face
+gully = lambda m, k: take(slow, m, fx, ridge * 0.35, k)
+stands = stands + steep * (16 * gully(26, 90) + 9 * gully(9, 400)) + 1.5 * gully(20, 10)
+cliff = desert.sheet("the depression's edge", fx, ridge, stands - (np.hypot(fx, ridge) / 1000) ** 2 * 0.067, [("steep", steep)])
+p = desert.Paint("edge")
+rock = p.mix(0.55, p.shade(p.scan("marble_cliff_01", "diff", 170, 0.3, True), 0.5, 0.35, 1.3), (0.64, 0.54, 0.42))
+p.put(p.mix(p.number("steep"), p.mix(0.5, (0.66, 0.53, 0.39), rock), rock), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 1.0
-scarp.data.materials.append(p.m)
+cliff.data.materials.append(p.m)
 
 cell = lambda far: max(0.030, far * (0.00055 if width > 2000 else 0.0009 if width > 1200 else 0.0012))
 for tx, ty, kind, seed, tall, turn in STAND:
@@ -120,10 +122,10 @@ for tx, ty, kind, seed, tall, turn in STAND:
     kit.bpy.context.scene.collection.objects.link(o)
 KINDS = ["mushroom", "lump", "tent", "column", "table", "lump", "mushroom", "leaning", "tent", "table", "lump", "mushroom", "column", "lump", "table", "tent", "lump", "mushroom"]
 sorts = [chalky.rock(k, 100 + i, 8.0, 0.11, base=i % 3) for i, k in enumerate(KINDS)]
-n = 7500
-ty = np.sqrt(r.uniform(290**2, 6500**2, n))
+n = 15000
+ty = np.sqrt(r.uniform(290**2, 5200**2, n))
 tx = r.uniform(-1, 1, n) * ty * SPREAD
-crowd = np.clip(0.9 * take(slow, 21, tx, ty) - 0.05, 0.015, 1) * np.clip(ty / 1500, 0.35, 1)
+crowd = np.clip(0.9 * take(slow, 21, tx, ty) - 0.02, 0.03, 1) * np.clip(ty / 1500, 0.35, 1)
 away = np.min(np.hypot(tx[:, None] - [s[0] for s in STAND], ty[:, None] - [s[1] for s in STAND]), 1)
 ok = (r.uniform(size=n) < crowd) & (away > 26)
 size = 0.25 + 1.7 * r.uniform(size=n) ** 2.4 + np.where(r.uniform(size=n) < 0.05, r.uniform(0.8, 2.2, n), 0) * np.clip(ty / 2500, 0, 1)
@@ -135,8 +137,8 @@ blocks = [chalky.rock("lump", 200 + k, 1.0, 0.02, base=3 * k) for k in range(3)]
 clods = [desert.clod(50 + k, white, 0.5 + 0.08 * (k % 4)) for k in range(9)]
 feet = np.array([[s[0], s[1]] for s in STAND], float)
 for (tx, ty), s in zip(feet, STAND):
-    desert.feet(f"blocks {s[3]}", blocks + clods, [(tx, ty)], land, 26, 0.32 * s[4], 0.25, 0.17 * s[4], 0.22 * s[4], seed=s[3], lean=0.5)
-    desert.feet(f"rubble {s[3]}", clods, [(tx, ty)], land, 420, 0.40 * s[4], 0.04, 0.42, 0.18 * s[4], seed=s[3] + 1, lean=0.6)
+    desert.feet(f"blocks {s[3]}", blocks + clods, [(tx, ty)], land, 34, 0.34 * s[4], 0.3, 0.20 * s[4], 0.20 * s[4], seed=s[3], lean=0.5)
+    desert.feet(f"rubble {s[3]}", clods, [(tx, ty)], land, 900, 0.36 * s[4], 0.04, 0.60, 0.16 * s[4], seed=s[3] + 1, lean=0.6)
 bare = lambda x, y: np.clip(3 * (land.chalk(x, y) - land.level(x, y)) + 0.1, 0, 1)
 desert.strew("crumbs", clods, land, 420, 26, 220, SPREAD, 0.03, 0.36, 4.0, 0.2, where=bare, seed=1, lean=0.5)
 desert.strew("loose blocks", blocks + clods, land, 1.1, 30, 900, SPREAD, 0.3, 1.5, 4.0, 0.25, where=lambda x, y: np.clip(0.3 + 0.6 * take(slow, 1.9, x, y, 700), 0, 1), seed=2, lean=0.35)
@@ -147,7 +149,7 @@ desert.strew("iron stones", [desert.clod(20 + k, dark.m, 0.8) for k in range(4)]
 meadow = importlib.import_module("meadows-kit")
 if light == "night":
     left, high = 118, 1.3
-    meadow.photographed("evening_road_01_puresky", left, high, 2.7, (1, 0.54, 0.33), 0.42, face=float(os.environ.get("FACE", ".97")), shown=0.9, angle=0.6)
+    meadow.photographed("evening_road_01_puresky", left, high, 4.6, (1, 0.50, 0.27), 0.42, face=float(os.environ.get("FACE", ".97")), shown=0.9, angle=0.6)
     # opposite the sunset: the photograph's white clouds have caught the rose of the last light, the open sky is a deeper blue
     world = kit.bpy.context.scene.world
     p, back = desert.Paint("", world), world.node_tree.nodes["Background"]
@@ -155,17 +157,17 @@ if light == "night":
     red, _, blue = p.node("SeparateColor", seen).outputs
     p.put(p.mix(1.0, seen, p.ramp(p.sum("DIVIDE", red, blue), (0.50, (0.70, 0.84, 1.10)), (0.72, (1.02, 0.84, 1.00)), (0.95, (1.30, 0.86, 0.86))), "MULTIPLY"), back.inputs[0])
     # what falls into the shade comes from the whole blue dome overhead, not from those clouds
-    shown = p.mix(p.node("LightPath").outputs[0], p.mix(1.0, seen, (0.66, 0.90, 1.28), "MULTIPLY"), back.inputs[0].links[0].from_socket)
+    shown = p.mix(p.node("LightPath").outputs[0], p.mix(1.0, seen, (0.90, 0.94, 1.06), "MULTIPLY"), back.inputs[0].links[0].from_socket)
     p.put(shown, back.inputs[0])
     # the ground has lost the sun: the low land behind us throws its shadow up to the shoulders of the rocks
     a = math.radians(left)
     way, side = np.array([-math.sin(a), math.cos(a)]), np.array([math.cos(a), math.sin(a)])
     u = np.linspace(-4500, 4500, 400)
-    crest = 6.0 + 700 * math.tan(math.radians(high)) + 0.8 * np.interp(u, np.linspace(-4500, 4500, 90), desert.soft((90,), 1.0, 4))
+    crest = 5.0 + 700 * math.tan(math.radians(high)) + 0.8 * np.interp(u, np.linspace(-4500, 4500, 90), desert.soft((90,), 1.0, 4))
     foot = way * 700 + side * u[:, None]
     wall = desert.sheet("behind us", np.stack([foot[:, 0]] * 2), np.stack([foot[:, 1]] * 2), np.stack([crest * 0 - 40, crest]), [])
     wall.visible_camera = wall.visible_diffuse = False
 else:
-    meadow.photographed(os.environ.get("SKY", "rocky_ridge_puresky"), 72, 17, 7.5, (1, 0.86, 0.70), 0.52, face=float(os.environ.get("FACE", ".79")), shown=1.0, angle=0.5)
+    meadow.photographed(os.environ.get("SKY", "rocky_ridge_puresky"), 78, 16, 7.5, (1, 0.86, 0.70), 0.52, face=float(os.environ.get("FACE", ".80")), shown=1.0, angle=0.5)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=False)
