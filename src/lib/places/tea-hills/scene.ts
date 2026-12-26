@@ -40,7 +40,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   light = mix(light, mix(vec3(lum), light, .88), uLight);
   float near = min(far, 6800.); // the farthest hill
-  light *= mix(1., mix(.42, 1., cloudShade(dir, near, 2300.)), uLight);
+  light *= mix(1., mix(.42, 1., cloudShade(dir + vec3(2.4, 4.7, 0.) * 2300. / near, near, 2300.)), uLight);
   light = airlight(light, dir, near, mix(26000., 34000., uLight), air);
   return mix(light, milk, min(lying(at, dir), .95));
 }
