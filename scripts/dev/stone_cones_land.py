@@ -210,9 +210,9 @@ def stretched(z, lines, u, eye, rows, cols, ease=2.2):
     down = np.gradient(z, axis=0) / np.gradient(lines)[:, None]
     seen = np.arctan2(z - eye, lines[:, None])
     turn = np.maximum(np.gradient(seen, axis=0) / np.gradient(np.log(lines))[:, None], 0)
-    hidden = seen < np.maximum.accumulate(seen, 0) - 0.0015
-    weight = 0.12 + ease * turn + 0.05 * np.minimum(np.abs(down), 3)
-    weight = np.where(hidden, 0.06, weight)
+    hidden = seen < np.maximum.accumulate(seen, 0) - 0.010
+    weight = 0.12 + ease * turn + 0.32 * np.minimum(np.abs(down), 4)  # a face that falls away is seen from the side at its edge: too few points there, and it goes down in steps
+    weight = np.where(hidden, 0.40 * weight, weight)
     k = z.shape[1] / 1500
     weight = gaussian_filter(weight, (2.5 * k, 7 * k))
     total = np.cumsum(weight * np.gradient(np.log(lines))[:, None], 0)

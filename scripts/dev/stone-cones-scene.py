@@ -137,7 +137,7 @@ print("land ready", round(time.time() - begun), "s", flush=True)
 
 # ---- as the camera sees it
 z = z + (gaussian_filter(z, 0.85) - z) * smooth(0.8, 1.8, np.hypot(np.gradient(z, axis=0) / np.gradient(Y, axis=0), np.gradient(z, axis=1) / np.gradient(X, axis=1)))  # no saw teeth where a face steps from one line of sight to the next
-at = tuff.stretched(z, lines, u, EYE, int(5200 * fine), int(2300 * fine))
+at = tuff.stretched(z, lines, u, EYE, int(6600 * fine), int(2300 * fine))
 rd = lambda f, o=1: tuff.read(np.asarray(f, "f4"), at, o)  # noqa: E731
 x, y, zz = rd(X), rd(Y), rd(z)
 smoothed = gaussian_filter(z, 1.2 * fine + 0.4)
@@ -284,6 +284,8 @@ def planted(name, kinds, a, b, size, tones, wide=(0.8, 1.25), sink=0.03, lean=0.
         k = b * part > NEAR
         ok &= ~k | (EYE + (high + size * tall - EYE) * part > stands_at(a * part, np.maximum(b * part, NEAR)) - 0.5)
     a, b, size, tones, high = a[ok], b[ok], size[ok], tones[ok], high[ok]
+    for way_, off_, from_, to_ in ((0.0936, 0.007, 410, 760), (0.1842, 0.005, 330, 520)):  # these stood just behind a tip and seemed to grow on it
+        size = np.where((np.abs(a / b - way_) < off_) & (b > from_) & (b < to_), 0.01, size)
     print(name, len(a), flush=True)
     if not len(a):
         return
