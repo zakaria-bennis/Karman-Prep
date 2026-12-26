@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { ExamResult } from "@/lib/exams/result";
 import { readNotes, userIdOf } from "@/lib/student-memory/store";
+import { currentSkillId } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import { loadPlanAnswers } from "@/lib/study-plan/answers";
 import { classFindings, findingsOf, type ClassFinding, type Findings } from "./findings";
@@ -13,6 +14,16 @@ import { classFindings, findingsOf, type ClassFinding, type Findings } from "./f
 const LOOK_BACK = 45 * 86_400_000;
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
+
+/** Saved levels by skill; a level saved under a skill that has ended counts for the one that carries on for it. */
+function savedLevels(rows: readonly { skill_id: string; level: number }[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    const id = currentSkillId(r.skill_id);
+    out[id] = Math.max(r.level, out[id] ?? 0);
+  }
+  return out;
+}
 
 /** Null when the answers could not be read: the page opens and says so. */
 export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise<Findings | null> {
@@ -38,13 +49,10 @@ export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise
     const cost = (exam.data as { result: ExamResult | null } | null)?.result?.reinforce;
     return findingsOf({
       answers: read.answers,
-      levels: Object.fromEntries(
-        ((levels.data ?? []) as { skill_id: string; level: number }[]).map((l) => [
-          l.skill_id,
-          l.level,
-        ])
-      ),
-      cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, r.points])) : undefined,
+      levels: savedLevels((levels.data ?? []) as { skill_id: string; level: number }[]),
+      cost: cost
+        ? Object.fromEntries(cost.map((r) => [currentSkillId(r.skillId), r.points]))
+        : undefined,
       notes,
       today: dayKey(nowMs),
     });

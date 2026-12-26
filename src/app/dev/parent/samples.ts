@@ -104,8 +104,8 @@ const task = (
 function dayOf(done: number): DayView {
   const tasks = [
     task("daily", "Daily 10", "10 questions", "todo", "daily", "mixed"),
-    task("lesson", "Circle theorems", "Lesson", "todo", "lesson"),
-    task("set", "Circle theorems", "8 questions", "todo"),
+    task("lesson", "Circles and radians", "Lesson", "todo", "lesson"),
+    task("set", "Circles and radians", "8 questions", "todo"),
     task("cards", "Transitions", "20 flashcards", "todo", "cards", "rw"),
     task("challenge", "Challenge", "2 questions", "todo", "challenge", "mixed"),
   ].map((t, i) => (i < done ? { ...t, state: "done" as const } : t));
@@ -223,7 +223,7 @@ function childOf(key: SampleCase): ChildView {
     proficient:
       student.log?.map((_, i, all) => (never ? 0 : Math.round((i / all.length) * 9))) ?? [],
     working: [
-      { name: "Circle theorems", means: "Angles, arcs and lengths in a circle" },
+      { name: "Circles and radians", means: "Angles, arcs and lengths in a circle" },
       { name: "Transitions", means: "The word that joins two ideas" },
     ],
     exam: { due: addDayKey(today, 3), number: 2 },

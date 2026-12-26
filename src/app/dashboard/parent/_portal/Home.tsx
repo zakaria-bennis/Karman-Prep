@@ -27,6 +27,7 @@ import { inDays, nextUp, type Upcoming } from "./nextUp";
 import { StudyTime } from "./StudyTime";
 import { TodayCard } from "./TodayCard";
 import styles from "./styles";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const CHEVRON = (
   <svg className={cells.chev} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -92,7 +93,7 @@ function Figures() {
         <span className={cells.name}>Skills Proficient</span>
         <span className={cells.value}>
           {proficient}
-          <small>of 72</small>
+          <small>of {SKILLS72.length}</small>
         </span>
         <span className={cells.tick} data-way={lately ? "up" : "flat"}>
           {lately ? `+${lately} this week` : ""}

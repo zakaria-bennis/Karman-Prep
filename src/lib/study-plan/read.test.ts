@@ -42,7 +42,9 @@ describe("what a skill could still give", () => {
   it("is more the more it is missed, and the more the SAT asks it", () => {
     expect(now(many(8, false))[ID].gain).toBeGreaterThan(now(many(8, true))[ID].gain * 2);
     const none = now([]);
-    expect(none["rw-precise-word-choice"].gain).toBeGreaterThan(none["rw-lists-and-series"].gain);
+    expect(none["rw-precise-word-choice"].gain).toBeGreaterThan(
+      none["rw-transition-placement"].gain
+    );
   });
   it("puts first the simpler skill that several weak ones lean on", () => {
     const miss = (id: string) => many(6, false).map((x) => ({ ...x, skillId: id }));
@@ -80,7 +82,7 @@ it("calls a student strong by the section, or by a goal under 1350", () => {
   expect(isStrong(null, null, null)).toBe(false);
 });
 
-describe("the map of the 72 skills", () => {
+describe("the map of the skills", () => {
   it("names real skills of one section and never goes round in a circle", () => {
     const climb = (id: string, path: string[]): void => {
       expect(path).not.toContain(id);

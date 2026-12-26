@@ -1,5 +1,5 @@
 // The student as the plan's engine needs them, from what the portal already holds. Pure, so it is tested.
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { currentSkillId, SKILLS72 } from "@/lib/skills/ids72";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import type { StudyChoice } from "@/lib/portal/study-choice";
 import type { OpeningDay, Student } from "./engine";
@@ -128,7 +128,7 @@ export function studentOf(input: {
     ),
     cost:
       last && last.completed_at >= since
-        ? Object.fromEntries(last.reinforce.map((r) => [r.skillId, r.points]))
+        ? Object.fromEntries(last.reinforce.map((r) => [currentSkillId(r.skillId), r.points]))
         : undefined,
     noted: openNotes(input.notes ?? [], input.answers, input.today),
   });

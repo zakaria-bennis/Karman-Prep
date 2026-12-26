@@ -41,7 +41,7 @@ export function bridged72(
 ): Skill72 | null {
   const sub = subSkillOfQuestion(questionId, catalogSkillId);
   const readers = among.filter((s) => {
-    const subs = BRIDGE[s.name] ?? [];
+    const subs = BRIDGE[s.id] ?? [];
     return subs.includes(sub) || subs.includes(catalogSkillId);
   });
   if (!readers.length) return null;
@@ -195,7 +195,7 @@ export async function pool72(
     return filed(bank, byId, (item) => tags.get(item.id));
   }
   // no tags yet: the bridge, from whole catalog skills
-  const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.name] ?? []).map(catalogOf)));
+  const catalog = new Set(skills.flatMap((s) => (BRIDGE[s.id] ?? []).map(catalogOf)));
   const bank = await loadAdmittedBank([...catalog], maxDifficulty, practiceSet, undefined, options);
   const items: Item72[] = [];
   for (const item of bank.items) {

@@ -32,7 +32,7 @@ export const GRAMMAR: readonly GrammarLesson[] = [
     id: "grammar-3",
     name: "Commas after an opening clause",
     rules: ["g3-cannot", "g3-comma"],
-    quizSkill: "rw-linking-clauses",
+    quizSkill: "rw-essential-and-extra-details",
   },
   {
     id: "grammar-4",
@@ -89,10 +89,20 @@ export const GRAMMAR: readonly GrammarLesson[] = [
 
 /** The rules a grammar skill's own lesson teaches, in order. */
 export const RULES_OF: Readonly<Record<string, readonly string[]>> = {
-  "rw-sentence-boundaries": ["g1-two", "g2-alone", "g1-same", "g1-however", "g1-ask"],
-  "rw-linking-clauses": ["g2-join", "g2-half", "g3-cannot", "g3-comma"],
-  "rw-colons-and-dashes": ["g4-full", "g4-list", "g4-explain"],
+  "rw-sentence-boundaries": [
+    "g1-two",
+    "g2-alone",
+    "g2-join",
+    "g2-half",
+    "g1-same",
+    "g1-however",
+    "g1-ask",
+  ],
+  "rw-transition-placement": ["g7-link"],
+  "rw-colons-and-dashes": ["g4-full", "g4-list", "g4-explain", "g6-list", "g10-list", "g10-pair"],
   "rw-essential-and-extra-details": [
+    "g3-cannot",
+    "g3-comma",
     "g5-out",
     "g5-commas",
     "g5-dashes",
@@ -102,8 +112,7 @@ export const RULES_OF: Readonly<Record<string, readonly string[]>> = {
     "g6-needed",
     "g6-extra",
   ],
-  "rw-lists-and-series": ["g6-list", "g6-swap", "g10-list", "g10-pair"],
-  "rw-unneeded-punctuation": ["g6-of", "g6-verb", "g6-pair", "g6-that"],
+  "rw-unneeded-punctuation": ["g6-swap", "g6-of", "g6-verb", "g6-pair", "g6-that"],
   "rw-transitions-adding-on": ["g7-link", "g7-add"],
   "rw-transitions-contrast": ["g7-link", "g7-turn"],
   "rw-transitions-cause-and-sequence": ["g7-link", "g7-cause"],

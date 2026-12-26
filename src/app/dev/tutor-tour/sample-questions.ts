@@ -202,7 +202,7 @@ export const MISSED: readonly Missed[] = [
     },
   },
   {
-    skill: "Inferences: research findings",
+    skill: "Inferences: conclusions",
     day: 57,
     picked: 3,
     sample: {

@@ -1,5 +1,5 @@
 // Bank stream (2026-11-22): the two classifiers' guides. Same rules (prompts/skills72-rules.md), the
-// 72 skills listed in a different order, and different real example questions from the bank, so the
+// the skills listed in a different order, and different real example questions from the bank, so the
 // two passes stay independent. Examples come from the old sub-skill map (src/data/curriculum/
 // sub-skill-map.json) through the bridge, with a text check for skills that share a sub-skill.
 // Usage: node scripts/bank/build-skill-guides.mjs <backup-dir> <work-dir>
@@ -14,7 +14,7 @@ const skills = [
     /id: "([^"]+)",\s*section: "([^"]+)",\s*domain: "([^"]+)",\s*name: "([^"]+)",\s*tests: "([^"]+)"/g
   ),
 ].map((m) => ({ id: m[1], section: m[2], domain: m[3], name: m[4], tests: m[5] }));
-if (skills.length !== 72) throw new Error(`expected 72 skills, read ${skills.length}`);
+if (!skills.length) throw new Error("no skills read from the list");
 
 const bridgeSrc = readFileSync("src/lib/portal/skill-bridge.ts", "utf8");
 const map = JSON.parse(readFileSync("src/data/curriculum/sub-skill-map.json", "utf8"));
@@ -120,7 +120,7 @@ function guide(which) {
           ...skills.filter((s) => s.section === "Math"),
           ...skills.filter((s) => s.section !== "Math"),
         ];
-  const out = [rules, "", "## The 72 skills with a real example each", ""];
+  const out = [rules, "", `## The ${skills.length} skills with a real example each`, ""];
   for (const s of ordered) {
     const list = candidates(s);
     const pick = which === "A" ? list[0] : (list[Math.floor(list.length / 2)] ?? list[0]);

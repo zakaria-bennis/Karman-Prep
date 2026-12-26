@@ -192,8 +192,9 @@ describe("Reading and Writing order", () => {
   });
 
   it("logs a fallback to another type in the same block when a type is too thin", () => {
-    // One "writing for a goal" question, the type real Rhetorical synthesis blocks lean on most.
-    const thin = rwPool(3, { capType: { "rw-notes-writing-for-a-goal": 1 } });
+    // one question only of the type real Rhetorical synthesis blocks lean on most
+    const top = "rw-notes-similarities-and-differences";
+    const thin = rwPool(3, { capType: { [top]: 1 } });
     const found = Array.from(
       { length: 10 },
       (_, form) =>
@@ -208,7 +209,7 @@ describe("Reading and Writing order", () => {
     const rs = found.fallbacks.filter((f) => f.block === "rhetorical_synthesis");
     expect(rs.length).toBeGreaterThan(0);
     for (const f of rs) {
-      expect(f.type).toBe("rw-notes-writing-for-a-goal");
+      expect(f.type).toBe(top);
       expect(f.from).toBe("rhetorical_synthesis");
     }
   });

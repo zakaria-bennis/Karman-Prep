@@ -449,10 +449,13 @@ const HISTORY: Session[] = [
     {
       notes:
         "We worked through linear equations from word problems. You set them up well once you name the unknown first. Slow down on the last step: two answers were lost to sign slips, not to method.",
-      covered: ["Linear equation word problems", "Linear equations in one variable"],
-      homework: ["Skill set: Equations from words", "Time trial: Solving linear equations"],
+      covered: ["Equation word problems", "Linear equations in one variable"],
+      homework: [
+        "Skill set: Equation word problems",
+        "Time trial: Linear equations in one variable",
+      ],
     },
-    ["Linear equation word problems"]
+    ["Equation word problems"]
   ),
   past(
     -11,
@@ -461,12 +464,11 @@ const HISTORY: Session[] = [
     {
       notes:
         "Went over full-length exam 2 together. Reading held steady. Most of the missed Math questions were in the second module, where pacing slipped after question 14. We practiced skipping and coming back.",
-      covered: [
-        "Slope and rate of change",
-        "Number of solutions to a linear equation",
-        "Transitions: contrast",
+      covered: ["Slope and rate of change", "Number of solutions: linear", "Transitions: contrast"],
+      homework: [
+        "Strategy quiz: Pacing the second module",
+        "Skill set: Number of solutions: linear",
       ],
-      homework: ["Strategy quiz: Pacing the second module", "Skill set: Number of solutions"],
     },
     ["Slope and rate of change"]
   ),
@@ -477,10 +479,10 @@ const HISTORY: Session[] = [
     {
       notes:
         "Punctuation day. Colons and dashes are now solid. Commas around extra details still need the read-it-without-it test every time.",
-      covered: ["Colons and dashes", "Nonessential elements"],
-      homework: ["Skill set: Essential and extra details"],
+      covered: ["Colons, dashes, and lists", "Nonessential elements"],
+      homework: ["Skill set: Nonessential elements"],
     },
-    ["Colons and dashes"]
+    ["Colons, dashes, and lists"]
   ),
   past(
     -25,

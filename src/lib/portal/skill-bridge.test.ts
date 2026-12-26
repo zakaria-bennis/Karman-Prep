@@ -1,21 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { SUB_SKILLS } from "@/lib/subskills/taxonomy";
-import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { BRIDGE, bridgedLevel, bridgedQuestions, toPortalLevel } from "./skill-bridge";
 
-const names = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 const ids = new Set(SUB_SKILLS.map((s) => s.id));
 
-describe("the bridge from sub-skills to the 72", () => {
-  it("covers each of the 72 and nothing else", () => {
-    expect(names).toHaveLength(72);
-    expect(Object.keys(BRIDGE).sort()).toEqual([...names].sort());
+describe("the bridge from sub-skills to the skills", () => {
+  it("covers each skill and nothing else", () => {
+    expect(Object.keys(BRIDGE).sort()).toEqual(SKILLS72.map((s) => s.id).sort());
   });
 
   it("names only sub-skills that exist", () => {
-    for (const [name, subs] of Object.entries(BRIDGE)) {
-      expect(subs.length, name).toBeGreaterThan(0);
-      for (const id of subs) expect(ids.has(id), `${name}: ${id}`).toBe(true);
+    for (const [skill, subs] of Object.entries(BRIDGE)) {
+      expect(subs.length, skill).toBeGreaterThan(0);
+      for (const id of subs) expect(ids.has(id), `${skill}: ${id}`).toBe(true);
     }
   });
 
@@ -31,14 +29,14 @@ describe("the bridge from sub-skills to the 72", () => {
   });
 
   it("averages the practiced sub-skills, rounding down", () => {
-    const tr = BRIDGE["Transitions: addition"];
-    expect(bridgedLevel("Transitions: addition", new Map())).toBe(0);
+    const tr = BRIDGE["rw-transitions-adding-on"];
+    expect(bridgedLevel("rw-transitions-adding-on", new Map())).toBe(0);
     // one practiced to Conquered, two untouched: Proficient on what was practiced
-    expect(bridgedLevel("Transitions: addition", new Map([[tr[0], 4]]))).toBe(3);
+    expect(bridgedLevel("rw-transitions-adding-on", new Map([[tr[0], 4]]))).toBe(3);
     // Conquered and New: (3 + 1) / 2 = 2, Understanding
     expect(
       bridgedLevel(
-        "Transitions: addition",
+        "rw-transitions-adding-on",
         new Map([
           [tr[0], 4],
           [tr[1], 1],
@@ -47,7 +45,7 @@ describe("the bridge from sub-skills to the 72", () => {
     ).toBe(2);
     // Understanding and Learning: (2 + 1) / 2 rounds down to 1
     expect(
-      bridgedLevel("Transitions: addition", {
+      bridgedLevel("rw-transitions-adding-on", {
         [tr[0]]: 3,
         [tr[2]]: 2,
       })
@@ -55,9 +53,9 @@ describe("the bridge from sub-skills to the 72", () => {
   });
 
   it("adds up the questions behind a skill", () => {
-    expect(bridgedQuestions("Percentages", () => 10)).toBe(20);
+    expect(bridgedQuestions("m-percentages", () => 10)).toBe(20);
     expect(bridgedQuestions("not a skill", () => 10)).toBe(0);
-    // Reading tables and Reading graphs share one sub-skill: half its questions each
-    expect(bridgedQuestions("Quantitative evidence: tables", () => 10)).toBe(5);
+    // the two table and graph skills share one sub-skill: half its questions each
+    expect(bridgedQuestions("rw-reading-tables", () => 10)).toBe(5);
   });
 });

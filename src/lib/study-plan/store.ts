@@ -19,7 +19,7 @@ import {
   type StoredDay,
 } from "./engine";
 import { readStudyChoice } from "@/lib/portal/study-choice";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { readNotes } from "@/lib/student-memory/store";
 import { loadPlanAnswers } from "./answers";
 import {
@@ -58,14 +58,15 @@ async function readRuns(db: SupabaseClient, clerkId: string, since: string): Pro
     .order("completed_at", { ascending: false })
     .limit(300);
   if (error) throw error;
+  const idOf = (id: string | null) => (id ? currentSkillId(id) : null);
   return ((data ?? []) as unknown as RunRow[]).map((r) => ({
     day: dayKey(r.completed_at),
     mode: r.mode,
-    skillId: r.skill ?? r.scope_skill,
+    skillId: idOf(r.skill ?? r.scope_skill),
     ...(r.trial && (r.skills ?? r.scope_skill)
       ? {
           trial: {
-            skills: r.skills ?? [r.scope_skill!],
+            skills: (r.skills ?? [r.scope_skill!]).map(currentSkillId),
             multiplier: r.trial.multiplier,
             held: r.trial.held,
           },
@@ -122,7 +123,16 @@ export async function loadStudyPlan(
     const startedOn = plan?.started_on ?? today;
     const all = ((daysRead.data ?? []) as StoredDay[])
       // the plan's first version gave Endless mode as a task; it is an extra now
-      .map((d) => ({ ...d, tasks: d.tasks.filter((t) => (t.type as string) !== "endless") }))
+      .map((d) => ({
+        ...d,
+        tasks: d.tasks
+          .filter((t) => (t.type as string) !== "endless")
+          .map((t) => ({
+            ...t,
+            skillId: currentSkillId(t.skillId),
+            ...(t.skills ? { skills: t.skills.map(currentSkillId) } : {}),
+          })),
+      }))
       .reverse();
     const stored = all.filter((d) => d.day >= since);
     const choice = readStudyChoice(input.prefs);

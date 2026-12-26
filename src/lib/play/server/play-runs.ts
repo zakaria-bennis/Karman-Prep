@@ -23,7 +23,7 @@ import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { aimed } from "@/lib/play/mastery";
-import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
+import { SKILLS72, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
 import { pool72, skills72Of } from "./pool72";
@@ -422,6 +422,12 @@ export async function startReview(
   );
 }
 
+/** An endless scope, and the same one under any skill that ended in it: a best run stays the best. */
+const scopesBefore = (scope: string): string[] => {
+  const [, id] = scope.match(/^endless:skill:(.+)$/) ?? [];
+  return id ? [id, ...endedInto(id)].map((x) => `endless:skill:${x}`) : [scope];
+};
+
 /** The best endless run before this one, on the same scope. */
 export async function bestEndless(clerkId: string, scope: string, runId: string): Promise<number> {
   return (await bestRunOn(clerkId, scope, runId)).run;
@@ -445,7 +451,7 @@ async function bestRunOn(
     .select("id, result, completed_at")
     .eq("student_id", clerkId)
     .eq("kind", "practice-set")
-    .eq("scope", scope)
+    .in("scope", scopesBefore(scope))
     .not("completed_at", "is", null)
     .limit(500)
     .then(

@@ -1,5 +1,5 @@
 /*
- * m-radians: radians, degrees and the unit circle. Item models after the bank's own questions:
+ * The radians half of m-circles: radians, degrees and the unit circle. Item models after the bank's own questions:
  * converting degrees to radians (kept exact, as k pi) and radians to degrees, sums and
  * multiples of angles given in radians, arc length s = r theta and sector area (1/2) r^2 theta
  * with theta in radians, and exact sine, cosine and tangent at special angles anywhere on the
@@ -12,7 +12,7 @@ import { m, n, num, sym } from "../core/tex";
 import type { Answer, Draft, Slip, Template } from "../core/types";
 import { deg, exactSinCos, exactTan, near, ratSlip, symAnswer, symSlip } from "./_geo2-common";
 
-const SKILL = "m-radians";
+const SKILL = "m-circles";
 const piFrac = (q: Frac) => sym(S.pi(q));
 /** A value divided by pi (a slip from turning the conversion upside down). */
 function overPi(q: Frac, why: string): Slip {

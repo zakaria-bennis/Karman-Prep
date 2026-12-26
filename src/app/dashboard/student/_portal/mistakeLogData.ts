@@ -158,7 +158,7 @@ export type Session = {
   score?: number;
 };
 
-/** A real sitting as the server sends it: plain data, each answer filed under one of the 72 by name. */
+/** A real sitting as the server sends it: plain data, each answer filed under its skill by name. */
 export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
   asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number"> & {
     skill: string;
@@ -180,17 +180,24 @@ export function fromReal(
     : everySkill;
   const byName = new Map(found.map((f) => [f.skill.name, f]));
   return sittings.map((s) => {
-    const asked = s.asked.map(
-      ({ skill, ...q }, i): Asked => ({
-        ...q,
-        number: i + 1,
-        day: s.day,
-        mode: s.mode,
-        session: s.id,
-        sessionName: s.name,
-        found: byName.get(skill) ?? found[0],
-      })
-    );
+    // an answer whose skill this page's list does not hold (a page open since before the list changed)
+    // is left out, never filed under some other skill
+    const asked = s.asked.flatMap(({ skill, ...q }, i): Asked[] => {
+      const place = byName.get(skill);
+      return place
+        ? [
+            {
+              ...q,
+              number: i + 1,
+              day: s.day,
+              mode: s.mode,
+              session: s.id,
+              sessionName: s.name,
+              found: place,
+            },
+          ]
+        : [];
+    });
     return {
       ...s,
       asked,

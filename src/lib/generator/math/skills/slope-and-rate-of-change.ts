@@ -276,7 +276,7 @@ const CONTEXTS: Ctx[] = [
 
 export const interpret: Template = {
   id: "slope.interpret",
-  skill: SKILL,
+  skill: "m-meaning-linear",
   label: "Say what the slope, the starting value or a point means in context",
   difficulty: [1, 4],
   formats: ["mc"],
@@ -445,7 +445,7 @@ const SLOPES = [
 
 export const lineThroughPoint: Template = {
   id: "slope.line-through-point",
-  skill: SKILL,
+  skill: "m-writing-lines",
   label: "Write the line with a given slope through a given point",
   difficulty: [1, 5],
   formats: ["mc"],

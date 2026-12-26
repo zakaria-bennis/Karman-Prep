@@ -21,8 +21,10 @@
 //   Not settled, and made up here: every price and amount, and every character's name (but
 //   Karman), story and challenge (he asked for a draft of those; a challenge suits its character
 //   where it can, as he asked: the owl reads, the hedgehog counts, the squirrel saves coins).
+import { SKILLS72 } from "@/lib/skills/ids72";
 import type { FaceKind } from "./characters";
 import type { PassKind } from "./RewardsPassIcon";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 // 100,000 while he tests the page (his ask, 2026-11-16); a real student starts at none.
 export const COINS = 100000;
@@ -253,9 +255,9 @@ export const CHARACTERS: Character[] = [
     name: "Saffron",
     kind: "Red panda",
     story: "Calm at the very top of the tree.",
-    challenge: "Bring all 72 skills to Proficient",
+    challenge: `Bring all ${SKILLS72.length} skills to Proficient`,
     done: 25,
-    of: 72,
+    of: SKILLS72.length,
     face: "redpanda",
     mystery: true,
   },

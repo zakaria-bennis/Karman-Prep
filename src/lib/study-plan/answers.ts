@@ -13,7 +13,7 @@ import {
 import { expectedSeconds } from "@/lib/exams/pacing";
 import { paceNorms } from "@/lib/exams/store";
 import { skills72Of } from "@/lib/play/server/pool72";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import type { ExamPath } from "@/lib/quiz/signals";
 import type { Path, PlanAnswer } from "@/lib/student-profile/evidence";
@@ -263,8 +263,10 @@ export async function loadPlanAnswers(
   // a new question like one they missed, answered alone: the plainest sign of whether it is mended. It
   // keeps no time, so it is taken as an ordinary one. Without the table there are none
   for (const r of (remixes.data ?? []) as unknown as RemixRow[]) {
-    const skillId = (Array.isArray(r.question_remixes) ? r.question_remixes[0] : r.question_remixes)
-      ?.skill72;
+    const skillId = currentSkillId(
+      (Array.isArray(r.question_remixes) ? r.question_remixes[0] : r.question_remixes)?.skill72 ??
+        ""
+    );
     if (!skillId || !skill72(skillId)) continue;
     const expected = expectedSeconds(skillId, MIDDLE, norms);
     kept.push({

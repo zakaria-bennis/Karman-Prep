@@ -1,6 +1,6 @@
 // The tutor's Assign screen as plain data (founder, 2026-12-19): the whole class or one student from
 // the list, their weak spots, and the exam to take next. Pure; read on the server by assign.ts.
-import { SKILLS72, isSkill72Id, skill72 } from "@/lib/skills/ids72";
+import { SKILLS72, currentSkillId, isSkill72Id, skill72 } from "@/lib/skills/ids72";
 
 /** A skill offered as homework: one of the 72. */
 export interface AssignSkill {
@@ -66,7 +66,7 @@ export function weakSpots(input: {
   max?: number;
 }): AssignSkill[] {
   const ids: string[] = [];
-  for (const r of input.reinforce) if (isSkill72Id(r.skillId)) ids.push(r.skillId);
+  for (const r of input.reinforce) if (isSkill72Id(r.skillId)) ids.push(currentSkillId(r.skillId));
   for (const w of input.weakest) {
     const found = SKILLS72.find((s) => s.name === w.skill);
     if (found) ids.push(found.id);

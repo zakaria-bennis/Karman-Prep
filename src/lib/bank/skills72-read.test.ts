@@ -137,7 +137,7 @@ describe("72-skill counts read", () => {
     });
     expect(from).toHaveBeenCalledWith("skill72_reachable_counts");
     expect(select).toHaveBeenCalledWith("skill_id, cells");
-    expect(counts?.get("Circle theorems")).toBe(10);
+    expect(counts?.get("Circles and radians")).toBe(10);
     // read, but nothing in the Practice set: missing from the map, not a failure
     expect(counts?.has("Central ideas")).toBe(false);
   });
@@ -157,14 +157,14 @@ describe("Library question count", () => {
 
   it("shows the reachable count when the read worked", () => {
     expect(
-      libraryQuestionCount(new Map([["Circle theorems", 10]]), "Circle theorems", fallback)
+      libraryQuestionCount(new Map([["Circles and radians", 10]]), "Circles and radians", fallback)
     ).toBe(10);
   });
 
   it("shows 0, not the old static count, when the read worked and nothing is reachable", () => {
     fallback.mockClear();
     expect(
-      libraryQuestionCount(new Map([["Circle theorems", 10]]), "Central ideas", fallback)
+      libraryQuestionCount(new Map([["Circles and radians", 10]]), "Central ideas", fallback)
     ).toBe(0);
     expect(fallback).not.toHaveBeenCalled();
   });

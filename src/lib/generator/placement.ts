@@ -24,8 +24,8 @@ export interface Placement {
 export function placementFor(skill72Id: string): Placement {
   const skill = skill72(skill72Id);
   if (!skill) throw new Error(`unknown 72-skill id ${skill72Id}`);
-  const first = BRIDGE[skill.name]?.[0];
-  if (!first) throw new Error(`no bridge entry for ${skill.name}`);
+  const first = BRIDGE[skill.id]?.[0];
+  if (!first) throw new Error(`no bridge entry for ${skill.id}`);
   const catalogId = first.split("--")[0];
   const catalog = CATALOG_SKILLS.find((c) => c.id === catalogId);
   if (!catalog) throw new Error(`bridge names unknown catalog skill ${catalogId}`);

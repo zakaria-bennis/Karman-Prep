@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { untypedAdmin } from "@/lib/school/db";
-import { isSkill72Id } from "@/lib/skills/ids72";
+import { currentSkillId, isSkill72Id } from "@/lib/skills/ids72";
 import { finishPlanTask } from "@/lib/study-plan/finish";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { isGrammarId } from "./grammar";
@@ -13,7 +13,10 @@ import { keepLessonProgress } from "./progress";
 const partId = z.string().regex(/^[a-z0-9-]{1,60}$/);
 const input = z
   .object({
-    lesson: z.string().refine((id) => isSkill72Id(id) || isGrammarId(id)),
+    lesson: z
+      .string()
+      .refine((id) => isSkill72Id(id) || isGrammarId(id))
+      .transform(currentSkillId),
     place: z
       .string()
       .regex(/^[a-z0-9-]{1,60}:\d{1,3}$/)

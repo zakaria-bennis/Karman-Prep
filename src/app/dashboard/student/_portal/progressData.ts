@@ -5,6 +5,7 @@
 import { centralDay } from "@/lib/dates/test-day";
 import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import type { RealSitting } from "./mistakeLogData";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 export const DAY = 86_400_000;
 
@@ -236,7 +237,7 @@ export type DayLog = {
   sets: number;
   fives: number;
   challenge: boolean;
-  /** How many of the 72 skills were Proficient at the end of the day (a real student's log). */
+  /** How many skills were Proficient at the end of the day (a real student's log). */
   proficient?: number;
 };
 
@@ -285,8 +286,9 @@ export function activity(student: Student): DayLog[] {
   return logs;
 }
 
-/** How many skills were Proficient by a given day (stand-in), out of 72. */
-export const SKILLS = 72;
+/** How many skills there are, for a count of the Proficient ones. */
+export const SKILLS = SKILLS72.length;
+/** How many were Proficient by a given day (stand-in). */
 const proficientBy = (day: number) => Math.min(SKILLS, Math.floor(Math.max(0, day) * 0.4));
 
 /** How many skills were Proficient at the end of a day: from the log when it says, else stand-in. */

@@ -96,7 +96,7 @@ export function memoryBank(
   let n = 0;
   for (const skill of CATALOG_SKILLS) {
     const readers = SKILLS72.filter((s) =>
-      (BRIDGE[s.name] ?? []).some((sub) => sub.split("--")[0] === skill.id)
+      (BRIDGE[s.id] ?? []).some((sub) => sub.split("--")[0] === skill.id)
     );
     for (let i = 0; i < perSkill + generatedPerSkill; i++) {
       const generated = i >= perSkill;

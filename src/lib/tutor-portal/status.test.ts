@@ -172,8 +172,8 @@ describe("draftStatus", () => {
 });
 
 describe("methods", () => {
-  it("has a way of teaching every one of the 72 skills, each reading after its name", () => {
-    expect(Object.keys(METHODS).sort()).toEqual(SKILLS72.map((s) => s.name).sort());
+  it("has a way of teaching every skill, each reading after its name", () => {
+    expect(Object.keys(METHODS).sort()).toEqual(SKILLS72.map((s) => s.id).sort());
     for (const how of Object.values(METHODS)) expect(how).toMatch(/^[a-z][^.]*[^.\s]$|\d\.\d/);
   });
   it("writes a skill's name the way it stands in a sentence", () => {
@@ -184,7 +184,7 @@ describe("methods", () => {
 });
 
 describe("skillsNamed", () => {
-  it("finds the 72 skills a transcript names, in order", () => {
+  it("finds the skills a transcript names, in order", () => {
     expect(
       skillsNamed("ok so today verb tense first, then we did some probability. Verb tense again")
     ).toEqual(["Verb tense", "Probability"]);

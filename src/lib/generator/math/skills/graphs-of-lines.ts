@@ -33,7 +33,7 @@ const br = (v: Frac) => `(${num(v)})`;
 
 export const equationFromGraph: Template = {
   id: "gl.equation-from-graph",
-  skill: SKILL,
+  skill: "m-writing-lines",
   label: "Choose the equation of a graphed line",
   difficulty: [2, 4],
   formats: ["mc"],

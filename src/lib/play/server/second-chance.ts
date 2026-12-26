@@ -19,6 +19,7 @@ import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult, RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
 import { coinsFor, withMultiplier } from "@/lib/coins/earn";
+import { currentSkillId } from "@/lib/skills/ids72";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { setAnswersOf, setMove } from "../mastery";
 import type { Level72 } from "../types";
@@ -128,7 +129,7 @@ async function applyRescue(
   const { coins: runCoins, level, rescued } = run.result.play!;
   if (!level || rescued === questionId) return null;
   const clerkId = run.studentId;
-  const skillId = run.form.play!.skillId!;
+  const skillId = currentSkillId(run.form.play!.skillId!);
   const rows = [...responses].sort((a, b) => a.ordinal - b.ordinal);
   const move = setMove(level.from, setAnswersOf(rows, questionId), true, run.form.play!.aim);
   let coins: ChanceCoins = null;

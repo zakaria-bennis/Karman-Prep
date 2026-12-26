@@ -24,7 +24,7 @@ import {
   trialTimeIsUp,
 } from "@/lib/assembler/time-trial-run";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SKILLS72 } from "@/lib/skills/ids72";
+import { currentSkillId, SKILLS72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import {
@@ -79,7 +79,9 @@ async function finishedSkillTrials(clerkId: string) {
     .limit(200);
   if (error) throw new Error("Saved run could not be loaded");
   return ((data ?? []) as { scope: string; trial: TrialRoundResult | null }[]).flatMap((r) =>
-    r.trial ? [{ skillIds: r.scope.split(":")[2].split("+"), trial: r.trial }] : []
+    r.trial
+      ? [{ skillIds: r.scope.split(":")[2].split("+").map(currentSkillId), trial: r.trial }]
+      : []
   );
 }
 

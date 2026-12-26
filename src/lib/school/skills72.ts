@@ -14,27 +14,22 @@ import type { SkillLevel } from "@/components/portal/skill-levels";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { BRIDGE, type PortalLevel } from "@/lib/portal/skill-bridge";
 import { level72, type Saved72 } from "@/lib/skills/level72";
-import { SKILLS72, isSkill72Id, type Section72 } from "@/lib/skills/ids72";
+import { SKILLS72, currentSkillId, isSkill72Id, type Section72 } from "@/lib/skills/ids72";
 
 /** The prefix the student portal's skill sets store as their scope (src/lib/play/server). */
 const SET72 = "set72:";
 
-const ID_OF_NAME = new Map(SKILLS72.map((s) => [s.name, s.id]));
-
 /**
- * Every one of the 72 a practice id stands for: one of the 72 itself (or its skill set's scope),
- * an old sub-skill (each of the 72 that reads it), or an old catalog skill (each of the 72 that
- * reads one of its sub-skills). Empty for anything else.
+ * Every skill a practice id stands for: a skill itself (or its skill set's scope; an ended one is the
+ * skill that carries on for it), an old sub-skill (each skill that reads it), or an old catalog skill
+ * (each skill that reads one of its sub-skills). Empty for anything else.
  */
 export function skills72Of(raw: string): string[] {
   const id = raw.startsWith(SET72) ? raw.slice(SET72.length) : raw;
-  if (isSkill72Id(id)) return [id];
+  if (isSkill72Id(id)) return [currentSkillId(id)];
   const out: string[] = [];
-  for (const [name, subs] of Object.entries(BRIDGE)) {
-    const reads = subs.some((s) => s === id || s.split("--")[0] === id);
-    const skillId = ID_OF_NAME.get(name);
-    if (reads && skillId && !out.includes(skillId)) out.push(skillId);
-  }
+  for (const [skillId, subs] of Object.entries(BRIDGE))
+    if (subs.some((s) => s === id || s.split("--")[0] === id)) out.push(skillId);
   return out;
 }
 

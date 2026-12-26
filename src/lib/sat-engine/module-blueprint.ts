@@ -37,6 +37,11 @@
  *   4 to 7 in the 11 near-complete ones; they appear all through the module, more often near the end
  *   (about 20% of the first questions, 40% of the last).
  *
+ * - Each skill's share of its block was measured again on 2026-12-25, after every original was sorted into
+ *   today's skills: the 6,124 Reading and Writing originals that keep the module they came from. The same
+ *   count on the skills of before gives the shares measured on 2026-12-05 to within 2 points, so only the
+ *   sorting changed them. Block sizes and their order were not measured again.
+ *
  * College Board cross-check (satsuite.collegeboard.org, "Question Distribution" tables, read
  * 2026-12-05): 27 Reading and Writing questions a module (25 scored, 2 trial) and 22 Math (20 and 2),
  * as here. Its Reading and Writing shares put about 7.6 Craft and Structure, 7.0 Information and
@@ -51,6 +56,7 @@
  */
 import type { ModuleKind } from "./blueprint";
 import type { EngineItem, Section } from "./params";
+import { currentSkillId } from "@/lib/skills/ids72";
 
 export type CountRange = { min: number; typical: number; max: number };
 
@@ -58,7 +64,7 @@ export type BlockSpec = CountRange & {
   id: string;
   /** Plain name, for reports. */
   label: string;
-  /** Skills among the 72 in this block, with their measured share of the block, listed in the order
+  /** The skills in this block, with their measured share of the block, listed in the order
    *  they lean on real exams (used only to break ties between questions of the same rating; the
    *  conventions types mix freely and are listed by share). A question tagged with one of these
    *  belongs here first. */
@@ -79,18 +85,17 @@ export type ModuleSpec = {
 };
 
 const SEC_TYPES = [
-  { id: "rw-verb-forms", share: 0.176 },
-  { id: "rw-sentence-boundaries", share: 0.165 },
-  { id: "rw-essential-and-extra-details", share: 0.144 },
-  { id: "rw-subject-verb-agreement", share: 0.139 },
+  { id: "rw-sentence-boundaries", share: 0.187 },
+  { id: "rw-verb-forms", share: 0.181 },
+  { id: "rw-essential-and-extra-details", share: 0.157 },
+  { id: "rw-subject-verb-agreement", share: 0.135 },
   { id: "rw-colons-and-dashes", share: 0.06 },
-  { id: "rw-verb-tense", share: 0.059 },
-  { id: "rw-linking-clauses", share: 0.05 },
-  { id: "rw-unneeded-punctuation", share: 0.048 },
-  { id: "rw-plurals-and-possessives", share: 0.045 },
-  { id: "rw-pronoun-agreement", share: 0.045 },
-  { id: "rw-modifier-placement", share: 0.038 },
-  { id: "rw-lists-and-series", share: 0.031 },
+  { id: "rw-unneeded-punctuation", share: 0.056 },
+  { id: "rw-verb-tense", share: 0.056 },
+  { id: "rw-plurals-and-possessives", share: 0.053 },
+  { id: "rw-modifier-placement", share: 0.042 },
+  { id: "rw-pronoun-agreement", share: 0.037 },
+  { id: "rw-transition-placement", share: 0.036 },
 ];
 
 /** Reading and Writing blocks with each module kind's counts: [min, typical, max]. */
@@ -106,47 +111,47 @@ function rwBlocks(counts: Record<string, [number, number, number]>): BlockSpec[]
   return [
     block("words_in_context", "Words in context", {
       types: [
-        { id: "rw-meaning-in-context", share: 0.103 },
-        { id: "rw-precise-word-choice", share: 0.631 },
-        { id: "rw-advanced-vocabulary", share: 0.266 },
+        { id: "rw-meaning-in-context", share: 0.113 },
+        { id: "rw-precise-word-choice", share: 0.455 },
+        { id: "rw-advanced-vocabulary", share: 0.432 },
       ],
       skills: ["rw-skill-words-in-context"],
     }),
     block("text_structure_purpose", "Text structure and purpose", {
       types: [
-        { id: "rw-main-purpose", share: 0.231 },
-        { id: "rw-text-structure", share: 0.284 },
-        { id: "rw-function-of-a-sentence", share: 0.485 },
+        { id: "rw-main-purpose", share: 0.222 },
+        { id: "rw-text-structure", share: 0.272 },
+        { id: "rw-function-of-a-sentence", share: 0.506 },
       ],
       skills: ["rw-skill-text-structure-and-purpose"],
     }),
     block("cross_text", "Cross-text connections", {
       types: [
-        { id: "rw-responding-across-texts", share: 0.519 },
-        { id: "rw-comparing-two-texts", share: 0.481 },
+        { id: "rw-responding-across-texts", share: 0.514 },
+        { id: "rw-comparing-two-texts", share: 0.486 },
       ],
       skills: ["rw-skill-cross-text-connections"],
     }),
     block("central_ideas", "Central ideas and details", {
       types: [
-        { id: "rw-main-idea", share: 0.45 },
-        { id: "rw-key-details", share: 0.55 },
+        { id: "rw-main-idea", share: 0.404 },
+        { id: "rw-key-details", share: 0.596 },
       ],
       skills: ["rw-skill-central-ideas-and-details"],
     }),
     block("command_of_evidence", "Command of evidence", {
       types: [
-        { id: "rw-reading-tables", share: 0.344 },
-        { id: "rw-evidence-from-a-text", share: 0.196 },
-        { id: "rw-reading-graphs", share: 0.103 },
-        { id: "rw-evidence-from-research", share: 0.357 },
+        { id: "rw-reading-tables", share: 0.215 },
+        { id: "rw-evidence-from-a-text", share: 0.199 },
+        { id: "rw-reading-graphs", share: 0.232 },
+        { id: "rw-evidence-from-research", share: 0.354 },
       ],
       skills: ["rw-skill-command-of-evidence"],
     }),
     block("inferences", "Inferences", {
       types: [
-        { id: "rw-completing-an-argument", share: 0.44 },
-        { id: "rw-inferring-from-findings", share: 0.56 },
+        { id: "rw-inferring-from-findings", share: 0.875 },
+        { id: "rw-completing-an-argument", share: 0.125 },
       ],
       skills: ["rw-skill-inferences"],
     }),
@@ -156,17 +161,18 @@ function rwBlocks(counts: Record<string, [number, number, number]>): BlockSpec[]
     }),
     block("transitions", "Transitions", {
       types: [
-        { id: "rw-transitions-cause-and-sequence", share: 0.323 },
-        { id: "rw-transitions-adding-on", share: 0.343 },
-        { id: "rw-transitions-contrast", share: 0.335 },
+        { id: "rw-transitions-adding-on", share: 0.46 },
+        { id: "rw-transitions-cause-and-sequence", share: 0.204 },
+        { id: "rw-transitions-contrast", share: 0.336 },
       ],
       skills: ["rw-skill-transitions"],
     }),
     block("rhetorical_synthesis", "Rhetorical synthesis", {
       types: [
-        { id: "rw-notes-writing-for-a-goal", share: 0.631 },
-        { id: "rw-notes-similarities-and-differences", share: 0.339 },
-        { id: "rw-notes-presenting-a-study", share: 0.031 },
+        { id: "rw-notes-similarities-and-differences", share: 0.334 },
+        { id: "rw-notes-writing-for-a-goal", share: 0.278 },
+        { id: "rw-notes-example", share: 0.149 },
+        { id: "rw-notes-presenting-a-study", share: 0.239 },
       ],
       skills: ["rw-skill-rhetorical-synthesis"],
     }),
@@ -272,11 +278,13 @@ export function moduleSpec(section: Section, kind: ModuleKind): ModuleSpec {
   return MODULE_BLUEPRINT[section][kind];
 }
 
-/** The block a question belongs to: its 72-skill tag first, then its catalog skill, then its domain. */
+/** The block a question belongs to: its skill tag first, then its catalog skill, then its domain. */
 export function blockOf(spec: ModuleSpec, item: EngineItem): BlockSpec | null {
   const { blocks } = spec;
   return (
-    (item.type ? blocks.find((b) => b.types?.some((t) => t.id === item.type)) : undefined) ??
+    (item.type
+      ? blocks.find((b) => b.types?.some((t) => t.id === currentSkillId(item.type!)))
+      : undefined) ??
     blocks.find((b) => b.skills?.includes(item.skillId)) ??
     blocks.find((b) => b.domains?.includes(item.domainId)) ??
     null

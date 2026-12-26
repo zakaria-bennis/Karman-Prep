@@ -39,7 +39,7 @@ describe("Reinforce", () => {
     list[1].correct = false;
     const skills = reinforceSkills(list);
     expect(skills[0].skillId).toBe("m-circles");
-    expect(skills[0].name).toBe("Circle theorems");
+    expect(skills[0].name).toBe("Circles and radians");
     expect(skills.every((s) => s.points >= 1)).toBe(true);
   });
 });

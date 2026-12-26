@@ -85,7 +85,7 @@ describe("the plan on the page", () => {
   });
 
   it("names a trial of skills together by what they share, and finishes it by that very trial", () => {
-    const skills = ["m-circles", "m-radians"];
+    const skills = ["m-circles", "m-lines-and-angles"];
     const trial = task({ type: "trial", skillId: skills[0], skills });
     expect(workOfTask(trial, TODAY, TODAY, false)).toMatchObject({
       name: "Geometry and Trigonometry",
@@ -96,7 +96,7 @@ describe("the plan on the page", () => {
       taskDone(trial, [
         run({ mode: "trial", skillId: null, trial: { skills: ids, multiplier: 1, held: true } }),
       ]);
-    expect(done(["m-radians", "m-circles"])).toBe(true);
+    expect(done(["m-lines-and-angles", "m-circles"])).toBe(true);
     expect(done(["m-circles"])).toBe(false);
   });
 

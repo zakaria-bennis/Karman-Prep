@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { skill72 } from "@/lib/skills/ids72";
 import { BRIDGE } from "@/lib/portal/skill-bridge";
 import {
   buildDailyReport,
@@ -53,14 +54,14 @@ describe("daily report builder", () => {
   });
 
   it("calls a skill what the rest of the portal calls it", () => {
-    expect(skillName("m-circles", "m-circles")).toBe("Circle theorems");
-    // every sub-skill one of the 72 alone reads goes by that skill's name
-    const [name, subs] = Object.entries(BRIDGE).find(
+    expect(skillName("m-circles", "m-circles")).toBe("Circles and radians");
+    // every sub-skill one skill alone reads goes by that skill's name
+    const [id, subs] = Object.entries(BRIDGE).find(
       ([, list]) =>
         list.length > 0 &&
         Object.values(BRIDGE).filter((other) => other.includes(list[0])).length === 1
     )!;
-    expect(skillName(subs[0], subs[0].split("--")[0])).toBe(name);
+    expect(skillName(subs[0], subs[0].split("--")[0])).toBe(skill72(id)?.name);
     expect(skillName("nothing", "nothing")).toBe("A skill");
   });
 

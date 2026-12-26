@@ -28,7 +28,7 @@ const dec = (q: Frac) => num(q, { decimal: true });
 
 export const wordLimit: Template = {
   id: "lin-ineq.word-limit",
-  skill: SKILL,
+  skill: "m-inequalities-from-words",
   label: "The greatest or least whole number a limit allows",
   difficulty: [1, 5],
   formats: ["mc", "spr"],

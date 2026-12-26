@@ -20,6 +20,7 @@ import {
 import type { Mode, RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { skillOfSubSkill } from "./skill-bridge";
+import { skill72 } from "@/lib/skills/ids72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { sampleOf } from "./mistake-sample";
 
@@ -234,7 +235,8 @@ function drawSittings(
       const source = sourceOfAnswer(a);
       const skill =
         tagOf.get(source) ??
-        skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId);
+        skill72(skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId) ?? "")
+          ?.name;
       if (!skill) continue;
       const sample = sampleOf(snap, a.student_answer);
       const mark = marks.get(a.question_id);

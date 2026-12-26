@@ -27,7 +27,7 @@ const levelTex = (k: Frac, alt: boolean) =>
 
 export const countTangent: Template = {
   id: "nl-sys.count-tangent",
-  skill: "m-nonlinear-systems",
+  skill: "m-how-many-quadratic",
   label: "How many times a line meets a parabola, and the constant for exactly one point",
   difficulty: [4, 7],
   formats: ["mc", "spr"],
