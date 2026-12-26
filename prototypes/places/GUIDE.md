@@ -47,6 +47,22 @@ his Mac. The network allows Poly Haven for the scans; the measured land comes fr
   of overlap) and join them with `join.py`. A background job is stopped after two hours: one job for each light, or for each strip.
 - A judge that can read the repository is not blind. Give it only the picture files, and say so if it saw more.
 
+What ten more places taught on December 25 and 26:
+- The red tundra passed the blind test in both lights: measured land and river from a satellite, seen from 280 m, cloud shadows sailing, fine plants, one clear
+  subject. Aim for that. Missed most: smooth wax-like rock, islands and shores with one even clean edge, trees of one kind and size, steam in smooth wisps.
+- A shore needs a wet dark margin, shallows, broken stones and driftwood. A satellite sees ten metres: put finer ragged edges on it.
+- Rock close by comes from a scan or a one-metre survey, never from calculated folds. A survey from the air knows no wall: build a cliff as its own surface.
+- Clouds below the camera look pasted on. Leave them out and let soft shadows and the high sky move.
+- Water that moves in a bent river follows its own channel; look at which colour of the map holds which direction. No streaks across the current, no level smears.
+- Wheel tracks, paths and other lines laid on plants look drawn on when they are near. Keep them far off or leave them out.
+- An evening keeps the colour that makes the place: turquoise stays turquoise, green stays green in the shade; no black cut-outs. No sky with a straight-edged bank
+  of cloud or a burnt spot.
+- Kept distances go in 256 steps: waves or haze laid on them come out in blocks or fray the skyline. Fit a smooth curve first (`reach` in `wheat-waves/scene.ts`).
+- Pale straw or snow in evening shade turns blue: warm it in `live`. A lamp near snow burns streaks. Smoke comes from a visible pipe only.
+- A simulation (steam, smoke) needs a thick foot, fine billows and torn, fading tops; no rolled rims, no puff that hangs loose.
+- Look at the wind at 2560 x 1600 too: curls in ears of grass show there first. Count one visit with both lights: the page loads both.
+- Buildings must truly differ: copies of one house are seen at once.
+
 ## Every check, none on trust, each with its number
 The founder, December 24, asked whether places may join: "If they pass the really strict tests that we have, then yes ... Need to pass the same
 quality control that we were having for the last session in my other account." So: every check on the FINAL files. When a picture, a sky strip or
