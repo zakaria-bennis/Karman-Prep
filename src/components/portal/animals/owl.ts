@@ -2,6 +2,7 @@
 // gather light to eyes that never move, a hooked beak with a jaw under it, tufts that are feathers and not ears, a pale throat
 // and an edge of loose feathers that stands out when it fluffs itself up. With eyes fixed in its head there is no "look left":
 // it turns, tilts and bobs its whole head, lowers feathered lids and gives a slow blink.
+import { full } from "./eye";
 import type { Animal, Drawn, Fit, Held, Lag, Solids, Worn } from "./kinds";
 import { OWL_ACTS } from "./owlActs";
 import {
@@ -28,7 +29,7 @@ export type OwlPose = Held & {
   tuftL: number;
   tuftR: number;
   tall: number;
-  /** How the upper lids lean (in and down is more). `low` is the lower lid, up. */
+  /** How the upper lids lean (the outer corner down is more). `low` is the lower lid, up. */
   lean: number;
   low: number;
   eyes: number;
@@ -47,6 +48,7 @@ const REST: OwlPose = {
   lidL: 0,
   lidR: 0,
   smile: 0,
+  well: 0,
   puff: 0,
   tuftL: 0,
   tuftR: 0,
@@ -230,7 +232,7 @@ function draw(p: OwlPose, lag: Lag, worn: Solids, id: string): Drawn {
         cut = ey + ry * 0.62;
       const bow = lid > 0.85 ? 4.6 : 1.4 - lid * 1.5,
         upY = Math.min(up, cut);
-      eyes += `<clipPath id="${eye}"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx + 0.5)}" ry="${n(ry + 0.5)}"/></clipPath><g clip-path="url(#${eye})"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx)}" ry="${n(ry)}" fill="${INK}"/><ellipse cx="${n(ex)}" cy="${n(ey + ry * 0.66)}" rx="${n(rx * 0.76)}" ry="${n(ry * 0.44)}" fill="#c07a1c" opacity=".85"/><circle cx="${n(ex + 3 * turned * p.eyes)}" cy="${n(ey - 3.8 * p.eyes)}" r="${n(2.9 * p.eyes)}" fill="#fff"/><circle cx="${n(ex - 2.7 * turned * p.eyes)}" cy="${n(ey + 3.6 * p.eyes)}" r="${n(1.35 * p.eyes)}" fill="#fff" opacity=".9"/>`;
+      eyes += `<clipPath id="${eye}"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx + 0.5)}" ry="${n(ry + 0.5)}"/></clipPath><g clip-path="url(#${eye})"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx)}" ry="${n(ry)}" fill="${INK}"/><ellipse cx="${n(ex)}" cy="${n(ey + ry * 0.66)}" rx="${n(rx * 0.76)}" ry="${n(ry * 0.44)}" fill="#c07a1c" opacity=".85"/><circle cx="${n(ex + 3 * turned * p.eyes)}" cy="${n(ey - 3.8 * p.eyes)}" r="${n(2.9 * p.eyes)}" fill="#fff"/><circle cx="${n(ex - 2.7 * turned * p.eyes)}" cy="${n(ey + 3.6 * p.eyes)}" r="${n((1.35 + 0.7 * p.well) * p.eyes)}" fill="#fff" opacity=".9"/>${full(ex, ey, rx, ry, p.well)}`;
       if (p.low > 0.03)
         eyes += `<path d="M${n(ex - q)} ${n(lo)}Q${n(ex)} ${n(lo - 3)} ${n(ex + q)} ${n(lo)}V${n(ey + ry + 4)}H${n(ex - q)}Z" fill="#f6e8cd"/>`;
       if (lid > 0.02)

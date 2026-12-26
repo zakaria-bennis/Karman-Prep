@@ -21,6 +21,8 @@ export type Held = {
   lidR: number;
   /** Eyes shut in a smile. */
   smile: number;
+  /** Eyes full for someone else, 0 to 1: a line of light along the lower lid. */
+  well: number;
 };
 
 export type Ease = "back" | "out" | "io";

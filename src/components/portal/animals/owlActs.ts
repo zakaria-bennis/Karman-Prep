@@ -311,7 +311,17 @@ export const OWL_ACTS: Record<Feeling, Act<Pose>> = {
       [
         0.2,
         0.7,
-        { y: 6, pitch: -14, puff: -0.4, tuftL: 40, tuftR: 40, lidL: 0.42, lidR: 0.42, lean: -1.5 },
+        {
+          y: 6,
+          pitch: -10,
+          puff: -0.4,
+          tuftL: 40,
+          tuftR: 40,
+          lidL: 0.16,
+          lidR: 0.16,
+          lean: 3.4,
+          well: 0.5,
+        },
         "io",
       ],
       [1.4, 0.3, { y: 1, tuftL: 10, tuftR: 10, puff: 0.5, lidL: 1, lidR: 1 }, "out"],
@@ -461,23 +471,39 @@ export const OWL_ACTS: Record<Feeling, Act<Pose>> = {
       p.x += wave(t, 0.8) * 1.6 * span(t, 1.9, 5.2, 0.4);
     },
   },
-  // Tufts flat, lids level, and a slow turn of the head each way: no. It is not angry, only sure.
+  // Not okay, and it is sorry for it: tufts low, its eyes full, and a slow turn of the head each way, no.
   stern: {
-    seconds: 5.8,
+    seconds: 6,
     held: 1.2,
     blinks: [],
-    slow: [4.8],
+    slow: [4.9],
     keys: [
       [
         0.25,
-        0.45,
-        { lidL: 0.4, lidR: 0.4, lean: 1.9, tuftL: 42, tuftR: 42, y: 2, puff: 0.1, pitch: -4 },
+        0.65,
+        {
+          lidL: 0.14,
+          lidR: 0.14,
+          lean: 3.6,
+          eyes: 1.06,
+          well: 1,
+          tuftL: 36,
+          tuftR: 36,
+          y: 3,
+          puff: 0.1,
+          pitch: -4,
+        },
+        "io",
       ],
-      [4.4, 0.6, { lidL: 0.1, lidR: 0.1, tuftL: 12, tuftR: 12, low: 0.12 }, "io"],
+      [
+        4.3,
+        0.6,
+        { eyes: 1.05, well: 0.6, tuftL: 14, tuftR: 14, roll: 9, blush: 0.6, puff: 0.2 },
+        "io",
+      ],
     ],
     moves: (t, p) => {
-      p.yaw += Math.sin((t - 1.2) * 3.3) * 21 * span(t, 1.2, 3.95, 0.35);
-      p.beak += 0.35 * (span(t, 0.85, 0.97, 0.05) + span(t, 1.05, 1.17, 0.05));
+      p.yaw += Math.sin((t - 1.2) * 3.3) * 17 * span(t, 1.2, 3.95, 0.35);
     },
   },
   // Its head goes over, and over, until it is nearly upside down, and one eye blinks and then the other.
