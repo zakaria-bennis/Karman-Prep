@@ -106,7 +106,7 @@ fx, fy = np.meshgrid(np.arange(FINE[0], FINE[1], 0.30) + 0.15, np.arange(FINE[2]
 at = [(fy - BOX[2]) / STEP - 0.5, (fx - BOX[0]) / STEP - 0.5]
 round_ = map_coordinates(rounds, at, order=1) + 0.16 * m.over(blot, fx, fy, 800)
 off = np.abs(round_ / 33.0 - np.round(round_ / 33.0)) * 33.0
-wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * (fy > 36)  # the brow in front was sown across them
+wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * np.clip((fy - 0.12 * fx - 214) / 10, 0, 1)  # the near field was sown across them (the founder: none close by)
 tracks = picture("tracks", wheel.astype("f4"), FINE)
 np.savez(f"{kit.ASSETS}/truth/wheat-tracks.npz", wheel=wheel.astype("f2"), at=np.array([FINE[0], FINE[2], 0.30]))
 ahead, across = np.meshgrid(np.concatenate([np.geomspace(1.5, 1200, 1100), np.geomspace(1203, 7000, 1500), np.geomspace(7020, 23500, 300)]), np.linspace(-1, 1, 1500), indexing="ij")
