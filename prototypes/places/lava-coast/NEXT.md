@@ -50,7 +50,8 @@ What is left:
 
 ## The code
 
-CODE
+Types, lint (0 errors), format, file sizes and the site's build pass. All 283 tests of the places pass on the final files. The whole set ran once: 15,998 passed; five files needed the stand-in
+keys of `ci.yml`: with them three pass and two skip themselves, for they want a local database.
 In the order of days it stands between the river and the arctic bay: 13 days after the black sand, 22 after the lone volcano, 17 before the sea stacks.
 
 ## Worth keeping for the guide
