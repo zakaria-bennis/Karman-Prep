@@ -5,6 +5,7 @@ import { GEORGIA as F, GEORGIA_PAGE as W } from "@/lib/marketing/search/states/g
 import { Answers, Opening, Part, TestButton } from "../search/pieces";
 import { GeorgiaAsks, GeorgiaIndex, GeorgiaScore } from "./GeorgiaIndex";
 import { StateColleges } from "./StateScore";
+import OtherStates from "./OtherStates";
 import { RISE_ID } from "./StateWorld";
 
 export default function Georgia() {
@@ -52,6 +53,7 @@ export default function Georgia() {
             </a>
           ))}
         </p>
+        <OtherStates here={F.slug} />
       </Part>
 
       <div id={RISE_ID} className="st-rise" />
