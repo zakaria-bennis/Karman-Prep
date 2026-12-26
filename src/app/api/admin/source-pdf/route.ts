@@ -15,8 +15,9 @@
 //   3. Stream the bytes back as application/pdf with a long
 //      cache header — PDFs are immutable per-import.
 //
-// Auth: admin only. No public access — pdf-inbox bucket isn't
-// public, and we don't want to leak signed URLs.
+// Auth: admin only. The files are in their own private storage
+// (the IMPORTS binding), which has no public address. They must
+// never go into the picture storage: everything there is public.
 // ============================================================
 
 import { NextResponse } from "next/server";
@@ -28,15 +29,18 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
+/** The private storage for import files; the IMPORTS binding in wrangler.toml names the same one. */
+const IMPORTS_BUCKET = "karmanprep-imports";
+
 async function fetchPdfFromR2(key: string): Promise<Uint8Array> {
   // Prefer the native R2 binding (works inside Cloudflare Workers).
   try {
     const ctx = await getCloudflareContext({ async: true });
     type R2ObjectLike = { arrayBuffer: () => Promise<ArrayBuffer> } | null;
     type R2BucketLike = { get: (key: string) => Promise<R2ObjectLike> };
-    const env = ctx?.env as { R2?: R2BucketLike } | undefined;
-    if (env?.R2) {
-      const obj = await env.R2.get(key);
+    const env = ctx?.env as { IMPORTS?: R2BucketLike } | undefined;
+    if (env?.IMPORTS) {
+      const obj = await env.IMPORTS.get(key);
       if (!obj) throw new Error(`R2 object not found: ${key}`);
       const buf = await obj.arrayBuffer();
       return new Uint8Array(buf);
@@ -50,8 +54,7 @@ async function fetchPdfFromR2(key: string): Promise<Uint8Array> {
   const accountId = process.env.R2_ACCOUNT_ID;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-  const bucket = process.env.R2_BUCKET_NAME;
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
+  if (!accountId || !accessKeyId || !secretAccessKey) {
     throw new Error("R2 env vars missing");
   }
   const s3 = new S3Client({
@@ -59,7 +62,7 @@ async function fetchPdfFromR2(key: string): Promise<Uint8Array> {
     endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId, secretAccessKey },
   });
-  const obj = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  const obj = await s3.send(new GetObjectCommand({ Bucket: IMPORTS_BUCKET, Key: key }));
   if (!obj.Body) throw new Error(`R2 object empty: ${key}`);
   const chunks: Uint8Array[] = [];
   // The AWS SDK types Body as a few different stream shapes
