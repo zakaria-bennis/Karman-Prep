@@ -19,11 +19,11 @@ import numpy as np
 from numba import njit, prange
 from scipy import fft
 
-WEST, EAST, NEAR, FAR, HIGH = -110.0, 150.0, 150.0, 420.0, 112.0  # metres, as the camera sees them
+WEST, EAST, NEAR, FAR, HIGH = -100.0, 112.0, 205.0, 352.0, 96.0  # metres, as the camera sees them
 WIND = (1.9, 3.9)  # the trade wind, from the east: to the right and away from us
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
-BOX = (0.30, 0.0, 1.0, 0.80)  # the part of the picture the films cover: left, top, right, bottom
+BOX = (0.20, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
 
 
 @njit(parallel=True, fastmath=True)
@@ -86,16 +86,17 @@ def sim(render, folder, cell):
     mouths = []
     for ex, ey, wide in scene["entries"]:
         for _ in range(3):
-            mouths.append((ex + gen.normal(0, 1.4), ey + gen.normal(0, 1.4), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
+            mouths.append((ex + 2.0 + gen.normal(0, 1.4), ey - 1 + gen.normal(0, 1.4), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
     steps = int((SETTLE + LONG + OVER + 1) / STEP) + 1
     began = time.time()
     for n in range(steps):
         t = n * STEP
-        # carry
+        # carry, with the air's speed in the middle of each cell: it is kept at their sides
         fresh = []
+        uc, vc, wc = 0.5 * (u + np.roll(u, -1, 2)), 0.5 * (v + np.roll(v, -1, 1)), 0.5 * (w + np.concatenate([w[1:], 0 * w[:1]]))
         for q in (u, v, w, steam, heat):
-            carry(q, u, v, w, STEP, one, lo, hi)
-            carry(one, u, v, w, -STEP, two, lo2, hi2)
+            carry(q, uc, vc, wc, STEP, one, lo, hi)
+            carry(one, uc, vc, wc, -STEP, two, lo2, hi2)
             mend(q, one, two, lo, hi)
             fresh.append(one.copy())
         u[:], v[:], w[:], steam[:], heat[:] = fresh
@@ -105,20 +106,23 @@ def sim(render, folder, cell):
             i0, i1, j0, j1 = np.searchsorted(x, ex - 2 * r), np.searchsorted(x, ex + 2 * r) + 1, np.searchsorted(y, ey - 2 * r), np.searchsorted(y, ey + 2 * r) + 1
             k1 = int(3.5 / cell) + 1
             blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0))
-            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.9 + 0.9 * wide)).astype("f4")
-            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.9 + 1.3 * wide)).astype("f4")
+            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.08 + 1.05 * wide**1.4)).astype("f4")
+            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.30 + 1.0 * wide)).astype("f4")
         # it rises, and cools; its drops dry up
-        w += heat * (4.6 / cell * STEP)
+        w += heat * (3.0 / cell * STEP)
         heat *= math.exp(-STEP / 9.0)
-        steam *= math.exp(-STEP / 26.0)
+        steam *= math.exp(-STEP / 20.0)
         steam -= steam * np.exp(-steam / 0.02) * (STEP / 5.0)  # what is thin goes first
+        for q in (u, v, w):  # a little is lost at the scale of single cells, or they would fall out of step with one another
+            for axis in (0, 1, 2):
+                q += 0.05 * (np.roll(q, 1, axis) + np.roll(q, -1, axis) - 2 * q)
         # small turns that the cells would lose are given back
         g = lambda q, axis: 0.5 * (np.roll(q, -1, axis) - np.roll(q, 1, axis))  # noqa: E731
         a, b_, c_ = g(w, 1) - g(v, 0), g(u, 0) - g(w, 2), g(v, 2) - g(u, 1)
         size = np.sqrt(a * a + b_ * b_ + c_ * c_)
         gx, gy, gz = g(size, 2), g(size, 1), g(size, 0)
         long = np.sqrt(gx * gx + gy * gy + gz * gz) + 1e-3
-        keep = 0.32 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
+        keep = 0.13 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
         u += keep * (gy * c_ - gz * b_)
         v += keep * (gz * a - gx * c_)
         w += keep * (gx * b_ - gy * a)
@@ -148,7 +152,7 @@ def sim(render, folder, cell):
         np.clip(steam, 0, None, out=steam)
         if t >= SETTLE:
             m = n - int(SETTLE / STEP)
-            np.savez(f"{folder}/{m:04d}.npz", steam=(np.sqrt(np.clip(steam, 0, 4) / 4) * 255 + 0.5).astype("u1"), u=(u * 4).astype("i1"), v=(v * 4).astype("i1"), w=(w * 4).clip(-127, 127).astype("i1"))
+            np.savez(f"{folder}/{m:04d}.npz", steam=(np.sqrt(np.clip(steam, 0, 4) / 4) * 255 + 0.5).astype("u1"), u=(uc * 8).clip(-127, 127).astype("i1"), v=(vc * 8).clip(-127, 127).astype("i1"), w=(wc * 8).clip(-127, 127).astype("i1"))
         if n % 20 == 0:
             print(n, "of", steps, round(time.time() - began), "s, most", round(float(steam.max()), 2), "fastest", round(float(np.abs(w).max() * cell), 1), "m/s", flush=True)
     json.dump({"cell": cell, "count": steps - int(SETTLE / STEP)}, open(f"{folder}/air.json", "w"))
@@ -271,7 +275,9 @@ def see(render, folder, wide, which=None):
     at = where[r.astype(int)][:, c.astype(int)]
     stop = np.where(np.abs(at).sum(-1) < 1e-3, 9e4, np.linalg.norm(at - [0, 0, eye], axis=-1)).astype("f4")
     gen = np.random.default_rng(9)
-    from scipy.ndimage import gaussian_filter, zoom
+    from scipy.ndimage import gaussian_filter, median_filter, zoom
+
+    stop = np.where(stop > 8e4, stop, median_filter(stop, 7))  # a ledge is no reason for a hole in the steam
 
     crumbs = sum((lambda q: q / q.std())(gaussian_filter(gen.normal(size=(96,) * 3), s_, mode="wrap")) * a for s_, a in ((2.6, 0.6), (1.2, 0.35), (0.6, 0.22))).astype("f4")
     left, high = math.radians(106), math.radians(38)
@@ -281,7 +287,7 @@ def see(render, folder, wide, which=None):
         for up_, much in ((1.0, 1.0), (6.0, 0.5), (13.0, 0.35)):
             lamps.append(((ex + 1.5 * (up_ > 2) - WEST) / cell / 4, (ey + 2.0 * (up_ > 2) - NEAR) / cell / 4, up_ / cell / 4, much * q))
     lamps = np.array(lamps)
-    thick = 1.15
+    thick = 0.8
     frames = which if which is not None else range(int((LONG + OVER) * FPS))
     got = np.zeros((len(frames), 3, tall, wide), "f2")
     began = time.time()
@@ -290,7 +296,7 @@ def see(render, folder, wide, which=None):
     def state(m):
         if m not in held:
             f = np.load(f"{folder}/{m:04d}.npz")
-            held[m] = [(f["steam"].astype("f4") / 255) ** 2 * 4, *(f[k].astype("f4") / 4 for k in "uvw")]
+            held[m] = [(f["steam"].astype("f4") / 255) ** 2 * 4, *(f[k].astype("f4") / 8 for k in "uvw")]
             for old in [k for k in held if k < m - 2]:
                 del held[old]
         return held[m]

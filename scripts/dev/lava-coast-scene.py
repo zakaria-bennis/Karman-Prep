@@ -116,26 +116,29 @@ def lava(s, down, wall):
 
 
 # ---- the wall itself, from its lip to below the water
-rows = np.linspace(0, 1, int(30 / 0.15 / h.fine))
+rows = np.linspace(0, 1, int(30 / 0.10 / h.fine))
 D, K = np.meshgrid(rows, np.arange(len(S)), indexing="ij")
 s, H = S[K], top[K] + 0.35 * patches(S[K], S[K] * 0, 5, 80)
 Z = H - D * (H + 2.5)
 # great bays and buttresses, then a slope: the foot stands farther out than the lip
 out = 2.6 * patches(s, Z * 0.35, 34, 81) + 1.1 * patches(s, Z * 0.6, 12, 82) + (H - Z) * (0.13 + 0.05 * patches(s, s * 0, 60, 83))
 tilt = Z + 1.6 * patches(s, s * 0, 70, 84) + 0.5 * patches(s, Z * 0, 14, 85)
-for apart, deep, seed in ((4.6, 1.15, 86), (1.7, 0.55, 87), (0.62, 0.24, 88)):  # old flows, one on another, their edges broken off
+sheer = smooth(-0.3, 0.9, patches(s, Z * 0.5, 44, 71))  # one stretch is broken into ledges, the next stands sheer
+out = out - 3.6 * smooth(0.35, 1.3, patches(s, s * 0, 17, 72)) * smooth(7.5, 2.0, Z + 2.0 * patches(s, Z, 6, 73))  # and the sea has hollowed its foot
+out = out - 3.0 * smooth(0.8, 1.7, patches(s, s * 0, 29, 74)) * smooth(-0.6, 0.6, patches(s, Z, 11, 75) + (Z - 0.55 * H) / 9)  # where a piece of the edge has gone
+for apart, deep, seed in ((4.6, 1.25, 86), (1.7, 0.70, 87), (0.62, 0.34, 88), (0.27, 0.15, 77)):  # old flows, one on another, their edges broken off
     which, step = np.floor(tilt / apart), (tilt / apart) % 1
     thick = np.random.default_rng(seed).uniform(0.3, 1.5, 512)[which.astype(int) % 512]
-    out = out + deep * thick * (step - smooth(0.82, 1.0, step)) * smooth(-0.9, 0.6, patches(s, which * 37 + Z * 0.4, apart * 9, seed))
+    out = out + deep * thick * (step - smooth(0.90, 1.0, step)) * (1 - 0.65 * sheer) * smooth(-0.7, 0.5, patches(s, which * 37 + Z * 0.4, apart * 9, seed))
 over = 7.0 * np.clip(1 - D / 0.045, 0, 1)  # its first rows lie on the land behind, so that the two meet out of sight
 out, Z = out - over, Z + 0.10 * over
 p = np.stack([sx[K] + ox[K] * out, sy[K] + oy[K] * out, Z], -1).astype("f4")
 n_ = np.stack([ox[K], oy[K], 0 * Z + 0.12], -1)
 flat_ = np.stack([s, 0 * s, Z], -1).astype("f4")  # as if the shore were straight: nothing smears round a corner
 face = np.tile([0.0, 1.0, 0.0], (*s.shape, 1))
-stone = sum(tall * h.laid(h.relief(scan), flat_, face, wide) for tall, scan, wide in ((1.5, "marble_cliff_05", 37), (0.7, "marble_cliff_01", 13), (0.28, "marble_cliff_03", 4.5)))
+stone = sum(tall * h.laid(h.relief(scan), flat_, face, wide) for tall, scan, wide in ((0.9, "marble_cliff_05", 37), (0.55, "marble_cliff_01", 13), (0.30, "marble_cliff_03", 4.5)))
 broken = smooth(-0.8, 0.9, patches(s, Z, 26, 89))
-stone = stone + h.facets(flat_, 3.6, 1.5, 1, (0, 0, 1.9)) * (0.35 + broken) + h.facets(flat_, 1.2, 0.55, 2, (0, 0, 1.7)) * broken + h.facets(flat_, 0.5, 0.2, 3)
+stone = stone + h.facets(flat_, 3.6, 1.6, 1, (0, 0, 1.9)) * (0.35 + broken) + h.facets(flat_, 1.2, 0.70, 2, (0, 0, 1.7)) * (0.2 + broken) + h.facets(flat_, 0.45, 0.30, 3, (0, 0, 1.6))
 ran = lava(s, H - Z, H)
 bed = np.clip(gaussian_filter(ran, (4 / h.fine, 5 / h.fine)) * 2.2, 0, 1)  # it fills what it runs over
 p = p + n_ * (stone * (1 - 0.85 * bed) + 0.75 * bed + 0.2 * ran)[..., None]
@@ -149,9 +152,9 @@ def rock_paint(name, dark, light, sheen):
     skin = p.sum("ADD", p.sum("MULTIPLY", 0.55, p.noise((0.55, 0.55, 2.4), 6, 0.62, 51, 0.3)), p.sum("MULTIPLY", 0.45, p.noise((0.16, 0.16, 0.5), 4, 0.62, 52)))
     # how hot: pale orange in the middle, deep orange, then dull red under a skin that is already going black
     heat = p.sum("SUBTRACT", p.sum("MULTIPLY", 1.75, hot), p.sum("MULTIPLY", 1.05, p.ramp(skin, 0.42, 0.68)))
-    glow = p.mix(p.ramp(heat, 0.02, 0.60), (0.30, 0.012, 0.002), (1.0, 0.13, 0.012))
-    glow = p.mix(p.ramp(heat, 0.55, 1.50), glow, (1.0, 0.40, 0.085))
-    power = p.sum("MULTIPLY", p.sum("POWER", p.ramp(heat, 0.0, 1.45), 1.35), E("HOT", 5.5 if h.light == "day" else 3.4))
+    glow = p.mix(p.ramp(heat, 0.02, 0.60), (0.30, 0.010, 0.001), (1.0, 0.105, 0.006))
+    glow = p.mix(p.ramp(heat, 0.55, 1.50), glow, (1.0, 0.27, 0.035))
+    power = p.sum("MULTIPLY", p.sum("POWER", p.ramp(heat, 0.0, 1.45), 1.35), E("HOT", 4.4 if h.light == "day" else 2.6))
     p.set(Emission_Color=glow, Emission_Strength=power)
     colour = p.mix(wet, p.colour, p.mix(0.72, p.colour, (0.006, 0.006, 0.007)))
     colour = p.mix(1.0, colour, (0.095, 0.090, 0.087), "DARKEN")  # no pale stains: this rock is a few years old
@@ -190,10 +193,10 @@ json.dump({"eye": EYE, "pitch": PITCH, "half": HALF, "entries": [[float(sx[k] + 
 
 # ---- what has fallen: blocks of every size, thick below the wall, a few out in the surf
 gen = np.random.default_rng(31)
-count = 5200
+count = 11000
 size = np.clip(0.32 * gen.pareto(1.55, count) + 0.35, 0.35, 5.2)
 k = np.searchsorted(S, gen.uniform(0, min(S[-1], 620), count)).clip(0, len(S) - 1)
-some = smooth(-0.6, 1.0, patches(S[k], S[k] * 0, 38, 70)) + 0.12
+some = 1.1 * smooth(-0.2, 1.3, patches(S[k], S[k] * 0, 27, 70)) + 0.10
 pick = gen.random(count) < some
 k, size = k[pick], size[pick]
 away = foot[0][k] + np.abs(gen.normal(0, 2.6 + 0.8 * size)) - 0.8 + np.where(gen.random(len(k)) < 0.06, gen.uniform(3, 12, len(k)), 0)
@@ -222,18 +225,20 @@ X, Y = np.meshgrid(np.arange(WEST, RIGHT, CELL), np.arange(SOUTH, FAR, CELL))
 Z = land.at(X, Y)
 np.savez(f"{h.out}.land.npz", z=Z.astype("f4"), x=X[0].astype("f4"), y=Y[:, 0].astype("f4"))  # for the steam, which has to climb over it
 rocks = np.concatenate([np.stack([X, Y, Z], -1).reshape(-1, 3), *cloud])
-waves = sea.waves(((74, 0.40), (47, 0.26), (30, 0.15)), (0.22, 0.95), wind=0.030, longest=16)
-water = Water([rocks[rocks[:, 2] > -2].astype("f4")], EYE, HALF, [2.0], waves, (-130, 130, 60, 380), kit.ASSETS, down=24, foam=dict(strong=3.0, reach=6.0, fade=0.07, churn=1.8), fine=(0.10 * h.fine, 0.35 * h.fine),
-              look=dict(shallow=(0.018, 0.130, 0.140), deep=(0.004, 0.045, 0.080)))
+waves = sea.waves(((74, 0.40), (47, 0.26), (30, 0.15)), (0.22, 0.95), wind=0.024, longest=16)
+water = Water([rocks[rocks[:, 2] > -2].astype("f4")], EYE, HALF, [2.0], waves, (-130, 130, 60, 380), kit.ASSETS, down=24, foam=dict(strong=3.3, reach=9.0, fade=0.10, churn=2.4), fine=(0.10 * h.fine, 0.35 * h.fine),
+              look=dict(shallow=(0.014, 0.088, 0.100), deep=(0.004, 0.042, 0.076), airy=(0.085, 0.250, 0.260)))
 lace(water, patches, smooth)
 floor = h.Paint("deep")
 floor.set(Base_Color=(0.004, 0.012, 0.018, 1), Roughness=1.0)
-wide = np.array([[(-900.0, -200, -22), (900, -200, -22)], [(-900, 900, -22), (900, 900, -22)]])
+Y, X = np.meshgrid(np.concatenate([[-200.0], np.geomspace(40, 60000, 160)]), np.linspace(-1, 1, 61), indexing="ij")
+X = X * (np.abs(Y) * 0.7 + 300)
+wide = np.stack([X, Y, -22 - (X**2 + Y**2) / 14.9e6], -1)
 h.sheet("deep", wide).data.materials.append(floor.m)  # or the sky would shine through from below
 lower(water, 0.0)
 
 if h.light == "night":
-    kit.sky("qwantani_dusk_1_puresky", E("SUN", -9), 1.5, 0.04, (1, 0.50, 0.36), E("SKY", 0.30))
+    kit.sky("qwantani_dusk_1_puresky", E("SUN", 5), 1.5, 0.04, (1, 0.50, 0.36), E("SKY", 0.17))
 else:
     kit.sky("kloofendal_38d_partly_cloudy_puresky", E("SUN", 106), 38, 5.0, (1, 0.93, 0.82), E("SKY", 0.95))
 h.shoot(EYE, PITCH, HALF)
