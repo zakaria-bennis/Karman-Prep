@@ -8,6 +8,7 @@ import { typedFor } from "@/lib/quiz/calculator-trail";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import { makeQuestionKey } from "@/components/calculator/question-key";
 import { QuizSwitches } from "../explain/ask-state";
+import { sendUpright } from "./photo";
 import { drawnOn, erasedOf, pictureOf, type Drawn } from "./picture";
 
 export type WorkPieces = NonNullable<WorkInput["pieces"]>;
@@ -139,9 +140,13 @@ export function useWorkCheck({
           const before = allRef.current[id]?.state ?? "idle";
           put(id, { state: "checking" });
           const work = beside();
-          const r = await go.check(id, { ...work, picture }).catch(() => null);
+          const r = await sendUpright(
+            picture,
+            (picture) => go.check(id, { ...work, picture }),
+            (r) => (!r.ok && r.why === "turned" ? r.top : undefined)
+          ).catch(() => null);
           busy.current.delete(id);
-          const unread = r?.ok ? r.unread : "error";
+          const unread = r?.ok ? r.unread : r?.why === "turned" ? "blank" : "error";
           if (r?.ok && unread !== "error" && unread !== "blank") {
             take(r, work.pieces);
             return "ok";

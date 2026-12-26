@@ -1,5 +1,6 @@
 // A photo of paper, made small enough to read once and no larger (founder, 2026-12-25). Drawing it again
 // also leaves behind what a phone writes into a photo, such as where it was taken.
+import type { Top } from "@/lib/quiz/check-work/read";
 
 /** The longest side the reader looks at. */
 const LONG = 1568;
@@ -23,11 +24,45 @@ export function jpegOf(source: CanvasImageSource, from: Part): string | null {
   const pen = canvas.getContext("2d");
   if (!pen || !canvas.width || !canvas.height) return null;
   pen.drawImage(source, from.x, from.y, from.w, from.h, 0, 0, canvas.width, canvas.height);
+  return urlOf(canvas);
+}
+
+function urlOf(canvas: HTMLCanvasElement): string | null {
   for (const quality of [0.85, 0.7, 0.5]) {
     const url = canvas.toDataURL("image/jpeg", quality);
     if (url.startsWith("data:image/jpeg") && url.length <= MOST) return url;
   }
   return null;
+}
+
+/** Quarter turns to the right that set the writing upright, by where its top points. */
+const TURNS: Record<Top, number> = { up: 0, left: 1, down: 2, right: 3 };
+
+async function turned(picture: string, top: Top): Promise<string | null> {
+  const img = new Image();
+  img.src = picture;
+  await img.decode();
+  const [w, h] = [img.naturalWidth, img.naturalHeight];
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = TURNS[top] % 2 ? [h, w] : [w, h];
+  const pen = canvas.getContext("2d");
+  if (!pen) return null;
+  pen.translate(canvas.width / 2, canvas.height / 2);
+  pen.rotate((TURNS[top] * Math.PI) / 2);
+  pen.drawImage(img, -w / 2, -h / 2);
+  return urlOf(canvas);
+}
+
+/** Sends a photo to be read; one that lies on its side or upside down is turned and sent once more. */
+export async function sendUpright<R>(
+  picture: string,
+  send: (picture: string) => Promise<R>,
+  topOf: (said: R) => Top | undefined
+): Promise<R> {
+  const said = await send(picture);
+  const top = topOf(said);
+  const upright = top && (await turned(picture, top).catch(() => null));
+  return upright ? send(upright) : said;
 }
 
 /** A photo from the phone's own camera; null when it cannot be opened. */

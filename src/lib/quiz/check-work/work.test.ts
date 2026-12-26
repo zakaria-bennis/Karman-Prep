@@ -64,6 +64,7 @@ const given = (over = {}) => ({
 });
 const input = (more = {}) => workInput.parse({ questionId: ID, runId: ID, ...more });
 const said = (over: Partial<ReadOutput> = {}): ReadOutput => ({
+  top: "up",
   pieces: [{ math: "4x=16", from: "writing", sure: true }],
   drawing: null,
   urgent: false,
@@ -187,6 +188,19 @@ describe("checkStudentWork", () => {
       unread: "blank",
       read: [],
     });
+  });
+
+  it("a photo that lies on its side is sent back to be turned, and only the upright one counts", async () => {
+    const photo = "data:image/jpeg;base64,/9j/AAAA";
+    const lies = async () => said({ top: "left", pieces: [] });
+    const r = await checkStudentWork("s", input({ picture: photo }), lies);
+    expect(r).toEqual({ ok: false, why: "turned", top: "left" });
+    expect(h.taken).toMatchObject({ giveBack: expect.any(Function) });
+    expect((h.taken as { giveBack: unknown }).giveBack).toHaveBeenCalledOnce();
+    expect(h.keep).not.toHaveBeenCalled();
+    // writing on the screen is never turned
+    const screen = input({ picture: "data:image/png;base64,iVBO" });
+    expect((await checkStudentWork("s", screen, async () => said({ top: "left" }))).ok).toBe(true);
   });
 
   it("where they went wrong is kept as a note, in place of what an earlier check said", async () => {
