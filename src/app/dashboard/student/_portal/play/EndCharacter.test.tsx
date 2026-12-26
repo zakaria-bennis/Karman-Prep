@@ -32,7 +32,7 @@ describe.each(["fox", "owl"])("the %s", (face) =>
 );
 
 it("another character still shows its mood", () => {
-  worn.face = "hedgehog";
+  worn.face = "redpanda";
   const { container } = render(<EndCharacter tone="perfect" />);
   expect(container.querySelector("[data-mood]")).not.toBeNull();
   expect(container.querySelector("[data-feeling]")).toBeNull();

@@ -100,6 +100,7 @@ const FACES: Record<
     | "koala"
     | "stag"
     | "tiger"
+    | "hedgehog"
   >,
   ReactNode
 > = {
@@ -125,27 +126,7 @@ const FACES: Record<
       />
     </>
   ),
-  // a crown of spines round a small pale face with a pointed nose
-  hedgehog: (
-    <>
-      <path
-        d="M-44 -4L-52 -24L-40 -30L-50 -50L-34 -48L-38 -68L-20 -58L-16 -78L0 -62L16 -78L20 -58L38 -68L34 -48L50 -50L40 -30L52 -24L44 -4Z"
-        fill="#6f5238"
-      />
-      <path
-        d="M-34 -8L-40 -26L-30 -30L-36 -46L-22 -42L-24 -58L-10 -48L0 -60L10 -48L24 -58L22 -42L36 -46L30 -30L40 -26L34 -8Z"
-        fill="#96724f"
-      />
-      <circle cx="-25" cy="-36" r="6.500" fill="#d9b48c" />
-      <circle cx="25" cy="-36" r="6.500" fill="#c9a37a" />
-      <path d="M-28 -34L0 -44L0 12L-14 8L-30 -10Z" fill="#f4e1c6" />
-      <path d="M28 -34L0 -44L0 12L14 8L30 -10Z" fill="#e6cdac" />
-      <Eyes x={13} y={-22} r={5} />
-      <Blush x={21} y={-11} />
-      <path d="M-7 -8L7 -8L0 4Z" fill="#dcc09a" />
-      <circle cx="0" cy="-1" r="4.200" fill="#2a1c12" />
-    </>
-  ),
+
   // a wide flat head, small ears, long whiskers, and a pebble held at its chin in both paws
   otter: (
     <>

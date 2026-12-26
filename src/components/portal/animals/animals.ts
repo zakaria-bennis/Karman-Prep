@@ -4,6 +4,7 @@ import type { Animal, Make } from "./kinds";
 import { BADGER } from "./badger";
 import { DEER } from "./deer";
 import { FROG } from "./frog";
+import { HEDGEHOG } from "./hedgehog";
 import { KOALA } from "./koala";
 import { LYNX } from "./lynx";
 import { OWL } from "./owl";
@@ -24,6 +25,7 @@ export const ANIMALS: Partial<Record<string, Animal>> = {
   koala: KOALA,
   stag: STAG,
   tiger: TIGER,
+  hedgehog: HEDGEHOG,
 };
 
 /** By its name in the wardrobe (accessories.tsx). */
