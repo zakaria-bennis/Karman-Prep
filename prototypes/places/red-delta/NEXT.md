@@ -47,6 +47,7 @@ What is left, all weak:
 
 ## The code
 
-CODE_LINE
+On the final files the whole test set passes (16,084 passed, none failed, with the stand-in keys of `ci.yml`), and so do types, lint (0 errors), format,
+file sizes and `cf:build`.
 In the order of days it stands between the lavender rows and the dunes: 11 days after the rock islands, 15 before the jungle river.
 One shared script grew: `sky.py --same`, for a picture with too little sky to find its angles in.
