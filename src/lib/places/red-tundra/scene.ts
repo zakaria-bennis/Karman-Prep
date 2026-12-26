@@ -38,21 +38,18 @@ vec3 mirrored(vec3 dir, float tilt) {
   float back = .02 + .98 * pow(1. - sin(up), 5.);
   return mix(vec3(1.), there, back / (back + mix(.05, .11, uLight)));
 }
-// A point on the skyline is part land, part sky, but the sailing sky stops there in hard steps. So the picture's own soft edge
-// comes back, with what the clouds have changed since behind the part of it that is sky
-vec3 rim(vec3 still, vec3 was, vec3 now, float part) { return max(still + part * (now - was), 0.); }
-vec3 edged(vec3 light, vec2 at) {
+// how much of a point is sky: along the skyline it is a mixture, and there the sailing sky would stop in hard steps
+float open(vec2 at) {
   vec2 one = 1. / vec2(textureSize(uDepth, 0));
   float sum = 0.;
   for (int i = 0; i < 9; i++) sum += skyAt(at + vec2(i % 3 - 1, i / 3 - 1) * one) / 9.;
-  if (sum <= 0. || sum >= 1.) return light;
-  float edge = 1. - smoothstep(.55, 1., abs(sum * 2. - 1.));
-  vec2 clear = at - vec2(0., one.y * 4.);
-  if (skyAt(clear) < .99) return light;
-  vec3 day = texture(uDay, clear).rgb, dusk = texture(uNight, clear).rgb;
-  vec3 a = rim(texture(uDay, at).rgb, day, clouds(uCloudsDay, uSkyDay, uStripDay, day, clear), sum);
-  vec3 b = rim(texture(uNight, at).rgb, dusk, clouds(uCloudsNight, uSkyNight, uStripNight, dusk, clear), sum);
-  return mix(light, mix(b * b * uTopNight, a * a * uTopDay, uLight), edge);
+  return sum;
+}
+vec3 moment(vec3 a, vec3 b) { return mix(b * b * uTopNight, a * a * uTopDay, uLight); }
+// the sky as it stands now, with its clouds
+vec3 heaven(vec2 at) {
+  vec3 a = texture(uDay, at).rgb, b = texture(uNight, at).rgb;
+  return moment(clouds(uCloudsDay, uSkyDay, uStripDay, a, at), clouds(uCloudsNight, uSkyNight, uStripNight, b, at));
 }
 // shadows of large clouds on the plain: a kilometre across, torn at their edges, sailing at 9 metres a second
 float shade(vec2 p) {
@@ -60,10 +57,8 @@ float shade(vec2 p) {
   float v = noise(p * .000105 + .37) * .62 + noise(p * .00031 + .11) * .28 + noise(p * .0011) * .10;
   return smoothstep(.50, .62, v);
 }
-vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = edged(light, at);
+vec3 land(vec3 light, vec2 at, vec3 dir) {
   float share, near = exact(at, share);
-  if (share <= 0.) return light;
   float wet = river(at), reach = near;
   vec2 p;
   if (wet > 0.) {
@@ -78,12 +73,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec3 above = mirrored(dir, ruffle * .05);
     light *= mix(vec3(1.), above * (1. + ruffle * .42 * (.5 + gust)), wet);
   } else {
-    p = dir.xy * (share > .6 ? smoothFar(at) : near);
+    if (share > .6) reach = mix(reach, smoothFar(at), smoothstep(700., 1500., near)); // the kept distances go in steps
+    p = dir.xy * reach;
   }
   // by day the shadows of the clouds cross the land; after sunset nothing throws one
   if (uLight > 0.) {
     float dark = shade(p) * smoothstep(24000., 9000., reach);
-    light *= mix(vec3(1.), mix(vec3(1.07), vec3(.40, .47, .58), dark), uLight * mix(1., .35, wet));
+    light *= mix(vec3(1.), mix(vec3(1.07), vec3(.43, .455, .50), dark), uLight * mix(1., .35, wet));
   }
   // a gust turns the leaves over, and their paler side shows: on what grows only
   float grows = shrub(at) * smoothstep(5200., 1200., reach);
@@ -94,8 +90,17 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   // clear northern air; in the evening it holds the glow of where the sun went, at the left
   float left = smoothstep(.45, -.55, dir.x);
-  vec3 glow = mix(mix(vec3(.085, .070, .105), vec3(.40, .175, .075), left), vec3(.42, .48, .58), uLight);
-  return mix(light, airlight(light, dir, reach, mix(60000., 52000., uLight), glow), share);
+  vec3 glow = mix(mix(vec3(.085, .070, .105), vec3(.40, .175, .075), left), mix(vec3(.46, .47, .53), vec3(.62, .52, .47), left), uLight);
+  return airlight(light, dir, reach, mix(80000., 100000., uLight), glow);
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  float sky = open(at);
+  if (sky >= .999) return light;
+  if (sky <= .001) return land(light, at, dir);
+  // on the skyline: the clean sky from just above it and the clean land from just below, as much of each as the point holds
+  vec2 up = at - vec2(0., 3.5 / 1200.), down = at + vec2(0., 3. / 1200.);
+  vec3 below = land(moment(texture(uDay, down).rgb, texture(uNight, down).rgb), down, normalize(look(down)));
+  return mix(below, heaven(up), smoothstep(.12, .88, sky));
 }
 `;
 
