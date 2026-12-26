@@ -1,5 +1,6 @@
 // The marketing site, sign-up and start, the student portal, and its quizzes and tests: half of the
 // Page Studio's page list (see inventory.ts for what each field means).
+import { HELD_PAGES } from "@/components/site/routes";
 import type { StudioPage } from "./inventory";
 
 const S = "src/app/(site)";
@@ -13,7 +14,7 @@ function site(id: string, title: string, path: string, dir: string, hint?: strin
     path,
     file: `${S}${dir}/page.tsx`,
     as: "visitor",
-    hint,
+    hint: HELD_PAGES.includes(path) ? "Not open to visitors yet" : hint,
   };
 }
 
