@@ -144,27 +144,34 @@ meadows = importlib.import_module("meadows-kit")
 SKY = os.environ.get("SKY")
 
 
-def two_tinted(shown, cast):
-    """The photographed sky takes one tint where the camera sees it and another in the light it throws on the land."""
+def dusk(low, high, cast):
+    """The photographed sky as the last sun leaves it: one colour low over the land, another above it, and a third in the light it throws."""
     import bpy
 
     tree = bpy.context.scene.world.node_tree
-    link, back = tree.links.new, tree.nodes["Background"]
-    pick, mult = tree.nodes.new("ShaderNodeMix"), tree.nodes.new("ShaderNodeMix")
-    pick.data_type = mult.data_type = "RGBA"
-    mult.blend_type, mult.inputs["Factor"].default_value = "MULTIPLY", 1
-    link(tree.nodes.new("ShaderNodeLightPath").outputs[0], pick.inputs["Factor"])
-    pick.inputs["A"].default_value, pick.inputs["B"].default_value = (*cast, 1), (*shown, 1)
-    link(back.inputs[0].links[0].from_socket, mult.inputs["A"])
-    link(pick.outputs["Result"], mult.inputs["B"])
-    link(mult.outputs["Result"], back.inputs[0])
+    link, new, back = tree.links.new, tree.nodes.new, tree.nodes["Background"]
+    up, ramp = new("ShaderNodeSeparateXYZ"), new("ShaderNodeMapRange")
+    link(new("ShaderNodeTexCoord").outputs["Generated"], up.inputs[0])
+    ramp.interpolation_type = "SMOOTHSTEP"
+    ramp.inputs[1].default_value, ramp.inputs[2].default_value = -0.02, 0.17
+    link(up.outputs[2], ramp.inputs[0])
+
+    def mix(a, b, how, kind="MIX"):
+        node = new("ShaderNodeMix")
+        node.data_type, node.blend_type = "RGBA", kind
+        for socket, v in ((node.inputs["Factor"], how), (node.inputs["A"], a), (node.inputs["B"], b)):
+            link(v, socket) if isinstance(v, bpy.types.NodeSocket) else setattr(socket, "default_value", v)
+        return node.outputs["Result"]
+
+    shown = mix((*low, 1), (*high, 1), ramp.outputs[0])
+    tint = mix((*cast, 1), shown, new("ShaderNodeLightPath").outputs[0])
+    link(mix(back.inputs[0].links[0].from_socket, tint, 1.0, "MULTIPLY"), back.inputs[0])
 
 
 if light == "night":
-    # the sun just under the edge of the land on the left: lemon low in the sky, sea green above it. The hills stay lilac:
-    # what lights them is mostly the rose and blue half of the sky behind the camera
-    meadows.photographed(SKY or "evening_road_01_puresky", 62, 8, 2.6, (1, 0.80, 0.62), 0.42, angle=7)
-    two_tinted((0.63, 0.655, 0.63), (1.18, 0.94, 1.04))
+    # the last sun, low on the left: every ridge has a warm side and a blue one, the sky is peach over the land and clear blue above
+    meadows.photographed(SKY or "evening_road_01_puresky", 62, 7, 5.2, (1, 0.60, 0.40), 0.33, angle=1.5)
+    dusk((0.98, 0.62, 0.52), (0.62, 0.66, 0.92), (1.12, 0.93, 1.06))
 else:
     meadows.photographed(SKY or "kloofendal_48d_partly_cloudy_puresky", 72, 25, 7.4, (1, 0.91, 0.79), 0.70)
 cut.only(os.environ.get("CROP"))
