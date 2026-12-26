@@ -60,5 +60,6 @@ What is left, all weak:
 
 ## The code
 
-Types, lint, format and file sizes pass. The whole test set and the build are running.
+Types, lint (0 errors), format and file sizes pass. The whole test set ran once on the final files: 16,114 passed, none failed. The site's build (`cf:build`) passes.
+Tests and build ran with the stand-in keys of `ci.yml`.
 In the order of days it stands between the sharp peak and the sea stacks: 15 days after the autumn brook, 25 after the red tundra, 33 after the island lake, two before the forest stream.
