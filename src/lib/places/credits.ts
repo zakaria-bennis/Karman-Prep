@@ -278,6 +278,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "glo30",
     also: ["sentinel"],
   },
+  "lava-coast": {
+    name: "The lava coast",
+    where: "The shore of Kilauea near Kalapana, Hawaii. The lava and its steam are made in code",
+    survey: "usgs",
+  },
   "tulip-fields": {
     name: "The tulip fields",
     where: "The polders of Holland. The tulips and the windmill are grown in code",
