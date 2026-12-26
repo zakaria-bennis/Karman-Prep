@@ -3,7 +3,7 @@ hills are the laser survey's, the fields and how ripe they are what a satellite 
 
     python scripts/dev/places/assets.py 1k island_tree_01 island_tree_02 island_tree_03 tree_small_02 jacaranda_tree
     python scripts/dev/places/assets.py 2k leafy_grass
-    python scripts/dev/places/assets.py 16k <the two skies named below>
+    python scripts/dev/places/assets.py 16k table_mountain_1_puresky industrial_sunset_02_puresky
     python scripts/dev/wheat-waves-scene.py day /tmp/day.exr 2560 1600 192      (then night)
 """
 import importlib
@@ -109,13 +109,6 @@ off = np.abs(round_ / 33.0 - np.round(round_ / 33.0)) * 33.0
 wheel = np.clip(1.35 - np.abs(off - 0.95) / 0.42, 0, 1) * (fy > 36)  # the brow in front was sown across them
 tracks = picture("tracks", wheel.astype("f4"), FINE)
 np.savez(f"{kit.ASSETS}/truth/wheat-tracks.npz", wheel=wheel.astype("f2"), at=np.array([FINE[0], FINE[2], 0.30]))
-
-if os.environ.get("PLACE_MAPS"):  # look at the fields from above, without drawing
-    from PIL import Image
-
-    Image.fromarray((np.clip(shown[::-3, ::3] * 2, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save("/tmp/w/fields.jpg")
-    Image.fromarray((np.clip(wheel[::-4, ::4], 0, 1) * 255).astype("u1")).save("/tmp/w/tracks.jpg")
-    sys.exit()
 ahead, across = np.meshgrid(np.concatenate([np.geomspace(1.5, 1200, 1100), np.geomspace(1203, 7000, 1500), np.geomspace(7020, 23500, 300)]), np.linspace(-1, 1, 1500), indexing="ij")
 side = across * (ahead * math.tan(math.radians(HALF)) * 1.07 + 12)
 turf = m.sheet("land", side, ahead, ground(side, ahead), [("on", np.clip((ahead - 700) / 500, 0, 1))])
