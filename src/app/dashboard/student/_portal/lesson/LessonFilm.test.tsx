@@ -103,6 +103,30 @@ describe("LessonFilm", () => {
     expect(track.mode).toBe("hidden");
     act(() => void vi.advanceTimersByTime(400));
     expect(paused).toBe(false);
+    act(() => video().pause()); // and pauses once more, half a second later
+    expect(paused).toBe(false);
+    // the student's own Pause is left alone
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(paused).toBe(true);
+  });
+
+  it("lies over the page while it plays on a phone turned sideways, until it is closed", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("landscape"),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const lift = vi.fn();
+    const lower = vi.fn();
+    Object.assign(HTMLElement.prototype, { showPopover: lift, hidePopover: lower });
+    Element.prototype.scrollIntoView = () => {};
+    show();
+    expect(lift).not.toHaveBeenCalled();
+    play();
+    expect(lift).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Back to the page" }));
+    expect(lower).toHaveBeenCalledTimes(1);
+    expect(paused).toBe(false);
   });
 
   it("asks for a new pass once when the film stops, and goes on from the same place", () => {
