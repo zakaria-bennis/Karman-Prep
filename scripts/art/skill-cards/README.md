@@ -1,6 +1,6 @@
 # The skill cards
 
-One engraved metal card for each skill (the list of pictures: `prototypes/SKILL-CARDS-2026-12-24.md`). Each is
+One engraved metal card for each skill (the list of pictures: `prototypes/SKILL-CARDS-2026-12-25.md`). Each is
 drawn in code as a height map and lit in a shader. No picture here was made by an AI image generator, bought or
 downloaded, except the two open-licence fonts the names are engraved with (Hanken Grotesk and STIX Two).
 
@@ -17,8 +17,8 @@ npm run cards:bake
 
 then takes each card's picture at each level, in about five minutes: `public/skill-cards/<skill id>-<level>.webp`. These are
 the 2D cards. Run both after changing a picture, a metal or a skill's name. A drawing says whose card it is by the
-skill's id; the name and domain engraved on it come from `src/lib/skills/ids72.ts`. A skill with no drawing yet shows the
-cards' back, `back-<level>.webp`.
+skill's id; the name and domain engraved on it come from `src/lib/skills/ids72.ts`. The cards'
+back is `back-<level>.webp`.
 
 | File                    | What it holds                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------------- |

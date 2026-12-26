@@ -17,7 +17,9 @@ const PICTURES = read(
   "pictures-reading.js",
   "pictures-grammar-algebra.js",
   "pictures-math.js",
-  "pictures-more.js"
+  "pictures-more.js",
+  "pictures-more-math.js",
+  "pictures-more-reading.js"
 );
 const RELIEF = read("edt.js", "relief.js");
 

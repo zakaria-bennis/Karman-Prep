@@ -4,17 +4,16 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { LEVELS } from "../skills72";
-import { NOT_DRAWN, cardPicture, EARNED_BY, nextMetal } from "./card";
+import { cardId, cardPicture, EARNED_BY, nextMetal } from "./card";
 
-it("has a picture for each skill in each metal, but for the ones still to draw", () => {
-  const missing = SKILLS72.filter((s) =>
-    LEVELS.some((_, level) => !existsSync(join(process.cwd(), "public", cardPicture(s.id, level))))
-  ).map((s) => s.id);
-  expect(missing.sort()).toEqual([...NOT_DRAWN].sort());
-  // those show the cards' back
-  LEVELS.forEach((_, level) =>
-    expect(existsSync(join(process.cwd(), "public", cardPicture(null, level)))).toBe(true)
+it("has a picture for every skill in every metal, and the cards' back", () => {
+  const missing = [...SKILLS72.map((s) => s.id), null].flatMap((id) =>
+    LEVELS.map((_, level) => cardPicture(id, level)).filter(
+      (file) => !existsSync(join(process.cwd(), "public", file))
+    )
   );
+  expect(missing).toEqual([]);
+  for (const s of SKILLS72) expect(cardId(s.name)).toBe(s.id);
 });
 
 it("says what earns the next metal, as the level rule has it", () => {

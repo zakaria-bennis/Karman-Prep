@@ -2832,146 +2832,6 @@ function ma_angles(f) {
     }
 }
 
-/* ---- Triangles: tear off the three corners, and they always make a straight line ---- */
-function ma_tri(f) {
-  const a = [50, 60, 70],
-    b0 = 748,
-    A = [146, 640],
-    B = [894, 640],
-    hh = b0 / (1 / Math.tan(50 * RAD) + 1 / Math.tan(60 * RAD)),
-    C = [146 + hh / Math.tan(50 * RAD), 640 - hh],
-    R = 172,
-    M = [520, 976];
-  // a torn edge: the same ragged arc for the corner and for the gap it left
-  const edge = (k) => {
-      seed = 50 + k * 13;
-      const n = 15;
-      return range(n + 1).map((i) => [
-        i / n,
-        i === 0 || i === n ? 0 : (i % 2 ? 1 : -1) * ran(2, 9),
-      ]);
-    },
-    E = [0, 1, 2].map(edge),
-    from = [0, 120, 240 - 10],
-    tear = (k, P, d0, g = 0) =>
-      E[k].map(([t, o]) => {
-        const q = (d0 + a[k] * t) * RAD,
-          r = R + o + g;
-        return [P[0] + r * Math.cos(q), P[1] - r * Math.sin(q)];
-      });
-  const V = [A, B, C],
-    piece = (k, P, d0) => (c) => {
-      poly(c, [P, ...tear(k, P, d0)]);
-    };
-  const TB = [...tear(0, A, from[0], 9), ...tear(2, C, from[2], 9), ...tear(1, B, from[1], 9)]; // round the body, corner by corner
-  V.forEach((P, k) =>
-    f.lay(
-      (c) => {
-        piece(k, P, from[k])(c);
-        c.fill();
-      },
-      { h: 0.05, w: 6, mode: "over", base: 0.01, art: true }
-    )
-  );
-  f.lay(
-    (c) => {
-      poly(c, TB);
-      c.fill();
-    },
-    EDGE(0.08, 0.24, 16, { inkW: 9 })
-  );
-  f.lay(
-    (c) => {
-      poly(c, TB);
-      c.clip();
-      const m = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
-      for (const s of [0.9, 0.86, 0.5]) {
-        c.lineWidth = 3.6;
-        poly(
-          c,
-          (s > 0.6 ? TB : V).map((p) => [m[0] + (p[0] - m[0]) * s, m[1] + (p[1] - m[1]) * s])
-        );
-        c.stroke();
-      }
-    },
-    { h: 0.06, w: 1.8, mode: "cut", eng: true }
-  );
-  f.lay(
-    (c) => {
-      c.lineCap = "butt";
-      c.setLineDash([14, 13]);
-      V.forEach((P, k) => {
-        for (const q of [from[k], from[k] + a[k]])
-          stroke(c, 7, [
-            P,
-            [P[0] + (R - 4) * Math.cos(q * RAD), P[1] - (R - 4) * Math.sin(q * RAD)],
-          ]);
-      });
-    },
-    { h: 0.18, w: 3.5, art: true, ink: "fill" }
-  );
-  // the straight edge, with half a protractor behind it
-  f.lay(
-    (c) => {
-      c.lineWidth = 50;
-      c.lineCap = "butt";
-      c.beginPath();
-      c.arc(M[0], M[1], 226, Math.PI, 0);
-      c.stroke();
-    },
-    { h: 0.12, w: 7, mode: "over", base: 0, art: true }
-  );
-  f.lay(
-    (c) => {
-      c.lineCap = "butt";
-      for (let d = 0; d <= 180; d += 5) {
-        const l = d % 30 === 0 ? 38 : d % 10 === 0 ? 26 : 15,
-          q = d * RAD;
-        stroke(c, d % 30 === 0 ? 7 : 4, [
-          [M[0] + 204 * Math.cos(q), M[1] - 204 * Math.sin(q)],
-          [M[0] + (204 + l) * Math.cos(q), M[1] - (204 + l) * Math.sin(q)],
-        ]);
-      }
-    },
-    { h: 0.12, w: 3, mode: "cut", eng: true, ink: "fill" }
-  );
-  const put = [
-    [0, 130],
-    [1, 0],
-    [2, 60],
-  ];
-  put.forEach(([k, d]) => {
-    f.lay(
-      (c) => {
-        piece(k, M, d)(c);
-        c.fill();
-      },
-      EDGE(0.26, 0.3, 17, { inkW: 8 })
-    );
-    const m = (d + a[k] / 2) * RAD;
-    ma_label(
-      f,
-      a[k] + "°",
-      M[0] + 112 * Math.cos(m) + 4,
-      M[1] - 112 * Math.sin(m) + (k === 2 ? 16 : 22),
-      62
-    );
-  });
-  f.lay((c) => {
-    stroke(c, 17, [
-      [196, M[1] + 9],
-      [844, M[1] + 9],
-    ]);
-  }, LINE(17));
-  f.lay(ma_dots([[M[0], M[1] + 2]], 17), { h: 0.3, w: 17, art: true, ink: "fill" });
-  V.forEach((P, k) => {
-    const m = (from[k] + a[k] / 2) * RAD;
-    ma_label(f, a[k] + "°", P[0] + 112 * Math.cos(m) + 4, P[1] - 112 * Math.sin(m) + 20, 54);
-  });
-  ma_slab(f, 520, 1044, 640, 74);
-  ma_label(f, "50° + 60° + 70° = 180°", 520, 1066, 64);
-}
-
 /* ---- Right triangles: 9 squares and 16 squares, laid again as 25 ---- */
 function ma_right(f) {
   const u = 84,
@@ -3251,7 +3111,7 @@ Object.assign(SKILLS, {
     start: [109, 990],
   },
   ma_trans: {
-    skill: "m-functions-and-transformations",
+    skill: "m-function-graphs",
     art: ma_trans,
     c: [650, 332],
     start: [131, 936],
@@ -3309,12 +3169,6 @@ Object.assign(SKILLS, {
     art: ma_angles,
     c: [520, 588],
     start: [399, 816],
-  },
-  ma_tri: {
-    skill: "m-triangles",
-    art: ma_tri,
-    c: [520, 976],
-    start: [196, 985],
   },
   ma_right: {
     skill: "m-right-triangles",

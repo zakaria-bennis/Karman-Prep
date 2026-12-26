@@ -6,28 +6,11 @@ import { LEVELS } from "../skills72";
 
 const IDS = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
-/** Skills whose card is not drawn yet: they show the cards' back in their level's metal, never another
- *  skill's picture. Must be empty before the 79 skills go live. */
-export const NOT_DRAWN: ReadonlySet<string> = new Set([
-  "rw-notes-example",
-  "m-rearranging-formulas",
-  "m-writing-lines",
-  "m-inequalities-from-words",
-  "m-absolute-value",
-  "m-exponential-values",
-  "m-meaning-nonlinear",
-  "m-function-graphs",
-  "m-scaling-shapes",
-]);
-
-/** The skill's id by its name: what its card is filed under. Null while it has none. */
-export function cardId(skill: string): string | null {
-  const id = IDS.get(skill);
-  return id && !NOT_DRAWN.has(id) ? id : null;
-}
+/** The skill's id by its name: what its card is filed under. Null for a name that is no skill. */
+export const cardId = (skill: string): string | null => IDS.get(skill) ?? null;
 
 export const CARD_FILES = "/skill-cards/";
-/** The picture of a card, or of the cards' back for a skill with none. */
+/** The picture of a card, or of the cards' back. */
 export const cardPicture = (id: string | null, level: number) =>
   `${CARD_FILES}${id ?? "back"}-${level}.webp`;
 
