@@ -77,7 +77,7 @@ export const SURVEYS = {
     changed: "With our own water, ice and mist added",
   },
   glo30: {
-    land: "Kilimanjaro, the hills of Munnar in India and by the Betsiboka in Madagascar, the Yukon in Canada, and the land farther off in other places",
+    land: "Kilimanjaro, the hills of Munnar in India, Ijen in Java and by the Betsiboka in Madagascar, the Yukon in Canada, and the land farther off in other places",
     by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -269,6 +269,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "red-tundra": {
     name: "The red tundra",
     where: "The Wind River, Yukon, Canada. The shrubs and spruces are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  "blue-crater": {
+    name: "The turquoise crater lake",
+    where: "The crater of Ijen, East Java, Indonesia, with the volcano Raung behind",
     survey: "glo30",
     also: ["sentinel"],
   },

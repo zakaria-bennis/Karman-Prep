@@ -25,9 +25,11 @@ def still(eye, half, steepest, wind=0.0012, shortest=0.25, longest=14.0, toward=
     """The surface at z = 0. `steepest`: how far below level the view reaches, in degrees; `breath`: how wide the patches are in which
     the wind touches the water, in metres, with lanes as smooth as `calm` between them. `murk`:
     (colour, share, from, to) what floats in it shows its own colour, more of it from one distance to another.
-    `wind=0`: a perfect mirror, for a place whose shader breaks it live."""
+    `wind=0`: a perfect mirror, for a place whose shader breaks it live (`broken` in lib/places/lake/water.ts)."""
     r = np.radians
     down = np.concatenate([np.linspace(r(steepest), r(steepest * 0.12), rows * 2 // 3), np.geomspace(r(steepest * 0.12), r(far), rows // 3 + 1)[1:]])
+    if far > steepest * 0.12:  # a lake that ends well below the horizon
+        down = np.linspace(r(steepest), r(far), rows)
     ahead = eye / np.tan(down)
     y = np.repeat(ahead[:, None], cols, 1)
     x = np.linspace(-1.15, 1.15, cols)[None] * np.tan(r(half)) * y
