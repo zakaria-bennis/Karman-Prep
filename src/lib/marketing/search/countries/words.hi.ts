@@ -1,5 +1,5 @@
 // words.ts in Hindi, name for name: the words India's page shares with every other country's.
-import { nextGoal, reachOf, usd, whoIs } from "../programs";
+import { nextGoal, pointsTo, reachOf, usd, whoIs } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import type { CountryWords } from "./words";
 
@@ -76,7 +76,7 @@ export const HI: CountryWords = {
     const goal = nextGoal(p, score);
     const who = whoIs(p, HI.programNames[p.name] ?? p.name, HI.comma);
     if (score < reachOf(p)) {
-      const gap = reachOf(p) - score;
+      const gap = pointsTo(reachOf(p), score);
       return p.range
         ? `${who}: इसकी रेंज की शुरुआत ${gap} पॉइंट दूर है।`
         : `${who}: अभी ${gap} पॉइंट और चाहिए।`;

@@ -1,5 +1,5 @@
 // The country pages' shared words in Arabic, key for key with EN in words.ts.
-import { nextGoal, reachOf, usd, whoIs } from "../programs";
+import { nextGoal, pointsTo, reachOf, usd, whoIs } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import type { CountryWords } from "./words";
 
@@ -79,7 +79,7 @@ export const AR: CountryWords = {
     const goal = nextGoal(p, score);
     const who = whoIs(p, AR.programNames[p.name] ?? p.name, AR.comma);
     if (score < reachOf(p)) {
-      const gap = points(reachOf(p) - score);
+      const gap = points(pointsTo(reachOf(p), score));
       return p.range
         ? `${who}: تتبقى ${gap} للوصول إلى بداية نطاق الدرجات.`
         : `${who}: تتبقى ${gap}.`;

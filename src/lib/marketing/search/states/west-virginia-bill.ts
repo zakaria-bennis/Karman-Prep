@@ -12,14 +12,14 @@ export const PROMISE_PAYS = 5500;
 /** Morgantown, for a West Virginian who starts in fall 2027. The top level asks for the score as well. */
 const CLIMB: Readonly<Record<Gpa, number>> = { 0: 0, 3: 2500, 3.5: 3500, 3.8: 4500 };
 export const CLIMB_TOP = 6000;
-/** Base tuition and fees at Morgantown for a year, 2027-28, to the nearest hundred: $11,064 in 2026-27, and what
- *  the board added for fall 2027. */
-export const BILL = 11_500;
+/** The least a West Virginian pays at Morgantown in 2027-28, all that every student pays and the lowest college
+ *  tuition: $12,764, down to the hundred so "at least" is true of everyone. */
+export const BILL = 12_700;
 
 export function billOf({ score, gpa }: Student) {
   const state = score >= PROMISE_SCORE && gpa >= 3 ? PROMISE_PAYS : 0;
   const wvu = score >= TOP_SCORE && gpa >= 3.8 ? CLIMB_TOP : CLIMB[gpa];
-  return { state, wvu, left: Math.max(0, BILL - state - wvu) };
+  return { state, wvu, left: BILL - state - wvu };
 }
 
 /** The next score that pays this student more, with the same grades, and how much more a year. */

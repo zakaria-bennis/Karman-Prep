@@ -18,6 +18,10 @@ import {
 const PROMISE = "https://www.cfwv.com/financial-aid/promise-scholarship";
 const CLIMB = "https://hub.wvu.edu/types-of-aid/scholarships/institutional/climb-higher/2728";
 
+/** The board's own paper: the sheets are on pages 18, 22 and 23. */
+const RATES =
+  "https://wvutoday.wvu.edu/files/d/3cc20bd0-bf20-4031-9f21-5297c21fc0ff/public-agenda-book-bog-regular-meeting-november-13-2026.pdf";
+
 export const WEST_VIRGINIA: StateFacts = {
   slug: "west-virginia",
   name: "West Virginia",
@@ -26,7 +30,8 @@ export const WEST_VIRGINIA: StateFacts = {
     ["PROMISE requirements", `${PROMISE}/how-it-works/`],
     ["PROMISE award", `${PROMISE}/award-information/`],
     ["WVU's scholarships", CLIMB],
-    ["WVU's tuition", "https://www.wvu.edu/tuition/undergraduate/morgantown-campus/"],
+    ["WVU's 2027–28 tuition and fees", RATES],
+    ["WVU's athletics fee", "https://www.wvu.edu/tuition/mountaineer-athletics-advantage-fee/"],
     [
       "Marshall's scholarships",
       "https://www.marshall.edu/sfa/types-of-aid/merit-based-scholarships/",
@@ -109,7 +114,7 @@ export const nextScore = (score: number) =>
 export function moreSays(student: Student): string {
   const next = nextOf(student);
   if (next) return `At ${next.score}, you'd get ${dollars(next.adds)} more a year.`;
-  if (billOf(student).left === 0) return "That's the most the two of them pay.";
+  if (billOf(student).wvu === CLIMB_TOP) return "That's the most the two of them pay.";
   if (student.gpa < 3) return "Both scholarships start at a 3.0 GPA.";
   return `WVU's top level, ${dollars(CLIMB_TOP)} a year, asks for a ${TOP_SCORE} and a 3.8 GPA.`;
 }
@@ -131,11 +136,11 @@ export const WEST_VIRGINIA_PAGE = {
       [3.5, "3.5"],
       [3.8, "3.8+"],
     ] as readonly (readonly [Gpa, string])[],
-    bill: ["About", dollars(BILL), "in tuition and fees"],
+    bill: ["At least", dollars(BILL), "in tuition and fees"],
     state: "PROMISE, from the state",
     wvu: "Climb Higher, from WVU",
     left: "Left for you",
-    note: "For West Virginia residents starting at WVU in Morgantown in fall 2027. The bill is WVU's 2026–27 base tuition and fees plus the increase approved for fall 2027, to the nearest hundred. Your program's own tuition, the athletics fee, housing and food are extra.",
+    note: "For West Virginia residents starting at WVU in Morgantown in fall 2027. The bill is the least a student pays: the tuition, fees and athletics fee approved for 2027–28, with the lowest college tuition. Many majors cost more. Housing and food are extra.",
   },
   opens: {
     headline: "What opens at each score",
@@ -159,8 +164,8 @@ export const WEST_VIRGINIA_PAGE = {
         "PROMISE adds your best Reading and Writing score to your best Math score, even from different test days. SAT and ACT scores can't be mixed.",
       ],
       [
-        "WVU can cover what's left",
-        "If your family's adjusted gross income is $65,000 or less, the WVU Guarantee can pay the tuition and fees that other grants and scholarships don't. File the FAFSA by March\u00a01, 2027.",
+        "WVU can pay the rest of your tuition",
+        "If your family's adjusted gross income is $65,000 or less, the WVU Guarantee can pay the tuition and fees that other grants and scholarships don't. It doesn't pay the athletics fee, $250 a semester. File the FAFSA by March\u00a01, 2027.",
       ],
       [
         "Juniors take the SAT at school",

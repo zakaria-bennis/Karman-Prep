@@ -38,10 +38,21 @@ describe("the college list", () => {
     type("1280");
     fireEvent.click(screen.getByRole("button", { name: /Rice University/ }));
     expect(
-      screen.getByText(/The average at Rice University is 1553. That's 273 points/)
+      screen.getByText(/The average at Rice University is 1553. That's 280 points/)
     ).toBeInTheDocument();
     expect(goOn()).toEqual({ score: "1280", goal: "1560" });
     expect(takeOver()).toEqual({});
+  });
+
+  it("finds a short name, and says why a college is not on the list", () => {
+    render(<CollegeList />);
+    const find = (value: string) =>
+      fireEvent.change(screen.getByLabelText("Find a college"), { target: { value } });
+    find("MIT");
+    expect(screen.getByRole("button", { name: /Massachusetts Institute/ })).toBeInTheDocument();
+    find("UCLA");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText(/doesn't consider SAT scores/)).toBeInTheDocument();
   });
 
   it("never passes on the number the page opened with as the visitor's own score", () => {
