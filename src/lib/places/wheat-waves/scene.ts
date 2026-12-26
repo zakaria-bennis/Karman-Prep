@@ -52,10 +52,13 @@ vec2 stir(vec2 at, float far) {
   float grain = mask(at);
   if (grain < .02) return at;
   vec3 dir = normalize(look(at));
-  float near = soft(at), z = near < 45. ? cover(at) : reach(at, dir, far), lean = laid(spot(dir, z), z);
+  // toward the crest the ground runs away so fast that waves in metres would comb the ears into curls: the wheat close to us
+  // leans as one, and from the crest on the waves are more light than sway
+  float near = soft(at), wide = near < 90. ? cover(at) : near, z = near < 45. ? wide : reach(at, dir, far);
+  float lean = mix(laid(spot(dir, 14.), 14.), laid(spot(dir, z), z), smoothstep(18., 55., wide));
   float own = noise(at * vec2(.26, .20)) * 40.;
   float tremble = (sin(uTime * 6.1 + own) * .6 + sin(uTime * 8.7 + own * 1.7) * .4) * (.25 + max(lean, 0.));
-  float size = grain * smoothstep(-.02, .10, at.x) * smoothstep(1.02, .90, at.x) * min(.16 / max(z, 8.) / uHalf * .5, .0050);
+  float size = mix(1., .3, smoothstep(12., 40., wide) * smoothstep(260., 120., wide)) * grain * smoothstep(-.02, .10, at.x) * smoothstep(1.02, .90, at.x) * min(.16 / max(z, 8.) / uHalf * .5, .0050);
   return at - vec2(WIND * (lean * 1.5 + tremble * .30), abs(lean) * -.35) * size;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
