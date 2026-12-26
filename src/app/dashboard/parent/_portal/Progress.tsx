@@ -3,9 +3,10 @@
 // Progress, for a parent: the student's own Progress page, with a parent's two pieces in place of the
 // numbers a student studies by. In the middle the predicted score (ProgressScore.tsx, the one the founder
 // approved) with the guarantee's target as a dashed line; at its left the 72 skills by level; at its right
-// the student's own calendar, whose days open the Day page. Under them, in words: what became Proficient and
+// the student's own calendar, whose days open the Day page. Under them, in words: what reached Platinum and
 // when, what is being worked on, and the exams. On a phone each is a page, as the student's are.
 // Counts, levels and names only: never a question or an answer.
+import { TOP } from "@/components/portal-kit/levels";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
@@ -64,7 +65,7 @@ function Skills() {
           <li key={s.section}>
             {s.section}
             <span>
-              <b>{s.levels[3]}</b> of {s.levels.reduce((a, b) => a + b, 0)}
+              <b>{s.levels[TOP]}</b> of {s.levels.reduce((a, b) => a + b, 0)}
             </span>
           </li>
         ))}
@@ -73,11 +74,11 @@ function Skills() {
   );
 }
 
-/** What became Proficient, newest first, with its day. */
+/** What reached Platinum, newest first, with its day. */
 function Raised() {
   const child = useChild();
   return (
-    <Piece title="Proficient">
+    <Piece title="Reached Platinum">
       {child.failed.includes("raised") ? (
         <DidntLoad inline />
       ) : child.raised.length ? (

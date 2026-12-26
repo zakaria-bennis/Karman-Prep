@@ -28,6 +28,7 @@ const m = vi.hoisted(() => ({
     onRefund: vi.fn(),
     onSchoolSubscription: vi.fn(async () => false),
   },
+  installments: vi.fn(async (_id: string) => false),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -54,6 +55,7 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   endPlanOrAlert: m.endPlans,
@@ -214,6 +216,19 @@ describe("a subscription that ends", () => {
     expect(m.writes.mock.calls.filter((c) => c[1] !== "update")).toEqual([]);
     expect(warn.mock.calls.flat().join(" ")).not.toContain("no saved row");
     warn.mockRestore();
+  });
+
+  it("a Cohort installment plan's end goes to its own handler, and stops there", async () => {
+    m.installments.mockResolvedValueOnce(true);
+    setEvent("customer.subscription.deleted");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.installments).toHaveBeenCalledWith("sub_fixture");
+    expect(m.writes).not.toHaveBeenCalled();
+    m.installments.mockResolvedValueOnce(true);
+    setEvent("customer.subscription.updated");
+    expect((await POST(request())).status).toBe(200);
+    expect(m.installments).toHaveBeenCalledTimes(2);
+    expect(m.writes).not.toHaveBeenCalled();
   });
 
   it("a known plan is still canceled", async () => {

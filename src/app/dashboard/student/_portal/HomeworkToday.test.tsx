@@ -13,10 +13,14 @@ const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
   opened: vi.fn(async () => ({ ok: true })),
 }));
 let data: unknown = null;
+let skills: unknown = { Math: [], "Reading and Writing": [] };
 const warm = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
+  useSkills: () => skills,
+  useStreak: () => (data as { streak: number }).streak,
   useToday: () => new Date(2026, 11, 22),
 }));
 let lessonClosed: (lesson: string, finished: boolean) => void = () => {};
@@ -26,26 +30,56 @@ vi.mock("./lesson/useLessonPlayer", () => ({
     return { layer: null, open: openLesson, failed: null };
   },
 }));
-vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
+let closed: (finished: boolean, at?: { answered: number; total: number }) => void = () => {};
+let next: { name: string; minutes?: number; go(): void } | null | undefined;
+vi.mock("./play/usePlay", () => ({
+  usePlay: (actions: { next?: typeof next } | undefined, onClosed: typeof closed) => {
+    next = actions?.next;
+    closed = onClosed;
+    return { layer: null, play };
+  },
+}));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: () => null,
   ClassButton: () => null,
   Ticker: ({ lines }: { lines: string[] }) => <p>{lines.join("|")}</p>,
 }));
 vi.mock("./HomeworkShore", () => ({ Shore: () => null }));
+vi.mock("./FirstLight", () => ({ FirstLight: () => null }));
 vi.mock("./accessories", () => ({ ACCESSORIES: [], Dressed: () => null }));
 vi.mock("./equipped", () => ({
   useEquipped: () => ({ face: "fox", outfit: {} }),
   setEquipped: vi.fn(),
 }));
 vi.mock("./play/warm", () => ({ useWarm: warm }));
-const firstToday = vi.hoisted(() => vi.fn(() => false));
+const first = vi.hoisted(() => ({ today: false, asked: vi.fn() }));
 vi.mock("./HomeworkChallenge", () => ({
-  ChallengeBanner: () => <div>Challenge banner</div>,
-  ChallengeCard: ({ quiet }: { quiet: boolean }) => (
-    <div>Challenge {quiet ? "quiet" : "bright"}</div>
+  firstToday: () => {
+    first.asked();
+    return first.today;
+  },
+  ChallengeFlight: ({
+    onClosed,
+    next,
+  }: {
+    onClosed(done: boolean): void;
+    next?: { go(): void } | null;
+  }) => (
+    <button
+      type="button"
+      onClick={() => {
+        onClosed(true);
+        next?.go();
+      }}
+    >
+      answer both
+    </button>
   ),
-  firstToday,
+  ChallengeCard: ({ big, onStart }: { big: boolean; onStart(): void }) => (
+    <button type="button" onClick={onStart}>
+      Challenge {big ? "big" : "small"}
+    </button>
+  ),
 }));
 vi.mock("./homeworkMotion", async (actual) => ({
   ...(await actual<typeof import("./homeworkMotion")>()),
@@ -60,6 +94,8 @@ vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
+import { startAtHome } from "./nextTask";
+import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 import { markTourDone, restartTour } from "./tour/tourStore";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
@@ -72,7 +108,23 @@ const task = (type: TaskType, skillId: string) => ({
   why: "New skill",
   since: TODAY,
 });
-const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | null } = {}) => ({
+const student = (
+  over: {
+    dailyDone?: boolean;
+    locked?: boolean;
+    due?: string | null;
+    kept?: boolean | null;
+    streak?: number;
+  } = {}
+) => ({
+  streak: over.streak ?? 6,
+  today: {
+    dailyDone: over.dailyDone ?? false,
+    challengeDone: over.dailyDone ?? false,
+    kept: over.kept === undefined ? !!over.dailyDone : over.kept,
+  },
+  planId: "pro",
+  access: { questionsLeft: null as number | null },
   homework: {
     work: [task("lesson", "rw-main-idea"), task("set", "m-percentages")].map((t) =>
       workOfTask(t, TODAY, TODAY, over.locked ?? false)
@@ -86,7 +138,7 @@ const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | n
     plan: { examDue: over.due === undefined ? "2026-12-26" : over.due, examNumber: 2 },
   },
 });
-const show = () => render(<Homework examOpen={false} intro={0} onTrail={() => {}} planned />);
+const show = () => render(<Homework examOpen={false} onTrail={() => {}} planned />);
 
 afterEach(() => {
   cleanup();
@@ -94,17 +146,17 @@ afterEach(() => {
 });
 
 describe("Today", () => {
-  it("keeps the challenge's banner back until a new student's tour is over", () => {
+  it("keeps the challenge's opening back until a new student's tour is over", () => {
     data = student();
     restartTour();
-    firstToday.mockReturnValue(true);
-    render(<Homework examOpen={false} intro={0} tours onTrail={() => {}} planned />);
-    // the day is not used up either: a reload in the middle of the tour still brings the banner
-    expect(firstToday).not.toHaveBeenCalled();
-    expect(screen.queryByText("Challenge banner")).toBeNull();
+    first.today = true;
+    render(<Homework examOpen={false} tours onTrail={() => {}} planned />);
+    // the day is not used up either: a reload in the middle of the tour still brings it
+    expect(first.asked).not.toHaveBeenCalled();
+    expect(screen.queryByText("answer both")).toBeNull();
     act(() => markTourDone());
-    expect(screen.getByText("Challenge banner")).toBeTruthy();
-    firstToday.mockReturnValue(false);
+    expect(screen.getByText("answer both")).toBeTruthy();
+    first.today = false;
   });
 
   it("counts the Daily 10 and the Challenge with the plan's tasks", () => {
@@ -117,14 +169,33 @@ describe("Today", () => {
   it("has one bright Start, on what comes first", () => {
     data = student();
     show();
-    expect(screen.getByText("Challenge quiet")).toBeTruthy();
-    const starts = screen.getAllByRole("button", { name: /^Start (the|Central|Perc)/ });
-    expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([true, false, false]);
+    // the Challenge first (founder, 2026-12-23), then the Daily 10 takes its place
+    expect(screen.getByText("Challenge big")).toBeTruthy();
+    const bright = () =>
+      screen
+        .getAllByRole("button", { name: /^Start (the|Central|Perc)/ })
+        .map((b) => b.classList.contains(kit.go));
+    expect(bright()).toEqual([false, false, false]);
+    fireEvent.click(screen.getByText("Challenge big"));
+    fireEvent.click(screen.getByRole("button", { name: "answer both" }));
+    // its ending went on to the Daily 10; left at once, that is the big card now
+    expect(play).toHaveBeenCalledExactlyOnceWith({ kind: "daily" });
+    act(() => closed(false));
+    expect(screen.queryByText("Challenge big")).toBeNull();
+    expect(bright()).toEqual([true, false, false]);
+    expect(screen.getByText("15 min")).toBeTruthy();
     cleanup();
     data = student({ dailyDone: true });
     show();
     const next = screen.getAllByRole("button", { name: /^Start (Central|Perc)/ });
     expect(next.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
+  });
+
+  it("has one bright Start for a class or tutored student too", () => {
+    data = student({ dailyDone: true });
+    render(<Homework examOpen={false} onTrail={() => {}} />);
+    const starts = screen.getAllByRole("button", { name: /^Start (Central|Perc)/ });
+    expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
   });
 
   it("opens a lesson over the page, done when it is finished, and a set in the quiz", async () => {
@@ -162,9 +233,127 @@ describe("Today", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    // its last button goes on to what is next on the day
+    fireEvent.click(screen.getByRole("button", { name: "Next: Challenge" }));
+    expect(screen.getByRole("button", { name: "answer both" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start Transitions" })).toBeNull();
     expect(screen.getByLabelText("4 left today")).toBeTruthy();
+  });
+
+  it("keeps what is started and left early, with how far they got", () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));
+    expect(play).toHaveBeenLastCalledWith({ kind: "daily" });
+    // on the list while it is open, and after it is closed at its fourth question
+    expect(screen.getByRole("button", { name: "Start the Daily 10" })).toBeTruthy();
+    act(() => closed(false, { answered: 4, total: 10 }));
+    expect(screen.getByRole("button", { name: "Keep going with the Daily 10" })).toBeTruthy();
+    expect(screen.getByText("4 of 10")).toBeTruthy();
+    expect(screen.getByLabelText("4 left today")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    act(() => closed(false, { answered: 0, total: 8 }));
+    expect(screen.getByRole("button", { name: "Start Percentages" })).toBeTruthy();
+    // finished, it leaves the list
+    fireEvent.click(screen.getByRole("button", { name: "Keep going with the Daily 10" }));
+    act(() => closed(true));
+    expect(screen.queryByRole("button", { name: /the Daily 10$/ })).toBeNull();
+    expect(screen.getByLabelText("3 left today")).toBeTruthy();
+  });
+
+  it("shows the streak in the corner, and what starts one", () => {
+    const says = (over: Parameters<typeof student>[0]) => {
+      data = student(over);
+      show();
+      const line = screen.queryByText(/streak$/)?.textContent ?? null;
+      cleanup();
+      return line;
+    };
+    expect(says({ streak: 6 })).toBe("6 day streak");
+    expect(says({ streak: 0 })).toBe("One task starts a streak");
+    // whatever kept it: here a set, with the Daily 10 still open
+    expect(says({ streak: 7, kept: true })).toBe("7 day streak");
+    // unread: nothing is made up
+    expect(says({ streak: 0, kept: null })).toBeNull();
+  });
+
+  it("leads from each ending to the next thing, in whatever order they are done", () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));
+    expect(next).toMatchObject({ name: "Challenge", minutes: 5 });
+    // the ending's button closes the Daily 10, then opens what is next
+    act(() => {
+      closed(true);
+      next!.go();
+    });
+    expect(screen.queryByRole("button", { name: "Start the Daily 10" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "answer both" }));
+    expect(openLesson).toHaveBeenCalledWith("rw-main-idea");
+    expect(screen.queryByText(/^Challenge/)).toBeNull();
+    // out of order, it still goes to the first thing left, never to the one just done
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    expect(next).toMatchObject({ name: "Central ideas" });
+  });
+
+  it("offers nothing more when the day's last thing is done", () => {
+    data = student({ dailyDone: true });
+    (data as ReturnType<typeof student>).homework.work = [
+      workOfTask(task("set", "m-percentages"), TODAY, TODAY, false),
+    ];
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    expect(next).toBeNull();
+  });
+
+  it("starts what an ending elsewhere in the portal asked for", () => {
+    data = student();
+    startAtHome("daily");
+    show();
+    expect(play).toHaveBeenCalledExactlyOnceWith({ kind: "daily" });
+  });
+
+  it("keeps the exam under the day's tasks until the day it is due", () => {
+    const above = () => {
+      const exam = screen.getByRole("region", { name: "Full-length exam" });
+      const day = screen.getByRole("region", { name: "Day" });
+      return !!(exam.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING);
+    };
+    data = student({ due: "2026-12-26" });
+    show();
+    expect(above()).toBe(false);
+    cleanup();
+    data = student({ due: TODAY });
+    show();
+    expect(above()).toBe(true);
+  });
+
+  it("counts a Daily 10 closed on its last question's feedback as done", () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));
+    act(() => closed(false, { answered: 10, total: 10 }));
+    expect(screen.queryByRole("button", { name: /the Daily 10$/ })).toBeNull();
+  });
+
+  it("after a reload, says how far the account has them, on the row it belongs to", () => {
+    data = { ...student(), begun: { "set:m-percentages": { answered: 5, total: 8 } } };
+    show();
+    expect(screen.getByRole("button", { name: "Keep going with Percentages" })).toBeTruthy();
+    expect(screen.getByText("5 of 8")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start the Daily 10" })).toBeTruthy();
+  });
+
+  it("leads with a level check left half way, the one bright button", () => {
+    data = { ...student(), begun: { "level-check": { answered: 13, total: 22 } } };
+    show();
+    const card = screen.getByRole("region", { name: "Level check" });
+    expect(card.textContent).toContain("13 of 22");
+    const go = screen.getByRole("link", { name: "Keep going" });
+    expect(go.getAttribute("href")).toBe("/learn/diagnostic");
+    expect(go.classList.contains(kit.go)).toBe(true);
+    for (const b of screen.getAllByRole("button", { name: /^Start (the|Central|Perc)/ }))
+      expect(b.classList.contains(kit.go)).toBe(false);
   });
 
   it("starts an easier set and a review as what they are", () => {
@@ -209,30 +398,89 @@ describe("Today", () => {
     expect(warm.mock.lastCall![0]).toEqual([set]);
   });
 
-  it("names the week's focus, and offers Endless mode only once the day is done", () => {
+  it("opens with the Challenge the first time each day, until it is done", () => {
+    first.today = true;
     data = student();
     show();
-    expect(screen.queryByText("This week")).toBeNull();
+    expect(screen.getByRole("button", { name: "answer both" })).toBeTruthy();
+    cleanup();
+    data = student({ dailyDone: true });
+    show();
+    expect(screen.queryByRole("button", { name: "answer both" })).toBeNull();
+    first.today = false;
+  });
+
+  it("brings tomorrow up once the day is done, and keeps what was done ahead", async () => {
+    const TOMORROW = "2026-12-23";
+    const next = { ...task("set", "m-circles"), id: `set:m-circles:${TOMORROW}`, since: TOMORROW };
+    const withTomorrow = (over = {}) => {
+      const s = student({ dailyDone: true, ...over });
+      s.homework.work.push(workOfTask(next, TOMORROW, TODAY, false));
+      return s;
+    };
+    const start = () => screen.queryByRole("button", { name: /^Start now: / });
+    data = withTomorrow();
+    show();
+    expect(start()).toBeNull();
+    // the lesson, then the set: the last thing finished brings it up
+    const [lesson, set] = (data as ReturnType<typeof student>).homework.work;
+    for (const w of [lesson, set]) {
+      fireEvent.click(screen.getByRole("button", { name: `Start ${w.name}` }));
+      await act(async () =>
+        w === lesson ? lessonClosed("rw-main-idea", true) : closed(true, undefined)
+      );
+    }
+    expect(screen.getByText("Tomorrow starts with")).toBeTruthy();
+    expect(start()?.textContent).toBe("Start now");
+    // the one bright Start on the page is tomorrow's
+    expect(screen.getByRole("button", { name: /^Start Endless/ }).className).toBe(kit.quiet);
+    opened.mockClear();
+    fireEvent.click(start()!);
+    expect(play).toHaveBeenLastCalledWith({
+      kind: "set",
+      skillId: "m-circles",
+      skill: workOfTask(next, TOMORROW, TODAY, false).name,
+    });
+    await act(async () => closed(true));
+    expect(opened).toHaveBeenCalledWith({ taskId: next.id, skills: undefined });
+    expect(refresh).toHaveBeenCalled();
+    expect(start()).toBeNull();
+  });
+
+  it("offers Endless mode only once the day is done, with one Start, where there is more to learn", () => {
+    data = student();
+    show();
     expect(screen.queryByRole("region", { name: "Want more?" })).toBeNull();
     cleanup();
     data = student({ dailyDone: true });
     const { homework } = data as ReturnType<typeof student>;
     homework.work = [];
-    Object.assign(homework.plan, { focus: ["Percentages", "Central ideas"] });
-    show();
-    expect(screen.getByText("This week").parentElement?.textContent).toContain("Percentages");
-    fireEvent.click(screen.getByRole("button", { name: "Math" }));
-    expect(play).toHaveBeenCalledWith({
-      kind: "endless",
-      scope: { kind: "section", section: "Math" },
-    });
+    const at = (level: number) => [{ skills: [{ name: "a skill", level }] }];
+    for (const [math, reading, section] of [
+      [1, 3, "Math"],
+      [3, 1, "Reading and Writing"],
+    ] as const) {
+      skills = { Math: at(math), "Reading and Writing": at(reading) };
+      show();
+      fireEvent.click(screen.getByRole("button", { name: `Start Endless ${section}` }));
+      expect(play).toHaveBeenLastCalledWith({
+        kind: "endless",
+        scope: { kind: "section", section },
+      });
+      cleanup();
+    }
   });
 
   it("puts Free's later days behind the trial", () => {
     data = student({ locked: true });
     show();
     expect(screen.queryByRole("button", { name: "Start Percentages" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Unlock Percentages" })).toBeTruthy();
+    // pressed, it opens the free trial right here
+    const Offer = () => <output>{useTrialOffer() ?? "shut"}</output>;
+    render(<Offer />);
+    fireEvent.click(screen.getByRole("button", { name: "Unlock Percentages" }));
+    expect(screen.getByText("lock")).toBeTruthy();
+    act(() => closeTrialOffer());
   });
 
   it("shows when the exam is due, never locked, and no banner when none is", () => {

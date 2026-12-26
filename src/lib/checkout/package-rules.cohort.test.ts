@@ -190,6 +190,16 @@ describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
     expect(m.alert).not.toHaveBeenCalled();
   });
 
+  it("a cancel Stripe refuses once and then makes sends no email at all", async () => {
+    retryWait.ms = () => 0;
+    m.subs = [pro()];
+    const busy = Object.assign(new Error("Synthetic 503"), { statusCode: 503 });
+    m.cancel.mockRejectedValueOnce(busy);
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.cancel).toHaveBeenCalledTimes(2);
+    expect(m.alert).not.toHaveBeenCalled();
+  });
+
   it("after three short errors, or at once for any other error, the founder is told", async () => {
     retryWait.ms = () => 0;
     const busy = Object.assign(new Error("Synthetic 503"), { statusCode: 503 });

@@ -78,9 +78,11 @@ binding = "ASSETS"
 #                     cohorts still needing Cal/Zoom setup (#4).
 #   "0 * * * *"     — every hour, email the free trial's reminder a day
 #                     before its first payment.
+#   "0 7 * * *"     — 07:00 UTC daily, pause a Cohort whose installments
+#                     were canceled early (installments-ended.ts).
 # Each schedule is dispatched to a route by scripts/build/patch-cf-worker.mjs.
 [triggers]
-crons = ["0 6 * * *", "*/2 * * * *", "0 14 * * *", "0 * * * *"]
+crons = ["0 6 * * *", "*/2 * * * *", "0 14 * * *", "0 * * * *", "0 7 * * *"]
 
 # ── R2 binding for question-image storage ─────────────────────
 # When code runs INSIDE the worker, you can use this binding

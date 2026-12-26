@@ -35,7 +35,7 @@ async function view(run: RunRecord): Promise<RunView> {
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
 const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
 
-/** Today's Daily 10: the same ten all day (saved), counted in the streak once finished. */
+/** Today's Daily 10: the same ten all day (saved), kept for the streak once finished. */
 export async function openDailyTen(clerkId: string): Promise<RunView> {
   return (await openDailyTenRun(clerkId)).view;
 }

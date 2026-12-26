@@ -28,7 +28,9 @@ const forQuestions = (n: number, seconds: number) => five((n * seconds) / 60);
 
 export const LESSON_MINUTES = 10;
 export const CARDS_MINUTES = 5;
-export const REVIEW_MINUTES = forQuestions(QUESTIONS.review, MIXED + EXPLANATIONS);
+/** A review of `n` mistakes. */
+export const reviewMinutes = (n: number) => forQuestions(n, MIXED + EXPLANATIONS);
+export const REVIEW_MINUTES = reviewMinutes(QUESTIONS.review);
 export const DAILY_MINUTES = forQuestions(QUESTIONS.daily, MIXED + EXPLANATIONS);
 export const CHALLENGE_MINUTES = forQuestions(QUESTIONS.challenge, MIXED + EXPLANATIONS);
 /** Two hours and 14 minutes of questions and the ten-minute break. */

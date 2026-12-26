@@ -240,22 +240,6 @@ export function ClockIcon(p: IconProps) {
   );
 }
 
-/** Our own drawn flame for streaks; it flares once when it appears. */
-export function FlameIcon(p: IconProps) {
-  const { reduced } = useShellMotion();
-  return (
-    <Svg {...p}>
-      <motion.path
-        d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.5 3-5.2 3.4-8.9 2.4 1.6 3.4 3.6 3.2 5.5 1-.6 1.7-1.6 1.9-2.9 1.7 1.5 3.5 3.6 3.5 6.3 0 3.2-2.4 5.6-6 5.6z"
-        initial={reduced ? false : { scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        style={{ originY: 1 }}
-        transition={useStateTransition(true)}
-      />
-    </Svg>
-  );
-}
-
 /** The tick draws itself. */
 export function TickIcon(p: IconProps) {
   const { reduced } = useShellMotion();

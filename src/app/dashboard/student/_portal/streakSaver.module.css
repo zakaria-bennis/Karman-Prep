@@ -1,6 +1,6 @@
 /*
- * The Streak saver's question (StreakSaverAsk.tsx): one glass card over the portal, a flame, two
- * choices. Kept: the flame flares once.
+ * The Streak saver's question (StreakSaverAsk.tsx): one glass card over the portal, the streak's
+ * ember, two choices. Kept: it flares back up into the flame.
  */
 .screen {
   position: fixed;
@@ -17,7 +17,9 @@
   justify-items: center;
   gap: 10px;
   width: min(400px, 100%);
-  padding: 28px 24px 22px;
+  /* the glass's room and corner, which the pages set and this card, over them, does not inherit */
+  --pad: 28px 24px 22px;
+  --r-piece: 16px;
   text-align: center;
 }
 
@@ -40,9 +42,12 @@
 }
 
 .flame {
+  --flame: 2;
   display: grid;
-  place-items: center;
-  color: #f2a93b;
+  align-items: end;
+  justify-items: center;
+  /* as tall as the largest flame, so nothing under it moves when the ember flares up */
+  height: 80px;
   transform-origin: 50% 100%;
 }
 

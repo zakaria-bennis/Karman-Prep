@@ -138,60 +138,6 @@
 .ks.lit .hd .nl::after {
   display: none;
 }
-/* the light and dark switch, in the bottom right corner (film.css), on the landscape pages. It shows
-   the sky as it is: the sun by day, the moon at night. Pressing it sets the sun below the button's rim
-   while the moon rises from it, and the other way round. */
-.ks.lit .theme {
-  display: block;
-  overflow: hidden;
-  transition:
-    background-color 0.6s var(--out),
-    box-shadow 0.6s var(--out),
-    transform 0.45s var(--spring);
-}
-.ks.lit .theme:active {
-  transform: scale(0.92);
-  transition-duration: var(--t-press);
-}
-.ks.lit .theme :is(svg.sun, svg.moon) {
-  display: block;
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  width: 22px;
-  height: 22px;
-  stroke-width: 2;
-  transition:
-    transform 0.8s var(--spring),
-    opacity 0.45s var(--out);
-}
-.ks.lit .theme .sun {
-  color: #1d1a22;
-}
-.ks.lit .theme .moon {
-  color: #fffaf3;
-  transform: translateY(34px) rotate(-70deg);
-  opacity: 0;
-}
-.ks.lit[data-mode="dark"] .theme .sun {
-  transform: translateY(34px) rotate(70deg);
-  opacity: 0;
-}
-.ks.lit[data-mode="dark"] .theme .moon {
-  transform: none;
-  opacity: 1;
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks.lit .theme:hover svg {
-    transform: rotate(24deg);
-  }
-  .ks.lit[data-mode="dark"] .theme:hover .sun {
-    transform: translateY(34px) rotate(70deg);
-  }
-  .ks.lit:not([data-mode="dark"]) .theme:hover .moon {
-    transform: translateY(34px) rotate(-70deg);
-  }
-}
 /* the wash behind the hovered link (SiteTouches.tsx): it spans the nav and shows only that link's slice, so it
    slides by its clip, never by its width */
 .ks .nav-mark {
@@ -3046,8 +2992,7 @@ html.claim-go .ks .claim .fine {
 @media (prefers-reduced-motion: reduce) {
   .ks.lit,
   .ks.lit .btn,
-  .ks .nav-mark,
-  .ks.lit .theme :is(svg.sun, svg.moon) {
+  .ks .nav-mark {
     transition: none;
   }
   .ks .gua-sig path,

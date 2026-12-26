@@ -15,13 +15,14 @@ Paths: `P/` is `src/app/dashboard/student/_portal/`, `K/` is `src/components/por
 
 ## 1. Where the tokens live
 
-| Tokens                                                                | File                               | Scope                  |
-| --------------------------------------------------------------------- | ---------------------------------- | ---------------------- |
-| Motion (`--out`, `--bounce`, `--t-*`) and the focus ring (`--ring-*`) | `src/app/tokens.css`, `:root`      | everywhere             |
-| Ink, glass, lens, frost, lift, `--pad`, `--cell`                      | `P/shell.module.css`, `.shell`     | every portal           |
-| Level greens, `--go`, `--on-go`, `--sq-edge`, `--r-piece`, `--r-lens` | `P/library.module.css`, `.library` | a page under `kitRoot` |
-| Good, warm, bad, track, soft                                          | `K/kit.module.css`, `.kit`         | a page under `kitRoot` |
-| Springs for sliding pieces                                            | `P/shellMotion.ts`                 | scripts                |
+| Tokens                                                                    | File                                | Scope                  |
+| ------------------------------------------------------------------------- | ----------------------------------- | ---------------------- |
+| Motion (`--out`, `--bounce`, `--t-*`) and the focus ring (`--ring-*`)     | `src/app/tokens.css`, `:root`       | everywhere             |
+| Ink, glass, lens, frost, lift, `--pad`, `--cell`                          | `P/shell.module.css`, `.shell`      | every portal           |
+| The three greens, `--go`, `--on-go`, `--sq-edge`, `--r-piece`, `--r-lens` | `P/library.module.css`, `.library`  | a page under `kitRoot` |
+| Good, warm, bad, track, soft                                              | `K/kit.module.css`, `.kit`          | a page under `kitRoot` |
+| The three level blues                                                     | `src/app/level-colors.css`, `:root` | everywhere             |
+| Springs for sliding pieces                                                | `P/shellMotion.ts`                  | scripts                |
 
 A portal page puts `kitRoot` (from `K/kit.tsx`) on its root. Dark values follow
 `html[data-kp-mode="dark"]`; the shell also sets `data-mode="dark"` on its own root.
@@ -38,9 +39,13 @@ commit 08c8c76.** A new shared token goes in `src/app/tokens.css`.
 | Text                       | `--ink`            | `#1d1a22`             | `#f6f1e7`             |
 | Quiet text                 | `--soft`           | ink at 90%            | ink at 90%            |
 | The action color (the 10)  | `--go` / `--on-go` | `#0a5a43` / `#fffdf8` | `#8fe6c3` / `#0d241c` |
-| Level: Learning            | `--p1`             | `#86d0ac`             | `#9be0c0`             |
-| Level: Understanding       | `--p2`             | `#38a47b`             | `#45b48a`             |
-| Level: Proficient          | `--p3`             | `#0a5a43`             | `#0e6f53`             |
+| Level: Bronze              | `--level-bronze`   | `#dcebff`             | the same              |
+| Level: Silver              | `--level-silver`   | `#9cc3ff`             | the same              |
+| Level: Gold                | `--level-gold`     | `#5f9dff`             | the same              |
+| Level: Platinum            | `--level-platinum` | `#1457e0`             | the same              |
+| Light green                | `--p1`             | `#86d0ac`             | `#9be0c0`             |
+| Green                      | `--p2`             | `#38a47b`             | `#45b48a`             |
+| Deep green                 | `--p3`             | `#0a5a43`             | `#0e6f53`             |
 | Good                       | `--up`             | `--p3`                | `--p1`                |
 | Warm (due, needs you)      | `--warm`           | `#b8620c`             | `#ffb054`             |
 | Bad (late, missed, delete) | `--down`           | `#c0392b`             | `#ff8d7e`             |
@@ -84,15 +89,17 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 
 ## 5. Corners
 
-| What                                                                                   | Radius                        |
-| -------------------------------------------------------------------------------------- | ----------------------------- |
-| A panel of glass                                                                       | `--r-piece` (16)              |
-| A row, tile, field, or lens in a panel                                                 | `--r-lens` (10)               |
-| A button or pill                                                                       | half its height (44 gives 22) |
-| Exit, the clock, Submit and Next in a quiz, and the Calculator chip on a chosen answer | 12 (10 on the 32 tall chip)   |
-| A bar                                                                                  | 4                             |
-| A round icon button, an avatar                                                         | 50%                           |
-| A sheet                                                                                | 24 (24 24 0 0 on a phone)     |
+| What                                                                                   | Radius                      |
+| -------------------------------------------------------------------------------------- | --------------------------- |
+| A panel of glass                                                                       | `--r-piece` (16)            |
+| A row, tile, field, or lens in a panel                                                 | `--r-lens` (10)             |
+| A button (founder, 2026-12-23)                                                         | 12 (14 at 52 tall and over) |
+| A pill that only says something                                                        | half its height             |
+| Exit, the clock, Submit and Next in a quiz, and the Calculator chip on a chosen answer | 12 (10 on the 32 tall chip) |
+| The one big button that ends an activity (68 tall, `play/endParts.module.css`)         | 18                          |
+| A bar                                                                                  | 4                           |
+| A round icon button, an avatar                                                         | 50%                         |
+| A sheet                                                                                | 24 (24 24 0 0 on a phone)   |
 
 **To be replaced:** 12, 14 and 18 on controls; `--r-lens: 16px` in the shell and
 10 in the Library (two values under one name: the Library's 10 is the standard, the shell's 16 is the

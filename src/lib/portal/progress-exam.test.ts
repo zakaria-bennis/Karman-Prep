@@ -2,7 +2,7 @@
 // like the real ones (invented ids, no real questions). The page shows ledger()'s last value for each
 // stat and the day card shows that day's log and the streak, so those are what is checked here.
 import { describe, expect, it } from "vitest";
-import { activity, streak } from "@/app/dashboard/student/_portal/progressData";
+import { activity, streakOf } from "@/app/dashboard/student/_portal/progressData";
 import { ledger } from "@/app/dashboard/student/_portal/progressStats";
 import { buildStudent, type ProgressInput } from "./progress";
 import {
@@ -37,6 +37,7 @@ const base: ProgressInput = {
   nowMs: NOW,
   answers: [],
   exams: [],
+  kept: [],
   dailyDays: [],
   challengeDays: [],
   sets: [],
@@ -66,7 +67,7 @@ function page(input: ProgressInput) {
       exam: day.exam,
       challenge: day.challenge,
     },
-    streak: streak(activity(s)),
+    streak: streakOf(s, activity(s)).current,
   };
 }
 
@@ -79,6 +80,7 @@ describe("Progress after a full-length exam", () => {
       ...base,
       counted,
       exams: [{ ...scored, right: undefined, asked: undefined }],
+      kept: ["2026-12-09"],
     });
     // 98 served, 4 left blank: 94 answered, trial items included
     expect(p.questions).toBe(94);
@@ -92,8 +94,8 @@ describe("Progress after a full-length exam", () => {
     expect(p.days).toBe(1);
     // an exam never moves a skill
     expect(p.skills).toBe(0);
-    // the streak counts Daily 10 days only (founder, 2026-11-15)
-    expect(p.streak).toBe(0);
+    // a finished exam is a finished task: it keeps the day (founder, 2026-12-23)
+    expect(p.streak).toBe(1);
   });
 
   it("keeps a long exam question's real seconds (the module clock bounds them)", () => {
@@ -184,6 +186,7 @@ describe("a mixed day", () => {
         ]),
       ],
       exams: [{ ...scored, right: undefined, asked: undefined }],
+      kept: ["2026-12-09"],
       dailyDays: ["2026-12-09"],
       proficientAt: (so) => {
         skillsFrom = so.length;

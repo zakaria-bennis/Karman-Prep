@@ -1,7 +1,7 @@
 /*
  * Skill levels (founder, 2026-11-08). An empty outline square means not started. A skill is New
  * once reached on the first try, then a run of right answers in a row moves it up: 3 to
- * Learning, 4 to Understanding, 5 to Conquered. An answer given with a hint does not count
+ * Bronze, 4 to Silver, 5 to Gold. An answer given with a hint does not count
  * toward the run. Mixed check-ins bring old skills back, and a skill drops a level after weeks
  * without practice. The colors are the four shades of the day's painting (see portal.css).
  */
@@ -20,9 +20,9 @@ export interface SkillLevelInfo {
 export const SKILL_LEVELS: readonly SkillLevelInfo[] = [
   { level: 0, name: "Not started", run: null, color: null },
   { level: 1, name: "New", run: null, color: "var(--l1)" },
-  { level: 2, name: "Learning", run: 3, color: "var(--l2)" },
-  { level: 3, name: "Understanding", run: 4, color: "var(--l3)" },
-  { level: 4, name: "Conquered", run: 5, color: "var(--l4)" },
+  { level: 2, name: "Bronze", run: 3, color: "var(--l2)" },
+  { level: 3, name: "Silver", run: 4, color: "var(--l3)" },
+  { level: 4, name: "Gold", run: 5, color: "var(--l4)" },
 ] as const;
 
 export const levelName = (level: number) => SKILL_LEVELS[clampLevel(level)].name;

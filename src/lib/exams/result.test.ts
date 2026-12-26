@@ -127,6 +127,9 @@ describe("exam routing and scoring", () => {
       "rw-main-idea",
     ]);
     expect(r.reinforce[0].points).toBeGreaterThan(0);
+    // every point a student sees is a ten, and together they are what the exam lost
+    expect(r.reinforce.every((s) => s.points % 10 === 0)).toBe(true);
+    expect(r.reinforce.reduce((n, s) => n + s.points, 0)).toBe(1600 - r.total);
     expect(r.pacing.modules.map((m) => m.key)).toEqual(["rw1", "m1"]);
     expect(r.pacing.modules[0].marks).toHaveLength(27);
   });

@@ -1,6 +1,6 @@
 // What a student missed on the full-length exams they finished in the last two months, for their tutor to
-// go through with them (session mode). The student's own Mistake Log does not list an exam's questions, so
-// these are read apart and counted nowhere else. Only finished exams, which the student can already review,
+// go through with them (session mode), with each one's place in the exam. The tutor's view leaves the exams out of
+// the student's own Mistake Log (student.ts), so nothing is counted twice. Only finished exams, which the student can already review,
 // and only questions that were scored. The caller has checked the tutor may see this student.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";

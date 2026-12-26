@@ -94,6 +94,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/consent",
   "/api/cron/cohort-setup-reminder",
   "/api/cron/ingest-csv-inbox",
+  "/api/cron/pause-ended-installments",
   "/api/cron/retry-failed-emails",
   "/api/cron/sync-sat-dates",
   "/api/cron/trial-reminders",

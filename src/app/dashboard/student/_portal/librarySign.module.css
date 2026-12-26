@@ -1,0 +1,65 @@
+/* The set to do next, on the Library's signs and at the head of a subject's skills (LibrarySign.tsx). */
+.chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.2);
+}
+
+.next .skill {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+}
+
+.skill b {
+  font: 600 17px/1.2 var(--font-sans);
+  text-wrap: balance;
+}
+
+.skill small {
+  font: 500 13.5px/1.25 var(--font-sans);
+  color: rgb(255 255 255 / 0.88);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.start.start {
+  flex: none;
+}
+
+@media (min-width: 960px) {
+  .next {
+    padding-top: 16px;
+  }
+
+  .skill b {
+    font-size: 19px;
+  }
+
+  .skill small {
+    font-size: 15px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skill:hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+}

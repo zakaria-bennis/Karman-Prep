@@ -19,6 +19,7 @@ import { dayIn } from "./paged";
 import { buildBrief, focusFrom, noteDue, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
+import { isExam } from "@/lib/portal/still-missed";
 import { readSatDates } from "@/lib/student/sat-dates";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import type { HomeworkRow, StudentView, Track } from "./types";
@@ -284,8 +285,11 @@ export async function loadStudentView(
     dayIndex
   ).catch(() => []);
 
-  // the student's answers, kept for two months
-  const sittings = (student.sittings ?? []).filter((s) => student.days - s.day <= KEEP_DAYS);
+  // the student's practice answers, kept for two months. An exam reaches the brief as its costliest skills
+  // (`reinforce` below), so its answers are not counted here a second time
+  const sittings = (student.sittings ?? []).filter(
+    (s) => !isExam(s.id) && student.days - s.day <= KEEP_DAYS
+  );
   const answers: BriefAnswer[] = sittings.flatMap((s) =>
     s.asked.map((q) => ({
       id: q.id,

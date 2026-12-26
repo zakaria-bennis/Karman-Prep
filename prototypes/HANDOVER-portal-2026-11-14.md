@@ -1031,9 +1031,8 @@ booky". By day the Daily 10 fades from orange into light, not
 dark. A finished piece shows Review with no check beside it. **Prices are his now:** mystery box 250,
 second chance 500, streak saver 1,500 (`rewardsData.ts`; the exam pass, 3,000, was removed 2026-12-19). **Next, by his word: Chat.**
 
-**Icons and last Homework touches (2026-11-16).** The challenge's banner shows **once a day** (the
-first time Homework opens that day; `kp-challenge-day` in this browser; the demo bar's "Challenge intro"
-shows it again). The flying fox's body is rebuilt in a Funko Pop's proportions: short arms, a fist with
+**Icons and last Homework touches (2026-11-16).** The challenge's banner showed once a day until
+2026-12-23; now the challenge never opens by itself (ENGAGEMENT-PLAN-2026-12-23.md, 35). The flying fox's body is rebuilt in a Funko Pop's proportions: short arms, a fist with
 fingers and an open gloved hand, a blue suit with a gold shield and belt, red gloves and boots; the
 mask's stitching is gone. The beach has no dry sand: all the sand in view is wet. **Menu icons**
 (`stickers.tsx`): Homework's check is green; the trophy is redrawn with a bright yellow star; the

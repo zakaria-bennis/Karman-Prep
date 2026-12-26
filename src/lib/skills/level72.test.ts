@@ -14,8 +14,8 @@ describe("a 72-skill's level, the one rule every screen reads (data audit, 2026-
     const answers = new Map([[sub, 4 as const]]);
     expect(level72(skill.id, new Map([[skill.id, 1]]), answers)).toBe(1);
     expect(level72(skill.id, new Map([[skill.id, { level: 2 }]]), answers)).toBe(2);
-    // a stored value out of range is held to the four levels
-    expect(level72(skill.id, new Map([[skill.id, 7]]), answers)).toBe(3);
+    // a stored value out of range is held to the levels there are
+    expect(level72(skill.id, new Map([[skill.id, 7]]), answers)).toBe(4);
   });
 
   it("with none saved, reads the bridge from the sub-skill levels", () => {

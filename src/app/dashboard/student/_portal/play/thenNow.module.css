@@ -1,0 +1,140 @@
+/* That day's miss joined to today, at the end of an ending's row (ThenNow.tsx). The colors and the row's turn (--at)
+   are the row's own (activityEnd.module.css). */
+.path {
+  --mark: 28px;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin-right: -8px;
+}
+
+.then,
+.now {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 46px;
+}
+
+.path.path small {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.path i {
+  display: grid;
+  place-items: center;
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: 50%;
+}
+
+.path svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.then i {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--wrong) 75%, transparent);
+}
+
+.then svg {
+  stroke: var(--wrong);
+}
+
+.now i {
+  background: var(--c);
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.now svg {
+  stroke: var(--on-disc);
+}
+
+.line {
+  width: 22px;
+  height: 2px;
+  margin: calc(var(--mark) / 2 - 1px) -9px 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+  transform-origin: left;
+}
+
+/* until the row's turn only its place is kept */
+.path {
+  visibility: hidden;
+}
+
+[data-light] .path {
+  visibility: visible;
+}
+
+[data-light] .then {
+  animation: come 0.3s var(--out) var(--at) backwards;
+}
+
+[data-light] .line {
+  animation: run 0.32s var(--out) calc(var(--at) + 0.3s) backwards;
+}
+
+[data-light] .now small {
+  animation: come 0.3s var(--out) calc(var(--at) + 0.52s) backwards;
+}
+
+[data-light] .now i {
+  animation: land 0.45s var(--out) calc(var(--at) + 0.52s) backwards;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes run {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes land {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  55% {
+    opacity: 1;
+    scale: 1.22;
+  }
+}
+
+/* the smallest phones: the names need the room */
+@media (max-width: 359px) {
+  .path {
+    margin-left: -8px;
+  }
+
+  .then,
+  .now {
+    width: 40px;
+  }
+
+  .line {
+    width: 16px;
+    margin-inline: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-light] :is(.then, .line, .now small, .now i) {
+    animation: none;
+  }
+}

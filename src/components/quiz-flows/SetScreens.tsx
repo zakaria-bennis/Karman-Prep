@@ -1,13 +1,13 @@
 "use client";
 // The skill set's two screens (founder, 2026-11-19, fourth try: he rejected the ring of beads).
 //   SetStart  the student's character on a burst of the subject's colour, the skill's name, how
-//             long the set takes, how it is checked, its tools, and the level as its gem. Start
+//             long the set takes, how it is checked, its tools, and the level as its card. Start
 //             under the thumb.
 //   SetEnd    an ending in stages that comes down to one full screen:
 //               1 the score      the character arrives, a word for how it went, the answers
 //                                lighting up one by one;
 //               2 the coins      they fly up into the counter in the corner, which counts;
-//               3 the level      its gem glides from where the skill was to where it is,
+//               3 the level      its card changes from where the skill was to where it is,
 //                                and the level's name changes as it gets there;
 //               4 the summary    all of it on one screen: score, each answer (press one to see
 //                                it), time and pace beside the test's own pace, level, coins,
@@ -19,7 +19,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Coin } from "@/components/portal/Coin";
-import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
+import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
@@ -73,7 +73,7 @@ function Hero({ size }: { size: number }) {
   );
 }
 
-/** The level as its gem beside its name (LevelGem.tsx). With `from` the gem starts there and glides
+/** The level as a card in its metal beside its name (CardMark.tsx). With `from` it starts there and changes
  *  to `to`, and the name changes as it gets there. */
 function LevelMark({
   to,
@@ -97,16 +97,16 @@ function LevelMark({
     }
     setShown(from);
     setName(SHOWN_LEVELS[from]);
-    const gem = window.setTimeout(() => setShown(to), 500);
+    const card = window.setTimeout(() => setShown(to), 500);
     const word = window.setTimeout(() => setName(SHOWN_LEVELS[to]), 1400);
     return () => {
-      window.clearTimeout(gem);
+      window.clearTimeout(card);
       window.clearTimeout(word);
     };
   }, [moves, from, to]);
   return (
     <div className={e.level} role="img" aria-label={`Level: ${SHOWN_LEVELS[to]}`}>
-      <LevelGem level={shown} size={size} />
+      <CardMark level={shown} size={size} />
       <b key={name}>{name}</b>
     </div>
   );
