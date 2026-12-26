@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 const askUpgrade = vi.hoisted(() => vi.fn());
 vi.mock("../upgradeStore", () => ({ askUpgrade }));
+vi.mock("../practice", () => ({ Lock: () => null }));
 
 import { LessonFilm } from "./LessonFilm";
 
@@ -43,6 +44,7 @@ beforeEach(() => {
     paused = true;
     fireEvent.pause(this);
   });
+  vi.spyOn(proto, "load").mockImplementation(() => {});
   vi.spyOn(proto, "paused", "get").mockImplementation(() => paused);
 });
 afterEach(() => {
@@ -66,12 +68,25 @@ describe("LessonFilm", () => {
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
   });
 
-  it("asks for Pro on a plan without films, and gives no file away", () => {
+  it("says it comes with Pro on a plan without films, in place of a play button", () => {
     show({ open: { still: "/s.jpg", watch: null } });
+    expect(screen.queryByRole("button", { name: /^Play/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
-    play();
-    expect(askUpgrade).toHaveBeenCalledWith("video");
+    expect(screen.getByText("Comes with Pro")).toBeTruthy();
     expect(video().getAttribute("src")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "This video lesson comes with Pro" }));
+    expect(askUpgrade).toHaveBeenCalledWith("video");
+  });
+
+  it("goes back to its still when the plan ends while it plays", () => {
+    const { rerender } = show();
+    play();
+    expect(screen.getByRole("slider")).toBeTruthy();
+    const open = { still: "/s.jpg", watch: null };
+    rerender(<LessonFilm film={film({ open })} name="Percentages" main={false} onSeen={onSeen} />);
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(video().getAttribute("src")).toBeNull();
+    expect(screen.getByText("Comes with Pro")).toBeTruthy();
   });
 
   it("fills a computer's screen with the picture and its controls", () => {

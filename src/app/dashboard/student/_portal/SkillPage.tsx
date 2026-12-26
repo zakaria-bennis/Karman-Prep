@@ -112,7 +112,8 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const level = Math.max(0, Math.min(3, skill.level));
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
   const {
     last: LAST,
     lastWhen: LAST_WHEN,
@@ -128,7 +129,9 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   // is the main thing to do; a plan without films keeps the lesson as that
   const film = useSkillFilm(skillId);
   const [seen, setSeen] = useState<string | null>(null);
-  const filmLeads = !learned && !!film && film.open?.watch !== null && seen !== skillId;
+  // (Free has none: known before the server's answer, so the main button never moves)
+  const shut = film?.open ? film.open.watch === null : data?.planId === "free";
+  const filmLeads = !learned && !!film && !shut && seen !== skillId;
   // the set this page is for is ready before Start
   useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>

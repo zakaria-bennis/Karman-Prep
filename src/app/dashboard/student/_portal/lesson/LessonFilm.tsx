@@ -5,7 +5,10 @@
 // because the lesson is written all over it. A phone turned sideways while it plays gives it the whole page,
 // still with the words and the controls under it. The full screen button on a phone or a tablet opens the
 // phone's own player, the only full screen an iPhone allows; there the captions are the player's.
+// A plan without films (Free, or one that has ended) sees the still with a padlock in the button's place:
+// it says so before it is pressed, and opens the Upgrade sheet (founder, 2026-12-25: "Paid plans only").
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Lock } from "../practice";
 import { askUpgrade } from "../upgradeStore";
 import type { SkillFilm } from "./useSkillFilm";
 import s from "./film.module.css";
@@ -46,7 +49,7 @@ export function LessonFilm({
   const back = useRef<{ at: number; asked: number } | null>(null);
   /** When the phone's own player last closed. */
   const out = useRef(0);
-  const [begun, setBegun] = useState(false);
+  const [pressed, setBegun] = useState(false);
   const [ended, setEnded] = useState(false);
   const [on, setOn] = useState(false);
   const [at, setAt] = useState(0);
@@ -56,12 +59,15 @@ export function LessonFilm({
   /** Full screen in the phone's own player. */
   const [away, setAway] = useState(false);
   /** Over the page, on a phone turned sideways. */
-  const [side, setSide] = useState(false);
+  const [turned, setSide] = useState(false);
   const [broken, setBroken] = useState(false);
   const watch = open?.watch;
+  /** The server gave the still alone: from the start, or because the plan ended while the film was open. */
+  const locked = !!open && !watch;
+  const begun = pressed && !locked;
+  const side = turned && begun;
 
   const start = () => {
-    if (!watch) return askUpgrade("video");
     setBegun(true);
     setEnded(false);
     video.current?.play().catch(ignore);
@@ -97,6 +103,11 @@ export function LessonFilm({
     if (at > 0) enter();
     else v.addEventListener("timeupdate", enter, { once: true });
   };
+
+  // a film taken back leaves its still, not the picture it stopped on
+  useEffect(() => {
+    if (locked) video.current?.load();
+  }, [locked]);
 
   // in and out of the phone's own player: it draws the captions there, and hands the film back still playing
   useEffect(() => {
@@ -190,7 +201,7 @@ export function LessonFilm({
     void ask();
   };
 
-  const big = open && (!begun || ended);
+  const big = watch && (!begun || ended);
   return (
     <div ref={frame} className={s.film}>
       {side && (
@@ -214,7 +225,7 @@ export function LessonFilm({
           playsInline
           controls={away}
           aria-label={`Video lesson: ${name}`}
-          onClick={away ? undefined : toggle}
+          onClick={away || locked ? undefined : toggle}
           onPlay={() => setOn(true)}
           onPause={() => setOn(false)}
           onLoadedMetadata={onReady}
@@ -229,6 +240,21 @@ export function LessonFilm({
             <track kind="captions" srcLang="en" label="English" src={watch.captions} default />
           )}
         </video>
+        {locked && (
+          <button
+            type="button"
+            className={s.big}
+            data-locked
+            aria-label="This video lesson comes with Pro"
+            onClick={() => askUpgrade("video")}
+          >
+            <span className={s.locked}>
+              <Lock size={20} />
+              Comes with Pro
+            </span>
+            <span className={s.length}>{clock(seconds)}</span>
+          </button>
+        )}
         {big && (
           <>
             <button
@@ -245,7 +271,7 @@ export function LessonFilm({
               </span>
               {!ended && <span className={s.length}>{clock(seconds)}</span>}
             </button>
-            {watch && !ended && (
+            {!ended && (
               <button type="button" className={s.corner} aria-label="Full screen" onClick={full}>
                 <FullMark />
               </button>
