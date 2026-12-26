@@ -89,21 +89,23 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float fine = noise(p * vec2(.16, .10) + vec2(-WIND, .3) * uTime * .10) - .5;
     light *= 1. + w * (breath * mix(.13, .11, uLight) + fine * breath * .22);
   }
+  light *= mix(1., mix(1.34, 1.12, w), uLight * (1. - smoothstep(330., 900., far))); // the sun on the near hill, not on the sky in its pools
   light *= mix(1., shadow(at, dir, 1700., .62, 120., 900.), uLight);
   float beyond, gap = dir.z > -.34 && dir.z < .02 ? between(at, beyond) : 0.;
   vec3 here = gap < 1. ? veil(light, dir, min(far, 600.)) : light;
   return gap > 0. ? mix(here, veil(light, dir, max(beyond, far)), gap) : veil(light, dir, far);
 }
 vec3 veil(vec3 light, vec3 dir, float far) {
-  vec3 air = mix(vec3(.118, .125, .150), vec3(.52, .56, .60), uLight);
-  light = airlight(light, dir, far, mix(80000., 66000., uLight), air);
-  // mist fills the valley floors, and every ridge stands out of it; its top swells and slides along: 1.5 m/s, ten kilometres off
+  vec3 air = mix(vec3(.118, .125, .150), vec3(.52, .58, .65), uLight);
+  // mist lies in the valley behind the trees and on every valley floor beyond, and each ridge stands out of it; it is
+  // uneven, its top swells, and it slides along: 1.5 m/s, ten kilometres off
   float down = dir.z * far;
   vec2 p = dir.xz / dir.y * vec2(5., 11.);
   float swell = noise(p + vec2(-WIND * uTime * .00075, .2)) * .6 + noise(p * 2.7 + vec2(-WIND * uTime * .0019, .7)) * .4;
-  float deep = smoothstep(-420., -1150., down + (swell - .5) * 800.) * smoothstep(1200., 5000., far);
+  light = airlight(light, dir, far, mix(52000., 40000., uLight) * mix(1.25, .8, swell), air);
+  float deep = smoothstep(-370., -1130., down + (swell - .5) * 900.) * smoothstep(900., 3200., far);
   // at dusk the mist is the palest thing in the valley: it holds the last light of the whole sky
-  return mix(light, air * mix(1.75, 1.3, uLight), deep * mix(.7, .55, uLight));
+  return mix(light, air * mix(1.75, 1.3, uLight), deep * mix(.77, .67, uLight));
 }
 `;
 
