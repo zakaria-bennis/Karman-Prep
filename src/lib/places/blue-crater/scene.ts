@@ -19,21 +19,24 @@ const vec3 GREY = vec3(.3, .5, .2);
 vec2 stir(vec2 at, float far) { return at + ripple(at, 5., .0035); }
 // how thick the steam is at a place over the lake: it leaves the rocks at the vent in puffs, rises, leans over and thins out
 float steam(vec3 p) {
-  vec2 q = p.xy - vec2(-236., 498.);
-  float s = dot(q, normalize(WIND)), aside = dot(q, vec2(-normalize(WIND).y, normalize(WIND).x));
-  if (s < -40. || s > 430.) return 0.;
-  float wide = 15. + .13 * max(s, 0.), high = 6. + 44. * (1. - exp(-max(s, 0.) / 120.));
+  vec2 q = p.xy - vec2(-250., 492.), to = normalize(WIND);
+  float s = dot(q, to), aside = dot(q, vec2(-to.y, to.x));
+  if (s < -30. || s > 520.) return 0.;
+  float past = max(s, 0.), wide = 22. + .24 * past, high = 9. + 58. * (1. - exp(-past / 170.));
   // the whole of it wavers as gusts come and go
-  aside += (noise(vec2(s / 900. - uTime * .0024, .21)) - .5) * 95. * smoothstep(0., 200., s);
-  float core = exp(-aside * aside / (wide * wide) - pow((p.z - high) / (wide * .72 + 5.), 2.));
-  if (core < .03) return 0.;
-  vec3 d = vec3(p.xy - WIND * uTime, p.z - 1.5 * uTime * exp(-max(s, 0.) / 160.));
-  float puff = noise(d.xy / 420. + d.z * vec2(.0031, .0012)) * .46 + noise(vec2(d.x + d.y * .4, d.z * 1.25) / 260. + .37) * .30
-    + noise((d.xz + d.y * vec2(.6, .3)) / 88. + .11) * .24;
-  float gust = .62 + .76 * noise(vec2(s / 700. - uTime * .0027, .67));
+  aside += (noise(vec2(s / 900. - uTime * .0024, .21)) - .5) * 80. * smoothstep(0., 200., s);
+  float core = 1. - length(vec2(aside / wide, (p.z - high) / (wide * .62 + 5.))) * .62;
+  if (core < .05) return 0.;
+  // puffs in puffs, carried along, each turning over slowly as it goes
+  vec3 d = vec3(p.xy - WIND * uTime, p.z - 1.3 * uTime * exp(-past / 160.));
+  float turn = uTime * .0016;
+  float big = noise(vec2(d.x + d.y * .35, d.z * 1.1 + d.y * .5) / 300. + turn * .4);
+  float mid = noise(vec2(d.x - d.y * .5, d.z * 1.2 - d.y * .3) / 118. + vec2(.37, turn));
+  float fine = noise(vec2(d.x + d.y * .7, d.z * 1.3 + d.x * .2) / 41. + vec2(turn * 2., .11));
+  float puff = big * .50 + mid * .32 + fine * .18, gust = noise(vec2(s / 620. - uTime * .0031, .67)) - .5;
   // the farther it has gone, the more of it has dried away, from its thin places on
-  float dried = .30 * smoothstep(40., 380., s);
-  return clamp((core * gust * 1.15 - (1. - puff) * .95 + .06 - dried) * 2.2, 0., 1.) * smoothstep(-40., 4., s) * smoothstep(430., 200., s);
+  float left = core * 1.05 + (puff - .5) * 2.1 + gust * .5 - .50 - .30 * smoothstep(30., 460., s);
+  return smoothstep(-.06, .85, left) * smoothstep(-30., 6., s) * smoothstep(520., 260., s);
 }
 // the light of the steam along one look, and how much it hides
 vec4 plume(vec3 dir, float reaches) {
@@ -44,14 +47,14 @@ vec4 plume(vec3 dir, float reaches) {
   float step_ = (end - start) / float(STEPS), hides = 0.;
   float t = start + step_ * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   vec3 sum = vec3(0.), sun = mix(normalize(vec3(-.5, 1., .16)), normalize(vec3(-.25, -.6, 1.)), uLight);
-  vec3 lit = mix(vec3(.27, .185, .165), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.105, .100, .125), vec3(.50, .55, .60), uLight);
+  vec3 lit = mix(vec3(.235, .180, .175), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.105, .100, .125), vec3(.50, .55, .60), uLight);
   for (int i = 0; i < STEPS; i++) {
     vec3 p = vec3(0., 0., uEye) + dir * t;
     float much = steam(p) * smoothstep(0., 45., reaches - t);
     if (much > .002) {
       float before = steam(p + sun * 16.); // what stands between it and the sun
-      float part = (1. - exp(-much * step_ * .040)) * (1. - hides);
-      sum += mix(shade, lit, exp(-before * 3.2) * .85 + .08) * part;
+      float part = (1. - exp(-much * step_ * mix(.030, .013, smoothstep(500., 680., p.y)))) * (1. - hides);
+      sum += mix(shade, lit, exp(-before * 1.9) * .80 + .12) * part;
       hides += part;
     }
     if (hides > .97) break;
@@ -77,13 +80,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (abs(slope - own) > own * .05) slope = own;
   float reaches = mix(slope, reach(at), step(.5, water));
   if (share > 0.) {
-    light = alive(light, at, 5., .008);
+    light = alive(light, at, 4., .005);
     // by day the shadows of the clouds cross the crater
     vec2 p = dir.xy * reaches - WIND * 3. * uTime;
     float over = smoothstep(.50, .66, noise(p / 5200. + .30) * .7 + noise(p / 1700. + .12) * .3);
     light *= 1. - .30 * over * uLight * smoothstep(50000., 20000., reaches);
-    vec3 glow = mix(vec3(.105, .088, .112), vec3(.40, .46, .54), uLight);
-    light = mix(light, airlight(light, dir, reaches, mix(85000., 78000., uLight), glow), share);
+    vec3 glow = mix(vec3(.105, .088, .112), vec3(.45, .485, .55), uLight);
+    light = mix(light, airlight(light, dir, reaches, mix(70000., 52000., uLight), glow), share);
     if (reaches < 1300.) {
       vec3 mist = mix(vec3(.135, .125, .150), vec3(.76, .82, .84), uLight);
       light = mix(light, mist, clamp(veil(dir, reaches), 0., .6) * smoothstep(100., 350., reaches) * smoothstep(1300., 1000., reaches));

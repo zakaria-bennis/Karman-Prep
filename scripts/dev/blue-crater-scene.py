@@ -80,10 +80,11 @@ def crater(z, seen):
     # the first runnels, straight down into the lake, more of them the higher one looks; the rain then finds its way in them
     round_ = np.arctan2(xa, ya - 640) * 430 + 14 * noise(z.shape, (110, 1.0), (40, 0.6), seed=41)
     reach_ = off * np.clip(steep * 1.6 - 0.35, 0, 1)
-    for wide, deep, seed in ((52, 8.0, 42), (23, 4.0, 43), (10, 1.5, 44)):
-        line = round_ / wide + 0.55 * noise(z.shape, (wide * 2.2, 1.0), (wide * 0.8, 0.5), seed=seed)
+    for wide, deep, seed in ((61, 8.0, 42), (27, 3.4, 43), (11, 1.3, 44)):
+        line = round_ / wide + 0.75 * noise(z.shape, (wide * 2.2, 1.0), (wide * 0.8, 0.6), seed=seed)
+        some = np.clip(0.55 + 0.65 * noise(z.shape, (170, 1.0), (60, 0.6), seed=seed + 10), 0.05, 1.4)  # here a wall is cut to pieces, there it is whole
         each = np.random.default_rng(seed).uniform(0.25, 1.25, 4096)[np.floor(line).astype(int) % 4096]  # no two of them alike
-        z = z - deep * each * (1 - np.abs(line % 1 * 2 - 1)) ** 1.5 * np.clip(reach_ / (wide * 1.2), 0, 1) * np.clip(np.hypot(xa, ya) / 90 - 1, 0, 1)
+        z = z - deep * some * each * (1 - np.abs(line % 1 * 2 - 1)) ** 1.5 * np.clip(reach_ / (wide * 1.2), 0, 1) * np.clip(np.hypot(xa, ya) / 90 - 1, 0, 1)
     beds = z + 5 * noise(z.shape, (300, 1.0), (100, 0.3), seed=5)
     bands = np.interp(beds / 9.0 % 23, np.arange(24), np.append(b := np.random.default_rng(3).uniform(0, 1, 23) ** 1.6, b[0]))
     here = np.clip(1.5 - np.hypot(xa, ya) / 80, 0, 0.98)  # where one stands the ash lies trodden and firm
@@ -134,8 +135,11 @@ def crater(z, seen):
         c = c * (1 - much * np.clip((gaussian_filter(z, wide) - z) / deep, -1.2, 1.8))[..., None]
     middle = np.array([0.255, 0.235, 0.205])
     c = c + ((c @ np.array([0.2126, 0.7152, 0.0722]))[..., None] * np.array([1.05, 1.0, 0.93]) - c) * 0.38  # weathered to gray
-    c = 0.90 * middle * (np.maximum(c, 0.004) / middle) ** 1.05
+    c = 1.06 * middle * (np.maximum(c, 0.004) / middle) ** 1.05
     c = 0.62 * c / (0.62 + 0.45 * c)  # nothing there is whiter than dry ash
+    # the lake falls and rises, and leaves a pale crust along its edge
+    crust = np.exp(-(((off - 3.2 - 1.2 * noise(z.shape, (26, 1.0), (8, 0.6), seed=27)) / 1.7) ** 2)) * np.clip(0.7 + 0.5 * noise(z.shape, (40, 1.0), (6, 0.5), seed=28), 0, 1) * ~lake
+    c = c + (np.array([0.40, 0.39, 0.33]) - c) * (0.60 * crust)[..., None]
     c = np.clip(c, 0.012, 0.6)
     return z.astype("f4"), c.astype("f4"), steep.astype("f4"), inside.astype("f4")
 
@@ -172,7 +176,7 @@ ahead, side = np.meshgrid(along, np.linspace(-1, 1, int(2300 * fine)), indexing=
 side = side * (ahead + 1.5) * 0.70
 h = Ground.at(None, side, ahead, 1)
 edge = np.clip(np.minimum(NEAR[1] - np.abs(side), NEAR[3] - ahead) / 160, 0, 1)[..., None]
-near = np.clip(np.minimum(NEAR[1] - np.abs(side), 1450 - ahead) / 160, 0, 1)[..., None]  # behind the gap the satellite's own colours
+near = np.clip(np.minimum(NEAR[1] - np.abs(side), 1290 - ahead) / 120, 0, 1)[..., None]  # behind the gap the satellite's own colours
 colour = np.stack([at(c[..., k], side, ahead, NEAR, STEP) for k in range(3)], -1) * near + np.stack([at(np.nan_to_num(wide_seen[..., k], nan=0.05), side, ahead, FAR, COARSE) for k in range(3)], -1) * (1 - near)
 haze = colour.mean(-1, keepdims=True)
 colour = colour + (haze - colour) * 0.30 * (1 - near)  # one sees woods paler from the side than from above
@@ -181,7 +185,7 @@ fields = noise((400, 400), (30, 0.8), (9, 0.6), (3, 0.5), seed=31)
 green = np.array([0.034, 0.048, 0.030]) * (1 + 0.35 * at(fields, side, ahead, (-60000, 60000, -60, 78000), 300))[..., None]
 sea = at(low, side, ahead, WIDEST, 100)[..., None] < 1.5
 colour = colour * (1 - beyond) + np.where(sea, np.array([0.02, 0.045, 0.065]), np.clip(green, 0.01, 0.2)) * beyond
-colour = np.where((ahead > 1700)[..., None], np.maximum(colour, [0.030, 0.042, 0.022]), colour)
+colour = np.maximum(colour, np.array([0.030, 0.042, 0.022]) * (1 - near))
 slope = at(steep, side, ahead, NEAR, STEP) * edge[..., 0]
 # the walls: a scan laid along their face, so that they stand out in blocks and crumbs; here broken, there smooth with ash
 rock = np.clip(slope * 1.7 - 0.55, 0, 1) * (h > 1)
@@ -193,10 +197,14 @@ long = np.sqrt(1 + gx * gx + gy * gy)
 faces = np.stack([gy**2, gx**2, np.ones_like(gx)]) ** 1.5
 faces /= faces.sum(0)
 every = lambda q, metres, k: sum(f * lakes.lay(q, u + k, v, metres) for f, u, v in zip(faces, (side, ahead, side), (h, h, ahead), strict=True))  # noqa: E731
-relief = 1.5 * every(cliff, 130, 0) + 0.8 * every(blocks, 47, 9) + 0.30 * every(crumb, 13, 5)
+relief = 2.6 * every(cliff, 130, 0) + 1.5 * every(blocks, 47, 9) + 0.55 * every(crumb, 13, 5)
+# and it breaks off in ledges, a bed at a time, each bed as wide and as firm as it likes
+bed = (h + 3.5 * at(fields, side, ahead, (-1000, 1000, 0, 2000), 5.0) + 0.9 * relief) / 7.5
+firm = np.random.default_rng(51).uniform(0, 1, 256)[np.floor(bed).astype(int) % 256]
+relief = relief + 1.5 * firm * np.clip((bed % 1 - 0.55) / 0.12, -0.5, 0.5) * np.clip(slope * 2 - 0.7, 0, 1)
 # it stands out from the face of the wall, not up from it: straight up, every crumb on a steep wall is drawn out into a streak
 push = broken * np.clip(slope * 1.5 - 0.1, 0.10, 1) * np.clip(h / 4, 0, 1) * relief
-pit = np.clip(-relief / 2.2, -0.7, 1.4) * broken * np.clip(slope * 1.5, 0.3, 1)
+pit = np.clip(-relief / 3.6, -0.7, 1.4) * broken * np.clip(slope * 1.5, 0.3, 1)
 colour = colour * (1 - 0.42 * pit * np.clip((1700 - ahead) / 200, 0, 1))[..., None]
 foot = np.clip(1.4 - ahead / 90, 0.45, 1) * np.clip(6 - ahead / 60, 0, 1) * np.clip(1.6 - slope, 0, 1)
 lumps = sum(k * (q := gaussian_filter(np.random.default_rng(33 + s).normal(size=(512, 512)), s, mode="wrap")) / q.std() for s, k in ((40, 0.5), (15, 0.3), (6, 0.15)))
@@ -214,11 +222,11 @@ c1 = p.mix(p.sum("SUBTRACT", 1.0, p.number("far")), c1, p.mix(1.0, c1, p.ramp(st
 c1 = p.mix(p.number("rock"), c1, p.mix(1.0, c1, p.ramp(p.scan("marble_cliff_05", "disp", 7.5, 0.6), (0.36, 0.62), (0.64, 1.30)), "MULTIPLY"))
 level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
 wet = p.ramp(p.sum("DIVIDE", p.sum("ADD", level, p.sum("MULTIPLY", grain, 0.9)), 3.0), (0.22, 1.0), (0.62, 0.0))
-p.put(p.mix(p.sum("MULTIPLY", wet, 0.55), c1, p.mix(1.0, c1, (0.62, 0.59, 0.53, 1), "MULTIPLY")), p.body.inputs["Base Color"])
+p.put(p.mix(p.sum("MULTIPLY", wet, 0.55), c1, p.mix(1.0, c1, (0.74, 0.71, 0.65, 1), "MULTIPLY")), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.95
 p.body.inputs["Specular IOR Level"].default_value = 0.10
 b = p.node("ShaderNodeBump")
-b.inputs["Distance"].default_value, b.inputs["Strength"].default_value = 0.5, 0.6
+b.inputs["Distance"].default_value, b.inputs["Strength"].default_value = 1.1, 0.8
 p.put(grain, b.inputs["Height"])
 p.put(b.outputs[0], p.body.inputs["Normal"])
 o.data.materials.append(p.m)
@@ -227,7 +235,7 @@ o.data.materials.append(p.m)
 drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05", "boulder_01")
 lakes.tone(drop, 0.12, 2.1, (1.04, 1.0, 0.93))
 n = 420000
-y, x = rng.uniform(150, 1500, n), rng.uniform(-1, 1, n)
+y, x = rng.uniform(150, 1180, n), rng.uniform(-1, 1, n)
 x = x * np.minimum(y * 0.70, 900)
 h, lean = Ground.at(None, x, y), at(steep, x, y, NEAR, STEP)
 keep = (h > 0.35) & (rng.uniform(size=n) < np.clip(1.25 - h / 90, 0.12, 1) * np.clip(1.5 - lean, 0.05, 1) * np.clip(0.3 + 0.8 * at(fields, x, y, (-1000, 1000, 0, 2000), 5.0), 0.04, 1))
