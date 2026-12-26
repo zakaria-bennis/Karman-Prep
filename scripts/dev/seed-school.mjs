@@ -381,10 +381,13 @@ morning.forEach((s, i) => {
   set(s, SLOPE, 3, i < 4 ? 0.2 : 0.9);
 });
 period7.forEach((s) => profile.set(s.id, "new"));
+// (they take no turn at the "random" numbers, so the classes above stay as they were)
+const turn = state;
 [...period1, ...alone, ...left].forEach((s, i) => {
   profile.set(s.id, kinds[(i * 3) % kinds.length]);
   for (let d = i % 9; d < 12; d += 3) set(s, SOLVE, d + 0.1, 0.8);
 });
+state = turn;
 
 // ---- scores: older full tests, which count in a predicted score as the exams from the forms do ----
 const scored = (student, ...tests) =>
