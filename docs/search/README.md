@@ -35,6 +35,9 @@ The score and the goal go to the plan-finder in the browser's own storage, never
 - Every page says the day it was checked. Check them again before each season's applications (August and
   December), and when College Board opens the 2027-28 dates.
 - A test that has been given leaves the pages by itself. The deadlines are worked out on each country's clock.
+- After changing how these pages look, run `node scripts/dev/public-edges-check.mjs --base <address>`. It measures both
+  sides of every page, in every language, at 320, 375, 430, 768 and 1024 wide: the site hides what runs over, so the
+  usual sideways-scroll check says nothing. In a list of columns write `minmax(0, 1fr)`, never a plain `1fr`.
 - A fact found only second-hand stays off the page, or the page says to ask.
 
 ## The state pages
@@ -47,8 +50,8 @@ opening onto Karman's own valley, where the free practice test is.
   (founder, 2026-12-25). In Florida the visitor's score is the water: the universities it reaches are under it.
   In South Carolina it is money: four bars, one a year, with what the next score would add in outline.
   In West Virginia it is one year's bill at WVU: what the state pays of it, what WVU pays, and what is left.
-- A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`): it is on no list,
-  and its address is not found. Take it out of that line to show it. West Virginia is there now.
+- A page that waits for the founder's yes is named in `HELD_PAGES` (`src/components/site/routes.ts`) and answers
+  `notFound()`: it is on no list, and its address is not found. Nothing is held now.
 - Facts and words: `src/lib/marketing/search/states/`. Research, with every source: `states/` here.
 - The scene: `src/lib/states/<state>/`. The engine that all of them share: `src/lib/states/engine.ts`.
 - `public/states/<state>-*.webp` are pictures of the scene itself, shown until it is drawn and where a device

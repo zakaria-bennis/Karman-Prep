@@ -31,3 +31,16 @@ export function publicPages() {
   );
   return pages;
 }
+
+/** Every page made to be found in search, in every language: the college list, the countries, their guides, and the
+ *  states that are open. */
+export function searchPages() {
+  const src = readFileSync(new URL("../../src/components/site/routes.ts", import.meta.url), "utf8");
+  const all = ["SAT_PREP_PAGES", "GUIDE_PAGES"].flatMap((name) => {
+    const found = src.match(new RegExp(`export const ${name} = \\[([^\\]]*)\\]`));
+    if (!found) throw new Error(`${name} not found in routes.ts`);
+    return [...found[1].matchAll(/"([^"]+)"/g)].map(([, at]) => at);
+  });
+  const rest = publicPages().filter((at) => /^\/sat-(scores|prep$)/.test(at));
+  return [...rest, ...all];
+}
