@@ -29,10 +29,11 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
-import { askFrom } from "@/components/learn/quiz-shell/explain/send-ask";
+import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
+import { useRunHints } from "@/components/quiz-flows/use-run-hints";
 import type { NoteSignals } from "@/lib/quiz/signals";
 
 type Saved = Record<string, "bookmark" | "tutor_flag">;
@@ -113,8 +114,7 @@ function InstantPlay({
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
-  // questions whose hint was opened: their answers do not count toward a skill's level
-  const hinted = useRef(new Set<string>());
+  const hints = useRunHints(shown.id);
   const section = shown.sections[0];
   const questions = section.questions;
   const reviews = { ...shown.reviews, ...extra };
@@ -144,7 +144,7 @@ function InstantPlay({
         questionId,
         answer,
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
-        usedHint: hinted.current.has(questionId),
+        usedHint: hints.used(questionId),
       });
       if (!saved.ok)
         return onError(
@@ -204,8 +204,10 @@ function InstantPlay({
       hasCalculator={(current?.subject ?? section.subject) === "math"}
       shuffleSeed={seed}
       generated={generated}
-      onHint={(id) => hinted.current.add(id)}
+      onHint={hints.take}
+      hintsOpen={shown.hints}
       onAsk={askFrom({ runId: shown.id, seed })}
+      onCheckWork={checkWorkFrom({ runId: shown.id })}
       explanationAfter={
         onScreen && reviews[onScreen]?.isCorrect === false ? remix.under(onScreen) : undefined
       }

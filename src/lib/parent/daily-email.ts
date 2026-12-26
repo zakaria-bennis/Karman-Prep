@@ -12,7 +12,7 @@ import type { PortalData } from "@/lib/portal/data";
 import { raised, type MoveRun } from "@/lib/skills/moves";
 import { howLong } from "@/lib/study-plan/summary";
 import { dayLabel, type DailyReport } from "./daily-report-build";
-import { dayView, examOn, withEarly, type DayTask, type DayView } from "./today";
+import { dayView, examOn, mendedLine, withEarly, type DayTask, type DayView } from "./today";
 import { scoreOf } from "./view";
 
 export interface DailyEmail {
@@ -44,14 +44,18 @@ const GOOD_SKILL = { right: 0.8, questions: 5 };
 const STREAK = 3;
 
 function winOf(
+  name: string,
   data: Read,
   report: DailyReport,
   runs: readonly MoveRun[],
   today: string
 ): string | null {
   const exam = examOn(data.student, today, report.day);
-  if (exam && exam.before === null) return `${exam.score} on the first full-length exam.`;
-  if (exam?.best) return `${exam.score} on today's exam, the best score yet.`;
+  const mended = exam?.mended ? mendedLine(name, exam.mended) : "";
+  if (exam && exam.before === null)
+    return `${exam.score} on the first full-length exam. ${mended}`.trim();
+  if (exam?.best) return `${exam.score} on today's exam, the best score yet. ${mended}`.trim();
+  if (mended) return mended;
   const up = raised(runs, (name) => data.skills[name]?.level).filter((r) => r.day === report.day);
   if (up.length === 1) return `${up[0].name} reached Platinum, the top level.`;
   if (up.length > 1) return `${up.length} skills reached Platinum, the top level.`;
@@ -85,7 +89,7 @@ export function dailyEmail(
     done,
     of: tasks.filter((t) => t.state !== "late").length,
     minutes: report.minutes,
-    win: good ? winOf(data, report, runs, today) : null,
+    win: good ? winOf(name, data, report, runs, today) : null,
     small: good
       ? null
       : (waiting.find((t) => t.sort === "challenge") ??

@@ -10,22 +10,19 @@ import { kit } from "@/components/portal-kit/kit";
 import type { Fact, Need } from "@/lib/admin/portal/needs-types";
 import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { formatPhone } from "@/lib/marketing/lead-rules";
-import { op, useLeave, usePress } from "../_portal/opens";
+import { op, useLeave } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
+import AnswerBody from "../ai/AnswerBody";
 import QuestionHere from "../bank/QuestionHere";
 import ProClaimDecision from "../claims/ProClaimDecision";
 import { markHandled, sendReply } from "../messages/actions";
 import { keepOut, letThrough } from "../moderation/actions";
 import { StartSet } from "../people/[id]/StartSet";
-import { proClaimToDecide, settleNeed, type ProClaimToDecide } from "../today-actions";
+import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
+import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { Avatar } from "../_portal/ui";
-
-type Of<K extends Need["kind"]> = Extract<Need, { kind: K }>;
-/** Said at the foot of the list once a row has gone, with a way back when there is one. */
-export type Gone = { said: string; undo?: string };
-type Done = (gone: Gone) => void;
 
 function Facts({ facts, children }: { facts: Fact[]; children?: ReactNode }) {
   if (!facts.length && !children) return null;
@@ -67,23 +64,6 @@ function Reach({ email, phone }: { email: string | null; phone?: string | null }
   );
 }
 
-/** The press that settles a row: it leaves the list, and the foot says what was done. */
-function useSettle(need: Need, onGone: Done) {
-  const leave = useLeave();
-  const { busy, problem, press } = usePress();
-  const gone = (g: Gone) => leave(() => onGone(g));
-  const settle = (how: { do: string } & Record<string, unknown>, said: string, undo = false) =>
-    press(
-      how.do,
-      () => settleNeed({ id: need.id, title: need.title, how }),
-      (message) => gone({ said: message ?? said, undo: undo ? need.id : undefined })
-    );
-  return { busy, problem, press, settle, gone };
-}
-
-const Problem = ({ children }: { children: string | null }) =>
-  children ? <Say tone="problem">{children}</Say> : null;
-
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
   switch (need.kind) {
     case "call":
@@ -105,6 +85,8 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
       return <SeatBody need={need} onGone={onGone} />;
     case "workshop":
       return <WorkshopBody need={need} onGone={onGone} />;
+    case "answer":
+      return <AnswerBody need={need} onGone={onGone} />;
     case "question":
       return <QuestionBody need={need} onGone={onGone} />;
     case "remix":

@@ -1,7 +1,8 @@
 /*
- * A QR code for a short link, worked out here so the class board needs no library and no outside
- * service. Byte mode, error correction M, versions 1 to 6 (up to 106 characters): a join link is about
- * 45. Follows ISO/IEC 18004; the masks are scored by its own rules. Pure.
+ * A QR code for a short link, worked out here so the class board and a photo of paper work need no
+ * library and no outside service. Byte mode, error correction M, versions 1 to 6 (up to 106
+ * characters): a link is about 45 or 50. Follows ISO/IEC 18004; the masks are scored by its own
+ * rules. Pure.
  */
 
 /** Per version: data codewords in each block, then error-correction codewords in each block. */

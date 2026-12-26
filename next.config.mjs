@@ -79,7 +79,7 @@ const SECURITY_HEADERS = [
   // the microphone is for talking to the tutor (src/lib/voice): our own pages only, and the browser asks
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(self), geolocation=(), browsing-topics=()",
+    value: "camera=(self), microphone=(self), geolocation=(), browsing-topics=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   // Left off in development too: the dev server's hot reload uses eval and would flood the console.

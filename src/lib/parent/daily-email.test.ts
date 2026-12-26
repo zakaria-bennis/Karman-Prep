@@ -124,6 +124,22 @@ describe("a day with work done", () => {
       "2 skills reached Platinum, the top level."
     );
     expect(win(child(), [moved("m-linear-functions", "2027-01-11")])).toContain("8 of 8 right");
+    // an old mistake that did not come back in the exam: the skill and the count, never the mistake
+    const mended = { name: "Circle equations", total: 2 };
+    const old = "2 of 2 right on Circle equations, where Maya used to make a mistake.";
+    const exam = (score: number) =>
+      child(
+        {},
+        {
+          exams: [
+            { day: 1, score: 1200 },
+            { day: 10, score, mended },
+          ],
+        }
+      );
+    expect(win(exam(1190), [today])).toBe(old);
+    expect(win(exam(1260))).toBe(`1260 on today's exam, the best score yet. ${old}`);
+    expect(win(child({}, { exams: [{ day: 9, score: 1180, mended }] }))).not.toContain(old);
     // nothing is made up on a day with nothing to praise
     expect(win(child(), [], 3)).toBeNull();
   });

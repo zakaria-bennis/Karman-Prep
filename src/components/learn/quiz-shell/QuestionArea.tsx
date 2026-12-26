@@ -7,6 +7,7 @@ import { useLeadDrop } from "./use-lead-drop";
 import { InkLayer } from "./InkLayer";
 import { AnnotationLayer } from "./AnnotationLayer";
 import { MarkLayer } from "./explain/MarkLayer";
+import { HintMarks } from "./hints/HintMarks";
 import { DUR, useShellMotion } from "./motion";
 import type { QuizLayout } from "./use-quiz-layout";
 
@@ -107,6 +108,7 @@ export function QuestionArea({
     <div data-quiz-pane="passage" className={styles.pane}>
       <div className={styles.passageText}>{passage}</div>
       <MarkLayer />
+      <HintMarks />
       <AnnotationLayer />
       <InkLayer pane="passage" />
     </div>
@@ -117,6 +119,7 @@ export function QuestionArea({
         {question}
       </div>
       <MarkLayer />
+      <HintMarks />
       <AnnotationLayer />
       <InkLayer pane="question" />
     </div>

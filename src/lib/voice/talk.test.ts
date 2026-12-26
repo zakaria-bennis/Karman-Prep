@@ -10,8 +10,9 @@ type Row = {
   seconds: number;
   reply: string | null;
 };
-const m = vi.hoisted(() => ({ plan: "pro", rows: [] as unknown[], down: false }));
+const m = vi.hoisted(() => ({ plan: "pro", rows: [] as unknown[], down: false, on: true }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => m.on }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: m.plan }) }));
 vi.mock("@/lib/question-ask/ask", () => ({ askAboutQuestion: vi.fn() }));
@@ -77,13 +78,8 @@ const ask = vi.fn(async () => ({ ok: true as const, reply: "x".repeat(150), left
 const go = () => talk("s", about, sound, { speech, ask });
 
 beforeEach(() => {
-  for (const [k, v] of Object.entries({
-    QUESTION_VOICE: "on",
-    QUESTION_ASK: "on",
-    AI_API_KEY: "k",
-  }))
-    vi.stubEnv(k, v);
   m.plan = "pro";
+  m.on = true;
   m.rows = [];
   m.down = false;
   speech.hear.mockResolvedValue("Why is it the radius?");

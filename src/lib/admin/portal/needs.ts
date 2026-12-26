@@ -12,6 +12,7 @@ import { listFamilies } from "@/lib/parent/messages";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { settledAt } from "./activity";
 import { listClasses } from "./classes";
+import { doubtedAnswers } from "./ai";
 import { adb, DAY } from "./db";
 import { inboxOf, type InboxTriage } from "./inbox";
 import { LOOK_BACK, TZ, day, facts, must, text } from "./needs-read";
@@ -341,6 +342,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Guarantee starts", starts()],
     ["Seats", seats(now)],
     ["Workshops", workshops(now)],
+    ["AI answers", doubtedAnswers()],
     ["Reported questions", questions()],
     ["Reported remixes", remixes()],
     ["Tutors", tutors(now)],

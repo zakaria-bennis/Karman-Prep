@@ -223,6 +223,7 @@ export const PORTAL_PAGES: readonly StudioPage[] = [
   }),
   admin("leads", "Leads", "/leads"),
   admin("emails", "Emails", "/emails"),
+  admin("ai", "AI", "/ai"),
   admin("settings", "Settings", "/settings"),
   admin("bank-review", "Bank review", "/bank/review"),
   admin("bank-reports", "Bank reports", "/bank/reports"),

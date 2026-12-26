@@ -19,6 +19,7 @@ import { guideProblems, vagueWord } from "../../src/lib/explanations/guide-check
 import { guideSchema, type WrittenGuide } from "../../src/lib/explanations/guide-schema";
 import { guideText, holdsWords } from "../../src/lib/explanations/guide-text";
 import { findQuote, quotableTexts } from "../../src/lib/explanations/quotes";
+import { drawn } from "./drawn";
 import { evaluateQuizAnswer } from "../../src/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "../../src/types/quiz";
 
@@ -55,25 +56,6 @@ function badMath(text: string, bare: boolean): string[] {
       ];
     }
   });
-}
-
-/** The letters a student's page holds: typeset math is drawn in its own order ("5/2" as 2 over 5), so
- *  words that are in the stored text may still have nothing to light. */
-function drawn(text: string, math: boolean): string {
-  return splitMathText(text, math, true, true, math)
-    .map((s) => {
-      if (!("latex" in s)) return s.value;
-      const html = katex.renderToString(s.latex, { throwOnError: false, strict: false });
-      const letters = html
-        .replace(/<span class="katex-mathml">[\s\S]*?<\/math><\/span>/g, "")
-        .replace(/<[^>]+>/g, "")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&");
-      // an equation on a line of its own is apart from the next, as on the page (lit-places.ts)
-      return s.kind === "block" ? `\n${letters}\n` : letters;
-    })
-    .join("");
 }
 
 function unlit(q: StudentQuizQuestion, g: WrittenGuide): string[] {

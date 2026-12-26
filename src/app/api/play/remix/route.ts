@@ -3,7 +3,7 @@
 // Writing one takes a minute or two, so the answer is a stream: a blank now and then to keep the line open
 // while the student goes on with their quiz, then the JSON result. A route and not a server action, since
 // Next.js runs a page's actions one at a time and this would hold up every answer after it.
-// Off unless QUESTION_REMIX=on.
+// Switched at /admin/ai.
 // ============================================================
 
 import { NextResponse } from "next/server";

@@ -260,6 +260,15 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     samples: { domainId: "domain" },
   },
   {
+    id: "quiz.photo",
+    area: "quiz",
+    title: "Photo of paper work (phone)",
+    path: "/photo",
+    file: "src/app/photo/page.tsx",
+    as: "visitor",
+    hint: "Opens from the code an explanation shows; without one it says the code has run out",
+  },
+  {
     id: "quiz.daily-ten",
     area: "quiz",
     title: "Daily 10",
