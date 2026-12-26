@@ -23,7 +23,6 @@ import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
-import { gradedNote } from "@/lib/quiz/answer-box";
 import { CoinBurst } from "./CoinBurst";
 import { FlowStage, Go } from "./FlowStage";
 import { SHOWN_LEVELS, clockOf, minutesFor, shownLevel } from "./shown-level";
@@ -349,8 +348,6 @@ export function SetEnd({
     })
   );
   const shown = found === null ? null : given[found];
-  // a typed answer whose math was right, and only the rounding cost the point
-  const shownNote = shown && !shown.right && gradedNote(shown.yours, shown.answer, false);
   const verdict = verdictOf(right, total);
   const levelLine = !move
     ? null
@@ -457,7 +454,6 @@ export function SetEnd({
                     <span>
                       <b>{shown.yours}</b>
                       {!shown.right && shown.answer && <small>Answer: {shown.answer}</small>}
-                      {shownNote && <small>{shownNote}</small>}
                     </span>
                     <em>{shown.right ? "Right" : "Missed"}</em>
                   </p>
