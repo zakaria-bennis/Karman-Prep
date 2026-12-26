@@ -4,10 +4,14 @@
 // in the browser's history, so Back returns to the tab before instead of leaving for the website, and
 // an address naming a tab the student does not have opens their home tab.
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useSyncExternalStore, type ComponentType } from "react";
+import { use, useSyncExternalStore, type ComponentType } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const count = vi.hoisted(() => ({ hero: 0, challenge: 0, saver: 0 }));
+/* a skill page's code while it is still on its way */
+const code = vi.hoisted(() => ({ coming: null as Promise<void> | null }));
 
 /* as Next does: the search params follow pushState and Back */
 vi.mock("next/navigation", () => {
@@ -21,7 +25,13 @@ vi.mock("next/navigation", () => {
   };
   return {
     useSearchParams: () =>
-      new URLSearchParams(useSyncExternalStore(listen, () => window.location.search)),
+      new URLSearchParams(
+        useSyncExternalStore(
+          listen,
+          () => window.location.search,
+          () => window.location.search
+        )
+      ),
     usePathname: () => "/dashboard/student",
     useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, prefetch: () => {} }),
   };
@@ -69,6 +79,17 @@ vi.mock("./lazyTabs", () => {
     Settings: none,
     Progress: none,
     Rewards: none,
+    SkillPage: ({ skill, drawn }: { skill: { name: string }; drawn?: boolean }) => {
+      if (code.coming) use(code.coming);
+      return (
+        <section aria-label="skill" data-drawn={drawn}>
+          {skill.name}
+        </section>
+      );
+    },
+    TrialOffer: none,
+    Welcome: none,
+    Entry: none,
     preloadTabs: () => {},
   };
 });
@@ -168,5 +189,70 @@ describe("Back in the student portal", () => {
     window.history.replaceState(null, "", "/dashboard/student?demo=0&page=%3Cscript%3E");
     render(<Portal data={null} />);
     expect(current()).toBe(home);
+  });
+
+  const SKILL = "/dashboard/student?demo=0&page=library&skill=rw-main-idea";
+  const shown = () => screen.queryByRole("region", { name: "skill" })?.textContent;
+
+  // every plan has its own menu and its own home; ?plan= is the design page's switch between them
+  it.each(["practice", "cohort", "private"])(
+    "a skill's address is that skill's page in the very first drawing, on the server too (%s)",
+    (plan) => {
+      window.history.replaceState(null, "", `${SKILL}&plan=${plan}`);
+      count.hero = 0;
+      expect(renderToString(<Portal data={null} />)).toMatch(
+        /aria-label="skill"[^>]*>Central ideas/
+      );
+      render(<Portal data={null} />);
+      expect(shown()).toBe("Central ideas");
+      expect(current()).toBe("Library");
+      expect(count.hero).toBe(0);
+    }
+  );
+
+  it("the skill the server drew stays on the screen while its code is still coming", async () => {
+    window.history.replaceState(null, "", SKILL);
+    const box = document.body.appendChild(document.createElement("div"));
+    box.innerHTML = renderToString(<Portal data={null} />);
+    const drawn = box.querySelector('[aria-label="skill"]');
+    let come = () => {};
+    code.coming = new Promise((r) => (come = r));
+    let root!: ReturnType<typeof hydrateRoot>;
+    await act(async () => void (root = hydrateRoot(box, <Portal data={null} />)));
+    expect(box.querySelector('[aria-label="skill"]')).toBe(drawn);
+    await act(async () => {
+      code.coming = null;
+      come();
+    });
+    // the same page, now alive: never drawn anew, so nothing blinks
+    expect(box.querySelector('[aria-label="skill"]')).toBe(drawn);
+    expect(drawn?.isConnected).toBe(true);
+    await act(async () => root.unmount());
+    box.remove();
+  });
+
+  it("the skill's address alone is enough, and one that names no skill opens the page asked for", () => {
+    window.history.replaceState(null, "", "/dashboard/student?demo=0&skill=rw-main-idea");
+    const { unmount } = render(<Portal data={null} />);
+    expect(shown()).toBe("Central ideas");
+    unmount();
+    window.history.replaceState(null, "", "/dashboard/student?demo=0&page=progress&skill=nothing");
+    render(<Portal data={null} />);
+    expect(shown()).toBeUndefined();
+    expect(current()).toBe("Progress");
+  });
+
+  it("a link from another tab, and Back to it, open the skill and never the front page", async () => {
+    window.history.replaceState(null, "", "/dashboard/student?demo=0&page=progress");
+    render(<Portal data={null} />);
+    count.hero = 0;
+    await act(async () => window.history.pushState(null, "", SKILL));
+    expect(shown()).toBe("Central ideas");
+    await act(async () => void fireEvent.click(tab("Progress")));
+    expect(shown()).toBeUndefined();
+    expect(new URL(window.location.href).searchParams.get("skill")).toBeNull();
+    await back();
+    expect(shown()).toBe("Central ideas");
+    expect(count.hero).toBe(0);
   });
 });

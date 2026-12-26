@@ -3,6 +3,8 @@
 // two open pages has, and the two halves of the binding as they look in it. Here the live book wears them, so it is lit
 // as a photograph is and its pages still turn.
 import * as THREE from "three";
+import { lightPicture } from "./lightPicture";
+import { LEAVES } from "./pageArt";
 
 export const W = 1.55;
 export const H = 2.1;
@@ -13,7 +15,6 @@ export const FOLD = 0.04 + T - 0.1;
 /** How far a page stands above the fold at a distance u (0 at the spine, 1 at the edge). book.py has the same line. */
 export const arch = (u: number) => 0.24 * (1 - Math.exp(-u / 0.07)) - 0.13 * u;
 
-export const LEAVES = 5;
 const VERT = `varying vec2 vUv, vW; varying vec3 vN;
   void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy;
     gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -41,7 +42,7 @@ export const bookLight = (): BookLight => ({
 /** A printed page. `over` is how far over it has gone: 0 lying on the right, 1 lying on the left. */
 export function paper(
   light: BookLight,
-  map: THREE.Texture,
+  map: { value: THREE.Texture },
   over: { value: number },
   face: "front" | "back"
 ) {
@@ -51,7 +52,7 @@ export function paper(
       uTurned: light.uTurned,
       uLeft: light.left,
       uRight: light.right,
-      uMap: { value: map },
+      uMap: map,
       uOver: over,
     },
     side: face === "front" ? THREE.FrontSide : THREE.BackSide,
@@ -118,13 +119,7 @@ export function shapeFrom(file: ArrayBuffer) {
 
 /** Fetches the light and both halves of the binding; [left, right]. */
 export async function lightBook(light: BookLight): Promise<[THREE.Mesh, THREE.Mesh]> {
-  const loader = new THREE.TextureLoader();
-  const picture = async (name: string) => {
-    const t = await loader.loadAsync(`/library/book-${name}.webp`);
-    t.colorSpace = THREE.NoColorSpace;
-    t.anisotropy = 8;
-    return t;
-  };
+  const picture = (name: string) => lightPicture(`/library/book-${name}.webp`, 8);
   const shape = async (name: string) => {
     const got = await fetch(`/library/book-${name}.bin`);
     if (!got.ok) throw new Error(`The book's ${name} half is missing`);

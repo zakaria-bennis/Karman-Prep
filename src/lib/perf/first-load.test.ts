@@ -1,0 +1,96 @@
+// What a page's first load may bring. A screen's buttons are dead until every script it imports has arrived, so
+// what is not on the first screen loads on its own afterwards (_portal/lazyTabs.tsx). On 2026-12-26 the student
+// portal brought the math typesetter, every lesson figure, the pricing page's words and Zod to each page: 626 KB,
+// and 9.7 s before the first tap was answered on a slow phone. Without them: 454 KB and 7.5 s.
+//
+// This follows the static imports from a page's client entry; import() and "use server" files stop it.
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import ts from "typescript";
+import { expect, it } from "vitest";
+
+const SRC = resolve(process.cwd(), "src");
+const ENDINGS = [".tsx", ".ts", ".mjs", ".js", "/index.ts", "/index.tsx", ""];
+
+/** The file or package an import names. */
+function target(from: string, name: string): string | null {
+  const base = name.startsWith("@/")
+    ? join(SRC, name.slice(2))
+    : name.startsWith(".")
+      ? resolve(dirname(from), name)
+      : null;
+  if (!base) return name;
+  const end = ENDINGS.find((e) => existsSync(base + e) && statSync(base + e).isFile());
+  return end === undefined ? null : base + end;
+}
+
+const typesOnly = (s: ts.ImportDeclaration) => {
+  const clause = s.importClause;
+  if (!clause) return false;
+  if (clause.isTypeOnly) return true;
+  const names = clause.namedBindings;
+  if (clause.name || !names || !ts.isNamedImports(names) || !names.elements.length) return false;
+  return names.elements.every((e) => e.isTypeOnly);
+};
+
+function imports(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+  const first = source.statements[0];
+  if (
+    first &&
+    ts.isExpressionStatement(first) &&
+    ts.isStringLiteral(first.expression) &&
+    first.expression.text === "use server"
+  )
+    return [];
+  return source.statements.flatMap((s) => {
+    if (ts.isImportDeclaration(s) && !typesOnly(s))
+      return [(s.moduleSpecifier as ts.StringLiteral).text];
+    if (ts.isExportDeclaration(s) && s.moduleSpecifier && !s.isTypeOnly)
+      return [(s.moduleSpecifier as ts.StringLiteral).text];
+    return [];
+  });
+}
+
+/** Everything `entry` brings with it, each with the file that first asked for it. */
+function brought(entry: string): Map<string, string | null> {
+  const start = join(SRC, entry);
+  const seen = new Map<string, string | null>([[start, null]]);
+  const queue = [start];
+  for (let file = queue.shift(); file; file = queue.shift()) {
+    if (!/\.(tsx?|mjs|js)$/.test(file) || !file.startsWith(SRC)) continue;
+    for (const name of imports(file)) {
+      const found = target(file, name);
+      if (!found || seen.has(found)) continue;
+      seen.set(found, file);
+      queue.push(found);
+    }
+  }
+  return seen;
+}
+
+function chain(seen: Map<string, string | null>, to: string) {
+  const out: string[] = [];
+  for (let x: string | null | undefined = to; x; x = seen.get(x))
+    out.unshift(x.replace(`${SRC}/`, ""));
+  return out.join(" > ");
+}
+
+const LATER = [
+  /^katex/,
+  /^zod/,
+  /^three/,
+  /^thinking-orbs/,
+  /\/lesson\/figures\//,
+  /\/marketing\/site-copy\./,
+  /\/components\/site\/deal\//,
+];
+
+it("the student portal opens without the code of what is not on its first screen", () => {
+  const seen = brought("app/dashboard/student/_portal/Shell.tsx");
+  // the walk itself works: the portal's own page is in it
+  expect([...seen.keys()].some((f) => f.endsWith("_portal/Library.tsx"))).toBe(true);
+  const early = [...seen.keys()].filter((f) => LATER.some((rule) => rule.test(f)));
+  expect(early.map((f) => chain(seen, f))).toEqual([]);
+});

@@ -25,10 +25,6 @@ describe("the Library chooser on a phone", () => {
     expect(block).toMatch(/\[data-side="1"\][^}]*padding-bottom:[^;]*76px \+ 14px\)/);
   });
 
-  it("turns the heading pale when there is no WebGL and the stage is the plain night", () => {
-    expect(block).toMatch(/\.hero\[data-plain\] \.heading\s*\{\s*color:\s*#f6f1e7;/);
-  });
-
   it("tightens on a short screen, and stacks and scrolls on one too short for two halves", () => {
     const short = css.slice(css.indexOf("and (max-height: 700px)"));
     expect(short).toMatch(/\[data-side="1"\][^}]*padding-bottom:[^;]*76px \+ 8px\)/);

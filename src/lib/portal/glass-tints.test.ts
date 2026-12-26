@@ -14,7 +14,8 @@ import {
   tintPassKey,
   tintVars,
 } from "./glass-tints";
-import { prefsPatchSchema, readPrefs } from "./prefs";
+import { readPrefs } from "./prefs";
+import { prefsPatchSchema } from "./prefs-patch";
 
 const css = ([r, g, b, a]: readonly number[]) => `rgb(${r} ${g} ${b} / ${a})`;
 

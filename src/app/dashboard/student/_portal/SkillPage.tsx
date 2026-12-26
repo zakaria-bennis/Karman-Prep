@@ -122,7 +122,14 @@ const dueWord = (from: number, today: Date) =>
       ? "tomorrow"
       : addDays(today, from).toLocaleDateString("en-US", { weekday: "long" });
 
-export default function SkillPage({ skill }: { skill: OpenSkill }) {
+export default function SkillPage({
+  skill,
+  drawn = false,
+}: {
+  skill: OpenSkill;
+  /** The server drew it: it is on the screen already, so it does not come in again. */
+  drawn?: boolean;
+}) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const level = clampLevel72(skill.level);
@@ -163,7 +170,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   // another, the last set's dots, then Start
   useLayoutEffect(() => {
     const el = page.current;
-    if (!el || prefersStill()) return;
+    if (!el || drawn || prefersStill()) return;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         "[data-rise]",
@@ -203,6 +210,8 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       );
     }, el);
     return () => ctx.revert();
+    // once for each skill: `drawn` ends the moment the page is alive, and nothing rises then
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skill.name]);
 
   return (

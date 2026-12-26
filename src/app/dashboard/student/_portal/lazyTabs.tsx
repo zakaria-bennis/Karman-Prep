@@ -14,8 +14,14 @@ export const MistakeLog = dynamic(() => import("./MistakeLog"));
 export const Settings = dynamic(() => import("./Settings"));
 export const Progress = dynamic(() => import("./Progress"));
 export const Rewards = dynamic(() => import("./Rewards"));
+// a skill's page brings its lesson, every lesson figure and the math typesetter
+export const SkillPage = dynamic(() => import("./SkillPage"));
+// what opens over the portal now and then
+export const TrialOffer = dynamic(() => import("./trial/TrialOffer"));
+export const Welcome = dynamic(() => import("./Welcome"));
+export const Entry = dynamic(() => import("./Entry"));
 
-/** Fetches every tab's code and the quiz player when the browser is next idle. */
+/** Fetches every tab's code, a skill's page, the offer and the quiz player when the browser is next idle. */
 export function preloadTabs() {
   const run = () => {
     for (const load of [
@@ -25,6 +31,8 @@ export function preloadTabs() {
       () => import("./Settings"),
       () => import("./Progress"),
       () => import("./Rewards"),
+      () => import("./SkillPage"),
+      () => import("./trial/TrialOffer"),
     ])
       load().catch(() => {});
     preloadPlay();

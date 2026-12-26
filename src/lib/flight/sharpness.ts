@@ -20,6 +20,14 @@ const PHONE: Pace = { start: 420_000, max: 900_000, min: 130_000, slowMs: 8, fas
 
 /** sessionStorage: "1" draws a landscape even with no graphics card (scripts/dev, tests). */
 const SOFT_KEY = "karman:valley-soft";
+export function softAsked(): boolean {
+  try {
+    return sessionStorage.getItem(SOFT_KEY) === "1";
+  } catch {
+    // storage blocked: an ordinary visit
+    return false;
+  }
+}
 
 export class Sharpness {
   readonly small: boolean;
@@ -38,14 +46,8 @@ export class Sharpness {
   constructor() {
     this.small = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700;
     this.pace = this.small ? PHONE : DESK;
-    let soft = false;
-    try {
-      soft = sessionStorage.getItem(SOFT_KEY) === "1";
-    } catch {
-      // storage blocked: an ordinary visit
-    }
-    this.soft = soft;
-    this.budget = soft ? this.pace.min : this.pace.start;
+    this.soft = softAsked();
+    this.budget = this.soft ? this.pace.min : this.pace.start;
   }
 
   /** The size in pixels for a canvas this big on the page. */

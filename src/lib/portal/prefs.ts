@@ -7,46 +7,51 @@
  * or a key another screen adds never breaks the portal. The student's own picture is kept here too
  * (`photo`), but only the picture action writes it (settings-actions.ts).
  */
-import { z } from "zod";
 import { TINT_IDS } from "./glass-tints";
 
-const percent = z.number().int().min(0).max(100);
+type Is<T> = (value: unknown) => value is T;
+const whole =
+  (min: number, max: number): Is<number> =>
+  (v): v is number =>
+    Number.isSafeInteger(v) && (v as number) >= min && (v as number) <= max;
+const oneOf =
+  <T extends string | number>(...all: readonly T[]): Is<T> =>
+  (v): v is T =>
+    all.includes(v as T);
+const yesNo: Is<boolean> = (v) => typeof v === "boolean";
 
+/** What each choice may be. Plain rules, not Zod: they come with the portal's first load. The save
+ *  action's Zod check is made from them (prefs-patch.ts). */
 export const PREF_SHAPE = {
   /** Text size as a step: 0 small, 1 standard, 2 large, 3 largest. */
-  textStep: z.number().int().min(0).max(3),
-  /** How see-through the glass is. */
-  clear: percent,
+  textStep: whole(0, 3),
+  /** How see-through the glass is, in percent. */
+  clear: whole(0, 100),
   /** Reduce motion (the site's own switch, src/lib/painting/motion.ts). */
-  still: z.boolean(),
-  angle: z.enum(["rad", "deg"]),
+  still: yesNo,
+  angle: oneOf("rad", "deg"),
   /** Show the timer when a quiz starts. */
-  showClock: z.boolean(),
-  remindEmail: z.boolean(),
-  notifyChat: z.boolean(),
-  remindDaily: z.boolean(),
+  showClock: yesNo,
+  remindEmail: yesNo,
+  notifyChat: yesNo,
+  remindDaily: yesNo,
   /** The Daily 10 reminder, minutes after midnight (960 is 4:00 PM). */
-  dailyAt: z.number().int().min(0).max(1439),
+  dailyAt: whole(0, 1439),
   /** Extra time on the SAT: 1 is standard time. */
-  extraTime: z.union([z.literal(1), z.literal(1.5), z.literal(2)]),
-  theme: z.enum(["light", "dark"]),
+  extraTime: oneOf(1, 1.5, 2),
+  theme: oneOf("light", "dark"),
   /** The glass tint picked in Rewards (glass-tints.ts). One the student does not own reads as the
    *  free one wherever it is used. */
-  glass: z.enum(TINT_IDS),
+  glass: oneOf(...TINT_IDS),
 } as const;
 
-export type Prefs = { [K in keyof typeof PREF_SHAPE]: z.infer<(typeof PREF_SHAPE)[K]> };
+export type Prefs = {
+  [K in keyof typeof PREF_SHAPE]: (typeof PREF_SHAPE)[K] extends Is<infer T> ? T : never;
+};
 export type PrefKey = keyof Prefs;
 export const PREF_KEYS = Object.keys(PREF_SHAPE) as PrefKey[];
 
 export const isPrefKey = (key: string): key is PrefKey => key in PREF_SHAPE;
-
-/** A change to save: known keys only, each of the right kind and in range, and at least one. */
-export const prefsPatchSchema = z
-  .object(PREF_SHAPE)
-  .partial()
-  .strict()
-  .refine((patch) => Object.keys(patch).length > 0, "Nothing to save.");
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -55,10 +60,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function readPrefs(raw: unknown): Partial<Prefs> {
   if (!isRecord(raw)) return {};
   const out: Partial<Record<PrefKey, unknown>> = {};
-  for (const key of PREF_KEYS) {
-    const read = PREF_SHAPE[key].safeParse(raw[key]);
-    if (read.success) out[key] = read.data;
-  }
+  for (const key of PREF_KEYS) if (PREF_SHAPE[key](raw[key])) out[key] = raw[key];
   return out as Partial<Prefs>;
 }
 

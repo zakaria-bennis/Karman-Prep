@@ -9,10 +9,15 @@
 // The scene is heroes/splitSky.ts, moved by GSAP; the choices are real buttons laid over it, so they work with a
 // keyboard and a screen reader. A wide stage (desktop) sets the halves side by side; a tall one (phone) stacks them.
 // Reduced motion holds the scene still and skips the exit.
+// The scene takes a moment to build, so the page never waits for it: its name and its signs stand on a small still
+// picture of the same scene from the first paint (firstSky.module.css), every choice works there, and the live scene
+// opens over it. A browser that cannot draw WebGL, or has no graphics card for it, keeps the still picture.
 import { useEffect, useRef, useState } from "react";
+import { loadMotion, loadPress, loadScene, loadStage } from "./heroes/load";
 import type { Hero, Side, Stage } from "./heroes/stage";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./hero.module.css";
+import firstSky from "./firstSky.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { STRONG_LEVEL } from "@/lib/play/mastery";
 import type { NextSet } from "@/lib/skills/next-set";
@@ -27,16 +32,14 @@ import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
 import { cover } from "@/lib/flight/hold";
+import { breathe } from "@/lib/perf/breathe";
 
 export default function LibraryHero({
   onPick,
   onSkill,
-  onReady,
 }: {
   onPick: (section: Section) => void;
   onSkill: (section: Section, skill: OpenSkill) => void;
-  /** Once the sky is drawn and has faded in: the page that was held under it may go (ShellPage.tsx). */
-  onReady?: () => void;
 }) {
   const still = useStill();
   const DOMAINS = useSkills();
@@ -46,76 +49,91 @@ export default function LibraryHero({
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
-  const [ready, setReady] = useState(false);
-  /* no WebGL: the plain night stands in for the scene, and the heading turns pale on it */
-  const [plain, setPlain] = useState(false);
+  /* nothing more is coming: the live scene stands, or the still picture stays */
+  const [ready, setReady] = useState<"scene" | "still" | null>(null);
   const [leavingNow, setLeavingNow] = useState(false);
-  /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
+  /* from the first paint this page fills the screen: the portal's landscape under it holds still (hold.ts) */
   const uncover = useRef(() => {});
   /* the subject whose skills are open over its half */
   const [inside, setInside] = useState<Side | null>(null);
   const signs = useRef<(HTMLButtonElement | null)[]>([]);
-  const readyCall = useRef(onReady);
+  /* what is open now, for a scene that comes up after it was opened */
+  const insideNow = useRef(inside);
   useEffect(() => {
-    readyCall.current = onReady;
+    insideNow.current = inside;
   });
-  /* the canvas fades in over 0.25 s (hero.module.css); the page under it goes once it has */
-  useEffect(() => {
-    if (!ready) return;
-    const t = window.setTimeout(() => readyCall.current?.(), 300);
-    return () => window.clearTimeout(t);
-  }, [ready]);
 
   useEffect(() => {
     const box = host.current;
     if (!box) return;
     let gone = false;
-    let undo = () => {};
+    let stage: Stage | undefined;
+    let hero: Hero | undefined;
+    let ctx: gsap.Context | undefined;
+    const drop = () => {
+      live.current = null;
+      ctx?.revert();
+      hero?.dispose();
+      stage?.dispose();
+    };
     leaving.current = false;
+    uncover.current = cover();
+    let stop = () => {};
     (async () => {
-      const [{ createStage }, { gsap }, scene] = await Promise.all([
-        import("./heroes/stage"),
-        import("gsap"),
-        import("./heroes/splitSky"),
+      // the book's print takes longest: it is under way while the rest arrives
+      const printing = loadPress().then(({ startPress }) => {
+        const press = startPress();
+        stop = press.stop;
+        if (gone) stop();
+        return press;
+      });
+      const [{ createStage }, { gsap }, scene, press] = await Promise.all([
+        loadStage(),
+        loadMotion(),
+        loadScene(),
+        printing,
+        // the name and the signs are on screen before the building starts
+        breathe(),
       ]);
       if (gone) return;
-      let stage: Stage;
-      let hero!: Hero;
-      let ctx: gsap.Context;
       try {
-        stage = createStage(box, still);
-        ctx = gsap.context(() => {
+        // in pieces, so a tap is answered between them
+        const made = (stage = createStage(box, still));
+        await breathe();
+        const pages = await scene.takePages(press, made);
+        if (gone) return;
+        const all = (ctx = gsap.context(() => {
           // how much of Math is Gold or better decides how many constellations are joined up
           const math = tally(mathAtStart.current.flatMap((d) => d.skills));
-          hero = scene.build(stage, {
+          hero = scene.build(made, {
             box,
+            press,
+            pages,
             mathShare:
               math.slice(STRONG_LEVEL).reduce((a, b) => a + b, 0) / math.reduce((a, b) => a + b, 0),
           });
-        });
+        }));
+        made.start();
+        const stands = hero!;
+        live.current = { hero: stands, stage: made, run: (fn) => all.add(fn) };
+        setReady("scene");
+        const side = insideNow.current;
+        if (side !== null) all.add(() => stands.fill(side));
       } catch {
-        // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
-        // still show, and choosing opens the subject at once (choose() with no scene)
-        setPlain(true);
-        setReady(true);
-        return;
+        // a browser that cannot draw WebGL, or only without a graphics card (heroes/stage.ts): choosing opens the
+        // subject at once (choose() with no scene)
+        if (gone) return;
+        stop();
+        drop();
+        setReady("still");
       }
-      stage.start();
-      live.current = { hero, stage, run: (fn) => ctx.add(fn) };
-      uncover.current = cover();
-      setReady(true);
-      undo = () => {
-        uncover.current();
-        live.current = null;
-        ctx.revert();
-        hero.dispose();
-        stage.dispose();
-      };
     })();
     return () => {
       gone = true;
-      undo();
-      setReady(false);
+      stop();
+      uncover.current();
+      drop();
+      setReady(null);
     };
   }, [still]);
 
@@ -180,11 +198,17 @@ export default function LibraryHero({
       <div
         className={styles.hero}
         data-leaving={leavingNow || undefined}
-        data-ready={ready || undefined}
-        data-plain={plain || undefined}
+        data-ready={ready ?? undefined}
         data-inside={inside ?? undefined}
         {...seam.handlers}
       >
+        <div
+          className={firstSky.sky}
+          data-inside={inside ?? undefined}
+          data-covered={ready === "scene" || undefined}
+          data-gone={leavingNow || undefined}
+          aria-hidden="true"
+        />
         <div ref={host} className={styles.canvas} aria-hidden="true" />
         <h1 className={styles.heading} aria-hidden={inside !== null || undefined}>
           Library

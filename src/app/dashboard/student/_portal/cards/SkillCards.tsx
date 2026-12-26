@@ -6,7 +6,6 @@
 // brings it close.
 import { useCallback, useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
-import { cover } from "@/lib/flight/hold";
 import { useStill } from "@/lib/painting/useStill";
 import type { NextSet } from "@/lib/skills/next-set";
 import { setMinutes } from "@/lib/study-plan/minutes";
@@ -46,8 +45,6 @@ export default function SkillCards({ asked, ...rest }: CardsProps) {
       SECTIONS.find((s) => all[s].some((d) => d.skills.some((k) => k.name === asked))) ??
       SECTIONS[0]
   );
-  // the landscape behind holds still, so the cards have the whole of the graphics to themselves
-  useEffect(() => cover(), []);
   return (
     <>
       <Subject
