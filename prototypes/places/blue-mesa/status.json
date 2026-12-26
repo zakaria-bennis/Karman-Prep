@@ -1,9 +1,15 @@
 {
   "name": "Lilac clay hills",
   "where": "Arizona, United States",
-  "step": 4,
-  "note": "Both pictures drawn and moving; the checks are running",
-  "day": [],
-  "evening": [],
+  "step": 5,
+  "note": "Every check passed, the blind test too; waiting for your yes",
+  "day": [
+    85,
+    90
+  ],
+  "evening": [
+    88,
+    88
+  ],
   "since": "2026-12-25T23:10:00-06:00"
 }
