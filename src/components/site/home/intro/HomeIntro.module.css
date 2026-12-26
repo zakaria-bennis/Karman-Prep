@@ -61,6 +61,13 @@
 .sky > * {
   position: absolute;
 }
+/* the band behind an iPhone's clock is the body's color: the top of this sky until it gives way */
+body:has(.sky) {
+  transition: background-color 0.8s cubic-bezier(0.4, 0, 0.4, 1) 0.12s;
+}
+:global(html.intro-on:not(.intro-out, .intro-skip)) body:has(.sky) {
+  background-color: #060a18;
+}
 /* the hand-off: the sky gives way to the valley's own opening, which starts in the same mist */
 :global(html.intro-out) .sky {
   opacity: 0;
