@@ -3,6 +3,7 @@ import { HELD_PAGES } from "@/components/site/routes";
 import type { ShareCard } from "../share";
 import { FLORIDA, FLORIDA_CARD, FLORIDA_PAGE } from "./florida";
 import { CAROLINA, CAROLINA_CARD, CAROLINA_PAGE } from "./south-carolina";
+import { GEORGIA, GEORGIA_CARD, GEORGIA_PAGE } from "./georgia";
 import type { StateFacts } from "./types";
 import { WEST_VIRGINIA, WEST_VIRGINIA_CARD, WEST_VIRGINIA_PAGE } from "./west-virginia";
 
@@ -36,6 +37,13 @@ export const BUILT_STATES: readonly StateEntry[] = [
     holds:
       "the score for the PROMISE Scholarship and its dates for the class of 2027, what the state and WVU pay toward one year by score and GPA, and what 1080, 1200, 1230 and 1360 open at WVU and Marshall",
     card: WEST_VIRGINIA_CARD,
+  },
+  {
+    facts: GEORGIA,
+    headline: GEORGIA_PAGE.headline,
+    holds:
+      "how the Freshman Index adds a GPA and an SAT score, the score needed with each GPA at Georgia State, Augusta, Kennesaw State and Georgia Southern, SAT ranges at UGA, Georgia Tech and Georgia College, and what the Zell Miller Scholarship asks for",
+    card: GEORGIA_CARD,
   },
 ];
 export const statePath = (slug: string) => `/sat-scores/${slug}`;
