@@ -1,0 +1,328 @@
+"""The steam where the lava coast's lava meets the sea: air and steam worked out as they move (a wind, warm steam that rises in it
+and turns, a wall it has to climb), then lit and seen from the picture's own camera. Our own, no film of anybody's.
+
+    python scripts/dev/lava-coast-steam.py sim <render.exr> <folder> [metres a cell]     the air: <folder>/0000.npy ...
+    python scripts/dev/lava-coast-steam.py see <render.exr> <folder> <wide>              the films' pictures: <folder>/see.npz
+    python scripts/dev/lava-coast-steam.py film <folder>                                  public/places/lava-coast/water-*.mp4, front.webp
+
+A film holds no colours: by day how much steam covers (above) and how sunlit it is (below); in the evening a third picture under
+these says how much of the lava's light it catches. scene.ts gives them their colours.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+import numpy as np
+from numba import njit, prange
+from scipy import fft
+
+WEST, EAST, NEAR, FAR, HIGH = -110.0, 150.0, 150.0, 420.0, 112.0  # metres, as the camera sees them
+WIND = (1.9, 3.9)  # the trade wind, from the east: to the right and away from us
+FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
+STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
+BOX = (0.30, 0.0, 1.0, 0.80)  # the part of the picture the films cover: left, top, right, bottom
+
+
+@njit(parallel=True, fastmath=True)
+def carry(q, u, v, w, dt, out, lo, hi):
+    """Every cell takes what the air brings to it. lo, hi: the least and most that was near, for the second pass."""
+    nz, ny, nx = q.shape
+    for k in prange(nz):
+        for j in range(ny):
+            for i in range(nx):
+                x = (i - u[k, j, i] * dt) % nx
+                y = (j - v[k, j, i] * dt) % ny
+                z = min(max(k - w[k, j, i] * dt, 0.0), nz - 1.001)
+                a, b, c = int(x), int(y), int(z)
+                fx, fy, fz = x - a, y - b, z - c
+                a %= nx
+                b %= ny
+                a1, b1, c1 = (a + 1) % nx, (b + 1) % ny, c + 1
+                e = q[c, b, a], q[c, b, a1], q[c, b1, a], q[c, b1, a1], q[c1, b, a], q[c1, b, a1], q[c1, b1, a], q[c1, b1, a1]
+                out[k, j, i] = ((e[0] * (1 - fx) + e[1] * fx) * (1 - fy) + (e[2] * (1 - fx) + e[3] * fx) * fy) * (1 - fz) + ((e[4] * (1 - fx) + e[5] * fx) * (1 - fy) + (e[6] * (1 - fx) + e[7] * fx) * fy) * fz
+                lo[k, j, i], hi[k, j, i] = min(e), max(e)
+
+
+@njit(parallel=True, fastmath=True)
+def mend(q, there, back, lo, hi):
+    """MacCormack: carried there and back again shows what the carrying blurred."""
+    for k in prange(q.shape[0]):
+        for j in range(q.shape[1]):
+            for i in range(q.shape[2]):
+                there[k, j, i] = min(max(there[k, j, i] + 0.5 * (q[k, j, i] - back[k, j, i]), lo[k, j, i]), hi[k, j, i])
+
+
+def sim(render, folder, cell):
+    os.makedirs(folder, exist_ok=True)
+    scene, land = json.load(open(render + ".json")), np.load(render + ".land.npz")
+    nx, ny, nz = (fft.next_fast_len(int(n / cell), True) for n in (EAST - WEST, FAR - NEAR, HIGH))
+    x, y, z = WEST + (np.arange(nx) + 0.5) * cell, NEAR + (np.arange(ny) + 0.5) * cell, (np.arange(nz) + 0.5) * cell
+    c = lambda q, axis: np.clip(np.searchsorted(axis, q), 0, len(axis) - 1)  # noqa: E731
+    ground = land["z"][c(y, land["y"])][:, c(x, land["x"])]
+    solid = z[:, None, None] < np.maximum(ground, 0)[None]
+    gen = np.random.default_rng(4)
+    shape = (nz, ny, nx)
+    print("cells", shape, flush=True)
+    f = lambda: np.zeros(shape, "f4")  # noqa: E731
+    u, v, w, steam, heat = f(), f(), f(), f(), f()
+    one, two, lo, hi, lo2, hi2 = f(), f(), f(), f(), f(), f()
+    # the wind is slower near the water, and never even
+    prof = (0.55 + 0.45 * np.clip(z / 40, 0, 1))[:, None, None].astype("f4")
+    X, Y = np.meshgrid(x, y)
+    edge = np.minimum(np.minimum(X - WEST, EAST - X), np.minimum(Y - NEAR, FAR - Y))
+    calm = (np.clip(1 - edge / 16, 0, 1) ** 2)[None].astype("f4")  # at the sides the wind is as it was, and no steam comes round
+    roof = (np.clip((z - HIGH + 18) / 18, 0, 1) ** 2)[:, None, None].astype("f4")
+    calm = np.maximum(calm, roof)
+    wave = lambda n: 2 * np.pi * fft.fftfreq(n) if n != nx else 2 * np.pi * fft.rfftfreq(n)  # noqa: E731
+    kx, ky, kz = 2 * np.pi * fft.rfftfreq(nx), 2 * np.pi * fft.fftfreq(ny), np.pi * np.arange(nz) / nz
+    lap = ((2 * np.cos(kx) - 2)[None, None] + (2 * np.cos(ky) - 2)[None, :, None] + (2 * np.cos(kz) - 2)[:, None, None]).astype("f4")
+    lap[0, 0, 0] = 1
+    u += WIND[0] * prof / cell  # everything in cells a second
+    v += WIND[1] * prof / cell
+    # where it comes from: every mouth of the lava, broken into puffs as the waves reach it
+    mouths = []
+    for ex, ey, wide in scene["entries"]:
+        for _ in range(3):
+            mouths.append((ex + gen.normal(0, 1.4), ey + gen.normal(0, 1.4), 1.2 + 1.7 * wide * gen.uniform(0.6, 1.2), wide, gen.uniform(5, 11), gen.uniform(0, 6.3), gen.uniform(2, 4.5), gen.uniform(0, 6.3)))
+    steps = int((SETTLE + LONG + OVER + 1) / STEP) + 1
+    began = time.time()
+    for n in range(steps):
+        t = n * STEP
+        # carry
+        fresh = []
+        for q in (u, v, w, steam, heat):
+            carry(q, u, v, w, STEP, one, lo, hi)
+            carry(one, u, v, w, -STEP, two, lo2, hi2)
+            mend(q, one, two, lo, hi)
+            fresh.append(one.copy())
+        u[:], v[:], w[:], steam[:], heat[:] = fresh
+        # new steam
+        for ex, ey, r, wide, slow, a, quick, b_ in mouths:
+            much = np.clip(0.55 + 0.35 * math.sin(2 * math.pi * t / slow + a) + 0.25 * math.sin(2 * math.pi * t / quick + b_), 0.05, 1.2)
+            i0, i1, j0, j1 = np.searchsorted(x, ex - 2 * r), np.searchsorted(x, ex + 2 * r) + 1, np.searchsorted(y, ey - 2 * r), np.searchsorted(y, ey + 2 * r) + 1
+            k1 = int(3.5 / cell) + 1
+            blob = np.exp(-((X[j0:j1, i0:i1] - ex) ** 2 + (Y[j0:j1, i0:i1] - ey) ** 2) / r**2)[None] * gen.uniform(0.3, 1.5, (k1, j1 - j0, i1 - i0))
+            steam[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.9 + 0.9 * wide)).astype("f4")
+            heat[:k1, j0:j1, i0:i1] += (blob * much * STEP * (0.9 + 1.3 * wide)).astype("f4")
+        # it rises, and cools; its drops dry up
+        w += heat * (4.6 / cell * STEP)
+        heat *= math.exp(-STEP / 9.0)
+        steam *= math.exp(-STEP / 26.0)
+        steam -= steam * np.exp(-steam / 0.02) * (STEP / 5.0)  # what is thin goes first
+        # small turns that the cells would lose are given back
+        g = lambda q, axis: 0.5 * (np.roll(q, -1, axis) - np.roll(q, 1, axis))  # noqa: E731
+        a, b_, c_ = g(w, 1) - g(v, 0), g(u, 0) - g(w, 2), g(v, 2) - g(u, 1)
+        size = np.sqrt(a * a + b_ * b_ + c_ * c_)
+        gx, gy, gz = g(size, 2), g(size, 1), g(size, 0)
+        long = np.sqrt(gx * gx + gy * gy + gz * gz) + 1e-3
+        keep = 0.32 * STEP * np.clip(steam * 8, 0, 1) / long * 2.2
+        u += keep * (gy * c_ - gz * b_)
+        v += keep * (gz * a - gx * c_)
+        w += keep * (gx * b_ - gy * a)
+        # the wind at the sides, with gusts that come in from the east
+        gust = 1 + 0.16 * math.sin(t / 3.1) + 0.12 * math.sin(t / 1.27 + 1)
+        turn = 0.25 * np.sin(Y[None] / 17 + t / 2.3) * np.cos(z[:, None, None] / 13 - t / 3.7)
+        u += (WIND[0] / cell * prof * (gust + turn) - u) * calm
+        v += (WIND[1] / cell * prof * gust - v) * calm
+        w -= w * calm
+        steam *= 1 - calm * 0.5
+        heat *= 1 - calm * 0.5
+        for _ in range(2):  # no air goes through the wall, and none is lost
+            for q in (u, v, w):
+                q[solid] = 0
+            div = np.empty(shape, "f4")
+            div[:] = np.roll(u, -1, 2) - u + np.roll(v, -1, 1) - v
+            div[:-1] += w[1:] - w[:-1]
+            div[-1] -= w[-1]
+            hat = fft.rfftn(fft.dct(div, 2, axis=0, workers=4), axes=(1, 2), workers=4) / lap
+            hat[0, 0, 0] = 0
+            p = fft.idct(fft.irfftn(hat, s=(ny, nx), axes=(1, 2), workers=4), 2, axis=0, workers=4).astype("f4")
+            u -= p - np.roll(p, 1, 2)
+            v -= p - np.roll(p, 1, 1)
+            w[1:] -= p[1:] - p[:-1]
+            w[0] = 0
+        steam[solid] = 0
+        np.clip(steam, 0, None, out=steam)
+        if t >= SETTLE:
+            m = n - int(SETTLE / STEP)
+            np.savez(f"{folder}/{m:04d}.npz", steam=(np.sqrt(np.clip(steam, 0, 4) / 4) * 255 + 0.5).astype("u1"), u=(u * 4).astype("i1"), v=(v * 4).astype("i1"), w=(w * 4).clip(-127, 127).astype("i1"))
+        if n % 20 == 0:
+            print(n, "of", steps, round(time.time() - began), "s, most", round(float(steam.max()), 2), "fastest", round(float(np.abs(w).max() * cell), 1), "m/s", flush=True)
+    json.dump({"cell": cell, "count": steps - int(SETTLE / STEP)}, open(f"{folder}/air.json", "w"))
+
+
+@njit(parallel=True, fastmath=True)
+def shade(d, dx, dy, dz, thick):
+    """How much steam the light has come through at every cell, for light that travels along (dx, dy, dz), in cells."""
+    nz, ny, nx = d.shape
+    tau = np.zeros((nz, ny, nx), np.float32)
+    for k in prange(nz):
+        for j in range(ny):
+            for i in range(nx):
+                sum_, far = 0.0, 1.0
+                for n in range(16):  # steps that grow: near steam counts finely, far steam roughly
+                    x, y, z = i - dx * far, j - dy * far, k - dz * far
+                    long = 0.7 + 0.22 * far
+                    a, b, c = int(x + 0.5), int(y + 0.5), int(z + 0.5)
+                    if x < 0 or y < 0 or z < 0 or a >= nx or b >= ny or c >= nz:
+                        break
+                    sum_ += d[c, b, a] * long
+                    far += long
+                tau[k, j, i] = sum_ * thick
+    return tau
+
+
+@njit(parallel=True, fastmath=True)
+def embers(d, lamps, cell, thick):
+    """The light of the lava at every fourth cell, dimmed by the steam it has come through."""
+    nz, ny, nx = d.shape
+    out = np.zeros((nz, ny, nx), np.float32)
+    for k in prange(nz):
+        for j in range(ny):
+            for i in range(nx):
+                got = 0.0
+                for m in range(len(lamps)):
+                    ax, ay, az = lamps[m, 0] - i, lamps[m, 1] - j, lamps[m, 2] - k
+                    r = np.sqrt(ax * ax + ay * ay + az * az) + 1e-3
+                    sum_ = 0.0
+                    for n in range(10):
+                        t = (n + 0.5) / 10
+                        a, b, c = int(i + ax * t), int(j + ay * t), int(k + az * t)
+                        if 0 <= a < nx and 0 <= b < ny and 0 <= c < nz:
+                            sum_ += d[c, b, a]
+                    got += lamps[m, 3] / ((r * cell) ** 2 + 30.0) * np.exp(-0.30 * sum_ * r / 10 * thick)
+                out[k, j, i] = got
+    return out
+
+
+@njit(fastmath=True)
+def read(q, x, y, z):
+    a, b, c = int(x), int(y), int(z)
+    fx, fy, fz = x - a, y - b, z - c
+    return ((q[c, b, a] * (1 - fx) + q[c, b, a + 1] * fx) * (1 - fy) + (q[c, b + 1, a] * (1 - fx) + q[c, b + 1, a + 1] * fx) * fy) * (1 - fz) + (
+        (q[c + 1, b, a] * (1 - fx) + q[c + 1, b, a + 1] * fx) * (1 - fy) + (q[c + 1, b + 1, a] * (1 - fx) + q[c + 1, b + 1, a + 1] * fx) * fy) * fz
+
+
+@njit(parallel=True, fastmath=True)
+def march(d, sun, up, ember, ways, stop, eye, west, near, cell, thick, crumbs, shift):
+    """Through the steam from the eye, as far as the land: how much covers, how sunlit, how lit by the lava."""
+    nz, ny, nx = d.shape
+    h, w = stop.shape
+    n4 = crumbs.shape[0]
+    out = np.zeros((3, h, w), np.float32)
+    for r in prange(h):
+        for c in range(w):
+            dx, dy, dz = ways[r, c]
+            through, s, e = 1.0, 0.0, 0.0
+            t = near / dy + cell * ((r * 0.7548 + c * 0.5698) % 1.0)
+            pace = 0.8 * cell
+            while t < stop[r, c] and through > 0.004:
+                x, y, z = (dx * t - west) / cell - 0.5, (dy * t - near) / cell - 0.5, (dz * t + eye) / cell - 0.5
+                if y > ny - 2 or z > nz - 2:
+                    break
+                if y > 0 and x > 0 and x < nx - 2:
+                    zz = max(z, 0.0)
+                    q = read(d, x, y, zz)
+                    if q > 0.0008:
+                        # smaller than a cell: the edge of a cloud is broken by crumbs that go along with it
+                        px, py, pz = (x * cell - shift[0]) * 0.42, (y * cell - shift[1]) * 0.42, (z * cell - shift[2]) * 0.42
+                        a, b, k = int(np.floor(px)), int(np.floor(py)), int(np.floor(pz))
+                        fx, fy, fz = px - a, py - b, pz - k
+                        a, b, k = a % n4, b % n4, k % n4
+                        a1, b1, k1 = (a + 1) % n4, (b + 1) % n4, (k + 1) % n4
+                        g = ((crumbs[k, b, a] * (1 - fx) + crumbs[k, b, a1] * fx) * (1 - fy) + (crumbs[k, b1, a] * (1 - fx) + crumbs[k, b1, a1] * fx) * fy) * (1 - fz) + (
+                            (crumbs[k1, b, a] * (1 - fx) + crumbs[k1, b, a1] * fx) * (1 - fy) + (crumbs[k1, b1, a] * (1 - fx) + crumbs[k1, b1, a1] * fx) * fy) * fz
+                        q = max(q * (1 + 0.9 * g) - 0.02 * max(-g, 0.0), 0.0)
+                        lost = 1 - np.exp(-q * thick * pace)
+                        ts, tu = read(sun, x, y, zz), read(up, x, y, zz)
+                        # light goes on through steam: it is never black inside
+                        lit = 0.55 * np.exp(-ts) + 0.30 * np.exp(-0.25 * ts) + 0.15 * np.exp(-0.06 * ts)
+                        air = 0.6 * np.exp(-0.7 * tu) + 0.4 * np.exp(-0.12 * tu)
+                        s += through * lost * (0.68 * lit + 0.32 * air)
+                        e += through * lost * read(ember, x, y, zz)
+                        through *= 1 - lost
+                t += pace
+            out[0, r, c] = 1 - through
+            out[1, r, c] = s
+            out[2, r, c] = e
+    return out
+
+
+def see(render, folder, wide, which=None):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+    import camera
+
+    scene, air = json.load(open(render + ".json")), json.load(open(folder + "/air.json"))
+    cell = air["cell"]
+    _, where, _ = camera.read(render, 0)
+    h, w = where.shape[:2]
+    eye = scene["eye"]
+    x0, x1, y0, y1 = int(BOX[0] * w), int(BOX[2] * w), int(BOX[1] * h), int(BOX[3] * h)
+    tall = int(wide * (y1 - y0) / (x1 - x0)) // 2 * 2
+    c, r = x0 + (np.arange(wide) + 0.5) / wide * (x1 - x0), y0 + (np.arange(tall) + 0.5) / tall * (y1 - y0)
+    p = math.radians(scene["pitch"])
+    half = math.tan(math.radians(scene["half"]))
+    vx, vz = np.meshgrid((c / w * 2 - 1) * half, (1 - r / h * 2) * half * h / w)
+    ways = np.stack([vx, math.cos(p) - math.sin(p) * vz, math.sin(p) + math.cos(p) * vz], -1)
+    ways = (ways / np.linalg.norm(ways, axis=-1, keepdims=True)).astype("f4")
+    at = where[r.astype(int)][:, c.astype(int)]
+    stop = np.where(np.abs(at).sum(-1) < 1e-3, 9e4, np.linalg.norm(at - [0, 0, eye], axis=-1)).astype("f4")
+    gen = np.random.default_rng(9)
+    from scipy.ndimage import gaussian_filter, zoom
+
+    crumbs = sum((lambda q: q / q.std())(gaussian_filter(gen.normal(size=(96,) * 3), s_, mode="wrap")) * a for s_, a in ((2.6, 0.6), (1.2, 0.35), (0.6, 0.22))).astype("f4")
+    left, high = math.radians(106), math.radians(38)
+    sun = np.array([math.sin(left) * math.cos(high), -math.cos(left) * math.cos(high), -math.sin(high)])  # the way it travels
+    lamps = []
+    for ex, ey, q in scene["entries"]:
+        for up_, much in ((1.0, 1.0), (6.0, 0.5), (13.0, 0.35)):
+            lamps.append(((ex + 1.5 * (up_ > 2) - WEST) / cell / 4, (ey + 2.0 * (up_ > 2) - NEAR) / cell / 4, up_ / cell / 4, much * q))
+    lamps = np.array(lamps)
+    thick = 1.15
+    frames = which if which is not None else range(int((LONG + OVER) * FPS))
+    got = np.zeros((len(frames), 3, tall, wide), "f2")
+    began = time.time()
+    held = {}
+
+    def state(m):
+        if m not in held:
+            f = np.load(f"{folder}/{m:04d}.npz")
+            held[m] = [(f["steam"].astype("f4") / 255) ** 2 * 4, *(f[k].astype("f4") / 4 for k in "uvw")]
+            for old in [k for k in held if k < m - 2]:
+                del held[old]
+        return held[m]
+
+    one, two, lo, hi = (None,) * 4
+    for n, i in enumerate(frames):
+        t = i / FPS
+        m = int(t / STEP + 1e-6)
+        part = t / STEP - m
+        d, u, v, w_ = state(m)
+        if part > 1e-3:  # between two states: this one carried on, the next carried back
+            e, u2, v2, w2 = state(m + 1)
+            if one is None:
+                one, two, lo, hi = (np.empty_like(d) for _ in range(4))
+            carry(d, u, v, w_, part * STEP, one, lo, hi)
+            carry(e, u2, v2, w2, -(1 - part) * STEP, two, lo, hi)
+            d = one * (1 - part) + two * part
+        ts, tu = shade(d, *sun, thick * cell), shade(d, 0.0, 0.0, -1.0, thick * cell)
+        nz, ny, nx = (k // 4 * 4 for k in d.shape)
+        small = d[:nz, :ny, :nx].reshape(nz // 4, 4, ny // 4, 4, nx // 4, 4).mean((1, 3, 5))
+        em = zoom(embers(small, lamps, cell * 4, thick * cell * 4), 4, order=1, grid_mode=True, mode="nearest")
+        full = np.zeros_like(d)
+        full[:nz, :ny, :nx] = em
+        got[n] = march(d, ts, tu, full, ways, stop, eye, WEST, NEAR, cell, thick, crumbs, (WIND[0] * t, WIND[1] * t, 2.4 * t))
+        if n % 24 == 0:
+            print(n, "of", len(frames), round(time.time() - began), "s", flush=True)
+    np.savez(f"{folder}/see.npz", got=got)
+    return got
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "sim":
+        sim(sys.argv[2], sys.argv[3], float((sys.argv[4:] or ["1.2"])[0]))
+    if sys.argv[1] == "see":
+        see(sys.argv[2], sys.argv[3], int(sys.argv[4]), [int(k) for k in sys.argv[5].split(",")] if sys.argv[5:] else None)
