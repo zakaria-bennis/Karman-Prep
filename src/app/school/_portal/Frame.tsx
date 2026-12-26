@@ -14,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
+import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -160,6 +161,7 @@ export default function Frame({
         data-school-frame
       >
         <KeptModeScript />
+        <EarlyTaps />
         <PortalPlace />
         <motion.nav
           className={shell.nav}

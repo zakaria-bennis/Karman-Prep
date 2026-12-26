@@ -23,6 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
+import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
@@ -343,6 +344,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
+      <EarlyTaps />
       <PortalPlace />
 
       <StudentNav
