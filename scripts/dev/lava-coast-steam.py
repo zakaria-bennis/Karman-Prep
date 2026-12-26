@@ -24,7 +24,7 @@ WEST, EAST, NEAR, FAR, HIGH = -100.0, 112.0, 205.0, 352.0, 96.0  # metres, as th
 WIND = (3.3, 2.9)  # the trade wind, from the east south east: to the right and away from us
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
 HOT = 0.12  # the strongest light of the lava that a film can hold
-FIRST = 300  # the film begins at this picture: its best one is the still
+FIRST = 236  # the film begins at this picture: its best one is the still
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
 BOX = (0.17, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
 
@@ -374,11 +374,14 @@ def film(folder, quality=(25, 25)):
     n, over = LONG * FPS, OVER * FPS
     h, w = got.shape[2:]
 
+    patch = gaussian_filter(np.random.default_rng(3).normal(size=(h, w)), 34)
+    patch = np.argsort(np.argsort(patch, None)).reshape(h, w) / patch.size  # 0 to 1, evenly
+
     def picture(k):
         i = (k + FIRST) % n
         f = got[i].astype("f4")
         if i < over:
-            t = i / over
+            t = np.clip(i / over * 1.9 - 0.9 * patch, 0, 1)  # one patch after another, or the whole cloud would look exposed twice
             t = t * t * (3 - 2 * t)
             f = f * t + got[i + n].astype("f4") * (1 - t)
         much = f[0]

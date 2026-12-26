@@ -32,7 +32,7 @@ vec3 steam(vec2 at, float day) {
   return f;
 }
 vec3 coloured(vec3 f, float day) {
-  if (day > .5) return mix(vec3(.17, .22, .30), vec3(1.42, 1.35, 1.24), pow(f.y, 1.25));
+  if (day > .5) return mix(vec3(.16, .20, .27), vec3(1.22, 1.16, 1.07), pow(f.y, 1.25));
   float hot = f.z * f.z;
   return vec3(.036, .036, .046) + vec3(.070, .062, .070) * f.y + vec3(1., .205, .025) * hot * 2.3;
 }
@@ -142,9 +142,9 @@ vec3 sea(vec3 light, vec2 at, float water) {
   if (r < AWAY) {
     float crest = rippled(p, r);
     // every wave face throws it another way: it lies on the water in level dashes, wider and more broken toward us
-    float dash = noise(p / vec2(9., 2.6) + vec2(uTime * .021, -uTime * .083)) * .55 + noise(p / vec2(21., 7.) + vec2(-uTime * .009, -uTime * .046)) * .45;
+    float dash = noise(p / vec2(95., 30.) + vec2(uTime * .021, -uTime * .083)) * .55 + noise(p / vec2(230., 75.) + vec2(-uTime * .009, -uTime * .046)) * .45;
     crest = clamp(crest + (dash - .5) * 4.6, -1.3, 1.3);
-    float aside = (noise(p / vec2(6., 1.9) + vec2(.4, -uTime * .071)) - .5) * mix(4., 26., smoothstep(AWAY, 60., r));
+    float aside = (noise(p / vec2(70., 24.) + vec2(.4, -uTime * .071)) - .5) * mix(4., 26., smoothstep(AWAY, 60., r));
     vec3 a = vec3(0.), b = vec3(0.);
     for (int i = 0; i < DOWN; i++) {
       float up = (float(i) + .5 + .8 * crest) / float(DOWN);
@@ -153,7 +153,7 @@ vec3 sea(vec3 light, vec2 at, float water) {
       if (uLight < 1.) { vec3 f = steam(over, 0.); b += (coloured(f, 0.) - vec3(.05, .055, .07)) * f.x / float(DOWN); }
     }
     float shows = (.16 + .84 * pow(1. - min(down * 1.6, 1.), 5.)) * (1. - .7 * white);
-    light += water * shows * smoothstep(AWAY, AWAY - 14., r) * mix(max(b, 0.) * max(.95 + .85 * crest, .06), a * .30 * (1. + .6 * crest), uLight);
+    light += water * shows * smoothstep(AWAY, AWAY - 14., r) * mix(max(b, 0.) * max(.95 + .85 * crest, .06), max(dot(a, vec3(.33)), 0.) * vec3(.34, .39, .42) * (1. + .6 * crest), uLight);
   }
   return max(light, 0.);
 }
