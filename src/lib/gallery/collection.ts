@@ -8,7 +8,13 @@ import { STOPS, WEEK, lap } from "./plan";
 /** The paintings, in the order they hang: left frame, right frame, and on. The right frame is the narrower one. `id` is the museum's own number:
  *  artic.edu/artworks/<id>. `shape` is width over height. */
 export const PAINTINGS = [
-  { id: 8971, by: "Winslow Homer", name: "Coast of Maine", year: "1893", shape: 2823 / 2250 },
+  {
+    id: 14620,
+    by: "Claude Monet",
+    name: "Cliff Walk at Pourville",
+    year: "1882",
+    shape: 6356 / 5090,
+  },
   { id: 87088, by: "Claude Monet", name: "Water Lily Pond", year: "1900", shape: 5448 / 4845 },
   {
     id: 16554,
@@ -18,13 +24,7 @@ export const PAINTINGS = [
     shape: 5928 / 4842,
   },
   { id: 94127, by: "George Inness", name: "Crossing the Ford", year: "1848", shape: 7586 / 6729 },
-  {
-    id: 14620,
-    by: "Claude Monet",
-    name: "Cliff Walk at Pourville",
-    year: "1882",
-    shape: 6356 / 5090,
-  },
+  { id: 8971, by: "Winslow Homer", name: "Coast of Maine", year: "1893", shape: 2823 / 2250 },
   {
     id: 20534,
     by: "Henri Fantin-Latour",
