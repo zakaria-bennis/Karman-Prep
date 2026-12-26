@@ -31,6 +31,16 @@ float rain(vec3 dir) {
   float where = smoothstep(-.47, -.36, x) * smoothstep(-.10, -.26, x);
   return where * smoothstep(.25, .75, thread) * smoothstep(.004, .035, up) * smoothstep(.13, .075, up);
 }
+// the farthest land that has a part in this point: a twig before the valley carries the valley's light at its edge too
+float behind(vec2 at, float one) {
+  ivec2 size = textureSize(uDepth, 0), p = ivec2(clamp(at, 0., .9999) * vec2(size));
+  float most = 0.;
+  for (int i = 0; i < 9; i++) {
+    float d = texelFetch(uDepth, clamp(p + ivec2(i % 3 - 1, i / 3 - 1), ivec2(0), size - 1), 0).r;
+    if (d < .996) most = max(most, d);
+  }
+  return max(one, NEAR * exp(most * log(FAR / NEAR)));
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, one = exact(at, share), land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), 0.);
@@ -40,14 +50,22 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + land * mask(at) * (smoothstep(.44, .72, wave) - .3) * .16 * smoothstep(6., 30., far) * smoothstep(900., 300., far);
   // the valley under the storm: its light comes and goes in wide patches, as the cloud lets it through
   float under = noise(vec2(p.x - uTime * 14., p.y * .7) * .000045) * .6 + noise(vec2(p.x - uTime * 14., p.y * .8) * .00013) * .4;
-  light *= 1. - land * (1. - uLight) * smoothstep(1500., 5000., far) * mix(.72, .30, smoothstep(.40, .66, under));
+  // (by the distance of the single point: a mixed one drew a thin dark line round every spine)
+  light *= 1. - share * (1. - uLight) * smoothstep(1500., 5000., behind(at, one)) * mix(.72, .30, smoothstep(.40, .66, under));
+  // the last light is warm: pale soil under a violet cloud would pass for snow
+  light *= mix(vec3(1.), vec3(1.05, .95, .80), share * (1. - uLight) * smoothstep(1500., 300., one));
   light = desertAir(light, at, dir, mix(70000., 110000., uLight));
   if (uLight < 1.) {
     float sky = (1. - share) * (1. - uLight), cloud = dot(light, vec3(.3, .5, .2));
     light *= 1. - sky * rain(dir) * .55;
     light += sky * storm(dir) * vec3(.62, .70, .95) * (.02 + cloud * .55);
   }
-  return light;
+  // white words stand on glass before the band of last light: what is brightest is held down, the dark cloud stays
+  float loud = max(dot(light, vec3(.2126, .7152, .0722)) - .10, 0.);
+  float held = (1. - uLight) * loud * 1.3;
+  // yellow light held down would turn olive: it goes to orange, as it does lower down in a real sky
+  float gold = held / (1. + held) * smoothstep(.0, .5, (light.r - light.b) / (light.r + light.b + .001));
+  return light / (1. + held) * mix(vec3(1.), vec3(1.22, .90, .72), gold);
 }
 `;
 
