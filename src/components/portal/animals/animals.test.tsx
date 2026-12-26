@@ -2,6 +2,7 @@
 // The characters drawn as animals of their own (founder, 2026-12-25): each has all sixteen feelings, every one different,
 // each starts and ends at its everyday face, what is worn stays on the head, and less motion sees the feeling held still.
 import { act, cleanup, render } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const now = vi.hoisted(() => ({ still: false }));
@@ -70,13 +71,11 @@ describe.each(KINDS)("the %s", (kind) => {
 
   it("wears every item, and none is drawn without its place on the head", () => {
     for (const item of ACCESSORIES) {
-      const { container, unmount } = render(
+      const page = renderToStaticMarkup(
         <Dressed face={kind} outfit={{ [item.slot]: item.id }} size={56} />
       );
-      const planes = container.querySelectorAll(`[data-l="plane-${item.slot}"]`);
-      expect(planes.length > 0, item.name).toBe(!SOLIDS[item.name]);
-      expect(container.innerHTML, item.name).not.toMatch(/NaN|Infinity|undefined/);
-      unmount();
+      expect(page.includes(`data-l="plane-${item.slot}"`), item.name).toBe(!SOLIDS[item.name]);
+      expect(page, item.name).not.toMatch(/NaN|Infinity|undefined/);
     }
   });
 
