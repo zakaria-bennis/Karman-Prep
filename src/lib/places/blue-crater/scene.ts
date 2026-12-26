@@ -51,7 +51,7 @@ vec4 plume(vec3 dir, float reaches) {
   float step_ = (end - start) / float(STEPS), hides = 0.;
   float t = start + step_ * (.3 + .4 * sensor(gl_FragCoord.xy + fract(uTime) * 91.).x);
   vec3 sum = vec3(0.), sun = mix(normalize(vec3(-.5, 1., .16)), normalize(vec3(-.25, -.6, 1.)), uLight);
-  vec3 lit = mix(vec3(.200, .172, .182), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.105, .100, .125), vec3(.50, .55, .60), uLight);
+  vec3 lit = mix(vec3(.265, .222, .205), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.120, .122, .140), vec3(.50, .55, .60), uLight);
   for (int i = 0; i < STEPS; i++) {
     vec3 p = vec3(0., 0., uEye) + dir * t;
     float much = steam(p) * smoothstep(0., 20., reaches - t);
@@ -84,15 +84,12 @@ vec3 heaven(vec2 at) {
   vec3 a = clouds(uCloudsDay, uSkyDay, uStripDay, texture(uDay, at).rgb, at), b = clouds(uCloudsNight, uSkyNight, uStripNight, texture(uNight, at).rgb, at);
   return mix(b * b * uTopNight, a * a * uTopDay, uLight);
 }
-// the clouds burn where the sun went down, behind Raung, and nowhere else: what sails out of its light turns to rose and gray, and
-// what comes into it takes fire
+// the clouds are gold where the sun went down, behind Raung, and what sails out of its light turns to rose and gray; the glow itself stays
 vec3 ember(vec3 light, vec3 dir) {
   float right = degrees(atan(dir.x, dir.y)) + 26., up = degrees(asin(dir.z)), level = dot(light, GREY);
-  float lit = exp(-right * right / 380.);
-  light -= vec3(.95, .26, -.03) * max(light.r - 1.22 * level, 0.) * (1. - lit) * .85;
-  vec3 fire = vec3(.50, .165, .028) * exp(-right * right / 95. - (up - 3.6) * (up - 3.6) / 9.);
-  fire += vec3(.42, .24, .055) * exp(-right * right / 26. - (up - 3.4) * (up - 3.4) / 2.2); // its heart is the lightest
-  return light + max(fire - light, 0.) * .85;
+  light = mix(light, level * vec3(1.16, .95, .98), smoothstep(1.06, 1.5, light.r / max(level, 1e-4)) * (1. - exp(-right * right / 1500.)) * .5);
+  vec3 low = vec3(.45, .243, .104) * exp(-right * right / 330. - (up - 1.) * (up - 1.) / 11.) + vec3(.19, .115, .105) * exp(-right * right / 1500. - (up + .5) * (up + .5) / 7.);
+  return light + max(low - light, 0.) * .8;
 }
 // behind the gap the damp of the night still lies in the valley, thin toward its top, and goes with the wind
 vec3 valley(vec3 light, vec2 at, vec3 glow) {
@@ -107,7 +104,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   } else if (own > 5000. && share > 0. && skyAt(at - vec2(0., 4. / uPlate.y)) > .1) light = heaven(at + vec2(0., 7. / uPlate.y));
   if (abs(slope - own) > own * .05) slope = own;
   float reaches = mix(slope, reach(at), step(.5, water));
-  vec3 glow = mix(vec3(.086, .090, .114), vec3(.49, .495, .555), uLight);
+  vec3 glow = mix(mix(vec3(.092, .094, .115), vec3(.150, .112, .108), exp(-pow(degrees(atan(dir.x, dir.y)) + 26., 2.) / 420.)), vec3(.49, .495, .555), uLight);
   if (share > 0.) {
     light = mix(light, alive(light, at, 4., .005), .55);
     // by day the shadows of the clouds cross the crater
@@ -142,15 +139,28 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       light = mix(ridge, mix(ember(above, dir), above, uLight), smoothstep(.1, .9, sum));
     }
   }
-  if (water > 0. && uLight < 1.) { // the lake carries the colours of the evening sky, each under its own cloud, blurred by the ripples and going with them
+  if (water > 0. && uLight < 1.) {
+    // milky water throws back the light of the whole sky long after sunset: turquoise of its own, lightest at the far end and under the glow
+    float level = dot(light, GREY), open = smoothstep(.030, .085, level), right = degrees(atan(dir.x, dir.y));
+    vec3 milk = texture(uDay, at).rgb;
+    milk *= milk;
+    float swirl = clamp(dot(milk, GREY) / .42, .75, 1.3), ahead = smoothstep(.50, .19, -dir.z), side = exp(-(right + 14.) * (right + 14.) / 900.);
+    vec3 own = vec3(.036, .103, .111) * swirl * (.66 + .52 * ahead + .30 * side * ahead) * mix(.62, 1., open);
+    own += vec3(.066, .030, .017) * ahead * exp(-(right + 20.) * (right + 20.) / 420.) * mix(.5, 1., open); // the gold and rose it drinks from the glow
+    // over it the sky as it is by now, each cloud under itself, blurred by the ripples and going with them
+    float crest = rippled(dir.xy * reaches, reaches);
     vec3 sky = vec3(0.);
-    for (int i = 0; i < 6; i++) {
-      vec2 q = onPicture(vec3(dir.xy, -dir.z * (.80 + .08 * float(i))));
-      q = vec2(clamp(q.x + .012 * (float(i & 1) - .5), .01, .99), clamp(abs(q.y), .01, .30));
-      sky += ember(heaven(q), normalize(look(q))) / 6.;
+    for (int i = 0; i < 7; i++) {
+      vec2 q = onPicture(vec3(dir.xy, -dir.z * (.72 + .09 * float(i) + .05 * crest)));
+      float over = max(.012 - q.y, 0.); // above the picture the sky only goes on, calm and blue
+      q = vec2(clamp(q.x + .018 * (float(i & 1) - .5), .01, .99), clamp(q.y, .012, .28));
+      vec3 plain = texture(uSkyNight, q).rgb; // a cloud that only touches the picture's top would be drawn down the whole lake
+      sky += mix(ember(mix(heaven(q), plain * plain * uTopNight, smoothstep(.0, .025, over)), normalize(look(q))), vec3(.098, .128, .165), smoothstep(.0, .30, over)) / 7.;
     }
-    float bends = pow(1. - max(-dir.z, 0.), 5.) + .03;
-    light += (sky - dot(sky, GREY)) * bends * 1.25 * water * (1. - uLight) * smoothstep(.03, .11, dot(light, GREY));
+    float bends = pow(1. - max(-dir.z, 0.), 5.) * .92 + .05;
+    vec3 lake = own * (1. - bends * .7) + sky * bends * mix(.12, 1., open) * 1.95;
+    lake *= 1. + .07 * crest;
+    light = mix(light, mix(lake, light, uLight), water);
   }
   if (water > 0. && uLight > 0.) { // the steam throws a soft shade on the lake
     vec3 w = vec3(dir.xy * reaches, 0.), sun = vec3(-.42, -.50, 1.);

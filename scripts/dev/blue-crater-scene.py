@@ -1,5 +1,6 @@
 """The blue crater: the acid lake in the crater of Ijen on Java, seen west from the footpath on its eastern rim: over the low gap in the
-far wall stands the volcano Raung, and in January the sun sets there. Mid morning, and the glow after sunset. The shape is measured
+far wall stands the volcano Raung, and in January the sun sets there. Mid morning, and the glow after sunset,
+which gets its sky and its warm light when it is packed (blue-crater-plate.py). The shape is measured
 and the colours are the real ones, seen from space (contains modified Copernicus Sentinel data 2019 to 2025; Copernicus DEM GLO-30,
 DLR e.V. and Airbus Defence and Space GmbH, provided under Copernicus by the European Union and ESA); the finer gullies are cut by
 calculated rain. public/places/blue-crater/CREDITS.md
