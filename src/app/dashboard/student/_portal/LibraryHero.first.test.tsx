@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import sharp from "sharp";
 import { expect, it, vi } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
 import { behind } from "@/lib/flight/hold";
@@ -47,4 +48,35 @@ it("never hides the name or the signs, or refuses a press, until the scene is re
 it("keeps the first picture small enough to travel inside the styles", () => {
   const css = readFileSync(join(import.meta.dirname, "firstSky.module.css"), "utf8");
   expect(css.length).toBeLessThan(6000);
+});
+
+it("the name reads on the first picture, which stays where the scene cannot be drawn", async () => {
+  const css = readFileSync(join(import.meta.dirname, "firstSky.module.css"), "utf8");
+  const pictures = [...css.matchAll(/base64,([A-Za-z0-9+/=]+)/g)];
+  const light = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ink = light([0x1d, 0x1a, 0x22]);
+  expect(pictures).toHaveLength(2);
+  // where the name stands, as shares of the screen: a laptop, then a phone
+  const spots = [
+    { left: 0.06, right: 0.25, bottom: 0.12 },
+    { left: 0.02, right: 0.4, bottom: 0.08 },
+  ];
+  for (const [i, [, data]] of pictures.entries()) {
+    const { data: px, info } = await sharp(Buffer.from(data, "base64"))
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const { left, right, bottom } = spots[i];
+    for (let y = 0; y < info.height * bottom; y++)
+      for (let x = Math.floor(info.width * left); x < info.width * right; x++) {
+        const at = (y * info.width + x) * 3;
+        expect((light([...px.subarray(at, at + 3)]) + 0.05) / (ink + 0.05)).toBeGreaterThan(4.5);
+      }
+  }
 });
