@@ -1,27 +1,22 @@
 // The lesson films: one for each skill, watched before it is listed. films.data.json is written by
-// scripts/lessons/build-films.mjs; the files themselves are too big for the repository and stand in the
-// site's own storage. A skill with no film gets null, so its page shows none and promises none.
+// scripts/lessons/build-films.mjs. A film has a number of its own, so a skill can change its name or its ID
+// and only its line here changes. Safe in the browser: where a film is kept is worked out on the server
+// (film-door.ts), which hands it over after the student's plan is checked (film-actions.ts).
 import films from "./films.data.json";
 
-const HOME = "https://images.karmanprep.com/lessons";
-
-export interface LessonFilm {
-  video: string;
-  /** What is said, for the captions. It comes from another address, so the player asks for it with CORS. */
-  captions: string;
-  /** A still from the film, shown before it plays. */
-  still: string;
+export interface FilmEntry {
+  /** The film's own number, which says nothing about the skill. */
+  film: string;
+  /** Changes when the film does. */
+  stamp: string;
   seconds: number;
 }
 
-const LIST: Readonly<Record<string, { stamp: string; seconds: number }>> = films;
+const LIST: Readonly<Record<string, FilmEntry>> = films;
 
-/** The film for a skill, or null when it has none. */
-export function filmFor(skillId: string): LessonFilm | null {
-  if (!Object.hasOwn(LIST, skillId)) return null;
-  const { stamp, seconds } = LIST[skillId];
-  const file = `${HOME}/${skillId}-${stamp}`;
-  return { video: `${file}.mp4`, captions: `${file}.vtt`, still: `${file}.jpg`, seconds };
+/** The film for a skill, or null when it has none, so its page promises none. */
+export function filmFor(skillId: string): FilmEntry | null {
+  return Object.hasOwn(LIST, skillId) ? LIST[skillId] : null;
 }
 
 /** Every skill that has a film. */
