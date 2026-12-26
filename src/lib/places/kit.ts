@@ -44,17 +44,19 @@ export type LoadPlace = (
 export const placeFile = (name: string, file: string): string =>
   `${(globalThis as { __placeBase?: string }).__placeBase ?? "/places/"}${name}/${file}`;
 
-/** The renderer every place uses. Rejects a browser that only pretends to have a graphics card. */
+/** The renderer every place uses. Rejects a browser that only pretends to have a graphics card. `smoothEdges`: the
+ *  card smooths the edges of shapes. A phone goes without unless the place needs it. */
 export function makeRenderer(
   canvas: HTMLCanvasElement,
   small: boolean,
   soft: boolean,
   /** True for a picture that lets what is behind the canvas through (lib/states). */
-  clear = false
+  clear = false,
+  smoothEdges = !small
 ): WebGLRenderer {
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: !small,
+    antialias: smoothEdges,
     alpha: clear,
     powerPreference: "high-performance",
   });
