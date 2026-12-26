@@ -1,11 +1,20 @@
 """The bend of the Mosel at Trittenheim in the last days of October, from high over the south bank, looking north down the river. River,
 hills, woods and open fields stand where they truly stand (vineyards_land.py: Copernicus GLO-30 and a Sentinel-2 picture of October 10,
-2018). Every row of vines is there, some 1.4 million metres of them, in plots of our own. The village is smaller than the true one, its
+2018). Within three and a half kilometres every row of vines is there, some 1.1 million metres of them, in plots of our own. The village is smaller than the true one, its
 houses are ours, and the bridge, the road signs and the cars are left out.
 
     scripts/dev/places/cloud.sh assets 16k kloofendal_48d_partly_cloudy_puresky drackenstein_quarry_puresky
     scripts/dev/places/cloud.sh assets 1k clay_roof_tiles red_brick_03
     for l in day night; do scripts/dev/places/cloud.sh draw $l vine-$l scripts/dev/vineyards-scene.py 2560 1600 192; done
+    (from here on every line begins with: scripts/dev/places/cloud.sh py; the skies also lie, or are linked, in <assets>/8k)
+    scripts/dev/vineyards-scene.py mask vine-day.exr 2560 1600 1
+    scripts/dev/vineyards-mend.py vine-day.exr vine-day-mask.png d.exr      (and vine-night.exr, the same mask, n.exr)
+    PLACE_MASK=vine-day-mask.png PLACE_DUSK=1 PLACE_QUALITY="83 88" scripts/dev/places/plate.py vineyards d.exr n.exr 460 -9 26 1.4 0.78
+    scripts/dev/places/sky.py vineyards kloofendal_48d_partly_cloudy_puresky day --fine --span 140 --glare 5
+    scripts/dev/places/sky.py vineyards vineyards-dusk night --fine --span 112 --glare 5 --way left
+    scripts/dev/places/mirror.py vineyards kloofendal_48d_partly_cloudy_puresky vineyards-dusk --drawn-calm
+    scripts/dev/vineyards-depth.py public/places/vineyards
+    (day-small.webp was then packed once more at quality 84, for the phone's limit)
 """
 import importlib
 import math
