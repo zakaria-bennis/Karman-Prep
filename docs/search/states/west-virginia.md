@@ -1,8 +1,8 @@
 # West Virginia: sources
 
 Read on December 25, 2026. WVU's site turns away automated readers, so its facts come from search results limited
-to wvu.edu. **Someone should open WVU's pages by hand before this page goes live.** The rest were read on the state's
-or the university's own page.
+to wvu.edu, and were then read by hand in a browser the same day: Climb Higher, tuition, the Guarantee, the athletics
+fee, nursing, honors, and the board's paper. The rest were read on the state's or the university's own page.
 
 ## PROMISE, the state's scholarship (class of 2027)
 
@@ -23,17 +23,26 @@ or the university's own page.
 - [Climb Higher, fall 2027](https://hub.wvu.edu/types-of-aid/scholarships/institutional/climb-higher/2728), a year, for
   residents: 3.8 GPA and SAT 1360, $6,000; 3.8, $4,500; 3.5 to 3.79, $3,500; 3.0 to 3.49, $2,500.
 - It adds to PROMISE: [WVU's scholarships page](https://www.wvu.edu/admissions/scholarships/) says its scholarships are
-  usually offered in addition to PROMISE, and [its Guarantee example](https://financialaid.wvu.edu/grants/guarantee)
+  usually offered in addition to PROMISE, and [its Guarantee example](https://hub.wvu.edu/types-of-aid/grants/wvu-guarantee)
   shows a student with both. The page says "usually".
-- [Tuition](https://www.wvu.edu/tuition/undergraduate/morgantown-campus/): $11,064 a year in base tuition and fees in
-  2026–27. The board added $216 a semester in tuition and $24 in fees for fall 2027, so the page says "about $11,500".
-  A program's own tuition ($516 to $696 a semester) and the athletics fee ($250 a term) are extra.
-- WVU Guarantee: West Virginia residents, family adjusted gross income of $65,000 or less, FAFSA by March 1.
+- Tuition for 2027–28, from [the board's paper of November 13, 2026](https://wvutoday.wvu.edu/files/d/3cc20bd0-bf20-4031-9f21-5297c21fc0ff/public-agenda-book-bog-regular-meeting-november-13-2026.pdf),
+  pages 18, 22 and 23. [WVU Today](https://wvutoday.wvu.edu/stories/2026/11/13/to-provide-certainty-wvu-sets-tuition-housing-dining-rates-for-next-academic-year)
+  says the board approved it. A West Virginian at Morgantown pays, a semester:
+  - university tuition, $5,004, and university fees, $744. The $216 increase already holds the $24 in fees.
+  - a college tuition, whatever the major: $384 in Public Health is the lowest, then $396 before a major is chosen
+    (CLASS), $516 to $828 in most colleges, $1,968 in nursing.
+  - [the athletics fee](https://www.wvu.edu/tuition/mountaineer-athletics-advantage-fee/), $250, unchanged and never
+    waived.
+  - So the least is $6,382 a semester, $12,764 a year. The page rounds down, "at least $12,700", so it is true of
+    everyone. [2026–27, by college](https://www.wvu.edu/tuition/undergraduate/morgantown-campus/): the least is $12,308.
+- [WVU Guarantee](https://hub.wvu.edu/types-of-aid/grants/wvu-guarantee): West Virginia residents, family adjusted gross
+  income of $65,000 or less, FAFSA by March 1, 2027. It pays the university tuition, university fees and college tuition
+  that other grants and scholarships leave. It does not pay the athletics fee, housing, food or lab fees.
 - [Fall 2025 first-year average SAT](https://www.wvu.edu/about-wvu/wvu-facts/): 1079.
 - Nursing, direct admission: [2027–28 catalog](https://catalog.wvu.edu/undergraduate/schoolofnursing/bsn/): 3.6 GPA, SAT
   1200 with 520 in Math. Seats are limited.
 - [Honors College](https://www.honors.wvu.edu/admissions/apply-to-honors-foundations/apply-to-honors-as-an-incoming-freshman):
-  an invitation to apply at a 3.7 GPA and SAT 1230. The page looks about a year old.
+  an invitation to apply at a 3.7 GPA and SAT 1230. The page names fall 2027.
 
 ## Marshall
 

@@ -16,7 +16,7 @@
 // plays eight made-up questions.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
 import { clampLevel72 } from "@/lib/play/mastery";
@@ -32,6 +32,8 @@ import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
+import { LessonFilm } from "./lesson/LessonFilm";
+import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
 import { usePortalData, useToday } from "./portalData";
@@ -124,7 +126,8 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   const page = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
   const level = clampLevel72(skill.level);
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
   const {
     last: LAST,
     lastWhen: LAST_WHEN,
@@ -137,6 +140,13 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   // one main button on the page: the lesson, until it is done or the skill has moved
   const lessons = useLessons().all;
   const learned = level > 0 || !skillId || lessons[skillId]?.done === true;
+  // a skill's film comes first, and the lesson under it (founder, 2026-12-25). Until it is seen, playing it
+  // is the main thing to do; a plan without films keeps the lesson as that
+  const film = useSkillFilm(skillId);
+  const [seen, setSeen] = useState<string | null>(null);
+  // (Free has none: known before the server's answer, so the main button never moves)
+  const shut = film?.open ? film.open.watch === null : data?.planId === "free";
+  const filmLeads = !learned && !!film && !shut && seen !== skillId;
   // the set this page is for is ready before Start
   useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>
@@ -196,7 +206,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   }, [skill.name]);
 
   return (
-    <div ref={page} className={`${lib.library} ${styles.page}`}>
+    <div ref={page} className={`${lib.library} ${styles.page}`} data-film={!!film || undefined}>
       {/* where the student stands, and the one thing to do */}
       <section className={`${lib.glass} ${styles.level}`}>
         <div className={styles.hello} data-rise>
@@ -265,8 +275,27 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       </section>
 
       {/* the lesson, with the strategy quiz at its end */}
-      <section className={`${lib.glass} ${styles.lesson}`} data-lead={!learned || undefined}>
-        {skillId && <SkillLesson id={skillId} name={skill.name} lead={!learned} />}
+      <section
+        className={`${lib.glass} ${styles.lesson}`}
+        data-lead={!learned || !!film || undefined}
+      >
+        {film && (
+          <LessonFilm
+            key={skillId}
+            film={film}
+            name={skill.name}
+            main={filmLeads}
+            onSeen={() => setSeen(skillId)}
+          />
+        )}
+        {skillId && (
+          <SkillLesson
+            id={skillId}
+            name={skill.name}
+            lead={!learned && !filmLeads}
+            underFilm={!!film}
+          />
+        )}
       </section>
 
       {/* other ways to practice this one skill */}

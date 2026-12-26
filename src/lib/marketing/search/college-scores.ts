@@ -3,6 +3,7 @@
 // Department of Education's College Scorecard: the average SAT of the students a college admitted. It is an
 // average, never a cutoff, and the page says so.
 import { COLLEGE_SAT, type CollegeSat } from "@/lib/marketing/college-sat";
+import { absentFor, SHORT_NAMES, wordsOf, type Absent } from "./college-names";
 
 /** The day the numbers were read from College Scorecard (college-sat.ts). */
 export const COLLEGES_READ = "2026-11-28";
@@ -25,12 +26,26 @@ export function readScore(typed: string): number | null {
   return n < SCORE.min || n > SCORE.max ? null : Math.round(n / SCORE.step) * SCORE.step;
 }
 
+const NAMES = new Map(COLLEGES.map((c) => [c.id, wordsOf(`${c.name} ${SHORT_NAMES[c.id] ?? ""}`)]));
+
+/** The colleges a search means: each word typed starts a word of the name, or of a short name students use. */
 export function findColleges(query: string, state: string): CollegeSat[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return COLLEGES.filter((c) => {
-    const name = c.name.toLowerCase();
-    return (!state || c.state === state) && words.every((w) => name.includes(w));
-  });
+  const typed = wordsOf(query);
+  return COLLEGES.filter(
+    (c) =>
+      (!state || c.state === state) &&
+      typed.every((w) => NAMES.get(c.id)!.some((name) => name.startsWith(w)))
+  );
+}
+
+/** What to say when a search has no answer on the list, or only part of one. */
+export function searchNote(query: string, state: string): string | null {
+  const here = findColleges(query, state).length > 0;
+  const anywhere = here || findColleges(query, "").length > 0;
+  const college = absentFor(query, anywhere);
+  if (college) return COLLEGE_SCORES.absent[college.why](college.name);
+  if (here) return null;
+  return anywhere ? COLLEGE_SCORES.elsewhere(state) : COLLEGE_SCORES.none;
 }
 
 /** Where a score falls in a list ordered highest first: the number of colleges whose average is above it. */
@@ -62,8 +77,16 @@ export const COLLEGE_SCORES = {
   aim: (name: string, average: number, score: number) =>
     score >= average
       ? `You're at or above the average at ${name}, which is ${average}.`
-      : `The average at ${name} is ${average}. That's ${average - score} points to go.`,
-  none: "No college on this list matches. Try part of its name.",
+      : `The average at ${name} is ${average}. That's ${goalFor(average, score)! - score} points to go.`,
+  none: `That college isn't on this list. Check the spelling, or read "Why isn't my college here?" below.`,
+  elsewhere: (state: string) => `No match in ${state}. Choose "Every state" to see the rest.`,
+  absent: {
+    unread: (name) =>
+      `${name} isn't on this list, because it doesn't consider SAT scores when it decides who to admit. That goes for every campus.`,
+    unreported: (name) =>
+      `${name} isn't on this list, because College Scorecard has no average SAT score for it.`,
+    small: (name) => `${name} isn't on this list, because it has fewer than 4,000 students.`,
+  } satisfies Record<Absent["why"], (name: string) => string>,
   above: (n: number, all: number) =>
     n === 0
       ? "Your score is below the average at every college shown."
@@ -83,7 +106,7 @@ export const COLLEGE_SCORES = {
       ],
       [
         "Why isn't my college here?",
-        "This list has colleges with 12,000 students or more, and colleges that admit 35% of applicants or fewer. A college that doesn't report SAT scores, such as the University of California, isn't on it.",
+        "This list has colleges with 12,000 students or more, and colleges with 4,000 or more that admit 35% of applicants or fewer. Some have no average in College Scorecard, such as Arizona State and Caltech. The University of California doesn't consider SAT scores when it decides who to admit, so it isn't here either.",
       ],
       [
         "Where do the numbers come from?",

@@ -18,6 +18,8 @@ Read on December 25, 2026, each on the state's or the university's own page.
 | Florida College System           | 100% in an associate degree program     | 100%                                |
 | GPA to keep it                   | 2.75                                    | 3.0                                 |
 
+- The applicable fees take in the ones every student pays (activity, health, athletics, financial aid, technology,
+  transportation and building fees), by [UCF's list](https://www.ucf.edu/financial-aid/question/what-fees-are-covered-by-the-fas-award/).
 - The SAT that counts is the best Reading and Writing plus the best Math from any sittings, with no limit on
   tries, through August 31 after graduation.
 - The Florida Financial Aid Application for the class of 2027: October 1, 2026 to August 31, 2027.

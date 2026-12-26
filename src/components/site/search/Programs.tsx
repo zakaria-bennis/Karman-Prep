@@ -7,7 +7,14 @@ import { useState, type CSSProperties } from "react";
 import { ROUTES } from "@/components/site/routes";
 import type { CountryPage, Lang } from "@/lib/marketing/search/countries/types";
 import { WORDS } from "@/lib/marketing/search/countries/words";
-import { FIELDS, nextGoal, PROGRAMS, reachOf, type Program } from "@/lib/marketing/search/programs";
+import {
+  FIELDS,
+  nextGoal,
+  pointsTo,
+  PROGRAMS,
+  reachOf,
+  type Program,
+} from "@/lib/marketing/search/programs";
 import { RowPlan, ScoreAsk, useScore } from "./ScoreAsk";
 
 /** The scale every bar is drawn on. */
@@ -52,7 +59,7 @@ export default function Programs({
     : W.reached(
         programs.length - left.length,
         programs.length,
-        left.length ? Math.min(...left) - score : 0
+        left.length ? pointsTo(Math.min(...left), score) : 0
       );
   return (
     <div className="sp-check">
