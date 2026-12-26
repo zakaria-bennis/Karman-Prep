@@ -12,13 +12,13 @@ export function parseNumericAnswer(value: string): number | null {
 }
 
 /** An exact rational value: numerator over a positive denominator. */
-type Rational = { num: bigint; den: bigint };
+export type Rational = { num: bigint; den: bigint };
 
 const [ZERO, ONE, TWO, FIVE, TEN] = [0, 1, 2, 5, 10].map((n) => BigInt(n));
 const abs = (n: bigint) => (n < ZERO ? -n : n);
 
 /** Exact value of a numeric answer (no floating point), or null when it is not one. */
-function parseExactAnswer(value: string): Rational | null {
+export function parseExactAnswer(value: string): Rational | null {
   const text = value.trim();
   const fraction = /^([+-]?)(\d+)\s*\/\s*([+-]?)(\d+)$/.exec(text);
   if (fraction) {
@@ -95,10 +95,101 @@ export function isWithinDecimalMargin(entry: string, answer: string): boolean {
   const typed = match && parseExactAnswer(entry);
   if (!correct || !match || !typed || typed.num === ZERO) return false;
   if ((match[1] === "-") !== correct.num < ZERO) return false;
+  if (!isCutOf(typed, correct)) return false;
   const scaled = abs(correct.num) * typed.den;
-  const truncated = scaled / correct.den;
-  const rounded = (TWO * scaled + correct.den) / (TWO * correct.den);
+  return abs(abs(typed.num) * correct.den - scaled) * MARGIN <= scaled;
+}
+
+/** Is a typed decimal the answer truncated or rounded at the decimal's own last place? */
+function isCutOf(typed: Rational, correct: Rational): boolean {
+  const scaled = abs(correct.num) * typed.den;
   const digits = abs(typed.num);
-  if (digits !== truncated && digits !== rounded) return false;
-  return abs(digits * correct.den - scaled) * MARGIN <= scaled;
+  return (
+    digits === scaled / correct.den || digits === (TWO * scaled + correct.den) / (TWO * correct.den)
+  );
+}
+
+/**
+ * The student's math was right and only the way it was typed is not what the SAT takes: "short" is the
+ * answer rounded or cut too early (0.74 for 14/19, 0.037 for 3/80), "mixed" a mixed number (3 1/2, or
+ * 31/2 typed for it). Ask only about an entry that is not right. One digit alone (.7) says too little to
+ * be called right, unless it is all the box left of a decimal with its zero in front (0.002).
+ */
+export function nearAnswer(entry: string, answer: string): "short" | "mixed" | null {
+  const text = entry.trim();
+  const correct = parseExactAnswer(answer);
+  if (!correct) return null;
+  const mixed = /^(-?)(\d+)( ?)(\d*)\/(\d+)$/.exec(text);
+  if (mixed) {
+    const [, sign, first, space, second, bottom] = mixed;
+    const digits = `${first}${second}`;
+    const splits = space
+      ? [first.length]
+      : Array.from({ length: Math.max(0, digits.length - 1) }, (_, i) => i + 1);
+    const den = BigInt(bottom);
+    const isIt = splits.some((at) => {
+      const [whole, top] = [digits.slice(0, at), digits.slice(at)];
+      if (!top || den === ZERO || BigInt(top) >= den || /^0/.test(top)) return false;
+      const num = (BigInt(whole) * den + BigInt(top)) * (sign ? -ONE : ONE);
+      return num * correct.den === correct.num * den;
+    });
+    return isIt ? "mixed" : null;
+  }
+  const decimal = /^(-?)(\d*)\.(\d+)$/.exec(text);
+  const typed = decimal && parseExactAnswer(text);
+  if (!decimal || !typed || typed.num === ZERO) return null;
+  if ((decimal[1] === "-") !== correct.num < ZERO) return null;
+  if (!isCutOf(typed, correct)) return null;
+  if (cutByBox(text)) return "short";
+  if (abs(typed.num) < TEN) return null;
+  // an answer that fits the box whole is close only within the margin: 1.0 is not 0.96
+  if (!decimalFits(answer)) return "short";
+  const [is, was] = [abs(typed.num) * correct.den, abs(correct.num) * typed.den];
+  return abs(is - was) * MARGIN <= was ? "short" : null;
+}
+
+/** Does the whole decimal of an answer fit the box, without the zero in front? */
+export function decimalFits(answer: string): boolean {
+  const value = parseExactAnswer(answer);
+  return !!value && exactDecimalLength(value) <= (value.num < ZERO ? 6 : 5);
+}
+
+/** A decimal that fills the box with the zero in front, where one more digit might have stood. */
+export const cutByBox = (entry: string) => /^(?:0\.\d{3}|-0\.\d{3})$/.test(entry.trim());
+
+/** How an answer can be typed in the box: the decimal, and the fraction where it fits. A decimal that
+ *  never fits is given as the SAT takes it, rounded, without the zero in front and with it. */
+export function waysToType(answer: string): string[] {
+  const value = parseExactAnswer(answer);
+  if (!value) return [];
+  const by = gcd(abs(value.num), value.den);
+  const [top, bottom] = [abs(value.num) / by, value.den / by];
+  const sign = value.num < ZERO ? "-" : "";
+  const limit = sign.length + 5;
+  const decimal = (places: number) => {
+    const digits = ((TWO * top * TEN ** BigInt(places) + bottom) / (TWO * bottom))
+      .toString()
+      .padStart(places + 1, "0");
+    const [whole, rest] = [digits.slice(0, digits.length - places), digits.slice(-places)];
+    return places ? `${sign}${whole}.${rest}` : `${sign}${whole}`;
+  };
+  const noZero = (text: string) => text.replace(/^(-?)0\./, "$1.");
+  const out: string[] = [];
+  const length = exactDecimalLength(value);
+  if (length <= limit) {
+    const whole = top / bottom;
+    const places =
+      bottom === ONE ? 0 : length - sign.length - 1 - (whole ? String(whole).length : 0);
+    const exact = decimal(places);
+    out.push(exact.length <= limit ? exact : noZero(exact));
+  } else {
+    for (let places = 4; places > 0; places--) {
+      const text = decimal(places);
+      const tries = text.length > limit ? [noZero(text)] : [text];
+      for (const t of tries) if (t.length === limit) out.push(t);
+    }
+  }
+  const fraction = `${sign}${top}/${bottom}`;
+  if (bottom !== ONE && fraction.length <= limit) out.push(fraction);
+  return out;
 }

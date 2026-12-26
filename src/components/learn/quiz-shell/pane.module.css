@@ -547,6 +547,36 @@
 .numericInput:focus-visible {
   outline: none;
 }
+/* What the box says about how an answer is typed: inside it, under the answer, in the quiet voice of
+   its own label. It takes no room until there is something to say. */
+.numericNote {
+  margin: 0;
+  padding: 2px 18px 12px;
+  color: var(--quiz-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+  animation: noteIn 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.numericNote:empty {
+  display: none;
+}
+@keyframes noteIn {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .numericNote {
+    animation: none;
+  }
+}
+/* The typed text and the fraction drawn over it, apart from the words under them. */
+.numericField {
+  position: relative;
+}
 /* A fraction is shown as one, over the typed text: the top over the bottom, a bar between. */
 .numeric[data-fraction] .numericInput {
   /* a stacked fraction is taller than a line: the box grows so it sits under "Your answer" */

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isClose } from "@/lib/quiz-session";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
@@ -269,7 +270,7 @@ function InstantRun({
 
   function submit(questionId: string, answer: string) {
     if (after || !answer.trim()) return;
-    return void call(() =>
+    return call(() =>
       actionAnswerRunQuestion({
         runId: run.id,
         questionId,
@@ -279,6 +280,7 @@ function InstantRun({
       })
     ).then((saved) => {
       if (!saved) return;
+      if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
       setAfter({ view: saved.view, change: saved.change });
       if (saved.change && run.kind !== "practice-set") onChange(saved.change);

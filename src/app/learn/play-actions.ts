@@ -15,6 +15,7 @@ import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
+import { CLOSE } from "@/lib/quiz-session";
 import { spendStreakSaver } from "@/lib/play/server/saver";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import {
@@ -384,12 +385,13 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     const savedRead = await savedDaysRead(id);
     const saved = savedRead ?? [];
     const before = multiplierOn(await challengeDays(id), parsed.day, saved);
-    const { review } = await reviewDailyAnswer(
+    const { review, close } = await reviewDailyAnswer(
       parsed.subject,
       parsed.day,
       parsed.questionId,
       parsed.answer
     );
+    if (close) return CLOSE;
     const kept = await recordChallengeAnswer({
       day: parsed.day,
       subject: parsed.subject,
