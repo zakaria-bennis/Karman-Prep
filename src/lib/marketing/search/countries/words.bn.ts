@@ -1,5 +1,5 @@
 // words.ts in Bangla, name for name: the words Bangladesh's page shares with every other country's.
-import { nextGoal, reachOf, usd, whoIs } from "../programs";
+import { nextGoal, pointsTo, reachOf, usd, whoIs } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import type { CountryWords } from "./words";
 
@@ -76,7 +76,7 @@ export const BN: CountryWords = {
     const goal = nextGoal(p, score);
     const who = whoIs(p, BN.programNames[p.name] ?? p.name, BN.comma);
     if (score < reachOf(p)) {
-      const gap = reachOf(p) - score;
+      const gap = pointsTo(reachOf(p), score);
       return p.range
         ? `${who}: এর রেঞ্জের শুরুতে পৌঁছাতে আর ${gap} পয়েন্ট।`
         : `${who}: আর ${gap} পয়েন্ট বাকি।`;

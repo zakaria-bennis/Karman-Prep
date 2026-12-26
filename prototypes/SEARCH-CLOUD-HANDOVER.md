@@ -22,7 +22,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 | Tutors on a phone (the moonrise), "he" and "she" in the tutors' lines       | 742                  | Approved, not merged                                       |
 | `/sat-scores/florida`                                                       | 742                  | Approved, after its first chart was turned down and redone |
 | `/sat-scores/south-carolina`                                                | 742                  | Approved                                                   |
-| `/sat-scores/west-virginia`                                                 | 742                  | Built and shown. **No verdict yet**, held back: `HELD_PAGES` in `src/components/site/routes.ts`                        |
+| `/sat-scores/west-virginia`                                                 | 742                  | Approved December 25 ("Yes, it's good"), with the corrected bill                        |
 
 ## What the founder said
 
@@ -52,7 +52,7 @@ The pull requests are stacked, all open: 707, 722, 723, 725, 728, then 742.
 ## Next step
 
 1. In the cloud, repeat the Florida check below and write its result beside the Mac's. Stop there.
-2. When the founder says yes to West Virginia: Georgia. After it: Louisiana, Tennessee, Arkansas, Kentucky, Mississippi,
+2. Next: Georgia. After it: Louisiana, Tennessee, Arkansas, Kentucky, Mississippi,
    Alabama, Texas, Alaska, Nevada. The survey of 49 states is `other-states.md` in the kit; open every source again first.
 
 ## How a state page is made
