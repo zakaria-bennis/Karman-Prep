@@ -55,7 +55,7 @@ vec2 stir(vec2 at, float far) {
   float near = soft(at), z = near < 45. ? cover(at) : reach(at, dir, far), lean = laid(spot(dir, z), z);
   float own = noise(at * vec2(.26, .20)) * 40.;
   float tremble = (sin(uTime * 6.1 + own) * .6 + sin(uTime * 8.7 + own * 1.7) * .4) * (.25 + max(lean, 0.));
-  float size = grain * smoothstep(0., .02, at.x) * smoothstep(1., .98, at.x) * min(.16 / max(z, 8.) / uHalf * .5, .0050);
+  float size = grain * smoothstep(-.02, .10, at.x) * smoothstep(1.02, .90, at.x) * min(.16 / max(z, 8.) / uHalf * .5, .0050);
   return at - vec2(WIND * (lean * 1.5 + tremble * .30), abs(lean) * -.35) * size;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
@@ -69,7 +69,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float cold = smoothstep(-.06, .22, (light.b - light.r) / (light.b + light.r + .01)) * (1. - uLight);
   light = mix(light, dot(light, vec3(.2126, .7152, .0722)) * vec3(1.16, .99, .80), cold * .55);
   // beside photographs the fields wanted deeper shade between the lit ears
-  light *= pow(clamp(dot(light, vec3(.2126, .7152, .0722)) / mix(.13, .30, uLight), .2, 2.5), mix(.30, .20, uLight));
+  light *= pow(clamp(dot(light, vec3(.2126, .7152, .0722)) / mix(.13, .30, uLight), .42, 2.5), mix(.30, .20, uLight));
   float grain = mask(at), z = grain > .01 ? reach(at, dir, far) : far;
   // laid over, the ears show their paler side to the light
   float lean = laid(spot(dir, z), z) * grain * smoothstep(4500., 900., z);
