@@ -40,8 +40,8 @@ float steam(vec3 p) {
 }
 // the light of the steam along one look, and how much it hides
 vec4 plume(vec3 dir, float reaches) {
-  // it all hangs between two upright planes and below 150 metres
-  float start = max(max((150. - uEye) / min(dir.z, -.0005), 330.), 60.), end = min(reaches, 900.);
+  // it all hangs between two upright planes and below 100 metres
+  float start = max(max((100. - uEye) / min(dir.z, -.0005), 330.), 60.), end = min(reaches, 900.);
   float right = dir.x / dir.y;
   if (end <= start || right < -.72 || right > .75) return vec4(0.);
   float step_ = (end - start) / float(STEPS), hides = 0.;
@@ -77,6 +77,7 @@ float veil(vec3 dir, float reaches) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, water = mask(at), own = exact(at, share), slope = smoothFar(at);
+  if (own > 5000. && share > 0.) share = max(share, 1. - .45 * smoothstep(18000., 36000., own)); // or the far ridge keeps a dark, broken line along its top
   if (abs(slope - own) > own * .05) slope = own;
   float reaches = mix(slope, reach(at), step(.5, water));
   if (share > 0.) {
@@ -85,8 +86,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     vec2 p = dir.xy * reaches - WIND * 3. * uTime;
     float over = smoothstep(.50, .66, noise(p / 5200. + .30) * .7 + noise(p / 1700. + .12) * .3);
     light *= 1. - .30 * over * uLight * smoothstep(50000., 20000., reaches);
-    vec3 glow = mix(vec3(.105, .088, .112), vec3(.45, .485, .55), uLight);
+    vec3 glow = mix(vec3(.086, .090, .114), vec3(.49, .495, .555), uLight);
     light = mix(light, airlight(light, dir, reaches, mix(70000., 52000., uLight), glow), share);
+    // behind the gap the damp of the night still lies in the valley, thin toward its top, and goes with the wind
+    float torn = noise(vec2(at.x * 1.1 - uTime * .0011, at.y * 2.3)) * .6 + noise(vec2(at.x * 3.1 - uTime * .0016, at.y * 6. + .4)) * .4 - .5;
+    light = mix(light, glow * mix(.95, 1.04, uLight), share * smoothstep(1180., 1330., reaches) * .78 * smoothstep(.36, .485, at.y + .11 * torn));
     if (reaches < 1300.) {
       vec3 mist = mix(vec3(.135, .125, .150), vec3(.76, .82, .84), uLight);
       light = mix(light, mist, clamp(veil(dir, reaches), 0., .6) * smoothstep(100., 350., reaches) * smoothstep(1300., 1000., reaches));
