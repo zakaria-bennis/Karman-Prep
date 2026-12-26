@@ -2,8 +2,14 @@
   "name": "Snow village",
   "where": "Honshu, Japan",
   "step": 4,
-  "note": "Checks: fresh judges are looking at it",
-  "day": [],
-  "evening": [],
+  "note": "Checks: the last ones are running",
+  "day": [
+    97,
+    97
+  ],
+  "evening": [
+    96,
+    96
+  ],
   "since": "2026-12-25T23:41:39Z"
 }

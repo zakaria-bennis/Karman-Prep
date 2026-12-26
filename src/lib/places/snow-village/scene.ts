@@ -11,7 +11,6 @@ const CHIMNEYS = [
   [-3.0, 260.1, -41.6, 0.6],
   [29.3, 266.7, -39.2, 0.7],
   [51.3, 278.9, -38.3, 0.8],
-  [-98.0, 365.8, -30.1, 0.7],
   [90.1, 385.2, -25.7, 0.75],
 ];
 /** Tall firs that let some snow go now and then: right, ahead, height of the top above the eye, and when (0 to 1). */
@@ -49,7 +48,7 @@ float smoke(vec3 dir, float far, vec3 from, float own) {
   float wide = .30 + .150 * p.z;
   float x = (p.x * DOWNWIND - wind - bend) / wide;
   float curl = noise(vec2(x * .10 + own, p.z * .050 - uTime * .0420)) * .6 + noise(vec2(x * .24 - own, p.z * .13 - uTime * .1050)) * .4;
-  return exp(-x * x * 1.3) * smoothstep(.20, .58, curl) * exp(-p.z / 15.) * smoothstep(0., .6, p.z) * smoothstep(30., 18., p.z);
+  return exp(-x * x * 1.3) * mix(1., smoothstep(.20, .58, curl), smoothstep(.8, 4., p.z)) * exp(-p.z / 15.) * smoothstep(0., .6, p.z) * smoothstep(30., 18., p.z);
 }
 // a bough lets its snow go: a thin curtain sinks from it, drifts off and is gone within ten seconds
 float powder(vec3 dir, float far, vec3 top, float own) {
@@ -80,7 +79,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= mix(vec3(1.), mix(vec3(.80, .85, .92), vec3(.40, .52, .78), gold), shaded(dir, far, vec2(4.2, 1.) * vec2(DOWNWIND, 1.)) * uLight);
   }
   // thin mist lies between the trees above the village and moves along the slope
-  float roll = noise(vec2(at.x * 1.5 * DOWNWIND - uTime * .0048, at.y * 2.2 + uTime * .0016)) * .6 + noise(vec2(at.x * 4.3 * DOWNWIND - uTime * .0090, at.y * 5. + .3)) * .4;
+  float roll = noise(vec2(at.x * 1.5 * DOWNWIND - uTime * .0022, at.y * 2.2 + uTime * .0004)) * .6 + noise(vec2(at.x * 4.3 * DOWNWIND - uTime * .0042, at.y * 5. + .3)) * .4;
   float mist = smoothstep(300., 900., far) * (1. - step(50000., far)) * smoothstep(.36, .74, roll);
   light = mix(light, mix(vec3(.050, .068, .100), vec3(.66, .68, .78), uLight), mist * mix(.42, .34, uLight));
   // someone passes before a lamp, a fire sinks and is fed: every window has its own slow life
@@ -88,7 +87,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + warm * (noise(vec2(floor(at.x * 60.) * .13 + uTime * .013, floor(at.y * 40.) * .17)) - .5) * .7;
   float all = 0., fine = 0.;
 ${calls(CHIMNEYS, (c, own, much) => `  all += (1. - all) * ${much} * smoke(dir, far, ${c}, ${own});`)}
-  light = mix(light, mix(vec3(.235, .235, .260), vec3(.90, .84, .80), uLight), min(all, 1.) * .80);
+  light = mix(light, mix(vec3(.205, .228, .285), vec3(.90, .84, .80), uLight), min(all, 1.) * .80);
 ${calls(FIRS, (c, _, when) => `  fine = max(fine, powder(dir, far, ${c}, ${when}));`)}
   light = mix(light, mix(vec3(.13, .16, .21), vec3(1.05, .94, .84), uLight), fine * .5);
   light = mix(light, vec3(.090, .112, .158), veil(dir, far) * (1. - uLight)); // the sky has cleared by morning

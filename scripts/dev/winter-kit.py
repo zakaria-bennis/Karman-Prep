@@ -73,15 +73,23 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 
-def glow(path, out, above):
+def glow(path, out, above, *dimmed):
     """Lamps brighter than `above` shine a little round themselves, as through a real lens and thin snow. The render's own
-    fine texture is given back here (camera.read), for the file this writes no longer holds it."""
+    fine texture is given back here (camera.read), for the file this writes no longer holds it. `dimmed`: spots where a
+    lamp hangs too close to snow, each "x,y,wide,high,share" in dots: only this share of its light is left there."""
     import OpenEXR
 
     sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
     import camera
 
     light, where, _ = camera.read(path)
+    for spot in dimmed:
+        x, y, wide, high, share = map(float, spot.split(","))
+        down, right = np.mgrid[: light.shape[0], : light.shape[1]]
+        near = np.hypot((right - x) / wide, (down - y) / high)
+        inside = np.clip((1.5 - near) / 0.5, 0, 1)[..., None]  # whole up to the edge, gone half as far again
+        plain = np.percentile(light[near < 1.5], 30, axis=0)  # the snow there without the lamp
+        light = light - inside * (1 - share) * np.clip(light - plain, 0, None)
     lamp = np.clip(light - float(above), 0, 6)
     k = light.shape[1] / 1280
     halo = sum(part * np.stack([gaussian_filter(lamp[..., c], wide * k) for c in range(3)], -1) for wide, part in ((1.2, 0.12), (5, 0.10), (20, 0.07)))
