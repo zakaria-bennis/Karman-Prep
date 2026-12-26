@@ -248,7 +248,7 @@ else screens = people[who].flatMap(({ id, pages }) => pages.map((at) => ({ name:
 writeFileSync(`${OUT}/screens.json`, JSON.stringify(screens, null, 1));
 say(`${screens.length} screens`);
 if (!visitor) for (const s of screens) await look("laptop-day", s.name, s.at, s.person); // one by one: the first visit compiles
-await pool(Object.keys(KINDS).filter((k) => visitor || k !== "laptop-day").flatMap((k) => screens.filter((s) => !visitor || KINDS[k].full || !alike(s.at)).map((s) => () => look(k, s.name, s.at, s.person))), 3, Date.now() + (END - Date.now()) * 0.65);
+await pool(Object.keys(KINDS).filter((k) => visitor || k !== "laptop-day").flatMap((k) => screens.filter((s) => !visitor || KINDS[k].full || !alike(s.at)).map((s) => () => look(k, s.name, s.at, s.person))), 3, Date.now() + (END - Date.now()) * Number(process.env.LOOK_SHARE ?? 0.65));
 // the first visit of all: the cookie note, and a new student's welcome and tour
 await pool(["laptop-day", "phone-day"].map((k) => () => look(k, "first-visit", visitor ? "/" : "/dashboard/student", who === "student" ? "dev_seed_student_fresh" : null, { seen: false })), 2);
 if (who === "student") for (const k of ["laptop-day", "phone-day"]) await play(k, k === "laptop-day" ? "dev_seed_student_mid" : "dev_seed_student_stuck");
