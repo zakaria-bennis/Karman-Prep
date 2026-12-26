@@ -228,9 +228,11 @@ describe("canonical practice session", () => {
     expect(fetchPoolWithEvidence).toHaveBeenCalledTimes(1);
     expect(fetchPoolWithEvidence.mock.calls[0][1]).toBeUndefined();
     fetchPoolWithEvidence.mockClear();
-    const first = await quick.submit(
-      { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 3 },
-      "student-1"
+    const first = graded(
+      await quick.submit(
+        { sessionId: started.id, questionId: ids[0], answer: "A", responseTimeSeconds: 3 },
+        "student-1"
+      )
     );
     expect(fetchPoolWithEvidence).toHaveBeenCalledTimes(1);
     expect(fetchPoolWithEvidence.mock.calls[0][1]).toEqual(ids.slice(0, 2));
@@ -239,9 +241,11 @@ describe("canonical practice session", () => {
     expect(first.session).toEqual(await quick.resume(started.id, "student-1"));
     expect(first.session.question?.id).toBe(ids[1]);
     expect(JSON.stringify(first.session)).not.toMatch(/correctAnswer|reviewedNumericAnswers/);
-    const last = await quick.submit(
-      { sessionId: started.id, questionId: ids[1], answer: "B", responseTimeSeconds: 3 },
-      "student-1"
+    const last = graded(
+      await quick.submit(
+        { sessionId: started.id, questionId: ids[1], answer: "B", responseTimeSeconds: 3 },
+        "student-1"
+      )
     );
     // the set is done: no question, not yet completed, so the quiz completes it next
     expect(last.session.question).toBeNull();
