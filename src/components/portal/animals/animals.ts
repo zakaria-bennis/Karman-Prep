@@ -7,6 +7,7 @@ import { FROG } from "./frog";
 import { LYNX } from "./lynx";
 import { OWL } from "./owl";
 import { RABBIT } from "./rabbit";
+import { WOLF } from "./wolf";
 import { glasses, hat, scarf } from "./wear";
 
 export const ANIMALS: Partial<Record<string, Animal>> = {
@@ -16,6 +17,7 @@ export const ANIMALS: Partial<Record<string, Animal>> = {
   deer: DEER,
   badger: BADGER,
   lynx: LYNX,
+  wolf: WOLF,
 };
 
 /** By its name in the wardrobe (accessories.tsx). */

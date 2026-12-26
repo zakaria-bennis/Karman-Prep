@@ -87,7 +87,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
 );
 
 const FACES: Record<
-  Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger" | "lynx">,
+  Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger" | "lynx" | "wolf">,
   ReactNode
 > = {
   // round ears, a wide head and a pale muzzle
@@ -193,23 +193,6 @@ const FACES: Record<
     </>
   ),
 
-  // the fox's cousin in gray: taller ears, a longer pale mask
-  wolf: (
-    <>
-      <path d="M-30 -42L-36 -84L-8 -56Z" fill="#8e959c" />
-      <path d="M-29 -48L-33 -72L-16 -57Z" fill="#dfe3e6" />
-      <path d="M30 -42L36 -84L8 -56Z" fill="#6c737b" />
-      <path d="M29 -48L33 -72L16 -57Z" fill="#c9cfd4" />
-      <path d="M-40 -32L0 -58L40 -32L0 -26Z" fill="#a9b0b7" />
-      <path d="M-40 -32L0 -26L-4 10L-30 0Z" fill="#8e959c" />
-      <path d="M40 -32L0 -26L4 10L30 0Z" fill="#737a82" />
-      <path d="M-40 -32L-16 -14L0 10L-30 0ZM40 -32L16 -14L0 10L30 0Z" fill="#f3f3f0" />
-      <path d="M-16 -14L0 -24L16 -14L0 10Z" fill="#f3f3f0" />
-      <Eyes x={15} y={-28} />
-      <path d="M-6 -13L6 -13L0 -6Z" fill="#24180F" />
-      <Smile y={-2} />
-    </>
-  ),
   // big round fluffy ears and a great dark nose
   koala: (
     <>
