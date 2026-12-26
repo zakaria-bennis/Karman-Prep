@@ -797,7 +797,7 @@
 }
 
 .whereText small {
-  color: color-mix(in srgb, var(--ink) 66%, transparent);
+  color: color-mix(in srgb, var(--ink) 84%, transparent);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
