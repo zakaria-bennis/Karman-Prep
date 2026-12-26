@@ -107,9 +107,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // glitter: under the sun alone, 9 degrees left of the middle
     float off = degrees(atan(dir.x, dir.y)) + 9., path = exp(-off * off / 60.) * (1. - uLight) * wet;
     if (path > .02) {
-      vec2 cell = p * vec2(1., .22) / 5200.; // single waves, far finer than a dot: only their coming and going shows
-      float spark = noise(cell * 9. + vec2(uTime * .013, 0.)) * noise(cell * 13.7 - vec2(uTime * .011, .3));
-      light *= 1. + path * near * (smoothstep(.30, .46, spark) * .5 - .08);
+      // single waves, far finer than a dot: only their coming and going shows
+      vec2 cell = floor(gl_FragCoord.xy / 1.6);
+      float one = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5), two = fract(one * 91.7);
+      light *= 1. + path * near * (smoothstep(.55, 1., sin(uTime * (.8 + one * 1.4) + two * 6.283)) * .30 - .06);
     }
   }
   // after the sun the land keeps little of its red: what lights it is the blue overhead
@@ -117,7 +118,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (uLight > 0.) light *= 1. - uLight * .58 * shaded(p) * smoothstep(90000., 40000., way);
   // most of the air lies below 2000 m: the look down passes through less of it than the way is long
   // and the bay is green with the earth in it, however blue the sky it mirrors
-  light *= mix(vec3(1.), vec3(.88, 1.06, .80), uLight * wet * smoothstep(-.01, .04, light.b - light.r));
+  light *= mix(vec3(1.), vec3(.92, 1.03, .85), uLight * wet * smoothstep(-.01, .04, light.b - light.r));
   light = airlight(light, dir, way * .42, 140000., air);
   return sailing(light, dir, air);
 }
