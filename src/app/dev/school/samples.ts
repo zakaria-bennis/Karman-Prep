@@ -1,42 +1,55 @@
-// A made-up class for /dev/school: every name, number and question is invented.
-import type { StudentCard } from "@/app/school/_portal/StudentOpen";
+// Made-up classes for /dev/school: every name, number and question is invented.
 import type { AssignKit } from "@/app/school/_portal/assignKit";
-import type { PieceView } from "@/app/school/_portal/Pieces";
 import { DOMAINS72 } from "@/lib/school/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 
-export interface Problem {
+export interface Lesson {
   skillId: string;
   name: string;
+  /** Students who keep missing the skill: at least 4 tries in two weeks, under half of them right. */
+  miss: number;
+  /** The mistake many of them share, or null when their answers do not show one. */
+  same: { count: number; says: string } | null;
+  question: {
+    asks: string;
+    /** `picked` only when the class had this question in its homework. */
+    choices: { text: string; right?: boolean; picked?: number }[];
+  };
+}
+export interface Person {
+  name: string;
+  why: string;
+  /** Quiet students get a nudge; a slipping one is looked at first. */
+  quiet: boolean;
+}
+export interface Work {
+  title: string;
   math: boolean;
-  /** Students who keep missing the skill, all of them among the 20 who practiced. */
-  who: string[];
-  /** The mistake they share. */
-  says: string;
-  asks: string;
-  choices: { text: string; picked: number; right?: boolean }[];
+  due: string;
+  done: number;
+}
+export interface Week {
+  size: number;
+  lesson: Lesson | null;
+  /** Nobody has practiced yet. */
+  fresh?: boolean;
+  people: Person[];
+  /** Quiet students in one row, when there are too many to name. */
+  quiet?: number;
+  work: Work[];
 }
 
-export const CLASS = [
-  "Amara Osei", "Ben Carlisle", "Camila Duarte", "Devon Hughes", "Elif Aydin", "Finn O'Rourke",
-  "Gabriela Santos", "Hiro Tanaka", "Imani Baptiste", "Jonah Feld", "Keisha Monroe", "Leo Marchetti",
-  "Mina Rahimi", "Noah Lindqvist", "Olivia Park", "Pavel Novak", "Quinn Delaney", "Rosa Jimenez",
-  "Samir Haddad", "Tessa Wolfe", "Uma Krishnan", "Victor Alonso", "Willa Frost", "Xavier Reed",
-]; // prettier-ignore
-
 const idOf = (name: string) => SKILLS72.find((k) => k.name === name)!.id;
-const at = (...n: number[]) => n.map((i) => CLASS[i]);
 
-/** How many practiced this week, and so answered each question below. */
-export const ANSWERED = 20;
-
-export const PROBLEMS: Problem[] = [
-  {
-    skillId: idOf("Percentages"),
-    name: "Percentages",
-    math: true,
-    who: at(0, 1, 2, 3, 5, 6, 7, 8, 12, 14, 16, 17, 19, 23),
-    says: "They take the 25% cut from the old price, not from the raised price.",
+const JACKET: Lesson = {
+  skillId: idOf("Percentages"),
+  name: "Percentages",
+  miss: 14,
+  same: {
+    count: 11,
+    says: "took the 25% cut from the old price, not from the raised price",
+  },
+  question: {
     asks: "A jacket costs $80. A store raises the price by 25% and then lowers the raised price by 25%. What is the final price of the jacket?",
     choices: [
       { text: "$75", picked: 6, right: true },
@@ -45,91 +58,55 @@ export const PROBLEMS: Problem[] = [
       { text: "$100", picked: 2 },
     ],
   },
-  {
-    skillId: idOf("Boundaries: sentences"),
-    name: "Boundaries: sentences",
-    math: false,
-    who: at(3, 4, 5, 7, 10, 12, 14, 15, 17, 19, 20),
-    says: "They join two complete sentences with only a comma.",
+};
+const LIGHTHOUSE: Lesson = {
+  skillId: idOf("Boundaries: sentences"),
+  name: "Boundaries: sentences",
+  miss: 10,
+  same: null,
+  question: {
     asks: "The lighthouse at Cape Morrow was built in ______ still guides ships today.",
     choices: [
-      { text: "1871, it", picked: 8 },
-      { text: "1871. It", picked: 9, right: true },
-      { text: "1871 it", picked: 2 },
-      { text: "1871 and, it", picked: 1 },
+      { text: "1871, it" },
+      { text: "1871. It", right: true },
+      { text: "1871 it" },
+      { text: "1871 and, it" },
     ],
   },
-  {
-    skillId: idOf("Factoring and expanding expressions"),
-    name: "Factoring and expanding expressions",
-    math: true,
-    who: at(1, 2, 4, 6, 10, 12, 15, 16, 20),
-    says: "After a minus sign, they change the sign of the first term only.",
-    asks: "Which expression is equivalent to 5x − (2x − 3)?",
-    choices: [
-      { text: "3x + 3", picked: 11, right: true },
-      { text: "3x − 3", picked: 7 },
-      { text: "7x − 3", picked: 1 },
-      { text: "7x + 3", picked: 1 },
-    ],
+};
+
+const DUE: Work = { title: "Linear functions", math: true, due: "Due today", done: 17 };
+const LATER: Work = { title: "Transitions: contrast", math: false, due: "Due Tuesday", done: 6 };
+const jonah = { name: "Jonah Feld", why: "No practice since December 2", quiet: true };
+const victor = { name: "Victor Alonso", why: "No practice since December 1", quiet: true };
+const quinn = { name: "Quinn Delaney", why: "Slipping: 70% to 40% right", quiet: false };
+const uma = { name: "Uma Krishnan", why: "Slipping: 80% to 50% right", quiet: false };
+
+export const WEEKS = {
+  /** One skill that many miss, with the same mistake. */
+  shared: { size: 24, lesson: JACKET, people: [quinn, victor, jonah], work: [DUE, LATER] },
+  /** One skill that many miss, each in their own way; more quiet students than can be named. */
+  spread: { size: 24, lesson: LIGHTHOUSE, people: [uma], quiet: 6, work: [DUE, LATER] },
+  /** The usual week: no skill is missed by enough of the class. */
+  scattered: { size: 24, lesson: null, people: [uma, jonah], work: [DUE, LATER] },
+  small: {
+    size: 6,
+    lesson: { ...LIGHTHOUSE, miss: 3 },
+    people: [jonah],
+    work: [{ ...DUE, done: 4 }],
   },
-];
+  fresh: { size: 24, lesson: null, fresh: true, people: [], work: [] },
+} satisfies Record<string, Week>;
+export type WeekName = keyof typeof WEEKS;
 
-/** Look 3: every student is in one place, where they are stuck most (NEEDS agrees). */
-export const GROUPS = [
-  { problem: PROBLEMS[0], who: at(0, 2, 3, 5, 6, 8, 16, 23) },
-  { problem: PROBLEMS[1], who: at(7, 10, 14, 17, 19, 20) },
-  { problem: PROBLEMS[2], who: at(1, 4, 12, 15) },
-];
-export const QUIET = at(9, 11, 21, 22);
-export const STEADY = at(13, 18);
-
-export const LETTERS = ["S", "S", "M", "T", "W", "T", "F"];
-export const DAYS = [6, 4, 13, 15, 11, 16, 9];
-
-const card = (n: number, line: string, tries: boolean[] | null, byDay: number[]): StudentCard => ({
-  seatId: `seat-${n}`,
-  classId: "p2",
-  className: "Period 2",
-  name: CLASS[n],
-  firstName: CLASS[n].split(" ")[0],
-  need: tries ? "stuck" : "idle",
-  line,
-  week: {
-    answered: byDay.reduce((a, b) => a + b, 0),
-    right: tries ? 11 : 0,
-    days: byDay.filter(Boolean).length,
-    byDay,
-  },
-  stuck: tries && {
-    skillId: idOf("Percentages"),
-    name: line,
-    right: tries.filter(Boolean).length,
-    total: tries.length,
-    tries,
-  },
-  domains: [],
-  homework: [],
-  exam: null,
-  nudged: null,
-  canNudge: true,
-});
-const [y, n] = [true, false];
-export const NEEDS: StudentCard[] = [
-  card(3, "Percentages", [n, n, y, n, n, n], [0, 6, 0, 9, 0, 9, 0]),
-  card(10, "Boundaries: sentences", [n, y, n, n, n], [0, 0, 10, 0, 8, 6, 0]),
-  card(16, "Percentages", [n, n, n, y, n, n, n], [5, 0, 9, 0, 0, 10, 0]),
-  card(20, "Boundaries: sentences", [y, n, n, n], [0, 0, 0, 12, 0, 12, 0]),
-  card(9, "No practice since December 2", null, [0, 0, 0, 0, 0, 0, 0]),
-  card(21, "No practice since December 1", null, [0, 0, 0, 0, 0, 0, 0]),
-];
-
-export const PIECES: PieceView[] = [
-  { id: "a", title: "Linear functions", kind: "math", test: false, line: "Due today", done: 17, of: 24, late: false },
-  { id: "b", title: "Transitions: contrast", kind: "rw", test: false, line: "Due Tuesday", done: 6, of: 24, late: false },
+const CLASS = [
+  "Jonah Feld", "Quinn Delaney", "Uma Krishnan", "Victor Alonso", "Amara Osei", "Ben Carlisle",
+  "Camila Duarte", "Devon Hughes", "Elif Aydin", "Finn O'Rourke", "Gabriela Santos", "Hiro Tanaka",
+  "Imani Baptiste", "Keisha Monroe", "Leo Marchetti", "Mina Rahimi", "Noah Lindqvist", "Olivia Park",
+  "Pavel Novak", "Rosa Jimenez", "Samir Haddad", "Tessa Wolfe", "Willa Frost", "Xavier Reed",
 ]; // prettier-ignore
 
-export const KIT: AssignKit = {
+export const kitOf = ({ size, lesson }: Week): AssignKit => ({
   today: "2026-12-11",
   domains: DOMAINS72.map((d) => ({
     id: d.id,
@@ -142,13 +119,20 @@ export const KIT: AssignKit = {
     {
       id: "p2",
       name: "Period 2",
-      students: CLASS.map((name, i) => ({ seatId: `seat-${i}`, name, levels: "1".repeat(72) })),
-      suggestions: PROBLEMS.map((p) => ({
-        skillId: p.skillId,
-        name: p.name,
-        why: `${p.who.length} of ${CLASS.length} miss this`,
+      students: CLASS.slice(0, size).map((name, i) => ({
+        seatId: `seat-${i}`,
+        name,
+        levels: "1".repeat(72),
       })),
+      suggestions: lesson
+        ? [
+            {
+              skillId: lesson.skillId,
+              name: lesson.name,
+              why: `${lesson.miss} of ${size} miss this`,
+            },
+          ]
+        : [],
     },
   ],
-};
-export const seatOf = (name: string) => `seat-${CLASS.indexOf(name)}`;
+});
