@@ -161,3 +161,51 @@ describe("a finger on a phone", () => {
     expect(strokes()).toHaveLength(1);
   });
 });
+
+describe("squaring up", () => {
+  const corners = [
+    [100, 300],
+    [280, 296],
+    [284, 90],
+    [104, 294],
+  ];
+  const triangle = corners.slice(1).flatMap(([x, y], i) => {
+    const [a, b] = corners[i];
+    return Array.from({ length: 20 }, (_, k): [number, number] => [
+      a + ((x - a) * k) / 19,
+      b + ((y - b) * k) / 19,
+    ]);
+  });
+  const shapeOfLast = () => {
+    const op = strokes().at(-1);
+    return op?.kind === "add" ? op.stroke.shape : null;
+  };
+
+  it("a triangle drawn and let go stays as drawn: nothing changes without the hold", () => {
+    stroke(stem, triangle, { pointerType: "mouse", width: 1 });
+    expect(strokes()).toHaveLength(1);
+    expect(shapeOfLast()).toBeUndefined();
+  });
+
+  it("drawn and held still, it is squared up", () => {
+    vi.useFakeTimers();
+    const mouse: Touch = { pointerType: "mouse", width: 1 };
+    const [first, ...rest] = triangle;
+    send(stem, "pointerdown", ...first, mouse, 0);
+    rest.forEach(([x, y], i) => send(stem, "pointermove", x, y, mouse, (i + 1) * 10));
+    vi.advanceTimersByTime(600);
+    send(stem, "pointerup", ...rest.at(-1)!, mouse, 1300);
+    vi.useRealTimers();
+    expect(shapeOfLast()).toMatchObject({ type: "poly", closed: true });
+  });
+
+  it("the mouse is held once it draws, never for a click on an answer", () => {
+    const held = vi.fn();
+    const pane = stem.closest("[data-quiz-pane]") as HTMLElement;
+    pane.setPointerCapture = held;
+    stroke(stem, [[10, 20]], { pointerType: "mouse", width: 1 });
+    expect(held).not.toHaveBeenCalled();
+    stroke(stem, across(10, 90, 10), { pointerType: "mouse", width: 1 });
+    expect(held).toHaveBeenCalled();
+  });
+});

@@ -14,6 +14,7 @@
 // Nothing to filter and nothing to mark ("students don't need to mark know it or not yet, just they can go
 // to next or back"). The set and the place in each set are kept on the device.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { NextStep } from "./play/end-view";
 import { deckCards, type Flashcard } from "@/lib/vocabulary/flashcards";
 import { DECKS, packsOf, type DeckId, type DeckPack } from "@/lib/vocabulary/packs";
 import { useStill } from "@/lib/painting/useStill";
@@ -102,7 +103,7 @@ function Back({ card }: { card: Flashcard }) {
         <p className={styles.cue}>{card.front}</p>
         <p className={styles.type}>
           <b>{card.group}</b>
-          {card.type && <span>{card.type}</span>}
+          <span>{card.type}</span>
         </p>
         <p className={styles.example}>{card.example}</p>
       </div>
@@ -155,12 +156,15 @@ export function FlashcardsPage({
   only,
   onLast,
   onDone,
+  next,
 }: {
   /** The one pack the study plan gave: nothing else can be reached from here. */
   only?: DeckPack;
   /** Its last card has come up. */
   onLast?: () => void;
   onDone?: () => void;
+  /** What follows the pack on the student's day: its last button goes on to it. */
+  next?: NextStep | null;
 } = {}) {
   const still = useStill();
   const [deck, setDeck] = useState<DeckId>(only?.deck ?? "prefixes");
@@ -396,9 +400,12 @@ export function FlashcardsPage({
             <button
               type="button"
               className={`${styles.step} ${styles.again} ${styles.forward}`}
-              onClick={() => onDone?.()}
+              onClick={() => {
+                onDone?.();
+                next?.go();
+              }}
             >
-              <span>{COPY.done}</span>
+              <span>{next ? `Next: ${next.name}` : COPY.done}</span>
             </button>
           ) : (
             <button type="button" className={`${styles.step} ${styles.forward}`} onClick={forward}>

@@ -618,10 +618,10 @@
   margin: -4px 0 4px;
 }
 .ks .ob-roles button[aria-checked="true"] .rs-pic-child {
-  transform: rotate(4deg) translateX(2px);
+  transform: rotate(-1deg);
 }
 .ks .ob-roles button[aria-checked="true"] .rs-pic-nuzzle {
-  transform: rotate(-4deg);
+  transform: rotate(1.5deg);
 }
 .ks .ob-roles button[aria-checked="true"] .rs-pic-wave {
   animation: rs-wave 1.2s ease-in-out infinite;
@@ -629,10 +629,10 @@
 /* the same under a mouse; on a touch screen a hover would stay after the tap */
 @media (hover: hover) and (pointer: fine) {
   .ks .ob-roles button:hover .rs-pic-child {
-    transform: rotate(4deg) translateX(2px);
+    transform: rotate(-1deg);
   }
   .ks .ob-roles button:hover .rs-pic-nuzzle {
-    transform: rotate(-4deg);
+    transform: rotate(1.5deg);
   }
   .ks .ob-roles button:hover .rs-pic-wave {
     animation: rs-wave 1.2s ease-in-out infinite;
@@ -773,4 +773,74 @@
   text-align: center;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
+}
+
+/* the two tests to choose from (first-test/FirstTest.tsx): a picture over the words, and beside them on a
+   phone so both cards are on the screen at once */
+.ks .ob-in:has(.ob-tests) {
+  width: min(100%, 800px);
+}
+.ks .ob-moment .ob-tests {
+  gap: 18px;
+  width: 100%;
+}
+.ks .ob-moment .ob-tests button {
+  align-content: start;
+  gap: 0;
+  min-height: 0;
+  padding: 10px 10px 22px;
+  border-radius: 28px;
+}
+.ks .ob-tests img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 19px;
+  object-fit: cover;
+}
+.ks .ob-moment .ob-tests .ob-test {
+  display: grid;
+  gap: 4px;
+  padding: 16px 12px 0;
+  font-size: 17px;
+  opacity: 1;
+}
+.ks .ob-tests .ob-test b {
+  margin-bottom: 2px;
+  font-size: 26px;
+}
+.ks .ob-tests .ob-test strong {
+  font-weight: 700;
+}
+.ks .ob-tests .ob-test span {
+  font-size: inherit;
+  opacity: 1;
+  text-wrap: balance;
+}
+@media (max-width: 600px) {
+  .ks .ob-moment .ob-tests {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ks .ob-moment .ob-tests button {
+    grid-template-columns: 138px minmax(0, 1fr);
+    align-items: center;
+    padding: 8px;
+    border-radius: 24px;
+    text-align: left;
+  }
+  .ks .ob-tests img {
+    height: 138px;
+    aspect-ratio: auto;
+    border-radius: 17px;
+  }
+  .ks .ob-moment .ob-tests .ob-test {
+    gap: 3px;
+    padding: 0 8px 0 14px;
+    font-size: 15.5px;
+  }
+  .ks .ob-tests .ob-test b {
+    font-size: 22px;
+  }
 }

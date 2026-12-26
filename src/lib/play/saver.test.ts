@@ -4,8 +4,20 @@ import { dayToSave } from "./saver";
 const T = "2026-11-22";
 
 describe("dayToSave", () => {
-  it("offers yesterday when it was missed and the day before was kept", () => {
-    expect(dayToSave(["2026-11-19", "2026-11-20"], T)).toBe("2026-11-21");
+  it("offers yesterday when missing it cost the streak: this week's free day was used already", () => {
+    // the 18th was missed too, and is the free one
+    expect(dayToSave(["2026-11-16", "2026-11-17", "2026-11-19", "2026-11-20"], T)).toBe(
+      "2026-11-21"
+    );
+  });
+
+  it("never spends one on a day the streak forgives by itself", () => {
+    expect(dayToSave(["2026-11-19", "2026-11-20"], T)).toBeNull();
+    // the last free day was more than a week ago
+    const kept = ["2026-11-10", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
+    expect(
+      dayToSave([...kept, "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20"], T)
+    ).toBeNull();
   });
 
   it("offers nothing when yesterday or today counts already", () => {
@@ -13,8 +25,12 @@ describe("dayToSave", () => {
     expect(dayToSave(["2026-11-20", T], T)).toBeNull();
   });
 
-  it("offers nothing when the streak was already gone (two days missed)", () => {
-    expect(dayToSave(["2026-11-19"], T)).toBeNull();
+  it("offers yesterday when the day before it was the free one", () => {
+    expect(dayToSave(["2026-11-18", "2026-11-19"], T)).toBe("2026-11-21");
+  });
+
+  it("offers nothing when one day would not bring it back", () => {
+    expect(dayToSave(["2026-11-18"], T)).toBeNull();
     expect(dayToSave([], T)).toBeNull();
   });
 });

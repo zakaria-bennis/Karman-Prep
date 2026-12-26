@@ -24,6 +24,8 @@ const SITE_PAGES = [
   "/research",
   "/schools",
   "/for-tutors",
+  "/teach",
+  "/contact",
   "/terms",
   "/refunds",
   "/privacy",
@@ -66,9 +68,19 @@ test.describe("cookie note", () => {
   // The note only shows where the law asks for opt-in (EU and the like).
   test.use({ extraHTTPHeaders: { "cf-ipcountry": "DE" } });
 
+  /** The note waits until the page's opening has been scrolled past. */
+  const askedOn = async (page: Page, path: string) => {
+    const asked = page.waitForResponse((r) => r.url().endsWith("/api/consent") && r.ok());
+    await page.goto(path);
+    await asked;
+    await page.evaluate(() =>
+      window.scrollTo({ top: window.innerHeight / 2, behavior: "instant" })
+    );
+    return page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+  };
+
   test("Essentials only saves a no and the note leaves", async ({ page, context }) => {
-    await page.goto("/about");
-    const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+    const note = await askedOn(page, "/about");
     await expect(note).toBeVisible();
     await expect(note.getByRole("button", { name: "Allow all" })).toBeVisible();
     await note.getByRole("button", { name: "Essentials only" }).click();
@@ -78,8 +90,7 @@ test.describe("cookie note", () => {
   });
 
   test("Allow all saves a yes", async ({ page, context }) => {
-    await page.goto("/faq");
-    const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+    const note = await askedOn(page, "/faq");
     await note.getByRole("button", { name: "Allow all" }).click();
     await expect(note).toHaveCount(0);
     const cookies = await context.cookies();

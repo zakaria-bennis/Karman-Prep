@@ -1,3 +1,5 @@
+import type { Shape } from "./shapes";
+
 export type PenIndex = 1 | 2 | 3 | 4 | 5;
 export type InkPoint = { x: number; y: number; p?: number };
 
@@ -8,7 +10,16 @@ export type InkAnchor =
   | { kind: "choice"; letter: string }
   | { kind: "block"; blockId: string };
 
-export type InkStroke = { id: number; pen: PenIndex; anchor: InkAnchor; points: InkPoint[] };
+/** `points` is what the student drew. `shape` is what they squared it up to by holding still, in the same
+ *  units; `keep` says they took that back, so the stroke shows as drawn. */
+export type InkStroke = {
+  id: number;
+  pen: PenIndex;
+  anchor: InkAnchor;
+  points: InkPoint[];
+  shape?: Shape;
+  keep?: boolean;
+};
 export type InkDocument = { strokes: InkStroke[] };
 
 export type InkOp =

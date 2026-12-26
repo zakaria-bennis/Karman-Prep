@@ -1,0 +1,90 @@
+/* A state's own world (StateWorld.tsx), fixed behind the page and over the site's valley. */
+.stage {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* the still picture, until the live one is drawn */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: center / cover;
+}
+.stage[data-painted]::before {
+  opacity: 0;
+  transition: opacity 0.2s 0.9s;
+}
+.stage[data-painted]:has(.canvas[data-under])::before {
+  opacity: 1;
+  transition: opacity 0.24s;
+}
+.florida::before {
+  background-color: #8fd3d2;
+  background-image: url("/states/florida-day.webp");
+}
+:global(.ks[data-mode="dark"]) .florida::before {
+  background-color: #1c3a56;
+  background-image: url("/states/florida-night.webp");
+}
+@media (orientation: portrait) {
+  .florida::before {
+    background-image: url("/states/florida-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .florida::before {
+    background-image: url("/states/florida-night-tall.webp");
+  }
+}
+.south-carolina::before {
+  background-color: #c9dcb8;
+  background-image: url("/states/south-carolina-day.webp");
+}
+:global(.ks[data-mode="dark"]) .south-carolina::before {
+  background-color: #0c2733;
+  background-image: url("/states/south-carolina-night.webp");
+}
+@media (orientation: portrait) {
+  .south-carolina::before {
+    background-image: url("/states/south-carolina-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .south-carolina::before {
+    background-image: url("/states/south-carolina-night-tall.webp");
+  }
+}
+.west-virginia::before {
+  background-color: #dbe6ea;
+  background-image: url("/states/west-virginia-day.webp");
+}
+:global(.ks[data-mode="dark"]) .west-virginia::before {
+  background-color: #0b1020;
+  background-image: url("/states/west-virginia-night.webp");
+}
+@media (orientation: portrait) {
+  .west-virginia::before {
+    background-image: url("/states/west-virginia-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .west-virginia::before {
+    background-image: url("/states/west-virginia-night-tall.webp");
+  }
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.stage[data-painted] .canvas {
+  opacity: 1;
+}
+/* held still: each step down the page is a short fade (lib/states/engine.ts sets data-swap) */
+.stage[data-painted] .canvas[data-swap] {
+  opacity: 0;
+  transition-duration: 0.24s;
+}

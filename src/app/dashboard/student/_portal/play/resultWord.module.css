@@ -1,0 +1,80 @@
+/* The result's word in pixel letters (ResultWord.tsx), hung on the card's top corner. Its yellow is the splash
+   line's own, not the buttons'. */
+.word.word.word {
+  --over: -4px;
+  position: absolute;
+  z-index: 4;
+  /* measured from the card's own edge, not from the column its pane puts everything else in */
+  grid-area: auto;
+  top: 10px;
+  width: max-content;
+  margin: 0;
+  pointer-events: none;
+  translate: 0 -50%;
+  rotate: -16deg;
+}
+
+/* over the card's edge, never near the screen's */
+.word[data-corner="right"] {
+  right: var(--over);
+}
+
+.word[data-corner="left"] {
+  left: var(--over);
+}
+
+.word > svg {
+  display: block;
+  overflow: visible;
+}
+
+/* by day the glass is pale, so each letter has a thin dark edge as well as its shadow */
+.ink {
+  fill: #ffff55;
+  stroke: #35340f;
+  stroke-width: 0.8;
+  paint-order: stroke;
+}
+
+.shade {
+  fill: #35340f;
+}
+
+:global([data-kp-mode="dark"]) .ink {
+  stroke: none;
+}
+
+:global([data-kp-mode="dark"]) .shade {
+  fill: #3f3f15;
+}
+
+/* two beats a second, as on the title screen, while the skills play; then still, since nothing on a screen
+   that is read moves for ever */
+.word[data-on] > svg {
+  animation: beat 0.5s ease-in-out 0.45s 20;
+}
+
+@keyframes beat {
+  50% {
+    transform: scale(0.93);
+  }
+}
+
+@media (min-width: 960px) {
+  .word.word.word[data-corner="right"] {
+    --over: -14px;
+    top: 5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .word > svg {
+    zoom: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word[data-on] > svg {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { exactCost } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { readNotes, userIdOf } from "@/lib/student-memory/store";
 import { dayKey } from "@/lib/student/streak";
@@ -44,7 +45,7 @@ export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise
           l.level,
         ])
       ),
-      cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, r.points])) : undefined,
+      cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, exactCost(r)])) : undefined,
       notes,
       today: dayKey(nowMs),
     });

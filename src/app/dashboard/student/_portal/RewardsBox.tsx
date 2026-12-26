@@ -22,6 +22,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./rewards.module.css";
 import box from "./rewardsBox.module.css";
 import { BOX_PRICE } from "./rewardsData";
+import { EarnCoins } from "./EarnCoins";
 import { useStill } from "@/lib/painting/useStill";
 
 /** The gradients the box's faces and ribbons are filled with. */
@@ -191,7 +192,7 @@ const SHAFTS = [
   { turn: 52, long: 160, wide: 24, lag: 0.9 },
   { turn: 70, long: 132, wide: 16, lag: 1.6 },
 ];
-/** Small stars that come and go round the prize, and drift off the resting box. */
+/** Soft glints of light that come and go round the prize, and drift off the resting box. */
 const TWINKLES = [
   { x: -96, y: -60, lag: 0, size: 12 },
   { x: 88, y: -84, lag: 0.5, size: 16 },
@@ -229,7 +230,8 @@ export default function MysteryBox({
   const still = useStill();
   const [stage, setStage] = useState<"closed" | "shaking" | "open">("closed");
   const [prize, setPrize] = useState<Accessory | null>(null);
-  const short = coins < BOX_PRICE;
+  // the price is taken at once: what is short is said only once the box has given its prize
+  const short = coins < BOX_PRICE && stage !== "shaking";
   useEffect(() => {
     if (stage !== "shaking") return;
     // a moment of shaking before it gives: the wait is half of the pleasure
@@ -361,7 +363,13 @@ export default function MysteryBox({
               transition={{ type: "spring", stiffness: 280, damping: 14, delay: still ? 0 : 0.12 }}
             >
               <span className={box.bob}>
-                <Dressed face="fox" outfit={{ ...outfit, [prize.slot]: prize.id }} size={124} />
+                <Dressed
+                  face="fox"
+                  outfit={{ ...outfit, [prize.slot]: prize.id }}
+                  size={150}
+                  narrow={140}
+                  feeling="amazed"
+                />
               </span>
             </motion.div>
           )}
@@ -399,13 +407,22 @@ export default function MysteryBox({
         ) : (
           <>
             <h2>Mystery box</h2>
+            {/* said in a place that is always kept */}
+            <p className={styles.note}>
+              {left === 0
+                ? `You have all ${all}`
+                : short
+                  ? `${BOX_PRICE - coins} more ${BOX_PRICE - coins === 1 ? "coin" : "coins"} to open one`
+                  : `${owned} of ${all} won`}
+            </p>
             <div className={styles.pair}>
               {/* with everything won there is nothing left to open, so the way to open one goes */}
-              {left > 0 && (
+              {left > 0 && short && <EarnCoins />}
+              {left > 0 && !short && (
                 <button
                   type="button"
-                  className={kit.go}
-                  disabled={short || stage === "shaking"}
+                  className={`${kit.go} ${styles.open}`}
+                  disabled={stage === "shaking"}
                   onClick={() => {
                     setPrize(onOpen());
                     setStage("shaking");
@@ -420,14 +437,6 @@ export default function MysteryBox({
                 Wardrobe
               </button>
             </div>
-            {/* said in a place that is always kept */}
-            <p className={styles.note}>
-              {left === 0
-                ? `You have all ${all}`
-                : short
-                  ? `${BOX_PRICE - coins} more ${BOX_PRICE - coins === 1 ? "coin" : "coins"} to open one`
-                  : `${owned} of ${all} won`}
-            </p>
           </>
         )}
       </div>

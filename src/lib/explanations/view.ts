@@ -1,11 +1,10 @@
 /*
- * An explanation as the screen draws it, whichever way it was written: in parts (./schema.ts) or as
- * the bank's plain text (./from-text.ts). Two depths: a short view read in seconds, and every word of
- * the full explanation, one stop at a time. Pure, and free of Zod: student screens load it.
+ * An older explanation, read out whichever way it was written: in parts (./schema.ts) or as the bank's
+ * plain text (./from-text.ts). ./guide.ts turns it into what a student is shown. Pure, and free of Zod:
+ * student screens load it.
  */
 import type { ExplanationLayout } from "./layouts";
 import type { StructuredExplanation } from "./schema";
-import type { Span } from "./quotes";
 
 /** One stop of the full step by step, in the explanation's own words. */
 export type Stop = {
@@ -21,9 +20,6 @@ export type Stop = {
   bullets: string[];
 };
 
-/** Where one wrong choice goes wrong: a few words, and all of them. */
-export type Slip = { few: string; full: string };
-
 /** Words lit in the passage; `stop` is the stop that points at them. `answer` when they are not there but
  *  in the right answer (choices that are quotations, or the word that does what the notes' goal asks). */
 export type LitWords = { quote: string; stop: number | null; answer?: true };
@@ -35,65 +31,23 @@ export type LitValue = {
   stop: number | null;
 };
 
-/** A sentence with the answer put into its blank, or with the word asked about picked out and what
- *  it `means` there. */
-export type FilledSentence = {
-  before: string;
-  fill: string;
-  after: string;
-  means: string | null;
-};
-export type Ideas = {
-  first: { label: string | null; text: string };
-  link: { word: string | null; means: string | null };
-  second: { label: string | null; text: string };
-};
-/** One line of work: what it is now, and what was done to get there. */
-export type WorkLine = { math: string; why: string | null };
-
-export type ShortView = {
-  /** One or two sentences that settle it. */
-  say: string | null;
-  rule: string | null;
-  sentence: FilledSentence | null;
-  ideas: Ideas | null;
-  goal: string | null;
-  /** Up to two quotes that carry a reading answer. */
-  quotes: string[];
-  values: LitValue[];
-  work: WorkLine[];
-  /** A typed answer, said outright (a picked one is green in the question). */
-  answer: string | null;
-};
-
 export type CalculatorStop = NonNullable<StructuredExplanation["calculator"]>[number];
 
 export type ExplanationView = {
-  layout: ExplanationLayout;
-  short: ShortView;
+  /** The explanation in a sentence or two, for one with no step that can be read. */
+  say: string | null;
   stops: Stop[];
-  /** By the letters on screen. */
-  slips: Partial<Record<string, Slip>>;
+  /** Where each wrong choice goes wrong, by the letters on screen. */
+  slips: Partial<Record<string, string>>;
   words: LitWords[];
   values: LitValue[];
+  /** What a student who gave this answer is told, by the letter on screen or the answer as typed. */
+  missed: Readonly<Record<string, string>>;
+  /** The figure from each stop on; the last is the finished one. */
+  stages: { stop: number; figure: unknown }[];
   calculator: CalculatorStop[];
   /** The calculator in words only (the bank's desmos_strategy), as stops. */
   calculatorStops: Stop[];
-};
-
-/** Which words of a passage each quote covers. */
-export type Lit = { spans: Span[]; stop: number | null };
-
-export const emptyShort: ShortView = {
-  say: null,
-  rule: null,
-  sentence: null,
-  ideas: null,
-  goal: null,
-  quotes: [],
-  values: [],
-  work: [],
-  answer: null,
 };
 
 export const capital = (s: string): string =>
@@ -145,6 +99,12 @@ export function readParts(input: unknown): StructuredExplanation | null {
     wrong: rec(input.wrong)
       ? Object.fromEntries(Object.entries(input.wrong).filter((x) => str(x[1])))
       : {},
+    missed: rows(input.missed).flatMap((m) =>
+      str(m.answer) && str(m.text) ? [{ answer: m.answer, text: m.text }] : []
+    ),
+    stages: rows(input.stages).flatMap((s) =>
+      typeof s.step === "number" && rec(s.figure) ? [{ step: s.step, figure: s.figure }] : []
+    ),
     calculator: rows(input.calculator).flatMap((c) =>
       str(c.why)
         ? [

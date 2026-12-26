@@ -9,6 +9,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import { blindSolve, remixDraft, sideBySide } from "./draft";
 import type { RemixAsk, Seen } from "./make";
+import { noteClaude, withinCap } from "@/lib/ai/ledger";
 import { JUDGE, SOLVER } from "./prompt";
 
 export const REMIX_MODEL = "claude-opus-5-6";
@@ -21,7 +22,10 @@ async function call<S extends z.ZodType>(
   effort: "medium" | "high",
   seen: Seen
 ): Promise<z.infer<S> | null> {
+  if (!(await withinCap())) return null;
   client ??= new Anthropic({ timeout: 180_000, maxRetries: 1 });
+  // the form alone: with its reader the library throws at an answer cut short, and its cost would be lost
+  const format = zodOutputFormat(schema);
   try {
     // streamed, so a long think never meets a timeout; the whole message is read at the end
     const message = await client.messages
@@ -29,7 +33,7 @@ async function call<S extends z.ZodType>(
         model: REMIX_MODEL,
         max_tokens: 32_000,
         thinking: { type: "adaptive" },
-        output_config: { effort, format: zodOutputFormat(schema) },
+        output_config: { effort, format: { type: format.type, schema: format.schema } },
         // the instructions are the same for every remix, so they are cached
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
         messages: [
@@ -45,6 +49,7 @@ async function call<S extends z.ZodType>(
         ],
       })
       .finalMessage();
+    await noteClaude("remix", message);
     if (message.stop_reason !== "end_turn") {
       console.error("[remix] no answer:", message.stop_reason);
       return null;

@@ -1,0 +1,134 @@
+{
+  "name": "Word problem",
+  "title": "Boxes of calendars",
+  "subject": "math",
+  "skill": "m-systems-in-context",
+  "text": "A print shop packs calendars in small boxes that hold 8 calendars each and large boxes that hold 20 calendars each. On Friday, the shop filled 39 boxes with a total of 480 calendars. How many large boxes did the shop fill?",
+  "extra": {},
+  "choices": ["\\(14\\)", "\\(24\\)", "\\(25\\)", "\\(39\\)"],
+  "correct": "A",
+  "picked": "C",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "small": {
+        "in": "text",
+        "words": "small boxes that hold 8 calendars each"
+      },
+      "large": {
+        "in": "text",
+        "words": "large boxes that hold 20 calendars each"
+      },
+      "boxes": {
+        "in": "text",
+        "words": "39 boxes"
+      },
+      "total": {
+        "in": "text",
+        "words": "a total of 480 calendars"
+      },
+      "ask": {
+        "in": "text",
+        "words": "large boxes"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "B",
+        "say": "Dividing 480 by 20 gives 24, but that division treats every box as a {2:large box}. The shop also filled {1:small boxes}.",
+        "tint": {
+          "small": 1,
+          "large": 2,
+          "total": 3
+        }
+      },
+      {
+        "answer": "C",
+        "say": "Choice C is the number of {1:small boxes}. The question asks for the number of {2:large boxes}.",
+        "tint": {
+          "small": 1,
+          "large": 2,
+          "ask": 2
+        }
+      },
+      {
+        "answer": "D",
+        "say": "Choice D is the number of {3:boxes in all}, both small and large. The question asks for only the {2:large boxes}.",
+        "tint": {
+          "boxes": 3,
+          "ask": 2
+        }
+      }
+    ],
+    "steps": [
+      {
+        "math": "{1:\\(x\\)} \\(+\\) {2:\\(y\\)} \\(=\\) {3:\\(39\\)}",
+        "say": "Let \\(x\\) be the number of {1:small boxes} and \\(y\\) the number of {2:large boxes}. The shop filled {3:39 boxes} in all.",
+        "tint": {
+          "small": 1,
+          "large": 2,
+          "boxes": 3
+        }
+      },
+      {
+        "math": "{1:\\(8x\\)} \\(+\\) {2:\\(20y\\)} \\(=\\) {3:\\(480\\)}",
+        "say": "Each {1:small box holds 8} calendars and each {2:large box holds 20}. The boxes hold {3:480 calendars} in all.",
+        "tint": {
+          "small": 1,
+          "large": 2,
+          "total": 3
+        }
+      },
+      {
+        "math": "\\(8x+8y=312\\)",
+        "say": "Multiply the first equation by 8, so that both equations have \\(8x\\)."
+      },
+      {
+        "math": "\\(12y=168\\)",
+        "say": "Subtract the new equation from the second equation to eliminate \\(x\\)."
+      },
+      {
+        "math": "{2:\\(y\\)} \\(=14\\)",
+        "say": "Divide both sides by 12. The shop filled 14 {2:large boxes}, so choice A is correct.",
+        "tint": {
+          "ask": 2
+        }
+      }
+    ],
+    "next": "Turn each fact that connects the two unknown numbers into one equation. Then graph both equations on the calculator, tap the point where the lines cross, and read the value that the question asks for.",
+    "calculator": [
+      {
+        "line": "x+y=39",
+        "why": "Let \\(x\\) be the number of {1:small boxes} and \\(y\\) the number of {2:large boxes}. The shop filled {3:39 boxes} in all.",
+        "view": {
+          "left": -8,
+          "right": 66,
+          "bottom": -8,
+          "top": 46
+        },
+        "tint": {
+          "small": 1,
+          "large": 2,
+          "boxes": 3
+        }
+      },
+      {
+        "line": "8x+20y=480",
+        "why": "Each {1:small box holds 8} calendars and each {2:large box holds 20}. The boxes hold {3:480 calendars} in all.",
+        "tint": {
+          "small": 1,
+          "large": 2,
+          "total": 3
+        }
+      },
+      {
+        "point": [25, 14],
+        "first": true,
+        "why": "Tap the point where the lines cross, \\((25, 14)\\). The question asks for the number of {2:large boxes}, which is \\(y\\), so the answer is 14.",
+        "tint": {
+          "ask": 2
+        }
+      }
+    ]
+  }
+}

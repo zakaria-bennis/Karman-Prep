@@ -2,8 +2,10 @@
  * The challenge question's picture (HomeworkHero.tsx): the fox flying through a city, by night or by
  * day with the page. It fills whatever holds it; --h is that height, which the strips are sized from.
  */
+/* the hero is sized from its width */
 .flight {
   --u: 1px;
+  container-type: inline-size;
   position: absolute;
   inset: 0;
   display: block;
@@ -30,11 +32,11 @@
   background-size: cover;
 }
 
-/* the moon by night, the sun by day */
+/* the moon by night, the sun by day: in the open sky behind him, where he never covers it */
 .orb {
   position: absolute;
-  top: 30%;
-  right: 12%;
+  top: 25%;
+  left: 9%;
   width: calc(40 * var(--u));
   height: calc(40 * var(--u));
   border-radius: 50%;
@@ -139,210 +141,26 @@
   animation-duration: 2s;
 }
 
-/* the hero: leaning into the wind, rising and falling a little as he flies */
+/* the hero: in the middle of the sky, rising and falling a little as he flies. As wide as the card
+   allows, and no taller than its room between the words at the top and the buttons at the foot */
 .flyer {
+  --karman-w: min(calc(340 * var(--u)), 86cqw, calc((var(--h) - 225px) * 1.1));
   position: absolute;
-  top: 27%;
+  top: calc(50% - 4px - var(--karman-w) * 0.32);
   left: 50%;
-  display: grid;
-  margin-left: calc(-52 * var(--u));
+  margin-left: calc(var(--karman-w) * -0.53);
   animation: fly 3.2s ease-in-out infinite;
 }
 
 @keyframes fly {
   0%,
   100% {
-    transform: translateY(calc(4 * var(--u))) rotate(9deg);
+    transform: translateY(calc(5 * var(--u))) rotate(-1.5deg);
   }
 
   50% {
-    transform: translateY(calc(-6 * var(--u))) rotate(13deg);
+    transform: translateY(calc(-7 * var(--u))) rotate(1.5deg);
   }
-}
-
-.head {
-  position: relative;
-  display: grid;
-}
-
-.cape,
-.body,
-.mask {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* the cape streams back from his throat, its two sides rippling a beat apart */
-.cape path {
-  transform-box: view-box;
-  transform-origin: 50% 88%;
-}
-
-.cape [data-under] {
-  fill: #8f1d2c;
-  animation: ripple 1.1s ease-in-out infinite alternate;
-}
-
-.cape [data-over] {
-  fill: #e23a44;
-  animation: ripple 1.1s ease-in-out -0.4s infinite alternate;
-}
-
-.cape [data-fold] {
-  fill: none;
-  stroke: #a3202e;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  animation: ripple 1.1s ease-in-out -0.4s infinite alternate;
-}
-
-@keyframes ripple {
-  from {
-    transform: skewY(-5deg) scaleX(0.94);
-  }
-
-  to {
-    transform: skewY(6deg) scaleX(1.06);
-  }
-}
-
-/* the body: a suit of the mask's blue, a gold shield and belt, red gloves and boots */
-.body [data-suit] {
-  fill: #2c4fd6;
-  stroke: #17297c;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
-
-.body [data-limb] {
-  fill: none;
-  stroke: #2c4fd6;
-  stroke-width: 9;
-  stroke-linecap: round;
-}
-
-.body [data-light] {
-  fill: none;
-  stroke: #6f8cff;
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-
-.body [data-glove] {
-  fill: #e23a44;
-  stroke: #8f1d2c;
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-
-.body [data-finger] {
-  fill: none;
-  stroke: #e23a44;
-  stroke-width: 2.7;
-  stroke-linecap: round;
-}
-
-.body [data-knuckle] {
-  fill: none;
-  stroke: #8f1d2c;
-  stroke-width: 1.1;
-  stroke-linecap: round;
-}
-
-.body [data-trim] {
-  fill: none;
-  stroke: #ffd76a;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.body [data-gold] {
-  fill: #ffd76a;
-  stroke: #a66f00;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-}
-
-.body [data-buckle] {
-  fill: #a66f00;
-}
-
-.body [data-ink] {
-  fill: none;
-  stroke: #17297c;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.body [data-fur] {
-  fill: #e89a2c;
-}
-
-.body [data-tip] {
-  fill: #fff8ee;
-}
-
-/* his tail streams and swings a little behind him */
-.body [data-tail] {
-  transform-box: fill-box;
-  transform-origin: 30% 0%;
-  animation: wag 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes wag {
-  from {
-    transform: rotate(-9deg);
-  }
-
-  to {
-    transform: rotate(8deg);
-  }
-}
-
-.mask [data-band] {
-  fill: #2c4fd6;
-  stroke: #17297c;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.mask [data-shine] {
-  fill: none;
-  stroke: #8fa8ff;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.mask [data-tie] {
-  fill: #2c4fd6;
-  stroke: #17297c;
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  transform-box: view-box;
-  transform-origin: 16% 64%;
-  animation: ripple 0.7s ease-in-out infinite alternate;
-}
-
-.mask [data-knot] {
-  fill: #17297c;
-}
-
-.mask [data-collar] {
-  fill: #e23a44;
-  stroke: #8f1d2c;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
-.mask [data-clasp] {
-  fill: #ffd76a;
-  stroke: #a66f00;
-  stroke-width: 1.4;
 }
 
 @media (prefers-reduced-motion: reduce) {

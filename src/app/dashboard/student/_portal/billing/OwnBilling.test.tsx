@@ -3,6 +3,7 @@
 // can be taken back, and a plain sentence when Stripe fails, with the page still usable.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import kit from "@/components/portal-kit/kit.module.css";
 import type { BillingView } from "@/lib/portal/billing-model";
 
 vi.mock("server-only", () => ({}));
@@ -83,6 +84,10 @@ describe("own billing page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
     expect(screen.getByText("Pick a reason first.")).toBeTruthy();
+    // the bright button is the one that keeps the plan
+    const bright = (name: string) =>
+      screen.getByRole("button", { name }).classList.contains(kit.go);
+    expect([bright("Keep my plan"), bright("Cancel my plan")]).toEqual([true, false]);
     expect(m.cancel).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("My SAT is done"));
     const go = screen.getByRole("button", { name: "Cancel my plan" });

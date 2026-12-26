@@ -6,13 +6,14 @@
 //   10, a full-length exam, the challenge question, a time trial or a run of endless mode.
 //   The question shown for a past answer is one of eight samples, one for each domain: the bank's
 //   own questions take their place once the Mistake Log reads real answers.
+import { canReview, missedSince } from "@/lib/portal/still-missed";
 import type { QuestionFigure } from "@/lib/figures/question-figure";
 import type { StudentQuizReview } from "@/types/quiz";
 import { everySkill, type Found } from "./progressBreakdowns";
 import type { DayLog, Student } from "./progressData";
 import { SECTIONS, type Section, type Skill } from "./skills72";
 
-export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless";
+export type Mode = "skill" | "daily" | "exam" | "challenge" | "trial" | "endless" | "review";
 export const MODES: Record<Mode, string> = {
   skill: "Skill set",
   daily: "Daily 10",
@@ -20,6 +21,7 @@ export const MODES: Record<Mode, string> = {
   challenge: "Challenge question",
   trial: "Time trial",
   endless: "Endless mode",
+  review: "Mistake review",
 };
 
 export type Sample = {
@@ -134,6 +136,8 @@ export type Asked = {
   sessionName: string;
   found: Found;
   right: boolean;
+  /** A miss a review can bring back: whether it was answered right since. Nothing on any other answer. */
+  fixed?: boolean;
   seconds: number;
   /** The choice the student gave, counted from 0. */
   picked: number;
@@ -141,6 +145,8 @@ export type Asked = {
   bookmarked: boolean;
   /** Flagged for the tutor (Cohort and Private students). A flagged question is bookmarked too. */
   flagged: boolean;
+  /** A full-length exam's question. Everyone sits the same exams, so it is never sent in Chat. */
+  exam?: true;
 };
 
 export type Session = {
@@ -179,6 +185,7 @@ export function fromReal(
       )
     : everySkill;
   const byName = new Map(found.map((f) => [f.skill.name, f]));
+  const missed = missedSince(sittings);
   return sittings.map((s) => {
     const asked = s.asked.map(
       ({ skill, ...q }, i): Asked => ({
@@ -189,6 +196,9 @@ export function fromReal(
         session: s.id,
         sessionName: s.name,
         found: byName.get(skill) ?? found[0],
+        ...(!q.right && q.questionId && canReview(s.id)
+          ? { fixed: missed.get(q.questionId)?.fixed }
+          : {}),
       })
     );
     return {
@@ -281,6 +291,7 @@ export function sittingsOf(student: Student, logs: DayLog[]): Session[] {
           sessionName: draft.name,
           found,
           right: ok,
+          ...(ok ? {} : { fixed: noise(day, 24, at) < (day < student.days - 3 ? 0.97 : 0.3) }),
           seconds: Math.max(
             12,
             Math.round(
@@ -347,4 +358,16 @@ export const MODES_MANY: Record<Mode, string> = {
   challenge: "Challenge questions",
   trial: "Time trials",
   endless: "Endless mode",
+  review: "Mistake reviews",
 };
+
+/** The questions still to put right among `asked` (newest first), each once, newest miss first. */
+export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number } {
+  const seen = new Map<string, boolean>();
+  for (const q of asked) {
+    const id = q.questionId ?? q.id;
+    if (q.fixed !== undefined && !seen.has(id)) seen.set(id, q.fixed);
+  }
+  const left = [...seen].filter(([, fixed]) => !fixed).map(([id]) => id);
+  return { left, fixed: seen.size - left.length };
+}

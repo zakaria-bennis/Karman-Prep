@@ -19,11 +19,13 @@ const SUPERSCRIPT: Record<string, string> = {
   "⁹": "9",
   "⁻": "-",
   ⁿ: "n",
+  ˣ: "x",
+  ᵗ: "t",
 };
-const SUPERSCRIPT_RUN = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+/g;
+const SUPERSCRIPT_RUN = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣᵗ]+/g;
 
 // Only these characters may appear in a plain-text equation line.
-const PLAIN_CHARS = /^[A-Za-z0-9 .,+\-−=<>≤≥≠()[\]|/×·÷√^π%'⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+$/;
+const PLAIN_CHARS = /^[A-Za-z0-9 .,+\-−=<>≤≥≠()[\]|/×·÷√^π%'⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣᵗ]+$/;
 const RELATION = /[=<>≤≥≠]/;
 // Short words that are prose, never a product of two variables.
 const PROSE_WORDS = new Set([

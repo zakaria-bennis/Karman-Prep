@@ -110,19 +110,77 @@
 [data-layout="compact"] .count {
   display: none;
 }
-/* With a Hint button in the bar a phone has about 140px left for the run: ten dots fit at 12px, 2px
-   apart. At 15px the last one ran under the Hint's bulb (walk, 2026-12-01). */
-[data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dots {
+/* The slot between Back and the button knows its own width (quiz-shell.module.css), and a phone's is small:
+   about 140px with a Hint button in the bar, 70px on the narrowest. The dots draw closer as it narrows, and
+   where they would run under the button the count stands in their place (seen on the real page, 2026-12-25).
+   The count is a child too: the eighth child is there from seven dots on. */
+[data-layout="compact"] .dots:has(> :nth-child(12)) {
+  --dot: 12px;
   gap: 2px;
-  padding: 0;
 }
-[data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dot {
-  width: 12px;
-  height: 12px;
+@container (max-width: 180px) {
+  [data-layout="compact"] .dots:has(> :nth-child(8)) {
+    --dot: 12px;
+    gap: 2px;
+    padding: 0;
+  }
 }
-[data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-controls="quiz-hint"]) .dot svg {
+@container (max-width: 139px) {
+  [data-layout="compact"] .dots:has(> :nth-child(10)) {
+    --dot: 11px;
+    gap: 1.5px;
+  }
+}
+[data-layout="compact"] .dots:has(> :nth-child(8)) > .dot {
+  width: var(--dot, 15px);
+  height: var(--dot, 15px);
+}
+[data-layout="compact"] .dots:has(> :nth-child(12)) > .dot svg {
   width: 7px;
   height: 7px;
+}
+@container (max-width: 180px) {
+  [data-layout="compact"] .dots:has(> :nth-child(8)) > .dot svg {
+    width: 7px;
+    height: 7px;
+  }
+}
+@container (max-width: 165px) {
+  [data-layout="compact"] .dots:has(> :nth-child(12)) {
+    --run: none;
+    --count: inline-flex;
+  }
+}
+@container (max-width: 122px) {
+  [data-layout="compact"] .dots:has(> :nth-child(10)) {
+    --run: none;
+    --count: inline-flex;
+  }
+}
+@container (max-width: 90px) {
+  [data-layout="compact"] .dots:has(> :nth-child(6)) {
+    --run: none;
+    --count: inline-flex;
+  }
+}
+@container (max-width: 95px) {
+  [data-layout="compact"] .dots:has(> :nth-child(7)) {
+    --run: none;
+    --count: inline-flex;
+  }
+}
+[data-layout="compact"] .dots:not([data-endless]) > .dot {
+  display: var(--run, inline-flex);
+}
+[data-layout="compact"] .dots:not([data-endless]) > .count {
+  display: var(--count, none);
+  gap: 4px;
+  margin: 0;
+  padding: 0 4px;
+}
+/* Endless's strip scrolls, so it can give way too. */
+[data-layout="compact"] .dots[data-endless] .strip {
+  flex: 0 1 auto;
 }
 
 /* A question put right with a second chance: its red dot keeps its cross, and a ring of the

@@ -60,7 +60,10 @@ async function main() {
         });
       }
     }
-    const reinforce = reinforceSkills(answers);
+    const reinforce = reinforceSkills(answers, {
+      reading: row.result.reading.score,
+      math: row.result.math.score,
+    });
     const sum = (section: "m-" | "rw-") =>
       reinforce.filter((s) => s.skillId.startsWith(section)).reduce((n, s) => n + s.points, 0);
     console.log(

@@ -11,6 +11,7 @@ import {
 } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import { actionOpenRemix } from "@/app/learn/remix-actions";
+import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
 import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
@@ -86,7 +87,13 @@ export async function openActivity(
       return run(actionStartEndless({ scope: request.scope }));
     case "review":
       if (request.setId) return run(actionStartReviewSet({ setId: request.setId }));
-      return run(actionStartReview({ skillId: request.skillId, questionIds: request.questionIds }));
+      return run(
+        actionStartReview({
+          skillId: request.skillId,
+          questionIds: request.questionIds,
+          exam: request.exam,
+        })
+      ).then((r) => ("error" in r && r.error === NOTHING_TO_REVIEW ? { ...r, done: true } : r));
     case "trial":
       // its clock waits for the placard's Start
       return run(actionStartTrial({ scope: request.scope, wait: true }));

@@ -52,26 +52,38 @@ describe("flashcard decks", () => {
 });
 
 describe("transitions", () => {
-  it("has 95, each once, of three words or fewer, used in its own example", () => {
-    expect(transitions).toHaveLength(95);
-    expect(new Set(transitions.map((t) => t.text)).size).toBe(95);
+  it("has his 120 and the five added since, each once, of four words or fewer, used in its own example", () => {
+    expect(transitions).toHaveLength(125);
+    expect(new Set(transitions.map((t) => t.text)).size).toBe(125);
     for (const t of transitions) {
-      expect(t.text.split(" ").length, t.text).toBeLessThanOrEqual(3);
+      expect(t.text.split(" ").length, t.text).toBeLessThanOrEqual(4);
       expect(t.example.toLowerCase(), t.text).toContain(t.text);
     }
   });
 
-  it("sorts them into the founder's eight types", () => {
+  it("sorts them into the founder's subclasses", () => {
     const count = (type: string) => transitions.filter((t) => t.type === type).length;
     expect(Object.keys(TRANSITION_TYPES).map((t) => [t, count(t)])).toEqual([
       ["addition", 6],
       ["similar", 2],
-      ["example", 5],
-      ["clarify", 9],
-      ["sequence", 27],
-      ["contrast", 31],
-      ["result", 10],
-      ["method", 5],
+      ["narrow", 6],
+      ["broaden", 4],
+      ["restate", 2],
+      ["emphasis", 2],
+      ["summary", 4],
+      ["chronological", 36],
+      ["frequency", 10],
+      ["place", 3],
+      ["judgment", 2],
+      ["general", 3],
+      ["comparison", 6],
+      ["despite", 8],
+      ["concession", 5],
+      ["replacement", 6],
+      ["correction", 4],
+      ["result", 11],
+      ["purpose", 2],
+      ["method", 3],
     ]);
   });
 });

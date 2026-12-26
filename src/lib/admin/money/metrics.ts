@@ -43,6 +43,7 @@ import {
   type RawRefund,
   type RawSub,
 } from "./ledger";
+import { madeOf, partsOf } from "./made-of";
 import { buildBuckets, monthKey, zonedDate, zonedMidnight, type Grain } from "./time";
 import type {
   BucketRow,
@@ -366,6 +367,12 @@ export function buildPeriod(
       })),
     },
     gross,
+    madeOf: madeOf(
+      partsOf(
+        charges.filter((c) => inRange(c.at, from, now + 1)),
+        refundsIn.length
+      )
+    ),
     forecast: {
       monthlyNetNewMrr,
       in3Months: project(3),

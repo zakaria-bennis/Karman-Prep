@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The challenge banner turns over with the challenge: at midnight Central (challengeDayKey), for
+// The challenge's opening turns over with the challenge: at midnight Central (challengeDayKey), for
 // every student, not at this browser's own midnight (review of PR 474, 2026-12-08).
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
@@ -22,6 +22,5 @@ describe.each(["America/Chicago", "Asia/Tokyo"])("in %s", (zone) => {
     expect(firstToday()).toBe(false);
     vi.setSystemTime(Date.parse("2027-03-14T06:10:00Z")); // past midnight Central: a new challenge
     expect(firstToday()).toBe(true);
-    expect(firstToday(true)).toBe(true);
   });
 });

@@ -502,6 +502,16 @@
   text-align: center;
 }
 
+/* its button: a little apart from the words, and whole on the narrowest phone */
+.none > div {
+  margin-top: 8px;
+}
+
+.none .more.more {
+  max-width: 100%;
+  padding-inline: 14px;
+}
+
 .none p {
   max-width: 34ch;
   font-size: 13px;
@@ -534,10 +544,21 @@
   --quiz-text-muted: color-mix(in srgb, var(--ink) 98%, transparent);
   --quiz-line: color-mix(in srgb, var(--ink) 20%, transparent);
   --quiz-lens: var(--lens);
-  --quiz-solid: var(--glass);
+  /* solid: the calculator's graph cannot be drawn on a color that is see-through */
+  --quiz-solid: #fffbf4;
+  --quiz-pick: var(--ink);
+  /* what an explanation's calculator is drawn with */
+  --quiz-ink: var(--ink);
+  --quiz-grid-major: color-mix(in srgb, var(--ink) 42%, transparent);
+  --quiz-grid-minor: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-switch: var(--quiz-correct);
   --quiz-correct: var(--log-lit, var(--up));
   --quiz-correct-soft: color-mix(in srgb, var(--up) 18%, transparent);
   --quiz-accent: var(--focus-ink, var(--ink));
+}
+
+:global([data-kp-mode="dark"]) .sheet {
+  --quiz-solid: #222034;
 }
 
 .sheet > section {
@@ -791,6 +812,14 @@
   color: var(--up);
 }
 
+/* it was answered right since */
+.since {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
 /* the skill the question tests: opens it in the Library */
 .mistakes .skill {
   display: flex;
@@ -809,17 +838,33 @@
 }
 
 /* the question itself, a pane of its own so the explanation can light its words */
-.asked {
-  position: relative;
-  isolation: isolate;
-}
-
 .prompt {
   max-width: 68ch;
   white-space: pre-line;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.55;
+}
+
+/* what the explanation lights: its colors lie behind the words (MarkLayer.tsx) */
+.lit {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: inherit;
+}
+
+.choices [data-choice-words] {
+  position: relative;
+  z-index: 0;
+  display: block;
+}
+
+.choiceMarks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 .choices {
@@ -832,8 +877,9 @@
 }
 
 .choices li {
+  position: relative;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px 12px;
   min-height: 48px;
@@ -855,6 +901,12 @@
   font-size: 13px;
   font-style: normal;
   font-weight: 600;
+}
+
+.choices li > [data-choice-kind] {
+  position: static;
+  color: inherit;
+  transform: none;
 }
 
 .choices b {
@@ -883,6 +935,15 @@
   background: var(--down);
   box-shadow: none;
   color: var(--on-mark);
+}
+
+/* under a typed answer: the math was right and only the typing cost the point */
+.typedNote {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .figureChoices {
@@ -960,6 +1021,37 @@
     grid-template-columns: minmax(0, 420px) minmax(0, 560px);
     justify-content: space-between;
     align-items: center;
+  }
+}
+
+/* on a phone or a tablet the log is as tall as the room between the page's title and the bar at the foot (84
+   above, 88 below), and its list scrolls inside it, so the button at its foot is always there and never over
+   a row */
+@media (max-width: 959px) and (min-height: 500px), (hover: none) and (min-height: 500px) {
+  .log {
+    height: calc(var(--win-h, 100dvh) - 172px - max(12px, env(safe-area-inset-bottom, 0px)));
+    min-height: 330px;
+  }
+
+  .log .scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  }
+
+  /* an empty log's words stand in the middle of it */
+  .log .scroll:has(> .none) {
+    display: grid;
+    align-content: center;
+  }
+
+  .none {
+    padding: 0;
   }
 }
 

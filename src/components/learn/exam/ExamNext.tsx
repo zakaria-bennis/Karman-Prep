@@ -1,18 +1,17 @@
 "use client";
 // What follows an exam's numbers (founder, 2026-11-28): what to do next, said from the student's own
-// result (the weakest skills, and the domains where the clock was the problem); the goal, said by the
+// result (the domains where the clock was the problem; the skills are above it, ExamEnding.tsx); the goal, said by the
 // fox as a short talk that points at those same things; then one plan that fits, with every plan a
 // pop-up away, so nobody is sent off the portal to read prices.
-import Link from "next/link";
 import { useState } from "react";
 import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Fox } from "@/components/portal/Fox";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
 import type { ExamResult } from "@/lib/exams/result";
-import { FREE_PLAN } from "@/lib/marketing/offer";
 import { planSummary, recommendPlan } from "@/lib/onboarding/recommend-plan";
 import { ExamReach } from "./ExamReach";
+import { Mirror } from "./Mirror";
 import s from "./exam.module.css";
 import e from "./ending.module.css";
 
@@ -24,6 +23,8 @@ export interface ExamStudent {
   weeks: number | null;
   /** On the Free plan: their practice is the 50 free questions, and a plan is offered. */
   free: boolean;
+  /** Free's questions are used up. */
+  out: boolean;
   /** This exam's total is the guarantee's starting score: the placement exam, with no earlier
    *  official start (a score report that counts). Only then are the promised gains shown. */
   setsStart: boolean;
@@ -32,10 +33,8 @@ export interface ExamStudent {
   plans: PriceProps | null;
 }
 
-/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+/** How badly something went, from its share of the worst: red, orange or yellow. */
 const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
-
-const skillHref = (id: string) => `/dashboard/student?page=library&skill=${encodeURIComponent(id)}`;
 
 /** "A", "A and B", "A, B and C". */
 const listed = (names: string[]) =>
@@ -67,51 +66,23 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
 
   return (
     <>
-      {(weak.length > 0 || slow.length > 0) && (
+      {slow.length > 0 && (
         <div className={`${s.block} ${s.rise}`}>
           <h2 className={s.label}>What to do next</h2>
-          <div className={e.next}>
-            {weak.length > 0 && (
-              <div className={e.card}>
-                <h3>
-                  {student.free
-                    ? `Here are ${FREE_PLAN.questionLimit} free questions to improve your weakest areas`
-                    : "Improve your weakest areas first"}
-                </h3>
-                <p>Your weakest skills, by the points they cost you.</p>
-                <ul className={s.steps}>
-                  {weak.map((skill) => (
-                    <li key={skill.skillId}>
-                      <Link
-                        className={s.step}
-                        data-sev={severity(skill.points / (weak[0]?.points || 1))}
-                        href={skillHref(skill.skillId)}
-                      >
-                        <span className={s.stepName}>{skill.name}</span>
-                        <span className={s.note}>{skill.points} points</span>
-                        <span className={e.press}>Reinforce</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {slow.length > 0 && (
-              <div className={e.card}>
-                <h3>Where the clock got you</h3>
-                <p>The domains where the most questions ran too slow.</p>
-                <ul className={e.slow}>
-                  {slow.map((d) => (
-                    <li key={d.name} data-sev={severity(d.slow / d.total + 0.4)}>
-                      <span>{d.name}</span>
-                      <b>
-                        {d.slow} of {d.total} too slow
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          <div className={e.card}>
+            <h3>Where the clock got you</h3>
+            <p>The domains where the most questions ran too slow.</p>
+            <ul className={e.slow}>
+              {slow.map((d) => (
+                <li key={d.name} className={e.glass} data-sev={severity(d.slow / d.total + 0.4)}>
+                  <Mirror />
+                  <span>{d.name}</span>
+                  <span className={e.cost}>
+                    <b>{d.slow}</b> of {d.total} too slow
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

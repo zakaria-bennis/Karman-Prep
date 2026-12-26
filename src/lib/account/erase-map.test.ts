@@ -50,7 +50,11 @@ function personColumns(): Set<string> {
   return cols;
 }
 
-const sql = readFileSync(`${DIR}20261223160000_erase_person.sql`, "utf8");
+// the newest one is the one the database runs
+const sql = readdirSync(DIR)
+  .sort()
+  .map((f) => readFileSync(DIR + f, "utf8"))
+  .findLast((s) => /create or replace function public\.erase_person\b/.test(s))!;
 const deletedBy = new Set([...sql.matchAll(/'(\w+\.\w+)'/g)].map((m) => m[1]));
 
 describe("deleting a person", () => {

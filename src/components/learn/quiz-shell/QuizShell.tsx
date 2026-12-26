@@ -21,8 +21,9 @@ import { panePlan } from "./pane-plan";
 import { PencilContext } from "./pencil-context";
 import { PencilStrip } from "./PencilStrip";
 import { isLastQuestion, PrimaryAction } from "./PrimaryAction";
-import { HintCard, useHint } from "./Hint";
-import { HintIcon } from "./icons";
+import { HintButton } from "./hints/HintButton";
+import { HintCard } from "./hints/HintCard";
+import { HintsContext, useHints } from "./hints/use-hints";
 import { QuestionArea } from "./QuestionArea";
 import { QuestionContent } from "./QuestionContent";
 import { QuestionHeader } from "./QuestionHeader";
@@ -38,6 +39,7 @@ import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
 import { useAskAbout } from "./explain/ask-state";
+import { useWorkCheck } from "./work/work-state";
 import { ExplainedProvider, useExplainedQuestion } from "./explain/explained";
 import { SendToTutor } from "./SendToTutor";
 import { RunProgress } from "./RunProgress";
@@ -49,6 +51,7 @@ import { useShortcuts } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
 import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
+import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
@@ -79,6 +82,20 @@ export function QuizShell(props: QuizShellProps) {
   const ask = useAskAbout(q?.id, props.onAsk);
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
+  const work = useWorkCheck({
+    questionId: q?.id,
+    attemptKey,
+    ws: q ? s.workspaces[q.id] : undefined,
+    missed: q?.subject === "math" && review?.isCorrect === false,
+    host: props.onCheckWork,
+  });
+  const typed = useTypedNote(q, (q && s.workspaces[q.id]?.answer) || null);
+  // the host's promise goes back to the button, which says it is working until the grade is in
+  const submit = (id: string, picked: string) =>
+    typed.send(id, picked, () => {
+      work.remember();
+      return props.onSubmit?.(id, picked);
+    });
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [checking, setChecking] = useState(false);
   const [calcOpen, setCalcOpen] = useState(false);
@@ -200,18 +217,14 @@ export function QuizShell(props: QuizShellProps) {
   });
   const { toggleHighlighter, toggleBookmark, togglePencil, openReference } = tools;
   const [moreOpen, setMoreOpen] = useState(false);
-  const hint = useHint(q, mode, review, props.onHint);
-  // the Hint button sits beside Submit in the bottom bar (founder, 2026-11-26)
-  const hintButton = hint && (
-    <BarButton
-      icon={<HintIcon state={hint.open ? "on" : "off"} />}
-      word="Hint"
-      flow="row"
-      aria-expanded={hint.open}
-      aria-controls="quiz-hint"
-      onClick={hint.toggle}
-    />
-  );
+  const hints = useHints({
+    q,
+    mode,
+    review,
+    opened: props.hintsOpen,
+    onHint: props.onHint,
+    onFail: () => setSaveNotice("That did not go through. Try again."),
+  });
   useEscape({
     active: s.pencilOn || s.highlighterOn || calcOpen,
     calculatorOpen: calcOpen,
@@ -248,7 +261,7 @@ export function QuizShell(props: QuizShellProps) {
       s.setPencilOn(true);
       s.setTool("eraser");
     },
-    undo: () => s.act({ type: "undo" }),
+    undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
     next: () => canNext && !checking && goNext(),
@@ -270,7 +283,10 @@ export function QuizShell(props: QuizShellProps) {
     submit: () => {
       if (!q || checking) return;
       const picked = s.workspaces[q.id]?.answer;
-      if (mode.grading === "instant" && !review) return picked && props.onSubmit?.(q.id, picked);
+      if (mode.grading === "instant" && !review) {
+        if (picked) void submit(q.id, picked);
+        return;
+      }
       if (canNext) goNext();
     },
     textSize: (step) => {
@@ -341,7 +357,7 @@ export function QuizShell(props: QuizShellProps) {
       canClear={!!ws?.ink.strokes.length}
       onTool={s.setTool}
       onPen={s.setPen}
-      onUndo={() => s.act({ type: "undo" })}
+      onUndo={s.pencil.undo}
       onRedo={() => s.act({ type: "redo" })}
       onClear={() => ws && s.act({ type: "inkOp", op: { kind: "clear", removed: ws.ink.strokes } })}
     />
@@ -356,8 +372,9 @@ export function QuizShell(props: QuizShellProps) {
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
+      finishLabel={props.finishLabel}
       onSubmitSection={() => props.onFinish?.()}
-      onSubmit={(picked) => props.onSubmit?.(q.id, picked)}
+      onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
     />
   );
@@ -466,7 +483,10 @@ export function QuizShell(props: QuizShellProps) {
                             <Explanation
                               q={q}
                               review={review}
+                              beside
                               ask={ask}
+                              work={work.check}
+                              twice={props.missedBefore}
                               after={props.explanationAfter}
                               footer={tutorAsk}
                               action={
@@ -500,7 +520,9 @@ export function QuizShell(props: QuizShellProps) {
                           }}
                           dockTop={12}
                         >
-                          <ExplainedProvider value={explanation}>{c}</ExplainedProvider>
+                          <ExplainedProvider value={explanation}>
+                            <HintsContext.Provider value={hints}>{c}</HintsContext.Provider>
+                          </ExplainedProvider>
                         </CalculatorFrame>
                       )}
                       passage={
@@ -545,7 +567,12 @@ export function QuizShell(props: QuizShellProps) {
                             explanationAside={explained}
                             explanationFooter={tutorAsk}
                             explanationAsk={ask}
+                            explanationWork={work.check}
+                            hints={hints?.open.length ? <HintCard hints={hints} /> : null}
+                            missedBefore={props.missedBefore}
                             explanationAfter={props.explanationAfter}
+                            typedNote={typed.note}
+                            onTyped={typed.heard}
                             onAnswer={answerWith}
                             onCross={(letter) =>
                               s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })
@@ -571,7 +598,6 @@ export function QuizShell(props: QuizShellProps) {
                         {toolTip}
                       </p>
                     )}
-                    {hint && <HintCard hint={hint} />}
                     {saveNotice && (
                       <p role="alert" className={styles.saveNotice}>
                         {saveNotice}
@@ -600,11 +626,12 @@ export function QuizShell(props: QuizShellProps) {
                       onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
                       centre={checking ? <span aria-hidden="true" /> : progress}
                       primary={
-                        hintButton ? (
-                          <>
-                            {hintButton}
+                        hints ? (
+                          // side by side: the bar spreads what stands on its own (founder, 2026-12-25)
+                          <div className={styles.barEnd}>
+                            <HintButton key={q.id} hints={hints} />
                             {primary}
-                          </>
+                          </div>
                         ) : (
                           primary
                         )

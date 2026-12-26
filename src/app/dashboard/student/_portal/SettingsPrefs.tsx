@@ -5,6 +5,7 @@
 // student stops moving the control). Notifications are saved, but nothing sends them yet.
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
+import { SkySwitch } from "@/components/shared/SkySwitch";
 import { setStillChosen } from "@/lib/painting/motion";
 import { Chevron, Group, Row, Seg, Slider, Toggle } from "./settingsControls";
 import type { PaneProps } from "./SettingsPanes";
@@ -15,16 +16,10 @@ export function Look({ dark, onDark }: PaneProps) {
   const s = useSettings();
   return (
     <>
-      <Group title="Theme">
-        <Seg
-          label="Theme"
-          value={dark ? "dark" : "light"}
-          options={[
-            { value: "light", label: "Light" },
-            { value: "dark", label: "Dark" },
-          ]}
-          onChange={(look) => onDark(look === "dark")}
-        />
+      <Group>
+        <Row name={dark ? "Dark" : "Light"}>
+          <SkySwitch dark={dark} onDark={onDark} />
+        </Row>
       </Group>
       <Group>
         <Row

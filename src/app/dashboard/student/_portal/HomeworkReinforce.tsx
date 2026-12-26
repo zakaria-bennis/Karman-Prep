@@ -17,7 +17,7 @@ export function HomeworkReinforce() {
           <li key={s.skillId}>
             <Link href={`/dashboard/student?page=library&skill=${encodeURIComponent(s.skillId)}`}>
               <span>{s.name}</span>
-              <b>{s.points} pts</b>
+              {s.points > 0 && <b>{s.points} pts</b>}
             </Link>
           </li>
         ))}

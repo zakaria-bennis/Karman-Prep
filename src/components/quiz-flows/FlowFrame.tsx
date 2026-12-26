@@ -3,6 +3,7 @@
 // result) stands on the quiz's live landscape, with the Library as the way back (StageFrame.tsx).
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Karman, type Feeling } from "@/components/portal/karman/Karman";
 import { Go } from "./FlowStage";
 import { StageFrame } from "./StageFrame";
 import type { ShellUser } from "./types";
@@ -17,7 +18,7 @@ export function FlowFrame({
   children,
   side,
 }: {
-  /** The student. The old painted shell showed their name, streak and menu; this frame needs none. */
+  /** The student. The old painted shell showed their name and menu; this frame needs none. */
   user: ShellUser;
   title?: string;
   children: ReactNode;
@@ -40,17 +41,26 @@ export function Message({
   action,
   back,
   busy = false,
+  feeling,
 }: {
   title: string;
   text: string;
   action?: Action;
   back?: { href: string; label: string };
   busy?: boolean;
+  /** Karman over the words, with this feeling. While he thinks, he is the sign that it is loading. */
+  feeling?: Feeling;
 }) {
   return (
-    <section className={f.message} aria-busy={busy} aria-live="polite">
+    <section
+      className={f.message}
+      data-karman={feeling ? true : undefined}
+      aria-busy={busy}
+      aria-live="polite"
+    >
+      {feeling && <Karman feeling={feeling} size={118} narrow={112} />}
       <h2>
-        {busy && !action && <Orb />}
+        {busy && !action && !feeling && <Orb />}
         {title}
       </h2>
       <p>{text}</p>

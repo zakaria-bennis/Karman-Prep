@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import MathText from "../../MathText";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import { useShellMotion } from "../motion";
-import type { AskAbout, AskHow, Trouble } from "./ask-state";
+import type { AskAbout, AskHow, AskTurn, Trouble } from "./ask-state";
 import { canRecord, soundOf, useVoice } from "./use-voice";
 import { VoiceLine } from "./VoiceLine";
 import styles from "./ask.module.css";
@@ -45,10 +45,40 @@ const TROUBLE: Record<Trouble, string> = {
 };
 const BLOCKED = "Karman can\u2019t hear you. Allow the microphone in your browser, then try again.";
 
+/** Always under the bar, so nobody takes the tutor for a person. */
+const AUTOMATED = "Answers here are automated, not from a person.";
+
 const LABEL: Record<AskHow, string> = {
   ask: "Ask about this question",
   back: "Say it in your own words",
 };
+
+/** Under the latest answer. Pressed, a person checks it (src/lib/question-ask/looks-wrong.ts). */
+function LooksWrong({ at, press }: { at: AskTurn["doubt"]; press: () => void }) {
+  if (at === "no") return null;
+  if (at === "sent")
+    return (
+      <p className={styles.sent} role="status">
+        Thank you. A person will check this answer.
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      className={styles.doubt}
+      aria-busy={at === "sending" || undefined}
+      onClick={press}
+    >
+      {at === "failed" ? "That did not go through. Try again." : "This looks wrong"}
+    </button>
+  );
+}
+
+/** What a person decided about an answer the student doubted. */
+const VERDICT = {
+  wrong: "You were right to question this answer. Karman got it wrong.",
+  right: "You said this answer looked wrong. A person checked it, and it is right.",
+} as const;
 
 /** A round button in the bar. `quiet` ones carry no color of their own. */
 function Round({
@@ -87,7 +117,17 @@ function Round({
 }
 const UP = <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />;
 
-export function AskBar({ about, missed = false }: { about: AskAbout; missed?: boolean }) {
+export function AskBar({
+  about,
+  missed = false,
+  stuck,
+}: {
+  about: AskAbout;
+  missed?: boolean;
+  /** After a second miss on the same idea the tutor speaks first (founder, 2026-12-23) and offers the
+   *  explanation's steps, by name where they have one. */
+  stuck?: readonly (string | null)[];
+}) {
   const [words, setWords] = useState("");
   const [how, setHow] = useState<AskHow>("ask");
   const { reduced } = useShellMotion();
@@ -135,6 +175,10 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
     if (about.gotIt) setHow("ask");
   }, [about.gotIt]);
 
+  // what a person decided about an answer they doubted is told here, once
+  const { shown } = about;
+  useEffect(() => shown(), [shown]);
+
   // what was just asked, and its answer, come into sight with the bar under them
   const count = about.turns.length;
   const seen = useRef(count);
@@ -164,6 +208,41 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
           : about.trouble && TROUBLE[about.trouble];
   return (
     <>
+      {!!stuck?.length && count === 0 && !about.asking && !spent && (
+        <div className={styles.stuck} role="group" aria-labelledby={`${id}-stuck`}>
+          <p id={`${id}-stuck`}>You missed the same idea twice. Which step is not clear?</p>
+          <div>
+            {stuck.map((name, i) => (
+              <button
+                key={i}
+                type="button"
+                className={styles.back}
+                onClick={() =>
+                  about.ask(
+                    `Step ${i + 1} is not clear to me${name ? `: ${name}` : ""}. Can you explain it another way?`
+                  )
+                }
+              >
+                {name ?? `Step ${i + 1}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {about.verdicts.map((v) => (
+        <div key={v.id} className={styles.talk} role="note">
+          <p className={styles.asked}>
+            <span className={styles.srOnly}>You asked: </span>
+            {v.asked}
+          </p>
+          <p>{VERDICT[v.karmanWas]}</p>
+          {v.words && (
+            <p>
+              <MathText text={raisePowers(v.words)} />
+            </p>
+          )}
+        </div>
+      ))}
       {(count > 0 || about.asking) && (
         <div className={styles.talk} role="log" aria-label="Questions about this question">
           {about.turns.map((t, i) => (
@@ -182,6 +261,9 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
               {t.from === "student" ? t.text : <Answer text={t.text} fresh={about.fresh === i} />}
             </motion.p>
           ))}
+          {about.doubt && !about.asking && about.turns[count - 1]?.from === "karman" && (
+            <LooksWrong at={about.turns[count - 1].doubt} press={() => about.doubt?.(count - 1)} />
+          )}
           {about.asking && (
             <p className={styles.waiting} role="status" aria-label="Karman is answering">
               <i />
@@ -301,6 +383,9 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
             )}
           </form>
         )}
+        {/* a student is told it is not a person before they type or speak (the AI provider's rule for
+            products used by minors; Claude Duet, 2026-12-24) */}
+        <p className={styles.note}>{AUTOMATED}</p>
       </div>
     </>
   );

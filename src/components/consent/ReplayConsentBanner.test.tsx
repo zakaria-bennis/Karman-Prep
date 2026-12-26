@@ -2,7 +2,7 @@
 // Where the cookie card asks (website sweep, 2026-12-09): the marketing pages ask; the portal screens and
 // the guided forms, where on a phone it sat over the visitor's Continue, never do.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const nav = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
@@ -12,6 +12,7 @@ import ReplayConsentBanner, { cardHiddenOn } from "./ReplayConsentBanner";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   nav.path = "/";
 });
 
@@ -69,5 +70,45 @@ describe("the cookie card", () => {
     nav.path = "/about";
     render(<ReplayConsentBanner show={false} />);
     expect(card()).toBeNull();
+  });
+});
+
+describe("the cookie card and the page's opening", () => {
+  /** A screen 800 tall, `scrolled` down a page this tall. */
+  const at = (scrolled: number, pageHeight = 4000) => {
+    vi.stubGlobal("innerHeight", 800);
+    vi.stubGlobal("scrollY", scrolled);
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(pageHeight);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("waits until the opening has been scrolled past, then stays", () => {
+    at(0);
+    render(<ReplayConsentBanner show />);
+    expect(card()).toBeNull();
+    at(200);
+    fireEvent.scroll(window);
+    expect(card()).toBeNull();
+    at(400);
+    fireEvent.scroll(window);
+    expect(card()).toHaveTextContent("Essentials only");
+    at(0);
+    fireEvent.scroll(window);
+    expect(card()).not.toBeNull();
+  });
+
+  it("asks when the answer arrives after the visitor has scrolled past and stopped", async () => {
+    nav.path = "/faq";
+    at(0);
+    const { rerender } = render(<ReplayConsentBanner show={false} />);
+    at(400);
+    rerender(<ReplayConsentBanner show />);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Allow all");
+  });
+
+  it("asks at once on a page too short to scroll", () => {
+    at(0, 900);
+    render(<ReplayConsentBanner show />);
+    expect(card()).not.toBeNull();
   });
 });

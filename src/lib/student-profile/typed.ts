@@ -17,6 +17,17 @@ export type TypedMistake =
   /** 0, 1 or 2 with no working: a stab */
   | "stab";
 
+/** Each in words, for whoever explains it. */
+export const MISTAKE_WORDS: Readonly<Record<TypedMistake, string>> = {
+  sign: "the sign is the other way round",
+  flipped: "the fraction is upside down",
+  double: "it is double the answer, or half of it",
+  "off-by-one": "it is one more or one less than the answer",
+  decimal: "a percent for a decimal, or the decimal point out of place",
+  rounded: "rounded too soon, or too far",
+  stab: "a quick guess",
+};
+
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
 
 /** `keys`: every answer that is right. `quick`: typed with no time to work it out. */

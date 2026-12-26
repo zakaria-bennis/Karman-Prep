@@ -200,9 +200,10 @@ describe("a run's coins kept unpaid when its multiplier could not be read", () =
     (
       row.result as { play: { coins: { unpaid: Record<string, unknown> } } }
     ).play.coins.unpaid.streakDay = DAY_N;
-    // a 3-day streak on day N (6 coins), with the 50 earned: 56 at x2.0
-    expect(await payUnpaidRunCoins(ME)).toBe(112);
-    expect(savedCoins().lines).toContainEqual({ label: "3-day streak", coins: 6 });
+    // the one streak: the Challenge kept the two days before those, so it is 5 days on day N (10
+    // coins), with the 50 earned: 60 at x2.0. The day after it adds nothing
+    expect(await payUnpaidRunCoins(ME)).toBe(120);
+    expect(savedCoins().lines).toContainEqual({ label: "5-day streak", coins: 10 });
     expect(savedCoins().unpaid).toBeUndefined();
   });
 });

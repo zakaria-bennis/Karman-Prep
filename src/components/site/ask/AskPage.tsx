@@ -56,7 +56,10 @@ export default function AskPage({
   topics,
   words,
   email,
+  person,
 }: {
+  /** The way to a person, under the questions: what it asks, the link's words, where it goes. */
+  person: { ask: string; link: string; href: string };
   headline: string;
   topics: Topic[];
   words: AskWords;
@@ -157,6 +160,9 @@ export default function AskPage({
           </li>
         ))}
       </ul>
+      <p className="fa-person">
+        {person.ask} <a href={person.href}>{person.link}</a>
+      </p>
       {/* without scripts nothing can be pressed, so every answer is simply there */}
       <noscript>
         <dl className="fa-plain">

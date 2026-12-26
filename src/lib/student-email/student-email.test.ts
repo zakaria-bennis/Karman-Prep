@@ -20,7 +20,7 @@ const task = (id: string, from: number, over: object = {}) => ({
   ...over,
 });
 /** A finished quiz that brought a skill to `to` on a day of January. */
-const moved = (skillId: string, n: number, to = 3) => ({
+const moved = (skillId: string, n: number, to = 4) => ({
   completed_at: `2027-01-${String(n).padStart(2, "0")}T18:00:00Z`,
   level: { skillId, from: to - 1, to },
   moves: null,
@@ -31,7 +31,7 @@ function portal(over: object = {}): PortalData {
     firstName: "Maya",
     testDate: "2027-03-06",
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
-    today: { dailyDone: false, challengeDone: true },
+    today: { dailyDone: false, challengeDone: true, kept: true },
     streak: 0,
     skills: {},
     student: { exams: [], days: 10, now: 0, testIn: null, log: [] },
@@ -71,7 +71,7 @@ describe("what the student's email says", () => {
     expect(studentEmail(portal({ unread: ["progress"] }), TUE)).toBe("unread");
     expect(studentEmail(portal(), "2027-01-10")).toBe("rest-day");
     expect(studentEmail(portal({ testDate: "2027-01-13" }), TUE)).toBe("sat");
-    const done = portal({ today: { dailyDone: true, challengeDone: true } });
+    const done = portal({ today: { dailyDone: true, challengeDone: true, kept: true } });
     done.homework!.work = [];
     expect(studentEmail(done, TUE)).toBe("nothing-left");
   });
@@ -85,7 +85,7 @@ describe("what the student's email says", () => {
   });
 
   it("praises only what really happened, and lately", () => {
-    const skills = { "Linear functions": { level: 3 }, "Circle theorems": { level: 3 } };
+    const skills = { "Linear functions": { level: 4 }, "Circle theorems": { level: 4 } };
     const win = (exams: object[], runs: ReturnType<typeof moved>[] = [], streak = 0) =>
       recentWin(
         { student: { exams, days: 10 }, streak, skills } as unknown as PortalData,
@@ -98,13 +98,13 @@ describe("what the student's email says", () => {
     expect(win([first, { day: 4, score: 1260 }])).toBeNull();
     expect(win([{ day: 9, score: 1260 }])).toBeNull();
     const lines = moved("m-linear-functions", 11);
-    expect(win([], [lines])).toBe("You brought Linear functions up to Proficient.");
+    expect(win([], [lines])).toBe("You brought Linear functions up to Platinum.");
     expect(win([], [lines, moved("m-circles", 12)])).toContain("2 skills");
     // too long ago, on the way up, or lost again since
     expect(win([], [moved("m-linear-functions", 8)])).toBeNull();
-    expect(win([], [moved("m-linear-functions", 12, 2)])).toBeNull();
+    expect(win([], [moved("m-linear-functions", 12, 3)])).toBeNull();
     expect(win([], [moved("m-slope-and-rate-of-change", 12)])).toBeNull();
-    expect(win([], [], 5)).toContain("5 days in a row");
+    expect(win([], [], 5)).toContain("5 day streak");
   });
 
   it("reads well, and keeps a name from breaking the page", () => {

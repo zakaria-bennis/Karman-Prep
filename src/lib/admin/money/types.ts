@@ -105,6 +105,8 @@ export interface PeriodView {
   plans: PlanRow[];
   refunds: { count: number; total: number; rate: number; recent: RefundLine[] };
   gross: number;
+  /** What the net revenue is made of ("0 new sales, 1 renewal"); null when there was none. */
+  madeOf: string | null;
   forecast: { monthlyNetNewMrr: number; in3Months: number; in6Months: number; in12Months: number };
   tutors: TutorRevenueRow[];
 }

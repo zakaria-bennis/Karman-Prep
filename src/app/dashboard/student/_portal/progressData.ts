@@ -3,7 +3,9 @@
 // (src/lib/portal/progress.ts) and carries its own day log (`log`); the made-up students below are
 // for the design page and work theirs out here.
 import { centralDay } from "@/lib/dates/test-day";
-import { addDays, dayStart } from "@/lib/dates/calendar-days";
+import { addDayKey, addDays, dayStart } from "@/lib/dates/calendar-days";
+import type { Mended } from "@/lib/exams/held";
+import { streaks } from "@/lib/student/streak";
 import type { RealSitting } from "./mistakeLogData";
 
 export const DAY = 86_400_000;
@@ -22,6 +24,8 @@ export type Exam = {
   math?: number;
   /** Its number in exam_forms (99 is the placement exam), when the exam was one of the forms. */
   form?: number;
+  /** A skill with an old mistake, every question on it right in this exam (lib/exams/held.ts). */
+  mended?: Mended;
 };
 export type Student = {
   label: string;
@@ -39,6 +43,8 @@ export type Student = {
   testIn: number | null;
   /** A student who has answered nothing yet. */
   blank?: boolean;
+  /** A real student's streak and their longest (src/lib/student/streak.ts), worked out on the server. */
+  streak?: { current: number; longest: number };
   /** A real student's own log of every day, from day 0 to today. */
   log?: readonly DayLog[];
   /** A real student's sittings for the Mistake Log, newest first. */
@@ -219,7 +225,7 @@ export type DayLog = {
    *  day measured the way today so far is, so today can be set beside "this time last week". A real
    *  student's log only. */
   byNow?: number;
-  /** A day counts toward the streak only if the Daily 10 was done. */
+  /** The Daily 10 was finished that day. */
   daily10: boolean;
   /** Which full-length exam was taken that day, counted from 1; 0 for none. */
   exam: number;
@@ -236,7 +242,7 @@ export type DayLog = {
   sets: number;
   fives: number;
   challenge: boolean;
-  /** How many of the 72 skills were Proficient at the end of the day (a real student's log). */
+  /** How many of the 72 skills were Platinum at the end of the day (a real student's log). */
   proficient?: number;
 };
 
@@ -285,11 +291,11 @@ export function activity(student: Student): DayLog[] {
   return logs;
 }
 
-/** How many skills were Proficient by a given day (stand-in), out of 72. */
+/** How many skills were Platinum by a given day (stand-in), out of 72. */
 export const SKILLS = 72;
 const proficientBy = (day: number) => Math.min(SKILLS, Math.floor(Math.max(0, day) * 0.4));
 
-/** How many skills were Proficient at the end of a day: from the log when it says, else stand-in. */
+/** How many skills were Platinum at the end of a day: from the log when it says, else stand-in. */
 export const proficientOn = (logs: readonly DayLog[], day: number) =>
   day < 0
     ? logs[0]?.proficient !== undefined
@@ -312,14 +318,14 @@ export function sumOver(logs: DayLog[], from: number, to: number) {
   };
 }
 
-/** Days in a row, ending today (or yesterday, if today's Daily 10 is not done yet), with the Daily 10. */
-export function streak(logs: DayLog[]): number {
-  let at = logs.length - 1;
-  if (at >= 0 && !logs[at].daily10) at--;
-  let n = 0;
-  while (at >= 0 && logs[at].daily10) {
-    n++;
-    at--;
-  }
-  return n;
+/** The streak now and the longest: a real student's as the server counted it; a made-up one's from the
+ *  days of their log with a finished task, by the same rule. */
+export function streakOf(student: Student, logs: readonly DayLog[]) {
+  if (student.streak) return student.streak;
+  const key = (day: number) => addDayKey(student.today ?? centralDay(), day - student.days);
+  const done = logs.filter((l) => l.daily10 || l.challenge || l.sets > 0 || l.exam > 0);
+  return streaks(
+    done.map((l) => key(l.day)),
+    key(student.days)
+  );
 }

@@ -1,0 +1,107 @@
+/* The sweep of light through a skill's pill, and the double arrow it leaves (WaySweep.tsx). --up and --down
+   are the pill's own (skillPill.module.css). */
+.sweep,
+.rank {
+  --c: var(--up);
+  --front: color-mix(in srgb, var(--up) 78%, #04351b);
+  --slow: 1;
+}
+
+.sweep[data-way="down"],
+.rank[data-way="down"] {
+  --c: var(--down);
+  --front: color-mix(in srgb, var(--down) 84%, #3d0606);
+  --slow: 1.35;
+  transform: scaleY(-1);
+}
+
+:global([data-kp-mode="dark"]) :is(.sweep, .rank) {
+  --front: color-mix(in srgb, var(--up) 40%, #fff);
+}
+
+:global([data-kp-mode="dark"]) :is(.sweep, .rank)[data-way="down"] {
+  --front: color-mix(in srgb, var(--down) 52%, #fff);
+}
+
+.sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+/* a band: a bright front edge that points the way, its light fading out behind it */
+.sweep i {
+  position: absolute;
+  top: 0;
+  left: -6%;
+  width: 112%;
+  height: 62px;
+  background: linear-gradient(to bottom, var(--front), var(--c) 16%, transparent 88%);
+  clip-path: polygon(0 44%, 50% 0, 100% 44%, 100% 100%, 50% 56%, 0 100%);
+  opacity: 0;
+  animation: sweep calc(0.72s * var(--slow)) cubic-bezier(0.4, 0.1, 0.5, 1) both;
+}
+
+.sweep i:nth-child(2) {
+  animation-delay: calc(0.13s * var(--slow));
+}
+
+.sweep i:nth-child(3) {
+  animation-delay: calc(0.26s * var(--slow));
+}
+
+@keyframes sweep {
+  0% {
+    opacity: 0;
+    transform: translateY(84px);
+  }
+
+  30% {
+    opacity: 0.62;
+  }
+
+  70% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
+.rank {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.rank path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: rank 0.55s cubic-bezier(0.16, 1, 0.3, 1) calc(0.59s * var(--slow)) backwards;
+}
+
+.rank path:first-child {
+  stroke: var(--front);
+  animation-delay: calc(0.5s * var(--slow));
+}
+
+@keyframes rank {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep i,
+  .rank path {
+    animation: none;
+  }
+}

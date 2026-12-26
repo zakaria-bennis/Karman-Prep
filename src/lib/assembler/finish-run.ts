@@ -6,14 +6,15 @@
 import "server-only";
 import { applyMeasured, applyQuizSkill, effective, NOT_STARTED } from "@/lib/levels/rules";
 import { loadStoredLevels } from "@/lib/levels/server";
-import { streakDays } from "@/lib/daily-ten/day";
+import { keptDaysRead } from "@/lib/student/kept-days";
+import { streaks } from "@/lib/student/streak";
 import { planPlay } from "@/lib/play/server/plan-play";
 import { playOver } from "@/lib/play/server/play-runs";
 import { creditOf } from "@/lib/subskills/map";
 import { recordDiagnosticResult } from "./diagnostic-record";
 import { applyPlan, claimFinish, completeFinish, type FinishPlan } from "./finish-claim";
 import type { Section } from "./forms";
-import { dailyTenDaysRead, getOwnedRun, tokensForRun } from "./run-store";
+import { getOwnedRun, tokensForRun } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { buildView, isSectionDone, sectionQuestionIds, summarise } from "./run-view";
 import { diagnosticSectionScore, predictedTotal, sectionScore } from "./score";
@@ -160,10 +161,10 @@ async function planFinish(
     result.predicted = { reading, math, total: predictedTotal({ reading, math }) };
   }
   if (run.kind === "daily-ten") {
-    const days = await dailyTenDaysRead(run.studentId);
+    const days = await keptDaysRead(run.studentId);
     const day = run.scope ?? run.runKey.replace("daily-ten:", "");
     // unread: no streak now (the ending shows none); its coins wait unpaid (play/server/unpaid-coins.ts)
-    if (days) result.streak = streakDays([...days, day], day);
+    if (days) result.streak = streaks([...days, day], day).current;
   }
   // a portal run (or a Daily 10): the 72 skills' levels, the coins, the endless run's best
   const played = run.form.play ? await planPlay(run, responses, result) : undefined;

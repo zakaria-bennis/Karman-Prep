@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+// The AI page as he presses it: a switch that was refused goes back, a part that cannot run never says it is
+// on, and "Karman was wrong" says what is missing.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+const m = vi.hoisted(() => ({
+  switchAi: vi.fn(),
+  settle: vi.fn(),
+  refresh: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) }));
+vi.mock("./actions", () => ({ switchAi: m.switchAi, doubtedQuestion: vi.fn() }));
+vi.mock("../today-actions", () => ({ settleNeed: m.settle }));
+vi.mock("../bank/QuestionHere", () => ({ default: () => <p>The bank question</p> }));
+import { sampleAi } from "@/app/dev/admin-ai/sample";
+import AiPage from "./AiPage";
+
+const open = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const seg = (part: string) => screen.getByRole("radiogroup", { name: `Who has ${part}` });
+beforeEach(() => vi.clearAllMocks());
+
+describe("the switches", () => {
+  it("sends what he chose, and keeps it", async () => {
+    m.switchAi.mockResolvedValue({ ok: true });
+    render(<AiPage data={sampleAi()} />);
+    open(/^Ask about this question/);
+    fireEvent.click(within(seg("Ask about this question")).getByRole("radio", { name: "Only me" }));
+    expect(m.switchAi).toHaveBeenCalledWith({ part: "tutor", who: "staff" });
+    await waitFor(() =>
+      expect(
+        within(seg("Ask about this question")).getByRole("radio", { checked: true })
+      ).toHaveTextContent("Only me")
+    );
+  });
+
+  it("goes back to what is true when it was refused, and says so", async () => {
+    m.switchAi.mockResolvedValue({ ok: false, error: "Only admins can do this." });
+    render(<AiPage data={sampleAi()} />);
+    open(/^Ask about this question/);
+    fireEvent.click(within(seg("Ask about this question")).getByRole("radio", { name: "Off" }));
+    expect(await screen.findByText("Only admins can do this.")).toBeInTheDocument();
+    expect(
+      within(seg("Ask about this question")).getByRole("radio", { checked: true })
+    ).toHaveTextContent("Everyone");
+  });
+
+  it("says a part has no key in place of who has it, and shows no switch it could not read", () => {
+    const { unmount } = render(<AiPage data={sampleAi()} />);
+    expect(screen.getByRole("button", { name: /^Talking to Karman/ })).toHaveTextContent("No key");
+    unmount();
+    render(<AiPage data={sampleAi("failed")} />);
+    expect(screen.getByText(/The switches didn.t load/)).toBeInTheDocument();
+    expect(screen.queryByText("Off")).toBeNull();
+  });
+});
+
+describe("an answer marked wrong", () => {
+  it("shows what went wrong and stays, then leaves once it is decided", async () => {
+    m.settle.mockResolvedValueOnce({ ok: false, error: "Say what is right first." });
+    render(<AiPage data={sampleAi()} />);
+    open(/^Circle equations/);
+    fireEvent.click(screen.getByRole("button", { name: "Karman was wrong" }));
+    expect(await screen.findByText("Say what is right first.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("What is right"), { target: { value: "It is 6." } });
+    m.settle.mockResolvedValueOnce({ ok: true });
+    fireEvent.click(screen.getByRole("button", { name: "Karman was wrong" }));
+    await waitFor(() => expect(m.refresh).toHaveBeenCalled(), { timeout: 3000 });
+    expect(m.settle.mock.lastCall?.[0].how).toMatchObject({
+      do: "answer",
+      karmanWas: "wrong",
+      words: "It is 6.",
+    });
+    expect(screen.queryByRole("button", { name: /^Circle equations/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Boundaries/ })).toBeInTheDocument();
+  });
+});

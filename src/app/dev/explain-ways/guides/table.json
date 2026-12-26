@@ -1,0 +1,179 @@
+{
+  "name": "Table",
+  "title": "Audio guides",
+  "subject": "reading",
+  "skill": "rw-reading-tables",
+  "text": "Which choice most effectively uses data from the table to complete the example?",
+  "extra": {
+    "passage": "To learn whether an audio guide changes how people move through a museum, researcher Tomas Reyle timed visitors in four galleries, first without the guide and then with it. He concluded that the guide made the biggest difference in the galleries where visitors had been spending the least time. For example, ______",
+    "figure_kind": "table",
+    "figure_table_data": {
+      "header_row": ["Gallery", "Average minutes without guide", "Average minutes with guide"],
+      "rows": [
+        ["Armor", "17", "18"],
+        ["Coins", "2", "9"],
+        ["Maps", "4", "10"],
+        ["Portraits", "14", "15"]
+      ]
+    },
+    "passage_intro": null
+  },
+  "choices": [
+    "visitors with the guide spent an average of 18 minutes in the armor gallery, more than in any other gallery.",
+    "visitors spent an average of 4 minutes in the map gallery without the guide but 15 minutes in the portrait gallery with it.",
+    "the average visit rose from 4 to 14 minutes in the map gallery but only from 14 to 15 minutes in the portrait gallery.",
+    "the average visit rose from 2 to 9 minutes in the coin gallery but only from 14 to 15 minutes in the portrait gallery."
+  ],
+  "correct": "D",
+  "picked": "A",
+  "guide": {
+    "v": 2,
+    "parts": {
+      "claim": {
+        "in": "text",
+        "words": "the biggest difference in the galleries where visitors had been spending the least time"
+      },
+      "b1": {
+        "in": "B",
+        "words": "in the map gallery without the guide"
+      },
+      "b2": {
+        "in": "B",
+        "words": "in the portrait gallery with it"
+      },
+      "c1": {
+        "in": "C",
+        "words": "to 14 minutes"
+      },
+      "c2": {
+        "in": "C",
+        "words": "from 14 to 15 minutes in the portrait gallery"
+      },
+      "d1": {
+        "in": "D",
+        "words": "from 2 to 9 minutes in the coin gallery"
+      },
+      "d2": {
+        "in": "D",
+        "words": "from 14 to 15 minutes in the portrait gallery"
+      },
+      "cell02": {
+        "row": "Armor",
+        "column": "Average minutes with guide",
+        "value": "18"
+      },
+      "cell21": {
+        "row": "Maps",
+        "column": "Average minutes without guide",
+        "value": "4"
+      },
+      "cell32": {
+        "row": "Portraits",
+        "column": "Average minutes with guide",
+        "value": "15"
+      },
+      "cell22": {
+        "row": "Maps",
+        "column": "Average minutes with guide",
+        "value": "10"
+      },
+      "cell31": {
+        "row": "Portraits",
+        "column": "Average minutes without guide",
+        "value": "14"
+      },
+      "cell11": {
+        "row": "Coins",
+        "column": "Average minutes without guide",
+        "value": "2"
+      },
+      "cell12": {
+        "row": "Coins",
+        "column": "Average minutes with guide",
+        "value": "9"
+      }
+    },
+    "wrong": [
+      {
+        "answer": "A",
+        "say": "The armor gallery does have the longest average visit with the guide. The conclusion is about how much the guide {1:changed} visits, and choice A never gives the time without the guide.",
+        "tint": {
+          "claim": 1,
+          "cell02": "good"
+        }
+      },
+      {
+        "answer": "B",
+        "say": "Choice B compares one gallery without the guide to a different gallery with the guide. The two numbers do not show how much the guide {1:changed} visits to either gallery.",
+        "tint": {
+          "claim": 1,
+          "b1": "no",
+          "b2": "no",
+          "cell21": "good",
+          "cell32": "good"
+        }
+      },
+      {
+        "answer": "C",
+        "say": "Choice C misreads the table. The average visit to the map gallery rose from 4 to 10 minutes, not from 4 to 14 minutes.",
+        "tint": {
+          "claim": 1,
+          "c1": "no",
+          "c2": 2,
+          "cell21": "good",
+          "cell22": "good",
+          "cell31": 2,
+          "cell32": 2
+        }
+      }
+    ],
+    "steps": [
+      {
+        "lead": "Find what the example has to show",
+        "say": "The conclusion says that the guide made {1:the biggest difference where visits had been shortest}. The example has to show a big change in a short visit, compared with a small change in a long visit.",
+        "tint": {
+          "claim": 1
+        }
+      },
+      {
+        "lead": "Find both changes in the table",
+        "say": "Without the guide, visits were shortest in {1:the coin gallery}, where the average rose by 7 minutes, from 2 to 9. Visits to {2:the portrait gallery} were already long, and the average rose by only 1 minute, from 14 to 15.",
+        "tint": {
+          "claim": 1,
+          "cell11": 1,
+          "cell12": 1,
+          "cell31": 2,
+          "cell32": 2
+        }
+      },
+      {
+        "lead": "Rule out choices that do not show one gallery's change",
+        "say": "Choice A gives only the time with the guide. Choice B compares two different galleries. Neither choice shows how the guide changed visits to one gallery, so both are out.",
+        "out": ["A", "B"],
+        "tint": {
+          "claim": 1,
+          "b1": "no",
+          "b2": "no"
+        }
+      },
+      {
+        "lead": "Check the numbers in the choices that are left",
+        "say": "The table gives 10 minutes for the map gallery with the guide, not 14, so choice C is out. In choice D, the numbers for {1:the coin gallery} and {2:the portrait gallery} both match the table.",
+        "out": ["A", "B", "C"],
+        "tint": {
+          "claim": 1,
+          "c1": "no",
+          "c2": 2,
+          "d1": 1,
+          "d2": 2,
+          "cell11": 1,
+          "cell12": 1,
+          "cell31": 2,
+          "cell32": 2,
+          "cell22": "good"
+        }
+      }
+    ],
+    "next": "Decide what the numbers have to show before you look at the table. Then rule out choices that show something else, and check the numbers only in the choices that are left."
+  }
+}

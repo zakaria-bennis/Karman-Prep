@@ -8,6 +8,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // with its toolbars and a bookmarks bar, a phone and an iPad upright. The start page is checked at the
 // same six sizes. The seeded questions are invented (scripts/dev/seed-practice-math.ts).
 //
+// The next step is one big button, at the foot of the screen on a phone and in the answers' pane on a
+// computer (founder, 2026-12-23): at every size it is there before anything is scrolled.
+//
 // "Reached" means what a person can do: scroll with the wheel until the control is on screen, and
 // the control is then what is under the pointer at its middle. Pictures go to end-screens/ (the
 // `end-screens` artifact of the E2E workflow).
@@ -52,7 +55,7 @@ async function toStartPage(page: Page) {
   await page.goto("/dashboard/student?page=library&night=0");
   // each press waits at most 30 s (a cold dev server may still be building the next screen)
   const WAY = { timeout: 30_000 };
-  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click(WAY);
+  await page.locator("[data-ready]").getByRole("button", { name: "Full library, Math" }).click(WAY);
   await page.getByRole("button", { name: "Practice", exact: true }).click(WAY);
   await page
     .getByRole("button", { name: /^Endless/ })
@@ -247,7 +250,11 @@ test("an ending's every control can be reached, on four laptops, an iPad and a p
       QUICK
     );
     expect(position, `${size.name}: the ending's frame stays fixed`).toBe("fixed");
-    const { count, missed } = await unreachable(page, page.locator("[data-activity]").first());
+    const whole = page.locator(".kp-shell").filter({ has: page.locator("[data-activity]") });
+    const go = await whole.getByRole("navigation", { name: "Next" }).boundingBox(QUICK);
+    expect(go!.y, `${size.name}: the next step is on screen`).toBeGreaterThan(0);
+    expect(go!.y + go!.height, `${size.name}: all of it`).toBeLessThanOrEqual(size.height);
+    const { count, missed } = await unreachable(page, whole.first());
     expect(count, `${size.name}: the ending has its buttons`).toBeGreaterThan(1);
     // and the foot of the ending: nothing below it is cut off
     await page.mouse.wheel(0, 5000);
