@@ -4,7 +4,7 @@
 // <day> is 0 (dark mode) to 1 (light mode). A width under 600 draws the phone version. Give several moments
 // in one call: the place loads once. A place with a film shows it at that same second. PLACE_TRIPOD=1 holds the camera still, to see what else moves. PW_CHROME: a Chrome to use in place of Playwright's own.
 import { createServer } from "node:http";
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { build } from "esbuild";
 import { chromium } from "playwright";
@@ -30,11 +30,11 @@ const seeker = {
     b.onLoad({ filter: /places\/loop\.ts$/ }, () => ({
       loader: "ts",
       resolveDir: process.cwd(),
-      contents: `import { LinearFilter, NoColorSpace, Texture } from "three";
+      contents: `import { LinearFilter, NoColorSpace, CanvasTexture } from "three";
         export class WaterLoop {
-          maps; mix = 0; shown = 0; asked = false; v = document.createElement("video");
+          maps; mix = 0; shown = 0; asked = false; v = document.createElement("video"); c = document.createElement("canvas");
           constructor(private src: string, private seconds: number) {
-            const t = new Texture(this.v as never);
+            const t = new CanvasTexture(this.c);
             Object.assign(t, { colorSpace: NoColorSpace, flipY: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter });
             this.maps = [t, t];
             ((window as any).films ??= []).push(this);
@@ -47,6 +47,8 @@ const seeker = {
             if (v.readyState < 2) return; // no film there: the still stays
             const to = (t % this.seconds) + 0.01;
             if (Math.abs(v.currentTime - to) > 1e-3) await new Promise((ok) => ((v.onseeked = ok), (v.currentTime = to)));
+            if (this.c.width !== v.videoWidth) Object.assign(this.c, { width: v.videoWidth, height: v.videoHeight }), this.maps[0].dispose();
+            this.c.getContext("2d")!.drawImage(v, 0, 0);
             this.maps[0].needsUpdate = true;
             this.shown = 1;
           }
@@ -77,8 +79,18 @@ const server = createServer((req, res) => {
   }
   const file = join("public", path);
   if (path.startsWith("/places/") && !path.includes("..") && existsSync(file)) {
-    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
-    return createReadStream(file).pipe(res);
+    const type = TYPES[extname(file)] ?? "application/octet-stream";
+    const { size: long } = statSync(file); // in pieces, or a film cannot be wound to a second
+    const from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? "")?.[1] ?? -1);
+    if (from < 0) res.writeHead(200, { "content-type": type, "accept-ranges": "bytes" });
+    else
+      res.writeHead(206, {
+        "content-type": type,
+        "accept-ranges": "bytes",
+        "content-length": long - from,
+        "content-range": `bytes ${from}-${long - 1}/${long}`,
+      });
+    return createReadStream(file, { start: Math.max(from, 0) }).pipe(res);
   }
   if (path !== "/") return res.writeHead(404).end();
   res.writeHead(200, { "content-type": "text/html" });

@@ -27,7 +27,7 @@ vec3 steam(vec2 at, float day) {
 vec3 coloured(vec3 f, float day) {
   if (day > .5) return mix(vec3(.17, .22, .30), vec3(1.42, 1.35, 1.24), pow(f.y, 1.25));
   float hot = f.z * f.z;
-  return vec3(.034, .038, .055) + vec3(.075, .070, .086) * f.y + vec3(1., .17, .018) * hot * 2.4;
+  return vec3(.036, .036, .046) + vec3(.070, .062, .070) * f.y + vec3(1., .205, .025) * hot * 2.3;
 }
 vec3 steamed(vec3 light, vec2 at) {
   vec3 a = light, b = light;
@@ -43,7 +43,7 @@ vec2 stir(vec2 at, float far) {
   vec2 p = d.xy / max(-d.z, .002) * uEye;
   float heave = sin(uTime * .72 - p.y * .10 + p.x * .02 + noise(p / 90.) * 7.) * smoothstep(420., 120., far);
   vec2 by = vec2(0., heave * .0011) * mask(at + vec2(0., .006)) * mask(at - vec2(0., .006));
-  return at + by + ripple(at, 9., .0052);
+  return at + by + ripple(at, 7., .0026);
 }
 // A point on the skyline is part land, part sky, but the sailing sky stops there in hard steps. So the picture's own soft edge
 // comes back, with what the clouds have changed since behind the part of it that is sky
@@ -101,9 +101,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float crust = noise(vec2(on.x * .11, on.z * .055 + uTime * .0105)) * .6 + noise(vec2(on.x * .27 + .3, on.z * .13 + uTime * .021)) * .4;
     light *= 1. + hot * (smoothstep(.32, .62, crust) - .62) * .62;
     if (water > .01) light = mix(light, sea(light, at, water), water);
-    light = mix(light, lifted(light, .028), uLight * (1. - water));
+    light = mix(light, lifted(light, .012), uLight * (1. - water));
     light = airlight(light, dir, min(far, 9000.), mix(60000., 52000., uLight), mix(vec3(.085, .080, .105), vec3(.40, .50, .62), uLight));
   }
+  // the last light after sunset is rose here, under a violet cloud
+  light *= mix(vec3(1.04, .95, 1.05), vec3(1.), uLight);
   return steamed(light, at);
 }
 `;
