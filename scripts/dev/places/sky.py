@@ -135,7 +135,7 @@ def main():
         force = own_hp / theirs
 
     # the strip: from a little before the picture's left edge on, away from the sun
-    high, low = up[~land].max() + 1, max(up[~land].min() - 1, -3)
+    high, low = up[~land].max() + 1, max(up[~land].min() - 1, -6)
     per = min(sky.shape[1] / 360, 4096 / o.span)  # no wider than a phone can hold
     size = (int(round(o.span * per)), int(round((high - low) * per)))
     left, wide = right.min() - 2, right.max() - right.min() + 4

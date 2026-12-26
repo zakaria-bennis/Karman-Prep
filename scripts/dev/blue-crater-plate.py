@@ -1,4 +1,4 @@
-"""Packs the two pictures of the blue crater (places/plate.py), told where its lake lies, and without the hills more than forty
+"""Packs the two pictures of the blue crater (places/plate.py), told where its lake lies, and without the hills more than thirty
 kilometres off: they stand paler than the haze can tell, so the sky above them comes down to the nearer ones.
 
     python scripts/dev/blue-crater-plate.py <folder with day.exr and night.exr>
@@ -13,13 +13,13 @@ import tempfile
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import binary_opening, gaussian_filter, gaussian_filter1d
+from scipy.ndimage import binary_dilation, binary_opening, gaussian_filter, gaussian_filter1d
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "places")
 sys.path.insert(0, HERE)
 import camera  # noqa: E402
 
-EYE, PITCH, HALF, FARTHEST = 224.37, -8.5, 33, 40000
+EYE, PITCH, HALF, FARTHEST = 224.37, -8.5, 33, 30000
 plain = camera.read
 
 
@@ -35,6 +35,13 @@ def read(path):
     calm = gaussian_filter1d(gaussian_filter1d(c[low - 20 : high], 14, axis=1), 2, axis=0)[20:]
     c[low:high] = np.where(faint[low:high, :, None], calm, c[low:high])
     where = np.where(faint[..., None], 0, where)
+    # a dot on the far ridge is part land, part sky, and the haze laid on it live would make a pale line: each gets one of the two
+    away = np.linalg.norm(where, axis=-1)
+    first = np.where((away > 1e-3).any(0), (away > 1e-3).argmax(0), 0)
+    for x in np.flatnonzero((first > 8) & (away[first, np.arange(c.shape[1])] > 5000)):
+        c[first[x] : first[x] + 3, x] = c[first[x] + 3, x]
+    beside = binary_dilation(away > 5000, iterations=3) & (away < 1e-3)
+    c = np.where(beside[..., None], np.roll(c, 7, 0), c)
     return c, where, land
 
 
