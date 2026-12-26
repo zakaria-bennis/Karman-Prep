@@ -84,7 +84,8 @@ def building():
         if i % 12 == 0:
             box((0.62, 0.62, 1.15), (0, 0, 4.42), pale, e, 0.03)
             box((0.74, 0.74, 0.12), (0, 0, 5.02), pale, e, 0.02)
-            ball(0.24, (0, 0, 5.32), gold, e)
+            # Blender's own ball numbers its corners anew each time, and both hours must light the very same mesh
+            turned([(max(0.24 * math.sin(math.pi * k / 14), 0.0005), -0.24 * math.cos(math.pi * k / 14)) for k in range(15)], (0, 0, 5.32), gold, e, 28)
         else:
             o = bpy.data.objects.new("baluster", one.data)
             bpy.context.scene.collection.objects.link(o)
