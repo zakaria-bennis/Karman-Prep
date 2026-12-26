@@ -292,7 +292,7 @@ export function runFolders(
       if (still) {
         f.open.jump(open ? 1 : 0);
         draw(f);
-        if (open) f.list.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160 });
+        if (open) f.list.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160 });
       } else f.open.set(open ? 1 : 0, open ? 0.62 : 0.5);
       if (!open) hold();
       if (follow?.f !== f) follow = null;
