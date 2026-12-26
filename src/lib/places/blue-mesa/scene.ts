@@ -8,8 +8,15 @@ const shader = /* glsl */ `
 ${DESERT}
 const float START = 720.; // metres the clouds have gone when the page opens
 vec2 stir(vec2 at, float far) { return at; }
+// the bright air low over the plain, as each light has it: land and sky both end in it, so no line is drawn between them
+vec3 lowAir(vec2 at) {
+  vec3 day = texture(uSkyDay, vec2(at.x, .165)).rgb, dusk = texture(uSkyNight, vec2(at.x, .165)).rgb;
+  return mix(dusk * dusk * uTopNight * vec3(.92, .88, .90), day * day * uTopDay * vec3(1.06, 1.05, 1.02), uLight);
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, near = exact(at, share);
+  vec3 low = lowAir(at);
+  if (share < .75) light = mix(light, low, .80 * exp(-max(dir.z, 0.) * 75.));
   if (share <= 0.) return light;
   vec3 own = light;
   float reach = smoothFar(at);
@@ -20,13 +27,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= mix(vec3(1.), mix(vec3(1.12), vec3(.54, .575, .635), cloud), uLight);
   // the last sun is weak and low: what the clouds take from the land in the evening is soft, and only a little
   light *= 1. + (1. - uLight) * (.13 - .36 * cloud);
-  vec2 low = ground(dir, reach, 0.);
-  float veil = running(vec2(low.x * windward(), low.y), reach) * mask(at) * smoothstep(60., 140., reach) * smoothstep(1500., 700., reach);
+  vec2 floor_ = ground(dir, reach, 0.);
+  float veil = running(vec2(floor_.x * windward(), floor_.y), reach) * mask(at) * smoothstep(60., 140., reach) * smoothstep(1500., 700., reach);
   light = drifting(light, veil * mix(.9, 1.3, uLight));
   // the page's camera makes much of pale lilac: under the sun the clay is a little grayer than that
   light = mix(light, dot(light, vec3(.3, .5, .2)) * vec3(1.04, 1., .95), .15 * uLight);
   vec3 glow = mix(vec3(.150, .140, .165), vec3(.47, .50, .56), uLight);
   light = airlight(light, dir, reach, mix(80000., 130000., uLight), glow);
+  light = mix(light, low, .80 * smoothstep(3500., 32000., reach));
   return mix(own, light, share);
 }
 `;
