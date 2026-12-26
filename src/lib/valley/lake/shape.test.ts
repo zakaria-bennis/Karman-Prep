@@ -1,0 +1,68 @@
+import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
+import { beforeAll, describe, expect, it } from "vitest";
+import { gridHeights, heightAt, look, type Heights } from "../land";
+import { LEVEL } from "../shader";
+import { WORD_AT, breakOff, footOfWord, makeIce, spotAt, type Ice, type Spot } from "./shape";
+// The lake is worked out from the valley's own land, for each place a page's footer may lie: below the resting
+// place (every page but home) and below the end of the home page's flight.
+
+const PLACES = [
+  ["every page but home", 0],
+  ["home", 0.9],
+] as const;
+
+let heights: Heights;
+beforeAll(() => {
+  heights = gridHeights(new Uint8Array(inflateSync(readFileSync("public/valley/height.bin"))));
+});
+
+for (const [name, p] of PLACES)
+  describe(`the lake under ${name}`, () => {
+    let spot: Spot;
+    let ice: Ice;
+    beforeAll(async () => {
+      spot = spotAt(look(heights, p, 0, [0, 0]).eye[1]);
+      ice = await makeIce(heights, spot, 384, () => {});
+    });
+    const wet = (x: number, z: number) => heightAt(heights, x, -z) < LEVEL && ice.at(x, z) < 0;
+
+    it("keeps open water under the whole word", () => {
+      for (let x = -1.6; x <= 1.6; x += 0.1)
+        for (const z of [-0.25, 0, 0.25]) expect(wet(spot.x + x, spot.z - WORD_AT + z)).toBe(true);
+    });
+
+    it("freezes along both banks and nowhere in the middle", () => {
+      let banks = 0;
+      for (let d = 3.5; d < 12; d += 0.25) {
+        const z = spot.z - d;
+        /* from the middle outward, each way: open water first, and ice before the land */
+        for (const way of [-1, 1]) {
+          expect(wet(spot.x, z)).toBe(true);
+          let x = spot.x;
+          while (Math.abs(x - spot.x) < 7 && wet(x, z)) x += way * 0.03;
+          if (heightAt(heights, x, -z) < LEVEL) banks++;
+        }
+      }
+      expect(banks).toBeGreaterThan(50);
+    });
+
+    it("breaks small pieces off, all of them afloat, apart from each other and clear of the word", () => {
+      const pieces = breakOff(ice, heights, spot, 90);
+      expect(pieces.length).toBe(90);
+      pieces.forEach((a, i) => {
+        expect(wet(a.x, a.z)).toBe(true);
+        expect(a.r).toBeLessThan(0.13);
+        const inWord = Math.abs(a.z - (spot.z - WORD_AT)) < 0.2 && Math.abs(a.x - spot.x) < 1.6;
+        expect(inWord).toBe(false);
+        for (const b of pieces.slice(i + 1))
+          expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(a.r + b.r);
+      });
+    });
+  });
+
+it("knows where the word's foot stands on the screen", () => {
+  // measured on the drawn pages, 1440x900 and 390x844 (2026-12-24)
+  expect(footOfWord(44)).toBeCloseTo(0.743, 2);
+  expect(footOfWord(58)).toBeCloseTo(0.677, 2);
+});

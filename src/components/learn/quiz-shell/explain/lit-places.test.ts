@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { rangesOf, slideTo, viewOf } from "./lit-places";
+import { rangesOf, saysValue, slideTo, viewOf } from "./lit-places";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -70,6 +70,15 @@ describe("a table too wide for the page", () => {
     slideTo([cells[1], cells[2]], false);
     expect(frame.scrollBy).not.toHaveBeenCalled();
   });
+});
+
+it("knows which numbers of a table a step says", () => {
+  expect(saysValue("It fell to {1:1,670} hours.", "1,670")).toBe(true);
+  expect(saysValue("It fell to {1:\\(1670\\)} hours.", "1,670")).toBe(true);
+  expect(saysValue("It rose by {2:$50} in all.", "$50")).toBe(true);
+  expect(saysValue("It changed by {2:\u2212514}.", "-514")).toBe(true);
+  expect(saysValue("It was {1:50} and then 3.5.", "5")).toBe(false);
+  expect(saysValue("The film was made late.", "Yes")).toBe(false);
 });
 
 it("lights the mark a choice ends on where the choices test marks", () => {

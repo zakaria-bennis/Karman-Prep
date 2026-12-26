@@ -9,6 +9,7 @@ import type { CalculatorState } from "@/lib/calculator/core/api/types";
 import type { ThemeChoice } from "@/lib/calculator/theme/choice";
 import { KarmanCalculator, lastFocusedRow } from "../KarmanCalculator";
 import type { ThemeHint } from "../theme-hint";
+import { noteTyped } from "@/lib/quiz/calculator-trail";
 import { nearestSkin } from "./nearest-skin";
 import { KEPT_LIMIT, keptShelf, savedIdOf, savedShelf } from "./calculator-memory";
 import { preferencesOf, type CalculatorPreferences } from "../calculator-window-store";
@@ -71,6 +72,9 @@ function keepCalculator(key: string, saved: boolean, state: CalculatorState): vo
   if (saved) savedShelf.set(questionId, state);
   else savedShelf.delete(questionId); // the bookmark was taken off
 }
+
+/** A pause this long and what is typed is a line of work, kept even if it is deleted. */
+const TYPED_MS = 600;
 
 export interface QuizCalculatorHandle {
   readonly calculator: KarmanCalculator;
@@ -160,6 +164,24 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
     }
   };
   window.addEventListener("pagehide", keep);
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  const noteRows = () => {
+    clearTimeout(typing);
+    typing = undefined;
+    const key = memoryKey();
+    if (!key) return;
+    noteTyped(
+      key,
+      calculator.getExpressions().flatMap((row) => {
+        const latex = "latex" in row && typeof row.latex === "string" ? row.latex : "";
+        return [{ id: row.id, latex }];
+      })
+    );
+  };
+  const unwatch = calculator.observeEvent("change", () => {
+    clearTimeout(typing);
+    typing = setTimeout(noteRows, TYPED_MS);
+  });
 
   return {
     calculator,
@@ -206,6 +228,8 @@ export function mountQuizCalculator(options: QuizMountOptions): QuizCalculatorHa
       }
       window.removeEventListener("pagehide", keep);
       keep();
+      if (typing) noteRows();
+      unwatch();
       unobserve();
       unexpose();
       calculator.destroy();

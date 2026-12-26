@@ -63,6 +63,7 @@ vi.mock("./_steps/AccountStep", () => ({
 
 import OnboardingClient from "./OnboardingClient";
 import { FINDER, ONBOARDING_STEPS } from "./_steps/shared";
+import { handOver } from "@/lib/onboarding/from-page";
 
 const PLAN = ONBOARDING_STEPS.indexOf("plan");
 const answers = (role: "student" | "parent") => ({
@@ -198,5 +199,39 @@ describe("the return from Google and Microsoft", () => {
     const page = readFileSync("src/app/onboarding/sso-callback/page.tsx", "utf8");
     expect(page).toMatch(/<SitePage kind="lit" bare noTheme drive="steps"/);
     expect(readFileSync("src/middleware.ts", "utf8")).toContain('"/onboarding(.*)"');
+  });
+});
+
+// The search pages lead into this flow (founder, 2026-12-24) and nothing is asked twice (2026-11-25).
+describe("a visitor who gave a score and a goal on a public page", () => {
+  const says = () => screen.getByTestId("say").textContent;
+  const open = () =>
+    render(
+      <OnboardingClient satDates={["2027-03-06"]} signedIn={false} call={call} who="student" />
+    );
+
+  it("is not asked for either again, and hears how many points there are to go", async () => {
+    handOver({ score: 1180, goal: 1400 });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    await waitFor(() => expect(says()).toMatch(/From 1180 to 1400. That's 220 points/));
+    expect(screen.queryByText(FINDER.score.headline)).toBeNull();
+  });
+
+  it("is asked for the goal when the page only had a score", async () => {
+    handOver({ score: 1180 });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    expect(await screen.findByText(FINDER.goal.headline)).toBeInTheDocument();
+  });
+
+  it("is asked as always when nothing was given, or what was kept is not a score", async () => {
+    sessionStorage.setItem("karman:finder:from", JSON.stringify({ score: "9999", goal: "<b>" }));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: FINDER.helloButton }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^March/ }));
+    expect(await screen.findByText(FINDER.score.headline)).toBeInTheDocument();
   });
 });

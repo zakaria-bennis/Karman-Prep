@@ -10,16 +10,17 @@ import Receipts from "@/components/site/home/Receipts";
 import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
+import TutorMoon from "@/components/site/home/TutorMoon";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
 import { Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import { CONTACT, GUARANTEE, TRACK_RECORD, SOCIALS } from "@/lib/marketing/offer";
+import { CONTACT, GUARANTEE, MARCH_PROGRAM, TRACK_RECORD, SOCIALS } from "@/lib/marketing/offer";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
-import { tutorsShown } from "@/lib/marketing/tutors";
+import { FOUNDER_AT, tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
 
@@ -30,14 +31,16 @@ import { liveWords } from "@/lib/live-words/load";
 export const dynamic = "force-dynamic";
 
 /** What Karman is, for a search result and the page's own description. */
-const ABOUT =
-  "SAT prep with a free level check, a study plan built from what you got wrong, and a score guarantee. Classes and tutoring are taught by PhD students, medical students and professors.";
+const ABOUT = `Online SAT prep with a score guarantee: live classes of up to ${MARCH_PROGRAM.paidSeats}, private tutoring and self-study. Start with a free level check and your own study plan.`;
 
 export const metadata = pageMeta(
   ROUTES.home,
-  "Karman Prep: SAT prep with a score guarantee",
+  "SAT prep and tutoring with a score guarantee | Karman Prep",
   ABOUT
 );
+
+/** The other ways people type the name, so a search for one of them finds the same company. */
+const OTHER_NAMES = ["KarmanPrep", "Karman", "Karman SAT Prep"];
 
 const org = () => {
   const url = siteOrigin();
@@ -48,7 +51,7 @@ const org = () => {
         "@type": "EducationalOrganization",
         "@id": `${url}/#karman`,
         name: "Karman Prep",
-        alternateName: "Karman",
+        alternateName: OTHER_NAMES,
         url,
         // the picture beside the name in a search, and the pages that are ours elsewhere
         logo: `${url}/brand/icon-512.png`,
@@ -57,7 +60,13 @@ const org = () => {
         description: ABOUT,
       },
       // the name a search shows above the address
-      { "@type": "WebSite", name: "Karman Prep", url, publisher: { "@id": `${url}/#karman` } },
+      {
+        "@type": "WebSite",
+        name: "Karman Prep",
+        alternateName: OTHER_NAMES,
+        url,
+        publisher: { "@id": `${url}/#karman` },
+      },
     ],
   };
 };
@@ -121,6 +130,7 @@ export default async function HomePage() {
         <div className="inner rv">
           <h2 id="proof-h">{nums(proof.headline)}</h2>
           <p className="lede">{proof.text}</p>
+          <TextLink label={proof.link} href={ROUTES.collegeScores} />
         </div>
         <ul className="sr">
           {SCHOOLS.map((x) => (
@@ -138,7 +148,10 @@ export default async function HomePage() {
             {nums(how.headline)}
           </h2>
           <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
-          <TextLink label={how["research link"]} href={ROUTES.research} />
+          <div className="lk-row">
+            <TextLink label={how["test link"]} href={ROUTES.freeTest} />
+            <TextLink label={how["research link"]} href={ROUTES.research} />
+          </div>
         </div>
       </section>
 
@@ -183,6 +196,7 @@ export default async function HomePage() {
             {who.headline}
           </h2>
           <TutorArc tutors={tutors} />
+          <TutorMoon tutors={tutors} first={FOUNDER_AT} />
         </div>
       </section>
 

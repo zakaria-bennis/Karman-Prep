@@ -3,9 +3,13 @@
  * the question they have ("is it working?", "did they go?"), and the email gives one way to help. Never blames the
  * student or the parent, and never says more than we know. Pure.
  */
+import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 import type { Session } from "./student";
+
+/** The level every skill is climbing to. */
+const TOP = LEVEL_NAMES[TOP_LEVEL];
 
 // ---------- starting ----------
 
@@ -156,7 +160,7 @@ export const week = (p: {
         ...(p.sessions ? ([["Sessions", p.sessions]] as const) : []),
       ],
     },
-    p.skillsUp.length > 0 && { panel: `Now Proficient: ${p.skillsUp.join(", ")}`, kind: "win" },
+    p.skillsUp.length > 0 && { panel: `Now ${TOP}: ${p.skillsUp.join(", ")}`, kind: "win" },
     p.days === 0 && {
       panel: `Don't ask them to make up the week. Ask for the Challenge tonight. It's 2 questions.`,
       kind: "do",

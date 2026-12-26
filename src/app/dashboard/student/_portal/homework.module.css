@@ -10,6 +10,7 @@
   --rw: #ff3d9a;
   --math: #2f8bff;
   --mixed: #22c36b;
+  position: relative;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -23,6 +24,34 @@
 
 .homework [data-kind="mixed"] {
   --kind: var(--mixed);
+}
+
+/* ---- the streak: the page's top corner, across from its name and as tall. The flame's coal, the number and
+   the words all stand on one line; the row sits a little low in its glass, as the flame rises above it ---- */
+.homework .streak {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 16px);
+  display: grid;
+  align-items: center;
+  height: 56px;
+  margin: 0;
+  padding: 0 20px 0 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.streak > span {
+  translate: 0 3px;
+}
+
+.homework .streak b {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ---- the exam's banner ---- */
@@ -94,6 +123,29 @@
   );
 }
 
+/* the due day has no plate of its own, so the sea is hazier just behind the words, and clear past them */
+.exam:has(> .early)::after {
+  --haze: 6 10 30;
+  --words: 380px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--haze) / 0.78),
+    rgb(var(--haze) / 0.7) var(--words),
+    rgb(var(--haze) / 0.12) calc(var(--words) + 200px),
+    rgb(var(--haze) / 0.35)
+  );
+}
+
+:global([data-kp-mode="light"]) .exam:has(> .early)::after {
+  --haze: 255 244 232;
+}
+
+@media (max-width: 959px) {
+  .exam:has(> .early)::after {
+    --words: 215px;
+  }
+}
+
 .examFox {
   flex: none;
   transform-origin: 50% 100%;
@@ -119,6 +171,31 @@
 
 .exam .short {
   display: none;
+}
+
+.examWords {
+  min-width: 0;
+}
+
+/* the exam before its day: as big as the white plate it replaced (founder, 2026-12-23), see-through glass of
+   the scene's own color, quieter than the day's first Start (named through the page, so it wins over the
+   kit's own fills in either mode) */
+.homework .exam .early.early {
+  --kit-ink: currentColor;
+  --kit-edge: rgb(255 255 255 / 0.42);
+  --kit-quiet-rest: rgb(8 12 36 / 0.34);
+  --kit-quiet-hover: rgb(8 12 36 / 0.5);
+  flex: none;
+  min-width: 234px;
+  min-height: 60px;
+  margin-left: auto;
+  font-size: 18px;
+}
+
+:global([data-kp-mode="light"]) .homework .exam .early.early {
+  --kit-edge: rgb(58 20 48 / 0.38);
+  --kit-quiet-rest: rgb(255 248 240 / 0.42);
+  --kit-quiet-hover: rgb(255 248 240 / 0.62);
 }
 
 .exam .over {
@@ -160,6 +237,22 @@
   justify-items: center;
   gap: 6px;
   margin-left: auto;
+}
+
+/* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty, and the exam's own is out of sight:
+   there is only ever one of it. The same while a window over the page has Karman in it. */
+.homework[data-away] .buddy,
+:global(html:has([aria-modal="true"] svg[data-feeling])) .homework .buddy {
+  visibility: hidden;
+}
+
+.examFox {
+  transition: opacity 0.4s;
+}
+
+.homework[data-away] .examFox,
+:global(html:has([aria-modal="true"] svg[data-feeling])) .homework .examFox {
+  opacity: 0;
 }
 
 /* ---- the left: the ring, the week, the next class ---- */
@@ -414,19 +507,19 @@
   opacity: 0;
 }
 
-/* the Daily 10 and the challenge question share the head of the day */
+/* the challenge question and the Daily 10 share the head of the day */
 .lead {
   display: flex;
   gap: 8px;
 }
 
-/* the Daily 10 has most of the row; the challenge question takes only what it needs */
+/* the first one left has most of the row; the other takes only what it needs */
 .lead > * {
   flex: 0 1 auto;
   min-width: 0;
 }
 
-.lead > .daily {
+.lead > :first-child {
   flex: 1 1 0;
 }
 
@@ -453,6 +546,19 @@
   border-radius: 50%;
   background: #fff1cf;
   opacity: 0.55;
+}
+
+/* already answered, on a Daily 10 left half way */
+.dots i[data-lit] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px rgb(255 241 207 / 0.35);
+}
+
+.daily b > small {
+  margin-left: 4px;
+  font: 600 15px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
 }
 
 /* ---- the right: the day, or the week ---- */
@@ -767,6 +873,20 @@
     min-height: calc(var(--win-h, 100dvh) - 88px);
   }
 
+  /* a level check left half way stands above the exam: the day still has the row that stretches */
+  .homework[data-check]:has(> .exam) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  /* the exam waits under the day until it is due */
+  .homework[data-exam-last] {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .homework[data-check][data-exam-last]:has(> .exam) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
   .exam,
   .homework[data-whole] .main {
     grid-column: 1 / -1;
@@ -812,6 +932,13 @@
     font-size: 19px;
   }
 
+  .homework .exam .early.early {
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+
   .exam p {
     font-size: 13px;
   }
@@ -837,7 +964,12 @@
     align-items: center;
     justify-items: start;
     gap: 2px 14px;
-    padding: var(--pad);
+    /* no taller than it needs: the day's first task is what a phone opens on */
+    padding: 8px 14px;
+  }
+
+  .side:not([data-planned]):has(> :nth-child(3)) {
+    padding-bottom: 14px;
   }
 
   .side > * {
@@ -858,13 +990,29 @@
     max-width: 100%;
   }
 
+  .homework .streak {
+    bottom: calc(100% + 20px);
+    height: 44px;
+    padding: 0 14px 0 12px;
+    font-size: 14px;
+    --flame: 0.8;
+  }
+
+  .homework .streak b {
+    font-size: 17px;
+  }
+
+  .streak > span {
+    translate: 0 2px;
+  }
+
   .ring {
-    zoom: 0.62;
+    zoom: 0.44;
   }
 
   .homework .ticker {
     justify-items: start;
-    font-size: 22px;
+    font-size: 20px;
     text-align: left;
   }
 
@@ -940,13 +1088,19 @@
   opacity: 0.65;
 }
 
-/* the narrowest phones: the exam's due day needs the fox's room, and a long name wraps in its row */
+/* the narrowest phones: the exam's clock or its button needs the fox's room */
 @media (max-width: 379px) {
-  .exam:has(> div) .examFox {
+  .exam:has(> .clock, > .go) .examFox {
     display: none;
   }
 
-  .homework .exam h2 {
+  .examWords {
     padding-left: 10px;
+  }
+}
+
+@media (max-width: 349px) {
+  .exam:has(> .early) .examFox {
+    display: none;
   }
 }

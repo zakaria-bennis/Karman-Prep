@@ -5,7 +5,7 @@ describe("what a student is shown", () => {
   it("shows three earned levels, with the engine's New as Not started", () => {
     expect([0, 1, 2, 3, 4].map(shownLevel)).toEqual([0, 0, 1, 2, 3]);
     expect(shownLevelName(1)).toBe("Not started");
-    expect(shownLevelName(4)).toBe("Proficient");
+    expect(shownLevelName(4)).toBe("Gold");
   });
 
   it("writes a sitting's length, and nothing for a set left open for days", () => {

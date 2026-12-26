@@ -14,7 +14,7 @@ import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
-import { Scold } from "./ChatScold";
+import { Karman } from "@/components/portal/karman/Karman";
 import { calm } from "./homeworkMotion";
 import lib from "./library.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -293,7 +293,8 @@ export default function Chat({
       {warning && (
         <div className={styles.warn} role="alertdialog" aria-modal="true" aria-label="A warning">
           <div>
-            <Scold />
+            {/* Karman, stern: brows down, shaking his head no (founder, 2026-11-16) */}
+            <Karman feeling="stern" size={140} narrow={130} />
             <h2>That was flagged</h2>
             <p>
               It looked like passing answers. Your tutor has been told. Next time, your chats pause

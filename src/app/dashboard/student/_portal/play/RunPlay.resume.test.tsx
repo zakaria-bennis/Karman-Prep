@@ -45,6 +45,7 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
 }));
 vi.mock("@/app/learn/remix-actions", () => ({}));
 vi.mock("@/app/learn/question-ask-actions", () => ({}));
+vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
 vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance }));
 vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
 
@@ -228,5 +229,29 @@ describe("a skill set after a reload", () => {
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBe("q2");
     await act(async () => shell.props.onFinish());
     expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBeNull();
+  });
+});
+
+describe("leaving a set, and the plan's limit", () => {
+  it("says how many are answered: those from before, and each one as it is given", async () => {
+    const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
+    runs.answer.mockResolvedValue({ ok: true, value: { review: review("q2", true), view: after } });
+    const onProgress = vi.fn();
+    render(<RunPlay view={set()} seed="s" onProgress={onProgress} {...handlers()} />);
+    expect(onProgress).toHaveBeenLastCalledWith(1, 2);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(onProgress).toHaveBeenLastCalledWith(2, 2);
+  });
+
+  it("out of free questions in Endless: says so as the limit, and that the run is saved", async () => {
+    runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
+    const h = handlers();
+    render(<RunPlay view={set({ scope: "endless:section:Math" })} seed="s" {...h} />);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).toHaveBeenLastCalledWith("No more. Your run is saved.", true);
+    cleanup();
+    render(<RunPlay view={set()} seed="s" {...h} />);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).toHaveBeenLastCalledWith("No more.", true);
   });
 });

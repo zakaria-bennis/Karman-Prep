@@ -5,6 +5,7 @@ import { examName, isPlacement } from "@/lib/exams/placement";
 import type { ExamResult } from "@/lib/exams/result";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { TOP_LEVEL } from "@/lib/play/mastery";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { appUrl } from "@/lib/reserve/notify";
 import { SCORES_OUT } from "@/lib/sat-scores-out";
@@ -260,7 +261,6 @@ export const homework: Reader = async ({ db, now, since }) => {
 
 /** One a day at most, about the last skill that got there. */
 export const skillUp: Reader = async ({ db, since, now }) => {
-  const TOP = 3;
   type Move = { skillId?: string | null; from?: number | null; to?: number | null };
   const runs = await rows<{
     student_id: string;
@@ -279,7 +279,11 @@ export const skillUp: Reader = async ({ db, since, now }) => {
   const got = new Map<string, { name: string; at: string }>();
   for (const r of runs)
     for (const m of [r.level, ...(r.moves ?? [])]) {
-      const name = m?.skillId && m.to === TOP && (m.from ?? TOP) < TOP && skill72(m.skillId)?.name;
+      const name =
+        m?.skillId &&
+        m.to === TOP_LEVEL &&
+        (m.from ?? TOP_LEVEL) < TOP_LEVEL &&
+        skill72(m.skillId)?.name;
       if (name) got.set(r.student_id, { name, at: r.completed_at });
     }
   const who = await people(db, [...got.keys()], "clerk_id");

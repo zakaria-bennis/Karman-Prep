@@ -48,6 +48,8 @@
   position: absolute;
   inset: 0;
   background: rgb(238 245 252 / 0.3);
+  /* it lifts on the way down to the footer's lake (engine.ts, onDown) */
+  opacity: var(--veil, 1);
 }
 :global(.ks[data-mode="dark"]) .rest::after {
   background: rgb(26 17 42 / 0.38);

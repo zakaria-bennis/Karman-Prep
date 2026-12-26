@@ -78,6 +78,13 @@ export const guideSchema = z.strictObject({
     .max(8)
     .optional(),
   stages: z.array(explanationStage).max(6).optional(),
+  /** What a student can open before answering, one at a time (../hints/hints.ts). Each lights its own
+   *  words of the passage or the question, never a choice. */
+  hints: z
+    .array(z.strictObject({ say: words(260), spots: z.array(guidePart).max(4) }))
+    .min(1)
+    .max(3)
+    .optional(),
 });
 
 export type WrittenGuide = z.infer<typeof guideSchema>;

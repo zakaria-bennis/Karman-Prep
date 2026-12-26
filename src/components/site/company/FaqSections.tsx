@@ -2,6 +2,7 @@
 // (AskPage.tsx; founder, 2026-12-22), then the close. Words: site-copy.ts, section 71, with the message box's
 // own from section 13. Styles: company.css.
 import AskPage from "@/components/site/ask/AskPage";
+import { ROUTES } from "@/components/site/routes";
 import { CONTACT } from "@/lib/marketing/offer";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
@@ -33,6 +34,7 @@ export default function FaqSections({ now }: { now: Date }) {
             headline={f.headline}
             topics={TOPICS.map((t, i) => ({ name: names[i], items: topic(t, now) }))}
             email={CONTACT.general}
+            person={{ ask: f.person, link: f["person link"], href: ROUTES.contact }}
             words={{
               label: f.label,
               box: f.box,

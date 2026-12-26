@@ -27,6 +27,7 @@ import type { LevelChange } from "./LevelBanner";
 import { FlowFrame, Message } from "./FlowFrame";
 import { UpgradePrompt } from "./UpgradePrompt";
 import { RunEnd } from "./RunEnd";
+import { useRunHints } from "./use-run-hints";
 import type { ShellUser } from "./types";
 
 type Change = LevelChange | null;
@@ -163,7 +164,12 @@ export function RunPlayer({
             back={{ href: exitHref, label: "Back" }}
           />
         ) : (
-          <Message title="Getting your questions ready" text="One moment." busy />
+          <Message
+            title="Getting your questions ready"
+            text="One moment."
+            busy
+            feeling="thinking"
+          />
         )}
       </FlowFrame>
     );
@@ -260,8 +266,7 @@ function InstantRun({
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const startedAt = useRef(Date.now());
-  // questions whose hint was opened: their answers do not count toward a skill's level
-  const hinted = useRef(new Set<string>());
+  const hints = useRunHints(run.id);
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
@@ -275,7 +280,7 @@ function InstantRun({
         questionId,
         answer,
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
-        usedHint: hinted.current.has(questionId),
+        usedHint: hints.used(questionId),
       })
     ).then((saved) => {
       if (!saved) return;
@@ -328,7 +333,8 @@ function InstantRun({
       reviews={reviews}
       saved={student.saved}
       hasCalculator={subject === "math"}
-      onHint={(id) => hinted.current.add(id)}
+      onHint={hints.take}
+      hintsOpen={shown.hints}
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
         setReviewIndex(i === currentIndex ? null : i);
@@ -373,7 +379,6 @@ function TimedRun({
   const router = useRouter();
   const sectionIndex = run.current ?? 0;
   const section = run.sections[sectionIndex];
-  const [index, setIndex] = useState(0);
   const [breakDone, setBreakDone] = useState<string | null>(null);
   // each answer is saved on the server as it is given (kept-answers.ts), one section at a time
   const attemptKey = `${run.id}:${section.key}`;
@@ -389,6 +394,13 @@ function TimedRun({
       }),
     };
   const answers = kept.current.answers;
+  /** A section left part way opens on the first question with no answer yet, not back at its start. */
+  const opensAt = () => {
+    const given = answers.answers();
+    const open = section.questions.findIndex((q) => !given[q.id]);
+    return open < 0 ? section.questions.length - 1 : open;
+  };
+  const [index, setIndex] = useState(opensAt);
   useEffect(() => {
     answers.flush();
     return answers.stop;
@@ -398,8 +410,9 @@ function TimedRun({
   const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
 
   useEffect(() => {
-    setIndex(0);
+    setIndex(opensAt());
     startedAt.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key]);
 
   function finish() {

@@ -253,6 +253,16 @@
   justify-items: start;
 }
 
+/* Karman over the words, and all of it in the middle; the room over the heading is for his chin as he moves */
+.message[data-karman] {
+  justify-items: center;
+  text-align: center;
+}
+
+.message[data-karman] > svg {
+  margin-bottom: 22px;
+}
+
 .message h2 {
   font: 750 26px/1.12 var(--font-sans);
   letter-spacing: -0.02em;

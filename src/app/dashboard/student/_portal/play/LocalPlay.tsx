@@ -3,7 +3,7 @@
 // most five questions from the skill's lesson, src/lib/lessons) and the design page's made-up set
 // (no student signed in). Same quiz screen as everything else; when the last one is done the player
 // carries it into the ending.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -79,6 +79,7 @@ export function LocalPlay({
   seed,
   playKey,
   onFinished,
+  onProgress,
   onExit,
 }: {
   questions: LocalQuestion[];
@@ -90,6 +91,8 @@ export function LocalPlay({
   playKey?: string;
   /** Which were right, and the letter chosen for each (null when skipped), first to last. */
   onFinished(right: boolean[], answers: (string | null)[]): void;
+  /** How many of its questions are answered. */
+  onProgress?(answered: number, total: number): void;
   onExit(): void;
 }) {
   // a fresh key a play (a uuid's first block), so nothing saved from an earlier one comes back;
@@ -117,6 +120,12 @@ export function LocalPlay({
     for (const [id, r] of Object.entries(reviews)) answers[id] = r.studentAnswer as string;
     saveLocal(playKey, { answers, index });
   }, [playKey, reviews, index]);
+  const answered = Object.keys(reviews).length;
+  const tell = useRef(onProgress);
+  useEffect(() => {
+    tell.current = onProgress;
+  });
+  useEffect(() => tell.current?.(answered, made.length), [answered, made.length]);
   return (
     <QuizShell
       mode={modeFor("skill", { hasTutor: false })}

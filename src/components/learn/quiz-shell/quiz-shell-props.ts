@@ -1,4 +1,6 @@
 // What a host hands the one question screen (QuizShell.tsx). Kept apart so the shell stays small.
+import type { HintsGiven } from "@/lib/hints/hints";
+import type { WorkHost } from "./work/work-state";
 import type { ReactNode } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { TimingAccommodation } from "@/lib/quiz/timer";
@@ -28,6 +30,9 @@ export type QuizShellProps = {
   onSubmit?(questionId: string, answer: string): void | Promise<void>;
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
+  /** The last button's words once a question graded in front of the student is the run's last, in place
+   *  of "Finish" (the free test page's leads on to the test). */
+  finishLabel?: string;
   onExit?(): void;
   /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
   exiting?: boolean;
@@ -46,6 +51,8 @@ export type QuizShellProps = {
   /** Asks about the question on screen (the bar at the foot of its explanation). The bar shows only
    *  while the server has it on (explain/ask-state.tsx), whatever is passed here. */
   onAsk?: AskHost;
+  /** "Check my work" in a math explanation, after a miss (explain/send-ask.ts checkWorkFrom). */
+  onCheckWork?: WorkHost;
   /** The student has missed a question like this one already, so after a miss the tutor speaks first. */
   missedBefore?: boolean;
   /** Put under the ask bar, at the foot of the explanation of the question on screen. */
@@ -77,9 +84,11 @@ export type QuizShellProps = {
   /** Second chances the student holds. After a miss graded in front of them, the explanation
    *  offers one (one a set); `onUse` resolves true once it is spent. */
   rescue?: { left: number; onUse(questionId: string): Promise<boolean> };
-  /** The student opened a question's hint (practice modes; the answer then does not count toward
-   *  the skill's level). */
-  onHint?(questionId: string): void;
+  /** The student opened a hint, `count` in all (practice modes; the answer then does not count toward the
+   *  skill's level). Resolves with every hint the question has, or null when it did not go through. */
+  onHint?(questionId: string, count: number): Promise<HintsGiven | null>;
+  /** Hints opened before the page was loaded again, by question id. */
+  hintsOpen?: Readonly<Record<string, HintsGiven>>;
   /** Questions already put right with a second chance (their dots show it). */
   rescued?: Readonly<Record<string, true>>;
 };

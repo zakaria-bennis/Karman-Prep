@@ -1,5 +1,5 @@
 // What happens to each column that names a person when a student or a parent is deleted, for the ones the
-// function does not simply delete by (supabase/migrations/20261223160000_erase_person.sql holds those). A test
+// function does not simply delete by (the newest migration that defines erase_person holds those). A test
 // reads every migration and fails when a column naming a person is in neither place, so a new table is never
 // forgotten. "with X" means the row goes because X does.
 
@@ -41,6 +41,7 @@ export const HANDLED: Record<string, string> = {
 /** Left alone, and why. */
 export const KEPT: Record<string, string> = {
   "users.clerk_id": "an id, for old payments",
+  "work_photo_codes.student_id": "an id; the row is gone within a day, whoever it is",
   "subscriptions.user_id": "a payment record",
   "refunds.user_id": "a payment record",
   "plan_grants.user_id": "a payment record",
@@ -54,6 +55,10 @@ export const KEPT: Record<string, string> = {
   "student_invites.accepted_by_user_id": "an id, on the parent's own invite",
   "family_messages.author_user_id": "an id; the messages go with the family",
   "scholarship_claim_events.actor_user_id": "an id, on a money decision",
+  "tutor_applications.email":
+    "an adult's application to teach, deleted with its files in /admin/applications",
+  "tutor_applications.phone":
+    "an adult's application to teach, deleted with its files in /admin/applications",
   "student_email_settings.daily_email": "a switch, not an address",
 };
 

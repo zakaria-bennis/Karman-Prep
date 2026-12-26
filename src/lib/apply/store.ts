@@ -1,0 +1,171 @@
+import "server-only";
+// Applications to teach: the row, and the resume and video in the private bucket. The files never pass
+// through our server: the browser sends each one straight to storage with a link made here, good for one
+// place only. Migration: 20261224090100_tutor_applications.sql.
+import { untypedAdmin } from "@/lib/school/db";
+import type { ApplyFile, ApplyStatus } from "./rules";
+
+export const BUCKET = "tutor-applications";
+const TABLE = "tutor_applications";
+
+export interface Application {
+  id: string;
+  status: ApplyStatus;
+  name: string;
+  email: string;
+  phone: string | null;
+  occupation: string | null;
+  subjects: string | null;
+  sat_score: number | null;
+  experience: string | null;
+  video_seconds: number | null;
+  note: string;
+  submitted_at: string | null;
+  created_at: string;
+}
+const COLUMNS =
+  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at";
+
+export interface Own {
+  id: string;
+  key: string;
+}
+
+const pathOf = (id: string, kind: ApplyFile) => `${id}/${kind}`;
+const files = () => untypedAdmin().storage.from(BUCKET);
+const now = () => new Date().toISOString();
+
+type About = { name: string; email: string; phone: string | null };
+
+/** The first step is done: the row is made, or changed when they came back to it. */
+export async function saveAbout(about: About, own: Own | null): Promise<Own> {
+  const db = untypedAdmin();
+  if (own) {
+    const { data, error } = await db
+      .from(TABLE)
+      .update({ ...about, updated_at: now() })
+      .match({ ...own, status: "started" })
+      .select("id, key")
+      .maybeSingle();
+    if (error) throw new Error(`apply about: ${error.message}`);
+    if (data) return data as Own;
+  }
+  const { data, error } = await db.from(TABLE).insert(about).select("id, key").single();
+  if (error) throw new Error(`apply start: ${error.message}`);
+  return data as Own;
+}
+
+/** True when this is still an open application, held by the browser that began it. */
+export async function isOpen(own: Own): Promise<boolean> {
+  const { data, error } = await untypedAdmin()
+    .from(TABLE)
+    .select("id")
+    .match({ ...own, status: "started" })
+    .maybeSingle();
+  if (error) throw new Error(`apply open: ${error.message}`);
+  return Boolean(data);
+}
+
+/** Where the browser sends one file. Sending it again replaces it. */
+export async function uploadLink(own: Own, kind: ApplyFile): Promise<string> {
+  const { data, error } = await files().createSignedUploadUrl(pathOf(own.id, kind), {
+    upsert: true,
+  });
+  if (error) throw new Error(`apply link: ${error.message}`);
+  return data.signedUrl;
+}
+
+/** Which of the two files have arrived. */
+export async function filesOf(id: string): Promise<Set<ApplyFile>> {
+  const { data, error } = await files().list(id);
+  if (error) throw new Error(`apply files: ${error.message}`);
+  return new Set((data ?? []).map((f) => f.name as ApplyFile));
+}
+
+export interface Teaching {
+  occupation: string;
+  subjects: string;
+  score: number | null;
+  experience: string;
+}
+
+/** Sent. Null when it was already sent, or is not theirs, so nobody is told twice. */
+export async function submit(
+  own: Own,
+  t: Teaching,
+  videoSeconds: number | null
+): Promise<Application | null> {
+  const { data, error } = await untypedAdmin()
+    .from(TABLE)
+    .update({
+      occupation: t.occupation,
+      subjects: t.subjects,
+      sat_score: t.score,
+      experience: t.experience,
+      video_seconds: videoSeconds,
+      status: "new",
+      submitted_at: now(),
+      updated_at: now(),
+    })
+    .match({ ...own, status: "started" })
+    .select(COLUMNS)
+    .maybeSingle();
+  if (error) throw new Error(`apply submit: ${error.message}`);
+  return data as Application | null;
+}
+
+/* ---------- the admin's side: every caller has checked the role ---------- */
+
+export async function listApplications(): Promise<Application[]> {
+  const { data, error } = await untypedAdmin()
+    .from(TABLE)
+    .select(COLUMNS)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`applications: ${error.message}`);
+  return (data ?? []) as Application[];
+}
+
+export async function getApplication(id: string): Promise<Application | null> {
+  const { data, error } = await untypedAdmin()
+    .from(TABLE)
+    .select(COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`application: ${error.message}`);
+  return data as Application | null;
+}
+
+/** A link to one file, good for two hours; null when it is not there. */
+export async function fileLink(id: string, kind: ApplyFile): Promise<string | null> {
+  const { data } = await files().createSignedUrl(pathOf(id, kind), 2 * 3600);
+  return data?.signedUrl ?? null;
+}
+
+export async function decide(id: string, status: ApplyStatus, by: string): Promise<string | null> {
+  const { data, error } = await untypedAdmin()
+    .from(TABLE)
+    .update({ status, decided_by: by, decided_at: now(), updated_at: now() })
+    .eq("id", id)
+    .neq("status", "started")
+    .select("name")
+    .maybeSingle();
+  if (error) throw new Error(`decide: ${error.message}`);
+  return (data as { name: string } | null)?.name ?? null;
+}
+
+export async function saveNote(id: string, note: string): Promise<void> {
+  const { error } = await untypedAdmin()
+    .from(TABLE)
+    .update({ note, updated_at: now() })
+    .eq("id", id);
+  if (error) throw new Error(`note: ${error.message}`);
+}
+
+/** Gone for good: the files first, so a row never disappears and leaves its video behind. */
+export async function remove(id: string): Promise<void> {
+  const gone = await files().remove([pathOf(id, "resume"), pathOf(id, "video")]);
+  if (gone.error) throw new Error(`delete files: ${gone.error.message}`);
+  const { error } = await untypedAdmin().from(TABLE).delete().eq("id", id);
+  if (error) throw new Error(`delete: ${error.message}`);
+}

@@ -78,6 +78,7 @@ const chat = () =>
       headline="Ask us anything."
       topics={[{ name: "Price", items: [["What does it cost?", "It costs this."]] }]}
       words={words}
+      person={{ ask: "Rather a person?", link: "Contact us", href: "/contact" }}
       email="hello@example.com"
     />
   );

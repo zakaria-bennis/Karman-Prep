@@ -61,6 +61,7 @@ function fakeDb(snapshot: unknown) {
       const q = {
         select: () => q,
         eq: () => q,
+        not: () => q,
         order: () => q,
         limit: () => q,
         in: (_c: string, ids: string[]) => ((state.ids = ids), q),

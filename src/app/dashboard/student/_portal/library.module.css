@@ -3,9 +3,8 @@
  * inside. One inset (--pad, 12) on every side of every piece; rows one --cell (48) tall.
  * Text: 13, 16 and 20, in weights 500 and 600.
  *
- * A skill's level takes the gem's colours (LevelGem.tsx; founder, 2026-12-20): blue for Learning, green
- * for Understanding, gold for Proficient (--lv1 to --lv3), the same in both modes. The one green in
- * three steps (--p1 to --p3) stays for everything that is not a level: going up, a day's work, a bar.
+ * A skill's level is one of four shades of blue, deeper as it rises (src/app/level-colors.css), the same
+ * in both modes. The one green in three steps (--p1 to --p3) stays for everything that is not a level: going up, a day's work, a bar.
  * Every mark carries a thin edge (--sq-edge) so it stands clear of the glass by day and by night.
  */
 .library {
@@ -18,9 +17,6 @@
   --p1: #86d0ac;
   --p2: #38a47b;
   --p3: #0a5a43;
-  --lv1: #6ec1ff;
-  --lv2: #5fe0a8;
-  --lv3: #ffc94a;
   --sq-edge: rgb(10 70 52 / 0.6);
   --pglow: rgb(10 90 67 / 0.3);
   --ok: #0a5a43;
@@ -82,7 +78,7 @@
   }
 }
 
-/* ---- marks: a square for a level, and the band and ring cut from the same four colours, the gem's ---- */
+/* ---- marks: a square for a level, and the band and ring cut from the same blues ---- */
 .band i {
   box-shadow: 0 0 0 1px var(--sq-edge);
 }
@@ -92,15 +88,19 @@
 }
 
 .library i[data-level="1"] {
-  background: var(--lv1);
+  background: var(--level-bronze);
 }
 
 .library i[data-level="2"] {
-  background: var(--lv2);
+  background: var(--level-silver);
 }
 
 .library i[data-level="3"] {
-  background: var(--lv3);
+  background: var(--level-gold);
+}
+
+.library i[data-level="4"] {
+  background: var(--level-platinum);
 }
 
 .band {
@@ -196,20 +196,20 @@
   inset: 0;
   border-radius: 50%;
   -webkit-mask:
-    radial-gradient(farthest-side, transparent calc(100% - 17px), #000 calc(100% - 16px)),
+    radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px)),
     conic-gradient(#000 calc(var(--sweep) * 360deg), transparent 0);
   -webkit-mask-composite: source-in;
   mask:
-    radial-gradient(farthest-side, transparent calc(100% - 17px), #000 calc(100% - 16px)),
+    radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px)),
     conic-gradient(#000 calc(var(--sweep) * 360deg), transparent 0);
   mask-composite: intersect;
 }
 
-/* the ring's inner edge */
+/* the ring's inner edge: the ring is 12 thick (founder, 2026-12-23: three quarters of the 16 it was) */
 .ring::after {
   content: "";
   position: absolute;
-  inset: 16px;
+  inset: 12px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--sq-edge);
 }
@@ -410,6 +410,12 @@
 
 .label {
   text-wrap: pretty;
+}
+
+/* the skill's own card, small: its metal is the level */
+.mini {
+  display: block;
+  width: 30px;
 }
 
 /* ---- the filter, and the phone's pager: one bar of choices with a lens on the chosen one ---- */

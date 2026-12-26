@@ -121,7 +121,10 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
           hero
           label="Net revenue"
           value={money(k.net.value ?? 0)}
-          note={change(k.net.value, k.net.prior) ?? "After refunds"}
+          note={
+            [p.madeOf, change(k.net.value, k.net.prior)].filter(Boolean).join(". ") ||
+            "After refunds"
+          }
         />
         {anyMoney ? (
           <BarChart

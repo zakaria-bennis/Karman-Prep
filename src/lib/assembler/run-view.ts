@@ -12,6 +12,7 @@ import {
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
+import { hintsOpen } from "@/lib/hints/of-run";
 import type { RunRecord, RunResponse, RunResult, RunReview, RunView, SkillMove } from "./run-types";
 
 const skillLabel = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
@@ -117,6 +118,9 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     const snap = snapshots.get(response.questionId);
     if (snap) reviews[response.questionId] = reviewOf(snap, response);
   }
+  const asked = current === null ? undefined : sections[current].questions.at(-1)?.id;
+  const askedSnap = asked && !answered.has(asked) ? snapshots.get(asked) : undefined;
+  const hints = askedSnap && hintsOpen(run, askedSnap);
   return {
     id: run.id,
     kind: run.kind,
@@ -141,6 +145,7 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
         }
       : {}),
     ...(run.form.play?.rescued ? { rescued: run.form.play.rescued } : {}),
+    ...(asked && hints ? { hints: { [asked]: hints } } : {}),
   };
 }
 

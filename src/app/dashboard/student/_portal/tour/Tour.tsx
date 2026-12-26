@@ -14,7 +14,7 @@
 // stray tap never skips a stop. A stop whose target is not on the screen is said from the middle
 // (Library, Progress) or left out (the items a phone keeps under More). No sound.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Fox } from "@/components/portal/Fox";
+import { Karman } from "@/components/portal/karman/Karman";
 import { useStill } from "@/lib/painting/useStill";
 import { openTrialOffer, useTrialOffer } from "../trial/offerStore";
 import { useUpgrade } from "../upgradeStore";
@@ -217,7 +217,7 @@ export default function Tour({
         <div className={styles.words} aria-live="polite">
           {run.at === 0 && (
             <span className={styles.fox}>
-              <Fox size={40} />
+              <Karman feeling="curious" size={92} />
             </span>
           )}
           <h2 id={titleId}>{stop.title}</h2>

@@ -22,7 +22,7 @@
   opacity: 0.8;
 }
 
-/* ---- the right: the character, the trail of level gems, the last set, Start ---- */
+/* ---- the right: the character, the skill's cards, the last set, Start ---- */
 .level {
   display: grid;
   align-content: start;
@@ -69,55 +69,59 @@
   stroke: currentColor;
 }
 
-/* four stops, Karman at each: the ones passed in full color, his own big and lit, the ones ahead dim
-   and waiting */
+/* the skill's card in each of its metals: the ones held in full color, the one they have now larger and lit, the ones
+   ahead out of the light; under them, what earns the next one */
+.stand {
+  display: grid;
+  gap: 14px;
+}
+
+.stand > p {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 550;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .page .trail {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  column-gap: 6px;
+  column-gap: 10px;
   align-items: end;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* on a phone the four names sat touching ("LearningUnderstandingProficient") */
-@media (max-width: 480px) {
-  .trail small {
-    font-size: 12px;
-  }
-}
-
 .trail li {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   text-align: center;
 }
 
 .stop {
-  display: grid;
-  place-items: end center;
-  height: 76px;
-}
-
-.trail li[data-ahead] .stop {
-  opacity: 0.38;
-  filter: grayscale(0.85);
+  display: block;
+  width: 74%;
 }
 
 .trail li[data-here] .stop {
-  filter: drop-shadow(0 0 14px var(--pglow));
+  width: 100%;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.34));
+}
+
+.trail li[data-ahead] .stop {
+  filter: grayscale(0.85) brightness(0.6);
+}
+
+.trail small {
+  font-size: 13.5px;
 }
 
 .trail li[data-here] small {
   font-weight: 700;
-  opacity: 1;
-}
-
-.trail li[data-ahead] small {
-  opacity: 0.55;
 }
 
 .facts {
@@ -271,12 +275,6 @@
 @media (min-width: 1200px) and (hover: hover) {
   .page[data-film] {
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 520px) {
-  .stop {
-    height: 64px;
   }
 }
 

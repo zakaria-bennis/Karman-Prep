@@ -10,6 +10,10 @@ const clerk = vi.hoisted(() => ({ ready: true, who: "user_a" }));
 const portal = vi.hoisted(() => ({
   viewer: "user_a" as string | undefined,
   rewards: { coins: 0 },
+  planId: "pro",
+  access: { questionsLeft: null },
+  today: { dailyDone: true, challengeDone: true, kept: true },
+  homework: null,
 }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal, useStreak: () => 0 }));
 const open = vi.hoisted(() => vi.fn());
@@ -20,6 +24,7 @@ vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
 vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/question-ask-actions", () => ({ actionAskAboutQuestion: vi.fn() }));
+vi.mock("@/app/learn/check-work-actions", () => ({ actionCheckWork: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("gsap", () => ({

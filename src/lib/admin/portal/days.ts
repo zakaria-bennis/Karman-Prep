@@ -4,8 +4,10 @@ import "server-only";
  * workshops, the last two weeks. The money is the same ledger Money reads; a number that could not be
  * read is null and is said, never shown as 0.
  */
-import { ledger } from "@/lib/admin/money/ledger";
+import { ledger, type ChargeKind } from "@/lib/admin/money/ledger";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
+import { partsOf, type Parts } from "@/lib/admin/money/made-of";
+import { isReal, REAL_SIGN_IN } from "@/lib/admin/money/made-up";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { didSince } from "./activity";
 import { answersPerDay } from "./answers-per-day";
@@ -21,6 +23,8 @@ export interface DayItem {
   detail: string;
   /** What it was worth, for money. */
   worth?: number;
+  /** Which kind of payment it was. */
+  charge?: ChargeKind;
   href: string | null;
 }
 
@@ -28,6 +32,8 @@ export interface AdminDay {
   /** "2026-12-22", in Central. */
   key: string;
   money: number | null;
+  /** What the money is made of; null when it could not be read. */
+  parts: Parts | null;
   people: number;
   answers: number | null;
   sessions: number;
@@ -67,6 +73,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       db
         .from("users")
         .select(PERSON)
+        .like(...REAL_SIGN_IN)
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(1000)
@@ -128,6 +135,9 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
     ),
   ]);
 
+  // a made-up student's sessions are no business; one whose name could not be read stays
+  const taught = booked.filter((b) => isReal(people.get(b.student_id)?.clerk_id ?? null));
+
   const items: DayItem[] = [
     ...charges.map((c): DayItem => {
       const u = people.get(c.userId);
@@ -138,6 +148,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
         title: u ? fullName(u) : "Someone",
         detail: KIND[c.kind] ? `${plan}, ${KIND[c.kind]}` : plan,
         worth: c.amount,
+        charge: c.kind,
         href: u ? `/admin/people/${u.id}` : "/admin/money?tab=ledger",
       };
     }),
@@ -169,7 +180,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
         href: `/admin/crm/l-${l.id}`,
       })
     ),
-    ...booked.map(
+    ...taught.map(
       (b): DayItem => ({
         at: b.scheduled_start,
         kind: "session",
@@ -197,6 +208,12 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
     return {
       key,
       money: revenue ? mine.reduce((t, x) => t + (x.worth ?? 0), 0) : null,
+      parts: revenue
+        ? partsOf(
+            mine.flatMap((x) => (x.charge ? [{ kind: x.charge }] : [])),
+            mine.filter((x) => x.kind === "back").length
+          )
+        : null,
       people: mine.filter((x) => x.kind === "person").length,
       answers: answers ? (answers.get(key) ?? 0) : null,
       sessions: mine.filter((x) => x.kind === "session").length,
