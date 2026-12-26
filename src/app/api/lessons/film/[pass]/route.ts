@@ -1,5 +1,6 @@
 // Reads a lesson film out of the site's storage to a student who holds a pass for it (film-door.ts). The
-// middleware lets only signed-in people this far.
+// signed pass is the credential, not the sign-in: that is renewed by the page every minute, and a player
+// asking for the next part of a film with one just run out would be turned away in the middle of it.
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { readPass, serveFilm, type FilmStore } from "@/lib/lessons/film-door";
 

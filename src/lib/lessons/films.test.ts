@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedRange, filmKey, filmPass, readPass, serveFilm, type FilmStore } from "./film-door";
+import { filmKey, filmPass, readPass, serveFilm, type FilmStore } from "./film-door";
 import { FILMED, filmFor } from "./films";
 
 const SECRET = "a secret for the tests";
@@ -28,10 +28,10 @@ describe("the list of lesson films", () => {
 describe("a pass", () => {
   const pass = filmPass(SECRET, FILM, "mp4", NOW);
 
-  it("opens its own file for some hours, and never says where the file is", () => {
+  it("opens its own file for two hours, and never says where the file is", () => {
     const key = filmKey(SECRET, FILM.film, FILM.stamp, "mp4");
-    expect(readPass(SECRET, pass, NOW + 11 * 3600_000)).toEqual({ key, part: "mp4" });
-    expect(readPass(SECRET, pass, NOW + 13 * 3600_000)).toBeNull();
+    expect(readPass(SECRET, pass, NOW + 1.9 * 3600_000)).toEqual({ key, part: "mp4" });
+    expect(readPass(SECRET, pass, NOW + 2.1 * 3600_000)).toBeNull();
     expect(key).toMatch(/^lessons\/[0-9a-f]{64}\.mp4$/);
     expect(pass).not.toContain(key.slice(8, 72));
   });
@@ -47,12 +47,18 @@ describe("a pass", () => {
 
 describe("reading a film out", () => {
   const bytes = Uint8Array.from({ length: 100 }, (_, i) => i);
+  let looks = 0;
+  // as R2 answers: the whole size, the part asked for, and a throw for a part that is not there
   const store: FilmStore = {
-    head: async (key) => (key === "k" ? { size: 100 } : null),
-    get: async (_key, options) => {
-      const r = options?.range as { offset: number; length: number } | undefined;
-      const part = r ? bytes.slice(r.offset, r.offset + r.length) : bytes;
-      return { body: new Response(part).body! };
+    head: async () => ({ size: 100 }),
+    get: async (key, options) => {
+      looks++;
+      if (key !== "k") return null;
+      const r = options?.range;
+      const from = !r ? 0 : "suffix" in r ? 100 - Math.min(100, r.suffix) : r.offset;
+      if (from >= 100) throw new Error("get: The requested range is not satisfiable (10039)");
+      const to = r && "length" in r && r.length ? from + r.length : 100;
+      return { size: 100, body: new Response(bytes.slice(from, to)).body! };
     },
   };
   const ask = (range: string | null, key = "k") => serveFilm(store, { key, part: "mp4" }, range);
@@ -63,16 +69,26 @@ describe("reading a film out", () => {
     expect(res.headers.get("content-range")).toBe("bytes 10-19/100");
     expect(res.headers.get("content-length")).toBe("10");
     expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([...bytes.slice(10, 20)]);
-    expect(askedRange("bytes=90-", 100)).toEqual({ from: 90, to: 99 });
-    expect(askedRange("bytes=-5", 100)).toEqual({ from: 95, to: 99 });
-    expect(askedRange("bytes=0-9999", 100)).toEqual({ from: 0, to: 99 });
+    expect(looks).toBe(1);
+    for (const [asked, given, count] of [
+      ["bytes=0-1", "bytes 0-1/100", 2],
+      ["bytes=90-", "bytes 90-99/100", 10],
+      ["bytes=-5", "bytes 95-99/100", 5],
+      ["bytes=0-9999", "bytes 0-99/100", 100],
+    ] as const) {
+      const part = await ask(asked);
+      expect([part.status, part.headers.get("content-range")]).toEqual([206, given]);
+      expect(part.headers.get("content-length")).toBe(String(count));
+      expect((await part.arrayBuffer()).byteLength).toBe(count);
+    }
   });
 
   it("gives all of it when no part is asked for, and refuses a part it has not", async () => {
     const whole = await ask(null);
     expect(whole.status).toBe(200);
     expect((await whole.arrayBuffer()).byteLength).toBe(100);
-    expect((await ask("bytes=100-")).status).toBe(416);
+    const beyond = await ask("bytes=100-");
+    expect([beyond.status, beyond.headers.get("content-range")]).toEqual([416, "bytes */100"]);
     expect((await ask(null, "missing")).status).toBe(404);
   });
 });
