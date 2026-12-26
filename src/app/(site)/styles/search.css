@@ -41,6 +41,8 @@
 }
 .ks .sp-open {
   display: grid;
+  /* a plain column grows with its widest child, past the edge of a phone */
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(18px, 2.6svh, 28px);
   justify-items: center;
   width: min(1120px, 100%);
@@ -99,7 +101,7 @@
 }
 .ks .sp-qa {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px 44px;
   width: 100%;
   padding: 32px;
@@ -107,7 +109,7 @@
 /* three answers stand in a row: two and one would leave a hole */
 @media (min-width: 901px) {
   .ks .sp-qa:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 28px 36px;
   }
 }
@@ -608,7 +610,7 @@
 /* ---- what a score is worth ---- */
 .ks .spm {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
   width: 100%;
@@ -730,7 +732,7 @@
 }
 .ks .spw-where ul {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 20px;
   margin-top: 4px;
 }
@@ -829,7 +831,7 @@
 
 @media (max-width: 1000px) {
   .ks .spw-list {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 900px) {
@@ -885,7 +887,7 @@
     padding: 20px;
   }
   .ks .spm-score {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 20px;
     padding-block: 12px;
   }
@@ -923,12 +925,16 @@
   .ks [lang="fr"] .spw-when tbody td[data-label]::before {
     content: attr(data-label) "\00a0: ";
   }
-  .ks .spw-list a {
-    min-height: 132px;
-    padding: 16px;
+  /* one country to a row: two would run the longest names into their arrows */
+  .ks .spw-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
-  .ks .spw-list b {
-    font-size: 21px;
+  .ks .sp .spw-list a {
+    gap: 2px;
+    height: auto;
+    min-height: 0;
+    padding: 14px 20px 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

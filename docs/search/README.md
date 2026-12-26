@@ -35,6 +35,9 @@ The score and the goal go to the plan-finder in the browser's own storage, never
 - Every page says the day it was checked. Check them again before each season's applications (August and
   December), and when College Board opens the 2027-28 dates.
 - A test that has been given leaves the pages by itself. The deadlines are worked out on each country's clock.
+- After changing how these pages look, run `node scripts/dev/public-edges-check.mjs --base <address>`. It measures both
+  sides of every page, in every language, at 320, 375, 430, 768 and 1024 wide: the site hides what runs over, so the
+  usual sideways-scroll check says nothing. In a list of columns write `minmax(0, 1fr)`, never a plain `1fr`.
 - A fact found only second-hand stays off the page, or the page says to ask.
 
 ## The state pages
