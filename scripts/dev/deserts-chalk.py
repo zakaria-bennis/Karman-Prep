@@ -162,7 +162,10 @@ def shape(kind, seed, tall, cell, base, long):
     crack = np.abs(cloud(n, 0.42 * tall / cell, seed * 10 + 9))
     field += 0.030 * tall * np.exp(-((crack / 0.028) ** 2)) * np.clip(0.3 - soft, 0, 1)
     field = np.maximum(field, -(z + 0.045 * tall))
-    v, f, normal, _ = marching_cubes(gaussian_filter(field, 0.6), 0.0)
+    field = gaussian_filter(field, 0.6)
+    for side in (field[:1], field[-1:], field[:, :1], field[:, -1:], field[..., :1], field[..., -1:]):
+        np.maximum(side, 0.02, out=side)  # closed where it meets the edge of its block, or one sees into it
+    v, f, normal, _ = marching_cubes(field, 0.0)
     v = v * cell + [ax[0][0], ax[1][0], ax[2][0]]
     normal = -normal if (normal * (v - v.mean(0))).sum() < 0 else normal
     shift = r.uniform(0, 40)
