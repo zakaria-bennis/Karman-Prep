@@ -76,6 +76,7 @@ export const PLACE_NAMES = [
   "snowfield",
   "waterfall-pool",
   "sharp-peak",
+  "larch-lake",
   "sea-stacks",
   "forest-stream",
   "highlands",

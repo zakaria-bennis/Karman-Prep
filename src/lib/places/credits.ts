@@ -266,6 +266,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "srtm",
     also: ["sentinel"],
   },
+  "larch-lake": {
+    name: "The golden larch lake",
+    where: "Lake Azas, Tuva, Siberia, Russia. The larches, pines and birches are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
   "red-tundra": {
     name: "The red tundra",
     where: "The Wind River, Yukon, Canada. The shrubs and spruces are grown in code",
