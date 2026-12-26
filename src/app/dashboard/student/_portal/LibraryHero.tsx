@@ -31,7 +31,7 @@ import { TOP, TOP_DOWN, type Skill } from "./skills72";
 import { buzz } from "./buzz";
 import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
-import { cover } from "@/lib/flight/hold";
+import { cover, make } from "@/lib/flight/hold";
 import { breathe } from "@/lib/perf/breathe";
 
 export default function LibraryHero({
@@ -78,6 +78,7 @@ export default function LibraryHero({
     };
     leaving.current = false;
     uncover.current = cover();
+    const made = make();
     let stop = () => {};
     (async () => {
       // the book's print takes longest: it is under way while the rest arrives
@@ -98,14 +99,14 @@ export default function LibraryHero({
       if (gone) return;
       try {
         // in pieces, so a tap is answered between them
-        const made = (stage = createStage(box, still));
+        const built = (stage = createStage(box, still));
         await breathe();
-        const pages = await scene.takePages(press, made);
+        const pages = await scene.takePages(press, built);
         if (gone) return;
         const all = (ctx = gsap.context(() => {
           // how much of Math is Gold or better decides how many constellations are joined up
           const math = tally(mathAtStart.current.flatMap((d) => d.skills));
-          hero = scene.build(made, {
+          hero = scene.build(built, {
             box,
             press,
             pages,
@@ -113,9 +114,9 @@ export default function LibraryHero({
               math.slice(STRONG_LEVEL).reduce((a, b) => a + b, 0) / math.reduce((a, b) => a + b, 0),
           });
         }));
-        made.start();
+        built.start();
         const stands = hero!;
-        live.current = { hero: stands, stage: made, run: (fn) => all.add(fn) };
+        live.current = { hero: stands, stage: built, run: (fn) => all.add(fn) };
         setReady("scene");
         const side = insideNow.current;
         if (side !== null) all.add(() => stands.fill(side));
@@ -127,9 +128,10 @@ export default function LibraryHero({
         drop();
         setReady("still");
       }
-    })();
+    })().finally(made);
     return () => {
       gone = true;
+      made();
       stop();
       uncover.current();
       drop();

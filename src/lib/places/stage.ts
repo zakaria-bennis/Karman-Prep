@@ -6,7 +6,7 @@
  * It never shows a spinner or a blank: the backdrop's own still picture (places.css) is the place's first moment,
  * and it stays wherever the place cannot be drawn: reduced motion, data saver, no graphics card, no network.
  */
-import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
+import { behind, onLayers, onZoom, show, whenMade, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
 import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
 import type { Place } from "./kit";
@@ -116,6 +116,9 @@ class Stage {
     // a browser without 3D keeps the still, and need not fetch what it cannot draw
     if (typeof WebGL2RenderingContext === "undefined") return;
     const at = Number(root().getAttribute(PLACE_ATTR)) || 0;
+    // under the Library's sky nobody sees it: the sky is made first
+    await whenMade(() => !covered());
+    if (this.gone.signal.aborted) return;
     try {
       const { load } = await PLACES[at % PLACES.length].load();
       if (this.gone.signal.aborted) return;

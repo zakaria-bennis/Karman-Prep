@@ -60,9 +60,35 @@ const fronts = new Set<object>();
 let covers = 0;
 const listeners = new Set<() => void>();
 
+const making = new Set<object>();
+const waiting = new Set<() => void>();
+function lookAgain() {
+  const all = [...waiting];
+  waiting.clear();
+  for (const go of all) go();
+}
+
 /** Something in front came or went: everything behind looks again. */
 function changed() {
   for (const fn of listeners) fn();
+  lookAgain();
+}
+
+/** A scene that fills the screen is being made: what nobody sees yet waits for it (whenMade), so the two do not hold
+ *  each other up. Returns the way to say it stands, or will not come. */
+export function make(): () => void {
+  const who = {};
+  making.add(who);
+  return () => {
+    if (making.delete(who)) lookAgain();
+  };
+}
+
+/** Resolves once no such scene is being made, or `seen` says that whoever asks is wanted after all. */
+export async function whenMade(seen: () => boolean): Promise<void> {
+  // a scene that comes onto the page together with whoever asks has had its say by then
+  await null;
+  while (making.size && !seen()) await new Promise<void>((go) => waiting.add(go));
 }
 
 /** `who` is up, drawn as `layer` (a page landscape needs no saying, and a cover says so with cover()).
