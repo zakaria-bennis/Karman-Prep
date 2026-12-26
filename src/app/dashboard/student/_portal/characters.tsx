@@ -87,7 +87,10 @@ const Smile = ({ y = -6 }: { y?: number }) => (
 );
 
 const FACES: Record<
-  Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger" | "lynx" | "wolf">,
+  Exclude<
+    FaceKind,
+    "fox" | "owl" | "frog" | "rabbit" | "deer" | "badger" | "lynx" | "wolf" | "koala"
+  >,
   ReactNode
 > = {
   // round ears, a wide head and a pale muzzle
@@ -193,23 +196,6 @@ const FACES: Record<
     </>
   ),
 
-  // big round fluffy ears and a great dark nose
-  koala: (
-    <>
-      <circle cx="-38" cy="-42" r="19" fill="#a9afb6" />
-      <circle cx="-38" cy="-42" r="11" fill="#f1e9e4" />
-      <circle cx="38" cy="-42" r="19" fill="#8e959d" />
-      <circle cx="38" cy="-42" r="11" fill="#e2d9d3" />
-      <path d="M-36 -46L0 -56L0 10L-26 6L-42 -18Z" fill="#b4bac1" />
-      <path d="M36 -46L0 -56L0 10L26 6L42 -18Z" fill="#9aa1a9" />
-      <path d="M-16 -4L0 -8L16 -4L12 6L0 10L-12 6Z" fill="#e9edf0" />
-      <Eyes x={16} y={-30} r={5} />
-      <Blush x={29} y={-14} />
-      <ellipse cx="0" cy="-17" rx="8.500" ry="12" fill="#2b2622" />
-      <ellipse cx="-2.500" cy="-22" rx="2.500" ry="3.500" fill="#5a534d" />
-      <Smile y={0} />
-    </>
-  ),
   // wide pale ears, a rust head, white brows and cheeks, and dark marks under the eyes
   redpanda: (
     <>
