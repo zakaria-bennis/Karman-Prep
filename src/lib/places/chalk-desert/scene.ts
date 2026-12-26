@@ -14,6 +14,19 @@ float open(vec2 at) {
   for (int i = 0; i < 9; i++) sum += skyAt(at + vec2(i % 3 - 1, i / 3 - 1) * one) / 9.;
   return sum;
 }
+// sand that smokes along the ground: long snakes, seen from seventeen metres up, that come in gusts. p: metres, x with the wind
+// five to six metres a second, down there where the wind is slowest
+float streams(vec2 p, float reach) {
+  float sum = 0.;
+  for (int k = 0; k < 2; k++) {
+    vec2 q = vec2(p.x - uTime * (4.6 + 1.7 * float(k)) + 71. * float(k), p.y);
+    q.y += (noise(q / 420.) - .5) * 14. + (noise(q / 130. + .4) - .5) * 4.;
+    float gust = smoothstep(.40, .66, noise(q / vec2(760., 330.) + vec2(uTime * .0012, .3 * float(k))));
+    float snake = smoothstep(.46, .78, noise(q / vec2(210., 9.5))), sheet = smoothstep(.42, .74, noise(q / vec2(420., 60.) + .3));
+    sum += gust * mix(snake * (.45 + noise(q / vec2(46., 3.1))), sheet, smoothstep(70., 260., reach)) * (.85 - .25 * float(k));
+  }
+  return clamp(sum, 0., 1.);
+}
 vec3 moment(vec3 a, vec3 b) { return mix(b * b * uTopNight, a * a * uTopDay, uLight); }
 // what the clouds have changed in the clear sky just off the edge of a rock comes back into the part of the edge that is sky
 vec3 edged(vec3 light, vec2 at, float part) {
@@ -49,11 +62,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. + uLight * smoothstep(30., 160., near) * smoothstep(7000., 2500., near) * (.06 - .26 * thin);
   }
   float low = 1. - smoothstep(.35, 1.1, high); // over the floor, never up a rock
-  float veil = running(vec2(p.x * windward(), p.y), reach) * low * smoothstep(2200., 700., reach);
+  float veil = streams(vec2(p.x * windward(), p.y), reach) * low * smoothstep(2200., 700., reach);
   float level = dot(light, vec3(.3, .5, .2));
   // sand in the air is the colour of the sand below it, a little brighter than that sand and duller than sunlit chalk
-  vec3 dust = mix(vec3(level) * vec3(1.22, 1.08, 1.06) + vec3(.036, .027, .026), vec3(level * .72 + .16) * vec3(1.20, .98, .72), uLight);
-  light = mix(light, dust, veil * mix(.85, .62, uLight));
+  vec3 dust = mix(vec3(level) * vec3(1.22, 1.08, 1.06) + vec3(.050, .037, .034), vec3(.62 * (1. - exp(-level * 3.3))) * vec3(1.16, .98, .76), uLight);
+  light = mix(light, dust, veil * mix(.95, .85, uLight));
   vec3 glow = mix(vec3(.078, .082, .104), vec3(.56, .54, .50), uLight);
   return mix(light, airlight(light, dir, near, mix(75000., 62000., uLight), glow), share);
 }
