@@ -1,6 +1,6 @@
 /* The lilac clay hills of Blue Mesa, Arizona (scripts/dev/blue-mesa-scene.py). Wind: gentle, 4 m/s on the ground and 8 where the
    clouds are, to where they sail. By day their shadows cross the hills; dry dust runs low over the level ground between them, in the
-   evening too, when the light of the bright clouds overhead comes and goes softly. The clay itself lies still: nothing grows on it. */
+   evening too, when the shade of the clouds is only a soft one. The clay itself lies still: nothing grows on it. */
 import { DESERT } from "@/lib/places/deserts-kit";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -18,7 +18,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // it starts where the great hill stands in the sun; far out on the plain the kept distances are too coarse for a shadow's edge
   float cloud = shadows(p + vec2(windward() * -START, 0.), 8.) * smoothstep(20., 160., reach) * smoothstep(9000., 3000., reach);
   light *= mix(vec3(1.), mix(vec3(1.12), vec3(.54, .575, .635), cloud), uLight);
-  // after sunset nothing throws a shadow: what lights the land then are the clouds that still glow, and they go by
+  // the last sun is weak and low: what the clouds take from the land in the evening is soft, and only a little
   light *= 1. + (1. - uLight) * (.13 - .36 * cloud);
   vec2 low = ground(dir, reach, 0.);
   float veil = running(vec2(low.x * windward(), low.y), reach) * mask(at) * smoothstep(60., 140., reach) * smoothstep(1500., 700., reach);
