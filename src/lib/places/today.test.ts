@@ -74,6 +74,7 @@ const LOOKS: Record<Name, string[]> = {
   "sunflower-field": ["flowers"],
   "tea-hills": ["mountains", "grass"],
   "tulip-fields": ["flowers"],
+  vineyards: ["grass", "water"],
   "wheat-waves": ["grass"],
   "white-beach": ["islands", "sea"],
   "white-sands": ["desert"],

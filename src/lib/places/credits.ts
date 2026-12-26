@@ -77,14 +77,14 @@ export const SURVEYS = {
     changed: "With our own water, ice and mist added",
   },
   glo30: {
-    land: "Kilimanjaro, the hills of Munnar in India, Ijen in Java and by the Betsiboka in Madagascar, the Yukon in Canada, and the land farther off in other places",
+    land: "Kilimanjaro, the hills of Munnar in India, Ijen in Java and by the Betsiboka in Madagascar, the Yukon in Canada, the Mosel at Trittenheim in Germany, and the land farther off in other places",
     by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
     changed: "With our own snow, ground and plants added",
   },
   sentinel: {
-    land: "The colors of the land, and the courses of the jungle river, the Wind River and the red delta",
+    land: "The colors of the land, and the courses of the jungle river, the Wind River, the red delta and the Mosel",
     by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -269,6 +269,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "red-tundra": {
     name: "The red tundra",
     where: "The Wind River, Yukon, Canada. The shrubs and spruces are grown in code",
+    survey: "glo30",
+    also: ["sentinel"],
+  },
+  vineyards: {
+    name: "The vineyards",
+    where: "The Mosel at Trittenheim, Germany. The vines, trees and houses are made in code",
     survey: "glo30",
     also: ["sentinel"],
   },
