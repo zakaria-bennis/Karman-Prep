@@ -19,7 +19,7 @@ import {
   Vector3,
   type WebGLRenderer,
 } from "three";
-import { makeRenderer, picture, texture } from "@/lib/places/kit";
+import { makeRenderer, picture, texture, type Picture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
 import { footOfWord, smooth } from "./lake/shape";
@@ -126,7 +126,7 @@ export class ValleyScene {
   private constructor(
     private renderer: WebGLRenderer,
     private heights: Heights,
-    pictures: HTMLImageElement[],
+    pictures: Picture[],
     private small: boolean
   ) {
     const [slopes, open, noise] = pictures;
