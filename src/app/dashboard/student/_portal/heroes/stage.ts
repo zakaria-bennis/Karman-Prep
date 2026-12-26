@@ -4,7 +4,7 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { onZoom, zoomed } from "@/lib/flight/hold";
+import { behind, onZoom, zoomed } from "@/lib/flight/hold";
 
 /** 0 is Reading and Writing, 1 is Math. */
 export type Side = 0 | 1;
@@ -122,6 +122,8 @@ export function createStage(box: HTMLElement, still: boolean): Stage {
   const tick = () => {
     /* pinched bigger: hold the last frame and the canvas's size until the page is back (hold.ts) */
     if (drawn && zoomed()) return;
+    /* a quiz fills the screen over it: nobody sees it move */
+    if (drawn && !still && behind("cover")) return;
     drawn = true;
     const now = performance.now();
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
