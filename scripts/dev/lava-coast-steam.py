@@ -3,6 +3,7 @@ and turns, a wall it has to climb), then lit and seen from the picture's own cam
 
     python scripts/dev/lava-coast-steam.py sim <render.exr> <folder> [metres a cell]     the air: <folder>/0000.npy ...
     python scripts/dev/lava-coast-steam.py see <render.exr> <folder> <wide>              the films' pictures: <folder>/see.npz
+    python scripts/dev/lava-coast-steam.py mask <render.exr> <mask.png>                  what is water, for plate.py
     python scripts/dev/lava-coast-steam.py film <folder>                                  public/places/lava-coast/water-*.mp4, front.webp
 
 A film holds no colours: by day how much steam covers (above) and how sunlit it is (below); in the evening a third picture under
@@ -22,6 +23,7 @@ from scipy import fft
 WEST, EAST, NEAR, FAR, HIGH = -100.0, 112.0, 205.0, 352.0, 96.0  # metres, as the camera sees them
 WIND = (1.9, 3.9)  # the trade wind, from the east: to the right and away from us
 FPS, LONG, OVER, SETTLE = 24, 14, 4, 34  # pictures a second, seconds until it repeats, how long its end melts into its beginning
+HOT = 0.12  # the strongest light of the lava that a film can hold
 STEP = 1 / 8  # seconds between two states of the air; the pictures between are mixed along the wind
 BOX = (0.20, 0.06, 0.96, 0.78)  # the part of the picture the films cover: left, top, right, bottom
 
@@ -327,8 +329,72 @@ def see(render, folder, wide, which=None):
     return got
 
 
+def film(folder, quality=(25, 25)):
+    """Its end melts into its beginning; and one second more, for the second player to take over in (loop.ts)."""
+    from PIL import Image
+    from scipy.ndimage import gaussian_filter
+
+    out = "public/places/lava-coast"
+    got = np.load(f"{folder}/see.npz")["got"]
+    n, over = LONG * FPS, OVER * FPS
+    h, w = got.shape[2:]
+
+    def picture(k):
+        i = k % n
+        f = got[i].astype("f4")
+        if i < over:
+            t = i / over
+            t = t * t * (3 - 2 * t)
+            f = f * t + got[i + n].astype("f4") * (1 - t)
+        much = f[0]
+        wide = [gaussian_filter(q, 5) for q in f]
+        lit, hot = ((f[j] + 0.08 * wide[j]) / (much + 0.08 * wide[0] + 1e-3) for j in (1, 2))  # as bright as the steam itself is, to beyond its edge
+        for q in (much,):
+            for a in (0, 1):  # it is gone before the film ends at any side but the lowest
+                g = np.linspace(0, 1, q.shape[a])
+                fade = np.clip(np.minimum(g if a else 1, 1 - g if a else 1) / 0.04, 0, 1) if a else np.clip(g / 0.05, 0, 1)
+                q *= fade[None, :] if a else fade[:, None]
+        return much, np.clip(lit, 0, 1), np.sqrt(np.clip(hot / HOT, 0, 1))
+
+    makers = []
+    for light, planes, crf in (("day", 2, quality[0]), ("night", 3, quality[1])):
+        makers.append((planes, subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{w}x{h * planes}", "-r", str(FPS), "-i", "-", "-an", "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "veryslow", "-crf", str(crf), "-x264-params", "keyint=infinite:scenecut=0", "-movflags", "+faststart", f"{out}/water-{light}.mp4"], stdin=subprocess.PIPE)))
+    for k in range(n + int(1.2 * FPS)):
+        f = picture(k)
+        sheet = (np.concatenate(f) * 255 + 0.5).astype("u1")
+        for planes, m in makers:
+            m.stdin.write(sheet[: h * planes].tobytes())
+        if k == 0:  # until the film plays, and where a phone refuses to play it
+            Image.fromarray(sheet).save(f"{out}/front.webp", quality=88, method=6)
+    for _, m in makers:
+        m.stdin.close()
+        m.wait()
+    info = json.load(open(f"{out}/plate.json"))
+    info["front"] = list(BOX)
+    info["water"] = {"band": [2, 3], "seconds": LONG}  # below the picture: scene.ts lays the film on itself
+    json.dump(info, open(f"{out}/plate.json", "w"))
+    print({q: os.path.getsize(f"{out}/{q}") // 1000 for q in ("water-day.mp4", "water-night.mp4", "front.webp")}, "KB", (w, h))
+
+
+def mask(render, to):
+    """What is water in the picture, white on black (plate.py, PLACE_MASK)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+    import camera
+    from PIL import Image
+    from scipy.ndimage import gaussian_filter, median_filter
+
+    _, where, _ = camera.read(render, 0)
+    level = where[..., 2] + (where[..., 0] ** 2 + where[..., 1] ** 2) / 14.9e6
+    sea = (np.abs(where).sum(-1) > 1e-3) & (level < 0.8)
+    Image.fromarray((gaussian_filter(median_filter(sea.astype("f4"), 5), 0.8) * 255).astype("u1")).save(to)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "sim":
         sim(sys.argv[2], sys.argv[3], float((sys.argv[4:] or ["1.2"])[0]))
     if sys.argv[1] == "see":
         see(sys.argv[2], sys.argv[3], int(sys.argv[4]), [int(k) for k in sys.argv[5].split(",")] if sys.argv[5:] else None)
+    if sys.argv[1] == "film":
+        film(sys.argv[2], tuple(map(int, sys.argv[3].split(","))) if sys.argv[3:] else (25, 25))
+    if sys.argv[1] == "mask":
+        mask(sys.argv[2], sys.argv[3])

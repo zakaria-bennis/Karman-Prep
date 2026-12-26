@@ -55,6 +55,7 @@ export const PLACE_NAMES = [
   "meadow-tarn",
   "forest",
   "river",
+  "lava-coast",
   "arctic-bay",
   "autumn-brook",
   "frozen-lake",
