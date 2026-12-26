@@ -3,6 +3,7 @@
 // to Sentry once per sitting, so we hear about it (founder's orchestrator, 2026-12-09). Shared by the
 // student and parent portals (src/lib/portal/load.ts) and the tutor's brief (tutor-portal/student.ts).
 import * as Sentry from "@sentry/nextjs";
+import { reinforceOfToday } from "./reinforce";
 import type { ExamResult } from "./result";
 
 const told = new Set<string>();
@@ -22,7 +23,10 @@ export function scoredResult(
   sitting: { form: number | null; at: string | null; where: string }
 ): ExamResult | null {
   if (!result) return null;
-  if (num(result.total) && sectionOk(result.reading) && sectionOk(result.math)) return result;
+  if (num(result.total) && sectionOk(result.reading) && sectionOk(result.math))
+    return result.reinforce?.length
+      ? { ...result, reinforce: reinforceOfToday(result.reinforce) }
+      : result;
   const key = `${sitting.form}:${sitting.at}`;
   if (!told.has(key)) {
     told.add(key);

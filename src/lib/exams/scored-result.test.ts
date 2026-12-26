@@ -5,6 +5,7 @@ vi.mock("@sentry/nextjs", () => ({
   captureMessage: (...args: unknown[]) => told.messages.push(args),
 }));
 
+import { skill72 } from "@/lib/skills/ids72";
 import type { ExamResult } from "./result";
 import { forgetTold, scoredResult } from "./scored-result";
 
@@ -21,6 +22,24 @@ describe("scoredResult", () => {
   it("keeps a result with a total and both sections", () => {
     expect(scoredResult(full, at(1))).toBe(full);
     expect(told.messages).toEqual([]);
+  });
+
+  it("names the skills to reinforce as the site does today, and adds up two that became one", () => {
+    const skill = (skillId: string, points: number) => ({
+      skillId,
+      name: "Its old name",
+      points,
+      missed: 1,
+      total: 2,
+    });
+    const old = {
+      ...full,
+      reinforce: [skill("m-percentages", 25), skill("m-circles", 20), skill("m-radians", 10)],
+    } as unknown as ExamResult;
+    expect(scoredResult(old, at(1))?.reinforce).toEqual([
+      { skillId: "m-circles", name: skill72("m-circles")!.name, points: 30, missed: 2, total: 4 },
+      { ...skill("m-percentages", 25), name: skill72("m-percentages")!.name },
+    ]);
   });
 
   it("is null, telling nothing, for a sitting with no result yet", () => {

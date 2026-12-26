@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   admin: true,
   ready: 7,
+  unsorted: false,
   saved: [] as [boolean, string][],
 }));
 vi.mock("server-only", () => ({}));
@@ -25,6 +26,7 @@ vi.mock("@/lib/generator/admin", () => ({
 }));
 vi.mock("@/lib/generator/switch", () => ({
   gradedReadyCount: async () => m.ready,
+  gradedUnsorted: async () => m.unsorted,
   setGradedShown: async (on: boolean, by: string) => void m.saved.push([on, by]),
 }));
 
@@ -33,6 +35,7 @@ const { setGradedRelease } = await import("./actions");
 beforeEach(() => {
   m.admin = true;
   m.ready = 7;
+  m.unsorted = false;
   m.saved = [];
 });
 
@@ -50,6 +53,13 @@ describe("setGradedRelease", () => {
 
   it("refuses to turn on when no graded question is ready, but always turns off", async () => {
     m.ready = 0;
+    expect(await setGradedRelease({ on: true })).toMatchObject({ ok: false });
+    expect(await setGradedRelease({ on: false })).toEqual({ ok: true });
+    expect(m.saved).toEqual([[false, "admin_clerk"]]);
+  });
+
+  it("refuses to turn on while they are filed under the older skills, but always turns off", async () => {
+    m.unsorted = true;
     expect(await setGradedRelease({ on: true })).toMatchObject({ ok: false });
     expect(await setGradedRelease({ on: false })).toEqual({ ok: true });
     expect(m.saved).toEqual([[false, "admin_clerk"]]);

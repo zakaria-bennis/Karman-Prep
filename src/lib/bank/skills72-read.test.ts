@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({
@@ -91,6 +92,28 @@ describe("72-skill counts kept between pages", () => {
     const rows = await loadSkill72Reach(later.db); // would hang if it waited for the read
     expect(rows).toHaveLength(4);
     expect(later.select).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads again after a minute while a skill of the list still has no question", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-31T12:00:00Z") });
+    try {
+      const cells = [{ level: 3, generated: false, practice_plan: true, questions: 1 }];
+      const whole = SKILLS72.map((s) => ({ skill_id: s.id, cells }));
+      for (const [rows, again] of [
+        [whole.slice(1), true],
+        [whole, false],
+      ] as const) {
+        forgetKeptCounts();
+        const first = dbWith(rows);
+        await loadSkill72Reach(first.db);
+        await vi.advanceTimersByTimeAsync(2 * 60_000);
+        const later = dbWith(rows);
+        await loadSkill72Reach(later.db);
+        expect(later.select.mock.calls.length > 0).toBe(again);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("starts one read behind the page, not one for every page that asks while it runs", async () => {

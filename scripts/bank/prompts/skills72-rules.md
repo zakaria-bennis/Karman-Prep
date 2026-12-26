@@ -1,4 +1,4 @@
-# Choosing one of the 72 skills
+# Choosing the skill of a question
 
 Pick the ONE skill whose "tests" line best names what a student must do to get the question right.
 Judge by the task (what is asked, and what the choices differ in), never by the passage's topic.
@@ -10,25 +10,28 @@ confidence (under 0.5).
 Information and Ideas
 
 - rw-main-idea: asks for the main idea, central claim or point of the whole text.
-- rw-key-details: asks what the text says, states or indicates about a detail, a character or a
-  person ("According to the text...", "Based on the text, ..."), literary passages included.
+- rw-key-details: asks what the text states about a detail, or what it suggests about a character,
+  person or thing ("According to the text...", "Based on the text, ..."), literary passages
+  included.
 - rw-evidence-from-a-text: asks which QUOTATION (from a poem, novel, play, letter or essay) best
   illustrates or supports a claim.
 - rw-evidence-from-research: asks which finding, result or observation, if true, would most directly
   support, weaken or challenge a hypothesis, claim or conclusion; no table or graph is needed.
-- rw-reading-tables: the answer depends on data in a TABLE (completing a claim, supporting it).
-- rw-reading-graphs: the answer depends on data in a bar graph, line graph, scatterplot or other chart.
-- rw-completing-an-argument: "Which choice most logically completes the text?" where the blank ends a
-  line of reasoning that is not mainly a report of a study's results.
-- rw-inferring-from-findings: the same "most logically completes" task when the text reports a study,
-  experiment, survey or measurement and the blank says what the results imply (or do not imply).
+- rw-reading-tables: "completes the statement/text/example" with data from a table OR a graph: the
+  job is to read the figures right.
+- rw-reading-graphs: a table OR a graph again, but the text makes a claim and the choice has to
+  support, weaken or illustrate that claim with the right figures.
+- rw-completing-an-argument: "most logically completes the text" where the conclusion is already
+  in the text and the blank is the REASON (often after "because" or "since").
+- rw-inferring-from-findings: "most logically completes the text" where the blank is the
+  CONCLUSION: what must be true, given the facts or findings before it.
 
 Craft and Structure
 
-- rw-precise-word-choice: a blank to fill with "the most logical and precise word or phrase" when the
-  choices are everyday words or phrases.
-- rw-advanced-vocabulary: the same blank task when the choices (the right one above all) are less
-  common, advanced words (for example "ephemeral", "conciliatory", "obdurate", "esoteric").
+- rw-precise-word-choice: a blank to fill with "the most logical and precise word or phrase" when
+  the right word is one a student knows.
+- rw-advanced-vocabulary: the same blank when the right word is one many students have to learn
+  (for example "ephemeral", "conciliatory", "obdurate").
 - rw-meaning-in-context: asks what a word or phrase that is already in the text "most nearly means"
   as it is used there.
 - rw-text-structure: asks for the overall structure of the text.
@@ -43,31 +46,32 @@ Expression of Ideas
 
 - rw-notes-similarities-and-differences: a notes question whose stated goal is to emphasize a
   similarity, a difference or a contrast, or to compare two things.
-- rw-notes-presenting-a-study: a notes question whose goal is to present, introduce, summarize or
-  explain a study or research: its aim, method, findings or conclusion.
-- rw-notes-writing-for-a-goal: a notes question with any other goal (emphasize a point, give an
-  example, make a generalization, introduce a person or work to an audience, specify a detail).
-- rw-transitions-adding-on: the CORRECT transition adds, gives an example, restates, clarifies,
-  specifies or shows similarity (Moreover, Furthermore, For example, In other words, Indeed,
-  Specifically, Similarly, Likewise, In fact).
-- rw-transitions-contrast: the CORRECT transition contrasts or concedes (However, Nevertheless,
-  Still, In contrast, Instead, Conversely, That said, Even so, Regardless).
-- rw-transitions-cause-and-sequence: the CORRECT transition shows a result, cause or order in time
-  (Therefore, Thus, As a result, Consequently, Hence, Accordingly, First, Then, Finally, Afterward,
-  Subsequently, Meanwhile, Later, Previously).
+- rw-notes-presenting-a-study: a notes question whose goal is to introduce a person, work or study
+  to an audience, present a study (aim, method, findings, conclusion), or explain why or how.
+- rw-notes-writing-for-a-goal: a notes question whose goal is one fact: where, when, what, who or
+  how many.
+- rw-notes-example: a notes question whose goal is to give an example, make a generalization, or
+  make or support a claim.
+- rw-transitions-adding-on: the CORRECT transition continues: adds, gives an example, restates,
+  emphasizes, specifies, shows similarity, or shows order in time or how often (Moreover, For
+  example, In other words, Indeed, Similarly, Then, Finally, Meanwhile, Sometimes).
+- rw-transitions-contrast: the CORRECT transition contrasts, concedes or replaces (However,
+  Nevertheless, In contrast, Instead, That said, Regardless).
+- rw-transitions-cause-and-sequence: the CORRECT transition shows a result, a purpose or a method
+  (Therefore, Thus, As a result, Consequently, To that end, In this way). Order in time is
+  rw-transitions-adding-on.
 
 Standard English Conventions: decide by what separates the right choice from the wrong ones.
 
-- rw-sentence-boundaries: joining or separating two complete sentences (period, semicolon, comma
-  plus and/but/so), fixing run-ons, comma splices and fragments.
-- rw-linking-clauses: attaching a dependent clause or phrase to a main clause (although, because,
-  which, who, an opening phrase), where the issue is how the dependent part joins.
-- rw-essential-and-extra-details: commas, dashes or parentheses around extra (nonessential)
-  information, appositives, names and titles ("the novelist Toni Morrison" against "Toni Morrison,
-  a novelist,").
-- rw-colons-and-dashes: a colon or a dash after a complete sentence to introduce an explanation, an
-  example or a list.
-- rw-lists-and-series: commas or semicolons between items in a list or series.
+- rw-sentence-boundaries: two complete sentences (period, semicolon, comma plus and/but/so, a
+  colon between two sentences), run-ons, comma splices and fragments, and whether a sentence is a
+  question or a statement.
+- rw-transition-placement: the words of the four choices are the same, one of them is a transition
+  (however, though, for example), and only the marks around the transition change.
+- rw-essential-and-extra-details: commas, dashes or parentheses around extra information, names
+  and titles, and the comma after an opening phrase or dependent clause.
+- rw-colons-and-dashes: a colon or a dash after a complete sentence to introduce an explanation or
+  a list, and the commas or semicolons between the items of a list.
 - rw-unneeded-punctuation: the right choice has no punctuation where the wrong ones put a comma,
   colon or dash (between subject and verb, verb and object, before a preposition or that-clause).
 - rw-subject-verb-agreement: the choices differ in a singular or plural verb.
@@ -84,39 +88,52 @@ Standard English Conventions: decide by what separates the right choice from the
 
 Algebra
 
-- m-solving-linear-equations: solve a linear equation in one variable (fractions, brackets
-  included), or find the value of an expression from one.
-- m-number-of-solutions: when a linear equation has no solution, one, or infinitely many (for
-  example, the constant that gives no solution).
-- m-equations-from-words: write or pick the linear equation (one or two variables) for a situation.
-- m-slope-and-rate-of-change: find a slope or rate of change, or say what a slope or intercept means
-  in context.
-- m-graphs-of-lines: intercepts, a line's equation from a graph, a table or two points, the forms of
-  a line's equation, which graph shows a line.
+- m-solving-linear-equations: solve a linear equation in one variable, or find the value of an
+  expression from one. A formula solved for a letter is m-rearranging-formulas.
+- m-number-of-solutions: when a linear equation OR a system of two linear equations has no
+  solution, one, or infinitely many.
+- m-equations-from-words: write, pick or use the linear equation or function for a situation.
+- m-slope-and-rate-of-change: find a slope or a rate of change. What it means in context is
+  m-meaning-linear.
+- m-writing-lines: the equation of a line or linear function from points, a table, a slope or a
+  graph.
+- m-graphs-of-lines: intercepts, which graph shows an equation, a line shifted.
 - m-parallel-and-perpendicular-lines: how the slopes of two lines relate.
-- m-linear-functions: evaluate a linear f(x), read linear function notation, tables or models.
+- m-linear-functions: the rule is given: find an output or an input.
+- m-meaning-linear: what a number, a letter or a statement means in a linear model.
 - m-solving-systems: solve two linear equations (find x, y or an expression in them).
-- m-systems-in-context: write or interpret a system for a situation; systems with no or infinitely
-  many solutions.
-- m-linear-inequalities: solve, write or graph linear inequalities, in one or two variables.
+- m-systems-in-context: write or solve a system for a situation.
+- m-inequalities-from-words: write or solve an inequality for a situation (at least, at most, the
+  greatest or least possible number).
+- m-linear-inequalities: which points or tables satisfy linear inequalities, and shaded regions.
 
 Advanced Math
 
 - m-expanding-and-factoring: rewrite polynomial expressions: expand, factor, combine, equivalent
   forms.
-- m-rational-expressions: simplify, add, multiply or divide fractions that contain variables.
-- m-exponents-and-radicals: exponent rules, roots, fractional exponents, equivalent exponential or
-  radical expressions.
-- m-solving-quadratics: solve a quadratic equation, or say how many real solutions it has.
-- m-graphs-of-quadratics: a parabola's vertex, axis, intercepts and forms; quadratic models.
-- m-exponential-functions: exponential growth and decay, and what each number in the model means.
-- m-radical-and-rational-equations: solve equations with roots, variables in denominators or
-  absolute values; spot false (extraneous) solutions.
+- m-rearranging-formulas: solve a formula or an equation in several letters for one of them.
+- m-exponents-and-radicals: exponent rules, roots, fractional exponents, and simplifying, adding
+  or dividing fractions that contain variables.
+- m-solving-quadratics: solve a quadratic equation; sums and products of its solutions.
+- m-how-many-quadratic: how many real solutions a quadratic equation, or a system with a curve,
+  has, and the constant that gives one or none.
+- m-graphs-of-quadratics: a parabola's vertex, axis, zeros and forms, and writing its equation.
+- m-exponential-functions: write or pick an exponential model; growth and decay rates, also in
+  another unit of time.
+- m-exponential-values: values, starting points, intercepts, tables and graphs of an exponential
+  function.
+- m-radical-and-rational-equations: solve equations with roots or variables in denominators; spot
+  false (extraneous) solutions.
+- m-absolute-value: equations, inequalities and functions with an absolute value.
 - m-nonlinear-systems: where a line meets a parabola or circle, or two curves meet.
 - m-polynomials: zeros, factors, remainders and the graph's shape for polynomials (degree 3 and up
   above all).
-- m-functions-and-transformations: function notation, composition, shifting or reflecting a graph,
-  and other nonlinear function questions not covered above.
+- m-meaning-nonlinear: what a number, a point or a statement means in a quadratic, exponential or
+  other nonlinear model.
+- m-functions-and-transformations: put a number or another function into a rule that is not
+  linear.
+- m-function-graphs: read values off the graph or table of a function, or shift, stretch or
+  reflect a graph.
 
 Problem-Solving and Data Analysis
 
@@ -128,19 +145,21 @@ Problem-Solving and Data Analysis
 - m-reading-data-displays: histograms, box plots, dot plots and frequency tables of one variable.
 - m-scatterplots: scatterplots, lines or curves of best fit, predicting from a model.
 - m-probability: probability, conditional probability, two-way tables.
-- m-samples-and-margin-of-error: what a sample can say about a population; margin of error.
-- m-studies-and-experiments: study design, random selection or assignment, when a result can be
-  generalized or shows a cause.
+- m-samples-and-margin-of-error: what a sample can say about a population, margin of error, and
+  what a study can claim: who was picked, who was assigned at random, cause or not.
 
 Geometry and Trigonometry
 
-- m-area-and-perimeter: area and perimeter of flat shapes, composite ones included.
+- m-area-and-perimeter: area and perimeter of flat shapes, composite ones included. What scaling
+  does to them is m-scaling-shapes.
+- m-scaling-shapes: what happens to a length, an area, a surface or a volume when a shape grows or
+  shrinks, similar solids included.
 - m-volume-and-surface-area: volume and surface area of prisms, cylinders, cones, pyramids, spheres.
-- m-lines-and-angles: angles made by parallel lines and a transversal, vertical angles, angles on
-  a line.
-- m-triangles: angle sums, similar or congruent triangles, isosceles and equilateral triangles.
+- m-lines-and-angles: angles at parallel lines, vertical angles, angles on a line, and angle sums,
+  equal sides and possible sides in triangles and polygons.
+- m-triangles: similar or congruent triangles: matching sides and angles, and what proves them.
 - m-right-triangles: the Pythagorean theorem and special right triangles.
 - m-trigonometric-ratios: sine, cosine and tangent, and sin x = cos(90° − x).
-- m-circles: arcs, sectors, central and inscribed angles, circumference and area (in degrees).
+- m-circles: arcs, sectors, tangents, central and inscribed angles, in degrees or radians, and the
+  unit circle.
 - m-circle-equations: the equation of a circle in the xy-plane, its center and radius.
-- m-radians: radian measure, radians and degrees, the unit circle.

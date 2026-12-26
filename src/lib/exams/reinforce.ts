@@ -17,7 +17,7 @@
 import { pCorrect, THETA_MAX, THETA_MIN } from "@/lib/sat-engine/irt";
 import { paramsOf } from "@/lib/sat-engine/params";
 import { clampScale, rawScale } from "@/lib/sat-engine/scale";
-import { skill72 } from "@/lib/skills/ids72";
+import { currentSkillId, skill72 } from "@/lib/skills/ids72";
 import type { ExamSection } from "./plan";
 
 export type ScoredAnswer = {
@@ -146,4 +146,22 @@ export function reinforceSkills(answers: readonly ScoredAnswer[]): ReinforceSkil
       total: s.total,
     }))
     .sort((a, b) => b.points - a.points || b.missed - a.missed);
+}
+
+/** Saved skills to reinforce, under the ids and names the site has today: a result is saved once, and
+ *  the list of skills can change after it. Two that became one add up. */
+export function reinforceOfToday(saved: readonly ReinforceSkill[]): ReinforceSkill[] {
+  const out = new Map<string, ReinforceSkill>();
+  for (const s of saved) {
+    const skillId = currentSkillId(s.skillId);
+    const same = out.get(skillId);
+    out.set(skillId, {
+      skillId,
+      name: skill72(skillId)?.name ?? s.name,
+      points: (same?.points ?? 0) + s.points,
+      missed: (same?.missed ?? 0) + s.missed,
+      total: (same?.total ?? 0) + s.total,
+    });
+  }
+  return [...out.values()].sort((a, b) => b.points - a.points || b.missed - a.missed);
 }

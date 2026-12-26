@@ -9,6 +9,7 @@
  * as they are on the page only roughly (their time is capped the same way); the student checked on
  * 2026-12-09 had none.
  */
+import { SKILLS72 } from "@/lib/skills/ids72";
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { activity, streak } from "@/app/dashboard/student/_portal/progressData";

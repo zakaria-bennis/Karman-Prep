@@ -68,29 +68,27 @@ for (const m of bridgeSrc.matchAll(/^\s*(?:"([^"]+)"|(\w+)): \[([^\]]*)\]/gm)) {
 }
 
 // "Advanced vocabulary" shares the precise-word blank task; look among those for rare words.
-subsOf["Advanced vocabulary"] = ["rw-skill-words-in-context--precise"];
+subsOf["rw-advanced-vocabulary"] = ["rw-skill-words-in-context--precise"];
 const text = (q) => `${q.question_text ?? ""} ${q.passage ?? ""}`.toLowerCase();
 const refine = {
-  "Reading tables": (q) => q.figure_table_data != null || q.figure_kind === "table",
-  "Reading graphs": (q) => q.figure_kind === "chart" || /graph/.test(text(q)),
-  "Advanced vocabulary": (q) =>
+  "rw-advanced-vocabulary": (q) =>
     /precise word/.test(text(q)) &&
     (choices.get(q.id) ?? []).every((c) => /^[a-z]{10,}$/.test((c.choice_text ?? "").trim())),
-  "Meaning in context": (q) => /most nearly mean/.test(text(q)),
-  "Precise word choice": (q) =>
+  "rw-meaning-in-context": (q) => /most nearly mean/.test(text(q)),
+  "rw-precise-word-choice": (q) =>
     /precise word/.test(text(q)) &&
     (choices.get(q.id) ?? []).every((c) => (c.choice_text ?? "").length <= 9),
-  Radians: (q) => /radian/.test(text(q)),
-  Circles: (q) => !/radian/.test(text(q)) && !/x-?y-plane/.test(text(q)),
+  "m-circles": (q) => !/x-?y-plane/.test(text(q)),
+  "m-absolute-value": (q) => /absolute value|\\left\||\|x/.test(text(q)),
 };
 
 function candidates(skill) {
-  const ids = subsOf[skill.name] ?? [];
+  const ids = subsOf[skill.id] ?? [];
   const out = [];
   for (const sub of ids)
     for (const p of (map.subSkills[sub] || "").split(" ").filter(Boolean)) {
       const q = byPrefix.get(p);
-      if (q && (!refine[skill.name] || refine[skill.name](q))) out.push(q);
+      if (q && (!refine[skill.id] || refine[skill.id](q))) out.push(q);
     }
   return out
     .filter((q) => (q.question_text ?? "").length + (q.passage ?? "").length < 1500)

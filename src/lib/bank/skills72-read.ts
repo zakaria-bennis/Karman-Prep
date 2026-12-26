@@ -6,6 +6,7 @@ import "server-only";
 import { after } from "next/server";
 import { readShared, writeShared } from "@/lib/cache/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   reachableCounts,
   skillNamesByQuestion,
@@ -22,6 +23,9 @@ import {
    counts were ever kept does a page wait, a second and a half at most: after that it gets none (the
    caller shows its own), while the read finishes behind the page and is kept for the next one. */
 const KEEP_MS = 10 * 60_000;
+/** Counts in which a skill of the list has no question are kept only this long: the list has just grown and
+ *  its questions are still being filed (2026-12-25). */
+const KEEP_HOLED_MS = 60_000;
 const WAIT_MS = 1500;
 /** How long the shared copy lasts at most; it is replaced every ten minutes while pages are read. */
 const SHARED_SECONDS = 24 * 60 * 60;
@@ -31,6 +35,11 @@ let kept: { at: number; rows: Skill72Reach[] } | null = null;
 /* When a read behind the page began (0: none). Only the time is shared between pages, never the read
    itself: on Cloudflare Workers a promise started by one request must not be awaited by another. */
 let readingSince = 0;
+
+const isFresh = (k: { at: number; rows: Skill72Reach[] }): boolean => {
+  const counted = new Set(k.rows.map((r) => r.skill_id));
+  return Date.now() - k.at < (SKILLS72.every((s) => counted.has(s.id)) ? KEEP_MS : KEEP_HOLED_MS);
+};
 
 const SHARED_NAME = "skill72-reachable-counts";
 
@@ -85,10 +94,10 @@ function finishBehindPage(read: Promise<unknown>): void {
  *  when the counts could not be read in time. Kept counts come back at once; stale ones are read
  *  again behind the page. Filter them with `reachableCounts` once the student's plan is known. */
 export async function loadSkill72Reach(db: SupabaseClient): Promise<Skill72Reach[] | null> {
-  if (kept && Date.now() - kept.at < KEEP_MS) return kept.rows;
+  if (kept && isFresh(kept)) return kept.rows;
   const shared = await readKept();
   if (shared && (!kept || shared.at > kept.at)) kept = shared;
-  if (kept && Date.now() - kept.at < KEEP_MS) return kept.rows;
+  if (kept && isFresh(kept)) return kept.rows;
   // counts kept from before: shown now, the fresh ones are for the next page (one read at a time)
   if (kept) {
     if (Date.now() - readingSince > READING_MS) finishBehindPage(readReachRows(db));

@@ -3,6 +3,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { reinforceOfToday } from "@/lib/exams/reinforce";
 import type { ExamResult } from "@/lib/exams/result";
 import { readNotes, userIdOf } from "@/lib/student-memory/store";
 import { currentSkillId } from "@/lib/skills/ids72";
@@ -51,7 +52,7 @@ export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise
       answers: read.answers,
       levels: savedLevels((levels.data ?? []) as { skill_id: string; level: number }[]),
       cost: cost
-        ? Object.fromEntries(cost.map((r) => [currentSkillId(r.skillId), r.points]))
+        ? Object.fromEntries(reinforceOfToday(cost).map((r) => [r.skillId, r.points]))
         : undefined,
       notes,
       today: dayKey(nowMs),
