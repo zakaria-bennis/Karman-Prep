@@ -1,0 +1,53 @@
+/* The landscape to the very bottom of an iPhone's screen (found 2026-12-25).
+
+   Safari cuts everything fixed or sticky off where its see-through bottom bar begins, however tall it is, so a
+   fixed landscape ended in a dark strip under the bar. What travels with the page is drawn there. So on an iPhone
+   the landscape ([data-backdrop], SiteValley.tsx) and the home page's opening ([data-intro], HomeIntro.tsx) lie on
+   the page, and move down it by exactly as much as it is scrolled: they stand still on the screen, as before.
+
+   Only where Safari does that move itself, apart from the page's scripts, or the landscape would shake as it is
+   scrolled: that came in Safari 26.4, together with grid-lanes, which is how it is told apart. Every other browser
+   keeps the fixed landscape. */
+@supports (-webkit-touch-callout: none) and (display: grid-lanes) and (animation-timeline: scroll()) {
+  .ks.lit {
+    position: relative;
+    /* what hangs below the page's end must not make the page longer */
+    overflow-y: clip;
+  }
+  .ks.lit > :is([data-backdrop], [data-intro]) {
+    position: absolute;
+    inset: 0 0 auto;
+    /* 100lvh stops where the small bar begins; 58px more reach the end of the largest iPhone */
+    height: calc(100lvh + 80px);
+    animation: edge-stay linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 100000px;
+  }
+
+  /* Nothing can be drawn below a page's last line: there Safari shows the body's own color, the portals' cream.
+     It turns into the footer's as the footer comes up. */
+  body:has(#ks.lit > .ft) {
+    --edge-foot: #2b2c3e;
+    animation: edge-foot linear both;
+    animation-timeline: scroll(root block);
+    animation-range: calc(100% - 400px) 100%;
+  }
+  body:has(#ks.lit[data-mode="dark"] > .ft) {
+    --edge-foot: #16182b;
+  }
+  /* the home page ends over the sea, which is darker */
+  body:has(#ks.lit.page-home > .ft) {
+    --edge-foot: #131529;
+  }
+}
+/* one pixel down for each pixel scrolled */
+@keyframes edge-stay {
+  to {
+    transform: translateY(100000px);
+  }
+}
+@keyframes edge-foot {
+  to {
+    background-color: var(--edge-foot);
+  }
+}

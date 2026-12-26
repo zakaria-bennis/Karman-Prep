@@ -1,6 +1,6 @@
 /*
- * The daily challenge question (HomeworkChallenge.tsx): the banner that fills the screen, and the
- * card beside the Daily 10. Violet and gold, a look of its own. (The shell clears every button's font
+ * The daily challenge question (HomeworkChallenge.tsx): the opening that fills the screen, and the
+ * card that leads Today. Violet and gold, a look of its own. (The shell clears every button's font
  * and background, so the buttons are named through their parent.)
  */
 .screen {
@@ -137,7 +137,7 @@
   transform: scale(0.96);
 }
 
-/* ---- the card beside the Daily 10 ---- */
+/* ---- the card on Today ---- */
 .small {
   position: relative;
   display: flex;
@@ -149,6 +149,12 @@
   overflow: hidden;
   background: linear-gradient(120deg, rgb(122 76 255 / 0.5), rgb(196 70 200 / 0.4));
   box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
+/* first on Today it is the one solid card, the same by day and by night, so its words are white on both */
+.first {
+  background: linear-gradient(115deg, #5a3bc6, #7a359f);
+  color: #fff;
 }
 
 .small p {
@@ -212,33 +218,12 @@
   }
 }
 
-/* on the Library's home, the small card waits in the top corner, over the picture */
-.corner {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 6;
-  width: min(300px, calc(100vw - 40px));
-}
-
-@media (max-width: 700px) {
-  .corner {
-    top: auto;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px);
-    right: 12px;
-    left: 12px;
-    width: auto;
-  }
-}
-
-/* taken on: the quiz comes in from the left over the whole screen */
-
 /* taken on, it rises over everything, the menu too */
 .screen[data-going] {
   z-index: 60;
 }
 
-/* once taken on, the banner's words and buttons are gone for good: they fade (0.2 s, in the TSX),
+/* once taken on, the opening's words and buttons are gone for good: they fade (0.2 s, in the TSX),
    then leave the page, so none of them shows through the quiz's glass or takes a tap or a Tab
    (founder, 2026-12-07: he could still see Take it on and Later during the question) */
 .screen[data-going] [data-rise] {
@@ -274,7 +259,7 @@
   backdrop-filter: none;
 }
 
-.screen[data-going][data-pinched] .card {
+.screen[data-up][data-pinched] .card {
   display: none;
 }
 

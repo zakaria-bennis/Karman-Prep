@@ -58,7 +58,8 @@ type Props = {
   guided: boolean;
   welcome: boolean;
   entering: boolean;
-  intro: number;
+  /** The first-run tour is this student's: the challenge's opening waits until it is over. */
+  tours: boolean;
   examOpen: boolean;
   extraTime: ComponentProps<typeof Progress>["extraTime"];
   free: boolean;
@@ -103,7 +104,7 @@ export const ShellPage = memo(function ShellPage({
   guided,
   welcome,
   entering,
-  intro,
+  tours,
   examOpen,
   extraTime,
   free,
@@ -210,10 +211,19 @@ export const ShellPage = memo(function ShellPage({
       </div>
       {!welcome && !entering && <StreakSaverAsk />}
       {page === "library" && !section && (
-        <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
+        <LibraryHero
+          onPick={setSection}
+          onSkill={(from, next) => {
+            dir.current = 1;
+            setSection(from);
+            setDomain(next.domain);
+            setSkill(next);
+          }}
+          onReady={() => setHeld(null)}
+        />
       )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
-        <LibraryChallenge intro={intro} />
+        <LibraryChallenge tours={tours} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (
@@ -307,13 +317,15 @@ export const ShellPage = memo(function ShellPage({
         {view === "homework" && !welcome && !entering && mounted && (
           <Homework
             examOpen={examOpen}
-            intro={intro}
+            tours={tours}
             onTrail={setTrail}
             planned={menu.today === true}
           />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
-        {view === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}
+        {view === "rewards" && !unread && (
+          <Rewards rail={railNow} onTrail={setTrail} onSkill={openSkill} />
+        )}
         {view === "account" && (
           <Settings
             rail={railNow}

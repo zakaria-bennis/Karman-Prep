@@ -139,6 +139,91 @@ describe("the explanation", () => {
     expect(lists).toEqual([true, false, true]);
   });
 
+  it("lists all four choices whenever it lists any, with the ruled-out ones dimmed", () => {
+    const sample = GUIDES.purpose;
+    const letters = [..."ABCD"];
+    const wrong = letters.filter((l) => l !== sample.correct);
+    const right = sample.choices[letters.indexOf(sample.correct)].split(" ");
+    const [first, rest] = [right.slice(0, 3).join(" "), right.slice(4, 8).join(" ")];
+    const guide = sample.guide as { parts: object; steps: { tint?: object; out?: string[] }[] };
+    const parts = {
+      ...guide.parts,
+      first: { in: sample.correct, words: first },
+      rest: { in: sample.correct, words: rest },
+    };
+    const end = guide.steps.length - 1;
+    const steps = guide.steps.map((s, i) => ({
+      ...s,
+      tint: i === end ? { first: "good", rest: "good" } : i === end - 1 ? { first: "good" } : {},
+      out: i === end ? wrong : i === end - 1 ? wrong.slice(0, 1) : [],
+    }));
+    const listsOf = (choices: string[]) => {
+      GUIDES.whole = { ...sample, choices, guide: { ...guide, parts, steps } };
+      const pane = showGuide("whole", true);
+      const lists = stepsOf(pane).map((b) => [...b.querySelectorAll<HTMLElement>("[data-choice]")]);
+      delete GUIDES.whole;
+      return lists;
+    };
+    // too long to be printed in full, so words of them are quoted
+    const long = listsOf(sample.choices.map((c) => `${c}, ${"and so on ".repeat(12)}`));
+    for (const list of long.slice(end - 1))
+      expect(list.map((r) => r.dataset.choice)).toEqual(letters);
+    const dimmed = (list: HTMLElement[]) =>
+      list.filter((r) => "out" in r.dataset).map((r) => r.dataset.choice);
+    expect(dimmed(long[end - 1])).toEqual(wrong.slice(0, 1));
+    expect(dimmed(long[end])).toEqual(wrong);
+    expect(long[end].filter((r) => "right" in r.dataset).map((r) => r.dataset.choice)).toEqual([
+      sample.correct,
+    ]);
+    // of the right one, at the end, also the words an earlier step has lit
+    const marks = [...long[end][letters.indexOf(sample.correct)].querySelectorAll("mark")];
+    expect(marks.map((m) => m.textContent)).toEqual([first, rest]);
+  });
+
+  it("prints short choices in full in that list, in their own words", () => {
+    const sample = GUIDES.purpose;
+    const guide = sample.guide as { parts: object; steps: { tint?: object; out?: string[] }[] };
+    const choices = [
+      "It names a bird.",
+      "It gives a year.",
+      "It asks a favor.",
+      "It ends a story.",
+    ];
+    const end = guide.steps.length - 1;
+    const parts = { some: { in: sample.correct, words: "It" } };
+    const steps = guide.steps.map((s, i) => ({ ...s, tint: i === end ? { some: "good" } : {} }));
+    GUIDES.brief = { ...sample, choices, guide: { ...guide, parts, steps } };
+    const rows = stepsOf(showGuide("brief", true))[end].querySelectorAll("[data-choice]");
+    delete GUIDES.brief;
+    expect([...rows].map((r) => r.textContent)).toEqual(choices.map((c, i) => "ABCD"[i] + c));
+  });
+
+  it("prints long choices in full when two of them would come down to the same words", () => {
+    const sample = GUIDES.purpose;
+    const guide = sample.guide as { parts: object; steps: { tint?: object; out?: string[] }[] };
+    const start = "The small bird that the author of the text describes in the first sentence";
+    const choices = [
+      `${start} was seen near the river by a group of students.`,
+      `${start} was seen near the river by a retired teacher.`,
+      `A long winter kept the travelers away from the village, ${"mile after mile of it, ".repeat(6)}until spring.`,
+      "The letter that arrived in the spring explained why the family had decided to leave the city, and also why no one in the village had heard from any of them since.",
+    ];
+    const end = guide.steps.length - 1;
+    const parts = { some: { in: "C", words: "A long winter" } };
+    const steps = guide.steps.map((s, i) => ({
+      ...s,
+      out: [],
+      tint: i === end ? { some: "bad" } : {},
+    }));
+    GUIDES.twice = { ...sample, choices, guide: { ...guide, parts, steps } };
+    const rows = [...stepsOf(showGuide("twice", true))[end].querySelectorAll("[data-choice]")];
+    delete GUIDES.twice;
+    const words = rows.map((r) => r.textContent?.slice(1));
+    expect(words.slice(0, 2)).toEqual(choices.slice(0, 2));
+    expect(words[2]).toMatch(/^A long winter kept the travelers .*\s…$/);
+    expect(words[3]).toMatch(/^The letter that arrived .*…$/);
+  });
+
   it("never puts a reason inside a choice", () => {
     showGuide("grammar");
     const words = Object.fromEntries("ABCD".split("").map((l) => [l, row(l).textContent]));
@@ -304,12 +389,17 @@ describe("the ask bar", () => {
   };
 
   it("is not there while the server has it off, or with nowhere to send a question", () => {
-    show("word", { onAsk: vi.fn() }, false);
+    show("word", { onAsk: vi.fn<AskHost>() }, false);
     expect(bar()).toBeNull();
   });
   it("is not there without a host", () => {
     show("word");
     expect(bar()).toBeNull();
+  });
+  it("says under the bar that its answers are automated", () => {
+    show("word", { onAsk: vi.fn<AskHost>() });
+    expect(bar()).not.toBeNull();
+    expect(screen.getByText("Answers here are automated, not from a person.")).toBeInTheDocument();
   });
 
   it("sends the question with what was said before, and puts the answer above the bar", async () => {
@@ -361,7 +451,7 @@ describe("the ask bar", () => {
   });
 
   it("has no microphone unless the server says so and the browser can record", async () => {
-    show("word", { onAsk: vi.fn() });
+    show("word", { onAsk: vi.fn<AskHost>() });
     expect(screen.queryByRole("button", { name: "Ask out loud" })).toBeNull();
   });
 
@@ -377,8 +467,84 @@ describe("the ask bar", () => {
   });
 
   it("keeps the next question over it", () => {
-    const pane = show("word", { onAsk: vi.fn(), explanationAfter: <button>One like it</button> });
+    const pane = show("word", {
+      onAsk: vi.fn<AskHost>(),
+      explanationAfter: <button>One like it</button>,
+    });
     const after = within(pane).getByRole("button", { name: "One like it" });
     expect(bar()!.compareDocumentPosition(after)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+});
+
+describe("this looks wrong", () => {
+  const host = (sent: boolean, urgent?: true): AskHost =>
+    Object.assign(
+      vi.fn(async () => ({ ok: true as const, reply: "The radius is 12.", left: 5, urgent })),
+      { looksWrong: vi.fn(async () => sent) }
+    );
+  const ask = async (words: string) => {
+    fireEvent.change(screen.getByLabelText("Ask about this question"), {
+      target: { value: words },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    // written out word by word, so it is read as a whole
+    await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("The radius is 12."));
+  };
+
+  it("sends the question and the answer, says a person will check it, and is not offered twice", async () => {
+    const onAsk = host(true);
+    show("word", { onAsk });
+    expect(screen.queryByRole("button", { name: "This looks wrong" })).toBeNull();
+    await ask("Why 12?");
+    fireEvent.click(screen.getByRole("button", { name: "This looks wrong" }));
+    await screen.findByText("Thank you. A person will check this answer.");
+    expect(onAsk.looksWrong).toHaveBeenCalledWith("explained-word", "Why 12?", "The radius is 12.");
+    expect(screen.queryByRole("button", { name: "This looks wrong" })).toBeNull();
+  });
+
+  it("can be pressed again when it did not go through", async () => {
+    const onAsk = host(false);
+    show("word", { onAsk });
+    await ask("Why 12?");
+    fireEvent.click(screen.getByRole("button", { name: "This looks wrong" }));
+    fireEvent.click(await screen.findByRole("button", { name: /did not go through/ }));
+    await waitFor(() => expect(onAsk.looksWrong).toHaveBeenCalledTimes(2));
+  });
+
+  it("is not under an answer to a student in danger", async () => {
+    show("word", { onAsk: host(true, true) });
+    await ask("Words");
+    expect(screen.queryByRole("button", { name: "This looks wrong" })).toBeNull();
+  });
+
+  it("what was decided is told under the first explanation opened, and marked as seen once", async () => {
+    const onSaw = vi.fn(async () => {});
+    const verdicts = [
+      { id: "v1", asked: "Why is r 6?", karmanWas: "wrong" as const, words: "The radius is 6." },
+    ];
+    const sample = LAYOUT_SAMPLES.word;
+    const q = sampleQuestion("word", sample);
+    const draw = (attempt: string) => (
+      <AskBarOn on verdicts={verdicts} onSaw={onSaw}>
+        <QuizShell
+          key={attempt}
+          mode={modeFor("skill", { hasTutor: false })}
+          questions={[q]}
+          attemptKey={attempt}
+          index={0}
+          section="Practice"
+          onNavigate={vi.fn()}
+          onSubmit={vi.fn()}
+          onAsk={host(true)}
+          reviews={{ [q.id]: sampleReview(sample, { parts: true, right: false }) }}
+        />
+      </AskBarOn>
+    );
+    const { rerender } = render(draw("a"));
+    expect(await screen.findByText("The radius is 6.")).toBeInTheDocument();
+    expect(screen.getByText(/You were right to question this answer/)).toBeInTheDocument();
+    rerender(draw("b"));
+    expect(onSaw).toHaveBeenCalledTimes(1);
+    expect(onSaw).toHaveBeenCalledWith(["v1"]);
   });
 });

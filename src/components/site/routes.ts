@@ -19,6 +19,12 @@ export const ROUTES = {
   contact: "/contact",
   pricing: "/pricing",
   guarantee: "/guarantee",
+  /** The free full-length test: one question answered on the page, then the account. */
+  freeTest: "/free-practice-test",
+  /** The average SAT score at each college, with the reader's own score among them. */
+  collegeScores: "/sat-scores-for-colleges",
+  /** SAT prep outside the United States: the list of countries. Each has a page under it (SAT_PREP_PAGES). */
+  satPrep: "/sat-prep",
   faq: "/faq",
   about: "/about",
   research: "/research",
@@ -38,6 +44,55 @@ export const ROUTES = {
   checkout: "/checkout/start",
 } as const;
 
+/** Who is behind Karman (company/AboutWho.tsx). */
+export const FOUNDER_PAGE = `${ROUTES.about}#who`;
+
+/** The country pages, and the French version of the ones that have it. Their words and facts are in
+ *  lib/marketing/search/countries, whose test keeps this list the same as theirs. */
+export const SAT_PREP_PAGES = [
+  "/sat-prep/india",
+  "/sat-prep/india/hi",
+  "/sat-prep/pakistan",
+  "/sat-prep/pakistan/ur",
+  "/sat-prep/bangladesh",
+  "/sat-prep/bangladesh/bn",
+  "/sat-prep/egypt",
+  "/sat-prep/egypt/ar",
+  "/sat-prep/morocco",
+  "/sat-prep/morocco/fr",
+  "/sat-prep/algeria",
+  "/sat-prep/algeria/fr",
+  "/sat-prep/tunisia",
+  "/sat-prep/tunisia/fr",
+  "/sat-prep/kenya",
+] as const;
+
+/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). */
+export const GUIDE_PAGES = [
+  "/sat-prep/india/us-universities",
+  "/sat-prep/india/hi/us-universities",
+  "/sat-prep/pakistan/us-universities",
+  "/sat-prep/pakistan/ur/us-universities",
+  "/sat-prep/bangladesh/us-universities",
+  "/sat-prep/bangladesh/bn/us-universities",
+  "/sat-prep/egypt/us-universities",
+  "/sat-prep/egypt/ar/us-universities",
+  "/sat-prep/morocco/us-universities",
+  "/sat-prep/morocco/fr/us-universities",
+  "/sat-prep/algeria/us-universities",
+  "/sat-prep/algeria/fr/us-universities",
+  "/sat-prep/tunisia/us-universities",
+  "/sat-prep/tunisia/fr/us-universities",
+  "/sat-prep/kenya/us-universities",
+] as const;
+
+/** What an SAT score is worth in one state. Facts and words: lib/marketing/search/states. */
+export const STATE_PAGES = [
+  "/sat-scores/florida",
+  "/sat-scores/south-carolina",
+  "/sat-scores/west-virginia",
+] as const;
+
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [
   ROUTES.home,
@@ -50,6 +105,12 @@ export const SITE_PAGES = [
   ROUTES.contact,
   ROUTES.pricing,
   ROUTES.guarantee,
+  ROUTES.freeTest,
+  ROUTES.collegeScores,
+  ROUTES.satPrep,
+  ...SAT_PREP_PAGES,
+  ...GUIDE_PAGES,
+  ...STATE_PAGES,
   ROUTES.faq,
   ROUTES.about,
   ROUTES.research,

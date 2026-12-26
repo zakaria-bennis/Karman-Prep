@@ -24,6 +24,7 @@ export function PrimaryAction({
   answer,
   holding,
   last,
+  finishLabel = "Finish",
   onSubmitSection,
   onSubmit,
   onNext,
@@ -37,6 +38,7 @@ export function PrimaryAction({
   answer: string | null;
   holding: boolean;
   last: boolean;
+  finishLabel?: string;
   onSubmitSection(): void;
   /** A host that grades on the server hands back its promise, and the button waits on it. */
   onSubmit(answer: string): void | false | null | Promise<void>;
@@ -83,7 +85,7 @@ export function PrimaryAction({
       aria-disabled={holding || undefined}
       onClick={() => !holding && onNext()}
     >
-      {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
+      {last ? (grading === "end" ? "Review" : finishLabel) : "Next"}
       <ChevronIcon />
     </button>
   );

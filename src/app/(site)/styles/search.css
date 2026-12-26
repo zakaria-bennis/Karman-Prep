@@ -1,0 +1,938 @@
+/* The pages made to be found in a search (components/site/search): the score box (.spa), the college scores
+   (.spc) and the country pages (.spw). The glass, ink and type are the free practice test page's. */
+.ks .sp {
+  --sp-soft: #4b4552;
+  --sp-pane: rgb(255 251 244 / 0.84);
+  --sp-tray: rgb(29 26 34 / 0.06);
+  --sp-line: rgb(29 26 34 / 0.2);
+  --sp-good: #0b6b43;
+  --ink: #1d1a22;
+  color: var(--ink);
+}
+.ks[data-mode="dark"] .sp {
+  --sp-soft: #d3cddb;
+  --sp-pane: rgb(18 20 42 / 0.78);
+  --sp-tray: rgb(255 255 255 / 0.09);
+  --sp-line: rgb(255 250 243 / 0.24);
+  --sp-good: #7fe0b0;
+  --ink: #f3eee6;
+}
+.ks .sp > :not(.mist) {
+  position: relative;
+  z-index: 1;
+}
+.ks .sp.pg-sect > .mist {
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    #000 120px,
+    #000 calc(100% - 120px),
+    transparent
+  );
+  mask-image: linear-gradient(transparent, #000 120px, #000 calc(100% - 120px), transparent);
+}
+.ks .sp-glass {
+  border-radius: 24px;
+  background: var(--sp-pane);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.ks .sp-open {
+  display: grid;
+  gap: clamp(18px, 2.6svh, 28px);
+  justify-items: center;
+  width: min(1120px, 100%);
+}
+.ks .sp-open h1 {
+  max-width: 18em;
+  font-size: clamp(34px, 4.5vw, 64px);
+  line-height: 1.06;
+  text-align: center;
+  text-wrap: balance;
+}
+.ks .sp-lede {
+  max-width: 36em;
+  font-size: clamp(17px, 1.4vw, 20px);
+  font-weight: 550;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.ks .sp-in {
+  display: grid;
+  gap: clamp(22px, 3vw, 38px);
+  justify-items: start;
+  width: min(1120px, 100%);
+}
+.ks .sp-in > * {
+  max-width: 100%;
+}
+.ks .sp-in h2 {
+  font-size: clamp(32px, 3.9vw, 54px);
+  line-height: 1.07;
+  text-wrap: balance;
+}
+.ks .sp-say {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+}
+.ks :is(.sp-say, .sp-end) p {
+  max-width: 34em;
+  font-size: clamp(17px, 1.35vw, 19.5px);
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .sp-side {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+  width: 100%;
+}
+.ks .sp-end {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+.ks .sp-qa {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 44px;
+  width: 100%;
+  padding: 32px;
+}
+/* three answers stand in a row: two and one would leave a hole */
+@media (min-width: 901px) {
+  .ks .sp-qa:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px 36px;
+  }
+}
+.ks .sp-qa dt {
+  margin-bottom: 6px;
+  font-size: 18.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ks .sp-qa dd {
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .sp a:not(.btn) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.ks .sp-source {
+  font-size: 15px;
+  font-weight: 550;
+}
+.ks a.sp-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ---- a score, and what it is measured against, side by side ---- */
+.ks .sp-check {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+}
+.ks .spa {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+}
+.ks .spa-score {
+  display: grid;
+  gap: 4px;
+}
+.ks .spa label {
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .spa-score input:not([type="range"]) {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: clamp(76px, 7.4vw, 108px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-indent: -0.05em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spa-score input[type="range"] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.ks .spa > p {
+  min-height: 4.5em;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.ks .spa-go {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.ks .sp :is(.spa-none, .spa-more) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .sp-check :is(input, select, button):focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ks .sp .spa-row {
+  display: none;
+}
+@media (max-width: 900px) {
+  .ks:not([data-in]) .sp .spa-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 750;
+  }
+  .ks .spa-row svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* ---- the college scores ---- */
+.ks .spc-list {
+  padding: 18px 10px 10px;
+}
+.ks .spc-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 10px;
+  padding: 0 10px 12px;
+}
+.ks .spc-find label {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.ks .spc-find :is(input, select) {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--sp-line);
+  border-radius: 13px;
+  background: var(--sp-tray);
+  color: inherit;
+  font-size: 16.5px;
+  font-weight: 550;
+}
+.ks .spc-find option {
+  background: #fffaf3;
+  color: #1d1a22;
+}
+.ks .spc-rows {
+  position: relative;
+  max-height: min(560px, 62svh);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ks .spc-rows table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spc-rows :is(th, td) {
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 550;
+  text-align: start;
+}
+.ks .spc-rows :is(td, thead th:not(:first-child)) {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+.ks .spc-rows thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-block: 9px;
+  background: #f8f4ee;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.ks[data-mode="dark"] .spc-rows thead th {
+  background: #1b1d35;
+}
+.ks .spc-rows tbody tr:not(.spc-mark) :is(th, td) {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .spc-rows tbody button {
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 0;
+  font: inherit;
+  text-align: start;
+}
+.ks .spc-rows tbody th span {
+  margin-inline-start: 4px;
+  font-size: 14px;
+  color: var(--sp-soft);
+}
+.ks .spc-rows tbody td:nth-child(2) {
+  font-weight: 750;
+}
+.ks .spc-rows tr[data-on] :is(th, td) {
+  background: var(--sp-tray);
+  font-weight: 750;
+}
+.ks .spc-rows .spc-mark :is(th, td) {
+  height: 46px;
+  background: var(--ink);
+  color: #fffaf3;
+  font-size: 18px;
+  font-weight: 750;
+}
+.ks[data-mode="dark"] .spc-rows .spc-mark :is(th, td) {
+  color: #17151c;
+}
+.ks .spc-mark > :first-child {
+  border-radius: 12px 0 0 12px;
+}
+.ks .spc-mark > :last-child {
+  border-radius: 0 12px 12px 0;
+}
+.ks .spc-none {
+  padding: 28px 16px 20px;
+  font-size: 17px;
+  font-weight: 550;
+}
+
+/* the language switch: the first thing in the opening of a page written in two languages */
+.ks .sp-lang {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
+}
+.ks .sp .sp-lang a {
+  display: grid;
+  place-items: center;
+  min-width: 124px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 13px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ks .sp .sp-lang a[aria-current] {
+  background: var(--ink);
+  color: #fffaf3;
+}
+.ks[data-mode="dark"] .sp .sp-lang a[aria-current] {
+  color: #17151c;
+}
+/* it moves the opening's words down onto the brightest strip of the dusk: the shade is behind the words */
+.ks[data-mode="dark"] .pg-hero:not(.gd-hero):has(.sp-lang) > .mist {
+  inset: 0;
+  background: radial-gradient(
+    86% 380px at 50% 270px,
+    rgb(26 16 40 / 0.62),
+    rgb(26 16 40 / 0.5) 55%,
+    transparent
+  );
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .sp .sp-lang a:not([aria-current]):hover {
+    background: var(--sp-tray);
+  }
+}
+
+/* ---- the languages ----
+   Our own faces have no letters for these four, so each one is set in the face its readers' phone or computer
+   already reads it in. SAT, the names of universities and every digit stay in ours. These letters are taller
+   than ours and hang lower, Urdu's most of all: the lines need more room, and none can be pulled closer. */
+.ks .sp:lang(bn),
+.ks .sp :lang(bn) {
+  font-family:
+    var(--font-hanken), "Kohinoor Bangla", "Noto Sans Bengali", "Nirmala UI", Vrinda, sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp:lang(hi),
+.ks .sp :lang(hi) {
+  font-family:
+    var(--font-hanken), "Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", Mangal,
+    sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp:lang(ar),
+.ks .sp :lang(ar) {
+  font-family:
+    var(--font-hanken), system-ui, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp:lang(ur),
+.ks .sp :lang(ur) {
+  font-family:
+    var(--font-hanken), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
+  letter-spacing: 0;
+}
+.ks .sp :is(h1, h2, h3):is(:lang(bn), :lang(hi), :lang(ar)) {
+  font-weight: 700;
+  line-height: 1.32;
+}
+.ks .sp :is(h1, h2, h3):lang(ur) {
+  font-weight: 700;
+  line-height: 1.95;
+}
+.ks .sp :is(p, li, dd, dt, td, th, figcaption, label, b, span):is(:lang(bn), :lang(hi), :lang(ar)) {
+  line-height: 1.7;
+}
+.ks .sp :is(p, li, dd, dt, td, th, figcaption, label, b, span, a, button):lang(ur) {
+  line-height: 2.1;
+}
+.ks .sp .sp-open h1:lang(ur) {
+  margin-top: 12px;
+}
+.ks .sp .gd-parts a:is(:lang(bn), :lang(hi), :lang(ar)) {
+  line-height: 1.45;
+}
+.ks .sp .gd-when :is(th, td):lang(ur) {
+  line-height: 2.1;
+}
+.ks .sp .gd-parts a:lang(ur) {
+  line-height: 1.95;
+}
+/* pulled past the edge on the left, the first digit lines up; on the right the last one would be cut off */
+.ks [dir="rtl"] .spa-score input:not([type="range"]) {
+  letter-spacing: 0;
+  text-indent: 0;
+}
+.ks .sp .spp-more:lang(ur) {
+  padding-top: 8px;
+}
+/* these faces have no weight between medium and bold, and take the bold one */
+.ks .sp :is(.spa > p, .sp-lede):is(:lang(bn), :lang(hi)) {
+  font-weight: 500;
+}
+/* the way on points to where the line goes on */
+.ks [dir="rtl"] .k-arrow-wrap svg {
+  transform: scaleX(-1);
+}
+
+/* ---- the country pages ---- */
+.ks .sp .spw-other {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 650;
+}
+/* ---- the score picker: every bar on one scale, the visitor's score a line down through all of them ---- */
+.ks .spp {
+  padding: 26px 28px;
+}
+.ks .spp h2 {
+  max-width: none;
+  font-size: clamp(24px, 2vw, 28px);
+  line-height: 1.2;
+}
+.ks .spp-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.ks .spp-fields button {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 13px;
+  background: var(--sp-tray);
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.ks .spp-fields button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fffaf3;
+}
+.ks[data-mode="dark"] .spp-fields button[aria-pressed="true"] {
+  color: #17151c;
+}
+.ks .spp-you {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr) 118px;
+  gap: 0 16px;
+}
+.ks .spp-you span {
+  position: relative;
+  grid-column: 2;
+  height: 30px;
+}
+.ks .spp-you b {
+  position: absolute;
+  left: var(--you);
+  padding: 2px 9px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fffaf3;
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+  transform: translateX(-50%);
+}
+.ks[data-mode="dark"] .spp-you b {
+  color: #17151c;
+}
+.ks .spp li {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .spp li > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr) 118px;
+  gap: 0 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  text-align: start;
+}
+.ks .spp-name {
+  padding: 7px 0;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.32;
+}
+.ks .spp-name > span {
+  display: block;
+  font-size: 15px;
+  color: var(--sp-soft);
+}
+.ks .spp-num {
+  order: 3;
+  font-size: 15.5px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+}
+.ks .spp-bar {
+  position: relative;
+  align-self: stretch;
+  order: 2;
+  color: var(--sp-soft);
+}
+.ks .spp-bar[data-there] {
+  color: var(--sp-good);
+}
+.ks .spp-bar::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  height: 10px;
+  border-radius: 5px;
+  background: currentColor;
+}
+.ks .spp-bar[data-kind="least"]::before {
+  border-radius: 5px 0 0 5px;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+.ks .spp-bar[data-kind="average"]::before {
+  width: 12px;
+  height: 12px;
+  margin: -1px 0 0 -6px;
+  border-radius: 50%;
+}
+.ks .spp-bar::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: var(--you);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.ks .spp li[data-on] .spp-name b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ks .spp-more:not([hidden]) {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ks .spp-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+}
+.ks .spp-how {
+  padding-top: 14px;
+  border-top: 1px solid var(--sp-line);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ks .spp li > button:focus-visible,
+.ks .spm input:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---- what a score is worth ---- */
+.ks .spm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+}
+.ks .spm > * {
+  padding: 26px 28px;
+}
+.ks .spm-score {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding-block: 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .spm-score output {
+  min-width: 2.3em;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spm-score input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.ks .spm-award h3 {
+  font-size: 21px;
+  line-height: 1.25;
+}
+.ks .spm-now strong {
+  display: block;
+  margin: 8px 0 2px;
+  font-size: clamp(36px, 3.6vw, 50px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spm-now span {
+  font-size: 17px;
+  font-weight: 650;
+}
+.ks .spm-award table {
+  width: 100%;
+  margin: 16px 0;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spm-award :is(th, td) {
+  padding: 8px 12px;
+  font-size: 16px;
+  font-weight: 550;
+  text-align: start;
+}
+.ks .spm-award :is(td, th:last-child:not([scope="row"])) {
+  text-align: end;
+}
+.ks .spm-award thead th {
+  font-size: 14.5px;
+  color: var(--sp-soft);
+}
+.ks .spm-award tbody tr {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .spm-award tr[data-on] :is(th, td) {
+  background: var(--ink);
+  color: #fffaf3;
+  font-weight: 750;
+}
+.ks[data-mode="dark"] .spm-award tr[data-on] :is(th, td) {
+  color: #17151c;
+}
+.ks .spm-award tr[data-on] th {
+  border-start-start-radius: 10px;
+  border-end-start-radius: 10px;
+}
+.ks .spm-award tr[data-on] td {
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
+}
+.ks .spm-award > p:last-child {
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ks .sp-in .spw-more {
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.2;
+}
+
+.ks .spw-taking {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+}
+.ks .spw-taking > div {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 28px;
+}
+.ks .spw-taking h3 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.ks .spw-taking h3:not(:first-child) {
+  margin-top: 14px;
+}
+.ks .spw-taking p {
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .spw-where ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  margin-top: 4px;
+}
+.ks .spw-where li {
+  padding: 8px 0;
+  border-top: 1px solid var(--sp-line);
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks .spw-where a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .spw-when {
+  width: 100%;
+  padding: 26px 28px;
+}
+.ks .spw-when table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spw-when :is(th, td) {
+  padding-block: 13px;
+  padding-inline: 0 28px;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: start;
+  vertical-align: top;
+}
+.ks .spw-when tbody :is(th, td:last-child) {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ks .spw-when tr > :last-child {
+  padding-inline-end: 0;
+}
+.ks .spw-when thead th {
+  padding-top: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--sp-soft);
+}
+.ks .spw-when tbody tr {
+  border-top: 1px solid var(--sp-line);
+}
+.ks .spw-when > p {
+  padding-top: 16px;
+  border-top: 1px solid var(--sp-line);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.ks .spw-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.ks .sp .spw-list a {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  height: 100%;
+  min-height: 150px;
+  padding: 22px;
+  text-decoration: none;
+  transition: scale 120ms ease-out;
+}
+.ks .spw-list a:active {
+  scale: 0.98;
+}
+.ks .spw-list b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 25px;
+  font-weight: 400;
+}
+.ks .spw-list svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.ks .spw-list span:not(.k-arrow-wrap) {
+  font-size: 15.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  color: var(--sp-soft);
+}
+
+@media (max-width: 1000px) {
+  .ks .spw-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .ks .sp-side,
+  .ks .sp-check,
+  .ks .spw-taking {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .sp-qa {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .ks .sp.pg-sect {
+    padding-top: 116px;
+  }
+  .ks .spa {
+    gap: 12px;
+    padding: 20px;
+  }
+  .ks .spa > p {
+    min-height: 0;
+  }
+  .ks .spc-rows :is(th, td) {
+    padding-inline: 8px;
+    font-size: 15.5px;
+  }
+  .ks :is(.spp, .spw-when, .spw-taking > div) {
+    padding: 20px;
+  }
+  .ks .spp-you {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .spp-you span {
+    grid-column: 1;
+  }
+  .ks .spp li > button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ks .spp-num {
+    order: 0;
+  }
+  .ks .spp-bar {
+    grid-column: 1 / -1;
+    height: 26px;
+    margin-bottom: 8px;
+  }
+  .ks .spm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .spm > * {
+    padding: 20px;
+  }
+  .ks .spm-score {
+    grid-template-columns: 1fr auto;
+    gap: 0 20px;
+    padding-block: 12px;
+  }
+  .ks .spm-score input {
+    grid-column: 1 / -1;
+  }
+  /* a date, then what is on that week, then the day to register by */
+  .ks .spw-when :is(table, tbody, tr, td, tbody th) {
+    display: block;
+  }
+  .ks .spw-when thead {
+    display: none;
+  }
+  .ks .spw-when tbody tr {
+    padding: 14px 0;
+  }
+  .ks .spw-when tbody tr:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .ks .spw-when tbody :is(th, td) {
+    padding: 0;
+  }
+  .ks .spw-when tbody th {
+    font-size: 19px;
+  }
+  .ks .spw-when tbody td:last-child {
+    margin-top: 6px;
+    white-space: normal;
+  }
+  .ks .spw-when tbody td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 500;
+  }
+  .ks [lang="fr"] .spw-when tbody td[data-label]::before {
+    content: attr(data-label) "\00a0: ";
+  }
+  .ks .spw-list a {
+    min-height: 132px;
+    padding: 16px;
+  }
+  .ks .spw-list b {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .sp .spw-list a {
+    transition: none;
+  }
+}

@@ -1,6 +1,5 @@
 /*
- * Server only. Everything an exam sitting does: the exam list, the start, saving answers with their times,
- * submitting a part, routing Module 2, the break, and the result. Each call first brings the sitting up
+ * Server only. Everything an exam sitting does: the exam list, the start, saving answers with times, submitting a part, routing Module 2, the break, and the result. Each call first brings the sitting up
  * to `now` (`advance`): a module that ran out of time is closed and graded with the answers saved so far,
  * Module 2 is routed, Math starts when the break is over, and a finished exam gets its result. So leaving
  * the page never pauses the clock, and coming back always lands where the exam would be.
@@ -29,6 +28,7 @@ import {
 } from "./plan";
 import { rowsFor, saveOpen } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
+import { leftToFix } from "./left-to-fix";
 import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { dayKey } from "@/lib/student/streak";
@@ -109,7 +109,14 @@ export type ModuleView = {
 export type SittingView =
   | { stage: "module"; sittingId: string; form: number; serverNow: string; module: ModuleView }
   | { stage: "break"; sittingId: string; form: number; serverNow: string; endsAt: string }
-  | { stage: "done"; sittingId: string; form: number; serverNow: string; result: ExamResult };
+  | {
+      stage: "done";
+      sittingId: string;
+      form: number;
+      serverNow: string;
+      result: ExamResult;
+      left: number | null; // its missed questions still to put right; null when that could not be read
+    };
 
 export type Access = {
   /** The test switch is on and this caller may use it (an admin, or development). */
@@ -303,7 +310,7 @@ export async function viewOf(sitting: SittingRecord, now: Date): Promise<Sitting
       where: "exam-ending",
     });
     if (!result) throw new ExamError("This exam could not be loaded. Reload the page.", "state");
-    return { stage: "done", ...base, result };
+    return { stage: "done", ...base, result, left: await leftToFix(sitting) };
   }
   const stage = stageOf(sitting.plan, now);
   if (stage.stage === "break")

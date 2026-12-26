@@ -1,14 +1,14 @@
 import "server-only";
 /*
  * Reads each tutoring session's and class's transcript once, and keeps what it shows about each student
- * (session.ts says what that is). Off unless SESSION_MEMORY=on: families have to be told before a model
+ * (session.ts says what that is). Switched at /admin/ai: families have to be told before a model
  * reads what their child says in a session. A transcript is claimed before it is read, so the webhook and
  * the hourly job never read one twice; one that could not be read is tried again, three times at most.
  * An outside tutor's own sessions are not read here: they are not ours.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { askJson } from "@/lib/ai/ask-json";
-import { aiReady } from "@/lib/ai/host";
+import { sessionsRead } from "@/lib/ai/switches";
 import { untypedAdmin } from "@/lib/school/db";
 import {
   roomNotes,
@@ -20,9 +20,6 @@ import {
   type SessionRead,
 } from "./session";
 import { keepNotes } from "./store";
-
-export const sessionMemoryOn = (env: Record<string, string | undefined>): boolean =>
-  env.SESSION_MEMORY === "on" && aiReady(env);
 
 const TRIES = 3;
 /** A claim this old was cut off, and may be taken again. */
@@ -46,10 +43,10 @@ type Name = { id: string; first_name: string | null; last_name: string | null };
 export type ReadTranscript = (text: string) => Promise<SessionRead | null>;
 const read: ReadTranscript = (text) =>
   askJson({
-    name: "session",
+    job: "session",
     schema: sessionRead,
     shape: SESSION_SHAPE,
-    system: SESSION_SYSTEM,
+    system: [SESSION_SYSTEM],
     messages: [{ role: "user", content: `<transcript>\n${text}\n</transcript>` }],
     maxTokens: 12_000,
     timeoutMs: 120_000,
@@ -118,7 +115,7 @@ async function readOne(db: SupabaseClient, row: Row, ask: ReadTranscript): Promi
 export async function readWaiting(
   deps: { db?: SupabaseClient; ask?: ReadTranscript; now?: number } = {}
 ): Promise<number> {
-  if (!sessionMemoryOn(process.env)) return 0;
+  if (!(await sessionsRead())) return 0;
   const { ask = read, now = Date.now() } = deps;
   let done = 0;
   try {

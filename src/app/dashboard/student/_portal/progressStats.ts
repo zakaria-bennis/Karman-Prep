@@ -1,5 +1,5 @@
 // The numbers beside the predicted score, in the founder's order (2026-11-16): time invested, questions
-// answered (which carries accuracy), skills Proficient, pacing, days practiced, exams taken last. Each is kept like a
+// answered (which carries accuracy), gold cards, pacing, days practiced, exams taken last. Each is kept like a
 // stock: what it stands at now, how far it moved over a span, and a line of how it got there. A line
 // that fell is red and one that rose is green, whatever the number. Pacing alone is drawn upside down,
 // faster at the top, so a student getting faster sees a line that rises.
@@ -75,7 +75,7 @@ export const STATS: Record<StatKey, Stat> = {
     ...plain,
   },
   skills: {
-    name: "Skills Proficient",
+    name: "Platinum skills",
     after: `of ${SKILLS}`,
     show: count,
     moved: (n) => `${sign(n)}${Math.abs(n)}`,

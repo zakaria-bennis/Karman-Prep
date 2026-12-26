@@ -4,18 +4,21 @@
 // src/lib/score-reports/check.ts). Never throws.
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { noteClaude, withinCap } from "@/lib/ai/ledger";
 
 /** The model the score report reader uses; the same key pays for both. */
 const MODEL = "claude-opus-5-5";
 
 export async function askModel(input: {
+  /** What it is for, in the day's record of costs. */
+  job: "status" | "homework";
   system: string;
   user: string;
   /** Room for the thinking and the answer together. */
   maxTokens: number;
   effort?: "low" | "medium";
 }): Promise<string | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!process.env.ANTHROPIC_API_KEY || !(await withinCap())) return null;
   try {
     const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
     const res = await client.messages.create({
@@ -25,6 +28,7 @@ export async function askModel(input: {
       system: input.system,
       messages: [{ role: "user", content: input.user }],
     });
+    await noteClaude(input.job, res);
     if (res.stop_reason !== "end_turn") return null;
     const out = res.content
       .flatMap((b) => (b.type === "text" ? [b.text] : []))

@@ -1,8 +1,9 @@
 // Who may ask for a remix, which one they get, and that the answer stays hidden until they have answered.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const run = vi.hoisted(() => ({ value: null as unknown, responses: [] as unknown[] }));
+const run = vi.hoisted(() => ({ value: null as unknown, responses: [] as unknown[], on: true }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/switches", () => ({ aiOn: async () => run.on }));
 vi.mock("@/lib/assembler/run-store", () => ({
   getOwnedRun: async () => run.value,
   loadResponses: async () => run.responses,
@@ -17,7 +18,7 @@ vi.mock("@/lib/bank/skills72", () => ({ skill72IdOfName: () => "m-solving-linear
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({}) }));
 
 import { answerRemix, openRemix, startRemix } from "./remix";
-import type { KeptRemix, RemixStore, Try } from "./store";
+import type { GivenTry, KeptRemix, Ready, RemixStore, Try } from "./store";
 
 const Q = "11111111-1111-4111-8111-111111111111";
 const R = "22222222-2222-4222-8222-222222222222";
@@ -53,8 +54,8 @@ const remix = {
 
 function storeWith(over: Partial<Record<keyof RemixStore, unknown>> = {}) {
   return {
-    tries: vi.fn(async (): Promise<Try[]> => []),
-    ofSource: vi.fn(async () => ({ ready: [] as string[], making: null as string | null })),
+    tries: vi.fn(async (): Promise<GivenTry[]> => []),
+    ofSource: vi.fn(async () => ({ ready: [] as Ready[], making: null as string | null })),
     read: vi.fn(async () => remix),
     take: vi.fn(async () => R),
     finish: vi.fn(async () => undefined),
@@ -72,7 +73,7 @@ const start = (store: RemixStore) =>
 
 describe("asking for a remix", () => {
   beforeEach(() => {
-    vi.stubEnv("QUESTION_REMIX", "on");
+    run.on = true;
     vi.stubEnv("ANTHROPIC_API_KEY", "k");
     run.value = { id: R, form: { grading: "instant" }, completedAt: null, snapshots: [snapshot] };
     run.responses = [{ questionId: Q, isCorrect: false, studentAnswer: "5" }];
@@ -80,7 +81,7 @@ describe("asking for a remix", () => {
   });
 
   it("is off until it is switched on", async () => {
-    vi.stubEnv("QUESTION_REMIX", "");
+    run.on = false;
     expect(await start(storeWith())).toEqual({ state: "off" });
   });
 
@@ -97,19 +98,61 @@ describe("asking for a remix", () => {
     expect(await start(storeWith())).toEqual({ state: "closed" });
   });
 
+  const ready = (id: string, level = 0, slip: string | null = null): Ready => ({ id, slip, level });
+  const tried = (remixId: string, correct: boolean | null, level = 0): GivenTry => ({
+    remixId,
+    answer: correct === null ? null : "4",
+    correct,
+    level,
+  });
+
   it("gives back the one they have not answered, then one they have not seen, before writing", async () => {
     const waiting = storeWith({
-      tries: async () => [{ remixId: "old", answer: null, correct: null }],
-      ofSource: async () => ({ ready: ["old", "other"], making: null }),
+      tries: async () => [tried("old", null)],
+      ofSource: async () => ({ ready: [ready("old"), ready("other")], making: null }),
     });
     expect(await start(waiting)).toEqual({ state: "ready", remixId: "old" });
+    // no mistake anyone could name
+    run.responses = [{ questionId: Q, isCorrect: false, studentAnswer: "73" }];
     const seen = storeWith({
-      tries: async () => [{ remixId: "old", answer: "4", correct: true }],
-      ofSource: async () => ({ ready: ["old", "other"], making: null }),
+      tries: async () => [tried("old", true)],
+      ofSource: async () => ({
+        ready: [ready("old"), ready("same"), ready("up", 1)],
+        making: null,
+      }),
     });
-    expect(await start(seen)).toEqual({ state: "ready", remixId: "other" });
-    expect(seen.give).toHaveBeenCalledWith("s1", "other", Q);
+    // right on the last one, so the next is a step harder
+    expect(await start(seen)).toEqual({ state: "ready", remixId: "up" });
+    expect(seen.give).toHaveBeenCalledWith("s1", "up", Q);
     expect(seen.take).not.toHaveBeenCalled();
+  });
+
+  it("writes one for their own mistake when the ones there are were for another", async () => {
+    run.responses = [{ questionId: Q, isCorrect: false, studentAnswer: "-4" }];
+    const store = storeWith({
+      ofSource: async () => ({
+        ready: [ready("plain"), ready("twice", 0, "double")],
+        making: null,
+      }),
+    });
+    expect((await start(store)).state).toBe("write");
+    expect(store.take).toHaveBeenCalledWith(
+      "s1",
+      expect.objectContaining({ id: Q }),
+      expect.objectContaining({ slip: "sign", level: 0 }),
+      expect.anything(),
+      expect.anything()
+    );
+    const same = storeWith({
+      ofSource: async () => ({ ready: [ready("plain"), ready("minus", 0, "sign")], making: null }),
+    });
+    expect(await start(same)).toEqual({ state: "ready", remixId: "minus" });
+    // past the day's limit, one written for something else still beats none
+    const spent = storeWith({
+      ofSource: async () => ({ ready: [ready("up", 1), ready("plain")], making: null }),
+      take: async () => null,
+    });
+    expect(await start(spent)).toEqual({ state: "ready", remixId: "plain" });
   });
 
   it("does not write a second one while the first is being written, nor past the day's limit", async () => {

@@ -14,6 +14,7 @@ const store = vi.hoisted(() => ({
   loadForm: vi.fn(),
 }));
 const questions = vi.hoisted(() => ({ loadExamQuestions: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {

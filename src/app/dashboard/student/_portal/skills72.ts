@@ -5,7 +5,13 @@
 // src/data/curriculum/approved-skill-taxonomy.json (39 skills); it is not changed here, and no question
 // has been retagged. Each skill says what it tests, so the founder can check the cut.
 
-export const LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
+import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
+
+/** A skill's level is the metal of its card: Not started, Bronze, Silver, Gold, Platinum. */
+export const LEVELS = LEVEL_NAMES;
+/** Platinum's place in LEVELS, and every level from it down: the order a ring, a band and a key are read in. */
+export const TOP = TOP_LEVEL;
+export const TOP_DOWN = LEVELS.map((_, i) => TOP - i);
 export const SECTIONS = ["Reading and Writing", "Math"] as const;
 export type Section = (typeof SECTIONS)[number];
 
@@ -177,7 +183,7 @@ const RAW: Raw = {
 
 /** A stand-in level for each skill, the same on every load, for the design page with no student. */
 const standIn = (d: number, s: number) =>
-  [3, 2, 3, 1, 0, 2, 3, 1, 2, 0, 3, 1][(d * 5 + s * 3) % 12];
+  [3, 2, 4, 1, 0, 2, 3, 1, 2, 0, 3, 1][(d * 5 + s * 3) % 12];
 
 /** A student's own level and question count for each of the 72, by name. */
 export type SkillFacts = Readonly<Record<string, { level: number; questions: number }>>;

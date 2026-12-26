@@ -29,10 +29,11 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
-import { askFrom } from "@/components/learn/quiz-shell/explain/send-ask";
+import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
+import { useRunHints } from "@/components/quiz-flows/use-run-hints";
 import type { NoteSignals } from "@/lib/quiz/signals";
 
 type Saved = Record<string, "bookmark" | "tutor_flag">;
@@ -72,8 +73,11 @@ export type RunPlayProps = {
   onFinished(view: RunView): void;
   /** Every answer is in and the finish is still being saved: the layer waits for it. */
   onFinishing(view: RunView): void;
+  /** How many of its questions are answered (activities graded one at a time). */
+  onProgress?(answered: number, total: number): void;
   onExit(): void;
-  onError(text: string): void;
+  /** `limit`: the plan's questions are used up, so trying again would only fail again. */
+  onError(text: string, limit?: boolean): void;
 };
 
 export function RunPlay(props: RunPlayProps) {
@@ -86,6 +90,7 @@ function InstantPlay({
   secondChances = 0,
   onFinished,
   onFinishing,
+  onProgress,
   onExit,
   onError,
 }: RunPlayProps) {
@@ -109,8 +114,7 @@ function InstantPlay({
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   const startedAt = useRef(Date.now());
-  // questions whose hint was opened: their answers do not count toward a skill's level
-  const hinted = useRef(new Set<string>());
+  const hints = useRunHints(shown.id);
   const section = shown.sections[0];
   const questions = section.questions;
   const reviews = { ...shown.reviews, ...extra };
@@ -124,6 +128,12 @@ function InstantPlay({
   const endless = isEndless(shown);
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
   const remix = useRemixHere(shown.id);
+  const answered = Object.keys(reviews).length;
+  const tell = useRef(onProgress);
+  useEffect(() => {
+    tell.current = onProgress;
+  });
+  useEffect(() => tell.current?.(answered, section.total), [answered, section.total]);
 
   async function submit(questionId: string, answer: string) {
     if (busy.current || after || !answer.trim()) return;
@@ -134,9 +144,14 @@ function InstantPlay({
         questionId,
         answer,
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
-        usedHint: hinted.current.has(questionId),
+        usedHint: hints.used(questionId),
       });
-      if (!saved.ok) return onError(saved.error);
+      if (!saved.ok)
+        return onError(
+          // an endless run left at the limit is still open: it goes on from here on Pro
+          saved.limit && endless ? `${saved.error} Your run is saved.` : saved.error,
+          saved.limit
+        );
       setExtra((old) => ({ ...old, [questionId]: saved.value.review }));
       setAfter(saved.value.view);
       keepFeedback(shown.id, questionId);
@@ -189,8 +204,10 @@ function InstantPlay({
       hasCalculator={(current?.subject ?? section.subject) === "math"}
       shuffleSeed={seed}
       generated={generated}
-      onHint={(id) => hinted.current.add(id)}
+      onHint={hints.take}
+      hintsOpen={shown.hints}
       onAsk={askFrom({ runId: shown.id, seed })}
+      onCheckWork={checkWorkFrom({ runId: shown.id })}
       explanationAfter={
         onScreen && reviews[onScreen]?.isCorrect === false ? remix.under(onScreen) : undefined
       }
@@ -314,7 +331,7 @@ function TimedPlay({
           ])
         ),
       });
-      if (!done.ok) return onError(done.error);
+      if (!done.ok) return onError(done.error, done.limit);
       clearWorkspaces(attemptKey);
       answers.forget();
       if (done.value.completedAt) onFinished(done.value);

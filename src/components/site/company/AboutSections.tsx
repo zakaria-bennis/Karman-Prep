@@ -1,8 +1,9 @@
 // The About page, in the home page's world (founder, 2026-11-11: every page "relates to the home page", and the
 // landscape keeps travelling from one page to the next). Built on the SAT Program page's frame (program.css):
 // big serif headings on mist, rounded cream cards, Get your study plan as the main action. 1: the claim and the track
-// record, counting up. 2: three things we refuse to do, struck out as they arrive. 3: how we teach, in the home page's pictures. 4: the rules
-// we hold our own marketing to. 5: the close. Words: site-copy.ts, sections 61 to 65. Styles: company.css.
+// record, counting up. 2: who is behind Karman (AboutWho.tsx). 3: three things we refuse to do, struck out as they arrive.
+// 4: how we teach, in the home page's pictures. 5: the rules we hold our own marketing to. 6: the close. Words:
+// site-copy.ts, sections 61 to 66. Styles: company.css.
 import type { CSSProperties } from "react";
 import { Arrow, Btn } from "@/components/site/parts";
 import CountUp from "@/components/site/CountUp";
@@ -10,6 +11,7 @@ import { ROUTES } from "@/components/site/routes";
 import { artWords } from "@/components/site/home/WayArt";
 import Ways from "@/components/site/home/Ways";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
+import AboutWho from "./AboutWho";
 import { Close, Tick } from "./parts";
 
 export default function AboutSections() {
@@ -49,7 +51,9 @@ export default function AboutSections() {
         </div>
       </section>
 
-      {/* 2. Three things we refuse to do: each title is struck out as its card arrives */}
+      <AboutWho />
+
+      {/* 3. Three things we refuse to do: each title is struck out as its card arrives */}
       <section className="sect pg-sect" id="refuse" aria-labelledby="refuse-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in co-in co-stack rv">
@@ -67,7 +71,7 @@ export default function AboutSections() {
         </div>
       </section>
 
-      {/* 3. How we teach: the words, then the home page's own pictures of the lessons, the tests and the practice */}
+      {/* 4. How we teach: the words, then the home page's own pictures of the lessons, the tests and the practice */}
       <section className="sect pg-sect" id="how" aria-labelledby="how-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in co-in co-stack">
@@ -84,7 +88,7 @@ export default function AboutSections() {
         </div>
       </section>
 
-      {/* 4. The rules we hold our own marketing to */}
+      {/* 5. The rules we hold our own marketing to */}
       <section className="sect pg-sect" id="rules" aria-labelledby="rules-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pg-two co-in rv">

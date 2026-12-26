@@ -7,6 +7,7 @@ import {
   mended,
   notedSkills,
   openNotes,
+  AT_STEP,
   sameNote,
   tellTutor,
   weightOf,
@@ -58,6 +59,11 @@ describe("what is kept", () => {
     expect(sameNote("uses the diameter for the radius", "forgets to square the radius")).toBe(
       false
     );
+    // two steps of a solution share most of their words and are still two mistakes
+    const [add, divide] = ["Add 6 to both sides.", "Divide both sides by 4."].map(
+      (s) => AT_STEP + s
+    );
+    expect([sameNote(add, divide), sameNote(add, add)]).toEqual([false, true]);
     const taught = note({ kind: "taught", note: "completing the square" });
     expect(knownAs([taught], { ...taught, note: "reading the center" })).toBe(taught);
     expect(knownAs([taught], note())).toBeUndefined();

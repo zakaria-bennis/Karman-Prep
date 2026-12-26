@@ -13,8 +13,8 @@ import { liveWords } from "@/lib/live-words/load";
 
 export const metadata = pageMeta(
   ROUTES.program,
-  "Karman Prep: The SAT Program",
-  `${MP.weeks} weeks of live SAT classes. Up to ${MP.paidSeats} students per class, grouped by score band, ${MP.totalClasses} classes of ${MP.classMinutes} minutes and ${MP.fullLengthTests} full-length tests, ${formatPrice(MP.price)}.`
+  `Live online SAT classes of up to ${MP.paidSeats} students | Karman Prep`,
+  `A ${MP.weeks}-week online SAT course: ${MP.totalClasses} live classes with students at your level, ${MP.fullLengthTests} full-length practice tests and a score guarantee. ${formatPrice(MP.price)}.`
 );
 
 /* Drawn on every visit, from the cohorts whose registration is open right now (the same list Reserve

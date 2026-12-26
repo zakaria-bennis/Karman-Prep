@@ -1,6 +1,6 @@
 /*
- * A remix (founder, 2026-12-22): a new question made from one the student missed, testing the same idea at
- * the same difficulty, with its own explanation. This is what the writer hands back, before any check. It is
+ * A remix (founder, 2026-12-22): a new question made from one the student missed, testing the same idea,
+ * with its own explanation. This is what the writer hands back, before any check. It is
  * flat text on purpose: figures come as JSON in a string, and are read by the figure engine's own strict
  * schema (check.ts), which knows far more about a figure than an output schema can say.
  */
@@ -66,6 +66,8 @@ export type BlindSolve = z.infer<typeof blindSolve>;
 /** A third sets the new question beside the original. */
 export const sideBySide = z.object({
   same_idea: z.boolean(),
+  /** Whoever still makes the student's mistake lands on a wrong answer here too. */
+  same_trap: z.boolean(),
   difficulty: z.enum(["much easier", "easier", "same", "harder", "much harder"]),
   too_close: z.boolean(),
   explanation_right: z.boolean(),

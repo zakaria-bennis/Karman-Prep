@@ -81,6 +81,8 @@ export interface Student {
 /** The Daily 10 and the Challenge. */
 export const DAILY_THINGS = 2;
 export const MOST_THINGS = 8;
+/** As many as a day's row holds (20261222060000_study_plan.sql), work done ahead of its day included. */
+export const MOST_KEPT = 12;
 export const CARRY_DAYS = 3;
 export const AWAY_DAYS = 3;
 const REST_DAYS = 3;

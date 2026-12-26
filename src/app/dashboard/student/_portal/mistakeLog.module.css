@@ -502,6 +502,16 @@
   text-align: center;
 }
 
+/* its button: a little apart from the words, and whole on the narrowest phone */
+.none > div {
+  margin-top: 8px;
+}
+
+.none .more.more {
+  max-width: 100%;
+  padding-inline: 14px;
+}
+
 .none p {
   max-width: 34ch;
   font-size: 13px;
@@ -802,6 +812,14 @@
   color: var(--up);
 }
 
+/* it was answered right since */
+.since {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
 /* the skill the question tests: opens it in the Library */
 .mistakes .skill {
   display: flex;
@@ -994,6 +1012,37 @@
     grid-template-columns: minmax(0, 420px) minmax(0, 560px);
     justify-content: space-between;
     align-items: center;
+  }
+}
+
+/* on a phone or a tablet the log is as tall as the room between the page's title and the bar at the foot (84
+   above, 88 below), and its list scrolls inside it, so the button at its foot is always there and never over
+   a row */
+@media (max-width: 959px) and (min-height: 500px), (hover: none) and (min-height: 500px) {
+  .log {
+    height: calc(var(--win-h, 100dvh) - 172px - max(12px, env(safe-area-inset-bottom, 0px)));
+    min-height: 330px;
+  }
+
+  .log .scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  }
+
+  /* an empty log's words stand in the middle of it */
+  .log .scroll:has(> .none) {
+    display: grid;
+    align-content: center;
+  }
+
+  .none {
+    padding: 0;
   }
 }
 

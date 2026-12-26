@@ -403,6 +403,8 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   // Full-length tests and the diagnostic sit outside Free's 50 questions.
   if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)) await accessRead;
   const correct = gradeAgainst(input.answer, snap);
+  // the server's own note too: the page forgets an opened hint when it is reloaded
+  const usedHint = input.usedHint || !!run.hintsTaken?.[input.questionId];
   // Levels live per sub-skill; the answer row keeps the catalog skill the question lives under. A
   // variant's level counts where its real question's would, from the real question the run kept
   // when it was built (variant-source.ts, map.ts creditOf).
@@ -420,7 +422,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const moved =
     run.kind === "domain-quiz" || run.form.play
       ? null
-      : applyAnswer(before, { correct, usedHint: input.usedHint, at: now });
+      : applyAnswer(before, { correct, usedHint, at: now });
   const response: RunResponse = {
     ordinal: responses.length,
     sectionKey: "main",
@@ -429,7 +431,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
     difficulty: snap.student.difficulty_level,
     studentAnswer: input.answer,
     isCorrect: correct,
-    usedHint: input.usedHint,
+    usedHint,
     seconds: input.seconds,
     answeredAt: now.toISOString(),
     levelBefore: effective(before, now).level,

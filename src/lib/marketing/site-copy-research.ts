@@ -2,7 +2,7 @@
  *  was read in the study itself; the exhibits on the page are made from the same numbers
  *  (scripts/dev/museum/exhibits.py). */
 import { FREE_PLAN as FREE, MARCH_PROGRAM as MP } from "./offer";
-import { w } from "./number-words";
+import { numberWord as w } from "./number-words";
 import { copyWithFills } from "./site-copy-format";
 
 const CLASS = MP.paidSeats;

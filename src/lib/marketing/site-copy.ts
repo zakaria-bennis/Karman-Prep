@@ -12,7 +12,7 @@
 //
 // Sections: 1 to 14 the home page (2 and 3 are Feature.tsx's rows, which no page
 // shows today), 21 to 29 the SAT Program, 31 to 36 private tutoring, 51 to 56 the
-// guarantee, 58 the pricing page, 61 to 65 About, 71 the FAQ, 81 to 84 the
+// guarantee, 58 the pricing page, 61 to 66 About, 71 the FAQ, 81 to 84 the
 // research (site-copy-research.ts), 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
 // tutors' page, 90 the photos' alt text. "## Site" holds the header, menu,
 // footer and the loading and form messages ("form ...").
@@ -58,7 +58,7 @@ import {
 import { BOOKING } from "@/lib/bookings/rules";
 import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
-import { W, w } from "./number-words";
+import { numberWord as w, NumberWord as W } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 import { RESEARCH } from "./site-copy-research";
 
@@ -119,6 +119,7 @@ feature text: In private tutoring, your student's tutor opens the test they just
 headline: Seven ways we raise your score.
 ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. A streak of right answers moves a skill up a level. | Explanations = Graphics, step-by-step Desmos walkthroughs, a new question to try it again, and an AI tutor that answers whatever is still unclear. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day. It's prep in small bites, and small steps are proven to get people to put in more time. | Time trials = Bring your pace down to the speed the SAT needs, without losing accuracy. | Full-length practice tests = Timed like the real exam and scored like it as well, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who understands your weaknesses before saying hello.
 research link: See the research behind it
+test link: Try one hard question
 art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
 
 ## 8 Guarantee
@@ -141,6 +142,7 @@ link: The guarantee, in full
 ## 9 Universities
 headline: We're twelve for twelve.
 text: The top 12 universities in the country have one thing in common: a Karman student on campus. Plenty of the schools right behind them do too.
+link: See average SAT scores by college
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back.
@@ -153,7 +155,7 @@ link: The guarantee, in full
 
 ## 12 Tutors
 headline: Our tutors are overqualified. They're PhD students, medical students and professors.
-credentials: PhD students = Research by day. Your algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
+credentials: PhD students = Research by day. Your algebra by night. | Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in her own field. | Professors = Teaching is already the day job.
 
 ## 13 Ask
 headline: FAQ
@@ -184,6 +186,7 @@ steps: The test = Every week your student sits a full practice test, timed like 
 start: Latest SAT score
 goal: The score we guarantee
 test: Test
+link: Try one hard question
 
 ## 29 Program: the value
 headline: What the seat is worth.
@@ -210,6 +213,7 @@ terms title: What your student does
 terms: Attend ${G.minClassesAttended} of the ${MP.totalClasses} live classes | Take all ${w(MP.fullLengthTests)} practice tests | Do ${G.practicePct}% of the weekly practice | Take the same SAT as their cohort
 grace: One class can be made up at a workshop, and one test can be a week late.
 link: The guarantee, in full
+colleges link: Average SAT scores by college
 
 ## 27 Program: close
 bonus: Reserve now and your student gets ${PRO.name} and a personal prep plan to use before class begins.
@@ -390,6 +394,13 @@ headline: Try Karman for free.
 text: Your student gets ${FREE.questionLimit} practice questions and a full-length practice test. You see exactly how we teach before you spend a dollar. No catch.
 button: Get your study plan
 
+## 66 About: who is behind Karman
+headline: Karman started with one tutor.
+text: {name} taught more than ${TR.studentsTutored.replace("+", "")} students one-on-one for the SAT. They gained ${TR.averageGain} points on average.
+team: Karman is that teaching, now with a team behind it.
+source: ${TR.sourceLabel}
+credentials: Medical students = He got through the MCAT. The SAT doesn't scare him. | Published writers = Edited by professionals. He fixes a comma splice in his sleep. | Peer-reviewed researchers = Published in her own field. | Professors = Teaching is already the day job.
+
 ## 71 FAQ
 next start: The week of {start}.
 next closes: Registration closes {close}.
@@ -508,6 +519,8 @@ teach: Teach at Karman = Apply with a two-minute video.
 privacy: Privacy Policy = What we collect, and why.
 refunds: Refund Policy = What is refunded, plan by plan.
 cookies: Cookie Policy = What we keep in your browser.
+test link: Try one hard question
+abroad link: SAT prep outside the U.S.
 
 ## 140 Schools: the sum
 ask: How many students?
@@ -553,6 +566,9 @@ private link: Private tutoring
 schools link: Schools
 tutors link: For tutors
 pricing link: Pricing
+free test link: Free practice test
+college scores link: College SAT scores
+abroad link: Outside the U.S.
 guarantee link: The guarantee
 faq link: FAQ
 about link: About
@@ -568,6 +584,7 @@ credits link: Picture credits
 refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs
+footer guides: SAT guides
 footer company: Company
 footer help: Help
 footer legal: Legal
@@ -587,7 +604,6 @@ menu: Menu
 pause: Reduce motion
 play: Resume motion
 dark mode: Dark mode
-light mode: Light mode
 intro skip: Skip
 not found title: Umm... where are we?
 not found text: This page does not exist.

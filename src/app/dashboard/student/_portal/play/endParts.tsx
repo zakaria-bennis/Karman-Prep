@@ -1,9 +1,7 @@
 "use client";
 // What every activity's ending is made of (ActivityEnd.tsx), moved out of the old dev demo
 // (founder, 2026-11-19): the portal's world and glass, the coin counter in the corner that the coins
-// fly up into, the character with a face for the result, the one main button (the portal's kit.go),
-// and the small links after it.
-import kit from "@/components/portal-kit/kit.module.css";
+// fly up into, the character with a face for the result, the one big button, and the small links after it.
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -43,8 +41,8 @@ export function ringColor(full: number) {
   return `rgb(${c.join(" ")})`;
 }
 
-/** The portal's world and glass around an ending: the way back and the page's name at the top
- *  left, the coin counter at the top right. */
+/** The portal's world and glass around an ending: a small way out and the page's name at the top left, the
+ *  coin counter at the top right. */
 export function Frame({
   title,
   corner,
@@ -77,17 +75,21 @@ export function Frame({
       {!noWorld && <QuizWorld />}
       <div className={`${lib.library} ${p.page}`}>
         <header className={p.top}>
-          <button type="button" className={shell.back} onClick={onDone}>
+          <button
+            type="button"
+            className={`${shell.back} ${p.leave}`}
+            aria-label="Done"
+            onClick={onDone}
+          >
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path
-                d="M14.500 6.500L9 12l5.500 5.500"
+                d="M7 7l10 10M17 7L7 17"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
             </svg>
-            Done
           </button>
           <h1 className={shell.title}>{title}</h1>
           <div className={p.corner} ref={corner} aria-label="Coins">
@@ -126,8 +128,8 @@ export function useCoins(
   const burst = (
     <CoinBurst
       className={p.burst}
-      // coins kept unpaid (the multiplier unread): none fly to a counter that does not move
-      coins={set.unpaid ? 0 : Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
+      // none earned, or kept unpaid (the multiplier unread): none fly to a counter that does not move
+      coins={set.unpaid || set.coins < 1 ? 0 : Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
       play={play}
       target={corner}
       from={chip}
@@ -259,11 +261,38 @@ export function Mood({
   );
 }
 
-/** The one main button: the portal's own (kit.module.css .go). */
-export function Go({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/** The one main button, big and squared off for a thumb, with the website's own effects (founder,
+ *  2026-12-23): a light on its face, a ring of light as it arrives and under a mouse, the arrow that slides,
+ *  and a small lean toward the pointer. `note` is said small, before the arrow. */
+export function Go({
+  onClick,
+  note,
+  children,
+}: {
+  onClick: () => void;
+  note?: string;
+  children: ReactNode;
+}) {
   return (
-    <button type="button" className={`${kit.go} ${p.go}`} onClick={onClick} data-rise>
+    <button
+      type="button"
+      className={p.go}
+      onClick={onClick}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || prefersStill()) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        const lean = (at: number, middle: number, most: number) =>
+          `${(Math.max(-1, Math.min(1, (at - middle) / (box.width / 2))) * most).toFixed(1)}px`;
+        e.currentTarget.style.setProperty("--pull-x", lean(e.clientX, box.x + box.width / 2, 6));
+        e.currentTarget.style.setProperty("--pull-y", lean(e.clientY, box.y + box.height / 2, 6));
+      }}
+      onPointerLeave={(e) => {
+        e.currentTarget.style.removeProperty("--pull-x");
+        e.currentTarget.style.removeProperty("--pull-y");
+      }}
+    >
       <span>{children}</span>
+      {note && <small>{note}</small>}
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path
           d="M5 12h13M12.500 6.500L18 12l-5.500 5.500"
@@ -281,7 +310,7 @@ export function Go({ onClick, children }: { onClick: () => void; children: React
 /** The other steps, small, after the main one. */
 export function Others({ links }: { links: { label: string; onClick: () => void }[] }) {
   return (
-    <p className={p.others}>
+    <p className={p.others} data-others>
       {links.map((l) => (
         <button key={l.label} type="button" onClick={l.onClick}>
           {l.label}

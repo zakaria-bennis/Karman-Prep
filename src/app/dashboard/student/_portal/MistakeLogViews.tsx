@@ -13,7 +13,7 @@
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
 import { motion } from "framer-motion";
 import { useMemo, type ReactNode } from "react";
-import { LevelGem } from "./LevelGem";
+import { CardMark } from "./cards/CardMark";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
@@ -39,6 +39,7 @@ import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import { questionOf } from "./mistakeExplained";
 import { useGenerated } from "./play/useGenerated";
+import { Check, Fixed } from "./MistakeLogFix";
 import { useStill } from "@/lib/painting/useStill";
 import kit from "@/components/portal-kit/kit.module.css";
 
@@ -135,6 +136,7 @@ export function QuestionRow({
   marked,
   flags,
   current,
+  checks,
   onOpen,
 }: {
   q: Asked;
@@ -144,6 +146,9 @@ export function QuestionRow({
   /** Whether this student can flag questions for a tutor (Cohort and Private). */
   flags: boolean;
   current: boolean;
+  /** Among the missed, a fixed one wears the check in place of its cross. In a sitting's own list it
+   *  keeps the cross, since that is how it went that day. */
+  checks?: boolean;
   onOpen: () => void;
 }) {
   return (
@@ -155,12 +160,13 @@ export function QuestionRow({
         aria-current={current || undefined}
         onClick={onOpen}
       >
-        <Mark right={q.right} />
+        {checks && q.fixed ? <Check /> : <Mark right={q.right} />}
         <span className={styles.what}>
           <b>{name}</b>
           {small && <small>{small}</small>}
         </span>
         <span className={styles.signs}>
+          {q.fixed && <Fixed />}
           {flags && marked.flagged && (
             <span role="img" aria-label="Sent to your tutor">
               <Hand />
@@ -295,7 +301,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <LevelGem level={one.skill.level} size={26} label />
+            <CardMark level={one.skill.level} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -308,7 +314,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <LevelGem level={found.skill.level} size={26} label />
+                    <CardMark level={found.skill.level} size={26} label />
                     <Chevron />
                   </button>
                 </li>
@@ -547,6 +553,12 @@ export function QuestionView({
           <Mark right={q.right} />
           <b>{q.right ? "Correct" : "Missed"}</b>
           <span>{minSecWords(q.seconds)}</span>
+          {q.fixed && (
+            <span className={styles.since}>
+              <Check />
+              <Fixed />
+            </span>
+          )}
         </p>
         <button type="button" className={styles.skill} onClick={() => onSkill(q.found)}>
           {q.found.skill.name}

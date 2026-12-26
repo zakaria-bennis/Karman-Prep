@@ -1,34 +1,42 @@
 "use client";
 // Every activity's ending, one family (founder, 2026-11-19, the Homework-made option he took forward,
-// moved out of the dev demo for the overnight build, 2026-11-22):
+// moved out of the dev demo for the overnight build, 2026-11-22; reworked on his notes of 2026-12-23):
 //   Left    the student's character, dressed as they have it, in a ring that fills to the result and
 //           changes color as it goes (red, orange, yellow, green; gold only when every answer is
-//           right); under it the big number, the word for how it went, one fact row for the activity
-//           (a skill set's level as its gem, the Daily 10's streak, endless's best run, a time
-//           trial's pace, the challenge's multiplier, the strategy quiz's compass), a Daily 10's skills
-//           that moved, and then the coins, which fly up into the corner by themselves.
-//   Right   each answer as glass (a time trial's as pacing bars, a long endless run as small discs),
-//           and at the bottom right the next step: one green glowing button, the others small.
+//           right), with the word for how it went in pixel letters on the card's corner (ResultWord.tsx); under it the big number,
+//           each skill that moved (SkillPill.tsx) or the activity's own fact (endless's best run, a time
+//           trial's pace, the challenge's multiplier, the strategy quiz's compass), the streak, and the
+//           coins, which fly up into the corner by themselves.
+//   Right   each answer as the quiz's own circle, lighting up in order as it did in the quiz, beside the
+//           skill it was on (a time trial's as pacing bars; a set's, all on one skill, and a long endless
+//           run's as circles alone). One missed the last time shows that day joined to today (ThenNow.tsx).
+//   Next    one big button: in the answers' pane on a computer, at the foot of the screen on a phone. The
+//           others are small, under the answers.
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
+import { STRONG_LEVEL } from "@/lib/play/mastery";
 import { formatClock, trialLevel } from "@/lib/student/time-trial";
 import { Buddy } from "../HomeworkBuddy";
 import hw from "../homework.module.css";
 import lib from "../library.module.css";
-import { LEVELS } from "../skills72";
+import { StreakLine } from "../flame/StreakFlame";
 import { Icon } from "../practice";
+import { Numeral } from "@/components/portal-kit/Numeral";
 import { ChallengeResults, MultiplierRoll } from "./ChallengeResults";
 import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
 import { Frame, Go, Mood, Others, ringColor, toneOf, useCoins } from "./endParts";
-import { LevelGem } from "../LevelGem";
 import { Intro, type IntroKind } from "./intro/Intro";
 import { unfold } from "./intro/unfold";
-import { LevelUp } from "./LevelUp";
+import { CardChange } from "./CardChange";
+import { ResultWord } from "./ResultWord";
+import { SkillPill, type Move } from "./SkillPill";
+import { dayOf, ThenNow } from "./ThenNow";
 import "./moods.css";
+import p from "./endParts.module.css";
 import o from "./activityEnd.module.css";
 
 const R = 74;
@@ -53,7 +61,7 @@ function measure(view: EndView): { share: number; big: string } {
   return { share, big: `${Math.round(share * 100)}%` };
 }
 
-function verdictOf(view: EndView, share: number) {
+export function verdictOf(view: EndView, share: number) {
   if (view.activity === "endless" && view.endless)
     return view.endless.newBest ? "New best!" : view.endless.run >= 10 ? "Nice run" : "Good try";
   if (view.activity === "trial" && view.trial)
@@ -64,29 +72,45 @@ function verdictOf(view: EndView, share: number) {
       : view.trial.timeUp
         ? "Out of time"
         : "Hold steady";
+  if (view.activity === "review" && view.total > 0 && view.right === view.total)
+    return view.total === 1 ? "Fixed" : `All ${view.total} fixed`;
   return VERDICT[toneOf(share)];
 }
 
-/** The next step chosen from the result, and the others, small. Only steps with an action show. */
-function nextFor(view: EndView, share: number, a: EndActions) {
-  type Step = { label: string; onClick?: () => void };
+/** Under the bar's main button, at most this many others. */
+const OTHERS = 2;
+
+/** The next step, and the others, small. What is next on the student's day comes first, whatever the
+ *  result (founder, 2026-12-23: what is next on the day, mistakes or not), with the mistakes one
+ *  press away. The one exception is a tough set: its lesson comes first, since more questions on a skill
+ *  they do not have yet teach little. Only steps with an action show. */
+export function nextFor(view: EndView, share: number, a: EndActions) {
+  type Step = { label: string; note?: string; onClick?: () => void };
   const done: Step = { label: "Done", onClick: a.done };
   const review: Step = { label: "Review mistakes", onClick: a.review };
   const missed = view.right < view.total;
+  const tough = view.activity === "set" && toneOf(share) === "tough" && !!a.lesson;
   const plan: Step[] = (() => {
     switch (view.activity) {
       case "set": {
         const tone = toneOf(share);
         const lesson = { label: "Go to the lesson", onClick: a.lesson };
         const again = { label: tone === "tough" ? "Try again" : "Another set", onClick: a.again };
+        // the day's next task already says "Next": two of them would be a puzzle
+        const skill = {
+          label: `Next: ${a.nextSkill?.name}`,
+          onClick: a.next ? undefined : a.nextSkill?.go,
+        };
         if (tone === "tough") return [lesson, again, review];
         if (tone === "middle") return [review, again, lesson];
         if (tone === "strong") return [again, review];
-        return [again, { label: "Next skill", onClick: a.nextSkill }];
+        // Gold is strong enough to go on to a weaker skill first; Platinum is one press beside it
+        return (view.level?.to ?? 0) >= STRONG_LEVEL ? [skill, again] : [again, skill];
       }
       case "daily":
-      case "challenge":
         return missed ? [review, done] : [done];
+      case "challenge":
+        return [{ label: "Review", onClick: a.review }, done];
       case "endless":
         return [{ label: "Go again", onClick: a.again }, review];
       case "trial":
@@ -96,35 +120,55 @@ function nextFor(view: EndView, share: number, a: EndActions) {
       case "strategy":
         return [{ label: "Start a skill set", onClick: a.practice }, done];
       case "review":
-        return [done, { label: "Review more", onClick: a.again }];
+        // all put right: there may be nothing more to bring back, so the way on is new questions
+        return missed
+          ? [done, { label: "Review more", onClick: a.again }]
+          : [{ label: "Start a skill set", onClick: a.practice }, done];
     }
   })();
-  const steps = plan.filter((s): s is Required<Step> => !!s.onClick);
-  const main = steps[0] ?? (done as Required<Step>);
-  return { main, others: steps.slice(1).filter((s) => s.label !== main.label) };
+  const onward: Step[] = a.next
+    ? [
+        {
+          label: `Next: ${a.next.name}`,
+          note: a.next.minutes ? `${a.next.minutes} min` : undefined,
+          onClick: a.next.go,
+        },
+      ]
+    : [];
+  // with somewhere to go, the X is the way out: Done is not said twice
+  const rest = a.next ? plan.filter((s) => s !== done) : plan;
+  const first = tough ? 1 : 0;
+  const steps = [...rest.slice(0, first), ...onward, ...rest.slice(first)].filter(
+    (s): s is Step & { onClick: () => void } => !!s.onClick
+  );
+  const main = steps[0] ?? { label: "Done", onClick: a.done };
+  return {
+    main,
+    others: steps
+      .slice(1)
+      .filter((s) => s.label !== main.label)
+      .slice(0, OTHERS),
+  };
 }
 
-function Fact({ view, shown }: { view: EndView; shown: number }) {
-  if (view.activity === "set" && view.level)
-    return (
-      <>
-        <span key={shown} className={o.stageMark}>
-          <LevelGem level={shown} size={44} />
-        </span>
-        <b>{LEVELS[shown]}</b>
-      </>
-    );
-  if (view.activity === "daily" && view.streak)
-    return (
-      <>
-        <span className={o.factIcon} data-flame>
-          <Icon name="flame" size={30} />
-        </span>
-        <b>
-          {view.streak.days} {view.streak.days === 1 ? "day" : "days"} in a row
-        </b>
-      </>
-    );
+function Streak({ days }: { days: number }) {
+  return (
+    <span className={o.streak}>
+      <StreakLine days={days} kept>
+        <b>{days} day streak</b>
+      </StreakLine>
+    </span>
+  );
+}
+
+/** The skills the pill plays: a Daily 10's that moved, or a set's own. */
+function movesOf(view: EndView): Move[] {
+  if (view.activity === "set") return view.level ? [view.level] : [];
+  return view.activity === "daily" ? (view.moves ?? []) : [];
+}
+
+/** The activity's own fact. */
+function factOf(view: EndView) {
   if (view.activity === "endless" && view.endless)
     return (
       <>
@@ -179,23 +223,34 @@ export function ActivityEnd({
   const corner = useRef<HTMLDivElement>(null);
   const ring = useRef<SVGCircleElement>(null);
   const big = useRef<HTMLElement>(null);
-  const levelRow = useRef<HTMLParagraphElement>(null);
   const hero = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLElement>(null);
   const transition = intro?.card && !prefersStill() ? intro : null;
   const [begun, setBegun] = useState(!transition);
-  const [leveled, setLeveled] = useState(false);
+  const [shown, setShown] = useState(false);
   const [home, setHome] = useState(false);
+  /** The answers light up one after another, after the cards' scene when there is one (founder, 2026-12-25);
+   *  `replayed` once the last one has. */
+  const [light, setLight] = useState(false);
+  const [replayed, setReplayed] = useState(false);
   const { share, big: bigText } = measure(view);
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
-  const up = view.activity === "set" && !!view.level && view.level.to > view.level.from;
-  const shown = view.level ? (leveled ? view.level.to : view.level.from) : 0;
+  const moves = movesOf(view);
+  /** The cards that changed metal: their scene plays once the score is in, and then the pill takes the new levels,
+   *  the coins fly and the answers light up. */
+  const changed = moves.filter((m) => m.to !== m.from);
+  const fact = factOf(view);
   const { burst, coins } = useCoins(
     { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },
     corner,
-    2.4,
-    begun
+    changed.length ? 0.8 : 2.4,
+    begun && (!changed.length || shown)
   );
   const next = nextFor(view, share, actions);
+  /** The gap between one answer lighting up and the next: all of them within a second and a half. */
+  const each = Math.min(0.12, 1.5 / Math.max(1, view.answers.length));
+  /** A row that shows an earlier miss beside today takes a little longer to play. */
+  const back = view.answers.some((a) => a.missedAt);
   const final = ringColor(share);
 
   // with no transition, the player may take its quiz away at once
@@ -216,7 +271,11 @@ export function ActivityEnd({
     };
     if (prefersStill()) {
       paint(share);
-      const id = requestAnimationFrame(() => setHome(true));
+      const id = requestAnimationFrame(() => {
+        setHome(true);
+        setLight(true);
+        setReplayed(true);
+      });
       return () => cancelAnimationFrame(id);
     }
     paint(0);
@@ -250,12 +309,32 @@ export function ActivityEnd({
         plan.about
       )
       .call(() => setHome(true), [], plan.home)
+      .call(() => setLight(true), [], plan.light)
+      .call(
+        () => setReplayed(true),
+        [],
+        plan.light + each * view.answers.length + (back ? 0.9 : 0.25)
+      )
+      // the word lands on the card's corner as the character celebrates: what is inside its h2 moves, since
+      // GSAP folds an element's own `rotate` into what it writes, which would undo the slant
       .fromTo(
-        el.querySelectorAll("[data-next]"),
+        el.querySelectorAll("[data-verdict] > svg"),
+        { scale: 1.5, opacity: 0, rotation: 12, y: -10 },
+        { scale: 1, opacity: 1, rotation: 0, y: 0, duration: 0.42, ease: "back.out(1.6)" },
+        plan.home + 0.1
+      )
+      .call(
+        () => el.querySelector("[data-verdict]")?.setAttribute("data-on", ""),
+        [],
+        plan.home + 0.55
+      )
+      .fromTo(
+        [el.querySelector("[data-others]"), foot.current].filter(Boolean),
         { y: 16, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "back.out(1.5)" },
-        up ? plan.home + 4.4 : plan.next
-      );
+        changed.length ? plan.home + 0.6 : plan.next
+      )
+      .call(() => foot.current?.setAttribute("data-in", ""));
     return () => void line.kill();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [begun]);
@@ -266,7 +345,9 @@ export function ActivityEnd({
     return confetti(hero.current, 0.15, tone === "perfect" ? 90 : 60);
   }, [home, tone]);
 
-  const many = view.answers.length > 12;
+  // circles alone: a set's answers are all on the one skill the pill names, and a long run has no room
+  const bare = view.answers.length > 12 || !view.answers.some((a) => a.skill);
+  const lit = (i: number) => ({ "--at": `${(i * each).toFixed(3)}s` }) as CSSProperties;
   const challenge = view.activity === "challenge";
   const longest = Math.max(
     1,
@@ -292,20 +373,14 @@ export function ActivityEnd({
           onGone={() => onGone?.()}
         />
       )}
-      {begun && up && view.level && (
-        <LevelUp
-          skill={view.level.skill}
-          from={view.level.from}
-          to={view.level.to}
-          after={2.9}
-          target={levelRow}
-          onDone={() => setLeveled(true)}
-        />
+      {begun && changed.length > 0 && !shown && (
+        <CardChange moves={changed} after={2.9} onDone={() => setShown(true)} />
       )}
       <div
         className={`${lib.library} ${hw.homework} ${o.page}`}
         ref={root}
         data-held={!begun || undefined}
+        data-light={(changed.length ? shown : light) || undefined}
         data-activity={view.activity}
         style={{ "--ring": final } as CSSProperties}
       >
@@ -337,55 +412,51 @@ export function ActivityEnd({
               {bigText.endsWith("%") && view.activity !== "endless" ? "0%" : bigText}
             </b>
           </div>
-          <div className={o.about}>
-            <h2 className={o.verdict} data-about>
-              {verdictOf(view, share)}
-            </h2>
-            {view.activity === "trial" && view.trial && (
-              <p className={o.sub} data-about>
-                Level {trialLevel(view.trial.multiplier)}
-              </p>
-            )}
-          </div>
+          <ResultWord words={verdictOf(view, share)} />
+          {view.activity === "trial" && view.trial && (
+            <p className={o.sub} data-about>
+              Level {trialLevel(view.trial.multiplier)}
+            </p>
+          )}
           {challenge ? (
             view.challenge && (
               <div data-about>
                 <MultiplierRoll before={view.challenge.before} after={view.challenge.after} />
               </div>
             )
+          ) : moves.length > 0 ? (
+            // the cards' own scene plays first, and the pill takes the new levels as it goes
+            <SkillPill
+              moves={moves}
+              begin={changed.length ? shown : replayed}
+              before={changed.length ? 0 : undefined}
+            />
           ) : (
-            <p className={o.levelRow} ref={levelRow} data-lit={leveled || undefined} data-about>
-              <Fact view={view} shown={shown} />
-            </p>
+            fact && (
+              <p className={o.levelRow} data-about>
+                {fact}
+              </p>
+            )
           )}
-          {/* the skills that moved come before the coins: progress first (founder, 2026-12-02, from the UX
-              audit; an order change only) */}
-          {view.activity === "daily" && !!view.moves?.length && (
-            <ul className={o.moves} aria-label="Skills that moved" data-about>
-              {view.moves.map((m) => (
-                <li key={m.skill} data-up={m.to > m.from || undefined}>
-                  <LevelGem level={m.to} size={30} />
-                  <span>{m.skill}</span>
-                  <b>{LEVELS[m.to]}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-          {view.coins > 0 && !challenge && (
-            <p className={o.coinRow} data-about>
-              {coins}
-            </p>
+          {(view.streak || (view.coins > 0 && !challenge)) && (
+            <div className={o.kept}>
+              {view.streak && (
+                <p className={o.levelRow} data-about>
+                  <Streak days={view.streak.days} />
+                </p>
+              )}
+              {view.coins > 0 && !challenge && (
+                <p className={o.coinRow} data-about>
+                  {coins}
+                </p>
+              )}
+            </div>
           )}
         </section>
 
         <section className={`${lib.glass} ${hw.main} ${o.main}`} data-pane aria-label="Answers">
           {challenge ? (
-            <ChallengeResults
-              results={view.results ?? []}
-              onLeave={actions.done}
-              onReview={actions.review}
-              paused={paused}
-            />
+            <ChallengeResults results={view.results ?? []} onLeave={actions.done} paused={paused} />
           ) : view.activity === "trial" && view.trial ? (
             <div className={o.bars} aria-label="Seconds a question">
               {view.answers.map((a, i) => (
@@ -408,51 +479,57 @@ export function ActivityEnd({
                 {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
               </small>
             </div>
-          ) : many ? (
-            <ol className={o.discs} aria-label={`${view.right} of ${view.total} right`}>
-              {view.answers.map((a, i) => (
-                <li key={i} data-answer data-ok={a.ok || a.rescued || undefined}>
-                  {i + 1}
-                </li>
-              ))}
-            </ol>
           ) : (
-            <ol className={o.answers}>
+            <ol
+              className={bare ? o.discs : o.answers}
+              data-few={(bare && view.answers.length <= 12) || undefined}
+              aria-label={`${view.right} of ${view.total} right`}
+            >
               {view.answers.map((a, i) => (
-                <li key={i} data-answer>
-                  <span className={o.answer} data-ok={a.ok || a.rescued || undefined}>
-                    <i className={o.num}>{i + 1}</i>
+                <li
+                  key={i}
+                  className={bare ? undefined : o.answer}
+                  data-answer
+                  data-ok={a.ok || a.rescued || undefined}
+                  style={lit(i)}
+                >
+                  <i className={o.num} data-rescued={a.rescued || undefined}>
+                    <Numeral n={i + 1} />
+                  </i>
+                  {!bare && (
                     <b>
-                      {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
-                      {a.skill && view.activity !== "set" && (
-                        <small> {a.review ? `Review, ${a.skill}` : a.skill}</small>
-                      )}
+                      {a.skill ?? view.title}
+                      {a.review && <small>Review</small>}
                     </b>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  )}
+                  <span className="sr-only">
+                    {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
+                    {!bare && a.missedAt && `, missed the last time: ${dayOf(a.missedAt)}`}
+                  </span>
+                  {!bare && a.missedAt && (
+                    <ThenNow missedAt={a.missedAt} ok={a.ok || !!a.rescued} />
+                  )}
+                  {!bare && !a.missedAt && (
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                       {a.ok || a.rescued ? (
-                        <path d="M5 12.500l4.500 4.500L19 7.500" />
+                        <path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500" />
                       ) : (
-                        <path d="M7 7l10 10M17 7L7 17" />
+                        <path pathLength="1" d="M7 7l10 10M17 7L7 17" />
                       )}
                     </svg>
-                  </span>
+                  )}
                 </li>
               ))}
             </ol>
           )}
-          {!challenge && (
-            <div className={o.next}>
-              <div data-next>
-                <Go onClick={next.main.onClick}>{next.main.label}</Go>
-              </div>
-              {next.others.length > 0 && (
-                <div data-next>
-                  <Others links={next.others} />
-                </div>
-              )}
-            </div>
-          )}
+          {next.others.length > 0 && <Others links={next.others} />}
         </section>
+
+        <nav className={p.foot} ref={foot} data-held={!begun || undefined} aria-label="Next">
+          <Go onClick={next.main.onClick} note={next.main.note}>
+            {next.main.label}
+          </Go>
+        </nav>
       </div>
     </Frame>
   );

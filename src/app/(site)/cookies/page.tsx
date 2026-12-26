@@ -12,7 +12,7 @@ import ConsentChoice from "@/components/consent/ConsentChoice";
 
 export const metadata = pageMeta(
   ROUTES.cookies,
-  "Karman Prep: Cookie Policy",
+  "Cookie Policy | Karman Prep",
   "The cookies and browser storage karmanprep.com uses: sign-in, your consent choice, counting visits and your display settings. No advertising cookies."
 );
 

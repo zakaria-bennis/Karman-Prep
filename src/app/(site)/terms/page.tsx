@@ -40,7 +40,7 @@ const targets = (track: GuaranteeTrack) =>
 
 export const metadata = pageMeta(
   ROUTES.terms,
-  "Karman Prep: Terms of Service",
+  "Terms of Service | Karman Prep",
   "Karman's Terms of Service covering plans and billing, school licenses, tutor affiliates, cancellation, sessions, the guarantee, and acceptable use."
 );
 

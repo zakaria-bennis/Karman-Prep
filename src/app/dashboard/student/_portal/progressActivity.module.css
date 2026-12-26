@@ -462,9 +462,7 @@
 }
 
 .streak {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  --flame: 0.55;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -473,13 +471,6 @@
 .streak b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
-}
-
-.streak svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* that day's numbers (two or three), each over what it counts */

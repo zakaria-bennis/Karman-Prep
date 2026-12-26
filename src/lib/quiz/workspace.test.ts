@@ -24,10 +24,46 @@ describe("workspaceReducer", () => {
     ws = workspaceReducer(ws, "q1", { type: "toggleCross", letter: "B" });
     expect(ws.q1.crossedOut).toEqual([]);
   });
+  it("writing that is undone and then written over is still known, once, and not on the page", () => {
+    const add = (id: number) => ({
+      type: "inkOp" as const,
+      op: {
+        kind: "add" as const,
+        stroke: {
+          id,
+          pen: 1 as const,
+          anchor: { kind: "block" as const, blockId: "stem" },
+          points: [{ x: 0, y: 0 }],
+        },
+      },
+    });
+    let ws = workspaceReducer({}, "q1", add(1));
+    ws = workspaceReducer(ws, "q1", { type: "undo" });
+    ws = workspaceReducer(ws, "q1", add(2));
+    ws = workspaceReducer(ws, "q1", add(3));
+    expect(ws.q1.ink.strokes.map((s) => s.id)).toEqual([2, 3]);
+    expect(ws.q1.undone?.map((s) => s.id)).toEqual([1]);
+  });
   it("leaves other questions untouched", () => {
     const before = { q2: emptyWorkspace() };
     const after = workspaceReducer(before, "q1", { type: "answer", value: "A" });
     expect(after.q2).toBe(before.q2);
+  });
+});
+
+describe("taking back a squared-up shape", () => {
+  const stroke = {
+    id: 1,
+    pen: 1 as const,
+    anchor: { kind: "block" as const, blockId: "stem" },
+    points: [{ x: 0, y: 0 }],
+  };
+  it("shows what the student drew, and the next Undo takes that away", () => {
+    let ws = workspaceReducer({}, "q1", { type: "inkOp", op: { kind: "add", stroke } });
+    ws = workspaceReducer(ws, "q1", { type: "keepInk", id: 1 });
+    expect(ws.q1.ink.strokes).toEqual([{ ...stroke, keep: true }]);
+    ws = workspaceReducer(ws, "q1", { type: "undo" });
+    expect(ws.q1.ink.strokes).toEqual([]);
   });
 });
 

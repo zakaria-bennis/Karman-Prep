@@ -4,10 +4,11 @@ import "server-only";
  * two readers said before it was handed out, and how students did. Reading only; pulling one or putting
  * it back is in src/app/admin/bank/remixes/actions.ts, and nothing here writes to the bank.
  */
+import type { Who } from "@/lib/ai/parts";
+import { readSwitches } from "@/lib/ai/switches";
 import type { BlindSolve, SideBySide } from "@/lib/remix/draft";
 import type { Remix } from "@/lib/remix/check";
 import { remixReview } from "@/lib/remix/review";
-import { remixOn } from "@/lib/remix/settings";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import { loadAsStudent, type Shown } from "./as-student";
@@ -35,13 +36,16 @@ export interface RemixPair {
   remix: Shown | null;
   source: Shown | null;
   record: { tries: number; solved: BlindSolve; judged: SideBySide } | null;
+  /** A step simpler (-1), the same (0) or a step harder (1) than the question it came from. */
+  level: number;
   key: string | null;
 }
 export interface RemixList {
   list: AdminRemix[];
   /** Of the last thirty days. */
   counts: { ready: number; pulled: number; failed: number; answered: number; right: number };
-  on: boolean;
+  /** Who has it (/admin/ai); null when that could not be read. */
+  who: Who | null;
 }
 
 type Row = {
@@ -96,7 +100,8 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       .select("remix_id", { count: "exact", head: true })
       .not("answer", "is", null)
       .gte("given_at", since);
-  const [tries, ready, pulled, failed, answered, right] = await Promise.all([
+  const [switches, tries, ready, pulled, failed, answered, right] = await Promise.all([
+    readSwitches(),
     rows.length
       ? db
           .from("question_remix_tries")
@@ -132,7 +137,7 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       who.set(u.clerk_id, fullName(u));
   }
   return {
-    on: remixOn(process.env),
+    who: switches?.remix ?? null,
     counts: {
       ready: ready.count ?? 0,
       pulled: pulled.count ?? 0,
@@ -166,7 +171,7 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
 export async function loadRemixPair(id: string): Promise<RemixPair | null> {
   const { data, error } = await adb()
     .from("question_remixes")
-    .select("id, source_question_id, question, answer, explanation, record")
+    .select("id, source_question_id, question, answer, explanation, record, level")
     .eq("id", id)
     .maybeSingle();
   if (error || !data) return null;
@@ -177,12 +182,14 @@ export async function loadRemixPair(id: string): Promise<RemixPair | null> {
     answer: { answer: string; alsoRight: string[] } | null;
     explanation: Remix["explanation"] | null;
     record: RemixPair["record"];
+    level: number;
   };
   return {
     id: row.id,
     sourceId: row.source_question_id,
     key: row.answer?.answer ?? null,
     record: row.record,
+    level: row.level,
     remix:
       row.question && row.answer && row.explanation
         ? {
