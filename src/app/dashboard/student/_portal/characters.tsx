@@ -86,34 +86,7 @@ const Smile = ({ y = -6 }: { y?: number }) => (
   />
 );
 
-const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit">, ReactNode> = {
-  // small antlers, ears out to the sides, pale spots on the brow and a dark nose
-  deer: (
-    <>
-      <path
-        d="M-15 -56L-21 -86L-15 -98M-20 -76L-32 -86M15 -56L21 -86L15 -98M20 -76L32 -86"
-        stroke="#7a5a3a"
-        strokeWidth="4.500"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path d="M-32 -46L-58 -60L-40 -30Z" fill="#b07840" />
-      <path d="M-37 -44L-52 -53L-42 -36Z" fill="#f3c9a8" />
-      <path d="M32 -46L58 -60L40 -30Z" fill="#96622f" />
-      <path d="M37 -44L52 -53L42 -36Z" fill="#e0b08a" />
-      <path d="M-30 -52L0 -60L0 10L-16 4L-34 -28Z" fill="#c98f5a" />
-      <path d="M30 -52L0 -60L0 10L16 4L34 -28Z" fill="#b07840" />
-      <path d="M-12 -12L0 -18L12 -12L8 4L0 8L-8 4Z" fill="#fff3e0" />
-      <circle cx="-9" cy="-46" r="2.200" fill="#fff3e0" />
-      <circle cx="0" cy="-50" r="2.200" fill="#fff3e0" />
-      <circle cx="9" cy="-46" r="2.200" fill="#fff3e0" />
-      <Eyes x={16} y={-30} />
-      <Blush x={25} y={-17} />
-      <path d="M-6 -11L6 -11L0 -4Z" fill="#3a2a1c" />
-      <Smile y={-1} />
-    </>
-  ),
+const FACES: Record<Exclude<FaceKind, "fox" | "owl" | "frog" | "rabbit" | "deer">, ReactNode> = {
   // round ears, a wide head and a pale muzzle
   bear: (
     <>
