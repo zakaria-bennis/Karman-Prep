@@ -32,6 +32,7 @@ import {
   type LoadPlace,
   type Place,
   type PlaceMoment,
+  type Picture,
 } from "@/lib/places/kit";
 import { framing, glide } from "@/lib/places/glide";
 import { FINAL_FRAG, FULL_VERT, MAP_FRAG, REACH_FRAG, TILE, WARP_FRAG, marchFrag } from "./shader";
@@ -75,7 +76,7 @@ const ROOM = 0.975;
 const wrap = (a: number, n: number) => ((a % n) + n) % n;
 
 /** The cube of small billows, put back together from its picture: 96 slices, twelve across, eight down. */
-function cube(img: HTMLImageElement): Data3DTexture {
+function cube(img: Picture): Data3DTexture {
   const n = 96;
   const cut = n + 16; // each slice repeats eight more of itself all around
   const canvas = document.createElement("canvas");
@@ -102,7 +103,7 @@ function cube(img: HTMLImageElement): Data3DTexture {
 }
 
 /** A picture that is never drawn smaller than it is. */
-function plain(img: HTMLImageElement, exact = false): Texture {
+function plain(img: Picture, exact = false): Texture {
   const t = texture(img);
   t.generateMipmaps = false;
   t.anisotropy = 1;
@@ -135,7 +136,7 @@ class Clouds implements Place {
   constructor(
     private renderer: WebGLRenderer,
     info: PlateInfo,
-    pictures: HTMLImageElement[],
+    pictures: Picture[],
     private small: boolean
   ) {
     const [day, night, depth, near, land, dome, soft, puff] = pictures;

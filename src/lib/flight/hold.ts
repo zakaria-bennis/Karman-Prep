@@ -10,9 +10,10 @@
  *   out"). While zoomed, pictures keep their size and stop moving; they carry on when the page is back at
  *   its own size. Zooming itself is never blocked: it is an accessibility need.
  * - Behind: something lies in front of a picture, so it stops moving where nobody can see it, and the
- *   graphics card composites one moving picture at a time. Three layers:
+ *   graphics card composites one moving picture at a time. Four layers:
  *     small  a small picture in a start page (the Daily 10's and Endless's window). Never held.
- *     front  a quiz's own landscape over the portal's (QuizWorld). Held while a small picture is up.
+ *     front  the landscape in a quiz, over the portal (places/stage.ts). Held while a small picture is up.
+ *     cover  a full-screen picture over the page's own (the Library's sky). Held while a quiz is over it.
  *     page   the page's own stage. Held while anything is in front of it: a small picture, a front
  *            stage, or a full-screen cover (the Library's sky).
  */
@@ -52,20 +53,46 @@ export function onZoom(fn: () => void, signal?: AbortSignal): () => void {
   return () => view.removeEventListener("resize", fn);
 }
 
-export type Layer = "small" | "front" | "page";
+export type Layer = "small" | "front" | "cover" | "page";
 
 const smalls = new Set<object>();
 const fronts = new Set<object>();
 let covers = 0;
 const listeners = new Set<() => void>();
 
+const making = new Set<object>();
+const waiting = new Set<() => void>();
+function lookAgain() {
+  const all = [...waiting];
+  waiting.clear();
+  for (const go of all) go();
+}
+
 /** Something in front came or went: everything behind looks again. */
 function changed() {
   for (const fn of listeners) fn();
+  lookAgain();
 }
 
-/** `who` is up, drawn as `layer` (a page landscape needs no saying). Returns the way to say it has
- *  gone (once). */
+/** A scene that fills the screen is being made: what nobody sees yet waits for it (whenMade), so the two do not hold
+ *  each other up. Returns the way to say it stands, or will not come. */
+export function make(): () => void {
+  const who = {};
+  making.add(who);
+  return () => {
+    if (making.delete(who)) lookAgain();
+  };
+}
+
+/** Resolves once no such scene is being made, or `seen` says that whoever asks is wanted after all. */
+export async function whenMade(seen: () => boolean): Promise<void> {
+  // a scene that comes onto the page together with whoever asks has had its say by then
+  await null;
+  while (making.size && !seen()) await new Promise<void>((go) => waiting.add(go));
+}
+
+/** `who` is up, drawn as `layer` (a page landscape needs no saying, and a cover says so with cover()).
+ *  Returns the way to say it has gone (once). */
 export function show(who: object, layer: Layer): () => void {
   const list = layer === "small" ? smalls : layer === "front" ? fronts : null;
   if (!list) return () => {};
@@ -80,7 +107,8 @@ export function show(who: object, layer: Layer): () => void {
 export function behind(layer: Layer): boolean {
   if (layer === "small") return false;
   if (smalls.size > 0) return true;
-  return layer === "page" && (fronts.size > 0 || covers > 0);
+  if (layer === "front") return false;
+  return fronts.size > 0 || (layer === "page" && covers > 0);
 }
 
 /** A full-screen picture now lies over the page's own. Returns the way to say it has gone (once). */

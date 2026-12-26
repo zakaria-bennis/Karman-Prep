@@ -11,11 +11,20 @@ import * as THREE from "three";
 import { buildBook } from "./book";
 import { buildConstellations } from "./constellations";
 import { buildObservatory } from "./observatory";
+import { bookPages, type Page } from "./bookPages";
+import type { Press } from "./press";
 import type { Hero, Side, Stage } from "./stage";
 import { valleyScene } from "./valleyScene";
 import { SEAM } from "./splitSkyShaders";
 
-export function build(stage: Stage, options: { mathShare: number; box: HTMLElement }): Hero {
+/** The book's pages, before the rest is built on them. */
+export const takePages = (press: Press, stage: Stage) =>
+  bookPages(press, stage.renderer, stage.still);
+
+export function build(
+  stage: Stage,
+  options: { mathShare: number; box: HTMLElement; press: Press; pages: Page[] }
+): Hero {
   const { scene } = stage;
   const land = valleyScene(options.box);
   // the stage's own lights are turned down: the book brings its own warm key
@@ -70,7 +79,7 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
       .to(uniforms.uLine, { value: 1, duration: 0.22, ease: "power2.out" })
       .to(uniforms.uReveal, { value: 1, duration: 0.6, ease: "power3.out" }, 0.12)
       .to(shared.uFade, { value: 1, duration: 0.45, ease: "power1.out" }, 0.35);
-  const book = buildBook(stage, reading);
+  const book = buildBook(stage, reading, options.pages, options.press);
   stage.stations[0].add(book.root);
   const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const observatory = buildObservatory(stage, night);
