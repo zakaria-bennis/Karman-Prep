@@ -6,7 +6,9 @@
 //   menu   a press on the menu button, until the menu is on screen
 //   long   the longest single stretch the browser was busy, seen from a 16 ms clock while the page loads
 // No engine but Chromium can be slowed down, so nothing here is slowed: read it as one engine beside another,
-// not as a phone. WebKit on Linux is the engine under Safari, not Safari: no iPhone and no graphics chip here.
+// not as a phone. Each page is opened twice over: as it is, and "still", with the live valley's file held back so only
+// its photograph shows. WebKit hides the name of the graphics chip, so on a computer without one it draws the valley
+// on the main processor; "still" is then the page's own speed. WebKit on Linux is the engine under Safari, not Safari: no iPhone and no graphics chip here.
 // Usage: node tests/evidence/speed-browsers.mjs <base url> <chromium|webkit|firefox> [page,page,...]
 import * as playwright from "@playwright/test";
 
@@ -41,7 +43,11 @@ function watch() {
 }
 
 const browser = await playwright[name].launch();
-for (const path of list.split(",")) {
+const cases = list.split(",").flatMap((path) => [
+  { path, still: false },
+  { path, still: true },
+]);
+for (const { path, still } of cases) {
   const runs = [];
   for (let i = 0; i < RUNS; i++) {
     const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 };
@@ -51,6 +57,7 @@ for (const path of list.split(",")) {
       extraHTTPHeaders: { "cf-ipcountry": "US" },
     });
     await context.addInitScript(watch);
+    if (still) await context.route("**/valley/height.bin", (route) => route.abort());
     const page = await context.newPage();
     await page.goto(base + path, { waitUntil: "load" });
     await page
@@ -78,6 +85,8 @@ for (const path of list.split(",")) {
     Object.keys(runs[0]).map((k) => [k, Math.round(median(runs.map((r) => r[k])))])
   );
   // a notice, so the numbers can be read from the run without downloading a file
-  console.log(`::notice title=speed ${name} ${path}::${JSON.stringify(mid)}`);
+  console.log(
+    `::notice title=speed ${name} ${path}${still ? " still" : ""}::${JSON.stringify(mid)}`
+  );
 }
 await browser.close();
