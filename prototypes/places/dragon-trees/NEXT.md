@@ -46,4 +46,4 @@ What is left, all weak:
 
 The site's build, types, lint (0 errors), format and file sizes pass. All 267 tests of the places pass on the final files. The whole set ran once, before the
 last mends: 15,978 passed; five files needed the stand-in payment key of `ci.yml` and pass with it.
-In the order of days it stands between the white beach and the granite dome, 11 days after the baobabs.
+In the order of days it stands between the white beach and the granite dome, 13 days after the baobabs and 20 before the savanna.
