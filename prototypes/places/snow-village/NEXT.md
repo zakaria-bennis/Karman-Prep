@@ -22,7 +22,7 @@ that misses only this test is not drawn again for it.
 - **Credits:** complete, all scans Poly Haven CC0, the rest made in code.
 - **Neighbours:** the lavender rows and the dunes look nothing like it.
 - **Code:** types, lint, format, sizes pass; the 267 places tests pass; the whole set: 15,978 passed, and five files that could not start without a payment key
-  were clean when run with the stand-in key CI uses. `cf:build` with CI's stand-in settings: still running.
+  were clean when run with the stand-in key CI uses. `cf:build` with CI's stand-in settings: passes.
 
 ## Beside real photographs
 

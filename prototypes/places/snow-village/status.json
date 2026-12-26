@@ -1,8 +1,8 @@
 {
   "name": "Snow village",
   "where": "Honshu, Japan",
-  "step": 4,
-  "note": "Checks: the last ones are running",
+  "step": 5,
+  "note": "Finished. Passes every check but the blind test. Waiting for his yes or no",
   "day": [
     97,
     97
