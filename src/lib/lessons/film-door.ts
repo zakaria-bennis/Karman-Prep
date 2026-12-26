@@ -1,7 +1,8 @@
-// The door to the lesson films (server only). The storage they stand in is open to anyone who knows a file's
-// address, so their names there are long and made with a secret: this public repository, the page and the
-// browser never hold one. A student who may watch gets a pass instead (film-actions.ts), good for two hours,
-// and the site itself reads the file out to whoever holds it (api/lessons/film/[pass]).
+// The door to the lesson films (server only). They stand in a storage of their own with no public address
+// (LESSON_FILMS in wrangler.toml), so this is the only way in. A student who may watch gets a pass
+// (film-actions.ts), good for two hours, and the site itself reads the file out to whoever holds it
+// (api/lessons/film/[pass]). The names in storage are made with the secret as a second lock: this public
+// repository, the page and the browser never hold one.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FilmEntry } from "./films";
 

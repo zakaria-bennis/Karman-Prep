@@ -92,6 +92,12 @@ binding = "R2"
 bucket_name = "karmanprep-question-images"
 preview_bucket_name = "karmanprep-question-images-preview"
 
+# The lesson films, in a storage of their own that has no public address and must never get one: the only way
+# to a film is the site itself, for a student whose plan has them (src/lib/lessons/film-door.ts).
+[[r2_buckets]]
+binding = "LESSON_FILMS"
+bucket_name = "karmanprep-lesson-films"
+
 # ── Speech for the tutor (src/lib/voice) ──────────────────────
 # Cloudflare's own Whisper (hearing) and Aura (speaking). Costs nothing until it is used, and it is not
 # used unless QUESTION_VOICE=on. No key: the Worker calls it directly.
