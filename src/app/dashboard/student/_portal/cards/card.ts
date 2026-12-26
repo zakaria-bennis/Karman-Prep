@@ -17,7 +17,9 @@ export const EARNED_BY = RUN_TO_REACH.map((run) => (run ? `${run} in a row` : ""
 
 /** What the card needs next, exactly as the level rule has it (src/lib/play/mastery.ts). */
 export function nextMetal(level: number, atRisk = false): string {
-  if (atRisk) return `Get it right in your next Daily 10 to keep ${LEVELS[level]}.`;
+  // the next Daily 10 may not ask this skill, and a set can save it too (mastery.ts setMove, dailyMoves)
+  if (atRisk)
+    return `To keep ${LEVELS[level]}, get it right the next time it is in your Daily 10, or get ${RUN_TO_REACH[level]} right in a row in one set.`;
   if (level >= LEVELS.length - 1)
     return `The top metal. Two misses in a row in the Daily 10 drop it to ${LEVELS[level - 1]}.`;
   return `Get ${RUN_TO_REACH[level + 1]} right in a row in one set for ${LEVELS[level + 1]}.`;

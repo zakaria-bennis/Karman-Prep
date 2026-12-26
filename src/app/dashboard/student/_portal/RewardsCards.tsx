@@ -24,9 +24,9 @@ export function RewardsCards({ onOpen }: { onOpen: (skill?: string) => void }) {
     <section className={`${lib.glass} ${styles.cards}`} aria-label="Skill cards">
       <h2>Skill cards</h2>
       <ul className={styles.counts}>
-        {PLACES.map(({ name, at, level }) => (
+        {PLACES.map(({ name, at, level, tried }) => (
           <li key={name}>
-            <CardMark level={level} size={22} />
+            <CardMark level={level} tried={tried} size={22} />
             {name}
             <b>{counts[at]}</b>
           </li>

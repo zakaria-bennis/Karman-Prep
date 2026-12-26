@@ -5,7 +5,7 @@
 // src/data/curriculum/approved-skill-taxonomy.json (39 skills); it is not changed here, and no question
 // has been retagged. Each skill says what it tests, so the founder can check the cut.
 
-import { LEVEL_NAMES, STANDINGS, TOP_LEVEL, type Standing } from "@/lib/play/mastery";
+import { IN_PROGRESS, LEVEL_NAMES, STANDINGS, TOP_LEVEL, type Standing } from "@/lib/play/mastery";
 
 /** A skill's level is the metal of its card: Not started, Bronze, Silver, Gold, Platinum. */
 export const LEVELS = LEVEL_NAMES;
@@ -185,11 +185,12 @@ const standIn = (d: number, s: number) =>
   [3, 2, 4, 1, 0, 2, 3, 1, 2, 0, 3, 1][(d * 5 + s * 3) % 12];
 
 /** Every place a skill can stand, the best first, each with the level its card shows: Not started and In progress are
- *  both the gray card. */
+ *  both the gray card, and the small mark of In progress is partly filled. */
 export const PLACES = STANDINGS.map((name, i) => ({
   name,
   at: i,
   level: Math.max(0, i - 1),
+  tried: name === IN_PROGRESS,
 })).reverse();
 
 /** A student's own level and question count for each of the 72, by name. */

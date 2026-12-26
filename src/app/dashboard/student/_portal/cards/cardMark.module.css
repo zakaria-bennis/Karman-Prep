@@ -14,6 +14,12 @@
   vertical-align: middle;
 }
 
+/* In progress: the same outline, partly filled */
+.mark[data-tried] {
+  --part: color-mix(in srgb, currentColor 52%, transparent);
+  background: linear-gradient(to top, var(--part) 46%, transparent 46%);
+}
+
 .mark[data-level="1"] {
   --metal: var(--metal-bronze);
   --lit: #e3ab81;
