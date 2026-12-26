@@ -28,7 +28,7 @@ float steam(vec3 p) {
   float core = 1. - length(vec2(aside / wide, (p.z - high) / (wide * .62 + 5.))) * .62;
   if (core < .05) return 0.;
   // puffs in puffs, carried along, each turning over slowly as it goes
-  vec3 d = vec3(p.xy - WIND * uTime, p.z - 1.3 * uTime * exp(-past / 160.));
+  vec3 d = vec3(p.xy - WIND * uTime, p.z - .55 * high - .35 * uTime); // all of it at one speed, or it is drawn out into threads
   float turn = uTime * .0016;
   float big = noise(vec2(d.x + d.y * .35, d.z * 1.1 + d.y * .5) / 300. + turn * .4);
   float mid = noise(vec2(d.x - d.y * .5, d.z * 1.2 - d.y * .3) / 118. + vec2(.37, turn));
@@ -45,7 +45,7 @@ vec4 plume(vec3 dir, float reaches) {
   float right = dir.x / dir.y;
   if (end <= start || right < -.72 || right > .75) return vec4(0.);
   float step_ = (end - start) / float(STEPS), hides = 0.;
-  float t = start + step_ * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  float t = start + step_ * sensor(gl_FragCoord.xy + fract(uTime) * 91.).x;
   vec3 sum = vec3(0.), sun = mix(normalize(vec3(-.5, 1., .16)), normalize(vec3(-.25, -.6, 1.)), uLight);
   vec3 lit = mix(vec3(.235, .180, .175), vec3(1.02, 1.0, .96), uLight), shade = mix(vec3(.105, .100, .125), vec3(.50, .55, .60), uLight);
   for (int i = 0; i < STEPS; i++) {
@@ -75,19 +75,36 @@ float veil(vec3 dir, float reaches) {
   }
   return all;
 }
+// the clouds burn where the sun went down, behind Raung, and nowhere else: what sails out of its light turns to rose and gray, and
+// what comes into it takes fire
+vec3 ember(vec3 light, vec3 dir) {
+  float right = degrees(atan(dir.x, dir.y)) + 26., up = degrees(asin(dir.z)), level = dot(light, GREY);
+  float lit = exp(-right * right / 380.);
+  light -= vec3(.95, .22, -.12) * max(light.r - 1.22 * level, 0.) * (1. - lit) * .85;
+  vec3 fire = vec3(.50, .165, .028) * exp(-right * right / 95. - (up - 3.6) * (up - 3.6) / 9.);
+  return light + max(fire - light, 0.) * .85;
+}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float share, water = mask(at), own = exact(at, share), slope = smoothFar(at);
   if (own > 5000. && share > 0.) share = max(share, 1. - .45 * smoothstep(18000., 36000., own)); // or the far ridge keeps a dark, broken line along its top
   if (abs(slope - own) > own * .05) slope = own;
   float reaches = mix(slope, reach(at), step(.5, water));
   if (share > 0.) {
-    light = alive(light, at, 4., .005);
+    light = mix(light, alive(light, at, 4., .005), .55);
     // by day the shadows of the clouds cross the crater
     vec2 p = dir.xy * reaches - WIND * 3. * uTime;
     float over = smoothstep(.50, .66, noise(p / 5200. + .30) * .7 + noise(p / 1700. + .12) * .3);
     light *= 1. - .30 * over * uLight * smoothstep(50000., 20000., reaches);
     vec3 glow = mix(vec3(.086, .090, .114), vec3(.49, .495, .555), uLight);
-    light = mix(light, airlight(light, dir, reaches, mix(70000., 52000., uLight), glow), share);
+    // a point on the rim of a wall is part wall, part what lies far behind it: it gets most of that air
+    float behind = reaches, clear = mix(70000., 52000., uLight);
+    for (int i = 0; i < 4 && water < .01; i++) {
+      float d = texture(uDepth, at + vec2(ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1))[i]) * 1.1 / vec2(textureSize(uDepth, 0))).r;
+      behind = max(behind, NEAR * exp(min(d, .975) * log(FAR / NEAR)));
+    }
+    vec3 aired = airlight(light, dir, reaches, clear, glow);
+    if (behind > reaches * 1.6) aired = mix(aired, airlight(light, dir, behind, clear, glow), .7);
+    light = mix(light, aired, share);
     // behind the gap the damp of the night still lies in the valley, thin toward its top, and goes with the wind
     float torn = noise(vec2(at.x * 1.1 - uTime * .0011, at.y * 2.3)) * .6 + noise(vec2(at.x * 3.1 - uTime * .0016, at.y * 6. + .4)) * .4 - .5;
     light = mix(light, glow * mix(.95, 1.04, uLight), share * smoothstep(1180., 1330., reaches) * .78 * smoothstep(.36, .485, at.y + .11 * torn));
@@ -96,6 +113,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
       light = mix(light, mist, clamp(veil(dir, reaches), 0., .6) * smoothstep(100., 350., reaches) * smoothstep(1300., 1000., reaches));
     }
   } else reaches = FAR;
+  if (uLight < 1. && share < 1.) light = mix(light, mix(ember(light, dir), light, uLight), 1. - share);
   vec4 cloud = plume(dir, reaches);
   return light * (1. - cloud.a) + cloud.rgb;
 }
