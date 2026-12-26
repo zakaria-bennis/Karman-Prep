@@ -85,6 +85,10 @@
   height: auto;
 }
 
+.who svg[data-feeling] {
+  width: 77% !important;
+}
+
 @keyframes turn {
   to {
     rotate: 360deg;

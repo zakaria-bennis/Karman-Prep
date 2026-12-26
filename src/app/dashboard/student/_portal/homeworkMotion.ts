@@ -87,6 +87,17 @@ export function useClock() {
   return now;
 }
 
+/** Whether it is late where the student is: from 9 at night to 5 in the morning. Known once the page is theirs, never
+ *  on the server, whose clock is not. */
+export function useLate(now: number) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const hour = new Date(now).getHours();
+    setLate(hour >= 21 || hour < 5);
+  }, [now]);
+  return late;
+}
+
 /** What is left of a stretch of time, cut into days, hours, minutes and seconds. */
 export const cut = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));

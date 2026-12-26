@@ -2,7 +2,7 @@
 // The Streak saver, used by hand (founder, round 2, 2026-11-22): the morning after a missed day, a
 // student who holds one is asked once whether to spend it. Keep: the day is saved and the streak
 // and coin multiplier go on. Not now: asked no more about that day. Nothing shows to a student
-// with no saver or nothing to save, nor on the design page.
+// with no saver or nothing to save, nor on the design page. A new student's tour goes first.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
@@ -10,9 +10,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionSpendSaver } from "@/app/learn/play-actions";
 import { readPlay } from "./play/readPlay";
+import { Karman } from "@/components/portal/karman/Karman";
 import { StreakFlame } from "./flame/StreakFlame";
 import lib from "./library.module.css";
 import { usePortalData, useStreak } from "./portalData";
+import { useTourOver } from "./tour/tourStore";
 import s from "./streakSaver.module.css";
 
 const askedKey = (day: string) => `kp-saver-asked:${day}`;
@@ -31,7 +33,8 @@ const markAsked = (day: string) => {
   }
 };
 
-export function StreakSaverAsk() {
+export function StreakSaverAsk({ tours = false }: { tours?: boolean }) {
+  const clear = useTourOver(tours);
   const real = usePortalData() !== null;
   const run = useStreak();
   const router = useRouter();
@@ -52,16 +55,16 @@ export function StreakSaverAsk() {
   }, [real]);
 
   useLayoutEffect(() => {
-    if (!offer || !card.current || prefersStill()) return;
+    if (!offer || !clear || !card.current || prefersStill()) return;
     const tween = gsap.fromTo(
       card.current,
       { y: 6, scale: 0.96, opacity: 0 },
       { y: 0, scale: 1, opacity: 1, duration: 0.22, ease: "expo.out" }
     );
     return () => void tween.kill();
-  }, [offer]);
+  }, [offer, clear]);
 
-  if (!offer) return null;
+  if (!offer || !clear) return null;
   const close = () => {
     markAsked(offer.day);
     setOffer(null);
@@ -95,10 +98,14 @@ export function StreakSaverAsk() {
         className={`${lib.glass} ${s.card}`}
         data-kept={state === "kept" || undefined}
       >
-        <span className={s.flame} aria-hidden="true">
-          {/* the missed day has burned it down to its ember; the saver brings the flame back */}
-          <StreakFlame days={state === "kept" ? Math.max(run, 3) : 0} kept />
-        </span>
+        <div className={s.who} aria-hidden="true">
+          <span className={s.flame}>
+            {/* the missed day has burned it down to its ember; the saver brings the flame back */}
+            <StreakFlame days={state === "kept" ? Math.max(run, 3) : 0} kept />
+          </span>
+          {/* Karman looks down at it, then up at the student; when it flares up, he is glad */}
+          <Karman feeling={state === "kept" ? "glad" : "hopeful"} size={130} narrow={124} />
+        </div>
         <h2 id="saver-title">{state === "kept" ? "Streak kept" : "Keep your streak?"}</h2>
         {state !== "kept" && (
           <p>

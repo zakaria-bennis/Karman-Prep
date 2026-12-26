@@ -240,8 +240,9 @@
 }
 
 /* while the character is at the fire (flame/FreeDay.tsx) its circle stands empty, and the exam's own is out of sight:
-   there is only ever one of it */
-.homework[data-away] .buddy {
+   there is only ever one of it. The same while a window over the page has Karman in it. */
+.homework[data-away] .buddy,
+:global(html:has([aria-modal="true"] svg[data-feeling])) .homework .buddy {
   visibility: hidden;
 }
 
@@ -249,7 +250,8 @@
   transition: opacity 0.4s;
 }
 
-.homework[data-away] .examFox {
+.homework[data-away] .examFox,
+:global(html:has([aria-modal="true"] svg[data-feeling])) .homework .examFox {
   opacity: 0;
 }
 
