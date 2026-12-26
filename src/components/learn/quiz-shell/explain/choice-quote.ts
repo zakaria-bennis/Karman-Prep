@@ -51,10 +51,22 @@ function near(text: string, room: number, side: "end" | "start"): string {
   const words = text.match(/\s*\S+\s*/g) ?? [];
   if (side === "end") words.reverse();
   let all = "";
+  let taken = 0;
   for (const word of words) {
     if (side === "end" && /[.!?][”"’]?\s+$/.test(word) && !/\b\p{Lu}\.\s+$/u.test(word)) break;
     if (all.length + word.length > room) break;
     all = side === "end" ? word + all : all + word;
+    taken++;
+  }
+  // a name is not cut in two: "X. laevis" keeps its initial, "Gerald Eo" its first word
+  for (let more = 0; side === "end" && all && more < 3 && taken < words.length; more++, taken++) {
+    const word = words[taken];
+    if (
+      !/^\p{Lu}\.\s+$/u.test(word) &&
+      !(/^\p{Lu}/u.test(all) && /^\p{Lu}[\p{L}’-]*\s+$/u.test(word))
+    )
+      break;
+    all = word + all;
   }
   return all;
 }

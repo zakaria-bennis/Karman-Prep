@@ -67,6 +67,19 @@ describe("the words around the lit pieces of a long choice", () => {
     expect(row).toMatch(/today/);
     expect(row).not.toMatch(/cannot\s*\u2026/);
   });
+  it("does not cut a name in two before the lit words", () => {
+    const start =
+      "the people who worked at the river for years found that the frogs of the species";
+    const rows = Array.from({ length: 24 }, (_, n) => {
+      const more =
+        "then as well as now and also in all of the years to come and at any time of day or night or so".split(
+          " "
+        );
+      return quote(`${start} X. laevis ${more.slice(0, n).join(" ")} lived there`, "lived there");
+    });
+    expect(rows.some((row) => /^…\sX\. laevis/.test(row))).toBe(true);
+    expect(rows.filter((row) => /^…\slaevis/.test(row))).toEqual([]);
+  });
   it("keeps a not that comes right after the cut, and what it denies", () => {
     const study =
       "the study of the first group is a sound one, but the study of the second group likely";
