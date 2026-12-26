@@ -13,11 +13,22 @@ export type EyePose = {
 };
 const INK = "#24180F";
 
+const color = (x: number, y: number, rx: number, ry: number, p: EyePose, i: Iris) => {
+  const o = clamp(i.open),
+    wide = 0.8 * (i.slit + (1 - i.slit) * o) * (0.55 + 0.45 * o),
+    tall = 0.62 + 0.22 * o;
+  return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx * 0.9)}" ry="${n(ry * 0.92)}" fill="${i.rim}"/><ellipse cx="${n(x)}" cy="${n(y + ry * 0.3)}" rx="${n(rx * 0.76)}" ry="${n(ry * 0.58)}" fill="${i.lit}"/><ellipse cx="${n(x + p.lookX * 0.9)}" cy="${n(y - p.lookY * 0.7)}" rx="${n(rx * wide)}" ry="${n(ry * tall)}" fill="${INK}"/>`;
+};
+
 /** The line of light along the lower lid of an eye that is full. */
 export const full = (x: number, y: number, rx: number, ry: number, k: number) =>
   k > 0.03
     ? `<path d="M${n(x - rx * 0.86)} ${n(y + ry * 0.5)}Q${n(x)} ${n(y + ry * 1.36)} ${n(x + rx * 0.86)} ${n(y + ry * 0.5)}Q${n(x)} ${n(y + ry * 1.02)} ${n(x - rx * 0.86)} ${n(y + ry * 0.5)}Z" fill="#eaf6ff" opacity="${n(k * 0.85)}"/>`
     : "";
+
+/** An eye with color round the pupil: the color at its rim, and lit from below; how far the pupil is open, 0 to 1; and how
+ *  narrow it gets when it closes (0.2 a cat's slit, 1 round, as a wolf's and a tiger's). */
+export type Iris = { rim: string; lit: string; open: number; slit: number };
 
 /** `side`: -1 its left on our left, 1 the other. `turned`: how much of it still faces us, 0 to about 1. */
 export function furEye(
@@ -29,12 +40,13 @@ export function furEye(
   turned: number,
   p: EyePose,
   [upper, lower, glow]: readonly [string, string, string],
-  lashes = false
+  lashes = 0,
+  iris?: Iris
 ): string {
-  /** Two lashes at its outer corner, from (`at`) and as long as `k`. */
+  /** Two lashes at its outer corner, from (`at`) and as long as `k`; `lashes`: how long they are on this animal, 0 for none. */
   const lash = (at: number, cy: number, w: number, k: number) =>
     lashes
-      ? `<path d="M${n(at)} ${n(cy)}l${n(side * w * 0.62 * turned)} ${n(-2.6 * k)}M${n(at - side * 2.4 * turned)} ${n(cy - 1.7)}l${n(side * w * 0.5 * turned)} ${n(-3.6 * k)}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" fill="none"/>`
+      ? `<path d="M${n(at)} ${n(cy)}l${n(side * w * 0.62 * turned * lashes)} ${n(-2.6 * k * lashes)}M${n(at - side * 2.4 * turned)} ${n(cy - 1.7)}l${n(side * w * 0.5 * turned * lashes)} ${n(-3.6 * k * lashes)}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" fill="none"/>`
       : "";
   const rx = rx0 * turned,
     lid = clamp(p.lid);
@@ -54,7 +66,7 @@ export function furEye(
     cut = ey + ry * 0.6,
     upY = Math.min(up, cut),
     bow = lid > 0.85 ? 3.8 : 1.2 - lid * 1.2;
-  let s = `<clipPath id="${id}"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx + 0.6)}" ry="${n(ry + 0.6)}"/></clipPath><g clip-path="url(#${id})"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx)}" ry="${n(ry)}" fill="${INK}"/><ellipse cx="${n(ex + p.lookX * 0.8)}" cy="${n(ey + ry * 0.68)}" rx="${n(rx * 0.74)}" ry="${n(ry * 0.4)}" fill="${glow}" opacity=".8"/>`;
+  let s = `<clipPath id="${id}"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx + 0.6)}" ry="${n(ry + 0.6)}"/></clipPath><g clip-path="url(#${id})"><ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(rx)}" ry="${n(ry)}" fill="${INK}"/>${iris ? color(ex, ey, rx, ry, p, iris) : ""}<ellipse cx="${n(ex + p.lookX * 0.8)}" cy="${n(ey + ry * 0.68)}" rx="${n(rx * 0.74)}" ry="${n(ry * 0.4)}" fill="${glow}" opacity="${iris ? 0.3 : 0.8}"/>`;
   s +=
     `<circle cx="${n(ex + (rx0 * 0.34 + p.lookX * 1.6) * turned)}" cy="${n(ey - ry * 0.4 - p.lookY * 1.2)}" r="${n(ry * 0.31)}" fill="#fff"/><circle cx="${n(ex - (rx0 * 0.32 - p.lookX * 1.2) * turned)}" cy="${n(ey + ry * 0.36 - p.lookY)}" r="${n(ry * (0.15 + 0.08 * p.well))}" fill="#fff" opacity=".9"/>` +
     full(ex, ey, rx, ry, p.well);

@@ -41,7 +41,7 @@ export const animalIn = (el: Element): Handle | undefined => {
   return svg ? handles.get(svg) : undefined;
 };
 
-const HTML = ["neck", "body", "over", "eyes", "hat"] as const;
+const HTML = ["mane", "neck", "body", "over", "eyes", "hat"] as const;
 const FLAT: Slot[] = ["neck", "eyes", "side", "head"];
 
 /** Puts a picture on the screen, touching only what changed since the last. */
@@ -54,8 +54,8 @@ function painter(svg: SVGSVGElement) {
   const put = (els: NodeListOf<Element>, name: string, value: string) =>
     els.forEach((el) => el.setAttribute(name, value));
   return (d: Drawn) => {
-    // an animal with nothing of its own before a hat has no `over`
-    for (const [k, el] of html) if (el && d[k] !== last[k]) el.innerHTML = d[k];
+    // an animal with nothing of its own before a hat has no `over`, and most have no mane
+    for (const [k, el] of html) if (el && d[k] !== last[k]) el.innerHTML = d[k] ?? "";
     for (const [k, els] of flat) put(els, "transform", d.plane[k]);
     put(neckAt, "transform", d.neckAt);
     put(headAt, "transform", d.headAt);
@@ -95,20 +95,23 @@ export function AnimalArt({
   const reduced = useStill();
   const pinched = usePinched();
   const still = reduced || pinched;
-  const hatted = !!(solids.head ?? flats.head);
+  const [head, eyes, neck] = (["head", "eyes", "neck"] as const).map(
+    (k) => !!(solids[k] ?? flats[k])
+  );
+  const has = useMemo(() => ({ head, eyes, neck }), [head, eyes, neck]);
   const first = useMemo(
-    () => animal.draw(animal.rest, NO_LAG, solids, id, hatted),
-    [animal, solids, id, hatted]
+    () => animal.draw(animal.rest, NO_LAG, solids, id, has),
+    [animal, solids, id, has]
   );
   // a flat drawing would stand out past the edge of a head turned far round, so with one on it turns only a little
   const ease = flats.head || flats.eyes || flats.side ? 0.4 : 1;
-  const worn = useRef({ solids, ease, hatted });
+  const worn = useRef({ solids, ease, has });
   const again = useRef<(() => void) | null>(null);
   // a thing put on in the middle of an act goes on the head as it is held now
   useLayoutEffect(() => {
-    worn.current = { solids, ease, hatted };
+    worn.current = { solids, ease, has };
     again.current?.();
-  }, [solids, ease, hatted]);
+  }, [solids, ease, has]);
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -123,7 +126,8 @@ export function AnimalArt({
     let frame = 0;
     let lag = NO_LAG;
     const pose = (): Held => {
-      if (still && feeling && !blow) return poseAt(animal, feeling, animal.acts[feeling].held);
+      if (still && feeling && !blow)
+        return { ...poseAt(animal, feeling, animal.acts[feeling].held), ...animal.still };
       const p =
         feeling && start
           ? poseAt(animal, feeling, Math.max(0, Math.min(t, end)))
@@ -137,7 +141,7 @@ export function AnimalArt({
       const p = pose();
       p.yaw *= worn.current.ease;
       p.pitch *= worn.current.ease;
-      paint(animal.draw(p, lag, worn.current.solids, id, worn.current.hatted));
+      paint(animal.draw(p, lag, worn.current.solids, id, worn.current.has));
     };
     const step = (now: number) => {
       // a page left in the background holds it where it was
@@ -206,7 +210,7 @@ export function AnimalArt({
       </>
     );
   const html = (name: (typeof HTML)[number]) => (
-    <g data-l={name} dangerouslySetInnerHTML={{ __html: first[name] }} />
+    <g data-l={name} dangerouslySetInnerHTML={{ __html: first[name] ?? "" }} />
   );
   return (
     <svg
@@ -237,6 +241,11 @@ export function AnimalArt({
           </filter>
         )}
       </defs>
+      {first.mane && (
+        <g data-l="headAt" transform={first.headAt}>
+          {html("mane")}
+        </g>
+      )}
       <g data-l="neckAt" transform={first.neckAt}>
         {html("neck")}
         {flats.neck && (
