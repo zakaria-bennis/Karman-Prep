@@ -142,7 +142,7 @@ c = p.tone(c, p.sum("ADD", 0.5, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0
 c = p.mix(1.0, c, p.ramp(up, (0.25, 0.22), (0.85, 0.85)), "MULTIPLY")
 r, g, _ = p.node("ShaderNodeSeparateColor", fields(p)).outputs
 gold = p.ramp(p.sum("DIVIDE", r, g), (0.50, 0.0), (1.12, 1.0))  # an ear is as ripe as its field
-own_ear = p.mix(gold, (0.150, 0.215, 0.075, 1), (0.62, 0.560, 0.420, 1))
+own_ear = p.mix(gold, (0.150, 0.215, 0.075, 1), (0.70, 0.635, 0.485, 1))
 ear = p.mix(0.55, p.tone(c, 0.5, 0.95, 1.75), p.mix(1.0, p.sum("ADD", 0.62, p.sum("MULTIPLY", own, 0.76)), own_ear, "MULTIPLY"))
 awn = p.mix(gold, (0.30, 0.37, 0.16, 1), (0.78, 0.72, 0.58, 1))
 c = p.mix(p.ramp(part, (0.30, 0.0), (0.34, 1.0)), c, p.mix(p.ramp(part, (0.60, 0.0), (0.80, 1.0)), ear, p.mix(0.5, ear, awn)))
@@ -158,7 +158,7 @@ def grown(px, py, least=0.5):
     return map_coordinates(crop, [(py - BOX[2]) / STEP - 0.5, (px - BOX[0]) / STEP - 0.5], order=1, mode="nearest") > least
 
 
-for start, end, wide, thick, close, size in ((2, 34, 0.9, 165, 0, 1.0), (33, 95, 1.5, 290, 1, 1.0), (93, 230, 2.4, 190, 2, 1.0), (227, 620, 4.5, 95, 3, 1.05), (612, 1500, 9.0, 38, 3, 1.3)):
+for start, end, wide, thick, close, size in ((2, 34, 0.9, 180, 0, 1.0), (33, 95, 1.5, 290, 1, 1.0), (93, 230, 2.4, 190, 2, 1.0), (227, 620, 4.5, 95, 3, 1.05), (612, 1500, 9.0, 38, 3, 1.3)):
     x, y = m.places(start, end, wide * 0.9, HALF, wide)
     ok = grown(x, y)
     ok &= m.seen(x, y, ground, EYE, 1.2, 0.5) if end > 95 else True

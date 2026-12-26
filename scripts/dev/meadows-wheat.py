@@ -74,7 +74,7 @@ def finest(r):
         spine.append(spine[-1] + (lean * math.sin(a) + np.array([0, 0, math.cos(a)])) * (steps[i] - steps[i - 1]))
     for across in (side, lean):
         strip(spine, np.linspace(0.0021, 0.0011, len(spine)), across, 0)
-    n = int(long / 0.0088)
+    n = int(long / 0.0076)
     at, a0 = spine[-1], bend + nod * 0.45
     flat = r.uniform(0, math.pi)  # which way the two rows look
     for i in range(n):
@@ -84,16 +84,16 @@ def finest(r):
         row = (side * math.cos(flat) + up * math.sin(flat)) * (1 if i % 2 else -1)
         other = np.cross(way, row)
         size = (0.62 + 0.38 * math.sin(math.pi * min((i + 1.2) / n, 1) ** 0.8)) * r.uniform(0.9, 1.1)
-        out = way * 0.93 + row * 0.36
+        out = way * 0.97 + row * 0.20
         base = at + row * 0.0012
         tip, mid = base + out * 0.0165 * size, base + out * 0.0072 * size + row * 0.0034
         for across in (other, row * 0.8 + way * -0.2):
             strip([base, mid, tip], [0.0022, 0.0056 * size, 0.0009], across, 1)
-        if r.uniform() < 0.30:  # its awn
+        if r.uniform() < 0.45:  # its awn
             hair = way + row * r.uniform(0.10, 0.34) + other * r.normal(0, 0.10)
             l = r.uniform(0.025, 0.060)
             strip([tip, tip + hair * l * 0.5, tip + hair * l + np.array([0, 0, -0.006])], [0.00055, 0.00042, 0.0002], other, 2)
-        at = at + way * 0.0088
+        at = at + way * 0.0076
     for k in range(4):
         a, high = r.uniform(0, math.tau), tall * r.uniform(0.25, 0.86)
         out, across = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
