@@ -47,8 +47,8 @@ vec3 dusk(vec3 drawn, vec2 at, vec3 dir, float way) {
 vec3 held(vec3 light) { return light / (1. + (1. - uLight) * 1.1 * dot(light, GREY)); }
 vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   // where sea and sky meet, 226 km off, both are lost in the same bright air: no camera sees a line there
-  vec3 low = mix(vec3(.70, .40, .17), vec3(.80, .86, .88), uLight);
-  if (isSky(far) > .5) return mix(light, low * mix(vec3(1.5, 1.42, 1.3), vec3(1.), uLight), exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .98);
+  vec3 low = mix(vec3(.90, .50, .20), vec3(.80, .86, .88), uLight);
+  if (isSky(far) > .5) return mix(light, low, exp(-max(dir.z + .034, 0.) * mix(75., 48., uLight)) * .98);
   float way = reach(dir);
   vec2 p = dir.xy * way + uCam.xy;
   float wet = smoothstep(.15, .85, mask(at)), near = smoothstep(30000., 9000., way);
@@ -77,7 +77,7 @@ vec3 seen(vec3 light, vec2 at, vec3 dir, float far) {
   // most of the air lies below 2000 m: the look down passes through less of it than the way is long
   vec3 air = mix(vec3(.30, .19, .16), vec3(.50, .56, .59), uLight);
   light = airlight(light, dir, way * mix(.62, .42, uLight), 140000., air);
-  return mix(light, low, smoothstep(75000., 215000., way) * .98);
+  return mix(light, low, smoothstep(75000., 205000., way));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) { return held(seen(light, at, dir, far)); }
 `;

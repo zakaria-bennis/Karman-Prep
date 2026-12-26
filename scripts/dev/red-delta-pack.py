@@ -83,6 +83,15 @@ def river(light, p, land, at, seen, night):
     return (light * (1 - over) + even * over).astype("f4")
 
 
+def filled(water, at):
+    """The satellite's water without its specks, past the finest map: a few dots of doubt there are neither islet nor tree."""
+    _, spots, about, _ = cv2.connectedComponentsWithStats((~water).astype("u1"))
+    r, c = np.mgrid[0 : water.shape[0], 0 : water.shape[1]]
+    e, n = at["east"] - at["half"] + c * 10, at["north"] + at["half"] - r * 10
+    past = (e < 639800) | (e > 661200) | (n > 8250200)
+    return water | ((about[spots, cv2.CC_STAT_AREA] < 400) & (spots > 0) & past)
+
+
 what, source, *out = sys.argv[1:]
 every = channels(source)
 p = where(every)
@@ -120,7 +129,7 @@ if what == "land":
     x, y = full[..., 0], full[..., 1]
     e, n = EAST + y * math.sin(FACE) + x * math.cos(FACE), NORTH + y * math.cos(FACE) - x * math.sin(FACE)
     g, short = np.asarray(seen[..., 1]), np.asarray(seen[..., 4])
-    water = map_coordinates(((g - short) / (g + short + 1e-3) > 0).astype("f4"), [(at["north"] + at["half"] - n) / 10 - 0.5, (e - at["east"] + at["half"]) / 10 - 0.5], order=1, mode="constant") > 0.5
+    water = map_coordinates(filled((g - short) / (g + short + 1e-3) > 0, at).astype("f4"), [(at["north"] + at["half"] - n) / 10 - 0.5, (e - at["east"] + at["half"]) / 10 - 0.5], order=1, mode="constant") > 0.5
     lost = land & (y > 11000) & ((e < 639500) | (e > 661500) | (n > 8250500)) & (full[..., 2] + (x * x + y * y) / 14.9e6 > 0.6)
     drowned = cv2.GaussianBlur((lost & water).astype("f4"), (0, 0), 9) > 0.02  # where any stand, the whole of that water is made anew
     clean = (water & land & ~cv2.dilate((lost & water).astype("u1"), np.ones((3, 3), "u1")).astype(bool)).astype("f4")
@@ -143,14 +152,15 @@ look = lambda f, step: map_coordinates(f.astype("f4"), [r / step - 0.5, c / step
 g, s = seen[..., 1], seen[..., 4]
 water = ((g - s) / (g + s + 1e-3) > 0).astype("u1")
 _, spots = cv2.connectedComponents(water, connectivity=4)
-water = (water > 0) & (np.bincount(spots.ravel())[spots] > 30000)
+water = filled((water > 0) & (np.bincount(spots.ravel())[spots] > 30000), at)
 wet = look(water, 10) > 0.5
 full = json.load(open(f"{root}/far.json")), np.load(f"{root}/far.npy")
 g, s = full[1][..., 1], full[1][..., 4]
 off = map_coordinates((((g - s) / (g + s + 1e-3) > 0) | (g == 0)).astype("f4"), [(full[0]["north"] - n) / 40 - 0.5, (e - full[0]["west"]) / 40 - 0.5], order=1, mode="constant", cval=1) > 0.5
 known = (np.minimum(r, c) > 100) & (np.maximum(r, c) < 2 * at["half"] - 100)
 high = p[..., 2] + (x * x + y * y) / 14.9e6  # a tree or a hill
-wet = np.where(known, wet, off) & land & (high < np.where(y < 20000, 1.2, 30))
+stray = (e < 639500) | (e > 661500) | (n > 8250500)  # past the finest map no tree in the water is a real one
+wet = np.where(known, wet, off) & land & ((high < np.where(y < 20000, 1.2, 30)) | stray & known)
 soft = cv2.GaussianBlur(cv2.erode(wet.astype("f4"), np.ones((3, 3))), (0, 0), 1.0)
 cv2.imwrite(out[0], (np.clip(soft, 0, 1) * 255).astype("u1"))
 fe, fn, speed = (look(flow[..., k], 40) for k in range(3))
