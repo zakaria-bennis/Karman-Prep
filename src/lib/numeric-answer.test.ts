@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSatShortenedDecimal } from "./numeric-answer";
+import { isSatShortenedDecimal, isWithinDecimalMargin } from "./numeric-answer";
 
 const accepts = (answer: string, entries: string[]) =>
   entries.forEach((entry) => expect(isSatShortenedDecimal(entry, answer), entry).toBe(true));
@@ -67,5 +67,31 @@ describe("SAT shortened decimal entries", () => {
     rejects("2/7", ["2/7", "4/14", "+.2857", "+0.285", ".2857%", "1 2/7", "", ".", "-", "0,285"]);
     rejects("not a number", [".2857"]);
     rejects("2/0", [".2857"]);
+  });
+});
+
+describe("the margin of error for decimals", () => {
+  const takes = (answer: string, entries: string[], want: boolean) =>
+    entries.forEach((e) =>
+      expect(isWithinDecimalMargin(e, answer), `${e} for ${answer}`).toBe(want)
+    );
+
+  it("takes three places, truncated or rounded, with or without the zero", () => {
+    takes("14/19", [".737", "0.737", ".736", "0.736", ".7368"], true);
+    takes("-14/15", ["-.933", "-0.933", "-.9333"], true);
+    takes(".4375", [".437", "0.438"], true);
+  });
+  it("refuses fewer places and a wrong last digit", () => {
+    takes("14/19", [".74", "0.74", ".738", ".735", ".7369", "-.737", "00.737"], false);
+    takes("12/7", ["1.71", "1.7"], false);
+  });
+  it("refuses three places where they are too coarse for a small answer", () => {
+    takes("0.0029", ["0.002", "0.003", ".003"], false);
+    takes("0.0003", ["0.000", ".000"], false);
+    takes("5/72", [".069", "0.069"], true);
+  });
+  it("leaves whole numbers and short decimals exact", () => {
+    takes("6", ["5.999", "6.001"], false);
+    takes("28.2", ["28.19", "28.21", "28.199"], false);
   });
 });

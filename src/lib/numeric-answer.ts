@@ -79,3 +79,26 @@ export function isSatShortenedDecimal(entry: string, answer: string): boolean {
   // A run of zeros (".0000" for 1/100000) is never an accepted SAT entry.
   return typed !== ZERO && (typed === truncated || typed === rounded);
 }
+
+/** How far a decimal to three places may lie from the answer, as a share of it: 1 in 100. */
+const MARGIN = BigInt(100);
+
+/**
+ * The founder's margin of error (Dec 25, 2026): a decimal carried to at least three places counts
+ * when it is the answer truncated or rounded there, with or without the zero before the point
+ * (14/19: .737, 0.737, .736). The SAT itself takes 0.882 for 15/17, and .882 is the same number.
+ * Small answers need more places, because three are too coarse for them: 0.0029 is not 0.003.
+ */
+export function isWithinDecimalMargin(entry: string, answer: string): boolean {
+  const correct = parseExactAnswer(answer);
+  const match = /^(-?)(?:0|[1-9]\d*)?\.(\d{3,})$/.exec(entry.trim());
+  const typed = match && parseExactAnswer(entry);
+  if (!correct || !match || !typed || typed.num === ZERO) return false;
+  if ((match[1] === "-") !== correct.num < ZERO) return false;
+  const scaled = abs(correct.num) * typed.den;
+  const truncated = scaled / correct.den;
+  const rounded = (TWO * scaled + correct.den) / (TWO * correct.den);
+  const digits = abs(typed.num);
+  if (digits !== truncated && digits !== rounded) return false;
+  return abs(digits * correct.den - scaled) * MARGIN <= scaled;
+}

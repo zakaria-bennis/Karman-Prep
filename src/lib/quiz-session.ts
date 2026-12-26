@@ -1,5 +1,5 @@
 import { stepDifficultyLevel } from "@/types/quiz";
-import { isSatShortenedDecimal, parseNumericAnswer } from "./numeric-answer";
+import { isSatShortenedDecimal, isWithinDecimalMargin, parseNumericAnswer } from "./numeric-answer";
 import type {
   QuestionResponse,
   QuizDifficultyLevel,
@@ -27,7 +27,9 @@ export function evaluateQuizAnswer(
     const correct = parseNumericAnswer(value);
     if (correct === null) return false;
     return (
-      Math.abs(answer - correct) <= tolerance + 1e-9 || isSatShortenedDecimal(studentAnswer, value)
+      Math.abs(answer - correct) <= tolerance + 1e-9 ||
+      isSatShortenedDecimal(studentAnswer, value) ||
+      isWithinDecimalMargin(studentAnswer, value)
     );
   });
 }
