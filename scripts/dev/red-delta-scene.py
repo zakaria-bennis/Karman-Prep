@@ -14,6 +14,7 @@ import os
 import sys
 from types import SimpleNamespace
 
+import bpy
 import cv2
 import numpy as np
 from scipy.ndimage import map_coordinates
@@ -43,7 +44,7 @@ def river(land):
 near = Above(root, EAST, NORTH, FACE, (639500, 661500, 8228000, 8250500), FINER)
 wide = Above(root, EAST, NORTH, FACE)
 river(near), river(wide)
-RUST, TEAL = np.array((0.245, 0.106, 0.052), "f4"), np.array((0.050, 0.118, 0.082), "f4")
+RUST, TEAL = np.array((0.285, 0.130, 0.055), "f4"), np.array((0.052, 0.140, 0.082), "f4")
 
 
 def painted(seen, leaf, water):
@@ -56,7 +57,7 @@ def painted(seen, leaf, water):
     # the flats: red mud, thinly grown over
     grown = smooth(0.10, 0.42, leaf)[..., None]
     grey = light[..., None]
-    earth = (grey + (c - grey) * 0.75) * np.array((0.60, 0.56, 0.46), "f4")
+    earth = (grey + (c - grey) * 0.42) * np.array((0.66, 0.64, 0.46), "f4")
     dry = earth * (1 - grown) + grown * grey * np.array((0.44, 0.52, 0.26), "f4")
     return np.maximum(dry, 0.004), np.maximum(run, 0.004)
 
@@ -139,7 +140,7 @@ w = p.blend(inside, p.blend(middle, p.blend(known_, 1.0, w3), w2), w1)
 wind = p.ramp(p.noise((1500, 420, 300), 5, 0.62, 13, 0.8), 0.36, 0.64)  # ruffled here, smooth there
 tuft = p.sum("ADD", p.sum("MULTIPLY", 3.0, p.noise(32, 6, 0.68, 5)), p.sum("MULTIPLY", 1.5, p.noise(9, 4, 0.65, 6)))
 c = p.mix(p.sum("SUBTRACT", 1.0, w), c, p.mix(1.0, c, p.ramp(p.noise(16, 6, 0.75, 8), 0.28, 0.72, 0.62, 1.34), "MULTIPLY"))
-p.finish(c, p.blend(w, tuft, 0.0), p.blend(w, 0.95, p.blend(wind, 0.17 if day else 0.10, 0.32 if day else 0.24)), 0.6, 1.0)
+p.finish(c, p.blend(w, tuft, 0.0), p.blend(w, 0.95, p.blend(wind, 0.20, 0.34)), 0.6, 1.0)
 p.set(IOR=1.33)
 p.set(Specular_IOR_Level=p.blend(w, 0.1, 0.5))
 
@@ -197,5 +198,14 @@ if h.ONLY != "land":
 if day:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -108, 40, 4.6, (1, 0.93, 0.82), 0.75)
 else:
-    kit.sky(os.environ.get("DUSK", "qwantani_sunset_puresky"), 9, get("SUN", 4), get("LAMP", 0.35), (1, 0.42, 0.16), get("GLOW", 0.8))
+    kit.sky(os.environ.get("DUSK", "belfast_sunset_puresky"), 9, get("SUN", 4), get("LAMP", 0.35), (1, 0.42, 0.16), get("GLOW", 0.8))
+
+
+@bpy.app.handlers.persistent
+def farther(scene, *_):
+    """From this high one sees 226 km; scene_kit's lens ends at 60."""
+    scene.camera.data.clip_end = 400000
+
+
+bpy.app.handlers.render_init.append(farther)
 h.shoot(EYE, PITCH, HALF, clear=True)

@@ -8,24 +8,28 @@ import { loadPlate } from "@/lib/places/plate";
 /** The low clouds, the farthest first: metres to the right at the start, metres ahead, size (1: 1500 m of picture), which of the
  *  eight in front.webp. They stand in loose flocks, as over real shores, and leave the river's fork open. */
 const FLOCK: [number, number, number, number][] = [
-  [-21000, 62000, 2.2, 3],
-  [-9000, 57000, 1.9, 0],
-  [3500, 54000, 2.1, 5],
-  [17500, 51000, 2.3, 2],
-  [23500, 47000, 1.7, 6],
-  [-16500, 43000, 1.9, 7],
-  [-13200, 40500, 1.4, 1],
-  [9000, 38000, 1.6, 4],
-  [13800, 35500, 2.0, 0],
-  [-14800, 31000, 1.5, 5],
-  [-3500, 29000, 1.0, 6],
-  [11500, 25500, 1.5, 3],
-  [8900, 23600, 0.9, 1],
-  [-10900, 21500, 1.3, 2],
-  [-8200, 20200, 0.8, 4],
-  [6900, 15400, 1.05, 7],
-  [-6600, 12600, 0.95, 0],
-  [5050, 10300, 0.8, 5],
+  [-29000, 72000, 4.2, 3],
+  [-17000, 69000, 3.4, 0],
+  [-6500, 66000, 3.8, 5],
+  [12500, 64000, 4.0, 2],
+  [27500, 61000, 3.6, 6],
+  [-23500, 54000, 3.4, 7],
+  [-19800, 50500, 2.5, 1],
+  [4200, 49500, 2.4, 4],
+  [17200, 47000, 3.5, 0],
+  [21000, 44500, 2.3, 5],
+  [-16800, 38000, 2.7, 6],
+  [-13900, 36000, 1.7, 3],
+  [15300, 34000, 2.6, 1],
+  [-2600, 33000, 1.5, 2],
+  [11700, 27500, 2.3, 4],
+  [13400, 25600, 1.4, 7],
+  [-12100, 25000, 2.1, 0],
+  [-9900, 23200, 1.2, 5],
+  [7900, 16800, 1.7, 3],
+  [9300, 15600, 1.0, 6],
+  [-6900, 13600, 1.5, 2],
+  [5700, 10200, 1.25, 1],
 ];
 
 const shader = /* glsl */ `
@@ -68,7 +72,8 @@ vec3 sailing(vec3 behind, vec3 dir, vec3 air) {
     float cover = texture(uFront, tile + vec2(0., 2. / 3.)).g;
     if (cover < .004) continue;
     vec3 a = texture(uFront, tile).rgb, b = texture(uFront, tile + vec2(0., 1. / 3.)).rgb;
-    vec3 cloud = mix(b * b * 3. * .34, a * a * 3. * .62, uLight);
+    a = mix(a, vec3(dot(a, vec3(.3, .4, .3))) * vec3(.98, 1., 1.03), .75); // the camera makes much of the sun's little yellow
+    vec3 cloud = mix(b * b * 3. * .5, a * a * 3. * .92, uLight);
     behind = mix(behind, airlight(cloud, dir, length(to) * .42, 90000., air), cover);
   }
   return behind;
@@ -86,8 +91,8 @@ float streaks(vec2 p, vec2 way) {
   return sum;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  vec3 air = mix(vec3(.30, .17, .13), vec3(.43, .52, .58), uLight);
-  if (isSky(far) > .5) return light;
+  vec3 air = mix(vec3(.30, .17, .13), vec3(.50, .56, .59), uLight);
+  if (isSky(far) > .5) return dir.z < .01 ? sailing(light, dir, air) : light;
   float way = reach(dir);
   vec2 p = dir.xy * way + uCam.xy;
   float wet = mask(at), near = smoothstep(34000., 9000., way);
