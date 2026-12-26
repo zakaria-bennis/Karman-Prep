@@ -233,6 +233,34 @@ is safe. One missed day a week is okay." Then Start the Daily 10, or Later.
 - The code is `flame/FreeDay.tsx`; the fire is recorded by `scripts/streak-flame/relight.mjs`. To see it:
   `/dev/shell?real=0&plan=pro&today=1&page=homework&demo=0&freeday=1`.
 
+## Karman's sixteen feelings (his yes, 2026-12-25)
+
+His word: one face with the same feeling everywhere makes Karman "almost like a sticker on everything". Now he acts
+sixteen, each once, on the screen it belongs to, and then rests at his everyday face. Face and ears only: hands and arms
+were drawn and turned down. The face is younger (eyes lower and larger, small nose and mouth, short soft brows, corners a
+little rounded), the ears grow out of the head, and the site's still Karman (`Fox.tsx`) is the same drawing. The logo is
+as it was.
+
+| Feeling | Where |
+| --- | --- |
+| Glad | The welcome |
+| Curious | The first card of the tour |
+| Thinking | "Getting your questions ready" |
+| Focused | A set's start |
+| Calm | An exam's "Get ready": two slow breaths |
+| Stretching | The exam's break |
+| Got it | The end of a lesson |
+| Overjoyed, proud, one more round, it's okay | A set's ending, by the score |
+| Amazed | A prize from the mystery box, which he wears |
+| Hopeful | "Keep your streak?" |
+| Stern | The chat's warning |
+| Confused | A page that is not there |
+| Sleepy | Today, with everything done, from 9 at night |
+
+Files: `src/components/portal/karman/`. Never during a question. Asked for less motion, or pinched in, a student sees the
+feeling held still. The other fifteen characters keep their four simple moods (`play/moods.css`) and come next, each
+checked on its own face.
+
 ## Items to weigh against SAT prep before building
 
 - **44, 45, 53, surprise rewards.** Never inside a quiz, and never for speed or guessing.

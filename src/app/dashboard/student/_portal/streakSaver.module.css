@@ -41,13 +41,20 @@
   opacity: 0.7;
 }
 
+.who {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
 .flame {
-  --flame: 2;
+  --flame: 1.25;
   display: grid;
   align-items: end;
   justify-items: center;
   /* as tall as the largest flame, so nothing under it moves when the ember flares up */
-  height: 80px;
+  height: 50px;
   transform-origin: 50% 100%;
 }
 

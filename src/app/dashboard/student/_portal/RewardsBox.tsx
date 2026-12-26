@@ -363,7 +363,13 @@ export default function MysteryBox({
               transition={{ type: "spring", stiffness: 280, damping: 14, delay: still ? 0 : 0.12 }}
             >
               <span className={box.bob}>
-                <Dressed face="fox" outfit={{ ...outfit, [prize.slot]: prize.id }} size={124} />
+                <Dressed
+                  face="fox"
+                  outfit={{ ...outfit, [prize.slot]: prize.id }}
+                  size={150}
+                  narrow={140}
+                  feeling="amazed"
+                />
               </span>
             </motion.div>
           )}

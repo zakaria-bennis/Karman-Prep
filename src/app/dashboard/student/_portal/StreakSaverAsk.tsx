@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import { actionSpendSaver } from "@/app/learn/play-actions";
 import { readPlay } from "./play/readPlay";
+import { Karman } from "@/components/portal/karman/Karman";
 import { StreakFlame } from "./flame/StreakFlame";
 import lib from "./library.module.css";
 import { usePortalData, useStreak } from "./portalData";
@@ -95,10 +96,14 @@ export function StreakSaverAsk() {
         className={`${lib.glass} ${s.card}`}
         data-kept={state === "kept" || undefined}
       >
-        <span className={s.flame} aria-hidden="true">
-          {/* the missed day has burned it down to its ember; the saver brings the flame back */}
-          <StreakFlame days={state === "kept" ? Math.max(run, 3) : 0} kept />
-        </span>
+        <div className={s.who} aria-hidden="true">
+          <span className={s.flame}>
+            {/* the missed day has burned it down to its ember; the saver brings the flame back */}
+            <StreakFlame days={state === "kept" ? Math.max(run, 3) : 0} kept />
+          </span>
+          {/* Karman looks down at it, then up at the student; when it flares up, he is glad */}
+          <Karman feeling={state === "kept" ? "glad" : "hopeful"} size={130} narrow={124} />
+        </div>
         <h2 id="saver-title">{state === "kept" ? "Streak kept" : "Keep your streak?"}</h2>
         {state !== "kept" && (
           <p>

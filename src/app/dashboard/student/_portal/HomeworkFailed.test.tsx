@@ -41,7 +41,11 @@ vi.mock("./HomeworkChallenge", () => ({
   ChallengeFlight: () => null,
   ChallengeCard: () => null,
 }));
-vi.mock("./homeworkMotion", () => ({ arrive: vi.fn(), useClock: () => Date.now() }));
+vi.mock("./homeworkMotion", () => ({
+  arrive: vi.fn(),
+  useClock: () => Date.now(),
+  useLate: () => false,
+}));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
