@@ -247,7 +247,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   },
   "red-delta": {
     name: "The red delta",
-    where: "The Betsiboka, Madagascar. Clouds and trees are made in code",
+    where: "The Betsiboka, Madagascar. The trees are made in code",
     survey: "glo30",
     also: ["sentinel"],
   },

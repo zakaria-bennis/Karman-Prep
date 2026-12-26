@@ -5,4 +5,4 @@
   drawn deeper by us; streaks in the water, creeks and single trees are finer than the satellite saw and are our own.
 - **The hills:** produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. (Copernicus DEM GLO-30)
 - **Skies:** Kloofendal 48d Partly Cloudy (Pure Sky) by day, Belfast Sunset (Pure Sky) in the evening. Poly Haven, CC0.
-- **Made in code:** the mangroves, the low clouds and their shadows, the current and the wind on the water.
+- **Made in code:** the mangroves, the shade of the clouds, the current and the streaks in the water.

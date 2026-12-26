@@ -6,14 +6,12 @@ satellite could not see (streaks of the current, creeks, single trees) is our ow
     python scripts/dev/heights-space.py betsiboka 38/L/PH/2024/3/S2A_38LPH_20240318_0_L2A 651000 8240000 16
     python scripts/dev/red-delta-maps.py
     for l in day night; do scripts/dev/places/cloud.sh draw $l delta-$l scripts/dev/red-delta-scene.py 2560 1600 192; done
-    for l in day night; do python scripts/dev/red-delta-clouds.py draw $l <clouds> 0,1,2,3,4,5,6,7 32; done
-    python scripts/dev/red-delta-clouds.py join <clouds> public/places/red-delta/front.webp
     python scripts/dev/heights-sky.py delta-day.exr d.exr <8k>/kloofendal_48d_partly_cloudy_puresky.hdr -16 28 -74 4 0.5 1,1,1 0.5
     python scripts/dev/heights-sky.py delta-night.exr n.exr <8k>/belfast_sunset_puresky.hdr -16 28 46.7 3 0.3 1,1,1 0.4
-    for x in d n; do python scripts/dev/red-delta-pack.py land $x.exr $x.exr; done
+    python scripts/dev/red-delta-pack.py land d.exr d.exr day; python scripts/dev/red-delta-pack.py land n.exr n.exr night
     python scripts/dev/red-delta-pack.py maps delta-day.exr mask.png public/places/red-delta/mirror.webp
     PLACE_MASK=mask.png PLACE_DUSK=1 PLACE_QUALITY="93 97" python scripts/dev/places/plate.py red-delta d.exr n.exr 4000 -16 28 1.5 0.52
-        (then plate.json gets "mirror": 1 and "front": [0, 0, 1, 1]: scene.ts reads the current and the low clouds from those two files)
+        (then plate.json gets "mirror": 1: scene.ts reads the current from that file)
     python scripts/dev/places/sky.py red-delta kloofendal_48d_partly_cloudy_puresky --way left --turn -74 --lift 4 --same
     python scripts/dev/places/sky.py red-delta belfast_sunset_puresky night --fine --span 112 --glare 5 --way left --turn 46.7 --lift 3 --same
 """
@@ -32,6 +30,7 @@ from scipy.ndimage import map_coordinates
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 h = importlib.import_module("heights-kit")
 from heights_above import Above, cloudy, level, smooth  # noqa: E402
+from red_delta_flow import current, drawn  # noqa: E402
 
 kit, patches = h.kit, h.patches
 get = lambda key, value: float(os.environ.get(key, value))  # noqa: E731
@@ -74,35 +73,10 @@ def painted(seen, leaf, water):
 
 # ---- the current: which way it runs, and the long veils it draws the earth out into
 flow, FLOW = np.load(f"{root}/flow.npy"), json.load(open(f"{root}/space.json"))
-
-
-def current(land, shape, step):
-    """The flow on a map's own dots."""
-    r, c = np.mgrid[0 : shape[0] : 4, 0 : shape[1] : 4].astype("f4")
-    e, n = land.box["west"] + (c + 0.5) * step, land.box["north"] - (r + 0.5) * step
-    at = [(FLOW["north"] + FLOW["half"] - n) / 40 - 0.5, (e - FLOW["east"] + FLOW["half"]) / 40 - 0.5]
-    q = [map_coordinates(flow[..., k], at, order=1, mode="nearest").astype("f4") for k in range(3)]
-    return [cv2.resize(a, shape[::-1], interpolation=cv2.INTER_LINEAR) for a in q]
-
-
-def drawn(field, fe, fn, steps, long_):
-    """A field smeared along the current, `steps` times `long_` dots each way."""
-    r, c = np.mgrid[0 : field.shape[0], 0 : field.shape[1]].astype("f4")
-    total = field.copy()
-    for sign in (1, -1):
-        y, x = r.copy(), c.copy()
-        for _ in range(steps):
-            ex, no = (cv2.remap(f, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for f in (fe, fn))
-            size = np.hypot(ex, no) + 1e-3
-            x, y = x + sign * long_ * ex / size, y - sign * long_ * no / size
-            total += cv2.remap(field, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    return total / total.std()
-
-
 # where the river turns and arms meet, thick water folds into clear in slow curls
 curl = cloudy((near.seen.shape[0] * 2, near.seen.shape[1] * 2), 150, 2, 0.5)
 half = (near.seen.shape[0] * 2, near.seen.shape[1] * 2)  # 5 m
-fe, fn, _ = current(near, half, 5)
+fe, fn, _ = current(flow, FLOW, near.box["west"], near.box["north"], half, 5)
 gy, gx = np.gradient(cv2.GaussianBlur(curl, (0, 0), 12))
 fe, fn = fe + 0.9 * gy / gy.std() * 0.22, fn + 0.9 * gx / gx.std() * 0.22
 veils = 0.62 * drawn(cloudy(half, 26, 4, 0.7), fe, fn, 22, 6.0) + 0.38 * drawn(cloudy(half, 7, 3, 0.8), fe, fn, 14, 3.0)

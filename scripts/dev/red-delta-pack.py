@@ -1,6 +1,6 @@
 """Between a drawing of the red delta and plate.py: what the picture needs beside itself.
 
-    python scripts/dev/red-delta-pack.py land <render.exr> <out.exr>     land 200 km off counts as 50, or the page takes it for sky
+    python scripts/dev/red-delta-pack.py land <render.exr> <out.exr> <day|night>     the water made anew along its current; and land 200 km off counts as 50, or the page takes it for sky
     python scripts/dev/red-delta-pack.py maps <render.exr> <mask.png> <flow.webp>    where the river and the bay are
         (plate.py's $PLACE_MASK), and which way each arm runs (red-delta-maps.py), as the picture sees it, for scene.ts:
         red: metres to the right, green: metres ahead, blue: how fast; a half is still
@@ -13,7 +13,11 @@ import sys
 import cv2
 import numpy as np
 import OpenEXR
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import distance_transform_edt, map_coordinates
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from heights_above import cloudy  # noqa: E402
+from red_delta_flow import current, drawn  # noqa: E402
 
 EYE, EAST, NORTH, FACE, LAST = 4000, 661000, 8230500, math.radians(302), 50000
 
@@ -24,6 +28,59 @@ def channels(path):
 
 def where(every):
     return np.stack([next(v for k, v in every.items() if "Position." + a in k) for a in "XYZ"], -1).astype("f8")
+
+
+def river(light, p, land, at, seen, night):
+    """The water made anew: its broad colours stay as drawn; what lay across the arms (curls by day, strokes of wind in the evening)
+    goes, and in its place come fine veils drawn out along the current. And a soft wet bank between it and the land."""
+    root = f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/betsiboka"
+    west, north, step, side = 639000, 8251000, 5, 4600
+    r0, c0 = int((at["north"] + at["half"] - north) / 10), int((west - at["east"] + at["half"]) / 10)
+    g, s = (np.asarray(seen[r0 : r0 + side // 2, c0 : c0 + side // 2, k]) for k in (1, 4))
+    water = ((g - s) / (g + s + 1e-3) > 0).astype("u1")
+    _, spots = cv2.connectedComponents(water, connectivity=4)
+    water = (water > 0) & (np.bincount(spots.ravel())[spots] > 20000)
+    m = cv2.GaussianBlur(water.astype("f4"), (0, 0), 0.8) > 0.5
+    shore = cv2.GaussianBlur((distance_transform_edt(m) - distance_transform_edt(~m)).astype("f4"), (0, 0), 1.0) * 10
+    fe, fn, _ = current(np.load(f"{root}/flow.npy"), at, west, north, (side, side), step)
+    veils = 0.55 * drawn(cloudy((side, side), 34, 4, 0.75), fe, fn, 40, 8.0) + 0.45 * drawn(cloudy((side, side), 6, 3, 0.8), fe, fn, 20, 4.0)
+    x, y = p[..., 0], p[..., 1]
+    e, n = EAST + y * math.sin(FACE) + x * math.cos(FACE), NORTH + y * math.cos(FACE) - x * math.sin(FACE)
+    look = lambda f, d: map_coordinates(f, [(north - n) / d - 0.5, (e - west) / d - 0.5], order=1, mode="nearest")  # noqa: E731
+    rim = np.minimum(np.minimum(e - west, west + side * step - e), np.minimum(north - n, n - north + side * step))
+    here = np.clip(rim / 900, 0, 1) * land  # beyond the map the drawing stays
+    bank = look(shore, 10)
+    high = p[..., 2] + (x * x + y * y) / 14.9e6
+    open_ = ((bank > 0) & (high < 1.0) & land).astype("f4")
+    core = cv2.erode(open_, np.ones((5, 5)))
+    rows = np.linspace(0, 1, light.shape[0])[:, None, None]
+    logs = np.log(np.maximum(light, 1e-4))
+    levels = [(0.12, 3), (0.30, 9), (0.55, 22), (1.0, 44)] if not night else [(0.10, 6), (0.25, 18), (0.50, 40), (1.0, 75)]
+    done = []
+    for _, size in levels:  # wider toward us, where the strokes are
+        k = max(1, size // 8)
+        small = lambda a: cv2.resize(a, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_AREA)  # noqa: B023, E731
+        w = cv2.GaussianBlur(small(core), (0, 0), size / k)
+        v = cv2.GaussianBlur(small(logs * core[..., None]), (0, 0), size / k) / np.maximum(w, 1e-4)[..., None]
+        done.append(np.exp(cv2.resize(v, light.shape[1::-1], interpolation=cv2.INTER_LINEAR)))
+    even = done[0]
+    for (a, _), (b, _), one in zip(levels, levels[1:], done[1:]):
+        t = np.clip((rows - a) / (b - a), 0, 1)
+        even = even * (1 - t) + one * t
+    far = np.clip((y - 9000) / 26000, 0, 1)
+    veil = look(veils.astype("f4"), step) * (1 - 0.7 * far)
+    much = 0.13 if night else 0.17
+    even = even * np.exp(np.clip(much * veil, -0.4, 0.4))[..., None]
+    if not night:
+        even = even * (1 + 0.05 * np.clip(veil, -2, 2)[..., None] * np.array((-0.2, 0.4, 1), "f4"))
+    # shallows: over the last 60 m the mud comes up, and the trees stand in the water's mirror
+    near_ = np.exp(-np.maximum(bank, 0) / 26)[..., None]
+    dark = np.array((0.30, 0.34, 0.40), "f4") if night else np.array((0.62, 0.66, 0.70), "f4")
+    even = even * (1 - near_ * (1 - dark))
+    soft = cv2.GaussianBlur(open_, (0, 0), 1.6) * open_
+    over = (soft * here)[..., None]
+    print("river made anew", round(float(over.mean()), 3))
+    return (light * (1 - over) + even * over).astype("f4")
 
 
 what, source, *out = sys.argv[1:]
@@ -72,6 +129,7 @@ if what == "land":
     light += (even - light) * over
     print("trees out of the water", round(float(over.mean()), 4))
     print("mended", round(float(spot.mean()), 4))
+    light = river(light, full, land, at, seen, out[1] == "night")
     keep = {"Combined": np.ascontiguousarray(light)}
     keep |= {"Position." + a: np.ascontiguousarray(p[..., k]) for k, a in enumerate("XYZ")}
     OpenEXR.File({"type": OpenEXR.scanlineimage, "compression": OpenEXR.ZIP_COMPRESSION}, keep).write(out[0])
