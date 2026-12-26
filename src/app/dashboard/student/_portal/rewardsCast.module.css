@@ -206,8 +206,8 @@
   }
 
   .face {
-    min-height: 48px;
-    aspect-ratio: 1.75;
+    height: 48px;
+    aspect-ratio: auto;
   }
 
   .face > * {

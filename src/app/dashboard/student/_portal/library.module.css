@@ -519,20 +519,22 @@
 
 /* a narrow phone: a domain's band drops under its name, and a skill row drops its question count */
 @media (max-width: 599px) {
-  /* All and the six places a skill can stand are too many for one row: the four metals have the second */
+  /* All and the six places a skill can stand are too many for one row: the first three share it, wide enough
+     for "Not started" on the smallest phone, and the four metals have the second */
   .levels {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     justify-self: stretch;
   }
 
   .levels button {
+    grid-column: span 3;
     padding: 0;
     font-size: 13px;
   }
 
-  .levels button:nth-child(4) {
-    grid-column-start: 1;
+  .levels button:nth-child(-n + 3) {
+    grid-column: span 4;
   }
 
   .summary .key {
