@@ -37,29 +37,44 @@ float laid(vec2 p, float far) {
   float fine = smoothstep(520., 190., far); // the waves close up into one sheen far off
   return wide * mix(.42, smoothstep(.36, .66, wave) * 1.25, fine) - .22;
 }
+// the wheat close to us as one smooth cover: with each ear's own distance, ear and gap bent apart into the letter S
+float cover(vec2 at) {
+  float sum = 0., all = 0.;
+  for (int y = -2; y <= 2; y++)
+    for (int x = -2; x <= 2; x++) {
+      float w = 9. - float(x * x + y * y);
+      sum += w * log(min(soft(at + vec2(float(x) * .012, float(y) * .016)), 60.));
+      all += w;
+    }
+  return exp(sum / all);
+}
 vec2 stir(vec2 at, float far) {
   float grain = mask(at);
   if (grain < .02) return at;
   vec3 dir = normalize(look(at));
-  float near = soft(at), z = near < 45. ? near : reach(at, dir, far), lean = laid(spot(dir, z), z);
-  float own = noise(at * vec2(.9, .7)) * 40.;
+  float near = soft(at), z = near < 45. ? cover(at) : reach(at, dir, far), lean = laid(spot(dir, z), z);
+  float own = noise(at * vec2(.26, .20)) * 40.;
   float tremble = (sin(uTime * 6.1 + own) * .6 + sin(uTime * 8.7 + own * 1.7) * .4) * (.25 + max(lean, 0.));
   float size = grain * smoothstep(0., .02, at.x) * smoothstep(1., .98, at.x) * min(.16 / max(z, 8.) / uHalf * .5, .0050);
   return at - vec2(WIND * (lean * 1.5 + tremble * .30), abs(lean) * -.35) * size;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = calm(light, mix(.95, .86, uLight));
+  light = calm(light, mix(far > 45000. ? 1.16 : 1., .86, uLight));
   // the photograph of the sky was taken late, its clouds came out yellow and gray: summer clouds are white
   float l = dot(light, vec3(.2126, .7152, .0722)), blue = (light.b - light.r) / (light.b + light.r + .01);
-  float cloud = smoothstep(.34, .06, blue) * smoothstep(.10, .45, l) * step(45000., far) * uLight;
+  float cloud = smoothstep(.20, .02, blue) * smoothstep(.10, .45, l) * step(45000., far) * uLight;
   light = mix(light, vec3(.99, 1., 1.02) * l * 1.35, cloud * .8);
-  if (far > 45000.) return light;
+  if (far > 45000.) return light * mix(vec3(1.), vec3(1., .985, 1.1), (1. - cloud) * uLight); // its photograph is greenish low down
+  // in the evening the pale wheat in the shade shone blue like snow: an eye there still sees it as straw
+  float cold = smoothstep(-.06, .22, (light.b - light.r) / (light.b + light.r + .01)) * (1. - uLight);
+  light = mix(light, dot(light, vec3(.2126, .7152, .0722)) * vec3(1.16, .99, .80), cold * .62);
   float grain = mask(at), z = grain > .01 ? reach(at, dir, far) : far;
   // laid over, the ears show their paler side to the light
   float lean = laid(spot(dir, z), z) * grain * smoothstep(4500., 900., z);
   light *= 1. + lean * mix(vec3(.42, .38, .30), vec3(.46, .45, .38), uLight);
+  // the skyline's dots are half sky: no haze of thirty kilometres on them, or the edge frays
   light *= mix(1., shadow(at, dir, 6500., .55, 260., 900.), uLight);
-  return airlight(light, dir, far, mix(90000., 130000., uLight), mix(vec3(.20, .115, .10), vec3(.42, .47, .52), uLight));
+  return airlight(light, dir, min(far, 11000.), mix(90000., 190000., uLight), mix(vec3(.105, .082, .10), vec3(.42, .45, .47), uLight));
 }
 `;
 
