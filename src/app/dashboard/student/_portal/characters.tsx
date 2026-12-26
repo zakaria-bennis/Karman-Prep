@@ -101,32 +101,10 @@ const FACES: Record<
     | "stag"
     | "tiger"
     | "hedgehog"
+    | "bear"
   >,
   ReactNode
 > = {
-  // round ears, a wide head and a pale muzzle
-  bear: (
-    <>
-      <circle cx="-30" cy="-52" r="14" fill="#a37347" />
-      <circle cx="-30" cy="-52" r="7" fill="#5c3a22" />
-      <circle cx="30" cy="-52" r="14" fill="#8b5e3c" />
-      <circle cx="30" cy="-52" r="7" fill="#4c2f1b" />
-      <path d="M-38 -46L0 -58L0 12L-30 6L-44 -20Z" fill="#a37347" />
-      <path d="M38 -46L0 -58L0 12L30 6L44 -20Z" fill="#8b5e3c" />
-      <ellipse cx="0" cy="-7" rx="17" ry="13" fill="#ecd5b0" />
-      <Eyes x={17} y={-30} r={5.2} />
-      <Blush x={30} y={-16} />
-      <ellipse cx="0" cy="-13" rx="6.500" ry="4.500" fill="#2a1c12" />
-      <path
-        d="M0 -8.500V-4M-5 -2Q0 2 5 -2"
-        stroke="#2a1c12"
-        strokeWidth="1.800"
-        fill="none"
-        strokeLinecap="round"
-      />
-    </>
-  ),
-
   // a wide flat head, small ears, long whiskers, and a pebble held at its chin in both paws
   otter: (
     <>

@@ -2,6 +2,7 @@
 // (components/portal/karman); a character that is not here yet is still the flat drawing in characters.tsx.
 import type { Animal, Make } from "./kinds";
 import { BADGER } from "./badger";
+import { BEAR } from "./bear";
 import { DEER } from "./deer";
 import { FROG } from "./frog";
 import { HEDGEHOG } from "./hedgehog";
@@ -26,6 +27,7 @@ export const ANIMALS: Partial<Record<string, Animal>> = {
   stag: STAG,
   tiger: TIGER,
   hedgehog: HEDGEHOG,
+  bear: BEAR,
 };
 
 /** By its name in the wardrobe (accessories.tsx). */
