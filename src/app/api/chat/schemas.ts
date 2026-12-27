@@ -8,20 +8,28 @@
 // ============================================================
 
 import { z } from "zod";
-import { isChatMediaUrl, MAX_PICTURES } from "@/lib/chat/media";
+import { chatMediaPath, MAX_PICTURES } from "@/lib/chat/media";
 import { MESSAGE_MAX, REACTIONS, sharedQuestionSchema } from "@/lib/chat/shared";
 
-const nonEmptyString = z.string().min(1);
+/** Another person's Clerk id. */
+const clerkId = z.string().min(1).max(200);
 
 // ── chat/send ─────────────────────────────────────────────
 
-// A picture must be one the sender uploaded to Karman's own chat-media bucket; no other address
-// is accepted (see src/lib/chat/media.ts for why).
+// A picture must be one uploaded to Karman's own chat-media bucket, given as its path or as the link the
+// upload answered with; no other address is accepted (see src/lib/chat/media.ts for why). What comes
+// out is the path. The routes also check it is the sender's own.
 const pictures = z
   .array(
-    z.string().refine((url) => isChatMediaUrl(url), {
-      message: "Pictures must be uploaded through chat",
-    })
+    z
+      .string()
+      .max(2000)
+      .transform((given, ctx) => {
+        const path = chatMediaPath(given);
+        if (path) return path;
+        ctx.addIssue({ code: "custom", message: "Pictures must be uploaded through chat" });
+        return z.NEVER;
+      })
   )
   .max(MAX_PICTURES)
   .optional();
@@ -41,12 +49,12 @@ const hasBody = (d: { content?: string; mediaUrls?: string[]; question?: unknown
 
 export const sendMessageBodySchema = z
   .object({
-    channelId: nonEmptyString,
+    channelId: z.string().uuid(),
     content: z.string().max(MESSAGE_MAX).optional(),
     mediaUrls: pictures,
     isAnonymous: z.boolean().optional(),
     messageType: chatMessageTypeSchema,
-    parentMessageId: z.string().optional(),
+    parentMessageId: z.string().uuid().optional(),
     question: sharedQuestionSchema.optional(),
   })
   .refine(hasBody, {
@@ -62,7 +70,7 @@ export const sendMessageBodySchema = z
 
 export const sendDmBodySchema = z
   .object({
-    recipientId: nonEmptyString,
+    recipientId: clerkId,
     content: z.string().max(MESSAGE_MAX).optional(),
     mediaUrls: pictures,
     parentMessageId: z.string().uuid().optional(),
@@ -93,7 +101,7 @@ export const readChannelBodySchema = z.object({
 
 const place = z.union([
   z.object({ channelId: z.string().uuid() }),
-  z.object({ withClerkId: nonEmptyString }),
+  z.object({ withClerkId: clerkId }),
 ]);
 export const presenceBodySchema = z.object({
   /** Where the caller is typing right now, if anywhere. */
@@ -105,19 +113,19 @@ export const presenceBodySchema = z.object({
 // ── chat/dm/read ──────────────────────────────────────────
 
 export const readDmBodySchema = z.object({
-  withClerkId: nonEmptyString,
+  withClerkId: clerkId,
 });
 
 // ── chat/pin ──────────────────────────────────────────────
 
 export const pinMessageBodySchema = z.object({
-  messageId: nonEmptyString,
+  messageId: z.string().uuid(),
   pinned: z.boolean(),
 });
 
 // ── chat/highlight ────────────────────────────────────────
 
 export const highlightMessageBodySchema = z.object({
-  messageId: nonEmptyString,
+  messageId: z.string().uuid(),
   highlighted: z.boolean(),
 });

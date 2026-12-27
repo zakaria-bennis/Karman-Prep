@@ -16,11 +16,13 @@ import {
 
 // pictures must come from Karman's own chat-media bucket
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc123.supabase.co");
+const CHANNEL = "11111111-1111-4111-8111-111111111111";
+const MESSAGE = "22222222-2222-4222-8222-222222222222";
 const PICTURE = "https://abc123.supabase.co/storage/v1/object/sign/chat-media/user_1/a.jpg?token=x";
 
 describe("sendMessageBodySchema", () => {
   const valid = {
-    channelId: "channel-1",
+    channelId: CHANNEL,
     content: "hello",
     messageType: "cohort_message" as const,
   };
@@ -31,7 +33,7 @@ describe("sendMessageBodySchema", () => {
 
   it("accepts an image-only message (no content, mediaUrls non-empty)", () => {
     const r = sendMessageBodySchema.safeParse({
-      channelId: "channel-1",
+      channelId: CHANNEL,
       mediaUrls: [PICTURE],
       messageType: "cohort_message",
     });
@@ -40,7 +42,7 @@ describe("sendMessageBodySchema", () => {
 
   it("rejects empty content AND empty mediaUrls", () => {
     const r = sendMessageBodySchema.safeParse({
-      channelId: "channel-1",
+      channelId: CHANNEL,
       messageType: "cohort_message",
     });
     expect(r.success).toBe(false);
@@ -58,7 +60,7 @@ describe("sendMessageBodySchema", () => {
 
   it("requires parentMessageId for qa_answer", () => {
     const r = sendMessageBodySchema.safeParse({
-      channelId: "channel-1",
+      channelId: CHANNEL,
       content: "answer",
       messageType: "qa_answer",
     });
@@ -67,10 +69,10 @@ describe("sendMessageBodySchema", () => {
 
   it("accepts qa_answer when parentMessageId is provided", () => {
     const r = sendMessageBodySchema.safeParse({
-      channelId: "channel-1",
+      channelId: CHANNEL,
       content: "answer",
       messageType: "qa_answer",
-      parentMessageId: "msg-parent",
+      parentMessageId: MESSAGE,
     });
     expect(r.success).toBe(true);
   });
@@ -128,17 +130,17 @@ describe("readDmBodySchema", () => {
 
 describe("pinMessageBodySchema", () => {
   it("accepts a valid pin request", () => {
-    expect(pinMessageBodySchema.safeParse({ messageId: "msg-1", pinned: true }).success).toBe(true);
+    expect(pinMessageBodySchema.safeParse({ messageId: MESSAGE, pinned: true }).success).toBe(true);
   });
 
   it("rejects a non-boolean pinned (the old runtime check would have caught this too)", () => {
-    expect(pinMessageBodySchema.safeParse({ messageId: "msg-1", pinned: "true" }).success).toBe(
+    expect(pinMessageBodySchema.safeParse({ messageId: MESSAGE, pinned: "true" }).success).toBe(
       false
     );
   });
 
   it("rejects missing pinned", () => {
-    expect(pinMessageBodySchema.safeParse({ messageId: "msg-1" }).success).toBe(false);
+    expect(pinMessageBodySchema.safeParse({ messageId: MESSAGE }).success).toBe(false);
   });
 
   it("rejects empty messageId", () => {
@@ -149,13 +151,13 @@ describe("pinMessageBodySchema", () => {
 describe("highlightMessageBodySchema", () => {
   it("accepts a valid highlight request", () => {
     expect(
-      highlightMessageBodySchema.safeParse({ messageId: "msg-1", highlighted: false }).success
+      highlightMessageBodySchema.safeParse({ messageId: MESSAGE, highlighted: false }).success
     ).toBe(true);
   });
 
   it("rejects a non-boolean highlighted", () => {
     expect(
-      highlightMessageBodySchema.safeParse({ messageId: "msg-1", highlighted: 1 }).success
+      highlightMessageBodySchema.safeParse({ messageId: MESSAGE, highlighted: 1 }).success
     ).toBe(false);
   });
 });
@@ -163,7 +165,7 @@ describe("highlightMessageBodySchema", () => {
 describe("pictures", () => {
   it("refuses a picture address that is not Karman's own storage", () => {
     const r = sendMessageBodySchema.safeParse({
-      channelId: "c1",
+      channelId: CHANNEL,
       messageType: "cohort_message",
       mediaUrls: ["https://cdn.example.com/a.jpg"],
     });
@@ -172,7 +174,7 @@ describe("pictures", () => {
 
   it("refuses more than four pictures", () => {
     const r = sendMessageBodySchema.safeParse({
-      channelId: "c1",
+      channelId: CHANNEL,
       messageType: "cohort_message",
       mediaUrls: [PICTURE, PICTURE, PICTURE, PICTURE, PICTURE],
     });

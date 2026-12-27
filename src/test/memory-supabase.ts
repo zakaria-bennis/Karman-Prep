@@ -380,14 +380,19 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         filters.push((r) => !f(r));
         return chain;
       },
-      /** "a.eq.x,b.eq.y": any of them. */
+      /** "a.eq.x,and(b.eq.y,c.eq.z)": any of them. */
       or(text: string) {
-        const any = splitTop(text).map((part) => {
+        const one = (part: string): ((r: Row) => boolean) => {
+          if (part.startsWith("and(")) {
+            const all = splitTop(part.slice(4, -1)).map(one);
+            return (r) => all.every((f) => f(r));
+          }
           const dot = part.indexOf(".");
           const rest = part.slice(dot + 1);
           const op = rest.slice(0, rest.indexOf("."));
           return cond(part.slice(0, dot), op, rest.slice(op.length + 1));
-        });
+        };
+        const any = splitTop(text).map(one);
         filters.push((r) => any.some((f) => f(r)));
         return chain;
       },

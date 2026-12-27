@@ -7,6 +7,7 @@
 //   unread marks, Delivered and Read, and the check's own words when a message is stopped (with the
 //   warning and the pause).
 // The page asks for news every few seconds while it is open and in view.
+import { steadyLinks } from "@/lib/chat/media";
 import { preparePhoto } from "@/lib/chat/photo";
 import type { SharedQuestion } from "@/lib/chat/shared";
 import { meet, newId, store, type Msg, type Reaction, type Remote, type Thread } from "./chatStore";
@@ -106,6 +107,7 @@ const reacted = (r?: Reactions): Record<string, Reaction> => {
   return out;
 };
 
+const steady = steadyLinks();
 /** A message from the live chat, as the page shows one. */
 const shown = (m: Common, from: string, read = false): Msg => ({
   id: m.id,
@@ -113,7 +115,7 @@ const shown = (m: Common, from: string, read = false): Msg => ({
   at: new Date(m.created_at).getTime(),
   // held for review: the others see a placeholder until a person has looked
   text: m.content ?? (m.moderation_status === "flagged" ? "Waiting for review" : ""),
-  photo: m.media_urls[0],
+  photo: m.media_urls[0] && steady(m.media_urls[0]),
   question: m.question ?? undefined,
   replyTo: m.parent_message_id ?? undefined,
   reactions: reacted(m.reactions),
@@ -454,16 +456,16 @@ export async function connectLive(
           if (body.photo) {
             const form = new FormData();
             form.append("file", await preparePhoto(body.photo));
-            const up = await json<{ url?: string; error?: string }>("/api/chat/upload", {
+            const up = await json<{ path?: string; error?: string }>("/api/chat/upload", {
               method: "POST",
               body: form,
             });
-            if (!up.ok || !up.body.url)
+            if (!up.ok || !up.body.path)
               return mark({
                 state: "blocked",
                 note: up.body.error ?? "The photo could not be uploaded.",
               });
-            mediaUrls = [up.body.url];
+            mediaUrls = [up.body.path];
           }
           const extras = {
             content: body.text ?? "",

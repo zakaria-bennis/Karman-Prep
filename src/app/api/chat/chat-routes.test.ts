@@ -1,0 +1,201 @@
+// What the chat's own routes tell whom: a held message, a tutor who has left, a reply and a picture.
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const t = vi.hoisted(() => ({
+  tables: {} as Record<string, Record<string, unknown>[]>,
+  as: "",
+  checked: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/server", async (real) => ({
+  ...(await real<typeof import("next/server")>()),
+  after: () => {},
+}));
+vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.as }) }));
+vi.mock("@/lib/security/rate-limit", () => ({ withinLimit: async () => true }));
+vi.mock("@/lib/chat/provisioning", () => ({ ensureClassChats: async () => false }));
+vi.mock("@/lib/chat-assistant/answer", () => ({
+  answerInTutorChat: async () => {},
+  assistantAnswersNow: () => false,
+}));
+vi.mock("@/lib/moderation/pipeline", () => ({
+  moderateMessage: async (m: { mediaUrls: string[]; staff: Promise<boolean> }) => {
+    await m.staff;
+    t.checked(m.mediaUrls);
+    return { decision: "approved" };
+  },
+}));
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase } = await import("@/test/memory-supabase");
+  const storage = {
+    from: () => ({
+      createSignedUrls: async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://signed/${path}`, error: null })),
+        error: null,
+      }),
+    }),
+  };
+  return { createAdminClient: () => Object.assign(memorySupabase(t.tables).client, { storage }) };
+});
+import { GET as members } from "./cohort-members/route";
+import { GET as readDms, POST as sendDm } from "./dm/route";
+import { POST as markRead } from "./dm/read/route";
+import { GET as threads } from "./dm/threads/route";
+import { GET as me } from "./me/route";
+
+const M = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+const dm = (n: number, from: string, to: string, over: Record<string, unknown> = {}) => ({
+  id: M(n),
+  sender_id: from,
+  recipient_id: to,
+  cohort_id: "class",
+  content: `message ${n}`,
+  media_urls: [],
+  moderation_status: "approved",
+  rejection_message: null,
+  read_at: null,
+  created_at: `2026-12-2${n}T10:00:00Z`,
+  ...over,
+});
+const person = (id: string, role: string) => ({
+  id,
+  clerk_id: `c_${id}`,
+  role,
+  first_name: id,
+  last_name: "Lee",
+  email: `${id}@example.com`,
+});
+
+beforeEach(() => {
+  t.checked.mockReset();
+  t.tables = {
+    users: [
+      person("maya", "student"),
+      person("ana", "student"),
+      person("omar", "student"),
+      person("tutor", "tutor"),
+      person("own", "tutor"),
+    ],
+    cohorts: [{ id: "class", tutor_user_id: "tutor" }],
+    cohort_members: ["maya", "ana"].map((user_id) => ({
+      user_id,
+      cohort_id: "class",
+      left_at: null,
+      joined_at: "2026-12-01",
+    })),
+    // a Private student, in no class
+    tutor_assignments: [
+      { id: "a1", tutor_user_id: "own", student_user_id: "omar", ended_at: null },
+    ],
+    direct_messages: [],
+    chat_channels: [
+      { id: "room", cohort_id: "class", channel_type: "cohort_chat", display_name: "C" },
+    ],
+    chat_reactions: [],
+    chat_standing: [],
+    chat_presence: [],
+    chat_messages: [],
+    chat_channel_reads: [],
+  };
+});
+
+const listOf = async (who: string) => {
+  t.as = `c_${who}`;
+  const body = (await (await threads()).json()) as {
+    threads: { otherClerkId: string; unreadCount: number; lastMessagePreview: string | null }[];
+  };
+  return body.threads;
+};
+const chatOf = async (who: string, withWhom: string) => {
+  t.as = `c_${who}`;
+  const res = await readDms(new NextRequest(`https://k.test/api/chat/dm?withUserId=c_${withWhom}`));
+  return ((await res.json()) as { messages: { id: string; media_urls: string[] }[] }).messages;
+};
+const post = (body: unknown) =>
+  new NextRequest("https://k.test/api", { method: "POST", body: JSON.stringify(body) });
+
+describe("a private message held for review", () => {
+  it("gives a classmate no chat, and leaves no mark in one they have", async () => {
+    t.tables.direct_messages = [dm(1, "maya", "ana", { moderation_status: "flagged" })];
+    expect(await listOf("ana")).toEqual([]);
+    t.tables.direct_messages.push(dm(2, "maya", "ana"));
+    t.tables.direct_messages.push(dm(3, "maya", "ana", { moderation_status: "flagged" }));
+    expect(await listOf("ana")).toMatchObject([
+      { unreadCount: 1, lastMessagePreview: "message 2" },
+    ]);
+    // its sender still has it
+    expect(await listOf("maya")).toMatchObject([{ lastMessagePreview: "message 3" }]);
+  });
+
+  it("is known to the student's tutor, in a class or in Private", async () => {
+    t.tables.direct_messages = [
+      dm(1, "maya", "tutor", { moderation_status: "flagged" }),
+      dm(2, "omar", "own", { moderation_status: "flagged", cohort_id: null }),
+    ];
+    expect(await listOf("tutor")).toMatchObject([{ otherClerkId: "c_maya", unreadCount: 1 }]);
+    expect(await listOf("own")).toMatchObject([{ otherClerkId: "c_omar", unreadCount: 1 }]);
+    expect(await chatOf("own", "omar")).toHaveLength(1);
+    // not once they have left
+    t.tables.users.find((u) => u.id === "own")!.role = "student";
+    expect(await listOf("own")).toEqual([]);
+    expect(await chatOf("own", "omar")).toEqual([]);
+  });
+
+  it("is still new to the other person once it is let through", async () => {
+    t.tables.direct_messages = [
+      dm(1, "maya", "ana"),
+      dm(2, "maya", "ana", { moderation_status: "flagged" }),
+    ];
+    t.as = "c_ana";
+    expect((await markRead(post({ withClerkId: "c_maya" }))).status).toBe(200);
+    expect(t.tables.direct_messages.map((m) => m.read_at !== null)).toEqual([true, false]);
+  });
+});
+
+describe("a picture in a private message", () => {
+  const send = async (over: Record<string, unknown>) => {
+    t.as = "c_maya";
+    return sendDm(post({ recipientId: "c_ana", ...over }));
+  };
+
+  it("is kept by its path, checked by a link, and opened afresh for whoever reads it", async () => {
+    expect((await send({ mediaUrls: ["c_maya/a.jpg"] })).status).toBe(201);
+    expect(t.checked).toHaveBeenCalledWith(["https://signed/c_maya/a.jpg"]);
+    expect(t.tables.direct_messages[0].media_urls).toEqual(["c_maya/a.jpg"]);
+    expect((await chatOf("ana", "maya"))[0].media_urls).toEqual(["https://signed/c_maya/a.jpg"]);
+  });
+
+  it("must be the sender's own", async () => {
+    expect((await send({ mediaUrls: ["c_omar/a.jpg"] })).status).toBe(400);
+    expect(t.tables.direct_messages).toEqual([]);
+  });
+
+  it("a reply answers a message of the same chat only", async () => {
+    t.tables.direct_messages = [dm(1, "ana", "maya"), dm(2, "omar", "own")];
+    expect((await send({ content: "yes", parentMessageId: M(1) })).status).toBe(201);
+    expect((await send({ content: "yes!", parentMessageId: M(2) })).status).toBe(400);
+    expect((await send({ content: "yes?", parentMessageId: M(9) })).status).toBe(400);
+  });
+});
+
+describe("a tutor who has left", () => {
+  beforeEach(() => {
+    for (const u of t.tables.users) if (u.role === "tutor") u.role = "student";
+  });
+
+  it("has no classes and nobody to write to", async () => {
+    for (const who of ["tutor", "own"]) {
+      t.as = `c_${who}`;
+      expect(await (await me()).json()).toMatchObject({ staff: false, classes: [] });
+      expect(await (await members()).json()).toEqual({ peers: [] });
+    }
+  });
+
+  it("is no longer shown to their student as their tutor", async () => {
+    t.as = "c_omar";
+    expect(await (await me()).json()).toMatchObject({ tutor: null });
+    t.tables.users.find((u) => u.id === "own")!.role = "tutor";
+    expect(await (await me()).json()).toMatchObject({ tutor: { clerkId: "c_own" } });
+  });
+});

@@ -17,6 +17,7 @@
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
 import { fetchUserIdAndRole } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -28,6 +29,7 @@ import {
   type ChatMessageRow,
 } from "@/lib/supabase/queries/chat";
 import { questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
+import { openPictures } from "@/lib/chat/pictures";
 import { mayKnowOf, type SharedQuestion } from "@/lib/chat/shared";
 
 const DEFAULT_LIMIT = 30;
@@ -72,8 +74,8 @@ export async function GET(req: NextRequest) {
     MAX_LIMIT,
     Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : DEFAULT_LIMIT
   );
-  if (!channelId) {
-    return NextResponse.json({ error: "Missing channelId" }, { status: 400 });
+  if (!channelId || !z.string().uuid().safeParse(channelId).success) {
+    return NextResponse.json({ error: "Invalid channelId" }, { status: 400 });
   }
 
   // Wave 1: the caller's id and role (one read of their row) + the channel, in parallel.
@@ -149,19 +151,16 @@ export async function GET(req: NextRequest) {
     return true;
   });
 
-  const reactions = await reactionsFor(
-    "channel",
-    visible.map((r) => r.id),
-    callerUuid
-  );
+  const [reactions, open] = await Promise.all([
+    reactionsFor(
+      "channel",
+      visible.map((r) => r.id),
+      callerUuid
+    ),
+    openPictures(visible),
+  ]);
 
   const messages: PublicMessage[] = visible.map((r) => {
-    const isRejected = r.moderation_status === "rejected";
-    const isFlagged = r.moderation_status === "flagged";
-    const isSelf = r.sender_id === callerUuid;
-    // Sender always sees own content. Admin + tutor always see all.
-    // Everyone else: rejected → hidden; flagged → hidden (pending review).
-    const hideContent = (isRejected || isFlagged) && !isTutor && !isAdmin && !isSelf;
     const showRealName =
       seesRealNames && (isTutor || isAdmin || parentAllowedSenders.has(r.sender_id));
     return {
@@ -171,18 +170,18 @@ export async function GET(req: NextRequest) {
       parent_message_id: r.parent_message_id,
       display_name: r.display_name_override ?? "Karman",
       real_name: showRealName ? nameById.get(r.sender_id) : undefined,
-      content: hideContent ? null : r.content,
-      media_urls: hideContent ? [] : r.media_urls,
+      content: r.content,
+      media_urls: open(r.media_urls),
       is_anonymous: r.is_anonymous,
       is_pinned: r.is_pinned,
       is_highlighted: r.is_highlighted,
-      is_self: isSelf,
+      is_self: r.sender_id === callerUuid,
       moderation_status: r.moderation_status,
-      rejection_message: isRejected && (isSelf || isTutor || isAdmin) ? r.rejection_message : null,
+      rejection_message: r.moderation_status === "rejected" ? r.rejection_message : null,
       created_at: r.created_at,
       ai_flagged: r.ai_flagged,
       reactions: reactions.get(r.id) ?? { mine: null, counts: {} },
-      question: hideContent ? null : questionOf(r.question),
+      question: questionOf(r.question),
     };
   });
 

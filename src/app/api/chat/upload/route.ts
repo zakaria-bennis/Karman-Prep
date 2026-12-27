@@ -3,16 +3,16 @@
 //
 // Validates the file (image MIME, ≤5MB), uploads to the chat-media
 // Supabase Storage bucket under `<clerk_id>/<uuid>.<ext>`, and
-// returns a long-lived signed URL the client passes back as part
-// of /api/chat/send's mediaUrls array.
+// returns its path, with a short link that opens it, for the
+// client to pass back in /api/chat/send's mediaUrls array.
 //
-// Bucket is private; clients can't read these URLs without the
-// signature. Slack's auto-unfurl handles the inline-image render
-// when the URL is posted to a channel.
+// Bucket is private. The message keeps the path, and a link is
+// signed each time it is read (src/lib/chat/pictures.ts).
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
+import { PICTURE_LINK_SECONDS } from "@/lib/chat/media";
 import { createAdminClient } from "@/lib/supabase/server";
 import { withinLimit } from "@/lib/security/rate-limit";
 import { bytesAreType } from "@/lib/uploads/image-bytes";
@@ -21,7 +21,6 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 // HEIC (an iPhone's own format) is not taken here: the moderation check cannot look at it. The chat
 // turns a HEIC into a JPEG on the student's device before it is uploaded (src/lib/chat/photo.ts).
-const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 function extFor(mime: string): string {
   switch (mime) {
@@ -93,7 +92,7 @@ export async function POST(req: NextRequest) {
 
   const { data: signed, error: sigErr } = await supa.storage
     .from("chat-media")
-    .createSignedUrl(objectPath, SIGNED_URL_TTL_SECONDS);
+    .createSignedUrl(objectPath, PICTURE_LINK_SECONDS);
   if (sigErr || !signed) {
     console.error("[api/chat/upload] sign failed:", sigErr);
     return NextResponse.json(
