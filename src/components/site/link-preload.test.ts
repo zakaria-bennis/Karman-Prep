@@ -41,5 +41,8 @@ describe("the next public page, asked for before the click", () => {
     expect(rules.prefetch).toHaveLength(1);
     expect(rules.prefetch[0].eagerness).toBe("moderate");
     expect(rules.prefetch[0].where.and[0].href_matches).toEqual(PRELOADED_PAGES);
+    // the shape that was seen to work in a browser: the pages, and the links left alone
+    expect(rules.prefetch[0].where.and).toHaveLength(2);
+    expect(Object.keys(rules.prefetch[0].where.and[1])).toEqual(["not"]);
   });
 });
