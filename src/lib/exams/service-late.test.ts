@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ResponseRow, SittingRecord } from "./store";
+
+// The exam's time is the server's, whatever a screen shows or sends: an old page, a submit that
+// arrives late. The store is a small one in memory. Invented ids only.
+const m = vi.hoisted(() => ({ sitting: null as unknown, rows: [] as unknown[] }));
+const rows = () => m.rows as ResponseRow[];
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/student-memory/store", () => ({ readNotes: async () => [] }));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => {
+    throw new Error("no database in tests");
+  },
+}));
+vi.mock("./store", async (original) => ({
+  ...(await original<object>()),
+  sittingById: async () => m.sitting,
+  findSitting: async () => m.sitting,
+  readResponses: async () => m.rows,
+  writeResponses: async (_: string, written: ResponseRow[]) => {
+    const ids = written.map((r) => r.question_id);
+    m.rows = [...rows().filter((r) => !ids.includes(r.question_id)), ...written];
+  },
+  saveOpenAnswers: async (input: { rows: ResponseRow[] }) => {
+    m.rows = [...input.rows];
+    return { state: "saved", saved: input.rows.length };
+  },
+  savePlan: async (_: string, from: { rev: number }, to: object) => {
+    m.sitting = { ...(m.sitting as SittingRecord), plan: { ...to, rev: from.rev + 1 } };
+    return true;
+  },
+  skill72Tags: async () => new Map(),
+}));
+vi.mock("./questions", async (original) => ({
+  ...(await original<object>()),
+  loadExamQuestions: async () => new Map(),
+}));
+
+import { saveAnswers, sittingState, submitModule } from "./service";
+
+const Q1 = "00000000-0000-4000-8000-0000000000a1";
+const Q2 = "00000000-0000-4000-8000-0000000000a2";
+const STARTED = "2026-12-12T15:00:00.000Z";
+/** The first module's 32 minutes are over at 15:32. */
+const ENDS = "2026-12-12T15:32:00.000Z";
+const at = (time: string) => new Date(`2026-12-12T${time}Z`);
+
+const part = (key: string, over: object = {}) => ({
+  key,
+  kind: null,
+  questionIds: [],
+  trialIds: [],
+  seconds: 1920,
+  startedAt: null,
+  endedAt: null,
+  ...over,
+});
+const second = { questionIds: [Q2], trialIds: [] };
+const module2 = { easier: second, harder: second };
+
+beforeEach(() => {
+  m.rows = [];
+  m.sitting = {
+    id: "00000000-0000-4000-8000-00000000e001",
+    studentId: "student",
+    form: 3,
+    timeZone: "America/Chicago",
+    openedBy: "window",
+    startedAt: STARTED,
+    plan: {
+      version: 1,
+      rev: 0,
+      form: 3,
+      level: "standard",
+      accommodation: 1,
+      breakEndsAt: null,
+      module2: { rw2: module2, m2: module2 },
+      modules: [
+        part("rw1", { kind: "module1", questionIds: [Q1], startedAt: STARTED }),
+        part("rw2"),
+        part("m1"),
+        part("m2"),
+      ],
+    },
+    completedAt: null,
+    result: null,
+    coins: 0,
+  };
+});
+
+const answer = (a: string) => ({
+  questionId: Q1,
+  answer: a,
+  seconds: 30,
+  changes: 1,
+  flagged: false,
+});
+const send = (a: string, now: Date) => ({
+  studentId: "student",
+  userId: null,
+  sittingId: "00000000-0000-4000-8000-00000000e001",
+  module: "rw1" as const,
+  answers: [answer(a)],
+  now,
+});
+const plan = () => (m.sitting as SittingRecord).plan;
+
+describe("an old exam page", () => {
+  it("reads the module with the deadline it always had", async () => {
+    const state = await sittingState("student", 3, null, at("15:20:00"));
+    if (state?.view.stage !== "module") throw new Error("not in a module");
+    expect(state.view.module.deadline).toBe(ENDS);
+  });
+
+  it("cannot open a closed module again, or change an answer in it", async () => {
+    await submitModule(send("A", at("15:10:00")));
+    await expect(saveAnswers(send("B", at("15:12:00")))).rejects.toMatchObject({ kind: "late" });
+    const { view } = await submitModule(send("B", at("15:12:00")));
+    expect(view).toMatchObject({ stage: "module", module: { key: "rw2" } });
+    expect(plan().modules[0].endedAt).toBe(at("15:10:00").toISOString());
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("A");
+  });
+});

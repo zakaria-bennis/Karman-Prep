@@ -4,8 +4,8 @@
 import { Intro } from "@/app/dashboard/student/_portal/play/intro/Intro";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
 import { usePlay } from "@/app/dashboard/student/_portal/play/usePlay";
-import { useCallback, useRef, useState } from "react";
-import { FlowStage } from "@/components/quiz-flows/FlowStage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import {
   actionExamEndBreak,
   actionExamSave,
@@ -26,6 +26,10 @@ import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
 
+/** The pages this tab has opened. The browser's Back shows a page again as it was first drawn, with
+ *  the exam and the clock of that moment, so one opened before is read again before it is used. */
+const opened = new Set<string>();
+
 export function ExamFlow({
   form,
   start,
@@ -38,6 +42,9 @@ export function ExamFlow({
   /** What the ending needs to know beside the exam: the goal, the weeks left, the plan. */
   student: ExamStudent;
 }) {
+  const page = initial ? `${initial.sittingId}:${initial.serverNow}` : `start:${form}`;
+  // an old module or break: nothing of it is shown until the exam has been read again
+  const [old, setOld] = useState(() => !!initial && initial.stage !== "done" && opened.has(page));
   const [view, setView] = useState<SittingView | null>(initial);
   const [busy, setBusy] = useState(false);
   // a save the checks refuse is logged once, not on every tick
@@ -56,6 +63,7 @@ export function ExamFlow({
       const res = await work();
       if (res.ok) {
         if (res.value) setView(res.value);
+        setOld(false);
       } else setError(res.error);
     } catch {
       setError("The connection dropped. Your saved answers are safe. Try again.");
@@ -75,6 +83,13 @@ export function ExamFlow({
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
 
+  // read once, as the page opens
+  useEffect(() => {
+    if (opened.has(page) && initial?.stage !== "done") refresh();
+    opened.add(page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const intro = shards ? (
     <Intro
       kind="singularity"
@@ -88,6 +103,18 @@ export function ExamFlow({
       onGone={() => setShards(null)}
     />
   ) : null;
+
+  if (old)
+    return (
+      <FlowStage back={BACK}>
+        <section className={`${s.pane} ${s.narrow} ${s.center}`}>
+          <p className={error ? s.error : s.lead} role={error ? "alert" : "status"}>
+            {error ?? "One moment."}
+          </p>
+          {error && <Go onClick={refresh}>Try again</Go>}
+        </section>
+      </FlowStage>
+    );
 
   if (view?.stage === "module")
     return (
