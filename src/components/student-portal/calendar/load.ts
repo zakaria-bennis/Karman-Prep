@@ -110,6 +110,11 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
   // A session stays listed until it has been running for two hours.
   const listedFrom = new Date(nowMs - 2 * 3_600_000).toISOString();
 
+  // not in anyone's way: it waits for nothing here
+  const tutorRead = canUse(ctx.plan, "live:private") ? loadTutor(db, ctx.userId) : null;
+  // awaited last, so its failure is met there
+  tutorRead?.catch(() => undefined);
+
   // the account, the classes and what a teacher set are read once for the page (student/account.ts,
   // student/homework.ts), which has them by now
   const [me, taught] = await Promise.all([
@@ -197,16 +202,15 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
   const eventRows = upcomingEvents.error ? [] : ((upcomingEvents.data ?? []) as EventRow[]);
   if (upcomingEvents.error) console.warn("[student calendar] live events unavailable");
 
-  const names = await namesById(db, [
-    ...bookingRows.map((b) => b.tutor_id),
-    ...classRows.map((c) => c.tutor_id),
-    ...eventRows.map((e) => e.host_user_id),
-  ]);
-
-  // Spots this student saved, and which capped events are already full.
+  // Who teaches and hosts, the spots this student saved, and which capped events are already full.
   const eventIds = eventRows.map((e) => e.id);
   const capped = eventRows.filter((e) => e.capacity !== null).map((e) => e.id);
-  const [mine, cappedRsvps] = await Promise.all([
+  const [names, mine, cappedRsvps] = await Promise.all([
+    namesById(db, [
+      ...bookingRows.map((b) => b.tutor_id),
+      ...classRows.map((c) => c.tutor_id),
+      ...eventRows.map((e) => e.host_user_id),
+    ]),
     eventIds.length
       ? loose
           .from("live_event_rsvps")
@@ -313,7 +317,5 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
     if (t.kind === "full_length_test" && t.status === "assigned")
       mark(marks, t.due_on as string, "test");
 
-  const tutor = canUse(ctx.plan, "live:private") ? await loadTutor(db, ctx.userId) : null;
-
-  return { timeZone, booked, events, recordings, marks, tutor };
+  return { timeZone, booked, events, recordings, marks, tutor: await tutorRead };
 }
