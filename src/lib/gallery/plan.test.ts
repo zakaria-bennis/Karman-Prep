@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   BAY,
@@ -130,5 +131,13 @@ describe("through the roof", () => {
   it("puts every piece back where it was", () => {
     expect(mending(0, 3)).toBe(3);
     expect(mending(MEND, 3)).toBe(0);
+  });
+});
+
+/* A visitor whose device cannot draw the hall sees these instead. Made with: page.mjs stills (scripts/dev/museum). */
+describe("the photographs of the exhibits", () => {
+  it("are there for every study, by day and by night", () => {
+    const names = WORKS.flatMap((key) => ["day", "dusk"].map((hour) => `still-${key}-${hour}`));
+    expect(names.filter((name) => !existsSync(`public/gallery/${name}.webp`))).toEqual([]);
   });
 });
