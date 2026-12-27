@@ -20,6 +20,8 @@ import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations
 import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { welcomeStudent } from "@/lib/billing/welcome";
+import { alertSecondPro } from "@/lib/billing/two-pro";
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
@@ -127,6 +129,13 @@ export const POST = withWebhookInstrumentation(
             if (parsed.row.plan_id !== "tutor-affiliate")
               await welcomeStudent(parsed.userId, sub.id);
           }
+          // a student and a parent can each pay for the same Pro: the founder is told. Last, so an
+          // alert that cannot be sent (it throws, and this event comes again) holds up nothing above
+          if (
+            parsed.row.plan_id === PRO_GUARANTEE.planId &&
+            LIVE_SUBSCRIPTION_STATUSES.has(sub.status)
+          )
+            await alertSecondPro(parsed.userId, sub.id);
           break;
         }
 

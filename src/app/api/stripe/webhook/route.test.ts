@@ -29,6 +29,7 @@ const m = vi.hoisted(() => ({
     onSchoolSubscription: vi.fn(async () => false),
   },
   installments: vi.fn(async (_id: string) => false),
+  secondPro: vi.fn(async (_clerkId: string, _subscriptionId: string) => {}),
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -55,6 +56,7 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
   scheduleCohortInstallments: m.schedule,
 }));
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
+vi.mock("@/lib/billing/two-pro", () => ({ alertSecondPro: m.secondPro }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: m.installments }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
@@ -418,6 +420,16 @@ it("welcomes a new student plan by email, and never a tutor's plan", async () =>
     { onConflict: "stripe_subscription_id" }
   );
   expect(m.welcome).not.toHaveBeenCalled();
+});
+it("looks for a second live Pro once one is recorded, and is sent again if the alert fails", async () => {
+  m.secondPro.mockRejectedValueOnce(new Error("Synthetic email failure"));
+  expect((await POST(request())).status).toBe(500);
+  expect((await POST(request())).status).toBe(200);
+  expect(m.secondPro).toHaveBeenLastCalledWith("synthetic", "sub_fixture");
+  m.secondPro.mockClear();
+  setEvent("customer.subscription.updated", { ...subscription(), status: "incomplete" });
+  await POST(request());
+  expect(m.secondPro).not.toHaveBeenCalled();
 });
 it("records a purchase grant for a paid one-payment checkout", async () => {
   setEvent("checkout.session.completed", session());
