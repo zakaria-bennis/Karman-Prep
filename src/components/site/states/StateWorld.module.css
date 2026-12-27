@@ -87,6 +87,22 @@
     background-image: url("/states/georgia-night-tall.webp");
   }
 }
+.texas::before {
+  background-color: #cfe0ee;
+  background-image: url("/states/texas-day.webp");
+}
+:global(.ks[data-mode="dark"]) .texas::before {
+  background-color: #0a1126;
+  background-image: url("/states/texas-night.webp");
+}
+@media (orientation: portrait) {
+  .texas::before {
+    background-image: url("/states/texas-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .texas::before {
+    background-image: url("/states/texas-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;
