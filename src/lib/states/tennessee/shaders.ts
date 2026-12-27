@@ -13,7 +13,7 @@ precision highp float;
 uniform float uTime, uDay, uOpen, uGone, uPulse;
 uniform vec3 uCam;
 const vec3 SUN = normalize(vec3(.62, .30, -.55));
-const vec3 MOON = normalize(vec3(.40, .235, -1.));
+const vec3 MOON = normalize(vec3(.44, .15, -1.));
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
   q += dot(q, q.yzx + 33.33);
@@ -71,7 +71,7 @@ float shade(vec2 xz) {
 }
 `;
 
-/** The turf: oat grass, green below and straw-gold where it has gone to seed, and the worn trail through it. */
+/** The turf: grass, green below and straw-gold where it has gone to seed, and the worn trail through it. */
 export const LAND_VERT = /* glsl */ `
 varying vec3 vP, vN;
 void main() {

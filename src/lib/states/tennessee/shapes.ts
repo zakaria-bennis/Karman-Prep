@@ -1,6 +1,6 @@
 /*
  * What grows on the bald: the flame azalea, a tall open shrub whose flowers come in June, in every color from
- * yellow through orange to red, with threads twice as long as the flower; and the mountain oat grass round it.
+ * yellow through orange to red, with threads twice as long as the flower; and the grass round it.
  * Built here point by point; how they are lit and colored is in shaders.ts.
  */
 import type { BufferGeometry } from "three";
@@ -295,7 +295,7 @@ export function azalea(detail: "fine" | "plain"): BufferGeometry {
   return made.done();
 }
 
-/** A tuft of mountain oat grass, 1 high: thin blades that lean out, and a few stalks with their hanging seeds. */
+/** A tuft of grass, 1 high: thin blades that lean out, and a few stalks with their hanging seeds. */
 export function tuft(): BufferGeometry {
   const made = new Pieces();
   const next = dice(409);
@@ -334,7 +334,7 @@ export function tuft(): BufferGeometry {
         ]);
     }
     if (!stalk) continue;
-    // oat grass hangs its seeds from the top of the stalk
+    // grass hangs its seeds from the top of the stalk
     for (let n = 0; n < 5; n++) {
       const from = at(0.7 + n * 0.07);
       const out = a + (n % 2 ? 1.2 : -1.2);

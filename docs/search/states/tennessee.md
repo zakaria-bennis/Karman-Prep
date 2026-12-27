@@ -4,7 +4,37 @@ Read on December 26, 2026, each on the state's or the university's own page, thr
 this file was opened by hand. Wikimedia Commons could only be searched, not opened, so no logo license was read.
 C = read on the source page, S = second-hand, N = not found.
 
-## The idea
+Second reading, December 27, 2026: every score, dollar and day on the page was read again on its own source, through
+the same automated reader (nothing was opened by hand). All of the scores and amounts held. What changed, and what
+the page does about it:
+
+- **The graphic is a calendar, not a row of lights.** A row of lights that go on is the same kind of thing as Texas's
+  row of doors. What Tennessee's rules make most useful is time: each award stops taking new scores on its own day.
+  The page draws senior year, one line for each award, as long as it still counts a new score.
+- **The scene is a grassy bald, not Elkmont's fireflies.** South Carolina's scene (Congaree) already lights its
+  fireflies together, so a second firefly forest would not be Tennessee's own. The scene is a bald in the Smokies in
+  June with the flame azaleas out and the blue ridges below; the fireflies are there by night, in the park's own
+  pattern. The [park's page on blooming shrubs](https://www.nps.gov/grsm/learn/nature/blooming-shrubs.htm) says the
+  flame azaleas "on Gregory Bald bloom in mid to late June", and that their colors "range from white to peach to
+  orange, yellow, or red". The page names no bald and no river.
+- **Tennessee Tech:** apply by December 15, 2026, and the score and GPA must be "received by Tech by January 15,
+  2027". Its page also says "ACT Superscores cannot be used for scholarship eligibility": a second place, beside the
+  state, where a superscore does not count. Both are on the page.
+- **East Tennessee State:** scores must arrive before the census date, the 14th day of the starting term. The page
+  says so; it prints no calendar date.
+- **HOPE for home school students:** the page asks for "at least two dual enrollment classes", not six hours. Left
+  off the page either way.
+- **HOPE and the FAFSA:** the second reading did not see the sentence, so the page gives only the state's September 1
+  deadline for fall.
+- **Memphis:** the sheet's file is named for the 2027 cohort, and its text speaks once of "the 2026-2027 academic
+  year". The page calls it Memphis's sheet and gives March 1 without a year.
+- **UT Knoxville's guaranteed admission** superscores, and does not mix ACT and SAT sections. Held.
+- **The class of 2028:** no page prints its days yet. The page shows the class of 2027's days a year on, says so
+  beside the graphic, and tells the reader to check each page in August.
+- Not read again, and not on the page: UT Knoxville's fall 2026 class ("1300-1440" is an ACT conversion), the Aspire
+  Award, Tennessee Promise, the logos.
+
+## The idea (as first written: see the second reading above for what was built)
 
 Tennessee makes every public school junior sit the ACT or the SAT: it is a condition of the regular diploma. So every
 Tennessean already has a score, and the question is "What does the score I already have switch on?". The answer is a
@@ -125,7 +155,7 @@ may be this one or a new one: check before publishing.
   the shorter address above opened.
 - commons.wikimedia.org: search only.
 
-## The scene
+## The scene (as first written: see the second reading above for what was built)
 
 Elkmont, in Great Smoky Mountains National Park, in early June. By day it is the Little River under tulip poplars (the
 state tree), with a mockingbird (the state bird) and purple iris or passion flower (both state flowers) at the edge. By

@@ -1,6 +1,6 @@
 /*
  * A grassy bald in the Great Smoky Mountains in June, when the flame azaleas are out: a mountaintop with no trees
- * on it, the trail worn through the oat grass, and the ridges below going off one behind another, each bluer than
+ * on it, the trail worn through the grass, and the ridges below going off one behind another, each bluer than
  * the last, with the morning mist still lying between them. The visitor walks the trail as they read, past one
  * azalea after another, down to the bald's edge, where the mist clears and Karman's valley stands in its place.
  * By night the ridges are under the stars and the Smokies' own fireflies light together over the grass: a run of

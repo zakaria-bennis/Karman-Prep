@@ -389,3 +389,17 @@
     margin: 0 20px 12px;
   }
 }
+
+/* a heading that stands by itself on the meadow gets the same soft haze behind it as the paragraphs do */
+.ks .st-tennessee h2#st-rules {
+  position: relative;
+}
+.ks .st-tennessee h2#st-rules::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22px -34px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--haze) 92%, transparent);
+  filter: blur(22px);
+}

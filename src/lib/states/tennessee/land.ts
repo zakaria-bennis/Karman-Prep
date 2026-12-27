@@ -70,7 +70,7 @@ export function shrubs(small: boolean): Shrubs {
   return { near: near.sort(order), far: far.sort(order) };
 }
 
-/** Tufts of mountain oat grass: thick beside the trail, thinner farther off, none on the trail itself. */
+/** Tufts of grass: thick beside the trail, thinner farther off, none on the trail itself. */
 export function tufts(small: boolean): Spot[] {
   const next = dice(77);
   const out: Spot[] = [];
