@@ -7,32 +7,18 @@
 // Only pages that are read and change nothing are named: never sign-in, the portals, the sign-up questions, a
 // checkout, a seat or an invitation, where opening the address can itself do something (/portal forgets a kept
 // invitation, for one).
-import { ROUTES } from "./routes";
+import { ROUTES, SITE_PAGES } from "./routes";
 
-/** The addresses fetched ahead: each a reading page, and the pages under the country and state lists. */
+/** The country, guide and state pages: many, so each list is named by its folder. */
+const FAMILIES = [`${ROUTES.satPrep}/`, "/sat-scores/"];
+
+/** The addresses fetched ahead: every page of the site (routes.ts, so a new one is never forgotten) but
+ *  the seat reservation, which holds a seat and leads to a payment. */
 export const READ_AHEAD: readonly string[] = [
-  ROUTES.home,
-  ROUTES.program,
-  ROUTES.private,
-  ROUTES.pricing,
-  ROUTES.guarantee,
-  ROUTES.faq,
-  ROUTES.about,
-  ROUTES.research,
-  ROUTES.contact,
-  ROUTES.schools,
-  ROUTES.tutors,
-  ROUTES.teach,
-  ROUTES.freeTest,
-  ROUTES.collegeScores,
-  ROUTES.satPrep,
-  `${ROUTES.satPrep}/*`,
-  "/sat-scores/*",
-  ROUTES.terms,
-  ROUTES.privacy,
-  ROUTES.refunds,
-  ROUTES.cookies,
-  ROUTES.credits,
+  ...SITE_PAGES.filter(
+    (page) => page !== ROUTES.reserve && !FAMILIES.some((family) => page.startsWith(family))
+  ),
+  ...FAMILIES.map((family) => `${family}*`),
 ];
 
 /** The rules as the browser reads them (a script of type "speculationrules", SitePage.tsx). */

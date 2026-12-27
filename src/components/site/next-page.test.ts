@@ -2,7 +2,7 @@
 // open a portal, start a checkout or use up an invitation.
 import { describe, expect, it } from "vitest";
 import { NEXT_PAGE_RULES, READ_AHEAD } from "./next-page";
-import { ROUTES } from "./routes";
+import { ROUTES, SITE_PAGES } from "./routes";
 
 const NEVER = [
   ROUTES.signIn,
@@ -41,6 +41,10 @@ describe("the page fetched ahead", () => {
       expect(ahead(path), path).toBe(false);
   });
 
+  it("is every other page of the site, so a new one is never forgotten", () => {
+    for (const page of SITE_PAGES) expect(ahead(page), page).toBe(page !== ROUTES.reserve);
+  });
+
   it("is each page a visitor reads, and the country and state pages", () => {
     for (const path of [
       "/",
@@ -64,5 +68,10 @@ describe("the page fetched ahead", () => {
     expect(rules.prefetch).toHaveLength(1);
     expect(rules.prefetch[0].eagerness).toBe("moderate");
     expect(NEXT_PAGE_RULES).not.toContain("<");
+    // one list and one exception: with a clause about "?" as well, Chromium fetched nothing at all
+    const { and } = rules.prefetch[0].where;
+    expect(and).toHaveLength(2);
+    expect(and[0]).toEqual({ href_matches: READ_AHEAD });
+    expect(Object.keys(and[1])).toEqual(["not"]);
   });
 });
