@@ -204,6 +204,32 @@ const COUNTRY_CARDS: Record<string, { rows: readonly Row[]; note: Words }> = {
       vi: "Mức SAT tối thiểu để nộp hồ sơ, theo năm ghi bên cạnh. Điểm sàn, không phải điểm chuẩn",
     },
   },
+  // Each is for an applicant with a U.S. diploma, and counts only beside AP exams: the note says so.
+  "united-kingdom": {
+    rows: [
+      {
+        at: "Cambridge",
+        name: "Sciences and Economics: 750 in Math",
+        as: { en: "Cambridge" },
+        about: { en: "Sciences and Economics" },
+      },
+      {
+        at: "Imperial",
+        name: "With three AP exams",
+        as: { en: "Imperial" },
+        about: { en: "With three AP exams" },
+      },
+      {
+        at: "Edinburgh",
+        name: "650 in Reading and Writing, 620 in Math",
+        as: { en: "Edinburgh" },
+        about: { en: "With two AP exams" },
+      },
+    ],
+    note: {
+      en: "The minimum SAT each one prints for applicants with a U.S. diploma. It counts only beside AP exams",
+    },
+  },
 };
 
 /** One that is hard to get into, one in the middle, one that admits many: a guide's table has all of them. */

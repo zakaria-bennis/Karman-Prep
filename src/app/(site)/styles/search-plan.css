@@ -1,0 +1,289 @@
+/* The test day that misses a visitor's own exams, and every test center by date (components/site/search/
+   ExamPlan.tsx, on the United Kingdom's page). The glass and ink are the search pages' (search.css). Each fit
+   has a mark and a word as well as a color: a tick, an exclamation mark, a cross. */
+.ks .sp {
+  --spx-tight: #8a5300;
+  --spx-clash: #a11d2b;
+}
+.ks[data-mode="dark"] .sp {
+  --spx-tight: #f2c66d;
+  --spx-clash: #ff9da3;
+}
+.ks .sp [data-fit="clear"] {
+  --spx-fit: var(--sp-good);
+}
+.ks .sp [data-fit="tight"] {
+  --spx-fit: var(--spx-tight);
+}
+.ks .sp [data-fit="clash"] {
+  --spx-fit: var(--spx-clash);
+}
+/* the way down to it from the top of the page: its words may take two lines on a phone */
+.ks .sp .spw-other.spx-door {
+  padding-block: 11px;
+  line-height: 1.35;
+  text-align: center;
+}
+.ks :is(.spx, .spx-where) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  padding: 26px 28px;
+}
+.ks :is(.spx, .spx-where) h3 {
+  font-size: clamp(22px, 2vw, 27px);
+  line-height: 1.2;
+}
+.ks .spx .spp-fields {
+  margin: 0;
+}
+.ks .spx :is(button, a):focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* the season: a pin for each SAT, standing on the weeks the exams take */
+.ks .spx-season {
+  /* room for half a date at either end */
+  padding: 8px 28px 0;
+}
+.ks .spx-pins {
+  position: relative;
+  height: 56px;
+}
+.ks .spx-pins span {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  transform: translateX(-50%);
+}
+.ks .spx-pins b {
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ks .spx-pins i,
+.ks .spx-fit i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--spx-fit);
+  color: #fffaf3;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+.ks[data-mode="dark"] :is(.spx-pins, .spx-fit) i {
+  color: #17151c;
+}
+.ks .spx-pins i {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+.ks .spx-track {
+  position: relative;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--sp-tray);
+}
+.ks .spx-exams {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ink) 34%, transparent) 0 6px,
+    color-mix(in srgb, var(--ink) 20%, transparent) 6px 12px
+  );
+}
+.ks .spx-stem {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 0 0 2px 2px;
+  background: var(--spx-fit);
+  transform: translateX(-50%);
+}
+.ks .spx-months {
+  display: grid;
+  margin-top: 6px;
+}
+.ks .spx-months span {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--sp-line);
+  color: var(--sp-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ks .spx-key {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.ks .spx-key[data-free] {
+  font-weight: 550;
+}
+.ks .spx-key i {
+  flex: none;
+  width: 26px;
+  height: 14px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ink) 34%, transparent) 0 6px,
+    color-mix(in srgb, var(--ink) 20%, transparent) 6px 12px
+  );
+}
+
+/* the same three days in words */
+.ks .spx-days li {
+  display: grid;
+  grid-template-columns: 6.2em 11.5em minmax(0, 1fr);
+  gap: 4px 18px;
+  align-items: center;
+  padding: 11px 0;
+  border-top: 1px solid var(--sp-line);
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ks .spx-days b {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 750;
+}
+.ks .spx-fit {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--spx-fit);
+  font-size: 15.5px;
+  font-weight: 750;
+}
+.ks .spx-fit i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font-size: 12.5px;
+}
+
+/* the day to sit, and the way on */
+.ks .spx-pick {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-top: 16px;
+  border-top: 1px solid var(--sp-line);
+}
+.ks .spx-pick p {
+  max-width: 46em;
+  font-size: 17.5px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.ks .spx-pick strong {
+  font-weight: 800;
+}
+.ks .spx-pick .spx-by {
+  color: var(--sp-soft);
+  font-size: 15.5px;
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spx-pick .btn {
+  margin-top: 4px;
+}
+
+/* every center, a column to each test day */
+.ks .spx-where > p {
+  max-width: 52em;
+  font-size: 16.5px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.ks .spx-where table {
+  width: 100%;
+  /* a tick stays near the name it belongs to */
+  max-width: 780px;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ks .spx-where :is(th, td) {
+  padding: 9px 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+}
+.ks .spx-where thead th {
+  color: var(--sp-soft);
+  font-size: 14.5px;
+  vertical-align: bottom;
+}
+.ks .spx-where :is(td, thead th:not(:first-child)) {
+  width: 84px;
+  text-align: center;
+}
+.ks .spx-where tbody tr + tr {
+  border-top: 1px solid var(--sp-line);
+}
+/* the region's own name, over its centers */
+.ks .spx-where tbody tr:first-child th {
+  padding-top: 20px;
+  font-size: 17.5px;
+  font-weight: 800;
+}
+.ks .spx-where td span {
+  color: var(--sp-soft);
+  font-weight: 800;
+}
+.ks .spx-where td span[aria-label="Listed"] {
+  color: var(--sp-good);
+  font-size: 18px;
+}
+/* the day the plan above picked */
+.ks .spx-where [data-on] {
+  background: var(--sp-you);
+}
+.ks .spx-where thead [data-on] {
+  border-radius: 9px 9px 0 0;
+  color: var(--ink);
+}
+@media (max-width: 600px) {
+  .ks :is(.spx, .spx-where) {
+    padding: 20px;
+  }
+  .ks .spx-season {
+    padding-inline: 22px;
+  }
+  .ks .spx-days li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ks .spx-days li > :last-child {
+    grid-column: 1 / -1;
+  }
+  .ks .spx-where :is(td, thead th:not(:first-child)) {
+    width: 50px;
+  }
+  .ks .spx-where :is(th, td) {
+    font-size: 15.5px;
+  }
+  .ks .spx-where thead th {
+    font-size: 13.5px;
+  }
+}
+/* come to from the top of the page: its heading clears the menu that stays there */
+.ks #spw-plan {
+  scroll-margin-top: 120px;
+}

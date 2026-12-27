@@ -49,7 +49,11 @@ export function useScore() {
 }
 
 /** Counts the press and hands the score and the goal to the plan-finder. A score nobody typed is not one. */
-const carry = (at: string, { own, score }: ReturnType<typeof useScore>, goal: number | null) => {
+export const carry = (
+  at: string,
+  { own, score }: ReturnType<typeof useScore>,
+  goal: number | null
+) => {
   track("form_step", { form: "search_page", step: at, kind: "next" });
   handOver({ score: own ? score : null, goal });
 };
