@@ -209,9 +209,16 @@ export async function sendWaitingAlerts(now: Date = new Date()): Promise<number>
     if (error) throw new Error(error.message);
     let sent = 0;
     for (const row of data ?? []) {
+      if (!row.external_event_id) continue;
       const text = row.raw_payload as unknown as AlertText;
       try {
-        await sendUntilSent(row.source, row.external_event_id, row.event_type, text, founder());
+        await sendUntilSent(
+          row.source,
+          row.external_event_id,
+          row.event_type ?? "alert",
+          text,
+          founder()
+        );
         sent += 1;
       } catch (e) {
         console.error("[billing] a waiting alert was not sent", e);

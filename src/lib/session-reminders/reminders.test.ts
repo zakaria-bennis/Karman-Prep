@@ -129,8 +129,8 @@ describe("a run", () => {
     });
     expect(await runReminders(d, NOW, ON)).toMatchObject({ sent: 1, failed: 1 });
     // the refused one is given back, for the next hour; the other is kept as sent
-    expect(d.release.mock.calls.map(([r]) => r.userId)).toEqual(["maya"]);
-    expect(d.markSent.mock.calls.map(([r]) => r.userId)).toEqual(["parent"]);
+    expect(vi.mocked(d.release).mock.calls.map(([r]) => r.userId)).toEqual(["maya"]);
+    expect(vi.mocked(d.markSent).mock.calls.map(([r]) => r.userId)).toEqual(["parent"]);
     expect(logged).toHaveLength(2);
     expect(JSON.stringify(logged)).not.toMatch(/maya|Sam/i);
   });
