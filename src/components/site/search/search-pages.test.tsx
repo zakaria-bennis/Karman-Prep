@@ -188,14 +188,14 @@ describe("a country page", () => {
     expect(screen.getByRole("columnheader", { name: /heure d'Alger/ })).toBeInTheDocument();
   });
 
-  // Italy and Vietnam wait for the founder's yes (HELD_PAGES): built and tested, and on no list
+  // Italy, Vietnam and Turkey wait for the founder's yes (HELD_PAGES): built and tested, and on no list
   const built = (slug: string) => BUILT_COUNTRIES.find((c) => c.slug === slug)!;
 
   it("leaves a country that waits for a yes off the list of countries", () => {
     render(<CountryHub />);
     const to = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(to).toContain("/sat-prep/kenya");
-    expect(to.filter((href) => /italy|vietnam/.test(href ?? ""))).toEqual([]);
+    expect(to.filter((href) => /italy|vietnam|turkey/.test(href ?? ""))).toEqual([]);
   });
 
   it("calls a minimum a floor in Italy, in both languages, and switches between them", () => {
@@ -231,6 +231,73 @@ describe("a country page", () => {
     render(<CountrySections country={built("italy")} lang="en" today="2027-02-11" />);
     expect(screen.queryByText(/by February 10, 2027/)).toBeNull();
     expect(screen.getByText(/before noon on June 3, 2027/)).toBeInTheDocument();
+  });
+
+  it("asks whose way in it is in Turkey, and opens that visitor's list of scores", () => {
+    const { container } = render(
+      <CountrySections country={built("turkey")} lang="en" today="2026-12-27" />
+    );
+    const ask = within(
+      screen.getByRole("group", { name: "Which exam opens a Turkish university for you?" })
+    );
+    const lists = () =>
+      within(screen.getByRole("group", { name: "What do you want to study?" }))
+        .getAllByRole("button", { pressed: true })
+        .map((b) => b.textContent);
+    // before an answer, the universities at home, each minimum marked as the international route's
+    expect(lists()).toEqual(["In Turkey"]);
+    expect(screen.getByText(/^Pick the line that describes you/)).toBeVisible();
+    expect(screen.getByText(/^This list is for the international route only/)).toBeVisible();
+    // a Turkish citizen at a high school in Turkey: YKS, and the score is measured against programs abroad
+    fireEvent.click(ask.getByRole("button", { name: "Turkish citizen, high school in Turkey" }));
+    expect(screen.getByText(/^Turkish universities admit you through YKS/)).toBeVisible();
+    expect(screen.getByText(/^Pick the line that describes you/)).not.toBeVisible();
+    expect(lists()).toEqual(["Computing"]);
+    // any list can still be opened by hand, and another answer opens its own
+    fireEvent.click(screen.getByRole("button", { name: "Business" }));
+    expect(lists()).toEqual(["Business"]);
+    fireEvent.click(
+      ask.getByRole("button", { name: "Foreign national, high school outside Turkey" })
+    );
+    expect(lists()).toEqual(["In Turkey"]);
+    expect(
+      screen.getByText(/^You can apply on the international route with an SAT score, in/)
+    ).toBeVisible();
+    // every answer is in the page as it arrives, for a search engine
+    expect(container.querySelectorAll(".spr-says p")).toHaveLength(5);
+    fireEvent.change(screen.getAllByLabelText("Your SAT score")[0], { target: { value: "1050" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Sabancı/ }));
+    expect(screen.getByText("Sabancı: 50 points to go.")).toBeInTheDocument();
+    // a window leaves the page the day after it ends
+    expect(screen.getByText(/from February 1 to July 16, 2027/)).toBeInTheDocument();
+    cleanup();
+    render(<CountrySections country={built("turkey")} lang="en" today="2027-07-17" />);
+    expect(screen.queryByText(/from February 1 to July 16, 2027/)).toBeNull();
+    expect(screen.getByText(/until August 27, 2027, at 4:00 p\.m\. Turkish time/)).toBeVisible();
+  });
+
+  it("writes Turkey's page in Turkish, on Istanbul's clock, with the switch between the two", () => {
+    const { container } = render(
+      <CountrySections country={built("turkey")} lang="tr" today="2026-12-27" />
+    );
+    expect(container.firstElementChild).toHaveAttribute("lang", "tr");
+    const switchTo = within(screen.getByRole("navigation", { name: "Dil" }));
+    expect(switchTo.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      "/sat-prep/turkey"
+    );
+    expect(switchTo.getByRole("link", { name: "Türkçe" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("columnheader", { name: /İstanbul saatiyle/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^6 Mart/ })).toHaveTextContent("20 Şubat, saat 07.59");
+    expect(screen.getByRole("row", { name: /^1 Mayıs/ })).toHaveTextContent("17 Nisan, saat 06.59");
+    fireEvent.click(screen.getByRole("button", { name: "T.C. vatandaşıyım, lisem Türkiye'de" }));
+    expect(screen.getByText(/^Türkiye'deki üniversiteler seni YKS ile/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Bilgisayar" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByText("27 Aralık 2026'da kontrol edildi.")).toBeInTheDocument();
+    expect(screen.getAllByText(/9\.500 dolar/).length).toBeGreaterThan(0);
   });
 
   it("shows Vietnam's deadlines on Hanoi's clock, and no list of money nobody confirmed", () => {

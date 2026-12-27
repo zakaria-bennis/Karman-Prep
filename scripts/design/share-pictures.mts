@@ -40,10 +40,10 @@ const LETTERS: Partial<Record<Lang, string>> = {
   ur: '"Noto Nastaliq Urdu"',
 };
 /** Vietnamese is written in our alphabet with marks our faces lack: set in ours, a word would come out in two
- *  faces, so its whole picture is in the system's (search.css does the same on the page). */
-const WHOLE: Partial<Record<Lang, string>> = {
-  vi: 'Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial',
-};
+ *  faces, so its whole picture is in the system's (search.css does the same on the page). Turkish is the same:
+ *  ğ, ş, ı and İ are not in the part of our faces the site carries. */
+const SYSTEM = 'Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial';
+const WHOLE: Partial<Record<Lang, string>> = { vi: SYSTEM, tr: SYSTEM };
 const CSS = `
 ${font("Young", "young-serif-latin-400-normal.woff2")}
 ${font("Hanken", "hanken-grotesk-latin-wght-normal.woff2")}

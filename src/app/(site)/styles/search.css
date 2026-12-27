@@ -404,10 +404,11 @@
   letter-spacing: 0;
 }
 /* Vietnamese is written in our own alphabet, with marks neither of our faces has (ơ, ư, ệ): set in ours, one
-   word would come out in two faces. So all of it, names and digits too, is in the reader's own face. Italian's
-   accents are in ours, and it needs nothing. */
-.ks .sp:lang(vi),
-.ks .sp :lang(vi) {
+   word would come out in two faces. So all of it, names and digits too, is in the reader's own face. Turkish is
+   the same: ğ, ş, ı and İ are not in the part of our faces the site carries. Italian's accents are in ours, and
+   it needs nothing. */
+.ks .sp:is(:lang(vi), :lang(tr)),
+.ks .sp :is(:lang(vi), :lang(tr)) {
   font-family:
     system-ui,
     -apple-system,
@@ -418,7 +419,7 @@
     sans-serif;
   letter-spacing: 0;
 }
-.ks .sp :is(h1, h2, h3):lang(vi) {
+.ks .sp :is(h1, h2, h3):is(:lang(vi), :lang(tr)) {
   font-weight: 700;
   line-height: 1.24;
 }
@@ -474,6 +475,74 @@
   border-radius: 14px;
   font-size: 16px;
   font-weight: 650;
+}
+/* ---- whose way in is it (Turkey): asked before the score picker, in the same pane and the same buttons ---- */
+.ks .spr {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 26px 28px;
+}
+.ks .spr h2 {
+  max-width: none;
+  font-size: clamp(24px, 2vw, 28px);
+  line-height: 1.2;
+}
+.ks .spr-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ks .spr-choices button {
+  min-height: 60px;
+  padding: 10px 15px;
+  border-radius: 13px;
+  background: var(--sp-tray);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: start;
+  text-wrap: balance;
+}
+.ks .spr-choices button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fffaf3;
+}
+.ks[data-mode="dark"] .spr-choices button[aria-pressed="true"] {
+  color: #17151c;
+}
+.ks .spr-choices button:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.ks .spr-says p {
+  max-width: 62em;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.ks .spr-source {
+  padding-top: 12px;
+  border-top: 1px solid var(--sp-line);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+@media (max-width: 900px) {
+  .ks .spr-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .ks .spr {
+    padding: 20px;
+  }
+  .ks .spr-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .spr-choices button {
+    min-height: 48px;
+  }
 }
 /* ---- the score picker: every bar on one scale, the visitor's score a line down through all of them ---- */
 .ks .spp {
