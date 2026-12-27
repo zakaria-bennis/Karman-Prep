@@ -4,12 +4,20 @@ import "server-only";
  * think never meets a timeout, and read whole at the end. When Claude's own safety check stops a harmless
  * question by mistake (a biology passage, say), Anthropic answers it with an earlier model in the same call.
  */
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import type Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod";
 import type { AiAsk, AiMessage, Tried } from "./ask-json";
 import type { AiHost } from "./host";
 import { claudeTokens } from "./spend";
+
+/** Claude's library is large and most requests never ask Claude, so it is loaded with the first ask. */
+const library = async () => {
+  const [{ default: Client }, { betaZodOutputFormat }] = await Promise.all([
+    import("@anthropic-ai/sdk"),
+    import("@anthropic-ai/sdk/helpers/beta/zod"),
+  ]);
+  return { Client, betaZodOutputFormat };
+};
 
 /** A picture by its address, or one sent along with the words. */
 const sourceOf = (url: string) => {
@@ -37,9 +45,10 @@ export async function askClaude<S extends z.ZodType>(
   signal: AbortSignal,
   call: typeof fetch
 ): Promise<Tried> {
+  const { Client, betaZodOutputFormat } = await library();
   // the form alone: with its reader the library throws at an answer cut short, and its cost would be lost
   const { type, schema } = betaZodOutputFormat(ask.schema);
-  const client = new Anthropic({ apiKey: host.key, maxRetries: 0, fetch: call });
+  const client = new Client({ apiKey: host.key, maxRetries: 0, fetch: call });
   try {
     const reply = await client.beta.messages
       .stream(
@@ -68,12 +77,12 @@ export async function askClaude<S extends z.ZodType>(
       text: reply.content.map((b) => (b.type === "text" ? b.text : "")).join(""),
     };
   } catch (error) {
-    if (error instanceof Anthropic.APIUserAbortError) return { why: "too slow", again: false };
-    if (error instanceof Anthropic.RateLimitError) return { why: "rate limited", again: true };
-    if (error instanceof Anthropic.AuthenticationError)
+    if (error instanceof Client.APIUserAbortError) return { why: "too slow", again: false };
+    if (error instanceof Client.RateLimitError) return { why: "rate limited", again: true };
+    if (error instanceof Client.AuthenticationError)
       return { why: "API key refused", again: false };
-    if (error instanceof Anthropic.APIConnectionError) return { why: "no connection", again: true };
-    if (error instanceof Anthropic.APIError)
+    if (error instanceof Client.APIConnectionError) return { why: "no connection", again: true };
+    if (error instanceof Client.APIError)
       return { why: `status ${error.status}`, again: (error.status ?? 500) >= 500 };
     // whatever the library says of the answer may quote it, so only its kind is told
     return { why: "an answer that could not be read", again: true };
