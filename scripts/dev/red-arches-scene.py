@@ -11,8 +11,8 @@ survey sees the underside of one. public/places/red-arches/CREDITS.md names it a
     python scripts/dev/deserts-photo.py <Pexels 19371344, "Stone Wall on a Desert" by Alfo Medeiros> photo-sandstone
     python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rosendal_park_sunset_puresky
     for l in day night; do python scripts/dev/red-arches-scene.py $l /tmp/arches/red-arches-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_DUSK_SKY=<16k rosendal_park_sunset_puresky.hdr>:-40:2:0.11:1,1,1 \
-        python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.62 1.0 0.6
+    PLACE_CALM=0.85:1:0.85:1.1 PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_DUSK_SKY=<16k rosendal_park_sunset_puresky.hdr>:-40:2:0.17:1.04,0.98,1.0 \
+        python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.62 1.35 0.25
 """
 import importlib
 import os
