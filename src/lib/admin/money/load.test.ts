@@ -20,7 +20,8 @@ function client() {
     from(table: string) {
       const chain: Record<string, unknown> = {};
       let keep: (row: Row) => boolean = () => true;
-      for (const k of ["select", "is", "gte", "in", "eq", "order", "limit"]) chain[k] = () => chain;
+      for (const k of ["select", "is", "gte", "in", "eq", "or", "order", "limit"])
+        chain[k] = () => chain;
       const also = (test: (row: Row) => boolean) => {
         const before = keep;
         keep = (row) => before(row) && test(row);
@@ -49,7 +50,9 @@ function client() {
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: client }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: client }));
 
+import { holdsAt, ledger } from "./ledger";
 import { loadRevenueInput, loadRevenueOrNull } from "./load";
+import { cohortPayments } from "./metrics";
 import { takeRevenueSnapshot } from "./snapshot";
 
 beforeEach(() => {
@@ -86,6 +89,67 @@ describe("loadRevenueOrNull", () => {
   });
   it("gives the money when every read works", async () => {
     expect((await loadRevenueOrNull(Date.now()))?.subs).toHaveLength(1500);
+  });
+});
+
+describe("a sale refunded in full", () => {
+  const NOW = Date.parse("2026-11-30T12:00:00Z");
+  const BUYER = "11111111-aaaa-4aaa-8aaa-111111111111";
+  const bought = (over: Record<string, unknown> = {}) => ({
+    id: "g1",
+    user_id: "user_1",
+    plan_id: "private-20",
+    source: "purchase",
+    created_at: "2026-11-02T00:00:00Z",
+    expires_at: null,
+    revoked_at: "2026-11-10T00:01:00Z",
+    ...over,
+  });
+  const back = (amount_cents: number, over: Record<string, unknown> = {}) => ({
+    id: `r${amount_cents}`,
+    user_id: BUYER,
+    amount_cents,
+    issued_at: "2026-11-10T00:00:00Z",
+    reason: null,
+    ...over,
+  });
+  const net = async () => {
+    const input = await loadRevenueInput(NOW);
+    const sales = ledger(input.subs, input.purchases, NOW).reduce((n, c) => n + c.amount, 0);
+    return { sales, net: sales - input.refunds.reduce((n, r) => n + r.amountCents / 100, 0) };
+  };
+  beforeEach(() => {
+    db.tables.subscriptions = [];
+    db.tables.users = [{ id: BUYER, clerk_id: "user_1" }];
+  });
+
+  it("counts once in and once out: the sale stays on its day, at what came back", async () => {
+    db.tables.plan_grants = [bought()];
+    db.tables.refunds = [back(249500)];
+    expect(await net()).toEqual({ sales: 2495, net: 0 });
+    // the student holds nothing any more
+    const input = await loadRevenueInput(NOW);
+    expect(input.purchases.filter((p) => holdsAt(p, NOW))).toEqual([]);
+    expect(input.freeStudents).toBe(1);
+    // a sale made with a promotion code, refunded in two parts
+    db.tables.refunds = [back(100000), back(99600, { issued_at: "2026-11-05T00:00:00Z" })];
+    expect((await net()).net).toBe(0);
+  });
+
+  it("a Cohort deposit refunded is the deposit, not the whole price", async () => {
+    db.tables.plan_grants = [bought({ plan_id: "cohort" })];
+    db.tables.refunds = [back(9500, { user_id: null })];
+    expect(await net()).toEqual({ sales: 95, net: 0 });
+    expect(cohortPayments((await loadRevenueInput(NOW)).purchases, NOW).seats).toBe(0);
+  });
+
+  it("a partial refund leaves the sale whole; a paused Cohort is left out, as before", async () => {
+    db.tables.plan_grants = [bought({ revoked_at: null })];
+    db.tables.refunds = [back(100000)];
+    expect(await net()).toEqual({ sales: 2495, net: 1495 });
+    db.tables.plan_grants = [bought({ plan_id: "cohort" })];
+    db.tables.refunds = [];
+    expect(await net()).toEqual({ sales: 0, net: 0 });
   });
 });
 

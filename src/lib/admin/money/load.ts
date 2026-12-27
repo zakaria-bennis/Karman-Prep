@@ -15,6 +15,7 @@ import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ReadFailed, readAll } from "@/lib/db/read-all";
 import { REAL_SIGN_IN, readMadeUp } from "./made-up";
+import { ONE_TIME_PLANS, isOneTimePlan } from "./economics";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
 import type { RawBooking, RawSchool, RevenueInput } from "./metrics";
 
@@ -35,6 +36,7 @@ type GrantRow = {
   source: string;
   created_at: string;
   expires_at: string | null;
+  revoked_at: string | null;
 };
 type RefundRow = {
   user_id: string | null;
@@ -61,6 +63,40 @@ type UserRow = {
 
 const fullName = (u: UserRow | undefined) =>
   u ? [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email : null;
+
+/** Stripe sends a refund's event for up to three days, so a purchase it takes back ends within this. */
+const REFUND_LAG = 4 * DAY;
+
+/**
+ * What a purchase that was taken back had been refunded, in cents; null when no refund took it back. The
+ * refunds table does not name the purchase: a full refund ends it as the refund is recorded
+ * (billing/stripe-events.ts), so it is the refund just before. The student's own refunds since they
+ * bought are added up (a refund can be made in parts), never past the plan's price; a seat reserved on
+ * the site has refunds with no account, and takes the nearest one.
+ */
+export function refundedFor(
+  g: { plan_id: string; created_at: string; revoked_at: string | null },
+  userId: string | null,
+  refunds: readonly RefundRow[]
+): number | null {
+  if (!isOneTimePlan(g.plan_id) || !g.revoked_at) return null;
+  const ended = Date.parse(g.revoked_at);
+  const since = refunds
+    .filter((r) => {
+      const at = Date.parse(r.issued_at);
+      return at >= Date.parse(g.created_at) && at <= ended;
+    })
+    .sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at));
+  const near = (r: RefundRow | undefined) => !!r && ended - Date.parse(r.issued_at) <= REFUND_LAG;
+  const own = since.filter((r) => userId !== null && r.user_id === userId);
+  const nameless = since.filter((r) => r.user_id === null);
+  const cents = near(own[0])
+    ? own.reduce((n, r) => n + r.amount_cents, 0)
+    : near(nameless[0])
+      ? nameless[0].amount_cents
+      : null;
+  return cents === null ? null : Math.min(cents, ONE_TIME_PLANS[g.plan_id].price * 100);
+}
 
 export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   const db = createAdminClient();
@@ -93,8 +129,9 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     readAll<GrantRow>((f, t) =>
       db
         .from("plan_grants")
-        .select("id, user_id, plan_id, source, created_at, expires_at")
-        .is("revoked_at", null)
+        .select("id, user_id, plan_id, source, created_at, expires_at, revoked_at")
+        // one taken back still counts as a sale when it was refunded (refundedCents, below)
+        .or("revoked_at.is.null,source.eq.purchase")
         .order("id")
         .range(f, t)
     ),
@@ -134,7 +171,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
         .order("id")
         .range(f, t)
     ),
-    readAll<{ clerk_id: string }>((f, t) =>
+    readAll<{ id: string; clerk_id: string }>((f, t) =>
       db
         .from("users")
         .select("id, clerk_id")
@@ -148,7 +185,8 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
   if (snapsRes.error) throw new ReadFailed(snapsRes.error.message);
 
   const subRows = allSubs.filter((s) => !isMadeUp(s.user_id));
-  const grants = allGrants.filter((g) => !isMadeUp(g.user_id));
+  const realGrants = allGrants.filter((g) => !isMadeUp(g.user_id));
+  const grants = realGrants.filter((g) => !g.revoked_at);
   const refundRows = allRefunds.filter((r) => !isMadeUp(r.user_id));
   const bookingRows = allBookings.filter((b) => !isMadeUp(b.student_id) && !isMadeUp(b.tutor_id));
 
@@ -181,15 +219,22 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     email: byClerk.get(s.user_id)?.email ?? null,
   }));
 
-  const purchases: RawPurchase[] = grants
+  const idOf = new Map(students.map((s) => [s.clerk_id, s.id]));
+  const purchases: RawPurchase[] = realGrants
     .filter((g) => g.source === "purchase")
-    .map((g) => ({
-      userId: g.user_id,
-      planId: g.plan_id,
-      createdAt: g.created_at,
-      expiresAt: g.expires_at,
-      payment: null,
-    }));
+    .flatMap((g) => {
+      const sale = {
+        userId: g.user_id,
+        planId: g.plan_id,
+        createdAt: g.created_at,
+        expiresAt: g.revoked_at ?? g.expires_at,
+        payment: null,
+      };
+      if (!g.revoked_at) return [sale];
+      // taken back with no refund near: a Cohort paused for a failed installment, not a refunded sale
+      const refundedCents = refundedFor(g, idOf.get(g.user_id) ?? null, refundRows);
+      return refundedCents === null ? [] : [{ ...sale, refundedCents }];
+    });
 
   const refunds: RawRefund[] = refundRows.map((r) => ({
     amountCents: r.amount_cents ?? 0,

@@ -330,9 +330,14 @@ export const POST = withWebhookInstrumentation(
           const userId = chargeMetadataSchema.safeParse(charge.metadata).data?.userId ?? null;
           const subscriptionId = (charge as unknown as { subscription?: string }).subscription;
 
-          // A charge can carry multiple refunds; iterate just in case.
-          const refundsList = (charge.refunds?.data ?? []) as Stripe.Refund[];
+          // Asked of Stripe: a charge no longer carries its refunds (Stripe API 2022-11-15). There can
+          // be several, and one that failed or was called off sent no money back.
+          const { data: refundsList } = await stripe.refunds.list({
+            charge: charge.id,
+            limit: 100,
+          });
           for (const r of refundsList) {
+            if (r.status === "failed" || r.status === "canceled") continue;
             // Resolve the parent subscription in our DB (if any).
             let subDbId: string | null = null;
             if (subscriptionId) {
