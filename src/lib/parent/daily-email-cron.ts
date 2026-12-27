@@ -73,6 +73,7 @@ export async function loadLinks(): Promise<DailyEmailLink[]> {
           // "Your student" whole, never its first word
           firstName: student.first_name || student.last_name || name,
           name,
+          timeZone: student.time_zone,
         },
       },
     ];
