@@ -14,6 +14,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { Compass } from "./Compass";
 import { usePlay } from "./usePlay";
 import { PageBar } from "@/components/portal-kit/PageBar";
+import { hasEarlierPage } from "@/lib/navigation/earlier-page";
 import s from "./strategy.module.css";
 
 export function StrategyStart({ skillId }: { skillId: string }) {
@@ -52,8 +53,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
     return () => ctx.revert();
   }, [quiz]);
 
-  const back = () =>
-    window.history.length > 1 ? router.back() : router.push("/dashboard/student");
+  const back = () => (hasEarlierPage() ? router.back() : router.push("/dashboard/student"));
   return (
     <div className={s.page} ref={page} data-flow-stage="">
       <QuizWorld />

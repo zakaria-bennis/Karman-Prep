@@ -10,6 +10,7 @@ import ui from "../../_portal/admin.module.css";
 import rv from "../review/review.module.css";
 import { Toast, useAction } from "../../_portal/client";
 import { flagQuestion, resolveFlag } from "../actions";
+import { hasEarlierPage } from "@/lib/navigation/earlier-page";
 
 export default function QuestionPreview({
   question,
@@ -58,7 +59,7 @@ export default function QuestionPreview({
             },
           })
         }
-        onExit={() => (window.history.length > 1 ? router.back() : router.push("/admin/bank"))}
+        onExit={() => (hasEarlierPage() ? router.back() : router.push("/admin/bank"))}
         onFinish={() => {}}
       />
       <aside className={rv.card} aria-label="About this question" style={{ cursor: "default" }}>

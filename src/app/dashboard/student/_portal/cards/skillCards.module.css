@@ -5,7 +5,8 @@
   --soft: rgb(244 241 234 / 0.82);
   /* a choice not taken, beside the one that is */
   --other: rgb(244 241 234 / 0.68);
-  --side: clamp(16px, 4vw, 56px);
+  /* the top bar stands where every portal page has it (shell.module.css, .crumbs) */
+  --side: 12px;
   --ink: #f6f3ec;
   --lens-edge: rgb(255 255 255 / 0.34);
   /* the top bar's glass (portal-kit/PageBar.tsx): dark in either mode, as the veil is */
@@ -53,7 +54,7 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 2px 12px;
-  padding: calc(env(safe-area-inset-top) + 10px) var(--side) 0;
+  padding: max(16px, env(safe-area-inset-top)) var(--side) 0;
   pointer-events: none;
 }
 
@@ -320,19 +321,20 @@
 
 @media (min-width: 960px) {
   .cards {
+    --side: clamp(16px, 4vw, 56px);
     /* clear of the rail */
     left: 0;
     grid-template-columns: 270px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     column-gap: 20px;
-    padding: 0 var(--side) 28px calc(84px + 32px);
+    padding: 0 var(--side) 28px calc(84px + 16px);
   }
 
   .top {
     display: flex;
     grid-column: 1 / -1;
     gap: 26px;
-    padding: 24px 0 0;
+    padding: 16px 0 0;
   }
 
   .sections {
@@ -409,12 +411,12 @@
   }
 
   .cards[data-view="2D"]:not([data-close]) .top {
-    padding: 24px var(--side) 0 32px;
+    padding: 16px var(--side) 0 16px;
   }
 
   .sheet {
     grid-column: 1 / -1;
-    padding: 26px var(--side) 48px 32px;
+    padding: 26px var(--side) 48px 16px;
   }
 
   .set h3 {
