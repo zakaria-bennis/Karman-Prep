@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { buildBook } from "./book";
 import { buildConstellations } from "./constellations";
 import { buildObservatory } from "./observatory";
+import { seamCut } from "./seamCut";
 import type { Hero, Side, Stage } from "./stage";
 import { valleyScene } from "./valleyScene";
 import { SEAM } from "./splitSkyShaders";
@@ -28,6 +29,19 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
   const normal = new THREE.Vector2(1, 0);
   const state = { s: 0, range: 1 };
   const reading = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  // The seam's two cuts are set first in every picture, before the book and the observatory copy them for their own
+  // shaders (set last, those copies ran one picture behind the seam's light while it moved). Each is the seam as the
+  // camera sees it, at any depth (seamCut.ts).
+  const cutTo = (plane: THREE.Plane, side: 1 | -1) => {
+    const cut = seamCut([normal.x, normal.y], state.s, stage.camera.position.z, side);
+    plane.normal.set(...cut.normal);
+    plane.constant = cut.constant;
+  };
+  stage.onFrame(() => {
+    cutTo(reading, -1);
+    cutTo(night, 1);
+  });
 
   const shared = {
     uTime: { value: 0 },
@@ -72,7 +86,6 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
       .to(shared.uFade, { value: 1, duration: 0.45, ease: "power1.out" }, 0.35);
   const book = buildBook(stage, reading);
   stage.stations[0].add(book.root);
-  const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   const observatory = buildObservatory(stage, night);
   stage.stations[1].add(observatory.root);
 
@@ -170,10 +183,6 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     }
     shared.uTime.value = t;
     shared.uS.value = state.s;
-    reading.normal.set(-normal.x, -normal.y, 0);
-    reading.constant = state.s;
-    night.normal.set(normal.x, normal.y, 0);
-    night.constant = -state.s;
   });
 
   let dragging = false;

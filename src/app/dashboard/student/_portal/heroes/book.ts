@@ -384,7 +384,7 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       bend(leaf, stir);
       leaf.over.value = light.uTurned.value[i] = leaf.p;
     });
-    light.uClip.value.set(clip.normal.x, clip.normal.y, 0, clip.constant);
+    light.uClip.value.set(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant);
     aura.material.opacity = 0.09 + Math.sin(t * 1.4) * 0.03 + (rush.v - 1) * 0.06;
     // the ribbon: pinned at the top, swinging more the lower it hangs
     const rp = ribbonGeo.attributes.position;
