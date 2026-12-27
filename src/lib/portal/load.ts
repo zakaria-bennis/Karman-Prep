@@ -8,6 +8,7 @@ import { placementPending } from "./placement-pending";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
+import { showsCalendar } from "@/lib/student/plan-gate";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { DAILY_TENS_MOST, daysOfDailyTens, doneToday } from "@/lib/student/daily-ten";
@@ -41,7 +42,7 @@ import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { keptDaysOf } from "@/lib/student/kept-days";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
-import { loadHomework, sessionsOf, workshopOf } from "./homework";
+import { homeworkOf, homeworkReads, sessionsOf, workshopOf } from "./homework";
 import { loadPlanAnswers, type QuizRow } from "@/lib/study-plan/answers";
 import { loadStudyPlan, planSince } from "@/lib/study-plan/store";
 import { lessonProgressOf } from "@/lib/lessons/progress";
@@ -131,6 +132,9 @@ function startAccountReads(
     planId,
     limited,
     usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
+    calendar: showsCalendar(account.plan)
+      ? loadCalendar({ clerkId, ...account }, nowMs).catch(() => null)
+      : null,
     // Pro and Free have their own study plan
     planAnswers: hasStudyPlan(planId)
       ? quiet(
@@ -353,9 +357,9 @@ export async function loadPortalData(
   const settingsRead = studentSettings(ctx.clerkId);
   if (want === "now") early.sittings();
   // what needs more of the context starts now, alongside the reads above
-  const calendarRead = ctx.showCalendar
-    ? loadCalendar(ctx, nowMs).catch(() => null)
-    : Promise.resolve(null);
+  const calendarRead = Promise.resolve(ctx.showCalendar ? byAccount.calendar : null);
+  // what a teacher or tutor set; a Practice-menu student without one may still have it (below)
+  const taughtWork = plan !== "practice" || ctx.hasTutor ? homeworkReads(db, ctx, nowMs) : null;
   // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar
   const ownSessionsRead =
     plan === "practice"
@@ -566,7 +570,9 @@ export async function loadPortalData(
               nowMs
             )
           : null
-        : loadHomework(db, ctx, calendar, done, student.days, nowMs),
+        : (taughtWork ?? homeworkReads(db, ctx, nowMs)).then((reads) =>
+            homeworkOf(reads, calendar, done, student.days, nowMs)
+          ),
       scheduleRead,
       early.rewards,
       early.generatedAdmin,

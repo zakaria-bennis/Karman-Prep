@@ -101,7 +101,10 @@ async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   };
 }
 
-export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Promise<CalendarData> {
+export async function loadCalendar(
+  ctx: Pick<StudentContext, "clerkId" | "userId" | "plan">,
+  nowMs = Date.now()
+): Promise<CalendarData> {
   const db = createAdminClient();
   // live_events and live_event_rsvps are newer than the generated database types, so they are read
   // through an untyped client.

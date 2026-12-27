@@ -182,7 +182,7 @@ function once(name: string, ids: readonly string[], read: () => Promise<Row[]>):
 
 /**
  * Every piece of homework for one student. `withResults: false` skips the practice history
- * (results and pace), for the tab badge.
+ * (results and pace) and who set it, for the tab badge.
  */
 export async function loadStudentHomework(
   ids: { userId: string; clerkId: string },
@@ -295,7 +295,7 @@ export async function loadStudentHomework(
   }
   const completed = [...sessions.values()].filter((s) => s.completedAt);
 
-  // Names of whoever assigned work.
+  // Names of whoever assigned work; the tab badge only counts it.
   const userIds = new Set<string>();
   for (const r of tutorRows)
     if (str(r.assigned_by_user_id)) userIds.add(r.assigned_by_user_id as string);
@@ -306,7 +306,7 @@ export async function loadStudentHomework(
     if (str(r.educator_clerk_id)) clerkIds.add(r.educator_clerk_id as string);
   for (const r of trialRows) if (str(r.created_by)) clerkIds.add(r.created_by as string);
   const [byId, byClerk] = await Promise.all([
-    once("names", [...userIds], () =>
+    once("names", withResults ? [...userIds] : [], () =>
       rows(
         client
           .from("users")
@@ -314,7 +314,7 @@ export async function loadStudentHomework(
           .in("id", [...userIds])
       )
     ),
-    once("names by clerk id", [...clerkIds], () =>
+    once("names by clerk id", withResults ? [...clerkIds] : [], () =>
       rows(
         client
           .from("users")

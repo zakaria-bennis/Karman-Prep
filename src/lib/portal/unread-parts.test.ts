@@ -16,7 +16,7 @@ vi.mock("./review-sets", () => ({ studentSets: async () => [] }));
 
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
-import { loadHomework } from "./homework";
+import { homeworkReads } from "./homework";
 import type { StudentContext } from "@/lib/student/context";
 
 /** A database where every read answers with an error (the network or the server is down). */
@@ -87,17 +87,16 @@ describe("the Homework read", () => {
     hasTutor: true,
     plan: { id: "private" },
   } as unknown as StudentContext;
-  const done = { dailyDone: false, challengeDone: false };
 
   it("says it failed when the tutor's work could not be read, rather than Nothing due", async () => {
     work.fail = true;
-    const h = await loadHomework(empty(), ctx, null, done, 3, Date.now());
+    const h = await homeworkReads(empty(), ctx, Date.now());
     expect(h.failed).toBe(true);
-    expect(h.work).toEqual([]);
+    expect(h.items).toEqual([]);
   });
 
   it("does not, when there is simply no work", async () => {
     work.fail = false;
-    expect((await loadHomework(empty(), ctx, null, done, 3, Date.now())).failed).toBe(false);
+    expect((await homeworkReads(empty(), ctx, Date.now())).failed).toBe(false);
   });
 });
