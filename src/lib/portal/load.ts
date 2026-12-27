@@ -591,13 +591,14 @@ export async function loadPortalData(
   const later: Promise<SittingsRead> | undefined =
     want !== "later"
       ? undefined
-      : early.sittings().then(
-          (draw) => ({ sittings: draw(dayOf), failed: draw.failed }),
-          (e: unknown) => {
+      : early
+          .sittings()
+          .then((draw) => ({ sittings: draw(dayOf), failed: draw.failed }))
+          // drawing them can fail as well as reading them
+          .catch((e: unknown) => {
             console.error("[portal] the sittings could not be read:", e);
             return { sittings: [], failed: true };
-          }
-        );
+          });
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.events ?? [])
     // workshops, and the office hours those plans may drop in on
