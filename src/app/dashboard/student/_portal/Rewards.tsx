@@ -466,6 +466,7 @@ export default function Rewards({
                         <button
                           type="button"
                           className={styles.price}
+                          data-now
                           disabled={(mine > 0 && !!pass.next) || coins < pass.price}
                           aria-label={`Buy ${pass.name} for ${pass.price} coins`}
                           onClick={() => buy(pass)}

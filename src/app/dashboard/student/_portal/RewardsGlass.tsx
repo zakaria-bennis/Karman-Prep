@@ -85,6 +85,7 @@ export default function RewardsGlass({
                 type="button"
                 className={styles.tint}
                 aria-pressed={mine ? isOn : undefined}
+                data-now={!mine || undefined}
                 aria-label={
                   mine
                     ? `${t.name} glass${isOn ? ", on" : ""}`
