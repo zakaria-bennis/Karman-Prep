@@ -130,6 +130,23 @@ export async function openActivity(
   }
 }
 
+/** Try again on a time trial that failed on screen (its submit did not get through): the same round as
+ *  the server has it, finished when the submit had arrived after all, never a new one in its place. Its
+ *  clock keeps its first start, also when the server never heard of it (PlayLayer beginOnServer). */
+export async function reopenTrial(
+  played: Extract<Opened, { kind: "run" }>,
+  request: PlayRequest
+): Opening {
+  const r = await actionResumeRun({ runId: played.view.id });
+  if (!r.ok) return r.gone ? openActivity(request) : { error: r.error, limit: r.limit };
+  let view: RunView = r.value;
+  if (view.trial?.waiting) {
+    const { waiting: _, ...trial } = view.trial;
+    view = { ...view, trial, startedAt: played.view.startedAt };
+  }
+  return { kind: "run", view, seed: played.seed, chances: 0, offset: clockOffset(view) };
+}
+
 /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question:
  *  a run as the server has it (a finished one shows its ending, once), today's challenge as it
  *  stands, a local play from its kept answers. Only a run that is not this student's (or not there)

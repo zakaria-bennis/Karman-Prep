@@ -126,7 +126,7 @@ function subjectOfScope(scope: TrialScope): "math" | "reading" {
 }
 
 /** Starts the scope's next round, resumes the open one while its time lasts, or sets an expired,
- *  unsubmitted one aside and starts the next (abandonStaleTrial). */
+ *  one with no answer aside and starts the next (abandonStaleTrial). */
 export async function startTrial(
   clerkId: string,
   scope: TrialScope,

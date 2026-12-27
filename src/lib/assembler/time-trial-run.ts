@@ -43,7 +43,7 @@ import {
   loadResponses,
 } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
-import { openView } from "./run-picks";
+import { answersKept, openView } from "./run-picks";
 import { buildView, sectionQuestionIds } from "./run-view";
 
 export const trialSectionSchema = z.enum(["reading", "math"]);
@@ -189,10 +189,11 @@ export async function beginTrial(clerkId: string, runId: string): Promise<{ star
   return { startedAt };
 }
 
-/** An open round whose time is up with nothing submitted (Exit does not submit; a tab can come
- *  back days later) is set aside as abandoned when the student presses Start: never scored, never
- *  counted toward the next round's pace, and a new round starts. A round with answers saved is
- *  left to finish as usual. Returns the questions of a round it set aside, or null. */
+/** An open round whose time is up with nothing answered (left open; a tab can come back days later)
+ *  is set aside as abandoned when the student presses Start: never scored, never counted toward the
+ *  next round's pace, and a new round starts. A round with answers, graded or kept as they were given
+ *  (quiz_run_picks), is reopened instead: its time is up, so it submits itself at once with them.
+ *  Returns the questions of a round it set aside, or null. */
 export async function abandonStaleTrial(
   run: RunRecord,
   responses: readonly RunResponse[],
@@ -206,13 +207,13 @@ export async function abandonStaleTrial(
     await abandonOpenRun(run);
     return new Set();
   }
-  if (!trialTimeIsUp(run, now)) return null;
+  if (!trialTimeIsUp(run, now) || (await answersKept(run.id))) return null;
   await abandonOpenRun(run);
   return new Set(run.form.sections.flatMap((s) => s.questionIds));
 }
 
 /** Starts the section's next round, resumes the open one while its time lasts, or sets an
- *  expired, unsubmitted one aside and starts the next. */
+ *  expired one with no answer aside and starts the next. */
 export async function startTimeTrial(
   clerkId: string,
   rawSection: string,

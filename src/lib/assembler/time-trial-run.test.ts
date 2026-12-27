@@ -28,6 +28,9 @@ const m = vi.hoisted(() => ({
   inserts: [] as { table: string; row: Record<string, unknown> }[],
   updates: [] as { table: string; row: Record<string, unknown> }[],
   assigned: [] as { id: string }[],
+  /** Answers kept as they were given (quiz_run_picks), and a read of them that fails. */
+  picks: [] as { question_id: string; answer: string | null; answered_at: string }[],
+  picksError: null as null | { message: string },
 }));
 
 vi.mock("./run-store", () => ({
@@ -69,10 +72,11 @@ vi.mock("@/lib/supabase/server", () => ({
         lte: () => chain,
         order: () => chain,
         limit: () =>
-          Promise.resolve({
-            data: table === "quiz_run_responses" ? m.runAnswers : m.assigned,
-            error: null,
-          }),
+          Promise.resolve(
+            table === "quiz_run_picks"
+              ? { data: m.picks, error: m.picksError }
+              : { data: table === "quiz_run_responses" ? m.runAnswers : m.assigned, error: null }
+          ),
         insert: (row: Record<string, unknown>) => {
           m.inserts.push({ table, row });
           return Promise.resolve({ error: null });
@@ -161,6 +165,8 @@ const answer = (questionId: string, isCorrect: boolean, studentAnswer = "A"): Ru
 });
 
 beforeEach(() => {
+  m.picks = [];
+  m.picksError = null;
   vi.clearAllMocks();
   m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0 };
   m.changeRunResult.mockImplementation(
@@ -285,6 +291,30 @@ describe("startTimeTrial", () => {
     const view = await startTimeTrial("student-1", "reading");
     expect(m.abandonOpenRun).not.toHaveBeenCalled();
     expect(view.id).toBe(late.id);
+  });
+
+  it("reopens a round past its limit with the answers kept as they were given, on its own clock", async () => {
+    // the battery died during the round, or its submit did not get through at the end
+    const late = run({ startedAt: new Date(Date.now() - 3_600_000).toISOString() });
+    m.findOpenRun.mockResolvedValue(late);
+    m.picks = [{ question_id: "q1", answer: "B", answered_at: late.startedAt }];
+    const view = await startTimeTrial("student-1", "reading");
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
+    expect(m.insertRun).not.toHaveBeenCalled();
+    expect(view.id).toBe(late.id);
+    expect(view.picked).toEqual({ q1: { answer: "B", at: late.startedAt } });
+    // no new time: the start is not written again, so its time is still up
+    expect(m.updates).toHaveLength(0);
+    expect(trialTimeIsUp(late)).toBe(true);
+  });
+
+  it("never sets a round aside when its answers could not be read", async () => {
+    m.findOpenRun.mockResolvedValue(
+      run({ startedAt: new Date(Date.now() - 3_600_000).toISOString() })
+    );
+    m.picksError = { message: "down" };
+    await expect(startTimeTrial("student-1", "reading")).rejects.toThrow();
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
   });
 
   it("keeps the per-question pace when the Free plan has fewer questions left", async () => {

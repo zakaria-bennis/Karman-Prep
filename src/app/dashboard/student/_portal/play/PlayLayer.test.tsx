@@ -12,7 +12,12 @@ vi.mock("./useClerkWho", () => ({
   useClerkWho: () => clerk,
   waitsForClerk: (kind: string) => kind === "daily",
 }));
-vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: vi.fn() }));
+const again = vi.hoisted(() => vi.fn());
+vi.mock("./openActivity", () => ({
+  openActivity: open,
+  reopenActivity: vi.fn(),
+  reopenTrial: again,
+}));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/app/learn/play-actions", () => ({
   actionFinishStrategy: vi.fn(),
@@ -63,14 +68,27 @@ vi.mock("./LocalPlay", () => ({
   ),
 }));
 vi.mock("./RunPlay", () => ({
-  RunPlay: ({ view, onFinishing }: { view: unknown; onFinishing(view: unknown): void }) => (
-    <button
-      type="button"
-      data-view={JSON.stringify(view)}
-      onClick={() => onFinishing({ id: "r1" })}
-    >
-      playing run
-    </button>
+  RunPlay: ({
+    view,
+    onFinishing,
+    onError,
+  }: {
+    view: unknown;
+    onFinishing(view: unknown): void;
+    onError(text: string): void;
+  }) => (
+    <>
+      <button
+        type="button"
+        data-view={JSON.stringify(view)}
+        onClick={() => onFinishing({ id: "r1" })}
+      >
+        playing run
+      </button>
+      <button type="button" onClick={() => onError("We could not reach Karman.")}>
+        fail
+      </button>
+    </>
   ),
 }));
 vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
@@ -408,6 +426,24 @@ describe("under its placard", () => {
     open.mockReturnValue(run(view({ trial: { multiplier: 1, bar: 0.7 } })));
     render(<PlayLayer request={trial} onClose={() => {}} />);
     await act(async () => {});
+    expect(shownView().startedAt).toBe("2026-12-22T08:00:00.000Z");
+    expect(begin).not.toHaveBeenCalled();
+  });
+
+  it("a round whose submit failed goes back to the same round, however often it is tried", async () => {
+    const mine = view({ trial: { multiplier: 1, bar: 0.7 } });
+    open.mockReturnValue(run(mine));
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await act(async () => {});
+    await press("fail");
+    again.mockResolvedValueOnce({ error: "We could not reach Karman." });
+    await press("Try again");
+    again.mockReturnValueOnce(run(mine));
+    await press("Try again");
+    expect(again).toHaveBeenCalledTimes(2);
+    expect(again.mock.calls[1][0]).toMatchObject({ view: { id: mine.id } });
+    // never a new round, and its clock is its own
+    expect(open).toHaveBeenCalledOnce();
     expect(shownView().startedAt).toBe("2026-12-22T08:00:00.000Z");
     expect(begin).not.toHaveBeenCalled();
   });

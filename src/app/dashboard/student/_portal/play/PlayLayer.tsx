@@ -44,7 +44,8 @@ import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
-import { openActivity, reopenActivity, type Opened, type Opening } from "./openActivity";
+import { openActivity, reopenActivity, reopenTrial } from "./openActivity";
+import type { Opened, Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
 import { placardOf, PlacardOver } from "./Placard";
 import { RunPlay } from "./RunPlay";
@@ -162,6 +163,8 @@ export function PlayLayer({
   const reopening = useRef(resume ?? null);
   // put back for the next load (it could not be reached): leaving must not let it go
   const keepOnLeave = useRef(false);
+  // the time trial on screen when it failed: Try again goes back to it, never to a new round
+  const failed = useRef<Extract<Opened, { kind: "run" }> | null>(null);
   // the first question of a reopened activity is simply there: nothing settles in
   const still = useRef(!!resume);
 
@@ -205,7 +208,12 @@ export function PlayLayer({
       keepOnLeave.current = true;
       onClose(false);
     };
-    (kept ? reopenActivity(kept) : (early ?? openActivity(request, who.current)))
+    (kept
+      ? reopenActivity(kept)
+      : failed.current
+        ? reopenTrial(failed.current, request)
+        : (early ?? openActivity(request, who.current))
+    )
       .then((r) => {
         if (!live) return;
         speedEnd("quiz_fetch");
@@ -218,6 +226,7 @@ export function PlayLayer({
         reopening.current = null;
         if ("error" in r)
           return setPhase({ at: "error", text: r.error, limit: r.limit, done: r.done });
+        failed.current = null;
         // a run that was already finished (today's Daily 10 done) goes straight to its ending
         if (r.kind === "run" && r.view.completedAt)
           return setPhase({ at: "ended", end: endFromRun(r.view, { wallet }) });
@@ -429,7 +438,10 @@ export function PlayLayer({
           });
         }}
         onExit={close}
-        onError={error}
+        onError={(text, limit) => {
+          if (request.kind === "trial") failed.current = opened;
+          error(text, limit);
+        }}
       />
     );
   } else if (opened?.kind === "challenge")
