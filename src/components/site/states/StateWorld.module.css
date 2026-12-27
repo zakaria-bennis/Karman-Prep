@@ -103,6 +103,22 @@
     background-image: url("/states/texas-night-tall.webp");
   }
 }
+.tennessee::before {
+  background-color: #cfd9e6;
+  background-image: url("/states/tennessee-day.webp");
+}
+:global(.ks[data-mode="dark"]) .tennessee::before {
+  background-color: #0a1024;
+  background-image: url("/states/tennessee-night.webp");
+}
+@media (orientation: portrait) {
+  .tennessee::before {
+    background-image: url("/states/tennessee-day-tall.webp");
+  }
+  :global(.ks[data-mode="dark"]) .tennessee::before {
+    background-image: url("/states/tennessee-night-tall.webp");
+  }
+}
 .canvas {
   position: absolute;
   inset: 0;
