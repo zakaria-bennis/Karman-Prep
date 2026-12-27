@@ -6,11 +6,10 @@
 //
 // Display redaction:
 //   · Students see display_name_override only (never the real
-//     sender). For rejected messages, content is replaced with
-//     rejection_message.
-//   · For 'flagged' messages (hold-until-approval): the sender
-//     still sees their own content; everyone else outside admin
-//     and tutors sees a "pending review" placeholder (null content).
+//     sender).
+//   · A rejected or 'flagged' (hold-until-approval) message is
+//     returned only to its sender, the channel's tutor and admins
+//     (mayKnowOf). The sender sees rejection_message with it.
 //   · Tutors and admins see both display_name_override AND a
 //     real_name field (firstName + lastName).
 //   · Parents see real_name only for messages sent BY their
@@ -29,7 +28,7 @@ import {
   type ChatMessageRow,
 } from "@/lib/supabase/queries/chat";
 import { questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
-import type { SharedQuestion } from "@/lib/chat/shared";
+import { mayKnowOf, type SharedQuestion } from "@/lib/chat/shared";
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 100;
@@ -140,6 +139,10 @@ export async function GET(req: NextRequest) {
   }
 
   const visible = rows.filter((r) => {
+    // A message that was stopped, or is waiting for review, exists only for its sender and for the
+    // tutor and admin who review it. A classmate (or a parent) is not told that a named student
+    // tried to post something, or why it was stopped (found 2026-12-27).
+    if (!mayKnowOf(r, { viewerId: callerUuid, reviews: isTutor || isAdmin })) return false;
     if (isParent && !isAdmin && !isTutor) {
       return parentAllowedSenders.has(r.sender_id);
     }
@@ -175,7 +178,7 @@ export async function GET(req: NextRequest) {
       is_highlighted: r.is_highlighted,
       is_self: isSelf,
       moderation_status: r.moderation_status,
-      rejection_message: isRejected ? r.rejection_message : null,
+      rejection_message: isRejected && (isSelf || isTutor || isAdmin) ? r.rejection_message : null,
       created_at: r.created_at,
       ai_flagged: r.ai_flagged,
       reactions: reactions.get(r.id) ?? { mine: null, counts: {} },
@@ -185,6 +188,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     messages,
-    nextBefore: messages.length === limit ? messages[messages.length - 1].created_at : null,
+    // from the page as read, not as shown: hidden rows must not end the paging early
+    nextBefore: rows.length === limit ? rows[rows.length - 1].created_at : null,
   });
 }

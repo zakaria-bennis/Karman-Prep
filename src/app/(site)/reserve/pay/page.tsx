@@ -10,7 +10,8 @@ import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { allPrograms } from "@/lib/reserve/programs";
 import { seatEndsLine } from "@/lib/reserve/ends-line";
-import { paymentFor, referenceOf } from "@/lib/reserve/service";
+import { reserveBuyer } from "@/lib/reserve/buyer";
+import { buyerOf, paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
 import { seatPaid } from "../actions";
 
@@ -34,6 +35,17 @@ export default async function ReservePayPage({
   const { id = "", s = "" } = await searchParams;
   const pay = await paymentFor(id, s);
   if (!pay) redirect(ROUTES.reserve);
+  // The page shows the family's email and phone, the open payment, and once paid the seat's own link.
+  // The address alone is not the key to those: only the account that made the reservation sees them
+  // (found 2026-12-27). A reservation from before accounts came first has no such account, and opens
+  // as it did.
+  const buyer = buyerOf(pay.seat);
+  if (buyer) {
+    const me = await reserveBuyer().catch(() => null);
+    const here = `/reserve/pay?id=${id}${s ? `&s=${encodeURIComponent(s)}` : ""}`;
+    if (!me) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(here)}`);
+    if (me.clerkId !== buyer) redirect(ROUTES.reserve);
+  }
   if (pay.state === "trouble")
     return <PayTrouble again={`/reserve/pay?id=${id}${s ? `&s=${encodeURIComponent(s)}` : ""}`} />;
   const { seat } = pay;

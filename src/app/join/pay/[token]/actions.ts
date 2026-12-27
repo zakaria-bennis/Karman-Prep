@@ -13,6 +13,7 @@ import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { becomeParent } from "@/lib/parent/account";
 import { askToConnect } from "@/lib/parent/invites";
 import { untypedAdmin } from "@/lib/school/db";
+import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 
 const token = z.string().max(80);
@@ -30,6 +31,9 @@ export async function startPayAction(_was: PayProblem, form: FormData): Promise<
     .object({ token, term: billingTermSchema })
     .safeParse({ token: form.get("token"), term: form.get("term") });
   if (!input.success) return NOT_OPENED;
+  // each press makes a checkout at Stripe, and the page needs no account: one visitor cannot open a
+  // stream of them
+  if (!(await withinLimit("form", await actionIp()))) return NOT_OPENED;
   let url: string;
   try {
     // signed in or not, the parent's own email is filled in only when it is known
@@ -68,6 +72,8 @@ export async function openCardAction(_was: PayProblem, form: FormData): Promise<
     .object({ token, paid: checkoutId })
     .safeParse({ token: form.get("token"), paid: form.get("paid") });
   if (!input.success) return { say: "That didn't open. Try again in a minute." };
+  if (!(await withinLimit("form", await actionIp())))
+    return { say: "That didn't open. Try again in a minute." };
   let url: string | null;
   try {
     url = await payerPortalUrl(input.data.token, input.data.paid);
