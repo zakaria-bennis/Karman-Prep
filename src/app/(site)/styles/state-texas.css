@@ -284,6 +284,9 @@
 }
 
 @media (max-width: 1000px) {
+  .ks .tx-doors .tx-you {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .ks .tx-doors ul {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: 22px;
