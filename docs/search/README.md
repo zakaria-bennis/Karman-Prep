@@ -89,8 +89,8 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
   it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
   (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
 - Nobody who speaks Turkish has read Turkey's page. It was written by one reader, who went over it a second time
-  line by line against the English (12 wording changes, no number or date). No fresh second reader had compared it
-  when this was written: one still has to. Both the writer and that reader are machines.
+  line by line against the English (12 wording changes, no number or date). A fresh second reader then compared
+  it on December 27, 2026 (12 more wording changes, no number or date). Both readers were machines.
 - Italy, Vietnam and Turkey have no admissions guide. Their research holds no money rules, embassy pages or visa
   facts read at the source, and a thin guide was not written.
 - Turkey's page gives minimums only, and only for the international route. Koç's list of minimums still showed its

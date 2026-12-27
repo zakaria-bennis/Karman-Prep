@@ -32,7 +32,7 @@ export const TR: CountryWords = {
   lands: { lebanon: "Lübnan", italy: "İtalya", saudi: "Suudi Arabistan", hongkong: "Hong Kong" },
   programNames: {
     "Information Sciences": "Bilişim Bilimleri",
-    "Computer Science": "Bilgisayar Bilimi",
+    "Computer Science": "Bilgisayar Bilimleri",
     "Computing and Information": "Bilgisayar ve Bilişim",
     "Computing and Data Science": "Bilgisayar ve Veri Bilimi",
     "SAT admission": "SAT ile kabul",
@@ -47,8 +47,8 @@ export const TR: CountryWords = {
     "Daniels Business": "İşletme (Daniels)",
     "Economics and business": "Ekonomi ve işletme",
     "Liberal Arts and Sciences": "Fen ve Edebiyat",
-    "Biological Sciences": "Biyoloji Bilimleri",
-    "Environmental and Biological Sciences": "Çevre ve Biyoloji Bilimleri",
+    "Biological Sciences": "Biyolojik Bilimler",
+    "Environmental and Biological Sciences": "Çevre ve Biyolojik Bilimler",
     Science: "Fen Bilimleri",
     Biology: "Biyoloji",
     Pharmacy: "Eczacılık",
@@ -69,7 +69,7 @@ export const TR: CountryWords = {
       "Aynı sınav tarihinde her bölümden en az 520 gerekir. Matematik ve yapay zekâ programı Math bölümünden 600 ister.",
     kfupm:
       "1350 puan tek bir sınav tarihinden gelmelidir. Ayrıca üniversitenin kendi matematik sınavını geçmen gerekir; 1350 yer garantisi vermez.",
-    ap3: "Bu, AP sınavlarıyla başvuran öğrenciler içindir: bu puan ve 5 ile geçilmiş üç AP. Üniversite bunu beklenen alt sınır olarak tanımlıyor.",
+    ap3: "Bu, AP sınavlarıyla başvuran öğrenciler içindir: bu puan ve 5 alınmış üç AP sınavı. Üniversite bunu beklenen alt sınır olarak tanımlıyor.",
   },
   alsoNow: {
     kfupm: {
@@ -95,13 +95,13 @@ export const TR: CountryWords = {
     n
       ? `Puanın bu ${all} programın ${n} tanesine yetiyor. ${gap ? `Sıradaki ${gap} puan uzakta. ` : ""}Hedefin yapmak için birine dokun.`
       : `En yakını ${gap} puan uzakta. Hedefin yapmak için birine dokun.`,
-  how: "Her çubuk, bir programa kabul edilen öğrencilerin ortadaki yarısını gösterir: dörtte biri bunun altında, dörtte biri üstünde puan almıştır. Üniversiteler yalnızca puan gönderen öğrencileri sayar. Ucu açık bir çubuk, üniversitenin yayımladığı asgari puandan başlar. Neye uygulandığını görmek için çubuğa dokun.",
+  how: "Her çubuk, bir programa kabul edilen öğrencilerin ortadaki yarısını gösterir: dörtte biri bunun altında, dörtte biri üstünde puan almıştır. Üniversiteler yalnızca puan gönderen öğrencileri sayar. Ucu açık bir çubuk, üniversitenin yayımladığı asgari puandan başlar. Neyi kapsadığını görmek için çubuğa dokun.",
   howAid:
     "Bu üniversiteler, hangi ülkeden olursa olsun kabul ettikleri her öğrencinin mali ihtiyacının tamamını karşıladıklarını söylüyor. Her çubuk, puan gönderen öğrencilerin ortadaki yarısını gösterir. İhtiyacını her üniversite kendisi hesaplar ve her birinin kendi son başvuru tarihi vardır. Brown yalnızca başvururken mali destek isteyen öğrencilere destek verir.",
 
   worth: "Puanın ne kadar burs eder?",
   worthText:
-    "Bu iki ABD üniversitesi, bir SAT puanının uluslararası bir öğrenciye ne kadar burs kazandırdığını yayımlıyor. Başvurduğunda kendiliğinden değerlendirilirsin; ek bir form gerekmez.",
+    "Bu iki ABD üniversitesi, bir SAT puanının uluslararası bir öğrenciye ne kadar burs kazandırdığını yayımlıyor. Başvurduğunda otomatik olarak değerlendirilirsin; ek bir form gerekmez.",
   // the amount stays whole and so does "yılda": on a narrow phone the line breaks between the two
   year: (n) => (n ? `yılda ${dollars(n)}` : "Henüz yok"),
   yearShort: dollars,

@@ -91,7 +91,7 @@ export const TURKEY_TR: CountryPage = {
       },
       {
         at: "Koç",
-        name: "İktisat, sosyal bilimler, hemşirelik (2024 listesi)",
+        name: "Ekonomi, sosyal bilimler, hemşirelik (2024 listesi)",
         least: 1200,
         note: KOC_NOTE,
         url: KOC,
@@ -100,7 +100,7 @@ export const TURKEY_TR: CountryPage = {
         at: "Sabancı",
         name: "Tüm programlar",
         least: 1100,
-        note: "Yalnızca yurt dışından öğrenci kabulü için. 1100 puanın, son 2 yıl içinde girilmiş tek bir sınav tarihinden gelmesi gerekir: Sabancı superscore kabul etmez. SAT, listesindeki birçok sınav ve diplomadan biridir. College Board kodu 7100'dür.",
+        note: "Yalnızca yurt dışından öğrenci kabulü için. 1100 puanın, son 2 yıl içindeki tek bir sınav tarihinden gelmesi gerekir: Sabancı superscore kabul etmez. SAT, listesindeki birçok sınav ve diplomadan biridir. College Board kodu 7100'dür.",
         url: SABANCI,
       },
       {
@@ -126,7 +126,7 @@ export const TURKEY_TR: CountryPage = {
       },
       {
         name: "Sabancı Üniversitesi",
-        rule: "Tüm programlar için 1600 üzerinden 1100 istiyor; puan, son 2 yıl içinde girilmiş tek bir sınav tarihinden gelmeli. Farklı tarihlerdeki en iyi bölüm puanlarını birleştiren superscore'u kabul etmiyor. College Board kodu 7100.",
+        rule: "Tüm programlar için 1600 üzerinden 1100 istiyor; puan, son 2 yıl içindeki tek bir sınav tarihinden gelmeli. Farklı tarihlerdeki en iyi bölüm puanlarını birleştiren superscore'u kabul etmiyor. College Board kodu 7100.",
         now: {
           text: "2027-2028 başvurularını 27 Ağustos 2027, Türkiye saatiyle 16.00'ya kadar alıyor. Bundan önceki son SAT 5 Haziran'da.",
           until: "2027-08-27",
@@ -158,12 +158,12 @@ export const TURKEY_TR: CountryPage = {
   money: [
     {
       name: "Sabancı: her uluslararası aday değerlendiriliyor",
-      rule: "Sabancı, başvuru koşullarını sağlayan her uluslararası adayı burs için kendiliğinden değerlendiriyor. Belirli puanların belirli bir burs düzeyini garanti etmediğini, bursların her düzeyde sınırlı olduğunu ve erken başvuranların öncelikli olduğunu söylüyor.",
+      rule: "Sabancı, başvuru koşullarını sağlayan her uluslararası adayı burs için otomatik olarak değerlendiriyor. Belirli puanların belirli bir burs düzeyini garanti etmediğini, bursların her düzeyde sınırlı olduğunu ve erken başvuranların öncelikli olduğunu söylüyor.",
       url: SABANCI_AID,
     },
     {
-      name: "Bilkent: %20'den %100'e öğrenim ücreti bursu",
-      rule: "Bilkent, uluslararası öğrencilere %20'den %100'e, %20'lik basamaklarla beş düzeyde öğrenim ücreti bursu veriyor. Lise notlarına ve ulusal ya da uluslararası sınav puanlarına bakıyor; hiçbir düzey için bir puan yayımlamıyor.",
+      name: "Bilkent: %20'den %100'e kadar öğrenim ücreti bursu",
+      rule: "Bilkent, uluslararası öğrencilere %20'den %100'e kadar, %20'lik basamaklarla beş düzeyde öğrenim ücreti bursu veriyor. Lise notlarına ve ulusal ya da uluslararası sınav puanlarına bakıyor; hiçbir düzey için bir puan yayımlamıyor.",
       url: BILKENT_AID,
     },
   ],
@@ -206,7 +206,7 @@ export const TURKEY_TR: CountryPage = {
         "19 Haziran'daki TYT'den ve 20 Haziran'daki AYT'den iki hafta önce. Bilkent başvuruları 16 Temmuz'da, Sabancı başvuruları 27 Ağustos'ta bitmeden önceki son SAT.",
     },
     best: {
-      text: "12. sınıftaysan ve önünde YKS varsa SAT sınavına martta veya mayısta gir: 5 Haziran, TYT'den iki hafta önce. 11. sınıftaysan 1 Mayıs veya 5 Haziran sana ilk puanını verir; 28 Ağustos'ta yapılması beklenen ağustos sınavı da ABD'deki erken başvuru tarihlerinden önce ikinci bir deneme olur.",
+      text: "12. sınıftaysan ve önünde YKS varsa SAT sınavına martta veya mayısta gir: 5 Haziran, TYT'den iki hafta önce. 11. sınıftaysan 1 Mayıs veya 5 Haziran sana ilk puanını verir; 28 Ağustos'ta yapılması beklenen ağustos sınavı da ABD'deki erken başvuruların son tarihlerinden önce ikinci bir deneme olur.",
       until: "2027-05-01",
     },
     centers:
