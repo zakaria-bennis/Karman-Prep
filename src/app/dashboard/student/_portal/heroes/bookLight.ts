@@ -14,11 +14,11 @@ export const FOLD = 0.04 + T - 0.1;
 export const arch = (u: number) => 0.24 * (1 - Math.exp(-u / 0.07)) - 0.13 * u;
 
 export const LEAVES = 5;
-const VERT = `varying vec2 vUv, vW; varying vec3 vN;
-  void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy;
+const VERT = `varying vec2 vUv; varying vec3 vN, vW;
+  void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz;
     gl_Position = projectionMatrix * viewMatrix * w; }`;
-const CLIP = `uniform vec4 uClip; varying vec2 vUv, vW; varying vec3 vN;
-  void clipped() { if (dot(uClip.xy, vW) + uClip.w < 0.) discard; }`;
+const CLIP = `uniform vec4 uClip; varying vec2 vUv; varying vec3 vN, vW;
+  void clipped() { if (dot(uClip.xyz, vW) + uClip.w < 0.) discard; }`;
 const END = `
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
