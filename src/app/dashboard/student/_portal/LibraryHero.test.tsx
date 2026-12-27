@@ -15,7 +15,7 @@ vi.mock("./heroes/stage", () => ({
     throw new Error("no WebGL here");
   },
 }));
-vi.mock("./heroes/splitSky", () => ({ build: vi.fn() }));
+vi.mock("./heroes/splitSky", () => ({ prepare: vi.fn(), build: vi.fn() }));
 
 const { default: LibraryHero } = await import("./LibraryHero");
 const { PortalDataProvider } = await import("./portalData");
