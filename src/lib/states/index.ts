@@ -9,6 +9,7 @@ const SCENES = {
   "west-virginia": () => import("./west-virginia/scene").then((m) => m.WestVirginiaScene),
   georgia: () => import("./georgia/scene").then((m) => m.GeorgiaScene),
   texas: () => import("./texas/scene").then((m) => m.TexasScene),
+  louisiana: () => import("./louisiana/scene").then((m) => m.LouisianaScene),
 } satisfies Record<
   string,
   () => Promise<{ load(canvas: HTMLCanvasElement, small: boolean, soft: boolean): StateScene }>
