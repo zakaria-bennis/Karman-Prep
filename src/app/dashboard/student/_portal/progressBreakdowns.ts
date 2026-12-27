@@ -67,7 +67,7 @@ export function byMode(questions: number, exams: number, accuracy: number) {
 }
 
 export type Found = { section: Section; domain: string; skill: Skill };
-/** Every one of the 72 skills, with its section and domain. */
+/** Every one of the skills, with its section and domain. */
 export const everySkill: Found[] = SECTIONS.flatMap((section) =>
   SKILLS[section].flatMap((domain) =>
     domain.skills.map((skill) => ({ section, domain: domain.name, skill }))

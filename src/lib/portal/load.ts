@@ -69,13 +69,13 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 
 const NAMES = SECTIONS.flatMap((s) => SKILLS[s].flatMap((d) => d.skills.map((k) => k.name)));
 
-/** Each of the 72 by its name, to its id (saved levels are kept by id). */
+/** Each skill by its name, to its id (saved levels are kept by id). */
 const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
 
 /** Platinum skills on a past day, from the answers up to then (no saved level says when it was
  *  reached); today's count is read from the levels shown (`proficientNow`). */
 const proficientOf = (levels: ReadonlyMap<string, SkillLevel>) =>
-  NAMES.filter((name) => bridgedLevel(name, levels) === TOP_LEVEL).length;
+  SKILLS72.filter((s) => bridgedLevel(s.id, levels) === TOP_LEVEL).length;
 
 /** The runs whose saved result holds a predicted score. */
 const SCORED_KINDS = ["full-test", "diagnostic"];
@@ -261,7 +261,7 @@ export function startPortalReads(
       "run answers"
     ),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
-    // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
+    // the skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
     saved72: quiet(readStored72(clerkId)),
     daily: dailyDays(rows),
     runs: listed(rows.runs.then(finishedRuns), "quizzes"),
@@ -427,7 +427,7 @@ export async function loadPortalData(
     early.examAnswers,
     early.reach,
   ]);
-  // the questions this student can reach behind each of the 72, from the bank's real tags: never a
+  // the questions this student can reach behind each of the skills, from the bank's real tags: never a
   // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
   const tagged = reach
@@ -451,7 +451,7 @@ export async function loadPortalData(
         tried: tried72(ID_OF.get(name) ?? "", saved72, levels),
         atRisk: atRisk72(ID_OF.get(name) ?? "", saved72),
         questions: libraryQuestionCount(tagged, name, () =>
-          bridgedQuestions(name, subSkillQuestionCount)
+          bridgedQuestions(ID_OF.get(name) ?? "", subSkillQuestionCount)
         ),
       },
     ])

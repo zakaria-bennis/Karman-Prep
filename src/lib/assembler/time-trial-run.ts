@@ -72,7 +72,7 @@ const sectionOfSkill = new Map(
 const TRIAL_SAMPLE_PER_SKILL = 8;
 
 /** The student's recent answers outside time trials, by section, for the accuracy baseline; `bySkill`
- *  files the newest of them under the 72 skills too. */
+ *  files the newest of them under the skills too. */
 export async function loadBaselineAnswers(
   clerkId: string,
   bySkill = false
@@ -121,7 +121,7 @@ export async function loadBaselineAnswers(
 
 /** Questions looked up at once. */
 const SKILL_LOOKUP = 150;
-/** The rows' 72 skills. A failed lookup leaves the section's accuracy to judge by. */
+/** The rows' skills. A failed lookup leaves the section's accuracy to judge by. */
 async function filedSkills(
   rows: readonly ({ question_id: string; skill_id: string } & WithQuestionOrigin)[]
 ) {

@@ -31,7 +31,7 @@ const one = (right: boolean, mode: RealSitting["mode"] = "daily"): RealSitting =
     {
       id: "r:1:0",
       questionId: "q",
-      skill: "Circle theorems",
+      skill: "Circles and radians",
       right,
       seconds: 60,
       picked: 0,

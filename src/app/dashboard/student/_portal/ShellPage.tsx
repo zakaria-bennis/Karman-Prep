@@ -18,6 +18,7 @@ import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
 import { StudyPage } from "./StudyPage";
 import type { Study } from "./study";
+import { comeBack } from "./folders/left-open";
 import { Heading } from "./Heading";
 import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
@@ -136,8 +137,15 @@ export const ShellPage = memo(function ShellPage({
               from: inSkill ? skill.domain : domain ? (section ?? "Library") : "Library",
               onBack: () => {
                 dir.current = -1;
-                if (inSkill) setSkill(null);
-                else if (domain) setDomain(null);
+                if (inSkill) {
+                  // opened from the folders: back to them, not to the full library's own list
+                  if (section && skill.inFolders) {
+                    comeBack(section, skill.name);
+                    setSection(null);
+                    setDomain(null);
+                  }
+                  setSkill(null);
+                } else if (domain) setDomain(null);
                 else setSection(null);
               },
             }}

@@ -303,7 +303,7 @@ function angleCore(rng: Rng, format: "mc" | "spr"): { core: Core; figure?: Draft
 
 export const missingAngle: Template = {
   id: "tri.missing-angle",
-  skill: SKILL,
+  skill: "m-lines-and-angles",
   label: "A missing angle: the angle sum, isosceles triangles, exterior angles",
   difficulty: [1, 5],
   formats: ["mc", "spr"],

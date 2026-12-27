@@ -67,7 +67,7 @@ const SLOW_PACE = 1.25;
 export function findingsOf(input: {
   /** Newest first. */
   answers: readonly PlanAnswer[];
-  /** The 72 skills' levels by id. */
+  /** The skills' levels by id. */
   levels: Readonly<Record<string, number>>;
   /** Points each skill's misses cost on the last full-length exam. */
   cost?: Readonly<Record<string, number>>;

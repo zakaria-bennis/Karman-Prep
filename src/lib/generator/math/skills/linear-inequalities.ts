@@ -299,7 +299,7 @@ const optSlip = (text: string, key: string, why: string): Slip => ({ ...opt(text
 
 export const writeInequality: Template = {
   id: "lin-ineq.write",
-  skill: SKILL,
+  skill: "m-inequalities-from-words",
   label: "The inequality that represents a situation",
   difficulty: [1, 3],
   formats: ["mc"],

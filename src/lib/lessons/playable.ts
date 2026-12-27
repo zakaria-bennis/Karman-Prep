@@ -36,10 +36,10 @@ export async function playableFor(id: string): Promise<Playable | null> {
   const skill = skill72(id);
   if (!skill) return null;
   const [lesson, rules, written] = await Promise.all([
-    lessonFor(id),
-    rulesOf(id),
-    PLAY_LOADERS[id]?.().then((m) => m.default) ?? [],
+    lessonFor(skill.id),
+    rulesOf(skill.id),
+    PLAY_LOADERS[skill.id]?.().then((m) => m.default) ?? [],
   ]);
   const parts = [...rules, ...written, ...(lesson ? [ownPart(lesson)] : [])];
-  return parts.length ? { id, name: skill.name, parts, quizSkill: id } : null;
+  return parts.length ? { id: skill.id, name: skill.name, parts, quizSkill: skill.id } : null;
 }

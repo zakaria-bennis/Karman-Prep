@@ -500,7 +500,7 @@
   font-weight: 600;
 }
 
-/* ---- the 72 skills ---- */
+/* ---- the skills ---- */
 .domains {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));

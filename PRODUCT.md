@@ -76,7 +76,7 @@ student's SAT date.
 
 ## Capabilities and Constraints
 
-Live today (wired to data): practice across the portal's 72 skills
+Live today (wired to data): practice across every skill of the portal's list
 (`src/lib/skills/ids72.ts`), with a lesson for each;
 the Daily 10 spaced review; the daily Challenge; endless mode, flashcards and
 Word Line; 20 full-length exams plus the placement exam; the Mistake Log;

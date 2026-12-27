@@ -5,8 +5,12 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-essential-and-extra-details",
-  spot: "A name or describing phrase sits inside the sentence, and the choices differ only in the commas or parentheses around it.",
-  rules: ["Extra: a mark on both sides", "Essential: no marks", "Label before a name: no marks"],
+  spot: "The choices differ only in the commas, dashes or parentheses around a name or a describing phrase, or in the mark after an opening part.",
+  rules: [
+    "Nonessential (extra): the same mark on both sides",
+    "Essential (needed): no marks",
+    "Opening part, comma, main sentence",
+  ],
   figure: {
     kind: "sentence",
     parts: [
@@ -22,10 +26,10 @@ const lesson: Lesson = {
   strategy: {
     name: "Lift it out",
     steps: [
-      "Find the name or phrase that might be extra.",
-      "Lift it out and read what is left.",
-      "Same meaning? It is extra: close it with the mark that opened it.",
-      "It says which one, or it is a label before a name? No marks.",
+      "Find the name or phrase that might be extra, and lift the words out.",
+      "Is a full sentence left, and do you still know who or which one? The words are extra: put the same mark on both sides.",
+      "If one answer is no, the words are needed: no marks.",
+      "Does the sentence open with a part that cannot stand alone? Put one comma where the main sentence begins.",
     ],
   },
   tries: [
@@ -35,14 +39,14 @@ const lesson: Lesson = {
         "Dr. Amir Patel, the school's newest science ______ runs the robotics club on Tuesday afternoons.",
       choices: ["teacher,", "teacher", "teacher;", "teacher:"],
       right: 0,
-      why: '"The school\'s newest science teacher" is extra information about Dr. Patel. A comma opens it, so a matching comma must close it. Leaving the second comma out is the **Lost second comma** trap.',
+      why: '"The school\'s newest science teacher" is extra information about Dr. Patel. A comma opens it, so a matching comma must close it. Leaving the second comma out is the **Half pair** trap.',
       twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
           "The Willow Creek Bridge, the oldest covered bridge in the ______ draws visitors from all over the region each fall.",
         choices: ["county", "county;", "county:", "county,"],
         right: 3,
-        why: '"The oldest covered bridge in the county" is extra information, opened by a comma after the bridge\'s name, so it needs a matching comma to close it. Without it, the sentence runs on, the **Lost second comma** trap.',
+        why: '"The oldest covered bridge in the county" is extra information, opened by a comma after the bridge\'s name, so it needs a matching comma to close it. Leaving the second comma out is the **Half pair** trap.',
       },
     },
     {
@@ -55,7 +59,7 @@ const lesson: Lesson = {
         "student Maya Chen,",
       ],
       right: 1,
-      why: "Student is a label that comes right before the name and works like a title, so no commas go around the name. Putting commas around it is the **Commas around a label** trap.",
+      why: "Lift the name out: Last spring, student won the state science fair. The sentence breaks, so the name is needed and takes no marks. Student is a label with no a, the or my in front, and the label works like a title. Putting commas around the name is the **Commas around a label** trap.",
       twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage: "In 1969, ______ became the first person to walk on the Moon.",
@@ -66,41 +70,63 @@ const lesson: Lesson = {
           "astronaut Neil Armstrong",
         ],
         right: 3,
-        why: "Astronaut is a label that comes right before the name, like a title, so no commas go around the name and none goes before the verb. Commas around the name are the **Commas around a label** trap.",
+        why: "Lift the name out: In 1969, astronaut became the first person to walk on the Moon. The sentence breaks, so the name is needed and takes no marks. Commas around the name are the **Commas around a label** trap. One comma after Armstrong would split the subject from its verb, became.",
+      },
+    },
+    {
+      text: STEM,
+      passage:
+        "Although the trail to the waterfall is steep and ______ hundreds of hikers make the climb every weekend in the summer.",
+      choices: ["rocky;", "rocky.", "rocky, and", "rocky,"],
+      right: 3,
+      why: "Although the trail to the waterfall is steep and rocky cannot stand alone. The main sentence begins at hundreds of hikers, so one comma goes just before those words. A semicolon or a period is the **Cut-off opening** trap. With and, the although part would have no main sentence to lean on.",
+      twin: {
+        text: STEM,
+        passage:
+          "When the power went out during the ______ the students finished the test by the light of the windows.",
+        choices: ["storm,", "storm;", "storm.", "storm, and"],
+        right: 0,
+        why: "When the power went out during the storm cannot stand alone. The main sentence begins at the students finished, so one comma goes just before those words. A semicolon or a period is the **Cut-off opening** trap. With and, the when part would have no main sentence to lean on.",
       },
     },
   ],
   traps: [
     {
       name: "Half pair",
-      text: "An extra part opened with a parenthesis must close with a parenthesis, not a comma. Always look back to see which mark opened it.",
+      text: "One mark opens the extra part, and the matching mark is missing or of another kind. Look back at the mark that opened the extra part, then close with the same one.",
     },
     {
       name: "Commas around a label",
-      text: "Biologist Lena Park studies ants. A title right before a name is part of the name. Biologist, Lena Park, studies ants is wrong.",
+      text: "Biologist Lena Park studies ants. A job title with no a, the or my in front needs the name, so no commas. Biologist, Lena Park, studies ants is wrong.",
     },
     {
-      name: "Lost second comma",
-      text: "The extra part opens with a comma, then runs straight into the verb with no comma to close it. Read to the end of the extra part and close it there.",
+      name: "Cut-off opening",
+      text: "A period or a semicolon after an opening part such as Although the bus was late. The opening part cannot stand alone, so a comma follows.",
     },
   ],
   tip: {
     kind: "reading",
-    title: "Read it without",
+    title: "Read the sentence without",
     steps: [
-      "Put your finger over the part that might be extra.",
-      "Read the sentence without it. If it still makes sense and says the same thing, the part is extra.",
-      "If the sentence breaks, or you can no longer tell which one, the part is essential.",
+      "Put your finger over the words that might be extra, and read the rest.",
+      "Ask two questions. Is the rest a full sentence? Do you still know who or which one?",
+      "Two times yes: the words are extra. One no: the words are needed.",
+      "Before a name, ask whether the label fits only one person. Our town's mayor fits one, so the name is extra. The painter fits many, so the name is needed.",
     ],
   },
   quiz: [
     {
       passage:
-        "Last spring, ______ opened a small bakery on Elm Street. By summer, the line for his cinnamon bread stretched around the block every Saturday morning.",
+        "The island's first ______ sold honey from a wooden cart beside the ferry dock. Some of her hives still stand in the meadow above the harbor.",
       text: STEM,
-      choices: ["chef, Theo Grant,", "chef, Theo Grant", "chef Theo Grant,", "chef Theo Grant"],
-      right: 3,
-      why: "Lift out the name: Last spring, chef opened a small bakery. That breaks, so the name is essential. Chef is a label right before the name, so no marks at all. The pair of commas is the **Commas around a label** trap. The single comma after chef splits the label from the name, and the comma after Grant cuts the subject off from its verb, opened.",
+      choices: [
+        "beekeeper, Greta Lund,",
+        "beekeeper, Greta Lund",
+        "beekeeper Greta Lund,",
+        "beekeeper Greta Lund",
+      ],
+      right: 0,
+      why: "Lift out the name: The island's first beekeeper sold honey. A full sentence is left, and only one person can be the island's first beekeeper, so you still know who. The name is extra and needs a comma on both sides. One comma alone is the **Half pair** trap. No commas would be right for a label that fits many people, such as beekeeper with no words in front.",
       subject: "reading",
     },
     {
@@ -119,21 +145,7 @@ const lesson: Lesson = {
     },
     {
       passage:
-        "The old lighthouse, the tallest building on the island rises sixty feet above the rocks. For a hundred years, ships steered by its beam through the narrow channel at night.",
-      text: "A student wrote the first sentence above. What is wrong with its punctuation?",
-      choices: [
-        "The extra part opens with a comma but never closes, so a comma belongs after island.",
-        "The comma after lighthouse should go, since a subject never takes marks.",
-        "A semicolon belongs after island to show where the extra part ends.",
-        "The part needs no commas at all, because it tells which lighthouse.",
-      ],
-      right: 0,
-      why: "Lift out the tallest building on the island: The old lighthouse rises sixty feet. Same meaning, so the part is extra and needs a comma on both sides. The student made the Lost second comma mistake. Taking out the first comma leaves the extra part with no marks at all. A semicolon would cut the subject off from its verb. The part renames the lighthouse but does not pick it out from others.",
-      subject: "reading",
-    },
-    {
-      passage:
-        "The town fair opened on Friday. <u>Farmer Eli Brooks</u> showed his prize pumpkin. The pumpkin <u>that won first place</u> weighed 900 pounds. His only daughter <u>a high school senior</u> grew it from seed. The judge <u>who weighed it</u> called it the largest she had seen.",
+        "The town fair opened on Friday. <u>Farmer Eli Brooks</u> showed his prize pumpkin. The pumpkin <u>that won first place</u> weighed 900 pounds. His only daughter <u>a high school senior</u> grew it from seed. Of the three judges, the one <u>who weighed it</u> called it the largest she had seen.",
       text: "Which underlined part should have commas around it?",
       choices: [
         "Farmer Eli Brooks",
@@ -151,7 +163,16 @@ const lesson: Lesson = {
       text: STEM,
       choices: ["1782,", "1782)", "1782", "1782),"],
       right: 1,
-      why: "The extra part opened with a parenthesis, so a parenthesis must close it right after 1782. A comma there is the **Half pair** trap: it opens with one mark and closes with another. No mark leaves the parenthesis open forever. A parenthesis plus a comma closes the part but then puts a comma between the subject, building, and its verb, houses.",
+      why: "The extra part opened with a parenthesis, so a parenthesis must close it right after 1782. A comma there is the **Half pair** trap: the extra part would open with one mark and close with another. No mark leaves the parenthesis open forever. A parenthesis plus a comma closes the part but then puts a comma between the subject, building, and its verb, houses.",
+      subject: "reading",
+    },
+    {
+      passage:
+        "When engineers first tested the bridge design in a wind tunnel, using a model built at one-fiftieth of its real ______ they found that strong gusts made the deck twist, so they added steel beams to stiffen it.",
+      text: STEM,
+      choices: ["size,", "size;", "size.", "size, and"],
+      right: 0,
+      why: "The main sentence begins at they found that strong gusts made the deck twist. Everything before those words, from When engineers to its real size, is one long opening part that cannot stand alone, even with the comma before using. One comma ends the opening part. The semicolon and the period are the **Cut-off opening** trap. With and, the when part would have no main sentence to lean on.",
       subject: "reading",
     },
   ],

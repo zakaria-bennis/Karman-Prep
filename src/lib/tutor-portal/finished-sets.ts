@@ -1,4 +1,4 @@
-// Every skill set these students finished, by which homework on one of the 72 skills ticks itself off
+// Every skill set these students finished, by which homework on a skill ticks itself off
 // (homework-done.ts). A page at a time: a read of the first few hundred, in no order, once left a
 // finished set out, and its homework stayed open.
 import type { SupabaseClient } from "@supabase/supabase-js";

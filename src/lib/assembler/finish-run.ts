@@ -1,6 +1,6 @@
 /*
  * Server only. Finishing a run: its levels by the kind's rule, its tokens, streak, predicted scores,
- * and for a portal run its 72-skill levels and coins (plan-play.ts). Worked out first with no
+ * and for a portal run its Library skill levels and coins (plan-play.ts). Worked out first with no
  * writes, then claimed, applied and saved by one request (finish-claim.ts, note d, 2026-12-05).
  */
 import "server-only";
@@ -166,7 +166,7 @@ async function planFinish(
     // unread: no streak now (the ending shows none); its coins wait unpaid (play/server/unpaid-coins.ts)
     if (days) result.streak = streaks([...days, day], day).current;
   }
-  // a portal run (or a Daily 10): the 72 skills' levels, the coins, the endless run's best
+  // a portal run (or a Daily 10): the skills' levels, the coins, the endless run's best
   const played = run.form.play ? await planPlay(run, responses, result) : undefined;
   if (played) result.play = played.play;
   return { result, levels, play: played?.writes ?? null };

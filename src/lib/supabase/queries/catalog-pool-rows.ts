@@ -58,7 +58,7 @@ export function admissionEvidence(raw: unknown): unknown {
 
 /** One row of public.catalog_pool_rows. */
 export type PoolRow = {
-  /** The group asked for (a 72-skill or a catalog skill), or the catalog skill for `onlyIds`. */
+  /** The group asked for (a Library skill or a catalog skill), or the catalog skill for `onlyIds`. */
   group_id: string;
   /** The catalog skill whose tag the key carries. */
   skill_id: string;
@@ -74,7 +74,7 @@ export type PoolRowsQuery = {
   /** The catalog skills a question may be admitted under (subject, domain and topic clusters
    *  come from the catalog here). */
   skills: readonly string[];
-  /** Where the questions come from: a 72-skill's tags or a catalog skill's answer keys. */
+  /** Where the questions come from: a Library skill's tags or a catalog skill's answer keys. */
   groups?: readonly { id: string; kind: "tag72" | "catalog" }[];
   /** Or these questions. */
   onlyIds?: readonly string[];
