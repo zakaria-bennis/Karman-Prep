@@ -31,7 +31,7 @@ function Waits({ of }: { of: Student }) {
 
 function Soon() {
   const soon = useSittingsSoon();
-  return <p>{soon ? `soon ${soon.length}` : "no student"}</p>;
+  return <p>{soon ? `soon ${soon.length}` : soon === null ? "on their way" : "no student"}</p>;
 }
 
 const show = (data: PortalData | null, child: React.ReactNode) =>
@@ -70,13 +70,18 @@ describe("the student's past sittings, which follow the first screen", () => {
     expect(screen.getByText("read none")).toBeTruthy();
   });
 
-  it("a screen with no fallback shows none until they are in, without waiting", async () => {
+  it("a screen with no fallback is told they are on their way, never that there are none", async () => {
     let arrive!: (read: SittingsRead) => void;
     const later = new Promise<SittingsRead>((r) => (arrive = r));
     await act(async () => void show(dataWith(later), <Soon />));
-    expect(screen.getByText("soon 0")).toBeTruthy();
+    expect(screen.getByText("on their way")).toBeTruthy();
     await act(async () => arrive({ sittings: [SITTING], failed: false }));
     expect(screen.getByText("soon 1")).toBeTruthy();
+  });
+
+  it("and stops waiting when they never come (the page was cut off)", async () => {
+    await act(async () => void show(dataWith(Promise.reject(new Error("cut off"))), <Soon />));
+    expect(await screen.findByText("soon 0")).toBeTruthy();
   });
 
   it("and has nothing to say on the design page", async () => {

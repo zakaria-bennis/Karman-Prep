@@ -138,7 +138,11 @@ export function QuestionPicker({
           </header>
           {shown.length === 0 && (
             <p className={styles.none}>
-              {sort === "All" ? "No bookmarked questions yet" : "None here yet"}
+              {soon === null
+                ? "Loading your questions"
+                : sort === "All"
+                  ? "No bookmarked questions yet"
+                  : "None here yet"}
             </p>
           )}
           <ul className={styles.grid}>

@@ -66,9 +66,9 @@ export function useStudentWithSittings(student: Student): Student {
 }
 
 /** The same sittings without waiting, for a screen with no fallback of its own (a skill's page, the
- *  question picker in Messages): none until they are in, then all of them. They arrive with the end of
- *  the page, about when the whole portal used to first show. Undefined on the design page. */
-export function useSittingsSoon(): SittingsRead["sittings"] | undefined {
+ *  question picker in Messages): null until they are in, so the screen says it is loading and never
+ *  "none yet", then all of them. Undefined on the design page. */
+export function useSittingsSoon(): SittingsRead["sittings"] | null | undefined {
   const data = useContext(Ctx);
   const later = data?.sittingsLater;
   const [got, setGot] = useState<{ from: Promise<SittingsRead>; read: SittingsRead } | null>(null);
@@ -79,7 +79,10 @@ export function useSittingsSoon(): SittingsRead["sittings"] | undefined {
       (read) => {
         if (on) setGot({ from: later, read });
       },
-      () => undefined
+      // the page was cut off before they came: none, rather than waiting for good
+      () => {
+        if (on) setGot({ from: later, read: { sittings: [], failed: true } });
+      }
     );
     return () => {
       on = false;
@@ -88,7 +91,7 @@ export function useSittingsSoon(): SittingsRead["sittings"] | undefined {
   if (!data) return undefined;
   if (data.student.sittings) return data.student.sittings;
   if (!later) return undefined;
-  return got?.from === later ? got.read.sittings : [];
+  return got?.from === later ? got.read.sittings : null;
 }
 
 /** Today, from midnight: the signed-in student's day as the server read it for this request (Central),

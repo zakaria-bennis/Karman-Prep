@@ -40,6 +40,7 @@ import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import { stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
+import skeleton from "./tabSkeleton.module.css";
 
 export interface OpenSkill {
   name: string;
@@ -95,6 +96,7 @@ function useSkillFacts(name: string) {
   const soon = useSittingsSoon();
   if (!real)
     return {
+      waiting: false,
       last: LAST,
       lastWhen: LAST_WHEN,
       due: DUE as string | null,
@@ -106,6 +108,7 @@ function useSkillFacts(name: string) {
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
   return {
+    waiting: soon === null,
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
@@ -141,6 +144,7 @@ export default function SkillPage({
   const data = usePortalData();
   const real = data !== null;
   const {
+    waiting,
     last: LAST,
     lastWhen: LAST_WHEN,
     due: DUE,
@@ -250,7 +254,11 @@ export default function SkillPage({
         <div className={styles.facts} data-rise>
           <div className={styles.last}>
             <small>Last set</small>
-            {LAST.length === 0 ? (
+            {waiting ? (
+              <b aria-busy="true">
+                <i className={skeleton.bar} style={{ width: 96, height: 16 }} />
+              </b>
+            ) : LAST.length === 0 ? (
               <b>None yet</b>
             ) : (
               <>
@@ -342,7 +350,15 @@ export default function SkillPage({
             )}
             <b>
               {name}
-              {note && <small>{note}</small>}
+              {note && (
+                <small>
+                  {waiting && icon === "review" ? (
+                    <span className={skeleton.bar} style={{ width: 64, height: 12 }} />
+                  ) : (
+                    note
+                  )}
+                </small>
+              )}
             </b>
             <svg
               className={styles.chev}
