@@ -1,8 +1,8 @@
 // A country page (/sat-prep/<country>, and its other language). 1: a score against real programs, those at
 // home first. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
-// visitor's own school system to the SAT. 5: taking it there: each test day against the national exams,
-// centers, paying, ID. 6: questions, and the free practice test. Facts and words:
-// lib/marketing/search/countries.
+// visitor's own school system to the SAT, or how a score reaches the universities at home. 5: taking it
+// there: each test day against the national exams, centers, paying, ID. 6: questions, and the free practice
+// test. Facts and words: lib/marketing/search/countries.
 import { languagesOf } from "@/lib/marketing/search/countries";
 import { guideAt, guidePath } from "@/lib/marketing/search/guides";
 import type { Country, Lang } from "@/lib/marketing/search/countries/types";
@@ -71,8 +71,13 @@ export default function CountrySections({
           <p>{W.worthText}</p>
         </div>
         <Worth lang={lang} />
-        <h3 className="spw-more">{W.money}</h3>
-        <Rules list={page.money} today={today} />
+        {/* where no official page ties money to a score, the two tables stand alone */}
+        {page.money.length ? (
+          <>
+            <h3 className="spw-more">{W.money}</h3>
+            <Rules list={page.money} today={today} />
+          </>
+        ) : null}
       </Part>
 
       <Part id="spw-school" lang={lang}>
@@ -127,7 +132,7 @@ export default function CountrySections({
             <p>{taking.id}</p>
           </div>
         </div>
-        <p className="sp-source">{W.checked}</p>
+        <p className="sp-source">{page.checked ?? W.checked}</p>
       </Part>
 
       <Part id="spw-questions" lang={lang}>

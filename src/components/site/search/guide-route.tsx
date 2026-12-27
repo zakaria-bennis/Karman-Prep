@@ -8,7 +8,7 @@ import { FOUNDER_PAGE } from "@/components/site/routes";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { centralDay } from "@/lib/dates/test-day";
 import { countryAt } from "@/lib/marketing/search/countries";
-import { isLang } from "@/lib/marketing/search/countries/languages";
+import { isGuideLang, isLang } from "@/lib/marketing/search/countries/languages";
 import { guideAt, guideLanguages, guidePath } from "@/lib/marketing/search/guides";
 import { sharePicture } from "@/lib/marketing/search/share";
 import { FOUNDER_SHOWN } from "@/lib/marketing/tutors";
@@ -31,7 +31,7 @@ export async function guideMeta({ params }: Props, lang: string): Promise<Metada
 
 export async function GuideRoute({ params, lang }: Props & { lang: string }) {
   const { country: slug } = await params;
-  if (!isLang(lang)) notFound();
+  if (!isLang(lang) || !isGuideLang(lang)) notFound();
   const guide = guideAt(slug, lang);
   const country = countryAt(slug);
   if (!guide || !country) notFound();

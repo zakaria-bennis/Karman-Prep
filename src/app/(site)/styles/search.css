@@ -403,6 +403,25 @@
     var(--font-hanken), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
   letter-spacing: 0;
 }
+/* Vietnamese is written in our own alphabet, with marks neither of our faces has (ơ, ư, ệ): set in ours, one
+   word would come out in two faces. So all of it, names and digits too, is in the reader's own face. Italian's
+   accents are in ours, and it needs nothing. */
+.ks .sp:lang(vi),
+.ks .sp :lang(vi) {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+}
+.ks .sp :is(h1, h2, h3):lang(vi) {
+  font-weight: 700;
+  line-height: 1.24;
+}
 .ks .sp :is(h1, h2, h3):is(:lang(bn), :lang(hi), :lang(ar)) {
   font-weight: 700;
   line-height: 1.32;

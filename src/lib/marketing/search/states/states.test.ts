@@ -25,7 +25,8 @@ it("every state is listed, and has its scene's still pictures", () => {
 });
 
 it("a page that waits for a yes is on no list, and its address is not found", () => {
-  for (const at of HELD_PAGES) {
+  // a country that waits is checked in countries/countries.test.ts: its page is drawn from the address
+  for (const at of HELD_PAGES.filter((page) => page.startsWith("/sat-scores/"))) {
     expect(SITE_PAGES as readonly string[]).not.toContain(at);
     expect(PUBLIC_SITEMAP_PATHS as readonly string[]).not.toContain(at);
     expect(llmsText(new Date("2026-12-25"))).not.toContain(at);

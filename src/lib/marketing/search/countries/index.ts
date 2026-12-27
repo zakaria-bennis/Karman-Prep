@@ -1,8 +1,11 @@
 // Every country page, in the order the list of them shows. The addresses the sitemap and the middleware read
-// are in components/site/routes.ts; index.test.ts keeps the two the same.
+// are in components/site/routes.ts; countries.test.ts keeps the two the same.
+import { HELD_PAGES } from "@/components/site/routes";
 import { INDIA, KENYA } from "./india-kenya";
+import { ITALY } from "./italy";
 import { ALGERIA, EGYPT, MOROCCO, TUNISIA } from "./north-africa";
 import { BANGLADESH, PAKISTAN } from "./pakistan-bangladesh";
+import { VIETNAM } from "./vietnam";
 import { finished, OTHER_LANGS } from "./languages";
 import type { Country, Lang, OtherLang } from "./types";
 
@@ -12,7 +15,11 @@ function inEachLanguage(c: Country): Country {
   return other ? { ...c, [other]: finished(other, c[other]) } : c;
 }
 
-export const COUNTRIES: readonly Country[] = [
+export const pathOf = (c: Pick<Country, "slug">, lang: Lang = "en") =>
+  lang === "en" ? `/sat-prep/${c.slug}` : `/sat-prep/${c.slug}/${lang}`;
+
+/** All that are built, the ones that wait for the founder's yes too (HELD_PAGES). */
+export const BUILT_COUNTRIES: readonly Country[] = [
   INDIA,
   PAKISTAN,
   BANGLADESH,
@@ -21,15 +28,25 @@ export const COUNTRIES: readonly Country[] = [
   ALGERIA,
   TUNISIA,
   KENYA,
+  ITALY,
+  VIETNAM,
 ].map(inEachLanguage);
 
-export const countryAt = (slug: string) => COUNTRIES.find((c) => c.slug === slug);
+/** The ones a visitor can open: every list of countries is made from this one. */
+export const COUNTRIES: readonly Country[] = BUILT_COUNTRIES.filter(
+  (c) => !HELD_PAGES.includes(pathOf(c))
+);
+
+/** A held page opens only on the computer it is being built on (`next dev`): never on the live site, and never
+ *  in a preview of it. */
+export const showsHeld = () => process.env.NODE_ENV === "development";
+
+/** The country at an address. One that waits for a yes is not found, except in development. */
+export const countryAt = (slug: string) =>
+  (showsHeld() ? BUILT_COUNTRIES : COUNTRIES).find((c) => c.slug === slug);
 
 /** The one other language a country's page is written in, if there is one. */
 export const otherLangOf = (c: Country): OtherLang | undefined => OTHER_LANGS.find((l) => c[l]);
-
-export const pathOf = (c: Pick<Country, "slug">, lang: Lang = "en") =>
-  lang === "en" ? `/sat-prep/${c.slug}` : `/sat-prep/${c.slug}/${lang}`;
 
 /** Each language a page is written in, for the switch and the search engines (hreflang). Only versions of one
  *  page point at each other: Kenya's page is not another version of Egypt's. */

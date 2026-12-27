@@ -4,8 +4,8 @@
 // picture's file name: change one and share.test.ts asks for the pictures to be drawn again, under a new
 // address, so the apps that keep a copy of a link's picture fetch the new one.
 import { SHARE_PICTURE, type SharePicture } from "@/components/site/meta";
-import { countryAt } from "./countries";
-import type { Lang } from "./countries/languages";
+import { BUILT_COUNTRIES } from "./countries";
+import { isGuideLang, type GuideLang, type Lang } from "./countries/languages";
 import { guideAt } from "./guides";
 import { CHANCES } from "./guides/chances";
 import { GUIDE_PAGE } from "./guides/words";
@@ -150,6 +150,60 @@ const COUNTRY_CARDS: Record<string, { rows: readonly Row[]; note: Words }> = {
       en: "The average SAT of the students each one admitted. Counts from Kenya: KenSAP, since 2004",
     },
   },
+  // Each is a floor. Torino's rule is by section, so its row says so beside the total.
+  italy: {
+    rows: [
+      {
+        at: "Politecnico di Torino",
+        name: "Engineering: 700 in each section",
+        as: { en: "Politecnico di Torino" },
+        about: { en: "700 in each section", it: "700 in ciascuna sezione" },
+      },
+      {
+        at: "Luiss",
+        name: "On a passport from outside the EU and Schengen",
+        as: { en: "Luiss" },
+        about: { en: "Citizens from outside the EU", it: "Cittadini di paesi fuori dall'UE" },
+      },
+      {
+        at: "Bocconi",
+        name: "Every Bachelor and Law program",
+        as: { en: "Bocconi" },
+        about: { en: "Every Bachelor program", it: "Tutte le lauree triennali" },
+      },
+    ],
+    note: {
+      en: "The lowest SAT total each one considers. A floor, not the score that gets you in",
+      it: "Il totale SAT più basso che ciascuna considera. Una soglia di accesso, non il punteggio con cui si entra",
+    },
+  },
+  // Each carries its year: NEU's is for 2027, the other two had printed nothing for 2027.
+  vietnam: {
+    rows: [
+      {
+        at: "FTU",
+        name: "Foreign Trade University, 2026 entry",
+        as: { en: "FTU" },
+        about: { en: "2026, with a language certificate", vi: "2026, kèm chứng chỉ ngoại ngữ" },
+      },
+      {
+        at: "NEU",
+        name: "National Economics University, 2027 entry",
+        as: { en: "NEU" },
+        about: { en: "The floor for 2027", vi: "Điểm sàn năm 2027" },
+      },
+      {
+        at: "VNU-IS",
+        name: "VNU International School, 2026 entry, one program",
+        as: { en: "VNU-IS" },
+        about: { en: "2026, one program", vi: "2026, một chương trình" },
+      },
+    ],
+    note: {
+      en: "The minimum SAT score to apply, in the year shown. A floor, not a cutoff",
+      vi: "Mức SAT tối thiểu để nộp hồ sơ, theo năm ghi bên cạnh. Điểm sàn, không phải điểm chuẩn",
+    },
+  },
 };
 
 /** One that is hard to get into, one in the middle, one that admits many: a guide's table has all of them. */
@@ -163,7 +217,7 @@ const GUIDE_CARDS: Record<string, readonly string[]> = {
   tunisia: ["Vassar", "Rochester", "Knox"],
   kenya: ["Bowdoin", "Case Western Reserve", "Knox"],
 };
-const GUIDE_NOTE: Record<Lang, string> = {
+const GUIDE_NOTE: Record<GuideLang, string> = {
   en: "Half of the first-year students who sent a score were between these numbers. Aid is for the international students who receive it",
   fr: "La moitié des étudiants de première année qui ont envoyé un score se situe entre ces deux nombres. L'aide concerne les étudiants étrangers qui en reçoivent",
   bn: "প্রথম বর্ষের যেসব শিক্ষার্থী স্কোর পাঠিয়েছে, তাদের অর্ধেকের স্কোর এই দুই সংখ্যার মধ্যে। সহায়তার হিসাব সেই আন্তর্জাতিক শিক্ষার্থীদের, যারা তা পায়",
@@ -171,7 +225,7 @@ const GUIDE_NOTE: Record<Lang, string> = {
   hi: "फ़र्स्ट ईयर के जिन स्टूडेंट्स ने स्कोर भेजा, उनमें से आधे का स्कोर इन दो नंबरों के बीच था। सहायता के आँकड़े उन अंतरराष्ट्रीय स्टूडेंट्स के हैं जिन्हें यह मिलती है",
   ar: "نصف طلاب السنة الأولى الذين أرسلوا درجاتهم حصلوا على درجة بين هذين الرقمين. وأرقام الدعم للطلاب الدوليين الذين يحصلون عليه",
 };
-const AID: Record<Lang, (dollars: string) => string> = {
+const AID: Record<GuideLang, (dollars: string) => string> = {
   en: (d) => `Average aid: ${d} a year`,
   fr: (d) => `Aide moyenne\u00a0: ${d} par an`,
   bn: (d) => `গড় সহায়তা: বছরে ${d}`,
@@ -181,7 +235,8 @@ const AID: Record<Lang, (dollars: string) => string> = {
 };
 
 export function countryCard(slug: string, lang: Lang): ShareCard | undefined {
-  const country = countryAt(slug);
+  // a page that waits for the founder's yes has its picture ready too
+  const country = BUILT_COUNTRIES.find((c) => c.slug === slug);
   const page = country?.[lang];
   const card = COUNTRY_CARDS[slug];
   if (!country || !page || !card) return undefined;
@@ -204,7 +259,7 @@ export function countryCard(slug: string, lang: Lang): ShareCard | undefined {
 export function guideCard(slug: string, lang: Lang): ShareCard | undefined {
   const guide = guideAt(slug, lang);
   const names = GUIDE_CARDS[slug];
-  if (!guide || !names) return undefined;
+  if (!guide || !names || !isGuideLang(lang)) return undefined;
   return {
     title: guide.headline,
     note: GUIDE_NOTE[lang],

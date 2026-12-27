@@ -2,7 +2,7 @@
 // listed beside it. Words: lib/marketing/search/guides. Styles: guide.css.
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { pathOf } from "@/lib/marketing/search/countries";
-import { spokenIn, type Lang } from "@/lib/marketing/search/countries/languages";
+import { spokenIn, type GuideLang } from "@/lib/marketing/search/countries/languages";
 import type { Country } from "@/lib/marketing/search/countries/types";
 import { guideLanguages } from "@/lib/marketing/search/guides";
 import { CHANCES, rateOf } from "@/lib/marketing/search/guides/chances";
@@ -30,7 +30,7 @@ export function rich(text: string): ReactNode[] {
   });
 }
 
-function Chances({ about, lang }: { about: string; lang: Lang }) {
+function Chances({ about, lang }: { about: string; lang: GuideLang }) {
   const W = GUIDE_PAGE[lang];
   return (
     <figure className="gd-table">
@@ -73,7 +73,7 @@ function Chances({ about, lang }: { about: string; lang: Lang }) {
   );
 }
 
-function Piece({ block, today, lang }: { block: Block; today: string; lang: Lang }) {
+function Piece({ block, today, lang }: { block: Block; today: string; lang: GuideLang }) {
   if ("p" in block) return past(block.until, today) ? null : <p>{rich(block.p)}</p>;
   if ("list" in block)
     return (
@@ -125,7 +125,7 @@ export default function Guide({
 }: {
   guide: GuideWords;
   country: Country;
-  lang?: Lang;
+  lang?: GuideLang;
   today: string;
 }) {
   const W = GUIDE_PAGE[lang];
