@@ -216,20 +216,7 @@ export async function skills72Of(
   const out = new Map<string, Skill72>();
   if (!questions.length) return out;
   const sourceOf = (q: (typeof questions)[number]) => q.sourceId ?? q.questionId;
-  const { data } = await db()
-    .from("question_skills72")
-    .select("question_id, skill_id")
-    .in("question_id", [...new Set(questions.map(sourceOf))])
-    .then(
-      (r) => r,
-      () => ({ data: null })
-    );
-  const tags = new Map(
-    ((data ?? []) as { question_id: string; skill_id: string }[]).map((r) => [
-      r.question_id,
-      r.skill_id,
-    ])
-  );
+  const tags = await tagsOf([...new Set(questions.map(sourceOf))]);
   for (const q of questions) {
     const source = sourceOf(q);
     const skill =
