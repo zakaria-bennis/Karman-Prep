@@ -155,7 +155,7 @@ void main() {
     if (light > .83 && light < .9) skin = vec3(.095, .36, .25) * (.85 + .3 * wear);
   } else if (kind < 12.5) {
     float graze = pow(1. - max(dot(n, look), 0.), 3.);
-    skin = mix(vec3(.07, .10, .13), sky(reflect(-look, n)), .35 + .6 * graze);
+    skin = mix(vec3(.07, .10, .13), sky(reflect(-look, n)) * vec3(.80, .88, .96), .45 + .5 * graze);
     glow = vec3(1., .77, .42) * .95 * (1. - uDay) * (.8 + .2 * noise(vOwn.xy * 3.));
     skin *= uDay;
   } else if (kind < 13.5) {

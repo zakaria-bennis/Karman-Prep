@@ -86,17 +86,21 @@ vec3 air(vec3 d, float fine) {
   float streak = smoothstep(.50, .78, cloud(vec2(turn * 2.1 + up * 2.5, up * 13.) + vec2(uTime * .0016, 4.))) * smoothstep(.16, .42, up) * (1. - smoothstep(.62, .95, up));
   vec3 high = mix(vec3(.15, .17, .29), mix(vec3(.97, .96, .95), vec3(1., .93, .80), pow(sun, 2.)), uDay);
   c = mix(c, high, streak * mix(.30, .55, uDay));
-  // a bank of heaped cloud low over the Gulf, lit from the sun's side
-  vec2 q = vec2(turn * 3.4 + uTime * .0022, up * 15.);
-  float heap = cloud(q + 11.) + (fine > .5 ? (noise(q * 5.3 + 2.) - .5) * .10 : 0.);
-  float edge = .50 + .34 * smoothstep(.02, .30, up) + .22 * smoothstep(.0, .035, .035 - up);
-  float body = smoothstep(edge, edge + .11, heap) * smoothstep(.006, .03, up);
-  float top = smoothstep(edge + .02, edge + .26, cloud(q + vec2(.25, -1.1) + 11.));
-  vec3 lightSide = mix(vec3(1., .975, .93), vec3(1., .88, .66), pow(sun, 1.5));
-  vec3 shade = mix(vec3(.66, .66, .76), vec3(.86, .74, .66), pow(sun, 2.) * .8);
-  vec3 dayCloud = mix(lightSide, shade, top * .85);
-  vec3 nightCloud = mix(vec3(.21, .24, .38), vec3(.085, .10, .19), top) + vec3(.22, .24, .32) * pow(moon, 4.);
-  c = mix(c, mix(nightCloud, dayCloud, uDay), body * mix(.80, .93, uDay));
+  // heaped cloud low over the Gulf: flat underneath, piled on top, and lit from the side the light is on
+  vec2 q = vec2(turn * 4.2 + uTime * .0022, up * 15.);
+  float room = smoothstep(.012, .045, up) * (1. - smoothstep(.085, .25, up));
+  float heap = cloud(q + 11.) + (fine > .5 ? (1. - abs(noise(q * 3.7 + 2.) * 2. - 1.)) * .15 + (noise(q * 9. + 5.) - .5) * .06 : .075);
+  float thick = heap * (.50 + .50 * room) + room * .075 - (1. - room) * .20;
+  float body = smoothstep(.485, .535, thick);
+  // toward the light the cloud is thinner than here: this side is the lit one
+  vec2 toLight = normalize(vec2(mix(.36, -.55, uDay), .45));
+  float lee = cloud(q + toLight * .32 + 11.) * (.50 + .50 * room) + room * .075 - (1. - room) * .20;
+  float shadow = clamp((lee - thick) * 5.5 + .42 + (.10 - up) * 2.2, 0., 1.);
+  vec3 lightSide = mix(vec3(1., .985, .955), vec3(1., .90, .70), pow(sun, 2.) * .8);
+  vec3 shade = mix(vec3(.63, .65, .77), vec3(.84, .74, .68), pow(sun, 2.) * .7);
+  vec3 dayCloud = mix(lightSide, shade, shadow);
+  vec3 nightCloud = mix(vec3(.30, .34, .50), vec3(.075, .09, .175), shadow) + vec3(.20, .22, .30) * pow(moon, 4.);
+  c = mix(c, mix(nightCloud, dayCloud, uDay), body * mix(.84, .95, uDay));
   // the far shore: marsh, and here and there a ridge of live oak. None ahead, where the Gulf is open
   float land = smoothstep(.50, 1.05, abs(turn));
   float ridge = (.0052 + .0075 * smoothstep(.52, .72, noise(vec2(turn * 9., 3.))) + noise(vec2(turn * 70., 7.)) * .0022) * land;

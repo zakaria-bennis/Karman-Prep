@@ -207,8 +207,15 @@
 }
 
 /* the semesters, one box each */
-.ks .st .la-terms {
-  margin-bottom: 10px;
+.ks .la-when {
+  display: grid;
+  gap: 14px;
+}
+.ks .la-terms {
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .ks .la-terms > span {
   display: flex;

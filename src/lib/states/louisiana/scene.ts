@@ -97,16 +97,22 @@ export class LouisianaScene implements StateScene {
     twice(pier(), T.WOOD_VERT, T.WOOD_FRAG);
     twice(perch(), T.WOOD_VERT, T.WOOD_FRAG, this.bird);
     twice(banks(), T.MUD_VERT, T.MUD_FRAG);
+    // the cordgrass, in two kinds of clump; only the rows by the water are drawn again in it
     const spots = grass(small);
-    for (const half of [0, 1])
-      twice(
-        many(
-          clump(small ? 9 : 14, 41 + half * 30),
-          spots.filter((_, i) => i % 2 === half)
-        ),
-        T.GRASS_VERT,
-        T.GRASS_FRAG
-      );
+    for (const half of [0, 1]) {
+      const one = clump(small ? 9 : 14, 41 + half * 30);
+      const here = spots.filter((_, i) => i % 2 === half);
+      for (const flip of [1, -1])
+        add(
+          new Mesh(
+            many(one, flip > 0 ? here : here.filter((spot) => spot.sway === 1)),
+            material(T.GRASS_VERT, T.GRASS_FRAG, {
+              uniforms: { ...this.uniforms, uFlip: { value: flip } },
+              side: DoubleSide,
+            })
+          )
+        );
+    }
     twice(many(float(), floats()), T.FLOAT_VERT, T.FLOAT_FRAG);
     twice(pelican(!small), C.BIRD_VERT, C.BIRD_FRAG, this.bird);
     const afloat = (x: number, z: number, turn: number, rock: number) => ({

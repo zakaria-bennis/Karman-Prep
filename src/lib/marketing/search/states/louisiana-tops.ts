@@ -91,6 +91,13 @@ export function nextStep(student: Pick<Student, "score" | "gpa">): {
   return step ? { step, togo: step.score - student.score } : null;
 }
 
+/** The step just above the one this student stands on, and what it still asks of them. */
+export function above(student: Pick<Student, "score" | "gpa">) {
+  const step = STEPS[stepOf(student) + 1];
+  const held = step && holds(step, student);
+  return step && held ? { step, held } : null;
+}
+
 /** The highest step the score has reached and the grades have not. */
 export function gpaShort(student: Pick<Student, "score" | "gpa">): Step | null {
   return STEPS.findLast((s, i) => i > stepOf(student) && holds(s, student) === "gpa") ?? null;

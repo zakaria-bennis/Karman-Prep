@@ -71,7 +71,8 @@ export function banks(): BufferGeometry {
   return g;
 }
 
-/** Every clump of cordgrass: thick along both banks, shorter at the water's edge and taller behind. */
+/** Every clump of cordgrass: thick along both banks, shorter at the water's edge and taller behind. `sway` is 1
+ *  for the ones near enough the water to be seen in it, and a little less for the rest. */
 export function grass(small: boolean): Spot[] {
   const next = dice(1803);
   const spots: Spot[] = [];
@@ -90,7 +91,7 @@ export function grass(small: boolean): Spot[] {
           size: height,
           turn: next() * 6.28,
           seed: next(),
-          sway: 1,
+          sway: r < 5 ? 1 : 0.9,
         });
       }
   }

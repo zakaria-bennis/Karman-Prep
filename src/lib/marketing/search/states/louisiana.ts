@@ -148,6 +148,7 @@ export const LOUISIANA_PAGE = {
     more: ["more points reach", "at"],
     top: "That is the highest TOPS award.",
     short: ["Your score reaches", "It asks for a", "core GPA."],
+    next: ["The next step,", "asks for", "and a", "core GPA."],
     under: `Every TOPS award asks for a ${FIRST_GPA.toFixed(1)} core GPA or more.`,
     ground: `Under ${TECH.score}`,
     togo: "points to go",

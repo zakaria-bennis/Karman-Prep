@@ -27,6 +27,7 @@ import {
   type Gpa as AddsGpa,
 } from "@/lib/marketing/search/states/louisiana-adds";
 import {
+  above,
   gpaShort,
   holds,
   nextStep,
@@ -85,9 +86,10 @@ export function LouisianaSteps({ label }: { label: string }) {
   const student = { score: state.score, gpa, when };
   const at = stepOf(student);
   const next = nextStep(student);
+  const up = above(student);
   const short = gpaShort(student);
   const terms = semestersOf(student);
-  const goal = next?.step.score ?? nextScore(state.score);
+  const goal = next?.step.score ?? up?.step.score ?? nextScore(state.score);
   return (
     <div className="sp-glass st-pays la-tops">
       <div className="st-you">
@@ -106,7 +108,28 @@ export function LouisianaSteps({ label }: { label: string }) {
           value={when}
           onPick={(to) => set({ when: to })}
         />
-        <p className="la-seniors">{S.seniors}</p>
+        <div className="la-when" aria-live="polite">
+          {at >= 0 && (
+            <p className="la-terms" data-late={when === "late" || undefined}>
+              {terms && (
+                <>
+                  <span aria-hidden="true">
+                    {Array.from({ length: terms.of }, (_, n) => (
+                      <i key={n} data-off={n >= terms.paid || undefined} />
+                    ))}
+                  </span>
+                  {S.semesters[0]}{" "}
+                  <b>
+                    {terms.paid} {S.semesters[1]} {terms.of}
+                  </b>{" "}
+                  {S.semesters[2]}{" "}
+                </>
+              )}
+              {when === "late" ? S.late : S.onTime}
+            </p>
+          )}
+          <p className="la-seniors">{S.seniors}</p>
+        </div>
       </div>
       <div className="st-gets" aria-live="polite">
         <p className="st-total">
@@ -168,25 +191,6 @@ export function LouisianaSteps({ label }: { label: string }) {
             <span>{S.ground}</span>
           </p>
         </div>
-        {at >= 0 && (
-          <p className="la-terms" data-late={when === "late" || undefined}>
-            {terms && (
-              <>
-                <span aria-hidden="true">
-                  {Array.from({ length: terms.of }, (_, n) => (
-                    <i key={n} data-off={n >= terms.paid || undefined} />
-                  ))}
-                </span>
-                {S.semesters[0]}{" "}
-                <b>
-                  {terms.paid} {S.semesters[1]} {terms.of}
-                </b>{" "}
-                {S.semesters[2]}{" "}
-              </>
-            )}
-            {when === "late" ? S.late : S.onTime}
-          </p>
-        )}
         {gpa < STEPS[0].gpa ? (
           <p>{S.under}</p>
         ) : (
@@ -196,12 +200,18 @@ export function LouisianaSteps({ label }: { label: string }) {
                 {next.togo} {S.more[0]} {next.step.name}, {S.more[1]} {next.step.score}.
               </p>
             )}
+            {up?.held === "both" && (
+              <p>
+                {S.next[0]} {up.step.name}, {S.next[1]} {up.step.score} {S.next[2]}{" "}
+                {gpaSays(up.step.gpa)} {S.next[3]}
+              </p>
+            )}
             {short && (
               <p>
                 {S.short[0]} {short.name}. {S.short[1]} {gpaSays(short.gpa)} {S.short[2]}
               </p>
             )}
-            {!next && !short && <p>{S.top}</p>}
+            {!up && <p>{S.top}</p>}
           </>
         )}
         {unsure(student) && <p className="la-unsure">{S.unsure}</p>}
