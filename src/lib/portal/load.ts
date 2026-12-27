@@ -32,7 +32,7 @@ import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import { dailyTenDay } from "@/lib/daily-ten/day";
 import { begunOf, type OpenRunRow } from "./begun";
-import type { PortalData, Unread } from "./data";
+import type { PortalData, SittingsRead, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { loadProGuarantee } from "@/lib/pro-guarantee/store";
@@ -331,7 +331,10 @@ export type PortalReads = ReturnType<typeof startPortalReads>;
 export async function loadPortalData(
   ctx: StudentContext,
   /** Reads already started for this student (the page starts them early); started here if not. */
-  started?: PortalReads
+  started?: PortalReads,
+  /** `sittingsLater`: the past sittings are not waited for and not put in `student`; they follow as
+   *  `sittingsLater` (data.ts). Only the student's own portal page asks for this. */
+  { sittingsLater = false }: { sittingsLater?: boolean } = {}
 ): Promise<PortalData> {
   const db = createAdminClient() as unknown as SupabaseClient;
   const early =
@@ -534,7 +537,8 @@ export async function loadPortalData(
   };
   const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
     await Promise.all([
-      early.sittings,
+      // on the student's own portal the sittings follow the page (data.ts, sittingsLater)
+      sittingsLater ? null : early.sittings,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" &&
       !ctx.hasTutor &&
@@ -572,7 +576,18 @@ export async function loadPortalData(
     ...setWork,
     classes: [...setWork.classes, ...sessionsOf(ownSessions, today)].sort((a, b) => a.at - b.at),
   };
-  const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
+  const dayOf = (at: string) => student.days - between(dayKey(at), today);
+  const sittings = drawSittings?.(dayOf);
+  // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
+  const later: Promise<SittingsRead> | undefined = drawSittings
+    ? undefined
+    : early.sittings.then(
+        (draw) => ({ sittings: draw(dayOf), failed: draw.failed }),
+        (e: unknown) => {
+          console.error("[portal] the sittings could not be read:", e);
+          return { sittings: [], failed: true };
+        }
+      );
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])
     // workshops, and the office hours those plans may drop in on
@@ -603,7 +618,8 @@ export async function loadPortalData(
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     skills,
-    student: { ...student, sittings },
+    student: sittings ? { ...student, sittings } : student,
+    ...(later ? { sittingsLater: later } : {}),
     homework,
     school: ctx.inSchool,
     streak: student.streak?.current ?? 0,
@@ -620,7 +636,7 @@ export async function loadPortalData(
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
-    ...unreadOf(early.unread, drawSittings.failed, rewards.failed, homework?.failed),
+    ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
 }
 

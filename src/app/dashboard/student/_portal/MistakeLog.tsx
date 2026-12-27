@@ -61,7 +61,8 @@ import {
 import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
-import { usePortalData, useSkills } from "./portalData";
+import { usePortalData, useSittingsRead, useSkills, useStudentWithSittings } from "./portalData";
+import DidntLoad from "./DidntLoad";
 import { DAILY } from "./play/demo-questions";
 import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
@@ -88,7 +89,19 @@ function byDay<T extends { day: number }>(rows: T[]): { day: number; rows: T[] }
   return groups;
 }
 
-export default function MistakeLog({
+type Props = Parameters<typeof MistakeLog>[0];
+
+/** The Mistake Log once the student's sittings are in. On the student's own portal they follow the first
+ *  screen (portalData.tsx): until then this waits, and the tab's own panels stand where it will be
+ *  (ShellPage's TabSkeleton), as they do while the tab's code loads. A read that failed says so. */
+export default function MistakeLogWhenRead(props: Props) {
+  const read = useSittingsRead();
+  const student = useStudentWithSittings(props.student);
+  if (read?.failed) return <DidntLoad />;
+  return <MistakeLog {...props} student={student} />;
+}
+
+function MistakeLog({
   rail,
   student,
   flags,

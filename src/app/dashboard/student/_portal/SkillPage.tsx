@@ -36,7 +36,7 @@ import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
 import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
-import { usePortalData, useToday } from "./portalData";
+import { usePortalData, useSittingsSoon, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import { stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
@@ -88,6 +88,8 @@ function Trail({ name: skill, level }: { name: string; level: number }) {
 function useSkillFacts(name: string) {
   const real = usePortalData();
   const today = useToday();
+  // the student's past sittings follow the first screen (portalData.tsx)
+  const soon = useSittingsSoon();
   if (!real)
     return {
       last: LAST,
@@ -95,7 +97,7 @@ function useSkillFacts(name: string) {
       due: DUE as string | null,
       ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
     };
-  const sittings = real.student.sittings ?? [];
+  const sittings = soon ?? [];
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
