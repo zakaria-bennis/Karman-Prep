@@ -44,7 +44,7 @@ export const VI: CountryWords = {
     "Farmer Business": "Kinh doanh (Farmer)",
     "Daniels Business": "Kinh doanh (Daniels)",
     "Economics and business": "Kinh tế và kinh doanh",
-    "Liberal Arts and Sciences": "Giáo dục khai phóng và khoa học",
+    "Liberal Arts and Sciences": "Khai phóng và khoa học",
     "Biological Sciences": "Khoa học sinh học",
     "Environmental and Biological Sciences": "Khoa học môi trường và sinh học",
     Science: "Khoa học",
@@ -71,7 +71,7 @@ export const VI: CountryWords = {
   },
   alsoNow: {
     kfupm: {
-      text: "Hồ sơ cho năm 2027 chỉ mở từ ngày 1 đến ngày 11 tháng 2, nên bạn cần có điểm trước kỳ thi SAT tháng 3.",
+      text: "Trường chỉ nhận hồ sơ cho năm 2027 từ ngày 1 đến ngày 11 tháng 2, nên bạn cần có điểm trước kỳ thi SAT tháng 3.",
       until: "2027-02-11",
     },
   },
@@ -93,7 +93,7 @@ export const VI: CountryWords = {
   },
   reached: (n, all, gap) =>
     n
-      ? `Điểm của bạn đạt ${n} trên ${all} mục này. ${gap ? `Mục kế tiếp còn cách ${gap} điểm. ` : ""}Chạm vào một mục để đặt làm mục tiêu.`
+      ? `Điểm của bạn đạt ${n} trong ${all} mục này. ${gap ? `Mục kế tiếp còn cách ${gap} điểm. ` : ""}Chạm vào một mục để đặt làm mục tiêu.`
       : `Mục gần nhất còn cách ${gap} điểm. Chạm vào một mục để đặt làm mục tiêu.`,
   how: "Mỗi thanh là nửa giữa của số sinh viên được một chương trình nhận: một phần tư có điểm thấp hơn và một phần tư có điểm cao hơn. Các trường chỉ tính những sinh viên đã gửi điểm. Thanh không có điểm cuối bắt đầu từ mức tối thiểu do trường công bố. Chạm vào thanh để xem mức đó áp dụng cho ai.",
   howAid:

@@ -63,7 +63,7 @@ export const IT: CountryWords = {
           ? `ultimo ammesso ${p.cut}`
           : `media ${p.average}`,
   also: {
-    aub: "È il minimo per l'ammissione anticipata, per merito: la domanda va presentata entro il 31 ottobre, con il SAT di ottobre al più tardi. Per l'ammissione ordinaria non è pubblicato alcun minimo. Con un diploma di tipo americano si fa invece domanda per il primo anno da freshman, dove il minimo anticipato è 1100. L'università conta il tuo punteggio migliore in ciascuna sezione, anche da date diverse.",
+    aub: "È il minimo per l'ammissione anticipata, per merito: la domanda va presentata entro il 31 ottobre, con il SAT di ottobre al più tardi. Per l'ammissione ordinaria non è pubblicato alcun minimo. Con un diploma di tipo americano si fa invece domanda per il primo anno da freshman, dove il minimo per l'ammissione anticipata è 1100. L'università conta il tuo punteggio migliore in ciascuna sezione, anche da date diverse.",
     bocconi:
       "Servono almeno 520 in ciascuna sezione, nella stessa data. La laurea in matematica e intelligenza artificiale chiede 600 in Math.",
     kfupm:
@@ -95,9 +95,9 @@ export const IT: CountryWords = {
     n
       ? `Il tuo punteggio ne raggiunge ${n} su ${all}. ${gap ? `Il prossimo è a ${gap} punti. ` : ""}Toccane uno per farne il tuo obiettivo.`
       : `Il più vicino è a ${gap} punti. Toccane uno per farne il tuo obiettivo.`,
-  how: "Ogni barra è la metà centrale degli studenti ammessi a un corso: un quarto aveva un punteggio più basso e un quarto più alto. Le università contano solo chi ha inviato un punteggio. Una barra senza fine parte da un minimo pubblicato dall'università. Toccala per vedere a che cosa si applica.",
+  how: "Ogni barra rappresenta la metà centrale degli studenti ammessi a un corso: un quarto aveva un punteggio più basso e un quarto più alto. Le università contano solo chi ha inviato un punteggio. Una barra senza fine parte da un minimo pubblicato dall'università. Toccala per vedere a che cosa si applica.",
   howAid:
-    "Questi college dichiarano di coprire per intero il bisogno economico di ogni studente che ammettono, da qualsiasi paese. Ogni barra è la metà centrale degli studenti che hanno inviato un punteggio. Ogni college calcola da sé il tuo bisogno e ha la sua scadenza. Brown aiuta solo chi chiede l'aiuto nel momento in cui fa domanda.",
+    "Questi college dichiarano di coprire per intero il bisogno economico di ogni studente che ammettono, da qualsiasi paese. Ogni barra rappresenta la metà centrale degli studenti che hanno inviato un punteggio. Ogni college calcola da sé il tuo bisogno e ha la sua scadenza. Brown aiuta solo chi chiede l'aiuto nel momento in cui fa domanda.",
 
   worth: "Quanto vale il tuo punteggio",
   worthText:

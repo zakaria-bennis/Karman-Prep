@@ -85,8 +85,8 @@ These pages name no plan and no price. The plan-finder they lead to does. For th
 - Live classes are in the evening, Central Time. That is the middle of the night or early morning in all eight
   countries, so classes there would need their own times.
 - Nobody who speaks Italian or Vietnamese has read these pages. Each was written by one reader, who then went over
-  it a second time line by line against the English. No fresh second reader compared them, as one did for the
-  other languages: the session that built them could start none. Have one read them before they open.
+  it a second time line by line against the English, and a fresh second reader compared them on December 27, 2026
+  (15 wording changes in Italian, 11 in Vietnamese, no number or date). Both readers were machines.
 - Italy and Vietnam have no admissions guide. Their research holds no money rules, embassy pages or visa facts read
   at the source, and a thin guide was not written.
 - Italy's and Vietnam's pages give minimums only: no university there prints the scores of the students it admitted,

@@ -1,5 +1,5 @@
 // Italy's page in Italian (italy.ts, line for line: same links, same last days, same numbers). Written by one
-// reader, who went over it a second time against the English. No second reader has compared it, and nobody who
+// reader, who went over it a second time against the English. A second reader then compared it line by line (2026-12-27). Nobody who
 // speaks Italian has read it (docs/search/README.md). Universities' and degrees' names, SAT, ACT, TOL and OFA
 // stay as a student meets them.
 import type { CountryPage } from "./types";
@@ -44,7 +44,7 @@ export const ITALY_IT: CountryPage = {
         at: "Luiss",
         name: "Con cittadinanza di un paese fuori dall'UE e dall'area Schengen",
         least: 1200,
-        note: "Questa via è riservata ai cittadini di un paese fuori dall'Unione europea e dall'area Schengen. Il punteggio deve avere meno di 3 anni e deve arrivare alla Luiss direttamente dal College Board. Vale per il 2027/2028.",
+        note: "Questa via è riservata ai cittadini di un paese fuori dall'Unione europea e dall'area Schengen. Il punteggio deve risalire a meno di 3 anni fa e deve arrivare alla Luiss direttamente dal College Board. Vale per il 2027/2028.",
         url: LUISS,
       },
       {
@@ -82,19 +82,19 @@ export const ITALY_IT: CountryPage = {
       },
       {
         name: "Università di Bologna: Business and Economics (CLABE, CLAME)",
-        rule: "Questi due corsi in inglese usano il SAT come test d'ingresso e fanno la graduatoria con il totale SAT diviso per 10. Non è fissato alcun minimo, e con meno di 500 su 800 in Math vengono assegnati obblighi formativi aggiuntivi (OFA). Per il 2026/27 CLABE aveva 177 posti e CLAME 75. La prima selezione ha raccolto le domande dal 10 febbraio al 4 maggio e la seconda dal 5 maggio al 3 luglio. Quando abbiamo controllato, il bando per il 2027/28 non era ancora uscito.",
+        rule: "Questi due corsi di laurea in inglese usano il SAT come test d'ingresso e formano la graduatoria in base al totale SAT diviso per 10. Non è fissato alcun minimo, e con meno di 500 su 800 in Math vengono assegnati obblighi formativi aggiuntivi (OFA). Per il 2026/27 CLABE aveva 177 posti e CLAME 75. La prima selezione ha raccolto le domande dal 10 febbraio al 4 maggio e la seconda dal 5 maggio al 3 luglio. Quando abbiamo controllato, il bando per il 2027/28 non era ancora uscito.",
         url: BOLOGNA_CLABE,
       },
       {
         name: "Università di Bologna: Economics and Finance (CLEF), Turismo (ETAC)",
-        rule: "La stessa regola: il totale SAT diviso per 10, contando il tuo totale più alto; a parità di punteggio passa il candidato più giovane. Con meno di 500 su 800 in Math a CLEF, o meno di 400 a ETAC, vengono assegnati obblighi formativi aggiuntivi (OFA). Per il 2026/27 CLEF aveva 130 posti ed ETAC 120. Quando abbiamo controllato, il bando per il 2027/28 non era ancora uscito.",
+        rule: "La stessa regola: il totale SAT diviso per 10, contando il tuo totale più alto; a parità di punteggio prevale il candidato più giovane. Con meno di 500 su 800 in Math per CLEF, o meno di 400 per ETAC, vengono assegnati obblighi formativi aggiuntivi (OFA). Per il 2026/27 CLEF aveva 130 posti ed ETAC 120. Quando abbiamo controllato, il bando per il 2027/28 non era ancora uscito.",
         url: BOLOGNA_CLEF,
       },
       {
         name: "Politecnico di Milano: Ingegneria",
         rule: "Accetta il SAT al posto del suo test, il TOL, e lo converte in un punteggio su 100, la scala del TOL, con uno strumento sul suo sito. Su quella scala, sotto 30 non ci si può immatricolare e da 30 si entra nelle graduatorie. Sono punti TOL, non punti SAT. Puoi sostenere il SAT tutte le volte che vuoi, e conta il miglior punteggio convertito.",
         now: {
-          text: "All'ultimo anno, per l'ingresso nel 2027/2028, il test va sostenuto e il punteggio registrato prima di mezzogiorno del 3 giugno 2027.",
+          text: "Per chi è all'ultimo anno, per l'ingresso nel 2027/2028, il test va sostenuto e il punteggio registrato prima di mezzogiorno del 3 giugno 2027.",
           until: "2027-06-03",
         },
         url: POLIMI,
@@ -119,7 +119,7 @@ export const ITALY_IT: CountryPage = {
   money: [
     {
       name: "Borse di studio Luiss in base alla graduatoria SAT",
-      rule: "Per cittadini italiani, dell'UE o di un paese Schengen ammessi con un risultato SAT, ACT o IB. Il bando per il 2026/27 assegnava 16 borse in ordine di punteggio SAT o ACT e 2 in base all'IB, senza un punteggio minimo. Ciascuna toglie il 50% dalla seconda e dalla terza rata della retta annuale. Le domande per quel bando sono state raccolte dal 27 gennaio al 25 marzo. Quando abbiamo controllato, il bando per il 2027/28 non era ancora uscito.",
+      rule: "Per cittadini italiani, dell'UE o di un paese Schengen ammessi con un risultato SAT, ACT o IB. Il bando per il 2026/27 assegnava 16 borse in ordine di punteggio SAT o ACT e 2 in base all'IB, senza un punteggio minimo. Ciascuna riduce del 50% la seconda e la terza rata della retta annuale. Le domande per quel bando sono state raccolte dal 27 gennaio al 25 marzo. Quando abbiamo controllato, il bando per il 2027/28 non era ancora uscito.",
       url: LUISS_AWARDS,
     },
   ],
@@ -144,7 +144,7 @@ export const ITALY_IT: CountryPage = {
       ],
       [
         "Cattolica",
-        "Carica i punteggi completi di ogni data in cui hai sostenuto il test. Almeno una sessione completa deve raggiungere il minimo in entrambe le sezioni.",
+        "Carica i punteggi completi di ogni data in cui hai sostenuto il test. Almeno un test completo deve raggiungere il minimo in entrambe le sezioni.",
       ],
     ],
   },
@@ -152,7 +152,7 @@ export const ITALY_IT: CountryPage = {
     headline: "Fare il SAT in Italia",
     clash: {
       "2027-03-06":
-        "Nessun esame scolastico in quei giorni. Viene dopo la sessione invernale della Bocconi e dopo la scadenza Luiss per i cittadini di paesi fuori dall'UE.",
+        "Nessun esame scolastico in quei giorni. Viene dopo la sessione invernale della Bocconi e dopo la scadenza della Luiss per i cittadini di paesi fuori dall'UE.",
       "2027-05-01":
         "Nessun esame scolastico in quei giorni. Come marzo, rientra nella finestra del Politecnico di Milano per chi è all'ultimo anno, che si chiude il 3 giugno.",
       "2027-06-05":
@@ -178,12 +178,12 @@ export const ITALY_IT: CountryPage = {
       "Salerno (marzo e giugno)",
       "Genova (maggio)",
     ],
-    pay: "La tariffa è fissata in dollari statunitensi, quindi è la tua banca a stabilire quanto fa in euro. Nessuna sede in Italia è nell'elenco del College Board delle sedi che aggiungono 24\u00a0$.",
-    id: "Porta un documento con foto non scaduto: la carta d'identità, il passaporto o il tesserino della scuola che frequenti ora. Deve essere l'originale, non una fotocopia né una foto sul telefono, e il nome deve corrispondere esattamente a quello del tuo biglietto di ammissione. Se vai a fare il test in un altro paese, porta il passaporto.",
+    pay: "La tariffa è fissata in dollari statunitensi, quindi è la tua banca a stabilire a quanto corrisponde in euro. Nessuna sede in Italia è nell'elenco del College Board delle sedi che applicano un supplemento di 24\u00a0$.",
+    id: "Porta un documento con foto non scaduto: la carta d'identità, il passaporto o il tesserino della scuola che frequenti ora. Deve essere l'originale, non una fotocopia né una foto sul telefono, e il nome deve corrispondere esattamente a quello del tuo admission ticket, il biglietto di ammissione al test. Se vai a fare il test in un altro paese, porta il passaporto.",
   },
   questions: [
     [
-      "1040 basta per la Bocconi?",
+      "Basta 1040 per la Bocconi?",
       "Basta per essere presi in considerazione, e niente di più. La Bocconi non considera un totale sotto 1040 né una sezione sotto 520. Sopra quella soglia ti confronta con tutti gli altri candidati: il test vale il 55% della decisione e i voti di scuola il 45%. Le sue pagine non indicano una media, quindi punta ben oltre la soglia.",
     ],
     [

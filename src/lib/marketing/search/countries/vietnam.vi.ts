@@ -1,5 +1,5 @@
 // Vietnam's page in Vietnamese (vietnam.ts, line for line: same links, same last days, same numbers). Written by
-// one reader, who went over it a second time against the English. No second reader has compared it, and nobody who
+// one reader, who went over it a second time against the English. A second reader then compared it line by line (2026-12-27). Nobody who
 // speaks Vietnamese has read it (docs/search/README.md). SAT, TSA, HSA, the universities' short names and the
 // admission codes stay as a student meets them on a form. Numbers are written the Vietnamese way: 9.500 and 17,50.
 import type { CountryPage } from "./types";
@@ -15,7 +15,7 @@ const VNU_IS =
 export const VIETNAM_VI: CountryPage = {
   title: "Điểm SAT xét tuyển NEU, FTU và HUST | Karman Prep",
   description:
-    "Dành cho học sinh ở Việt Nam: mức SAT tối thiểu của NEU, FTU và VNU-IS, phương thức xét SAT năm 2027 của HUST, điểm cao hơn được cộng bao nhiêu, và ngày thi trước kỳ thi tốt nghiệp.",
+    "Dành cho học sinh ở Việt Nam: mức SAT tối thiểu của NEU, FTU và VNU-IS, phương thức xét tuyển bằng điểm SAT năm 2027 của HUST, điểm cao hơn được cộng bao nhiêu, và ngày thi trước kỳ thi tốt nghiệp.",
   headline: "Luyện thi SAT ở Việt Nam",
   lede: "Các trường đại học công lập ở Việt Nam xét tuyển học sinh Việt Nam bằng điểm SAT, và hai trường vừa đổi quy định cho năm 2027. Xem mức tối thiểu của từng trường, điểm cao hơn mang lại gì, và ngày thi nào hợp với lịch thi tốt nghiệp.",
   home: {
@@ -40,13 +40,13 @@ export const VIETNAM_VI: CountryPage = {
         at: "VNU-IS",
         name: "Trường Quốc tế, ĐHQG Hà Nội, tuyển sinh 2026, một chương trình",
         least: 1100,
-        note: "Mức 1100/1600 chỉ dùng để xét vào một chương trình: Quản lý, liên kết với Keuka College (mã QHQ80). Thí sinh còn phải đạt 15/30 điểm phỏng vấn. Với các chương trình khác, điểm SAT được cộng điểm thưởng: 1,0 từ 1376; 1,25 từ 1440 và 1,5 từ 1520. Đây là quy định của năm 2026.",
+        note: "Mức 1100/1600 chỉ dùng để xét vào một chương trình: Quản lý, liên kết với Keuka College (mã QHQ80). Thí sinh còn phải đạt 15/30 điểm phỏng vấn. Với các chương trình khác, thí sinh có điểm SAT được cộng điểm thưởng: 1,0 từ 1376; 1,25 từ 1440 và 1,5 từ 1520. Đây là quy định của năm 2026.",
         url: VNU_IS,
       },
     ],
   },
   use: {
-    headline: "Các trường làm gì với điểm của bạn",
+    headline: "Các trường dùng điểm của bạn như thế nào",
     list: [
       {
         name: "Đại học Bách khoa Hà Nội (HUST)",
@@ -73,15 +73,15 @@ export const VIETNAM_VI: CountryPage = {
       ["HUST", "Mã 7740. Phương án năm 2027 yêu cầu chứng chỉ SAT còn hiệu lực."],
       [
         "FTU",
-        "Mã 9055. Năm 2026, điểm phải được gửi về trường trước khi bạn đăng ký trên cổng thông tin của FTU, và bài thi không được quá 3 năm.",
+        "Mã 9055. Năm 2026, điểm phải được gửi về trường trước khi bạn đăng ký trên cổng thông tin của FTU, và kết quả thi không được quá 3 năm.",
       ],
       [
         "Trường Quốc tế, ĐHQG Hà Nội",
-        "Mã 7853, là mã của Đại học Quốc gia Hà Nội. Năm 2026, bài thi không được quá 2 năm tính đến ngày bạn đăng ký xét tuyển.",
+        "Mã 7853, là mã của Đại học Quốc gia Hà Nội. Năm 2026, kết quả thi không được quá 2 năm tính đến ngày bạn đăng ký xét tuyển.",
       ],
       [
         "NEU",
-        "Khi chúng tôi kiểm tra, phương án năm 2027 chưa nêu mã gửi điểm hay quy định về thời hạn của điểm.",
+        "Khi chúng tôi kiểm tra, phương án năm 2027 chưa nêu mã gửi điểm hay quy định về thời hạn hiệu lực của điểm.",
       ],
     ],
   },
@@ -99,7 +99,7 @@ export const VIETNAM_VI: CountryPage = {
       until: "2027-03-06",
     },
     centers:
-      "College Board công bố 39 địa điểm thi ở Việt Nam cho kỳ tháng 3 năm 2027, 24 cho tháng 5 và 27 cho tháng 6. Hầu hết ở Hà Nội và Thành phố Hồ Chí Minh: 18 và 12 địa điểm trong tháng 3. Không có địa điểm nào ở Huế, Cần Thơ, Nha Trang hay Vinh. Ngày 27 tháng 12, có 10 trong 18 địa điểm thi tháng 3 ở Hà Nội báo hết chỗ, nên hãy đăng ký sớm nếu thi ở đó.",
+      "College Board công bố 39 địa điểm thi ở Việt Nam cho kỳ tháng 3 năm 2027, 24 cho tháng 5 và 27 cho tháng 6. Hầu hết ở Hà Nội và Thành phố Hồ Chí Minh: 18 và 12 địa điểm trong tháng 3. Không có địa điểm nào được công bố ở Huế, Cần Thơ, Nha Trang hay Vinh. Ngày 27 tháng 12, có 10 trong 18 địa điểm thi tháng 3 ở Hà Nội báo hết chỗ, nên hãy đăng ký sớm nếu thi ở đó.",
     cities: [
       "Hà Nội",
       "Thành phố Hồ Chí Minh",
@@ -121,7 +121,7 @@ export const VIETNAM_VI: CountryPage = {
       "Bảng quy đổi năm 2026 của FTU cho thấy điều đó trên thang điểm 20. 1390 được 17,50 và 1400 được 18,00, nghĩa là thêm mười điểm SAT có thể được thêm nửa điểm. Càng gần mức cao nhất, mỗi bậc càng nhỏ: 1540 được 19,75 và 1600 được 20,00.",
     ],
     [
-      "Tôi có dùng một điểm cho cả Việt Nam và nước ngoài được không?",
+      "Tôi có dùng cùng một điểm SAT cho cả Việt Nam và nước ngoài được không?",
       "Được. Đó là cùng một bài thi và cùng một điểm. Bạn gửi điểm đến từng trường theo mã College Board của trường đó: 7740 cho HUST, 9055 cho FTU và 7853 cho Đại học Quốc gia Hà Nội.",
     ],
     [
