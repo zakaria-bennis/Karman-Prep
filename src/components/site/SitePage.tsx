@@ -8,6 +8,7 @@ import { SITE } from "@/lib/marketing/site-copy";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import { TEXT_SIZE_BOOT } from "./text-size";
+import { LINK_PRELOAD_RULES } from "./link-preload";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
@@ -222,6 +223,8 @@ export default function SitePage({
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
+      {/* the next public page is fetched as a visitor points at its link (link-preload.ts) */}
+      <script type="speculationrules" dangerouslySetInnerHTML={{ __html: LINK_PRELOAD_RULES }} />
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
