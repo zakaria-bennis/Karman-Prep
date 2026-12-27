@@ -79,25 +79,26 @@ export default function LibraryHero({
     leaving.current = false;
     uncover.current = cover();
     const made = make();
+    let failed = false;
     let stop = () => {};
     (async () => {
       // the book's print takes longest: it is under way while the rest arrives
       const printing = loadPress().then(({ startPress }) => {
         const press = startPress();
         stop = press.stop;
-        if (gone) stop();
+        if (gone || failed) stop();
         return press;
       });
-      const [{ createStage }, { gsap }, scene, press] = await Promise.all([
-        loadStage(),
-        loadMotion(),
-        loadScene(),
-        printing,
-        // the name and the signs are on screen before the building starts
-        breathe(),
-      ]);
-      if (gone) return;
       try {
+        const [{ createStage }, { gsap }, scene, press] = await Promise.all([
+          loadStage(),
+          loadMotion(),
+          loadScene(),
+          printing,
+          // the name and the signs are on screen before the building starts
+          breathe(),
+        ]);
+        if (gone) return;
         // in pieces, so a tap is answered between them
         const built = (stage = createStage(box, still));
         await breathe();
@@ -121,9 +122,10 @@ export default function LibraryHero({
         const side = insideNow.current;
         if (side !== null) all.add(() => stands.fill(side));
       } catch {
-        // a browser that cannot draw WebGL, or only without a graphics card (heroes/stage.ts): choosing opens the
-        // subject at once (choose() with no scene)
+        // its code or its pictures did not arrive, or a browser that cannot draw WebGL, or only without a graphics
+        // card (heroes/stage.ts): choosing opens the subject at once (choose() with no scene)
         if (gone) return;
+        failed = true;
         stop();
         drop();
         setReady("still");
