@@ -470,11 +470,11 @@
   }
 
   .track > .day {
-    opacity: 0.46;
+    opacity: 0.32;
   }
 
   .track > .night {
-    opacity: calc(0.6 * (1 - var(--lit)));
+    opacity: calc(0.42 * (1 - var(--lit)));
   }
 
   .lens {
@@ -485,17 +485,17 @@
   }
 
   .lens > .day {
-    opacity: 0.3;
+    opacity: 0.14;
   }
 
   .lens > .night {
     opacity: calc(
-      0.5 * clamp(0, (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1)
+      0.36 * clamp(0, (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1)
     );
   }
 
   .lens::after {
-    opacity: calc(0.6 * var(--lit));
+    opacity: calc(0.3 * var(--lit));
   }
 }
 
