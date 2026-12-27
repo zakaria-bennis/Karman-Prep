@@ -4,7 +4,10 @@ import { expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ tables: {} as Record<string, object[]> }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/school/homework", () => ({ listSchoolHomeworkForStudent: async () => [] }));
+vi.mock("@/lib/school/homework", () => ({
+  SEAT_COLUMNS: "id",
+  listSchoolHomeworkForStudent: async () => [],
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -36,16 +39,20 @@ it("a set finished after more than a thousand others still ticks its homework of
     completed_at,
   });
   db.tables = {
-    tutor_homework: [
+    users: [
       {
-        id: "hw-1",
-        kind: "skill_practice",
-        target_id: asked,
-        title: "Practice",
-        due_on: "2026-12-28",
-        status: "assigned",
-        completed_at: null,
-        created_at: "2026-12-20T12:00:00Z",
+        tutor_homework: [
+          {
+            id: "hw-1",
+            kind: "skill_practice",
+            target_id: asked,
+            title: "Practice",
+            due_on: "2026-12-28",
+            status: "assigned",
+            completed_at: null,
+            created_at: "2026-12-20T12:00:00Z",
+          },
+        ],
       },
     ],
     quiz_runs: [
