@@ -1,5 +1,5 @@
 /*
- * The light and dark switch (SunMoonSwitch.tsx), measured from the founder's film. Everything is drawn from --sky, which
+ * The light and dark switch (SunMoonSwitch.tsx), measured from the founder's film. Everything is drawn from --switch-sky, which
  * is the film's own clock: 0 at the press by day, 1 when the moon has come to rest. The film took 3.9 seconds; the
  * switch plays all of it in 0.8 (founder, 2026-12-26: quick as a normal button, with its charm kept).
  *   --slide  where the knob is: it all but stops in the middle, for the eclipse
@@ -13,7 +13,9 @@
  * in the pill and clear and brighter in the knob, under a thin tint of the day's or the night's own colours. A browser
  * that cannot do that keeps the painted glass ("the glass over the page", near the end).
  */
-@property --sky {
+/* registered for the whole document, whatever file it is in: the name is the switch's own, so no page's
+   "--sky" color is read as a number (registered-properties.test.ts) */
+@property --switch-sky {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
@@ -28,19 +30,23 @@
 
 .switch.switch {
   --u: calc(1em / 453);
-  --sky: 0;
+  --switch-sky: 0;
   --dawn: 1;
-  --a: clamp(0, var(--sky) / 0.56, 1);
-  --b: clamp(0, (var(--sky) - 0.52) / 0.48, 1);
+  --a: clamp(0, var(--switch-sky) / 0.56, 1);
+  --b: clamp(0, (var(--switch-sky) - 0.52) / 0.48, 1);
   --slide: calc(
     0.5 * var(--a) * var(--a) * (3 - 2 * var(--a)) + 0.5 * var(--b) * var(--b) * (3 - 2 * var(--b))
   );
-  --grow: clamp(0, (var(--sky) - 0.19) / 0.28, 1);
-  --fire: clamp(0, (var(--sky) - 0.35) / 0.05, 1);
-  --drawn: clamp(0, (var(--sky) - 0.37) / 0.09, 1);
-  --lit: clamp(0, 1 - (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.2 - 0.09 * var(--dawn)), 1);
-  --wax: clamp(0, (var(--sky) - 0.62) / 0.18, 1);
-  --from-dusk: calc(var(--sky) - 0.373);
+  --grow: clamp(0, (var(--switch-sky) - 0.19) / 0.28, 1);
+  --fire: clamp(0, (var(--switch-sky) - 0.35) / 0.05, 1);
+  --drawn: clamp(0, (var(--switch-sky) - 0.37) / 0.09, 1);
+  --lit: clamp(
+    0,
+    1 - (var(--switch-sky) - 0.235 - 0.125 * var(--dawn)) / (0.2 - 0.09 * var(--dawn)),
+    1
+  );
+  --wax: clamp(0, (var(--switch-sky) - 0.62) / 0.18, 1);
+  --from-dusk: calc(var(--switch-sky) - 0.373);
   --twilight: clamp(0, 1 - max(var(--from-dusk), -1 * var(--from-dusk)) / 0.075, 1);
   --hair: max(4 * var(--u), 0.6px);
   position: relative;
@@ -62,7 +68,7 @@
 
 .switch.switch[data-to="dark"],
 :global(.ks[data-mode="dark"]) .switch.switch:not([data-to]) {
-  --sky: 1;
+  --switch-sky: 1;
   --dawn: 0;
 }
 
@@ -70,7 +76,7 @@
    The way back is the film's too: it holds the eclipse for longer, and day breaks quicker. */
 .switch.switch.switch.switch {
   transition:
-    --sky 0.85s
+    --switch-sky 0.85s
       linear(
         0,
         0.236 20.6%,
@@ -90,7 +96,7 @@
 .switch.switch.switch.switch[data-to="dark"],
 :global(.ks[data-mode="dark"]) .switch.switch.switch.switch:not([data-to]) {
   transition:
-    --sky 0.8s linear,
+    --switch-sky 0.8s linear,
     --dawn 0.08s linear !important;
 }
 
@@ -231,13 +237,13 @@
 .sunOutline {
   left: calc(214 * var(--u));
   stroke: #f6f1ec;
-  opacity: clamp(0, (var(--sky) - 0.72) / 0.18, 1);
+  opacity: clamp(0, (var(--switch-sky) - 0.72) / 0.18, 1);
 }
 
 .moonOutline {
   left: calc(727 * var(--u));
   stroke: #211c19;
-  opacity: clamp(0, 1 - (var(--sky) - 0.1) / 0.25, 1);
+  opacity: clamp(0, 1 - (var(--switch-sky) - 0.1) / 0.25, 1);
 }
 
 /* ---------- the knob: a thick clear lens ---------- */
@@ -279,7 +285,11 @@
 
 /* inside the knob the night comes a little sooner */
 .lens > .night {
-  opacity: clamp(0, (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1);
+  opacity: clamp(
+    0,
+    (var(--switch-sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)),
+    1
+  );
 }
 
 .lens > .dusk {
@@ -321,8 +331,8 @@
 .sheen {
   opacity: calc(0.35 + 0.65 * (1 - var(--lit)));
   background-position:
-    calc((1 - clamp(0, (var(--sky) - 0.72) / 0.28, 1)) * 60 * var(--u))
-      calc((1 - clamp(0, (var(--sky) - 0.72) / 0.28, 1)) * 130 * var(--u)),
+    calc((1 - clamp(0, (var(--switch-sky) - 0.72) / 0.28, 1)) * 60 * var(--u))
+      calc((1 - clamp(0, (var(--switch-sky) - 0.72) / 0.28, 1)) * 130 * var(--u)),
     0 0,
     0 0,
     0 0;
@@ -382,7 +392,9 @@
   stroke: color-mix(in srgb, #15110f, #fff0c4 calc(var(--fire) * 100%));
   stroke-width: calc(12 - 4 * var(--fire));
   stroke-linecap: round;
-  transform: scale(calc(1 + 0.16 * clamp(0, (var(--sky) - 0.16) / 0.17, 1) - 0.3 * var(--drawn)));
+  transform: scale(
+    calc(1 + 0.16 * clamp(0, (var(--switch-sky) - 0.16) / 0.17, 1) - 0.3 * var(--drawn))
+  );
   opacity: clamp(0, 6 - 6 * var(--drawn), 1);
 }
 
@@ -413,7 +425,7 @@
     transparent calc(var(--cut) - 0.3px),
     #000 calc(var(--cut) + 0.3px)
   );
-  opacity: clamp(0, (var(--sky) - 0.38) / 0.06, 1);
+  opacity: clamp(0, (var(--switch-sky) - 0.38) / 0.06, 1);
 }
 
 /* the glow round the ring */
@@ -428,7 +440,7 @@
     rgb(255 206 124 / 0.05) 66%,
     transparent
   );
-  opacity: calc(clamp(0, (var(--sky) - 0.4) / 0.07, 1) * (1 - var(--wax)));
+  opacity: calc(clamp(0, (var(--switch-sky) - 0.4) / 0.07, 1) * (1 - var(--wax)));
 }
 
 /* the ring itself lasts a little, all the way round, while the crescent opens inside it */
@@ -442,7 +454,7 @@
 
 /* the last of the sun, at the ring's upper right */
 .flash {
-  --off: calc(var(--sky) - 0.525);
+  --off: calc(var(--switch-sky) - 0.525);
   width: calc(104 * var(--u));
   height: calc(104 * var(--u));
   border-radius: 50%;
@@ -490,7 +502,8 @@
 
   .lens > .night {
     opacity: calc(
-      0.36 * clamp(0, (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1)
+      0.36 *
+        clamp(0, (var(--switch-sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1)
     );
   }
 
@@ -500,7 +513,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .switch:hover .knob {
+  /* the light in it brightens, not the knob: a filter round the lens would cut its glass off from the page */
+  .switch:hover :is(.sun, .moon) {
     filter: brightness(1.05);
   }
 }
@@ -517,6 +531,7 @@
   }
 }
 
-:global([data-kp-still]) .switch.switch.switch.switch.switch {
+:global([data-kp-still]) .switch.switch.switch.switch.switch,
+:global(.ks.still-motion) .switch.switch.switch.switch.switch {
   transition: none !important;
 }

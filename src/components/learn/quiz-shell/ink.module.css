@@ -2,6 +2,8 @@
   position: absolute;
   inset: 0;
   z-index: 3;
+  /* the canvas keeps its size until the panes have settled: no stroke leaves its pane while they move */
+  overflow: hidden;
   pointer-events: none;
 }
 .canvas {
