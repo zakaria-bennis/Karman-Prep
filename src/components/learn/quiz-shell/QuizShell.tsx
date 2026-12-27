@@ -55,7 +55,13 @@ import { useTypedNote } from "./use-typed-note";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
-import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
+import {
+  useBarHeight,
+  useEscape,
+  useExplanationTurn,
+  useMissHold,
+  useNotice,
+} from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
 export type { QuizShellProps } from "./quiz-shell-props";
@@ -181,11 +187,15 @@ export function QuizShell(props: QuizShellProps) {
   }, [index]);
   const instant = mode.grading === "instant";
   // A miss graded in front of the student (not one opened again later) holds Next for three
-  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17). The
-  // calculator, if it is open, steps aside so the explanation has the room.
+  // seconds while the button fills, a nudge toward the explanation (founder, 2026-11-17).
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
-  const holding = useMissHold(qid, !!review, missed, () => setCalcOpen(false));
+  const holding = useMissHold(qid, !!review, missed);
+  // The calculator, if it is out, slides away before any explanation comes in, after a right
+  // answer as after a miss: only two things share the screen (founder, 2026-12-26).
+  const explanationUp = useExplanationTurn(qid, instant && !!review, calcOpen, () =>
+    setCalcOpen(false)
+  );
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -315,7 +325,6 @@ export function QuizShell(props: QuizShellProps) {
   // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
   // from the bottom and the question draws up into the top half, each scrolling on its own.
   const explained = instant && !!review;
-  const missAside = explained;
   // Send to tutor closes the explanation, for a tutored student only (founder, 2026-12-18). Sent,
   // the question is also bookmarked; undone, it stays bookmarked.
   const tutorAsk =
@@ -478,7 +487,7 @@ export function QuizShell(props: QuizShellProps) {
                       questionKey={q.id}
                       direction={direction}
                       aside={
-                        missAside && review ? (
+                        explanationUp && review ? (
                           <ExplainedProvider value={explanation}>
                             <Explanation
                               q={q}
