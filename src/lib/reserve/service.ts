@@ -18,6 +18,7 @@ import type Stripe from "stripe";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import * as Sentry from "@sentry/nextjs";
+import { checkoutMade } from "./checkout-made";
 import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
@@ -73,21 +74,12 @@ export async function startReservation(
     if (!parent.ok) return { ok: false, error: "role" };
   }
   const db = createAdminClient();
-  // one unfinished reservation per account: coming back carries on with it
-  const { data: open } = await db
-    .from(TABLE)
-    .select("id")
-    .eq("status", "started")
-    .eq("details->>buyer", buyer.clerkId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (open) {
-    await db
-      .from(TABLE)
-      .update({ filled_by: c.filledBy, parent_email: c.email })
-      .eq("id", (open as { id: string }).id);
-    return { ok: true, value: { id: (open as { id: string }).id } };
+  // one unfinished reservation per account: coming back carries on with it. One already paid for (its
+  // bank is still sending the money) is left alone, and this is a new one (checkout-made.ts)
+  const open = await newestStarted(buyer.clerkId);
+  if (open && (await checkoutMade(open)) === "free") {
+    await db.from(TABLE).update({ filled_by: c.filledBy, parent_email: c.email }).eq("id", open.id);
+    return { ok: true, value: { id: open.id } };
   }
   const { data, error } = await db
     .from(TABLE)
@@ -122,8 +114,13 @@ export async function startReservation(
 }
 
 /** The account's unfinished reservation, so coming back (or Back from the payment page) carries on
- *  where it was. Null when there is none. */
+ *  where it was. Null when there is none, or when it is already paid for from a bank. */
 export async function openReservation(clerkId: string): Promise<Reservation | null> {
+  const r = await newestStarted(clerkId);
+  return r && (await checkoutMade(r)) !== "made" ? r : null;
+}
+
+async function newestStarted(clerkId: string): Promise<Reservation | null> {
   const { data } = await createAdminClient()
     .from(TABLE)
     .select("*")
@@ -143,7 +140,11 @@ export async function saveDetails(
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const d = parsed.data;
-  const { data, error } = await createAdminClient()
+  const db = createAdminClient();
+  const { data: row } = await db.from(TABLE).select("*").eq("id", d.reservationId).maybeSingle();
+  const made = row && buyerOf(row as Reservation) === buyer.clerkId && (await checkoutMade(row));
+  if (made && made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
+  const { data, error } = await db
     .from(TABLE)
     .update({
       parent_name: d.parentName,
@@ -185,6 +186,8 @@ export async function checkoutReservation(
   if (!r || buyerOf(r) !== buyer.clerkId) return { ok: false, error: "invalid" };
   if (r.status !== "started" || !r.parent_name || !r.student_first_name)
     return { ok: false, error: "invalid" };
+  const made = await checkoutMade(r);
+  if (made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
   try {
     const customerId =
       r.stripe_customer_id ??
