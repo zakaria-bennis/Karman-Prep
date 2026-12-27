@@ -1,0 +1,24 @@
+/* Mossy old maples on Vancouver Island in October, by low sun and in the amber light after it (scripts/dev/maple-rainforest-scene.py).
+   Wind: light, 2 m/s, from the left: moss and leaves tremble, one leaf after another comes down; trunks stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return breeze(at, mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = calm(opened(wander(light, at, dir, .55, .5), .8), .55, .75);
+  float shaft = beams(at, vec2(.02, -.20)) * smoothstep(5., 26., far);
+  light += shaft * mix(vec3(.020, .010, .003), vec3(.34, .25, .10), uLight);
+  light = falling(light, at, min(far, 130.), mix(vec3(.060, .034, .008), vec3(.80, .50, .08), uLight),
+                  mix(vec3(.040, .020, .006), vec3(.62, .26, .04), uLight), .080, .12, 1.1);
+  light += motes(at, far) * smoothstep(.10, .50, shaft) * mix(vec3(.050, .028, .010), vec3(.70, .54, .26), uLight);
+  return damp(light, dir, far, vec3(.012, .007, .003), vec3(.40, .38, .26));
+}
+`;
+
+export const load = loadPlate("maple-rainforest", {
+  shader: WOODS + shader,
+  drift: [0.05, 0.05, 0.03],
+});

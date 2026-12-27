@@ -1,0 +1,41 @@
+/* Mushrooms in the moss of a fallen trunk, from a hand's breadth, by morning sun and with fireflies after dark
+   (scripts/dev/forest-floor-scene.py). A metre here is a hand's breadth there.
+   Wind: none to speak of, under 0.5 m/s: the light behind the leaves shifts, a leaf comes down now and then; all that is
+   near stands still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  // only the wood behind stirs, out of focus
+  return breeze(at, mask(at) * smoothstep(12., 24., far) * 1.6);
+}
+// fireflies: each glows up and goes out in its own time as it drifts, the far ones soft and large as the lens has them
+vec3 glowing(vec2 at, float far) {
+  float sum = 0.;
+  for (int i = 0; i < 11; i++) {
+    float n = float(i), a = chance(n + 3.), b = chance(n + 19.);
+    float beat = uTime / (4.6 + 3.4 * a) + b * 7., lit = fract(beat), turn = floor(beat) * 13. + n;
+    vec2 p = vec2(mix(.05, .95, chance(turn)), mix(.10, .52, chance(turn + 5.)));
+    p += (lit - .3) * vec2(.030 * (chance(turn + 7.) - .5), -.022) + .004 * vec2(sin(uTime * 1.1 + n), cos(uTime * .9 + n * 2.));
+    vec2 d = (at - p) * vec2(uPlate.x / uPlate.y, 1.);
+    float wide = mix(.0060, .0125, a), r = length(d) / wide;
+    float glow = smoothstep(0., .16, lit) * (1. - smoothstep(.22, .55, lit));
+    sum += glow * ((1. - smoothstep(.75, 1.1, r)) * .55 + .10 * exp(-r * r * .12)) * step(mix(14., 34., b), far);
+  }
+  return vec3(.46, .56, .10) * sum * .34;
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = calm(opened(wander(light, at, dir, .40, .45), .7), .58, .82);
+  float behind = smoothstep(14., 40., far), shaft = beams(at, vec2(1.05, -.45));
+  light *= 1. + behind * uLight * (shaft - .30) * .55;
+  light += motes(at, far) * behind * shaft * vec3(.60, .50, .26) * uLight;
+  light = falling(light, at, min(far, 60.) , vec3(.60, .42, .08) * mix(.05, 1., uLight), vec3(.40, .44, .08) * mix(.05, 1., uLight), .11, .05, 1.1);
+  return light + glowing(at, far) * (1. - uLight);
+}
+`;
+
+export const load = loadPlate("forest-floor", {
+  shader: WOODS + shader,
+  drift: [0.05, 0.04, 0.03],
+});

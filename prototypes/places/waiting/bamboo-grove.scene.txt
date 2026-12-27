@@ -1,0 +1,29 @@
+/* A path through tall bamboo, its tops moving in the sun and in fog (scripts/dev/bamboo-grove-scene.py).
+   Wind: light, 2 m/s, from the left: tops sway slowly, now and then a leaf comes down; the foot of each cane stands still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return breeze(at, mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  float deep = smoothstep(7., 45., min(far, 130.));
+  float shaft = beams(at, vec2(-.45, -.55));
+  light += mix(vec3(.0060, .0080, .0062), vec3(.20, .21, .10), uLight) * deep * (shaft * .30 + wandering(dir, min(far, 130.)) * .24);
+  light = calm(opened(wander(light, at, dir, .60, .6), 1.2), .52, .62);
+  // narrow leaves come turning down
+  light = falling(light, at, min(far, 130.), mix(vec3(.030, .034, .030), vec3(.62, .52, .16), uLight),
+                  mix(vec3(.022, .026, .020), vec3(.42, .46, .10), uLight), .060, .12, 1.0);
+  light += motes(at, far) * smoothstep(.10, .50, shaft) * vec3(.60, .58, .30) * uLight;
+  // the dark picture is a morning in fog: it slides through the canes, paler here, thinner there
+  float lies = .8 + 1.6 * wandering(dir, min(far, 130.));
+  light = mix(veil(light, min(far, 130.) * lies, 24., vec3(.044, .056, .043)), light, uLight);
+  return damp(light, dir, far, vec3(.006, .008, .006), vec3(.42, .46, .32));
+}
+`;
+
+export const load = loadPlate("bamboo-grove", {
+  shader: WOODS + shader,
+  drift: [0.05, 0.07, 0.03],
+});

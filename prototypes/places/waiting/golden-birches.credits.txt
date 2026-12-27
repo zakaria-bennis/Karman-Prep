@@ -1,0 +1,3 @@
+- Birches: our own, their bark drawn in code, with LeafSet007 and 008 (ambientCG, CC0) for leaves.
+- Ground: Forest Floor, Bark Brown 02, Mossy Rock, Moss 01, Shrub Sorrel 01, Grass Medium 02, Grass Bermuda 01, Rock Moss Set 01, Fir Tree 01, Poly Haven, CC0.
+- Sky: Kloofendal Misty Morning (Pure Sky), Poly Haven, CC0.

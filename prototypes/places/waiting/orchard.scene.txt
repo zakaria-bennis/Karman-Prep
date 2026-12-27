@@ -1,0 +1,27 @@
+/* Between the rows of an old cherry orchard in full blossom, by morning sun and in the rose light after sunset (scripts/dev/orchard-scene.py).
+   Wind: light, 2 m/s, from the left: twigs move, petals come down; trunks stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return breeze(at, mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  if (far < 5000.) {
+    light = calm(wander(light, at, dir, .60, .3), .52, .80);
+    // the shadow of a cloud goes over the orchard now and then
+    vec2 ground = dir.xy * min(far, 700.) / 900.;
+    light *= 1. - .30 * uLight * smoothstep(.48, .72, noise(ground * .7 + vec2(-uTime * .0042, .21)));
+    light = airlight(light, dir, far, 2600., mix(vec3(.010, .016, .028), vec3(.60, .74, .92), uLight));
+  }
+  // petals coming down, white and pink, a few at a time
+  return falling(light, at, min(far, 160.), mix(vec3(.110, .060, .078), vec3(.95, .80, .84), uLight),
+                 mix(vec3(.085, .036, .054), vec3(.90, .52, .62), uLight), .026, .42, 1.0);
+}
+`;
+
+export const load = loadPlate("orchard", {
+  shader: WOODS + shader,
+  drift: [0.06, 0.08, 0.03],
+});

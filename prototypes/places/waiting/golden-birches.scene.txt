@@ -1,0 +1,21 @@
+/* White birches with lemon leaves by a lake in Karelia, by soft sun and at the last ember of the day (scripts/dev/golden-birches-scene.py).
+   Wind: light, 2 m/s, from the left: leaves tremble and come down one by one, small ripples on the lake; stems stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return breeze(at, mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  if (far < 5000.) light = calm(opened(wander(light, at, dir, .62, .5), .7), .55, .80);
+  // birch leaves are small and light: they turn quickly and take their time
+  return falling(light, at, min(far, 90.), mix(vec3(.075, .036, .010), vec3(.86, .66, .10), uLight),
+                 mix(vec3(.055, .024, .007), vec3(.78, .52, .06), uLight), .040, .30, 1.0);
+}
+`;
+
+export const load = loadPlate("golden-birches", {
+  shader: WOODS + shader,
+  drift: [0.06, 0.05, 0.03],
+});

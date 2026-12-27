@@ -1,0 +1,23 @@
+/* A lane under jacarandas in Pretoria, by clear morning and in violet rain (scripts/dev/jacarandas-scene.py).
+   Wind: light, 2 m/s, from the left: blossom stirs, flowers come down one by one; stems and road stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return breeze(at, mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  if (far < 5000.) light = calm(opened(wander(light, at, dir, .62, .5 * uLight), .7), .55, .82);
+  light = falling(light, at, min(far, 120.), mix(vec3(.060, .044, .085), vec3(.62, .48, .80), uLight),
+                  mix(vec3(.046, .032, .066), vec3(.48, .34, .68), uLight), .030, .26, 1.2);
+  light = mix(veil(light, min(far, 260.), 150., vec3(.115, .080, .130)), light, uLight);
+  if (uLight < .99) light = rain(light, at, min(far, 260.), vec3(.120, .098, .140) * (1. - uLight), .22, 1.1);
+  return light;
+}
+`;
+
+export const load = loadPlate("jacarandas", {
+  shader: WOODS + shader,
+  drift: [0.06, 0.05, 0.03],
+});

@@ -1,0 +1,44 @@
+/* A banyan over a temple pond in Cambodia, by gold and green light and in the copper after sunset (scripts/dev/banyan-roots-scene.py).
+   Wind: light, 1 m/s, from the left: leaves and root tips tremble, the mirror breaks here and there into streaks; stone,
+   trunk and pillars stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+// where a look at the picture meets the pond, in metres (x, y), and how surely it is the pond that is seen there
+vec3 pond(vec2 at, float far) {
+  float across = (at.x - .5) * 2. * uHalf, down = (at.y - .5) * 2. * uHalf * uPlate.y / uPlate.x;
+  float c = cos(radians(6.)), s = sin(radians(6.));
+  vec3 way = vec3(across, c + down * s, s - down * c);
+  float away = uEye / max(-way.z, .02);
+  vec2 p = way.xy * away;
+  float level = length(vec3(p, uEye));
+  return vec3(p, step(way.z, -.05) * (1. - smoothstep(.05, .13, abs(far / level - 1.))) * (1. - smoothstep(11.2, 11.9, p.y)));
+}
+// small ripples in patches where the breeze touches the water: 0.4 m long ones go 0.8 m a second, 0.9 m ones 1.2
+float ripples(vec2 p) {
+  float touched = smoothstep(.42, .72, noise(p * vec2(.07, .16) + vec2(-uTime * .045, uTime * .006)));
+  float wave = sin(p.y * 15.7 + p.x * 3.1 - uTime * 12.6 * .8) * .5 + sin(p.y * 7. - p.x * 2.2 - uTime * 8.4 * .8 + 1.) + .6 * sin(p.x * 5.1 + p.y * 10.3 - uTime * 9.);
+  return wave * (.22 + touched);
+}
+vec2 stir(vec2 at, float far) {
+  vec3 p = pond(at, far);
+  vec2 q = breeze(at, mask(at));
+  // a mirror looked at flat is moved up and down, hardly sideways; far off the ripples are too small to see
+  float much = p.z / (1. + p.y * p.y * .035);
+  return q + much * vec2(.0004, .0021) * ripples(p.xy);
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  vec3 p = pond(at, far);
+  light = calm(opened(wander(light, at, dir, .75, .4), .7), .55, .75);
+  float touched = smoothstep(.42, .72, noise(p.xy * vec2(.07, .16) + vec2(-uTime * .045, uTime * .006)));
+  light += p.z * touched * mix(vec3(.0070, .0036, .0016), vec3(.022, .026, .014), uLight);
+  return falling(light, at, min(far, 90.), mix(vec3(.050, .034, .010), vec3(.60, .52, .10), uLight),
+                 mix(vec3(.034, .026, .008), vec3(.36, .46, .08), uLight), .060, .07, 1.1);
+}
+`;
+
+export const load = loadPlate("banyan-roots", {
+  shader: WOODS + shader,
+  drift: [0.05, 0.04, 0.02],
+});

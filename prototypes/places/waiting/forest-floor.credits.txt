@@ -1,0 +1,4 @@
+- Mushrooms and dew: our own.
+- Trunk, moss and ground: Dead Tree Trunk 02, Moss 01, Mossy Rock, Leaves Forest Ground, Fern 02, Bark Brown 02, Dry Branches Medium 01, Poly Haven, CC0.
+- Leaves: LeafSet011, 012, 014 and 024, ambientCG, CC0.
+- Sky: Kloofendal Misty Morning (Pure Sky), Poly Haven, CC0.

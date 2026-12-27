@@ -1,0 +1,37 @@
+/* The Cocora valley in Colombia: wax palms fifty metres tall on green pasture, cloud lying in the valley and drifting between
+   them; in the evening, after rain, all of it green dusk (scripts/dev/misty-palms-scene.py).
+   Wind: light, 2 to 3 m/s along the valley, from the left: cloud slides, crowns only tremble; stems stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return at;
+}
+// banks of cloud, each at its own distance, all going one way; thickest low in the valley
+float banks(vec3 dir, float far) {
+  float clear = 1.;
+  for (int i = 0; i < 5; i++) {
+    float away = 260. * pow(1.75, float(i)), up = dir.z * away + 60.;
+    vec2 p = vec2(dir.x * away - uTime * 2.6, up * 2.3) / 900. + float(i) * vec2(.37, .23);
+    float n = noise(p) * .62 + noise(p * 2.6 + vec2(uTime * .0009, .3)) * .26 + noise(p * 6.1 - vec2(uTime * .0014, .1)) * .12;
+    float much = smoothstep(.47, .72, n) * exp(-max(up, 0.) / 55.) * smoothstep(away * .85, away * 1.25, far);
+    clear *= 1. - .62 * much;
+  }
+  return 1. - clear;
+}
+// the depth beside a point ("far" is taken by the argument of that name)
+float far_(vec2 at) { return far(at); }
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = calm(light, .82, .92);
+  // a stem is two dots wide: its edge is part stem and part what lies behind, and so is the cloud before it
+  vec2 dot_ = vec2(.9) / vec2(1920., 1200.);
+  float cloud = (banks(dir, far) * 2. + banks(dir, far_(at + dot_)) + banks(dir, far_(at - dot_)) + banks(dir, far_(at + dot_ * vec2(1., -1.))) + banks(dir, far_(at - dot_ * vec2(1., -1.)))) / 6.;
+  return mix(light, mix(vec3(.082, .108, .092), vec3(.68, .73, .70), uLight), cloud);
+}
+`;
+
+export const load = loadPlate("misty-palms", {
+  shader: WOODS + shader,
+  drift: [0.5, 0.35, 0.3],
+});

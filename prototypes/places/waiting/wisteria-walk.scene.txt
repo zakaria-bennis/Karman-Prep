@@ -1,0 +1,24 @@
+/* Under old wisteria in flower, a garden at the far end, by morning sun and at dusk, when its lanterns are lit (scripts/dev/wisteria-walk-scene.py).
+   Wind: light, 2 m/s, from the left: clusters swing, petals come down; poles stand still. */
+import { loadPlate } from "@/lib/places/plate";
+import { WOODS } from "@/lib/places/woods";
+
+const shader = /* glsl */ `
+vec2 stir(vec2 at, float far) {
+  return breeze(at, mask(at));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  if (far < 5000.) {
+    light = calm(opened(wander(light, at, dir, .60, .5), .8), .52, .70);
+    light = airlight(light, dir, far, 5200., mix(vec3(.010, .010, .015), vec3(.56, .68, .82), uLight));
+  }
+  // its flowers come down one by one
+  return falling(light, at, min(far, 160.), mix(vec3(.040, .038, .060), vec3(.62, .46, .92), uLight),
+                 mix(vec3(.034, .034, .048), vec3(.78, .68, .92), uLight), .026, .34, 1.0);
+}
+`;
+
+export const load = loadPlate("wisteria-walk", {
+  shader: WOODS + shader,
+  drift: [0.05, 0.07, 0.03],
+});
