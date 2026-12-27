@@ -153,13 +153,13 @@ export function acceptsAnswers(module: PlannedModule, now: Date): boolean {
   return module.startedAt !== null && module.endedAt === null && !isOverdue(module, now);
 }
 
-/** When a module ended: the moment it was submitted, never later than its deadline. */
 /** A screen says the time is up, and by the server's clock it is not: its device's clock was set. */
 export function hasTimeLeft(module: PlannedModule, now: Date): boolean {
   const deadline = deadlineOf(module);
   return acceptsAnswers(module, now) && !!deadline && deadline.getTime() - now.getTime() > AHEAD_MS;
 }
 
+/** When a module ended: the moment it was submitted, never later than its deadline. */
 export function endTime(module: PlannedModule, submittedAt: Date): Date {
   const deadline = deadlineOf(module);
   return deadline && submittedAt > deadline ? deadline : submittedAt;
