@@ -7,7 +7,11 @@ const db = vi.hoisted(() => ({
   changed: 1,
   /** When set, the rows an update's select() returns instead. */
   returned: null as Record<string, unknown>[] | null,
-  school: { id: "school_1", free_until: "2027-08-31" } as Record<string, unknown> | null,
+  school: {
+    id: "school_1",
+    free_until: "2027-08-31",
+    stripe_subscription_id: "sub_school",
+  } as Record<string, unknown> | null,
   cohort: null as Record<string, unknown> | null,
   seat: null as Record<string, unknown> | null,
 }));
@@ -426,13 +430,35 @@ describe("a bank payment that failed", () => {
 });
 
 describe("a school's renewal", () => {
-  const sub = (status: string) =>
+  const made = (status: string, id = "sub_school") =>
     as<Stripe.Subscription>({
-      id: "sub_school",
+      id,
       status,
       metadata: { school_id: "school_1" },
       items: { data: [{ current_period_end: Date.parse("2028-08-31T00:00:00Z") / 1000 }] },
     });
+
+  /** An event, and what Stripe says of the same renewal now (the same, unless told otherwise). */
+  const sub = (status: string, now = status, id = "sub_school") => {
+    stripe.subscriptions.retrieve.mockResolvedValueOnce(made(now, id));
+    return made(status, id);
+  };
+
+  it("a late event about a renewal that is paid since changes nothing back", async () => {
+    await onSchoolSubscription(sub("canceled", "active"));
+    expect(db.writes.find((w) => w.table === "schools")?.values.billing_status).toBe("active");
+  });
+
+  it("an earlier renewal that ended never cuts off the one the school has now", async () => {
+    expect(await onSchoolSubscription(sub("canceled", "canceled", "sub_before"))).toBe(true);
+    expect(db.writes).toEqual([]);
+    // a new one, after the last was canceled, is the school's from now on
+    await onSchoolSubscription(sub("active", "active", "sub_next"));
+    expect(db.writes.find((w) => w.table === "schools")?.values).toMatchObject({
+      billing_status: "active",
+      stripe_subscription_id: "sub_next",
+    });
+  });
 
   it("carries every seat to the end of the paid year", async () => {
     expect(await onSchoolSubscription(sub("active"))).toBe(true);

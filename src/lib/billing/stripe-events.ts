@@ -441,20 +441,25 @@ export function schoolBillingStatus(status: Stripe.Subscription.Status): string 
 
 /** A school's renewal subscription changed: its status is kept on the school, and every seat's
  *  Pro is set to end when the school's paid time does (schoolSeatEndsAt). */
-export async function onSchoolSubscription(sub: Stripe.Subscription): Promise<boolean> {
-  const schoolId = sub.metadata?.school_id;
+export async function onSchoolSubscription(sent: Stripe.Subscription): Promise<boolean> {
+  const schoolId = sent.metadata?.school_id;
   if (!schoolId) return false;
+  // the renewal as it is now, not as this event saw it: events arrive out of order
+  const sub = await stripe.subscriptions.retrieve(sent.id);
   // the school tables are not in the generated types yet (as in src/lib/school); loaded only here,
   // as src/lib/reserve does, since it is marked server-only
   const { untypedAdmin } = await import("@/lib/school/db");
   const db = untypedAdmin();
   const { data: school, error } = await db
     .from("schools")
-    .select("id, free_until")
+    .select("id, free_until, stripe_subscription_id")
     .eq("id", schoolId)
     .maybeSingle();
   if (error) throw error;
   if (!school) return true;
+  // an earlier renewal that ended says nothing about the one the school has now
+  const status = schoolBillingStatus(sub.status);
+  if (status === "canceled" && school.stripe_subscription_id !== sub.id) return true;
   const periodEnd = sub.items?.data?.[0]?.current_period_end;
   const endsAt = schoolSeatEndsAt({
     freeUntil: school.free_until as string,
@@ -466,7 +471,7 @@ export async function onSchoolSubscription(sub: Stripe.Subscription): Promise<bo
   const { error: schoolError } = await db
     .from("schools")
     .update({
-      billing_status: schoolBillingStatus(sub.status),
+      billing_status: status,
       stripe_subscription_id: sub.id,
       updated_at: new Date().toISOString(),
     })
