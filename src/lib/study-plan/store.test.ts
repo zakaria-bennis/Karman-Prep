@@ -3,21 +3,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/exams/store", () => ({ paceNorms: async () => new Map() }));
+vi.mock("@/lib/exams/store", () => ({ keptPaceNorms: async () => new Map() }));
 vi.mock("@/lib/play/server/pool72", () => ({
   skills72Of: async (asked: { questionId: string }[]) =>
     new Map(asked.map((a) => [a.questionId, { id: a.questionId.split("|")[0] }])),
 }));
-import { loadPlanAnswers } from "./answers";
-import { loadStudyPlan } from "./store";
+import { loadPlanAnswers, type ExamRow, type QuizRow } from "./answers";
+import { loadStudyPlan, planSince, type PlanReads } from "./store";
 
 type Rows = Record<string, unknown[]>;
 let rows: Rows;
+/** An answer comes with its question. */
+type Asked = { question_id?: string };
+const withQuestion = (row: Asked) => {
+  const asked = (rows.quiz_questions ?? []) as { id: string }[];
+  const quiz_questions = asked.find((q) => q.id === row.question_id);
+  return quiz_questions ? { ...row, quiz_questions } : row;
+};
 let writes: { table: string; how: string; value: Record<string, unknown> }[];
 /** Answers every query with the table's rows, and keeps what is written. */
 const db = {
   from(table: string) {
-    const data = rows[table] ?? [];
+    const data = (rows[table] ?? []).map((row) => ({ ...withQuestion(row as Asked) }));
     let written: unknown[] | null = null;
     const q: Record<string, unknown> = {
       maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
@@ -66,6 +73,19 @@ const load = (own = true, over: Partial<Parameters<typeof loadStudyPlan>[1]> = {
       prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 6] } },
       done: { dailyDone: false, challengeDone: false },
       ...over,
+    },
+    {
+      account: Promise.resolve({
+        goal_sat_score: null,
+        study_plans: rows.study_plans?.[0] ?? null,
+        study_plan_days: rows.study_plan_days ?? [],
+        student_notes: [],
+      } as Awaited<PlanReads["account"]>),
+      runs: Promise.resolve([]),
+      answers: loadPlanAnswers(db, "c", planSince(NOW), {
+        quiz: Promise.resolve((rows.quiz_run_responses ?? []) as QuizRow[]),
+        exam: Promise.resolve((rows.exam_responses ?? []) as ExamRow[]),
+      }),
     },
     NOW
   );

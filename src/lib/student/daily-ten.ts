@@ -11,6 +11,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { dayKey } from "./streak";
 
+type Finished = { run_key: string; completed_at: string };
+
+/** The days of these finished Daily 10s, newest first. Pure. */
+export function daysOfDailyTens(runs: readonly Finished[]): string[] {
+  const days = new Set<string>();
+  for (const r of runs) {
+    const fromKey = /^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1];
+    days.add(fromKey ?? dayKey(r.completed_at));
+  }
+  return [...days].sort().reverse();
+}
+
+/** The most Daily 10s that are looked back on. */
+export const DAILY_TENS_MOST = 400;
+
 /** The days (YYYY-MM-DD) with a finished Daily 10, newest first. */
 export async function dailyTenDays(clerkId: string): Promise<string[]> {
   try {
@@ -22,14 +37,8 @@ export async function dailyTenDays(clerkId: string): Promise<string[]> {
       .eq("kind", "daily-ten")
       .not("completed_at", "is", null)
       .order("started_at", { ascending: false })
-      .limit(400);
-    if (error || !data) return [];
-    const days = new Set<string>();
-    for (const r of data as { run_key: string; completed_at: string }[]) {
-      const fromKey = /^daily-ten:(\d{4}-\d{2}-\d{2})$/.exec(r.run_key)?.[1];
-      days.add(fromKey ?? dayKey(r.completed_at));
-    }
-    return [...days].sort().reverse();
+      .limit(DAILY_TENS_MOST);
+    return error || !data ? [] : daysOfDailyTens(data as Finished[]);
   } catch {
     return [];
   }

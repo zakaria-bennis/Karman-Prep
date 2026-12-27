@@ -157,26 +157,31 @@ export function completionFor(
 
 type Admin = UntypedAdmin;
 
+type SeatClass = { id: string; name: string; archived_at: string | null };
+/** A seat a student holds, with its class. */
+export type SeatRow = { class_id: string; class: SeatClass | SeatClass[] | null };
+export const SEAT_COLUMNS =
+  "class_id, class:school_classes!school_seats_class_id_fkey(id, name, archived_at)";
+
+async function seatsOf(userId: string, supabase: Admin): Promise<SeatRow[]> {
+  const { data, error } = await supabase
+    .from("school_seats")
+    .select(SEAT_COLUMNS)
+    .eq("student_user_id", userId)
+    .is("removed_at", null);
+  if (error) throw error;
+  return (data ?? []) as unknown as SeatRow[];
+}
+
 /** Open and finished school work for one student, soonest due first. */
 export async function listSchoolHomeworkForStudent(
   student: { userId: string; clerkId: string },
-  supabase: Admin = untypedAdmin()
+  supabase: Admin = untypedAdmin(),
+  /** The student's live seats, where the caller has read them. */
+  seats?: readonly SeatRow[]
 ): Promise<SchoolHomeworkItem[]> {
-  const { data: seats, error: seatError } = await supabase
-    .from("school_seats")
-    .select("class_id, class:school_classes!school_seats_class_id_fkey (id, name, archived_at)")
-    .eq("student_user_id", student.userId)
-    .is("removed_at", null);
-  if (seatError) throw seatError;
-  type SeatRow = {
-    class_id: string;
-    class:
-      | { id: string; name: string; archived_at: string | null }
-      | { id: string; name: string; archived_at: string | null }[]
-      | null;
-  };
   const classes = new Map<string, string>();
-  for (const s of (seats ?? []) as SeatRow[]) {
+  for (const s of seats ?? (await seatsOf(student.userId, supabase))) {
     const c = Array.isArray(s.class) ? s.class[0] : s.class;
     if (c && !c.archived_at) classes.set(c.id, c.name);
   }

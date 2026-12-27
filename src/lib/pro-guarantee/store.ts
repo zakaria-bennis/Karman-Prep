@@ -16,6 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { centralDay } from "@/lib/dates/test-day";
 import { GUARANTEE, PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { getPlan, grantPlan } from "@/lib/plans";
+import { requestPlanSource } from "@/lib/plans/request-source";
 import { dailyTenDays } from "@/lib/student/daily-ten";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -37,7 +38,7 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 
 /** True when the student's own plan is Pro and a subscription pays for it. */
 export async function onPaidPro(clerkId: string, now: Date = new Date()): Promise<boolean> {
-  const plan = await getPlan(clerkId, undefined, now).catch(() => null);
+  const plan = await getPlan(clerkId, requestPlanSource(), now).catch(() => null);
   return (
     !!plan &&
     plan.planId === PRO_GUARANTEE.planId &&
@@ -109,10 +110,35 @@ async function claimFor(clerkId: string): Promise<ProClaim | null> {
     .select(CLAIM_COLUMNS)
     .eq("student_clerk_id", clerkId)
     .order("created_at", { ascending: false })
-    .limit(5);
-  const rows = (data ?? []) as ClaimRow[];
+    .limit(CLAIMS_MOST);
+  return standingClaim((data ?? []) as ClaimRow[]);
+}
+
+const CLAIMS_MOST = 5;
+/** `rows` newest first. */
+function standingClaim(rows: readonly ClaimRow[]): ProClaim | null {
   const row = rows.find((r) => r.status !== "refused") ?? rows[0];
   return row ? claimFrom(row) : null;
+}
+
+/** The live start and the claim in one read: a claim always names the start it was made on. */
+async function startAndClaim(
+  clerkId: string
+): Promise<{ row: StartRow | null; claim: ProClaim | null }> {
+  const { data } = await db()
+    .from("pro_guarantees")
+    .select(`${START_COLUMNS}, voided_at, pro_guarantee_claims(${CLAIM_COLUMNS})`)
+    .eq("student_clerk_id", clerkId)
+    .limit(20);
+  type Read = StartRow & { voided_at: string | null; pro_guarantee_claims: ClaimRow[] | null };
+  const starts = (data ?? []) as unknown as Read[];
+  const claims = starts
+    .flatMap((s) => s.pro_guarantee_claims ?? [])
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return {
+    row: starts.find((s) => s.voided_at === null) ?? null,
+    claim: standingClaim(claims.slice(0, CLAIMS_MOST)),
+  };
 }
 
 interface ReportRow {
@@ -256,15 +282,17 @@ const shown = (r: ReportRow) => ({
   testDate: r.corrected_at ? r.student_test_date : r.read_test_date,
 });
 
+/** The days of these finished exams. */
+export const daysOfExams = (exams: readonly { completed_at: string }[]) =>
+  exams.map((s) => centralDay(new Date(s.completed_at)));
+
 async function examDays(clerkId: string): Promise<string[]> {
   const { data } = await db()
     .from("exam_sittings")
     .select("completed_at")
     .eq("student_id", clerkId)
     .not("completed_at", "is", null);
-  return ((data ?? []) as { completed_at: string }[]).map((s) =>
-    centralDay(new Date(s.completed_at))
-  );
+  return daysOfExams((data ?? []) as { completed_at: string }[]);
 }
 
 /**
@@ -274,14 +302,15 @@ async function examDays(clerkId: string): Promise<string[]> {
  */
 export async function loadProGuarantee(
   clerkId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** The days of the student's finished Daily 10s and exams, where the caller reads them anyway. */
+  worked?: { daily: Promise<readonly string[]>; exams: Promise<readonly string[]> }
 ): Promise<ProGuaranteeView> {
   try {
     const today = centralDay(now);
-    const [paid, row, claim, reports] = await Promise.all([
+    const [paid, { row, claim }, reports] = await Promise.all([
       onPaidPro(clerkId, now),
-      liveStart(clerkId),
-      claimFor(clerkId),
+      startAndClaim(clerkId),
       db()
         .from("score_reports")
         .select(REPORT_COLUMNS)
@@ -325,7 +354,10 @@ export async function loadProGuarantee(
         .is("pro_ended_day", null);
       start = { ...start, proEndedDay: today };
     }
-    const [daily, exams] = await Promise.all([dailyTenDays(clerkId), examDays(clerkId)]);
+    const [daily, exams] = await Promise.all([
+      worked?.daily ?? dailyTenDays(clerkId),
+      worked?.exams ?? examDays(clerkId),
+    ]);
     const standing = standingOf(
       start,
       { dailyTenDays: daily, examDays: exams, today },

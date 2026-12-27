@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
 type Row = Record<string, unknown>;
+vi.mock("server-only", () => ({}));
 const tables = vi.hoisted(() => ({ current: {} as Record<string, Row[]> }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => memorySupabase(tables.current).client,

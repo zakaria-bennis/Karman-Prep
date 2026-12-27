@@ -7,6 +7,7 @@ import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { dayKey } from "@/lib/student/streak";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
+import { sundayOf } from "@/lib/study-plan/engine";
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
 
 type Row = Record<string, unknown>;
@@ -476,7 +477,16 @@ export function memoryStudent({
       done_at: i % 2 ? null : iso(20 + i),
       updated_at: iso(20 + i),
     })),
-    study_plans: [{ user_id: userId, started_on: addDayKey(today, -30), focus: null }],
+    study_plans: [
+      {
+        user_id: userId,
+        started_on: addDayKey(today, -30),
+        // this week's focus is kept with the first list of the week
+        focus: planned
+          ? { week: sundayOf(today), skills: [SKILLS72[2].id, SKILLS72[40].id] }
+          : null,
+      },
+    ],
     study_plan_days,
     student_notes: [
       {

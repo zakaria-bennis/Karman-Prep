@@ -74,7 +74,7 @@ const deps: StudentEmailDeps = {
     // only a student with their own plan: a class's or a tutor's homework is not this email's
     if (!ctx || ctx.hasTutor) return "plan";
     const [data, runs] = await Promise.all([
-      loadPortalData(ctx),
+      loadPortalData(ctx, undefined, { sittings: "none" }),
       readMoves(untypedAdmin(), student.clerkId),
     ]);
     return studentEmail(data, dayKey(now.getTime()), runs);

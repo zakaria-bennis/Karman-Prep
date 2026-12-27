@@ -6,6 +6,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminOrNull } from "@/lib/auth/admin-guard";
+import { safeAuth } from "@/lib/auth/dev-auth";
+import { accountRow } from "@/lib/student/account";
 import { createAdminClient } from "@/lib/supabase/server";
 import { skill72 } from "@/lib/skills/ids72";
 import { HIDE } from "./persist";
@@ -80,7 +82,10 @@ export async function portalOriginCounts(): Promise<OriginCounts | null> {
 export async function generatedAdminView(
   limit: (counts: Promise<OriginCounts | null>) => Promise<OriginCounts | null> = (counts) => counts
 ): Promise<GeneratedAdminView | null> {
-  if (!(await adminOrNull())) return null;
+  // the account row the page reads anyway says who is plainly no admin; an admin is checked in full
+  const { userId } = await safeAuth();
+  const row = userId ? await accountRow(userId).catch(() => null) : null;
+  if (!userId || (row && row.role !== "admin") || !(await adminOrNull())) return null;
   return { counts: await limit(portalOriginCounts()) };
 }
 

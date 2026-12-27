@@ -15,7 +15,7 @@ type Run = {
   run_key: string;
   scope: string | null;
   completed_at: string;
-  /** How many questions were answered: read only for a review and a time trial, the two that need it. */
+  /** How many questions were answered: it counts for a review and a time trial. */
   total?: number | null;
 };
 type PlanDay = { day: string; tasks: { type?: string; done?: boolean }[] | null };

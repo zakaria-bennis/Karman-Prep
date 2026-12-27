@@ -211,22 +211,16 @@ export async function loadClasses(
         ).catch(() => [])
       : [],
     // the 72 skills' saved levels (student_skill72_levels), read first, as the student's portal does
-    // (up to 72 rows a student: counted first, then the pages side by side)
+    // (up to 72 rows a student: the first page with the count, then the others side by side)
     clerkIds.length
-      ? readAllCounted<Saved72Row>(
-          () =>
-            supabase
-              .from("student_skill72_levels")
-              .select("student_id", { count: "exact", head: true })
-              .in("student_id", clerkIds),
-          (from, to) =>
-            supabase
-              .from("student_skill72_levels")
-              .select("student_id, skill_id, level, at_risk")
-              .in("student_id", clerkIds)
-              .order("student_id", { ascending: true })
-              .order("skill_id", { ascending: true })
-              .range(from, to)
+      ? readAllCounted<Saved72Row>((from, to, count) =>
+          supabase
+            .from("student_skill72_levels")
+            .select("student_id, skill_id, level, at_risk", count)
+            .in("student_id", clerkIds)
+            .order("student_id", { ascending: true })
+            .order("skill_id", { ascending: true })
+            .range(from, to)
         ).catch(() => [])
       : [],
   ]);

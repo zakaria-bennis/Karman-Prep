@@ -11,8 +11,9 @@ import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
-import { countOpenHomework } from "./homework";
+import { countOpenHomework, taughtRows } from "./homework";
 import { getPlan } from "@/lib/plans";
+import { requestPlanSource } from "@/lib/plans/request-source";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { showsCalendar, studentPlan, type StudentPlan } from "./plan-gate";
 
@@ -56,34 +57,6 @@ export interface StudentAccount {
 /** Untyped: the generated types predate the catalog practice tables. */
 type Db = SupabaseClient;
 
-async function teachersFor(
-  db: Db,
-  userId: string
-): Promise<{ cohort: boolean; tutor: boolean; school: boolean }> {
-  const [cohort, tutor, school] = await Promise.all([
-    db
-      .from("cohort_members")
-      .select("user_id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .is("left_at", null),
-    db
-      .from("tutor_assignments")
-      .select("student_user_id", { count: "exact", head: true })
-      .eq("student_user_id", userId)
-      .is("ended_at", null),
-    db
-      .from("school_seats")
-      .select("student_user_id", { count: "exact", head: true })
-      .eq("student_user_id", userId)
-      .is("removed_at", null),
-  ]);
-  return {
-    cohort: (cohort.count ?? 0) > 0,
-    tutor: (tutor.count ?? 0) > 0,
-    school: (school.count ?? 0) > 0,
-  };
-}
-
 /** The plan the student holds: the resolved one, or Free when there is none or it could not be read. */
 const planOf = (resolved: Awaited<ReturnType<typeof getPlan>> | null): StudentPlan =>
   resolved ? studentPlan(resolved.planId, resolved.entitlements) : studentPlan("free");
@@ -119,10 +92,12 @@ export async function studentContextFor(
   // Everything that needs only the Clerk id starts at once; what needs the account's own id starts the
   // moment the account row is in (speed pass, 2026-12-03: these were three waits in a row).
   // The most generous of the student's own subscription, purchases, school seat and tutor code.
-  const planRead = getPlan(clerkId).catch((error: unknown) => {
+  const planRead = getPlan(clerkId, requestPlanSource()).catch((error: unknown) => {
     console.error("[student] plan lookup failed:", error instanceof Error ? error.message : error);
     return null;
   });
+  const taughtRead = taughtRows(clerkId);
+  taughtRead.catch(() => undefined);
   const shared = await accountRow(clerkId);
   // a row the layout made a moment ago (a brand-new account) is not in the shared read yet
   const row =
@@ -137,11 +112,13 @@ export async function studentContextFor(
     planRead
       .then((resolved) => onAccount({ userId, plan: planOf(resolved) }))
       .catch(() => undefined);
-  const [resolved, teachers, homeworkOpen] = await Promise.all([
+  const [resolved, taught, homeworkOpen] = await Promise.all([
     planRead,
-    teachersFor(db, userId),
-    countOpenHomework({ userId, clerkId }),
+    taughtRead,
+    countOpenHomework({ userId, clerkId }, taughtRead),
   ]);
+  const inCohort = taught.cohorts.length > 0;
+  const inSchool = taught.seats.length > 0;
   const plan = planOf(resolved);
   const testType = row.test_type === "psat" || row.test_type === "sat" ? row.test_type : null;
 
@@ -159,9 +136,9 @@ export async function studentContextFor(
     plan,
     planFromTester: resolved ? isTesterPlan(resolved) : false,
     homeworkOpen,
-    hasTutor: teachers.cohort || teachers.tutor || teachers.school || homeworkOpen > 0,
-    inSchool: teachers.school,
-    hasChat: teachers.cohort,
+    hasTutor: inCohort || taught.tutors.length > 0 || inSchool || homeworkOpen > 0,
+    inSchool,
+    hasChat: inCohort,
     showCalendar: showsCalendar(plan),
   };
 }

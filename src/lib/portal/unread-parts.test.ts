@@ -72,7 +72,10 @@ describe("the Mistake Log's reads", () => {
 
 describe("the Rewards read", () => {
   it("says it failed when the database is down, rather than 0 coins", async () => {
-    const r = await loadRewards(down(), "user_invented_student", Date.now());
+    const failed = Promise.reject(new Error("down"));
+    const r = await loadRewards(down(), "user_invented_student", Date.now(), {
+      ...{ exams: failed, runs: failed, challenges: failed, saves: failed },
+    });
     expect(r.failed).toBe(true);
   });
 });
