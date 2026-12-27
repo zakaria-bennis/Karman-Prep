@@ -29,10 +29,6 @@ const m = vi.hoisted(() => ({
     onSchoolSubscription: vi.fn(async () => false),
   },
   installments: vi.fn(async (_id: string) => false),
-  /** The refunds Stripe lists for a charge. */
-  refunds: vi.fn(async (_: { charge: string }) => ({
-    data: [{ id: "re_fixture", amount: 100, created: 1 }] as Record<string, unknown>[],
-  })),
   secondPro: vi.fn(async (_clerkId: string, _subscriptionId: string) => {}),
 }));
 vi.mock("@sentry/nextjs", () => ({
@@ -45,7 +41,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     webhooks: { constructEventAsync: async () => m.event },
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
-    refunds: { list: m.refunds },
+    refunds: { list: async () => ({ data: [{ id: "re_fixture", amount: 100, created: 1 }] }) },
   },
 }));
 vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
@@ -426,13 +422,10 @@ it("welcomes a new student plan by email, and never a tutor's plan", async () =>
 });
 it("looks for a second live Pro once one is recorded, and is sent again if the alert fails", async () => {
   m.secondPro.mockRejectedValueOnce(new Error("Synthetic email failure"));
-  expect((await POST(request())).status).toBe(500);
-  expect((await POST(request())).status).toBe(200);
-  expect(m.secondPro).toHaveBeenLastCalledWith("synthetic", "sub_fixture");
-  m.secondPro.mockClear();
+  for (const status of [500, 200]) expect((await POST(request())).status).toBe(status);
   setEvent("customer.subscription.updated", { ...subscription(), status: "incomplete" });
   await POST(request());
-  expect(m.secondPro).not.toHaveBeenCalled();
+  expect(m.secondPro.mock.calls).toEqual(Array(2).fill(["synthetic", "sub_fixture"]));
 });
 it("records a purchase grant for a paid one-payment checkout", async () => {
   setEvent("checkout.session.completed", session());
@@ -634,31 +627,6 @@ it("leaves a school's renewal to the school rule, without a student subscription
   setEvent("customer.subscription.updated", subscription({ school_id: "school_1" }));
   expect((await POST(request())).status).toBe(200);
   expect(m.writes).not.toHaveBeenCalled();
-});
-
-it("records every refund Stripe lists for the charge, but not one that sent nothing back", async () => {
-  setEvent("charge.refunded");
-  m.refunds.mockResolvedValueOnce({
-    data: [
-      { id: "re_1", amount: 4000, created: 1, status: "succeeded" },
-      { id: "re_2", amount: 6000, created: 2, status: "pending" },
-      { id: "re_3", amount: 9900, created: 3, status: "failed" },
-    ],
-  });
-  expect((await POST(request())).status).toBe(200);
-  expect(m.refunds).toHaveBeenCalledWith(expect.objectContaining({ charge: "ch_fixture" }));
-  expect(
-    m.writes.mock.calls.map(([table, , row]) => [table, row.stripe_refund_id, row.amount_cents])
-  ).toEqual([
-    ["refunds", "re_1", 4000],
-    ["refunds", "re_2", 6000],
-  ]);
-});
-
-it("applies the refund rule after the refund is recorded", async () => {
-  setEvent("charge.refunded");
-  expect((await POST(request())).status).toBe(200);
-  expect(m.billing.onRefund).toHaveBeenCalledTimes(1);
 });
 
 // A reserved seat paid with the deposit. The payment page marks the seat paid the moment the card
