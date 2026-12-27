@@ -13,14 +13,15 @@
  * - A guided form (the sign-up questions, the reserve welcome) flies the route itself, one answer at a time
  *   (`fly`; founder, 2026-12-19), and rests between answers.
  * - The mode is read from the page: dusk in dark mode, a winter day in light mode. When it changes, the light
- *   turns where the visitor is, over about a second and a half; the page never moves.
+ *   turns where the visitor is, in well under a second, as the page's own colours do; the page never moves.
  * - It never stops moving slightly (founder, 2026-12-10), at 20 pictures a second after a minute untouched.
  * - Held still (reduced motion, or the footer's button): nothing drifts and the camera does not fly. The
  *   view steps between seven stops down the page and each change is a short fade.
  * - It draws softer by itself on a slow device, stops when the tab is hidden, and holds its last frame
  *   while the page is pinched bigger (lib/flight/hold.ts).
  * - Until it is drawn, and where a device has no graphics card to draw it, the page shows a photograph of it
- *   from the first place (public/valley/still-*, SiteValley.module.css).
+ *   from the first place (public/valley/still-*, SiteValley.module.css). If the graphics card takes the canvas
+ *   back while the page is open (a lost context), the photograph shows again until the valley can be drawn.
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
 import { Sharpness } from "@/lib/flight/sharpness";
@@ -31,8 +32,10 @@ export interface FlightOptions {
   still: () => boolean;
   /** True in dark mode. */
   night: () => boolean;
-  /** The first picture is on the canvas. */
+  /** A picture is on the canvas: the first, and the first again after the graphics card gave it back. */
   onReady?: () => void;
+  /** The graphics card took the canvas away: nothing is on it until onReady says so again. */
+  onLost?: () => void;
   /** A place on the route (0 to 1) to rest at, whatever the scroll: the pages other than home. */
   rest?: number;
   /** The empty place the footer keeps for the word on the lake; its bottom edge is the water. Left out, the page
@@ -55,7 +58,8 @@ const REST_FRAME_MS = 1000 / 20;
 /** The camera's spring: how hard the scroll pulls it, and how much it resists. */
 const PULL = 30;
 const DRAG = 11;
-const TURN_MS = 1500;
+/** The light turns in the time the page's colours fade (components/shared/skyTime.ts, SKY_FADE). */
+const TURN_MS = 650;
 const STOPS = 6;
 const STILL_TIME = 40;
 /** Where on the route the home page's lake lies: the scroll flies this far, and the footer is the way down. */
@@ -92,6 +96,8 @@ export class Flight {
   private shown = { p: -1, night: -1, down: 0, left: 0 };
   private fading = false;
   private frozen = false;
+  /** The graphics card has taken the canvas away; nothing can be drawn until it gives it back. */
+  private lost = false;
   /** Where the page itself has flown to (a guided form); null follows the scroll. */
   private flown: number | null = null;
   /** The way to say it is no longer up (hold.ts). */
@@ -123,7 +129,28 @@ export class Flight {
     /* carry on once the page is back at its own size, or the picture over it has gone */
     onZoom(touch, signal);
     signal.addEventListener("abort", onLayers(touch));
-    this.canvas.addEventListener("webglcontextrestored", touch, { signal });
+    /* a lost canvas is empty (some browsers paint it black): say so, so the photograph shows, and draw
+       from nothing once it is given back */
+    this.canvas.addEventListener(
+      "webglcontextlost",
+      () => {
+        this.lost = true;
+        this.ready = false;
+        this.fading = false;
+        this.canvas.removeAttribute("data-swap");
+        this.o.onLost?.();
+      },
+      { signal }
+    );
+    this.canvas.addEventListener(
+      "webglcontextrestored",
+      () => {
+        this.lost = false;
+        this.shown = { p: -1, night: -1, down: 0, left: 0 };
+        touch();
+      },
+      { signal }
+    );
     addEventListener(
       "pointermove",
       (e) => {
@@ -256,7 +283,7 @@ export class Flight {
   }
 
   private draw(p: number, night: number, time: number, dt = 0, down = this.down) {
-    if (!this.scene) return;
+    if (!this.scene || this.lost) return;
     this.size();
     const foot = this.foot(down, time, dt);
     this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot });
@@ -306,7 +333,7 @@ export class Flight {
 
   private frame = (now: number) => {
     this.raf = 0;
-    if (!this.scene || this.frozen || document.hidden) return;
+    if (!this.scene || this.lost || this.frozen || document.hidden) return;
     /* woken again when the picture in front goes, or the page is back at its own size */
     if (this.resting() || (this.ready && zoomed())) return;
     const still = this.o.still();

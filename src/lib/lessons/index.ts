@@ -35,8 +35,19 @@ export async function lessonFor(skillId: string): Promise<SkillLessonData | null
 /** The strategy quiz at the end of the skill's lesson: at most five questions, easy to harder. */
 export async function strategyQuizFor(skillId: string): Promise<StrategyQuestion[]> {
   const lesson = await lessonFor(skillId);
-  return lesson ? lesson.quiz.slice(0, STRATEGY_QUIZ_MAX) : [];
+  return lesson ? lesson.quiz.slice(0, STRATEGY_QUIZ_MAX).map(forQuiz) : [];
 }
+
+/** Bold is a lesson's own mark (types.ts): the quiz engine does not know it and showed the stars
+ *  themselves ("the **Skipped term** trap"). A quiz question is given the words without them. */
+const unbold = (text: string) => text.replace(/\*\*(.+?)\*\*/g, "$1");
+const forQuiz = (q: StrategyQuestion): StrategyQuestion => ({
+  ...q,
+  text: unbold(q.text),
+  ...(q.passage !== undefined && { passage: unbold(q.passage) }),
+  choices: q.choices.map(unbold),
+  why: unbold(q.why),
+});
 
 /** The strategy's name, for a quiz's start screen ("Fraction of the circle"), or null. */
 export async function strategyNameFor(skillId: string): Promise<string | null> {
