@@ -36,7 +36,7 @@ import { deriveClientMsgId } from "@/lib/chat/idempotency";
 import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
 import { pairOf, questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
-import { questionText, type SharedQuestion } from "@/lib/chat/shared";
+import { mayKnowOf, questionText, type SharedQuestion } from "@/lib/chat/shared";
 import { alertChatDanger } from "@/lib/chat-assistant/alert";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
 import { withinLimit } from "@/lib/security/rate-limit";
@@ -329,13 +329,19 @@ export async function GET(req: NextRequest) {
     if (!involved) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  // A stopped or held message is for its sender and its reviewers only: the other person is not told
+  // that one was tried, or why it was stopped (src/lib/chat/shared.ts mayKnowOf).
+  const visible = rows.filter((r) =>
+    mayKnowOf(r, { viewerId: callerUuid, reviews: isAdmin || isTutor })
+  );
+
   const reactions = await reactionsFor(
     "dm",
-    rows.map((r) => r.id),
+    visible.map((r) => r.id),
     callerUuid
   );
 
-  const messages: PublicDirectMessage[] = rows.map((r) => {
+  const messages: PublicDirectMessage[] = visible.map((r) => {
     const isRejected = r.moderation_status === "rejected";
     const isFlagged = r.moderation_status === "flagged";
     const isSelf = r.sender_id === callerUuid;
@@ -349,7 +355,7 @@ export async function GET(req: NextRequest) {
       content: hideContent ? null : r.content,
       media_urls: hideContent ? [] : r.media_urls,
       moderation_status: r.moderation_status,
-      rejection_message: isRejected ? r.rejection_message : null,
+      rejection_message: isRejected && (isSelf || isAdmin || isTutor) ? r.rejection_message : null,
       created_at: r.created_at,
       read_at: r.read_at ?? null,
       parent_message_id: r.parent_message_id ?? null,
@@ -361,6 +367,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     messages,
-    nextBefore: messages.length === limit ? messages[messages.length - 1].created_at : null,
+    // from the page as read, not as shown: hidden rows must not end the paging early
+    nextBefore: rows.length === limit ? rows[rows.length - 1].created_at : null,
   });
 }

@@ -160,6 +160,7 @@ function setEvent(type: string, object?: unknown) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "synthetic-not-a-secret");
   m.error = null;
   m.rows = true;
   m.clientError = false;
@@ -688,4 +689,9 @@ describe("review of PR 406 (2026-12-17)", () => {
     expect(m.order).toEqual(["schedule", "end"]);
     expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
   });
+});
+
+it("refuses every event while the signing secret is not set", async () => {
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
+  expect((await POST(request())).status).toBe(400);
 });

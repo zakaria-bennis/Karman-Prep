@@ -50,10 +50,13 @@ async function parseWebhookEvent(req: Request): Promise<Stripe.Event> {
   const sig = req.headers.get("stripe-signature");
 
   if (!sig) throw new Error("Missing stripe-signature header");
+  // closed when the secret is not set: a signature is never checked against an empty key
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) throw new Error("STRIPE_WEBHOOK_SECRET is not set");
 
   // constructEventAsync uses Web Crypto under the hood — required on
   // Cloudflare Workers (no Node crypto module). Works in Node too.
-  return stripe.webhooks.constructEventAsync(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+  return stripe.webhooks.constructEventAsync(body, sig, secret);
 }
 
 export const POST = withWebhookInstrumentation(
