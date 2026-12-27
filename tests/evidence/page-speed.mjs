@@ -1,5 +1,6 @@
 // How fast each page and portal opens in Chromium, on a production build (`next build`, `next start`), run by
-// page-speed.yml on this branch and on the branch it goes into. For each page (pages.mjs), the middle of three:
+// page-speed.yml on this branch and on the branch it goes into, both served on the one runner and visited in
+// turn, so a slower or faster runner cannot pass for a change. For each page (pages.mjs), the middle of three:
 //   firstByte  the server's first byte
 //   seen       the largest thing on the first screen is painted (Largest Contentful Paint)
 //   answers    the page's own code has taken over, so a button works
@@ -8,13 +9,22 @@
 // Two visitors: a laptop as it is, and a phone with its processor slowed four times on a 9 Mbit/s connection with
 // 60 ms of delay. Each opens the page twice: a first visit with nothing kept, and a second with the files kept.
 // A runner has no graphics card: the landscape is drawn in software (as in playwright.config.ts's `evidence`
-// project), so `scene` and `freeze` are slower here than on a real phone or laptop. Read before against after.
-// Usage: node tests/evidence/page-speed.mjs <base url> <output json> [name,name,...]
+// project), so `scene` and `freeze` are slower here than on a real phone or laptop, and a second visit to a page
+// whose landscape flies on from the last one (Pricing, Program, Private tutoring) can take many seconds here that
+// a graphics card does not. Read before against after.
+// Usage: node tests/evidence/page-speed.mjs <output json> <side=base url> [<side=base url>] [--only name,name]
 import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { PAGES } from "./pages.mjs";
 
-const [base = "http://localhost:3100", out = "page-speed.json", only = ""] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const at = args.indexOf("--only");
+const only = at < 0 ? "" : args.splice(at, 2)[1];
+const [out = "page-speed.json", ...sides] = args;
+const SIDES = (sides.length ? sides : ["after=http://localhost:3100"]).map((side) => {
+  const cut = side.indexOf("=");
+  return { side: side.slice(0, cut), base: side.slice(cut + 1) };
+});
 const pages = only ? PAGES.filter((p) => only.split(",").includes(p.name)) : PAGES;
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const RUNS = 3;
@@ -61,8 +71,8 @@ const browser = await chromium.launch({
 const rows = [];
 for (const { name, path, as } of pages) {
   for (const look of LOOKS) {
-    const runs = { first: [], second: [] };
-    for (let i = 0; i < RUNS; i++) {
+    const runs = Object.fromEntries(SIDES.map(({ side }) => [side, { first: [], second: [] }]));
+    for (const { side, base } of Array.from({ length: RUNS }, () => SIDES).flat()) {
       const context = await browser.newContext({
         viewport: look.viewport,
         isMobile: look.mobile,
@@ -89,9 +99,9 @@ for (const { name, path, as } of pages) {
           .catch(() => {});
         // the landscape comes after the page: give it its time, and no longer
         await page
-          .waitForFunction(() => window.__speed?.scene > 0, null, { timeout: 6000 })
+          .waitForFunction(() => window.__speed?.scene > 0, null, { timeout: 4000 })
           .catch(() => {});
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(500);
         const seen = await page
           .evaluate(() => {
             const nav = performance.getEntriesByType("navigation")[0];
@@ -105,23 +115,24 @@ for (const { name, path, as } of pages) {
             };
           })
           .catch(() => null);
-        if (seen) runs[visit].push(seen);
+        if (seen) runs[side][visit].push(seen);
       }
       await context.close();
     }
-    const row = { name, path, look: look.name };
-    for (const visit of ["first", "second"])
-      row[visit] = runs[visit].length
-        ? Object.fromEntries(
-            Object.keys(runs[visit][0]).map((k) => [
-              k,
-              Math.round(median(runs[visit].map((r) => r[k]))),
-            ])
-          )
-        : null;
-    rows.push(row);
-    // a notice, so the numbers can be read from the run without downloading a file
-    console.log(`::notice title=speed ${look.name} ${name}::${JSON.stringify(row)}`);
+    for (const { side } of SIDES) {
+      const row = { name, path, look: look.name, side };
+      for (const visit of ["first", "second"]) {
+        const seen = runs[side][visit];
+        row[visit] = seen.length
+          ? Object.fromEntries(
+              Object.keys(seen[0]).map((k) => [k, Math.round(median(seen.map((r) => r[k])))])
+            )
+          : null;
+      }
+      rows.push(row);
+      // one line each, so the numbers can be read from the run's log without downloading a file
+      console.log(`speed ${JSON.stringify(row)}`);
+    }
   }
 }
 await browser.close();

@@ -3,12 +3,13 @@
 // (`next build`, `next start`). The same list of pages as page-speed.mjs (pages.mjs). Left out, as a browser of today
 // leaves them out: code marked for old browsers only (nomodule), and all but the largest of the pictures offered
 // for one screen or another (a preload with `media`: one of them matches).
-// Usage: node tests/evidence/page-weight.mjs <base url> <output json>
+// Usage: node tests/evidence/page-weight.mjs <base url> <output json> [side]
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { PAGES } from "./pages.mjs";
 
-const [base = "http://localhost:3100", out = "page-weight.json"] = process.argv.slice(2);
+const [base = "http://localhost:3100", out = "page-weight.json", side = "after"] =
+  process.argv.slice(2);
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const sizes = new Map();
 
@@ -71,6 +72,7 @@ for (const { name, path, as } of PAGES) {
   for (const url of unique(early.filter((tag) => at(tag, "media")).map((tag) => at(tag, "href"))))
     either = Math.max(either, await travels(base + url));
   rows.push({
+    side,
     name,
     path,
     status,
@@ -82,6 +84,6 @@ for (const { name, path, as } of PAGES) {
     preloads: preloads.length + (either ? 1 : 0),
     preloadKb: +(((await sum(preloads)) + either) / 1024).toFixed(1),
   });
-  console.log(JSON.stringify(rows.at(-1)));
+  console.log(`weight ${JSON.stringify(rows.at(-1))}`);
 }
 writeFileSync(out, JSON.stringify(rows, null, 2));
