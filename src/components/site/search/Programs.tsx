@@ -28,11 +28,14 @@ export default function Programs({
   lang,
   home,
   today,
+  start,
 }: {
   slug: string;
   lang: Lang;
   home: CountryPage["home"];
   today: string;
+  /** The list to open, when the page has asked whose way in the visitor's is (ByRoute.tsx): "home", or a field. */
+  start?: string;
 }) {
   const W = WORDS[lang];
   const state = useScore();
@@ -49,6 +52,15 @@ export default function Programs({
   ];
   const [open, setOpen] = useState(groups[0].id);
   const [chosen, setChosen] = useState<string | null>(null);
+  // a new answer above opens that visitor's list; the tabs still open any other
+  const [from, setFrom] = useState(start);
+  if (start !== from) {
+    setFrom(start);
+    if (start && groups.some((g) => g.id === start)) {
+      setOpen(start);
+      setChosen(null);
+    }
+  }
   const { programs, how } = groups.find((g) => g.id === open)!;
   const program = programs.find((p) => keyOf(p) === chosen);
   const goal = program ? nextGoal(program, score) : null;

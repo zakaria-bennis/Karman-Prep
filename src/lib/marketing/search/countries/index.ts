@@ -5,6 +5,7 @@ import { INDIA, KENYA } from "./india-kenya";
 import { ITALY } from "./italy";
 import { ALGERIA, EGYPT, MOROCCO, TUNISIA } from "./north-africa";
 import { BANGLADESH, PAKISTAN } from "./pakistan-bangladesh";
+import { TURKEY } from "./turkey";
 import { VIETNAM } from "./vietnam";
 import { finished, OTHER_LANGS } from "./languages";
 import type { Country, Lang, OtherLang } from "./types";
@@ -30,6 +31,7 @@ export const BUILT_COUNTRIES: readonly Country[] = [
   KENYA,
   ITALY,
   VIETNAM,
+  TURKEY,
 ].map(inEachLanguage);
 
 /** The ones a visitor can open: every list of countries is made from this one. */

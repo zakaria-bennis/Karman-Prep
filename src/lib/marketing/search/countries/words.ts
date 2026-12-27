@@ -6,6 +6,7 @@ import { AR } from "./words.ar";
 import { BN } from "./words.bn";
 import { HI } from "./words.hi";
 import { IT } from "./words.it";
+import { TR } from "./words.tr";
 import { UR } from "./words.ur";
 import { VI } from "./words.vi";
 import { finished, type Lang } from "./languages";
@@ -245,6 +246,7 @@ const WRITTEN: Record<Lang, typeof EN> = {
   ar: AR,
   it: IT,
   vi: VI,
+  tr: TR,
 };
 export const WORDS = Object.fromEntries(
   Object.entries(WRITTEN).map(([lang, words]) => [lang, finished(lang as Lang, words)])

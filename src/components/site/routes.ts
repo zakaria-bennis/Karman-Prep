@@ -50,12 +50,14 @@ export const FOUNDER_PAGE = `${ROUTES.about}#who`;
 /** Built, but waiting for the founder's yes: on no list, and its address is not found outside development. To hold
  *  a state's page, name it here and have it answer notFound() (states.test.ts checks both). To hold a country, name
  *  every address it has: the country's routes answer notFound() for them by themselves (countries/index.ts, and
- *  countries.test.ts checks). Italy and Vietnam wait since 2026-12-27: the founder has not seen them. */
+ *  countries.test.ts checks). Italy, Vietnam and Turkey wait since 2026-12-27: the founder has not seen them. */
 export const HELD_PAGES: readonly string[] = [
   "/sat-prep/italy",
   "/sat-prep/italy/it",
   "/sat-prep/vietnam",
   "/sat-prep/vietnam/vi",
+  "/sat-prep/turkey",
+  "/sat-prep/turkey/tr",
 ];
 const notHeld = (page: string) => !HELD_PAGES.includes(page);
 
@@ -82,11 +84,13 @@ export const SAT_PREP_PAGES = (
     "/sat-prep/italy/it",
     "/sat-prep/vietnam",
     "/sat-prep/vietnam/vi",
+    "/sat-prep/turkey",
+    "/sat-prep/turkey/tr",
   ] as const
 ).filter(notHeld);
 
-/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). Italy and
- *  Vietnam have none. */
+/** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). Italy,
+ *  Vietnam and Turkey have none. */
 export const GUIDE_PAGES = [
   "/sat-prep/india/us-universities",
   "/sat-prep/india/hi/us-universities",
