@@ -2,7 +2,8 @@
 // The email the buyer gets when their bank payment fails (founder, 2026-11-29: "Yeah, they should
 // get an email"): once per checkout, by the same guard as the founder's alerts (alerts.ts), with a
 // button back to the payment page, which opens a new payment and says the bank one didn't go
-// through. Never throws: a failed email must not fail the webhook. Server only.
+// through. An email the provider refuses gives its claim back and throws, so Stripe sends the event
+// again and the email goes then. Server only.
 // ============================================================
 
 import { bankFailed } from "@/lib/mail/parent";
@@ -10,7 +11,7 @@ import { sendMail } from "@/lib/mail/send";
 import { appUrl } from "@/lib/reserve/notify";
 import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { seatPayPath } from "@/lib/reserve/pay-path";
-import { claimOnce } from "./alerts";
+import { claimOnce, releaseClaim } from "./alerts";
 
 export type BankFailed = Parameters<typeof bankFailed>[0];
 
@@ -44,11 +45,12 @@ export async function emailBuyerBankFailed(input: {
 }): Promise<void> {
   const { to, props } = input;
   if (!to) return;
+  const key = `bank-failed-email:${input.checkoutSessionId}`;
+  if (!(await claimOnce(key, "bank-failed-email"))) return;
+  let ok = false;
   try {
-    if (!(await claimOnce(`bank-failed-email:${input.checkoutSessionId}`, "bank-failed-email")))
-      return;
-    await sendMail(to, bankFailed(props));
-  } catch (e) {
-    console.error("[billing] the buyer's bank-failed email was not sent", e);
+    ok = await sendMail(to, bankFailed(props), { once: key });
+  } finally {
+    if (!ok) await releaseClaim(key);
   }
 }

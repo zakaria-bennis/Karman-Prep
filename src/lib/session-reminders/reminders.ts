@@ -92,7 +92,9 @@ export interface ReminderDeps {
   /** Writes the email's sessions into the log; gives back the ones that were not there yet. */
   claim(reminder: Reminder): Promise<Coming[]>;
   send(reminder: Reminder): Promise<void>;
-  mark(reminder: Reminder, status: "sent" | "failed"): Promise<void>;
+  markSent(reminder: Reminder): Promise<void>;
+  /** Takes the email's sessions back out of the log: it was not sent, so the next hour tries again. */
+  release(reminder: Reminder): Promise<void>;
   log(message: string, data: Record<string, unknown>): void;
 }
 
@@ -112,13 +114,17 @@ export async function runReminders(
       if (!coming.length) continue;
       mine = { ...one, coming };
       await deps.send(mine);
-      result.sent += 1;
-      await deps.mark(mine, "sent");
     } catch (error) {
       result.failed += 1;
       deps.log("[session-reminders] failed", { error: String(error) });
-      if (mine) await deps.mark(mine, "failed").catch(() => undefined);
+      if (mine) await deps.release(mine).catch(() => undefined);
+      continue;
     }
+    // it went out: nothing after this may give its claim back, or it would go twice
+    result.sent += 1;
+    await deps
+      .markSent(mine)
+      .catch((error) => deps.log("[session-reminders] not marked", { error: String(error) }));
   }
   // counts only: no names, addresses or sessions in the log
   if (due.length) deps.log("[session-reminders] run", { ...result });
