@@ -84,10 +84,11 @@ describe("POST /api/track", () => {
     expect(await send(siteAndPortal)).toBe(200);
     expect(state.inserted).toHaveLength(0);
     expect(state.asked).toEqual(["track:203.0.113.7"]);
-    // someone signed in is not counted by address: a classroom shares one
+    // someone signed in is counted by their account, not by address: a classroom shares one
     state.userId = "user_1";
     await send(siteAndPortal);
-    expect(state.inserted.length).toBeGreaterThan(0);
+    expect(state.inserted).toHaveLength(0);
+    expect(state.asked).toEqual(["track:203.0.113.7", "track:user_1"]);
   });
 
   it("drops site events after Essentials only", async () => {

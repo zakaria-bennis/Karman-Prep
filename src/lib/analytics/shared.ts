@@ -7,8 +7,10 @@ export const ANALYTICS_RETENTION_MONTHS = 13;
 /** One POST carries at most this many events and this many bytes. */
 export const MAX_BATCH = 25;
 export const MAX_BODY_BYTES = 16 * 1024;
-/** Per visit (session id), at most this many events a minute reach the database. */
-export const SESSION_EVENTS_PER_MINUTE = 120;
+/** At most this many events a minute reach the database from one signed-in person, and from one address
+ *  signed out (a whole classroom may share one). The visit's id is the browser's own word, so nothing is
+ *  counted by it. */
+export const EVENTS_PER_MINUTE = { person: 120, address: 1200 } as const;
 
 const ID_SEGMENT =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|user_[A-Za-z0-9]+|dev_seed_[a-z_]+|\d+|[A-Za-z0-9_-]{20,})$/;
