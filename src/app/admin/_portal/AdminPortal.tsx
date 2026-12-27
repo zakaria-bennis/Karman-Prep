@@ -23,7 +23,16 @@ import { useStill } from "@/lib/painting/useStill";
 import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 // the kit before anything that loads the admin styles, so they come after its glass and tokens
 import { glass, kitRoot } from "@/components/portal-kit/kit";
-import { ADMIN_MENU, PHONE_BAR, isOldTool, placeOf, titleOf, type AdminPlace } from "./nav";
+import {
+  ADMIN_MENU,
+  PHONE_BAR,
+  isOldTool,
+  placeOf,
+  titleOf,
+  wayBack,
+  type AdminPlace,
+} from "./nav";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { AdminIcon } from "./icons";
 import CommandBar from "./CommandBar";
 import ui from "./admin.module.css";
@@ -48,6 +57,7 @@ export default function AdminPortal({
   const still = useStill();
   const here = placeOf(pathname);
   const title = titleOf(pathname);
+  const up = wayBack(pathname);
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, chooseDark] = useKeptMode();
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -321,9 +331,18 @@ export default function AdminPortal({
 
       <main className={`${shell.main} ${fr.main}`}>
         <div className={fr.top}>
-          <h1 className={shell.title} key={title}>
-            {title}
-          </h1>
+          {up ? (
+            // a tool says its own name on the page, so its bar says only where it leads
+            <PageBar
+              from={up.label}
+              href={up.href}
+              name={isOldTool(pathname) ? undefined : up.name}
+            />
+          ) : (
+            <h1 className={shell.title} key={title}>
+              {title}
+            </h1>
+          )}
           <button
             type="button"
             className={fr.find}

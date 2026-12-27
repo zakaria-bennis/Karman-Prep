@@ -7,7 +7,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Eye, Archive } from "lucide-react";
+import { Eye, Archive } from "lucide-react";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { requireRole } from "@/lib/supabase/queries/admin";
@@ -82,12 +82,6 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
   return (
     <div className="flex min-h-[calc(100vh-3.5rem)] flex-col">
       <div className="px-5 pb-3 pt-5">
-        <Link
-          href="/admin/curriculum"
-          className="mb-2 inline-flex items-center gap-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-        >
-          <ChevronRight className="h-3 w-3 rotate-180" /> Back to admin
-        </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-xl font-bold text-[color:var(--ink)]">

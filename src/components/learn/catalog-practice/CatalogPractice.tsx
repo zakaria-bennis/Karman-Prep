@@ -181,7 +181,7 @@ export default function CatalogPractice({
   const errorBox = limit ? (
     <UpgradePrompt
       text={limit}
-      back={{ href: `/learn/${skill.subject}`, label: "Back to skills" }}
+      back={{ href: "/dashboard/student?page=library", label: "Back to Library" }}
     />
   ) : (
     error && (
@@ -223,15 +223,9 @@ export default function CatalogPractice({
     );
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-24 pt-24 text-ivory sm:px-8">
+    <div className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-24 pt-6 text-ivory sm:px-8">
       <header className="mb-8">
-        <Link
-          href={`/learn/${skill.subject}`}
-          className="text-sm text-taupe underline underline-offset-4"
-        >
-          Back to skills
-        </Link>
-        <p className="mt-5 text-sm text-taupe">{skill.domainLabel}</p>
+        <p className="text-sm text-taupe">{skill.domainLabel}</p>
         <h1 className="mt-1 text-2xl font-semibold">{skill.label}</h1>
       </header>
       {errorBox}

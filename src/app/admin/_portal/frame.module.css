@@ -26,13 +26,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pad);
-  padding-top: max(12px, env(safe-area-inset-top));
-}
-
-@media (min-width: 960px) and (hover: hover) {
-  .top {
-    padding-top: 16px;
-  }
+  /* the same height as every portal's top line (shell.module.css, .crumbs) */
+  padding-top: max(16px, env(safe-area-inset-top));
 }
 
 .find {

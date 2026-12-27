@@ -13,6 +13,7 @@ import { strategyNameFor, strategyQuizFor, type StrategyQuestion } from "@/lib/l
 import { skill72 } from "@/lib/skills/ids72";
 import { Compass } from "./Compass";
 import { usePlay } from "./usePlay";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import s from "./strategy.module.css";
 
 export function StrategyStart({ skillId }: { skillId: string }) {
@@ -56,18 +57,9 @@ export function StrategyStart({ skillId }: { skillId: string }) {
   return (
     <div className={s.page} ref={page} data-flow-stage="">
       <QuizWorld />
-      <button type="button" className={s.back} onClick={back}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path
-            d="M14.500 6.500L9 12l5.500 5.500"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-        Back
-      </button>
+      <div className={s.top}>
+        <PageBar onBack={back} />
+      </div>
       <section className={s.card}>
         <span className={s.compass} data-rise>
           <Compass size={150} swing={!!quiz} />

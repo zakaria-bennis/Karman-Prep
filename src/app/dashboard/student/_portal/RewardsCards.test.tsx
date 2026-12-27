@@ -102,10 +102,10 @@ it("opens every card on the whole screen, one card close, its set, its skill, an
   expect(openSkill).toHaveBeenCalledWith(
     expect.objectContaining({ section: "Math", skill: expect.objectContaining({ level: 3 }) })
   );
-  fireEvent.click(screen.getByRole("button", { name: "Skill cards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to Skill cards" }));
   fireEvent.click(screen.getByRole("button", { name: "Reading and Writing" }));
   expect(await screen.findByRole("button", { name: /^Supporting details/ })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Rewards" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to Rewards" }));
   // and Rewards in the menu closes them too
   fireEvent.click(section().getByRole("button", { name: "Open gallery" }));
   expect(screen.queryByRole("region", { name: "Skill cards" })).toBeNull();

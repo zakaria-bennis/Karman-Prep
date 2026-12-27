@@ -45,9 +45,6 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
           <Link className="wb-btn" href="/admin/questions/inspect">
             Inspector worklist
           </Link>
-          <Link className="wb-btn" href="/admin/curriculum">
-            Back to admin
-          </Link>
         </>
       }
     >

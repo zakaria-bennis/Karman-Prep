@@ -62,8 +62,10 @@ it("opens a subject's skills by domain, each with its own Start, and comes back"
   show();
   fireEvent.click(screen.getByRole("button", { name: "Math skills" }));
   // the way back is only on the skills page
-  const back = () => screen.queryByRole("button", { name: "Library" });
-  const list = within(back()!.parentElement!.parentElement!);
+  const back = () => screen.queryByRole("button", { name: "Back to Library" });
+  const list = within(
+    back()!.closest<HTMLElement>("[data-page-bar]")!.parentElement!.parentElement!
+  );
   fireEvent.click(list.getByRole("button", { name: /^Geometry/ }));
   // each skill has its card and its level beside its name
   expect(list.getByRole("button", { name: /^Circle theorems/ })).toHaveTextContent("Not started");

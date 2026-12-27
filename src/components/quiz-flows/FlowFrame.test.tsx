@@ -17,7 +17,7 @@ describe("FlowFrame", () => {
       </FlowFrame>
     );
     expect(container.querySelector("[data-flow-stage]")).not.toBeNull();
-    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to Library" })).toHaveAttribute(
       "href",
       "/dashboard/student?page=library"
     );
@@ -45,7 +45,7 @@ describe("StageFrame", () => {
         <p>Main</p>
       </StageFrame>
     );
-    expect(screen.getByRole("link", { name: "Exams" })).toHaveAttribute("href", "/x");
+    expect(screen.getByRole("link", { name: "Back to Exams" })).toHaveAttribute("href", "/x");
     expect(screen.getByText("Main")).toBeInTheDocument();
     expect(screen.getByText("Beside")).toBeInTheDocument();
   });

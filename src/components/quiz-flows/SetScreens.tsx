@@ -151,7 +151,7 @@ export function SetStart({
   const tools =
     subject === "math" ? "Calculator, Reference, Pencil" : "Highlighter, Pencil, Cross out";
   return (
-    <FlowStage back={{ href: exitHref, label: "Back" }}>
+    <FlowStage back={{ href: exitHref, label: "Library" }}>
       <div className={e.screen} ref={root} data-tone={subject === "math" ? "blue" : "gold"}>
         <div className={e.lead}>
           <Hero size={220} feeling="focused" />
@@ -359,7 +359,7 @@ export function SetEnd({
         : "Same level as before";
 
   return (
-    <FlowStage back={{ href: exitHref, label: "Done" }}>
+    <FlowStage back={{ href: exitHref, label: "Library" }}>
       <div className={s.veil} ref={veil} aria-hidden="true">
         <b>Set complete</b>
       </div>

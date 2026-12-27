@@ -7,6 +7,7 @@
 import { standingOf } from "@/lib/play/mastery";
 import { useCallback, useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { cover } from "@/lib/flight/hold";
 import { useStill } from "@/lib/painting/useStill";
 import type { NextSet } from "@/lib/skills/next-set";
@@ -220,13 +221,15 @@ function Subject({
       {!flat && <div ref={host} className={styles.canvas} aria-hidden="true" />}
 
       <header className={styles.top}>
-        <button ref={back} type="button" className={styles.back} onClick={away}>
-          <Chevron />
-          {close ? "Skill cards" : "Rewards"}
-        </button>
+        <PageBar
+          from={close ? "Skill cards" : "Rewards"}
+          name={close ? undefined : "Skill cards"}
+          as="h2"
+          onBack={away}
+          backRef={back}
+        />
         {!close && (
           <>
-            <h2 className={styles.title}>Skill cards</h2>
             <div className={styles.sections} role="group" aria-label="Subject">
               {SECTIONS.map((s) => (
                 <button

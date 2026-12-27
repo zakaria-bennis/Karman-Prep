@@ -23,6 +23,7 @@ import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -354,20 +355,12 @@ export default function Portal({
           <div className={`${shell.crumbs} ${styles.crumbs}`}>
             {child && page === "home" ? (
               <ChildSwitch onPick={pickChild} />
+            ) : child && page === "day" ? (
+              <PageBar from="Home" onBack={() => go("home")} name={LABEL.day} />
             ) : (
-              <>
-                {page === "day" && (
-                  <button type="button" className={shell.back} onClick={() => go("home")}>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                      <path d="M14.500 6.500L9 12l5.500 5.500" />
-                    </svg>
-                    Home
-                  </button>
-                )}
-                <h1 className={shell.title} key={page}>
-                  {child || page === "account" ? LABEL[page] : "Welcome"}
-                </h1>
-              </>
+              <h1 className={shell.title} key={page}>
+                {child || page === "account" ? LABEL[page] : "Welcome"}
+              </h1>
             )}
             {child && page !== "home" && data.children.length > 1 && (
               <span className={styles.whose}>{child.firstName}</span>

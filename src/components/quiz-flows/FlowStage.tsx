@@ -4,6 +4,7 @@
 // portal shell (FlowFrame) one activity at a time; the skill set is the first.
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PageBar } from "@/components/portal-kit/PageBar";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
@@ -28,12 +29,9 @@ export function FlowStage({
       data-pinched={pinched || undefined}
     >
       <QuizWorld />
-      <Link className={s.back} href={back.href}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d="M14.500 6.500L9 12l5.500 5.500" />
-        </svg>
-        {back.label}
-      </Link>
+      <div className={s.top}>
+        <PageBar from={back.label} href={back.href} />
+      </div>
       <main className={s.main}>{children}</main>
     </div>
   );
