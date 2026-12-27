@@ -1,6 +1,7 @@
 /*
  * The light and dark switch (SunMoonSwitch.tsx), measured from the founder's film. Everything is drawn from --sky, which
- * is the film's own clock: 0 at the press by day, 1 when the moon has come to rest, 3.9 seconds later.
+ * is the film's own clock: 0 at the press by day, 1 when the moon has come to rest. The film took 3.9 seconds; the
+ * switch plays all of it in 0.8 (founder, 2026-12-26: quick as a normal button, with its charm kept).
  *   --slide  where the knob is: it all but stops in the middle, for the eclipse
  *   --grow   0.19 to 0.47   the sun swells and blackens
  *   --fire   0.35 to 0.40   its rays catch fire,   --drawn 0.37 to 0.46   and are drawn in
@@ -8,6 +9,9 @@
  *   --wax    0.62 to 0.80   the light comes round from the lower left and leaves the crescent
  * --u is one point of the film, where the switch stands 453 tall; 1em is the switch's height, so a page sets its size
  * with font-size alone. Lines a small switch would lose are never thinner than about a pixel.
+ * The pill and the knob are glass over the page (founder, 2026-12-26): what is behind them shows through, softened
+ * in the pill and clear and brighter in the knob, under a thin tint of the day's or the night's own colours. A browser
+ * that cannot do that keeps the painted glass ("the glass over the page", near the end).
  */
 @property --sky {
   syntax: "<number>";
@@ -34,11 +38,7 @@
   --grow: clamp(0, (var(--sky) - 0.19) / 0.28, 1);
   --fire: clamp(0, (var(--sky) - 0.35) / 0.05, 1);
   --drawn: clamp(0, (var(--sky) - 0.37) / 0.09, 1);
-  --lit: clamp(
-    0,
-    1 - (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.2 - 0.09 * var(--dawn)),
-    1
-  );
+  --lit: clamp(0, 1 - (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.2 - 0.09 * var(--dawn)), 1);
   --wax: clamp(0, (var(--sky) - 0.62) / 0.18, 1);
   --from-dusk: calc(var(--sky) - 0.373);
   --twilight: clamp(0, 1 - max(var(--from-dusk), -1 * var(--from-dusk)) / 0.075, 1);
@@ -69,16 +69,29 @@
 /* the website eases every color for a moment after a press (.ks.theming): the switch keeps its own time.
    The way back is the film's too: it holds the eclipse for longer, and day breaks quicker. */
 .switch.switch.switch.switch {
-  transition: --sky 4.2s
-    linear(0, 0.236 20.6%, 0.363 34.9%, 0.46 44.4%, 0.516 62%, 0.591 68.3%, 0.675 74.6%, 0.758 81%, 0.846 87.3%, 0.92 93.7%, 1),
-    --dawn 0.4s linear !important;
+  transition:
+    --sky 0.85s
+      linear(
+        0,
+        0.236 20.6%,
+        0.363 34.9%,
+        0.46 44.4%,
+        0.516 62%,
+        0.591 68.3%,
+        0.675 74.6%,
+        0.758 81%,
+        0.846 87.3%,
+        0.92 93.7%,
+        1
+      ),
+    --dawn 0.08s linear !important;
 }
 
 .switch.switch.switch.switch[data-to="dark"],
 :global(.ks[data-mode="dark"]) .switch.switch.switch.switch:not([data-to]) {
   transition:
-    --sky 3.93s linear,
-    --dawn 0.4s linear !important;
+    --sky 0.8s linear,
+    --dawn 0.08s linear !important;
 }
 
 .switch.switch.switch.switch * {
@@ -111,7 +124,13 @@
 .day {
   background:
     radial-gradient(34% 62% at 60% 14%, #e3dcd6, rgb(227 220 214 / 0) 100%),
-    linear-gradient(153deg, transparent 60%, rgb(230 220 211 / 0.5) 72%, rgb(214 204 195 / 0.3) 78%, transparent 92%),
+    linear-gradient(
+      153deg,
+      transparent 60%,
+      rgb(230 220 211 / 0.5) 72%,
+      rgb(214 204 195 / 0.3) 78%,
+      transparent 92%
+    ),
     radial-gradient(44% 60% at 74% 56%, rgb(150 143 138 / 0.55), transparent),
     linear-gradient(98deg, #8b8681, #aca7a2 16%, #b7b2ae 46%, #bab5b1 70%, #d0c9c3);
 }
@@ -119,7 +138,12 @@
 .dusk {
   opacity: var(--twilight);
   background:
-    radial-gradient(30% 130% at 66% 0%, rgb(172 156 138 / 0.85), rgb(120 107 95 / 0.42) 52%, transparent),
+    radial-gradient(
+      30% 130% at 66% 0%,
+      rgb(172 156 138 / 0.85),
+      rgb(120 107 95 / 0.42) 52%,
+      transparent
+    ),
     linear-gradient(150deg, transparent 55%, rgb(176 158 139 / 0.5) 76%, transparent 92%);
 }
 
@@ -334,7 +358,8 @@
   opacity: var(--lit);
   box-shadow:
     inset 0 0 calc(7 * var(--u)) calc(9 * var(--u)) rgb(48 42 37 / 0.8),
-    inset calc(-5 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u)) calc(7 * var(--u)) rgb(34 28 24 / 0.6),
+    inset calc(-5 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u)) calc(7 * var(--u))
+      rgb(34 28 24 / 0.6),
     inset 0 0 calc(5 * var(--u)) calc(22 * var(--u)) rgb(236 229 222 / 0.5);
 }
 
@@ -430,6 +455,48 @@
     transparent
   );
   opacity: clamp(0, 1.25 - max(var(--off), -1 * var(--off)) / 0.07, 1);
+}
+
+/* ---------- the glass over the page ----------
+   The pill frosts what lies behind it and the knob shows it clear, richer and a little brighter, as a thick lens
+   does. The painted day, dusk and night stay as thin tints, so the sun, the moon and their outlines read on any
+   page, and the glass still darkens as the sun is covered. Without backdrop-filter the painting above stands. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .track {
+    -webkit-backdrop-filter: blur(max(14 * var(--u), 1.5px)) saturate(1.5)
+      brightness(calc(0.78 + 0.34 * var(--lit)));
+    backdrop-filter: blur(max(14 * var(--u), 1.5px)) saturate(1.5)
+      brightness(calc(0.78 + 0.34 * var(--lit)));
+  }
+
+  .track > .day {
+    opacity: 0.32;
+  }
+
+  .track > .night {
+    opacity: calc(0.42 * (1 - var(--lit)));
+  }
+
+  .lens {
+    -webkit-backdrop-filter: blur(max(2 * var(--u), 0.3px)) saturate(1.9) contrast(1.08)
+      brightness(calc(0.9 + 0.3 * var(--lit)));
+    backdrop-filter: blur(max(2 * var(--u), 0.3px)) saturate(1.9) contrast(1.08)
+      brightness(calc(0.9 + 0.3 * var(--lit)));
+  }
+
+  .lens > .day {
+    opacity: 0.14;
+  }
+
+  .lens > .night {
+    opacity: calc(
+      0.36 * clamp(0, (var(--sky) - 0.235 - 0.125 * var(--dawn)) / (0.13 - 0.02 * var(--dawn)), 1)
+    );
+  }
+
+  .lens::after {
+    opacity: calc(0.3 * var(--lit));
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

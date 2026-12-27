@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useShellMotion } from "./motion";
+import { DOCK_DROP_MS } from "@/components/calculator/CalculatorScope";
 
 /** How long Next waits after a miss graded in front of the student. */
 export const NEXT_HOLD_MS = 3000;
@@ -47,35 +47,41 @@ export function useMissHold(qid: string | undefined, graded: boolean, missed: bo
   return !!qid && held === qid;
 }
 
-/** How long the calculator takes to slide away: its dock's drop (CalculatorScope.tsx). */
-export const CALCULATOR_AWAY_MS = 280;
+/** The calculator docked at the side of a wide screen, while it is on screen. */
+const DOCKED = '[data-quiz-shell] [data-calculator-window][data-mode="docked"]:not([hidden])';
 
-/** The calculator makes way for an explanation (founder, 2026-12-26: the question, the calculator
- *  and the explanation side by side are too crowded, so it is only ever two). When a question's
- *  explanation opens while the calculator is out, right answer or wrong, the calculator slides
- *  away first (`putAway`) and the explanation comes in once it has gone; with no calculator out
- *  it comes in at once. Answers whether the explanation may be shown yet. */
-export function useExplanationTurn(
-  qid: string | undefined,
-  explained: boolean,
-  calculatorOpen: boolean,
-  putAway: () => void
-): boolean {
-  const { reduced } = useShellMotion();
-  // the question and whether it was explained, as last drawn: an explanation opens when this turns
-  const [last, setLast] = useState({ qid, explained });
-  // the question whose explanation waits for the calculator to go
+/** The explanation and the calculator never share the screen as it opens (founder, 2026-12-26:
+ *  three things side by side are too crowded, "I want it to just be the 2"). When a question's
+ *  explanation is due while the calculator is open, the calculator closes first, as its own
+ *  button closes it, and the explanation comes in once the calculator's slide away is over. With
+ *  motion off, or a calculator that closes without a slide (floating, or full screen on a phone),
+ *  there is nothing to wait for. Closing keeps what the student typed, and a calculator they open
+ *  again themselves stays. Returns whether the explanation may be on screen. */
+export function useExplanationTurn(o: {
+  qid: string | undefined;
+  /** The question on screen has an explanation to show. */
+  explained: boolean;
+  calculatorOpen: boolean;
+  reduced: boolean;
+  closeCalculator(): void;
+}): boolean {
+  const { qid, explained } = o;
+  // What the render before this one showed: an explanation is due when it was not there, on this
+  // question, a render ago. Noted while rendering, so the explanation never shows for a frame
+  // beside the calculator it is waiting for.
+  const [seen, setSeen] = useState({ qid, explained });
   const [waiting, setWaiting] = useState<string | null>(null);
-  if (last.qid !== qid || last.explained !== explained) {
-    setLast({ qid, explained });
-    // settled while drawing, so the explanation is never drawn for a moment and then taken back
-    setWaiting(qid && explained && calculatorOpen ? qid : null);
+  if (seen.qid !== qid || seen.explained !== explained) {
+    setSeen({ qid, explained });
+    if (qid && explained && o.calculatorOpen) setWaiting(qid);
   }
   useEffect(() => {
     if (!waiting) return;
-    putAway();
-    const gone = window.setTimeout(() => setWaiting(null), reduced ? 0 : CALCULATOR_AWAY_MS);
-    return () => window.clearTimeout(gone);
+    const slides = !o.reduced && document.querySelector(DOCKED) !== null;
+    o.closeCalculator();
+    if (!slides) return setWaiting(null);
+    const done = window.setTimeout(() => setWaiting(null), DOCK_DROP_MS);
+    return () => window.clearTimeout(done);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting]);
   return explained && waiting !== qid;

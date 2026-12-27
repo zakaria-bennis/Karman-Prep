@@ -46,6 +46,7 @@ import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
 import { useQuizLayout } from "./use-quiz-layout";
+import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
 import { useShortcuts } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
@@ -191,11 +192,19 @@ export function QuizShell(props: QuizShellProps) {
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
   const holding = useMissHold(qid, !!review, missed);
-  // The calculator, if it is out, slides away before any explanation comes in, after a right
-  // answer as after a miss: only two things share the screen (founder, 2026-12-26).
-  const explanationUp = useExplanationTurn(qid, instant && !!review, calcOpen, () =>
-    setCalcOpen(false)
-  );
+  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
+  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
+  // from the bottom and the question draws up into the top half, each scrolling on its own. An
+  // open calculator slides away first (use-shell-effects.ts).
+  const explained = instant && !!review;
+  const { reduced } = useShellMotion();
+  const asideTurn = useExplanationTurn({
+    qid,
+    explained,
+    calculatorOpen: calcOpen,
+    reduced,
+    closeCalculator: () => setCalcOpen(false),
+  });
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -321,10 +330,6 @@ export function QuizShell(props: QuizShellProps) {
     chance.isPutRight
   );
   const math = q.subject === "math";
-  // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
-  // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
-  // from the bottom and the question draws up into the top half, each scrolling on its own.
-  const explained = instant && !!review;
   // Send to tutor closes the explanation, for a tutored student only (founder, 2026-12-18). Sent,
   // the question is also bookmarked; undone, it stays bookmarked.
   const tutorAsk =
@@ -487,7 +492,7 @@ export function QuizShell(props: QuizShellProps) {
                       questionKey={q.id}
                       direction={direction}
                       aside={
-                        explanationUp && review ? (
+                        asideTurn && review ? (
                           <ExplainedProvider value={explanation}>
                             <Explanation
                               q={q}

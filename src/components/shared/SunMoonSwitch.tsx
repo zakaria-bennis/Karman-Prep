@@ -1,5 +1,6 @@
-// The light and dark switch, on the website and in every portal (founder, 2026-12-23): a copy, part for part and
-// second for second, of a film he sent. A clear glass knob crosses from the sun to the moon. The sun grows and goes
+// The light and dark switch, on the website and in every portal (founder, 2026-12-23): a copy, part for part, of a
+// film he sent, played in under a second (2026-12-26: it took four, and felt slow). A clear glass knob, with the page
+// showing through it and through the pill, crosses from the sun to the moon. The sun grows and goes
 // black, its rays catch fire and are drawn in, it stands a moment in total eclipse with one last flash at the edge,
 // and comes out as the crescent.
 // This is only the drawing: one number, --sky (0 day, 1 night), moves in CSS and every part is drawn from it
