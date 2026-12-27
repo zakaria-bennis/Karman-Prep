@@ -236,3 +236,45 @@ describe("the plan on the account", () => {
     );
   });
 });
+
+describe("the exam on the plan", () => {
+  const sat = (form: number) => ({
+    completed_at: "2026-12-20T18:00:00Z",
+    form,
+    total: 1200,
+    reinforce: [],
+  });
+
+  it("is the first one not taken yet, not a count of the exams taken", async () => {
+    expect((await load()).plan?.examForm).toBe(99);
+    expect((await load(true, { exams: [sat(99)] })).plan?.examForm).toBe(11);
+    expect((await load(true, { exams: [sat(99), sat(11)] })).plan?.examForm).toBe(15);
+  });
+
+  it("is not named when the plan could not be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const down = {
+      from: () => {
+        throw new Error("down");
+      },
+    } as unknown as SupabaseClient;
+    const plan = await loadStudyPlan(
+      down,
+      {
+        userId: "u",
+        clerkId: "c",
+        own: true,
+        free: false,
+        satDate: null,
+        levels: {},
+        scores: [],
+        exams: [sat(99)],
+        prefs: null,
+        done: { dailyDone: false, challengeDone: false },
+      },
+      NOW
+    );
+    expect(plan.failed).toBe(true);
+    expect(plan.plan).toMatchObject({ examDue: null, examForm: null });
+  });
+});

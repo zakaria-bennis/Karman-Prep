@@ -3,7 +3,7 @@
 // are two of the day's things, one Start is bright, each task opens its own activity, and Free's later
 // days wait behind the trial.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import kit from "@/components/portal-kit/kit.module.css";
 
 const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
@@ -114,6 +114,7 @@ const student = (
     dailyDone?: boolean;
     locked?: boolean;
     due?: string | null;
+    form?: number | null;
     kept?: boolean | null;
     streak?: number;
   } = {}
@@ -136,7 +137,10 @@ const student = (
     weekNow: 1,
     weeks: null,
     examOpensOn: null,
-    plan: { examDue: over.due === undefined ? "2026-12-26" : over.due, examNumber: 2 },
+    plan: {
+      examDue: over.due === undefined ? "2026-12-26" : over.due,
+      examForm: over.form ?? null,
+    },
   },
 });
 const show = () => render(<Homework examOpen={false} onTrail={() => {}} planned />);
@@ -503,9 +507,20 @@ describe("Today", () => {
   it("shows when the exam is due, never locked, and no banner when none is", () => {
     data = student();
     show();
+    const banner = () => screen.getByRole("region", { name: "Full-length exam" });
     expect(screen.getByText(/Due Saturday/)).toBeTruthy();
     expect(screen.getByText("3d 13h")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start anyway" })).toBeTruthy();
+    // named as the exam list names it; with no word on which one it is, no number is made up
+    expect(within(banner()).getByRole("heading").textContent).toBe("Full-length examExam");
+    cleanup();
+    data = student({ form: 11 });
+    show();
+    expect(within(banner()).getByRole("heading").textContent).toBe("Full-length exam 1Exam 1");
+    cleanup();
+    data = student({ form: 99 });
+    show();
+    expect(within(banner()).getByRole("heading").textContent).toBe("Placement examPlacement exam");
     cleanup();
     data = student({ due: null });
     show();

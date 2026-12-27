@@ -27,7 +27,7 @@ const child = (over: object = {}, student: object = {}) =>
     student: { exams: [], days: 10, now: 0, log: [], ...student },
     homework: {
       work: [task("Slope", 0, { state: "done" }), task("Transitions", 0)],
-      plan: { examDue: null, examNumber: 1 },
+      plan: { examDue: null, examForm: 99 },
     },
     ...over,
   }) as unknown as Data;
@@ -56,7 +56,7 @@ const LINKS = {
 };
 const none = child({
   today: { dailyDone: false, challengeDone: false, kept: false },
-  homework: { work: [task("Transitions", 0)], plan: { examDue: null, examNumber: 1 } },
+  homework: { work: [task("Transitions", 0)], plan: { examDue: null, examForm: 99 } },
 });
 
 describe("a day with work done", () => {

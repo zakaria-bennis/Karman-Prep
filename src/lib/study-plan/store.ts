@@ -19,6 +19,7 @@ import {
   type StoredDay,
 } from "./engine";
 import { readStudyChoice } from "@/lib/portal/study-choice";
+import { nextExam } from "@/lib/exams/placement";
 import { skill72 } from "@/lib/skills/ids72";
 import { readNotes } from "@/lib/student-memory/store";
 import { loadPlanAnswers } from "./answers";
@@ -189,7 +190,7 @@ export async function loadStudyPlan(
             free: input.free,
             weekday: studyChoice(choice).examDay,
           }),
-        examNumber: input.exams.length + 1,
+        examForm: nextExam(input.exams.map((x) => x.form)),
         focus: (focus?.skills ?? []).flatMap((id) => skill72(id)?.name ?? []),
       },
     };
@@ -201,7 +202,7 @@ export async function loadStudyPlan(
       work: [],
       weekNow: 1,
       failed: true,
-      plan: { examDue: null, examNumber: 1, focus: [] },
+      plan: { examDue: null, examForm: null, focus: [] },
     };
   }
 }

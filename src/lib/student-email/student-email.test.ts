@@ -43,7 +43,7 @@ function portal(over: object = {}): PortalData {
         task("Locked", 0, { task: { type: "set", skillId: "x", id: "x", locked: true } }),
         task("Tomorrow", 1),
       ],
-      plan: { examDue: null, examNumber: 1 },
+      plan: { examDue: null, examForm: 99 },
     },
     ...over,
   } as unknown as PortalData;

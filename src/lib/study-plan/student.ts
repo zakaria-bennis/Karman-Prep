@@ -22,6 +22,7 @@ export interface PlanScore {
 }
 export interface PlanExam {
   completed_at: string;
+  form: number;
   total: number | null;
   /** Points each skill's misses cost (ExamResult.reinforce). */
   reinforce: readonly { skillId: string; points: number }[];
@@ -29,10 +30,11 @@ export interface PlanExam {
 
 /** The finished exams as the plan reads them; one not yet scored has no total. */
 export const planExams = (
-  sittings: readonly { completed_at: string; result: ExamResult | null }[]
+  sittings: readonly { completed_at: string; form: number; result: ExamResult | null }[]
 ): PlanExam[] =>
-  sittings.map(({ completed_at, result }) => ({
+  sittings.map(({ completed_at, form, result }) => ({
     completed_at,
+    form,
     total:
       result?.reading?.score != null && result?.math?.score != null
         ? result.reading.score + result.math.score

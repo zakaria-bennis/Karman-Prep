@@ -91,7 +91,7 @@ export interface ChildView {
    *  on the last exam. Each with what it asks, in plain words. */
   working: { name: string; means: string }[];
   /** The next full-length exam on the student's own plan: the day it is due and which one it is. */
-  exam: { due: string; number: number } | null;
+  exam: { due: string; name: string } | null;
   /** The student's own character, in what they have on (Rewards). */
   look: { face: string; outfit: Record<string, string> };
   upcoming: SessionView[];
