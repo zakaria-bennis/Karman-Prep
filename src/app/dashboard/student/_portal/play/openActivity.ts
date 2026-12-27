@@ -12,6 +12,7 @@ import {
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import { actionOpenRemix } from "@/app/learn/remix-actions";
 import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import { clockOffset } from "@/lib/quiz/server-clock";
 import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
@@ -44,13 +45,6 @@ export type Failed = {
 };
 
 export type Opening = Promise<Opened | Failed>;
-
-/** How far the server's clock is ahead of this device's, from the server's own "now" sent with the
- *  view (0 when it sent none). Read the moment the view arrives. */
-export function clockOffset(view: Pick<RunView, "serverNow">, now = Date.now()): number {
-  const server = view.serverNow ? Date.parse(view.serverNow) : NaN;
-  return Number.isFinite(server) ? server - now : 0;
-}
 
 /** A start's answer, whichever way it was asked for (an action, or ahead of the press: warm.ts). */
 export type StartAnswer =

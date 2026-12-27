@@ -12,6 +12,7 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
+import { givenAfter, useClockWatch } from "@/lib/quiz/server-clock";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
@@ -51,12 +52,20 @@ export function ExamModule({
   serverNow,
   onSave,
   onSubmit,
+  onClockMoved,
 }: {
   sittingId: string;
   module: ModuleView;
   serverNow: string;
   onSave(answers: (Entry & { questionId: string })[]): Promise<void>;
-  onSubmit(answers: (Entry & { questionId: string })[]): Promise<void>;
+  /** `timeUp`: the clock ran out. "open": by the server's clock there is time left, so the module
+   *  goes on. */
+  onSubmit(
+    answers: (Entry & { questionId: string })[],
+    timeUp: boolean
+  ): Promise<"open" | undefined | void>;
+  /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
+  onClockMoved(): Promise<void>;
 }) {
   const router = useRouter();
   const attemptKey = `${sittingId}:${module.key}`;
@@ -103,6 +112,7 @@ export function ExamModule({
 
   // how far this device's clock is ahead of the server's
   const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  useClockWatch(serverNow, onClockMoved);
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(
     () => new Date(module.deadline).getTime() + drift - module.seconds * 1000,
@@ -244,7 +254,10 @@ export function ExamModule({
         // a save still on its way lands before the submit (it gives up after a few seconds); one that
         // lands after the module ended is refused by the server (exams/plan.ts acceptsAnswers)
         if (inFlight.current) await inFlight.current;
-        await onSubmit(list());
+        if ((await onSubmit(list(), timeUp.current)) === "open") {
+          timeUp.current = false;
+          break;
+        }
         clearWorkspaces(attemptKey);
         clearAnswerTimes(attemptKey);
         break;
@@ -279,7 +292,7 @@ export function ExamModule({
           if (!e) return;
           if (e.answer !== answer) {
             e.changes = Math.min(999, e.changes + 1);
-            e.answeredAt = new Date(Date.now() - drift).toISOString();
+            e.answeredAt = givenAfter(Date.now() - drift, e.answeredAt);
             keepAnswerTime(attemptKey, id, e.answeredAt);
           }
           e.answer = answer;

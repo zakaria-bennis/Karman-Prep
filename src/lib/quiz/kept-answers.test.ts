@@ -122,6 +122,21 @@ describe("a timed section's answers", () => {
     expect(sent[0][0].at).toBe("2026-12-12T15:12:00.000Z");
   });
 
+  it("an answer changed after the device's clock was set back is the later one", async () => {
+    const { kept, sent } = start();
+    kept.pick("q1", "A");
+    vi.setSystemTime(NOW - 1_800_000);
+    kept.pick("q1", "B");
+    await flush();
+    const [a, b] = sent.flat();
+    expect(b.answer).toBe("B");
+    expect(Date.parse(b.at)).toBeGreaterThan(Date.parse(a.at));
+    // the server's clock read again: times are on it from then on
+    kept.setOffset(1_800_000);
+    kept.pick("q2", "C");
+    expect(kept.given().q2).toBe("2026-12-12T15:10:00.000Z");
+  });
+
   it("nothing is sent again once the section is submitted", async () => {
     const send = vi.fn().mockResolvedValue(false);
     const { kept } = start({ send });

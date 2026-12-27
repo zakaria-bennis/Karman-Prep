@@ -33,6 +33,9 @@ export const BREAK_SECONDS = 600;
 /** A save that arrives this long after a deadline still counts (a slow network, not extra time). */
 export const GRACE_SECONDS = 20;
 
+/** A screen that says the time is up may be this far ahead of the server's clock. */
+const AHEAD_MS = 2_000;
+
 /** Extra time a tutor or admin has set for the student (users.timing_accommodation). */
 export const ACCOMMODATION: Record<string, number> = {
   standard: 1,
@@ -151,6 +154,12 @@ export function acceptsAnswers(module: PlannedModule, now: Date): boolean {
 }
 
 /** When a module ended: the moment it was submitted, never later than its deadline. */
+/** A screen says the time is up, and by the server's clock it is not: its device's clock was set. */
+export function hasTimeLeft(module: PlannedModule, now: Date): boolean {
+  const deadline = deadlineOf(module);
+  return acceptsAnswers(module, now) && !!deadline && deadline.getTime() - now.getTime() > AHEAD_MS;
+}
+
 export function endTime(module: PlannedModule, submittedAt: Date): Date {
   const deadline = deadlineOf(module);
   return deadline && submittedAt > deadline ? deadline : submittedAt;

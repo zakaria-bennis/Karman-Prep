@@ -152,6 +152,8 @@ export async function actionExamSubmit(input: {
   sittingId: string;
   module: string;
   answers: unknown;
+  /** The clock on the screen ran out; the student did not press Submit. */
+  timeUp?: boolean;
 }): Promise<ExamActionResult<SittingView>> {
   return wrap(async () => {
     const id = await student();
@@ -161,6 +163,7 @@ export async function actionExamSubmit(input: {
       sittingId: z.string().uuid().parse(input.sittingId),
       module: moduleSchema.parse(input.module),
       answers: answersSchema.parse(input.answers),
+      timeUp: z.boolean().optional().parse(input.timeUp),
       now: new Date(),
     });
     learnLater(out.view.form, out.finishedNow);

@@ -1,9 +1,10 @@
 "use client";
 // The 10-minute break between Reading and Writing and Math. The student may come back early; when the
 // break runs out, Math starts on its own (the clock never waits), as on the real test.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Karman } from "@/components/portal/karman/Karman";
 import { Go } from "@/components/quiz-flows/FlowStage";
+import { useClockWatch } from "@/lib/quiz/server-clock";
 import { clock } from "./format";
 import s from "./exam.module.css";
 
@@ -12,15 +13,19 @@ export function ExamBreak({
   serverNow,
   onResume,
   onOver,
+  onClockMoved,
   busy,
 }: {
   endsAt: string;
   serverNow: string;
   onResume(): void;
   onOver(): void;
+  /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
+  onClockMoved(): Promise<void>;
   busy: boolean;
 }) {
-  const [drift] = useState(() => Date.now() - new Date(serverNow).getTime());
+  const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  useClockWatch(serverNow, onClockMoved);
   const end = new Date(endsAt).getTime() + drift;
   const [left, setLeft] = useState(() => end - Date.now());
 

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
+import { clockOffset } from "@/lib/quiz/server-clock";
 
 const actions = vi.hoisted(() => ({
   set: vi.fn(),
@@ -22,7 +23,7 @@ vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn(
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: actions.chances }));
 
-const { clockOffset, openActivity, reopenActivity, reopenTrial } = await import("./openActivity");
+const { openActivity, reopenActivity, reopenTrial } = await import("./openActivity");
 const view = { id: "run-1", completedAt: null, sections: [] };
 
 beforeEach(() => vi.clearAllMocks());

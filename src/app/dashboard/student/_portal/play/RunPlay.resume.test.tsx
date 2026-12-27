@@ -161,6 +161,68 @@ describe("a time trial's clock", () => {
   });
 });
 
+describe("a time trial on a device whose clock is set during the round", () => {
+  const NOW = Date.parse("2026-12-08T18:00:00.000Z");
+  const STARTED = new Date(NOW).toISOString();
+  /** What the server says once `seconds` of the round are gone. */
+  const serverAt = (seconds: number) => ({
+    ok: true,
+    value: {
+      ...(trial(STARTED) as object),
+      serverNow: new Date(NOW + seconds * 1000).toISOString(),
+    },
+  });
+  const pass = (seconds: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(seconds * 1000)));
+  /** Seconds left on the screen. */
+  const left = () => 600 - (Date.now() - shell.props.startedAtMs!) / 1000;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}"))
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("set forward: 0:00 is not the end of the round, and the time that is left comes back", async () => {
+    render(<RunPlay view={trial(STARTED)} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    await pass(100);
+    vi.setSystemTime(Date.now() + 3_600_000);
+    runs.resume.mockResolvedValue(serverAt(100));
+    await act(async () => shell.props.onFinish("time"));
+    expect(runs.submit).not.toHaveBeenCalled();
+    expect(left()).toBe(500);
+  });
+
+  it("set back: the server's clock is read again, so there is no more time than before", async () => {
+    render(<RunPlay view={trial(STARTED)} seed="s" {...handlers()} />);
+    await pass(100);
+    vi.setSystemTime(Date.now() - 1_800_000);
+    runs.resume.mockResolvedValue(serverAt(101));
+    await pass(1);
+    expect(left()).toBe(499);
+  });
+
+  it("the round over by the server's clock is submitted, with times the checks take", async () => {
+    render(<RunPlay view={trial(STARTED)} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    vi.setSystemTime(Date.now() - 1_800_000);
+    runs.resume.mockResolvedValue(serverAt(601));
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    await act(async () => shell.props.onFinish("time"));
+    expect(runs.submit).toHaveBeenCalledOnce();
+    const sent = runs.submit.mock.calls[0][0];
+    expect(sent.seconds).toBe(601);
+    expect(Object.values(sent.times as Record<string, number>).every((s) => s >= 0)).toBe(true);
+  });
+});
+
 describe("a time trial's answers (reliability A10)", () => {
   const net = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
   beforeEach(() => vi.stubGlobal("fetch", net));

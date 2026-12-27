@@ -67,7 +67,9 @@ export function Timer({
       const message = announcementFor(last, seconds);
       if (message) setSaid(message);
     }
-    if (seconds <= 0 && !expired.current) {
+    // time given back: the device's clock had been set, and the server says there is more
+    if (seconds > 0) expired.current = false;
+    else if (!expired.current) {
       expired.current = true;
       onExpire?.();
     }

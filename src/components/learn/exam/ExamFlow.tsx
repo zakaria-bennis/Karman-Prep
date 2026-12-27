@@ -83,6 +83,12 @@ export function ExamFlow({
 
   const refresh = useCallback(() => void take(() => actionExamState({ form })), [form, take]);
 
+  // the device's clock was set during a module or the break: the server's is read again
+  const reread = useCallback(async () => {
+    const r = await actionExamState({ form });
+    if (r.ok && r.value) setView(r.value);
+  }, [form]);
+
   // read once, as the page opens
   useEffect(() => {
     if (opened.has(page) && initial?.stage !== "done") refresh();
@@ -141,11 +147,13 @@ export function ExamFlow({
               console.error("[exam] autosave refused by the checks; not sent again:", res);
             }
           }}
-          onSubmit={async (answers) => {
+          onClockMoved={reread}
+          onSubmit={async (answers, timeUp) => {
             const res = await actionExamSubmit({
               sittingId: view.sittingId,
               module: view.module.key,
               answers,
+              timeUp,
             });
             if (res.ok) {
               const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
@@ -153,6 +161,8 @@ export function ExamFlow({
                 setLeaving({ card, view: res.value });
                 setShards(card);
               } else setView(res.value);
+              if (res.value.stage === "module" && res.value.module.key === view.module.key)
+                return "open";
             } else {
               const again = await actionExamState({ form });
               if (again.ok && again.value) setView(again.value);
@@ -176,6 +186,7 @@ export function ExamFlow({
           busy={busy}
           onResume={() => void take(() => actionExamEndBreak({ sittingId: view.sittingId }))}
           onOver={refresh}
+          onClockMoved={reread}
         />
       )}
       {view?.stage === "done" && (

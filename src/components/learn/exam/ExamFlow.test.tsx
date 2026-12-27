@@ -12,7 +12,9 @@ const actions = vi.hoisted(() => ({
   actionExamState: vi.fn(),
   actionExamSubmit: vi.fn(),
 }));
-const submit = vi.hoisted(() => ({ run: () => Promise.resolve() as Promise<void> }));
+const submit = vi.hoisted(() => ({
+  run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
+}));
 vi.mock("@/app/learn/exam-actions", () => actions);
 vi.mock("@/app/dashboard/student/_portal/play/intro/Intro", () => ({ Intro: () => null }));
 vi.mock("@/app/dashboard/student/_portal/play/intro/introKit", () => ({ takeCard: vi.fn() }));
@@ -34,9 +36,9 @@ vi.mock("./ExamModule", () => ({
   ExamModule: (p: {
     serverNow: string;
     module: { key: string };
-    onSubmit(answers: object[]): Promise<void>;
+    onSubmit(answers: object[], timeUp: boolean): Promise<unknown>;
   }) => {
-    submit.run = () => p.onSubmit([]);
+    submit.run = (timeUp = false) => p.onSubmit([], timeUp);
     return <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>;
   },
 }));
@@ -146,5 +148,17 @@ describe("a module's submit the server did not take", () => {
     actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
     await act(async () => expect(submit.run()).resolves.toBeUndefined());
     expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+  });
+});
+
+describe("0:00 on a device whose clock was set", () => {
+  it("the module the server keeps open goes on, with the server's time", async () => {
+    show(moduleAt(OPENED));
+    actions.actionExamSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER) });
+    await act(async () => expect(await submit.run(true)).toBe("open"));
+    expect(actions.actionExamSubmit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ timeUp: true })
+    );
+    expect(screen.getByText(`module rw1 read at ${LATER}`)).toBeTruthy();
   });
 });

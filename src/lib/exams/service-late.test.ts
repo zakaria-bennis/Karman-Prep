@@ -140,3 +140,34 @@ describe("a submit that arrives after the time", () => {
     expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("A");
   });
 });
+
+describe("a screen that says the time is up", () => {
+  const timeUp = (time: string) => submitModule({ ...send("A", at(time)), timeUp: true });
+
+  it("early, because the device's clock was set: the answers are saved and the module goes on", async () => {
+    const { view } = await timeUp("15:10:00");
+    if (view.stage !== "module") throw new Error("not in a module");
+    expect(view.module.key).toBe("rw1");
+    expect(plan().modules[0].endedAt).toBeNull();
+    expect(rows().find((r) => r.question_id === Q1)?.answer).toBe("A");
+    // no more time than it had, however often it is said
+    await timeUp("15:20:00");
+    const again = await timeUp("15:31:00");
+    expect(again.view).toMatchObject({ module: { key: "rw1", deadline: ENDS } });
+  });
+
+  it("on time or late: the module closes, at its deadline at the latest", async () => {
+    const { view } = await timeUp("15:32:05");
+    expect(view).toMatchObject({ module: { key: "rw2" } });
+    expect(plan().modules[0].endedAt).toBe(ENDS);
+  });
+
+  it("a device clock set back gains nothing: a save after the time is refused", async () => {
+    await expect(saveAnswers(send("B", at("15:32:21")))).rejects.toMatchObject({ kind: "late" });
+  });
+
+  it("Submit pressed by the student closes the module whenever it is pressed", async () => {
+    await submitModule(send("A", at("15:10:00")));
+    expect(plan().modules[0].endedAt).toBe(at("15:10:00").toISOString());
+  });
+});

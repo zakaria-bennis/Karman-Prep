@@ -64,7 +64,8 @@ const view = {
 
 const show = (
   onSave: (a: { questionId: string; answer: string | null }[]) => Promise<void>,
-  onSubmit = vi.fn()
+  onSubmit = vi.fn(),
+  onClockMoved = vi.fn(async () => undefined)
 ) =>
   render(
     <ExamModule
@@ -73,6 +74,7 @@ const show = (
       serverNow={new Date().toISOString()}
       onSave={onSave}
       onSubmit={onSubmit}
+      onClockMoved={onClockMoved}
     />
   );
 const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));
@@ -209,6 +211,7 @@ describe("the exam's autosave", () => {
       serverNow: new Date().toISOString(),
       onSave,
       onSubmit,
+      onClockMoved: async () => undefined,
     };
     const savedA = () => ({
       [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false },
@@ -256,6 +259,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         }
         onSave={onSave}
         onSubmit={vi.fn()}
+        onClockMoved={vi.fn()}
       />
     );
     return onSave;
@@ -289,6 +293,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         module={view}
         onSave={onSave}
         onSubmit={vi.fn()}
+        onClockMoved={vi.fn()}
       />
     );
     fireEvent.click(screen.getByText("pick"));
@@ -366,5 +371,64 @@ describe("a submit that does not get through", () => {
     shown.unmount();
     await wait(30_000);
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the device's clock set during a module", () => {
+  const seconds = (n: number) =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(n * 1000)));
+
+  it("asks the server for its clock again, once for each time it is set", async () => {
+    const onClockMoved = vi.fn(async () => undefined);
+    show(vi.fn().mockResolvedValue(undefined), vi.fn(), onClockMoved);
+    await seconds(60);
+    expect(onClockMoved).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() - 1_800_000);
+    await seconds(1);
+    expect(onClockMoved).toHaveBeenCalledTimes(1);
+  });
+
+  it("set back, an answer changed after it still counts as the later one", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const start = Date.now();
+    vi.setSystemTime(start);
+    const saved = new Date(start - 1000).toISOString();
+    render(
+      <ExamModule
+        sittingId={SITTING}
+        module={
+          {
+            ...(view as object),
+            saved: {
+              [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false, answeredAt: saved },
+            },
+          } as never
+        }
+        serverNow={new Date(start).toISOString()}
+        onSave={onSave}
+        onSubmit={vi.fn()}
+        onClockMoved={vi.fn(async () => undefined)}
+      />
+    );
+    vi.setSystemTime(start - 1_800_000);
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    const at = onSave.mock.calls[0][0][0].answeredAt as string;
+    expect(Date.parse(at)).toBeGreaterThan(Date.parse(saved));
+  });
+
+  it("0:00 while the server still has time gives the module back, its answers kept", async () => {
+    const onSubmit = vi.fn().mockResolvedValue("open");
+    show(vi.fn().mockResolvedValue(undefined), onSubmit);
+    saveWorkspaces(`${SITTING}:rw1`, { [QID]: { ...emptyWorkspace(), answer: "B" } });
+    fireEvent.click(screen.getByText("time runs out"));
+    await seconds(20);
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(loadWorkspaces(`${SITTING}:rw1`)[QID]?.answer).toBe("B");
+    // Submit pressed by the student says so
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), false);
   });
 });

@@ -16,6 +16,7 @@ import {
   acceptsAnswers,
   closeModule,
   endTime,
+  hasTimeLeft,
   moduleOf,
   newPlan,
   routeModule2,
@@ -580,13 +581,15 @@ export async function saveAnswers(input: {
   return { saved: out.saved };
 }
 
-/** Saves the last answers, ends the module now, grades it and moves on. */
+/** Saves the last answers, ends the module now, grades it and moves on. `timeUp`: the screen's clock
+ *  ran out, not the student's choice; a module that still has time then stays open. */
 export async function submitModule(input: {
   studentId: string;
   userId: string | null;
   sittingId: string;
   module: ModuleKey;
   answers: readonly ExamAnswerInput[];
+  timeUp?: boolean;
   now: Date;
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
@@ -596,11 +599,9 @@ export async function submitModule(input: {
   // read again: if another tab closed this module meanwhile, advance does not grade it again, so
   // that grading stands and nothing is laid over it
   const fresh = (await sittingById(sitting.id)) ?? sitting;
-  const moved = await advance(fresh, input.now, input.userId, {
-    key: input.module,
-    at: input.now,
-    latest,
-  });
+  const submitted = { key: input.module, at: input.now, latest };
+  const open = input.timeUp && hasTimeLeft(part, input.now);
+  const moved = await advance(fresh, input.now, input.userId, open ? undefined : submitted);
   return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
 }
 
