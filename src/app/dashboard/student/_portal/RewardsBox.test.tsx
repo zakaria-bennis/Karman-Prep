@@ -14,7 +14,11 @@ import { BOX_PRICE } from "./rewardsData";
 
 afterEach(cleanup);
 
-const show = (won: number, coins: number, onOpen = vi.fn(() => ACCESSORIES[3])) => {
+const show = (
+  won: number,
+  coins: number,
+  onOpen: () => (typeof ACCESSORIES)[number] | null = vi.fn(() => ACCESSORIES[3])
+) => {
   const onWardrobe = vi.fn();
   render(
     <MysteryBox
