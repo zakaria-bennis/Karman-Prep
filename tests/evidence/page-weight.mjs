@@ -1,6 +1,8 @@
 // What each page sends before a visitor can use it, with no browser: the server's first byte (middle of five), the
 // HTML's size, and the code, styles and preloaded files the HTML names, as they travel (gzip). On a production build
-// (`next build`, `next start`). The same list of pages as page-speed.mjs (pages.mjs).
+// (`next build`, `next start`). The same list of pages as page-speed.mjs (pages.mjs). Left out, as a browser of today
+// leaves them out: code marked for old browsers only (nomodule), and all but the largest of the pictures offered
+// for one screen or another (a preload with `media`: one of them matches).
 // Usage: node tests/evidence/page-weight.mjs <base url> <output json>
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -39,17 +41,35 @@ for (const { name, path, as } of PAGES) {
     html = Buffer.concat(parts).toString();
     status = got.status;
   }
-  const named = (pattern) => [...new Set([...html.matchAll(pattern)].map((m) => m[1]))];
-  const scripts = named(/<script[^>]+src="(\/_next\/[^"]+)"/g);
-  const styles = named(/<link[^>]+rel="stylesheet"[^>]+href="(\/_next\/[^"]+)"/g);
-  const preloads = named(/<link[^>]+rel="(?:modulepreload|preload)"[^>]+href="(\/[^"]+)"/g).filter(
-    (url) => !scripts.includes(url) && !styles.includes(url)
+  const tags = (name) => html.match(new RegExp(`<${name}\\b[^>]*>`, "g")) ?? [];
+  const at = (tag, attr) => tag.match(new RegExp(`\\b${attr}="([^"]*)"`))?.[1] ?? "";
+  const own = (url) => url.startsWith("/") && !url.startsWith("//");
+  const unique = (urls) => [...new Set(urls)];
+  const scripts = unique(
+    tags("script")
+      .filter((tag) => !/\bnomodule\b/i.test(tag))
+      .map((tag) => at(tag, "src"))
+      .filter(own)
   );
+  const links = tags("link");
+  const styles = unique(
+    links.filter((tag) => at(tag, "rel") === "stylesheet").map((tag) => at(tag, "href"))
+  ).filter(own);
+  const early = links.filter(
+    (tag) => /^(modulepreload|preload)$/.test(at(tag, "rel")) && own(at(tag, "href"))
+  );
+  const preloads = unique(
+    early.filter((tag) => !at(tag, "media")).map((tag) => at(tag, "href"))
+  ).filter((url) => !scripts.includes(url) && !styles.includes(url));
   const sum = async (urls) => {
     let total = 0;
     for (const url of urls) total += await travels(base + url.replaceAll("&amp;", "&"));
     return total;
   };
+  // of the pictures offered for one screen or another, the largest
+  let either = 0;
+  for (const url of unique(early.filter((tag) => at(tag, "media")).map((tag) => at(tag, "href"))))
+    either = Math.max(either, await travels(base + url));
   rows.push({
     name,
     path,
@@ -59,8 +79,8 @@ for (const { name, path, as } of PAGES) {
     scripts: scripts.length,
     scriptKb: +((await sum(scripts)) / 1024).toFixed(1),
     styleKb: +((await sum(styles)) / 1024).toFixed(1),
-    preloads: preloads.length,
-    preloadKb: +((await sum(preloads)) / 1024).toFixed(1),
+    preloads: preloads.length + (either ? 1 : 0),
+    preloadKb: +(((await sum(preloads)) + either) / 1024).toFixed(1),
   });
   console.log(JSON.stringify(rows.at(-1)));
 }
